@@ -460,7 +460,7 @@ describe("the facts", () => {
     for (const f of fightFrames) {
       const turn = engine.observe(f.save as DelveState).turn!;
       const t = facts.truth(engine.observe(f.save as DelveState));
-      for (const b of turn.beside) expect(t[VALUE.besideN(b.uid)], `${f.id} ${b.name}`).toBe(b.lights ?? b.n);
+      for (const b of turn.beside) expect(t[VALUE.besideN(b.uid)], `${f.id} ${b.name}`).toBe(b.n);
       for (const [uid, s] of Object.entries(turn.scales)) expect(t[VALUE.scale(Number(uid))], `${f.id} ${uid}`).toBe(s.count);
       beside += turn.beside.length;
       scales += Object.keys(turn.scales).length;

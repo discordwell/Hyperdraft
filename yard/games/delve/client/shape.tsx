@@ -249,7 +249,7 @@ export type Idle =
 /**
  * A thing that stands beside the course and holds no block (the course view's `beside`; standing.ts `goesBeside`: a
  * Lampstone, Temper and Light the Room after the Work each is set; asks T4-beside, T3-lamp-beside, T5-lightroom-leaves).
- * `n` is its own number now (Light the Room's, which grows at each fire; 0 for a thing that grows by nothing), `grows`
+ * `n` is its own number now (Light the Room's, which grows at each fire; the lights a Glowworm Jar is; 0 for any other), `grows`
  * what it grows by. `fires` are its fires in the Work as laid (`Fire.at` is -1: it fires as the Work starts, before
  * block 1), each its own, so two things beside the course are never drawn as one card firing twice (ask T5-beside-marks).
  */

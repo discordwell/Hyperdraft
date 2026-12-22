@@ -266,14 +266,14 @@ export function guardsOf(p: Preview | null): Record<number, number[]> {
 /**
  * What stands beside the course (the course view's `beside`, in its order), each with its card and its own fires in the
  * Work as laid (`Fire.at` -1), so two things beside the course are never one card firing twice (asks T4-beside,
- * T5-beside-marks). Its number is the view's for a thing that grows (Light the Room), 0 for any other.
+ * T5-beside-marks). Its number is the view's for a thing that grows (Light the Room) or is several lights (Glowworm Jar), 0 for any other.
  */
 function besideOf(inner: GameState, course: CourseView, fires: readonly Fire[]): Beside[] {
   return course.beside.map((b) => ({
     uid: b.uid,
     card: inner.run.deck[b.uid as keyof GameState["run"]["deck"]]?.card ?? "",
     name: b.name,
-    n: b.grows > 0 ? b.n : 0,
+    n: b.grows > 0 ? b.n : (b.lights ?? 0),
     grows: b.grows,
     fires: fires.filter((x) => x.at < 0 && x.uid === b.uid && x.after !== true),
   }));
