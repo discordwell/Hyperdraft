@@ -254,7 +254,7 @@ A part that only does something beside something else you have is not offered to
 | **Flat Bar** | boss | Every card costs 1. | any boss | Dear cards are cheap and free cards are not. The whole draft turns over. |  |
 | **Razor Tail** | boss | Your plain cards cost 0 and Snap. | any boss | The three Ollies go away by being played. |  |
 | **The Strongbox** | boss | Every landing deals 1 more for each 2 coin you hold over 150. | the Pay Wagon's own | A run that buys nothing. At 150 coin it does nothing, at 300 it is 75 a landing. |  |
-| **Wood Chipper** | rare | The first card you play each fight leaves your deck for good. | the run list | Ten fights take the starter out, one card at a time, and she picks which. |  |
+| **Wood Chipper** | rare | Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good. | the run list | Every fight she can turn one card into three free plays, and never has it again: a weak one to be rid of it, or her best one to win this fight. |  |
 | **The Provost's Whistle** | common | When a line rides on a second time, the foes lose their turn. | the Provost's own | A line held for two rides gets a turn in which nobody hits back. | `flinch` |
 | **Shopping Cart** | uncommon | You take every card of a reward, or none. | the shop's list | Three cards at once, so skipping is a real question. |  |
 | **Bail Money** | uncommon | When you would die, pay all your coin and get 1 health for every 3. Nothing hurts you again until your next turn. | the shop's list | All her coin is a second life, and the more she kept the more of it there is. Without the second sentence the next foe in the same turn killed her at once. |  |

@@ -82,27 +82,70 @@ describe("the parts at work", () => {
     expect(land(["strongbox"], P.strongboxOver + 64)).toBe(land([], P.strongboxOver + 64) + Math.floor(64 / P.strongboxPer));
   });
 
-  it("Wood Chipper: the first card of a fight is gone from the deck once it is won, and no other", () => {
-    let s = at(["wood_chipper"], ["ollie", "brace"]);
-    const [first, second] = [one(s, "ollie"), one(s, "brace")];
-    s = play(game, s, first).state;
-    s = play(game, s, second).state;
-    s = edit(game, s, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
-    while (s.screen.screen === "encounter") s = endTurn(game, s, `land:${firstFoe(s)}`).state;
-    expect(Object.keys(s.run.deck).map(Number)).not.toContain(first);
-    expect(Object.keys(s.run.deck).map(Number)).toContain(second);
-  });
+  describe("Wood Chipper", () => {
+    const feed = (s: GameState, key: string) => act(game, s, `mech:line:feed:${one(s, key)}`);
+    const feeds = (s: GameState): string[] => legalActions(game, s).map((l) => l.key as string).filter((k) => k.startsWith("mech:line:feed:"));
+    const deckOf = (s: GameState): number[] => Object.keys(s.run.deck).map(Number);
+    const energy = (s: GameState): number => read(game, s).enc.player.energy;
 
-  it("Wood Chipper: the test player counts what it takes: a starter gone is a gain, a card that wins fights a loss", () => {
-    const after = (first: string): number => {
-      const s = at(["wood_chipper"], ["ollie", "smith", "white_knuckles"], {}, RAIL, [...DECK, "smith", "white_knuckles"]);
-      const won = play(game, s, one(s, first)).state;
-      const es = read(game, won);
-      return lineWonValue(es, lineOf(es)!);
-    };
-    expect(after("ollie")).toBeGreaterThan(0);
-    expect(after("smith")).toBeLessThan(0);
-    expect(after("white_knuckles")).toBeLessThan(0);
+    it("takes nothing by itself: a fight fought without feeding it leaves the deck as it was", () => {
+      let s = at(["wood_chipper"], ["ollie", "brace"]);
+      const before = deckOf(s);
+      s = play(game, s, one(s, "ollie")).state;
+      s = edit(game, s, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
+      while (s.screen.screen === "encounter") s = endTurn(game, s, `land:${firstFoe(s)}`).state;
+      expect(deckOf(s)).toEqual(before);
+    });
+
+    it("gives three free plays of the card it is fed, once each, and the card is gone once the fight is won", () => {
+      const s = at(["wood_chipper"], ["five_forty", "brace"]);
+      const fed = one(s, "five_forty");
+      const r = feed(s, "five_forty");
+      expect(seen(r.events)).toContainEqual(["wood_chipper", P.chips]);
+      let now = r.state;
+      const copies = inHand(game, now, "five_forty");
+      expect(copies).toHaveLength(P.chips);
+      expect(copies).not.toContain(fed);
+      for (const uid of copies) now = play(game, now, uid).state;
+      expect(energy(now)).toBe(energy(s));
+      expect(lineView(now).bar.spin).toBe(3 * P.chips);
+      expect(read(game, now).enc.piles.exhausted.map(Number)).toEqual(expect.arrayContaining(copies));
+      now = edit(game, now, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
+      while (now.screen.screen === "encounter") now = endTurn(game, now, `land:${firstFoe(now)}`).state;
+      expect(deckOf(now)).toEqual(deckOf(s).filter((u) => u !== fed));
+    });
+
+    it("is fed once a fight, and has its place again in the next", () => {
+      const s = at(["wood_chipper"], ["ollie", "brace"]);
+      expect(feeds(s)).toHaveLength(2);
+      const once = feed(s, "ollie").state;
+      expect(feeds(once)).toEqual([]);
+      expect(feeds(plantHand(game, nextFight(game, once, fight(RAIL)), ["brace"]))).toHaveLength(1);
+    });
+
+    it("never takes the Pebble, the last card that scores, or a card that is hers for this fight alone", () => {
+      const s = at(["wood_chipper"], ["pebble", "ollie", "brace"], {}, RAIL, ["pebble", "ollie", "brace"]);
+      expect(feeds(s)).toEqual([`mech:line:feed:${one(s, "brace")}`]);
+      const lent = edit(game, at(["wood_chipper"], ["ollie"]), (es) => void (es.run.deck[es.enc.piles.hand[0]!.uid] = { ...es.run.deck[es.enc.piles.hand[0]!.uid]!, lifetime: "encounter" }));
+      expect(feeds(lent)).toEqual([]);
+    });
+
+    it("a Style fed to it comes out as three, all in play", () => {
+      const s = at(["wood_chipper"], ["quick_feet"], {}, RAIL, [...DECK, "quick_feet"]);
+      let now = feed(s, "quick_feet").state;
+      for (const uid of inHand(game, now, "quick_feet")) now = play(game, now, uid).state;
+      expect(read(game, now).enc.piles.habits).toHaveLength(P.chips);
+    });
+
+    it("the test player counts what it takes: a starter gone is a gain, a card that wins fights a loss", () => {
+      const after = (first: string): number => {
+        const es = read(game, feed(at(["wood_chipper"], ["ollie", "smith", "white_knuckles"], {}, RAIL, [...DECK, "smith", "white_knuckles"]), first).state);
+        return lineWonValue(es, lineOf(es)!);
+      };
+      expect(after("ollie")).toBeGreaterThan(0);
+      expect(after("smith")).toBeLessThan(0);
+      expect(after("white_knuckles")).toBeLessThan(0);
+    });
   });
 
   it("The Provost's Whistle: the foes lose their turn as a line rides on a second time, and only then", () => {

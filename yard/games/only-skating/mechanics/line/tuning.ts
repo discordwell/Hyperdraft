@@ -76,6 +76,7 @@ export const LINE_TUNING: LineTuning = {
     twoTone: 1.5,
     notch: 3,
     hatPer: 2,
+    chips: 3,
     allNighter: 2,
   },
 };
