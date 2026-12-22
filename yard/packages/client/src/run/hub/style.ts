@@ -165,6 +165,7 @@ export const HUB_CSS = `
 /* The close scene and the walk home (§1.4, §11). */
 .close-scene { position: absolute; inset: 0; cursor: pointer; }
 .close-scene .dim { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 60%, transparent); }
+.close-slip { position: absolute; top: 36px; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
 .close-card { position: absolute; display: flex; flex-direction: column; gap: 10px; }
 .close-speech { display: flex; gap: 22px; align-items: flex-start; }
 .close-card .bust { width: 168px; height: 168px; border: var(--stroke) solid var(--paper); flex: none; background: var(--paper); }

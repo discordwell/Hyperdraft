@@ -74,6 +74,7 @@ describe("the reference states", () => {
     expect(hits(e).some((p) => p.part === "hit" && p.hits > 1)).toBe(true);
     expect(e.enemies.some((x) => x.intent?.parts.some((p) => p.part === "status" && p.on === "you"))).toBe(true);
     expect(hits(e).some((p) => p.part === "hit" && p.byThen.length > 0)).toBe(true);
+    // A case ends with its man: the elite down, it closes whatever its last scene still asks.
     expect(e.ifCleared?.then).toBe("cracked");
     expect(e.beats.map((b) => b.state)).toEqual(["done", "open"]);
   });
