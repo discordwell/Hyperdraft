@@ -1,8 +1,8 @@
 // The run: from the gate of the first act to the last boss. `runOf(book)` gives its rules: newRun, legal, step, ended,
 // observe.
 //
-// A state is a place (the chart, a fight, a port, quiet water, a lifeboat, a graveyard, a signal, the pause between
-// acts, the end) and a queue of asks (wrecks in her hands, somebody coming aboard, another arm, parts to choose from).
+// A state is a place (the chart, a fight, a port, quiet water, a graveyard, a signal, the pause between acts, the end)
+// and a queue of asks (wrecks in her hands, somebody who would come aboard, another arm, parts to choose from).
 // While an ask waits, it is the page; when none does, the place is.
 
 import type { Book } from "./book.ts";
@@ -12,8 +12,8 @@ import type { FightAct, FightResult } from "./fight-door.ts";
 import { dealNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
 import { asked, choiceNo, daysCost, daysMore, eatOf, freeRacks, furtherable, grafted, healOf, joinedParts, relitAt, rulesOf, untold } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
-import { anySignal, isShown, layGraveyard, layPort, layWrecks, show, shownAt, somebody, strangers } from "./stock.ts";
-import type { Act, Ask, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Group, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Use, Way, Wreck } from "./types.ts";
+import { anySignal, isShown, layGraveyard, layLifeboat, layPort, layWrecks, show, shownAt, somebody } from "./stock.ts";
+import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Group, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Use, Way, Wreck } from "./types.ts";
 
 export type Run = {
   newRun(setup: { readonly seed: number; readonly difficulty: Difficulty }): RunState;
@@ -55,7 +55,7 @@ export function runOf(book: Book): Run {
           ...(freeRacks(s) > 0 && rulesOf(book, s).feasts === 0 ? [{ key: `strip:${i}`, do: "strip", wreck: i } as Act] : []),
         ]);
       case "aboard":
-        return [{ key: "on", do: "on" }];
+        return [...ask.who.map((who): Act => ({ key: `yes:${who}`, do: "yes", who })), { key: "nobody", do: "nobody" }];
       case "arm":
         return ask.kinds.map((kind) => ({ key: `arm:${kind}`, do: "arm", kind }));
       case "parts":
@@ -93,8 +93,6 @@ export function runOf(book: Book): Run {
       }
       case "quiet":
         return [...(["heal", "further", "grow"] as const).filter((what) => quietNo(book, s, what) === null).map((what): Act => ({ key: what, do: what })), leave];
-      case "lifeboat":
-        return [{ key: "yes", do: "yes" }, { key: "next", do: "next" }];
       case "graveyard":
         return [
           ...place.things.flatMap((t, i): Act[] => (t.lifted ? [{ key: `down:${i}`, do: "down", thing: i }] : thingNo(book, s, place.things, t) === null ? [{ key: `lift:${i}`, do: "lift", thing: i }] : [])),
@@ -237,19 +235,15 @@ class Work {
         this.lieStill();
         return void s.asks.push({ ask: "parts", from: "grow", cards: show(book, s, die(s.dice, "quiet"), shownAt(book, "quiet", "grown", null), rulesOf(book, s).grown) });
       case "yes": {
-        const { who } = s.place as PlaceOf<"lifeboat">;
-        this.leave();
-        return this.aboard(who, "lifeboat");
+        const { who, from, deal } = s.asks.shift() as AskOf<"aboard">;
+        if (deal !== null) this.payDeal(deal);
+        this.aboard(a.who, from);
+        return this.refuse(who.filter((id) => id !== a.who));
       }
-      case "next": {
-        const place = s.place as PlaceOf<"lifeboat">;
-        this.log.push({ e: "person", what: "refused", id: place.who });
-        this.tell({ what: "refused", id: place.who });
-        const [told, ...known] = place.known;
-        const who = place.behind > 0 ? (told ?? somebody(book, s)) : null;
-        if (who === null) return this.leave();
-        s.place = { at: "lifeboat", who, behind: place.behind - 1, known };
-        return;
+      case "nobody": {
+        const { who, deal } = s.asks.shift() as AskOf<"aboard">;
+        // Who has a passage to pay for stands in the port as before.
+        return deal === null ? this.refuse(who) : undefined;
       }
       case "lift":
       case "down":
@@ -283,11 +277,6 @@ class Work {
         if (s.place.at === "signal") s.chosen.push({ signal: s.place.id, choice: null });
         return this.leave();
       case "on": {
-        const [ask] = s.asks;
-        if (ask?.ask === "aboard") {
-          s.asks.shift();
-          return this.aboard(ask.who, ask.from);
-        }
         const mend = Math.round((s.bloodMax - s.blood) * book.numbers.mend[s.difficulty]);
         this.beginAct(s.act + 1);
         this.heal(mend, "seam");
@@ -370,14 +359,7 @@ class Work {
       case "quiet":
         s.place = { at: "quiet", done: 0 };
         return this.moment("quiet");
-      case "lifeboat": {
-        const [told, ...known] = s.told.lifeboats[id] ?? [];
-        const behind = told === undefined ? Math.min(book.numbers.lifeboat, strangers(book, s).length) - 1 : known.length;
-        const who = told ?? somebody(book, s);
-        if (who === null) return this.containers(book.numbers.noPerson, "gained");
-        s.place = { at: "lifeboat", who, behind, known };
-        return;
-      }
+      case "lifeboat": return this.askAboard(s.told.lifeboats[id] ?? layLifeboat(book, s), "lifeboat");
       case "graveyard":
         s.place = { at: "graveyard", things: s.told.graveyards[id] ?? layGraveyard(book, s) };
         return;
@@ -519,11 +501,11 @@ class Work {
   deal(i: number): void {
     const { s } = this;
     const { goods } = (s.place as PlaceOf<"port">).deals[i] as Deal;
-    // Paid once the part and its way are chosen: looking costs nothing.
+    // Paid once the part and its way are chosen, or somebody has had their yes: looking costs nothing.
     if (goods.kind === "surgery") return void s.asks.push({ ask: "further", uid: null, back: true, pays: { days: 0, deal: i }, then: [] });
+    if (goods.kind === "person") return this.askAboard([goods.id], "port", i);
     this.payDeal(i);
     if (goods.kind === "part") this.join(goods.card, "port");
-    else if (goods.kind === "person") this.aboard(goods.id, "port");
     else this.heal(goods.n, "port");
   }
 
@@ -633,9 +615,25 @@ class Work {
     this.tell({ what: "joined", id, from });
   }
 
-  aboard(id: string, from: Extract<Line, { what: "aboard" }>["from"]): void {
+  /** They stand there and ask. With nobody left to meet there is something else in their place. */
+  askAboard(who: readonly string[], from: Asker, deal: number | null = null): void {
     const { s, book } = this;
-    if (!s.shown.people.includes(id)) s.shown.people.push(id);
+    if (who.length === 0) return this.containers(book.numbers.noPerson, "gained");
+    s.shown.people = [...new Set([...s.shown.people, ...who])];
+    s.asks.push({ ask: "aboard", who, from, deal });
+  }
+
+  /** They asked, and are not met again. */
+  refuse(who: readonly string[]): void {
+    for (const id of who) {
+      this.log.push({ e: "person", what: "refused", id });
+      this.tell({ what: "refused", id });
+    }
+  }
+
+  /** The player said yes: only that act comes here. */
+  aboard(id: string, from: Asker): void {
+    const { s, book } = this;
     s.people.push({ id, counts: {} });
     this.log.push({ e: "person", what: "aboard", id });
     this.tell({ what: "aboard", id, from });
@@ -647,10 +645,8 @@ class Work {
   freed(rank: "hard" | "boss", group: string): void {
     const { s, book } = this;
     const who = (book.groups[group] as Group).foes.map((f) => book.foes[f]?.frees).find((p) => p !== undefined && !s.shown.people.includes(p));
-    if (who !== undefined) {
-      s.shown.people.push(who);
-      s.asks.push({ ask: "aboard", who, from: rank });
-    } else if (rank === "hard") this.stranger("hard");
+    if (who !== undefined) this.askAboard([who], rank);
+    else if (rank === "hard") this.stranger("hard");
   }
 
   /** She is told of what lies ahead: it is decided now, and that is how she will find it. */
@@ -662,16 +658,14 @@ class Work {
     for (const id of stops) {
       if (what === "ports") s.told.ports[id] = layPort(book, s);
       else if (what === "graveyard") s.told.graveyards[id] = layGraveyard(book, s);
-      else s.told.lifeboats[id] = Array.from({ length: book.numbers.lifeboat }, () => somebody(book, s)).filter((p) => p !== null);
+      else s.told.lifeboats[id] = layLifeboat(book, s);
     }
   }
 
-  /** Somebody this run has not met comes aboard once the page has shown them. */
+  /** Somebody this run has not met asks to come aboard. */
   stranger(from: "hard" | "signal"): void {
-    const { s, book } = this;
-    const who = somebody(book, s);
-    if (who === null) this.containers(book.numbers.noPerson, "gained");
-    else s.asks.push({ ask: "aboard", who, from });
+    const who = somebody(this.book, this.s);
+    this.askAboard(who === null ? [] : [who], from);
   }
 
   readonly hands: Hands = {
@@ -713,11 +707,7 @@ class Work {
       s.asks.push({ ask: "parts", from: "signal", cards: show(book, s, die(s.dice, "signals"), shownAt(book, "signal", family, rarity), 3) });
     },
     person: () => this.stranger("signal"),
-    gain: (id) => {
-      const { s } = this;
-      s.shown.people.push(id);
-      s.asks.push({ ask: "aboard", who: id, from: "signal" });
-    },
+    gain: (id) => this.askAboard([id], "signal"),
     next: (how) => void (this.s.begins.includes(how) || this.s.begins.push(how)),
     know: (what) => this.know(what),
     promise: (id) => this.promise(id, false),

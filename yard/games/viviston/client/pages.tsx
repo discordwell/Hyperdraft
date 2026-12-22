@@ -10,17 +10,16 @@ import { StoryPage } from "./story.tsx";
 import { OPEN, OpenPart, PartCard, PartFits, PartTile } from "./card.tsx";
 import { nameOf } from "./engine.ts";
 import type { Pile } from "./face.ts";
-import { faceOf, named, piles } from "./face.ts";
+import { faceOf, linesOf, named, piles } from "./face.ts";
 import type { Laid } from "./fit.ts";
 import { below, fit, letters, lettersAt } from "./fit.ts";
-import { Box, Figure, Hand, Hands, Mark, Portrait, WreckShape } from "./marks.tsx";
+import { Box, Figure, Hand, Hands, Mark, WreckShape } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
 import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, restOf } from "./parts.tsx";
 import { boxPart, racksOf } from "./her.ts";
-import { HIGH } from "./her-layer.tsx";
 import { personSays, picturesOf, seamOf, signalWords } from "./say.ts";
 import type { Will } from "./point.ts";
-import { ABOARD, ARM, FURTHER, GRAVES, HOME, LIFEBOAT, PARTS, PORT, QUIET, ROOM, SEAM, SIGNAL, WHY, WRECKS, boxes, days } from "./words.ts";
+import { ABOARD, ARM, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SEAM, SIGNAL, WHY, WRECKS, boxes, days } from "./words.ts";
 
 const placeOf = <K extends string>(p: Props, at: K): PageOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "at" in page && page.at === at ? (page as PageOf<K>) : null; };
 const askOf = <K extends string>(p: Props, ask: K): AskOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "ask" in page && page.ask === ask ? (page as AskOf<K>) : null; };
@@ -96,40 +95,39 @@ export function WrecksPage(props: Props) {
   );
 }
 
-/** Somebody who may come aboard, or has: as large as they will be remembered. She lies beside them. */
-function Somebody(props: Props & { readonly at: string; readonly who: string; readonly from: string | null; readonly foot: ReactNode; readonly children?: ReactNode }) {
-  const { box, who, from, at, children, foot } = props;
-  const phone = isPhone(box);
-  const { w, h } = box.size;
-  const bar = barOf(box);
-  const tall = phone ? 282 : h - bar - 128;
-  const wide = tall / 1.25;
-  const left = phone ? 20 : 74;
-  const words = left + wide + (phone ? 24 : 74);
-  const [top, bottom] = [bar + 4, phone ? 128 : h * 0.4];
-  const says = personSays(who);
-  const growth = painted(`person/${who}`);
+/** One who asks, or nobody: whole and large in the pod's light, and of each the same things in the same places. All of it is the press. */
+function Asker({ id, k, name, was, says, does, costs, will }: { /** Null: the light, and nobody in it. */ readonly id: string | null; readonly k: string; readonly name: string; readonly was: string; readonly says: string; readonly does: string; readonly costs: string; readonly will?: Will | undefined }) {
+  const whole = id === null ? null : painted(`whole/${id}`), url = whole ?? (id === null ? null : painted(`face/${id}`));
   return (
-    <Page {...props} at={at} bare foot={foot} stand={{ x: (words + w) / 2, y: (top + bottom) / 2, w: Math.min(w - words - 20, (bottom - top) / HIGH), band: [top, bottom], near: ((bottom - top) / h) * 1.05 }}>
-      <div className="hf-somebody" key={who}>
-        <span className="hf-their-face" style={{ left, top: phone ? 6 : 24 }}><Portrait id={who} w={wide} /></span>
-        <div data-beside={growth !== null && !phone} style={{ left: words, top: bottom - bar + (phone ? 2 : 12), right: phone ? 14 : 70 }}>
-          <h1>{nameOf(who)}</h1>
-          <small>{[says?.was, from].flatMap((x) => (x === undefined || x === null ? [] : [`${x.charAt(0).toUpperCase()}${x.slice(1)}.`])).join(" ")}</small>
-          {says !== null && <q>{says.aboard}</q>}
-          <Lines id={who} />
-          {children}
-        </div>
-        {growth !== null && !phone && <span className="hf-growth" style={{ backgroundImage: `url("${growth}")` }} />}
-        {growth !== null && !phone && says !== null && <p className="hf-growth-says">{ABOARD.onHer}<i>{says.onHer}</i></p>}
-      </div>
-    </Page>
+    <Choice k={k} className="hf-asker" control={id === null ? "nobody" : "yes"} will={will}>
+      <span className="hf-lit">{url !== null && <img src={url} alt="" data-is={whole === null ? "face" : "whole"} draggable={false} />}</span>
+      <b>{name}</b>
+      <small>{was}</small>
+      <q>{says}</q>
+      <span className="hf-does"><i>{ABOARD.does}</i><span>{does}</span></span>
+      <span className="hf-costs"><i>{ABOARD.costs}</i><span>{costs}</span></span>
+    </Choice>
   );
 }
 
+/** Whoever would come aboard, all of them at once, and nobody beside them, as large as they are. (Asked for by the lead, 2026-12-22.) */
 export function AboardPage(props: Props) {
   const page = askOf(props, "aboard");
-  return page === null ? null : <Somebody {...props} at="aboard" who={page.who} from={ABOARD[page.from]} foot={<Go k="on">{ABOARD.on}</Go>} />;
+  if (page === null) return null;
+  const { who, from, price } = page, { nobody } = ABOARD;
+  const pays = price > 0 ? { containers: props.model.purse.containers - price } : undefined;
+  return (
+    <Page {...props} at="aboard" place={from === "lifeboat" ? "lifeboat" : "aboard"} without="her" bare>
+      <header className="hf-asked"><h1>{ABOARD.title[from]}</h1><p>{ABOARD.under(from, who.length, price)}</p></header>
+      <div className="hf-askers" data-n={who.length + 1} style={{ "--n": who.length + 1 } as CSSProperties}>
+        {who.map((id) => {
+          const { gives, asks } = linesOf(id), says = personSays(id);
+          return <Asker key={id} id={id} k={`yes:${id}`} name={nameOf(id)} was={says?.was ?? ""} says={says?.aboard ?? ""} does={gives} costs={[price > 0 ? ABOARD.now(price) : "", asks ?? ""].filter((x) => x !== "").join(" ") || ABOARD.nothing} will={pays} />;
+        })}
+        <Asker id={null} k="nobody" name={nobody.name} was={nobody.was} says={nobody.says[from]} does={ABOARD.nothing} costs={ABOARD.nothing} />
+      </div>
+    </Page>
+  );
 }
 
 /** A few things to choose from have the page's whole breadth: the gap between them, and where they begin. */
@@ -295,16 +293,6 @@ export function HomePage(props: Props) {
 
 // ---------------------------------------------------------------------------
 // Stops.
-
-export function LifeboatPage(props: Props) {
-  const page = placeOf(props, "lifeboat");
-  if (page === null) return null;
-  return (
-    <Somebody {...props} at="lifeboat" who={page.who} from={null} foot={<><Choice k="next" control="next">{page.behind === 0 ? LIFEBOAT.last : LIFEBOAT.next}</Choice><Choice k="yes" className="hf-go" control="yes" moveOn="on" maybe={{ is: "person", id: page.who }}>{LIFEBOAT.yes}<Mark name="go" size={18} /></Choice></>}>
-      <p className="hf-behind">{Array.from({ length: page.behind }, (_, i) => <i key={i} />)}{LIFEBOAT.behind(page.behind)}</p>
-    </Somebody>
-  );
-}
 
 /** What it costs, standing beside the thing: the very containers it takes, which are the last in her racks. */
 const Price = ({ n, have, racks, size }: { readonly n: number; readonly have: number; readonly racks: number; readonly size: number }) => <span className="hf-price" data-poor={n > have}><span>{Array.from({ length: n }, (_, i) => <Box key={i} i={n > have ? i : have - 1 - i} racks={racks} size={size} />)}</span><b>{boxes(n)}</b></span>;

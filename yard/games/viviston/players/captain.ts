@@ -4,7 +4,6 @@
 import { book, tongue } from "../content/index.ts";
 import { looks, saves } from "../content/worths.ts";
 import { asked, daysCost, eatOf, freeRacks, furtherable, grafted, healOf, joinedParts, liftOf, lookOf, rulesOf } from "../rules/reckon.ts";
-import { strangers } from "../rules/stock.ts";
 import type { Act, CardInDeck, CardOffer, RunState, Way } from "../rules/types.ts";
 
 /**
@@ -68,13 +67,8 @@ const worst = (s: RunState, h: Habits): CardInDeck => {
 };
 const personWorth = (s: RunState, id: string): number => tongue.personWorth(id) * ahead(s);
 
-/** What the best of `n` strangers who ask one at a time is worth, taken when they are better than what is still to come. */
-function hope(s: RunState, n: number): number {
-  const all = strangers(book, s).map((id) => personWorth(s, id));
-  let best = 0;
-  for (let i = 0; i < n && all.length > 0; i++) best = all.reduce((sum, w) => sum + Math.max(w, best), 0) / all.length;
-  return best;
-}
+/** Who of those that ask does most for her; null when each would do more harm than good. */
+const bestPerson = (s: RunState, who: readonly string[]): string | null => who.map((id) => ({ id, worth: personWorth(s, id) })).filter((x) => x.worth >= 0).sort((a, b) => b.worth - a.worth)[0]?.id ?? null;
 
 const has = (legal: readonly Act[], key: string): boolean => legal.some((a) => a.key === key);
 
@@ -94,7 +88,11 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
         ];
         return (ways.filter((w) => has(legal, w.key)).sort((a, b) => b.worth - a.worth)[0] as { key: string }).key;
       }
-      case "aboard": return "on";
+      case "aboard": {
+        // In a port she has weighed the price before she asked.
+        const who = bestPerson(s, ask.who);
+        return who === null ? "nobody" : `yes:${who}`;
+      }
       case "arm": return `arm:${[...ask.kinds].sort((a, b) => personWorth(s, b) - personWorth(s, a))[0]}`;
       case "parts": {
         const part = bestPart(s, ask.cards, h);
@@ -132,7 +130,6 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
       ].filter((w) => has(legal, w.key)).sort((a, b) => b.worth - a.worth);
       return ways[0] && ways[0].worth > cost ? ways[0].key : "leave";
     }
-    case "lifeboat": return personWorth(s, place.who) >= hope(s, place.behind) ? "yes" : "next";
     case "graveyard": {
       const { hands } = liftOf(s, place.things);
       const worths = place.things.map((t) => (t.card ? partWorth(s, t.card, h) + 4 : t.salvage === null ? 0 : tongue.worth(book.salvage[t.salvage]?.does ?? [], lookOf(book, s))));

@@ -119,9 +119,3 @@ export function Figure({ id, w, h }: { readonly id: string; readonly w: number; 
   const url = painted(`whole/${id}`);
   return url === null ? <Face id={id} size={Math.min(w, h) * 0.8} /> : <img className="hf-figure" src={url} alt="" style={{ display: "block", width: w, height: h, objectFit: "contain" }} />;
 }
-/** The whole photograph, out of their papers. */
-export function Portrait({ id, w }: { readonly id: string; readonly w: number }) {
-  const url = painted(`face/${id}`);
-  const size = { width: w, height: w * 1.25 };
-  return url === null ? <span className="hf-portrait hf-photo-back" style={{ ...size, fontSize: w * 0.1 }}><b>{nameOf(id)}</b></span> : <span className="hf-portrait" style={{ ...size, backgroundImage: `url("${url}")` }} />;
-}
