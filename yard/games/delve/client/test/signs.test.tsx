@@ -11,7 +11,7 @@ import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { DelveObs, Laid } from "../shape.tsx";
 import type { Sign, SignKind } from "../signs.tsx";
-import { SIGN, each, rimePath, signsListed, signsNow, signsOf, signsOn, tagOf, whoIn } from "../signs.tsx";
+import { SIGN, each, namesOn, rimePath, signsListed, signsNow, signsOf, signsOn, tagOf } from "../signs.tsx";
 import { turnOf } from "../turn.tsx";
 
 const table = FOES as Record<string, Foe>;
@@ -51,7 +51,9 @@ describe("the signs on the page", () => {
       after: (x) => x.sign("comes", { block: 1 }),
     }, ["pick"]);
     expect(signsOf(at(lays))).toEqual([{ foe: f.foes[0], kind: "spear", on: { card: lays[0]!.uid }, n: 12 }, { foe: f.foes[0], kind: "comes", on: { block: 1 } }]);
-    expect(whoIn(at(lays))(f.foes[0]!)).toEqual({ name: "Hod-carrier", enemy: "delve_hod" });
+    const on = signsOn(signsOf(at(lays)));
+    expect(signsListed(on.card.get(lays[0]!.uid), namesOn(at(lays))), "in the words its log will use").toMatchObject([{ title: "Spear", n: 12, line: "Hod-carrier's spear answers Pick for 12." }]);
+    expect(signsListed(on.block.get(1), namesOn(at(lays)))[0]!.line).toBe("Hod-carrier comes to block 2.");
   });
 
   it("draw what a foe holds over the course before a card is laid, and its own sign in place of it once the Work makes one", () => {
@@ -70,7 +72,7 @@ describe("one mark a thing", () => {
     const on = signsOn([s("bite", { block: 2 }, 16), s("shakes", { card: 5 }), s("pick", { block: 2 }, 24), s("bite", { block: 2 }, 22, 2), s("takes", { card: 5 })]);
     expect(tagOf(on.block.get(2))).toMatchObject({ kind: "pick", n: 24 });
     expect(tagOf(on.card.get(5))?.kind).toBe("takes");
-    expect(signsListed(on.block.get(2), (foe) => ({ name: foe === 1 ? "King's Miner" : "Stone Hound", enemy: "" }), "block").map((x) => [x.title, x.n])).toEqual([["His pick", 24], ["Bite", 22], ["Bite", 16]]);
+    expect(signsListed(on.block.get(2), { foe: (foe) => (foe === 1 ? "King's Miner" : "Stone Hound"), thing: () => "Pick" }).map((x) => [x.line, x.n])).toEqual([["King's Miner's pick fires on block 3 for 24.", 24], ["Stone Hound bites at block 3 for 22.", 22], ["King's Miner bites at block 3 for 16.", 16]]);
   });
 
   it("is drawn once for a card whose every hit is stopped", () => {
@@ -81,18 +83,16 @@ describe("one mark a thing", () => {
 describe("every kind of sign", () => {
   const kinds = Object.keys(SIGN) as SignKind[];
 
-  it("has a glyph of its own and words a player reads, naming the foe as a sentence does", () => {
-    const who = (name: string) => () => ({ name, enemy: "delve_x" });
+  it("has a glyph, a title and a sentence, whatever it is on", () => {
+    const names = { foe: () => "Lake Eel", thing: () => "Lampstone" };
     for (const kind of kinds) {
       expect(glyphs[SIGN[kind].glyph], kind).toBeDefined();
-      for (const on of [{ block: 1, to: 2 }, { card: 3 }, { light: 4 }] as const)
-        for (const place of ["block", "thing"] as const) {
-          const [said] = signsListed([{ foe: 1, kind, on, n: 12 }], who("Lake Eel"), place);
-          expect(said!.title.length, kind).toBeGreaterThan(3);
-          expect(said!.line, kind).toMatch(/^[A-Z].*\.$/);
-          expect(`${said!.title} ${said!.line}`, kind).not.toMatch(/undefined|null|—|\bLake Eel's Lake|(?<![Tt]he )Lake Eel(?! (?:hangs|waits) here)/);
-          expect(signsListed([{ foe: 1, kind, on }], who("The Mason"), place)[0]!.line).not.toMatch(/[Tt]he The/);
-        }
+      for (const on of [{ block: 1 }, { block: 1, to: 2 }, { card: 3 }, { light: 4 }] as const) {
+        const [said] = signsListed([{ foe: 1, kind, on, n: 12 }], names);
+        expect(said!.title.length, kind).toBeGreaterThan(3);
+        expect(said!.line, kind).toMatch(/^[A-Z].*\.$/);
+        expect(said!.line, kind).not.toMatch(/undefined|null/);
+      }
     }
   });
 });

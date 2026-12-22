@@ -15,7 +15,7 @@ import { STATUSES, STATUS_ID } from "../../../content/statuses.ts";
 import type { FoeRef, OpOf, StatusUnit, StatusWord, Who } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import { SCALES } from "../scales.ts";
-import { amountAt, sizeAt } from "../tiers.ts";
+import { amountAt, sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import { SCALE_OF, countAtLeaf, countWords } from "./counts.ts";
 import { is } from "./family.ts";
@@ -299,7 +299,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
       const t = x.thing;
       if (t.at < 0 || hit.block <= t.at + t.width - 1 || !x.port.foes().includes(hit.foe)) return;
       if (op.from !== undefined && x.port.stacks(hit.foe, op.status) < op.from) return;
-      const n = sizeAt(x.r.t, op.stacks, x.w.firedAt[t.at] ?? t.tier);
+      const n = sizeAt(x.r.t, op.stacks, standingTier(t));
       if (n > 0) x.port.status(hit.foe, op.status, n, t.uid);
     },
     words: (op, s) =>
@@ -318,13 +318,13 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
   // each hit makes the next one bigger.
   statusLifts: {
     part: "P-quarry",
-    fields: { at: is.word("right"), status: is.status, per: is.count },
+    fields: { at: is.word("right"), status: is.status, per: is.whole },
     fire: () => undefined,
-    liftsHit: (op, x, hit) => (x.thing.at < 0 || hit.block <= x.thing.at + x.thing.width - 1 || !hit.edge ? 0 : op.per * x.port.stacks(hit.foe, op.status)),
-    words: (op) => `edges to its right hit for ${op.per} more for each ${statusName(op.status)} on the foe`,
+    liftsHit: (op, x, hit) => (x.thing.at < 0 || hit.block <= x.thing.at + x.thing.width - 1 || !hit.edge ? 0 : stepsAt(op.per, x.thing.tier) * x.port.stacks(hit.foe, op.status)),
+    words: (op, s) => `edges to its right hit for ${s.n(op.per)} more for each ${statusName(op.status)} on the foe`,
     // An edge on half the blocks to its right, each hit more by what the front foe holds now, or by one card's worth of it
     // while it holds none (the deck that took the Bar cracks it).
-    worth: (op, _n, thing, r) => (thing.at < 0 || r.b.foes === 0 ? 0 : FOE_HP * op.per * Math.max(r.b.m, op.status === "cracks" ? (r.b.cracks ?? 0) : 0) * 0.5 * Math.max(0, r.c.len - (thing.at + thing.width))),
+    worth: (op, _n, thing, r) => (thing.at < 0 || r.b.foes === 0 ? 0 : FOE_HP * stepsAt(op.per, thing.tier) * Math.max(r.b.m, op.status === "cracks" ? (r.b.cracks ?? 0) : 0) * 0.5 * Math.max(0, r.c.len - (thing.at + thing.width))),
     scales: (op) => cracksScale(op.status),
   },
   // 2026-12-22 (Wedge, Scoring Iron): the hits of the next card give their foes the status (work.ts `give`): Wedge's size on

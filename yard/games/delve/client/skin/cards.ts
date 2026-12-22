@@ -1,4 +1,5 @@
-import type { KindKey } from "../../mechanics/course/kinds.ts";
+// The pictures of the events and of the bunk's nights. A card's is a still of its own act (still.ts).
+
 import type { BuiltLook, Place } from "../shape.tsx";
 import { GROUND, INK as I, tone } from "../skin.tsx";
 import { construction, implement } from "./equipment.ts";
@@ -6,49 +7,8 @@ import { courseStone } from "./rooms.ts";
 import { Model, Raster, cached, noise } from "./voxels.ts";
 import { tool, type Tool } from "./tools.ts";
 
-type ObjectName = Tool | BuiltLook | "monolith" | "ore" | "frost" | "forge" | "timber" | "chest" | "lantern" | "bunk" | "fire";
+type ObjectName = Tool | BuiltLook | "ore" | "forge" | "timber" | "chest" | "lantern" | "bunk" | "fire";
 type Item = [Place, ObjectName | null, string?, ObjectName?];
-
-// An illustration always carries the actual object. Leave abstract actions
-// with their existing window mark, including the arrow for a far hit.
-const items: Partial<Record<KindKey, Item>> = {
-  pick: ["salt","pick"], mattock: ["hall","mattock"], chisel: ["fell","chisel",I.bluesilver,"ore"],
-  brace: ["fell","shield"], wall: ["hall","wall"], lamp: ["salt","lamp"],
-  cairn: ["fell","stands"], standing: ["fell","monolith"], waymark: ["fell","stands",I.iron,"lantern"],
-  // A4 r3 (LN467, LN491): Wedge Cairn, from the models: a Cairn with the wedge it drives.
-  wedgecairn: ["fell","stands",I.iron,"spike"],
-  heaped: ["hall","stands",I.iron,"stands"], guide: ["salt","monolith",I.lamp,"stands"],
-  foot: ["fell","wall-flat"], capstone: ["hall","monolith",I.crown],
-  behindstones: ["fell","shield",I.stone,"stands"], landslide: ["fell","wall-flat",I.stone,"monolith"],
-  behindwall: ["hall","wall",I.iron,"shield"], getbehind: ["fell","wall",I.iron,"shield"],
-  fold: ["fell","wall",I.iron,"wall"], turf: ["fell","wall"], rampart: ["salt","wall",I.iron,"wall"],
-  gatepost: ["hall","timber",I.wood,"wall"], rebuild: ["hall","trowel",I.iron,"wall-flat"],
-  topple: ["hall","wall-flat"], prop: ["salt","timber"], door: ["hall","timber",I.wood,"shield"],
-  sledge: ["hall","maul",I.stone], hammer: ["hall","hammer",I.iron], adze: ["fell","adze",I.bluesilver],
-  hatchet: ["fell","hatchet"], crowbar: ["hall","bar",I.rootsMetal], bar: ["salt","bar"],
-  anvil: ["hall","forge"], temper: ["hall","temper"], hone: ["salt","temper"],
-  mark: ["hall","hammer",I.crown,"forge"], heirloom: ["hall","maul",I.crown],
-  drawedge: ["fell","trowel",I.bluesilver], edgeonedge: ["salt","hatchet",I.iron,"trowel"],
-  lightroom: ["hall","light-room"], pail: ["fell","light-room"], glowworm: ["fell","lantern"],
-  niche: ["salt","lamp",I.lamp,"wall"], mirror: ["salt","monolith",I.ice],
-  dazzle: ["salt","light-room"], noon: ["hall","lamp",I.lamp,"lamp"],
-  cast: ["hall","staff"], ineyes: ["fell","staff",I.lamp,"lantern"],
-  lode: ["salt","lode"], motherlode: ["hall","lode",I.rootsMetal,"lode"],
-  tailings: ["hall","wall-flat",I.stone,"ore"], paydirt: ["hall","ore"], burst: ["salt","ore",I.iron,"lode"],
-  auger: ["salt","auger"], gad: ["salt","hammer",I.iron,"chisel"], dowsing: ["fell","rod"],
-  wedge: ["salt","spike"], featherplug: ["hall","spike",I.iron,"hammer"],
-  drill: ["hall","auger",I.copper], scoring: ["hall","chisel",I.iron],
-  drillline: ["salt","auger",I.bluesilver,"spike"], freezethaw: ["salt","frost"],
-  // A4 r3 (LN465, LN491): Spalling Hammer, from the models: a copper-headed hammer and the wedge it drives.
-  spalling: ["fell","hammer",I.copper,"spike"],
-  split: ["salt","hammer",I.iron,"ore"], kit: ["hall","chest"], commission: ["hall","chest",I.gold,"hammer"],
-  counterweight: ["salt","monolith",I.slate,"timber"], digin: ["fell","pick",I.stone,"wall-flat"],
-  // ADDENDUM-12 part 2 (2026-12-19; LN538): Tansy's own cards, each the two things it joins (content/pool/trader.ts).
-  throughstone: ["hall","stands",I.stone,"wall"], cairnhammer: ["salt","hammer",I.stone,"stands"],
-  claimcairn: ["fell","stands",I.gold,"ore"], walling: ["hall","hammer",I.slate,"wall"],
-  shalewall: ["salt","wall",I.slate,"spike"], mallet: ["hall","hammer",I.lamp,"lantern"],
-  prospector: ["fell","lantern",I.gold,"ore"], flaws: ["salt","lantern",I.lamp,"spike"],
-};
 
 /**
  * The events' pictures (A4 r3, 2026-12-19; LN469, LN491: from the models, never a picture file), each a vignette of
@@ -64,8 +24,7 @@ const EVENT_ITEMS: Readonly<Record<string, Item>> = {
 /** The bunk's nights (2026-12-22), by their art key `night/<id>` (client/bunk.tsx): the bunk under its lamp, the forge with room at its left for Keld, and the fire a card burns on. */
 const NIGHT_ITEMS: Readonly<Record<string, Item>> = { "night/sleep": ["fell","bunk",I.iron,"lantern"], "night/sit": ["fell",null,I.iron,"forge"], "night/burn": ["fell","fire"] };
 
-const recipe = (key: string) => NIGHT_ITEMS[key] ?? (key.startsWith("event/") ? EVENT_ITEMS[key.slice("event/".length)] : items[key.replace(/^card\/delve_/, "") as KindKey]);
-export const illustrated = (id: string) => recipe("card/" + id) !== undefined;
+const recipe = (key: string) => NIGHT_ITEMS[key] ?? EVENT_ITEMS[key.slice("event/".length)];
 
 export function monolith(metal: string) {
   const m = new Model();
@@ -79,7 +38,6 @@ export function monolith(metal: string) {
 
 function object(name: ObjectName, place: Place, metal: string) {
   switch (name) {
-    case "monolith": return monolith(metal);
     case "timber": {
       const m = new Model();
       for (const x of [0,12]) m.add(I.wood,x,0,0,4,15,4,"grain");
@@ -115,7 +73,7 @@ function object(name: ObjectName, place: Place, metal: string) {
       return m.project();
     }
     case "forge": return forge();
-    case "ore": case "frost": return courseStone({ place, face: place === "hall" ? "roots-metal" : "bluesilver", frozen: name === "frost" });
+    case "ore": return courseStone({ place, face: place === "hall" ? "roots-metal" : "bluesilver", frozen: false });
     case "wall": case "wall-flat": case "stands": case "lamp": case "light-room": case "lode": case "spike": case "temper":
       return construction(name,place);
     case "lantern": return implement("lamp");

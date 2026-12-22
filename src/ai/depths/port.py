@@ -1,0 +1,285 @@
+"""Depths for the bots and the table: the core's moves as the shared ``Action``, and what a seat may see.
+
+A label speaks to the seat that moves ("Launch Stalker at Mid"). ``heard`` says the same move as the other side may
+hear it ("launches a boat at Mid for 2 Torpedoes").
+
+An action's id names the move and nothing hidden: ``launch:a7@2``, ``fire:a7:b3``, ``fire:a7:b3:dark``, ``look:b3``.
+A move the seat cannot make now is listed once per card or boat, with the reason.
+
+``chance``: the move turns something up that the seat does not know: it draws, it shows what a dark shape is, or it
+brings a boat to a depth where a dark shape might be a mine.
+"""
+from __future__ import annotations
+
+import hashlib
+import random
+from dataclasses import dataclass, field
+from typing import Any, Optional
+
+from src.ai.core.port import Action, Decision, Outcome, Result, View
+from src.ai.depths.think import redeal
+from src.engine import depths_core as C
+from src.engine.depths_core import DEPTH_NAMES, Boat, Move, Sea
+
+SEATS = ("p1", "p2")  # p1 goes first
+SIDE = {seat: i for i, seat in enumerate(SEATS)}
+
+
+@dataclass
+class DepthsGame:
+    """A match for the port: the position, what the last move did (for the screen), and each seat's cards played."""
+
+    sea: Sea
+    last: list[dict[str, Any]] = field(default_factory=list)
+    plays: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
+    digest: str = ""
+    _core_world_seat: Optional[str] = None  # ``core/fork.py``: the seat this copy was dealt again for
+
+    def copied(self) -> "DepthsGame":
+        return DepthsGame(self.sea.copy(), self.last, [dict(p) for p in self.plays], self.digest, self._core_world_seat)
+
+
+def new_game(fleets, seed: int) -> DepthsGame:
+    return DepthsGame(C.new_sea(fleets, seed))
+
+
+# ---------------------------------------------------------------- words
+def named(sea: Sea, boat: Boat, viewer: int) -> str:
+    """What ``viewer`` calls this boat: its card's name, numbered while the side has two of them, or its contact number."""
+    mine = boat.side == viewer
+    if not mine and not boat.known:
+        return f"contact {boat.contact}"
+    if boat.is_flag:
+        return "your Flagship" if mine else "their Flagship"
+    name = boat.card.name
+    if sum(1 for b in sea.boats.values() if b.side == boat.side and b.card is boat.card and (mine or b.known)) > 1:
+        name += f" {boat.contact}"
+    return f"{'your' if mine else 'their'} {name}"
+
+
+def _capital(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
+def _at(depth: int) -> str:
+    return f"at {'the ' if depth == C.SURFACE else ''}{DEPTH_NAMES[depth]}"
+
+
+def _to(depth: int) -> str:
+    return f"to {'the ' if depth == C.SURFACE else ''}{DEPTH_NAMES[depth]}"
+
+
+def _toll(boat: Boat, n: int) -> str:
+    left = max(0, boat.left - n)
+    return f"{n} damage ({boat.left} → {left}{', sinks' if not left else ''})"
+
+
+def _count(n: int, what: str) -> str:
+    return f"{n} {what}{'' if n == 1 or what == 'Sonar' else 's'}"
+
+
+def price_of(card: C.Card) -> str:
+    parts = [_count(card.torpedoes, "Torpedo")] if card.torpedoes else []
+    parts += [_count(card.sonar, "Sonar")] if card.sonar else []
+    return " and ".join(parts).replace("Torpedos", "Torpedoes") or "nothing"
+
+
+def _aimed(sea: Sea, move: Move, viewer: int) -> str:
+    said = [f"{DEPTH_NAMES[t]}" if isinstance(t, int) else named(sea, sea.boats[t], viewer) for t in move.targets]
+    return " and ".join(said)
+
+
+def _in_hand(hand: list[C.Held], held: C.Held) -> str:
+    """The card's name, numbered from the second copy on."""
+    copy = [h.id for h in hand if h.card is held.card].index(held.id) + 1
+    return held.card.name + (f" (copy {copy})" if copy > 1 else "")
+
+
+def words(sea: Sea, move: Move, viewer: int) -> str:
+    """The move in a line. To the seat that makes it, what to do; to the other, what is done as far as it can tell."""
+    who = C.to_move(sea)
+    own = viewer == who
+    kind = move.kind
+    if kind == "end":
+        return "End the turn" if own else "ends the turn"
+    if kind == "let":
+        target = sea.boats[sea.shot.target]
+        toll = _toll(target, sea.shot_reach(target.depth))
+        return f"Let it hit {named(sea, target, viewer)}: {toll}" if own else f"lets it hit {named(sea, target, viewer)}"
+    if kind == "look":
+        boat = sea.boats[move.targets[0]]
+        name = named(sea, boat, viewer)
+        if own:
+            return f"Look at {name} {_at(boat.depth)} ({sea.price(boat)} Sonar)"
+        return f"looks {_at(boat.depth)} and finds {name}"
+    if kind in ("launch", "play"):
+        hand = sea.sides[who].hand
+        held = next(h for h in hand if h.id == move.source)
+        name = _in_hand(hand, held) if own else held.card.name
+        if not own and kind == "launch" and not sea.lit[move.depth]:
+            name = "a boat"
+        said = f"{'Launch' if own else 'launches'} {name} {_at(move.depth)}" if kind == "launch" else f"{'Play' if own else 'plays'} {name}"
+        if not own and kind == "launch":
+            said += f" for {price_of(held.card)}"
+        if move.targets:
+            said += (" and find " if own else " and finds ") if kind == "launch" else (" at " if held.card.aim == "depth" else " on ")
+            said += _aimed(sea, move, viewer)
+        return said
+    boat = sea.boats[move.source]
+    name = _capital(named(sea, boat, viewer))
+    if boat.side != viewer and not boat.known and kind in ("fire", "guard") and not move.dark:  # it gives itself away
+        name = f"{boat.card.name} ({name[:1].lower()}{name[1:]})"
+    if kind in ("dive", "rise"):
+        price = f" ({sea.dive_price(boat)} Sonar)" if own and kind == "dive" else ""
+        return f"{name} {kind}s {_to(move.depth)}{price}"
+    other = sea.boats[move.targets[0]]
+    if kind == "fire":
+        said = f"{name} fires at {named(sea, other, viewer)}: {_toll(other, sea.reach(boat, other.depth))}"
+        return said + (", and stays dark (1 Sonar)" if own else ", unseen") if move.dark else said
+    takes = sea.shot_reach(boat.depth)
+    return f"{name} guards: it takes {_toll(boat, takes)} and fires back for {_toll(other, sea.reach(boat, other.depth))}"
+
+
+# ---------------------------------------------------------------- moves as actions
+def move_id(move: Move) -> str:
+    parts = [move.kind]
+    if move.source:
+        parts.append(move.source + (f"@{move.depth}" if move.kind == "launch" else ""))
+    if move.kind != "guard":
+        parts += [str(t) for t in move.targets]
+    return ":".join(parts + ["dark"] * move.dark)
+
+
+def _turns_up(sea: Sea, move: Move) -> bool:
+    """Whether the move shows the seat something it does not know."""
+    if move.kind == "end":
+        return True
+    if move.kind in ("let", "guard"):
+        return False
+    me = sea.active if sea.shot is None else 1 - sea.active
+    if move.depth is not None and any(b.side != me and b.depth == move.depth and not b.known for b in sea.boats.values()):
+        return True
+    unknown = {b.id for b in sea.boats.values() if b.side != me and not b.known}
+    after = sea.copy()
+    after.events = []
+    C.do(after, move)
+    return any(e["kind"] == "draw" and e["side"] == me or e.get("target") in unknown for e in after.events)
+
+
+def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
+    """For every card, boat and dark shape the seat can do nothing with, one disabled action that says why."""
+    if sea.shot is not None:
+        return []
+    me, side = sea.active, sea.sides[sea.active]
+    able = {m.source for m in listed} | {m.targets[0] for m in listed if m.kind == "look"}
+    out = []
+    for held in side.hand:
+        if held.id in able:
+            continue
+        card = held.card
+        kind = "launch" if card.kind in (C.BOAT, C.MINE) else "play"
+        if card.torpedoes > side.torpedoes or card.sonar > side.sonar:
+            why = f"Costs {price_of(card)}. You have {_count(side.torpedoes, 'Torpedo').replace('Torpedos', 'Torpedoes')} and {side.sonar} Sonar"
+        elif kind == "launch":
+            why = "There is no room at its depths"
+        else:
+            why = {"dark enemy": "The enemy has no dark boat", "seen enemy": "You see no enemy boat",
+                   "own boat": "You have no other boat than the Flagship", "own empty boat": "All your boats are loaded",
+                   "own damaged boat": "None of your boats is damaged",
+                   "own boat at Crush": "You have no boat at Crush"}.get(card.aim, "It needs a boat of yours and an enemy you can see")
+        out.append(Action(f"{kind}:{held.id}", _in_hand(side.hand, held), kind, source=held.id, disabled_reason=why))
+    for boat in sea.boats.values():
+        if boat.id in able:
+            continue
+        name = _capital(named(sea, boat, me))
+        if boat.side == me and boat.card.kind == C.BOAT:
+            if boat.fresh:
+                why = "Launched this turn. It fires and moves from your next turn on, and can guard before that"
+            elif not boat.loaded:
+                why = "It has fired and moved" if boat.moved else "It has fired"
+            elif not any(b.side != me and sea.seen(b) for b in sea.boats.values()):
+                why = "You see no enemy boat"
+            else:
+                why = "What you see is out of its reach"
+            out.append(Action(f"fire:{boat.id}", name, "fire", source=boat.id, disabled_reason=why))
+        elif boat.side != me and not sea.seen(boat):
+            why = f"Looking costs {sea.price(boat)} Sonar. You have {side.sonar}"
+            out.append(Action(f"look:{boat.id}", f"Look at {named(sea, boat, me)}", "look", targets=(boat.id,), disabled_reason=why))
+    return out
+
+
+def heard(sea: Sea, a: Action) -> str:
+    """What the other side is told of a move about to be made."""
+    return words(sea, _move(sea, a.id), 1 - C.to_move(sea))
+
+
+def _move(sea: Sea, id_: str) -> Optional[Move]:
+    return next((m for m in C.moves(sea) if move_id(m) == id_), None)
+
+
+class DepthsPort:
+    def decision(self, game: DepthsGame) -> Optional[Decision]:
+        who = C.to_move(game.sea)
+        return None if who is None else Decision(SEATS[who], "main" if game.sea.shot is None else "block")
+
+    def action(self, sea: Sea, move: Move) -> Action:
+        placement = {"launch": f"depth_{move.depth}", "dive": f"depth_{move.depth}", "rise": f"depth_{move.depth}",
+                     "guard": "shot"}.get(move.kind)
+        targets = () if move.kind == "guard" else move.targets
+        if targets and isinstance(targets[0], int):  # a card that asks for a depth: the depth is a place on the board
+            placement, targets = f"depth_{targets[0]}", ()
+        return Action(move_id(move), words(sea, move, C.to_move(sea)), move.kind,
+                      source=move.source or None, targets=targets, placement=placement,
+                      modes=(int(move.dark),) if move.kind == "fire" else (), chance=_turns_up(sea, move))
+
+    def legal(self, game: DepthsGame, d: Decision) -> list[Action]:
+        if self.decision(game) != d:
+            return []
+        listed = C.moves(game.sea)
+        return [self.action(game.sea, m) for m in listed] + _why_not(game.sea, listed)
+
+    def apply(self, game: DepthsGame, a: Action) -> Result:
+        sea = game.sea
+        move = _move(sea, a.id)
+        if move is None:
+            return Result(False, a.disabled_reason or "That cannot be done now")
+        if move.kind in ("launch", "play"):
+            who = C.to_move(sea)
+            name = next(h.card.name for h in sea.sides[who].hand if h.id == move.source)
+            game.plays[who][name] = game.plays[who].get(name, 0) + 1
+        sea.events = game.last = []
+        try:
+            C.do(sea, move)
+        finally:
+            sea.events = None
+        game.digest = hashlib.sha256(f"{game.digest}{a.id}{game.last}".encode()).hexdigest()
+        return Result(True, events=tuple(e["kind"] for e in game.last))
+
+    def view(self, game: DepthsGame, seat: str) -> View:
+        from src.table.games.depths import board
+
+        return View.of(seat, board(game, seat))
+
+    def outcome(self, game: DepthsGame) -> Optional[Outcome]:
+        sea = game.sea
+        return None if sea.winner is None else Outcome(SEATS[sea.winner], f"The Flagship was sunk by {sea.cause}", sea.turn)
+
+    def known_lists(self, game: DepthsGame) -> dict[str, list[str]]:
+        """Each seat's thirty cards, by name."""
+        lists = {}
+        for i, seat in enumerate(SEATS):
+            side = game.sea.sides[i]
+            cards = [h.card for zone in (side.hand, side.library, side.wreck, side.standing) for h in zone]
+            cards += [b.card for b in game.sea.of(i) if not b.is_flag and not b.has("token")]
+            lists[seat] = sorted(c.name for c in cards)
+        return lists
+
+    def redeal(self, game: DepthsGame, seat: str, rng: random.Random) -> None:
+        redeal(game.sea, SIDE[seat], rng)
+
+    def facts(self, game: DepthsGame) -> dict[str, Any]:
+        return {"p1": self.view(game, "p1").data, "p2": self.view(game, "p2").data,
+                "libraries": [[h.card.name for h in s.library] for s in game.sea.sides]}
+
+
+PORT = DepthsPort()

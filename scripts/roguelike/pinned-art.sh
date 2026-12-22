@@ -1,6 +1,6 @@
 #!/bin/sh
 # The art folders the shelf's release pins name at <ref> (yard/games/<id>/release.json "art"), one a line: what
-# `make seed-yard-art` seeds on the host and deploy.sh checks. A pin with no art names none.
+# `make seed-yard-art` seeds on the host. A pin with no art names none.
 #
 #   scripts/roguelike/pinned-art.sh <ref>
 set -eu

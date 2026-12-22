@@ -1,9 +1,11 @@
 """
 Handlers that don't cleanly fit other families:
-freeze, silence, transform, player-loses, copy-stack-item.
+freeze, silence, transform, player-loses, player-wins, copy-stack-item.
 """
 
-from ...types import Event, GameState, CardType
+from ...types import (
+    CardType, Event, GameState, Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult, ZoneType,
+)
 
 
 def _handle_player_loses(event: Event, state: GameState):
@@ -11,6 +13,18 @@ def _handle_player_loses(event: Event, state: GameState):
     player_id = event.payload.get('player')
     if player_id in state.players:
         state.players[player_id].has_lost = True
+
+
+def _handle_player_wins(event: Event, state: GameState):
+    """Handle PLAYER_WINS: "you win the game" ends it, so every other player
+    still in the game loses (a card's alternate win, as Monopoly Position's)."""
+    winner = state.players.get(event.payload.get('player'))
+    if winner is None or winner.has_lost:
+        return
+    winner.has_won = True
+    for player in state.players.values():
+        if player is not winner:
+            player.has_lost = True
 
 
 def _handle_exhaust_reset(event: Event, state: GameState):
@@ -68,8 +82,47 @@ def _handle_freeze_target(event: Event, state: GameState):
     obj.state.frozen = True
 
 
+def _end_silence_when_it_leaves(obj, printed, blank, ends_id: str, state: GameState):
+    """Give ``obj`` its ``printed`` card back once it is off the battlefield.
+
+    A REACT interceptor, live in every zone ('until_leaves'), that removes
+    itself when it fires. It is not one of the minion's own interceptors
+    (``interceptor_ids``), so the silenced minion holds none and enters again
+    with none, and the zone change runs its printed setup. It gives the card
+    back only while the minion still reads ``blank``, the card this Silence
+    wrote: a minion transformed since (Polymorph, Hex) stays what it became. It
+    reads the minion from the state it is handed, so a fork restores its own
+    copy.
+    """
+    object_id = obj.id
+
+    def left(event: Event, s: GameState) -> bool:
+        minion = s.objects.get(object_id)
+        return minion is None or minion.zone != ZoneType.BATTLEFIELD
+
+    def restore(event: Event, s: GameState) -> InterceptorResult:
+        s.interceptors.pop(ends_id, None)
+        minion = s.objects.get(object_id)
+        if minion is not None and minion.card_def is blank:
+            minion.card_def = printed
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    state.interceptors[ends_id] = Interceptor(
+        id=ends_id, source=object_id, controller=obj.controller,
+        priority=InterceptorPriority.REACT, filter=left, handler=restore,
+        timestamp=state.next_timestamp(), duration='until_leaves',
+    )
+
+
 def _handle_silence_target(event: Event, state: GameState):
-    """Handle SILENCE_TARGET event - remove all card text/effects from a minion."""
+    """Handle SILENCE_TARGET: a minion loses its card text and effects while it is on the battlefield.
+
+    Its interceptors, keywords, flags and buffs go, and its card reads blank
+    (no text, Battlecry, Deathrattle or setup). The Silence ends when the
+    minion leaves the battlefield: its printed card comes back then, so a
+    minion that returns (resurrected, or replayed from the hand) is as printed.
+    A second Silence keeps the first one's printed card.
+    """
     target_id = event.payload.get('target')
     if not target_id or target_id not in state.objects:
         return
@@ -84,6 +137,12 @@ def _handle_silence_target(event: Event, state: GameState):
             del state.interceptors[int_id]
     obj.interceptor_ids.clear()
 
+    # Its aura's remover went with its interceptors, so end the cost changes
+    # the aura wrote (each names the minion as its source). A one-shot
+    # discount its Battlecry gave names no source and stays.
+    for player in state.players.values():
+        player.cost_modifiers = [m for m in player.cost_modifiers if m.get('source') != target_id]
+
     # Clear abilities (keywords like Taunt, Divine Shield, etc.)
     obj.characteristics.abilities = []
 
@@ -93,21 +152,25 @@ def _handle_silence_target(event: Event, state: GameState):
     obj.state.windfury = False
     obj.state.frozen = False
 
-    # Reset PT modifications (buffs/debuffs) - revert to base stats
-    obj.state.damage = obj.state.damage  # Keep current damage
+    # Reset PT modifications (buffs/debuffs) - revert to base stats; damage stays
     if hasattr(obj.state, 'pt_modifiers'):
         obj.state.pt_modifiers = []
 
-    # Clear card_def references so deathrattle/battlecry won't re-fire
-    if obj.card_def:
-        obj.card_def = type(obj.card_def)(
-            name=obj.card_def.name,
-            mana_cost=obj.card_def.mana_cost,
-            characteristics=obj.card_def.characteristics,
-            domain=obj.card_def.domain,
+    # Blank the card while it is on the battlefield so its Deathrattle and
+    # Battlecry won't re-fire; the printed card comes back when it leaves. A
+    # second Silence finds the card blank already and keeps the first's end.
+    ends_id = f"silence-ends:{obj.id}"
+    if obj.card_def and ends_id not in state.interceptors:
+        printed = obj.card_def
+        obj.card_def = type(printed)(
+            name=printed.name,
+            mana_cost=printed.mana_cost,
+            characteristics=printed.characteristics,
+            domain=printed.domain,
             text="",
-            rarity=obj.card_def.rarity,
+            rarity=printed.rarity,
         )
+        _end_silence_when_it_leaves(obj, printed, obj.card_def, ends_id, state)
 
 
 def _handle_transform(event: Event, state: GameState):

@@ -210,6 +210,10 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // a block's one way out fanned to three in lamplight. Night Eyes: an eye under the lamp's rays.
   spread: { svg: block(1.2, 8.4, 7.2, 7.2, INK.stone) + keyed("M8.4 12L20.4 3.6M8.4 12H21.6M8.4 12L20.4 20.4", INK.lamp, 1.8), title: "To every foe" },
   reveal: { svg: line("M2.4 15.6C5.4 10.8 8.4 9.6 12 9.6C15.6 9.6 18.6 10.8 21.6 15.6C18.6 20.4 15.6 21.6 12 21.6C8.4 21.6 5.4 20.4 2.4 15.6Z", 1.8) + flat(10.2, 13.8, 3.6, 3.6, INK.bluesilver) + keyed("M12 1.8V5.4M4.8 3.6L7.2 7.2M19.2 3.6L16.8 7.2", INK.lamp, 1.6), title: "Shows their moves" },
+  // The hand's two marks (2026-12-22), on a card left in it and on the card that does it: a card pinned up in rose, and a
+  // card under the lamp's rays. "Just in" is a foe's word, and the Lampstone's lamp is worn by lights alone.
+  kept: { svg: block(4.2, 5.4, 15.6, 16.8, INK.paper) + flat(7.2, 12, 9.6, 1.8, INK.text) + flat(7.2, 16.2, 6, 1.8, INK.text) + block(9, 1.2, 6, 7.2, INK.rose), title: "Stays in your hand" },
+  fires: { svg: block(6.6, 9, 10.8, 13.2, INK.paper) + flat(9.6, 13.2, 4.8, 4.8, INK.hit) + keyed("M12 1.8V5.4M3.6 3L6.6 6.6M20.4 3L17.4 6.6", INK.lamp, 2), title: "Fires from your hand" },
   // Rock no way goes through (B5.27-run-page): a block of shut rock, barred.
   shut: { svg: block(1.8, 1.8, 20.4, 20.4, INK.folkDeep) + line("M6 6L18 18M18 6L6 18", 2.6, INK.paperDim), title: "Shut" },
   // A relic a fight pays: a keystone.

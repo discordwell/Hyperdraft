@@ -444,23 +444,15 @@ describe("a card's face", () => {
     expect(faceLine(data("Chisel"), 1, 1, t).split(" ").some((g) => /\u00a0far$/.test(g))).toBe(true);
   });
 
-  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F8): the cards with no picture of their own wore four stand-ins, so
-  // Cairn, Read the Grain, Swing Through and Muffle wore one bar chart, and Mattock and Drive Home one pick.
-  it("gives each card of the starter a stand-in picture of its own where the art run has none", () => {
-    const starter = [...new Set(game.content.starterDeck)].filter((id) => look.cardArt(id) === null);
-    const pictures = starter.map((id) => windowGlyph(cardData(game, id)));
-    expect(new Set(pictures).size).toBe(starter.length);
+  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F8): Cairn, Read the Grain, Swing Through and Muffle wore one bar
+  // chart, and Mattock and Drive Home one pick. A card wears its sign until its picture is drawn.
+  it("gives each card of the starter a sign of its own", () => {
+    const starter = [...new Set(game.content.starterDeck)];
+    const signs = starter.map((id) => windowGlyph(cardData(game, id)));
+    expect(new Set(signs).size, signs.join(" ")).toBe(starter.length);
     const named = ["Cairn", "Read the Grain", "Swing Through", "Muffle"].map((n) => windowGlyph(data(n)));
     expect(new Set(named).size).toBe(4);
     expect(windowGlyph(data("Mattock"))).not.toBe(windowGlyph(data("Drive Home")));
-  });
-
-  // T7 r2 fixer, 2026-12-09 (looker-screen 9): a laid card wears its glyph, not its picture, so on the course Pick and
-  // Mattock wore one seam, and Chisel and Read the Grain one tier.
-  it("gives each card of the starter a glyph of its own on the course", () => {
-    const starter = [...new Set(game.content.starterDeck)];
-    const glyphs = starter.map((id) => windowGlyph(cardData(game, id)));
-    expect(new Set(glyphs).size, glyphs.join(" ")).toBe(starter.length);
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-rules 5): Cairn and Read the Grain wore one face, and only a hover said which stays.

@@ -521,14 +521,16 @@ class TargetingSystem:
 
     def _can_target_players(self, filter: TargetFilter) -> bool:
         """Check if a filter can target players."""
-        # If no type restrictions, can target players (e.g., target_player)
-        if filter.types is None:
-            return True
-
         # "Any target" filters explicitly opt in to player targeting even
         # though they list permitted object types (CREATURE + PLANESWALKER).
         if filter.includes_players:
             return True
+
+        # A filter with no type restriction targets players (player_filter has
+        # no zones), unless its zones are only places no player is in:
+        # "target spell" (STACK), "target card in a graveyard".
+        if filter.types is None:
+            return not filter.zones or ZoneType.BATTLEFIELD in filter.zones
 
         # Can't target players if specific permanent types required
         return False

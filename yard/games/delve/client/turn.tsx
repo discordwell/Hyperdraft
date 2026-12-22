@@ -179,7 +179,7 @@ function biteOf(game: Game, s: GameState, uid: number, hp: number): number {
 /** The fight once the row's Work is done, before the foes' turn (course/forecast.ts `forecastWork`), as `observe` shows it. */
 function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview | null, plan: EndTurnPlan | null, payload: string): Outcome {
   const after = f === null ? inner : f.after;
-  // What the foes' turn does to them and the walls, and the Guard it leaves Wren (2026-12-22; Buttress, Rebuild, Standing Stone).
+  // What the foes' turn does to them and the walls, and the Guard it leaves Wren (2026-12-22; Buttress, Rebuild, Standing Stone, Get Behind the Wall).
   const then = f === null ? { hits: [], walls: [], guard: 0, signs: [] } : foesTurn(game, inner, payload, after);
   const o = observe(game, after);
   const enc = o.screen.view === "encounter" ? o.screen : null;
@@ -201,7 +201,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const was1 = e.intentHidden === true ? null : hitsOf(e.intent);
     const is1 = now === undefined || now.intentHidden === true ? null : hitsOf(now.intent);
     const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
-    return { uid: e.uid as number, hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost, hit: !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => h.foe === (e.uid as number)).map((h) => h.amount), seen, bite: down || now === undefined || now.justIn === true ? 0 : biteOf(game, after, e.uid as number, now.hp) };
+    return { uid: e.uid as number, hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost, hit: !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => h.by === "wall" && h.foe === (e.uid as number)).map((h) => h.amount), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: down || now === undefined || now.justIn === true ? 0 : biteOf(game, after, e.uid as number, now.hp) };
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the
@@ -213,6 +213,13 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const struck = then.walls.find((w) => w.uid === s.uid);
     return [{ at: b.at, health: s.health, left: struck?.health ?? s.health, back: struck?.back ?? 0 }];
   });
+  // And those the Work itself throws down with a Rebuild standing (2026-12-22): none left on the block, and the hand they come back to.
+  const stood = new Map((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.blocks.flatMap((b) => (b.stands === null ? [] : [[b.stands.uid, b.at] as const])));
+  for (const l of rowOf(payload) ?? []) stood.set(l.uid, l.at);
+  for (const e of f === null ? [] : flat(f.events)) {
+    const at = e.e === "mech" && e.by === COURSE && e.ev === "rebuilt" ? stood.get(e.about?.card ?? -1) : undefined;
+    if (at !== undefined && e.e === "mech") walls.push({ at, health: 0, left: 0, back: e.n });
+  }
   // What Keld's Mark gives the edges in this Work, and the cards honed once it is done (2026-12-22).
   const upNow = new Map((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.blocks.flatMap((b) => (b.stands?.edgesUp === undefined ? [] : [[b.stands.uid, b.stands.edgesUp] as const])) ?? []);
   const edgesUp = Object.fromEntries((course?.blocks ?? []).flatMap((b) => (b.stands?.edgesUp === undefined || b.stands.edgesUp === (upNow.get(b.stands.uid) ?? 0) ? [] : [[b.stands.uid, b.stands.edgesUp - (upNow.get(b.stands.uid) ?? 0)] as const])));
@@ -310,13 +317,13 @@ function countsNothing(data: CourseCardData, counted: Counted | undefined): bool
  */
 function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
   const out: Idle[] = [];
-  const lost = courseOf(encSim({ game, state: inner, log: createLog(false) })).lost ?? 0;
+  const { lost = 0, wallsLost = 0 } = courseOf(encSim({ game, state: inner, log: createLog(false) }));
   for (const x of p?.fires ?? []) {
     const id = inner.run.deck[x.uid as keyof GameState["run"]["deck"]]?.card;
     const data = id === undefined ? null : cardData(game, id);
     if (data === null || out.some((i) => i.at === x.at)) continue;
     // Crust of Bread with nothing to mend, and Bright as Day with nothing to throw (2026-12-22): laid, each does nothing.
-    const spent = data.ops.some((op) => op.op === "mend") && lost === 0;
+    const spent = data.ops.some((op) => op.op === "mend") && lost + wallsLost === 0;
     const throws = data.ops.some((op) => op.op === "fireHand") && !p!.fires.some((y) => y.at === FROM_HAND);
     if (spent || throws || countsNothing(data, p!.counts[x.uid])) out.push({ at: x.at, uid: x.uid, why: "empty" });
   }

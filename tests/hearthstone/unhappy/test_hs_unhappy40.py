@@ -41,7 +41,7 @@ from src.cards.hearthstone.mage import (
 from src.cards.hearthstone.warrior import ARMORSMITH
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

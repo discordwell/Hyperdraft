@@ -12,6 +12,7 @@ import { at as place } from "../../../packages/shell/src/ui/place.ts";
 import type { Listed } from "./phone/hand.tsx";
 import type { CourseView, DelveObs, GlyphName, Model } from "./shape.tsx";
 import { INK } from "./skin.tsx";
+import { signText } from "../mechanics/course/foes/words.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseBox } from "./table.tsx";
 import { blockAt, cellAt, foeNameIn, foeNamed, pageObs, rosterOf } from "./table.tsx";
@@ -63,16 +64,19 @@ export function signsOf(m: Pick<Model, "obs" | "shown">): readonly Sign[] {
   return each(made()?.(o) ?? [...signsNow(o.turn.course.foes), ...o.turn.after.signs]);
 }
 
-/** Who a sign's foe is, by its uid: its name as the page writes it, and its key. */
-export function whoIn(m: Pick<Model, "obs" | "shown">): (uid: number) => Who {
+/** The names in a sign's words, by uid, as the page writes them: a foe's, and a card's or a light's. */
+export type Names = { readonly foe: (uid: number) => string; readonly thing: (uid: number) => string };
+
+export function namesOn(m: Pick<Model, "obs" | "shown">): Names {
   const foes = rosterOf(m);
-  const came = pageObs(m)?.turn?.after.came ?? [];
-  return (uid) => {
-    const e = foes.find((x) => (x.uid as unknown as number) === uid);
-    if (e !== undefined) return { name: foeNameIn(m, e), enemy: e.enemy };
-    // One that comes in during the Work as laid.
-    const enemy = came.find((x) => x.uid === uid)?.enemy ?? "";
-    return { name: foeNamed(enemy) ?? "foe", enemy };
+  const o = pageObs(m);
+  return {
+    foe: (uid) => {
+      const e = foes.find((x) => (x.uid as unknown as number) === uid);
+      // One that comes in during the Work as laid is in no roster yet.
+      return e !== undefined ? foeNameIn(m, e) : (foeNamed(o?.turn?.after.came.find((x) => x.uid === uid)?.enemy ?? "") ?? "A foe");
+    },
+    thing: (uid) => o?.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.name ?? "this card",
   };
 }
 
@@ -81,33 +85,33 @@ export function whoIn(m: Pick<Model, "obs" | "shown">): (uid: number) => Who {
  * thing. `range`: along the blocks from `block` to `to`. `rank`: which mark a thing with two wears, the highest. `good`:
  * it is to her gain, so its tag is in her own green, never the foes' rose.
  */
-type SignLook = { readonly as: "ground" | "tag" | "range"; readonly glyph: GlyphName; readonly rank: number; readonly good?: true };
+type SignLook = { readonly as: "ground" | "tag" | "range"; readonly glyph: GlyphName; readonly title: string; readonly rank: number; readonly good?: true };
 export const SIGN: { readonly [K in SignKind]: SignLook } = {
-  takes: { as: "tag", glyph: "claim", rank: 90 },
-  eats: { as: "tag", glyph: "claim", rank: 90 },
-  breaks: { as: "tag", glyph: "boulder", rank: 80 },
-  stops: { as: "tag", glyph: "stopped", rank: 70 },
-  sticks: { as: "tag", glyph: "stuck", rank: 68 },
-  throws: { as: "tag", glyph: "thrown", rank: 66 },
-  pick: { as: "tag", glyph: "foe-pick", rank: 60 },
-  bite: { as: "tag", glyph: "jaws", rank: 59 },
-  spear: { as: "tag", glyph: "spear", rank: 58 },
-  cap: { as: "tag", glyph: "coil", rank: 50 },
-  pushes: { as: "tag", glyph: "pushed", rank: 40 },
-  calls: { as: "tag", glyph: "horn", rank: 40 },
-  raises: { as: "tag", glyph: "got-up", rank: 40 },
-  turns: { as: "range", glyph: "turned", rank: 30 },
-  comes: { as: "ground", glyph: "crawler", rank: 20 },
-  shakes: { as: "tag", glyph: "loosed", rank: 10, good: true },
-  stone: { as: "ground", glyph: "boulder", rank: 45 },
-  frost: { as: "ground", glyph: "frozen", rank: 44 },
-  "laid-pick": { as: "tag", glyph: "foe-pick", rank: 25 },
-  waits: { as: "tag", glyph: "jaws", rank: 24 },
-  hangs: { as: "ground", glyph: "crawler", rank: 22 },
-  lamp: { as: "ground", glyph: "lit", rank: 4 },
-  lit: { as: "ground", glyph: "lit", rank: 5 },
-  covers: { as: "range", glyph: "stopped", rank: 60 },
-  stretch: { as: "range", glyph: "bolt", rank: 55 },
+  takes: { as: "tag", glyph: "claim", title: "Will be taken", rank: 90 },
+  eats: { as: "tag", glyph: "claim", title: "Will be eaten", rank: 90 },
+  breaks: { as: "tag", glyph: "boulder", title: "Breaks the stone", rank: 80 },
+  stops: { as: "tag", glyph: "stopped", title: "Stopped", rank: 70 },
+  sticks: { as: "tag", glyph: "stuck", title: "Sticks", rank: 68 },
+  throws: { as: "tag", glyph: "thrown", title: "Thrown down", rank: 66 },
+  pick: { as: "tag", glyph: "foe-pick", title: "Pick", rank: 60 },
+  bite: { as: "tag", glyph: "jaws", title: "Bite", rank: 59 },
+  spear: { as: "tag", glyph: "spear", title: "Spear", rank: 58 },
+  cap: { as: "tag", glyph: "coil", title: "No further", rank: 50 },
+  pushes: { as: "tag", glyph: "pushed", title: "Pushed", rank: 40 },
+  calls: { as: "tag", glyph: "horn", title: "Calls", rank: 40 },
+  raises: { as: "tag", glyph: "got-up", title: "Got up", rank: 40 },
+  turns: { as: "range", glyph: "turned", title: "The shield turns", rank: 30 },
+  comes: { as: "ground", glyph: "crawler", title: "Comes here next", rank: 20 },
+  shakes: { as: "tag", glyph: "loosed", title: "A light falls out", rank: 10, good: true },
+  stone: { as: "ground", glyph: "boulder", title: "Stone", rank: 45 },
+  frost: { as: "ground", glyph: "frozen", title: "Will freeze", rank: 44 },
+  "laid-pick": { as: "tag", glyph: "foe-pick", title: "Pick", rank: 25 },
+  waits: { as: "tag", glyph: "jaws", title: "Waits", rank: 24 },
+  hangs: { as: "ground", glyph: "crawler", title: "Hangs here", rank: 22 },
+  lamp: { as: "ground", glyph: "lit", title: "Lit next turn", rank: 4 },
+  lit: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
+  covers: { as: "range", glyph: "stopped", title: "Under the shield", rank: 60 },
+  stretch: { as: "range", glyph: "bolt", title: "Shock", rank: 55 },
 };
 
 /** Worst first: by kind, and of two of a kind the larger number. */
@@ -145,64 +149,24 @@ export const tagOf = (on: readonly Sign[] | undefined): Sign | null => on?.find(
 
 // ---- the words ----
 
-/** Who does it: the foe's name on this page, and its key in the pack (`delve_watch`), where two foes use one mark in different words. */
-export type Who = { readonly name: string; readonly enemy: string };
-
-/** A foe in a sentence: "the Lake Eel", but "The Mason" and "Lake Eel 2" as they are. */
-const the = (w: Who): string => (/^the /i.test(w.name) || /\d$/.test(w.name) ? w.name.replace(/^The /, "the ") : `the ${w.name}`);
-const The = (w: Who): string => the(w).replace(/^./, (c) => c.toUpperCase());
-
-/** What a sign is on: a bare block, or a card or a thing. */
-export type SignOn = "block" | "thing";
-
-/**
- * Every sign's words, for its hover and a phone's hold: a title (its number is written after it) and a line or two in the
- * words the cards use. One table for every foe; a kind two foes use says it by the foe.
- */
-const WORDS: { readonly [K in SignKind]: (w: Who, s: Sign, on: SignOn) => { readonly title: string; readonly line: string } } = {
-  frost: (w) => ({ title: "Will freeze", line: `A card here strikes ${the(w)}, so nothing can be laid on this block next turn.` }),
-  stone: (w) =>
-    w.enemy.endsWith("maren")
-      ? { title: "A step", line: `${The(w)} sets a stone step here. Lay a Pick on it to break it.` }
-      : { title: "A stone", line: `${The(w)} drops a stone here if you leave this block empty.` },
-  breaks: (_, s) => (s.n === 0 ? { title: "Lost to the stone", line: "This card breaks the stone and does nothing else. A card that digs breaks it and still fires." } : { title: "Breaks the stone", line: "The stone under this card breaks." }),
-  lit: (w) => ({ title: "In the lamplight", line: `A card laid here draws ${the(w)}'s spear once it has fired.` }),
-  lamp: (w) => ({ title: "Lit next turn", line: `${The(w)} moves his lamp to this block.` }),
-  hangs: (w) => ({ title: `${w.name} hangs here`, line: "Only a card under it reaches it, or one that hits every foe." }),
-  "laid-pick": (w) => ({ title: "His pick", line: `Nothing can be laid here while it lies here. It won't strike this turn.` }),
-  waits: (w) => ({ title: `${w.name} waits here`, line: "It won't bite this turn." }),
-  covers: (w) => ({ title: "Under the shield", line: `A card here hurts nobody while ${the(w)} covers this half. Digging, Guard, walls and lights work as ever.` }),
-  spear: (w) => ({ title: "Spear", line: `${The(w)} strikes you once this card has fired. It passes your walls.` }),
-  bite: (w) => ({ title: "Bite", line: `${The(w)} bites you just before this block fires, unless it has fallen by then.` }),
-  pick: (w) => ({ title: "His pick", line: `It strikes you when the Work comes to this block. What raises your cards raises it. If ${the(w)} falls first, it does nothing.` }),
-  stops: (w) =>
-    w.enemy.endsWith("bearer")
-      ? { title: "Stopped", line: `${The(w)}'s shield covers this block, so this card hurts nobody.` }
-      : w.enemy.endsWith("shell")
-        ? { title: "Stopped", line: `Only the first card to strike ${the(w)} gets in. This one does it no harm.` }
-        : { title: "Stopped", line: `This card does ${the(w)} no harm.` },
-  cap: (w) => ({ title: "Goes no further than", line: `This card takes ${the(w)} to the end of a coil. The rest of its hit is lost.` }),
-  sticks: (w) => ({ title: "Sticks", line: `The first card to strike ${the(w)} sticks in it and does nothing.` }),
-  throws: (w) => ({ title: "Thrown down", line: `${The(w)} throws this to your discard pile.` }),
-  pushes: (w, s) => ("block" in s.on && s.on.to === undefined ? { title: "Pushed off", line: `${The(w)} pushes this off the end of your course, to your discard pile.` } : { title: "Pushed", line: `${The(w)} pushes this one block to the right.` }),
-  takes: (w, s, on) =>
-    "light" in s.on
-      ? { title: "Will be taken", line: `${The(w)} puts this light in his sack at the end of his turn.` }
-      : on === "block"
-        ? { title: "Will be taken", line: `${The(w)} takes this block. A Hall Miner carries it: fell him and it is yours again.` }
-        : { title: "Will be taken", line: `It does the most harm this Work, so ${the(w)} takes it and its block. A Hall Miner carries them: fell him and they are yours again.` },
-  eats: (w) => ({ title: "Will be eaten", line: `${The(w)} eats this light and does nothing else. Fell it and the light is yours again.` }),
-  stretch: (w) => ({ title: "Shock", line: `${The(w)}'s shock runs your longest row of filled blocks. An empty block cuts it short.` }),
-  calls: () => ({ title: "Will call a King's Miner", line: "This Work makes no noise. Dig, or lay a card that makes some, and he strikes you instead." }),
-  raises: () => ({ title: "Will be got up", line: "It gets up as good as new, in place of his blow. Each foe gets up once." }),
-  comes: (w) => ({ title: "Comes here next", line: `${The(w)} crawls over this block next turn. Only a card under it reaches it, or one that hits every foe.` }),
-  shakes: (w) => ({ title: "Shakes a light loose", line: `This card hurts ${the(w)} enough that a light falls from his sack. It stands beside your course, lit.` }),
-  turns: (w) => ({ title: "The shield turns", line: `The other half did more harm, so ${the(w)} covers that half next turn.` }),
+/** What a foe is doing there already, which the log has no line for; what it will do is said in the log's own words (`signText`). */
+const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
+  lit: (foe) => `A card laid here draws ${foe}'s spear once it has fired.`,
+  hangs: (foe) => `${foe} hangs over this block. Only a card under it reaches it, or one that hits every foe.`,
+  "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
+  waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,
+  covers: (foe) => `${foe}'s shield is over this block. A card laid here hurts nobody.`,
 };
+const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
 
-/** A thing's signs in words, worst first, as its hover and a phone's hold list them. */
-export const signsListed = (signs: readonly Sign[] | undefined, whoOf: (uid: number) => Who, on: SignOn): readonly Listed[] =>
-  (signs ?? []).map((s) => ({ glyph: SIGN[s.kind].glyph, ...WORDS[s.kind](whoOf(s.foe), s, on), ...(numberOf(s) === null || s.kind === "stops" ? {} : { n: numberOf(s) }) }));
+/** A thing's signs in words, worst first, as its hover and a phone's hold list them: a title, its number, and the line the log will say. */
+export const signsListed = (signs: readonly Sign[] | undefined, names: Names): readonly Listed[] =>
+  (signs ?? []).map((s) => ({
+    glyph: SIGN[s.kind].glyph,
+    title: SIGN[s.kind].title,
+    line: isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe)) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe),
+    ...(numberOf(s) === null || s.kind === "stops" ? {} : { n: numberOf(s) }),
+  }));
 
 // ---- the drawings ----
 

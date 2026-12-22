@@ -1591,7 +1591,7 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   // A wall that raises the walls is not the wall's picture (G2 r2, looker-first-timer F6: on the forge's tiles Drystone
   // Wall and Raise the Fold were one stack of blocks).
   if (data.wall !== undefined) return has("foldMend") ? "fold" : "wall";
-  // On the course every card wears its glyph (laidFace), so no two cards of the starter share one there (T7 r2 fixer,
+  // On the course every card wears its glyph where no picture can be drawn, so no two cards of the starter share one there (T7 r2 fixer,
   // 2026-12-09, looker-screen 9: Pick and Mattock wore one seam, Chisel and Read the Grain one tier): the Mattock digs
   // twice as deep as the Pick, and the Chisel's hit reaches the farthest foe.
   // The Mattock wears its own head, never the lump of ore (G2 r2, looker-first-timer F5: read as a card about ore, and its
@@ -1604,6 +1604,12 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (has("twice")) return "twice";
   if (has("widen")) return "width";
   if (has("loose") || has("oreHits") || data.ops.some((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond"))) return "ore";
+  // The cards of the hand wear the mark they put on what they change (2026-12-22): laid, a card shows a phone its sign
+  // alone, and Crust of Bread and Clear the Rubble wore the spike, Set Aside and Bright as Day a plain card.
+  if (has("keep")) return "kept";
+  if (has("fireHand")) return "fires";
+  if (has("exhaustJunk")) return "exhausted";
+  if (has("mend") && has("hitPer")) return "health";
   if (data.kind === "spike" || has("edgeTier") || has("hitPer")) return "spike";
   if (data.kind === "stands") return "stands";
   // Night Eyes gives the next card a tier too (2026-12-22): its own mark is what it shows.
@@ -1668,11 +1674,13 @@ function dugSoFar(o: Observation, data: CourseCardData | null): string {
   return ` So far you have dug ${n === 0 ? "no" : n} ore in this fight.`;
 }
 
-/** For a card that mends what the foes' last turn took, in a fight: how much that is now (Crust of Bread; 2026-12-22). */
+/** For a card that mends and hits for what the foes' last turn took, in a fight: how much that is now (Crust of Bread; 2026-12-22). */
 function lostSoFar(o: Observation, data: CourseCardData | null): string {
   if (data?.ops.some((op) => op.op === "mend") !== true) return "";
-  const lost = (encounterOf(o)?.mech?.["course"] as CourseView | undefined)?.lost;
-  return lost === undefined ? "" : lost === 0 ? " Their last turn took nothing." : ` Their last turn took ${lost}.`;
+  const c = encounterOf(o)?.mech?.["course"] as CourseView | undefined;
+  if (c === undefined) return "";
+  const took = [...(c.lost > 0 ? [`${c.lost} from you`] : []), ...(c.wallsLost > 0 ? [`${c.wallsLost} from your walls`] : [])];
+  return ` Their last turn took ${took.length === 0 ? "nothing" : took.join(" and ")}.`;
 }
 
 /** A card the page draws: its face and the sentence its tooltip says. */

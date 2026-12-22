@@ -13,6 +13,7 @@ Verifies the YGO_ACTIVATE_MONSTER_EFFECT surface added to the engine:
 
 import asyncio
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -215,14 +216,15 @@ def test_facedown_ignition_hidden():
 # -----------------------------------------------------------------------------
 
 def test_bk_modified_mirror_fires_ignitions():
-    """Run 5 short BK Modified-vs-Modified games and verify at least 5
+    """Run 5 short seeded BK Modified-vs-Modified games and verify at least 5
     YGO_ACTIVATE_MONSTER_EFFECT events fire across the games.
 
     Modified is the highest-ignition-density BK archetype (Reckoner
-    Bankbuster + Boseiju Bridgekeeper + Goro-Goro), so the mirror reliably
-    exercises the new YGO_ACTIVATE_MONSTER_EFFECT surface. Empirically the
-    range is ~7-50 fires per 5-game batch — 5 is a conservative floor that
-    we expect to clear on every run.
+    Bankbuster + Boseiju Bridgekeeper + Goro-Goro), so the mirror
+    exercises the YGO_ACTIVATE_MONSTER_EFFECT surface. The games are seeded:
+    since a monster cannot change position the turn it is summoned (YGO-4),
+    the bot's Bankbuster stays in Attack Position and dies in battle sooner,
+    and an unseeded 5-game batch fell to 3-14 fires (16 with these seeds).
     """
     # Import is heavy — keep inside the test.
     from src.cards.yugioh.beyond.kamigawa import (
@@ -240,10 +242,12 @@ def test_bk_modified_mirror_fires_ignitions():
         def should_enter_battle(self, player_id, state):
             return self.adapters[player_id].should_enter_battle(player_id, state)
 
-    async def run_one():
+    async def run_one(seed):
+        random.seed(seed)
         g = Game(mode="yugioh")
         p1 = g.add_player("Modified-A")
         p2 = g.add_player("Modified-B")
+        g.state.rng_seed = seed
         main_a, extra_a = build_kamigawa_deck("modified")
         main_b, extra_b = build_kamigawa_deck("modified")
         g.setup_yugioh_player(p1, main_a, extra_a)
@@ -274,7 +278,7 @@ def test_bk_modified_mirror_fires_ignitions():
     total_fires = 0
     unique_cards = set()
     for i in range(5):
-        captured = asyncio.run(run_one())
+        captured = asyncio.run(run_one(i))
         total_fires += len(captured)
         unique_cards.update(captured)
 

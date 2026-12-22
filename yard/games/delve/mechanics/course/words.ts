@@ -13,6 +13,7 @@ import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
 import { cardData, cardWidth } from "./data.ts";
 import { FED_WORDS, countWords, isLight } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
+import { UNBATTERED } from "./ops/walls.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "./standing.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceTiers, keptData } from "./keepsakes.ts";
@@ -234,8 +235,8 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (before.op === "liftEdges") return `. The next card gains ${tiers(n)}, edge or not`;
     if (before.op === "tierKeep") return `, and ${tiers(n)} now`;
   }
-  // 2026-12-22: Gatepost's health is the last of the things it does for the walls to its right; Dig In doubles after it guards.
-  if (op.op === "mendWalls" && before.op === "unbatter") return `, and gain ${say.n(op.size)} health`;
+  // 2026-12-22: Gatepost's walls gain health, and meet every hit; Dig In doubles after it guards.
+  if (op.op === "unbatter" && before.op === "mendWalls" && before.at === "right") return ` and ${UNBATTERED}`;
   if (op.op === "doubleGuard" && before.op === "guard") return ", then your Guard doubles";
   // 2026-12-22: Night Eyes, a tier and more for each foe in the dark.
   if (op.op === "tierPer" && op.per !== "rise" && op.from === undefined && before.op === "tier" && before.at === op.at) return `, and ${say.n(op.per)} more for each ${countWords(op.count, say)}`;
@@ -247,6 +248,8 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && typeof op.per === "object" && "m" in op.per) return `. Hit it once for ${say.n(op.per)} for each ${statusName(op.status)} it holds`;
   }
   if (before.op === "strip" && before.gain === true && op.op === "hit" && op.who === before.who) return `. Then hit it for ${say.n(op.size)}`;
+  // Crust of Bread (2026-12-22): the hit is for all the foes' last turn took, her walls' part too, so that a turn she sat out behind them pays.
+  if (op.op === "hitPer" && op.count === "lost" && op.per === 1 && before.op === "mend") return `, and hit ${whoObject(op.who)} for what it took from you and your walls`;
   if (op.op === "exhaustJunk" && before.op === "hitPer" && before.count === "hand") return ". Every Rubble among them leaves the fight";
   if (op.op === "guard" && (before.op === "guardPer" || before.op === "guardFrom")) return `, and ${say.n(op.size)} more`;
   if (op.op === "status" && before.op === "statusPer" && op.who === before.who && op.status === before.status) return `, and ${say.n(op.stacks)} more`;
@@ -514,6 +517,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `${n} ore taken quietly.`;
     case "loosed":
       return `${n} ore is shaken loose.`;
+    case "packed":
+      return `${n} more ore is yours when you win.`;
     case "rang":
       return "A spike rings.";
     case "walled":
@@ -581,7 +586,7 @@ export function tell(ev: MechEvent, _words: Words): string | null {
     case "thawed":
       return n === 1 ? "A frozen block thaws." : `${n} frozen blocks thaw.`;
     case "sanded":
-      return n === 1 ? "A block you left empty is sanded for next turn." : `${n} blocks you left empty are sanded for next turn.`;
+      return n === 1 ? "A block is sanded for next turn." : `${n} blocks are sanded for next turn.`;
     case "gapped":
       return n === 1 ? "A card counts an empty block to its right." : `A card counts ${n} empty blocks to its right.`;
     case "stayed":
@@ -642,6 +647,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card} takes ${n} ore quietly.`;
     case "loosed":
       return `${card}${at} shakes ${n} ore loose.`;
+    case "packed":
+      return `${card}${at} finds ${n} more ore, yours when you win.`;
     // The noise a ring makes as the noise's tuning sets it (T5 r6 F4: under ring-and-a-half it said 1).
     case "rang":
       return `${card}${at} rings: ${noiseNumber(a.ring ?? 1)} noise.`;
@@ -777,8 +784,12 @@ export type CourseView = {
   readonly seam: { readonly metal: number; readonly ore: number; readonly start: number };
   readonly dug: number;
   readonly loose: number;
+  /** 2026-12-22: ore put in the pack beside what was dug (Ore Cart, Lucky Find), paid with it once the fight is won. Absent: none. */
+  readonly extra?: number;
   /** 2026-12-22 (Crust of Bread): the health the foes' last turn took from Wren, not yet mended. */
   readonly lost: number;
+  /** The health it took from her walls. */
+  readonly wallsLost: number;
   /**
    * A3 r1 (LN167 R5): ore dug this fight beyond the seam's own (`CourseState.beyond`), what Burst the Vein counts. The
    * view's builder (course/index.ts, P-rules's) gives it; absent, the page says no count of it.
@@ -929,7 +940,8 @@ export function courseLines(view: Json): string[] {
   const seam = v.seam.ore > 0 ? `${v.seam.ore} ${tierName(v.seam.metal)} ore left` : "dug out";
   // T5 r9 looker-first-timer F8 (b): the run line's ore stays as it was until the fight is won, so the seam says when.
   const dug = v.dug + v.loose;
-  lines.push(`  Seam: ${seam}; ${dug} dug this fight${dug > 0 ? ", yours when the fight is won" : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
+  const found = v.extra ?? 0;
+  lines.push(`  Seam: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${dug + found > 0 ? ", yours when the fight is won" : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
   // F8 (c): on the meadow the front foe stands in Wren's lamp, so with no foe behind it the dark says nothing (LN34).
   const dark = v.lit ? "Every foe is lit." : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
   if (dark !== null) lines.push(`  ${dark}`);
