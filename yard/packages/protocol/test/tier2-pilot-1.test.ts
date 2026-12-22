@@ -205,8 +205,8 @@ describe("the lead board (rules 116, 120, 122)", () => {
 describe("missing information 10: Study says it ends after the last upgrade", () => {
   it("and it does", () => {
     let s = newRun(noir, { seed: seed(3), difficulty: "regular" });
-    // Day 3, after day 2's lead: a day off may be taken (rule 109, ruling 22).
-    s = { ...s, screen: { screen: "board" }, run: { ...s.run, day: 3, actLog: { followed: 1, lastOffDuty: 0 } } };
+    // Day 4, after a lead: a day off may be taken (rule 109, ruling 22).
+    s = { ...s, screen: { screen: "board" }, run: { ...s.run, day: 4, actLog: { followed: 1, lastOffDuty: 0 } } };
     const r = step(noir, s, { t: "offDuty", what: "study" });
     if (!r.ok) throw new Error("study refused");
     expect(lines(r.state)).toContain(`Study: 2 upgrades left. Study ends by itself after the last one, or now with "finish studying". Upgraded, they read:`);
@@ -274,22 +274,22 @@ describe("a target typed as its row shows it", () => {
 });
 
 // The look (2026-12-12): a spend that closes the case dropped the symbol only the optional step would take, with no line,
-// twice (the Ashworth Study's cufflink, the Brakeman's notebook): the player threw the optional pay away unwarned.
-describe("a closing spend says what the optional step would have taken, had it gone first (rule 42)", () => {
+// twice (the Ashworth Study's cufflink, the Brakeman's notebook). It goes to the optional step by itself since 2026-12-22.
+describe("a closing spend puts what the case has no use for on the optional step (rule 42)", () => {
   const game = gameWith({
     cases: [{ ...caseOf("t2_close", { enemies: [POST], steps: [{ key: "the_door", goals: [{ goal: "symbols", accepts: ["boot"], count: 1 }] as never }] }), optional: { key: "the_cufflink" as never, name: "the_cufflink", goal: { goal: "symbols", accepts: ["key"] as never, count: 1 }, reward: [] } }],
   });
   // Jab [boot] closes the door; Duck's key only the optional step takes.
   const s = start(game, { case: "t2_close", deck: ["jab", "duck", "snoop", "snoop", "snoop"] });
 
-  it("spent without the optional step first: the key is lost, and the line says the optional step takes it only first", () => {
+  it("spent without the optional step first: the key goes on it and nothing is lost", () => {
     const keyCard = screen(game, s).hand.find((h) => h.name === "Duck")!.uid;
     const bootCard = screen(game, s).hand.find((h) => h.name === "Jab")!.uid;
     const r = act(game, s, spendAction([cardUid(bootCard), cardUid(keyCard)]));
     expect(r.state.screen.screen).not.toBe("encounter");
     const said = narrate(r.events, observe(game, s), observe(game, r.state));
-    expect(said).toContain("1 spent symbol lost: no step could take it.");
-    expect(said).toContain("The_cufflink takes symbols only when it goes first (rule 42).");
+    expect(said.some((l) => l.includes("lost"))).toBe(false);
+    expect(said).toContain("The_cufflink is filled.");
   });
 
   it("with the optional step first nothing is lost and nothing is said of it", () => {

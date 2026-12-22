@@ -147,29 +147,31 @@ function whiteRoom(kit: Kit) {
   const tip = new THREE.Vector3();
   move((time, attack, hit) => {
     const beat = time * 1.82 % 5;
-    const count = sin(PI * (beat % 1)) ** 4 * (beat < 4 ? 1 : 0) * (1 - attack) * (1 - hit);
+    const count = sin(PI * (beat % 1)) ** 4 * (beat < 4 ? 1 : 0) * (1 - attack) * (1 - hit) * (1 - kit.stands('cocks', time));
     const arc = sin(attack * PI);
     back.rotation.z = .035 * sin(time) + .135 * attack - .22 * hit;
-    head.rotation.z = .42 + .15 * sin(time * 2) - .64 * attack + hit * .6;
+    // Before a blow both its hands are up, one to a side, and it has turned from its wall.
+    const up = kit.stands('cocks', time);
+    head.rotation.z = .42 + .15 * sin(time * 2) * (1 - up) - .64 * attack + hit * .6 - .42 * up;
     head.rotation.y = -.16 * count + attack * .22;
-    const out: Point = [30 + 7 * attack - 9 * hit, 13 + 20 * attack, 13];
-    const inHand: Point = [1 + 32 * attack + 4 * hit, 16 + 1.2 * sin(time * 2.1) + 4 * arc - 11 * attack + 18 * hit, 21];
+    const out: Point = [30 + 7 * attack - 9 * hit + 14 * up, 13 + 20 * attack + 32 * up, 13 - 7 * up];
+    const inHand: Point = [1 + 32 * attack + 4 * hit + 41 * up, 16 + 1.2 * sin(time * 2.1) + 4 * arc - 11 * attack + 18 * hit + 56 * up, 21 - 12 * up];
     humerus([8, 46, 4], out);
     radius(out, inHand);
     folded.position.set(...inHand);
-    folded.rotation.z = 2.26 + attack * 1.35 - 1.64 * hit;
+    folded.rotation.z = 2.26 + attack * 1.35 - 1.64 * hit - 2.5 * up;
     shoulder.set(-2, 47, -4).applyQuaternion(back.quaternion).add(back.position);
-    const bend: Point = [-24 + 12 * attack + 17 * hit, 33 - 10 * arc - 9 * attack, 5 + 20 * attack];
+    const bend: Point = [-24 + 12 * attack + 17 * hit - 12 * up, 33 - 10 * arc - 9 * attack + 22 * up, 5 + 20 * attack];
     const cut = Math.min(1, Math.max(0, (attack - .23) / .46));
     const raise = Math.min(1, attack / .23);
     bars.scale.setScalar(raise);
     stroke.scale.setScalar(cut);
-    hand.rotation.z = -.23 + .14 * count + raise * .52 + cut * .82 - 1.42 * hit;
+    hand.rotation.z = -.23 + .14 * count + raise * .52 + cut * .82 - 1.42 * hit + .55 * up;
     tip.set(-9.56, 19, 1).applyQuaternion(hand.quaternion);
     // Aim the worn tip at the end of the stroke as the palm turns.
     const wrist: Point = [
-      (-42 - 2 * count + 22 * hit) * (1 - raise) + (-15 - 32 * cut - tip.x) * raise,
-      (66 - 8 * count + 12 * hit) * (1 - raise) + (48 - 32 * cut - tip.y) * raise, 10 + 23 * raise + 16 * hit];
+      (-42 - 2 * count + 22 * hit - 6 * up) * (1 - raise) + (-15 - 32 * cut - tip.x) * raise,
+      (66 - 8 * count + 12 * hit + 20 * up) * (1 - raise) + (48 - 32 * cut - tip.y) * raise, 10 + 23 * raise + 16 * hit];
     upper([shoulder.x, shoulder.y, shoulder.z], bend);
     lower(bend, wrist);
     hand.position.set(...wrist);
@@ -255,7 +257,10 @@ function sameThing(kit: Kit) {
   });
   const head = joint(shade, -30, 65, 9);
   head.ball(voidBlue, 0, 0, 0, 14, 16.6, 11);
-  keyhole(head, -1, -1, 10.9, 1.4);
+  const slit = joint(head, -1, -1, 10.9), shut = joint(head, -1, -1, 10.9);
+  keyhole(slit, 0, 0, 0, 1.4);
+  kit.line(shut, dawn, [0, 0, .4], 13);
+  kit.lids(slit, shut);
   const far = joint(frame, 23, 97, 4);
   far.ball(voidBlue, 0, 0, 0, 7, 6, 6);
   for (let i = -1.5; i < 2; i++) {
@@ -269,7 +274,10 @@ function sameThing(kit: Kit) {
   }
   const palm = joint(frame, -31, 38, 10);
   palm.ball(voidBlue, 0, 3, 0, 6.7, 8, 4);
-  keyhole(palm, 0, 3, 3.9, .66);
+  const spy = joint(palm, 0, 3, 3.9), shutToo = joint(palm, 0, 3, 3.9);
+  keyhole(spy, 0, 0, 0, .66);
+  kit.line(shutToo, dawn, [0, 0, .2], 6.5);
+  kit.lids(spy, shutToo);
   for (let i = -1.5; i < 2; i++) {
     const x = i * 3.5, h = 21 - i * i * 2;
     const finger = joint(palm, x, 7, 0);
@@ -290,9 +298,11 @@ function sameThing(kit: Kit) {
     head.rotation.z = .36 + .49 * peek * (1 - attack) - 2.24 * attack + .45 * hit;
     head.rotation.y = -.17 * sin(time * 1.57) + .26 * attack;
     shade.rotation.z = .06 * peek + .29 * attack - .47 * hit;
-    palm.position.set(-30 - 6 * attack + 36 * hit, 41 + 3 * peek - 13 * attack + 23 * hit, 12 + 16 * attack);
-    palm.rotation.z = 2.72 + .17 * sin(2 * time) - 1.44 * Math.min(1, attack * 1.42) - 1.5 * hit;
-    palm.scale.setScalar(1.03 + .32 * attack);
+    // Before a blow its near hand is off the frame, up and open.
+    const up = kit.stands('cocks', time);
+    palm.position.set(-30 - 6 * attack + 36 * hit - 14 * up, 41 + 3 * peek * (1 - up) - 13 * attack + 23 * hit + 34 * up, 12 + 16 * attack + 6 * up);
+    palm.rotation.z = 2.72 + .17 * sin(2 * time) - 1.44 * Math.min(1, attack * 1.42) - 1.5 * hit - 2.4 * up;
+    palm.scale.setScalar(1.03 + .32 * attack + .3 * up);
     front.position.set(-5, 54, 6).multiply(shade.scale).applyQuaternion(shade.quaternion).add(shade.position);
     rear.position.set(1, 54, 5).multiply(shade.scale).applyQuaternion(shade.quaternion).add(shade.position);
   });
@@ -434,15 +444,17 @@ function oldWing(kit: Kit) {
     const pose = new THREE.Euler(), turn = new THREE.Quaternion();
     move((time, attack, hit) => {
       const grabNow = swing ? Math.min(1, attack * (1.62 - .072 * i)) : 0;
-      const rustle = sin(1.84 * time + i * 1.32);
-      const theta = from + ((swing ?? from) - from) * grabNow;
-      const phi = to + ((grab ?? to) - to) * grabNow + (swing ? -side * 1.55 * hit : 0);
+      // Before a grab every bough is up and out to its side, its hand open.
+      const up = kit.stands('cocks', time);
+      const rustle = sin(1.84 * time + i * 1.32) * (1 - .6 * up);
+      const theta = from + ((swing ?? from) - from) * grabNow + side * .4 * up;
+      const phi = to + ((grab ?? to) - to) * grabNow + (swing ? -side * 1.55 * hit : 0) + side * (2.25 - .1 * i * side) * up;
       upper.rotation.set(-(i === 1 ? 1.05 : .68) * grabNow, 0, theta + .038 * rustle + side * hit * .17, 'ZXY');
       lower.quaternion.setFromEuler(pose.set(-(i === 1 ? 1.1 : .67) * grabNow, 0, phi + .045 * rustle - side * .65 * hit, 'ZXY'));
       // Set each angle in trunk space, then undo its parent so the fingers can still hang vertically.
       palm.quaternion.copy(lower.quaternion).invert();
       lower.quaternion.premultiply(turn.copy(upper.quaternion).invert());
-      palm.quaternion.multiply(turn.setFromEuler(pose.set(.15 * rustle, 0, -.25 * rustle - (2.08 - i * .26) * grabNow - (swing ? side * 2.4 : side) * hit)));
+      palm.quaternion.multiply(turn.setFromEuler(pose.set(.15 * rustle, 0, -.25 * rustle - (2.08 - i * .26) * grabNow - (swing ? side * 2.4 : side) * hit + side * 2.7 * up)));
       palm.scale.setScalar(1 + .24 * grabNow);
     });
   });
@@ -487,7 +499,8 @@ function quietThing(kit: Kit) {
   const { body, joint, move } = kit;
   const bundle = joint(body);
   let gape = 0;
-  move((time, attack) => { gape = THREE.MathUtils.smoothstep(attack, .13, .83); });
+  // Before a blow its seam has parted half way.
+  move((time, attack) => { gape = Math.max(THREE.MathUtils.smoothstep(attack, .13, .83), .6 * kit.stands('looms', time)); });
   bundle.ball(piping, 0, 10, 0, 40, 11, 28);
   bundle.ball(felt, 0, 17, 1, 43, 16, 32, -.05);
   bundle.ball(0xab86bf, 0, 35, 1, 40, 32, 29.3);

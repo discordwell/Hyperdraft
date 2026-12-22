@@ -1,17 +1,19 @@
-// The Rat Swarm (2026-12-22): it grows with every card played while it is in the cage, so it comes in last.
+// The Rat Swarm (2026-12-22): every card he plays swells it until his next turn, wherever it stands, so he asks how few
+// cards will do: a scare today and the bars tomorrow, or all of it at once against a bigger heap. It had swelled in the
+// cage alone, and he shut it in last and had nothing to choose.
 
 import type { Foe } from "./foe.ts";
 
-/** The push it gathers for each card played while it is in the cage. */
-const GROW = { regular: 1, hard: 2 } as const;
-const grow = (hard: boolean): number => (hard ? GROW.hard : GROW.regular);
+/**
+ * The push each card played this turn gives it, on Hard and on Regular. Counted on the boards of real Hard runs, with its
+ * own push at 2 (content/things.ts): it costs a player who minds it 2 health more than the rule before it did, all of it
+ * at held doors, and one who does not 7 more in hits.
+ */
+export const SWELL = 2;
 
 export const rats: Foe = {
-  says: (hard) => `Once it's in the cage, every card you play makes it push ${grow(hard)} harder.`,
-  more: ["The card that runs it in doesn't count.", "If it gets out of the cage it is back to its own push."],
-  done: (x, card) => {
-    if (!x.inside || !card.in.includes(x.uid)) return;
-    x.me.gathered = (x.me.gathered ?? 0) + grow(x.hard);
-    x.sign("swells", { thing: x.uid }, grow(x.hard));
-  },
+  says: () => `It pushes ${SWELL} harder for each card you've played this turn.`,
+  more: ["Cards count while it is loose too, and so does the one that runs it in.", "As your next turn starts it is back to its own push."],
+  pushes: ({ s }) => SWELL * (s.fam?.turn?.plays ?? 0),
+  done: (x) => x.sign("swells", { thing: x.uid }, SWELL),
 };

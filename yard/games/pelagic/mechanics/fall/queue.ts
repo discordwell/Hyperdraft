@@ -12,9 +12,9 @@
 // Who hears an event is settled as it happens; a line then starts only if its bearer still stands, or if the event is
 // about the bearer itself: one that sinks still does what it does as it sinks.
 
-import type { CardId, EncSim, EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, EncSim, EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { emitMech } from "../../../../packages/core/src/index.ts";
-import type { Cause, Ev, FallEv, FallState, Follower, ToldOf, What, Who } from "../types.ts";
+import type { Cause, Ev, FallEv, FallState, Follower, Kept, ToldOf, What, Who } from "../types.ts";
 import { FALL, FALL_EV, LINE_MOST } from "../types.ts";
 import { keepsakeWords, owns, wordsOf } from "./data.ts";
 import { allMine, byId, causeOf, floorStatic, hostOf, isFoe, isFollower, isKin, keptWords, leftOf, stands, topOf, wordsNow } from "./floor.ts";
@@ -26,7 +26,7 @@ import { fedOnce } from "./run.ts";
 import { saidOf } from "./say.ts";
 import { comeIn, opens } from "./state.ts";
 import { lies, spentOf, takeLooks } from "./verbs/card.ts";
-import { lift, sink, sinkKin, whoMakesRoom } from "./verbs/join.ts";
+import { lift, sink, sinkKin, sinkRaised, whoMakesRoom } from "./verbs/join.ts";
 
 /** What she named as she let a card go, for the lines that read it (`aim`, `aims`, `picked`). */
 export type Named = { readonly aim: Body | CardRef | null; readonly aims: readonly (Body | CardRef)[]; readonly picked: number };
@@ -80,13 +80,14 @@ const tooLong = (q: Queue): boolean => q.steps > STEPS_MOST || q.deep > DEEP_MOS
 
 /**
  * Tells the log something that has happened, with who it is about, what set it off, and the sentence for it. Costs nothing
- * while the log is off. Who makes room is sure, though cards were drawn first: no card in her hand is on the floor.
+ * while the log is off.
  */
 export function tell(es: EncSim, s: FallState, ev: FallEv, n: number, own: ToldOf): void {
   if (!es.log.enabled) return;
   const f = own.who !== undefined && "f" in own.who ? own.who.f : undefined;
   const foe = own.foe !== undefined && "e" in own.foe ? own.foe.e : own.who !== undefined && "e" in own.who ? own.who.e : undefined;
-  emitMech(es, FALL, ev, n, () => saidOf(es, s, { ev, n, ...own }) ?? undefined, { ...(f === undefined ? {} : { block: f }), ...(foe === undefined ? {} : { foe: foe as EnemyUid }), ...(ev === FALL_EV.room ? { sure: true } : {}), own, retells: true });
+  const card = own.who !== undefined && "c" in own.who ? own.who.c : undefined;
+  emitMech(es, FALL, ev, n, () => saidOf(es, s, { ev, n, ...own }) ?? undefined, { ...(card === undefined ? {} : { card: card as CardUid }), ...(f === undefined ? {} : { block: f }), ...(foe === undefined ? {} : { foe: foe as EnemyUid }), own, retells: true });
 }
 
 /** Events that are about a creature: a line's WHOM says whose. The rest are about her turn, and everyone who waits hears them. */
@@ -356,23 +357,21 @@ function feeds(es: EncSim, w: Waiting): void {
   if (w.from.key !== w.cause.key && isCard(w.from) && isCard(w.cause)) fedOnce(es, w.from.key, w.cause.key);
 }
 
-/** Does a line of this body's now, whatever it waits for: "it happens again". */
-export function doLine(es: EncSim, s: FallState, line: CardLine, f: Follower): void {
+/** Does a line of this body's, or of a trick she holds, now, whatever it waits for: "it happens again". */
+export function doLine(es: EncSim, s: FallState, line: CardLine, x: Follower | Kept): void {
   if (es.enc.outcome !== null) return;
-  const c = new Ctx(es, s, causeOf(f));
-  c.me = f;
+  const f = isFollower(x) ? x : null;
+  const c = new Ctx(es, s, isFollower(x) ? causeOf(x) : { by: "card", key: x.key, id: x.card });
+  c.me = x;
   c.it = f;
-  tell(es, s, FALL_EV.sounds, 0, { cause: c.cause, who: { f: f.id } });
+  if (line.cond !== null && !line.cond(c)) return;
+  tell(es, s, FALL_EV.sounds, 0, { cause: c.cause, ...(f === null ? {} : { who: { f: f.id } }) });
   line.run!(c);
 }
 /** Does all that this body does as it joins, or as it sinks. */
 export function doOwn(es: EncSim, s: FallState, f: Follower, when: "joins" | "sinks"): void {
   for (const line of wordsNow(es, f).on[when] ?? []) {
-    if (line.whom !== "me") continue;
-    const c = new Ctx(es, s, causeOf(f));
-    c.me = f;
-    c.it = f;
-    if (line.cond === null || line.cond(c)) doLine(es, s, line, f);
+    if (line.whom === "me") doLine(es, s, line, f);
   }
 }
 
@@ -402,7 +401,12 @@ function sinkForRoom(es: EncSim, s: FallState): void {
   sink(es, s, f, cause);
 }
 
-/** A copy in the ink, once its last turn ends, is gone. */
+/** A copy in the ink, once its last turn ends, is gone, with the like of the guests it came with; and what was raised for this turn alone sinks, though who raised it is gone. */
 function stayNoLonger(es: EncSim, s: FallState): void {
-  for (const f of [...s.followers]) if (f.until !== null && f.until <= es.enc.turn) lift(es, s, f, { by: "rule", key: "until" });
+  const over = (f: Follower): boolean => f.until !== null && f.until <= es.enc.turn;
+  for (const f of s.followers.filter(over)) {
+    f.guests = f.guests.filter((g) => !over(g));
+    lift(es, s, f, { by: "rule", key: "until" });
+  }
+  sinkRaised(es, s, { by: "rule", key: "until" });
 }

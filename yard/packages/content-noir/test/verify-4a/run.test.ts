@@ -26,14 +26,16 @@ describe("Fence-only run relics", () => {
     giveRelic({ game: G, state: s, log: createLog(false) }, relicId("wanted_poster"));
     expect(s.run.leads.map((l) => l.lastDay)).toEqual([8, 9, 11]);
   });
-  it("Wanted Poster: a lead arriving later is open 1 day longer than its lifespan", () => {
-    const s = board(5, [{ lead: A1_1B, lastDay: 7 }]);
-    s.run.relics.push(relicId("wanted_poster"));
-    s.run.day = 6;
-    startDay({ game: G, state: s, log: createLog(false) });
-    const arrived = s.run.leads.find((l) => l.lead !== A1_1B)!;
-    const def = G.content.leads[arrived.lead]!;
-    expect(arrived.lastDay).toBe(6 + def.lifespan + 1 - 1);
+  it("Wanted Poster: a lead arriving later is open 1 day longer than without it", () => {
+    const arrives = (relics: readonly string[]) => {
+      const s = board(5, [{ lead: A1_1B, lastDay: 7 }]);
+      s.run.relics.push(...relics.map(relicId));
+      s.run.day = 6;
+      startDay({ game: G, state: s, log: createLog(false) });
+      return s.run.leads.find((l) => l.lead !== A1_1B && l.lead !== A1_MIDPOINT)!;
+    };
+    const plain = arrives([]);
+    expect(arrives(["wanted_poster"])).toEqual({ ...plain, lastDay: plain.lastDay + 1 });
   });
   // "Study upgrades 3 cards, not 2."
   it("Forged Library Card: Study opens with 3 upgrades", () => {

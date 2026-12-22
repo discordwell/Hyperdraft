@@ -28,12 +28,14 @@ function whenLine(g: Growth): string {
   return `Up to day ${from} its people have ${least}% of their health, from day ${to} ${most}%${to - from > 1 ? ", and as much more each day between" : ""}.`;
 }
 
+type Line = { readonly line: string };
+
 /** A fight's odd rule, as the fight says it at its start, and the day its people have grown by. */
 function caseParts(id: string, game: Game): readonly OwnPart[] {
   const c = game.content.cases[id as CaseId];
-  const says = (c?.mech?.["case"] as { readonly says?: { readonly line: string } } | undefined)?.says;
+  const room = c?.mech?.["case"] as { readonly says?: Line; readonly hard?: { readonly says?: Line } } | undefined;
   return [
-    ...(says === undefined ? [] : [{ title: "The odd rule", lines: [says.line] }]),
+    ...(room?.says === undefined ? [] : [{ title: "The odd rule", lines: [room.says.line, ...(room.hard?.says === undefined ? [] : [`On Hard: ${room.hard.says.line}`])] }]),
     ...(c?.grows === undefined ? [] : [{ title: "Early and late", lines: [whenLine(c.grows)] }]),
   ];
 }

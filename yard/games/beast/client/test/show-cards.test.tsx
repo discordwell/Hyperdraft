@@ -71,7 +71,7 @@ describe("a dare on bars to spare", () => {
   it("taken, its chip by his plate says the bet in the same words, at a desk and on a phone", () => {
     const s = room([["double_dare", 0], ...REST]);
     const taken = press(s, `play:${uidOf(s, "double_dare")}`);
-    for (const [w, h] of SIZES) expect(pageOf(taken, w, h), `${w}x${h}`).toContain("Dare: the next door shuts, not held, with 2 bars to spare or fewer");
+    for (const [w, h] of SIZES) expect(pageOf(taken, w, h), `${w}x${h}`).toContain("Dare: the next door&#x27;s bars hold with 2 or fewer to spare");
   });
 });
 

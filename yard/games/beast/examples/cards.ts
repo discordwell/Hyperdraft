@@ -311,7 +311,7 @@ const megaphoneTurn: ModuleExample = {
     play("Wait2"),
     // Its Loud lands on both guards.
     play("Megaphone"),
-    expect(shown("turn", ["each card you aim at a thing frightens it by your Hype too", `as your turn ends, gain ${2 * WAIT_LEFT} Hype for each card left in your hand, and next turn they come back, besides your five`]), left("G1", 14 - loudOf("megaphone")), left("G2", 14 - loudOf("megaphone"))),
+    expect(shown("turn", ["each card you aim at a thing frightens it by your Hype too", `as your turn ends, gain ${2 * WAIT_LEFT} Hype for each card left in hand, and next turn they join your five`]), left("G1", 14 - loudOf("megaphone")), left("G2", 14 - loudOf("megaphone"))),
     // Its Hype, then Surprise!'s 5, then its Loud 1.
     play("Surprise1", "G1"),
     expect(left("G1", 14 - loudOf("megaphone") - 2 * WAIT - 6), left("G2", 13 - loudOf("megaphone")), said(`megaphoneHit:${2 * WAIT}/Surprise1`)),
@@ -500,7 +500,7 @@ const hiderFound: ModuleExample = {
     play("Surprise1", "M1"),
     expect(left("C", 7), { check: "intent", actor: "C", is: "none" }),
     play("Selfie", "C"),
-    expect(said("found:0/Selfie"), left("C", 3), { check: "intent", actor: "C", is: "Roll Back: winds up, and hits for 5 next turn" }),
+    expect(said("found:0/Selfie"), left("C", 3), { check: "intent", actor: "C", is: "Roll Back: winds up, and hits for 3 next turn" }),
     play("Duck1"),
     end(),
     // A3 r1 (B6): Selfie's Starstruck lasts until the rack is caged, so its next move is a quarter softer.
@@ -548,47 +548,57 @@ const countPrize: ModuleExample = {
 
 const stillWatched: ModuleExample = {
   id: "still-watched",
-  title: "SCP-173 cannot move while you look at it: Surprise! aimed at it takes its Scrape Closer, the moths' Loud-only fright does not, and next turn it shows its Snap",
+  title: "SCP-173 cannot move while you look at it: Surprise! aimed at it holds back its Snap, Duck played after gives it back, and Surprise! played last holds it for the turn",
   teaches: [],
-  setup: room("room_173", [S(1), D(1), B(1), S(2), B(2), S(3), D(2), B(3), S(4), HELLO], { S: 1, M1: 2, M2: 3 }),
+  setup: room("room_173", [D(1), D(2), D(3), B(1), B(2), S(1), D(4), S(2), B(3), HELLO], { S: 1, M1: 2, M2: 3, M3: 4 }),
   script: [
-    expect({ check: "intent", actor: "S", is: "Scrape Closer 6" }),
-    play("Surprise1", "S"),
-    expect(said("watched:0/Surprise1"), left("S", 20)),
+    // Turn one is the moths': two Batters of 4 into 15 Block, and the third winds up.
+    expect({ check: "intent", actor: "S", is: "Stand in the Light: winds up, and hits for 14 next turn" }),
     play("Duck1"),
+    play("Duck2"),
+    play("Duck3"),
     end(),
-    // Its move is gone; one moth's Batter goes into 5 Block, and the other winds up.
     expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, { check: "intent", actor: "S", is: "Snap 14" }),
+    play("Surprise1", "S"),
+    expect(said("watched:0/Surprise1"), { check: "intent", actor: "S", is: "Hesitate" }),
+    play("Duck4"),
+    expect({ check: "intent", actor: "S", is: "Snap 14" }),
+    play("Surprise2", "S"),
+    end(),
+    // Its move is gone. Two moths hit for 6 and the third for the 10 it wound up, and 5 Block met them.
+    expect({ check: "turn", is: 3 }, { check: "hp", is: 53 }, { check: "intent", actor: "S", is: "Scrape Closer 6" }),
   ],
 };
 
 const shyFaced: ModuleExample = {
   id: "shy-faced",
-  title: "SCP-096 saw you look: Surprise! aimed at it makes every hit it makes 2 harder, and Surprise! aimed at the guard beside it does not",
+  title: "SCP-096 only sobs until you look: Surprise! aimed at the guard beside it changes nothing, and Surprise! aimed at SCP-096 has it run at you for 12, that turn and the next",
   teaches: [],
-  setup: room("room_096", [S(1), S(2), D(1), B(1), B(2), S(3), D(2), B(3), S(4), HELLO], { Y: 1, G: 2 }),
+  setup: room("room_096", [S(1), S(2), D(1), B(1), B(2), S(3), D(2), B(3), S(4), HELLO], { Y: 1, G: 2, G2: 3 }),
   script: [
-    expect({ check: "intent", actor: "Y", is: "Sob 4" }, { check: "status", unit: "Y", status: COUNTED, is: 0 }),
-    play("Surprise1", "Y"),
-    expect(said("faced:2/Surprise1"), { check: "status", unit: "Y", status: COUNTED, is: 2 }, { check: "intent", actor: "Y", is: "Sob 6" }),
-    play("Surprise2", "G"),
-    expect({ check: "status", unit: "Y", status: COUNTED, is: 2 }),
+    expect({ check: "intent", actor: "Y", is: "Hide Its Face: winds up, and hits for 4 next turn" }),
+    play("Surprise1", "G"),
+    expect({ check: "intent", actor: "Y", is: "Hide Its Face: winds up, and hits for 4 next turn" }),
+    play("Surprise2", "Y"),
+    expect(said("faced:0/Surprise2"), { check: "intent", actor: "Y", is: "Run at You 12" }),
+    end(),
+    expect({ check: "turn", is: 2 }, { check: "intent", actor: "Y", is: "Run at You 12" }),
   ],
 };
 
 // 2026-12-22 (the cards round): a card that acts on its thing more than once is that many cards aimed at it.
 const hitsAimed: ModuleExample = {
   id: "hits-aimed",
-  title: "Peekaboo acts on SCP-096 three times, and each counts as a card aimed at it: its hits are 6 harder, Jittery answers the second and the third, and Got You Again counts all three",
+  title: "Peekaboo acts on SCP-096 three times, and each counts as a card aimed at it: Jittery answers the second and the third, and Got You Again counts all three",
   teaches: [],
-  setup: room("room_096", [card("Peek", "peekaboo"), card("Again", "got_you"), D(1), B(1), B(2), S(1), D(2), B(3), S(2), HELLO], { Y: 1, G: 2 }),
+  setup: room("room_096", [card("Peek", "peekaboo"), card("Again", "got_you"), D(1), B(1), B(2), S(1), D(2), B(3), S(2), HELLO], { Y: 1, G: 2, G2: 3 }),
   script: [
     // 1; then its 1 Jittery and 1; then its 2 Jittery and 1.
     play("Peek", "Y"),
-    expect(shown("things.0.fright", 6), { check: "status", unit: "Y", status: COUNTED, is: 6 }, { check: "intent", actor: "Y", is: "Sob 10" }),
+    expect(shown("things.0.fright", 6)),
     // Its 3 Jittery, 4, 4 for each of the three, and its Loud 1.
     play("Again", "Y"),
-    expect(shown("things.0.fright", 6 + 3 + 4 + 12 + 1), { check: "status", unit: "Y", status: COUNTED, is: 8 }),
+    expect(shown("things.0.fright", 6 + 3 + 4 + 12 + 1)),
   ],
 };
 

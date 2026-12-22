@@ -1,10 +1,10 @@
 # Harrow, 1931: the cards
 
-212 cards. 51 of them have a new job, so that each card does something no other card does and three cards on a page are three different thoughts. No name, painting, symbol at the foot or rarity changed. Every card's job in a few words is in [`cards-jobs.txt`](cards-jobs.txt); `yard/tools/pool/harrow_pool.ts` turns the pool into the list that `yard/tools/pool/check_pool.py` reads.
+212 cards. 52 of them have a new job here, so that each card does something no other card does and three cards on a page are three different thoughts. No name, painting, symbol at the foot or rarity changed. Every card's job in a few words is in [`cards-jobs.txt`](cards-jobs.txt); `yard/tools/pool/harrow_pool.ts` turns the pool into the list that `yard/tools/pool/check_pool.py` reads.
 
 ## What was flat
 
-Two runs on Hard with the mouse, then every card read beside every other:
+Runs on Hard with the mouse, then every card read beside every other:
 
 - A page of three was often one thought. "Apply 3 Bleeding", "Apply 6 Bleeding", "Apply 3 Bleeding" was a real one.
 - Nothing asked who was about to swing, though every enemy shows it. Block was a guess in every hand.
@@ -16,13 +16,15 @@ Two runs on Hard with the mouse, then every card read beside every other:
 
 - **The room.** A card counts the men about to attack, or asks it of one man: Tip-Off, Sleeve Card, Double Cross. Morning Edition counts who comes in next turn.
 - **The case.** A card reads the steps already filled: Private Collection, Dig Up Dirt, Index Cards.
-- **The foot.** The words and the pitch want different turns: Shoe Leather, Grease Palm, Knock Down, Drag Out.
-- **A price.** More for the energy, and something you will miss: The Hard Way, Burned Bridges, Red Eye, Stool Pigeon.
+- **The foot.** The words and the pitch want different turns: Shoe Leather, Grease Palm, Index Cards.
+- **A price.** More for the energy, and something you will miss: The Hard Way, Burned Bridges, Red Eye, Stool Pigeon, Run For It.
 - **A rule bent.** Double Shift does the next card twice, Mutual Friend sends a blow to somebody else, Night Shift keeps your Block, Deduce is a Hunch, Three-Card Monte pairs the hand.
 
-Left alone: the cards that already had a job, and a few plain ones for Act 1 (Walk It Off, Brass Tacks, Fire Escape, Flurry).
+Left alone: the cards that already had a job, and a few plain ones for Act 1 (Brass Tacks, Flurry). What a day of study does to each card is in [`upgrades.md`](upgrades.md), and with it the five that got another job since.
 
 ## What changed
+
+In your hand a number that is counted keeps its rule beside it: "Deal 5 damage (once for each turn of this encounter)."
 
 The number in brackets is the cost, where it moved. The upgrade raises what the card counts by, adds a line, or lowers the cost.
 
@@ -79,6 +81,7 @@ The number in brackets is the cost, where it moved. The upgrade raises what the 
 | Red Eye | Scry 2, plus 1 for each Drunk you have. Drink. | Gain 1 Exposed. Draw 2 cards. Drink. | A drink that looked. | two cards for a drink and being open |
 | Gin Rickey | Apply 3 Bleeding. Drink. | Apply 2 Bleeding, plus 1 for each Drunk you have. Drink. | The third "Apply 3 Bleeding" on one page. | Bleeding for each Drunk |
 | Bathtub Gin | Gain 3 energy. Drink 2. Exhaust. | Gain 3 energy. Drink 2. Spent: apply 2 Shaken to all enemies. Exhaust. | No use on a turn you mean to stay sober. | energy once, or pitch it to scare the room |
+| Run For It | Gain 12 Block. Exhaust. | Gain 15 Block. Next turn, lose 1 energy. | One more size of plain Block. | big Block now, an energy tomorrow |
 
 ## What it does to a run
 
@@ -103,11 +106,11 @@ Twenty-four deals can't tell a gain of two or three runs from luck. What they do
 
 | | Before | After |
 |---|---|---|
-| Pairs with the same words, numbers aside | 10 | 3 |
-| Pairs with one effect at another size | 41 | 35 |
-| Pairs with one job | 49 | 42 |
-| Cards in any such pair | 40 | 31 |
-| Cards that are only numbers | 18 | 15 |
+| Pairs with the same words, numbers aside | 10 | 2 |
+| Pairs with one effect at another size | 41 | 30 |
+| Pairs with one job | 49 | 43 |
+| Cards in any such pair | 40 | 26 |
+| Cards that are only numbers | 18 | 13 |
 | Upgrades that are only a bigger number (of 209) | 81 | 87 |
 
-The last row is the next piece of work.
+The last row was the next piece of work: it is 4 now ([`upgrades.md`](upgrades.md)).

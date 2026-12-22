@@ -71,8 +71,8 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   ],
   // Roads only a deal's first morning lays out (deals/; 2026-12-22).
   edgeonedge: [
-    { card: "hammer", says: "Lay the Hammer beside it, and an edge in your hand swings too." },
-    { card: "crowbar", says: "The widest goes first, so a Crowbar with no room in the row still strikes." },
+    { card: "hammer", says: "Lay the Hammer by it, and an edge in hand swings too." },
+    { card: "crowbar", says: "The widest goes first, room for it or not." },
     { card: "sledge", says: "A Sledge is two edges, so two of your hand strike after it." },
   ],
   doubleshift: [

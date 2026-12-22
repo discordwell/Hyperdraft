@@ -14,10 +14,10 @@ import { actText, howText } from "../how.ts";
 import { ahead } from "./ahead.ts";
 import { kinBlocks, shownStrikes } from "./block.ts";
 import { cardOf, caseOf, faceAt, foeOf, idOf } from "./data.ts";
-import { canBlock, foeRead, gulpOf, has, isKin, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
+import { canBlock, foeRead, foodNeeded, guestsMost, gulpOf, has, isKin, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { fallIntentHidden } from "./foes.ts";
 import { handLimit } from "./hand.ts";
-import { costNow, manaNow } from "./mana.ts";
+import { costFree, costNow, manaNow } from "./mana.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
 import { cloudsOf, fallActs, fallPlays, inkTakes } from "./play.ts";
 import type { Count } from "./scales.ts";
@@ -73,7 +73,7 @@ type Creature = {
   readonly tier: number;
   /** Its card's words; "" for one with none, and for a young one, which has none yet. */
   readonly text: string;
-  /** Food it still needs to be grown, or null. */
+  /** The pieces of food it still has to eat to be grown, or null. */
   readonly young: number | null;
   /** What its lines count, as it stands now. */
   readonly counts: readonly CountNow[];
@@ -190,8 +190,9 @@ export type HandView = {
   readonly body: { readonly now: Body; readonly printed: Body } | null;
   /** Cast young: for this much mana, and then it needs this much food. */
   readonly young: { readonly cost: number; readonly food: number } | null;
-  /** A guest: the followers it could go aboard now. */
+  /** A guest: the followers it could go aboard now, and those that carry all the guests they can. */
   readonly aboard: readonly number[];
+  readonly full: readonly number[];
   readonly asks: Ask | null;
   readonly aims: Aims;
   /** What it would do as an ink, by its colours; empty: she picks one. */
@@ -286,7 +287,7 @@ function creature(es: EncSim, s: FallState, f: Follower): Creature {
     card: f.card,
     tier: f.tier,
     text: face?.text ?? "",
-    young: f.young,
+    young: foodNeeded(es, s, f),
     counts: face === null ? [] : nowOf(es, s, countsRead(game, face.rule, (when) => !AS_IT_CAME.has(when)), f.card, f),
   };
 }
@@ -295,11 +296,11 @@ const NO_AIMS: Aims = { foes: [], followers: [], cards: [], sources: [] };
 
 /**
  * What an ask may name now, one at a time, by the module's own refusal of each. `legal` is asked of a foe aimed at, or of
- * a thing named.
+ * a thing named; where she must name two (One Body), of it with any other beside it.
  */
 function aimsOf(es: EncSim, s: FallState, ask: Ask | undefined, legal: (target: number | null, things: readonly Thing[]) => boolean): Aims {
   if (ask === undefined) return NO_AIMS;
-  const one = (t: Thing["t"], ids: readonly number[]): number[] => ids.filter((id) => legal(null, [{ t, id }]));
+  const one = (t: Thing["t"], ids: readonly number[]): number[] => ids.filter((id) => (ask.least > 1 ? ids.some((other) => other !== id && legal(null, [{ t, id }, { t, id: other }])) : legal(null, [{ t, id }])));
   const foes = (): number[] => es.enc.enemies.map((e) => Number(e.uid)).filter((uid) => legal(uid, []));
   const mine = (): number[] => one("f", s.followers.flatMap((f) => [f, ...f.guests]).map((f) => f.id));
   switch (ask.of) {
@@ -435,7 +436,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   if (inst === undefined) return null;
   const name = game.content.cards[inst.card]?.name ?? inst.card;
   const fc = cardOf(game, inst.card);
-  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, body: null, young: null, aboard: [], asks: null, aims: NO_AIMS, clouds: cloudsOf(es, uid), room: null, counts: [] };
+  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, body: null, young: null, aboard: [], full: [], asks: null, aims: NO_AIMS, clouds: cloudsOf(es, uid), room: null, counts: [] };
   const face = faceAt(fc, inst.tier);
   const need = face.keywords.find((k) => k.kw === "young");
   const legal = (way: Parameters<typeof howText>[0]["way"]) => (target: number | null, things: readonly Thing[]): boolean =>
@@ -452,6 +453,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
     body: printed === null ? null : { now: { power: printed.power + grown, toughness: printed.toughness + grown }, printed },
     young: need === undefined || !("n" in need) ? null : { cost: fallTuning(game).young, food: need.n },
     aboard: guest ? s.followers.map((f) => f.id).filter((host) => legal({ way: "guest", host })(null, [])) : [],
+    full: guest ? s.followers.filter((f) => f.guests.length >= guestsMost(es, s, f)).map((f) => f.id) : [],
     asks: face.ask ?? null,
     aims: aimsOf(es, s, face.ask, legal({ way: "whole" })),
     clouds: cloudsOf(es, uid),
@@ -587,7 +589,10 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   if (f.order !== null && f.order !== "w") marks.push(`${ORDER_WORD[f.order]}${f.guards === null ? "" : `${f.order === "g" ? "" : " and guards"} ${strikes.find((x) => x.ref === f.guards)?.says ?? "a strike"}`}`);
   return [
     `  ${f.name} ${f.id}, ${bodyWord(f.plate)}${marks.length === 0 ? "" : ` (${marks.join("; ")})`}${f.text === "" ? "" : `: ${f.text}`}`,
-    ...f.guests.map((g) => `    aboard, ${g.name} ${g.id}, ${bodyWord(g.body)}${g.counts.length === 0 ? "" : ` (${countWords(g.counts)})`}${g.text === "" ? "" : `: ${g.text}`}`),
+    ...f.guests.map((g) => {
+      const is = [g.young === null ? "" : `young, needs ${g.young} more food`, countWords(g.counts)].filter((x) => x !== "").join("; ");
+      return `    aboard, ${g.name} ${g.id}, ${bodyWord(g.body)}${is === "" ? "" : ` (${is})`}${g.text === "" ? "" : `: ${g.text}`}`;
+    }),
   ];
 }
 
@@ -663,7 +668,6 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   return lines;
 }
 
-const costFree = (c: ManaCost): boolean => c.generic === 0 && COLOURS.every((k) => (c.pips[k] ?? 0) === 0);
 const sameCost = (a: ManaCost, b: ManaCost): boolean => a.generic === b.generic && COLOURS.every((c) => (a.pips[c] ?? 0) === (b.pips[c] ?? 0));
 
 /** What only this moment tells of a card in her hand: its cost now, what it counts, who would make room for it. */

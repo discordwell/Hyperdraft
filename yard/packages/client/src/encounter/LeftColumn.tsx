@@ -45,17 +45,19 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   const next = props.after !== null && props.after.energy !== pv.energy ? props.after.energy : null;
   // Rule 13's energy per turn, from the observation: "3/3" is the energy over it.
   const per = enc.energyPerTurn;
-  const label = `Energy ${pv.energy} of ${per}${next === null ? "" : `, ${next} after this card`}`;
+  const store = enc.oneStore === true;
+  const have = store ? `Energy ${pv.energy}` : `Energy ${pv.energy} of ${per}`;
+  const label = `${have}${next === null ? "" : `, ${next} after this card`}`;
   // Screen look 2, defect 11 (2026-12-04): the burst had no tooltip by hover, focus or long-press.
-  const burstTip = useTip({ page: "t:energy", title: `Energy ${pv.energy} of ${per}`, line: `A card costs the energy on its corner. Each turn starts with ${per}.` }, { reduced: props.reduced });
-  const f = energyFigures(pv.energy, per);
+  const burstTip = useTip({ page: "t:energy", title: have, line: `A card costs the energy on its corner. ${store ? `This is all there is for the whole case${per === 0 ? "" : `, and ${per} more each turn`}.` : `Each turn starts with ${per}.`}` }, { reduced: props.reduced });
+  const f = energyFigures(pv.energy, per, store);
   if (layout.phone === true)
     // The phone's column (encounter-phone.ts), under the left thumb: from its foot up, the energy, the piles, then what
     // stands beside the energy on the desk (the energy after this card, what carries, the plays) and the window.
     return (
       <div data-region="left-column" style={at(layout.leftColumn, { display: "flex", flexDirection: "column-reverse", alignItems: "stretch", gap: 4, zIndex: 2 })}>
         <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "relative", flex: "none", width: 56, height: 56, margin: "-4px 0 -4px -2px" }}>
-          <EnergyBurst size={60} value={pv.energy} per={per} />
+          <EnergyBurst size={60} value={pv.energy} per={per} store={store} />
         </span>
         <Piles m={props.m} reduced={props.reduced} />
         {next !== null && (
@@ -63,7 +65,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
             → {next}
           </Aside>
         )}
-        {enc.energyCarry !== null && (
+        {enc.energyCarry !== null && !store && (
           <Aside tip={{ page: "t:energy", title: `Keeps ${enc.energyCarry}`, line: `End your turn now and ${enc.energyCarry} energy carries into the next one.` }} u={u} reduced={props.reduced} attrs={{ "data-energy-keeps": enc.energyCarry }}>
             <Sym name="next" size={14} />
             {enc.energyCarry}
@@ -82,7 +84,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
       <div style={{ display: "flex", alignItems: "center", gap: 6 * u, flex: "none" }}>
         {skin.parts.energy === "burst" ? (
           <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "relative", flex: "none", width: burst + 6, height: burst + 6, margin: "-8px 0 -8px -8px" }}>
-            <EnergyBurst size={burst} value={pv.energy} per={per} />
+            <EnergyBurst size={burst} value={pv.energy} per={per} store={store} />
           </span>
         ) : (
           <span {...burstTip} data-energy={pv.energy} data-energy-per={per} role="img" aria-label={label} className="display" style={{ width: disc, height: disc, borderRadius: "50%", border: "var(--stroke) solid var(--paper)", lineHeight: 1, position: "relative", flex: "none" }}>
@@ -102,7 +104,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
               → {next}
             </Aside>
           )}
-          {enc.energyCarry !== null && (
+          {enc.energyCarry !== null && !store && (
             <Aside tip={{ page: "t:energy", title: `Keeps ${enc.energyCarry}`, line: `End your turn now and ${enc.energyCarry} energy carries into the next one.` }} u={u} reduced={props.reduced} attrs={{ "data-energy-keeps": enc.energyCarry }}>
               <Sym name="next" size={Math.max(12, 16 * u)} />
               {enc.energyCarry}

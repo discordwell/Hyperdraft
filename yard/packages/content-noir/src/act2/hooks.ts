@@ -21,7 +21,7 @@ export const act2LeadHooks: Readonly<Record<LeadId, string>> = {
   [A2_11]: "The roof came down in Section Four, mister. There's men behind it, and the company sent the rest of us home.",
   [street("street_rye_under_the_bread_act2")]: "A bakery truck went off Pier Nine with the driver still in the cab, Augie. Hurry.",
   [street("street_wake_at_the_anchor_act2")]: "A miner died of bathtub gin, and his brother has the man who sold it by the collar.",
-  [street("street_bag_man_act2")]: "A bag man comes down Lantern Row tonight with two bags. Find out where the money goes."
+  [street("street_bag_man_act2")]: "Three men, three bags, one take. Find me the bag with the money in it."
 };
 
 /**
