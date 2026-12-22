@@ -410,7 +410,7 @@ describe("words, worth and growth", () => {
     const grows = (k: KindKey) => cageScales(game, game.content.cards[cardId(`beast_${k}`)]!);
     expect(grows("short_circuit")).toEqual(["Starstruck on it", "Starstruck on what is loose"]);
     expect(grows("got_you")).toEqual(["aims at it this turn"]);
-    expect(grows("tally_marks")).toEqual(["things shut in this run"]);
+    expect(grows("tally_marks")).toEqual(["cells shut this fight", "things shut in this run"]);
   });
 
   it("every word has a worth, and every card it writes is worth more than nothing to the run's policy", () => {

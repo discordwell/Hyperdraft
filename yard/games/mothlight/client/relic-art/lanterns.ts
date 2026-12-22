@@ -4,7 +4,7 @@ import { fires, stuff } from "../skin-sprites.ts";
 import type { Fire, Pen, Tone } from "./kit.ts";
 import { drawn, oval, slab } from "./kit.ts";
 
-const { brass, iron, wood, slate, hole, rim } = stuff;
+const { brass, iron, wood, slate, sea, night, coral, paper: sheet, hole, rim } = stuff;
 
 const handle = (p: Pen, tone: Tone, wide: number, foot: number, top: number): string => p.bar(`M${100 - wide} ${foot}C${100 - wide * 1.1} ${top - 4} ${100 + wide * 1.1} ${top - 4} ${100 + wide} ${foot}`, tone, 6);
 
@@ -82,7 +82,53 @@ const plain = (lit: boolean, fire: Fire = "warm") => drawn((p) => {
   );
 });
 
-export const lanternArt: Readonly<Record<string, (lit: boolean) => string>> = { moth_jar: jar, moth_flint: flint, moth_coal: coals };
+/** Storm Lantern: a round glass behind wire, the air led to it through the two side tubes. The wind leans on the flame and does not get it. */
+const storm = (lit: boolean) => drawn((p) => {
+  const globe = "M78 66H122C146 82 150 116 124 140H76C50 116 54 82 78 66Z";
+  return (
+    (lit ? p.glow(100, 106, 90, fires.warm.light, 0.62) : "") +
+    handle(p, iron, 50, 56, -3) +
+    p.bar("M66 46C36 46 34 62 34 80V130C34 148 40 154 56 156M134 46C164 46 166 62 166 80V130C166 148 160 154 144 156", sea, 11) +
+    p.fill(globe, hole, 0.55) +
+    (lit ? p.glow(100, 108, 48, fires.warm.body, 0.8) + p.at(98, 138, p.flame(0, 0, 62, "warm"), { turn: 14 }) : p.fill(slab(97, 118, 6, 22, 2), wood.base)) +
+    p.glass(globe, { tint: lit ? fires.warm.body : stuff.glass, fill: 0.08, shine: "M74 78Q80 72 88 72Q74 94 76 124Q62 104 74 78Z" }) +
+    p.bar("M62 88Q100 98 138 88M61 116Q100 126 139 116", iron, 5) +
+    p.solid("M70 68C70 56 78 50 84 48V34Q100 26 116 34V48C122 50 130 56 130 68Z", sea) + p.fill(oval(88, 58, 3) + oval(100, 60, 3) + oval(112, 58, 3), hole) +
+    p.solid(slab(72, 136, 56, 12, 4), brass, { lit: 2, shade: 5 }) +
+    p.solid("M58 146H142C156 150 164 164 166 180Q166 186 160 186H40Q34 186 34 180C36 164 44 150 58 146Z", sea, { shade: 12 }) + p.solid(slab(140, 142, 16, 12, 4), brass, { lit: 2, shade: 4 }) + p.line("M42 172Q100 180 158 172", sea.dark, 4, 0.8)
+  );
+});
+
+/** Dark Lantern: a tin with a shutter over its one round eye. Even lit, it lets out no more than a sickle of light. */
+const shuttered = (lit: boolean) => drawn((p) => {
+  const eye = oval(100, 114, 36);
+  return (
+    (lit ? p.glow(78, 116, 78, fires.blue.light, 0.55) : "") +
+    handle(p, iron, 40, 62, -5) +
+    p.solid("M50 70H150V172H50Z", night, { shade: 16 }) +
+    p.solid("M42 74L78 42V28Q100 18 122 28V42L158 74Q100 84 42 74Z", iron, { shade: 12 }) + p.fill(oval(86, 34, 3.5) + oval(100, 32, 3.5) + oval(114, 34, 3.5) + oval(78, 60, 4) + oval(100, 63, 4) + oval(122, 60, 4), lit ? fires.blue.body : hole) +
+    p.solid(oval(100, 114, 45), iron, { lit: 3, shade: 6 }) + p.fill(eye, lit ? fires.blue.body : hole) +
+    (lit ? p.inside(eye, p.glow(74, 114, 40, fires.blue.heart, 1) + p.fill(oval(66, 114, 16, 26), fires.blue.heart)) : "") +
+    p.inside(eye, p.solid(oval(122, 114, 42), night, { lit: 4, shade: 8 })) + p.solid(oval(118, 114, 7), brass, { lit: 2, shade: 3 }) +
+    p.solid(slab(144, 96, 14, 36, 5), brass, { lit: 2, shade: 5 }) +
+    p.solid(slab(40, 166, 120, 20, 5), iron)
+  );
+});
+
+/** Paper Lantern: a red paper ball on its ribs, hung from a cord, with a tassel under it. */
+const paper = (lit: boolean) => drawn((p) => {
+  const ball = "M72 42H128C164 58 172 118 128 146H72C28 118 36 58 72 42Z", ribs = "M52 58Q100 68 148 58M40 76Q100 88 160 76M37 96Q100 108 163 96M42 116Q100 128 158 116M56 133Q100 143 144 133";
+  return (
+    (lit ? p.glow(100, 96, 98, fires.warm.light, 0.6) : "") +
+    p.line("M100 4V34", stuff.rope.light, 5) + p.solid(ball, lit ? coral : stuff.coralOut, { shade: 12 }) +
+    (lit ? p.inside(ball, p.glow(100, 104, 66, fires.warm.heart, 1) + p.glow(100, 112, 40, fires.warm.heart, 1)) : "") +
+    p.inside(ball, p.line(ribs, coral.dark, 4, 0.75) + p.line("M66 40Q48 94 66 148M100 40V148M134 40Q152 94 134 148", coral.dark, 2.5, 0.4)) + (lit ? p.inside(ball, p.at(100, 128, p.flame(0, 0, 44, "warm"))) : "") +
+    p.solid(slab(68, 32, 64, 14, 5), wood) + p.solid(slab(70, 142, 60, 13, 5), wood) +
+    p.line("M100 154V164", stuff.rope.light, 5) + p.solid("M92 162H108L112 188H88Z", sheet, { lit: 2, shade: 5 }) + p.line("M97 170V186M103 170V186", sheet.dark, 2.5, 0.8)
+  );
+});
+
+export const lanternArt: Readonly<Record<string, (lit: boolean) => string>> = { moth_jar: jar, moth_flint: flint, moth_coal: coals, moth_storm: storm, moth_dark: shuttered, moth_paper: paper };
 export const plainLantern = plain;
 /** What each burns. */
-export const lanternFire: Readonly<Record<string, Fire>> = { moth_jar: "warm", moth_flint: "cold", moth_coal: "coal" };
+export const lanternFire: Readonly<Record<string, Fire>> = { moth_jar: "warm", moth_flint: "cold", moth_coal: "coal", moth_storm: "warm", moth_dark: "blue", moth_paper: "warm" };

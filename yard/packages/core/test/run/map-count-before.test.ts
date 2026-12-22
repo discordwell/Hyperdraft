@@ -63,3 +63,33 @@ describe("a kind's count split at a row", () => {
     expect(spread.size).toBeGreaterThan(1);
   });
 });
+
+// Beast, 2026-12-22: three in four of the later hard rooms led to the next room every route runs through with no rest
+// on any way, and whoever came to it hurt ended there.
+describe("what must follow a counted kind", () => {
+  const rules: MapRules = { ...RULES, spacing: { ...RULES.spacing, through: { 4: "fight", 8: "fight" } }, counts: { elite: { ...RULES.counts!["elite"]!, then: { kind: "rest", before: 8 } } } };
+  const game = mapGame(rules);
+  /** The kinds met on some way from a stop before the row, itself left out. */
+  const on = (map: MapState, id: string, before: number): string[] =>
+    map.stops.find((s) => s.id === id)!.to.flatMap((t) => {
+      const s = map.stops.find((x) => x.id === t)!;
+      return s.row >= before ? [] : [s.kind, ...on(map, t, before)];
+    });
+
+  it("stands a rest on some way on from each elite before the row, on every seed, and keeps every other promise", () => {
+    for (let n = 1; n <= 200; n++) {
+      const map = mapOf(game, n * 7919 + 1);
+      expect(mapFaults(game, map), `seed ${n}`).toEqual([]);
+      const elites = map.stops.filter((s) => s.kind === "elite");
+      expect(elites.length, `seed ${n}`).toBe(3);
+      for (const s of elites) expect(on(map, s.id, 8), `seed ${n} ${s.id}`).toContain("rest");
+    }
+  });
+
+  it("names an elite with no rest on any way on before the row", () => {
+    const map = mapOf(game, 1);
+    const none = { ...map, stops: map.stops.map((s) => (s.kind === "rest" && s.row < 8 ? { ...s, kind: "fight" } : s)) };
+    const elite = map.stops.find((s) => s.kind === "elite")!;
+    expect(mapFaults(game, none)).toContainEqual(`${elite.id} is a elite with no rest on any way on before row 9`);
+  });
+});

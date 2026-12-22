@@ -215,7 +215,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "winds-up",
       q: "What does the hourglass over a thing mean?",
-      a: "The thing is winding up. It hits nobody this turn, and the number beside the hourglass is what it hits for next turn. Use this turn to get it into the cage, or put up Block before the hit lands.",
+      a: "The thing is winding up. It hits nobody this turn, and the number beside the hourglass is what it hits for next turn, or the turn after next where its sign says so. Use the time to get it into the cage, or put up Block before the hit lands.",
       also: ["Why does a thing do nothing on the first turn?", "What does winds up mean?", "Why is its next hit so big?"],
     },
     {
