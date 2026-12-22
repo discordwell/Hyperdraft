@@ -18,18 +18,22 @@ const strength = (s) => sum(Object.entries(s.has).map(([what, n]) => n * S.stren
 const has = (s, what, n = 1) => { s.has[what] = (s.has[what] ?? 0) + n }
 
 /** One order is laid before her. */
-function shown(s, base, trade, drilled) {
-  const rarity = s.die.odds(odds(s, base)), { raises, start, adds } = LUCK.old
-  s.luck = rarity === raises ? start : s.luck + adds[rarity]; add(s, `shown: ${rarity}`)
+function shown(s, draw, trade, drilled) {
+  const rarity = s.die.odds(draw.luck ? odds(s, draw.odds) : draw.odds), { raises, start, adds } = LUCK.old
+  if (draw.luck) s.luck = rarity === raises ? start : s.luck + adds[rarity]
+  add(s, `shown: ${rarity}`)
   return { rarity, good: s.die() < S.fits[trade === s.trade ? 'own' : 'other'], drilled: s.die() < drilled }
 }
 function takes(s, order) {
   has(s, order.good ? (order.rarity === 'old' ? 'old' : 'good') : 'middling'); s.deck++; add(s, `taken: ${order.rarity}`)
   if (order.drilled) { add(s, 'drilled'); if (order.good) has(s, 'drilled') } else if (order.good) s.raw++
 }
+const anyTrade = (s) => s.die.of([...Array(POOLS.trades).keys()])
+/** One order, and no other to choose: she takes it or leaves it. */
+function given(s, draw, drilled) { const order = shown(s, draw, anyTrade(s), drilled); add(s, 'given'); if (order.good || s.manner.takes === 'any') takes(s, order) }
 function offer(s, trade, road) {
   const others = Array.from({ length: POOLS.trades }, (_, i) => i).filter((t) => t !== trade)
-  const laid = FIGHT.offer.draws.flatMap((d) => Array.from({ length: d.times }, () => shown(s, d.odds, d.pool === 'their trade' ? trade : s.die.of(others), FIGHT.offer.improved[road])))
+  const laid = FIGHT.offer.draws.flatMap((d) => Array.from({ length: d.times }, () => shown(s, d, d.pool === 'their trade' ? trade : s.die.of(others), FIGHT.offer.improved[road])))
   const worth = (o) => (o.good ? S.strength[o.rarity === 'old' ? 'old' : 'good'] : S.strength.middling) + (o.drilled ? S.strength.drilled : 0), best = laid.sort((a, b) => worth(b) - worth(a))[0]
   add(s, 'offers'); if (best.good || s.manner.takes === 'any') takes(s, best); else add(s, 'passed')
 }
@@ -65,7 +69,7 @@ const STOPS = {
       const found = s.die.odds(WRECK.odds)
       if (found === 'oil') mend(s, WRECK.oil, 'lamp oil')
       else if (found === 'machine') machine(s, size(s))
-      else { add(s, 'shown: old'); const order = { rarity: 'old', good: s.die() < S.fits[s.die.of([...Array(POOLS.trades).keys()]) === s.trade ? 'own' : 'other'], drilled: s.die() < FIGHT.offer.improved[road] }; if (order.good || s.manner.takes === 'any') takes(s, order) }
+      else given(s, { odds: { old: 1 } }, FIGHT.offer.improved[road])
     }
   },
   quiet(s) {
@@ -103,8 +107,8 @@ const best = (s, c, row, lane, scale) => [...ways(c, row, lane)].map((w) => [loo
 
 /** One run. `late`: the wheel answers one stop late on the chart, as it does in the game. */
 export function sail(seed, manner, late = true) {
-  const die = dice(seed, 'walk'), s = { die, manner: S.manners[manner], trade: die.of([...Array(POOLS.trades).keys()]), lights: LIGHTS.hard[0], max: LIGHTS.hard[0], goodwill: START.goodwill, deck: START.deck, raw: 0, has: {}, machines: [], places: 0, luck: LUCK.old.start, harder: false, minutes: 0, log: {} }
-  has(s, 'good'); has(s, 'drilled'); s.deck++; add(s, 'drilled') // the order from the desk
+  const die = dice(seed, 'walk'), s = { die, manner: S.manners[manner], lights: LIGHTS.hard[0], max: LIGHTS.hard[0], goodwill: START.goodwill, deck: START.deck, raw: 0, has: {}, machines: [], places: 0, luck: LUCK.old.start, harder: false, minutes: 0, log: {} }
+  s.trade = anyTrade(s); has(s, 'good'); has(s, 'drilled'); s.deck++; add(s, 'drilled') // the order from the desk
   const gone = []
   for (const [road, R] of ROADS.entries()) {
     const c = chart(seed, road, gone), scale = s.max / S.of, asks = (row) => S.asks[road] + (S.asks[road + 1] - S.asks[road]) * (row / R.rows)
@@ -115,7 +119,7 @@ export function sail(seed, manner, late = true) {
       if (false_) { s.harder = true; add(s, 'false lights') }
       if (LOST[kind]) {
         if (!fight(s, kind, asks(row), scale)) return { ...s, end: `${R.name}, ${kind === 'hard' ? 'a hard fight' : 'a fight'}`, road }
-        if (kind === 'hard') machine(s, stop.machine.split(' ')[0]); else offer(s, stop.trade ?? die.of([...Array(POOLS.trades).keys()]), road)
+        if (kind === 'hard') { machine(s, stop.machine.split(' ')[0]); given(s, HARD.captain.draws[0], HARD.captain.improved[road]) } else offer(s, stop.trade ?? anyTrade(s), road)
       } else { add(s, kind); s.minutes += S.minutes.stop; STOPS[kind](s, road) }
       if (row + 1 === c.rows.length) break
       if (!late) { lane = best(s, c, row, lane, scale)[1]; continue }
@@ -144,7 +148,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   row('Spent on machines, pages, orders struck', log('spent: machines', 'spent: pages', 'spent: orders struck'))
   row('Orders shown: plain, seldom, old', log('shown: plain', 'shown: seldom', 'shown: old'), `${SPIRE.shown} in all, ${SPIRE.old} rare`)
   row('A given order is shown, times a run: plain, seldom, old', (m) => Object.entries(POOLS.order).map(([r, n]) => to(mean(last(m).map((x) => x.log[`shown: ${r}`] ?? 0)) / n, 1)).join(', '), SPIRE.each)
-  row('Orders taken, offers passed', (m) => `${to(mean(last(m).map((r) => sum(Object.keys(POOLS.order).map((k) => r.log[`taken: ${k}`] ?? 0)))))}, ${log('passed')(m)}`)
+  row('Offers of three, single orders shown, orders taken', (m) => `${log('offers', 'given')(m)}, ${to(mean(last(m).map((r) => sum(Object.keys(POOLS.order).map((k) => r.log[`taken: ${k}`] ?? 0)))))}`, SPIRE.offers)
   row('Deck at the end, and drilled of it', (m) => `${to(mean(last(m).map((r) => r.deck)))}, ${log('drilled')(m)}`, `${SPIRE.deck}, ${SPIRE.improved}`)
   row('Machines, pages, small ships', log('machines', 'pages', 'small ships'), `${SPIRE.machines} relics`)
   row('Orders struck, petitions come, answered', log('struck', 'petitions', 'petitions answered'))

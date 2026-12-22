@@ -11,7 +11,7 @@ export const ROADS = [
     first: 'fight', last: ['quiet', 'works', 'quiet'], holds: { fight: 8, hard: 3, hail: 5, wreck: 1, quiet: 2, works: 2 }, falseLights: 0,
     pages: ['about', 'astern', 'over', 'stand'], end: 'The Harbormaster' },
   { id: 'dark', name: 'The Dark', abreast: 4, rows: 9, crossings: 0.7, hardFrom: 2, fires: 4, places: 5,
-    first: null, last: ['quiet', 'quiet', 'quiet', 'quiet'], holds: { fight: 10, hard: 4, hail: 9, wreck: 4, quiet: 2, works: 3 }, falseLights: 3, // of the nine lights on the chart
+    first: null, last: ['quiet', 'quiet', 'quiet', 'quiet'], holds: { fight: 11, hard: 4, hail: 9, wreck: 3, quiet: 2, works: 3 }, falseLights: 3, // of the nine lights on the chart
     pages: ['anchor', 'roll', 'drift', 'makeWay'], end: 'The Decoy' },
   { id: 'mile', name: 'The Last Mile', abreast: 2, rows: 6, crossings: 0.8, hardFrom: 1, fires: 8, places: 7,
     first: null, last: ['quiet', 'works'], holds: { fight: 4, hard: 3, hail: 2, wreck: 0, quiet: 1, works: 0 }, falseLights: 0,
@@ -42,7 +42,10 @@ export const FIGHT = {
   petition: { atMost: 0.5, brings: 1 }, // a fight that ends with this share of her lights or less; never at a lamp
   people: 60, // aboard, for each size of a foe
 }
-export const HARD = { goodwill: 2, mended: 1, offer: { how: 'given', draws: [{ pool: 'machine' }] } }
+export const HARD = {
+  goodwill: 2, mended: 1, offer: { how: 'given', draws: [{ pool: 'machine' }] }, // the one the chart has shown on its deck
+  captain: { how: 'given', draws: [{ pool: 'any trade', odds: { seldom: 70, old: 30 } }], improved: FIGHT.offer.improved }, // the one order its captain teaches; it may be left
+}
 export const LAMP = { goodwill: 2, mends: 0.5, lights: LIGHTS.lamp, offer: { how: 'choose', draws: [{ pool: 'hall', times: 3 }] } }
 export const WRECK = { how: 'found', odds: { old: 45, machine: 25, oil: 30 }, oil: 3, looks: [0, 2, 3] } // what each look costs in lights
 export const QUIET = { watches: 3, mend: { watches: 1, lights: 2 }, answer: { watches: 1 }, drill: { watches: 2 } }
@@ -62,10 +65,51 @@ export const NEXT = {
   underWay: 'she starts with the wheel over, and it cannot be taken back', first: 'they go first',
 }
 
+
+/** What a promise gives when it is kept, and where. `first`: at the first stop of that road, before anything else is said; `last`: at its last. */
+export const PROMISES = {
+  harbor: { name: 'A light for the Harbor', road: 'dark', at: 'first', gives: { ship: 'fighters', goodwill: 20 } },
+  six: { name: 'The six', road: 'mile', at: 'first', gives: { ship: 'tug', lights: 3 } },
+  behind: { name: 'Those who followed', road: 'mile', at: 'first', gives: { order: 'old' } },
+  crate: { name: 'The crate', road: 'mile', at: 'last', gives: { lights: 4 } },
+  prompt: { name: 'What the Prompt never mentions', road: 'mile', at: 'last', gives: { fewer: 1 } },
+}
+/** The twelve stops that have their words: docs/yard/broadside/world-ship/first-stops.md. `at`: first or last of its road, or a hail. `ship`: who comes along in one of a hail's answers. */
+export const STOPS = {
+  bell: { name: 'The Bell', road: 'harbor', at: 'first', choices: { desk: [{}, { desk: 1 }], drawer: [{}, { drawer: 1 }], leave: [{}, {}] } },
+  sixBehind: { name: 'Six Behind One', road: 'harbor', at: 'hail', ship: 'tug', choices: { wait: [{ next: 'underWay' }, { promise: 'six' }], aboard: [{ petition: 1 }, { ship: 'tug' }], on: [{}, {}] } },
+  yard: { name: "The Breaker's Yard", road: 'harbor', at: 'hail', ship: 'fighters', choices: { pay: [{ goodwill: 30 }, { machine: 'small' }], once: [{ lights: 2 }, { drill: 1 }], boy: [{ next: 'tailed' }, { ship: 'fighters' }], leave: [{}, {}] } },
+  mouth: { name: 'Two in the Mouth', road: 'harbor', at: 'hail', ship: 'third', choices: { grain: [{ next: 'tailed' }, { goodwill: 25 }], us: [{ petition: 1 }, { ship: 'third' }], wait: [{}, {}] } },
+  chain: { name: 'The Chain', road: 'harbor', at: 'last', choices: { light: [{ lights: 2 }, { promise: 'harbor' }], ask: [{ now: 'first' }, { order: 'seldom' }], on: [{}, {}] } },
+  leaveOn: { name: 'Leave a Light On', road: 'dark', at: 'first', choices: { lit: [{ next: 'tailed' }, { promise: 'behind' }], back: [{ lights: 1 }, { order: 'seldom' }], ten: [{}, {}] } },
+  circles: { name: 'The Boat That Circles', road: 'dark', at: 'hail', ship: 'third', choices: { round: [{ next: 'turned' }, { drill: 1 }], hoist: [{ next: 'cold' }, { ship: 'third' }], tea: [{}, {}] } },
+  crate: { name: 'The Crate', road: 'dark', at: 'hail', ship: 'fighters', choices: { carry: [{ carry: 'crate' }, { promise: 'crate' }], open: [{ lights: 2 }, { goodwill: 25 }], boatman: [{ next: 'first' }, { ship: 'fighters' }], back: [{}, {}] } },
+  decoy: { name: 'The Decoy', road: 'dark', at: 'last', choices: { dark: [{ lights: 2 }, { fewer: 1 }], signal: [{ now: 'first' }, { machine: 'small' }], on: [{}, {}] } },
+  mooring: { name: 'The Mooring', road: 'mile', at: 'first', choices: { tie: [{ next: 'cold' }, { lights: 4 }], sign: [{ petition: 1 }, { goodwill: 30 }], by: [{}, {}] } },
+  adrift: { name: 'Adrift', road: 'mile', at: 'hail', ship: 'tug', choices: { night: [{ lights: 2 }, { promise: 'prompt' }], line: [{ petition: 1 }, { ship: 'tug' }], past: [{}, {}] } },
+  prompt: { name: 'The Prompt', road: 'mile', at: 'last', choices: { tell: [{ now: 'first' }, { order: 'old' }], place: [{}, {}] } },
+}
+/** The small ship that stands for each name in the picked fight: Full Side, Six Sides, Her Shadow. */
+export const SHIPS = { tug: ['Tug', 'Tug', 'Tug'], fighters: ['Fighters', 'Fighters', 'Fighters'], third: ['Bombers', 'Beacon', 'Bombers'] }
+
+const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`
+const COSTS = {
+  lights: (n) => many(n, 'light'), goodwill: (n) => `${n} goodwill`, petition: () => 'A petition', carry: () => 'A place in the deck: the crate, which does nothing until it is handed over',
+  next: (how) => `The next fight: ${NEXT[how]}`, now: (how) => `This fight: ${NEXT[how]}`,
+}
+const GIVES = {
+  lights: (n) => `${many(n, 'light')} back`, goodwill: (n) => `${n} goodwill`, drill: () => 'One order drilled, and you say which', order: (r) => (r === 'old' ? 'An old order' : 'An order seldom given'), machine: (size) => `A ${size} machine`,
+  ship: (id) => `${{ tug: 'A Tug comes', fighters: 'Fighters come', third: 'A small ship comes' }[id]} along`, fewer: () => 'One of them fewer in the last fight',
+  promise: (id) => `A promise, kept ${PROMISES[id].at === 'first' ? 'on' : 'at the end of'} ${ROADS.find((r) => r.id === PROMISES[id].road).name}`, desk: () => 'One order of the three, drilled, in the first hand', drawer: () => 'The last order the last captain learned',
+}
+const said = (verbs, what) => { const all = Object.entries(what).map(([v, x]) => verbs[v](x)); return all.length ? `${all.join('. ')}.` : 'Nothing.' }
+/** A choice, or a promise kept, as the page says it. */
+export const told = ([costs, gives]) => ({ costs: said(COSTS, costs), gives: said(GIVES, gives) })
+
 /** The wise one's numbers for the page of a run beside ours: docs/yard/research/spire-economy.md, sections 2, 5 to 8. `null`: it has no such thing. */
 export const SPIRE = {
   fights: 22, hard: '3 to 5', last: 3, rests: 7, shops: '2 to 3', events: 9, treasure: 3, wrecks: null,
-  money: 'about 720 and 99', shown: 84, old: 9, deck: '24 to 25', improved: 'a third to a half', machines: '12 to 16', minutes: 64, each: '1.8, 0.6, 0.5', won: '9, whoever plays',
+  money: 'about 720 and 99', shown: 84, old: 9, deck: '24 to 25', improved: 'a third to a half', machines: '12 to 16', minutes: 64, offers: 'about 28 of three', each: '1.8, 0.6, 0.5', won: '9, whoever plays',
 }
 
 /**
@@ -77,14 +121,14 @@ export const STAND_IN = {
   of: 12, lost: { fight: [0, 0, 0, 0, 0, 1, 2, 3, 4, 7], lamp: [0, 2, 4, 5, 5, 6, 8, 10, 13, 15] }, hard: 0.6,
   half: 7, halves: 0.5, // so much more strength than the road asks halves what a fight costs
   runs: 400, ruin: 30, ownTrade: 2,
-  asks: [0, 7, 18, 30], // the strength a road asks where it begins, and the last lamp
+  asks: [0, 8, 20, 33], // the strength a road asks where it begins, and the last lamp
   strength: { good: 1, old: 1.6, drilled: 0.7, middling: -0.4, petition: -0.5, strike: 0.4, ship: 0.8, small: 1.4, great: 2.4, page: 0.8, hall: 1.5 },
   fits: { own: 0.75, other: 0.25 }, // how often an order of her own trade, or of another, is a good one for the deck
   harder: 1.3, minutes: { fight: 4, stop: 0.8 },
   hail: { goodwill: 15, lights: 2 },
   manners: {
-    careful: { says: 'No hard fight, no light in doubt, mends first', wants: { fight: 2, hard: -20, hail: 3, light: 1, wreck: 3, quiet: 5, works: 4 }, floor: 1, mendTo: 0.95, looks: 1, ships: 1, takes: 'good' },
-    planning: { says: 'A hard fight when her lights allow it, passes what does not fit', wants: { fight: 2, hard: 7, hail: 3, light: 2, wreck: 5, quiet: 4, works: 4 }, floor: 0.7, mendTo: 0.85, looks: 2, ships: 3, takes: 'good' },
-    greedy: { says: 'Every hard fight, every order, drills and never mends', wants: { fight: 2, hard: 12, hail: 3, light: 3, wreck: 6, quiet: 2, works: 4 }, floor: 0, mendTo: 0, looks: 3, ships: 9, takes: 'any' },
+    careful: { says: 'No hard fight, no light in doubt, mends first', wants: { fight: 3, hard: -20, hail: 3, light: 1, wreck: 3, quiet: 5, works: 4 }, floor: 1, mendTo: 0.95, looks: 1, ships: 1, takes: 'good' },
+    planning: { says: 'A hard fight when her lights allow it, passes what does not fit', wants: { fight: 4, hard: 7, hail: 3, light: 2, wreck: 5, quiet: 4, works: 4 }, floor: 0.7, mendTo: 0.85, looks: 2, ships: 3, takes: 'good' },
+    greedy: { says: 'Every hard fight, every order, drills and never mends', wants: { fight: 4, hard: 12, hail: 3, light: 3, wreck: 6, quiet: 2, works: 4 }, floor: 0, mendTo: 0, looks: 3, ships: 9, takes: 'any' },
   },
 }
