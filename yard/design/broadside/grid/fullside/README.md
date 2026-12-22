@@ -24,11 +24,12 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 ## Where it differs from its design
 
 - A card that does not fire (Shutter, Trapdoor) counts, and stays in its gun. The design spent it.
-- Roll Call does not count the small ships that are out, it calls them home. When its side fires, all small ships come back to the hand, lost ones and Bombers that have struck too. They cost no order that turn. The card is then out for the fight.
+- Roll Call does not count the small ships that are out, it calls them home. When its side fires, all small ships come back to the hand, lost ones too. They cost no order that turn. The card is then out for the fight.
 - On Hard a loaded gun stops 1 of a hit, not all of it. More foes come on Hard, and 2 lights come back between fights, not 4. Regular has none of the three.
 - A Freighter comes on one space a turn, not two.
 - Her Torpedo hits for 1 more than the number of the side it leaves, not for 5. With a plain 5, one of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn.
-- Bombers hit for 4, and 1 more for each other small ship that is out. They are out for the fight once they have struck, unless a Flight Deck takes them home.
+- Bombers hit for 4, and 1 more for each other small ship that is out. Once they have struck they come home, to the cards that are spent, or to the hand with a Flight Deck.
+- Fighters cost two orders once some have been shot down in this fight, until a Roll Call brings those back. The first deck has one, so they change nothing there. A Trapdoor costs no order in a gun that a foe stands before: the Winch brings one there, and so does the wheel.
 - The Winch and the Tug cost no order. Hard Over costs none while the wheel is over.
 - Double Charge is Hard Over, the card for the wheel: it counts 1, and 3 on the turn after she swings. As a plain 2 it was the best card anywhere.
 - The first deck is six Charges, two Shutters, a Held Breath, a Hard Over, Fighters and a Winch, not eight Charges, two Shutters and two Tugs.
