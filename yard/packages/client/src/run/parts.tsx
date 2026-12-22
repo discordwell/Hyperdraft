@@ -86,11 +86,19 @@ export function useAnim(): boolean {
   return !reduced && s.speed !== "instant";
 }
 
-/** A run screen: the run bar over a body that fills the rest (SPEC §7: every run screen keeps the run bar). */
-export function RunScreen(props: { readonly region: string; readonly barHeight?: number; readonly children: ReactNode; readonly style?: CSSProperties }) {
+/**
+ * A run screen: the run bar over a body that fills the rest (SPEC §7: every run screen keeps the run bar), on a flat
+ * sheet, or in the painted place `room`, its lights down.
+ */
+export function RunScreen(props: { readonly region: string; readonly barHeight?: number; readonly room?: { readonly art: string; readonly act: number } | undefined; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const anim = useAnim();
   return (
     <div data-region={props.region} data-anim={anim ? "on" : "off"} className="run-screen" style={props.style}>
+      {props.room !== undefined && (
+        <div className="run-room" data-room={props.room.art} aria-hidden="true">
+          <Art assetKey={props.room.art} act={props.room.act} fit="cover" />
+        </div>
+      )}
       <RunBar style={{ height: props.barHeight ?? 36 }} />
       <div className="run-body">{props.children}</div>
     </div>

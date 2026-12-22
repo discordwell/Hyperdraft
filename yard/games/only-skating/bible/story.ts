@@ -13,6 +13,10 @@
 // - Act 4, *Private Collection* (LN613, LN614, LN620, LN621): a Rest, the Last Park, Velvet, and the thing in her.
 // - Two endings (LN622): *Down at Last*, and the secret one, *Free and Clear*. Act 3's old ending is its closing.
 //
+// T7 round 5 (2026-12-20), the slice, read every line it shows aloud (LN494, LN578). It mends what T2's referee left
+// for the cold read (LN631) and one picture that did not hang together, each at its scene: a1-home, a2-home, a2-late,
+// a4-open, a4-free. The Last Park's note names no account for its Bailiffs, which is the rules' fork (LN633).
+//
 // Every key here names a role, never the title, the hook or a person's name, so a name changes in one place: people
 // are roles (`player`, `mentor`, `villain`, `tagalong`, `chaser`, `boss-1`, `sellers`, `holder`), facts are the part
 // they play (`hook.goal`, `want.loot`, `price.later`, `turn.cost`), scenes are act and slot, parties are their tropes
@@ -125,6 +129,9 @@ const cast: Bible["cast"] = [
   { id: "turncoat", name: "an Oathless knight", role: "minor" },
   { id: "seer", name: "one of the Forewarned", role: "minor" },
   { id: "taker", name: "a Bailiff", role: "minor" },
+  // Two who came to see the collection: one reviews it, and one hangs it.
+  { id: "reviewer", name: "a critic", role: "minor" },
+  { id: "hanger", name: "a picture framer", role: "minor" },
 ];
 
 // ---- 3. The facts every run must see, each boss's reasons and the ties ---------------------------------------------
@@ -183,6 +190,11 @@ const act1: Scene[] = [
   { key: "a1-first-boots", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Boots on the Stair", fight: true,
     opening: say("chaser", "There she goes! Get the bag, lads!"),
     close: shown("The troopers lie in a heap at the foot of the stairs, their sacks still empty.") },
+  // The first fight a new player ever has, in place of the three: two troopers, and a turn before they start.
+  { key: "a1-new-boots", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "New Boots", fight: true,
+    meets: meet(["ranker", "ranker"]),
+    opening: say("ranker", "Hang on! These boots are new!"),
+    close: say("player", "Nice boots.", { when: "over her shoulder" }) },
   { key: "a1-first-shrine", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Wrights at the Bottom", fight: true,
     meets: meet(["priest", "priest"]),
     opening: say("priest", "Those wheels aren't blessed! Bring them to the shrine!"),
@@ -199,8 +211,11 @@ const act1: Scene[] = [
     key: "a1-home", act: 1, day: 1.5, slot: "office", title: "The Stash", fight: false,
     meets: meet(["villain", "mentor"]), states: ["price.later"],
     lines: [
-      say("villain", "Nice line down the steps.", { when: "a tall woman in a long black velvet coat, sitting on the oldest rail in the city with her board across her knees; her shadow on the wall behind her is bigger than she is" }),
-      say("mentor", "That's Velvet. She sells for the dark gods. Don't buy anything off her."),
+      // T7 r5 (LN631, finding 2): she sits on her board, so the fourth line's wheels above the iron are in the same picture.
+      say("villain", "Nice line down the steps.", { when: "a tall woman in a long black velvet coat, sitting on her board on the oldest rail in the city; her shadow on the wall behind her is bigger than she is" }),
+      // T7 r5 p1 (first-timer 4, looker-rules 8; LN578): the scene plays after the stash's first offer, and "Don't buy
+      // anything off her" warned of a choice already made. Said so it holds on either side of it.
+      say("mentor", "That's Velvet. She sells for the dark gods. Whatever you get off her, you pay for."),
       say("villain", "They always collect. They only let you off if you show them something good, like a seven-twenty."),
       say("player", "How are you doing that?", { when: "her wheels are a finger's width above the iron, and nothing holds them up", hint: { cover: "Velvet: \"Practice.\"" } }),
       say("villain", "Practice."),
@@ -286,6 +301,14 @@ const act1: Scene[] = [
     note("There's a ramp of old bells at the top of this tower. Ring them all on your way down."),
     shown("One bell is still swinging."),
     { optional: trick("Ring every bell on the way down", "tip") }),
+  fight("a1-curfew", 1, 3, "After the Bell",
+    say("nun", "That was the last bell, miss. Nobody is out after the last bell."),
+    say("player", "You're out."),
+    { meets: meet(["nun", "nun"]) }),
+  fight("a1-shares", 1, 4, "Fair Shares",
+    say("priest", "The wheels are ours. The boys can have the rest of her."),
+    shown("The troopers and the Wright are arguing over an empty bag."),
+    { meets: meet(["priest", "priest"]) }),
   hard("a1-example", 1, 4, "The Provost",
     say("marshal", "Watch closely, men. This is what happens to anyone who runs.", { when: "to the troopers watching from a bridge" }),
     shown("The troopers on the bridge are very quiet."),
@@ -309,6 +332,10 @@ const act1: Scene[] = [
   fight("a1-label", 1, 8, "Spoken For",
     say("sweeper", "This rail is spoken for, miss. We're fitting the stoppers now."),
     shown("One brass stopper lies on the ground, bent.")),
+  fight("a1-statue", 1, 7, "The Statue",
+    say("sweeper", "We're only here for the statue, miss. The gentleman in front of it isn't part of it."),
+    shown("The Attendant hangs a rope round the knight as well."),
+    { meets: meet(["sweeper", "sweeper"]) }),
   fight("a1-bridge", 1, 8, "The Closed Bridge",
     say("plated", "This bridge is closed by order. Turn round."),
     shown("She lands on the far side of the gap, and the knight is still facing the other way."),
@@ -336,16 +363,19 @@ const act2: Scene[] = [
     opening: note("Something under here eats concrete. Keep moving."),
     close: shown("A ramp has been chewed down to half its size.") },
   // Home. The board that breaks is one off Wheels's cart, never Scuff's (LN283). Wheels's price, told once, as she
-  // would tell it. The second hint, with its cover.
+  // would tell it. The second hint, with its cover. T7 r5 (LN631, finding 1): the cover is Scuff's, who does not know
+  // yet. Wheels knows Velvet never touches the ground (she says so at the pool), so a cover in her mouth read as a slip
+  // or a lie; she says nothing to it, which is her fear (Scuff taking what she took).
   {
     key: "a2-home", act: 2, day: 1.5, slot: "office", title: "The Bunker", fight: false,
     names: { people: ["villain"] },
     lines: [
-      say("mentor", "I'll make you one out of a door.", { when: "a bunker on the front; Nibs has stood on a board off Wheels's cart and snapped it in two, and is eating the half in his hand" }),
+      // T7 r5 p1 (ask T5-story-seams; LN578): "I'll make you one out of a door." answered a board nobody had named.
+      say("mentor", "He's eating my spare board. I'll make another one out of a door.", { when: "a bunker on the front; Nibs has stood on a board off Wheels's cart and snapped it in two, and is eating the half in his hand" }),
       say("tagalong", "What happened to your legs?"),
       say("mentor", "I asked the dark gods to make me fast. They took my legs for it."),
-      say("tagalong", "A woman in a long coat went past last night. She didn't leave any tracks in the mud.", { hint: { cover: "Wheels: \"That'll be Velvet. She keeps to the duckboards.\"" } }),
-      say("mentor", "That'll be Velvet. She keeps to the duckboards."),
+      say("tagalong", "A woman in a long coat went past last night. She didn't leave any tracks in the mud.", { hint: { cover: "Scuff: \"That'll be Velvet. She must have kept to the duckboards.\"" } }),
+      say("player", "That'll be Velvet. She must have kept to the duckboards.", { when: "Wheels says nothing, and looks at the mud" }),
     ],
   },
   // The saleswoman sells to the boss in front of her, says why she sells (the story's largest "why?", synthesis 1), and
@@ -363,11 +393,12 @@ const act2: Scene[] = [
     ],
     close: shown("She drifts off along the trench without a sound, and leaves no tracks in the mud."),
   },
-  // The harm, before the fight: the Cook takes Nibs, and she offers herself.
+  // The harm, before the fight: the Cook takes Nibs, and she offers herself. T7 r5 (LN578): Nibs was last at the bunker
+  // with her, so the picture says how he comes to be at the Cook's side: his brutes have brought him in.
   {
     key: "a2-late", act: 2, day: 10, slot: "late", title: "The Old Road", fight: false,
     names: { people: ["boss-2"] }, states: ["boss-2.why", "boss-2.harm"],
-    opening: say("boss-2", "Nibs! Bring her here and you can eat first.", { when: "on the old highway in front of his camp, which sits across the only road to the dome, with Nibs beside him" }),
+    opening: say("boss-2", "Nibs! Bring her here and you can eat first.", { when: "on the old highway in front of his camp, which sits across the only road to the dome; two of his brutes have brought Nibs in by the arms and stand him beside the Cook" }),
     lines: [
       say("tagalong", "No."),
       say("boss-2", "Then you'll do for a starter.", { when: "picking him up by his bib" }),
@@ -422,6 +453,14 @@ const act2: Scene[] = [
     say("restless", "Take one of my debts. They don't mind who pays.", { when: "a skater who cannot stop moving, circling her, his eyes catching the dark light" }),
     shown("He goes off round the crater, still circling, and cannot stop."),
     { meets: meet(["restless", "restless"]) })),
+  fight("a2-gravy", 2, 3, "Gravy",
+    say("scout", "Hold her still, will you? I'll do the gravy.", { when: "to one of the Bought, who is sitting by his fire and wishes she were not" }),
+    shown("The gravy boils over, and nobody is looking."),
+    { meets: meet(["scout", "scout"]) }),
+  fight("a2-fees", 2, 4, "Two Licences",
+    say("raider", "He's licensed for this side of the trench. I've got the other."),
+    shown("Both licences are in the trench, and both men are looking for them."),
+    { meets: meet(["raider", "raider"]) }),
   fight("a2-larder", 2, 4, "The Larder",
     say("scout", "Cook says nobody eats till you're caught. So hold still."),
     say("player", "Go and eat something else!"),
@@ -438,6 +477,10 @@ const act2: Scene[] = [
     say("scout", "Get the fire going, lads! Dinner's here!", { when: "stirring a pot as big as a house with a spit as long as a spear" }),
     shown("One pot is rolling away down the trench."),
     { meets: meet(["scout", "scout"]), optional: trick("Knock every pot over", "tip") }),
+  fight("a2-rubble", 2, 7, "Acquired",
+    say("sweeper", "Could you stop them eating that, please, miss? It has been acquired.", { when: "over a stair the Teeming are chewing, trying to hang a rope round it" }),
+    shown("There is nothing left but the rope."),
+    { meets: meet(["sweeper", "sweeper"]) }),
   // The sergeant has followed her through the gate. He never jokes. His question holds whatever she did to get past.
   fight("a2-gap", 2, 8, "The Flyover",
     say("chaser", "The order still stands, miss.", { when: "his section drawn up across the old flyover, which ends in mid-air behind them" }),
@@ -545,13 +588,40 @@ const act3: Scene[] = [
     say("sweeper", "This ditch is very old, miss. Please don't ride it.", { when: "beside a long concrete ditch of a lost age on its plinth, roped off on brass posts" }),
     shown("An Attendant is already polishing her marks off the ditch."),
     { optional: trick("Ride it to the end", "heal") }),
+  // He goes after what a player leans on: a trick like the last one scores nothing with him.
+  fight("a3-review", 3, 2, "First Night",
+    say("reviewer", "You've done that one already.", { when: "in the front row of the Mummers' stage, a long pen in his hand, before she has done anything" }),
+    shown("He is writing it all down, and it is not kind."),
+    { meets: meet(["reviewer", "reviewer"]) }),
+  // He takes her best trick for the wall, and she gets it back by landing on him.
+  fight("a3-hook", 3, 3, "One for the Wall",
+    say("hanger", "Oh, that's lovely. Hold it there. I'll just fetch the frame."),
+    shown("An empty frame hangs on the wall with her wheel marks going through it."),
+    { meets: meet(["hanger", "hanger"]) }),
+  fight("a3-blind", 3, 4, "Bad News",
+    say("seer", "Those two fall as well. They won't listen to me either.", { when: "pointing at two troopers from the city, who are not listening" }),
+    shown("The troopers are sitting on the floor, and the mask is not surprised."),
+    { meets: meet(["seer", "seer"]) }),
+  fight("a3-next", 3, 5, "Next in Line",
+    say("taker", "When the clown's finished with you, we're next."),
+    say("player", "Get a ticket."),
+    { meets: meet(["taker", "taker"]) }),
+  after("a3-hook", fight("a3-bids", 3, 7, "Two Bidders",
+    say("hanger", "I saw her first. She's going over my fireplace."),
+    shown("There are two empty frames on the floor, and one man under each."),
+    { meets: meet(["hanger", "hanger"]) })),
+  hard("a3-private", 3, 5, "Private View",
+    say("hanger", "This evening is by invitation, miss. You can be on the wall or you can be outside."),
+    shown("Everybody has left, and the wine is still on the table."),
+    { meets: meet(["hanger", "hanger"]) }),
   hard("a3-oath", 3, 4, "The Oathless",
     say("turncoat", "They made us strong. They'll do the same for you.", { when: "his armour split with dark light, holding out a paper and a pen" }),
     shown("The knight's cracks glow brighter, and he goes down on his knees."),
     { meets: meet(["turncoat", "turncoat"]) }),
   // It reads whether or not the run owes: either they are collecting, or they are early.
   fight("a3-early", 3, 5, "The Bailiffs",
-    say("taker", "We're here about what you owe.", { when: "in a long coat, with a long hooked blade for taking things" }),
+    // T7 r5 p1 (ask T5-story-seams; LN633): said on every run, owing or not, so it reads either way on its own.
+    say("taker", "We're here about what you owe. Or what you will.", { when: "in a long coat, with a long hooked blade for taking things" }),
     shown("The hooked blade is left behind on the floor."),
     { meets: meet(["taker", "taker"]), lines: [say("player", "I don't owe you anything."), say("taker", "Then we're early.")] }),
   after("a3-first-play", fight("a3-rewrite", 3, 7, "The Play, Again",
@@ -574,15 +644,16 @@ const act3: Scene[] = [
 // with nothing to choose is not drawn). The Rest stands between Act 3's boss and Velvet, so no fight follows a boss.
 const act4: Scene[] = [
   // 8.4: the opening. What the lord bought in the pool comes due: the gods take the one thing he hid. Velvet asks Scuff
-  // in with the words Scuff said to her at the pool.
+  // in with the words Scuff said to her at the pool. T7 r5 (LN631, finding 4): Scuff asks what is under the sheet before
+  // anyone says "it", and Velvet names the takers as the dark gods, whom nobody in the scene had named.
   {
     key: "a4-open", act: 4, day: 0, slot: "cutscene", title: "Not That One", fight: false,
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.price"],
     lines: [
       say("boss-3", "No. Not that one.", { when: "standing up from the coping, very quietly; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it" }),
-      say("villain", "He bought from me. They've come for it.", { when: "drifting down beside Scuff, a finger's width above the tiles" }),
-      say("player", "What is it?"),
-      say("villain", "The one park he never showed anybody. Come and skate it with me."),
+      say("player", "What's under there?"),
+      say("villain", "The one park he never showed anybody. He bought from me, so the dark gods are taking it.", { when: "drifting down beside Scuff, a finger's width above the tiles" }),
+      say("villain", "Come and skate it with me."),
     ],
   },
   // Home, and the act's one Rest (LN613: the owner's fire; LN614: the last two blessings are offered here). The bed
@@ -601,11 +672,14 @@ const act4: Scene[] = [
   // The last fight, in three parts of one fight (LN614, LN620, LN621; the rules are T3's). Velvet has so little health
   // that she falls in a turn. Beaten, she stands at 1 health, because she cannot fall. Hit again, the thing that holds
   // her up comes out, and it is the true last boss. Scuff says for Velvet what she said for Nibs, in new words (a refrain
-  // is said once a speaker), so the last fight is a rescue. The Bailiffs sit along the rails on every run, on Velvet's account, whatever Scuff owes.
+  // is said once a speaker), so the last fight is a rescue. Bailiffs sit along the rails, and no line or note says whom
+  // they collect for, since that is the rules' fork (LN633; mechanic synthesis 2.10, DEBT_TUNING.park.bailiffs): as T3
+  // decided, two sit there on every run on Velvet's account, beside any that come for Scuff's own debts; under the
+  // other arm only hers come, and a run that owes nothing finds Velvet alone (T7 r5, ask T3-park-bailiffs declined).
   {
     key: "a4-boss", act: 4, day: 2, slot: "boss", title: "The Last Park", fight: true,
     meets: meet(["holder", "holder"]), names: { people: ["villain"] }, states: ["boss-4.why"],
-    opening: say("villain", "They said they'd let me come down if I brought them you. I'm sorry, love.", { when: "the Last Park in the dark: a stair set, rails, a bowl and a ramp in white concrete nobody has touched, the dust sheet in folds round it, one god's sign burning in dark light in each of its four corners, and Bailiffs sitting along its rails; Velvet waits in the middle, a finger's width above the floor" }),
+    opening: say("villain", "They said they'd let me come down, if I brought them you. I'm sorry, love.", { when: "the Last Park in the dark: a stair set, rails, a bowl and a ramp in white concrete nobody has touched, the dust sheet in folds round it, one god's sign burning in dark light in each of its four corners, and Bailiffs sitting along its rails; Velvet waits in the middle, a finger's width above the floor" }),
     drawn: [{ what: "Hit again, Velvet's shadow stands up off the floor of the park, horned, in a long coat, with a hooked blade in one hand, and lifts her by the collar with the other.", hint: { cover: null } }],
     lines: [
       say("villain", "I can't fall. I asked them.", { when: "beaten once: she hangs in the air with her head down, at 1 health, and nothing holds her up", hint: { cover: null } }),
@@ -634,7 +708,8 @@ const act4: Scene[] = [
     key: "a4-free", act: 4, day: 3, slot: "ending", group: "a4-end", title: "Free and Clear", fight: false,
     names: { people: ["villain"] },
     lines: [
-      say("player", "Look what eight of them did to me.", { when: "the first picture: the four signs in the park's corners go out, one after another, and Velvet's shadow on the white concrete shrinks to her own size; Scuff rolls up under Velvet and holds out her arms, the cut, the crust and the long fingers, on a board with no crack in it" }),
+      // T7 r5 (LN631, finding 5): "eight of them" read as eight gods, and the game has four. Blessing is the screen's word.
+      say("player", "Look what eight blessings did to me.", { when: "the first picture: the four signs in the park's corners go out, one after another, and Velvet's shadow on the white concrete shrinks to her own size; Scuff rolls up under Velvet and holds out her arms, the cut, the crust and the long fingers, on a board with no crack in it" }),
       say("villain", "They only gave me one."),
       say("player", "You got off easy, Velvet. You can't fall."),
       say("villain", "I can't land.", { hint: { cover: null } }),
@@ -750,7 +825,9 @@ export const story: Bible = {
     { path: "page/key/rest", text: "Rest", story: false },
     { path: "page/key/shop", text: "Shop", story: false },
     { path: "page/key/boss", text: "Boss", story: false },
-    { path: "fight/end-turn", text: "End turn", story: false },
+    // The turn's two ends, each on its button with what it does.
+    { path: "fight/end-on-a-foe", text: "Land", story: false },
+    { path: "fight/end-turn", text: "Ride on", story: false },
     // The secret ending's control (LN622), beside the landing, only when its condition holds. A skating verb. Its path
     // names its role, redeeming Velvet in place of the last hit, so its words, still open (synthesis 15), change here.
     { path: "fight/redeem", text: "Skate with her", story: false },
@@ -796,7 +873,7 @@ export const parties = {
   troupe: { name: "the Mummers", trope: "the clown troupe", acts: [3], want: "her as the Fool in their play, the one who falls", glance: "ragged painted masks, a cart stage, bells, and thin blades they dance with" },
   turncoats: { name: "the Oathless", trope: "the traitor knights", acts: [3], want: "her signed up to the gods, as they are", glance: "knights' armour split with cracks of dark light, swords gone black along the edge, and a paper to sign" },
   seers: { name: "the Forewarned", trope: "the space elves", acts: [3], want: "her turned back, from an end they have already seen", glance: "tall and thin, in long masks with the eyeholes too high, with long thin glaives" },
-  // They come wherever a debt lands, in any act (T3's), and sit along the Last Park's rails on every run (7.4).
+  // They come wherever a debt lands, in any act (T3's), and sit along the Last Park's rails (7.4; whom for is the rules').
   collectors: { name: "the Bailiffs", trope: "the daemons: the dark gods' collectors", acts: [1, 2, 3, 4], want: "what she owes", glance: "horned, hooved and tailed, in long coats, with long hooked blades for taking things, each blade cut with the sign of the god it collects for" },
 } as const satisfies Readonly<Record<string, Party>>;
 
@@ -840,6 +917,7 @@ export type PageStop = { readonly stop: "fight" | "hard-fight"; readonly party: 
 
 export const page: Readonly<Record<string, PageStop>> = {
   "a1-first-boots": { stop: "fight", party: "conscripts", spot: "stairs" },
+  "a1-new-boots": { stop: "fight", party: "conscripts", spot: "stairs" },
   "a1-first-shrine": { stop: "fight", party: "priests", spot: "stairs" },
   "a1-first-bell": { stop: "fight", party: "nuns", spot: "stairs" },
   "a1-sacks": { stop: "fight", party: "conscripts", spot: "ledges" },
@@ -849,12 +927,15 @@ export const page: Readonly<Record<string, PageStop>> = {
   "a1-rite": { stop: "fight", party: "priests", spot: "ledges" },
   "a1-poster": { stop: "fight", party: "officers", spot: "ramp" },
   "a1-bells": { stop: "fight", party: "conscripts", spot: "ramp" },
+  "a1-curfew": { stop: "fight", party: "nuns", spot: "rail" },
+  "a1-shares": { stop: "fight", party: "priests", spot: "ramp" },
   "a1-example": { stop: "hard-fight", party: "officers", spot: "ledges" },
   "a1-walker": { stop: "hard-fight", party: "priests", spot: "rail" },
   "a1-orders": { stop: "hard-fight", party: "knights", spot: "stairs" },
   "a1-again": { stop: "fight", party: "conscripts", spot: "rail" },
   "a1-marble": { stop: "fight", party: "keepers", spot: "floor" },
   "a1-label": { stop: "fight", party: "keepers", spot: "rail" },
+  "a1-statue": { stop: "fight", party: "keepers", spot: "bowl" },
   "a1-bridge": { stop: "fight", party: "knights", spot: "gap" },
   "a2-first-scouts": { stop: "fight", party: "brutes", spot: "ramp" },
   "a2-first-swarm": { stop: "fight", party: "swarm", spot: "ramp" },
@@ -864,9 +945,12 @@ export const page: Readonly<Record<string, PageStop>> = {
   "a2-bowl": { stop: "fight", party: "keepers", spot: "bowl" },
   "a2-air": { stop: "fight", party: "debtors", spot: "bowl" },
   "a2-debt": { stop: "fight", party: "debtors", spot: "ramp" },
+  "a2-gravy": { stop: "fight", party: "brutes", spot: "rail" },
+  "a2-fees": { stop: "fight", party: "privateers", spot: "stairs" },
   "a2-larder": { stop: "fight", party: "brutes", spot: "ledges" },
   "a2-hunt": { stop: "hard-fight", party: "hunter", spot: "floor" },
   "a2-pots": { stop: "fight", party: "brutes", spot: "bowl" },
+  "a2-rubble": { stop: "fight", party: "keepers", spot: "stairs" },
   "a2-gap": { stop: "fight", party: "conscripts", spot: "gap" },
   "a2-road": { stop: "hard-fight", party: "swarm", spot: "floor" },
   "a3-first-brooms": { stop: "fight", party: "keepers", spot: "ledges" },
@@ -875,6 +959,12 @@ export const page: Readonly<Record<string, PageStop>> = {
   "a3-seen": { stop: "fight", party: "keepers", spot: "rail" },
   "a3-masks": { stop: "fight", party: "seers", spot: "floor" },
   "a3-ditch": { stop: "fight", party: "keepers", spot: "ramp" },
+  "a3-review": { stop: "fight", party: "troupe", spot: "floor" },
+  "a3-hook": { stop: "fight", party: "keepers", spot: "rail" },
+  "a3-blind": { stop: "fight", party: "seers", spot: "ledges" },
+  "a3-next": { stop: "fight", party: "collectors", spot: "bowl" },
+  "a3-bids": { stop: "fight", party: "keepers", spot: "gap" },
+  "a3-private": { stop: "hard-fight", party: "keepers", spot: "ramp" },
   "a3-oath": { stop: "hard-fight", party: "turncoats", spot: "bowl" },
   "a3-early": { stop: "fight", party: "collectors", spot: "floor" },
   "a3-rewrite": { stop: "fight", party: "troupe", spot: "ramp" },

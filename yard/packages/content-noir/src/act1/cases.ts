@@ -12,9 +12,9 @@
 
 import type { CaseDef, EnemyId, EnemySlot, Mark, Op, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
-import { BRAKEMAN, DOC, HOUSEKEEPER, LOTTIE, SORKIN_PERSON } from "../people.ts";
+import { BRAKEMAN, DOC, HOUSEKEEPER, LOTTIE, SORKIN_PERSON } from "./people.ts";
 import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeCast, later, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
-import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_PAYING, RAGMAN_WARNED, SAL_PAGE, SORKIN_TICKETS, WORD_OUT } from "../flags.ts";
+import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_PAYING, RAGMAN_WARNED, SAL_PAGE, SORKIN_TICKETS, WORD_OUT } from "./flags.ts";
 import { BUTLER, GOON, JUNGLE_BUZZARD, MACK, MUGGER, PICKPOCKET, RAGPICKER, RUNNER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { BIG_SAL, PEACOAT, PROFESSOR } from "./elites.ts";
 

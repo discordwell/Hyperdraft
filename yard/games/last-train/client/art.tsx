@@ -44,6 +44,8 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
 
 /** The finals this client serves, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
+/** A final's address by its name. */
+export const finalUrl = (name: string): string | null => FINALS[name] ?? null;
 
 /** The art run's id of Daisy's figure: her finals are `char.player.<pose>`. */
 export const HERO_ART = "player";

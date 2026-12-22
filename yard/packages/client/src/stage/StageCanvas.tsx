@@ -157,7 +157,8 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   return (
     <div data-region="backdrop" aria-hidden="true" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: props.rect.w, height: props.rect.h, overflow: "hidden" }}>
       {failed ? <StageFallback scene={props.scene} /> : <>
-        <canvas data-cinema="fight" ref={street} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+        {/* Never seen itself: the stage takes its picture up each frame (app.ts `castFrom`). */}
+        <canvas data-cinema="fight" ref={street} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: "hidden" }} />
         <canvas ref={canvas} style={{ position: "relative", width: props.rect.w, height: props.rect.h, display: "block" }} />
       </>}
     </div>

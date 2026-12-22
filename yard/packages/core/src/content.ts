@@ -8,7 +8,8 @@ import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
 import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
 import type { Bps } from "./math.ts";
 
-export type ActNo = 1 | 2 | 3;
+/** An act's number. A game has as many of them as its content's `acts` lists; most have three. */
+export type ActNo = 1 | 2 | 3 | 4;
 export type Difficulty = "regular" | "hard";
 
 // ---------------------------------------------------------------------------
@@ -209,8 +210,8 @@ export type PatternDef = {
   readonly swaps: readonly PatternSwap[];
 };
 
-/** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text). */
-export type TraitDef = { readonly id: string; readonly name: string; readonly says: string };
+/** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text); `hardSays`, that on Hard, where a number in it is one Hard changes (`hardEffect`). */
+export type TraitDef = { readonly id: string; readonly name: string; readonly says: string; readonly hardSays?: string };
 
 export type EnemyDef = {
   readonly id: EnemyId;
@@ -486,6 +487,8 @@ export type EnemySlot = {
   readonly ownStep: StepKey | null;
   /** The enemy is there only if this flag is set when its wave comes in, the first wave as the encounter starts ("the midpoint case gains a Goon"; rule 105 shows it). */
   readonly ifFlag?: FlagId;
+  /** It stands there from the start but sits out the enemies' first turn, as one just in does (rule 54). The first wave's only. */
+  readonly late?: true;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
@@ -621,6 +624,17 @@ export type ActDef = {
   readonly name: string;
   /** Rules 107, 150: the profile picks one; a seeded replay names it. */
   readonly coldOpens: NonEmpty<CaseId>;
+  /**
+   * The cold open of a player's very first run, in place of the others: a softer fight a newcomer learns in. It stands in
+   * no pool and is dealt to no later run. The first act's only.
+   */
+  readonly firstRun?: CaseId;
+  /**
+   * Rule 107: the lead that brings the act's first case to its board. With it the act starts on a choice: day 1 is a
+   * board day with this lead among its three, and day 2 brings a new lead as every later day does. Absent, day 1 starts
+   * the cold open. The owner, 2026-12-06 (BRIEF 5.14): "Right now it thrusts you after each act straight into a battle".
+   */
+  readonly opensOn?: LeadId;
   readonly boss: BossDef;
   /** Rule 120: day 4's new lead. */
   readonly midpoint: LeadId;
@@ -660,6 +674,12 @@ export type ActDef = {
    * conditions all hold puts its piece in as the act starts, the first of a kind only. Absent: none.
    */
   readonly carried?: readonly { readonly when: readonly Condition[]; readonly find: FindDef }[];
+  /**
+   * On a map: the act has no page of paths to choose from, only this one road, a stop of each of these kinds in order,
+   * and then its boss (Only Skating's fourth act, a rest and the last park). The kinds are the map's own (`MapRules.kinds`);
+   * the map's rows, widths, spacing and counts are not read for it. Absent: the act's map is made by the map's rules.
+   */
+  readonly road?: NonEmpty<StopKind>;
 };
 
 /**
@@ -735,6 +755,13 @@ export type FenceDef = {
    */
   readonly shopOnly?: number;
   /**
+   * How many of the first shelf's reward cards come a tier up already, its slots just before the shop's own; absent,
+   * none. No fight offers a card made better, so a shop sells something else than a fight's three (LN538). Each costs
+   * `fixedMarkup` (basis points) more than its rarity's price.
+   */
+  readonly fixed?: number;
+  readonly fixedMarkup?: Bps;
+  /**
    * The offer odds (`offerOdds`) the first shelf's rarities are rolled at; absent, a normal fight's (only-skating's shop
    * sells at a hard fight's odds, its mechanic synthesis 2.11).
    */
@@ -781,7 +808,7 @@ export type Economy = {
   readonly fence: FenceDef; // 6, 3, 1 (rule 126)
   readonly offerOdds: { readonly normal: ByRarity<Bps>; readonly elite: ByRarity<Bps> }; // rule 123
   readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
-  readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125)
+  readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125); an act past the third reads the third's
   /**
    * A4 r2 (2026-12-18; the second game's LN439, LN440, LN461: "an upgradeable card offered late arrives near the tier the
    * deck has reached"): the tier a card a reward or the fence offers arrives at in each act, and the share (bps) of them
@@ -1086,6 +1113,13 @@ export type MapRules = {
    * row by row, again from the top once it runs out, whatever roads meet.
    */
   readonly once?: true;
+  /**
+   * No fight stands beside one with the same foes on its row, or right after one with the same foes on a road, whatever
+   * stands between them that is no fight. The foes are the case's own as the room opens, so two cases of one room are
+   * the same fight here. A stop dealt as it is entered keeps to it too; `mapFaults` names a map that does not. Absent:
+   * cases are told apart by their id alone.
+   */
+  readonly apart?: true;
   /**
    * The stops that wait for the player's press when one is the one way on, and are not taken as the row comes
    * (run/map.ts `waitsAt`; days.ts `startDay`, `goOnFromBoard`): "last", the act's last fight, so the map is shown before

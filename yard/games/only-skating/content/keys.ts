@@ -11,10 +11,14 @@ import { page, type PartyId, type SpotShape } from "../bible/story.ts";
 // ---- cards (synthesis 6.3: the probe pack's 54 and the four readers it adds) ------------------------------------------
 
 export const CARD_KEYS = [
-  // The starter (LN77): plain cards, of no kind.
+  // The starter (LN77): plain cards, of no kind, and (LN661) one weak trick of each kind.
   "ollie",
   "brace",
   "boneless",
+  "ollie_180",
+  "ollie_flip",
+  "five_o",
+  "nose_grab",
   // Plain cards.
   "scout",
   "bail_out",
@@ -71,6 +75,49 @@ export const CARD_KEYS = [
   "casper",
   "laser_flip",
   "triple_flip",
+  // The engines (docs/yard/only-skating/engines.md), by kind: spin, grind, hands, flip.
+  "windmill",
+  "blur",
+  "overrotate",
+  "big_spin",
+  "backspin",
+  "red_mist",
+  "vertigo",
+  "centrifuge",
+  "storm_eye",
+  "kinetic",
+  "handrail",
+  "sparks",
+  "not_a_scratch",
+  "body_armour",
+  "slow_grind",
+  "dead_weight",
+  "wax",
+  "wallride",
+  "rot",
+  "gravel_rash",
+  "white_knuckles",
+  "take_the_hit",
+  "death_grip",
+  "long_game",
+  "yank",
+  "let_go",
+  "grudge",
+  "crash_test",
+  "hangtime",
+  "ambidextrous",
+  "sticky_feet",
+  "switch_up",
+  "quick_feet",
+  "flip_out",
+  "double_take",
+  "clean_catch",
+  "ghost_ride",
+  "kitchen_sink",
+  "deja_vu",
+  // No kind of their own: they work on the whole bar.
+  "everything_at_once",
+  "powerslide",
   // The readers 6.3 adds for the gods' road, the long ride and the mix (5.2).
   "owe_it",
   "pay_them_back",
@@ -80,8 +127,12 @@ export const CARD_KEYS = [
 export type CardKey = (typeof CARD_KEYS)[number];
 export const card = (k: CardKey): CardId => cardId(k);
 
-/** The starter (LN77; promise 18): five Ollies, four Braces and a Boneless. */
-export const STARTER: readonly CardKey[] = ["ollie", "ollie", "ollie", "ollie", "ollie", "brace", "brace", "brace", "brace", "boneless"];
+/**
+ * The starter (LN77; promise 18): three Ollies, two Braces, a Boneless, and one weak trick of each kind. 2026-12-20,
+ * LN661 (LN669): the owner's starter, built as given: two Ollies and two Braces out, an Ollie that spins and an Ollie that
+ * flips in for the Ollies, the grind one and the Hands one in for the Braces.
+ */
+export const STARTER: readonly CardKey[] = ["ollie", "ollie", "ollie", "ollie_180", "ollie_flip", "brace", "brace", "five_o", "nose_grab", "boneless"];
 
 // ---- board parts (6.3's fourteen; the run's relics) ---------------------------------------------------------------------
 
@@ -139,6 +190,8 @@ export const FOES = {
   mummer: { party: "troupe", act: 3, kind: "plain", sim: "mummer" },
   seer: { party: "seers", act: 3, kind: "plain", sim: "forewarned" },
   deep_trooper: { party: "conscripts", act: 3, kind: "plain", sim: "trooper3" },
+  critic: { party: "troupe", act: 3, kind: "plain", sim: "mummer" },
+  framer: { party: "keepers", act: 3, kind: "plain", sim: "attendant3" },
   oathless: { party: "turncoats", act: 3, kind: "hard", sim: "oathless" },
   lord: { party: "keepers", act: 3, kind: "boss", sim: "lord" },
   // Every act: each god's collector (2.8; the session arm's Bailiff, synthesis 3). His health and hit are the debt's by
@@ -147,8 +200,7 @@ export const FOES = {
   bailiff_grind: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
   bailiff_hands: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
   bailiff_flip: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
-  // Act 4, the Last Park (2.10; LN613, LN614, LN620 to LN622, LN633): built and fought in tests; the map deals it once
-  // ask T2-fourth-act gives core a fourth act.
+  // Act 4, the Last Park (2.10; LN613, LN614, LN620 to LN622, LN633).
   rails_bailiff: { party: "collectors", act: 4, kind: "park", sim: "rails" },
   velvet: { party: "collectors", act: 4, kind: "park", sim: "velvet" },
   receiver: { party: "collectors", act: 4, kind: "park", sim: "receiver" },
@@ -159,14 +211,22 @@ export const foe = (k: FoeKey): EnemyId => enemyId(k);
 
 // ---- fights (the story's page and its three bosses) ----------------------------------------------------------------------
 
-/** A fight: its act, its tier, its party and spot (the case's `marks` and `mech.line.spot`, LN361), and whether it is an act's first fight. */
+/**
+ * A fight: its act, its tier, its party and spot (the case's `marks` and `mech.line.spot`, LN361), whether it is an act's
+ * first fight, and whether it is the one a new player's very first run opens on (core `ActDef.firstRun`), which no map
+ * deals to anyone else.
+ */
 export type FightSpec = {
   readonly act: 1 | 2 | 3 | 4;
   readonly tier: "normal" | "elite" | "boss";
   readonly party: PartyId;
   readonly spot: SpotShape;
   readonly first: boolean;
+  readonly newcomer?: true;
 };
+
+/** The fight a new player's very first run opens on. */
+export const NEWCOMER = "a1-new-boots";
 
 const actOf = (key: string): 1 | 2 | 3 => (key.startsWith("a1-") ? 1 : key.startsWith("a2-") ? 2 : 3);
 
@@ -182,7 +242,7 @@ const BOSSES: Readonly<Record<string, FightSpec>> = {
 /** Every fight of the probe, by its key: the story's page, then the bosses. */
 export const FIGHTS: Readonly<Record<string, FightSpec>> = {
   ...Object.fromEntries(
-    Object.entries(page).map(([key, p]) => [key, { act: actOf(key), tier: p.stop === "hard-fight" ? "elite" : "normal", party: p.party, spot: p.spot, first: key.includes("-first-") } satisfies FightSpec]),
+    Object.entries(page).map(([key, p]) => [key, { act: actOf(key), tier: p.stop === "hard-fight" ? "elite" : "normal", party: p.party, spot: p.spot, first: key.includes("-first-"), ...(key === NEWCOMER ? { newcomer: true as const } : {}) } satisfies FightSpec]),
   ),
   ...BOSSES,
 };

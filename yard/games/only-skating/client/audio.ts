@@ -1,9 +1,16 @@
 /// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
 // Only Skating's sound: the shell's nine sounds, by its beats, over one track (packages/shell/src/audio/shared.ts;
-// audio/track.ts). The track's files are built, not committed: a checkout that has not built them plays no music.
+// audio/track.ts), and the golden hand's own (sounds.ts). The track's files are built, not committed: a checkout that has not built them plays no music.
 
 import { sharedAudio } from "../../../packages/shell/src/audio/shared.ts";
 import type { GameAudio } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./shape.tsx";
+import { HAND_SOUNDS, handSound } from "./sounds.ts";
 
-export const audio: GameAudio<Shape> = sharedAudio(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
+const shared: GameAudio<Shape> = sharedAudio(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
+
+export const audio: GameAudio<Shape> = {
+  ...shared,
+  sounds: { ...shared.sounds, ...HAND_SOUNDS },
+  event: (e) => handSound(e) ?? shared.event?.(e) ?? null,
+};
