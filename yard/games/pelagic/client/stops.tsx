@@ -166,16 +166,19 @@ export const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, wid
  * The act's own water behind a page between fights (the lead, 2026-12-22: at 1728 by 934 these pages were a small island
  * on a flat ground): the place she has just fought in, dim, with no one in it. The picture is the stage's own flat one.
  */
-function Water(props: { readonly o: Observation | null; readonly box: DesignBox; readonly top: number; readonly behind: string | undefined }) {
+function Water(props: { readonly o: Observation | null; readonly box: DesignBox; readonly top: number; readonly behind: Behind | undefined }) {
   if (props.o === null) return null;
   const w = props.box.size.w;
   const h = props.box.size.h - props.top;
   return (
-    <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: 0.28 }}>
-      <Art artKey={props.behind ?? placeOf(props.o)} w={w} h={h} fit="cover" />
+    <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: props.behind?.lit === true ? 1 : 0.28 }}>
+      <Art artKey={props.behind?.art ?? placeOf(props.o)} w={w} h={h} fit="cover" />
     </div>
   );
 }
+
+/** A place's picture behind a page, by its art key: dim, or lit where the page is that place. */
+export type Behind = { readonly art: string; readonly lit?: boolean };
 
 /** The picture of the story a page tells, by its art key, and where it and the page's words stand. */
 type Met = MetLayout & { readonly art: string };
@@ -184,7 +187,7 @@ type Met = MetLayout & { readonly art: string };
  * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot. A page
  * with a story to tell (`met`) shows its picture and keeps the body to the words' own place.
  */
-export function StopPage(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly head: ReactNode; readonly foot: ReactNode | null; readonly met?: Met; /** The picture behind it all, by its art key, where it is not the act's own water. */ readonly behind?: string; readonly children: ReactNode }) {
+export function StopPage(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly head: ReactNode; readonly foot: ReactNode | null; readonly met?: Met; /** The place she stands in, where it is not the act's own water. */ readonly behind?: Behind; readonly children: ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
   const o = pageObs(props.m);
   const l = stopLayout(props.box, o, props.foot !== null);
