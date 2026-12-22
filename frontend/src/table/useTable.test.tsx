@@ -57,6 +57,15 @@ describe('the match as the client holds it', () => {
     expect([result.current.step?.n, result.current.yours, result.current.moves.length]).toEqual([2, true, 1]);
   });
 
+  it('does not wait again for a step of theirs that says the same as the one before and shows nothing', async () => {
+    const choice = { label: 'Chooses a card', source: null, placement: 'top' };
+    answers = [page([step(0, null)], 'foe'), page([step(1, 'foe', choice), step(2, 'foe', choice), step(3, 'foe', choice)], 'you')];
+    const { result } = renderHook(() => useTable('x', 1000));
+    await later(0);
+    await later(1000);
+    expect([result.current.step?.n, result.current.yours]).toEqual([3, true]);
+  });
+
   it('shows the beats of a step one after another, the person\'s own too, and only then its board', async () => {
     answers = [page([step(0, null)], 'you'), page([step(1, 'you', { beats: [{ kind: 'hit', words: 'Hit' }, { kind: 'fall', words: 'Falls' }] })], 'you')];
     const { result } = renderHook(() => useTable('x', 1000));

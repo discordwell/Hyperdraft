@@ -13,7 +13,7 @@ import words from './words.json';
 import './minecraft.css';
 
 const KINDS: Record<Kind, string> = { folk: 'Folk', monster: 'Monster', block: 'Block', building: 'Building', gear: 'Gear', event: 'Event', player: 'Player' };
-const COMES: Partial<Record<Kind, string>> = { folk: 'comes into the light', monster: 'comes into the dark', block: 'takes strikes for what is behind it', building: 'takes strikes for what is behind it' };
+const COMES: Partial<Record<string, string>> = { light: 'comes into the light', dark: 'comes into the dark' }; // where it comes into both, its text says so
 
 /** Who stands behind the figure on a deck's picture. */
 const COMPANY: Record<string, [string, string]> = {
@@ -85,11 +85,15 @@ export default defineGame<McBoard>({
   Face,
   Picture: Morning,
   DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}>{COMPANY[deck.id]?.map((of) => <Picture key={of} of={of} className="mc-company" />)}<Picture of={`figure ${deck.id}`} /></span>,
-  terms: words,
+  terms: words.keywords,
+  spoken: words.spoken,
   wiki: true,
   about: (card) => ({
     text: card.says,
-    line: [KINDS[card.kind], card.keywords.includes('Worker') && card.mines ? null : COMES[card.kind]].filter(Boolean).join(' · '),
+    line: [
+      KINDS[card.kind], /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : COMES[card.comes ?? ''],
+      card.kind === 'folk' && card.comes === 'light' && card.keywords.includes('Worker') ? 'works in the light' : null,
+    ].filter(Boolean).join(' · '),
     terms: card.keywords,
     wiki: `card-src-cards-minecraft-world-${slug(card.name)}`,
   }),

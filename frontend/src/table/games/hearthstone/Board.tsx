@@ -10,7 +10,7 @@ import { layout, type Layout } from './layout';
 import { Wall } from './Light';
 import { Lit, Pane, Scale, useScale } from './Pane';
 import { Shards } from './Shards';
-import { Mark } from './signs';
+import { Effects, Mark } from './signs';
 import { disc, field, scaleOf } from './stage';
 import { Hero, Minion, Piles } from './Units';
 import { known, type Answer, type Hearthstone } from './types';
@@ -70,9 +70,10 @@ function Springs({ answers, phone }: { answers: Answer[]; phone: boolean }) {
   return (
     <div className="hs-springs" aria-label="What is shown is how it goes if no trap springs">
       <b>If a trap<br />springs</b>
-      {answers.map(({ name, art, does, hero }) => (
+      {answers.map(({ name, art, text, does, hero }) => (
         <span key={name} aria-label={`${name}: ${does === 'dies' ? 'it dies' : does === 'back' ? 'it goes back to the hand' : does ? `\u2212${does}` : ''}`}>
           <Pane art={art} shape="round" edge="cool" size={phone ? [40, 40] : [58, 58]} />
+          {does === null && !hero && <em data-else=""><Effects text={text.replace(/\bsummon /, 'Summon ')} most={1} /></em>}
           {(does !== null || hero > 0) && <em>{does === 'dies' ? <Mark sign="skull" /> : does === 'back' ? <Mark sign="back" /> : does !== null && `\u2212${does}`}{hero > 0 && <i><Mark sign="heart" />{`\u2212${hero}`}</i>}</em>}
           <small>{name}</small>
         </span>

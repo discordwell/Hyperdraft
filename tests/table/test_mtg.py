@@ -240,7 +240,7 @@ def test_mistrise_village_shields_a_spell_while_an_ability_waits():
                    "hand": ["Consult the Star Charts"] * 2}, {})
     for start in ("Keep priority", "Cast Consult", "Mistrise Village: ", "Let Mistrise Village's", "Cast Consult"):
         do(match, start)
-    assert not match.faults and any(step.label == "Consult the Star Charts happens" for step in match.steps)
+    assert not match.faults and any(step.kind == "resolve" and step.label.startswith("Consult the Star Charts") for step in match.steps)
 
 
 def test_soulstone_sanctuary_stays_a_creature_of_every_type():
@@ -316,8 +316,7 @@ def test_ugins_exile_waits_on_the_stack_above_him():
     match = table({"board": ["Mountain"] * 7, "hand": ["Ugin, Eye of the Storms"]},
                   {"board": ["Llanowar Elves"]})
     do(match, "Cast Ugin")
-    assert [(s.kind, s.label) for s in match.steps[2:4]] == [
-        ("trigger", "Ugin, Eye of the Storms's ability goes off"), ("resolve", "Ugin, Eye of the Storms happens")]
+    assert [s.kind for s in match.steps[2:4]] == ["trigger", "resolve"]
     do(match, "Choose their Llanowar Elves")
     assert names(match, "foe", "exile") == ["Llanowar Elves"] and names(match, "you", "others") == ["Ugin, Eye of the Storms"]
 

@@ -88,7 +88,6 @@ function between(a: Sky, b: Sky, t: number): Sky {
   return { ...b, sunDir: l(a.sunDir, b.sunDir), sunCol: l(a.sunCol, b.sunCol), skyUp: l(a.skyUp, b.skyUp), skySide: l(a.skySide, b.skySide), ground: l(a.ground, b.ground), haze: l(a.haze, b.haze), hazeAmt: m(a.hazeAmt, b.hazeAmt), dark: m(a.dark, b.dark), gain: m(a.gain, b.gain) };
 }
 
-const skyOf = (view: View): Sky => (view.fog ? { ...SKY[view.hour], haze: view.hour === 'night' ? [0.1, 0.15, 0.24] : [0.62, 0.68, 0.72], hazeAmt: 1.7, sunCol: SKY[view.hour].sunCol.map((v) => v * 0.35) } : SKY[view.hour]);
 
 type Told = { is: string; mesh?: { data: Uint8Array; quads: number }; min?: P3; size?: P3; light?: { w: number; h: number; d: number; out: Float32Array } };
 let ahead: { phone: boolean; worker: Worker; told: Told[] } | null = null;
@@ -196,7 +195,7 @@ export class Stage {
     const { view, places } = this;
     if (!view || !places || !this.land || !this.worker) return;
     const sky = SKY[view.hour];
-    const key = JSON.stringify([view.hour, view.fog, view.lamps, view.solid]);
+    const key = JSON.stringify([view.hour, view.lamps, view.solid]);
     if (key === this.lightKey) return;
     this.lightKey = key;
     this.asked.push(view);
@@ -208,9 +207,9 @@ export class Stage {
     const before = this.view;
     const t = now();
     this.view = view;
-    const want = skyOf(view);
+    const want = SKY[view.hour];
     if (!before) this.skies = [want, want, 0];
-    else if (before.hour !== view.hour || before.fog !== view.fog) this.skies = [this.sky(t), want, t];
+    else if (before.hour !== view.hour) this.skies = [this.sky(t), want, t];
     const ids = new Set(view.actors.map((a) => a.id));
     for (const a of view.actors) {
       const was = this.live.get(a.id);
@@ -408,7 +407,7 @@ export class Stage {
     if (!land || !this.litAt) return 0;
     const { soft } = painter;
     const seen = soft ? this.lit! : view; // without a graphics card the light changes in one go, once it is worked out
-    const sky = soft ? skyOf(seen) : this.sky(t);
+    const sky = soft ? SKY[seen.hour] : this.sky(t);
     const s = t / 1000;
     const night = sky.dark > 0.6;
     const ground: Item = { mesh: land.mesh, M: mat.move(0, -places.L.floor / U, -places.L.back / U) };
@@ -573,7 +572,7 @@ export class Stage {
 
   /** The sky stands behind the world on a canvas of its own; a new one comes through the old. */
   private backdrop(view: View, places: Places) {
-    const key = [view.hour, view.station, view.fog, places.w, places.h].join();
+    const key = [view.hour, view.station, places.w, places.h].join();
     if (key === this.skyKey) return;
     this.skyKey = key;
     this.front ^= 1;
@@ -584,7 +583,7 @@ export class Stage {
       px: phone ? 3 : 4, horizon: phone ? h * 0.18 : h * 0.3, at: [x, y], r, far: phone ? 0.6 : 1,
       clouds: phone ? cloud([[0.05, 34, 110, 1], [0.64, 60, 130, 2]]) : cloud([[0.19, 38, 210, 1], [0.58, 20, 260, 2], [0.75, 86, 170, 3], [0.37, 96, 190, 4], [0.02, 24, 170, 5], [0.87, 28, 200, 7]]),
     });
-    this.skyCanvas[this.front].style.opacity = view.fog ? '.4' : '1';
+    this.skyCanvas[this.front].style.opacity = '1';
     this.skyCanvas[this.front ^ 1].style.opacity = '0';
   }
 
