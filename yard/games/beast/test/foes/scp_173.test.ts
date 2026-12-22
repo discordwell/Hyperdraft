@@ -1,0 +1,41 @@
+// SCP-173 (mechanics/cage/foes/scp_173.ts): it makes its move unless the last card of his turn was aimed at it.
+
+import { describe, expect, it } from "vitest";
+import type { FoeFight } from "../helpers/foe-fight.ts";
+import { asShown, foeFight, lineOf, moveOf, playIn } from "../helpers/foe-fight.ts";
+
+const SNAP = { key: "scp_173", move: "Snap" } as const;
+const HAND = ["surprise", "duck", "surprise", "hello", "prize", "last_one"] as const;
+/** Snap over its head, at his hand's cards one after another: each its place in `HAND`, and whom it is aimed at. */
+const after = (f: FoeFight, ...plays: readonly (readonly [card: number, at?: number])[]): FoeFight => plays.reduce((g, [card, at]) => playIn(g, card, at), f);
+const lost = (f: FoeFight): number => asShown(f).lost;
+
+describe("SCP-173", () => {
+  it("loses its move while the last card he played was aimed at it, and has it back as he plays anything else", () => {
+    const f = foeFight([SNAP], HAND);
+    expect(lineOf(f, 0).foe?.says).toContain("aim your last card of the turn at it, or it moves");
+    const [looked, away, again] = [after(f, [0, 0]), after(f, [0, 0], [1]), after(f, [0, 0], [1], [2, 0])];
+    expect([f, looked, away, again].map((g) => [moveOf(g, 0), lineOf(g, 0).foe?.watched === true])).toEqual([["Snap 14", false], ["Hesitate", true], ["Snap 14", false], ["Hesitate", true]]);
+    // Duck is 5 Block.
+    expect([f, looked, away, again].map(lost)).toEqual([14, 0, 14 - 5, 0]);
+  });
+
+  it("is not looked at by a card that is only loud, by one aimed at another, or by Last One In", () => {
+    const f = foeFight([SNAP, "clerk"], HAND);
+    for (const g of [after(f, [0, 0], [3]), after(f, [0, 0], [2, 1]), after(f, [0, 0], [5])]) expect(moveOf(g, 0)).toBe("Snap 14");
+  });
+
+  it("loses for good the move a prize takes, looked at or not", () => {
+    const f = foeFight([SNAP], HAND);
+    for (const g of [after(f, [4, 0], [1]), after(f, [0, 0], [4, 0], [1])]) {
+      expect([moveOf(g, 0), lineOf(g, 0).marks.map((m) => m.id), lost(g)]).toEqual(["Hesitate", ["prize"], 0]);
+    }
+  });
+
+  it("goes on with its order after a turn he looked, and counts a step for each move it made", () => {
+    const f = foeFight(["scp_173"], HAND, { pile: HAND });
+    const steps = (g: FoeFight): number => lineOf(g, 0).foe?.steps ?? 0;
+    const [moved, held] = [asShown(f).after, asShown(after(f, [0, 0])).after];
+    expect([moved, held].map((g) => [moveOf(g, 0), steps(g), lineOf(g, 0).foe?.watched === true])).toEqual([["Snap 14", 1, false], ["Snap 14", 0, false]]);
+  });
+});

@@ -17,7 +17,7 @@ import { cueTiming } from "../../../../packages/shell/src/stage/timing.ts";
 import { game } from "../../content/index.ts";
 import type { SignKind } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
-import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
+import { foeFight, playIn, press } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
 import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
@@ -110,8 +110,16 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(stance(foeFight(["clerk", "hands"], ["duck"]))).toEqual([null, null]);
     expect(stance(foeFight([{ key: "bear", in: true }, { key: "clerk", in: true }], ["duck"]))).toEqual(["hugs", null]);
     expect(stance(foeFight([{ key: "bear", in: true }, "clerk"], ["duck"]))).toEqual([null, null]);
+    const statue = foeFight(["scp_173", "clerk"], ["surprise", "duck"], { bars: 0 });
+    expect([statue, playIn(statue, 0, 0), playIn(playIn(statue, 0, 0), 1)].map((g) => stance(g)[0])).toEqual([null, "watched", null]);
     const dial = foeFight(["scp_914"], ["surprise"]);
     expect([stance(dial), stance(playIn(dial, 0, 0)), stance(foeFight([{ key: "scp_914", move: "Rough" }], ["duck"]))]).toEqual([["ajar"], ["gapes"], [null]]);
+  });
+
+  it("is a step nearer to him for each move SCP-173 has made", () => {
+    const f = foeFight(["scp_173"], ["surprise", "duck"]);
+    const [there, moved, held] = [f, press(f).after, press(playIn(f, 0, 0)).after].map((g) => drawn(g)[0]!.feet.x);
+    expect([moved! < there!, held]).toEqual([true, there]);
   });
 
   it("is as big as the push its rule has given it", () => {

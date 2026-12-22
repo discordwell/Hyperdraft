@@ -688,6 +688,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return x.foe?.shutsAim === true ? "order" : null;
         case "vents":
           return x.foe?.misses === true ? "hides" : null;
+        case "scp_173":
+          return x.foe?.watched === true ? "watched" : null;
         case "scp_914": {
           const move = enc.enemies.find((e) => e.uid === uid)?.intent;
           return move == null || move.hesitate ? null : move.name === EVEN ? "ajar" : move.name === COPIES ? "gapes" : null;
@@ -701,6 +703,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return null;
       }
     };
+    // SCP-173 has come a step nearer to him for each move it made, as far as the room lets it (mechanics/cage/foes/scp_173.ts).
+    const nearer = (uid: number, height: number): number => Math.min(3, now(uid)?.foe?.steps ?? 0) * STEP * height;
     // A heap of Left Shoes is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
     const inAir = (uid: number, enemy: string): boolean => figureAir(look.figureArt(enemy)) > 0 && turn?.cage.things.find((x) => x.uid === uid)?.foe?.misses === true;
     const figures: StageFigure[] = [{ id: HERO, art: "hero", faces: "right", feet: local(hero.feet), height: hero.height, weight: "medium", kind: "fighter", dark: false }];
@@ -720,7 +724,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
         const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy));
-        figures.push({ id: t.figure, art, faces: "left", feet: local(s.feet), height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false });
+        const feet = local(s.feet);
+        figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false });
       }
     }
     figures.push(...fallenFigures(fallenOf(m), l));
@@ -731,6 +736,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
     return { rect: l.stage, backdrop: look.backdrop(enc.case.id as string, cageOf(o)?.gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w } } satisfies CagedScene;
   };
 }
+
+/** How far a thing that comes nearer goes with each step, in its own heights. */
+const STEP = 0.15;
 
 /** How much smaller a figure stands for each share of the stage's height its feet are lifted toward the back. */
 const BACK_SHRINK = 2.5;
@@ -1366,16 +1374,15 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
 }
 
 /**
- * What the "lost" chip says: why a thing loses its next move, by the mark it wears (`lostBy`), or, for one that cannot
- * move while he looks at it (`still`, its name: SCP-173, `ThingData.still`), by the card he aimed at it; no reason where
- * there is none to read. One that counts (the Counting Man, 12.4) still counts the move it loses, as the cage writes it
- * (LN249). Regression (T7 r10 p1, looker-rules 6, 2026-12-15): it said "it does nothing on its next turn" while his
- * Counted went from +2 to +3 on the move he lost. Regression (the first player, 2026-12-22): SCP-173 was looked at, and
- * the sign said it held a prize it did not hold; so did a thing Cut to Black had stopped.
+ * What the "lost" chip says: why a thing loses its next move, by the mark it wears or by his look at it (`lostBy`); no
+ * reason where there is none to read. One that counts (the Counting Man, 12.4) still counts the move it loses, as the cage
+ * writes it (LN249). Regression (T7 r10 p1, looker-rules 6, 2026-12-15): it said "it does nothing on its next turn" while
+ * his Counted went from +2 to +3 on the move he lost. Regression (the first player, 2026-12-22): SCP-173 was looked at,
+ * and the sign said it held a prize it did not hold; so did a thing Cut to Black had stopped.
  */
-export function lostTip(by: LostBy, counts: number, still: string | null = null): string {
-  const why =
-    by === "prize" ? "It holds a prize, so it loses its next move." : by === "stopped" ? "It stopped 1 short of its nerve, so it loses its next move." : still !== null ? `${still} can't move while you look at it. You aimed a card at it, so it loses its next move.` : "It loses its next move.";
+export function lostTip(by: LostBy, counts: number): string {
+  if (by === "watched") return "It can't move while you look at it. Your last card was aimed at it, so it loses its next move, until you play anything else.";
+  const why = by === "prize" ? "It holds a prize, so it loses its next move." : by === "stopped" ? "It stopped 1 short of its nerve, so it loses its next move." : "It loses its next move.";
   return counts > 0 ? `${why} It still counts that move: its Counted goes up by ${counts}.` : why;
 }
 
@@ -1415,7 +1422,7 @@ export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial
   const i = e.intent;
   if (i === null) return null;
   const data = e.enemy === undefined ? null : thingDataOf(g, e.enemy);
-  if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: lostTip(lost, data?.counts ?? 0, data?.still === true ? g.content.enemies[e.enemy!]!.name : null) }], unread: false };
+  if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: lostTip(lost, data?.counts ?? 0) }], unread: false };
   const now = (e.statuses ?? {}) as unknown as Readonly<Record<string, number>>;
   return { chips: i.parts.flatMap((p) => chipsOf(p, i, now, waiting, countedWhy(e.enemy, g))), unread: false };
 }

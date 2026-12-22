@@ -107,9 +107,11 @@ function statue(kit: Kit) {
     [3, -11], [2, -16], [1, -11], [-5, -9], [-6, -13], [-6.5, -9], [-13, -6]], 12.24);
 
   // Neither the turn nor the flinch from the kit may move the stone between cuts.
-  let grab = false, step = 0;
+  let grab = false, step = 0, still = false;
   move((time, attack) => {
-    const cycle = (time + 1.9) % 9;
+    // Looked at, it stands in the middle of a step, and nothing of it moves (foe-acts.ts `STANCES`).
+    still = kit.stands('watched', time) > 0;
+    const cycle = still ? 4 : (time + 1.9) % 9;
     step = Math.floor(cycle / 3);
     grab = attack > .54;
     const turn = grab ? .9 : [.23, .41, -.1][step]!;
@@ -138,9 +140,14 @@ function statue(kit: Kit) {
     }
     move(time => {
       const age = ((time + 1.9) % 3) / .55;
-      puff.visible = age < 1 && !grab;
+      puff.visible = age < 1 && !grab && !still;
       puff.position.set(s * (14 + 10 * Math.min(1, age)), -44 + 8 * Math.min(1, age), 10);
       puff.scale.setScalar(puff.visible ? sin(PI * age) : 0);
+    });
+    move(() => {
+      const steps = still && s < 0;
+      leg.rotation.set(steps ? -.62 : 0, 0, steps ? .1 : 0);
+      leg.position.y = steps ? -17 : -21;
     });
     leg.cord(0x857869, .49, [-4, -12, 8], [-1, -13, 10], [-2, -15, 9], [1, -18, 7]);
     const shoulder = joint(trunk, s * 12, 21), elbow = joint(trunk), palm = joint(trunk);
