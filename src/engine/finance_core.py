@@ -297,23 +297,21 @@ class Floor:
         """The day on which ``seat`` pays next."""
         return self.day + (self.turn > 0 and seat != self.active and self.active != self.first)
 
-    def attack(self, p: Piece) -> int:
+    def auras(self) -> list[Piece]:
+        """The pieces that change the numbers of others, for whoever asks ``attack`` or ``health`` of many at once."""
+        return [q for s in self.seats for row in (s.floor, s.fixtures) for q in row if q.card.aura is not None]
+
+    def attack(self, p: Piece, auras: Optional[list[Piece]] = None) -> int:
         n = p.attack + p.now_attack + p.debt
-        for s in self.seats:
-            for row in (s.floor, s.fixtures):
-                for q in row:
-                    if q.card.aura is not None:
-                        n += q.card.aura(self, q, p)[0]
+        for q in self.auras() if auras is None else auras:
+            n += q.card.aura(self, q, p)[0]
         return n if n > 0 else 0
 
-    def health(self, p: Piece) -> int:
+    def health(self, p: Piece, auras: Optional[list[Piece]] = None) -> int:
         """Health left this turn."""
         n = p.health + p.now_health - p.damage
-        for s in self.seats:
-            for row in (s.floor, s.fixtures):
-                for q in row:
-                    if q.card.aura is not None:
-                        n += q.card.aura(self, q, p)[1]
+        for q in self.auras() if auras is None else auras:
+            n += q.card.aura(self, q, p)[1]
         return n
 
     def cost(self, card: Card, seat: int) -> int:
@@ -496,7 +494,8 @@ class Floor:
     def settle(self) -> None:
         """Traders with no Health left die, until none is left that should; then see who is out."""
         for _ in range(40):
-            dead = [p for p in self.traders() if self.health(p) <= 0]
+            auras = self.auras()
+            dead = [p for p in self.traders() if self.health(p, auras) <= 0]
             if not dead:
                 break
             for p in dead:
