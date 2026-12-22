@@ -69,11 +69,16 @@ export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured:
   return { ...moved, beats: [first!, ...rest] };
 }
 
-/** Rule 137: elites and bosses +10% HP on Hard, rounded up. The enemy's own role decides, so a Goon in an elite's case keeps its HP. */
-export function enemyMaxHp(game: Game, run: RunState, enemy: EnemyDef): number {
-  if (run.difficulty !== "hard") return enemy.hp;
-  const base = enemy.hardBaseHp ?? enemy.hp;
-  return enemy.role === "elite" || enemy.role === "boss" ? mulBpsCeil(base, game.content.economy.hard.eliteBossHp) : base;
+/**
+ * Rule 137: elites and bosses +10% HP on Hard, rounded up. The enemy's own role decides, so a Goon in an elite's case
+ * keeps its HP. In a fight that grows with the calendar (`kase`, content `CaseDef.grows`), everybody then has that much
+ * of it from its day on.
+ */
+export function enemyMaxHp(game: Game, run: RunState, enemy: EnemyDef, kase?: Pick<CaseDef, "grows">): number {
+  const hard = run.difficulty === "hard";
+  const base = hard ? (enemy.hardBaseHp ?? enemy.hp) : enemy.hp;
+  const hp = hard && (enemy.role === "elite" || enemy.role === "boss") ? mulBpsCeil(base, game.content.economy.hard.eliteBossHp) : base;
+  return kase?.grows !== undefined && run.day >= kase.grows.from ? mulBpsCeil(hp, kase.grows.healthBps) : hp;
 }
 
 /** Rule 131, after the owned relics' leadLifespan changes (V32), which come before Hard's -1. */

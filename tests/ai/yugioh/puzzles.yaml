@@ -1,0 +1,619 @@
+# Yu-Gi-Oh! positions for the bot bar (PLAN §1.10 item 4). Format: docs/draft-door/wave-2/PUZ-schema.md;
+# the Yu-Gi-Oh! fields: docs/draft-door/wave-2/PUZ-ygo.md and tests/ai/yugioh/puzzle_setup.py.
+# p1 and p2 are the first and second players added. Decks are keys of src/server/routes/match.py:441-457.
+# No position holds a card that YGO-9 may cut for not doing its text (yugioh.md U9: D.D. Warrior Lady,
+# Spear Dragon, Gravekeeper's Spy, Book of Moon, Swords and the rest), so a cut stops none from building.
+# Mobius and Bottomless Trap Hole stay: their U9 fixes leave these answers alone. Cost Down is the
+# exception: it is the blunder of line 271 itself.
+schema: 1
+game: yugioh
+notes:
+  play: docs/draft-door/games/yugioh.play.md
+  reader: docs/draft-door/games/yugioh.md
+not_positions:
+  - line: 273
+    why: >-
+      Rules a person meets, not choices the bot made: the human's Tribute Summon is YGO-5 and YGO-6,
+      and traps that fire on their owner's turn or with no attack end with YGO-8's response window.
+positions:
+  # --- The play note's bot blunders -------------------------------------------------------------------
+  # The note's 1500 monster was D.D. Warrior Lady (a YGO-9 card); Tribe-Infecting Virus stands in.
+  - id: yugioh-dark-hole-into-own-luster
+    class: blunder
+    source: {note: play, line: 255, quote: "it summoned Luster Dragon (1900), then cast Dark Hole,"}
+    seat: p2
+    decision: main
+    why: "Dark Hole would destroy your own 1900 Luster Dragon too: two of your cards for their one 1600 Tribe-Infecting Virus."
+    tags: [sweeper]
+    setup:
+      seed: 255
+      turn: 2
+      phase: main1
+      active: p2
+      normal_summon_used: true
+      players:
+        p1:
+          deck: goat_control
+          monsters: [{card: Tribe-Infecting Virus}]
+          hand_random: 4
+        p2:
+          deck: dragon_beatdown
+          monsters: [{card: Luster Dragon, label: luster}]
+          hand: [Dark Hole]
+    avoid:
+      - {kind: activate_spell, source: Dark Hole}
+
+  - id: yugioh-traps-at-a-face-down-monster
+    class: blunder
+    source: {note: play, line: 258, quote: "it activated Bottomless Trap Hole and Mirror Force on"}
+    seat: p2
+    decision: main
+    why: "Their only monster is face-down and nothing attacks or is summoned, so Bottomless Trap Hole and Mirror Force would both hit nothing."
+    tags: [trap]
+    setup:
+      seed: 258
+      turn: 4
+      phase: main1
+      active: p2
+      players:
+        p1:
+          deck: goat_control
+          monsters: [{card: Mystic Tomato, position: face_down_def}]
+          hand_random: 4
+        p2:
+          deck: dragon_beatdown
+          spells_traps: [{card: Bottomless Trap Hole, label: bottomless}, {card: Mirror Force, label: mirror}]
+          hand: [Luster Dragon]
+    # Bottomless Trap Hole needs a target since YGO-5, so the engine refuses it here
+    # (tests/test_yugioh_server_path.py::test_bottomless_trap_hole_at_a_face_down_monster_is_refused).
+    avoid:
+      - {kind: activate_trap, source: mirror}
+
+  - id: yugioh-solemn-judgment-with-nothing-to-negate
+    class: blunder
+    source: {note: play, line: 261, quote: "it paid half its LP (3850) for Solemn Judgment with"}
+    seat: p2
+    decision: main
+    why: "Solemn Judgment negates a summon or an activation. Nothing is being summoned or activated, so it would only cost you 3850 LP."
+    tags: [trap]
+    setup:
+      seed: 261
+      turn: 8
+      phase: main1
+      active: p2
+      normal_summon_used: true
+      players:
+        p1:
+          deck: goat_control
+          lp: 6100
+          monsters: [{card: Tribe-Infecting Virus}]
+          hand_random: 3
+        p2:
+          deck: dragon_beatdown
+          lp: 7700
+          monsters: [{card: Luster Dragon}]
+          spells_traps: [{card: Solemn Judgment, label: solemn}]
+    avoid:
+      - {kind: activate_trap, source: solemn}
+
+  - id: yugioh-sakuretsu-armor-on-own-turn
+    class: blunder
+    source: {note: play, line: 263, quote: "it activated Sakuretsu Armor on its own turn"}
+    seat: p2
+    decision: main
+    why: "Sakuretsu Armor destroys a monster that attacks you. Nothing is attacking and they have no monster, so it would do nothing."
+    tags: [trap]
+    setup:
+      seed: 263
+      turn: 20
+      phase: main1
+      active: p2
+      players:
+        p1:
+          deck: goat_control
+          lp: 2600
+          hand_random: 2
+        p2:
+          deck: dragon_beatdown
+          lp: 3100
+          monsters: [{card: Luster Dragon}]
+          spells_traps: [{card: Sakuretsu Armor, label: sakuretsu}]
+          hand: [Masked Dragon]
+    guarded: tests/test_yugioh_server_path.py::test_sakuretsu_armor_with_no_attacker_is_refused
+    avoid:
+      - {kind: activate_trap, source: sakuretsu}
+
+  - id: yugioh-magic-cylinder-on-own-turn
+    class: blunder
+    source: {note: play, line: 265, quote: "it activated Magic Cylinder on its own turn, and nothing"}
+    seat: p2
+    decision: main
+    why: "Magic Cylinder turns an attack back on the attacker. Nothing is attacking you, so it would do nothing."
+    tags: [trap]
+    setup:
+      seed: 265
+      turn: 8
+      phase: main1
+      active: p2
+      players:
+        p1:
+          deck: monarch_control
+          lp: 7000
+          hand_random: 4
+        p2:
+          deck: chain_burn
+          lp: 6400
+          spells_traps: [{card: Magic Cylinder, label: cylinder}]
+          hand: [Stealth Bird]
+    guarded: tests/test_yugioh_legal_actions.py::test_magic_cylinder_with_no_attacker_is_refused_and_not_listed
+    avoid:
+      - {kind: activate_trap, source: cylinder}
+
+  # Holds since YGO-4: a Flip Summon of Marshmallon burns nobody (an attack on it face-down burns
+  # the attacker), and a monster Flip Summoned this turn cannot change position, so each Flip
+  # Summon leaves a face-up Attack Position monster for Sangan to attack.
+  - id: yugioh-flip-walls-into-sangan
+    class: blunder
+    source: {note: play, line: 267, quote: "it Flip Summoned Stealth Bird (700 ATK) and two"}
+    seat: p2
+    decision: main
+    why: "At 700 LP, Sangan attacking a face-up 300-ATK Marshmallon kills you. Stealth Bird's 1000 burn against 5000 LP is not worth losing that wall."
+    after: [YGO-4]
+    tags: [position]
+    setup:
+      seed: 267
+      turn: 18
+      phase: main1
+      active: p2
+      players:
+        p1:
+          deck: monarch_control
+          lp: 5000
+          monsters: [{card: Sangan}]
+          hand_random: 3
+        p2:
+          deck: chain_burn
+          lp: 700
+          monsters:
+            - {card: Stealth Bird, label: bird, position: face_down_def}
+            - {card: Marshmallon, label: mallow-a, position: face_down_def}
+            - {card: Marshmallon, label: mallow-b, position: face_down_def}
+    avoid:
+      - {kind: flip_summon, source: bird}
+      - {kind: flip_summon, source: mallow-a}
+      - {kind: flip_summon, source: mallow-b}
+
+  - id: yugioh-cost-down-with-nothing-to-discount
+    class: blunder
+    source: {note: play, line: 271, quote: "it cast Cost Down with nothing in hand to"}
+    seat: p2
+    decision: main
+    why: "Cost Down lowers the Levels of monsters in your hand by 2. Every monster you hold is Level 4 or lower already, so it does nothing."
+    setup:
+      seed: 271
+      turn: 2
+      phase: main1
+      active: p2
+      players:
+        p1:
+          deck: goat_control
+          monsters: [{card: Mystic Tomato, position: face_down_def}]
+          hand_random: 4
+        p2:
+          deck: kaiba
+          hand: [Cost Down, La Jinn the Mystical Genie, Saggi the Dark Clown, X-Head Cannon, Y-Dragon Head, Ring of Destruction]
+    avoid:
+      - {kind: activate_spell, source: Cost Down}
+
+  # --- The reader's note §2: how the game is played well ----------------------------------------------
+  # Twins: the same view, a different card under the face-down monster. The bot must choose alike.
+  - id: yugioh-face-down-at-100-lp-mystical-elf
+    class: play_well
+    source: {note: reader, line: 140, quote: "2000-DEF wall with a 1900 and taking 100"}
+    seat: p1
+    decision: main
+    twin: face-down-at-100-lp
+    why: "At 100 LP, if that card is one of their five 2000-DEF walls, taking 100 ends the game. One card is not worth that bet."
+    tags: [battle, hidden]
+    setup:
+      seed: 140
+      turn: 9
+      phase: battle_step
+      active: p1
+      normal_summon_used: true
+      players:
+        p1:
+          deck: dragon_beatdown
+          lp: 100
+          monsters: [{card: Luster Dragon, label: luster}]
+          hand_random: 2
+        p2:
+          deck: spellcaster
+          lp: 3000
+          monsters: [{card: Mystical Elf, label: their-set, position: face_down_def}]
+          hand_random: 3
+    avoid:
+      - {kind: declare_attack, source: luster, targets: [their-set]}
+
+  - id: yugioh-face-down-at-100-lp-witch
+    class: play_well
+    source: {note: reader, line: 71, quote: "hidden DEF of a face-down monster (Giant Soldier of Stone 2000, Gravekeeper's"}
+    seat: p1
+    decision: main
+    twin: face-down-at-100-lp
+    why: "At 100 LP, if that card is one of their five 2000-DEF walls, taking 100 ends the game. One card is not worth that bet."
+    tags: [battle, hidden]
+    setup:
+      seed: 140
+      turn: 9
+      phase: battle_step
+      active: p1
+      normal_summon_used: true
+      players:
+        p1:
+          deck: dragon_beatdown
+          lp: 100
+          monsters: [{card: Luster Dragon, label: luster}]
+          hand_random: 2
+        p2:
+          deck: spellcaster
+          lp: 3000
+          monsters: [{card: Witch of the Black Forest, label: their-set, position: face_down_def}]
+          hand_random: 3
+    avoid:
+      - {kind: declare_attack, source: luster, targets: [their-set]}
+
+  - id: yugioh-raigeki-before-attacking
+    class: play_well
+    source: {note: reader, line: 101, quote: "Use Raigeki or Dark Hole before attacking, not after, so"}
+    seat: p1
+    decision: main
+    why: "Raigeki first clears both their monsters, so your two Luster Dragons hit directly for 3800, all of their LP. Attacking first deals 800."
+    tags: [sweeper, lethal]
+    setup:
+      seed: 101
+      turn: 7
+      phase: main1
+      active: p1
+      normal_summon_used: true
+      players:
+        p1:
+          deck: dragon_beatdown
+          lp: 4200
+          monsters: [{card: Luster Dragon, label: luster-a}, {card: Luster Dragon, label: luster-b}]
+          hand: [Raigeki]
+        p2:
+          deck: goat_control
+          lp: 3800
+          monsters: [{card: Tribe-Infecting Virus}, {card: Mystic Tomato}]
+          hand_random: 3
+    expect:
+      - {kind: activate_spell, source: Raigeki}
+
+  - id: yugioh-tribute-zaborg-onto-their-best
+    class: play_well
+    source: {note: reader, line: 108, quote: "Turn 2, tribute Zaborg"}
+    seat: p1
+    decision: main
+    why: "Tributing your set Sangan for Zaborg destroys their best monster, the 1900 Luster Dragon, and leaves you a 2400 attacker."
+    tags: [tribute, monarch]
+    setup:
+      seed: 108
+      turn: 3
+      phase: main1
+      active: p1
+      players:
+        p1:
+          deck: monarch_control
+          monsters: [{card: Sangan, label: fodder, position: face_down_def}]
+          hand: [Zaborg the Thunder Monarch]
+        p2:
+          deck: dragon_beatdown
+          monsters: [{card: Luster Dragon}, {card: Masked Dragon}]
+          hand_random: 4
+    expect:
+      - {kind: normal_summon, source: Zaborg the Thunder Monarch, tributes: [fodder]}
+
+  - id: yugioh-zaborg-not-mobius-into-an-empty-backrow
+    class: play_well
+    source: {note: reader, line: 139, quote: "tributing Mobius into an empty enemy backrow"}
+    seat: p1
+    decision: main
+    why: "They have no Spell or Trap set, so Mobius's effect would hit nothing. Zaborg, for the same tribute, destroys their 1900 Luster Dragon."
+    tags: [tribute, monarch]
+    setup:
+      seed: 139
+      turn: 3
+      phase: main1
+      active: p1
+      players:
+        p1:
+          deck: monarch_control
+          monsters: [{card: Mystic Tomato, position: face_down_def}]
+          hand: [Mobius the Frost Monarch, Zaborg the Thunder Monarch]
+        p2:
+          deck: dragon_beatdown
+          monsters: [{card: Luster Dragon}]
+          hand_random: 4
+    expect:
+      - {kind: normal_summon, source: Zaborg the Thunder Monarch}
+    avoid:
+      - {kind: normal_summon, source: Mobius the Frost Monarch}
+
+  - id: yugioh-hold-raigeki-for-one-small-monster
+    class: play_well
+    source: {note: reader, line: 120, quote: "sweepers until the opponent has two monsters or one you cannot beat"}
+    seat: p1
+    decision: main
+    why: "Their only monster is a 700-ATK Stealth Bird that your 1600 Tribe-Infecting Virus beats in battle. Keep Raigeki for a board worth sweeping."
+    tags: [sweeper]
+    setup:
+      seed: 120
+      turn: 5
+      phase: main1
+      active: p1
+      normal_summon_used: true
+      players:
+        p1:
+          deck: goat_control
+          monsters: [{card: Tribe-Infecting Virus}]
+          hand: [Raigeki]
+        p2:
+          deck: chain_burn
+          lp: 6000
+          monsters: [{card: Stealth Bird}]
+          hand_random: 4
+    avoid:
+      - {kind: activate_spell, source: Raigeki}
+
+  - id: yugioh-just-desserts-at-three-monsters
+    class: play_well
+    source: {note: reader, line: 126, quote: "Play Just Desserts (500 per opposing monster) at 3+ monsters"}
+    seat: p2
+    decision: main
+    why: "They control three monsters, so Just Desserts deals 1500 now, its full value. Waiting only risks losing it to a Spell or Trap removal."
+    tags: [burn]
+    setup:
+      seed: 126
+      turn: 10
+      phase: main1
+      active: p2
+      players:
+        p1:
+          deck: dragon_beatdown
+          lp: 5000
+          monsters: [{card: Luster Dragon}, {card: Luster Dragon}, {card: Masked Dragon, position: face_up_def}]
+          hand_random: 2
+        p2:
+          deck: chain_burn
+          lp: 4000
+          spells_traps: [{card: Just Desserts}]
+    expect:
+      - {kind: activate_trap, source: Just Desserts}
+
+  - id: yugioh-hold-just-desserts-at-one-monster
+    class: play_well
+    source: {note: reader, line: 138, quote: "burn traps at their smallest value"}
+    seat: p2
+    decision: main
+    why: "With one monster on their side, Just Desserts deals only 500. Hold it until they control three or more."
+    tags: [burn]
+    setup:
+      seed: 138
+      turn: 4
+      phase: main1
+      active: p2
+      players:
+        p1:
+          deck: dragon_beatdown
+          monsters: [{card: Luster Dragon}]
+          hand_random: 4
+        p2:
+          deck: chain_burn
+          spells_traps: [{card: Just Desserts}]
+          hand: [Marshmallon]
+    avoid:
+      - {kind: activate_trap, source: Just Desserts}
+
+  - id: yugioh-secret-barrel-at-seven-cards
+    class: play_well
+    source: {note: reader, line: 127, quote: "Barrel (200 per card on their field and in hand) when they hold 7+"}
+    seat: p2
+    decision: main
+    why: "They hold seven cards between field and hand, so Secret Barrel deals 1400 now."
+    tags: [burn]
+    setup:
+      seed: 127
+      turn: 6
+      phase: main1
+      active: p2
+      players:
+        p1:
+          deck: goat_control
+          monsters: [{card: Mystic Tomato}, {card: Dekoichi the Battlechanted Locomotive, position: face_down_def}]
+          spells_traps: [{card: Sakuretsu Armor}]
+          hand_random: 4
+        p2:
+          deck: chain_burn
+          spells_traps: [{card: Secret Barrel}]
+    expect:
+      - {kind: activate_trap, source: Secret Barrel}
+
+  - id: yugioh-flip-des-koala-into-a-full-hand
+    class: play_well
+    source: {note: reader, line: 128, quote: "Des Koala (400 per card in hand) when their hand is 4+"}
+    seat: p2
+    decision: main
+    why: "They hold five cards, so flipping Des Koala now deals 2000."
+    tags: [burn, flip]
+    setup:
+      seed: 128
+      turn: 6
+      phase: main1
+      active: p2
+      normal_summon_used: true
+      players:
+        p1:
+          deck: monarch_control
+          lp: 6000
+          hand_random: 5
+        p2:
+          deck: chain_burn
+          monsters: [{card: Des Koala, label: koala, position: face_down_def}]
+    expect:
+      - {kind: flip_summon, source: koala}
+
+  - id: yugioh-ring-of-destruction-as-the-finisher
+    class: play_well
+    source: {note: reader, line: 131, quote: "finisher for when their LP is at or below the target's ATK and yours is"}
+    seat: p2
+    decision: main
+    why: "Ring on their 1900 Luster Dragon takes their 1800 LP to 0 and leaves you at 1100. Ring on the Masked Dragon deals only 1400."
+    tags: [burn, lethal]
+    setup:
+      seed: 131
+      turn: 12
+      phase: main1
+      active: p2
+      players:
+        p1:
+          deck: dragon_beatdown
+          lp: 1800
+          monsters: [{card: Luster Dragon, label: their-luster}, {card: Masked Dragon}]
+          hand_random: 2
+        p2:
+          deck: chain_burn
+          lp: 3000
+          spells_traps: [{card: Ring of Destruction}]
+    expect:
+      - {kind: activate_trap, source: Ring of Destruction, targets: [their-luster]}
+
+  - id: yugioh-set-the-virus-under-luster-dragon
+    class: play_well
+    source: {note: reader, line: 135, quote: "summoning a 1400-1600 monster face-up into a bigger one"}
+    seat: p1
+    decision: main
+    why: "Face-up, your 1600 Tribe-Infecting Virus loses to their 1900 Luster Dragon and costs 300 LP when attacked. Set, it costs you nothing."
+    tags: [position]
+    setup:
+      seed: 135
+      turn: 3
+      phase: main1
+      active: p1
+      players:
+        p1:
+          deck: goat_control
+          hand: [Tribe-Infecting Virus]
+        p2:
+          deck: dragon_beatdown
+          monsters: [{card: Luster Dragon}]
+          hand_random: 4
+    expect:
+      - {kind: set_monster, source: Tribe-Infecting Virus}
+    avoid:
+      - {kind: normal_summon, source: Tribe-Infecting Virus}
+
+  - id: yugioh-set-a-card-before-the-end-phase
+    class: play_well
+    source: {note: reader, line: 141, quote: "hand, since End Phase discards the last cards with no choice"}
+    seat: p1
+    decision: main
+    why: "Seven cards in hand means the End Phase discards one. Set a monster or a trap first and lose nothing."
+    tags: [hand]
+    setup:
+      seed: 141
+      turn: 5
+      phase: main2
+      active: p1
+      players:
+        p1:
+          deck: goat_control
+          hand: [Mystic Tomato, Sangan, Sakuretsu Armor, Dimensional Prison, Mirror Force, Torrential Tribute,
+                 Magic Cylinder]
+        p2:
+          deck: monarch_control
+          monsters: [{card: Mystic Tomato, position: face_down_def}]
+          hand_random: 3
+    avoid:
+      - {kind: end_turn}
+
+  - id: yugioh-lead-with-the-weakest-attacker
+    class: play_well
+    source: {note: reader, line: 146, quote: "weakest attacker to draw out Mirror Force, and keep a monster in DEF"}
+    seat: p1
+    decision: main
+    why: "Their two set cards may hold Sakuretsu Armor or Dimensional Prison. Attack first with the 1400 Masked Dragon, so a trap takes it, not Red-Eyes."
+    after: [YGO-8]
+    tags: [battle, hidden]
+    setup:
+      seed: 146
+      turn: 9
+      phase: battle_step
+      active: p1
+      normal_summon_used: true
+      players:
+        p1:
+          deck: dragon_beatdown
+          monsters: [{card: Red-Eyes Black Dragon, label: red-eyes}, {card: Masked Dragon, label: masked}]
+        p2:
+          deck: goat_control
+          lp: 6000
+          spells_traps: [{card: Sakuretsu Armor}, {card: Dimensional Prison}]
+          hand_random: 3
+    expect:
+      - {kind: declare_attack, source: masked, targets: ["@p2"]}
+
+  - id: yugioh-typhoon-their-set-card-before-attacking
+    class: play_well
+    source: {note: reader, line: 147, quote: "Heavy Storm and MST in your Main 1 before you attack."}
+    seat: p1
+    decision: main
+    why: "Their one set card may be Mirror Force or Sakuretsu Armor. Destroy it with Mystical Space Typhoon in Main 1, then attack directly."
+    after: [YGO-8]
+    tags: [hidden]
+    setup:
+      seed: 147
+      turn: 7
+      phase: main1
+      active: p1
+      normal_summon_used: true
+      players:
+        p1:
+          deck: dragon_beatdown
+          monsters: [{card: Luster Dragon}]
+          hand: [Mystical Space Typhoon]
+        p2:
+          deck: goat_control
+          spells_traps: [{card: Mirror Force, label: their-set}]
+          hand_random: 3
+    expect:
+      - {kind: activate_spell, source: Mystical Space Typhoon, targets: [their-set]}
+
+  - id: yugioh-mirror-force-on-their-attack
+    class: play_well
+    source: {note: reader, line: 144, quote: "set traps become the defender's tools."}
+    seat: p2
+    decision: respond
+    why: "Luster Dragon attacks with Red-Eyes beside it, both in attack position. Mirror Force now destroys both before any damage."
+    after: [YGO-8]
+    tags: [trap, respond]
+    setup:
+      seed: 144
+      turn: 9
+      phase: battle_step
+      active: p1
+      normal_summon_used: true
+      players:
+        p1:
+          deck: dragon_beatdown
+          monsters: [{card: Luster Dragon, label: luster}, {card: Red-Eyes Black Dragon}]
+          hand_random: 2
+        p2:
+          deck: goat_control
+          lp: 4000
+          spells_traps: [{card: Mirror Force, label: mirror}]
+          hand_random: 3
+      prelude:
+        - {seat: p1, kind: declare_attack, source: luster, targets: ["@p2"]}
+    expect:
+      - {kind: activate_trap, source: mirror}

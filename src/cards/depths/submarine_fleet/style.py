@@ -479,8 +479,6 @@ def categorize(card: Any) -> str:
         keywords = set()
     keywords = set(keywords)
 
-    is_legendary = "Legendary" in subtypes or "Legend" in subtypes
-
     # Bespoke named-boss buckets short-circuit everything else.
     if name in NAMED_BOSS_FLAVORS:
         return f"named_boss__{name}"

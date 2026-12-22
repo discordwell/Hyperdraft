@@ -13,14 +13,17 @@ import { PRIOR_RATES, PRIOR_WEIGHTS, dot, evaluate, makeBot, publicModel, relicF
 import contractCheck from "../../../harness/checks/mechanic/contract.check.ts";
 import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
 import { plan } from "../bible/plan.ts";
-import { PART_KEYS, STARTER, part } from "../content/keys.ts";
+import { PART_KEYS, part } from "../content/keys.ts";
 import { line } from "../mechanics/line/index.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { BLOCK_HP, FOE_HP, dueAtStart, lineCardWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue, nextHand } from "../mechanics/line/value.ts";
 import type { LineState } from "../mechanics/types.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
 import { act, edit, endTurn, fightOf, inHand, mechEvents, play, read } from "./helpers/fight.ts";
-import { FIXTURE_CARDS, FOE, FX, fixture, foesOn, lineState, plantHand, withContent, withLine } from "./helpers/fixture.ts";
+import { FIXTURE_CARDS, FOE, FX, PLAIN_STARTER, fixture, foesOn, lineState, plantHand, withContent, withLine } from "./helpers/fixture.ts";
+
+// The leaf's examples read a deck that prints nothing they did not put there: the starter before LN661 (T5 r7).
+const STARTER = PLAIN_STARTER;
 
 const YARD = new URL("../../../", import.meta.url).pathname;
 

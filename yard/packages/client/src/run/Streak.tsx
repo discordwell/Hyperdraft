@@ -1,10 +1,10 @@
 // Wins in a row as Harrow keeps them (shared/session/past.ts): a tally, four strokes and one across, and the line that
 // says it. On the title one for each difficulty that has something to say, on the new-run page's two buttons the tally
 // alone, and on the page a run ends on what the run did to it: a win's new stroke in the act's colour, a loss's row
-// crossed out in red pencil. Nothing shows in a browser that never won a run.
+// crossed out in red pencil. Nothing shows in a browser that never won a run. The title's first script draws them before
+// the game has come (Door.tsx), so nothing of the game is imported here.
 
-import type { Difficulty } from "@yard/core";
-import { useSnap } from "../shared/app/context.tsx";
+import type { Past, RunEnd } from "../shared/session/past.ts";
 import { DIFFICULTIES, endWords, streakWords } from "../shared/session/past.ts";
 
 /** The strokes drawn at most; a longer row is told by its line alone. */
@@ -32,11 +32,11 @@ export function Tally(props: { readonly n: number; readonly size?: number; reado
 }
 
 /** How many lines the title's counts take. */
-export const streakRows = (past: ReturnType<typeof useSnap>["past"]): number => DIFFICULTIES.filter((d) => streakWords(past.streaks[d], d) !== null).length;
+export const streakRows = (past: Past): number => DIFFICULTIES.filter((d) => streakWords(past.streaks[d], d) !== null).length;
 
 /** The title's: each difficulty's wins in a row, or its best. */
-export function Streaks() {
-  const { past } = useSnap();
+export function Streaks(props: { readonly past: Past }) {
+  const { past } = props;
   if (streakRows(past) === 0) return null;
   return (
     <div data-region="streaks" style={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 14, rowGap: 8, alignItems: "center", paddingBottom: 6 }}>
@@ -57,15 +57,9 @@ export function Streaks() {
   );
 }
 
-/** Beside REGULAR and HARD: the wins in a row a run there would add to. */
-export function StreakOn(props: { readonly difficulty: Difficulty }) {
-  const s = useSnap().past.streaks[props.difficulty];
-  return <Tally n={s.now} />;
-}
-
 /** The end page's: what the run did to its count. */
-export function EndCount() {
-  const end = useSnap().runEnd;
+export function EndCount(props: { readonly end: RunEnd | null }) {
+  const { end } = props;
   const words = end === null ? null : endWords(end);
   if (end === null || words === null) return null;
   return (

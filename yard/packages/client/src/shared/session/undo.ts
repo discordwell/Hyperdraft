@@ -1,4 +1,4 @@
-// Undo (SPEC §6.9): a play, a hand choice or Done is undoable when its events
+// Undo (SPEC §6.9): a play, an answer, a hand choice or Done is undoable when its events
 // revealed nothing: no card out of the unseen pile or into `revealed`, no
 // shuffle, no intent, no arrival, no new turn, no end of the encounter or the
 // run. Rolls are keyed by what they decide (rule 129), so undoing and redoing
@@ -7,15 +7,17 @@
 
 import type { Action, EventBlock, GameEvent, LogEntry } from "@yard/core";
 
-const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
+const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "answer", "chooseCard", "doneChoosing"]);
 
 /** Whether an event shows something that was hidden before it (SPEC §6.4's cut, §6.9's list). */
 export function reveals(e: GameEvent): boolean {
   switch (e.e) {
     case "cardMoved":
       return e.from === "unseen" || e.to === "revealed";
-    case "shuffled":
+    // A move lost shows nothing that was not already on the screen.
     case "intent":
+      return !e.hesitate;
+    case "shuffled":
     case "arrived":
     case "turnStarted":
     case "encounterEnded":

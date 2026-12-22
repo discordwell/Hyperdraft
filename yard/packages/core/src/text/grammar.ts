@@ -2,6 +2,7 @@
 // phrases every operation's text shares: amounts, counts and units.
 // Unit: operations and text (U2).
 
+import type { EnemyDef } from "../content.ts";
 import type { Amount, Count, Sel } from "../ops.ts";
 import type { Game, TextCtx } from "../rules.ts";
 import type { StatusKey } from "../statuses.ts";
@@ -9,6 +10,7 @@ import { CLASSIC_STATUSES, statusNameIn, statusTableOf } from "../statuses.ts";
 import type { EnemyId } from "../ids.ts";
 import { enemyDef } from "../engine/lookup.ts";
 import { evalAmount, selectUnits } from "../engine/interpreter.ts";
+import { blockWord, encounterWord, wordsOf } from "./words.ts";
 
 /** "1 card", "2 cards". */
 export function plural(n: number, one: string, many: string): string {
@@ -104,22 +106,24 @@ export function enemyNames(tc: TextCtx, id: EnemyId): string {
   return `${enemyName(tc, id)}s`;
 }
 
+/** Whether an enemy reads by name alone: an elite, a boss, or anyone whose name is his own. */
+export const goesByName = (def: EnemyDef): boolean => def.named === true || def.role === "elite" || def.role === "boss";
+
 /** "1 Sewer Rat", "2 Sewer Rats"; one enemy named with an article reads "the Peacoat", and one of a kind (an elite or a boss) by name alone: "Big Sal". */
 export function enemyCount(tc: TextCtx, id: EnemyId, n: number): string {
   const def = enemyDef(tc.game.content, id);
   const name = def.name;
-  if (n === 1) return name.startsWith("The ") ? midSentence(name) : def.role === "elite" || def.role === "boss" ? name : `1 ${name}`;
+  if (n === 1) return name.startsWith("The ") ? midSentence(name) : goesByName(def) ? name : `1 ${name}`;
   return `${n} ${enemyNames(tc, id)}`;
 }
 
 /**
- * A named selector as a noun: an elite or a boss is one of a kind and reads by name ("the Ragman", "Big Sal"), any
+ * A named selector as a noun: one of a kind reads by name ("the Ragman", "Big Sal"), any
  * other enemy as `each` of its kind ("each Debtor"), a cast name as itself.
  */
 export function namedPhrase(tc: TextCtx, sel: { readonly enemy: EnemyId; readonly cast?: string }, each: "each" | "every"): string {
   if (sel.cast !== undefined) return sel.cast;
-  const role = enemyDef(tc.game.content, sel.enemy).role;
-  return role === "elite" || role === "boss" ? enemyCount(tc, sel.enemy, 1) : `${each} ${enemyName(tc, sel.enemy)}`;
+  return goesByName(enemyDef(tc.game.content, sel.enemy)) ? enemyCount(tc, sel.enemy, 1) : `${each} ${enemyName(tc, sel.enemy)}`;
 }
 
 /** How a unit selector reads as an object: "the target", "it", "you", "itself", "all enemies", "each Goon". */
@@ -181,13 +185,13 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     case "pairedInHand":
       return "Paired card in your hand";
     case "exhausted":
-      return "card Exhausted this encounter";
+      return `card Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
-      return "card you have scried this encounter";
+      return `card you have scried this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return "point of your spend limit";
     case "block":
-      return "Block you have";
+      return `${blockWord(wordsOf(tc.game))} you have`;
   }
 }
 
@@ -221,13 +225,13 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
     case "pairedInHand":
       return "the number of Paired cards in your hand";
     case "exhausted":
-      return "the number of cards Exhausted this encounter";
+      return `the number of cards Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
-      return "the number of cards you have scried this encounter";
+      return `the number of cards you have scried this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return "your spend limit";
     case "block":
-      return "your Block";
+      return `your ${blockWord(wordsOf(tc.game))}`;
   }
 }
 
@@ -248,7 +252,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "energy":
       return `if you have ${n} ${less} energy`;
     case "block":
-      return `if you have ${n} ${less} Block`;
+      return `if you have ${n} ${less} ${blockWord(wordsOf(tc.game))}`;
     case "playedThisTurn":
       // V2's drink filter (2026-12-03, Breath Mints): "if you played no Drink card this turn".
       if (c.only === "drink") return !atLeast && n === 0 ? "if you played no Drink card this turn" : `if you played ${n} ${more} Drink cards this turn`;
@@ -261,13 +265,15 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "enemies":
       return `if ${n} ${more} enemies are on the board`;
     case "enemiesNamed":
+      // A person with a name of his own is there or he is not: "if Mr. Osgood is standing".
+      if (goesByName(enemyDef(tc.game.content, c.enemy)) && n === (atLeast ? 1 : 0)) return `if ${enemyCount(tc, c.enemy, 1)} is ${atLeast ? "" : "not "}standing`;
       return `if ${n} ${more} ${enemyNames(tc, c.enemy)} are on the board`;
     case "pairedInHand":
       return `if ${n} ${more} cards in your hand are Paired`;
     case "exhausted":
-      return `if ${n} ${more} cards are Exhausted this encounter`;
+      return `if ${n} ${more} cards are Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
-      return `if you have scried ${n} ${more} cards this encounter`;
+      return `if you have scried ${n} ${more} cards this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return `if your spend limit is ${n} ${less}`;
     case "filledSteps":

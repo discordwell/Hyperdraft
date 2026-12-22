@@ -2,4 +2,8 @@
 
 import type { Body } from "./noir-cast.ts";
 
-export const act1Bodies: Readonly<Record<string, Body>> = {};
+export const act1Bodies: Readonly<Record<string, Body>> = {
+  mr_plumb: { like: "butler", cut: [0x3f4a3c, 0x8d9a76, 0.8, "felt", 0.16] },
+  mr_osgood: { like: "coyle", cut: [0x2b2a33, 0xb9b2a4, 1.12, "derby", -0.03] },
+  victor: { like: "gus", cut: [0x54351f, 0x8a5c36, 1.75, "bear", 0.26] },
+};

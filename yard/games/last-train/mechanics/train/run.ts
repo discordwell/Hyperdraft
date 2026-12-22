@@ -15,7 +15,8 @@
 // - `fireCar`: the car on the flatcar fires its Coupled face (`acts.ts` `doActs`), unless the flatcar is free, it sits
 //   out, or (`activated`) the card `by` has already set it firing in this chain. An activated fire adds 1 to
 //   `run.repeats` and `turn.repeats`. A Cinder coupled fires nothing (Ash Pan's Heat is the locomotive's). A fire that
-//   took health sets off each awake car that hears `carHit`, once for the fire (Salvage Crew).
+//   took health sets off each awake car that hears `carHit`, once for the fire (Salvage Crew). Its `fire` event names
+//   the flatcar the car stands on once its fire is done, which a second rod fired inside it may have changed.
 // - The cap on chains (3.3, LN285 fork chain): a chain is what one car's own fire, one played card or one loss sets off,
 //   and its root is that card. In a chain a card sets a given car firing at most once (`Chain.pairs`, keyed by root,
 //   card and car). Under `chain: "none"` a fire made by an activation activates nothing, so the root is always the card
@@ -29,12 +30,13 @@
 // - `freshRun`, `freshTurn`: the tallies as a run and a turn start.
 //
 // Events (port `emit`, `about` the card and its flatcar from 1; `words.ts` `TRAIN_TELLS` tells each): `fire` once a car's
-// fire is done (n: the health it took), `run` once the turn's run is done (n: the cars that fired), `loose`, `uncouple`
-// and `hook` (a car left to the discard pile, the hand, the hook; n 0), or `pull` for the Devil's. `whistle.ts` emits
+// fire is done (n: the health it took; its flatcar where it stands then), `run` once the turn's run is done (n: the cars
+// that fired), `loose`, `uncouple` and `hook` (a car left to the discard pile, the hand, the hook; n 0), or `pull` for
+// the Devil's. `acts.ts` emits `heat` and `swap`; `whistle.ts` emits
 // `couple`, `boiler`, `highball` and `throw`; `foes.ts` emits `drag`, `board`, `drop`, `build` and `sendOff`.
 
-import type { CardData, RunTally, TrainCtx, TurnTally } from "../types.ts";
-import { at } from "../types.ts";
+import type { CardData, CarName, RunTally, TrainCtx, TurnTally } from "../types.ts";
+import { at, carNamed } from "../types.ts";
 import { doActs, hear } from "./acts.ts";
 
 /** Where a fire stands to Drag: the turn's run (Drag holds), a highball, or anything outside a run (a coupling's first fire, a played card, a loss). */
@@ -168,8 +170,11 @@ export function fireCar(
   // T7-early-firing: the screen cannot tell a car's hits before its `fire`). It says no line (words.ts `TRAIN_TELLS`).
   port.emit("firing", 0, { card: uid, flatcar });
   const dealt = doActs(ctx, card.data.coupled[card.tier], { face: "coupled", card: uid, flatcar, activated: fire.activated, by: fire.by, root, heard: false }, chain);
-  port.emit("fire", dealt, { card: uid, flatcar });
-  if (dealt > 0) hear(ctx, "carHit", flatcar, chain);
+  // A second Coupling Rod fired inside this fire can swap this car to another flatcar: the line names where it stands
+  // now, and that car hears no `carHit` of its own (A1, examples-train's finding 2: "Car 2 fires." while it stood on 3).
+  const now = flatcarOf(ctx, uid) ?? flatcar;
+  port.emit("fire", dealt, { card: uid, flatcar: now });
+  if (dealt > 0) hear(ctx, "carHit", now, chain);
   return true;
 }
 
@@ -201,19 +206,9 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   return uid;
 }
 
-/** The flatcar a car name means from a car (`ahead`, `behind`) or for the train (`rear`, `front`), or null when there is none: the next car, not the next flatcar. */
-export function carAt(ctx: TrainCtx, name: "ahead" | "behind" | "rear" | "front", from: number | null): number | null {
-  const fs = coupledFlatcars(ctx);
-  switch (name) {
-    case "front":
-      return fs[0] ?? null;
-    case "rear":
-      return fs[fs.length - 1] ?? null;
-    case "ahead":
-      return from === null ? null : (fs.filter((f) => f < from).pop() ?? null);
-    case "behind":
-      return from === null ? null : (fs.find((f) => f > from) ?? null);
-  }
+/** The flatcar a car name means from a car (`ahead`, `behind`) or for the train (`rear`, `front`), or null when there is none: the next car, not the next flatcar (types.ts `carNamed`). */
+export function carAt(ctx: TrainCtx, name: CarName, from: number | null): number | null {
+  return carNamed(coupledFlatcars(ctx), name, from);
 }
 
 /** The last flatcar a run visits: the train's, or a car standing past it. */

@@ -5,10 +5,10 @@
 //
 // Nothing here is a function. Conditions, amounts and selectors are data too.
 
-import type { ActionId, CardId, EnemyId, FlagId, StepKey } from "./ids.ts";
+import type { ActionId, CardId, EnemyId, FavorId, FlagId, RelicId, StepKey } from "./ids.ts";
 import type { NonEmpty, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
-import type { CastRef, PieceKind, StepDef, StepGrowth } from "./content.ts";
+import type { CastRef, FindDef, PieceKind, StepDef, StepGrowth } from "./content.ts";
 
 // ---------------------------------------------------------------------------
 // Value expressions (section 8, "Amounts")
@@ -104,9 +104,10 @@ export type Condition =
   | { readonly cond: "statusesOnEnemies"; readonly statuses: NonEmpty<StatusId> }
   /** The case has a rival meter that has not filled. */
   | { readonly cond: "hasMeter" }
-  /** V8: the count, read as the `if` is reached, is at least or at most the number. The turn number stays with `turnIs`. */
+  /** V8: compare the count as the `if` is reached. The turn number stays with `turnIs`. */
   | { readonly cond: "compare"; readonly of: Count; readonly atLeast: number }
   | { readonly cond: "compare"; readonly of: Count; readonly atMost: number }
+  | { readonly cond: "compare"; readonly of: Count; readonly exactly: number }
   /** V9: an earlier operation of this effect took the chosen target off the board (rules 58, 70). */
   | { readonly cond: "targetDefeated" }
   /**
@@ -136,7 +137,21 @@ export type RewardGrant =
    * the others rares (the maintainer's ruling, 2026-12-07, teeth-check: extra loose's take always offers a power).
    */
   | { readonly grant: "card"; readonly tier: "normal" | "elite" | "rare" | "power" }
-  | { readonly grant: "relic"; readonly tier: "normal" | "boss" };
+  | { readonly grant: "relic"; readonly tier: "normal" | "boss" }
+  // What a person can give you beside those (docs/yard/four-dollars/fights.md, part 16).
+  | { readonly grant: "namedRelic"; readonly relic: RelicId }
+  | { readonly grant: "maxHp"; readonly amount: number }
+  /** `n` cards of your deck, which you pick, made better, thrown out or doubled. */
+  | { readonly grant: "deck"; readonly does: DeckWork; readonly n: number }
+  /** So many more relics to choose from at this case's own relic, or cards to take at its own card. */
+  | { readonly grant: "more"; readonly of: "relics" | "picks"; readonly n: number }
+  /** A piece for the kit, as a case's find goes in; in an act that keeps none, nothing. */
+  | { readonly grant: "piece"; readonly find: FindDef }
+  /** Somebody owes you one (engine/favors.ts). */
+  | { readonly grant: "favor"; readonly favor: FavorId };
+
+/** What may be done to a card of the deck for pay: made better (rule 11), thrown out, or doubled. */
+export type DeckWork = "upgrade" | "remove" | "copy";
 
 // ---------------------------------------------------------------------------
 // Operations
@@ -216,11 +231,20 @@ export type MechOp = { readonly op: "mech"; readonly id: string; readonly ev: st
 export type SummonOp = { readonly op: "summon"; readonly enemy: EnemyId; readonly count: number; readonly upTo: number | null; readonly cast?: CastRef };
 /** Rule 58: a fleeing enemy is defeated. */
 export type FleeOp = { readonly op: "flee"; readonly target: SelOf<"self" | "named" | "allEnemies"> };
+/**
+ * A favor's (engine/favors.ts): the person it is thrown at is taken out of the fight for good, standing or lying down, if
+ * he is no elite and no boss and has at most `atMost` health (null: any).
+ */
+export type TakeAwayOp = { readonly op: "takeAway"; readonly target: SelOf<"chosen">; readonly atMost: Amount | null };
+/** The fight ends here: its case is closed and pays nothing. */
+export type GetOutOp = { readonly op: "getOut" };
 /** Rule 63. */
 export type AddJunkOp = { readonly op: "addJunk"; readonly card: CardId; readonly to: "discard" | "drawTop" };
 /** Rules 44-45, 142. */
 /** `to`: the step put in its place (rule 44), or what a growth makes of it (StepGrowth). */
 export type RewriteStepOp = { readonly op: "rewriteStep"; readonly step: StepRef; readonly to: StepDef | StepGrowth };
+/** The open step that asks the most symbols takes any symbol from here on. */
+export type AnySymbolOp = { readonly op: "anySymbol" };
 /** Rule 60: fills the rival meter when the acting actor is one the case names. */
 export type AdvanceOp = { readonly op: "advance"; readonly n: number };
 /** Rule 143: never above the cap. A negative n in a passive drops Drunk, never below 0 (Breath Mints, 2026-12-03). */
@@ -279,6 +303,9 @@ export type Op =
   | MechOp
   | SummonOp
   | FleeOp
+  | TakeAwayOp
+  | GetOutOp
+  | AnySymbolOp
   | AddJunkOp
   | RewriteStepOp
   | AdvanceOp
@@ -326,12 +353,14 @@ export const OPS_ALLOWED_IN = {
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
     "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "mech", "if",
   ],
+  /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
+  favor: ["damage", "block", "draw", "scry", "gainEnergy", "applyStatus", "changeIntent", "fill", "delay", "heal", "takeAway", "getOut", "anySymbol", "if"],
   passive: PASSIVE,
   spent: PASSIVE,
   intent: INTENT,
   /** A Scene's actions: an enemy's; `meter`, rule 60's drain (Sluice Gate Nine's water going down); and `call`, a room that lets its next people in (the elevator's doors). */
   scene: [...INTENT, "meter", "call"],
-  caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "if"],
+  caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;
 

@@ -14,7 +14,7 @@
 // shown number with Exposed's half added (one rounding).
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, IntentView, LegalAction, Op, StatusId, Statuses } from "@yard/core";
+import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, IntentView, LegalAction, Observation, Op, StatusId, Statuses } from "@yard/core";
 import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, opsIn, passivesText, placeScried, playCard, scryMenu, step } from "@yard/core";
 import type { Rand } from "./helpers.ts";
 import { encounterOf, noir, rand, randomAction, randomSetup, screen } from "./helpers.ts";
@@ -23,11 +23,11 @@ import { instrument } from "./instrument.ts";
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 150);
 /**
- * A few milliseconds an encounter, with room to spare, so a raised count is not cut off by the default 5 seconds. The
- * 150 take about 3.5 s alone on the doubled pool (2026-12-20; about 2 s before it), so the floor is 20 seconds: at 5
- * a loaded machine cut the test off.
+ * The project's own limit (vitest.config.ts, `game`: 60 seconds) at the least, and more for a raised count. It was 5
+ * seconds at the least, which the 150 encounters fill on a slower machine: 5.2 to 6.0 seconds alone on an eight-thread
+ * rented one (2026-12-19), so the test failed two runs in three there with nothing wrong, and held a stage's end.
  */
-const TIMEOUT = Math.max(20_000, ENCOUNTERS * 40);
+const TIMEOUT = Math.max(60_000, ENCOUNTERS * 400);
 const inst = instrument(noir);
 const game = inst.game;
 
@@ -188,7 +188,7 @@ function playTagged(state: GameState, uid: CardUid, target: EnemyUid | null, r: 
   return { events, started, after: s };
 }
 
-function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: Rand): string[] {
+function checkPlay(seen: Observation, card: HandCardView, play: LegalAction, state: GameState, r: Rand): string[] {
   if (play.action.t !== "play") return [];
   const target = play.action.target;
   const { expects, unchecked } = promisesOf(card);
@@ -212,9 +212,11 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
         const shows = (n: number, t: Tagged & { e: { amount: number } }, listed: boolean) => (listed ? t.e.amount === n : lands(n, t.e.amount, t.at?.you ?? noStatuses(), t.at?.target ?? noStatuses()));
         const hits = of("hit").filter((t) => t.e.target.unit === "enemy");
         const aimed = want.flatMap((x) => (x.kind === "hit" && !x.all ? x.ns.map((n) => ({ n, listed: x.listed })) : []));
-        const onTarget = hits.filter((t) => t.e.target.unit === "enemy" && t.e.target.uid === target);
+        // A hit on a man with somebody in front of him lands on that one, as his plate says (EnemyView `coveredBy`), until the card itself Shakes him.
+        const front = seen.screen.view === "encounter" ? seen.screen.enemies.find((e) => e.uid === target)?.coveredBy : undefined;
+        const onTarget = hits.filter((t) => t.e.target.unit === "enemy" && (t.e.target.uid === target || t.e.target.uid === front));
         // The target may fall to anything on the way, a trigger included (Con Artist on Sucker Punch's own Exposed).
-        const fell = events.some((t) => t.e.e === "defeated" && t.e.enemy === target);
+        const fell = events.some((t) => t.e.e === "defeated" && (t.e.enemy === target || t.e.enemy === front));
         if (onTarget.length !== aimed.length && !(fell && onTarget.length < aimed.length)) say(`${onTarget.length} hits on the target, shown ${aimed.length}`);
         onTarget.forEach((t, i) => {
           const a = aimed[i];
@@ -435,7 +437,7 @@ describe("the screen tells the truth over random encounters", () => {
         const uid = l.action.card;
         const card = hand.find((h) => h.uid === uid)!;
         for (const u of promisesOf(card).unread) unread.set(u.replace(/\d+/g, "N"), (unread.get(u.replace(/\d+/g, "N")) ?? 0) + 1);
-        bad.push(...checkPlay(card, l, state, r).map((b) => `seed ${seed} turn ${v.screen.view === "encounter" ? v.screen.turn : 0}: ${b}`));
+        bad.push(...checkPlay(v, card, l, state, r).map((b) => `seed ${seed} turn ${v.screen.view === "encounter" ? v.screen.turn : 0}: ${b}`));
         plays++;
       }
     }

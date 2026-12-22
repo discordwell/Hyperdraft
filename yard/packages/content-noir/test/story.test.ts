@@ -400,6 +400,7 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
     // Ragman's last words.
     // The new Act 2 fights' own people.
     Fitch: inAct(2), Zucker: inAct(2), Cleo: inAct(2),
+    Miss: inAct(2), Vera: inAct(2), Toole: inAct(2), Agnes: inAct(2), Bloor: inAct(2), Lonnie: inAct(2), Pike: inAct(2),
     Coyle: inAct(2, 3), Dunne: inAct(2, 3),
     Treasury: inAct(2, 3), Local: inAct(2), Section: inAct(2),
   };
@@ -407,7 +408,7 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
 
 /** The recurring cast (story section 7), Harrow's places and institutions, and ordinary words that open a sentence. */
 const KNOWN = new Set(`
-  Augie Benny Lusk Doc Dot Hale Hales Ambrose Mayor Ida Pruitt Rosa Quill Tuesday Old Ragman Feld
+  Augie Benny Colonel Lusk Doc Dot Hale Hales Ambrose Mayor Ida Pruitt Rosa Quill Tuesday Old Ragman Feld
   Anchor Athenaeum Bell Gilded Cable Street City Hall Crown Hill Line LINE CROWN Cut Flats Fourth Fulton Kessler Viaduct Lantern Row
   Savings Bank Ninth Pier Nine Sluice Gate Tar Harrow Ledger League Civic Improvement County Marne Canadian French Brothers B C L
   Monday Thursday Thursdays Friday Tuesday August October Octobers God Company Cook Deacon Mrs Number Payday Rain Rich Sandhogs Scabs

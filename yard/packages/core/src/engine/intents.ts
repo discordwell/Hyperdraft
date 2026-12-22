@@ -143,14 +143,24 @@ function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Patte
  * shows with it (rule 179).
  */
 export function showIntents(es: EncSim, turn: number): void {
+  // Nobody swings on turn 1 (content Tuning.firstInWait): those a fight opens with are just in, and show turn 2's move.
+  const wait = turn === 1 && es.game.content.tuning.firstInWait === true;
   for (const e of es.enc.enemies) {
+    if (wait) {
+      e.justIn = true;
+      showEnemyIntent(es, e.uid, turn + 1);
+      continue;
+    }
     // Rule 53: one just in (rule 54) keeps the intent it showed as it came in, for this turn, and is just in no more.
     if (e.justIn) e.justIn = false;
     else showEnemyIntent(es, e.uid, turn);
   }
   const scene: IntentActor = { actor: "scene" };
   const pattern = patternOf(es.game, es, scene);
-  es.enc.scene.intent = pattern === null ? null : show(es, scene, pattern, es.enc.scene.cursor, turn);
+  // A room that hurts you (a fire, cold water: its actions say how they hit) waits as its people do; one that only sends
+  // rats up a chute or pours you a drink starts at once.
+  const still = pattern === null || (wait && pattern.actions.some((a) => a.how !== undefined));
+  es.enc.scene.intent = still ? null : show(es, scene, pattern, es.enc.scene.cursor, turn);
   tossCoins(es, turn);
   fixTold(es, turn);
 }

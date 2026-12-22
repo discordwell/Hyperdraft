@@ -161,7 +161,7 @@ export function Over() {
             </div>
           )}
           <h1 style={{ fontSize: "calc(var(--fs-title) * 0.9)", lineHeight: 0.95 }}>{won ? "You won." : "You lost."}</h1>
-          <EndCount />
+          <EndCount end={snap.runEnd} />
           {/* Room 9's win (R9): Strand beside his portrait squaring the statement, no name under it (BUILD-WORDS W10). */}
           {won && strand !== null && (
             <div data-region="strand" className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>

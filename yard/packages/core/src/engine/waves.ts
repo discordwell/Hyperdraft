@@ -28,6 +28,7 @@ import { openBeatIndex, progressSteps } from "../query.ts";
 import { waveMark } from "../stage.ts";
 import { runEffect } from "./interpreter.ts";
 import { LAST_WAVE_AGAIN, runCleared } from "../mechanic.ts";
+import { hereOf, lying } from "./down.ts";
 
 /** The waves as the encounter starts: each one's turn as the case, already adjusted (run/difficulty.ts effectiveCase), gives it, one wave a turn. */
 export function initWaves(def: CaseDef): WaveState[] {
@@ -149,6 +150,10 @@ export function checkCleared(es: EncSim): void {
   for (;;) {
     if (enc.outcome !== null || enc.enemies.length > 0) return;
     const next = enc.waves.findIndex((w) => w.came === 0);
+    // Somebody lies there who will get up (engine/down.ts): the room is quiet, not cleared, and a wave with a turn of its
+    // own waits for it. With nobody left to come an ordinary case is passed, all of them being down at once; an elite or a
+    // boss waits for his people to stand.
+    if (lying(es).length > 0 && (next === -1 ? enc.tier !== "normal" : enc.waves[next]!.due !== null && waveSlotsAt(es, next).length > 0)) return;
     if (next !== -1) {
       bringIn(es, next, "cleared");
       continue;
@@ -170,6 +175,7 @@ export function checkCleared(es: EncSim): void {
 /** Rules 39 and 181: how a won encounter ended: with every step filled it was cracked, with a step left it was passed, as a case with no step always is (X4b). */
 export function wayOf(enc: EncounterState): EncounterWay | null {
   if (enc.outcome !== "victory") return null;
+  if (enc.unpaid === true) return "unpaid";
   const steps = progressSteps(enc.progress);
   return steps.length > 0 && steps.every((s) => s.filled) ? "cracked" : "passed";
 }
@@ -203,11 +209,11 @@ function bringIn(es: EncSim, i: number, why: WaveWhy): void {
   if (why === "again" || (es.enc.tier !== "normal" && i === es.enc.waves.length - 1)) w.again = { streak, filled };
   def.enemies.forEach((slot, s) => {
     if (!slots.has(s)) return;
-    if (def.upTo !== undefined && es.enc.enemies.filter((e) => e.enemy === slot.enemy).length >= def.upTo) return;
+    if (def.upTo !== undefined && hereOf(es, slot.enemy) >= def.upTo) return;
     const origin = (times === 0 ? `w${i}s${s}` : `w${i}r${times}s${s}`) as EnemyOrigin;
     // Rule 142: an arrival takes the step named for its case's first enemy of that type, as a summon's does (ops/summon.ts).
     const ownStep = slot.ownStep ?? kase.enemies.find((first) => first.enemy === slot.enemy)?.ownStep ?? null;
-    const hp = grows === undefined ? undefined : grownHealth(enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy)), grows.healthBps, streak);
+    const hp = grows === undefined ? undefined : grownHealth(enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy), kase), grows.healthBps, streak);
     const uid = addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep, from, ...(hp === undefined ? {} : { hp }) });
     if (grows !== undefined && grows.grit > 0) changeStacks(es, { unit: "enemy", uid }, "grit", grows.grit * streak);
   });

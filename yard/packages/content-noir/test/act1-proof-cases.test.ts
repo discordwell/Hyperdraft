@@ -10,8 +10,7 @@
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
 import { observe, spendAction } from "@yard/core";
-import { noir } from "../src/index.ts";
-import { act, edit, enc, end, flatEvents, play, start } from "./verify/helpers.ts";
+import { act, edit, enc, end, flatEvents, play, start, noir } from "./verify/helpers.ts";
 
 const screen = (s: GameState): EncounterView => {
   const o = observe(noir, s);
@@ -155,22 +154,22 @@ describe("Smoke Over Tar Street (encounter v2 6.3)", () => {
     expect(augie(s)).toMatchObject({ at: 0.12, pose: "lens" });
   });
 
-  it("the fire burns 5 while the door is shut and 8 from the moment it opens, by what happens, not by the turn (rule 139)", () => {
+  it("the fire burns 6 while the door is shut and 10 from the moment it opens, by what happens, not by the turn (rule 139)", () => {
     let s = street();
-    expect(screen(s).scene.intent?.text).toBe("Smoke: 5 damage to you");
+    expect(screen(s).scene.intent?.text).toBe("Smoke: 6 damage to you");
     // Turn 1: Find her fills. Turn 2: Gumshoe's key and Duck's key put 2 of 3 on the door.
     s = end(noir, s, [1, 2]);
-    expect(s.run.hp).toBe(65);
+    expect(s.run.hp).toBe(64);
     s = end(noir, s, [6, 7]);
-    expect(s.run.hp).toBe(60);
-    expect(screen(s).scene.intent?.text).toBe("Smoke: 5 damage to you");
+    expect(s.run.hp).toBe(58);
+    expect(screen(s).scene.intent?.text).toBe("Smoke: 6 damage to you");
     expect(augie(s)).toMatchObject({ at: 0.8, pose: "force" });
-    // Turn 3: the third key opens the door; the boot moves on to the window. The fire shows 8 at once, and burns 8.
+    // Turn 3: the third key opens the door; the boot moves on to the window. The fire shows 10 at once, and burns 10.
     const r = act(noir, s, spendAction([11 as never, 12 as never]));
     expect(flatEvents(r.events).some((e) => e.e === "stepFilled" && e["step"] === "the_jammed_door")).toBe(true);
     s = r.state;
-    expect(s.run.hp).toBe(52);
-    expect(screen(s).scene.intent?.text).toBe("Flames: 8 damage to you");
+    expect(s.run.hp).toBe(48);
+    expect(screen(s).scene.intent?.text).toBe("Flames: 10 damage to you");
     // Lottie stands in her doorway once the door is open (rule 184).
     expect(people(s)).toEqual([["Lottie Brandt", 0.86]]);
     expect(open(s)).toEqual(["Out the window"]);

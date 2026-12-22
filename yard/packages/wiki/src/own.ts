@@ -3,6 +3,7 @@
 // are its own data (noir/own.ts), and any other game's are written from its words table (pack.ts `ownOf`) until its
 // wiki module states its own.
 
+import type { Game } from "@yard/core";
 import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
 import type { Question } from "./registry.ts";
@@ -69,7 +70,7 @@ export type WikiOwn = {
    * What a fight's page shows that its game keeps in its own module's data, by the case's id: an optional step the
    * module judges, what its cells pay (W1 r1, looker-rules F3: the third game's steps were on no page). None: nothing.
    */
-  readonly caseParts?: (caseId: string) => readonly OwnPart[];
+  readonly caseParts?: (caseId: string, game: Game) => readonly OwnPart[];
   /** What an enemy's page shows from its game's module data, by its id: how hard it pushes, whether it hides (looker-rules F4). */
   readonly enemyParts?: (enemyId: string) => readonly OwnPart[];
   /**
@@ -86,4 +87,6 @@ export type WikiOwn = {
   readonly termPages?: Readonly<Record<string, readonly string[]>>;
   /** The questions each term's page answers, by its id (registry.ts `GameTerms.questions`), after its lines in the glossary. */
   readonly termQuestions?: Readonly<Record<string, readonly Question[]>>;
+  /** The questions any other page answers, by its id (registry.ts `pageOf`): a card's `c:<id>`, a relic's `r:<id>`, a foe's `e:<id>`, a rule's `u:<id>`. */
+  readonly pageQuestions?: Readonly<Record<string, readonly Question[]>>;
 };

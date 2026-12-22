@@ -2,9 +2,9 @@
 // written. The contract seat wrote the first two failing (2026-12-12); P-cairn made each pass in
 // mechanics/course/ops/stones.ts and content/pool/cairn.ts, and added its cards' own tests here (LN136, LN143, LN144:
 // more than one decision, late too). A card that reads another part's op (Capstone and Read the Stones `tierPer`, Stand
-// Behind the Stones `guardRise`: P-counts; Counting Stones `drawPer`: P-neutral; Heaped Cairn's `feedsAs` and Set the
-// Foot's `footing`: P-counts' count) is played here with its op as that part builds it, so its test passes once the
-// pool is joined.
+// Behind the Stones `guardRise`: P-counts; Heaped Cairn's `feedsAs` and Set the Foot's `footing`: P-counts' count) is
+// played here with its op as that part builds it. The cards of the round of 2026-12-22 (Set the Foot, Standing Stone,
+// Counting Stones) are played whole in test/pool/walls-stones.test.ts.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState } from "../../../../packages/core/src/index.ts";
@@ -113,7 +113,7 @@ describe("P-cairn: the cairn road's cards", () => {
       .map(([key]) => key)
       .sort();
     // A4 r3 (LN467): Wedge Cairn, the bridge of the Cairns and the Cracks.
-    expect(feeds).toEqual(["cairn", "guide", "heaped", "standing", "waymark", "wedgecairn"]);
+    expect(feeds).toEqual(["cairn", "counting", "guide", "heaped", "standing", "waymark", "wedgecairn"]);
   });
 
   it("each card that counts as a Cairn says so in its words, Heaped Cairn as two and Set the Foot for its Work (L52)", () => {
@@ -203,11 +203,6 @@ describe("P-cairn: the cairn road's cards", () => {
     const { f } = workOnce([lay(3, "behindstones", 2)], { foes: [{ hp: 999 }], course: { built: [built(1, kind("cairn"), 0), built(2, kind("cairn"), 1)] } });
     // Two Cairns lift it to lake-iron: M 12, times 1 + rise(2).
     expect(callsOf(f.calls, "guard").map((g) => g.amount)).toEqual([4 * M(3)]);
-  });
-
-  it("Counting Stones draws a card more next turn for each Cairn standing", () => {
-    const { f } = workOnce([lay(4, "counting", 3)], { foes: [{ hp: 999 }], course: { built: [built(1, kind("cairn"), 0), built(2, kind("cairn"), 1), built(3, kind("standing"), 2)] } });
-    expect(callsOf(f.calls, "pool").filter((p) => p.verb === "drawNext").map((p) => p.args)).toEqual([[3]]);
   });
 });
 

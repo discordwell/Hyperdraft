@@ -20,7 +20,7 @@
 // - `standing`: the coupled cards (they stand in the exhausted pile). `value`: `value.ts`. `counts`: `counts.ts`.
 // - `cardWorth`: `worth.ts`, what a card is worth to a deck as the run policy prices a face (T5 r1 finding 1).
 // - `cardText`, `rules`, `tell`, `observe`, `narrate`: `words.ts`. `scales`: `scales.ts`. `check`: `data.ts`.
-// - `run`: `runstate.ts`. `hub`: `runstate.ts` `berthHub`.
+// - `run`: `runstate.ts`. `hub`: `runstate.ts` `trainHub` (the Berths, and the acts of the Pick-up and The Offer stops).
 // - `draw`: Long Siding's "draw 1 fewer card a turn" (8.3), the turn's draw less `LONG_SIDING_DRAW` while it is bolted on.
 // - `progress` is not stated (6.1: a share of the foes' health falls when a model arrives). `secondWay` false: the train
 //   cannot end a fight by itself.
@@ -49,7 +49,7 @@ import { TRAIN_COUNTS } from "./counts.ts";
 import type { ObservedCard } from "./words.ts";
 import { cardWords, trainNarrate, trainObserve, trainRules, trainTell } from "./words.ts";
 import { trainScales } from "./scales.ts";
-import { berthCards, berthHub, fightFlatcars, trainCarried, trainRunClose, trainRunInit } from "./runstate.ts";
+import { berthCards, fightFlatcars, trainCarried, trainHub, trainRunClose, trainRunInit } from "./runstate.ts";
 import { ctxOf, kindOf, portOf } from "./port.ts";
 import { freshRun, freshTurn, runTrain } from "./run.ts";
 import { couple, whistle } from "./whistle.ts";
@@ -135,7 +135,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     return s;
   },
   run: { init: trainRunInit, close: trainRunClose, carried: (game, r, fight, run) => trainCarried(game, r, fight?.s ?? null, run ?? null) },
-  hub: berthHub,
+  hub: trainHub,
   hooks: {
     turnStart: (es, s) => {
       s.turn = freshTurn();

@@ -5,36 +5,39 @@ Manages active game sessions, player connections, and game state.
 
 This module is the orchestrator: it owns lifecycle (start/stop/reconnect),
 socket tracking, replay recording, the MTG priority-based action flow, and
-the AI engine registry. Per-mode game loops, action handlers, and card
-serializers live in `src.server.modes.*` and are reached via
-`get_server_mode_adapter(game_mode)`.
+the AI engine registry. Per-mode game loops, action handlers, card
+serializers and each mode's part of the client state (`client_fields`) live
+in `src.server.modes.*` and are reached via `get_server_mode_adapter(game_mode)`.
 """
 
 import asyncio
 import os
 import traceback as _tb
 from dataclasses import dataclass, field
-from typing import Optional, Callable, Any
+from typing import TYPE_CHECKING, Optional, Callable, Any
 from uuid import uuid4
 import time
 import re
 import logging
 
 from src.engine import (
-    Game, GameState, Player, PlayerAction, ActionType, LegalAction,
-    Phase, Step, ZoneType, CardType, GameObject,
+    Game, GameState, PlayerAction, ActionType, LegalAction,
+    Phase, Step, CardType,
     AttackDeclaration, BlockDeclaration
 )
 from src.engine.types import CardDefinition
 
 from .models import (
-    GameStateResponse, PlayerData, CardData, StackItemData,
+    CreateMatchRequest, GameStateResponse, PlayerData, CardData, StackItemData,
     LegalActionData, CombatData, PlayerActionRequest, ReplayFrame,
     PendingChoiceData, PendingChoiceWaitingData, GameLogEntry,
     PendingTriggerData,
     DivideAllocationData, TargetGroupMetadataData,
 )
 from .modes import get_server_mode_adapter
+
+if TYPE_CHECKING:
+    from src.ai import AIEngine
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +67,7 @@ _YGO_ACTION_TYPES = frozenset({
     "YGO_NORMAL_SUMMON", "YGO_SET_MONSTER", "YGO_FLIP_SUMMON",
     "YGO_CHANGE_POSITION", "YGO_ACTIVATE", "YGO_SET_SPELL_TRAP",
     "YGO_DECLARE_ATTACK", "YGO_DIRECT_ATTACK", "YGO_CHAIN_RESPONSE",
-    "YGO_CHAIN_PASS", "YGO_END_TURN", "YGO_SPECIAL_SUMMON", "YGO_END_PHASE",
+    "YGO_CHAIN_PASS", "YGO_END_TURN", "YGO_END_PHASE",
 })
 
 _MC_ACTION_TYPES = frozenset({
@@ -75,7 +78,8 @@ _MC_ACTION_TYPES = frozenset({
 
 _FIN_ACTION_TYPES = frozenset({
     "FIN_PLAY_CARD", "FIN_DECLARE_ATTACKERS", "FIN_DECLARE_BLOCKERS",
-    "FIN_ACTIVATE_ABILITY", "FIN_END_PHASE", "FIN_END_TURN",
+    "FIN_ACTIVATE_ABILITY", "FIN_PLAY_RESPONSE", "FIN_PASS_RESPONSE",
+    "FIN_END_PHASE", "FIN_END_TURN",
 })
 
 _DEPTHS_ACTION_TYPES = frozenset({
@@ -87,7 +91,7 @@ _DEPTHS_ACTION_TYPES = frozenset({
 })
 
 _CATS_ACTION_TYPES = frozenset({
-    "CATS_PLAY_CARD", "CATS_CHOOSE_PILE", "CATS_KNOCK_OVER",
+    "CATS_PLAY_CARD", "CATS_CHOOSE_PILE",
 })
 
 _CLANKERS_ACTION_TYPES = frozenset({
@@ -154,6 +158,9 @@ class GameSession:
     is_finished: bool = False
     winner_id: Optional[str] = None
     display_variant: Optional[str] = None  # Game variant (e.g. "stormrift") sent to clients
+    # The create request the match route made this session from (Rematch
+    # posts it back); None for sessions made elsewhere.
+    match_config: Optional[CreateMatchRequest] = None
 
     # Replay recording
     replay_frames: list[ReplayFrame] = field(default_factory=list)
@@ -162,13 +169,21 @@ class GameSession:
     on_state_change: Optional[Callable[[str, dict], Any]] = None
 
     # Pending human action
+    _state_seq: int = 0
     _pending_action_future: Optional[asyncio.Future] = None
     _pending_player_id: Optional[str] = None
     _action_processed_event: Optional[asyncio.Event] = None
+    # Human prompts that timed out in a row, both seats counted together
+    # (modes on the shared ModeAdapter loop).
+    _consecutive_timeouts: int = 0
     # Pending human choice (scry/target/modal/etc.)
     _pending_choice_future: Optional[asyncio.Future] = None
     _pending_choice_player_id: Optional[str] = None
     _pending_choice_id: Optional[str] = None
+    # Set when the Magic loop next asks a seat (an action or a choice) or
+    # ends; a /choice answer waits for it, so it is never older than the
+    # state the ask pushes (handle_choice).
+    _seat_asked: Optional[asyncio.Event] = None
     # Pending Minecraft mulligan decisions, keyed by player_id. Multiple players
     # are processed sequentially in setup_starting_hands, but the dict is the
     # right shape if we ever parallelise.
@@ -177,8 +192,11 @@ class GameSession:
     # frontend can render the keep/mulligan buttons.
     _mulligan_state: dict[str, dict] = field(default_factory=dict)
 
-    # Game log (used by PKM/YGO modes)
+    # The game log, one list for both seats. Modes append to it, and
+    # _drain_event_log adds the lines the active mode's log_line makes from
+    # engine events; _event_log_cursor is how far it has read.
     _game_log: list[GameLogEntry] = field(default_factory=list)
+    _event_log_cursor: int = 0
 
     # AI engine (lazy initialized)
     _ai_engines_by_player: dict[str, Any] = field(default_factory=dict)
@@ -198,8 +216,6 @@ class GameSession:
     # /start populates these when the request provides a deck_id; modes that
     # don't expose decks (e.g. early Cats variant) leave this empty.
     deck_id_by_player: dict[str, str] = field(default_factory=dict)
-    # YGO AI strategy hints (set in match.py, applied when adapter is created)
-    ygo_ai_strategy: Optional[dict] = None
 
     # Replay/spectator controls (primarily for /bot-game).
     record_actions_for_replay: bool = False
@@ -211,9 +227,10 @@ class GameSession:
         """Set up game callbacks."""
         self.game.set_human_action_handler(self._get_human_action)
         self.game.set_ai_action_handler(self._get_ai_action)
-        self.game.set_attack_handler(self._get_attacks)
-        self.game.set_block_handler(self._get_blocks)
+        self.game.set_attack_handler(self._declare_attackers)
+        self.game.set_block_handler(self._declare_blockers)
         self.game.set_mulligan_handler(self._get_mulligan_decision)
+        self.game.get_mulligan_bottom = self._get_mulligan_bottom
         # Set up action processed callback for synchronization
         self.game.priority_system.on_action_processed = self._on_action_processed
 
@@ -223,6 +240,11 @@ class GameSession:
     def mode_adapter(self):
         """Server-side mode adapter for the current game mode."""
         return get_server_mode_adapter(self.game.state.game_mode)
+
+    def next_state_seq(self) -> int:
+        """The ``state_seq`` of a state built just now and about to be sent."""
+        self._state_seq += 1
+        return self._state_seq
 
     async def _on_action_processed(self, action: Optional[PlayerAction] = None):
         """
@@ -430,7 +452,32 @@ class GameSession:
         try:
             await self.mode_adapter.run_game_loop(self)
         except asyncio.CancelledError:
+            # Also how the loop stops when finish_match cancels the prompt it
+            # was waiting on.
             pass
+        finally:
+            self._mark_seat_asked()
+
+    def finish_match(self) -> None:
+        """Mark the match over and release everything that waits on a move.
+
+        A request waiting for its action to be processed returns at once (the
+        engine's next prompt, which would release it, never comes once the
+        game is over). The game loop's own waits on a human action or choice
+        are cancelled, which ends the loop (``run_until_human_input``). A
+        pending mulligan keeps the hand.
+        """
+        self.is_finished = True
+        self.winner_id = self.game.get_winner()
+        if self._action_processed_event:
+            self._action_processed_event.set()
+        self._mark_seat_asked()
+        for future in (self._pending_action_future, self._pending_choice_future):
+            if future is not None and not future.done():
+                future.cancel()
+        for future in self._pending_mulligan_futures.values():
+            if not future.done():
+                future.set_result(True)
 
     async def _process_ai_pending_choices(self) -> None:
         """Process any pending choices for AI players."""
@@ -466,11 +513,10 @@ class GameSession:
 
         Hides hidden information appropriately.
         """
-        # Keep session flags in sync even when the game ends mid-turn (e.g. during a
-        # choice submission while the background loop is still inside run_turn()).
+        # The game can end mid-turn, e.g. during a choice submission while the
+        # background loop is still inside run_turn().
         if self.game.is_game_over():
-            self.is_finished = True
-            self.winner_id = self.game.get_winner()
+            self.finish_match()
 
         game_state = self.game.state
         adapter = self.mode_adapter
@@ -556,16 +602,18 @@ class GameSession:
                 for obj in self.game.get_graveyard(pid)
             ]
 
-        # Get legal actions (only for priority player)
+        # Get legal actions: the priority player's, unless their own choice is open
         legal_actions = []
-        if player_id == self.game.get_priority_player():
+        if player_id == self.game.get_priority_player() and not self.game.get_pending_choice_for_player(player_id):
             for action in self.game.priority_system.get_legal_actions(player_id):
-                legal_actions.append(self._serialize_legal_action(action))
+                if not self._auto_paid_mana_action(game_state, action):
+                    legal_actions.append(self._serialize_legal_action(action))
 
-        # Get combat state
+        # MTG's combat. Other games' combat managers (Depths) keep no
+        # combat_state; their combat goes out in the mode's own fields.
         combat = None
-        if self.game.get_current_phase() == Phase.COMBAT:
-            combat_state = self.game.combat_manager.combat_state
+        combat_state = getattr(self.game.combat_manager, "combat_state", None)
+        if self.game.get_current_phase() == Phase.COMBAT and combat_state is not None:
             combat = CombatData(
                 attackers=[
                     {"attacker_id": a.attacker_id, "defending_player": a.defending_player_id}
@@ -630,7 +678,7 @@ class GameSession:
                     choice_type=pending_choice.choice_type,
                     player=pending_choice.player,
                     prompt=pending_choice.prompt,
-                    options=pending_choice.options,
+                    options=self._labelled_options(game_state, pending_choice),
                     source_id=pending_choice.source_id,
                     min_choices=pending_choice.min_choices,
                     max_choices=pending_choice.max_choices,
@@ -645,288 +693,53 @@ class GameSession:
                     choice_type=pending_choice.choice_type
                 )
 
-        # Pokemon zone serialization
-        active_pokemon = {}
-        bench = {}
-        stadium_card_data = None
-        if game_state.game_mode == "pokemon":
-            def _resolve_obj(obj_or_id):
-                """Resolve a zone entry to a GameObject (zones may store IDs or objects)."""
-                if isinstance(obj_or_id, str):
-                    return game_state.objects.get(obj_or_id)
-                return obj_or_id
+        self._drain_event_log()
+        game_log = self._game_log[-50:]
 
-            for pid in game_state.players:
-                # Active spot
-                active_zone = game_state.zones.get(f"active_spot_{pid}")
-                if active_zone and active_zone.objects:
-                    obj = _resolve_obj(active_zone.objects[0])
-                    active_pokemon[pid] = adapter.serialize_card(self, obj) if obj else None
-                else:
-                    active_pokemon[pid] = None
+        # The active mode's own fields, laid over the shared ones.
+        mode_fields = adapter.client_fields(self, game_state, player_id)
+        for pid, seat_fields in mode_fields.pop("player_fields", {}).items():
+            if pid in players:
+                for name, value in seat_fields.items():
+                    setattr(players[pid], name, value)
 
-                # Bench
-                bench_zone = game_state.zones.get(f"bench_{pid}")
-                if bench_zone:
-                    bench[pid] = []
-                    for entry in bench_zone.objects:
-                        obj = _resolve_obj(entry)
-                        if obj:
-                            bench[pid].append(adapter.serialize_card(self, obj))
-                else:
-                    bench[pid] = []
+        return GameStateResponse(**{
+            "match_id": self.id,
+            "turn_number": self.game.turn_manager.turn_number,
+            "phase": self.game.get_current_phase().name,
+            "step": self.game.get_current_step().name,
+            "active_player": self.game.get_active_player(),
+            "priority_player": self.game.get_priority_player(),
+            "players": players,
+            "battlefield": battlefield,
+            "stack": stack,
+            "pending_triggers": pending_triggers_data,
+            "hand": hand,
+            "graveyard": graveyards,
+            "legal_actions": legal_actions,
+            "combat": combat,
+            "is_game_over": self.is_finished,
+            "winner": self.winner_id,
+            "pending_choice": pending_choice_data,
+            "waiting_for_choice": waiting_for_choice_data,
+            "game_mode": game_state.game_mode,
+            "variant": self.display_variant,
+            "max_hand_size": game_state.max_hand_size,
+            "game_log": game_log,
+            "match_config": self.match_config,
+            **mode_fields,
+        })
 
-            # Stadium
-            stadium_zone = game_state.zones.get("stadium_zone")
-            if stadium_zone and stadium_zone.objects:
-                obj = _resolve_obj(stadium_zone.objects[0])
-                stadium_card_data = adapter.serialize_card(self, obj) if obj else None
-
-            # For Pokemon, serialize hand cards with Pokemon-specific fields
-            hand = []
-            if player_id:
-                for obj in self.game.get_hand(player_id):
-                    hand.append(adapter.serialize_card(self, obj))
-
-        # Include game log (last 50 entries) for modes that surface it (PKM/YGO).
-        game_log = self._game_log[-50:] if self.game.mode_adapter.includes_game_log_in_state() else []
-
-        # Yu-Gi-Oh! zone serialization
-        monster_zones: dict = {}
-        spell_trap_zones: dict = {}
-        field_spells: dict = {}
-        banished: dict = {}
-        extra_deck_sizes: dict = {}
-        ygo_phase: Optional[str] = None
-        chain_links: list = []
-        minecraft_grid: dict = {}
-        minecraft_biomes: dict = {}
-        minecraft_exposed_targets: dict = {}
-
-        if game_state.game_mode == "yugioh":
-            def _resolve_obj(obj_or_id):
-                if isinstance(obj_or_id, str):
-                    return game_state.objects.get(obj_or_id)
-                return obj_or_id
-
-            for pid in game_state.players:
-                # Monster zones (5 slots)
-                mz = game_state.zones.get(f"monster_zone_{pid}")
-                monster_zones[pid] = []
-                if mz:
-                    for oid in mz.objects:
-                        if oid is None:
-                            monster_zones[pid].append(None)
-                        else:
-                            obj = _resolve_obj(oid)
-                            monster_zones[pid].append(
-                                adapter.serialize_card(self, obj, reveal=(pid == player_id)) if obj else None
-                            )
-
-                # Spell/Trap zones (5 slots)
-                stz = game_state.zones.get(f"spell_trap_zone_{pid}")
-                spell_trap_zones[pid] = []
-                if stz:
-                    for oid in stz.objects:
-                        if oid is None:
-                            spell_trap_zones[pid].append(None)
-                        else:
-                            obj = _resolve_obj(oid)
-                            spell_trap_zones[pid].append(
-                                adapter.serialize_card(self, obj, reveal=(pid == player_id)) if obj else None
-                            )
-
-                # Field spell
-                fsz = game_state.zones.get(f"field_spell_zone_{pid}")
-                if fsz and fsz.objects:
-                    obj = _resolve_obj(fsz.objects[0])
-                    field_spells[pid] = adapter.serialize_card(self, obj, reveal=True) if obj else None
-                else:
-                    field_spells[pid] = None
-
-                # Banished
-                bz = game_state.zones.get(f"banished_{pid}")
-                banished[pid] = []
-                if bz:
-                    for oid in bz.objects:
-                        obj = _resolve_obj(oid)
-                        if obj:
-                            banished[pid].append(adapter.serialize_card(self, obj, reveal=True))
-
-                # Extra deck size
-                edz = game_state.zones.get(f"extra_deck_{pid}")
-                extra_deck_sizes[pid] = len(edz.objects) if edz else 0
-
-            # Current YGO phase
-            turn_mgr = self.game.turn_manager
-            if hasattr(turn_mgr, 'ygo_turn_state'):
-                ygo_phase = turn_mgr.ygo_turn_state.phase.name
-
-            # Serialize hand with YGO fields
-            hand = []
-            if player_id:
-                for obj in self.game.get_hand(player_id):
-                    hand.append(adapter.serialize_card(self, obj, reveal=True))
-
-            # Serialize graveyards with YGO fields
-            for pid in game_state.players:
-                graveyards[pid] = []
-                gy = game_state.zones.get(f"graveyard_{pid}")
-                if gy:
-                    for oid in gy.objects:
-                        obj = _resolve_obj(oid)
-                        if obj:
-                            graveyards[pid].append(adapter.serialize_card(self, obj, reveal=True))
-
-            # Update player data with YGO-specific fields
-            for pid, player in game_state.players.items():
-                if pid in players:
-                    players[pid].lp = player.lp
-                    players[pid].normal_summon_used = player.normal_summon_used
-
-        if game_state.game_mode == "minecraft":
-            from src.engine import minecraft as mc
-
-            mc.cleanup_references(game_state)
-            minecraft_biomes = {
-                pid: [dict(slot) for slot in game_state.minecraft_biomes.get(pid, [])]
-                for pid in game_state.players
-            }
-            for pid in game_state.players:
-                raw_grid = game_state.minecraft_grid.get(pid) or mc.empty_grid()
-                serialized_rows = []
-                for row in raw_grid:
-                    serialized_row = []
-                    for oid in row:
-                        obj = game_state.objects.get(oid) if oid else None
-                        serialized_row.append(self._serialize_permanent(obj) if obj else None)
-                    serialized_rows.append(serialized_row)
-                minecraft_grid[pid] = serialized_rows
-                minecraft_exposed_targets[pid] = mc.exposed_grid_targets(game_state, pid)
-
-        # Finance-specific state
-        finance_phase = None
-        finance_dark_pool_val = None
-        finance_turn_data_extra: dict = {}
-        finance_stack_dto: list[dict] = []
-        finance_pending_response_dto: Optional[dict] = None
-        if game_state.game_mode == "finance":
-            tm = self.game.turn_manager
-            if hasattr(tm, "fin_turn_state"):
-                finance_phase = tm.fin_turn_state.phase.name
-            finance_dark_pool_val = game_state.turn_data.get("finance_dark_pool")
-            for pid in game_state.players:
-                desk_key = f"finance_deriv_desk_{pid}"
-                finance_turn_data_extra[desk_key] = game_state.turn_data.get(desk_key, [])
-            fin_stack = getattr(tm, "fin_stack", None)
-            if fin_stack is not None:
-                for item in fin_stack.items:
-                    obj = game_state.objects.get(item.card_id)
-                    name = ""
-                    if obj is not None and obj.characteristics:
-                        name = obj.characteristics.name or ""
-                    finance_stack_dto.append({
-                        "card_id": item.card_id,
-                        "controller": item.controller,
-                        "name": name,
-                        "is_response": item.is_response,
-                        "countered": item.countered,
-                    })
-            pending_player = getattr(
-                getattr(tm, "fin_turn_state", None),
-                "pending_response_player",
-                None,
-            )
-            if pending_player and finance_stack_dto:
-                top = finance_stack_dto[-1]
-                finance_pending_response_dto = {
-                    "prompted_player_id": pending_player,
-                    "top_card_id": top["card_id"],
-                    "top_card_name": top["name"],
-                    "top_controller": top["controller"],
-                }
-
-        # Cats-specific state — nested dict consumed by useCatsGame.ts
-        cats_state_data: Optional[dict] = None
-        if game_state.game_mode == "cats":
-            cats_state_data = self._serialize_cats_state(game_state, player_id)
-
-        # Clankers-specific state — nested dict consumed by the clankers frontend
-        clankers_state_data: Optional[dict] = None
-        if game_state.game_mode == "clankers":
-            clankers_state_data = self._serialize_clankers_state(game_state, player_id)
-
-        # SCP-specific state — viewer-redacted (fog of war) nested dict consumed by useSCPGame.ts
-        scp_state_data: Optional[dict] = None
-        if game_state.game_mode == "scp":
-            scp_state_data = self._serialize_scp_state(game_state, player_id)
-
-        # Depths-specific state
-        depths_phase_val = None
-        depths_combat_val: dict = {}
-        if game_state.game_mode == "depths":
-            tm = self.game.turn_manager
-            # Current phase label from the turn state
-            ts = getattr(tm, "turn_state", None)
-            if ts is not None:
-                phase_obj = getattr(ts, "phase", None)
-                if phase_obj is not None:
-                    depths_phase_val = getattr(phase_obj, "name", str(phase_obj))
-            # Combat context stored on game state or turn manager
-            raw_combat = getattr(game_state, "depths_combat_context", None)
-            if isinstance(raw_combat, dict):
-                depths_combat_val = dict(raw_combat)
-
-        return GameStateResponse(
-            match_id=self.id,
-            turn_number=self.game.turn_manager.turn_number,
-            phase=self.game.get_current_phase().name,
-            step=self.game.get_current_step().name,
-            active_player=self.game.get_active_player(),
-            priority_player=self.game.get_priority_player(),
-            players=players,
-            battlefield=battlefield,
-            stack=stack,
-            pending_triggers=pending_triggers_data,
-            hand=hand,
-            graveyard=graveyards,
-            legal_actions=legal_actions,
-            combat=combat,
-            is_game_over=self.is_finished,
-            winner=self.winner_id,
-            pending_choice=pending_choice_data,
-            waiting_for_choice=waiting_for_choice_data,
-            game_mode=game_state.game_mode,
-            variant=self.display_variant,
-            max_hand_size=game_state.max_hand_size,
-            active_pokemon=active_pokemon,
-            bench=bench,
-            stadium_card=stadium_card_data,
-            game_log=game_log,
-            monster_zones=monster_zones,
-            spell_trap_zones=spell_trap_zones,
-            field_spells=field_spells,
-            banished=banished,
-            extra_deck_sizes=extra_deck_sizes,
-            ygo_phase=ygo_phase,
-            chain_links=chain_links,
-            minecraft_day_phase=game_state.minecraft_day_phase,
-            minecraft_biomes=minecraft_biomes,
-            minecraft_grid=minecraft_grid,
-            minecraft_combat=dict(game_state.minecraft_combat or {}),
-            minecraft_exposed_targets=minecraft_exposed_targets,
-            minecraft_mulligan_pending=dict(self._mulligan_state),
-            finance_phase=finance_phase,
-            finance_dark_pool=finance_dark_pool_val,
-            finance_turn_data=finance_turn_data_extra,
-            finance_stack=finance_stack_dto,
-            finance_pending_response=finance_pending_response_dto,
-            depths_phase=depths_phase_val,
-            depths_combat=depths_combat_val,
-            cats=cats_state_data,
-            clankers=clankers_state_data,
-            scp=scp_state_data,
-        )
+    def _drain_event_log(self) -> None:
+        """Pass the engine's events not yet read through the mode's ``log_line``."""
+        events = self.game.state.event_log
+        adapter = self.mode_adapter
+        while self._event_log_cursor < len(events):
+            event = events[self._event_log_cursor]
+            self._event_log_cursor += 1
+            entry = adapter.log_line(self, event)
+            if entry is not None:
+                self._game_log.append(entry)
 
     async def handle_action(self, request: PlayerActionRequest) -> tuple[bool, str]:
         """Handle a player action request.
@@ -1065,9 +878,9 @@ class GameSession:
         if request.action_type in _SCP_ACTION_TYPES:
             return await get_server_mode_adapter("scp").handle_action(self, request)
 
-        # Combat declarations are not wired through the priority action loop yet.
-        if request.action_type in ("DECLARE_ATTACKERS", "DECLARE_BLOCKERS"):
-            return False, "Manual combat declarations are not supported via /action yet"
+        action = self._build_action(request)
+        if action is None:
+            return False, "Unknown action"
 
         # Validate it's this player's turn to act
         priority_player = self.game.get_priority_player()
@@ -1078,10 +891,7 @@ class GameSession:
         # rather than attempting to take an action (PASS, CAST_SPELL, etc.).
         pending_choice = self.game.get_pending_choice_for_player(request.player_id)
         if pending_choice:
-            return False, "Waiting for pending choice; use /choice"
-
-        # Build PlayerAction from request
-        action = self._build_action(request)
+            return False, f"Choose first: {pending_choice.prompt}"
 
         # If we're waiting for this player's input, resolve the future
         if (self._pending_action_future and
@@ -1089,6 +899,10 @@ class GameSession:
             # Save reference to the processed event before clearing
             processed_event = self._action_processed_event
 
+            # The loop stores its answer here once it has taken or refused
+            # the action (SRV-2's answer contract).
+            priority_system = self.game.priority_system
+            priority_system.human_action_result = None
             self._pending_action_future.set_result(action)
             self._pending_action_future = None
             self._pending_player_id = None
@@ -1102,41 +916,23 @@ class GameSession:
                     await asyncio.wait_for(processed_event.wait(), timeout=5.0)
                 except asyncio.TimeoutError:
                     pass  # Continue anyway if timeout
-                self._action_processed_event = None
+                # The loop may already have opened the next prompt.
+                if self._action_processed_event is processed_event:
+                    self._action_processed_event = None
+            # Read before the sleep: the next request clears it for its own answer.
+            answer = priority_system.human_action_result
 
             # Give the game loop a chance to advance (AI actions, phase changes)
             # by yielding control briefly
             await asyncio.sleep(0.05)
 
-            return True, "Action accepted"
+            return answer or priority_system.human_action_result or (False, "The game did not take the move")
 
         return False, "No pending action expected"
 
-    # === Per-mode action shims (for test compatibility) =====================
-    # These are thin pass-throughs to the corresponding mode adapters. They
-    # exist so test modules (and any legacy callers) that invoke
-    # `session.handle_hs_action(...)` / `session.handle_pkm_action(...)` /
-    # `session.handle_ygo_action(...)` continue to work.
-
-    async def handle_hs_action(self, request: PlayerActionRequest) -> tuple[bool, str]:
-        return await get_server_mode_adapter("hearthstone").handle_action(self, request)
-
-    async def handle_pkm_action(self, request: PlayerActionRequest) -> tuple[bool, str]:
-        return await get_server_mode_adapter("pokemon").handle_action(self, request)
-
-    async def handle_ygo_action(self, request: PlayerActionRequest) -> tuple[bool, str]:
-        return await get_server_mode_adapter("yugioh").handle_action(self, request)
-
-    def _add_pkm_log(self, text: str, event_type: str, player: Optional[str] = None) -> None:
-        """Shim: delegate PKM log entry creation to the Pokemon adapter."""
-        get_server_mode_adapter("pokemon").add_log(self, text, event_type, player)
-
-    def _add_ygo_log(self, text: str, event_type: str, player: Optional[str] = None) -> None:
-        """Shim: delegate YGO log entry creation to the Yu-Gi-Oh! adapter."""
-        get_server_mode_adapter("yugioh").add_log(self, text, event_type, player)
-
-    def _build_action(self, request: PlayerActionRequest) -> PlayerAction:
-        """Convert API request to engine PlayerAction."""
+    def _build_action(self, request: PlayerActionRequest) -> Optional[PlayerAction]:
+        """Convert API request to engine PlayerAction; None for a type the
+        priority loop does not take."""
         action_type_map = {
             "PASS": ActionType.PASS,
             "CAST_SPELL": ActionType.CAST_SPELL,
@@ -1145,10 +941,14 @@ class GameSession:
             "SPECIAL_ACTION": ActionType.SPECIAL_ACTION,
         }
 
+        action_type = action_type_map.get(request.action_type)
+        if action_type is None:
+            return None
+
         targets = self._coerce_action_targets(request.targets)
 
         return PlayerAction(
-            type=action_type_map.get(request.action_type, ActionType.PASS),
+            type=action_type,
             player_id=request.player_id,
             card_id=request.card_id,
             targets=targets,
@@ -1207,23 +1007,28 @@ class GameSession:
         self,
         player_id: str,
         legal_actions: list[LegalAction]
-    ) -> PlayerAction:
-        """Handler for getting human player actions."""
+    ) -> Optional[PlayerAction]:
+        """Handler for getting human player actions.
+
+        While a pending choice waits on the player, this waits for /choice and
+        returns None: the player answered the choice instead of acting, and
+        the priority loop asks them again with fresh legal actions."""
         pending_choice = self.game.get_pending_choice_for_player(player_id)
         if pending_choice:
             # The engine is waiting on a PendingChoice, not an action.
             # Block here until the client submits /choice.
             loop = asyncio.get_event_loop()
-            self._pending_choice_future = loop.create_future()
+            answered = self._pending_choice_future = loop.create_future()
             self._pending_choice_player_id = player_id
             self._pending_choice_id = pending_choice.id
 
             if self.on_state_change:
                 state = self.get_client_state(player_id)
                 await self.on_state_change(player_id, state.model_dump())
+            self._mark_seat_asked()
 
             try:
-                await asyncio.wait_for(self._pending_choice_future, timeout=300.0)
+                await asyncio.wait_for(answered, timeout=300.0)
             except asyncio.TimeoutError:
                 # Timeout: choose a safe fallback to avoid permanently wedging the match.
                 fallback = []
@@ -1240,13 +1045,13 @@ class GameSession:
                             fallback.append(opt)
                 self.game.submit_choice(pending_choice.id, player_id, fallback)
 
-            # The choice submission already advanced the game. Return a no-op
-            # action so the priority loop continues without counting as a pass.
-            return PlayerAction(type=ActionType.SPECIAL_ACTION, player_id=player_id)
+            return None
 
-        # Create a future to wait for the action
+        # Create a future to wait for the action. Held here too: the person can
+        # act while the state below is still being pushed, and handle_action
+        # clears the session's reference as it takes the move.
         loop = asyncio.get_event_loop()
-        self._pending_action_future = loop.create_future()
+        acted = self._pending_action_future = loop.create_future()
         self._pending_player_id = player_id
         # Create event that will be signaled by on_action_processed callback
         self._action_processed_event = asyncio.Event()
@@ -1255,10 +1060,11 @@ class GameSession:
         if self.on_state_change:
             state = self.get_client_state(player_id)
             await self.on_state_change(player_id, state.model_dump())
+        self._mark_seat_asked()
 
         # Wait for the action
         try:
-            action = await asyncio.wait_for(self._pending_action_future, timeout=300.0)
+            action = await asyncio.wait_for(acted, timeout=300.0)
             return action
         except asyncio.TimeoutError:
             # Timeout - pass priority, signal event so handle_action doesn't hang
@@ -1280,12 +1086,14 @@ class GameSession:
 
         if success:
             # Unblock a waiting human choice request, if any.
+            asked = None
             if (
                 self._pending_choice_future
                 and not self._pending_choice_future.done()
                 and self._pending_choice_player_id == player_id
                 and (self._pending_choice_id is None or self._pending_choice_id == choice_id)
             ):
+                asked = self._expect_seat_asked()
                 self._pending_choice_future.set_result(True)
 
             self._pending_choice_future = None
@@ -1300,7 +1108,38 @@ class GameSession:
                 "selected": selected,
             })
 
+            if asked is not None:
+                await self._wait_for_seat_asked(asked)
+
         return success, message, events
+
+    # --- The next ask after a Magic /choice ----------------------------------
+    # The /choice route answers with the state right after this returns. The
+    # released loop has not run yet then, so in a Magic game that state was
+    # older than the one the loop pushes when it next asks a seat (after an
+    # attack choice: no priority, no action, the attacker untapped), and a
+    # client applying the answer after the push showed it and waited on
+    # nothing (mtg.play.md break 4). The answer now waits for that ask, at
+    # most 5 s, as /action waits for its action to be processed. Other games
+    # answer at once, as before.
+
+    def _expect_seat_asked(self) -> Optional[asyncio.Event]:
+        if self.game.state.game_mode != "mtg":
+            return None
+        self._seat_asked = asyncio.Event()
+        return self._seat_asked
+
+    @staticmethod
+    async def _wait_for_seat_asked(asked: asyncio.Event) -> None:
+        try:
+            await asyncio.wait_for(asked.wait(), timeout=5.0)
+        except asyncio.TimeoutError:
+            pass
+
+    def _mark_seat_asked(self) -> None:
+        if self._seat_asked is not None:
+            self._seat_asked.set()
+            self._seat_asked = None
 
     async def _get_ai_action(
         self,
@@ -2119,50 +1958,221 @@ class GameSession:
 
         return coerce(data)  # type: ignore[return-value]
 
-    def _get_attacks(
+    async def _declare_attackers(
         self,
         player_id: str,
         legal_attackers: list[str]
     ) -> list[AttackDeclaration]:
-        """Handler for getting attack declarations."""
-        # Attack with all legal attackers
-        # TODO: Implement action-based attack declaration for more control
-        defending_players = [
-            pid for pid in self.player_ids if pid != player_id
-        ]
-        if not defending_players:
-            return []
+        """The attack handler. A person picks attackers through a
+        ``declare_attackers`` pending choice; every other seat asks its bot."""
+        state = self.game.state
+        if player_id not in self.human_players:
+            return self._get_or_create_ai_engine(player_id).get_attack_declarations(
+                player_id, state, legal_attackers)
 
-        defender = defending_players[0]
+        from src.engine.planeswalker import is_planeswalker
+
+        combat = self.game.combat_manager
+        defenders = [pid for pid in self.player_ids if pid != player_id]
+        battlefield = state.zones.get("battlefield")
+        defenders += [
+            oid for oid in (battlefield.objects if battlefield else [])
+            if (obj := state.objects.get(oid)) is not None
+            and obj.controller != player_id and is_planeswalker(obj)
+        ]
+        options = [
+            {
+                "id": f"{aid}>{did}",
+                "attacker_id": aid,
+                "defender_id": did,
+                "label": f"{self._combat_name(aid)} → {self._combat_name(did)}",
+            }
+            for aid in legal_attackers for did in defenders
+        ]
+
+        def validator(choice, selected):
+            seen: set[str] = set()
+            for option in self._picked_options(choice, selected):
+                aid = option["attacker_id"]
+                if aid in seen:
+                    return False, f"{self._combat_name(aid)} can attack only once"
+                seen.add(aid)
+                if not combat._can_attack(aid, player_id):
+                    return False, f"{self._combat_name(aid)} can't attack now"
+            return True, ""
+
+        picked = await self._await_choice(
+            player_id, "declare_attackers", "Choose your attackers", options,
+            max_choices=len(legal_attackers), validator=validator,
+        )
         return [
-            AttackDeclaration(
-                attacker_id=aid,
-                defending_player_id=defender
-            )
-            for aid in legal_attackers
+            AttackDeclaration(attacker_id=o["attacker_id"], defending_player_id=o["defender_id"])
+            for o in picked
         ]
 
-    def _get_blocks(
+    async def _declare_blockers(
         self,
         player_id: str,
         attackers: list[AttackDeclaration],
         legal_blockers: list[str]
     ) -> list[BlockDeclaration]:
-        """Handler for getting block declarations."""
-        # Simple blocking strategy - block with available creatures
-        # TODO: Implement action-based blocking for more control
-        blocks = []
-        available_blockers = list(legal_blockers)
+        """The block handler. A person picks blocks through a
+        ``declare_blockers`` pending choice; every other seat asks its bot."""
+        state = self.game.state
+        if player_id not in self.human_players:
+            return self._get_or_create_ai_engine(player_id).get_block_declarations(
+                player_id, state, attackers, legal_blockers)
 
-        for attacker in attackers:
-            if available_blockers:
-                blocker = available_blockers.pop(0)
-                blocks.append(BlockDeclaration(
-                    blocker_id=blocker,
-                    blocking_attacker_id=attacker.attacker_id
-                ))
+        combat = self.game.combat_manager
+        # Only the blocks the engine would take one at a time; a block it
+        # refuses (a ground creature on a flyer) is not offered. Menace is a
+        # rule about the whole block, so the validator still checks the set.
+        options = [
+            {
+                "id": f"{bid}>{decl.attacker_id}",
+                "blocker_id": bid,
+                "attacker_id": decl.attacker_id,
+                "label": f"{self._combat_name(bid)} blocks {self._combat_name(decl.attacker_id)}",
+            }
+            for bid in legal_blockers for decl in attackers
+            if combat._block_refusal(bid, decl.attacker_id, player_id) is None
+        ]
+        if not options:
+            return []
 
-        return blocks
+        def validator(choice, selected):
+            seen: set[str] = set()
+            for option in self._picked_options(choice, selected):
+                bid = option["blocker_id"]
+                if bid in seen:
+                    return False, f"{self._combat_name(bid)} can block only one attacker"
+                seen.add(bid)
+            _accepted, refused = combat.check_blocks(player_id, self._blocks_of(self._picked_options(choice, selected)))
+            if refused:
+                return False, refused[0][1]
+            return True, ""
+
+        picked = await self._await_choice(
+            player_id, "declare_blockers", "Choose your blockers", options,
+            max_choices=len({o["blocker_id"] for o in options}), validator=validator,
+        )
+        return self._blocks_of(picked)
+
+    def _combat_name(self, object_or_player_id: str) -> str:
+        obj = self.game.state.objects.get(object_or_player_id)
+        if obj is not None:
+            return obj.name
+        return self.player_names.get(object_or_player_id, "a player")
+
+    @staticmethod
+    def _picked_options(choice, selected: list) -> list[dict]:
+        """The option dicts a /choice selection names (by option id or as dicts)."""
+        by_id = {o["id"]: o for o in choice.options}
+        ids = [s.get("id") if isinstance(s, dict) else s for s in selected]
+        return [by_id[i] for i in ids if i in by_id]
+
+    @staticmethod
+    def _blocks_of(options: list[dict]) -> list[BlockDeclaration]:
+        return [
+            BlockDeclaration(blocker_id=o["blocker_id"], blocking_attacker_id=o["attacker_id"])
+            for o in options
+        ]
+
+    async def _await_choice(
+        self,
+        player_id: str,
+        choice_type: str,
+        prompt: str,
+        options: list[dict],
+        *,
+        min_choices: int = 0,
+        max_choices: int,
+        validator: Optional[Callable] = None,
+        timeout_answer: tuple = (),
+    ) -> list[dict]:
+        """Ask a person a choice the server opens (combat, the mulligan) and
+        wait for /choice. The choice goes out in every client state; after
+        300 s ``timeout_answer`` is submitted (nothing declared, a keep).
+        Returns the option dicts picked."""
+        picked: list[dict] = []
+
+        def handler(choice, selected, _state):
+            picked.extend(self._picked_options(choice, selected))
+            return []
+
+        callback_data = {"handler": handler}
+        if validator is not None:
+            callback_data["validator"] = validator
+        choice = self.game.create_choice(
+            choice_type=choice_type,
+            player_id=player_id,
+            prompt=prompt,
+            options=options,
+            source_id=player_id,
+            min_choices=min_choices,
+            max_choices=max_choices,
+            callback_data=callback_data,
+        )
+        loop = asyncio.get_event_loop()
+        answered = self._pending_choice_future = loop.create_future()
+        self._pending_choice_player_id = player_id
+        self._pending_choice_id = choice.id
+
+        if self.on_state_change:
+            client_state = self.get_client_state(player_id)
+            await self.on_state_change(player_id, client_state.model_dump())
+        self._mark_seat_asked()
+
+        try:
+            await asyncio.wait_for(answered, timeout=300.0)
+        except asyncio.TimeoutError:
+            self.game.submit_choice(choice.id, player_id, list(timeout_answer))
+            self._pending_choice_future = None
+            self._pending_choice_player_id = None
+            self._pending_choice_id = None
+        return picked
+
+    # --- The opening hand ---------------------------------------------------
+    # In a Magic game a person keeps or mulligans (a ``mulligan`` choice) and,
+    # after N mulligans, picks the N cards that go to the bottom (a
+    # ``mulligan_bottom`` choice). ``Game._resolve_mulligans`` awaits both.
+
+    async def _ask_mulligan(self, player_id: str, mulligan_count: int) -> bool:
+        """A person's keep or mulligan: True keeps."""
+        keeps = self.game.state.opening_hand_size - mulligan_count
+        if keeps <= 1:
+            return True
+        picked = await self._await_choice(
+            player_id, "mulligan", "Keep this hand?",
+            [{"id": "keep", "label": f"Keep {keeps}"}, {"id": "mulligan", "label": f"Mulligan to {keeps - 1}"}],
+            min_choices=1, max_choices=1, timeout_answer=("keep",),
+        )
+        return not picked or picked[0]["id"] == "keep"
+
+    def _get_mulligan_bottom(self, player_id: str, count: int):
+        """The cards a seat puts on the bottom after ``count`` mulligans: a
+        Magic person picks them (a coroutine the engine awaits), any other
+        seat gets the default pick."""
+        if self.game.state.game_mode == "mtg" and player_id in self.human_players:
+            return self._ask_mulligan_bottom(player_id, count)
+        return self.game._mulligan_default_bottom(player_id, count)
+
+    async def _ask_mulligan_bottom(self, player_id: str, count: int) -> list[str]:
+        hand = self.game.get_hand(player_id)
+        cards_word = "a card" if count == 1 else f"{count} cards"
+
+        def validator(choice, selected):
+            if len({o["id"] for o in self._picked_options(choice, selected)}) != count:
+                return False, f"Choose {cards_word}"
+            return True, ""
+
+        picked = await self._await_choice(
+            player_id, "mulligan_bottom", f"Put {cards_word} on the bottom of your library",
+            [{"id": card.id, "label": card.name} for card in hand],
+            min_choices=count, max_choices=count, validator=validator,
+            timeout_answer=tuple(self.game._mulligan_default_bottom(player_id, count)),
+        )
+        return [o["id"] for o in picked]
 
     def _get_mulligan_decision(
         self,
@@ -2176,15 +2186,20 @@ class GameSession:
         Returns either a bool (sync auto-keep / MTG heuristic) or an awaitable
         coroutine (Minecraft human-driven flow that waits for a UI decision).
 
-        - Minecraft + connected human → returns coroutine, waits for client
-        - Minecraft + AI / disconnected human → True (auto-keep)
-        - Other modes → MTG land-count heuristic (existing behaviour)
+        - Minecraft + human → returns coroutine, waits for the client
+        - Minecraft + any other seat → True (keeps at once)
+        - Magic + human → returns coroutine: a ``mulligan`` choice
+        - Any other seat → the land-count rule below
         """
+        if self.game.state.game_mode == "mtg" and player_id in self.human_players:
+            return self._ask_mulligan(player_id, mulligan_count)
         if self.game.state.game_mode == "minecraft":
-            if player_id in self.human_players and player_id in self.player_sockets:
+            if player_id in self.human_players:
                 # Coroutine: the engine awaits this and the UI resolves it.
+                # The prompt is staged in _mulligan_state and goes out in every
+                # client state, so a page that connects after /start (the
+                # usual order) still shows it.
                 return self._await_minecraft_mulligan_decision(player_id, mulligan_count)
-            # AI players (or humans with no live socket): auto-keep first hand.
             return True
 
         # Default: MTG-style land-count heuristic.
@@ -2299,6 +2314,35 @@ class GameSession:
 
         return out
 
+    def _card_image_url(self, obj) -> Optional[str]:
+        """The card's art URL: the one its definition carries (Depths,
+        Minecraft), else for Finance the URL derived from its name."""
+        image_url = getattr(obj.card_def, "image_url", None) if obj.card_def else None
+        if image_url is None and self.game.state.game_mode == "finance" and obj.card_def:
+            image_url = _finance_image_url(obj.card_def, obj.name)
+        return image_url
+
+    def _mc_keywords(self, obj) -> list[str]:
+        """A Minecraft card's keywords: printed, and granted to this object."""
+        if self.game.state.game_mode != "minecraft" or not obj.card_def:
+            return []
+        from src.engine import minecraft
+
+        return sorted(minecraft.mc_keywords_of(obj))
+
+    def _keywords(self, obj) -> list[str]:
+        """The keywords sent with a card. In Magic, every keyword the engine
+        applies to it (a keyword printed in its rules text too), lowercase,
+        with spaces, sorted; elsewhere its keyword abilities as before."""
+        state = self.game.state
+        if state.game_mode != "mtg":
+            return list(obj.characteristics.keywords)
+        from src.engine.queries import PRINTED_KEYWORDS, has_ability
+
+        found = {k.replace("_", " ") for k in obj.characteristics.keywords}
+        found |= {k.replace("_", " ") for k in PRINTED_KEYWORDS if has_ability(obj, k, state)}
+        return sorted(found)
+
     def _serialize_permanent(self, obj) -> CardData:
         """Serialize a permanent for the client."""
         from src.engine.queries import get_power, get_toughness, is_creature
@@ -2310,30 +2354,14 @@ class GameSession:
             or CardType.FIN_TRADER in obj.characteristics.types
         )
         toughness = get_toughness(obj, self.game.state) if has_pt else obj.characteristics.toughness
-
-        # Finance card art — wire through to CardData.image_url so the
-        # frontend can render bespoke PNGs from /api/card-art/finance/...
-        _image_url: Optional[str] = None
-        if self.game.state.game_mode == "finance" and getattr(obj, "card_def", None):
-            _image_url = _finance_image_url(obj.card_def, obj.name)
+        # The current power of anything that has one (a Depths Vessel too).
+        has_power = has_pt or obj.characteristics.power is not None
 
         # Depths card fields
         _depth_band_raw = getattr(obj.state, "depth_band", None)
         _depth_band = None
         if _depth_band_raw is not None:
             _depth_band = getattr(_depth_band_raw, "name", str(_depth_band_raw))
-        _depths_cost: dict = {}
-        if obj.card_def:
-            _cd_cost = getattr(obj.card_def, "depths_cost", None)
-            if isinstance(_cd_cost, dict):
-                _depths_cost = dict(_cd_cost)
-            elif _cd_cost is not None and hasattr(_cd_cost, "torpedo"):
-                _depths_cost = {"tc": int(_cd_cost.torpedo), "sc": int(_cd_cost.sonar)}
-        # Card-art URL. Already populated on the CardDefinition for sets that
-        # ship art (e.g. Depths submarine_fleet); this carries it onto the
-        # wire so the frontend's CardData.image_url is populated.
-        _image_url = getattr(obj.card_def, "image_url", None) if obj.card_def else None
-
         return CardData(
             id=obj.id,
             name=obj.name,
@@ -2341,7 +2369,7 @@ class GameSession:
             mana_cost=obj.characteristics.mana_cost,
             types=[t.name for t in obj.characteristics.types],
             subtypes=list(obj.characteristics.subtypes),
-            power=get_power(obj, self.game.state) if has_pt else None,
+            power=get_power(obj, self.game.state) if has_power else None,
             toughness=toughness,
             text=obj.card_def.text if obj.card_def else "",
             tapped=obj.state.tapped,
@@ -2349,7 +2377,7 @@ class GameSession:
             damage=obj.state.damage,
             controller=obj.controller,
             owner=obj.owner,
-            keywords=list(obj.characteristics.keywords),
+            keywords=self._keywords(obj),
             foil=obj.state.foil,
             divine_shield=obj.state.divine_shield,
             stealth=obj.state.stealth,
@@ -2362,7 +2390,7 @@ class GameSession:
             mc_grid_y=obj.state.mc_grid_y,
             mc_gear_slot=obj.state.mc_gear_slot,
             mc_exhausted=obj.state.mc_exhausted,
-            mc_keywords=sorted(getattr(obj.card_def, "mc_keywords", None) or ()) if obj.card_def else [],
+            mc_keywords=self._mc_keywords(obj),
             # Depths fields
             depth_band=_depth_band,
             detected=bool(getattr(obj.state, "detected", False)),
@@ -2370,32 +2398,11 @@ class GameSession:
                 getattr(obj.state, "is_flagship", False)
                 or "Flagship" in list(obj.characteristics.subtypes)
             ),
-            depths_cost=_depths_cost,
-            image_url=_image_url,
+            image_url=self._card_image_url(obj),
         )
 
     def _serialize_card(self, obj) -> CardData:
         """Serialize a card for the client (hand/graveyard)."""
-        # Depths cost for hand cards
-        _depths_cost_hand: dict = {}
-        if obj.card_def:
-            _cd_cost = getattr(obj.card_def, "depths_cost", None)
-            if isinstance(_cd_cost, dict):
-                _depths_cost_hand = dict(_cd_cost)
-            elif _cd_cost is not None and hasattr(_cd_cost, "torpedo"):
-                _depths_cost_hand = {"tc": int(_cd_cost.torpedo), "sc": int(_cd_cost.sonar)}
-        # Per-engine image_url resolution. Prefer card_def.image_url
-        # (Depths submarine_fleet, Minecraft sets via _wire_image_urls);
-        # fall back to Finance's name-derived path if no pre-wired URL.
-        _image_url: Optional[str] = (
-            getattr(obj.card_def, "image_url", None) if obj.card_def else None
-        )
-        if (
-            _image_url is None
-            and self.game.state.game_mode == "finance"
-            and getattr(obj, "card_def", None)
-        ):
-            _image_url = _finance_image_url(obj.card_def, obj.name)
         return CardData(
             id=obj.id,
             name=obj.name,
@@ -2408,16 +2415,15 @@ class GameSession:
             text=obj.card_def.text if obj.card_def else "",
             controller=obj.controller,
             owner=obj.owner,
-            keywords=list(obj.characteristics.keywords),
+            keywords=self._keywords(obj),
             foil=obj.state.foil,
             mc_cost=dict(getattr(obj.card_def, "mc_cost", {}) or {}) if obj.card_def else {},
             mc_grid_x=obj.state.mc_grid_x,
             mc_grid_y=obj.state.mc_grid_y,
             mc_gear_slot=obj.state.mc_gear_slot,
             mc_exhausted=obj.state.mc_exhausted,
-            mc_keywords=sorted(getattr(obj.card_def, "mc_keywords", None) or ()) if obj.card_def else [],
-            depths_cost=_depths_cost_hand,
-            image_url=_image_url,
+            mc_keywords=self._mc_keywords(obj),
+            image_url=self._card_image_url(obj),
         )
 
     def _serialize_stack_item(self, item) -> StackItemData:
@@ -2468,6 +2474,68 @@ class GameSession:
             description=trig.description or '',
         )
 
+    def _labelled_options(self, game_state: GameState, choice: Any) -> list[Any]:
+        """A choice's options as its chooser is sent them.
+
+        In a Magic game every option gets a ``label`` the board can print: a
+        card id gets the card's name (the chooser may see it: it is offered to
+        them; a face-down card of another seat stays "a face-down card"), a
+        player id the seat's name, a dict with ``text`` and no ``label`` that
+        text, and a dict with neither the name of the object its ``id`` names.
+        A True/False option is "Yes"/"No". A dict with an ``index`` and no
+        ``id`` gets the index as its ``id``, the value the choice's handler
+        reads. Only this copy changes: ``/choice`` sends back the same ids, and
+        every handler reads them as before. Other games' options go as they are.
+        """
+        if game_state.game_mode != "mtg":
+            return choice.options
+        return [self._labelled_option(game_state, choice.player, option) for option in choice.options]
+
+    def _labelled_option(self, game_state: GameState, chooser: str, option: Any) -> Any:
+        if isinstance(option, bool):
+            return {"id": option, "label": "Yes" if option else "No"}
+        if isinstance(option, str):
+            label = self._label_of(game_state, chooser, option)
+            return {"id": option, "label": label} if label else option
+        if not isinstance(option, dict):
+            return option
+        labelled = dict(option)
+        if "id" not in labelled and "index" in labelled:
+            labelled["id"] = labelled["index"]
+        if not labelled.get("label"):
+            label = labelled.get("text") or self._label_of(game_state, chooser, labelled.get("id"))
+            if label:
+                labelled["label"] = label
+        return labelled
+
+    def _label_of(self, game_state: GameState, chooser: str, some_id: Any) -> Optional[str]:
+        """The name a chooser sees for an object or player id, or None."""
+        from src.engine.face_down import is_face_down
+
+        if not isinstance(some_id, str):
+            return None
+        if some_id in game_state.players:
+            return self.player_names.get(some_id)
+        obj = game_state.objects.get(some_id)
+        if obj is None:
+            return None
+        if is_face_down(obj) and obj.controller != chooser:
+            return "a face-down card"
+        return obj.name
+
+    def _auto_paid_mana_action(self, game_state: GameState, action: LegalAction) -> bool:
+        """A Magic mana ability whose source auto-pay can tap for a cost.
+
+        The client's list leaves it out: auto-pay taps the source when a cost
+        needs it, so a land is not a button and "pass when I have no actions"
+        works. The engine's list keeps it, and ``/action`` still takes it. A
+        mana ability auto-pay never uses (one that sacrifices its source, such
+        as a Treasure's) stays on the list."""
+        if game_state.game_mode != "mtg" or not (action.ability_id or "").startswith("mana:"):
+            return False
+        source = game_state.objects.get(action.source_id or action.card_id or "")
+        return source is not None and self.game.mana_system.taps_when_paying(source)
+
     def _serialize_legal_action(self, action: LegalAction) -> LegalActionData:
         """Serialize a legal action for the client."""
         return LegalActionData(
@@ -2479,563 +2547,6 @@ class GameSession:
             requires_targets=action.requires_targets,
             requires_mana=action.requires_mana
         )
-
-    def _serialize_scp_state(self, game_state, viewer_id: Optional[str]) -> dict:
-        """Serialize scp state into the viewer-redacted shape consumed by useSCPGame.ts.
-
-        Fog of war: the cell board comes from ``scp.public_board`` (Phase-1-tested redaction —
-        face-down anomaly/layer identities are ``[FACE-DOWN]`` to the non-owner, but advancement
-        'heat' stays public). Hands reveal only the viewer's own cards; the opponent exposes a
-        count. The Insurgency rig is public (breakers install face-up); Foundation assets install
-        face-down, so they're redacted to the opponent.
-        """
-        from src.engine import scp
-        from src.engine.types import CardType
-
-        fid = scp.foundation_id(game_state)
-        iid = scp.insurgency_id(game_state)
-        # Spectators / replay frames serialize with no viewer; show the Foundation's
-        # perspective (its own board revealed, the Insurgency redacted) rather than a
-        # blank board. Live play passes the real viewer, so this is a no-op there.
-        eff_viewer = viewer_id or fid
-        board = scp.public_board(game_state, eff_viewer)
-        active = getattr(game_state, "active_player", None)
-
-        def _card_dto(obj_id: str, reveal: bool) -> dict:
-            obj = game_state.objects.get(obj_id)
-            if obj is None:
-                return {"id": obj_id, "name": "?", "kind": None, "hidden": True}
-            cd = obj.card_def
-            kind = getattr(cd, "scp_kind", None)
-            if not reveal:
-                return {"id": obj_id, "name": "[REDACTED]", "kind": None, "hidden": True}
-            dto = {
-                "id": obj_id, "name": obj.name, "hidden": False,
-                "kind": kind.name if kind else None,
-                "text": (cd.text or "") if cd else "",
-                "cost": int(getattr(cd, "scp_cost", 0) or 0),
-            }
-            if kind == CardType.SCP_ANOMALY:
-                dto.update(threshold=int(getattr(cd, "scp_threshold", 0) or 0),
-                           value=int(getattr(cd, "scp_value", 0) or 0),
-                           trap=bool(getattr(cd, "scp_trap", False)))
-            elif kind == CardType.SCP_LAYER:
-                dto.update(ltype=getattr(cd, "scp_ltype", None),
-                           strength=scp._effective_strength(game_state, obj),
-                           rez=int(getattr(cd, "scp_rez", 0) or 0),
-                           rezzed=bool(getattr(obj.state, "scp_rezzed", False)))
-            elif kind == CardType.SCP_OPERATIVE:
-                dto.update(breaks=getattr(cd, "scp_breaks", None),
-                           power=int(getattr(cd, "scp_power", 0) or 0),
-                           boost=int(getattr(cd, "scp_boost", 1) or 1))
-            return dto
-
-        def _seat(pid):
-            if pid is None:
-                return None
-            rec = dict(board["players"].get(pid, {}))  # faction, credits, ap, counters, cells (redacted)
-            r = scp.ensure_scp_state(game_state, pid)
-            is_me = (pid == eff_viewer)
-            hand = scp.hand_ids(game_state, pid)
-            rec["hand"] = [_card_dto(h, reveal=True) for h in hand] if is_me else None
-            rec["hand_count"] = len(hand)
-            rec["deck_count"] = len(scp.deck_ids(game_state, pid))
-            rec["discard_count"] = len(scp.discard_ids(game_state, pid))
-            rec["rig"] = [_card_dto(o, reveal=True) for o in r.get("rig", []) if o in game_state.objects]
-            rec["assets"] = [
-                _card_dto(o, reveal=not scp.card_hidden_from(game_state, game_state.objects[o], eff_viewer))
-                for o in r.get("assets", []) if o in game_state.objects
-            ]
-            ident_id = r.get("identity")
-            rec["identity"] = game_state.objects[ident_id].name if (ident_id and ident_id in game_state.objects) else None
-            return rec
-
-        losers = [pid for pid, p in game_state.players.items() if getattr(p, "has_lost", False)]
-        game_over = bool(losers)
-        winner = reason = None
-        if game_over and fid and iid:
-            winner = fid if losers[0] == iid else iid
-            f = scp.ensure_scp_state(game_state, fid)
-            i = scp.ensure_scp_state(game_state, iid)
-            if f["containment_points"] >= scp.CONTAINMENT_TARGET:
-                reason = "containment"
-            elif i.get("burned_out"):
-                reason = "burnout"
-            elif i["liberation_points"] >= scp.LIBERATION_TARGET:
-                reason = "liberation"
-            elif f["total_breach"] >= scp.BREACH_CATASTROPHE:
-                reason = "total_breach"
-            elif scp._foundation_reachable_containment(game_state, fid) < scp.CONTAINMENT_TARGET:
-                # The Foundation can no longer reach Containment (anomaly supply spent) → it lost by
-                # collapse; mirrors the engine's check_scp_win so the client shows the real reason.
-                reason = "foundation_collapse"
-
-        return {
-            "foundation_id": fid, "insurgency_id": iid,
-            "viewer_faction": (scp.faction_of(game_state, eff_viewer) if eff_viewer else None),
-            "active_player": active,
-            "your_turn": bool(viewer_id is not None and viewer_id == active),
-            "game_over": game_over, "winner": winner, "win_reason": reason,
-            "targets": {"containment": scp.CONTAINMENT_TARGET,
-                        "liberation": scp.LIBERATION_TARGET,
-                        "breach": scp.BREACH_CATASTROPHE},
-            # Collapse telegraph: the most Containment the Foundation could still reach (current
-            # points + every anomaly it can still contain). When this nears the target the
-            # Foundation is being denied toward a *collapse* loss — surfaced so it's a visible
-            # clock, not a sudden anticlimax. Foundation-only: it counts the Foundation's hidden
-            # hand/deck, so exposing it to the Insurgency would leak fog (None for that viewer).
-            "foundation_reachable": (scp._foundation_reachable_containment(game_state, fid)
-                                     if (fid and eff_viewer == fid) else None),
-            "me": _seat(eff_viewer) if eff_viewer else None,
-            "opponent": _seat(scp.opponent_of(game_state, eff_viewer)) if eff_viewer else None,
-        }
-
-    def _serialize_cats_state(self, game_state, viewer_id: Optional[str]) -> dict:
-        """Serialize the cats engine state into the shape expected by useCatsGame.ts.
-
-        The frontend consumes a single nested ``state.cats`` object with seat-
-        relative keys (``player`` / ``opponent``) and short pile names
-        (``territory`` / ``nap`` / ``snack`` / ``attention``). We map engine
-        identifiers (``pile_territory`` etc.) to the short keys here.
-        """
-        def _seat(pid: Optional[str]) -> Optional[str]:
-            """Map a player_id to 'me' / 'opponent' from the viewer's perspective."""
-            if pid is None:
-                return None
-            if viewer_id is None:
-                # No viewer (e.g. bot_vs_bot broadcast) — treat lowest-id seat
-                # as 'me' so the payload is still well-formed.
-                return "me" if pid == next(iter(game_state.players.keys()), None) else "opponent"
-            return "me" if pid == viewer_id else "opponent"
-
-        def _has_knock_over_handler(card_id: str) -> bool:
-            """True iff the card has a CATS_KNOCK_OVER REACT interceptor registered.
-
-            We probe by checking each interceptor sourced from this card with a
-            synthetic CATS_KNOCK_OVER payload — `make_pile_activated`'s filter
-            matches exactly that combination. Avoids importing engine helpers
-            into the hot serialization path.
-            """
-            try:
-                from src.engine.types import Event, EventType
-            except ImportError:
-                return False
-            probe = Event(
-                type=EventType.CATS_KNOCK_OVER,
-                payload={"card_id": card_id},
-                source=card_id,
-            )
-            for ic in (game_state.interceptors or {}).values():
-                if ic.source != card_id:
-                    continue
-                try:
-                    if ic.filter(probe, game_state):
-                        return True
-                except Exception:
-                    continue
-            return False
-
-        def _card_dto(obj_id: str, reveal: bool = True, in_my_pile: bool = False) -> dict:
-            """Serialize one card object to the cats wire shape.
-
-            ``in_my_pile`` is True when the card lives in the viewer's own
-            scoring pile — in that case we compute ``is_activatable`` so the
-            frontend can render a knock-over affordance. Opponent pile cards
-            and hand cards never get this flag.
-            """
-            obj = game_state.objects.get(obj_id)
-            if obj is None:
-                return {
-                    "id": obj_id,
-                    "name": "?",
-                    "value": 0,
-                    "card_type": "Cat",
-                    "tapped": False,
-                }
-            card_def = obj.card_def
-            # Card type label
-            card_type = "Cat"
-            if card_def is not None:
-                try:
-                    from src.engine.types import CardType
-                    types = card_def.characteristics.types
-                    if CardType.CATS_MOOD in types:
-                        card_type = "Mood"
-                    elif CardType.CATS_SNACK in types:
-                        card_type = "Snack"
-                    elif CardType.CATS_TRINKET in types:
-                        card_type = "Trinket"
-                    elif CardType.CATS_COMMANDER in types:
-                        card_type = "Commander"
-                    elif CardType.CATS_CAT in types:
-                        card_type = "Cat"
-                except (ImportError, AttributeError):
-                    pass
-            value = 0
-            category = None
-            text = ""
-            name = obj.name or "?"
-            if card_def is not None:
-                value = int(getattr(card_def, "cats_value", 0) or 0)
-                category = getattr(card_def, "cats_category", None)
-                text = card_def.text or ""
-            if not reveal:
-                # Hide opponent hand cards: opaque "Hidden Cat" placeholder.
-                return {
-                    "id": obj_id,
-                    "name": "Hidden Cat",
-                    "value": 0,
-                    "card_type": "Cat",
-                    "tapped": False,
-                }
-            tapped = bool(getattr(obj.state, "tapped", False)) if obj.state else False
-            dto: dict = {
-                "id": obj_id,
-                "name": name,
-                "value": value,
-                "category": category,
-                "card_type": card_type,
-                "text": text,
-                "tapped": tapped,
-            }
-            if in_my_pile:
-                # is_activatable: pile card, owned by viewer, untapped, has a
-                # registered CATS_KNOCK_OVER handler. The first three are
-                # already implied by the call site; we add the handler check.
-                dto["is_activatable"] = (not tapped) and _has_knock_over_handler(obj_id)
-            return dto
-
-        def _pile_dto(piles_map: dict, pile_key: str, *, in_my_pile: bool = False) -> list[dict]:
-            ids = piles_map.get(pile_key, []) if piles_map else []
-            return [_card_dto(oid, reveal=True, in_my_pile=in_my_pile) for oid in ids]
-
-        def _player_state(pid: str, reveal_hand: bool, *, is_viewer: bool) -> dict:
-            hand_zone = game_state.zones.get(f"HAND_{pid}")
-            hand_ids = list(hand_zone.objects) if hand_zone else []
-            piles_map = (getattr(game_state, "cats_piles", {}) or {}).get(pid, {})
-            commanders = getattr(game_state, "cats_commanders", {}) or {}
-            cmd_id = commanders.get(pid)
-            return {
-                "hand": [_card_dto(cid, reveal=reveal_hand) for cid in hand_ids],
-                "hand_size": len(hand_ids),
-                "piles": {
-                    "territory": _pile_dto(piles_map, "pile_territory", in_my_pile=is_viewer),
-                    "nap": _pile_dto(piles_map, "pile_nap", in_my_pile=is_viewer),
-                    "snack": _pile_dto(piles_map, "pile_snack", in_my_pile=is_viewer),
-                    "attention": _pile_dto(piles_map, "pile_attention", in_my_pile=is_viewer),
-                },
-                "commander": _card_dto(cmd_id, reveal=True) if cmd_id else None,
-            }
-
-        # Resolve viewer + opponent ids
-        all_pids = list(game_state.players.keys())
-        if viewer_id and viewer_id in all_pids:
-            me_id = viewer_id
-            opp_id = next((p for p in all_pids if p != viewer_id), None)
-        else:
-            me_id = all_pids[0] if all_pids else None
-            opp_id = all_pids[1] if len(all_pids) > 1 else None
-
-        # Phase: derive a label from trick state.
-        trick = getattr(game_state, "cats_current_trick", None) or {}
-        winner_id = trick.get("winner")
-        if winner_id is not None:
-            phase = "claim"
-        elif trick.get("counter_card"):
-            phase = "resolve"
-        elif trick.get("pounce_card"):
-            phase = "counter_pounce"
-        else:
-            phase = "pounce"
-
-        lead_id = getattr(game_state, "cats_lead_player", None)
-
-        # Installed rule name (Sleek/Fluffy/Scrappy/Sneaky), if any
-        installed_rule_name = None
-        rule_fn = trick.get("installed_rule") or getattr(game_state, "cats_current_rule", None)
-        if rule_fn is not None:
-            try:
-                from src.engine.cats import CATS_CATEGORY_RULES
-                for cat_name, fn in CATS_CATEGORY_RULES.items():
-                    if fn is rule_fn:
-                        installed_rule_name = cat_name
-                        break
-            except Exception:
-                pass
-
-        current_trick = {
-            "pounce_card": _card_dto(trick.get("pounce_card"), reveal=True) if trick.get("pounce_card") else None,
-            "counter_card": _card_dto(trick.get("counter_card"), reveal=True) if trick.get("counter_card") else None,
-            "winner": _seat(winner_id),
-            "installed_rule": installed_rule_name,
-        }
-
-        # Final scores when game ends.
-        final_scores = None
-        if getattr(game_state, "cats_game_over", False):
-            scores = getattr(game_state, "cats_final_scores", {}) or {}
-            if me_id and opp_id:
-                me_score = scores.get(me_id) or {}
-                opp_score = scores.get(opp_id) or {}
-                def _score_dto(s: dict) -> dict:
-                    return {
-                        "territory": int(s.get("territory", 0) or 0),
-                        "nap": int(s.get("nap", 0) or 0),
-                        "snack": int(s.get("snack", 0) or 0),
-                        "attention": int(s.get("attention", 0) or 0),
-                        "total": int(s.get("total", 0) or 0),
-                    }
-                final_scores = {
-                    "me": _score_dto(me_score),
-                    "opponent": _score_dto(opp_score),
-                }
-
-        result: dict = {
-            "round_number": int(getattr(game_state, "cats_round_number", 1) or 1),
-            "phase": phase,
-            "lead_player": _seat(lead_id) or "me",
-            "current_trick": current_trick,
-            "player": _player_state(me_id, reveal_hand=True, is_viewer=True) if me_id else None,
-            "opponent": _player_state(opp_id, reveal_hand=False, is_viewer=False) if opp_id else None,
-            "game_over": bool(getattr(game_state, "cats_game_over", False)),
-        }
-        if final_scores is not None:
-            result["final_scores"] = final_scores
-        return result
-
-    def _serialize_clankers_state(self, game_state, viewer_id: Optional[str]) -> dict:
-        """Serialize the clankers engine state for the client.
-
-        Returns a per-player view of workshop integrity, compute / scrap
-        pools, hand / library / scrap-heap sizes, the assembly floor with
-        each chassis + its attached parts + effective P/I, plus the active
-        phase + turn number + deathclock flag.
-
-        Hidden info: opponent hand cards are surfaced as count-only stubs
-        (id + "Hidden" placeholder); the viewer's own hand is revealed.
-        """
-        from src.engine.types import CardType, ZoneType
-        from src.engine.clankers import (
-            compute_effective_power, compute_effective_integrity,
-        )
-
-        all_pids = list(game_state.players.keys())
-
-        def _is_type(obj, type_name: str) -> bool:
-            if obj is None or obj.characteristics is None:
-                return False
-            target = getattr(CardType, type_name, None)
-            if target is None:
-                return False
-            return target in (obj.characteristics.types or set())
-
-        def _part_dto(part_id: str) -> dict:
-            obj = game_state.objects.get(part_id)
-            if obj is None:
-                return {"id": part_id, "name": "?", "kind": "Unknown"}
-            kind = "Weapon" if _is_type(obj, "CLANKERS_WEAPON") else (
-                "Add-On" if _is_type(obj, "CLANKERS_ADD_ON") else "Part"
-            )
-            card_def = obj.card_def
-            return {
-                "id": part_id,
-                "name": obj.name or "?",
-                "kind": kind,
-                "power_bonus": int(getattr(card_def, "power_bonus", 0) or 0) if card_def else 0,
-                "integrity_bonus": int(getattr(card_def, "integrity_bonus", 0) or 0) if card_def else 0,
-                "armor_value": getattr(card_def, "armor_value", None) if card_def else None,
-                "tapped": bool(getattr(obj.state, "tapped", False)) if obj.state else False,
-                "text": (card_def.text if card_def else "") or "",
-            }
-
-        def _chassis_dto(chassis_id: str) -> dict:
-            obj = game_state.objects.get(chassis_id)
-            if obj is None:
-                return {"id": chassis_id, "name": "?", "attached_parts": []}
-            card_def = obj.card_def
-            try:
-                eff_p = compute_effective_power(game_state, chassis_id)
-            except Exception:
-                eff_p = int(getattr(card_def, "power", 0) or 0) if card_def else 0
-            try:
-                eff_i = compute_effective_integrity(game_state, chassis_id)
-            except Exception:
-                eff_i = int(getattr(card_def, "integrity", 0) or 0) if card_def else 0
-            attached = [_part_dto(pid) for pid in (obj.state.attachments or [])]
-            damage = int(getattr(obj.state, "damage_marked", 0) or 0)
-            return {
-                "id": chassis_id,
-                "name": obj.name or "?",
-                "base_power": int(getattr(card_def, "power", 0) or 0) if card_def else 0,
-                "base_integrity": int(getattr(card_def, "integrity", 0) or 0) if card_def else 0,
-                "effective_power": eff_p,
-                "effective_integrity": eff_i,
-                "damage": damage,
-                "tapped": bool(getattr(obj.state, "tapped", False)) if obj.state else False,
-                "weapon_slots": int(getattr(card_def, "weapon_slots", 2) or 0) if card_def else 0,
-                "add_on_slots": int(getattr(card_def, "add_on_slots", 2) or 0) if card_def else 0,
-                "attached_parts": attached,
-                "controller": obj.controller,
-                "text": (card_def.text if card_def else "") or "",
-            }
-
-        def _solo_part_dto(part_id: str) -> dict:
-            """A weapon / add-on on the floor with no host. Render as a 1/1
-            standalone unit per design §4."""
-            obj = game_state.objects.get(part_id)
-            if obj is None:
-                return {"id": part_id, "name": "?", "attached_parts": []}
-            base = _part_dto(part_id)
-            try:
-                eff_p = compute_effective_power(game_state, part_id)
-            except Exception:
-                eff_p = 1
-            try:
-                eff_i = compute_effective_integrity(game_state, part_id)
-            except Exception:
-                eff_i = 1
-            base.update({
-                "effective_power": eff_p,
-                "effective_integrity": eff_i,
-                "is_solo": True,
-                "controller": obj.controller,
-            })
-            return base
-
-        def _hand_dto(pid: str, *, reveal: bool) -> list[dict]:
-            hand_zone = game_state.zones.get(f"hand_{pid}")
-            ids = list(hand_zone.objects) if hand_zone else []
-            out: list[dict] = []
-            for cid in ids:
-                if not reveal:
-                    out.append({"id": cid, "name": "Hidden", "hidden": True})
-                    continue
-                obj = game_state.objects.get(cid)
-                if obj is None:
-                    out.append({"id": cid, "name": "?", "hidden": False})
-                    continue
-                card_def = obj.card_def
-                # Infer card type label.
-                kind = "Unknown"
-                if obj.characteristics is not None:
-                    types = obj.characteristics.types or set()
-                    if CardType.CLANKERS_CHASSIS in types:
-                        kind = "Chassis"
-                    elif CardType.CLANKERS_WEAPON in types:
-                        kind = "Weapon"
-                    elif CardType.CLANKERS_ADD_ON in types:
-                        kind = "Add-On"
-                    elif CardType.CLANKERS_TRANSIENT in types:
-                        kind = "Transient"
-                    elif CardType.CLANKERS_STRUCTURE in types:
-                        kind = "Structure"
-                    elif CardType.CLANKERS_CORE in types:
-                        kind = "Core"
-                out.append({
-                    "id": cid,
-                    "name": obj.name or "?",
-                    "kind": kind,
-                    "compute_cost": int(getattr(card_def, "compute_cost", 0) or 0) if card_def else 0,
-                    "power": int(getattr(card_def, "power", 0) or 0) if card_def else 0,
-                    "integrity": int(getattr(card_def, "integrity", 0) or 0) if card_def else 0,
-                    "power_bonus": int(getattr(card_def, "power_bonus", 0) or 0) if card_def else 0,
-                    "integrity_bonus": int(getattr(card_def, "integrity_bonus", 0) or 0) if card_def else 0,
-                    "weapon_slots": int(getattr(card_def, "weapon_slots", 0) or 0) if card_def else 0,
-                    "add_on_slots": int(getattr(card_def, "add_on_slots", 0) or 0) if card_def else 0,
-                    "armor_value": getattr(card_def, "armor_value", None) if card_def else None,
-                    "text": (card_def.text if card_def else "") or "",
-                    "hidden": False,
-                })
-            return out
-
-        def _floor_dto(pid: str) -> dict:
-            """Return chassis+attachments and solo parts for this player."""
-            floor_zone = game_state.zones.get(f"clankers_assembly_floor_{pid}")
-            ids = list(floor_zone.objects) if floor_zone else []
-            chassis: list[dict] = []
-            solo_parts: list[dict] = []
-            for oid in ids:
-                obj = game_state.objects.get(oid)
-                if obj is None or obj.card_def is None:
-                    continue
-                if _is_type(obj, "CLANKERS_CHASSIS"):
-                    chassis.append(_chassis_dto(oid))
-                elif _is_type(obj, "CLANKERS_WEAPON") or _is_type(obj, "CLANKERS_ADD_ON"):
-                    # Solo (unattached) parts live on the floor too.
-                    if obj.state.attached_to is None:
-                        solo_parts.append(_solo_part_dto(oid))
-            return {"chassis": chassis, "solo_parts": solo_parts}
-
-        def _core_dto(pid: str) -> Optional[dict]:
-            cores = getattr(game_state, "clankers_cores", {}) or {}
-            core_id = cores.get(pid)
-            if not core_id:
-                return None
-            obj = game_state.objects.get(core_id)
-            if obj is None:
-                return None
-            return {
-                "id": core_id,
-                "name": obj.name or "?",
-                "text": (obj.card_def.text if obj.card_def else "") or "",
-            }
-
-        def _player_state(pid: str, *, is_viewer: bool) -> dict:
-            workshop_dict = getattr(game_state, "clankers_workshop_integrity", {}) or {}
-            compute_dict = getattr(game_state, "clankers_compute_pool", {}) or {}
-            compute_cap_dict = getattr(game_state, "clankers_compute_cap", {}) or {}
-            scrap_dict = getattr(game_state, "clankers_scrap_pool", {}) or {}
-            structures_dict = getattr(game_state, "clankers_structures", {}) or {}
-
-            hand_zone = game_state.zones.get(f"hand_{pid}")
-            hand_ids = list(hand_zone.objects) if hand_zone else []
-            library_zone = game_state.zones.get(f"library_{pid}")
-            library_size = len(library_zone.objects) if library_zone else 0
-            scrap_zone = game_state.zones.get(f"clankers_scrap_heap_{pid}")
-            scrap_heap_size = len(scrap_zone.objects) if scrap_zone else 0
-
-            return {
-                "workshop_integrity": int(workshop_dict.get(pid, 0) or 0),
-                "compute_pool": int(compute_dict.get(pid, 0) or 0),
-                "compute_cap": int(compute_cap_dict.get(pid, 10) or 10),
-                "scrap_pool": int(scrap_dict.get(pid, 0) or 0),
-                "hand": _hand_dto(pid, reveal=is_viewer),
-                "hand_size": len(hand_ids),
-                "library_size": library_size,
-                "scrap_heap_size": scrap_heap_size,
-                "floor": _floor_dto(pid),
-                "structures": [
-                    _part_dto(sid) for sid in (structures_dict.get(pid, []) or [])
-                ],
-                "core": _core_dto(pid),
-            }
-
-        if viewer_id and viewer_id in all_pids:
-            me_id = viewer_id
-            opp_id = next((p for p in all_pids if p != viewer_id), None)
-        else:
-            me_id = all_pids[0] if all_pids else None
-            opp_id = all_pids[1] if len(all_pids) > 1 else None
-
-        tm = self.game.turn_manager
-        turn_number = int(getattr(tm, "turn_number", 0) or 0)
-        active_player_id = getattr(game_state, "active_player", None)
-        phase = getattr(game_state, "clankers_current_phase", None)
-
-        result: dict = {
-            "turn_number": turn_number,
-            "phase": phase,
-            "active_player": "me" if active_player_id == me_id else (
-                "opponent" if active_player_id == opp_id else None
-            ),
-            "active_player_id": active_player_id,
-            "first_turn": bool(getattr(game_state, "clankers_first_turn", False)),
-            "deathclock_active": bool(getattr(game_state, "clankers_containment_failure", False)),
-            "deathclock_turn": int(getattr(game_state, "clankers_containment_turn", 0) or 0),
-            "player": _player_state(me_id, is_viewer=True) if me_id else None,
-            "opponent": _player_state(opp_id, is_viewer=False) if opp_id else None,
-        }
-        return result
 
     def _record_frame(self, action: Optional[dict]) -> None:
         """Record a replay frame."""
@@ -3077,15 +2588,6 @@ class SessionManager:
         async with self._lock:
             session_id = generate_id()
             game = Game(mode=game_mode)
-
-            # Live-game toggle (CR 603.2): MTG matches with at least one human
-            # disable the auto-resolve fast path so triggered abilities go on
-            # the stack and players get a priority window to respond. Tests
-            # leave the default (True) so legacy assertions about inline ETB
-            # firing keep working. Bot-vs-bot MTG also stays on auto-resolve
-            # because there's no human to use the response window.
-            if game_mode == "mtg" and mode in ("human_vs_bot", "human_vs_human"):
-                game.state.options.auto_resolve_triggers = False
 
             session = GameSession(
                 id=session_id,

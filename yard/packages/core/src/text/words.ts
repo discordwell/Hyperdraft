@@ -6,7 +6,8 @@
 // The case track's and the risk resource's own words (steps, symbols, the spend, Drunk) are their mechanic's, and move
 // with it behind the mechanic contract (X4).
 
-import type { PassPay } from "../content.ts";
+import type { Answer, PassPay } from "../content.ts";
+import type { Sym } from "../symbols.ts";
 import type { Game } from "../rules.ts";
 
 export type Words = {
@@ -22,6 +23,8 @@ export type Words = {
   readonly fightWon: string;
   /** The log's line as one is won by fighting through, the second way's other end (rule 181). */
   readonly fightPassed: string;
+  /** A fight that ended and pays nothing (`getOut`, or a rival who got there first). */
+  readonly fightUnpaid?: string;
   /** Winning one by clearing the room, as a verb and after "the fight is": "win", "won" (X4c; the first game: "pass", "passed"). */
   readonly pass: string;
   readonly passed: string;
@@ -163,6 +166,12 @@ export type Words = {
    * what reached health, as before.
    */
   readonly hitOnce?: true;
+  /**
+   * What a fight is called in rules text, a noun: "2 cards Exhausted this fight", "At the start of each fight, draw 2
+   * cards.". A game that gives it also has a trigger held to one turn said as a person says it, "At the start of turn 3",
+   * and turn 1 as the start of the fight. Absent: "encounter", and "At the start of your turn, if it is turn 3".
+   */
+  readonly encounter?: string;
   /** The run's money, as a noun after its count: "22 gold". Absent: "gold" (ask beast T4-money-words: prize money). */
   readonly money?: string;
   /**
@@ -314,6 +323,14 @@ export const relicWord = (w: Pick<Words, "relic">): string => w.relic ?? "relic"
 /** The run's money by the game's word for it (Words.money). */
 export const moneyWord = (w: Pick<Words, "money">): string => w.money ?? "gold";
 
+/** What you pitch or pay to stop an action (engine/answer.ts), as a thing: "a key", "lips", "10 gold". */
+export const answerThing = (a: { readonly symbol?: Sym | null; readonly gold?: number | null }, w: Pick<Words, "money">): string =>
+  a.symbol == null ? `${a.gold} ${moneyWord(w)}` : a.symbol === "lips" ? "lips" : `a ${a.symbol}`;
+
+/** The same as an action's words end on it: "a key stops it", "10 gold stops it, 5 more each time". */
+export const answerSays = (a: Answer, w: Pick<Words, "money">): string =>
+  `${answerThing(a, w)} ${"symbol" in a && a.symbol === "lips" ? "stop" : "stops"} it${"gold" in a && a.more > 0 ? `, ${a.more} more each time` : ""}`;
+
 /**
  * A stop's pay said with no money where it pays none (ask beast T4-zero-pay, 2026-12-13): a fight's pay lists its money
  * first ("0 prize money, a trophy and a card"), and a stop that pays no money says none in any money word ("a trophy
@@ -336,6 +353,9 @@ export const passSaid = (pay: PassPay, w: Pick<Words, "money" | "health" | "hero
 
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";
+
+/** What the game calls a fight, mid-sentence (Words.encounter). */
+export const encounterWord = (w: Words): string => w.encounter ?? "encounter";
 
 /** A figure's health by the game's word for it, mid-sentence (Words.health). */
 export const healthWord = (w: Pick<Words, "health">): string => w.health ?? "HP";

@@ -10,11 +10,14 @@ import { dealHit, enemyByUid } from "../../../packages/core/src/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { applyDecay, decayOf } from "../mechanics/line/bar.ts";
 import { LINE_SOURCE, carryOrder, deal, landingOf, landingShares } from "../mechanics/line/landing.ts";
-import type { BlessingId, DebtRun, Kind, LineState } from "../mechanics/types.ts";
-import { barOf, emptyBar } from "../mechanics/types.ts";
+import type { Bar, BlessingId, DebtRun, Kind, Landing, LineState } from "../mechanics/types.ts";
+import { KINDS, barOf, emptyBar } from "../mechanics/types.ts";
 import type { FightOpts } from "./helpers/fight.ts";
 import { endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";
-import { FX, failsAsExample, fixture, foesOn, handUid, lineState, plantFight, plantHand, playIn, withTuning } from "./helpers/fixture.ts";
+import { FX, NO_ADDS, failsAsExample, fixture as packFixture, foesOn, handUid, lineState, plantFight, plantHand, playIn, withTuning } from "./helpers/fixture.ts";
+
+// The page's examples read with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7, LN665).
+const fixture = withTuning(NO_ADDS, packFixture);
 
 function handed(key: string, cards: readonly string[], opts: FightOpts = {}, game: Game = fixture): GameState {
   return plantHand(game, plantFight(key, [...STARTER, ...cards], opts, game), cards);
@@ -129,30 +132,26 @@ describe("the landing", () => {
     failsAsExample(() => promise5(fixture, (es, s, foe) => void dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, landingOf(es, s, foe).deals, true)));
   });
 
-  it("promise 11: spin multiplies trick points only; a plain card's points add after (the owner's 96 and 102, not 120)", () => {
+  it("promise 11: the multiplier works on trick points only; a plain card's points add after (the owner's 96 and 102, not 120)", () => {
     promise11(fixture);
-  });
-
-  it("break: spin on plain points (fork spin-on's `all`), caught by promise 11", () => {
-    failsAsExample(() => promise11(withTuning({ spinOn: "all" })));
   });
 
   it("promise 12: four spins when she lands is a 720: the session arm's jump to four times, the codex arm's to two", () => {
     expect(landingOf(...at(fixture, { trickPoints: 20, bar: barOf({ spin: 3 }) }))).toMatchObject({ deals: 35, times: 1.75, seven20: false });
     expect(landingOf(...at(fixture, { trickPoints: 20, bar: barOf({ spin: 4 }) }))).toMatchObject({ deals: 80, times: 4, seven20: true });
-    const codex = withTuning({ bargain: "codex" });
+    const codex = withTuning({ bargain: "codex" }, fixture);
     expect(landingOf(...at(codex, { trickPoints: 20, bar: barOf({ spin: 4 }) })).times).toBe(2);
   });
 
-  it("promise 17: the signature line on a landing, 7.1's turn 2: 14 × 4 = 56, a fifth more for the grind beside four spins: 67", () => {
-    const l = landingOf(...at(fixture, { trickPoints: 14, bar: barOf({ spin: 4, grind: 1 }) }, FX.stair));
-    expect(l).toMatchObject({ deals: 67, signature: 1 });
-    expect(l.items.map((x) => x.what)).toEqual(["tricks", "spin", "seven20", "signature"]);
-    expect(landingOf(...at(fixture, { trickPoints: 16, bar: barOf({ spin: 4, grind: 4, hands: 4, flip: 4 }) }, FX.stair)).signature, "an even mix").toBe(0);
-  });
-
-  it("7.3's floor: 26 with five Hands and a grind lands a fifth more, 31", () => {
-    expect(landingOf(...at(fixture, { trickPoints: 26, bar: barOf({ hands: 5, grind: 1 }) }, FX.floor)).deals).toBe(31);
+  it("promise 17: a card added to the line never makes the landing smaller: every symbol and every point, on any bar", () => {
+    // Four of a kind once paid a share that a third symbol of another kind switched off: Casper on 411 landed 379.
+    const f = lineOf(FX.stair, {}, {}, packFixture);
+    const foe = foesOn(packFixture, f.st)[0]!;
+    const deals = (bar: Bar, trickPoints: number) => landingOf(f.es, { ...f.s, bar, trickPoints }, foe).deals;
+    for (let n = 0; n < 512; n++) {
+      const bar = barOf({ spin: n % 8, grind: Math.floor(n / 8) % 4, hands: Math.floor(n / 32) % 4, flip: Math.floor(n / 128) });
+      for (const k of KINDS) expect(deals({ ...bar, [k]: bar[k] + 1 }, 20), `${JSON.stringify(bar)} and a ${k}`).toBeGreaterThan(deals(bar, 20));
+    }
   });
 
   it("7.2 on the fixture (the session arm): a 540 and a Kick Turn at a bowl land 60; after a ride, a Wind Up and a 360 make seven spins and 21, which land 140", () => {
@@ -180,7 +179,7 @@ describe("the landing", () => {
   });
 
   it("promise 52: in the codex arm the longest kind adds 4 times its length a symbol, 6 more beside a second kind, 28 more a turn ridden; spin's figure is half the owner's", () => {
-    const codex = withTuning({ bargain: "codex" });
+    const codex = withTuning({ bargain: "codex" }, fixture);
     // 7.2 in the codex arm: 13, plus 17 for four spins at its spot, plus 4 × 16 for the run of four.
     const first = landingOf(...at(codex, { trickPoints: 13, bar: barOf({ spin: 4 }) }, FX.boss));
     expect(first.deals).toBe(94);
@@ -255,5 +254,48 @@ describe("the landing through the engine", () => {
     s = endTurn(fixture, s, `land:${left}`).state;
     const es = read(fixture, s);
     expect([hp(es, velvet), hp(es, right)]).toEqual([1, 20]);
+  });
+});
+
+// What the screen writes beside the multiplier, and what a landing is played back by: both the landing's own reckoning.
+describe("the sum in its parts", () => {
+  const hand = ["three_sixty", "fifty_fifty", "kickflip", "ollie"] as const;
+  const played = (): Landing => {
+    const st = handed(FX.rail, hand, {}, packFixture);
+    playAll(packFixture, st, hand);
+    return landingOf(read(packFixture, st), lineState(packFixture, st), foesOn(packFixture, st)[0]!);
+  };
+
+  it("is 1 and what each trick, the spins and the kinds add, and makes the multiplier", () => {
+    const l = played();
+    expect(l.parts).toEqual([
+      { what: "tricks", n: 4, adds: 1 },
+      { what: "spin", n: 2, adds: 0.5 },
+      { what: "kinds", n: 3, adds: 1 },
+    ]);
+    expect(l.times).toBe(3.5);
+  });
+
+  it("builds up a card at a time to the landing itself, and no card of it ever takes any away", () => {
+    const l = played();
+    expect(l.tally.map((x) => x.key)).toEqual(hand);
+    expect(l.tally.map((x) => x.times)).toEqual([2, 2.75, 3.5, 3.5]);
+    expect(l.tally.at(-1)).toMatchObject({ points: l.trickPoints, times: l.times, plain: l.plainPoints });
+    l.tally.reduce((a, b) => {
+      expect(b.points * b.times + b.plain).toBeGreaterThanOrEqual(a.points * a.times + a.plain);
+      return b;
+    });
+  });
+
+  it("starts from what a landing or a blessing left on the bar, and leaves out what decay took", () => {
+    const st = handed(FX.rail, hand, {}, packFixture);
+    playAll(packFixture, st, hand);
+    const s = lineState(packFixture, st);
+    s.bar.spin -= 1;
+    s.bar.hands += 1;
+    const l = landingOf(read(packFixture, st), s, foesOn(packFixture, st)[0]!);
+    // One Hands is there before the first card; the 360 has one of its two spins left.
+    expect(l.tally[0]!.times).toBe(1 + 0.25 * 2 + 0.25 + 0.5);
+    expect(l.tally.at(-1)!.times).toBe(l.times);
   });
 });

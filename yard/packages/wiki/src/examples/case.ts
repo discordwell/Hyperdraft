@@ -28,7 +28,7 @@ export const defeatStep: RunExample = {
     expect({ check: "enemies", are: ["Debtor"] }, { check: "gold", is: 99 }, { check: "case", steps: [[0, 5], "open"] }),
     play("Shift"),
     endTurn("CaseFile", "Snoop", "CaseFileB"),
-    expect({ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "gold", is: 114 }),
+    expect({ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "gold", is: 115 }),
   ],
 };
 
@@ -101,7 +101,7 @@ export const onFillAndSwap: RunExample = {
     // The way out asks 5 (tune-attrition, 2026-12-05); the bull clubs for 11 as turn 3 ends and lifts his lantern again as
     // turn 4 ends, when his stoolie and the last bull come in. Closed on turn 5 before they act, and healed 5 (rule 96).
     endTurn("Shot", "SweetTalk"),
-    expect({ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 5 }, { check: "hp", is: 64 }, { check: "flags", are: [flagId("tuesday_taught")] }),
+    expect({ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 5 }, { check: "hp", is: 61 }, { check: "flags", are: [flagId("tuesday_taught")] }),
     act({ do: "skipCard" }),
     // Learning the marks gave a second card to choose (2026-12-06, BRIEF 5.14: every optional step pays something small).
     act({ do: "skipCard" }),
@@ -314,7 +314,7 @@ export const passedByFighting: RunExample = {
     expect({ check: "enemies", are: ["R4", "R5", "R6"] }, { check: "case", steps: [[0, 4], [0, 3]] }),
     // The second clears the room with no wave left: the case is passed, its steps unfilled, and pays as if cracked (rule 181).
     play("BrawlB"),
-    expect({ check: "ended", result: "victory", way: "passed" }, { check: "turn", is: 1 }, { check: "hp", is: 65 }, { check: "gold", is: 114 }),
+    expect({ check: "ended", result: "victory", way: "passed" }, { check: "turn", is: 1 }, { check: "hp", is: 65 }, { check: "gold", is: 119 }),
   ],
 };
 
@@ -412,7 +412,7 @@ export const hardWaves: RunExample = {
     expect({ check: "turn", is: 1 }, { check: "tell", is: "1 Ragpicker comes in" }),
     endTurn(),
     // It came in at the end of enemy turn 1, and its first intent shows with the others (rule 177).
-    expect({ check: "turn", is: 2 }, { check: "enemies", are: ["Picker", "Second"] }, { check: "intent", actor: "Second", is: "Hook 6" }, { check: "tell", is: "1 Ragpicker and 1 Mugger come in" }),
+    expect({ check: "turn", is: 2 }, { check: "enemies", are: ["Picker", "Second"] }, { check: "intent", actor: "Second", is: "Hook 8" }, { check: "tell", is: "1 Ragpicker and 1 Mugger come in" }),
     endTurn(),
     expect({ check: "turn", is: 3 }, { check: "enemies", are: ["Picker", "Second", "LastPicker", "YardMan"] }, { check: "tell", is: null }),
   ],
@@ -430,7 +430,7 @@ export const lastHp: RunExample = {
     shuffles: [["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"]],
     enemies: { Mugger: 1, Pickpocket: 2 },
   }),
-  script: [expect({ check: "incoming", is: 8 }), endTurn(), expect({ check: "hp", is: 0 }, { check: "screen", is: "lost" })],
+  script: [expect({ check: "incoming", is: 10 }), endTurn(), expect({ check: "hp", is: 0 }, { check: "screen", is: "lost" })],
 };
 
 
@@ -448,17 +448,17 @@ export const startFromFlags: RunExample = {
   title: "A step that starts with symbols on it",
   teaches: [141],
   setup: inCase("the_civic_improvement_ball", { ...ballDeck, flags: [...FIVE_EXHIBITS, flagId("lapel_lamp")], day: 1, act: 3 }),
-  script: [expect({ check: "case", steps: [[4, 6], [0, 4], [0, 4]] })],
+  script: [expect({ check: "case", steps: [[4, 5], [0, 3], [0, 2]] })],
 };
 
-/** Hard in Acts 2 and 3: the case's largest symbol step asks 1 more, so the same start is 4 of 7 (rule 136). */
+/** Hard in Acts 2 and 3: the case's largest symbol step asks 1 more, so the same start is 4 of 6 (rule 136). */
 export const hardLargestStep: RunExample = {
   kind: "run",
   id: "hard-largest-step",
   title: "A case of the last act on Hard",
   teaches: [136],
   setup: inCase("the_civic_improvement_ball", { ...ballDeck, flags: [...FIVE_EXHIBITS, flagId("lapel_lamp")], day: 1, act: 3, difficulty: "hard" }),
-  script: [expect({ check: "case", steps: [[4, 7], [0, 4], [0, 4]] })],
+  script: [expect({ check: "case", steps: [[4, 6], [0, 3], [0, 2]] })],
 };
 
 export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, hitsMoveOn, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, beats, hardWaves, startFromFlags, hardLargestStep];

@@ -15,6 +15,7 @@ import type { Game, GameState, TuningName } from "@yard/core";
 import type { RecorderState } from "@yard/protocol";
 import { SCHEMA, contentHash, continueRetired, gameForRun, migrateSave, tuningOf } from "@yard/core";
 import type { JournalEntry } from "./journal.ts";
+import { SAVE_KEY, SETTINGS_KEY, STORAGE_PREFIX } from "./keys.ts";
 import type { ClientProfile } from "./profile.ts";
 import { NEW_CLIENT_PROFILE, parseProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
@@ -22,13 +23,7 @@ import { savedEnd } from "./past.ts";
 import type { CaseReceipt } from "./receipt.ts";
 import type { Speed } from "../timeline/durations.ts";
 
-/**
- * What every key this client keeps in the browser starts with (the save, the settings, the run log box's: runlog.ts).
- * localStorage is the whole site's, so the site's build refuses two games with one prefix (save-format.json `storage`).
- */
-export const STORAGE_PREFIX = "yard.noir.";
-export const SAVE_KEY = `${STORAGE_PREFIX}save`;
-export const SETTINGS_KEY = `${STORAGE_PREFIX}settings`;
+export { SAVE_KEY, SETTINGS_KEY, STORAGE_PREFIX } from "./keys.ts";
 
 export type KeyValueStore = {
   getItem(key: string): string | null;

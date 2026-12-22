@@ -9,12 +9,12 @@ import type { Past, RunEnd, Streak } from "../../../../shell/src/session/past.ts
 import { DIFFICULTIES, DIFFICULTY_NAME, NO_PAST, runKeptOf, withRun } from "../../../../shell/src/session/past.ts";
 import { firstPast as firstPastOf, storedPast as storedPastOf, writePast as writePastOf } from "../../../../shell/src/session/save.ts";
 import { namespaceOf } from "../../../../shell/src/game.ts";
-import type { KeyValueStore } from "./save.ts";
+import type { KeyValueStore } from "../../../../shell/src/session/save.ts";
 
 export type { Past, RunEnd, Streak };
 export { DIFFICULTIES, NO_PAST, withRun };
 
-/** This game's name in the browser's storage: its keys are `yard.noir.*` (save.ts STORAGE_PREFIX). */
+/** This game's name in the browser's storage: its keys are `yard.noir.*` (keys.ts STORAGE_PREFIX). */
 const NS = namespaceOf("noir");
 
 /** The past stored, or null where none is yet. */

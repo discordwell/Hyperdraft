@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-noir/raw/B/relic.dossier.png",
+ "prompt": "One object for a small game icon, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins. Object: A thick buff file folder tied shut with red cloth tape, so full that the corners of photographs and loose sheets poke out of its edges. No letters or numbers anywhere in the picture.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1448,
+ "height": 1086,
+ "mode": "RGBA",
+ "sha256": "e5936a4b72b9d5ab4ec4a2a6970a9658fc4d0f6aeed1b215d689a4a007a32ebd",
+ "generation_id": "7544fe48-b5f2-4c8f-8d2c-073ceb70bd2e",
+ "session_rollout": "~/.codex/sessions/2026/12/21/rollout-2026-12-21T23-35-28-01a29c76-4c46-7180-a74a-9a93d596e8dd.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a29c76-4c46-7180-a74a-9a93d596e8dd/exec-64d2294f-38d5-4c69-b76b-de04f8efbc3f.png",
+ "wall_seconds": 97.5,
+ "tool_seconds": 54.0
+}

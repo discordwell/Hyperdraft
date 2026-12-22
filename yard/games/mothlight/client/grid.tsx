@@ -79,13 +79,14 @@ export function mapGlyphs(): Readonly<Record<string, string>> {
 
 export function Crossings({ layer }: { readonly layer: RunLayer<Cell> }) {
   return (
-    <div data-region="grid" className="row" style={{ justifyContent: "center", gap: 14, maxWidth: 950, flexWrap: "wrap" }}>
+    <div data-region="grid" className="things" data-of="stop">
       {layer.open.map(({ key, place }) => (
-        <ActionButton key={key} actionKey={key} moveOn={place.kind === "fight" ? "dig" : undefined} control={`cell-${place.col}`}
-          style={{ width: 216, minHeight: 155, padding: 14, display: "flex", flexDirection: "column", gap: 12, textTransform: "none" }}>
-          <Glyph name={place.glyph} size={34} />
-          <strong>{place.tip.title}</strong>
-          <span style={{ fontSize: 16, lineHeight: 1.3 }}>{place.tip.line}</span>
+        <ActionButton key={key} actionKey={key} className="thing" moveOn={place.kind === "fight" ? "dig" : undefined} control={`cell-${place.col}`}>
+          <span className="stop-mark" aria-hidden="true"><Glyph name={place.glyph} size={52} style={{ width: "46%", height: "46%" }} /></span>
+          <span className="thing-words">
+            <b>{place.tip.title}</b>
+            <span className="rule">{place.tip.line}</span>
+          </span>
         </ActionButton>
       ))}
     </div>

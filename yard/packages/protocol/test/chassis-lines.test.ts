@@ -326,15 +326,16 @@ describe("the lead board's days ahead and its harder lead, in the game's words (
   const lead = (title: string, harder: boolean, redPencil: boolean) => ({ lead: title, title, text: "", hints: [], routes: [], lastDay: 4, reward: "15 gold.", pays: [], cold: "it goes cold.", goesCold: { cold: "day" }, redPencil, soured: false, sameCase: [], pushedOutNext: false, ...(harder ? { harder: true } : {}) });
   const board = (words: Partial<Words>): Observation => {
     const o = fight(words);
-    const screen = { view: "board", leads: [lead("The Quiet Yard", true, false), lead("Big Sal", true, true), lead("The Docks", false, false)], offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, restHeals: 0, mustFollow: null, noDaysOff: true, ahead: { day: 1, lastDay: 9, days: [{ day: 5, kind: "midpoint", name: "The Docks" }, { day: 9, kind: "boss", name: "The Ragman" }] } };
+    const screen = { view: "board", leads: [lead("The Quiet Yard", true, false), lead("Big Sal", true, true), lead("The Docks", false, false)], offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, restHeals: 0, mustFollow: null, noDaysOff: true, ahead: { day: 1, lastDay: 9, days: [{ day: 5, kind: "midpoint", name: "The Docks" }, { day: 9, kind: "boss", name: "The Ragman" }], people: { boss: { case: "big_sals_office", title: "The Ragman", who: { enemy: "ragman", name: "Coal Boots" }, day: 9 }, midpoint: { case: "the_docks", title: "The Docks", who: null, day: 5 } } } };
     return { ...o, legal: [], screen } as never;
   };
   it("says what lies ahead and marks a lead to a harder fight where the game words them, and nothing new where it does not", () => {
     const said = renderObservation(board({ ahead: "Ahead", harderMark: "harder" }));
     expect(said).toContain("  Ahead: day 5, The Docks; day 9, The Ragman (the act's boss).");
+    expect(said).toContain("  The act ends with The Ragman, with Coal Boots. On day 5: The Docks.");
     expect(said).toContain("  The Quiet Yard (harder)");
     expect(said).toContain("  Big Sal (elite)");
-    const plain = renderObservation(board({}));
+    const plain = renderObservation(board({ ahead: undefined, harderMark: undefined } as never));
     expect(plain).not.toContain("Ahead:");
     expect(plain).not.toContain("(harder)");
   });
