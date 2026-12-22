@@ -31,11 +31,12 @@ import { blessingsHeld, debtsOwed } from "../state.ts";
 import type { Bar, HitFlag, LineCard, LineFoeEv, LineState } from "../types.ts";
 import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
+import { collect } from "./park.ts";
 
 // ---- the foes' statuses ------------------------------------------------------------------------------------------------
 
 /** The foes' statuses the line puts on, by id. Each is a `hitBonus`: the stacks are what a hit of that foe adds. */
-export const FOE_STATUS = { strongbox: "strongbox", lantern: "lantern", oath: "oath", cue: "cue", yanked: "yanked", upLate: "up_late" } as const;
+export const FOE_STATUS = { strongbox: "strongbox", lantern: "lantern", oath: "oath", cue: "cue", yanked: "yanked", upLate: "up_late", interest: "interest" } as const;
 export type FoeStatus = (typeof FOE_STATUS)[keyof typeof FOE_STATUS];
 
 /** Coin the strongbox takes for each stack it gives (round 2's 4.1: "1 more for each 5 coin in its strongbox"). */
@@ -57,6 +58,8 @@ export const FOE_STATUSES: StatusTable = [
   // A foe she has yanked off balance (Yank): halved until the line takes it off as her next turn starts. The share is the tuning's (`shakenBps`).
   // Bedtime's count (habits.ts `upLate`).
   { id: FOE_STATUS.upLate, behaviour: "hitBonus", ticks: "never", name: "Up Late", note: "Its hits are harder by this for the turns you have ridden on. Land on it and it goes." },
+  // The Receiver's (park.ts).
+  { id: FOE_STATUS.interest, behaviour: "hitBonus", ticks: "never", name: "Interest", note: "Its hits are harder by this, and it goes up every turn." },
   { id: FOE_STATUS.yanked, behaviour: "dealsLess", ticks: "never", name: "Yanked", note: "Its hits deal half until your next turn." },
 ];
 
@@ -85,6 +88,7 @@ const SAID_BY: Readonly<Partial<Record<LineFoeEv | HitFlag, readonly PartyId[]>>
   cue: ["troupe"],
   loot: ["conscripts", "privateers"],
   oath: ["turncoats"],
+  collect: ["collectors"],
   "due-spin": ["collectors"],
   "due-grind": ["collectors"],
   "due-hands": ["collectors"],
@@ -128,6 +132,8 @@ export const FOE_EV = {
   ate: "ate",
   /** Old No's sign went up against a kind; n: the kind's place in `KINDS`. */
   signed: "signed",
+  /** The Receiver took the Block she had left; n: how much. */
+  collected: "collected",
   /** The Pay Wagon paid for those it called; n: the health it paid. */
   wages: "wages",
 } as const;
@@ -199,6 +205,9 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "frame":
         if (by !== null) frame(es, s, by);
         return;
+      case "collect":
+        if (by !== null) collect(es, by);
+        return;
       case "load":
         if (by !== null) load(es, k, by);
         return;
@@ -238,6 +247,8 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         return "next turn a trick of the same kind as the one before it scores nothing";
       case "frame":
         return "if you ride, your best trick scores only when you land on this foe";
+      case "collect":
+        return "takes the Block you have left, and wears it";
       case "load":
         return `takes up to ${n} of your coin into its strongbox: its hits are 1 more for each ${STRONGBOX_PER} it holds`;
       case "wages":

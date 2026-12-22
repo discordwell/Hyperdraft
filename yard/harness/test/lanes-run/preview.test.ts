@@ -3,7 +3,7 @@
 // start ("T7 is not parked"), and the second game's map round, every gate check passing, failed its end on
 // `process.left` and was given a third look-fix round. Now:
 //
-//   - `pnpm yard play` started in a lane runs the server outside every checkout, prints its address and process, and
+//   - `pnpm yard stage-play` started in a lane runs the server outside every checkout, prints its address and process, and
 //     returns: the stage it started in ends, and a second run says the same server is serving;
 //   - a play server on a folder outside the lane, left in it by hand, is named at the stage's end with the command that
 //     stops it, and the stage lands with it serving;
@@ -57,7 +57,7 @@ const stopped = async (pid: number): Promise<void> => {
 };
 
 describe("a play preview", () => {
-  it("`yard play` started in a lane serves from outside every checkout, and the stage it started in ends", async () => {
+  it("`yard stage-play` started in a lane serves from outside every checkout, and the stage it started in ends", async () => {
     const s = laneRepo();
     removed.push(() => s.remove());
     const runs = join(s.root, "runs");
@@ -65,7 +65,7 @@ describe("a play preview", () => {
     expect(startStage(a).ok).toBe(true);
     const gameplay = laneWorktree(s.repo, "probe", "gameplay")!;
     const dir = plantCopy(s.repo, runs);
-    const play = () => spawnSync(process.execPath, [join(YARD, "harness/bin/yard.ts"), "play", "--game", "probe", "--runs", runs, "--repo", s.repo, "--port", "0", "--logs", join(s.root, "logs")], { cwd: join(gameplay, "yard"), encoding: "utf8", timeout: 120_000 });
+    const play = () => spawnSync(process.execPath, [join(YARD, "harness/bin/yard.ts"), "stage-play", "--game", "probe", "--runs", runs, "--repo", s.repo, "--port", "0", "--logs", join(s.root, "logs")], { cwd: join(gameplay, "yard"), encoding: "utf8", timeout: 120_000 });
     const r = play();
     expect(r.status, r.stderr).toBe(0);
     const url = / at (http:\/\/127\.0\.0\.1:\d+\/)/.exec(r.stdout)?.[1];
@@ -100,7 +100,7 @@ describe("a play preview", () => {
     await drive(run, (ok, what) => void (ok || fails.push(what)), () => run.state().stages["T1"]!.status !== "running");
     expect(fails).toEqual([]);
     expect(run.state().stages["T1"]).toMatchObject({ status: "done", round: 1 });
-    expect(readFileSync(join(run.dir, "results", "T1", "r1", "stage-end.log"), "utf8")).toMatch(new RegExp(`process ${server.pid} .* is not the stage's: it runs on\\. \`kill ${server.pid}\` stops it; \`pnpm yard play --game probe\` serves a play copy from outside every lane`));
+    expect(readFileSync(join(run.dir, "results", "T1", "r1", "stage-end.log"), "utf8")).toMatch(new RegExp(`process ${server.pid} .* is not the stage's: it runs on\\. \`kill ${server.pid}\` stops it; \`pnpm yard stage-play --game probe\` serves a play copy from outside every lane`));
     expect(alive(server.pid!)).toBe(true);
     expect(run.journal().filter((r: JournalRow) => r.event === "round" && r.stage === "T1")).toEqual([]);
     await stopped(server.pid!);
@@ -124,7 +124,7 @@ describe("a play preview", () => {
     const own = { pid: 1, command: "node tools/play-server/serve.ts --dir packages/shell/dist/probe", where: "works in the lane", cwd: `${lane}/yard` };
     const copy = { pid: 2, command: "node /x/yard/tools/play-server/serve.ts --dir /repo/.git/yard/play/probe/stop-1", where: "works in the lane", cwd: `${lane}/yard` };
     const other = { pid: 3, command: "node tools/serve-something.ts --dir /elsewhere", where: "works in the lane", cwd: `${lane}/yard` };
-    // `yard play` as it ran before, serving the recorded copy in its own process; with --build it served the lane's tree.
+    // `yard stage-play` as it ran before, serving the recorded copy in its own process; with --build it served the lane's tree.
     const before = { pid: 4, command: "node harness/bin/yard.ts play --game probe --port 4876", where: "works in the lane", cwd: `${lane}/yard` };
     const built = { pid: 5, command: "node harness/bin/yard.ts play --game probe --build", where: "works in the lane", cwd: `${lane}/yard` };
     expect([own, copy, other, before, built].map((p) => previewOutside(p, [lane]))).toEqual([null, "/repo/.git/yard/play/probe/stop-1", null, "the stop's recorded play copy", null]);

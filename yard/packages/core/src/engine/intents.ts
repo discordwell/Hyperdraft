@@ -13,7 +13,7 @@ import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
 import { fixTold, tossCoins } from "./waves.ts";
 import { opsIn, progressSteps } from "../query.ts";
 import { hasStatic } from "./triggers.ts";
-import { mechHidesIntent } from "../mechanic.ts";
+import { mechFoeMove, mechHidesIntent } from "../mechanic.ts";
 
 /** The built-in Hesitate action (rule 57): does nothing. */
 export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate", effect: [] };
@@ -131,7 +131,8 @@ export function stillToCome(es: EncSim, actor: ActorRef, pattern: PatternDef, fr
 
 function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ShownIntent {
   const picked = nextAction(es, actor, pattern, cursor, turn);
-  const intent: ShownIntent = { action: effectiveAction(es, actor, picked), hesitate: false };
+  const own = effectiveAction(es, actor, picked);
+  const intent: ShownIntent = { action: actor.actor === "enemy" ? mechFoeMove(es, actor.uid, own) : own, hesitate: false };
   es.log.emit({ e: "intent", actor: actor.actor === "scene" ? null : actor.uid, action: intent.action, hesitate: false });
   return intent;
 }

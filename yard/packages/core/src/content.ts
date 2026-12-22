@@ -58,9 +58,9 @@ type CardCommon = {
    * must hold, as Junk that `leaves: "never"` stays. Ask beast T7-keep-answer, 2026-12-12 (ledger LN153: a means every
    * deck holds from the first fight to deal with a thing past its nerve; the shop offered to take that card out). A copy
    * beside another may go (beast T5 r5, LN255: kept by kind, six of the starter's ten could never leave, and the remover
-   * thinned only the four cards left). Absent: the shop may take it.
+   * thinned only the four cards left). "every": it takes no copy of it (delve's bodies, 2026-12-22). Absent: the shop may take it.
    */
-  readonly kept?: true;
+  readonly kept?: true | "every";
   /**
    * A basic card, which a module's setting adds to the deck and takes out of it, free, between fights (mechanic.ts
    * `Settings`; ask T3-settings, LN2030: pelagic's basic sources). The shop's paid removal never offers it and the
@@ -151,7 +151,7 @@ export type RelicDef = {
    */
   readonly mech?: Json;
   /**
-   * Max HP the relic adds as it is given, with the HP to match (pelagic's Mussel Shell, "+6 most health"; the T4 fixer,
+   * Max HP the relic adds as it is given, with the HP to match, or takes where it is below 0, HP over the new most lost (pelagic's Mussel Shell, "+6 most health"; the T4 fixer,
    * 2026-12-19: no rule of core raised a run's max HP, so the relic was worded and priced and did nothing). Absent: none.
    */
   readonly maxHp?: number;
@@ -160,7 +160,18 @@ export type RelicDef = {
    * the T4 fixer, 2026-12-19: each boss gave either boss's keepsake). Absent: every act.
    */
   readonly acts?: readonly ActNo[];
+  /** Where it comes from, for one that is not dealt at every stash, shop and fight its rarity is. Absent: dealt anywhere. */
+  readonly place?: RelicPlace;
 };
+
+/**
+ * The place a relic comes from (run/rewards.ts):
+ * - `case`: the relic choice of these fights always has it, until the run holds it; `too`: it is dealt anywhere as well;
+ * - `prize`: one of a prize stop's relics is always from those that say so;
+ * - `none`: nothing gives it any more, and a run that holds it keeps it.
+ * A place with nothing left to give deals an ordinary relic.
+ */
+export type RelicPlace = { readonly at: "case"; readonly cases: readonly CaseId[]; readonly too?: true } | { readonly at: "prize" } | { readonly at: "none" };
 
 // ---------------------------------------------------------------------------
 // Enemies and Scenes (rules 46-63, 139)
@@ -818,6 +829,8 @@ export type SecondShelf = {
 export type FenceDef = {
   readonly cards: number;
   readonly relics: number;
+  /** How many of them are always relics only the shop sells (rarity `fence`), while any is left to sell; the others are then never one. Absent: any relic may be any. */
+  readonly ownRelics?: number;
   readonly halfPrice: number;
   readonly secondShelf?: SecondShelf;
   readonly stays?: "open";
@@ -835,6 +848,11 @@ export type FenceDef = {
    */
   readonly fixed?: number;
   readonly fixedMarkup?: Bps;
+  /**
+   * How many of the first shelf's `cards`, its first slots, are attacks; absent, none is asked for (a
+   * player's run of a game, 2026-12-22: his first two shops sold no card that hits).
+   */
+  readonly attacks?: number;
   /**
    * The offer odds (`offerOdds`) the first shelf's rarities are rolled at; absent, a normal fight's (only-skating's shop
    * sells at a hard fight's odds, its mechanic synthesis 2.11).
@@ -1241,8 +1259,8 @@ export type MapRules = {
   readonly opens?: "fork";
   /**
    * The acts' side roads (only-skating's undercity, the owner, 2026-12-22): each a line of stops of its own beside the
-   * page's rows, right of them all, entered from the last stop of the row before it and coming out on the last stop of the
-   * row after it. Its kinds are its own (weight 0, so the page never draws them), and the page's widths, spacing and
+   * page's rows, right of them all, entered from the last stop of the row before it (or from every one: `Detour.mouths`)
+   * and coming out on the last stop of the row after it. Its kinds are its own (weight 0, so the page never draws them), and the page's widths, spacing and
    * counts do not read it: the page beside it is the same page with it or without it.
    */
   readonly detours?: readonly Detour[];
@@ -1251,9 +1269,10 @@ export type MapRules = {
 /**
  * A side road of an act (`MapRules.detours`): the row its first stop stands on, from 1 (rows count from 0), and the kind
  * of each of its stops in order. `ways`: the places in `road` (from 0) with a way out to the page's next row too, beside
- * the road's own next stop, so a player may leave before its end.
+ * the road's own next stop, so a player may leave before its end. `mouths`: "row", every stop of the row before it leads
+ * down to it, so no route passes by without the choice; absent, that row's last stop alone.
  */
-export type Detour = { readonly act: ActNo; readonly from: number; readonly road: NonEmpty<StopKind>; readonly ways?: readonly number[] };
+export type Detour = { readonly act: ActNo; readonly from: number; readonly road: NonEmpty<StopKind>; readonly ways?: readonly number[]; readonly mouths?: "row" };
 
 /**
  * A kind's count on an act's map (`MapRules.counts`): at least `least` stops of it and at most `most`, each reached from
@@ -1359,6 +1378,13 @@ export type Content = {
    * `narrated` is, and the hero's own words are drawn under his name.
    */
   readonly narration?: "marked";
+  /**
+   * The deal the run plays under, by its id (deals.ts): set by the deal's own tuning and never by a pack, so content with
+   * none hashes as it did before there were deals. A deal's rule reads it by `playsDeal`.
+   */
+  readonly deal?: string;
+  /** The cards and relics a run under this deal is never offered (deals.ts `DealFile.leaves`): no reward, shop shelf, first choice or prize shows them. */
+  readonly notOffered?: readonly string[];
   /**
    * A day of the lead board with one way on and nothing else of the day's own to do (a forced day's one route, rules 120
    * and 132; one lead and no day off; walkBeat alone). `on`: the run goes straight on to that way's fight as the step

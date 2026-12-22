@@ -237,6 +237,9 @@ export const encounterTag = (id: string): string => `case:${id}`;
  */
 export const INTRO_TAG = "intro";
 
+/** The tag of a frame drawn with the game's deals laid out, as for a player who has won on Hard (engine.ts `DealTable`). */
+export const DEALS_TAG = "deals";
+
 /**
  * `intro-screen:<n>`: on a frame tagged `intro`, the screen of an introduction of screens drawn, from 1 (absent: the
  * first). A game scripts one frame of each screen, in order (asks T2-intro-pictures).

@@ -67,6 +67,17 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "drill", says: "Drill at the face to crack every foe, then double it all." },
     { card: "scoring", says: "Start the Cracks with the iron, then double them." },
   ],
+  // Roads only a deal's first morning lays out (deals/; 2026-12-22).
+  edgeonedge: [
+    { card: "hammer", says: "The Hammer hits twice, once more for each edge you lay." },
+    { card: "crowbar", says: "Every extra fire of the Crowbar runs on to the next foe." },
+    { card: "drawedge", says: "Any card fires again and again once it is an edge." },
+  ],
+  doubleshift: [
+    { card: "hail", says: "Twice at every foe, and then twice more." },
+    { card: "hatchet", says: "Two swings, and another for each foe it fells." },
+    { card: "adze", says: "The first fire Undermines, and the second hits harder." },
+  ],
 };
 
 /** How many of `OPENING` the first morning lays out (core `FirstChoice.draw`). */

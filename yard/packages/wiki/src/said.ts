@@ -4,7 +4,7 @@
 // (ask.ts) and the wiki's checks of the registry (harness/checks/wiki/*) read the same sentences. Pure; core's text.
 
 import type { CardDef, EnemyDef, Game, TextCtx } from "@yard/core";
-import { actionText, cardLabel, cardTextAt, modulesOf, relicText, rulesOf, statusTableOf, tierMark, topTier, withVoice, wordsOf } from "@yard/core";
+import { actionText, cardLabel, cardTextAt, hasEnergyPool, mechCardHead, modulesOf, relicText, rulesOf, statusTableOf, tierMark, topTier, withVoice, wordsOf } from "@yard/core";
 import { statusNote } from "@yard/protocol";
 import { hardMove } from "./behaviour.ts";
 import { termsOf } from "./game-terms.ts";
@@ -18,12 +18,27 @@ export type Said = { readonly where: string; readonly ref: Ref | null; readonly 
 /** The text context the wiki renders with: no fight, the card's voice "you". */
 export const wikiVoice = (game: Game): TextCtx => withVoice({ game, combat: null }, "you");
 
-/** A card's words at each tier from 0 to the game's top, each with its name as the screens say it at that tier. */
-export function cardTiers(game: Game, def: CardDef): { readonly tier: number; readonly name: string; readonly text: string }[] {
-  const tc = wikiVoice(game);
-  if (def.type === "junk") return [{ tier: 0, name: def.name, text: cardTextAt(tc, def, 0) }];
-  return Array.from({ length: topTier(game) + 1 }, (_, tier) => ({ tier, name: cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) }), text: cardTextAt(tc, def, tier) }));
+/**
+ * What a card costs and is at a tier, as a page says it beside the card's name: the head its module writes (core
+ * `Mechanic.cardHead`: "1 Glow, 1/1 follower"), else its energy ("costs 1"). Null for Junk, and in a game with no energy
+ * whose module writes none. Regression (2026-12-22, its lead's ask): Pelagic's cards were told without their cost or body,
+ * and where an upgrade changes only the cost ("Glide" and "Glide+") a page said the same words twice.
+ */
+export function cardHead(game: Game, def: CardDef, tier: number): string | null {
+  const own = mechCardHead(game, def, tier);
+  if (own !== null) return own;
+  return hasEnergyPool(game) && def.type !== "junk" ? `costs ${(tier > 0 ? def.upgraded : def.base).cost}` : null;
 }
+
+/** A card's words at each tier from 0 to the game's top, each with its name as the screens say it at that tier and its head (`cardHead`). */
+export function cardTiers(game: Game, def: CardDef): { readonly tier: number; readonly name: string; readonly head: string | null; readonly text: string }[] {
+  const tc = wikiVoice(game);
+  if (def.type === "junk") return [{ tier: 0, name: def.name, head: cardHead(game, def, 0), text: cardTextAt(tc, def, 0) }];
+  return Array.from({ length: topTier(game) + 1 }, (_, tier) => ({ tier, name: cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) }), head: cardHead(game, def, tier), text: cardTextAt(tc, def, tier) }));
+}
+
+/** A tier of a card in one line: "Jab (costs 1): 5 damage." */
+export const cardLine = (t: ReturnType<typeof cardTiers>[number]): string => `${t.name}${t.head === null ? "" : ` (${t.head})`}: ${t.text}`;
 
 /** A foe's moves as its intents say them, a line each; `hard` where Hard's words are others (behaviour.ts `hardMove`). */
 export function foeMoves(game: Game, def: EnemyDef): { readonly name: string; readonly text: string; readonly hard: string | null }[] {
