@@ -40,7 +40,7 @@ import { street } from "./cinema.ts";
 import type { Shown } from "./standing.ts";
 import { Foreground, inkOf, Standing, standsAt } from "./standing.ts";
 import { loadRelief } from "./relief.ts";
-import { bodyState, hasBody, loadBody } from "./body.ts";
+import { bodyState, hasBody, isMade, loadBody } from "./body.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import { SHADE } from "./figure-shade.ts";
 import type { StageScene } from "./scene.ts";
@@ -599,13 +599,13 @@ export class StageApp {
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
       const depth = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing, r.role === "boss" || r.role === "elite") - LYING_BEHIND * s.lie;
       const height = r.height * (inRow(r) ? rowK : 1);
-      const solid = city && r.kind === "fighter" && hasBody(artIdOf(r.id));
+      const solid = city && (r.kind === "fighter" ? hasBody(artIdOf(r.id)) : isMade(paintingFile(r.id, r.role, "idle")));
       const upright = city ? v.stance(r, s, solid ? (file) => bodyState(file) === "ready" : undefined) : null;
       const stance = upright === null || s.lie === 0 ? upright : { ...upright, x: upright.x - height * LYING_SHIFT * s.lie, y: upright.y - height * LYING_THICK * s.lie, sx: upright.sx * (1 - LYING_NARROW * s.lie), turn: upright.turn + s.lie * LYING_TURN };
-      if (solid) v.askBodies((file, feet) => void this.track(loadBody(file, feet)));
+      if (solid) v.askBodies((file, feet) => void this.track(loadBody(file, feet)), r.role);
       // Whoever fights is a 3D body, never a painting (the owner, 2026-12-12: "Just have one and just have it be the 3D one"):
-      // the one made for him (body.ts), or until he has one the cast's (noir-cast.ts). Someone waiting at a door or a window
-      // is still drawn as painted.
+      // the one made for him (body.ts), or until he has one the cast's (noir-cast.ts). Someone who stands by or waits at a
+      // door is a body too once he has one, and is drawn as painted until then.
       const real = stance !== null && stance.art.status === "real";
       const painted = real && (r.kind !== "fighter" || bodyState(stance.file) === "ready");
       // Until his body has come he stands in the dark, a shape of the cast's.

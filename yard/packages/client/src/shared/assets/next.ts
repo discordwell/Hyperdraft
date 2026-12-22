@@ -34,11 +34,12 @@ function face(who: string): string[] {
   return from === null ? [] : [from.key];
 }
 
-/** Someone who stands and waits is drawn from one painting and its relief (stage/cinema.ts), or in code from neither. */
+/** Someone who stands and waits is drawn from one painting and its relief (stage/cinema.ts), and his body where he has one, or in code from neither. */
 function stands(kind: "char" | "person", id: string): string[] {
   const key = kind === "person" ? `person/${id}` : `char/${id}/idle`;
   if (catalogRow(key) === null || !isReal(key)) return [];
-  return [key, kind === "person" ? `relief/person.${id}` : `relief/char.${artIdOf(id)}.idle`];
+  const file = kind === "person" ? `person.${id}` : `char.${artIdOf(id)}.idle`;
+  return [key, `relief/${file}`, ...(MADE.includes(file) ? [`bodies/${file}.bin`, `bodies/${file}.webp`] : [])];
 }
 
 /** A fighter with a body of his own (stage/body.ts): the one he stands in, then the ones he strikes and is hurt in. */
