@@ -636,10 +636,10 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const out = turn(burst).cage.things.find((x) => x.out > 0)!;
     const share = out.fright / out.nerve;
     const said = share === 0.5 ? "half" : share === 0.25 ? "a quarter" : `${Math.round(share * 100)}% of`;
-    expect(burstClause(1, false)).toContain(`out at ${said} its nerve`);
+    expect(burstClause(1)).toContain(`out at ${said} its nerve`);
     // One that gets out with less each time (the Doorman, 2026-12-22), alone and beside another.
-    expect(burstClause(1, false, "with a quarter of its nerve left")).toContain("it gets out with a quarter of its nerve left, Cornered");
-    expect(burstClause(2, false, "The Doorman with a quarter of its nerve left")).toContain("both get out at half their nerve, The Doorman with a quarter of its nerve left, Cornered");
+    expect(burstClause(1, "with a quarter of its nerve left")).toContain("it gets out with a quarter of its nerve left, Cornered");
+    expect(burstClause(2, "The Doorman with a quarter of its nerve left")).toContain("both get out at half their nerve, The Doorman with a quarter of its nerve left, Cornered");
     const press = turn(short).ends.find((o) => o.payload === "press")!;
     expect(press.does).toBe("burst");
     expect(endLine(press)).toContain(`${said} its nerve`);
@@ -696,44 +696,6 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     }
     expect(told.filter((n) => n > 0).length).toBeGreaterThan(5);
     expect(cuts).toBeGreaterThan(0);
-  });
-
-  // 2026-12-22: SCP-079's hits break bars with nothing in the cage and past a door that shuts, where only a burst's did.
-  it("say before the press the bars SCP-079's hits break, whatever the door does, as the press plays it", () => {
-    for (const [bars, chips] of [[2, 'data-door-breaks="2"'], [8, 'data-door-breaks="5"']] as const) {
-      const f = foeFight([{ key: "scp_079", move: "Out." }, "crawler"], [], { bars });
-      const t = turn(f.s);
-      const press = t.ends.find((o) => o.payload === "press")!;
-      const broke = Math.min(5, bars);
-      expect([press.does, press.hits.bars, press.barsLeft, press.hits.afterBlock]).toEqual(["none", broke, bars - broke, 10 - broke]);
-      const line = endLine(press);
-      expect(line).toContain(`SCP-079's hits break ${broke} bars first, one for each point${bars > broke ? `, and ${bars - broke} bars stay up` : ", every bar the cage had"}.`);
-      expect(line).not.toContain("so its bars stay up");
-      expect(render(createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }))).toContain(chips);
-      const after = stepped(f.s, { t: "endTurn", payload: "press" } as Action);
-      expect([cageOf(after).bars, f.s.run.hp - after.run.hp]).toEqual([press.barsLeft, press.hits.afterBlock]);
-    }
-    // One bar short of what a crawler pushes.
-    const row = [{ key: "scp_079", move: "Out." }, { key: "crawler", in: true }] as const;
-    const short = viewOf(foeFight(row)).push - 1;
-    const burst = foeFight(row, [], { bars: short });
-    const press = turn(burst.s).ends.find((o) => o.payload === "press")!;
-    expect([press.does, press.hits.bars]).toEqual(["burst", short]);
-    expect(endLine(press)).toContain(`Getting out, its hits and SCP-079's break ${short} bars first`);
-  });
-
-  // Regression (ask A3-trophy-client-words, 2026-12-18): The Padded Cage lost its "first" in A3 r1, and every burst lets
-  // things out at three quarters of their nerve, still Cornered; the burst's words said it left them uncornered.
-  it("say what a burst leaves under The Padded Cage as it leaves it, still Cornered", () => {
-    const short = shortCage(["padded"]);
-    const t = turn(short);
-    expect(t.cage.padded).toBe(true);
-    const out = turn(stepped(short, { t: "endTurn", payload: "press" } as Action)).cage.things.find((x) => x.out > 0)!;
-    expect(out.fright / out.nerve).toBe(0.75);
-    const press = t.ends.find((o) => o.payload === "press")!;
-    const line = endLine(press, t.cage);
-    expect(line).toContain("out at three quarters of its nerve (The Padded Cage), Cornered");
-    expect(line).not.toContain("uncornered");
   });
 
   it("count the hits that reach him past his Block, as the press lands them", () => {

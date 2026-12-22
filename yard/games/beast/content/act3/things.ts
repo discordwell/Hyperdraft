@@ -25,8 +25,8 @@
 // - The Thing up the Flagpole: a hundred arms round the top of the pole, shaking (dread-6, afraid of him: LN19).
 // - The Thing from the Bottom: the biggest and oldest thing in the Site, caught on the road (the bible's `runner`).
 // - SCP-079, Old AI (A4 r3, LN703, LN729): the Site's old computer in the gatehouse cupboard, the Hard room before the
-//   middle. It is known for wanting out of every system it is put in: its hits break the cage's bars before they reach
-//   him (mechanics/cage/foes/scp_079.ts). Euclid.
+//   middle. It is known for wanting out of every system it is put in, and for how little it remembers: every fourth card
+//   he plays is one too many for its memory (mechanics/cage/foes/scp_079.ts). Euclid.
 // - SCP-035, Possessive Mask (A4 r3, LN703): a white mask with a slow black tear, and a mouth that talks. Whoever puts it
 //   on is its next host: its opener puts it on three guards (`call`, each once a fight), and it falls off whoever
 //   runs in (mechanics/cage/foes/scp_035.ts). Keter. It speaks (the bible's `dread-5`).
@@ -249,12 +249,14 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // hits softer (7, 10, 15 and 4 bars before): 27 arrivals (act2/things.ts says how they are read), 70% won to 81%, 22
   // health lost to 17. The other two keep their hits. Softer ones on SCP-035 saved 2 health and no run (22 arrivals);
   // SCP-682's a quarter harder took its wins from 11 of 13 arrivals to 7.
-  // SCP-079: "Out." 5, 9, then 13, off the bars first. 2026-12-22: 6 at first, and 3 bars gone with each move whatever stood.
-  // Push 20 (30 before): its hits leave few bars for its own door, and 17 of the room's 26 health went on holding doors; it
-  // costs 19 so (24 runs on Hard at 50 health or more, a cheap search).
+  // SCP-079: "Out." 5, 8, then 11. 2026-12-22, with its memory (mechanics/cage/foes/scp_079.ts), which takes three times a
+  // card's Fright every fourth card: nerve 320 (228 before), and the room takes 6 turns (8 before). Over 24
+  // doors of real Hard runs at 45 health or more, a player who minds the memory loses 22 health there, 16 at the middle
+  // door, and no run; one who dares more 26 and none; one who never looks at it 28 and three runs. Push 14, or hits of 4, 7
+  // and 10, came to the same.
   scp_079: {
-    name: "SCP-079", role: "elite", nerve: 228, push: 20, cls: "euclid",
-    moves: [move("Out.", "club", 5), move("Override the Lock", "club", 9), move("Slam Every Door", "club", 13)],
+    name: "SCP-079", role: "elite", nerve: 320, push: 20, cls: "euclid",
+    moves: [move("Out.", "club", 5), move("Override the Lock", "club", 8), move("Slam Every Door", "club", 11)],
   },
   // SCP-035: somebody puts it on (the case's calls, each once), it talks louder and louder, corrodes, and is put on again.
   // 2026-12-22: both its guards were in by turn two, so turns three and four were 32 and 36 at most and cost more than the

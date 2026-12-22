@@ -1,13 +1,14 @@
 // Case pages and the flags page say, in plain sentences, what the content does.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, CaseTier, Game, PatternDef } from "@yard/core";
-import { actionId, enemyId, goldText, observe, stepKey } from "@yard/core";
+import type { CaseDef, CaseId, CaseTier, Game, PatternDef } from "@yard/core";
+import { actionId, enemyId, enemyMaxHp, goldText, observe, stepKey } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { renderObservation } from "@yard/protocol";
 import { encounterState } from "@yard/sim";
 import { plainSentence } from "../src/behaviour.ts";
-import { caseFacts, describeScene, flagFacts, openingFlags, paysText } from "../src/cases.ts";
+import { caseFacts, describeScene, flagFacts, foesOf, openingFlags, paysText } from "../src/cases.ts";
+import { foesSaid } from "../src/plan/words.ts";
 
 const scene = (id: string) => describeScene(noir, noir.content.cases[id as CaseId]!.scene.pattern!).sentences.map(plainSentence);
 
@@ -81,6 +82,50 @@ describe("wave sentences (rules 176-182)", () => {
 
 // Regression (review R33): a step's on-fill effect (rule 138) was on no page, then on case pages in the wiki's own
 // words, without the swaps the screen names ("Every Debtor flees").
+// Regression (2026-12-22, hyperdraft's readers of Delve!): one who planned a run had to open the page of every fight of an
+// act for its foes and how much each can take.
+describe("a fight's foes in a line", () => {
+  const { cases, enemies } = noir.content;
+  const line = (c: CaseDef): string => foesSaid(c.name, foesOf(noir, c), { health: "HP", named: (f) => f.name });
+  const base = cases["wine_cellar" as CaseId]!;
+  const slot = (enemy: string, more: Partial<CaseDef["enemies"][number]> = {}): CaseDef["enemies"][number] => ({ enemy: enemyId(enemy), cast: null, ownStep: null, ...more });
+  const plain: CaseDef = { ...base, name: "A Room", enemies: [], waves: [], scene: { ...base.scene, pattern: null } };
+  const hp = (id: string, difficulty: "regular" | "hard", c: CaseDef = plain): number => enemyMaxHp(noir, { difficulty, day: 1 }, enemies[enemyId(id)]!, c);
+
+  it("names each kind once with its number, and its health on Hard only where that is another", () => {
+    const rat = hp("sewer_rat", "regular"), man = hp("victor", "regular");
+    expect(hp("sewer_rat", "hard")).toBe(rat);
+    expect(hp("victor", "hard")).not.toBe(man);
+    expect(line({ ...plain, enemies: [slot("sewer_rat"), slot("victor"), slot("sewer_rat")] })).toBe(`Sewer Rat ×2 (${rat} each), Victor (${man}, on Hard ${hp("victor", "hard")}).`);
+  });
+
+  it("says of those who come in later when they do, and of one who may not come at all when he does", () => {
+    const rat = hp("sewer_rat", "regular");
+    const waves = [{ ...base.waves[0]!, turn: 2, enemies: [slot("sewer_rat")] }, { ...base.waves[0]!, turn: null, enemies: [slot("sewer_rat", { ifFists: 3 })] }] as CaseDef["waves"];
+    expect(line({ ...plain, enemies: [slot("sewer_rat")], waves })).toBe(`Sewer Rat (${rat}). On turn 2, or once the room is clear: Sewer Rat (${rat}). Once the room is clear: Sewer Rat (${rat}, only if you have closed 3 ordinary cases by beating everybody).`);
+  });
+
+  it("names those a move of the fight calls in, where none of them is there already", () => {
+    // The Ragman's own move brings Debtors.
+    const man = `The Ragman (${hp("ragman", "regular")}, on Hard ${hp("ragman", "hard")})`, debtor = `Debtor (${hp("debtor", "regular")})`;
+    expect(line({ ...plain, enemies: [slot("ragman")] })).toBe(`${man}. May be called in: ${debtor}.`);
+    expect(line({ ...plain, enemies: [slot("ragman"), slot("debtor")] })).toBe(`${man}, ${debtor}.`);
+  });
+
+  it("gives the health of the first and the last day a foe may be met on, where a later day has more", () => {
+    const on = (c: CaseDef, day: number): number => enemyMaxHp(noir, { difficulty: "regular", day }, enemies[c.enemies[0]!.enemy]!, c);
+    const grows = Object.values(cases).filter((c) => c.grows !== undefined && c.enemies.length > 0).find((c) => on(c, c.grows!.days[1]) > on(c, c.grows!.days[0]))!;
+    const [first, last] = grows.grows!.days;
+    expect(foesOf(noir, grows)[0]!.foes[0]!.health).toBe(`${on(grows, first)} to ${on(grows, last)}`);
+  });
+
+  it("says the health alone of one who gives the fight its name, and nothing of a fight with nobody in it", () => {
+    const alone = { ...plain, name: enemies[enemyId("victor")]!.name, enemies: [slot("victor")] };
+    expect(line(alone)).toBe(`${hp("victor", "regular")} HP, on Hard ${hp("victor", "hard")}.`);
+    expect(foesOf(noir, plain)).toEqual([]);
+  });
+});
+
 describe("on-fill sentences", () => {
   const facts = caseFacts(noir);
   const steps = (id: string) => facts.find((c) => c.def.id === id)!.steps;

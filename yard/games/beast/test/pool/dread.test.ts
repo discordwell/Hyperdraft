@@ -13,7 +13,7 @@ import { cageLine } from "../../mechanics/cage/words.ts";
 import { cageCardWorth, cageRelicWorth } from "../../mechanics/cage/value.ts";
 import { cage } from "../../mechanics/cage/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { kindId } from "../../mechanics/cage/cards.ts";
+import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DREAD_KINDS } from "../../mechanics/cage/pool/dread.ts";
 import type { CagePort, CageState, TrophyKey } from "../../mechanics/types.ts";
 import { key } from "../../mechanics/types.ts";
@@ -604,16 +604,20 @@ describe("P-dread: the measuring player fires the Dread", () => {
   const manifest = readManifest("beast");
   const bot = () => makeBot(game, parseFlags(["--game", "beast", ...measuringRung(manifest)!.flags]).spec);
 
-  /** The room `fight` dealt with `hand` in hand and no draw pile, each thing Creeped Out as `creep` says, front first. */
+  /**
+   * The room `fight` dealt with `hand` in hand over the first deck, each thing Creeped Out as `creep` says, front first. The
+   * player looks one turn on (packages/sim/src/next-turn.ts): with nothing to draw, next turn's hand was the same one card
+   * and no bars, so a thing near its nerve could only burst out (2026-12-22).
+   */
   function position(fight: string, hand: readonly KindKey[], creep: readonly number[]): GameState {
-    const deck = hand.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 }));
+    const deck = [...hand, ...STARTER].map((k) => ({ card: kindId(k), upgraded: false, tier: 0 }));
     const s0 = encounterState(game, { caseId: caseId(`${PREFIX}${fight}`), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
     return edit(
       s0,
       (es, c) => {
         const uids = (Object.keys(es.run.deck).map(Number) as CardUid[]).sort((a, b) => a - b);
-        es.enc.piles.hand = uids.map((uid) => ({ uid, paired: false }));
-        es.enc.piles.unseen = [];
+        es.enc.piles.hand = uids.slice(0, hand.length).map((uid) => ({ uid, paired: false }));
+        es.enc.piles.unseen = uids.slice(hand.length);
         es.enc.piles.discard = [];
         es.enc.piles.window = [];
         // A card came before these this turn: Creeped Out has landed, and the reader is aimed for what it reads.
