@@ -12,7 +12,7 @@ import type { Doing } from "../acts.ts";
 import { aboutOf, amount, cowsFor, doAll, fromOf } from "../acts.ts";
 import { counted, inner, without } from "../face.ts";
 import { happens } from "../hear.ts";
-import { holding, holdsNow, reaches } from "../holds.ts";
+import { cowsAboard, holding, reaches } from "../holds.ts";
 import type { Family, Part, Place, Saying } from "../rows.ts";
 import type { Chain } from "../run.ts";
 import { climb, leave, light, newChain } from "../run.ts";
@@ -505,7 +505,7 @@ export const LOAD: Family<
       grows: SCALE_COUNTS.cows,
     },
     cowCars: {
-      reads: (ctx) => coupledFlatcars(ctx).filter(holdsNow(ctx, "sharedHerd") ? () => heads(ctx) > 0 : (f) => (ctx.s.cows[String(ctx.s.cars[at(f)])] ?? 0) > 0).length,
+      reads: (ctx) => coupledFlatcars(ctx).filter((f) => cowsAboard(ctx, ctx.s.cars[at(f)]!) > 0).length,
       each: "carriage with a cow aboard",
       many: "carriages with a cow aboard",
       asks: (least) => `if ${least === 1 ? "a carriage has" : `${numberWord(least)} carriages have`} a cow aboard`,

@@ -657,7 +657,7 @@ export const terms: GameTerms = {
       page: [
         `Its hit of 8 does ${rattled(8)}. Anything over a whole number is lost: its hit of 10 does ${rattled(10)}.`,
         "It counts for every hit of the foe's, on you and on a carriage.",
-        `The number over the foe already counts it. Only ${inside(foe("company_town"))}'s shells are shown at their full number, and deal a quarter less.`,
+        "The number over the foe already counts it.",
         "Rattled for 2 turns is this turn and the next. A turn is counted once the foes have acted.",
         "Rattle the foe again, and the turns add up.",
       ],

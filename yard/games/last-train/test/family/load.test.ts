@@ -182,6 +182,15 @@ describe("Herd Instinct: every cow counts as aboard every carriage", () => {
     expect(blockIn(game, endsAsSaid(game, herd(game, f, {})).state)).toBe(0);
   });
 
+  it("a card that activates every carriage with a cow aboard activates them all", () => {
+    const own = gameWith({ brace: { coupled: [{ do: "block", n: 2 }] }, stokers_pride: { cost: 0, played: [{ do: "activate", who: "cowed" }], coupled: [shared] } });
+    const plain = fightWith(own, { hand: ["stokers_pride"], cars: ["brace", "brace", "brace"] });
+    expect(blockIn(own, playsAsSaid(own, herd(own, plain, { 1: 1 }), `play:${plain.hand[0]!}`))).toBe(3);
+    const all = fightWith(own, { hand: ["stokers_pride"], cars: ["brace", "stokers_pride", "brace"] });
+    expect(blockIn(own, playsAsSaid(own, herd(own, all, { 1: 1 }), `play:${all.hand[0]!}`))).toBe(3 + 3);
+    expect(blockIn(own, playsAsSaid(own, all.s, `play:${all.hand[0]!}`))).toBe(0);
+  });
+
   it("played, it lasts this turn, a Highball's pass in it, and not the next turn's pass", () => {
     const f = fightWith(game, { hand: ["stokers_pride", "open_her_up"], cars: ["brace", "brace"] });
     const on = playsAsSaid(game, f.s, `play:${f.hand[0]!}`);

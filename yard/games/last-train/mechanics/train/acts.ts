@@ -11,7 +11,7 @@
 import type { Act, ActOf, Cond, Count, Hold, Listen, Tally, TrainCtx } from "../types.ts";
 import type { About } from "./hear.ts";
 import { hear, tallied } from "./hear.ts";
-import { holding, holdsNow } from "./holds.ts";
+import { cowsAboard, holding, holdsNow } from "./holds.ts";
 import type { Chain } from "./run.ts";
 import { newChain } from "./run.ts";
 import { settleFoes } from "./foes.ts";
@@ -89,9 +89,9 @@ export function amount(ctx: TrainCtx, d: Doing, c: Count, cows = 0): number {
 /** Whether what a condition asks is so. */
 export const holdsTrue = (ctx: TrainCtx, d: Doing, when: Cond): boolean => tally(ctx, d, when.count) >= (when.least ?? 1);
 
-/** What the cows add to each damage and Block number of a coupled card: those aboard its carriage, or every one of the train where the herd is shared. */
+/** What the cows add to each damage and Block number of a coupled card. */
 export function cowsFor(ctx: TrainCtx, card: number): number {
-  const aboard = holdsNow(ctx, "sharedHerd") ? Object.values(ctx.s.cows).reduce((a, b) => a + b, 0) : (ctx.s.cows[String(card)] ?? 0);
+  const aboard = cowsAboard(ctx, card);
   return aboard === 0 ? 0 : aboard * holding(ctx, "cowsCount", 1);
 }
 

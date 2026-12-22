@@ -3,6 +3,7 @@
 
 import type { CarName, TrainCtx, Who } from "../types.ts";
 import { at, carNamed } from "../types.ts";
+import { cowsAboard } from "./holds.ts";
 
 /** The flatcars with a car on them, front to back: a record keyed by whole numbers gives them in their order. */
 export const coupledFlatcars = (ctx: TrainCtx): number[] => Object.keys(ctx.s.cars).map(Number);
@@ -66,7 +67,7 @@ export function carriages(ctx: TrainCtx, who: Who, from: From): number[] {
     case "heaters":
       return all.filter((f) => (ctx.s.run.heatBy[uid(f)] ?? 0) > 0);
     case "cowed":
-      return all.filter((f) => (ctx.s.cows[uid(f)] ?? 0) > 0);
+      return all.filter((f) => cowsAboard(ctx, ctx.s.cars[at(f)]!) > 0);
   }
 }
 
