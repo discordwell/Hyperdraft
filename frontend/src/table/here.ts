@@ -24,9 +24,12 @@ export interface Look {
   at?: HTMLElement;
 }
 
+/** Where a note stands that is about what the pointer just did. */
+export const POINTER = 'pointer';
+
 export interface Note {
   words: string;
-  /** The element it stands at, by key; none: over the board. */
+  /** The element it stands at, by key, or `POINTER`; none: over the board. */
   at: string | null;
   n: number;
 }
@@ -72,7 +75,8 @@ export interface Play<B extends Board = Board> {
   note: (words: string, at?: string | null) => void;
   look: (id: string | null, pinned?: boolean, at?: HTMLElement) => void;
 
-  /** A ref for the element that stands for a key: "thing:<id>", "place:<name>", "stat:<path>", "zone:<path>". */
+  /** A ref for the element that stands for a key: "thing:<id>", "ghost:<id>", "place:<name>", "theirs:<name>" (a place as
+   * the other side's moves call it), "stat:<path>", "zone:<path>". */
   bind: (key: string) => (el: HTMLElement | null) => void;
   el: (key: string) => HTMLElement | null;
   keys: () => string[];

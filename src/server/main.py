@@ -5,7 +5,9 @@ FastAPI application with Socket.IO for real-time game updates.
 """
 
 import asyncio
+import gc
 import os
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI
@@ -20,9 +22,8 @@ from .routes import (
 )
 from .routes.draft import router as draft_router
 from .routes.table import router as table_router
-from .pictures import router as pictures_router
 from .routes.wiki import router as wiki_router
-from . import auto_repair, spectator, strategy_doc
+from . import auto_repair, pictures, spectator, strategy_doc
 from .client_pages import add_client_pages
 from . import guests
 from .ask import AskSettings
@@ -252,10 +253,17 @@ async def lifespan(app: FastAPI):
     # Startup
     print("Hyperdraft API Server starting...")
 
+    # What is loaded by now stays until the server ends. The collector no longer looks through it: each full look
+    # stopped every match for a third of a second.
+    gc.collect()
+    gc.freeze()
+
     # Seed the writable strategy-doc volume from the shipped docs/strategy
     # baseline on first boot; safe-idempotent on subsequent boots (existing
     # files preserved so LLM-pilot edits from past matches survive).
     strategy_doc.bootstrap()
+
+    threading.Thread(target=pictures.ahead, name="pictures", daemon=True).start()
 
     # Phase 3: auto-repair cadence (no-op when REPAIR_ENABLED is false).
     repair_task = asyncio.create_task(auto_repair.cadence_loop())
@@ -307,7 +315,7 @@ app.include_router(admin_router, prefix="/api")
 app.include_router(wiki_router, prefix="/api")
 app.include_router(table_router, prefix="/api")
 app.include_router(draft_router, prefix="/api")
-app.include_router(pictures_router, prefix="/api")
+app.include_router(pictures.router, prefix="/api")
 guests.add_guests(app)
 
 # Mount static files for card art

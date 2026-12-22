@@ -146,3 +146,21 @@ def test_a_bot_does_not_throw_its_monster_away_to_end_the_turn_sooner():
     s.d.summoned = True
     assert s.can("use", "Cannon Soldier", "Cannon Soldier")
     assert [bot.think(s.d, 0, random.Random(n), bot.HARD)[0] for n in range(3)] == ["end"] * 3
+
+
+def test_what_wrong_guesses_ruled_out_still_leaves_a_spell_or_trap():
+    """With nothing left that fitted, a face-down card was dealt as any card at all, and a Kuriboh there broke the match."""
+    s = Scene(mine=["Luster Dragon"], their_backs=["Mirror Force", "Trade-In"], their_hand=["Kuriboh"] * 3, plain=False)
+
+    def dealt() -> set[tuple[str, str]]:
+        out = set()
+        for n in range(30):
+            d = s.d.copy()
+            Y.redeal(d, 0, random.Random(n))
+            out.add((d.name["their Mirror Force"], d.name["their Trade-In"]))
+        return out
+
+    s.d.spell("their Trade-In").seen = (("attack", 1900), (Y.NOT, "attack"))
+    assert dealt() == {("Mirror Force", "Trade-In")}
+    s.d.spell("their Trade-In").seen = tuple((Y.NOT, what) for what in Y.GUESSES)  # nothing fits
+    assert dealt() == {("Mirror Force", "Trade-In"), ("Trade-In", "Mirror Force")}

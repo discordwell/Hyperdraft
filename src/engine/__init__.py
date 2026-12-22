@@ -47,7 +47,6 @@ _EXPORTS = {
         "PokemonType",
         "Player", "Zone", "GameState", "CardDefinition", "CardFace",
         "PendingChoice",
-        "GameOptions",
     ),
     ".pipeline": ("EventPipeline",),
     ".queries": (
@@ -65,7 +64,7 @@ _EXPORTS = {
     ".stack": (
         "StackManager", "StackItem", "StackItemType", "StackEvent", "SpellBuilder",
         "create_damage_spell", "create_draw_spell", "create_destroy_spell", "create_counter_spell",
-        "TriggeredStackItem", "process_pending_triggers", "auto_resolve_pending_triggers",
+        "TriggeredStackItem", "process_pending_triggers",
     ),
     ".turn": ("TurnManager", "TurnState", "Phase", "Step"),
     ".priority": ("PrioritySystem", "PlayerAction", "ActionType", "LegalAction"),
@@ -178,8 +177,7 @@ __all__ = [
     # Stack
     'StackManager', 'StackItem', 'StackItemType', 'StackEvent', 'SpellBuilder',
     'create_damage_spell', 'create_draw_spell', 'create_destroy_spell', 'create_counter_spell',
-    'TriggeredStackItem', 'process_pending_triggers', 'auto_resolve_pending_triggers',
-    'GameOptions',
+    'TriggeredStackItem', 'process_pending_triggers',
 
     # Turn
     'TurnManager', 'TurnState', 'Phase', 'Step',

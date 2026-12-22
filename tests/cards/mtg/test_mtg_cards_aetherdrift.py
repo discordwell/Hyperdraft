@@ -41,7 +41,7 @@ def _speed(t, player=None):
 
 
 def _opponent_loses(t, amount=1):
-    t.game.emit(Event(type=EventType.DAMAGE, payload={"target": t.opp.id, "amount": amount, "is_combat": True}))
+    t.happen(Event(type=EventType.DAMAGE, payload={"target": t.opp.id, "amount": amount, "is_combat": True}))
 
 
 @card_test(DFT, "Burnout Bashtronaut", text_sha="d666bcd65e0e0908ca876ab8ada34457d78fa1bbb9424f234bf16adf2bb34a67")
@@ -69,7 +69,7 @@ def test_burnout_bashtronaut_revs_to_max_speed_and_gains_double_strike():
     for speed in (3, 4, 4):  # 4 is the most
         assert not has_ability(bash, "double_strike", t.state) or speed == 4
         t.state.turn_number += 1
-        t.game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": t.opp.id, "amount": -1}))
+        t.happen(Event(type=EventType.LIFE_CHANGE, payload={"player": t.opp.id, "amount": -1}))
         assert _speed(t) == speed
     assert has_ability(bash, "double_strike", t.state)
 
@@ -92,7 +92,7 @@ def test_monument_to_endurance_gives_each_mode_once_a_turn_per_discard():
     def discard(card, answer):
         offered = []
         with play(t.game):
-            t.game.emit(Event(type=EventType.DISCARD, payload={"player": t.you.id, "object_id": card.id}))
+            t.happen(Event(type=EventType.DISCARD, payload={"player": t.you.id, "object_id": card.id}))
             if answer is not None:
                 t.answer(lambda c: offered.extend(o["index"] for o in c.options) or [answer])
         return offered
@@ -119,7 +119,7 @@ def test_monument_to_endurances_treasure_is_sacrificed_for_one_mana_of_the_colou
     t.card(DFT, "Monument to Endurance")
     card = t.any_card("Mountain", ZoneType.HAND)
     with play(t.game):
-        t.game.emit(Event(type=EventType.DISCARD, payload={"player": t.you.id, "object_id": card.id}))
+        t.happen(Event(type=EventType.DISCARD, payload={"player": t.you.id, "object_id": card.id}))
         t.answer([1])  # "Create a Treasure token."
     treasure, = [o for o in t.battlefield(t.you) if o.name == "Treasure"]
     assert [la.ability_id for la in t.offered(treasure)] == ["mana:0:W", "mana:0:U", "mana:0:B", "mana:0:R", "mana:0:G"]

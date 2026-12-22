@@ -79,5 +79,5 @@ The other side's moves are shown one at a time at the pace the person set; a cli
 - `table.lookingBack` is true when an old step is on the screen, `table.coming` is the opponent's step being announced.
 - A card drawn outside the board or without `Thing` (in a panel of yours) can be read on hover and long press too: put `data-look={id}` on its element.
 - A card new in a hand flies from that side's deck if `<Pile of="you.library">` (or `you.deck`) stands on the board; one that dies fades where it stood; one that goes to another zone flies to that zone's `Pile`.
-- A thing with buttons or its own dragging inside: put `data-own-touch` on that part.
+- A thing with buttons or its own dragging inside: put `data-own-touch` on that part. Resting on it does not hold the card up to be read.
 - It must hold at 1728 by 934 and at 390 by 844; the breakpoint is 700px. The board is everything under a 40 px strip, and never scrolls.

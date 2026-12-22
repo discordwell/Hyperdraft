@@ -54,7 +54,7 @@ def test_pileated_provisioner_offers_only_creatures_without_printed_flying():
 def _dies(t, creature, answers=()):
     # Jackdaw Savior's filter hears a ZONE_CHANGE from the battlefield to a
     # graveyard (a sacrifice); a destroy moves the card without one.
-    t.game.emit(Event(type=EventType.ZONE_CHANGE, payload={
+    t.happen(Event(type=EventType.ZONE_CHANGE, payload={
         "object_id": creature.id, "from_zone_type": ZoneType.BATTLEFIELD, "to_zone_type": ZoneType.GRAVEYARD}))
     t.resolve(answers)  # a death trigger goes on the stack and resolves
 
@@ -254,7 +254,7 @@ def test_hired_claw_grows_after_combat_damage_or_a_life_loss_this_turn_even_one_
     for loser, grows in (("opp", True), ("you", False)):
         t = Table()
         t.lands("Mountain", 2)
-        t.game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": getattr(t, loser).id, "amount": -1}))
+        t.happen(Event(type=EventType.LIFE_CHANGE, payload={"player": getattr(t, loser).id, "amount": -1}))
         claw = t.card(BLB, "Hired Claw")  # enters after the loss
         assert bool(_claw_grows(t, claw)) is grows, loser
 
@@ -316,18 +316,18 @@ def test_sunspine_lynx_punishes_nonbasics_and_stops_life_gain():
     with play(t.game):
         t.enter(lynx)
     assert (t.life(), t.life(t.opp)) == (20, 18)
-    t.game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": t.opp.id, "amount": 3}))
+    t.happen(Event(type=EventType.LIFE_CHANGE, payload={"player": t.opp.id, "amount": 3}))
     assert t.life(t.opp) == 18
 
     def damage_marks():
         start = len(t.state.event_log)
-        t.game.emit(Event(type=EventType.DAMAGE, payload={"target": bear.id, "amount": 1, "source": bear.id},
+        t.happen(Event(type=EventType.DAMAGE, payload={"target": bear.id, "amount": 1, "source": bear.id},
                           source=bear.id))
         return [e.payload.get("cant_be_prevented") for e in t.state.event_log[start:] if e.type == EventType.DAMAGE]
 
     assert damage_marks() == [True]  # another source's damage, too
-    t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": lynx.id}))
-    t.game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": t.opp.id, "amount": 3}))
+    t.happen(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": lynx.id}))
+    t.happen(Event(type=EventType.LIFE_CHANGE, payload={"player": t.opp.id, "amount": 3}))
     assert t.life(t.opp) == 21  # gone: life can be gained again
     assert damage_marks() == [None]  # and damage can be prevented again
 
