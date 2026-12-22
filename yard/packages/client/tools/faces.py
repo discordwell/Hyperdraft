@@ -50,8 +50,9 @@ for name, weight, style in FACES:
     has = codes(re.search(r"unicode-range: ([^;]+);", rule).group(1))
     font = TTFont(whole)
     cut = codes(LETTERS) & set(font.getBestCmap())
-    # Its hints are for screens of old: without them Courier Prime is a third lighter.
-    options = Options(flavor="woff2", hinting=False, desubroutinize=True)
+    # Courier Prime's hints are a third of it, and it sets the same without them; the others' are a few bytes that keep
+    # their letters where they stood.
+    options = Options(flavor="woff2", hinting=name != "courier-prime", layout_features=["*"])
     subset = Subsetter(options)
     subset.populate(unicodes=cut)
     subset.subset(font)
