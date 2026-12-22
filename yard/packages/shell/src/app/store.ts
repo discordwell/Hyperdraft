@@ -33,6 +33,8 @@ export type Snapshot<G extends GameShape> = {
   /** The newest observation, and the legal actions on it. */
   readonly obs: ObsOf<G> | null;
   readonly legal: readonly Legal<G>[];
+  /** The observation the page is drawn from while a step plays (§3.4): the step's first until a cut, then the newest. */
+  readonly shown: ObsOf<G> | null;
 };
 
 export type StoreDeps<G extends GameShape> = {
@@ -350,8 +352,9 @@ export class Store<G extends GameShape> {
     const obs = this.session?.obs() ?? null;
     const legal = this.session?.legal() ?? [];
     const view: ViewOf<G> | null = this.session === null ? null : this.replayer.view();
-    const model = this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal, local: this.local, shell, profile: this.profileNow() });
-    return { shell, model, obs, legal };
+    const shown = this.shownObs ?? obs;
+    const model = this.game.slice.model({ obs, shown, view, legal, local: this.local, shell, profile: this.profileNow() });
+    return { shell, model, obs, legal, shown };
   }
 
   // -------------------------------------------------------------------------
