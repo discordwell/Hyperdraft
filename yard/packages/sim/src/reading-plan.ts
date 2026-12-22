@@ -6,7 +6,7 @@
 
 import type { CardDef, Game } from "@yard/core";
 import type { KitRow } from "./kit-row.ts";
-import type { Arm, Pilot, Played, Who } from "./reading.ts";
+import type { Arm, DeckKind, Pilot, Played, Who } from "./reading.ts";
 import { ALIKE, came, candidates, hints } from "./reading.ts";
 import { linesOf } from "./run-policy.ts";
 
@@ -51,8 +51,6 @@ export const SHAPE = {
 
 // ---- kinds of deck -------------------------------------------------------------------------------------------------
 
-export type DeckKind = { readonly name: string; readonly cards: readonly string[] };
-
 /** The fewest cards that make a kind of deck. */
 const LEAST = 4;
 const OFFERED: readonly string[] = ["common", "uncommon", "rare"];
@@ -61,11 +59,11 @@ const OFFERED: readonly string[] = ["common", "uncommon", "rare"];
 const FILES = 0.5;
 
 /**
- * The kinds of deck a game's builders name (`names`, from its plan), each with its cards. A card's data says which it
- * belongs to in a field of the game's own; the field is found by what it holds: the one that holds the most of the
- * names. Where no field holds half of them, a card that mentions a name anywhere in its data belongs to it. A game with
- * no names of its own has those its cards are filed under (`archetype`), or the files its cards are written in (`files`:
- * each file's name and its cards), or none: null.
+ * The kinds of deck of a build that does not state them (`Game.deckKinds`): those its builders name (`names`, from its
+ * plan), each with its cards. A card's data says which it belongs to in a field of the game's own; the field is found by
+ * what it holds: the one that holds the most of the names. Where no field holds half of them, a card that mentions a
+ * name anywhere in its data belongs to it. A game with no names of its own has those its cards are filed under
+ * (`archetype`), or the files its cards are written in (`files`: each file's name and its cards), or none: null.
  */
 export function deckKinds(game: Game, names: readonly string[], files: readonly DeckKind[] = []): { readonly kinds: readonly DeckKind[]; readonly unmarked: readonly string[] } | null {
   const pool = (Object.values(game.content.cards) as CardDef[]).flatMap((c) => (c.type !== "junk" && OFFERED.includes(c.rarity) ? [c] : []));
@@ -216,7 +214,7 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
     const from = count(its(kind));
     const like = rows("deck").length > 0 ? rows("deck") : rows("plain", first, quick);
     // All kinds as many, however little the time: the next chunk takes the one behind no further than the rest.
-    if (from < SHAPE.deckLeast || (from < SHAPE.deckEach && a.gone < SHAPE.deckUntil)) return { file: `deck-${kind.name}-${from}`, arm: { arm: "deck", who: first, quick, deck: kind.name }, seeds: "confirm", from, runs: Math.min(SHAPE.deckEach - from, SHAPE.deckChunk, chunkSize(like)) };
+    if (from < SHAPE.deckLeast || (from < SHAPE.deckEach && a.gone < SHAPE.deckUntil)) return { file: `deck-${kind.name.replace(/\W+/g, "-")}-${from}`, arm: { arm: "deck", who: first, quick, deck: kind.name }, seeds: "confirm", from, runs: Math.min(SHAPE.deckEach - from, SHAPE.deckChunk, chunkSize(like)) };
   }
 
   const drawn = count(given("drawn"));

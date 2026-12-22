@@ -27,6 +27,7 @@ describe("reading", () => {
     expect(facts.players.map((p) => p.who)).toEqual(["strongest", "habits"]);
     const page = readFileSync(join(dir, "a-page/stub-map.md"), "utf8");
     expect(page).toContain(`- How: ${facts.runs} runs on Hard`);
+    expect(page).toMatch(/\n- For this game's lead: .*`Game\.deckKinds`.*\n$/);
     // Given no more time, it reads the same runs again.
     const files = readdirSync(join(dir, "a"));
     expect(await reading("a", 0)).toMatchObject({ code: 0 });

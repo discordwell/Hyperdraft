@@ -215,6 +215,10 @@ function howLine(f: Facts): string {
   return `How: ${runs(f.runs)} on Hard in ${f.minutes} ${f.minutes === 1 ? "minute" : "minutes"}.${quickly(f.pilot)}${habits} "Sure" is something luck does less than once in 1000, "likely" less than once in 20.${f.before === null ? " No build before this one was played." : ""}`;
 }
 
+/** Asked of the game's lead at the foot of the page, until the build states its kinds of deck itself. */
+const askLine = (guessed: boolean): string =>
+  `For this game's lead: the build does not say which kinds of deck it is meant to be won with.${guessed ? " Those above are a guess, from how its cards are marked or filed." : ""} List them in \`Game.deckKinds\`, each with its name and its cards, and the next reading forces those.`;
+
 export function lines(f: Facts): string[] {
   const broken = f.broken.slice(0, 2).map(brokenLine);
   if (f.runs === 0) return [...broken, "No run of this build came to an end, so there is nothing else to say about it."];
@@ -232,7 +236,8 @@ export function lines(f: Facts): string[] {
     ...(f.blind === null ? [] : [blindLine(f.blind)]),
     ...(choice.length > 0 ? choice : ["There was no time for enough runs to compare kinds of deck, or single cards."]),
   ];
-  return [...said.slice(0, MOST_LINES - 1), howLine(f)];
+  const foot = [howLine(f), ...(f.stated ? [] : [askLine(decks !== null)])];
+  return [...said.slice(0, MOST_LINES - foot.length), ...foot];
 }
 
 export function page(f: Facts): string {

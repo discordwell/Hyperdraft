@@ -14,7 +14,10 @@ import { lostTo, readWorld, row } from "./reading-world.ts";
 const NAMES: Readonly<Record<string, string>> = { c_axe: "Long Axe", c_mud: "Mud" };
 
 const read = (played: readonly Played[], over: Partial<Read> = {}): Facts =>
-  factsOf({ game: "made", title: "Made Up", commit: "a1b2c3d4e5f6", built: "2026-12-20", read: "2026-12-22", minutes: 35, played, failed: [], refused: [], pilot: null, before: null, paid: false, kinds: false, cardName: (id) => NAMES[id] ?? id, ...over });
+  factsOf({ game: "made", title: "Made Up", commit: "a1b2c3d4e5f6", built: "2026-12-20", read: "2026-12-22", minutes: 35, played, failed: [], refused: [], pilot: null, before: null, paid: false, kinds: [], stated: true, cardName: (id) => NAMES[id] ?? id, ...over });
+
+/** Kinds of deck the build has, whatever their cards. */
+const KINDS = ["ember", "tide"].map((name) => ({ name, cards: [] }));
 
 const PLAIN: Arm = { arm: "plain", who: "strongest", quick: false };
 
@@ -118,10 +121,15 @@ describe("what a page says", () => {
     const broken = ["a", "b", "c"].map((why, seed) => ({ arm: PLAIN, seed, why }));
     const name = (id: string): string => `Card ${id.slice(3)}`;
     const known = knownFrom(read(plain("strongest", 5, 95)), { kit: "k1", quick: false }, 40);
-    const text = page(read(played, { failed: broken, cardName: name, kinds: true, before: { commit: "9".repeat(40), built: "2026-12-18", known } }));
+    const text = page(read(played, { failed: broken, cardName: name, kinds: KINDS, before: { commit: "9".repeat(40), built: "2026-12-18", known } }));
     const l = text.split("\n").filter((x) => x.startsWith("- "));
     expect(l.length).toBeLessThanOrEqual(MOST_LINES);
     expect(l.at(-1)).toMatch(/^- How: /);
+    // With a line more at its foot, one less above.
+    const asks = lines(read(played, { failed: broken, cardName: name, kinds: KINDS, stated: false, before: { commit: "9".repeat(40), built: "2026-12-18", known } }));
+    expect(asks.length).toBeLessThanOrEqual(MOST_LINES);
+    expect(asks.at(-2)).toMatch(/^How: /);
+    expect(asks.at(-1)).toMatch(/^For this game's lead: /);
     expect(text).toMatch(/^# Made Up: the build of 20 December 2026 \(a1b2c3d4e\), read on 22 December 2026\n/);
     expect(text).not.toMatch(/id_|--|p4|prefer|omit|f_queen|strongest:/);
   });
@@ -182,7 +190,7 @@ describe("kinds of deck", () => {
   const w = (good: number): World => ({ base: -0.6, habits: 0, rewards: 13, seconds: 1, cards: Array.from({ length: 40 }, (_, i) => ({ id: `x${i}`, worth: i % 4 === 1 ? good : i % 4 === 2 ? -good : 0, kind: ["ember", "tide", "root", "gale"][i % 4]! })) });
   /** Runs with one kind of deck forced. */
   const went = (deck: string, won: number, n = 40): Played[] => Array.from({ length: n }, (_, i) => ({ arm: { ...PLAIN, arm: "deck", deck }, row: { ...(i < won ? row() : lostTo(2, 2)), seed: i } }));
-  const deckLine = (played: readonly Played[]): string | undefined => lines(read(played, { kinds: true })).find((l) => l.startsWith("Each kind of deck"));
+  const deckLine = (played: readonly Played[]): string | undefined => lines(read(played, { kinds: KINDS })).find((l) => l.startsWith("Each kind of deck"));
 
   it("each kind forced, how often each won beside the player's own choice, and how many of them win", () => {
     expect(deckLine([...plain("strongest", 80, 120), ...went("ember", 16), ...went("tide", 32), ...went("root", 0), ...went("gale", 11), ...went("wax", 13)])).toBe(
@@ -221,11 +229,22 @@ describe("kinds of deck", () => {
   });
 
   it("says nothing of decks or cards that a few runs tried", () => {
-    const l = lines(read([...plain("strongest", 25, 25), ...went("ember", 4, 12), ...went("tide", 0, 3), ...told("c_axe", "always", 1, 3)], { kinds: true }));
+    const l = lines(read([...plain("strongest", 25, 25), ...went("ember", 4, 12), ...went("tide", 0, 3), ...told("c_axe", "always", 1, 3)], { kinds: KINDS }));
     expect(l[1]).toBe("There was no time for enough runs to compare kinds of deck, or single cards.");
     expect(l.join("\n")).not.toMatch(/ember|Long Axe/);
     // Not even a kind of deck was tried yet, or the game has none and one run was won.
-    for (const kinds of [true, false]) expect(lines(read(told("c_axe", "always", 1, 6).map((p) => ({ ...p, arm: PLAIN })), { kinds }))[1]).toBe(l[1]);
+    for (const kinds of [KINDS, []]) expect(lines(read(told("c_axe", "always", 1, 6).map((p) => ({ ...p, arm: PLAIN })), { kinds }))[1]).toBe(l[1]);
+  });
+
+  it("a build that states its kinds has them by the names a player would call them; one that does not is asked to", () => {
+    const played = [...plain("strongest", 80, 120), ...went("the Show", 32), ...went("Bars", 0)];
+    const kinds = [{ name: "the Show", cards: ["a"] }, { name: "Bars", cards: ["b"] }];
+    const [stated, guessed, none] = [lines(read(played, { kinds })), lines(read(played, { kinds, stated: false })), lines(read(plain("strongest", 80, 120), { stated: false }))];
+    expect(stated.join("\n")).toContain("never: the Show 32 of 40 and Bars 0 of 40; the player's own choice of deck 80 of 200. One of two wins");
+    expect(stated.join("\n")).toContain("The Show (sure) does better");
+    expect(stated.join("\n")).not.toContain("lead");
+    expect(guessed.at(-1)).toBe("For this game's lead: the build does not say which kinds of deck it is meant to be won with. Those above are a guess, from how its cards are marked or filed. List them in `Game.deckKinds`, each with its name and its cards, and the next reading forces those.");
+    expect(none.at(-1)).toBe("For this game's lead: the build does not say which kinds of deck it is meant to be won with. List them in `Game.deckKinds`, each with its name and its cards, and the next reading forces those.");
   });
 
   it("a game that names no kinds: what the winning decks took in Act 1, against those that got as far and lost", () => {

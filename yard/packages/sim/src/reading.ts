@@ -230,6 +230,9 @@ export type DeckFacts = Came & { readonly name: string; readonly stands: Stands;
 /** Best first. `own`: the same player's own choice, on the same seeds. */
 export type Decks = { readonly by: Measure; readonly own: Came; readonly tried: readonly DeckFacts[] };
 
+/** A kind of deck: what a player would call it, and its cards. A card two kinds want is in both. */
+export type DeckKind = { readonly name: string; readonly cards: readonly string[] };
+
 /** For a game that names no kinds of deck: what the decks that won took in Act 1, against those that also got past Act 1 and lost. */
 export type Held = { readonly who: Who; readonly wins: number; readonly losses: number; readonly cards: readonly { readonly id: string; readonly name: string; readonly wins: number; readonly losses: number; readonly p: number }[] };
 
@@ -270,6 +273,9 @@ export type Facts = {
   readonly same: { readonly commit: string; readonly built: string } | null;
   readonly picks: Picks | null;
   readonly blind: Blinds | null;
+  /** The kinds of deck that were there to force, and whether the build states them itself (`Game.deckKinds`) or they were read off its cards. */
+  readonly kinds: readonly DeckKind[];
+  readonly stated: boolean;
   readonly decks: Decks | null;
   readonly held: Held | null;
   readonly cards: Cards | null;
@@ -538,8 +544,9 @@ export type Read = {
   readonly before: { readonly commit: string; readonly built: string; readonly known: Before | null } | null;
   /** Passing a card pays something in this build. */
   readonly paid: boolean;
-  /** The game has kinds of deck that can be told apart, so nothing need be said of what winning decks held instead. */
-  readonly kinds: boolean;
+  /** See `Facts`. With two or more to tell apart, nothing need be said of what winning decks held instead. */
+  readonly kinds: readonly DeckKind[];
+  readonly stated: boolean;
   readonly cardName: (id: string) => string;
 };
 
@@ -567,8 +574,10 @@ export function factsOf(r: Read): Facts {
     broken: [...(rows.length > 0 ? [] : r.refused).map((x): Broken => ({ how: "refused", runs: 0, who: x.who, fight: null, act: null, seed: null, why: plainWhy(x.why) })), ...brokenOf(its, failed)],
     picks: picksOf(its, quick),
     blind: blindOf(its, r.paid),
+    kinds: r.kinds,
+    stated: r.stated,
     decks,
-    held: r.kinds || base === undefined ? null : heldFacts(base, of("plain", base), r.cardName),
+    held: r.kinds.length > 1 || base === undefined ? null : heldFacts(base, of("plain", base), r.cardName),
     cards: cardFacts(its, r.cardName),
   };
 }

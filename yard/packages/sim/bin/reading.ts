@@ -24,9 +24,9 @@ import type { Lease } from "../../lock/src/index.ts";
 import { capacity, lease } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
 import { readRows } from "../src/kit-row.ts";
-import type { Before, Facts, Failed, Pilot, Played, Who } from "../src/reading.ts";
+import type { Before, DeckKind, Facts, Failed, Pilot, Played, Who } from "../src/reading.ts";
 import { factsOf, gaveUp, kitOf, knownFrom, pilotOf, sameGame } from "../src/reading.ts";
-import type { Chunk, DeckKind, Design } from "../src/reading-plan.ts";
+import type { Chunk, Design } from "../src/reading-plan.ts";
 import { SHAPE, deckKinds, design, flagsOf, next } from "../src/reading-plan.ts";
 import { page } from "../src/reading-words.ts";
 import { brought, releases } from "../src/readings-watch.ts";
@@ -103,8 +103,11 @@ async function cardFiles(): Promise<DeckKind[]> {
     }),
   );
 }
-const names = await deckNames();
-const kinds: readonly DeckKind[] = deckKinds(content, names, names.length > 0 ? [] : await cardFiles())?.kinds ?? [];
+/** The kinds the build states itself, read by its own core: one from before there was such a field has no way to. */
+const { deckKindsOf } = (await load(at("packages/core/src/index.ts"))) as { readonly deckKindsOf?: (g: Game) => readonly DeckKind[] };
+const stated = (deckKindsOf?.(content) ?? []).map(({ name, cards }): DeckKind => ({ name, cards }));
+const names = stated.length > 0 ? [] : await deckNames();
+const kinds: readonly DeckKind[] = stated.length > 0 ? stated : (deckKinds(content, names, names.length > 0 ? [] : await cardFiles())?.kinds ?? []);
 
 // ---- what has been played ------------------------------------------------------------------------------------------
 
@@ -186,8 +189,8 @@ function longOnes(): Chunk | null {
   writeWhole(file("again.json"), JSON.stringify([...again]));
   return c;
 }
-/** Null: not to be asked, or not known yet. */
-const alike = (): boolean | null => (last === null || last.v !== 2 || last.commit !== before || beforeCannot !== null || pilot?.runs === 0 ? false : sameGame(allPlayed()));
+/** Null: not to be asked, or not known yet. A page that forced other kinds of deck than this build has cannot stand for it. */
+const alike = (): boolean | null => (last === null || last.v !== 2 || last.commit !== before || JSON.stringify(last.kinds) !== JSON.stringify(kinds) || beforeCannot !== null || pilot?.runs === 0 ? false : sameGame(allPlayed()));
 function take(): Chunk | null {
   if (left.length > 0) return left.shift()!;
   if (alike() === true) return null;
@@ -341,10 +344,11 @@ const read = factsOf({
   pilot,
   before: before === null ? null : { commit: before, built: builtOn(before), known: known() },
   paid,
-  kinds: kinds.length > 1,
+  kinds,
+  stated: stated.length > 0,
   cardName,
 });
-const facts: Facts = alike() === true ? { ...last!, commit, built: read.built, read: read.read, same: last!.same ?? { commit: last!.commit, built: last!.built } } : read;
+const facts: Facts = alike() === true ? { ...last!, commit, built: read.built, read: read.read, stated: read.stated, same: last!.same ?? { commit: last!.commit, built: last!.built } } : read;
 const text = page(facts);
 writeWhole(join(to, `${game}.json`), `${JSON.stringify(facts, null, 1)}\n`);
 writeWhole(join(to, `${game}.md`), text);
