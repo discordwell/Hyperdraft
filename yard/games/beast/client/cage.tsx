@@ -335,8 +335,9 @@ function frightStands(x: CageThing): string {
 /** A thing's push, said for its class mark's hover: what it pushes with, and why. The class's own word stays off (B5.22). */
 export function pushOfLine(x: CageThing): string {
   const own = x.push - x.panic;
-  // A halved push (There, There) is no sum of its own and its panic, so it says the half alone.
-  const why = x.marks.some((m) => m.id === "halved") ? " It pushes half as hard this turn." : x.panic > 0 ? ` That is ${own} of its own and ${x.panic} for its panic.` : "";
+  // A halved push (There, There, a Little Bear's hug) is no sum of its own and its panic, so it says the half alone.
+  const half = x.marks.find((m) => m.id === "halved");
+  const why = half !== undefined ? ` ${half.tip}` : x.panic > 0 ? ` That is ${own} of its own and ${x.panic} for its panic.` : "";
   const where = x.inCage ? `In your cage it pushes on the bars with ${x.push}.${why}` : `Once it is in your cage, it will push on the bars with ${x.push}.`;
   // The chip's picture is its class's mark, said by name. Regression (G2 r1 p1, the first-timer, 2026-12-17): moths wore
   // a box, the guards a box with an eye, the Eyes a third mark, and nothing on the fight page said what the marks were.
@@ -423,7 +424,7 @@ export function picksBy(card: string | null, tier = 0): CardPick | null {
   for (const op of (tier > 0 ? def.upgraded : def.base).effect) {
     if (op.op !== "mech" || op.id !== CAGE) continue;
     if (op.ev === "lockOne" || op.ev === "brawl" || op.ev === "brawlOn") return op.ev;
-    if (op.ev === "soothe" || op.ev === "sootheHalf") return "soothe";
+    if (op.ev === "soothe" || op.ev === "sootheRoom") return "soothe";
     if (op.ev === "runNow") return typeof op.n === "number" && op.n > 1 ? "runTwo" : "runNow";
   }
   return null;
@@ -511,6 +512,8 @@ export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming 
   if (runsIn && pv.fright === x.nerve && pv.panic === 0) {
     return { mark: "exact", title: "Exact break", line: `Right on its nerve at ${pv.fright} Fright. It runs into your cage without panic.` };
   }
+  // It goes in on another's heels, short of its own nerve (Hall Moth, 2026-12-22).
+  if (runsIn && pv.fright < x.nerve) return { mark: "runs", title: "Runs in too", line: `It goes into your cage right behind another, with no panic, and pushes on the bars with ${pv.push}.` };
   if (added > 0) {
     const where = runsIn ? "It runs into your cage" : x.inCage ? "It's already in your cage" : "It waits outside your cage";
     return { mark: "panic", added, title: `${added} more panic`, line: `${where}. At ${pv.fright} Fright it has ${pv.panic} panic and ${runsIn || x.inCage ? "pushes" : "will push"} on the bars with ${pv.push}.` };
@@ -553,6 +556,7 @@ function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview 
           {!compact && <span style={{ fontSize: 12, fontWeight: 700 }}>Exact</span>}
         </>
       )}
+      {mark === "runs" && <Glyph name="runs" size={18} />}
       {mark === "panic" && (
         <span style={{ display: "inline-flex", alignItems: "center" }}>
           <Glyph name="panic" size={18} />+<span data-value-of={VALUE.panicAdded(fig)}>{outcome.added}</span>

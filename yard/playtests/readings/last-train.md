@@ -5,3 +5,4 @@
 - There was no time for enough runs to compare kinds of deck, or single cards.
 - How: 57 runs on Hard in 39 minutes. To fit more runs in, both players skip playing ahead between fights, which takes 3 times as long: on 5 runs played both ways, skipping it lost 1 and won 0. The player with habits is the strongest one made to choose as people do: it improves cards rather than rest, and takes the hard fight and every gift. "Sure" is something luck does less than once in 1000, "likely" less than once in 20. No build before this one was played.
 - For this game's lead: the build does not say which kinds of deck it is meant to be won with. List them in `Game.deckKinds`, each with its name and its cards, and the next reading forces those.
+- The build f80314c98, hosted after it, has the same rules, so this page stands for it: only what is seen or heard changed.

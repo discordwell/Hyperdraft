@@ -32,7 +32,7 @@ describe("Election Night", () => {
   it("halves your hits on the one after a man you beat by hand", () => {
     expect(here(s)).toEqual(["hale_1889"]);
     const t = play(noir, weak(s, "hale_1889"), 1, 1);
-    expect(caseShape(t)).toEqual(["done", "0/7", "0/7"]);
+    expect(caseShape(t)).toEqual(["done", "0/8", "0/8"]);
     expect(traits(t, "hale_1909")).toEqual(["takes_half"]);
     const him = man(t, "hale_1909")!;
     expect(hpOf(play(noir, t, 2, him.uid as number), "hale_1909")).toBe(him.hp - 3);
@@ -44,13 +44,13 @@ describe("Election Night", () => {
   it("asks 4 more of the next one's step after a step was filled, and his health is as it was", () => {
     const deck = Array<string>(12).fill("snoop");
     const t = pitch(nearly(start(noir, { case: "election_night", deck }), 0), "snoop");
-    expect(caseShape(t)).toEqual(["done", "0/11", "0/7"]);
+    expect(caseShape(t)).toEqual(["done", "0/12", "0/8"]);
     expect([here(t), traits(t, "hale_1909")]).toEqual([["hale_1909"], []]);
   });
 
   it("passes over a man whose step is full before he steps down", () => {
     const t = pitch(nearly(s, 1), "jab");
-    expect(caseShape(t)).toEqual(["0/7", "done", "0/11"]);
+    expect(caseShape(t)).toEqual(["0/8", "done", "0/12"]);
     expect(here(t)).toEqual(["hale_1889"]);
     // The second had learned from nobody, so the third takes whole hits.
     const hand = view(t).hand[0]!.uid as number;
@@ -166,5 +166,96 @@ describe("The Breakwater Light", () => {
     const t = play(noir, weak(two, "breakwater_torpedo"), view(two).hand[0]!.uid as number, 2);
     expect(lit(t)).toEqual([3]);
     expect(view(t).incoming.total).toBe(BOTTLE + BOTTLE);
+  });
+});
+
+describe("The Wire Chief", () => {
+  const s = start(noir, { case: "the_wire_chief", deck: Array<string>(14).fill("snoop") });
+  const shown = (x: GameState) => view(x).hand.filter((h) => h.card === "snoop").map((h) => ({ counts: h.symbols, dead: h.struck ?? [] }));
+
+  it("counts nothing for a symbol you pitched last turn, shows it struck on the card, and counts it again after", () => {
+    const one = pitch(s, "snoop");
+    expect(caseShape(one)[0]).toBe(`1/${caseShape(s)[0]!.split("/")[1]}`);
+    expect(shown(one).every((h) => h.counts.length === 0 && h.dead.join() === "lens")).toBe(true);
+    const two = pitch(one, "snoop");
+    expect(caseShape(two)[0]).toBe(caseShape(one)[0]);
+    // Nothing was said last turn, so a lens is new again.
+    expect(shown(two).every((h) => h.counts.join() === "lens" && h.dead.length === 0)).toBe(true);
+    expect(caseShape(pitch(two, "snoop"))[0]).toBe(`2/${caseShape(s)[0]!.split("/")[1]}`);
+  });
+});
+
+describe("Knock Three Times", () => {
+  /** What the knock that is open can still be. */
+  const left = (x: GameState): readonly string[] => { const g = enc(x).progress.beats.flatMap((b) => b.steps).find((y) => !y.filled)!.def.goals[0]!; return g.goal === "symbols" ? g.accepts : []; };
+  const filled = (x: GameState): number => enc(x).progress.beats.flatMap((b) => b.steps).filter((y) => y.filled).length;
+  const swing = (x: GameState): number => view(x).incoming.total;
+  const deck = ["snoop", "jab", "duck", "sweet_talk", "clipping", ...Array<string>(9).fill("jab")];
+
+  it("tries every symbol you pitch, crosses off the wrong ones and adds to his swing, and opens one knock a turn at most", () => {
+    for (let at = 0; at < 12; at++) {
+      const s = edit(start(noir, { case: "knock_three_times", deck }), (x) => void ((x.run as { seed: number }).seed = 100 + at));
+      const t = pitch(s, "snoop", "duck");
+      expect(filled(t)).toBeLessThanOrEqual(1);
+      const gone = filled(t) === 1 ? null : 5 - left(t).length;
+      if (gone !== null) {
+        expect(gone).toBe(2);
+        expect(left(t)).not.toContain("lens");
+        expect(left(t)).not.toContain("key");
+        expect(swing(t)).toBe(swing(s) + 2 * 2);
+      }
+    }
+  });
+
+  it("wants one of the five each time, whichever is left when four are crossed off", () => {
+    let s = start(noir, { case: "knock_three_times", deck: Array<string>(14).fill("snoop") });
+    // A lens and nothing else: the lens is right or crossed off, and never tried again on the same knock.
+    s = pitch(s, "snoop");
+    const after = pitch(s, "snoop");
+    if (filled(s) === 0) expect([filled(after), left(after)]).toEqual([0, left(s)]);
+    const last = edit(s, (x) => { const st = enc(x).progress.beats.flatMap((b) => b.steps).find((y) => !y.filled)!; (st as { def: unknown }).def = { ...st.def, goals: [{ goal: "symbols", count: 1, accepts: ["lens"] }] }; });
+    expect(filled(pitch(last, "snoop"))).toBe(filled(last) + 1);
+  });
+
+  it("shows nobody what the door wants before it is tried", () => {
+    // Two doors that want different things look the same with the same cards laid down.
+    const s = start(noir, { case: "knock_three_times", deck });
+    const looks = [1, 2, 3, 4, 5].map((n) => JSON.stringify(view(edit(s, (x) => void ((x.run as { seed: number }).seed = n))).incoming));
+    expect(new Set(looks).size).toBe(1);
+  });
+});
+
+describe("Yes or No, Mr. Sloane", () => {
+  const s = start(noir, { case: "yes_or_no", deck: ["snoop", "clipping", ...Array<string>(12).fill("snoop")] });
+
+  it("counts a card's one symbol twice, and a card with more as it is", () => {
+    expect(view(s).hand.map((h) => h.symbols.length)).toEqual([2, 2, 2, 2, 2]);
+    expect(caseShape(pitch(s, "snoop"))[0]!.split("/")[0]).toBe("2");
+    expect(caseShape(pitch(s, "clipping"))[0]!.split("/")[0]).toBe("2");
+  });
+
+  it("swings for every different symbol you pitched", () => {
+    const lost = (x: GameState): number => s.run.hp - x.run.hp;
+    const none = lost(end(noir, s));
+    expect(lost(pitch(s, "snoop"))).toBe(2 * none);
+    expect(lost(pitch(s, "snoop", "clipping"))).toBe(3 * none);
+  });
+});
+
+describe("The Old Man's Last Box", () => {
+  const s = start(noir, { case: "the_old_mans_last_box", deck: Array<string>(14).fill("snoop") });
+  const box = (x: GameState): string => caseShape(x)[0]!;
+  const size = Number(box(s).split("/")[1]);
+
+  it("drops the pins when the box is not open as the turn ends", () => {
+    expect(box(pitch(s, "snoop", "snoop"))).toBe(`0/${size}`);
+  });
+
+  it("asks one less each time Jimmy listens, three times at the most", () => {
+    const listen = (x: GameState): GameState => { const hand = view(x).hand.slice(0, 2).map((h) => h.uid as number); return end(noir, edit(x, (y) => void (y.run.hp = 70)), hand, enc(x).progress.optional?.filled === false); };
+    let t = s;
+    const asks: number[] = [];
+    for (let i = 0; i < 4; i++) { t = listen(t); asks.push(Number(box(t).split("/")[1])); }
+    expect(asks).toEqual([size - 1, size - 2, size - 3, size - 3]);
   });
 });
