@@ -20,12 +20,12 @@ function read(events, before, after, sure) {
   return { before, after, events, paths, shots, bumps, hurt, gone, sure: new Set(sure) }
 }
 
-/** The next ends from here: { seen, turns: [as above], cost: what the next END takes off her hull, over }. */
+/** The next ends from here: { state, seen, turns: [as above], cost: what the next END takes off her hull, over }. */
 export function future(rules, state, ends = 2) {
   const seen = rules.see(state)
   let before = seen
   const turns = coming(rules, state, ends).map(({ state: s, events, sure }) => { const after = rules.see(s), t = read(events, before, after, sure); before = after; t.over = rules.over(s); return t })
-  return { seen, turns, cost: turns.length ? seen.me.hull - turns[0].after.me.hull : 0, over: turns.length ? turns[0].over : rules.over(state) }
+  return { state, seen, turns, cost: turns.length ? seen.me.hull - turns[0].after.me.hull : 0, over: turns.length ? turns[0].over : rules.over(state) }
 }
 
 /** What each side would take if it were told to fire now: { port: shot, starboard: shot }, for the sides that may. */

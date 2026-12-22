@@ -13,6 +13,12 @@ export const LINEUPS = [
   { id: 'behind', deck: 'great', name: 'Behind each other', about: 'Nine foes, for a strong deck. The small ones hide behind a Freighter: wait until the row is full, and shoot through both.', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, -4], [0, 'fireboat', 0, 4], [2, 'pilot', -5, -1], [3, 'breaker', 0, 6], [3, 'toll', 0, 4], [4, 'fireboat', 0, -4], [6, 'breaker', 0, -6], [6, 'torpedoer', 0, -6]] },
 ]
 const more = (...cards) => [...START.slice(1), ...cards]
+/** Three fights in a row: ../board/voyage.js. */
+export const VOYAGE = {
+  fights: ['quay', ['ice', 'night'], ['three', 'behind']], mends: 4,
+  cards: ['double', 'breath', 'lamp', 'grudge', 'trap', 'fighters', 'bombers', 'tow', 'torpedo'],
+  parts: [{ id: 'battery' }, { id: 'passage' }, { id: 'deck' }, { id: 'magazine' }, { id: 'anchor', moves: true }, { id: 'fires', moves: true }],
+}
 export const DECKS = {
   first: START,
   great: more('double', 'double', 'breath', 'breath', 'tow'),
@@ -20,11 +26,18 @@ export const DECKS = {
   anvil: more('grudge', 'grudge', 'trap', 'trap', 'torpedo'),
 }
 export const PARTS = { great: ['battery', null, 'passage'], boats: [null, null, null, null, 'deck'], anvil: [null, 'magazine', null, 'anchor'] }
+const AT = { battery: 0, magazine: 1, passage: 2, anchor: 3, fires: 3, deck: 4 } // the row where each stands on a voyage
 const PIECE = { battery: 'twin', passage: 'plating', deck: 'hangar', magazine: 'turret', anchor: 'anchor', fires: 'thruster' }
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const SIDE = { L: 'port', R: 'starboard' }, OF = { port: 'L', starboard: 'R' }, HULL = { hard: 12, regular: 18 }
 
-export const start = (seed, lineup, difficulty = 'hard', deck = LINEUPS.find((l) => l.id === lineup).deck ?? 'first') => newFight(seed, LINEUPS.find((l) => l.id === lineup).foes, { deck: DECKS[deck], parts: PARTS[deck], hull: HULL[difficulty] })
+/** deck: one of DECKS, or on a voyage what she has by now: { deck, parts: which ones, lights: what is left of them }. */
+export function start(seed, lineup, difficulty = 'hard', deck = LINEUPS.find((l) => l.id === lineup).deck ?? 'first') {
+  const { foes } = LINEUPS.find((l) => l.id === lineup), hull = HULL[difficulty]
+  if (typeof deck === 'string') return newFight(seed, foes, { deck: DECKS[deck], parts: PARTS[deck], hull })
+  const parts = []; for (const id of deck.parts ?? []) parts[AT[id]] = id
+  const s = newFight(seed, foes, { deck: deck.deck, parts, hull }); s.hull = deck.lights ?? hull; return s
+}
 export const over = (s) => s.over
 export const now = (s) => ({ ...clone(s), delay: 1 })
 export const guess = (from, seed) => { const s = clone(from); s.seed = Math.imul(seed, 2654435761) >>> 0; s.deck = shuffle(s, s.deck.sort()); return s }

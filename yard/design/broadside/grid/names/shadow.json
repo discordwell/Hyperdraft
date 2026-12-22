@@ -46,9 +46,11 @@
     "gust": { "was": "Give Way", "name": "Gust", "text": "Counts 1 and pushes 3 spaces away. Each space it cannot go counts 1 more.", "goes": "On an open bay", "piece": null },
     "hook": { "was": "Hold Them There", "name": "Hook", "text": "Counts 1. What it meets cannot move for two turns.", "goes": "On an open bay", "piece": null },
     "shutter": { "was": "Bulkhead", "name": "Shutter", "text": "Takes two hits. Does not fire, and stays when its side does.", "goes": "On an open bay", "piece": null },
+    "anchor": { "was": "new", "name": "Anchor", "text": "She swings around it this turn, not the next. Nothing fires this turn. Once a fight.", "goes": "On the side she swings to", "piece": "anchor" },
+    "winch": { "was": "new", "name": "Winch", "text": "Now: pull a foe three spaces toward her. It cannot move this turn.", "goes": "On a foe", "piece": null },
     "tug": { "was": "Corvette", "name": "Tug", "text": "Takes two hits for its bay. That bay cannot fire.", "goes": "Beside a bay", "small": true, "piece": "tugs" },
-    "fighters": { "was": "Fighters", "name": "Fighters", "text": "Now: take out a Toll Boat or one of their torpedoes.", "goes": "On a Toll Boat or a torpedo", "small": true, "piece": "fighters" },
-    "bombers": { "was": "Bombers", "name": "Bombers", "text": "Go 4 spaces a turn to the biggest foe, and hit it for 2.", "goes": "Out of a bay", "small": true, "piece": "bomber" },
+    "fighters": { "was": "Fighters", "name": "Fighters", "text": "Now: take out a Toll Boat or one of their torpedoes. Once a fight.", "goes": "On a Toll Boat or a torpedo", "small": true, "piece": "fighters" },
+    "bombers": { "was": "Bombers", "name": "Bombers", "text": "Go 4 spaces a turn to the biggest foe. Hit it for 2. Once a fight.", "goes": "Out of a bay", "small": true, "piece": "bomber" },
     "torpedo": { "was": "Torpedo", "name": "Torpedo", "text": "Runs 3 spaces a turn. Hits the first thing it meets for 4.", "goes": "Out of a bay", "small": true, "piece": "torpedo" }
   },
   "foes": {
@@ -64,13 +66,13 @@
   "lineups": [
     { "id": "morning", "name": "One Freighter", "text": "Two Toll Boats, a Chaser and a Freighter.", "asks": "A first fight. Can you load the side they come to?" },
     { "id": "ferries", "name": "The Chain Ferries", "text": "Two Chain Ferries, a Chaser, a Freighter, two Toll Boats.", "asks": "Can you be off their line when they fire, and on it when they cannot leave?" },
-    { "id": "depot", "name": "The Depot Ship", "text": "A Depot Ship that never moves, two Freighters, a Chaser, two Toll Boats.", "asks": "How soon can you be on top of it?" }
+    { "id": "depot", "name": "The Depot Ship", "text": "A Depot Ship that never moves, two Freighters, a Chaser, a Toll Boat.", "asks": "How soon can you be on top of it?" }
   ],
   "decks": [
     { "id": "first", "name": "First Watch", "text": "A little of everything." },
     { "id": "side", "name": "One Long Breath", "text": "Fill a side, let it wait, then say Fire." },
-    { "id": "under", "name": "Under Her", "text": "Hold them and push them to where she is about to be." },
-    { "id": "boats", "name": "All Boats Away", "text": "Bombers and Fighters go where she is too slow to be." }
+    { "id": "under", "name": "Under Her", "text": "Hook them where she is about to be, then swing. Gust breaks them on each other." },
+    { "id": "weight", "name": "Dead Weight", "text": "No guns at all. Winch them into her shadow, or drop the Anchor and come round on top of them. Each Anchor falls once." }
   ],
   "lessons": [
     { "over": "A Freighter is hooked. Where will she be?", "asks": "It cannot move for two turns. The wheel answers one turn late. Which way?", "answer": "To port. What cannot leave her shadow is crushed, whatever its size.", "wrong": "She swings away from it, and it fires into her." },
