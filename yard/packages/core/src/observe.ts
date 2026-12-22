@@ -31,7 +31,7 @@ import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, Json } from "./mechanic.ts";
 import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
-import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
+import { playAhead } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
 import { lifeLeft } from "./engine/lives.ts";
@@ -39,7 +39,7 @@ export type { NothingWhy };
 import { forecastTurn } from "./engine/forecast.ts";
 import type { PlanUnknown } from "./plan.ts";
 import { comeInText, onInText, planOf, tellView } from "./plan.ts";
-import { baseSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
+import { baseSymbols, struckSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
 import { caseSlots, caseSteps, openBeatIndex, opsIn, progressSteps, windowsLit } from "./query.ts";
@@ -84,6 +84,8 @@ export type CardFaceView = {
   readonly head?: string;
   /** After symbolIsWild statics, as the case will read them. */
   readonly symbols: readonly CardSymbol[];
+  /** The symbols of its own that a room's rule does not count now, in a fight; `symbols` are the ones that count. Absent: none. */
+  readonly struck?: readonly CardSymbol[];
   /** Its tier is above 0: it plays its upgraded face. */
   readonly upgraded: boolean;
   /** Its tier (CardInstance.tier): 0 as made, 1 upgraded, more where a game's module reads them. */
@@ -1011,7 +1013,8 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   const def = cardDef(es.game.content, inst.card);
   const symbols = effectiveSymbols(es, uid);
   const text = (s: EncSim): string => (where === "hand" ? mechTextNow(s, uid, handCardText(s, uid)) : cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier));
-  const view = { uid, ...faceViewOf({ game: es.game, combat: null, relics: es.run.relics }, def, inst.tier, symbols, text(es)) };
+  const struck = struckSymbols(es, uid);
+  const view = { uid, ...faceViewOf({ game: es.game, combat: null, relics: es.run.relics }, def, inst.tier, symbols, text(es)), ...(struck.length === 0 ? {} : { struck }) };
   if (view.upgrade === null) return view;
   // Rule 11 in an encounter: the upgrade read the way this card reads now, before and after, so the peek's struck
   // numbers are the card's own (peek look, defect 1: a Strength-boosted Jab read 7 in hand and 6 struck in its peek).
@@ -1105,7 +1108,7 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   // A room somebody stands in who is not yours to hit is never cleared.
   if (touchable(es).length < enc.enemies.length) return null;
   const state = cloneState(es.state);
-  redrawPiles(state, SCREEN_SEED);
+  playAhead(state);
   const events: GameEvent[] = [];
   const log: EventLog = { enabled: true, emit: (e) => void events.push(e), open() {}, close() {}, take: () => [] };
   const sim = encSim({ game: es.game, state, log });
