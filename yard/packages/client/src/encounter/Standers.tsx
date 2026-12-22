@@ -35,7 +35,8 @@ export function standerWords(e: Pick<Extra, "kind" | "name">): { readonly title:
  * The part of a box a finger meets, with `over` drawn over it: for each part over it, the largest piece of the box
  * left above, below, left or right of that part. On a phone a stander stands partly under the run bar, the left
  * column, a plate or another stander (unit hermark-phone, verify r1: the landlady's middle under the piles, a waiting
- * foe's under the bar), so its press and its tap pad are the piece left in view.
+ * foe's under the bar), so its press and its tap pad are the piece left in view. On a desk a wide window's figures
+ * reach up under the run bar alone.
  */
 export function inView(box: Rect, over: readonly Rect[]): Rect {
   let b = box;
@@ -110,7 +111,7 @@ export function Standers(props: { readonly m: EncounterModel; readonly reduced: 
   return (
     <>
       {extras.map((e, i) => (
-        <Stander key={e.key} m={props.m} e={e} box={l.phone === true ? inView(e.box, [l.runBar, l.leftColumn, ...l.enemyPlates, l.playerPlate, ...extras.slice(i + 1).map((x) => x.box)]) : e.box} reduced={props.reduced} />
+        <Stander key={e.key} m={props.m} e={e} box={inView(e.box, l.phone === true ? [l.runBar, l.leftColumn, ...l.enemyPlates, l.playerPlate, ...extras.slice(i + 1).map((x) => x.box)] : [l.runBar])} reduced={props.reduced} />
       ))}
     </>
   );
