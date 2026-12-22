@@ -1,0 +1,8 @@
+{
+  "id": "viviston",
+  "title": "HOLD FAST",
+  "hook": "You are a freighter made of four hundred people, and you have a delivery for a city under siege.",
+  "pack": { "module": "yard/games/viviston/content/index.ts", "export": "game" },
+  "rules": "own",
+  "client": "yard/games/viviston/client/index.tsx"
+}

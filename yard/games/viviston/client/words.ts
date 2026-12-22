@@ -1,0 +1,145 @@
+// Every word the pages say of themselves. Names and sentences of the game's things are in `content/`.
+
+import type { No } from "../rules/observe.ts";
+import type { DealKind, StopKind } from "../rules/types.ts";
+
+export const TITLE = "HOLD FAST";
+const s = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+export const days = (n: number): string => s(n, "day");
+export const boxes = (n: number): string => s(n, "container");
+export const hands = (n: number): string => s(n, "hand");
+export const lights = (n: number): string => s(n, "light");
+
+export const TITLE_WORDS = {
+  hook: "You are a freighter made of four hundred people, and you have a delivery for a city under siege.",
+  fresh: "New run",
+  regular: { title: "Regular", line: "The Orders hit more softly." },
+  hard: { title: "Hard", line: "The game as it is meant. Everything counts." },
+  go: { title: "Continue", line: "Go on with the run you left." },
+  wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
+  settings: { title: "Settings", line: "Speed, motion and sound." },
+  sure: "You have a run under way. Start over?",
+  yes: "Start over",
+  no: "Keep it",
+} as const;
+
+export const BAR = {
+  blood: { title: "Blood", line: "At nothing she dies. Eating wrecks brings it back, and so does quiet water." },
+  racks: { title: "Racks", line: "Each holds a container, or a part that joined her. A new part takes the last free one; when none is free, a container goes overboard." },
+  lights: { title: "Lights", line: "The quarters of Viviston still lit. Every day one goes out. In the last fight they fire with you." },
+  day: "Day",
+  her: { title: "Her", line: "All of her: every part, and both ways it can grow." },
+  wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
+  sound: { on: { title: "Sound is on", line: "Press for silence." }, off: { title: "Sound is off", line: "Press to hear her." } },
+  settings: { title: "Settings", line: "Speed, motion and sound." },
+  rack: { container: "A container", nothing: "A free rack" },
+} as const;
+
+export const UNDO = { word: "Undo", yet: "Nothing to undo", kept: "You saw something new", can: { title: "Undo", line: "Takes back the last thing you did." } } as const;
+
+export const WHY: Readonly<Record<No, string>> = {
+  racks: "No rack is free. Somebody has to go home first.",
+  containers: "Too few containers.",
+  whole: "Her blood is full.",
+  hands: "Her hands are full.",
+  grown: "Nothing in her can grow further.",
+  done: "Done.",
+  price: "She cannot pay that.",
+};
+
+export const STOPS: Readonly<Record<StopKind, { readonly name: string; readonly line: string }>> = {
+  gate: { name: "The way in", line: "Open water." },
+  fight: { name: "A fight", line: "What you hold when it ends is yours." },
+  hard: { name: "A prison ship", line: "A hard fight. Somebody is locked up in it." },
+  port: { name: "A port", line: "People who want containers. Somebody may go home." },
+  quiet: { name: "Quiet water", line: "Heal, grow, or grow further. It takes days." },
+  lifeboat: { name: "A lifeboat", line: "Three people ask to come aboard, one at a time." },
+  graveyard: { name: "A graveyard", line: "Old wrecks. Take what you can hold." },
+  signal: { name: "A signal", line: "Somebody is calling." },
+  boss: { name: "The blockade", line: "The way out of these waters." },
+};
+
+export const CHART = {
+  act: ["The Lanes", "The Ring", "The Roads"],
+  city: "Viviston",
+  spent: "Open water now.",
+  here: "She is here.",
+  first: (name: string): string => `The way there passes ${name}. She stops there first.`,
+  arrive: (n: number): string => (n === 0 ? "no days" : days(n)),
+  left: (n: number): string => `${lights(n)} left`,
+  bleeds: (n: number): string => `No light is left to lose: it costs ${n} blood instead`,
+  dark: (n: number): string => `The city is dark. Every day costs ${n} blood now.`,
+  carries: "May carry",
+  each: "Each wreck you hold",
+  shows: (n: number): string => `graft one of ${n} parts`,
+  eat: (n: number): string => `or eat it: ${n} blood`,
+  strip: (n: number): string => `or strip it: ${boxes(n)}`,
+  person: "Somebody comes aboard.",
+  arm: "She grows another arm.",
+  go: "Go",
+  point: "Point at a stop to see the way there.",
+} as const;
+
+export const WRECKS = {
+  title: (n: number): string => (n === 0 ? "Her hands are empty" : n === 1 ? "She holds a wreck" : `She holds ${n} wrecks`),
+  graft: "Graft",
+  eat: "Eat",
+  strip: "Strip",
+  gives: { eat: (n: number): string => `+${n} blood`, strip: (n: number): string => `+${boxes(n)}` },
+  fate: { graft: "grafted", eat: "eaten", strip: "stripped" },
+} as const;
+
+export const ROOM = {
+  takes: "It takes a rack.",
+  overboard: "It takes a rack, and a container goes overboard.",
+} as const;
+
+export const ABOARD = { hard: "was locked up in there", signal: "comes aboard", port: "comes aboard", on: "Welcome aboard" } as const;
+export const ARM = { title: "She grows another arm" } as const;
+export const PARTS = { grow: "What shall we grow?", signal: "Take one", none: "None of them" } as const;
+export const FURTHER = {
+  title: "What grows further?", ways: "Which way?", own: "Our own way", metal: "The metal's way",
+  pays: (d: number, price: number): string => [d > 0 ? days(d) : "", price > 0 ? boxes(price) : ""].filter((x) => x !== "").join(" and "),
+} as const;
+export const HOME = { title: "Who goes home?", frees: "A rack comes free.", start: "Was here from the start: no rack comes free.", bye: "Goodbye" } as const;
+export const LIFEBOAT = { title: "A lifeboat", yes: "Come aboard", next: "Hear the next one", last: "Leave them the boat", behind: (n: number): string => (n === 0 ? "Nobody is behind them" : `${n} still behind`) } as const;
+export const PORT = {
+  title: "A port", wants: "wants", home: { title: "Somebody goes home", line: "A part leaves for good. Free, once." }, leave: "Cast off", done: "Done",
+  kinds: { part: "a part", person: "a passage", surgery: "a surgeon's work", blood: "blood" } satisfies Record<DealKind, string>,
+  surgery: "One part grows further.", blood: (n: number): string => `+${n} blood`,
+} as const;
+export const QUIET = {
+  title: "Quiet water", costs: (d: number): string => `The next thing takes ${days(d)}`,
+  heal: { title: "Lie still", gives: (n: number): string => `+${n} blood` }, further: { title: "Grow further", line: "One part, one of two ways." }, grow: { title: "Grow", line: (n: number): string => `One of ${n} parts of our own.` }, leave: "Go on",
+} as const;
+export const GRAVES = {
+  title: "A graveyard", held: (held: number, all: number): string => `${held} of ${all} hands full`, done: "Take them", nothing: "Take nothing", lift: "Lift", down: "Put down",
+  overboard: (n: number): string => `${boxes(n)} ${n === 1 ? "goes" : "go"} overboard`,
+} as const;
+export const SIGNAL = { leave: "Go on" } as const;
+export const SEAM = {
+  after: ["", "The Lanes are behind us", "The Ring is behind us"],
+  says: ["", "Nobody ever broke the pickets with a merchantman. They have written to ask us to stop.", "From here you can see the city. It is smaller than we remember, or we are not."],
+  mends: (n: number): string => `+${n} blood`, on: "Go on",
+} as const;
+export const END = {
+  won: "Delivered", lost: "Lost",
+  wonLine: "The gates of Viviston are open, and somebody is counting containers on the quay.",
+  lostLine: (who: string): string => `${who} saw to it.`,
+  before: "As she set out", after: "As she became",
+  arrived: (n: number): string => `${boxes(n)} arrived`, carried: (n: number): string => `${boxes(n)} still in her racks`, lights: (n: number): string => `${lights(n)} still lit`, thrown: (n: number): string => `${n} thrown at people`,
+  aboard: "Still aboard", nobody: "Nobody but us", home: "Went home", again: "Once more", title: "Title", day: (n: number): string => `Day ${n}`,
+} as const;
+export const HER = { title: "Her", close: "Close", hint: "Right-click a part to see both ways it can grow.", deck: (n: number): string => `${n} parts`, people: "Aboard", arms: "Arms", from: { start: "with her from the start" } } as const;
+export const PAIR = { now: "Now", own: "Grown our way", metal: "Grown the metal's way", none: "It does not grow further." } as const;
+export const FIGHT = { end: { title: "End the turn", line: "Then they do what they said they would." }, note: "A plain stand-in: the real fight goes here." } as const;
+export const SAID = {
+  blood: (n: number): string => (n > 0 ? `${n} blood back` : `${-n} blood lost`),
+  containers: (n: number): string => (n > 0 ? `${boxes(n)} taken on` : `${boxes(-n)} gone`),
+  days: (n: number): string => `${days(n)} went by`,
+  joined: (name: string): string => `${name} joined`, home: (name: string): string => `${name} went home`, furthered: (name: string): string => `${name} grew further`,
+  aboard: (name: string): string => `${name} came aboard`, refused: (name: string): string => `${name} stayed behind`, arm: (name: string): string => `Another arm: ${name}`,
+  fight: (name: string): string => `A fight: ${name}`, won: (name: string): string => `Beaten: ${name}`,
+} as const;
+/** Under the name of each water, on its chart. */
+export const ACT_LINE = ["Home water, pickets and privateers", "The blockade", "The anchorage over the city"] as const;

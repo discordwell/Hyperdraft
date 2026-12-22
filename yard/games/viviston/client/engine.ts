@@ -1,0 +1,170 @@
+// The run's rules as the shell reads them: the session keeps the state, takes actions by key and draws what `observe`
+// lets a player see. Needs no page, so a recorded run is replayed through it in Node.
+
+import { book, run, tongue } from "../content/game.ts";
+import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState } from "../../../packages/shell/src/game.ts";
+import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
+import type { FightAct } from "../rules/fight-door.ts";
+import type { Observation } from "../rules/observe.ts";
+import type { Act, CardOffer, RunEvent, RunState } from "../rules/types.ts";
+import type { Local, Msg } from "./local.ts";
+import type { Profile } from "./streak.ts";
+import { profiles } from "./streak.ts";
+import { ABOARD, ARM, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, LIFEBOAT, PARTS, PORT, QUIET, SAID, SEAM, SIGNAL, STOPS, WRECKS } from "./words.ts";
+
+/** The numbers of the bar, which move while a step plays. */
+export type Purse = { readonly blood: number; readonly bloodMax: number; readonly containers: number; readonly lights: number; readonly day: number };
+
+/** An act of the fight, with what the fight said it did: what the board plays. */
+export type Fought = { readonly e: "fought"; readonly key: string; readonly kind: string; readonly events: readonly unknown[]; readonly over: boolean };
+export type PageEvent =
+  | Exclude<RunEvent, { readonly e: "fight" }>
+  | Fought
+  /** Ends every step: the numbers as they are now, and whether it showed something that was hidden. */
+  | { readonly e: "now"; readonly purse: Purse; readonly reveals: boolean };
+
+export type Model = {
+  /** The page being shown: while a step plays, the one it began on. */
+  readonly obs: Observation | null;
+  /** The run as it is, which a playing step is on its way to. */
+  readonly newest: Observation | null;
+  readonly purse: Purse;
+  readonly legal: ReadonlySet<string>;
+  readonly local: Local;
+  readonly shell: ShellState;
+  readonly profile: Profile;
+};
+export type Shape = {
+  readonly state: RunState;
+  readonly obs: Observation;
+  readonly action: Act;
+  readonly event: PageEvent;
+  readonly view: Purse;
+  readonly profile: Profile;
+  readonly model: Model;
+  readonly local: Local;
+  readonly msg: Msg;
+  readonly place: string;
+};
+
+export const nameOf = (id: string): string => tongue.name(id);
+export const cardName = (c: Pick<CardOffer, "id" | "level">): string => `${tongue.name(c.id)}${c.level > 0 ? "+" : ""}`;
+
+/** A short print of everything a saved run depends on: a run saved under other numbers is not loaded. */
+function print(x: unknown): string {
+  let h = 0x811c9dc5;
+  for (const c of JSON.stringify(x)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+  return h.toString(16).padStart(8, "0");
+}
+const { tongue: _t, door: _d, ...pages } = book;
+const CONTENT = print(pages);
+
+function purseOf(s: RunState): Purse {
+  const at = s.place.at === "fight" && s.asks.length === 0 ? book.door.health(s.place.fight) : null;
+  return { blood: at?.you ?? s.blood, bloodMax: at?.youMax ?? s.bloodMax, containers: s.containers, lights: s.lights, day: s.day };
+}
+
+/** What the keys of the fight's acts start with; the rest is the fight's own key. */
+export const FIGHT = "f:";
+function actOf(s: RunState, key: string): Act {
+  if (s.place.at === "fight" && s.asks.length === 0) return { key, do: "fight", fight: book.door.read(s.place.fight, key.slice(FIGHT.length)) } as Act;
+  return run.legal(s).find((a) => a.key === key) as Act;
+}
+const eventsOf = (log: Log<PageEvent>): PageEvent[] => log.filter((x: LogEntry<PageEvent>): x is PageEvent => "e" in x);
+
+/** What an action is called: a control's name for a reader of the screen, and its tooltip where it has no other. */
+function said(obs: Observation, a: Act): string {
+  const { page } = obs;
+  const cardOf = (uid: string): string => { const c = obs.deck.find((x) => x.uid === uid); return c === undefined ? "" : cardName(c); };
+  switch (a.do) {
+    case "go": { const stop = obs.chart.stops.find((x) => x.id === a.stop); return stop === undefined ? "" : stop.group === null ? STOPS[stop.kind].name : nameOf(stop.group); }
+    case "graft": return `${WRECKS.graft}: ${nameOf(a.card)}`;
+    case "eat": return WRECKS.eat;
+    case "strip": return WRECKS.strip;
+    case "arm": return nameOf(a.kind);
+    case "take": return nameOf(a.card);
+    case "none": return PARTS.none;
+    case "pick": return cardOf(a.uid);
+    case "way": return FURTHER[a.way];
+    case "goHome": return `${HOME.bye}: ${cardOf(a.uid)}`;
+    case "back": return "Back";
+    case "deal": { const d = "at" in page && page.at === "port" ? page.deals[a.deal] : undefined; return d === undefined ? "" : nameOf(d.who); }
+    case "home": return PORT.home.title;
+    case "heal": return QUIET.heal.title;
+    case "further": return QUIET.further.title;
+    case "grow": return QUIET.grow.title;
+    case "yes": return LIFEBOAT.yes;
+    case "next": return LIFEBOAT.next;
+    case "lift": return GRAVES.lift;
+    case "down": return GRAVES.down;
+    case "done": return GRAVES.done;
+    case "choose": return a.id;
+    case "leave": return "at" in page && page.at === "port" ? PORT.leave : SIGNAL.leave;
+    case "on": return "at" in page && page.at === "seam" ? SEAM.on : ABOARD.on;
+    case "fight": { const act = a.fight as FightAct; return act.kind === "end" ? FIGHT_WORDS.end.title : act.text; }
+  }
+}
+
+function told(e: PageEvent): string | null {
+  switch (e.e) {
+    case "blood": return SAID.blood(e.n);
+    case "containers": return SAID.containers(e.n);
+    case "days": return SAID.days(e.n);
+    case "part": return SAID[e.what](cardName(e));
+    case "person": return SAID[e.what](nameOf(e.id));
+    case "arm": return SAID.arm(nameOf(e.kind));
+    case "fightBegun": return SAID.fight(nameOf(e.group));
+    case "fightWon": return SAID.won(nameOf(e.group));
+    case "act": return CHART.act[e.act - 1] ?? null;
+    default: return null;
+  }
+}
+
+export const engine: Engine<Shape> = {
+  schema: 1,
+  contentHash: (variant) => (variant === null ? CONTENT : null),
+  variants: [],
+  variantOf: () => null,
+  newRun: ({ seed, difficulty }) => run.newRun({ seed, difficulty }),
+  observe: (s) => run.observe(s),
+  legal: (obs) => obs.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),
+  step(s, key) {
+    const r = run.step(s, key);
+    if (!r.ok) return { ok: false, reason: r.why };
+    const action = actOf(s, key);
+    const events = r.events.flatMap((e) => (e.e === "fight" ? [e.event] : []));
+    const rest = r.events.filter((e): e is Exclude<RunEvent, { e: "fight" }> => e.e !== "fight");
+    const over = r.state.place.at !== "fight" || r.state.asks.length > 0;
+    const fought: readonly Fought[] = action.do === "fight" ? [{ e: "fought", key: key.slice(FIGHT.length), kind: (action.fight as FightAct).kind, events, over }] : [];
+    return { ok: true, state: r.state, action, log: [...fought, ...rest, { e: "now", purse: purseOf(r.state), reveals: r.reveals }] };
+  },
+  present: purseOf,
+  fold(p, e) {
+    if (e.e === "now") return e.purse;
+    // The days of a journey go by while she sails.
+    if (e.e === "days") return { ...p, day: p.day + e.n, lights: Math.max(0, p.lights - e.lights) };
+    return p;
+  },
+  differ: (a, b) => (JSON.stringify(a) === JSON.stringify(b) ? null : `${JSON.stringify(a)} is not ${JSON.stringify(b)}`),
+  shown: (log) => log,
+  name(obs, key) {
+    const act = obs.legal.find((a) => a.key === key);
+    return act === undefined ? "" : said(obs, act);
+  },
+  narrate: (log) => eventsOf(log).flatMap((e) => told(e) ?? []),
+  own: (a) => !(a.do === "fight" && (a.fight as FightAct | undefined)?.kind === "end"),
+  undoable: (_a, log) => !eventsOf(log).some((e) => e.e === "end" || (e.e === "now" && e.reveals)),
+  ended(log) {
+    const end = eventsOf(log).find((e) => e.e === "end");
+    return end?.e === "end" ? (end.won ? "won" : "lost") : null;
+  },
+  closesChunk: (log) => eventsOf(log).some((e) => e.e === "fightWon" || e.e === "act" || e.e === "end"),
+  marks: (log, _before, after) =>
+    eventsOf(log).flatMap((e): RunMark[] => {
+      if (e.e === "fightBegun") return [{ t: "fight", id: e.group, name: nameOf(e.group), hp: after.blood }];
+      if (e.e === "fightWon") return [{ t: "fought", result: "won", hp: after.blood, turns: e.turns }];
+      return e.e === "end" && !e.won ? [{ t: "fought", result: "lost", hp: 0, turns: 0 }] : [];
+    }),
+  seedIfOver: (s) => (run.ended(s) === null ? null : s.dice.seed),
+  profiles,
+};

@@ -1,0 +1,276 @@
+// What the player may see of a run, as data for the page. What is hidden (who is still behind in the lifeboat, which
+// parts a wreck will show, what a port will want) is not in the state either, until it is shown.
+
+import type { Book } from "./book.ts";
+import { journeys } from "./chart.ts";
+import { asked, daysCost, eatOf, furtherable, grafted, healOf, liftOf, lookOf, roomOf, rulesOf } from "./reckon.ts";
+import type { Act, Ask, Begin, CardInDeck, CardOffer, Deal, Difficulty, Fate, Goods, Held, Rank, Rules, RunState, Stop, Tally, Thing, Use, Way } from "./types.ts";
+
+/** Why something cannot be done now. */
+export type No =
+  /** Every rack holds a part: somebody has to go home first. */
+  | "racks"
+  /** Too few containers. */
+  | "containers"
+  /** Her blood is full. */
+  | "whole"
+  /** Her hands are full. */
+  | "hands"
+  /** No part of hers can grow further. */
+  | "grown"
+  /** It was done already. */
+  | "done"
+  /** What it asks cannot be paid. */
+  | "price";
+
+/** Whether it can be pressed now, and why not. */
+export type Can = { readonly open: boolean; readonly why: No | null };
+
+/** What fighting there pays for each wreck she holds at the end. */
+export type Pay = {
+  /** How many of its parts a wreck shows. */
+  readonly shows: number;
+  /** Blood for eating it, containers for stripping it. */
+  readonly eat: number;
+  readonly strip: number;
+  /** Somebody is locked up in there. */
+  readonly person: boolean;
+  /** Another arm. */
+  readonly arm: boolean;
+};
+
+export type SeenFoe = { readonly id: string; /** Every part it may carry, card ids. */ readonly parts: readonly string[] };
+
+export type SeenStop = Stop & {
+  /** Open water: she was there. */
+  readonly been: boolean;
+  readonly here: boolean;
+  /** The days it takes from here, and every stop on the way, both ends too. */
+  readonly days: number;
+  readonly way: readonly string[];
+  /** One press goes there: its key is `go:<id>`. */
+  readonly open: boolean;
+  /** Not open: the stop on the way that she would have to make first. */
+  readonly halts: string | null;
+  /** What would be left on arriving. */
+  readonly after: { readonly lights: number; readonly blood: number };
+  readonly foes: readonly SeenFoe[];
+  readonly pays: Pay | null;
+};
+
+/** What a part would do to her racks: whether a container goes overboard for it. */
+export type Room = Can & { readonly overboard: boolean };
+
+export type SeenThing = Thing & {
+  readonly key: string;
+  /** What it does, for what is no part; the same in words. */
+  readonly does: readonly Use[];
+  readonly words: string;
+} & Can;
+
+export type Page =
+  | {
+      readonly ask: "wrecks";
+      readonly rank: Rank;
+      readonly group: string;
+      /** `graft:<i>:<card>`, `eat:<i>`, `strip:<i>`, for each wreck whose `fate` is null. */
+      readonly wrecks: readonly { readonly foe: string; readonly parts: readonly CardOffer[]; readonly fate: Fate | null }[];
+      readonly graft: Room;
+      /** Blood it would give now, exactly. */
+      readonly eat: number;
+      /** Containers it would give now, exactly. */
+      readonly strip: Can & { readonly n: number };
+    }
+  | Extract<Ask, { ask: "aboard" }>
+  | Extract<Ask, { ask: "arm" }>
+  | (Extract<Ask, { ask: "parts" }> & { readonly take: Room })
+  /** `cards`: the parts that can be picked, uids. With `uid` set, the page shows its two ways: `way:own`, `way:metal`. */
+  | { readonly ask: "further"; readonly uid: string | null; readonly cards: readonly string[]; readonly back: boolean; readonly days: number; readonly price: number }
+  /** `frees`: a rack comes free, since it joined her after the start. */
+  | { readonly ask: "home"; readonly back: boolean; readonly cards: readonly { readonly uid: string; readonly frees: boolean }[] }
+  | { readonly at: "chart" }
+  | { readonly at: "fight"; readonly rank: Rank; readonly group: string; readonly fight: unknown }
+  | { readonly at: "port"; readonly deals: readonly ({ readonly key: string; readonly who: string; /** What it costs now. */ readonly price: number; readonly goods: Goods; readonly done: boolean } & Can)[]; readonly home: Can }
+  | {
+      readonly at: "quiet";
+      /** Days the next thing takes, and what they would leave: before the healing, for `heal`. */
+      readonly days: number;
+      readonly after: { readonly lights: number; readonly blood: number };
+      /** `to`: her blood once she has healed. */
+      readonly heal: Can & { readonly n: number; readonly to: number };
+      readonly further: Can;
+      /** `n`: how many to choose from. */
+      readonly grow: Room & { readonly n: number };
+    }
+  | { readonly at: "lifeboat"; readonly who: string; readonly behind: number }
+  | { readonly at: "graveyard"; readonly hands: number; readonly held: number; readonly things: readonly SeenThing[]; /** Containers that go overboard for the parts lifted. */ readonly overboard: number }
+  | { readonly at: "signal"; readonly id: string; readonly choices: readonly ({ readonly id: string; readonly price: string; readonly gain: string; /** The same in verbs, for the page to draw. */ readonly pays: readonly Use[]; readonly gives: readonly Use[] } & Can)[] }
+  /** Blood that comes back on the way to the next act. */
+  | { readonly at: "seam"; readonly mends: number }
+  /** `arrived`: containers for Viviston. */
+  | { readonly at: "end"; readonly won: boolean; readonly arrived: number };
+
+export type Observation = {
+  readonly difficulty: Difficulty;
+  readonly act: number;
+  readonly acts: number;
+  readonly day: number;
+  /** Quarters still lit, and how many there were. */
+  readonly lights: number;
+  readonly lightsMax: number;
+  /** Once no quarter is lit, every day costs this much blood instead. */
+  readonly dark: number;
+  readonly blood: number;
+  readonly bloodMax: number;
+  readonly racks: { readonly all: number; readonly parts: number; readonly containers: number; readonly free: number };
+  readonly containers: number;
+  readonly deck: readonly CardInDeck[];
+  readonly people: readonly Held[];
+  /** Kinds, one for each hand. */
+  readonly arms: readonly string[];
+  readonly rules: Rules;
+  /** What the next fight will begin with. */
+  readonly begins: readonly Begin[];
+  readonly chosen: RunState["chosen"];
+  readonly story: RunState["story"];
+  readonly chart: { readonly stops: readonly SeenStop[]; readonly at: string };
+  readonly page: Page;
+  readonly legal: readonly Act[];
+  readonly tally: Tally;
+};
+
+/** Which way a part grew, for whoever draws both side by side. */
+export const WAYS: readonly Way[] = ["own", "metal"];
+
+const can = (no: No | null | false): Can => ({ open: !no, why: no || null });
+
+export function observe(book: Book, s: RunState, legal: readonly Act[]): Observation {
+  const parts = grafted(s);
+  return {
+    difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, day: s.day, lights: s.lights, lightsMax: book.numbers.start.lights, dark: book.numbers.dark,
+    blood: s.blood, bloodMax: s.bloodMax, racks: { all: s.racks, parts, containers: s.containers, free: s.racks - parts - s.containers }, containers: s.containers,
+    deck: s.deck, people: s.people, arms: s.arms, rules: rulesOf(book, s), begins: s.begins, chosen: s.chosen, story: s.story, legal, tally: s.tally,
+    chart: { stops: seenStops(book, s), at: s.at },
+    page: pageOf(book, s),
+  };
+}
+
+const after = (book: Book, s: RunState, days: number): { lights: number; blood: number } => {
+  const cost = daysCost(book, s, days);
+  return { lights: s.lights - cost.lights, blood: s.blood - cost.blood };
+};
+
+function seenStops(book: Book, s: RunState): SeenStop[] {
+  const to = journeys(s.chart, s.at, s.been);
+  const rules = rulesOf(book, s);
+  return s.chart.stops.map((x): SeenStop => {
+    const j = to.get(x.id);
+    const rank = x.kind === "fight" || x.kind === "hard" || x.kind === "boss" ? x.kind : null;
+    const last = rank === "boss" && s.act === book.numbers.acts;
+    return {
+      ...x,
+      been: s.been.includes(x.id), here: s.at === x.id,
+      days: j?.days ?? 0, way: j?.way ?? [], open: j !== undefined && j.halts === null, halts: j?.halts ?? null,
+      after: after(book, s, j?.days ?? 0),
+      foes: x.group === null ? [] : (book.groups[x.group]?.foes ?? []).map((id) => ({ id, parts: book.foes[id]?.parts ?? [] })),
+      pays: rank === null || last ? null : { shows: book.numbers.shows[rank] + rules.shown, eat: eatOf(book, s), strip: rules.strip, person: rank === "hard", arm: rank === "boss" },
+    };
+  });
+}
+
+const roomFor = (s: RunState): Room => {
+  const room = roomOf(s);
+  return { ...can(room.parts <= 0 && "racks"), overboard: room.free <= 0 && room.parts > 0 };
+};
+
+function pageOf(book: Book, s: RunState): Page {
+  const { tongue, numbers } = book;
+  const rules = rulesOf(book, s);
+  const missing = s.bloodMax - s.blood;
+  const { free } = roomOf(s);
+  const [ask] = s.asks;
+  if (ask) {
+    switch (ask.ask) {
+      case "wrecks":
+        return { ...ask, graft: roomFor(s), eat: Math.min(missing, eatOf(book, s)), strip: { ...can(free <= 0 && "racks"), n: Math.min(Math.max(0, free), rules.strip) } };
+      case "aboard":
+      case "arm":
+        return ask;
+      case "parts":
+        return { ...ask, take: roomFor(s) };
+      case "further":
+        return { ask: "further", uid: ask.uid, cards: furtherable(book, s).map((c) => c.uid), back: ask.back, days: ask.pays.days, price: priceOf(s, rules, ask.pays.deal) };
+      case "home":
+        return { ask: "home", back: ask.back, cards: s.deck.map((c) => ({ uid: c.uid, frees: c.from !== "start" })) };
+    }
+  }
+  const { place } = s;
+  switch (place.at) {
+    case "chart":
+      return { at: "chart" };
+    case "fight":
+      return { at: "fight", rank: place.rank, group: place.group, fight: book.door.see(place.fight) };
+    case "port":
+      return {
+        at: "port",
+        deals: place.deals.map((d, i) => ({ key: `deal:${i}`, who: d.who, price: asked(rules, d), goods: d.goods, done: d.done, ...can(dealNo(book, s, rules, d)) })),
+        home: can((!place.home && "done") || (s.deck.length <= 1 && "price")),
+      };
+    case "quiet": {
+      const days = place.done + 1;
+      const then = after(book, s, days);
+      const n = Math.min(s.bloodMax - then.blood, healOf(book, s));
+      return {
+        at: "quiet", days, after: then,
+        heal: { ...can(missing <= 0 && "whole"), n, to: then.blood + n },
+        further: can(furtherable(book, s).length === 0 && "grown"),
+        grow: { ...roomFor(s), n: rules.grown },
+      };
+    }
+    case "lifeboat":
+      return place;
+    case "graveyard": {
+      const { hands, held } = liftOf(book, s, place.things);
+      const lifted = place.things.filter((t) => t.lifted && t.card).length;
+      return {
+        at: "graveyard", hands, held, overboard: Math.max(0, lifted - Math.max(0, free)),
+        things: place.things.map((t, i) => {
+          const does = t.salvage === null ? [] : (book.salvage[t.salvage]?.does ?? []);
+          return { ...t, key: `${t.lifted ? "down" : "lift"}:${i}`, does, words: tongue.words(does), ...can(thingNo(book, s, place.things, t)) };
+        }),
+      };
+    }
+    case "signal":
+      return {
+        at: "signal", id: place.id,
+        choices: (book.signals[place.id]?.choices ?? []).map((c) => ({ id: c.id, price: tongue.words(c.price), gain: tongue.words(c.gain), pays: c.price, gives: c.gain, ...can(!tongue.can([...c.price, ...c.gain], lookOf(s)) && "price") })),
+      };
+    case "seam":
+      return { at: "seam", mends: Math.round(missing * numbers.mend[s.difficulty]) };
+    case "end":
+      return { at: "end", won: place.won, arrived: place.won ? s.containers : 0 };
+  }
+}
+
+const priceOf = (s: RunState, rules: Rules, deal: number | null): number => {
+  const d = deal !== null && s.place.at === "port" ? s.place.deals[deal] : undefined;
+  return d ? asked(rules, d) : 0;
+};
+
+/** Why a deal cannot be made now. */
+export function dealNo(book: Book, s: RunState, rules: Rules, d: Deal): No | null {
+  if (d.done) return "done";
+  if (asked(rules, d) > s.containers) return "containers";
+  if (d.goods.kind === "part" && roomOf(s).parts <= 0) return "racks";
+  if (d.goods.kind === "blood" && s.blood >= s.bloodMax) return "whole";
+  if (d.goods.kind === "surgery" && furtherable(book, s).length === 0) return "grown";
+  return null;
+}
+
+/** Why a thing cannot be lifted now; what is lifted can always be put down. */
+export function thingNo(book: Book, s: RunState, things: readonly Thing[], t: Thing): No | null {
+  if (t.lifted) return null;
+  const { hands, held } = liftOf(book, s, things);
+  if (held + t.hands > hands) return "hands";
+  return t.card && things.filter((x) => x.lifted && x.card).length >= roomOf(s).parts ? "racks" : null;
+}

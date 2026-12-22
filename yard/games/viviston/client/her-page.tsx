@@ -1,0 +1,98 @@
+// What opens over any page: all of her, with every part to point at; and one part with both ways it can grow.
+
+import { tongue } from "../content/game.ts";
+import type { Observation } from "../rules/observe.ts";
+import type { CardOffer } from "../rules/types.ts";
+import { PartCard } from "./card.tsx";
+import { nameOf } from "./engine.ts";
+import { armPart, cardPart, personPart } from "./her.ts";
+import { Her, Tendon, useTouch } from "./her-layer.tsx";
+import { Face, Mark } from "./marks.tsx";
+import type { Props } from "./parts.tsx";
+import { OnHer, Peeked, Water, barOf, bodyOf, isPhone } from "./parts.tsx";
+import { fit } from "./pages.tsx";
+import { PartTile } from "./card.tsx";
+import { point } from "./point.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { HER, PAIR } from "./words.ts";
+
+const lights = (part: string) => ({
+  "data-solid": "",
+  onPointerEnter: (e: { readonly currentTarget: HTMLElement }) => point.at({ lit: part, el: e.currentTarget }),
+  onPointerLeave: () => point.leave(),
+});
+
+export function HerPage(props: Props) {
+  const { box, model, send } = props;
+  const { obs, local } = model;
+  useTouch(local.pair === null);
+  if (obs === null) return null;
+  const phone = isPhone(box);
+  const { w, h } = box.size;
+  const top = phone ? 178 : h * 0.55;
+  const size = fit(obs.deck.length, w - (phone ? 24 : 110), h - top - (phone ? 10 : 34), 1.02, phone ? 90 : 150, phone ? 5 : 10);
+  const close = (): void => send({ kind: "local", msg: { m: "look", look: null } });
+  return (
+    <div className="hf hf-over-all" data-form={box.form ?? "desk"} data-page="her" data-act={obs.act} style={{ width: w, height: h, ["--bar" as string]: `${barOf(box)}px` }}>
+      <Water tone="near" />
+      <Her box={box} body={bodyOf(obs)} stand={{ x: w * 0.5, y: phone ? 104 : h * 0.31, w: w * (phone ? 0.7 : 0.98) }} />
+      <Tendon />
+      <div className="hf-her-top">
+        <h1>{HER.title}</h1><small>{HER.deck(obs.deck.length)}. {!phone && HER.hint}</small>
+        <span className="hf-her-crew">{obs.people.map((p) => <Aboard key={p.id} id={p.id} size={phone ? 26 : 48} />)}{obs.arms.map((a, i) => (a === "plain" ? null : <Arm key={i} kind={a} i={i} size={phone ? 24 : 40} />))}</span>
+        <button type="button" className="hf-plain" data-control="close" onClick={close}><Mark name="close" size={16} />{HER.close}</button>
+      </div>
+      <div className="hf-many" style={{ top, gap: phone ? 5 : 10 }}>
+        {[...obs.deck].sort((a, b) => order(a).localeCompare(order(b))).map((c) => <TileOn key={c.uid} card={c} part={cardPart(c.uid)} w={size} send={send} />)}
+      </div>
+      <OnHer box={box} obs={obs} send={send} />
+      <Peeked box={box} />
+      {local.pair !== null && <Pair box={box} card={local.pair} send={send} />}
+    </div>
+  );
+}
+const order = (c: CardOffer): string => { const v = tongue.card(c.id, c.way); return `${{ start: 0, grown: 1, taken: 2 }[v.family]}${c.id}${c.level}`; };
+
+function TileOn({ card, part, w, send }: { readonly card: Observation["deck"][number]; readonly part: string; readonly w: number; readonly send: Props["send"] }) {
+  return (
+    <span className="hf-tile-at" data-solid="" data-control="part" onPointerEnter={(e) => point.at({ lit: part, el: e.currentTarget, peek: { card, el: e.currentTarget } })} onPointerLeave={(e) => { if (e.pointerType !== "touch") point.leave(); }} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); }}>
+      <PartTile card={card} w={w} />
+    </span>
+  );
+}
+function Aboard({ id, size }: { readonly id: string; readonly size: number }) {
+  const tip = useTip({ title: nameOf(id), line: tongue.personWords(id) });
+  const on = lights(personPart(id));
+  return <span {...tip} data-solid="" onPointerEnter={(e) => { on.onPointerEnter(e); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { on.onPointerLeave(); tip.onPointerLeave?.(e); }}><Face id={id} size={size} /></span>;
+}
+function Arm({ kind, i, size }: { readonly kind: string; readonly i: number; readonly size: number }) {
+  const tip = useTip({ title: nameOf(kind), line: tongue.personWords(kind) });
+  const on = lights(armPart(i));
+  return <span className="hf-arm-mark" {...tip} data-solid="" onPointerEnter={(e) => { on.onPointerEnter(e); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { on.onPointerLeave(); tip.onPointerLeave?.(e); }}><Mark name="own" size={size} /></span>;
+}
+
+/** A part as it is and as both ways would leave it, side by side. */
+export function Pair({ box, card, send }: { readonly box: Props["box"]; readonly card: CardOffer; readonly send: Props["send"] }) {
+  const phone = isPhone(box);
+  const { ways } = { ways: tongue.more(card.id) };
+  const w = phone ? 206 : 270;
+  const shown: readonly { readonly tag: string; readonly card: CardOffer; readonly now: boolean }[] = [
+    ...(ways ? [{ tag: PAIR.own, card: { id: card.id, level: 1 as const, way: "own" as const }, now: card.way === "own" }] : []),
+    { tag: card.level === 0 ? PAIR.now : "", card: { id: card.id, level: 0, way: null }, now: card.level === 0 },
+    ...(ways ? [{ tag: PAIR.metal, card: { id: card.id, level: 1 as const, way: "metal" as const }, now: card.way === "metal" }] : []),
+  ];
+  const close = (): void => send({ kind: "local", msg: { m: "pair", pair: null } });
+  return (
+    <div className="hf-pair" role="dialog" aria-label={nameOf(card.id)} onClick={close} onContextMenu={(e) => { e.preventDefault(); close(); }}>
+      {shown.map((x) => <figure key={x.card.way ?? "now"} data-now={x.now}><figcaption>{x.tag}</figcaption>{phone ? <PartCard card={x.card} w={w} tall={0.98} wide /> : <PartCard card={x.card} w={x.card.way === null ? w * 0.86 : w} />}</figure>)}
+      {!ways && <p>{PAIR.none}</p>}
+    </div>
+  );
+}
+
+/** Whatever is open over the page. */
+export function Over(props: Props) {
+  const { local } = props.model;
+  if (local.look === "her") return <HerPage {...props} />;
+  return local.pair === null ? null : <div className="hf" data-form={props.box.form ?? "desk"} data-page="pair" style={{ width: props.box.size.w, height: props.box.size.h }}><Pair box={props.box} card={local.pair} send={props.send} /></div>;
+}

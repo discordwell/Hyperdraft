@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>All hands</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#35506b;font-family:"Avenir Next",Avenir,"Segoe UI","Helvetica Neue",Arial,sans-serif;color:#22303c;touch-action:none;user-select:none;-webkit-user-select:none}
+svg{display:block;width:100vw;height:100vh}
+.card{transition:transform .26s cubic-bezier(.3,.9,.4,1.08),opacity .2s;cursor:grab}
+.card.drag{transition:none;pointer-events:none}
+.fast .card{transition-duration:.12s}
+.txt{font-size:20px;line-height:1.12;text-align:center;color:#2b3440;overflow:hidden}
+.btn{cursor:pointer}.btn:hover rect{filter:brightness(1.12)}
+.btn text{pointer-events:none}
+#menu{position:fixed;right:10px;top:8px;display:flex;gap:6px;opacity:.85}
+#menu select,#menu button{font:600 14px inherit;font-family:inherit;border:0;border-radius:8px;padding:6px 8px;background:#ffffffc0;color:#22303c}
+#tip{position:fixed;pointer-events:none;max-width:300px;background:#fbf4ec;border-radius:12px;padding:9px 13px;font-size:17px;line-height:1.25;box-shadow:0 6px 22px #0006;opacity:0;transition:opacity .1s}
+#tip b{font-size:19px}
+@keyframes beat{0%,100%{opacity:.75}50%{opacity:1}} .heart{animation:beat 1.1s infinite}
+@keyframes go{to{stroke-dashoffset:-40}} .aim{stroke-dasharray:22 18;animation:go .9s linear infinite}
+@keyframes pop{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-46px);opacity:0}} .pop{animation:pop 1s ease-out forwards}
+@keyframes sh{0%,100%{transform:none}25%{transform:translate(5px,3px)}75%{transform:translate(-5px,-3px)}} .shake{animation:sh .18s 2}
+</style></head><body>
+<svg id="v" viewBox="0 0 1728 934" preserveAspectRatio="xMidYMid meet">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9c9d3"/><stop offset=".5" stop-color="#6f93ad"/><stop offset="1" stop-color="#3a5674"/></linearGradient>
+<linearGradient id="flesh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbeee6"/><stop offset="1" stop-color="#d9b3ab"/></linearGradient>
+</defs>
+<rect x="-900" y="-400" width="3600" height="1800" fill="url(#sky)"/>
+<path d="M60 640 C70 470 230 404 420 400 L1330 400 C1540 402 1660 470 1700 560 C1716 600 1690 640 1700 690 C1660 800 1520 850 1330 852 L430 852 C210 850 60 790 60 640Z" fill="url(#flesh)"/>
+<path d="M300 846 q-60 60 -140 50 M480 852 q-20 60 -90 74 M1260 852 q30 60 110 70 M1450 842 q60 50 130 40" stroke="#d9b3ab" stroke-width="24" stroke-linecap="round" fill="none"/>
+<circle cx="180" cy="560" r="20" fill="#2f4a63"/><circle cx="172" cy="553" r="6" fill="#fff"/>
+<g id="foes"></g><g id="under"></g><g id="cards"></g><g id="lines" pointer-events="none"></g><g id="ui"></g><g id="fx" pointer-events="none"></g>
+</svg>
+<div id="menu"><select id="mf"></select><select id="md"></select><button id="mn">new seed</button></div>
+<div id="tip"></div>
+<script type="module">
+// All Hands: the deck is the body. Six places face the foe, six lie behind them.
+// A shot takes what stands in its place, else what lies behind, else the heart.
+// The state is plain JSON; step() never changes its input.
+
+const N = 6;
+const BREATH = 3;
+const LATE = 6; // from this turn on, every gun fires one more each turn
+
+// aim: 'foe' (a part of a foe), 'scar' (a scar on the hull), '' (nothing)
+const CARDS = {
+  arm: { name: 'Arm', cost: 1, stop: 1, aim: 'foe', text: '7 damage.' },
+  box: { name: 'Container', cost: 1, stop: 2, aim: 'foe', cargo: 1, text: '13 damage. Gone for good.' },
+  skin: { name: 'Skin', cost: 1, stop: 1, aim: '', text: 'Cover here and on both sides.' },
+  tendon: { name: 'Tendon', cost: 0, stop: 1, aim: '', text: '2 free moves.' },
+  lung: { name: 'Lung', cost: 0, stop: 1, aim: '', text: '2 breath.' },
+  heave: { name: 'Heave', cost: 1, stop: 1, aim: '', text: 'Every hole in front is filled from behind.' },
+  spite: { name: 'Spite', cost: 1, stop: 1, aim: 'foe', text: '4 damage.', hit: 'When hit: 14 to what shot it.' },
+  stem: { name: 'Stem', cost: 1, stop: 1, aim: '', text: 'Heals the scars around it, in front and behind.' },
+  // not in the plain deck
+  hollow: { name: 'Hollow', cost: 1, stop: 1, aim: 'foe', text: '5 damage for each hole in front.' },
+  chorus: { name: 'Chorus', cost: 3, stop: 1, aim: 'foe', text: '1 damage for each living card in all of her.' },
+  keloid: { name: 'Keloid', cost: 1, stop: 1, aim: 'foe', text: '4 damage for each scar on the hull.' },
+  phantom: { name: 'Phantom', cost: 0, stop: 1, aim: 'scar', text: 'A scar acts once as what it was. Then it is gone for good.' },
+  bait: { name: 'Bait', cost: 1, stop: 3, aim: '', text: '2 breath next turn.', stand: 'Shots at the places beside it come here.' },
+  knot: { name: 'Knot', cost: 0, stop: 1, aim: '', text: 'The next card acts twice.', stand: 'Cards beside it answer hits twice.' },
+  sac: { name: 'Sac', cost: 1, stop: 1, aim: '', text: '4 to every part of every foe.', hit: 'When hit: 8 to every part of every foe.' },
+  egg: { name: 'Egg', cost: 1, stop: 1, aim: '', text: 'Hits itself.', hit: 'When hit: hatches into a Maw.' },
+  maw: { name: 'Maw', cost: 1, stop: 2, aim: 'foe', text: '18 damage.' },
+  goad: { name: 'Goad', cost: 0, stop: 1, aim: 'foe', text: '4 damage. That part aims everything at this place.' },
+  cannon: { name: 'Taken gun', cost: 1, stop: 1, aim: 'foe', text: '16 damage. Hits the card on its right.' },
+  ram: { name: 'Ram', cost: 1, stop: 1, aim: 'foe', text: '5 damage for each hit the cards beside it could stop.' },
+  net: { name: 'Net', cost: 0, stop: 1, aim: '', text: 'What is thrown this turn comes back.' },
+  plate: { name: 'Plate', cost: 0, stop: 3, aim: '', text: 'Cover here.', stand: 'Whole again each time it comes up.' },
+  lance: { name: 'Taken lance', cost: 2, stop: 1, aim: 'foe', text: '12 damage, and 12 more each time it is used.' },
+  battery: { name: 'Taken battery', cost: 2, stop: 2, aim: 'foe', text: '14 damage. Stays in its place.', stays: 1 },
+  hook: { name: 'Taken hook', cost: 1, stop: 1, aim: 'foe', text: '6 damage. What is behind it comes up into its place.' },
+  eye: { name: 'Taken eye', cost: 1, stop: 1, aim: '', text: '12 to every part that is shooting into a hole.' },
+  allhands: { name: 'All hands', cost: 3, stop: 1, aim: 'foe', text: 'Every other card in front acts, for nothing.' },
+};
+
+const list = (o) => Object.entries(o).flatMap(([id, n]) => Array(n).fill(id));
+const DECKS = {
+  freighter: { name: 'Freighter', cards: list({ arm: 7, box: 5, skin: 4, tendon: 2, lung: 1, heave: 1, spite: 2, stem: 2 }) },
+  spite: { name: 'Sore', cards: list({ arm: 2, spite: 4, sac: 2, egg: 2, bait: 2, knot: 2, goad: 2, cannon: 2, lung: 1, stem: 1, skin: 1, phantom: 1, tendon: 1, allhands: 1 }) },
+  choir: { name: 'Leviathan', cards: list({ arm: 7, box: 5, skin: 4, tendon: 2, lung: 2, heave: 2, spite: 2, stem: 2, chorus: 5, plate: 3, hollow: 2, ram: 2, net: 1, keloid: 1 }) },
+};
+
+const DRONE = { k: 'gun', name: 'Drone', hp: 7, vol: [[1]], drone: 1 };
+// A gun has a volley for each turn: the weight of each shot. It goes round.
+// What she can grow between fights, for days.
+const GROWN = ['spite', 'hollow', 'sac', 'goad', 'bait', 'knot', 'egg', 'plate', 'ram', 'keloid', 'phantom', 'net', 'heave', 'chorus', 'allhands'];
+const DAYS = { all: 26, heal: 1, grow: 3, shot: 3 };
+
+const FIGHTS = {
+  cutters: { name: 'Two cutters', foes: [
+    { name: 'Cutter', parts: [{ k: 'core', hp: 62, vol: [[], [1], [1, 1]] }, { k: 'gun', name: 'Gun', gives: 'cannon', hp: 24, vol: [[1], [1, 1], [1, 1, 1]] }] },
+    { name: 'Cutter', parts: [{ k: 'core', hp: 62, vol: [[], [1], [1]] }, { k: 'gun', name: 'Heavy gun', gives: 'battery', hp: 28, vol: [[1], [2], [2, 1]] }] },
+  ] },
+  lancer: { name: 'The lancer', foes: [
+    { name: 'Lancer', parts: [{ k: 'core', hp: 108, vol: [[], [1], [1, 1]] }, { k: 'lance', name: 'Lance', gives: 'lance', hp: 70, w: 1 }, { k: 'gun', name: 'Gun', gives: 'cannon', hp: 20, vol: [[1], [1, 1], [1, 1]] }] },
+  ] },
+  swarm: { name: 'The nest', foes: [
+    { name: 'Nest', parts: [{ k: 'core', hp: 104, nest: 1, vol: [[], [1], [2]] }, { k: 'hook', name: 'Hook', gives: 'hook', hp: 20, vol: [[], [1]] }, ...[0, 1, 2].map(() => ({ ...DRONE }))] },
+  ] },
+  dread: { name: 'Dreadnought', foes: [
+    { name: 'Dreadnought', parts: [
+      { k: 'core', hp: 104, vol: [[], [1], [1, 1]] }, { k: 'shutter', name: 'Shutter', gives: 'plate', hp: 30 },
+      { k: 'eye', name: 'Eye', gives: 'eye', hp: 32, vol: [[1], [1, 1], [1, 1]] },
+      { k: 'gun', name: 'Battery', gives: 'battery', hp: 30, vol: [[1], [2], [1, 1, 1]] },
+      { k: 'hook', name: 'Hook', gives: 'hook', hp: 20, vol: [[], [1]] }] },
+  ] },
+};
+
+// ---- chance ----
+function rnd(s) {
+  s.rng = (s.rng + 0x6d2b79f5) | 0;
+  let t = Math.imul(s.rng ^ (s.rng >>> 15), 1 | s.rng);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function shuffle(s, a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// ---- the state ----
+const cc = (c) => (c ? { ...c } : null);
+function clone(s) {
+  return {
+    ...s,
+    front: s.front.map(cc), back: s.back.map(cc), pile: s.pile.map(cc), disc: s.disc.map(cc),
+    gone: s.gone.slice(), cover: s.cover.slice(), shots: s.shots.map((x) => ({ ...x })),
+    foes: s.foes.map((f) => ({ ...f, parts: f.parts.map((p) => ({ ...p, held: p.held ? p.held.map(cc) : p.held })) })),
+  };
+}
+
+function start({ seed = 1, fight = 'cutters', deck = 'freighter', help = 0 } = {}) {
+  const ids = Array.isArray(deck) ? deck : DECKS[deck].cards;
+  const s = {
+    seed, rng: (seed * 2654435761) | 0, fight, turn: 0, breath: 0, next: 0, moves: 0, twice: 0, net: 0, over: null,
+    front: Array(N).fill(null), back: Array(N).fill(null), pile: [], disc: [], gone: [], cover: Array(N).fill(0), shots: [],
+    foes: FIGHTS[fight].foes.map((f) => ({ name: f.name, parts: f.parts.map((p) => ({ name: 'Core', ...p, max: p.hp, hurt: 0 })) })),
+  };
+  s.pile = shuffle(s, ids.map((e, u) => { const { id, scar = 0 } = typeof e === 'string' ? { id: e } : e; return { u, id, hp: scar ? 0 : CARDS[id].stop, scar }; }));
+  for (let i = 0; i < N; i++) s.back[i] = draw(s);
+  roll(s, []);
+  // Viviston's own guns: help falls on the first foe, its shutter first
+  if (help) hurt(s, 0, 0, help, [], undefined);
+  return s;
+}
+// Her body as the next fight finds it: scars stay, a cracked container is whole again, a hatched egg is an egg.
+const after = (s) => [...s.front, ...s.back, ...s.pile, ...s.disc, ...s.foes.flatMap((f) => f.parts.flatMap((p) => p.held || []))]
+  .filter(Boolean).sort((a, b) => a.u - b.u).map((c) => ({ id: c.egg ? 'egg' : c.id, scar: c.scar }));
+
+function draw(s) {
+  if (!s.pile.length && s.disc.length) { s.pile = shuffle(s, s.disc); s.disc = []; }
+  return s.pile.pop() || null;
+}
+
+const live = (c) => !!c && !c.scar;
+const living = (s) => { let n = 0; for (const a of [s.front, s.back, s.pile, s.disc]) for (const c of a) if (live(c)) n++; return n; };
+const holes = (s) => s.front.reduce((n, c) => n + (live(c) ? 0 : 1), 0);
+
+// The hull rolls: what was in front goes round, what was behind comes up, and the foes take aim.
+function roll(s, ev) {
+  s.turn++;
+  for (const c of [...s.front, ...s.back]) if (c) delete c.done;
+  for (const c of s.front) if (c) s.disc.push(c);
+  for (let i = 0; i < N; i++) s.front[i] = s.back[i], s.back[i] = null;
+  for (let i = 0; i < N; i++) if (!s.front[i]) s.front[i] = draw(s);
+  for (let i = 0; i < N; i++) s.back[i] = draw(s);
+  for (const c of s.front) if (live(c) && c.id === 'plate') c.hp = CARDS.plate.stop;
+  s.cover = Array(N).fill(0);
+  s.breath = BREATH + s.next; s.next = 0; s.moves = 1; s.twice = 0; s.net = 0;
+  s.shots = [];
+  s.foes.forEach((f, fi) => f.parts.forEach((p, pi) => {
+    p.hurt = 0;
+    if (p.hp <= 0 || !(p.vol || p.k === 'lance')) return;
+    const vol = volley(s, p);
+    if (p.k === 'eye') return; // it aims at the end, into holes
+    const at = shuffle(s, [0, 1, 2, 3, 4, 5]);
+    vol.forEach((w, i) => s.shots.push({ f: fi, p: pi, at: at[i % N], w }));
+  }));
+  ev.push({ t: 'turn', turn: s.turn });
+}
+function volley(s, p) {
+  const v = p.k === 'lance' ? [p.w] : p.vol[(s.turn - 1) % p.vol.length].slice();
+  for (let i = LATE; i <= s.turn; i++) v.push(1);
+  return v;
+}
+
+// Every shot as it would come now, the Eye's among them: bow to stern.
+function aimed(s) {
+  const out = s.shots.filter((x) => s.foes[x.f].parts[x.p].hp > 0).map((x) => ({ ...x }));
+  s.foes.forEach((f, fi) => f.parts.forEach((p, pi) => {
+    if (p.k !== 'eye' || p.hp <= 0) return;
+    const v = volley(s, p);
+    for (let i = 0, k = 0; i < N && k < v.length; i++) if (!live(s.front[i])) out.push({ f: fi, p: pi, at: p.goad ?? i, w: v[k++], eye: 1 });
+  }));
+  return out.sort((a, b) => a.at - b.at || a.f - b.f || a.p - b.p);
+}
+
+// ---- what cards do ----
+function hurt(s, f, p, n, ev, from) {
+  const foe = s.foes[f];
+  let part = foe.parts[p];
+  if (!part || part.hp <= 0 || n <= 0) return;
+  if (part.k === 'core') {
+    const g = foe.parts.findIndex((x) => x.k === 'shutter' && x.hp > 0);
+    if (g >= 0) { p = g; part = foe.parts[g]; }
+  }
+  part.hp = Math.max(0, part.hp - n); part.hurt += n;
+  ev.push({ t: 'dmg', f, p, n, left: part.hp, from });
+  if (part.hp > 0) return;
+  if (part.held) { for (const c of part.held) s.disc.push(c); part.held = []; }
+  if (part.k === 'core') for (const x of foe.parts) { if (x.held) { for (const c of x.held) s.disc.push(c); x.held = []; } if (x.hp > 0) { x.hp = 0; x.whole = 1; } }
+  if (s.foes.every((x) => x.parts[0].hp <= 0)) { s.over = 'won'; ev.push({ t: 'won' }); }
+}
+const all = (s, n, ev, from) => { for (let f = 0; f < s.foes.length; f++) for (let p = s.foes[f].parts.length - 1; p >= 0; p--) if (s.foes[f].parts[p].hp > 0) hurt(s, f, p, n, ev, from); };
+
+// The part aimed at, or the next one whole when it is gone.
+function still(s, t) {
+  if (t && s.foes[t.f].parts[t.p].hp > 0) return t;
+  const order = t ? [t.f, ...s.foes.keys()] : [...s.foes.keys()];
+  for (const f of order) { const p = s.foes[f].parts.findIndex((x) => x.hp > 0); if (p >= 0) return { f, p }; }
+  return null;
+}
+
+// A card is hit where it lies. by: {f,p} is what shot it.
+function strike(s, row, i, w, by, ev) {
+  const c = s[row][i];
+  const took = Math.min(w, c.hp);
+  c.hp -= took;
+  const lost = c.hp <= 0;
+  ev.push({ t: 'hit', row, i, u: c.u, took, lost });
+  if (lost) {
+    if (c.id === 'egg') { c.egg = 1; c.id = 'maw'; c.hp = CARDS.maw.stop; ev.push({ t: 'hatch', row, i, u: c.u }); }
+    else if (CARDS[c.id].cargo) { s.gone.push(c.id); s[row][i] = null; }
+    else c.scar = 1;
+  }
+  const times = 1 + (row === 'front' ? [i - 1, i + 1].filter((j) => live(s.front[j]) && s.front[j].id === 'knot').length : 0);
+  for (let k = 0; k < times && !s.over; k++) {
+    const t = by && still(s, by);
+    if (c.id === 'spite' && t) hurt(s, t.f, t.p, 14, ev, c.u);
+    if (c.id === 'sac') all(s, 8, ev, c.u);
+  }
+  return took;
+}
+
+function act(s, c, i, t, ev) {
+  const id = c.id;
+  const dmg = (n) => { const x = still(s, t); if (x) hurt(s, x.f, x.p, n, ev, c.u); return x; };
+  const beside = [i - 1, i + 1].filter((j) => j >= 0 && j < N);
+  switch (id) {
+    case 'arm': dmg(7); break;
+    case 'box': dmg(13); break;
+    case 'maw': dmg(18); break;
+    case 'spite': dmg(4); break;
+    case 'skin': for (const j of [i, ...beside]) s.cover[j]++; break;
+    case 'plate': s.cover[i]++; break;
+    case 'tendon': s.moves += 2; break;
+    case 'lung': s.breath += 2; break;
+    case 'bait': s.next += 2; break;
+    case 'net': s.net = 1; break;
+    case 'knot': s.twice++; break;
+    case 'heave':
+      for (let j = 0; j < N; j++) if (!live(s.front[j]) && s.back[j]) { [s.front[j], s.back[j]] = [s.back[j], s.front[j]]; ev.push({ t: 'up', i: j, u: s.front[j].u }); }
+      break;
+    case 'stem':
+      for (const row of ['front', 'back']) for (const j of [i - 1, i, i + 1]) {
+        const x = s[row][j];
+        if (x && x.scar) { x.scar = 0; x.hp = CARDS[x.id].stop; ev.push({ t: 'heal', row, i: j, u: x.u }); }
+      }
+      break;
+    case 'hollow': dmg(5 * holes(s)); break;
+    case 'chorus': dmg(living(s) + 1); break;
+    case 'keloid': dmg(4 * [...s.front, ...s.back].filter((x) => x && x.scar).length); break;
+    case 'sac': all(s, 4, ev, c.u); break;
+    case 'egg': c.egg = 1; c.id = 'maw'; c.hp = CARDS.maw.stop; ev.push({ t: 'hatch', u: c.u }); break;
+    case 'goad': {
+      const x = dmg(4);
+      if (x && s.foes[x.f].parts[x.p].hp > 0) { s.foes[x.f].parts[x.p].goad = i; for (const q of s.shots) if (q.f === x.f && q.p === x.p) q.at = i; }
+      break;
+    }
+    case 'cannon': { const x = dmg(16); if (live(s.front[i + 1]) && !s.over) strike(s, 'front', i + 1, 1, still(s, x), ev); break; }
+    case 'lance': c.n = (c.n || 0) + 1; dmg(12 * c.n); break;
+    case 'battery': dmg(14); break;
+    case 'hook': dmg(6); if (!s.front[i] && s.back[i]) { s.front[i] = s.back[i]; s.back[i] = null; ev.push({ t: 'up', i, u: s.front[i].u }); } break;
+    case 'eye': {
+      const into = new Set(aimed(s).filter((x) => !live(s.front[x.at])).map((x) => `${x.f}.${x.p}`));
+      for (const k of into) { const [f, p] = k.split('.').map(Number); hurt(s, f, p, 12, ev, c.u); }
+      break;
+    }
+    case 'ram': dmg(5 * beside.reduce((n, j) => n + (live(s.front[j]) ? s.front[j].hp : 0) + s.cover[j], 0)); break;
+    case 'allhands': for (let j = 0; j < N && !s.over; j++) if (live(s.front[j]) && !s.front[j].done) use(s, j, t, ev, true); break;
+  }
+}
+
+function use(s, i, t, ev, free) {
+  const c = s.front[i], d = CARDS[c.id];
+  if (!free) s.breath -= d.cost;
+  let times = 1;
+  if (c.id !== 'knot' && s.twice) { times += s.twice; s.twice = 0; }
+  ev.push({ t: 'use', i, u: c.u, id: c.id });
+  s.front[i] = null;
+  if (d.aim === 'scar') {
+    // Phantom: the scar acts from the place where it lies, and goes.
+    const pos = t && t.scar !== undefined ? t.scar : [...s.front, ...s.back].findIndex((x) => x && x.scar);
+    const row = pos < N ? 'front' : 'back', j = pos % N, x = pos >= 0 ? s[row][j] : null;
+    if (x && x.scar) { s[row][j] = null; s.gone.push(x.id); for (let k = 0; k < times && !s.over; k++) act(s, x, j, null, ev); }
+  } else for (let k = 0; k < times && !s.over; k++) act(s, c, i, t, ev);
+  if (d.stays && !s.front[i]) { c.done = 1; s.front[i] = c; }
+  else if (d.cargo && !s.net) s.gone.push(c.id);
+  else { c.hp = CARDS[c.id].stop; s.disc.push(c); }
+}
+
+// ---- the enemy turn ----
+function volleys(s, ev) {
+  for (const x of aimed(s)) {
+    if (s.over) return;
+    const part = s.foes[x.f].parts[x.p];
+    if (part.hp <= 0) { ev.push({ t: 'dead', ...x }); continue; }
+    let i = x.at;
+    if (!(live(s.front[i]) && s.front[i].id === 'bait')) {
+      const j = [i - 1, i + 1].find((k) => live(s.front[k]) && s.front[k].id === 'bait');
+      if (j !== undefined) i = j;
+    }
+    const e = { t: 'shot', f: x.f, p: x.p, at: x.at, to: i, w: x.w, ends: '' };
+    ev.push(e);
+    let w = x.w;
+    if (s.cover[i]) { const k = Math.min(w, s.cover[i]); s.cover[i] -= k; w -= k; e.ends = 'cover'; }
+    for (const row of ['front', 'back']) {
+      if (w <= 0 || s.over) break;
+      const c = s[row][i];
+      if (!live(c)) continue;
+      e.ends = row;
+      if (part.k === 'hook') { s[row][i] = null; (part.held ||= []).push(c); ev.push({ t: 'taken', row, i, u: c.u }); w = 0; break; }
+      w -= strike(s, row, i, w, x, ev);
+    }
+    if (w > 0 && !s.over) { e.ends = 'heart'; s.over = 'lost'; ev.push({ t: 'lost', at: i }); }
+  }
+}
+function foesAct(s, ev) {
+  for (const f of s.foes) {
+    for (const p of f.parts) { delete p.goad; if (p.k === 'lance' && p.hp > 0) p.w = p.hurt >= 10 ? 1 : p.w + 1; }
+    if (f.parts[0].nest && f.parts[0].hp > 0) {
+      for (let k = 0; k < f.parts[0].nest; k++) {
+        const d = { ...DRONE, max: DRONE.hp, hurt: 0 }, at = f.parts.findIndex((p) => p.drone && p.hp <= 0);
+        if (at >= 0) f.parts[at] = d; else if (f.parts.length < 9) f.parts.push(d);
+      }
+    }
+  }
+}
+
+// ---- moves ----
+const at = (s, k) => (k < N ? s.front[k] : s.back[k - N]);
+const put = (s, k, c) => { if (k < N) s.front[k] = c; else s.back[k - N] = c; };
+
+function targets(s, id) {
+  const aim = CARDS[id].aim;
+  if (aim === 'foe') return s.foes.flatMap((f, fi) => f.parts.flatMap((p, pi) => (p.hp > 0 ? [`${fi}.${pi}`] : [])));
+  if (aim === 'scar') return [...s.front, ...s.back].flatMap((c, k) => (c && c.scar ? [`s${k}`] : []));
+  return ['-'];
+}
+function legal(s) {
+  if (s.over) return [];
+  const out = [];
+  for (let i = 0; i < N; i++) {
+    const c = s.front[i];
+    if (!live(c) || c.done || CARDS[c.id].cost > s.breath) continue;
+    for (const t of targets(s, c.id)) out.push({ key: `use:${i}:${t}`, kind: 'use', text: `${CARDS[c.id].name} ${t}` });
+  }
+  if (s.moves > 0 || s.breath > 0) for (let a = 0; a < 2 * N; a++) for (let b = a + 1; b < 2 * N; b++) if (at(s, a) || at(s, b)) out.push({ key: `move:${a}:${b}`, kind: 'move', text: `Move ${a} ${b}` });
+  out.push({ key: 'end', kind: 'end', text: 'End turn' });
+  return out;
+}
+
+function step(state, key) {
+  const s = clone(state), ev = [];
+  if (s.over) return { state: s, events: ev };
+  const [kind, a, b] = key.split(':');
+  if (kind === 'use') {
+    const t = b[0] === 's' ? { scar: +b.slice(1) } : b === '-' ? null : { f: +b.split('.')[0], p: +b.split('.')[1] };
+    use(s, +a, t, ev, false);
+  } else if (kind === 'move') {
+    if (s.moves > 0) s.moves--; else s.breath--;
+    const x = at(s, +a), y = at(s, +b);
+    put(s, +a, y); put(s, +b, x);
+    ev.push({ t: 'move', a: +a, b: +b });
+  } else {
+    volleys(s, ev);
+    if (!s.over) { foesAct(s, ev); roll(s, ev); }
+  }
+  return { state: s, events: ev };
+}
+const forecast = (s) => step(s, 'end');
+const over = (s) => s.over;
+
+// ---------------------------------------------------------------- the page
+const $ = (q) => document.querySelector(q), svg = $('#v');
+const X0 = 300, W = 190, CW = 178, FY = 424, FH = 212, BY = 652, BH = 124, HY = 794;
+const px = (k) => X0 + (k % N) * W, py = (k) => (k < N ? FY : BY);
+const KIND = { arm: '#f0b9b4', box: '#7fb8c4', skin: '#bfd8a6', tendon: '#e9d59a', lung: '#a9d3e6', heave: '#e9d59a', spite: '#c9b0e6', stem: '#bfd8a6', hollow: '#f0b9b4', chorus: '#f0b9b4', keloid: '#d99a9a', phantom: '#d8dbe6', bait: '#c9b0e6', knot: '#e9d59a', sac: '#c9b0e6', egg: '#f4ead2', maw: '#e58f92', goad: '#c9b0e6', cannon: '#a3adba', lance: '#a3adba', battery: '#a3adba', hook: '#a3adba', eye: '#a3adba', ram: '#f0b9b4', net: '#7fb8c4', plate: '#bfd8a6', allhands: '#f6c7d8' };
+const BOX = ['#3f9bb0', '#d8b13e', '#5b78c9', '#5fa777', '#b56a9d'];
+// One simple shape for each part, drawn in a box 120 wide and 70 high round 0,0.
+const A = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
+const ART = {
+  arm: () => `<path d="M-46 30 C-40 -30 0 -34 4 0 C8 30 44 22 44 -24" ${A} stroke="#b8565c" stroke-width="15"/><circle cx="44" cy="-26" r="5" fill="#fff"/>`,
+  box: (c) => `<rect x="-52" y="-26" width="104" height="54" rx="3" fill="${BOX[c.u % 5]}"/><path d="M-34 -18V20M-17 -18V20M0 -18V20M17 -18V20M34 -18V20" stroke="#0003" stroke-width="6"/>${c.hp < 2 && !c.scar ? '<path d="M-20 -26 L-4 -4 L-14 8 L6 28" stroke="#fff" stroke-width="5" fill="none"/>' : ''}`,
+  skin: () => `<path d="M-54 24 Q0 -56 54 24" ${A} stroke="#6c9a4b" stroke-width="16"/><path d="M-34 28 Q0 -18 34 28" ${A} stroke="#9cc27c" stroke-width="9"/>`,
+  tendon: () => `<path d="M-46 0H46M-46 0l18 -18M-46 0l18 18M46 0l-18 -18M46 0l-18 18" ${A} stroke="#b08a2c" stroke-width="12"/>`,
+  lung: () => `<ellipse cx="-22" cy="4" rx="19" ry="30" fill="#5fa6c9"/><ellipse cx="22" cy="4" rx="19" ry="30" fill="#5fa6c9"/><path d="M0 -34V0" stroke="#3b7fa3" stroke-width="8"/>`,
+  heave: () => `<path d="M-34 30V-16M-34 -16l-14 14M-34 -16l14 14M34 30V-16M34 -16l-14 14M34 -16l14 14M0 30V-28M0 -28l-14 14M0 -28l14 14" ${A} stroke="#b08a2c" stroke-width="9"/>`,
+  spite: () => `<path d="M0 -36 L9 -12 L34 -20 L18 2 L38 20 L10 16 L0 36 L-10 16 L-38 20 L-18 2 L-34 -20 L-9 -12Z" fill="#7a4fb8"/>`,
+  stem: () => `<path d="M0 32V-6" ${A} stroke="#5d8c3e" stroke-width="10"/><path d="M0 0C-36 2 -40 -28 -36 -32C-8 -34 0 -18 0 0C0 -20 12 -34 38 -30C38 -8 24 4 0 0" fill="#7fb35c"/>`,
+  hollow: () => `<circle r="32" fill="#b8565c"/><circle r="17" fill="#4a1f2b"/>`,
+  chorus: () => [-40, -20, 0, 20, 40].map((x, i) => `<circle cx="${x}" cy="${i % 2 ? -10 : 10}" r="13" fill="#b8565c"/><circle cx="${x}" cy="${i % 2 ? -10 : 10}" r="5" fill="#fff"/>`).join(''),
+  keloid: () => `<path d="M-46 14 Q-24 -30 0 6 T46 -8" ${A} stroke="#8c3b46" stroke-width="18"/><path d="M-30 -14l8 24M-4 -14l6 26M22 -16l6 24" stroke="#f3d3cd" stroke-width="5"/>`,
+  phantom: () => `<path d="M-46 30 C-40 -30 0 -34 4 0 C8 30 44 22 44 -24" ${A} stroke="#8a93ad" stroke-width="12" stroke-dasharray="4 18"/>`,
+  bait: () => `<path d="M-10 34 C-40 0 -10 -34 26 -28" ${A} stroke="#7a4fb8" stroke-width="10"/><circle cx="32" cy="-18" r="17" fill="#fff3a8"/>`,
+  knot: () => `<path d="M-46 0 C-20 -50 20 50 46 0 C20 -50 -20 50 -46 0Z" ${A} stroke="#b08a2c" stroke-width="11"/>`,
+  sac: () => `<path d="M0 -34 C10 -14 32 0 28 18 A28 24 0 0 1 -28 18 C-32 0 -10 -14 0 -34Z" fill="#8bbf3f"/><circle cx="-8" cy="16" r="7" fill="#e8f7b8"/>`,
+  egg: () => `<ellipse rx="25" ry="33" fill="#fffaf0" stroke="#cbb68c" stroke-width="5"/>`,
+  maw: () => `<path d="M-46 -26 Q0 6 46 -26 Q56 34 0 34 Q-56 34 -46 -26Z" fill="#a3262f"/><path d="M-30 -14l8 20l8 -13l10 18l8 -18l10 14l8 -20" fill="#fff"/>`,
+  goad: () => `<path d="M-30 32 L18 -16" ${A} stroke="#7a4fb8" stroke-width="12"/><path d="M8 -34 L40 -34 L36 0Z" fill="#7a4fb8"/>`,
+  cannon: () => `<path d="M-40 28 V-4 H-14 V-32 H14 V-4 H40 V28Z" fill="#15181d"/>`,
+  ram: () => `<path d="M0 -36 L40 8 H18 V32 H-18 V8 H-40Z" fill="#b8565c"/>`,
+  net: () => `<path d="M-44 -24L44 26M-44 26L44 -24M-44 0H44M0 -30V30" stroke="#2f7f92" stroke-width="6"/>`,
+  plate: () => `<path d="M-44 -22 H44 V10 L0 34 L-44 10Z" fill="#6c9a4b"/><path d="M-26 -8H26" stroke="#d5e8c2" stroke-width="8"/>`,
+  lance: () => `<path d="M0 -36 L14 10 H5 V34 H-5 V10 H-14Z" fill="#15181d"/>`,
+  battery: () => `<path d="M-46 30 V6 H46 V30Z M-36 6 V-30 H-20 V6Z M-8 6 V-30 H8 V6Z M20 6 V-30 H36 V6Z" fill="#15181d"/>`,
+  hook: () => `<path d="M8 -36 V8 a18 18 0 1 1 -34 -4" fill="none" stroke="#15181d" stroke-width="12"/>`,
+  eye: () => `<circle r="32" fill="#15181d"/><circle cy="8" r="12" fill="#e23a5f"/>`,
+  allhands: () => [-44, -22, 0, 22, 44].map((x) => `<path d="M${x} 32 Q${x * 0.6} 0 ${x * 1.05} -28" ${A} stroke="#c25a86" stroke-width="10"/>`).join(''),
+};
+const FOEINFO = {
+  core: (p) => 'Break it and the ship is dead.' + (p.nest ? ' One more drone each turn.' : ''),
+  gun: () => '', shutter: () => 'Takes what is aimed at the core.', eye: () => 'Fires into holes in front, bow first.',
+  hook: () => 'Keeps the card it hits until it is broken.', lance: () => 'One heavier each turn. 10 damage in one turn sets it back to 1.',
+};
+let strip = {}, run = null, G, S, undo = [], drag = null, armed = null, busy = false, hurry = false, lastT = null, opt = { fight: 'siege', deck: 'freighter', seed: 7 };
+const h = new URLSearchParams(location.hash.slice(1)); for (const k of ['fight', 'deck', 'seed']) if (h.get(k)) opt[k] = k === 'seed' ? +h.get(k) : h.get(k);
+for (const [q, o, k] of [['#mf', FIGHTS, 'fight'], ['#md', DECKS, 'deck']]) { $(q).innerHTML = Object.entries(o).map(([i, d]) => `<option value="${i}">${d.name}</option>`).join(''); $(q).value = opt[k]; $(q).onchange = (e) => { opt[k] = e.target.value; e.target.blur(); fresh(); }; }
+$('#mn').onclick = (e) => { opt.seed = 1 + Math.floor(Math.random() * 99999); e.target.blur(); fresh(); };
+const ORDER = Object.keys(FIGHTS);
+$('#mf').insertAdjacentHTML('afterbegin', '<option value="siege">The siege, all four</option>'); $('#mf').value = opt.fight;
+function fresh() {
+  if (opt.fight === 'siege') {
+    const g = GROWN.slice(), t = { rng: opt.seed * 77 }; shuffle(t, g);
+    run = { i: 0, days: DAYS.all, body: DECKS[opt.deck].cards.map((id) => ({ id, scar: 0 })), grow: g.slice(0, 6), port: false, past: [] };
+  } else run = null;
+  begin();
+}
+function begin() { S = start(run ? { seed: opt.seed + run.i, fight: ORDER[run.i], deck: run.body, help: run.i === 3 ? run.days * DAYS.shot : 0 } : opt); undo = []; busy = false; armed = null; lastT = null; $('#cards').innerHTML = ''; els.clear(); location.hash = `fight=${opt.fight}&deck=${opt.deck}&seed=${opt.seed}`; draw_(); }
+
+// ---- where a foe's parts stand
+function spots(s) {
+  const out = [], n = s.foes.length, w = 1560 / n;
+  s.foes.forEach((f, fi) => {
+    const cx = 84 + w * fi + w / 2, rest = f.parts.length - 1, gap = Math.min(190, (w - 60) / Math.max(1, rest));
+    f.parts.forEach((p, pi) => {
+      let x = cx, y = 118, r = 62;
+      if (pi) { x = cx + (pi - (rest + 1) / 2) * gap; y = 262; r = p.drone ? 36 : 46; if (p.k === 'shutter') r = 52; if (rest === 1) x = cx; }
+      out.push({ f: fi, p: pi, x, y, r, part: p, foe: f });
+    });
+  });
+  return out;
+}
+const HARD = {
+  core: (r) => `<path d="M${-r * 1.9} ${-r * 0.3} L${-r} ${-r * 0.95} H${r} L${r * 1.9} ${-r * 0.3} L${r} ${r * 0.8} H${-r}Z"/>`,
+  gun: (r) => `<path d="M${-r} ${-r * 0.7} H${r} V${r * 0.35} H${r * 0.35} V${r * 1.05} H${-r * 0.35} V${r * 0.35} H${-r}Z"/>`,
+  drone: (r) => `<path d="M0 ${-r} L${r * 1.1} 0 L0 ${r * 1.15} L${-r * 1.1} 0Z"/>`,
+  lance: (r) => `<path d="M${-r * 0.8} ${-r} H${r * 0.8} L${r * 0.5} ${r * 0.3} L0 ${r * 1.7} L${-r * 0.5} ${r * 0.3}Z"/>`,
+  eye: (r) => `<circle r="${r}"/><circle cy="${r * 0.55}" r="${r * 0.32}" fill="#e23a5f"/>`,
+  hook: (r) => `<path d="M${-r * 0.8} ${-r * 0.8} H${r * 0.8} V${r * 0.3} H${-r * 0.8}Z"/><path d="M0 ${r * 0.2} V${r * 0.8} q0 ${r * 0.5} ${-r * 0.5} ${r * 0.4}" fill="none" stroke="#10141a" stroke-width="13"/>`,
+  shutter: (r) => `<path d="M${-r * 1.15} ${-r * 0.55} H${r * 1.15} V${r * 0.55} H${-r * 1.15}Z"/><path d="M${-r} ${-r * 0.3}H${r}M${-r} ${r * 0.34}H${r}" stroke="#4a5563" stroke-width="6"/>`,
+};
+const num = (x, y, t, size, fill, extra = '') => `<text x="${x}" y="${y}" font-size="${size}" font-weight="800" text-anchor="middle" fill="${fill}" ${extra}>${t}</text>`;
+
+// ---- draw. `v` is the state shown; `fut` what the end of the turn would do from it; `was` the state before a move that is only being tried.
+const els = new Map();
+function cardFace(c, front) {
+  const d = CARDS[c.id], hgt = front ? FH : BH, fill = c.scar ? '#8a6a70' : KIND[c.id];
+  let g = `<rect width="${CW}" height="${hgt}" rx="30" fill="${fill}" stroke="#fff8" stroke-width="3"/>`;
+  if (c.done) g = `<g opacity=".62">${g}</g>`;
+  if (c.scar) return g + `<path d="M34 ${hgt / 2 + 14} q28 -44 54 -4 t58 -16" ${A} stroke="#5b3a44" stroke-width="13"/><path d="M58 ${hgt / 2 - 22}l10 38M88 ${hgt / 2 - 20}l8 36M116 ${hgt / 2 - 30}l8 38" stroke="#5b3a44" stroke-width="5"/>` + num(CW / 2, hgt - 14, d.name, 17, '#ffffff70');
+  for (let i = 0; i < c.hp; i++) g += `<path d="M34 ${8 + i * 9} H${CW - 34}" stroke="#fffdf7" stroke-width="5.5" stroke-linecap="round"/>`; // how many hits it stops
+  const dark = '#22303c';
+  const y = front ? 100 : 66;
+  g += `<g transform="translate(${CW / 2} ${y}) scale(${front ? 0.92 : 0.72})">${ART[c.id](c)}</g>`;
+  g += num(CW / 2, front ? 55 : hgt - 10, d.name, front ? 23 : 20, dark);
+  g += `<circle cx="20" cy="22" r="19" fill="#2f6f8f"/>` + num(20, 30, d.cost, 23, '#fff');
+  if (front) g += `<foreignObject x="8" y="137" width="${CW - 16}" height="72"><div class="txt" style="color:${dark};font-size:${(d.text + (d.hit || d.stand || '')).length > 58 ? 14.5 : 17.5}px">${d.text}${d.hit ? `<br><b>${d.hit}</b>` : ''}${d.stand ? `<br><i>${d.stand}</i>` : ''}</div></foreignObject>`;
+  else if (d.hit) g += `<path d="M${CW - 26} 14 l5 10 l11 -2 l-6 9 l6 9 l-11 -2 l-5 10 l-5 -10 l-11 2 l6 -9 l-6 -9 l11 2Z" fill="#7a4fb8"/>`;
+  return g;
+}
+function draw_(v = S, was = null, still_ = false) {
+  const sp = spots(v), fut = v.over || still_ ? null : forecast(v), ev = fut ? fut.events : [];
+  // cards keep their element, so that a move is seen
+  const seen = new Set();
+  [...v.front, ...v.back].forEach((c, k) => {
+    if (!c) return;
+    seen.add(c.u);
+    let e = els.get(c.u);
+    if (!e) { e = document.createElementNS('http://www.w3.org/2000/svg', 'g'); e.setAttribute('class', 'card'); e.style.transform = `translate(${px(k)}px,${py(k) + 260}px)`; e.style.opacity = 0; $('#cards').append(e); els.set(c.u, e); e.getBoundingClientRect(); }
+    const front = k < N, face = cardFace(c, front) , sig = face;
+    if (e._sig !== sig) { e.innerHTML = face; e._sig = sig; }
+    e.dataset.k = k; e.style.opacity = 1;
+    if (!(drag && drag.on && drag.u === c.u)) { e.classList.remove('drag'); e.style.transform = `translate(${px(k)}px,${py(k) - (armed === k ? 22 : 0)}px)`; }
+  });
+  for (const [u, e] of els) if (!seen.has(u) && !(drag && drag.u === u)) { els.delete(u); e.style.opacity = 0; e.style.transform += ' translateY(-60px)'; e.style.pointerEvents = 'none'; setTimeout(() => e.remove(), 280); }
+  // holes, cover, heart
+  let u = '';
+  for (let k = 0; k < 2 * N; k++) u += `<rect x="${px(k)}" y="${py(k)}" width="${CW}" height="${k < N ? FH : BH}" rx="30" fill="#7c4c55" opacity=".5"/>`;
+  const dead = ev.find((e) => e.t === 'lost');
+  u += `<g class="heart"><path d="M${X0} ${HY + 22} q${(W * N) / 4} -22 ${(W * N) / 2} 0 t${(W * N) / 2 - 12} 0" ${A} stroke="${dead ? '#ff1f4b' : '#d0405a'}" stroke-width="${dead ? 34 : 22}"/></g>`;
+  $('#under').innerHTML = u;
+  // foes
+  const pre = {}; for (const e of ev) if (e.t === 'dmg') pre[`${e.f}.${e.p}`] = e.left;
+  let f = '';
+  for (const q of sp) {
+    if (!q.p) for (const z of sp) if (z.f === q.f && z.p && z.part.hp > 0 && q.part.hp > 0) f += `<path d="M${q.x} ${q.y} L${z.x} ${z.y}" stroke="#10141a" stroke-width="${z.part.drone ? 3 : 26}" opacity="${z.part.drone ? 0.4 : 1}"/>`;
+  }
+  for (const q of sp) {
+    const p = q.part, id = `${q.f}.${q.p}`, w0 = was ? was.foes[q.f]?.parts[q.p] : null, hot = drag && drag.over === id;
+    const gone = p.hp <= 0;
+    f += `<g data-t="${id}" transform="translate(${q.x} ${q.y})" opacity="${gone ? 0.16 : 1}" fill="#10141a" style="cursor:crosshair"><circle r="${q.r * 1.25}" fill="#fff" opacity="${hot ? 0.45 : 0}"/>${(HARD[p.drone ? 'drone' : p.k] || HARD.gun)(q.r)}`;
+    if (!gone || (w0 && w0.hp > 0)) {
+      const now = w0 && w0.hp !== p.hp ? `${w0.hp}→${p.hp}` : p.hp;
+      f += num(0, q.p ? 4 : 12, now, q.p ? (p.drone ? 24 : 30) : 44, w0 && w0.hp !== p.hp ? '#ffe27a' : '#fff');
+      if (pre[id] !== undefined && pre[id] < p.hp) f += num(q.r + 14, -q.r * 0.6, `→${pre[id]}`, 26, '#6a3fb0', 'stroke="#fff" stroke-width="5" paint-order="stroke"');
+      if (p.k === 'lance') for (let i = 0; i < p.w; i++) f += `<circle cx="${(i - (p.w - 1) / 2) * 15}" cy="${q.r * 0.62}" r="6" fill="#e23a5f"/>`;
+      if (p.held && p.held.length) f += num(0, q.r * 1.8, p.held.map((c) => CARDS[c.id].name).join(', '), 18, '#22303c');
+    }
+    f += '</g>';
+  }
+  $('#foes').innerHTML = f;
+  // where every shot ends
+  let l = ''; const many = {};
+  let cur = null; const loss = new Map();
+  for (const e of ev) {
+    if (e.t === 'shot') cur = e;
+    if (e.t === 'hit' && e.row) { const k = e.row === 'front' ? e.i : e.i + N; const o = loss.get(k) || {}; loss.set(k, { ...o, ...(e.lost ? { lost: 1 } : { crack: 1 }) }); }
+    if (e.t === 'taken') loss.set(e.row === 'front' ? e.i : e.i + N, { lost: 1, hook: 1 });
+    if (e.t === 'hatch') loss.set(e.row === 'front' ? e.i : e.i + N, { good: 1 });
+  }
+  for (const e of ev) if (e.t === 'shot') {
+    const q = sp.find((z) => z.f === e.f && z.p === e.p), n = (many[e.to] = (many[e.to] || 0) + 1) - 1;
+    const x = px(e.to) + CW / 2 - 34 + ((n * 34) % 102), y = e.ends === 'heart' ? HY + 14 : e.ends === 'back' ? BY + 14 : e.ends === 'cover' ? FY - 20 : FY + 16;
+    const y0 = q.y + q.r * (q.part.k === 'lance' ? 1.7 : 1.05), wd = 5 + e.w * 5;
+    const d = `M${q.x} ${y0} C${q.x} ${y0 + 60} ${x} ${FY - 110} ${x} ${FY - 24} L${x} ${y}`;
+    l += `<path d="${d}" fill="none" stroke="#fff" stroke-width="${wd + 5}" opacity=".55" stroke-linecap="round"/><path class="aim" d="${d}" fill="none" stroke="#e2234f" stroke-width="${wd}" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="${9 + e.w * 4}" fill="#e2234f" stroke="#fff" stroke-width="3"/>${e.w > 1 ? num(x, y + 7, e.w, 20, '#fff') : ''}`;
+  }
+  for (let i = 0; i < N; i++) for (let k = 0; k < v.cover[i]; k++) l += `<path d="M${px(i) + 6} ${FY - 6 - k * 13} q${CW / 2 - 6} -26 ${CW - 12} 0" ${A} stroke="#8fd06a" stroke-width="10"/>`;
+  for (const [k, o] of loss) {
+    const hh = k < N ? FH : BH, x = px(k), y = py(k);
+    if (o.good) l += `<rect x="${x}" y="${y}" width="${CW}" height="${hh}" rx="30" fill="none" stroke="#7a4fb8" stroke-width="7"/>`;
+    else if (o.lost) l += `<rect x="${x}" y="${y}" width="${CW}" height="${hh}" rx="30" fill="#e2234f" opacity=".26"/><path d="M${x + 30} ${y + hh - 24} L${x + CW - 30} ${y + 34} M${x + 30} ${y + 34} L${x + CW - 30} ${y + hh - 24}" stroke="#e2234f" stroke-width="9" stroke-linecap="round" opacity=".75"/>`;
+    else l += `<path d="M${x + CW / 2 - 10} ${y + 4} l14 30 l-20 16 l16 34" fill="none" stroke="#e2234f" stroke-width="6"/>`;
+  }
+  $('#lines').innerHTML = l;
+  // her: one cell for each card of the body
+  const by = (x) => [...x].sort((p, q) => p.scar - q.scar || (p.id < q.id ? -1 : 1));
+  const cells = [...v.front, ...v.back].filter(Boolean).concat(by(v.pile), by(v.disc)), aliveN = living(v), after = fut ? (fut.state.over === 'lost' ? 0 : living(fut.state)) : aliveN;
+  const down = new Set([...loss].filter(([, o]) => o.lost).map(([k]) => (k < N ? v.front[k] : v.back[k - N])?.u));
+  let b = ''; const tot = cells.length + v.gone.length, cw = Math.min(26, 660 / tot); strip = { cw, cells, at: [] };
+  { let x = 300; cells.forEach((c, i) => { if (i === cells.length - v.disc.length - v.pile.length || i === cells.length - v.disc.length) x += 10; strip.at.push(x); b += `<rect x="${x}" y="${down.has(c.u) ? 872 : 878}" width="${cw - 4}" height="${down.has(c.u) ? 42 : 30}" rx="6" fill="${down.has(c.u) ? '#e2234f' : c.scar ? '#5b3a44' : KIND[c.id]}"/>`; x += cw; });
+    for (let i = 0; i < v.gone.length; i++, x += cw) b += `<rect x="${x + 10}" y="890" width="${cw - 4}" height="6" rx="3" fill="#2c425a"/>`; }
+  b += num(262, 903, after === aliveN ? aliveN : after, 34, after < aliveN ? '#ff9db0' : '#fff', 'text-anchor="end"');
+  for (let i = 0; i < Math.max(BREATH, v.breath); i++) b += `<circle cx="${1040 + i * 36}" cy="893" r="16" fill="${i < v.breath ? '#7fd0ef' : '#2c425a'}" stroke="#fff" stroke-width="3"/>`;
+  for (let i = 0; i < Math.max(1, v.moves); i++) b += `<path d="M${1040 + Math.max(BREATH, v.breath) * 36 + 12 + i * 50} 893h34m-34 0l9 -9m-9 9l9 9m25 -9l-9 -9m9 9l-9 9" ${A} stroke="${i < v.moves ? '#ffe27a' : '#2c425a'}" stroke-width="7"/>`;
+  b += `<g class="btn" id="undo" opacity="${undo.length ? 1 : 0.35}"><rect x="1336" y="866" width="130" height="54" rx="27" fill="#fbeee6"/>${num(1401, 902, 'UNDO', 25, '#22303c')}</g>`;
+  b += `<g class="btn" id="end"><rect x="1482" y="866" width="200" height="54" rx="27" fill="${dead ? '#e2234f' : '#2f6f8f'}"/>${num(1582, 902, 'END TURN', 27, '#fff')}</g>`;
+  b += num(120, 903, `turn ${v.turn}`, 26, v.turn >= LATE - 1 ? '#ffb3c1' : '#fff', 'stroke="#35506b" stroke-width="6" paint-order="stroke"');
+  if (v.over) {
+    const whole = v.foes.flatMap((x) => x.parts.filter((p, i) => i && p.whole && !p.drone).map((p) => p.name));
+    b += `<rect x="464" y="60" width="800" height="250" rx="40" fill="#fbeee6"/>` + num(864, 128, v.over === 'won' ? 'They are done.' : 'The heart is hit.', 46, '#22303c')
+      + num(864, 178, `${aliveN} of ${tot} living${v.gone.length ? `, ${v.gone.length} gone for good` : ''}. Turn ${v.turn}.`, 26, '#22303c')
+      + (v.over === 'won' ? num(864, 218, whole.length ? `Still whole, one is yours: ${whole.join(', ')}` : 'Nothing left whole to take.', 23, '#6a3fb0') : '')
+      + `<g class="btn" id="again"><rect x="600" y="240" width="240" height="52" rx="26" fill="#2f6f8f"/>${num(720, 275, 'AGAIN', 24, '#fff')}</g><g class="btn" id="nextf"><rect x="880" y="240" width="240" height="52" rx="26" fill="#2f6f8f"/>${num(1000, 275, run ? (v.over === 'won' ? (run.i < 3 ? 'CARRY ON' : 'VIVISTON STANDS') : 'NEW SEED') : 'NEXT FIGHT', 22, '#fff')}</g>`;
+  }
+  $('#ui').innerHTML = b;
+}
+
+function nextf() {
+  if (run && S.over === 'won' && run.i < 3) {
+    const loot = [...new Set(S.foes.flatMap((x) => x.parts.filter((p) => p.whole && p.gives).map((p) => p.gives)))];
+    run.body = after(S); run.loot = loot; run.port = true; run.past = []; return port();
+  }
+  if (run) opt.seed = 1 + Math.floor(Math.random() * 99999);
+  else { opt.fight = ORDER[(ORDER.indexOf(opt.fight) + 1) % 4]; $('#mf').value = opt.fight; opt.seed++; }
+  fresh();
+}
+// Between fights: take one part that is still whole, heal and grow for days.
+function port() {
+  tip();
+  for (const e of els.values()) e.remove(); els.clear();
+  for (const q of ['#foes', '#lines', '#under']) $(q).innerHTML = '';
+  const face = (id, x, y, bid, sc = 1, on = true) => `<g class="btn" id="${bid}" transform="translate(${x} ${y}) scale(${sc})" opacity="${on ? 1 : 0.35}">${cardFace({ id, u: 1, hp: CARDS[id].stop, scar: 0 }, true)}</g>`;
+  const head = (x, y, t) => `<text x="${x}" y="${y}" font-size="27" font-weight="800" fill="#fff">${t}</text>`;
+  let b = '';
+  for (let i = 0; i < DAYS.all; i++) b += `<circle cx="${96 + i * 34}" cy="44" r="12" fill="${i < run.days ? '#ffe27a' : '#2c425a'}"/>`;
+  b += head(96, 96, `${run.days} days. Each one left at the end, Viviston hits the dreadnought for ${DAYS.shot}.`);
+  b += head(60, 152, run.loot.length ? 'Still whole. One is yours.' : 'Nothing left whole to take.');
+  run.loot.forEach((id, i) => (b += face(id, 60 + i * 190, 168, 'take' + i)));
+  b += head(720, 152, `Grow: ${DAYS.grow} days each`);
+  run.grow.forEach((id, i) => (b += face(id, 720 + i * 164, 168, 'grow' + i, 0.87, run.days >= DAYS.grow)));
+  const sc = run.body.map((c, k) => [c, k]).filter(([c]) => c.scar);
+  b += `<text x="300" y="446" font-size="27" font-weight="800" fill="#22303c">${sc.length ? `Heal: ${DAYS.heal} day each` : 'Nothing to heal.'}</text>`;
+  sc.forEach(([c, k], i) => (b += `<g class="btn" id="heal${k}" transform="translate(${300 + (i % 9) * 126} ${464 + Math.floor(i / 9) * 112}) scale(.68)">${cardFace(c, false)}<rect width="${CW}" height="${BH}" rx="30" fill="transparent"/><text x="${CW / 2}" y="${BH - 12}" font-size="24" font-weight="800" fill="#fff" text-anchor="middle">${CARDS[c.id].name}</text></g>`));
+  b += num(150, 903, `${run.body.length} parts`, 24, '#fff');
+  run.body.forEach((c, i) => { const w = Math.min(26, 660 / run.body.length); b += `<rect x="${300 + i * w}" y="878" width="${w - 4}" height="30" rx="6" fill="${c.scar ? '#5b3a44' : KIND[c.id]}"/>`; });
+  b += `<g class="btn" id="undo" opacity="${run.past.length ? 1 : 0.35}"><rect x="1336" y="866" width="130" height="54" rx="27" fill="#fbeee6"/>${num(1401, 902, 'UNDO', 25, '#22303c')}</g><g class="btn" id="go"><rect x="1482" y="866" width="200" height="54" rx="27" fill="#2f6f8f"/>${num(1582, 902, FIGHTS[ORDER[run.i + 1]].name.toUpperCase(), 17, '#fff')}</g>`;
+  $('#ui').innerHTML = b;
+}
+function port_(id) {
+  const n = +id.replace(/\D/g, ''), save = () => run.past.push(JSON.stringify({ ...run, past: [] }));
+  if (id === 'undo' && run.past.length) { const p = run.past.slice(), o = JSON.parse(p.pop()); run = { ...o, past: p }; }
+  else if (id === 'go') { run.i++; run.port = false; return begin(); }
+  else if (id.startsWith('take')) { save(); run.body.push({ id: run.loot[n], scar: 0 }); run.loot = []; }
+  else if (id.startsWith('grow') && run.days >= DAYS.grow) { save(); run.days -= DAYS.grow; run.body.push({ id: run.grow.splice(n, 1)[0], scar: 0 }); }
+  else if (id.startsWith('heal') && run.days >= DAYS.heal) { save(); run.days -= DAYS.heal; run.body[n].scar = 0; }
+  port();
+}
+
+// ---- hands on it
+const pt = (e) => { const m = svg.getScreenCTM(); return { x: (e.clientX - m.e) / m.a, y: (e.clientY - m.f) / m.d }; };
+const cardAt = (k) => (k < N ? S.front[k] : S.back[k - N]);
+function place(p) { for (let k = 0; k < 2 * N; k++) if (p.x >= px(k) - 6 && p.x < px(k) + W - 6 && p.y >= py(k) - 6 && p.y < py(k) + (k < N ? FH : BH) + 10) return k; return -1; }
+function partAt(p) { let b = null, bd = 1e9; for (const q of spots(S)) { if (q.part.hp <= 0) continue; const d = Math.hypot(p.x - q.x, p.y - q.y); if (d < Math.max(q.r * (q.p ? 1.5 : 2), 60) && d < bd) { b = q; bd = d; } } return b && `${b.f}.${b.p}`; }
+const can = (key) => legal(S).some((a) => a.key === key);
+function keyFor(k, p) {
+  const c = cardAt(k), d = CARDS[c.id], j = place(p);
+  if (j >= 0 && j !== k) { const q = cardAt(j); if (k < N && !c.scar && d.aim === 'scar' && q && q.scar) return `use:${k}:s${j}`; return `move:${Math.min(j, k)}:${Math.max(j, k)}`; }
+  if (k >= N || c.scar || p.y > FY - 14) return null;
+  if (d.aim === 'foe') { const t = partAt(p); return t && `use:${k}:${t}`; }
+  return d.aim === '' ? `use:${k}:-` : null;
+}
+function act_(key) {
+  if (busy || !can(key)) return false;
+  undo.push(S); const r = step(S, key), old = S; S = r.state; armed = null;
+  const m = key.match(/^use:\d+:(\d+\.\d+)$/); if (m) lastT = m[1];
+  draw_(); for (const e of r.events) if (e.t === 'dmg') pop(old, e);
+  return true;
+}
+function pop(s, e) { const q = spots(s).find((z) => z.f === e.f && z.p === e.p); if (!q) return; const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = `<g class="pop">${num(q.x, q.y - q.r - 6, '−' + e.n, 40, '#ffe27a', 'stroke="#22303c" stroke-width="7" paint-order="stroke"')}</g>`; $('#fx').append(g); setTimeout(() => g.remove(), 1000); }
+svg.addEventListener('pointerdown', (e) => {
+  if (busy) { hurry = true; return; }
+  const p = pt(e), b = e.target.closest('.btn');
+  if (b && run?.port) return port_(b.id);
+  if (b) { (({ undo: undo_, end: end_, again: fresh, nextf })[b.id] || (() => port_(b.id)))(); return; }
+  if (S.over || run?.port) return;
+  if (armed !== null) { const t = partAt(p), key = CARDS[cardAt(armed).id].aim === 'scar' ? `use:${armed}:s${place(p)}` : `use:${armed}:${t}`; if (can(key)) { act_(key); return; } }
+  const k = place(p); if (k < 0 || !cardAt(k)) { armed = null; draw_(); return; }
+  drag = { k, u: cardAt(k).u, x: p.x, y: p.y, on: false, over: null, key: null }; tip();
+  svg.setPointerCapture(e.pointerId);
+});
+svg.addEventListener('pointermove', (e) => {
+  const p = pt(e);
+  if (!drag) return hover(e, p);
+  if (!drag.on && Math.hypot(p.x - drag.x, p.y - drag.y) < 9) return;
+  drag.on = true; armed = null;
+  const el = els.get(drag.u); el.classList.add('drag'); $('#cards').append(el);
+  // over the foes the card is small and hangs under the pointer, so that the part and its number stay in sight
+  el.style.transform = p.y < FY - 14 ? `translate(${p.x - CW * 0.28}px,${p.y + 34}px) scale(.56)` : `translate(${px(drag.k) + p.x - drag.x}px,${py(drag.k) + p.y - drag.y}px)`; el.style.opacity = 0.9;
+  let key = keyFor(drag.k, p); if (key && !can(key)) key = null;
+  if (key !== drag.key) { drag.key = key; drag.over = key && /\./.test(key) ? key.split(':')[2] : null; if (key) draw_(step(S, key).state, S); else draw_(); el.style.opacity = 0.9; }
+});
+svg.addEventListener('pointerup', () => {
+  if (!drag) return; const d = drag; drag = null;
+  if (d.on) { if (!(d.key && act_(d.key))) draw_(); return; }
+  const c = cardAt(d.k); if (d.k >= N || c.scar) return draw_();
+  if (CARDS[c.id].aim === '') { if (!act_(`use:${d.k}:-`)) draw_(); } else { armed = armed === d.k ? null : d.k; draw_(); }
+});
+svg.addEventListener('pointercancel', () => { drag = null; draw_(); });
+function tip(html, e) { const t = $('#tip'); if (!html) { t.style.opacity = 0; return; } t.innerHTML = html; t.style.opacity = 1; const r = t.getBoundingClientRect(); t.style.left = Math.min(innerWidth - r.width - 8, e.clientX + 18) + 'px'; t.style.top = Math.max(6, Math.min(innerHeight - r.height - 8, e.clientY - r.height - 14)) + 'px'; }
+let hov = '';
+function hover(e, p) {
+  if (busy || S.over || run?.port) return tip();
+  const t = p.y < FY - 20 ? partAt(p) : null, k = t ? -1 : place(p);
+  // an armed card shows what it would do to the part under the pointer
+  const key = armed !== null && t ? `use:${armed}:${t}` : null;
+  if ((key || '') !== hov) { hov = key || ''; if (key && can(key)) draw_(step(S, key).state, S); else draw_(); }
+  if (key) return tip();
+  if (t) { const [f, q] = t.split('.').map(Number), pa = S.foes[f].parts[q]; const nx = pa.vol || pa.k === 'lance' ? (() => { const w = (d) => { const z = volley({ ...S, turn: S.turn + d }, pa.k === 'lance' ? { ...pa, w: pa.w + d } : pa); return z.length ? z.join(' + ') : 'none'; }; return `<br>Shots now ${w(0)}, next ${w(1)}.`; })() : ''; return tip(`<b>${pa.name}</b> ${pa.hp} of ${pa.max}<br>${FOEINFO[pa.k](pa)}${nx}`, e); }
+  if (k >= 0 && cardAt(k)) { const c = cardAt(k), d = CARDS[c.id]; if (c.scar) return tip(`<b>Scar</b>, once ${d.name}<br>Does nothing. Stops nothing.`, e); return tip(`<b>${d.name}</b><br>${d.text}${d.hit ? `<br>${d.hit}` : ''}${d.stand ? `<br>${d.stand}` : ''}<br>Stops ${c.hp}.`, e); }
+  if (p.y > 866 && p.x > 220 && p.x < 990) { const i = strip.at.findIndex((x) => p.x >= x && p.x < x + strip.cw), c = strip.cells[i], where = i < strip.cells.length - S.pile.length - S.disc.length ? '' : i < strip.cells.length - S.disc.length ? ' Still to come.' : ' Gone round; it comes again.'; return tip(c ? `<b>${CARDS[c.id].name}</b>${c.scar ? ', a scar.' : '.'}${where}` : `${living(S)} living. A shot takes one: in front, then behind, then the heart.`, e); }
+  if (p.y > 866 && p.x > 1000 && p.x < 1330) return tip(`${S.breath} breath. ${S.moves} free move${S.moves === 1 ? '' : 's'}; one more costs 1 breath.`, e);
+  if (p.y > 866 && p.x < 220) return tip(`From turn ${LATE} everything whole fires one more each turn.`, e);
+  tip();
+}
+function undo_() { if (busy || !undo.length || S.over === 'lost') return; S = undo.pop(); armed = null; draw_(); }
+addEventListener('keydown', (e) => {
+  if (busy) { hurry = true; return; }
+  if (run?.port) return;
+  const i = '123456'.indexOf(e.key);
+  if (i >= 0 && e.key && S.front[i] && !S.front[i].scar) { const a = CARDS[S.front[i].id].aim; if (a === '') act_(`use:${i}:-`); else if (a === 'foe' && armed === i && lastT && can(`use:${i}:${lastT}`)) act_(`use:${i}:${lastT}`); else { armed = armed === i ? null : i; draw_(); } }
+  if (e.key === 'e' || e.key === 'Enter') end_();
+  if (e.key === 'u' || (e.key === 'z' && (e.ctrlKey || e.metaKey))) undo_();
+});
+const wait = (ms) => new Promise((r) => { const t0 = performance.now(); (function f() { if (performance.now() - t0 > (hurry ? Math.min(ms, 30) : ms)) r(); else requestAnimationFrame(f); })(); });
+async function end_() {
+  if (busy || S.over) return;
+  busy = true; hurry = false; tip(); armed = null;
+  const r = step(S, 'end'), v = clone(S), sp = spots(S), g0 = G = {}; undo = [];
+  draw_(v, null, true); const fx = $('#fx');
+  let shot = null; const n = r.events.filter((e) => e.t === 'shot').length, beat = Math.max(150, Math.min(380, 2300 / Math.max(1, n)));
+  for (const e of r.events) {
+    if (G !== g0) return;
+    if (e.t === 'shot') {
+      if (e.ends === 'cover' && v.cover[e.to]) v.cover[e.to]--;
+      const q = sp.find((z) => z.f === e.f && z.p === e.p), x = px(e.to) + CW / 2, y = e.ends === 'heart' ? HY + 20 : e.ends === 'back' ? BY + 30 : e.ends === 'cover' ? FY - 14 : FY + 40;
+      fx.innerHTML = `<path d="M${q.x} ${q.y + q.r} L${x} ${y}" stroke="#fff" stroke-width="${10 + 9 * e.w}" stroke-linecap="round"/><path d="M${q.x} ${q.y + q.r} L${x} ${y}" stroke="#e2234f" stroke-width="${4 + 6 * e.w}" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="${26 + 10 * e.w}" fill="#fff" opacity=".85"/>`;
+      await wait(e.ends === 'heart' ? 900 : beat * 0.45); fx.innerHTML = '';
+    }
+    if (e.t === 'hit') { const a = v[e.row], c = a[e.i]; if (c) { c.hp -= e.took; if (e.lost) { if (CARDS[c.id].cargo) a[e.i] = null, v.gone.push(c.id); else c.scar = 1; } } draw_(v, null, true); const el = els.get(e.u); if (el) { el.firstChild.classList.add('shake'); } await wait(beat * 0.55); }
+    if (e.t === 'hatch') { const c = v[e.row][e.i]; c.scar = 0; c.id = 'maw'; c.hp = CARDS.maw.stop; draw_(v, null, true); }
+    if (e.t === 'taken') { v[e.row][e.i] = null; draw_(v, null, true); await wait(beat); }
+    if (e.t === 'dmg') { const p = v.foes[e.f].parts[e.p]; if (e.from !== undefined) { const k = [...v.front, ...v.back].findIndex((c) => c && c.u === e.from), q = sp.find((z) => z.f === e.f && z.p === e.p); if (k >= 0) fx.innerHTML = `<path d="M${px(k) + CW / 2} ${py(k) + 40} L${q.x} ${q.y}" stroke="#fff" stroke-width="20" stroke-linecap="round"/><path d="M${px(k) + CW / 2} ${py(k) + 40} L${q.x} ${q.y}" stroke="#7a4fb8" stroke-width="12" stroke-linecap="round"/>`; } p.hp = e.left; draw_(v, null, true); pop(v, e); await wait(130); fx.innerHTML = ''; }
+  }
+  await wait(120); if (G !== g0) return;
+  S = r.state; busy = false; draw_();
+}
+window.toy = { get S() { return S; }, get busy() { return busy; }, px, py, spots, CW, FH, act: act_, end: end_ };
+fresh();
+</script></body></html>

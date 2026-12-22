@@ -1,0 +1,139 @@
+// Whole runs, and one table that says what a run is like.
+//
+//   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard|regular] [--day 4] [--container 5] [--workers 2]
+//                       [--seconds 55] [--json file]
+//
+// Seeds are played from the first on, and no new run starts after --seconds, so a table always comes. The player sees
+// the whole chart and plans the stops it can afford (road.ts), fights one act at a time (fighter.ts) and weighs all
+// else by the content's own worths (captain.ts). `--day` is what a quarter of the city is worth to it, in blood: a low
+// one lingers, a high one hurries.
+
+import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
+import { book, run } from "../content/index.ts";
+import { grafted } from "../rules/reckon.ts";
+import type { Difficulty, Rank, RunState, StopKind, Tally } from "../rules/types.ts";
+import { choose, HABITS, type Habits } from "./captain.ts";
+import { strike } from "./fighter.ts";
+import { plan, TAKES } from "./road.ts";
+import { tableOf } from "./table.ts";
+
+/** One fight, as it went. */
+export type Fought = { readonly act: number; readonly rank: Rank; readonly group: string; readonly from: number; readonly to: number; readonly turns: number; readonly foes: number; readonly held: number; readonly thrown: number; readonly lights: number; readonly won: boolean };
+/** How an act went: the state it began with and the one it ended with. */
+export type ActLog = {
+  readonly act: number;
+  readonly days: number;
+  readonly lights: readonly [number, number];
+  readonly blood: readonly [number, number];
+  readonly containers: readonly [number, number];
+  readonly parts: readonly [number, number];
+  readonly deck: number;
+  readonly people: number;
+  /** What the tally gained in it. */
+  readonly tally: Tally;
+  /** What stood on its chart. */
+  readonly chart: Readonly<Record<StopKind, number>>;
+  readonly over: boolean;
+};
+export type Played = { readonly seed: number; readonly won: boolean; readonly act: number; readonly acts: readonly ActLog[]; readonly fights: readonly Fought[]; readonly end: Pick<RunState, "lights" | "containers" | "racks" | "deck" | "people" | "arms" | "tally" | "day">; readonly steps: number };
+
+/** A player: the next key for a state. Give each run its own. */
+export function pilot(habits: Habits = HABITS): (s: RunState) => string {
+  let n = 0;
+  return (s) => {
+    if (s.asks.length === 0 && s.place.at === "fight") return `f:${strike(s.place.fight, ++n)}`;
+    if (s.asks.length === 0 && s.place.at === "chart") return `go:${plan(s, habits, harder(s)).stops[0]}`;
+    return choose(s, run.legal(s), habits);
+  };
+}
+/** How much more her fights have taken than such fights usually do; a run's first ones say little. */
+function harder(s: RunState): number {
+  const usual = s.story.reduce((sum, l) => sum + (l.what === "won" ? (TAKES[l.rank][l.act - 1] as number) : 0), 0);
+  return (s.tally.bloodLost + 40) / (usual + 40);
+}
+
+const less = <T>(a: T, b: T): T => (typeof a === "number" ? ((a - (b as number)) as T) : typeof a === "object" && a !== null ? (Object.fromEntries(Object.entries(a).map(([k, v]) => [k, less(v, (b as Record<string, unknown>)[k])])) as T) : a);
+
+export function play(seed: number, difficulty: Difficulty, choice: (s: RunState) => string): Played {
+  let s = run.newRun({ seed, difficulty });
+  const fights: Fought[] = [];
+  const acts: ActLog[] = [];
+  let began = s;
+  // What comes back on the way into an act counts to that act.
+  let before = s.tally;
+  let entered: RunState | null = null;
+  const close = (end: RunState): void => {
+    const chart = Object.fromEntries(Object.keys(end.tally.stops).map((k) => [k, began.chart.stops.filter((x) => x.kind === k).length])) as Record<StopKind, number>;
+    acts.push({
+      act: began.act, days: end.day - began.day, lights: [began.lights, end.lights], blood: [began.blood, end.blood], containers: [began.containers, end.containers], parts: [grafted(began), grafted(end)],
+      deck: end.deck.length, people: end.people.length, tally: less(end.tally, before), chart, over: end.act === began.act && end.place.at === "end",
+    });
+  };
+  let steps = 0;
+  while (run.ended(s) === null) {
+    const r = run.step(s, choice(s));
+    if (!r.ok) throw new Error(`seed ${seed}, after ${steps} steps: ${r.why}`);
+    const n = r.state;
+    if (n.place.at === "fight" && n.asks.length === 0 && entered === null) entered = n;
+    if (entered && n.place.at !== "fight" && entered.place.at === "fight") {
+      const { rank, group } = entered.place;
+      const [ask] = n.asks;
+      fights.push({
+        act: s.act, rank, group, from: entered.blood, to: n.blood, turns: n.tally.turns - entered.tally.turns, foes: book.groups[group]?.foes.length ?? 0, held: ask?.ask === "wrecks" ? ask.wrecks.length : 0,
+        thrown: n.tally.thrown - entered.tally.thrown, lights: entered.lights, won: run.ended(n) !== "lost",
+      });
+      entered = null;
+    }
+    // An act ends with the press that leaves it, once the wrecks of its boss are dealt with.
+    if (n.act !== s.act) {
+      close(s);
+      [began, before] = [n, s.tally];
+    }
+    s = n;
+    if (++steps > 20_000) throw new Error(`seed ${seed}: a run that does not end`);
+  }
+  close(s);
+  const { lights, containers, racks, deck, people, arms, tally, day } = s;
+  return { seed, won: run.ended(s) === "won", act: s.act, acts, fights, end: { lights, containers, racks, deck, people, arms, tally, day }, steps };
+}
+
+// ---------------------------------------------------------------------------
+// The command.
+
+type Job = { readonly habits: Habits; readonly difficulty: Difficulty; readonly first: number; readonly runs: number; readonly step: number; readonly until: number };
+
+function work(job: Job): Played[] {
+  const played: Played[] = [];
+  for (let i = 0; i < job.runs && Date.now() < job.until; i += job.step) played.push(play(job.first + i, job.difficulty, pilot(job.habits)));
+  return played;
+}
+
+const flag = (name: string, or: string): string => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i < 0 ? or : (process.argv[i + 1] ?? or);
+};
+
+export async function many(o: { readonly habits: Habits; readonly runs: number; readonly seed: number; readonly difficulty: Difficulty; readonly workers: number; readonly seconds: number }): Promise<Played[]> {
+  const until = Date.now() + o.seconds * 1000;
+  const jobs = Array.from({ length: Math.min(o.workers, o.runs) }, (_, i): Job => ({ habits: o.habits, difficulty: o.difficulty, first: o.seed + i, runs: o.runs - i, step: o.workers, until }));
+  const done = await Promise.all(jobs.map((job) => new Promise<Played[]>((good, bad) => {
+    const w = new Worker(fileURLToPath(import.meta.url), { workerData: job });
+    w.once("message", good);
+    w.once("error", bad);
+  })));
+  return done.flat().sort((a, b) => a.seed - b.seed);
+}
+
+if (!isMainThread && workerData && "habits" in (workerData as object)) parentPort?.postMessage(work(workerData as Job));
+else if (import.meta.main) {
+  const began = Date.now();
+  const difficulty = flag("difficulty", "hard") as Difficulty;
+  const habits: Habits = { ...HABITS, day: Number(flag("day", String(HABITS.day))), container: Number(flag("container", String(HABITS.container))) };
+  const played = await many({ habits, runs: Number(flag("runs", "200")), seed: Number(flag("seed", "1")), difficulty, workers: Math.min(3, Number(flag("workers", "2"))), seconds: Number(flag("seconds", "55")) });
+  const table = tableOf(played);
+  console.log(`${played.length} runs, ${difficulty}, a day worth ${habits.day} blood, in ${Math.round((Date.now() - began) / 1000)} s\n`);
+  console.log(flag("brief", "") === "" ? table.text : table.brief);
+  if (flag("json", "") !== "") writeFileSync(flag("json", ""), JSON.stringify(table.data, null, 1));
+}

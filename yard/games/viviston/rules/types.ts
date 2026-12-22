@@ -1,0 +1,374 @@
+// What a run is made of. Everything here is plain JSON: a state is saved, copied and compared as it stands.
+
+import type { Dice } from "./dice.ts";
+
+// ---------------------------------------------------------------------------
+// Verbs in use: the one language of cards, people, arms, things and signals.
+
+export type Json = string | number | boolean | null | readonly Json[] | { readonly [key: string]: Json };
+
+/** A verb with its numbers: `{ v: "containers", n: 2 }`. */
+export type Use = { readonly v: string; readonly [param: string]: Json };
+
+/** The numbers people and arms may bend, by name. The run reads its own; the fight is handed them all and reads its own. */
+export type Rules = Record<string, number> & {
+  /** Parts a wreck shows beyond the usual two or three. */
+  shown: number;
+  /** What eating a wreck gives, as a share of the usual. */
+  eat: number;
+  /** Containers a stripped wreck gives. */
+  strip: number;
+  /** What lying in quiet water heals, as a share of the usual. */
+  heal: number;
+  /** Containers added to every price in a port (less than 0: cheaper; no price falls under 1). */
+  price: number;
+  /** Grown parts to choose from in quiet water. */
+  grown: number;
+  /** Hands she has in a graveyard beyond her arms. */
+  lift: number;
+  /** What foes' hits do, as a share of Hard's. */
+  foeHits: number;
+};
+
+// ---------------------------------------------------------------------------
+// Content: what a card, a person, an arm, a foe, a signal is. No names and no sentences: those are found by id.
+
+export type Rarity = "starter" | "common" | "uncommon" | "rare" | "burden";
+/** The rarities a part can be shown at. */
+export type Shown = "common" | "uncommon" | "rare";
+
+/** `start`: she set out with it, and it takes no rack. `taken`: off a wreck. `grown`: her own, from quiet water. */
+export type Family = "start" | "taken" | "grown";
+
+/** How a part grew further: its own way, or the metal's. */
+export type Way = "own" | "metal";
+
+export type Face<U extends Use = Use> = {
+  /** Hands it wants. Null: it cannot be played. */
+  readonly hands: number | null;
+  readonly does: readonly U[];
+};
+
+/** A part. It is a card in a fight and a place on her body. */
+export type Card<U extends Use = Use> = Face<U> & {
+  readonly rarity: Rarity;
+  readonly family: Family;
+  /** What it looks like on her: a name in the ship's `KINDS`. */
+  readonly looks: string;
+  readonly build: string;
+  /** What this part does that no other does: for whoever adds the next one. */
+  readonly job: string;
+  /** The two ways it can grow further, once: what each changes of the face. Null: it cannot. */
+  readonly ways: Readonly<Record<Way, Partial<Face<U>>>> | null;
+};
+
+/** `plain`: locked up in a hard ship, in a lifeboat, in a port. `signal`: only by the signal that names them. */
+export type Tier = "plain" | "signal";
+
+export type Hook<U extends Use = Use, On extends string = string> = {
+  readonly on: On;
+  /** Only every so many times; absent, each time. */
+  readonly every?: number;
+  readonly does: readonly U[];
+};
+
+/** Somebody who came aboard. */
+export type Person<U extends Use = Use> = {
+  readonly tier: Tier;
+  /** What they look like on her: a name in the ship's `KINDS`. */
+  readonly looks: string;
+  /** What holds as long as they are aboard. */
+  readonly always?: readonly U[];
+  readonly when?: readonly Hook<U>[];
+};
+
+/** A kind of arm. `plain` is what she sets out with; every other is a boss's. What a hand of it does in a fight is the fight's. */
+export type Arm<U extends Use = Use> = {
+  readonly looks: string;
+  readonly always?: readonly U[];
+  readonly when?: readonly Hook<U>[];
+};
+
+/** A kind of foe, as far as the run knows it: what it may carry. What it does is the fight's. */
+export type Foe = {
+  /** Card ids, 2 to 5: a wreck shows some of these. */
+  readonly parts: readonly string[];
+};
+
+export type Rank = "fight" | "hard" | "boss";
+
+export type Group = {
+  readonly act: number;
+  readonly rank: Rank;
+  /** Mild enough to stand next to the gate. */
+  readonly soft?: boolean;
+  /** Foe ids. */
+  readonly foes: readonly string[];
+};
+
+export type Choice<U extends Use = Use> = { readonly id: string; readonly price: readonly U[]; readonly gain: readonly U[] };
+
+/** How the next fight begins, because of what was done at a stop. The first two are prices, the last two are gains. */
+export type Begin = "seen" | "tired" | "unseen" | "rested";
+
+/** A signal: a short story with a choice. */
+export type Signal<U extends Use = Use> = {
+  /** The acts it comes in; absent, all. */
+  readonly acts?: readonly number[];
+  /** It comes for a promise made at another signal and never by itself. */
+  readonly after?: string;
+  readonly choices: readonly Choice<U>[];
+};
+
+/** Something in a graveyard that is not a part. Parts lie there too, and want hands by their rarity. */
+export type Salvage<U extends Use = Use> = { readonly acts?: readonly number[]; readonly hands: number; readonly does: readonly U[] };
+
+/** Somebody in a port who wants containers for one particular thing. Nobody is met in two ports. */
+export type Trader = { readonly sells: DealKind };
+export type DealKind = "part" | "person" | "surgery" | "blood";
+
+// ---------------------------------------------------------------------------
+// The chart of an act.
+
+/** `gate` is where she comes in; it is spent from the start. */
+export type StopKind = "gate" | "fight" | "hard" | "port" | "quiet" | "lifeboat" | "graveyard" | "signal" | "boss";
+
+export type Lane = { readonly to: string; /** 1 to 3. */ readonly days: number };
+
+export type Stop = {
+  readonly id: string;
+  /** From the left, 0 to 1. The chart is `SHAPE` (rules/chart.ts) times as wide as it is high, and lanes were measured so. */
+  readonly x: number;
+  /** From the top, 0 to 1. */
+  readonly y: number;
+  readonly kind: StopKind;
+  /** Who stands there, for `fight`, `hard` and `boss`: a group's id. Null for every other kind. */
+  readonly group: string | null;
+  /** Both ends of a lane have it. */
+  readonly lanes: readonly Lane[];
+};
+
+export type Chart = { readonly stops: readonly Stop[] };
+
+// ---------------------------------------------------------------------------
+// The run.
+
+export type Difficulty = "regular" | "hard";
+
+export type CardInDeck = {
+  readonly uid: string;
+  readonly id: string;
+  level: 0 | 1;
+  /** Which way it grew further; null at level 0. */
+  way: Way | null;
+  /** Where it joined her: `start`, a foe's id, `port`, `quiet`, `graveyard`, or a signal's id. All but `start` take a rack. */
+  readonly from: string;
+};
+
+/** A person aboard, with what they count. */
+export type Held = { readonly id: string; readonly counts: Record<string, number> };
+
+/** A part on offer. */
+export type CardOffer = { readonly id: string; readonly level: 0 | 1; readonly way: Way | null };
+
+/** What was done with a wreck. */
+export type Fate = "graft" | "eat" | "strip";
+
+export type Wreck = { readonly foe: string; readonly parts: readonly CardOffer[]; fate: Fate | null };
+
+export type Goods =
+  | { readonly kind: "part"; readonly card: CardOffer }
+  | { readonly kind: "person"; readonly id: string }
+  | { readonly kind: "surgery" }
+  | { readonly kind: "blood"; readonly n: number };
+
+/** `price` in containers, before anybody bends it. */
+export type Deal = { readonly who: string; readonly price: number; readonly goods: Goods; done: boolean };
+
+/** Something lying in a graveyard: a part, or what else it does once she has it (`salvage` is its id). */
+export type Thing = { readonly hands: number; lifted: boolean } & ({ readonly card: CardOffer; readonly salvage: null } | { readonly card: null; readonly salvage: string });
+
+/** Something the player must answer before the run goes on. The first one is the page. */
+export type Ask =
+  /** After a fight, each wreck she holds: `graft:<i>:<card>`, `eat:<i>`, `strip:<i>`. */
+  | { readonly ask: "wrecks"; readonly rank: Rank; readonly group: string; readonly wrecks: Wreck[] }
+  /** Somebody comes aboard: no choice, the page shows them. `on`, and they are hers. */
+  | { readonly ask: "aboard"; readonly who: string; readonly from: "hard" | "signal" }
+  /** Another hand: `arm:<kind>`. */
+  | { readonly ask: "arm"; readonly kinds: readonly string[] }
+  /** Parts to choose one of, or none: `take:<card>`, `none`. `grow`: from quiet water. */
+  | { readonly ask: "parts"; readonly from: "grow" | "signal"; readonly cards: readonly CardOffer[] }
+  /** Which part goes further: `pick:<uid>`, then `way:own` or `way:metal`. `back` while `back` is true: nothing is paid before the way is chosen. */
+  | { readonly ask: "further"; uid: string | null; readonly back: boolean; readonly pays: { readonly days: number; readonly deal: number | null } }
+  /** Who goes home: `home:<uid>`, `back` while `back` is true. */
+  | { readonly ask: "home"; readonly back: boolean };
+
+/** Where she is. */
+export type Place =
+  | { readonly at: "chart" }
+  | {
+      readonly at: "fight";
+      readonly rank: Rank;
+      readonly group: string;
+      /** What winning also brings, for a fight that was a signal's price. */
+      then: readonly Use[];
+      /** The fight's own state, which only the fight reads. */
+      fight: unknown;
+    }
+  /** Keys: `deal:<i>`, `home`, `leave`. `home`: somebody may still go home here. */
+  | { readonly at: "port"; readonly deals: Deal[]; home: boolean }
+  /** Keys: `heal`, `further`, `grow`, `leave`. `done`: things done here so far; the next costs one day more than that. */
+  | { readonly at: "quiet"; done: number }
+  /** Keys: `yes`, `next`. `behind`: how many are still to ask after this one; who they are is not decided yet. */
+  | { readonly at: "lifeboat"; who: string; behind: number }
+  /** Keys: `lift:<i>`, `down:<i>`, `done`. */
+  | { readonly at: "graveyard"; readonly things: Thing[] }
+  /** Keys: `choose:<id>`, `leave`. */
+  | { readonly at: "signal"; readonly id: string }
+  /** Between two acts. Key: `on`. */
+  | { readonly at: "seam" }
+  | { readonly at: "end"; readonly won: boolean };
+
+/** One line of what happened to her, for the last pages, the voices and the tables; the rules never read it. */
+export type Line = { readonly act: number; readonly day: number } & (
+  | { readonly what: "joined"; readonly id: string; readonly from: string }
+  | { readonly what: "furthered"; readonly id: string; readonly way: Way }
+  | { readonly what: "home"; readonly id: string }
+  | { readonly what: "aboard"; readonly id: string; readonly from: "hard" | "lifeboat" | "signal" | "port" }
+  /** In the lifeboat, and heard the next one instead. */
+  | { readonly what: "refused"; readonly id: string }
+  | { readonly what: "arm"; readonly id: string }
+  | { readonly what: "won"; readonly id: string; readonly rank: Rank }
+  | { readonly what: "lost"; readonly id: string; readonly rank: Rank }
+);
+
+/** What the run did, for its last page and for the tables. */
+export type Tally = {
+  stops: Record<StopKind, number>;
+  won: Record<Rank, number>;
+  turns: number;
+  bloodLost: number;
+  /** Blood got back, by where. */
+  bloodBack: Record<"eaten" | "quiet" | "port" | "seam" | "other", number>;
+  /** Containers used up in fights. */
+  thrown: number;
+  /** Containers that went overboard for a part. */
+  overboard: number;
+  /** Containers paid in ports and at signals. */
+  paid: number;
+  /** Containers taken on. */
+  gained: number;
+  fates: Record<Fate, number>;
+  seen: Record<Shown, number>;
+  joined: Record<Shown, number>;
+  furthered: number;
+  home: number;
+  /** Days sailed, days lain still, and days a signal took. */
+  days: Record<"lanes" | "quiet" | "other", number>;
+  /** The group she was lost to. */
+  lostTo: string | null;
+};
+
+export type RunState = {
+  readonly difficulty: Difficulty;
+  readonly dice: Dice;
+  /** From 1. */
+  act: number;
+  /** From 1: the day it is. */
+  day: number;
+  /** Quarters of the city still lit. */
+  lights: number;
+  chart: Chart;
+  /** The stop she is at. */
+  at: string;
+  /** The stops made in this act, in order, the gate first: they are open water now. */
+  been: string[];
+  place: Place;
+  asks: Ask[];
+  blood: number;
+  bloodMax: number;
+  /** How many places she has along her spine. A container fills one, and so does every part that joined her after the start. */
+  racks: number;
+  containers: number;
+  deck: CardInDeck[];
+  people: Held[];
+  /** Kinds, one for each hand: four `plain` first. */
+  arms: string[];
+  /** What the next fight begins with. */
+  begins: Begin[];
+  /** Signals still to come because a choice promised them, and the act it was made in. */
+  promises: { readonly id: string; readonly act: number }[];
+  /** What was chosen at each signal, in order; null: passed by. */
+  chosen: { readonly signal: string; readonly choice: string | null }[];
+  /** What this run has shown already: signals, people, traders and arms never repeat, groups not within an act. */
+  shown: { signals: string[]; people: string[]; traders: string[]; arms: string[]; groups: string[] };
+  story: Line[];
+  /** The number of the next part to join. */
+  nextUid: number;
+  tally: Tally;
+};
+
+// ---------------------------------------------------------------------------
+// Acting.
+
+/** One thing the player may do now. `key` is what a press sends. */
+export type Act = { readonly key: string } & (
+  | { readonly do: "go"; readonly stop: string }
+  | { readonly do: "graft"; readonly wreck: number; readonly card: string }
+  | { readonly do: "eat"; readonly wreck: number }
+  | { readonly do: "strip"; readonly wreck: number }
+  | { readonly do: "arm"; readonly kind: string }
+  | { readonly do: "take"; readonly card: string }
+  | { readonly do: "none" }
+  | { readonly do: "pick"; readonly uid: string }
+  | { readonly do: "way"; readonly way: Way }
+  | { readonly do: "goHome"; readonly uid: string }
+  | { readonly do: "back" }
+  | { readonly do: "deal"; readonly deal: number }
+  | { readonly do: "home" }
+  | { readonly do: "heal" }
+  | { readonly do: "further" }
+  | { readonly do: "grow" }
+  | { readonly do: "yes" }
+  | { readonly do: "next" }
+  | { readonly do: "lift"; readonly thing: number }
+  | { readonly do: "down"; readonly thing: number }
+  | { readonly do: "done" }
+  | { readonly do: "choose"; readonly id: string }
+  | { readonly do: "leave" }
+  | { readonly do: "on" }
+  /** Keys `f:<the fight's own key>`. */
+  | { readonly do: "fight"; readonly key: string; readonly fight: unknown }
+);
+
+/** What a step did, for the page to play and the log to tell. */
+export type RunEvent =
+  /** She sailed: every stop on the way, the one she left first. */
+  | { readonly e: "sailed"; readonly way: readonly string[]; readonly days: number }
+  | { readonly e: "stop"; readonly id: string; readonly kind: StopKind }
+  /** Days went by; `lights`: how many went out. */
+  | { readonly e: "days"; readonly n: number; readonly lights: number }
+  | { readonly e: "blood"; readonly n: number }
+  | { readonly e: "bloodMax"; readonly n: number }
+  /** `why`: `overboard` made room for a part; `fight`: thrown or lost there. */
+  | { readonly e: "containers"; readonly n: number; readonly why: "strip" | "paid" | "overboard" | "gained" | "fight" }
+  | { readonly e: "racks"; readonly n: number }
+  | { readonly e: "part"; readonly what: "joined" | "home" | "furthered"; readonly uid: string; readonly id: string; readonly level: 0 | 1; readonly way: Way | null }
+  | { readonly e: "person"; readonly what: "aboard" | "refused"; readonly id: string }
+  | { readonly e: "arm"; readonly kind: string }
+  /** Somebody aboard did something. */
+  | { readonly e: "spoke"; readonly id: string; readonly on: string }
+  | { readonly e: "fightBegun"; readonly group: string; readonly rank: Rank }
+  | { readonly e: "fightWon"; readonly group: string; readonly rank: Rank; readonly turns: number }
+  | { readonly e: "fight"; readonly event: unknown }
+  | { readonly e: "act"; readonly act: number }
+  | { readonly e: "end"; readonly won: boolean };
+
+export type Stepped = {
+  readonly ok: true;
+  readonly state: RunState;
+  readonly events: readonly RunEvent[];
+  /** It showed something that was hidden: undo stops here. */
+  readonly reveals: boolean;
+};
+export type Refused = { readonly ok: false; readonly why: string };

@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "rules/**/*.ts",
+    "content/**/*.ts",
+    "players/**/*.ts",
+    "test/**/*.ts"
+  ]
+}

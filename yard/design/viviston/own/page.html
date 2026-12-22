@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Two holds</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#1d3448;font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;color:#f6ece6;user-select:none;-webkit-user-select:none;touch-action:none}
+#stage{position:absolute;left:50%;top:50%;width:1728px;height:934px;transform-origin:0 0;overflow:visible}
+#back,#front{position:absolute;inset:0;width:1728px;height:934px;overflow:visible}
+#front{pointer-events:none;z-index:60}
+.card{position:absolute;left:0;top:0;width:132px;height:184px;transition:transform .32s cubic-bezier(.3,1.3,.5,1),opacity .25s;cursor:grab;z-index:10;transform-origin:0 0;touch-action:none}
+.card.drag{transition:none;z-index:50;cursor:grabbing}
+.card.flash .in{filter:brightness(1.7)}
+.in{position:absolute;inset:0;transition:transform .28s;transform-style:preserve-3d}
+.card.dark .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.me{background:var(--c);box-shadow:0 5px 0 rgba(20,20,40,.35),inset 0 0 0 3px rgba(255,255,255,.55);color:#2a2233}
+.me:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 7px,rgba(0,0,0,.05) 7px 14px)}
+.it{transform:rotateY(180deg);background:#0b0d14;box-shadow:0 5px 0 rgba(0,0,0,.4),inset 0 0 0 3px #3b4257;color:#ff7f9f}
+.it.own{background:#3a1226;box-shadow:0 5px 0 rgba(0,0,0,.4),inset 0 0 0 5px #ff5c86}.it.good{color:#8ff0d0}.it.nil{color:#6b7389}
+.coin{position:absolute;left:7px;top:7px;width:42px;height:42px;border-radius:50%;background:#f3cf57;color:#4b3405;font-weight:800;font-size:27px;line-height:42px;text-align:center;box-shadow:inset 0 0 0 3px #d5a427;transition:opacity .2s,filter .2s}
+.coin.off{opacity:.28;filter:grayscale(1)}
+.coin.top{box-shadow:inset 0 0 0 3px #d5a427,0 0 0 5px #fff6}
+.big{position:absolute;left:0;right:0;top:50px;height:92px;display:flex;align-items:center;justify-content:center;gap:3px;font-weight:800;font-size:46px;line-height:1}
+.big svg{width:50px;height:50px}
+.big.two{flex-direction:column;font-size:33px;gap:2px}.big.two svg{width:36px;height:36px}.big.two div{display:flex;align-items:center;gap:4px}
+.nm{position:absolute;left:0;right:0;bottom:11px;text-align:center;font-weight:700;font-size:20px;letter-spacing:.2px}
+.key{position:absolute;right:9px;top:9px;font-size:20px;font-weight:700;opacity:.45}
+.btn{position:absolute;border-radius:16px;border:0;font-family:inherit;font-weight:800;font-size:31px;letter-spacing:.5px;color:#1d2b3a;background:#f6ece6;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.35);z-index:30}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.btn[disabled]{opacity:.35}
+#undo{left:1290px;top:846px;width:150px;height:66px;background:#9fb7c4}
+#end{left:1462px;top:836px;width:236px;height:80px;background:#8ff0d0}
+#tip{position:absolute;z-index:80;width:350px;padding:14px 18px;border-radius:14px;background:#fbf4ef;color:#2a2233;font-size:23px;line-height:1.3;pointer-events:none;opacity:0;transition:opacity .12s;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#tip.s{width:560px;font-size:38px}#tip.s b{font-size:40px}#tip b{font-size:1.08em}#tip .y{margin-top:6px}#tip .i{margin:8px -18px -14px;padding:10px 18px 14px;background:#0b0d14;color:#ff9db5;border-radius:0 0 14px 14px}
+#menu{position:absolute;left:16px;top:14px;z-index:40;display:flex;gap:8px;flex-direction:column;align-items:flex-start}
+#menu select,#menu button{font-family:inherit;font-weight:600;font-size:21px;padding:7px 10px;border-radius:10px;border:0;background:#ffffff2b;color:#fff;cursor:pointer}
+#menu option{color:#111}
+#say{position:absolute;inset:-600px;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(14,26,38,.72);cursor:pointer}
+#say div{max-width:880px;text-align:center;font-size:40px;line-height:1.35;font-weight:700;text-wrap:balance}
+#say small{display:block;margin-top:26px;font-size:26px;font-weight:600;opacity:.7}
+.num{position:absolute;font-weight:900;font-size:54px;z-index:70;pointer-events:none;text-shadow:0 3px 0 rgba(0,0,0,.45);animation:up .8s ease-out forwards;transform:translate(-50%,-50%)}
+@keyframes up{0%{opacity:0;margin-top:20px}20%{opacity:1}100%{opacity:0;margin-top:-60px}}
+.pile{position:absolute;top:850px;width:62px;height:66px;border-radius:9px;background:#d9b8b0;color:#3a2730;font-weight:800;font-size:28px;line-height:66px;text-align:center;z-index:20;cursor:help}
+</style></head><body>
+<div id="stage"><svg id="back" viewBox="0 0 1728 934"></svg><div id="cards"></div><svg id="front" viewBox="0 0 1728 934"></svg>
+<div id="menu"></div><div class="pile" id="deck" style="left:30px"></div><div class="pile" id="disc" style="left:100px;background:#8f9fb0"></div>
+<button class="btn" id="undo">UNDO</button><button class="btn" id="end">END TURN</button><div id="tip"></div></div>
+<script type="module">
+/*RULES*/
+const $ = (q) => document.getElementById(q), stage = $('stage'), CW = 132, CH = 184;
+const HUE = { gun: '#f2a7a0', shell: '#a9d3e6', cargo: '#e9dcae', folk: '#c5e3b1', flesh: '#dcb6e4' };
+// ---- pictures
+const P = {
+  hit: '<path d="M4 44 L22 26 L16 20 L46 4 L30 34 L24 28 Z" fill="currentColor"/>',
+  shell: '<path d="M25 4 C36 10 44 10 45 11 C46 30 38 42 25 47 C12 42 4 30 5 11 C6 10 14 10 25 4Z" fill="currentColor"/>',
+  feed: '<path d="M14 24 a13 13 0 1 1 13 13 L18 46 a5 5 0 1 1 -5 -5 a5 5 0 1 1 -4 -5 Z" fill="currentColor"/>',
+  bite: '<path d="M4 8 H46 L40 24 L33 12 L25 27 L17 12 L10 24 Z M4 44 H46 L40 30 L33 41 L25 30 L17 41 L10 30Z" fill="currentColor"/>',
+  more: '<rect x="6" y="12" width="22" height="32" rx="4" fill="currentColor" opacity=".55"/><rect x="20" y="6" width="22" height="32" rx="4" fill="currentColor"/>',
+  coin: '<circle cx="25" cy="25" r="20" fill="#f3cf57" stroke="#d5a427" stroke-width="4"/>',
+  coins: '<circle cx="18" cy="31" r="15" fill="#f3cf57" stroke="#d5a427" stroke-width="4"/><circle cx="32" cy="19" r="15" fill="#f3cf57" stroke="#d5a427" stroke-width="4"/>',
+  halfcoin: '<path d="M25 5 A20 20 0 0 0 25 45 Z" fill="#f3cf57" stroke="#d5a427" stroke-width="4"/><path d="M25 5 A20 20 0 0 1 25 45" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="4 5"/>',
+  home: '<path d="M6 25 L26 8 V18 H45 V32 H26 V42 Z" fill="currentColor"/>',
+  hatch: '<path d="M25 4 C38 14 42 28 40 34 L33 28 L27 36 L20 28 L10 34 C8 26 14 12 25 4Z M10 38 L20 33 L27 41 L33 33 L40 38 C36 48 14 48 10 38Z" fill="currentColor"/>',
+  grow: '<path d="M25 46 V24 M25 30 C10 30 8 18 8 12 C20 12 25 20 25 30 C25 18 32 8 43 6 C44 18 38 28 25 30" fill="currentColor" stroke="currentColor" stroke-width="4"/>',
+  piece: '<rect x="8" y="12" width="34" height="27" rx="4" fill="currentColor"/>',
+  pieces: '<rect x="4" y="26" width="19" height="18" rx="3" fill="currentColor"/><rect x="27" y="26" width="19" height="18" rx="3" fill="currentColor"/><rect x="15" y="5" width="19" height="18" rx="3" fill="currentColor"/>',
+  one: '<rect x="12" y="12" width="26" height="26" rx="4" fill="currentColor"/><circle cx="25" cy="25" r="22" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="5 6"/>',
+  back: '<path d="M38 6 V26 A13 13 0 1 1 12 26 L12 22 L4 30 M12 22 L20 30" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>',
+  sting: '<path d="M25 3 L30 17 L45 12 L36 25 L46 38 L31 34 L25 48 L19 34 L4 38 L14 25 L5 12 L20 17Z" fill="currentColor"/>',
+  rust: '<path d="M8 8 L42 42 M42 8 L30 20 M20 30 L8 42" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>',
+  crown: '<path d="M5 40 L8 12 L18 25 L25 7 L32 25 L42 12 L45 40Z" fill="#f3cf57" stroke="#d5a427" stroke-width="3"/>',
+  clock: '<path d="M4 44 L22 26 L16 20 L46 4 L30 34 L24 28 Z" fill="currentColor"/><path d="M31 47 V36 M38 47 V31 M45 47 V25" stroke="currentColor" stroke-width="4.5"/>',
+  nil: '<path d="M14 25 H36" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>',
+};
+const ic = (k) => `<svg viewBox="0 0 50 50">${P[k]}</svg>`;
+const WANTPIC = { rich: 'coins', many: 'pieces', best: 'crown' };
+/** What a face shows, [picture, number], at most two; and what it says. */
+function face(c, side, s, plus) {
+  const d = CARDS[c.k], m = d[side], out = [], say = [];
+  if (side === 'me') {
+    if (d.look) { out.push([d.look > 1 ? 'coins' : 'halfcoin', d.look > 1 ? '×2' : '÷2']); say.push(`Its hold looks ${d.look > 1 ? 'twice' : 'half'} as good.`); }
+    if (m.alone) { out.push(['one', m.alone + plus]); say.push(`Hits ${m.alone} alone in its hold, ${m.hit} in company.`); }
+    else if (m.hit) { out.push(['hit', m.hit + (d.kind === 'gun' ? plus : 0)]); say.push(`Hits ${m.hit}.`); }
+    if (m.each) { out.push(['pieces', `×${m.each}`]); say.push(`Hits ${m.each} for each piece in its hold.`); }
+    if (m.climb) { out.push(['clock', m.climb * Math.max(1, s.turn)]); say.push(`Hits ${m.climb} for each turn so far.`); }
+    if (m.held) { out.push(['hit', `×${m.held}`]); say.push(`Hits ${m.held} for each piece the foe holds.`); }
+    if (m.shell) { out.push(['shell', m.shell]); say.push(`Stops ${m.shell}.`); }
+    if (m.sting) { out.push(['sting', '']); say.push('What is stopped hits back.'); }
+    if (m.back) { out.push(['back', '']); say.push('Tears back the dearest piece it took.'); }
+    if (m.more) { out.push(['more', `+${m.more}`]); say.push(`${m.more} more cards next turn.`); }
+    if (m.calve) { out.push(['piece', `+${m.calve}`]); say.push('One new Crate next turn.'); }
+    if (m.fatten) { out.push(['coin', `+${m.fatten}`]); say.push(`Costs ${m.fatten} more from now on.`); }
+    if (m.grow) { out.push(['grow', `+${m.grow}`]); say.push(`Grows onto her: each gun hits ${m.grow} harder.`); }
+    if (m.rust) { out.push(['rust', `−${m.rust}`]); say.push(`All it holds hits ${m.rust} softer, for good.`); }
+  } else {
+    const hit = c.now ?? Math.max(0, (m.hit ?? (m.per ? 1 : m.climb)) - s.rust);
+    if (m.climb) { out.push(['clock', hit]); say.push(`Hits you, ${m.climb} harder every turn.`); }
+    if (m.per) { out.push(['pieces', hit]); say.push(`Hits you ${m.per} for each piece it holds, every turn.`); }
+    if (m.hit) { out.push(['hit', hit]); say.push(`Hits you ${m.hit}, every turn.`); }
+    if (m.shell) { out.push(['shell', m.shell]); say.push(`Stops ${m.shell}, every turn.`); }
+    if (m.feed && !c.eaten) { out.push(['feed', `+${m.feed}`]); say.push(`Feeds it ${m.feed}, once.`); }
+    if (m.rage) { out.push(['grow', `+${m.rage}`]); say.push(`All it holds hits ${m.rage} harder.`); }
+    if (m.bites) { out.push(['bite', m.bites]); say.push(`Bites it from inside for ${m.bites}, every turn.`); }
+    if (m.hatch) { out.push(['hatch', priceOf(c) * m.hatch]); say.push('Hatches: hits it for twice its price, and comes home.'); }
+    if (m.home) { out.push(['home', '']); say.push('Swims home at once.'); }
+  }
+  if (!out.length) { out.push(['nil', '']); say.push('Nothing.'); }
+  return { out: out.slice(0, 2), say: say.join(' '), good: side === 'it' && !!(m.bites || m.hatch || m.home), nil: out[0][0] === 'nil' };
+}
+const pics = (f) => (f.out.length > 1 ? `<div class="big two">${f.out.map(([p, v]) => `<div>${ic(p)}${v}</div>`).join('')}</div>` : `<div class="big">${ic(f.out[0][0])}${f.out[0][1]}</div>`);
+
+// ---- the state on the page
+let opt = { fight: 0, deck: 'plain', seed: 1 }, won = [], S, past = [], busy = false, hurry = false, drag = null, hover = null, view = null;
+const els = new Map();
+const spanOf = (h, n) => { const w = n === 1 ? 1100 : n === 2 ? 690 : 470, gap = 44, x0 = 864 - (n * w + (n - 1) * gap) / 2; return [x0 + h * (w + gap), w]; };
+const foeX = (i, n) => (n === 1 ? 864 : i === 0 ? 520 : 1208);
+const HY = 418;
+function layout(s, taking) {
+  const at = new Map(), n = s.holds.length;
+  s.holds.forEach((hold, h) => {
+    const [x, w] = spanOf(h, n), up = taking.lift[h] ?? 0, k = hold.length, gap = Math.min(CW + 6, (w - 28 - CW) / Math.max(1, k - 1)), x0 = x + w / 2 - ((k - 1) * gap + CW) / 2;
+    hold.forEach((c, i) => at.set(c.u, { c, x: x0 + i * gap, y: HY + up, z: 10 + i, k: 1, dark: taking.dark[h], zone: 'hold', h }));
+  });
+  s.foes.forEach((f, i) => {
+    const k = f.held.length, rows = k > 9 ? 2 : 1, per = Math.ceil(k / rows), wide = s.foes.length > 1 ? 560 : 900, gap = Math.min(70, wide / Math.max(1, per));
+    f.held.forEach((c, j) => { const r = Math.floor(j / per), m = Math.min(per, k - r * per), q = j % per; at.set(c.u, { c, x: foeX(i, s.foes.length) - (m * gap) / 2 + q * gap, y: 236 + r * 62, z: 5 + r, k: 0.5, dark: true, zone: 'foe', foe: i }); });
+  });
+  s.grown.forEach((c, i) => at.set(c.u, { c, x: 400 + i * 74, y: 742, z: 8, k: 0.48, dark: false, zone: 'grown' }));
+  return at;
+}
+function draw() {
+  const s = view ?? S, ch = s.end || view ? null : choices(s), n = s.holds.length;
+  const taking = { dark: {}, lift: {} };
+  if (ch) for (const t of ch.takes) if (t.hold >= 0) { taking.dark[t.hold] = true; taking.lift[t.hold] = -26; }
+  if (ch) for (const h of ch.hers) taking.lift[h] = ch.takes.some((t) => t.hold < 0) ? 0 : 12;
+  const fc = ch ? forecast(s) : null;
+  const plus = s.grown.reduce((a, c) => a + CARDS[c.k].me.grow, 0) + (ch ? ch.hers.flatMap((h) => s.holds[h]).reduce((a, c) => a + (CARDS[c.k].me.grow ?? 0), 0) : 0);
+  const at = layout(s, taking);
+  const dealt = {};
+  if (fc) for (const e of fc.events) if (e.t === 'hit' && !e.inside) dealt[e.by] = e.n + e.stop;
+  let key = 0;
+  const wants = living(s).map((i) => wantOf(s, i));
+  for (const [u, a] of at) {
+    let el = els.get(u);
+    if (!el) { el = document.createElement('div'); el.className = 'card'; el.innerHTML = '<div class="in"><div class="face me"></div><div class="face it"></div></div>'; el.style.transform = 'translate(-160px,860px) scale(.5)'; $('cards').append(el); els.set(u, el); el.offsetWidth; bind(el, u); }
+    const d = CARDS[a.c.k], m = face(a.c, 'me', s, plus), ft = a.zone === 'foe' ? s.foes[a.foe] : null, tk = a.zone === 'hold' ? ch?.takes.find((t) => t.hold === a.h) : null;
+    // What it will hit for: with everything its holder has, or is about to have.
+    const who = ft ?? (tk && { held: [...s.foes[tk.foe].held, ...s.holds[a.h]] }), late = { ...s, turn: Math.max(2, s.turn) };
+    a.c = { ...a.c, now: who && (d.it.hit || d.it.per || d.it.climb) ? blow(late, who, a.c) : undefined, eaten: !!ft && !(view && view.fresh?.has(u)) };
+    const it = face(a.c, 'it', s, 0);
+    const k = a.zone === 'hold' ? ++key : '';
+    const val = a.zone === 'hold' && !a.dark && dealt[u] !== undefined && (d.me.each || d.me.held || d.me.alone) ? `<div class="big">${ic('hit')}${dealt[u]}</div>` : pics(m);
+    const off = a.zone === 'hold' && !wants.some((w) => w !== 'many') ? ' off' : '';
+    const coin = `<div class="coin${off}">${priceOf(a.c)}</div>`;
+    const html0 = `${coin}<div class="key">${k}</div>${val}<div class="nm">${d.name}</div>`, html1 = `${coin}<div class="key">${k}</div>${pics(it)}<div class="nm">${d.name}</div>`;
+    const [f0, f1] = el.firstChild.children;
+    if (el.h0 !== html0) { f0.innerHTML = html0; el.h0 = html0; } if (el.h1 !== html1) { f1.innerHTML = html1; el.h1 = html1; }
+    f0.style.setProperty('--c', HUE[d.kind]); f1.className = `face it${a.c.own && a.zone === 'foe' ? ' own' : ''}${it.good ? ' good' : it.nil ? ' nil' : ''}`;
+    el.classList.toggle('dark', !!a.dark); el.style.opacity = ft && s.turn === 1 && !view ? 0.6 : 1; el.style.zIndex = a.z; el.a = a;
+    if (!(drag && drag.u === u && drag.moved)) el.style.transform = `translate(${a.x}px,${a.y}px) scale(${a.k})`;
+  }
+  for (const [u, el] of els) if (!at.has(u)) { el.style.opacity = 0; el.style.transform = 'translate(90px,850px) scale(.35)'; const e = el; els.delete(u); setTimeout(() => e.remove(), 320); }
+  back(s, ch, fc); foes(s, ch, fc);
+  $('deck').textContent = s.deck.length; $('disc').textContent = s.disc.length;
+  $('undo').disabled = busy || !past.length; $('end').disabled = busy || !!s.end;
+  tip();
+}
+// ---- her
+function back(s, ch, fc) {
+  const n = s.holds.length || 2, hp = s.her.hp, after = fc ? fc.state.her.hp : hp, W = 620;
+  let g = `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f97a6"/><stop offset=".5" stop-color="#4a7389"/><stop offset="1" stop-color="#1d3448"/></linearGradient>
+  <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbeee6"/><stop offset=".55" stop-color="#eac9c2"/><stop offset="1" stop-color="#a97a88"/></linearGradient>
+  <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5c86" stop-opacity=".75"/><stop offset="1" stop-color="#ff5c86" stop-opacity=".12"/></linearGradient></defs>
+  <rect x="-1200" y="-800" width="4200" height="2600" fill="url(#sky)"/>`;
+  for (let i = 0; i < 60; i++) g += `<circle cx="${(i * 397) % 1728}" cy="${(i * 211) % 620}" r="${1 + (i % 3)}" fill="#fff" opacity="${0.15 + (i % 5) * 0.07}"/>`;
+  g += '<path d="M-40 700 C40 560 170 640 330 645 H1400 C1560 640 1640 600 1722 690 C1690 770 1560 822 1330 826 H420 C230 826 90 800 40 760 C10 790 -40 800 -80 780 C-50 750 -60 730 -40 700Z" fill="url(#skin)"/><circle cx="1626" cy="694" r="13" fill="#3a2730"/><circle cx="1630" cy="690" r="4" fill="#fff"/><path d="M1650 742 C1600 768 1560 770 1520 766" stroke="#a97a88" stroke-width="5" fill="none" stroke-linecap="round"/>';
+  for (let i = 0; i < 26; i++) g += `<circle cx="${250 + i * 47}" cy="${800 + (i % 2) * 6}" r="4.5" fill="#ffe9a8" opacity="${hp / s.her.max > i / 26 ? 0.95 : 0.12}"/>`;
+  for (let h = 0; h < n; h++) {
+    const [x, w] = spanOf(h, n), t = ch?.takes.find((k) => k.hold === h), dy = t ? -26 : ch ? 12 : 0;
+    g += `<g style="transition:transform .3s;transform:translateY(${dy}px)" data-hold="${h}"><rect x="${x}" y="${HY - 16}" width="${w}" height="${CH + 34}" rx="26" fill="${t ? '#1a0f1c' : '#fff3ec'}" opacity="${t ? 0.55 : 0.3}"/>`;
+    for (const q of [x - 6, x + w + 6]) { const o = q < x ? -1 : 1; g += `<path d="M${q} 662 C${q + o * 26} 560 ${q + o * 18} 460 ${q - o * 14} ${HY - 26}" stroke="#f3d9d0" stroke-width="17" fill="none" stroke-linecap="round"/>`; }
+    g += '</g>';
+  }
+  const bx = 554, by = 850, k = W / s.her.max;
+  g += `<rect x="${bx}" y="${by}" width="${W}" height="40" rx="20" fill="#0f1d2a"/><rect x="${bx}" y="${by}" width="${Math.max(0, hp * k)}" height="40" rx="20" fill="#ff5c86"/><rect x="${bx}" y="${by}" width="${Math.max(0, after * k)}" height="40" rx="20" fill="#8ff0d0"/>
+  <text x="${bx - 22}" y="${by + 38}" text-anchor="end" font-size="54" font-weight="900" fill="#fff">${after < hp ? `<tspan fill="#9fb7c4" font-size="38">${hp} → </tspan><tspan fill="#ff9db5">${after}</tspan>` : hp}</text>`;
+  $('back').innerHTML = g;
+}
+// ---- them
+const HULL = {
+  'Toll cutter': '<path d="M-210 -40 L-60 -84 L150 -70 L236 -8 L120 30 L60 74 L30 34 L-90 40 L-130 84 L-150 30 L-250 10Z"/><path d="M-60 -84 L-30 -118 L40 -80Z"/>',
+  Locust: '<path d="M-190 0 L-110 -66 L0 -88 L110 -66 L190 0 L110 32 L0 46 L-110 32Z"/><path d="M-130 20 L-170 88 L-146 30Z M-70 30 L-90 98 L-46 36Z M70 30 L90 98 L46 36Z M130 20 L170 88 L146 30Z M-110 -60 L-190 -116 L-60 -78Z M110 -60 L190 -116 L60 -78Z"/>',
+  Collector: '<path d="M-70 -110 L70 -110 L120 -30 L230 -60 L260 40 L150 20 L70 60 L-70 60 L-150 20 L-260 40 L-230 -60 L-120 -30Z"/><path d="M-260 40 L-230 96 L-214 34Z M260 40 L230 96 L214 34Z"/>',
+  Dreadnaught: '<path d="M-420 -20 L-330 -92 L-120 -92 L-100 -122 L90 -122 L120 -92 L350 -80 L440 0 L360 50 L200 40 L180 70 L120 44 L-140 44 L-190 74 L-220 40 L-370 44Z"/><path d="M-300 -92 L-280 -124 L-240 -92Z M220 -86 L250 -120 L280 -84Z"/>',
+};
+function foes(s, ch, fc) {
+  const n = s.foes.length, holds = s.holds.length; let g = '', b = '';
+  s.foes.forEach((f, i) => {
+    if (f.hp <= 0) return;
+    const x = foeX(i, n), t = ch?.takes.find((q) => q.foe === i), want = wantOf(s, i);
+    let ex = 0;
+    if (t && t.hold >= 0) { const [hx, w] = spanOf(t.hold, holds); ex = Math.max(-1, Math.min(1, (hx + w / 2 - x) / 400)) * 46; b += `<path d="M${x + ex - 16} 150 L${hx + 10} ${HY - 34} H${hx + w - 10} L${x + ex + 16} 150Z" fill="url(#beam)"/>`; }
+    const k = Math.min(1.12, 0.88 + 0.14 * (f.hp / f.max));
+    b += `<g data-foe="${i}" style="cursor:pointer" transform="translate(${x} 146) scale(${n > 1 ? 0.9 * k : k})"><g fill="#0b0d14" stroke="#2c3348" stroke-width="4" stroke-linejoin="round">${HULL[f.name]}</g>
+      <g style="transition:transform .3s;transform:translateX(${ex}px)"><circle r="37" cy="-14" fill="#ff5c86"/><circle r="31" cy="-14" fill="#1a0f1c"/><svg x="-22" y="-36" width="44" height="44" viewBox="0 0 50 50" color="#e9dcae">${P[WANTPIC[want]]}</svg>${t && t.hold < 0 ? '<animateTransform attributeName="transform" type="translate" values="-46 0;46 0;-46 0" dur=".5s" repeatCount="indefinite"/>' : ''}</g></g>`;
+    // health
+    const g2 = fc?.state.foes[i], after = g2 ? g2.hp : f.hp, W = n > 1 ? 330 : 470, q = W / Math.max(f.max, f.hp, after), bx = x - W / 2;
+    b += `<rect x="${bx}" y="14" width="${W}" height="18" rx="9" fill="#0b0d14"/><rect x="${bx}" y="14" width="${Math.max(f.hp, after) * q}" height="18" rx="9" fill="${after > f.hp ? '#ff9db5' : '#ffd9c9'}"/><rect x="${bx}" y="14" width="${Math.min(f.hp, after) * q}" height="18" rx="9" fill="#d2476c"/>
+      <text x="${bx + W + 16}" y="38" font-size="42" font-weight="900" fill="#fff">${after !== f.hp ? `<tspan font-size="30" fill="#d5e3ea">${f.hp} → </tspan>${after}` : f.hp}</text>`;
+    if (after === 0) b += `<path d="M${x - 60} 86 L${x + 60} 186 M${x + 60} 86 L${x - 60} 186" stroke="#8ff0d0" stroke-width="16" stroke-linecap="round" opacity=".9"/>`;
+    if (n > 1 && living(s).length > 1 && s.aim === i) b += `<g fill="none" stroke="#8ff0d0" stroke-width="7" stroke-linecap="round"><path d="M${x - 236} 80 V56 H${x - 206} M${x + 236} 80 V56 H${x + 206} M${x - 236} 196 V220 H${x - 206} M${x + 236} 196 V220 H${x + 206}"/></g>`;
+    // the next looks of a foe that changes its mind
+    if (f.want.length > 1) for (let a = 1; a < 3; a++) b += `<svg x="${x + 250 + a * 52}" y="${70}" width="40" height="40" viewBox="0 0 50 50" color="#e9dcae" opacity="${1 - a * 0.28}">${P[WANTPIC[wantOf(s, i, a)]]}</svg>`;
+    // what it hits for: this turn, and the next one if nothing changes; its teeth, when it cannot choose
+    if (fc) {
+      const now = fc.events.filter((e) => e.t === 'hurt' && e.foe === i && e.by >= 0).reduce((a, e) => a + e.n + e.stop, 0), then = g2 && g2.hp > 0 && !fc.state.end ? g2.held.reduce((a, c) => a + blow(fc.state, g2, c), 0) : 0;
+      const tx = n > 1 ? x - 300 : x - 470;
+      if (then || now) b += `<g transform="translate(${tx} 108)" color="#ff9db5"><svg width="50" height="50" viewBox="0 0 50 50">${P.hit}</svg><text x="56" y="42" font-size="46" font-weight="900" fill="#ff9db5">${now}<tspan font-size="30" fill="#e3c3d0"> → ${then}</tspan></text></g>`;
+      if (t && t.hold < 0) b += `<g transform="translate(${tx} 172)" color="#fff"><svg width="54" height="54" viewBox="0 0 50 50">${P.bite}</svg><text x="60" y="44" font-size="46" font-weight="900" fill="#fff">${f.teeth}</text></g>`;
+    }
+    // how each hold looks to it
+    if (ch) s.holds.forEach((hold, h) => {
+      if (ch.takes.some((q) => q.foe !== i && q.hold === h && living(s).indexOf(q.foe) < living(s).indexOf(i))) return;
+      const [hx, w] = spanOf(h, holds), won = t.hold === h, lv = living(s), off = lv.length > 1 ? (lv.indexOf(i) - 0.5) * 130 : 0, dy = ch.takes.some((q) => q.hold === h) ? -26 : 12;
+      g += `<g style="transition:transform .3s;transform:translateY(${dy}px)" opacity="${won || t.hold < 0 ? 1 : 0.75}"><rect x="${hx + w / 2 + off - 58}" y="${HY - 58}" width="116" height="46" rx="23" fill="${won ? '#ff5c86' : '#0b0d14'}"/><svg x="${hx + w / 2 + off - 48}" y="${HY - 53}" width="36" height="36" viewBox="0 0 50 50" color="#e9dcae">${P[WANTPIC[want]]}</svg><text x="${hx + w / 2 + off + 20}" y="${HY - 22}" text-anchor="middle" font-size="36" font-weight="900" fill="#fff">${score(s, i, hold)}</text></g>`;
+    });
+  });
+  $('back').insertAdjacentHTML('beforeend', b); $('front').innerHTML = g;
+}
+// ---- touch
+const point = (e) => { const r = stage.getBoundingClientRect(), k = r.width / 1728; return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; };
+const holdAt = (p) => { const n = S.holds.length; for (let h = 0; h < n; h++) { const [x, w] = spanOf(h, n); if (p.x > x - 22 && p.x < x + w + 22 && p.y > HY - 120 && p.y < 800) return h; } return -1; };
+const go = (key, keep = true) => { if (busy || S.end) return; if (keep) past.push(S); S = step(S, key).state; draw(); };
+const holdOf = (u) => S.holds.findIndex((h) => h.some((c) => c.u === u));
+function bind(el, u) {
+  el.addEventListener('pointerdown', (e) => { if (busy || S.end || el.a?.zone !== 'hold') return; const p = point(e); drag = { u, x0: p.x, y0: p.y, dx: p.x - el.a.x, dy: p.y - el.a.y, moved: false, from: S, el }; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointerenter', () => { hover = { u }; tip(); }); el.addEventListener('pointerleave', () => { if (hover?.u === u) hover = null; tip(); });
+}
+addEventListener('pointermove', (e) => {
+  if (!drag) return; const p = point(e);
+  if (!drag.moved && Math.hypot(p.x - drag.x0, p.y - drag.y0) < 9) return;
+  if (!drag.moved) { drag.moved = true; drag.el.classList.add('drag'); }
+  const h = holdAt(p); if (h >= 0 && h !== holdOf(drag.u)) go(`m:${drag.u}:${h}`, false);
+  drag.el.style.transform = `translate(${p.x - drag.dx}px,${p.y - drag.dy}px) scale(1.06)`; drag.el.style.zIndex = 50; tip();
+});
+addEventListener('pointerup', () => {
+  if (!drag) return; const d = drag; drag = null; d.el.classList.remove('drag');
+  if (d.moved) { if (S !== d.from) past.push(d.from); draw(); } else go(`m:${d.u}:${(holdOf(d.u) + 1) % S.holds.length}`);
+});
+$('back').addEventListener('pointerdown', (e) => { const f = e.target.closest('[data-foe]'); if (f && living(S).length > 1 && +f.dataset.foe !== S.aim) go(`a:${f.dataset.foe}`); });
+$('back').addEventListener('pointermove', (e) => { const f = e.target.closest('[data-foe]'); const h = f ? { foe: +f.dataset.foe } : null; if (JSON.stringify(h) !== JSON.stringify(hover)) { hover = h; tip(); } });
+for (const id of ['deck', 'disc']) { $(id).onpointerenter = () => { hover = { pile: id }; tip(); }; $(id).onpointerleave = () => { hover = null; tip(); }; }
+function tip() {
+  const el = $('tip'); let html = '', x = 0, y = 0; const s = view ?? S;
+  if (hover && !drag?.moved && !busy) {
+    if (hover.u !== undefined) { const a = els.get(hover.u)?.a; if (a) { html = `<b>${CARDS[a.c.k].name}</b><div class="y">${face(a.c, 'me', s, 0).say}</div><div class="i">${face({ ...a.c, eaten: false }, 'it', s, 0).say}</div>`; x = a.x + CW * a.k + 12; if (x > 1360) x = a.x - 362; y = a.zone === 'hold' ? a.y + 10 : a.y + 40; } }
+    else if (hover.foe !== undefined && s.foes[hover.foe]?.hp > 0) { html = `<b>${s.foes[hover.foe].name}</b><div class="y">Takes ${WANTS[wantOf(s, hover.foe)].name}.</div><div class="y">If two look the same to it, it takes nothing and bites ${s.foes[hover.foe].teeth}, then ${s.foes[hover.foe].teeth + GROW}.</div>`; x = foeX(hover.foe, s.foes.length) + 220; y = 60; if (x > 1360) x -= 780; }
+    else if (hover.pile) { const c = {}; for (const k of s[hover.pile]) c[CARDS[k.k].name] = (c[CARDS[k.k].name] ?? 0) + 1; html = `<b>${hover.pile === 'deck' ? 'To come' : 'Used'}</b><div class="y">${Object.entries(c).sort().map(([k, v]) => `${k}${v > 1 ? ` ×${v}` : ''}`).join(', ') || 'none'}</div>`; x = 30; y = 700; }
+  }
+  if (html) { el.innerHTML = html; el.style.transform = `translate(${x}px,${y}px)`; el.style.left = el.style.top = 0; el.style.opacity = 1; } else el.style.opacity = 0;
+}
+$('undo').onclick = () => { if (past.length && !busy) { S = past.pop(); draw(); } };
+$('end').onclick = () => end();
+addEventListener('keydown', (e) => {
+  if ($('say')) { $('say').remove(); return; }
+  if (e.key === 'Enter' || e.key === 'e' || e.key === ' ') { e.preventDefault(); if (busy) hurry = true; else end(); }
+  else if (e.key === 'u' || e.key === 'Backspace' || (e.key === 'z' && (e.ctrlKey || e.metaKey))) $('undo').click();
+  else if (e.key === 'a') { const l = living(S); if (l.length > 1) go(`a:${l[(l.indexOf(S.aim) + 1) % l.length]}`); }
+  else if (/^[1-9]$/.test(e.key)) { const c = S.holds.flat()[+e.key - 1]; if (c) go(`m:${c.u}:${(holdOf(c.u) + 1) % S.holds.length}`); }
+});
+addEventListener('pointerdown', () => { if (busy) hurry = true; }, true);
+const wait = (ms) => new Promise((r) => { const t0 = performance.now(); const f = () => (hurry || performance.now() - t0 >= ms ? r() : requestAnimationFrame(f)); f(); });
+const num = (x, y, t, col) => { const d = document.createElement('div'); d.className = 'num'; d.textContent = t; d.style.cssText = `left:${x}px;top:${y}px;color:${col}`; stage.append(d); setTimeout(() => d.remove(), 800); };
+const shot = (a, b, col) => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', `M${a.x} ${a.y} L${b.x} ${b.y}`); p.setAttribute('stroke', col); p.setAttribute('stroke-width', 11); p.setAttribute('stroke-linecap', 'round'); $('front').append(p); p.animate([{ strokeDasharray: '0 2000', opacity: 1 }, { strokeDasharray: '2000 0', opacity: 1, offset: 0.4 }, { strokeDasharray: '2000 0', opacity: 0 }], { duration: 330 }).onfinish = () => p.remove(); };
+const mid = (u) => { const a = els.get(u)?.a; return a ? { x: a.x + (CW * a.k) / 2, y: a.y + (CH * a.k) / 2 } : { x: 864, y: 700 }; };
+const flash = (u) => { const el = els.get(u); if (el) { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 260); } };
+/** Plays what happened, event by event, on a copy that only the page sees; then shows the state the rules gave. */
+async function end() {
+  if (busy || S.end) return; busy = true; hurry = false; hover = null; past = [];
+  const r = step(S, 'end'), n = S.foes.length; view = structuredClone(S); const all = new Map(); for (const c of [...S.holds.flat(), ...S.foes.flatMap((f) => f.held)]) all.set(c.u, c);
+  const drop = (u) => { view.holds = view.holds.map((h) => h.filter((c) => c.u !== u)); for (const f of view.foes) f.held = f.held.filter((c) => c.u !== u); };
+  for (const e of r.events) {
+    const fx = e.foe !== undefined ? foeX(e.foe, n) : 0;
+    if (e.t === 'take') { const c = view.holds[e.hold]; view.fresh = new Set([...(view.fresh ?? []), ...e.cards]); view.holds[e.hold] = []; view.foes[e.foe].held.push(...c); draw(); await wait(480); }
+    else if (e.t === 'none') { num(fx, 150, '?', '#f3cf57'); await wait(300); }
+    else if (e.t === 'feed') { view.foes[e.foe].hp += e.n; view.fresh.delete(e.by); num(fx, 110, `+${e.n}`, '#ff9db5'); flash(e.by); draw(); await wait(220); }
+    else if (e.t === 'home') { drop(e.by); draw(); await wait(160); }
+    else if (e.t === 'back') { drop(e.card); draw(); await wait(200); }
+    else if (e.t === 'hit') { flash(e.by); if (!e.inside) shot(mid(e.by), { x: fx, y: 140 }, '#8ff0d0'); await wait(110); view.foes[e.foe].hp -= e.n; num(fx + (Math.random() * 120 - 60), 130, e.n || 'stopped', '#8ff0d0'); draw(); await wait(210); }
+    else if (e.t === 'grow') { const c = all.get(e.by); drop(e.by); view.grown.push(c); draw(); await wait(240); }
+    else if (e.t === 'shell') { flash(e.by); const p = mid(e.by); num(p.x, p.y - 40, e.n, '#cdeeff'); await wait(130); }
+    else if (e.t === 'more' || e.t === 'calve' || e.t === 'fatten' || e.t === 'rust') { flash(e.by); if (e.t === 'rust') view.rust += e.n; draw(); await wait(130); }
+    else if (e.t === 'dead') { view.foes[e.foe].hp = 0; for (const u of e.back) drop(u); num(fx, 160, '✕', '#fff'); draw(); await wait(420); }
+    else if (e.t === 'hurt') { const from = e.by < 0 ? { x: fx, y: 170 } : mid(e.by); shot(from, { x: 500 + Math.random() * 720, y: 700 }, '#ff5c86'); flash(e.by); await wait(120); view.her.hp = Math.max(0, view.her.hp - e.n); num(700 + Math.random() * 300, 800, e.n ? `−${e.n}` : 'stopped', e.n ? '#ff9db5' : '#cdeeff'); draw(); await wait(190); }
+  }
+  view = null; S = r.state; busy = false; draw();
+  if (!S.end) return;
+  const got = S.end === 'won' ? FIGHTS[opt.fight].foes.flatMap((f) => f.own) : [];
+  say(got.length ? `She lives, with ${S.her.hp}.<br>Now hers: ${got.map((k) => CARDS[k].name).join(' and ')}.` : 'She is lost.', got.length ? 'Next fight' : 'Again', () => { if (got.length) { won.push(...got); opt.fight = (opt.fight + 1) % FIGHTS.length; if (!opt.fight) won = []; } opt.seed++; begin(); });
+}
+function say(a, b, f) { $('say')?.remove(); const d = document.createElement('div'); d.id = 'say'; d.innerHTML = `<div>${a}<small>${b}</small></div>`; d.onclick = () => { d.remove(); f?.(); }; stage.append(d); }
+function begin(first) {
+  S = start({ ...opt, deck: [...DECKS[opt.deck].cards, ...won] }); past = []; view = null; busy = false; for (const el of els.values()) el.remove(); els.clear(); menu(); draw();
+  if (first) say(`It takes the hold it wants more, and turns it on you every turn. You use the other, once.<br>If it cannot tell them apart, it takes nothing and bites for ${TEETH}.`, 'Press to begin');
+}
+function menu() {
+  $('menu').innerHTML = `<select id="mf">${FIGHTS.map((f, i) => `<option value="${i}"${i === opt.fight ? ' selected' : ''}>${f.name}</option>`).join('')}</select><select id="md">${Object.entries(DECKS).map(([k, d]) => `<option value="${k}"${k === opt.deck ? ' selected' : ''}>${d.name}</option>`).join('')}</select><button id="ms">New deal</button>`;
+  $('mf').onchange = (e) => { opt.fight = +e.target.value; won = []; e.target.blur(); begin(); }; $('md').onchange = (e) => { opt.deck = e.target.value; won = []; e.target.blur(); begin(); }; $('ms').onclick = () => { opt.seed = 1 + Math.floor(Math.random() * 1e6); begin(); };
+}
+function fit() { const k = Math.min(innerWidth / 1728, innerHeight / 934); $('tip').className = k < 0.6 ? 's' : ''; stage.style.transform = `scale(${k}) translate(-50%,-50%)`; }
+addEventListener('resize', fit); fit();
+const q = new URLSearchParams(location.search); if (q.has('fight')) opt.fight = +q.get('fight'); if (q.has('deck')) opt.deck = q.get('deck'); if (q.has('seed')) opt.seed = +q.get('seed');
+begin(!q.has('quiet'));
+window.toy = { get S() { return S; }, get busy() { return busy; } };
+</script></body></html>

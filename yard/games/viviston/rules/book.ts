@@ -1,0 +1,72 @@
+// The book of a game: everything the run's rules are given. Content fills it in; the rules never import content.
+
+import type { FightDoor } from "./fight-door.ts";
+import type { Hands } from "./run-verbs.ts";
+import type { Arm, Card, DealKind, Difficulty, Foe, Group, Person, Rank, Rules, Salvage, Shown, Signal, StopKind, Trader } from "./types.ts";
+import type { Tongue } from "./verbs.ts";
+
+export type Range = readonly [number, number];
+
+export type Numbers = {
+  readonly acts: number;
+  readonly start: { readonly blood: number; readonly racks: number; readonly containers: number; readonly lights: number; readonly arms: number };
+  /** The numbers her people and arms bend, before any does. */
+  readonly rules: Rules;
+  /** What the difficulties differ in; everything else is one set of numbers. */
+  readonly foeHits: Readonly<Record<Difficulty, number>>;
+  /** The share of the missing blood that comes back between acts. */
+  readonly mend: Readonly<Record<Difficulty, number>>;
+  /** What a day costs in blood once no quarter is lit. */
+  readonly dark: number;
+  /** How many stops of each kind an act has; `more`: that many more are one of the kinds in `extra`, each kind once. */
+  readonly stops: Readonly<Record<Exclude<StopKind, "gate" | "boss">, number>>;
+  readonly more: number;
+  readonly extra: readonly Exclude<StopKind, "gate" | "boss">[];
+  /** Parts a wreck shows. */
+  readonly shows: Readonly<Record<Rank, number>>;
+  /** What eating a wreck gives, by act. */
+  readonly eat: readonly number[];
+  /** What lying still heals. */
+  readonly heal: number;
+  /** How likely each rarity is to be shown, against the others in the same list. */
+  readonly weight: Readonly<Record<Shown, number>>;
+  /** The share of parts shown that are grown further already, by act. */
+  readonly furthered: readonly number[];
+  readonly lifeboat: number;
+  readonly port: {
+    readonly deals: Readonly<Record<DealKind, number>>;
+    /** Containers wanted, from and to. */
+    readonly part: Readonly<Record<Shown, Range>>;
+    /** What a part that has grown further costs more. */
+    readonly furthered: number;
+    readonly person: Range;
+    readonly surgery: Range;
+    readonly blood: Range;
+    /** Blood given for each container. */
+    readonly each: number;
+  };
+  readonly graveyard: {
+    readonly parts: number;
+    readonly salvage: number;
+    /** Hands a part there wants. */
+    readonly hands: Readonly<Record<Shown, number>>;
+  };
+  /** Containers in place of a person once a run has met them all. */
+  readonly noPerson: number;
+};
+
+export type Book = {
+  readonly tongue: Tongue<Hands>;
+  readonly cards: Readonly<Record<string, Card>>;
+  readonly people: Readonly<Record<string, Person>>;
+  readonly arms: Readonly<Record<string, Arm>>;
+  readonly foes: Readonly<Record<string, Foe>>;
+  readonly groups: Readonly<Record<string, Group>>;
+  readonly signals: Readonly<Record<string, Signal>>;
+  readonly salvage: Readonly<Record<string, Salvage>>;
+  readonly traders: Readonly<Record<string, Trader>>;
+  /** The deck a run starts with, card ids. */
+  readonly starter: readonly string[];
+  readonly numbers: Numbers;
+  readonly door: FightDoor;
+};

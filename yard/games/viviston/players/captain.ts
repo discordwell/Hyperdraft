@@ -1,0 +1,123 @@
+// What the test player does everywhere but in a fight and on the chart: it weighs what lies before it in points of
+// blood, by the same worths the content is measured by, and takes the most.
+
+import { book, tongue } from "../content/index.ts";
+import { asked, eatOf, furtherable, healOf, liftOf, lookOf, roomOf, rulesOf } from "../rules/reckon.ts";
+import { strangers } from "../rules/stock.ts";
+import type { Act, CardInDeck, CardOffer, RunState, Way } from "../rules/types.ts";
+
+/** What the player holds dear, in points of blood. `day`: a quarter of the city gone dark. */
+export type Habits = { readonly day: number; readonly container: number; /** How many times a part's worth in one play tells in the rest of a run. */ readonly plays: number };
+export const HABITS: Habits = { day: 4, container: 5, plays: 2.2 };
+
+const dear = (s: RunState): number => (s.blood < s.bloodMax * 0.35 ? 1.8 : s.blood < s.bloodMax * 0.6 ? 1.2 : 0.8);
+const bloodWorth = (s: RunState, n: number): number => Math.min(n, s.bloodMax - s.blood) * dear(s);
+const ahead = (s: RunState): number => (4 - s.act) / 3;
+
+const worthOf = (s: RunState, c: Pick<CardInDeck, "id" | "way">): number => tongue.cardWorth(c.id, c.way, lookOf(s));
+const usual = (s: RunState): number => s.deck.reduce((n, c) => n + worthOf(s, c), 0) / s.deck.length;
+
+/** What a part is worth to her: how much better it is than what she would draw instead, less the container it puts overboard. */
+export function partWorth(s: RunState, c: CardOffer, h: Habits): number {
+  const room = roomOf(s);
+  if (room.parts <= 0) return Number.NEGATIVE_INFINITY;
+  return (worthOf(s, c) - usual(s)) * h.plays * ahead(s) * (10 / Math.max(10, s.deck.length)) + 4 - (room.free <= 0 ? h.container : 0) - Math.max(0, 4 - room.parts);
+}
+const bestPart = (s: RunState, cards: readonly CardOffer[], h: Habits): { card: CardOffer; worth: number } | null =>
+  cards.map((card) => ({ card, worth: partWorth(s, card, h) })).sort((a, b) => b.worth - a.worth)[0] ?? null;
+
+/** The part that gains most by growing further, and which way. */
+export function bestFurther(s: RunState, h: Habits): { uid: string; way: Way; worth: number } | null {
+  return furtherable(book, s).flatMap((c) => (["own", "metal"] as const).map((way) => ({ uid: c.uid, way, worth: (worthOf(s, { id: c.id, way }) - worthOf(s, c)) * h.plays * ahead(s) + 3 }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
+}
+const worst = (s: RunState): CardInDeck => [...s.deck].sort((a, b) => worthOf(s, a) - worthOf(s, b))[0] as CardInDeck;
+const personWorth = (s: RunState, id: string): number => tongue.personWorth(id, lookOf(s));
+
+/** What the best of `n` strangers who ask one at a time is worth, taken when they are better than what is still to come. */
+function hope(s: RunState, n: number): number {
+  const all = strangers(book, s).map((id) => personWorth(s, id));
+  let best = 0;
+  for (let i = 0; i < n && all.length > 0; i++) best = all.reduce((sum, w) => sum + Math.max(w, best), 0) / all.length;
+  return best;
+}
+
+const has = (legal: readonly Act[], key: string): boolean => legal.some((a) => a.key === key);
+
+/** The key of the next act, on any page but a fight and the chart. */
+export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
+  const rules = rulesOf(book, s);
+  const [ask] = s.asks;
+  if (ask) {
+    switch (ask.ask) {
+      case "wrecks": {
+        const i = ask.wrecks.findIndex((w) => w.fate === null);
+        const part = bestPart(s, ask.wrecks[i]?.parts ?? [], h);
+        const ways = [
+          { key: `graft:${i}:${part?.card.id}`, worth: part?.worth ?? Number.NEGATIVE_INFINITY },
+          { key: `eat:${i}`, worth: bloodWorth(s, eatOf(book, s)) },
+          { key: `strip:${i}`, worth: Math.min(rules.strip, roomOf(s).free) * h.container },
+        ];
+        return (ways.filter((w) => has(legal, w.key)).sort((a, b) => b.worth - a.worth)[0] as { key: string }).key;
+      }
+      case "aboard": return "on";
+      case "arm": return `arm:${[...ask.kinds].sort((a, b) => personWorth(s, b) - personWorth(s, a))[0]}`;
+      case "parts": {
+        const part = bestPart(s, ask.cards, h);
+        return part && part.worth > 0 && has(legal, `take:${part.card.id}`) ? `take:${part.card.id}` : "none";
+      }
+      case "further": {
+        const best = bestFurther(s, h);
+        if (!best) return "back";
+        return ask.uid === best.uid ? `way:${best.way}` : `pick:${best.uid}`;
+      }
+      case "home": return `home:${worst(s).uid}`;
+    }
+  }
+  const { place } = s;
+  switch (place.at) {
+    case "port": {
+      if (has(legal, "home") && s.deck.length > 8) return "home";
+      const deals = place.deals.map((d, i) => {
+        const price = asked(rules, d);
+        const { goods } = d;
+        const worth = goods.kind === "part" ? partWorth({ ...s, containers: s.containers - price }, goods.card, h) + 4 : goods.kind === "person" ? personWorth(s, goods.id) : goods.kind === "surgery" ? (bestFurther(s, h)?.worth ?? 0) : bloodWorth(s, goods.n);
+        // The last containers are dearer: they are what she throws.
+        return { key: `deal:${i}`, worth: worth - price * h.container * (s.containers - price < 3 ? 1.5 : 1) };
+      });
+      const best = deals.filter((d) => has(legal, d.key)).sort((a, b) => b.worth - a.worth)[0];
+      return best && best.worth > 0 ? best.key : "leave";
+    }
+    case "quiet": {
+      const cost = (place.done + 1) * h.day;
+      const ways = [
+        { key: "heal", worth: bloodWorth(s, healOf(book, s)) },
+        { key: "further", worth: bestFurther(s, h)?.worth ?? 0 },
+        { key: "grow", worth: 11 * ahead(s) - (roomOf(s).free <= 0 ? h.container : 0) },
+      ].filter((w) => has(legal, w.key)).sort((a, b) => b.worth - a.worth);
+      return ways[0] && ways[0].worth > cost ? ways[0].key : "leave";
+    }
+    case "lifeboat": return personWorth(s, place.who) >= hope(s, place.behind) ? "yes" : "next";
+    case "graveyard": {
+      const { hands } = liftOf(book, s, place.things);
+      const worths = place.things.map((t) => (t.card ? partWorth(s, t.card, h) + 4 : t.salvage === null ? 0 : tongue.worth(book.salvage[t.salvage]?.does ?? [], lookOf(s))));
+      let best = { set: 0, worth: 0 };
+      for (let set = 1; set < 1 << place.things.length; set++) {
+        const inSet = place.things.filter((_, i) => set & (1 << i));
+        if (inSet.reduce((n, t) => n + t.hands, 0) > hands || inSet.filter((t) => t.card).length > roomOf(s).parts) continue;
+        const worth = worths.reduce((n, w, i) => n + (set & (1 << i) ? w : 0), 0);
+        if (worth > best.worth) best = { set, worth };
+      }
+      const down = place.things.findIndex((t, i) => t.lifted && !(best.set & (1 << i)));
+      if (down >= 0) return `down:${down}`;
+      const up = place.things.findIndex((t, i) => !t.lifted && best.set & (1 << i));
+      return up >= 0 ? `lift:${up}` : "done";
+    }
+    case "signal": {
+      const at = lookOf(s);
+      const best = (book.signals[place.id]?.choices ?? []).map((c) => ({ key: `choose:${c.id}`, worth: tongue.worth([...c.price, ...c.gain], at) })).filter((c) => has(legal, c.key)).sort((a, b) => b.worth - a.worth)[0];
+      return best && best.worth > 0 ? best.key : "leave";
+    }
+    case "seam": return "on";
+    default: throw new Error(`no choice to make at "${place.at}"`);
+  }
+}

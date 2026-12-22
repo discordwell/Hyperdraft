@@ -1,0 +1,433 @@
+// The living ship. Give her a list of parts and she grows them: a field of soft forms (plan.ts, body.ts, kinds.ts) becomes a smooth skin in workers
+// (field.ts, mesh.ts, worker.ts), block by block, so that a new part costs only the blocks it touches; look.ts gives the skin its light.
+import * as THREE from 'three';
+import type { Block, Placed, Plan } from './plan.ts';
+import { blocks, plan } from './plan.ts';
+import { MODELS } from './kinds.ts';
+import type { Patch } from './mesh.ts';
+import { Mesher } from './mesh.ts';
+import type { Answer, Ask } from './worker.ts';
+import type { Soup, V3 } from './sculpt.ts';
+import { clamp, rng } from './sculpt.ts';
+import { grains } from './grain.ts';
+import { PAINTS, crateShape, letters, looks } from './look.ts';
+import type { Looks, Shared } from './look.ts';
+
+export type Origin = 'cargo' | 'grown' | 'taken';
+export type Part = {
+  /** unique on her */
+  id: string;
+  /** a name in KINDS */
+  kind: string;
+  /** 0 the bow, 1 the stern; missing: a good free place, the same one each time for the same id */
+  at?: number;
+  /** -1 port, 0 the back, 1 starboard, 2 the belly */
+  around?: number;
+  /** 1 is ordinary */
+  size?: number;
+  /** upgrades: 0, 1, 2 */
+  level?: number;
+  origin?: Origin;
+  /** 0 whole .. 1 gone (a scar where it was) */
+  hurt?: number;
+  /** 0..1: ready, chosen, hovered */
+  lit?: number;
+};
+export type View = { from?: 'side' | 'bow' | 'stern' | 'above' | 'close'; part?: string; zoom?: number; x?: number; y?: number; turn?: number };
+export type Ship = {
+  set(parts: Part[]): Promise<void>;
+  view(v: View): void;
+  act(part: string, what: 'fire' | 'reach' | 'bite' | 'flinch' | 'glow', to?: { x: number; y: number }): Promise<void>;
+  hit(at: { part?: string; x?: number; y?: number }, how: number): void;
+  place(part: string): { x: number; y: number; r: number };
+  pick(x: number, y: number): string | null;
+  still(parts: Part[], v: object, w: number, h: number): Promise<string>;
+  dispose(): void;
+  /** for the bench */
+  readonly facts: { triangles: number; build: number; blocks: number; rebuilt: number; frame: number; crates: number };
+  wire(on: boolean): void;
+  draw(): void;
+};
+export const KINDS: Record<string, { origin: Origin; about: string }> = Object.fromEntries(Object.entries(MODELS).map(([k, m]) => [k, { origin: m.origin, about: m.about }]));
+
+const MOST = 256;
+
+// ---- the workers: shared by every ship on the page
+type Job = { key: number; done: (p: Patch | null) => void };
+class Yard {
+  private hands: Worker[] = []; private own: Mesher | null = null; private jobs = new Map<number, Job>(); private next = 1; private tail: Promise<unknown> = Promise.resolve();
+  users = 0;
+  private start(): void {
+    if (this.hands.length > 0 || this.own) return;
+    const n = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 4) - 1));
+    try {
+      for (let i = 0; i < n; i++) {
+        const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+        w.onmessage = (e: MessageEvent<Answer>) => { const j = this.jobs.get(e.data.job); this.jobs.delete(e.data.job); j?.done(e.data.patch); };
+        w.onerror = () => { this.fall(); };
+        this.hands.push(w);
+      }
+    } catch { this.fall(); }
+  }
+  /** no workers here (a page opened from a file): do it in this thread, a little at a time */
+  private fall(): void {
+    if (this.own) return;
+    this.own = new Mesher();
+    for (const w of this.hands) w.terminate();
+    this.hands = [];
+    this.redo?.();
+  }
+  private redo: (() => void) | null = null;
+  /** The skin of each block asked for, one plan at a time. */
+  run(p: Plan, ask: readonly Block[], h: number): Promise<Map<number, Patch | null>> {
+    const go = async () => {
+      this.start();
+      const out = new Map<number, Patch | null>();
+      const here = async () => {
+        const m = this.own!; m.forms(p.prims, p.tables);
+        let t = performance.now();
+        for (const b of ask) { if (!out.has(b.key)) out.set(b.key, m.block(b.near, b.far, b.x, b.y, b.z, h)); if (performance.now() - t > 24) { await new Promise((r) => setTimeout(r)); t = performance.now(); } }
+      };
+      if (this.own) { await here(); return out; }
+      let left = ask.length;
+      if (left === 0) return out;
+      await new Promise<void>((done) => {
+        this.redo = () => { void here().then(done); };
+        for (const w of this.hands) w.postMessage({ t: 'forms', prims: p.prims, tables: p.tables } satisfies Ask);
+        // the heaviest first, dealt round
+        const order = [...ask].sort((a, b) => b.near.length - a.near.length);
+        order.forEach((b, i) => {
+          const job = this.next++;
+          this.jobs.set(job, { key: b.key, done: (patch) => { out.set(b.key, patch); if (--left === 0) done(); } });
+          this.hands[i % this.hands.length]!.postMessage({ t: 'block', job, key: b.key, near: b.near, far: b.far, x: b.x, y: b.y, z: b.z, h } satisfies Ask);
+        });
+      });
+      this.redo = null;
+      return out;
+    };
+    const r = this.tail.then(go, go);
+    this.tail = r;
+    return r;
+  }
+  leave(): void { if (--this.users <= 0) { for (const w of this.hands) w.terminate(); this.hands = []; this.jobs.clear(); } }
+}
+const yard = new Yard();
+
+// ---- one built ship: her skin, her membranes, her crates
+type Hull = { plan: Plan; group: THREE.Group; shade: THREE.Group; triangles: number; dispose(): void };
+
+function attrs(g: THREE.BufferGeometry, pos: Float32Array, nor: Int16Array, q: Float32Array, mat: Uint8Array, bake: Uint8Array, anim: Uint8Array, idx: Uint32Array): void {
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('q', new THREE.BufferAttribute(q, 3));
+  g.setAttribute('mat', new THREE.BufferAttribute(mat, 4, true)); g.setAttribute('bake', new THREE.BufferAttribute(bake, 4, true)); g.setAttribute('anim', new THREE.BufferAttribute(anim, 4, true));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+}
+function join(patches: readonly Patch[], soup: Soup): { g: THREE.BufferGeometry; tris: number } {
+  let n = soup.n, m = soup.idx.length;
+  for (const p of patches) { n += p.n; m += p.m; }
+  const pos = new Float32Array(n * 3), nor = new Int16Array(n * 4), q = new Float32Array(n * 3), mat = new Uint8Array(n * 4), bake = new Uint8Array(n * 4), anim = new Uint8Array(n * 4), idx = new Uint32Array(m);
+  let v = 0, i = 0;
+  for (const p of patches) {
+    pos.set(p.pos, v * 3); nor.set(p.nor, v * 4); q.set(p.q, v * 3); mat.set(p.mat, v * 4); bake.set(p.bake, v * 4); anim.set(p.anim, v * 4);
+    for (let k = 0; k < p.m; k++) idx[i + k] = p.idx[k]! + v;
+    v += p.n; i += p.m;
+  }
+  const b = (a: number) => Math.max(0, Math.min(255, Math.round(a * 255)));
+  pos.set(soup.pos, v * 3); q.set(soup.q, v * 3);
+  for (let k = 0; k < soup.n; k++) {
+    for (let c = 0; c < 3; c++) nor[(v + k) * 4 + c] = soup.nor[k * 3 + c]! * 32767;
+    for (let c = 0; c < 4; c++) { mat[(v + k) * 4 + c] = b(soup.mat[k * 4 + c]!); bake[(v + k) * 4 + c] = b(soup.bake[k * 4 + c]!); anim[(v + k) * 4 + c] = c === 3 ? soup.anim[k * 4 + c]! : b(soup.anim[k * 4 + c]!); }
+  }
+  for (let k = 0; k < soup.idx.length; k++) idx[i + k] = soup.idx[k]! + v;
+  const g = new THREE.BufferGeometry();
+  attrs(g, pos, nor, q, mat, bake, anim, idx);
+  return { g, tris: m / 3 };
+}
+
+export function createShip(host: HTMLElement | HTMLCanvasElement, opts: { quality?: 'low' | 'high'; still?: boolean; seed?: number } = {}): Ship {
+  const own = !(host instanceof HTMLCanvasElement), canvas = own ? document.createElement('canvas') : host;
+  if (own) { canvas.style.cssText = 'display:block;width:100%;height:100%'; host.appendChild(canvas); }
+  const high = (opts.quality ?? 'high') === 'high', seed = opts.seed ?? 1, H = high ? 0.05 : 0.072;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setClearColor(0, 0); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
+  renderer.info.autoReset = false;
+  yard.users++;
+
+  const SH = high ? 2048 : 1024;
+  const shadow = new THREE.WebGLRenderTarget(SH, SH, { depthTexture: new THREE.DepthTexture(SH, SH, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const table = () => { const t = new THREE.DataTexture(new Float32Array(MOST * 3 * 4), MOST, 3, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
+  const states = table(), G = grains();
+  const blank = new THREE.DataArrayTexture(new Uint8Array(4 * 5).fill(128), 1, 1, 5); blank.needsUpdate = true;
+  const common: Shared = {
+    time: { value: 0 }, tone: { value: 0 }, slot: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 },
+    keyDir: { value: new THREE.Vector3(0, 1, 0) }, rimDir: { value: new THREE.Vector3(0, 0, -1) }, eye: { value: new THREE.Vector3(0, 0, 1) }, up: { value: new THREE.Vector3(0, 1, 0) },
+    shadowMap: { value: shadow.depthTexture }, shadowMat: { value: new THREE.Matrix4() }, shadowOn: { value: 1 }, pores: { value: G.pores }, cords: { value: G.cords }, cloud: { value: G.cloud }, letters: { value: letters() },
+  };
+  const look: Looks = looks(common), shape = crateShape();
+  const facts = { triangles: 0, build: 0, blocks: 0, rebuilt: 0, frame: 0, crates: 0 };
+
+  // ---- building
+  const memory = new Map<string, readonly [number, number]>();
+  const cache = new Map<number, { mark: number; patch: Patch | null }>();
+  async function build(parts: readonly Part[], keep: Map<number, { mark: number; patch: Patch | null }>, mem: Map<string, readonly [number, number]>): Promise<Hull> {
+    const t0 = performance.now(), P = plan(parts, seed, mem), B = blocks(P, H), ask: Block[] = [];
+    for (const b of B.values()) if (keep.get(b.key)?.mark !== b.mark) ask.push(b);
+    const got = await yard.run(P, ask, H);
+    for (const b of ask) keep.set(b.key, { mark: b.mark, patch: got.get(b.key) ?? null });
+    // which chain of forms a patch belongs to can change its parts' numbers: parts keep theirs by their place in the list
+    for (const k of [...keep.keys()]) if (!B.has(k)) keep.delete(k);
+    const patches: Patch[] = [];
+    for (const k of B.keys()) { const p = keep.get(k)?.patch; if (p) patches.push(p); }
+    const group = new THREE.Group(), shade = new THREE.Group();
+    const { g, tris } = join(patches, P.sculpt.threads), sheet = join([], P.sculpt.sheets);
+    const add = (geo: THREE.BufferGeometry, mat: THREE.Material, depth: THREE.Material, order: number) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = order; group.add(m); const d = new THREE.Mesh(geo, depth); d.frustumCulled = false; shade.add(d); };
+    add(g, look.flesh, look.fleshDepth, 0);
+    if (sheet.tris > 0) add(sheet.g, look.sheet, look.fleshDepth, 2);
+    let triangles = tris + sheet.tris, crateGeo: THREE.InstancedBufferGeometry | null = null;
+    if (P.crates.length > 0) {
+      const n = P.crates.length;
+      crateGeo = new THREE.InstancedBufferGeometry(); crateGeo.index = shape.index; for (const k of Object.keys(shape.attributes)) crateGeo.setAttribute(k, shape.attributes[k]!);
+      const tint = new Float32Array(n * 3), tag = new Float32Array(n * 4), col = new THREE.Color();
+      const a = new THREE.InstancedMesh(crateGeo, look.crate, n), d = new THREE.InstancedMesh(crateGeo, look.crateDepth, n), M = new THREE.Matrix4();
+      P.crates.forEach((c, i) => {
+        const z: V3 = [c.x[1] * c.y[2] - c.x[2] * c.y[1], c.x[2] * c.y[0] - c.x[0] * c.y[2], c.x[0] * c.y[1] - c.x[1] * c.y[0]];
+        M.set(c.x[0] * c.a, c.y[0] * c.b, z[0] * c.d, c.c[0], c.x[1] * c.a, c.y[1] * c.b, z[1] * c.d, c.c[1], c.x[2] * c.a, c.y[2] * c.b, z[2] * c.d, c.c[2], 0, 0, 0, 1);
+        a.setMatrixAt(i, M); d.setMatrixAt(i, M);
+        col.set(PAINTS[Math.floor(c.paint * PAINTS.length) % PAINTS.length]!); tint.set([col.r, col.g, col.b], i * 3); tag.set([0, c.part, c.seed, (c.seed * 7.31) % 1], i * 4);
+      });
+      crateGeo.setAttribute('tint', new THREE.InstancedBufferAttribute(tint, 3)); crateGeo.setAttribute('tag', new THREE.InstancedBufferAttribute(tag, 4));
+      a.frustumCulled = d.frustumCulled = false; a.renderOrder = 1; group.add(a); shade.add(d);
+      triangles += n * (shape.index!.count / 3);
+    }
+    if (keep === cache) { facts.triangles = Math.round(triangles); facts.build = performance.now() - t0; facts.blocks = patches.length; facts.rebuilt = ask.length; facts.crates = P.crates.length; }
+    return { plan: P, group, shade, triangles, dispose() { g.dispose(); sheet.g.dispose(); for (const o of [...group.children, ...shade.children]) if (o instanceof THREE.InstancedMesh) o.dispose(); } };
+  }
+
+  // ---- what each part is doing
+  type Life = { grow: number; from: number; born: number; lit: number; litNow: number; hurt: number; flash: number; push: THREE.Vector3; whole: number };
+  const lives = new Map<string, Life>();
+  let hull: Hull | null = null, parts: Part[] = [], now = 0, last = 0, blowAt = -99, gone = false, dirty = true, shadowAge = 99;
+  const write = (P: Plan, t: THREE.DataTexture, still: boolean) => {
+    const d = t.image.data as Float32Array;
+    for (const p of P.placed) {
+      const l = still ? undefined : lives.get(p.part.id), o = p.index * 4;
+      if (p.index >= MOST) break;
+      d.set([l ? l.grow : 1, l ? l.litNow : (p.part.lit ?? 0), l ? l.hurt : (p.part.hurt ?? 0), l ? l.flash : 0], o);
+      d.set([p.root[0], p.root[1], p.root[2], 0], o + MOST * 4);
+      d.set(l ? [l.push.x, l.push.y, l.push.z, l.whole] : [0, 0, 0, 0], o + MOST * 8);
+    }
+    t.needsUpdate = true;
+  };
+
+  // ---- the eye
+  type Eye = { dir: THREE.Vector3; look: THREE.Vector3; dist: number; x: number; y: number };
+  const FOV = 24, cam = new THREE.PerspectiveCamera(FOV, 2, 1, 200), scene = new THREE.Scene(), dark = new THREE.Scene(), sun = new THREE.OrthographicCamera(-12, 12, 7, -7, 1, 60);
+  let want: Eye | null = null, eyeNow: Eye | null = null, wanted: View = {};
+  function aim(v: View, P: Plan | null, aspect: number): Eye {
+    const from = v.from ?? 'side', turn = v.turn ?? 0, zoom = v.zoom ?? 1, up = P ? P.g : 0;
+    const base: Record<string, readonly [number, number, number]> = { side: [0.2, 0.16, 1], bow: [1, 0.2, 0.62], stern: [-1, 0.26, 0.66], above: [0.06, 1, 0.42], close: [0.12, 0.2, 1] };
+    let d = new THREE.Vector3(...base[from]!).normalize();
+    const look = new THREE.Vector3(0.05, 0.25 + 0.25 * up, 0), half = Math.tan((FOV * Math.PI) / 360);
+    const long = 10.3 + 1.0 * up;
+    let dist = Math.max(long / (0.86 * half * aspect), (3.6 + 1.5 * up) / (0.94 * half));
+    if (from === 'bow' || from === 'stern') dist *= 0.8;
+    const p = v.part ? P?.placed.find((q) => q.part.id === v.part) : undefined;
+    if (p) {
+      look.set(...p.mid);
+      const n = new THREE.Vector3(...p.frame.n);
+      if (from === 'close') { d = n.clone().multiplyScalar(0.62).add(new THREE.Vector3(0.32, 0.22, n.z < -0.2 ? -0.75 : 0.75)).normalize(); if (d.y < -0.35) { d.y = -0.35; d.normalize(); } }
+      dist = Math.max(3.4, (p.reach * 1.75) / half / Math.min(1, aspect));
+    }
+    d.applyAxisAngle(new THREE.Vector3(0, 1, 0), turn);
+    return { dir: d, look, dist: dist / zoom, x: v.x ?? 0, y: v.y ?? 0 };
+  }
+  function point(e: Eye, aspect: number, c: THREE.PerspectiveCamera): void {
+    c.aspect = aspect; c.position.copy(e.look).addScaledVector(e.dir, e.dist); c.up.set(0, 1, 0); c.lookAt(e.look); c.near = Math.max(0.2, e.dist - 16); c.far = e.dist + 22; c.updateProjectionMatrix();
+    c.projectionMatrix.elements[8] = -2 * e.x; c.projectionMatrix.elements[9] = 2 * e.y; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld();
+    const m = c.matrixWorld, X = new THREE.Vector3().setFromMatrixColumn(m, 0), Y = new THREE.Vector3().setFromMatrixColumn(m, 1), Z = new THREE.Vector3().setFromMatrixColumn(m, 2);
+    const v = (x: number, y: number, z: number, o: THREE.Vector3) => o.set(0, 0, 0).addScaledVector(X, x).addScaledVector(Y, y).addScaledVector(Z, z).normalize();
+    v(-0.42, 0.78, 0.52, common['keyDir']!.value as THREE.Vector3); v(0.5, 0.42, -0.8, common['rimDir']!.value as THREE.Vector3);
+    (common['eye']!.value as THREE.Vector3).copy(Z); (common['up']!.value as THREE.Vector3).copy(Y);
+  }
+  function shades(h: Hull): void {
+    const k = common['keyDir']!.value as THREE.Vector3;
+    sun.position.copy(k).multiplyScalar(30); sun.up.set(1, 0, 0); if (Math.abs(k.x) > 0.95) sun.up.set(0, 0, 1); sun.lookAt(0, 0, 0);
+    sun.left = -7.5; sun.right = 7.5; sun.top = 12.5; sun.bottom = -12.5; sun.near = 12; sun.far = 48; sun.updateProjectionMatrix(); sun.updateMatrixWorld();
+    (common['shadowMat']!.value as THREE.Matrix4).multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse);
+    dark.clear(); dark.add(h.shade);
+    // a surface may not be read while it is being drawn
+    common['shadowMap']!.value = null; renderer.setRenderTarget(shadow); renderer.clear(); renderer.render(dark, sun); renderer.setRenderTarget(null); common['shadowMap']!.value = shadow.depthTexture;
+  }
+
+  // ---- sparks and beams of an attack: soft discs laid over her
+  type Spark = { a: THREE.Vector3; b: THREE.Vector3; t0: number; long: number; size: number; kind: 'flash' | 'bolt' };
+  const sparks: Spark[] = [], discs = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'out vec2 u; void main(){ u=position.xy; gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }',
+    fragmentShader: 'precision highp float; in vec2 u; out vec4 c; void main(){ float d=length(u); float a=pow(max(0.,1.-d),2.5); float k=pow(max(0.,1.-d*2.4),2.); vec3 l=vec3(.45,.95,.85)*a+vec3(1.)*k; c=vec4(l,a*.25); }',
+  }), 64);
+  discs.frustumCulled = false; discs.renderOrder = 5; discs.count = 0;
+
+  function frame(t: number, dt: number): void {
+    let moving = false;
+    for (const l of lives.values()) {
+      if (l.grow < 1) { const q = clamp((t - l.born) / 1.25), e = 1 - (1 - q) ** 3; l.grow = opts.still ? 1 : l.from + (1 - l.from) * (e + Math.sin(q * Math.PI) * 0.06); if (q >= 1) l.grow = 1; moving = true; }
+      l.litNow += (l.lit - l.litNow) * Math.min(1, dt * 12);
+    }
+    if (moving) shadowAge = 99;
+  }
+  const size = { w: 0, h: 0 };
+  function fit(): void {
+    const w = own ? host.clientWidth : canvas.clientWidth || canvas.width, h = own ? host.clientHeight : canvas.clientHeight || canvas.height;
+    if (w === size.w && h === size.h) return;
+    size.w = w; size.h = h; renderer.setPixelRatio(Math.min(high ? 1.5 : 1, window.devicePixelRatio || 1)); renderer.setSize(Math.max(1, w), Math.max(1, h), false); dirty = true;
+    if (hull) { want = aim(wanted, hull.plan, size.w / Math.max(1, size.h)); if (!eyeNow) eyeNow = want; }
+  }
+  function draw(): void {
+    if (gone || !hull) return;
+    fit();
+    const t = performance.now() / 1000, dt = Math.min(0.1, t - last); last = t; now += dt;
+    const start = performance.now();
+    frame(now, dt);
+    if (!eyeNow) eyeNow = want ?? aim(wanted, hull.plan, size.w / Math.max(1, size.h));
+    if (want) { const k = opts.still ? 1 : 1 - Math.exp(-dt * 5.5); eyeNow.dir.lerp(want.dir, k).normalize(); eyeNow.look.lerp(want.look, k); eyeNow.dist += (want.dist - eyeNow.dist) * k; eyeNow.x += (want.x - eyeNow.x) * k; eyeNow.y += (want.y - eyeNow.y) * k; }
+    point(eyeNow, size.w / Math.max(1, size.h), cam);
+    common['time']!.value = opts.still ? 0 : now; common['breathe']!.value = opts.still ? 0 : 1; common['blowT']!.value = now - blowAt;
+    common['tone']!.value = (common['tone']!.value as number) + (hull.plan.tone - (common['tone']!.value as number)) * (opts.still ? 1 : Math.min(1, dt * 1.5));
+    write(hull.plan, states, false);
+    renderer.info.reset();
+    if (++shadowAge > (high ? 3 : 6)) { shades(hull); shadowAge = 0; }
+    let n = 0; const M = new THREE.Matrix4();
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i]!, q = (now - s.t0) / s.long;
+      if (q >= 1) { sparks.splice(i, 1); continue; }
+      if (q < 0) continue;
+      const put = (at: THREE.Vector3, z: number) => { if (n < 64) { M.compose(at, cam.quaternion, new THREE.Vector3(z, z, z)); discs.setMatrixAt(n++, M); } };
+      if (s.kind === 'flash') put(s.a, s.size * (0.4 + 1.2 * Math.sqrt(q)) * (1 - q)); else for (let k = 0; k < 7; k++) { const w = clamp(q * 1.15 - k * 0.022); put(s.a.clone().lerp(s.b, w), s.size * (1 - k / 8)); }
+    }
+    discs.count = n; discs.instanceMatrix.needsUpdate = true;
+    scene.clear(); scene.add(hull.group); if (n > 0) scene.add(discs);
+    renderer.setRenderTarget(null); renderer.render(scene, cam);
+    facts.frame = performance.now() - start;
+  }
+  let raf = 0;
+  const loop = () => { if (gone) return; raf = requestAnimationFrame(loop); if (!opts.still || dirty) { dirty = false; draw(); } };
+
+  // ---- the list
+  const shapeOf = (l: readonly Part[]) => JSON.stringify(l.map((p) => [p.id, p.kind, p.at, p.around, p.size, p.level, p.origin, (p.hurt ?? 0) >= 0.98]));
+  let shapeNow = '', queue: Promise<void> = Promise.resolve();
+  const feel = () => { for (const p of parts) { const l = lives.get(p.id); if (l) { l.lit = p.lit ?? 0; l.hurt = p.hurt ?? 0; } } dirty = true; };
+  async function put(next: Part[]): Promise<void> {
+    if (gone) return;
+    const s = shapeOf(next), before = new Map(parts.map((p) => [p.id, p]));
+    if (s === shapeNow) { parts = next; if (hull) for (const q of hull.plan.placed) { const p = next[q.index - 1]; if (p) (q as { part: Part }).part = p; } feel(); return; }
+    const h = await build(next, cache, memory);
+    if (gone) { h.dispose(); return; }
+    const first = hull === null;
+    parts = next; shapeNow = s;
+    for (const id of [...lives.keys()]) if (!next.some((p) => p.id === id)) lives.delete(id);
+    for (const p of next) {
+      const l = lives.get(p.id), was = before.get(p.id);
+      if (!l) lives.set(p.id, { grow: opts.still || first ? 1 : 0.02, from: 0.02, born: now, lit: p.lit ?? 0, litNow: 0, hurt: p.hurt ?? 0, flash: 0, push: new THREE.Vector3(), whole: 0 });
+      else if (was && (p.level ?? 0) > (was.level ?? 0) && !opts.still) { l.grow = l.from = 0.72; l.born = now; }
+    }
+    feel();
+    hull?.dispose(); hull = h; shadowAge = 99;
+    want = aim(wanted, h.plan, size.w / Math.max(1, size.h));
+    draw();
+  }
+
+  const placedOf = (id: string): Placed | undefined => hull?.plan.placed.find((p) => p.part.id === id);
+  const project = (v: THREE.Vector3) => { const p = v.clone().project(cam); return { x: (p.x * 0.5 + 0.5) * size.w, y: (0.5 - p.y * 0.5) * size.h, z: p.z }; };
+  const unproject = (x: number, y: number, near: THREE.Vector3): THREE.Vector3 => { const z = near.clone().project(cam).z; return new THREE.Vector3((x / Math.max(1, size.w)) * 2 - 1, 1 - (y / Math.max(1, size.h)) * 2, z).unproject(cam); };
+  const over = (ms: number, f: (q: number) => void) => new Promise<void>((done) => {
+    if (opts.still) { f(1); done(); return; }
+    const t0 = performance.now(); const step = () => { const q = Math.min(1, (performance.now() - t0) / ms); f(q); shadowAge = Math.max(shadowAge, 2); if (q >= 1 || gone) done(); else requestAnimationFrame(step); }; step();
+  });
+
+  // ---- stills
+  const kept = new Map<string, Promise<string>>();
+  const mem2 = new Map<string, readonly [number, number]>(), cache2 = new Map<number, { mark: number; patch: Patch | null }>();
+  async function still(list: Part[], v: View, w: number, h: number): Promise<string> {
+    const b = await build(list, cache2, mem2);
+    const k = 1, rt = new THREE.WebGLRenderTarget(w * k, h * k, { samples: 4, type: THREE.UnsignedByteType }), t2 = table(), c = new THREE.PerspectiveCamera(FOV, w / h, 1, 200), s = new THREE.Scene();
+    const was = { time: common['time']!.value, tone: common['tone']!.value, breathe: common['breathe']!.value, blowT: common['blowT']!.value };
+    point(aim(v, b.plan, w / h), w / h, c);
+    common['time']!.value = 0; common['breathe']!.value = 0; common['blowT']!.value = 99; common['tone']!.value = b.plan.tone; common['states']!.value = t2; write(b.plan, t2, true);
+    shades(b); s.add(b.group);
+    renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(s, c);
+    const px = new Uint8Array(w * h * 4); renderer.readRenderTargetPixels(rt, 0, 0, w, h, px); renderer.setRenderTarget(null);
+    common['time']!.value = was.time; common['tone']!.value = was.tone; common['breathe']!.value = was.breathe; common['blowT']!.value = was.blowT; common['states']!.value = states; shadowAge = 99;
+    rt.dispose(); t2.dispose(); b.dispose();
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d')!, im = x.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const a = ((h - 1 - y) * w + i) * 4, o = (y * w + i) * 4, A = px[a + 3]! || 1; im.data[o] = Math.min(255, (px[a]! * 255) / A); im.data[o + 1] = Math.min(255, (px[a + 1]! * 255) / A); im.data[o + 2] = Math.min(255, (px[a + 2]! * 255) / A); im.data[o + 3] = px[a + 3]!; }
+    x.putImageData(im, 0, 0);
+    dirty = true;
+    return cv.toDataURL('image/png');
+  }
+  raf = requestAnimationFrame(loop);
+
+  return {
+    facts,
+    set(next) { const l = next.map((p) => ({ ...p })); const r = queue.then(() => put(l)); queue = r.catch(() => undefined); return r; },
+    view(v) { wanted = { ...wanted, ...v }; if ('from' in v && !('part' in v)) delete wanted.part; fit(); want = aim(wanted, hull?.plan ?? null, size.w / Math.max(1, size.h)); if (opts.still) eyeNow = null; shadowAge = Math.max(shadowAge, 2); dirty = true; },
+    async act(id, what, to) {
+      const p = placedOf(id), l = lives.get(id);
+      if (!p || !l) return;
+      const mid = new THREE.Vector3(...p.mid), root = new THREE.Vector3(...p.root), n = new THREE.Vector3(...p.frame.n), f = new THREE.Vector3(...p.frame.f);
+      const goal = to ? unproject(to.x, to.y, mid) : mid.clone().add(new THREE.Vector3(5, 0, 0)), way = goal.clone().sub(mid), far = way.length(), dir = way.clone().normalize();
+      if (what === 'glow') { await over(900, (q) => { l.flash = Math.sin(q * Math.PI) * 0.7; }); l.flash = 0; return; }
+      if (what === 'flinch') { await over(420, (q) => { const e = Math.sin(q * 26) * (1 - q) ** 2 * 0.16; l.whole = 0; l.push.copy(n).multiplyScalar(-Math.sin(q * Math.PI) * 0.16).addScaledVector(f, e); l.flash = (1 - q) * 0.55; }); }
+      if (what === 'fire') {
+        const tip = mid.clone().addScaledVector(dir, p.reach * 0.95);
+        await over(260, (q) => { l.flash = q * 0.6; l.whole = 1; l.push.copy(dir).multiplyScalar(-0.07 * q); });
+        sparks.push({ a: tip, b: tip, t0: now, long: 0.32, size: 0.85, kind: 'flash' }, { a: tip, b: goal, t0: now, long: clamp(far / 34, 0.14, 0.4), size: 0.3, kind: 'bolt' });
+        await over(clamp(far * 29, 140, 400), (q) => { l.flash = (1 - q) * 0.9; l.push.copy(dir).multiplyScalar(-0.26 * (1 - q) ** 2); });
+        sparks.push({ a: goal, b: goal, t0: now, long: 0.4, size: 1.0, kind: 'flash' });
+      }
+      if (what === 'reach' || what === 'bite') {
+        const long = Math.min(far, what === 'reach' ? p.reach * 1.7 + 0.7 : p.reach * 0.9 + 0.4), back = root.clone().sub(goal).normalize().multiplyScalar(0.3);
+        l.whole = 0;
+        await over(190, (q) => { l.push.copy(back).multiplyScalar(q * (2 - q)); l.flash = q * 0.3; });
+        await over(what === 'bite' ? 120 : 200, (q) => { l.push.copy(back).lerp(dir.clone().multiplyScalar(long), q * q * (3 - 2 * q)); });
+        const top = l.push.clone();
+        void over(520, (q) => { l.push.copy(top).multiplyScalar((1 - q) ** 2); l.flash = 0.3 * (1 - q); }).then(() => { l.push.set(0, 0, 0); });
+        return;
+      }
+      l.push.set(0, 0, 0); l.flash = 0;
+    },
+    hit(at, how) {
+      const p = at.part ? placedOf(at.part) : undefined, c = new THREE.Vector3(0, 0.4, 0);
+      const w = p ? new THREE.Vector3(...p.mid) : at.x !== undefined && at.y !== undefined ? unproject(at.x, at.y, c) : c;
+      (common['blow']!.value as THREE.Vector4).set(w.x, w.y, w.z, clamp(how, 0, 2)); blowAt = now;
+      sparks.push({ a: w, b: w, t0: now, long: 0.45, size: 0.6 + 0.9 * clamp(how), kind: 'flash' });
+      if (hull) for (const q of hull.plan.placed) { const d = Math.hypot(q.mid[0] - w.x, q.mid[1] - w.y, q.mid[2] - w.z), l = lives.get(q.part.id); if (l && d < 2.4) { const a = (1 - d / 2.4) * clamp(how, 0.2, 1); void over(380, (t) => { l.flash = a * (1 - t) ** 2 * 0.8; }); } }
+    },
+    place(id) {
+      const p = placedOf(id); if (!p) return { x: size.w / 2, y: size.h / 2, r: 0 };
+      const m = new THREE.Vector3(...p.mid), a = project(m), side = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), b = project(m.addScaledVector(side, p.reach));
+      return { x: a.x, y: a.y, r: Math.hypot(b.x - a.x, b.y - a.y) };
+    },
+    pick(x, y) {
+      if (!hull) return null;
+      let best: string | null = null, top = 1;
+      for (const p of hull.plan.placed) {
+        const m = new THREE.Vector3(...p.mid), a = project(m), side = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), b = project(m.clone().addScaledVector(side, p.reach)), r = Math.max(9, Math.abs(b.x - a.x) * 0.72);
+        const facing = new THREE.Vector3(...p.frame.n).dot(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 2)), d = Math.hypot(a.x - x, a.y - y) / r + (facing < -0.35 ? 0.45 : 0);
+        if (d < top) { top = d; best = p.part.id; }
+      }
+      return best;
+    },
+    still(list, v, w, h) {
+      const k = JSON.stringify([list, v, w, h]); let r = kept.get(k);
+      if (!r) { const j = queue.then(() => still(list.map((p) => ({ ...p })), v as View, w, h)); queue = j.then(() => undefined, () => undefined); r = j; kept.set(k, r); if (kept.size > 80) kept.delete(kept.keys().next().value!); }
+      return r;
+    },
+    wire(on) { look.flesh.wireframe = on; look.sheet.wireframe = on; look.crate.wireframe = on; dirty = true; },
+    draw() { shadowAge = 99; draw(); },
+    dispose() {
+      gone = true; cancelAnimationFrame(raf); hull?.dispose(); shadow.dispose(); states.dispose(); blank.dispose(); shape.dispose(); for (const m of Object.values(look)) m.dispose(); for (const t of Object.values(G)) t.dispose(); (common['letters']!.value as THREE.Texture).dispose(); discs.dispose();
+      yard.leave(); renderer.dispose(); if (own) canvas.remove();
+    },
+  };
+}
+export { rng };

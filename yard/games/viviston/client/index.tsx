@@ -1,0 +1,107 @@
+// The game as the shell takes it: its rules, its look, its pages, and which page the run is on.
+
+import type { GlyphSet, Route, View } from "../../../packages/shell/src/game.ts";
+import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { ChartPage, DAY_MS } from "./chart.tsx";
+import { CSS } from "./css.ts";
+import { EndPage } from "./ending.tsx";
+import type { Fought, Model, Shape } from "./engine.ts";
+import { FIGHT, engine } from "./engine.ts";
+import { FightPage, board } from "./fight.tsx";
+import { Over } from "./her-page.tsx";
+import { fresh, letGo, update } from "./local.ts";
+import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, LifeboatPage, PartsPage, PortPage, QuietPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
+import { skins } from "./theme.ts";
+import { Title } from "./title.tsx";
+import { TITLE, TITLE_WORDS } from "./words.ts";
+
+/** A page with the game's own style sheet, which is put in once. */
+const styled = (Of: View<Shape>): View<Shape> => (props) => {
+  if (document.getElementById("hf-css") === null) {
+    const at = document.createElement("style");
+    at.id = "hf-css";
+    at.textContent = CSS;
+    document.head.append(at);
+  }
+  // Her own page takes her canvas: the page under it is not drawn meanwhile.
+  return props.model.local?.look === "her" && props.model.obs !== null ? null : <Of {...props} />;
+};
+
+const REWARDS = ["wrecks", "parts", "arm"];
+function route({ obs }: Model): Route {
+  const page = obs?.page;
+  if (page === undefined) return { view: "run" };
+  if ("ask" in page) return REWARDS.includes(page.ask) ? { view: "reward" } : { view: "service", service: page.ask };
+  return page.at === "chart" ? { view: "run" } : page.at === "fight" ? { view: "fight" } : page.at === "end" ? { view: "ending" } : { view: "service", service: page.at };
+}
+const Reward: View<Shape> = (props) => {
+  const page = props.model.obs?.page;
+  if (page === undefined || !("ask" in page)) return null;
+  return page.ask === "wrecks" ? <WrecksPage {...props} /> : page.ask === "arm" ? <ArmPage {...props} /> : <PartsPage {...props} />;
+};
+
+const glyphs: GlyphSet = {};
+const NOTHING = "<svg xmlns='http://www.w3.org/2000/svg'/>";
+
+export default defineGame<Shape>({
+  id: "viviston",
+  ns: namespaceOf("viviston"),
+  engine,
+  skin: skins,
+  glyphs,
+  audio: null,
+  hooks: null,
+  forms: ["desk", "phone"],
+  fillsWindow: true,
+  words: { title: TITLE, hook: TITLE_WORDS.hook, drawers: {}, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
+  art: { picture: () => null, figure: () => null, standIn: () => () => NOTHING },
+  stage: { poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },
+  slice: {
+    init: () => fresh,
+    model: (i): Model => ({ obs: i.shown ?? i.obs, newest: i.obs, purse: i.view ?? { blood: 0, bloodMax: 1, containers: 0, lights: 0, day: 1 }, legal: new Set(i.legal.map((l) => l.key)), local: i.local, shell: i.shell, profile: i.profile }),
+    update: (local, msg) => update(local, msg),
+    onStep(step, local) {
+      const fought = step.shown.find((e): e is Fought => "e" in e && e.e === "fought");
+      const sailed = step.shown.find((e) => "e" in e && e.e === "sailed");
+      return { ...local, look: null, pair: null, stop: null, sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
+    },
+    onSettle: (_obs, local) => (local.sails === null ? local : { ...local, sails: null }),
+    cancel: letGo,
+  },
+  cues: {
+    panels: () => [],
+    beats(cue) {
+      if (cue.t !== "event") return [];
+      // She sails while the days go by.
+      if (cue.event.e === "sailed") return [{ beat: "hold", ms: 260 + cue.event.days * DAY_MS }];
+      if (cue.event.e !== "fought") return [];
+      const ms = board.ms(cue.event);
+      return ms > 0 ? [{ beat: "hold", ms }] : [];
+    },
+  },
+  gestures: (legal) => ({ kind: "click", at: `[data-action-key="${legal.key}"]` }),
+  frames: { scripted: () => [], vocabulary: [], place: () => undefined },
+  facts: { budgets: {}, truth: () => ({}), reach: [], pending: () => null },
+  views: {
+    title: styled(Title),
+    newRun: styled(Title),
+    run: styled(ChartPage),
+    fight: styled(FightPage),
+    reward: styled(Reward),
+    rest: null,
+    services: { aboard: styled(AboardPage), further: styled(FurtherPage), home: styled(HomePage), port: styled(PortPage), quiet: styled(QuietPage), lifeboat: styled(LifeboatPage), graveyard: styled(GraveyardPage), signal: styled(SignalPage), seam: styled(SeamPage) },
+    ending: styled(EndPage),
+    drawers: {},
+    route,
+    layer: () => ({ passed: [], open: [] }),
+    over: (model) => (model.local.look === null && model.local.pair === null ? null : { name: model.local.look ?? "pair", view: Over }),
+    stage: () => null,
+    keys(e, model, send) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return false;
+      const key = e.key.toLowerCase();
+      if (key === "e" && model.legal.has(`${FIGHT}end`)) return send({ kind: "act", key: `${FIGHT}end` as never }), true;
+      if (key === "h" || key === "d") return send({ kind: "local", msg: { m: "look", look: model.local.look === "her" ? null : "her" } }), true;
+      return false;
+    },
+  },
+});

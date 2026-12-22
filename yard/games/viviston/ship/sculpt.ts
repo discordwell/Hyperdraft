@@ -1,0 +1,205 @@
+// The hand that models: limbs, sacs, slabs and barrels put down as forms of the field, in the frame of the part they belong to;
+// and the two things too fine for the field, threads and membranes, made as surfaces of their own.
+import { AT, FORM, LAYER, STATION, STRIDE } from './field.ts';
+
+export type V3 = readonly [number, number, number];
+export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const mul = (a: V3, s: number): V3 => [a[0] * s, a[1] * s, a[2] * s];
+export const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
+export const unit = (a: V3): V3 => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+export const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+export const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+/** A repeatable run of numbers from words. */
+export function rng(seed: string): () => number {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  return () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/** What a form is made of. */
+export type Stuff = 'skin' | 'wet' | 'bone' | 'tendon' | 'metal' | 'horn' | 'raw';
+const STUFF: Record<Stuff, readonly [number, number, number]> = { skin: [0, 0, 0], wet: [1, 0, 0], bone: [0, 1, 0], tendon: [0, 0, 1], metal: [0, 0, 0], horn: [0, 0.8, 0.25], raw: [0.55, 0, 0.5] };
+
+export type Opt = {
+  is?: Stuff; k?: number; glow?: number; layer?: number;
+  /** thinner across this direction by `flat` */
+  flat?: number; blade?: V3;
+  /** rings along it: how deep, how many a unit */
+  ring?: number; rings?: number;
+  /** how free each end is to sway, 0..1 */
+  u0?: number; u1?: number;
+  own?: number;
+  /** black and glassy, like an eye */
+  ink?: number;
+  /** points between two given ones */
+  fine?: number;
+};
+
+export type Frame = { readonly o: V3; readonly f: V3; readonly n: V3; readonly s: V3; readonly z: number };
+export const inFrame = (F: Frame, f: number, n: number, s: number): V3 => [
+  F.o[0] + (F.f[0] * f + F.n[0] * n + F.s[0] * s) * F.z, F.o[1] + (F.f[1] * f + F.n[1] * n + F.s[1] * s) * F.z, F.o[2] + (F.f[2] * f + F.n[2] * n + F.s[2] * s) * F.z];
+
+/** A smooth curve through points, and values that run along with them. */
+export function curve(p: readonly V3[], r: readonly number[], per: number): { p: V3[]; r: number[] } {
+  const P: V3[] = [], R: number[] = [], n = p.length;
+  for (let i = 0; i < n - 1; i++) {
+    const a = p[Math.max(0, i - 1)]!, b = p[i]!, c = p[i + 1]!, d = p[Math.min(n - 1, i + 2)]!;
+    const ra = r[Math.max(0, i - 1)]!, rb = r[i]!, rc = r[i + 1]!, rd = r[Math.min(n - 1, i + 2)]!;
+    for (let j = 0; j < per; j++) {
+      const t = j / per, t2 = t * t, t3 = t2 * t;
+      const w0 = -0.5 * t3 + t2 - 0.5 * t, w1 = 1.5 * t3 - 2.5 * t2 + 1, w2 = -1.5 * t3 + 2 * t2 + 0.5 * t, w3 = 0.5 * t3 - 0.5 * t2;
+      P.push([a[0] * w0 + b[0] * w1 + c[0] * w2 + d[0] * w3, a[1] * w0 + b[1] * w1 + c[1] * w2 + d[1] * w3, a[2] * w0 + b[2] * w1 + c[2] * w2 + d[2] * w3]);
+      R.push(Math.max(0.004, ra * w0 + rb * w1 + rc * w2 + rd * w3));
+    }
+  }
+  P.push(p[n - 1]!); R.push(Math.max(0.004, r[n - 1]!));
+  return { p: P, r: R };
+}
+
+/** Vertices with the same things baked in as the field's own skin. */
+export class Soup {
+  pos: number[] = []; nor: number[] = []; q: number[] = []; mat: number[] = []; bake: number[] = []; anim: number[] = []; idx: number[] = [];
+  get n() { return this.pos.length / 3; }
+}
+
+let groups = 1;
+
+export class Sculpt {
+  forms: Float32Array[] = [];
+  tables: number[] = [];
+  /** threads: opaque, too thin for the field */
+  threads = new Soup();
+  /** membranes: seen from both sides, light comes through */
+  sheets = new Soup();
+  part = 0;
+
+  private form(type: number, o: Opt, layer: number): Float32Array {
+    const f = new Float32Array(STRIDE), m = STUFF[o.is ?? 'skin'];
+    f[AT.type] = type; f[AT.layer] = o.layer ?? (o.is === 'metal' ? LAYER.METAL : layer);
+    f[AT.k] = o.k ?? (o.is === 'metal' ? 0.015 : 0.12);
+    f[AT.wet] = m[0]; f[AT.bone] = m[1]; f[AT.tendon] = m[2]; f[AT.glow] = o.glow ?? 0; f[AT.part] = this.part; f[AT.own] = this.part === 0 ? 0 : (o.own ?? 1);
+    f[AT.ink] = o.ink ?? 0; f[AT.u0] = o.u0 ?? 0; f[AT.u1] = o.u1 ?? o.u0 ?? 0;
+    this.forms.push(f);
+    return f;
+  }
+
+  /** A limb through points, with a thickness at each. */
+  tube(points: readonly V3[], radii: readonly number[], o: Opt = {}): void {
+    const c = curve(points, radii, o.fine ?? 5), P = c.p, R = c.r, n = P.length - 1;
+    const g = groups++;
+    let s = P[0]![0];
+    // a frame that does not twist
+    let d0 = unit(sub(P[1]!, P[0]!));
+    let e = unit(cross(d0, Math.abs(d0[1]) < 0.8 ? [0, 1, 0] : [1, 0, 0]));
+    const total = n;
+    for (let i = 0; i < n; i++) {
+      const a = P[i]!, b = P[i + 1]!, ab = sub(b, a), L = len(ab);
+      if (L < 1e-5) continue;
+      const d = mul(ab, 1 / L);
+      e = unit(sub(e, mul(d, dot(e, d))));
+      const h = cross(d, e);
+      const f = this.form(FORM.SEG, o, LAYER.FLESH), p = AT.p;
+      f[AT.group] = g;
+      let bl: V3 = o.blade ?? e;
+      bl = unit(sub(bl, mul(d, dot(bl, d))));
+      f.set([a[0], a[1], a[2], b[0], b[1], b[2], R[i]!, R[i + 1]!, bl[0], bl[1], bl[2], o.flat ?? 1, s, s + L, o.ring ?? 0, (o.rings ?? 0) * Math.PI * 2, e[0], e[1], e[2], h[0], h[1], h[2]], p);
+      const u0 = o.u0 ?? 0, u1 = o.u1 ?? u0;
+      f[AT.u0] = lerp(u0, u1, i / total); f[AT.u1] = lerp(u0, u1, (i + 1) / total);
+      f[AT.bx] = (a[0] + b[0]) / 2; f[AT.by] = (a[1] + b[1]) / 2; f[AT.bz] = (a[2] + b[2]) / 2; f[AT.br] = L / 2 + Math.max(R[i]!, R[i + 1]!) + Math.abs(o.ring ?? 0);
+      s += L; d0 = d;
+    }
+  }
+
+  private solid(type: number, c: V3, x: V3, y: V3, dims: readonly number[], reach: number, o: Opt, layer: number): Float32Array {
+    const X = unit(x), Y = unit(sub(y, mul(X, dot(y, X)))), Z = cross(X, Y);
+    const f = this.form(type, o, layer);
+    f.set([c[0], c[1], c[2], X[0], X[1], X[2], Y[0], Y[1], Y[2], Z[0], Z[1], Z[2], ...dims], AT.p);
+    f[AT.bx] = c[0]; f[AT.by] = c[1]; f[AT.bz] = c[2]; f[AT.br] = reach;
+    return f;
+  }
+  /** A swelling: half sizes along x, y and the third way. */
+  sac(c: V3, x: V3, y: V3, a: number, b: number, d: number, o: Opt = {}) { this.solid(FORM.ELL, c, x, y, [a, b, d], Math.max(a, b, d), o, LAYER.FLESH); }
+  /** A slab, tapering along x. */
+  slab(c: V3, x: V3, y: V3, a: number, b: number, d: number, round: number, ty = 0, tz = 0, o: Opt = {}) { this.solid(FORM.BOX, c, x, y, [a, b, d, round, ty, tz], Math.hypot(a, b * (1 + Math.abs(ty)), d * (1 + Math.abs(tz))), { is: 'metal', ...o }, LAYER.METAL); }
+  /** A turned barrel along x, radius r0 at the back and r1 at the front. */
+  barrel(c: V3, x: V3, a: number, r0: number, r1: number, o: Opt & { bore?: number; groove?: number; grooves?: number; round?: number } = {}) {
+    const y: V3 = Math.abs(unit(x)[1]) < 0.8 ? [0, 1, 0] : [1, 0, 0];
+    this.solid(FORM.CYL, c, x, y, [a, r0, r1, o.round ?? 0.012, o.bore ?? 0, o.groove ?? 0, o.grooves ?? 0], Math.hypot(a, Math.max(r0, r1)), { is: 'metal', ...o }, LAYER.METAL);
+  }
+  /** A ring round x: a lip, a sphincter, a coil. */
+  ring(c: V3, x: V3, y: V3, R: number, r: number, o: Opt & { squash?: number; stretch?: number; fold?: number; folds?: number } = {}) {
+    this.solid(FORM.RING, c, x, y, [R, r, o.squash ?? 1, 0, o.stretch ?? 1, o.fold ?? 0, o.folds ?? 0], (R + r + Math.abs(o.fold ?? 0)) * Math.max(1, o.squash ?? 1) + r * (o.stretch ?? 1), o, LAYER.FLESH);
+  }
+  crate(c: V3, x: V3, y: V3, a: number, b: number, d: number) { this.solid(FORM.BOX, c, x, y, [a, b, d, 0.01, 0, 0], Math.hypot(a, b, d), { k: 0 }, LAYER.CRATE); }
+
+  /** The hull through stations: [x, centre y, centre z, up, down, half width]. */
+  loft(st: readonly (readonly [number, number, number, number, number, number])[], o: Opt & { pleat?: number; pleats?: number; from?: number; to?: number } = {}) {
+    const S = [...st].sort((a, b) => a[0] - b[0]), x0 = S[0]![0], x1 = S[S.length - 1]![0], m = 48, tab = this.tables.length;
+    for (let i = 0; i < m; i++) {
+      const x = lerp(x0, x1, i / (m - 1));
+      let j = 0;
+      while (j < S.length - 2 && S[j + 1]![0] < x) j++;
+      const a = S[Math.max(0, j - 1)]!, b = S[j]!, c = S[j + 1]!, d = S[Math.min(S.length - 1, j + 2)]!, t = clamp((x - b[0]) / (c[0] - b[0]));
+      for (let v = 1; v <= STATION; v++) {
+        // a monotone cubic, so that nothing overshoots
+        const s1 = (c[v]! - b[v]!) / (c[0] - b[0]), s0 = b === a ? s1 : (b[v]! - a[v]!) / (b[0] - a[0]), s2 = d === c ? s1 : (d[v]! - c[v]!) / (d[0] - c[0]);
+        const m1 = s0 * s1 <= 0 ? 0 : (2 * s0 * s1) / (s0 + s1), m2 = s1 * s2 <= 0 ? 0 : (2 * s1 * s2) / (s1 + s2), w = c[0] - b[0], t2 = t * t, t3 = t2 * t;
+        this.tables.push(b[v]! * (2 * t3 - 3 * t2 + 1) + m1 * w * (t3 - 2 * t2 + t) + c[v]! * (-2 * t3 + 3 * t2) + m2 * w * (t3 - t2));
+      }
+    }
+    // cut in lengths, so that each block meets only what is near it: bounds by length, one form each
+    const f = this.form(FORM.LOFT, o, LAYER.FLESH);
+    f.set([x0, x1, tab, m, o.pleat ?? 0, o.pleats ?? 0, o.from ?? 0, o.to ?? 0, o.ring ?? 0, (o.rings ?? 0) * Math.PI * 2], AT.p);
+    let r = 0;
+    for (const s of S) r = Math.max(r, Math.hypot(s[1], s[2]) + Math.max(s[3], s[4], s[5]));
+    f[AT.bx] = (x0 + x1) / 2; f[AT.by] = 0; f[AT.bz] = 0; f[AT.br] = -r; // below zero: a box round the axis, not a ball
+  }
+
+  /** A thread: a fine tube of its own, flared at the root so that it seems grown. */
+  thread(points: readonly V3[], radii: readonly number[], o: Opt & { sides?: number } = {}): void {
+    const c = curve(points, radii, o.fine ?? 6), P = c.p, R = c.r, n = P.length, T = this.threads, k = o.sides ?? 7, m = STUFF[o.is ?? 'skin'], base = T.n;
+    let e: V3 = [0, 0, 1], s = P[0]![0];
+    for (let i = 0; i < n; i++) {
+      const a = P[Math.max(0, i - 1)]!, b = P[Math.min(n - 1, i + 1)]!, d = unit(sub(b, a));
+      if (i === 0) e = unit(cross(d, Math.abs(d[1]) < 0.8 ? [0, 1, 0] : [1, 0, 0]));
+      e = unit(sub(e, mul(d, dot(e, d))));
+      const h = cross(d, e), t = i / (n - 1);
+      if (i > 0) s += len(sub(P[i]!, P[i - 1]!));
+      const slope = (R[Math.min(n - 1, i + 1)]! - R[Math.max(0, i - 1)]!) / Math.max(1e-4, len(sub(b, a)));
+      const rr = R[i]! * (1 + (o.ring ?? 0) * Math.cos(s * (o.rings ?? 0) * Math.PI * 2));
+      for (let j = 0; j < k; j++) {
+        const A = (j / k) * Math.PI * 2, u = add(mul(e, Math.cos(A)), mul(h, Math.sin(A))), nn = unit(sub(u, mul(d, slope)));
+        const p = add(P[i]!, mul(u, i === n - 1 ? 0.001 : rr));
+        T.pos.push(...p); T.nor.push(nn[0], nn[1], nn[2]); T.q.push(s, u[0] * rr, u[1] * rr + u[2] * rr);
+        T.mat.push(m[0], m[1], m[2], o.is === 'metal' ? 1 : 0); T.bake.push(lerp(0.55, 1, Math.min(1, t * 4)), o.is === 'bone' ? 0.25 : 0.85, 0.6, o.glow ?? 0);
+        T.anim.push(lerp(o.u0 ?? 0, o.u1 ?? 1, t), this.part === 0 ? 0 : 1, 0, this.part);
+      }
+    }
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < k; j++) {
+      const a = base + i * k + j, b = base + i * k + ((j + 1) % k), c2 = a + k, d = b + k;
+      T.idx.push(a, b, c2, b, d, c2);
+    }
+  }
+
+  /** A membrane: a surface over (u, v) in 0..1; `edge` says how torn or how thick it is there. */
+  sheet(nu: number, nv: number, at: (u: number, v: number) => V3, o: Opt & { free?: (u: number, v: number) => number; fade?: (u: number, v: number) => number } = {}): void {
+    const S = this.sheets, base = S.n, m = STUFF[o.is ?? 'wet'];
+    const g: V3[] = [];
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) g.push(at(i / nu, j / nv));
+    const id = (i: number, j: number) => j * (nu + 1) + i;
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const a = g[id(Math.max(0, i - 1), j)]!, b = g[id(Math.min(nu, i + 1), j)]!, c = g[id(i, Math.max(0, j - 1))]!, d = g[id(i, Math.min(nv, j + 1))]!;
+      const nn = unit(cross(sub(b, a), sub(d, c))), p = g[id(i, j)]!, u = i / nu, v = j / nv;
+      S.pos.push(...p); S.nor.push(...nn); S.q.push(u, v, 0); S.mat.push(m[0], m[1], m[2], 0);
+      S.bake.push(o.fade ? o.fade(u, v) : 1, 1, 0.5, o.glow ?? 0);
+      S.anim.push(o.free ? o.free(u, v) : 0, this.part === 0 ? 0 : 1, 0, this.part);
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + id(i, j), b = a + 1, c = a + nu + 1, d = c + 1; S.idx.push(a, b, c, b, d, c); }
+  }
+}

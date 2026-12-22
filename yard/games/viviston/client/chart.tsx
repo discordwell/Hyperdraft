@@ -1,0 +1,222 @@
+// The chart of an act: water, stops, and lanes with a tick for each day. Pointing at a stop draws the way there and says
+// what it costs and what stands at the end of it; one press goes.
+
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import type { Observation, SeenStop } from "../rules/observe.ts";
+import { useInputKind } from "../../../packages/shell/src/app/input.ts";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import { nameOf } from "./engine.ts";
+import { under } from "./her-layer.tsx";
+import type { MarkName } from "./marks.tsx";
+import { FoeShape, Mark, STOP_MARK } from "./marks.tsx";
+import type { Props } from "./parts.tsx";
+import { Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
+import { point } from "./point.ts";
+import { beginWords } from "./say.ts";
+import { drawSea } from "./sea.ts";
+import type { Pt } from "./shapes.ts";
+import { dealt, skinned } from "./shapes.ts";
+import { ACT_LINE, CHART, STOPS, days, lights } from "./words.ts";
+
+type At = { readonly x: number; readonly y: number };
+
+/** How long she sails for each day, in ms. */
+export const DAY_MS = 330;
+
+function layout(box: DesignBox) {
+  const { w, h } = box.size;
+  const phone = isPhone(box);
+  const bar = barOf(box);
+  const strip = phone ? 0 : 214;
+  const city = phone ? 46 : 84;
+  return { phone, bar, strip, city, x: phone ? 34 : 92, y: bar + (phone ? 26 : 62), w: w - (phone ? 34 + 60 + city * 2 : 92 + 96 + city * 2 + 26), h: h - bar - strip - (phone ? 66 : 62 + 52) };
+}
+
+/** A lane between two stops: it bends a little, the same way each time. */
+function lane(a: At, b: At, key: string): { readonly d: string; at(t: number): { readonly p: Pt; readonly n: Pt } } {
+  const bend = (dealt(key)() - 0.5) * 0.22;
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const c = { x: (a.x + b.x) / 2 - dy * bend, y: (a.y + b.y) / 2 + dx * bend };
+  return {
+    d: `M${a.x} ${a.y}Q${c.x} ${c.y} ${b.x} ${b.y}`,
+    at(t) {
+      const u = 1 - t;
+      const p: Pt = [u * u * a.x + 2 * u * t * c.x + t * t * b.x, u * u * a.y + 2 * u * t * c.y + t * t * b.y];
+      const [tx, ty] = [2 * u * (c.x - a.x) + 2 * t * (b.x - c.x), 2 * u * (c.y - a.y) + 2 * t * (b.y - c.y)];
+      const l = Math.hypot(tx, ty) || 1;
+      return { p, n: [-ty / l, tx / l] };
+    },
+  };
+}
+
+function Sea({ act, seed }: { readonly act: number; readonly seed: string }) {
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+  const [size, setSize] = useState(`${innerWidth}x${innerHeight}`);
+  useEffect(() => {
+    const on = (): void => setSize(`${innerWidth}x${innerHeight}`);
+    addEventListener("resize", on);
+    return () => removeEventListener("resize", on);
+  }, []);
+  useLayoutEffect(() => {
+    if (canvas !== null) drawSea(canvas, innerWidth, innerHeight, act, seed, innerHeight < 500 ? 8 : 12);
+  }, [canvas, act, seed, size]);
+  return createPortal(<canvas ref={setCanvas} className="hf-sea" />, under().sheet);
+}
+
+/** Viviston: forty quarters, seen from above. Those a journey would cost go dark as it is pointed at. */
+function City({ lit, to, max, r, x, y }: { readonly lit: number; readonly to: number; readonly max: number; readonly r: number; readonly x: number; readonly y: number }) {
+  const cells = useMemo(() => Array.from({ length: max }, (_, i) => {
+    const a = i * 2.39996 + 0.6;
+    const d = Math.sqrt((i + 0.5) / max) * 0.86;
+    return { x: Math.cos(a) * d, y: Math.sin(a) * d, d: skinned(`quarter ${i}`, 0.225, 0.225, 3).replace(/-?\d+(\.\d+)?/g, (v) => v) };
+  }), [max]);
+  return (
+    <div className="hf-city" style={{ left: x - r * 1.15, top: y - r * 1.15, width: r * 2.3 }}>
+      <svg viewBox="-1.15 -1.15 2.3 2.3" width={r * 2.3} height={r * 2.3} aria-hidden="true">
+        <circle r={1.06} className="wall" />
+        <circle r={0.98} className="ground" />
+        {cells.map((c, i) => <circle key={i} cx={c.x} cy={c.y} r={0.098} className="quarter" data-lit={i < Math.min(lit, to)} data-goes={i < lit && i >= to} />)}
+      </svg>
+      <b>{CHART.city}</b><small>{lights(lit)}</small>
+    </div>
+  );
+}
+
+function Stop({ stop, at, phone, lit, live, onLook, touch }: { readonly stop: SeenStop; readonly at: At; readonly phone: boolean; readonly lit: boolean; readonly live: boolean; readonly onLook: (id: string) => void; readonly touch: boolean }) {
+  const boss = stop.kind === "boss";
+  const [w, h] = boss ? (phone ? [84, 48] : [172, 92]) : phone ? [48, 44] : [84, 68];
+  const name = stop.group === null ? STOPS[stop.kind].name : `${STOPS[stop.kind].name}: ${stop.foes.map((f) => nameOf(f.id)).join(", ")}`;
+  const foe = boss ? (phone ? 78 : 158) : stop.kind === "hard" ? (phone ? 42 : 78) : phone ? 25 : 45;
+  const drawn: ReactNode = stop.been ? <i className="hf-spent" /> : stop.group !== null ? (
+    <span className="hf-fleet" data-kind={stop.kind}>{stop.foes.map((f, i) => <FoeShape key={i} id={f.id} w={stop.foes.length === 1 ? foe : stop.kind === "fight" ? foe : foe * 0.72} />)}{stop.kind === "hard" && <Mark name="lock" size={phone ? 12 : 19} />}</span>
+  ) : <span className="hf-buoy"><Mark name={STOP_MARK[stop.kind as keyof typeof STOP_MARK] as MarkName} size={phone ? 20 : 32} /></span>;
+  const attrs = { "data-stop": stop.id, "data-kind": stop.kind, "data-been": String(stop.been), "data-lit": String(lit), "data-here": String(stop.here) };
+  const style: CSSProperties = { left: at.x - w / 2, top: at.y - h / 2, width: w, height: h };
+  const look = { onPointerEnter: (e: PointerEvent) => { if (e.pointerType !== "touch" && !stop.been) onLook(stop.id); } };
+  if (stop.been || !live) return <span className="hf-stop" {...attrs} style={style} role="img" aria-label={name}>{drawn}</span>;
+  if (!stop.open) return <button type="button" className="hf-stop" {...attrs} data-open="false" data-solid="" style={style} aria-label={name} {...look} onClick={() => onLook(stop.id)}>{drawn}</button>;
+  return (
+    <span className="hf-stop-at" style={style} {...look} data-solid="" onClickCapture={(e) => { if (touch && !lit) { e.stopPropagation(); e.preventDefault(); onLook(stop.id); } }}>
+      <ActionButton actionKey={`go:${stop.id}`} className="hf-stop" control={`go-${stop.id}`} attrs={{ ...attrs, "data-open": "true" }}>{drawn}</ActionButton>
+    </span>
+  );
+}
+
+export function ChartPage(props: Props) {
+  const { box, model, send } = props;
+  const { obs, local } = model;
+  const touch = useInputKind() === "touch";
+  const [leg, setLeg] = useState(0);
+  const { sails } = local;
+  const l = layout(box);
+  const stops = obs?.chart.stops ?? [];
+  const spots = useMemo(() => new Map(stops.map((s) => [s.id, { x: l.x + s.x * l.w, y: l.y + s.y * l.h }])), [stops, l.x, l.y, l.w, l.h]);
+  const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
+  // While the days go by she goes from stop to stop along her way.
+  useEffect(() => {
+    if (sails === null) return void setLeg(0);
+    let after = 0;
+    const timers = sails.way.slice(1).map((id, i) => {
+      const from = stops.find((s) => s.id === sails.way[i]);
+      const t = setTimeout(() => setLeg(i + 1), after);
+      after += (from?.lanes.find((x) => x.to === id)?.days ?? 1) * DAY_MS;
+      return t;
+    });
+    return () => timers.forEach(clearTimeout);
+  }, [sails]);
+  if (obs === null) return null;
+  const live = !model.shell.busy;
+  const looked = stops.find((s) => s.id === local.stop && !s.been) ?? null;
+  const to = sails !== null ? null : looked;
+  const way = sails?.way ?? to?.way ?? [];
+  const on = (a: string, b: string): boolean => way.some((id, i) => (id === a && way[i + 1] === b) || (id === b && way[i + 1] === a));
+  const here = spot(sails === null ? obs.chart.at : (sails.way[leg] ?? obs.chart.at));
+  const boss = spot(stops.find((s) => s.kind === "boss")?.id ?? "");
+  const look = (id: string): void => {
+    const s = stops.find((x) => x.id === id);
+    if (s === undefined) return;
+    if (local.stop !== id) send({ kind: "local", msg: { m: "stop", stop: id } });
+    point.at({ will: daysWill(obs, s.days, s.after) });
+  };
+  const lanes = stops.flatMap((s) => s.lanes.filter((x) => s.id < x.to).map((x) => ({ a: s.id, b: x.to, days: x.days })));
+  const cityX = box.size.w - l.city * 1.15 - (l.phone ? 8 : 22);
+  return (
+    <Page {...props} at="chart" without="touch" preview={false} stand={{ x: here.x, y: here.y, w: l.phone ? 82 : 150 }}>
+      <Sea act={obs.act} seed={`${obs.act}/${stops.map((s) => s.x).join()}`} />
+      <div className="hf-chart" style={{ top: -l.bar }}>
+        <h1 className="hf-act" style={{ left: l.phone ? 14 : 40, top: l.bar + (l.phone ? 6 : 16) }}>{CHART.act[obs.act - 1]}{!l.phone && <small>{ACT_LINE[obs.act - 1]}</small>}</h1>
+        <svg className="hf-lanes" width={box.size.w} height={box.size.h} aria-hidden="true">
+          {lanes.map(({ a, b, days: n }) => {
+            const line = lane(spot(a), spot(b), `${a}-${b}`);
+            const lit = on(a, b);
+            const long = l.phone ? (lit ? 6 : 4) : lit ? 10 : 7;
+            return (
+              <g key={`${a}-${b}`} data-lit={lit}>
+                <path d={line.d} className="under" /><path d={line.d} className="lane" />
+                {Array.from({ length: n }, (_, i) => { const { p, n: q } = line.at(0.5 + (i - (n - 1) / 2) * Math.min(0.14, 0.4 / n)); return <path key={i} className="tick" d={`M${p[0] - q[0] * long} ${p[1] - q[1] * long}L${p[0] + q[0] * long} ${p[1] + q[1] * long}`} />; })}
+              </g>
+            );
+          })}
+        </svg>
+        {stops.map((s) => <Stop key={s.id} stop={s} at={spot(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} live={live} onLook={look} touch={touch} />)}
+        <City lit={model.purse.lights} to={to === null ? model.purse.lights : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={Math.min(Math.max(boss.y, l.bar + l.city + 20), box.size.h - l.strip - l.city - 70)} />
+      </div>
+      <StopPaper stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />
+    </Page>
+  );
+}
+
+/** What stands at the stop that is pointed at, and what going there costs. */
+function StopPaper({ stop, obs, phone, touch, left, send }: { readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; readonly touch: boolean; readonly left: boolean; readonly send: Props["send"] }) {
+  const begins = obs.begins.map((b) => beginWords[b]).filter((x) => x !== undefined);
+  if (stop === null) {
+    if (phone) return null;
+    return (
+      <aside className="hf-strip hf-paper" data-solid="">
+        <ul className="hf-legend">{(["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal"] as const).map((kind) => (
+          <li key={kind}>{kind === "fight" || kind === "hard" ? <span className="hf-fleet"><FoeShape id={kind === "fight" ? "picket" : "warden"} w={kind === "fight" ? 40 : 56} />{kind === "hard" && <Mark name="lock" size={15} />}</span> : <Mark name={STOP_MARK[kind]} size={30} />}<span><b>{STOPS[kind].name}</b><small>{STOPS[kind].line}</small></span></li>
+        ))}</ul>
+        <p className="hf-point">{obs.lights <= 0 ? CHART.dark(obs.dark) : CHART.point} {begins.map((b) => <em key={b}>{b}.</em>)}</p>
+      </aside>
+    );
+  }
+  const { pays } = stop;
+  const parts = [...new Set(stop.foes.flatMap((f) => f.parts))];
+  const bleeds = obs.blood - stop.after.blood;
+  const halt = obs.chart.stops.find((s) => s.id === stop.halts);
+  return (
+    <aside className="hf-strip hf-paper" data-solid="" data-left={left} data-fight={stop.group !== null}>
+      <section className="hf-there">
+        <h2>{STOPS[stop.kind].name}</h2>
+        <p className="hf-cost-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(Math.max(0, stop.after.lights))}</span></p>
+        {bleeds > 0 && <p className="hf-bad">{CHART.bleeds(bleeds)}</p>}
+        {halt !== undefined ? <p className="hf-bad">{CHART.first(halt.group === null ? STOPS[halt.kind].name.toLowerCase() : `${STOPS[halt.kind].name.toLowerCase()} (${nameOf(halt.foes[0]?.id ?? "")})`)}</p> : stop.group === null && <p>{STOPS[stop.kind].line}</p>}
+        {begins.length > 0 && stop.group !== null && <p>{begins.map((b) => <em key={b}>{b}. </em>)}</p>}
+        {touch && stop.open && <Go k={`go:${stop.id}`}>{CHART.go}</Go>}
+      </section>
+      {stop.group !== null && (
+        <>
+          <section className="hf-who">{stop.foes.map((f, i) => <span key={i}><FoeShape id={f.id} w={phone ? 46 : 96} /><b className="hf-order">{nameOf(f.id)}</b></span>)}</section>
+          {pays !== null && (
+            <section className="hf-may">
+              <h3>{CHART.carries}</h3>
+              <div className="hf-row">{parts.map((id) => <Tile key={id} card={{ id, level: 0, way: null }} w={phone ? 58 : Math.min(116, 820 / parts.length)} send={send} />)}</div>
+            </section>
+          )}
+          {pays !== null && !phone && (
+            <section className="hf-pays">
+              <h3>{CHART.each}</h3>
+              <p>{CHART.shows(pays.shows)}<br />{CHART.eat(pays.eat)}<br />{CHART.strip(pays.strip)}</p>
+              {pays.person && <p><b>{CHART.person}</b></p>}
+              {pays.arm && <p><b>{CHART.arm}</b></p>}
+            </section>
+          )}
+        </>
+      )}
+    </aside>
+  );
+}
+export { days };
