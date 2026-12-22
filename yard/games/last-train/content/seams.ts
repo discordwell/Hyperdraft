@@ -28,11 +28,14 @@ import { RIDERS, RIDER_KEYS } from "./riders.ts";
 /** The bible's speakers the pack holds as foes: the Devil and the two bosses who speak at a seam. */
 const FOES: Readonly<Record<string, EnemyId>> = { villain: foe("devil"), "boss-1": foe("hangman"), "boss-2": foe("company_town") };
 
+/** What a foe who speaks here is called between the fights, where it isn't his name in his own: the last fight alone is with The Devil Himself. */
+const CALLED: Readonly<Record<string, string>> = { villain: "The Devil" };
+
 /** The content's speaker for the bible's: the hero, a foe, or a person of the pack. */
 function speakerOf(by: StoryLine["by"]): Speaker {
   if (by === "player" || by === "narrator") return HERO;
   const enemy = FOES[by];
-  return enemy === undefined ? { by: "person", person: personId(by) } : { by: "enemy", enemy };
+  return enemy === undefined ? { by: "person", person: personId(by) } : { by: "enemy", enemy, ...(CALLED[by] === undefined ? {} : { cast: CALLED[by] }) };
 }
 
 const lineOf = (l: StoryLine): Line => (l.by === "narrator" ? { who: HERO, says: l.text, narrated: true } : { who: speakerOf(l.by), says: l.text });

@@ -229,8 +229,15 @@ describe("what the Devil is owed", () => {
       const { store } = at(state, "desk", BOXES[0]![1]);
       press(store, key);
       const says = (): string => client.views.over?.(modelOf(store))?.says?.join(" ") ?? "";
-      for (let i = 0; i < 12 && !says().includes("He wasn't asking."); i++) store.send({ kind: "local", msg: { t: "seam" } });
+      const heard = [says()];
+      for (let i = 0; i < 12 && !says().includes("He wasn't asking."); i++) {
+        store.send({ kind: "local", msg: { t: "seam" } });
+        heard.push(says());
+      }
       expect(says()).toContain("He wasn't asking.");
+      // Regression (2026-12-22, the page as played): between the fights he was named as his last fight names him.
+      expect(heard.join(" ")).toContain("The Devil: ");
+      expect(heard.join(" ")).not.toContain("The Devil Himself");
       const over = redrawOver(store, BOXES[0]![1], "desk");
       expect(drawn(over.slice(over.indexOf('data-region="scene')), BILL)).toBe(n);
     }

@@ -193,9 +193,9 @@ export function collecting(o: LtObs): Staging | null {
   return {
     picture: backdropOf(3), low: 0.2, focus: 0.5,
     stood: [
+      { art: "enemy/devil_rider", x: 0.66, feet: 0.33, h: 0.08, dusk: 0.85 },
       ...train.map((f) => ({ ...f, x: f.x + back })),
       ...loose.map((f, i): Stood => ({ ...f, x: 0.72 + (f.x - from) * 1.2, tilt: (f.tilt ?? 0) + (i % 2 === 0 ? 2 : -2), goes: "loose" })),
-      { art: "enemy/devil_rider", x: 0.36, feet: 0.4, h: 0.13, dusk: 0.92 },
     ],
   };
 }
