@@ -23,8 +23,8 @@ const stuff = (frag) => new T.ShaderMaterial({ transparent: true, toneMapped: fa
 const IRON = 'vec3 al = mix(vec3(0.13, 0.16, 0.23), vec3(0.80, 0.87, 0.95), smoothstep(0.45, 0.95, N.y)*0.55); c = al*(vec3(1.0, 0.90, 0.80)*1.5*l + vec3(0.20, 0.28, 0.44)*(0.7 + 0.4*N.y)) + vec3(1.0, 0.86, 0.74)*s*0.9 + vec3(0.30, 0.66, 1.0)*vC.y;'
 const BERG = 'float snow = smoothstep(0.35, 0.75, N.y), e = pow(1.0 - max(dot(N, E), 0.0), 2.0); vec3 al = mix(vec3(0.24, 0.42, 0.66), vec3(0.86, 0.92, 1.0), snow); c = al*(vec3(1.0, 0.86, 0.74)*1.25*l + vec3(0.22, 0.32, 0.52)*(0.8 + 0.4*N.y)) + vec3(0.10, 0.30, 0.56)*(0.35 + 0.9*e)*(1.0 - snow) + vec3(1.0, 0.86, 0.74)*s*0.35 + vec3(0.30, 0.66, 1.0)*vC.y;'
 function linkGeo() { // a ring drawn out to a link, long to x, open to z
-  const P = [], N = [], I = [], n = 12, m = 5, half = 3.6, R = 3.3, r = 1.35
-  for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, c = Math.cos(a), s = Math.sin(a), x = c * R + Math.sign(c) * half, y = s * R; for (let j = 0; j < m; j++) { const b = j / m * TAU, q = Math.cos(b), w = Math.sin(b); P.push(x + c * q * r, y + s * q * r, w * r); N.push(c * q, s * q, w); const i1 = (i + 1) % n, j1 = (j + 1) % m, A = i * m + j, B = i1 * m + j, C = i1 * m + j1, D = i * m + j1; I.push(A, B, C, A, C, D) } }
+  const P = [], N = [], I = [], n = 10, m = 4, half = 3.6, R = 3.3, r = 1.35
+  for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, c = Math.cos(a), s = Math.sin(a), x = c * R + Math.sign(c) * half, y = s * R; for (let j = 0; j < m; j++) { const b = (j + 0.5) / m * TAU, q = Math.cos(b), w = Math.sin(b); P.push(x + c * q * r, y + s * q * r, w * r); N.push(c * q, s * q, w); const i1 = (i + 1) % n, j1 = (j + 1) % m, A = i * m + j, B = i1 * m + j, C = i1 * m + j1, D = i * m + j1; I.push(A, B, C, A, C, D) } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I); return g
 }
 function bergGeo() { // one unit across its half: broken faces, flat on top
@@ -44,7 +44,7 @@ const spray = (n) => new Quads(n, 'vec3 r = normalize(vec3(viewMatrix[0][0], 0.0
 const seams = (n) => new Quads(n, 'vec2 q = v*aA.zw; float c = cos(aB.x), s = sin(aB.x); vB = vec4(aB.yzw, 0.0); vC = vec4(q, aA.zw); gl_Position = projectionMatrix*viewMatrix*vec4(aA.x + q.x*c - q.y*s, 0.04, aA.y + q.x*s + q.y*c, 1.0);', `
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); } float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
   vec2 plates(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 9.0, b = 9.0, id = 0.0; for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 g = vec2(x, y); float h = hash(i + g); vec2 q = g + 0.12 + 0.76*vec2(h, fract(h*57.31)) - f; float d = dot(q, q); if(d < a){ b = a; a = d; id = h; } else if(d < b) b = d; } return vec2(sqrt(b) - sqrt(a), fract(id*91.7)); }
-  void main(){ float near = vB.x, y = abs(vC.y), ends = smoothstep(vC.z, vC.z*0.72, abs(vC.x)), n = soft(vC.xy/19.0 + vB.y), wide = mix(1.5, vC.w*0.80, smoothstep(0.3, 2.0, near))*(0.45 + 0.9*n), e = y - wide; if(e > 9.0) discard;
+  void main(){ float near = vB.x, y = abs(vC.y), ends = smoothstep(vC.z, vC.z*0.72, abs(vC.x)), n = soft(vC.xy/19.0 + vB.y), wide = mix(1.5, 16.0, smoothstep(0.3, 2.0, near))*(0.45 + 0.9*n), e = y - wide; if(e > 9.0) discard;
     vec2 k = plates(vC.xy/9.5 + vB.y); float gap = 0.04 + 0.26*smoothstep(0.4, 2.0, near), ice = smoothstep(gap, gap + 0.09, k.x)*step(0.10 + 0.22*smoothstep(1.0, 2.0, near), k.y), in1 = smoothstep(3.0, -2.0, e), dark = in1*(1.0 - ice)*smoothstep(0.0, 0.5, near + 0.25), rim = in1*ice*smoothstep(gap + 0.26, gap + 0.08, k.x)*0.34 + in1*ice*(0.05 + 0.10*k.y)*smoothstep(0.3, 1.4, near) + exp(-abs(e)*0.42)*0.16;
     float a = rim*ends*vB.z; dark *= ends*vB.z; if(a + dark < 0.005) discard; gl_FragColor = vec4(vec3(0.70, 0.84, 1.0)*a + vec3(0.004, 0.012, 0.036)*dark, clamp(dark*0.90 + a*0.3, 0.0, 1.0)); }`, -9.5)
 
@@ -67,7 +67,7 @@ export function coming(list) {
 /** the middle of its cells, the way they run, and how far */
 function band({ pts, at }) {
   let x = 0, z = 0, a = 0, b = 0, c = 0; for (const p of pts) { x += p[0] / pts.length; z += p[1] / pts.length } for (const p of pts) { a += (p[0] - x) ** 2; b += (p[1] - z) ** 2; c += (p[0] - x) * (p[1] - z) }
-  const w = 0.5 * Math.atan2(2 * c, a - b), u = [Math.cos(w), Math.sin(w)], far = pts.map((p) => (p[0] - x) * u[0] + (p[1] - z) * u[1]); return { x, z, u, half: Math.max(...far.map(Math.abs), 25) + 25, at, wide: Math.sqrt(pts.length) * 25 }
+  const w = 0.5 * Math.atan2(2 * c, a - b), u = [Math.cos(w), Math.sin(w)], far = pts.map((p) => (p[0] - x) * u[0] + (p[1] - z) * u[1]); return { x, z, u, pts, half: Math.max(...far.map(Math.abs), 25) + 25, at, wide: Math.sqrt(pts.length) * 25 }
 }
 /** how near it is by now: it takes two seconds to come a turn nearer */
 const real = (e) => lerp(e.was, e.to, still ? 1 : smooth(0, 1, (clock - e.t0) / 2.2))
@@ -76,7 +76,9 @@ const lost = (e) => { if (!e.off && e.hit === undefined) e.off = clock }
 /** by: whose they are */
 export const cut = (by) => { for (const e of all.values()) if (e.by === by) lost(e) }
 /** It strikes. on: she lies there. Gives the seconds until it does, how long to wait after that, and how far through its blow each place is met: at(x, z) */
-export function strike(id, { on, at, she = null } = {}) { const e = all.get(id); if (!e) return null; e.hit = clock; e.on = on; if (at) e.at = at; e.she = she; if (e.kind === 'chain') sound('chain'); return { lead: LEAD, rest: REST[e.kind] } }
+export function strike(id, { on, at, she = null } = {}) { const e = all.get(id); if (!e) return null; e.hit = clock; e.on = on; e.she = she
+  if (on && she) { const c = Math.cos(she.rotation.y), n = Math.sin(she.rotation.y), lies = e.pts.filter(([x, z]) => { const a = x - she.position.x, b = z - she.position.z; return Math.abs(a * c - b * n) < 176 && Math.abs(a * n + b * c) < 76 }); if (lies.length) at = [0, 1].map((i) => lies.reduce((q, p) => q + p[i], 0) / lies.length) } // the middle of what of it she lies on
+  if (at) e.at = at; if (e.kind === 'chain') sound('chain'); return { lead: LEAD, rest: REST[e.kind] } }
 export const has = (id) => all.has(id) && all.get(id).hit === undefined
 export const clear = () => all.clear()
 /** somebody wanted to see the end: what has struck is over */
@@ -100,7 +102,7 @@ const DRAW = {
     const mid = (hers.position.x - e.x) * ux + (hers.position.z - e.z) * uz, over = T >= 0 && e.on && she
     const up = T < 0 ? 0 : smooth(0.36, 0.60, T) * (1 + (T > 0.6 ? 0.22 * Math.exp((0.6 - T) * 4.5) * Math.cos((T - 0.6) * 26) : 0)), parts = over ? smooth(1.7, 2.7, T) : smooth(2.0, 3.3, T), fade = there * (T < 0 ? smooth(-0.75, -0.2, near) : 1 - (over ? smooth(2.3, 3.1, T) : smooth(3.0, 3.7, T)))
     for (const side of [-1, 1]) {
-      const shut = lerp(APART, over ? 17 : 5.5, Math.min(1, up)) * side, cx = e.x + nx * shut, cz = e.z + nz * shut, haul = side * (near * 42 + clock * (T < 0 ? 1.6 : 0)), n = Math.ceil(long / PITCH), first = Math.round(-haul / PITCH), w = e.seed + side * 1.3
+      const shut = lerp(APART, over ? 17 : 5.5, Math.min(1, up)) * side, cx = e.x + nx * shut, cz = e.z + nz * shut, haul = side * (near * 42 + (T < 0 && !still ? clock * 1.6 : 0)), n = Math.ceil(long / PITCH), first = Math.round(-haul / PITCH), w = e.seed + side * 1.3
       const edge = over ? (() => { const c = Math.cos(she.rotation.y), s = Math.sin(she.rotation.y), a = cx + ux * mid - she.position.x, b = cz + uz * mid - she.position.z; return Math.max(18, flank(a * c - b * s)) })() : 0
       const high = (s) => {
         const arch = Math.max(0, Math.sin(s / 27 + w)) ** 1.4, low = lerp(-6, -4 + 13 * arch, clamp(near)), lies = lerp(low, 6.5 + 2.2 * Math.sin(s / 23 + w) + (still ? 0 : 0.7 * Math.sin(clock * 1.2 + s * 0.04)), clamp(near - 1)); if (T < 0) return lerp(-7, lies, there)
@@ -114,7 +116,7 @@ const DRAW = {
         X.set(ux * 3, dy, uz * 3).normalize(); const roll = (i & 1 ? Math.PI / 2 : 0) + 0.16 * Math.sin(i * 2.4 + w); Z.set(nx, 0, nz); Y.crossVectors(Z, X); const cr = Math.cos(roll), sr = Math.sin(roll), a = V().copy(Y).multiplyScalar(cr).addScaledVector(Z, sr), b = V().crossVectors(X, a)
         M.makeBasis(X, a, b).scale(SC.setScalar(k > 1 ? 1.2 : 1)).setPosition(cx + ux * s, Math.max(y, 0.6) + 0.4, cz + uz * s); links.add(M, sunk, cold, fade * (1 - smooth(long - 60, long, Math.abs(s0))))
       }
-      cracks.put([cx, cz, long, 20], [turn, T < 0 ? near + 0.02 : 2, e.seed + side * 7, there * (T < 0 ? smooth(-0.75, 0, near) : 1 - smooth(5, LAST, T))], [0, 0, 0, 0])
+      cracks.put([cx, cz, long, T < 0 ? 9 + 11 * clamp(near) : 20], [turn, T < 0 ? near + 0.02 : 2, e.seed + side * 7, there * (T < 0 ? smooth(-0.75, 0, near) : 1 - smooth(5, LAST, T))], [0, 0, 0, 0])
       if (T > 0.3) for (let i = 0; i < 26; i++) { const s = mid + (i + rnd(i, side)) / 26 * 800 - 400, d = Math.abs(s - mid); if (Math.abs(s) > long || (over && d < edge)) continue; puff(cx + ux * s, 1, cz + uz * s, 15 + 13 * rnd(i, 5), over ? 34 + 80 * rnd(i, 6) * (1 - d / 500) : 44 + 74 * rnd(i, 6), i + side * 31, T - 0.42 - d / (over ? 1500 : 1100) - 0.10 * rnd(i, 7)) }
       if (over && T > 0.5 && !still) for (const q of [-1, 1]) { // where it lies on her rail
         const s = mid + q * edge, t = T - 0.55; if (t > 1.6 || t < 0) continue; const w0 = V(cx + ux * s, UP, cz + uz * s); light.glow(w0, 20 * Math.exp(-t * 2.2) + 5, COLD.lamp, 1.1 * Math.exp(-t * 1.8)); for (let i = 0; i < 7; i++) { const g = (t * 1.7 + rnd(i, q)) % 1, a = rnd(i, q + 2) * TAU, r = 26 * g; light.streak(V(w0.x + Math.cos(a) * r * 0.7, w0.y + 16 * g - 26 * g * g, w0.z + Math.sin(a) * r * 0.7), V(w0.x + Math.cos(a) * r, w0.y + 20 * g - 30 * g * g, w0.z + Math.sin(a) * r), 0.9, COLD.lamp, (1 - g) * Math.exp(-t * 1.3), 0.3) } }
@@ -141,7 +143,7 @@ const DRAW = {
   },
   shell(e, near, there, T, { light, mark }) {
     const [fx, fz] = e.from ?? [e.x - e.u[0] * e.half, e.z - e.u[1] * e.half], way = Math.sign((e.x - fx) * e.u[0] + (e.z - fz) * e.u[1]) || 1, dx = e.u[0] * way, dz = e.u[1] * way, hot = clamp((near + 1) / 3), p = clamp((T - 0.25) / 0.95), beat = still ? 1 : 0.88 + 0.12 * Math.sin(clock * (2 + 3 * near)), full = 2 * e.half
-    if (T < 0.3) { const w = V(fx + dx * 20, 11, fz + dz * 20), s = (4 + 9 * hot * hot + (T > 0 ? 24 * T : 0)) * k; light.glow(w, s * beat, COLD.lamp, there * (0.35 + 0.65 * hot)); light.glow(w, s * 2.6 * beat, COLD.drive, there * 0.55 * hot, { core: 0 }); mark(w.x + dx * 14, w.z + dz * 14, 46 * hot, 26 * hot, Math.atan2(dz, dx), POOL, 0, 0, COLD.ice, 0.9 * hot * there)
+    if (T < 0.3) { const w = V(fx + dx * 20, 11, fz + dz * 20), s = (5 + 14 * hot * hot + (T > 0 ? 30 * T : 0)) * k; light.glow(w, s * beat, COLD.lamp, there * (0.35 + 0.65 * hot)); light.glow(w, s * 2.8 * beat, COLD.drive, there * 0.75 * hot, { core: 0 }); mark(w.x + dx * 14, w.z + dz * 14, 46 * hot, 26 * hot, Math.atan2(dz, dx), POOL, 0, 0, COLD.ice, 0.9 * hot * there)
       for (let i = 0; i < 4 && !still; i++) { const g = (clock * 0.55 + i / 4) % 1, a = i * 2.4 + e.seed, r = 34 * (1 - g); light.streak(V(w.x + Math.cos(a) * r, w.y + 14 * (1 - g), w.z + Math.sin(a) * r), V(w.x + Math.cos(a) * r * 0.8, w.y + 11 * (1 - g), w.z + Math.sin(a) * r * 0.8), 0.8, COLD.lamp, hot * there * bump(g) * 0.7, 0.4) } }
     if (T >= 0) cracks.put([e.x, e.z, e.half, 12], [Math.atan2(dz, dx), 1.2, e.seed, smooth(0.25, 1.0, T) * (1 - smooth(4, 8, T))], [0, 0, 0, 0]); if (T < 0.25 || p >= 1 || still) return
     const at = (q) => V(fx + dx * (20 + full * q), 34 + 10 * Math.sin(q * Math.PI), fz + dz * (20 + full * q)); for (let i = 0; i < 8; i++) { const a = p - i * 0.035, b = a - 0.035; if (a <= 0) break; light.streak(at(Math.max(0, b)), at(a), (7 - i * 0.6) * k, COLD.drive, 1 - i / 8, 0.85) } const w = at(p); light.glow(w, 24 * k, COLD.lamp, 1.2); light.glow(w, 70 * k, COLD.drive, 0.8, { core: 0 }); mark(w.x, w.z, 90, 90, 0, POOL, 0, 0, COLD.ice, 1.2)

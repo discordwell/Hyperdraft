@@ -108,6 +108,15 @@ test('a foe that is hit for too little stands there whole, and that is told once
   assert.deepEqual(told.slice(0, 2), [2, 0])
 })
 
+test('What falls on her keeps its name from the turn it is told until it is there', () => { // the picture follows it by that name
+  let struck = 0
+  for (const lineup of ['ferries', 'depot']) { let s = { ...rules.start(1, lineup), lights: 99 }, told = new Map(); for (let i = 0; i < 9 && !rules.over(s); i++) {
+    const now = new Map(rules.see(s).falls.map((c) => [c.id, c])); for (const [id, c] of now) if (told.has(id)) assert.equal(c.in, told.get(id).in - 1); else assert.equal(c.in, 3)
+    const { state, events } = rules.step(s, 'end'); for (const e of events.filter((q) => q.falls)) { struck++; assert.equal(now.get(e.falls)?.in, 1); assert.equal(now.get(e.falls).by, e.id) } told = now; s = state
+  } }
+  assert.ok(struck >= 3)
+})
+
 test('a fight ends: a Depot Ship left alone breaks off once its ice is thrown', () => { // 22 December: it sent Toll Boats for ever, and 2 fights of 100 did not end
   let s = { ...board([['depot', 4, -8, 1]]), lights: 99 }, n = 0
   while (!rules.over(s) && n++ < 30) s = rules.step(s, 'end').state
