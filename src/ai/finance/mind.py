@@ -121,7 +121,7 @@ class Mind:
                     found[kept] = line
         lines = sorted(found.values(), key=lambda x: -x.value)
         if level.sure:
-            lines = self._standing(f, lines)
+            lines = self._standing(f, lines, clock)
         if not level.tries or len(lines) == 1 or lines[0].floor.winner is not None and not lines[0].cut:
             return lines
         lines = lines[:level.lines]
@@ -138,11 +138,11 @@ class Mind:
 
         return [lines[i] for i in self._played([line.value for line in lines], after, f, clock)]
 
-    def _standing(self, f: Floor, lines: list[S.Line]) -> list[S.Line]:
-        """Those of the lines after which nothing in sight kills it, or others that do as much; all, where none does."""
+    def _standing(self, f: Floor, lines: list[S.Line], clock: Optional[Callable[[], bool]]) -> list[S.Line]:
+        """Those of the lines after which nothing in sight is found to kill it, or others that do as much; all, where none does."""
         me, sight, care = self.seat, [W.blind(f, self.seat)], self.level.sure // 8
-        shelter = W.Shelter(me, self.level.sure, W.unseen_orders(f, me), care)
-        held = [line for line in lines if shelter.nodes > 0 and shelter.holds(sight, list(line.moves))]
+        shelter = W.Shelter(me, self.level.sure, W.unseen_orders(f, me), care, clock)
+        held = [line for line in lines if shelter.holds(sight, list(line.moves))]
         if held:
             return held
         world = self._world(f)
