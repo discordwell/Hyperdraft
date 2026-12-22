@@ -20,7 +20,7 @@
 // other "Name: what it does", an enemy's arrival included ("Call the Boys:
 // 1 Goon arrives", section 6.4).
 
-import type { ActionDef, CardDef, CardFace, RelicDef } from "../content.ts";
+import type { ActionDef, CardDef, CardFace, JunkCardDef, RelicDef } from "../content.ts";
 import type { ApplyStatusOp, Condition, Effect, EconomyField, Op, OpKind, Passives, Trigger, StaticMod } from "../ops.ts";
 import type { TextCtx } from "../rules.ts";
 import { countedOnAll, doubles, statusGroupText } from "../ops/applyStatus.ts";
@@ -31,7 +31,7 @@ import type { Sym } from "../symbols.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
-import { blockWord, defeatedWord, encounterWord, wordsOf } from "./words.ts";
+import { blockWord, defeatedWord, encounterWord, moneyWord, wordsOf } from "./words.ts";
 import { kitHolds } from "../run/kit.ts";
 import { walkMove } from "../engine/walk.ts";
 
@@ -51,7 +51,8 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
     // the content says the purpose of says it after its rule (JunkCardDef.says).
     const w = wordsOf(tc.game);
     const rule = def.id === tc.game.content.hardJunk && w.hardJunk !== undefined ? w.hardJunk : [w.unplayed, junkText(def.leaves, w)].filter((x) => x !== undefined).join(" ");
-    return def.says === undefined ? rule : `${rule} ${def.says}`;
+    const asks = def.lastBossAsks === undefined ? "" : ` At the last boss, his biggest step asks ${def.lastBossAsks} more.`;
+    return `${rule}${asks}${def.says === undefined ? "" : ` ${def.says}`}`;
   }
   const face = upgraded ? def.upgraded : def.base;
   const parts: string[] = [];
@@ -73,7 +74,7 @@ function noAttack(tc: TextCtx): TextCtx {
   return { ...tc, combat: { ...combat, ctx } };
 }
 
-function junkText(leaves: "encounter" | "act" | "never", w: Words): string {
+function junkText(leaves: JunkCardDef["leaves"], w: Words): string {
   switch (leaves) {
     case "encounter":
       return `Leaves your deck when the ${encounterWord(w)} ends.`;
@@ -81,6 +82,8 @@ function junkText(leaves: "encounter" | "act" | "never", w: Words): string {
       return `Leaves your deck when ${w.bossBeaten}.`;
     case "never":
       return "Can never be removed.";
+    case "shop":
+      return `Stays in your deck until the ${w.dayOffAction.fence} takes it out.`;
   }
 }
 
@@ -90,7 +93,8 @@ function junkText(leaves: "encounter" | "act" | "never", w: Words): string {
  */
 export function cardTextAt(tc: TextCtx, def: CardDef, tier: number, body?: readonly string[]): string {
   const es = tc.combat?.es;
-  const now = tc.now ?? (es === undefined ? undefined : { run: es.run, fight: es, inHand: null });
+  const own = tc.combat?.ctx.source;
+  const now = tc.now ?? (es === undefined ? undefined : { run: es.run, fight: es, inHand: null, ...(own?.src === "card" ? { card: own.card } : {}) });
   return mechCardText(tc.game, def, tier, tc.relics ?? es?.run.relics, now) ?? cardText(tc, def, tier > 0, body);
 }
 
@@ -516,6 +520,10 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
       return "When you pass a card reward, take a card out of your deck.";
     case "noRest":
       return "You cannot rest.";
+    case "noFightGold":
+      return `Fights pay no ${moneyWord(w)}.`;
+    case "anyStop":
+      return "On the map, you can go to any stop on the next row.";
     case "leadLifespan":
       return `Leads stay open ${plural(Math.abs(delta), "day", "days")} ${delta < 0 ? "shorter" : "longer"}.`;
     case "offDutyPerAct":

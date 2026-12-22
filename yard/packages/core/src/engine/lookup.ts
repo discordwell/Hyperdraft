@@ -5,6 +5,7 @@
 import type { CardDef, CardFace, CaseDef, Content, EnemyDef, LeadDef, RelicDef } from "../content.ts";
 import type { Brand, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyUid, LeadId, RelicId } from "../ids.ts";
 import { cardUid } from "../ids.ts";
+import { mechFoeReach } from "../mechanic.ts";
 import type { CardInstance, CardLifetime, EncounterState, EnemyState, GameState, RunState } from "../state.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 
@@ -36,10 +37,10 @@ export function enemyByUid(es: EncSim, uid: EnemyUid): EnemyState | null {
   return es.enc.enemies.find((e) => e.uid === uid) ?? null;
 }
 
-/** The enemies a hand of yours can reach: all but those who are not yours to hit (content EnemyDef `untouchable`). */
+/** The enemies a hand of yours can reach: all but those who are not yours to hit (content EnemyDef `untouchable`), now (a module's `reach`). */
 export function touchable(es: EncSim): EnemyState[] {
   const all = es.enc.enemies;
-  const beyond = (e: EnemyState) => enemyDef(es.game.content, e.enemy).untouchable === true;
+  const beyond = (e: EnemyState) => enemyDef(es.game.content, e.enemy).untouchable === true || !mechFoeReach(es, e.uid);
   return all.some(beyond) ? all.filter((e) => !beyond(e)) : all;
 }
 

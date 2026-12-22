@@ -38,7 +38,7 @@ export const MOUTHGUARD = relic("mouthguard", "Mouthguard", "common", [
 // 2026-12-06, BRIEF 5.10 (no cap kept only for safety): Lead Pipe's stop at 4 Grit (ruling 13) is gone. Grit dies with
 // the fight (rule 97), so kills farmed in a room that keeps sending people pay only inside it, by ending it sooner; the
 // spikes design measured no fight longer with it uncapped. Prize Belt keeps its cap, which guards a real loop: with
-// Double Shift and kills that refill, the spend limit would climb without end.
+// kills that refill, the spend limit would climb without end.
 export const LEAD_PIPE = relic("lead_pipe", "Lead Pipe", "uncommon", [
   { on: "enemyDefeated", when: null, effect: [{ op: "gainGrit", n: 2 }] },
 ]);
