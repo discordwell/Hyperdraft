@@ -95,6 +95,11 @@ describe("the kin", () => {
       return foeAt(g, endTurn(g, endTurn(g, s).state, "1:s").state, 0)!.hp;
     };
     expect([left({ eater }, "eater"), left({ waiter }, "waiter")]).toEqual([197, 200]);
+    // It is ready again once it has waited a round.
+    const turns = { power: 1, toughness: 9, moves: [[strike(1)], [wait]] } as const;
+    const [g, s] = at({ kin: { turns }, comes: { 2: ["turns"] } }, { floor: [body(3, 4)] });
+    const third = endTurn(g, s).state;
+    expect(foeAt(g, endTurn(g, endTurn(g, third).state, "1:s").state, 0)!.hp).toBe(200);
   });
 
   it("what one eats it grows, and its wounds close as the round ends", () => {

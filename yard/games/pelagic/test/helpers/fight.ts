@@ -1,12 +1,11 @@
-// Fights through the engine, for any game the tests build (the T4 architect, round 1, 2026-12-19): a fresh fight of a
-// case with a deck, keepsakes, health and the kit set as a run's stops would leave them; a step by an action's key; the
-// modules' states. Every unit's tests use these over `test/helpers/fixture.ts`'s small game (the fall-play unit's)
-// until the pack lands, and over the pack's `game` after. Shared: nobody edits it but the integrator.
+// Fights through the engine: a fresh fight of a case with a deck, keepsakes, health and the kit as a run's stops would
+// leave them; a step by an action's key; the fall's state. `test/helpers/hunt.ts` makes up a hunt, `test/helpers/water.ts`
+// plays the pack's cards on a made-up floor, and `table` below plays cards made in the test from their rule's text.
 
 import type { EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, caseId, cardId, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, legalAction, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
-import { fallOf, fallRunOf, inkOf } from "../../mechanics/state.ts";
-import type { FallRun, FallState, InkState } from "../../mechanics/types.ts";
+import { fallOf, fallRunOf, NEW_RUN } from "../../mechanics/state.ts";
+import type { FallRun, FallState } from "../../mechanics/types.ts";
 import { FALL, payloadText } from "../../mechanics/types.ts";
 import type { FallPayload } from "../../mechanics/types.ts";
 
@@ -38,7 +37,7 @@ export function fightOf(game: Game, key: string, deck: readonly string[], opts: 
     flags: [],
   });
   if (opts.act !== undefined) run.act = opts.act;
-  if (opts.kit !== undefined) run.mech = { ...run.mech, [FALL]: { kit: [...opts.kit] } satisfies FallRun as unknown as Json };
+  if (opts.kit !== undefined) run.mech = { ...run.mech, [FALL]: { ...NEW_RUN, kit: [...opts.kit] } satisfies FallRun as unknown as Json };
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const sim = { game, state, log: createLog(false) };
   startEncounter(sim, { caseId: caseId(key), soured: false, street: null });
@@ -57,16 +56,11 @@ export function nextFight(game: Game, s: GameState, key: string): GameState {
 /** The state's fight as a sim, with the log off. */
 export const read = (game: Game, s: GameState): EncSim => encSim({ game, state: s, log: createLog(false) });
 
-/** The fall's and the ink's states in the state's fight (throws outside one), and the fall's run state. */
+/** The fall's state in the state's fight (throws outside one), and its run state. */
 export function fallIn(game: Game, s: GameState): FallState {
   const f = fallOf(read(game, s));
   if (f === null) throw new Error("no fall in this fight");
   return f;
-}
-export function inkIn(game: Game, s: GameState): InkState {
-  const i = inkOf(read(game, s));
-  if (i === null) throw new Error("no ink in this fight");
-  return i;
 }
 export const fallRunIn = (run: RunState): FallRun => fallRunOf(run);
 

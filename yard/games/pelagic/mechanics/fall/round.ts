@@ -10,12 +10,13 @@
 
 import type { EncSim, EnemyUid, TurnEnd } from "../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
-import type { Cause, FallPayload, FallState, Follower } from "../types.ts";
+import type { Cause, Ev, FallPayload, FallState, Follower } from "../types.ts";
 import { FALL_EV, parsePayload } from "../types.ts";
-import { FIRST, blocksNow, goesThrough, hitsKin, strikePower, throughLoss, together } from "./block.ts";
+import { FIRST, blocksNow, blowHeard, goesThrough, hitsKin, strikePower, throughLoss, together } from "./block.ts";
 import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from "./foes.ts";
 import { anyStatic, byId, foeMark, gulpOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
+import { loseMana } from "./mana.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, atOnce, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
@@ -57,32 +58,34 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
   const power = strikePower(es, s, f, o.together);
   const met = o.kin === null ? null : enemyByUid(es, o.kin);
   const kin = met === null || met.hp <= 0 ? null : met;
+  const foe = kin === null ? null : foeData(es, kin);
   const who = { f: f.id } as const;
   oneThing(es, s, () => {
+    const heard: Ev[] = [];
     let past = power;
     if (kin !== null) {
-      const foe = foeData(es, kin);
-      const by = { e: kin.uid } as const;
       const back = o.unhurt === true ? null : Math.max(0, kinPower(es, s, kin) - staticOf(es, s, f, "shell"));
       const room = Math.max(0, leftOf(es, s, f));
       past = goesThrough(es, s, f) ? Math.max(0, power - (foe?.shell ?? 0) - kin.hp - throughLoss(fallTuning(es.game), 0)) : 0;
-      hitsKin(es, s, f, kin, power, true);
+      heard.push(...hitsKin(es, s, f, kin, power));
       if (back !== null) {
         f.damage += back;
         const kins = foeCause(es, kin.uid);
         hurtFrom(f, kins);
-        tell(es, s, FALL_EV.hurt, Math.min(back, room), { who, foe: by, cause: kins });
-        if ((foe?.threads ?? 0) > 0) sting(es, s, f, foe!.threads!, kins, by);
-        happen(es, s, { what: "struck", who, n: back, foe: by, cause: kins });
+        const own = { who, foe: { e: kin.uid }, cause: kins } as const;
+        tell(es, s, FALL_EV.hurt, Math.min(back, room), own);
+        heard.push({ what: "struck", n: back, ...own });
       }
     }
     const hunter = theHunter(es);
-    if (past <= 0 || hunter === null) return;
-    const lost = foeTakes(es, s, hunter, past, FALL_SOURCE);
-    if (lost <= 0) return;
-    const own = { who, foe: { e: hunter }, cause } as const;
-    tell(es, s, FALL_EV.strike, lost, own);
-    happen(es, s, { what: "hurts", n: lost, ...own, ...(kin === null ? {} : { blocked: true }) });
+    const lost = past <= 0 || hunter === null ? 0 : foeTakes(es, s, hunter, past, FALL_SOURCE);
+    if (lost > 0) {
+      const own = { who, foe: { e: hunter! }, cause } as const;
+      tell(es, s, FALL_EV.strike, lost, own);
+      heard.push({ what: "hurts", n: lost, ...own, ...(kin === null ? {} : { blocked: true }) });
+    }
+    blowHeard(es, s, heard);
+    if (kin !== null && foe?.threads !== undefined && o.unhurt !== true) sting(es, s, f, foe.threads, foeCause(es, kin.uid), { e: kin.uid });
   });
 }
 
@@ -94,20 +97,21 @@ function blocks(es: EncSim, s: FallState, kin: EnemyUid, f: Follower): void {
 
 /**
  * It strikes now, once: new or tapped, and is not tapped by it. `clear`: nothing blocks it. `unhurt`: it is not struck back.
- * `at`: this kin and no other, whether or not it could block.
+ * `at`: this kin and no other, whether or not it could block. `together`: how many strike now, for Shoal.
  */
-export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause, o: { readonly clear?: boolean; readonly unhurt?: boolean; readonly at?: EnemyUid } = {}): void {
+export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause, o: { readonly clear?: boolean; readonly unhurt?: boolean; readonly at?: EnemyUid; readonly together?: number } = {}): void {
   const f = topOf(s, who);
   if (!fit(es, s, f) || !setsOut(es, s, f, cause)) return;
+  const count = o.together ?? 1;
   let kin: EnemyUid | null = o.at ?? null;
   if (o.at === undefined && o.clear !== true) {
-    const block = blocksNow(es, s, [f], { times: 1 })[0];
+    const block = blocksNow(es, s, [f], { together: count, times: 1 })[0];
     if (block !== undefined) {
       kin = block.kin as EnemyUid;
       blocks(es, s, kin, f);
     }
   }
-  lands(es, s, f, cause, { kin, together: 1, ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
+  lands(es, s, f, cause, { kin, together: count, ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
 }
 
 // ---- the round ---------------------------------------------------------------------------------------------------------------
@@ -182,7 +186,7 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   }
   if (es.enc.outcome !== null) return;
 
-  s.mana = { glow: 0, drift: 0, heat: 0, any: 0 };
+  loseMana(es, s);
   spendExtra(es, s, p.spend);
   huntBegins(es, s);
 }

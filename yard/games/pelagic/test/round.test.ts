@@ -36,6 +36,16 @@ describe("the strikes of a round", () => {
     expect([200 - foeAt(g, after, 0)!.hp, standing(g, after).length]).toEqual([6, 3]);
   });
 
+  it("one that leaves the floor as it is hit leaves unhurt, with nothing sunk, whether it struck or guarded", () => {
+    const slips: TestCard = { power: 2, toughness: 1, rule: ["struck: lift(me)"] };
+    const h: TestHunt = { kin: { wall: { power: 5, toughness: 9, moves: [[strike(5)]] } }, comes: { 2: ["wall"] } };
+    const [g, s] = at(h, { floor: [card("slips", slips)] }, { slips });
+    for (const text of ["1:s", `1:g>${foeAt(g, s, 1)!.uid}`]) {
+      const after = endTurn(g, s, text);
+      expect([text, standing(g, after.state), toldIn(after.events).some((t) => t.ev === "sink"), fallIn(g, after.state).fall]).toEqual([text, [], false, 0]);
+    }
+  });
+
   it("a strike is as strong as its striker is when it lands", () => {
     const first: TestCard = { power: 2, toughness: 3, rule: ["hurts: grow(big_other,3)"] };
     const [g, s] = at({}, { floor: [card("first", first), body(4, 4)] }, { first });
