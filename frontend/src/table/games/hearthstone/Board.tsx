@@ -58,12 +58,13 @@ function Opening({ board }: { board: Hearthstone }) {
 }
 
 function Ask({ board }: { board: Hearthstone }) {
-  const { table, el } = usePlay<Hearthstone>();
+  const { table, el, hold, sent, card } = usePlay<Hearthstone>();
   const { ask } = board, picks = table.moves.filter((m) => m.kind === 'pick'), none = picks.find((m) => m.targets.length === 0);
   // Cards that lie nowhere on the board (the dead) are held out to be chosen from.
   const [away, setAway] = useState(false);
   useLayoutEffect(() => setAway(picks.some((m) => m.targets.length > 0 && el(`thing:${m.targets[0]}`) === null)), [picks, el]);
   if (board.phase === 'mulligan') return <div className="hs-ask">Tap the cards you do not want</div>;
+  if (hold?.picked.length && !sent) return <div className="hs-ask">{hold.source && card(hold.source)?.name}: choose a target</div>;
   if (ask?.by !== 'you') return null;
   if (away) return <div className="hs-lie"><Choice moves={picks} title={ask.what} /></div>;
   return <div className="hs-ask">{ask.what}{none && <MoveButton move={none} />}</div>;
@@ -78,7 +79,7 @@ function End({ board, l }: { board: Hearthstone; l: Layout }) {
   );
 }
 
-export function Table({ board }: BoardProps<Hearthstone>) {
+export function Table({ board, table }: BoardProps<Hearthstone>) {
   const { zone, preview, hold, aim } = usePlay<Hearthstone>();
   const own = useRef<HTMLDivElement>(null);
   const [l, setLayout] = useState(DESK);
@@ -138,7 +139,7 @@ export function Table({ board }: BoardProps<Hearthstone>) {
             <Hand fan={l.phone ? 10 : 5}>{(c) => <HandCard id={c.id} />}</Hand>
           </Place>
         )}
-        <div className="hs-controls" style={at(l.controls)}><End board={board} l={l} /><Controls /></div>
+        <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls /></div>
         <Ask board={board} />
         <Shards />
         {preview && !preview.sure && <span className="hs-unsure">Something face down could change this</span>}
