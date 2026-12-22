@@ -267,6 +267,17 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   return { file: `set-${set}`, arm: { arm: "set", who: a.design.who, quick, ...table[set % table.length]! }, seeds: "confirm", from: SHAPE.setFrom + (set >> 1) * size, runs: size };
 }
 
+/**
+ * How many of `runs` more runs, one after the other, end in the time that is left, by how long each took so far. Runs cut
+ * by the clock would be the long ones, and leaving those out makes the count of wins wrong, so the last of them has the time
+ * of the longest there was, and half as much again while few are known.
+ */
+export function fitting(runs: number, left: number, took: readonly number[]): number {
+  const longest = Math.max(...took) * (took.length < SHAPE.first ? 1.5 : 1);
+  if (left < longest) return 0;
+  return Math.min(runs, 1 + Math.floor(((left - longest) * took.length) / took.reduce((s, x) => s + x, 0)));
+}
+
 // ---- how the runner is asked ---------------------------------------------------------------------------------------
 
 /** What makes a player its quick form: its own search in a fight, and no playing ahead between fights. */

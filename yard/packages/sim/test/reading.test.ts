@@ -6,7 +6,7 @@ import { factsOf, fisher, holm, knownFrom, pilotOf, plainWhy, rankTest, room, si
 import { ALIKE, alike, bySeed } from "../src/reading-since.ts";
 import { candidates, hints } from "../src/reading.ts";
 import type { Chunk } from "../src/reading-plan.ts";
-import { SHAPE, deckKinds, flagsOf, mixes, next } from "../src/reading-plan.ts";
+import { SHAPE, deckKinds, fitting, flagsOf, mixes, next } from "../src/reading-plan.ts";
 import { mix, unit } from "../src/model.ts";
 import { MOST_LINES, lines, page } from "../src/reading-words.ts";
 import type { World } from "./reading-world.ts";
@@ -676,6 +676,18 @@ describe("which runs are played", () => {
     expect(of("plain")).toBeGreaterThanOrEqual(SHAPE.first);
     expect(of("plain")).toBeLessThan(SHAPE.plainLeast);
     expect(of("deck") / 2).toBeGreaterThanOrEqual(12);
+  });
+
+  it("goes on playing while runs still fit, however long a chunk of many took, and gives out fewer as the time runs out", () => {
+    const min = 60_000;
+    // Fourteen runs in one chunk took twenty minutes: half an hour is time for that many again, and two minutes for one.
+    const took = Array.from({ length: 14 }, (_, i) => (i % 2 === 0 ? 1.2 : 1.6) * min);
+    expect(fitting(14, 30 * min, took)).toBe(14);
+    expect(fitting(14, 10 * min, took)).toBe(6);
+    expect(fitting(14, 2.5 * min, took)).toBe(1);
+    expect(fitting(14, 2.3 * min, took)).toBe(0);
+    // Once many are known, the longest of them is time enough.
+    expect(fitting(14, 2 * min, [...took, ...took])).toBe(1);
   });
 
   it("both players get as many plain runs, and one that cannot play gets none", () => {

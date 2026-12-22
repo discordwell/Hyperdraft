@@ -29,7 +29,7 @@ import { readRows } from "../src/kit-row.ts";
 import type { Before, BySeed, DeckKind, Facts, Failed, Pilot, Played, Who } from "../src/reading.ts";
 import { alike, enoughDecks, factsOf, gaveUp, kitOf, knownFrom, pilotOf } from "../src/reading.ts";
 import type { Ask, Chunk, Design } from "../src/reading-plan.ts";
-import { SHAPE, deckKinds, design, flagsOf, next } from "../src/reading-plan.ts";
+import { SHAPE, deckKinds, design, fitting, flagsOf, next } from "../src/reading-plan.ts";
 import { asThisKit, bySeed, joined } from "../src/reading-since.ts";
 import { page } from "../src/reading-words.ts";
 import { brought, hostedEarlier, judgedOtherwise } from "../src/readings-watch.ts";
@@ -201,7 +201,8 @@ const whole = (c: Chunk): boolean => {
 // ---- playing -------------------------------------------------------------------------------------------------------
 
 const limit = minutes * 60_000;
-const spentBefore = readJson<{ ms: number }>("spent.json")?.ms ?? 0;
+type Spent = { readonly ms: number; readonly took?: readonly (readonly [quick: boolean, ms: number[]])[] };
+const spentBefore = readJson<Spent>("spent.json")?.ms ?? 0;
 /** When it held its first worker slot: waiting for one is no part of its time. */
 let began: number | null = null;
 const spent = (): number => spentBefore + (began === null ? 0 : Date.now() - began);
@@ -242,7 +243,11 @@ function sameAsBefore(): Ask["alike"] {
 /** The kinds of deck left to play where that page stands: none, if it has them. */
 const kindsLeft = (): readonly DeckKind[] => (enoughDecks(pageBefore?.decks ?? null) && JSON.stringify(pageBefore?.kinds) === JSON.stringify(kinds) ? [] : kinds);
 function take(): Job | null {
-  if (left.length > 0) return { chunk: left.shift()! };
+  if (left.length > 0) {
+    const c = left.shift()!;
+    const had = results.get(c.file)!;
+    return fits(c, c.runs - had.played.length - had.failed.length) === 0 ? null : { chunk: c };
+  }
   const twin = sameAsBefore();
   const long = twin.is === "same" ? null : longOnes();
   if (long !== null) return long;
@@ -264,6 +269,10 @@ function take(): Job | null {
     c = ask();
   }
   if (c === null || typeof c === "string" || (plainOnly && c.arm.arm !== "plain" && c.arm.arm !== "before")) return null;
+  const most = fits(c, c.runs);
+  // The set runs are laid out by a table, so many at a time and no fewer.
+  if (most === 0 || (most < c.runs && c.arm.arm === "set")) return null;
+  c = { ...c, runs: most };
   given.push(c);
   appendFileSync(file("given.jsonl"), `${JSON.stringify(c)}\n`);
   return { chunk: c };
@@ -280,8 +289,16 @@ function patience(c: Chunk): number {
 
 const children = new Set<ReturnType<typeof spawn>>();
 atEnd(() => children.forEach((c) => c.kill("SIGTERM")));
-/** What the longest chunk took, for judging whether another still fits: a guess until one is done. */
-let longest = Math.min(20_000, limit / 4);
+/** How long each run took by the clock, by the player's form. A machine that is shared takes many times what a run is worth. */
+const took = new Map(readJson<Spent>("spent.json")?.took ?? [true, false].map((quick): [boolean, number[]] => [quick, []]));
+/** How many of a chunk's runs still fit; by a guess, until one is done. */
+const fits = (c: Chunk, runs: number): number => fitting(runs, limit - spent(), took.get(c.arm.quick)!.length > 0 ? took.get(c.arm.quick)! : [Math.min(20_000, limit / 4)]);
+/** Notes what the runs of a chunk took: together `ms`, each its share by the work it was. */
+function timed(c: Chunk, had: ReadonlySet<number>, ms: number): void {
+  const its = results.get(c.file)!.played.flatMap((p) => (had.has(p.row.seed) ? [] : [p.row.seconds]));
+  const all = its.reduce((s, x) => s + x, 0);
+  took.get(c.arm.quick)!.push(...its.map((x) => (all > 0 ? (ms * x) / all : ms / its.length)));
+}
 
 /** Whether so much is played that it is worth finishing, though a newer build be hosted: half of its plain runs, or of its time. */
 const half = (): boolean => 2 * spent() >= limit || allPlayed().filter((p) => p.arm.arm === "plain").length >= SHAPE.plainLeast;
@@ -303,10 +320,11 @@ function run({ chunk: c, bounded }: Job, slots: Lease): Promise<void> {
     child.on("error", fail);
     child.on("close", (code, signal) => {
       children.delete(child);
+      const had = new Set(results.get(c.file)?.played.map((p) => p.row.seed));
       results.set(c.file, resultsOf(c));
       if (half()) process.send?.("half");
-      if (signal === null && code !== null) longest = Math.max(longest, Date.now() - from);
-      writeWhole(file("spent.json"), JSON.stringify({ ms: spent() }));
+      if (signal === null && code !== null) timed(c, had, Date.now() - from);
+      writeWhole(file("spent.json"), JSON.stringify({ ms: spent(), took: [...took] } satisfies Spent));
       // A second try that comes to nothing leaves the run as it was: given up.
       if (bounded !== undefined) return done();
       const cannot = /^this build cannot play it: (.*)/m.exec(said)?.[1];
@@ -358,9 +376,8 @@ async function play(): Promise<void> {
   const told = setInterval(() => console.error(`${Math.round(spent() / 60_000)} min: ${allPlayed().length} runs, ${allFailed().length} failed, ${running.size} at once, at ${given.at(-1)?.file ?? "nothing"}`), 60_000);
   try {
     for (let over = false; ; ) {
-      // The last runs are given the time to end: runs cut by the clock would be the long ones, and those are mostly won.
       while (!over && running.size < slots.held) {
-        const c = stopping || limit - spent() <= 1.5 * longest ? null : take();
+        const c = stopping ? null : take();
         if (c === null) over = true;
         else {
           const p: Promise<void> = run(c, slots).finally(() => {
