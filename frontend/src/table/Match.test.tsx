@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Board, Move, Page, Preview, Step } from './types';
+import type { Beat, Board, Move, Page, Preview, Step } from './types';
 import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
 import { markIntro } from './memory';
@@ -475,6 +475,21 @@ describe('a match in the page', () => {
       expect(card.dataset.held).toBe(held);
     });
 
+    // Pulled flat from the right half of a hand to a place on the left, another card was taken, or none (a stranger, 2026-12-22).
+    it.each([
+      ['flat in a straight line takes the card it began on, though it passes over another', [[100, 276], [165, 252], [230, 228], [310, 198], [340, 186]], 'Bolt'],
+      ['along the hand and then up takes the card it had come to', [[70, 299], [120, 300], [160, 300], [162, 260], [163, 215], [163, 180], [164, 150]], 'Rock'],
+      ['along the hand takes none', [[70, 299], [120, 300], [160, 296], [190, 290]], null],
+    ] as const)('a finger that goes %s', async (_, way, taken) => {
+      await sit();
+      const [bolt, rock] = ['Bolt', 'Rock'].map((name) => screen.getByLabelText(name));
+      vi.spyOn(screen.getByLabelText('Your hand'), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 200, 390, 110));
+      document.elementFromPoint = (x, y) => (y < 200 ? document.querySelector('.t-board')! : x < 110 ? bolt : rock);
+      point('pointerdown', bolt, 30, 300, 'touch');
+      way.forEach(([x, y]) => point('pointermove', window, x, y, 'touch'));
+      expect([bolt, rock].filter((card) => card.dataset.held === 'drag').map((card) => card.getAttribute('aria-label'))).toEqual(taken ? [taken] : []);
+    });
+
     it.each(['mouse', 'touch'])('lifted by one, it is played by a second on the table: %s', async (type) => {
       await sit();
       press(screen.getByLabelText('Rock'), type, 30, 300);
@@ -650,6 +665,36 @@ describe('a match in the page', () => {
     await pause(950);
     press();
     await waitFor(() => expect(moves()).toEqual(['end']));
+  });
+
+  // Only "Next" stood there while one's own blow was being shown: pressing where "End turn" stands skipped the blow, the turn
+  // went on, and one waited for the other side (2026-12-22).
+  it('the turn can be ended while the last blow of it is still being shown', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, beat: (raw) => raw as unknown as Beat });
+    await sit();
+    const imp = screen.getByLabelText('Imp');
+    under(imp);
+    moved = page([step(1, board({}, { units: [] }), { source: 'bolt', targets: ['imp'], beats: [{ kind: 'strike', source: 'bolt', targets: ['imp'] }, { kind: 'die', targets: ['imp'] }] as Beat[] })], { moves: [MOVES[2]] });
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+    await waitFor(() => expect(document.querySelector('.t-play')!.hasAttribute('data-watching')).toBe(true));
+    expect(screen.queryByText('Next')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'End turn' }), { detail: 1, clientX: 600, clientY: 500 });
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'end']));
+  });
+
+  // Blaze "burns the first thing" and was said to have Burns: "Destroyed at daybreak", which it is not (2026-12-22).
+  it('a card is explained by the words it has, and by those its text speaks of; an everyday word in it claims nothing', async () => {
+    vi.mocked(loadGame).mockResolvedValue({
+      ...small, terms: { Burns: 'Gone at daybreak.', Quick: 'Acts at once.' }, spoken: { Bed: 'You wake in it.' },
+      about: () => ({ text: 'It burns their Bed.', terms: ['Quick'] }),
+    });
+    await sit();
+    fireEvent.contextMenu(screen.getByLabelText('Bolt'));
+    expect([...(await screen.findByRole('dialog')).querySelectorAll('dt')].map((t) => t.textContent)).toEqual(['Quick', 'Bed']);
   });
 
   // The preview of an Ability took the attack's button off the card, and that forgot the first tap on the Ability: tapping

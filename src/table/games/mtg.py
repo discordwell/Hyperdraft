@@ -75,7 +75,7 @@ DECKS = {
     "sc32_2026_02_03_1st_mono_green_landfall_netdeck": (
         "Mono-Green Landfall", "Every land it plays makes something bigger.", "Mightform Harmonizer"),
     "sc32_2026_02_03_4th_izzet_lessons_netdeck": (
-        "Izzet Lessons", "A stream of cheap lessons that burn, draw and wake its otters.", "Stormchaser's Talent"),
+        "Izzet Lessons", "Cheap lessons that burn and draw, until a dragon lands.", "Stormchaser's Talent"),
     "sc64_2026_02_02_7th_ub_netdeck": (
         "Dimir Excruciator", "Kills what you play, then a demon leaves both libraries with six cards.", "Doomsday Excruciator"),
     "azorius_simulacrum_netdeck": (
@@ -166,7 +166,7 @@ class MagicTable(TableGame):
         return [Deck(key, name, line, view.picture("art", card)) for key, (name, line, card) in DECKS.items()]
 
     def first_match(self) -> tuple[str, str]:
-        return "golgari_midrange_netdeck", "simic_ouroboroid_netdeck"
+        return "mono_red_netdeck", "golgari_midrange_netdeck"     # the evenest pairing of the field, and a short one
 
     def deal(self, setup: Setup) -> Dealt:
         def start(game: Any) -> None:

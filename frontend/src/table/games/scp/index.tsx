@@ -42,6 +42,10 @@ export default defineGame<Scp>({
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
   banner: () => 'Your turn',
   endMove: (moves) => moves.find((m) => m.kind === 'end_turn') ?? moves.find((m) => m.kind === 'pick' && m.placement === null && !m.targets.length), // "Take nothing more", "Pay them"
+  modeName: (m, board) => { // the last card left to take is a card too, not a line of words
+    const id = m.kind === 'pick' ? m.targets[0] : undefined;
+    return id && board.cards[id] ? <span data-look={id}><Face id={id} card={board.cards[id]} size="hand" /></span> : undefined;
+  },
   emptyDeck: 'When a deck is empty, its thrown-away cards are shuffled into a new one.',
   dies: (from, to) => /cells|office|table/.test(from) && (to === null || /graveyard/.test(to)),
 });
