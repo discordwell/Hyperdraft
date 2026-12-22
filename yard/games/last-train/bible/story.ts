@@ -151,8 +151,8 @@ const act1: Scene[] = [
   // what a carriage at the back is for, so the stoker says it.
   { key: "a1-first-dogs", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Heelers", fight: true,
     // What the two of them do on turn 1 and by turns after it (a player's run, 2026-12-22: "They always go for the back
-    // carriage." was said as both of them bit Daisy); short enough for a phone.
-    opening: say("stoker", "CowTrans heelers! One bites you, one bites the back carriage."),
+    // carriage." was said as both of them bit Daisy), short enough for the smallest phone.
+    opening: say("stoker", "CowTrans heelers! One for you, one for the back carriage."),
     close: say("stoker", "They've never chased anything that didn't stop.") },
   { key: "a1-first-irons", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Brand Crew", fight: true,
     opening: say("stoker", "Brand crew on the roof! They'll put the Boss's iron on every carriage we've got."),
@@ -524,7 +524,7 @@ const act3: Scene[] = [
 
   // ---- the pool (10) ----
   fight("a3-pack", 3, 2, "Coyotes",
-    say("yokemate", "Coyotes! They're after the roof of the back carriage, and they're the size of ponies."),
+    say("yokemate", "There are coyotes on the roof of the back carriage, and they're the size of ponies."),
     say("player", "I didn't know coyotes could ride a train.")),
   fight("a3-hounds", 3, 3, "The Hounds",
     say("stoker", "Those are his own hounds. They're faster than his horse."),
@@ -627,7 +627,7 @@ export const story: Bible = {
     { path: "loss/answer", text: "I'll take it again.", story: true },
     // 6.3: the trader at her stops, one line an act, and the stoker at a water tower.
     { path: "shop/act-1", text: "What'll it be, dear? I take CowTrain money, and I don't ask whose it was.", story: true },
-    { path: "shop/act-2", text: "I'm not meant to trade in the works, dear. We'll keep it quiet.", story: true },
+    { path: "shop/act-2", text: "Prices are up in the works, dear. Everything's dearer in a company town.", story: true },
     // LN276 (T2 referee finding 5): said at every Shop stop of Act 3, so it is true at each, not only the last.
     { path: "shop/act-3", text: "Cash only up here, dear. Nobody comes back down to pay.", story: true },
     { path: "water/line", text: "Water tower coming up. I'll swing the spout across, and you get a drink.", story: true },
