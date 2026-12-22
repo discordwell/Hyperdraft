@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Game } from "../../packages/core/src/index.ts";
 import { walkRun } from "../../packages/sim/bin/walk-run.ts";
+import { checkFrames } from "../../packages/shell/gfx/frames.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 import { refusal, titleOf, writeGame } from "../cmd/new.ts";
 import { YARD } from "./toy.ts";
@@ -32,6 +33,9 @@ describe("yard new", () => {
     const { game } = (await import(pathToFileURL(join(dir, "content/index.ts")).href)) as { readonly game: Game };
     expect(game.content.name).toBe("relit-lamps");
     expect(game.content.intro?.lines?.[0]).toBe(said);
+    // The frames the picture steps open (`pnpm gfx:hand`), each under a name of its own.
+    const { frames } = (await import(pathToFileURL(join(dir, "client/facts.tsx")).href)) as { readonly frames: { scripted(variant: null): readonly unknown[] } };
+    expect(checkFrames(frames.scripted(null), "the new game").length).toBeGreaterThan(10);
     for (const seed of [1, 2]) expect(walkRun(game, { arm: "real", player: "greedy", difficulty: "regular", seed, variant: null })).toMatchObject({ finding: null });
   });
 
