@@ -128,10 +128,10 @@ export const TROPHY_NUMBERS = {
   /** Gaffer Tape: the share of the bars a thing's cut takes, rounded down. */
   gaffer: { cutBps: 5000 },
   /**
-   * The Tally Wall: Block as each fight starts, for each cell A Hundred Days shut (A3 r2, judge-sameness 5 and LN171: with
-   * Tally Marks it paid bars, so the tally read as a store of bars; Block as a fight starts is a job no other trophy does).
+   * The Tally Wall: Block as each fight starts, `block` for every `every` things shut in this run, counted as Tally Marks
+   * counts them (2026-12-22, the cards round; Block and not bars: A3 r2, judge-sameness 5 and LN171).
    */
-  tally_wall: { block: 4 },
+  tally_wall: { block: 2, every: 5 },
   /** Prop Box: Fright more on an aimed card's thing, for each status and mark on it. */
   prop_box: { fright: 2 },
   /** Teleprompter: a card drawn at each turn's start for every `per` Hype. */
