@@ -163,6 +163,19 @@ export const first = (kind: Body): Build => (kit) => {
       loaf.oval(bronze, 0, 0, 0, 14, 8, 7);
       loaf.oval(gold, 0, 1, 1, 13, 7, 7);
       for (const offset of [-6, 0, 6]) loaf.oval(ivory, offset, 3, 7, 1, 4, 1, -.42);
+      // It drops the loaf for your card, and flies about with that.
+      const card = joint(head, -35, rise - 6, 9);
+      card.block(ink, 0, -9, 0, 19, 26, 2, .6);
+      card.block(ivory, 0, -9, .8, 17, 24, 2, .6);
+      card.block(shell, 0, -4, 1.6, 13.4, 10, 1.6, .4);
+      card.star(0, -4, 2.6, 4.4);
+      for (const line of [-13, -16, -19]) card.block(dark, 0, line, 1.6, 11, 1.1, 1, .2);
+      kit.moves(({ time, strike, tell }) => {
+        const has = Math.min(1, tell("thief"));
+        loaf.visible = has < .5;
+        card.scale.setScalar(.001 + has);
+        card.rotation.z = -.2 + .13 * sin(time * 3.3 - 1) - .4 * strike;
+      });
     } else if (act === 2) chime(head, -5, -7, 13, 7);
     else head.star(-3, -3, 14, 8);
     moves((time, attack, hit) => {

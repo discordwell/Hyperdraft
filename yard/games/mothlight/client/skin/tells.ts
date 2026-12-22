@@ -8,7 +8,7 @@ import type { Tells } from "./foes/kit.ts";
 /** Every number a foe's body may read, at 0 where nothing is said of it. */
 export function tellsOf(o: Observation, v: View["encounter"], e: EnemyView): Tells {
   const seen = v?.enemies.find((x) => x.uid === e.uid), standing = (encounterOf(o)?.enemies ?? []).filter((x) => v === null || v.enemies.some((y) => y.uid === x.uid));
-  const marks = Object.fromEntries(marksOf(o, e.uid).map((m) => [m.id, m.n ?? 1]));
+  const marks = Object.fromEntries(marksOf(o, e.uid).map((m) => [m.id, m.n ?? (m.id === "thief" ? 0 : 1)]));
   const move = Number(/_(\d+)$/.exec(e.intent?.action ?? "")?.[1] ?? -1);
   return {
     ...marks,

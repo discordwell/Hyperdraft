@@ -299,7 +299,7 @@ export class Part extends THREE.Group {
 /** What a foe's body can be told of the fight (tells.ts), each number eased on its way: its own rule's, and a few that are any foe's. */
 type Said =
   | "guard" | "crust" | "hide" | "shut" | "swells" | "spines" | "flinches" | "counts" | "drinks" | "fears" | "twin" | "splits" | "shoal"
-  | "asleep" | "mourns" | "leads" | "new" | "rising"
+  | "asleep" | "thief" | "mourns" | "leads" | "new" | "rising"
   /** Energy you hold now; its health and its Flame; how many others stand with it, and how many of its kind stand before it. */
   | "light" | "health" | "flame" | "company" | "nth"
   /** It has lost its move; it has just fed; it has just got up; it is going down. */
