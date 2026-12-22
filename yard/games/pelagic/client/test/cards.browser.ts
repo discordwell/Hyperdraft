@@ -45,12 +45,13 @@ type At = { readonly x: number; readonly y: number };
 async function placeOf(drop: string): Promise<At | null> {
   if (drop === "stage") return { x: 860, y: 150 };
   const el = page.locator(`[data-drop="${drop}"]`).last();
-  await el.waitFor({ state: "attached", timeout: 1500 }).catch(() => undefined);
-  const b = await el.boundingBox({ timeout: 500 }).catch(() => null);
+  await el.waitFor({ state: "attached", timeout: 6000 }).catch(() => undefined);
+  const b = await el.boundingBox({ timeout: 6000 }).catch(() => null);
   return b === null ? null : { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 
-await page.goto(`${o.url}index.html?hooks=1`);
+// Its animals drawn flat: with no graphics card the 3D ones take seconds a frame.
+await page.goto(`${o.url}index.html?hooks=1&nowebgl`);
 await page.waitForFunction(() => "__yard" in window, null, { timeout: 120_000 });
 await page.evaluate(() => (window as unknown as Win).__yard.ready());
 console.log("the page is up");
@@ -83,7 +84,7 @@ for (const id of cards)
             } else await page.mouse.up();
           }
           const p = await placeOf(drop);
-          if (p === null) { fault(what, "no place for", drop); lost = true; break; }
+          if (p === null) { fault(what, "no place for", drop); await see(`${what}-no-place`); lost = true; break; }
           await page.mouse.move(p.x, p.y, { steps: 5 });
           await page.waitForTimeout(60);
           if (i === drops.length - 1) await see(what);

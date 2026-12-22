@@ -19,11 +19,11 @@ import { DROP } from "./shape.tsx";
 
 export type Way = "whole" | "young";
 
-/** The bubbles' sizes and the places they stand in, over the middle of her side of the water. */
+/** The bubbles' sizes and the places they stand in, on the open bed, clear of her life, the food and the kin. */
 export function wayRects(stage: Rect, phone: boolean, ways: readonly Way[]): Readonly<Record<Way, Rect>> {
   const [big, small, gap] = phone ? [92, 70, 14] : [168, 118, 34];
   const y = stage.y + stage.h - (phone ? 12 : 34) - big;
-  const cx = stage.x + stage.w * 0.4;
+  const cx = stage.x + stage.w * 0.555;
   const alone = ways.length === 1;
   const x0 = cx - (big + gap + small) / 2;
   return {
@@ -70,7 +70,7 @@ function Bubble(props: { readonly way: Way; readonly card: string; readonly view
   );
   const look: CSSProperties = { position: "relative", width: "100%", height: "100%", minWidth: 0, minHeight: 0, padding: 0, borderRadius: "50%", boxSizing: "border-box", overflow: "visible", ...PLATE.aimed, ...(props.over ? PLATE.landing : {}), background: "radial-gradient(circle at 36% 26%, rgba(252,255,245,.5), rgba(27,65,53,.62) 58%, rgba(27,65,53,.78))", textTransform: "none" };
   return (
-    <div data-drop={DROP.way(way)} style={{ ...at(rect), pointerEvents: props.onPick === null ? "none" : "auto" }}>
+    <div data-drop={DROP.way(way)} style={{ ...at(rect), zIndex: 12, pointerEvents: props.onPick === null ? "none" : "auto" }}>
       {props.onPick === null ? <div style={look}>{face}</div> : <UiButton control={DROP.way(way)} label={young ? `${view.name}, young` : `${view.name}, whole`} tip={tip} onClick={props.onPick} style={look}>{face}</UiButton>}
     </div>
   );
