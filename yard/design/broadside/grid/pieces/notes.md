@@ -20,8 +20,9 @@
 
 ## The others, on the table (boats.js, hulls.js, 2026-12-22)
 
-- A hull is twenty to thirty points long there, so each has one outline, one light and one thing it leaves on the ice; nothing finer is drawn.
-- The outlines are jobs: a toll gate's bar, a racing boat with two floats, a load with a house at the end, a spoon bow that throws ice and leaves black water, two open water cannons, two hulls with a torpedo between them, eggs in two rows, a needle.
+- Whoever sees them measures her by them. With wings, floats and jets they were "small winged fighters, fifteen meters", and she was 120 m. Since 2026-12-22 they are ships four to seven hundred meters long: seven times as long as wide, a deck house no larger than a real one, windows as small as hers, lamps along the rail, a lane of dark water behind. Now people say "liners, ferries, freighters", 60 to 350 m.
+- What made them small again, one by one: a bridge a fifth as high as the hull is long, two large lamps, a wake with a pattern in it (a chain), water that falls to both sides (a squid). A mast lamp a hundred meters wide too.
+- The outlines are jobs: a toll gate's striped bar laid along the deck and out over the bow, a knife with its house in three steps, twenty-one bays of boxes, a white spoon bow that throws ice, water cannons on one side, a ship open down the middle with a torpedo in it, two rows of mines on rails, a needle.
 - Theirs is cold light and hers is warm. White and blue for the working ships, mint for the Chaser, violet for whoever brings torpedoes and mines. The warning's red and her gold are on nobody.
 - Every hull is drawn twice, the second a little wider and black, so that it stands off the light it lies in.
 - The first Chaser had three points and a green fire, and looked like a fighter from a film. Now it is a boat.
