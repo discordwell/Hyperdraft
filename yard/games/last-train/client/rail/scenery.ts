@@ -10,12 +10,16 @@ import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } 
 import { aspectOf } from "../art.tsx";
 import type { Running } from "../scene.tsx";
 import { FIG, flatcarOfFigure } from "../shape.tsx";
+import { Fires } from "./fire.ts";
 import { makeGear } from "./gear.ts";
 import { makeLand } from "./land.ts";
+import { Light } from "./light.ts";
+import { Outlines } from "./outline.ts";
 import type { Going, Standing } from "./parts.ts";
-import { CRUISE, FULL_ENGINE, saltOf } from "./parts.ts";
+import { CRUISE, FULL_ENGINE, NOBODY, aboardIn, saltOf } from "./parts.ts";
 import { Pass } from "./pass.ts";
 import { Ride } from "./ride.ts";
+import { smokeAtlas } from "./smoke-atlas.ts";
 import { makeSmoke } from "./smoke.ts";
 import { Travel } from "./travel.ts";
 import { Under } from "./under.ts";
@@ -55,13 +59,19 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const ride = new Ride(travel);
   const land = makeLand(art);
   const gear = makeGear();
-  const smoke = makeSmoke();
+  const atlas = smokeAtlas();
+  const smoke = makeSmoke(atlas);
+  const outlines = new Outlines(art);
+  const light = new Light();
+  const fires = new Fires(outlines, atlas);
   const back = new Container();
   const front = new Container();
   const under = new Under();
   const pass = new Pass();
-  back.addChild(land.back, under.root, smoke.back, pass.back);
-  front.addChild(pass.front, land.front, smoke.front);
+  back.addChild(land.back, light.root, under.root, smoke.back, fires.back, pass.back);
+  front.addChild(pass.front, fires.front, land.front, smoke.front);
+  /** Each figure's own layer, parted: its running gear, then what burns on it and rides it. */
+  const layers = new WeakMap<Container, { readonly gear: Container; readonly load: Container }>();
 
   let scene: StageScene | null = null;
   let running: Running = { page: "title", act: 1, rail: 351, engine: FULL_ENGINE, flatcars: 0, heat: 0, fight: 0 };
@@ -107,6 +117,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       rail.aim(running.rail, travel.clock, now, ms);
       scale.aim(running.engine / FULL_ENGINE, travel.clock, now, ms);
       if (first) heat = running.heat;
+      const aboard = running.page === "fight" ? aboardIn(running.aboard) : NOBODY;
+      if (running.page !== "fight" || was.fight !== running.fight) fires.clear();
+      fires.place(aboard.loads, travel.clock, now || was.fight !== running.fight);
       if (running.page === "fight" && (was.page !== "fight" || first || was.fight !== running.fight) && !now) {
         const k = running.engine / FULL_ENGINE;
         opening = { at: travel.clock, zoom: Math.min(OPEN.nearest, Math.max(OPEN.least, 1 / k)), ms: OPEN.ms + OPEN.car * running.flatcars };
@@ -132,6 +145,10 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       } else if (b.cue === "ran") {
         travel.ran();
         pass.ran(travel.clock);
+      } else if (b.cue === "burnUp" && b.who !== undefined) {
+        fires.burnUp(b.who, travel.clock);
+        ride.kick(b.who, place(b.who) ?? 0, 9);
+        ride.jolt(9, place(b.who) ?? 0);
       }
     },
     snap() {
@@ -142,6 +159,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       opening = null;
       travel.stop();
       pass.ran(travel.clock);
+      fires.settle();
     },
     frame(f: SceneryFrame) {
       if (scene === null) return;
@@ -184,6 +202,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       land.draw(going);
       under.draw(going, (id) => place(id) !== null);
       pass.draw(going);
+      const night = fires.draw(going, light);
+      light.draw(going, night);
       smoke.draw(going);
     },
     carry(who) {
@@ -191,13 +211,24 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       return f === undefined ? null : carryOf(f);
     },
     dress(who, at, layer) {
-      return going !== null && gear.dress(who, at, layer, going);
+      if (going === null) return false;
+      let on = layers.get(layer);
+      if (on === undefined) {
+        on = { gear: layer.addChild(new Container()), load: layer.addChild(new Container()) };
+        layers.set(layer, on);
+      }
+      const whole = gear.dress(who, at, on.gear, going);
+      fires.dress(who, at.art, at.pose, on.load, layer.pivot);
+      return whole;
     },
     camera: () => camera,
     destroy() {
       land.destroy();
       gear.destroy();
       smoke.destroy();
+      fires.destroy();
+      light.destroy();
+      atlas.destroy();
       under.destroy();
       pass.destroy();
       back.destroy({ children: true });

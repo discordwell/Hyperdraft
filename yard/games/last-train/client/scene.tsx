@@ -79,6 +79,8 @@ export type Running = {
   readonly heat: number;
   /** The uid the fight goes by, so a new fight is told from the same one drawn again. */
   readonly fight: number;
+  /** The carriages on fire, the cows aboard and those in the cab (rail/parts.ts `Aboard`), in JSON, since the shell hands on words and numbers alone; absent for none. */
+  readonly aboard?: string;
 };
 
 /** The scene for a model at a box with the given pictures' aspects: null off a fight, and until the replay has folded the fight in. */

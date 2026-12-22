@@ -17,6 +17,17 @@ export const saltOf = (who: FigureId): number => hash01(who, 11);
 /** A figure of the scene where it stands this frame, its ride counted: the middle of its foot, and its size. */
 export type Standing = { readonly id: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly turn: number };
 
+/**
+ * What rides a carriage beside its card, by the card (its uid), so a fire and a herd go where their card goes: `who` is the
+ * carriage it stands on now; `alight` the turn ends its fire has left, 0 for none; `cows` how many are aboard.
+ */
+export type Load = { readonly card: number; readonly who: FigureId; readonly alight: number; readonly cows: number };
+/** Every carriage on fire or with a cow aboard, front to back, and the cows in the cab, where none has a carriage to ride. */
+export type Aboard = { readonly loads: readonly Load[]; readonly cab: number };
+export const NOBODY: Aboard = { loads: [], cab: 0 };
+/** What a scene says of it (scene.tsx `Running.aboard`), read. */
+export const aboardIn = (said: string | undefined): Aboard => (said === undefined ? NOBODY : (JSON.parse(said) as Aboard));
+
 export type Going = {
   readonly moving: boolean;
   /** Ms since the frame before (0 at rest), and the motion's own clock: it stands while the page's does. */
