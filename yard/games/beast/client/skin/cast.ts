@@ -14,7 +14,8 @@ import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
 import { actGoes, buildHero, type Hero, type Room } from './hero.ts';
 import type { Act } from '../../../../packages/shell/src/stage/director.ts';
-import { STANCES, foeActOf, middleOf, unstanced } from './foe-acts.ts';
+import type { Stance } from './foe-acts.ts';
+import { STANCES, foeActOf, middleOf, settling, unstanced } from './foe-acts.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
@@ -58,6 +59,8 @@ export type Figure = {
   readonly root: THREE.Group;
   readonly animate: (time: number, attack: number, hit: number, act?: Act | null, room?: Room) => void | readonly [across: number, up: number];
   readonly plays?: (name: string) => boolean | 'goes';
+  /** Stands another way without being built again: the shell asks as its key changes (cinema/scene.tsx `Cast`). */
+  readonly becomes?: (key: string) => boolean;
 };
 
 /** `close`: the Beast's raised hand held in by his head, for a stage with no room beside him; every other figure as it is. */
@@ -67,9 +70,13 @@ export function makeCast(key: string, close = false): Figure {
   root.name = key;
   root.add(rig);
   const pieces: Piece[] = [], motions: Motion[] = [];
-  // How it stands while its rule holds it so, and since when, in the stage's seconds.
-  const [, stance] = unstanced(key);
+  // How it stands while its rule holds it so, and since when, in the stage's seconds; and how it stood before that, which
+  // its limbs come out of as they go into the new one.
+  let [, stance] = unstanced(key);
+  let before: Stance | null = null;
   let since: number | null = null;
+  /** How far it is into the way it stands now, 0 to 1. Held still, all of it. */
+  const into = (time: number): number => (time === 0 || since === null ? 1 : min(1, (time - since) / .35));
   let measured = false;
   // Where the rig stands in the root, set once it is built and measured.
   const middle = new THREE.Vector3();
@@ -121,9 +128,13 @@ export function makeCast(key: string, close = false): Figure {
     return palm;
   }
 
+  const stands: Kit['stands'] = (so, time) => {
+    if (!measured || (so !== stance && so !== before)) return 0;
+    return so === stance ? into(time) : 1 - into(time);
+  };
   const build = FIGURES[kind];
   if (build !== undefined) {
-    const kit: Kit = { body, joint, eyes, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stance, stands: (so, time) => (so !== stance || !measured ? 0 : time === 0 || since === null ? 1 : min(1, (time - since) / .35)), turn: value => { turn = value; }, facing };
+    const kit: Kit = { body, joint, eyes, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stance: () => stance, stands, turn: value => { turn = value; }, facing };
     build(kit);
   } else if (kind === 'hero') {
     turn = .35;
@@ -441,8 +452,8 @@ export function makeCast(key: string, close = false): Figure {
   const animate: Figure['animate'] = (time, attack, hit, act = null, room) => {
     // What a thing's own rule has it do, its limbs its own blow's and its body wherever the act takes it.
     const own = hero === null && act !== null ? foeActOf(act.name) : null;
-    if (stance !== null && time !== 0) since ??= time;
-    const pose = own !== null && act !== null ? own.at(act.at * own.ms, act.to) : stance === null || !measured ? null : STANCES[stance](time === 0 ? 1000 : (time - since!) * 1000);
+    if (time !== 0) since ??= time;
+    const pose = own !== null && act !== null ? own.at(act.at * own.ms, act.to) : !measured ? null : settling(before, stance, into(time), time === 0 ? 1000 : (time - since!) * 1000);
     // One that plays an act of its own is not leaned into the shell's blow as well (hero.ts).
     const leant = pose !== null ? min(1, Math.max(pose.attack ?? 0, own === null ? attack : 0)) : hero?.plays(act) === true ? 0 : attack;
     charge.value = leant;
@@ -480,7 +491,14 @@ export function makeCast(key: string, close = false): Figure {
   bounds.getCenter(middle).multiplyScalar(-rig.scale.y);
   rig.position.copy(middle);
   measured = true;
-  return { root, animate, plays: hero === null ? (name) => (foeActOf(name) === null ? false : "goes") : actGoes };
+  const becomes = (next: string): boolean => {
+    if (unstanced(next)[0] !== unstanced(key)[0]) return false;
+    before = stance;
+    [, stance] = unstanced(next);
+    since = null;
+    return true;
+  };
+  return { root, animate, becomes, plays: hero === null ? (name) => (foeActOf(name) === null ? false : "goes") : actGoes };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------

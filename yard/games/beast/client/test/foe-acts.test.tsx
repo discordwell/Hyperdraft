@@ -157,6 +157,32 @@ describe("how a thing stands while its rule holds it so", () => {
       expect(castKind(stanced("enemy/beast_a2_patient", name))).toBe("a2_patient");
     }
   });
+
+  // 2026-12-22: the Doorman stands another way every turn, and the shell built his whole figure anew for each: a frame or
+  // more lost as his turn ended, and his limbs jumped from one stance to the next.
+  it("goes from one stance to the next as the same figure, with no jump, and ends as one built so", () => {
+    const at = (f: ReturnType<typeof makeCast>, time: number): number[] => {
+      f.root.position.set(0, 0, 0);
+      f.root.rotation.set(0, 0, 0);
+      f.root.scale.set(1, 1, 1);
+      f.animate(time, 0, 0);
+      f.root.updateMatrixWorld(true);
+      const out: number[] = [];
+      f.root.traverse((x) => out.push(x.matrixWorld.elements[12]!, x.matrixWorld.elements[13]!, x.matrixWorld.elements[14]!));
+      return out;
+    };
+    const far = (a: readonly number[], b: readonly number[]): number => Math.max(...a.map((x, i) => Math.abs(x - b[i]!)));
+    const key = "enemy/beast_a3_gate_two";
+    const [goes, built] = [makeCast(stanced(key, "opens")), makeCast(stanced(key, "winds"))];
+    at(goes, 1);
+    at(built, 1);
+    const last = at(goes, 3);
+    expect(goes.becomes!(stanced(key, "winds"))).toBe(true);
+    expect(far(at(goes, 3), last)).toBeLessThan(0.02);
+    expect(far(at(goes, 5), last)).toBeGreaterThan(0.1);
+    expect(far(at(goes, 5), at(built, 5))).toBeLessThan(0.001);
+    expect(goes.becomes!("enemy/beast_a3_gate_one")).toBe(false);
+  });
 });
 
 // ---- as the replay plays them ------------------------------------------------------------------------------------------
