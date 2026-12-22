@@ -9,6 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { firstFight } from "../facts.tsx";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { newRun, observe, playerView, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameClient, GameShape } from "../../../../packages/shell/src/game.ts";
@@ -87,8 +88,8 @@ function withHand(s: GameState, n: number): GameState {
   return out;
 }
 
-const fight = newRun(game, { seed: seed(7), difficulty: "regular" });
-if (fight.screen.screen !== "encounter") throw new Error("seed 7 opens on no fight");
+const fight = firstFight(game, newRun(game, { seed: seed(7), difficulty: "regular" }));
+if (fight.screen.screen !== "encounter") throw new Error("no fight");
 
 const box = (w: number, h: number): DesignBox => {
   const b = boxFor({ w, h }, "desk", true);

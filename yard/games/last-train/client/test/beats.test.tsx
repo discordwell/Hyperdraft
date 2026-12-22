@@ -201,10 +201,12 @@ describe("the cue table on the train's whistle", () => {
 
 describe("the cue table on the foes' turn", () => {
   it("aims a foe's hit that knocks the back carriage loose at that carriage, the carriage struck and its card gone to the discard pile; the next hit, with no carriage left, at Daisy", () => {
-    // Each turn one heeler snaps at Daisy and the other nips the rear car: a Brace laid on flatcar 1 is the rear car.
-    const s = fightStart(game, "a1_heelers" as FightKey);
-    const marked = steps(s, [layKey({ card: BR[0], flatcar: 1 })]).state;
-    const { laid, state } = stepLaid(marked, `endTurn:${BR[0]}@1`);
+    // From turn 3 on one heeler snaps at Daisy and the other nips the rear car: a Brace laid on flatcar 1 is the rear car.
+    const s = steps(fightStart(game, "a1_heelers" as FightKey), ["endTurn:", "endTurn:"]).state;
+    const inHand = s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as unknown as number) : [];
+    const brace = BR.find((uid) => inHand.includes(uid))!;
+    const marked = steps(s, [layKey({ card: brace, flatcar: 1 })]).state;
+    const { laid, state } = stepLaid(marked, `endTurn:${brace}@1`);
     expect(engine.present(state).cars).toEqual({});
     const actsOf = (l: typeof laid) => l.filter((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
     const swingOf = (c: (typeof laid)[number]) => c.beats.find((b): b is Extract<Beat, { beat: "attack" }> => b.beat === "attack")!;
@@ -217,7 +219,7 @@ describe("the cue table on the foes' turn", () => {
     // The turn after, the other one goes for the rear car, and there is none.
     expect(actsOf(stepLaid(state, "endTurn:").laid).map((c) => swingOf(c).at)).toEqual([[FIG.hero], [FIG.hero]]);
     const struck = first(laid, (b) => b.beat === "hit" && b.who === FIG.car(1));
-    const gone = first(laid, (b) => b.beat === "card" && b.uid === BR[0] && b.from === ZONE.car(1) && b.to === ZONE.discard);
+    const gone = first(laid, (b) => b.beat === "card" && b.uid === brace && b.from === ZONE.car(1) && b.to === ZONE.discard);
     expect(struck.i).toBeGreaterThan(laid.indexOf(nip));
     expect(gone.i).toBeGreaterThanOrEqual(struck.i);
     const after = acts[acts.indexOf(nip) + 1];

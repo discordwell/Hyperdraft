@@ -12,6 +12,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { firstFight } from "../facts.tsx";
 import type { Action, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { createCard, createLog, encSim, legalAction, newRun, observe, playerView, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import type { CardKey } from "../../content/keys.ts";
@@ -542,8 +543,8 @@ describe("the Drag (verifier r2 findings 4 and 5)", () => {
 describe("Hard's Ear Tag (verifier r2 finding 7)", () => {
   /** A Hard run's first fight with the Ear Tag dealt into the hand, in the first card's place. */
   const hard = (() => {
-    const g = structuredClone(newRun(game, { seed: seed(7), difficulty: "hard" }));
-    if (g.screen.screen !== "encounter") throw new Error("seed 7 opens on no fight on Hard");
+    const g = structuredClone(firstFight(game, newRun(game, { seed: seed(7), difficulty: "hard" })));
+    if (g.screen.screen !== "encounter") throw new Error("no fight on Hard");
     const tag = Number(Object.entries(g.run.deck).find(([, c]) => (c.card as string) === (game.content.hardJunk as string))?.[0] ?? -1);
     if (tag < 0) throw new Error("Hard dealt no Ear Tag");
     const piles = g.screen.enc.piles;

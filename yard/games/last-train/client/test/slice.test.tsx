@@ -5,6 +5,7 @@
 // sim's player through the engine's bridge.
 
 import { describe, expect, it } from "vitest";
+import { firstFight } from "../facts.tsx";
 import type { ActionKey, Committed, ShellState } from "../../../../packages/shell/src/game.ts";
 import { makeBot, seedsOf } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
@@ -14,6 +15,8 @@ import type { Local, LtObs, LtState, Shape } from "../shape.tsx";
 import { cancel, slice } from "../slice.tsx";
 
 const start = (): LtState => engine.newRun({ seed: seedsOf("dev", 1)[0]!, difficulty: "regular", variant: null }, engine.profiles.fresh);
+/** The run's first fight. */
+const fighting = (): LtState => ({ ...start(), inner: firstFight(game, start().inner) });
 
 /** One step by key, as the session commits it. */
 function commit(s: LtState, key: ActionKey): { readonly step: Committed<Shape>; readonly state: LtState } {
@@ -58,16 +61,16 @@ describe("the pick", () => {
     expect(slice.update(held, { t: "drop" }, null).aim).toBeNull();
     expect(cancel(held)).toEqual(l0);
     expect(cancel(l0)).toBeNull();
-    const s = start();
+    const s = fighting();
     const o = engine.observe(s);
     const play = o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "play")!;
     expect(slice.onStep!(commit(s, play.key).step, held).aim).toBeNull();
   });
 
   it("stays while its card is in the hand once the replay settles, and goes once the card has left it", () => {
-    const s = start();
+    const s = fighting();
     const o = engine.observe(s);
-    if (o.inner.screen.view !== "encounter") throw new Error("the run opens on a fight");
+    if (o.inner.screen.view !== "encounter") throw new Error("no fight");
     const [inHand] = o.inner.screen.hand;
     const held: Local = { ...slice.init(), aim: inHand!.uid as number };
     expect(slice.onSettle!(o, held)).toBe(held);

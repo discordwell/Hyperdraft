@@ -52,7 +52,7 @@ describe("Buck's cards", () => {
     }
   });
 
-  it("put the one pressed in the deck and no other, or none when they are left, and the chart is open after", () => {
+  it("put the one pressed in the deck and no other, or none when they are left, and the first fight opens", () => {
     for (const n of [0, 1, 2, null]) {
       const store = atSwitch();
       const gift = giftOf(model(store))!;
@@ -60,8 +60,8 @@ describe("Buck's cards", () => {
       expect(store.press(n === null ? gift.leave! : gift.cards[n]!.key)).toBeNull();
       store.settleNow();
       expect(deck(store)).toEqual(n === null ? before : [...before, gift.cards[n]!.kind]);
-      expect(client.views.over(model(store))).toBeNull();
-      expect(store.getSnapshot().legal.some((l) => l.key.startsWith("travel:"))).toBe(true);
+      expect(giftOf(model(store))).toBeNull();
+      expect(model(store).obs!.inner.screen.view).toBe("encounter");
     }
   });
 

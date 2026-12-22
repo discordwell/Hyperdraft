@@ -6,6 +6,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { firstFight } from "../facts.tsx";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { createCard, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, LogEntry } from "../../../../packages/shell/src/game.ts";
@@ -179,8 +180,7 @@ describe("a foe the opening pass fells", () => {
   // Regression (found in a played run, 2026-12-21): the first pass of a train with cards on its Berths felled a Coyote
   // before the player's first turn; the page never drew him, the fight waited for him to be drawn, and it never opened.
   it("is drawn and stands there before he falls, and the fight opens", async () => {
-    let s = newRun(game, { seed: seed(5), difficulty: "regular" });
-    s = structuredClone(toChart(s)) as GameState;
+    const s = structuredClone(toChart(firstFight(game, newRun(game, { seed: seed(5), difficulty: "regular" })))) as GameState;
     const berths = ["coal_shovel", "steam_hammer", "double_shift"] as const;
     const uids = berths.map((k) => createCard(s.run, card(k), 1, "run", "start") as unknown as number);
     s.run.relics.push(...(["berth_1", "berth_2", "berth_3", "brass_bell"] as const).map(fitting));
@@ -231,8 +231,8 @@ describe("a scene over the chart", () => {
     expect(store.press(gift()!)).toBeNull();
     await run(1000);
     expect(over()).toBeUndefined();
-    const way = store.getSnapshot().legal.find((l) => (l.key as string).startsWith("travel:"))!.key;
-    expect(store.press(way as string)).toBeNull();
+    // The answer opens the run's first fight.
+    expect(store.getSnapshot().model.obs!.inner.screen.view).toBe("encounter");
     for (let i = 0; i < 20; i++) {
       expect(over(), `${i * 100} ms on`).toBeUndefined();
       await run(100);
@@ -268,7 +268,8 @@ describe("a foe's blow on a carriage", () => {
     let s = start("a1_heelers", ["brace", "brace", "headbutt", "headbutt", "headbutt"]);
     const kind = (u: number) => String(s.inner.run.deck[u as never]!["card" as never]);
     const lay = handOf(s).find((u) => kind(u) === (card("headbutt") as string))!;
-    // One heeler bites her and the other goes for the carriage, in one turn: two Braces last past the first and not the second.
+    // From turn 3 on one heeler bites her and the other goes for the carriage: two Braces last past the first and not the second.
+    for (let turn = 1; turn < 3; turn++) s = told(s, "endTurn:").state;
     for (const u of handOf(s).filter((x) => kind(x) === (card("brace") as string))) s = told(s, `play:${u}`).state;
     s = told(s, layKey({ card: lay, flatcar: 1 }) as string).state;
     const { events } = told(s, keysOf(s).find((x) => x.startsWith("endTurn:"))!);

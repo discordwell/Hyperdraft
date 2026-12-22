@@ -16,7 +16,7 @@ import { card } from "../../content/keys.ts";
 import { payloadOf } from "../../mechanics/train/payload.ts";
 import type { TrainState } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
-import { choiceAt, frames } from "../facts.tsx";
+import { choiceAt, firstFight, frames } from "../facts.tsx";
 import { INTRO } from "../intro.ts";
 import type { LtState } from "../shape.tsx";
 import { ACT_CARD, troubleOf } from "../shape.tsx";
@@ -167,7 +167,7 @@ describe("this client's scripted frames", () => {
   });
 
   it("finds a card that asks a choice from the hand, played from a hand of five on a fight's first turn", () => {
-    const first = saveOf("intro").inner;
+    const first = firstFight(game, saveOf("intro").inner);
     expect(choiceAt(game, first) === null).toBe(!Object.values(game.content.cards).some((c) => opsIn(c).some((op) => CHOICE_OPS.has(op))));
     // The pack with Headbutt's faces first putting one card of the hand on top of the draw pile (core's topdeck).
     const cards = game.content.cards as unknown as Readonly<Record<string, CardDef>>;

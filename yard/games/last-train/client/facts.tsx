@@ -324,6 +324,14 @@ const pageTag = (g: Game, s: GameState): string => {
   return v === "encounter" ? "page:fight" : `page:${v}`;
 };
 
+/** The run's first fight on its first turn: Buck's cards left by the switch, which opens it. */
+export function firstFight(g: Game, run: GameState): GameState {
+  const leave = legalActions(g, run).find((l) => l.action.t === "mech" && l.action.payload === `${TRAIN_ACTS.buck}:pass`);
+  const at = leave === undefined ? run : (go(g, run, leave.action)?.s ?? run);
+  if (fightOn(at) === null) throw new Error("the run does not open on a fight once Buck's cards are answered");
+  return at;
+}
+
 /** A fight's encounter and its act (`case:<id>`, `act:<n>`), so the wiring check and a reader find it; none off a fight. */
 const caseTags = (s: GameState): readonly string[] => (s.screen.screen === "encounter" ? [encounterTag(s.screen.enc.caseId), `act:${s.run.act}`] : []);
 
@@ -547,12 +555,10 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   }
 
   // What the walk may not meet, built on a fight's state: each from the case that deals it, played by the policy.
-  if (!has("fight-hand-10")) {
-    const at = fightOn(first) === null ? null : withHand(first, 10);
-    if (at !== null) push("fight-hand-10", lt(at));
-  }
-  if (fightOn(first) !== null) push("fight-hand-15", lt(withHand(first, 15)));
-  const choice = choiceAt(g, first);
+  const opening = firstFight(g, first);
+  if (!has("fight-hand-10")) push("fight-hand-10", lt(withHand(opening, 10)));
+  push("fight-hand-15", lt(withHand(opening, 15)));
+  const choice = choiceAt(g, opening);
   if (choice !== null) push("fight-choice", lt(choice));
   const rare: readonly (readonly [string, string, (x: GameState) => boolean])[] = [
     ["fight-aboard", "a1_rustlers", (x) => Object.keys(trainOf(x)?.boarders ?? {}).length > 0],
