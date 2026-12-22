@@ -202,10 +202,10 @@ describe("the reward page's sum is what the purse gained", () => {
   // and stood nowhere, so the Filing Room said +4 for 19. Every room, by every way it pays, before and after its offer.
   it.each([
     ["its cells and its own pay", [], false],
-    ["a dare won twice over", ["double"], true],
+    ["a dare won", [], true],
     ["the Donation Box", ["donation_box"], false],
     ["Mixed Bag", ["mixed_bag"], false],
-    ["all of them", ["double", "donation_box", "mixed_bag"], true],
+    ["all of them", ["donation_box", "mixed_bag"], true],
   ] as const)("in every room, with %s", (_, trophies, dare) => {
     const wrong = (Object.keys(game.content.cases) as CaseId[]).flatMap((id) => {
       const won = wonIn(id.replace(/^beast_/, ""), 1, (es) => {

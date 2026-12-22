@@ -1145,7 +1145,7 @@ export type TrophyKey = BuiltTrophyKey | PoolTrophyKey;
 /** Every trophy key the modules may read: a key the run holds no relic of reads as not held. */
 export const TROPHY_KEYS: readonly TrophyKey[] = [...BUILT_TROPHY_KEYS, ...POOL_TROPHY_KEYS];
 /** The trophies the dare reads; every other is the cage's (Crowd Pleaser's Hype is the cage's to give, 13.3). Prize Budget's forfeit is the dare's. */
-export const DARE_TROPHIES: readonly TrophyKey[] = ["stunt_mat", "double", "prize_budget"];
+export const DARE_TROPHIES: readonly TrophyKey[] = ["stunt_mat", "prize_budget"];
 
 /** The content's tuning with the modules' numbers under `mech` (core's `Tuning` has no `mech` field). */
 export type BeastTuning = Tuning & { readonly mech: { readonly cage: CageTuning; readonly dare: DareTuning } };

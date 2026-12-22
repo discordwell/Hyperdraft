@@ -17,7 +17,7 @@
 //   bars for each head, and Turnstile's cards for a door in the middle of a turn. A burst: Catch and Release's Hype for
 //   each thing let out. A calm: Laugh Track's Hype. A cut: Gaffer Tape's share. A held door: Late Checkout's price and
 //   its Block.
-// - Hype as a card reads it: Second Camera's twice.
+// - Hype as he gains it: Double or Nothing's twice, once he has enough. Hype as a card reads it: Second Camera's twice.
 //
 // Snack Bag, Clipboard, Sticky Note and Reading Glasses act through core's passives (content/relics.ts
 // `TROPHY_PASSIVES`): this family words them from those passives and states no worth for them, for the run policy weighs
@@ -205,6 +205,11 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
   padded: {
     text: (game) => `Each Loud of ${cageTuning(game).bigLoud} or more gives ${N.padded.times === 1 ? "as much" : `${timesSaid(N.padded.times)} as much`} Block.`,
     worth: () => N.padded.times * FIGHT.noise * FIGHT.big * BLOCK,
+  },
+  double: {
+    text: () => `At ${N.double.at} Hype or more, you gain ${timesSaid(N.double.times)} as much Hype.`,
+    // From the turn he holds that much on, a turn's Hype once more.
+    worth: () => hypeWorth((N.double.times - 1) * FIGHT.hype) * FIGHT.drawn,
   },
   whistle: {
     text: (game) => `Every card of Loud ${cageTuning(game).bigLoud} or more also puts up ${barsWord(N.whistle.bars)}.`,
@@ -464,6 +469,11 @@ const at: Points = {
     port.emit("trophies:late_checkout", paid);
     port.block(paid);
   },
+  // It names itself after the gain (`hyped`), which is told whole; a card's face says the doubled number too (now.ts).
+  hypeGiven: ({ s, ctx, n }) => (ctx.r.double && s.hype >= N.double.at ? n * N.double.times : n),
+  hyped: ({ s, port, ctx, n }) => {
+    if (ctx.r.double && s.hype - n >= N.double.at) port.emit("trophies:double", n - Math.floor(n / N.double.times));
+  },
   hypeRead: ({ ctx, hype }) => (ctx.r.second_camera ? hype * N.second_camera.times : hype),
 };
 
@@ -490,6 +500,8 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "catch_release":
     case "laugh_track":
       return `${name}: you gain ${n} Hype.`;
+    case "double":
+      return `${name}: ${n} Hype more.`;
     case "clicker":
     case "padded":
     case "hard_hat":

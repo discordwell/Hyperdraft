@@ -256,15 +256,13 @@ describe("a card's words under the trophies the run holds (TT-4)", () => {
   });
 
   // A3 r2 referee (G1, L52): the dare's clause took no trophies, so every dare face printed the base stakes for the whole
-  // run under Stunt Mat (forfeit halved), Prize Budget (2 more forfeit) and Double or Nothing (pay twice).
-  it("a dare face says the stakes the run's trophies set: half the forfeit, Prize Budget's price, twice the pay", () => {
+  // run under Stunt Mat (forfeit halved) and Prize Budget (2 more forfeit).
+  it("a dare face says the stakes the run's trophies set: half the forfeit, and Prize Budget's price", () => {
     const cases: readonly [KindKey, readonly string[], string][] = [
       ["last_to_leave", [], "Dare 7 health for 10 prize money: "],
       ["last_to_leave", ["stunt_mat"], "Dare 3 health for 10 prize money: "],
       ["last_to_leave", ["prize_budget"], "Dare 9 health for 10 prize money: "],
       ["last_to_leave", ["stunt_mat", "prize_budget"], "Dare 5 health for 10 prize money: "],
-      ["last_to_leave", ["double"], "Dare 7 health for 20 prize money: "],
-      ["triple_dog", ["double"], "Dare 7 health for 40 prize money: "],
     ];
     for (const [k, held, stakes] of cases) expect([k, held, under(k, held)]).toEqual([k, held, expect.stringContaining(stakes)]);
   });

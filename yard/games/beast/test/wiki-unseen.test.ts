@@ -283,6 +283,12 @@ const PLAYS: Readonly<Record<string, Play>> = {
   }),
   "trophy:poker_chip": trophy("poker_chip", (tr) => readOf(play(fight(["double_dare", "duck"], tr), "double_dare"))),
   "trophy:pleaser": trophy("pleaser", (tr) => readOf(play(fight(["last_to_leave", "duck"], tr), "last_to_leave"))),
+  "trophy:double": trophy("double", (tr) => {
+    const s = at(fight(["turn_it_up", "duck"], tr), (_es, c) => {
+      c.hype = 12;
+    });
+    return readOf(play(s, "turn_it_up"));
+  }),
   "trophy:whistle": trophy("whistle", (tr) => {
     const s = fight(["house", "duck"], tr);
     return readOf(play(s, "house", thingsOf(s)[2]!));

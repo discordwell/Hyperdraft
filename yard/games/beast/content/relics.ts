@@ -118,6 +118,12 @@ export const TROPHY_NUMBERS = {
    * (the trophies round): it let a burst's things out at three quarters of their nerve, and was the least wanted trophy of all.
    */
   padded: { times: 1 },
+  /**
+   * Double or Nothing: with `at` Hype or more, every Hype he gains counts this many times. 2026-12-22 (the trophies round):
+   * it paid a won dare twice, and half the runs met no dare by the end of Act 1 ("I never met a dare, so it felt like no
+   * prize").
+   */
+  double: { at: 10, times: 2 },
   /** Whistle: bars each card of the big noise's size puts up as its noise lands. */
   whistle: { bars: 3 },
   /**

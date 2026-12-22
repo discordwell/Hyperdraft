@@ -262,9 +262,9 @@ export type Points = {
    * Returns the bars. (A3 r1, P-build's report: the call in addBars is the integrator's.)
    */
   readonly barsPut?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number; /** They go up as a later turn starts. */ readonly later?: true }) => number;
-  /** The Hype he is given, before it is his (rules.ts `addHype`; `card` null at a turn's start or end): Superfan's better face. Returns the Hype. */
+  /** The Hype he is given, before it is his (rules.ts `addHype`; `card` null at a turn's start or end): Superfan's better face, Double or Nothing. Returns the Hype. */
   readonly hypeGiven?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number }) => number;
-  /** He gained `n` Hype, whatever gave it: The Front Row. */
+  /** He gained `n` Hype, whatever gave it: The Front Row, Double or Nothing's line. */
   readonly hyped?: (p: PointCtx & { readonly n: number }) => void;
   /** A dare was taken (its card's `dared`): Poker Chip. */
   readonly dared?: (p: PointCtx) => void;

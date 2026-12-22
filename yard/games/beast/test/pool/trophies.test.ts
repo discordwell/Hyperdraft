@@ -55,7 +55,7 @@ describe("P-trophies", () => {
 
 const SKELETON_KEYS = Object.keys(TROPHIES) as (keyof typeof TROPHIES)[];
 const relicOf = (k: TrophyKey) => game.content.relics[trophyId(k)];
-/** The twenty-two trophies on the cage's shared counts (A3 r2 adds Feedback Loop, 2026-12-22 The Padded Cage): the skeleton gives them to P-trophies, and core's passives act none of them. */
+/** The twenty-three trophies on the cage's shared counts (A3 r2 adds Feedback Loop, 2026-12-22 The Padded Cage and Double or Nothing): the skeleton gives them to P-trophies, and core's passives act none of them. */
 const SHARED = trophiesOf("P-trophies").filter((k) => TROPHY_PASSIVES[k] === undefined);
 const CORE = trophiesOf("P-trophies").filter((k) => TROPHY_PASSIVES[k] !== undefined);
 
@@ -63,7 +63,7 @@ describe("P-trophies: the relics", () => {
   it("holds every trophy key once, and only those (types.ts TROPHY_KEYS, the skeleton's)", () => {
     expect(RELICS.map((r) => r.id)).toEqual(TROPHY_KEYS.map(trophyId));
     expect([...TROPHY_KEYS].sort()).toEqual([...SKELETON_KEYS].sort());
-    expect(SHARED).toHaveLength(22);
+    expect(SHARED).toHaveLength(23);
     expect([...CORE].sort()).toEqual(["clipboard", "reading_glasses", "snack_bag", "sticky_note"]);
   });
 
@@ -202,6 +202,28 @@ describe("P-trophies: the rules, played on a fake room", () => {
     const r = room(["padded"]);
     applyCardEv(r.s, r.port, "loud", r.ctx.t.bigLoud - 1, null, r.ctx);
     expect([r.hero.block, told(r, "padded")]).toEqual([0, []]);
+  });
+
+  // 2026-12-22: the gain that brings him to 10 is plain, and every one after it counts twice until he spends under it.
+  it("Double or Nothing: with 10 Hype or more, what he gains counts twice; the gain that gets him there does not", () => {
+    const r = room(["double"], [MOTH], { s: { hype: 6 } });
+    const gain = (n: number): number => {
+      const before = r.s.hype;
+      applyCardEv(r.s, r.port, "hype", n, null, r.ctx);
+      return r.s.hype - before;
+    };
+    expect([gain(4), gain(4), gain(1)]).toEqual([4, 8, 2]);
+    expect(told(r, "double")).toEqual([4, 1]);
+    r.s.hype = TROPHY_NUMBERS.double.at - 1;
+    expect(gain(3)).toBe(3);
+  });
+
+  it("Double or Nothing: a gain a trophy gives counts twice too, and The Front Row reads the whole of it", () => {
+    const r = room(["double", "foam_finger"], [{ ...MOTH, fright: 7 }, { ...MOTH, fright: 7 }], { s: { hype: 20 } });
+    applyCardEv(r.s, r.port, "hypeBlock", 1, null, r.ctx);
+    applyCardEv(r.s, r.port, "scareLoose", 1, null, r.ctx);
+    applyCardEv(r.s, r.port, "loud", 0, null, r.ctx);
+    expect([r.s.hype, r.hero.block]).toEqual([20 + 2 * TROPHY_NUMBERS.foam_finger.hype, 2 * TROPHY_NUMBERS.foam_finger.hype]);
   });
 
   it("Second Camera: a card reads twice his Hype, spending reads what he has, and every aimed card is Loud 1 more", () => {
@@ -376,6 +398,7 @@ describe("P-trophies: words from data, and worth", () => {
     expect(word("echo_chamber")).toMatch(/^Half the big noise/);
     expect(word("whistle")).toContain(`Loud ${cageTuning(game).bigLoud} or more`);
     expect(word("padded")).toBe(`Each Loud of ${cageTuning(game).bigLoud} or more gives as much Block.`);
+    expect(word("double")).toBe("At 10 Hype or more, you gain twice as much Hype.");
     expect(word("tally_wall")).toContain(`${TROPHY_NUMBERS.tally_wall.block} Block for every ${TROPHY_NUMBERS.tally_wall.every} things you have shut in this run`);
     expect(word("prop_box")).toContain("for each kind of mark on it");
     // A3 r2 (judge-true-text, minor): Read is a choice at a Rest stop; the map has no Read stop.
@@ -388,6 +411,7 @@ describe("P-trophies: words from data, and worth", () => {
   it("tells each act in a line that names the trophy", () => {
     expect(cageLine("trophies:hard_hat", 4)).toBe("Hard Hat: you gain 4 Block.");
     expect(cageLine("trophies:whistle", 3)).toBe("Whistle: you put up 3 bars.");
+    expect(cageLine("trophies:double", 4)).toBe("Double or Nothing: 4 Hype more.");
     expect(cageLine("trophies:prop_box", 6, ["Hall Moth"])).toBe("Prop Box: Hall Moth takes 6 Fright more.");
     expect(cageLine("trophies:turnstile", 2)).toBe("Turnstile: you draw 2 cards.");
     expect(cageLine("trophies:night_vision", 6, ["Hall Moth"])).toBe("Night-Vision Camera: Hall Moth puts up 6 bars.");
