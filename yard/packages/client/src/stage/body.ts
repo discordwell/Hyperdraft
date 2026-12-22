@@ -187,7 +187,13 @@ export async function unpack(bin: ArrayBuffer): Promise<{ readonly head: Head; r
   });
   run(n, 1, (i, v) => void (mesh.hidden[i] = v / 15));
   for (let k = 0; k < 3; k++) run(n, 1, (i, v) => void (mesh.bone[i * 3 + k] = v));
-  for (let k = 0; k < 3; k++) run(n, 1, (i, v) => void (mesh.weight[i * 3 + k] = v / 50));
+  for (let k = 0; k < 3; k++) run(n, 1, (i, v) => void (mesh.weight[i * 3 + k] = v));
+  // They are packed as rounded fiftieths, three that may come to 49 or 51: a corner two hundredths short of whole is drawn
+  // that much nearer his feet than the one beside it, and a coat's hem comes out in teeth.
+  for (let i = 0; i < n * 3; i += 3) {
+    const all = mesh.weight[i]! + mesh.weight[i + 1]! + mesh.weight[i + 2]!;
+    for (let k = i; k < i + 3; k++) mesh.weight[k] = mesh.weight[k]! / all;
+  }
   let high = 0;
   for (let i = 0; i < t * 3; i++) {
     const v = high - (raw[o + i]! + raw[o + t * 3 + i]! * 256);
