@@ -51,7 +51,8 @@ def _lock(s, i, target):
 
 def _collect(s, i, target):
     j, r = C.find(s, target)
-    C.to_hand(s, i, C.take_off(s, j, r, r.parts[-1]))
+    p = C.take_off(s, j, r, r.parts[-1])
+    C.to_hand(s, j if "keeps_parts" in r.card.on else i, p)
 
 
 def _may_attack(s, i, target):
