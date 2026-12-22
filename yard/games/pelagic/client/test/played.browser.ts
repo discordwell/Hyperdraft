@@ -1,8 +1,8 @@
 // A fight from its first turn to the card it pays, all of it by a real mouse at 1728 by 934: a source laid and cards cast
 // by a drag onto the water or a foe, fish carried to their places, END TURN, and the reward's card taken; then a fight of
-// Act 2, whose stones are chosen first. A headless copy of the engine plays the same keys, and the page's observation is
+// Act 2, whose stones are chosen first. The sim's player plays on a headless copy of the engine, and the page's observation is
 // held to it after each. On a page served by `pnpm yard play --game pelagic --live --port 5301`, from yard/:
-//   node games/pelagic/client/test/played.browser.ts [--url http://127.0.0.1:5301/] [--shots DIR] [--frame encounter-…] [--turns 30]
+//   node games/pelagic/client/test/played.browser.ts [--url http://127.0.0.1:5301/] [--shots DIR] [--frame encounter-…] [--turns 30] [--fast]
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -11,12 +11,16 @@ import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { launch } from "../../../../packages/shell/gfx/browser.ts";
 import { perform, still } from "../../../../packages/shell/gfx/drive.ts";
 import { loadShellClient } from "../../../../packages/shell/node/load.ts";
-import type { ActionKey, GameClient } from "../../../../packages/shell/src/game.ts";
+import type { GameClient } from "../../../../packages/shell/src/game.ts";
 import type { FrameRecord, ShellHooks } from "../../../../packages/shell/src/page.ts";
-import type { Outcome, PgObs, PgState, Shape } from "../shape.tsx";
+import { enginePlayer } from "../../../../loops/player.ts";
+import { gameRefOf, loadGame, makeBot } from "../../../../packages/sim/src/index.ts";
+import type { PgState, Shape } from "../shape.tsx";
 
-const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, shots: { type: "string" }, frame: { type: "string", multiple: true }, turns: { type: "string", default: "30" } } });
-const { engine } = (await loadShellClient(readManifest("pelagic"))) as unknown as GameClient<Shape>;
+const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, shots: { type: "string" }, frame: { type: "string", multiple: true }, turns: { type: "string", default: "30" }, fast: { type: "boolean", default: false } } });
+const manifest = readManifest("pelagic");
+const { engine } = (await loadShellClient(manifest)) as unknown as GameClient<Shape>;
+const pack = await loadGame(gameRefOf(manifest));
 type Win = { __yard: ShellHooks };
 
 const browser = await launch();
@@ -44,75 +48,57 @@ function differs(a: unknown, b: unknown, at = ""): string {
   return at;
 }
 
-/** How a turn that ends so is liked: her health first, then the hunter's, then her fish. */
-const worth = (x: Outcome): number => 4 * x.after.hp - Object.values(x.after.foes).reduce((n, f) => n + f.hp, 0) - 2 * Object.values(x.after.followers).filter((f) => f.dies !== null).length + (x.after.hp <= 0 ? -1000 : 0);
-const outcome = (s: PgState): Outcome | null => engine.observe(s).turn?.outcome ?? null;
-
-/** The next key of her turn: the stones, then cards of one way at one foe, then each fish to its best place, then END TURN. */
-function nextKey(s: PgState, tried: Set<string>): ActionKey | null {
-  const obs = engine.observe(s) as PgObs;
-  const legal = engine.legal(obs).map((l) => l.key);
-  const stones = legal.find((k) => k.startsWith("mech:fall:stones:"));
-  if (stones !== undefined) return stones;
-  if (obs.screen.view === "reward") return legal.find((k) => k.startsWith("takeCard") || k.startsWith("takeRelic")) ?? legal[0] ?? null;
-  if (obs.screen.view !== "encounter") return null;
-  const t = obs.turn;
-  if (t === null) return legal[0] ?? null;
-  if (t.spend?.open === true) return t.end.key;
-  const plays = legal.filter((k) => k.startsWith("play:"));
+/** Whether a mouse can do it yet: a card with several ways at one target, a Rise, an Act and an ink cannot, and are taken by the page's hook and counted apart. */
+function byMouse(s: PgState, key: string): boolean {
+  if (/^order:\d+:r$/.test(key) || /^mech:fall:(act|ink):/.test(key)) return false;
+  if (!key.startsWith("play:")) return true;
   const at = (k: string): string => k.split(">")[0]!;
-  const one = plays.find((k) => !tried.has(k) && plays.filter((q) => at(q) === at(k)).length === 1);
-  if (one !== undefined) return one;
-  const now = outcome(s);
-  for (const [id, ways] of Object.entries(t.choices)) {
-    if (now === null || tried.has(`fish:${id}`)) continue;
-    tried.add(`fish:${id}`);
-    const best = ways.flatMap((c) => {
-      if (c.key === null || c.order.kind === "r") return [];
-      const r = engine.step(s, c.key);
-      const x = r.ok ? outcome(r.state) : null;
-      return x === null ? [] : [{ key: c.key, n: worth(x) }];
-    }).sort((a, b) => b.n - a.n)[0];
-    if (best !== undefined && best.n > worth(now)) return best.key;
-  }
-  return t.end.key;
+  const ways = engine.legal(engine.observe(s)).map((l) => l.key as string).filter((k) => at(k) === at(key));
+  const whole = ways.filter((k) => !k.includes(">young"));
+  const one = whole.length > 0 ? whole : ways;
+  return one.length === 1 && one[0] === key;
 }
 
 async function playFrom(name: string, start: PgState): Promise<void> {
   let s = start;
   await page.evaluate((x: unknown) => (window as unknown as Win).__yard.loadSave(x), s as unknown);
+  if (o.fast) await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("fast"));
   await still(page);
   await see(`${name}-opens`);
-  let tried = new Set<string>();
+  const player = enginePlayer(engine, pack, makeBot(pack, { bot: "greedy" }));
   const made: Record<string, number> = {};
-  for (let i = 0, turns = 0; i < 400 && turns < Number(o.turns); i++) {
-    const key = nextKey(s, tried);
-    if (key === null) break;
-    tried.add(key);
-    const r = engine.step(s, key);
-    if (!r.ok) { fault(name, key, "the copy refused", r); break; }
-    try {
-      const how = await perform(page, key);
-      await still(page);
-      const what = `${key.split(":").slice(0, key.startsWith("mech") ? 3 : 1).join(":")} by ${how}`;
-      made[what] = (made[what] ?? 0) + 1;
-    } catch (e) {
-      fault(name, key, (e as Error).message.split("\n")[0]);
-      await see(`${name}-fault`);
-      break;
+  let turns = 0;
+  for (let over = false; !over && turns < Number(o.turns); ) {
+    const keys = player.next(s);
+    if (keys.length === 0) break;
+    for (const key of keys) {
+      const r = engine.step(s, key);
+      if (!r.ok) { fault(name, key, "the copy refused", r); over = true; break; }
+      const hand = byMouse(s, key);
+      try {
+        const how = hand ? await perform(page, key) : "hook";
+        if (!hand) await page.evaluate((k) => (window as unknown as Win).__yard.act(k), key as string);
+        await still(page);
+        const what = `${key.split(":").slice(0, key.startsWith("mech") ? 3 : 1).join(":")} by ${how}`;
+        made[what] = (made[what] ?? 0) + 1;
+      } catch (e) {
+        fault(name, key, (e as Error).message.split("\n")[0]);
+        await see(`${name}-fault`);
+        over = true;
+        break;
+      }
+      s = r.state;
+      const copy = engine.observe(s);
+      const mine = await page.evaluate(() => (window as unknown as Win).__yard.observation());
+      if (JSON.stringify(mine) !== JSON.stringify(copy)) { fault(name, key, "the page and the copy differ", differs(mine, copy)); over = true; break; }
+      if (/^(endTurn|order|mech|take)/.test(key)) await see(`${name}-t${turns}-${key.slice(0, 30)}`);
+      if (key.startsWith("endTurn")) turns++;
+      // The fight won and its reward taken: the next page is the slope.
+      if (copy.screen.view !== "encounter" && copy.screen.view !== "reward") { over = true; break; }
     }
-    s = r.state;
-    const ends = key.startsWith("endTurn");
-    if (ends || key.startsWith("order") || key.startsWith("mech")) await see(`${name}-t${turns}-${key.slice(0, 30)}`);
-    if (ends) { turns++; tried = new Set(); }
-    const mine = await page.evaluate(() => (window as unknown as Win).__yard.observation());
-    const copy = engine.observe(s);
-    if (JSON.stringify(mine) !== JSON.stringify(copy)) { fault(name, key, "the page and the copy differ", differs(mine, copy)); await see(`${name}-differs`); break; }
-    const view = engine.observe(s).screen.view;
-    if (view !== "encounter" && view !== "reward") break;
   }
   await see(`${name}-ends`);
-  console.log(name, "ends at", engine.observe(s).screen.view, "health", engine.observe(s).run.hp, "made", made, "said by the page", await page.evaluate(() => (window as unknown as Win).__yard.errors()));
+  console.log(name, "ends after", turns, "turns at", engine.observe(s).screen.view, "health", engine.observe(s).run.hp, "made", made, "said by the page", await page.evaluate(() => (window as unknown as Win).__yard.errors()));
 }
 
 await page.goto(`${o.url}index.html?hooks=1`);
