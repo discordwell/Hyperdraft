@@ -103,12 +103,12 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(5), light(3), heavy(9)]] },
   // A way past guards that sting.
   "a1-long": { name: "The Long One", health: 38, how: "reach",
-    turns: [[grow(1)], [light(3, "sting"), light(2)], [heavy(8), light(2)], [light(4, "sting"), light(2)], [heavy(9), light(2)], [light(5, "sting"), light(3)]],
-    frenzy: [[light(5, "sting"), light(2), heavy(9)]] },
+    turns: [[grow(1)], [light(3, "sting"), light(2)], [heavy(8)], [light(4, "sting"), light(2)], [heavy(9), light(2)], [light(4, "sting"), light(2)]],
+    frenzy: [[light(4, "sting"), light(2), heavy(8)]] },
   // Eat the food before it does.
-  "a1-shark": { name: "Blue Shark", health: 46,
-    turns: [[grow(1)], [light(4), light(2)], [heavy(9)], [eat(3), light(3), light(2)], [heavy(9, "through")], [light(5), light(2)]],
-    frenzy: [[light(5), light(2), heavy(9)]] },
+  "a1-shark": { name: "Blue Shark", health: 42,
+    turns: [[grow(1)], [light(4), light(2)], [heavy(8)], [eat(3), light(3), light(2)], [heavy(9, "through")], [light(5), light(2)]],
+    frenzy: [[light(5), heavy(9)]] },
   // An answer to a full pack.
   "a1-biggest": { name: "Carmine's Biggest", health: 38, how: "reach",
     turns: [[grow(1)], [light(3), light(2)], [heavy(9)], [light(3), light(2)], [heavy(10), light(2)], [light(4), heavy(6)]],
@@ -128,8 +128,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(7), heavy(13, "gape")]] },
   // An answer to a pack that eats what you drop.
   "a2-first-cold": { name: "Cold Squid", health: 58, how: "reach",
-    turns: [[grow(1)], [light(4), light(2)], [heavy(9), light(2)], [light(5), light(3)], [heavy(10)]],
-    frenzy: [[light(5), light(2), heavy(10)]] },
+    turns: [[grow(1)], [light(4), light(2)], [heavy(9)], [light(5), light(2)], [heavy(10)]],
+    frenzy: [[light(5), light(2), heavy(9)]] },
   // Bodies with more than 2 toughness, and speed: it frenzies on turn 5.
   "a2-fangtooth": { name: "Fangtooth", health: 92,
     turns: [[grow(1)], [light(5), light(2)], [heavy(13)], [rake(2), light(6)]],
@@ -157,20 +157,20 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(7), heavy(10)]], grows: 2 },
   // An answer to a pack from the first turn.
   "a3-first-frozen": { name: "Frozen Squid", health: 98, how: "reach",
-    turns: [[grow(1)], [light(6)], [heavy(14)], [light(6), heavy(7)], [heavy(16)]],
+    turns: [[grow(1)], [light(6), light(2)], [heavy(14)], [light(6), heavy(7)], [heavy(16)]],
     frenzy: [[light(7), heavy(13)]], grows: 2 },
   // A finish before it has fed.
   "a3-unfed": { name: "The One That Hasn't Eaten", health: 150,
     turns: [[grow(1)], [light(8)], [heavy(17, "gape")], [eat(4), light(8)], [heavy(18, "gape")], [light(10)]],
     frenzy: [[light(9), heavy(14, "gape")]], grows: 2 },
   // Many guards, or thick ones.
-  "a3-spider": { name: "Long Legs", health: 130, how: "reach",
-    turns: [[grow(1)], [light(5), light(4)], [heavy(14)], [light(5), light(5)], [heavy(14, "through")], [light(5), light(5), light(3)]],
-    frenzy: [[light(5), light(5), heavy(8)]], grows: 2 },
+  "a3-spider": { name: "Long Legs", health: 120, how: "reach",
+    turns: [[grow(1)], [light(5), light(3)], [heavy(13)], [light(5), light(4)], [heavy(13, "through")], [light(5), light(4), light(2)]],
+    frenzy: [[light(5), light(4), heavy(7)]], grows: 2 },
   // A finish, twice.
-  "boss-3": { name: "Carmine", health: 150, how: "reach",
-    turns: [[grow(1)], [light(7)], [heavy(16)], [eat(3), light(7)], [heavy(18)], [light(8), heavy(9)]],
-    frenzy: [[light(8), heavy(11)]], grows: 2, second: { health: 90, each: 10 } },
+  "boss-3": { name: "Carmine", health: 130, how: "reach",
+    turns: [[grow(1)], [light(7)], [heavy(15)], [eat(3), light(6)], [heavy(17)], [light(7), heavy(8)]],
+    frenzy: [[light(7), heavy(10)]], grows: 2, second: { health: 70, each: 10 } },
 };
 
 // ---- as core holds them -----------------------------------------------------------------------------------------------
