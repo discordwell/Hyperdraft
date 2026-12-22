@@ -340,18 +340,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
   ],
-  "t:tell": [
+  "t:arrival": [
     {
       id: "stop-what-comes",
-      q: "Can I stop something that is already coming?",
-      a: "Not for good. Clear the room before it comes in, and it goes on ahead to wait with the act's boss. Lowering the noise is too late once the dark has heard you, and Brace the Door only puts it off a turn, once.",
+      q: "Can I stop what the noise wakes?",
+      a: "Yes, before it wakes: a Hush in the same Work can hold the noise under the mark, and it sleeps on. Once it is up, a Hush is too late. Brace the Door in that Work puts its first blow off a turn. What the winning Work wakes waits with the act's boss.",
       also: [
         "How do I stop what the noise woke?",
         "How do I stop a new monster coming in?",
         "How do I stop an arrival?",
         "Can I cancel an arrival?",
         "What if I win before it gets here?",
-        "Something stirs in the dark, can I stop it?",
+        "Can I keep it asleep?",
       ],
     },
   ],
