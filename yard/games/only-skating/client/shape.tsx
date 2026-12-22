@@ -155,7 +155,7 @@ export type Gods = DebtView;
 export type Seized = { readonly by: number; readonly card: string };
 
 /** Somebody of the undercity who turns up again on this page (trace.tsx); `card`: a card of hers it has, where it has one. */
-export type Trace = { readonly who: "worms" | "lost" | "bedtime" | "quiet"; readonly card?: CardFaceView };
+export type Trace = { readonly who: "worms" | "lost" | "inspector" | "bedtime" | "quiet"; readonly card?: CardFaceView };
 
 /** The pack's observation, untouched, with the turn priced, the run's gods and the seized tricks beside it, and who has turned up again. */
 export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly trace?: Trace };

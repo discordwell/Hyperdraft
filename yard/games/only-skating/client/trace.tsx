@@ -3,8 +3,9 @@
 //
 // - the worms, in Act 2's first Shop, among the customers;
 // - Lost Property, at Act 2's first Stash, with a card of her first deck in its mouth that she no longer has;
-// - Bedtime, at the Rest before Act 2's boss, which every road ends in: on a road that met no Shop, or no Stash, the worms
-//   or Lost Property wait there too;
+// - the Inspector, at that Stash;
+// - Bedtime, at the Rest before Act 2's boss, which every road ends in: on a road that met no Shop, or no Stash, whoever
+//   would have been there waits here;
 // - Quiet Please, among the Last Park's crowd as it asks what she came to do (crowd.tsx).
 
 import type { ReactNode } from "react";
@@ -25,10 +26,13 @@ type Who = Trace["who"];
 const BACK: Readonly<Record<Who, { readonly met: string; readonly quits?: PartKey; readonly figure: Figure; readonly tall: number; readonly says: string }>> = {
   worms: { met: "a1-under-robe", quits: "can_of_worms", figure: FIGURES.handful, tall: 0.17, says: "Just browsing" },
   lost: { met: "a1-under-hush", quits: "finders_keepers", figure: FIGURES.lost, tall: 0.3, says: "Yours?" },
+  inspector: { met: "a1-under-safety", quits: "stamp_of_approval", figure: FIGURES.inspector, tall: 0.42, says: "Not up to code" },
   bedtime: { met: "a1-under-safety", figure: FIGURES.bedtime, tall: 0.46, says: "You're late" },
   quiet: { met: "a1-under-hush", figure: FIGURES.quiet, tall: 0.5, says: "Shhh" },
 };
-const WHO: readonly Who[] = ["worms", "lost", "bedtime", "quiet"];
+const WHO: readonly Who[] = ["worms", "lost", "inspector", "bedtime", "quiet"];
+/** The kind of stop each of them turns up at in Act 2, the first of it she comes to. */
+const PLACE: Readonly<Record<Exclude<Who, "quiet">, "shop" | "stash" | "rest">> = { worms: "shop", lost: "stash", inspector: "stash", bedtime: "rest" };
 
 /** Which of them this run meets again; null for a run that never went down. */
 function whoOf(state: GameState): Who | null {
@@ -66,7 +70,7 @@ export function traceIn(g: Game, state: GameState, obs: Observation): Trace | nu
   const who = whoOf(state);
   if (who === null) return null;
   if (who === "quiet") return (mechOf(obs)?.line.crowd?.asks ?? null) === null ? null : { who };
-  if (obs.screen.view === "encounter" || !atFirst(obs, who === "worms" ? "shop" : who === "lost" ? "stash" : "rest")) return null;
+  if (obs.screen.view === "encounter" || !atFirst(obs, PLACE[who])) return null;
   const card = who === "lost" ? lostCard(g, state) : null;
   return card === null ? { who } : { who, card };
 }
