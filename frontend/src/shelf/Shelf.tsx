@@ -84,8 +84,9 @@ const emphasised = (text: string): ReactNode[] => text.split(/\*([^*]+)\*/g).map
 
 /* ─── The card games ─── */
 
-/** Columns that leave no row nearly empty, and how many of them a narrower window has. */
-const columns = (games: number) => ({ '--columns': games > 5 ? Math.ceil(games / 2) : Math.max(3, games), '--fewer': games > 4 ? 3 : 2 }) as CSSProperties;
+/** Columns that keep every number of games up to twelve on one screen of 1728 by 934, in two rows at most; and how many
+ * a narrower window has. */
+const columns = (games: number) => ({ '--columns': games < 6 ? Math.max(3, games) : Math.max(4, Math.ceil(games / 2)), '--fewer': games > 4 ? 3 : 2 }) as CSSProperties;
 
 function CardGames({ linked = false }: { linked?: boolean }) {
   const { boxes, older } = sorted();

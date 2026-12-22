@@ -23,6 +23,8 @@ from typing import Any, Callable, Iterable, Optional
 
 POKEMON, ITEM, SUPPORTER, STADIUM, TOOL, ENERGY = "pokemon", "item", "supporter", "stadium", "tool", "energy"
 BENCH, PRIZES, HAND = 5, 6, 7
+WEAKNESS, RESISTANCE = 2, 30  # an attack's damage to the Active: so many times as much, so much less
+POISON, BURN, CONFUSION = 10, 20, 30  # what a condition costs: between turns, or on tails when it attacks
 LOCKS = ("asleep", "paralyzed", "confused")  # one of these at a time
 _MASK = (1 << 64) - 1
 
@@ -371,9 +373,9 @@ class Game:
             if self.seats[me].boost and "ex" in to.tags:
                 amount += self.seats[me].boost
             if to.weak and to.weak == card.type:
-                amount *= 2
+                amount *= WEAKNESS
             if to.resist and to.resist == card.type:
-                amount -= 30
+                amount -= RESISTANCE
         elif "tera" in to.tags:
             return 0
         return max(0, amount)
@@ -632,7 +634,7 @@ def _pick_more(g: Game, seat: int, pick: Optional[str], got: tuple, pool: tuple,
     options = tuple(g.names(pool))
     count = f"{prompt} ({len(got) + 1} of {high})" if high > 1 else prompt
     g.ask(seat, kind, count, options, _pick_more, got, pool, low, high, kind, prompt, then, data, stop, where, more,
-          stop=stop if len(got) >= low else None, where=where, floor=floor, **dict(more))
+          stop=None if len(got) < low else stop if got else "None", where=where, floor=floor, **dict(more))
 
 
 # ---------------------------------------------------------------- the deal
@@ -643,7 +645,7 @@ def new_game(cards: dict[str, Card], decks: tuple[list[str], list[str]], seed: i
         g.shuffle(s.deck)
     caller = g.rand(2)
     g.beat("flip", heads=True, why="who chooses", seat=caller)
-    g.ask(caller, "first", "You won the coin flip.", ("first", "second"), _deal, where="words",
+    g.ask(caller, "first", "You won the coin flip. Who goes first can neither attack nor play a Supporter on that turn.", ("first", "second"), _deal, where="words",
           words=("Go first", "Go second"))
     return g
 
@@ -752,9 +754,9 @@ def checkup(g: Game) -> None:
             continue
         status = m.status
         if "poisoned" in status:
-            g.hurt(m, 10, "poison")
+            g.hurt(m, POISON, "poison")
         if "burned" in status:
-            g.hurt(m, 20, "burn")
+            g.hurt(m, BURN, "burn")
             if g.flip("burned"):
                 _recover(g, m, "burned")
         if "asleep" in status and g.flip("asleep"):
@@ -993,7 +995,7 @@ def do_attack(g: Game, me: int, index: int) -> None:
     g.struck, g.bounty = (), 0
     g.beat("attack", seat=me, on=m.id, name=attack.name)
     if "confused" in m.status and not g.flip("confused"):
-        g.hurt(m, 30, "recoil")
+        g.hurt(m, CONFUSION, "recoil")
         g.next((knockouts, ()), (_attacked, (me, m.id, True)))
         return
     g.next((attack.run or strike, (me, attack)), (knockouts, ()), (_attacked, (me, m.id, g.again)))

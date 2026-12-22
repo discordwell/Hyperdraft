@@ -99,6 +99,28 @@ describe('a match in the page', () => {
     await waitFor(() => expect(screen.queryByLabelText('Imp')).toBeNull());
   });
 
+  it('a card pulled before the last move has come back comes along once it has', async () => {
+    const answer = fetch;
+    let come = () => {};
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/move')) await new Promise<void>((ready) => { come = ready; });
+      return answer(url, init);
+    });
+    moved = page([step(1, board())], { moves: [move('rock-imp', { source: 'rock', targets: ['imp'] }), MOVES[2]] });
+    await sit();
+    under(screen.getByLabelText('Imp'));
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    point('pointerdown', screen.getByLabelText('Rock'), 10, 200);
+    point('pointermove', window, 50, 20);
+    await act(async () => come());
+    await waitFor(() => expect(screen.getByLabelText('Rock').dataset.held).toBe('drag'));
+    point('pointerup', window, 50, 20);
+    await act(async () => come());
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'rock-imp']));
+  });
+
   it('a card let go over nothing it can hit goes back, and nothing is sent', async () => {
     await sit();
     under(screen.getByLabelText('Rock'));
@@ -201,6 +223,19 @@ describe('a match in the page', () => {
     point('pointerdown', rock, 5, 5);
     point('pointerup', window, 5, 5);
     expect(await screen.findByText('Needs 3 mana')).toBeInTheDocument();
+  });
+
+  it('stands one Undo and one End turn, also when the board measures itself before it places them', async () => {
+    const { useLayoutEffect, useState } = await import('react');
+    const Late = () => {
+      const [ready, set] = useState(false);
+      useLayoutEffect(() => set(true), []);
+      return <div>{ready && <Small />}</div>;
+    };
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: Late });
+    await sit();
+    await act(() => new Promise((r) => setTimeout(r, 30)));
+    expect(screen.getAllByRole('button', { name: /Undo/ })).toHaveLength(1);
   });
 
   it('offers a move the board has nothing for, so that nobody is stuck', async () => {

@@ -173,7 +173,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     const { own } = holds;
     const known = own && (next.board.cards[own.id] ?? current?.board.cards[own.id])?.name;
     const card = own?.fresh ? READ : known ? KNOWN : 0.55;
-    const beat = (i: number) => (holds.beats[i] ? pace * (holds.beats[i]!.fresh ? READ : KNOWN) : beatMs(pace, count));
+    const beat = (i: number) => (holds.beats[i] ? pace * (holds.beats[i]!.fresh ? READ : KNOWN) : beatMs(pace, count) * (inside[i].beat.lasts ?? 1));
     const bare = next.source === null && next.placement === null && next.targets.length === 0;
     let ms: number;
     let then = () => setAnnounced(next.n);
@@ -222,7 +222,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const step = steps[at] ?? null;
   const coming = back === null && announced === shown + 1 ? steps[announced] ?? null : null;
   const beats = useMemo(() => (coming ? inside.slice(0, begun).map((b) => b.beat) : []), [coming, inside, begun]);
-  const shows = coming ? holds.beats[begun - 1] ?? holds.own : null;
+  const shows = coming ? holds.beats[begun - 1] ?? (beats.some((b) => b.down) ? null : holds.own) : null;
   const board = (coming && begun ? inside[begun - 1]?.board : null) ?? step?.board ?? null;
 
   return useMemo<Table<B>>(() => ({

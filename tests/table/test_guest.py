@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import random
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
@@ -253,3 +254,27 @@ def test_a_guest_can_have_its_own_line_weighed_beside_ours(game):
     assert len(ids) == 1 and "no such thing" in wrong
     said = think(chair, 4.0, [tuple(match.ahead(ids, chair.seat)["moves"])])
     assert said.count("YOUR LINE") == 1 and "WINS" in said
+
+
+def test_a_guest_is_not_asked_again_only_to_end_its_turn():
+    """Every other call of a small model in Hearthstone was nothing but "end" (2026-12-22)."""
+    match, rng = seat_two("hearthstone", 12), random.Random(2)
+    chair, ended = Seat(match, Guest(new_code())), 0
+    while match.ended is None:
+        if not chair.mine:
+            match.act(rng.choice(moves_of(match)).id, match.mover)
+            continue
+        played, _ = chair.make([rng.choice(moves_of(match)).label])
+        ended += len(played) == 2
+        assert not chair.mine or len(moves_of(match)) > 1
+    assert ended
+
+
+def test_a_match_saved_by_two_at_once_is_saved(tmp_path):
+    """A guest's move and the end of the bot's turn save the same match: one took the other's file away, and the
+    guest's call broke (2026-12-22)."""
+    match = seat_two("hearthstone", 3)
+    with ThreadPoolExecutor(8) as pool:
+        for done in [pool.submit(store.save, match, tmp_path, {"code": "BCDF-2345"}) for _ in range(400)]:
+            done.result()
+    assert store.load(store.match_of("BCDF-2345", tmp_path), tmp_path) is not None

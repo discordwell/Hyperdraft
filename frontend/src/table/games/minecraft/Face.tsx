@@ -17,9 +17,11 @@ export function Face({ card, size }: FaceProps<McCard>) {
         <div className="mc-card-art"><Picture of={card.name} /></div>
         {card.cost && <span className="mc-card-cost"><Bits of={card.cost} lack={lack} /></span>}
         {signs.length > 0 && <span className="mc-card-signs">{signs.map((k) => <Sign key={k} of={k} title={k} />)}</span>}
-        <span className="mc-card-name"><span>{card.name}</span></span>
-        {MOBS.has(card.kind) && <span className="mc-num" data-is="attack"><Sign of="sword" />{card.attack}</span>}
-        {card.health !== undefined && card.kind !== 'player' && <span className="mc-num" data-is="health"><Sign of="heart" />{card.health}</span>}
+        <span className="mc-card-name" data-long={card.name.length > 13 ? '' : undefined}><span>{card.name}</span></span>
+        <span className="mc-card-plate">
+          {MOBS.has(card.kind) && <span className="mc-num" data-is="attack"><Sign of="sword" />{card.attack}</span>}
+          {card.health !== undefined && card.kind !== 'player' && <span className="mc-num" data-is="health"><Sign of="heart" />{card.health}</span>}
+        </span>
       </div>
     </div>
   );

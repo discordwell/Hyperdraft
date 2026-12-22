@@ -2,9 +2,11 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { MagicFace } from '../../../magic';
 import { draft, type Settled } from './api';
-import { Colours, Stacks } from './piles';
+import { Cloth, Disc, PeopleDefs, Person } from '../car';
+import { Slices } from './piles';
 import type { PartProps } from './RunPage';
 import { Cards, fit, useCarried, useGlide, usePhone, useRoom } from './touch';
+import { Window, countOf } from './Window';
 
 export function Spoils({ run, does, show }: PartProps<Settled>) {
   const { name, cards } = run.spoils!;
@@ -26,7 +28,9 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
     <Cards className="dr-spoils" cards={run.cards}
       onTap={(n) => (cards.includes(n) ? setHeld((was) => (was === n ? null : n)) : 'read')}
       onDrop={(n, place) => { if (cards.includes(n)) setHeld(place === 'mine' ? n : null); }}>
-      <div ref={root} className="dr-spoils-in">
+      <div ref={root} className="dr-car dr-spoils-in">
+        <PeopleDefs />
+        <Sky run={run} held={held} name={phone ? null : name} />
         <h1>You beat {name}. One card of that deck is yours.</h1>
         <div ref={own} className="dr-spread" style={{ '--w': `${size.width}px`, '--across': size.across } as CSSProperties}>
           <div className="dr-pack-cards">
@@ -36,27 +40,33 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
           </div>
         </div>
         <Yours run={run} held={held} phone={phone}>
-          <button type="button" className="t-button" disabled={busy} onClick={() => void take(null)}>Take none</button>
-          <button type="button" className="t-button t-main dr-pass" disabled={!held || busy} onClick={() => void take(held)}>{held ? `Take ${held}` : 'Take one'}</button>
+          <button type="button" className="dr-go" data-small="" disabled={busy} onClick={() => void take(null)}><Disc /><span>Take none</span></button>
+          <button type="button" className="dr-go" disabled={!held || busy} onClick={() => void take(held)}><Disc green={held !== null && !busy} /><span>{held ? 'Take it' : 'Take one'}</span></button>
         </Yours>
       </div>
     </Cards>
   );
 }
 
-function Yours({ run, held, phone, children }: { run: Settled; held: string | null; phone: boolean; children: React.ReactNode }) {
-  const own = useRef<HTMLDivElement>(null);
-  const room = useRoom(own);
+/** Your deck, with the card you hold up and the one you carry over it. */
+function useYours(run: Settled, held: string | null) {
   const carried = useCarried();
   const over = carried?.over === 'mine' && carried.name !== held ? carried.name : null;
-  const names = [...run.deck.spells, ...(held && !run.deck.spells.includes(held) ? [held] : [])];
+  return { over, names: [...new Set([...run.deck.spells, ...(held ? [held] : [])])] };
+}
+
+function Sky({ run, held, name }: { run: Settled; held: string | null; name: string | null }) {
+  const { over, names } = useYours(run, held);
+  const count = countOf(over ? [...new Set([...names, over])] : names, run.cards);
+  return <><Cloth at={Object.values(count).join()} /><Window count={count} lit right={name && <span className="dr-bust"><Person name={name} /></span>} /></>;
+}
+
+function Yours({ run, held, phone, children }: { run: Settled; held: string | null; phone: boolean; children: React.ReactNode }) {
+  const { over, names } = useYours(run, held);
   return (
     <div className="dr-mine" data-drop="mine" data-over={over ? '' : undefined}>
-      <Colours names={names} cards={run.cards} more={over} />
-      <div ref={own} className="dr-mine-cards">
-        <Stacks names={names} cards={run.cards} fresh={held ? [held] : []} ghost={over} width={phone ? (room.w - 20) / 6 : Math.min(150, (room.w - 50) / 6)} height={room.h} />
-      </div>
-      <div className="dr-side">{children}</div>
+      <Slices names={names} cards={run.cards} fresh={held ? [held] : []} ghost={over} across={!phone} />
+      {children}
     </div>
   );
 }

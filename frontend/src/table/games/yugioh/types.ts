@@ -1,0 +1,114 @@
+/** The duel as `board()` in `src/table/games/yugioh.py` serves it. */
+import type { Board } from '../../types';
+
+export type Side = 'you' | 'foe';
+export type Kind = 'monster' | 'spell' | 'trap';
+
+export interface Card {
+  name: string;
+  /** Nobody at this seat may know what it is; `kind` is then "monster" or "back". */
+  hidden?: true;
+  kind: Kind | 'back';
+  sub: string;
+  text: string;
+  art: string;
+  /** The moments it answers. */
+  answers: string[];
+  yours: boolean;
+  used_up?: boolean;
+
+  level?: number;
+  attribute?: string;
+  race?: string;
+  atk?: number;
+  def?: number;
+  tributes?: number;
+  flips?: boolean;
+
+  /** A monster on the field. */
+  stands?: 'atk' | 'def' | 'set';
+  since?: number;
+  down?: boolean;
+  printed?: [number, number];
+  held_by?: string[];
+  charge?: number;
+  used?: boolean;
+  home?: Side | null;
+  ready?: boolean;
+  why_not?: string | null;
+
+  /** A spell or trap on the field. */
+  up?: boolean;
+  holds?: string | null;
+  count?: number;
+  live?: boolean;
+  let_pass?: [string, number][];
+  ruled_out?: string[];
+}
+
+export interface Half {
+  life: number;
+  hand: string[];
+  hand_size: number;
+  deck: number;
+  grave: string[];
+  banished: string[];
+  extra: string[] | number;
+  monsters: (string | null)[];
+  backs: (string | null)[];
+  field: string | null;
+  summoned: boolean;
+  guessed: boolean;
+  safe: boolean;
+  unhurt: boolean;
+}
+
+export interface Clash {
+  attack: number;
+  /** Null: the target lies face-down. */
+  against: number | null;
+  attacker_falls?: boolean;
+  target_falls?: boolean;
+  to_attacker?: number;
+  to_target?: number;
+}
+
+export interface Moment {
+  asked: Side | null;
+  kind: string;
+  by: Side;
+  cards?: string[];
+  target?: string | null;
+  clash?: Clash;
+  played?: string;
+  hits?: string[];
+}
+
+export interface Unseen {
+  name: string;
+  kind: Kind;
+  sub: string;
+  art: string;
+  text: string;
+  answers: string[];
+  left: number;
+  of: number;
+}
+
+export interface DuelBoard extends Board {
+  own_turn: number;
+  active: Side;
+  phase: 'main' | 'battle' | 'after';
+  you: Half & Record<string, unknown>;
+  foe: Half & Record<string, unknown>;
+  moment: Moment | null;
+  chain: { card: string; by: Side; targets: string[]; undone: boolean }[];
+  guess: { at: string[]; cost: number; done: boolean };
+  asks: { asked: Side; card: string | null; what: string; may?: boolean } | null;
+  clashes: Record<string, Record<string, Clash>>;
+  unseen: Unseen[];
+  cards: Record<string, Card & Record<string, unknown>>;
+}
+
+export const SIDES = ['foe', 'you'] as const;
+export const other = (side: Side): Side => (side === 'you' ? 'foe' : 'you');
