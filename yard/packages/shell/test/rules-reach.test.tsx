@@ -35,6 +35,15 @@ const BOXES = [at(1440, 900), at(844, 390)];
 const rules = (store: ReturnType<typeof stores>["with"], box: DesignBox, node: ReactNode) => tagsWith(render(store, createElement(BoxContext.Provider, { value: box }, node)), { "data-control": "rules" }).length;
 
 const was = (globalThis as { window?: unknown }).window;
+/** The whole app as the page draws it at one window's size. */
+const page = (store: ReturnType<typeof stores>["with"], w: number, h: number) => {
+  (globalThis as { window?: unknown }).window = { innerWidth: w, innerHeight: h, devicePixelRatio: 1, matchMedia: () => ({ matches: false }) };
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PartsContext.Provider, { value: { Stage: (_: StageProps) => null } }, createElement(App))));
+};
+const SIZES = [
+  [1440, 900],
+  [844, 390],
+] as const;
 afterEach(() => {
   (globalThis as { window?: unknown }).window = was;
 });
@@ -70,21 +79,46 @@ describe("the Rules control", () => {
   });
 
   it("stands on the new-run page, which has no run bar", () => {
-    for (const [w, h] of [
-      [1440, 900],
-      [844, 390],
-    ] as const) {
+    for (const [w, h] of SIZES) {
       const s = stores();
       s.with.send({ kind: "newRunPage" });
       s.without.send({ kind: "newRunPage" });
-      const page = (store: typeof s.with) => {
-        (globalThis as { window?: unknown }).window = { innerWidth: w, innerHeight: h, devicePixelRatio: 1, matchMedia: () => ({ matches: false }) };
-        return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PartsContext.Provider, { value: { Stage: (_: StageProps) => null } }, createElement(App))));
-      };
-      const withTerms = page(s.with);
+      const withTerms = page(s.with, w, h);
       expect(withTerms, `${w}x${h}`).toContain('data-region="new-run"');
       expect(tagsWith(withTerms, { "data-control": "rules" }), `${w}x${h}`).toHaveLength(1);
-      expect(tagsWith(page(s.without), { "data-control": "rules" })).toHaveLength(0);
+      expect(tagsWith(page(s.without, w, h), { "data-control": "rules" })).toHaveLength(0);
     }
+  });
+
+  // Regression (2026-12-22): a title a game draws itself had no way to its wiki at all, though the owner plans a run
+  // from it before he plays; it opened from the new-run page on. The shell's one stands on every title.
+  it("stands on a title that a game draws itself, which gives none of its own", () => {
+    const Title = () => createElement("div", { "data-region": "own-title" }, "PLAY");
+    for (const [w, h] of SIZES) {
+      const store = testStore({ game: { ...tiny, words: { ...tiny.words, terms: TERMS }, views: { ...tiny.views, title: Title } } }).store;
+      const drawn = page(store, w, h);
+      expect(drawn, `${w}x${h}`).toContain('data-region="own-title"');
+      expect(tagsWith(drawn, { "data-control": "rules" }), `${w}x${h}`).toHaveLength(1);
+    }
+  });
+});
+
+describe("the way to the page a run is planned from", () => {
+  it("stands on the title and the new-run page of a game that has the page, with or without terms of its own", () => {
+    for (const [w, h] of SIZES)
+      for (const words of [{ ...tiny.words, terms: TERMS }, tiny.words]) {
+        const planned = testStore({ planned: true, game: { ...tiny, words } }).store;
+        const none = testStore({ game: { ...tiny, words } }).store;
+        for (const turn of [false, true]) {
+          if (turn) for (const s of [planned, none]) s.send({ kind: "newRunPage" });
+          expect(tagsWith(page(planned, w, h), { "data-control": "plan" }), `${w}x${h}`).toHaveLength(1);
+          expect(tagsWith(page(none, w, h), { "data-control": "plan" }), `${w}x${h}`).toHaveLength(0);
+        }
+      }
+  });
+
+  it("does not stand on the ending, where a run is over", () => {
+    const planned = testStore({ planned: true }).store;
+    for (const box of BOXES) expect(tagsWith(render(planned, createElement(BoxContext.Provider, { value: box }, createElement(PageRules))), { "data-control": "plan" })).toHaveLength(0);
   });
 });

@@ -10,7 +10,7 @@
 
 import type { CardFaceView, EncounterView, EnemyView, IntentView, MovesView, Observation, Op, PartView, RunState, Statuses } from "../../../packages/core/src/index.ts";
 import { actionDef, enemyMaxHp, gameForRun } from "../../../packages/core/src/index.ts";
-import { CLASS } from "../../../packages/shell/src/stage/director.ts";
+import { CLASS } from "../../../packages/shell/src/stage/classes.ts";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { NAME_PX } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { LIMITS, SIZE_GRID } from "../../../harness/targets.ts";
