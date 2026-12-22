@@ -9,6 +9,8 @@
 // of the cards there; the worth is the run policy's own, the one it takes, buys and removes cards by. Either way a starter
 // that drags the deck down is a gain to lose and a chosen card a loss, and a card that came in for good is the same sum
 // the other way round.
+//
+// It is the search's to charge: a module that counts such a card in its own `value` or `wonValue` has it charged twice.
 
 import type { CardInstance, EncSim, Game, Sym } from "@yard/core";
 import { SYMBOLS, modulesOf } from "@yard/core";
