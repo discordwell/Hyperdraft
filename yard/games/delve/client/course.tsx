@@ -234,8 +234,9 @@ function Aimed(props: { readonly cell: Rect; readonly held: Spot; readonly at: n
       // Its name is the lay's ("Lay Pick on block 2"), as its aria-label: no hidden words inside it, which the screen
       // checks read as words cut inside a control (T7 integrator, 2026-12-09).
       <span style={{ display: "contents" }} onPointerOver={(e) => e.pointerType === "mouse" && props.over(h.key)} onPointerOut={() => props.over(null)}>
-        {/* Over a laid card it says how that one makes room, and which goes back to the hand. */}
-        <ActionButton actionKey={h.key} tip={h.back === undefined ? undefined : tip} style={{ ...style, border: "var(--stroke-heavy) solid var(--focus)" }}>
+        {/* Over a laid card it says how that one makes room, and which goes back to the hand. It comes up as the card is
+            picked and takes it at once (index.tsx `settleMs`). */}
+        <ActionButton actionKey={h.key} tip={h.back === undefined ? undefined : tip} attrs={{ "data-at-once": "" }} style={{ ...style, border: "var(--stroke-heavy) solid var(--focus)" }}>
           <span />
         </ActionButton>
       </span>
@@ -555,8 +556,12 @@ function BuiltNow(props: { readonly laid: Laid; readonly done: DoneTo; readonly 
   );
 }
 
-/** The forecast over a block: the tier its last fire is at, as the metal's block and a number, and ×N past one fire. */
-function FireMarkView(props: { readonly at: number; readonly mark: { readonly tier: number; readonly times: number; readonly first?: number }; readonly grows: Grows; readonly pl: Place }) {
+/**
+ * The forecast over a block: the tier its last fire is at, as the metal's block and a number, and ×N past one fire. On a
+ * phone the ×N stands with no glyph before it: a block there is a finger wide. Regression (2026-12-22): in the last
+ * fight at 750 by 340 the mark of a card that fires twice ran on under the next block's.
+ */
+function FireMarkView(props: { readonly phone: boolean; readonly at: number; readonly mark: { readonly tier: number; readonly times: number; readonly first?: number }; readonly grows: Grows; readonly pl: Place }) {
   const m = props.mark;
   const words = fireWords({ ...m, uid: 0 }, props.grows);
   const tip = useTip(words);
@@ -568,7 +573,7 @@ function FireMarkView(props: { readonly at: number; readonly mark: { readonly ti
       <span data-value-of={VALUE.fireTier(props.at)}>{m.tier}</span>
       {m.times > 1 && (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-          <Glyph name="twice" size={18} />
+          {!props.phone && <Glyph name="twice" size={18} />}
           <span data-value-of={VALUE.fireTimes(props.at)}>{`×${m.times}`}</span>
         </span>
       )}
@@ -719,9 +724,9 @@ const IDLE_SAID_PX = 13;
  * one fire), the chip that says nothing changes, and the face's own marks (what the card there digs and what its noise
  * wakes, or the seam's ore).
  */
-export function rowMarksWidth(mark: FireMark | undefined, idle: string | null, face: { readonly dig: number | null; readonly ore: number; readonly taken?: number } | null, wall: Pick<WallAfter, "health" | "back"> | null = null, scale: Scale | null = null, notes: readonly MarkNote[] = NO_NOTES, chips: readonly { readonly mark: string }[] = []): number {
+export function rowMarksWidth(mark: FireMark | undefined, idle: string | null, face: { readonly dig: number | null; readonly ore: number; readonly taken?: number } | null, wall: Pick<WallAfter, "health" | "back"> | null = null, scale: Scale | null = null, notes: readonly MarkNote[] = NO_NOTES, chips: readonly { readonly mark: string }[] = [], phone = false): number {
   const items: number[] = notes.map((x) => chipWidth(0.7, (x.lead === undefined ? 0 : 1) + String(x.n ?? "").length));
-  if (mark !== undefined) items.push(18 + 4 + String(mark.tier).length * digit(20) + (mark.times > 1 ? 4 + 18 + 1 + (1 + String(mark.times).length) * digit(20) : 0));
+  if (mark !== undefined) items.push(18 + 4 + String(mark.tier).length * digit(20) + (mark.times > 1 ? 4 + (phone ? 0 : 18 + 1) + (1 + String(mark.times).length) * digit(20) : 0));
   if (idle !== null) items.push(chipWidth(0.7, 0) + (idle === "" ? 0 : nameWidth(idle, IDLE_SAID_PX)));
   // A road's count: its glyph and its number, and a Fold or Temper that does not count wears the idle mark too.
   if (scale !== null) items.push(chipWidth(0.7, String(scale.count).length) + ("counts" in scale && !scale.counts ? 14 + 2 * 0.7 : 0));
@@ -1176,7 +1181,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     const why = idle.find((x) => x.at === at);
     const wall = walls.get(at) ?? null;
     const sc = scaled.get(at) ?? null;
-    return rowMarksWidth(marks.get(at), why === undefined ? null : idleSaid(why, dataOf(why.uid), phone), face?.at === at ? { dig: dig?.took ?? null, ore: course.seam.ore, taken: digs } : seamOver?.at === at ? { dig: null, ore: course.seam.ore, taken: digs } : null, wall, sc?.scale ?? null, notes.get(at), empties.get(at)) + (wornAt.has(at) ? wornWidth(wornAt.get(at)!) + MARKS_GAP : 0) + (crawlers.has(at) ? crawlerWidth(l.course) + MARKS_GAP : 0);
+    return rowMarksWidth(marks.get(at), why === undefined ? null : idleSaid(why, dataOf(why.uid), phone), face?.at === at ? { dig: dig?.took ?? null, ore: course.seam.ore, taken: digs } : seamOver?.at === at ? { dig: null, ore: course.seam.ore, taken: digs } : null, wall, sc?.scale ?? null, notes.get(at), empties.get(at), phone) + (wornAt.has(at) ? wornWidth(wornAt.get(at)!) + MARKS_GAP : 0) + (crawlers.has(at) ? crawlerWidth(l.course) + MARKS_GAP : 0);
   };
   const heads = headsOver(course);
   const did = stillDone(m), done = doneTo(did, wallsHit(m), wallsThrew(m));
@@ -1237,7 +1242,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
         return (
           <RowMarks key={`marks-${at}`} at={at} len={course.len} l={l} beside={heads.has(at)} scale={printed ? 1 : (phoneRows?.get(at)?.scale ?? rowMarksScale(width, l.course))} {...(printed || phoneRows?.get(at) === undefined ? {} : { side: phoneRows.get(at)!.side })}>
             {wornAt.has(at) && <SignTag sign={wornAt.get(at)!.sign} n={wornAt.get(at)!.n} phone />}
-            {mark !== undefined && <FireMarkView at={at} mark={mark} grows={growsBy(mark)} pl={course.place} />}
+            {mark !== undefined && <FireMarkView phone={phone} at={at} mark={mark} grows={growsBy(mark)} pl={course.place} />}
             {why !== undefined && <IdleChip idle={why} data={dataOf(why.uid)} phone={phone} />}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}
             {(notes.get(at) ?? NO_NOTES).map((x) => (

@@ -178,6 +178,12 @@ const HERO_PLATE_W = 214;
 /** How far Wren's figure reaches in front of her feet, as a share of her height: the voxel idle's alpha box (0.293). */
 const HERO_FRONT = 0.3;
 const FOE_PLATE_W = 214;
+/**
+ * The widest plate of a hard fight's foe or a boss, whose line holds what no other's does at once: his Rise, his Cracks,
+ * a sign with a number and what the row as laid leaves of him. Regression (a fresh player, 2026-12-22): on the common plate
+ * the Mason's line, at 1728 by 934, was drawn at half the size of the others' and could not be read.
+ */
+const HEAVY_PLATE_W = 300;
 const FOE_GAP = 12;
 /** The widest place a foe stands in, and how much wider than its place a foe's figure may stand. */
 const FOE_SLOT_MAX = 400;
@@ -353,7 +359,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const captionEnd = heroX + heroH * figureAspect("hero") / 2 + 216;
   const from = most > 3 ? rowStart : Math.max(rowStart, captionEnd);
   const slot = Math.min(FOE_SLOT_MAX, (to - from) / most);
-  const plateW = Math.min(FOE_PLATE_W, slot - FOE_GAP);
+  const plateW = (i: number): number => Math.min(shapes.heavy?.[i] === true ? HEAVY_PLATE_W : FOE_PLATE_W, slot - FOE_GAP);
   const first = from + (to - from - k * slot) / 2 + slot / 2;
   const foeH = Math.min(280, room * 0.68);
   const fits = (full: number, room: number, aspect: number | undefined): number => Math.round(Math.min(full, (room * FOE_SPREAD) / Math.max(0.1, aspect ?? 1)));
@@ -367,7 +373,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     return t === undefined ? foeH : Math.min(tallest, heroH * t);
   };
   const hero = place(HERO, heroX, heroH, HERO_PLATE_W);
-  const figures = [{ ...hero, plate: { ...hero.plate, x: heroPlate.x } }, ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(full(i), shapes.heavy?.[i] === true ? slot : common, shapes.foes?.[i]), plateW))];
+  const figures = [{ ...hero, plate: { ...hero.plate, x: heroPlate.x } }, ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(full(i), shapes.heavy?.[i] === true ? slot : common, shapes.foes?.[i]), plateW(i)))];
   // Each arrival told stands inside the rim, wholly in the window: the first at the window's edge, each later one a step
   // toward the light, all of them narrower the more there are (T7 r1 fixer, 2026-12-09, the verifier's finding 3: sized
   // to twice the rim and centred on it, a told wolf stood half off the window and over the last foe). Each stands short
