@@ -98,7 +98,7 @@ export const PHONE_SCENE_SHARES = [PHONE_PICTURE, 0.5, 0.42, 0.34] as const;
 
 /** The least a scene's window is wide for its lines and what goes on from them to share a row, and the room each side of the lines keeps for the latter. */
 const ONE_ROW = 1300;
-const ROW_SIDE = 190;
+const ROW_SIDE = 150;
 
 /** The lines' room a scene keeps on every page, in caption rows, so its picture stands still from page to page. */
 export const SCENE_ROWS = 2;

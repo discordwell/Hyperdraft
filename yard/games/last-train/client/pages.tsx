@@ -896,18 +896,9 @@ export function route(m: Model): Route {
   }
 }
 
-/**
- * The painted picture a scene without one of its own is shown over, by the scene's key: the cab for a scene its crew
- * play in it (story 6.2: an act opens in the cab, the chart pinned up), the Devil riding up beside the engine for each
- * scene he rides up in, and Act 3's opening as it was painted. Any other scene is shown over its act's painted place.
- */
+/** The painted pictures that go by another name than their scene's: the cab, where the first switch is played, and Act 3's opening. */
 const SCENE_PICTURES: Readonly<Record<string, string>> = {
   "a1-switch": "panel/home_cab",
-  "a1-mid": "panel/devil_rides_up",
-  "a1-late": "panel/home_cab",
-  "a1-close": "panel/devil_rides_up",
-  "a2-open": "panel/home_cab",
-  "a2-mid": "panel/devil_rides_up",
   "a3-open": "panel/act3_open",
 };
 

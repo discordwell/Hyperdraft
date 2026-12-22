@@ -614,7 +614,7 @@ export const art: GameArt = {
       repaint: { from: "intro_road.r1.png", change: "the last light on the rim and the glow in the smoke are a cold blue and violet, with no pink, rose or magenta anywhere; nothing else changes" },
     },
     // The intro's second picture (story 8.1, a1-intro: "the Devil's desk at the foot of the road"), where he takes her
-    // name (T7 r1 p1, looker-rules 2, 2026-12-15). No picture yet.
+    // name (T7 r1 p1, looker-rules 2, 2026-12-15).
     devil_desk: {
       act: 1,
       scene:
@@ -637,15 +637,14 @@ export const art: GameArt = {
       ],
       repaint: { from: "devil_rides_up.r1.png", change: "the sky low down along the horizon and the smoke are a cold blue and violet, with no pink, rose or magenta anywhere; nothing else changes" },
     },
-    // Act 1's close, *Till the Cows Come Home* (story 8.2): the seam's picture (`scene/a1-close`). No picture yet.
+    // Act 1's close, *Till the Cows Come Home* (story 8.2): the seam's picture (`scene/a1-close`).
     a1_close: {
       act: 1,
       scene:
         "Side-on at night, a long slate-blue steam locomotive with raspberry-pink driving wheels and its train of cars runs toward screen-left across pale dust and grey-green dead grass, under a deep violet sky that pales to a cold blue along the horizon. A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate. An old brown ox with long horns and a broken half of a wooden yoke on his neck stands on the flat last car, looking back. Far behind them, at the right of the picture, a rival black locomotive lies on its side in a gully, the big hook of its crane car hanging empty. Beside the footplate a very tall gentleman rides a huge charcoal horse at a gallop toward screen-left, in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat, speaking down to the cow. Far ahead, at the left of the picture, the sky over the horizon glows blue-white with distant furnaces.",
       cast: [CAST.daisy, CAST.devil, CAST.engine, CAST.buck],
     },
-    // Act 2's close, *Shift's Over* (story 8.3): the first picture of him in his new black coat (LN279, finding 2). No
-    // picture yet.
+    // Act 2's close, *Shift's Over* (story 8.3): the first picture of him in his new black coat (LN279, finding 2).
     a2_close: {
       act: 2,
       scene:

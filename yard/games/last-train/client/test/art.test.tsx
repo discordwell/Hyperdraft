@@ -325,25 +325,6 @@ describe("the stand-ins", () => {
     expect(coloursIn(art.standIn("car_coal_shovel")(STAND_IN_BOX))).toContain(PAINT[paint].toUpperCase());
   });
 
-  // Regression (G1 r1, art.screens): the intro's second picture, unpainted, stood in as a flat desk on a flat ground
-  // drawn in code, and every new run's second screen held 2.09 to 2.23 hues, under the style's own scenes' least 2.40.
-  it("stands in for the Devil's desk with the style's own painted place, Devil, Daisy and herd, each held whole in the drawing", () => {
-    expect(art.picture("panel/devil_desk")).toBeNull();
-    const svg = art.standIn("panel/devil_desk")({ w: 1000, h: 560 });
-    const held = [...svg.matchAll(/<image href="data:image\/webp;base64,([A-Za-z0-9+/=]+)"/g)].map((m) => Buffer.from(m[1]!, "base64"));
-    const files = ["bg.low_country.line", "char.herd.idle", "char.villain.idle", "char.player.idle"].map((f) => readFileSync(join(FINALS_DIR, `${f}.webp`)));
-    // the plate first, then the herd behind, the Devil, and Daisy in front of his desk
-    expect(held.map((b) => files.findIndex((f) => f.equals(b)))).toEqual([0, 1, 2, 3]);
-    // nothing loaded from outside the drawing, every drawn ink the skin's
-    expect(svg).not.toMatch(/href="(?!data:)/);
-    expect(coloursIn(svg).filter((c) => !ALL_INKS.has(c))).toEqual([]);
-    // Daisy faces the Devil across the desk: she stands right of him, both on the ground under the rail
-    const xs = [...svg.matchAll(/<image href="data:[^"]+" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => ({ x: Number(m[1]), w: Number(m[3]), y: Number(m[2]), h: Number(m[4]) }));
-    const [, , devil, daisy] = xs;
-    expect(daisy!.x + daisy!.w / 2).toBeGreaterThan(devil!.x + devil!.w / 2);
-    expect(art.standIn("panel/devil_desk")({ w: 1000, h: 560 })).toBe(svg);
-  });
-
   it("puts each act's place's rail on row 0.39 of its stand-in", () => {
     const svg = art.standIn("bg/steerworks/flats")({ w: 1000, h: 1000 });
     expect(svg).toContain("M0 394H1000");
