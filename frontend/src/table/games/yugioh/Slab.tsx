@@ -31,17 +31,17 @@ export function Stone({ of, children, className = '', still = false }: { of: Sol
 export const useSolid = (block: Block): Solid => solid(useCourt(), block);
 
 /** A small slab with a number or signs on it. */
-export function Chip({ children, tone, className = '', style }: { children: ReactNode; tone?: 'attack' | 'guard' | 'plain'; className?: string; style?: CSSProperties }) {
-  return <span className={`yg-chip ${className}`} data-tone={tone} style={style}>{children}</span>;
+export function Chip({ children, tone, solid: full, className = '', title }: { children: ReactNode; tone?: 'attack' | 'guard' | 'plain'; solid?: boolean; className?: string; title?: string }) {
+  return <span className={`yg-chip ${className}`} data-tone={tone} data-solid={full ? '' : undefined} title={title}>{children}</span>;
 }
 
-/** The number a monster stands by: red with a blade while it can strike, blue with a shield while it guards. */
+/** The number a monster stands by: with a blade while it stands to strike, solid red while it still can this turn; with a shield while it guards. */
 export function Strength({ id, card }: { id: string; card: Card }) {
   const atk = card.stands === 'atk';
   const now = atk ? card.atk : card.def, printed = card.printed?.[atk ? 0 : 1];
   const way = typeof now === 'number' && printed !== undefined && now !== printed ? (now > printed ? 'up' : 'down') : null;
   return (
-    <Chip tone={atk ? 'attack' : 'guard'} className="yg-strength">
+    <Chip tone={atk ? 'attack' : 'guard'} solid={atk && card.ready} className="yg-strength">
       <Sign name={atk ? 'blade' : 'shield'} />
       {card.hidden ? <b>?</b> : <Stat of={`${id}.${atk ? 'atk' : 'def'}`} label={atk ? 'ATK' : 'DEF'} />}
       {way && <Sign name={way} className="yg-way" data-way={way} />}

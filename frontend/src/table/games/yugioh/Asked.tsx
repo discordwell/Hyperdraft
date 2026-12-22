@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Controls, MoveButton, Thing, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Face } from './Face';
+import { NOBODY } from './Field';
+import { flat } from './layout';
 import { useCourt } from './Slab';
 import { Sign } from './signs';
 import type { DuelBoard, Moment } from './types';
@@ -68,14 +70,18 @@ export function Question({ answers }: { answers: string[] }) {
   );
 }
 
-const WHAT: Record<string, string> = {
-  discard: 'Discard a card', limit: 'Six cards are the most you may keep: discard one', take: 'Take a card', summon: 'Summon one', destroy: 'Destroy which?', banish: 'Banish which?',
-  'send back': 'Send back which?', 'turn down': 'Turn which face-down?', tribute: 'Give up which?', 'banish both': 'Banish them both?', grow: 'Which grows?', steal: 'What do they lose?',
+/** What a card may ask you to pick for: the question, and the word on the button that gives the answer pointed out. */
+export const ASKS: Record<string, [question: string, does: string]> = {
+  discard: ['Discard a card', 'Discard it'], limit: ['Six cards are the most you may keep: discard one', 'Discard it'], take: ['Take a card', 'Take it'], summon: ['Summon one', 'Summon it'],
+  destroy: ['Destroy which?', 'Destroy it'], banish: ['Banish which?', 'Banish it'], 'send back': ['Send back which?', 'Send it back'], 'turn down': ['Turn which face-down?', 'Turn it down'],
+  tribute: ['Give up which?', 'Give it up'], 'banish both': ['Banish them both?', 'Banish both'], grow: ['Which grows?', 'Grow it'], steal: ['What do they lose?', 'Take it'],
+  lay: ['Lay which card face-down?', 'Lay it down'], hero: ['Take a HERO, or destroy which?', 'Take it'],
 };
 
 /** Cards that lie nowhere on the table, held out to be picked from: out of a deck, a graveyard, the extra deck. */
 export function Tray() {
   const { board, table, asked, hold, sent, card, ways } = usePlay<DuelBoard>();
+  const court = useCourt(), river = flat(court, court.back('you', 0, NOBODY, true))[0][1];
   const [aside, setAside] = useState(false);
   const { moves } = table;
   const shown = (id: string) => (['you', 'foe'] as const).some((s) => board[s].monsters.includes(id) || board[s].backs.includes(id) || board[s].hand.includes(id));
@@ -92,10 +98,13 @@ export function Tray() {
     <>
       {away.filter((id) => !wanted.includes(id)).map((id) => <Thing key={id} id={id} className="yg-buried" aria-hidden />)}
       {wanted.length > 0 && (
-        <div className="yg-tray" data-aside={aside ? '' : undefined}>
+        <div className="yg-tray" data-held={hold?.source ? '' : undefined} data-aside={aside ? '' : undefined} style={{ '--yg-room': court.phone && !hold?.source ? 'var(--yg-line)' : `${river}px` } as CSSProperties}>
           <div className="yg-tray-head">
-            <strong>{by?.name}</strong><span>{asks ? WHAT[asks.what] ?? '' : 'Choose a card'}</span>
-            <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>
+            <strong>{by?.name}</strong>{asks && <span>{ASKS[asks.what]?.[0] ?? ''}</span>}
+            <span className="yg-tray-ways">
+              <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>
+              {none && <MoveButton move={none}>None</MoveButton>}
+            </span>
           </div>
           <div className="yg-tray-cards">
             {groups.map((g) => (
@@ -107,8 +116,7 @@ export function Tray() {
           </div>
         </div>
       )}
-      {asks && !wanted.length && !sent && <p className="yg-says yg-asks"><b>{by?.name}</b> {WHAT[asks.what] ?? ''}{none && <MoveButton move={none}>{asks.what === 'banish both' ? 'Neither' : 'None'}</MoveButton>}</p>}
-      {asks && wanted.length > 0 && none && <MoveButton move={none} className="yg-none">None</MoveButton>}
+      {asks && !wanted.length && !sent && <p className="yg-says yg-asks" data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined}><b>{by?.name}</b> {ASKS[asks.what]?.[0] ?? ''}{none && <MoveButton move={none}>{asks.what === 'banish both' ? 'Neither' : 'None'}</MoveButton>}</p>}
     </>
   );
 }

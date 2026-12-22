@@ -88,7 +88,8 @@ def spot(place: str, whose: tuple[str, str]) -> str:
 
 
 def _changes(w: C.World, after: C.World, me: int, aim: Optional[str] = None) -> str:
-    """What an act did to health, in numbers, for ``me`` to read: what it was aimed at, then the other side, then your own."""
+    """What an act did to health, in numbers, for ``me`` to read: what it was aimed at, then the other side, then your own.
+    A semicolon stands between two of them: names have commas in them (Glissa, the Traitor)."""
     out = []
     for p in w.pieces.values():
         now = after.pieces.get(p.id)
@@ -108,7 +109,7 @@ def _changes(w: C.World, after: C.World, me: int, aim: Optional[str] = None) -> 
             out.append((4 if mine else 2, f"{'your' if mine else 'their'} oil {a.oil} → {b.oil}"))
     if after.over is not None:
         out.append((5, "you win" if after.over == me else "nobody wins" if after.over == 2 else "they win"))
-    said = ", ".join(words for _, words in sorted(out, key=lambda x: x[0]))
+    said = "; ".join(words for _, words in sorted(out, key=lambda x: x[0]))
     return f" ({said})" if said else ""
 
 

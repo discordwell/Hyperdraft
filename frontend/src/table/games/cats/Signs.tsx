@@ -1,13 +1,14 @@
 /**
  * The numbers of the room, each kind with a form of its own: brass on a collar is how strong a cat is, white on blue
- * enamel is points, a crimson ticket is what a move would bring, and green is sick.
+ * enamel is points, a ticket is what a move would bring: green when that is good for you, red when it is not. A sick
+ * bowl's enamel turns the colour of moss.
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { usePlay } from '../../kit';
-import { Drawing, Num } from './Drawn';
+import { betAt, betOf, between, brings, rivalsSay, signed, usually, wayOf, type Rival, type Span } from './bets';
+import { Drawing, Head, Num } from './Drawn';
+import type { Area } from './layout';
 import type { CatsBoard, PlaceName, Who } from './types';
-
-export const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 /** A collar tag. `won` puts it into a show rosette. */
 export function Tag({ children, r, won, className = '', style }: { children: string | number; r: number; won?: boolean; className?: string; style?: CSSProperties }) {
@@ -35,14 +36,19 @@ function Rosette() {
   );
 }
 
-/** A ticket with what a move would change here. Good for the house it hangs at or not is told by its colour. */
-export function Ticket({ by, kind = 'points', className = '' }: { by: number | null; kind?: 'points' | 'better'; className?: string }) {
+/** A ticket with what a move would change here: green when that is good for you, red when it is not. `by` null: it cannot
+ * be told. With `say` it tells what it hangs on, and between what it lies; without, one that is mostly nothing is left out. */
+export function Ticket({ by, who, kind = 'points', say }: { by: Span | null; who: Who; kind?: 'points' | 'better'; say?: string | null }) {
+  if (by && !by[1] && (say === undefined || (!by[0] && !by[2]))) return null;
   return (
-    <span className={`cats-ticket ${className}`} data-way={by === null ? 'open' : by < 0 ? 'down' : 'up'} data-kind={kind}>
-      <Num size="1em">{by === null ? '?' : signed(by)}</Num>
+    <span className="cats-ticket" data-way={by ? wayOf(by, who) : 'open'} data-kind={kind}>
+      <Num size="1em">{by ? usually(by) : '?'}</Num>
+      {by && (say || between(by)) && say !== undefined && <small>{[say, between(by)].filter(Boolean).join(': ')}</small>}
     </span>
   );
 }
+
+const one = (by: number | null): Span | null => (by === null ? null : [by, by, by]);
 
 /** What a preview would change at a path: a number, null when nobody can say yet, undefined when nothing changes. */
 export function useChange(path: string): number | null | undefined {
@@ -50,23 +56,36 @@ export function useChange(path: string): number | null | undefined {
   return !change ? undefined : change.unsure || change.by === null ? null : change.by;
 }
 
-const NUMBER: Record<PlaceName, string> = { couch: 'couch_better', sunbeam: 'points.sunbeam', bowl: 'points.bowl' };
+/** Green floats up from a number when its change is good for you: their gain is not. */
+const goodFor = (who: Who) => (who === 'foe' ? 'down' : undefined);
 
-/** What a place is worth now, and beside it what the move in the hand would make of it. */
-export function PlaceSign({ who, place, size, stake, style }: { who: Who; place: PlaceName; size: number; stake: boolean; style?: CSSProperties }) {
-  const { board, bind, preview } = usePlay<CatsBoard>(), house = board[who], path = `${who}.${NUMBER[place]}`;
-  const change = useChange(path), stakes = board.stakes[place][who], sick = place === 'bowl' && house.sick;
-  const value = place === 'couch' ? house.couch_better : house.points[place];
-  const might = place === 'couch' ? stakes.better : stakes.points;
+/** What a place is worth now, and beside it what the move in the hand would make of it, or may, while that hangs on a cat you cannot see. */
+export function PlaceSign({ who, place, size, over, style }: { who: Who; place: PlaceName; size: number; over: PlaceName | null; style?: CSSProperties }) {
+  const { board, bind, preview, hold } = usePlay<CatsBoard>(), house = board[who], couch = place === 'couch', sick = place === 'bowl' && house.sick;
+  const better = useChange(`${who}.couch_better`), points = useChange(`${who}.points.${place}`);
+  const bet = betAt(board, hold, place), may = bet && brings(bet, who), blind = !!board.trick?.covered && hold !== null;
   const eats = (preview?.board as CatsBoard | undefined)?.[who].counts.bowl;
   return (
-    <span className="cats-sign" data-place-sign={place} data-sick={sick ? '' : undefined} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
-      <span ref={bind(`stat:${path}`)} className={place === 'couch' ? 'cats-brass' : 'cats-plate'} aria-label={`${place}: ${value}`}>
-        <Num size="calc(var(--h) * .66)">{place === 'couch' ? signed(value) : value}</Num>
+    <span className="cats-sign" data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place ? '' : undefined} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
+      {couch && (
+        <span ref={bind(`stat:${who}.couch_better`)} data-good={goodFor(who)} className="cats-brass" aria-label={`couch: ${signed(house.couch_better)}`}>
+          <Num size={`calc(var(--h) * ${house.couch_better > 9 || house.couch_better < -9 ? 0.52 : 0.66})`}>{signed(house.couch_better)}</Num>
+        </span>
+      )}
+      {(!couch || house.points.couch !== 0) && (
+        <span ref={bind(`stat:${who}.points.${place}`)} data-good={goodFor(who)} className={`cats-plate ${couch ? 'cats-pays' : ''}`} aria-label={`${place}: ${house.points[place]} points`}>
+          <Num size="calc(var(--h) * .66)">{house.points[place]}</Num>
+        </span>
+      )}
+      <span className="cats-tickets">
+        {may ? <>{couch && <Ticket by={may.better} who={who} kind="better" />}<Ticket by={may.points} who={who} /></> : (
+          <>
+            {couch && better !== undefined && !(blind && better === null) && <Ticket by={one(better)} who={who} kind="better" />}
+            {points !== undefined && !(blind && points === null) && <Ticket by={one(points)} who={who} />}
+          </>
+        )}
       </span>
-      {change !== undefined ? <Ticket by={change} kind={place === 'couch' ? 'better' : 'points'} />
-        : stake && <Ticket by={might} kind={place === 'couch' ? 'better' : 'points'} />}
-      {place === 'bowl' && <Mouths eat={house.counts.bowl} then={typeof eats === 'number' ? eats : stake ? house.counts.bowl + 2 : null} holds={house.holds} />}
+      {place === 'bowl' && <Mouths eat={house.counts.bowl} then={typeof eats === 'number' ? eats : null} holds={house.holds} />}
     </span>
   );
 }
@@ -83,15 +102,49 @@ function Mouths({ eat, then, holds }: { eat: number; then: number | null; holds:
   );
 }
 
-/** The house number: its points. */
-export function Score({ who, size, style }: { who: Who; size: number; style?: CSSProperties }) {
-  const { board, bind } = usePlay<CatsBoard>(), change = useChange(`${who}.score`), score = board[who].score;
+const IF: Record<Who, string> = { you: 'if you win', foe: 'if they win' };
+
+/** The house number: its points. What of them lies nowhere in the room has a plate of its own, so that they add up. */
+export function Score({ who, size, over, style }: { who: Who; size: number; over: PlaceName | null; style?: CSSProperties }) {
+  const { board, bind, hold } = usePlay<CatsBoard>(), change = useChange(`${who}.score`), { score, points: { more } } = board[who];
+  const bet = hold && betOf(board, hold, over), may = bet && brings(bet, who);
   return (
-    <span className="cats-score" style={{ '--h': `${size}px`, ...style } as CSSProperties}>
-      <span ref={bind(`stat:${who}.points.more`)} className="cats-plate" key={score} aria-label={`${who === 'you' ? 'Your' : 'Their'} points: ${score}`}>
+    <span className="cats-score" data-who={who} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
+      <span className="cats-plate" key={score} data-look={`${who}_points`} aria-label={`${who === 'you' ? 'Your' : 'Their'} points: ${score}`}>
         <Num size="calc(var(--h) * .7)">{score}</Num>
       </span>
-      {change !== undefined && <Ticket by={change} />}
+      <span ref={bind(`stat:${who}.points.more`)} data-good={goodFor(who)} className="cats-more" data-look={`${who}_points`} data-none={more ? undefined : ''} aria-label={`${more} more from what cats do`}>
+        <Paw /><Num size="calc(var(--h) * .26)">{signed(more)}</Num>
+      </span>
+      {may ? <Ticket by={may.points} who={who} say={may.if ? IF[may.if] : null} /> : change !== undefined && <Ticket by={one(change)} who={who} />}
+    </span>
+  );
+}
+
+const Paw = () => (
+  <svg viewBox="0 0 40 36" aria-hidden><path fill="currentColor" d="M20 15c6 0 12 7 12 13 0 5-5 6-12 6S8 33 8 28c0-6 6-13 12-13Z" /><ellipse cx="6.5" cy="15" rx="4" ry="5.5" fill="currentColor" /><ellipse cx="15" cy="7" rx="4.2" ry="6" fill="currentColor" /><ellipse cx="25" cy="7" rx="4.2" ry="6" fill="currentColor" /><ellipse cx="33.5" cy="15" rx="4" ry="5.5" fill="currentColor" /></svg>
+);
+
+/** Whom of theirs your cat may meet, by face: who beats it stands in front, in the light; who does not, behind. */
+export function Rivals({ rivals, box, blanket, held }: { rivals: Rival[]; box: Area; blanket: boolean; held: boolean }) {
+  const { board } = usePlay<CatsBoard>(), say = rivalsSay(rivals, blanket, held, (key) => board.cards[`~${key}`]?.name ?? 'one of theirs');
+  const line = Math.min(20, box.h * 0.22), room = box.h - line - 4;
+  let r = 0, rows = 1; // the largest faces that fit
+  for (let n = 1; n <= 4; n++) {
+    const each = Math.min(room / n, box.w / Math.ceil(rivals.length / n), 52);
+    if (each > r) [r, rows] = [each, n];
+  }
+  return (
+    <span className="cats-rivals" style={{ left: box.x, top: box.y + box.h, width: box.w, zIndex: 10, '--r': `${r}px`, '--per': Math.ceil(rivals.length / rows) } as CSSProperties}>
+      <b style={{ fontSize: Math.max(12, line * 0.94) }}>{say}</b>
+      <span>
+        {rivals.map(([key, number, beats]) => (
+          <span className="cats-rival" key={key} data-look={`~${key}`} data-beats={beats === null ? 'open' : beats ? '' : undefined} aria-label={board.cards[`~${key}`]?.name}>
+            <Head k={key} u={r / 72} style={{ left: '50%', top: '54%' }} />
+            {number !== null && r > 30 && <Tag r={r * 0.19} style={{ left: '80%', top: '80%' }}>{number}</Tag>}
+          </span>
+        ))}
+      </span>
     </span>
   );
 }

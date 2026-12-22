@@ -24,10 +24,10 @@ Village Watchtower hits everything of theirs in its lane and in that column of y
 
 ## Against
 
-- **Compleated**: Compleated Steve grows with your oil and folk cannot guard against Phyrexian Crusader. Kill Steve on the day he comes. Do not trade your small ones away beside a Mycosynth Garden.
-- **Raider**: the first night is theirs. Ravager grows with every building it breaks and Wither flies over the village; keep iron for the golem, and light the column with the Bed.
-- **Horrors**: Whispering Wraith flies over your guards, and Wither Skeleton takes 1 attack for good off whatever it hits. Light in the lanes is what they cannot stand: Beacon and Alex's Scout win this, until Herobrine comes and breaks everything that glows.
-- **Miner**: the longest match. Elder Guardian chips at everybody each time they mine, and Warden takes 2 from every mob in the lanes: do not have three hurt folk out when they can pay for him. Wolf Pack and Reinforcements win it before the diamonds do.
+- **Compleated**: Compleated Steve grows with your oil and folk cannot guard against Phyrexian Crusader. Kill both on the turn they come: your own strike, a golem, the Watchtower.
+- **Raider**: the first night is theirs. Ravager grows with every building it breaks and Wither flies over the village; get Mason, Scout and Beacon down, and light the column with the Bed.
+- **Horrors**: in the dark nothing guards against Shadow Crawler, Whispering Wraith flies over your guards, and Wither Skeleton takes 1 attack for good off whatever it hits. Light in the lanes is what they cannot stand: Beacon wins this, until Herobrine comes and breaks everything that glows.
+- **Miner**: the longest match. Elder Guardian chips at everybody each time they mine, Warden takes 2 from every mob in the lanes, and Ender Dragon ends it. Wolf Pack and Reinforcements win it before the diamonds do.
 
 ## Traps
 

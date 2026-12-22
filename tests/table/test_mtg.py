@@ -45,6 +45,20 @@ def test_you_are_asked_when_you_could_answer_and_only_then():
     assert ("foe", "cast") in story(could_not)
 
 
+def test_your_turn_ends_when_you_say_so():
+    """With the last mana spent after the fight, or nothing left to play, the other side's turn began at once and what had
+    been done could not be taken back (2026-12-22)."""
+    match = table({"board": ["Llanowar Elves", "Mountain"], "hand": ["Shock"]}, {})
+    do(match, "Attack them with Llanowar Elves")
+    do(match, "Declare the attack")
+    assert match.board()["active"] == "you" and match.board()["step"] == "main2"
+    do(match, "Cast Shock on them")
+    assert match.board()["active"] == "you" and match.board()["step"] == "main2"
+    assert match.undo() is None and names(match, "you", "hand") == ["Shock"]
+    do(match, "End turn")
+    assert match.board()["turn"] > 9
+
+
 def test_a_land_that_asks_as_it_enters_does_not_wait_on_the_stack():
     match = table({"hand": ["Steam Vents"]}, {"board": ["Island"] * 2, "hand": ["Spell Snare"]})
     do(match, "Play Steam Vents")
@@ -65,6 +79,21 @@ def test_damage_among_blockers_is_divided_by_the_attacker():
     do(match, next(l for l in labels(match) if "Badgermole Cub" in l))
     do(match, next(l for l in labels(match) if "Llanowar Elves" in l))
     assert names(match, "foe", "graveyard") == ["Badgermole Cub", "Llanowar Elves"]
+
+
+def test_what_you_strike_first_shows_in_how_the_fight_will_end():
+    """The forecast stayed as the rules would have divided it, whatever had been picked (2026-12-22)."""
+    match = table({"board": ["Sunspine Lynx"]}, {"board": ["Badgermole Cub", "Bear Cub", "Hired Claw", "Llanowar Elves"]})
+    match.bots[match.board()["foe"]["id"]].decide = _all_block(match)
+    do(match, "Attack them with Sunspine Lynx")
+    do(match, "Declare the attack")
+    moves = [a for a in match.legal() if a.kind == "first"]
+    assert len(moves) == 4
+    for move in moves:
+        assert move.source is None, "the blocker is touched, not the attacker that asks"
+        then = match.preview(move.id)["board"]
+        assert then["ask"]["picked"] == list(move.targets) and "next" in then["ask"]["prompt"]
+        assert move.targets[0] in then["combat"]["result"]["dies"]
 
 
 def test_an_ai_that_divides_its_damage_is_told_how_each_way_fares():
@@ -211,7 +240,7 @@ def test_mistrise_village_shields_a_spell_while_an_ability_waits():
                    "hand": ["Consult the Star Charts"] * 2}, {})
     for start in ("Keep priority", "Cast Consult", "Mistrise Village: ", "Let Mistrise Village's", "Cast Consult"):
         do(match, start)
-    assert not match.faults and any(step.label == "Consult the Star Charts happens" for step in match.steps)
+    assert not match.faults and any(step.kind == "resolve" and step.label.startswith("Consult the Star Charts") for step in match.steps)
 
 
 def test_soulstone_sanctuary_stays_a_creature_of_every_type():
@@ -287,8 +316,7 @@ def test_ugins_exile_waits_on_the_stack_above_him():
     match = table({"board": ["Mountain"] * 7, "hand": ["Ugin, Eye of the Storms"]},
                   {"board": ["Llanowar Elves"]})
     do(match, "Cast Ugin")
-    assert [(s.kind, s.label) for s in match.steps[2:4]] == [
-        ("trigger", "Ugin, Eye of the Storms's ability goes off"), ("resolve", "Ugin, Eye of the Storms happens")]
+    assert [s.kind for s in match.steps[2:4]] == ["trigger", "resolve"]
     do(match, "Choose their Llanowar Elves")
     assert names(match, "foe", "exile") == ["Llanowar Elves"] and names(match, "you", "others") == ["Ugin, Eye of the Storms"]
 

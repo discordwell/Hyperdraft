@@ -36,7 +36,7 @@ ATK, DEF, SET = "atk", "def", "set"  # how a monster stands; SET is face-down in
 MONSTER, SPELL, TRAP = "monster", "spell", "trap"
 FOREVER = 1 << 20  # a turn that does not come
 STAYS = ("continuous", "equip", "field")  # spells and traps that stay on the field after they are played
-MASK = (1 << 64) - 1
+MASK: Any = (1 << 64) - 1
 
 Move = tuple[str, str, tuple[str, ...]]
 PASS: Move = ("pass", "", ())
@@ -116,8 +116,11 @@ class Mon:
 
     __slots__ = ("id", "card", "owner", "pos", "born", "moved", "hits", "plus", "temp", "used", "mark", "home",
                  "tired", "base", "seen")
+    card: Card
 
-    def __init__(self, cid: str, card: Card, owner: int, pos: str, turn: int):
+    def __init__(self, cid: str = "", card: Any = None, owner: int = 0, pos: str = "", turn: int = 0):
+        if card is None:  # a copy about to be filled
+            return
         self.id, self.card, self.owner, self.pos, self.born = cid, card, owner, pos, turn
         self.moved = turn  # the last turn it arrived, attacked or changed how it stands
         self.hits = 0  # attacks made this turn
@@ -126,8 +129,8 @@ class Mon:
         self.mark = 0  # a counter some cards keep
         self.home = -1  # the seat it goes back to at the end of the turn
         self.tired = 0  # the last turn it cannot change how it stands
-        self.base = None  # (atk, def) in place of the printed ones
-        self.seen = ()  # face-down: what it let pass (for a guess at what it is)
+        self.base: Optional[tuple[int, int]] = None  # (atk, def) in place of the printed ones
+        self.seen: tuple = ()  # face-down: what it let pass (for a guess at what it is)
 
     def copy(self) -> "Mon":
         new = Mon.__new__(Mon)
@@ -141,12 +144,15 @@ class Back:
     """A spell or trap on the field."""
 
     __slots__ = ("id", "card", "owner", "up", "born", "on", "mark", "seen")
+    card: Card
 
-    def __init__(self, cid: str, card: Card, owner: int, up: bool, turn: int):
+    def __init__(self, cid: str = "", card: Any = None, owner: int = 0, up: bool = False, turn: int = 0):
+        if card is None:  # a copy about to be filled
+            return
         self.id, self.card, self.owner, self.up, self.born = cid, card, owner, up, turn
         self.on = ""  # the monster it holds
         self.mark = 0  # turns counted
-        self.seen = ()  # face-down: the moments it let pass, each (moment, size), and what a guess ruled out, (NOT, moment)
+        self.seen: tuple = ()  # face-down: the moments it let pass, each (moment, size), and what a guess ruled out, (NOT, moment)
 
     def copy(self) -> "Back":
         new = Back.__new__(Back)
@@ -159,6 +165,39 @@ class Duel:
     __slots__ = ("lp", "hand", "deck", "grave", "gone", "extra", "field", "back", "name", "owner", "lists", "turn",
                  "active", "phase", "summoned", "flags", "todo", "ask", "chain", "moment", "attack", "waiting", "spent",
                  "standing", "over", "seed", "known", "log", "shown", "mover", "plain", "silent")
+
+    lp: list[int]
+    hand: list[list[str]]
+    deck: list[list[str]]
+    grave: list[list[str]]
+    gone: list[list[str]]
+    extra: list[list[str]]
+    field: list[list[Optional[Mon]]]
+    back: list[list[Optional[Back]]]
+    name: dict[str, str]
+    owner: dict[str, int]
+    lists: tuple
+    turn: int
+    active: int
+    phase: str
+    summoned: bool
+    flags: dict
+    todo: list
+    ask: Optional[Ask]
+    chain: list[list]
+    moment: Optional[tuple]
+    attack: Optional[list]
+    waiting: list
+    spent: list[str]
+    standing: list[tuple[str, int]]
+    over: Optional[tuple]
+    seed: Any  # 64 bits
+    known: frozenset
+    log: Optional[list]
+    shown: bool
+    mover: int
+    plain: bool
+    silent: frozenset
 
     def copy(self) -> "Duel":
         n = Duel.__new__(Duel)
@@ -277,8 +316,12 @@ def clash_of(d: Duel, a: Mon, t: Optional[Mon]) -> Clash:
     seat = d.side(a.id)
     foe = 1 - seat
     atk = attack_of(d, a)
+    if t is not None and "decoy" in t.card.tags:
+        big = stand_in(d, t)
+        if big:
+            t = Mon(big, CARDS[d.name[big]], foe, ATK, d.turn)
     if t is None:
-        return Clash(atk, 0, False, False, 0, 0 if d.flag("unhurt", foe) else atk)
+        return Clash(atk, 0, False, False, 0, 0 if d.flag("unhurt", foe) or "painless" in a.card.tags else atk)
     if t.pos == SET and "quiet_kill" in a.card.tags:
         return Clash(atk, 0, False, True, 0, 0)
     a_falls = t_falls = False
@@ -299,10 +342,12 @@ def clash_of(d: Duel, a: Mon, t: Optional[Mon]) -> Clash:
                 theirs = atk - val
         elif atk < val:
             mine = val - atk
-    if t_falls and (d.flag("safe", foe) or _stands_firm(t, a)):
+    if t_falls and (d.flag("safe", foe) or _stands_firm(d, t, a)):
         t_falls = False
-    if a_falls and (d.flag("safe", seat) or _stands_firm(a, t)):
+    if a_falls and (d.flag("safe", seat) or _stands_firm(d, a, t)):
         a_falls = False
+    if "painless" in a.card.tags:
+        mine = theirs = 0
     if "turns_pain" in a.card.tags:
         mine, theirs = 0, theirs + mine
     if "turns_pain" in t.card.tags:
@@ -314,9 +359,20 @@ def clash_of(d: Duel, a: Mon, t: Optional[Mon]) -> Clash:
     return Clash(atk, val, a_falls, t_falls, mine, theirs)
 
 
-def _stands_firm(m: Mon, other: Mon) -> bool:
+def stand_in(d: Duel, t: Mon) -> str:
+    """Who comes out of the graveyard to meet an attack on this monster; "" when nobody does."""
+    seat = d.side(t.id)
+    if "decoy" not in t.card.tags or t.pos == SET or seat < 0 or d.room(seat) == 0:
+        return ""
+    dead = [c for c in d.grave[seat] if (card := CARDS[d.name[c]]).race == "Dragon" and card.level >= 7 and "no_special" not in card.tags]
+    return max(dead, key=lambda c: (CARDS[d.name[c]].atk, c), default="")
+
+
+def _stands_firm(d: Duel, m: Mon, other: Mon) -> bool:
     """Battle with ``other`` cannot destroy it."""
-    return "tough" in m.card.tags or ("fears_light" in m.card.tags and other.card.attribute != "LIGHT")
+    if "tough" in m.card.tags or "fears_light" in m.card.tags and other.card.attribute != "LIGHT":
+        return True
+    return "stubborn" in m.card.tags and attack_of(d, other) >= 1900
 
 
 def past_traps(d: Duel, m: Mon) -> bool:
@@ -350,7 +406,7 @@ def why_no_attack(d: Duel, m: Mon) -> Optional[str]:
         return "It stands in defence"
     if m.hits >= (2 if "twice" in m.card.tags else 1) + (1 if m.mark == -1 else 0):
         return "It has attacked"
-    if d.flags.get(("held", m.id)) == d.turn:
+    if d.flags.get(("held", m.id), -1) >= d.turn:
         return "It cannot attack this turn"
     if "own_lock" in m.card.tags and m.card.lock(d, seat, seat, m):
         return "It cannot attack alone"
@@ -408,10 +464,9 @@ def _card_of(d: Duel, *args: Any) -> str:
 def run(d: Duel) -> None:
     while d.over is None and d.ask is None:
         if d.waiting and not d.chain:
-            first = [w for w in d.waiting if w[0] == d.active]
-            rest = [w for w in d.waiting if w[0] != d.active]
+            theirs_last = [w for w in d.waiting if w[0] != d.active][::-1] + [w for w in d.waiting if w[0] == d.active][::-1]
             d.waiting = []
-            d.todo.extend(("trigger", w) for w in reversed(first + rest))
+            d.todo += [("trigger", w) for w in theirs_last]
         elif d.todo:
             name, args = d.todo.pop()
             OPS[name](d, *args)
@@ -545,13 +600,31 @@ def _unstand(d: Duel, cid: str) -> None:
         d.standing = [s for s in d.standing if s[0] != cid]
 
 
-def land(d: Duel, seat: int, cid: str, pos: str, how: str) -> Optional[Mon]:
-    """Put a monster on ``seat``'s field; it must have left where it was. None when there is no place."""
+COLUMNS = (2, 1, 3, 0, 4)  # where each place of a row lies on the table, from the left: the first card stands in the middle
+
+
+def next_places(row: list, down_first: bool = False) -> tuple[int, int]:
+    """Where the next card from the hand comes to lie: face-up, and face-down, which is always further to the right. One of
+    them has the best place there is: the monster that stands up, or with ``down_first`` the card that is laid down. The same
+    place twice when only one is left, (-1, -1) when there is none."""
+    free = [i for i in range(len(row)) if row[i] is None]
+    way = -1 if down_first else 1
+    for i in free:
+        beside = [j for j in free if (COLUMNS[j] - COLUMNS[i]) * way > 0]
+        if beside:
+            near = min(beside, key=lambda j: abs(COLUMNS[j] - COLUMNS[i]))
+            return (near, i) if down_first else (i, near)
+    return (free[0], free[0]) if free else (-1, -1)
+
+
+def land(d: Duel, seat: int, cid: str, pos: str, how: str, at: int = -1) -> Optional[Mon]:
+    """Put a monster on ``seat``'s field, at the first place or at ``at``; it must have left where it was. None when there
+    is no place."""
     row = d.field[seat]
     if None not in row:
         return None
     m = Mon(cid, CARDS[d.name[cid]], d.owner[cid], pos, d.turn)
-    row[row.index(None)] = m
+    row[at if at >= 0 else row.index(None)] = m
     if pos != SET:
         forget(d, cid)
         stand(d, seat, cid)
@@ -584,7 +657,7 @@ def landed(d: Duel, seat: int, cids: tuple[str, ...], how: str) -> None:
             continue
         if how in ("normal", "tribute"):
             fire(d, seat, cid, "normal")
-        if how in ("tribute", "flip"):
+        if how in ("tribute", "flip", "special"):
             fire(d, seat, cid, how)
 
 
@@ -617,13 +690,14 @@ def leave(d: Duel, cid: str) -> Optional[Any]:
         for i, m in enumerate(row):
             if m is not None and m.id == cid:
                 row[i] = None
+                d.flags.pop(("held", cid), None)
                 _unstand(d, cid)
                 _drop_held(d, cid)
                 return m
-        row = d.back[seat]
-        for i, b in enumerate(row):
+        backs = d.back[seat]
+        for i, b in enumerate(backs):
             if b is not None and b.id == cid:
-                row[i] = None
+                backs[i] = None
                 _unstand(d, cid)
                 if b.card.kind == MONSTER:  # swallowed by the monster it lay with
                     eater = d.mon(b.on) if b.on else None
@@ -842,6 +916,8 @@ def resolve(d: Duel) -> None:
 @step
 def moment(d: Duel, kind: str, actor: int, cids: tuple[str, ...], target: str) -> None:
     """Something happened that the other side may answer. Asked again after each answer, until it lets it be."""
+    if kind == "attack" and d.attack is not None:
+        target = d.attack[1]  # another may have stepped in
     d.moment = (kind, actor, cids, target)
     if not _still(d):
         d.moment = None
@@ -975,7 +1051,7 @@ def _begin(d: Duel, seat: int, cid: str, picks: tuple, how: str) -> None:
                     destroy(d, [old.id])
                 row[FIELD_SPELL] = b
             else:
-                row[row.index(None)] = b
+                row[next_places(row[:SLOTS], True)[0]] = b
         b.up, b.seen = True, ()
         if card.sub not in STAYS:
             d.spent.append(cid)
@@ -1019,8 +1095,9 @@ def aimed(d: Duel, seat: int, cid: str, then: str, pick: Optional[str]) -> None:
 # ---- the battle
 
 @step
-def battle(d: Duel, a: str, t: str) -> None:
+def battle(d: Duel) -> None:
     """The attack goes through, unless an answer stopped it."""
+    a, t = d.attack[0], d.attack[1]
     attacker = d.mon(a)
     if not _attack_on(d):
         if attacker is not None and d.attack[2] and t and d.side(t) < 0 and attacker.pos == ATK:
@@ -1067,6 +1144,9 @@ def after_battle(d: Duel, a: str, t: str, a_falls: bool, t_falls: bool, flipped:
         fire(d, seat, a, "killed", t)
     if a in fell and d.side(t) >= 0:
         fire(d, foe, t, "killed", a)
+    for one, other in ((a, t), (t, a)):
+        if one in fell and "takes_along" in CARDS[d.name[one]].tags:
+            destroy(d, [other])
     m = d.mon(a)
     if m is not None and m.pos == ATK and ("tires" in m.card.tags or "kneels" in m.card.tags):
         m.pos = DEF
@@ -1095,7 +1175,7 @@ def begin_turn(d: Duel, seat: int) -> None:
     d.moment = d.attack = None
     d.flags = {k: v for k, v in d.flags.items() if v >= d.turn or v < 0}
     d.say("turn_begins", seat, d.turn)
-    for m in d.mons(seat):
+    for m in d.mons(0) + d.mons(1):  # theirs too: one that struck on its own turn may be yours before this one is over
         m.hits = 0
         if m.mark == -1:
             m.mark = 0
@@ -1131,14 +1211,12 @@ def end_effects(d: Duel, seat: int) -> None:
         for cid in d.grave[s]:
             if ("rises", cid) in d.flags:
                 fire(d, s, cid, "end_in_grave")
-    for row in d.field:
-        for m in row:
-            if m is not None:
-                m.temp = 0
-                if m.home >= 0:
-                    home, m.home = m.home, -1
-                    if not give(d, m.id, home):
-                        destroy(d, [m.id])
+    for m in d.mons(0) + d.mons(1):
+        m.temp = 0
+        if m.home >= 0:
+            home, m.home = m.home, -1
+            if not give(d, m.id, home):
+                destroy(d, [m.id])
 
 
 @step
@@ -1164,6 +1242,7 @@ def _tribute_sets(d: Duel, seat: int, n: int) -> list[tuple[str, ...]]:
     lent = d.flags.get(("lent", seat))
     lent = [m.id for m in d.field[1 - seat] if m is not None and d.flags.get(("lent", m.id)) == d.turn] if lent else []
     pool = lent + mine
+    sets: list[tuple]
     if n == 1:
         sets = [(a,) for a in pool]
     else:
@@ -1341,8 +1420,15 @@ def _summon(d: Duel, seat: int, cid: str, picks: tuple) -> None:
     d.hand[seat].remove(cid)
     for t in picks:
         spend(d, seat, t)
-    land(d, seat, cid, ATK, "summon")
+    land(d, seat, cid, ATK, "summon", next_places(d.field[seat])[0])
     arrive(d, seat, (cid,), "tribute" if picks else "normal")
+
+
+def lay(d: Duel, seat: int, cid: str) -> None:
+    """A spell or trap goes face-down on the field."""
+    row = d.back[seat]
+    row[next_places(row[:SLOTS], True)[1]] = Back(cid, CARDS[d.name[cid]], d.owner[cid], False, d.turn)
+    d.say("lay", seat, cid)
 
 
 def _set(d: Duel, seat: int, cid: str, picks: tuple) -> None:
@@ -1352,11 +1438,9 @@ def _set(d: Duel, seat: int, cid: str, picks: tuple) -> None:
         d.summoned = True
         for t in picks:
             spend(d, seat, t)
-        land(d, seat, cid, SET, "set")
+        land(d, seat, cid, SET, "set", next_places(d.field[seat])[1])
     else:
-        row = d.back[seat]
-        row[row.index(None)] = Back(cid, card, d.owner[cid], False, d.turn)
-        d.say("lay", seat, cid)
+        lay(d, seat, cid)
 
 
 def _flip(d: Duel, seat: int, cid: str, picks: tuple) -> None:
@@ -1379,8 +1463,20 @@ def _attack(d: Duel, seat: int, cid: str, picks: tuple) -> None:
     m.moved = d.turn
     d.attack = [cid, t, True, ""]
     d.say("attack", seat, cid, t)
-    later(d, "battle", cid, t)
+    later(d, "battle")
     later(d, "moment", "attack", seat, (cid,), t)
+    target = d.mon(t) if t else None
+    if target is not None:
+        big = stand_in(d, target)
+        if big:
+            later(d, "steps_in", 1 - seat, big)
+
+
+@step
+def steps_in(d: Duel, seat: int, big: str) -> None:
+    """The attack goes at the one that rises instead."""
+    if d.attack is not None and summon(d, seat, big, ATK) is not None:
+        d.attack[1] = big
 
 
 def _use(d: Duel, seat: int, cid: str, picks: tuple) -> None:

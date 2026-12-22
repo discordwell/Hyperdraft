@@ -13,11 +13,11 @@ export interface Foreseen {
   shop: Partial<Record<Who, unknown>>;
   /** The attack as it would stand. */
   attack: Clankers['attack'];
-  /** The other side has not said yet who stands in the way. */
-  open: boolean;
+  /** Under which condition a workshop goes to its number, where somebody else decides it. */
+  if: Partial<Record<Who, string>>;
 }
 
-const NOTHING: Foreseen = { body: new Map(), power: new Map(), lost: new Set(), shop: {}, attack: null, open: false };
+const NOTHING: Foreseen = { body: new Map(), power: new Map(), lost: new Set(), shop: {}, attack: null, if: {} };
 
 const robotsOf = (board: Clankers): string[] => [...board.you.robots, ...board.foe.robots].filter((id) => typeof id === 'string');
 
@@ -55,5 +55,12 @@ export function foresee(board: Clankers, preview: Preview | null, happening: boo
     const who = struck(attack);
     if (attack.workshop_after !== board[who].workshop) shop[who] = attack.workshop_after;
   }
-  return { body, power, lost, shop, attack, open: attack?.by === 'you' && board.phase !== 'blocks' };
+  // Whoever is sent cannot stand in the way afterwards: what that lets in is seen while they are sent, and at the end of the turn.
+  const back = attack?.by === 'you' ? then.you.workshop_if_they_all_strike_back : preview?.move.kind === 'end' ? board.you.workshop_if_they_all_strike_back : null;
+  const conditions: Foreseen['if'] = attack?.by === 'you' && board.phase !== 'blocks' ? { foe: 'if nobody blocks' } : {};
+  if (typeof back === 'number' && back < board.you.workshop && shop.you === undefined) {
+    shop.you = back;
+    conditions.you = 'if they all hit back';
+  }
+  return { body, power, lost, shop, attack, if: conditions };
 }

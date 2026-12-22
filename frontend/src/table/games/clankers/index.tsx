@@ -62,11 +62,11 @@ export default defineGame<Clankers>({
     wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,
   }),
   wiki: true,
-  reminder: 'What you weld on last is hit first',
+  reminder: (board) => (board.phase === 'attacked' && board.you.robots.some((id) => !(board.cards[id] as Robot).ready) ? 'Who attacked cannot block' : 'What you weld on last is hit first'),
   calmDeck: true,
   intro: [
-    { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A hit goes from the outside in.', picture: <WeldScreen /> },
-    { title: 'What is left of a hit goes on', text: `It goes on into the workshop. Bring theirs from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute, and either side may weld it on.`, picture: <HitScreen /> },
+    { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A new robot attacks from your next turn on.', picture: <WeldScreen /> },
+    { title: 'What is left of a hit goes on', text: `Bring their workshop from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute for either side. A robot you send to attack cannot block in their next turn.`, picture: <HitScreen /> },
   ],
   tell,
   beat,
@@ -75,7 +75,7 @@ export default defineGame<Clankers>({
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${board.turn}`),
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
   endWord: (move, board) => ({
-    fight: 'Attack', keep: 'Keep these', end: 'End turn', hold: board.attack?.lanes.some((l) => l.blocker) ? 'Fight it out' : 'Let them through',
+    fight: 'Attack', keep: 'Keep these', end: 'End turn', hold: board.attack?.lanes.some((l) => l.blocker) ? 'Fight it out' : 'Let them through', pick: 'Nothing',
   })[move.kind] ?? move.label,
   cause: (over, _last, _page, whose) => {
     const shop = `${whose(over.won ? 'foe' : 'you').replace('Your', 'your')} workshop`;

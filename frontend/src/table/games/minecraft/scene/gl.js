@@ -88,7 +88,7 @@ precision highp float; in vec2 T; uniform vec4 col; uniform int kind; out vec4 o
 void main(){
   float r = length(T);
   if (kind == 0) { float f = max(0., 1. - r); f = f * f * (.35 + .65 * f); o = vec4(col.rgb * f * col.a, 0.); }
-  else if (kind == 2) { vec2 a = abs(T); float e = max(a.x, a.y), c = step(.42, min(a.x, a.y)); float f = step(.86, e) * c + .16; o = vec4(col.rgb * f * col.a, f * col.a); if (e > 1.) o = vec4(0.); }   // a place that is open: four corners
+  else if (kind == 2 || kind == 5) { vec2 a = abs(T); float e = max(a.x, a.y), c = step(.42, min(a.x, a.y)); float f = step(.86, e) * c + (kind == 5 ? .42 : .2); o = vec4(col.rgb * f * col.a, f * col.a); if (e > 1.) o = vec4(0.); }   // a place that is open: four corners
   else if (kind == 3) { vec2 q = floor((T * .5 + .5) * vec2(9.)) - 4.; float k = q.x + abs(q.y); float f = step(1., k) * step(k, 3.); o = vec4(col.rgb * f * col.a, f * col.a); }   // the way a blow goes
   else if (kind == 4) { vec2 b = max(abs(T) - .6, 0.) / .4; float f = max(0., 1. - length(b)); o = vec4(col.rgb * f * col.a, 0.); }   // a square with light on it
   else { vec2 b = max(abs(T) - .4, 0.) / .6; float f = max(0., 1. - length(b)); o = vec4(0., 0., 0., f * f * (3. - 2. * f) * col.a); }
@@ -213,12 +213,12 @@ export function makePainter(canvas) {
     } else { copy(kept.fine, kept.land, COLOUR); copy(kept.fine, kept.land, DEPTH); kept.land.key = key; kept.still.key = ''; }
     kept.part = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
   }
-  /** [land, what stands still, what moves], with a word each for the first two that changes when they do. True once all of it is there. */
+  /** [land, what stands still, what moves or comes and goes with the pointer], with a word each that changes when they do. True once all of it is there. */
   function paintKept([land, still, stirs], cam, o) {
     const w = Math.round(cam.w * o.dpr), h = Math.round(cam.h * o.dpr);
     if (kept && (kept.land.w !== w || kept.land.h !== h)) { for (const l of [kept.land, kept.still, kept.all, kept.fine]) l.close(); kept = null; }
     kept ??= { land: layer(w, h), still: layer(w, h), all: layer(w, h), fine: layer(w, h, 4), done: 0, part: null, stirred: false, sun: '' };
-    const { keep: [landKey, stillKey], ...more } = o;
+    const { keep: [landKey, stillKey, stirsKey], ...more } = o;
     if (kept.land.key !== landKey) {
       layLand(land, cam, more, landKey);
       if (!kept.land.key) { // nothing to stand on yet but the page's own painting of it
@@ -226,13 +226,13 @@ export function makePainter(canvas) {
         return false;
       }
     }
-    const whole = kept.land.key === landKey, moves = !!(stirs.items.length || stirs.glows.length);
+    const whole = kept.land.key === landKey, moves = !!(stirs.items.length || stirs.glows.length || stirs.marks.length);
     const over = { ...more, shaded: true, over: true };
     const anew = kept.still.key !== stillKey;
     if (anew) { copy(kept.land, kept.still, COLOUR | DEPTH); paint([still], cam, { ...over, fbo: kept.still.fbo }); kept.still.key = stillKey; }
-    if (moves) { copy(kept.still, kept.all, COLOUR | DEPTH); paint([stirs], cam, { ...over, fbo: kept.all.fbo }); copy(kept.all, null, COLOUR); }
-    else if (anew || kept.stirred) copy(kept.still, null, COLOUR);
-    kept.stirred = moves;
+    if (moves && (anew || kept.stirsKey !== stirsKey)) { copy(kept.still, kept.all, COLOUR | DEPTH); paint([stirs], cam, { ...over, fbo: kept.all.fbo }); copy(kept.all, null, COLOUR); }
+    else if (!moves && (anew || kept.stirred)) copy(kept.still, null, COLOUR);
+    kept.stirred = moves; kept.stirsKey = stirsKey;
     return whole;
   }
 

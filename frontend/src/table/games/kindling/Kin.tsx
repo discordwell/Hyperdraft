@@ -1,16 +1,15 @@
 /** A creature on the table: cut paper on its feet, with its heart, what it hits for, its cups of light, and what is the matter with it. */
 import type { CSSProperties } from 'react';
 import { Place, Thing, usePlay } from '../../kit';
+import { place, thing } from '../../kit/acting';
 import type { Who } from '../../types';
 import { measure, paper, shadow, turned } from './figures';
 import { at, u, usePlan } from './layout';
 import { Burst, COLOURS, Cup, HauntSign, Heart, Paw, StateSign } from './signs';
-import { known, list, type Card, type KinBoard, type Light, type Size } from './types';
-
-const STATES = ['asleep', 'held', 'burns', 'guard', 'damage_up'] as const;
+import { MARKS, known, list, type Card, type KinBoard, type Light, type Size } from './types';
 
 /** Its lights, and what a previewed move adds or takes. */
-function cupsOf(now: Light[], then: Light[] | undefined): { of: Light; state?: 'comes' | 'goes' }[] {
+function cupsOf(now: Light[], then: Light[] | undefined): { of: Light; state?: 'comes' | 'goes' | 'asked' }[] {
   if (!then) return now.map((of) => ({ of }));
   const n = Math.max(now.length, then.length);
   return Array.from({ length: n }, (_, i) => (i >= now.length ? { of: then[i], state: 'comes' } : i >= then.length ? { of: now[i], state: 'goes' } : { of: then[i], state: then[i] === now[i] ? undefined : 'comes' }));
@@ -43,20 +42,30 @@ export function Kin({ id, who, spot, ghost = false, behind = false, onPoint }: {
   const gap = `${(((half.front[1] - half.edge) / plan.h) * 100).toFixed(3)}cqh`;
   const lights = c.lights ?? c.gives ?? [];
   const cups = cupsOf(lights, list(then?.lights));
+  // What is held can be fed to it: an empty cup waits for each light that would come. Where it can also be played on it, or
+  // laid beside it, the cups are where one feeds and the creature itself is the other.
+  const mouth = place(`mouth_${id}`);
+  const eats = who === 'you' && !ghost && play.open(mouth);
+  const takes = eats && play.open(thing(id));
+  const lays = eats && !front && play.open(place('bench'));
+  const doing = play.ways ? null : play.aim === mouth ? 'feed' : takes && play.aim === thing(id) ? 'play' : null;
+  if (eats && doing !== 'feed') cups.push(...(play.card(play.hold?.source ?? '')?.gives ?? []).map((of) => ({ of, state: 'asked' as const })));
   const health = known(c.health) ?? 0;
   const falls = play.preview?.fate(id)?.kind === 'dies' || (then !== undefined && (known(then.health) ?? 1) <= 0);
   const left = falls ? 0 : known(then?.health) ?? health;
   const most = known(then?.full_health) ?? c.full_health ?? c.health ?? 1;
   const struck = play.aimed?.kind === 'attack' && left < health;
   const room = front ? plan.cup.room : 104 * (plan.wide ? 1 : 0.39);
-  const rows = front ? (cups.length > 7 ? 2 : 1) : cups.length > 4 ? 2 : 1;
-  const cup = Math.min(front ? plan.cup.front : plan.cup.bench, room / Math.ceil(cups.length / rows || 1) / 1.08);
+  const rows = front ? (cups.length > 6 ? 2 : 1) : cups.length > 4 ? 2 : 1;
+  const cup = Math.min(front ? plan.cup.front * (rows > 1 ? 0.72 : 1) : plan.cup.bench, room / Math.ceil(cups.length / rows || 1) / 1.08);
   const attacks = (then && play.preview?.move.kind !== 'attack' ? then : c).attacks ?? c.attacks ?? [];
   const now = c.attacks ?? [];
+  const best = attacks.filter((a) => !a.lights_short).pop() ?? attacks[attacks.length - 1]; // on the bench: what it would do to whoever is in front of it now
   const grows = (c.can_become ?? []).find((b) => b.ready);
   const last = lights[lights.length - 1];
   const haunts = c.haunts ?? [];
-  const states = STATES.filter((s) => c[s] || then?.[s]);
+  const states = MARKS.filter((s) => c[s] || then?.[s]);
+  const part = front ? plan.part.front : plan.part.bench;
   const num = front ? plan.num.front : plan.num.bench;
   const sign = front ? plan.sign.front : plan.sign.bench;
   const out = half.faces === 1 ? -1 : 1; // the side away from the middle: the heart's
@@ -81,34 +90,35 @@ export function Kin({ id, who, spot, ghost = false, behind = false, onPoint }: {
       </span>
       {struck && <span className="kin-blow" style={{ '--s': u(num * 1.5) } as CSSProperties}><Burst /><b>{health - left}</b></span>}
       <span className="kin-cups" data-rows={rows} style={{ ...off(front ? plan.cups[0] : 0, front ? plan.cups[1] : plan.under.cups), width: u(room), '--c': u(cup) } as CSSProperties}>
-        {cups.map((l, i) => <Cup key={i} of={l.of} state={l.state} />)}
+        {cups.map((l, i) => <Cup key={i} of={l.of} state={l.state} empty={l.state === 'asked'} />)}
       </span>
       <span className="kin-at" data-then={left !== health ? '' : undefined} ref={ghost ? undefined : play.bind(`stat:${id}.health`)} data-good="up"
-        style={{ ...off(front ? out * plan.heart[0] : 0, front ? plan.heart[1] : plan.under.heart), '--s': u(num) } as CSSProperties}>
+        style={{ ...off(front ? out * plan.heart[0] : best ? out * plan.under.apart : 0, front ? plan.heart[1] : plan.under.heart), '--s': u(num) } as CSSProperties}>
         <Heart share={left / Math.max(1, most)}>{falls ? '×' : left}</Heart>
       </span>
-      {front && attacks.map((a, i) => (
-        <span key={i} className="kin-at" data-then={a.damage !== now[i]?.damage ? '' : undefined}
-          style={{ ...off(-out * plan.paw[0], plan.paw[1] - (attacks.length - 1 - i) * num * 1.12), '--s': u(num) } as CSSProperties}>
+      {(front ? attacks : best ? [best] : []).map((a, i, { length }) => (
+        <span key={i} className="kin-at" data-then={a.damage !== now[attacks.indexOf(a)]?.damage ? '' : undefined}
+          style={{ ...(front ? off(-out * plan.paw[0], plan.paw[1] - (length - 1 - i) * num * 1.12) : off(-out * plan.under.apart, plan.under.heart)), '--s': u(num) } as CSSProperties}>
           <Paw cost={a.cost} has={list((then ?? c).lights)?.length ?? 0}>{known(a.damage) ?? '?'}</Paw>
         </span>
       ))}
       {haunts.map((g, i) => (
-        <span key={i} className="kin-at" style={{ ...off(front ? out * (plan.heart[0] - (plan.wide ? 4 : 2)) : out * (plan.wide ? 40 : 15), (front ? plan.heart[1] - num * 0.86 : -8) - i * sign * 1.12), '--s': u(sign) } as CSSProperties}><HauntSign name={g.name} words={g.text} /></span>
+        <span key={i} className="kin-at kin-mark" style={{ ...off(front ? out * (plan.heart[0] - (plan.wide ? 4 : 2)) : out * (plan.wide ? 40 : 15), (front ? plan.heart[1] - num * 0.86 : -8) - i * sign * 1.12), '--s': u(sign) } as CSSProperties}><HauntSign name={g.name} words={g.text} /></span>
       ))}
       {states.map((s, i) => (
-        <span key={s} className="kin-at" style={{ ...off(front ? -out * plan.paw[0] : -out * (plan.wide ? 40 : 15), (front ? plan.paw[1] - attacks.length * num * 1.12 + num * 0.2 : -8) - i * sign * 1.2), '--s': u(sign * 1.1) } as CSSProperties}>
+        <span key={s} className="kin-at kin-mark" style={{ ...off(front ? -out * plan.paw[0] : -out * (plan.wide ? 40 : 15), (front ? plan.paw[1] - attacks.length * num * 1.12 + num * 0.2 : -8) - i * sign * 1.2), '--s': u(sign * 1.1) } as CSSProperties}>
           <StateSign of={s} n={typeof (then ?? c)[s] === 'number' ? ((then ?? c)[s] as number) : undefined} />
         </span>
       ))}
-      {!!c.powers_left && who === 'you' && <span className="kin-at kin-power" style={{ ...off(0, -h - (plan.wide ? 6 : 2)), '--s': u(sign) } as CSSProperties}><StateSign of="power" /></span>}
-      {!front && known(then?.attacks?.[0]?.damage) !== undefined && play.preview?.move.kind === 'step' && play.preview.move.source === id && (
-        <span className="kin-at" data-then="" style={{ ...off(0, -h * 0.4), '--s': u(num * 1.2) } as CSSProperties}><Paw cost={then!.attacks![0].cost} has={then!.lights?.length ?? 0}>{known(then!.attacks![0].damage)}</Paw></span>
-      )}
+      {!!c.powers_left && who === 'you' && <span className="kin-at kin-mark kin-power" style={{ ...off(0, -h - (plan.wide ? 6 : 2)), '--s': u(sign) } as CSSProperties}><StateSign of="power" /></span>}
+      {lays && <span className="kin-part" data-place="bench" style={{ ...off(0, -h * 0.5 - plan.part.bench[0]), width: u(plan.part.bench[2]), height: u(h) }} />}
+      {(takes || lays) && <span className="kin-part" data-place={`mouth_${id}`} style={{ ...off(0, (part[1] - part[0]) / 2), width: u(part[2]), height: u(part[0] + part[1]) }} />}
+      {takes && doing && <span className="kin-at kin-verb" data-on={doing === 'play' ? '' : undefined} style={off(0, -Math.min(h, plan.wide ? 420 : 170) - plan.verb[0])}>Play</span>}
+      {doing && <span className="kin-at kin-verb" data-on={doing === 'feed' ? '' : undefined} style={off(0, front ? -plan.verb[1] : part[1] + plan.verb[0])}>Feed</span>}
     </Thing>
   );
   return (
-    <Place name={who === 'you' && !ghost ? `mouth_${id}` : undefined} theirs={who === 'foe' ? `mouth_${id}` : undefined} className="kin-spot" data-front={front ? '' : undefined}
+    <Place name={who === 'you' && !ghost ? `mouth_${id}` : undefined} theirs={who === 'foe' ? `mouth_${id}` : undefined} exact={play.board.you.bench.length > 0} className="kin-spot" data-front={front ? '' : undefined}
       data-size={size} style={{ ...at(plan, point), '--h': u(h) } as CSSProperties}>
       {body}
     </Place>

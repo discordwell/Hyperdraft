@@ -1,5 +1,6 @@
 import type { Move, Step } from '../../types';
 import { defineGame } from '../../module';
+import { ASKS } from './Asked';
 import { beat } from './beat';
 import { Table } from './Board';
 import { Face, lineOf } from './Face';
@@ -18,9 +19,21 @@ function modeName(move: Move, board: DuelBoard) {
     const n = board.unseen.filter((c) => c.kind !== 'monster' && fits(c.answers)).reduce((sum, c) => sum + c.left, 0);
     return <span className="yg-guess"><Sign name={said === 'neither' ? 'asks' : MOMENTS[said].sign} /><b>{GUESSES[said]}</b><small>{n} of their cards</small></span>;
   }
-  if (move.placement === 'atk' || move.placement === 'def') return <span className="yg-guess"><Sign name={move.placement === 'atk' ? 'blade' : 'shield'} /><b>{move.placement === 'atk' ? 'In attack' : 'In defence'}</b></span>;
+  const stands = /\+(atk|def)$/.exec(move.id)?.[1];
+  if (stands) return <span className="yg-guess"><Sign name={stands === 'atk' ? 'blade' : 'shield'} /><b>{stands === 'atk' ? 'In attack' : 'In defence'}</b></span>;
+  const card = move.source ? board.cards[move.source] : undefined;
+  if (move.kind === 'flip' && card) {
+    return <span className="yg-guess yg-turns-up"><b><Sign name="blade" />{card.printed?.[0] ?? card.atk} Turn it up</b>{card.sub === 'flip' && <small>{card.text?.replace(/^Flip: ./, (c) => c.slice(-1).toUpperCase())}</small>}</span>;
+  }
   const own = move.label.split(': ');
   return own.length > 1 ? own[own.length - 1].replace(/^./, (c) => c.toUpperCase()) : undefined;
+}
+
+/** What the button says that gives the answer pointed out: the card itself is seen there. */
+function pickWord(move: Move, board: DuelBoard): string {
+  const what = move.kind === 'pick' ? board.asks?.what ?? '' : '', at = move.targets[0];
+  if (what === 'hero' && (['you', 'foe'] as const).some((s) => board[s].monsters.includes(at) || board[s].backs.includes(at))) return ASKS.destroy[1];
+  return ASKS[what]?.[1] ?? move.label;
 }
 
 /** "an attack of 1900 and a summon" */
@@ -36,10 +49,13 @@ function about(card: Card, id: string, board: DuelBoard) {
   if (card.hidden && card.kind === 'monster') said.push('Attacked, it turns face-up.');
   const let_go = passed(card), out = (card.ruled_out ?? []).filter((k) => typeof k === 'string');
   if (let_go) said.push(`It let pass: ${let_go}.`);
-  if (out.length) said.push(`It does not answer ${out.map((k) => (k === 'neither' ? 'neither' : MOMENTS[k]?.words ?? k)).join(' or ')}.`);
+  if (out.includes('neither')) said.push('It answers an attack or a summon.');
+  const not = out.filter((k) => k !== 'neither').map((k) => MOMENTS[k]?.words ?? k);
+  if (not.length) said.push(`It does not answer ${not.join(' or ')}.`);
   if (board.guess.at.includes(id)) said.push(board.guess.done ? 'You have made your guess this turn.' : `Guess what it answers, on your turn. Right: it is destroyed. Wrong: you lose ${board.guess.cost}.`);
   else if (card.hidden && card.kind === 'back') said.push('Once it lets an attack or a summon pass, you may guess what it answers.');
-  if (card.why_not && card.yours) said.push(`${card.why_not}.`);
+  if (card.frozen) said.push('Frozen: it can neither attack nor change how it stands through its side’s next turn.');
+  else if (card.why_not && card.yours) said.push(`${card.why_not}.`);
   const [atk, def] = card.printed ?? [], now = card.atk !== atk || card.def !== def;
   return {
     text: said.filter(Boolean).join('\n'),
@@ -88,7 +104,7 @@ export default defineGame<DuelBoard>({
   DeckFace: DeckStone,
   terms,
   about,
-  reminder: 'They see what your face-down cards let pass',
+  reminder: (board) => (board.you.can_lose >= board.you.life ? 'They can finish you next turn' : board.you.backs.some((id) => id !== null && !board.cards[id]?.up) ? 'They see what your face-down cards let pass' : null),
   intro: [
     { title: 'Your face-down cards answer', text: 'Drag a card into the small row to lay it face-down. When they attack or summon, it asks you: now, or not yet? Once it lets something pass, they may guess what it waits for.', picture: <AnswerScreen /> },
     { title: 'The higher number stands', text: 'Drag a monster onto what it should attack. The weaker one breaks, and its side loses the difference. Summon one monster a turn; the strongest cost you others.', picture: <StrengthScreen /> },
@@ -97,6 +113,7 @@ export default defineGame<DuelBoard>({
   tell,
   beat,
   modeName,
+  pickWord,
   emptyDeck: 'Whoever must draw from an empty deck loses.',
   turnName: (board) => (board.active === 'you' ? `Your turn ${board.own_turn}` : `Their turn ${board.own_turn}`),
   yourMove: (board) => (board.active === 'you' ? 'Your turn' : 'Your answer'),

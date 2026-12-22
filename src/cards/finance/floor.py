@@ -212,7 +212,7 @@ _order("Buyout", 4, "Take one of their Traders. It gets Debt equal to its cost."
 def _merger(f, me, aims):
     a, b = f.find(aims[0]), f.find(aims[1])
     f.seats[b.seat].floor.remove(b)
-    f.tell("leave", id=b.id, to="discard", debt=0)
+    f.tell("leave", id=b.id, to="discard", debt=0, into=a.id)
     if not b.id.startswith("t"):
         f.seats[b.owner].discard.append((b.id, b.card))
     a.attack += b.attack
@@ -244,7 +244,7 @@ def _weasel(f, me, aims):
 def _weasel_paid(f, me, dead, debt):
     if me.link == dead.id:
         me.link = None
-        f.lose(dead.seat, 4, "weasel", me.id)
+        f.lose(dead.seat, 4, me.card.name, me.id)
 
 
 _trader("Weasel", 2, 2, 3, 1, "When it comes, bet against one of theirs: when that one dies, they lose 4 Capital.", BEAR,
@@ -302,7 +302,7 @@ _fixture("Bear Market", 2, "Their Traders without Debt have 2 less Attack.", BEA
 
 def _grizzly(f, me, dead, debt):
     if dead.seat != me.seat:
-        f.lose(dead.seat, 3, "grizzly", me.id)
+        f.lose(dead.seat, 3, me.card.name, me.id)
 
 
 _trader("Grizzly", 5, 5, 5, 3, "Whenever one of their Traders dies, they lose 3 Capital.", BEAR, any_dies=_grizzly)
@@ -376,7 +376,7 @@ RENT = 1
 
 def _rent(f, me, attacker):
     if attacker.seat != me.seat:
-        f.lose(attacker.seat, RENT, "rent", me.id)
+        f.lose(attacker.seat, RENT, me.card.name, me.id)
         f.gain(me.seat, RENT, me.id)
 
 
@@ -408,7 +408,7 @@ _trader("Vulture", 3, 2, 3, 2, "Whenever another Trader dies, it gets +1/+1.", V
 
 def _hyena(f, me, dead, debt):
     if dead.seat == me.seat:
-        f.lose(_foe(me), 2, "hyena", me.id)
+        f.lose(_foe(me), 2, me.card.name, me.id)
 
 
 _trader("Hyena", 3, 3, 3, 2, "Whenever another Trader of yours dies, they lose 2 Capital.", VULTURE, any_dies=_hyena)
@@ -423,7 +423,7 @@ def _magpie(f, me, aims):
 _trader("Magpie", 2, 2, 2, 1, "Once a turn: another Trader of yours dies and you draw a card.", VULTURE,
         use=_magpie, use_aim=lambda f, seat, me: [(p.id,) for p in f.seats[seat].floor if p is not me])
 _trader("Zombie Company", 4, 3, 4, 6, "When it dies, they pay its Debt.", VULTURE, (DEFAULTS,),
-        dies=lambda f, me, debt: f.lose(_foe(me), debt, "zombie", me.id))
+        dies=lambda f, me, debt: f.lose(_foe(me), debt, me.card.name, me.id))
 
 
 def _bounce_aim(f, seat):
@@ -456,7 +456,7 @@ def _default(f, me, aims):
     n = f.clear(p)
     f.kill(p)
     f.settle()
-    f.lose(_foe(me), n + 2, "default", p.id)
+    f.lose(_foe(me), n + 2, me.card.name)
 
 
 _order("Default", 1, "A Trader of yours dies. They pay its Debt, and 2 more.", _default, VULTURE, aim=_aim("mine"))
@@ -550,7 +550,7 @@ def _dump(f, me, aims):
     n = f.attack(p)
     f.kill(p)
     f.settle()
-    f.lose(_foe(me), n, "dump", p.id)
+    f.lose(_foe(me), n, me.card.name)
 
 
 _order("Pump and Dump", 2, "A Trader of yours dies. They lose Capital equal to its Attack.", _dump, HARE, aim=_aim("mine"))
@@ -591,7 +591,7 @@ _fixture("Ticker", 1, "Every order you play in a turn after the first draws you 
 # ---------------------------------------------------------------- The Deep End: orders face down
 
 _trader("Loan Shark", 3, 3, 3, 2, "Whenever a Trader of theirs gets Debt, borrowed or not, they lose 1 Capital for each.", POOL,
-        indebted=lambda f, me, trader, n: f.lose(trader.seat, n, "shark", me.id) if trader.seat != me.seat else None)
+        indebted=lambda f, me, trader, n: f.lose(trader.seat, n, me.card.name, me.id) if trader.seat != me.seat else None)
 
 
 def _angler(f, me, aims):

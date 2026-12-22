@@ -1,6 +1,6 @@
 ## The plan
 
-Trade a card for a card until your seventh land, then cast Jeskai Revelation: a thing goes back to their hand, 4 damage, two Monks, two cards and 4 life. The second one usually ends it. The Unagi, cast at their end step, closes the door when they are out of cards.
+Trade a card for a card until your seventh land, then cast Jeskai Revelation: a thing goes back to their hand, 4 damage, two Monks, two cards and 4 life. The second one usually ends it. Quantum Riddler and the Regent hold the air until then; the Unagi, cast at their end step, closes the door when they are out of cards.
 
 Everything before that is time: Lightning Helix, Get Lost, a sweeper, a counterspell, Stock Up in the quiet turns.
 
@@ -14,7 +14,7 @@ Three or four lands with white and blue, and two answers. Stock Up or Consult th
 - Revelation at their end step, then untap: two Monks attack, and you have seven mana again.
 - Revelation can return a spell on the stack: it is also a counterspell, against anything that still has to happen.
 - Ultima ends the turn as well: do everything else first.
-- Rest in Peace stops Izzet's Lessons, Icetill Explorer, Qarsi Revenant and evidence. Against the others it is the card to discard.
+- Quantum Riddler for two mana (warp) on turn two or three draws a card, and comes back for five. Cast it in full before the sweeper only if you do not need the sweeper.
 - Mistrise Village enters untapped beside a Mountain, and Steam Vents is one. It makes one spell a turn safe from counterspells for one blue.
 
 ## Traps
@@ -26,3 +26,7 @@ Three or four lands with white and blue, and two answers. Stock Up or Consult th
 ## Against Mono-Red Aggro
 
 Helix the creature, not the player. Four life from the first Revelation is often the game; Sunspine Lynx stops it, so keep an answer for the Lynx.
+
+## What some three hundred matches showed
+
+It never won before turn 10. Jeskai Revelation decides it: with one cast 20 of 37, without 7 of 35, so every land matters until the seventh. Golgari, Mono-Red and Dimir are the hard opponents. Eleven of its losses were an empty library, ten of them against Dimir: once twelve cards are left, look at what your own cards draw.
