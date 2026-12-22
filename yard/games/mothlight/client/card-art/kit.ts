@@ -1,16 +1,31 @@
 // What every card's picture is drawn with: a sky, a sea, a light, and things with one lit edge, in the plan's own colours
-// (skin.ts). A picture is 200 by 100. In a hand it is seen whole; where a card is offered the window is taller and shows
-// the middle 128 by 100; a long text cuts it to the middle 200 by 75; and the card's kind may stand over its foot. So what
-// the card is known by belongs in x 36 to 164, y 12 to 74.
-// It is read at 115 px wide, so: one big thing, cropped close, in two or three tones; no line under 1 wide that matters.
+// (skin.ts). A thing that more than one card shows is in things.ts.
+//
+// How a picture is made here.
+// - It is the card's own thing in the night, big and cropped close, in two or three tones: a dark thing on its light, or a
+//   lit thing on the dark. Pick which first; the shape between the two is what a player finds in a hand of nine.
+// - One light, and it stands somewhere: behind the thing, beside it or in it. The side it falls on gets the thin bright edge
+//   (`solid`), the ground gets the glow. In all but the Wick at most one small warm light more, a lamp or a window.
+// - The window is 200 by 100. A hand shows it whole, a shop or a reward the middle 128 by 100, a long text the middle 200 by
+//   75, and the card's kind can stand over the middle of its foot. So the thing stands in x 36 to 164, y 12 to 74.
+// - The plan is in the colours and nowhere else. Within a plan change the crop, the horizon and the brightness of the ground.
+//   A common card is a thing at arm's length; a rare one is a scene, by size, light and what happens in it.
+//
+// What makes one fail. Look at it 100 wide, then blurred, then grey.
+// - It needs its name. If the blurred one could be another thing, it will be: even spikes round a middle are a flower, a few
+//   round tips of one length a hand, a bright disc between two points an eye, a dark crown on a stem a tree, lines that
+//   follow a hump a hill. Break the evenness, or show the thing from another side.
+// - It is all middle tones, or two things fight for the eye. Take one away.
+// - It explains the rule: a sign, an arrow, a number, a row to count.
+// - A line under 1 wide carries the meaning. At 115 px it is gone.
 
 import { hashId } from "../../../../packages/shell/src/art/seed.ts";
 import { type Light, lights, type Plan } from "./skin.ts";
 
 export type { Light, Plan } from "./skin.ts";
 type Stop = readonly [at: number, color: string, opacity?: number];
-/** A thing's body and the edge the light puts on it: `from` is how far that edge reaches in, across and down. */
-type Solid = { readonly rim?: string; readonly from?: readonly [number, number]; readonly shade?: readonly [color: string, x: number, y: number]; readonly on?: string };
+/** A thing's body and the edge the light puts on it: `from` is how far that edge reaches in, across and down: [2, 1] is light from the left and a little above. */
+type Solid = { readonly rim?: string; readonly from?: readonly [number, number]; readonly on?: string };
 
 export type Pen = {
   readonly c: Light;
@@ -38,7 +53,7 @@ export type Pen = {
   rays(x: number, y: number, r: number, n: number, from: number, to: number, color: string, opacity?: number): string;
   /** Specks: dust, embers, drops. Each is `[x, y, r]`. */
   specks(at: readonly (readonly [number, number, number])[], color: string, opacity?: number): string;
-  /** Water thrown up from a point between two angles: `n` torn tongues as long as `long` or shorter, whole up to `full` of that, falling over as they go, and the drops that came off them. */
+  /** Water thrown up from a point between two angles: `n` torn tongues up to `long`, one body up to `full` of that, and the drops that came off them. */
   burst(x: number, y: number, from: number, to: number, n: number, long: number, color: string, full?: number): string;
 };
 
@@ -54,8 +69,6 @@ export function billow(at: string, round = 0.56): string {
   const n = (at.match(/-?[\d.]+/g) ?? []).map(Number), pts = n.flatMap((x, i) => (i % 2 === 0 ? [[x, n[i + 1]!] as const] : []));
   return `M${pts[0]!.join(" ")}` + [...pts.slice(1), pts[0]!].map(([x, y], i) => { const r = r1(Math.hypot(x - pts[i]![0], y - pts[i]![1]) * round); return `A${r} ${r} 0 0 1 ${x} ${y}`; }).join("") + "Z";
 }
-/** Pines, each `[x, foot, height]`. */
-export const pines = (...at: readonly (readonly [number, number, number])[]): string => at.map(([x, y, h]) => `M${x} ${r1(y - h)}l${r1(h * 0.24)} ${r1(h * 0.4)}h${r1(-h * 0.1)}l${r1(h * 0.18)} ${r1(h * 0.34)}h${r1(-h * 0.1)}l${r1(h * 0.16)} ${r1(h * 0.36)}h${r1(-h * 0.96)}l${r1(h * 0.16)} ${r1(-h * 0.36)}h${r1(-h * 0.1)}l${r1(h * 0.18)} ${r1(-h * 0.34)}h${r1(-h * 0.1)}Z`).join("");
 /** A spark with four points. */
 export const spark = (x: number, y: number, r: number): string => `M${x} ${r1(y - r)}Q${r1(x + r * 0.12)} ${r1(y - r * 0.12)} ${r1(x + r * 0.8)} ${y}Q${r1(x + r * 0.12)} ${r1(y + r * 0.12)} ${x} ${r1(y + r)}Q${r1(x - r * 0.12)} ${r1(y + r * 0.12)} ${r1(x - r * 0.8)} ${y}Q${r1(x - r * 0.12)} ${r1(y - r * 0.12)} ${x} ${r1(y - r)}Z`;
 const TONGUE = "M0 0C-27-2-32-29-19-47C-13-56-10-62-11-73C-4-69 1-64 3-57C8-66 8-83 0-100C21-87 34-61 30-36C28-13 17 0 0 0Z";
@@ -79,7 +92,7 @@ export function drawn(id: string, plan: Plan, paint: Picture): string {
     solid(d, color, o = {}) {
       const i = name(), [x, y] = o.from ?? [2, 2], use = (fill: string, dx = 0, dy = 0): string => `<use href="#${i}p" fill="${fill}"${dx === 0 ? "" : ` x="${dx}"`}${dy === 0 ? "" : ` y="${dy}"`}/>`;
       defs += `<clipPath id="${i}"><path id="${i}p" d="${d}"/></clipPath>`;
-      return `<g clip-path="url(#${i})">${o.shade === undefined ? use(o.rim ?? c.rim) + use(color, x, y) : use(o.shade[0]) + use(color, o.shade[1], o.shade[2]) + p.line(d, o.rim ?? c.rim, 1)}${o.on ?? ""}</g>`;
+      return `<g clip-path="url(#${i})">${use(o.rim ?? c.rim)}${use(color, x, y)}${o.on ?? ""}</g>`;
     },
     inside: (d, body) => `<g clip-path="${def("clipPath", "", `<path d="${d}"/>`)}">${body}</g>`,
     at: (x, y, body, turn, size) => `<g transform="translate(${x} ${y})${turn === undefined || turn === 0 ? "" : ` rotate(${turn})`}${size === undefined ? "" : ` scale(${size})`}">${body}</g>`,

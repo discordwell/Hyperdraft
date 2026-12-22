@@ -1,15 +1,12 @@
 // The Wick: warm lantern light in a navy night.
 
 import { oval, type Picture, spark } from "./kit.ts";
+import { lantern } from "./things.ts";
 
 export const wick: Readonly<Record<string, Picture>> = {
   pilot: (p) => {
     const { c } = p;
-    const lantern = p.line("M-19-34C-24-70 24-70 19-34", c.body, 5) + p.line("M-20.5-35C-25-71 22-71 18-36", c.rim, 1.2, 0.8) +
-      p.fill("M-22-28H22L27 32H-27Z", p.rad(0, 12, 46, [0, c.hot], [0.4, c.glow], [1, c.warm])) + p.flame(0, 32, 50) +
-      p.line("M-23-27L-28 32M23-27L28 32", c.ink, 5) + p.line("M-25.5-26L-30.5 32", c.rim, 1.2, 0.9) +
-      p.solid("M-34-24C-26-28-18-36-13-43H13C18-36 26-28 34-24Z", c.body, { on: p.fill("M-34-24L34-24 13-43C14-34 0-28-34-24Z", c.ink, 0.45) }) + p.solid("M-34 31H34L39 46H-39Z", c.body, { on: p.fill("M-20 31H20L10 36H-10Z", c.warm, 0.8) });
-    return p.sky(100, [0, c.top], [0.7, c.sky], [1, c.low]) + p.stars(16, 60) + p.glow(73, 58, 74, c.warm, 0.75) + p.at(71, 54, lantern, -13) +
+    return p.sky(100, [0, c.top], [0.7, c.sky], [1, c.low]) + p.stars(16, 60) + p.glow(73, 58, 74, c.warm, 0.75) + p.at(71, 54, lantern(p), -13) +
       p.glow(141, 34, 44, c.glow, 0.75) + p.fill("M82 58C98 68 126 62 139 38C130 72 102 80 82 62Z", c.hot) + p.fill(spark(141, 33, 25), c.hot) +
       p.specks([[122, 74, 2.2], [134, 66, 1.5], [110, 82, 1.6], [155, 56, 1.8], [161, 64, 1.1]], c.glow);
   },

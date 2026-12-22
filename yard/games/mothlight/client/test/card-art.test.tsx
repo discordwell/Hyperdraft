@@ -18,6 +18,14 @@ describe("the cards' pictures", () => {
     for (const [id, svg] of drawings) expect(asked(svg).filter((n) => !named(svg).includes(n)), id).toEqual([]);
   });
 
+  it("paints nothing slow, and stays small", () => {
+    for (const [key, draw] of pictures) {
+      const svg = draw();
+      expect(svg, key).not.toMatch(/<(filter|mask|animate|image|foreignObject)|style=/);
+      expect(svg.length, key).toBeLessThan(7000);
+    }
+  });
+
   it("gives no two pictures a name in common", () => {
     const owner = new Map<string, string>();
     for (const [id, svg] of drawings) for (const n of named(svg)) { expect(owner.get(n) ?? id, n).toBe(id); owner.set(n, id); }

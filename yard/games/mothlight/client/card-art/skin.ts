@@ -19,5 +19,9 @@ export const lights = {
   brine: { top: "#d65594", sky: "#8a2f74", low: "#4d1d5c", haze: "#ff9fc4", sea: "#5e2166", deep: "#1e0b36", rim: "#ffb9d5", body: "#4a1a5b", ink: "#170826", glow: "#ff7fb0", hot: "#fff0f5", warm: "#e92f55", own: "#b5327e" },
   tide: { top: "#0d1a3b", sky: "#2f5187", low: "#86a5cb", haze: "#e0ebf7", sea: "#3d6096", deep: "#0b1737", rim: "#f3f8ff", body: "#23396a", ink: "#0a1431", glow: "#dfeaff", hot: "#ffffff", warm: "#ffd591", own: "#5f84bb" },
   wings: { top: "#5b83c0", sky: "#a3b8dd", low: "#f5cbb8", haze: "#ffecd0", sea: "#8f9fcb", deep: "#3a4a83", rim: "#fff8e8", body: "#34437c", ink: "#1b2147", glow: "#fff1cc", hot: "#fffef6", warm: "#f07c5c", own: "#1f9cb8" },
+  /** The starting cards and the Firefly: plain night and moth-white, quieter than any plan, so a card you found stands out. */
+  start: { top: "#141a38", sky: "#363d68", low: "#737ba8", haze: "#cfcadb", sea: "#2a3157", deep: "#0f1330", rim: "#ece8f4", body: "#3c3b66", ink: "#11132c", glow: "#ffe6b3", hot: "#fffdf3", warm: "#f0a876", own: "#cdf07a" },
+  /** Soot and Shadow: grey. */
+  junk: { top: "#8b8c96", sky: "#a5a6ae", low: "#bdbdc3", haze: "#d3d2d6", sea: "#8d8d97", deep: "#4b4b55", rim: "#ebeaec", body: "#3a3943", ink: "#17161d", glow: "#dcdce2", hot: "#f5f4f6", warm: "#6f6670", own: "#5c5a66" },
 } as const satisfies Readonly<Record<string, Light>>;
 export type Plan = keyof typeof lights;

@@ -1,6 +1,7 @@
 // The Wall: cold green water, stone, and white where they meet.
 
-import { billow, oval, type Picture, pines } from "./kit.ts";
+import { billow, oval, type Picture } from "./kit.ts";
+import { pines, rope } from "./things.ts";
 
 export const wall: Readonly<Record<string, Picture>> = {
   jetty: (p) => {
@@ -19,5 +20,12 @@ export const wall: Readonly<Record<string, Picture>> = {
       p.fill(pines([38, 15, 14], [47, 18, 11], [55, 21, 13], [22, 16, 12], [66, 26, 8]), c.ink) + p.solid(land, p.lin(60, 10, 50, 49, [0, c.body], [0.8, c.ink]), { from: [-1.2, 2], rim: c.rim }) + p.fill("M79 33V28L83 25L87 28V38Z", c.ink) + p.fill("M81.5 29.500H84.500V33H81.500Z", c.warm));
     return p.sky(49, [0, c.top], [0.55, c.sky], [1, c.low]) + p.stars(10, 24) + p.glow(125, 25, 70, c.glow, 0.7) + p.sea(49, [0, c.low], [0.45, c.sky], [1, c.top]) + p.glow(125, 73, 60, c.glow, 0.4) + bay +
       p.inside("M0 49H200V100H0Z", below + p.fill("M0 49H200V100H0Z", c.sky, 0.24) + p.line("M100 64H132M116 71.500H150M96 79H128M120 85.500H142", c.sky, 1.5, 0.85) + p.line("M84 58H118M134 60H168M20 72H70M150 76H188M58 88H98", c.rim, 1, 0.45)) + p.line("M0 49H200", c.rim, 1.3, 0.8);
+  },
+  reef: (p) => {
+    const { c } = p;
+    // Each rope goes over and under the other by turns, so the second is drawn on the first and the first again where it is on top.
+    const left = rope(p, "M-8 40C24 44 48 42 68 41C90 40 104 28 128 27C146 27 152 38 152 50S146 73 128 73C104 72 90 60 68 59C48 58 24 56-8 60", 12, c.rim, c.own), right = rope(p, "M208 40C176 44 152 42 132 41C110 40 96 28 72 27C54 27 48 38 48 50S54 73 72 73C96 72 110 60 132 59C152 58 176 56 208 60", 12, c.own, c.sea);
+    return p.sky(100, [0, c.low], [0.5, c.sky], [1, c.top]) + p.glow(100, 30, 110, c.haze, 0.55) + p.fill("M-4 96C40 88 80 98 120 92S180 90 204 94V104H-4Z", c.deep, 0.6) + p.at(4, 5, p.line("M-8 40C24 44 48 42 68 41C90 40 104 28 128 27C146 27 152 38 152 50S146 73 128 73C104 72 90 60 68 59C48 58 24 56-8 60M208 40C176 44 152 42 132 41C110 40 96 28 72 27C54 27 48 38 48 50S54 73 72 73C96 72 110 60 132 59C152 58 176 56 208 60", c.deep, 13, 0.45)) +
+      right + left + p.inside("M70 16H130V51H70ZM136 51H172V70H136ZM30 50H66V78H30Z", right);
   },
 };

@@ -9,12 +9,13 @@ import { ash } from "./ash.ts";
 import { brine } from "./brine.ts";
 import { emblem } from "./emblem.ts";
 import { drawn, type Picture, type Plan } from "./kit.ts";
+import { junk, start } from "./start.ts";
 import { tide } from "./tide.ts";
 import { wall } from "./wall.ts";
 import { wick } from "./wick.ts";
 import { wings } from "./wings.ts";
 
-const plans: Readonly<Record<Plan, Readonly<Record<string, Picture>>>> = { wick, wall, ash, brine, tide, wings };
+const plans: Readonly<Record<Plan, Readonly<Record<string, Picture>>>> = { wick, wall, ash, brine, tide, wings, start, junk };
 
 /** Every card with a picture of its own, by the card's key: the id without `moth_`. */
 export const pictures: ReadonlyMap<string, () => string> = new Map(
