@@ -85,7 +85,7 @@ export function cause(over: NonNullable<Page['over']>, last: Step<Scp>, _page: O
   const { board } = last, guards = sideOf(board, 'guards'), thieves = sideOf(board, 'thieves');
   switch (over.cause) {
     case 'locked up': return `${whose(guards)} site has locked up ${board[guards].score} points`;
-    case 'stolen': return `${whose(thieves)} crew has stolen ${board[thieves].score} points`;
+    case 'stolen': return `${whose(thieves)} loot is worth ${board[thieves].score} points`;
     case 'burned out': return `${whose(thieves)} hand was empty when a card had to burn`;
     case 'time': return `Round ${board.last_turn} is over, and the guards have not won`;
     default: return over.cause;
