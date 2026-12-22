@@ -12,13 +12,15 @@ from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
 from src.ai.core.port import Action, Decision, GamePort
-from src.ai.yugioh import judge, sense
+from src.ai.yugioh import judge, sense, win
 from src.ai.yugioh.port import SEATS, move_id
+from src.ai.yugioh.win import alike
 from src.engine import yugioh_core as Y
 from src.engine.yugioh_core import SET, Duel, Move
 
 
 CARD = 0.1  # what one card more is worth of a match
+END: Move = ("end", "", ())
 DUD = "Mountain"  # what an unwary bot takes a face-down card for: it answers nothing
 
 
@@ -32,11 +34,30 @@ class Mind:
     first: float = 3.0  # how many tries the first look at a move counts for
     habit: float = 0.01  # what the quick player's liking for a move adds, for each step of it: it settles what is as good as even
     taught: bool = True  # goes by what our matches taught: what a position is worth, and what is usually done next
+    sees: int = 0  # moves tried to find a win that is sure this turn, and as many to stay out of a loss that lies open
     unwary: bool = False  # takes their face-down cards for nothing, and turns its own up at the first chance that does any good
 
 
 def think(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optional[Callable[[], bool]] = None) -> Move:
-    return weigh(d, seat, rng, mind, out_of_time)[0]
+    return choices(d, seat, rng, mind, out_of_time)[0]
+
+
+def choices(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optional[Callable[[], bool]] = None) -> list[Move]:
+    """The moves of this decision, best first: a win that is sure and nothing else; or what weighs most, but first of all one
+    that leaves a way not to have lost next turn to what lies open, if there is one."""
+    if d.active != seat or not mind.sees:
+        return weigh(d, seat, rng, mind, out_of_time)
+    line = win.winning(d, mind.sees)
+    if line is not None:
+        return [line[0]]
+    ranked = weigh(d, seat, rng, mind, out_of_time)
+    if win.leaves_out(d, ranked[0], mind.sees):
+        return ranked
+    way = win.escape(d, mind.sees)
+    if way is None:
+        return ranked
+    better = next((m for m in ranked[1:4] if win.leaves_out(d, m, mind.sees)), way[0] if way else END)
+    return [better] + [m for m in ranked if m != better]
 
 
 def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optional[Callable[[], bool]] = None) -> list[Move]:
@@ -110,19 +131,6 @@ def worth_trying(d: Duel, seat: int, listed: list[Move]) -> list[Move]:
     return out
 
 
-def alike(d: Duel, seat: int, cid: str) -> Any:
-    """What a card is as far as ``seat`` can tell: two with the same answer are one choice, like the four Sheep."""
-    m = d.mon(cid)
-    if m is None:
-        return d.name[cid] if cid in d.hand[seat] else cid
-    if any(b.on == cid for s in (0, 1) for b in d.backs(s)):
-        return cid
-    side = d.side(cid)
-    if m.pos == SET and side != seat and cid not in d.known:
-        return side, m.born, m.seen
-    return side, m.card.name, m.owner, m.pos, m.plus, m.temp, m.hits, m.moved == d.turn, m.used == d.turn, m.mark, m.home, m.tired, m.base
-
-
 def shown(d: Duel, cid: str) -> bool:
     """A card laid down this turn stays down: whoever wanted to play it could have done so from the hand."""
     b = d.spell(cid)
@@ -151,9 +159,9 @@ def play_on(world: Duel, seat: int, move: Move, luck: int, ahead: int, taught: b
     return judge.chance(n, seat) if taught else sense.worth(n, seat)
 
 
-HARD = Mind(tries=400)  # more change nothing: 1200 against 150 won 49 of 100
+HARD = Mind(tries=400, sees=2000)  # more change nothing: 1200 against 150 won 49 of 100
 REGULAR = Mind(tries=16, ahead=1, worlds=2, first=12.0, taught=False, unwary=True)  # sees to the end of the turn, no further
-SHORT = Mind(tries=60)  # for the later moves of a line that ``best_lines`` tells
+SHORT = Mind(tries=60, sees=2000)  # for the later moves of a line that ``best_lines`` tells
 CEILING = {HARD: 3.0, REGULAR: 1.0}  # seconds, when a person waits
 
 
@@ -187,7 +195,7 @@ def best_lines(world: Any, seat: int, rng: random.Random, port: GamePort, out_of
     """The best few ways to go on from here for ``seat``, each until it turns something up or another side is to move.
     ``world`` is a deal of what the seat cannot see."""
     lines: list[tuple[Action, ...]] = []
-    firsts = weigh(world.duel, seat, rng, HARD, out_of_time)[:count]
+    firsts = choices(world.duel, seat, rng, HARD, out_of_time)[:count]
     for first in firsts:
         n = world.copied()
         line: list[Action] = []

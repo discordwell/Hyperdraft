@@ -3,8 +3,8 @@ most promising first.
 
 It sees what a seat sees. A card still to be drawn is a blank. A face-down card of the other side, or a card of its hand,
 answers with anything its public deck may still hold, each time with whatever hurts most; so a line counts only when no
-card there could be stops it. ``winning`` looks at the turn of the side to move. ``losing`` asks the same of the other
-side's next turn with the cards that lie open, and the defender's own answers known.
+card there could be stops it. ``winning`` looks at the turn of the side to move. ``escape`` and ``leaves_out`` ask the same
+of the other side's next turn, with the cards that lie open and the defender's own answers known.
 """
 from __future__ import annotations
 
@@ -14,10 +14,10 @@ from typing import Any, Optional
 
 from src.ai.yugioh import sense
 from src.engine import yugioh_core as Y
-from src.engine.yugioh_core import ATK, CARDS, DEF, MONSTER, PASS, SET, SPELL, TRAP, Duel, Mon, Move
+from src.engine.yugioh_core import ATK, CARDS, MONSTER, SET, SPELL, TRAP, Duel, Move
 
 # What stands for a card nobody knows: one that can do nothing where it is.
-DRAWN = "Waboku"  # in a hand
+DRAWN = "Seven Tools of the Bandit"  # in a hand
 DOWN = "Pot of Greed"  # face-down among the spells and traps: it answers nothing
 BODY = "Black Luster Soldier - Envoy of the Beginning"  # a face-down monster: never raised, no DARK one
 
@@ -68,8 +68,9 @@ def winning(d: Duel, nodes: int) -> Optional[Line]:
     it goes on. ``nodes`` moves are tried. None: there is none, or it was not found."""
     me = d.ask.seat
     world, hidden, pool = veiled(d, me)
-    search = Search(me, me, d.turn, nodes, hidden, pool)
-    return search.line(world) if reach(world, me, hidden) >= world.lp[1 - me] else None
+    if d.ask.kind == "main" and reach(world, me, hidden) < world.lp[1 - me]:
+        return None
+    return Search(me, me, d.turn, nodes, hidden, pool).line(world)
 
 
 def handed_over(world: Duel) -> Optional[Duel]:
@@ -83,69 +84,44 @@ def handed_over(world: Duel) -> Optional[Duel]:
     return n if n.over is None or n.over[0] == n.active else None
 
 
-def losing(n: Duel, hidden: frozenset, nodes: int) -> bool:
-    """Whether the side to move, at the first decision of its turn, wins in that turn with what lies open, whatever the
-    other side answers. ``n`` comes from ``handed_over``. A search that runs out finds nothing."""
-    if n.over is not None:
-        return True
-    foe = n.ask.seat
-    if reach(n, foe, hidden) < n.lp[1 - foe]:
-        return False
-    return Search(foe, 1 - foe, n.turn, nodes, hidden, []).line(n) is not None
-
-
-def saving(d: Duel, tries: int, nodes: int) -> Optional[Line]:
-    """Moves after which the side to move can end its turn without having lost to what lies open, the shortest way that is
-    found among ``tries`` positions. None when there is none."""
+def escape(d: Duel, nodes: int) -> Optional[Line]:
+    """Moves after which the side to move can end its turn without having lost to what lies open, as long as nothing hidden
+    answers. ``nodes`` moves are tried, theirs too. None: there are none, or they were not found."""
     me = d.ask.seat
     world, hidden, pool = veiled(d, me)
-    search = Search(me, me, d.turn, 1 << 30, hidden, pool)
     world.plain = True
-    rng = random.Random(1)
-    waiting: list[tuple[float, int, Duel, Line, Optional[Duel]]] = []
-    met, n = {key(world)}, 0
+    return Search(me, me, d.turn, nodes, hidden, pool).way_out(world)
 
-    def put(here: Duel, line: Line) -> None:
-        nonlocal n
-        n += 1
-        after = handed_over(here) if here.ask.kind == "main" else None
-        danger = 0.0
-        if after is not None:
-            danger = 5.0 if after.over is not None else max(0, reach(after, 1 - me, hidden) - after.lp[me]) / 1000
-        heappush(waiting, (danger + 0.5 * len(line), n, here, line, after))
 
-    put(world, ())
-    while waiting and tries > 0:
-        _, _, here, line, after = heappop(waiting)
-        tries -= 1
-        if here.ask.kind == "main" and (after is None or not losing(after, hidden, nodes)):
-            return line
-        for m in Y.moves(here):
-            if m[0] in ("end", "guess") or m[1] in search.hidden or len(search.bared(here, m)) > 1:
-                continue
-            to = search.made(here, m)[0]
-            while to.over is None and to.turn == d.turn and to.ask.seat != me:
-                Y.take(to, sense.quick(to, rng))
-            if to.over is not None and to.over[0] == me:
-                return (*line, m)
-            if to.over is None and to.turn == d.turn:
-                k = key(to)
-                if k not in met:
-                    met.add(k)
-                    put(to, (*line, m))
-    return None
+def leaves_out(d: Duel, m: Move, nodes: int) -> bool:
+    """Whether such a way is found after this move, or a win when nothing hidden answers."""
+    me = d.ask.seat
+    world, hidden, pool = veiled(d, me)
+    world.plain = True
+    search = Search(me, me, d.turn, nodes, hidden, pool)
+    if m[0] == "end":
+        return not search.lost(world)
+    after = search.unanswered(world, m)
+    if after is None:
+        return False
+    if after.over is not None or after.ask.kind == "main" and not search.lost(after):
+        return True
+    race = Search(me, me, d.turn, nodes, hidden, pool, quiet=True)
+    return race.line(after) is not None or search.way_out(after) is not None
 
 
 class Search:
-    def __init__(self, me: int, eyes: int, turn: int, nodes: int, hidden: frozenset, pool: list[str]):
+    def __init__(self, me: int, eyes: int, turn: int, nodes: int, hidden: frozenset, pool: list[str], quiet: bool = False):
+        self.quiet = quiet  # nothing hidden answers, and a face-down monster is what it is most likely to be
         self.me, self.eyes, self.turn, self.nodes, self.hidden = me, eyes, turn, nodes, hidden
         names = sorted(set(pool)) if me == eyes else []
         self.traps = [n for n in names if CARDS[n].answers and CARDS[n].kind != MONSTER]
         self.hands = [n for n in names if CARDS[n].from_hand]
-        # the first turn of a monster is seen: one of level 5 cannot lie there without a tribute
-        self.faces = [n for n in names if CARDS[n].kind == MONSTER and "no_normal" not in CARDS[n].tags and CARDS[n].level < 5]
-        self.won: set = set()
-        self.lost: set = set()
+        # one of level 5 does not lie there without a tribute, which is seen; the likeliest comes first
+        self.faces = sorted([n for n in names if CARDS[n].kind == MONSTER and "no_normal" not in CARDS[n].tags and CARDS[n].level < 5],
+                            key=lambda n: (-pool.count(n), n))
+        self.wins: set = set()  # positions looked through
+        self.fails: set = set()
         self.cut = False
 
     def line(self, st: Duel) -> Optional[Line]:
@@ -173,15 +149,75 @@ class Search:
                     return (*line, m)
         return None
 
+    def way_out(self, st: Duel) -> Optional[Line]:
+        waiting: list[tuple[float, int, Duel, Line]] = [(0.0, 0, st, ())]
+        met, n = {key(st)}, 0
+        while waiting and self.nodes > 0:
+            _, _, here, line = heappop(waiting)
+            if here.ask.kind == "main" and not self.lost(here):
+                return line if self.nodes > 0 else None
+            for m in Y.moves(here):
+                if m[0] in ("end", "guess") or m[1] in self.hidden or m[1][:1] == "?" or len(self.bared(here, m)) > 1:
+                    continue
+                after = self.unanswered(here, m)
+                if after is None:
+                    continue
+                if after.over is not None:
+                    return (*line, m)
+                k = key(after)
+                if k not in met:
+                    met.add(k)
+                    n += 1
+                    heappush(waiting, (self.danger(after) + 0.5 * len(line), n, after, (*line, m)))
+        return None
+
+    def unanswered(self, here: Duel, m: Move) -> Optional[Duel]:
+        """Where the move leads when nothing hidden answers it and what it bares is the likeliest; None when that is no
+        longer this turn, and not won."""
+        n = self.made(self.bared(here, m)[0], m)[0]
+        while n.over is None and n.turn == self.turn and n.ask.seat != self.me:
+            Y.take(n, sense.quick(n, random.Random(1)))
+        won = n.over is not None and n.over[0] == self.me
+        return n if won or n.over is None and n.turn == self.turn else None
+
+    def danger(self, d: Duel) -> float:
+        """What to look at last: much of theirs that strikes or burns, little of mine that stands in the way."""
+        foe, n = 1 - self.me, 0.0
+        for m in d.field[foe]:
+            if m is not None and m.pos != SET:
+                n += Y.attack_of(d, m) / 2000 + (0.5 if m.card.name == "Solar Flare Dragon" else 0.0)
+        for b in d.back[foe]:
+            if b is not None and b.up:
+                n += 0.5 * b.mark
+        for m in d.field[self.me]:
+            if m is not None:
+                n += 1.0 if m.card.name == "Lava Golem" else -0.5
+        return n - d.lp[self.me] / 4000
+
+    def lost(self, here: Duel) -> bool:
+        """Whether the other side wins next turn with what lies open, whatever ``me`` answers, when ``me`` ends its turn
+        here. A search that runs out finds nothing."""
+        n = handed_over(here)
+        self.nodes -= 3
+        if n is None or n.over is not None:
+            return n is not None
+        foe = 1 - self.me
+        if reach(n, foe, self.hidden) < n.lp[self.me]:
+            return False
+        theirs = Search(foe, self.me, n.turn, max(self.nodes, 1), self.hidden, [])
+        found = theirs.line(n)
+        self.nodes = theirs.nodes
+        return found is not None
+
     def beats_all(self, outs: list[Duel]) -> bool:
         """Whether it wins from every one of these. The hardest is tried first."""
         foe = 1 - self.me
         outs.sort(key=lambda o: reach(o, self.me, self.hidden) - o.lp[foe])
         for o in outs:
             k = key(o)
-            if k in self.won:
+            if k in self.wins:
                 continue
-            if k in self.lost:
+            if k in self.fails:
                 return False
             whole, was = self.nodes, self.cut
             self.nodes, self.cut = max(whole // 3, min(whole, 60)), False
@@ -190,11 +226,11 @@ class Search:
             self.nodes = whole - (mine - self.nodes)
             if found is None:
                 if not self.cut:
-                    self.lost.add(k)
+                    self.fails.add(k)
                 self.cut = was or self.cut
                 return False
             self.cut = was
-            self.won.add(k)
+            self.wins.add(k)
         return True
 
     def after(self, here: Duel, m: Move) -> Optional[list[Duel]]:
@@ -223,9 +259,9 @@ class Search:
                 if here.over[0] != self.me:
                     return None
                 continue
-            if here.turn != self.turn or reach(here, self.me, self.hidden) < here.lp[foe]:
-                return None
             ask = here.ask
+            if here.turn != self.turn or ask.kind == "main" and reach(here, self.me, self.hidden) < here.lp[foe]:
+                return None
             if ask.seat != self.me:
                 on += self.theirs(here)
             elif ask.moves is not None and len(ask.moves) == 1:
@@ -260,7 +296,7 @@ class Search:
         out: list[Duel] = []
         for m in ask.moves if ask.moves is not None else Y.moves(d):
             out += self.made(d, m)
-        if ask.kind != "respond" or self.me != self.eyes:
+        if ask.kind != "respond" or self.me != self.eyes or self.quiet:
             return out
         seat = ask.seat
         met = set()
@@ -307,7 +343,8 @@ class Search:
             return [d]
         if not aimed:
             return [d]
-        return [named(d, aimed, one) for one in self.faces if Y.unseen(d, foe, one) > 0]
+        faces = [one for one in self.faces if Y.unseen(d, foe, one) > 0]
+        return [named(d, aimed, one) for one in (faces[:1] if self.quiet else faces)] or [d]
 
     def cover(self, d: Duel) -> None:
         """A face-down monster that stayed down is as unknown as before."""
@@ -333,7 +370,7 @@ class Search:
                 continue
             if verb == "set" or verb == "turn" and d.mon(cid).pos == ATK:
                 continue
-            if verb == "end" and not any([x is not None and x.pos != SET and x.card.name == "Solar Flare Dragon" for x in d.field[me]]):
+            if verb == "end" and not self.burns_on(d):
                 continue
             if verb == "guess" and not self.certain(d, cid, picks[0]):
                 continue
@@ -342,6 +379,11 @@ class Search:
                 met.add(like)
                 (blows if verb == "attack" else rest).append(m)
         return blows + rest
+
+    def burns_on(self, d: Duel) -> bool:
+        """Whether something hurts the other side between this turn and its next move."""
+        return any([m is not None and m.pos != SET and m.card.name == name for seat, name in ((self.me, "Solar Flare Dragon"), (1 - self.me, "Lava Golem"))
+                    for m in d.field[seat]])
 
     def certain(self, d: Duel, cid: str, what: str) -> bool:
         """Whether a guess at this card must be right."""
@@ -410,143 +452,107 @@ def far(d: Duel, me: int) -> float:
     return 0.8 * walls + 0.4 * downs + max(0, d.lp[foe] - ready) / 800
 
 
+ENVOY, STONE, BLUE = "Black Luster Soldier - Envoy of the Beginning", "The White Stone of Legend", "Blue-Eyes White Dragon"
 STEALS = ("Snatch Steal", "Brain Control", "Enemy Controller")
 RAISES = ("Monster Reborn", "Premature Burial", "Call of the Haunted")
-HEIRS = {"Mystic Tomato": "Mystic Tomato", "Masked Dragon": "Masked Dragon", "Warrior Lady of the Wasteland": "Warrior Lady of the Wasteland"}
-ENVOY, STONE, BLUE = "Black Luster Soldier - Envoy of the Beginning", "The White Stone of Legend", "Blue-Eyes White Dragon"
+HEIRS = ("Mystic Tomato", "Masked Dragon", "Warrior Lady of the Wasteland")  # another comes when it falls
+STRIKES = {"Dragon's Mirror": 5000, "Cyber Dragon": 2100, ENVOY: 6000, "Chaos Sorcerer": 2300, "Ancient Rules": 3000, "Kaibaman": 3000}
+BURNS = {"Poison of the Old Man": 800, "Chain Strike": 1600, "Stamping Destruction": 500, "Caius the Shadow Monarch": 1000,
+         "Thestalos the Firestorm Monarch": 900}
 
 
 def reach(d: Duel, me: int, hidden: frozenset) -> int:
     """More than ``me`` can take from the other side's life in what is left of this turn: every blow lands, and every card
-    does its best. Below their life there is nothing to look for."""
+    does its best. Below their life there is nothing to look for. It knows the cards of the served decks by name: what a new
+    card adds to a turn's damage belongs here."""
     if d.over is not None:
         return 0
     foe, turn = 1 - me, d.turn
-    hand = [d.name[c] for c in d.hand[me]]
-    ready = [n for n in hand if CARDS[n].kind != TRAP]
+    hand, deck = [d.name[c] for c in d.hand[me]], [d.name[c] for c in d.deck[me]]
+    ready = [n for n in hand if CARDS[n].kind != TRAP]  # what it can play this turn
+    banners, charge = 0, 0
     for b in d.back[me]:
-        if b is not None and not b.up and b.id not in hidden and (b.born < turn or b.card.kind == SPELL and b.card.sub != "quick"):
+        if b is None or b.id in hidden:
+            continue
+        if b.up:
+            banners += b.card.name == "The A. Forces"
+            charge += b.mark if b.card.name == "Wave-Motion Cannon" else 0
+        elif b.born < turn or b.card.kind == SPELL and b.card.sub != "quick":
             ready.append(b.card.name)
-    deck = [d.name[c] for c in d.deck[me]]
-    fights = turn > 1 and d.phase != "after" and not d.flag("no_battle", me)
-    theirs, walls = 0, 0
-    top = 0  # the strongest monster that may be raised
+    mine = [m for m in d.field[me] if m is not None and m.id not in hidden]
+    bodies = sum([m is not None for m in d.field[me]])
+    names = [m.card.name for m in mine]
+    fresh = [m for m in mine if m.pos != ATK and m.moved < turn and m.tired < turn]  # these may still stand up
+    downs = [m.card.name for m in fresh if m.pos == SET]
+    if "Magician of Faith" in downs:
+        ready += [d.name[c] for c in d.grave[me] if d.card(c).kind == SPELL]
+    may_summon = not d.summoned and not d.flag("no_summon", me)
+    captain = may_summon and "Marauding Captain" in hand + deck
+    calls = may_summon or "Marauding Captain" in names  # a monster of the hand may still come
+    walls, theirs = 0, 0
     for m in d.field[foe]:
         if m is not None:
             walls += 1
             if m.id not in hidden:
                 theirs = max(theirs, Y.attack_of(d, m), m.card.atk)
-    top = theirs
-    for grave in d.grave:
-        for c in grave:
-            card = CARDS[d.name[c]]
-            if card.kind == MONSTER and card.atk > top and "no_special" not in card.tags:
-                top = card.atk
-    for n in hand:
-        if CARDS[n].kind == MONSTER and "no_special" not in CARDS[n].tags:
-            top = max(top, CARDS[n].atk)
-    fire, blows, bodies = 0, 0, 0
-    mine: list[str] = []
-    boost = 0
-    if not d.summoned and "Command Knight" in deck + hand:
-        boost += 400
-    boost += 1000 * ready.count("The A. Forces")
-    boost += 200 * sum([b is not None and b.up and b.card.name == "The A. Forces" for b in d.back[me]]) * 2
-    for m in d.field[me]:
-        if m is None:
-            continue
-        bodies += 1
-        if m.id in hidden:
-            continue
-        card = m.card
-        mine.append(card.name)
-        top = max(top, card.atk)
-        fresh = m.moved < turn and m.tired < turn
-        if m.pos == SET and fresh and card.name == "Magician of Faith":
-            ready += [d.name[c] for c in d.grave[me] if d.card(c).kind == SPELL]
-        if card.name == "Stealth Bird" and m.pos == SET and fresh:
-            fire += 1000
-        elif card.name == "Des Koala" and m.pos == SET and fresh:
-            fire += 400 * len(d.hand[foe])
-        times = 2 if "twice" in card.tags or "again" in card.tags else 1
-        times = times - m.hits if m.pos == ATK else times if fresh else 0
-        if times <= 0 or d.flags.get(("held", m.id), -1) >= turn:
-            continue
-        a = card.atk if m.pos == SET else Y.attack_of(d, m)
-        if card.name == "Thousand-Eyes Restrict" or "turns_pain" in card.tags:
-            a = max(a, theirs)
-        blows += times * (a + (boost if card.race == "Warrior" else 0))
-    if STONE in hand + mine and BLUE in deck:
-        hand = hand + [BLUE]
-        top = max(top, 3000)
-    may_summon = not d.summoned and not d.flag("no_summon", me)
-    small: list[int] = []
-    for n in hand + ([x for x in deck if CARDS[x].race == "Warrior" and CARDS[x].level <= 4] if "Reinforcement of the Army" in ready or "Elemental HERO Stratos" in hand + mine else []):
-        card = CARDS[n]
-        if card.kind == MONSTER and "no_normal" not in card.tags and (card.level < 7 or bodies):
-            small.append(card.atk + (boost if card.race == "Warrior" else 0))
-    if "Sangan" in mine:
-        small.append(1500)
-    small.sort(reverse=True)
-    if may_summon:
-        blows += sum(small[:2 if "Marauding Captain" in hand + deck else 1])
-        if "Caius the Shadow Monarch" in hand:
-            fire += 1000
-        if "Thestalos the Firestorm Monarch" in hand:
-            fire += 900
-    came = 0
+    if BLUE in deck and STONE in hand + names:
+        hand = [*hand, BLUE]
+    dead = [d.name[c] for grave in d.grave for c in grave]
+    top = max([theirs, *[m.card.atk for m in mine], *[CARDS[n].atk for n in hand + dead if "no_special" not in CARDS[n].tags]])
+
+    knight = 400 if not d.summoned and "Command Knight" in deck + hand else 0
+    grows = knight + 1000 * ready.count("The A. Forces") + 400 * banners  # what a Warrior may still gain
+    lent = grows + 1000 * banners + (400 if "Command Knight" in names else 0)  # and one that only stands up or comes now
+
+    fire = 1000 * charge + 1000 * downs.count("Stealth Bird") + 400 * len(d.hand[foe]) * downs.count("Des Koala")
+    fire += 1000 * sum([m is not None and m.pos != SET and m.card.name == "Lava Golem" for m in d.field[foe]])
+    came, strikes = 0, 0  # monsters beside the one a turn, and the blows of what is played
     for n in ready:
-        if n in STEALS:
-            blows += theirs
-            came += 1
-        elif n in RAISES:
-            blows += top
-            came += 1
+        fire += BURNS.get(n, 0)
+        if n != "Ancient Rules" and n != "Kaibaman" or BLUE in hand:
+            strikes += STRIKES.get(n, 0)
+        if n in STEALS or n in RAISES:
+            strikes += lent + (theirs if n in STEALS else top)
         elif n == "Metamorphosis":
-            blows += max(theirs, 2000)
-        elif n == "Ancient Rules" and BLUE in hand:
-            blows += 3000
-            came += 1
-        elif n == "Dragon's Mirror":
-            blows += 5000
-        elif n == "Cyber Dragon":
-            blows += 2100
-            came += 1
-        elif n == ENVOY:
-            blows += 6000
-            came += 1
-        elif n == "Chaos Sorcerer":
-            blows += 2300
-            came += 1
-        elif n == "Scapegoat":
-            came += 4
+            strikes += max(theirs, 2000)
         elif n == "Ring of Destruction":
             fire += top
-        elif n == "Poison of the Old Man":
-            fire += 800
-        elif n == "Chain Strike":
-            fire += 1600
-        elif n == "Stamping Destruction":
-            fire += 500
         elif n == "Just Desserts":
             fire += 500 * (walls + 3 * ready.count("Ojama Trio"))
         elif n == "Secret Barrel":
-            fire += 200 * (len(d.hand[foe]) + walls + sum([b is not None for b in d.back[foe]]) + 3 * ready.count("Ojama Trio"))
+            fire += 200 * (len(d.hand[foe]) + walls + 3 * ready.count("Ojama Trio") + sum([b is not None for b in d.back[foe]]))
         elif n == "Ceasefire":
             fire += 500 * (walls + bodies + 1)
-    owned = mine + (hand if may_summon or "Marauding Captain" in mine else [])
-    if "Kaibaman" in owned and BLUE in hand:
-        blows += 3000
+        came += 4 if n == "Scapegoat" else n in STEALS or n in RAISES or n in STRIKES
+    if "Kaibaman" in names and BLUE in hand:
+        strikes += 3000
+    owned = names + (hand if calls else [])
+    fire += 500 * (names.count("Solar Flare Dragon") + ("Solar Flare Dragon" in owned))
+    if "Giant Germ" in owned:
+        fire += 500 * (names.count("Giant Germ") + 1 + deck.count("Giant Germ"))
+        strikes += 1000 * deck.count("Giant Germ")
+    if "Cannon Soldier" in owned or "Cannon Soldier" in dead and any([n in RAISES for n in ready]):
+        fire += 500 * (bodies + came + 1)
+    if turn == 1 or d.phase == "after" or d.flag("no_battle", me):
+        return fire
+
     for n in HEIRS:
         if n in owned:
-            blows += 1500 * (1 + deck.count(n))
-    if "Giant Germ" in owned:
-        fire += 500 * (mine.count("Giant Germ") + 1 + deck.count("Giant Germ"))
-        blows += 1000 * deck.count("Giant Germ")
-    fire += 500 * (mine.count("Solar Flare Dragon") + (1 if "Solar Flare Dragon" in owned else 0))
-    if "Cannon Soldier" in owned or any([n in RAISES for n in ready]) and any(["Cannon Soldier" in [d.name[c] for c in g] for g in d.grave]):
-        fire += 500 * (bodies + came + 1)
-    for b in d.back[me]:
-        if b is not None and b.up and b.card.name == "Wave-Motion Cannon":
-            fire += 1000 * b.mark
-    return fire + (blows if fights else 0)
+            strikes += (1500 + lent) * (1 + deck.count(n))
+    for m in mine:
+        times = (2 if "twice" in m.card.tags or "again" in m.card.tags else 1) - m.hits if m.pos == ATK or m in fresh else 0
+        if times > 0 and d.flags.get(("held", m.id), -1) < turn:
+            blow = m.card.atk if m.pos == SET else Y.attack_of(d, m)
+            if m.card.name == "Thousand-Eyes Restrict" or "turns_pain" in m.card.tags:
+                blow = max(blow, theirs)
+            strikes += times * (blow + (0 if m.card.race != "Warrior" else lent if m.pos == SET else grows))
+    if calls:
+        fetched = [n for n in deck if CARDS[n].race == "Warrior" and CARDS[n].level <= 4] \
+            if "Reinforcement of the Army" in ready or "Elemental HERO Stratos" in hand + names else []
+        come = [CARDS[n].atk + (lent if CARDS[n].race == "Warrior" else 0) for n in hand + fetched
+                if CARDS[n].kind == MONSTER and "no_normal" not in CARDS[n].tags and (CARDS[n].level < 7 or bodies)]
+        if "Sangan" in names:
+            come.append(1500)
+        come.sort(reverse=True)
+        strikes += sum(come[:2 if captain else 1])
+    return fire + strikes
