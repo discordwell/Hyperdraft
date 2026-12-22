@@ -196,8 +196,8 @@ def value(w: World, me: int) -> float:
             if g:
                 v += SPECIAL.get(w.names[g], 4.0)
         rest = False
-        for p in grid:
-            if p and "bed" in pieces[p].card.keys:
+        for at in grid:
+            if at and "bed" in pieces[at].card.keys:
                 rest = True
                 break
         v += W["health"] * x.hp - (0.0 if rest else W["low"] / (x.hp + 1.0))
@@ -210,9 +210,9 @@ def value(w: World, me: int) -> float:
             if left > 0:
                 if x.out != n:
                     for q in (n, n + 3, n + 6):
-                        p = grid[q]
-                        if p and pieces[p].owner == s:
-                            left -= pieces[p].hp
+                        at = grid[q]
+                        if at and pieces[at].owner == s:
+                            left -= pieces[at].hp
                 if left > 0:
                     coming += left
                     if smear[foe][n]:
@@ -305,11 +305,11 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random, spent: Cal
     """The lines it weighed, best first. ``spent`` is the share of its time that is gone; at 1 it goes by what it has."""
     root = world.copy()
     C.deal_hidden(root, seat, rng)
-    beam = [(value(root, seat), (), root)]
+    beam: list[tuple[float, tuple, World]] = [(value(root, seat), (), root)]
     done: list[tuple[float, tuple, World]] = []
     seen = {key(root)}
     for _ in range(24):
-        grown = []
+        grown: list[tuple[float, tuple, World]] = []
         for v0, line, w in beam:
             for act in sensible(w):
                 if act[0] == "end":
@@ -338,7 +338,7 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random, spent: Cal
     if not level.lines:
         return [list(line) for _, line, _ in done]
     seeds = [rng.getrandbits(32) for _ in range(level.worlds)]
-    weighed = []
+    weighed: list[tuple[float, tuple, World]] = []
     for v0, line, w in apart(done, level.lines, 2):
         total = 0.0
         for s in seeds:
@@ -366,7 +366,8 @@ def played_on(lines: list[tuple[float, tuple, World]], seat: int, level: Level, 
               spent: Callable[[], float]) -> list[tuple[float, tuple, World]]:
     """The lines, each played on by the quick player of both sides in the same deals. Each round the worse half drops out."""
     began, won, tries = spent(), [TRUST * _chance(v) for v, _, _ in lines], TRUST
-    alive, out = list(range(len(lines))), []
+    alive = list(range(len(lines)))
+    out: list[tuple[float, tuple, World]] = []
     rounds = (len(lines) - 1).bit_length()
     for r in range(1, rounds + 1):
         until = began + (1.0 - began) * r / rounds
@@ -391,7 +392,7 @@ def _chance(v: float) -> float:
 def apart(done: list[tuple[float, tuple, World]], most: int, alike: int) -> list[tuple[float, tuple, World]]:
     """The first ``most`` lines, with no more than ``alike`` of them that differ only in the squares of a base."""
     met: dict[frozenset, int] = {}
-    out = []
+    out: list[tuple[float, tuple, World]] = []
     for found in done:
         does = frozenset(Counter(tuple(p[:2] if isinstance(p, str) and p[:2] in ("sq", "fo") else p for p in act)
                                  for act in found[1]).items())
@@ -484,7 +485,7 @@ def play_on(w: World, seat: int, turns: int = 60) -> float:
 
 
 def _become(w: World, other: World) -> None:
-    for name in World.__slots__:
+    for name in C.WORLD:
         setattr(w, name, getattr(other, name))
 
 

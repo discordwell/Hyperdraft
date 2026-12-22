@@ -32,7 +32,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'Hit the decoy, meet Blue-Eyes.', at: '2026-12-22T10:19:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'Fairer decks, sharper cards.', at: '2026-12-22T09:36:00Z' } },
+    news: { said: 'Every charm can be food now.', at: '2026-12-22T10:45:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Every attack strikes its own way.', at: '2026-12-22T09:00:00Z' } },
@@ -49,7 +49,7 @@ export const CARD_GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Blows leave holes and smoke.', at: '2026-12-22T09:38:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Debt flies home in red slips.', at: '2026-12-22T09:43:00Z' } },
+    news: { said: 'Hold a Trader over the pump.', at: '2026-12-22T10:20:00Z' } },
 ];
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box
