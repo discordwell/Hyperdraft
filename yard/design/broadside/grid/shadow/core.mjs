@@ -21,7 +21,7 @@ export const FOES = {
   toll: { size: 1, wide: 1, go: 4, hits: 1, reach: 3, every: 1, worth: 5 },
   chaser: { size: 3, wide: 1, go: 4, hits: 2, reach: 3, every: 2, worth: 12 },
   freighter: { size: 4, wide: 2, go: 3, hits: 2, reach: 3, every: 2, both: 1, worth: 25 },
-  ferry: { size: 5, wide: 2, go: 3, hits: 6, reach: 6, every: 2, clears: 1, worth: 30 },
+  ferry: { size: 5, wide: 2, go: 3, hits: 6, reach: 6, every: 2, clears: 1, worth: 30, along: 3 }, // along: beside her on a line that runs her way it can never hit her, and such fights stood still; so far off it lays its chain anew (2026-12-22)
   laden: { size: 9, wide: 2, go: 3, hits: 2, reach: 3, every: 2, both: 1, worth: 40, as: 'freighter', throws: 4, ice: 1, gives: 3 }, // gives: lights that come back when she crushes it (the lead, 2026-12-22). the same, full of ice, and that is what it throws: 1 less after each time it fires, four times (the lead, 2026-12-22: a fight may not stand still). No card and no Tug stops the ice, or waiting costs nothing and every deck wins alike
   depot: { size: 5, wide: 2, go: 0, hits: 3, reach: 99, every: 4, sends: 1, worth: 25 },
 }
@@ -348,7 +348,7 @@ function moves(s, f, g, to, me = 10 + s.foes.indexOf(f)) {
   const push = (x, y, k) => { SEEN[y * W + x] = k + 1; LINE[end++] = y * W + x }; push(f.x, f.y, 0)
   if (f.kind === 'ferry') { for (const way of [1, -1]) for (let k = 1; k <= go; k++) { const x = f.x + D[f.face][0] * k * way, y = f.y + D[f.face][1] * k * way; if (!free(g, x, y, z, me)) break; push(x, y, k) } }
   else for (let q = 0; q < end; q++) { const c = LINE[q], k = SEEN[c]; if (k > go) break; const x = c % W, y = (c - x) / W; for (const [dx, dy] of D) { const a = x + dx, b = y + dy; if (a < 0 || b < 0 || a + z > W || b + z > H || SEEN[b * W + a] || !free(g, a, b, z, me)) continue; push(a, b, k) } }
-  const loose = f.kind === 'ferry' && !f.held && Math.abs(D[f.face][0] ? f.y - to.y : f.x - to.x) > K.reach + 2 ? 1 : 0 // too far from its chain to hit her: it lays the chain anew, toward her
+  const loose = f.kind === 'ferry' && !f.held && Math.abs(D[f.face][0] ? f.y - to.y : f.x - to.x) > ((f.face - to.face) % 2 ? K.reach + 2 : K.along) ? 1 : 0 // its chain cannot bring it to where it hits her: it lays it anew, toward her
   for (let q = 0; q < end; q++) {
     const c = LINE[q], k = SEEN[c] - 1, x = c % W, y = (c - x) / W; let bad = 0; for (let a = 0; a < z; a++) for (let b = 0; b < z; b++) bad += danger[(y + b) * W + x + a]
     const mx = x + (z - 1) / 2, my = y + (z - 1) / 2, t = (mx - to.x) * hx + (my - to.y) * hy, o = -(mx - to.x) * hy + (my - to.y) * hx, far = Math.abs(mx - to.x) + Math.abs(my - to.y)
