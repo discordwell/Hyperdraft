@@ -1,7 +1,7 @@
 {
   "id": "broadside",
   "title": "Student Driver",
-  "hook": "Steer a warship. Where you stop decides who you hit and who hits you.",
+  "hook": "Take your driving test in a battleship. Load her sides with cards, steer her past the other drivers, and honk.",
   "pack": { "module": "yard/games/broadside/content/index.ts", "export": "run" },
   "client": "yard/games/broadside/client/index.tsx"
 }

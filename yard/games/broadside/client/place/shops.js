@@ -2,11 +2,11 @@
 // the page's: where it stands is in plan.js, in the page's own pixels.
 import * as T from 'three'
 import { Geo, many, rng, lerp, clamp, flash, letters, round } from '../board/look/kit.js'
-import * as S from '../board/look/ships.js'
 import { film, Paint } from '../board/look/road.js'
 import { Fx, smoke } from '../board/look/effects.js'
 import { someone } from '../stops/cast.js'
 import { coast, freeway, streets } from '../stops/ground.js'
+import { her } from '../her.js'
 import { gnats, board, pegs } from './props.js'
 import { BOX, JOBS, RACK, boardOf } from './plan.js'
 
@@ -67,7 +67,7 @@ export const station = {
     sc.add(many(g.bake({ maxEdge: 1.6, cell: 0.2 }), 1))
     if (!phone) { const name = board(5.6, 2.0, 700, (c, w, h) => { c.fillStyle = '#e2304a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#fff4e2'; c.lineWidth = 12; c.strokeRect(16, 16, w - 32, h - 32); letters(c, 'GAS', w / 2, h / 2, h * 0.56, { weight: 0.24, wide: 1.35 }) }); name.position.set(-10.2, y + 0.86, z1 + 0.2); sc.add(name) }
     // you, pulled in; and Wes, who is glad about it
-    const you = S.student(); sc.add(you); if (phone) { you.place(-8.1, 10.4, 0.16); you.scale.setScalar(0.44) } else you.place(-10.6, -5.2, 0.4)
+    const you = her(phone ? 'pumpPhone' : 'pump'); sc.add(you); if (phone) you.place(-8.1, 10.4, 0.16); else you.place(-10.6, -5.2, 0.4)
     const wes = someone('wes', ...(phone ? [-5.1, 0.02, 10.8] : [-4.7, 0.3, -0.9]), { a: phone ? -0.4 : -0.5, s: phone ? 1.5 : 2.9, pose: 'wave' }); sc.add(wes)
     let bin = null
     if (!phone) { // the counter you stand at, and the can beside the last shelf
@@ -109,7 +109,7 @@ export const garage = {
     for (const s of [-1, 1]) l.ink('#6f62a6', { m: 0.4, r: 0.4, d: 0 }).box(0, up - 0.12, s * 1.1, 9.4, 0.2, 0.9)
     const lift = many(l.bake({ maxEdge: 0 }), 1); lift.position.set(at[0], 0, at[1]); lift.rotation.y = -turn; sc.add(lift)
     const lines = new Paint({ order: -30, y: 0.03 }); for (const s of [-1, 1]) lines.stroke([[at[0] - 6 - s * 1.5, at[1] - 2.7 + s * 3.4], [at[0] + 6 - s * 1.5, at[1] + 2.7 + s * 3.4]], { w: 0.16, k: 0.8 }); sc.add(lines.done())
-    const you = S.student(); sc.add(you); you.place(at[0], at[1], turn); you.position.y = up
+    const you = her('lift'); sc.add(you); you.place(at[0], at[1], turn); you.position.y = up
     const sal = someone('sal', ...(phone ? [-1.7, 0, 1.4] : [-1.6, 0, 1.8]), { a: -0.35, s: phone ? 3.0 : 3.6, pose: 'hips' }); sc.add(sal)
     const fx = new Fx({ puffs: 60, flares: 40, rings: 4, streaks: 90, shards: 10 }); sc.add(fx)
     let hurt = 0, mends = 0, want = 0, now = 0, last = 0

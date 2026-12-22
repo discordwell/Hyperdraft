@@ -38,8 +38,8 @@ export function grouped(cards: readonly CardInDeck[], sort: Sort): Group[] {
 }
 
 const GAP = 12;
-/** The narrowest a whole card can be read at. */
-const READABLE = 118;
+/** The narrowest a whole card can be read at: a little under the shelf of the gas station on a phone. */
+const READABLE = 96;
 
 /** The widest `n` cards can stand in a room, whole. */
 function widest(n: number, w: number, h: number, most: number): number {

@@ -22,12 +22,12 @@ function wayTo(s: RunState, id: string): string[] {
   const before = s.chart.stops.find((x) => x.next.includes(id));
   return before === undefined ? [id] : [...wayTo(s, before.id), id];
 }
-const offer = (from: string, more: object): Ask => ({ ask: "offer", from, gold: 0, gained: null, cards: null, pass: null, artifacts: null, ...more }) as Ask;
+const offer = (from: string, more: object): Ask => ({ ask: "offer", from, gold: 0, gained: null, cards: null, pass: null, artifacts: null, mended: ["fight", "hard", "boss"].includes(from) ? 10 : 0, ...more }) as Ask;
 const held = (ids: readonly string[]) => ids.map((id) => ({ id, counts: {} }));
 
 function stand(name: string): RunState | null {
   const [what = "", which = ""] = name.split(":");
-  if (what === "title" && which === "") return null;
+  if ((what === "title" || what === "settings") && which === "") return null;
   if (what === "gift") return run.newRun({ seed: 3, difficulty: "regular" });
   const at = { ...stateAt(`chart:${act}`, { seed: 5 }), artifacts: held(["dice", "rack", "spyglass", "awning"]) };
   const row = at.chart.stops.filter((x) => x.row === (Number(which) || 3));
@@ -47,15 +47,15 @@ function stand(name: string): RunState | null {
       if (!r.ok) throw new Error(r.why);
       return r.state;
     }
-    case "pick": return { ...on, asks: [{ ask: "pick", why: (which || "upgrade") as "upgrade", left: 1, price: which === "remove" ? 60 : 0, back: true, rest: null }] };
-    case "deck": case "kept": case "title": return on;
+    case "pick": return { ...on, asks: [{ ask: "pick", why: (which === "" || which === "two" ? "upgrade" : which) as "upgrade", left: which === "two" ? 2 : 1, price: which === "remove" ? 60 : 0, back: which !== "two", rest: null }] };
+    case "deck": case "kept": case "title": case "settings": case "rules": return on;
     case "end": { const e = stateAt(which === "won" ? "won" : `lost`, { seed: 5 }); return { ...e, act: which === "won" ? 3 : act, artifacts: on.artifacts, tally: { ...e.tally, sunkBy: which === "won" ? null : "sunday", turns: 41, hullLost: 96, goldEarned: 230, won: { fight: 4, hard: 1, boss: which === "won" ? 3 : 0 }, stops: { ...e.tally.stops, fight: 4, hard: 1, shop: 1 } } }; }
     case "over": return stateAt("fight:sunday", { seed: 5 });
     default: return stateAt(name, { seed: 5 });
   }
 }
 /** A run that is over opens only as one that was won: the page it opens is its last either way. */
-const saveOf = (state: RunState): string => JSON.stringify({ ...(state.place.at === "end" ? { won: true } : {}), v: 2, game: "broadside", schema: engine.schema, contentHash: engine.contentHash(null), variant: null, state, profile: engine.profiles.fresh, kept: null, rec: null, undo: null });
+const saveOf = (state: RunState): string => JSON.stringify({ ...(state.place.at === "end" ? { won: true } : {}), v: 2, game: "broadside", schema: engine.schema, contentHash: engine.contentHash(null), variant: null, state, profile: { ...engine.profiles.fresh, on: "regular", rows: { regular: { now: 2, best: 4 }, hard: { now: 0, best: 1 } } }, kept: null, rec: null, undo: null });
 
 const root = join(homedir(), ".cache/ms-playwright");
 const shell = existsSync(root) ? readdirSync(root).filter((d) => d.startsWith("chromium_headless_shell-")).sort().reverse().flatMap((d) => readdirSync(join(root, d)).map((e) => join(root, d, e, "chrome-headless-shell"))).find(existsSync) : undefined;
@@ -92,6 +92,7 @@ async function see(name: string, form: "desk" | "phone"): Promise<void> {
   if (state !== null && page !== "title:saved") await press('[data-control="continue"]');
   if (page === "deck" || page === "kept") await press(`[data-control="${page === "deck" ? "deck" : phone ? "artifacts" : "deck"}"]`);
   if (page === "kept" && !phone) await press('[data-control="tab-artifacts"]');
+  if (page.startsWith("settings") || page === "rules") await press(`[data-control="${page === "rules" ? "rules" : "settings"}"]`);
   if (page.startsWith("over")) await press('[data-control="chart"], [data-control="map"]');
   await tab.waitForFunction(() => document.querySelector<HTMLElement>("canvas[data-place]")?.dataset["drawn"] !== "no", undefined, { timeout: 30000 }).catch(() => said.push("the place was not drawn in 30 s"));
   await tab.waitForTimeout(Number(values.wait));

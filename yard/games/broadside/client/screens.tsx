@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { tongue } from "../content/game.ts";
 import { TITLE } from "../content/names.ts";
-import { BUTTONS, DOCK_PAGE, END_PAGE, END_WORDS, OFFER_WORDS, PICK_WORDS, SHOP_WORDS, TITLE_WORDS } from "../content/words.ts";
+import { BUTTONS, DOCK_PAGE, END_PAGE, END_WORDS, LOG_WORDS, OFFER_WORDS, PICK_WORDS, ROW_WORDS, SHOP_WORDS, TITLE_WORDS } from "../content/words.ts";
 import type { Page as RunPage } from "../rules/observe.ts";
 import type { CardOffer, Difficulty } from "../rules/types.ts";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
@@ -16,13 +16,14 @@ import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Badge, CardFace, TALL, useArtifactTip, useCardTip } from "./card.tsx";
 import { Chart, Legend } from "./chart.tsx";
-import { actName, berthName, groupName, oddName } from "./engine.ts";
+import { actName, cardName, berthName, groupName, oddName } from "./engine.ts";
 import { Grid, grouped } from "./grid.tsx";
 import type { PictureName } from "./pictures.tsx";
 import { Picture } from "./pictures.tsx";
 import { ArtifactStrip, Coin, Cover, Go, Page, type Props, Strip, barOf, isPhone } from "./parts.tsx";
 import { Pinned, Place, placeDoes, roadOf, spotOf } from "./place.tsx";
 import { JOBS, RACK, boardOf } from "./place/plan.js";
+import type { Row } from "./streak.ts";
 import { ink } from "./theme.ts";
 
 type PageOf<K extends string> = Extract<RunPage, { readonly at: K }>;
@@ -48,6 +49,8 @@ export function Title({ box, model, send }: Props) {
   const settings = useTip(SETTINGS_TIP);
   // The run that ended on this page is kept, but there is nothing in it to go on with or to give up.
   const saved = save.kind === "ok" && store.lastStep()?.ended == null;
+  const { on, rows } = model.profile;
+  const row = on === null ? 0 : rows[on].now;
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: null });
   const sign = (at: string, h: number, children: ReactNode): ReactNode => <Pinned box={box} place="kerb" at={at} w={at === "left" || at === "right" ? 260 : 540} h={h}>{children}</Pinned>;
   const hull = { a: spotOf(box, "kerb", [-4.6, 2.2, 1.8]), b: spotOf(box, "kerb", [4.6, 0.2, 1.8]) };
@@ -59,7 +62,7 @@ export function Title({ box, model, send }: Props) {
         <Pinned box={box} place="kerb" at="road" w={440} h={170}><p className="bs-painted">{TITLE_WORDS.hook}</p></Pinned>
         {sure !== null ? (
           <>
-            {sign("head", 150, <p className="bs-plate" data-ask="true">{TITLE_WORDS.sure}</p>)}
+            {sign("head", 150, <p className="bs-plate" data-ask="true">{TITLE_WORDS.sure}{row > 0 && <small>{ROW_WORDS.ends(row)}</small>}</p>)}
             {sign("left", 200, <button type="button" className="bs-go bs-sure-no" onClick={() => send({ kind: "local", msg: { m: "sure", difficulty: null } })}>{TITLE_WORDS.no}</button>)}
             {sign("right", 200, <button type="button" className="bs-stop-sign bs-sure-yes" data-control="start-anyway" onClick={() => start(sure)}>{TITLE_WORDS.yes}</button>)}
           </>
@@ -67,7 +70,7 @@ export function Title({ box, model, send }: Props) {
           <>
             {saved && sign("over", 150, <button type="button" className="bs-go bs-continue" data-control="continue" onClick={() => send({ kind: "continue" })}>{TITLE_WORDS.go}<Picture name="go" size={56} /></button>)}
             {sign("head", 96, <p className="bs-plate">{TITLE_WORDS.fresh}</p>)}
-            {(["regular", "hard"] as const).map((difficulty) => <Way key={difficulty} box={box} difficulty={difficulty} onClick={() => (saved ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty))} />)}
+            {(["regular", "hard"] as const).map((difficulty) => <Way key={difficulty} box={box} difficulty={difficulty} row={rows[difficulty]} onClick={() => (saved ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty))} />)}
           </>
         )}
       </div>
@@ -78,8 +81,14 @@ export function Title({ box, model, send }: Props) {
   );
 }
 
+/** Tests passed in a row, and the best there was; nothing before the first. */
+function InARow({ row }: { readonly row: Row }) {
+  if (row.best === 0) return null;
+  return <span className="bs-row-won" data-on={row.now > 0}>{row.now > 0 && <strong>{ROW_WORDS.now(row.now)}</strong>}{row.best > row.now && <span>{ROW_WORDS.best(row.best)}</span>}</span>;
+}
+
 /** One of the two signs a test begins at. */
-function Way({ box, difficulty, onClick }: { readonly box: Props["box"]; readonly difficulty: Difficulty; readonly onClick: () => void }) {
+function Way({ box, difficulty, row, onClick }: { readonly box: Props["box"]; readonly difficulty: Difficulty; readonly row: Row; readonly onClick: () => void }) {
   const hard = difficulty === "hard";
   const tip = useTip(TITLE_WORDS[difficulty]);
   return (
@@ -87,6 +96,7 @@ function Way({ box, difficulty, onClick }: { readonly box: Props["box"]; readonl
       <button type="button" {...tip} className="bs-run" data-hard={hard} data-control={`new-${difficulty}`} onClick={onClick}>
         <Picture name={hard ? "hornLoud" : "horn"} size={hard ? 72 : 92} />
         <b>{TITLE_WORDS[difficulty].title}</b>
+        <InARow row={row} />
       </button>
     </Pinned>
   );
@@ -190,21 +200,22 @@ export function PickPage(props: Props) {
   const phone = isPhone(box);
   const can = new Set(page.cards);
   const groups = grouped(obs.deck.filter((c) => can.has(c.uid)), model.local.sort);
+  const { last } = model.local;
   const picked = obs.deck.find((c) => c.uid === model.local.picked && can.has(c.uid)) ?? null;
   // What is taken out needs no second look, but a finger has to see what it picked before it lets go of it.
   const beside = touch || page.why !== "remove";
   const side = !beside ? 0 : phone ? 268 : 400;
-  const room = { w: box.size.w - side - (phone ? 36 : 104), h: box.size.h - barOf(box) - (phone ? 50 : 132) };
+  const room = { w: box.size.w - side - (phone ? 36 : 104), h: box.size.h - barOf(box) - (phone ? 56 : 132) - (page.left > 1 || page.price > 0 || last !== null ? (phone ? 26 : 34) : 0) };
   const point = (uid: string): void => send({ kind: "local", msg: { m: "picked", uid } });
   const choose = (uid: string): void => {
     const key = model.newest?.legal.find((a) => a.key === `pick:${uid}`);
     if (key !== undefined && (!touch || uid === picked?.uid)) send({ kind: "act", key: key.key as never });
     else point(uid);
   };
-  const w = phone ? 118 : 176;
+  const w = phone ? 114 : 176;
   return (
     <Page {...props} at="pick" corner={page.back ? <ActionButton actionKey="back" className="bs-plain" control="back">{BUTTONS.back}</ActionButton> : undefined}>
-      <Head under={<>{page.price > 0 && <Coin n={-page.price} size={phone ? 20 : 26} />}{PICK_WORDS.left(page.left)}</>}>{PICK_WORDS.title[page.why]}</Head>
+      <Head under={<>{page.price > 0 && <Coin n={-page.price} size={phone ? 20 : 26} />}{last !== null && <span className="bs-just">{LOG_WORDS[last.what](cardName(last.id, last.level))}</span>}{(page.left > 1 || last !== null) && <b>{PICK_WORDS.left(page.left)}</b>}</>}>{PICK_WORDS.title[page.why]}</Head>
       <div className="bs-pick">
         <Grid groups={groups} w={room.w} h={room.h} most={178} picked={picked?.uid ?? null} onPick={choose} onPoint={point} />
         {beside && <aside className="bs-side" style={{ width: side }}>

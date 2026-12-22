@@ -20,6 +20,8 @@ import type { Fight } from "../fight/index.ts";
 import { loadsOf } from "./board/loads.ts";
 import type { Loads } from "./board/turn.js";
 import type { Local, Msg } from "./local.ts";
+import type { Profile } from "./streak.ts";
+import { profiles } from "./streak.ts";
 
 /** The numbers of the run bar, which move while a step plays. */
 export type Purse = { readonly hull: number; readonly hullMax: number; readonly gold: number };
@@ -33,6 +35,9 @@ export type PageEvent =
   /** Ends every step: the numbers as they are now, and whether it showed something that was hidden. */
   | { readonly e: "now"; readonly purse: Purse; readonly reveals: boolean; /** It comes after a turn that plays. */ readonly late: boolean };
 
+/** What a step did to a card of the deck. */
+export type Picked = Extract<PageEvent, { readonly e: "card" }>;
+
 export type Model = {
   /** The page being shown: while a step plays, the one it began on. */
   readonly obs: Observation | null;
@@ -42,6 +47,7 @@ export type Model = {
   readonly legal: ReadonlySet<string>;
   readonly local: Local;
   readonly shell: ShellState;
+  readonly profile: Profile;
 };
 
 export type Shape = {
@@ -50,7 +56,7 @@ export type Shape = {
   readonly action: Act;
   readonly event: PageEvent;
   readonly view: Purse;
-  readonly profile: { readonly runs: number; readonly won: number };
+  readonly profile: Profile;
   readonly model: Model;
   readonly local: Local;
   readonly msg: Msg;
@@ -205,13 +211,5 @@ export const engine: Engine<Shape> = {
       return e.e === "end" && !e.won ? [{ t: "fought", result: "lost", hp: 0, turns: 0 }] : [];
     }),
   seedIfOver: (s) => (run.ended(s) === null ? null : s.dice.seed),
-  profiles: {
-    fresh: { runs: 0, won: 0 },
-    parse(raw) {
-      const p = (typeof raw === "object" && raw !== null ? raw : {}) as { readonly runs?: unknown; readonly won?: unknown };
-      return { runs: Number(p.runs) || 0, won: Number(p.won) || 0 };
-    },
-    started: (p) => p,
-    afterRun: (p, _s, result) => ({ runs: p.runs + 1, won: p.won + (result === "won" ? 1 : 0) }),
-  },
+  profiles,
 };

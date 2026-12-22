@@ -5,7 +5,7 @@ import { makeStage, makeFinish } from '../board/look/stage.js'
 import { setSoft, clearFlashes, U, rng } from '../board/look/kit.js'
 import { Paint } from '../board/look/road.js'
 import { Fx, smoke } from '../board/look/effects.js'
-import { student } from '../board/look/ships.js'
+import { her } from '../her.js'
 import { SCENES, PLAIN } from './scenes.js'
 
 const FOV = 26
@@ -19,7 +19,7 @@ function open(R, id, phone, o = {}) {
     act, sc: st.scene, road, fx, r: rng(f.seed ?? 7), phone, facts: o.facts ?? {},
     add(...things) { st.scene.add(...things); return things[0] },
     /** Your ship, pulled over at the side. */
-    you(x, z, a = 0) { you ??= student(); st.scene.add(you); you.place(x, z, a); you.lamps({ head: 0.8, right: 1 }); k.ship = you; return you },
+    you(x, z, a = 0) { you ??= her('stop'); st.scene.add(you); you.place(x, z, a); you.lamps({ head: 0.8, right: 1 }); k.ship = you; return you },
   }
   const made = f.build(k) ?? {}
   road.done()

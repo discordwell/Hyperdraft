@@ -35,8 +35,6 @@ const INK = {
   white: "#ffffff",
 } as const;
 
-/** What each kind of stop's sign is painted in. */
-
 /** Each build's colours: its paint, a darker one, and what is drawn on them. */
 const BUILD_INK = {
   starter: ["#9a7fe0", "#7a5fc8", "#ffffff"],

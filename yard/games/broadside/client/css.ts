@@ -24,6 +24,27 @@ export const CSS = `
 .bs button:not(:disabled) { cursor: pointer; }
 .bs-unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+/* The shell's own sheets (settings, the rules) and its tips: paper too, and written as everything else is. */
+.ink { background: var(--game-cream); color: var(--game-ink); }
+[role="dialog"].ink { top: 10px !important; right: 10px !important; bottom: 10px !important; border: none !important; border-radius: 16px; padding: 18px 20px 10px !important; box-shadow: inset 0 0 0 3px var(--game-ink), 0 10px 40px color-mix(in srgb, var(--game-ink) 45%, transparent) !important; }
+[role="dialog"].ink[data-sheet] { top: 5px !important; right: 5px !important; bottom: 5px !important; padding: 10px 14px 6px !important; }
+[data-region="wiki"] [role="dialog"].ink[data-sheet] { left: 5px !important; }
+[role="dialog"].ink :is(h2, h3, legend) { font-weight: 700; text-transform: lowercase; letter-spacing: 0; color: var(--game-ink); }
+[role="dialog"].ink :is(h2, h3, legend)::first-letter, [role="dialog"].ink button:not([data-wiki-link])::first-letter { text-transform: uppercase; }
+[role="dialog"].ink h2 { font-size: 30px !important; }
+[role="dialog"].ink legend { font-size: 20px !important; }
+[role="dialog"].ink button { ${PLATE} text-transform: none; letter-spacing: 0; font-weight: 700; min-height: 44px; }
+[role="dialog"].ink button:not([data-wiki-link]) { display: inline-block; text-transform: lowercase; }
+[role="dialog"].ink button[data-setting] { font-size: 18px !important; }
+[role="dialog"].ink button:hover { background: var(--game-gold); }
+[role="dialog"].ink button[data-selected="true"] { background: var(--game-mint); color: var(--game-white); outline: none; }
+[role="dialog"].ink button[data-wiki-link] { font: 500 16px/1.3 var(--font-body); padding: 8px 14px !important; }
+[role="dialog"].ink button[data-wiki-link] .kw:first-child { font: 700 19px/1.2 var(--font-display); border: none; margin-right: 6px; color: var(--game-mint); }
+[role="dialog"].ink input { border: none; border-radius: 10px; box-shadow: inset 0 0 0 2px var(--game-ink); padding: 0 14px; font: 500 16px var(--font-body) !important; background: var(--game-paper); color: var(--game-ink); }
+[data-scroll-more] { background: none !important; border-top: 2px dashed var(--game-shore) !important; }
+.tip { border: none !important; border-radius: 12px !important; box-shadow: inset 0 0 0 2px var(--game-ink), 0 6px 18px color-mix(in srgb, var(--game-ink) 35%, transparent) !important; }
+.tip .display { font-weight: 700; text-transform: none !important; letter-spacing: 0 !important; line-height: 1.15 !important; }
+
 /* What lies on a plane of the place. */
 .bs-pin { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .bs-main > .bs-pin { top: calc(-1 * var(--bar)); }
@@ -138,6 +159,7 @@ export const CSS = `
 .bs-offer:not(:has(.bs-offer-cards)) .bs-tagged { width: 100%; padding: 26px 20px 20px; font-size: 20px; }
 .bs-offer:not(:has(.bs-offer-cards)) .bs-tagged b { font-size: 30px; }
 .bs-offer:not(:has(.bs-offer-cards)) .bs-head { position: absolute; bottom: 26px; left: 0; right: 0; }
+.bs-offer[data-from="opening"] .bs-head { bottom: 132px !important; }
 .bs-offer:not(:has(.bs-offer-cards)) .bs-pass { position: absolute; top: calc(100% + 34px); }
 .bs-offer[data-both="true"] .bs-head { position: absolute; left: 24px; top: 96px; }
 .bs-offer[data-both="true"] .bs-hangs { position: absolute; top: calc(var(--mirror) - 6px); left: 0; right: 0; gap: 40px; }
@@ -158,6 +180,7 @@ export const CSS = `
 .bs-tile i { align-self: stretch; display: grid; place-items: center; background: var(--ground); color: var(--light); padding: 0 6px 0 7px; border-right: 2px solid var(--game-ink); box-shadow: inset 2px 0 0 var(--game-ink), inset 0 2px 0 var(--game-ink), inset 0 -2px 0 var(--game-ink); border-radius: 8px 0 0 8px; }
 .bs-tile span { line-height: 1.3; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .bs button.bs-hold[data-selected="true"] .bs-tile { background: var(--game-gold); }
+.bs-side .bs-empty { ${PLATE} padding: 12px 20px 14px; }
 .bs-side { flex: none; min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
 .bs-change { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--game-mint); }
 .bs-change[data-why="remove"] { opacity: 0.9; }
@@ -250,6 +273,11 @@ export const CSS = `
 .bs-run::before { content: ""; position: absolute; z-index: -1; inset: 8px 22px; border-radius: 16px; background: var(--game-paper); box-shadow: inset 0 0 0 5px var(--game-paper), inset 0 0 0 11px var(--game-ink); }
 .bs-run[data-hard="true"]::before { inset: 15%; border-radius: 18px; background: var(--game-gold); box-shadow: inset 0 0 0 5px var(--game-gold), inset 0 0 0 11px var(--game-ink); transform: rotate(45deg); }
 .bs .bs-title button.bs-run[data-hard="true"] { --cut: var(--game-gold); padding-bottom: 46px; gap: 0; }
+.bs-row-won { position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); display: flex; gap: 10px; padding: 7px 14px 9px; font: 700 25px/1 var(--font-display); white-space: nowrap; ${PLATE} }
+.bs-row-won strong { color: var(--game-mint); }
+.bs-title .bs-row-won { top: calc(100% + 4px); }
+.bs-title p.bs-plate small { font: 600 25px/1 var(--font-body); color: var(--game-coral); }
+.bs-just { color: var(--game-mint); font-weight: 700; }
 .bs .bs-title button.bs-run:hover, .bs .bs-title button.bs-continue:hover { transform: scale(1.06); background: none; }
 .bs .bs-title button.bs-continue:hover { background: var(--game-mint); }
 .bs-title .bs-sure-no, .bs-title .bs-sure-yes { font-size: 42px !important; border-radius: 18px !important; white-space: normal !important; padding: 0 10px !important; }
@@ -275,7 +303,7 @@ export const CSS = `
 .bs[data-form="phone"] .bs-gold { padding: 0 9px 0 6px; }
 .bs[data-form="phone"] button.bs-open { font-size: 19px; padding: 0 7px; gap: 5px; }
 .bs[data-form="phone"] .bs-corner { right: 8px; bottom: 8px; gap: 8px; }
-.bs[data-form="phone"] button.bs-go, .bs[data-form="phone"] button.bs-plain, .bs[data-form="phone"] button.bs-undo { min-height: 44px; font-size: 18px; padding: 2px 14px; gap: 7px; }
+.bs[data-form="phone"] button.bs-go:not(.bs-pin *), .bs[data-form="phone"] button.bs-plain, .bs[data-form="phone"] button.bs-undo { min-height: 44px; font-size: 18px; padding: 2px 14px; gap: 7px; }
 .bs[data-form="phone"] button.bs-undo { padding: 2px 10px; }
 .bs[data-form="phone"] .bs-undo small { font-size: 11px; }
 .bs[data-form="phone"] .bs-head h1 { font-size: 22px; padding: 6px 18px 8px; }
@@ -297,6 +325,7 @@ export const CSS = `
 .bs[data-form="phone"] .bs-offer:not(:has(.bs-offer-cards)) .bs-tagged { font-size: 14.5px; padding: 14px 10px 10px; }
 .bs[data-form="phone"] .bs-offer:not(:has(.bs-offer-cards)) .bs-tagged b { font-size: 20px; }
 .bs[data-form="phone"] .bs-offer:not(:has(.bs-offer-cards)) .bs-head { bottom: 10px; }
+.bs[data-form="phone"] .bs-offer[data-from="opening"] .bs-head { bottom: 78px !important; }
 .bs[data-form="phone"] .bs-offer:not(:has(.bs-offer-cards)) .bs-pass { top: calc(100% + 10px); }
 .bs[data-form="phone"] .bs-offer[data-both="true"] .bs-head { left: 8px; top: auto; bottom: 10px; }
 .bs[data-form="phone"] .bs-offer[data-both="true"] .bs-hangs { gap: 8px; top: calc(var(--mirror) - 4px); }
@@ -308,7 +337,7 @@ export const CSS = `
 .bs[data-form="phone"] .bs-spoils { font-size: 21px; padding: 2px 11px 4px 8px; transform: translate(-50%, calc(-100% - 24px)); }
 .bs[data-form="phone"] .bs-pick { padding: 0 12px 4px; gap: 12px; }
 .bs[data-form="phone"] .bs-main > .bs-head:first-child { padding-top: 4px; }
-.bs[data-form="phone"] .bs-side { min-height: 200px; gap: 8px; align-self: flex-start; justify-content: flex-start; }
+.bs[data-form="phone"] .bs-side { min-height: 200px; gap: 8px; align-self: flex-start; }
 .bs[data-form="phone"] .bs-change { gap: 5px; }
 .bs[data-form="phone"] .bs-tabs { padding: 6px 12px; gap: 2px; }
 .bs[data-form="phone"] button.bs-tab { font-size: 17px; padding: 0 9px; min-height: 44px; }

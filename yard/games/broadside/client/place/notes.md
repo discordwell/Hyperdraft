@@ -14,3 +14,18 @@
 - Shops: looked at straight on (`ahead` in shops.js shifts the picture instead of tilting the eye), so a shelf in the set is a shelf on the page. Where the shelves are is in plan.js, in the page's pixels, and both sides read it.
 - Gas station: a real rack with the price on the board's edge, Wes and the pumps beside it. Throwing out a card is a can on the last shelf, not a line of text. A slot takes a ship's part as well as a card, when there are parts.
 - Garage: the ship is up on the lift with as many plates off as hull is missing. Pointing at the repair shows her mended.
+
+## Where she stands
+Your ship is being built anew for her true size. Every page gets her from `client/her.js`, one function with a line for each place, so the new one goes in there. After that each place needs a look, for these reasons.
+
+| Where | File | What it needs of her | What to do for a giant |
+|---|---|---|---|
+| Title | place/sets.js `kerb` | her whole side at 2 m from the lens, the roof sign as the game's name, a horn that answers a press (`honk`) | move the eye back or let her run out of the picture; the signs must not grow with her |
+| After a fight, gift shop, first morning | place/cabin.js `seat`, `gift` | only her bow under the dash | raise the eye; the dash is drawn apart from her and stays |
+| Map | place/map.js | 6 units long on roads 4.6 wide, turned along the way she came | she may cover a whole block here: check that no sign is hidden |
+| Gas station | place/shops.js `station` | her side between two pumps, 10 units | the pumps and Wes stay small and stand under her; the rack stays as it is |
+| Garage | place/shops.js `garage` | `damage()` by side and bow, on a lift 7 units long | perhaps only her bow comes in at the door |
+| Roadside stops | stops/stage.js `you()` | her side, pulled over | the other hand's scenes, 35 of them |
+| The fight | board/scene.js `ME` | makes her itself, not through her.js | goes with the old board |
+| The bar, the pages after a fight | pictures.tsx `hull` | a small side view, one colour | redraw to her new outline |
+| The roof sign at a stop | stops/scenes/streets.js | takes the sign off a ship of its own | keep `parts.sign` |
