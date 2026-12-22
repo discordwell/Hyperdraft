@@ -121,9 +121,9 @@ def test_a_broken_card_is_told_taken_back_and_not_offered_again(monkeypatch):
             break
         match.act(rng.choice(enabled(match)).id)
     move, was = enabled(match)[0], match.board()
-    real = match.rules.hand.apply
-    monkeypatch.setattr(match.rules.hand, "apply",
-                        lambda game, a: 1 / 0 if a.id == move.id else real(game, a))
+    hand = match.rules.hand  # the way a person's own moves are made, which need not be the bots'
+    real = hand.apply
+    monkeypatch.setattr(hand, "apply", lambda game, a: 1 / 0 if a.id == move.id else real(game, a))
     assert "broke" in match.act(move.id)
     assert match.board() == was and match.steps[-1].kind == "fault" and match.faults
     assert next(a for a in match.legal() if a.id == move.id).disabled_reason

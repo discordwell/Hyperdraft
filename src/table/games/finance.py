@@ -35,7 +35,7 @@ class Finance(TableGame):
         return [Deck(name, name, DECK_LINE[name], DECK_FACE[name]) for name in DECKS]
 
     def first_match(self) -> tuple[str, str]:
-        return "Bull Run", "The Deep End"
+        return "Bear Raid", "Quick Money"
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)

@@ -29,7 +29,7 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 
 **The thieves' hand is their life.** If they must burn a card and have none, the guards have won.
 
-**The rest.** A turn begins with a card from the deck. For 1 action either side draws a card or gains 2 money. Whoever ends a turn with more than 6 cards throws some away. An empty deck is made again from the discard pile. After round 30 the side nearer its target wins.
+**The rest.** A turn begins with a card from the deck. For 1 action either side draws a card or gains 2 money. Whoever ends a turn with more than 6 cards throws some away. An empty deck is made again from the discard pile. Guards who have not won by the end of round 30 have lost.
 
 ## What a turn asks
 

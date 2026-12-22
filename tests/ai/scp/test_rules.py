@@ -218,3 +218,39 @@ def test_a_break_in_dealt_again_still_stands_in_its_own_corridor():
         dealt = s.clone()
         redeal(dealt, THIEVES, random.Random(seed))
         assert dealt.run.path == dealt.cells[2].doors
+
+
+def test_a_press_conference_makes_the_guards_show_the_card_or_pay():
+    s = site("corridor", "graves")
+    c = hold(s, GUARDS, lambda card: card.kind == MONSTER)
+    press = hold(s, THIEVES, lambda card: card.key == "press")
+    laid(s, c, 1, 1)
+    s.money = [5, 5]
+    s.do(("play", press, 1))
+    assert s.to_move() == (GUARDS, "press")
+    paid = s.clone()
+    s.do(("pick", (0, 1)))
+    assert not s.hidden_from(THIEVES, c) and s.money == [5, 5]
+    paid.do(("pick", (1, 1)))
+    assert paid.hidden_from(THIEVES, c) and paid.money == [1, 9]
+
+
+def test_cards_that_like_to_burn_pay_when_they_do():
+    s = site("corridor", "redrite")
+    bell, injury = (hold(s, THIEVES, lambda card, k=k: card.key == k) for k in ("bell", "injury"))
+    pass_turn(s)
+    money, hand = s.money[THIEVES], len(s.hand[THIEVES])
+    s.do(("play", injury, bell))
+    assert s.money[THIEVES] == money + 4 and bell in s.gone[THIEVES]
+    assert len(s.hand[THIEVES]) == hand  # two gone, two drawn by the bell
+
+
+def test_a_door_of_an_anchored_site_lets_nobody_walk_on():
+    s = site("corridor", "graves")
+    anchor, alarm = hold(s, GUARDS, lambda card: card.key == "anchor"), hold(s, GUARDS, is_door("alarm"))
+    s.money = [20, 20]
+    s.do(("play", anchor))
+    laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 1, 0, alarm)
+    s.do(("run", 1))
+    s.do(("close",))
+    assert ("take",) not in s.moves()

@@ -21,6 +21,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+from src.engine.queries import is_creature
 from typing import Optional
 
 from src.cards.interceptor_helpers import (
@@ -3934,8 +3935,7 @@ def deadly_coverup_resolve(targets: list, state: GameState) -> list[Event]:
     spell_id, caster_id = _get_spell_and_caster(state, "Deadly Cover-Up")
     events: list[Event] = []
     for oid, obj in state.objects.items():
-        if (obj.zone == ZoneType.BATTLEFIELD
-                and CardType.CREATURE in obj.characteristics.types):
+        if obj.zone == ZoneType.BATTLEFIELD and is_creature(obj, state):
             events.append(Event(
                 type=EventType.OBJECT_DESTROYED,
                 payload={'object_id': oid},

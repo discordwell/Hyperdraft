@@ -94,7 +94,7 @@ def mirror() -> dict[str, Any]:
 def test_the_balance_loop_reads_a_balance_mode_run(mirror):
     from scripts.new_set.balance_loop import analyze_round
 
-    report = analyze_round(mirror, set_label="SCP", archetypes=SCP_DECKS, cycle=1)
+    report = analyze_round(mirror, set_label=SCP_DECKS[0], archetypes=SCP_DECKS[:1], cycle=1)
 
     assert report.error is None
     assert report.cards_analyzed > 0

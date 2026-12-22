@@ -23,6 +23,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+from src.engine.queries import is_creature
 from typing import Callable
 
 from src.cards.interceptor_helpers import (
@@ -3294,7 +3295,7 @@ def craterhoof_behemoth_setup(obj: GameObject, state: GameState) -> list[Interce
     X the number of creatures you control."""
     def enters(event: Event, st: GameState) -> list[Event]:
         mine = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.controller == obj.controller
-                and CardType.CREATURE in o.characteristics.types]
+                and is_creature(o, st)]
         x = len(mine)
         events = []
         for o in mine:

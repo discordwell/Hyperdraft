@@ -11,15 +11,18 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from src.ai.core.bench import Caps, Meter, RandomLegal, play_port
 from src.ai.core.fork import fork_for_seat, state_digest
 from src.ai.core.seeds import bot_rng
 from src.ai.mtg.bot import Bot
 from src.ai.mtg.port import PORT
 from src.ai.mtg.registry import deal
-from src.ai.mtg.worth import Eye, value
+from src.ai.mtg.worth import Eye, life_value, value
 from tests.ai.mtg.puzzle_setup import build, load_positions, seat_view
 from tests.ai.mtg.test_bot_puzzles import _labelled, port_to_loader
+from tests.table.mtg_table import lay
 
 REPO = Path(__file__).resolve().parents[3]
 CAPS = Caps(turns=12, decisions=600)
@@ -113,3 +116,29 @@ def _replay(seed, hash_seed):
 def test_the_same_seed_plays_the_same_game_twice_and_under_two_hash_seeds():
     runs = [_replay(33, "1"), _replay(33, "1"), _replay(33, "2")]
     assert runs[0] == runs[1] == runs[2]
+
+
+def test_a_blow_of_thousands_can_be_judged():
+    """Ouroboroid's board hits for thousands; a bot that could not weigh it stopped the match."""
+    assert life_value(-9000) <= life_value(0) < life_value(1)
+
+
+def _plays(you, foe, level="hard", **how):
+    """What the bot does with its first main phase from a position laid by hand."""
+    game, me, _ = lay(you, foe, **how)
+    bot, did = Bot(me, level, random.Random(1)), []
+    while (d := PORT.decision(game)) is not None and d.seat == me and d.kind in ("main", "choice", "target"):
+        move = bot.decide(game, d, PORT)
+        if move.id == "pass":
+            break
+        did.append(move.label)
+        assert PORT.apply(game, move).ok
+    return game, me, did
+
+
+@pytest.mark.parametrize("level", ["hard", "regular"])
+def test_it_pays_for_an_untapped_land_when_it_has_something_to_cast_with_it(level):
+    game, me, did = _plays({"hand": ["Breeding Pool", "Llanowar Elves"]}, {}, level)
+    assert game.state.players[me].life == 18 and "Cast Llanowar Elves" in did
+    game, me, _ = _plays({"hand": ["Breeding Pool", "Ouroboroid"]}, {}, level)
+    assert game.state.players[me].life == 20

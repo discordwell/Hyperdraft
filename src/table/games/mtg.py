@@ -36,12 +36,16 @@ from __future__ import annotations
 
 import json
 import random
+import time
 from typing import Any, Optional
 
+from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action, Result
+from src.ai.core.uncollected import uncollected
 from src.ai.mtg import port as P
+from src.ai.mtg import quick
 from src.ai.mtg import registry
-from src.ai.mtg.hand import PLACING, HandPort, person, sit
+from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, sit
 from src.ai.mtg.stops import step_name
 from src.ai.mtg.words import Words, plain
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
@@ -52,6 +56,8 @@ from src.table.games._mtg_tell import tell
 _WORLD = "_core_world_seat"  # a copy the bots or a preview look into (``src/ai/core/fork.py``): nobody watches it
 _TOLD = "_table_told"
 _OWN_AFFAIR = (*PLACING, "first", "mana")  # what a person does with their own things before it is a move
+LINES = 8           # ways to play a turn it offers an AI to weigh
+_GO, _TO_COMBAT, _END = (Action(f"go:{what}", "", kind) for what, kind in (("attack", "attack"), ("combat", "combat"), ("end", "end")))
 _LETS_GO = ("pass", "go:end", "go:combat")  # moves that do nothing themselves: their step shows the board as it was
 
 # Each deck's name, its one sentence, and the card whose painting stands for it.
@@ -173,8 +179,48 @@ class MagicTable(TableGame):
         return tell(board)
 
     def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
-        """The bot's line, its attack and its blocks put forward one creature at a time as a person does it."""
-        return [tuple(step for a in line for step in _by_hand(a)) for line in super().lines(game, seat, deck, seconds, seed)]
+        """The bot's line first, as a person makes it; then other ways to begin the turn, everybody attacking, and
+        nothing at all."""
+        with uncollected():
+            return self._lines(game, seat, deck, seconds, seed)
+
+    def _lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+        bot, world = self.bot(seat, deck, "hard", seed), fork_for_seat(game, seat, self.port, random.Random(seed))
+        until, made = time.monotonic() + seconds / 2, []
+        while time.monotonic() < until and (d := self.port.decision(world)) is not None and d.seat == seat:
+            several = d.kind in ("choice", "target") and open_choice(world, seat)[2] > 1
+            made.append(("several" if several else d.kind, bot.decide(world, d, self.port)))
+            if made[-1][1].chance or not self.port.apply(world, made[-1][1]).ok:
+                break
+        found = [_by_hand(made, dict(person(game, seat)["placed"]))]
+        d = P.PORT.decision(game)
+        if d is not None and d.kind in ("main", "attack"):
+            if d.kind == "main":
+                bot = self.bot(seat, deck, "hard", seed)
+                bot.until = time.monotonic() + seconds / 2
+                found += bot.ways(game, LINES)
+            found += [(Action("send_all", "", "send_all"), _GO), (_GO,), (_END,)]
+        lines: dict[frozenset, tuple[Action, ...]] = {}
+        for line in found:
+            said = self._offered(game, seat, line, seed)
+            if said:
+                lines.setdefault(frozenset(a.id for a in said), said)
+        return list(lines.values())[:LINES]
+
+    def _offered(self, game: Any, seat: str, line: tuple[Action, ...], seed: int) -> tuple[Action, ...]:
+        """The line as the person at ``seat`` is offered it, move by move, as far as they are."""
+        world, said = fork_for_seat(game, seat, self.port, random.Random(seed)), []
+        for a in line:
+            d = self.hand.decision(world)
+            here = None if d is None or d.seat != seat else next((o for o in self.hand.legal(world, d) if o.id == a.id), None)
+            if here is None or not self.hand.apply(world, here).ok:
+                break
+            said.append(here)
+        return tuple(said)
+
+    def play_out(self, game: Any, seat: str, seed: int) -> float:
+        with uncollected():
+            return quick.play_out(game, seat, seed)
 
     def during(self, game: Any, seat: str) -> list[Happening]:
         return (getattr(game, _TOLD, None) or {}).pop(seat, [])
@@ -202,9 +248,11 @@ class MagicTable(TableGame):
         sure = not passed if armed else True
         for _ in range(100):
             d = P.PORT.decision(game)
-            if not result.ok or d is None or d.seat == seat or d.kind != "respond" or game.stack.is_empty():
+            if not result.ok or d is None or d.seat == seat or d.kind != "respond":
                 break
-            sure = False
+            sure = False        # in this deal they hold something to answer with
+            if game.stack.is_empty():
+                break
             self.port.apply(game, Action("pass", "", "pass"))
         if _dice(game) != dice:
             object.__setattr__(game, _RANDOM, True)
@@ -212,15 +260,37 @@ class MagicTable(TableGame):
         return result, sure and (now == moment or (not armed and now[0] == moment[0]))
 
 
-def _by_hand(a: Action) -> list[Action]:
-    """A move of the bots' port as the person's port takes it."""
-    if a.kind == "attack":
-        placed = [Action(f"send:{c}>{t}", "", "send", source=c, targets=(t,)) for c, t in zip(a.attackers, a.targets)]
-        return [*placed, Action("go:attack", a.label, "attack")]
-    if a.kind == "block":
-        return [*(Action(f"guard:{b}>{c}", "", "guard", source=b, targets=(c,)) for b, c in a.blocks),
-                Action("go:block", a.label, "block")]
-    return [a]
+def _by_hand(made: list[tuple[str, Action]], placed: dict[str, str]) -> tuple[Action, ...]:
+    """What the bot did at each kind of decision, as the person's port takes it: creatures are put forward one at a
+    time beside those already ``placed``, several things are chosen one by one, and an attack or the end of the turn
+    needs no pass before it."""
+    line: list[Action] = []
+    for i, (kind, a) in enumerate(made):
+        later = [b for _, b in made[i + 1:]]
+        if kind == "main" and a.id == "pass":
+            if any(b.id != "pass" and (b.kind != "attack" or b.attackers) for b in later):
+                line += [_TO_COMBAT] if later[0].kind == "attack" and not later[0].attackers else []
+            else:
+                return (*line, _END)
+        elif kind == "attack":
+            line += _put(("send", "home"), placed, dict(zip(a.attackers, a.targets)))
+            line.append(_GO)
+        elif kind == "block":
+            line += _put(("guard", "unguard"), placed, dict(a.blocks))
+            line.append(Action("go:block", "", "block"))
+        elif kind == "several":
+            line += [Action("pick:" + json.dumps(i, separators=(",", ":")), "", "pick") for i in P.selection(a.id)]
+            line.append(Action("done", "", "done"))
+        else:
+            line.append(a)
+    return tuple(line)
+
+
+def _put(verbs: tuple[str, str], placed: dict[str, str], wanted: dict[str, str]) -> list[Action]:
+    """The moves from the creatures as ``placed`` to those ``wanted``: {creature: what it is put before}."""
+    out, back = verbs
+    return [Action(f"{out}:{c}>{t}", "", out, source=c, targets=(t,)) for c, t in wanted.items() if placed.get(c) != t] + [
+        Action(f"{back}:{c}", "", back, source=c) for c in placed if c not in wanted]
 
 
 def _moment(game: Any) -> tuple:

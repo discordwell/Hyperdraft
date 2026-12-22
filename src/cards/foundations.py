@@ -23,6 +23,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+from src.engine.queries import is_creature
 import re
 from typing import Optional, Callable
 
@@ -370,7 +371,7 @@ def day_of_judgment_resolve(targets, state: GameState) -> list[Event]:
     for obj_id, obj in list(state.objects.items()):
         if obj.zone != ZoneType.BATTLEFIELD:
             continue
-        if CardType.CREATURE in obj.characteristics.types:
+        if is_creature(obj, state):
             events.append(Event(
                 type=EventType.OBJECT_DESTROYED,
                 payload={'object_id': obj_id},
