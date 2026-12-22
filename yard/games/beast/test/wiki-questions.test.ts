@@ -423,7 +423,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     plays: [
       { setup: fight(fightId("monitor"), { Big: 1, G: 2 }, some(20, "Quiet", "wait_for_it")), script: [now(intent("Big", "Patrol 11")), end(), now(intent("Big", "Hall Pass 6")), end(), now(intent("Big", "Detention 14")), end(), now(intent("Big", "Patrol 11"))] },
       {
-        setup: fight(room("a2_meeting"), { Head: 1, C1: 2, C2: 3 }, some(30, "Quiet", "wait_for_it")),
+        setup: fight(room("a2_meeting"), { Head: 1, C: 2 }, some(30, "Quiet", "wait_for_it")),
         script: [now(intent("Head", "Any Other Business: calls one more in")), end(), now(intent("Head", "Minute That 7")), end(), now(intent("Head", "Table It 11")), end(), now(intent("Head", "Minute That 7"))],
       },
     ],
