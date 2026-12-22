@@ -16,6 +16,7 @@ import { DEBT, DEBT_EV, KINDS, dueFlag, emptyBar } from "../types.ts";
 import { bailiffName, sendOff, yoursHits } from "./bailiff.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
 import { openDebt } from "./fight.ts";
+import { moreEach } from "./price.ts";
 import { DEBT_TUNING, debtTuning } from "./tuning.ts";
 
 /** 2026-12-13, LN264: the owner's line, built as given: said each time a debt goes by a feat. */
@@ -203,7 +204,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
     { id: "debt.debt", text: "A blessing works from the moment you take it, and it's yours for good. It is a debt to its god too, a crack in your board." },
     {
       id: "debt.bailiff",
-      text: `Until you pay a debt, its god's Bailiff is after you in every fight. Owe more than one and they walk in one a turn, oldest debt first. In Acts 1 to 4 he has ${each(t.bailiff.hp)} health and hits for ${each(t.bailiff.hit)}, ${Math.round(t.bailiff.perBlessing * 100)} per cent harder for each blessing you held when you took his. His hit doubles each turn he stands. Knock him out and he's gone for that fight.`,
+      text: `Until you pay a debt, its god's Bailiff is after you in every fight. Owe more than one and they walk in one a turn, oldest debt first. In Acts 1 to 4 he has ${each(t.bailiff.hp)} health and hits for ${each(t.bailiff.hit)}, and ${moreEach(t)} for each blessing you held when you took his. His hit doubles each turn he stands. Knock him out and he's gone for that fight.`,
     },
     {
       id: "debt.pay",

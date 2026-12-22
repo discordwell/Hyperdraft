@@ -15,6 +15,7 @@ import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, 
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { heldBy } from "../mechanics/line/fit.ts";
 import type { Shape } from "./shape.tsx";
 import { undoable, walk } from "./undo.ts";
 import { traceIn } from "./trace.tsx";
@@ -41,7 +42,7 @@ export const engine: Engine<Shape> = {
     const g = played(state);
     const obs = observe(g, state);
     const trace = traceIn(g, state, obs);
-    return { ...obs, turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs), ...(trace === null ? {} : { trace }) };
+    return { ...obs, turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs), held: heldBy(state.run), ...(trace === null ? {} : { trace }) };
   },
   // Every end of the turn is offered, a landing on each foe and the ride among them: each is a control of its own
   // (shape.tsx `END`; every action offered has its control: packages/shell/gfx/run.ts).
