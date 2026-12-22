@@ -15,7 +15,7 @@
     "Three cards on one side are a full side. Each counts double, and goes through everything in its way.",
     "Every foe has a size. What reaches it in one turn is added up. As much as its size, and it is wrecked. Less does nothing.",
     "The turn after she fires is steam. No bay takes a card, but every card that is not a small ship can go out as a Tug.",
-    "She has 12 lights. At none, the fight is lost. At the edge she stops, and it costs 2. Nobody fires on turn one. Wreck them all to win."
+    "She has 12 lights. At none, the fight is lost. Nobody fires on turn one. Wreck them all to win."
   ],
   "words": [
     { "was": "her shadow", "name": "shadow", "means": "Every space she will cover this turn. What is still there when she comes is crushed." },
