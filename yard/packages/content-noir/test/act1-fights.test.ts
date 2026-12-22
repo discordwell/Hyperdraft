@@ -341,7 +341,7 @@ describe("The Dolan Brothers", () => {
   it("told what his brother said, he swings at his brother, Grit and all; the last one standing swings at you twice", () => {
     const told = edit(hit(two(), 0), (c) => { progressSteps(enc(c).progress).find((s) => s.key === "tell_roy")!.placed = 5; });
     const before = enc(told).enemies[0]!.hp;
-    const s = edit(told, (c) => { c.run.deck[enc(c).piles.hand[0]!.uid]!.card = "sweet_talk" as never; });
+    const s = edit(told, (c) => { const uid = enc(c).piles.hand[0]!.uid; c.run.deck[uid] = { ...c.run.deck[uid]!, card: "sweet_talk" as never }; });
     const after = end(noir, s, [enc(s).piles.hand[0]!.uid]);
     expect(enc(after).enemies[0]!.hp).toBe(before - 12);
     const alone = edit(after, (c) => { const e = enc(c) as { enemies: unknown[] }; e.enemies = e.enemies.slice(0, 1); });
