@@ -9,7 +9,7 @@ from pathlib import Path
 from test_cat_house import PLACE, Table, fight
 
 from src.ai.cat_house.port import PORT, covered
-from src.cards.cats.house import CATS, DECKS, HEADS
+from src.cards.cats.house import BREED_SHORT, CATS, DECKS, HEADS
 from src.engine import cat_house as E
 from src.wiki import cats as wiki
 from src.wiki.checks import proof_faults
@@ -113,4 +113,4 @@ def test_the_wiki_shows_every_cat_and_each_section_is_played():
 def test_the_introduction_shows_the_numbers_of_the_rules():
     assert json.loads((SCREEN / "rules.json").read_text(encoding="utf-8")) == {
         "rounds": E.ROUNDS, "hand": E.HAND, "couch": E.Head.couch_gives, "sunbeam": E.SUN_POINTS, "bowl": E.BOWL_POINTS,
-        "holds": E.BOWL_HOLDS, "sick": E.SICK_POINTS}
+        "holds": E.BOWL_HOLDS, "sick": E.SICK_POINTS, "leads": E.SLEEK_LEADS, "kinds": BREED_SHORT}

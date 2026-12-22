@@ -12,6 +12,8 @@ export interface Bet {
   /** What each house changes by if you win it, and if you do not; null where it cannot come to that. */
   won: Record<Who, Change> | null;
   lost: Record<Who, Change> | null;
+  /** Who may have something to choose then: counted as its best choice, between letting it be and what else it may want. */
+  asks: Who[];
 }
 /** By your cat. While you lead, by the place as well. */
 export type Bets = Record<string, Bet | Record<PlaceName, Bet>>;
@@ -31,15 +33,18 @@ export function betAt(board: CatsBoard, hold: Hold | null, place: PlaceName): Be
 }
 
 export interface Brings extends Change {
-  /** What it hangs on: that you win, that they do; null: it is certain. */
+  /** What it hangs on: that you win, that they do; null: who wins is certain. */
   if: Who | null;
+  /** Who has a choice that decides the rest, where who wins is certain. */
+  asks: Who | null;
 }
 
 /** What a bet may bring a house: yours if you win, theirs if they do. Where that cannot be, what is left to it. */
 export function brings(bet: Bet, who: Who): Brings {
   const [first, second] = who === 'you' ? [bet.won, bet.lost] : [bet.lost, bet.won];
   const end = first ?? second!;
-  return { ...end[who], if: !bet.won || !bet.lost ? null : who };
+  const open = bet.won && bet.lost;
+  return { ...end[who], if: open ? who : null, asks: open ? null : bet.asks[0] ?? null };
 }
 
 /** Good for you or bad for you: their gain is your loss. Neither, where it is mostly nothing. */

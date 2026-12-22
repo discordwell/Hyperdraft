@@ -11,11 +11,11 @@ from dataclasses import dataclass
 from src.engine.cat_house import (BOWL, COUCH, FLUFFY, FULL_SUN, PASS, SCRAPPY, SLEEK, SLEEK_LEADS, SNEAKY, SUN_POINTS,
                                   SUNBEAM, BOWL_HOLDS, Adds, Cat, Head, Power, cats_at, score)
 
-BREED_SHORT = {  # the same in a few words, for the label of a cat that fights
+BREED_SHORT = {  # the same in a few words, beside the patch each cat wears
     SLEEK: f"Leads: {SLEEK_LEADS} better",
-    FLUFFY: "Loses: stays with its owner",
-    SCRAPPY: "Leads: the smaller number wins",
-    SNEAKY: "Leads under a blanket",
+    FLUFFY: "Loses: goes home",
+    SCRAPPY: "Leads: smaller wins",
+    SNEAKY: "Leads unseen",
 }
 BREED_TEXT = {
     SLEEK: f"Leads {SLEEK_LEADS} better.",
