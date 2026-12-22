@@ -70,7 +70,7 @@ const [under] = MAP.detours!;
 const fights = under!.road.filter((k) => k === "door" || k === "under").length;
 
 /** The cards a boss takes out of her deck, which core's page of a fight does not say (its case's `onClose`). */
-const BOSS_TAKES = [...new Set(Object.values(game.content.cases).flatMap((c) => c.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "deck" && op.grant.does === "remove" ? [op.grant.n] : []))))].map((n) => `And you take ${n === 1 ? "a card" : `${numberWord(n)} cards`} out of your deck.`);
+const BOSS_TAKES = [...new Set(Object.values(game.content.cases).flatMap((c) => c.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "deck" && op.grant.does === "remove" ? [op.grant.n] : []))))].map((n) => `Each of the others lets you take ${n === 1 ? "a card" : `${numberWord(n)} cards`} out of your deck.`);
 
 /**
  * The game with every part on offer whatever she holds, each as likely: who takes no debt and drafts by chance would never
