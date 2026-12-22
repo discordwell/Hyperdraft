@@ -4,8 +4,7 @@ Heuristic card scorer for the W1 deckbuilder.
 
 Single entry point: ``score_card(card_def, archetype, colors) -> float``.
 
-Lower is better, mirroring the ``quality()`` pattern in
-``scripts/play/custom_set_tournament.py:135``. ``+inf`` means the card is
+Lower is better. ``+inf`` means the card is
 uncastable in the given color identity (or otherwise unusable).
 
 Design notes:
@@ -27,8 +26,7 @@ Score formula:
           + role_weight     (archetype-dependent; negative = favored)
           + rarity_prior    (small tiebreaker — mythic best)
           + wired_bonus     (-0.5 if has setup_interceptors,
-                             -5.5 if has resolve — same as
-                             custom_set_tournament:148-158)
+                             -5.5 if has resolve)
 
 Castability: any colored pip in the mana cost that isn't in ``colors``
 returns ``+inf``. This is a hard drop, not a penalty.
@@ -383,7 +381,7 @@ def _rarity_prior(card_def) -> float:
 
 
 def _wired_bonus(card_def) -> float:
-    """Mirror custom_set_tournament:148-158 — favor wired/functional cards.
+    """Favor wired/functional cards.
 
     setup_interceptors → -0.5 (static/triggered/etc).
     resolve            → -5.5 (functional spell with dispatch).

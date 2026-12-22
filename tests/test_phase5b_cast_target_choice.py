@@ -31,7 +31,7 @@ from src.engine import (
     Game, Event, EventType, ZoneType, CardType, Characteristics,
 )
 from src.engine.priority import PlayerAction, ActionType
-from src.cards.test_cards import LIGHTNING_BOLT, SOUL_WARDEN
+from mtg_small_cards import LIGHTNING_BOLT, SOUL_WARDEN
 from src.engine.game import make_land
 
 

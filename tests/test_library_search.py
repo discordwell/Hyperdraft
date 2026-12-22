@@ -364,34 +364,9 @@ def _put_card_on_battlefield(game, player, card_def):
     return obj
 
 
-def test_fierce_empath_etb_opens_search():
-    print("\n=== Test: Fierce Empath ETB opens library_search choice ===")
-    from src.cards.foundations import FIERCE_EMPATH
-    game, [p1] = _new_game_with_player(1)
-
-    # Stack a couple of MV>=6 creatures in the library
-    big = _make_card(game, p1.id, "Big Brawler",
-                       mana_cost="{4}{G}{G}", power=7, toughness=7)
-    small = _make_card(game, p1.id, "Tiny", mana_cost="{1}", power=1, toughness=1)
-
-    _put_card_on_battlefield(game, p1, FIERCE_EMPATH)
-
-    pc = game.state.pending_choice
-    assert pc is not None, "Fierce Empath should open a pending choice"
-    assert pc.choice_type == "library_search"
-    assert big.id in pc.options
-    assert small.id not in pc.options
-
-    # Resolve
-    ok, _, _ = game.submit_choice(pc.id, p1.id, [big.id])
-    assert ok
-    assert big.id in game.state.zones[f"hand_{p1.id}"].objects
-    print("OK Fierce Empath wired and tutors a 6+ MV creature")
-
-
 def test_runescarred_demon_etb_finds_any_card():
     print("\n=== Test: Rune-Scarred Demon ETB finds any card ===")
-    from src.cards.foundations import RUNESCARRED_DEMON
+    from mtg_small_cards import RUNESCARRED_DEMON
     game, [p1] = _new_game_with_player(1)
 
     target = _make_card(game, p1.id, "Foo", mana_cost="{1}")
@@ -407,27 +382,11 @@ def test_runescarred_demon_etb_finds_any_card():
     print("OK Rune-Scarred Demon wired")
 
 
-def test_vile_entomber_puts_to_graveyard():
-    print("\n=== Test: Vile Entomber search -> graveyard ===")
-    from src.cards.foundations import VILE_ENTOMBER
-    game, [p1] = _new_game_with_player(1)
-
-    target = _make_card(game, p1.id, "Foo", mana_cost="{1}")
-    _put_card_on_battlefield(game, p1, VILE_ENTOMBER)
-
-    pc = game.state.pending_choice
-    assert pc is not None
-    ok, _, _ = game.submit_choice(pc.id, p1.id, [target.id])
-    assert ok
-    assert target.id in game.state.zones[f"graveyard_{p1.id}"].objects
-    print("OK Vile Entomber wired")
-
-
 def test_tutored_creature_etb_trigger_fires():
     """When a creature with an ETB trigger is tutored onto the battlefield,
     its own ETB trigger should still fire (via the ZONE_CHANGE path)."""
     print("\n=== Test: tutored creature ETB trigger fires ===")
-    from src.cards.foundations import RUNESCARRED_DEMON  # ETB tutor
+    from mtg_small_cards import RUNESCARRED_DEMON
     game, [p1] = _new_game_with_player(1)
 
     # Stack a card and Rune-Scarred in the library
@@ -464,44 +423,11 @@ def test_tutored_creature_etb_trigger_fires():
     print("OK ETB triggers fire on tutored permanents")
 
 
-def test_spiderman_brooklyn_lands_to_battlefield_tapped():
-    print("\n=== Test: Spider-Man, Brooklyn Visionary fetches tapped land ===")
-    from src.cards.spider_man import SPIDERMAN_BROOKLYN_VISIONARY
-    game, [p1] = _new_game_with_player(1)
-
-    forest = _make_card(game, p1.id, "Forest",
-                          types=[CardType.LAND],
-                          subtypes=["Forest"], supertypes=["Basic"],
-                          mana_cost="")
-
-    _put_card_on_battlefield(game, p1, SPIDERMAN_BROOKLYN_VISIONARY)
-    pc = game.state.pending_choice
-    assert pc is not None, "Spider-Man should open a search choice"
-    assert forest.id in pc.options
-    ok, _, _ = game.submit_choice(pc.id, p1.id, [forest.id])
-    assert ok
-    assert game.state.objects[forest.id].zone == ZoneType.BATTLEFIELD
-    assert game.state.objects[forest.id].state.tapped is True
-    print("OK Spider-Man Brooklyn Visionary wired (ZONE_CHANGE path)")
-
-
 # =============================================================================
 # Find SPIDERMAN export name
 # =============================================================================
 
 # Import-time check: confirm the card export name we expect actually exists.
-def test_card_exports_exist():
-    from src.cards import foundations, spider_man
-    for name in ("FIERCE_EMPATH", "RUNESCARRED_DEMON", "VILE_ENTOMBER",
-                 "MICROMANCER", "HOARDING_DRAGON", "CAMPUS_GUIDE",
-                 "SPRINGBLOOM_DRUID"):
-        assert hasattr(foundations, name), f"foundations missing {name}"
-    for name in ("SUNSPIDER_NIMBLE_WEBBER", "SPIDERBOT", "MOLTEN_MAN_INFERNO_INCARNATE",
-                 "SPIDERMAN_BROOKLYN_VISIONARY"):
-        assert hasattr(spider_man, name), f"spider_man missing {name}"
-    print("OK card exports are reachable")
-
-
 if __name__ == "__main__":
     test_basic_land_search_to_hand()
     test_optional_search_with_no_candidates()
@@ -514,12 +440,8 @@ if __name__ == "__main__":
     test_subtype_filter_aura()
     test_on_chosen_rider_fires()
     test_libsearch_complete_marker_emitted()
-    test_card_exports_exist()
-    test_fierce_empath_etb_opens_search()
     test_runescarred_demon_etb_finds_any_card()
-    test_vile_entomber_puts_to_graveyard()
     test_tutored_creature_etb_trigger_fires()
-    test_spiderman_brooklyn_lands_to_battlefield_tapped()
     print("\n==============================================")
     print("ALL LIBRARY SEARCH TESTS PASSED!")
     print("==============================================")
