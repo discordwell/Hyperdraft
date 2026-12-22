@@ -1,0 +1,191 @@
+// Which runs a reading plays, and in what order (reading.ts says what each kind of run is for). Pure: bin/reading.ts asks
+// for the next few runs each time a processor is free, and says how much of its time is gone.
+//
+// Every slice of the time buys whole sets of runs, so a reading that is given ten minutes says the same things as one
+// given forty, less surely.
+
+import type { CardDef, Game } from "@yard/core";
+import type { KitRow } from "./kit-row.ts";
+import type { Arm, Played, Who } from "./reading.ts";
+import { came, candidates, hints } from "./reading.ts";
+import { linesOf } from "./run-policy.ts";
+
+/** A few runs of one arm, played by one process. `file` names them. */
+export type Chunk = { readonly file: string; readonly arm: Arm; readonly seeds: "dev" | "confirm"; readonly from: number; readonly runs: number };
+
+/** How a reading's time is shared, and where each part has enough. */
+export const SHAPE = {
+  /** The share of the time by which the plain runs are done, and the drawn ones; the rest is the set runs'. */
+  plainUntil: 0.3,
+  drawnUntil: 0.55,
+  /** Runs enough: 200 leave 7 in 100 either way. */
+  plainEach: 200,
+  drawn: 1000,
+  set: 6000,
+  /** The chance that a drawn run takes a card at all. */
+  take: 0.75,
+  /** Cards tried of the best looking, and of the worst: 8 in all is the most that 16 mixes keep apart. */
+  each: 4,
+  /** Seconds of play in one chunk, about. */
+  chunkSeconds: 45,
+  chunkRuns: 20,
+  /** Where in its pool each kind of run starts: the set runs' seeds are nobody else's. */
+  setFrom: 2000,
+} as const;
+
+// ---- kinds of deck -------------------------------------------------------------------------------------------------
+
+export type DeckKind = { readonly name: string; readonly cards: readonly string[] };
+
+/** The fewest cards that make a kind of deck. */
+const LEAST = 4;
+const OFFERED: readonly string[] = ["common", "uncommon", "rare"];
+
+/** The fewest of the names one field must hold to be the field that files the cards. */
+const FILES = 0.5;
+
+/**
+ * The kinds of deck a game's builders name (`names`, from its plan), each with its cards. A card's data says which it
+ * belongs to in a field of the game's own; the field is found by what it holds: the one that holds the most of the
+ * names. Where no field holds half of them, a card that mentions a name anywhere in its data belongs to it. A game with
+ * no names of its own has those its cards are filed under (`archetype`), or none: null.
+ */
+export function deckKinds(game: Game, names: readonly string[]): { readonly kinds: readonly DeckKind[]; readonly unmarked: readonly string[] } | null {
+  const pool = (Object.values(game.content.cards) as CardDef[]).flatMap((c) => (c.type !== "junk" && OFFERED.includes(c.rarity) ? [c] : []));
+  if (names.length === 0) {
+    const kinds = [...linesOf(game).keys()].map((name) => ({ name, cards: pool.filter((c) => c.archetype === name).map((c) => c.id as string) })).filter((k) => k.cards.length >= LEAST);
+    return kinds.length === 0 ? null : { kinds, unmarked: [] };
+  }
+  type Field = Map<string, Set<string>>;
+  const fields = new Map<string, Field>();
+  const note = (field: string, name: string, card: string): void => {
+    const f = fields.get(field) ?? new Map<string, Set<string>>();
+    fields.set(field, f);
+    f.set(name, (f.get(name) ?? new Set()).add(card));
+  };
+  const walk = (v: unknown, field: string, card: string): void => {
+    if (typeof v === "string") return names.includes(v) ? note(field, v, card) : undefined;
+    if (typeof v !== "object" || v === null) return;
+    for (const [k, x] of Object.entries(v)) {
+      if (names.includes(k)) note(`${field}:`, k, card);
+      walk(x, Array.isArray(v) ? field : `${field}.${k}`, card);
+    }
+  };
+  for (const c of pool) for (const [k, v] of Object.entries(c)) if (k !== "id" && k !== "name") walk(v, k, c.id);
+  const size = (f: Field): number => [...f.values()].filter((s) => s.size >= LEAST).length;
+  // Of two that hold as many names, the one that says the name before the one that has it as a key.
+  const [field, best] = [...fields].sort(([a, x], [b, y]) => size(y) - size(x) || Number(a.endsWith(":")) - Number(b.endsWith(":")))[0] ?? ["", new Map() as Field];
+  const files = field !== "" && size(best) >= FILES * names.length;
+  const cardsOf = (name: string): string[] => {
+    const its = files ? [best.get(name)] : [...fields.values()].map((f) => f.get(name));
+    return pool.map((c) => c.id as string).filter((id) => its.some((s) => s?.has(id)));
+  };
+  const all = names.map((name) => ({ name, cards: cardsOf(name) }));
+  return { kinds: all.filter((k) => k.cards.length >= LEAST), unmarked: all.filter((k) => k.cards.length < LEAST).map((k) => k.name) };
+}
+
+// ---- always and never ----------------------------------------------------------------------------------------------
+
+const odd = (x: number): boolean => x.toString(2).replaceAll("0", "").length % 2 === 1;
+
+/** Eight columns of the 16-row table that no two others add up to, so two cards together are not read as a third alone. */
+const COLUMNS = Array.from({ length: 16 }, (_, i) => i).filter(odd);
+
+/**
+ * Sixteen ways of telling a player "always take" or "never take" each of up to eight cards. Each card is told always in
+ * half of them, whatever is told of any other. Each two that follow one another are opposites, so a table broken off
+ * half way is balanced too.
+ */
+export function mixes(cards: readonly string[]): { readonly always: readonly string[]; readonly never: readonly string[] }[] {
+  if (cards.length > COLUMNS.length) throw new Error(`${cards.length} cards: 16 mixes keep ${COLUMNS.length} apart at most`);
+  const rows = Array.from({ length: 8 }, (_, i) => [i, 15 ^ i]).flat();
+  return rows.map((r) => {
+    const always = cards.filter((_, i) => odd(r & COLUMNS[i]!));
+    return { always, never: cards.filter((c) => !always.includes(c)) };
+  });
+}
+
+// ---- the order of play ---------------------------------------------------------------------------------------------
+
+/** What the set runs try, settled once as they start: who plays them, which cards, and how many runs a chunk. */
+export type Design = { readonly who: Who; readonly cards: readonly string[]; readonly size: number };
+
+export type Ask = {
+  /** The players this build can make. */
+  readonly whos: readonly Who[];
+  readonly kinds: readonly DeckKind[];
+  /** Every chunk handed out so far, finished or not. */
+  readonly given: readonly Chunk[];
+  readonly played: readonly Played[];
+  readonly design: Design | null;
+  /** The share of the time that is gone. */
+  readonly gone: number;
+};
+
+/** The player whose wins are nearest half its runs: where nearly all are won, or nearly none, a card's doing hardly shows. */
+export function nearestHalf(whos: readonly Who[], played: readonly Played[]): Who {
+  const off = (w: Who): number => {
+    const c = came(played.filter((p) => p.arm.arm === "plain" && p.arm.who === w).map((p) => p.row));
+    return c.runs === 0 ? 1 : Math.abs(c.won / c.runs - 0.5);
+  };
+  return [...whos].sort((a, b) => off(a) - off(b))[0]!;
+}
+
+export function design(a: Pick<Ask, "whos" | "played">): Design {
+  const { best, worst } = candidates(hints(a.played), SHAPE.each);
+  return { who: drawnBy(a), cards: [...best, ...worst], size: chunkSize(a.played.filter((p) => p.arm.arm === "drawn").map((p) => p.row)) };
+}
+
+const drawnBy = (a: Pick<Ask, "whos" | "played">): Who => a.played.find((p) => p.arm.arm === "drawn")?.arm.who ?? nearestHalf(a.whos, a.played);
+
+/** Runs that take about `chunkSeconds` together, by what the runs so far took; one, where none is known. */
+function chunkSize(rows: readonly KitRow[]): number {
+  if (rows.length === 0) return 1;
+  const each = rows.reduce((s, r) => s + r.seconds, 0) / rows.length;
+  return Math.max(1, Math.min(SHAPE.chunkRuns, Math.round(SHAPE.chunkSeconds / Math.max(0.01, each))));
+}
+
+/** The next runs to play; "design" where the set runs are due and nothing says yet what they try; null where all is played. */
+export function next(a: Ask): Chunk | "design" | null {
+  const of = (arm: Arm["arm"], who?: Who): Chunk[] => a.given.filter((c) => c.arm.arm === arm && (who === undefined || c.arm.who === who));
+  const count = (cs: readonly Chunk[]): number => cs.reduce((s, c) => s + c.runs, 0);
+  const rows = (arm: Arm["arm"]): KitRow[] => a.played.filter((p) => p.arm.arm === arm).map((p) => p.row);
+
+  const behind = [...a.whos].sort((x, y) => count(of("plain", x)) - count(of("plain", y)))[0];
+  if (behind === undefined) return null;
+  const plain = count(of("plain", behind));
+  if (a.design === null && of("drawn").length === 0 && plain < SHAPE.plainEach && (a.gone < SHAPE.plainUntil || plain === 0))
+    return { file: `plain-${behind}-${plain}`, arm: { arm: "plain", who: behind }, seeds: "confirm", from: plain, runs: Math.min(SHAPE.plainEach - plain, chunkSize(rows("plain"))) };
+
+  const drawn = count(of("drawn"));
+  if (a.design === null && drawn < SHAPE.drawn && (a.gone < SHAPE.drawnUntil || drawn === 0)) {
+    const who = of("drawn")[0]?.arm.who ?? nearestHalf(a.whos, a.played);
+    return { file: `drawn-${drawn}`, arm: { arm: "drawn", who, take: SHAPE.take }, seeds: "dev", from: drawn, runs: Math.min(SHAPE.drawn - drawn, chunkSize(rows("drawn").length > 0 ? rows("drawn") : rows("plain"))) };
+  }
+
+  if (a.design === null) return "design";
+  const { who, cards, size } = a.design;
+  if (cards.length === 0 && a.kinds.length === 0) return null;
+  // Every deck on the same seeds before any goes on to new ones; its own choice of deck beside them, where cards are tried.
+  const decks: (string | null)[] = [...a.kinds.map((k) => k.name), ...(cards.length > 0 || a.kinds.length === 0 ? [null] : [])];
+  const set = of("set").length;
+  if (set * size >= SHAPE.set) return null;
+  const [deck, block] = [set % decks.length, Math.floor(set / decks.length)];
+  const table = mixes(cards);
+  return { file: `set-${set}`, arm: { arm: "set", who, deck: decks[deck]!, ...table[(block + deck) % table.length]! }, seeds: "confirm", from: SHAPE.setFrom + block * size, runs: size };
+}
+
+// ---- how the runner is asked ---------------------------------------------------------------------------------------
+
+/**
+ * The runner's flags for an arm (bin/play-build.ts). The habits pass over some rewards by themselves; where a card is
+ * drawn or set, that would stand in for the draw, so there the player keeps only the habits that leave rewards alone.
+ */
+export function flagsOf(arm: Arm, kinds: readonly DeckKind[]): string[] {
+  if (arm.arm === "plain") return ["--player", arm.who];
+  const habits = arm.who === "habits" ? ["--habits", "bold"] : [];
+  if (arm.arm === "drawn") return ["--player", "strongest", ...habits, "--draft", `random:${arm.take}`];
+  const its = kinds.find((k) => k.name === arm.deck)?.cards ?? [];
+  const prefer = [...new Set([...arm.always, ...its])].filter((c) => !arm.never.includes(c));
+  return ["--player", ["strongest", ...prefer.map((c) => `--prefer ${c}`), ...arm.never.map((c) => `--omit ${c}`)].join(" "), ...habits];
+}
