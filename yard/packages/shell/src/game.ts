@@ -1265,10 +1265,11 @@ export type GameClient<G extends GameShape> = {
    */
   readonly runSaid?: (obs: ObsOf<G>, end: Committed<G> | null) => RunSaid;
   /**
-   * The game's own picture for the page of a phone held upright (app/Upright.tsx), by its art keys: `ground` fills it,
-   * `figure` stands on it. Absent, the page is the game's name alone.
+   * The game's own picture for the page of a phone held upright (app/Upright.tsx): by its art keys, `ground` filling the
+   * page and `figure` on it, its feet on the ground picture's row `stands` (a share of its height; absent, over the
+   * words); or the title's own scene, for a game that draws one at any shape. Absent, the page is the game's name alone.
    */
-  readonly cover?: { readonly ground: string; readonly figure?: string };
+  readonly cover?: { readonly ground: string; readonly figure?: string; readonly stands?: number } | { readonly scene: ComponentType };
   /**
    * The addresses (`ArtTable`) of the pictures the player meets next, nearest first, by what the run shows now (null
    * before one): the scene after this one, the cards of the starter, then of the offers, then the foes of this act, and

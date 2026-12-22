@@ -138,26 +138,27 @@ export type LtView = {
 
 // ---- the views' own state ------------------------------------------------------------------------------------------
 
-/** A way taken on the run's board (follow, a day off, roll on, a hub act), for the chart's passed stops. Kept over a reload. */
-export type Taken = { readonly act: number; readonly day: number; readonly action: Action };
-
 export type Local = {
   /** A card picked up, waiting for its target or its flatcar. */
   readonly aim: number | null;
   /**
-   * A water stop just taken: what it healed, shown on its own page until the next step, or over the fight it ran
-   * straight into (the next day's fight fixed) until the player goes on (`restSeen`).
+   * A drink at Water just taken: what it healed, shown on its own page until the next step, or over the page of the stop
+   * it ran straight on to (the next row's one stop) until the player goes on (`restSeen`).
    */
   readonly rest: Rest | null;
-  /** The pictures of the seam the last step played that the player has gone on from (views `over`). */
+  /** The pictures the last step played (its act seam, then its row's scenes) that the player has gone on from (views `over`). */
   readonly seamAt: number;
-  readonly taken: readonly Taken[];
   /** A fight just won: what it paid, shown on the reward's page until the next step (absent elsewhere). */
   readonly won?: Won;
   /** The cars the last step took off the train, each marked on its flatcar until the next step (absent for none). */
   readonly lost?: readonly Lost[];
   /** A Berth's card the last step set: said in the Berth's row's place until the next step (absent elsewhere). */
   readonly berthed?: BerthSet;
+  /**
+   * A Pick-up the last step made off a fight (a Pick-up stop, a row's scene): the flatcars the train has now, 0 where the
+   * riders paid their fare at the cap. Said under the map until the next step (absent elsewhere; a fight's own is `won`).
+   */
+  readonly picked?: number;
   /** The foes felled this fight whose places the layout keeps, so the rest stand still (absent for none). */
   readonly fallen?: readonly Fallen[];
   /**
@@ -174,12 +175,12 @@ export type Local = {
 export type Fallen = { readonly uid: number; readonly kind: string };
 
 /**
- * A water stop just taken: what it healed, and the fight the run went straight on to from it, or null. That fight and
- * why, from the step's own log (core `leadGone` with `straightOn`): `wait`, it could not wait past the day (rules 120,
- * 132); `one`, it was the day's one way on.
+ * A drink at Water just taken: what it healed, and where the run went straight on to from it, or null: the next row's
+ * one stop (core days.ts `startDay`: a row with one stop open and nothing else to do is travelled at once), its fight
+ * by name, any other stop by its kind's word ("Shop").
  */
 export type Rest = { readonly heal: number; readonly straight: Straight | null };
-export type Straight = { readonly fight: string; readonly why: "wait" | "one" };
+export type Straight = { readonly to: string };
 
 /** A Berth's card just set: the flatcar it rides and the card's name, as the deck names it. */
 export type BerthSet = { readonly flatcar: number; readonly name: string };
@@ -197,7 +198,7 @@ export function keptDeck<C extends { readonly card: CardFaceView["card"] }>(deck
 }
 
 /**
- * A Berth's act read off its payload (the train module's hub, runstate.ts `berthHub`: `berth_2:14`): its fitting, the
+ * A Berth's act read off its payload (the train module's hub, runstate.ts `trainHub`: `berth_2:14`): its fitting, the
  * flatcar the fitting holds (content keys.ts `BERTHS`) and the card's uid; null for any other payload.
  */
 export function berthOfPayload(payload: string): { readonly fitting: string; readonly flatcar: number; readonly card: number } | null {
@@ -214,13 +215,21 @@ export function berthOfPayload(payload: string): { readonly fitting: string; rea
 export type Lost = { readonly flatcar: number; readonly card: number | null; readonly how: "loose" | "pull" | "hook"; readonly by: string | null };
 
 /**
- * What a fight just won paid, from the step's own log (core `gold` and `hp` heal events after `encounterEnded`, the
- * train's `pickUp`): the fight's name, the scrip, the health healed, and the flatcars a Pick-up leaves the train with
- * (0: the riders paid their fare, the train at its most; null: no Pick-up).
+ * What a fight just won paid, from the step's own log (core `gold` and `hp` heal events after `encounterEnded`): the
+ * fight's name, the scrip and the health healed. A Pick-up is a stop's or a scene's, never a fight's (`Local.picked`).
  */
-export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly pickUp: number | null };
+export type Won = { readonly fight: string; readonly gold: number; readonly heal: number };
 
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly rest: Rest } | { readonly t: "restSeen" } | { readonly t: "seam" } | { readonly t: "won"; readonly won: Won } | { readonly t: "berthed"; readonly berthed: BerthSet } | { readonly t: "removing"; readonly open: boolean };
+export type Msg =
+  | { readonly t: "aim"; readonly card: number }
+  | { readonly t: "drop" }
+  | { readonly t: "rested"; readonly rest: Rest }
+  | { readonly t: "restSeen" }
+  | { readonly t: "seam" }
+  | { readonly t: "won"; readonly won: Won }
+  | { readonly t: "berthed"; readonly berthed: BerthSet }
+  | { readonly t: "picked"; readonly flatcars: number }
+  | { readonly t: "removing"; readonly open: boolean };
 
 export type Model = {
   readonly obs: LtObs | null;
@@ -230,29 +239,13 @@ export type Model = {
   readonly aim: number | null;
   readonly rest: Rest | null;
   readonly seamAt: number;
-  readonly taken: readonly Taken[];
   readonly won?: Won;
   readonly lost?: readonly Lost[];
   readonly berthed?: BerthSet;
+  readonly picked?: number;
   readonly fallen?: readonly Fallen[];
   readonly removing?: true;
   readonly shell: ShellState;
-};
-
-/** A stop on the act's chart (the run layer's place; chart.tsx). */
-export type StopKind = "fight" | "hard" | "boss" | "late" | "midpoint" | "water" | "shed" | "shop" | "on" | "berth" | "passed";
-export type Stop = {
-  readonly kind: StopKind;
-  readonly act: number;
-  readonly day: number;
-  /** What the chart prints by it: a fight's name, a stop's ("Water tower"). */
-  readonly name: string;
-  /** Where a fight's trouble comes from (the case's `mech.train.trouble`), or null. */
-  readonly trouble: Trouble | null;
-  /** What taking it pays, as the board says it ("a fitting"), or null. */
-  readonly pays: string | null;
-  readonly glyph: GlyphName;
-  readonly tip: { readonly title: string; readonly line: string };
 };
 
 export type Shape = {
@@ -265,7 +258,8 @@ export type Shape = {
   readonly model: Model;
   readonly local: Local;
   readonly msg: Msg;
-  readonly place: Stop;
+  /** The run layer's place: a stop of the act's map, by its id (the map is the layer's own, `RunLayer.map`). */
+  readonly place: string;
 };
 
 /** The page's observation: the one presented (a step's first, until a cut), else the newest. */
@@ -364,7 +358,7 @@ export const GLYPHS = [
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
   // the chart
-  "elite", "last", "water", "shed", "shop", "on", "berth", "ahead", "alongside", "aboard", "passed", "unknown", "upgrade",
+  "elite", "last", "water", "shed", "shop", "on", "berth", "ahead", "alongside", "aboard", "unknown", "upgrade",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
@@ -387,6 +381,9 @@ export function cardKind(o: Observation, uid: number): string | null {
 export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = (c.uid as unknown as number | undefined) ?? 0): CardFace {
   const { word, plus } = c.tierMark;
   return {
+    // Its page in the wiki and the tier its upgrades are read from (wiki.tsx).
+    id: String(c.card),
+    tier: c.tier,
     uid,
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
     text: c.text,

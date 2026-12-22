@@ -17,7 +17,6 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { EAR_TAG, game } from "../../content/index.ts";
-import * as trainWords from "../../mechanics/train/words.ts";
 import { wordCount } from "../../../../harness/checks/content/card-words.check.ts";
 import { TARGETS } from "../../../../harness/targets.ts";
 import type { Shape } from "../shape.tsx";
@@ -73,7 +72,7 @@ describe("the reward's page", () => {
   });
 
   // Early slice, verifier r3 finding 4: the health healed could be left off the page and no test saw it.
-  it("draws every part of what the fight paid: the scrip, the health healed and a flatcar picked up", () => {
+  it("draws every part of what the fight paid: the scrip and the health healed", () => {
     const f = client.frames.scripted().find((x) => x.id === "reward")!;
     const won = wonOfTag(f.tags.find((t) => t.startsWith("won:"))?.slice("won:".length));
     expect(won).not.toBeNull();
@@ -81,7 +80,6 @@ describe("the reward's page", () => {
     const m = drawn("reward");
     expect(m).toContain(`aria-label="Paid ${won!.gold}"`);
     expect(m).toContain(`aria-label="Healed ${won!.heal}"`);
-    if (won!.pickUp !== null && won!.pickUp > 0) expect(m).toContain(`aria-label="A flatcar picked up: ${won!.pickUp} now"`);
   });
 });
 
@@ -122,7 +120,7 @@ describe("the Cash Cow's crate", () => {
 
 describe("the hard setting's Ear Tag", () => {
   // Its words are the pack's: the early slice's change waits on the gameplay lane (contract rule 2).
-  it.skipIf(!("hardJunkWords" in trainWords))("says why it is in the deck in a person's words, short enough for its face (ask T7-ear-tag-words)", () => {
+  it("says why it is in the deck in a person's words, short enough for its face (ask T7-ear-tag-words)", () => {
     const text = cardTextAt({ game, combat: null }, EAR_TAG, 0);
     expect(text).not.toContain("nothing takes it out");
     expect(text).toContain("never leaves your deck");
