@@ -198,6 +198,7 @@ function idle(es: EncSim, s: LineState, card: CardUid, face: CardFace): string |
   const says = clausesOf(es, card).filter((c) => c.on === "play");
   if (says.length === 0 || face.effect.some((op) => !(op.op === "mech" && op.id === LINE && op.ev === "fx"))) return null;
   const lands = (c: Clause): boolean => c.do.some((d) => d.act === "land" || d.act === "landAll");
+  if (says.every((c) => c.do.every((d) => d.act === "later")) && es.enc.piles.hand.every((h) => h.uid === card)) return "There is no other card in your hand.";
   if (says.every(lands) && s.cards.length === 0) return "Your line is empty: there is nothing to land.";
   if (!says.every((c) => priceNow(es, s, card, c) === null)) return null;
   const purse = PURSES[says[0]!.purse ?? "grip"];

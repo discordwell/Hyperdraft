@@ -81,13 +81,15 @@ Rows of `mechanics/line/effects.ts`. `stays` takes the place of Kinetic's `keepS
 **Rows that learn a little.** These are not new words.
 
 - `put` says its count. `again` repeats as often as its number says, and `fill` puts as many as its number says.
-- `turn` names what it turns and the kind it becomes. Ledge Hog turns everything into grinds.
+- `become` turns everything on the bar into one kind, for Ledge Hog. `suits` puts up the kinds the spot favours, for When in Rome.
 - `shave` is `clear` for one of each kind, for Push once it is fixed.
 - `hand` works at once when the moment is `play`, for Primo.
 - `cheaper` can count kinds, symbols, tricks played this turn, tricks in the line, and blessings.
 - A count can go by steps. "1 card for every 5 Block" rounds down.
 
-Core already has the rest: `exhaustFromHand` for Sweep the Spot, `topdeck` for Not Yet, `addCard` for Do a Kickflip!, `addJunk` for Nightmare Flip, `heal` for Salad Grind, and the debt's `call` for Say Yes.
+Core already has the rest: `exhaustFromHand` for Sweep the Spot, `addCard` for Do a Kickflip!, `heal` for Salad Grind, and the debt's `call` for Say Yes. Two are the line's own. Core's Pebble never leaves the deck, so Nightmare Flip's (`pebble`) is made for the fight. Not Yet pays as each card is picked (`later`, on core's `handChoice`).
+
+A clause that counts the bar at a landing counts the bar that was landed, so a fixed Cover Shot is paid for its 720.
 
 ## The cards
 
@@ -180,7 +182,9 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 | **Too Easy** | none | rare | Style, 1 | At the start of your turn, if nothing got through to you last turn, put one of each kind you are missing on the bar. | two of each | A turn blocked whole is a full bar. |  |
 | **Full Send** | spin | uncommon | 0, a spin, +4 | Spend all your energy to put a spin on the bar for each one. | and add 4 to the line for each | What spare energy is for. | the price in energy |
 
-### Landing 6, the second shelf
+### Landing 6, the second shelf, with 7 and 8
+
+The last three tables went in as one landing.
 
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
@@ -216,7 +220,7 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 | **Bluntslide** | grind | uncommon | 1, a grind, +2, Block 3 | Gain Block equal to the points of the trick before it. | twice the points | A flip's points become a wall. |  |
 | **Nightmare Flip** | flip | common | 1, two flips, +12 | A Pebble goes on top of your draw pile for this fight. | in your discard pile | Power now for a stone in the next hand. |  |
 | **Manual** | none | common | 0, joins no line | Draw 1 card for each kind on the bar. | scry 2 for each kind first | A mixed bar into cards. |  |
-| **Say Your Prayers** | none | uncommon | 3, a spin, a grind, a hand trick and a flip, +10, Block 4 | Costs 1 less for each blessing awake. | two of each kind | The gods pay for it. |  |
+| **Say Your Prayers** | Hands | uncommon | 3, a spin, a grind, a hand trick and a flip, +10, Block 4 | Costs 1 less for each blessing awake. | two of each kind | The gods pay for it. |  |
 | **When in Rome** | none | common | 1, plain, +5 | Put one of each kind this spot favours on the bar. | two of each | Does what the place does. |  |
 | **Not Yet** | none | common | 0, joins no line | Put a card from your hand on top of your draw pile to gain 1 energy. | up to two cards, 1 energy for each | A card for later is energy now. |  |
 

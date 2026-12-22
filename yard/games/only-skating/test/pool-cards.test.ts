@@ -2,7 +2,7 @@
 // words say, at the moment they name.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, Game, GameState } from "../../../packages/core/src/index.ts";
+import type { CardUid, EncounterView, Game, GameState } from "../../../packages/core/src/index.ts";
 import { cardTextAt, legalActions, observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
@@ -43,7 +43,7 @@ const canPlay = (s: GameState, k: CardKey): boolean => legalActions(game, s).som
 describe("the pool's words", () => {
   it("say what each card does, as a person would", () => {
     expect(
-      (["show_off", "tough_crowd", "come_at_me", "hospital_flip", "drop_in", "slam_section", "energy_drink", "put_money_on_it", "let_it_ride", "hung_up", "stomp", "cannonball", "call_it_a_night", "blindside", "hush_money", "barricade", "victory_lap", "do_a_kickflip", "primo", "getting_warmer", "hair_trigger", "noise_complaint", "curl_up", "loose_board", "lunch_money", "photo_incentive", "crowd_surf", "rail_burn", "layback", "look_no_hands", "tre_flip", "run_it_back", "muscle_memory", "hurricane", "axle_stall", "caveman", "timber", "everything_is_a_ledge", "jersey_barrier", "method", "break_a_leg", "roast_beef", "kick_out", "chicken", "stunt_double", "no_comply", "bomb_the_hill", "push", "shrapnel", "easy_come", "too_easy", "pop_out", "no_pads", "sweep_the_spot", "hold_my_drink", "full_send", "seeing_stars", "sleep_when_youre_dead", "dominoes", "say_yes", "long_way_round"] as const).map((k) => [text(k), text(k, 1)]),
+      (["show_off", "tough_crowd", "come_at_me", "hospital_flip", "drop_in", "slam_section", "energy_drink", "put_money_on_it", "let_it_ride", "hung_up", "stomp", "cannonball", "call_it_a_night", "blindside", "hush_money", "barricade", "victory_lap", "do_a_kickflip", "primo", "getting_warmer", "hair_trigger", "noise_complaint", "curl_up", "loose_board", "lunch_money", "photo_incentive", "crowd_surf", "rail_burn", "layback", "look_no_hands", "tre_flip", "run_it_back", "muscle_memory", "hurricane", "axle_stall", "caveman", "timber", "everything_is_a_ledge", "jersey_barrier", "method", "break_a_leg", "roast_beef", "kick_out", "chicken", "stunt_double", "no_comply", "bomb_the_hill", "push", "shrapnel", "easy_come", "too_easy", "pop_out", "no_pads", "sweep_the_spot", "hold_my_drink", "full_send", "seeing_stars", "sleep_when_youre_dead", "dominoes", "say_yes", "disaster", "juggling_act", "duck", "steeze", "encore", "fingerflip", "cover_shot", "too_cool", "bank_it", "where_am_i", "on_a_roll", "broken_record", "ledge_hog", "eat_it", "gazelle_flip", "impossible", "did_you_see_that", "whiplash_claim", "salad_grind", "bluntslide", "nightmare_flip", "manual", "say_your_prayers", "when_in_rome", "not_yet", "long_way_round"] as const).map((k) => [text(k), text(k, 1)]),
     ).toMatchInlineSnapshot(`
       [
         [
@@ -285,6 +285,106 @@ describe("the pool's words", () => {
         [
           "Snap. Gain 2 energy and draw 2 cards. The Catch's Bailiff walks in for this fight.",
           "Gain 2 energy and draw 2 cards. The Catch's Bailiff walks in for this fight.",
+        ],
+        [
+          "+8 to the line. Two spins. Ride: wipe out.",
+          "+8 to the line. Two spins. Ride: wipe out and add 15 to the line.",
+        ],
+        [
+          "+6 to the line. A flip. Put a flip on the bar for each card left in your hand.",
+          "+6 to the line. A flip. Put two flips on the bar for each card left in your hand.",
+        ],
+        [
+          "Gain Block equal to half of what is coming at you this turn. Draw 1 card.",
+          "Gain Block equal to half of what is coming at you this turn. Draw 1 card.",
+        ],
+        [
+          "Style. At the start of your turn, put a flip on the bar for each Style you have in play.",
+          "Style. At the start of your turn, put a flip on the bar for each Style you have in play.",
+        ],
+        [
+          "+2 to the line. A flip. Do the trick before it again for each Style you have in play.",
+          "+2 to the line. A flip. Do the trick before it again for each Style you have in play.",
+        ],
+        [
+          "A flip. Spend 2 Grip to do the trick before it again.",
+          "A flip. Spend all your Grip to do the trick before it again for every 2.",
+        ],
+        [
+          "+5 to the line. A spin. When you land a 720, gain 15 coin.",
+          "+5 to the line. A spin. When you land a 720, gain 5 coin for each spin on the bar.",
+        ],
+        [
+          "Style. When you land, gain 2 Block for each card left in your hand.",
+          "Style. When you land or ride on, gain 2 Block for each card left in your hand.",
+        ],
+        [
+          "+5 to the line for each symbol on the bar and empty the bar.",
+          "+7 to the line for each symbol on the bar and empty the bar.",
+        ],
+        [
+          "+2 to the line. A spin. Draw 1 card for every 2 spins on the bar.",
+          "+2 to the line. A spin. Draw 1 card for each spin on the bar.",
+        ],
+        [
+          "+4 to the line. A spin. Put a spin on the bar for each landing this fight.",
+          "+4 to the line. A spin. Put a spin on the bar for each landing this fight. Land: this is back in your hand next turn.",
+        ],
+        [
+          "+3 to the line. A spin. This stays in the line when you land. Land: double this trick's points.",
+          "+3 to the line. A spin. This stays in the line when you land. Land: triple this trick's points.",
+        ],
+        [
+          "+2 to the line. A grind. Gain 4 Block. Turn everything on the bar into grinds.",
+          "+2 to the line. A grind. Gain 4 Block. Turn everything on the bar into grinds. Gain 2 Block for each grind on the bar.",
+        ],
+        [
+          "+4 to the line. A hand trick. While this is in the line, when you lose health, draw 1 more card next turn.",
+          "+4 to the line. A hand trick. While this is in the line, when you lose health, gain 1 Grip and draw 1 more card next turn.",
+        ],
+        [
+          "+14 to the line. Two flips and a spin. Costs 1 less for each kind on the bar.",
+          "+14 to the line. Two flips and a spin. Costs 1 less for each symbol on the bar.",
+        ],
+        [
+          "+20 to the line. Two flips. Costs 1 less for each trick you have played this turn.",
+          "+20 to the line. Two flips. Costs 1 less for each trick in the line.",
+        ],
+        [
+          "Style. When you land a 720, halve what every foe deals until your next turn.",
+          "Style. When you land a 720, halve what every foe deals until your next turn.",
+        ],
+        [
+          "Style. When you lose health, gain that much coin.",
+          "Style. When you lose health, gain twice that much coin.",
+        ],
+        [
+          "Snap. +3 to the line. A grind. Gain 4 Block. Heal 4 health.",
+          "Snap. +3 to the line. A grind. Gain 4 Block. Heal 3 health for each kind on the bar.",
+        ],
+        [
+          "+2 to the line. A grind. Gain 3 Block. Gain Block equal to the points of the trick before it.",
+          "+2 to the line. A grind. Gain 3 Block. Gain Block equal to twice the points of the trick before it.",
+        ],
+        [
+          "+12 to the line. Two flips. Put a Pebble on top of your draw pile for this fight.",
+          "+12 to the line. Two flips. Put a Pebble in your discard pile for this fight.",
+        ],
+        [
+          "Draw 1 card for each kind on the bar.",
+          "Scry 2 for each kind on the bar. Draw 1 card for each kind on the bar.",
+        ],
+        [
+          "+10 to the line. A hand trick, a spin, a grind and a flip. Gain 4 Block. Costs 1 less for each blessing awake.",
+          "+10 to the line. Two hand tricks, two spins, two grinds and two flips. Gain 4 Block. Costs 1 less for each blessing awake.",
+        ],
+        [
+          "+5 to the line. Put one of each kind this spot favours on the bar.",
+          "+5 to the line. Put two of each kind this spot favours on the bar.",
+        ],
+        [
+          "Put a card from your hand on top of your draw pile to gain 1 energy.",
+          "Put up to two cards from your hand on top of your draw pile to gain 1 energy for each.",
         ],
         [
           "+4 to the line, plus 8 for each ride on this line.",
@@ -732,5 +832,149 @@ describe("landing 5: what the bar loses, and what she does without", () => {
     expect([foes(after).length - foes(s).length, energy(after) - energy(s), hand(after) - hand(s)]).toEqual([1, 2, 1]);
     const full = Array.from({ length: 5 }).reduce<GameState>((x) => cast(x, "say_yes").state, at(["say_yes", "say_yes", "say_yes", "say_yes", "say_yes", "say_yes"]));
     expect([foes(full).length, canPlay(full, "say_yes")]).toEqual([6, false]);
+  });
+});
+
+/** The fight as the screen reads it. */
+const shown = (s: GameState): EncounterView => {
+  const v = observe(game, s).screen;
+  if (v.view !== "encounter") throw new Error("not in a fight");
+  return v;
+};
+
+describe("landing 6: a dare, a full hand, and what each landing leaves bigger", () => {
+  it("Disaster: a ride is a fall; fixed, 15 points for it", () => {
+    const rode = (fixed: readonly CardKey[] = []): GameState => ride(grip(played(["disaster"], "dummy", fixed), 5));
+    expect(hp(ride(grip(played(["three_sixty"]), 5))) - hp(rode())).toBe(4);
+    expect(line(rode(["disaster"])).trickPoints - line(rode()).trickPoints).toBe(15);
+  });
+  it("Juggling Act: a flip for each card left; fixed, two", () => {
+    const s = (fixed: readonly CardKey[] = []): number => line(cast(at(["juggling_act", "ollie", "ollie", "ollie"], "dummy", fixed), "juggling_act").state).bar.flip;
+    expect([s(), s(["juggling_act"])]).toEqual([4, 7]);
+  });
+  it("Duck!: half of what is coming, and a card", () => {
+    const s = at(["duck"], "bite");
+    const coming = shown(s).incoming.total;
+    const after = cast(s, "duck").state;
+    expect(coming).toBeGreaterThan(0);
+    expect([block(after), hand(after)]).toEqual([Math.floor(coming / 2), hand(s)]);
+  });
+  it("Steeze: a flip for each Style in play, itself too", () => {
+    expect(line(ride(played(["steeze", "too_cool", "seeing_stars"]))).bar.flip).toBe(3);
+  });
+  it("Encore: the trick before it again for each Style", () => {
+    expect(line(played(["too_cool", "steeze", "kickflip", "encore"])).cards.map((c) => c.key)).toEqual(["kickflip", "encore", "kickflip", "kickflip"]);
+    expect(line(played(["kickflip", "encore"])).cards.length).toBe(2);
+  });
+  it("Fingerflip: 2 Grip for the trick before it again; fixed, all of it, again for every 2", () => {
+    const s = (n: number, fixed: readonly CardKey[] = []): LineState => line(playAll(grip(at(["kickflip", "fingerflip"], "dummy", fixed), n), ["kickflip", "fingerflip"]));
+    expect([s(1).cards.length, s(5).cards.length, s(5).grip]).toEqual([2, 3, 3]);
+    expect([s(5, ["fingerflip"]).cards.length, s(5, ["fingerflip"]).grip]).toEqual([4, 0]);
+  });
+  it("Cover Shot: 15 coin for a 720; fixed, 5 for each spin that was on the bar", () => {
+    const keys: readonly CardKey[] = ["nine_hundred", "cover_shot"];
+    const paid = (fixed: readonly CardKey[] = []): number => {
+      const s = played(keys, "dummy", fixed);
+      return gold(land(s)) - gold(s);
+    };
+    const spins = line(played(keys)).bar.spin;
+    expect(spins).toBeGreaterThanOrEqual(4);
+    expect([paid(), paid(["cover_shot"])]).toEqual([15, 5 * spins]);
+  });
+  it("Too Cool: 2 Block a card she did not need, as she lands; fixed, as she rides too", () => {
+    const s = (fixed: readonly CardKey[], end: (x: GameState) => GameState): number => hp(end(grip(playAll(at(["too_cool", "nose_grab", "ollie"], "bite", fixed), ["too_cool", "nose_grab"]), 5)));
+    const without = (end: (x: GameState) => GameState): number => hp(end(grip(playAll(at(["nose_grab", "ollie"], "bite"), ["nose_grab"]), 5)));
+    expect([s([], land) - without(land), s([], ride) - without(ride), s(["too_cool"], ride) - without(ride)]).toEqual([2, 0, 2]);
+  });
+  it("Bank It: 5 points for each symbol, and the bar is empty; fixed, 7", () => {
+    const keys: readonly CardKey[] = ["ollie_180", "double_flip", "bank_it"];
+    const plain = line(played(["ollie_180", "double_flip"]));
+    expect([line(played(keys)).trickPoints - plain.trickPoints, line(played(keys)).bar.flip, line(played(keys, "dummy", ["bank_it"])).trickPoints - plain.trickPoints]).toEqual([15, 0, 21]);
+  });
+  it("Where Am I?: a card for every 2 spins up there, its own too; fixed, for each", () => {
+    const drew = (fixed: readonly CardKey[] = []): number => {
+      const s = playAll(at(["three_sixty", "where_am_i"], "dummy", fixed), ["three_sixty"]);
+      return hand(cast(s, "where_am_i").state) - hand(s) + 1;
+    };
+    expect([drew(), drew(["where_am_i"])]).toEqual([1, 3]);
+  });
+  it("On a Roll: a spin more for each landing this fight; fixed, it comes back", () => {
+    const after = (n: number): GameState => edit(game, at(["on_a_roll"]), (es) => void ((es.enc.mech!["line"] as unknown as LineState).landings = n));
+    expect([line(cast(after(0), "on_a_roll").state).bar.spin, line(cast(after(2), "on_a_roll").state).bar.spin]).toEqual([1, 3]);
+    expect(inHand(game, land(played(["on_a_roll"], "dummy", ["on_a_roll"])), "on_a_roll").length).toBe(1);
+  });
+  it("Broken Record: it stays, twice as big each landing; fixed, three times", () => {
+    const s = land(played(["kickflip", "broken_record"]));
+    expect([line(s).cards.map((c) => [c.key, c.points]), line(s).trickPoints, line(land(s)).trickPoints]).toEqual([[["broken_record", 6]], 6, 12]);
+    expect(line(land(played(["broken_record"], "dummy", ["broken_record"]))).trickPoints).toBe(9);
+  });
+  it("Ledge Hog: everything on the bar is a grind; fixed, 2 Block for each", () => {
+    const keys: readonly CardKey[] = ["ollie_180", "double_flip", "ledge_hog"];
+    expect(line(played(keys)).bar).toEqual({ spin: 0, grind: 4, hands: 0, flip: 0 });
+    expect(block(played(keys, "dummy", ["ledge_hog"])) - block(played(keys))).toBe(8);
+  });
+  it("Eat It: a card more next turn for a wound; fixed, a Grip too", () => {
+    const s = (keys: readonly CardKey[], fixed: readonly CardKey[] = []): GameState => ride(grip(played(keys, "bite", fixed), 5));
+    expect(hand(s(["eat_it"])) - hand(s(["nose_grab"]))).toBeGreaterThan(0);
+    expect(line(s(["eat_it"], ["eat_it"])).grip).toBeGreaterThan(line(s(["eat_it"])).grip);
+  });
+  const cost = (s: GameState, k: CardKey): number => shown(s).hand.find((h) => (h.uid as number) === inHand(game, s, k)[0])!.cost!;
+  it("Gazelle Flip and Impossible: cheaper for what is up there, and never under 0", () => {
+    const g = (fixed: readonly CardKey[] = []): number => cost(playAll(at(["ollie_180", "double_flip", "gazelle_flip"], "dummy", fixed), ["ollie_180", "double_flip"]), "gazelle_flip");
+    expect([g(), g(["gazelle_flip"])]).toEqual([2, 1]);
+    const i = (fixed: readonly CardKey[], end = false): number => {
+      const s = playAll(at(["ollie_180", "ollie_flip", "impossible"], "dummy", fixed), ["ollie_180", "ollie_flip"]);
+      return cost(end ? edit(game, s, (es) => void ((es.enc.mech!["line"] as unknown as LineState).tricksThisTurn = 0)) : s, "impossible");
+    };
+    expect([i([]), i([], true), i(["impossible"], true)]).toEqual([3, 5, 3]);
+  });
+  it("Did You See That?: a 720 halves what they do about it", () => {
+    const s = (keys: readonly CardKey[]): number => { const x = grip(played([...keys, "nine_hundred"], "bite"), 5); return hp(x) - hp(land(x)); };
+    expect(s(["did_you_see_that"])).toBeLessThan(s([]));
+  });
+  it("Whiplash Claim: a coin for each health lost; fixed, two", () => {
+    const paid = (fixed: readonly CardKey[] = []): number => gold(played(["whiplash_claim", "break_a_leg"], "dummy", fixed)) - 100;
+    expect([paid(), paid(["whiplash_claim"])]).toEqual([6, 12]);
+  });
+  it("Salad Grind: 4 health back, once; fixed, 3 for each kind", () => {
+    const hurt = (keys: readonly CardKey[], fixed: readonly CardKey[] = []): GameState => edit(game, at(keys, "dummy", fixed), (es) => void (es.run.hp -= 20));
+    const s = hurt(["salad_grind"]);
+    const after = cast(s, "salad_grind").state;
+    expect([hp(after) - hp(s), read(game, after).enc.piles.exhausted.length]).toEqual([4, 1]);
+    const f = playAll(hurt(["ollie_180", "salad_grind"], ["salad_grind"]), ["ollie_180"]);
+    expect(hp(cast(f, "salad_grind").state) - hp(f)).toBe(6);
+  });
+  it("Bluntslide: the points of the trick before it are Block; fixed, twice", () => {
+    const own = block(played(["bluntslide"]));
+    const points = line(played(["kickflip"])).trickPoints;
+    expect([block(played(["kickflip", "bluntslide"])) - own, block(played(["kickflip", "bluntslide"], "dummy", ["bluntslide"])) - own]).toEqual([points, 2 * points]);
+  });
+  it("Nightmare Flip: a Pebble next, for this fight only; fixed, later", () => {
+    const top = (s: GameState): string => { const es = read(game, s); return es.run.deck[[...es.enc.piles.window, ...es.enc.piles.unseen][0]!]!.card as string; };
+    expect(top(played(["nightmare_flip"]))).toBe("pebble");
+    const f = read(game, played(["nightmare_flip"], "dummy", ["nightmare_flip"]));
+    expect(f.enc.piles.discard.map((u) => [f.run.deck[u]!.card as string, f.run.deck[u]!.lifetime]).filter(([c]) => c === "pebble")).toEqual([["pebble", "encounter"]]);
+  });
+  it("Manual: a card for each kind up there", () => {
+    const s = playAll(at(["ollie_180", "ollie_flip", "manual"]), ["ollie_180", "ollie_flip"]);
+    expect(hand(cast(s, "manual").state) - hand(s) + 1).toBe(2);
+  });
+  it("Say Your Prayers: one of each, two of each once fixed", () => {
+    expect([line(played(["say_your_prayers"])).bar, line(played(["say_your_prayers"], "dummy", ["say_your_prayers"])).bar.hands]).toEqual([{ spin: 1, grind: 1, hands: 1, flip: 1 }, 2]);
+  });
+  it("When in Rome: one of each kind the spot favours; fixed, two", () => {
+    const kinds = line(at([])).spot.kinds;
+    const up = (fixed: readonly CardKey[] = []): number => line(played(["when_in_rome"], "dummy", fixed)).bar[kinds[0]!];
+    expect([up(), up(["when_in_rome"])]).toEqual([1, 2]);
+  });
+  it("Not Yet: a card goes back on top for an energy; fixed, two may; with no other card it waits", () => {
+    const s = at(["not_yet", "ollie"]);
+    const asked = cast(s, "not_yet").state;
+    const uid = inHand(game, asked, "ollie")[0]!;
+    const done = pick(asked, uid);
+    expect([energy(done) - energy(s), read(game, done).enc.pending, [...read(game, done).enc.piles.window, ...read(game, done).enc.piles.unseen][0]]).toEqual([1, null, uid]);
+    const f = cast(at(["not_yet", "ollie", "ollie"], "dummy", ["not_yet"]), "not_yet").state;
+    expect(energy(pick(pick(f, inHand(game, f, "ollie")[0]!), null)) - energy(f)).toBe(1);
+    expect(canPlay(at(["not_yet"]), "not_yet")).toBe(false);
   });
 });

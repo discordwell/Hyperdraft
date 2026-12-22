@@ -292,10 +292,10 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     for (const k of KINDS) s.bar[k] = landed.reduce((n, c, i) => n - (stays.cards.has(c) ? 0 : puts[i]![k]), lies[k]);
   }
   // What a landed card does as it lands is done on the empty line her next turn starts from.
-  fire(es, s, "land", {}, landed);
-  fire(es, s, "end", {}, landed);
-  if (landing.seven20) fire(es, s, "seven20", {}, landed);
-  for (const uid of landing.fells) fire(es, s, "fell", { foe: uid as EnemyUid }, landed);
+  fire(es, s, "land", { bar: lies }, landed);
+  fire(es, s, "end", { bar: lies }, landed);
+  if (landing.seven20) fire(es, s, "seven20", { bar: lies }, landed);
+  for (const uid of landing.fells) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid }, landed);
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */

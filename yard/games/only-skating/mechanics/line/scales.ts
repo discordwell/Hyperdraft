@@ -15,7 +15,10 @@ export const scaleOf = (k: CountKey): string => COUNTS[k].scale;
 export const SCALES_SAID: Readonly<Record<string, string | RegExp>> = Object.fromEntries(
   (Object.keys(COUNTS) as CountKey[]).map((k) => {
     // The session arm counts blessings awake.
-    if (k === "spent") return [COUNTS[k].scale, /\bfor (?:each one\b|each card(?! left)|every \d+\b(?! Block you hold))|\bthat (?:many|much)\b/i];
+    if (k === "spent") return [COUNTS[k].scale, /\bfor (?:each one\b|each card(?! left)|every \d+\b(?! (?:Block you hold|spins on the bar)))|\bthat (?:many|much)\b(?! coin)/i];
+    // Coin for a wound is said as one amount.
+    if (k === "lost") return [COUNTS[k].scale, /\bfor each health you lose\b|\bthat much coin\b/i];
+    if (k === "spins") return [COUNTS[k].scale, /\bfor each spin on (?:the bar|it)\b|\bfor every \d+ spins on the bar\b/i];
     // What is put on the bar for each thing there names it once: "put a spin on the bar for each grind on it".
     if (k === "flips" || k === "grinds" || k === "hands") return [COUNTS[k].scale, new RegExp(`\\b${COUNTS[k].said.replace(/the bar$/, "(?:the bar|it)")}\\b`, "i")];
     if (k === "block") return [COUNTS[k].scale, /\b(?:the|\d+) Block you hold\b|\bdouble your Block\b/i];

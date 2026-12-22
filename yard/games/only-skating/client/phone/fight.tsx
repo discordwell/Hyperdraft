@@ -16,6 +16,7 @@
 // The run bar is the phone's (phone/bar.tsx): her health is her plate's. A choice from the hand the engine waits on says
 // so in the bar's middle, never over the hand, and DONE takes the kicktail's place (L100).
 
+import { capitalize } from "../../../../packages/core/src/index.ts";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useState, useSyncExternalStore } from "react";
 import type { ActionKey, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
@@ -213,10 +214,10 @@ function HandControl(props: { readonly card: HandCard; readonly plays: readonly 
 }
 
 /** The pending choice's prompt, in the bar's middle: what the cards picked now do, and how many are left to pick. */
-function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number } }) {
+function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; readonly own?: { readonly pick: string } } }) {
   return (
     <span data-region="choice" data-words="prompt" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: PHONE.tap, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
-      {props.choice.choice === "topdeck" ? "On top" : "Snap"} <span data-value-of="choice-left">{props.choice.remaining}</span>
+      {props.choice.own !== undefined ? capitalize(props.choice.own.pick) : props.choice.choice === "topdeck" ? "On top" : "Snap"} <span data-value-of="choice-left">{props.choice.remaining}</span>
     </span>
   );
 }
