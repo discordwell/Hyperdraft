@@ -13,7 +13,7 @@ import type { MothObs } from "./engine.tsx";
 import { lanternArt, lanternFire, plainLantern } from "./relic-art/lanterns.ts";
 
 
-const lights = (n: number): string => `${n} ${n === 1 ? "light" : "lights"} in your lantern`;
+const lights = (n: number): string => `Your lantern: ${n} ${n === 1 ? "light" : "lights"}`;
 
 /** On the run bar: the Flame the next fight starts with. */
 export function LanternItem({ lantern }: { readonly lantern: Lantern }) {

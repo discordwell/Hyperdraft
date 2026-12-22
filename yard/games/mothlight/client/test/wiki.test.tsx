@@ -45,7 +45,7 @@ describe("a thing's wiki page", () => {
       ["Win now and the lantern stays lit", "t:lantern"],
       ["Win with exactly 0, 1 or 2 energy left", "t:lantern"],
       ["Your lantern is out", "t:lantern"],
-      ["2 lights in your lantern", "t:lantern"],
+      ["Your lantern: 2 lights", "t:lantern"],
       ["The map", "t:chart"],
       ["Skip", null],
       ["Undo", null],
