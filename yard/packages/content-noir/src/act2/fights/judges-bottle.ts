@@ -71,8 +71,7 @@ export const judgesBottle: Fight = {
   story: {
     speaker: "bust/neighbor", knows: ["precinct", "hill"],
     cracked: ["It's signed. It says 'Dear Augie.' It's still legal."],
-    // The bottle ran out first: the way that pays nothing is told as a passed one (telling.ts).
-    passed: ["The bottle's empty, and so is the page."],
+    unpaid: ["He went home singing. He never signed a thing."],
     hands: {},
   },
 };

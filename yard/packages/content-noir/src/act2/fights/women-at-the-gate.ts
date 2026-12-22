@@ -67,9 +67,10 @@ export const womenAtTheGate: Fight = {
   ],
   spot: { district: "cut", spot: [0.61, 0.65] },
   story: {
-    speaker: "augie", knows: ["cut"],
+    speaker: "bust/mrs_sabo", knows: ["cut"],
     picture: { cracked: "close/down_number_nine", when: [{ when: [{ cond: "flag", flag: WALT_HOME, set: true }], then: "close/down_number_nine.walt_home" }] },
-    cracked: [],
+    cracked: ["He came when I called him. Eleven years married, and that's the first time."],
+    passed: ["That was my husband you hit. I'd have liked to be asked first."],
     hands: { by: "bust/nell" },
   },
 };
