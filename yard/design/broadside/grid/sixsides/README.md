@@ -75,6 +75,10 @@ THREE, whole voyages after a first fight that is won, with this card or part and
 
 Safe Swing, Volunteers and Winch give this player next to nothing. Whether a person wants them is asked of the next fresh player and not of a count.
 
+The middle card of an offer, for All on One Side, 192 fights a deck on the rules as they stand: it costs in 0 of 100 offers (give or take 15) and is worth 2.4 fights of 100 (give or take 2.3). The best card of an offer is worth 3.6 (2.7). So taking the wrong card does not hurt, and no card is needed.
+Fights won of 100 in that deck: none 79, Beacon 86, Return Fire 84, Volunteers and Gun Drill 81, Duet and Winch 80, Alarm Bell 79, Safe Swing 76, Long Swing 73. Long Swing is the only one that lies clearly under none.
+This is not counted again: a figure that takes an hour to be seen is not one a person feels.
+
 ## Tried and left out
 
 Each was counted on 2026-12-22 with 48 voyages or 48 fights a deck, so 7 of 100 either way is luck, and with the player that kept 8 or 12 boards. So read each number only beside the one it is compared with.
