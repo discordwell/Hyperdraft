@@ -130,11 +130,11 @@ function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
     case "order":
       return { ...s, draft: withOrder(d, k.follower, k.order) };
     case "spendOpen":
-      return { ...s, spending: true, draft: { ...d, spend: newest(quiet(s.inner), extraIn(quiet(s.inner), d)) } };
+      return { ...s, spending: true, draft: { ...d, spend: newest(quiet(s.inner), extraIn(quiet(s.inner))) } };
     case "spendBack":
       return { ...s, spending: false, draft: { ...d, spend: [] } };
     case "spend":
-      return { ...s, draft: { ...d, spend: toggled(d.spend, k.card, extraIn(quiet(s.inner), d)) } };
+      return { ...s, draft: { ...d, spend: toggled(d.spend, k.card, extraIn(quiet(s.inner))) } };
   }
 }
 
@@ -193,7 +193,7 @@ function stepOf(s: PgState, key: ActionKey): Stepped<Shape> | { readonly ok: fal
 // ---- the names -----------------------------------------------------------------------------------------------------
 
 /** What a follower does by its order, as UNDO, the log and a key's name say it. */
-export const VERB = { s: "strikes", g: "guards", e: "eats", r: "rises", w: "waits" } as const;
+export const VERB = { s: "strikes", g: "guards", e: "eats", w: "waits" } as const;
 
 /** A follower by the name the floor shows it under. */
 const followerName = (o: Observation, id: number): string => mechOf(o)?.fall.followers.find((f) => f.id === id)?.name ?? "A follower";
@@ -254,6 +254,7 @@ function playSaid(o: Observation, key: string): string | null {
   if (isRefused(a)) return null;
   if (a.act === "stones") return `Stones: ${andList(a.colours.map((c) => COLOUR_WORD[c]))}`;
   if (a.act === "ink") return `Ink with ${andList(a.cards.map((c) => `${cardName(o, c.card)}${c.colour === undefined ? "" : ` as ${COLOUR_WORD[c.colour]}`}`))}`;
+  if (a.act === "rise") return `${followerName(o, a.follower)} rises`;
   return `${followerName(o, a.follower)} acts${thingsSaid(o, a.target, a.things)}`;
 }
 
@@ -297,7 +298,7 @@ function turnRoute(start: PgState, target: FallPayload): { readonly keys: readon
   const ids = q.inner.screen.screen === "encounter" ? (fallOf(quiet(q.inner))?.followers ?? []).map((f) => f.id) : [];
   for (const id of ids) if (q.draft !== null && !sameOrder(want(id), orderOf(q.draft, id))) take(KEY.order(id, want(id)));
   const d = () => q.draft ?? NO_DRAFT;
-  if (extraIn(quiet(q.inner), d()) > 0 && take(KEY.spendOpen)) {
+  if (extraIn(quiet(q.inner)) > 0 && take(KEY.spendOpen)) {
     for (const c of d().spend) if (!target.spend.includes(c)) take(KEY.spend(c));
     for (const c of target.spend) if (!d().spend.includes(c)) take(KEY.spend(c));
   }
@@ -339,8 +340,8 @@ function route(s: PgState, keys: readonly string[]): ActionKey[] {
  * test/undo.test.tsx). One that draws after it still reveals, and is kept.
  */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing", "scryPlace"]);
-/** What she does by herself in a fight: a follower's Act, an ink, her stones' colours. A module's act between fights (the choices of a stop) is none of these. */
-const inFight = (a: Action): boolean => a.t === "mech" && a.id === FALL && /^(act|ink|stones):/.test(a.payload);
+/** What she does by herself in a fight: a follower's Act or its Rise, an ink, her stones' colours. A module's act between fights (the choices of a stop) is none of these. */
+const inFight = (a: Action): boolean => a.t === "mech" && a.id === FALL && /^(act|rise|ink|stones):/.test(a.payload);
 /** What a step showed that was hidden before it (the first such event's kind), or null: what makes a step one undo cannot take back. */
 function revealed(e: GameEvent): Kept | null {
   switch (e.e) {

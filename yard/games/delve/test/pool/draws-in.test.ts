@@ -16,6 +16,7 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import type { NoiseFight, NoiseView } from "../../mechanics/noise/index.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE, NOISE } from "../../mechanics/types.ts";
+import { noneSleeps } from "../helpers/course-fixture.ts";
 
 /** The deck of that run, its Clear the Rubble a fourth Brace. */
 const DECK: readonly (readonly [KindKey, number])[] = [
@@ -62,10 +63,18 @@ function board(id: string, foes: number, status: readonly [string, number], stoo
 /** Caught Out as it stood: the two wolves of its own whole and Blinded, the pebble down, the walls and lights up. */
 const stoodStill = (): GameState => board("delve_a1_tinker", 2, ["shaken", 6], STOOD);
 
+/** The same with nobody asleep by its seam. */
+function noneToWake(): GameState {
+  const s = stoodStill();
+  noneSleeps(fightOf(s));
+  return s;
+}
+
 /** A Mender at the Wall as it stood: a Miner of 300 and a Mender of 500 with the Wedge Bag's Cracks, walls that hold them. */
 function chipped(): GameState {
   const s = board("delve_fight_16", 2, ["cracks", 4], [{ kind: "wall", at: 1, health: 4000 }, { kind: "hurdle", at: 3, health: 4000 }]);
   const n = fightOf(s).mech![NOISE] as unknown as NoiseFight;
+  noneSleeps(fightOf(s));
   for (const [i, health] of [300, 500].entries()) {
     const e = { ...fightOf(s).enemies[i]!, hp: health, maxHp: health };
     fightOf(s).enemies[i] = e;
@@ -81,12 +90,14 @@ function work(s: GameState, row: string): GameState {
   return r.state;
 }
 
-/** The row of a player who waits: a Chisel at the farthest foe while one the noise woke stands, else nothing. */
+/** The row of a player who waits: a Pick at the one the noise woke while he stands in front, else nothing. */
 function waits(s: GameState): string {
-  const woke = wokenOf(s);
-  const chisel = fightOf(s).piles.hand.find((h) => uidsOf(s, "chisel").includes(h.uid));
-  return chisel !== undefined && fightOf(s).enemies.some((e) => woke.has(e.uid)) ? `${chisel.uid}@${FREE}` : "";
+  const pick = fightOf(s).piles.hand.find((h) => uidsOf(s, "pick").includes(h.uid));
+  return pick !== undefined && wokenOf(s).has(fightOf(s).enemies[0]!.uid) ? `${pick.uid}@${FREE}` : "";
 }
+
+/** The fight's own foes that stand. */
+const ownOf = (s: GameState) => fightOf(s).enemies.filter((e) => !wokenOf(s).has(e.uid));
 
 const noiseOf = (s: GameState): NoiseView => {
   const o = observe(game, s);
@@ -96,10 +107,10 @@ const noiseOf = (s: GameState): NoiseView => {
 const riseOf = (s: GameState): number[] => fightOf(s).enemies.map((e) => (e.statuses as Record<string, number>)["rise"] ?? 0);
 
 describe("the dark draws in on a fight that stands still (rule noise.draws-in)", () => {
-  it.each([["fells each wolf the noise woke", waits], ["lays nothing", () => ""]] as const)("nobody sits behind that wall for ever: Wren, who %s, falls within 25 turns", (_, row) => {
+  it.each([["fells the wolf the noise woke", waits], ["lays nothing", () => ""]] as const)("nobody sits behind that wall for ever: Wren, who %s, falls within 25 turns", (_, row) => {
     let s = stoodStill();
     for (let t = 1; t <= 25 && s.screen.screen === "encounter"; t++) {
-      expect(fightOf(s).enemies.slice(0, 2).map((e) => e.hp), "nobody touches the fight's own two").toEqual([16, 16]);
+      expect(ownOf(s).map((e) => e.hp), "nobody touches the fight's own two").toEqual([16, 16]);
       s = work(s, row(s));
     }
     expect(s.screen.screen === "encounter" ? "still fighting" : s.run.lastEncounter?.result).toBe("loss");
@@ -108,7 +119,8 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
   it("a foe worn down a little each turn is no nearer: Wren, whose Cracks take 4 a turn off 300 and 500, falls within 25 turns", () => {
     let s = chipped();
     for (let t = 1; t <= 6; t++) s = work(s, "");
-    expect(fightOf(s).enemies.slice(0, 2).map((e) => e.maxHp - e.hp), "each wears down").toEqual([24, 24]);
+    // The Mender sits the first turn out, and his Cracks with him.
+    expect(fightOf(s).enemies.slice(0, 2).map((e) => e.maxHp - e.hp), "each wears down").toEqual([24, 20]);
     for (let t = 7; t <= 25 && s.screen.screen === "encounter"; t++) s = work(s, "");
     expect(s.screen.screen === "encounter" ? "still fighting" : s.run.lastEncounter?.result).toBe("loss");
   });
@@ -143,7 +155,7 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
     const shown: (string | null)[] = [];
     for (let t = 1; t <= 9; t++) {
       const d = noiseOf(s).draws;
-      if (d !== null) expect(d.foes).toEqual(fightOf(s).enemies.slice(0, 2).map((e) => ({ uid: e.uid, more: 4 })));
+      if (d !== null) expect(d.foes).toEqual(ownOf(s).map((e) => ({ uid: e.uid, more: 4 })));
       shown.push(d === null ? null : `Rise ${d.rise} in ${d.turns}`);
       s = work(s, waits(s));
     }
@@ -151,17 +163,18 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
   });
 
   it("says so in the text game, and that a foe the noise woke does not count while the fight's own stand", () => {
-    let s = stoodStill();
+    let s = noneToWake();
     while (noiseOf(s).draws === null) s = work(s, "");
     expect(renderObservation(observe(game, s))).toContain("No foe has fallen or lost a quarter of its health in 3 turns. In 3 turns the dark draws in: every foe gains Rise 1, then twice as much each turn, until one has.");
-    while (noiseOf(s).draws!.own === false) s = work(s, "");
+    s = stoodStill();
+    while (noiseOf(s).draws === null || !noiseOf(s).draws!.own) s = work(s, "");
     expect(renderObservation(observe(game, s))).toContain("None of the fight's own foes has fallen or lost a quarter of its health in ");
   });
 
   it("stops at a blow that brings one of them lower, and starts its count again", () => {
-    let s = stoodStill();
+    let s = noneToWake();
     const pick = () => fightOf(s).piles.hand.find((h) => uidsOf(s, "pick").includes(h.uid));
-    while ((noiseOf(s).draws?.rise ?? 0) < 4 || pick() === undefined) s = work(s, waits(s));
+    while ((noiseOf(s).draws?.rise ?? 0) < 4 || pick() === undefined) s = work(s, "");
     const due = noiseOf(s).draws!.rise;
     const [front, other] = fightOf(s).enemies.map((e) => e.uid);
     const before = riseOf(s)[1]!;

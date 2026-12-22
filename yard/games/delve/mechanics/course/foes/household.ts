@@ -69,7 +69,7 @@ export const household: Foe = {
     me.own = { fired: x.es.enc.turn, n };
     if (under !== undefined && x.c.built.some((b) => b.uid === under)) x.sign("past", { card: under });
     x.sign("pick", { block: at.block }, x.lands(n));
-    x.strike(n, [], under);
+    x.strike(n, [], under === undefined ? undefined : [under]);
   },
   // His head says what his pick will strike for, as raised by the row once the Work is played on the copy.
   blow: (x) => (x.move !== MOVE ? null : { amount: fired(x) ? Number(x.me.own!["n"]) : struck(x, 0), times: 1 }),
