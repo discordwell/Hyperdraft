@@ -1032,7 +1032,7 @@ export function reachHeld(o: DelveObs): boolean {
   });
 }
 
-/** Moves that pass walls, as a sentence's subject: "its Snatch", "part of the King's Great Blow, Stand in the Dark and Call a Miner". */
+/** Moves that pass walls, as a sentence's subject: "its Snatch", "part of the King's Great Blow and Stand in the Dark". */
 const reachNames = (moves: readonly Reaching[], whose: string): readonly string[] => moves.map((x, k) => `${x.whole ? "" : "part of "}${k === 0 ? `${whose} ` : x.whole ? "" : "its "}${x.name}`);
 
 /** What a foe's mark says of its moves that pass walls. `unseen`: it strikes from the meadow's dark, past Guard too. */

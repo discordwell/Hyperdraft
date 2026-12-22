@@ -238,11 +238,6 @@ function Lamplight(props: { readonly cell: Rect; readonly next: boolean; readonl
 /** A boulder's outline, in a box 100 by 100. */
 const BOULDER = "M8 96L4 58L18 26L46 8L76 14L95 44L97 96Z";
 
-/** A stone lying on a block. */
-const Stone = (props: { readonly face: Rect }) => (
-  <Svg name="lies" r={props.face} html={svg(100, 100, `<path d="${BOULDER}" fill="${INK.granite}" stroke="${INK.coal}" stroke-width="5" stroke-linejoin="round"/><path d="M18 26L46 8L76 14L58 34L30 40Z" fill="${INK.stone}"/><path d="M58 34L64 60L54 96M30 40L22 70" fill="none" stroke="${INK.coal}" stroke-width="3" stroke-linejoin="round"/>`)} />
-);
-
 /** Where a stone will land: a boulder's outline over the block, dashed, with nothing in it yet. */
 const FallingStone = (props: { readonly face: Rect }) => (
   <Svg name="stone" r={props.face} html={svg(100, 100, `<path d="${BOULDER}" fill="${INK.coal}" fill-opacity="0.34" stroke="${INK.coal}" stroke-width="6.5" stroke-linejoin="round"/><path d="${BOULDER}" fill="none" stroke="${INK.rose}" stroke-width="4" stroke-dasharray="11 7" stroke-linejoin="round"/>`)} />
@@ -305,7 +300,7 @@ function spanBox(sign: Sign, course: CourseBox): Rect | null {
   return { x: a.x, y: a.y, w: b.x + b.w - a.x, h: a.h };
 }
 
-/** What is on the blocks themselves, under the cards: the lamp's light and where it goes next, and stones about to land. */
+/** What is on the blocks themselves, under the cards: the lamp's light and where it goes next, and stones about to land. One that lies there is the course's (foe-things.tsx). */
 export function SignGround(props: { readonly on: SignsOn; readonly course: CourseBox; readonly full: ReadonlySet<number>; readonly phone: boolean }): ReactNode {
   const out: ReactNode[] = [];
   for (const s of props.on.range) {
@@ -316,7 +311,6 @@ export function SignGround(props: { readonly on: SignsOn; readonly course: Cours
   for (const [at, signs] of props.on.block)
     for (const s of signs) {
       if (s.kind === "lit" || s.kind === "lamp") out.push(<Lamplight key={`${s.kind}-${s.foe}`} cell={cellAt(props.course, at)} next={s.kind === "lamp"} phone={props.phone} />);
-      if (s.kind === "lies") out.push(<Stone key={`lies-${at}`} face={blockAt(props.course, at)} />);
       // A block that something lies on wears that thing's own mark (the push that makes the room), and its hover says the stone.
       if (s.kind === "stone" && !props.full.has(at)) out.push(<FallingStone key={`stone-${at}`} face={blockAt(props.course, at)} />);
     }

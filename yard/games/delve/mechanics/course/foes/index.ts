@@ -2,7 +2,7 @@
 // them through its port (`FoesInWork`, types.ts), the engine through the course module's `foes` (core `FoeRules`), the
 // row through `shutBlocks`. No other file names a foe.
 
-import type { EncSim, EnemyUid, FoeRules, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
+import type { EncSim, EnemyState, EnemyUid, FoeRules, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
 import { actionDef, computeHit, dealHit, emitMech, enemyByUid, enemyDef, hitFactors, statusTableOf } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied } from "../../types.ts";
 import { COURSE } from "../../types.ts";
@@ -209,6 +209,15 @@ export function foesCount(es: EncSim, c: CourseState, laid: readonly LaidCard[],
   const t = noiseTuning(es.game);
   const done = { laid: laid.map((l) => ({ uid: l.uid, at: l.at, width: l.width })), noise: Math.max(0, workNoise(es, t, heard).units / t.unit), tally };
   each(es, c, "counted", (hook, x) => (x.move === null ? undefined : hook(x, done)));
+}
+
+/** What only the foes' own states know of the fight to come, for the player's leaf (value.ts `foesHold`): what they strike for a turn by what they hold, and the health each can still get up. */
+export function foesOwn(es: EncSim, c: CourseState): { readonly blows: number; readonly raises: readonly { readonly by: EnemyState; readonly health: number }[] } {
+  let blows = 0;
+  const raises: { by: EnemyState; health: number }[] = [];
+  each(es, c, "blows", (hook, x) => void (blows += hook(x)));
+  each(es, c, "raises", (hook, x) => void raises.push({ by: enemyByUid(es, x.foe as EnemyUid)!, health: hook(x) }));
+  return { blows, raises };
 }
 
 /** The blocks a foe holds shut now: no card may be laid there. */
