@@ -222,7 +222,7 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     // A3 r2 (judge-true-text TT-2): "for each card used up this fight" is the readers' phrase for the count times n; this
     // pays n each time, as Gift Bag and The Prize Wheel say it.
     case "giveaway":
-      return `for the rest of the fight, each time a card is used up, frighten every loose thing ${num}`;
+      return `this fight, each time a card is used up, frighten every loose thing ${num}`;
     default:
       return ev;
   }

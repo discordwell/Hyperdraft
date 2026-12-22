@@ -18,7 +18,7 @@
 // index.ts: index.ts reads `CAGE_RULES` as it loads, so a cycle through it would read the list before it is made.
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, EncSim, EnemyDef, EnemyId, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
-import { blockWord, faceOf, fightOffer, hitFactors, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
+import { blockWord, faceOf, fightOffer, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, FoeState, IdleWhy, PoolCardEv, RuleCtx, ThingClass, ThingView } from "../types.ts";
 import type { TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, LOUD_BY, TROPHY_KEYS, key } from "../types.ts";
@@ -120,15 +120,6 @@ export function timesWord(k: number): string {
 /** How many times more: "once more", "twice more", "three times more". */
 const moreTimes = (n: number): string => `${timesWord(n)} more`;
 
-/** How much softer a hit is under a deals-less factor in basis points ("a quarter", "a third"). */
-function softerBy(bps: number): string {
-  const off = 10000 - bps;
-  if (off === 2500) return "a quarter";
-  if (off === 3333 || off === 3334) return "a third";
-  if (off === 5000) return "half";
-  return `${Math.round(off / 100)}%`;
-}
-
 // ---- a card's words -----------------------------------------------------------------------------------------------
 
 /** Who an aimed word is said of: the card's thing the first time it is named, "it" after. */
@@ -145,19 +136,18 @@ export type Who = "a thing" | "it";
 export type Said = {
   readonly bigLoud: number;
   readonly hundred: number;
-  readonly softer: string | null;
   readonly block: string;
   readonly scaffoldBars: number;
   readonly doorPrice: number;
   readonly held: ReadonlySet<TrophyKey>;
 };
 
-const NO_GAME: Said = { bigLoud: CAGE_TUNING.bigLoud, hundred: CAGE_TUNING.hundred, softer: null, block: "Block", scaffoldBars: CAGE_POOL.scaffoldBars, doorPrice: CAGE_TUNING.doorPrice, held: new Set() };
+const NO_GAME: Said = { bigLoud: CAGE_TUNING.bigLoud, hundred: CAGE_TUNING.hundred, block: "Block", scaffoldBars: CAGE_POOL.scaffoldBars, doorPrice: CAGE_TUNING.doorPrice, held: new Set() };
 
 function saidIn(game: Game, held: readonly string[] = []): Said {
   const t = cageTuning(game);
   const keys = new Set(TROPHY_KEYS.filter((k) => held.includes(trophyId(k))));
-  return { bigLoud: t.bigLoud, hundred: t.hundred, softer: softerBy(hitFactors(game.content.tuning).shaken), block: blockWord(wordsOf(game)), scaffoldBars: CAGE_POOL.scaffoldBars, doorPrice: t.doorPrice, held: keys };
+  return { bigLoud: t.bigLoud, hundred: t.hundred, block: blockWord(wordsOf(game)), scaffoldBars: CAGE_POOL.scaffoldBars, doorPrice: t.doorPrice, held: keys };
 }
 
 /** "spend all your Hype", or half of it under Confetti Cannon (rules.ts `spendHype`). */
@@ -171,6 +161,9 @@ function readTimes(ev: string, said: Said): number {
 }
 
 /**
+ * A word with a popout of its own is not explained again on the card (the coordinator, 2026-12-22: the words give way,
+ * not the picture): Spooked, Starstruck, On Camera and a prize say what they do in their terms (wiki/terms.ts).
+ *
  * One cage word's clause, lower case: "put up 6 bars", "frighten a thing 5", "Loud 1". `q` words the amount with a noun
  * ("6 bars"), `k` is the amount as a number where a clause says it as a share ("half the push"). An aimed word is said of
  * `who`. A word the cage does not know is said as its name, which the cage's check reports. `aimed` and `dared` say
@@ -191,12 +184,12 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return `frighten ${who} ${num}`;
     case "spook":
       // A3 r1 (B7): Spooked stacks, each once more.
-      return `${a ? "make a thing Spooked" : "it is Spooked"}${k > 1 ? ` ${timesWord(k)}` : ""}: every Loud number lands on it once more for each Spooked`;
+      return `${a ? "make a thing Spooked" : "it is Spooked"}${k > 1 ? ` ${timesWord(k)}` : ""}`;
     case "star":
       // A3 r1 (B6): it stacks, and softens its hits until it is caged (content/statuses.ts: no tick, no cap).
-      return `${a ? "make a thing Starstruck" : "it is Starstruck"}: its hits are ${said.softer === null ? "softer" : `${said.softer} softer`} until it is caged`;
+      return a ? "make a thing Starstruck" : "it is Starstruck";
     case "prize":
-      return `give ${who} a prize: it loses its next move`;
+      return `give ${who} a prize`;
     case "scareByHype":
       return `frighten ${who} ${num} for each Hype`;
     case "scareByPush":
@@ -228,21 +221,21 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
     case "drawByCalm":
       return `draw a card for every ${num} panic calmed`;
     case "prizeAll":
-      return "give every loose thing a prize: each loses its next move";
+      return "give every loose thing a prize";
     case "scaffold":
       // B5: a second copy puts up bars at each such door.
-      return `for the rest of the fight, a shut door takes only the bars it needs, and puts up ${said.scaffoldBars} bars for each other copy of this card down`;
+      return `this fight, a shut door takes only the bars it needs, and puts up ${said.scaffoldBars} for each other copy down`;
     case "echo":
-      return `for the rest of the fight, each thing that runs in frightens every loose thing by ${shareOf(k, "its own nerve")}`;
+      return `this fight, what runs in frightens every loose thing by ${shareOf(k, "its own nerve")}`;
     // A3 r2 (judge-bold B20): by the head, so a Special Guest counts.
     case "wild":
-      return `for the rest of the fight, gain ${num} Hype for each head a door shuts on`;
+      return `this fight, gain ${num} Hype for each head a door shuts on`;
     case "amp":
       // B2: each copy down adds a count.
-      return `for the rest of the fight, every Loud number of ${said.bigLoud} or more counts once more`;
+      return `this fight, each Loud of ${said.bigLoud} or more counts once more`;
     case "megaphone":
       // B4: each copy this turn adds his Hype once more. A3 r2 (TT-4): Second Camera reads it twice.
-      return `for the rest of this turn, each card you aim at a thing frightens it by ${said.held.has("second_camera") ? "twice your Hype" : "your Hype"} too`;
+      return `this turn, each card you aim at a thing frightens it by ${said.held.has("second_camera") ? "twice your Hype" : "your Hype"} too`;
     case "louder":
       // TT-0.1 (A3 r1): "this turn" read as though it doubled what landed before it; it counts from the card on. B3, and
       // the cards round (2026-12-22): copies of it and of Make Some Noise! add, so both say "once more".
@@ -258,9 +251,9 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
     case "hypeByPanic":
       return `gain Hype equal to ${shareOf(k, "the panic in the cage")}, then calm the cage`;
     case "scareByNoise":
-      return `frighten every loose thing ${num} for each point of big noise this turn`;
+      return `frighten every loose thing ${num} for each point of big noise`;
     case "barsByNoise":
-      return `put up ${q(barsNoun)} for each point of big noise this turn`;
+      return `put up ${q(barsNoun)} for each point of big noise`;
     case "double":
       return "double your bars";
     case "rattle":
@@ -282,11 +275,11 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
     case "runNow":
       return `of the loose things at half their nerve or more, the ${k > 1 ? `${numberWord(k)} with the most nerve run` : "one with the most nerve runs"} into the cage now`;
     case "shutNow":
-      return "if the bars hold, shut the door now: a new cage stands";
+      return "if the bars hold, shut the door now";
     case "lockOne":
       // T5 r9, looker-first-timer F2 (LN171): "with 100 days on its door" read as a count no screen showed; the days are
       // how long it is shut in, said as the owner said it (LN7), and its line says them as it shuts.
-      return `shut the thing in the cage that pushes hardest in a cell of its own for ${said.hundred} days, whatever the bars. The bars stay up`;
+      return `shut the cage's hardest pusher in a cell of its own for ${said.hundred} days. The bars stay up`;
     default: {
       // A3 r1: a pool word is said by its family (ops/family.ts `text`); a word no family builds is said as its name.
       const fam = familyOf(ev);
@@ -302,8 +295,8 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
 const MORE: Readonly<Record<string, { readonly floor: string; readonly each: string }>> = {
   scareByHype: { floor: "scare", each: "for each Hype" },
   barsByHype: { floor: "bars", each: "for each Hype" },
-  scareByNoise: { floor: "scareLoose", each: "for each point of big noise this turn" },
-  barsByNoise: { floor: "bars", each: "for each point of big noise this turn" },
+  scareByNoise: { floor: "scareLoose", each: "for each point of big noise" },
+  barsByNoise: { floor: "bars", each: "for each point of big noise" },
   // A3 r1 (the fixer's F2): the probe's readers' floors, said with their readers.
   drawByHeads: { floor: "draw", each: "for each head in the cage" },
   barsByClasses: { floor: "bars", each: "for each different class in the cage" },
@@ -318,7 +311,7 @@ const MORE: Readonly<Record<string, { readonly floor: string; readonly each: str
   // A3 r2 (judge-bold B21): Peer Pressure's floor and its heads, one clause.
   scareByHeads: { floor: "scare", each: "for each head in the cage" },
   // 2026-12-22: Stage Dive's, Put Up Bars' and Duck's better faces.
-  aimByNoise: { floor: "scare", each: "for each point of big noise this turn" },
+  aimByNoise: { floor: "scare", each: "for each point of big noise" },
   barsByClean: { floor: "bars", each: "for each thing in the cage with no panic" },
   blockByCalm: { floor: "block", each: "for each panic calmed" },
   scareByLoose: { floor: "scareLoose", each: "for each loose thing" },
@@ -342,8 +335,8 @@ const MORE: Readonly<Record<string, { readonly floor: string; readonly each: str
 type Every = { readonly floor: string; readonly one: string; readonly many: string };
 const EVERY = {
   blockByBars: { floor: "block", one: "bar up", many: "bars up" },
-  barsByCaught: { floor: "bars", one: "thing you have shut in this run", many: "things you have shut in this run" },
-  barsByCaughtAgain: { floor: "bars", one: "thing you have shut in this run", many: "things you have shut in this run" },
+  barsByCaught: { floor: "bars", one: "thing shut in this run", many: "things shut in this run" },
+  barsByCaughtAgain: { floor: "bars", one: "thing shut in this run", many: "things shut in this run" },
   drawByCalm: { floor: "draw", one: "panic calmed", many: "panic calmed" },
   // Double Dare's floor of Hype and what the cage's push adds (2026-12-22).
   hypeByPush: { floor: "hype", one: "point the cage pushes", many: "the cage pushes" },
@@ -405,7 +398,7 @@ function chassisClause(tc: TextCtx, op: Op): string {
       // look takes from below them. Regression (the owner, 2026-12-20, Sneak Peek): the words said only "keep any on
       // top", and its "Draw a card" read as drawing the card put first, which the draw never takes.
       const n = typeof op.n === "number" ? op.n : 0;
-      return `look at the top ${n === 1 ? "card" : `${n} cards`} of your draw pile: keep any on top for your next hand, in the order you choose, and discard the rest`;
+      return `look at the top ${n === 1 ? "card" : `${n} cards`} of your draw pile: keep any for your next hand, and discard the rest`;
     }
     default:
       return coreClause(tc, op);
@@ -469,7 +462,7 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       // A put-back after a draw, one sentence: "on top" is of the pile just drawn from, and Triple Dog Dare's last words
       // stay on the card in a full hand (they ran two lines past it).
       if (op.op === "topdeck" && prev !== undefined && prev.ev === "draw") {
-        prev.text = `${prev.text}, then put ${op.n === 1 ? "a card" : `${op.n} cards`} back on top for next turn`;
+        prev.text = `${prev.text}, then put ${op.n === 1 ? "one" : op.n} back on top`;
         prev.ev = op.op;
         prev.op = i;
         continue;
@@ -518,7 +511,9 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     const every = (EVERY as Readonly<Record<string, Every>>)[op.ev];
     if (every !== undefined && last !== undefined && last.ev === every.floor) {
       const [, ...rest] = clauseOf(op.ev, k, q, who, said).split(". ");
-      last.text = [`${last.text}, and 1 more for ${everyOf(k, q(() => ""), every)}`, ...rest].join(". ");
+      // Double Dare+ is the longest face of the pool, and the share is its shortest words.
+      const adds = op.ev === "hypeByPush" && k === 3 ? "a third of the cage's push" : `1 more for ${everyOf(k, q(() => ""), every)}`;
+      last.text = [`${last.text}, and ${adds}`, ...rest].join(". ");
       last.ev = op.ev;
       [last.floor, last.op] = [last.op, i];
       continue;
@@ -540,7 +535,14 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     // A3 r2 (page.look-alike): Going Live's floor of Hype and the big noise as Hype, one clause, so a card that stays in
     // the hand does not open "Gain # Hype." as Hype Man, Wait For It and the rest do, which do not stay.
     if (op.ev === "hypeByNoise" && last !== undefined && last.ev === "hype") {
-      last.text = `${last.text}, and Hype equal to ${k === 100 ? "all the big noise this turn" : shareOf(k, "the big noise this turn")}`;
+      last.text = `${last.text}, and Hype equal to ${k === 100 ? "all the big noise" : shareOf(k, "the big noise")}`;
+      last.ev = op.ev;
+      [last.floor, last.op] = [last.op, i];
+      continue;
+    }
+    // Reaction Shot's better face, the same.
+    if (op.ev === "hypeByPanic" && last !== undefined && last.ev === "hype") {
+      last.text = `${last.text}, and ${shareOf(k, "the panic in the cage")} as Hype, then calm the cage`;
       last.ev = op.ev;
       [last.floor, last.op] = [last.op, i];
       continue;
@@ -566,9 +568,9 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       last.op = i;
       continue;
     }
-    // Like and Subscribe's better face (2026-12-22): what On Camera pays is its word's own tip, so the whole face fits its box.
+    // Like and Subscribe's better face (2026-12-22), one sentence.
     if (op.ev === "hypeByCamera" && last !== undefined && last.ev === "onCameraLoose") {
-      last.text = `${last.text.split(":")[0]!}, and ${clauseOf(op.ev, k, q, who, said)}`;
+      last.text = `${last.text}, and ${clauseOf(op.ev, k, q, who, said)}`;
       last.ev = op.ev;
       last.op = i;
       continue;
@@ -576,6 +578,12 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     // 2026-12-22: where a card's Fright stops, said with it, and what Make Some Noise!'s better face takes from its rule.
     if (op.ev === "stopAtNerve" && last !== undefined) {
       last.stops = `, but ${aimedCard ? "never past its nerve" : "none past its nerve"}`;
+      last.ev = op.ev;
+      continue;
+    }
+    // Biggest Giveaway Ever's Fright each time, and the same Fright once as it is played.
+    if (op.ev === "scareLoose" && last !== undefined && last.ev === "giveaway") {
+      last.text = `${last.text}, and ${q(() => "")} now`;
       last.ev = op.ev;
       continue;
     }
@@ -593,16 +601,22 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     }
     // Scaffolding's better face: its rule, with its own bars at every door in place of the other copies'.
     if (op.ev === "scaffoldMore" && last !== undefined && last.ev === "scaffold") {
-      last.text = `for the rest of the fight, a shut door takes only the bars it needs, and puts up ${q(() => "")} more`;
+      last.text = `this fight, a shut door takes only the bars it needs, and puts up ${q(() => "")} more`;
       last.ev = op.ev;
       last.op = i;
       continue;
     }
     // Lights Flicker's stack and its cash-in, one sentence, so its last words stay on the card in a full hand.
     if (op.ev === "tickNow" && last !== undefined && last.ev === "creepLoose") {
-      last.text = `${last.text}, then turn all Creeped Out into ${asFright(k)}`;
+      last.text = `${last.text}, then turn it all into ${asFright(k)}`;
       last.ev = op.ev;
       last.op = i;
+      continue;
+    }
+    if (op.ev === "barsByCalm" && last !== undefined && last.ev === "mosh") {
+      last.text = `${last.text}, and ${shareOf(k, "it").replace(/ (?:of )?it$/, "")} goes up as bars`;
+      last.ev = op.ev;
+      last.also = i;
       continue;
     }
     // What a calm pays, said with the floor before it: Hold Still's bars, Quiet on Set!'s card (LN743).
@@ -642,7 +656,7 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
   // A3 r1 (synthesis 9.6): core's `pocket`, a card that stays in his hand as the turn ends (Air Horn, Wall of Sound).
   // A3 r2 (judge-true-text, minor): "Stays in your hand." after the act read as the card staying once played; core's
   // `pocket` keeps it only where it is not played, as Sticky Note's words say of the card it keeps.
-  if (face.keywords.includes("pocket") && !holdsWholeDeck(game)) sentences.push("Not played, it stays in your hand as your turn ends.");
+  if (face.keywords.includes("pocket") && !holdsWholeDeck(game)) sentences.push("Unplayed, it stays in your hand.");
   if (loud !== null) {
     const own = loud.counted ? (read?.({ op: loud.op, floor: null }) ?? null) : null;
     sentences.push(sentence(own === null ? loud.text : `${loud.text} (${loud.lift(own.n)} now)`));
@@ -1352,14 +1366,14 @@ export function cageView(
     p.scaffold > 0 ? `a shut door takes only the bars it needs${doorBars(s) > 0 ? `, and puts up ${doorBars(s)} more` : ""}` : null,
     p.echo > 0 ? clauseOf("echo", p.echo, () => String(p.echo), "it", said) : null,
     p.wild > 0 ? clauseOf("wild", p.wild, () => String(p.wild), "it", said) : null,
-    p.amp > 0 ? `every Loud number of ${ctx.t.bigLoud} or more counts ${moreTimes(p.amp)}` : null,
-  ].flatMap((x) => (x === null ? [] : [x.replace(/^for the rest of the fight, /, "")]));
+    p.amp > 0 ? `each Loud of ${ctx.t.bigLoud} or more counts ${moreTimes(p.amp)}` : null,
+  ].flatMap((x) => (x === null ? [] : [x.replace(/^this fight, /, "")]));
   const turn: string[] = [
     s.louder > 0 ? `every Loud number counts ${moreTimes(s.louder)}` : null,
     s.megaphone > 0 ? `each card you aim at a thing frightens it by your Hype${s.megaphone > 1 ? ` ${timesWord(s.megaphone)}` : " too"}` : null,
   ].flatMap((x) => (x === null ? [] : [x]));
   // The pool's powers and this turn's effects, each family's in its card's words (A3 r1's integrator).
-  const say = (ev: PoolCardEv, n: number): string => clauseOf(ev, n, () => String(n), "it", said).replace(/^(?:for the rest of the fight|this turn), /, "");
+  const say = (ev: PoolCardEv, n: number): string => clauseOf(ev, n, () => String(n), "it", said).replace(/^this (?:fight|turn), /, "");
   const pool = poolShown(s, ctx, say);
   fight.push(...pool.fight);
   turn.push(...pool.turn);
@@ -1539,7 +1553,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   if (v.hype !== null) lines.push(`  Hype: ${v.hype}.`);
   // What makes it, said beside it (T5 r9, looker-first-timer F3; LN172).
   if (v.noise !== null) lines.push(`  Big noise this turn: ${v.noise}, the Loud of your cards of Loud ${v.bigLoud} or more.`);
-  if (v.fight.length > 0) lines.push(`  For the rest of the fight: ${v.fight.join("; ")}.`);
+  if (v.fight.length > 0) lines.push(`  This fight: ${v.fight.join("; ")}.`);
   if (v.turn.length > 0) lines.push(`  This turn: ${v.turn.join("; ")}.`);
   if (v.nextHand !== undefined) lines.push(`  Your next hand: ${v.nextHand} cards, those that come back among them.`);
   if (v.chalk > 0) lines.push(`  The Stick of Chalk: your next card also gives every loose thing ${v.chalk} Fright.`);
