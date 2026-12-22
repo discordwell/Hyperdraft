@@ -467,6 +467,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly shuffled?: (es: EncSim, s: S) => void;
     /** As the hero gains Block, whatever gave it, once it is hers: `n` is what came. Defining then risk, the risk module's under the L62 comparison. */
     readonly blockGained?: (es: EncSim, s: S, n: number) => void;
+    /** Block the hero is about to gain, and how much of it becomes Block: a module that turns it into something else keeps the rest, and nothing hears what never came. Absent: all of it. */
+    readonly blockComing?: (es: EncSim, s: S, n: number) => number;
     /**
      * As a card is played, once it has left the hand and is paid for, before what it says happens: `next` is the card that
      * stood on its right in the hand, or null (a room rule: the card beside the one you play is pitched with it).
@@ -1130,6 +1132,17 @@ export function runShuffled(es: EncSim): void {
     const hook = m.hooks.shuffled;
     if (hook !== undefined) guarded(es, m, "shuffled", () => hook(es, mechState(es, m)));
   }
+}
+
+/** How much of the Block coming to the hero becomes hers (`hooks.blockComing`), each module's in turn. */
+export function blockComing(es: EncSim, n: number): number {
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined || es.enc.mech === undefined) return n;
+  let left = n;
+  for (const m of modulesOf(es.game)) {
+    const hook = m.hooks.blockComing;
+    if (hook !== undefined && left > 0) left = guarded(es, m, "blockComing", () => hook(es, mechState(es, m), left));
+  }
+  return left;
 }
 
 /** As the hero gains Block (`hooks.blockGained`): each module's, defining then risk, the risk module's under the L62 comparison. */

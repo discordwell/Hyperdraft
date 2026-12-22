@@ -13,7 +13,7 @@ import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { settle } from "./encounter.ts";
-import { runAfterFoeHit, runAfterHit, runBeforeBlock, runBlockGained, runFoeHit } from "../mechanic.ts";
+import { blockComing, runAfterFoeHit, runAfterHit, runBeforeBlock, runBlockGained, runFoeHit } from "../mechanic.ts";
 
 /**
  * Rule 65's factors in basis points. Shaken cuts a third (rule 75; 2026-12-06, BRIEF 5.8, the owner: "Weaken, the
@@ -171,10 +171,16 @@ export function loseHp(es: EncSim, unit: UnitRef, n: number, by?: EffectSource):
 export function addBlock(es: EncSim, unit: UnitRef, n: number): void {
   if (n <= 0 || isGone(es, unit)) return;
   const e = enemyOrNull(es, unit);
-  if (e === null) es.enc.player.block += n;
-  else e.block += n;
-  es.log.emit({ e: "block", unit, delta: n, after: e === null ? es.enc.player.block : e.block });
-  if (e === null) runBlockGained(es, n);
+  if (e !== null) {
+    e.block += n;
+    es.log.emit({ e: "block", unit, delta: n, after: e.block });
+    return;
+  }
+  const mine = blockComing(es, n);
+  if (mine <= 0) return;
+  es.enc.player.block += mine;
+  es.log.emit({ e: "block", unit, delta: mine, after: es.enc.player.block });
+  runBlockGained(es, mine);
 }
 
 /**

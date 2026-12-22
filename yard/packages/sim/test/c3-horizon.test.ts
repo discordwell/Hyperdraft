@@ -36,9 +36,13 @@ describe("C3's rollouts", () => {
     const p = { ...C3_DEFAULTS(BOT_DEFAULTS.t2), width: 3, rollouts: 1, horizon: 1 };
     const bot = new EncounterSearchBot(noir, BOT_DEFAULTS, p);
     const thrown = Object.values(noir.content.favors!).filter(({ id }) => {
-      let state = encounterState(noir, { caseId: caseId("the_undertaker"), act: 3, difficulty: "hard", deck: noir.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [], flags: [], hp: 40, favors: [id] }, 7);
+      let state = encounterState(noir, { caseId: caseId("the_undertaker"), soured: false, act: 3, difficulty: "hard", deck: noir.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [], flags: [], hp: 40, favors: [id] }, 7);
       bot.reset();
-      for (let d = 0; d < 12 && state.screen.screen === "encounter" && state.screen.enc.turn === 1; d++) state = step(noir, state, legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key)!.action, { events: false }).state;
+      for (let d = 0; d < 12 && state.screen.screen === "encounter" && state.screen.enc.turn === 1; d++) {
+        const r = step(noir, state, legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key)!.action, { events: false });
+        if (!r.ok) throw new Error(r.reason);
+        state = r.state;
+      }
       return state.run.favors!.length === 0;
     });
     expect(thrown.length).toBeGreaterThan(0);

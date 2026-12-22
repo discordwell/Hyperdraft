@@ -105,6 +105,9 @@ const OWN: Readonly<Record<string, Partial<Trick>>> = {
   everything_is_a_ledge: { grind: 'crook', ms: 1050 }, jersey_barrier: { grind: 'feeble', ms: 1050 }, method: { grab: 'back', air: .66, ms: 1000 }, break_a_leg: { grab: 'foot', air: .6 },
   roast_beef: { grab: 'heel', air: .56 }, kick_out: { grab: 'nose', shove: .5, air: .5 }, chicken: { grab: 'both', air: .2, ms: 700 }, stunt_double: { act: 'nod' },
   no_comply: { shove: .5, flips: 0, air: .3, ms: 700 }, bomb_the_hill: { grab: 'heel', air: .12, ms: 900 },
+  push: { air: .05, ms: 640 }, shrapnel: { grind: 'smith', ms: 1000 }, easy_come: { flips: 1, shove: .5, air: .5 }, too_easy: { act: 'nod' }, pop_out: { flips: 1, air: .64, ms: 900 }, no_pads: { grind: 'dark', ms: 1050 },
+  sweep_the_spot: { grind: 'nose', shove: .5, ms: 950 }, hold_my_drink: { grab: 'foot', air: .5 }, full_send: { turns: 1.5, air: .72, ms: 1200 }, seeing_stars: { act: 'bail', turns: .5, ms: 900 },
+  sleep_when_youre_dead: { act: 'brace' }, dominoes: { flips: 2, air: .56, ms: 900 }, say_yes: { act: 'raise' },
   bail: { act: 'bail', ms: 900 }, land: { air: .3 },
   // The golden hand's (golden.ts), and what is left of it run off (theatre.tsx), at the pace it was going.
   high_five: { act: 'high_five' }, fist_bump: { act: 'fist_bump' }, five_over: { act: 'over' },
