@@ -33,7 +33,7 @@ test("Escape shuts the deck a card is taken out of, before a card is picked and 
     // The mouse off the opener, whose own words an Escape would close first.
     await page.mouse.move(2, 2);
     if (picks > 0) await deck.locator(`[data-control^="${TAKE_OUT.pick(0).slice(0, -1)}"]`).last().click();
-    await expect(page.locator(`[data-control="${TAKE_OUT.take}"]`)).toHaveCount(picks);
+    await expect(page.locator(`[data-control="${TAKE_OUT.take}"]`)).toBeEnabled({ enabled: picks > 0 });
     await page.keyboard.press("Escape");
     await expect(deck, `with ${picks} picked`).toHaveCount(0);
     expect(await revision()).toBe(at);
