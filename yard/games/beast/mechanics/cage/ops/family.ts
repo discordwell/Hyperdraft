@@ -273,10 +273,10 @@ export type Points = {
  * What a word reads its count from, for the number its card says now (`Family.now`; the cards round, 2026-12-22). `fight`
  * is the fight as the word starts, were its card played now with no target: its state, a port for the card, the rules'
  * context and kit, so the word reads what its `apply` reads. Null where the card is not in the hand: a count of the
- * fight's says no number there. `run` and `cells` (every cell of the run, the fight's under way among them) stand on
- * every page of the run.
+ * fight's says no number there. `run`, `cells` (every cell of the run, the fight's under way among them) and `shut` (how
+ * many of them are this fight's) stand on every page of the run.
  */
-export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[]; readonly fight: PointCtx | null };
+export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[]; readonly shut: number; readonly fight: PointCtx | null };
 
 // ---- a family -------------------------------------------------------------------------------------------------------
 

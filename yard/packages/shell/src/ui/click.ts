@@ -58,8 +58,8 @@ export const lastPress = (): PressAt | null => last;
 /**
  * A press put another page under the pointer: its second, where it was made, presses nothing there. Told by the presses'
  * own times, never by a timer, so a page that stalls between the two still tells them; the next click ends it, whichever
- * it is. Regression (Delve!'s trader on a phone, 2026-12-22): a second quick tap where her removal was opened landed on a
- * card of the deck it had opened, and took it out.
+ * it is. Regression (a trader on a phone, 2026-12-22): a second quick tap where the removal was opened landed on a card of
+ * the deck it had opened, and took it out.
  */
 export function swallowAgain(first: PressAt, on: EventTarget = window): void {
   on.addEventListener(

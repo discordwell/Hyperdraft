@@ -1,5 +1,6 @@
 import type { Build, Kit } from './kit.ts';
 import { coat, cream, ink, navy, pool, slate, steel, white } from './kit.ts';
+import { CAST_AIR } from './reach.ts';
 
 // Act 1's own things (content/act1/things.ts) in the 3D cast (beast cast-3d, 2026-12-20), each a figure of its own, built
 // by Codex from the art tables' words (art/tables.ts) in the kit's shapes and palette (kit.ts), by kind: the key behind
@@ -152,9 +153,20 @@ function shapeShoe(shoe: ReturnType<Kit['joint']>, style: ShoeStyle, color: numb
 }
 
 /** Left Shoes — five large side-on shoes with gaps between their silhouettes.
- * Idle passes one hop from shoe to shoe; attack lifts two or three while the heel and boot stay readable. */
-const shoes: Build = kit => {
+ * Idle passes one hop from shoe to shoe; attack lifts two or three while the heel and boot stay readable.
+ * `air` (2026-12-22): the whole heap is off the floor, while his next card misses it; it leaps up there and hangs. */
+const shoesOf = (air: number): Build => kit => {
   kit.turn(.16);
+  if (air > 0) {
+    let from: number | null = null;
+    kit.goes(time => {
+      // A stage held still draws it up.
+      if (time === 0) return [0, air];
+      from ??= time;
+      const leap = Math.min(1, (time - from) / .24);
+      return [0, air * (1 - (1 - leap) ** 3) + .035 * sin((time - from) * 5) * leap];
+    });
+  }
   const styles: readonly ShoeStyle[] = ['boot', 'sandal', 'brogue', 'heel', 'slipper'];
   const colours: readonly number[] = [shoeSage, shoePaleBlue, slate, shoeLilac, shoeCream];
   const soles: readonly number[] = [white, slate, shoeCream, steel, navy];
@@ -176,7 +188,7 @@ const shoes: Build = kit => {
       shoe.position.x = left - attack * kick + hit * (index % 2 ? 2 : -2);
       shoe.position.y = up + hop + attack * attackLift + hit * (16 + index % 2 * 3);
       shoe.position.z = depth + sin(time * 3.1 + index) * .8;
-      shoe.rotation.z = .035 * sin(time * 4 + index) + attack * (index % 2 ? .09 : -.07) + hit * (index % 2 ? .18 : -.16);
+      shoe.rotation.z = (air > 0 ? (index % 2 ? .16 : -.2) : 0) + .035 * sin(time * 4 + index) + attack * (index % 2 ? .09 : -.07) + hit * (index % 2 ? .18 : -.16);
       shoe.rotation.y = .03 * cos(time * 3 + index) + attack * .05 + hit * (index % 2 ? -.16 : .14);
       shoe.rotation.x = hit * (index % 2 ? .28 : -.25);
     });
@@ -328,7 +340,8 @@ const gold: Build = kit => {
 
 export const ACT_ONE_FIGURES: Readonly<Record<string, Build>> = {
   third_chair: thirdChair,
-  shoes,
+  shoes: shoesOf(0),
+  shoes_up: shoesOf(CAST_AIR["enemy/beast_shoes"]!),
   tapper,
   gold,
 };

@@ -50,7 +50,7 @@ import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
 import { ENDS_UNDER, countedWhy } from "./table.tsx";
-import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
+import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, FoeSign, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
 import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 
@@ -358,6 +358,25 @@ export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: nu
   return signs.flatMap((s, i) => ("thing" in s.on && s.on.thing === uid ? [{ key: `sign-${i}`, glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
 }
 
+/** The signs of a play that a card says on itself, since they are about it or about its next play (cage/foes/gold.ts). */
+const ON_CARD: readonly FoeSign["kind"][] = ["handsBack", "harder"];
+
+const signLines = (turn: CageTurn | null, signs: readonly FoeSign[], card: (uid: number) => string): string => signs.map((s) => signText(s, (u) => turn?.cage.things.find((x) => x.uid === u)?.name ?? "It", card)).join(" ");
+
+/** What a card in his hand says the things' rules will do as it is played, of the signs all its plays make; "" for nothing. */
+export const cardSays = (turn: CageTurn | null, sure: readonly FoeSign[], card: (uid: number) => string): string => signLines(turn, sure.filter((s) => ON_CARD.includes(s.kind)), card);
+
+/**
+ * What the things' rules do as the card held is played on this thing, for the hover the pointer is on then. Regression
+ * (2026-12-22, looked at on the page): an Office Chair said "Exact break" with 14 of the card's Fright rolling on, and
+ * Left Shoes in the air said only "Click to play it".
+ */
+export function aimSays(turn: CageTurn | null, pv: PlayPreview | null, uid: number, card: (uid: number) => string): { readonly misses: boolean; readonly line: string } {
+  const here = (s: FoeSign): boolean => (s.to !== undefined ? s.to.includes(uid) : s.foe === uid || ("thing" in s.on && s.on.thing === uid));
+  const signs = (pv?.does ?? []).filter((s) => here(s) || ON_CARD.includes(s.kind));
+  return { misses: signs.some((s) => s.kind === "misses" && here(s)), line: signLines(turn, signs, card) };
+}
+
 /** The number a mark's chip draws: its count, for a mark that has one (Spooked, who waits behind the Doorman's doors, what his cards can still take this turn), and the half of a push There, There halved. */
 export const markN = (m: CageThing["marks"][number]): number | string | null => (m.id === "halved" ? "½" : (m.n ?? null));
 
@@ -404,7 +423,7 @@ export function picksBy(card: string | null, tier = 0): CardPick | null {
   for (const op of (tier > 0 ? def.upgraded : def.base).effect) {
     if (op.op !== "mech" || op.id !== CAGE) continue;
     if (op.ev === "lockOne" || op.ev === "brawl" || op.ev === "brawlOn") return op.ev;
-    if (op.ev === "soothe" || op.ev === "sootheHalf") return "soothe";
+    if (op.ev === "soothe" || op.ev === "sootheRoom") return "soothe";
     if (op.ev === "runNow") return typeof op.n === "number" && op.n > 1 ? "runTwo" : "runNow";
   }
   return null;

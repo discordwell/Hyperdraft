@@ -299,6 +299,18 @@ function Rams(props: { readonly n: number; readonly block: number; readonly who:
   );
 }
 
+/** Over a thing in the air that the card held goes under (mechanics/cage/foes/shoes.ts). */
+export function Misses(props: { readonly who: string; readonly uid: number; readonly at: Rect; readonly u: number }) {
+  return (
+    <Said tip={{ title: "This card misses it", line: `${props.who} hopped, so nothing this card does reaches it. The rest of the card still works.` }} attrs={{ "data-misses": String(props.uid), "data-preview": "" }} at={props.at} style={{ display: "flex", justifyContent: "center" }}>
+      <Tag faint u={props.u}>MISSES</Tag>
+    </Said>
+  );
+}
+
+/** The things the card held misses whole, of the signs of its play. */
+export const missedBy = (does: readonly FoeSign[]): readonly number[] => does.flatMap((s) => (s.kind === "misses" && "thing" in s.on ? [s.on.thing] : []));
+
 /** Every sign of the things' own rules that stands in the room. */
 export function Signs(props: SignsProps) {
   const u = props.u ?? 1;
@@ -344,6 +356,7 @@ export function Signs(props: SignsProps) {
           </Said>
         );
       })}
+      {props.things.filter((t) => missedBy(does).includes(t.x.uid)).map((t) => <Misses key={`misses-${t.x.uid}`} who={t.x.name} uid={t.x.uid} at={tagAt(t, props.stage, u)} u={u} />)}
       {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
       {ending("stepsOut").slice(0, 1).map(({ s, faint }) => <StepsOut key="steps-out" who={nameOf(s.foe)} faint={faint} cage={props.cage} u={u} />)}
       {counted !== undefined && <NewBars n={props.bars.bars - counted.bars} old={counted.bars} who={counted.by} faint={props.bars.then} cage={props.cage} u={u} />}

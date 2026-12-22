@@ -19,16 +19,16 @@ const shock = (row: Row, opts: Parameters<typeof foeFight>[2] = {}, foes: readon
 };
 
 describe("the Lake Eel's Shock", () => {
-  it("is 6 for each block of the longest stretch on Hard, 4 on Regular: the third block left empty turns 30 into 12", () => {
-    expect(shock(["pick", "pick", "pick", "pick", "pick"])).toEqual({ signs: [[0, 4, 30]], lost: 30 });
-    expect(shock(["pick", "pick", null, "pick", "pick"])).toEqual({ signs: [[0, 1, 12]], lost: 12 });
+  it("is 8 for each block of the longest stretch on Hard, 4 on Regular: the third block left empty turns 40 into 16", () => {
+    expect(shock(["pick", "pick", "pick", "pick", "pick"])).toEqual({ signs: [[0, 4, 40]], lost: 40 });
+    expect(shock(["pick", "pick", null, "pick", "pick"])).toEqual({ signs: [[0, 1, 16]], lost: 16 });
     expect(shock(["pick", "pick", "pick", "pick", "pick"], { hard: false })).toEqual({ signs: [[0, 4, 20]], lost: 20 });
   });
 
   it("counts every block of a wide card, and what stands from before, flat or not", () => {
-    expect(shock([null, "sledge", null]).signs).toEqual([[1, 3, 18]]);
-    expect(shock([{ stands: "cairn" }, "pick", null, "pick"]).signs).toEqual([[0, 1, 12]]);
-    expect(shock([null, { stands: "cairn" }, null]).signs).toEqual([[1, 1, 6]]);
+    expect(shock([null, "sledge", null]).signs).toEqual([[1, 3, 24]]);
+    expect(shock([{ stands: "cairn" }, "pick", null, "pick"]).signs).toEqual([[0, 1, 16]]);
+    expect(shock([null, { stands: "cairn" }, null]).signs).toEqual([[1, 1, 8]]);
   });
 
   it("is no Shock with nothing laid and nothing standing", () => {
@@ -36,20 +36,20 @@ describe("the Lake Eel's Shock", () => {
   });
 
   it("has Rise and the dark's Ravenous in it once, however long the stretch", () => {
-    expect(shock(["pick", "pick", "pick"], { lit: false }).signs).toEqual([[0, 2, 21]]);
+    expect(shock(["pick", "pick", "pick"], { lit: false }).signs).toEqual([[0, 2, 27]]);
     const risen = shock(["pick", "pick", "pick"], {
       before: (es) => changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, 2),
     });
-    expect(risen).toEqual({ signs: [[0, 2, 20]], lost: 20 });
+    expect(risen).toEqual({ signs: [[0, 2, 26]], lost: 26 });
   });
 
   it("is each eel's own on the same stretch, and no eel's that Bites or has lost its move", () => {
-    expect(shock(["pick", "pick", null], {}, [EEL, EEL, BITE])).toEqual({ signs: [[0, 1, 12], [0, 1, 12]], lost: 12 + 12 + 17 });
+    expect(shock(["pick", "pick", null], {}, [EEL, EEL, BITE])).toEqual({ signs: [[0, 1, 16], [0, 1, 16]], lost: 16 + 16 + 21 });
     expect(shock(["pick", "pick", null], {}, [{ ...EEL, stilled: true }])).toEqual({ signs: [], lost: 0 });
   });
 
-  it("asks in the design's words, 4 on Regular and 6 on Hard", () => {
-    expect([false, true].map((hard) => saysOf("delve_eel", hard))).toEqual([4, 6].map((n) => `Its shock runs the longest unbroken stretch of your row, ${n} for each block.`));
+  it("asks in the design's words, 4 on Regular and 8 on Hard", () => {
+    expect([false, true].map((hard) => saysOf("delve_eel", hard))).toEqual([4, 8].map((n) => `Its shock runs the longest unbroken stretch of your row, ${n} for each block.`));
   });
 
   it("goes Shock, Bite, Shock, Coil, and its next Shock is counted anew", () => {
