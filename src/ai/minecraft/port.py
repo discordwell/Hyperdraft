@@ -75,16 +75,16 @@ def title(w: C.World, pid: str) -> str:
     return f"{C.LANES[p.lane]} {name}" + (f" {near.index(pid) + 1}" if len(near) > 1 else "")
 
 
-def spot(place: str) -> str:
-    """Where a place is: "in the cave", "on the front hills square of your base"."""
+def spot(place: str, whose: tuple[str, str]) -> str:
+    """Where a place is: "in the cave", "on the front hills square of your base". ``whose``: the mover's, the other's."""
     n = int(place[-1])
     if place.startswith("lane"):
         return f"in the {C.LANES[n]}"
-    return f"on the {ROW[n // 3]} {C.LANES[n % 3]} square of {'their' if place.startswith('foe') else 'your'} base"
+    return f"on the {ROW[n // 3]} {C.LANES[n % 3]} square of {whose[place.startswith('foe')]} base"
 
 
 def _changes(w: C.World, after: C.World, me: int, aim: Optional[str] = None) -> str:
-    """What an act did to health, in numbers: what it was aimed at, then the other side, then your own."""
+    """What an act did to health, in numbers, for ``me`` to read: what it was aimed at, then the other side, then your own."""
     out = []
     for p in w.pieces.values():
         now = after.pieces.get(p.id)
@@ -102,55 +102,61 @@ def _changes(w: C.World, after: C.World, me: int, aim: Optional[str] = None) -> 
         if b.oil != a.oil:
             out.append((4 if mine else 2, f"{'your' if mine else 'their'} oil {a.oil} → {b.oil}"))
     if after.over is not None:
-        out.append((5, "you win" if after.over == me else "nobody wins" if after.over == 2 else "you lose"))
-    return ", ".join(words for _, words in sorted(out, key=lambda x: x[0]))
+        out.append((5, "you win" if after.over == me else "nobody wins" if after.over == 2 else "they win"))
+    said = ", ".join(words for _, words in sorted(out, key=lambda x: x[0]))
+    return f" ({said})" if said else ""
 
 
-def label(w: C.World, act: tuple, after: C.World) -> str:
-    me, kind = w.ask.seat if w.ask else w.me, act[0]
+def label(w: C.World, act: tuple, after: C.World, reader: Optional[int] = None) -> str:
+    """The act in words, for the seat that makes it or, with ``reader``, for the other one."""
+    seat, kind = w.ask.seat if w.ask else w.me, act[0]
+    me = seat if reader is None else reader
+    own = me == seat
+    whose = ("your", "their") if own else ("their", "your")
+    words = _words_for(w, act, after, seat, me, own, whose, kind)
+    return words[0].upper() + words[1:]
+
+
+def _words_for(w: C.World, act: tuple, after: C.World, seat: int, me: int, own: bool, whose: tuple[str, str], kind: str) -> str:
     if kind == "end":
         return "End turn"
     if kind == "mine":
-        return f"Mine the {C.LANES[act[1]]} yourself: {materials(C.yields(w, me, act[1]))}"
+        return f"Mine the {C.LANES[act[1]]}{' yourself' if own else ''}: {materials(C.yields(w, seat, act[1]))}"
     if kind == "work":
         m = w.pieces[act[1]]
-        return f"{title(w, m.id)} mines the {C.LANES[m.lane]}: {materials(C.yields(w, me, m.lane, m))}"
+        return f"{title(w, m.id)} mines the {C.LANES[m.lane]}: {materials(C.yields(w, seat, m.lane, m))}"
     if kind == "step":
         return f"{title(w, act[1])} steps from the {C.LANES[w.pieces[act[1]].lane]} to the {C.LANES[act[2]]}"
     if kind in ("strike", "hit"):
-        who, lane, target = ("You", act[1], act[2]) if kind == "hit" else (title(w, act[1]), w.pieces[act[1]].lane, act[2])
-        verb = "strike" if kind == "hit" else "strikes"
+        lane, target = (act[1] if kind == "hit" else w.pieces[act[1]].lane), act[2]
+        who = f"{'you' if own else 'they'} strike" if kind == "hit" else f"{title(w, act[1])} strikes"
         if target == "base":
-            at = f"their base down the {C.LANES[lane]}"
+            at = f"{whose[1]} base down the {C.LANES[lane]}"
         elif target == "torch":
             at = f"out the torch in the {C.LANES[lane]}"
         elif target == "you":
-            at = "the other player" + (f" in the {C.LANES[lane]}" if lane is not None else "")
+            at = ("the other player" if own else "you") + (f" in the {C.LANES[lane]}" if lane is not None else "")
         else:
-            at = f"their {title(w, target)}"
+            at = f"{whose[1]} {title(w, target)}"
             if kind == "hit" and w.pieces[target].lane is not None and w.pieces[target].lane != lane:
                 at += f" in the {C.LANES[lane]}"
-        did = _changes(w, after, me, target)
-        return f"{who} {verb} {at}" + (f" ({did})" if did else "")
+        return f"{who} {at}{_changes(w, after, me, target)}"
     if kind == "craft":
-        cost = materials(C.recipe_cost(w, me, act[1]))
-        made = C.MADE[act[1]]
-        return f"Craft a {made} {spot(act[2])} for {cost}" if act[2] else f"Craft an {made} for {cost}: your strike deals {C.card(made).atk}"
+        made, cost = C.MADE[act[1]], materials(C.recipe_cost(w, seat, act[1]))
+        return f"Craft a {made} {spot(act[2], whose)} for {cost}" if act[2] else f"Craft an {made} for {cost}: {whose[0]} strike deals {C.card(made).atk}"
     if kind == "play":
         name, at = w.names[act[1]], act[2]
         if at is None:
-            did = _changes(w, after, me)
-            return f"Play {name}" + (f" ({did})" if did else "")
+            return f"Play {name}{_changes(w, after, me)}"
         if at in w.pieces:
-            did = _changes(w, after, me, at)
-            return f"Play {name} on {'your' if w.pieces[at].owner == me else 'their'} {title(w, at)}" + (f" ({did})" if did else "")
-        return f"Play {name} {spot(at)}"
+            return f"Play {name} on {whose[w.pieces[at].owner != seat]} {title(w, at)}{_changes(w, after, me, at)}"
+        return f"Play {name} {spot(at, whose)}{_changes(w, after, me)}"
     source = w.names[w.ask.source]
     if act[1] in w.pieces:
-        return f"{source}: choose {'your' if w.pieces[act[1]].owner == me else 'their'} {title(w, act[1])}"
+        return f"{source}: choose {whose[w.pieces[act[1]].owner != seat]} {title(w, act[1])}"
     if act[1] in w.names:
-        return f"{source}: choose {w.names[act[1]]} from their hand"
-    return f"{source}: a Wall {spot(act[1])}"
+        return f"{source}: choose {w.names[act[1]]} from {whose[1]} hand"
+    return f"{source}: a Wall {spot(act[1], whose)}"
 
 
 def _hand_ground(act: tuple, w: C.World, seat: str) -> dict[str, Any]:
@@ -178,6 +184,16 @@ def _hand_ground(act: tuple, w: C.World, seat: str) -> dict[str, Any]:
 
 
 class MinecraftPort:
+    def heard(self, game: MinecraftGame, a: Action) -> str:
+        """``a`` in words for the side that did not make it."""
+        w = game.world
+        act = next((x for x in C.legal(w, every=True) if act_id(x) == a.id), None)
+        if act is None:
+            return a.label
+        after = w.copy()
+        C.apply(after, act)
+        return label(w, act, after, 1 - C.to_move(w))
+
     def decision(self, game: MinecraftGame) -> Optional[Decision]:
         w = game.world
         seat = C.to_move(w)
@@ -195,7 +211,6 @@ class MinecraftPort:
                 after.log = []
                 C.apply(after, act)
             words = label(w, act, after)
-            words = words[0].upper() + words[1:]
             if words in said:  # a second copy of a card in hand
                 words += f" (copy {sum(x.startswith(words) for x in said) + 1})"
             said.add(words)

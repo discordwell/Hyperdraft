@@ -1,0 +1,23 @@
+## The plan
+
+Trade early, then land one praetor and protect it. Your cheap bodies are bigger than theirs, so make them block or bleed.
+
+Watch the oil. Compleated Steve and Phyrexian Crusader leave oil for what reaches the player, and Mycosynth Garden adds one each morning. Three hits and a Garden are often enough for 8, and the Bed does not help against it. Count from 4 oil on.
+
+## What to keep
+
+Putrefy for the thing that would beat you: a Golem, a Dragon, a Beacon. Glistening Oil for a big mob that has been hurt down to 2 health: it changes sides for good. Atraxa until you hold four or five kinds of material: she draws a card for each.
+
+## Lines
+
+Hurt it first, then Glistening Oil: Disfigure or a strike brings a big mob to 2, one redstone makes it yours.
+
+Glissa destroys whatever she hits and whatever hits her, so an awake Glissa holds a lane against anything that does not fly.
+
+Vorinclex doubles all your mining: play him before you mine that turn.
+
+## Traps
+
+Carnophage and Phyrexian Arena take 1 health a morning each. Two of them in a long match are most of a life.
+
+Garden dies to 3 damage. Put it on a back square behind a wall.
