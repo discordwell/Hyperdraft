@@ -1010,11 +1010,14 @@ export type Told = {
   readonly due: number;
   /** The turn Brace the Door held it back in, once ever: it comes a turn after the one its roll says. Absent: never held. */
   readonly held?: number;
-  /** It waited here with the act's boss (`NoiseRun.waits`), so it comes on `due` itself, with no roll. Absent: this fight told it. */
-  readonly waited?: true;
+  /** The room it waited in (`WaitRoom`), so it comes on `due` itself, with no roll. Absent: this fight told it. */
+  readonly waited?: WaitRoom;
 };
 
-/** One of an act's fights' told arrivals that waits with the act's boss: its kind, and the level it was told at or has grown to. */
+/** Where one waits for her (noise/waits.ts): with the act's boss, or in the next fight she walks into. */
+export type WaitRoom = "boss" | "next";
+
+/** One that waits for her in a room ahead: its kind, and the level it was told at or has grown to. */
 export type Wait = { readonly kind: string; readonly level: number };
 
 /** `enc.mech.noise`: the noise in one fight (2.10). Noise is counted in units, `NoiseTuning.unit` to one noise. */
@@ -1036,10 +1039,10 @@ export type NoiseState = {
 };
 
 /**
- * `run.mech.noise`: the act's count (2.10), in units, the act it counts, and who waits with that act's boss, the first to
- * come in first (2026-12-22; noise/waits.ts). Both start again at each seam between acts. Absent `waits`: nobody.
+ * `run.mech.noise`: the act's count (2.10), in units, the act it counts, and who waits with that act's boss (`waits`) and
+ * in the next fight's room (`next`; 2026-12-22, noise/waits.ts). All start again at each seam between acts. Absent: nobody.
  */
-export type NoiseRun = { act: number; count: number; waits?: Wait };
+export type NoiseRun = { act: number; count: number; waits?: Wait; next?: Wait };
 
 // ---- tuning: each module's numbers and switches, under `content.tuning.mech.<id>` ---------------------------------
 //
