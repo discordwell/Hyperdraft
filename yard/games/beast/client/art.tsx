@@ -1362,9 +1362,10 @@ export const cagePainted = (key: string): boolean => figureUrl(key, "defeat") !=
  */
 const cell: Drawn = (size) => {
   const { w, h } = size;
-  const lw = Math.max(1.5, w * 0.014);
+  // A cell of three is wide, its bars no thicker than a cell of one's: they stood before what is in it (2026-12-22).
+  const lw = Math.max(1.5, Math.min(w, h) * 0.014);
   const rail = Math.max(5, h * 0.07);
-  const bar = Math.max(5, w * 0.075);
+  const bar = Math.max(5, Math.min(w * 0.075, h * 0.085));
   const top = inked(box(lw, lw, w - 2 * lw, rail), PALETTE.steel, lw);
   const base = inked(box(lw, h - rail - lw, w - 2 * lw, rail), PALETTE.steelDark, lw);
   const bars = [0.1, 0.37, 0.63, 0.9].map((f) => inked(box(w * f - bar / 2, rail + lw, bar, h - 2 * rail - 2 * lw), PALETTE.steel, lw)).join("");
@@ -1531,8 +1532,8 @@ export const art: ArtTable = {
 export const stage: StageTable = {
   renderer: Theatre,
   poses: posesOf,
-  // A blow flashes toward paper; a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
-  looks: () => ({ hit: "flash", defeat: "stays" }),
+  // The Beast is lit by a blow, and a thing answers one with its own body (skin/foe-bodies.ts); a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
+  looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays" }),
   // A place's plate where the style kept one, else its hall drawn for the stage's size.
   backdrop: (key) => (FINALS[key.replaceAll("/", ".")] !== undefined ? { picture: key } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.

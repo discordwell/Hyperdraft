@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { useDesignBox } from "../app/box.ts";
 import type { Form } from "../layout/screens.ts";
-import type { Act } from "../stage/director.ts";
+import type { Act, Told } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 import { drawFaint } from "./faint.ts";
@@ -18,9 +18,10 @@ export interface Cast {
    * own it is in the middle of, null for none, and only ever one it `plays`. In a move it may take `root` anywhere (it
    * finds `root` as it was built every frame, so it says where it is and never how far it goes on), or, where it moves
    * parts inside `root`, answer with how far that took it from its place, across and up in its own units. Its light and
-   * its shadow go with it either way, and the shell brings it home from wherever the move leaves it.
+   * its shadow go with it either way, and the shell brings it home from wherever the move leaves it. `told` is the
+   * blow it took last and the way it is on, for one whose look answers with its own body (game.ts `HitLook` "own"), or null.
    */
-  animate(time:number,attack:number,hit:number,act?:Act|null): void | readonly [across:number,up:number];
+  animate(time:number,attack:number,hit:number,act?:Act|null,told?:Told|null): void | readonly [across:number,up:number];
   /**
    * Whether it has a move by this name (game.ts Beat "pose"); any other is shown as the shell's lean. `true`: played on
    * the spot, over the shell's own step out and lunge. "goes": the move carries it to whom it strikes and home by itself,
@@ -104,11 +105,11 @@ export function mover(model: Cast) {
   const left = { across: 0, up: 0, turn: built.turn.clone(), size: built.size.clone(), carries: false, from: 1 };
   let began: number | null = null, was = 0;
   /** `away`: how much of its way home from the move before it still has, 1 to 0 (director.ts `awayAt`). */
-  function animate(time:number, attack:number, hit:number, act:Act|null, away:number): readonly [across:number, up:number] {
+  function animate(time:number, attack:number, hit:number, act:Act|null, away:number, told:Told|null=null): readonly [across:number, up:number] {
     root.position.copy(built.at);
     root.quaternion.copy(built.turn);
     root.scale.copy(built.size);
-    const [inAcross,inUp] = model.animate(time,attack,hit,act) ?? [0,0];
+    const [inAcross,inUp] = model.animate(time,attack,hit,act,told) ?? [0,0];
     const across = root.position.x - built.at.x + inAcross, up = root.position.y + inUp;
     if ((act?.began ?? null) !== began) {
       began = act?.began ?? null;
@@ -194,13 +195,13 @@ function actor(key: string, style: Cinema) {
   const darken = dimmer(model.root);
   let lastLight = 1;
   /** Answers with how far it stands from its place, across and up. */
-  function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number) {
+  function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number, told:Told|null) {
     if (light !== lastLight) {
       darken(light);
       lastLight = light;
     }
     const direction = hero ? 1 : -1;
-    const [across,up] = moves.animate(time,attack,hit,act,away);
+    const [across,up] = moves.animate(time,attack,hit,act,away,told);
     // Its light goes with it; its shadow stays on the ground under it, thinner the higher it is.
     halo.position.set(across,up,-.55);
     const aloft = 1 / (1 + Math.max(0,up));
@@ -216,7 +217,9 @@ function actor(key: string, style: Cinema) {
     streak.scale.set(2.2,.35,1);
     streak.material.opacity = attack * alpha;
     const power = Math.max(hit,guard);
-    flash.material.opacity = power * (hero ? style.blow ?? 1 : 1);
+    const struck = told?.struck ?? null;
+    // One that answers a blow with its body is not hidden behind its light, least of all in a ripple.
+    flash.material.opacity = power * (hero ? style.blow ?? 1 : struck === null ? 1 : struck.flash ? power * power : .35 * power);
     flash.scale.setScalar((1 + power) * (1 + 1.6 * force));
     arc.material.color.setHex(guard > 0 ? 0x92fffd : 0xffc254);
     arc.material.opacity = power;
@@ -292,7 +295,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     camera.updateProjectionMatrix();
   }
   const seen = new Set<string>();
-  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0) {
+  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null) {
     seen.add(id);
     let figure = cast.get(id);
     if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
@@ -307,7 +310,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     figure.alpha = Math.min(1,alpha);
     group.visible = alpha > .01;
     group.scale.setScalar(scale);
-    const [across,rise] = figure.stands = figure.animate(time,attack,hit,guard,alpha,light,act,away,force);
+    const [across,rise] = figure.stands = figure.animate(time,attack,hit,guard,alpha,light,act,away,force,told);
     // One that went to whom it strikes is drawn in front of it.
     group.position.z = Math.max(attack,Math.min(1,Math.abs(across) - .5)) * .75;
     if (key === "hero") {
