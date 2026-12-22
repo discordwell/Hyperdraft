@@ -25,7 +25,7 @@ export function PassPays(props: { readonly label: string; readonly pay: PassPay;
     </span>
   );
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", ...(phone ? { flexDirection: "column", margin: "-6px 0", fontSize: 14, lineHeight: "17px" } : { gap: 7 }) }}>
+    <span style={{ alignItems: "center", whiteSpace: "nowrap", ...(phone ? { display: "flex", flexDirection: "column", margin: "-6px 0", fontSize: 14, lineHeight: "17px" } : { display: "inline-flex", gap: 7 }) }}>
       <span>{props.label}</span>
       {signs}
     </span>
