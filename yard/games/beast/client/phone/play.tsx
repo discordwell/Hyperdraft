@@ -38,7 +38,7 @@ import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { lensSmudgeSvg, look } from "../art.tsx";
 import { useCardPicture } from "../pictured.tsx";
-import { CagePlate, CageCounts, Count, DareChips, LandsOn, END_TURN_WORDS, GO_IN_WORDS, HOLD_WORDS, useEndGate, endLine, heldOffLine, frightLine, hitsLine, playNow, pushOfLine, CLASS_NAME, WARN, FreeCards, NextUp, freeNow, signMarks } from "../cage.tsx";
+import { CagePairs, CagePlate, CageCounts, Count, DareChips, LandsOn, END_TURN_WORDS, GO_IN_WORDS, HOLD_WORDS, useEndGate, endLine, heldOffLine, frightLine, hitsLine, playNow, pushOfLine, CLASS_NAME, WARN, FreeCards, NextUp, freeNow, signMarks } from "../cage.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
 import type { Dress } from "../dress.tsx";
 import { ENTER_TIP } from "../../mechanics/cage/words.ts";
@@ -270,6 +270,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           {!shutting && door !== "there" && b.cage.oneHand !== undefined && <RungTag room={b.cage.oneHand} plays={b.heldPlays} rect={l.cage} />}
           {b.cage.oneHand !== undefined && <Mores cage={b.cage} plays={b.heldPlays} feetOf={(uid) => l.stands.get(thingFigure(uid))?.feet ?? null} />}
           <OfferFan offer={b.cage.offer} preview={b.preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf: b.enemyOf, g: b.played }, on))} />
+          {b.cage.pairs !== undefined && !shutting && door !== "there" && <CagePairs cage={b.cage} preview={b.preview} rect={l.cage} things={l.things} />}
           <CagePlate cage={b.cage} box={l.plate} preview={b.preview} />
         </div>
       )}

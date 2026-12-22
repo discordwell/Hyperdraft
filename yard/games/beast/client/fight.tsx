@@ -54,7 +54,7 @@ import { signText } from "../mechanics/cage/foes/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensSmudgeSvg, look, onLens } from "./art.tsx";
-import { CageCounts, CagePlate, Count, DareChips, Ends, NextUp, ThingLine, aimSays, asksOf, breakPreview, cardSays, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, signMarks, WARN } from "./cage.tsx";
+import { CageCounts, CagePairs, CagePlate, Count, DareChips, Ends, NextUp, ThingLine, aimSays, asksOf, breakPreview, cardSays, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, signMarks, WARN } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import type { Door } from "./door.tsx";
 import { CageBars, CellGoes, Slammed, useCounted } from "./door.tsx";
@@ -2218,6 +2218,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} theatre={theatre} cage={dealt ? cage : null} door={door} onDoor={setDoor} tally={tally} />
       <OpenCage rect={l.cage} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} tight={tight} burst={burst} tally={tally} />
       {dealt && cage !== null && !shutting && door !== "there" && <CagePay pays={cage.pays} preview={preview} rect={l.cage} tight={tight} burst={burst} clear={lifted !== null} />}
+      {dealt && cage?.pairs !== undefined && !shutting && door !== "there" && <CagePairs cage={cage} preview={preview} rect={l.cage} things={l.things} />}
       {dealt && cage?.oneHand !== undefined && !shutting && door !== "there" && <RungTag room={cage.oneHand} plays={heldPlays} rect={l.cage} />}
       {dealt && cage?.oneHand !== undefined && <Mores cage={cage} plays={heldPlays} feetOf={(uid) => l.stands.get(thingFigure(uid))?.feet ?? null} drawn={(uid) => <Twice uid={uid} o={o} />} />}
       {dealt && <OfferFan offer={cage?.offer} preview={preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf, g: played }, on))} />}

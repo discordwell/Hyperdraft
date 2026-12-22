@@ -8,6 +8,7 @@ import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, 
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
+import { pairsOff } from "./deals.ts";
 import { cageTuning } from "./tuning.ts";
 
 type Obj = { readonly [key: string]: Json };
@@ -285,7 +286,7 @@ export function trophiesOf(es: Pick<EncSim, "run">): Trophies {
 /** The rules' context in this fight: the game's cage tuning, the run's trophies, its difficulty, and who asks nothing in this room. */
 export function ruleCtx(es: Pick<EncSim, "game" | "run" | "enc">): RuleCtx {
   const { plain } = caseDataOf(es.game, es.enc.caseId);
-  return { t: cageTuning(es.game), r: trophiesOf(es), ...(es.run.difficulty === "hard" ? { hard: true as const } : {}), ...(plain === undefined ? {} : { plain }) };
+  return { t: cageTuning(es.game), r: trophiesOf(es), ...(es.run.difficulty === "hard" ? { hard: true as const } : {}), ...(plain === undefined ? {} : { plain }), ...(pairsOff(es.game) ? { pairsOff: true as const } : {}) };
 }
 
 // ---- the check -----------------------------------------------------------------------------------------------------

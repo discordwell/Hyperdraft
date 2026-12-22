@@ -43,7 +43,7 @@ import { TROPHIES } from "../content/relics.ts";
 import { KINDS } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
 import { CAGE_POOL, CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { ENTER_TIP, cageLine, cageTrophyText, nextSaid, numberWord, shareOf, stepLine, wanedSaid } from "../mechanics/cage/words.ts";
+import { ENTER_TIP, MARKS, cageLine, cageTrophyText, nextSaid, numberWord, shareOf, stepLine, wanedSaid } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -55,6 +55,7 @@ import { ENDS_UNDER, countedWhy, statusLine } from "./table.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
 import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
+import { SEAT } from "./shares.ts";
 import { asWho, tipOf } from "./who.ts";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
@@ -300,6 +301,7 @@ export function CagePlate(props: CagePlateProps) {
   const short = c.door.short;
   const doorThen = pv === null ? null : pv.door;
   const shortThen = doorThen === null ? null : doorThen.short;
+  const over = c.things.find((x) => plateMarks(x, pv?.things[String(x.uid)] ?? null).some((m) => m.id === "leftOver"));
   return (
     <div
       data-region="cage"
@@ -315,6 +317,7 @@ export function CagePlate(props: CagePlateProps) {
         /
       </span>
       <Count glyph="push" n={c.push} field={VALUE.push} ghost={ghostOf(c.push, thenOf(c, pv)?.push ?? pv?.push)} tip={{ title: `Push in your cage: ${c.push}`, line: pushLine(c) }} />
+      {over !== undefined && <Count glyph="leftOver" chip tone="warn" n="×2" size={14} attrs={{ "data-left-over": String(over.uid) }} tip={tipOf(over.name, { title: MARKS.leftOver.name, line: MARKS.leftOver.tip })} />}
       {askedOfBars(c, pv).map((a) => (
         <Count key={a.key} glyph="bars" chip tone={a.met ? "plain" : "warn"} n={a.words} size={14} attrs={{ "data-asked": a.key, "data-met": String(a.met) }} tip={a.tip} />
       ))}
@@ -339,6 +342,31 @@ function frightStands(x: CageThing): string {
   return `Fright ${x.fright} of ${x.nerve}. ${says("fright")}`;
 }
 
+/**
+ * The things in the cage as they pair off (A Cell for Two), drawn over its bars: a heart between two, and by the one left
+ * over half a heart in the room beside it, whole while a card is held that would send somebody in to it.
+ */
+export function CagePairs(props: { readonly cage: Pick<CageView, "pairs">; readonly preview: PlayPreview | null; readonly rect: Rect; readonly things: readonly { readonly uid: number; readonly box: Rect }[] }) {
+  const size = Math.round(Math.min(30, Math.max(14, props.rect.h * 0.2)));
+  return (props.cage.pairs ?? []).flatMap(({ of, over }) => {
+    const boxes = of.flatMap((uid) => props.things.filter((t) => t.uid === uid).map((t) => t.box));
+    if (boxes.length !== of.length) return [];
+    const last = boxes.at(-1)!;
+    const x = over === true ? last.x + last.w + (last.w * SEAT) / 2 : (Math.min(...boxes.map((b) => b.x)) + Math.max(...boxes.map((b) => b.x + b.w))) / 2;
+    const after = props.preview?.things[String(of[0]!)]?.pair?.id;
+    const glyph = MARK_GLYPH[after ?? (over === true ? "leftOver" : "paired")];
+    return [
+      <span key={of.join()} aria-hidden="true" data-pair={of.join()} {...(over === true ? { "data-over": "" } : {})} style={{ position: "absolute", left: x - size / 2, top: last.y + last.h * 0.55 - size / 2, pointerEvents: "none", zIndex: 2 }}>
+        <Glyph name={glyph} size={size} />
+      </span>,
+    ];
+  });
+}
+
+/** Why a push is what it is in a run whose heads pair off in the cage (rules.ts `pairOf`): of a thing in there, or of one that would be the next in. */
+const pairSays = (x: CageThing): string =>
+  x.pair === undefined ? "" : x.inCage ? ` ${MARKS[x.pair].tip}` : x.pair === "paired" ? " It will be one of a pair, so it pushes only its panic." : " It will be the one left over, so it pushes twice as hard.";
+
 /** A thing's push, said for its class mark's hover: what it pushes with, and why. The class's own word stays off (B5.22). */
 export function pushOfLine(x: CageThing): string {
   const past = x.pushed ?? [];
@@ -349,7 +377,7 @@ export function pushOfLine(x: CageThing): string {
   const less = past.flatMap((p) => (p.n >= 0 ? [] : [` ${p.by} takes ${-p.n} off.`])).join("");
   // A halved push (There, There, a Little Bear's hug) is no sum of its own and its panic, so it says the half alone.
   const half = x.marks.find((m) => m.id === "halved");
-  const why = half !== undefined ? ` ${half.tip}` : parts.length > 1 || less !== "" ? ` That is ${andList(parts)}.${less}` : "";
+  const why = x.pair !== undefined ? pairSays(x) : half !== undefined ? ` ${half.tip}` : parts.length > 1 || less !== "" ? ` That is ${andList(parts)}.${less}` : "";
   const where = x.inCage ? `In your cage it pushes on the bars with ${x.push}.${why}` : `Once it is in your cage, it will push on the bars with ${x.push}.${why}`;
   // The chip's picture is its class's mark, said by name. Regression (G2 r1 p1, the first-timer, 2026-12-17): moths wore
   // a box, the guards a box with an eye, the Eyes a third mark, and nothing on the fight page said what the marks were.
@@ -394,8 +422,8 @@ export function aimSays(turn: CageTurn | null, pv: PlayPreview | null, uid: numb
   return { misses: signs.some((s) => s.kind === "misses" && here(s)), line: signLines(turn, signs, card) };
 }
 
-/** The number a mark's chip draws: its count, for a mark that has one (Spooked, who waits behind the Doorman's doors, what his cards can still take this turn), and the half of a push There, There halved. */
-export const markN = (m: CageThing["marks"][number]): number | string | null => (m.id === "halved" ? "½" : (m.n ?? null));
+/** The number a mark's chip draws: its count, for a mark that has one (Spooked, who waits behind the Doorman's doors, what his cards can still take this turn), the half of a push There, There halved, and the double of one left over. */
+export const markN = (m: CageThing["marks"][number]): number | string | null => (m.id === "halved" ? "½" : m.id === "leftOver" ? "×2" : (m.n ?? null));
 
 /** The words of a card's own mark on a thing: its name with its count, and what it does to that thing now. */
 export const familyWords = (m: FamilyMark): TipWords => ({ title: `${m.name} ${m.n}`, line: m.tip });
@@ -691,8 +719,8 @@ export function ThingLine(props: ThingLineProps) {
         {x.inCage && <Count glyph="cage" tone="his" size={chipSize} n={null} attrs={{ "data-line-in-cage": fig }} tip={tipOf(x.name, IN_CAGE_TIP)} />}
         <Count glyph={CLASS_GLYPH[x.cls]} name="Push" chip size={chipSize} n={x.push} field={VALUE.thingPush(fig)} ghost={ghostOf(x.push, pv?.push)} attrs={CLEAR} tip={{ title: `Push: ${x.push}`, line: pushOfLine(x) }} />
         {x.out > 0 && <Count glyph="cornered" chip size={chipSize} n={x.out} field={VALUE.out(fig)} attrs={{ "data-status-of": fig, "data-status": CORNERED }} tip={tipOf(x.name, { title: "Cornered", line: corneredLine(x.out) })} />}
-        {plateMarks(x).map((m) => (
-          <Count key={m.id} glyph={MARK_GLYPH[m.id]} chip size={chipSize} n={markN(m)} ghost={m.id === "spooked" ? ghostOf(m.n ?? 1, pv?.marks?.[m.id]) : null} attrs={{ "data-mark": m.id, "data-mark-of": fig }} tip={tipOf(x.name, { title: m.name, line: m.tip })} />
+        {plateMarks(x, pv ?? null).map((m) => (
+          <Count key={m.id} glyph={MARK_GLYPH[m.id]} chip {...(m.id === "leftOver" ? { tone: "warn" as const } : {})} size={chipSize} n={markN(m)} ghost={m.id === "spooked" ? ghostOf(m.n ?? 1, pv?.marks?.[m.id]) : null} attrs={{ "data-mark": m.id, "data-mark-of": fig }} tip={tipOf(x.name, { title: m.name, line: m.tip })} />
         ))}
         {familyShown(x, pv).map((m) => (
           <Count key={m.id} glyph={FAMILY_GLYPH[m.id]} chip size={chipSize} n={m.n} ghost={m.ghost} attrs={{ "data-mark": m.id, "data-mark-of": fig, ...(m.n === null ? { "data-preview": "" } : {}) }} tip={tipOf(x.name, m.tip)} />

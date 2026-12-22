@@ -147,6 +147,7 @@ const UNDER = {
   "same-again-porridge": ["surprise", "put_up_bars", "duck", "hello", "bump", "steel_bars"],
   "back-to-front-earmuffs": ["surprise", "put_up_bars", "duck", "hello", "jump_scare"],
   "one-more-crisp": ["surprise", "put_up_bars", "duck", "hello"],
+  "a-cell-for-two": ["surprise", "put_up_bars", "duck", "hello"],
 } as const satisfies Readonly<Record<string, readonly KindKey[]>>;
 
 describe("a turn under a deal (2026-12-22)", () => {
