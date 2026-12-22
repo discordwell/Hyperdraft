@@ -32,7 +32,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 with contextlib.redirect_stdout(io.StringIO()):
     from src.ai.core.seeds import bot_rng, seed_for
     from src.ai.pokemon import registry
-    from src.ai.pokemon.bot import EFFORTS, Bot
+    from src.ai.pokemon import think
+    from src.ai.pokemon.bot import EFFORTS, Bot, Thinker
+    from src.ai.pokemon.policy import Policy, kept
     from src.ai.pokemon.port import PORT, SEATS
     from src.ai.pokemon.value import Value
     from src.cards.pokemon.printed import decks as D
@@ -49,8 +51,12 @@ def maker(spec: str) -> Any:
         if k == "weights":
             value = Value(json.loads(Path(v).read_text()))
         else:
-            changed[k] = type(getattr(EFFORTS[level], k))(float(v))
-    effort = dataclasses.replace(EFFORTS[level], **changed)
+            changed[k] = v
+    if level == "think":
+        policy = Policy(kept(Path(changed.pop("policy")))) if "policy" in changed else Policy()
+        effort = think.Effort(**{"wide": 8, "deals": 24, "ahead": 2, **{k: float(v) if k in ("sure", "doubt") else int(v) for k, v in changed.items()}})
+        return lambda seed: lambda seat: Thinker(seat, level, bot_rng(seed), value, effort, policy)
+    effort = dataclasses.replace(EFFORTS[level], **{k: int(v) for k, v in changed.items()})
     return lambda seed: lambda seat: Bot(seat, level, bot_rng(seed), value, effort)
 
 

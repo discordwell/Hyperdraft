@@ -78,6 +78,9 @@ class Card:
     artist: str = ""
     n: int = 0  # its place in the card list: one number for each name
 
+    def ability_named(self, *names: str) -> bool:
+        return self.ability is not None and self.ability.name in names
+
 
 class Mon:
     """A Pokémon in play: its cards from the Basic up, what is attached, and what has been done to it."""

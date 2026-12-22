@@ -109,10 +109,26 @@ FACTS = Facts()
 F = FACTS.of
 
 
+# A card whose attacks do what they print and nothing else: by its number, their costs and damage.
+FLAT: list[Optional[tuple[tuple[str, int], ...]]] = [None] * (max(BY_NUMBER) + 1)
+for _card in BY_NUMBER.values():
+    if _card.kind == POKEMON and not any(a.most or a.amount for a in _card.attacks) and not _card.ability_named(
+            "Festival Lead", "Seasoned Skill") and "tera" not in _card.tags:
+        FLAT[_card.n] = tuple((a.cost, a.damage) for a in _card.attacks)
+
+
+@lru_cache(maxsize=None)
+def flat_damage(n: int, have: str, spare: int) -> int:
+    return max((damage for cost, damage in FLAT[n] or () if lack(have, cost) <= spare), default=0)
+
+
 def damage_now(g: Game, me: int, m: Mon, target: Mon, have: str, spare: int) -> int:
     """The most ``m`` could do to ``target`` were it Active, with ``spare`` more Energy of any kind."""
     best = 0
-    card = g.face(m)
+    card = g.cards[m.cards[-1]]
+    if not m.marks and FLAT[card.n] is not None:
+        best = flat_damage(card.n, have, spare)
+        return _through(g, me, m, card, target, best) if best else 0
     attacks = card.attacks
     off = spare + (1 if m.tool and g.tool(m) == "Sparkling Crystal" and "tera" in card.tags else 0)
     for a in attacks:

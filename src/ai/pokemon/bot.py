@@ -13,6 +13,8 @@ from src.ai.core.fork import worlds_for_seat
 from src.ai.core.port import Action, Decision, GamePort
 from src.ai.core.seeds import bot_rng
 from src.ai.pokemon.port import PORT, SEATS, Move
+from src.ai.pokemon import think
+from src.ai.pokemon.policy import Policy
 from src.ai.pokemon.search import Effort, look, options
 from src.ai.pokemon.value import Value
 from src.engine.pokemon_core import Game
@@ -103,3 +105,23 @@ class Bot:
 def make(level: str) -> Callable[[int, str], Any]:
     """The registry's maker of bots of this level."""
     return lambda seed, deck: lambda seat: Bot(seat, level, bot_rng(seed))
+
+
+class Thinker(Bot):
+    """The bot that plays its moves on."""
+
+    def __init__(self, seat: str, level: str, rng: random.Random, value: Any = None, effort: Any = None, policy: Any = None):
+        super().__init__(seat, level, rng, value, effort)
+        self.policy = policy or Policy()
+
+    def move(self, game: Game) -> Move:
+        self.tried = []
+        moves = options(game)
+        if len(moves) == 1:
+            return moves[0]
+        if not self.budget.deals:
+            return self.policy.best(game, self.me, moves)
+        tried, plays = think.weigh(game, self.me, self.policy, self.value, self.budget, self.rng)
+        self.nodes += plays
+        self.tried = tried if plays else []
+        return tried[0].move
