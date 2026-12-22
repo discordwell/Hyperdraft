@@ -69,6 +69,18 @@ export function withOrder(d: FallPayload, follower: number, o: OrderChoice): Fal
   return { ...d, orders: byFollower([...d.orders.filter((x) => x.follower !== follower), { follower, ...o }]) };
 }
 
+/**
+ * The order a follower takes put at a place: the attack zone, the seabed, a strike's lane, and the rest. One that can
+ * strike or eat and still guard (a Grouper, once she plays a trick) keeps the one it had when it is given the other; put
+ * behind Maren or down in the hand it does that alone.
+ */
+export function putAt(t: Pick<TurnView, "draft" | "choices">, follower: number, place: OrderChoice): OrderChoice {
+  const now = orderOf(t.draft, follower);
+  const acts = (o: OrderChoice): boolean => o.kind === "s" || o.kind === "e";
+  const both: OrderChoice | null = place.kind === "g" && acts(now) ? { kind: now.kind, guards: place.guards! } : acts(place) && place.guards === undefined && now.guards !== undefined ? { kind: place.kind, guards: now.guards } : null;
+  return both !== null && (t.choices[follower] ?? []).some((w) => w.key !== null && sameOrder(w.order, both)) ? both : place;
+}
+
 /** The module's refusal of a draft on the fight `es` reads, in its words, or null when it takes it. */
 export const problemIn = (es: EncSim, d: FallPayload): string | null => payloadsOf(es.game).problem(es, payloadText(d));
 
