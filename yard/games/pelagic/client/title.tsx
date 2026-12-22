@@ -14,7 +14,9 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { Colour } from "../mechanics/types.ts";
 import type { Room, Scene } from "../skin/title.ts";
 import { p } from "../skin/palette.ts";
+import { drawing } from "./flat.tsx";
 import type { Shape } from "./shape.tsx";
+import { ART } from "./shape.tsx";
 
 // ---- the name ------------------------------------------------------------------------------------------------------------
 
@@ -107,10 +109,11 @@ export function Title(props: ViewProps<Shape>) {
   // She comes in the browser alone: the page is also drawn in Node, before the script (packages/shell/node/early.ts).
   const [browser, setBrowser] = useState(false);
   useEffect(() => setBrowser(true), []);
+  const still = levelOf(useSnap().shell.settings.motion) === "off";
   return (
     <>
       <style>{DRESS}</style>
-      {browser && <Maren box={box} near={near} />}
+      {browser && <Maren key={String(still)} still={still} box={box} near={near} />}
       <div data-title-words={box.form ?? "desk"} onPointerOver={onNewRun} onPointerLeave={gone} onFocus={onNewRun} onBlur={gone} style={{ position: "absolute", top: 0, bottom: 0, ...place.words }}>
         <ShellTitle />
       </div>
@@ -118,14 +121,15 @@ export function Title(props: ViewProps<Shape>) {
   );
 }
 
-/** Her canvas, over the whole window and under the page. */
-function Maren(props: { readonly box: DesignBox; readonly near: boolean }) {
-  const { box, near } = props;
+/** Her canvas, over the whole window and under the page. One canvas is one life of hers, so a change of `still` is a new one (its key). */
+function Maren(props: { readonly still: boolean; readonly box: DesignBox; readonly near: boolean }) {
+  const { still, box, near } = props;
   const store = useStore();
-  const still = levelOf(useSnap().shell.settings.motion) === "off";
   const view = useViewport();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [scene, setScene] = useState<{ readonly it: Scene; readonly since: number } | null>(null);
+  /** A browser that cannot draw her alive shows the flat drawing the game has of her. */
+  const [flat, setFlat] = useState(false);
 
   useEffect(() => {
     const c = canvas.current!;
@@ -135,11 +139,13 @@ function Maren(props: { readonly box: DesignBox; readonly near: boolean }) {
       if (!on) return;
       made = meet(c, still);
       setScene({ it: made, since: store.clock.now() });
-    }).catch((error: unknown) => console.warn("Maren did not come to the title", error));
+    }).catch((error: unknown) => {
+      console.warn("Maren did not come alive on the title", error);
+      if (on) setFlat(true);
+    });
     return () => {
       on = false;
       made?.destroy();
-      setScene(null);
     };
   }, [still, store]);
 
@@ -198,5 +204,10 @@ function Maren(props: { readonly box: DesignBox; readonly near: boolean }) {
     scene.it.draw(0);
   }, [near, scene, still, view, box]);
 
+  if (flat) {
+    const size = { w: room.h * room.tall, h: room.h * room.tall };
+    const src = `data:image/svg+xml,${encodeURIComponent(drawing(ART.hero)(size))}`;
+    return createPortal(<img data-maren="here" alt="" src={src} style={{ inset: "auto", left: room.x * room.w - size.w / 2, top: (room.h - size.h) / 2, width: size.w, height: size.h }} />, document.body);
+  }
   return createPortal(<canvas ref={canvas} data-maren={scene === null ? "" : "here"} aria-hidden="true" />, document.body);
 }
