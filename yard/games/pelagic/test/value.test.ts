@@ -51,6 +51,13 @@ describe("a position's worth", () => {
     expect(worth({ hand: ["little-fry", "krill"] }, held)).toBeGreaterThan(worth({ hand: ["little-fry", "krill"] }));
   });
 
+  // Regression (2026-12-22): a body with no card of its own to look up, yet one that lies in the hand once it is up, ended the bot's run.
+  it("reads a position where a Mimic Octopus that joined as a fry may rise, as The Night Rise lets it", () => {
+    const w = new Water({ ...BASE, floor: ["fry"], hand: ["mimic-octopus", "night-rise"], sources: ["source-glow", "source-drift", "source-drift", "source-drift", "source-drift", "source-drift", "source-drift", "source-drift"] }, every);
+    w.cast("mimic-octopus", { name: ["fry"] }).cast("night-rise").end([]);
+    expect(Number.isFinite(fallValue(w.es, w.s, 1))).toBe(true);
+  });
+
   it("one that rises is worth more by just what a measure says the bot is to like it, and by nothing in the game itself", () => {
     const after = (likes: number, rises: boolean): number => {
       const w = new Water({ ...BASE, floor: ["snipe-eel", "rockfish"] }, tuned({ likes: { rise: likes } }, every));

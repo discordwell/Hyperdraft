@@ -194,7 +194,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   // planned stays, under the sign of what is not known.
   const key = lifted?.now ?? null;
   const plan = lifted !== null && (lifted.outcome !== null || key?.won === true) ? lifted : o.plan;
-  const draft = plan?.draft ?? null;
+  // Nobody changes place for a card in the hand: the numbers say what it would do, and her fish wait where she sent them till it is let go.
+  // Regression (2026-12-22): a fish out to strike swam home as the Argonaut was lifted, and the card let go on it fell on open water.
+  const draft = (held?.t === "key" ? o.plan : plan)?.draft ?? null;
   const out = plan?.outcome ?? null;
   const after = out?.after ?? null;
   const v = m.view?.encounter ?? null;
