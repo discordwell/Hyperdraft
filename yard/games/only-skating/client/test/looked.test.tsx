@@ -310,16 +310,17 @@ describe("the hand", () => {
   });
 
   // Screen 2: a card picked up marked no target.
-  it.skipIf(AIMING === null)("rings every foe a card picked up can be played on, each saying the press plays it there", () => {
+  it.skipIf(AIMING === null)("rings every foe a card picked up can be played on, each saying a click plays it there", () => {
     const aiming = AIMING!;
-    const s = lay(fightOf(fight("a1-first-boots"), [...STARTER, aiming]), [aiming, "ollie", "brace", "brace", "boneless"], []);
+    // An Ollie in the line first: a card that lands the line on its foe wants one.
+    const s = lay(fightOf(fight("a1-first-boots"), [...STARTER, aiming]), [aiming, "ollie", "brace", "brace", "boneless"], ["ollie"]);
     const store = storeOf(s);
     const m = store.getSnapshot().model;
     const uid = handUid(game, s, aiming);
     const markup = view(store, Fight, { ...m, aim: uid });
     const rung = tagsWith(markup, "data-plate-of").filter((t) => t.tag.includes(`outline:${AIMED_LOOK.outline}`));
     expect(rung.length).toBe(3);
-    expect(unescape(markup)).toContain("Press to play ");
+    expect(unescape(markup)).toContain("Click to play ");
     expect(tagsWith(view(store, Fight, m), "data-plate-of").filter((t) => t.tag.includes(`outline:${AIMED_LOOK.outline}`))).toEqual([]);
   });
 });
