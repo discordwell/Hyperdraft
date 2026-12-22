@@ -52,7 +52,7 @@ export function stepSize(def: StepDef): number | null {
 }
 
 export function trackBeats(progress: CaseProgress): TrackBeat[] {
-  return progress.beats.map((b) => ({ steps: b.steps.map((s): TrackStep => ({ key: s.key, placed: s.placed, size: stepSize(s.def), filled: s.filled })) }));
+  return progress.beats.map((b) => ({ steps: b.steps.map((s): TrackStep => ({ key: s.key, placed: s.placed, size: stepSize(s.def), filled: s.filled, ...(s.lost === true ? { lost: true as const } : {}) })) }));
 }
 
 export function meterView(progress: CaseProgress): number | null {
@@ -96,7 +96,7 @@ export function projectView(state: GameState): View {
 // The fold works on a mutable copy.
 
 type MEnemy = { uid: EnemyUid; hp: number; block: number; statuses: Statuses };
-type MStep = { key: StepKey; placed: number; size: number | null; filled: boolean };
+type MStep = { key: StepKey; placed: number; size: number | null; filled: boolean; lost?: true };
 type MEnc = {
   turn: number;
   energy: number;
@@ -267,7 +267,14 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
       return;
     case "arrived":
       // Rule 54: the right end of the row.
-      if (enc !== null) enc.enemies.splice(ev.at ?? enc.enemies.length, 0, { uid: ev.enemy, hp: ev.hp, block: 0, statuses: noStatuses(table) });
+      if (enc !== null) {
+        enc.enemies.splice(ev.at ?? enc.enemies.length, 0, { uid: ev.enemy, hp: ev.hp, block: 0, statuses: noStatuses(table) });
+        if (ev.was !== undefined) {
+          const caged = (enc.caged ?? []).filter((uid) => uid !== ev.was);
+          if (caged.length === 0) delete enc.caged;
+          else enc.caged = caged;
+        }
+      }
       return;
     case "defeated":
       if (enc !== null) {
@@ -300,6 +307,7 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
       if (enc !== null && !ev.optional) {
         const s = stepOf(enc, ev.step);
         if (s !== undefined) s.filled = true;
+        if (s !== undefined && ev.lost === true) s.lost = true;
       }
       return;
     case "rewritten":

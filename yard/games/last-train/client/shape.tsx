@@ -385,7 +385,7 @@ export const VALUE = {
 
 /**
  * The glyphs the client draws (glyphs.tsx gives every one; no part draws a name not here). The shell's plates draw a
- * status by its id, so the game's status ids are here too (Strength is `grit`, content/foes.ts).
+ * status by its id, so the game's status ids are here too (Strength is `grit`, Flagged `exposed`, content/foes.ts).
  */
 export const GLYPHS = [
   // the run bar and the piles
@@ -393,7 +393,7 @@ export const GLYPHS = [
   // the train's counts and acts
   "heat", "drag", "cinder", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
-  "hit", "car-hit", "guard", "grit", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
+  "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
   // the turn as it is laid out (ahead.tsx)
   "falls", "aim",
   // the chart
