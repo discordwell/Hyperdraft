@@ -251,6 +251,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (spinsCounted(es, s, bar) > 2) stood(es, s, "pastTwo");
   if (s.grip > 0) stood(es, s, "gripTimes");
   if (bar.flip > 0) stood(es, s, "flipTimes");
+  if (es.enc.piles.hand.length > 0) stood(es, s, "handTimes");
+  stood(es, s, "styleTimes");
   emitLanded(es, s, foe, bar, mid === undefined ? undefined : { all: mid.all, landing: landingOf(es, s, foe) });
   if (before !== null && holds8x4(bar)) s.doubled = true;
   const landing: Landing = mid?.all === true ? dealAll(es, s) : deal(es, s, foe);

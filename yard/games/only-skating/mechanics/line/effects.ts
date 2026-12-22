@@ -167,6 +167,7 @@ export const COUNTS: Readonly<Record<CountKey, CountRow>> = {
   moreFoes: { said: "for each foe past the first", scale: "foes standing past the first", usual: 0.8, terms: [], read: (at) => Math.max(0, foesStanding(at.es) - 1) },
   foesHit: { said: "for each foe it hits", scale: "foes a landing hits", usual: 1.8, terms: ["land"], read: (at) => at.hits.n },
   felled: { said: "the health it started with", noun: true, scale: "health the foe it fells started with", usual: 40, terms: [], read: (at) => at.lost },
+  linePoints: { said: "the points in your line", noun: true, scale: "points in the line", usual: 30, terms: ["line"], read: (at) => at.s.trickPoints + at.s.plainPoints },
   coming: { said: "what is coming at you this turn", noun: true, scale: "what is coming at her this turn", usual: 10, terms: [], read: (at) => comingAt(at.es, at.by) },
 };
 
@@ -472,7 +473,8 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       return true;
     },
     say: (n, by) => `every foe loses ${figure(n)} health${by}`,
-    of: (what) => (what === COUNTS.felled.said ? `the others lose ${what}` : `every foe loses ${what} health`),
+    // "Every foe loses that much health", "every foe loses health equal to half the points in your line".
+    of: (what) => (what === COUNTS.felled.said ? `the others lose ${what}` : what.endsWith(THAT_MUCH) ? `every foe loses ${what} health` : `every foe loses health equal to ${what}`),
     theirs: true,
     worth: (n) => 2 * n,
     terms: [],
@@ -551,7 +553,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       if (at.foe !== null) return !at.s.flinch.includes(at.foe) && at.s.flinch.push(at.foe) > 0;
       return [...at.es.enc.enemies].filter((e) => hesitate(at.es, e.uid)).length > 0;
     },
-    say: (_n, _by, _d, on) => (on === "hit" ? "it loses its next turn" : "the foes lose their turn"),
+    say: (_n, _by, _d, on) => (on === "hit" ? "it loses its next turn" : "make every foe lose its turn"),
     worth: (_n, p) => 14 * p.block,
     terms: [],
   },
@@ -572,6 +574,16 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     worth: (n, p) => 4 * n * LANDS_FOR * p.point,
     terms: [],
     reads: ["flip"],
+  }),
+  handTimes: isSo({
+    say: (n) => `each card left in hand adds ${figure(n)} to the multiplier`,
+    worth: (n, p) => 2.5 * n * LANDS_FOR * p.point,
+    terms: [],
+  }),
+  styleTimes: isSo({
+    say: (n) => `each Style in play adds ${figure(n)} to the multiplier`,
+    worth: (n, p) => 2 * n * LANDS_FOR * p.point,
+    terms: [],
   }),
   allSpin: isSo({
     say: () => "everything on the bar counts as a spin",
@@ -929,11 +941,13 @@ export const twoToned = (es: EncSim, bar: BarRead): boolean => holds(es, "two_to
 
 /** What cards in the line and in play, and her parts, add to the multiplier with this bar, each as its own part of the sum (`bar.ts` `timesParts`). */
 export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number): readonly TimesPart[] {
+  // What the cards themselves add: what they have put on it, and what they count as it stands.
+  const cards = s.mult + standing(es, s, "handTimes") * es.enc.piles.hand.length + standing(es, s, "styleTimes") * es.enc.piles.habits.length;
   const more: readonly TimesPart[] = [
     { what: "spin", n: spins, adds: standing(es, s, "pastTwo") * Math.max(0, spins - 2) },
     { what: "grip", n: s.grip, adds: standing(es, s, "gripTimes") * s.grip },
     { what: "flips", n: bar.flip, adds: standing(es, s, "flipTimes") * bar.flip },
-    { what: "cards", n: s.mult, adds: s.mult },
+    { what: "cards", n: cards, adds: cards },
     // Two-Tone Deck's goes with what the kinds add for anybody.
     { what: "kinds", n: 2, adds: twoToned(es, bar) ? lineTuning(es.game).parts.twoTone : 0 },
   ];

@@ -35,7 +35,7 @@ export const either = (...of: readonly Reads[]): Reads => (c) => of.some((is) =>
 
 export const falls = says({ acts: ["wipe", "softFall"], on: ["wipeOut"] });
 export const spendsCoin = either(paidIn("coin"), says({ acts: ["coin"], on: ["paid"] }));
-export const holdsHand = either(paidIn("hand"), says({ counts: ["inHand"] }));
+export const holdsHand = either(paidIn("hand"), says({ counts: ["inHand"], acts: ["handTimes"] }));
 export const landsAgain = says({ acts: ["land", "landAll"], counts: ["landings"] });
 export const burnsBar = says({ acts: ["clear", "shave"], on: ["shed"] });
 export const fightsCrowds = either((c) => c.calls === true, says({ acts: ["flinch"], counts: ["foes", "moreFoes", "foesHit", "coming", "felled"] }));
