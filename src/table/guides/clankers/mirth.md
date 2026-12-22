@@ -32,7 +32,7 @@ Quickforge Drudge first, then the others: they attack the turn they are built.
 
 ## Against each deck
 
-Forge races you with one tall robot. Send everything but one body, and take the last points with Joybomb.
+Forge races you with one tall robot. Send everything but one body, and take the last points with Joybomb: one kept from the first hand wins three of five here. Affection Module and Joyful Walker come late.
 
 Ethos sweeps the floor with Subroutine Cascade in the turn it runs three programs: 3 to each robot. Put parts on some of yours before the others.
 

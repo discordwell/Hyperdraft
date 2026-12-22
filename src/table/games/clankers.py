@@ -7,7 +7,7 @@ import time
 from typing import Any, Optional, Sequence
 
 from src.ai.clankers import registry
-from src.ai.clankers.bot import HARD, QUICKER, QUICKEST, Bot, Level, opened, play_on, tried
+from src.ai.clankers.bot import GUIDE, QUICKER, QUICKEST, Bot, Level, opened, play_on, tried
 from src.ai.clankers.port import HAND, PORT, SEATS, SEND_ALL, ClankersGame
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action
@@ -187,7 +187,7 @@ class Clankers(TableGame):
 
     def lines(self, game: ClankersGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         world = fork_for_seat(game, seat, PORT, random.Random(seed))
-        bot, out = Bot(seat, HARD, random.Random(seed)), []
+        bot, out = Bot(seat, GUIDE, random.Random(seed)), []
         bot.clock = time.monotonic  # it stops looking when Hard would
         for line in bot.lines(world.state, 6):
             then, moves = world.copied(), []

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import math
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Callable, Optional
 
 from src.ai.clankers.port import SEATS, deal_hidden, parse, position
@@ -40,6 +40,7 @@ class Level:
     ahead: int = 4
     trust: float = 2.0  # how many tries the search's own word counts for
     able: bool = False  # the quick player who plays them on: the abler one
+    foe: bool = False  # its opening hand goes by the other side's deck as well
     sure: int = 0  # moves tried in looking for a win this turn, and for the other side's next turn after each plan
 
 
@@ -48,6 +49,7 @@ QUICKER = Level(beam=2, depth=6, ends=3, attacks=2, after=1, reply=True)
 REGULAR = Level(beam=3, depth=5, ends=3, attacks=1, after=1, reply=False, seconds=1.0)
 QUICK = Level(beam=6, depth=7, ends=8, attacks=2, after=2, reply=True)
 HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True, tries=60, seconds=2.5, sure=4500)
+GUIDE = replace(HARD, foe=True)  # what a guest is advised by
 
 JUDGE = learned()
 LOST = -300.0  # a turn after which what stands there already wins for the other side
@@ -319,7 +321,8 @@ class Bot:
         """Keep what does better in an opening hand than the card drawn for it; with no robot to begin with, only what is much
         better. Who does not look at the other side's answer goes by the price alone."""
         cards = C.in_hand(s, self.me)
-        keep = [self.judge.keep[c.name] if self.level.reply else 10.0 - 3 * c.cost for _, c in cards]
+        foe = s.seats[1 - self.me].core.ai if self.level.foe else ""
+        keep = [self.judge.kept(c, foe) if self.level.reply else 10.0 - 3 * c.cost for _, c in cards]
         robot = any(c.kind == C.CHASSIS and c.cost <= 3 and n >= 0 for (_, c), n in zip(cards, keep))
         back = [x for (x, _), n in zip(cards, keep) if n < (0 if robot else 5)]
         return ("back under", back[-1]) if back else ("keep",)
@@ -665,15 +668,15 @@ def tried(s: C.State, me: int, moves: list[str], seed: int, last: int, level: Le
 def opened(s: C.State, me: int, moves: list[str], seed: int, last: int, level: Level) -> float:
     """What an opening hand of ``me`` comes to: the one its bot would keep is played on as in ``tried``, and what the judge's
     numbers say between the two is added. They come from thousands of matches played to the end; a few turns do not show it."""
-    judge, w, best = JUDGE, C.clone(s), []
-    while (m := Bot(SEATS[me], HARD, random.Random(seed))._opening(w)) != ("keep",):
+    judge, foe, w, best = JUDGE, s.seats[1 - me].core.ai, C.clone(s), []
+    while (m := Bot(SEATS[me], GUIDE, random.Random(seed))._opening(w)) != ("keep",):
         best.append(" ".join(m))
         C.do(w, m)
 
     def kept(back: list[str]) -> float:
         cards = [c for x, c in C.in_hand(s, me) if f"back under {x}" not in back]
-        robot = any(c.kind == C.CHASSIS and c.cost <= 3 and judge.keep[c.name] >= 0 for c in cards)
-        return sum(judge.keep[c.name] - (0 if robot else 5) for c in cards)
+        robot = any(c.kind == C.CHASSIS and c.cost <= 3 and judge.kept(c, foe) >= 0 for c in cards)
+        return sum(judge.kept(c, foe) - (0 if robot else 5) for c in cards)
 
     here = tried(s, me, [*best, "keep"], seed, last, level)
     return max(0.0, min(1.0, here + (kept(moves) - kept(best)) / 100))
