@@ -15,7 +15,7 @@
 // (bars over push) stands under the cage.
 
 import type { CSSProperties } from "react";
-import type { CardDef, CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import type { ActionId, CardDef, CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -32,7 +32,7 @@ import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
-import { numberWord } from "../mechanics/cage/words.ts";
+import { loudSaid, numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
@@ -41,7 +41,7 @@ import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
 import { sleeps } from "./one-hand.tsx";
 import type { RoomNow } from "./one-hand.tsx";
-import { DOORMAN_READY, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
+import { DOORMAN_READY, keysOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
@@ -838,7 +838,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring));
         const was = dark.get(t.uid);
         const feet = local(s.feet);
         figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false, ...(was === undefined ? {} : { was: thingFigure(was) }) });
@@ -1022,24 +1022,25 @@ function faceDef(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card
 }
 
 /**
- * A card's Loud number at its tier (2.3: shown on the card as a speaker and a number): its cage `loud` operation, or null
- * for a quiet card or one that is never played (Hard's junk). The skin's cost slot draws it.
+ * A card's Loud number at its tier (2.3: shown on the card as a speaker and a number): the one its own words say under
+ * the run's trophies, or null for a quiet card or one that is never played (Hard's junk). The skin's cost slot draws it.
+ * Regression (a first-time player, 2026-12-22): it was the number printed, so under Second Camera an aimed card's horn
+ * said 1 and its words Loud 2.
  */
 export function loudNumber(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): number | null {
-  const face = faceDef(o, c);
-  if (face === null) return null;
-  const n = cageOps(face.effect).find((x) => x.ev === "loud")?.n ?? 0;
-  return Number.isFinite(n) && n > 0 ? n : null;
+  const def = defOf(o, c.card as string);
+  const n = def === null ? null : loudSaid(gameAt(o), def, c.tier, o?.run.relics.map((r) => r.relic as string));
+  return n === null || n <= 0 ? null : n;
 }
 
-/** A card in the hand's Loud as it stands now: the Loud its count makes (Encore's better face), else the number printed. */
+/** A card in the hand's Loud as it stands now, where its words say another number now ("Loud 1 (2 now)"), else the one they print; null for none. */
 export function loudNow(o: BeastObs | null, h: Pick<CardFaceView, "card" | "tier"> & { readonly uid: number }): number | null {
   const effect = faceDef(o, h)?.effect ?? [];
   const made = cageOf(o)?.now?.[String(h.uid)]?.find((a) => {
     const op = effect[a.op];
     return op?.op === "mech" && op.ev === "loud";
   });
-  return made?.n ?? loudNumber(o, h);
+  return made === undefined ? loudNumber(o, h) : made.n > 0 ? made.n : null;
 }
 
 /**
@@ -1422,7 +1423,7 @@ export function statusChips(s: Statuses): StatusChip[] {
  */
 export function countedWhy(enemy: string | undefined, g: Game = game): string | null {
   const data = enemy === undefined ? null : thingDataOf(g, enemy);
-  if ((data?.counts ?? 0) > 0) return `Each move it makes or loses adds ${data!.counts}.`;
+  if ((data?.counts ?? 0) > 0) return `Each move it makes or loses adds ${data!.counts}.${data!.ring === undefined ? "" : ` Each key it turns adds ${data!.ring} more than the key before.`}`;
   return enemy === undefined ? null : (FOES[keyOf(enemy)]?.raises ?? null);
 }
 
@@ -1559,11 +1560,12 @@ function intentSays(e: Parameters<typeof intentOf>[0], caught: boolean, g: Game,
 /**
  * A kind of thing's moves in order, for its hover (G2's standing affordance: "Every enemy's hover shows its pattern"), in
  * the words its wiki page has (`foeOrder`). The intent over its head says which comes next, and the hover opens with what
- * the thing asks, so a move its own rule puts in is named here and not said twice. Null for a kind the game lacks.
+ * the thing asks, so a move its own rule puts in is named here and not said twice. `next`: the move it makes next, so that
+ * only what this fight has it open with is said. Null for a kind the game lacks.
  */
-export function movesLine(enemy: string, g: Game = game): string | null {
+export function movesLine(enemy: string, g: Game = game, next: ActionId | null = null): string | null {
   const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
-  return def === undefined ? null : asWho(def.name, foeOrder(g, def, ON_LAST_TURN, true));
+  return def === undefined ? null : asWho(def.name, foeOrder(g, def, ON_LAST_TURN, true, next));
 }
 
 /**
