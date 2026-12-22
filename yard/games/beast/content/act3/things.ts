@@ -150,9 +150,10 @@ export const ALL_ONE = 75;
 const DOORMAN_PARTS = 3;
 /**
  * The Doorman checks the bag (2026-12-22, mechanics/cage/bag.ts): the cards he lets in free. His
- * hits are 3 lower than they were, so a deck of 33, what the drawing player brings on Hard, meets the hits it met before.
+ * hits are 3 lower than they were, so a deck of 28, the median the strongest player brings on Hard (60 boards, 26 to 33),
+ * meets the hits it met before.
  */
-export const FREE_CARDS = 30;
+export const FREE_CARDS = 25;
 /** The first in his line comes in, while fewer than three things are out (the row a fight's screen lays). */
 const LETS_IN: Move["cage"] = { ev: "open", n: 3 };
 const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 2, 3);
