@@ -18,12 +18,13 @@ import { cuesOf, introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
+import { startState } from "../content/starts.ts";
 import { payloadOf } from "../mechanics/train/payload.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { CREDITS } from "./credits.ts";
-import { seamOf } from "./engine.tsx";
+import { engine, seamOf } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { BerthSet, Lay, LtEvent, LtObs, LtState, Shape, Won } from "./shape.tsx";
 import { berthSetBy, pickedBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
@@ -577,6 +578,14 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   // screen; G1 r2, LN221, LN222).
   const ties = fightUntil(variant, "a3_ties", (x) => coupled(x) >= (trainOf(x)?.flatcars ?? Number.POSITIVE_INFINITY));
   if (ties !== null) push("fight-a3-coupled", lt(own(ties)));
+  // The Slag Run (content starts.ts): its first turn, four carriages coupled and two foes to choose between; and the
+  // first of its turns whose lays keep a card for the next one (ahead.tsx `NextTurn`).
+  push("fight-slag", lt(startState(g, "slag", seed(2))));
+  for (let t: GameState | undefined = withHealth(startState(g, "slag", seed(2)), TOUGH, TOUGH), i = 0; i < 12 && t !== undefined && fightOn(t) !== null && !has("fight-next-turn"); i++) {
+    const laid = lt(own(t), laysFor(g, t, 3));
+    if ((engine.observe(laid).fight?.end?.next.draw ?? 0) > 0) push("fight-next-turn", laid);
+    t = policyStep(g, t, 3)?.s;
+  }
 
   // Every case of the pack, by act: its first turn, entered in its own act. Its staging (page.ts STAGING_TAG): the
   // turn's first blow, held where it lands (MOMENT_TAG), at each motion level; a frame at rest shows nobody acting.
