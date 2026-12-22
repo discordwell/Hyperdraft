@@ -558,7 +558,7 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   if (f.counts.length > 0) marks.push(countWords(f.counts));
   if (f.tapped) marks.push("tapped");
   else if (f.isNew && !f.ready) marks.push("new: can guard, not strike, eat or act");
-  if (f.act !== null) marks.push(f.act.can ? "can act" : "cannot act now");
+  if (f.act !== null && (f.act.can || f.ready)) marks.push(f.act.can ? "can act" : "cannot act now");
   if (f.order !== null && f.order !== "w") marks.push(`${ORDER_WORD[f.order]}${f.guards === null ? "" : `${f.order === "g" ? "" : " and guards"} ${strikes.find((x) => x.ref === f.guards)?.says ?? "a strike"}`}`);
   return [
     `  ${f.name} ${f.id}, ${bodyWord(f.plate)}${marks.length === 0 ? "" : ` (${marks.join("; ")})`}${f.text === "" ? "" : `: ${f.text}`}`,

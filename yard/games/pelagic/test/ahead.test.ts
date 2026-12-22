@@ -6,10 +6,9 @@ import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { legalActions, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { NAMED_KEEPSAKES } from "../content/keepsakes.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { ahead } from "../mechanics/fall/ahead.ts";
-import { cardOf, idOf } from "../mechanics/fall/data.ts";
+import { cardOf } from "../mechanics/fall/data.ts";
 import { endAhead, fallView } from "../mechanics/fall/observe.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { Told, ToldOf } from "../mechanics/types.ts";
@@ -97,7 +96,7 @@ describe("what an action is said to do", () => {
     const g = withHunt(game, { turns: [[strike(4)], [strike(6), strike(6)]], kin, comes: { 1: ["squid", "crab", "squid", "crab"] } });
     // Six with words that hear what the others do, two of them carrying guests; keepsakes that hear it too; a hand of ten.
     const floor = ["king_crab", "sea_lily", "herring_ball", "lanternfish", "vent_skate", "grouper"].map((key) => ({ key, power: 3, toughness: 4 }));
-    const s = stage(g, { fall: 12, floor, hp: 80, deck: KEYS.filter((_, i) => i % 4 === 0), keepsakes: Object.keys(NAMED_KEEPSAKES).filter((_, i) => i % 5 === 0).map(idOf) });
+    const s = stage(g, { fall: 12, floor, hp: 80, deck: KEYS.filter((_, i) => i % 4 === 0), keepsakes: Object.keys(game.content.relics).filter((_, i) => i % 5 === 0) });
     const f = fallIn(g, s);
     for (const [i, id] of [[0, 90], [2, 91]] as const) f.followers[i]!.guests.push({ ...structuredClone(f.followers[i]!), id, key: "remora", power: 1, toughness: 1, guests: [] });
     f.mana.any = 9;
