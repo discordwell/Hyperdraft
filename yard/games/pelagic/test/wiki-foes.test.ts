@@ -90,7 +90,7 @@ describe("a hunter's page", () => {
       }
       w.s.followers = fry;
       w.end([["fry", "g>h2"]]);
-      const through = frenzy.includes("every strike of its has Through") || heavy[2] !== undefined;
+      const through = frenzy.includes("all its strikes have Through") || heavy[2] !== undefined;
       expect([key, w.hurt]).toEqual([key, told(key, from) - (through ? 2 : Number(heavy[1]))]);
     }
   });
@@ -131,6 +131,31 @@ describe("a hunter's page", () => {
 });
 
 describe("a kin's page", () => {
+  /** The moves a kin's page gives it, from the turn it comes. */
+  const roundOf = (id: string): string[] => {
+    const [round] = enemyParts(id).find((p) => p.title === "Turn by turn")!.lines;
+    return [...round!.matchAll(/\bit (strike|wait|eat)s?|^It (strike)s/gi)].map(([, a, b]) => (a ?? b)!);
+  };
+
+  it("gives what it does each turn from the one it comes, with nothing to eat", () => {
+    for (const { key } of FIGHTS) {
+      const w = new Water({ hunt: key, first: "set" });
+      const came = new Map<number, number>();
+      for (let turn = 1; turn <= 8; turn++) {
+        w.s.fall = 0;
+        for (const e of w.es.enc.enemies.filter((x) => !x.enemy.startsWith("hunter"))) {
+          // What is there on turn 1 waits, and begins on turn 2.
+          if (!came.has(e.uid)) came.set(e.uid, Math.max(turn, 2));
+          const round = roundOf(e.enemy).filter((m) => m !== "eat");
+          const says = turn === 1 ? "wait" : round[(turn - came.get(e.uid)!) % round.length];
+          expect([key, turn, e.enemy, e.intent?.action]).toEqual([key, turn, e.enemy, says]);
+        }
+        w.state.run.hp = w.state.run.maxHp;
+        w.end();
+      }
+    }
+  });
+
   it("of one that always strikes says it blocks before its first strike alone", () => {
     expect(enemyParts("kin_drawn_1").flatMap((p) => p.lines).join(" ")).toContain("after its first strike it never blocks");
     const first = new Water({ floor: ["fry"], kin: ["kin-drawn-1"] }).end([["fry", "s"]]);

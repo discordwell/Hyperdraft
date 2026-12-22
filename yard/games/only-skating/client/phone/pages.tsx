@@ -121,7 +121,7 @@ function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }
   const h = props.box.size.h - PHONE.bar - 2 * PHONE.edge;
   // Walk on stands at the column's foot, out of the list that scrolls, so it is in sight on every phone (T7 r6,
   // looker-screen 3: it stood below the fold on every page that offered it, under the gods' line and one gift).
-  const walk = offer.length === 0 ? null : offerParts(offer, o.gods.arm).walk;
+  const walk = offer.length === 0 ? null : offerParts(offer).walk;
   const rect = { x: 0, y: 0, w, h: walk === null ? h : h - PHONE.tap - PHONE.edge };
   const gifts = { offer, gods: o.gods, act: o.run.act, deck: deckTricks(o), rect };
   const column = (look: (key: string) => void) => (
@@ -448,7 +448,7 @@ function PhoneReward(props: Props) {
   const partW = across ? relicW : Math.min(relicW, Math.round(Math.max(PART_LEAST, tile) / PART_PICTURE));
   return (
     <Page {...props} region="reward" behind={home ? <HomeBehind {...props} /> : <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
-      {won && <FightWon coin={m.won!} cut={m.cut ?? null} boss={m.beaten ?? null} phone />}
+      {won && <FightWon coin={m.won!} boss={m.beaten ?? null} phone />}
       {won && m.told != null && <ToldLine text={m.told} />}
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} all={choice.all === true} phone />}
       {choice?.choice === "card" && <Offered zone={ZONE.reward} size={fewCards({ w: r.w, h: r.h - top }, choice.options.length)} take="Tap to take it into your deck." cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}

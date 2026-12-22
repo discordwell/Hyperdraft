@@ -10,8 +10,7 @@
 // end, so the draw (Night Wheels) and `afterDraw` (the wipe-out's energy, Afterglow's) read it after `turnStart`.
 //
 // The line's own hits (the closing-in hit and what Dead Hang held) are hits on her through core's `dealHit` with the
-// line's source, so Block, the modules' steps and `afterHit` meet them as they meet a foe's: in the session arm Block
-// stops them, in the codex arm they pass it (`lineBeforeBlock`).
+// line's source, so Block, the modules' steps and `afterHit` meet them as they meet a foe's.
 
 import type { CardUid, EncSim, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
 import { addBlock, dealHit, defOf, emitMech, enemyByUid, enemyDef, gainGold, hesitate, toHabits } from "../../../../packages/core/src/index.ts";
@@ -73,15 +72,13 @@ export function payHeld(es: EncSim, s: LineState): void {
 
 /**
  * A ride, from `turnEnd`: what is held landing when Hands no longer lead, the ride's god trick set (one at most, the lead
- * kind's: promise 16), the closing-in hit dealt (Block stops it in the session arm) or held under Dead Hang (promise 14),
+ * kind's: promise 16), the closing-in hit dealt (Block stops it) or held under Dead Hang (promise 14),
  * the count up whatever the line holds (promise 7: an empty turn counts), `rode` set, and the foes' words to a riding line.
  */
 export function rideOn(es: EncSim, s: LineState): void {
   s.rode = true;
   tearLoose(es, s);
   if (es.enc.outcome !== null) return;
-  // Air (the codex arm's): Block as she rides on, before the closing-in hit and their turn.
-  if (blessingWorks(es, "air")) addBlock(es, { unit: "player" }, blessingSize(es, "air", "block", 0));
   // What rides with her happens first: Block it gives meets the closing-in hit.
   // A fight saved before rides were counted has no count.
   s.rides = (s.rides ?? 0) + 1;
@@ -276,7 +273,7 @@ export function lineBlockComing(es: EncSim, s: LineState, n: number): number {
   return 0;
 }
 
-/** Before Block: a Bailiff's hit under the Crossed Ledger is another foe's; the codex arm's closing-in hit (and what Dead Hang held) passes Block (promise 53); a foe's `loot` hit takes coin (`foes.ts` `foesBeforeBlock`). Notes her health, so `afterHit` knows whether the hit got through. */
+/** Before Block: a Bailiff's hit under the Crossed Ledger is another foe's; a foe's `loot` hit takes coin (`foes.ts` `foesBeforeBlock`). Notes her health, so `afterHit` knows whether the hit got through. */
 export function lineBeforeBlock(es: EncSim, s: LineState, hit: IncomingHit): HitAnswer {
   const sent = hit.source.src === "enemy" ? ledgerSends(es, hit.source.enemy) : null;
   if (sent !== null) {
@@ -284,8 +281,7 @@ export function lineBeforeBlock(es: EncSim, s: LineState, hit: IncomingHit): Hit
     return { pass: Math.min(hit.amount, hurtable(es, sent) + (enemyByUid(es, sent)?.block ?? 0)), block: true, to: sent };
   }
   hpBefore.set(es.enc, es.run.hp);
-  const passes = ownHit(hit) && lineTuning(es.game).bargain === "codex";
-  const answer: HitAnswer = { pass: s.bailed ? 0 : hit.amount, block: !passes };
+  const answer: HitAnswer = { pass: s.bailed ? 0 : hit.amount, block: true };
   // The foes' hit words the line meets here (a `loot` hit's coin).
   foesBeforeBlock(es, s, hit, answer);
   return answer;

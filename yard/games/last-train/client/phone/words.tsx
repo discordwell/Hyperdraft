@@ -18,11 +18,8 @@ export function freeFlatcarLine(kind: InputKind): string {
 /** A marked card's way back to the hand. */
 export const TAKE_BACK = { mouse: "Press it to take it back.", touch: "Tap it to take it back." } as const;
 
-/** A picked card's open ground. */
-export const playHereLine = (kind: InputKind, card: string): string => `${kind === "touch" ? "Tap" : "Press"} here to play ${card}.`;
-
-/** What a hand card's tab says while the game waits for you to choose a card from the hand. */
-export const CHOOSE_LINE = { yes: "Tap it to choose it.", no: "You can't choose it now." } as const;
+/** What a hand card says while the game waits for you to choose a card from the hand. */
+export const CHOOSE_LINE = { tap: "Tap it to choose it.", press: "Press it to choose it.", no: "You can't choose it now." } as const;
 
 /**
  * What a finger held on a card's tab in a phone's hand reads: the card's own words, which the tab has no room for, then

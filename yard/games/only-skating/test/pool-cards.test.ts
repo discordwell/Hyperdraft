@@ -377,8 +377,8 @@ describe("the pool's words", () => {
           "Scry 2 for each kind on the bar. Draw 1 card for each kind on the bar.",
         ],
         [
-          "+10 to the line. One of each kind. Gain 4 Block. Costs 1 less for each blessing awake.",
-          "+10 to the line. Two of each kind. Gain 4 Block. Costs 1 less for each blessing awake.",
+          "+10 to the line. One of each kind. Gain 4 Block. Costs 1 less for each blessing you hold.",
+          "+10 to the line. Two of each kind. Gain 4 Block. Costs 1 less for each blessing you hold.",
         ],
         [
           "+5 to the line. Put one of each kind this spot favours on the bar.",

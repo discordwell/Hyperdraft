@@ -18,8 +18,10 @@
 //         from the others
 //   meet  does not know a foe's own rule in its first fight against it (first-meeting.ts)
 //
-// `--habits giftless` is the same person but for one thing: it walks past every gift, so the two played over the same
-// seeds say what the gifts are worth.
+// Two more are that person but for the gifts, so the three played over the same seeds say what the gifts are worth:
+//
+//   giftless  walks past every gift
+//   chosen    takes the gifts the player under it would take, by that player's own weighing
 //
 // The habits pick nothing themselves. At those decisions they take the other side out of the legal actions, and the
 // player under them chooses among what is left by its own lights (which hard fight, which gift, which card), so they sit
@@ -55,9 +57,10 @@ export type Habit = "rest" | "hard" | "gift";
 
 /**
  * How often a habit does the careful thing instead (heals, goes round, leaves the gift): under a share of full health
- * always and over it never; or by steps, each a share of full health and the chance under it, the first that fits.
+ * always and over it never; or by steps, each a share of full health and the chance under it, the first that fits; or
+ * the player under it decides (`own`).
  */
-type Careful = number | readonly (readonly [under: number, chance: number])[];
+type Careful = "own" | number | readonly (readonly [under: number, chance: number])[];
 
 type Preset = Readonly<Record<Habit, Careful>> & {
   /** Every gift that may be left is one, and a board of leads has its rests and hard fights too. Absent: the gifts a module names, on a map. */
@@ -83,6 +86,7 @@ export const HABITS = {
   bold: { rest: 0.2, hard: 0.25, gift: 0 },
   full: FULL,
   giftless: { ...FULL, gift: [[Infinity, 1]] },
+  chosen: { ...FULL, gift: "own" },
 } as const satisfies Record<string, Preset>;
 
 export type HabitsName = keyof typeof HABITS;
@@ -183,7 +187,8 @@ const without = (obs: Observation, out: ReadonlySet<LegalAction>): Observation =
 /** A crossing with one side's acts taken out, by the habit's chance of the careful one at this health. */
 function crossed(obs: Observation, at: Crossing, habits: HabitsName, roll: Roll): Observation {
   const { hp, maxHp } = obs.run;
-  const careful = presetOf(habits)[at.habit];
+  const careful: Careful = presetOf(habits)[at.habit];
+  if (careful === "own") return obs;
   const chance = typeof careful === "number" ? (hp < careful * maxHp ? 1 : 0) : (careful.find(([under]) => hp < under * maxHp)?.[1] ?? 0);
   const isCareful = chance === 1 || (chance > 0 && roll(`${at.habit} ${[...at.bold, ...at.careful].map((l) => l.key).join()}`) < chance);
   return without(obs, new Set(isCareful ? at.bold : at.careful));

@@ -140,6 +140,10 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   // An action a sequence names a second time is that action "again", never its bare name, which reads as another move
   // (W1 r1 p1, looker-rules F22: Fieldstone "Roll 8 (...), then Roll, then Settle").
   const inOrder = (ids: readonly ActionId[]): Part[] => ids.map((id, i) => (ids.indexOf(id) < i ? `${actionOf(pattern, id).name} again` : part(id)));
+  if (pattern.ruled === true) {
+    const all = pattern.actions.map((x) => x.id);
+    return { sentences: [["The room's rule picks its move each turn: ", ...all.flatMap((id, i) => (i === 0 ? [part(id)] : [i === all.length - 1 ? " or " : ", ", part(id)])), "."]], claims, swapsBack: [], setByFight: [] };
+  }
   const k = pattern.opener.length;
   const opener = inOrder(pattern.opener);
   if (k > 0) claims.push({ kind: "opens", actions: pattern.opener });
@@ -342,6 +346,7 @@ export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern"> & Partial<
   // Two moves of one name that do other things are told apart by their words (SCP-914's 1:1, which calls one in, then mends).
   const said = (id: ActionId): string => (pattern.actions.some((a) => a.name === name(id) && move(a.id) !== move(id)) ? words(id) : name(id));
   const inTurn = (ids: readonly ActionId[]): string => ids.map(said).join(", then ");
+  if (pattern.ruled === true) return `The room's rule picks its move each turn: ${pattern.actions.map((x) => said(x.id)).join(", ")}.`;
   const opener = [...pattern.opener];
   const then = pattern.then;
   const out: string[] = [];

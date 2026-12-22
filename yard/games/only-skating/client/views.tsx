@@ -44,7 +44,7 @@ import { PHONE_PAGES } from "./phone/pages.tsx";
 import type { CloseUp } from "./closer.tsx";
 import { BARE, LETTER, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, lastDoor, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
-import { CUT_WORDS, GodsAnswer, Offer, blessingCloser, deckTricks, godsAnswer, godsLine } from "./offer.tsx";
+import { GodsAnswer, Offer, blessingCloser, deckTricks, godsAnswer, godsLine } from "./offer.tsx";
 import type { Answer, Beaten, EndingKey, Model, PhonePages, Shape, SkateObs } from "./shape.tsx";
 import { ART, FIG, PLATE, TERM, VALUE, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
 import type { ShelfCard, Size } from "./shop.tsx";
@@ -446,10 +446,9 @@ function Reward(props: Props) {
           looker-rules 4: a hover at their middles reached the reward's region, and "She runs the cart" never opened). */}
       <Body region="reward" rect={body} {...(home ? { style: { justifyContent: "flex-end", pointerEvents: "none" } } : {})}>
         <div style={{ display: "contents", pointerEvents: "auto" }}>
-        {/* The fight just won, the coin it paid and the most health the gods took for a debt left unpaid, on each reward
-            page it pays (T7 r2, first-timer 12; T7 r5 p1, first-timer 1 and 11, looker-screen 10: a hard fight's part page
-            had no heading, and the cut was said only to a screen reader). */}
-        {!home && m.won != null && <FightWon coin={m.won} cut={m.cut ?? null} boss={m.beaten ?? null} />}
+        {/* The fight just won, and the coin it paid, on each reward page it pays (T7 r2, first-timer 12; T7 r5 p1, first-timer 11,
+            looker-screen 10: a hard fight's part page had no heading). */}
+        {!home && m.won != null && <FightWon coin={m.won} boss={m.beaten ?? null} />}
         {!home && m.won != null && m.told != null && <ToldLine text={m.told} />}
         {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} all={choice.all === true} />}
         {choice?.choice === "card" && <Offered zone={ZONE.reward} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
@@ -507,12 +506,10 @@ function Felled(props: { readonly enemy: string; readonly px: number }) {
 }
 
 /**
- * "Fight won", or which boss is down with the boss lying beside it, the coin it paid, and the most health the gods took
- * for each debt it left unpaid, with what that is.
+ * "Fight won", or which boss is down with the boss lying beside it, and the coin it paid.
  */
-export function FightWon(props: { readonly coin: number; readonly cut: number | null; readonly boss?: Beaten | null; readonly phone?: boolean }) {
+export function FightWon(props: { readonly coin: number; readonly boss?: Beaten | null; readonly phone?: boolean }) {
   const boss = props.boss ?? null;
-  const cutTip = useTip({ title: `${props.cut ?? 0} most health`, line: `The gods took ${props.cut ?? 0} of your most health for the debt you left unpaid.${CUT_WORDS}` }, { focusable: false, page: "t:most-health" });
   const glyph = props.phone === true ? 20 : 24;
   return (
     <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : 44, ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}) }}>
@@ -521,11 +518,6 @@ export function FightWon(props: { readonly coin: number; readonly cut: number | 
       {props.coin > 0 && (
         <span role="img" aria-label={`${props.coin} coin`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
           <Glyph name="gold" size={glyph} />+{props.coin}
-        </span>
-      )}
-      {props.cut !== null && props.cut > 0 && (
-        <span {...cutTip} data-won-cut={props.cut} role="img" aria-label={`${props.cut} most health lost`} style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--game-uv, var(--hot))" }}>
-          <Glyph name="health" size={glyph} />-{props.cut}
         </span>
       )}
     </h2>

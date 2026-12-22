@@ -18,7 +18,7 @@
 //   Whistled, the sand, the Bought's mark) are stamps on her; a seized trick is a stamp on its Wright.
 // - Her turn's start: a Grip spent covering their turn is a stamp on her; a wipe-out knocks her off the board (LN501:
 //   the line is kept); decay is a hold on the line.
-// - The gods: a debt opened is a crack stamped on her; a Bailiff come in and most health cut are holds, the Bailiff
+// - The gods: a debt opened is a crack stamped on her; a Bailiff come in is a hold, the Bailiff
 //   walking in from the right; a feat that lets a debt go holds for the gods' line (LN264), and so does a feat they have
 //   seen (LN569).
 // - The Last Park (LN620; T7 r5, the fight unit, 2026-12-20): Velvet stopped at 1 shows her `hang` (the pose plan's: a
@@ -71,8 +71,10 @@ export const HOLD = {
   line: 300,
   /** A Bailiff comes in for a debt, said over the stage as he walks in. */
   bailiff: 900,
-  /** Most health cut for a debt left unpaid, said over the stage: long enough to read where it is the fight's last moment (T7 r2, first-timer 9). */
-  cut: 2400,
+  /** The Bailiff she has just paid off comes over to her side, said over the stage. */
+  turned: 1500,
+  /** One on her side hits. */
+  helps: 260,
   /**
    * A feat lets a debt go: the gods' line (LN264), said once, read before the Bailiff walks off: a second, and the time a
    * caption's reader takes over each of its letters (T7 r2, looker-rules 5: at 1400 ms the line stood about 1.5 s, 54
@@ -585,15 +587,17 @@ function debtBeats(e: Mech, at: At): readonly Beat[] {
       return [stamp(HERO, "debt")];
     case DEBT_EV.bailiff:
       return [hold(HOLD.bailiff, at.level)];
-    case DEBT_EV.cut:
-      return [hold(HOLD.cut, at.level)];
+    case DEBT_EV.turned:
+      return [{ beat: "pose", who: FIG.yours(e.n), pose: LAND_POSE, as: "move" }, hold(HOLD.turned, at.level)];
+    case DEBT_EV.helps:
+      return e.about?.foe === undefined ? [] : [{ beat: "attack", who: FIG.yours(e.n), at: [FIG.foe(e.about.foe)], hits: 1, swing: "blow", weight: "medium" }, hold(HOLD.helps, at.level)];
     case DEBT_EV.letGo:
       // The gods' line takes as long to read whatever the motion; the Bailiff's walk off is his `defeated` after it.
       return [{ beat: "hold", ms: HOLD.letGo }];
     case DEBT_EV.seen:
       return [{ beat: "hold", ms: HOLD.seen }];
     default:
-      // A Bailiff's coming in is his `arrived`; a blessing waking or handed back is the run bar's.
+      // A Bailiff's coming in is his `arrived`; nothing else of the debt's is watched.
       return [];
   }
 }

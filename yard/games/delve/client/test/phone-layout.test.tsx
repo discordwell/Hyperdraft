@@ -353,7 +353,7 @@ describe("the pages on a phone", () => {
         }
         const lines = r.parts.find((p) => p.name === "opening lines")!;
         expect(wrap(`${OPENING_STORY} ${OPENING_RULE}`, lines.px!, lines.r.w).lines, at(s)).toBeLessThanOrEqual(3);
-        for (const says of LINES) expect(wrap(says, 12, r.pair!.says.w).lines, `${at(s)} "${says}"`).toBeLessThanOrEqual(2);
+        expect(LINES.filter((says) => wrap(says, 12, r.pair!.says.w).lines > 2), at(s)).toEqual([]);
       }
   });
 

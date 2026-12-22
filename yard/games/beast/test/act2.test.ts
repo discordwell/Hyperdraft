@@ -65,7 +65,8 @@ describe("act two's encounters", () => {
   // turn nothing comes. Every call is in its thing's opener, names a call its case lists, and no two moves call the same.
   // SCP-914's (2026-12-22) is the move its rule shows once he has aimed at it, and its room's calls come `again`.
   it("call only in a thing's opener, each of its case's calls once, and each call the case lists is made", () => {
-    for (const p of ACT_TWO_PIECES) {
+    // In a room one hand long everything is asleep, so nobody in it calls.
+    for (const p of ACT_TWO_PIECES.filter((x) => x.oneHand === undefined)) {
       const c = ACT_TWO.cases.find((x) => x.id === pieceCaseId(p))!;
       const { calls = [], again } = (c.mech?.[CAGE] ?? {}) as { readonly calls?: readonly string[]; readonly again?: true };
       const made: number[] = [];
