@@ -224,7 +224,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     const over = playEnd(es, fell === "turn" ? opts : opts.payload === undefined ? {} : { payload: opts.payload }, SPARE).told;
     const all = fell === "turn" ? over : told;
     // What she changes for his health there is the spare too, and says nothing.
-    return over.lost < SPARE / 2 ? { ...all, lost: Math.max(told.lost, over.lost), foes: over.foes } : { ...all, lost: told.lost, foes: told.foes };
+    return over.lost * 2 < SPARE ? { ...all, lost: Math.max(told.lost, over.lost), foes: over.foes } : { ...all, lost: told.lost, foes: told.foes };
   });
 }
 
