@@ -743,6 +743,11 @@ export type CardFace = {
   readonly id?: string;
   /** Its tier where the game has several (0 the card as dealt), for `GameClient.upgradesOf` to read back. */
   readonly tier?: number;
+  /**
+   * The card it was before a change the page is offering (an upgrade): the face marks the words that are new and a cost
+   * that is not the same. Absent, as everywhere but there: nothing is marked.
+   */
+  readonly was?: { readonly text: string; readonly cost: number | null };
 };
 
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
