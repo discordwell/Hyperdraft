@@ -30,6 +30,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { late } from '../../anew';
 import { matchPath, useLocation } from 'react-router-dom';
 import { useQuestionMark } from '../../hooks/useQuestionMark';
 import { LAB_ENGINES, getLabEngine, type LabEngineMeta } from './engineMeta';
@@ -50,7 +51,7 @@ const SHEETS: RulesSheets = Object.fromEntries(
 );
 
 // The wiki body loads with the wiki page's chunk, only when a game has no sheet.
-const WikiBody = lazy(() => import('../../pages/DraftWiki').then((m) => ({ default: m.WikiBody })));
+const WikiBody = lazy(late(() => import('../../pages/DraftWiki').then((m) => ({ default: m.WikiBody }))));
 
 // ────────────────────────────────────────────────────────────────────────
 // Shared state: whether the sheet is open, and which game's sheet the page
