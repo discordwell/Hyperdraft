@@ -468,6 +468,7 @@ def fight(game: Any, work: int = 400) -> tuple[float, Any]:
     before = tm.phase in (Phase.BEGINNING, Phase.PRECOMBAT_MAIN) or tm.step == Step.BEGINNING_OF_COMBAT or (
         tm.step == Step.DECLARE_ATTACKERS and not cm.combat_state.attackers)
     snapshot = grown(C.snapshot_of(game, active), state, tm.phase in (Phase.BEGINNING, Phase.PRECOMBAT_MAIN))
+    declared = [(a, t) for a, t in declared if a in snapshot.by_id]    # an earthbent land that came back is no attacker
     if before:
         return _solve(snapshot, True, work)
     if tm.phase != Phase.COMBAT or not declared or struck:
