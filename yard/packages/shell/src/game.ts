@@ -49,7 +49,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run.
  */
-export const KEY = { save: "save", settings: "settings", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device" } as const;
+export const KEY = { save: "save", settings: "settings", last: "last", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
@@ -246,7 +246,8 @@ export type Input<Msg> =
   | { readonly kind: "look"; readonly what: string }
   /** Opens the shell's new-run page (Regular or Hard, and the variants) without starting a run: the title's NEW RUN. */
   | { readonly kind: "newRunPage" }
-  | { readonly kind: "newRun"; readonly difficulty: Difficulty; readonly variant: string | null }
+  /** Starts a run. `again`: the ending's one press to the next run (ui/Again.tsx), which does not show the run's introduction again. */
+  | { readonly kind: "newRun"; readonly difficulty: Difficulty; readonly variant: string | null; readonly again?: true }
   | { readonly kind: "continue" }
   | { readonly kind: "title" };
 
@@ -1250,14 +1251,16 @@ export type TutorialSeen<G extends GameShape = GameShape> = {
  * One step of the first fight's guide (`GameClient.tutorial`): data and small predicates over what the shell knows.
  * `says`: a few words a person would say, by `seen.input` where the gesture differs ("Drag a card onto a slot." /
  * "Tap a card, then a slot."). `at`: what it points at, a selector of the game's own page attributes; the first element
- * it names that is drawn (a step whose thing is not drawn waits unshown). `when`: whether this is its moment (absent:
- * always); a step not done waits for it, and the steps after it wait too. `done`: whether the player has done it, read
- * as the fight is drawn and after every step they take.
+ * it names that is drawn (a step whose thing is not drawn waits unshown). `clear`: what else its words speak about, a
+ * selector of all of it (the things of "click a thing", their numbers too): the words never stand on it. `when`:
+ * whether this is its moment (absent: always); a step not done waits for it, and the steps after it wait too. `done`:
+ * whether the player has done it, read as the fight is drawn and after every step they take.
  */
 export type TutorialStep<G extends GameShape = GameShape> = {
   readonly id: string;
   says(seen: TutorialSeen<G>): string;
   readonly at: string;
+  readonly clear?: string;
   when?(seen: TutorialSeen<G>): boolean;
   done(seen: TutorialSeen<G>): boolean;
 };

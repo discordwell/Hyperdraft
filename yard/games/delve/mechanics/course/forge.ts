@@ -14,8 +14,12 @@ import type { KindKey } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
 import { cardText, courseText, tierName } from "./words.ts";
 
-/** What the forge raises first: the card that does the most with a tier (sim.ts `FORGE_ORDER`; its "glare" is Dazzle). */
-const FORGE_ORDER: readonly KindKey[] = ["mattock", "sledge", "pick", "chisel", "dazzle", "wall", "fold", "brace"];
+/**
+ * What the forge offers first: the card that does the most with a tier (sim.ts `FORGE_ORDER`; its "glare" is Dazzle). A
+ * run player that takes the first offer raises in this order, so the starter's lifters stand in it (2026-12-22): a raised
+ * Cairn or Swing Through lifts the card beside it at every Work it is laid.
+ */
+const FORGE_ORDER: readonly KindKey[] = ["mattock", "sledge", "pick", "cairn", "swing", "chisel", "dazzle", "wall", "fold", "brace"];
 const RANK: ReadonlyMap<string, number> = new Map(FORGE_ORDER.map((k, i) => [kindId(k), i]));
 
 /** A spike that reads a count (Raise the Fold, Temper), of which two do not add up: the larger counts. */
@@ -34,8 +38,8 @@ export const oreOf = (r: Json | null): OreByMetal => (r as CourseRun | null)?.or
 export const freeOf = (r: Json | null): number => (r as ForgeRun | null)?.free ?? 0;
 
 /**
- * The run state with `n` more raises owed for nothing (S45 `forgeFree`): what the port's `forgeFree` writes to
- * `run.mech.course` inside a fight (family `row`), and the close then carries.
+ * The run state with `n` more raises owed for nothing: an event's, and one as a fight closes in which Keld's Commission
+ * fired (S45 `forgeFree`; types.ts `CourseState.freeRaise`).
  */
 export const withFree = (r: Json | null, n: number): ForgeRun => ({ ...((r ?? {}) as object), ore: oreOf(r), free: freeOf(r) + n });
 
@@ -140,8 +144,7 @@ function raiseOf(game: Game, run: RunState, r: Json | null, uid: CardUid): Raise
 
 /**
  * A card the forge can raise: one the course lays (never junk) whose words change a tier up, so the raise changes one of
- * its numbers. Swing Through, Read the Grain, a Lampstone, a False Dawn and the spikes with no sized number read no tier: the
- * forge offered them, and the ore bought nothing (T5 r1 finding F5).
+ * its numbers. The forge offered cards that read no tier, and the ore bought nothing (T5 r1 finding F5).
  */
 const raisable = (game: Game, run: RunState, uid: CardUid): boolean => {
   const inst = run.deck[uid];
