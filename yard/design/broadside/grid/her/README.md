@@ -19,7 +19,7 @@ She may also give:
 - `hear(on)` when she has a voice of her own.
 - `cast(false)`: the ice takes no shadow of the sun from her, for a toy in which her shadow is a rule and drawn by the toy.
 
-`weight.js` is what both ships have in common when they come round: `late(p, dt)` puts her where so much of her is by now and says how fast she turns, from which each leans as she likes. Before every picture a ship also calls `space.shades(numbers, clock, seconds)`
+`anchor.js` is what stands at the bow of both: a crane, and in it her anchor, as large as a district, which swings later than she does (`Hang`: `step(rate, run, dt)`, then `put(mesh, scale)`). `weight.js` is what both ships have in common when they come round: `late(p, dt)` puts her where so much of her is by now and says how fast she turns, from which each leans as she likes. Before every picture a ship also calls `space.shades(numbers, clock, seconds)`
 with whatever throws a shadow: the shadows are painted again only when one of the numbers is another.
 
 ## Her part in the first lamp
