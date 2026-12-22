@@ -168,7 +168,6 @@
 .kin-slip[data-size=large] .kin-photo { height: 72%; }
 .kin-slip-name { position: absolute; left: 0; right: 0; top: 77.5%; text-align: center; font: 400 8.4cqw/1 var(--t-display); }
 .kin-slip-text { display: none; }
-.t-announce-card .kin-slip-text { display: block; position: absolute; left: 0; right: 0; top: 100%; margin-top: 8px; padding: 8px 12px; border-radius: 4px; background: #fbf3df; font: 500 15px/1.3 var(--t-font); }
 
 .kin .t-hand.kin-hand { --t-card-w: calc(136 * var(--u)); position: absolute; left: 24.5%; right: 25%; bottom: calc(14 * var(--u)); height: calc(182 * var(--u)); z-index: 9; }
 .kin-hand .t-hand-card { aspect-ratio: 1 / 1.34; }
@@ -321,3 +320,15 @@
   .kin-s-candles { gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .kin *, .kin *::before { animation-duration: 0s !important; transition-duration: .01s !important; } }
+
+/* The shadow comes off the wall and stands on the table. */
+.kin-walks { position: absolute; transform: translate(-50%, -50%); transform-origin: 50% 100%; background: #2c2450; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; animation: kin-walks .42s cubic-bezier(.5, .05, .6, 1) forwards; }
+.kin-walks[data-turned] { rotate: y 180deg; }
+@keyframes kin-walks { from { translate: 0 0; scale: 1; opacity: .75; } 80% { opacity: .95; } to { translate: var(--dx) var(--dy); scale: var(--k); opacity: 0; } }
+/* How much a heart or a paw changed is said above it, not over its number. */
+.t-table[data-game=kindling] .t-float { margin-top: -46px; font-size: 30px; }
+/* A card that is fed burns at the mouth: your own is not held up as well, theirs only small, beside whoever gets it. */
+.t-table[data-game=kindling]:has(.kin[data-does='you feed']) .t-announce-card { display: none; }
+.t-table[data-game=kindling]:has(.kin[data-does='foe feed']) .t-announce-card { left: 62%; top: 34%; width: calc(120 * var(--u, 1px)); translate: -50% -50%; }
+.t-table[data-game=kindling]:has(.kin[data-does='foe feed']) .t-announce-words { display: none; }
+.t-table[data-game=kindling]:has(.kin[data-does='foe feed'][data-beats]) .t-announce-card { visibility: hidden; }

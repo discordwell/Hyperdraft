@@ -29,6 +29,8 @@ export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<K
   const me = board[who];
   const c = id ? board.cards[id] : undefined;
   const set: Record<string, unknown> = {};
+  // Whoever falls of this very blow is not seen catching fire or falling asleep first.
+  if (/^(sleep|hold|burn|guard|rage)$/.test(b.kind) && all.some((x, i) => i > at && x.kind === 'fall' && x.id === id)) return null;
   const later = id ? step.board.cards[id] : undefined;
   const known = (kind: Card['kind']): Card | undefined => (c?.kind === kind ? c : later?.kind === kind ? later : undefined);
   const lit = after?.kind === 'light' && after.id === b.to ? (after.lights ?? []) : [];
@@ -57,7 +59,7 @@ export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<K
       return { ...raw, kind: b.kind, set };
     }
     case 'lay': {
-      if (!id) return null;
+      if (!id || me.front === id || me.bench.includes(id)) return null; // it was told to come to the front already
       if (step.kind === 'open' || step.kind === 'lay') drop(who);
       const comes = later?.kind === 'creature' ? { ...later, lights: later.lights } : c;
       if (comes) set[`cards.${id}`] = comes;
@@ -68,6 +70,10 @@ export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<K
     case 'front': {
       if (!id || me.front === id) return null;
       set[`${who}.front`] = id;
+      if (step.source === id && (step.kind === 'open' || step.kind === 'lay')) { // straight from the hand: one thing stands in one place
+        drop(who);
+        if (later?.kind === 'creature') set[`cards.${id}`] = later;
+      }
       const i = me.bench.indexOf(id);
       if (i >= 0) set[`${who}.bench`] = me.front ? me.bench.map((x) => (x === id ? me.front! : x)) : me.bench.filter((x) => x !== id);
       return { ...raw, kind: 'front', set };

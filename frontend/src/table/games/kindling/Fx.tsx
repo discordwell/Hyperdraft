@@ -2,9 +2,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Painting, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
+import { PACES, readPace } from '../../memory';
 import type { Beat, Who } from '../../types';
 import { BLOWS, PLAIN, type Motion, type Thrown } from './blows';
-import { smoke } from './figures';
+import { shadow, smoke, turned } from './figures';
 import { COLOURS, LightSign, StateSign } from './signs';
 import { Shape } from './sprites';
 import { Slip } from './Slip';
@@ -35,28 +36,30 @@ function moves(motion: Motion, dx: number, dy: number, h: number, d: number): Ke
   switch (motion) {
     case 'charge': return [at(0, 0), { ...at(-dx * 0.1, 0, `rotate(${-5 * d}deg)`), offset: 0.24 }, { ...at(dx * 0.6, dy * 0.6, `rotate(${7 * d}deg)`), offset: 0.55 }, at(0, 0)];
     case 'pounce': return [at(0, 0), { ...at(-dx * 0.05, h * 0.05, 'scale(1.06, .9)'), offset: 0.18 }, { ...at(dx * 0.42, dy * 0.4 - h * 0.5, `rotate(${-10 * d}deg)`), offset: 0.38 }, { ...at(dx * 0.72, dy * 0.7, `rotate(${14 * d}deg)`), offset: 0.56 }, at(0, 0)];
-    case 'rear': return [at(0, 0), { ...at(-dx * 0.05, -h * 0.03, `rotate(${-9 * d}deg) scale(1.05)`), offset: 0.36 }, { ...at(dx * 0.09, h * 0.01, `rotate(${7 * d}deg) scale(1.03)`), offset: 0.56 }, at(0, 0)];
+    case 'rear': return [at(0, 0), { ...at(-dx * 0.08, -h * 0.05, `rotate(${-14 * d}deg) scale(1.09)`), offset: 0.36 }, { ...at(dx * 0.2, h * 0.01, `rotate(${11 * d}deg) scale(1.06)`), offset: 0.52 }, at(0, 0)];
     case 'swing': return [at(0, 0), { ...at(-dx * 0.04, 0, `rotate(${-15 * d}deg)`), offset: 0.32 }, { ...at(dx * 0.26, dy * 0.2, `rotate(${17 * d}deg)`), offset: 0.55 }, at(0, 0)];
     case 'spin': return [at(0, 0), { ...at(dx * 0.05, -h * 0.05, 'scaleX(.1)'), offset: 0.2 }, { ...at(dx * 0.08, -h * 0.08, 'scaleX(-1)'), offset: 0.34 }, { ...at(dx * 0.1, -h * 0.05, 'scaleX(.1)'), offset: 0.48 }, at(0, 0)];
     case 'dive': return [at(0, 0), { ...at(dx * 0.1, -h * 0.75, `rotate(${-12 * d}deg)`), offset: 0.34 }, { ...at(dx * 0.7, dy * 0.7 - h * 0.05, `rotate(${20 * d}deg)`), offset: 0.56 }, { ...at(dx * 0.3, -h * 0.35), offset: 0.76 }, at(0, 0)];
     case 'sneak': return [{ ...at(0, 0), opacity: 1 }, { ...at(dx * 0.2, 0), opacity: 0, offset: 0.24 }, { ...at(dx * 0.78, dy * 0.8), opacity: 0, offset: 0.3 }, { ...at(dx * 0.74, dy * 0.8), opacity: 1, offset: 0.42 }, { ...at(dx * 0.74, dy * 0.8), opacity: 1, offset: 0.62 }, { ...at(dx * 0.2, 0), opacity: 0, offset: 0.76 }, { ...at(0, 0), opacity: 1 }];
-    case 'hop': return [at(0, 0), { ...at(dx * 0.05, -h * 0.22, `rotate(${-6 * d}deg)`), offset: 0.28 }, { ...at(dx * 0.1, 0, 'scale(1.07, .92)'), offset: 0.5 }, at(0, 0)];
+    case 'hop': return [at(0, 0), { ...at(0, h * 0.03, 'scale(1.1, .86)'), offset: 0.12 }, { ...at(dx * 0.13, -h * 0.34, `rotate(${-9 * d}deg)`), offset: 0.32 }, { ...at(dx * 0.22, 0, 'scale(1.12, .86)'), offset: 0.52 }, at(0, 0)];
     case 'shake': return [at(0, 0), ...[1, 2, 3, 4, 5, 6].map((i) => at(i % 2 ? h * 0.035 : -h * 0.035, 0, `rotate(${i % 2 ? 4 : -4}deg)`)), at(0, 0)];
-    case 'stretch': return [at(0, 0), { ...at(-dx * 0.03, 0, 'scale(1.1, .88)'), offset: 0.28 }, { ...at(dx * 0.05, 0, 'scale(.94, 1.14)'), offset: 0.5 }, at(0, 0)];
-    default: return [at(0, 0), { ...at(-dx * 0.05, 0, `rotate(${-8 * d}deg)`), offset: 0.3 }, { ...at(dx * 0.08, 0, `rotate(${9 * d}deg)`), offset: 0.52 }, at(0, 0)];
+    case 'stretch': return [at(0, 0), { ...at(-dx * 0.04, 0, 'scale(1.18, .8)'), offset: 0.26 }, { ...at(dx * 0.14, 0, `scale(.98, 1.24) rotate(${5 * d}deg)`), offset: 0.48 }, { ...at(dx * 0.1, 0, 'scale(1.04, 1.08)'), offset: 0.66 }, at(0, 0)];
+    default: return [at(0, 0), { ...at(-dx * 0.07, 0, `rotate(${-13 * d}deg)`), offset: 0.28 }, { ...at(dx * 0.2, -h * 0.02, `rotate(${14 * d}deg) scale(1.05)`), offset: 0.46 }, at(0, 0)];
   }
 }
 
-const HIT = 300; // ms from the start of an attack to where it lands
+/** From the start of an attack to where it lands, in ms: as long as the beat that tells of it, so that the wound is seen as the blow arrives. */
+const landing = (beats: number) => Math.min(560, Math.max(240, PACES[readPace()] * (beats > 6 ? 0.22 : 0.42)));
+const LARGE = 1.45; // what is thrown, against the size it is written with
 
 /** One thing thrown: `n` paper shapes, each with its way, its turn and its moment. */
-function Throw({ t, from, to, unit, d }: { t: Thrown; from: Point; to: Point; unit: number; d: number }) {
+function Throw({ t, from, to, unit, d, lands }: { t: Thrown; from: Point; to: Point; unit: number; d: number; lands: number }) {
   const n = t.n ?? 1;
-  const size = (t.size ?? 60) * unit;
+  const size = (t.size ?? 60) * unit * (t.act === 'at' || t.act === 'close' || t.act === 'sweep' || t.act === 'wash' ? 1.15 : t.act === 'beam' ? 1 : LARGE);
   const spread = (t.spread ?? 60) * unit;
   const arc = (t.arc ?? 30) * unit;
   if (t.act === 'beam') {
-    return <>{Array.from({ length: n }, (_, i) => <Bolt key={i} from={from} to={{ ...to, x: to.x + jitter(i, 5) * to.w * 0.4, y: to.y + jitter(i, 6) * to.h * 0.5 }} w={size} i={i} colour={t.colour ?? '#fff'} />)}</>;
+    return <>{Array.from({ length: n }, (_, i) => <Bolt key={i} from={from} to={{ ...to, x: to.x + jitter(i, 5) * to.w * 0.4, y: to.y + jitter(i, 6) * to.h * 0.5 }} w={size} i={i} delay={lands * 0.55 + i * 70} colour={t.colour ?? '#fff'} />)}</>;
   }
   return (
     <>
@@ -68,8 +71,9 @@ function Throw({ t, from, to, unit, d }: { t: Thrown; from: Point; to: Point; un
         const turn = jitter(i, 4) * 200;
         let start = { x: from.x, y: from.y };
         let end = { x: to.x + a, y: to.y + b };
-        let delay = (i / Math.max(1, n)) * 150;
-        let ms = 330;
+        // The first of many arrives with the blow, the last a little after it.
+        let ms = Math.max(200, lands * 0.62);
+        let delay = lands - ms + (i / Math.max(1, n)) * 170 - (n > 1 ? 60 : 0);
         let bend = arc * (0.7 + jitter(i, 7));
         let r0 = turn;
         let r1 = turn + 160 * d;
@@ -78,19 +82,19 @@ function Throw({ t, from, to, unit, d }: { t: Thrown; from: Point; to: Point; un
           if (t.act === 'rise') r0 = r1 = -90 + jitter(i, 4) * 40;
         }
         if (t.sprite === 'puff' || t.sprite === 'note' || t.sprite === 'zz' || t.sprite === 'web') { r0 = 0; r1 = jitter(i, 4) * 40; }
-        if (t.act === 'fall') { start = { x: end.x - d * spread * 0.12, y: to.y - to.h * 1.3 - Math.abs(b) }; ms = 300; bend = 0; delay = (i / n) * 260; if (t.sprite === 'drop' || t.sprite === 'sun') r0 = r1 = 0; }
-        if (t.act === 'rise') { end = { x: to.x + a, y: to.y + to.h * 0.1 + b * 0.4 }; start = { x: to.x + a * 0.8, y: to.y + to.h * 0.75 }; bend = 0; delay = 120 + (i / n) * 160; if (t.sprite === 'ember' || t.sprite === 'root') { r0 = 0; r1 = jitter(i, 4) * 24; } }
-        if (t.act === 'back') { start = { x: to.x + a * 0.4, y: to.y + b * 0.4 }; end = { x: from.x, y: from.y }; delay = HIT - 60 + i * 34; if (t.sprite === 'drop') r1 = r0 = 0; }
+        if (t.act === 'fall') { start = { x: end.x - d * spread * 0.12, y: to.y - to.h * 1.3 - Math.abs(b) }; ms = lands * 0.6; bend = 0; delay = lands * 0.3 + (i / n) * 260; if (t.sprite === 'drop' || t.sprite === 'sun') r0 = r1 = 0; }
+        if (t.act === 'rise') { end = { x: to.x + a, y: to.y + to.h * 0.1 + b * 0.4 }; start = { x: to.x + a * 0.8, y: to.y + to.h * 0.75 }; bend = 0; delay = lands * 0.45 + (i / n) * 180; if (t.sprite === 'ember' || t.sprite === 'root') { r0 = 0; r1 = jitter(i, 4) * 24; } }
+        if (t.act === 'back') { start = { x: to.x + a * 0.4, y: to.y + b * 0.4 }; end = { x: from.x, y: from.y }; delay = lands - 40 + i * 34; if (t.sprite === 'drop') r1 = r0 = 0; }
         if (t.act === 'burst') {
           const w = (i / n) * Math.PI * 2 + jitter(i, 4);
           const far = t.sprite === 'ring' ? 0 : to.h * 0.55 + 40 * unit;
           start = { x: to.x, y: to.y };
           end = { x: to.x + Math.cos(w) * far, y: to.y + Math.sin(w) * far };
-          delay = HIT - 20 + (t.sprite === 'ring' ? i * 90 : 0);
+          delay = lands - 20 + (t.sprite === 'ring' ? i * 90 : 0);
           bend = 0;
         }
-        if (t.act === 'wash') { start = { x: from.x + (to.x - from.x) * 0.3, y: to.y + b * 0.5 + (t.sprite === 'wave' ? 30 * unit : 0) }; end = { x: to.x + (to.x - from.x) * 0.4, y: to.y + b * 0.5 }; ms = 460; bend = 0; r0 = r1 = 0; delay = i * 22; }
-        if (t.act === 'at' || t.act === 'close' || t.act === 'sweep') { start = end = { x: to.x, y: to.y + (n > 1 ? jitter(i, 3) * 30 * unit : 0) }; delay = HIT - 60 + (t.act === 'close' ? 0 : i * 110); }
+        if (t.act === 'wash') { start = { x: from.x + (to.x - from.x) * 0.3, y: to.y + b * 0.5 + (t.sprite === 'wave' ? 30 * unit : 0) }; end = { x: to.x + (to.x - from.x) * 0.4, y: to.y + b * 0.5 }; ms = lands * 1.3; bend = 0; r0 = r1 = 0; delay = lands * 0.35 + i * 22; }
+        if (t.act === 'at' || t.act === 'close' || t.act === 'sweep') { start = end = { x: to.x, y: to.y + (n > 1 ? jitter(i, 3) * 30 * unit : 0) }; delay = lands - 70 + (t.act === 'close' ? 0 : i * 110); ms = 330; }
         const style = {
           '--x0': px(start.x), '--y0': px(start.y), '--x1': px(end.x), '--y1': px(end.y), '--xm': px((start.x + end.x) / 2), '--ym': px((start.y + end.y) / 2 - bend),
           '--r0': `${r0.toFixed(0)}deg`, '--r1': `${r1.toFixed(0)}deg`, '--s': px(s), '--d': d, '--flip': (t.act === 'at' && i % 2 ? -1 : 1) * d,
@@ -102,7 +106,7 @@ function Throw({ t, from, to, unit, d }: { t: Thrown; from: Point; to: Point; un
   );
 }
 
-function Bolt({ from, to, w, i, colour }: { from: Point; to: Point; w: number; i: number; colour: string }) {
+function Bolt({ from, to, w, i, delay, colour }: { from: Point; to: Point; w: number; i: number; delay: number; colour: string }) {
   const n = 7;
   const nx = -(to.y - from.y);
   const ny = to.x - from.x;
@@ -113,7 +117,7 @@ function Bolt({ from, to, w, i, colour }: { from: Point; to: Point; w: number; i
   });
   const d = `M${points.join('L')}`;
   return (
-    <svg className="kin-bolt" style={{ animationDelay: `${120 + i * 70}ms` }} aria-hidden>
+    <svg className="kin-bolt" style={{ animationDelay: `${delay.toFixed(0)}ms` }} aria-hidden>
       <path d={d} pathLength={1} stroke={colour} strokeWidth={w} /><path d={d} pathLength={1} stroke="#fffdf0" strokeWidth={w * 0.4} />
     </svg>
   );
@@ -132,6 +136,7 @@ export function Fx() {
     const layer = own.current;
     if (!layer || !beat) return;
     const base = layer.getBoundingClientRect();
+    const told = coming?.beats.length ?? beats.length;
     const unit = parseFloat(getComputedStyle(layer).getPropertyValue('--u')) || 1;
     const rect = (key: string): Point | null => {
       const r = el(key)?.getBoundingClientRect();
@@ -144,16 +149,18 @@ export function Fx() {
       setItems((was) => [...was, { key, ms, draw }]);
       setTimeout(() => setItems((was) => was.filter((i) => i.key !== key)), ms);
     };
-    show(beat, { rect, thing, was, add, unit, board, landed: landed.current && { id: landed.current.id, x: landed.current.rect.left - base.left + landed.current.rect.width / 2, y: landed.current.rect.top - base.top + landed.current.rect.height / 2 }, body: (id) => el(`thing:${id}`)?.querySelector<HTMLElement>('.kin-body') ?? null });
+    show(beat, { rect, thing, was, add, unit, lands: landing(told), board, landed: landed.current && { id: landed.current.id, x: landed.current.rect.left - base.left + landed.current.rect.width / 2, y: landed.current.rect.top - base.top + landed.current.rect.height / 2 }, body: (id) => el(`thing:${id}`)?.querySelector<HTMLElement>('.kin-body') ?? null });
     // Each beat once; what the board is by then is read there and then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat, coming, beats.length]);
   useLayoutEffect(() => {
     const base = own.current?.getBoundingClientRect();
     if (!base) return;
-    for (const id of [...SIDES.flatMap((w) => [board[w].front, ...board[w].bench, ...board[w].ghosts])]) {
-      const r = id ? el(`thing:${id}`)?.getBoundingClientRect() : null;
-      if (id && r?.width) stood.current.set(id, { x: r.left - base.left + r.width / 2, y: r.top - base.top + r.height / 2, w: r.width, h: r.height });
+    const keys = SIDES.flatMap((w) => [board[w].front, ...board[w].bench, ...board[w].ghosts].flatMap((id) => (id ? [[id, `thing:${id}`]] : [])));
+    const forms = SIDES.flatMap((w) => [board[w].front, ...board[w].bench].flatMap((id) => (id ? board.cards[id]?.can_become ?? [] : [])).map(({ form }) => [`form_${form}`, `${w === 'you' ? 'place' : 'theirs'}:form_${form}`]));
+    for (const [id, key] of [...keys, ...forms]) {
+      const r = el(key)?.getBoundingClientRect();
+      if (r?.width) stood.current.set(id, { x: r.left - base.left + r.width / 2, y: r.top - base.top + r.height / 2, w: r.width, h: r.height });
     }
   }, [board, el]);
 
@@ -169,6 +176,8 @@ interface Stage {
   body: (id: string) => HTMLElement | null;
   add: (draw: ReactNode, ms: number) => void;
   unit: number;
+  /** When a blow lands, in ms. */
+  lands: number;
   board: KinBoard;
   landed: { id: string; x: number; y: number } | null;
 }
@@ -187,9 +196,10 @@ function show(beat: Beat, s: Stage) {
       const d = who === 'you' ? 1 : -1;
       const to = s.thing(b.on) ?? (who === 'you' ? open : null) ?? { x: from.x + d * from.w * 2, y: from.y, w: from.w, h: from.h };
       const [motion, ...thrown] = BLOWS[b.name ?? ''] ?? PLAIN;
-      s.body(b.id)?.animate(moves(motion, to.x - from.x, to.y + to.h / 2 - (from.y + from.h / 2), Math.min(from.h, 360 * unit), d), { duration: 600, easing: 'ease-in-out', composite: 'add' });
+      const { lands } = s;
+      s.body(b.id)?.animate(moves(motion, to.x - from.x, to.y + to.h / 2 - (from.y + from.h / 2), Math.min(from.h, 360 * unit), d), { duration: lands / 0.54, easing: 'ease-in-out', composite: 'add' });
       const mouth = { ...from, x: from.x + d * from.w * 0.22, y: from.y - from.h * 0.12 };
-      s.add(<>{thrown.map((t, i) => <Throw key={i} t={t} from={mouth} to={to} unit={unit * (to.h < 170 * unit ? 0.62 : 1)} d={d} />)}</>, 1000);
+      s.add(<>{thrown.map((t, i) => <Throw key={i} t={t} from={mouth} to={to} unit={unit * (to.h < 170 * unit ? 0.62 : 1)} d={d} lands={lands} />)}</>, lands + 900);
       return;
     }
     case 'hurt': {
@@ -240,9 +250,15 @@ function show(beat: Beat, s: Stage) {
       const at = s.thing(b.id);
       if (!at || !b.id) return;
       s.body(b.id)?.animate(b.kind === 'grow'
-        ? [{ filter: 'brightness(0)', transform: 'scale(.86)', transformOrigin: '50% 100%' }, { filter: 'brightness(0)', transform: 'scale(1.05)', transformOrigin: '50% 100%', offset: 0.45 }, { filter: 'brightness(1.7)', transform: 'scale(1.03)', transformOrigin: '50% 100%', offset: 0.62 }, { filter: 'none', transform: 'none', transformOrigin: '50% 100%' }]
-        : [{ filter: 'brightness(1.8)', transform: 'scale(1.2)', transformOrigin: '50% 100%' }, { filter: 'none', transform: 'none', transformOrigin: '50% 100%' }], { duration: 760, easing: 'ease-out' });
-      s.add(<span className="kin-bloom" style={{ left: px(at.x), top: px(at.y), '--s': px(at.h * 1.5) } as CSSProperties} />, 900);
+        ? [{ filter: 'brightness(.16) saturate(1.6)', opacity: 0.2, transform: 'scale(.9)', transformOrigin: '50% 100%' }, { filter: 'brightness(.16) saturate(1.6)', opacity: 1, transform: 'scale(1.05)', transformOrigin: '50% 100%', offset: 0.42 }, { filter: 'brightness(1.7)', transform: 'scale(1.03)', transformOrigin: '50% 100%', offset: 0.62 }, { filter: 'none', transform: 'none', transformOrigin: '50% 100%' }]
+        : [{ filter: 'brightness(1.8)', transform: 'scale(1.2)', transformOrigin: '50% 100%' }, { filter: 'none', transform: 'none', transformOrigin: '50% 100%' }], { duration: 860, easing: 'ease-out' });
+      const wall = b.kind === 'grow' && b.form ? s.was(`form_${b.form}`) : null;
+      if (wall && b.form) {
+        const way = { '--dx': px(at.x - wall.x), '--dy': px(at.y + at.h / 2 - (wall.y + wall.h / 2)), '--k': (at.h / wall.h).toFixed(3) };
+        s.add(<i className="kin-walks" data-turned={turned(b.form, board.you.front === b.id || board.you.bench.includes(b.id) ? 1 : -1) ? '' : undefined}
+          style={{ left: px(wall.x), top: px(wall.y), width: px(wall.w), height: px(wall.h), WebkitMaskImage: `url(${shadow(b.form)})`, maskImage: `url(${shadow(b.form)})`, ...way } as CSSProperties} />, 420);
+      }
+      s.add(<span className="kin-bloom" style={{ left: px(at.x), top: px(at.y), '--s': px(at.h * 1.5) } as CSSProperties} />, 1000);
       return;
     }
     case 'fall': {

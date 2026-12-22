@@ -16,6 +16,7 @@ import { Wall } from './Wall';
 
 export function KinTable({ board }: BoardProps<KinBoard>) {
   const plan = usePlanOfWindow();
+  const { coming, beats } = usePlay<KinBoard>().table;
   const room = useRef<HTMLDivElement>(null);
   // One unit of the plan, also for what the frame draws over the board: the held card, a creature as it falls.
   useLayoutEffect(() => {
@@ -31,7 +32,8 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   }, [plan]);
   return (
     <PlanHere.Provider value={plan}>
-      <div ref={room} className="kin" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-asks={board.deciding ?? undefined}><On board={board} /></div>
+      <div ref={room} className="kin" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-asks={board.deciding ?? undefined}
+        data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined}><On board={board} /></div>
     </PlanHere.Provider>
   );
 }
