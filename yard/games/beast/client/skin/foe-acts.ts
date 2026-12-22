@@ -139,6 +139,26 @@ const answers: FoeAct = {
   at: (t) => ({ across: 0.16 * trip(t, L - 20, L + 60, L + 100, 700), up: leap(t, L - 20, L + 200, 0.12), tip: -0.2 * trip(t, L - 20, L + 60, L + 120, 700), wide: 1 + 0.1 * swell(t, L - 20, L + 50, 560), tall: 1 - 0.12 * swell(t, L - 20, L + 50, 560) }),
 };
 
+/**
+ * How a thing stands for as long as its rule holds it so, `t` ms after it began to, by the word behind the `+` of its art
+ * key (`stanced`; table.tsx `sceneWith`). An act it plays meanwhile takes its place. Held still, it stands as it ends up.
+ */
+export const STANCES = {
+  // A Cured Patient lies down in the cage, its head to him, and breathes.
+  lies: (t: number): FoePose => ({ tip: 1.42 * ease(t, 0, 420), across: 0.5 * ease(t, 0, 420), up: 0.2 * ease(t, 100, 420), tall: 1 + 0.02 * sin(t / 600) }),
+  // A Big Moth puts its whole weight against the bars from outside, and shoves.
+  leans: (t: number): FoePose => ({ tip: 0.42 * ease(t, 0, 300) + 0.05 * sin(t / 90) * ease(t, 200, 400), across: -0.3 * ease(t, 0, 300), attack: 0.55 * ease(t, 0, 300) + 0.15 * sin(t / 90) * ease(t, 200, 400) }),
+  // The Head of the Table has its hand up until everyone else is in.
+  waits: (t: number): FoePose => ({ tall: 1 + 0.04 * ease(t, 0, 300), attack: 0.42 * ease(t, 0, 300) + 0.04 * sin(t / 420) }),
+} as const;
+export type Stance = keyof typeof STANCES;
+/** A thing's art key as it stands, and back: the figure alone, and how it stands. */
+export const stanced = (key: string, stance: Stance | null): string => (stance === null ? key : `${key}+${stance}`);
+export const unstanced = (key: string): readonly [key: string, stance: Stance | null] => {
+  const [bare, stance] = key.split("+") as [string, string | undefined];
+  return [bare, stance !== undefined && Object.hasOwn(STANCES, stance) ? (stance as Stance) : null];
+};
+
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
 export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : isAct(name) ? FOE_ACTS[name] : null);

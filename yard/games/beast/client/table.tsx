@@ -33,6 +33,8 @@ import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
 import { cardPicture } from "./pictured.tsx";
+import { stanced } from "./skin/foe-acts.ts";
+import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
@@ -658,6 +660,17 @@ export function sceneWith(dress: Dress | null): SceneOf {
     // not. Its home is as tall as it stands, so its next move is over its head either way.
     const turn = turnShown(m);
     const gotUp = (uid: number, enemy: string): boolean => keyOf(enemy) === "extra_dog" && turn !== null && !turn.signs.some((x) => x.kind === "sits" && x.foe === uid);
+    const now = (uid: number): CageThing | null => lineOf(turn?.cage ?? cageOf(o), uid);
+    // How a thing stands for as long as its rule holds it so (skin/foe-acts.ts `STANCES`; 2026-12-22).
+    const stanceOf = (uid: number, enemy: string): Stance | null => {
+      const x = now(uid);
+      return x === null ? null : x.leans === true ? "leans" : keyOf(enemy) === "patient" && x.inCage ? "lies" : keyOf(enemy) === "head" && x.waits === true ? "waits" : null;
+    };
+    // The One from the Vents and a Lab Specimen are as big as the push their rule has given them.
+    const grown = (uid: number, enemy: string): number => {
+      const x = now(uid);
+      return x === null || !["vents", "specimen"].includes(keyOf(enemy)) ? 1 : 1 + Math.min(0.4, 0.05 * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push)));
+    };
     // A heap of Left Shoes is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
     const inAir = (uid: number, enemy: string): boolean => figureAir(look.figureArt(enemy)) > 0 && turn?.cage.things.find((x) => x.uid === uid)?.foe?.misses === true;
     const figures: StageFigure[] = [{ id: HERO, art: "hero", faces: "right", feet: local(hero.feet), height: hero.height, weight: "medium", kind: "fighter", dark: false }];
@@ -676,7 +689,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        figures.push({ id: t.figure, art: up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false });
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy));
+        figures.push({ id: t.figure, art, faces: "left", feet: local(s.feet), height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : grown(t.uid, enemy)), weight: weightOf(enemy, g), kind: "fighter", dark: false });
       }
     }
     figures.push(...fallenFigures(fallenOf(m), l));
