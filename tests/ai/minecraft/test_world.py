@@ -166,3 +166,13 @@ def test_fog_opens_a_base_full_of_torches_by_day():
     assert not any(p.startswith("foe") for p in places(w, monster))
     C.apply(w, ("play", fog, None))
     assert "foe1" in places(w, monster)
+
+
+def test_armor_keeps_the_oil_off_as_well_as_the_blow():
+    """Oil is as much as reaches the player. A Crusader's strike of 2 at a player in Diamond Armor left 2 oil and took no health."""
+    w = world(NIGHT)
+    crusader = put(w, 0, "Phyrexian Crusader", "foe4")
+    w.names = {**w.names, "armor": "Diamond Armor"}
+    w.seats[1].gear[C.SLOTS.index(C.ARMOR)] = "armor"
+    C.apply(w, ("strike", crusader.id, "you"))
+    assert (w.seats[1].hp, w.seats[1].oil) == (C.HEALTH, 0)
