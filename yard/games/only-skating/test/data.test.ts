@@ -132,12 +132,12 @@ describe("the line's state", () => {
     const empty = (game: Game) => {
       const st = plantFight(FX.ramp, STARTER, {}, game);
       const s = lineState(game, st);
-      Object.assign(s, { cards: [{ uid: 1, key: "kickflip", tier: 0, points: 9, plain: false, put: barOf({ flip: 1 }) }], trickPoints: 9, plainPoints: 6, bar: barOf({ flip: 1 }), windUps: 1, paidRides: 2, closing: 3, held: 6, sand: 4, marked: true, grip: 2, keepBlock: true, riding: "deadHang" });
+      Object.assign(s, { cards: [{ uid: 1, key: "kickflip", tier: 0, points: 9, plain: false, put: barOf({ flip: 1 }) }], trickPoints: 9, plainPoints: 6, bar: barOf({ flip: 1 }), windUps: 1, ridden: 2, closing: 3, held: 6, sand: 4, marked: true, grip: 2, keepBlock: true, riding: "deadHang" });
       freshLine(read(game, st), s);
       return s;
     };
     const s = empty(fixture);
-    expect([s.cards, s.trickPoints, s.plainPoints, s.bar, s.windUps, s.paidRides, s.closing, s.held, s.sand, s.marked, s.riding]).toEqual([[], 0, 0, emptyBar(), 0, 0, 0, 0, 0, false, null]);
+    expect([s.cards, s.trickPoints, s.plainPoints, s.bar, s.windUps, s.ridden, s.closing, s.held, s.sand, s.marked, s.riding]).toEqual([[], 0, 0, emptyBar(), 0, 0, 0, 0, 0, false, null]);
     expect([s.grip, s.keepBlock], "Grip lasts the fight; Scab Over's kept Block stands").toEqual([2, true]);
     expect(empty(withTuning({ bargain: "codex" })).grip).toBe(0);
   });

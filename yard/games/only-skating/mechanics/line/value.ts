@@ -127,7 +127,7 @@ function barAtStart(es: EncSim, s: LineState): Bar {
 
 /**
  * What her next turn's start owes for the turn she rode (2.4): a Grip spent where their turn took health and she holds
- * one, else the wipe-out, free where Death Grip is armed and unspent. Nothing after a landing.
+ * one, else the wipe-out, free where Death Grip is armed and unspent. Nothing after a landing, or where she can't wipe out.
  */
 export function dueAtStart(es: EncSim, s: LineState): { readonly grip: boolean; readonly wipeOut: boolean; readonly free: boolean } {
   const takes = rideTakes(es, s);
@@ -137,7 +137,7 @@ export function dueAtStart(es: EncSim, s: LineState): { readonly grip: boolean; 
 
 /** The line as a landing leaves it, for the same fight: no cards, points or symbols, the closing-in count back to 0. */
 function freshOf(s: LineState, t: LineTuning): LineState {
-  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: emptyBar(), closing: 0, held: 0, mult: 0, windUps: 0, paidRides: 0, rode: false, riding: null, tookOnRide: false, grip: t.bargain === "codex" ? 0 : s.grip };
+  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: emptyBar(), closing: 0, held: 0, mult: 0, windUps: 0, ridden: 0, rode: false, riding: null, tookOnRide: false, grip: t.bargain === "codex" ? 0 : s.grip };
 }
 
 /** The open line's worth at a leaf, in health. Reads the fight and the line, and writes nothing. */
@@ -236,7 +236,7 @@ export const A_FIGHT = {
   grindsPlayed: 2,
   ultimates: 0.3,
   threeKinds: 0.5,
-  paidRides: 0.4,
+  ridden: 1.2,
   blessings: 1,
   seven20Share: 0.25,
   block: 6,

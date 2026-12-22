@@ -52,7 +52,7 @@ describe("the Pay Wagon's call moves health onto the board and never adds it (fi
 
 describe("band content.dud-census: every reader is read in a route deck that feeds its count", () => {
   /** The kind a count of the bar is fed by, or null for a count the run feeds (blessings, debts, rides paid). Lean On It's Block is the grind tricks' (T4 r4 fixer). */
-  const FED_BY: Readonly<Record<ReaderCount, Kind | null>> = { otherSpins: "spin", otherGrinds: "grind", otherFlips: "flip", handsWithGrip: "hands", kinds: null, paidRides: null, grindBlock: "grind", blessings: null, debtsLetGo: null };
+  const FED_BY: Readonly<Record<ReaderCount, Kind | null>> = { otherSpins: "spin", otherGrinds: "grind", otherFlips: "flip", handsWithGrip: "hands", kinds: null, ridden: null, grindBlock: "grind", blessings: null, debtsLetGo: null };
 
   it("each card with a reader is held by some census route", () => {
     const readers = CARD_KEYS.filter((k) => lineDataOf(k)?.reader !== undefined);

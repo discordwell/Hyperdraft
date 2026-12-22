@@ -101,7 +101,7 @@ const SPECS = {
   // The readers 6.3 adds for the gods' road, the long ride and the mix: plain cards whose reader adds trick points.
   owe_it: { name: "Owe It", rarity: "uncommon", cost: [1, 0], points: same(3), symbols: sym(none), reader: reads("blessings", "points", 3) },
   pay_them_back: { name: "Pay Them Back", rarity: "uncommon", cost: [1, 0], points: same(3), symbols: sym(none), reader: reads("debtsLetGo", "points", 6) },
-  long_way_round: { name: "Long Way Round", rarity: "uncommon", cost: [1, 0], points: same(3), symbols: sym(none), reader: reads("paidRides", "points", 8) },
+  long_way_round: { name: "Long Way Round", rarity: "uncommon", cost: [1, 0], points: same(3), symbols: sym(none), reader: reads("ridden", "points", 8) },
   lean_on_it: { name: "Lean On It", rarity: "uncommon", cost: [1, 0], points: same(0), symbols: sym(none), reader: reads("grindBlock", "points", 0.5) },
   [FX_MIX]: { name: "Fixture Mix", rarity: "uncommon", cost: [1, 0], points: same(2), symbols: sym(none), reader: reads("kinds", "points", 3) },
 } as const satisfies Readonly<Record<string, Spec>>;
