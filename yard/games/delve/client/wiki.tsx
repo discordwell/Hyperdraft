@@ -10,7 +10,7 @@ import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { faceTiers } from "../mechanics/course/keepsakes.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
-import { heldFace } from "../mechanics/course/words.ts";
+import { keptData } from "../mechanics/course/keepsakes.ts";
 import { look } from "./art.tsx";
 import { hintNow, hintsAfter } from "./hints.tsx";
 import { sayFor } from "./phone/words.tsx";
@@ -27,7 +27,7 @@ const defOf = (g: Game, id: string): CardDef | undefined => (g.content.cards as 
  */
 function packFace(g: Game, def: CardDef, tier: number, held: readonly string[]): CardFace {
   const printed = cardData(g, def.id);
-  const data = printed === null ? null : heldFace(held, printed, def.id);
+  const data = printed === null ? null : keptData(held, printed, def.id);
   const t = courseTuning(g);
   const w = def.type === "junk" ? 1 : data?.kind === "spike" ? t.spikeWidth : def.base.cost;
   const shown = tier + (data === null ? 0 : faceTiers(held, def.id));

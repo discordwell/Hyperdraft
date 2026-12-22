@@ -27,9 +27,10 @@ The interceptor model gives us:
 
   - Multiple reductions stack additively (each interceptor adds to the
     running ``reduction`` total).
-  - Reductions only apply while the source object is on the battlefield
-    (the pipeline's ``_get_interceptors`` gating already enforces this for
-    ``while_on_battlefield`` interceptors).
+  - A reduction with no duration, or ``while_on_battlefield``, applies while
+    its card is on the battlefield, or to that card itself wherever it is
+    (``queries.interceptor_is_live``, the rule the pipeline also uses). A
+    reduction that must act from another zone declares another duration.
   - Conditional reductions ("...if you control a Wizard") are expressed as
     a predicate inside the filter or by computing ``amount`` dynamically.
 
@@ -44,11 +45,14 @@ from __future__ import annotations
 
 from typing import Optional
 
+from . import faults
 from .types import (
     Event, EventType, GameObject, GameState,
-    Interceptor, InterceptorPriority, ZoneType,
+    Interceptor, InterceptorPriority,
 )
 from .mana import ManaCost
+from .queries import interceptor_is_live, live_queries
+from .steady import kept
 
 
 # Sentinel payload key used by reduction interceptors to publish how much
@@ -131,21 +135,13 @@ def get_effective_mana_cost(
     if base_cost is None:
         base_cost = ManaCost.parse(card.characteristics.mana_cost or "")
 
-    # Build a synthetic event and walk every QUERY-priority interceptor whose
-    # filter accepts it. This mirrors the pattern in queries.py for QUERY_POWER
-    # / QUERY_TOUGHNESS, but lives here because cost queries fire from priority
-    # / casting code rather than from object reads.
+    # Build a synthetic event and walk every live QUERY-priority interceptor
+    # whose filter accepts it. This mirrors the pattern in queries.py for
+    # QUERY_POWER / QUERY_TOUGHNESS, but lives here because cost queries fire
+    # from priority / casting code rather than from object reads.
     event = _make_query_event(card, player_id, base_cost)
 
-    # Sort by timestamp for deterministic ordering (matches queries.py).
-    interceptors = sorted(
-        [
-            i for i in state.interceptors.values()
-            if i.priority == InterceptorPriority.QUERY
-            and _is_cost_query(i, event, state)
-        ],
-        key=lambda i: i.timestamp,
-    )
+    interceptors = [i for i in live_queries(state, card.id) if _is_cost_query(i, event, state)]
 
     total_reduction = 0
     for interceptor in interceptors:
@@ -156,7 +152,11 @@ def get_effective_mana_cost(
         # cap further reductions, etc.
         ev = event.copy()
         ev.payload[REDUCTION_KEY] = total_reduction
-        result = interceptor.handler(ev, state)
+        try:
+            result = interceptor.handler(ev, state)
+        except Exception:
+            faults.tripped(state, interceptor.source, "ability")
+            continue
         if result and result.transformed_event:
             new_total = result.transformed_event.payload.get(REDUCTION_KEY, total_reduction)
             try:
@@ -172,22 +172,8 @@ def _is_cost_query(interceptor: Interceptor, event: Event, state: GameState) -> 
     try:
         return bool(interceptor.filter(event, state))
     except Exception:
+        faults.tripped(state, interceptor.source, "ability")
         return False
-
-
-# ---------------------------------------------------------------------------
-# Compatibility shim: external code may want to ask "is the source still on
-# the battlefield?" (a common precondition for cost-reduction triggers).
-# Most reduction interceptors carry duration='while_on_battlefield', and the
-# pipeline's _get_interceptors already gates those - but cost queries don't
-# go through the pipeline (they're a synthesised read), so we expose a small
-# helper here for filters that want an explicit check.
-# ---------------------------------------------------------------------------
-
-def source_on_battlefield(source_id: str, state: GameState) -> bool:
-    """True if the named object is currently on the battlefield."""
-    obj = state.objects.get(source_id)
-    return bool(obj and obj.zone == ZoneType.BATTLEFIELD)
 
 
 # ---------------------------------------------------------------------------
@@ -246,15 +232,11 @@ def get_effective_activation_cost(
     # We support both QUERY-priority (read-only, mirrors spell cost queries)
     # and TRANSFORM-priority (the spec calls for TRANSFORM) reduction
     # interceptors. Sorted by timestamp for deterministic ordering.
-    candidate_priorities = (InterceptorPriority.TRANSFORM, InterceptorPriority.QUERY)
-    interceptors = sorted(
-        [
-            i for i in state.interceptors.values()
-            if i.priority in candidate_priorities
-            and _is_activation_query(i, event, state)
-        ],
-        key=lambda i: i.timestamp,
-    )
+    source_id = source.id if source else None
+    interceptors = [
+        i for i in kept(state, ("activation cost",), _may_change_activation_costs, state)
+        if interceptor_is_live(i, state, source_id) and _is_activation_query(i, event, state)
+    ]
 
     total_reduction = 0
     for interceptor in interceptors:
@@ -263,6 +245,7 @@ def get_effective_activation_cost(
         try:
             result = interceptor.handler(ev, state)
         except Exception:
+            faults.tripped(state, interceptor.source, "ability")
             continue
         if result and result.transformed_event:
             new_total = result.transformed_event.payload.get(REDUCTION_KEY, total_reduction)
@@ -274,9 +257,15 @@ def get_effective_activation_cost(
     return _apply_reduction(base_cost, total_reduction)
 
 
+def _may_change_activation_costs(state: GameState) -> list[Interceptor]:
+    of = state.interceptors.of
+    return sorted(of(InterceptorPriority.TRANSFORM) + of(InterceptorPriority.QUERY), key=lambda i: i.timestamp)
+
+
 def _is_activation_query(interceptor: Interceptor, event: Event, state: GameState) -> bool:
     """Run the interceptor's filter against the synthetic activation event safely."""
     try:
         return bool(interceptor.filter(event, state))
     except Exception:
+        faults.tripped(state, interceptor.source, "ability")
         return False

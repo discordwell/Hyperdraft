@@ -166,7 +166,7 @@ describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
     expect(page).toContain(`data-after-dark="${HERO}"`);
     expect(page).toContain(`aria-label="${NEXT_TITLE}: at most `);
     expect(page).toContain(html(darkWords(hidden)));
-    const h = { hp: 60, block: 0, snapped: 0, struck: 8, hits: 8, next: 52 };
+    const h = { hp: 60, block: 0, snapped: 0, struck: 8, hits: 8, next: 52, kept: 0 };
     expect(nextLine(h, 1, false)).toMatch(/^At most 52 health when your next turn starts\./);
     expect(nextLine(h, 0, false)).toMatch(/^52 health when your next turn starts\./);
     expect(nextLine(h, 0, false)).not.toContain("dark");

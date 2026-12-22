@@ -16,13 +16,13 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 
 const people: readonly EnemyDef[] = [
   {
-    // 130 on Hard.
-    id: PIKE, name: "Lonnie Pike", acts: [2], role: "elite", hp: 118, triggers: [], behind: { enemy: AGNES, unless: "shaken" },
-    traits: [{ id: "behind_her", name: "Behind Agnes", says: "Your hits on him land on Agnes. Shake him, and they land on him." }],
+    // 146 on Hard.
+    id: PIKE, name: "Lonnie Pike", acts: [2], role: "elite", hp: 132, triggers: [], behind: { enemy: AGNES, unless: "shaken" },
+    traits: [{ id: "behind_her", name: "Behind Agnes", says: "Your hits on him land on Agnes. Shake him, and they land on him.", while: "covered" }],
     pattern: cycle([action("nobody_move", "Nobody Move", [])], [
-      stoppedBy({ symbol: "lips" }, action("waves_it_at_you", "Waves It at You", [attack(18)], "gun")),
-      action("shoots_the_ceiling", "Shoots the Ceiling", [summon(TORPEDO, 1, 1)]),
-      stoppedBy({ symbol: "lips" }, action("loses_his_temper", "Loses His Temper", [attack(24)], "gun")),
+      stoppedBy({ symbol: "lips" }, action("waves_it_at_you", "Waves It at You", [attack(22)], "gun")),
+      action("shoots_the_ceiling", "Shoots the Ceiling", [attack(16), summon(TORPEDO, 1, 1)], "gun"),
+      stoppedBy({ symbol: "lips" }, action("loses_his_temper", "Loses His Temper", [attack(28)], "gun")),
     ]),
   },
   {
@@ -40,12 +40,12 @@ export const nobodyMove: Fight = {
     people: [],
     enemies: [slot(AGNES), slot(PIKE)],
     waves: [],
-    scene: { name: "The Harrow Trust", pattern: null },
+    scene: { name: "The Savings Bank", pattern: null },
     // He is spoken to and she is walked out in either order; with him down, both are done.
     beats: [
       together(
-        step("her_way_out", "Her way out", [symbols(3, "boot", "key"), defeat(PIKE)], { at: 0.16, pose: "key", onFill: [fleeAll(AGNES)] }),
-        step("get_him_talking", "Get him talking", [symbols(3, "lips", "book"), defeat(PIKE)], { at: 0.3, pose: "lips", onFill: [apply("shaken", 2, { sel: "named", enemy: PIKE })], names: PIKE }),
+        step("her_way_out", "Her way out", [symbols(4, "boot", "key"), defeat(PIKE)], { at: 0.16, pose: "key", onFill: [fleeAll(AGNES)] }),
+        step("get_him_talking", "Get him talking", [symbols(4, "lips", "book"), defeat(PIKE)], { at: 0.3, pose: "lips", onFill: [apply("shaken", 2, { sel: "named", enemy: PIKE })], names: PIKE }),
         step("take_pike", "Beat Pike", [defeat(PIKE)], { at: 0.36, pose: "force" }),
       ),
     ],
@@ -55,16 +55,15 @@ export const nobodyMove: Fight = {
   leads: [
     {
       def: { id: leadId("a2_32_nobody_move"), act: 2, kind: "elite", title: "Nobody Move", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: NOBODY_MOVE }, reads: [] },
-      says: "Lonnie Pike's robbing the Harrow Trust, and he won't come out. He's got Agnes Bloor in there.",
+      says: "Lonnie Pike's robbing the Savings Bank, and he won't come out. He's got Agnes Bloor in there.",
       by: "bust/cobbler",
-      story: { channel: "phone", circles: ["precinct"] },
+      story: { channel: "phone" },
     },
   ],
   spot: { district: "lantern_row", spot: [0.42, 0.18] },
   story: {
-    speaker: "augie", knows: ["precinct"],
-    cracked: ["Agnes went back to her window. There was still a line."],
-    passed: ["Agnes went back to her window. There was still a line."],
+    speaker: "bust/cobbler", knows: ["precinct"],
+    cracked: ["Agnes went right back to her window. There was still a line."],
     hands: {},
   },
 };

@@ -550,17 +550,17 @@ Kessler's Gym, the same ring · plate `case/the_gray_homburg`
 - **Cost** 18 · **Needs** own rule
 
 #### 32. Nobody Move
-The Harrow Trust, Narrows branch · plate `case/the_hill_account`
+The Savings Bank, Lantern Row · plate `case/the_hill_account`
 
 *He keeps the clerk in front of him for as long as he's calm.*
 
 - **Says:** "Your hits on him land on Agnes. Shake him, and they land on him."
-- **Who:** Lonnie Pike, 130. Agnes Bloor, bank clerk, 20. T1 "Nobody move." T2 18, *answer: lips*. T3 he shoots the ceiling, and his driver comes in, a Torpedo. T4 24, *answer: lips*. Round again from T2. A hit on everybody hits Agnes twice, once for him.
-- **Asks:** together *Her way out*, key or boot 4 (she runs, and nobody stands in front of him), *Get him talking*, lips or book 3 (2 Shaken on him), and beat Pike. Pike down does all three.
+- **Who:** Lonnie Pike, 146. Agnes Bloor, bank clerk, 20. T1 "Nobody move." T2 22, *answer: lips*. T3 he shoots the ceiling for 16, and his driver comes in, a Torpedo. T4 28, *answer: lips*. Round again from T2. A hit on everybody hits Agnes twice, once for him.
+- **Asks:** together *Her way out*, key or boot 5 (she runs, and nobody stands in front of him), *Get him talking*, lips or book 4 (2 Shaken on him), and beat Pike. Pike down does all three.
 - **Pays:** an elite's prize. If Agnes goes down, the gold and no relic.
 - **Breaks:** hitting everybody at once.
 - **Best:** a Sweet Talk before the hits, every turn. **Wrong:** Dragnet, for the driver.
-- **Cost** 15 · **Needs** answer
+- **Cost** 8 (15 was the plan; the old elites cost 10 to 13 on the same boards) · **Needs** answer
 
 #### 33. Yes or No, Mr. Sloane
 The coroner's inquest, County Building · plate `case/night_court`
@@ -635,13 +635,13 @@ Room 512, the Bellweather Hotel · plate `case/somebodys_been_in_her_room`
 *She's quicker than you are, and she can be bought.*
 
 - **Says:** "Five boxes, and the case is hers. 10 gold and she sits a turn out, 5 more each time."
-- **Who:** Miss Vera Toole, of the Toole Agency, not yours to hit. Her boxes: 1 on T1, then 2 a turn, so she is done as T3 ends. *Answer: 10 gold*, then 15, then 20. A Torpedo on T2, another on T3.
+- **Who:** Miss Vera Toole, of the Toole Agency, not yours to hit. Her boxes: 1 on T1, then 2 a turn, so she is done as T3 ends. *Answer: 10 gold*, then 15, then 20. A Torpedo is there from the start, and another comes in on T2.
 - **Asks:** together *The bellhop's story*, lips or lens 4, *The register*, book or lens 3, and *The connecting door*, key or boot 3.
 - **Pays:** 45 gold and a card. If she fills hers first, you go home with your health and nothing else.
 - **Rewards:** gold spent in a fight, and Beat Him to It.
 - **Best:** pay her once, on the turn you would be one short. **Wrong:** pay her every turn, and win nothing.
 - **Later:** pay her twice in all and she remembers. She turns up at the last boss with a box of papers, and one step there starts 2 full.
-- **Cost** 10 to 25 gold, 6 health · its own pay · **Needs** answer (with gold)
+- **Cost** 25 gold, 2 health · its own pay · **Needs** answer (with gold)
 
 #### 39. Everybody Sit Down
 The Voorhees drawing room, Crown Hill · plate `case/the_civic_improvement_ball`

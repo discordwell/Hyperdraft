@@ -32,7 +32,7 @@ from src.cards.hearthstone.priest import POWER_WORD_SHIELD, SILENCE_SPELL
 from src.cards.hearthstone.druid import MARK_OF_THE_WILD
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

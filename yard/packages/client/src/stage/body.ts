@@ -3,6 +3,7 @@
 // in his outline's colours, hung on joints. Each painted pose has a body of its own, so every fold is the painter's; this
 // file loads them and moves the joints. The stage's figure (standing.ts) draws one wherever a pose has it.
 
+import { fileAt } from "../shared/assets/carried.ts";
 import * as THREE from "three";
 
 /** Who has a body, and in which painted poses (public/bodies). */
@@ -58,7 +59,7 @@ export function loadBody(file: string, feet: { readonly x: number; readonly y: n
 }
 
 async function fetchBody(file: string, feet: { readonly x: number; readonly y: number }): Promise<Body> {
-  const [bin, sheet] = await Promise.all([fetch(`bodies/${file}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(file)))), new THREE.TextureLoader().loadAsync(`bodies/${file}.webp`)]);
+  const [bin, sheet] = await Promise.all([fetch(fileAt(`bodies/${file}.bin`)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(file)))), new THREE.TextureLoader().loadAsync(fileAt(`bodies/${file}.webp`))]);
   const size = new DataView(bin).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, size))) as { readonly w: number; readonly h: number; readonly tall: number; readonly n: number; readonly t: number; readonly joints: readonly (readonly [number, number, number])[] };
   const { n, t } = head;

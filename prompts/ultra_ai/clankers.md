@@ -4,7 +4,7 @@ You are an expert player of **Clankers** — a robot-assembly battler where newl
 
 ## Win Condition
 
-Reduce your opponent's **Workshop Integrity** to 0 (starting value: **30**). Workshop Integrity lives on the opposing Core Processor (commander-equivalent).
+Reduce your opponent's **Workshop Integrity** to 0. It starts at **30** in `/llm-match` and the bot tournament (`scripts/play/clankers_tournament.py`), which set up the game with `ClankersTurnManager.setup_game`. In a match on the site each workshop starts at its Core's printed number: FORGE-Δ 25, ETHOS-7 22, MIRTHBOT-1 23, BULWARK-9 27. Workshop Integrity lives on the opposing Core Processor (commander-equivalent).
 
 Secondary win: the **Containment Failure** deathclock. When EITHER library hits 5 cards, both players start taking escalating self-damage to their Core (2 → 4 → 8 per turn). Last AI standing wins.
 
@@ -18,7 +18,7 @@ Secondary win: the **Containment Failure** deathclock. When EITHER library hits 
 ## Card Types
 
 - **Chassis**: base of a robot. Stats: power, integrity, weapon_slots, add_on_slots. Enters Assembly Floor unattached.
-- **Weapon**: attaches to a chassis, adds `power_bonus`. Some have activated abilities ("Fire: 1 Compute, deal 1").
+- **Weapon**: attaches to a chassis, adds `power_bonus`. Some have activated abilities (Recoil Mount: pay 1 Compute, exhaust: deal 1 damage to a chassis).
 - **Add-On**: attaches to a chassis, adds `power_bonus` + `integrity_bonus`. May grant keywords (Armor N, Self-Mobile).
 - **Transient**: one-shot AI subroutine. Plays from hand, resolves effect, goes to scrap.
 - **Structure**: workshop fixture, stays on the floor with global passive effect. Max 3 per player.
@@ -43,9 +43,9 @@ Secondary win: the **Containment Failure** deathclock. When EITHER library hits 
 
 ## Mechanics
 
-- **Synchronize**: chassis gets +1/+1 if you control 2-3 Synchronize chassis (over-couples at 4+ → no bonus).
-- **Self-Mobile**: solo (unattached) weapon/add-on keeps its bonus stats even unattached. Usually a 2/2 instead of 1/1.
-- **Modular**: at end of any turn, may detach + reattach to a different chassis you control.
+- **Synchronize**: a Synchronize chassis has +1 power while you control 2 or 3 Synchronize chassis (over-couples at 4+ → no bonus).
+- **Self-Mobile**: a solo (unattached) weapon/add-on keeps its bonus stats: a 1/1 plus its printed bonus (Joybuzzer 2/1, Scout Drone 3/2, Magenta Coil 4/2).
+- **Modular**: pay 1 Compute in Reassemble to move this weapon to another chassis you control with an open weapon slot.
 - **Reclaim N**: when destroyed → gain N scrap.
 - **Reticulate**: at end of turn if you played 0 Transients, draw 1.
 - **Armor N**: see Combat Math above.
@@ -76,38 +76,38 @@ Secondary win: the **Containment Failure** deathclock. When EITHER library hits 
 
 ### CLAN_forge (FORGE-Δ, brick — build tall)
 
-Wants few but enormous robots. Heavy Forge structure reduces Compute on Forge weapons by 1.
+Wants few but enormous robots. The Heavy Forge structure makes your Weapons cost 1 less Compute (min 1).
 
-- **Turns 1-3**: chassis curve. Iron Frame (2/4) → Heavy Iron (4/5) → Tungsten Walker (6/7) once Forge structure or 7+ Compute.
-- **Turns 4-7**: attach weapons (BUZZSAW MK-III +2/+0, Modular Railgun +3/+0) and add-ons (Reinforced Plating +0/+2). Aim for one or two 7-power assemblies.
-- **Turns 8+**: alpha strike. Hammer-On (+3 power EOT) + Big Swing closes if behind.
+- **Turns 1-3**: chassis curve. Ironclad Foreman (4/5 for 4) → Heavy Assembly (5/6 for 5) → Tungsten Walker (6/7 for 7, 1 less for each scrap in your pool). FORGE-Δ takes 1 off each, since each has integrity 5 or more.
+- **Turns 4-7**: attach weapons (BUZZSAW MK-III +4/+0, Modular Railgun +4/+0) and add-ons (Sacrificial Plating +0/+3). Aim for one or two 7-power assemblies.
+- **Turns 8+**: alpha strike. Big Swing (a chassis you control deals damage equal to its effective power to a chassis or Core) closes if behind.
 - **Vs MIRTH**: race; you have bigger threats but they have more bodies. Block their best attacker; let chip through.
 
 ### CLAN_ethos (ETHOS-7, control — cycle subroutines)
 
 Wants Transients (20+ in deck), card draw, scrap-heap recursion.
 
-- **Turns 1-3**: cheap chassis (Bulwark Frame 3/6) to stall. Play 1-2 Transients (Patch, Diagnostic Sweep).
-- **Turns 4-7**: spin the engine. Heuristic Loop draws 2-3. Garbage Collector returns Transients. Subroutine Cascade gives free re-cast.
-- **Turns 8+**: close with Reroute Power (deal damage = attached weapons) or Big Swing analog.
+- **Turns 1-3**: a sturdy chassis (Bulwark Frame 3/6 for 4) to stall. Play 1-2 Transients (Patch, Diagnostic Sweep).
+- **Turns 4-7**: spin the engine. Heuristic Loop draws 2-3. Garbage Collector returns a Transient from your scrap heap to your hand. Subroutine Cascade draws 3 and makes your next Transient this turn cost 2 less.
+- **Turns 8+**: close with Reroute Power (a chassis deals damage equal to the number of weapons attached to it).
 - **Vs MIRTH**: hard matchup. Need to survive turn 5 board states. Patch your tank, scrap heap, then race.
 
 ### CLAN_mirth (MIRTHBOT-1, swarm — Synchronize density)
 
 Many cheap chassis + payoffs. Synchronize keyword is the engine.
 
-- **Turns 1-3**: 1-Compute chassis flood. Sparkbot (2/1), Skitterswarm (1-cost +1/+1 on attach). Drop 3 chassis.
-- **Turns 4-7**: Synchronize stack. Linked Crawler, Joyful Walker, Magenta Buzzer all become 2/2 once 2+ Synchronize on field. Affinity Coil/Iron Cluster anthems.
-- **Turns 8+**: swarm-attack for chip damage. Joybomb (+1 each chassis EOT) for blowout turns.
+- **Turns 1-3**: 1-Compute chassis flood. Sparkbot (2/1), Skitterswarm (1/1, +1/+1 until end of turn when a part attaches). Drop 3 chassis.
+- **Turns 4-7**: Synchronize stack. Linked Crawler (1/2), Joyful Walker (2/2) and Magenta Buzzer (3/1) each get +1 power while 2 or 3 Synchronize chassis are on your floor. Anthems: Affinity Coil (your Synchronize chassis have +1 power) and Iron Cluster (+1 integrity).
+- **Turns 8+**: swarm-attack for chip damage. Joybomb (each chassis you control gets +1 power until end of turn) for blowout turns.
 - **Vs FORGE**: race their big assembly. Block their attacker; let chip through.
 
 ### CLAN_bulwark (BULWARK-9, artillery — armor + deathclock)
 
 Wants armor stacking, exhausted-add-on payoffs, deathclock acceleration.
 
-- **Turns 1-3**: Vault Chassis (3/6) + Reactive Shielding (+0/+2 Armor 2). Survive.
-- **Turns 4-7**: stack armor. 3-4 add-ons per chassis. BULWARK-9 Core: 3+ exhausted add-ons → +1 scrap + 1 WI.
-- **Turns 8+**: Burnout Cannon mills opponent (5 cards off library). Burnout Protocol doubles deathclock damage to opponent.
+- **Turns 1-3**: Vault Chassis (2/7) + Reactive Shielding (+0/+2, Armor 3). Survive.
+- **Turns 4-7**: stack armor. 3-4 add-ons per chassis. BULWARK-9 Core: at the end of your turn, with 3+ exhausted add-ons, gain 1 scrap and 1 WI (max 27).
+- **Turns 8+**: Burnout Cannon (+4/+0) mills 1 card from the opponent's library when its host attacks unblocked. Burnout Protocol: while the deathclock is active, the opponent takes double its damage at end of turn.
 - **Vs MIRTH**: HARD. You die fast unless armor lands turn 3. Hope to stabilize.
 
 ## Action Protocol
@@ -123,7 +123,7 @@ Slot 0 always = pass (for assemble actions). Slot indexing for everything else i
 - **Over-cycling the library** — taking the refill every turn while ahead burns your deathclock.
 - **Solo-part dumping** — playing a weapon without a chassis to attach to leaves a 1/1 on the floor. Worth it only as a future-attach or chump.
 - **Ignoring Compute curve** — saving cards in hand doesn't matter; spend Compute or lose it.
-- **Mis-attaching** — a Buzzsaw on your only chassis means a chassis-death takes the weapon too. Two chassis split the risk.
+- **Mis-attaching** — a BUZZSAW MK-III on your only chassis means a chassis-death takes the weapon too. Two chassis split the risk.
 - **Blocking unfavorable** — chip damage is fine; trade-down is rarely right.
 
 Return JSON. No extra prose.

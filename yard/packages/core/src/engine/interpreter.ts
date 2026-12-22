@@ -25,12 +25,12 @@ import type { Choice, EffectCtx, Frame } from "../state.ts";
 import type { GameEvent, UnitRef } from "../events.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
-import { finishCardPlay, touchable } from "./encounter.ts";
+import { finishCardPlay } from "./encounter.ts";
 import { spendLimit } from "./turn.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
 import { opsIn, progressSteps } from "../query.ts";
-import { faceOf } from "./lookup.ts";
+import { faceOf, touchable } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
@@ -204,6 +204,7 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     }
     case "compare": {
       const n = evalCount(es, cond.of, ctx);
+      if ("exactly" in cond) return n === cond.exactly;
       return "atLeast" in cond ? n >= cond.atLeast : n <= cond.atMost;
     }
     case "targetDefeated":

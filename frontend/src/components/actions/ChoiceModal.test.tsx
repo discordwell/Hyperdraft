@@ -17,7 +17,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { ChoiceModal } from './ChoiceModal';
-import type { PendingChoice } from '../../types';
+import type { CardData, PendingChoice } from '../../types';
 
 const baseChoice: PendingChoice = {
   id: 'pc-1',
@@ -129,5 +129,46 @@ describe('ChoiceModal overlay mode', () => {
 
     expect(screen.queryByTestId('choice-overlay')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Confirm/i })).toBeInTheDocument();
+  });
+});
+
+describe('ChoiceModal option labels', () => {
+  const bear = {
+    id: 'card-9', name: 'Grizzly Bears', mana_cost: '{1}{G}', types: ['CREATURE'], subtypes: [], power: 2,
+    toughness: 2, text: '', tapped: false, counters: {}, damage: 0, controller: 'alice', owner: 'alice',
+  } as unknown as CardData;
+
+  function rows(choice: PendingChoice, battlefield: CardData[] = []) {
+    render(<ChoiceModal pendingChoice={choice} battlefield={battlefield} hand={[]} graveyard={{}} onSubmit={vi.fn()} />);
+    return screen.getAllByRole('button').filter((b) => b.textContent !== 'Confirm').map((b) => b.textContent);
+  }
+
+  it("prints a dict option's text when it has no label (a Spree mode at the base)", () => {
+    const spree = {
+      ...baseChoice,
+      choice_type: 'spree',
+      options: [
+        { id: '0', index: 0, text: '+ {1} — Target creature gets +1/+1.' },
+        { id: '1', index: 1, text: '+ {2} — Draw two cards.' },
+      ],
+    } as unknown as PendingChoice;
+    expect(rows(spree)).toEqual(['1+ {1} — Target creature gets +1/+1.', '2+ {2} — Draw two cards.']);
+  });
+
+  it('prints the name of a card the board holds for a bare card id', () => {
+    const scry = { ...baseChoice, choice_type: 'scry', options: ['card-9'] } as unknown as PendingChoice;
+    expect(rows(scry, [bear])).toEqual(['1Grizzly Bears']);
+  });
+
+  it('keeps a label over a name and a name over a text', () => {
+    const modal = {
+      ...baseChoice,
+      choice_type: 'modal',
+      options: [
+        { id: 'a', label: 'Label', name: 'Name', text: 'Text' },
+        { id: 'b', name: 'Name', text: 'Text' },
+      ],
+    } as unknown as PendingChoice;
+    expect(rows(modal)).toEqual(['1Label', '2Name']);
   });
 });

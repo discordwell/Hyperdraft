@@ -61,8 +61,12 @@ describe("The Other Detective", () => {
     expect(answers(end(noir, twice))).toEqual([]);
   });
 
-  it("cannot be aimed at", () => {
-    expect(legalActions(noir, s).filter((l) => l.key.startsWith("play:"))).toEqual([]);
+  // The screen said "beat the 2 standing to close the case", and one of the two was her.
+  it("cannot be aimed at, and is not among those to beat", () => {
+    const aims = legalActions(noir, s).filter((l) => l.key.startsWith("play:")).map((l) => l.key.split(":").at(-1));
+    expect([...new Set(aims)]).toEqual(["e2"]);
+    const v = observe(noir, edit(s, (x) => enc(x).waves.forEach((w) => void (w.came = 1)))).screen;
+    expect(v.view === "encounter" && [v.fightThrough, v.ifCleared]).toEqual([null, null]);
   });
 });
 
@@ -75,6 +79,8 @@ describe("Nobody Move", () => {
     expect([hp(calm, 1) < hp(s, 1), hp(calm, 2)]).toEqual([true, hp(s, 2)]);
     const shaken = play(noir, play(noir, s, 1, 2), 2, 2);
     expect([hp(shaken, 1), hp(shaken, 2) < hp(s, 2)]).toEqual([hp(s, 1), true]);
+    const tags = (from: GameState) => { const v = observe(noir, from).screen; return v.view === "encounter" ? (v.enemies[1]!.traits ?? []).map((t) => t.id) : null; };
+    expect([tags(calm), tags(shaken)]).toEqual([["behind_her"], []]);
   });
 
   it("pays no relic once she is down", () => {

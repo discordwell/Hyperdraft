@@ -127,13 +127,14 @@ function atShop(n: number, visits = 0): GameState {
 describe("the shop (LN538, LN539)", () => {
   const shopOnly = SHOP_ONLY.map(card);
 
-  it("promise 35: the shop sells seven cards, two of them sold only there, three parts and one removal she can back out of", () => {
+  it("promise 35: the shop sells ten cards, three of them fixed already and two sold only there, three parts and one removal she can back out of", () => {
     for (const n of DEV.slice(0, 12)) {
       const s = atShop(n);
       if (s.screen.screen !== "fence") throw new Error("no shop");
       const { cards, relics, removalPrice } = s.screen.stock;
-      expect(cards, `seed ${n}`).toHaveLength(7);
-      expect(new Set(cards.map((c) => c.offer.card)).size, `seed ${n}`).toBe(7);
+      expect(cards, `seed ${n}`).toHaveLength(10);
+      expect(new Set(cards.map((c) => c.offer.card)).size, `seed ${n}`).toBe(10);
+      expect(cards.filter((c) => c.offer.tier > 0), `seed ${n}`).toHaveLength(3);
       expect(cards.filter((c) => shopOnly.includes(c.offer.card)), `seed ${n}`).toHaveLength(2);
       expect(relics, `seed ${n}`).toHaveLength(3);
       expect(removalPrice, `seed ${n}`).toBe(game.content.economy.removal.base);

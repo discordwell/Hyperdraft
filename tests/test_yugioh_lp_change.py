@@ -169,8 +169,9 @@ def test_ookazi_spell_burn():
 
 
 def test_marshmallon_flip_burn():
-    """Marshmallon: when flipped face-up by attack, burn opponent 1000."""
+    """Marshmallon: when an attack flips it face-up, the attacking player loses 1000."""
     from src.cards.yugioh.ygo_optimized import MARSHMALLON
+    from src.cards.yugioh.ygo_starter import LUSTER_DRAGON
 
     game, p1, p2 = _new_game()
     # Put Marshmallon on p1's monster zone, face-down.
@@ -190,15 +191,23 @@ def test_marshmallon_flip_burn():
         mz.objects.append(None)
     mz.objects[0] = obj.id
 
-    p2.lp = 8000
+    # p2's Luster Dragon (1900 ATK) attacks it: more than its 500 DEF, so no
+    # battle damage, and Marshmallon cannot be destroyed by battle.
+    attacker = game.create_object(
+        name=LUSTER_DRAGON.name,
+        owner_id=p2.id,
+        zone=ZoneType.MONSTER_ZONE,
+        characteristics=LUSTER_DRAGON.characteristics.__class__(
+            types=set(LUSTER_DRAGON.characteristics.types)),
+        card_def=LUSTER_DRAGON,
+    )
+    attacker.state.face_down = False
+    attacker.state.ygo_position = 'face_up_atk'
 
-    # flip_effect is invoked inline by the combat / turn manager (see
-    # yugioh_combat.py:152 and yugioh_turn.py:609). Call the effect_fn
-    # directly with the engine pipeline to simulate the post-flip resolution.
-    burn_events = MARSHMALLON.flip_effect(obj, game.state)
-    for e in burn_events:
-        game.emit(e)
+    game.combat_manager.resolve_attack(p2.id, attacker.id, obj.id, p1.id)
     assert p2.lp == 7000, f"Expected p2.lp=7000 after Marshmallon flip burn, got {p2.lp}"
+    assert p1.lp == 8000
+    assert obj.zone == ZoneType.MONSTER_ZONE and obj.state.ygo_position == 'face_up_def'
     print("  PASS: test_marshmallon_flip_burn")
 
 

@@ -18,6 +18,8 @@ import type { Term } from "./glossary.ts";
 import { compileTerms, slugOf, termsIn } from "./glossary.ts";
 import type { Chip } from "./intents.ts";
 import { actionChips } from "./intents.ts";
+import type { LeftOut } from "./left-out.ts";
+import { leftOutOf, shownGame } from "./left-out.ts";
 import type { WikiOwn } from "./own.ts";
 import { moveNames } from "./registry.ts";
 import type { NoExample, RuleBook } from "./rules.ts";
@@ -86,7 +88,10 @@ export type PersonFacts = {
 export type IntentIcon = { readonly glyph: string; readonly name: string; readonly line: string; readonly family: Chip["family"]; readonly enemies: readonly EnemyFacts[] };
 
 export type Model = {
+  /** The game as the site shows it: without what it leaves out (`leftOut`). */
   readonly game: Game;
+  /** The last act's own foes and fights where the wiki leaves them out (left-out.ts), else null: they stand folded away. */
+  readonly leftOut: LeftOut | null;
   readonly wiki: WikiData;
   readonly art: GameArt;
   /** What the game's wiki says in its own words: its manual and the lines of its pages (own.ts). */
@@ -179,7 +184,7 @@ function enemyTiers(game: Game): Map<EnemyId, Set<CaseTier>> {
 function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: ReadonlySet<CaseTier>, def: EnemyDef): EnemyFacts {
   const behaviour = describeEnemy(game, def);
   const itc = withVoice({ game, combat: null }, "it");
-  const intents = def.pattern.actions.map((act) => ({ name: act.name, text: `${actionText(itc, act, "enemy")}${act.answer === undefined ? "" : ` (${answerSays(act.answer, wordsOf(game))})`}`, chips: actionChips(game.content, act, art.mechChips) }));
+  const intents = def.pattern.actions.map((act) => ({ name: act.name, text: `${actionText(itc, act, "enemy")}${act.answer === undefined ? "" : ` (${answerSays(act.answer, wordsOf(game))})`}`, chips: actionChips(game.content, act, art.mechChips, art.hitGlyph) }));
   const hard = initialRun(game, { seed: seed(0), difficulty: "hard", forced: {} });
   const met: CaseTier[] = tiers.size === 0 ? ["normal"] : (["normal", "elite", "boss"] as const).filter((t) => tiers.has(t));
   const byHp = new Map<number, CaseTier[]>();
@@ -300,11 +305,15 @@ export function heldThing(meaning: string): string | null {
   return /^You have (.+?)(?:, and .*)?\.$/.exec(meaning)?.[1] ?? null;
 }
 
-export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
-  const { game, wiki, art, own } = source;
+export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle; readonly lastAct?: "left out" }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
+  const { wiki, art } = source;
+  const leftOut = source.lastAct === "left out" ? leftOutOf(source.game) : null;
+  const game = leftOut === null ? source.game : shownGame(source.game, leftOut);
+  const own = leftOut === null || source.own.runParts === undefined ? source.own : { ...source.own, runParts: source.own.runParts.filter((p) => p.act !== leftOut.act) };
   const terms = compileTerms(wiki.terms, wiki.title);
   const tiers = enemyTiers(game);
-  const views = examples.map((e) => viewExample(game, e, source.exampleWords ?? null, source.exampleStyle ?? {}));
+  // An example is played on the whole game, a left-out fight's told with its foe unnamed.
+  const views = examples.map((e) => viewExample(source.game, e, source.exampleWords ?? null, source.exampleStyle ?? {}, leftOut));
   const covers = new Map<number, string[]>();
   for (const e of examples) for (const n of e.teaches) covers.set(n, [...(covers.get(n) ?? []), e.id]);
   const tc = textCtx(game);
@@ -341,6 +350,7 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
   const entities = named.filter((e) => e.name !== wiki.title);
   return {
     game,
+    leftOut,
     wiki,
     art,
     own,

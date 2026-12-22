@@ -298,6 +298,8 @@ export function mapWalk(game: Game, obs: Observation): Walk | null {
       }
       case "prize":
         return { t: "prize", pays: shown?.pays === undefined ? { relics: (does.relics ?? 0) > 0 ? 1 : 0, cards: does.card !== undefined || does.cards !== undefined ? 1 : 0, gold: does.gold ?? 0 } : payOf(shown.pays) };
+      // A module's act at the stop (core `StopDoes` mech; Last Train's Pick-up and Offer) is, as an event is, the game's own there.
+      case "mech":
       case "event":
         return { t: "event", kind };
       default:

@@ -31,8 +31,8 @@ export const otherDetective: Fight = {
     place: { plate: "bg/case/somebodys_been_in_her_room", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: VERA }, says: "Five boxes and it's my case, Sloane. Ten dollars, and I'll take a turn off." },
     people: [],
-    enemies: [slot(VERA)],
-    waves: [wave([slot(TORPEDO)], 3), wave([slot(TORPEDO)], 4)],
+    enemies: [slot(VERA), slot(TORPEDO)],
+    waves: [wave([slot(TORPEDO)], 3)],
     scene: { name: "Room 512", pattern: null },
     beats: [
       together(
@@ -56,9 +56,10 @@ export const otherDetective: Fight = {
   ],
   spot: { district: "lantern_row", spot: [0.57, 0.55] },
   story: {
-    speaker: "augie", knows: ["flats", "precinct"],
-    cracked: ["Miss Toole shook my hand. Then she counted her fingers."],
-    passed: ["Miss Toole got there first. She left me her card."],
+    speaker: "bust/super", knows: ["flats", "precinct"],
+    cracked: ["You beat her to it! She still tips better than you."],
+    // Hers in the end: the way that pays nothing is told as a passed one (telling.ts).
+    passed: ["The lady got it. She tips better than you, too."],
     hands: {},
   },
 };

@@ -10,7 +10,8 @@ import type { CutsceneId, SeamPhase } from "../app/seam.ts";
 import type { BrowserClock } from "../timeline/clock.ts";
 import type { Speed } from "../timeline/durations.ts";
 import { legalOf } from "../app/legal.ts";
-import { assetErrors } from "../assets/resolve.ts";
+import { artBase, artManifest, artStatus, assetErrors } from "../assets/resolve.ts";
+import { fileAt } from "../assets/carried.ts";
 import type { FixtureSpec } from "./fixtures.ts";
 import { cellarSession, endingSession, exampleSession, firstTurnSession, referenceSession, saveSession, seamSession } from "./fixtures.ts";
 import { cueRow } from "./cue-rows.ts";
@@ -67,6 +68,8 @@ export interface YardHooks {
   foldOk(): boolean;
   log(): readonly string[];
   errors(): readonly string[];
+  /** The paintings there are, each by its name and the address the page asks for it by, and the art's manifest as the page read it. */
+  art(): { readonly real: Readonly<Record<string, string>>; readonly manifest: unknown };
   /** How many times each SPEC §8.5 row has played since the hooks installed, counting only cues shown in motion (not skipped or at Instant). */
   cues(): Readonly<Record<string, number>>;
   /** Draws every card, plain and upgraded, at each size over the page, for measuring faces (gallery.tsx). */
@@ -271,6 +274,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     foldOk: () => store.timeline.lastFoldOk,
     log: () => store.getSnapshot().journal.flatMap((j) => j.lines),
     errors: () => [...consoleErrors, ...store.errors, ...store.timeline.errors, ...assetErrors],
+    art: () => ({ real: Object.fromEntries(Object.entries(artStatus().real).map(([k, f]) => [k, fileAt(`${artBase()}${f}`)])), manifest: artManifest() }),
     cues: () => ({ ...shownCues }),
     gallery: (sizes, leadSizes) => mountGallery(store, sizes, leadSizes),
     symbols: (u) => mountSymbolSheet(u),

@@ -15,7 +15,7 @@ import type { BedId, Beds } from "./beds.ts";
 import type { Sound, SoundId } from "./cues.ts";
 import { busOf, markSounds, soundsFor } from "./cues.ts";
 import type { AudioFile, AudioIndex, BedFormat } from "./files.ts";
-import { BED_TYPES, bedUrl, INDEX_URL, sfxUrl } from "./files.ts";
+import { BED_TYPES, audioIndex, bedUrl, sfxUrl } from "./files.ts";
 import { AUDIO_MANIFEST } from "./manifest.gen.ts";
 import type { Duck, Voice } from "./mixer.ts";
 import { dbToGain, drunkCents, mergeDuck, VoicePolicy } from "./mixer.ts";
@@ -306,9 +306,7 @@ export class AudioEngine {
     const probe = document.createElement("audio");
     this.format = probe.canPlayType(BED_TYPES.webm) !== "" ? "webm" : "m4a";
     void ctx.resume();
-    void fetch(INDEX_URL)
-      .then((r) => (r.ok ? (r.json() as Promise<AudioIndex>) : { sfx: {}, beds: {} }))
-      .catch((): AudioIndex => ({ sfx: {}, beds: {} }))
+    void audioIndex()
       .then((j) => {
         this.index = j;
         this.setBeds(this.beds, true);

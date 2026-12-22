@@ -246,6 +246,7 @@ async def replay_game(state_data: dict) -> tuple:
     moves = state_data.get('moves', [])
 
     game = Game(mode="hearthstone")
+    game.state.rng_seed = seed
     p1 = game.add_player(f"You ({player_class})", life=30)
     p2 = game.add_player(f"AI ({ai_class})", life=30)
 
