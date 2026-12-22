@@ -33,3 +33,13 @@ Keys: 1 to 9 lift a card, arrows choose its place, Enter plays it. A, D wheel. W
 A click on a card only lifts it. For the look, change `scene.js` or `dress` of `../pieces`; nothing else draws.
 
 `mountTable` returns `{ begin(state, grid), press(key), undo(), skip(), state, busy }`, so that a lesson can set up a position and watch what is done. `options`: `state`, `seed`, `grid`, `refresher(table)`.
+
+A board without an edge: `export const OPEN = [9.6, 6.7]` in the rules, how many cells are seen ahead of her and abeam. The picture then goes with her and turns with her, a little late, so
+that her bow is always to the right and each of her sides is always in the same place. Cells may be any whole numbers.
+
+A ship with six sides (`six.js`): `me.sides: [{ side, cells: [three of hers], on: [{ id, fresh }], fires, brings }]`, counted to port from the bow. Each cell is the place of a card. A key
+with `to: { side }` and no card is a press on that side. `deals(state)` gives the next turn and the turns the wheel can still choose from, `[{ wheel: null | -1 | 0 | 1, state, events }]`,
+and `before(state)` who stands before which side; they become the rows beside the wheel, and pointing at one shows that whole future on the board. Also: `fleet` for small ships that are
+moved like cards, `clock: { left, of }`, a small ship with `rides: true` that goes where she goes, and `hit`, `clock`, `first`, `ends`, `hull` in the words.
+
+She is made in one place, `makeHer()` in `scene.js`.
