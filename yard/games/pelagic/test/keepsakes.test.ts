@@ -181,12 +181,15 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     // Of the Grenadier's 4 a squid stops 2, and 1 is lost at it.
     [{ floor: ["grenadier"], kin: ["kin-squid-1"] }, (w) => w.end([["grenadier", "s"]]), { dealt: 2 + 2 - 2 - 1, kin: [], floor: [] }],
   ],
-  // The first follower to sink each turn comes back to your hand as your next turn starts, and costs 1 less.
-  "torn-sail": [[{ floor: ["rockfish", "goatfish"], hand: ["let-go", "let-go"], deck: ["nip", "scraps", "krill"] }, (w) => w.cast("let-go", { name: ["rockfish"] }).cast("let-go", { name: ["goatfish"] }).end().cast("rockfish"), { paid: 1, hand: ["nip", "scraps"] }]],
-  // The first kin you Dazzle each fight joins you.
+  // The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn. A fry has no card, so it is not the first.
+  "torn-sail": [[{ floor: ["fry", "rockfish", "goatfish"], hand: ["let-go", "let-go", "let-go"], deck: ["nip", "scraps", "krill"] }, (w) => w.cast("let-go", { name: ["fry"] }).cast("let-go", { name: ["rockfish"] }).cast("let-go", { name: ["goatfish"] }).end().cast("rockfish"), { paid: 0, hand: ["nip", "scraps"] }]],
+  // The first kin you Dazzle each turn joins you.
   "scrap-of-glims-light": [[{ hand: ["bomber-worm"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-squid-1" }), { floor: ["bomber-worm 1/2", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }]],
-  // The kin block your smallest strikers first.
-  "glims-rod": [[{ floor: ["wreckfish", "fry"], kin: ["kin-isopod-1"] }, (w) => w.end([["wreckfish", "s"], ["fry", "s"]]), { dealt: 4 }]],
+  // As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.
+  "glims-rod": [
+    [{ kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.end(), { also: (w) => expect(["kin-squid-1", "kin-isopod-1", "hunter"].map((who) => w.mark(who, "dazzled"))).toEqual([0, 1, 0]) }],
+    [{}, (w) => w.end(), { also: (w) => expect(w.mark("hunter", "dazzled")).toBe(1) }],
+  ],
 };
 
 const KEYS = Object.keys(SLICE_KEEPSAKES);

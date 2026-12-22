@@ -1,5 +1,5 @@
-// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22), in Act 3's two first ones, First One Out and
-// Over the Fence (content/act3 `Piece.hitFirst`, `Piece.twoOnTwo`): how much may hit on it, and that what a thing winds up for is what it then does.
+// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22), in Act 3's two first ones, First One Out, The Old
+// Watchtower and Over the Fence (content/act3 `Piece.hitFirst`, `Piece.waits`, `Piece.twoOnTwo`): how much may hit on it, and that what a thing winds up for is what it then does.
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, EncounterView, GameState } from "../../../packages/core/src/index.ts";
@@ -97,6 +97,34 @@ describe.each(["regular", "hard"] as const)("Through the Walls on %s", (difficul
     }
     const blows = turns.flatMap((x, i) => (x.hits > 10 ? [[turns[i - 1]?.hits, turns[i - 1]?.winds, x.hits]] : []));
     expect(blows).toEqual([[0, 14, 14]]);
+  });
+});
+
+// 2026-12-22: two rooms where a run lost most of its health on turn two, as everything in them struck together.
+describe.each(["regular", "hard"] as const)("one after the other on %s", (difficulty) => {
+  it.each([
+    ["barricade", [0, 15, 21]],
+    ["a3_storm_drains", [6, 17, 20]],
+  ] as const)("%s has one more thing strike each turn", (key, hits) => {
+    const came: number[] = [];
+    let s = enter(key, difficulty);
+    for (let t = 0; t < 3; t++) {
+      came.push(signs(s).reduce((n, x) => n + x.hits, 0));
+      s = endTurn(s);
+    }
+    expect(came).toEqual(hits);
+  });
+});
+
+// 2026-12-22: a moth and a walker hit for 15 there on turn one. Now the crawler alone does, for what a Duck stops, and the
+// Thing in the Old Wing says its blow a turn ahead, so the turn is for the wall that has to stand by tomorrow.
+describe.each(["regular", "hard"] as const)("The Old Watchtower on %s", (difficulty) => {
+  it("has the crawler hit for 5 on turn one, and the old one say the 15 it hits for on turn two", () => {
+    const first = enter("a3_watchtower", difficulty);
+    expect([first, endTurn(first)].map((s) => signs(s).map((x) => [x.name, x.hits, x.winds]))).toEqual([
+      [["Uncurl", 0, 15], ["Squeeze Under", 5, null]],
+      [["Every Finger It Has", 15, null], ["Grab an Ankle", 8, null]],
+    ]);
   });
 });
 

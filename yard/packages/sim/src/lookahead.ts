@@ -213,7 +213,7 @@ export function lookaheadOptions(ranked: readonly Scored[], p: LookaheadParams):
 
 /** The bot rollouts are played with: the cheap T2, the bot's weights and variant. */
 export function rolloutBot(game: Game, o: BotOptions, p: LookaheadParams): Bot {
-  return new SearchBot(game, { ...o, t2: { ...o.t2, ...p.rollout } });
+  return new SearchBot(game, { ...o, t2: { ...o.t2, ...p.rollout, ahead: undefined } });
 }
 
 /**

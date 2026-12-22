@@ -11,6 +11,7 @@
 
 import { goldRange } from "../../../packages/core/src/index.ts";
 import type { OwnPage, Question } from "../../../packages/wiki/src/registry.ts";
+import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { STASH } from "../content/map.ts";
@@ -478,6 +479,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: `One of ${eco.eliteRelicOffer} after your first fight, after every hard fight and after every boss. A shop has ${eco.fence.relics} for sale, for ${eco.relicPrice.common} to ${eco.relicPrice.rare} coin.`,
       also: ["How do I get a part?", "How do I get parts?", "Where do I get parts?", "Where do I find parts?", "Where can I get parts?", "When do I get a part?", "When do I get another part?", "When do I get parts?", "Where do parts come from?", "Can I buy parts?", "Do fights give parts?"],
     },
+    {
+      id: "a-part-i-left",
+      q: "Will a part I left be offered again?",
+      a: "It can be. A part you leave stays among the rest and may turn up at any later offer or shop. Only one you own is never offered again.",
+      also: ["Will a part I refused come back?", "If I leave a part, is it gone?", "Do parts I skip come back?", "Can I get a part I skipped later?", "Why am I offered the same part again?", "Why do I keep seeing the same parts?"],
+    },
   ],
   "t:coin": [
     {
@@ -650,4 +657,6 @@ export const ASKS: Readonly<Record<string, readonly string[]>> = {
   "t:god-trick": ["finisher"],
   "t:pocket": ["retain"],
   "u:line.mix": ["multiplier"],
+  // He rides in it, and it is him she has met.
+  "e:pay_wagon": ((name) => [name, ...name.split(" ")])(story.cast.find((c) => c.id === "boss-1")!.name),
 };

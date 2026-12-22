@@ -52,6 +52,7 @@ import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Place } from "../mechanics/types.ts";
 import { PLACES } from "../mechanics/types.ts";
 import { exampleStyle, exampleWords } from "./examples.ts";
+import { turnsOf } from "./king.ts";
 import { STOPS, pct, said } from "./run.ts";
 
 /** The rule sections by the player's words: the course's rules, and the noise's. */
@@ -168,12 +169,13 @@ const oneOf = (name: string): string => (/^The /.test(name) ? name : `${/^[AEIOU
 /** What being a night thing means: in full on each one's own page, and once above the manual's foes, where most are one. */
 const NIGHT = `On the meadow, in the dark, it shies when a light first falls on it, and loses its next move. In the caves, while unlit, it is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`;
 
-/** The game's manual: every pack's (packages/wiki/src/manual.ts), its foes' table saying once what a night thing is. */
+/** The game's manual: every pack's (packages/wiki/src/manual.ts), its foes' table saying once what a night thing is. Digging on stands in its rules, so what the run's page says of it is left out. */
 function manual(model: Model): Manual {
   const whole = packManual(model);
   const once = (b: ManualBlock): ManualBlock[] =>
     b.kind === "table" ? [{ kind: "p", text: `A night thing is marked so. ${NIGHT}` }, { ...b, rows: b.rows.map((r) => r.map((cell) => cell.replace(` ${NIGHT}`, ""))) }] : [b];
-  return { ...whole, sections: whole.sections.map((s) => (s.id === "enemies-act-1" ? { ...s, blocks: s.blocks.flatMap(once) } : s)) };
+  const apart = (b: ManualBlock): boolean => b.kind !== "p" || b.text !== DIG_ON;
+  return { ...whole, sections: whole.sections.map((s) => ({ ...s, blocks: s.id === "enemies-act-1" ? s.blocks.flatMap(once) : s.blocks.filter(apart) })) };
 }
 
 /**
@@ -190,7 +192,7 @@ function foeParts(enemyId: string): OwnPart[] {
   if (isNight(game, id)) {
     lines.push(`It is a night thing. ${NIGHT}`);
   }
-  return lines.length === 0 ? [] : [{ title: "On the course", lines }];
+  return [...turnsOf(enemyId), ...(lines.length === 0 ? [] : [{ title: "On the course", lines }])];
 }
 
 /** What one of the Trader's own cards costs, by its rarity: a card's price and her markup on it. */
@@ -203,6 +205,10 @@ const ownPrice = (rarity: "uncommon" | "rare"): number => {
 const atAct = (act: number): RunState => ({ act }) as unknown as RunState;
 
 const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+/** A figure of each act, in a list: "10 in Act 1, 35 in Act 2 and 50 in Act 3". */
+const byAct = (of: readonly number[]): string => listed(game.content.acts.map(({ act }) => `${of[act - 1]} in Act ${act}`));
+/** What a dig on gives, and its price (rule course.dig-on), which neither the run's page nor the page a run is planned on said until 2026-12-22. */
+const DIG_ON = `After a fight won, but not the act's boss's, you may dig on, at most ${said(COURSE.digOnMost)} times there. A dig gives ore of that fight's seam: ${byAct(COURSE.digOnOre)}. Where nobody waits with the act's boss yet, it wakes one who goes to wait there. Where one does, it gives him more health for every dig of the act so far, itself counted: ${byAct(COURSE.digOnHealth)}.`;
 const ACTS_SAID = (acts: readonly number[]): string => (acts.length === 1 ? `Act ${acts[0]}` : `Acts ${listed(acts.map(String))}`);
 
 /** The offers' tier in an act (core rewards.ts `actTier`): the act's tier, or one below at the act's share, never below stone. */
@@ -287,6 +293,7 @@ function runParts(): OwnPart[] {
       title: "After a fight",
       lines: [
         `After a fight won you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard), and the forge spends the ore you dug.`,
+        DIG_ON,
         `A fight pays ${gold(ECO.gold.normal)} gold, a Hard fight ${gold(ECO.gold.elite)} and a boss ${gold(ECO.gold.boss)}; the last boss pays none.`,
         `Then you take one of ${said(OFFER ?? 0)} cards, or skip them. After a fight each card is common, uncommon or rare at these odds: ${odds(ECO.offerOdds.normal)}. After a Hard fight: ${odds(ECO.offerOdds.elite)}. A boss offers rare cards only.${WALLS_COME === 1 ? "" : ` ${WALLS_COME === 2 ? "A wall comes twice" : `A wall comes ${said(WALLS_COME)} times`} as often as another card as rare as it is.`}`,
         `Each common card shown adds ${pct(ECO.rarePity.perCommon)} to the chance that the next card is rare, and a rare shown takes that back to ${pct(ECO.rarePity.start)}.`,
@@ -307,7 +314,7 @@ function runParts(): OwnPart[] {
 }
 
 /** What each place's dark does, as its rule says it (light.fell, light.salt, light.hall). */
-const DARK: Readonly<Record<Place, string>> = {
+export const DARK: Readonly<Record<Place, string>> = {
   fell: "Foes behind the front foe hide their intents while unlit, and their hits pass Guard.",
   // W1 r1 p1 (looker-rules F6): the caves' Ravenous, as the tuning sets it.
   salt: `Every unlit night thing is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`,
@@ -382,13 +389,13 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Noise brings more",
-        text: `Each ore dug and each ring makes noise. Each time the fight's noise comes to a multiple of ${NOISE.mark}, the dark hears you: a tell shows at the start of the next turn, and something comes in a turn or two after, stronger at each noise level.`,
+        text: `Each ore dug and each ring makes noise. Something sleeps in the rock by each fight's seam, and ${NOISE.mark} noise wakes it: it steps in front of the other foes as that Work ends, and strikes the turn after. Nothing more wakes in that fight.`,
         rules: rules("noise.heard", "noise.mark", "noise.bill", "noise.level", "noise.won", "noise.waits"),
       },
       {
         title: "The act remembers",
-        // looker-first-timer F7: the fights' own noise and the first turn's tell, as rule noise.act-count states them.
-        text: `Everything heard goes on to the act's count, each swing at an Event you dig at too, and each fight won adds ${CELL} more, a harder fight ${CELL_HARDER}. Each later fight of the act opens a noise level higher for every ${NOISE.actStep} noise of it, with a tell on its first turn. The count starts again at each new act.`,
+        // looker-first-timer F7: the fights' own noise, as rule noise.act-count states them.
+        text: `Everything heard goes on to the act's count, each swing at an Event you dig at too, and each fight won adds ${CELL} more, a harder fight ${CELL_HARDER}. Each later fight of the act opens a noise level higher for every ${NOISE.actStep} noise of it, so what sleeps there is heavier. The count starts again at each new act.`,
         rules: rules("noise.act-count"),
       },
     ],

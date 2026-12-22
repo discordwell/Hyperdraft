@@ -149,7 +149,7 @@ describe("a person's run read back", () => {
       `import { game as base } from ${JSON.stringify(join(YARD, "harness/scaffold/content/index.ts"))};
 const relic = (id, name) => ({ id, name, rarity: "common", passives: { triggers: [], statics: [] } });
 const { content } = base;
-export const game = { ...base, content: { ...content, leaveRelics: "any", relics: { bell: relic("bell", "Bell"), rope: relic("rope", "Rope") }, economy: { ...content.economy, maxHp: 900, eliteRelicOffer: 2 }, acts: [{ ...content.acts[0], coldOpens: ["scaffold_pair"] }] } };
+export const game = { ...base, content: { ...content, relics: { bell: relic("bell", "Bell"), rope: relic("rope", "Rope") }, economy: { ...content.economy, maxHp: 900, eliteRelicOffer: 2 }, acts: [{ ...content.acts[0], coldOpens: ["scaffold_pair"] }] } };
 `,
     );
     const { game } = (await import(file)) as { readonly game: Game };

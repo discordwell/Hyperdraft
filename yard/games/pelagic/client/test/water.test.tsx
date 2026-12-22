@@ -34,7 +34,7 @@ import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Model, Msg, OrderChoice, PgState, Shape } from "../shape.tsx";
-import { DROP, FIG, KEY, mechOf } from "../shape.tsx";
+import { DROP, FIG, KEY, VALUE, mechOf } from "../shape.tsx";
 import { isHunter, layoutFor } from "../table.tsx";
 import { NO_DRAFT, orderOf, putAt, sameOrder } from "../turn.tsx";
 
@@ -86,17 +86,17 @@ function at(m: Model, box = DESK): { readonly b: Board; readonly u: Measure } {
 
 const FISH = ["grouper", "rockfish", "moray", "krill", "sea-cucumber", "goatfish"];
 const withKin = turns.filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly enemy: string }[] }).enemies?.some((e) => !isHunter(e as never)) === true);
+/** Six kin beside whom the hunter opens with. Carmine opens with two of a pack of six, and no more come to him: he has six in all. */
+const kinBeside = (hunt: string, act: number): string[] => Array.from({ length: hunt === "boss-3" ? 4 : 6 }, (_, i) => `kin-${["squid", "thread", "isopod", "light"][i % 4]}-${act}`);
 /** Full water: her six fish and six kin beside a hunter of each act. */
-const crowds = [["a1-long", 1], ["a1-shark", 1], ["boss-1", 1], ["a2-fangtooth", 2], ["boss-2", 2], ["a3-spider", 3], ["boss-3", 3]].map(([hunt, act]): PgState => {
-  const kin = Array.from({ length: 6 }, (_, i) => `kin-${["squid", "thread", "isopod", "light"][i % 4]}-${act}`);
-  return { inner: new Water({ hunt: hunt as string, floor: FISH, hand: ["nip", "krill"], kin, food: 4 }).state, draft: NO_DRAFT, spending: false };
-});
+const crowds = ([["a1-long", 1], ["a1-shark", 1], ["boss-1", 1], ["a2-fangtooth", 2], ["boss-2", 2], ["a3-spider", 3], ["boss-3", 3]] as const).map(([hunt, act]): PgState =>
+  ({ inner: new Water({ hunt, floor: FISH, hand: ["nip", "krill"], kin: kinBeside(hunt, act), food: 4 }).state, draft: NO_DRAFT, spending: false }));
 
 /** The same water with two guests on each of three of hers, the biggest and the smallest among them. */
 const laden = crowds.map((_, i): PgState => {
   const [hunt, act] = ([["a1-long", 1], ["a1-shark", 1], ["boss-1", 1], ["a2-fangtooth", 2], ["boss-2", 2], ["a3-spider", 3], ["boss-3", 3]] as const)[i]!;
   const guests = ["remora", "tongue-louse", "pilotfish", "fire-urchin", "pearlfish", "cloak-anemone"];
-  const w = new Water({ hunt, floor: FISH, hand: guests, kin: Array.from({ length: 6 }, (_, k) => `kin-${["squid", "thread", "isopod", "light"][k % 4]}-${act}`), food: 4 });
+  const w = new Water({ hunt, floor: FISH, hand: guests, kin: kinBeside(hunt, act), food: 4 });
   for (const [k, g] of guests.entries()) w.board([FISH[0]!, FISH[2]!, FISH[3]!][k % 3]!, g);
   return { inner: w.state, draft: NO_DRAFT, spending: false };
 });
@@ -491,6 +491,17 @@ describe("where everyone stands", () => {
     }
     expect(read).toBeGreaterThan(500);
     expect(faults).toEqual([]);
+  });
+
+  it("says of one that eats on a phone only what it comes to: both would lie over the food's own number", () => {
+    // Regression (Act 3's hunts on the page, 2026-12-22): "2/2 → 4/4" covered the end of "20 → 21".
+    const { state } = new Water({ hunt: "a3-phantom", floor: ["rockfish"], food: 20 });
+    const { id } = mechOf(engine.observe({ inner: state, draft: NO_DRAFT, spending: false }))!.fall.followers[0]!;
+    const store = storeOf({ inner: state, draft: { orders: [{ follower: id, kind: "e" }], spend: [] }, spending: false });
+    const [phone, desk] = [boxOf(844, 390, "phone"), DESK].map((box) => htmlOf(store.getSnapshot().model, store, box)) as [string, string];
+    for (const html of [phone, desk]) expect(html).toContain(`data-value-of="${VALUE.powerThen(id)}"`);
+    expect(desk).toContain(`data-value-of="${VALUE.power(id)}"`);
+    expect(phone).not.toContain(`data-value-of="${VALUE.power(id)}"`);
   });
 });
 

@@ -198,6 +198,22 @@ describe("the reward page's sum is what the purse gained", () => {
     expect(markup).not.toContain("data-paid");
   });
 
+  // Regression (a first-time player, 2026-12-22): Mixed Bag taken on the reward page counted the cells again, "3x3x2 +
+  // Hard fight 7 = +25" beside a purse that had gained 16. Every trophy, taken after the fight is paid.
+  it("as the fight paid it, whatever trophy he takes on that very page", () => {
+    const won = wonIn("eyes", 1, (es) => {
+      const s = es.enc.mech![CAGE] as unknown as CageState;
+      s.cells = s.cells.map((c) => ({ ...c, classes: ["safe", "keter"] as const }) as (typeof s.cells)[number]);
+    });
+    const wrong = Object.keys(game.content.relics).flatMap((id) => {
+      const state = cloneState(won);
+      state.run.relics.push(id as (typeof state.run.relics)[number]);
+      const paid = engine.observe(state).paid!;
+      return paidAll(paid) === gained(won) && !paid.mixed ? [] : [`${id}: ${paidAll(paid)} said, ${gained(won)} gained`];
+    });
+    expect(wrong).toEqual([]);
+  });
+
   // Regression (the player of whole runs, 2026-12-22, on an older build): a won dare's 10 and a bonus's 5 reached the purse
   // and stood nowhere, so the Filing Room said +4 for 19. Every room, by every way it pays, before and after its offer.
   it.each([

@@ -404,8 +404,8 @@ function keepsakeOffers(m: Model, options: readonly { readonly relic: string; re
 
 /**
  * After a fight: one card of three to take, or none (SKIP); after a hard fight or a boss, a keepsake. A boss gives one
- * keepsake (relicPool's boss list holds one an act), which is no choice: it is drawn alone, as itself, and taken by a
- * touch like any other (LN2045's boss relic choice). A Treasure's keepsakes are the Treasure's page.
+ * keepsake (relicPool's boss list holds one an act): it is drawn alone, as itself, and taken by a touch like any other
+ * (LN2045's boss relic choice), or left. A Treasure's keepsakes are the Treasure's page.
  */
 export function Reward(props: Props) {
   const m = props.model;
@@ -416,7 +416,7 @@ export function Reward(props: Props) {
   const card = choice.choice === "card";
   const takes = card ? choice.options.map((f) => keyWhere(m.legal, (a) => a.t === "takeCard" && a.card === f.card)) : [];
   const offers = keepsakeOffers(m, relicsOffered(choice));
-  // SKIP a card, or LEAVE a keepsake where it may be left (a boss's may not).
+  // SKIP a card, or LEAVE a keepsake.
   const on = card ? keyWhere(m.legal, (a) => a.t === "skipCard") : keyWhere(m.legal, (a) => a.t === "leaveRelic");
   const drawn = new Set<string>([...takes, ...offers.map((r) => r.key), on].flatMap((k) => (k === null ? [] : [k])));
   const others = othersOf(m, drawn);
@@ -426,7 +426,7 @@ export function Reward(props: Props) {
       {on !== null && (choice.choice === "card" && choice.pass !== undefined ? <Pass k={on} pays={choice.pass} tap={l.tap} /> : card ? <MoveOn k={on} word={STOP_WORDS.skip} moveOn="skip" tip={STOP_WORDS.skipTip} box={props.box} /> : <MoveOn k={on} word={STOP_WORDS.leave} moveOn="leave" tip={STOP_WORDS.leaveKeepsakes} box={props.box} />)}
     </Foot>
   );
-  // A boss's keepsake has no control in the foot; the line stands in the same place there.
+  // Where the foot has no control, the line stands in the same place.
   const row = stopLayout(props.box, o, true).foot;
   return (
     <>

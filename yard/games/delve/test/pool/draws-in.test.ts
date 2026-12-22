@@ -3,11 +3,12 @@
 // of the fight's own stood untouched while each wolf the noise woke was felled as it came, and turn 101 was like turn 8:
 // the Rise of foes standing alone (LN291) waits for the last of the fight's own to fall. And A Mender at the Wall on Hard,
 // seed 1004308: the Wedge Bag's Cracks took 4 a turn off a Miner of 300 and a Mender of 500, and Wren stood unhurt behind
-// her walls for 60 turns, laying a Brace.
+// her walls for 60 turns, laying a Brace. And An Old Tunnel on Hard, seeds 1004903 to 1004938: a Root Gnawer brings down
+// a wall a turn and bit only on an empty course, so its Rise meant nothing while she laid one, and 60 turns went by.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { caseId, cloneState, legalAction, observe, step } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState, endTurnPlan, legalAction, observe, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { renderObservation } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
@@ -16,6 +17,7 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import type { NoiseFight, NoiseView } from "../../mechanics/noise/index.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE, NOISE } from "../../mechanics/types.ts";
+import { noneSleeps } from "../helpers/course-fixture.ts";
 
 /** The deck of that run, its Clear the Rubble a fourth Brace. */
 const DECK: readonly (readonly [KindKey, number])[] = [
@@ -62,16 +64,36 @@ function board(id: string, foes: number, status: readonly [string, number], stoo
 /** Caught Out as it stood: the two wolves of its own whole and Blinded, the pebble down, the walls and lights up. */
 const stoodStill = (): GameState => board("delve_a1_tinker", 2, ["shaken", 6], STOOD);
 
+/** The same with nobody asleep by its seam. */
+function noneToWake(): GameState {
+  const s = stoodStill();
+  noneSleeps(fightOf(s));
+  return s;
+}
+
 /** A Mender at the Wall as it stood: a Miner of 300 and a Mender of 500 with the Wedge Bag's Cracks, walls that hold them. */
 function chipped(): GameState {
   const s = board("delve_fight_16", 2, ["cracks", 4], [{ kind: "wall", at: 1, health: 4000 }, { kind: "hurdle", at: 3, health: 4000 }]);
   const n = fightOf(s).mech![NOISE] as unknown as NoiseFight;
+  noneSleeps(fightOf(s));
   for (const [i, health] of [300, 500].entries()) {
     const e = { ...fightOf(s).enemies[i]!, hp: health, maxHp: health };
     fightOf(s).enemies[i] = e;
     n.least![e.uid] = health;
   }
   return s;
+}
+
+/** An Old Tunnel once its rock has split and the Root Gnawer has come up, whole; a deck of walls. */
+function gnawed(): GameState {
+  const deck = (["pick", "pick", ...Array.from({ length: 10 }, () => "wall")] as KindKey[]).map((k) => ({ card: kindId(k), upgraded: false, tier: 1 }));
+  const s = cloneState(encounterState(game, { caseId: caseId("delve_fight_2"), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 1));
+  const enc = fightOf(s), picks = uidsOf(s, "pick") as never[];
+  enc.enemies[0]!.hp = 1;
+  enc.piles.unseen = [...enc.piles.unseen, ...enc.piles.hand.map((h) => h.uid)].filter((u) => !picks.includes(u as never));
+  enc.piles.hand = picks.map((uid) => ({ uid, paired: false }));
+  // The first card sticks in the rock, the second fells it.
+  return work(s, picks.map((uid, i) => `${uid}@${i}`).join(","));
 }
 
 /** The next turn's state after a Work laying `row`. */
@@ -81,12 +103,14 @@ function work(s: GameState, row: string): GameState {
   return r.state;
 }
 
-/** The row of a player who waits: a Chisel at the farthest foe while one the noise woke stands, else nothing. */
+/** The row of a player who waits: a Pick at the one the noise woke while he stands in front, else nothing. */
 function waits(s: GameState): string {
-  const woke = wokenOf(s);
-  const chisel = fightOf(s).piles.hand.find((h) => uidsOf(s, "chisel").includes(h.uid));
-  return chisel !== undefined && fightOf(s).enemies.some((e) => woke.has(e.uid)) ? `${chisel.uid}@${FREE}` : "";
+  const pick = fightOf(s).piles.hand.find((h) => uidsOf(s, "pick").includes(h.uid));
+  return pick !== undefined && wokenOf(s).has(fightOf(s).enemies[0]!.uid) ? `${pick.uid}@${FREE}` : "";
 }
+
+/** The fight's own foes that stand. */
+const ownOf = (s: GameState) => fightOf(s).enemies.filter((e) => !wokenOf(s).has(e.uid));
 
 const noiseOf = (s: GameState): NoiseView => {
   const o = observe(game, s);
@@ -96,10 +120,10 @@ const noiseOf = (s: GameState): NoiseView => {
 const riseOf = (s: GameState): number[] => fightOf(s).enemies.map((e) => (e.statuses as Record<string, number>)["rise"] ?? 0);
 
 describe("the dark draws in on a fight that stands still (rule noise.draws-in)", () => {
-  it.each([["fells each wolf the noise woke", waits], ["lays nothing", () => ""]] as const)("nobody sits behind that wall for ever: Wren, who %s, falls within 25 turns", (_, row) => {
+  it.each([["fells the wolf the noise woke", waits], ["lays nothing", () => ""]] as const)("nobody sits behind that wall for ever: Wren, who %s, falls within 25 turns", (_, row) => {
     let s = stoodStill();
     for (let t = 1; t <= 25 && s.screen.screen === "encounter"; t++) {
-      expect(fightOf(s).enemies.slice(0, 2).map((e) => e.hp), "nobody touches the fight's own two").toEqual([16, 16]);
+      expect(ownOf(s).map((e) => e.hp), "nobody touches the fight's own two").toEqual([16, 16]);
       s = work(s, row(s));
     }
     expect(s.screen.screen === "encounter" ? "still fighting" : s.run.lastEncounter?.result).toBe("loss");
@@ -108,9 +132,27 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
   it("a foe worn down a little each turn is no nearer: Wren, whose Cracks take 4 a turn off 300 and 500, falls within 25 turns", () => {
     let s = chipped();
     for (let t = 1; t <= 6; t++) s = work(s, "");
-    expect(fightOf(s).enemies.slice(0, 2).map((e) => e.maxHp - e.hp), "each wears down").toEqual([24, 24]);
+    // The Mender sits the first turn out, and his Cracks with him.
+    expect(fightOf(s).enemies.slice(0, 2).map((e) => e.maxHp - e.hp), "each wears down").toEqual([24, 20]);
     for (let t = 7; t <= 25 && s.screen.screen === "encounter"; t++) s = work(s, "");
     expect(s.screen.screen === "encounter" ? "still fighting" : s.run.lastEncounter?.result).toBe("loss");
+  });
+
+  it("a Root Gnawer brings a wall down and bites as well: Wren, who lays a wall every turn, falls within 25 turns", () => {
+    let s = gnawed();
+    const lays = () => `${fightOf(s).piles.hand.find((h) => uidsOf(s, "wall").includes(h.uid))!.uid}@0`;
+    const shown: string[] = [];
+    for (let t = 1; t <= 25 && s.screen.screen === "encounter"; t++) {
+      expect(fightOf(s).enemies.map((e) => [e.enemy, e.hp]), "nobody touches it").toEqual([["delve_gnawer", 16]]);
+      const drawn = riseOf(s)[0]! > 0, says = "The dark has drawn in, so it brings a thing down and bites you as well.";
+      expect(renderObservation(observe(game, s)).includes(says)).toBe(drawn);
+      const move = endTurnPlan(game, s, lays())!.actors.find((a) => a.uid !== null)?.intent;
+      if (move != null) shown.push(move.name);
+      expect(drawn || s.run.hp === 70, "it does not bite before").toBe(true);
+      s = work(s, lays());
+    }
+    expect(s.screen.screen === "encounter" ? "still fighting" : s.run.lastEncounter?.result).toBe("loss");
+    expect([...new Set(shown)]).toEqual(["Bring Down", "Bring Down and Bite"]);
   });
 
   it("a foe another called in does not count while the fight's own stand: felling each Watch the Foreman calls is no way to wait", () => {
@@ -143,7 +185,7 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
     const shown: (string | null)[] = [];
     for (let t = 1; t <= 9; t++) {
       const d = noiseOf(s).draws;
-      if (d !== null) expect(d.foes).toEqual(fightOf(s).enemies.slice(0, 2).map((e) => ({ uid: e.uid, more: 4 })));
+      if (d !== null) expect(d.foes).toEqual(ownOf(s).map((e) => ({ uid: e.uid, more: 4 })));
       shown.push(d === null ? null : `Rise ${d.rise} in ${d.turns}`);
       s = work(s, waits(s));
     }
@@ -151,17 +193,18 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
   });
 
   it("says so in the text game, and that a foe the noise woke does not count while the fight's own stand", () => {
-    let s = stoodStill();
+    let s = noneToWake();
     while (noiseOf(s).draws === null) s = work(s, "");
     expect(renderObservation(observe(game, s))).toContain("No foe has fallen or lost a quarter of its health in 3 turns. In 3 turns the dark draws in: every foe gains Rise 1, then twice as much each turn, until one has.");
-    while (noiseOf(s).draws!.own === false) s = work(s, "");
+    s = stoodStill();
+    while (noiseOf(s).draws === null || !noiseOf(s).draws!.own) s = work(s, "");
     expect(renderObservation(observe(game, s))).toContain("None of the fight's own foes has fallen or lost a quarter of its health in ");
   });
 
   it("stops at a blow that brings one of them lower, and starts its count again", () => {
-    let s = stoodStill();
+    let s = noneToWake();
     const pick = () => fightOf(s).piles.hand.find((h) => uidsOf(s, "pick").includes(h.uid));
-    while ((noiseOf(s).draws?.rise ?? 0) < 4 || pick() === undefined) s = work(s, waits(s));
+    while ((noiseOf(s).draws?.rise ?? 0) < 4 || pick() === undefined) s = work(s, "");
     const due = noiseOf(s).draws!.rise;
     const [front, other] = fightOf(s).enemies.map((e) => e.uid);
     const before = riseOf(s)[1]!;

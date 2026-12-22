@@ -4,12 +4,12 @@
 // is a fault of `course.check`, and the module reads only what parsed. Also here: the rules the Work reads (`WorkRules`)
 // and the row's view of the fight (`RowView`), both built from the encounter. Owned by the T4 unit "course".
 
-import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
 import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, HitFlag, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
 import { shutBy } from "./foes/index.ts";
-import { edgesApart, onceRule, passedDown, passesDown } from "./deals.ts";
+import { edgesApart, firesRule, harmless, harmsNone, oneCard, passedDown, passesDown } from "./deals.ts";
 import { keptData } from "./keepsakes.ts";
 import { is, isSteps } from "./ops/family.ts";
 import { poolFields } from "./ops/index.ts";
@@ -44,7 +44,7 @@ const OP_FIELDS: Readonly<Record<TodayOp["op"], Readonly<Record<string, (v: Json
   hit: { who: (v) => one(WHO, v), size: is.size, overflow: is.opt(is.count), refires: is.opt((v) => v === true), perStatus: is.opt((v) => isObj(v) && one(STATUS_WORDS, v["status"]) && is.size(v["per"]) && Object.keys(v).length === 2) },
   hitStanding: { who: (v) => one(WHO, v), size: is.size, count: (v) => one(FEED_KINDS, v), base: (v) => isInt(v) && v >= 0 },
   // A3 r1 S15b: any count, and `per` a number or a Size.
-  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || is.size(v), after: is.opt((v) => v === true), climbs: is.opt((v) => v === true) },
+  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || is.size(v), after: is.opt((v) => v === true), climbs: is.opt((v) => v === true), burns: is.opt((v) => v === true) },
   guard: { size: is.size },
   tier: { at: (v) => one(WHERE, v), n: is.whole },
   twice: { at: (v) => one(WHERE, v) },
@@ -138,16 +138,13 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
 }
 
 /** The pool's card fields (A3 r1, types.ts `CourseCardData`), which `parseCardData` allows beside the course's own. */
-const POOL_CARD_FIELDS = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack", "body"] as const;
+const POOL_CARD_FIELDS = ["feedsAs", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack", "body"] as const;
 
 /** The pool's card fields parsed (A3 r1; each read by the family its type names). */
 function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: string[]): void {
   const feedsAs = v["feedsAs"];
   if (feedsAs !== undefined && !(isInt(feedsAs) && feedsAs >= 2) && !isSteps(feedsAs)) out.push(`${where}.feedsAs is a whole number from 2, its steps, or absent`);
   else if (feedsAs !== undefined && v["feeds"] === undefined) out.push(`${where}.feedsAs is on a card that feeds no kind`);
-  const footing = v["footing"];
-  if (footing !== undefined && !one(FEED_KINDS, footing)) out.push(`${where}.footing is not one of ${FEED_KINDS.join(", ")}`);
-  else if (footing !== undefined && kind !== "move") out.push(`${where}.footing is on a card that is not a move (${String(kind)}): a footing counts only for its Work`);
   for (const k of ["onBuild", "onFace"] as const) {
     const list = v[k];
     if (list === undefined) continue;
@@ -215,14 +212,17 @@ const HIT_WORDS: ReadonlySet<string> = new Set<HitFlag>(["batter", "reach", "str
 
 const mechOf = (def: { readonly mech?: Readonly<Record<string, Json>> } | undefined): Json | undefined => def?.mech?.[COURSE];
 
-/** Parsed card data by card id, worked out once a content's cards; under Pass It Down a card's words reach the other way about, so its data is kept apart. */
+/** Parsed card data by card id, worked out once a content's cards. */
 const cardCache = new WeakMap<object, Map<string, CourseCardData | null>>();
+/** The same as a deal has it (deals.ts), kept apart: under Pass It Down a card's words reach the other way about, and under Stop Hitting Yourself it has no hit. */
 const passedCache = new WeakMap<object, Map<string, CourseCardData | null>>();
+const harmlessCache = new WeakMap<object, Map<string, CourseCardData | null>>();
 
 /** A card's course data as this game plays it, or null for one the course does not lay (junk, or data that does not parse). */
 export function cardData(game: Game, card: CardId | string): CourseCardData | null {
   const passed = passesDown(game);
-  const cache = passed ? passedCache : cardCache;
+  const none = harmsNone(game);
+  const cache = passed ? passedCache : none ? harmlessCache : cardCache;
   let m = cache.get(game.content.cards);
   if (m === undefined) cache.set(game.content.cards, (m = new Map()));
   let d = m.get(card);
@@ -230,6 +230,7 @@ export function cardData(game: Game, card: CardId | string): CourseCardData | nu
     const def = game.content.cards[card as CardId];
     d = def === undefined || def.type === "junk" ? null : parseCardData(mechOf(def)).data;
     if (passed && d !== null) d = passedDown(d);
+    if (none && d !== null) d = harmless(d);
     m.set(card, d);
   }
   return d;
@@ -270,7 +271,7 @@ export const metalOf = (es: EncSim, uid: CardUid): Tier => (es.run.deck[uid]?.ti
 
 /** What the Work reads besides the state and the row (types.ts WorkRules). */
 export function workRules(game: Game, place: Place): WorkRules {
-  return { place, t: courseTuning(game), data: dataFn(game), starterTier: starterTier(game), ...onceRule(game) };
+  return { place, t: courseTuning(game), data: dataFn(game), starterTier: starterTier(game), ...firesRule(game), ...(harmsNone(game) ? { noHits: true as const } : {}) };
 }
 
 /** The course's state in the fight on screen. */
@@ -308,7 +309,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
 /** What the row's rules read (row.ts): the blocks now, the face, and the hand. */
 export function rowView(es: EncSim, c: CourseState): RowView {
   const r = workRules(es.game, c.place);
-  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}) };
+  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}), ...(oneCard(es.game) ? { one: true as const } : {}) };
 }
 
 /** The places a card fits, as a person says them: "block 1, 3 or 4"; "blocks 2 and 3 or blocks 3 and 4". */
@@ -366,10 +367,19 @@ export function laidCards(es: EncSim, row: readonly Laid[], t: CourseTuning): La
 }
 
 /** The front foe: the first that stands in the line (2.8), or null for an empty line. One that hangs over a block stands in none (2026-12-22, types.ts `FoeState.hangs`). */
-export function frontOf(es: EncSim): EnemyUid | null {
+export const frontOf = (es: EncSim): EnemyUid | null => firstInLine(es, () => true);
+
+function firstInLine(es: EncSim, of: (e: EnemyState) => boolean): EnemyUid | null {
   const foes = (es.enc.mech?.[COURSE] as unknown as CourseState | undefined)?.foes;
-  return es.enc.enemies.find((e) => foes?.[e.uid]?.hangs !== true)?.uid ?? null;
+  return es.enc.enemies.find((e) => foes?.[e.uid]?.hangs !== true && of(e))?.uid ?? null;
 }
+
+/**
+ * Whether a foe stands in the light of Wren's lamp on the meadow: the front foe does, and the one that a foe just in has
+ * stepped in front of stays in it for that turn. Regression (2026-12-22): who sleeps by the seam steps in front as the
+ * Work that woke it ends, so the foe whose blow Wren had read and laid Guard against struck past it, out of the dark.
+ */
+export const inLamplight = (es: EncSim, foe: EnemyUid): boolean => foe === frontOf(es) || foe === firstInLine(es, (e) => !e.justIn);
 
 // ---- the check ----------------------------------------------------------------------------------------------------
 

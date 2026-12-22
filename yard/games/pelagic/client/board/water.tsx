@@ -422,8 +422,8 @@ export function Water(props: Props) {
   const k = u.k;
   const size = letter(u, 20, 13);
   const small = markSize(u);
-  // Two that eat side by side on a phone have no room for both what each is and what it comes to.
-  const brief = u.phone && b.fish.filter((f) => f.order.kind === "e").length > 1;
+  // One that eats on a phone has no room for both what it is and what it comes to: it would lie over the food's own number.
+  const brief = u.phone;
   const corners = stingCorners(b, u, rest, pinsAt, [...b.fish.filter((f) => fishSting(f) > 0), ...b.kin.filter((x) => kinSting(x) > 0)].map((x) => x.fig));
   const ways = [...rest.ways.values()];
   const names = new Map(b.fish.map((f) => [f.id, f.name]));
