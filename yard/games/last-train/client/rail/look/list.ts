@@ -49,6 +49,8 @@ export const SHOTS: readonly Shot[] = [
     { beats: [{ beat: "scenery", cue: "burnUp", who: "car:2", ms: 280 }], then: { cars: [null, null, null], alight: {}, cows: {} } },
     { beats: [{ beat: "scenery", cue: "cab", ms: 60 }], then: { cab: 3 } },
   ], at: [0, 100, 233, 400, 500, 600, 700, 900, 1100, 1300, 1400, 1500, 1600, 1700, 1900, 2300], cols: 2 },
+  { name: "still-5", spec: { act: 1, cars: FIVE, alight: { 1: 2, 3: 1, 4: 2 }, cows: { 2: 2, 3: 1, 4: 3, 5: 8 }, motion: "reduced" } },
+  { name: "both-5", spec: { act: 3, cars: FIVE, alight: { 2: 2, 3: 1, 5: 2 }, cows: { 1: 2, 2: 3, 3: 1, 4: 7, 5: 5 } } },
   { name: "burn-1", spec: { act: 1, cars: THREE, alight: { 1: 2, 2: 1, 3: 2 } }, clip: [640, 60, 1080, 420], steps: [{ beats: [{ beat: "scenery", cue: "burnUp", who: "car:2", ms: 280 }], then: { cars: ["hot_box", null, "brace"], alight: { 1: 2, 3: 2 } } }], at: [0, 33, 67, 100, 167, 233, 333, 433, 567, 733, 933, 1200], cols: 2 },
   { name: "catch", spec: { act: 3, cars: FIVE }, clip: [480, 90, 1000, 400], steps: [{ beats: [{ beat: "scenery", cue: "light", who: "car:3", ms: 160 }], then: { alight: { 3: 2 } } }, { beats: [{ beat: "scenery", cue: "light", who: "car:4", ms: 160 }], then: { alight: { 3: 2, 4: 2 } } }], at: [0, 33, 67, 133, 200, 267, 367, 600], cols: 2 },
   { name: "phone-fire", phone: true, spec: { act: 1, cars: EIGHT, alight: { 1: 2, 2: 2, 3: 1, 4: 2, 5: 1, 6: 2 } } },

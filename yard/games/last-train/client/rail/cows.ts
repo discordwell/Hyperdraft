@@ -7,11 +7,13 @@
 // The rules tell a carriage's going before they tell where its cows went, so a cow with nowhere to land hangs in the air,
 // her legs going, for as long as that takes. A frame that is not moving draws every cow where she stands.
 
-import { Container, Geometry, Mesh } from "pixi.js";
+import { Container, Geometry, GlProgram, Mesh, Shader, UniformGroup } from "pixi.js";
 import type { ArtTable, FigureId } from "../../../../packages/shell/src/game.ts";
 import { loadPose } from "../../../../packages/shell/src/stage/actors.ts";
 import type { CowSheet } from "./cow-cuts.ts";
 import { CELL, FOOT, TALL, cowSheet } from "./cow-cuts.ts";
+import { DRAW } from "../skin.tsx";
+import { vec3 } from "./ink.ts";
 import type { Outline, Outlines } from "./outline.ts";
 import { onStage, topAt } from "./outline.ts";
 import type { Aboard, Going, Standing } from "./parts.ts";
@@ -82,6 +84,33 @@ const TURN = Math.PI * 2;
 type Pose = { turn: number; head: number; squat: number; tuck: number; run: number; lean: number; wave: number; wind: number };
 const POSE: Pose = { turn: 0, head: 0, squat: 0, tuck: 0, run: 0, lean: 0, wave: 0, wind: 0 };
 
+const VERTEX = `#version 300 es
+in vec2 aPosition;
+in vec2 aUV;
+out vec2 vUV;
+uniform mat3 uProjectionMatrix;
+uniform mat3 uWorldTransformMatrix;
+uniform mat3 uTransformMatrix;
+void main() {
+  gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
+  vUV = aUV;
+}`;
+const FRAGMENT = `#version 300 es
+precision mediump float;
+in vec2 vUV;
+out vec4 finalColor;
+uniform sampler2D uHerd;
+uniform vec4 uWorldColorAlpha;
+uniform vec4 uColor;
+// How much of a fire's light is on them.
+uniform float uLit;
+void main() {
+  vec4 c = texture(uHerd, vUV);
+  // A carriage that sits a run out is drawn in the dark, and a dark cow is no cow: they take a third of its shade.
+  vec3 shade = mix(vec3(1.0), uColor.rgb, 0.33);
+  finalColor = vec4(c.rgb * shade * mix(vec3(1.0), ${vec3(DRAW.lamp)}, uLit), c.a) * uWorldColorAlpha.a;
+}`;
+
 const COLS = 9;
 const ROWS = 8;
 
@@ -92,7 +121,9 @@ class Drove {
   private readonly at: Float32Array;
   private readonly uv: Float32Array;
   private readonly geometry: Geometry;
-  private mesh: Mesh | null = null;
+  private readonly light = new UniformGroup({ uLit: { value: 0, type: "f32" } });
+  private shader: Shader | null = null;
+  private mesh: Mesh<Geometry, Shader> | null = null;
   private n = 0;
   private was = 0;
 
@@ -117,7 +148,9 @@ class Drove {
   on(parent: Container, x = 0, y = 0): void {
     const sheet = this.sheet();
     if (sheet === null) return;
-    if (this.mesh === null || this.mesh.destroyed) this.mesh = new Mesh({ geometry: this.geometry as never, texture: sheet.texture });
+    const { source } = sheet.texture;
+    this.shader ??= new Shader({ glProgram: GlProgram.from({ vertex: VERTEX, fragment: FRAGMENT, name: "train-cows" }), resources: { light: this.light, uHerd: source, uHerdSampler: source.style } });
+    if (this.mesh === null || this.mesh.destroyed) this.mesh = new Mesh({ geometry: this.geometry, shader: this.shader });
     if (this.mesh.parent !== parent) parent.addChild(this.mesh);
     this.mesh.position.set(x, y);
   }
@@ -173,6 +206,12 @@ class Drove {
     this.n++;
   }
 
+  /** The light of a fire on all of them, 0 to 1. */
+  lit(by: number): void {
+    this.light.uniforms.uLit = by;
+    this.light.update();
+  }
+
   /** This frame's cows are all in: those of the frame before that are not are folded away. */
   end(): void {
     const { n, was } = this;
@@ -189,6 +228,7 @@ class Drove {
   destroy(): void {
     if (this.mesh !== null && !this.mesh.destroyed) this.mesh.destroy();
     this.mesh = null;
+    this.shader?.destroy();
     this.geometry.destroy(true);
   }
 }
@@ -292,6 +332,7 @@ export class Cows {
     const c = Math.cos(s.turn);
     const n = Math.sin(s.turn);
     const size = h.cows.length > 5 ? tall * 0.9 : tall;
+    h.before.lit(0.45 * hot);
     // From the far side to the near: over the load, on its top, on the deck from the back of it to the front.
     const order = h.cows.map((_, i) => i).sort((a, b) => depth(SEATS[a]!) - depth(SEATS[b]!));
     for (const i of order) {
