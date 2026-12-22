@@ -13,6 +13,7 @@ import { FightPage } from "./fight.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { Looking } from "./look.tsx";
 import { ChartPage, DockPage, EndPage, EventPage, OfferPage, PickPage, SeamPage, ShopPage, Title } from "./screens.tsx";
+import { SOUND } from "./sound/index.ts";
 import { skins } from "./theme.ts";
 
 /** A page with the game's own style sheet, which is put in once. */
@@ -50,7 +51,7 @@ export default defineGame<Shape>({
   engine,
   skin: skins,
   glyphs,
-  audio: null,
+  audio: SOUND,
   hooks: null,
   forms: ["desk", "phone"],
   words: { title: TITLE, hook: TITLE_WORDS.hook, drawers: { deck: BAR_WORDS.deck.title }, keywords: {}, terms, hard: TITLE_WORDS.hard.line },
@@ -69,7 +70,10 @@ export default defineGame<Shape>({
   cues: {
     panels: () => [],
     beats(cue) {
-      if (cue.t !== "event" || cue.event.e !== "fought") return [];
+      if (cue.t !== "event") return [];
+      // What has no beat of its own is shown when the turn begins: the new hull waits for the end of it.
+      if (cue.event.e === "now") return [{ beat: "hold", ms: 1 }];
+      if (cue.event.e !== "fought") return [];
       const ms = board.ms(cue.event);
       return ms > 0 ? [{ beat: "hold", ms }] : [];
     },

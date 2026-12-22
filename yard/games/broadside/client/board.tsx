@@ -8,16 +8,18 @@ import { fight, tongue } from "../content/game.ts";
 import { FOE_NAMES } from "../content/names.ts";
 import { BOARD_WORDS } from "../content/words.ts";
 import type { Ev, Fight } from "../fight/index.ts";
-import { K, SIDES } from "../fight/index.ts";
+import { K, SIDES, endsOf } from "../fight/index.ts";
 import type { CardInDeck } from "../rules/types.ts";
 import type { Box, Mounted } from "./board/fight.js";
 import { mountFight } from "./board/fight.js";
 import { timeline } from "./board/turn.js";
-import { CardFace, TALL, picturesOf } from "./card.tsx";
+import { Face } from "./board/face.tsx";
+import { picturesOf } from "./card.tsx";
 import { cardName } from "./engine.ts";
 import type { BoardProps, FightBoard } from "./fight.tsx";
 import type { PictureName } from "./pictures.tsx";
-import { marksOf } from "./pictures.tsx";
+import { marksOf, pictureOf } from "./pictures.tsx";
+import { sound } from "./sound/mouth.ts";
 
 const ROADS = ["dawn", "noon", "sunset"] as const;
 /** For a harness that looks at one picture at a time. */
@@ -44,14 +46,16 @@ function card(s: Fight, uid: string) {
 function plan(box: BoardProps["box"], cards: number) {
   const phone = box.form === "phone";
   const { w, h } = box.size;
-  const card = phone ? 88 : 134;
-  const tall = Math.round(card * TALL);
-  const shown = phone ? 72 : 158;
   const bar = phone ? 48 : 56;
-  const room = w - 2 * (phone ? 142 : 222);
-  const step = cards < 2 ? 0 : Math.min(card + (phone ? 4 : 8), (room - card) / (cards - 1));
-  const at: Box = { w, h, k: box.scale, x: box.offset.x, y: box.offset.y, phone, free: [w * 0.015, bar + 4, w * 0.985, h - shown - (phone ? 4 : 10)] };
-  return { at, card, bar, sunk: tall - shown, left: (i: number): number => (w - step * (cards - 1) - card) / 2 + i * step };
+  // Every word of the hand can be read as it lies: the cards stand whole and side by side, and are narrower when there are many.
+  const gap = phone ? 5 : 9;
+  const [from, to] = phone ? [112, w - 142] : [208, w - 222];
+  const card = Math.max(phone ? 66 : 96, Math.min(phone ? 112 : 136, (to - from + gap) / Math.max(cards, 1) - gap));
+  const tall = phone ? 98 : 174;
+  const step = Math.min(card + gap, (to - from - card) / Math.max(cards - 1, 1));
+  const mid = phone ? (from + to) / 2 : w / 2;
+  const at: Box = { w, h, k: box.scale, x: box.offset.x, y: box.offset.y, phone, free: [w * 0.015, bar + 4, w * 0.985, h - tall - (phone ? 14 : 24)] };
+  return { at, card, tall, bar, left: (i: number): number => mid - (step * (cards - 1) + card) / 2 + i * step };
 }
 
 function View(props: BoardProps) {
@@ -74,8 +78,9 @@ function View(props: BoardProps) {
       page.style.setProperty("--turn-tone", tone);
     };
     const it = mountFight(host, canvas.current, {
-      rules: { ...fight, SIDES }, phone, still: still(), svg, card, words: BOARD_WORDS,
+      rules: { ...fight, SIDES, endsOf }, phone, still: still(), svg, card, words: BOARD_WORDS, sound,
       name: (kind) => (FOE_NAMES as Readonly<Record<string, string>>)[kind] ?? kind,
+      pay: ({ item: { pay: [u] } }) => ({ pic: pictureOf(u?.v ?? "") ?? "gold", n: `${u?.v === "loud" ? "+" : ""}${typeof u?.["n"] === "number" ? u["n"] : 1}` }),
       act: (key) => newest.current.act(key),
       clock: () => newest.current.clock(),
       onPlan: (_s, fc, sums) => cost(fc.over === "won" ? "✓" : `−${sums.me.n}`, fc.over === "won" || sums.me.n === 0 ? "#0a7a4c" : "#e0143c"),
@@ -112,7 +117,7 @@ function View(props: BoardProps) {
 
   const late = see.turn - K.LONG + 1;
   return (
-    <div ref={root} className="bf" data-control="board" style={{ inset: "auto", left: 0, top: -at.bar, width: box.size.w, height: box.size.h, "--sunk": `${at.sunk}px` } as CSSProperties}>
+    <div ref={root} className="bf" data-control="board" style={{ inset: "auto", left: 0, top: -at.bar, width: box.size.w, height: box.size.h, "--top": `${at.bar + (phone ? 10 : 16)}px` } as CSSProperties}>
       {createPortal(<canvas ref={canvas} key={String(phone)} data-board="" style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh" }} />, props.under())}
       <div className="bf-turn" style={{ top: at.bar + 10 }}>
         {late > 0 && <span className="loud">{BOARD_WORDS.louder(late)}</span>}
@@ -121,7 +126,7 @@ function View(props: BoardProps) {
       <div className="bf-hand">
         {see.hand.map((uid, i) => {
           const c = see.cards[uid] as CardInDeck;
-          return <div key={uid} className="bf-card" data-uid={uid} data-hand={uid} role="button" tabIndex={0} aria-label={cardName(c.id, c.level)} style={{ left: at.left(i), animationDelay: `${i * 0.05}s` }}><CardFace id={c.id} level={c.level} w={at.card} /></div>;
+          return <div key={uid} className="bf-card" data-uid={uid} data-hand={uid} role="button" tabIndex={0} aria-label={cardName(c.id, c.level)} style={{ left: at.left(i), animationDelay: `${i * 0.05}s` }}><Face id={c.id} level={c.level} w={at.card} h={at.tall} short={phone} /></div>;
         })}
       </div>
     </div>

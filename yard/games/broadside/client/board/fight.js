@@ -21,7 +21,7 @@ export function sums(s, fc) {
 export function mountFight(root, canvas, o) {
   const { rules, svg, words: W } = o, { K, SIDES } = rules, sound = o.sound ?? (() => {})
   if (!document.getElementById('bf-css')) { const at = document.createElement('style'); at.id = 'bf-css'; at.textContent = STYLE; document.head.append(at) }
-  const labels = el('bf-labels', '', root), socks = el('bf-socks', '', root), heldE = el('bf-held', '', root), tipE = el('bf-tip', '', root)
+  const labels = el('bf-labels', '', root), socks = el('bf-socks', '', root), heldE = el('bf-held', '', root), tipE = el('bf-tip', '', root), clipE = el('bf-clip', '', root), signsE = el('bf-signs', '', root)
   let at = { w: 1, h: 1, k: 1, x: 0, y: 0, phone: false, low: 0 }, S = null, held = null, over = null, drag = null, hover = null, dirty = false, busy = false, fc = null, seen = null, put = [], sinkers = [], end = null, aimed = new Set(), P_ = {}
   const board = makeBoard(canvas, { rules, phone: o.phone, still: o.still }), px = (x, y, h) => { const [a, b] = board.px(x, y, h); return [(a - at.x) / at.k, (b - at.y) / at.k] }, road = (x, y) => board.at(x * at.k + at.x, y * at.k + at.y)
   const card = (uid) => o.card(S, uid), kitOf = (uid) => rules.kitOf(S, uid), after = (key) => { const a = rules.read(S, key); return a && rules.step(S, a).state }
@@ -32,7 +32,17 @@ export function mountFight(root, canvas, o) {
   const change = () => { dirty = true }
   function redraw() {
     dirty = false; const s = seen = view(); fc = rules.forecast(s); const by = sums(s, fc), aims = rules.aims(s)
-    const p = board.plan(s, fc, { bright: !!drag, hover, aims }); end = p.end; goals(s); label(s, by, p, aims); o.onPlan?.(s, fc, by)
+    const p = board.plan(s, fc, { bright: !!drag, hover, aims }); end = p.end; goals(s); label(s, by, p, aims); clip(s, fc.events.some((e) => e.t === 'test' && e.done)); o.onPlan?.(s, fc, by)
+  }
+
+  // ------------------------------------------------------------ the examiner's clipboard, and what stands for the whole fight
+  const pays = (s) => { const p = o.pay(s); return `${svg(p.pic)}${p.n}` }, pips = (s) => '<u></u>'.repeat(Math.max(0, s.item.last - s.turn + 1))
+  /** which of your sides must pass: your ship from above, driving up, that side lit */
+  const SHIP = (left) => `<svg viewBox="0 0 48 48"><path d="M24 2C31 9 34 16 34 24V40Q34 45 29 45H19Q14 45 14 40V24C14 16 17 9 24 2Z" fill="none" stroke="currentColor" stroke-width="4"/><path d="M${left ? '11 14V42H2V14' : '37 14V42H46V14'}Z" fill="#ffe03c"/></svg>`
+  function clip(s, yes) {
+    const i = s.item, a = rules.asks(s), done = i.done === 'open' ? (yes ? ' sure' : '') : i.done === 'yes' ? ' yes' : ' no'
+    clipE.className = 'bf-clip' + done; clipE.innerHTML = `<b>${i.kind === 'pass' ? SHIP(i.side === 'port') : ''}<span>${a.what}</span></b><p><i>${pays(s)}</i>${i.done === 'open' ? `<span class="bf-pips" title="${a.by}">${pips(s)}</span>` : ''}</p>${i.done === 'open' ? '' : `<em>${svg(i.done === 'yes' ? 'tick' : 'close')}</em>`}`
+    signsE.innerHTML = [['hit', s.drill, 'drill'], ['blast', s.pile, 'pile'], ['bumper', s.skin, 'skin'], ['bumper', s.saved, 'saved']].filter((q) => q[1]).map(([pic, n, k]) => `<span class="${k}" title="${W.signs[k](n)}">${svg(pic)}${k === 'skin' ? '' : '+'}${n}${k === 'saved' ? svg('hit') : ''}</span>`).join('')
   }
 
   // ------------------------------------------------------------ numbers on the road
@@ -45,6 +55,7 @@ export function mountFight(root, canvas, o) {
     wipe(); const ev = fc.events, mine = ev.find((e) => e.t === 'sail' && e.id === 'me'), foe = (id) => s.foes.find((q) => q.id === id), sailOf = (id) => ev.find((e) => e.t === 'sail' && e.id === id)
     // It aims at where you end, so it is hit double: a yellow sign on its plate, there as long as it is true
     for (const f of s.foes) { const x = (aims.has(f.id) ? K.AIMS : 1) * (f.tar === s.turn ? f.tarBy ?? 2 : 1); mark('foe' + (hover === f.id ? ' on' : ''), f.x, f.y, (x > 1 ? `<i class="bf-twice${aimed.has(f.id) ? '' : ' new'}"><span>×${x}</span></i>` : '') + plate(f, by[f.id]), plateAt(f)) } aimed = new Set(s.foes.filter((f) => aims.has(f.id) || f.tar === s.turn).map((f) => f.id))
+    if (s.item.done === 'open') { const i = s.item, f = i.kind === 'pass' ? foe(i.who) : null, yes = ev.some((e) => e.t === 'test' && e.done), k = f ? 0 : i.kind === 'spot' ? K.SPOT : 1.2; if (i.kind !== 'pass' || f) mark('test' + (yes ? ' sure' : ''), f ? f.x : i.x, f ? f.y : i.y - k, `${f ? SHIP(i.side === 'port') : ''}${yes ? svg('tick') : ''}${pays(s)}<span class="bf-pips">${pips(s)}</span>`, { rank: 1.5, dy: f ? (at.phone ? 24 : 42) : -(at.phone ? 8 : 12), h: 0.2 }) }
     // what each honk of yours takes, on the line it flies along; what the road and the others take, where they stand then
     const g = new Map(); for (const e of ev) if (e.t === 'hit') { const own = e.by === 'me' && !e.wake && e.side && !DULL.includes(e.card), k = own ? `${e.to}|${e.at}|${e.side}|${e.answer ?? 0}|${e.again ?? 0}` : `${e.to}|${e.by}|${DULL.includes(e.card) || e.card === 'fire' ? e.card : e.wake ? 'wake' : e.at}`; if (!g.has(k)) g.set(k, { own, l: [] }); g.get(k).l.push(e) }
     for (const { own, l } of g.values()) {
@@ -62,11 +73,11 @@ export function mountFight(root, canvas, o) {
     if (drag?.kind === 'course' || (s.plan.len !== s.me.len && !held)) mark('speed', p.end[0], p.end[1], `${s.plan.len}${svg('speed')}`, { rank: 6, dy: at.phone ? 26 : 40 })
     lay()
   }
-  /** no number lies on another: hulls first, then harm, then the rest; each takes the nearest free place */
+  /** no number lies on another: hulls first, then harm, then the rest; each takes the nearest free place, and what finds none is only said by the paint */
   const NEAR = [[0, 0], [0, -1], [0, 1], [1, 0], [-1, 0], [0.8, -1], [-0.8, -1], [0.8, 1], [-0.8, 1], [0, -2], [0, 2], [1.6, 0], [-1.6, 0], [0, -3], [0, 3]]
   function lay() {
     const box = held ? [] : SIDES.filter((q) => G[q].X !== undefined).map((q) => [G[q].X, G[q].Y, G[q].offsetWidth, G[q].offsetHeight]), y0 = at.free[1], y1 = at.free[3]
-    for (const l of put.sort((a, b) => a.rank - b.rank)) { const [x, y] = px(l.x, l.y, l.h), w = l.e.offsetWidth + 2, h = l.e.offsetHeight + 1; let best = null; for (const [a, b] of NEAR) { const X = Math.max(w / 2 + 4, Math.min(at.w - w / 2 - 4, x + l.dx + a * w)), Y = Math.max(y0 + h / 2 + 2, Math.min(y1, y + l.dy + b * h)); if (!box.some((q) => Math.abs(q[0] - X) < (q[2] + w) / 2 && Math.abs(q[1] - Y) < (q[3] + h) / 2)) { best = [X, Y]; break } } best ??= [x + l.dx, y + l.dy]; box.push([...best, w, h]); l.ox = best[0] - x; l.oy = best[1] - y; stand(l) }
+    for (const l of put.sort((a, b) => a.rank - b.rank)) { const [x, y] = px(l.x, l.y, l.h), w = l.e.offsetWidth + 2, h = l.e.offsetHeight + 1; let best = null; for (const [a, b] of NEAR) { const X = Math.max(w / 2 + 4, Math.min(at.w - w / 2 - 4, x + l.dx + a * w)), Y = Math.max(y0 + h / 2 + 2, Math.min(y1, y + l.dy + b * h)); if (!box.some((q) => Math.abs(q[0] - X) < (q[2] + w) / 2 && Math.abs(q[1] - Y) < (q[3] + h) / 2)) { best = [X, Y]; break } } if (!best && l.rank > 3) { l.e.remove(); l.live = false; continue } best ??= [x + l.dx, y + l.dy]; box.push([...best, w, h]); l.ox = best[0] - x; l.oy = best[1] - y; stand(l) }
   }
   const stand = (l) => { const [x, y] = px(l.x, l.y, l.h); l.e.style.translate = `calc(-50% + ${(x + (l.ox ?? l.dx)).toFixed(1)}px) calc(-50% + ${(y + (l.oy ?? l.dy)).toFixed(1)}px)` }
 
@@ -120,11 +131,14 @@ export function mountFight(root, canvas, o) {
 
   // ------------------------------------------------------------ fingers, mouse and keys
   const xy = (v) => { const r = root.getBoundingClientRect(); return [(v.clientX - r.left) / at.k, (v.clientY - r.top) / at.k] }
+  /** between the cards and just around them: a finger that missed one does not steer */
+  const nearHand = (x, y) => { const l = [...root.querySelectorAll('[data-uid]')], R = root.getBoundingClientRect(), b = l.map((e) => e.getBoundingClientRect()), m = at.phone ? 10 : 16; return l.length > 0 && y > (Math.min(...b.map((q) => q.top)) - R.top) / at.k - m && x > (Math.min(...b.map((q) => q.left)) - R.left) / at.k - m && x < (Math.max(...b.map((q) => q.right)) - R.left) / at.k + m }
   const down = (v) => {
     if (v.button || busy || !S) return; const [x, y] = xy(v), c = v.target.closest('[data-uid]'), load = v.target.closest('.bf-load.old'); try { root.setPointerCapture(v.pointerId) } catch { /* a made-up pointer */ }
-    if (held && !held.down) { over = goalAt(x, y); if (over) return drop(); if ((c && !held.from && c.dataset.uid === held.uid) || !c) return letGo() }
+    if (held && !held.down) { over = goalAt(x, y); if (over) return drop(); if (!c && nearHand(x, y)) return; if ((c && !held.from && c.dataset.uid === held.uid) || !c) return letGo() }
     if (c) { v.preventDefault(); return take({ x, y }, { uid: c.dataset.uid }) }
     if (load) { const side = load.parentNode.dataset.side, i = +load.dataset.i; return take({ x, y }, { uid: S.ports[side][i].c, i, from: side }) }
+    if (nearHand(x, y)) return
     const n = nose(), f = foeAt(x, y); tip(); drag = { kind: n && Math.hypot(n[0] - x, n[1] - y) < 32 ? 'swing' : 'course', x0: x, y0: y, foe: f, moved: false, to: null }
   }
   const move = (v) => {
@@ -162,6 +176,7 @@ export function mountFight(root, canvas, o) {
       pop: (x, y, n, who, m) => sinks(mark((who === 'you' ? 'mine' : 'theirs') + ' pop', x, y, `−${n}${m > 1 ? `<i>×${m}</i>` : ''}`, { h: 3, dy: at.phone ? 4 : 10 })),
       hp(id, hp) { const l = P[id]; if (!l) return; l.f.hp = hp; if (hp <= 0) { l.e.remove(); l.live = false } else again(id) },
       burn(id, b) { const l = P[id]; if (l) { l.f.burn = b; again(id) } },
+      test(done, w) { if (!w) return; if (done) { const l = mark('stamp', w.x, w.y, `<span>${svg('tick')}<b>${pays(was)}</b></span>`, { h: 2, dy: at.phone ? -44 : -84 }); stand(l); sinkers.push({ l, t: -1.1, still: 1 }) } clip({ ...was, item: { ...was.item, done: done ? 'yes' : 'no' } }, false); sound(done ? 'stamp' : 'stamp.fail') },
       flag(id) { const l = P[id]; if (l?.live) l.e.innerHTML = `<span class="bf-plate gave">${svg('flag')}</span>` },
       mine: (hp, e, x, y) => sinks(mark('hurt pop' + (e.dmg ? '' : ' none'), x, y, `${e.dmg ? '−' + e.dmg : ''}${e.stopped ? `<i>${svg('bumper')}${e.stopped}</i>` : ''}`, { h: 3 })),
       sound, done() {},
@@ -174,7 +189,7 @@ export function mountFight(root, canvas, o) {
   function tick(dt) { // dt seconds
     if (!S) return; const t = busy ? o.clock() : null; if (dirty && !busy) redraw(); board.tick(dt, t === null ? null : t / 1000)
     if (busy) for (const id in P_) { const l = P_[id], q = l.live && board.place(id); if (q) { l.x = q[0]; l.y = q[1]; stand(l) } }
-    for (const q of sinkers) { q.t += dt; const k = q.t / 1.25; q.l.oy = (q.l.dy ?? 0) - 26 * Math.sqrt(Math.min(1, k)); q.l.e.style.opacity = k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1; stand(q.l); if (k >= 1) { q.l.e.remove(); q.dead = 1 } } sinkers = sinkers.filter((q) => !q.dead)
+    for (const q of sinkers) { q.t += dt; const k = Math.max(0, q.t / 1.25); if (!q.still) q.l.oy = (q.l.dy ?? 0) - 26 * Math.sqrt(Math.min(1, k)); q.l.e.style.opacity = k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1; stand(q.l); if (k >= 1) { q.l.e.remove(); q.dead = 1 } } sinkers = sinkers.filter((q) => !q.dead)
   }
   function frame(now) { if (gone) return; requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; if (o.still) { if (S && (dirty || !drawn)) { tick(0.02); board.render(); drawn = true } return } tick(dt); if (S) board.render(); if (++frames > 20) { slow = slow * 0.95 + dt * 0.05; if (slow > 0.026 && frames > 90) { board.slower(); frames = 40; slow = 0.016 } } }
   requestAnimationFrame(frame)
@@ -188,6 +203,6 @@ export function mountFight(root, canvas, o) {
     play, key, letGo, board, px, goal: (s) => [G[s].X, G[s].Y], get busy() { return busy }, get held() { return held }, get aimed() { return aimed },
     /** for a hand without a clock: let this many seconds go by, then draw */
     step: tick, render: () => board.render(),
-    dispose() { gone = true; for (const [t, f] of HEARS) root.removeEventListener(t, f); board.dispose(); for (const e of [labels, socks, heldE, tipE]) e.remove() },
+    dispose() { gone = true; for (const [t, f] of HEARS) root.removeEventListener(t, f); board.dispose(); for (const e of [labels, socks, heldE, tipE, clipE, signsE]) e.remove() },
   }
 }

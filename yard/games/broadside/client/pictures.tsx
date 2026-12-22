@@ -67,6 +67,7 @@ const PICTURES = {
   undo: <>{line("M17 10L7 20L17 30M7 20H29A11 11 0 0 1 29 42H21", 5)}</>,
   go: line("M9 24H38M26 11L39 24L26 37", 5),
   right: line("M8 24H36M27 14L37 24L27 34", 4),
+  tick: line("M8 26L19 37L40 12", 7),
   close: line("M11 11L37 37M37 11L11 37", 5),
   flag: <>{line("M12 5V45", 4)}{solid("M14 6H40L33 15L40 24H14Z")}</>,
   clock: <><circle cx={24} cy={24} r={18} fill="none" stroke="currentColor" strokeWidth={4} />{line("M24 13V24L32 29", 4)}</>,
