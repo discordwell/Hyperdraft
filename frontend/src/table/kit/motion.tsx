@@ -34,10 +34,11 @@ export function copyOf(el: HTMLElement): HTMLElement {
   return copy;
 }
 
+const GROWS = 1.25; // how large `t-float` in kit.css gets on its way
 /** Words that float over the board, moved until they are wholly in the window. */
 export function within(el: HTMLElement | null): void {
   if (!el) return;
-  const half = el.offsetWidth / 2 + 8;
+  const half = el.offsetWidth * GROWS / 2 + 8;
   const x = parseFloat(el.style.left);
   el.style.left = `${Math.max(half, Math.min(window.innerWidth - half, x))}px`;
 }
@@ -168,7 +169,7 @@ class Mover extends Component<Drawn & { play: Play }> {
       float.textContent = `${by > 0 ? '+' : '−'}${Math.abs(by)}`;
       float.style.left = `${r.left + r.width / 2}px`;
       float.style.top = `${r.top + r.height / 2}px`;
-      float.style.animationDelay = `${Math.min(nth++, 6) * 50}ms`;
+      float.style.animationDelay = `${Math.min(nth++, 6) * 50 + Number(el.dataset.late ?? 0)}ms`; // `late`: when what changes it gets there
       float.onanimationend = () => float.remove();
       this.over.append(float);
       within(float);

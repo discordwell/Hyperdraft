@@ -85,7 +85,7 @@ creatures and life, fewer of theirs, never score lower, and damage marked on a
 survivor does not count, since it is gone at end of turn):
 
 - a chump, a group of blockers in which one dies and the attacker lives, is
-  tried only when the attackers on the player could deal its life or more, or,
+  tried only when the attackers on the player could leave it ``IN_REACH`` life or less, or,
   on an attacker at a planeswalker, when the attackers at it could deal its
   loyalty or more;
 - units equal in every field but id are interchangeable: one assignment of
@@ -114,8 +114,9 @@ can attack on its own turn (untapped by then, damage gone), at the attacker or
 at its planeswalkers (at most ``CRACK_AT_WALKERS`` creatures at planeswalkers),
 into the attacker's creatures still untapped (those that stayed home, and
 attackers with vigilance), which block by ``best_blocks``. The defender
-picks the crack-back that scores best for it; the attack's value is its score
-less what the crack-back loses it, and no further turn is looked at. Ties go to
+picks the crack-back that scores best for it; the attack's value is its score,
+and what attacking brings beside the fight (``Unit.gift``), less what the
+crack-back loses it, and no further turn is looked at. Ties go to
 the attack that sends fewer creatures, then to the earlier one. Its pruning
 (``plan_attack``) is minimax with alpha-beta cutoffs and needs a zero-sum score
 as well: ``score(o, attacker) == -score(o, defender)``.
@@ -140,6 +141,7 @@ KEYWORDS = frozenset({"flying", "reach", "first_strike", "double_strike", "death
                       "trample", "menace", "vigilance", "indestructible", "shadow", "cant_be_blocked"})
 
 WIN = 1e9               # what a won combat scores: more than anything else can add up to
+IN_REACH = 7            # life at which the next blow could be the last: from there a creature may be thrown in its way
 MAX_BLOCK_SIDE = 6      # attackers, and blockers, the block solver enumerates
 MAX_ATTACKERS = 8       # creatures the attack chooser sends at most
 MAX_ATTACKS = 4096      # attack assignments the chooser tries at most
@@ -171,6 +173,7 @@ class Unit:
     stops_gain: bool = False    # no player gains life while it is on the battlefield
     later: Optional[tuple] = None   # (power, toughness) on the next turn, when they differ from now
     leaves: bool = False        # no creature of its controller's by the next turn (warped, or a land for this turn only)
+    gift: float = 0.0           # what attacking with it brings beside the fight, in the score's currency (``worth.gift``)
 
     @cached_property
     def fighter(self) -> tuple:
@@ -181,7 +184,7 @@ class Unit:
     def kind(self) -> tuple:
         """Everything but its id: units of one kind are interchangeable."""
         return (self.fighter, self.value, self.can_attack, self.can_block, self.attacks_next_turn, self.lizard,
-                self.ping, self.stops_gain, self.later, self.leaves)
+                self.ping, self.stops_gain, self.later, self.leaves, self.gift)
 
 
 @dataclass(frozen=True)
@@ -265,6 +268,7 @@ def snapshot_of(game, attacking_seat: str) -> Snapshot:
                 stops_gain=obj.name in STOPS_LIFE_GAIN,
                 later=worth.after_this_turn(obj, power, toughness),
                 leaves=oid in animated or is_warp_pending(obj),
+                gift=0.0 if declared or obj.controller != attacking_seat else worth.gift(obj, state),
             ))
         elif is_planeswalker(obj):
             walkers.append((oid, obj.controller, get_loyalty(obj)))
@@ -827,13 +831,13 @@ class _BlockSolver:
 
     def _chump_targets(self, relevant: list) -> frozenset:
         """The targets whose attackers a chump may block: all of them when the attackers on the
-        player could deal the defender's life or more unblocked, else each planeswalker whose
-        attackers could deal its loyalty or more."""
+        player could leave the defender at ``IN_REACH`` life or less, else each planeswalker whose
+        attackers could deal its loyalty or more. Whether the life is worth the creature is the score's to say."""
         snapshot = self.snapshot
         reach: Counter = Counter()
         for a, t in relevant:
             reach[t] += _danger(snapshot.by_id[a])
-        if reach[snapshot.defender] + snapshot.ping(relevant) >= dict(snapshot.life)[snapshot.defender]:
+        if reach[snapshot.defender] + snapshot.ping(relevant) >= dict(snapshot.life)[snapshot.defender] - IN_REACH:
             return frozenset(t for _a, t in relevant)
         loyalty = {pw: loy for pw, _seat, loy in snapshot.planeswalkers}
         return frozenset(t for t, dealt in reach.items() if t in loyalty and dealt >= loyalty[t])
@@ -953,7 +957,7 @@ class AttackPlan:
     attacks: Attack
     blocks: Blocks              # the defender's reply
     outcome: Outcome
-    value: float                # the attack's score for the attacker, less the crack-back's loss
+    value: float                # the attack's score for the attacker and its gifts, less the crack-back's loss
     crack_back: Optional[tuple]  # (attacks, blocks, outcome) of the defender's next attack, if any
     tried: int                  # attack assignments enumerated
     solved: int                 # of those, the ones whose blocks were searched
@@ -1004,17 +1008,18 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score, work: Optional
     solver = _BlockSolver(snapshot, score, budget)
     assignments = list(itertools.islice(
         _attack_assignments([u.id for u in able], attack_targets(snapshot)), MAX_ATTACKS))
+    gifts = [sum(snapshot.by_id[a].gift for a, _ in attacks) for attacks in assignments]
     unblocked = [resolve(snapshot, attacks, ()) for attacks in assignments]
     # Each attack is worth no more than what the defender's greedy reply leaves it.
     ceiling = [min(score(outcome, snapshot.attacker),
-                   score(solver.plan(attacks, stop=_ANY, value_only=True, ranked=True).outcome, snapshot.attacker))
-               for attacks, outcome in zip(assignments, unblocked)]
+                   score(solver.plan(attacks, stop=_ANY, value_only=True, ranked=True).outcome, snapshot.attacker)) + extra
+               for attacks, outcome, extra in zip(assignments, unblocked, gifts)]
     order = [0] + sorted(range(1, len(assignments)), key=lambda i: (-ceiling[i], len(assignments[i]), i))
     best: Optional[tuple] = None     # (value, size, index, reply, crack)
     solved = crack_backs = 0
     for index in order:
         attacks = assignments[index]
-        size = len(attacks)
+        size, extra = len(attacks), gifts[index]
         cannot = None
         if best is not None:
             if _below(ceiling[index], best[0]):
@@ -1024,10 +1029,10 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score, work: Optional
                 break
             loses_ties = not (size < best[1] or (size == best[1] and index < best[2]))
 
-            def cannot(value: float, alpha: float = best[0], strict: bool = loses_ties) -> bool:
+            def cannot(value: float, alpha: float = best[0] - extra, strict: bool = loses_ties) -> bool:
                 return _below(value, alpha) or (strict and _close(value, alpha))
 
-            if cannot(ceiling[index]):
+            if cannot(ceiling[index] - extra):
                 continue
             doom = _doom_bound(snapshot, attacks, unblocked[index], score, budget)
             if doom is _OUT:
@@ -1053,6 +1058,7 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score, work: Optional
                 continue
             if found is not None:
                 value, crack = found[0], found[1:]
+        value += extra
         if best is None:
             stay = value
         if best is None or _better(value, size, best[0], best[1]) or (
@@ -1146,7 +1152,9 @@ def _crack_back(snapshot: Snapshot, score: Score, prune: Optional[Callable[[floa
     blocker can stop always attacks, one with no power never does, and the rest are tried in every
     subset (the 8 with the most power), the biggest first. Each attacks the player, or, when the old
     attacker has planeswalkers, at most ``CRACK_AT_WALKERS`` of them attack its planeswalkers
-    (``_crack_assignments``)."""
+    (``_crack_assignments``). A score that does not look so far (``strikes_back`` false) sees none."""
+    if not getattr(score, "strikes_back", True):
+        return None
     blockers = [u for u in snapshot.units if u.seat == snapshot.defender and u.can_block]
     able = [u for u in snapshot.units if u.seat == snapshot.attacker and u.can_attack and u.power > 0]
     if not able:

@@ -157,7 +157,8 @@ export function Announce() {
   const held = shows && (face || !el(thing(shows.id))) ? shows : null; // one nobody may know is held up as its back, unless it stands there
   const played = held?.id === id;
   const own = coming.by === 'you' && !table.page?.watch && played; // your own card: you know what it says
-  const text = held && face && !own ? aboutOf(game, face, held.id, coming.board).text : undefined;
+  const about = held && face && !own ? aboutOf(game, face, held.id, coming.board) : undefined;
+  const text = about?.announced === undefined ? about?.text : about.announced;
   const spots = beat ? (beat.targets ?? []).map(thing)
     : coming.beats.length ? [] : [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [placeOf(coming)] : [])];
   const from = beat ? (beat.source ?? null) : id;
@@ -168,7 +169,7 @@ export function Announce() {
       {held && (
         <div className="t-announce-card" key={`${coming.n} ${held.id}`} data-card={held.id}>
           <div ref={card} className="t-announce-face">{face ? <Face id={held.id} card={face} size="large" /> : <CardBack />}</div>
-          {text && <p className="t-announce-words"><Words text={text} terms={game.terms ?? {}} draw={game.signs} /></p>}
+          {text && <p className="t-announce-words"><Words text={text} terms={game.spoken ?? game.terms ?? {}} draw={game.signs} /></p>}
         </div>
       )}
       {lines.map((spot) => (
@@ -185,7 +186,10 @@ function Said({ words, good, at }: { words: string; good?: boolean; at: string[]
   const [spots, setSpots] = useState<{ x: number; y: number }[]>([]);
   useLayoutEffect(() => {
     const rects = at.map((key) => el(key)?.getBoundingClientRect()).filter((r): r is DOMRect => !!r?.width);
-    setSpots(rects.length ? rects.map(middle) : [{ x: window.innerWidth / 2, y: window.innerHeight * 0.42 }]);
+    // Under the numbers that float up there in the same moment, not on them.
+    const numbers = [...document.querySelectorAll('.t-moving .t-float')].map((f) => f as HTMLElement).map((f) => ({ x: parseFloat(f.style.left), y: parseFloat(f.style.top) }));
+    const clear = (p: { x: number; y: number }) => numbers.reduce((q, n) => (Math.abs(n.x - q.x) < 160 && Math.abs(n.y - q.y) < 46 ? { x: q.x, y: n.y + 46 } : q), p);
+    setSpots((rects.length ? rects.map(middle) : [{ x: window.innerWidth / 2, y: window.innerHeight * 0.42 }]).map(clear));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return <>{spots.map((p, i) => <span key={i} ref={within} className="t-float" data-way={good ? 'good' : 'bad'} style={{ left: p.x, top: p.y }}>{words}</span>)}</>;

@@ -3,7 +3,7 @@
     python scripts/table/think_duel.py yugioh --tries 400 --seconds 60 --procs 3 [--decks warrior,goat] [--against hard]
 
 No model plays. If this does not beat Hard clearly, an AI that trusts ``think`` cannot either. Every deal is played from
-both chairs. Prints the share of matches won with its margin, by deck, and how often the playing out changed the line.
+both chairs. Prints the share of matches won with its margin, by deck, and how many tries went into a turn.
 """
 from __future__ import annotations
 
@@ -25,11 +25,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 
 def player(rules: Any, seat: str, deck: str, ask: argparse.Namespace, seed: int, tally: dict[str, float]):
-    from src.table.thinking import weigh
+    from src.table.thinking import Weighed, best, weigh
     queue: list[str] = []
 
     def move(game: Any, n: int) -> Any:
-        port = rules.port
+        port = rules.hand  # it sits where a person sits: that is what the lines are spelled for
         able = [a for a in port.legal(game, port.decision(game)) if not a.disabled_reason]
         if len(able) == 1:
             queue.clear()  # or a planned "end" left over would end the next turn before it began
@@ -40,18 +40,22 @@ def player(rules: Any, seat: str, deck: str, ask: argparse.Namespace, seed: int,
                 return here
             queue.clear()
         began = time.monotonic()
-        lines = rules.lines(game, seat, deck, ask.search, seed + n)
-        if not lines:  # it has nothing to say: the bot's own way out is to end the turn
+        if ask.time:  # just what ``think`` does with so many seconds
+            fared = best(rules, game, seat, deck, ask.time, seed + n)
+        else:
+            lines = rules.lines(game, seat, deck, ask.search, seed + n)
+            fared = weigh(rules, game, seat, lines, seed + n, tries=ask.tries) if len(lines) > 1 and ask.tries else [Weighed(line) for line in lines]
+        if not fared:  # it has nothing to say: the bot's own way out is to end the turn
             return able[-1]
-        until = began + ask.time if ask.time else 0.0
-        fared = weigh(rules, game, seat, lines, seed + n, tries=ask.tries, until=until) if len(lines) > 1 and (ask.tries or until) else []
-        best = fared[0].line if fared else lines[0]
+        line = fared[0].line
         tally["turns"] += 1
-        tally["lines"] += len(lines)
+        tally["lines"] += len(fared)
+        tally["looks"] += sum(w.tries for w in fared)
         tally["seconds"] += time.monotonic() - began
-        tally["changed"] += best != lines[0]
-        queue[:] = [a.id for a in best[1:]]
-        return next(a for a in able if a.id == best[0].id)
+        queue[:] = [a.id for a in line[1:]]
+        if first := next((a for a in able if a.id == line[0].id), None):
+            return first
+        raise ValueError(f"a line begins with {line[0].id} ({line[0].label}), which is not one of {[a.id for a in able]}")
     return move
 
 
@@ -68,6 +72,7 @@ def work(job: tuple[int, argparse.Namespace]) -> tuple[dict[str, list[float]], d
     tally: dict[str, float] = defaultdict(float)
     while time.monotonic() < until:
         mine, theirs = rng.choice(pairs)
+        theirs = mine if ask.same else theirs
         seed = rng.getrandbits(30)
         for me in (0, 1) if rules.seat_for(mine) is None else (rules.seat_for(mine),):
             dealt = rules.deal(Setup(ask.game, (mine, theirs) if me == 0 else (theirs, mine), None, ask.against, seed))
@@ -78,7 +83,10 @@ def work(job: tuple[int, argparse.Namespace]) -> tuple[dict[str, list[float]], d
                 d = port.decision(dealt.game)
                 if d is None or port.outcome(dealt.game) is not None:
                     break
-                port.apply(dealt.game, mover(dealt.game, n) if d.seat == seat else bot.decide(dealt.game, d, port))
+                if d.seat == seat:
+                    rules.hand.apply(dealt.game, mover(dealt.game, n))
+                else:
+                    port.apply(dealt.game, bot.decide(dealt.game, d, port))
             over = port.outcome(dealt.game)
             won[mine].append(0.5 if over is None or over.winner is None else float(over.winner == seat))
     return dict(won), dict(tally)
@@ -99,6 +107,7 @@ def main() -> None:
     ask.add_argument("--seconds", type=float, default=60.0)
     ask.add_argument("--procs", type=int, default=3)
     ask.add_argument("--decks", default="", help="only these for the thinker")
+    ask.add_argument("--same", action="store_true", help="the same deck on both sides, which leaves out who has the better one")
     ask.add_argument("--record", help="a file to add the result to, one JSON a line")
     ask = ask.parse_args()
     if ask.time:
@@ -114,7 +123,7 @@ def main() -> None:
             tally[k] += v
     everything = [x for got in won.values() for x in got]
     print(f"{ask.game}: think ({f'{ask.time:g} s' if ask.time else f'{ask.tries} tries'}) against {ask.against}: {share(everything)}; {tally['lines'] / tally['turns']:.1f} lines, "
-          f"{tally['seconds'] / tally['turns']:.2f}s a turn, first line changed {100 * tally['changed'] / tally['turns']:.0f}%")
+          f"{tally['seconds'] / tally['turns']:.2f}s a turn, {tally['looks'] / tally['turns']:.0f} tries")
     print("  " + "; ".join(f"{deck} {share(got)}" for deck, got in sorted(won.items())))
     if ask.record:
         with open(ask.record, "a") as out:

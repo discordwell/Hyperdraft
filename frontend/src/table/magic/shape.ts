@@ -36,7 +36,8 @@ export interface Card {
   /** Cards it keeps in exile. */
   held?: string[];
   modes?: string[];
-  uses?: { label: string; cost: string; tap: boolean }[];
+  /** What can be done with it besides; a move finds its own by place in this list, or by `id` ("use:evoke"). */
+  uses?: { id?: string; label: string; cost: string; tap: boolean }[];
   [key: string]: unknown;
 }
 
@@ -66,13 +67,23 @@ export interface Lane {
   dies: boolean;
   kills: string[];
   through: number;
+  /** An open choice on the way decides: up to this much gets through. */
+  most?: number;
+  /** Of this lane's, who may fall, as such a choice goes. */
+  maybe?: string[];
+  /** Somebody could still block it. */
+  open?: boolean;
+  /** While a move is weighed: who takes the attacker's place (a ninja). The page's own, never sent. */
+  instead?: string;
 }
 
 export interface Combat {
   by: Who;
   stage: 'placing' | 'attacked' | 'blocked' | 'done';
   lanes: Lane[];
-  result: { you: number; foe: number; dies: string[] } | null;
+  /** `between`: a life that is still open, from the least it can come to to the most, as they block and as the choices on
+   * the way go. `comes`: who stands there after it and does not now. */
+  result: { you: number; foe: number; dies: string[]; between?: Partial<Record<Who, [number, number]>>; comes?: { name: string; art: string; by: Who; n: number }[] } | null;
   could: { blocker: string; attacker: string; blocker_dies: boolean; attacker_dies: boolean }[];
 }
 
@@ -99,6 +110,23 @@ export interface MagicBoard extends Board {
   cards: Record<string, Card>;
 }
 
+/** The fight that stands in the middle of the table. Once the blows are done everybody stands in the rows again. */
+export const fightOf = (board: MagicBoard): Combat | null => (board.combat && board.combat.stage !== 'done' && board.combat.lanes.length ? board.combat : null);
+/** The fight as it is drawn while a move is weighed: as the move would leave it. An attacker taken back goes home; one that
+ * the move takes out of a fight already under way stays in its place, where what becomes of it is seen. */
+export function weighed(now: Combat | null, then: Combat | null): Combat | null {
+  if (!then || then.stage === 'done' || (!then.lanes.length && now?.stage !== 'placing')) return now;
+  if (!now || now.stage === 'placing') return then;
+  const after = new Map(then.lanes.map((l) => [l.attacker, l]));
+  const fresh = then.lanes.filter((l) => !now.lanes.some((o) => o.attacker === l.attacker));
+  const lanes = now.lanes.map((l): Lane => {
+    const heir = after.has(l.attacker) ? undefined : fresh.shift(); // in the same lane, so that nothing slides away from under the pointer
+    const next = after.get(l.attacker) ?? (heir ? { ...heir, attacker: l.attacker, instead: heir.attacker, dies: false }
+      : { attacker: l.attacker, at: l.at, blockers: [], dies: false, kills: [], through: 0 });
+    return now.stage === 'attacked' ? next : { ...next, blockers: [...new Set([...l.blockers, ...next.blockers])] };
+  });
+  return { ...then, lanes: [...lanes, ...fresh] };
+}
 export const has = (card: Card | undefined, type: string): boolean => !!card?.types?.includes(type);
 /** The picture's address under `/api/pic/`, which can be had at a width. */
 export const drawn = (address: string): string => decodeURIComponent(address.replace(/^\/api\/pic\//, ''));

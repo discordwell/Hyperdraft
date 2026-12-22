@@ -26,6 +26,7 @@ export interface Look {
 
 /** Where a note stands that is about what the pointer just did. */
 export const POINTER = 'pointer';
+export const NOT_YET = 'Your last move is not over yet';
 
 export interface Note {
   words: string;
@@ -71,8 +72,9 @@ export interface Play<B extends Board = Board> {
   open: (spot: Spot) => boolean;
 
   make: (move: Move) => void;
-  /** Rest on a move's button: it is previewed until null. */
-  rest: (move: Move | null) => void;
+  /** Rest on a move's button: it is previewed until null. `was`: only if that is the one rested on, for a button that goes
+   * away (a preview may take it off the board while another one is rested on). */
+  rest: (move: Move | null, was?: Move) => void;
   drop: () => void;
   /** Say something where it is needed; null takes it away. */
   note: (words: string | null, at?: string | null) => void;

@@ -4,15 +4,17 @@ from __future__ import annotations
 import random
 import re
 import time
-from typing import Any, Sequence
+from collections import Counter
+from itertools import combinations
+from typing import Any, Optional, Sequence
 
-from src.ai.core.port import Action
+from src.ai.core.port import Action, Result
 from src.ai.hearthstone import registry
 from src.ai.hearthstone.judge import judge
-from src.ai.hearthstone.master import carried_on, keeps, tried, turns
-from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, redeal
-from src.engine.hearthstone_core import (BOARD_MAX, CARDS, DRAWS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, MINION, WEAPON, Card, Def,
-                                         Game, Minion, words)
+from src.ai.hearthstone.bot import carried_on, keeps, tried, turns
+from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, hidden, redeal
+from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, HEARTH_MAX, KEYWORDS, LIFE, MINION, POISON, SHIELD,
+                                         STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, Side, words)
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
@@ -33,7 +35,7 @@ def printed(d: Def, bonus: int = 0) -> dict[str, Any]:
     out = {"text": text, "in_play": parts[0].strip(), "ember": None, "glow": None, "trap": None}
     for name, text in zip(parts[1::2], parts[2::2]):
         text = text.strip()
-        if name == "Glow" and text == "The same.":
+        if text == "The same.":
             text = out["in_play"]
         out[name.lower()] = text
     return out
@@ -42,6 +44,7 @@ def printed(d: Def, bonus: int = 0) -> dict[str, Any]:
 class Hearthstone(TableGame):
     # owner 2026-12-22, on its name: "Nine Fires is a good name."
     id, name, port, hand = "hearthstone", "Nine Fires", PORT, HAND
+    looks = 8  # of three deals all agreed one time in nine on what one card in three decides
 
     def decks(self) -> list[Deck]:
         return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
@@ -79,7 +82,7 @@ class Hearthstone(TableGame):
                 return id
 
             def stone(x: Any) -> str:
-                if x.down and not own:
+                if hidden(x) and not own:
                     return str(x.card.id)
                 id = card(x.card)
                 cards[id]["cost"] = _taken_back(g, i, x.card)
@@ -88,7 +91,7 @@ class Hearthstone(TableGame):
             def unit(m: Minion) -> str:
                 d = CARDS[m.key]
                 why = g.ready(i, m)
-                return show(m.id, d, bonus=bonus, attack=g.attack_of(i, m), health=m.hp, max_health=m.top,
+                return show(m.id, d, bonus=bonus, attack=g.attack_of(i, m), health=max(0, m.hp), max_health=m.top,
                             printed_attack=d.atk, printed_health=d.hp, hurt=m.hp < m.top,
                             keywords=[k for k, bit in KEYWORDS.items() if m.kw & bit], frozen=bool(m.frozen),
                             can_attack=why is None and i == g.active and bool(g.prey(i, m)), new=m.sick, token=d.token)
@@ -97,23 +100,27 @@ class Hearthstone(TableGame):
             if s.weapon is not None:
                 weapon = card(s.weapon)
                 cards[weapon].update(attack=s.blade[0], health=s.blade[1])
+            short = max(0, DRAWS - len(s.deck))  # cards its next turn draws that the deck has not: its oldest stones, then blood
             return {
                 "seat": SEATS[i], "class": s.cls,
                 "hero": show(s.hero_id, hero, attack=g.hero_attack(i) if i == g.active else s.hero_atk, health=s.life,
-                             max_health=LIFE, frozen=bool(s.hero_frozen),
+                             max_health=LIFE, armor=s.armor, frozen=bool(s.hero_frozen),
                              can_attack=i == g.active and g.hero_ready(i) is None),
                 "power": show(s.power_id, power, bonus=0, power_cost=g.power_cost(i),
                               options=[o.text for o in power.options]),
-                "power_used": s.power_used, "life": max(0, s.life), "armor": s.armor,
-                "mana": s.mana, "mana_next_turn": FIRE + len(s.hearth) - min(s.dim, len(s.hearth)),
+                "power_used": s.power_used, "life": s.life, "armor": s.armor, "threat": _threat(g, i),
+                "mana": s.mana, "mana_next_turn": g.mana_next(i),
                 "stones": len(s.hearth), "stones_max": HEARTH_MAX,
                 "hearth": [stone(x) for x in s.hearth], "face_down": [str(x.card.id) for x in s.hearth if x.down],
-                "tended": s.tended, "burns_left": (not s.tended) + s.free_burns,
-                "dim_now": s.dimmed, "dim_next": s.dim, "melted": s.melted, "spell_damage": bonus,
+                "tended": bool(s.tended), "burns_left": g.burns_left(i),
+                "dim_now": s.dimmed, "dim_next": s.dim, "melted": s.melted, "taken_back": s.taken, "spell_damage": bonus,
                 "weapon": weapon,
                 "hand": [held(c) for c in s.hand if own or c.seen], "hand_size": len(s.hand),
                 "deck": len(s.deck), "next_empty_draw": s.tired + 1,
-                "next_turn_draw_hurts": sum(range(s.tired + 1, s.tired + 1 + max(0, DRAWS - len(s.deck)))),
+                "next_turn_draw_takes": min(short, len(s.hearth)),
+                "next_turn_draw_hurts": sum(range(s.tired + 1, s.tired + 1 + max(0, short - len(s.hearth)))),
+                "traps_unseen": [] if own else [{"name": CARDS[k].name, "text": printed(CARDS[k])["trap"], "left": n}
+                                                for k, n in _traps(s).items()],
                 "minions": [unit(m) for m in s.board], "minions_max": BOARD_MAX,
                 "graveyard": [card(c) for c in s.grave], "played_this_turn": s.played,
             }
@@ -122,45 +129,136 @@ class Hearthstone(TableGame):
         if g.ask is not None:
             asked = {"by": "you" if g.ask.seat == me else "foe", "from": CARDS[g.ask.source].name}
             if g.ask.seat == me:
-                asked.update(what=g.ask.what, skip=g.ask.skip or None, at=[str(i) for i in g.ask.at],
+                asked.update(what=g.ask.what, into=g.ask.into or None, skip=g.ask.skip or None, at=[str(i) for i in g.ask.at],
                              cards=[str(c.id) if str(c.id) in cards else show(c.id, c.d) for c in g.ask.cards])
         you, foe = side(me), side(1 - me)
         # A card's place is the first one it is named in, so what only points at cards comes after the sides.
         return {"turn": (g.turn + 1) // 2, "active": "you" if g.active == me else "foe", "phase": g.phase,
                 "you": you, "foe": foe, "ask": asked,
-                "put_back": [str(i) for i in g.tossed] if g.active == me else [], "cards": cards}
+                "put_back": [str(i) for i in g.tossed] if g.active == me else [], "cards": cards,
+                **({"answers": list(game.answers)} if game.answers else {})}
+
+    # ── a move looked at before it is made ───────────────────────────────────
+    def foresee(self, game: Hearth, action: Action, seat: str) -> tuple[Result, bool]:
+        """The move as it goes when none of the enemy's hidden traps springs; ``board()["answers"]`` says which could, and
+        what each would do."""
+        foe = game.core.sides[1 - SEATS.index(seat)]
+        down = {s.id for s in foe.hearth if hidden(s)}
+        game.answers = ()
+        if not down or action.kind == "end":
+            return self.hand.apply(game, action), True
+        answers = self._answers(game, action, seat)
+        # Face up nothing springs; whatever is still there afterwards is as hidden as it was.
+        foe.hearth = [s._replace(down=False) if s.id in down else s for s in foe.hearth]
+        made = self.hand.apply(game, action)
+        foe.hearth = [s._replace(down=True) if s.id in down else s for s in foe.hearth]
+        game.answers = answers
+        return made, not answers
+
+    @staticmethod
+    def _answers(game: Hearth, action: Action, seat: str) -> tuple[dict[str, Any], ...]:
+        """What the enemy's hidden stones may be that would spring at this move, one of each, with how many are unseen and
+        what it does to the one that moves: "dies", "back" to the hand, or the damage it takes; and to the hero."""
+        me = SEATS.index(seat)
+        foe, moves = game.core.sides[1 - me], HAND.moves(action)
+        left = _traps(foe)
+
+        lies = next(s.card.id for s in foe.hearth if hidden(s))
+
+        def after(key: Optional[str]) -> Game:
+            g = game.core.clone()
+            stones = g.sides[1 - me].hearth
+            for i, s in enumerate(stones):
+                if hidden(s):
+                    stones[i] = s._replace(card=s.card._replace(key=key)) if key and s.card.id == lies else s._replace(down=False)
+            g.log = []
+            for move in moves:
+                g.do(move)
+            return g
+
+        calm, out = after(None), []
+        mover = int(action.source or 0)
+        for key in left:
+            g = after(key)
+            if not any(e["what"] == "trap" and e["card"] == lies for e in g.log or []):
+                continue
+            (_, was), (_, now) = calm.minion(mover), g.minion(mover)
+            does: Any = None
+            if was is not None and now is None:
+                does = "back" if any(c.id == mover for s in g.sides for c in s.hand) else "dies"
+            elif was is not None and now is not None and now.hp < was.hp:
+                does = was.hp - now.hp
+            d = CARDS[key]
+            out.append({"name": d.name, "art": picture(d), "text": words(d), "left": left[key], "does": does,
+                        "hero": max(0, calm.sides[me].life - g.sides[me].life)})
+        return tuple(out)
 
     # ── what happened inside a move ──────────────────────────────────────────
     def beats(self, before: Hearth, after: Hearth, action: Action, seat: str) -> list[dict[str, Any]]:
-        """What the move set off beyond itself: a trap that sprang, what other cards then did, a draw from an empty deck.
-        What the move does by itself is seen on the board after it."""
-        g, me, out = after.core, SEATS.index(seat), []
-        own = {action.source, *action.targets, None}
+        """What the move set off beyond itself, each with the board as it stood then: a trap that sprang, what other cards
+        then did, a draw from an empty deck. Where there is any, what the move did by itself comes first, in a beat of its own
+        that the step's own line tells (``says`` is null); a move that sets nothing off is seen on the board after it."""
+        log, me, out = after.core.log or [], SEATS.index(seat), []
+        shown = self.board(before, seat)  # what the beats so far have shown
+        mover, own = action.source, {action.source, *action.targets, None}
+        blow, told = -1, -1  # the last entry of the blow itself; up to where everything is shown
 
-        def by(e: dict[str, Any]) -> str:
-            return "you" if e["seat"] == me else "foe"
+        def name(g: Game, id: int) -> str:
+            who, m = g.minion(id)
+            if m is not None:
+                return CARDS[m.key].name
+            return ("your" if g.owner(id) == me else "their") + " hero" if g.is_hero(id) else "a card"
 
-        for e in g.log or []:
+        def show(kind: str, at: int, **beat: Any) -> None:
+            nonlocal shown, told
+            now = self.board(Hearth(log[at]["at"]), seat)
+            out.append({"kind": kind, "source": None, "targets": [], "set": _changed(shown, now), **beat})
+            shown, told = now, at
+
+        def first(at: int) -> None:
+            """What the move did by itself before entry ``at``, if that has not been shown."""
+            if action.kind == "attack":
+                if told < blow < at and not any(b["kind"] == "attack" for b in out):
+                    show("attack", blow, source=mover, targets=list(action.targets), says=None)
+            elif not out and at > 0:
+                lands = any(e["what"] == "lands" and str(e["id"]) == mover for e in log[:at])
+                show("lands" if lands else "does", at - 1, source=mover, down=True, says=None)
+
+        for i, e in enumerate(log):
             what, src = e["what"], str(e["src"]) if e.get("src") else None
-            if what == "trap":
-                card = next(s.card for s in g.sides[e["seat"]].hearth if s.card.id == e["card"])
-                out.append({"kind": "trap", "source": str(e["card"]), "targets": [], "words": card.d.name,
-                            "by": by(e), "says": f"springs the trap {card.d.name}"})
+            by = "you" if e.get("seat", me) == me else "foe"
+            if what in ("hit", "shield"):
+                pair = {src, str(e["id"])}
+                if action.kind == "attack" and pair == {mover, *action.targets}:
+                    blow = i
+                elif src not in own:
+                    first(i)
+                    says = f"{name(e['at'], e['id'])} " + (f"\u2212{e['n']}" if what == "hit" else "keeps its Shield up")
+                    last = out[-1] if out else None
+                    if last and last["kind"] == "hit" and last["source"] == src and str(e["id"]) not in last["targets"]:
+                        was, now = last["was"], self.board(Hearth(e["at"]), seat)
+                        last.update(targets=[*last["targets"], str(e["id"])], says=f"{last['says']}, {says}", set=_changed(was, now))
+                        shown, told = now, i
+                    else:
+                        was, card = shown, shown["cards"].get(src or "", {}).get("name")
+                        show("hit", i, source=src, targets=[str(e["id"])], says=f"{card}: {says}" if card else says)
+                        out[-1]["was"] = was
+            elif what == "trap":
+                first(i)
+                show("trap", i, source=str(e["card"]), by=by, says=f"springs the trap {next(c.d.name for s in e['at'].sides[e['seat']].hearth if (c := s.card).id == e['card'])}")
             elif what == "tired":
-                out.append({"kind": "tired", "source": None, "targets": [str(g.sides[e["seat"]].hero_id)],
-                            "words": f"No cards left: -{e['n']}", "good": False,
-                            "by": by(e), "says": f"has no card left to draw: \u2212{e['n']}"})
+                first(i)
+                show("tired", min(i + 1, len(log) - 1), targets=[str(e["at"].sides[e["seat"]].hero_id)], words="No cards left",
+                     good=False, by=by, says=f"has no card left to draw: \u2212{e['n']}")
             elif what == "full" and e["seat"] == me:
-                out.append({"kind": "full", "source": None, "targets": [str(g.sides[me].hero_id)], "words": "Hand is full",
-                            "good": False, "by": "you", "says": "has a full hand, and the card is lost"})
-            elif what == "hit" and src not in own and str(e["id"]) != action.source:
-                last = out[-1] if out else None
-                if last and last["kind"] == "hit" and last["source"] == src and last["words"] == f"-{e['n']}" \
-                        and str(e["id"]) not in last["targets"]:
-                    last["targets"].append(str(e["id"]))
-                else:
-                    out.append({"kind": "hit", "source": src, "targets": [str(e["id"])], "words": f"-{e['n']}", "good": False})
-        return out[:12]
+                first(i)
+                show("full", i, targets=[str(e["at"].sides[me].hero_id)], words="Hand is full", good=False, by="you",
+                     says="has a full hand, and the card is lost")
+        if out:
+            first(len(log))
+        for beat in out:
+            beat.pop("was", None)
+        return out[:16]
 
     # ── for an AI in a seat ──────────────────────────────────────────────────
     def heard(self, game: Hearth, action: Action) -> str:
@@ -172,7 +270,7 @@ class Hearthstone(TableGame):
     def unseen(self, game: Hearth, seat: str, foe: str) -> dict[str, Any]:
         s = game.core.sides[SEATS.index(foe)]
         held = [c for c in s.hand if not c.seen]
-        return {"cards": sorted(c.d.name for c in [*s.deck, *held, *(x.card for x in s.hearth if x.down)]), "held": len(held)}
+        return {"cards": sorted(c.d.name for c in [*s.deck, *held, *(x.card for x in s.hearth if hidden(x))]), "held": len(held)}
 
     def play_out(self, game: Hearth, seat: str, seed: int) -> float:
         return carried_on(game.core, SEATS.index(seat), judge(), AHEAD)
@@ -240,11 +338,67 @@ class Hearthstone(TableGame):
         if board.get("phase") == "main" and board.get("active") == "you":
             head += f" Cards you may still burn: {say(you['burns_left'])}." + ("" if you.get("tended") else " Or take one stone back.")
         out = [head, *side("You", you), "  Hand: " + ("; ".join(held(i) for i in ids(you.get("hand"))) or "empty"), *side("They", foe)]
+        for who, s, by in (("you", you, "They"), ("their hero", foe, "You")):
+            if isinstance(s.get("threat"), int) and s["threat"] > 0:
+                when = "still this turn" if (board.get("active") == "you") == (s is foe) else "next turn"
+                out.append(f"  {by} can deal {s['threat']} to {who} {when} with what is in play.")
+        if board.get("answers"):
+            does = {None: "does not touch it", "dies": "kills it", "back": "sends it back to the hand"}
+            out.append("This is how it goes if no hidden trap springs. It could be: " + "; ".join(
+                f"{a['name']} ({a['left']} unseen), which " + (does[a["does"]] if a["does"] in does else f"deals {a['does']} to it")
+                + (f" and {a['hero']} to your hero" if a["hero"] else "") for a in board["answers"]) + ".")
         if ids(foe.get("hand")):
             out.append("  You know they hold: " + ", ".join(name(i) for i in ids(foe["hand"])))
         if isinstance(ask, dict) and ask.get("by") == "you":
             out.append(f"{say(ask.get('from'))} asks: {say(ask.get('what'))}")
         return "\n".join(out)
+
+
+def _traps(s: Side) -> dict[str, int]:
+    """What the hidden stones of this side may be, with how many of each nobody across the table has seen; none without one."""
+    if not any(hidden(x) for x in s.hearth):
+        return {}
+    unseen = (*s.deck, *(c for c in s.hand if not c.seen), *(x.card for x in s.hearth if hidden(x)))
+    return dict(sorted(Counter(c.key for c in unseen if c.d.is_trap).items(), key=lambda kn: CARDS[kn[0]].name))
+
+
+def _threat(g: Game, seat: int) -> int:
+    """The most that what stands on the other side can deal to this hero, in that side's turn if it is on, else in its next
+    one: the Taunts before the hero have to be killed first."""
+    foe, now = 1 - seat, g.active != seat
+    s, blows = g.sides[foe], []  # one entry a blow: to the hero, to a minion
+    for m in s.board:
+        n = g.attack_of(foe, m) - (0 if now else m.temp)
+        if now and (g.ready(foe, m) is not None or m.sick and not m.kw & CHARGE) or m.frozen or n <= 0 or g.still(m):
+            continue
+        blows += [(n, LIFE if m.kw & POISON else n)] * ((2 if m.kw & WINDFURY else 1) - (m.swings if now else 0))
+    swing = (s.blade[0] if s.weapon is not None else 0) + (s.hero_atk if now else 0)
+    if swing > 0 and not s.hero_frozen and not (now and s.swings):
+        blows.append((swing, swing))
+    walls = [(m.hp, bool(m.kw & SHIELD)) for m in g.sides[seat].board if m.kw & TAUNT and not m.kw & STEALTH and m.hp > 0]
+
+    def through(left: tuple[tuple[int, int], ...], wall: int) -> int:
+        if wall == len(walls):
+            return sum(n for n, _ in left)
+        hp, shield = walls[wall]
+        best, tried = 0, set()
+        for size in range(1 + shield, len(left)):
+            for used in combinations(range(len(left)), size):
+                hits = tuple(sorted(left[i][1] for i in used))
+                if hits not in tried and sum(hits[shield:]) >= hp > sum(hits[shield + 1:]):  # none is wasted on it
+                    best = max(best, through(tuple(b for i, b in enumerate(left) if i not in used), wall + 1))
+                tried.add(hits)
+        return best
+
+    return through(tuple(sorted(blows)), 0)
+
+
+def _changed(was: dict[str, Any], now: dict[str, Any]) -> dict[str, Any]:
+    """What is different on the second board, by path, as a beat's ``set`` has it."""
+    out: dict[str, Any] = {k: now[k] for k in ("turn", "active") if was[k] != now[k]}
+    for side in ("you", "foe"):
+        out |= {f"{side}.{k}": v for k, v in now[side].items() if was[side][k] != v}
+    return out | {f"cards.{i}": c for i, c in now["cards"].items() if was["cards"].get(i) != c}
 
 
 def _taken_back(g: Game, seat: int, card: Card) -> int:

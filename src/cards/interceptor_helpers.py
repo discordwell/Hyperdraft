@@ -7,11 +7,12 @@ Common patterns for creating interceptors across all card sets.
 import re
 from typing import Callable, Optional, Any
 from src.engine import faults
+from src.engine.abilities import register_abilities
 from src.engine import (
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     GameObject, GameState, ZoneType, CardType, Color,
-    PendingChoice,
+    PendingChoice, has_ability,
     new_id
 )
 
@@ -6305,10 +6306,31 @@ _PREDEFINED_TOKENS = {'Treasure': (_treasure_rules, TREASURE_TEXT), 'Map': (_map
                       'Food': (_food_rules, FOOD_TEXT), 'Clue': (_clue_rules, CLUE_TEXT)}
 
 
+def make_prowess(obj: GameObject) -> Interceptor:
+    """Prowess: "Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn." """
+    def noncreature(event: Event, state: GameState, creature: GameObject) -> bool:
+        if event.type not in (EventType.CAST, EventType.SPELL_CAST):
+            return False
+        caster = event.payload.get('caster') or event.payload.get('controller') or event.controller
+        return caster == creature.controller and CardType.CREATURE not in set(event.payload.get('types', []))
+
+    def grows(event: Event, state: GameState) -> list[Event]:
+        return [Event(type=EventType.PT_MODIFICATION,
+                      payload={'object_id': obj.id, 'power_mod': 1, 'toughness_mod': 1, 'duration': 'end_of_turn'},
+                      source=obj.id, controller=obj.controller)]
+
+    trigger = make_spell_cast_trigger(obj, grows, filter_fn=noncreature)
+    trigger.description = "Prowess: +1/+1 until end of turn"
+    return trigger
+
+
 def give_token_its_rules(token: GameObject, state: GameState) -> None:
-    """A Treasure, Map, Food or Clue has the rules text the game gives every one of its kind (CR 111.10), whichever card
-    made it: the pipeline calls this for a created token that came with none of its own."""
+    """What a created token has that came with no rules of its own, whichever card made it; the pipeline calls this. A
+    Treasure, Map, Food or Clue has the text the game gives every one of its kind (CR 111.10), and prowess does what
+    the word says."""
     from src.engine import CardDefinition, Characteristics
+    if has_ability(token, 'prowess', state):
+        register_abilities(token, state, lambda obj, _state: [make_prowess(obj)])
     kind = next((k for k in _PREDEFINED_TOKENS if token.characteristics.subtypes == {k}), None)
     if kind is None or token.characteristics.types != {CardType.ARTIFACT}:
         return
@@ -11655,6 +11677,7 @@ def make_room_setup(
             description=f"{door2_cost}: Unlock {door2_name}",
             sorcery_speed=True,
             once_per_turn=False,
+            precondition_fn=lambda o, st: not is_door_unlocked(o, door2_name),
         )
 
         # As it enters, Door 1 is unlocked (no trigger: a door's own "When you unlock this door" is one).

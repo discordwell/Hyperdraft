@@ -6,13 +6,17 @@ from typing import Any
 
 from src.ai.core.port import Action, Result
 from src.ai.finance import registry, search
-from src.ai.finance.port import PORT, SEATS, move_of, names
+from src.ai.finance.judge import JUDGE
+from src.ai.finance.port import PORT, SEATS, label, move_of, names
 from src.cards.finance.floor import DECK_FACE, DECK_LINE, DECKS
 from src.engine import finance_core as C
 from src.engine.finance_core import Card, Floor, Piece
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.telling import value
+
+
+AHEAD = 4           # turns a line is played on for before the judge says who stands better
 
 
 def drawing(card: Card) -> str:
@@ -56,23 +60,24 @@ class Finance(TableGame):
         return PORT.apply(game, action), not unsure
 
     def play_out(self, game: Floor, seat: str, seed: int) -> float:
-        return search.play_out(game, SEATS.index(seat))
+        return search.carry_on(game, SEATS.index(seat), AHEAD, JUDGE)
 
     def heard(self, game: Floor, action: Action) -> str:
         move = move_of(action.id)
         if move[0] == "play" and next(card for cid, card in game.seats[C.to_move(game)].hand if cid == move[1]).kind == C.HIDDEN:
             return "Lays an order face down"
-        return {"swap": "Looks over the opening hand", "pick": "Takes a card"}.get(move[0], action.label)
+        seat = C.to_move(game)
+        return {"swap": "Looks over the opening hand", "pick": "Takes a card"}.get(move[0]) or label(game, seat, move, names(game, seat, heard=True))
 
     def beats(self, before: Floor, after: Floor, action: Action, seat: str) -> list[dict[str, Any]]:
         """What happened inside the move, in order; ``id`` is a card of the board before or after, ``seat`` "you" or "foe".
 
         ``turn`` (turn, day, rate), ``draw`` and ``burn`` (a full hand drops the card), ``play`` (card, aims), ``lay`` (face
         down), ``come`` (a Trader takes the floor), ``wear`` (gear), ``use``, ``cash`` (n), ``debt`` (n, less than 0 when it
-        goes), ``capital`` (n, why: attack, rate, due, dry, gain or the card's name, by), ``grow`` for good and ``now`` for
+        goes), ``bill`` (rate: it is about to be paid), ``capital`` (n, why: attack, rate, due, dry, gain or the card's name, by), ``grow`` for good and ``now`` for
         this turn (attack, health), ``mark`` (n it holds), ``link`` (a bet, to), ``rate`` and ``tape`` (the Rate changes),
         ``attack`` (ids), ``clash`` (attacker, blocker, there and back: the damage), ``hurt`` (n, by), ``spring`` (a face-down
-        order: card, at), ``insured``, ``take`` (changes sides), ``leave`` (to: discard, hand; debt that fell due)."""
+        order: card, at), ``insured``, ``take`` (changes sides), ``leave`` (to: discard, hand; debt that fell due; into: the Trader it became one with)."""
         me = SEATS.index(seat)
         return [{**{k: v for k, v in e.items() if v is not None},
                  **({"seat": "you" if e["seat"] == me else "foe"} if "seat" in e else {})} for e in after.log or ()]

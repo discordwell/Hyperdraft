@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { BoardProps } from '../../module';
 import { Choice, Controls, Pile, Place, Stat, usePlay } from '../../kit';
 import { fetchAll, picture } from './art';
-import { Blows, Throws } from './Blows';
+import { Blows, Dues, Joins, Throws } from './Blows';
 import { Face } from './Face';
 import { Grave, Hand, Opening } from './Hand';
 import { layoutOf, spots } from './layout';
@@ -11,7 +11,7 @@ import { Fitted, Crate, Scraps, Slip, minus } from './signs';
 import { Sky, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand } from './Street';
 import { Trader } from './Trader';
-import { drawn, list, num, rateOn, type Card, type FinanceBoard } from './types';
+import { ahead, drawn, list, num, rateOn, type Card, type FinanceBoard } from './types';
 import TERMS from './terms.json';
 import { endMove } from './words';
 
@@ -82,7 +82,7 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
   const lay = useMemo(() => layoutOf(size.w || 1728, size.h || 894), [size]);
   // What is held is drawn beside the board, not in it, and must be as large there.
   useLayoutEffect(() => own.current?.closest<HTMLElement>('.t-table')?.style.setProperty('--u', `${lay.u}px`), [lay.u]);
-  const then = play.preview?.board as FinanceBoard | undefined;
+  const then = ahead(play.preview);
   const rate = Math.min(3, rateOn(then?.tape?.[0]) ?? rateOn(board.tape[0]) ?? 1);
 
   // Where each balloon stood last: its scraps fly from there.
@@ -150,7 +150,7 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
       <Lines pairs={pairs} />
       {rows.map(({ zone, at }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={at[i]} lay={lay} z={(zone === rows[1].zone ? 12 : 4) + (i % 2)} />))}
       {lit && <span className="fi-half-word" style={{ top: lay.half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}</span>}
-      {board.phase === 'block' && table.yours && !play.hold && !Object.keys(attack?.blocks ?? {}).length && <p className="fi-say">They attack for {force}. Drag a Trader onto an attacker to block it.</p>}
+      {board.phase === 'block' && table.yours && !play.hold && !Object.keys(attack?.blocks ?? {}).length && <p className="fi-say">They attack for {force}. Drag a Trader onto an attacker to block it, one to each.</p>}
       <div className="fi-ledge" />
       <Till pumping={!!air} />
       {!deal && <Grave />}
@@ -159,12 +159,15 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
       <div className="fi-controls" data-end={play.hold ? 'hold' : end?.kind ?? 'wait'} data-off={end?.why_not ? '' : undefined}>
         <Controls />
         {!play.hold && end?.kind === 'end' && bill > 0 && <span className="fi-toll" title={`Ending your turn costs ${bill} Capital`}><Slip>{minus(-bill)}</Slip></span>}
-        {!play.hold && end?.kind === 'end' && board.you.debt > 0 && <span className="fi-sum">{num(then?.you?.debt) ?? board.you.debt} Debt × Rate {num(then?.you?.rate) ?? board.you.rate}</span>}
+        {/* With no bill today the frame's reminder stands in this place. */}
+        {!play.hold && end?.kind === 'end' && board.you.bill > 0 && <span className="fi-sum">{num(then?.you?.debt) ?? board.you.debt} Debt × Rate {num(then?.you?.rate) ?? board.you.rate}</span>}
         {!play.hold && end?.kind === 'fight' && <b className="fi-force">{force}</b>}
       </div>
       {picks.length > 0 && <div className="fi-ask"><Choice moves={picks} title={board.ask?.words}>{(m) => <span data-look={m.source ?? undefined}><Face id={m.source!} card={board.cards[m.source!]} size="large" /></span>}</Choice></div>}
       <Blows />
       <Throws />
+      <Joins />
+      <Dues stood={stood} />
       {sprung && <div className="fi-sprung"><Face id="" card={sprung} size="large" /></div>}
     </div>
   );

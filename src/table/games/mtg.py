@@ -21,6 +21,7 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
     Combat  {by: "you" | "foe", stage: "placing|attacked|blocked|done",
              lanes: [{attacker, at: id of a player or planeswalker, blockers: [id], dies: bool, kills: [id], through: n}],
              result: {you: life, foe: life, dies: [id]}     once it is over, if nobody does anything more
+             (the draft adds, where something is still open: lanes most, maybe, open; result between, comes)
              strikes: [{step: 1 | 2, from, to, amount}]     how it gets there
              could: [{blocker, attacker, blocker_dies, attacker_dies}]}     every single block there could be, while placing
     Ask     {kind: "mulligan|main|attack|block|respond|choice|target|divide", prompt, source: id | null,
@@ -74,7 +75,7 @@ DECKS = {
     "sc32_2026_02_03_1st_mono_green_landfall_netdeck": (
         "Mono-Green Landfall", "Every land it plays makes something bigger.", "Mightform Harmonizer"),
     "sc32_2026_02_03_4th_izzet_lessons_netdeck": (
-        "Izzet Lessons", "A stream of cheap lessons that burn, draw and wake its otters.", "Stormchaser's Talent"),
+        "Izzet Lessons", "Cheap lessons that burn and draw, until a dragon lands.", "Stormchaser's Talent"),
     "sc64_2026_02_02_7th_ub_netdeck": (
         "Dimir Excruciator", "Kills what you play, then a demon leaves both libraries with six cards.", "Doomsday Excruciator"),
     "azorius_simulacrum_netdeck": (
@@ -165,7 +166,7 @@ class MagicTable(TableGame):
         return [Deck(key, name, line, view.picture("art", card)) for key, (name, line, card) in DECKS.items()]
 
     def first_match(self) -> tuple[str, str]:
-        return "golgari_midrange_netdeck", "simic_ouroboroid_netdeck"
+        return "mono_red_netdeck", "golgari_midrange_netdeck"     # the evenest pairing of the field, and a short one
 
     def deal(self, setup: Setup) -> Dealt:
         def start(game: Any) -> None:
