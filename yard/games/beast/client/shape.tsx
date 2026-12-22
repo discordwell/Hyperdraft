@@ -102,13 +102,13 @@ export type EndOffer = {
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
 };
 
-/** It is at its nerve and something else keeps it out of the cage: it has its hand up. */
-export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">): boolean => x.waits === true && x.fright >= x.nerve && x.foe?.n === undefined;
+/** It waits for others, so it has its hand up: at its nerve and kept out of the cage by another, or from the start where it goes in last (mechanics/cage/foes/head.ts). */
+export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">): boolean => x.waits === true && x.foe?.n === undefined && (x.fright >= x.nerve || x.foe?.ask === "head");
 
 /** The day a thing waits for by its own rule (mechanics/cage/foes/white.ts): "tomorrow" today, then his next card; null for one that waits for none. */
 export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => (x.foe?.ask !== "white" || x.foe.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
 
-/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `waits`: at its nerve, and kept out of the cage by another. `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
+/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `waits`: it has its hand up (`handUp`). `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
 export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly prized: boolean } };
 
 /**

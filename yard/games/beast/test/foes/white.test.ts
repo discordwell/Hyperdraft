@@ -66,11 +66,10 @@ describe("the Thing in the White Room", () => {
     expect(inside(playIn(now(asShown(h).after), 0, 0))).toHaveLength(1);
   });
 
-  it("with the Head of the Table loose it waits until both let go, then goes in with the Head", () => {
+  it("the Head of the Table waits for it too, and goes in behind it on that first card", () => {
     const pile = Array.from({ length: 10 }, () => "surprise" as const);
-    const day = now(asShown(playIn(foeFight([{ key: "head", fright: 17 }, { key: "white", fright: 11 }], ["surprise"], { pile }), 0, 1)).after);
-    const g = playIn(day, 0, 1);
-    expect([inside(g), lineOf(g, 1).waits]).toEqual([[], true]);
-    expect(inside(playIn(g, 1, 0))).toEqual(day.things);
+    const day = now(asShown(playIn(foeFight([{ key: "head", fright: 24 }, { key: "white", fright: 11 }], ["surprise"], { pile }), 0, 1)).after);
+    expect([inside(day), lineOf(day, 0).waits]).toEqual([[], true]);
+    expect(inside(playIn(day, 0, 1))).toEqual([day.things[1], day.things[0]]);
   });
 });

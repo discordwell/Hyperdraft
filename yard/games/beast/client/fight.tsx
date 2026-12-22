@@ -1167,7 +1167,7 @@ export function figureLine(stand: ThingStand, x: CageThing | null): string {
   // What it asks of him comes first (mechanics/cage/foes; 2026-12-22).
   if (stand === "cage") return `${asksOf(x)}In the cage. No card can aim at it now. When you end the turn, the door shuts on it if the bars hold.`;
   if (x === null) return "Loose.";
-  if (x.waits === true) return `${asksOf(x)}Loose. Fright ${x.fright} of ${x.nerve}.${x.keptBy === undefined ? "" : ` It can't run into the cage while ${x.keptBy} is loose.`}`;
+  if (x.waits === true) return `${asksOf(x)}Loose. Fright ${x.fright} of ${x.nerve}.${x.keptBy === undefined ? "" : ` ${x.keptBy} keeps it out of the cage.`}`;
   return `${asksOf(x)}Loose. Fright ${x.fright} of ${x.nerve}: at ${x.nerve} it runs into the cage.`;
 }
 
@@ -1947,7 +1947,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   });
   const smallCard = (uid: number): ReturnType<SignsProps["small"]> => {
     const c = o.run.deck.find((x) => (x.uid as unknown as number) === uid);
-    return c === undefined ? null : { name: c.name, w: OUT_CARD.w, h: OUT_CARD.h, drawn: <Card face={faceOf(c, uid, o)} w={OUT_CARD.w} h={OUT_CARD.h} zone="net" kindWord={false} spine /> };
+    const [w, h] = [Math.round(OUT_CARD.w * 1.3), Math.round(OUT_CARD.h * 1.3)];
+    return c === undefined ? null : { name: c.name, w, h, drawn: <Card face={faceOf(c, uid, o)} w={w} h={h} zone="net" kindWord={false} spine /> };
   };
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)

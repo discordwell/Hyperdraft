@@ -46,28 +46,45 @@ const tagged = (markup: string, attr: string): readonly { readonly v: string; re
   });
 const drawn = (markup: string, attr: string) => tagged(markup, attr).map(({ v, then }) => ({ v, then }));
 
-describe("a thing kept out of the cage by another", () => {
+describe("the Head of the Table's hand", () => {
   // Hello, Everybody! frightens all of them 2, and its noise 2 more.
-  const f = foeFight([{ key: "head", fright: 5 }, { key: "clerk", fright: 13 }, { key: "clerk", fright: 9 }], ["hello"], { bars: 14 });
+  const f = foeFight([{ key: "head", fright: 25 }, { key: "clerk", fright: 9 }, { key: "clerk", fright: 4 }], ["hello", ["surprise", 0]], { bars: 14 });
+  const hands = (g: FoeFight, held: number | null = null) => drawn(page(g, held), "data-hand-up").map((x) => ({ ...x, v: g.things.indexOf(Number(x.v)) }));
 
-  it("has its hand up from its nerve on, and one the card held brings there has it up fainter", () => {
-    expect(drawn(page(f), "data-hand-up")).toEqual([{ v: String(f.things[1]), then: false }]);
-    expect(drawn(page(f, 0), "data-hand-up")).toEqual([{ v: String(f.things[1]), then: false }, { v: String(f.things[2]), then: true }]);
+  it("is up on it alone, at its nerve or not, as long as anyone else is loose", () => {
+    expect(hands(f)).toEqual([{ v: 0, then: false }]);
+    expect(hands(foeFight(["head", "clerk"], ["duck"]))).toEqual([{ v: 0, then: false }]);
     const g = playIn(f, 0);
-    expect(drawn(page(g), "data-hand-up").map((x) => x.v)).toEqual([1, 2].map((i) => String(f.things[i])));
-    expect([1, 2].map((i) => lineOf(g, i).keptBy)).toEqual(["Head of the Table", "Head of the Table"]);
+    expect(hands(g)).toEqual([{ v: 0, then: false }]);
+    expect([0, 1, 2].map((i) => [lineOf(g, i).inCage, lineOf(g, i).waits])).toEqual([[false, true], [true, undefined], [false, undefined]]);
+    expect(hands(foeFight(["head"], ["duck"]))).toEqual([]);
   });
 
-  it("goes into the cage behind the one it waited for, drawn before the play", () => {
-    const near = foeFight([{ key: "head", fright: 22 }, { key: "clerk", fright: 13 }], ["hello"], { bars: 14 });
+  it("goes into the cage behind the last of the others, drawn before the play", () => {
+    const g = playIn(f, 0);
+    expect(page(g)).not.toContain("data-goes");
+    const near = foeFight([{ key: "head", fright: 25 }, { key: "clerk", fright: 9 }], ["hello"], { bars: 14 });
     expect(page(near)).not.toContain("data-goes");
     expect(page(near, 0)).toContain("data-goes");
     expect([0, 1].map((i) => lineOf(playIn(near, 0), i).inCage)).toEqual([true, true]);
   });
 
-  // Regression (2026-12-22): its plate said "-1 more Fright to break".
+  // Regression (2026-12-22): the plate of one that waits past its nerve said "-1 more Fright to break".
   it("names no Fright left to an exact break once its nerve is gone", () => {
     expect(page(f)).not.toMatch(/-\d+ more Fright to break/);
+  });
+});
+
+describe("what the Thing from the Bottom keeps out", () => {
+  it("has its hand up from its nerve on, and one the card held brings there has it up fainter", () => {
+    const f = foeFight([{ key: "runner", in: true }, { key: "kennel_dog", fright: 40 }, { key: "extra_dog", fright: 0 }], ["duck"], { bars: 40 });
+    expect(drawn(page(f), "data-hand-up")).toEqual([{ v: String(f.things[1]), then: false }]);
+    expect(lineOf(f, 1).keptBy).toBe("The Thing from the Bottom");
+    const near = lineOf(f, 2).nerve - 1;
+    const g = foeFight([{ key: "runner", in: true }, { key: "extra_dog", fright: near }], ["hello"], { bars: 40 });
+    expect(drawn(page(g), "data-hand-up")).toEqual([]);
+    expect(drawn(page(g, 0), "data-hand-up")).toEqual([{ v: String(g.things[1]), then: true }]);
+    expect(lineOf(playIn(g, 0), 1)).toMatchObject({ inCage: false, waits: true });
   });
 });
 
@@ -176,7 +193,7 @@ describe("what a Typewriter types", () => {
     expect(keyOn(page(g, 1))).toBe(0);
     // A louder one takes it, over no thing yet, though on the Typewriter itself it would leave none to type.
     const loud = playIn(foeFight([{ key: "typewriter", fright: 2 }, "specimen"], ["hello", "jump_scare"], { bars: 14 }), 0);
-    expect(tagged(page(loud, 1), "data-typed").map((x) => x.v)).toEqual(["5"]);
+    expect(tagged(page(loud, 1), "data-typed").map((x) => x.v)).toEqual(["3"]);
   });
 
   it("says the Fright the turn's end then gives", () => {
