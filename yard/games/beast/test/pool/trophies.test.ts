@@ -260,15 +260,32 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect(pushOf(r.s, r.port, r.ctx, three!)).toBe(MOTH.push);
   });
 
+  // 2026-12-22: only what a card counts grows: a door's heads, a cell's and what they pay stay as they are.
+  it("Clicker: a card that counts heads in the cage counts 2 more, on an empty cage too; the cage's own heads stay as they are", () => {
+    const blockOf = (inside: readonly number[], held: readonly TrophyKey[]) => {
+      const r = room(held, [MOTH, MOTH], { inside });
+      applyCardEv(r.s, r.port, "blockByHeads", 3, null, r.ctx);
+      return [r.hero.block, told(r, "clicker"), r.said("idle").length];
+    };
+    expect([blockOf([1], []), blockOf([1], ["clicker"])]).toEqual([[3, [], 0], [9, [2], 0]]);
+    expect([blockOf([], []), blockOf([], ["clicker"])]).toEqual([[0, [], 1], [6, [2], 0]]);
+    const draws = room(["clicker"], [MOTH], { inside: [1] });
+    applyCardEv(draws.s, draws.port, "drawByHeads", 1, null, draws.ctx);
+    expect(draws.hero.hand).toBe(3);
+    const shut = room(["clicker"], [MOTH], { inside: [1], s: { bars: 20 } });
+    endOfTurn(shut.s, shut.port, "press", shut.ctx);
+    expect(shut.s.cells.map((c) => c.heads)).toEqual([1]);
+  });
+
   // A3 r2 (judge-sameness 1.4): Foam Finger pays for the run-in after another this turn, not for every run-in (The
   // Crowd Goes Wild's count); the first of a turn pays nothing, and a new turn starts the count again.
-  it("Clicker and Foam Finger: each thing that runs in gives Block, and each after another this turn gives Hype", () => {
-    const r = room(["clicker", "foam_finger"], [{ ...MOTH, fright: 7 }, { ...MOTH, fright: 7 }, { ...MOTH, fright: 7 }]);
+  it("Foam Finger: each thing that runs in after another this turn gives Hype", () => {
+    const r = room(["foam_finger"], [{ ...MOTH, fright: 7 }, { ...MOTH, fright: 7 }, { ...MOTH, fright: 7 }]);
     turnStartRules(r.s, r.port, r.ctx, 2);
     applyCardEv(r.s, r.port, "scareLoose", 1, null, r.ctx);
     applyCardEv(r.s, r.port, "loud", 0, null, r.ctx);
     expect(r.s.inCage).toEqual([1, 2, 3]);
-    expect([r.hero.block, r.s.hype]).toEqual([3 * TROPHY_NUMBERS.clicker.block, 2 * TROPHY_NUMBERS.foam_finger.hype]);
+    expect(r.s.hype).toBe(2 * TROPHY_NUMBERS.foam_finger.hype);
     const lone = room(["foam_finger"], [{ ...MOTH, fright: 7 }, MOTH]);
     turnStartRules(lone.s, lone.port, lone.ctx, 2);
     applyCardEv(lone.s, lone.port, "scare", 1, 1, lone.ctx);
@@ -394,6 +411,7 @@ describe("P-trophies: words from data, and worth", () => {
   });
 
   it("tells each act in a line that names the trophy", () => {
+    expect(cageLine("trophies:clicker", 2)).toBe("Clicker: this card counts 2 more heads.");
     expect(cageLine("trophies:hard_hat", 4)).toBe("Hard Hat: you gain 4 Block.");
     expect(cageLine("trophies:whistle", 3)).toBe("Whistle: you put up 3 bars.");
     expect(cageLine("trophies:double", 4)).toBe("Double or Nothing: 4 Hype more.");

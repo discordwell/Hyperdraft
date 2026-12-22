@@ -117,6 +117,21 @@ export function headsIn(s: CageState, port: CagePort, ctx: RuleCtx): number {
   return caged(s, port).reduce((n, th) => n + headsOf(s, th, ctx), 0);
 }
 
+/** The heads in the cage as a card counts them: the families' `headsRead` point folded in (Clicker). */
+const headsRead = (s: CageState, port: CagePort, ctx: RuleCtx): number => {
+  const n = headsIn(s, port, ctx);
+  return acts("headsRead") ? at.headsRead({ s, ctx }, n) : n;
+};
+
+/** A card counts the heads in the cage: with none to count it says so (T5 r8), and what Clicker adds is named. */
+export function countHeads(s: CageState, port: CagePort, ctx: RuleCtx): number {
+  const n = headsRead(s, port, ctx);
+  const more = n - headsIn(s, port, ctx);
+  if (n === 0) idle(port, "emptyCage");
+  if (more > 0) port.emit("trophies:clicker", more);
+  return n;
+}
+
 /** His Hype as a card reads it: the families' `hypeRead` point folded in (A3 r1: Second Camera). */
 export function hypeRead(s: CageState, ctx: RuleCtx): number {
   return acts("hypeRead") ? at.hypeRead({ s, ctx }, s.hype) : s.hype;
@@ -796,7 +811,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     cagePush: () => cagePush(s, port, ctx),
     short: () => short(s, port, ctx),
     headsOf: (th) => headsOf(s, th, ctx),
-    heads: () => headsIn(s, port, ctx),
+    heads: () => headsRead(s, port, ctx),
     addBars: (n) => addBars(s, port, ctx, n),
     cutBars: (n) => cutBars(s, ctx, n),
     addHype: (n, ev, foe) => addHype(s, port, ctx, n, ev, foe),
@@ -1044,8 +1059,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       return;
     }
     case "drawByHeads":
-      if (s.inCage.length === 0) idle(port, "emptyCage");
-      draw(s, port, ctx, n * headsIn(s, port, ctx));
+      draw(s, port, ctx, n * countHeads(s, port, ctx));
       return;
     case "barsByClasses":
       if (s.inCage.length === 0) idle(port, "emptyCage");

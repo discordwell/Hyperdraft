@@ -117,7 +117,7 @@ function given(s: GameState, uid: CardUid, a: AmountNow, aimed: boolean): number
 
 describe("every card's number is what playing it gives", () => {
   const said = new Set<string>();
-  for (const trophies of [[], ["second_camera", "clearance"], ["confetti"]] as readonly (readonly TrophyKey[])[])
+  for (const trophies of [[], ["second_camera", "clearance"], ["confetti"], ["clicker"]] as readonly (readonly TrophyKey[])[])
     for (const k of KIND_KEYS)
       for (const tier of [0, 1]) {
         const s = rich([k, tier], trophies);

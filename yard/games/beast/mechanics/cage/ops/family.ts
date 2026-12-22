@@ -90,7 +90,7 @@ export type RuleKit = {
   /** The push of everything in the cage, and the bars it is short of it. */
   readonly cagePush: () => number;
   readonly short: () => number;
-  /** How many heads a thing counts as in the cage (the `heads` point folded in; 1 without it), and the heads in the cage. */
+  /** How many heads a thing counts as in the cage (the `heads` point folded in; 1 without it), and the heads in the cage as a card counts them (the `headsRead` point folded in: Clicker). */
   readonly headsOf: (th: ThingView) => number;
   readonly heads: () => number;
   /** Put up n bars, told. */
@@ -231,12 +231,14 @@ export type Points = {
    * Fright, before the next pass): Name Tags (a thing that runs in on another's echo; P-crowd's report).
    */
   readonly echoed?: (p: PointCtx & { readonly from: ThingView; readonly n: number }) => void;
-  /** A thing ran into the cage (it is in; before Everybody Back In's echo): Contagious, Help Me Out, Clicker, Foam Finger, Name Tags, Night-Vision Camera. */
+  /** A thing ran into the cage (it is in; before Everybody Back In's echo): Contagious, Help Me Out, Foam Finger, Name Tags, Night-Vision Camera. */
   readonly ran?: (p: PointCtx & { readonly th: ThingView }) => void;
   /** A thing's push in the cage, its panic in it: Velvet Rope, Clown Car, The Seeker's Lamp's and Found Footage's prices. `halved`: a thing in there with it makes it push half as hard. `told`: hears what each adds or takes, for the page's sum. Returns the push. */
   readonly push?: (p: FoldCtx & { readonly th: ThingView; readonly halved: boolean; readonly push: number; readonly told?: PushTold }) => number;
   /** How many heads a thing counts as in the cage (a door's heads, a cell's, a dare's, every heads reader): Special Guest, Collector's Shelf. Returns the heads. */
   readonly heads?: (p: FoldCtx & { readonly th: ThingView; readonly heads: number }) => number;
+  /** The heads in the cage as a card counts them, `n` as they are (Lean In Hard, Head Count): Clicker. Returns the count. */
+  readonly headsRead?: (p: FoldCtx & { readonly n: number }) => number;
   /** A door shut (its mark, its cell made, its things caged): Nightmare Fuel, Hard Hat, Folding Chairs, Turnstile. */
   readonly door?: (p: PointCtx & { readonly mark: TurnMark; readonly cell: Cell; readonly mid: boolean; readonly held: boolean }) => void;
   /** The bars a door leaves standing, `left` as the cage's rules leave them of `before` for a push of `push`: Measure Twice, Folding Chairs. Returns the bars left. */

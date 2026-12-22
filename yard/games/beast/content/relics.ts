@@ -100,8 +100,12 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
 export const TROPHY_NUMBERS = {
   /** Old Boombox: the big noise each fight's first turn starts with. */
   boombox: { noise: 4 },
-  /** Clicker: Block each time a thing runs into the cage. */
-  clicker: { block: 2 },
+  /**
+   * Clicker: the heads a card that counts heads in the cage counts more than there are, on an empty cage too. 2026-12-22 (the
+   * trophies round): it gave 2 Block for each thing that ran in, the same small help to every deck, and saved a Crowd deck
+   * no health at all (68 fights).
+   */
+  clicker: { heads: 2 },
   /** Toolbox: bars up as each fight starts. */
   toolbox: { bars: 8 },
   /** Hard Hat: Block each time a door shuts. */

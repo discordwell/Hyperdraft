@@ -227,7 +227,7 @@ export const TROPHIES = {
   creepy_doll: { name: "Creepy Doll", rarity: "common", builder: "P-dread", lean: "Dread", readAt: "cage init", opening: true, probe: false, does: "Each fight starts with every thing Creeped Out 2." },
   bedtime: { name: "Bedtime Story", rarity: "common", builder: "P-dread", lean: "Dread", readAt: "cage creep words", opening: false, probe: false, does: "Each time you give Creeped Out, give 1 more." },
   glow_stick: { name: "Glow Stick", rarity: "common", builder: "P-dread", lean: "Dread", readAt: "cage burst", opening: false, probe: false, does: "Each thing a burst lets out is Creeped Out 3." },
-  clicker: { name: "Clicker", rarity: "common", builder: "P-trophies", lean: "Crowd", readAt: "cage runIn", opening: true, probe: false, does: "Block 2 each time a thing runs in." },
+  clicker: { name: "Clicker", rarity: "common", builder: "P-trophies", lean: "Crowd", readAt: "cage heads", opening: true, probe: false, does: "Cards that count heads in the cage count 2 more (2026-12-22; it gave 2 Block each time a thing ran in)." },
   toolbox: { name: "Toolbox", rarity: "common", builder: "P-trophies", lean: "Build", readAt: "cage init", opening: true, probe: false, does: "Each fight starts with 8 bars up." },
   hard_hat: { name: "Hard Hat", rarity: "common", builder: "P-trophies", lean: "Build", readAt: "cage door", opening: false, probe: false, does: "Block 4 each time a door shuts." },
   poker_chip: { name: "Poker Chip", rarity: "common", builder: "P-dares", lean: "risk", readAt: "cage dared", opening: true, probe: false, does: "5 bars for each dare you take." },

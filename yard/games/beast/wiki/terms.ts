@@ -377,7 +377,7 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   creepy_doll: CREEP,
   bedtime: CREEP,
   glow_stick: CREEP,
-  clicker: { makes: [T.block] },
+  clicker: NONE,
   toolbox: BARS,
   hard_hat: { makes: [T.block] },
   poker_chip: BARS,

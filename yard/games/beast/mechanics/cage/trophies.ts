@@ -13,11 +13,11 @@
 //   an aimed card's Loud more.
 // - A card aimed: Prop Box's Fright for each status and mark on the thing, The Seeker's Lamp's Fright (and its price,
 //   the push of a thing aimed at this fight).
-// - A run-in: Clicker's Block, Foam Finger's Hype, Night-Vision Camera's bars. A door: Hard Hat's Block, Folding Chairs'
-//   bars for each head, and Turnstile's cards for a door in the middle of a turn. A burst: Catch and Release's Hype for
-//   each thing let out. A calm: Laugh Track's Hype. A held door: Late Checkout's price and
-//   its Block.
+// - A run-in: Foam Finger's Hype, Night-Vision Camera's bars. A door: Hard Hat's Block, Folding Chairs' bars for each
+//   head, and Turnstile's cards for a door in the middle of a turn. A burst: Catch and Release's Hype for each thing let
+//   out. A calm: Laugh Track's Hype. A held door: Late Checkout's price and its Block.
 // - Hype as he gains it: Double or Nothing's twice, once he has enough. Hype as a card reads it: Second Camera's twice.
+//   The heads in the cage as a card counts them: Clicker's more.
 //
 // Snack Bag, Clipboard, Sticky Note and Reading Glasses act through core's passives (content/relics.ts
 // `TROPHY_PASSIVES`): this family words them from those passives and states no worth for them, for the run policy weighs
@@ -184,8 +184,9 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => noiseWorth(N.boombox.noise),
   },
   clicker: {
-    text: () => `Each time a thing runs into the cage, gain ${N.clicker.block} Block.`,
-    worth: () => N.clicker.block * FIGHT.runIns * BLOCK,
+    text: () => `Cards that count heads in the cage count ${N.clicker.heads} more.`,
+    // A head is about 3 Fright or 3 Block to a card that counts it, one of which a deck that holds them plays a turn.
+    worth: () => N.clicker.heads * 3 * BLOCK * FIGHT.turns * FIGHT.drawn * FIGHT.reader,
   },
   toolbox: {
     text: () => `Each fight starts with ${barsWord(N.toolbox.bars)} up.`,
@@ -411,10 +412,6 @@ const at: Points = {
       s.bars += filmed;
       port.emit("trophies:night_vision", filmed, th.uid);
     }
-    if (ctx.r.clicker) {
-      port.emit("trophies:clicker", N.clicker.block);
-      port.block(N.clicker.block);
-    }
     // A kept cap (A3 r2 referee, G5): each turn's first run-in pays nothing. It parts the trophy from The Crowd Goes
     // Wild's count, for every thing a won fight cages runs in once (judge-sameness 1.4); the chain after it is the Crowd's
     // to arrange, and pays with no ceiling.
@@ -466,6 +463,7 @@ const at: Points = {
   hyped: ({ s, port, ctx, n }) => {
     if (ctx.r.double && s.hype - n >= N.double.at) port.emit("trophies:double", n - Math.floor(n / N.double.times));
   },
+  headsRead: ({ ctx, n }) => (ctx.r.clicker ? n + N.clicker.heads : n),
   hypeRead: ({ ctx, hype }) => (ctx.r.second_camera ? hype * N.second_camera.times : hype),
 };
 
@@ -495,6 +493,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "double":
       return `${name}: ${n} Hype more.`;
     case "clicker":
+      return `${name}: this card counts ${n} more ${n === 1 ? "head" : "heads"}.`;
     case "padded":
     case "hard_hat":
     case "late_checkout":
