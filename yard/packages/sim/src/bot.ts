@@ -250,16 +250,17 @@ function statusChangedAtEnd(end: readonly GameEvent[]): boolean {
  * Rules 47 and 154: what the screen showed as Incoming is what the enemy turn
  * did to you, hits before Block, whenever ending the turn changed
  * nothing about the enemies and the encounter went on. Hidden intents (V34f)
- * show no Incoming to check.
+ * show no Incoming to check. With `held`, cards in your hand hit you as your turn
+ * ended (core engine/held.ts), and Incoming counted them too.
  */
-function forecastHeld(shown: number, events: readonly LogEntry[], next: GameState): boolean | null {
+function forecastHeld(shown: number, events: readonly LogEntry[], next: GameState, held: boolean): boolean | null {
   const end = blockEvents(events, "endTurn");
   const enemy = blockEvents(events, "enemyTurn");
   if (end === null || enemy === null || next.screen.screen !== "encounter") return null;
   if (end.some((e) => CHANGES_THE_ENEMY_TURN.has(e.e)) || statusChangedAtEnd(end)) return null;
   if (enemy.some((e) => e.e === "stepFilled" || e.e === "meterFull")) return null;
   let landed = 0;
-  for (const e of enemy) {
+  for (const e of held ? [...end, ...enemy] : enemy) {
     if (e.e === "hit" && e.target.unit === "player") landed += e.amount;
   }
   return landed === shown;
@@ -347,7 +348,7 @@ export function tier0Step(game: Game, state: GameState, chosen: LegalAction, dee
     const own = a.t === "endTurn" && (payloads.cards(a.payload).length > 0 || a.payload !== payloads.none(encSim({ game, state, log: createLog(false) })));
     const plan = own ? endTurnPlan(game, state, a.payload) : null;
     const expected = plan === null ? shown.incoming.total : plan.unknown.length > 0 ? null : plan.total;
-    const held = expected === null ? null : forecastHeld(expected, result.events, next);
+    const held = expected === null ? null : forecastHeld(expected, result.events, next, (plan ?? shown.incoming).fromHand !== undefined);
     if (held === false) throw new InvariantError(`Incoming showed ${shown.incoming.total}, but the enemy turn did otherwise after ${chosen.key}`);
     forecastChecked = held === true;
   }
