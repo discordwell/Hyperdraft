@@ -169,16 +169,19 @@ export type RelicDef = {
   readonly acts?: readonly ActNo[];
   /** Where it comes from, for one that is not dealt at every stash, shop and fight its rarity is. Absent: dealt anywhere. */
   readonly place?: RelicPlace;
+  /** It is good for so many fights won, and gone after the last of them (run/worn.ts). Absent: it is kept. */
+  readonly fights?: number;
 };
 
 /**
  * The place a relic comes from (run/rewards.ts):
  * - `case`: the relic choice of these fights always has it, until the run holds it; `too`: it is dealt anywhere as well;
  * - `prize`: one of a prize stop's relics is always from those that say so;
+ * - `caller`: only an answer to somebody at the office gives it (content `Callers`), and nobody takes it off you again;
  * - `none`: nothing gives it any more, and a run that holds it keeps it.
  * A place with nothing left to give deals an ordinary relic.
  */
-export type RelicPlace = { readonly at: "case"; readonly cases: readonly CaseId[]; readonly too?: true } | { readonly at: "prize" } | { readonly at: "none" };
+export type RelicPlace = { readonly at: "case"; readonly cases: readonly CaseId[]; readonly too?: true } | { readonly at: "prize" } | { readonly at: "caller" } | { readonly at: "none" };
 
 // ---------------------------------------------------------------------------
 // Enemies and Scenes (rules 46-63, 139)
@@ -1456,27 +1459,46 @@ export type FavorDef = {
   readonly says: string;
 };
 
-/** What an answer to a caller costs. `relic`: the one you got last; `holds`: a card put in the deck; `opens`: that card taken out again. */
+/**
+ * What an answer to a caller costs. `relic`: the one you got last; `holds`: a card put in the deck, `n` of it; `opens`: that
+ * card taken out again; `days`: so many go by at once, each bringing what a day brings; `favor`: the one who has owed you
+ * the longest owes you nothing.
+ */
 export type CallerPrice =
   | { readonly gold: number }
   | { readonly maxHp: number }
   | { readonly relic: "last" }
-  | { readonly holds: CardId }
-  | { readonly opens: CardId };
+  | { readonly holds: CardId; readonly n?: number }
+  | { readonly opens: CardId }
+  | { readonly hp: number }
+  | { readonly days: number }
+  | { readonly favor: "first" };
 
-/** What an answer brings, there and then. `cuts`: the oldest card you may lose and the newest are gone; `better`: all three cards come upgraded; `favors`: one of these, by the seed; `sends`: a man in this act's boss fight. */
+/**
+ * What an answer brings, there and then. `cuts`: the oldest card you may lose and the newest are gone; `better`: all
+ * three cards come upgraded; `favors`: one of these, by the seed; `sends`: a man in this act's boss fight; `heal` "all":
+ * everything; `relic`: this one, and about what a test player takes it to be worth; `piece`: the first of these the last
+ * act's kit has none like; `leftBehind`: one of the best cards you were offered and left, better, or one of the relics;
+ * `sets`: a mark on the run whose words are the answer's `later`; `tonight`: that fight at once, and the day is still
+ * yours after it.
+ */
 export type CallerGift =
   | { readonly gold: number }
-  | { readonly heal: number }
+  | { readonly heal: number | "all" }
   | { readonly maxHp: number }
-  | { readonly work: DeckWork }
+  | { readonly work: DeckWork; readonly n?: number }
   | { readonly cuts: "oldAndNew" }
   | { readonly cards: "any" | "rare"; readonly better?: true }
   | { readonly relics: number }
   | { readonly bossRelics: true }
   | { readonly favors: NonEmpty<FavorId> }
   | { readonly exhibit: FlagId }
-  | { readonly sends: EnemyId };
+  | { readonly sends: EnemyId }
+  | { readonly relic: RelicId; readonly worth: number }
+  | { readonly piece: NonEmpty<FindDef> }
+  | { readonly leftBehind: "cards" | "relics" }
+  | { readonly sets: FlagId }
+  | { readonly tonight: CaseId };
 
 export type CallerWay = {
   readonly id: string;

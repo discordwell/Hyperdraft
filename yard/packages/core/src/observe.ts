@@ -52,6 +52,7 @@ import type { TextAgainst } from "./text/hand.ts";
 import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { MIDPOINT_DAY, actDef, caseIsPlayable, firstEliteBy, lastFreeDay, leadInfo, payText, paidAs, rewardsOf } from "./run/leads.ts";
+import { fightsLeft } from "./run/worn.ts";
 import { callerAct, callerNow, wayWords } from "./run/callers.ts";
 import { caseHere, jobDef, jobSays, morePeople } from "./run/jobs.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
@@ -1566,9 +1567,9 @@ function ownChoice(game: Game, choice: Exclude<Choice, { readonly choice: "scryP
   return { own: { ev: choice.by.ev, ...mechChoiceWords(game, choice.by) } };
 }
 
-export function relicView(game: Game, relic: RelicId): { relic: RelicId; name: string; text: string } {
+export function relicView(game: Game, relic: RelicId, run?: RunState): { relic: RelicId; name: string; text: string } {
   const def = relicDef(game.content, relic);
-  return { relic, name: def.name, text: relicText({ game, combat: null }, def) };
+  return { relic, name: def.name, text: relicText({ game, combat: null }, def, run === undefined ? undefined : (fightsLeft(game, run, relic) ?? undefined)) };
 }
 
 /** Rule 109 (ruling 22): the board's words for a day when no off-duty action may be taken though some are left. */
@@ -1728,7 +1729,7 @@ export function observe(game: Game, state: GameState): Observation {
       hp: run.hp,
       maxHp: run.maxHp,
       gold: run.gold,
-      relics: run.relics.map((r) => ({ ...relicView(game, r), ...(state.screen.screen === "encounter" && state.screen.enc.tagged?.includes(r) === true ? { off: true as const } : {}) })),
+      relics: run.relics.map((r) => ({ ...relicView(game, r, run), ...(state.screen.screen === "encounter" && state.screen.enc.tagged?.includes(r) === true ? { off: true as const } : {}) })),
       deck: deckCards(run).map((c) => deckCardView(game, run, c.uid, wilds, under)),
       flags: [...run.flags],
       ...(run.byFists === undefined ? {} : { byFists: run.byFists }),

@@ -595,10 +595,16 @@ export type StaticMod =
    * Drunk is added and before anything that watches for the card. Its text names the cards: "Whenever you play a Drink
    * card, scry 2." (engine/encounter.ts playedEffect).
    */
-  | { readonly mod: "drinkScries"; readonly n: number };
+  | { readonly mod: "drinkScries"; readonly n: number }
+  /** Who is still to come into a fight: the first of them so many turns later, or nobody at all (run/difficulty.ts effectiveCase; the engine's `summon`). */
+  | { readonly mod: "arrivals"; readonly first: { readonly later: number } | "never" }
+  /** Nobody beaten gets up again (engine/down.ts). */
+  | { readonly mod: "staysDown" }
+  /** Each symbol of the kind on your cards is there twice. */
+  | { readonly mod: "symbolTwice"; readonly symbol: Sym };
 
 /** V32: the run numbers a relic may change. */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest" | "noFightGold" | "anyStop";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest" | "noFightGold" | "anyStop" | "goldTimes";
 
 export type StaticModKind = StaticMod["mod"];
 

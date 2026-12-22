@@ -1121,39 +1121,42 @@ A penthouse on Lantern Row · plate `case/the_civic_improvement_ball`, dark, one
 
 Caspar Lund sold his years in 1911, and enjoyed them. They come for him tonight. He is paying you to see that nobody makes a fuss.
 
-- **Says:** "They only want him. Do nothing, and he goes at midnight, and you're paid."
-- **Who:** two tall men in gray gloves, 60 each, *get up*. Each comes 1 step a turn for Lund, 8 steps between them, so it is midnight as T4 ends. They don't swing at you unless you hit them, then 14. Lund, 40: gives 12 Block to whichever one you hurt, and pours you a very good drink each turn (0: 1 energy, Drink 1).
-- **Asks:** nothing. Or *Read him what he signed*, book or lips 6, and he changes his mind; then *Out by the kitchen*, boot or key 3, with both of them after you.
-- **Pays:** let him go, 75 to 95 gold, and one more window is lit at the last boss. Save him: no gold, and Lund owes you one.
+- **Says:** "They only want him. Do nothing, and they take him, and you're paid. Hit one, and that one turns on you." Beside End Turn: "Do nothing, and he goes".
+- **Who:** two tall men in gray gloves, 70 each, *get up*. From T2 each comes a step nearer Lund, 6 steps between them, so they have him as T4 ends. One you hit swings at you that turn instead, for 14. Lund, 40, not yours to hit: he puts a very good drink in your hand every turn (0: 1 energy, Drink 1), and in a turn you hit anybody he shields them both, 10 Block each.
+- **Asks:** nothing. Or *Read him what he signed*, book or lips 7, and he changes his mind; then *Out by the kitchen*, boot or key 4, with both of them after you.
+- **Pays:** they take him, 75 to 95 gold, and he stands with Ashworth at the last boss. He stays, a card, and Lund owes you one.
 - **Breaks:** doing what the lead says without reading it.
 - **Best:** whichever you are short of. **Wrong:** fight the two while he shields them.
 - **Cost** what you decide · its own pay · **Needs** a second move; favors; exhibits and lit windows
+- **Built** 2026-12-22. On Hard, days 5 to 9: 10 played carefully (6 fights), 5 looking one turn ahead (3), 26 blind (10, one lost), in six turns when he is saved.
 
 #### 66. The Toll on Hill Road
-The four gates, nobody to fight · plate `act/3`
+The gates on the Hill Road, nobody to fight · plate `district/crown_hill`
 
 *At every gate he asks for something, and you pick what.*
 
-- **Says:** "At each gate: take the hit, pay the gold, or give him the dearest card in your hand until the act ends."
-- **Who:** a voice and a lantern behind the bars. T1 is for nothing. T2 18, T3 22, T4 26, T5 30, and on up. Each can be paid instead with gold, 10, then 14, 18, 22; or with the dearest card in your hand, which he keeps until the act ends.
-- **Asks:** *Gate by gate*, any 2, four times over, one gate a turn at most.
-- **Pays:** 40 to 50 gold, and an uncommon card or better, already upgraded.
+- **Says:** "Every gate has a toll. Take the hit, pay the gold, or give him your dearest card, and he keeps it. One gate a turn." Beside End Turn: "One gate a turn".
+- **Who:** a man behind the bars with a lantern, not yours to hit. T1 is for nothing. T2 20, and 4 more every turn. Instead you may pay him 12 gold, 6 more each time you do, or the dearest card in your hand, which is his for good.
+- **Asks:** five gates, any 2 each, one a turn at most.
+- **Pays:** 40 to 50 gold, and 1 of 3 cards already upgraded.
 - **Breaks:** thinking health is the only thing you spend.
 - **Best:** play the dear card before he can ask for it, and pay with what is left. **Wrong:** gold every time, for a case that pays gold.
 - **Cost** three payments, and you choose · Comes as Cash Up Front, Crook's Errand · **Needs** answer (with gold or a card); takes a card
+- **Built** 2026-12-22. Four gates and a card back at the end of the act were two rules more than anybody would read, so there are five gates and he keeps it. About 4 health a run and one or two payments, whoever plays (10 fights each).
 
 #### 67. Grudge Night
 The Anchor, closing time · plate `case/closing_time_at_the_anchor`
 
 *Everyone you ever beat up to close a case has sent somebody.*
 
-- **Says:** "One man for each case you closed with your fists."
-- **Who:** one man for each ordinary case this run that ended with everybody on the floor: at least 2, at most 8. 36 health, 9 a swing, and they stay down. Two come in each turn until they are all here.
-- **Asks:** *Buy the house a round*, lips or key 7. 20 gold fills 3, once.
+- **Says:** "One man for every case you closed by beating everybody. 10 gold pays 1." Beside End Turn: "One man for every case you fought".
+- **Who:** somebody's brother, somebody's cousin, somebody's friend: one man for each ordinary case this run that ended with everybody on the floor, at least 2, at most 8. 30 health, 9 a swing from T2, and they stay down. Five are there at once; the rest come on T3.
+- **Asks:** *Buy the house a round*, lips or key 7. 10 gold pays 1.
 - **Pays:** 9 gold a man, and a card.
-- **Breaks:** every easy win by fists, all run long. From Act 1 on, a case closed that way ends on the words "He'll remember you."
+- **Breaks:** every easy win by fists, all run long. From Act 1 on, a case closed that way ends on the words "He'll remember you", with the count.
 - **Best:** for a thinker, a quiet drink. For a brawler it is the best night of the year, with the bill attached. **Wrong:** take this lead on day 10 at 30 health, with eight on the list.
 - **Cost** what you owe · its own pay · **Needs** own rule (a count kept all run); money; pay that counts
+- **Built** 2026-12-22. Two a turn until they were all there was the same as nobody: a room cleared as they came in closed the case (1 to 2). With six on the list, on Hard: 4 played carefully (14 fights), 7 looking one turn ahead (5), 42 blind (10, half of them lost), in two or three turns, half by the round and half by beating everybody.
 
 #### 68. Dead Letter Office
 The Main Post Office, sub-basement · plate `case/sorkin_writes_everything_down`
@@ -1215,13 +1218,14 @@ Under the Kessler Viaduct to the mission door · plate `case/the_jungle_under_th
 
 *They're after Tuesday, and your Block covers him.*
 
-- **Says:** "Every swing is at him, and your Block stands in front. Hit a man, and that turn he turns on you."
-- **Who:** Old Tuesday, 40, beside you. Three Lamplighters: T1 one lights his pole; T2 12; T3 12 and 12; from T4 all three.
+- **Says:** "They only swing at Tuesday, and your Block covers him, not you. Hit one of them, and he swings at you." Beside End Turn: "Your Block covers Tuesday".
+- **Who:** Old Tuesday, 40, beside you, his health over his head. A Lamplighter, 38, *gets up*, swings for 10 from T2. One more of them on T3, and one more on T6.
 - **Asks:** *Keep walking*, boot or lips 4, then *The mission door*, key or boot 4.
-- **Pays:** 10 to 14 gold, and Tuesday chalks your door: the next elite's first swing misses. If he falls you live, there is no pay, and he is gone from the rest of the run and from the last picture.
-- **Breaks:** "I can take 12 and close a turn sooner." It isn't you who takes it.
-- **Best:** tap each of them, and take it yourself when Block runs short. **Wrong:** race the last two symbols with 24 coming at an old man on 20.
+- **Pays:** 10 to 14 gold, a card, and Tuesday owes you one. If he falls you live, there is no pay, and he is gone from the rest of the run and from the last picture.
+- **Breaks:** "I can take 10 and close a turn sooner." It isn't you who takes it.
+- **Best:** tap each of them, and take it yourself when Block runs short. **Wrong:** race the last two symbols with 30 coming at an old man on 20.
 - **Cost** as much of his as you take on yourself · Comes as Neighbor's Trouble · **Needs** a second move; own rule (your Block covers him); gets up
+- **Built** 2026-12-22. All three there by T4 at 12 a swing cost 25 to 27 whoever played. At these numbers, on Hard: 12 played carefully (23 fights), 9 looking one turn ahead (10), 13 blind (10), in five turns, always by the steps; nobody died.
 
 #### 73. Ten Cards
 A box · its own plate, drawn in code: boards, a crack of light, dirt coming through it
@@ -1456,6 +1460,7 @@ What you did for people, what you can prove, and what you let him have. All thre
 | Madame Zofia | Five at Table | Any card from your discard pile, or an Exhausted one, to your hand, free | lips |
 | Caspar Lund | The Client Wants to Go | Pays for one thing at the Fence, any price | book |
 | Lt. Strand | Strand at My Door | Arrests one person who is no elite and no boss | any |
+| Big Sal | Big Sal on the Landing | 50 Block | boot |
 
 - **On the screen** they are calling cards in the left margin of the fight, named, with OWE YOU ONE over them. A press raises the man's card with what he does; a drag, or a press on somebody, throws it. Between fights they lie on the run's bar. The first two still to be made are Madame Zofia's (a pick out of a pile) and Caspar Lund's (the Fence).
 - **On any case** a favor can be spent like a card: it takes one of the turn's places, puts in three of its symbol, and is gone. So it swears a whole witness in the Courtroom, says a whole name on the Incline and fills most of a rite at the Ashworth House, with no rule of its own for any of them.
@@ -1465,7 +1470,7 @@ What you did for people, what you can prove, and what you let him have. All thre
 
 **Signed Statements.** Each one still in your deck makes the last boss's biggest step ask 1 more.
 
-**Lit windows.** Three things light one for him: letting Caspar Lund go, drinking the tonic, telling the lamp about Sal. In the Courtroom that is a window more than there are witnesses: he mends 10 more, and it goes dark when *What I signed* fills. At the Ashworth House, *Open the windows* asks 1 more. On the Incline there is one more passenger.
+**Lit windows.** Whoever you gave him stands with him at the last case, whichever it is, so you can see what you did. Tell the lamp about Sal and Big Sal is there in a mask (built 2026-12-22: 60 health, he hits for 12, and he comes in as the others do). Letting Caspar Lund go and drinking the tonic are still to be made, the same way.
 
 A run that only ever took the money arrives with a full purse, every window lit, and nobody at the door.
 
@@ -1597,61 +1602,63 @@ June Lacey, the Ledger, pencil out. *"Give me a name, or I'll give you one."*
 
 ### Act 3
 
+**Built** 2026-12-22 (content-noir/src/act3/callers.ts). What an answer leaves you with is a relic on your shelf, so you can point at it and read it: *in your next case*, *in your next 2 cases*, or for good. One that is for a case or two goes from the shelf when it has been through them (core `RelicDef.fights`). A dead card is a Chalked Palm.
+
 #### The Morning After Hale (day 1)
-Every mirror in the building has somebody in it who is late for something.
-- **Cover the mirrors:** in every case this act the first to arrive comes a turn later.
+*"There's somebody in every mirror in the building, Sloane. They're all late for something."* Old Tuesday.
+- **Cover the mirrors:** in every case, the first to come in come a turn later.
 - **Pawn the good coat:** 90 gold. 6 max health gone.
-- **Ask Old Tuesday for the marks:** a piece for the kit now, and two Chalked Palms in the deck.
+- **"Show me the marks":** Tuesday's chalk for the kit, and a dead card in your deck.
 - **The doubt:** all three help you at different ends of the act. **Wrong:** the coat, when the Fence has nothing left for you.
 
 #### The Rent
-The telephone. A dry voice, reading. *"You are behind."* He only calls people who have something.
-- **Pay in days:** two days gone. All your health back.
-- **Pay with a friend:** give up a favor, or your piece of the Gilded Bell. Take 1 of 2 boss relics.
-- **Hang up:** your next case has one more man, and pays double.
-- **The doubt:** it is a very good relic, and the friend is Kid Donnelly. **Wrong:** a friend whose symbol your deck can't make.
+*"You are behind, Mr. Sloane. I have it here in front of me."* Ezra Lott on the telephone. He only calls people who have something.
+- **Pay him in days:** 2 days gone. All your health back.
+- **"Ask somebody who owes me":** the friend who has owed you longest is gone. Take 1 of 3 boss relics.
+- **Hang up:** your next case has an Usher more in it, and pays twice the gold.
+- **The doubt:** it is a very good relic, and the friend is Kid Donnelly. **Wrong:** two days, with the hard cases still to do.
 
-#### Your Obituary, for Correction
-The Ledger's night desk. It is already set in type. Pick what it says, and it is true for the rest of the act.
-- **"A hard man":** every case starts with 4 Grit. You pitch 1 card fewer on turn 1.
-- **"A careful man":** every case's first step starts 2 full. You draw 1 card fewer on turn 1.
-- **"A drinking man":** 2 more energy on turn 1 of every case, and 2 Drunk.
+#### Your Obituary
+The Ledger's night desk. *"It's set in type already, Mr. Sloane. We only want to know what to call you."* It is true for the rest of the run.
+- **"A hard man":** every case starts with 3 Grit. You spend 1 card fewer on turn 1.
+- **"A careful man":** every case starts with 3 symbols filled. You draw 1 card fewer on turn 1.
+- **"A drinking man":** every case starts with 2 more energy, and 2 Drunk.
 - **The doubt:** none of them is bad. It asks what you think you are. **Wrong:** the one you would like to be.
 
 #### Sorkin Shuts Up Shop
-Everything on the counter is something you walked past.
-- **A card you turned down this run:** take it, upgraded.
-- **The relic you didn't take from an elite:** for one relic you own.
-- **"Nothing, Abe":** he buys any two of your cards for 60 gold.
+*"Everything on this counter you walked past, Sloane. I kept it."*
+- **"I should have taken that":** 1 of the best cards you left behind this run, upgraded.
+- **"And I'll swap you":** 1 of the relics you left behind, for one of yours. He says which he wants.
+- **Sell him one of yours:** a card out of your deck, and 40 gold.
 - **The doubt:** you know now which one you should have taken. **Wrong:** buying it back out of regret.
 
 #### Big Sal on the Landing
 He is standing very straight, and he is frightened. *"There's a man in my window with a lamp, Sloane. I live on the fourth floor."*
-- **Let him in:** he owes you one. Once, everything thrown at you in one turn lands on him. A Lamplighter joins each of your cases until you use him.
-- **20 gold and a coat:** he leaves you his ledger, an exhibit.
-- **Tell the lamp where he is:** your next elite has a third less health. One more window is lit at the end.
-- **The doubt:** he would have told them about you. **Wrong:** letting him in, and saving him for the end.
+- **Let him in:** he owes you one (50 Block, tonight), and a Lamplighter is in your next case.
+- **20 gold and your other coat:** the bell off his door, for the kit.
+- **Tell the lamp where he is:** 110 gold. He stands with Ashworth at the last case, in a mask: 60 health, and he hits for 12.
+- **The doubt:** he would have told them about you. **Wrong:** the money, with a last case you only just have the hands for.
 
-#### The Lit Window Across the Street
-Somebody is sitting in it with your hat on.
-- **Watch him:** look through your whole deck and remove two cards. 8 max health.
-- **Put your light out:** in your next case nobody new arrives. You draw 1 card fewer each turn of it.
-- **Throw something:** you fight the Other Mr. Sloane tonight. No day used, and the full prize.
-- **The doubt:** you feel him counting. **Wrong:** throwing something with a deck of thirty-damage hits.
+#### The Lit Window
+Somebody is sitting in it with your hat on. *"Don't get up. I only want to see how you do it."*
+- **Watch him back:** take two cards out of your deck. 8 max health.
+- **Put your light out:** in your next case nobody new comes in, and you can't see what anybody means to do.
+- **Go over there:** you fight the Other Mr. Sloane now. No day used, and the full prize.
+- **The doubt:** you feel him counting. **Wrong:** going over there with a deck of thirty-damage hits.
 
 #### The Mirror in the Hall
 It has been polished, and not by you.
-- **Look:** copy any card you own. A Chalked Palm comes with it.
-- **Break it:** 10 health. In your next case nobody gets up.
+- **Look in it:** a second copy of a card you own, and a dead card with it.
+- **Break it:** 10 health. In your next 2 cases, whoever goes down stays down.
 - **Turn it to the wall:** heal 8.
-- **The doubt:** the case after this one is the elite you have been saving a good hand for. **Wrong:** breaking it before a case with nobody in it.
+- **The doubt:** the case after this one is the hard one you have been saving a good hand for. **Wrong:** breaking it before two cases with nobody in them.
 
 #### Dot Wants to Come Along
 She has her hat on already. *"I know that house, mister. You don't."*
-- **Let her:** your next two cases start with the first step done. Drop below half health in either, and she is hurt, and you lose a day at the hospital.
-- **Let her teach you instead:** she has better hands than you. Key cards count twice in your next case.
-- **"No":** she goes anyway. An exhibit in the morning, and tomorrow's lead never comes.
-- **The doubt:** she is right. **Wrong:** letting her, at 40 health.
+- **Let her come:** your next 2 cases start with 5 symbols filled, and you draw 1 card fewer each turn of them.
+- **"Show me how you do a lock":** in your next 2 cases each key on your cards counts twice.
+- **"No":** she goes anyway. A candle off Ashworth's stairs, for the kit.
+- **The doubt:** she is right. **Wrong:** letting her, with a deck that lives on drawing cards.
 
 New faces: the Western Union boy, Carmine the barber, Irma Krantz, Mr. Feld (a cobbler's apron, tacks in his mouth), the company doctor (a white coat, dry hands, wet shoes). The others are people the game has.
 
@@ -1788,7 +1795,7 @@ Every fight lands whole: its people with bodies, its room, its words, its Says l
 7. **The Funhouse**, **Ten Cards**, **After Hours at Lindauer's**, **Dead Letter Office**, **The Free Clinic**, **Around the Block**.
 8. **The Wake for Augie Sloane**, **Lot Thirty-One**, **Five Chairs**.
 9. **The Midnight Reading**, **The Client**, **The Toll**, **Grudge Night**, **Walk Tuesday Home**, **Five at Table**.
-10. Act 3's events, and the old Act 3 cases.
+10. Act 3's events, and the old Act 3 cases. Items 4 to 9 and the events landed 2026-12-22.
 
 ---
 
