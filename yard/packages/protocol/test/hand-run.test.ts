@@ -1,4 +1,4 @@
-// A run to Act 2's cold open (seed 1, Regular, verify-4a/hand-run-seed1.txt) replayed through
+// A run to Act 2's cold open (seed 71, Regular, verify-4a/hand-run-seed71.txt) replayed through
 // step, narration and the text screen: the text defects the verifier's
 // hand-played run found (T1-T4), rule 101 after the boss (D3), and the screen
 // additions for its surprises. Rule 129's keyed draws (2026-12-03, review R3
@@ -16,7 +16,8 @@
 // (tune-cards, 2026-12-06), joined to the trunk (2026-12-07), moved them again, and seed 1 is the first that does; teeth
 // (2026-12-07: the elite's take, the boss's interest and the bots' won-encounter evaluation), joined, moved them again,
 // and seed 1 still does; the one tuning (2026-12-08: extra loose folded in and dialled) moved them again, and seed 1
-// still does.
+// still does; the doubled pool (2026-12-20: 100 more cards and 23 more relics, so a boss's three relics hold Late Hours and
+// a reward holds a Both card less often) moved them again, and seed 71 is the first that does.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -25,10 +26,10 @@ import { newRun, observe, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation } from "../src/index.ts";
 
-const file = new URL("../../content-noir/test/verify-4a/hand-run-seed1.txt", import.meta.url);
+const file = new URL("../../content-noir/test/verify-4a/hand-run-seed71.txt", import.meta.url);
 
 function replay(): { narration: string[]; screens: string[]; state: GameState } {
-  let state = newRun(noir, { seed: seed(1), difficulty: "regular" });
+  let state = newRun(noir, { seed: seed(71), difficulty: "regular" });
   const narration: string[] = [];
   const screens: string[] = [renderObservation(observe(noir, state))];
   for (const cmd of readFileSync(file, "utf8").split("\n").map((l) => l.trim()).filter((l) => l !== "")) {
@@ -45,7 +46,7 @@ function replay(): { narration: string[]; screens: string[]; state: GameState } 
   return { narration, screens, state };
 }
 
-describe("the seed 1 run, replayed", () => {
+describe("the seed 71 run, replayed", () => {
   const { narration, screens, state } = replay();
 
   it("closes Act 1 after a boss relic choice (D3), then rule 186: Act 1's closing, Act 2's card with no quoted line and its opening, then its cold open", () => {

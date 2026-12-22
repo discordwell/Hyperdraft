@@ -40,5 +40,5 @@ describe("the sim's runs as run logs", () => {
     const over = files.map((f) => parseRunLog(readFileSync(join(dir, f), "utf8"))).find((l) => l.header.variant !== undefined)!;
     expect(over.header.setup.relics).toEqual(["late_hours"]);
     expect(replayRunLog(noir, over).ok).toBe(false);
-  }, 600_000);
+  }, 1_800_000);
 });

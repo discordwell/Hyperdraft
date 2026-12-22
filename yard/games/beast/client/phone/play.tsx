@@ -27,7 +27,7 @@ import { TIP_PRESS_MS, TIP_SLOP, tips, useTip } from "../../../../packages/shell
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { useArrived } from "../../../../packages/shell/src/ui/presence.ts";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
-import { openWhy, openWiki } from "../../../../packages/shell/src/wiki/store.ts";
+import { openWhy } from "../../../../packages/shell/src/wiki/store.ts";
 import { terms } from "../../wiki/terms.ts";
 
 /** What a dare is, as the dare term's popout says it. */
@@ -60,7 +60,7 @@ import { PhoneHeld, phoneDress } from "./views.tsx";
 import { phoneBar } from "./bar.tsx";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
-import { PAGE_MORE, foePage } from "../wiki.tsx";
+import { foePage, thingAttr, thingPage } from "../wiki.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -466,7 +466,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   const free = b.freeAim;
   const aimWhy = sayFor(useInputKind(), AIM_WHY);
   cols.push({ id: HERO, r: l.phone.heroColumn, words: free === null ? { title: "The Beast", line: "You. Get every one of them back in a cage." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? aimWhy : null });
-  cols.push({ id: "cage", r: l.phone.cageColumn, words: free === null ? { title: "The cage", line: "A thing runs in the moment its Fright reaches its nerve, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? aimWhy : null });
+  cols.push({ id: "cage", r: l.phone.cageColumn, words: free === null ? { title: "The cage", line: "A thing runs in the moment its Fright reaches its nerve, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? aimWhy : null, page: free === null ? thingPage("The cage") : null });
   for (const t of l.things) {
     const col = props.thingCol(t.uid);
     if (col === null) continue;
@@ -489,7 +489,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   }
   // The corner's own line says what a dare is (the dare term's popout), so a tap on it with no dare open says something.
   // Regression (the phone unit's second player, 2026-12-19): an empty corner opened "YOUR DARES" with nothing under it.
-  if (b.dare !== null || m.rest !== null || b.landed !== null) cols.push({ id: "corner", r: l.dares, words: { title: "Your dares", line: DARE_LINE }, key: null, drop: null, why: null });
+  if (b.dare !== null || m.rest !== null || b.landed !== null) cols.push({ id: "corner", r: l.dares, words: { title: "Your dares", line: DARE_LINE }, key: null, drop: null, why: null, page: thingPage("Your dares") });
   return (
     <>
       {cols.map((c) => (
@@ -503,13 +503,10 @@ function Column(props: { readonly id: string; readonly r: Rect; readonly words: 
   const ref = useRef<HTMLDivElement | null>(null);
   const [rows, setRows] = useState<readonly Listed[]>([]);
   // A finger reads the column with no card picked: a tap opens its words; with a card picked a tap plays and a hold reads.
-  // A thing's words end on the way to its wiki page. Regression (beast-wiki verify r1, 2026-12-20): a thing's column
-  // carried no page and its popout no way to one, so a foe's page could be reached on a phone only by typing its name.
-  const listed = listedWords(props.words, columnRows(props.words, rows, props.rows), props.id);
-  const page = props.page;
-  const words = page === null ? listed : { ...listed, more: { label: PAGE_MORE, go: () => openWiki(page) } };
-  const tip = useSaid(words, { acts: props.picked, focusable: false });
-  const thing = page === null ? {} : { "data-thing": page };
+  // It names its wiki page (`data-thing`), which its popout's WIKI opens. Regression (beast-wiki verify r1, 2026-12-20): a
+  // thing's column carried no page, so a foe's page could be reached on a phone only by typing its name.
+  const tip = useSaid(listedWords(props.words, columnRows(props.words, rows, props.rows), props.id), { acts: props.picked, focusable: false });
+  const thing = thingAttr(props.page);
   const arrived = useArrived(props.id === "cage" || props.id === "corner" ? HERO : props.id);
   const read = () => {
     const host = ref.current?.closest('[data-region="fight"]') ?? null;

@@ -20,6 +20,7 @@ import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
 import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
+import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
@@ -929,9 +930,11 @@ function personName(game: Game, who: PersonId): string {
 
 /**
  * Rules 39 and 180 to 182: what felling every enemy on the board now brings, by the engine's own kill path
- * (engine/encounter.ts settle) on a copy: each falls, the case track settles first (a Defeat step fills, the beat it
- * opens takes the symbols held for it, ruling 10, and the case may close there), and only then does a room still open
- * bring its wave (engine/waves.ts checkCleared). Screen look 2, defect 1 (2026-12-04): this read only the waves, so the
+ * (engine/encounter.ts settle) on a copy: each falls in turn, the case track settles first (a Defeat step fills, the
+ * beat it opens takes the symbols held for it, ruling 10, and the case may close there), and once the last is down a
+ * room still open brings its wave (engine/waves.ts checkCleared); each kill's triggers run before the next falls, and
+ * what they fill or bring counts too.
+ * Screen look 2, defect 1 (2026-12-04): this read only the waves, so the
  * Ragman alone with three keys held for the chute promised two Ragpickers, and his fall closed the case. The copy's
  * piles are redrawn from public information, as the forecast's are, so it reads nothing hidden. Null in a case with no
  * enemies (lint 19), once the encounter is over, and when the clear would close nothing and bring no one.
@@ -946,9 +949,15 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   const log: EventLog = { enabled: true, emit: (e) => void events.push(e), open() {}, close() {}, take: () => [] };
   const sim = encSim({ game: es.game, state, log });
   sim.enc.pending = null;
-  // Every enemy taken off as killed and the fight settled once: a game that keeps a foe at 0 (ask T3-zero-say) still
-  // reads what a clear brings.
-  defeatEnemies(sim, sim.enc.enemies.map((e) => e.uid), "killed");
+  // Every enemy taken off as killed, left to right, the fight settled after each: a game that keeps a foe at 0 (ask
+  // T3-zero-say) still reads what a clear brings. Each kill's 'Whenever an enemy is defeated' triggers run before the
+  // next falls (rule 79), so what they do is part of what the clear brings: Gold Tooth's Fill on the last kill may fill
+  // a step that closes the case or brings a wave. Only the last kill's meet the wave a clear brings (the doubled pool's
+  // review, 2026-12-20: felled together, two enemies beside Mop the Floor sent both kills' hits onto the wave).
+  for (const e of [...sim.enc.enemies]) {
+    defeatEnemies(sim, [e.uid], "killed");
+    drive(sim);
+  }
   if (sim.enc.outcome === "victory") events.push({ e: "encounterEnded", result: "victory", way: wayOf(sim.enc), turn: sim.enc.turn });
   const cleared = clearedBy(es.game, events);
   if (cleared !== null && cleared.then === "passed") {

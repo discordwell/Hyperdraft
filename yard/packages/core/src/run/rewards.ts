@@ -17,7 +17,7 @@ import { drive, runEffect } from "../engine/interpreter.ts";
 import { activeTriggers, fireHook } from "../engine/triggers.ts";
 import { pushTrigger } from "../engine/interpreter.ts";
 import type { OfferSlot } from "./economy.ts";
-import { economyMods, offerSlots } from "./economy.ts";
+import { economyMods, economyValue, offerSlots } from "./economy.ts";
 import { clamp } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { healAfterCase } from "./difficulty.ts";
@@ -52,12 +52,20 @@ export function gainGold(sim: Sim, delta: number): void {
   sim.log.emit({ e: "gold", delta, after: run.gold });
 }
 
-/** Gives a relic. A relic that changes lead lifespans (V32) changes the leads already open too, since the number is read live. */
+/**
+ * Gives a relic. A relic that changes lead lifespans (V32) changes the leads already open too, since the number is read
+ * live. One that changes the days off an act gives or takes them in the act it is gained, as well as in each act after:
+ * the days left are counted out as an act starts (days.ts), so Pullman Ticket bought at the Fence gave nothing in that
+ * act and nothing at all in the last (the doubled pool's review, 2026-12-20).
+ */
 export function giveRelic(sim: Sim, relic: RelicId): void {
+  const run = sim.state.run;
+  const daysOff = economyValue(sim.game, run, "offDutyPerAct");
   shiftOpenLeads(sim, () => {
-    sim.state.run.relics.push(relic);
+    run.relics.push(relic);
     sim.log.emit({ e: "relic", relic });
   });
+  run.offDutyLeft = Math.max(0, run.offDutyLeft + economyValue(sim.game, run, "offDutyPerAct") - daysOff);
 }
 
 // ---------------------------------------------------------------------------

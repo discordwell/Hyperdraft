@@ -8,7 +8,7 @@
 
 import type { Action, CaseTier, FenceCard, FenceStock, Game } from "@yard/core";
 import { cardsForSale } from "@yard/core";
-import type { BoardInput, Features, PickOption, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
+import type { BoardInput, Features, PickOption, RunPolicy, RunWeights } from "./policy.ts";
 import { CARD_FEATURES, SIGNS, boardFeatures, dot, printedShares, rewardFeatures } from "./policy.ts";
 import type { FightRunRow } from "./fight-log.ts";
 
@@ -223,9 +223,10 @@ export function profileOf(runs: readonly PlayerRun[], named: Readonly<Record<str
 /** A choice as the run policy scores it: one feature vector per option and the option picked. */
 export type PickRow = { readonly xs: readonly Features[]; readonly chosen: number };
 
-export function pickRows(game: Game, runs: readonly PlayerRun[], rates: PlayRates): PickRow[] {
+/** Each card reward of `runs` as policy `p` scores it (in the deck where its table reads the deck): one feature vector per option and the one taken. */
+export function pickRows(game: Game, runs: readonly PlayerRun[], p: Pick<RunPolicy, "rates" | "readsDeck">): PickRow[] {
   return runs.flatMap((r) =>
-    r.picks.map((p) => ({ xs: rewardFeatures(game, p.deck, p.day, p.options, rates), chosen: p.pick ?? p.options.length })),
+    r.picks.map((pick) => ({ xs: rewardFeatures(game, pick.deck, pick.day, pick.options, p), chosen: pick.pick ?? pick.options.length })),
   );
 }
 

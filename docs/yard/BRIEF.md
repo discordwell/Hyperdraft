@@ -4625,3 +4625,22 @@ their own account, in a minute; picks a game and a deck; and the site
 gives that AI the rules as tools and, for each deck, a harness that makes
 it play far above itself. Claude first.
 
+
+### 5.97 An ink that costs a card and changes the board (2026-12-22)
+
+About 03:40 UTC, on the ink that went live that hour (the first of a
+fight free and total; later ones halve, for 2, 4, 6 health):
+
+> I do think costing you a card occasionally is fine. Ideally it's a
+> little bit powerful. I kind of like the idea of helping with board state
+> or something. I don't know because the thing is, if it's just saving
+> health or paying health, it's not a very interesting trade to calculate.
+> Most of the complexity is just: do I pull the trigger now or do I pull
+> the trigger later?
+
+Read as, for every game: **a trade of a thing for more of the same thing
+is no decision**, only a sum (health to save health). An ability is worth
+having when its price and its gain are of different kinds, and when
+which, and not only when, is a question. The ink is designed again with
+the new cards: it may cost a card, it is powerful, and it changes the
+board.

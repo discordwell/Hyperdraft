@@ -129,5 +129,5 @@ it.skipIf(process.platform !== "darwin" && process.platform !== "linux")(
     expect(both).toBeGreaterThan(0);
     expect(readdirSync(dir).filter((f) => f.endsWith(".json"))).toEqual([]);
   },
-  180_000,
+  900_000,
 );

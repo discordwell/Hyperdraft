@@ -13,6 +13,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { forgetPages, setPagesFile } from "../../../../packages/shell/src/wiki/pages.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { STARSTRUCK } from "../../content/keys.ts";
 import { engine } from "../engine.tsx";
@@ -110,6 +111,24 @@ describe("a keyword's meaning under a finger", () => {
       if (keywords(band).length > 0 && keywords(face).length > 0 && keywords(words).length > 0) read++;
     }
     expect(read, "a hand card with a keyword in its band, its sheet's face and its sheet's words").toBeGreaterThan(0);
+  });
+});
+
+describe("a card's sheet and the wiki", () => {
+  afterEach(() => forgetPages());
+  // Regression (LN496, 2026-12-22): a card held on a phone opens its sheet, which led to its words' pages and not to its own.
+  it("gives the way to the card's own page under its close mark", () => {
+    const store = framed("fight");
+    const o = engine.observe(record("fight").save as never) as BeastObs;
+    const card = (encounterOf(o)?.hand as unknown as readonly (CardFaceView & { readonly uid: number })[])[0]!;
+    setPagesFile({ v: 1, game: "t", title: "T", build: "", pages: [{ id: `c:${card.card}`, kind: "card", title: card.name, text: "", links: [] }] });
+    const sheet = drawn(store, PHONE, () => createElement(PhoneSheet, { room: { x: 0, y: 0, ...PHONE }, card, uid: card.uid, o, close: () => {} }));
+    const way = tagsWith(sheet, { "data-control": "card-page", "data-wiki-link": `c:${card.card}` });
+    expect(way).toHaveLength(1);
+    const close = tagsWith(sheet, { "data-control": "sheet-close" })[0]!;
+    expect(px(way[0]!, "left")).toBe(px(close, "left"));
+    expect(px(way[0]!, "top")).toBeGreaterThanOrEqual(px(close, "top") + TAP);
+    for (const side of ["width", "height"]) expect(px(way[0]!, side)).toBeGreaterThanOrEqual(TAP);
   });
 });
 
