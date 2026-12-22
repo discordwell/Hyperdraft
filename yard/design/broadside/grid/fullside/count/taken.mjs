@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import * as C from '../core.mjs'
 import * as R from '../rules.mjs'
 import * as V from '../../board/voyage.js'
-import { PLAYERS } from './minds.mjs'
+import { PLAYERS, dice } from './minds.mjs'
 import { play, queue } from './count.mjs'
 
 const { WHO = 'THREE', FROM = 0 } = process.env, OF = { port: 'L', starboard: 'R' }, other = { L: 'R', R: 'L' }
@@ -31,7 +31,7 @@ const USES = {
 }
 /** One fight, press by press, so that what happens can be read. Gives how often each thing did what it says, and the states at the start of each turn. */
 export function watch(s, who) {
-  const uses = {}, turns = []
+  const uses = {}, turns = []; dice(s)
   while (!s.over && turns.length < 30) {
     turns.push(s); const laid = new Set()
     for (const key of [...(PLAYERS[who](s).log ?? []), 'end']) {
@@ -56,11 +56,11 @@ function job(what, a, z, ids) {
   }
   return out
 }
-/** From which turn on even the player who only looks at this turn wins and loses no light any more, however the cards fall (four shuffles; with one, luck counted as safety); and how long the last foe stood alone. */
+/** For how many turns at the end nobody loses a light any more, however the cards fall (four shuffles; with one, luck counted as safety): safe, if this turn is played well (PLAIN), idle, if it is played carelessly. And how long the last foe stood alone. */
 function tail({ won, turns, end }) {
   if (!won) return { won }
-  let n = 0; for (const s of turns.slice().reverse()) { if ([0, 1, 2, 3].some((k) => { const p = play(k ? R.guess(s, k) : C.clone(s), 'PLAIN'); return !p.won || p.end.hull < s.hull })) break; n++ }
-  return { won, turns: turns.length, safe: n, alone: turns.filter((s) => C.last(s)).length, left: end.hull }
+  const from = (who) => { let n = 0; for (const s of turns.slice().reverse()) { if ([0, 1, 2, 3].some((k) => { const p = play(k ? R.guess(s, k) : C.clone(s), who); return !p.won || p.end.hull < s.hull })) break; n++ } return n }
+  return { won, turns: turns.length, safe: from('PLAIN'), idle: from('CARELESS'), alone: turns.filter((s) => C.last(s)).length, left: end.hull }
 }
 const [, , a, b, c, d] = process.argv
 if (a === 'job') { console.log(JSON.stringify(job(b, +c, +d, process.argv[6].split(',')))); process.exit() }
@@ -69,6 +69,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (let i = 1; i <= +b; i += 2) jobs.push([a, +FROM + i, +FROM + Math.min(+b, i + 1), ['none', ...ids]])
   await queue(fileURLToPath(import.meta.url), jobs, (out) => { for (const [id, q] of out) (got[id] ??= []).push(q) })
   const av = (l, k) => l.reduce((n, q) => n + q[k], 0) / Math.max(1, l.length)
-  if (a === 'tail') for (const [leg, l] of Object.entries(got).sort()) { const w = l.filter((q) => q.won); console.log(`fight ${leg}: ${av(w, 'turns').toFixed(1)} turns; nothing can go wrong for the last ${av(w, 'safe').toFixed(1)}, more than 2 turns in ${rate(w.filter((q) => q.safe > 2).length, w.length)} of 100, more than 3 in ${rate(w.filter((q) => q.safe > 3).length, w.length)}; the last one alone for ${av(w, 'alone').toFixed(1)}, more than 2 in ${rate(w.filter((q) => q.alone > 2).length, w.length)} of 100 (${w.length} fights won)`) }
+  if (a === 'tail') for (const [leg, l] of Object.entries(got).sort()) { const w = l.filter((q) => q.won); const say = (k, n) => `${av(w, k).toFixed(1)}, more than ${n} in ${rate(w.filter((q) => q[k] > n).length, w.length)} of 100`; console.log(`fight ${leg}: ${av(w, 'turns').toFixed(1)} turns (${w.length} fights won). Turns at the end in which no light is lost any more: played well ${say('safe', 2)}, carelessly ${say('idle', 2)}; the last one alone ${say('alone', 2)}`) }
   else for (const [id, l] of Object.entries(got).sort((x, y) => av(y[1], 'home') - av(x[1], 'home'))) console.log(`${id.padEnd(9)} used ${av(l, 'use').toFixed(1)} times in the next fight, at least once in ${rate(l.filter((q) => q.use > 0).length, l.length)} of 100; that fight won ${rate(l.filter((q) => q.next).length, l.length)}, ${av(l.filter((q) => q.next), 'lights').toFixed(1)} lights left; home ${rate(l.filter((q) => q.home).length, l.length)} of 100 (${l.length})`)
 }

@@ -15,6 +15,8 @@ const M = { ...C,
 
 // ---------------------------------------------------------------- the players
 let noise = 1; const nr = () => (noise = (noise * 1664525 + 1013904223) >>> 0) / 4294967296; // the players' own dice, never the fight's
+/** The dice begin with the fight, so that the same fight goes the same way whatever was played before it, and two cards are compared on the same dice. (Until 2026-12-22 13:30 they ran on from one fight into the next.) */
+export const dice = (s) => { noise = (s.seed ^ 0x5bd1e995) >>> 0 }
 const foes = s => s.pieces.filter(p => p.side === 'foe' && p.kind !== 'torpedo'), S2 = 'LR'.split(''), G5 = [0, 1, 2, 3, 4], shoots = c => c && M.CARDS[c.card].shoots;
 const loaded = (s, S) => s.guns[S].filter(Boolean).length;
 function hot(s) { const h = {}, add = (S, g, n) => { if (g >= 0 && g < 5) h[S + g] = (h[S + g] || 0) + n; }; for (const a of M.shots(s)) if (!a.p.fighters) for (const [S, g] of a.hits) if (S) add(S, g, a.hits.length > 2 ? 1 : 2);
@@ -67,6 +69,11 @@ function plain(s) {
   const near = foes(s).sort((a, z) => M.dist(a) - M.dist(z))[0], full = loaded(s, 'L') >= loaded(s, 'R') ? 'L' : 'R', z = (o) => { const [t] = turned({ ...s, pieces: [near] }, o).pieces; return t.l < 0 ? 'L' : 'R' };
   return three(s, { depth: 1, helms: [z('left') === full ? 'left' : 'right'] });
 }
+/** CARELESS: fires what would wreck somebody, lays the rest anywhere, and turns when nobody is beside her. Where even this one loses nothing any more, nothing can go wrong. */
+function careless(s) {
+  const a = M.clone(s); for (const S of S2) if (!a.over && couldHit(a, S)) M.fire(a, S); if (a.over) return a
+  if (!a.helm && !foes(a).some((p) => 'LR'.includes(M.zone(p)))) M.wheel(a, 'left')
+  layBy(a, { block: 0, aim: 0, left: 0, full: 0, any: 3, ship: .5 }, hot(a), { at: [] }); return a }
 /** LOOP: the way to abuse a Roll Call, if there is one. She never turns. A side with a Roll Call fires to call everybody home, and they all go out again; what orders are left load that side. */
 function loop(s) {
   const a = M.clone(s), side = ['L', 'R'].map((S) => [S, a.guns[S].filter((c) => c?.card === 'lamp').length * 9 + loaded(a, S)]).sort((p, q) => q[1] - p[1])[0][0]
@@ -75,5 +82,5 @@ function loop(s) {
   const other = side === 'L' ? 'R' : 'L'; if (couldHit(a, other)) M.fire(a, other); if (a.over) return a
   const H = hot(a); for (const id of ['lamp', 'shell']) if (id === 'lamp' ? !a.guns[side].some((c) => c?.card === 'lamp') : !a.guns[side].some((c) => shoots(c))) for (const g of G5) if (a.hand.some((c) => c.id === id) && M.lay(a, id, side, g)) break
   layBy(a, { block: 3, aim: 1, left: side === 'L' ? 1 : -1, full: 0, any: .1, ship: 1 }, H, ahead(a)); return a }
-export const PLAYERS = { PLAIN: plain, LOOP: loop, THREE: s => three(s), HIDE: s => hide(s), TAIL: tail, NEXT: s => hide(s, true), PARK: s => park(s, false), SPIN: s => park(s, true), WHIRL: s => greedy(s, !s.helm ? 'left' : 'ahead'),
+export const PLAYERS = { PLAIN: plain, LOOP: loop, CARELESS: careless, THREE: s => three(s), HIDE: s => hide(s), TAIL: tail, NEXT: s => hide(s, true), PARK: s => park(s, false), SPIN: s => park(s, true), WHIRL: s => greedy(s, !s.helm ? 'left' : 'ahead'),
   ONLYFULL: s => three(s, { only: 'full' }), ATONCE: s => three(s, { only: 'at once' }), ATEASE: s => three(s, { depth: 1 }), NOWHEEL: s => three(s, { helms: ['ahead'] }), TWO: s => three(s, { depth: 2 }) };
