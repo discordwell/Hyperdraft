@@ -18,7 +18,7 @@
 
 import type { Action } from "../actions.ts";
 import type { CaseId, FlagId, RelicId, Seed } from "../ids.ts";
-import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, PrizeThing, RowScene, StopDoes, StopKind, StopKindDef, StopPay } from "../content.ts";
+import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef, StopPay } from "../content.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
@@ -42,6 +42,7 @@ import { idivCeil, mulBps } from "../math.ts";
 import type { HubOffer, ModulePay } from "../mechanic.ts";
 import { applyHub, hubOffers, modulesOf, stopOffers, stopSays } from "../mechanic.ts";
 import { andList, article, orList } from "../text/grammar.ts";
+import { thingSaid } from "../text/things.ts";
 
 /** The game's map rules, or null for a run on the lead board. */
 export function mapRulesOf(game: Game): MapRules | null {
@@ -1018,14 +1019,6 @@ export type MapView = {
   readonly scenes?: readonly { readonly id: string; readonly panels: readonly EndingPanel[] }[];
 };
 
-/** A thing a prize stop holds, in a few words: "a rare card", "a card taken out". */
-export const thingSaid = (t: PrizeThing, w: Pick<Words, "money">): string => {
-  if (t.gives === "card") return `a ${t.rarity} card`;
-  if (t.gives === "gold") return `${t.n} ${moneyWord(w)}`;
-  const n = t.n === 1 ? "a card" : `${t.n} cards`;
-  return t.does === "remove" ? `${n} taken out` : t.does === "copy" ? (t.n === 1 ? "a second of a card" : `a second of ${n}`) : `${n} made better`;
-};
-
 /**
  * What a prize stop gives, as data and in words as a fight's pay is said: "40 gold, a relic and a card"; its stated
  * cards by name, one of which is taken: "a Cairn, a Drystone Wall or a Hone".
@@ -1145,10 +1138,10 @@ function pathsOf(map: MapState, next: readonly StopId[]): (readonly [StopId, Sto
 
 /** What a module says stands at a stop (`HubActs.stands`): at an event in place of the kind's own words, at a fight after `says`, what it pays. */
 function stoodAt(game: Game, run: RunState, does: StopDoes | undefined, s: MapStop, says: string): Partial<Pick<MapStopView, "name" | "says">> {
-  if (does?.does !== "event" && does?.does !== "fight") return {};
+  if (does?.does !== "event" && does?.does !== "fight" && s.kind !== LAST_STOP) return {};
   for (const m of modulesOf(game)) {
     const it = m.hub?.stands?.(game, run, run.mech?.[m.id] ?? null, s);
-    if (it !== undefined && it !== null) return does.does === "event" ? it : { says: [says, it.says].filter((x) => x !== "").join("; ") };
+    if (it !== undefined && it !== null) return does?.does === "event" ? it : { ...(it.name === undefined ? {} : { name: it.name }), says: [says, it.says].filter((x) => x !== "").join("; ") };
   }
   return {};
 }

@@ -133,9 +133,16 @@ export class FightStage {
   place(scene: StageScene, level: MotionLevel, playing: boolean, snap: boolean) {
     this.scene = scene;
     this.level = level;
-    const { director, time } = this.driver;
+    const { director, time } = this.driver, king = director.present(time.now()).find(who => this.king.is(who));
     this.driver.place(scene, level === "off", playing);
     if (level !== "off" && !snap) this.wakeUp();
+    // As a Miner steps in, The King makes room beside him, and his plate goes with him: his bar has just dropped, and must be seen (2026-12-22).
+    const his = king === undefined ? undefined : director.rigs.get(king);
+    if (playing && his !== undefined && his.leaveAt === null && !his.slot.still(time.now())) {
+      this.king.yields(his.slot.at(time.now())-his.slot.final(), time.now());
+      his.slot.place(his.slot.final());
+      his.walk = null;
+    }
     // The ring has turned on the stage already, or is turning: the page's new places are no walk of theirs, and their plates stay.
     for (const [who, r] of this.ring) {
       const rig = director.rigs.get(who);
@@ -287,15 +294,18 @@ export class FightStage {
       const rig = this.driver.director.rigs.get(who), at = rig === undefined ? null : this.ringAt(rig, now);
       if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), went: at.x-from, from, struck: back, up: at.behind*BEHIND*rig!.height, under: Math.min(1, at.behind*2) });
     }
-    // The King's marks go up with his head: the page has them where it will be.
+    // The King's plate and marks go with him, and his marks up with his head: the page has them where they will be.
     for (const rig of this.driver.director.rigs.values()) {
-      const over = this.king.is(rig.who) ? this.king.over(rig.height, now) : 0;
-      if (over !== 0) out.set(rig.who, { x: 0, went: 0, from: 0, struck: false, up: over, under: 0 });
+      if (!this.king.is(rig.who)) continue;
+      const over = this.king.over(rig.height, now), x = this.king.off(now);
+      if (over !== 0 || x !== 0) out.set(rig.who, { x, went: 0, from: 0, struck: false, up: over, under: 0 });
     }
     return out;
   }
   /** How far each block of the course is thrown up now, with what stands on it (king.ts). */
   shaken() { return this.king.shaken(spotsOf(this.scene), unitOf(this.scene.rect), this.driver.time.now()); }
+  /** How dark the ground under the stage is now, with the hall's lamps out (0: as it is). */
+  dusk(): number { return this.king.dusk(this.driver.time.now()); }
 
   /** How far gone (0 to 1) the marks of each foe are that is felled and about the last thing it does: they fall with it. */
   leaving(): ReadonlyMap<string, number> {
@@ -410,7 +420,7 @@ export class FightStage {
       if (!this.moving()) this.king.paints(hall, rw, rh);
     }
     const kings = [...director.rigs.values()].find(r => this.king.is(r.who));
-    if (kings !== undefined && !this.king.down(kings.who)) this.king.behind(view, kings.slot.at(now), kings.feetY, kings.height);
+    if (kings !== undefined && !this.king.down(kings.who)) this.king.behind(view, kings.slot.at(now)+this.king.off(now), kings.feetY, kings.height);
     if (lively) drawPieces(view, actor, "back");
     this.running = this.running.filter(o => now < o.t1);
     if (!reduced) for (const o of this.running) cracksOn(view, o);
@@ -419,7 +429,7 @@ export class FightStage {
       const s = director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 }), off = this.foes.off(rig.who, now), ring = this.ringAt(rig, now), up = (ring?.behind ?? 0)*BEHIND*rig.height;
       // A Miner the King calls comes out of its niche in the wall, not in from the side.
       const way = reduced ? null : this.king.way(rig.who, rig.slot.final(), rig.feetY, view, rig.slot.still(now));
-      const there = way === null ? { x: (ring?.x ?? s.x)+off.x, y: s.y+off.y-up, ground: s.ground+off.y-up, alpha: s.alpha, behind: ring?.behind ?? 0, far: 0, legs: null }
+      const there = way === null ? { x: (ring?.x ?? s.x)+off.x+(this.king.is(rig.who) ? this.king.off(now) : 0), y: s.y+off.y-up, ground: s.ground+off.y-up, alpha: s.alpha, behind: ring?.behind ?? 0, far: 0, legs: null }
         : { x: way.x, y: way.y, ground: way.y, alpha: 1, behind: way.far, far: way.far, legs: way.body };
       // The Great Blow goes under everybody on its way.
       const tossed = reduced || this.king.is(rig.who) ? 0 : this.king.tossed(there.x, rig.height, now);
@@ -445,7 +455,7 @@ export class FightStage {
       const blow = reduced || rig === hero || pose === "defeat" ? null
         : this.foes.body(rig.who, now, (x-rig.slot.final())/(unit*Math.max(1,Math.round(rig.height/unit))/tallOf(rig.art)));
       if (this.king.is(rig.who)) {
-        const { height, down } = this.king.stands(rig.height, x-rig.slot.at(now), unit, now);
+        const { height, down } = this.king.stands(rig.height, x-rig.slot.at(now)-this.king.off(now), unit, now);
         const box = this.blow(stamp, rig.art, { height, under: 0 }, pose, blow, x, y+down-rise, unit, light, s.alpha, s.ground+down);
         return { id: rig.who, pose, x, y: y+down, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
       }

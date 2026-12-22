@@ -31,7 +31,7 @@
     {
       "id": "course.tier",
       "by": "course",
-      "text": "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs. The tiers, the lights and the cards a card gives go by its own metal, never by a tier it was given. What stands keeps the tier it last fired at until it fires again. A card that gains a tier each time it fires keeps it for the rest of the fight.",
+      "text": "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs or counts. The tiers, the lights and the cards a card gives go by its own metal, never by a tier it was given. What stands keeps the tier it last fired at until it fires again, and a card that adds to every dig keeps the highest it has fired at. A card that gains a tier each time it fires keeps it for the rest of the fight.",
       "kind": "stacks",
       "examples": [
         "tier-stacks"
@@ -239,7 +239,7 @@
     {
       "id": "light.fell",
       "by": "course",
-      "text": "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe.",
+      "text": "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe.",
       "kind": "exact",
       "examples": [
         "unlit-strike"
@@ -709,7 +709,7 @@
     },
     {
       "n": 25,
-      "text": "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires, and what a footing laid to its left in that Work has count as one: with c Cairns, 1 + c(c+1)/2 hits, each its own, on the foe in front as it lands. Nothing else adds to it, and Temper does not raise it.",
+      "text": "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires: with c Cairns, 1 + c(c+1)/2 hits, each its own, on the foe in front as it lands. Nothing else adds to it, and Temper does not raise it.",
       "rules": [
         "course.count"
       ],
@@ -827,7 +827,7 @@
     },
     {
       "n": 37,
-      "text": "A thing that counts two counts two, and a footing counts as one of its kind, and has every other thing standing count as one, for the cards to its right in the Work it is laid in.",
+      "text": "A thing that counts two counts two.",
       "rules": [],
       "examples": [],
       "test": "test/pool/cairn.test.ts: promise 37: Heaped Cairn counts as two Cairns and lifts only the next card"

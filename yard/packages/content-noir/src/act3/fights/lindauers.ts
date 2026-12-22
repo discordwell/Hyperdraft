@@ -37,7 +37,7 @@ export const lindauers: Fight = {
     waves: [wave([slot(DUMMY), slot(DUMMY)], 3)],
     scene: { name: "The Street Windows", pattern: null },
     beats: inOrder(
-      step("the_night_gate", "The night gate", [symbols(6, "key", "boot")], { at: 0.16, pose: "key", faces: "left", subject: { thing: "the night gate", at: 0.06 } }),
+      step("the_night_gate", "The night gate", [symbols(6, "key", "boot")], { at: 0.16, pose: "boot", faces: "left", subject: { thing: "the night gate", at: 0.06 } }),
       step("through_housewares", "Through Housewares", [symbols(6, "boot", "lips")], { at: 0.32, pose: "boot" }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],

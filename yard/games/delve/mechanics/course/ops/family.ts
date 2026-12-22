@@ -102,6 +102,8 @@ export type WorkScratch = {
   readonly quiet: boolean[];
   /** A card there digs as if on the face (`faceAt`): family `dig` reads it. */
   readonly faceAt: boolean[];
+  /** The Guard a card gives as a card there digs ore, and that card (`guardIfDigs`): family `dig` pays it, once for all the blocks that hold the same one. */
+  readonly digGuard: { readonly by: number; readonly n: number; paid: boolean }[][];
   /** A card there strikes every foe with each hit (`spread`): the Work's `foes` reads it for that block's fires. */
   readonly spread: boolean[];
   /** The blocks a foe's pick lies in now (course/foes, the King's Miner; 2026-12-22): it is raised as an edge laid there is, and counted as none. */
@@ -185,8 +187,8 @@ export type WorkCtx = {
   readonly sized: (tier: Tier, size: Size) => (foe: FoeRef) => number;
   /** The blocks `at` names from a card whose last block is `end` (work.ts `reach`). Nothing points left. */
   readonly reach: (at: Where, end: number) => number[];
-  /** A count as the Work reads it now (ops/counts.ts `countOf`); `self` the thing that reads it, for `own` and `edges`. */
-  readonly count: (count: Count, self?: { readonly built: Built | null; readonly end: number }) => number;
+  /** A count as the Work reads it now (ops/counts.ts `countOf`); `self` the thing that reads it, for `own`. */
+  readonly count: (count: Count, self?: { readonly built: Built | null }) => number;
   /** The face's block, or null (work.ts `faceOf`). */
   readonly face: () => number | null;
 };

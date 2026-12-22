@@ -2,23 +2,25 @@
 // one fault at a time laid in it. Regressions (2026-12-22, the first person to use the two): a pick that took no press
 // only after its card was played by two presses, one of whose cards could only be told DONE, and an attack that always hit
 // the first foe all went unnamed; "nobody can play on" was said where UNDO worked; `look` pressed a pile that said "6" when
-// told DISCARD, and refused words that its own `said` had printed.
+// told DISCARD, and refused words that its own `said` had printed. Pelagic, the first game with a hand of its own to be read,
+// was told that nothing plays a card that is pressed and then one of the hand's other cards.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launch } from "../../../packages/shell/gfx/browser.ts";
 import { type TouchPage, touchPage } from "../../../packages/shell/gfx/touch-page.ts";
 import { Toucher } from "../../../packages/shell/gfx/touch.ts";
 
-type Fault = "none" | "after presses" | "no card" | "nothing" | "first foe";
+type Fault = "none" | "after presses" | "no card" | "nothing" | "first foe" | "no place";
 const PEEK = 1;
 const JAB = 3;
+const TUCK = 4;
 
-/** The page: card 1 asks for card 2, card 3 hits the foe it is played at. */
+/** The page: card 1 asks for card 2, card 3 hits the foe it is played at, card 4 is pressed and then card 2, and no drag plays it. */
 function game(fault: string): void {
   type S = { rev: number; asks: boolean; by: string; up: number | null; hand: number[]; hits: string[]; was: string | null };
-  const first: S = { rev: 0, asks: false, by: "", up: null, hand: [1, 2, 3], hits: [], was: null };
+  const first: S = { rev: 0, asks: false, by: "", up: null, hand: [1, 2, 3, 4], hits: [], was: null };
   let s: S = structuredClone(first);
-  const NAMES: Record<number, string> = { 1: "Peek", 2: "Plain", 3: "Jab" };
+  const NAMES: Record<number, string> = { 1: "Peek", 2: "Plain", 3: "Jab", 4: "Tuck" };
   const box = (x: number, y: number, w: number, h: number): string => `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;`;
   const takes = (key: string): boolean => !(fault === "nothing" || (fault === "after presses" && s.by === "presses") || (fault === "no card" && key.startsWith("chooseCard")));
   const draw = (): void => {
@@ -39,7 +41,7 @@ function game(fault: string): void {
     draw();
     return true;
   };
-  const legal = (): string[] => (s.asks ? [...s.hand.map((c) => `chooseCard:${c}`), "doneChoosing"] : [...(s.hand.includes(1) ? ["play:1"] : []), ...(s.hand.includes(3) ? ["play:3:e1", "play:3:e2"] : []), "endTurn"]);
+  const legal = (): string[] => (s.asks ? [...s.hand.map((c) => `chooseCard:${c}`), "doneChoosing"] : [...(s.hand.includes(1) ? ["play:1"] : []), ...(s.hand.includes(3) ? ["play:3:e1", "play:3:e2"] : []), ...(s.hand.includes(4) && s.hand.includes(2) ? ["play:4:c2"] : []), "endTurn"]);
   /** The card let go or its place pressed at a point. */
   const played = (uid: number, x: number, y: number, by: string): void => {
     const foe = document.elementsFromPoint(x, y).map((e) => e.getAttribute("data-drop")).find((d) => d?.startsWith("e"));
@@ -63,6 +65,7 @@ function game(fault: string): void {
       s = { ...(JSON.parse(s.was) as S), rev: s.rev + 1 };
       draw();
     } else if (el?.dataset["actionKey"] !== undefined) act(el.dataset["actionKey"], "a press");
+    else if (s.up === 4 && from.uid === 2 && fault !== "no place") act("play:4:c2", "presses");
     else if (from.uid !== null) (s = { ...s, up: s.up === from.uid ? null : from.uid }), draw();
     else if (s.up !== null && !s.asks) played(s.up, e.clientX, e.clientY, "presses");
   });
@@ -75,6 +78,8 @@ function game(fault: string): void {
       legal: () => legal().map((key) => ({ key, name: key })),
       gesture: (key: string) => {
         const [verb, uid, at] = key.split(":");
+        const press = (card: string) => ({ kind: "click", at: `[data-card-uid="${card}"]` });
+        if (at?.startsWith("c")) return { kind: "steps", steps: [press(uid!), press(at.slice(1))] };
         return verb === "play" ? { kind: "drag", from: `[data-card-uid="${uid}"]`, to: `[data-drop="${at ?? "stage"}"]` } : { kind: "click", at: `[data-action-key="${key}"]` };
       },
       act: (key: string) => Promise.resolve({ ok: act(key, "the hook") }),
@@ -99,7 +104,7 @@ const open = async (fault: Fault) => {
 const faults = async (fault: Fault, uid: number): Promise<readonly string[]> => {
   const page = await open(fault);
   const t = new Toucher(page, () => page.evaluate(() => (window as unknown as { reset(): void }).reset()));
-  const r = await t.card(uid, uid === PEEK ? "Peek" : "Jab");
+  const r = await t.card(uid, { [PEEK]: "Peek", [JAB]: "Jab", [TUCK]: "Tuck" }[uid]!);
   await page.close();
   return r.faults.map((f) => `${f.kind}: ${f.gesture}`);
 };
@@ -108,6 +113,8 @@ describe("a card used every way a hand uses it", () => {
   it("is named by its fault, and by no other", async () => {
     expect(await faults("none", PEEK)).toEqual([]);
     expect(await faults("none", JAB)).toEqual([]);
+    expect(await faults("none", TUCK)).toEqual([]);
+    expect(await faults("no place", TUCK)).toEqual(["no-gesture: a press on it and one on its place"]);
     expect(await faults("after presses", PEEK)).toEqual(["only-undo: pressed, and its place pressed"]);
     expect(await faults("nothing", PEEK)).toEqual(["only-undo: played"]);
     expect(await faults("no card", PEEK)).toEqual(["choice-dead: played"]);

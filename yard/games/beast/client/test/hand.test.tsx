@@ -240,4 +240,20 @@ describe("the hand's places", () => {
     expect(same.at.get(1)).toBe(0);
     expect(same.at.get(6)).toBe(5);
   });
+
+  // Regression (a first-time player, shot-0250, 2026-12-22): Packed House's draw went to the row's end, behind a hole two
+  // cards wide.
+  it("let a card drawn in the turn fill a place left earlier, and never the one the card just played left", () => {
+    const key = placesKey(1, "beast_rats", 1);
+    let at = keepPlaces(null, key, [1, 2, 3, 4, 5]);
+    at = keepPlaces(at, key, [1, 2, 4, 5], 3);
+    at = keepPlaces(at, key, [1, 2, 5], 4);
+    at = keepPlaces(at, key, [1, 2, 5, 9], 4);
+    expect([1, 2, 9, 5].map((uid) => at.at.get(uid))).toEqual([0, 1, 2, 4]);
+    // With that one place alone empty, the next goes to the end, not under the pointer.
+    at = keepPlaces(at, key, [1, 2, 5, 9, 10], 4);
+    expect(at.at.get(10)).toBe(5);
+    // The one played before it, taken back into the hand, finds its place taken and stands at the first that is free.
+    expect(keepPlaces(at, key, [1, 2, 5, 9, 10, 3], null).at.get(3)).toBe(3);
+  });
 });

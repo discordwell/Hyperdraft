@@ -195,7 +195,7 @@ export type TodayOp =
    * `count` is the kind it reads (`wall`) and `from` the wall its count pays from (2: 1, 1, 3, 6, 10 for 0 to 4 other
    * walls). It grows by nothing (`SpikeData.grows` 0).
    */
-  | { readonly op: "foldMend"; readonly who: Who; readonly count: FeedKind; readonly from: number }
+  | { readonly op: "foldMend"; /** Null under a deal whose walls strike nobody (course/deals.ts `harmless`). */ readonly who: Who | null; readonly count: FeedKind; readonly from: number }
   /** `n` ore is shaken loose into the pack: ore dug, not the seam's (Struck Lode, Shake Loose, Hammer and Gad). */
   | { readonly op: "loose"; readonly n: Whole }
   /** While this stands, each ore dug from the seam also hits `who` for `per` (Struck Lode). */
@@ -317,7 +317,7 @@ export type PoolOp =
   | { readonly op: "oreExtra"; readonly n: Whole }
   /** S29: while this stands, each seam ore dug counts `n` times more toward `oreBeyond` (Mother Lode). */
   | { readonly op: "oreAgain"; readonly n: Whole }
-  /** 2026-12-22: Wren gains Guard of `size` if the card there digs, as Follow the Vein reads it: from the row as laid (Brace). */
+  /** 2026-12-22: Wren gains Guard of `size` as the card there digs ore from the seam, once however many there dig; a digger that hits this Work, or finds the seam dug out, gives none (Brace). */
   | { readonly op: "guardIfDigs"; readonly at: Where; readonly size: Size }
   /** 2026-12-22: while this stands, every card that digs digs `d` times D ore more, D at this thing's own tier (Prospector's Lamp). */
   | { readonly op: "digMore"; readonly d: number }
@@ -432,11 +432,6 @@ export type CourseCardData = {
   // ---- A3 r1, the pool's card fields (synthesis 12.2; each parsed by data.ts, read by the family that names it) ----
   /** S10: while it stands it counts as this many of its `feeds` kind (Heaped Cairn: 2; Waymark by its tier). Absent: 1. Family `counts`. */
   readonly feedsAs?: Whole;
-  /**
-   * S14 (2026-12-22): a move that counts as one of this kind for the Work it is laid in, and so does everything else
-   * standing on the course, each for the cards to its right (Set the Foot). Family `counts`.
-   */
-  readonly footing?: FeedKind;
   /** A wall that counts as a Cairn too, under Dovetail Gauge: set by keepsakes.ts `keptData`, never on a card of the pack. */
   readonly alsoCairn?: true;
   /** S34: ops that fire once, as the thing is built, and not at later Works (Glowworm Jar's draw). Family of each op. */
@@ -820,6 +815,8 @@ export type RowView = {
   readonly hand: readonly HandCard[];
   /** No edge can touch another edge: an empty block or another card parts them (the deal double-or-nothing). Absent: they may. */
   readonly edgesApart?: true;
+  /** A row is one card and no more (the deal just-the-one). Absent: as many as fit. */
+  readonly one?: true;
 };
 
 /** A laid card as the Work fires it: the row's entry with its card, width, tier and course data resolved. */
@@ -913,8 +910,8 @@ export type BasePort = {
   readonly snap: (foe: FoeRef, amount: number, card: number) => void;
   /** A card's hit on a foe (core `dealHit`, an attack), landing for no more than `most`, and what it dealt; null for a hit not made. */
   readonly hit: (card: number, foe: FoeRef, amount: number, most?: number) => Dealt | null;
-  /** Wren gains Guard (core `addBlock`). */
-  readonly guard: (amount: number) => void;
+  /** Wren gains Guard (core `addBlock`), by the card firing now, or by the card `by` that fired before it (a Brace, as the card after it digs). */
+  readonly guard: (amount: number, by?: number) => void;
   /**
    * The foe loses its next move (core's `hesitate`, rule 56). Returns whether it did (a foe with no move left to lose,
    * or one that hesitates already, does not): the Work says a foe turned to stone only when one did.
@@ -972,8 +969,10 @@ export type WorkRules = {
   readonly t: CourseTuning;
   readonly data: (card: string) => CourseCardData;
   readonly starterTier: Tier;
-  /** Whether the card fires once this Work whatever stands before it: a deal's rule (course/deals.ts `firesOnce`). Absent: none does. */
-  readonly once?: (data: CourseCardData, own: Tier) => boolean;
+  /** How often a card laid or a thing standing fires this Work under a deal (course/deals.ts `firesRule`), where it would fire `times`; `left` is the cards left in the hand as Work is pressed. Absent: `times`. */
+  readonly fires?: (s: { readonly data: CourseCardData; readonly tier: Tier; readonly laid: boolean }, times: number, left: number) => number;
+  /** No hit of hers lands in the Work (the deal stop-hitting-yourself). Absent: each does. */
+  readonly noHits?: true;
 };
 
 /** The Work: fires the course once, left to right, laid cards and built things alike (2.3), `up` tiers higher (Long Shift's; absent: none). Mutates `c`. */

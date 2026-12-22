@@ -6,7 +6,7 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STANDS, slabsUnder } from "../foe-looks.ts";
 import type { KingSeen } from "../plan.ts";
-import { GROUND, INK as I, type Lighting } from "../skin.tsx";
+import { DARKER, GROUND, INK as I, type Lighting } from "../skin.tsx";
 import { crown, plain } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
 import { BAY, hallWall, posts as onlyPosts, type Lamps } from "./land.ts";
@@ -37,6 +37,8 @@ const DOWN = .6, AGAIN = .52;
 const TOSSED = 260;
 /** A Miner is out of his niche and in his place no sooner than this (ms). */
 const ENTERS = 460;
+/** He is in his new place after this (ms), as the line makes room. */
+const YIELDS = 380;
 /** How tall a Hall Miner is beside him. */
 const MINER = .79;
 
@@ -100,6 +102,8 @@ type Wave = { readonly t0: number; readonly t1: number; readonly from: number; r
 export class King {
   private who: FigureId | null = null;
   private rose = still(0);
+  /** How far (px) he still is from his place as the line makes room beside him. */
+  private aside = still(0);
   private dark = still(0);
   private guarded = false;
   /** How much of the height the page keeps for him is his own. */
@@ -120,7 +124,7 @@ export class King {
 
   private clear() {
     this.who = this.called = this.fell = null;
-    this.rose = this.dark = still(0);
+    this.rose = this.dark = this.aside = still(0);
     this.guarded = false;
     this.comes.clear();
     this.waves = [];
@@ -161,13 +165,17 @@ export class King {
     this.toLand--;
     this.waves.push({ ...last, t0: t+dur*AGAIN, t1: t+dur });
   }
+  /** The page has a new place for him, `off` px from where he is: he goes there on his slabs, and his plate goes with him. */
+  yields(off: number, t: number) { this.aside = { from: off+this.off(t), to: 0, t0: t, ms: YIELDS }; }
+  off(now: number): number { return this.aside.from*(1-both(clamp((now-this.aside.t0)/this.aside.ms))); }
+
   /** One of his Miners comes in, from the niche nearest to its place. */
   enters(who: FigureId, t: number, dur: number) { this.comes.set(who, { t0: t, t1: t+Math.max(ENTERS, dur) }); }
   /** He goes down from where he stands. */
   kneels(body: Body, t: number) { this.fell = { ...body, t0: t, slabs: at(this.rose, t) }; }
 
   moving(now: number): boolean {
-    return [this.rose, this.dark].some(w => w.from !== w.to && now < w.t0+w.ms) || this.comes.size > 0 || this.waves.some(w => now < w.t1+2*TOSSED)
+    return [this.rose, this.dark, this.aside].some(w => w.from !== w.to && now < w.t0+w.ms) || this.comes.size > 0 || this.waves.some(w => now < w.t1+2*TOSSED)
       || (this.called !== null && now < this.called+CALLED) || (this.fell !== null && now < this.fell.t0+FALL.all);
   }
 
@@ -179,6 +187,11 @@ export class King {
   }
   /** How many steps darker a figure stands in it that wears no lamp of its own. */
   dims(now: number): number { return Math.round(this.lampsOut(now)); }
+  /** How much of the dark lies over the page's ground under the hall, whose floor it is: as much as over the hall. */
+  dusk(now: number): number {
+    const n = this.lampsOut(now), whole = Math.floor(n), shade = SHADES[whole]!;
+    return DARKER*(shade+(n-whole)*((SHADES[whole+1] ?? shade)-shade));
+  }
 
   /** How tall he is, and how far under the place the page has for his feet: over it, on so many slabs, which he steps down from on his way to her (`gone`, px from his place). */
   stands(height: number, gone: number, unit: number, now: number): { readonly height: number; readonly down: number } {

@@ -15,7 +15,7 @@ import { OLD_THINGS } from './old_things.ts';
 import { actGoes, buildHero, type Hero, type Room } from './hero.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
 import type { Stance } from './foe-acts.ts';
-import { FLEES, foeActOf, isShut, middleOf, standing, unstanced } from './foe-acts.ts';
+import { BURSTS, FLEES, foeActOf, isShut, middleOf, standing, unstanced } from './foe-acts.ts';
 import { BODIES, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
 
@@ -545,7 +545,8 @@ export function makeCast(key: string, close = false): Figure {
     // What a blow does to its body, over how it stood; in an act of its own only its limbs are thrown.
     const flinch = hero !== null || struck === null ? null : flinchOf(its, struck.ms, struck.hard);
     const thrown = flinch === null || struck === null || own !== null ? stood : both(stood ?? { attack }, flinch, struck.toward);
-    const pose = act?.name !== FLEES || walked === null || walked.ms >= walked.of + SETTLES ? thrown : both(thrown ?? { attack }, BODIES[its].runs(walked.ms, walked.of), 1);
+    const way = walked === null || walked.ms >= walked.of + SETTLES ? null : act?.name === FLEES ? BODIES[its].runs : act?.name === BURSTS ? BODIES[its].bursts : null;
+    const pose = way === null || walked === null ? thrown : both(thrown ?? { attack }, way(walked.ms, walked.of), 1);
     const hit = struck === null || hero !== null ? power : flinch?.hit ?? 0;
     // One that plays an act of its own is not leaned into the shell's blow as well (hero.ts).
     const leant = own !== null ? min(1, pose?.attack ?? 0) : hero?.plays(act) === true ? 0 : pose?.attack ?? attack;
@@ -600,7 +601,7 @@ export function makeCast(key: string, close = false): Figure {
     }
     return true;
   };
-  return { root, animate, becomes, plays: hero === null ? (name) => (name === FLEES ? true : foeActOf(name) === null ? false : "goes") : actGoes };
+  return { root, animate, becomes, plays: hero === null ? (name) => (name === FLEES || name === BURSTS ? true : foeActOf(name) === null ? false : "goes") : actGoes };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------

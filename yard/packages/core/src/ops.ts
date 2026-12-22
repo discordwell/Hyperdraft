@@ -8,7 +8,7 @@
 import type { ActionId, CardId, EnemyId, FavorId, FlagId, RelicId, StepKey } from "./ids.ts";
 import type { NonEmpty, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
-import type { CastRef, FindDef, PieceKind, StepDef, StepGrowth } from "./content.ts";
+import type { CastRef, FindDef, PieceKind, PrizeThing, StepDef, StepGrowth } from "./content.ts";
 
 // ---------------------------------------------------------------------------
 // Value expressions (section 8, "Amounts")
@@ -34,6 +34,8 @@ export type Count =
    * operation, Hip Flask's free one included.
    */
   | { readonly count: "playedThisTurn"; readonly only?: "drink" }
+  /** Cards of this name whose play has finished this encounter, whichever copy (EncounterState.timesPlayed). */
+  | { readonly count: "timesPlayed"; readonly card: CardId }
   /** Drink cards whose play has finished this encounter. */
   | { readonly count: "drinksThisEncounter" }
   /** The damage this play of a card has dealt so far, Block or no, or only what was left over once whom it hit had fallen. */
@@ -160,6 +162,8 @@ export type Condition =
   | { readonly cond: "targetDefeated" }
   /** The chosen target has half its health or less. */
   | { readonly cond: "targetHurt" }
+  /** The chosen target has at most this much health now. */
+  | { readonly cond: "targetAtMost"; readonly health: Amount }
   /** The chosen target will attack you at the end of this turn (the `aboutToAttack` count, for one enemy). `is: false`: he is there and will not. */
   | { readonly cond: "targetAboutToAttack"; readonly is: boolean }
   /**
@@ -198,6 +202,10 @@ export type RewardGrant =
   | { readonly grant: "namedRelic"; readonly relic: RelicId }
   /** A choice of one of these relics, or of none: the ones a room showed before it was played (the Beast's one-hand rooms, 2026-12-22). */
   | { readonly grant: "relicOf"; readonly relics: readonly RelicId[] }
+  /** One of these things, which you pick (`PrizeThing`). */
+  | { readonly grant: "oneOf"; readonly of: readonly PrizeThing[] }
+  /** One of so many leads of the act that have not come yet, which you pick: it is the next to come to the board. */
+  | { readonly grant: "nextLead"; readonly from: number }
   | { readonly grant: "maxHp"; readonly amount: number }
   /** `n` cards of your deck, which you pick, made better, thrown out or doubled; `held`: of those still in your hand as the case closes. */
   | { readonly grant: "deck"; readonly does: DeckWork; readonly n: number; readonly held?: true }
@@ -288,8 +296,10 @@ export type ShakeOffOp = { readonly op: "shakeOff"; readonly onto?: true };
 export type BleedNowOp = { readonly op: "bleedNow"; readonly target: SelOf<"chosen"> };
 /** The misses and dead symbols in your hand are cleared. */
 export type SoberUpOp = { readonly op: "soberUp" };
-/** A rule bent for this turn: your hand is not discarded, each card you draw is Paired, every card you play has Both, or your Block is still there as the next begins. */
-export type ThisTurnOp = { readonly op: "thisTurn"; readonly rule: "hand" | "paired" | "both" | "block" };
+/** A rule bent for this turn: your hand is not discarded, each card you draw is Paired, every card you play has Both, your Block is still there as the next begins, or every symbol in your hand is a wild. */
+export type ThisTurnOp = { readonly op: "thisTurn"; readonly rule: "hand" | "paired" | "both" | "block" | "wild" };
+/** The cards you spent last turn (EncounterState.spentLast) come back to your hand, Paired, from the discard pile or the draw pile; `free`: and cost nothing (HandCard.free). One already in your hand becomes Paired. */
+export type TakeBackOp = { readonly op: "takeBack"; readonly free?: true };
 /** A Hunch now, without the symbols (rule 26): its wilds are placed as a Fill's are, and what watches for a Hunch happens. */
 export type HunchOp = { readonly op: "hunch" };
 
@@ -323,15 +333,16 @@ export type MendOp = { readonly op: "mend"; readonly amount: Amount; readonly ta
  */
 export type MechOp = { readonly op: "mech"; readonly id: string; readonly ev: string; readonly n: Amount; readonly target?: SelOf<"chosen"> };
 /**
- * Rules 54-55. `upTo` caps how many of this enemy can be on the board. `cast`
+ * Rules 54-55. `upTo` caps how many of this enemy can be on the board, `inAll` how many of them can come into one fight
+ * once it is open: without it a fight whose foes call each other as fast as they fall never ends. `cast`
  * names each arrival (rule 146 as Act 1 needs it: the Nightbird's Mack shown
  * as Leon Hatch, the Ragman's Debtors wearing faces the run met). `before`: an enemy's call, which stands right in front
  * of the one that called it and not at the row's end (delve, 2026-12-22). `inPlace`: an enemy's own, who is gone as the
  * other stands where he was (a man under a towel sits up).
  */
-export type SummonOp = { readonly op: "summon"; readonly enemy: EnemyId; readonly count: number; readonly upTo: number | null; readonly cast?: CastRef; readonly before?: true; readonly inPlace?: true };
+export type SummonOp = { readonly op: "summon"; readonly enemy: EnemyId; readonly count: number; readonly upTo: number | null; readonly inAll?: number; readonly cast?: CastRef; readonly before?: true; readonly inPlace?: true };
 /** Rule 58: a fleeing enemy is defeated. */
-export type FleeOp = { readonly op: "flee"; readonly target: SelOf<"self" | "named" | "allEnemies"> };
+export type FleeOp = { readonly op: "flee"; readonly target: SelOf<"self" | "named" | "allEnemies" | "chosen"> };
 /**
  * A favor's (engine/favors.ts): the person it is thrown at is taken out of the fight for good, standing or lying down, if
  * he is no elite and no boss and has at most `atMost` health (null: any).
@@ -433,6 +444,7 @@ export type Op =
   | BleedNowOp
   | SoberUpOp
   | ThisTurnOp
+  | TakeBackOp
   | AttackOp
   | GainBlockOp
   | MendOp
@@ -496,7 +508,7 @@ export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
     "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
-    "comeBack", "takeGrit", "shakeOff", "bleedNow", "soberUp", "thisTurn",
+    "comeBack", "takeGrit", "shakeOff", "bleedNow", "soberUp", "thisTurn", "takeBack", "flee", "heal",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
   favor: ["damage", "block", "draw", "scry", "gainEnergy", "applyStatus", "changeIntent", "fill", "delay", "heal", "takeAway", "getOut", "anySymbol", "if"],
@@ -509,7 +521,8 @@ export const OPS_ALLOWED_IN = {
   intent: [...INTENT, "call", "heal"],
   /** A Scene's actions: an enemy's (`call`, a room that lets its next people in: the elevator's doors). */
   scene: [...INTENT, "call"],
-  caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "untag", "giveBack", "delay", "if"],
+  /** `mech`: a case's own rule, done by one of its steps (the pot taken, the wheel grabbed). */
+  caseEffect: ["mech", "summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "untag", "giveBack", "delay", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;
 
@@ -552,6 +565,11 @@ export type Trigger =
   | { readonly on: "meterFull"; readonly when: Condition | null; readonly effect: Effect }
   /** V19, rule 21 step 6: once per spent card, after its Spent: text. Subject: the card; `paired` reads whether it was Paired as it left your hand. */
   | { readonly on: "cardSpent"; readonly when: Condition | null; readonly effect: Effect }
+  /**
+   * The first time a card you spend shows a symbol, once for each of them, counted from when what holds this came into
+   * play (EncounterState.symbolsSeen); a wild is no symbol. After the card's own `cardSpent` triggers.
+   */
+  | { readonly on: "symbolSpent"; readonly when: Condition | null; readonly effect: Effect }
   /** V20, rule 21 step 2: after your spends are chosen, before Hunch is checked. */
   | { readonly on: "turnEnd"; readonly when: Condition | null; readonly effect: Effect }
   /** V21, rule 21 step 3: after Hunch gives its wilds, before symbols are placed. */

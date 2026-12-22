@@ -7,7 +7,7 @@ import { DARES, bestOf, bestRead, dareAfter, heldWords, leftOf, leftRead, leftWo
 
 type Step = Parameters<typeof bestOf>[0];
 const foe = (uid: number, name: string, hp: number, maxHp: number) => ({ uid, name, hp, maxHp, enemy: name, intent: null });
-const lands = [{ foe: 1, landing: { deals: 420 } }, { foe: 2, landing: { deals: 90 } }];
+const lands = [{ foe: 1, landing: { deals: 420, fells: [] } }, { foe: 2, landing: { deals: 90, fells: [2] } }];
 /** A step out of the last fight, as the slice is given one: Velvet's holder at 700 of 1,300 with a Bailiff by it. */
 const step = (key: string, after: unknown, shown: readonly unknown[] = []): Step =>
   ({ key, shown, before: { screen: { view: "encounter", case: { id: "a4_park" }, enemies: [foe(1, "The Receiver", 700, 1300), foe(2, "Bailiff 1", 20, 20)], mech: { line: { lands }, debt: {} } } }, after: { screen: after } }) as unknown as Step;
@@ -19,6 +19,11 @@ describe("the run's biggest landing", () => {
     expect(one).toEqual({ deals: 420, on: "The Receiver" });
     expect(bestOf(step("endTurn:land:2", { view: "encounter" }), one)).toEqual(one);
     expect(bestOf(step("endTurn:ride", { view: "encounter" }), one)).toEqual(one);
+  });
+  it("is told by the biggest foe it felled, not the first it touched", () => {
+    const s = step("endTurn:land:2", { view: "encounter" });
+    (s.before.screen as unknown as { mech: unknown }).mech = { line: { lands: [{ foe: 2, landing: { deals: 1_023_000, fells: [2, 1] } }] }, debt: {} };
+    expect(bestOf(s, null)).toEqual({ deals: 1_023_000, on: "The Receiver" });
   });
   it("comes back out of the save, and a save from before it reads as none", () => {
     const b: Best = { deals: 5, on: "x" };

@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
-import { lanternOf } from "../mechanics/wick.ts";
+import { lanternOf, wickOf } from "../mechanics/wick.ts";
 import { legalAction, mechOfferCards, offerTier, relicPool, rewardCards, step } from "../../../packages/core/src/index.ts";
 import { rest } from "../../../packages/core/src/run/off-duty.ts";
 import { createLog } from "../../../packages/core/src/index.ts";
@@ -29,6 +29,25 @@ describe("1. Lights", () => {
     expect(won(2, { first: "cover+" })).toMatchObject({ lit: 3, last: "lit" });
     expect(won(1, { relics: ["dark"] })).toMatchObject({ lit: 0 });
     expect(won(1, { relics: ["star"], lit: 3 })).toMatchObject({ lit: 3, last: "lit" });
+  });
+
+  it("heals 3 for each light a win puts out, up to most health, and says so before the blow", () => {
+    const after = (energy: number, hp: number, set: { relics?: string[]; lit?: number; first?: string } = {}) => {
+      const s = fight([set.first ?? "dust", "firefly", ...FILL], { relics: set.relics ?? [], lit: set.lit ?? 4, room: "1_shore", foes: [1] });
+      s.run.hp = hp;
+      const played = set.first === undefined ? s : play(s, "play:1");
+      enc(played).player.energy = energy;
+      const said = wickOf(page(played))!, over = play(played, "play:2:e1");
+      expect(over.run.hp - played.run.hp).toBe(said.won?.heals ?? 0);
+      return { healed: over.run.hp - played.run.hp, warms: said.warms };
+    };
+    expect(after(2, 30)).toEqual({ healed: 12, warms: 12 });
+    expect(after(1, 30)).toEqual({ healed: 0, warms: 12 });
+    expect(after(2, 30, { lit: 0 })).toEqual({ healed: 0, warms: 0 });
+    // A lantern that stays lit has no light to give.
+    expect(after(2, 30, { first: "cover" })).toEqual({ healed: 0, warms: 0 });
+    const most = fight(FILL).run.maxHp;
+    expect(after(2, most - 5)).toEqual({ healed: 5, warms: 5 });
   });
 
   it("pays the Lamplighter 10 gold only when the light would go out and the gold is there", () => {
@@ -193,9 +212,9 @@ describe("3. Spend all but 1", () => {
     expect(flame(play(quiet(out), "endTurn:"))).toBe(more);
   });
 
-  it("spends once when it happens twice, and both times count it", () => {
+  it("has nothing left to spend the second time when it happens twice", () => {
     const s = fight(["twins", "cupped", ...FILL]);
-    expect(page(play(s, "play:1", "play:2"))).toMatchObject({ energy: 1, block: 4 * nums("cupped")[1]! });
+    expect(page(play(s, "play:1", "play:2"))).toMatchObject({ energy: 1, block: 2 * nums("cupped")[1]! });
   });
 });
 
@@ -485,9 +504,9 @@ describe("10. Happens twice", () => {
     const candle = play(fight(["twins", "fold", "fold", "fold", ...FILL], { relics: ["candle"] }), "play:2", "play:1", "play:3");
     expect([page(candle).block, page(candle).mech]).toMatchObject([18, { wick: { twice: 1 } }]);
     expect(page(play(candle, "play:4")).block).toBe(30);
-    // The words of a card can bring the energy to 1 as well as its cost.
-    const words = play(fight(["twins", "cupped", "fold", ...FILL], { relics: ["candle"] }), "play:1", "play:2");
-    expect(page(words)).toMatchObject({ energy: 1, block: 4 * nums("cupped")[1]!, mech: { wick: { twice: 1 } } });
+    // A card that spends down to 1 has nothing to spend again: the candle leaves it alone, and Twin Stars does not know better.
+    const words = play(fight(["fold", "cupped", "fold", ...FILL], { relics: ["candle"] }), "play:2");
+    expect(page(words)).toMatchObject({ energy: 1, block: 2 * nums("cupped")[1]! });
   });
 
   it("goes on to the foe with the most health when the first has fallen, and stops when the fight is won", () => {
@@ -527,6 +546,9 @@ describe("10. Happens twice", () => {
     const lit = play(s, "play:1", "play:2");
     expect(page(lit)).toMatchObject({ energy: 1, block: 18 });
     expect(page(play(lit, "play:4"))).toMatchObject({ energy: 0, block: 24 });
+    // Once a turn: with 2 energy counted as 1 as well, two cards a turn happened twice and one long turn won every fight (a first player, 2026-12-22).
+    const wick = fight(["fold", "fold", "fold", "fold", "fold", ...FILL], { relics: ["candle", "doublewick"] });
+    expect(page(play(wick, "play:1", "play:2"))).toMatchObject({ energy: 1, block: 18 });
     expect(hand(fight([...FILL, ...FILL], { relics: ["candle"] }))).toHaveLength(4);
   });
 });
