@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from fastapi.testclient import TestClient
 
+from src.table import telling
 from src.table import store
 from src.table.game import TableGame
 from src.table.guest import Guest, Seat, new_code
@@ -415,3 +416,15 @@ def test_who_takes_the_first_line_move_by_move_comes_to_the_end_of_its_turn(game
         assert match.act(line[0].id, seat) is None
         turns, moves = (turns, moves + 1) if match.mover == seat else (turns + 1, 0)
         assert moves < 60, [step.label for step in match.steps[-8:]]
+
+
+def test_news_of_a_row_the_deals_do_not_agree_on_says_who_may_leave_it():
+    """A preview with chance in it told a guest that a whole row was "out of sight" (2026-12-22)."""
+    cards = {i: {"name": i.title()} for i in ("imp", "cub", "owl")}
+    before = {"you": {"units": ["owl"]}, "foe": {"units": ["imp", "cub"]}, "cards": cards}
+    unsure = {"unsure": True}
+    after = {"you": {"units": []}, "foe": {"units": unsure}, "cards": cards}
+    assert [line.split("] ")[1] for line in telling.changes(before, after)] == [
+        "Owl: your units -> out of sight", "Imp: may leave their units", "Cub: may leave their units"]
+    after = {"you": {"units": ["owl"]}, "foe": {"units": [unsure, "cub"]}, "cards": cards}
+    assert [line.split("] ")[1] for line in telling.changes(before, after)] == ["Imp: may leave their units"]
