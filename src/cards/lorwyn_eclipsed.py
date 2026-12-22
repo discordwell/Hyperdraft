@@ -2255,7 +2255,7 @@ def hexing_squelcher_setup(obj: GameObject, state: GameState) -> list[Intercepto
     def uncounterable(event: Event, st: GameState) -> InterceptorResult:
         spell_id = event.payload.get('spell_id')
         for item in st._game.stack.items:
-            if spell_id in (item.card_id, item.source_id):
+            if spell_id in (getattr(item, 'card_id', None), item.source_id):
                 item.can_be_countered = False
         return InterceptorResult(action=InterceptorAction.REACT)
 

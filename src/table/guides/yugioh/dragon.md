@@ -4,7 +4,7 @@ Two speeds. Fast: Kaibaman gives himself up for a Blue-Eyes from your hand, the 
 
 ## What to keep
 
-A big dragon in hand is only as good as the card that brings it: Kaibaman, the Chick, Trade-In, or a discard followed by Call of the Haunted, Premature Burial or Monster Reborn. Graceful Charity and Lightning Vortex want a Blue-Eyes thrown away. Hold Dragon's Mirror until their answers to a summon are gone: it costs you the whole graveyard.
+A big dragon in hand is only as good as the card that brings it: Kaibaman, the Chick, or a discard followed by Call of the Haunted, Premature Burial or Monster Reborn. Graceful Charity and Lightning Vortex want a Blue-Eyes thrown away. Hold Dragon's Mirror until their answers to a summon are gone: it costs you the whole graveyard.
 
 ## Lines
 

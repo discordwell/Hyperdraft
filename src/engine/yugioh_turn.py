@@ -19,6 +19,7 @@ Per-turn limits: 1 Normal Summon/Set, position changes tracked per monster.
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
+from . import faults
 from .types import (
     GameState, GameObject, Event, EventStatus, EventType, ZoneType, CardType, PendingChoice
 )
@@ -850,7 +851,7 @@ class YugiohTurnManager(TurnManager):
             controller=player_id,
         ))
         if obj.card_def and getattr(obj.card_def, 'flip_effect', None):
-            events.extend(obj.card_def.flip_effect(obj, self.state) or [])
+            events.extend(faults.effect(self.state, card_id, "effect", obj.card_def.flip_effect, obj, self.state))
 
         return events
 
@@ -984,13 +985,10 @@ class YugiohTurnManager(TurnManager):
 
         # Resolve spell effect
         if card_def.resolve:
-            result_events = card_def.resolve(
-                Event(type=EventType.YGO_ACTIVATE_SPELL,
-                      payload={'card_id': card_id, 'player': player_id, 'targets': targets},
-                      source=card_id, controller=player_id),
-                self.state
-            )
-            events.extend(result_events or [])
+            activated = Event(type=EventType.YGO_ACTIVATE_SPELL,
+                              payload={'card_id': card_id, 'player': player_id, 'targets': targets},
+                              source=card_id, controller=player_id)
+            events.extend(faults.effect(self.state, card_id, "effect", card_def.resolve, activated, self.state))
 
         if spell_type in (None, 'Normal', 'Quick-Play', 'Ritual'):
             self._send_to_graveyard(card_id, obj.owner)
@@ -1052,13 +1050,10 @@ class YugiohTurnManager(TurnManager):
 
         obj.state.face_down = False
         if card_def.resolve:
-            result_events = card_def.resolve(
-                Event(type=EventType.YGO_ACTIVATE_TRAP,
-                      payload={'card_id': card_id, 'player': player_id, 'targets': targets},
-                      source=card_id, controller=player_id),
-                self.state
-            )
-            events.extend(result_events or [])
+            activated = Event(type=EventType.YGO_ACTIVATE_TRAP,
+                              payload={'card_id': card_id, 'player': player_id, 'targets': targets},
+                              source=card_id, controller=player_id)
+            events.extend(faults.effect(self.state, card_id, "effect", card_def.resolve, activated, self.state))
 
         trap_type = getattr(card_def, 'ygo_trap_type', None)
         if trap_type in (None, 'Normal', 'Counter'):
