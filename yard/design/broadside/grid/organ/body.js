@@ -104,9 +104,9 @@ function town(f = 1) {
   return { blocks, trees }
 }
 
-/** The board's own town, made of things everybody knows the size of. A block is a hundred meters wide, and with one plain roof it is a cottage of ten: so each has a court with lamps in it (look.js). Two downtowns of dark glass, the tallest tower eight hundred meters, and single ones by the harbour, the halls and the avenue.
- *  People who had never seen her took the ship with cottages for 600 to 900 m long; this one, with foes that are ships, for 600 to 1000 on a page shrunk to less than half, 2000 to 3000 from an arm's length, 3000 to 4000 at full size (2026-12-22). A house: x, y, z, turn, length, height, depth, its block */
-const DOWNTOWN = [[-10, -7, 15, 42], [60, -1, 9, 28]] // x, z, how far it reaches, its highest tower
+/** The board's own town, made of things everybody knows the size of. A block is a hundred meters wide, and with one plain roof it is a cottage of ten: so each has a court with lamps in it (look.js). Four downtowns of dark glass, the tallest tower nearly a kilometer, and single ones by the harbour, the halls and the avenue.
+ *  People who had never seen her took the ship with cottages for 600 to 900 m long; this one, with foes that are ships, for 1200 to 2000 on a page shrunk to less than half, 2000 to 3000 from an arm's length, 3000 at full size (2026-12-22). A house: x, y, z, turn, length, height, depth, its block */
+const DOWNTOWN = [[-10, -7, 17, 48], [60, -1, 11, 34], [-98, 2, 13, 36], [112, 0, 8, 26]] // x, z, how far it reaches, its highest tower
 function city(blocks) {
   const l = [], towers = [], r = rng(9); for (const [x, y, z, a, len, h, deep] of blocks) { const of = r(), [near, top] = DOWNTOWN.map(([X, Z, R, H]) => [Math.exp(-(((x - X) / (R * 1.35)) ** 2) - (((z - Z) / R) ** 2)), H]).sort((a, b) => b[0] - a[0])[0], hall = Math.max(...DOMES.map((d) => Math.exp(-(((Math.hypot(x - d.x, z) - d.r * 1.3) / 15) ** 2)))), mid = Math.max(hall, 0.5 * Math.exp(-((z / 14) ** 2))), tall = r() < 0.06 + 0.24 * mid + 0.9 * near, k = r()
     if (!tall) { l.push([x, y, z, a, len, 0.7 + h * 0.45, deep, of]); continue }
