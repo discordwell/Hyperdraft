@@ -5,6 +5,7 @@ import { DeckFace, DoorPicture } from './Door';
 import { Lights, Shadows } from './Screens';
 import { signs } from './signs';
 import { Slip } from './Slip';
+import { Story } from './Story';
 import { KinTable } from './Table';
 import type { KinBoard } from './types';
 import { modeName } from './Ways';
@@ -37,6 +38,8 @@ export default defineGame<KinBoard>({
   about,
   beat,
   tell,
+  Story,
+  reads: (step) => step.kind !== 'feed', // it burns, and what it says does not matter
   modeName,
   dies: (from, to) => /front|bench/.test(from) && (to === null || /ghosts$/.test(to)),
 });

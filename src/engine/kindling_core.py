@@ -152,10 +152,10 @@ class Being:
         self.used: tuple[int, ...] = ()
 
     def copy(self) -> "Being":
-        b = Being.__new__(Being)
-        (b.id, b.seed, b.past, b.form, b.hurt, b.lights, b.gifts, b.came, b.grew, b.stood, b.burn, b.asleep, b.stuck, b.guard,
-         b.rage, b.used) = (self.id, self.seed, self.past, self.form, self.hurt, self.lights, self.gifts, self.came,
-                            self.grew, self.stood, self.burn, self.asleep, self.stuck, self.guard, self.rage, self.used)
+        b = Being(self.id, self.form, self.came)
+        (b.seed, b.past, b.hurt, b.lights, b.gifts, b.grew, b.stood, b.burn, b.asleep, b.stuck, b.guard, b.rage, b.used) = (
+            self.seed, self.past, self.hurt, self.lights, self.gifts, self.grew, self.stood, self.burn, self.asleep,
+            self.stuck, self.guard, self.rage, self.used)
         return b
 
 

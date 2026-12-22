@@ -115,6 +115,7 @@
 .t-place.kin-bench, .t-place.kin-front { position: absolute; pointer-events: none; }
 .kin-bench { transform: translate(-50%, -72%); border-radius: calc(20 * var(--u)); }
 .kin-front { transform: translate(-50%, -88%); border-radius: 50%; z-index: 8; }
+.kin .t-place[data-struck]::after { display: none; } /* what comes to a place is seen coming */
 .kin-bench[data-can=spot], .kin-front[data-can=spot] { pointer-events: auto; }
 .kin-bench[data-can=spot]::after, .kin-front[data-can=spot]::after { box-shadow: none; inset: auto 4% 0; height: 22%; border-radius: 50%; background: radial-gradient(closest-side, #fff3c0, #fff3c055 60%, transparent); opacity: .7; }
 .kin-bench[data-aimed]::after, .kin-front[data-aimed]::after { opacity: 1; box-shadow: none; background: radial-gradient(closest-side, #fffbe4, #fff0b0aa 60%, transparent); }
@@ -353,9 +354,11 @@
   .kin-piles .t-pile { width: calc(30 * var(--u)); height: calc(40 * var(--u)); }
   .kin-piles[data-who=foe] .t-pile { width: calc(20 * var(--u)); height: calc(27 * var(--u)); }
   .kin-piles .t-pile-count, .kin-piles[data-who=foe] .t-pile-count { font-size: calc(12 * var(--u)); min-width: calc(18 * var(--u)); padding: 0 3px; }
+  /* What is taken up stays clear of the bell and the spool above it. */
+  .kin .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), 0) scale(1.14); transform-origin: 50% 100%; }
   .kin-matches { left: calc(96 * var(--u)); bottom: calc(130 * var(--u)); width: calc(74 * var(--u)); height: calc(34 * var(--u)); }
   .kin-matches > span { left: calc(var(--i) * 3 * var(--u)); top: calc(var(--i) * 9 * var(--u)); }
-  .kin-tools { right: calc(8 * var(--u)); bottom: calc(118 * var(--u)); width: calc(172 * var(--u)); height: calc(66 * var(--u)); }
+  .kin-tools { right: calc(8 * var(--u)); bottom: calc(126 * var(--u)); width: calc(172 * var(--u)); height: calc(66 * var(--u)); }
   .kin-tools .t-controls .t-button { min-height: 0; font-size: calc(14 * var(--u)); padding: 0 0 1px; }
   .kin-tool-pictures { padding-bottom: calc(17 * var(--u)); }
   .kin-spool { width: calc(38 * var(--u)); }
@@ -373,6 +376,17 @@
 /* The reminder lies on the cloth beside the bell: over it, it would cover the lights on the bench. */
 .kin .t-reminder { right: calc(116 * var(--u)); bottom: calc(100% - 44 * var(--u)); max-width: none; padding: 2px 8px; white-space: nowrap; }
 .kin:not([data-wide]) .t-reminder { right: calc(150 * var(--u)); bottom: calc(100% - 38 * var(--u)); width: 80px; padding: 2px 5px; font-size: 10.5px; white-space: normal; text-wrap: balance; }
+
+/* ---- the last page: both rows of candles as they were left, the ghosts over those they took along, and who put out the most */
+.kin-story { width: 100%; font-size: 17px; }
+.kin-story-wall { position: relative; width: 100%; aspect-ratio: 600 / 330; margin-bottom: 10px; container-type: inline-size; overflow: clip; border-radius: var(--t-radius); }
+.kin-story-wall > * { --u: calc(100cqw / 600); }
+.kin-story-wall > img:not(.kin-story-most) { position: absolute; left: -19%; top: 0; width: 138%; max-width: none; height: auto; } /* the cloth begins behind the candles' feet */
+.kin-story-most { position: absolute; max-width: none; translate: -50% -100%; filter: drop-shadow(0 4px 5px #2a224066); }
+.kin-story-most[data-turned], .kin-story-fall > img[data-turned] { transform: scaleX(-1); }
+.kin-story-fall { position: absolute; translate: -50% 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.kin-story-fall > img { width: 100%; height: 100%; object-fit: contain; opacity: .92; filter: drop-shadow(0 1px 3px #3a4c6e99); }
+.kin-story-fall:is(:hover, :focus-visible) > img { opacity: 1; scale: 1.14; }
 
 /* ---- the door: the room in the evening, a puppet for each deck, and on the wall what it can become */
 .kin-door { position: relative; overflow: hidden; background: #3d4f55; }
