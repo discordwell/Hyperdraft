@@ -131,6 +131,8 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 - **Keep the knee off a coat's hem.** Where the two meet the hem breaks into scallops, so put the knee some 40 pixels below it
   (Ashworth, Coyle).
 - **A hand that lies on him all the time is no part** (the flatfoot's open palm, Dunne's folded arms, a hand in a pocket).
+- **A beast's head is not cut.** Leave `head` out, and it nods in one piece with his neck and back; cut, it parts from the fur
+  or shows its hidden neck (the sewer rat). His legs stay uncut too: thin ones break.
 - **Do not cut what never moves.** A long gown has no legs. A hidden arm is no part, and stays still.
 - A frame or two of plain cloth in the middle of a fast change is fine. At rest and at the end of a blow it is not.
 
