@@ -295,7 +295,8 @@ export function unusedSaid(title: string, w: Written): string[] {
   };
   apart([...w.tests], "Read only by the game's own tests");
   // The wiki's own words are the wiki's; what the game's story and content leave to it alone is worth a look.
-  apart([...w.wiki].filter((l) => !l.file.startsWith("wiki/")), "Read only by the wiki, of what stands outside its folder");
+  // A game's table of terms is the wiki's wherever it stands.
+  apart([...w.wiki].filter((l) => !/^wiki\/|(?:^|\/)terms\.ts$/.test(l.file)), "Read only by the wiki, of what stands outside its folder");
   return out;
 }
 
