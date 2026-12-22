@@ -48,11 +48,11 @@ spell(R, "sleight", "Quick Hands", 1, "Take two cards back from your hearth, the
 
 def _pair(g, me, m, t):
     if t:
-        g.hit(t, 3, m.id, me)
+        g.hit(t, 2, m.id, me)
 
 
 minion(R, "twin_knives", "Twin Knives", 3, 3, 3,
-       "When played: If you played another card this turn, deal 3 damage to any target.", "kamigawa/cloak_and_dagger",
+       "When played: If you played another card this turn, deal 2 damage to any target.", "kamigawa/cloak_and_dagger",
        target="any:character", target_if=_after, play=_pair)
 
 spell(R, "smoke_bomb", "Smoke Bomb", 2, "Return an enemy minion to its owner's hand. Ember: Equip a 1/2 Dagger.",
