@@ -29,7 +29,7 @@ const phone = (): boolean => innerWidth < 1000;
 if (q.get("her") !== "0") { ship = createShip($("her"), { quality: "high", still: q.has("still") }); void ship.set(parts()); ship.arms(false); ship.view({ from: "side", zoom: 0.8 / 0.86, x: 0, y: (phone() ? 0.54 : 0.57) - 0.5 }); }
 let played: { n: number; key: string; events: readonly Ev[] } | null = null, began: number | null = null, before = see;
 const board = mount($("layers"), $("page"), {
-  rules: q.has("real") ? rules : toy, calm: q.has("still"), say: () => undefined, ...(q.has("real") ? { speak, said: new Set<string>() } : {}), city: painted("place/viviston") ?? painted("sky/viviston"),
+  rules: q.has("real") ? rules : toy, calm: q.has("still"), say: () => undefined, ...(q.has("real") ? { speak, said: new Set<string>() } : {}), city: painted("sky/viviston-far"),
   her: { coming: () => document.querySelector<HTMLElement>("canvas[data-her]")?.dataset["her"] === "coming", place: (id) => { const p = ship?.place(id); return p === undefined || p.r === 0 ? null : p; }, wound: (r, how) => ship?.wound(r, how), hit: (at, how) => ship?.hit(at, how), boxes: () => (ship === null ? [] : Array.from({ length: body.containers }, (_, i) => boxPart(i))), paint: (id) => ship?.paint(id) ?? null, under: (x) => ship?.under(x) ?? null, lifted: (ids) => { lifted = ids; void ship?.set(parts()); } },
   act(key) {
     before = see;

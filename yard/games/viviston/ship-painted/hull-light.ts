@@ -14,7 +14,7 @@ in vec2 at;in vec3 piece;/* the middle of the leaf it belongs to, and the leaf's
 uniform vec2 field;uniform vec4 seat;/* middle x, y, half width, half height in pixels */uniform vec2 heart;uniform float shake,soft,apart;/* seconds since its leaves flew apart */
 out vec2 uv,flat1;out vec3 dent;out float glint;
 void main(){vec2 q=at*2.-1.,px=seat.zw;float R=max(px.x,px.y);uv=vec2(at.x,1.-at.y);vec2 l=q*px,u=l/R;flat1=u;dent=vec3(0);glint=0.;
- float z=textureLod(relief,uv,1.).b*pose.w;
+ float z=textureLod(relief,uv,3.).b*pose.w;
  for(int i=0;i<4;i++){vec2 d=u-palm[i].xy;float g=palm[i].z*exp(-dot(d,d)*7.);l-=palm[i].xy*g*.15*soft*R;z-=g*.16*soft*R;dent.xy+=d*g*2.4;dent.z=max(dent.z,g);}
  if(piece.z>0.){/* a leaf turns over and flies */vec2 c=(piece.xy*2.-1.)*px,e=vec2(cos(piece.z*40.),sin(piece.z*40.)),d=l-c,v=normalize(c+vec2(.01,.02)*R)*(.3+.9*fract(piece.z*7.3));float a=(fract(piece.z*13.7)-.5)*4.4*apart,b=(.8+3.4*fract(piece.z*5.1))*apart,s=cos(b);
   d-=e*dot(d,e)*(1.-s);d=mat2(cos(a),sin(a),-sin(a),cos(a))*d;l=c+d+v*R*.62*(1.-exp(-apart*1.5));glint=pow(abs(sin(b*1.7+piece.z*9.)),12.);}
@@ -66,7 +66,7 @@ uniform float web;/* 1: a web, seen through. 0: a body wound of line */
 #define EDGE .55
 #define WET vec2(.10,18.)
 ${LAYERS}
-vec3 glow(float x){return vec3(1.,.50,.14)*x+vec3(.7,.62,.45)*pow(max(x-.7,0.),1.5);}
+vec3 glow(float x){x=min(x,2.1);return vec3(1.,.48,.13)*x+vec3(.55,.48,.34)*pow(max(x-.8,0.),1.5);}
 void main(){vec2 p=flat1;vec4 k=g4(p*.31+seed),k2=g4(p*1.3+seed*3.);
  float slack=tear.w==0.?0.:clamp(1.15-hot,0.,1.),held=palms(p,6.),since=gun.w,snap=exp(-since*3.6)*step(0.,since);
  vec2 w=.0022*vec2(sin(p.y*9.+now*.9+seed*6.),cos(p.x*8.-now*.7+seed*9.));vec2 across=vec2(-way.y,way.x);
@@ -85,7 +85,7 @@ void main(){vec2 p=flat1;vec4 k=g4(p*.31+seed),k2=g4(p*1.3+seed*3.);
  ${shape} float own=r.a,near=textureLod(relief,uv,3.4).a,halo=textureLod(relief,uv,4.6).a*1.5;own=max(own,near*.18);
  /* a wound body opens where its lines are parted: dark inside, and amber where it is wound too far */
  float at1=mix(k2.z,k.w,.35),wound=(1.-web),cut=wound*(1.-smoothstep(gone-.10,gone+.02,at1))*step(.02,gone),open1=trick==2&&how>=0.?wound*(1.-smoothstep(-.12,.03,at1-.12-.52*how))*(1.-slack):0.;
- float heat=(.85+1.3*gun.z*(.8+.2*sin(now*5.))+2.2*snap)*(1.-.93*slack);if(trick==2&&how>=0.)heat*=.55+.75*how;
+ float heat=(.85+1.3*gun.z*(.8+.2*sin(now*5.))+2.2*snap)*(1.-.93*slack);if(trick==2&&how>=0.)heat*=.55+.55*how;
  float lines=dot(c,vec3(.3,.55,.15));lines=lines/(dot(textureLod(skin,uv,2.6).rgb,vec3(.3,.55,.15))+.01);
  vec3 add=vec3(1.,.9,.75)*snap*.10*c+glow(heat)*(open1*.30+cut*.05*(1.-slack))*lines*lines;c*=1.-.80*max(cut*smoothstep(1.5,.7,lines),open1*.6);vec2 turnBy=vec2(0);
 ${TAIL}`,

@@ -315,18 +315,17 @@
   "people": "drawn",
   "web": true,
   "gun": [
-   0.5,
-   0.5
+   0.51,
+   0.57
   ]
  },
  "foe/seenAndNotHeard": {
-  "w": 784,
-  "h": 566,
-  "top": 0.0478,
-  "painted": true,
+  "w": 1000,
+  "h": 488,
+  "people": "drawn",
   "gun": [
-   0.0745,
-   0.9085
+   0.5,
+   0.5
   ]
  },
  "foe/ifEveryoneDidThat": {
@@ -335,8 +334,8 @@
   "people": "drawn",
   "web": true,
   "gun": [
-   0.5,
-   0.5
+   0.7,
+   0.365
   ]
  },
  "foe/handsToYourself": {
@@ -345,7 +344,7 @@
   "people": "drawn",
   "gun": [
    0.5,
-   0.5
+   0.47
   ]
  },
  "hand/maw-open": {
@@ -735,33 +734,30 @@
   ]
  },
  "foe/hospital": {
-  "w": 784,
-  "h": 556,
-  "top": 0.0478,
-  "painted": true,
+  "w": 888,
+  "h": 720,
+  "people": "still",
   "gun": [
-   0.0668,
-   0.9089
+   0.5,
+   0.5
   ]
  },
  "foe/relief": {
-  "w": 784,
-  "h": 552,
-  "top": 0.048,
-  "painted": true,
+  "w": 1000,
+  "h": 292,
+  "people": "still",
   "gun": [
-   0.0694,
-   0.9065
+   0.5,
+   0.5
   ]
  },
  "foe/blockship": {
-  "w": 784,
-  "h": 538,
-  "top": 0.049,
-  "painted": true,
+  "w": 908,
+  "h": 708,
+  "people": "poured",
   "gun": [
-   0.315,
-   0.86
+   0.5,
+   0.5
   ]
  },
  "foe/ram": {
@@ -785,23 +781,23 @@
   ]
  },
  "foe/lighter": {
-  "w": 784,
-  "h": 548,
-  "top": 0.0455,
-  "painted": true,
+  "w": 880,
+  "h": 480,
+  "people": "hollow",
+  "web": true,
   "gun": [
-   0.0694,
-   0.7143
+   0.5,
+   0.5
   ]
  },
  "foe/clerk": {
-  "w": 606,
-  "h": 576,
-  "top": 0.0499,
-  "stand": true,
+  "w": 880,
+  "h": 296,
+  "people": "drawn",
+  "web": true,
   "gun": [
-   0.4406,
-   0.4306
+   0.5,
+   0.5
   ]
  },
  "foe/porter": {
@@ -859,8 +855,15 @@
   "h": 464,
   "people": "poured",
   "gun": [
-   0.5,
-   0.5
+   0.525,
+   0.22
+  ],
+  "marks": [
+   [
+    0.525,
+    0.21,
+    0.115
+   ]
   ]
  },
  "foe/turretB": {
@@ -898,8 +901,35 @@
   "h": 400,
   "people": "poured",
   "gun": [
-   0.5,
-   0.5
+   0.79,
+   0.11
+  ],
+  "marks": [
+   [
+    0.125,
+    0.675,
+    0.024
+   ],
+   [
+    0.215,
+    0.58,
+    0.02
+   ],
+   [
+    0.345,
+    0.468,
+    0.028
+   ],
+   [
+    0.525,
+    0.318,
+    0.034
+   ],
+   [
+    0.79,
+    0.11,
+    0.045
+   ]
   ]
  },
  "foe/thankYouForWaiting": {
