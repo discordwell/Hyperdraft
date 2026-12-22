@@ -286,7 +286,9 @@ function pageOffers(r: Reader, tier: CaseTier, at: readonly ActNo[], every: numb
       const drawn = pageDraws(r, tier);
       const own = r.own.page?.(drawn, tier, act);
       const draws = own?.draws?.map((d) => (d.odds === undefined ? d : { ...d, odds: fitted(r, d.pool, d.odds) })) ?? drawn;
-      return draws.length === 0 ? null : { how: "choose", ...comes(r.game, draws), ...own, draws };
+      const came = comes(r.game, draws);
+      const note = [came.note, own?.note].filter((n) => n !== undefined).join(" ");
+      return draws.length === 0 ? null : { how: "choose", ...came, ...own, ...(note === "" ? {} : { note }), draws };
     },
     every,
   );
