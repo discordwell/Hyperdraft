@@ -17,7 +17,7 @@ import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
 import { breakPreview, picksOn } from "../cage.tsx";
-import type { BeastEvent, BeastObs, CageTurn, Shape } from "../shape.tsx";
+import type { BeastEvent, BeastObs, CageTurn, PlayPreview, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import { cardNumbers, chipNumber, pickOf } from "../table.tsx";
 import { stacksOn, turnOf } from "../turn.tsx";
@@ -54,6 +54,9 @@ function cast(s: GameState, k: KindKey, target: number | null) {
 /** The Fright pops on a thing, each with its number and when it lands. */
 const popsOn = (laid: ReturnType<typeof cast>["laid"], uid: number) =>
   laid.flatMap((c) => c.beats.filter((b): b is Extract<Beat, { readonly beat: "hit" }> => b.beat === "hit" && b.who === thingFigure(uid)).map((b) => ({ n: b.amount, at: c.at })));
+
+/** Each thing's numbers after a play; its next move's sign is engine.test.tsx's to hold. */
+const numbersOf = (things: PlayPreview["things"]) => Object.fromEntries(Object.entries(things).map(([k, { move: _move, ...x }]) => [k, x]));
 
 describe("three hits are seen as three", () => {
   it("each lands in its own beat with its Jittery in it, then the card's Loud, inside a second and a half", () => {
@@ -101,7 +104,7 @@ describe("what the page shows before a play is what the play does", () => {
       const { after, key } = cast(s, k, target);
       const pv = turn(s).previews[key]!;
       const now = turn(after).cage;
-      expect(pv.things).toEqual(Object.fromEntries(now.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t) }])));
+      expect(numbersOf(pv.things)).toEqual(Object.fromEntries(now.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t) }])));
       expect([pv.push, pv.bars, pv.hype, pv.block]).toEqual([now.push, now.bars, cageState(after).hype, after.screen.screen === "encounter" ? after.screen.enc.player.block : null]);
     }
   });

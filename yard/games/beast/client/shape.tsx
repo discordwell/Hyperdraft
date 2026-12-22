@@ -19,7 +19,7 @@
 // files the architect's report names and change this file only by asking for it in their report.
 
 import type { ReactNode } from "react";
-import type { Difficulty, EncounterView, Game, GameState, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
+import type { Difficulty, EncounterView, EnemyView, Game, GameState, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -100,8 +100,8 @@ export type EndOffer = {
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
 };
 
-/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. */
-export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly atLeast?: true };
+/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
+export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly atLeast?: true; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly prized: boolean } };
 
 /**
  * What one card would do if played now, read by playing it on a copy of the state (2.4: the push a thing will have is on
@@ -209,9 +209,10 @@ export type BeastObs = Observation & {
  * Mixed Bag for a cell of two classes or more): each cell of the fight, in the order shut, and the pay in all. `tier`:
  * what a Hard fight or an act's boss paid on top (core's tier pay, the pack's `economy.gold`; LN540), the number its
  * close drew, and the tier's range it drew from (`lo` to `hi`, one number where the tier is flat); absent after a plain
- * fight.
+ * fight. `extra`: every other coin the fight brought, by the name of what brought it (a trophy, the room's bonus, the
+ * dares won), less than none for pay given back for the bonus; absent for none. `short`: a word for it where a phone has no room.
  */
-export type Paid = { readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number } };
+export type Paid = { readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly short?: string }[] };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
 
@@ -471,6 +472,10 @@ export const VALUE = {
   /** What the fight just won paid for its cells (`BeastObs.paid`), on the reward pages after it, and for its tier. */
   paid: "paid",
   paidTier: "paid-tier",
+  /** Every other coin that fight brought, by its place in `Paid.extra`; all of them and the tier's as one; and all it paid. */
+  paidExtra: (i: number) => `paid-extra:${i}`,
+  paidMore: "paid-more",
+  paidAll: "paid-all",
   /** A cell of his block between fights, by its place: its heads and its days. */
   cellHeads: (i: number) => `cell-heads:${i}`,
   cellDays: (i: number) => `cell-days:${i}`,

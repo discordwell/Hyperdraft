@@ -5,13 +5,13 @@
 // `mech` events) beside the cage's forecast, and a card's preview is the pack's step of it on a copy, read through the
 // cage's own view. What is shown is what happens (synthesis 2.4, 2.6). Reads the state; writes nothing.
 
-import type { CardUid, Game, GameState, LegalAction, MechEvent, Observation } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, endTurnPlan, observe, observeMech, runTurnEnd, step } from "../../../packages/core/src/index.ts";
+import type { CardUid, EnemyView, Game, GameState, LegalAction, MechEvent, Observation } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, endTurnPlan, forecastTurn, observe, observeMech, planOf, runTurnEnd, step } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import type { CageState } from "../mechanics/types.ts";
-import type { CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, PlayPreview, TurnOf } from "./shape.tsx";
+import type { CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, PlayPreview, ThingAfter, TurnOf } from "./shape.tsx";
 import { END_PAYLOADS } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
@@ -138,6 +138,12 @@ function triedOn(game: Game, state: GameState, card: number, cage: CageView | un
   return { state: copy, unseen };
 }
 
+/** Each thing's next move and its statuses, as its sign reads them (core `planOf`); a move the cage hides is left out. */
+function signsOf(game: Game, state: GameState): ReadonlyMap<number, Omit<NonNullable<ThingAfter["move"]>, "prized">> {
+  const es = encSim({ game, state, log: createLog(false) });
+  return new Map(planOf(es, forecastTurn(es)).actors.flatMap((a) => (a.uid === null || a.statuses === null || a.arrival !== null || a.unknown ? [] : [[a.uid as unknown as number, { intent: a.intent, statuses: a.statuses }] as const])));
+}
+
 /**
  * What each legal play would do to the cage (2.4: the push a thing will have is on the screen before the play that
  * pushes it past its nerve): the play stepped on a copy, and the cage's view and his Block after it, with his Hype as
@@ -151,6 +157,9 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
   const out: Record<string, PlayPreview> = {};
   const was = new Set(cageStateOf(state)?.inCage ?? []);
   const seen = observeMech(encSim({ game, state, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined;
+  const signs = signsOf(game, state);
+  /** What a sign draws of a move: its words' reasons (`byThen`) change with no number of it changing. */
+  const drawn = (i: EnemyView["intent"]): string => JSON.stringify(i, (k, v: unknown) => (k === "byThen" || k === "text" ? undefined : v));
   for (const l of legal) {
     if (l.action.t !== "play") continue;
     const tried = triedOn(game, state, l.action.card, seen);
@@ -158,6 +167,12 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     if (!r.ok || r.state.screen.screen !== "encounter") continue;
     const cage = observeMech(encSim({ game, state: r.state, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined;
     if (cage === undefined) continue;
+    const next = signsOf(game, r.state);
+    // A card that finds a hider shows its move only once it is played: `signs` holds no sign of it now.
+    const moved = (t: CageThing): Pick<ThingAfter, "move"> => {
+      const was = signs.get(t.uid), then = next.get(t.uid);
+      return was === undefined || then === undefined || t.inCage || drawn(was.intent) === drawn(then.intent) ? {} : { move: { ...then, prized: t.marks.some((m) => m.id === "prize") } };
+    };
     out[l.key as string] = {
       bars: cage.bars,
       push: cage.push,
@@ -169,7 +184,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       noise: cage.noise,
       chalk: (cage as CageView & { readonly chalk?: number }).chalk ?? 0,
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),
-      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}) }])),
+      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...moved(t) }])),
     };
   }
   return out;

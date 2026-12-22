@@ -623,9 +623,12 @@ export type CageState = {
 
 /**
  * The block (12.2, 12.3): every cell shut this run. Nothing the Beast shuts comes out of it. `owed`: the last fight's
- * step on offer in place of its prize money (`StepOwed`), absent when there is none.
+ * step on offer in place of its prize money (`StepOwed`), absent when there is none. `extra`: what the last fight won paid
+ * beside its cells, absent for nothing: a trophy's money (`trophy`) and its step's (`step`), less than none where the step
+ * was taken in place of the prize money. The reward page adds them up: the purse rose by 8 under a line that said 3.
  */
-export type CageRun = { cells: Cell[]; owed?: StepOwed };
+export type CageRun = { cells: Cell[]; owed?: StepOwed; extra?: readonly PaidExtra[] };
+export type PaidExtra = { readonly from: "trophy" | "step"; readonly n: number };
 
 // ---- the rules, pure functions on a port (20.1, item 2) ------------------------------------------------------------
 
@@ -814,10 +817,16 @@ export type DareState = {
   due: number[];
   /** The Stunt Mat has taken a forfeit this fight: it takes only the first. */
   mat: boolean;
+  /** The prize money the dares won this fight have paid; absent for none. */
+  paid?: number;
 };
 
 /** What the run owes: forfeits of dares lost as a room cleared, landing at the next fight's first turn. */
-export type DareRun = { owed: number[] };
+export type DareRun = {
+  owed: number[];
+  /** What the dares won in the last fight paid in it; absent for none. */
+  paid?: number;
+};
 
 /** How one dare is judged by the marks after it (`dare/judge.ts`): won by a door of at least its bet, lost by a smaller door or a burst, or still open. */
 export type Verdict = "won" | "lost" | "open";
