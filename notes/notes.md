@@ -53,3 +53,4 @@
 - 12:07 UTC. Step 3's 42 cards are being proven card by card on pelagic/steps (5 of 1033 tests red with the switch on; one is a true fault, a random fight that did not end as shown). They go in the second build with the deck's page.
 - 12:11 UTC. The hunts of the first build: 3ed2065d0 (9 of 24 bold runs on Hard), merged as adfd14cc4. Not met: a third of the plain fights in Acts 2 and 3 cost nothing (the frozen pack 52%). Next for value: the same price, spread more evenly, not more of it.
 - 12:25 UTC. ADDENDUM-31 (picture store): Pelagic adds no file to git LFS; its pictures are drawn by code and its sound beds are built by games/pelagic/audio/build.ts as the site builds the game (git ignores them). Checked over all of our commits.
+- 12:41 UTC. ADDENDUM-35: the players' lead's first word on adfd14cc4 comes about 13:15, not 12:45 (long runs, full machines). The first build does not wait for it.

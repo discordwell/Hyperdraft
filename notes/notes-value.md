@@ -33,7 +33,6 @@
 - Tools: /tmp/setf.py (rewrites a hunter's line), /tmp/p34.sh (one measured run on the worker, output in /tmp/<name>.txt, JSON in ~/results there).
 
 ## 09:15 to 10:30, real decks (read this first if you take over)
-- **The measure is whole runs and the decks they hold.** `packages/sim/bin/sim-runs.ts --game pelagic --bot t2 --habits bold --hard --probes 1 --distinct 1 --max-steps 6000 --policy games/pelagic/players/run-policy.json`: WITHOUT --policy the bot takes no card at all. My old drafted decks were far too weak (5 keepsakes for 10, no kit).
 - players/run-decks.json: 36 decks out of 24 bold runs on 789fdb226, `--deck mid-1|end-1|mid-2|end-2|mid-3|end-3`. Make them anew after big changes (scripts in ~/coordinator/value-tools: snap.ts, mkdecks.py).
 - Before (value-tables/5-bold-runs-1.txt): 17 of 24 won, Act 3 cost 2 a fight. What carries (6-what-carries.txt): the keepsakes (Long Legs 4 with, 40 without), then the drafted cards, then Coelacanth; practised cards hardly at all; the kit was worth 40 against the new Carmine.
 - One keepsake on a starter deck in Act 1 (3-keepsakes-act1.txt): Barnacles saved 23 of 25, Loose Spine 18, ten more over 10.
@@ -56,7 +55,6 @@
 - Kit: unfed 1/3 Gulp 1, pigs two 1/2 Gulp 1, first two 1/1 without Gulp, freed and fed deserter 1/2 (value-tables/8-kit.txt).
 
 ## 11:38
-- 2c5814d48 (n7, n8): 6 of 24 bold runs (value-tables/9-bold-runs-3.txt). Next step n9.txt (Act 2 plain without Through on the heavies, Act 3 plain softer, Act 1's Stragglers, Fangs and Shark eased, Carmine 175 + 100): runs in /tmp/bold4-read.txt. The lead: 9 to 14 = send the sha, stop tuning wins, then the same 24 seeds with the strongest player (no --habits) and with Bones and Rise leaning; at 7, 8 or 15 send it all the same.
 - After that: keepsakes in Acts 2 and 3, those under 2, Coelacanth, Bone Worm, Grenadier.
 
 ## 11:55
@@ -72,3 +70,6 @@
 - The lead: 3ed2065d0 is in the first build (pelagic/main adfd14cc4). Bones and Rise leaning are the players' lead's now. Next: plain fights that cost nothing (22, 34, 33%) under 20% with each act's sum and the wins as they are. Then the sha with the held-out seeds' number (fresh5) beside it. The second build (42 cards, collection, a pass heals 4) only when the lead says the branches are merged.
 - value-tools/byturn.ts: health lost by turn of each hunt. On the heavy turns (3 and 5) almost nothing came: the heavy one is stopped whole and the light 2 beside it does nothing against a guard. n11.txt: the light one beside a heavy strike 4 or 5, turn 2 a little harder, 3 to 5% less health, softer frenzy. bold6 = 24 runs on it.
 - Worker queue: strong5, fresh5 (on 5274ef2b9), bold6 (n11). Then /tmp/ks.sh (keepsakes and cards on the new run-decks.json).
+
+## 12:35
+- What the value knows of a card is learned in the second turn of the first hunt that brings kin (middling.ts: the Stragglers): change that turn's strikes and value.test.ts may fail by small margins. Left at L2 L2.

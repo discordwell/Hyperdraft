@@ -7,6 +7,5 @@
 - For shared files (nothing changed): palette.ts has no blue light, no orange, no steel: lights.ts keeps '#76c4f4' (alarm), brick/rust/ember/bone, '#637996' (as blue.ts) as locals.
 - skin/render.ts and art/skin.test.ts do not load at this head: mechanics/fall/say.ts and the pool's keepsake kinds are not on this branch.
 - 3rd round (judge's look): mending alarm_jelly, coffinfish, opah first, then nape of roughy/frilled shark, viperfish fangs, mirrorbelly rim. Before pictures: /tmp/fig-lights/before.png
-- 07:02 all seven rewritten where faulty (scripts m1..m3.py in /tmp/fig-lights, applied, not committed): jelly now a crowned bell about y; coffinfish gulps with an open mouth; opah has a stalk and rays; napes tucked in; gums; narrow mirror rim. Next: look (the machine's one browser slot is often held by a playtest, so render in the background), mend, commit.
 - 07:12 round 3 (m1..m6.py applied): jelly bell, coffinfish gulp, opah stalk, mirrorbelly flanks run into the mirror all look right; checking jelly's flat drawing (groove floor fills a hole), then commit.
 - 07:20 committed the judge's round (all seven keys). Final render of all seven after it: see /tmp/fig-lights/big.png. Nothing open but one thing for shared files: jellies.ts, stings.ts and lights.ts each hold a small 'sheet' and 'plump' helper that belong in sculpt.ts.

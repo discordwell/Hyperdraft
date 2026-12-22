@@ -41,7 +41,6 @@ All commands from yard/.
 - By real pointer events in the browser, Maren's and the hunter's life raised so that it lasts: one play of 9 turns with a mouse, four of 8 or 9 turns with a finger. Every number shown was the one that came; no error, no request.
 - On a phone a card grabbed in the first 0.2 s of a turn, while it still flies in from the pile, can be missed.
 - Simulated players: careless wins 8 of 24 with ink, 0 of 24 without; a fair one 16 of 24 and 13 of 24; about 9 turns a fight.
-- Not checked: a real phone, real frame rate (this machine draws in software).
 
 ## Mend after the stranger's play (07:45)
 Plan, in order:

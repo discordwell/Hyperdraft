@@ -1,6 +1,5 @@
 # join lane: notes (~/wt/engine, pelagic/engine)
 - All five lanes, value, pelagic/main and players/moves are merged. Old ink module, rival, unbuilt and the tests of the old design document are gone.
-- 07:23 SPEED, same random player, same script, events off, both engines in turn on this machine: a turn 0.23-0.31 ms, play/pelagic-b 0.61-0.80 ms (starter and mixed decks). More than twice as fast.
 - 07:20 whole runs by the bot: sim-runs --game pelagic --bot t2 --runs 8 --run misc=1 --run take=-8 --run takeDay=0: 8 of 8 on Regular reach Carmine and win. Without those three weights the sim's own table (another game's) takes no card.
 - Played by hand, seed 11, Hard: fights 1 to 3 (kept in /tmp/play/a.cmds).
 
@@ -36,4 +35,3 @@
 - Text fight by hand, Hard, seed 808, A Curtain of Threads: won turn 6, 8 lost (/tmp/pf.cmds).
 - Bot runs: sim-runs with value's flags (--probes 1 --distinct 1 --max-steps 6000 --policy games/pelagic/players/run-policy.json), /tmp/runs-hard.txt.
 
-10:16 (mend, done) fd37ae5ad: bot Hard dev 0..10 (value's flags) 10 of 10 win, 294 s a run a thread; spendExtra: what rose goes last. plan.test.ts (from the trunk) takes minutes on this machine.
