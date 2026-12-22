@@ -33,7 +33,7 @@ import { Lines, ScenePage } from "./scenes.tsx";
 import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Shop } from "./shop.tsx";
-import { Rest, Reward, Treasure, Unknown } from "./stops.tsx";
+import { Rest, Reward, Treasure, Unknown, isWide } from "./stops.tsx";
 import { Title } from "./title.tsx";
 
 type Props = ViewProps<Shape>;
@@ -291,14 +291,15 @@ const HOLLIS = { x: 1790, y: 385 } as const;
 /** What Old Hollis says of Carmine, whose fight has no reward's page to say it on: under him in the picture, where the window shows him. */
 function HollisSays(props: { readonly box: DesignBox }) {
   const { w, h } = props.box.size;
-  const phone = props.box.form === "phone";
   const s = Math.max(w / frame.w, h / frame.h);
   const x = w / 2 + (HOLLIS.x - frame.w / 2) * s;
   const y = h / 2 + (HOLLIS.y - frame.h / 2) * s;
-  if (x > w) return null;
-  const wide = phone ? 118 : 208;
+  // His head is 130 before his middle: a window that cuts his tail away still shows who speaks.
+  if (x - 50 > w) return null;
+  const small = !isWide(props.box);
+  const wide = small ? 118 : 208;
   return (
-    <div data-region="hollis" data-words="story" className="plate" style={{ position: "absolute", left: Math.min(x - wide / 2, w - wide - 8), top: y, width: wide, padding: phone ? "4px 8px" : "8px 12px", fontSize: phone ? "var(--fs-xs)" : "var(--fs-md)", lineHeight: 1.25, pointerEvents: "none" }}>
+    <div data-region="hollis" data-words="story" className="plate" style={{ position: "absolute", left: Math.min(x - wide / 2, w - wide - 8), top: y, width: wide, padding: small ? "4px 8px" : "8px 12px", fontSize: small ? "var(--fs-xs)" : "var(--fs-md)", lineHeight: 1.25, pointerEvents: "none" }}>
       <span className="display" style={{ fontSize: "var(--fs-xs)", opacity: 0.85 }}>
         {TAKEN.by}:{" "}
       </span>
