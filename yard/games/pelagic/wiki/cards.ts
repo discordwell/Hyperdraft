@@ -83,7 +83,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   cannonball: "Your biggest follower, for no kin can stand in its way. A Sea Cucumber thrown like this can be taken back as big as it was.",
   "squat-lobster": "Moray, which has it strike the turn it joins. With three sources sunk it is 11/11.",
   "humboldt-squid": "Fry for it to sink, from Herring Ball, Barrel Shrimp or Reef Edge. King Crab hits for each of them as well.",
-  "giant-tube-worm": "Boil Up and Spout, which make it 4/7 in one turn. It guards well, and Cannonball throws it with all the power it has.",
+  "giant-tube-worm": "Boil Up and Spout, which make it 4/8 in one turn. It guards well, and Cannonball throws it with all the power it has.",
   "yeti-crab": "Spout and Boil Up, played before it Acts. It then gives 2 mana, which is all that Boil Up cost.",
   "trench-amphipod": "Turns in which you lay several sources. Nodule Field and one more make its power 4, and Carry Stones can make it 8.",
   spout: "Scraps, whose 2 food are just what it burns, so it draws a card. Opah strikes once more for it.",
