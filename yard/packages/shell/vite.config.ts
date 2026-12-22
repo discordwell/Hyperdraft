@@ -115,6 +115,22 @@ function buildCommit(): string | null {
 const COMMIT = buildCommit();
 delete process.env["VITE_YARD_COMMIT"];
 
+/**
+ * React, pixi and three each in a file of its own, named by what is in it, so that a new build of a game sends again only
+ * what changed: on the owner's line, 60 to 90 KB a second, they are three seconds and more of a game's scripts
+ * (2026-12-22). The page's own are asked for at once, side by side (Vite writes a `modulepreload` for each).
+ * `entriesAware`: what only a part fetched later draws with stays with that part (pixi's renderers, one of which a
+ * browser runs), and what is too small for a request of its own goes with its neighbour.
+ */
+const library = (name: string, test: RegExp) => ({ name, test, entriesAware: true, entriesAwareMergeThreshold: 8_000 });
+const LIBRARIES = [
+  library("react", /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/),
+  library("pixi", /[\\/]node_modules[\\/]pixi\.js[\\/]/),
+  library("three", /[\\/]node_modules[\\/]three[\\/]/),
+];
+/** A library's file goes by the library's name alone: Vite's own names say which of the page's scripts ask for it. */
+const plainName = (chunk: { readonly name: string }): string => `assets/${chunk.name.split("~")[0]}-[hash].js`;
+
 export default defineConfig({
   base: "./",
   plugins: [yardGame(game.module), yardPack(game.module, manifest), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname)), react(), buildFile(COMMIT), homeScreen(manifest)],
@@ -129,5 +145,5 @@ export default defineConfig({
   resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
   server: { port: 4318, strictPort: true, fs: { allow: [YARD] } },
   preview: { port: 4318, strictPort: true },
-  build: { outDir: `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000 },
+  build: { outDir: `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, rolldownOptions: { output: { chunkFileNames: plainName, codeSplitting: { groups: LIBRARIES } } } },
 });
