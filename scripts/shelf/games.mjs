@@ -19,7 +19,6 @@ export const RECIPES = {
   pokemon: { pick: 'turn8' },
   draft: { pick: 'pack3' },
   finance: { pick: 'turn8', decks: { deck: 'The Deep End', foe_deck: 'Bull Run' } },
-  kindling: { seed: 7, decks: { deck: 'tent', foe_deck: 'orchard' }, turns: [2, 3, 4, 5], pick: 'turn7' },
   kindling: { seed: 5, decks: { deck: 'tent', foe_deck: 'orchard' }, pick: 'turn4' },
   clankers: { seed: 5, decks: { deck: 'forge', foe_deck: 'mirth' } },
   scp: { seed: 11, decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], unready: '.scp-light:not([data-lit])' },
