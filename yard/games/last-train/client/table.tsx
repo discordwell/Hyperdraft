@@ -358,11 +358,16 @@ function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, work: 
   return [chipOf(hit, i), chipOf({ ...hit, flags: ["car:rear"] }, i)];
 }
 
-/** A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp when intents are hidden. */
+/**
+ * A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp when intents are hidden. A
+ * foe that falls before it acts does none of it, and the core gives its parts as 0: its chips show what the move was
+ * and no number. Regression (a player's look, 2026-12-22): the struck-out move read "0" and "0".
+ */
 export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, hangman = true, town: ReturnType<typeof townWork> = null): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  return { chips: i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== null ? townChips(p, i, town) : [chipOf(p, i, drags, hangman)])), unread: false };
+  const chips = i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== null ? townChips(p, i, town) : [chipOf(p, i, drags, hangman)]));
+  return { chips: i.nothing === "falls" ? chips.map((c) => ({ ...c, n: null, times: 1, tip: `${i.text}. It falls before it can act.` })) : chips, unread: false };
 }
 
 /**

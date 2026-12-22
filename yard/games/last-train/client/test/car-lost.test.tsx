@@ -172,3 +172,14 @@ describe("a hit aimed at a carriage", () => {
     expect(onDaisy.tip).toBe("Snap: 8 damage.");
   });
 });
+
+// Regression (a player's look, 2026-12-22): the struck-out move of a foe about to fall read "0" and "0".
+describe("the move of a foe that falls before it can act", () => {
+  it("shows what it was with no number, and says its words", async () => {
+    const { intentOf } = await import("../table.tsx");
+    const parts = [{ part: "hit", how: "flame", hits: 0, perHit: 0, byThen: [] }, { part: "status", status: "grit", stacks: 0, on: "self" }];
+    const chips = intentOf({ name: "Splash", text: "Splash: 13 damage and gains 1 Strength", nothing: "falls", parts } as never, false)!.chips;
+    expect(chips.map((c) => [c.glyph, c.n])).toEqual([["hit", null], ["grit", null]]);
+    for (const c of chips) expect(c.tip).toBe("Splash: 13 damage and gains 1 Strength. It falls before it can act.");
+  });
+});
