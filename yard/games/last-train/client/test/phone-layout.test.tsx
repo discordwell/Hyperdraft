@@ -24,7 +24,7 @@ import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel } from "../table.tsx";
-import { LEVER_K, PLACE, PLATE_FULL_H, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, plateGrows, sheetHolds, stageHigh } from "../phone/fight.tsx";
+import { LEVER_K, PLACE, PLATE_FULL_H, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, plateOver, sheetHolds, stageHigh } from "../phone/fight.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { mapGeometry } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
@@ -223,8 +223,8 @@ describe("a foe's plate on a phone with its second line up", () => {
       for (const { name, input } of fights()) {
         const l = phoneTrainLayout(box(size), input, aspectOf);
         for (const f of l.foes) {
-          const foot = plateGrows(f.plate, l.phone.band).transform === undefined ? f.plate.y + PLATE_FULL_H : f.plate.y + f.plate.h;
-          if (foot > l.phone.band.y) faults.push(`${size.w}x${size.h} ${name}: ${f.id}`);
+          expect(plateOver(f.plate, l.phone.band, f.plate.h)).toEqual(f.plate);
+          if (plateOver(f.plate, l.phone.band, PLATE_FULL_H).y + PLATE_FULL_H > l.phone.band.y) faults.push(`${size.w}x${size.h} ${name}: ${f.id}`);
         }
       }
     expect(faults.slice(0, 20)).toEqual([]);
