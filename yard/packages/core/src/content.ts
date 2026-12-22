@@ -17,7 +17,11 @@ export type Difficulty = "regular" | "hard";
 // Cards (rules 1-11)
 
 /** Rules 6-8. Drink is an operation (DrinkOp), not a keyword, because its place in the text matters. */
-export type Keyword = "exhaust" | "both" | "pocket";
+/**
+ * `fleeting`: the card lives only in the hand. When the turn ends, or anything would move it to a pile, it leaves the
+ * run; one played or Exhausted is Exhausted. `unplayable`: it takes a place in the hand and cannot be played.
+ */
+export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable";
 
 export type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
 export type Archetype = "bruiser" | "legwork" | "grifter" | "fixer" | "scholar" | "bridge" | "neutral" | "drink" | "starter";
@@ -897,6 +901,13 @@ export type FenceDef = {
    * sells at a hard fight's odds, its mechanic synthesis 2.11).
    */
   readonly odds?: "normal" | "elite";
+  /**
+   * The first shelf is traded for and never sold: a card of the deck pays for one there of its own rarity, and the card
+   * comes at the tier of the one given, so work put into a card goes with it. A starting card is worth less than a common:
+   * it pays for one with `starter` in money on top (run/fence.ts `tradeWorth`). Such a shelf has no price, so none of it
+   * is at half price or a tier up. Absent: the first shelf is sold for money. (delve, 2026-12-22; BRIEF 5.103)
+   */
+  readonly trade?: { readonly starter: number };
 };
 
 /** What passing a card pays (`Economy.passPays`): health, never past the most she can have, and money. */

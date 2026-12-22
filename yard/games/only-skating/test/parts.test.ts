@@ -458,7 +458,7 @@ describe("the parts at work", () => {
     expect(text(next)).not.toBe(before);
   });
 
-  it("Hat on the Ground: a fight pays no coin of its own, and the winning landing a coin for every 4 it had to spare", () => {
+  it("Hat on the Ground: a fight pays no coin of its own, and the winning landing a coin for every 2 it had to spare", () => {
     const won = (parts: readonly PartKey[]): readonly [GameState, readonly (readonly [string, number])[], number] => {
       let s = edit(game, at(parts, ["ollie", "ollie"], { gold: 0 }), (es) => {
         es.enc.enemies.splice(1);
@@ -471,7 +471,7 @@ describe("the parts at work", () => {
       return [r.state, seen(r.events), deals];
     };
     const [hat, fired, deals] = won(["hat_on_the_ground"]);
-    const coin = Math.floor((deals - 1) / 4);
+    const coin = Math.floor((deals - 1) / 2);
     expect(coin).toBeGreaterThan(0);
     expect(fired).toContainEqual(["hat_on_the_ground", coin]);
     expect(hat.run.gold).toBe(coin);

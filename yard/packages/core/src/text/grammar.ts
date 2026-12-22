@@ -167,8 +167,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     case "differentStatusesOn":
       return `different status on ${c.target.sel === "player" ? "you" : unitPhrase(tc, c.target)}`;
     case "statusStacks": {
-      const name = gameStatusName(tc.game, c.status);
-      return c.target.sel === "player" ? `${name} you have` : c.target.sel === "subject" ? `${name} on it` : `${name} on the target`;
+      const name = `${c.every === undefined ? "" : `${c.every} `}${gameStatusName(tc.game, c.status)}`;
+      return c.target.sel === "player" ? `${name} you have` : c.target.sel === "self" ? `${name} it has` : c.target.sel === "subject" ? `${name} on it` : `${name} on the target`;
     }
     case "filledSteps":
       return "filled step";
@@ -210,6 +210,9 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return "point of your spend limit";
     case "block":
       return `${blockWord(wordsOf(tc.game))} you have`;
+    // A module that keeps a count words the cards that read it (Mechanic.cardText); this is the count's bare name.
+    case "mech":
+      return c.of;
   }
 }
 
@@ -226,7 +229,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return `the number of different statuses on ${c.target.sel === "player" ? "you" : unitPhrase(tc, c.target)}`;
     case "statusStacks": {
       const name = gameStatusName(tc.game, c.status);
-      return c.target.sel === "player" ? `your ${name}` : c.target.sel === "subject" ? `its ${name}` : `the target's ${name}`;
+      const whose = c.target.sel === "player" ? `your ${name}` : c.target.sel === "subject" || c.target.sel === "self" ? `its ${name}` : `the target's ${name}`;
+      return c.every === undefined ? whose : `1 for each ${c.every} of ${whose}`;
     }
     case "filledSteps":
       return "the number of filled steps";
@@ -268,6 +272,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return "your spend limit";
     case "block":
       return `your ${blockWord(wordsOf(tc.game))}`;
+    case "mech":
+      return c.of;
   }
 }
 
@@ -293,6 +299,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if you have ${n} ${less} energy`;
     case "block":
       return `if you have ${n} ${less} ${blockWord(wordsOf(tc.game))}`;
+    case "mech":
+      return `if ${c.of} is ${n} ${less}`;
     case "playedThisTurn":
       // V2's drink filter (2026-12-03, Breath Mints): "if you played no Drink card this turn".
       if (c.only === "drink") return !atLeast && n === 0 ? "if you played no Drink card this turn" : `if you played ${n} ${more} Drink cards this turn`;
@@ -300,7 +308,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "statusStacks": {
       const name = gameStatusName(tc.game, c.status);
       if (c.target.sel === "player") return `if you have ${n} ${more} ${name}`;
-      return `if ${c.target.sel === "subject" ? "it" : "the target"} has ${n} ${more} ${name}`;
+      return `if ${c.target.sel === "subject" || c.target.sel === "self" ? "it" : "the target"} has ${n} ${more} ${name}`;
     }
     case "enemies":
       return `if ${n} ${more} enemies are on the board`;

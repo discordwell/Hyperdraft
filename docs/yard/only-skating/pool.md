@@ -298,7 +298,7 @@ A part that only does something beside something else you have is not offered to
 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
-| **Hat on the Ground** | rare | Fights pay no coin. The landing that wins one pays 1 coin for every 4 it had to spare. | the shop's list | Showing off is the wage. |  |
+| **Hat on the Ground** | rare | Fights pay no coin. The landing that wins one pays 1 coin for every 2 it had to spare. | the shop's list | Showing off is the wage. |  |
 | **Unbending Plate** | rare | At the start of your turn you lose only half your Block. | the Unbending Captain's own | A wall that lasts. |  |
 | **Bolt Cutters** | uncommon | On the map, you can go to any stop on the next row. | dealt anywhere | Every shop and every hard fight is in reach. |  |
 | **All-Nighter** | uncommon | At a Rest you fix two cards. You can't sleep there any more. | dealt anywhere | Health is not coming back, so be better. |  |
@@ -459,7 +459,7 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 - **Best Trick Medal** goes by points as they stand, and never picks a copy card or the card that asks. It holds for every card that says "the trick before it", and the card then says "the biggest trick in the line".
 - **Twin Tail**'s second go counts as a trick, so the next third trick is two away.
 - **Notched Deck** adds its point once a landing, to that very card and not to its copies, and the card's face says the new number. A card that is yours for one fight takes none.
-- **Hat on the Ground** pays as the last foe falls, and the page shows the coin then. The Undercity's double pay is fights' pay too, so it goes.
+- **Hat on the Ground** pays as the last foe falls, and the page shows the coin then. The Undercity's double pay is fights' pay too, so it goes. At 1 coin for every 4 it paid about 9 coin in two fights of three, less than the pay it takes away. At 1 for every 2 it pays 28 to 41 in more than four fights of five.
 - **Unbending Plate** rounds up, so 1 Block stays 1.
 - **Bolt Cutters** draws a path to every stop of the next row, and keeps the ones you have walked.
 - **All-Nighter**: with nothing to choose, a Rest opens on the cards to fix.

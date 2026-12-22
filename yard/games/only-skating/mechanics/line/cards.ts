@@ -211,7 +211,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   grudge: { name: "Grudge", rarity: "uncommon", kind: "hands", style: true, cost: same(1), fx: [[when("gripSpent", does("points", 20))], [when("gripSpent", does("points", 8, "hands"))]] },
   // Flip: many tricks a turn, the last one again.
   sticky_feet: { name: "Sticky Feet", rarity: "common", kind: "flip", cost: same(0), points: same(3), symbols: sym({ flip: 1 }), fx: [[when("land", does("top"))], [when("land", does("hand"))]] },
-  quick_feet: { name: "Quick Feet", rarity: "common", kind: "flip", style: true, cost: less(1), fx: same([when("third", does("draw", 2), does("energy"))]) },
+  quick_feet: { name: "Quick Feet", rarity: "common", kind: "flip", style: true, cost: less(1), fx: same([{ ...when("third", does("draw", 2), does("energy")), if: "early" }]) },
   flip_out: { name: "Flip Out", rarity: "uncommon", kind: "flip", cost: same(0), points: same(0), symbols: sym({ flip: 1 }), fx: [[when("play", does("points", 3, "tricksThisTurn"))], [when("play", does("points", 3, "tricksInLine"))]] },
   switch_up: { name: "Switch Up", rarity: "common", kind: "flip", cost: less(1), points: same(5), symbols: sym({ flip: 1 }), fx: same([when("play", does("redeal"))]) },
   clean_catch: { name: "Clean Catch", rarity: "uncommon", kind: "flip", style: true, cost: less(1), fx: same([when("while", does("flipTimes", 1))]) },

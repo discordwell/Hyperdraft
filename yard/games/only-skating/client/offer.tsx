@@ -172,11 +172,11 @@ function GodsSay(props: { readonly line: string }) {
   );
 }
 
-/** The gods' answer alone in the offer's band once it is closed: a gift taken, or the offer walked past. */
+/** The gods' answer alone in the middle of the offer's band, clear of the picture over it, once it is closed: a gift taken, or the offer walked past. */
 export function GodsAnswer(props: { readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly line: string }) {
   const r = props.rect;
   return (
-    <div data-region="offer" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, display: "flex", flexDirection: "column", justifyContent: "flex-start" }}>
+    <div data-region="offer" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, display: "flex", flexDirection: "column", justifyContent: "center" }}>
       <GodsSay line={props.line} />
     </div>
   );
@@ -300,9 +300,9 @@ function Price(props: { readonly price: DebtPrice; readonly deck: OfferProps["de
   );
 }
 
-/** A price's symbols, and the room the feats take, so the Bailiffs of the two lines stand one under the other: beside a
- * tile's picture, and in a narrow place. */
-const PRICE = { wide: { px: 17, ways: 158, gap: 8 }, narrow: { px: 16, ways: 150, gap: 5 } } as const;
+/** A price's symbols, and the least room the feats take: beside a tile's picture, so that the Bailiffs of its two lines
+ * stand one under the other; a narrow place has one line, and the feats take what they need. */
+const PRICE = { wide: { px: 17, ways: 158, gap: 8 }, narrow: { px: 16, ways: 0, gap: 5 } } as const;
 /** The most symbols a feat is drawn with one by one; a longer one is drawn as each kind's symbol and its count. */
 const DRAWN_MOST = 8;
 
@@ -310,15 +310,15 @@ function PriceLine(props: { readonly label: string; readonly at: PriceIn; readon
   const { ways, bailiff } = props.at;
   const at = props.wide ? PRICE.wide : PRICE.narrow;
   return (
-    <span data-price-act={props.at.act} className="row" style={{ gap: at.gap, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1 }}>
+    <span data-price-act={props.at.act} className="row" style={{ gap: at.gap, alignItems: "center", flexWrap: props.wide ? "nowrap" : "wrap", whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1 }}>
       <span className="display" style={{ minWidth: 42, color: GODS_SAY_INK }}>
         {props.label}
       </span>
-      <span className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", minWidth: at.ways }}>
+      <span className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", flexShrink: 0, minWidth: at.ways }}>
         {ways.map((w, i) => (
           <span key={w.feat} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap" }}>
             {i > 0 && <span>or</span>}
-            <WayDrawn way={w} god={props.god} deck={props.deck} px={at.px} />
+            <WayDrawn way={w} god={props.god} deck={props.deck} px={at.px} wide={props.wide} />
           </span>
         ))}
       </span>
@@ -336,9 +336,10 @@ function PriceLine(props: { readonly label: string; readonly at: PriceIn; readon
 
 /**
  * A feat in the kinds' own symbols: bright where her deck holds that many tricks of the kind, an outline's shade where
- * it does not, and struck through once the gods have seen it.
+ * it does not, and struck through once the gods have seen it. In a narrow place a kind she has enough of is its number
+ * alone, so four kinds and the Bailiff stand in one line.
  */
-function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly px: number }) {
+function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly px: number; readonly wide: boolean }) {
   const { way, god, deck, px } = props;
   const order = [god, ...KINDS.filter((k) => k !== god)].filter((k) => way.needs[k] > 0);
   const others = KINDS.filter((k) => k !== god && deck[k] > 0).length;
@@ -351,7 +352,7 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
             <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
               <Glyph name={kindGlyph(k)} size={px} />
               <span>
-                {Math.min(deck[k], way.needs[k])}/{way.needs[k]}
+                {props.wide || deck[k] < way.needs[k] ? `${Math.min(deck[k], way.needs[k])}/${way.needs[k]}` : way.needs[k]}
               </span>
             </span>
           ))

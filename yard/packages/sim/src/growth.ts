@@ -14,14 +14,14 @@ import { join } from "node:path";
 import type { Difficulty } from "@yard/core";
 
 /** The kinds of action between fights that grow a run, and the skip. Keyed by the action key's first word. */
-export const GROWTH_KINDS = { takeCard: "taken", skipCard: "skipped", buyCard: "bought", removeCard: "removed", upgrade: "upgraded", mech: "hub", takeRelic: "relics", buyRelic: "relics" } as const;
+export const GROWTH_KINDS = { takeCard: "taken", skipCard: "skipped", buyCard: "bought", tradeCard: "traded", removeCard: "removed", upgrade: "upgraded", mech: "hub", takeRelic: "relics", buyRelic: "relics" } as const;
 
 export type GrowthKind = (typeof GROWTH_KINDS)[keyof typeof GROWTH_KINDS];
 
 /** A run's (or a mean run's) acts of growth by kind. */
 export type GrowthUse = Readonly<Record<GrowthKind, number>>;
 
-export const NO_GROWTH: GrowthUse = { taken: 0, skipped: 0, bought: 0, removed: 0, upgraded: 0, hub: 0, relics: 0 };
+export const NO_GROWTH: GrowthUse = { taken: 0, skipped: 0, bought: 0, traded: 0, removed: 0, upgraded: 0, hub: 0, relics: 0 };
 
 /** A run's acts of growth, from the keys of the actions it took ("takeCard:x", "mech:course:raise:7", "upgrade:3"). */
 export function runGrowthOf(keys: Iterable<string>): GrowthUse {
@@ -34,7 +34,7 @@ export function runGrowthOf(keys: Iterable<string>): GrowthUse {
 }
 
 /** The acts that grow the run: everything but the skip. */
-export const growthActs = (u: GrowthUse): number => u.taken + u.bought + u.removed + u.upgraded + u.hub + u.relics;
+export const growthActs = (u: GrowthUse): number => u.taken + u.bought + u.traded + u.removed + u.upgraded + u.hub + u.relics;
 
 /** One run as the reading takes it. */
 export type GrowthRun = { readonly result: string; readonly growth: GrowthUse };
@@ -73,7 +73,7 @@ export type GrowthRead = {
 export function growthSide(who: string, runs: readonly GrowthRun[]): GrowthSide {
   const n = runs.length;
   const won = runs.filter((r) => r.result === "won").length;
-  const use = Object.fromEntries(Object.keys(NO_GROWTH).map((k) => [k, n === 0 ? 0 : runs.reduce((a, r) => a + r.growth[k as GrowthKind], 0) / n])) as Record<GrowthKind, number>;
+  const use = Object.fromEntries(Object.keys(NO_GROWTH).map((k) => [k, n === 0 ? 0 : runs.reduce((a, r) => a + (r.growth[k as GrowthKind] ?? 0), 0) / n])) as Record<GrowthKind, number>;
   return { who, runs: n, won, rate: n === 0 ? 0 : won / n, use, acts: growthActs(use) };
 }
 

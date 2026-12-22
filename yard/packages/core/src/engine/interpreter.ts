@@ -23,6 +23,7 @@ import type { Amount, Condition, Count, Effect, Op, Sel } from "../ops.ts";
 import type { EncSim } from "../rules.ts";
 import type { Choice, EffectCtx, Frame } from "../state.ts";
 import type { GameEvent, UnitRef } from "../events.ts";
+import { idiv } from "../math.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import { finishCardPlay } from "./encounter.ts";
@@ -34,6 +35,7 @@ import { effectiveSymbols } from "./triggers.ts";
 import { opsIn, progressSteps, windowsLit } from "../query.ts";
 import { caseDef, defOf, faceOf, touchable } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
+import { mechCount } from "../mechanic.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
 export function runEffect(es: EncSim, effect: Effect, ctx: EffectCtx, done: Frame["done"]): void {
@@ -163,7 +165,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     }
     case "statusStacks": {
       const unit = selectUnits(es, c.target, ctx)[0];
-      return unit === undefined ? 0 : (statusesOf(es, unit)[c.status] ?? 0);
+      return unit === undefined ? 0 : idiv(statusesOf(es, unit)[c.status] ?? 0, c.every ?? 1);
     }
     case "filledSteps":
       return progressSteps(enc.progress).filter((s) => s.filled).length;
@@ -209,6 +211,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return spendLimit(es);
     case "block":
       return enc.player.block;
+    case "mech":
+      return mechCount(es, c.id, c.of, ctx);
   }
 }
 
