@@ -23,17 +23,17 @@ from src.engine import clankers_core as C
 @dataclass(frozen=True)
 class Weights:
     power: float = 1.0
-    body: float = 0.5
+    body: float = 0.35
     both: float = 0.035  # power times body: a robot that is big in both lasts and hits
     robot: float = 0.8
-    mount: float = 0.25  # a free one
+    mount: float = 0.6  # a free one
     rooted: float = 0.45  # what power is worth on a robot that cannot attack
     shut: float = 0.25  # what power is worth on a robot that is held
     life: float = 15.0
     machine: float = 2.0  # by its price
-    yard: float = 0.22  # a part in it, to the side that picks first
+    yard: float = 0.45  # a part in it, to the side that picks first
     card: float = 0.25  # each in hand
-    ready: float = 0.35  # power that can still attack this turn
+    ready: float = 0.7  # power that can still attack this turn
     danger: float = 2.0  # life the other side could take beyond what it shows
 
 
@@ -49,8 +49,6 @@ class Level:
     after: int
     reply: bool
     seconds: float = 3.0  # at the table, where a person waits
-    tries: int = 0  # how often each of its best ideas is played on to the end by the quickest player
-    ideas: int = 5
 
 
 QUICKEST = Level(beam=1, depth=6, ends=1, attacks=1, after=1, reply=False)
@@ -58,9 +56,8 @@ REGULAR = Level(beam=3, depth=5, ends=3, attacks=1, after=1, reply=False, second
 QUICK = Level(beam=6, depth=7, ends=8, attacks=2, after=2, reply=True)
 HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True)
 
-TRIED = replace(HARD, tries=12)
-
 WON = 1e6
+EVEN = 22.0  # a lead in ``worth`` that wins about three times in four
 _WEAPONLIKE = {}
 
 
@@ -128,6 +125,12 @@ def worth(s: C.State, me: int, w: Weights) -> float:
 
 
 # ---------------------------------------------------------------- one attack
+def _like(r: C.Robot) -> tuple:
+    """Two robots with the same one fight alike."""
+    return (r.card.name, r.dmg, r.plus, r.extra, r.turn, r.hits, r.ready, r.used,
+            tuple((p.card.name, p.dmg, p.plus, p.extra) for p in r.parts))
+
+
 class Lanes:
     """Every attacker of the active seat against every blocker, fought out alone. ``cost[a][b]`` is what the pair
     does to the attacker's side beside the workshops; ``left[a][b]`` what gets through."""
@@ -141,11 +144,17 @@ class Lanes:
         self.life = s.seats[d].life
         self.table: dict[str, dict[Optional[str], tuple[float, int]]] = {}
         base = self._robots(s)
+        self.like = {r.id: _like(r) for _, r in C.robots(s)}
+        known: dict[tuple, tuple[float, int]] = {}  # a crowd of Tinkerlings is fought once
         for x in attackers:
             row: dict[Optional[str], tuple[float, int]] = {}
             at = C.find(s, x)[1]
             for b in [None, *self.blockers]:
                 if b is not None and not C.can_block(s, d, C.find(s, b)[1], at):
+                    continue
+                pair = (self.like[x], self.like.get(b))
+                if pair in known:
+                    row[b] = known[pair]
                     continue
                 t = C.clone(s)
                 t.sent, t.blocks, t.phase = [x], {}, "main"
@@ -154,10 +163,8 @@ class Lanes:
                     if b is not None:
                         t.blocks = {x: b}
                     C.hold(t)
-                if t.phase == "over":
-                    row[b] = (0.0, 999)
-                    continue
-                row[b] = (self._robots(t) - base, s.seats[d].life - t.seats[d].life)
+                known[pair] = row[b] = (0.0, 999) if t.phase == "over" else (
+                    self._robots(t) - base, s.seats[d].life - t.seats[d].life)
             self.table[x] = row
 
     def _robots(self, s: C.State) -> float:
@@ -265,8 +272,12 @@ def attacks(s: C.State, w: Weights, most: int, guard: float) -> list[tuple[float
     for start in ([], can):
         now, best = list(start), score(start)
         while True:
-            step = None
+            step, tried = None, set()
             for x in can:
+                kind = (lanes.like[x], x in now)
+                if kind in tried:
+                    continue
+                tried.add(kind)
                 new = [y for y in now if y != x] if x in now else now + [x]
                 n = score(new)
                 if n > best + 1e-9:
@@ -338,7 +349,7 @@ class Bot:
             self.plan = []
         world = self._dealt(s)
         found = self._plans(world)
-        self.plan = self._tried(s, [moves for _, moves in found]) if found else [" ".join(C.moves(world)[0])]
+        self.plan = found[0][1] if found else [" ".join(C.moves(world)[0])]
         m = parse(self.plan.pop(0))
         return m if m in legal else legal[-1]
 
@@ -348,45 +359,23 @@ class Bot:
             deal_hidden(world, self.me, self.rng)
         return world
 
-    def _tried(self, s: C.State, ideas: list[list[str]]) -> list[str]:
-        """Of a few ideas, best first, the one that wins most often when the match is played on after it, every idea
-        on the same deals. A win late counts a little less, so that it ends a match it has won."""
-        lv, some = self.level, []
-        for moves in ideas:
-            if moves not in some:
-                some.append(moves)
-        some = some[:lv.ideas]
-        if not lv.tries or len(some) < 2:
-            return some[0]
-        if self.clock is not None:
-            self._until = self.clock() + 0.4 * lv.seconds
-        won = [0.02 * (len(some) - k) for k in range(len(some))]  # the first idea needs beating
-        left = list(range(len(some)))
-        for n in range(1, lv.tries + 1):
-            world, seed = self._dealt(s), self.rng.random()
-            for k in left:
-                t = C.clone(world)
-                for m in map(parse, some[k]):
-                    if t.phase == "over" or C.to_move(t)[0] != self.me or m not in C.moves(t):
-                        break
-                    C.do(t, m)
-                winner = play_on(t, random.Random(seed))
-                won[k] += 0.5 if winner is None else (winner == self.me) * (1 - 0.004 * (t.turn - s.turn))
-            if n % 4 == 0:
-                best = max(won[k] for k in left)
-                left = [k for k in left if won[k] > best - 0.9 * math.sqrt(n)]
-            if len(left) == 1 or self._late():
-                break
-        return some[max(left, key=lambda k: won[k])]
-
     def _opening(self, s: C.State) -> C.Move:
         """Keep what the first three turns can pay for, and two dearer cards at most."""
-        cards = sorted(C.in_hand(s, self.me), key=lambda x: x[1].cost)
+        twins = _twins(s, self.me)  # of two alike the first goes
+        cards = sorted((x for x in C.in_hand(s, self.me) if x[0] not in twins), key=lambda x: x[1].cost)
         early = [c for _, c in cards if c.cost <= 3]
         robots = sum(c.kind == C.CHASSIS for c in early)
         dear = [x for x, c in cards if c.cost > 3]
         back = dear[2:] if robots else [x for x, c in cards if c.kind != C.CHASSIS or c.cost > 3][1:]
-        return ("back under", back[-1]) if back else ("keep",)
+        if not back:
+            return ("keep",)
+        name = s.names[back[-1]].name
+        return "back under", next(x for x, c in cards if c.name == name)  # of cards alike the port lists the first
+
+    @staticmethod
+    def _orders(now: list[str], sent: list[str]) -> list[str]:
+        """The moves from the robots already sent to the ones that attack."""
+        return [f"back {x}" for x in now if x not in sent] + [f"send {x}" for x in sent if x not in now] + (["fight"] if sent else [])
 
     # ------------------------------------------------------------ blocks
     def _block(self, s: C.State) -> C.Move:
@@ -398,7 +387,7 @@ class Bot:
             options = [lanes.answer(list(s.sent))[1], {}]
             for each in (0.3, 0.6, 1.2, 2.5, 60.0):
                 options.append(lanes._assign(list(s.sent), each))
-            scored = []
+            best = None
             for blocks in options:
                 u = C.clone(s)
                 u.blocks = dict(blocks)
@@ -406,9 +395,9 @@ class Bot:
                 n = worth(u, self.me, self.w)
                 if u.phase != "over" and self.level.reply:
                     n += 0.5 * self._mine_next(u)
-                scored.append((n, [f"block {b} {x}" for x, b in blocks.items()] + ["hold"]))
-            scored.sort(key=lambda x: -x[0])
-            self.plan = self._tried(s, [moves for _, moves in scored])
+                if best is None or n > best[0]:
+                    best = (n, blocks)
+            self.plan = [f"block {b} {x}" for x, b in best[1].items()]
         while self.plan:
             m = parse(self.plan.pop(0))
             if m in C.moves(s):
@@ -483,7 +472,7 @@ class Bot:
             lines = self._beam(root, lv.beam, lv.depth)
         lines.sort(key=lambda x: -x.score)
         if self.clock is not None:
-            self._until = now + lv.seconds * (0.6 if lv.tries else 1.0)
+            self._until = now + lv.seconds
         found: list[tuple[float, list[str]]] = []
         some = lines[:lv.ends]
         if not root.asks and all(x.moves for x in some):  # attack first and spend it all afterwards
@@ -502,8 +491,10 @@ class Bot:
                 t = C.clone(s)
                 if sent:
                     _attack(t, sent, blocks)
+                else:
+                    t.sent = []
                 n, rest = self._finish(t)
-                moves = list(line.moves) + [f"send {x}" for x in sent] + (["fight"] if sent else rest + ["end"])
+                moves = list(line.moves) + self._orders(s.sent, sent) + ([] if sent else rest + ["end"])
                 found.append((n - 0.01 * len(moves), moves))
         return sorted(found, key=lambda x: -x[0])
 
@@ -580,13 +571,16 @@ def _twins(s: C.State, i: int) -> set[str]:
     return out
 
 
-def play_on(s: C.State, rng: random.Random, level: Level = QUICKEST) -> Optional[int]:
-    """Play a dealt position to its end with a quick player on both sides, and say who won. ``s`` is used up."""
+def play_on(s: C.State, me: int, rng: random.Random, turns: int = 99, level: Level = QUICKEST) -> float:
+    """Play a dealt position on with a quick player on both sides: 1.0 if ``me`` wins, 0.0 if not, 0.5 for a draw, and
+    after ``turns`` more turns the chance the position gives. ``s`` is used up."""
     bots = [Bot(seat, level, rng, sees=True) for seat in SEATS]
-    s.log = None
-    while (who := C.to_move(s)) is not None:
+    s.log, last = None, s.turn + turns
+    while (who := C.to_move(s)) is not None and s.turn <= last:
         C.do(s, bots[who[0]].move(s))
-    return s.winner
+    if s.phase != "over":
+        return 1 / (1 + math.exp(-worth(s, me, Weights()) / EVEN))
+    return 0.5 if s.winner is None else float(s.winner == me)
 
 
 def make(level: Level, **weights: float) -> Callable[[str, random.Random], Bot]:

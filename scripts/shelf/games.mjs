@@ -2,7 +2,8 @@
  * rule: a roguelike in the fullest of its own fights, a card game on your turn with the most on the board.
  *   pick: which candidate (its name, as --look prints it); window: the size of the browser window;
  *   trim: how much of a frame of the page's own to leave out on each side;
- *   seed, turns, level, decks: for a card game, the match to play and the turns to look at. */
+ *   seed, turns, level, decks: for a card game, the match to play and the turns to look at (SEED=11 before the command
+ *   tries another deal); unready: what stands in its board only until it is all drawn. */
 export const RECIPES = {
   // Early fights: a picture gives away no later boss.
   'four-dollars': { pick: 'v2-elite' },
@@ -12,6 +13,8 @@ export const RECIPES = {
   'last-train': { pick: 'fight-three-places' },
   pelagic: { pick: 'compose-fight-blue' },
   'only-skating': { pick: 'fight-land-light' },
-  hearthstone: { pick: 'turn4-played' },
-  cats: { pick: 'turn3', window: { width: 1180, height: 738 } },
+  hearthstone: { pick: 'turn4-played', unready: '.hs-glass:not([data-ready])' },
+  cats: { pick: 'turn8' },
+  pokemon: { pick: 'turn8' },
+  draft: { pick: 'pack3' },
 };

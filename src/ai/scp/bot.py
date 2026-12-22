@@ -26,7 +26,7 @@ class Budget:
     seconds: float = 1.5  # at the table no move takes longer
 
 
-LEVELS = {"regular": Budget(40, 1, .12), "hard": Budget(700, 3)}
+LEVELS = {"regular": Budget(40, 1, .12), "hard": Budget(700, 2)}
 MOST_STEPS = 220
 
 
@@ -68,10 +68,14 @@ def choices(s: Site) -> list[tuple]:
 
 
 def play_on(s: Site, r: random.Random, until: int) -> float:
-    """The guards' chance after the quick player has played both sides up to the start of turn ``until``."""
-    pick = quick.pick
-    for _ in range(MOST_STEPS):
-        if s.over is not None or s.turn >= until and s.run is None and not s.asks:
+    """The guards' chance after the quick player has played both sides up to the start of turn ``until``. A win soon is
+    worth a little more than the same win later, or a bot with the match in hand would put it off for ever."""
+    pick, start = quick.pick, s.turn
+    for step in range(MOST_STEPS):
+        if s.over is not None:
+            late = min(.1, .01 * (s.turn - start) + .001 * step)
+            return 1 - late if s.over[0] == GUARDS else late
+        if s.turn >= until and s.run is None and not s.asks:
             break
         s.do(pick(s, r))
     return value.guards_chance(s)

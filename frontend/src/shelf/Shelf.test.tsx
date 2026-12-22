@@ -2,12 +2,10 @@ import { act, configure, fireEvent, render, screen, waitFor, within } from '@tes
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
-import { DRAFT_GAMES } from '../draft';
 import { SHELF_URL } from '../roguelike/games';
-import { hasModule } from '../table/module';
-import { CARD_GAMES } from './cards';
-import { isOldGame } from './openMatch';
-import { CardShelfPage, halves, ShelfPage } from './Shelf';
+import DoorPage from '../table/Door';
+import { CARD_GAMES, sorted } from './cards';
+import { CardShelfPage, halves, OlderBoardsPage, ShelfPage } from './Shelf';
 
 const NOIR = { id: 'four-dollars', title: 'Harrow, 1931', hook: 'You’re a private eye.', cover: 'cover.webp', difficulties: ['regular', 'hard'], wiki: true };
 const DELVE = { ...NOIR, id: 'delve', title: 'Delve!', hook: 'You built a house but *somebody* blew it up.', cover: null, wiki: false };
@@ -15,7 +13,7 @@ const FORMAT = { key: 'yard.noir.save', v: 1, schema: 9, contentHash: 'this-buil
 const run = (screenName: string) => ({ run: { day: 3 }, screen: { screen: screenName } });
 const save = (state: object, more = {}) => JSON.stringify({ v: 1, schema: 9, contentHash: 'this-build', state, ...more });
 
-configure({ asyncUtilTimeout: 10_000 }); // the old games' half is loaded when Play is pressed, slowly on a busy machine
+configure({ asyncUtilTimeout: 4_000 }); // the old doors are loaded when they open, slowly on a busy machine
 
 /** What answers each address: a body, a status, a refusal ("down"), nothing ever ("silent"), or a promise of one of them.
  * An address not here answers 404. */
@@ -48,7 +46,7 @@ describe('the shelf', () => {
   it('has the roguelikes first, in the order the site lists them, then the card games under the link to them', async () => {
     open();
     await screen.findByTestId('shelf-delve');
-    expect(screen.getAllByRole('article').map((a) => a.dataset.testid)).toEqual(['four-dollars', 'delve', ...CARD_GAMES.map((g) => g.id)].map((id) => `shelf-${id}`));
+    expect(screen.getAllByRole('article').map((a) => a.dataset.testid)).toEqual(['four-dollars', 'delve', ...sorted().boxes.map((g) => g.id)].map((id) => `shelf-${id}`));
     expect(box('four-dollars').getByRole('link', { name: 'Play Harrow, 1931' }).getAttribute('href')).toBe('/roguelike/four-dollars/');
     expect(screen.getByRole('link', { name: 'Traditional deckbuilders' }).getAttribute('href')).toBe('/draft');
     // A game with no wiki had a link to one that answered 404 (2026-12-08).
@@ -56,11 +54,11 @@ describe('the shelf', () => {
     expect(box('delve').queryByRole('link', { name: 'Delve! wiki' })).toBeNull();
   });
 
-  it('stands with every card game when nothing on the server answers', async () => {
+  it('stands with every card game that has a board when nothing on the server answers', async () => {
     served = { [SHELF_URL]: 'down', '/api/table/games': 'down' };
     open();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.getAllByRole('article')).toHaveLength(CARD_GAMES.length);
+    expect(screen.getAllByRole('article')).toHaveLength(sorted().boxes.length);
   });
 
   it('fills whole rows whatever the number of roguelikes', () => {
@@ -116,7 +114,7 @@ describe('the shelf', () => {
     await screen.findByTestId('shelf-delve');
     expect(container.querySelectorAll('img')).toHaveLength(2);
     act(() => near.forEach((seen) => seen([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)));
-    expect(container.querySelectorAll('img').length).toBeGreaterThan(CARD_GAMES.length);
+    expect(container.querySelectorAll('img').length).toBeGreaterThanOrEqual(2 + sorted().boxes.length);
   });
 
   // The link stands after every roguelike, so a visitor presses it far down the page; the next page opened as far down.
@@ -132,27 +130,26 @@ describe('the shelf', () => {
 });
 
 describe('a card game on the shelf', () => {
-  /** A game still dealt by the old route, with no deck list to ask for; none is left when the last board is here. */
-  const OLD = CARD_GAMES.find((g) => !hasModule(g.id) && isOldGame(g.id) && DRAFT_GAMES[g.id].decks.kind !== 'served');
-  const HEARTHSTONE = { id: 'hearthstone', name: 'Hearthstone', decks: [], first: { you: 'a', foe: 'b' }, levels: ['regular', 'hard'] };
-
-  it('deals its even first match at once and opens it', async () => {
-    served['/api/table/games'] = { games: [HEARTHSTONE] };
+  // Every Play asked the table for its list first; one list that never came turned all of them off for good (2026-12-22).
+  it('deals its even first match at once and opens it, and waits for no list of games', async () => {
+    served['/api/table/games'] = 'silent';
     served['/api/table'] = { id: 'm1' };
     open(<CardShelfPage />);
-    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' }));
+    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
     expect(await screen.findByRole('status')).toHaveTextContent('/play/m1');
-    expect(sent).toEqual([['/api/table', { game: 'hearthstone', level: 'regular' }]]);
+    expect(sent).toEqual([['/api/table', { game: 'hearthstone', level: 'hard' }]]);
   });
 
-  // Every Play asked the table for its list first; one list that never came turned all ten off for good (2026-12-22).
-  it.skipIf(!OLD).each(['down', 'silent'])('opens on the old route a game without a board here, whatever the table does (%s)', async (table) => {
-    served['/api/table/games'] = table;
-    served['/api/match/create'] = { match_id: 'm9', player_id: 'p1' };
-    served['/api/match/m9/start'] = {};
+  it('begins a draft with its packs, and goes on at its table between two matches', async () => {
+    served['/api/draft'] = { id: 'd1' };
+    const { unmount } = open(<CardShelfPage />);
+    fireEvent.click(box('draft').getByRole('button', { name: 'Play Draft' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('/draft/draft/run/d1');
+    unmount();
+    localStorage.setItem('hyperdraft:draft:run', JSON.stringify({ id: 'd1', level: 'hard', at: 'The deck' }));
+    served['/api/draft/d1'] = { id: 'd1', phase: 'build' };
     open(<CardShelfPage />);
-    fireEvent.click(box(OLD!.id).getByRole('button', { name: `Play ${OLD!.name}` }));
-    expect(await screen.findByRole('status')).toHaveTextContent('/game/m9');
+    expect(box('draft').getByRole('link', { name: 'Continue Draft' }).getAttribute('href')).toBe('/draft/draft/run/d1');
   });
 
   // A visitor who had gone to another page was thrown into the match when it was there (2026-12-22).
@@ -162,7 +159,7 @@ describe('a card game on the shelf', () => {
       answer = ok;
     });
     open(<CardShelfPage />);
-    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' }));
+    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
     await waitFor(() => expect(sent).toHaveLength(1));
     fireEvent.click(box('cats').getByRole('link', { name: 'Cats: decks and rules' }));
     answer({ id: 'm1' });
@@ -174,7 +171,7 @@ describe('a card game on the shelf', () => {
     const answers: ((page: unknown) => void)[] = [];
     Object.defineProperty(served, '/api/table', { get: () => new Promise((ok) => answers.push(ok)) });
     open(<CardShelfPage />);
-    for (const [id, name] of [['hearthstone', 'Hearthstone'], ['cats', 'Cats']]) fireEvent.click(box(id).getByRole('button', { name: `Play ${name}` }));
+    for (const [id, name] of [['hearthstone', 'Nine Fires'], ['cats', 'Cats']]) fireEvent.click(box(id).getByRole('button', { name: `Play ${name}` }));
     await waitFor(() => expect(answers).toHaveLength(2));
     expect(sent.map(([, body]) => (body as { game: string }).game)).toEqual(['hearthstone', 'cats']);
     answers[1]({ id: 'cats-match' });
@@ -189,10 +186,10 @@ describe('a card game on the shelf', () => {
     vi.useFakeTimers();
     try {
       open(<CardShelfPage />);
-      fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' }));
+      fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
       await act(() => vi.advanceTimersByTimeAsync(60_000));
       expect(screen.getByRole('alert')).toHaveTextContent('did not open');
-      expect(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' })).toBeEnabled();
+      expect(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' })).toBeEnabled();
     } finally {
       vi.useRealTimers();
     }
@@ -201,9 +198,9 @@ describe('a card game on the shelf', () => {
   it('says so when the match does not open, and can be pressed again', async () => {
     served['/api/table'] = 'down';
     open(<CardShelfPage />);
-    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' }));
+    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('did not open');
-    expect(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' })).toBeEnabled();
+    expect(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' })).toBeEnabled();
   });
 
   it('goes on with the match that was left, and forgets one the server no longer has', async () => {
@@ -212,9 +209,44 @@ describe('a card game on the shelf', () => {
     served['/api/table/m1'] = { over: null };
     served['/api/table/m2'] = 404;
     open(<CardShelfPage />);
-    expect(box('hearthstone').getByRole('link', { name: 'Continue Hearthstone' }).getAttribute('href')).toBe('/play/m1');
+    expect(box('hearthstone').getByRole('link', { name: 'Continue Nine Fires' }).getAttribute('href')).toBe('/play/m1');
     expect(await box('cats').findByRole('button', { name: 'Play Cats' })).toBeInTheDocument();
     expect(Object.keys(JSON.parse(localStorage.getItem('hyperdraft:table:left')!) as object)).toEqual(['hearthstone']);
-    expect(box('hearthstone').getByRole('link', { name: 'Continue Hearthstone' })).toBeInTheDocument();
+    expect(box('hearthstone').getByRole('link', { name: 'Continue Nine Fires' })).toBeInTheDocument();
+  });
+});
+
+/** One still waiting for its board; none is when the last has landed, and what follows goes with the old doors. */
+const [waiting] = sorted().older;
+
+describe('which card games have a box', () => {
+  it('has a place for every game with a board', () => {
+    const boards = Object.keys(import.meta.glob('../table/games/*/index.tsx')).map((path) => path.split('/')[3]);
+    expect(CARD_GAMES.map((g) => g.id)).toEqual(expect.arrayContaining(boards));
+  });
+
+  it('leaves a game without its board to the older boards, and one still being built to neither', () => {
+    const ids = (drawn: string[]) => Object.values(sorted((id) => drawn.includes(id))).map((games) => games.map((g) => g.id));
+    const [boxes, older] = ids(['cats', 'pokemon']);
+    expect(boxes).toEqual(['pokemon', 'cats']);
+    expect(older).toContain('mtg');
+    expect(older).not.toContain('kindling');
+    // Kindling stands in Pokémon's place, and Pokémon goes behind the link.
+    const [now, then] = ids(['cats', 'pokemon', 'kindling']);
+    expect(now).toEqual(['kindling', 'cats']);
+    expect(then).toContain('pokemon');
+  });
+
+  // Magic's own page, which needs nothing of the table, said the server did not answer (2026-12-22).
+  it.skipIf(!waiting)('keeps each older game at its old door, whatever the table answers', async () => {
+    served['/api/table/games'] = 'down';
+    render(
+      <MemoryRouter initialEntries={['/draft/older']}>
+        <Routes><Route path="/draft/older" element={<OlderBoardsPage />} /><Route path="/draft/:game" element={<DoorPage />} /></Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: waiting.name }));
+    expect(await screen.findByRole('button', { name: 'Play' })).toBeEnabled();
+    expect(screen.getByRole('heading', { name: waiting.name })).toBeInTheDocument();
   });
 });

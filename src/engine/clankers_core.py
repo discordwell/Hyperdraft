@@ -479,6 +479,7 @@ def build(s: State, i: int, c: Card, rid: Optional[str] = None) -> Robot:
 def weld(s: State, i: int, r: Robot, p: Piece) -> None:
     """Weld a part over everything on the robot."""
     p.dmg = 0
+    p.used = p.used or p.card.drone  # a drone stays where it was put this turn
     r.parts.append(p)
     s.seats[i].welded += 1
     note(s, "weld", robot=r.id, part=p.id, seat=SEATS[i])
