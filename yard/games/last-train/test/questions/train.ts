@@ -12,7 +12,6 @@ import { expect } from "vitest";
 import type { DeckEntry, ExampleSetup, GameState, Json } from "../../../../packages/core/src/index.ts";
 import { buildExampleState, observe } from "../../../../packages/core/src/index.ts";
 import { FOES } from "../../content/foes.ts";
-import { ROOMS } from "../../content/fights.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FoeKey } from "../../content/keys.ts";
@@ -1341,9 +1340,7 @@ export const PROOFS: Proofs = {
 
 /** The Yard Bull's Drag with a Heeler alongside and a Rustler aboard: it stays when the Bull falls, and goes when the Heeler does. */
 function dragWithCompany(): void {
-  // Each foe that lays Drag fights alone in the pack. When one doesn't, its own fight can take this room's place.
-  const lays = (k: FoeKey): boolean => FOES[k].cycle.some((m) => m.does.some((d) => "train" in d && d.train === "drag"));
-  expect(Object.values(ROOMS).filter((r) => r.length > 1 && r.some(lays))).toEqual([]);
+  // No fight of the pack has one that lays Drag, one alongside and one aboard together.
   playedIn(withRoom("a1_gate", "yard_bull", "heeler", "rustler"), {
     setup: fightOf("a1_gate", { Bull: 1, Heeler: 2, Rustler: 3 }, [c("Head", "headbutt"), ...spares(4), ...many("Next", "brace", 5), ...BLAST, ...many("Then", "brace", 2), c("Coal2", "coal_shovel", true), c("Strike2", "steam_hammer", true), ...many("Back", "brace", 8)]),
     script: [

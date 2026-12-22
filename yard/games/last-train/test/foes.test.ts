@@ -290,6 +290,35 @@ describe("the foes' words on the train", () => {
     expect([foesCar(ctx, "rear", null), foeWordRow("hook").names!(ctx, { n: 0, by: null, car: null }, [])]).toEqual([1, 1]);
   });
 
+  // Regression: the second of two Rustlers climbed onto a carriage that wore no brackets, for the first had just knocked off
+  // the one coupled last, and "the carriage you coupled last" was read again without it.
+  it("a foe climbs onto the carriage bracketed for it, though the foe before it has just knocked off the one coupled last", () => {
+    const f = fakeFight([{ key: "rustler", hp: 30, at: "aboard" }, { key: "rustler", hp: 30, at: "aboard" }]);
+    const ctx = ctxOn(f, { flatcars: 4 });
+    couple(ctx, f, [1, 2, 3, 4]);
+    ctx.s.order = [2, 3, 1, 4];
+    ctx.s.boarders = { "4": 100 };
+    const bracketed = boardsAt(ctx, "newest", 101);
+    ctx.s.turn.lineup = [1, 2, 3, 4];
+    ctx.s.turn.newest = 4;
+    land(ctx, f, { amount: 9, flags: ["car:mine"], source: 100 });
+    enemyOpApply(ctx, "board:newest", 0, 101);
+    expect([bracketed, coupledFlatcars(ctx), ctx.s.boarders]).toEqual([3, [1, 2, 3], { "3": 101 }]);
+  });
+
+  // Regression: the carriages about to burn up still counted in your turn, so a Cow Tipper's brackets were on one of them and
+  // it climbed onto another, and a Notice Imp's bill said more than it took.
+  it("a foe's brackets and its bill leave out the carriages that burn up as the turn ends", () => {
+    const f = fakeFight([{ key: "rustler", hp: 30, at: "aboard" }]);
+    const ctx = ctxOn(f, { flatcars: 4 });
+    couple(ctx, f, [1, 2, 3, 4]);
+    const reads = () => [foesCar(ctx, "rear", null), boardsAt(ctx, "middle", 100), foeWordRow("bill").hit!(ctx, { n: 2, by: 100, car: null })?.n];
+    ctx.s.alight = { "3": 2, "4": 2 };
+    expect(reads()).toEqual([4, 2, 8]);
+    ctx.s.alight = { "3": 1, "4": 1 };
+    expect(reads()).toEqual([2, 1, 4]);
+  });
+
   it("a word the train does not know is refused", () => {
     const ctx = ctxOn(fakeFight());
     expect(() => enemyOpApply(ctx, "toString", 1, 100)).toThrow(/no enemy word/);

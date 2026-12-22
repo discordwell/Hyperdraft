@@ -64,6 +64,7 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
   if (!port.over() && s.next.energy > 0) port.emit("laterEnergy", s.next.energy);
   if (!port.over() && s.next.block > 0) port.emit("laterBlock", s.next.block);
   s.turn.lineup = coupledFlatcars(ctx).map((f) => s.cars[at(f)]!);
+  s.turn.newest = s.order.at(-1) ?? null;
   s.lasting = s.lasting.filter((l) => l.till !== "turnEnd" || (l.rule.do === "while" && l.rule.what === "keepHand"));
 }
 

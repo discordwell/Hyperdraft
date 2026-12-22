@@ -49,12 +49,12 @@ import {
   wordsOf,
 } from "../../../../packages/core/src/index.ts";
 import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, StandingName, TrainCtx, TrainPort, TrainState } from "../types.ts";
-import { TRAIN, carsNamed, flatActs, hearsOf } from "../types.ts";
+import { TRAIN, at, carsNamed, flatActs, hearsOf } from "../types.ts";
 import { BOXCAR, CINDER } from "../../content/keys.ts";
 import { ashTuning } from "../ash/tuning.ts";
 import { boltedOf } from "./bolted.ts";
 import { cardData, dataOf, foeDataOf } from "./data.ts";
-import { foesCar } from "./foe-words/cars.ts";
+import { boardsAt, foesCar } from "./foe-words/cars.ts";
 import { foeWordOf, foeWordRow } from "./foe-words/table.ts";
 import { carFlag } from "./hits.ts";
 import { trainTuning } from "./tuning.ts";
@@ -132,7 +132,24 @@ export function carsAimed(es: EncSim, s: TrainState): number[] {
 /** The flatcars one foe's shown intent names on a train `s`. */
 function namesBy(es: EncSim, s: TrainState, foe: number): number[] {
   const e = enemyByUid(es, foe as EnemyUid);
-  return e === null || e.hp <= 0 ? [] : namesOf(es, e, { s, port: portOf(es), ...tablesOf(es) }, foesOn(es));
+  return e === null || e.hp <= 0 ? [] : namesOf(es, e, asItFinds(es, { s, port: portOf(es), ...tablesOf(es) }, foe), foesOn(es));
+}
+
+/** The train as a foe finds it when it moves: each before it that climbs on this turn stands on its carriage by then. Regression: of two that climbed on together both wore the brackets of one carriage, and the second took another. */
+function asItFinds(es: EncSim, ctx: TrainCtx, foe: number): TrainCtx {
+  let boarders = ctx.s.boarders;
+  for (const e of es.enc.enemies) {
+    if ((e.uid as number) === foe) break;
+    if (e.hp <= 0 || e.intent === null || e.intent.hesitate) continue;
+    for (const op of actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action).effect) {
+      const said = op.op === "mech" && op.id === TRAIN ? foeWordOf(op.ev) : null;
+      if (said?.word !== "board") continue;
+      const flatcar = boardsAt({ ...ctx, s: { ...ctx.s, boarders } }, said.car ?? "rear", e.uid);
+      boarders = Object.fromEntries(Object.entries(boarders).filter(([, by]) => by !== (e.uid as number)));
+      if (flatcar !== null) boarders[at(flatcar)] = e.uid;
+    }
+  }
+  return boarders === ctx.s.boarders ? ctx : { ...ctx, s: { ...ctx.s, boarders } };
 }
 
 /** The words a list of acts says that something is asked by its name for: what it hears, and what it holds. One that `saves` for the `rest` of the turn leaves a `noHits`. */

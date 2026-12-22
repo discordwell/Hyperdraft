@@ -61,6 +61,8 @@ export type FoeKey = keyof typeof ACT1_FOES | keyof typeof ACT2_FOES | keyof typ
 /** Every foe's row at Hard's numbers, with the act it is met in. */
 export const FOE_ROWS = byAct<FoeRow>([ACT1_FOES, ACT2_FOES, ACT3_FOES]) as Readonly<Record<FoeKey, FoeRow & { readonly act: ActNo }>>;
 export const FOE_KEYS = Object.keys(FOE_ROWS) as readonly FoeKey[];
+/** The foe whose pictures a foe is drawn with: its own, or its twin's (rows.ts `drawnAs`). */
+export const drawnAs = (foe: string): string => FOE_ROWS[foe as FoeKey]?.drawnAs ?? foe;
 export const foe = (key: FoeKey): EnemyId => enemyId(key);
 
 export type FightKey = keyof typeof ACT1_FIGHTS | keyof typeof ACT2_FIGHTS | keyof typeof ACT3_FIGHTS;

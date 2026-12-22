@@ -23,6 +23,7 @@
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
 import { game } from "../content/index.ts";
+import { drawnAs } from "../content/keys.ts";
 import type { CardData, Paint } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Aspect } from "./shape.tsx";
@@ -69,7 +70,7 @@ const CARD_KINDS: ReadonlySet<string> = new Set(Object.keys(game.content.cards))
  */
 export function figureId(key: string): string | null {
   if (key === "hero" || key === ART.hero) return HERO_ART;
-  if (key.startsWith("enemy/")) return key.slice("enemy/".length) || null;
+  if (key.startsWith("enemy/")) return drawnAs(key.slice("enemy/".length)) || null;
   return /^[a-z0-9_]+$/.test(key) ? key : null;
 }
 

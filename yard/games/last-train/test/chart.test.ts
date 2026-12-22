@@ -24,6 +24,7 @@ import { beatBoss, fightTrain, runTrain, take, toNextAct, walkTo, winFight } fro
 const YARD = new URL("../../..", import.meta.url).pathname;
 const t = TRAIN_TUNING;
 const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
+const ACT1_OPENS = game.content.acts[0].coldOpens;
 
 /** Each act's sheet as a run of the seed meets it. */
 function sheet(runSeed: number, act: 1 | 2 | 3): MapState {
@@ -67,7 +68,9 @@ describe("the chart of the line", () => {
       for (const act of [1, 2, 3] as const) {
         const m = sheet(runSeed, act);
         const row = (r: number) => m.stops.filter((s) => s.row === r);
-        expect(row(0).map((s) => [s.kind, s.case])).toEqual([["open", game.content.acts[act - 1]!.coldOpens[0]]]);
+        // Act 1's opening is the run's own, of its two (core `coldOpenFor`).
+        const opens = act === 1 ? ACT1_OPENS : [game.content.acts[act - 1]!.coldOpens[0]];
+        expect(row(0).map((s) => [s.kind, opens.includes(s.case!)])).toEqual([["open", true]]);
         expect(row(10).map((s) => s.kind)).toEqual(["water"]);
         expect(row(11).map((s) => s.kind)).toEqual([LAST_STOP]);
         // No Hard fight before the story's row 5, no Water before its row 3.
@@ -197,7 +200,7 @@ describe("the train between fights, on the chart through step", () => {
       const r = take(s, key);
       expect(deckOf(r.state)).toEqual([...deckOf(s), key.replace("mech:train:buck:", "")]);
       expect(r.events.filter((e) => e.e === "cardGained")).toHaveLength(1);
-      expect(r.state.screen.screen === "encounter" && r.state.screen.enc.caseId).toBe("a1_heelers");
+      expect(ACT1_OPENS).toContain(r.state.screen.screen === "encounter" && r.state.screen.enc.caseId);
       expect(runTrain(r.state)).toMatchObject({ flatcars: t.startFlatcars + 1, backCar: "home", berths: {} });
       expect(runTrain(r.state).gift).toBeUndefined();
       // The choice is the run's own: a save taken while he holds them out offers the same three, and ends the same.
