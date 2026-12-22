@@ -147,12 +147,12 @@ function each<K extends keyof Foe>(p: PointCtx, k: K, ask: (hook: NonNullable<Fo
 
 // ---- as it comes and goes ------------------------------------------------------------------------------------------------
 
-/** Gives every thing on the board that asks a question its state, where it has none: as it comes in, and as each turn starts. */
+/** Gives every thing on the board that asks a question in this room its state, where it has none: as it comes in, and as each turn starts. */
 export function foesEnter(p: PointCtx): void {
   for (const th of p.port.things()) {
     const ask = keyOf(th.enemy);
     const foe = FOES[ask];
-    if (foe === undefined || p.s.foes?.[th.uid] !== undefined) continue;
+    if (foe === undefined || p.s.foes?.[th.uid] !== undefined || p.ctx.plain?.includes(th.enemy) === true) continue;
     const me: FoeState = { ask };
     (p.s.foes ??= {})[th.uid] = me;
     foe.enters?.(ctxOf(p, { foe, me, uid: th.uid }));

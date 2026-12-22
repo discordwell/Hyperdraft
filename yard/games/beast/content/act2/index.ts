@@ -80,6 +80,8 @@ export type Piece = {
   readonly calls?: NonEmpty<ActTwoThingKey>;
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly ActTwoThingKey[];
+  /** The things that ask nothing of their own in it (mechanics/types.ts `CaseData.plain`). */
+  readonly plain?: readonly ActTwoThingKey[];
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -144,7 +146,8 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // behind them.
   { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security"], then: { things: ["security"], via: CONTROL_DOOR }, people: [RUNNER_HIDING] },
   // The lift to the yard: O-5 and the guard holding its door; her first move calls one more guard to the lift.
-  { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director", "security"], calls: ["security"] },
+  // They are her own men and bring no nets (2026-12-22): four cards a turn against a boss was too much.
+  { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director", "security"], calls: ["security"], plain: ["security"] },
 ];
 
 /** The kinds whose pieces the run comes to by a row's scene: its way in is said there, not in the room. */
@@ -178,6 +181,7 @@ function caseOf(p: Piece): CaseDef {
   const step = ACT_TWO_STEPS.find((x) => x.piece === p.key);
   const data: CaseData = {
     ...(p.hides === undefined ? {} : { hides: p.hides.map(actTwoThingId) }),
+    ...(p.plain === undefined ? {} : { plain: p.plain.map(actTwoThingId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(actTwoThingId) }),
     ...(step === undefined ? {} : { step: cageStep(step, actTwoThingId) }),
   };
