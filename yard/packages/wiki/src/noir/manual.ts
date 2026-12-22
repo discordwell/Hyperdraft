@@ -169,7 +169,9 @@ export function noirManual(model: Model): Manual {
     relicsSection(model, " Boss relics are offered after a boss; shop relics are sold only at the shop."),
     // Cut to "with rough odds where it is random" and "Numbers are before statuses" (Her Mark 4a, 2026-12-09, to stay under
     // 12,000 words with rule 182's bound): rule 47, quoted above, says the screen shows the hit as it will land.
-    enemiesSection(model, "What each enemy does, with rough odds where it is random. Numbers are before statuses (rule 47); Hard HP is given where it differs (rule 137)."),
+    // Act 1 has twice the people it had, and with what each does the manual was 12,431 words: only the hard cases' and the
+    // boss say it here (the owner's 12,000, 2026-12-03).
+    enemiesSection(model, "What a hard case's people and the boss do, with rough odds where it is random. Everybody shows his next move over his head, and his wiki page has them all. Numbers are before statuses (rule 47); Hard HP is given where it differs (rule 137).", false),
     // Rule 48 puts each Scene's pattern on its wiki page, which a newcomer reading only the manual never sees (tier 2
     // pilot 1, missing information 12). "with the case it is in" cut (B1, 2026-12-04, to stay under 12,000 words): the
     // table's Case column says it.

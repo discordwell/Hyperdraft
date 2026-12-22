@@ -12,7 +12,7 @@ export const SEALED_LETTER = cardId("sealed_letter");
 const STATEMENT = cardId("signed_statement");
 
 /** What an answer can leave in the deck, that no fight gives. */
-export const callerCards: readonly CardDef[] = [{ type: "junk", id: SEALED_LETTER, name: "Sealed Letter", rarity: "special", leaves: "shop" }];
+export const callerCards: readonly CardDef[] = [{ type: "junk", id: SEALED_LETTER, name: "Sealed Letter", rarity: "special", leaves: "shop", says: "You can open it on the first morning of the Long Night." }];
 
 const way = (id: string, label: string, pays: readonly CallerPrice[], gets: readonly CallerGift[], later?: string): CallerWay => ({ id, label, pays, gets, ...(later === undefined ? {} : { later }) });
 const gold = (n: number) => ({ gold: n });

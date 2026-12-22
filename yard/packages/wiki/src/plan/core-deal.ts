@@ -31,7 +31,7 @@ import {
 import type { OwnPlan, PlanSource } from "./core.ts";
 import { layAct, layings } from "./core-acts.ts";
 import type { Laid } from "./core-acts.ts";
-import { followAny } from "./core-board.ts";
+import { answerCaller, followAny } from "./core-board.ts";
 import { BOSS, HIDDEN, eachKind, kindsBehind, stopGroups } from "./core-stops.ts";
 import type { Deal, Dealt } from "./held.ts";
 import type { StopId } from "./plan.ts";
@@ -170,7 +170,7 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
         }
         case "board": {
           if (!mapped) {
-            followAny(sim, route[act]![run.day - 1]!, pick);
+            if (!answerCaller(sim, pick)) followAny(sim, route[act]![run.day - 1]!, pick);
             break;
           }
           const choosing = choosingAt(game, run);
