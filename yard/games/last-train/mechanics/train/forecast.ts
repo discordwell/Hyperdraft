@@ -18,7 +18,7 @@
 import type { CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, cloneState, createLog, encSim, endTurn, intentHidden, legalAction, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
 import { CINDER } from "../../content/keys.ts";
-import type { Act, AshState, EndStep, Lay, TrainState } from "../types.ts";
+import type { Act, AshState, EndStep, Landing, Lay, TrainState } from "../types.ts";
 import { ASH, TRAIN, at, countsOf, flatActs, hearsOf } from "../types.ts";
 import { aimPayload } from "./aim.ts";
 import { boltedOf } from "./bolted.ts";
@@ -65,8 +65,11 @@ export type CarWork = {
   readonly energy: number;
 };
 
-/** One hit a foe lands: what Block took of it, what a car took and whether that car is lost, and what reached Daisy. */
-export type FoeHit = { readonly amount: number; readonly blocked: number; readonly car: { readonly flatcar: number; readonly card: number | null; readonly took: number } | null; readonly reached: number };
+/**
+ * One hit a foe lands: how much of it came to nothing (softened, or by what lets no hit deal anything), what Block took of
+ * it, what each carriage took, destroyed for it or not, and what reached Daisy.
+ */
+export type FoeHit = { readonly amount: number; readonly none: number; readonly blocked: number; readonly cars: Landing["took"]; readonly reached: number };
 
 /**
  * One foe's act: its hits, the Drag it lays, the car it climbs onto, takes off or sets alight, or makes sit out the next
@@ -95,11 +98,12 @@ export type TurnAhead = {
   /** Each foe standing now: its health when the player next acts, and whether it falls, before it acts or after. */
   readonly foes: Readonly<Record<string, Left & { readonly falls: "before" | "after" | null }>>;
   /**
-   * Daisy's health when the player next acts, and what took it: the foes' hits, the Boiler's burn (`boiler`), the Cinders
-   * that burned in her hand (`cinders`), what her own cards cost her and a foe that pricks (`own`). `falls`: she falls.
+   * Daisy's health when the player next acts, and what took it: the foes' hits (of which `none` came to nothing, Block
+   * took `blocked` and the carriages `byCars`), the Boiler's burn (`boiler`), the Cinders that burned in her hand
+   * (`cinders`), what her own cards cost her and a foe that pricks (`own`). `falls`: she falls.
    * `unseen`: a foe acts whose intent is hidden.
    */
-  readonly daisy: Left & { readonly falls: boolean; readonly unseen: boolean; readonly hits: number; readonly blocked: number; readonly byCars: number; readonly boiler: number; readonly cinders: number; readonly own: number };
+  readonly daisy: Left & { readonly falls: boolean; readonly unseen: boolean; readonly hits: number; readonly none: number; readonly blocked: number; readonly byCars: number; readonly boiler: number; readonly cinders: number; readonly own: number };
   readonly heat: Left;
   /** The Cinders in the hand that burn as the turn ends. */
   readonly burned: number;
@@ -215,7 +219,7 @@ function readOn(game: Game, state: GameState, payload: string, sample: number): 
 
   const hp = new Map(now.map((e) => [e.uid, e.hp]));
   const felled = new Map<number, "before" | "after">();
-  const daisy = { n: state.run.hp, falls: false, hits: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0, own: 0 };
+  const daisy = { n: state.run.hp, falls: false, hits: 0, none: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0, own: 0 };
   const cars: Write<CarWork>[] = [];
   const acts: Write<FoeWork>[] = [];
   const cows: CowsClimb[] = [];
@@ -366,13 +370,15 @@ function readOn(game: Game, state: GameState, payload: string, sample: number): 
         break;
       case "hit": {
         if (e.target.unit !== "player") break;
-        const took = e.taken ?? 0;
+        const none = s.turn.landing?.none ?? 0;
+        const reached = e.amount - e.absorbed - (e.taken ?? 0);
         daisy.hits += e.amount;
+        daisy.none += none;
         daisy.blocked += e.absorbed;
-        daisy.byCars += took;
-        landing = e.amount - e.absorbed - took > 0;
-        // The train tells the car a hit knocks loose, then core the hit.
-        act?.hits.push({ amount: e.amount, blocked: e.absorbed, car: took > 0 && left !== null ? { flatcar: left.work.flatcar, card: left.work.card, took } : null, reached: e.amount - e.absorbed - took });
+        daisy.byCars += (e.taken ?? 0) - none;
+        landing = reached > 0;
+        // The train has met the hit by now, and what each carriage took of it stands in the turn until it is heard.
+        act?.hits.push({ amount: e.amount, none, blocked: e.absorbed, cars: [...(s.turn.landing?.took ?? [])], reached });
         left = null;
         break;
       }
@@ -601,7 +607,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
   const s = state.screen.screen === "encounter" ? (state.screen.enc.mech?.[TRAIN] as unknown as TrainState | undefined) : undefined;
   return {
     foes: falls ? {} : Object.fromEntries(stood.map((uid) => [String(uid), { n: 0, sure: true, falls: "before" as const }])),
-    daisy: { n: falls ? 0 : state.run.hp, sure: true, falls, unseen: false, hits: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0, own: 0 },
+    daisy: { n: falls ? 0 : state.run.hp, sure: true, falls, unseen: false, hits: 0, none: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0, own: 0 },
     heat: { n: s?.heat ?? 0, sure: true },
     burned: 0,
     cinders: 0,

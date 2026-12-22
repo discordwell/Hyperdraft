@@ -6,11 +6,13 @@
 // In the foes' turn a name reads the train as that turn began (`turn.lineup`): the car so named then, wherever it stands
 // while it is still coupled, else none, and then a hit lands on Daisy. Read on the train as it stands, a second hit on
 // "your rear car" landed on the car ahead once the first knocked the rear one loose, a car no intent had bracketed (T4 r1
-// verifier, finding 7). Two are read as they stand: the carriage a foe stands on, and the one it climbs onto.
+// verifier, finding 7). Three are read as they stand: the carriage a foe stands on, the one it climbs onto, and one that is a
+// `decoy`, which every name but the foe's own carriage means for as long as it is there.
 
 import type { FoeCar, Paint, TrainCtx } from "../../types.ts";
 import { at } from "../../types.ts";
-import { dataOfCard } from "../side.ts";
+import { reaches } from "../holds.ts";
+import { dataOfCard, sideOf } from "../side.ts";
 import { loadedCars } from "../who.ts";
 
 const PAINTED: Readonly<Partial<Record<FoeCar, Paint>>> = { blue: "azure", white: "bone", yellow: "lemon" };
@@ -37,6 +39,8 @@ export function foesCar(ctx: TrainCtx, car: FoeCar, foe: number | null, standing
   const on = loadedCars(ctx);
   const cars = Object.keys(on).map(Number);
   if (car === "mine") return cars.find((n) => s.boarders[at(n)] === foe) ?? null;
+  const decoy = !ctx.port.uses("decoy") ? undefined : cars.find((f) => sideOf(ctx, on[at(f)]!)?.some((a) => a.do === "while" && a.what === "decoy"));
+  if (decoy !== undefined) return decoy;
   const card = cardNamed(ctx, car, (standing ? null : s.turn.lineup) ?? cars.map((f) => on[at(f)]!));
   return cars.find((f) => on[at(f)] === card) ?? null;
 }
@@ -70,14 +74,14 @@ function cardNamed(ctx: TrainCtx, car: Exclude<FoeCar, "mine">, cards: readonly 
   }
 }
 
-/** The flatcar a foe climbs onto: the one it names, or with none there, or another boarder on it, the nearest coupled one with none (the one nearer the locomotive on a tie); with none at all, it waits aboard. */
+/** The flatcar a foe climbs onto: the one it names, or with none there, or another boarder on it, or one that can't be boarded, the nearest coupled one it can (the one nearer the locomotive on a tie); with none at all, it waits aboard. */
 export function boardsAt(ctx: TrainCtx, car: FoeCar, foe: number | null): number | null {
   const cars = Object.keys(loadedCars(ctx)).map(Number);
   if (cars.length === 0) return null;
   const named = Math.max(0, cars.indexOf(foesCar(ctx, car, foe, true) ?? 0));
   const free = (i: number): boolean => {
     const on = ctx.s.boarders[at(cars[i]!)];
-    return on === undefined || on === foe;
+    return (on === undefined || on === foe) && !reaches(ctx, "safe", cars[i]!);
   };
   for (let d = 0; d < cars.length; d++) {
     if (named - d >= 0 && free(named - d)) return cars[named - d]!;

@@ -134,8 +134,8 @@ function namesBy(es: EncSim, s: TrainState, foe: number): number[] {
   return e === null || e.hp <= 0 ? [] : namesOf(es, e, { s, port: portOf(es), ...tablesOf(es) }, foesOn(es));
 }
 
-/** The words a list of acts says that something is asked by its name for: what it hears, and what it holds. */
-const wordsIn = (acts: readonly Act[]): (Hears | StandingName)[] => flatActs(acts).flatMap((a): readonly (Hears | StandingName)[] => (a.do === "on" ? hearsOf(a) : a.do === "while" ? [a.what] : []));
+/** The words a list of acts says that something is asked by its name for: what it hears, and what it holds. One that `saves` for the `rest` of the turn leaves a `noHits`. */
+const wordsIn = (acts: readonly Act[]): (Hears | StandingName)[] => flatActs(acts).flatMap((a): readonly (Hears | StandingName)[] => (a.do === "on" ? hearsOf(a) : a.do !== "while" ? [] : a.what === "saves" && a.rest === true ? [a.what, "noHits"] : [a.what]));
 
 /** The words each card says, on either side at either tier. */
 const cardsWords = new WeakMap<CardDef, readonly (Hears | StandingName)[]>();

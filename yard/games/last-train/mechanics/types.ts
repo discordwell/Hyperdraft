@@ -284,6 +284,8 @@ export type EndStep = "laid" | "lever" | "end";
  *   alone.
  * - `stops`: Block stands to stop the whole of the hit now landing. Set before Block and read once the hit has landed, so
  *   it is false whenever nothing is landing.
+ * - `landing`: what becomes of the foe's hit now landing (`Landing`), null whenever nothing is. The forecast reads it as core
+ *   tells the hit.
  * - `hitFoes`: the foes something hit this turn (the smoke lifts, 3.9). `reached`: the health each foe's hits have taken
  *   from Daisy since the turn began, by the foe (`rob` asks whether any of its hit got to her).
  * - `lineup`: the coupled cards as the foes' turn began, front to back (set as the whistle ends), or null before it. A
@@ -315,7 +317,19 @@ export type TurnTally = {
   ending: EndStep | null;
   counted: boolean;
   stops: boolean;
+  landing: Landing | null;
 };
+
+/**
+ * What the train does with one hit of a foe's, from before Block until it has landed and been heard (train/hits.ts). What
+ * is in none of it, her Block and Daisy take.
+ * - `struck`: the carriage the hit is aimed at, where one is there.
+ * - `none`: how much of it came to nothing: what was softened, or all of it.
+ * - `took`: what each carriage took, in order.
+ * - `gone`: the carriages it destroyed that listen for something, each with the side it had: the hit is heard once it has
+ *   landed, and they were there as it did.
+ */
+export type Landing = { readonly struck: Lay | null; none: number; readonly took: (Lay & { readonly n: number })[]; readonly gone: (Lay & { readonly side: readonly Act[] })[] };
 
 /**
  * What this fight has done:

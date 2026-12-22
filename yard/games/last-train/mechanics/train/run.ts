@@ -91,6 +91,7 @@ export function freshTurn(): TurnTally {
     ending: null,
     counted: false,
     stops: false,
+    landing: null,
   };
 }
 
