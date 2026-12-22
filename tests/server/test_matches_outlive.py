@@ -48,7 +48,7 @@ async def test_what_the_page_was_told_is_there_after_a_restart(site, game):
 
 
 def test_a_match_of_before_positions_were_kept_says_that_the_game_was_updated(tmp_path):
-    """Its moves are all there is, and under other cards they lead to another board: Silent Running's did, without a word
+    """Its moves are all there is, and under other cards they lead to another board: those of Depths did, without a word
     (2026-12-22)."""
     match = begin("depths", 4)
     match.id = "3" * 16
