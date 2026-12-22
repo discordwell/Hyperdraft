@@ -34,9 +34,9 @@ Every run starts with three First Light, two Afterglow, four Cocoon and one Wing
 
 | Card | Cost | Text | Upgraded | Job |
 | --- | --- | --- | --- | --- |
-| **First Light** `beam` | 1 | Deal 4 damage, 3 more for each energy left. | Deal 4 damage, 5 more for each energy left. | First card of a turn |
-| **Afterglow** `wake` | 1 | Deal 4 damage, 4 more for each card you played this turn. | Deal 4 damage, 6 more for each card you played this turn. | Last card of a turn |
-| **Cocoon** `fold` | 1 | Gain 6 Block. | Gain 6 Block. With 1 energy left, gain 6 more. | Plain Block |
+| **First Light** `beam` | 1 | Deal 5 damage, 3 more for each energy left. | Deal 5 damage, 5 more for each energy left. | First card of a turn |
+| **Afterglow** `wake` | 1 | Deal 5 damage, 4 more for each card you played this turn. | Deal 5 damage, 6 more for each card you played this turn. | Last card of a turn |
+| **Cocoon** `fold` | 1 | Gain 7 Block. | Gain 7 Block. With 1 energy left, gain 7 more. | Plain Block |
 | **Wing Dust** `dust` | 0 | Gain 2 Block. Draw a card. Burns. | Gain 2 Block. Draw 2 cards. Burns. | A free play that burns |
 
 Other cards make the Firefly, `firefly`. It costs 0 and says "Deal 4 damage. Burns. Gone when your turn ends." No page offers it, and it has no upgrade.
