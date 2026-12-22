@@ -214,7 +214,7 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
   // owner, 2026-12-04: "it should still make sense."
   // The maintainer's ruling 12 (2026-12-04): "Talk terms, or put Sal down. A step that names a person fills only while
   // that person is there, or has a second way." Before it, the talk filled later with nobody to talk to.
-  it("Sal put down before the talk: the talk is over too, so it fills as he falls, its call brings his collectors, and his beat opens with no line from him and his Defeat filled (rules 37, 35, 175)", () => {
+  it("Sal put down before the talk: the talk is over too, so it fills as he falls, his beat opens with no line from him and his Defeat filled, and that is the end of his case (rules 37, 35, 175, 194)", () => {
     // Cards 1 and 2 Jabs. Each Jab finishes an enemy brought to 1 HP by hand.
     let s = office(["jab", "jab", ...ducks(8)]);
     const down = (st: GameState): GameState =>
@@ -227,10 +227,8 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
     const r = act(noir, down(s), { t: "play", card: 2 as never, target: enc(s).enemies[0]!.uid });
     const ev = flatEvents(r.events);
     expect(ev.filter((e) => e.e === "stepFilled").map((e) => e["step"])).toEqual(["talk_terms", "defeat_big_sal"]);
-    expect(ev.find((e) => e.e === "waveIn")).toMatchObject({ wave: 1, why: "called" });
     expect(ev.find((e) => e.e === "beatOpened")).toMatchObject({ beat: 1, line: null });
-    expect(onBoard(r.state)).toEqual(["goon", "mugger"]);
-    expect(screen(r.state).stage.line).toBeNull();
+    expect(ev.find((e) => e.e === "encounterEnded")).toMatchObject({ result: "victory" });
   });
 
   it("his collectors, a Goon and a Mugger, are the last wave, on turn 5 or 6", () => {
@@ -275,36 +273,34 @@ describe("The Ragman's Loft (encounter v2 6.5)", () => {
     expect(screen(s).beats[0]!.steps[0]!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
   });
 
-  it("his fall with no Debtor standing clears the room: his pickers come up at once, and again each time it clears (rule 182)", () => {
-    // Turn 1 reads the debts and opens the cage; turn 2's Jabs take whoever stands, each brought to 1 HP by hand.
-    let s = start(noir, { case: "the_ledger_cage", deck: ["index_cards", "cross_reference", "jab", "jab", "jab", ...Array<string>(10).fill("jab")], hp: 999 });
-    s = end(noir, s, [1, 2]);
-    const knock = (st: GameState): GameState => {
-      const down = edit(st, (c) => {
-        for (const e of enc(c).enemies) e.hp = 1;
-      });
-      return play(noir, down, enc(down).piles.hand[0]!.uid, enc(down).enemies[0]!.uid);
-    };
-    // The Debtor his opener brought in falls first; the room is not clear while he stands.
-    const debtor = enc(s).enemies.findIndex((e) => e.enemy === "debtor");
-    expect(debtor).toBeGreaterThanOrEqual(0);
+  it("his fall before his scene clears the room: his pickers come up at once, and again each time it clears (rule 182)", () => {
+    // The debts read and the cage still shut; each stands at 1 HP by hand.
+    let s = start(noir, { case: "the_ledger_cage", deck: ["sweet_talk", "sweet_talk", "jab", "jab", "jab", ...Array<string>(10).fill("jab")], hp: 999 });
     s = edit(s, (c) => {
-      enc(c).enemies[debtor]!.hp = 1;
+      Object.assign(enc(c).progress.beats[0]!.steps[0]!, { filled: true, placed: 3 });
+      enc(c).enemies = enc(c).enemies.filter((e) => e.enemy === "ragman");
     });
-    s = play(noir, s, enc(s).piles.hand[0]!.uid, enc(s).enemies[debtor]!.uid);
-    expect(onBoard(s)).toEqual(["ragman"]);
-    const r = act(noir, edit(s, (c) => { enc(c).enemies[0]!.hp = 1; }), { t: "play", card: enc(s).piles.hand[0]!.uid as never, target: enc(s).enemies[0]!.uid });
+    const fall = (from: GameState) => {
+      const down = edit(from, (c) => { enc(c).player.energy = 3; for (const e of enc(c).enemies) e.hp = 1; });
+      const jab = enc(down).piles.hand.find((h) => down.run.deck[h.uid]!.card === "jab")!.uid;
+      return act(noir, down, { t: "play", card: jab as never, target: enc(down).enemies[0]!.uid });
+    };
+    const r = fall(s);
     expect(flatEvents(r.events).filter((e) => e.e === "waveIn").map((e) => e["why"])).toEqual(["cleared"]);
-    s = r.state;
-    expect(onBoard(s)).toEqual(["ragpicker", "ragpicker"]);
-    // Defeat the Ragman filled as he fell (rule 35); Dot's page holds the beat open.
-    expect(open(s)).toEqual(["The book on his wrist"]);
-    expect(screen(s).ifCleared).toMatchObject({ then: "again", text: "2 Ragpickers come in again" });
-    // Out of energy: the pickers act, and next turn both go down.
-    s = end(noir, s, []);
-    s = knock(s);
-    const again = act(noir, edit(s, (c) => { enc(c).enemies[0]!.hp = 1; }), { t: "play", card: enc(s).piles.hand[0]!.uid as never, target: enc(s).enemies[0]!.uid });
+    expect(onBoard(r.state)).toEqual(["ragpicker", "ragpicker"]);
+    expect(open(r.state)).toEqual(["The wire cage"]);
+    expect(screen(r.state).ifCleared).toMatchObject({ then: "again", text: "2 Ragpickers come in again" });
+    const again = fall(fall(r.state).state);
     expect(flatEvents(again.events).filter((e) => e.e === "waveIn").map((e) => e["why"])).toEqual(["again"]);
     expect(onBoard(again.state)).toEqual(["ragpicker", "ragpicker"]);
+  });
+
+  it("his fall in his scene is the end of it, the book unread", () => {
+    let s = start(noir, { case: "the_ledger_cage", deck: ["index_cards", "cross_reference", "jab", "jab", "jab", ...Array<string>(10).fill("jab")], hp: 999 });
+    s = end(noir, s, [1, 2]);
+    expect(open(s)).toEqual(["The book on his wrist", "Defeat the Ragman"]);
+    const man = enc(s).enemies.find((e) => e.enemy === "ragman")!.uid;
+    s = play(noir, edit(s, (c) => { for (const e of enc(c).enemies) e.hp = 1; }), enc(s).piles.hand[0]!.uid, man);
+    expect(s.screen.screen).not.toBe("encounter");
   });
 });
