@@ -7,7 +7,7 @@ import type { ActionKey } from "../src/game.ts";
 import { handKey, handNow, takeHandKeys } from "../src/ui/hand/now.ts";
 import { NARROW_LEAST, layHand } from "../src/ui/hand/lay.ts";
 import type { HandCard, Place, Spot, Then } from "../src/ui/hand/plays.ts";
-import { TABLE, cardPlace, dropCard, enterCard, lifts, oneKey, outcome, plays, pressCard, pressSpot, spotUnder, spotsOf } from "../src/ui/hand/plays.ts";
+import { ARROWS, TABLE, cardPlace, dropCard, enterCard, lifts, oneKey, outcome, placeThatWay, plays, pressCard, pressSpot, spotUnder, spotsOf } from "../src/ui/hand/plays.ts";
 
 const key = (s: string) => s as ActionKey;
 const HAND = { x: 100, y: 600, w: 800, h: 180 };
@@ -105,12 +105,12 @@ describe("a card of the hand", () => {
     for (const c of [free, sole, several]) for (const [x, y] of [IN_HAND, NOWHERE]) expect(letGo(c, x, y)).toEqual(BACK);
   });
 
-  it("goes back from a place that is full, which is known while the card is over it", () => {
+  it("goes back from a place that is full and says so, which is known while the card is over it", () => {
     const full = [...PLACES, { ...place("car", 450), shut: "FULL" }];
     const at = spotsOf(sole, full);
     const over = spotUnder(at, HAND, GROUND, 500, 350);
     expect(over).toBe("car");
-    expect(dropCard(sole, at, over, REST)).toEqual(BACK);
+    expect(dropCard(sole, at, over, REST)).toEqual({ t: "back", why: "FULL" });
     expect(outcome(sole, at, over, REST, true)).toEqual({ over: "car", key: null });
     // It is no place to go by the keys.
     expect(enterCard(sole, at, [])).toEqual(play("one"));
@@ -233,5 +233,20 @@ describe("the hand on the page", () => {
     handNow.set(null);
     stop();
     expect(told).toBe(3);
+  });
+});
+
+// Regression (a player's look, 2026-12-22): Down from the last foe went up to the first carriage, and Up from the last
+// carriage to the one before it.
+describe("an arrow among the places of the card that is up", () => {
+  /** Three carriages in a row, and two foes under the second and the third. */
+  const rects = [...[100, 220, 340].map((x) => ({ x, y: 80, w: 110, h: 90 })), ...[200, 360].map((x) => ({ x, y: 260, w: 140, h: 180 }))];
+  const goes = (from: number, k: string) => placeThatWay(rects, from, ARROWS[k]!);
+
+  it("goes to the nearest place that way, keeps to the row along it and round its ends, and stops at the top and the foot", () => {
+    expect([goes(0, "ArrowRight"), goes(1, "ArrowRight"), goes(2, "ArrowRight")]).toEqual([1, 2, 0]);
+    expect([goes(0, "ArrowLeft"), goes(4, "ArrowLeft"), goes(3, "ArrowLeft")]).toEqual([2, 3, 4]);
+    expect([goes(1, "ArrowDown"), goes(2, "ArrowDown"), goes(3, "ArrowDown"), goes(4, "ArrowDown")]).toEqual([3, 4, null, null]);
+    expect([goes(3, "ArrowUp"), goes(4, "ArrowUp"), goes(0, "ArrowUp")]).toEqual([1, 2, null]);
   });
 });

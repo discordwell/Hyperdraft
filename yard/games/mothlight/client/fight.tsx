@@ -178,7 +178,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
     const rule = rules.get(h.uid);
-    return { uid: h.uid, face: faceOf(h), ways, says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice !== null ? { answer } : ways.length === 0 ? { tip: whyNot(m, h, rule) } : {}) };
+    return { uid: h.uid, face: faceOf(h), ways, says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice !== null ? { answer } : ways.length === 0 ? whyNot(m, h, rule) : {}) };
   });
   const places = enemies.map((e) => {
     const f = placed(enemyId(e.uid));

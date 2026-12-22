@@ -689,10 +689,12 @@ export class Store<G extends GameShape> {
     return this.keptOn !== null && this.keptOn === this.pageNow() ? "kept" : "yet";
   }
 
-  /** The step an undo would take back, by the action's name as the game says it, or null for none. */
+  /**
+   * The step an undo would take back, by its action's name on the page it was taken on, or null for none. Regression (a
+   * player's look, 2026-12-22): named on the page after it, where its card had left the hand, it read "card 24, Coal Car".
+   */
   undoName(): string | null {
-    const key = this.session?.undoKey() ?? null;
-    return key === null ? null : this.session!.nameOf(key);
+    return this.session?.undoName() ?? null;
   }
 
   undo(): boolean {
@@ -709,7 +711,9 @@ export class Store<G extends GameShape> {
     if (s === null || name === null || !s.undo()) return false;
     const before = this.undoLocals[s.undoDepth()];
     this.undoLocals = this.undoLocals.slice(0, s.undoDepth());
-    if (before !== undefined) this.local = this.withDevice(before);
+    // What was held as the step was taken (the card it played) is not in the player's hand again. Regression (a player's
+    // look, 2026-12-22): a card played by a click and taken back stood picked up, and the next click played it again.
+    if (before !== undefined) this.local = this.withDevice(this.game.slice.cancel?.(before) ?? before);
     this.replayer.reset(s.view());
     this.shownObs = s.obs();
     this.status = null;

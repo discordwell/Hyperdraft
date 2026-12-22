@@ -441,11 +441,13 @@ export class Tips {
    * (touch rule 1). Regression (DESIGN 1.1; Tip.tsx before the YARD kit): the tap that closed a pinned tooltip went
    * through, so closing a status chip's words pressed END TURN beneath them. Only a tap on another anchor that only
    * explains goes on, and opens that one's words: reading the statuses of a row is a tap each. So does a tap on a thing a
-   * game marks `data-tip-through`, whose press can be taken back (a card in a phone's hand, which it only lifts).
+   * page marks `data-tip-through`, whose press can be taken back (a card of the hand, which it only picks up).
    *
    * A mouse's held chain (rule 5): a press on any explanation of the chain is the chain's; any other closes the whole
    * chain and presses nothing, wherever it lands. A right press closes it and goes on, to hold what it lands on or open
-   * the browser's menu there (rule 2).
+   * the browser's menu there (rule 2). Held down on a thing marked `data-tip-through` and moved, it lifts it: only its
+   * click is swallowed. Regression (a player's look, 2026-12-22): with one card's explanation open, a drag of another did
+   * nothing at all, by the mouse and by a finger.
    */
   private tapWhilePinned(id: number, e: Event): void {
     const t = elementOf(e.target);
@@ -453,8 +455,11 @@ export class Tips {
     const open = this.open;
     this.hide(id);
     const mouse = (e as Partial<globalThis.PointerEvent>).pointerType === "mouse";
-    if (!mouse && t?.closest("[data-tip-through]") != null) return;
     if (mouse && (e as Partial<globalThis.PointerEvent>).button === 2) return;
+    if (t?.closest("[data-tip-through]") != null) {
+      if (mouse && this.on.win !== null) swallowReleaseClick(this.on.win);
+      return;
+    }
     const anchor = t?.closest("[data-tip]") ?? null;
     const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
     if (!mouse && anchor !== null && !again && !actsOf(anchor)) return;

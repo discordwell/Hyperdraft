@@ -688,7 +688,10 @@ export function Fight(props: Props) {
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
     const line = phone !== null ? heldTabLine(h.text, ways.length > 0) : handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, over: lays.filter((x) => x.over === true).length, highball: playsHighball(String(h.card), h.tier), cinders: handCinders(String(h.card), h.tier, coupledNow, arrestor), coupled: coupledNow, aimed: aim === h.uid, dead: deadCar(String(h.card)), touch: kind === "touch" });
     const face = { uid: h.uid, face: faceOf(h), ways };
-    if (choice === null) return { ...face, says: costSays(h.cost, plays), tip: whyNot(m, h, { title: h.name, line }) };
+    if (choice === null) {
+      const waits = !onNewestTurn(m) && h.cost !== null && h.cost <= (energy ?? 0);
+      return { ...face, waits, says: costSays(h.cost, plays), tip: whyNot(m, h, { title: h.name, line }), ...(ways.length > 0 ? {} : { why: refusal(m, h) }) };
+    }
     // Regression (the kit, 2026-12-22): a card the game asked you to choose said it can't be played or laid now.
     return { ...face, answer, says: choiceSays(h.uid, answer), tip: { title: h.name, line: answer === null ? CHOOSE_LINE.no : CHOOSE_LINE[kind === "touch" ? "tap" : "press"] } };
   });
