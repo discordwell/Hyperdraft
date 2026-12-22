@@ -11,7 +11,7 @@ import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { makeFray, say } from "./fray.ts";
 import type { Mood } from "./light.ts";
-import { beaconAt, eclipseOf } from "./light.ts";
+import { CATCHES, beaconAt, eclipseOf } from "./light.ts";
 import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
 
@@ -39,16 +39,43 @@ class Drift {
 
 const NEVER = -1e9;
 
+/**
+ * How much of its full resolution the sea is drawn at: all of it, and a fifth less each time a machine is seen to miss
+ * frames by drawing it. A screen that shows 30 a second whatever is drawn misses none, so a few frames are left bare
+ * (`unsure`) before a slow one is blamed on the drawing. `drew`: the frame `gap` ms long had a drawing in it.
+ */
+export function makePace() {
+  let share = 1, busy = 16, idle = 16, since = 0, bare = 0;
+  const slow = () => since >= 90 && busy > 21 && share > 0.6;
+  return {
+    share: () => share,
+    unsure: () => slow() && bare < 12,
+    seen(gap: number, drew: boolean) {
+      if (gap <= 0 || gap > 250) return;
+      since++;
+      if (drew) busy += (gap - busy) * 0.06;
+      else {
+        idle = bare === 0 ? gap : idle + (gap - idle) * 0.15;
+        bare++;
+      }
+      if (!slow() || bare < 12 || busy < idle * 1.3) return;
+      share *= 0.8;
+      busy = 16;
+      since = bare = 0;
+    },
+  };
+}
+
 /** The light over a fight's course: the scene's numbers, each eased, and the moments cues bring. */
 function makeWeather(first: Mood) {
-  const flame = new Drift(first.flame), caught = new Drift(first.energy === 1 ? 1 : 0), alive = new Drift(1), dark = new Drift(0);
+  const flame = new Drift(first.flame), caught = new Drift(first.energy === CATCHES ? 1 : 0), alive = new Drift(1), dark = new Drift(0);
   let mood = first, come = false, caughtAt = NEVER, keptAt = NEVER, beaconFrom = NEVER;
   return {
     mood: () => mood,
     set(t: number, next: Mood, still: boolean) {
-      const catches = next.energy === 1 && mood.energy !== 1;
+      const lit = next.energy === CATCHES, catches = lit && mood.energy !== CATCHES;
       flame.send(t, next.flame, still ? 0 : 420);
-      caught.send(t, next.energy === 1 ? 1 : 0, still ? 0 : next.energy === 1 ? 180 : 260);
+      caught.send(t, lit ? 1 : 0, still ? 0 : lit ? 180 : 260);
       if (catches && !still) caughtAt = t;
       if (next.waiting !== mood.waiting) come = false;
       mood = next;
@@ -95,7 +122,8 @@ export function Crossing(props: StageProps) {
     let show: ReturnType<typeof makeShow>;
     try { show = makeShow(surface, moodNow().act, moodNow().beacons); }
     catch (error) { console.warn("Using illustrated stage", error); fail(true); return; }
-    let active = true, presented = "", renders = 0, previous = -100;
+    const pace = makePace();
+    let active = true, presented = "", renders = 0, previous = -100, drew = false;
     let facts: StageProbe;
 
     function draw() {
@@ -104,7 +132,7 @@ export function Crossing(props: StageProps) {
       const { w, h } = now.scene.rect, unit = 5 / h;
       director.level = reduced ? "light" : level;
       director.prune(stamp);
-      show.size(now.scale, now.form ?? "desk");
+      show.size(now.scale, now.form ?? "desk", pace.share());
       const stands: Stand[] = [];
       let feet = h * 0.65;
       const figures = [...director.rigs.values()].map((rig) => {
@@ -169,11 +197,15 @@ export function Crossing(props: StageProps) {
       // Frames shown without the graphics, and not the time the page stood behind another app.
       const now = clock.now();
       if (away >= 0 && (away += Math.min(now - seen, FRAME_MS)) > AWAY_MS) { fail(true); return false; }
+      if (away < 0 && !latest.current.frozen) pace.seen(now - seen, drew);
       seen = now;
+      const drawn = drew;
+      drew = false;
       const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp);
-      if (moving || (!latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32)) {
+      if (moving || (!latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32 && !(pace.unsure() && drawn))) {
         draw();
         previous = now;
+        drew = true;
       }
       return true;
     });

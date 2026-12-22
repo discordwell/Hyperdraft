@@ -10,6 +10,7 @@ import { blowOf, blowOfDef, foeBlow } from "../skin/blows.ts";
 import { beaconAt, BEACON, burnOf, eclipseOf, moodOf, reachOf } from "../skin/light.ts";
 import { OWNS } from "../skin/rares.ts";
 import { foeLooks, strikeOf } from "../skin/strikes.ts";
+import { makePace } from "../skin/theatre.tsx";
 
 type Fight = Extract<GameState["screen"], { screen: "encounter" }>["enc"];
 
@@ -125,4 +126,23 @@ it("ends a fight in the light: the wick kept or spent, and the beacon at a keepe
   // Motion off holds nothing for a move, but the lit beacon stands to be seen.
   expect(kind(end("1_shore", 2, "off"), "hold")!.ms).toBe(0);
   expect(kind(end("1_beacon", 3, "off"), "hold")!.ms).toBeGreaterThan(0);
+});
+
+it("draws less of the sea only on a machine that misses frames by drawing it", () => {
+  /** The share left after a while on a machine whose frame lasts `drawn` ms with a drawing in it and `bare` without. */
+  const after = (drawn: number, bare: number) => {
+    const pace = makePace();
+    for (let i = 0, drew = false; i < 4000; i++) {
+      drew = !(drew && (pace.unsure() || drawn < 32));
+      pace.seen(drew ? drawn : bare, drew);
+    }
+    return pace.share();
+  };
+  expect(after(16.7, 16.7)).toBe(1);
+  // A screen that shows 30 frames a second whatever is drawn is not slow.
+  expect(after(33.3, 33.3)).toBe(1);
+  expect(after(40, 16.7)).toBeLessThan(0.7);
+  expect(after(60, 16.7)).toBeGreaterThan(0.45);
+  // A page left in the background is not a slow one.
+  expect(after(400, 16.7)).toBe(1);
 });

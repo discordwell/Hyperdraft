@@ -55,8 +55,8 @@ const WARMTH = new THREE.Color("#ffb75a"), HOT = new THREE.Color("#ffe3ad");
 const TAU = Math.PI * 2;
 /** Most Flame drawn as sparks of its own; past it the lantern only burns brighter. */
 const SPARKS = 40;
-/** Where the lights a streak sets afloat lie about Pip: aside, and toward you. Clear of the plate at Pip's feet. */
-const AFLOAT = [[1.0, -0.7], [-1.0, -0.6], [1.5, 0.1], [-0.72, -2.2], [0.8, -2.1], [-1.3, 0.3], [2.0, -0.9], [-1.5, -1.6], [1.5, -2.8], [0.1, -3.2], [2.3, 0.2], [-1.3, -3.4], [2.6, -2], [0.9, -4.4]] as const;
+/** Where the lights a streak sets afloat lie about Pip: aside, and toward you. Clear of the plate at Pip's feet, and of the moon's road. */
+const AFLOAT = [[-1.0, -0.6], [2.1, -0.45], [0.62, -1.2], [-1.35, 0.3], [2.55, 0.2], [-0.72, -2.2], [2.3, -1.7], [0.7, -2.8], [-1.5, -1.6], [2.9, -0.9], [0.1, -3.2], [-1.3, -3.4], [2.7, -2.8], [0.9, -4.4]] as const;
 
 type Eye = { readonly at: THREE.Vector3; readonly color: THREE.Color; readonly size: number };
 

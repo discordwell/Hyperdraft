@@ -99,6 +99,13 @@ describe("the layout", () => {
     expect(turn("light")).toBeGreaterThan(men);
   });
 
+  it("holds nothing up for a quick pose, at any motion level", () => {
+    const pose = (quick?: boolean) => (level: "off" | "light" | "lively") => cueTiming([{ beat: "pose", who: "hero", pose: "guard", ...(quick === undefined ? {} : { quick }) }], { level, reach: () => 0 }).gap;
+    for (const level of ["off", "light", "lively"] as const) expect(pose(true)(level), level).toBe(0);
+    expect(pose()("light")).toBeGreaterThan(0);
+    expect(pose(false)("light")).toBe(pose()("light"));
+  });
+
   // The maintainer's ruling on ask T7-off-pace (2026-12-09): at OFF a Work of three cards held the page 5.1 s against
   // 6.1 at LIGHT, only stiller. With motion off a turn's replay is brisker: no wind-up lead and no hit stop, and each
   // hold only as long as its number needs to be read.
