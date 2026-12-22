@@ -24,7 +24,7 @@ const gold = { min: 14, max: 20 };
 
 const diver: EnemyDef = {
   id: PIER_DIVER, name: "Diver", acts: [2], role: "bruiser", hp: 42, triggers: [],
-  pattern: cycle([], [action("the_knife", "The Knife", [attack(13)], "knife"), action("lead_boots", "Lead Boots", [attack(8), gainBlock(8)], "fist")]),
+  pattern: cycle([], [action("the_knife", "The Knife", [attack(12)], "knife"), action("lead_boots", "Lead Boots", [attack(8), gainBlock(8)], "fist")]),
 };
 
 export const air: Fight = {
@@ -35,7 +35,7 @@ export const air: Fight = {
     opening: { who: { by: "person", person: HOSE_MAN }, says: "Can you hear me, Sloane? Don't answer. It's air." },
     people: [],
     enemies: [slot(PIER_DIVER)],
-    waves: [wave([slot(PIER_DIVER)], 3), wave([slot(PIER_DIVER)], 4)],
+    waves: [wave([slot(PIER_DIVER)], 3), wave([slot(PIER_DIVER)], 5)],
     scene: { name: "Under Pier Six", pattern: null },
     beats: inOrder(
       step(FIRST_DECK, "The first deck", [symbols(2, "boot", "lens", "lips", "key", "book")], { at: 0.24, pose: "look", subject: { thing: "the wheelhouse", at: 0.42 } }),

@@ -16,11 +16,11 @@ const SCOTCH = cardId("good_scotch");
 const SIGN = stepKey("get_it_signed");
 
 /** What he asks of a sober man. */
-const ASKS = 14;
+const ASKS = 16;
 /** How many glasses are in the bottle: one is gone at the end of each turn from the second. */
-const GLASSES = 4;
-/** What a nephew does to one, and he does 1 more for each Drunk. */
-const SHOVE = 10;
+const GLASSES = 5;
+/** What a nephew does to a sober man, and how much harder he hits for each Drunk. */
+const SHOVE = 8, HARDER = 2;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const glass = (n: number) => face(0, [gainEnergy(n), draw(1), drink(2)], ["exhaust"]);
@@ -29,7 +29,7 @@ const cards: readonly CardDef[] = [
 ];
 
 const nephew = (id: EnemyId, name: string, act: string, called: string): EnemyDef =>
-  ({ id, name, acts: [2], role: "bruiser", hp: 36, triggers: [], pattern: always(act, called, [attack({ base: SHOVE, per: 1, of: { count: "drunk" } })], "fist") });
+  ({ id, name, acts: [2], role: "bruiser", hp: 36, triggers: [], pattern: always(act, called, [attack({ base: SHOVE, per: HARDER, of: { count: "drunk" } })], "fist") });
 
 export const judgesBottle: Fight = {
   kase: {

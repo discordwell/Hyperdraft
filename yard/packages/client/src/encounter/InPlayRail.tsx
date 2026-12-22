@@ -15,6 +15,7 @@ import { cardWords } from "../shared/ui/card/words.ts";
 import { RarityCorner, rarityCornerRoom, rarityFrame, raritySaid } from "../shared/ui/card/rarity.tsx";
 import { PHONE, useForm } from "../shared/layout/phone.ts";
 import type { EncounterModel } from "./model.ts";
+import { paysListH } from "./Says.tsx";
 import { at } from "./place.ts";
 import { MAX_AT_REST } from "../shared/hooks/words.ts";
 
@@ -53,7 +54,7 @@ export function InPlayRail(props: { readonly m: EncounterModel }) {
   const rows = Math.floor((layout.inPlay.h - RAIL_HEAD) / (PHONE.tap + 4));
   const shown = !phone ? named : pv.habits.length <= Math.min(named, rows) ? pv.habits.length : Math.max(0, Math.min(named, rows - 1));
   return (
-    <div data-region="in-play" style={at(layout.inPlay, { display: "flex", flexDirection: "column", gap: 4, zIndex: "var(--z-live)", height: "auto", maxHeight: layout.inPlay.h, overflow: "hidden" })}>
+    <div data-region="in-play" style={at({ ...layout.inPlay, y: layout.inPlay.y + paysListH(props.m) }, { display: "flex", flexDirection: "column", gap: 4, zIndex: "var(--z-live)", height: "auto", maxHeight: layout.inPlay.h - paysListH(props.m), overflow: "hidden" })}>
       <div className="enc-line enc-panel" style={{ alignSelf: "flex-start", padding: "0 4px", boxShadow: "none" }}>
         IN PLAY
       </div>

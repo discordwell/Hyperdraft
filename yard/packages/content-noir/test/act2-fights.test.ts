@@ -459,12 +459,12 @@ describe("The Night Exchange", () => {
 
   it("hits you for each line left ringing, those of the last turn too", () => {
     const t = end(noir, s);
-    expect(view(t).incoming.total).toBe(18);
-    expect(pitch(t, "snoop", "snoop").run.hp).toBe(t.run.hp - 12);
+    expect(view(t).incoming.total).toBe(24);
+    expect(pitch(t, "snoop", "snoop").run.hp).toBe(t.run.hp - 16);
     let u = t;
     for (let i = 0; i < 3; i++) u = end(noir, well(u));
     const { hp, maxHp } = end(noir, well(u)).run;
-    expect(hp).toBe(maxHp - 18 + noir.content.economy.healAfterCase.regular);
+    expect(hp).toBe(maxHp - 24 + noir.content.economy.healAfterCase.regular);
   });
 
   it("tells the page which lines went dead", () => {
@@ -485,18 +485,18 @@ describe("The Judge's Private Bottle", () => {
   const s = start(noir, { case: "the_judges_private_bottle", deck: Array<string>(20).fill("sweet_talk") });
 
   it("asks one less for each Drunk you are, and one more again as it wears off", () => {
-    expect(caseShape(s)).toEqual(["0/14"]);
+    expect(caseShape(s)).toEqual(["0/16"]);
     const t = play(noir, s, uidOf(s, "good_scotch"));
-    expect(caseShape(t)).toEqual(["0/12"]);
+    expect(caseShape(t)).toEqual(["0/14"]);
     const u = pitch(t, "sweet_talk", "sweet_talk");
     const drunk = enc(u).player.drunk;
-    expect(caseShape(u)).toEqual([`2/${14 - drunk}`]);
+    expect(caseShape(u)).toEqual([`2/${16 - drunk}`]);
   });
 
   it("is over with nothing signed once he has poured the last glass", () => {
     let t = s;
     while (t.screen.screen === "encounter") t = pitch(t);
-    expect([t.run.lastEncounter?.way, t.run.lastEncounter?.turns, t.run.gold]).toEqual(["unpaid", 4, s.run.gold]);
+    expect([t.run.lastEncounter?.way, t.run.lastEncounter?.turns, t.run.gold]).toEqual(["unpaid", 5, s.run.gold]);
   });
 });
 

@@ -123,6 +123,13 @@ const listed = (m: EncounterModel): boolean => m.layout.phone !== true && (m.enc
 type Thing = { readonly name: string; readonly says: string; readonly inside: boolean };
 const thingsOf = (m: EncounterModel): readonly Thing[] | null => ((m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly things?: readonly Thing[] } | null | undefined)?.things ?? null;
 
+/** How far down the list of ways to pay reaches under the case's panel, in px: what stands in the left margin starts below it. */
+export function paysListH(m: EncounterModel): number {
+  const rows = listed(m) ? m.enc.paying!.ways.length : 0;
+  const { u } = m.layout;
+  return rows === 0 ? 0 : (34 + 12 + 3 * (rows - 1)) * u + rows * Math.max(18, 22 * u);
+}
+
 /** Every way the case can pay, under its steps, the one it would pay as the room stands lit; none is where what closes it decides. */
 export function PaysList(props: { readonly m: EncounterModel; readonly under: boolean }) {
   const { m } = props;
