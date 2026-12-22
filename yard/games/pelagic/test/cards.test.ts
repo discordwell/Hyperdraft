@@ -1266,13 +1266,13 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["siphonophore", "krill"] }, (w) => w.end([["siphonophore", "s"], ["krill", "s"]]), { dealt: 4 + 1 + 1 + 1 }],
       [{ floor: ["siphonophore", "lanternfish"], deck: ["nip", "scraps"] }, (w) => w.end([["siphonophore", "r"]]), { floor: ["lanternfish 1/1"], hand: ["nip", "scraps", "siphonophore"] }],
       [{ floor: ["siphonophore", "whiptail-gulper"], food: 3 }, (w) => w.end([["siphonophore", "s"]]), { dealt: 5, food: 2, floor: ["siphonophore 5/6", "whiptail-gulper 1/4"] }],
-      [{ floor: ["siphonophore", "krill"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["krill"] }), { floor: ["siphonophore 2/3"] }],
+      [{ floor: ["siphonophore", "krill"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["krill"] }), { floor: ["siphonophore 2/3", "fry 1/1", "fry 1/1"] }],
     ],
     // It has every keyword your other followers have or had this fight, and +2/+2 for each.
     practised: [
-      [{ floor: ["siphonophore+"], hand: ["krill", "sinking"] }, (w) => w.cast("krill").cast("sinking", { name: ["krill"] }), { floor: ["siphonophore 4/5"] }],
+      [{ floor: ["siphonophore+"], hand: ["krill", "sinking"] }, (w) => w.cast("krill").cast("sinking", { name: ["krill"] }), { floor: ["siphonophore 4/5", "fry 1/1", "fry 1/1"] }],
       // This fight is longer than it has stood.
-      [{ hand: ["krill", "sinking", "siphonophore+"] }, (w) => w.cast("krill").cast("sinking", { name: ["krill"] }).cast("siphonophore+"), { floor: ["siphonophore 4/5"] }],
+      [{ hand: ["krill", "sinking", "siphonophore+"] }, (w) => w.cast("krill").cast("sinking", { name: ["krill"] }).cast("siphonophore+"), { floor: ["fry 1/1", "fry 1/1", "siphonophore 4/5"] }],
     ],
   },
   hatching: {
@@ -1301,7 +1301,8 @@ const CARDS: Readonly<Record<string, Rows>> = {
     plain: [
       // Four find a place. The fifth and the sixth each send one down.
       [{ floor: ["rockfish", "krill"], hand: ["the-bloom"] }, (w) => w.cast("the-bloom"), { floor: ["rockfish 2/2", "krill 1/1", ...(Array(4).fill("fry 1/1") as string[])], dealt: 2, food: 2, paid: 5 }],
-      [{ hand: ["the-bloom", "sinking"] }, (w) => w.cast("the-bloom").cast("sinking", { name: ["fry"] }), { dealt: 1 }],
+      // Sinking brings two for the one it sinks: five stand, one finds a place, and the last sends one down.
+      [{ hand: ["the-bloom", "sinking"] }, (w) => w.cast("the-bloom").cast("sinking", { name: ["fry"] }), { dealt: 2 }],
       // This turn, and no longer; and they are new.
       [{ hand: ["the-bloom", "sinking"] }, (w) => w.cast("the-bloom").end().cast("sinking", { name: ["fry"] }), { dealt: 0 }],
       [{ hand: ["the-bloom"] }, (w) => expect(() => w.cast("the-bloom").end([["fry", "s"]])).toThrow(), {}],
@@ -1309,7 +1310,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
     // Six fry join, and they are Quick. When a fry sinks this turn, the hunter takes 1.
     practised: [
       [{ hand: ["the-bloom+"] }, (w) => w.cast("the-bloom+").end(Array(6).fill(["fry", "s"]) as [string, string][]), { dealt: 6 }],
-      [{ hand: ["the-bloom+", "sinking"] }, (w) => w.cast("the-bloom+").cast("sinking", { name: ["fry"] }), { dealt: 1 }],
+      [{ hand: ["the-bloom+", "sinking"] }, (w) => w.cast("the-bloom+").cast("sinking", { name: ["fry"] }), { dealt: 2 }],
     ],
   },
   "black-swallower": {
@@ -1317,11 +1318,11 @@ const CARDS: Readonly<Record<string, Rows>> = {
     plain: [
       [{ hand: ["black-swallower"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.cast("black-swallower", { at: "kin-squid-1" }), { floor: ["black-swallower 4/5"], kin: ["kin-isopod-1 1/4"], food: 0, paid: 4 }],
       [{ hand: ["black-swallower"] }, (w) => w.cast("black-swallower"), { floor: ["black-swallower 2/3"] }],
-      [{ hand: ["black-swallower", "sinking"], kin: ["kin-squid-1"] }, (w) => w.cast("black-swallower", { at: "kin-squid-1" }).cast("sinking", { name: ["black-swallower"] }), { floor: [], kin: ["kin-squid-1 2/2"] }],
+      [{ hand: ["black-swallower", "sinking"], kin: ["kin-squid-1"] }, (w) => w.cast("black-swallower", { at: "kin-squid-1" }).cast("sinking", { name: ["black-swallower"] }), { floor: ["fry 1/1", "fry 1/1"], kin: ["kin-squid-1 2/2"] }],
       [{ hand: ["black-swallower", "undertow"], kin: ["kin-squid-1"] }, (w) => w.cast("black-swallower", { at: "kin-squid-1" }).cast("undertow", { name: ["black-swallower"] }), { hand: ["black-swallower"], kin: ["kin-squid-1 2/2"] }],
     ],
     // When it joins, it swallows a kin of any size and grows by its power. When it leaves, the kin joins you.
-    practised: [[{ hand: ["black-swallower+", "sinking"], kin: ["kin-squid-1"] }, (w) => w.cast("black-swallower+", { at: "kin-squid-1" }).cast("sinking", { name: ["black-swallower"] }), { floor: ["kin-squid-1 2/2"], kin: [] }]],
+    practised: [[{ hand: ["black-swallower+", "sinking"], kin: ["kin-squid-1"] }, (w) => w.cast("black-swallower+", { at: "kin-squid-1" }).cast("sinking", { name: ["black-swallower"] }), { floor: ["fry 1/1", "fry 1/1", "kin-squid-1 2/2"], kin: [] }]],
   },
   "what-falls": {
     // Each follower gulps the whole fall, as if the others had not. (A tube worm cannot eat.)
@@ -1357,7 +1358,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
         w.cast("cannonball", { name: ["giant-oarfish"] });
       }, { floor: [], food: 9, dealt: 8 + 6 + 6, spent: ["cannonball", "cannonball", "cannonball", "giant-oarfish"] }],
       // What it lost is the body's and not the card's.
-      [{ floor: ["giant-oarfish"], hand: ["sinking", "jet-away", "giant-oarfish"] }, (w) => w.cast("sinking", { name: ["giant-oarfish"] }).cast("jet-away", { name: ["giant-oarfish"] }).cast("giant-oarfish"), { floor: ["giant-oarfish 6/9"] }],
+      [{ floor: ["giant-oarfish"], hand: ["sinking", "jet-away", "giant-oarfish"] }, (w) => w.cast("sinking", { name: ["giant-oarfish"] }).cast("jet-away", { name: ["giant-oarfish"] }).cast("giant-oarfish"), { floor: ["fry 1/1", "fry 1/1", "giant-oarfish 6/9"] }],
       // Young it says nothing.
       [{ hand: ["giant-oarfish", "cannonball"] }, (w) => w.cast("giant-oarfish", { young: true }).cast("cannonball", { name: ["giant-oarfish"] }), { floor: [] }],
     ],
@@ -1502,9 +1503,9 @@ const CARDS: Readonly<Record<string, Rows>> = {
   },
   "the-feast": {
     // For the rest of the fight, when a follower sinks, each of your other followers grows 1.
-    plain: [[{ floor: ["rockfish", "wreckfish", "fry", "krill"], hand: ["the-feast", "sinking", "sinking"] }, (w) => { w.cast("the-feast").cast("sinking", { name: ["wreckfish"] }); expect(w.floor).toEqual(["rockfish 3/3", "fry 2/2", "krill 2/2"]); w.end().cast("sinking", { name: ["fry"] }); }, { floor: ["rockfish 4/4", "krill 3/3"] }]],
+    plain: [[{ floor: ["rockfish", "wreckfish", "fry", "krill"], hand: ["the-feast", "sinking", "sinking"] }, (w) => { w.cast("the-feast").cast("sinking", { name: ["wreckfish"] }); expect(w.floor).toEqual(["rockfish 3/3", "fry 2/2", "krill 2/2", "fry 2/2", "fry 2/2"]); w.end().cast("sinking", { name: ["fry"] }); }, { floor: ["rockfish 4/4", "krill 3/3", "fry 3/3", "fry 3/3", "fry 2/2", "fry 2/2"] }]],
     // For the rest of the fight, when a follower sinks, each of your other followers grows by its power.
-    practised: [[{ floor: ["rockfish", "wreckfish", "krill"], hand: ["the-feast+", "sinking"] }, (w) => w.cast("the-feast+").cast("sinking", { name: ["wreckfish"] }), { floor: ["rockfish 6/6", "krill 5/5"] }]],
+    practised: [[{ floor: ["rockfish", "wreckfish", "krill"], hand: ["the-feast+", "sinking"] }, (w) => w.cast("the-feast+").cast("sinking", { name: ["wreckfish"] }), { floor: ["rockfish 6/6", "krill 5/5", "fry 5/5", "fry 5/5"] }]],
   },
   "lions-mane": {
     // When it joins, each foe is Stung 2. Sting on foes no longer wears off.
