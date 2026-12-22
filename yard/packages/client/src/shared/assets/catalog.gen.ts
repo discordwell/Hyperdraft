@@ -67,9 +67,9 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"char/big_sal/idle","kind":"char","contentId":"big_sal","pose":"idle","file":"char.big_sal.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"elite","act":1,"standinFacing":"left"},
   {"key":"char/big_sal/attack","kind":"char","contentId":"big_sal","pose":"attack","file":"char.big_sal.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"elite","act":1,"standinFacing":"left"},
   {"key":"char/big_sal/hit","kind":"char","contentId":"big_sal","pose":"hit","file":"char.big_sal.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"elite","act":1,"standinFacing":"left"},
-  {"key":"char/bishop_carrow/idle","kind":"char","contentId":"bishop_carrow","pose":"idle","file":"char.chorister.idle","parent":"char/chorister/idle","standin":null,"facing":"left","poseScale":1,"role":"support","act":3,"standinFacing":"left"},
-  {"key":"char/bishop_carrow/attack","kind":"char","contentId":"bishop_carrow","pose":"attack","file":"char.chorister.attack","parent":"char/chorister/attack","standin":null,"facing":"left","poseScale":1,"role":"support","act":3,"standinFacing":"left"},
-  {"key":"char/bishop_carrow/hit","kind":"char","contentId":"bishop_carrow","pose":"hit","file":"char.chorister.hit","parent":"char/chorister/hit","standin":null,"facing":"left","poseScale":1,"role":"support","act":3,"standinFacing":"left"},
+  {"key":"char/bishop_carrow/idle","kind":"char","contentId":"bishop_carrow","pose":"idle","file":"char.bishop_carrow.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"support","act":3,"standinFacing":"left"},
+  {"key":"char/bishop_carrow/attack","kind":"char","contentId":"bishop_carrow","pose":"attack","file":"char.bishop_carrow.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"support","act":3,"standinFacing":"left"},
+  {"key":"char/bishop_carrow/hit","kind":"char","contentId":"bishop_carrow","pose":"hit","file":"char.bishop_carrow.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"support","act":3,"standinFacing":"left"},
   {"key":"char/bookkeeper/idle","kind":"char","contentId":"bookkeeper","pose":"idle","file":"char.bookkeeper.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"caller","act":2,"standinFacing":"left"},
   {"key":"char/bookkeeper/attack","kind":"char","contentId":"bookkeeper","pose":"attack","file":"char.bookkeeper.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"caller","act":2,"standinFacing":"left"},
   {"key":"char/bookkeeper/hit","kind":"char","contentId":"bookkeeper","pose":"hit","file":"char.bookkeeper.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"caller","act":2,"standinFacing":"left"},
@@ -1510,16 +1510,13 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"close/two_drunks","kind":"hub","contentId":"close/two_drunks","file":"close.two_drunks","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/under_the_pier","kind":"hub","contentId":"close/under_the_pier","file":"close.under_the_pier","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/ushers","kind":"hub","contentId":"close/ushers","file":"close.ushers","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"close/wake","kind":"hub","contentId":"close/wake","file":"close.wake","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
 ];
 
 const PART_3: readonly CatalogRow[] = [
+  {"key":"close/wake","kind":"hub","contentId":"close/wake","file":"close.wake","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/water_tower","kind":"hub","contentId":"close/water_tower","file":"close.water_tower","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/water_tower.fought","kind":"hub","contentId":"close/water_tower.fought","file":"close.water_tower.fought","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/wine_cellar","kind":"hub","contentId":"close/wine_cellar","file":"close.wine_cellar","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_3: readonly CatalogRow[] = [
   {"key":"close/wine_cellar.fought","kind":"hub","contentId":"close/wine_cellar.fought","file":"close.wine_cellar.fought","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"lead/athenaeum_choir","kind":"hub","contentId":"lead/athenaeum_choir","file":"lead.athenaeum_choir","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"lead/cigar_box","kind":"hub","contentId":"lead/cigar_box","file":"lead.cigar_box","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
