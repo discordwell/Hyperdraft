@@ -283,9 +283,10 @@ async function aimFight(page: Page) {
   }).catch(() => null);
 }
 
+/** A place of the card that is up: a foe, or a place of the table a card is laid on. */
 const foe = (page: Page) =>
   page.evaluate(() => {
-    const el = document.querySelector<HTMLElement>('[data-control="aim-at"]') ?? document.querySelector<HTMLElement>("[data-drop^=enemy], [data-drop^=foe]");
+    const el = document.querySelector<HTMLElement>('[data-control="aim-at"], [data-control="lay-here"]') ?? document.querySelector<HTMLElement>("[data-drop^=enemy], [data-drop^=foe]");
     if (el === null) return null;
     const r = el.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
