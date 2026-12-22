@@ -212,7 +212,7 @@ function scenes(): readonly { readonly name: string; readonly state: GameState; 
   const marked = play(play(marked0, "selfie", m1!.uid), "creepy_mask", m2!.uid);
   return [
     { name: "the first turn", state: first },
-    { name: "a thing that counts his cards", state: counted("a2_typing", 7) },
+    { name: "a thing that counts his cards", state: counted("a3_pole", 3) },
     { name: "a short cage", state: short },
     { name: "after a burst", state: burst },
     { name: "Hype, the big noise and a dare", state: shown },
@@ -413,7 +413,8 @@ describe("the cage's parts on a fight", () => {
         for (const a of els) if (a["data-control"] !== undefined || a["data-status"] !== undefined || a["data-mark"] !== undefined || a["data-pick"] !== undefined) expect(anchored(a), JSON.stringify(a)).toBe(true);
         const words = els.flatMap((a) => [a["data-tip"] ?? "", a["data-tip-line"] ?? "", a["aria-label"] ?? ""]).join(" ") + texts.map((x) => x.text).join(" ");
         // The voice page's trade words stay out of the game's own words (WORDS.md rule 9; docs/yard/beast/words/VOICE.md).
-        expect(words, s.name).not.toMatch(/\b(containment|keter|euclid|thaumiel|lockdown)\b/i);
+        // A thing's class is a sign of its own on its chip, named there and nowhere else.
+        expect(words.replace(/\bits class, (?:Keter|Euclid)\b/g, ""), s.name).not.toMatch(/\b(containment|keter|euclid|thaumiel|lockdown)\b/i);
         // A count's sentence is said to the player, never in the module's first person.
         expect(words, s.name).not.toMatch(/\b(my|I|me)\b/);
       }

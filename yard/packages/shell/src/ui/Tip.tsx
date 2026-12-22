@@ -41,6 +41,7 @@ import type { InputKind } from "../app/input.ts";
 import { inputKind, useInputKind } from "../app/input.ts";
 import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
 import { cardPage, hasPage, pagesNow, setGameTerms, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
+import { followActs } from "../wiki/reached.ts";
 import { cardFaceOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { PHONE } from "../theme/css.ts";
@@ -123,6 +124,8 @@ export const ACTING = "button, a[href], [data-control], [role=button], [data-act
  * (a disabled control does nothing on a tap, so a tap reads why: touch rule 4).
  */
 export function actsOf(el: Element, acts?: boolean): boolean {
+  // A thing picked up is waiting for a place: a click anywhere in that place is the place's, on whatever stands there.
+  if (el.closest(`[${TAKES_CLICKS}]`) != null && !refuses(el)) return true;
   const said = acts ?? (el.getAttribute(TIP_ACTS) === null ? undefined : el.getAttribute(TIP_ACTS) === "true");
   if (said !== undefined) return said;
   if (!el.matches(ACTING)) return false;
@@ -134,6 +137,14 @@ const refuses = (el: Element): boolean => (el as Partial<HTMLButtonElement>).dis
 
 /** The attribute an anchor carries where it says whether it acts (`useTip`'s `acts`); none where it leaves it to its kind. */
 const TIP_ACTS = "data-tip-acts";
+
+/**
+ * On a part of the page that takes every click in it for itself while it stands there: a room, while a card that goes
+ * anywhere in it is picked up. What explains itself in there opens no page by a click or a tap; it still says its words on
+ * a hover or a hold. Regression (the Beast's fresh player, 2026-12-22): a card for every thing, picked up and then
+ * clicked on a thing, opened the thing's page and was not played.
+ */
+export const TAKES_CLICKS = "data-takes-clicks";
 
 /** Where the tooltips listen: the window and the document (the page's, or a test's). */
 export type TipsOn = { readonly win: EventTarget | null; readonly doc: EventTarget | null };
@@ -1011,11 +1022,11 @@ const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w &&
  * Where a tooltip `tip` big stands for its anchor in a box `room` big: above it, centred, when there is room, else below;
  * held inside the box. Where that covers a part the game keeps clear (`clear`, `data-tip-clear`: the numbers a hovered
  * card's own forecast changes), it leans to the anchor's left or right, above or below, at the first place that covers
- * none (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change), and
- * where every such place covers one, it moves past that part by the least that shows it, no farther than `ASIDE` from its
- * anchor (a player's notes, 2026-12-22: the tooltip over delve's first two blocks stood on the hero's health and what the
- * foes would leave of it, as she chose where to lay). Where it fits neither above nor below, or is asked to (`beside`), it
- * stands beside the anchor where a side has room.
+ * none (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change); beside
+ * it before the other of above and below; and where every such place covers one, it moves past that part by the least that
+ * shows it, no farther than `ASIDE` from its anchor (a player's notes, 2026-12-22: the tooltip over delve's first two blocks
+ * stood on the hero's health and what the foes would leave of it, as she chose where to lay). Where it fits neither above
+ * nor below, or is asked to (`beside`), it stands beside the anchor where a side has room.
  *
  * Never on its own anchor for the sake of what is kept clear. Regression (the Beast's first player, shot 0100, 2026-12-22):
  * with the plates kept clear over the hand, the tooltip that says how to play a card stood on that card's words.
@@ -1037,20 +1048,34 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   const xs = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x + anchor.w - tip.w, anchor.x, anchor.x - tip.w - GAP, anchor.x + anchor.w + GAP];
   const first = { x: inX(xs[0]!), y: inY(ys[0]!) };
   if (clear.length === 0) return first;
+  type At = { readonly x: number; readonly y: number };
   const kept = [anchor, ...clear];
+  const free = (at: At): boolean => !kept.some((c) => meets({ ...at, w: tip.w, h: tip.h }, c));
   /** The places on those rows and columns that cover neither the anchor nor a part kept clear, in order. */
-  const open = (rows: readonly number[], cols: readonly number[]) =>
-    rows.flatMap((y) => cols.map((x) => ({ x: inX(x), y: inY(y) }))).filter((at) => !kept.some((c) => meets({ ...at, w: tip.w, h: tip.h }, c)));
-  const away = (at: { readonly x: number; readonly y: number }): number =>
-    Math.hypot(Math.max(0, anchor.x - at.x - tip.w, at.x - anchor.x - anchor.w), Math.max(0, anchor.y - at.y - tip.h, at.y - anchor.y - anchor.h));
-  // Next to the anchor where the box has the room; then past what is kept clear, the nearest; then against the box's edge.
+  const open = (rows: readonly number[], cols: readonly number[]): readonly At[] => rows.flatMap((y) => cols.map((x) => ({ x: inX(x), y: inY(y) }))).filter(free);
+  const away = (at: At): number => Math.hypot(Math.max(0, anchor.x - at.x - tip.w, at.x - anchor.x - anchor.w), Math.max(0, anchor.y - at.y - tip.h, at.y - anchor.y - anchor.h));
   const fits = (y: number): boolean => inY(y) === y;
-  const rows = ys.filter(fits);
+  const near = open(ys.slice(0, 1).filter(fits), xs)[0];
+  if (near !== undefined) return near;
+  // Beside the anchor, where a side has the room, before the other of above and below, which would stand over what is
+  // next to it: HIGHBALL's words stood over a foe's plate, whose number after the turn it was changing, or over END TURN.
+  // Where the other is taken too, a side comes after the places past what is kept clear: beside a card of the hand or a
+  // block of a course stands its neighbour.
+  const side = [anchor.x - GAP - tip.w, anchor.x + anchor.w + GAP]
+    .filter((x) => x >= GAP && x + tip.w <= room.w - GAP)
+    .flatMap((x) => [anchor.y + anchor.h / 2 - tip.h / 2, anchor.y, anchor.y + anchor.h - tip.h].map((y) => ({ x, y: inY(y) })))
+    .find(free);
+  const other = open(ys.slice(1).filter(fits), xs)[0];
+  if (other !== undefined) return side ?? other;
   // Past a part is farther than the anchor's own rows: a row between them lies over the anchor's neighbours (the hand).
   const pastRows = clear.flatMap((c) => [c.y - GAP - tip.h, c.y + c.h + GAP]).filter((y) => fits(y) && (y < above || y > below));
   const pastCols = clear.flatMap((c) => [c.x + c.w + GAP, c.x - GAP - tip.w]);
-  const past = open([...rows, ...pastRows], [...xs, ...pastCols]).filter((at) => away(at) <= ASIDE);
-  return open(rows, xs)[0] ?? past.sort((a, b) => away(a) - away(b))[0] ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? first;
+  const past = open([...ys.filter(fits), ...pastRows], [...xs, ...pastCols]).filter((at) => away(at) <= ASIDE);
+  // Nowhere by the anchor is clear (a phone's short box, a tall explanation): against the box's edge, or along its top while
+  // the anchor is still in the same look, before it stands over what is kept clear. Regression (a player's run,
+  // 2026-12-22): a finger held on HIGHBALL opened its words over the foes' plates, whose health after a highball is what
+  // the finger was asking.
+  return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? open([GAP], xs).find((at) => away(at) <= 2 * ASIDE) ?? first;
 }
 
 /**
@@ -1385,6 +1410,7 @@ export function TipLayer() {
   useEffect(() => {
     setThingPages(store?.game.wiki?.thingPage);
     setGameTerms(store?.game.words.terms, store?.game.words.title);
+    return store === null ? undefined : followActs(store);
   }, [store]);
   const heldByMouse = chain[0]?.pinned === true && chain[0].by === "mouse";
   useEffect(() => {

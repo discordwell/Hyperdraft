@@ -306,7 +306,7 @@ describe("a game's own words", () => {
     for (const line of [
       "Things show their intents before they act, but one that hides shows its intent only once a card is aimed at it.",
       "Fights, Hard fights, Unknown stops, which hold a fight too, Rests, Shops and Stores, which offer a choice of",
-      "There is no energy: playing a card costs nothing, and no card is played twice in a turn.",
+      "There is no energy: playing a card costs nothing, and no card is played twice in a turn, unless something gives it back to you.",
       "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear.",
       "for each other dare open when you played this one.",
       "If you take any other stop on a Hard fight's row of the map, whether or not your path led to it, its thing goes on ahead to the front gate",
@@ -575,17 +575,19 @@ describe("the site's script", () => {
     form.setAttribute("data-gallery-for", "enemies");
     form.appendChild(page.make("input")).setAttribute("data-f", "q");
     form.appendChild(page.make("select")).setAttribute("data-f", "icon");
-    form.appendChild(page.make("input")).setAttribute("data-spoilers", "");
+    for (const m of html("enemies/index.html").matchAll(/data-spoilers="(\d+)"/g)) form.appendChild(page.make("input")).setAttribute("data-spoilers", m[1]!);
     const count = form.appendChild(page.make("output"));
     count.setAttribute("data-count", "");
     const grid = main.appendChild(page.make("ul"));
     grid.id = "enemies";
-    for (const m of html("enemies/index.html").matchAll(/<li class="g-item( spoils)?" data-name="([^"]*)" data-text="([^"]*)"[^>]*data-icon="([^"]*)"/g)) {
+    for (const m of html("enemies/index.html").matchAll(/<li class="g-item( spoils)?" data-name="([^"]*)" data-text="([^"]*)"([^>]*)data-icon="([^"]*)"/g)) {
       const li = grid.appendChild(page.make("li"));
       li.className = `g-item${m[1] ?? ""}`;
       li.setAttribute("data-name", m[2]!);
       li.setAttribute("data-text", m[3]!);
-      li.setAttribute("data-icon", m[4]!);
+      const from = /data-from="(\d+)"/.exec(m[4]!)?.[1];
+      if (from !== undefined) li.setAttribute("data-from", from);
+      li.setAttribute("data-icon", m[5]!);
     }
     expect(grid.children.length).toBeGreaterThan(0);
     page.run(siteJs);

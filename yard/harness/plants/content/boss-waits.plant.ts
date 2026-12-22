@@ -2,7 +2,7 @@
 // he doesn't do stuff"): it hits on its third turn and then does nothing, fight after fight.
 
 import type { Plant } from "../../checks/types.ts";
-import { plantLab } from "./census-base.ts";
+import { plantLab } from "./lab-base.ts";
 import { bossReading, fightOf } from "./boss-base.ts";
 
 const plant: Plant = {

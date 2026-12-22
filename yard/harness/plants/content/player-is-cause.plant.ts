@@ -1,12 +1,12 @@
 // A measuring player that misses the plain play (ledger LN90; the second game's WHY, part 4: a search that grew its row
 // in one order held the Cairn in hand, and every card number it read was wrong by half): the reading of whether the
-// player is the cause says it is, on the census's base arm.
+// player is the cause says it is.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { Plant } from "../../checks/types.ts";
 import { playerCausePath } from "../../checks/content/lab-result.ts";
-import { plantLab } from "./census-base.ts";
+import { plantLab } from "./lab-base.ts";
 
 /** A reading that names the player the cause, where the checks read it in `ctx`'s runs folder. */
 export function plantCause(ctx: Parameters<Plant["make"]>[1]): void {
@@ -20,7 +20,7 @@ const plant: Plant = {
   rows: ["LN90"],
   what: "the reading of the measuring player names it the cause: a wider search beat its play in 14% of turns",
   async make(game, ctx) {
-    const planted = plantLab(ctx, plant.id, "census", {});
+    const planted = plantLab(ctx, plant.id, "growth", {});
     plantCause(planted);
     return { game, ctx: planted };
   },
