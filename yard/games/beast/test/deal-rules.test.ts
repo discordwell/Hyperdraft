@@ -4,14 +4,15 @@
 import { describe, expect, it } from "vitest";
 import type { CardFace, CardUid, EnemyUid, Game, GameState, Op } from "../../../packages/core/src/index.ts";
 import { createLog, deckCards, gameForRun, legalActions, newRun, relicPool, rewardCards, rulesOf, seed, startEncounter } from "../../../packages/core/src/index.ts";
-import { pieceCaseId } from "../content/fights.ts";
+import { ONE_HAND, pieceCaseId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { cageCheck } from "../mechanics/cage/data.ts";
 import { drawsNothing } from "../mechanics/cage/deals.ts";
+import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import { cageCardText } from "../mechanics/cage/words.ts";
-import { cageEvents, cageIn, deckOf, edit, endTurn, handKinds, inHand, play, putIn, read, toHand, won } from "./helpers/cage-fixture.ts";
+import { act, cageEvents, cageIn, deckOf, edit, endTurn, handKinds, inHand, play, putIn, read, toHand, won } from "./helpers/cage-fixture.ts";
 
 const DEALT = ["enormous-trousers", "same-again-porridge", "back-to-front-earmuffs", "one-more-crisp"] as const;
 type Deal = (typeof DEALT)[number];
@@ -261,6 +262,22 @@ describe("One More Crisp", () => {
     const { dealt, s } = laid("moths", ["musical_chairs", "duck", "surprise"], ["musical_chairs"]);
     expect(words(dealt, "musical_chairs")).not.toMatch(/draw/i);
     expect(handKinds(playOne(dealt, s, "musical_chairs").state, dealt)).toEqual(["duck"]);
+  });
+
+  // 2026-12-22: both do something as a card is done, and each stood alone in the cage's hooks until they were joined.
+  it("in Two of Everything the last card he played is noted, and then the next one comes up", () => {
+    const { dealt, state } = runOf(deal);
+    let s = structuredClone(state);
+    s.run.act = 2;
+    const room = ONE_HAND.flat().find((c) => oneHandOf(dealt, c)!.rungs.some((r) => r.pays.pays === "copy"))!;
+    startEncounter({ game: dealt, state: s, log: createLog(false) }, { caseId: room, soured: false, street: { act: 2, day: 1 } });
+    const held = (): CardUid => read(s, dealt).enc.piles.hand[0]!.uid;
+    for (const n of [1, 2]) {
+      const card = held();
+      s = act(s, legalActions(dealt, s).find((l) => l.action.t === "play" && l.action.card === card)!.key, dealt).state;
+      expect(cageIn(s, dealt).oneHand!.last, `card ${n}`).toBe(card);
+      expect(held(), `after card ${n}`).not.toBe(card);
+    }
   });
 
   it("the card he holds can always be played: one with nobody loose to take is aimed at what is in the cage", () => {

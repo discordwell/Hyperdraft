@@ -460,15 +460,18 @@ export const cage: Mechanic = {
       turnStartRules(cageOf(s), cagePort(es, null), ruleCtx(es), es.enc.turn);
       gateTurnStart(es, cageOf(s));
     },
-    // One More Crisp (deals.ts): the next card comes up as one is done, and Buffering bursts the cage as it does.
-    cardDone: nextUp,
+    // The card he played is noted for a room one hand long (one-hand.ts). Then One More Crisp's next card comes up
+    // (deals.ts), and Buffering bursts the cage as it does.
+    cardDone: (es: EncSim, s: Json, card): void => {
+      playedIn(es, cageOf(s), card);
+      nextUp(es);
+    },
     cardDrawn: (es: EncSim, s: Json, card: CardUid): void => {
       if (stopsHim(es, card)) burstNow(cageOf(s), cagePort(es, null), ruleCtx(es));
     },
     afterDraw: (es: EncSim, s: Json): void => {
       if (acts("afterDraw")) at.afterDraw({ ...pointOf(es, cageOf(s)), turn: es.enc.turn });
     },
-    cardDone: (es: EncSim, s: Json, card): void => playedIn(es, cageOf(s), card),
     turnEnd: (es: EncSim, s: Json, end): void => {
       gateTurnEndBefore(es, cageOf(s), end.payload);
       if (es.enc.outcome !== null) return;
