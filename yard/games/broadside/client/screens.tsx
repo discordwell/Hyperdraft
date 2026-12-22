@@ -124,7 +124,7 @@ export function OfferPage(props: Props) {
   const page = model.obs?.page;
   if (page === undefined || !("ask" in page) || page.ask !== "offer") return null;
   const phone = isPhone(box);
-  const { cards, artifacts, pass, gained, gold } = page;
+  const { cards, artifacts, pass, gained, gold, mended } = page;
   const both = cards !== null && artifacts !== null;
   const { w, h } = box.size;
   const n = cards?.length ?? 1;
@@ -136,7 +136,7 @@ export function OfferPage(props: Props) {
   return (
     <Page {...props} at="offer" behind={<Place box={box} name={set} road={roadOf(model.obs?.act ?? 1)} data={{ gold, boss: page.from === "boss", fought }} />}>
       <div className="bs-offer" data-both={both} data-from={page.from} style={{ "--mirror": `${mirror.y - barOf(box)}px` } as CSSProperties}>
-        <Head>{title}</Head>
+        <Head under={mended > 0 ? <b className="bs-mend"><Picture name="hull" size={phone ? 22 : 30} />{OFFER_WORDS.crew(mended)}</b> : undefined}>{title}</Head>
         {artifacts !== null && (
           <section className="bs-hangs" data-n={artifacts.length}>
             {both && <h2 className="bs-unseen">{OFFER_WORDS.half.artifacts}</h2>}

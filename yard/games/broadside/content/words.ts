@@ -368,6 +368,8 @@ export const OFFER_WORDS = {
   artifact: "Take a souvenir",
   /** Over each half of a page that offers both. */
   half: { cards: "One card", artifacts: "One souvenir" },
+  // These words were asked for, 2026-12-22.
+  crew: (n: number) => `Your crew repairs ${n}`,
 } as const;
 
 export const PICK_WORDS = {
