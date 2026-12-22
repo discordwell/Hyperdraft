@@ -17,7 +17,7 @@ export const LINEUPS = Object.keys(FIGHTS).map((id) => ({ id, name: FIGHTS[id].n
 export const DECKS = {
   first: [...n(2, 'charge'), ...n(2, 'double'), 'shutter', 'gust', 'hook', 'tug', 'fighters', 'torpedo'],
   side: [...n(2, 'charge'), ...n(3, 'double'), ...n(2, 'breath'), 'hands', 'echo', 'shutter', 'tug'],
-  under: [...n(2, 'charge'), 'double', ...n(3, 'hook'), 'deep', ...n(2, 'shutter'), 'tug'], // no Winch: with two of them whoever never steers won 45 of 100 of The Winter Convoy
+  under: [...n(2, 'charge'), 'double', ...n(3, 'hook'), 'deep', ...n(2, 'shutter'), 'tug'], // no Winch: with two of them a player that turned the wheel blindly won 45 of 100 of The Winter Convoy
   boats: [...n(3, 'escort'), ...n(3, 'tug'), 'double', 'charge', 'torpedo', 'bombers', 'anchor', 'shutter'],
 }
 /** Three fights in a row: ../board/voyage.js. What can be offered has a home: none of it is good in every deck. */

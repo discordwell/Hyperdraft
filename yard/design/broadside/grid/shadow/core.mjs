@@ -10,7 +10,7 @@ export const RULES = {
   reach: 4, orders: 2, hand: 4, keep: false, lights: 12, ahead: 2, full: 2, run: 3, told: 2, // told: so many turns before it comes a foe is seen coming
   tugs: true, // in steam every card that is no small ship goes out as a Tug
   seen: true, // when the Anchor falls, they choose again where to go: only who cannot leave is caught
-  leaves: 1, dark: 4, creep: 2, // with so many lights or fewer she can put them out, once a fight: one bold thing is left when she is going down (a fresh player, 2026-12-22: 'slowly drowning'). creep: so far the foes get in the dark. When they stood still, whoever never steered waited for 4 lights and won the last fight 93 times of 100
+  leaves: 1, dark: 4, creep: 2, // with so many lights or fewer she can put them out, once a fight: one bold thing is left when she is going down (a fresh player, 2026-12-22: 'slowly drowning'). creep: so far the foes get in the dark. When they stood still, a player that turned the wheel blindly waited for 4 lights and won the last fight 93 times of 100
   wake: true, // a foe that fires out of her wake fires past every card: whoever stays in one place opens the ice all around her
 }
 export const B = board({ kind: 'square', w: W, h: H, shapes: { her: long(3, 3, 1) } })
