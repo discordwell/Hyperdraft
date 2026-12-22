@@ -1,13 +1,14 @@
 // The same fights, before and after a change to the engine that should change no fight.
 //
-//   node games/last-train/tools/same-fights.ts record <file> [fights each]
+//   node games/last-train/tools/same-fights.ts record <file> [fights each] [card,card,... left out]
 //   node games/last-train/tools/same-fights.ts check <file>
 //
 // `record` plays every fight of the pack on fixed seeds, each with a deck, fittings and a train length drawn from the
-// seed, by a player that takes a legal action at random (its lays and the lever among them), and writes the keys it
-// pressed and what the fight was after each. `check` presses the same keys on the code as it now stands, says the first
-// place a fight differs, and ends with 1 if any does. What is compared is what a player could tell apart: health, Block,
-// energy, every pile in its order, each foe, and the train.
+// seed, by a player that takes a legal action at random (its lays and the lever among them), and writes what it played
+// with, the keys it pressed and what the fight was after each. `check` presses the same keys on the code as it now
+// stands, says the first place a fight differs, and ends with 1 if any does. What is compared is what a player could tell
+// apart: health, Block, energy, every pile in its order, each foe, and the train. A card the change is meant to change is
+// left out of the decks as the record is made; one added since changes nothing here.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -16,7 +17,8 @@ import { game } from "../content/index.ts";
 import type { CardKey, FightKey, FittingKey } from "../content/keys.ts";
 import { CARD_KEYS, FIGHT_KEYS, FITTING_KEYS, STARTER_KEYS, card, fight, fitting } from "../content/keys.ts";
 
-type Fight = { readonly fight: FightKey; readonly seed: number; readonly hard: boolean; readonly keys: string[]; readonly was: string[] };
+type Setup = { readonly fight: FightKey; readonly seed: number; readonly hard: boolean; readonly deck: readonly (readonly [CardKey, 0 | 1])[]; readonly fittings: readonly FittingKey[]; readonly flatcars: number };
+type Fight = Setup & { readonly keys: string[]; readonly was: string[] };
 
 /** A small seeded roll (mulberry32): the tool's own, so no change to the game's dice changes what is pressed. */
 function dice(n: number): (k: number) => number {
@@ -30,20 +32,24 @@ function dice(n: number): (k: number) => number {
   };
 }
 
-/** The fight on its seed: twelve to twenty cards, up to four fittings that ask for no choice, four to eight carriages, health to last. */
-function start(f: FightKey, n: number, hard: boolean): GameState {
+/** What a fight is played with on its seed: twelve to twenty cards, up to four fittings that ask for no choice, four to eight carriages. */
+function setup(f: FightKey, n: number, hard: boolean, without: readonly string[]): Setup {
   const roll = dice(n * 7919 + 17);
   // In the order of their names, so a row moved to another file changes no deck.
-  const others = CARD_KEYS.filter((k) => !(STARTER_KEYS as readonly string[]).includes(k)).sort();
-  const deck: CardKey[] = [...STARTER_KEYS, ...STARTER_KEYS, ...Array.from({ length: 8 + roll(9) }, () => others[roll(others.length)]!)];
+  const others = CARD_KEYS.filter((k) => !(STARTER_KEYS as readonly string[]).includes(k) && !without.includes(k)).sort();
+  const kinds: CardKey[] = [...STARTER_KEYS, ...STARTER_KEYS, ...Array.from({ length: 8 + roll(9) }, () => others[roll(others.length)]!)];
   const free = FITTING_KEYS.filter((k) => !k.startsWith("berth")).sort();
-  const bolted = new Set<FittingKey>(Array.from({ length: roll(5) }, () => free[roll(free.length)]!));
-  const run = initialRun(game, { seed: seed(n), difficulty: hard ? "hard" : "regular", forced: {}, deck: deck.map((k) => ({ card: card(k), upgraded: roll(3) === 0, tier: 0 })), hp: game.content.economy.maxHp, gold: 99, relics: [...bolted].map((k) => relicId(fitting(k))), flags: [] });
-  for (const c of Object.values(run.deck)) if (roll(3) === 0 && game.content.cards[c.card]!.type !== "junk") run.deck[c.uid] = { ...c, tier: 1 };
+  const fittings = [...new Set(Array.from({ length: roll(5) }, () => free[roll(free.length)]!))];
+  return { fight: f, seed: n, hard, deck: kinds.map((k) => [k, roll(3) === 0 ? 1 : 0] as const), fittings, flatcars: 4 + roll(5) };
+}
+
+/** The fight as it opens, with health to last. */
+function start(x: Setup): GameState {
+  const run = initialRun(game, { seed: seed(x.seed), difficulty: x.hard ? "hard" : "regular", forced: {}, deck: x.deck.map(([k, tier]) => ({ card: card(k), upgraded: tier > 0, tier })), hp: game.content.economy.maxHp, gold: 99, relics: x.fittings.map((k) => relicId(fitting(k))), flags: [] });
   run.hp = run.maxHp = 240;
-  run.mech = { ...run.mech, train: { ...(run.mech!["train"] as object), flatcars: 4 + roll(5) } as never };
+  run.mech = { ...run.mech, train: { ...(run.mech!["train"] as object), flatcars: x.flatcars } as never };
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
-  startEncounter({ game, state, log: createLog(false) }, { caseId: fight(f), soured: false, street: null });
+  startEncounter({ game, state, log: createLog(false) }, { caseId: fight(x.fight), soured: false, street: null });
   return state;
 }
 
@@ -88,10 +94,10 @@ function seen(s: GameState): string {
   });
 }
 
-function record(f: FightKey, n: number, hard: boolean): Fight {
-  const roll = dice(n * 104729 + 5);
-  let s = start(f, n, hard);
-  const out: Fight = { fight: f, seed: n, hard, keys: [], was: [seen(s)] };
+function record(x: Setup): Fight {
+  const roll = dice(x.seed * 104729 + 5);
+  let s = start(x);
+  const out: Fight = { ...x, keys: [], was: [seen(s)] };
   while (s.screen.screen === "encounter" && out.keys.length < 160) {
     const legal = legalActions(game, s).filter((l) => l.action.t !== "endTurn");
     const key: string = legal.length > 0 && roll(5) > 0 ? legal[roll(legal.length)]!.key : s.screen.enc.pending === null ? ending(s, roll) : legal[0]!.key;
@@ -112,7 +118,7 @@ function press(s: GameState, key: string): GameState {
 
 /** Where a fight played again first differs, or null. */
 function differs(f: Fight): string | null {
-  let s = start(f.fight, f.seed, f.hard);
+  let s = start(f);
   for (let i = 0; i <= f.keys.length; i++) {
     const now = seen(s);
     if (now !== f.was[i]) return `${f.fight} on ${f.seed}${f.hard ? ", hard" : ""}, after ${i === 0 ? "its start" : `${f.keys[i - 1]} (press ${i})`}\n  was ${f.was[i]}\n  now ${now}`;
@@ -126,13 +132,13 @@ function differs(f: Fight): string | null {
   return null;
 }
 
-const [what, file, each] = process.argv.slice(2);
+const [what, file, each, without] = process.argv.slice(2);
 if (file === undefined || (what !== "record" && what !== "check")) {
-  console.error("usage: same-fights.ts record <file> [fights each] | check <file>");
+  console.error("usage: same-fights.ts record <file> [fights each] [card,card,... left out] | check <file>");
   process.exit(2);
 }
 if (what === "record") {
-  const fights = FIGHT_KEYS.flatMap((f, i) => Array.from({ length: Number(each ?? 12) }, (_, k) => record(f, 1000 * (i + 1) + k, k % 2 === 1)));
+  const fights = FIGHT_KEYS.flatMap((f, i) => Array.from({ length: Number(each ?? 12) }, (_, k) => record(setup(f, 1000 * (i + 1) + k, k % 2 === 1, without?.split(",") ?? []))));
   writeFileSync(file, JSON.stringify(fights));
   console.log(`${fights.length} fights, ${fights.reduce((n, f) => n + f.keys.length, 0)} presses`);
 } else {
