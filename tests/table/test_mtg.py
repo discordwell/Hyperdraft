@@ -7,7 +7,9 @@ from src.ai.core.fork import fork
 from src.ai.mtg.port import PORT
 from src.engine.steady import steady
 from src.engine.types import EventType, Interceptor, InterceptorPriority, ZoneType
-from tests.table.mtg_table import Passer, do, labels, names, table
+from src.table.game import Setup, table_game
+from src.table.guest import Guest, Seat
+from tests.table.mtg_table import Passer, do, foe_moves, labels, names, table
 
 
 def moves(match) -> list[str]:
@@ -513,3 +515,84 @@ def test_a_spell_with_modes_does_what_was_chosen_though_the_other_side_could_ans
     do(match, next(label for label in labels(match) if label.startswith("Cast Iroh's Demonstration") and "Quantum Riddler" in label))
     riddler = next(o for o in match.now.game.state.objects.values() if o.name == "Quantum Riddler")
     assert riddler.state.damage == 4
+
+
+def test_a_drawn_card_can_do_what_it_does_from_the_hand():
+    """Nobody could cast Coil and Catch, or discard Harvester of Misery, unless the card had been returned to the hand: a card
+    that was drawn could not do it (2026-12-22)."""
+    match = table({"board": ["Island"] * 4 + ["Swamp"] * 3, "hand": ["Stock Up"], "library": ["Marang River Regent", "Harvester of Misery"] * 5},
+                  {"board": ["Grizzly Bears"]})
+    do(match, "Cast Stock Up")
+    for start in ("Choose Marang River Regent", "Choose Harvester of Misery", "Done"):
+        do(match, start)
+    assert names(match, "you", "hand") == ["Harvester of Misery", "Marang River Regent"]
+    assert any("Coil and Catch" in l for l in labels(match))
+    assert any(l.startswith("Harvester of Misery") for l in labels(match))
+
+
+# ---------------------------------------------------------------------------
+# A visiting AI's seat
+# ---------------------------------------------------------------------------
+
+def chair(you: dict, foe: dict, **how) -> Seat:
+    return Seat(table(you, foe, guest=True, **how), Guest("BCDF-2345"))
+
+
+def test_a_guests_line_goes_on_when_they_only_let_it_happen():
+    """It stopped after every spell that they could have answered: "your turn ended before ..." (2026-12-22)."""
+    armed = {"board": ["Island"] * 2, "hand": ["It'll Quench Ya!"], "life": 9}
+    seat = chair({"board": ["Mountain", "Mountain", "Hired Claw"], "hand": ["Shock", "Burst Lightning"]}, armed)
+    line = ["Cast Shock on them", "Cast Burst Lightning on them", "End turn"]
+    played, stopped = seat.make(line)
+    assert (played, stopped, seat.rest) == (line[:1], None, line[1:])
+    foe_moves(seat.match)
+    played, stopped = seat.answered()
+    assert (played, stopped, seat.rest) == (line[1:2], None, line[2:])
+    foe_moves(seat.match)
+    assert seat.answered() == (["End turn"], None)
+    assert seat.match.board(seat=seat.seat)["foe"]["life"] == 5
+
+
+def test_a_guests_line_waits_when_they_answer_it():
+    seat = chair({"board": ["Mountain"], "hand": ["Shock"]}, {"board": ["Island"] * 2, "hand": ["It'll Quench Ya!"]},
+                 bot=lambda: Passer(["Cast It'll Quench Ya!"]))
+    seat.make(["Cast Shock on them", "End turn"])
+    foe_moves(seat.match)
+    played, stopped = seat.answered()
+    assert played == [] and "they answered" in stopped and seat.mine
+
+
+def test_a_guest_is_told_whole_turns_that_differ():
+    """Its lines ended before the attack, and at a block or an opening hand there was one and nothing to compare (2026-12-22)."""
+    rules = table_game("mtg")
+
+    def offered(match) -> list[tuple[str, ...]]:
+        lines = rules.lines(match.game, match.guest, "mono_red_netdeck", 1.0, 1)
+        assert all(rules.play_line(fork(match.game), match.guest, line) for line in lines)
+        return [tuple(a.id.split(":")[0] for a in line) for line in lines]
+
+    turn = offered(table({"board": ["Mountain"] * 2 + ["Hired Claw"], "hand": ["Hexing Squelcher"]}, {}, guest=True))
+    assert turn[0][-1] == "go" and {"send", "cast"} <= set(turn[0]), "Hard's own turn with its attack, to its end"
+    assert any("send" not in line for line in turn) and any("cast" not in line for line in turn)
+    block = offered(table({"board": ["Hexing Squelcher"]}, {"board": ["Hired Claw"]}, guest=True, active="foe",
+                          bot=lambda: Passer(["Attack"])))
+    assert sorted(block) == [("go",), ("guard", "go")]
+    hand = table_game("mtg").deal(Setup("mtg", ("mono_red_netdeck",) * 2, None, "hard", 1, guest=0))
+    assert len(rules.lines(hand.game, hand.seats[0], "mono_red_netdeck", 1.0, 1)) == 2
+
+
+def test_a_seat_that_can_only_end_its_turn_has_nothing_to_think_about():
+    """The settings of the table and the lands tapped by hand counted as moves, and its search was asked about nothing."""
+    seat = chair({"board": ["Mountain"], "library": ["Nova Hellkite"] * 9}, {}, at="main2")
+    assert len([m for m in seat.match.legal(seat.seat) if not m.disabled_reason]) > 2
+    assert not seat.worth_thinking()
+
+
+def test_ward_counts_only_what_is_in_play():
+    """Three more Hexing Squelchers in the library made it "ward 2 life and 2 life and 2 life" (2026-12-22)."""
+    foe = {"board": ["Hexing Squelcher", "Hired Claw"], "library": ["Hexing Squelcher"] * 3 + ["Mountain"] * 9}
+    cards = table({}, foe).board()["cards"].values()
+    assert {c["name"]: c.get("ward") for c in cards if c["name"] in ("Hexing Squelcher", "Hired Claw")} == {
+        "Hexing Squelcher": "2 life", "Hired Claw": "2 life"}
+    alone = table({}, {**foe, "board": ["Hired Claw"]}).board()["cards"].values()
+    assert [c.get("ward") for c in alone if c["name"] == "Hired Claw"] == [None]

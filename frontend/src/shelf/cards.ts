@@ -22,7 +22,7 @@ export interface CardGame {
 export const CARD_GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'The last blow breaks a window.', at: '2026-12-22T14:45:00Z' } },
+    news: { said: 'Hard sees your last blow coming.', at: '2026-12-22T20:45:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Hard takes a win it can see.', at: '2026-12-22T17:35:00Z' } },

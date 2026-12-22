@@ -17,6 +17,7 @@ from src.engine.mana import ManaType
 from src.engine.pending_choice_helpers import create_choice_and_resolve
 from src.engine.planeswalker import make_loyalty_ability, make_planeswalker_setup
 from src.engine.queries import has_ability, is_creature
+from src.engine.steady import kept
 from src.engine.targeting import target_creature, TargetFilter, TargetingSystem, TargetRequirement
 from src.engine.turn_state import _get_rng
 from .shared import caster_and_spell, on_battlefield
@@ -282,8 +283,11 @@ def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Intercept
             return False
         if not is_creature(target, st):
             return False
-        return sum(1 for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD
-                   and o.controller == obj.controller and CardType.LAND in o.characteristics.types) >= 10
+        return kept(st, ("lands of", obj.controller), lands_of, st) >= 10
+
+    def lands_of(st: GameState) -> int:
+        table = (st.objects[i] for i in st.zones['battlefield'].objects)
+        return sum(1 for o in table if o.controller == obj.controller and CardType.LAND in o.characteristics.types)
 
     return [make_etb_trigger(obj, look, etb_filter)] + make_static_pt_boost(obj, 2, 2, ten_lands)
 
