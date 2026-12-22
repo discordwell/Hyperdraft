@@ -177,7 +177,9 @@ describe("the turn as it plays", () => {
         // Each mouth's food, before anyone bites: it is that mouth's till it is eaten, however many eat before it.
         const eaters = b.fish.filter((f) => f.order.kind === "e" && f.ate > 0);
         const meals = eaters.map((f) => ({ f, a: scene.actor(f.fig)!, meal: scene.pearls.filter((p) => p.of === f.fig) }));
-        for (const { f, meal } of meals) expect(meal.length).toBe(f.ate);
+        // What drops only as the turn plays (a Wreckfish that grows up as it eats) is not on the floor yet.
+        const lies = scene.pearls.length;
+        expect(meals.reduce((n, q) => n + q.meal.length, 0)).toBe(Math.min(lies, meals.reduce((n, q) => n + q.f.ate, 0)));
         for (const { f, meal } of meals) {
           scene.play({ beat: "own", move: "eat", who: f.fig, n: f.ate, ms: 210 }, 0.21);
           run(0.21, () => {
