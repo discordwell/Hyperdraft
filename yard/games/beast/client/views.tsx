@@ -263,7 +263,7 @@ export function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly
  */
 export function skipTip(pay: PassPay): { readonly title: string; readonly line: string } {
   const heal = game.content.economy.passPays?.health ?? 0;
-  const whole = pay.health === 0 && heal > 0 ? ` When you are hurt it heals you up to ${heal} too.` : "";
+  const whole = pay.health === 0 && heal > 0 ? ` When you are hurt it also heals up to ${heal}.` : "";
   return { title: "Skip", line: `Take no card, and get ${passSaid(pay, wordsOf(game))}.${whole}` };
 }
 
