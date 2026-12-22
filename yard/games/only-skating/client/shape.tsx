@@ -139,7 +139,7 @@ export type End = {
 export type LineTurn = {
   /** Every end open now, in the pack's order of legal actions. */
   readonly ends: readonly End[];
-  /** The end the kicktail sticker carries: the ride, while it is legal; null while she cannot ride (Whistled, Grabbed). */
+  /** The end the kicktail sticker carries: the ride, while it is legal; null while she cannot ride (Whistled). */
   readonly sticker: ActionKey | null;
   /** Why she cannot ride now, in a person's words ("The Greedygut has you: land on him."), or null. */
   readonly noRide: string | null;

@@ -18,7 +18,8 @@
 //   between hit little and take 1 Grip off a riding line of 25 points or more (`net`), so a line held over for the knife's
 //   turn costs a Grip. Before, he took a third of her health from every deck alike (2026-12-22).
 // - The Cook's pot is 11. Round 1's was 8, and 22 with her grabbed (the line's `squeeze`), which types.ts no longer
-//   holds: grabbed she cannot ride while he stands, so she lands on him every turn and the squeeze had nothing to punish.
+//   holds. Grabbed, she lands on him alone; to ride on she tears loose, for Grip or a wipe-out (line/ride.ts `tearLoose`),
+//   so a deck that lives by riding has an answer to him that costs it something.
 // - The Cook's cleaver grows 4 a swing, each swing its own action showing its own number, and a trait says it on him
 //   from the first turn; no other hit of his grows. `SWINGS` rounds are spelled out and the last repeats.
 // - The Teeming eat the spot's bonus with a move their intent shows (`eat`, LN651), never after a count of turns.

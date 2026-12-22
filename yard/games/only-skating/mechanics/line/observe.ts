@@ -281,7 +281,10 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const spent = c.heard.filter((h) => h.ev === LINE_EV.grip && h.at === "start").length;
   const mid = c.mid ?? s;
   const after = c.after ?? mid;
-  const taken = Math.max(0, s.grip - mid.grip);
+  // Out of a grab: what it takes is the turn's end's, before anything of theirs.
+  const torn = c.heard.find((h) => h.ev === FOE_EV.torn);
+  const fell = torn?.n === 0 ? c.heard.find((h) => h.ev === LINE_EV.wipedOut && h.at === "end") : undefined;
+  const taken = Math.max(0, s.grip - mid.grip - (torn?.n ?? 0));
   const decay = cameOff(mid.bar, after.bar);
   const held = mid.held;
   const landed = c.heard.filter((h) => h.ev === LINE_EV.heldLanded).reduce((n, h) => n + h.n, 0);
@@ -296,6 +299,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const free = !s.deathGrip.spent && after.deathGrip.spent;
   const grip = wiped ? (free ? " and wipe out, at no cost this time" : wipe.n > 0 ? ` and wipe out: ${atStart} more${energy}` : ` and wipe out${energy}`) : spent > 0 ? ` and spend ${spent} Grip` : "";
   words.push(`Ride on: ${health}${grip}.`);
+  if (torn !== undefined) words.push(torn.n > 0 ? `You tear loose for ${torn.n} Grip.` : fell === undefined ? "You tear loose." : `You tear loose and wipe out${fell.n > 0 ? `: ${fell.n} of that` : ""}.`);
   if (closing > 0 && holds(es, "pit_pass")) words.push(`Every foe takes ${closing * lineTuning(es.game).parts.pitTimes}.`);
   if (taken > 0) words.push(`Their turn takes ${taken} Grip.`);
   if (collected > 0) words.push(`You have ${collected} Block to spare, and it's taken.`);
@@ -306,7 +310,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   if (landed > 0) words.push(`The ${landed} hanging lands on you.`);
   const off = barWords(decay);
   if (off !== "") words.push(`Decay takes ${off}.`);
-  return { payload, words: words.join(" "), takes, grip: taken + spent, wipeOut: wiped, decay, closingHit: closing, held, godTrick: mid.riding, collected };
+  return { payload, words: words.join(" "), takes, grip: taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, collected };
 }
 
 // ---- the view -------------------------------------------------------------------------------------------------------------
@@ -329,6 +333,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     held: s.held,
     spot: { shape: s.spot.shape, kinds: [...s.spot.kinds], ultimate: s.spot.ultimate, bonus: s.spot.bonus },
     marks: { grabbedBy: s.grabbedBy, roped: s.roped, whistled: s.whistled, sand: s.sand, marked: s.marked, heckled: s.heckled },
+    tearGrip: lineTuning(es.game).tearLoose.grip,
     stale: open ? staleKind(es, s) : null,
     management: managementNow(es, s),
     next: nextIn(es),
@@ -370,7 +375,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   if (v.held > 0) out.push(`  Hanging: ${v.held}.`);
   const kinds = andList(v.spot.kinds.map((k) => KIND_WORD[k].many));
   out.push(`  The spot: ${SPOT_WORDS[v.spot.shape]}, for ${kinds}.${v.spot.ultimate ? " The Ultimate bonus." : ""}${v.spot.bonus ? "" : " Its bonus is eaten."}`);
-  if (v.marks.grabbedBy !== null) out.push("  Grabbed: you cannot ride, and you land on the grabber.");
+  if (v.marks.grabbedBy !== null) out.push("  Grabbed: you land only on the grabber. Riding on tears you loose, at a price.");
   if (v.marks.roped) out.push("  Roped: no grinds this turn.");
   if (v.marks.whistled) out.push("  Whistled: you cannot ride this turn.");
   if (v.marks.sand > 0) out.push(`  Sand: your next landing deals ${v.marks.sand} less.`);
