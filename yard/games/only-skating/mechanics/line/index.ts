@@ -19,7 +19,7 @@ import { lineAfterHit, lineBeforeBlock, lineKeepsBlock, lineTurnStart } from "./
 import { lineScales } from "./scales.ts";
 import { initLine } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
-import { lineCardWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
+import { lineCardWorth, lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
 import { lineCardText, lineRelicText, lineRules, rulesAt } from "./words.ts";
 
 export const line: Mechanic<LineState> = {
@@ -43,6 +43,7 @@ export const line: Mechanic<LineState> = {
   amountNow: lineAmountNow,
   relicWorth: lineRelicWorth,
   cardWorth: lineCardWorth,
+  habitWorth: lineHabitWorth,
   enemyOp: lineEnemyOp,
   cardOp: lineCardOp,
   hitWords: lineHitWords,
