@@ -1544,7 +1544,7 @@ function runs(each: readonly string[]): string[] {
 }
 
 /** The ops whose whole work is Guard as they fire: a laid card shows the Guard they give in one number. */
-const GIVES_GUARD: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["guard", "guardPer", "guardRise", "guardFrom", "guardIfDigs"]);
+const GIVES_GUARD: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["guard", "guardPer", "guardRise", "guardIfDigs"]);
 
 /** What a laid card reads of each count in the Work as laid (`CourseTurn.counted`), how many hits Drive Home makes and how many of its size the Fold gives (their `Scale`s). */
 export type LaidCounts = Counted & { readonly times?: number; readonly gives?: number };
@@ -1625,6 +1625,7 @@ function withRise(op: CourseOp, rise: number): CourseOp {
     case "hitPerStatuses":
     case "cairnfall":
     case "stone":
+    case "robWalls":
     case "hitBack":
       return { ...op, size: up(op.size) };
     case "spendOre":
@@ -1807,7 +1808,7 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
 }
 
 /** The ops whose fire hits a foe (core's hit, which a foe's Guard takes first), as `spendOre` does with the ops it pays for. */
-const STRIKE_OPS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "cairnfall"]);
+const STRIKE_OPS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "robWalls", "cairnfall"]);
 const strikesFoes = (op: CourseOp): boolean => STRIKE_OPS.has(op.op) || (op.op === "spendOre" && op.then.some(strikesFoes));
 
 /**
@@ -2385,7 +2386,7 @@ export function laidWalls(o: DelveObs): ReadonlyMap<number, Outcome["walls"][num
     const fires = turn.fires.filter((f) => f.uid === l.uid);
     const after = turn.after.walls.find((w) => w.at === l.at);
     if (card === undefined || wall === undefined || fires.length === 0 || after === undefined) continue;
-    if (after.back > 0 || after.health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: card.name, ...after });
+    if (after.back > 0 || after.robbed !== undefined || after.health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: card.name, ...after });
   }
   return out;
 }

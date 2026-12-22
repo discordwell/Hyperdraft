@@ -277,8 +277,8 @@ export type PoolOp =
   // ---- walls (family `walls`, part P-mason: S17 to S21; the cards round of 2026-12-22) ----
   /** S17: the walls standing there gain `size` health now (Raise a Course, Walling Hammer: all; Gatepost: to its right). */
   | { readonly op: "mendWalls"; readonly at: "right" | "all"; readonly size: Size }
-  /** S18: Wren gains Guard equal to the health of the wall nearest the foes (Behind the Wall). */
-  | { readonly op: "guardFrom"; readonly what: "frontWall" }
+  /** S18: each wall standing loses half its health, and the front foe is hit once for `size` and all they lost (Rob the Walls). */
+  | { readonly op: "robWalls"; readonly who: "front"; readonly size: Size }
   /** S19: while this stands, a wall to its right takes a batter hit as a plain one and meets a hit that reaches past walls (Gatepost). */
   | { readonly op: "unbatter"; readonly at: "right" }
   /** While this stands, each foe's hit a wall to its right takes is hit back for `size` (Buttress). */
@@ -979,6 +979,7 @@ export const COURSE_EVENTS = {
   broke: "a drystone wall at no health went to the discard pile, freeing its block (n: 1)",
   stood: "a flat wall stood again (n: its health)",
   mended: "a standing wall mended (n: what it mended)",
+  robbed: "a card of Wren's took health off a wall standing, and it stands (n: what it took; about: the wall and its block)",
   toppled: "walls were thrown down (n: how many)",
   cleared: "a thing that stood was laid over on a full course and went to the discard pile (n: 1)",
   widened: "the course gained blocks (n: how many)",

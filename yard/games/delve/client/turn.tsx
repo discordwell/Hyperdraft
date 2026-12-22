@@ -205,11 +205,13 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the
   // row raised it to, showed only after the Work).
   const course = enc?.mech?.[COURSE] as CourseView | undefined;
-  const walls = (course?.blocks ?? []).flatMap((b) => {
+  const robbed = new Map<number, number>();
+  for (const e of f === null ? [] : flat(f.events)) if (e.e === "mech" && e.by === COURSE && e.ev === "robbed" && e.about?.card !== undefined) robbed.set(e.about.card, (robbed.get(e.about.card) ?? 0) + e.n);
+  const walls: Outcome["walls"][number][] = (course?.blocks ?? []).flatMap((b) => {
     const s = b.stands;
     if (s?.wall !== true || s.flat) return [];
     const struck = then.walls.find((w) => w.uid === s.uid);
-    return [{ at: b.at, health: s.health, left: struck?.health ?? s.health, back: struck?.back ?? 0 }];
+    return [{ at: b.at, health: s.health, left: struck?.health ?? s.health, back: struck?.back ?? 0, ...(robbed.has(s.uid) ? { robbed: robbed.get(s.uid)! } : {}) }];
   });
   // And those the Work itself throws down with a Rebuild standing (2026-12-22): none left on the block, and the hand they come back to.
   const stood = new Map((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.blocks.flatMap((b) => (b.stands === null ? [] : [[b.stands.uid, b.at] as const])));
