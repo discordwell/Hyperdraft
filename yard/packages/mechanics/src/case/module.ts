@@ -6,6 +6,8 @@
 import type { CardUid, EncSim, Mechanic } from "@yard/core";
 import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, parseSpendPayload, spendLimit, spendPayload, staticsOf } from "@yard/core";
 import { endTurnSpend } from "./spend.ts";
+import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
+import { owe } from "./rival.ts";
 import { saysOf } from "./rooms/rule.ts";
 import type { Says } from "./rooms/rule.ts";
 
@@ -80,7 +82,7 @@ export function spendOptions(es: EncSim, all = false): string[] {
     const known = sig.get(uid);
     if (known !== undefined) return known;
     const face = faceOf(es.game, es.run, uid);
-    const tagged = everyCard || !inHand.has(uid) || face === null || face.spent !== undefined || face.keywords.includes("pocket");
+    const tagged = everyCard || !inHand.has(uid) || face === null || face.spent !== undefined || face.held !== undefined || face.keywords.includes("pocket");
     // A card with no symbols still counts as a spent card (the Floor, rule 29), so it never shares the empty spend's signature.
     const s = tagged ? `#${uid}` : `(${effectiveSymbols(es, uid).join("+")})`;
     sig.set(uid, s);
@@ -103,6 +105,30 @@ function spendOf(payload: string): { readonly spend: CardUid[]; readonly optiona
   return p === null ? null : { spend: [...p.spend].sort((a, b) => a - b), optionalFirst: p.optionalFirst };
 }
 
+/** What the screen reads of a fight's own rules (core EncounterView `mech.case`). */
+export type CaseView = {
+  readonly says?: Says;
+  /** Money is a symbol on these open steps (buy.ts), and whether you have the price. */
+  readonly gold?: { readonly price: number; readonly steps: readonly { readonly key: string; readonly name: string }[]; readonly enough: boolean };
+};
+
+function caseView(es: EncSim): CaseView | null {
+  const says = saysOf(es);
+  const sale = forSale(es);
+  if (says === null && sale === null) return null;
+  return {
+    ...(says === null ? {} : { says }),
+    ...(sale === null || sale.steps.length === 0 ? {} : { gold: { price: sale.gold, steps: sale.steps.map((s) => ({ key: s.key, name: s.def.name })), enough: es.run.gold >= sale.gold } }),
+  };
+}
+
+function caseLines(view: CaseView): string[] {
+  return [
+    ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}`]),
+    ...(view.gold === undefined ? [] : [`Money is a symbol here: ${view.gold.price} gold puts 1 on ${view.gold.steps.map((s) => `"${s.name}"`).join(" or ")}, as often as you like.`]),
+  ];
+}
+
 export const caseModule: Mechanic = {
   id: "case",
   role: "defining",
@@ -122,11 +148,11 @@ export const caseModule: Mechanic = {
       endTurnSpend(es, p.spend, p.optionalFirst);
     },
   },
-  observe: (es) => {
-    const says = saysOf(es);
-    return says === null ? null : { says };
-  },
-  narrate: (view) => [`The odd rule here: ${(view as { readonly says: Says }).says.line}`],
+  observe: caseView,
+  narrate: (view) => caseLines(view as CaseView),
+  // A card's one word to the case: `owe`, on the page a storekeeper keeps (rival.ts).
+  cardOp: { apply: (es, _s, _ev, n) => owe(es, n), text: (_ev, n) => `owe ${typeof n === "number" ? n : n.base}` },
+  acts: { play: true, menu: buyMenu, problem: (es, _s, payload) => buyProblem(es, payload), name: (es, _s, payload) => buyName(es, payload), apply: (es, _s, payload) => buy(es, payload) },
   endTurn: {
     none: () => "",
     menu: spendMenu,

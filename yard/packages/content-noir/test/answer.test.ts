@@ -25,8 +25,8 @@ describe("an intent you can answer with a card", () => {
     expect(limit(t)).toBe(limit(s) - 1);
     expect(answers(t)).toEqual([]);
     expect(enc(t).progress).toEqual(enc(s).progress);
-    // Bounce is 12; the dry squad dick beside him still swings.
-    expect(end(noir, t).run.hp - end(noir, s).run.hp).toBe(12);
+    // Bounce is 15; the dry squad dick beside him still swings.
+    expect(end(noir, t).run.hp - end(noir, s).run.hp).toBe(15);
   });
 
   it("is gone with the pitches: with every one used, no card is taken", () => {

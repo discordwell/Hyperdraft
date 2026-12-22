@@ -400,7 +400,7 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
     // Ragman's last words.
     // The new Act 2 fights' own people.
     Fitch: inAct(2), Zucker: inAct(2), Cleo: inAct(2),
-    Miss: inAct(2), Vera: inAct(2), Toole: inAct(2), Agnes: inAct(2), Bloor: inAct(2), Lonnie: inAct(2), Pike: inAct(2),
+    Miss: inAct(2), Vera: inAct(2), Toole: inAct(2), Agnes: inAct(2), Bloor: inAct(2), Lonnie: inAct(2), Pike: inAct(2), Halfhand: inAct(2), Rusk: inAct(2), Tom: inAct(2),
     Coyle: inAct(2, 3), Dunne: inAct(2, 3),
     Treasury: inAct(2, 3), Local: inAct(2), Section: inAct(2),
   };

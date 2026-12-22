@@ -7,6 +7,7 @@ import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Mark, PatternSwap } from "../content.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 import type { DefeatHow } from "../events.ts";
+import { lendCaseCards } from "./deals.ts";
 import { favorOf, isFavor, setRack, takeAwayTargets, useFavor } from "./favors.ts";
 import type { ActiveSwap, EffectCtx, EncounterState, EnemyState } from "../state.ts";
 import { freshTurnState } from "../state.ts";
@@ -154,6 +155,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     // Rule 129: a case's enemy is named by its slot, which a slot its flag leaves empty does not renumber.
     newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null });
   });
+  lendCaseCards(es);
   formDrawPile(es);
   setRack(es);
   initEncMech(es);
@@ -191,6 +193,8 @@ export function finishEncounter(es: EncSim): void {
   for (const card of Object.values(run.deck)) {
     if (card.lifetime !== "encounter" && card.lifetime !== "favor") continue;
     delete run.deck[card.uid];
+    // The blow that ended it may have been one of these, still in the middle of its play.
+    if (enc.piles.resolving === card.uid) enc.piles.resolving = null;
     if (card.lifetime !== "favor") log.emit({ e: "cardRemoved", card: card.uid });
   }
   enc.pending = null;

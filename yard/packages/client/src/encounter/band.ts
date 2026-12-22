@@ -280,6 +280,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           const who = face === null ? null : defeatWho(enc, face, null);
           const stops = who === null ? "" : ` Beat ${who} and it stops.`;
           const end = m.resultParts.find((p) => p.part === "flag") ?? m.resultParts[0];
+          // A page you owe on: nobody races you, so its words are its own and a full one is a blow.
+          if (m.page === true) return { face, filled, size: m.size, next: 0, end: "fist" as const, tip: { title: `${m.name} · you owe ${filled}`, line: m.result } };
           return { face, filled, size: m.size, next, end: end === undefined ? null : partSymbol(end), tip: { title: `${m.name} · ${filled} of ${m.size}`, line: `If it fills: ${result}${stops}${next > 0 ? ` It fills ${next} more if you end your turn now.` : ""}` } };
         })();
 

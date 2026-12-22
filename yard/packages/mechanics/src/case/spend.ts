@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, Sym, Tuning } from "@yard/core";
-import { effectiveSymbols, faceOf, hasStatic, inSymbolOrder, openSteps, spendLimit, staticTotal, staticsOf, toDiscard, workStep } from "@yard/core";
+import { effectiveSymbols, faceOf, hasStatic, inSymbolOrder, openSteps, spendLimit, staticTotal, staticsOf, putAway, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
@@ -112,7 +112,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const shows = new Map([...spent, ...both].map((c, i) => [c.uid, perCard[i]!]));
   const all = inSymbolOrder(perCard.flat());
   if (block) log.emit({ e: "spent", cards, symbols: all });
-  for (const c of spent) toDiscard(es, c.uid);
+  for (const c of spent) putAway(es, c.uid);
 
   // Step 3.
   const hunch = hunchWilds(perCard, hunchRule(es), staticTotal(es, "hunchBonus"));

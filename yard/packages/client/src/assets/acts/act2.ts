@@ -33,6 +33,10 @@ export const act2Look: ActLook = {
     the_mayors_special: s("flats", "street", null, "under the lake trestle, where the campaign train runs"),
     going_up: s("lantern_row", "room", "cage", "the City Hall elevator, going up"),
     one_of_each: s("flats", "room", "desk", "the polling place in the Ninth Ward school"),
+    the_other_detective: s("lantern_row", "room", "bed", "a hotel room on Lantern Row, searched already"),
+    nobody_move: s("lantern_row", "room", "desk", "the Savings Bank with nobody moving"),
+    on_the_book: s("cut", "room", "shelves", "the company store at the Cut, on payday"),
+    the_powder_shed: s("cut", "street", null, "a powder shed behind the Cut"),
   },
   names: {
     "the collector": null,

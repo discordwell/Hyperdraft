@@ -52,7 +52,7 @@ export type Count =
   | { readonly count: "filledSteps" }
   | { readonly count: "enemiesNamed"; readonly enemy: EnemyId }
   /** Rules 60-62: the boxes of the case's rival meter filled so far, 0 with none (Act 2's flood reads its water: run-whole.md section 9, "Build it"). */
-  | { readonly count: "meterFilled" }
+  | { readonly count: "meterFilled"; /** They are what you owe (content RivalDef `page`), and the words say so. */ readonly page?: true }
   /** Rule 23: your spend limit as it stands now (the maintainer's ruling 13, 2026-12-04: Prize Belt's cap). */
   | { readonly count: "spendLimit" }
   /** Form F3 of the doubled pool: your Block now (rule 72), the number on screen (Stiff-Arm: "Deal damage equal to your Block."). */
@@ -197,7 +197,7 @@ export type ExhaustFromHandOp = { readonly op: "exhaustFromHand"; readonly n: nu
  * V14: takes n boxes off the rival's meter, never below 0; nothing with no meter. A full meter goes down too, and its
  * result never happens again (rule 61; Her Mark 4b ruling 9). A card's, or a Scene's drain (rule 60, OPS_ALLOWED_IN.scene).
  */
-export type MeterOp = { readonly op: "meter"; readonly n: number };
+export type MeterOp = { readonly op: "meter"; readonly n: number; /** It is a page of what you owe, and he starts a new one (content RivalDef `page`). */ readonly page?: true };
 /** V16: the next card you play this turn has Both (rule 7) for that play. */
 export type GiveBothOp = { readonly op: "giveBoth" };
 
@@ -336,9 +336,9 @@ const PASSIVE = [
   "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "restoreSymbols",
 ] as const satisfies readonly OpKind[];
 
-/** An enemy's intent's operations (a Scene's are these and `meter`). */
+/** An enemy's intent's operations; `meter`, rule 60's drain, is a Scene's (Sluice Gate Nine's water going down) or a man's who starts a new page (content RivalDef `page`). */
 const INTENT = [
-  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "mech", "if",
+  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "meter", "mech", "if",
 ] as const satisfies readonly OpKind[];
 
 /**
@@ -357,9 +357,11 @@ export const OPS_ALLOWED_IN = {
   favor: ["damage", "block", "draw", "scry", "gainEnergy", "applyStatus", "changeIntent", "fill", "delay", "heal", "takeAway", "getOut", "anySymbol", "if"],
   passive: PASSIVE,
   spent: PASSIVE,
+  /** What a card does if you still hold it as the turn ends. */
+  held: PASSIVE,
   intent: INTENT,
-  /** A Scene's actions: an enemy's; `meter`, rule 60's drain (Sluice Gate Nine's water going down); and `call`, a room that lets its next people in (the elevator's doors). */
-  scene: [...INTENT, "meter", "call"],
+  /** A Scene's actions: an enemy's, and `call`, a room that lets its next people in (the elevator's doors). */
+  scene: [...INTENT, "call"],
   caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;

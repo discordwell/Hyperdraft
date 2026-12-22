@@ -195,7 +195,7 @@ export function StatusChip(props: { readonly sym: SymbolName; readonly n: number
 /**
  * Rule 188's traits drawn in code (Her Mark 4b, K5): a webbed hand for Amphibious, a diving dress's brass helmet for
  * Diving Dress, an arrow up off the floor for one who gets up again, each in the 24-unit box a symbol uses; an unknown trait is a ring. No count: a trait never changes.
- * Harrow's: a fist crossed out for one not yours to hit, a man half behind another for one who hides behind somebody, and
+ * Harrow's: a fist crossed out for one not yours to hit, two cards for one who puts some in your hand, a man half behind another for one who hides behind somebody, and
  * a heart in a ring for one to keep alive.
  */
 const TRAIT_GLYPH: Readonly<Record<string, string>> = {
@@ -213,6 +213,10 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
     '<path fill-rule="evenodd" d="M12 1.6 A10.4 10.4 0 1 0 12 22.4 A10.4 10.4 0 1 0 12 1.6 Z M12 4.2 A7.8 7.8 0 1 1 12 19.8 A7.8 7.8 0 1 1 12 4.2 Z"/>' +
     '<path d="M7.6 9.4 h2 v-1.2 h2 v0.7 h2 v0.7 h2 v1.4 l1 0.8 v2.6 c0 1.6-1.2 2.8-2.8 2.8 h-3.4 c-1.6 0-2.8-1.2-2.8-2.8 Z"/>' +
     '<path d="M4.6 17.6 L17.6 4.6 L19.4 6.4 L6.4 19.4 Z"/>',
+  // A card held out, a second behind it.
+  hands_you_cards:
+    '<path opacity="0.5" d="M12.6 2.4 L20.8 5 L16.4 18.8 L14.6 18.2 L17.6 8.4 L11.6 6.4 Z"/>' +
+    '<path fill-rule="evenodd" d="M3.4 6.2 H13.4 V20 H3.4 Z M5.6 8.4 V17.8 H11.2 V8.4 Z"/><path d="M7.6 10.4 h1.6 v1.9 h1.9 v1.6 h-1.9 v1.9 h-1.6 v-1.9 h-1.9 v-1.6 h1.9 Z"/>',
   behind_her:
     '<g opacity="0.5"><circle cx="15.6" cy="6" r="3.6"/><path d="M9.6 22 V15 C9.6 12 12 10.4 15.6 10.4 C19.2 10.4 21.6 12 21.6 15 V22 Z"/></g>' +
     '<circle cx="8.4" cy="8" r="3.6"/><path d="M2.4 22 V17 C2.4 14 4.8 12.4 8.4 12.4 C12 12.4 14.4 14 14.4 17 V22 Z"/>',

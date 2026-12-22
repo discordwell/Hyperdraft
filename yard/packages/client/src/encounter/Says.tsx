@@ -2,16 +2,12 @@
 // in which nobody swings, and its short form stays by END TURN for the whole fight. Both are the case's own data
 // (mechanics case/rooms/rule.ts `Says`), so the numbers in them are the rule's.
 
+import type { CaseView } from "@yard/mechanics";
 import type { EncounterModel } from "./model.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact, PayCoin } from "../run/parts.tsx";
 
-type Says = { readonly line: string; readonly short: string };
-
-function saysOf(m: EncounterModel): Says | null {
-  const view = m.enc.mech?.["case"] as { readonly says?: Says } | undefined;
-  return view?.says ?? null;
-}
+const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
 
 /** The line, a caption at the foot of the picture as a comic page sets one: over the shoes, clear of the health and the tags under it. It takes no press. */
 export function SaysLine(props: { readonly m: EncounterModel }) {
@@ -21,7 +17,7 @@ export function SaysLine(props: { readonly m: EncounterModel }) {
   const l = m.layout;
   const across = l.phone === true ? l.backdrop : l.hand;
   return (
-    <div data-region="says" style={{ position: "absolute", left: across.x, width: across.w, bottom: l.backdrop.h - (l.phone === true ? l.stage.y + l.stage.h * 0.52 : l.playerPlate.y - 6 * l.u), display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 1 }}>
+    <div data-region="says" style={{ position: "absolute", left: across.x, width: across.w, bottom: l.backdrop.h - (l.playerPlate.y - 6 * l.u), display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 1 }}>
       <span role="note" className="enc-says" style={{ fontSize: 25 * l.u }}>
         {says.line}
       </span>

@@ -313,6 +313,8 @@ export type MeterView = {
   readonly name: string;
   readonly result: string;
   readonly resultParts: readonly PartView[];
+  /** A page you owe on (content RivalDef `page`), not a race somebody else runs: `result` says what a full one brings. */
+  readonly page?: true;
   readonly by: readonly EnemyId[];
   readonly filled: number;
   readonly size: number;
@@ -538,6 +540,8 @@ export type EncounterView = {
     readonly afterBlock: number;
     /** The same by who deals it (null: the Scene), in the order the hits land, so Block takes from the first. */
     readonly bySource: readonly { readonly actor: EnemyUid | null; readonly total: number; readonly afterBlock: number }[];
+    /** The part of it the cards you still hold do as your turn ends (engine/held.ts), before anyone acts, in hand order. Absent with none. */
+    readonly fromHand?: readonly { readonly card: CardUid; readonly total: number; readonly afterBlock: number }[];
     /** What of it cannot be known, and why (plan.ts): a hidden intent (V34f), a card you have not seen met at the end of your turn, a pick not yet rolled. Empty: the numbers are what lands. */
     readonly unknown: readonly PlanUnknown[];
   };
@@ -1413,7 +1417,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         ? null
         : {
             name: kase.rival.name,
-            result: printed(kase.rival.result, { src: "rival" }, "you"),
+            result: kase.rival.page?.says ?? printed(kase.rival.result, { src: "rival" }, "you"),
+            ...(kase.rival.page === undefined ? {} : { page: true as const }),
             resultParts: partsOf({ es, ctx: { source: { src: "rival" }, target: null, subject: null, paired: false }, how: null, now: null }, kase.rival.result),
             by: [...kase.rival.advancedBy],
             filled: meter.filled,
@@ -1441,6 +1446,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       total: fc.hits,
       afterBlock: fc.pastBlock,
       bySource: fc.bySource.map((x) => ({ actor: x.actor, total: x.hits, afterBlock: x.pastBlock })),
+      ...((held) => (held.length === 0 ? {} : { fromHand: held.map((x) => ({ card: x.card, total: x.hits, afterBlock: x.pastBlock })) }))(fc.fromHand.filter((x) => x.hits > 0)),
       unknown: plan.unknown,
     },
   };

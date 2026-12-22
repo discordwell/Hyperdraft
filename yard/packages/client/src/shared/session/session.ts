@@ -361,7 +361,7 @@ export class Session {
       ...(told !== null ? { told: told.told, ...(told.place !== null ? { place: told.place } : {}) } : {}),
       ...(lead !== undefined ? { followed: { lead: lead.lead, pays: lead.pays } } : {}),
     };
-    const undoable = isUndoable(legal.action, r.events);
+    const undoable = isUndoable(this.game, legal.action, r.events);
     if (undoable) this.undoStack.push({ state: this.state, obs: before, journal: this.journal.length, receipt: this.receipt });
     else this.undoStack.length = 0;
     if (receipt !== null) this.receipt = receipt;

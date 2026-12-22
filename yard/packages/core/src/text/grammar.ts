@@ -279,7 +279,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "filledSteps":
       return `if ${n} ${more} steps are filled`;
     case "meterFilled":
-      return `if ${n} ${more} of the meter's boxes are filled`;
+      return c.page === true ? `if you owe ${n} ${more}` : `if ${n} ${more} of the meter's boxes are filled`;
     case "differentStatusesOn":
       return `if ${c.target.sel === "player" ? "you have" : `${unitPhrase(tc, c.target)} has`} ${n} ${more} different statuses`;
     case "differentSymbols": {
