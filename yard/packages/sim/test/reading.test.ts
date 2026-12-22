@@ -1,8 +1,8 @@
 // The reading of a build (src/reading*.ts) on made-up runs whose answer is known.
 
 import { describe, expect, it } from "vitest";
-import type { Facts, Played, Read } from "../src/reading.ts";
-import { factsOf, fisher, holm, plainWhy, rankTest, room } from "../src/reading.ts";
+import type { Arm, Facts, Played, Read } from "../src/reading.ts";
+import { factsOf, fisher, holm, pilotOf, plainWhy, rankTest, room } from "../src/reading.ts";
 import { candidates, hints } from "../src/reading.ts";
 import { SHAPE, deckKinds, flagsOf, mixes, next } from "../src/reading-plan.ts";
 import { MOST_LINES, lines, page } from "../src/reading-words.ts";
@@ -12,15 +12,17 @@ import { lostTo, readWorld, row } from "./reading-world.ts";
 const NAMES: Readonly<Record<string, string>> = { c_axe: "Long Axe", c_mud: "Mud" };
 
 const read = (played: readonly Played[], over: Partial<Read> = {}): Facts =>
-  factsOf({ game: "made", title: "Made Up", commit: "a1b2c3d4e5f6", built: "2026-12-20", read: "2026-12-22", minutes: 35, played, failed: [], refused: [], unmarked: null, cardName: (id) => NAMES[id] ?? id, ...over });
+  factsOf({ game: "made", title: "Made Up", commit: "a1b2c3d4e5f6", built: "2026-12-20", read: "2026-12-22", minutes: 35, played, failed: [], refused: [], pilot: null, unmarked: null, cardName: (id) => NAMES[id] ?? id, ...over });
+
+const PLAIN: Arm = { arm: "plain", who: "strongest", quick: false };
 
 const plain = (who: "strongest" | "habits", won: number, lost: number, at: () => ReturnType<typeof lostTo> = () => lostTo(2, 2)): Played[] =>
-  Array.from({ length: won + lost }, (_, i) => ({ arm: { arm: "plain", who }, row: { ...(i < won ? row() : at()), seed: i } }));
+  Array.from({ length: won + lost }, (_, i) => ({ arm: { ...PLAIN, who }, row: { ...(i < won ? row() : at()), seed: i } }));
 
 /** Runs that met a card, told to take it or to leave it, with that many of them won. */
 const told = (id: string, does: "always" | "never", won: number, runs: number): Played[] =>
   Array.from({ length: runs }, (_, i) => ({
-    arm: { arm: "set", who: "strongest", deck: null, always: does === "always" ? [id] : [], never: does === "never" ? [id] : [] },
+    arm: { arm: "set", who: "strongest", quick: false, deck: null, always: does === "always" ? [id] : [], never: does === "never" ? [id] : [] },
     row: { ...(i < won ? row() : lostTo(2, 2)), seed: i, cards: [{ act: 1, from: "reward", offered: [id], took: does === "always" ? id : null }] },
   }));
 
@@ -55,22 +57,28 @@ describe("what a page says", () => {
 
   it("a run that never ended is the first line, with its fight and a seed", () => {
     const stuck = row({ result: "capped", act: 2, seed: 777, fights: [{ act: 2, day: 4, case: "f_giant", name: "The Giant", tier: "elite", hpIn: 60, hpOut: 60, maxHp: 70, turns: 100, won: false }] });
-    const l = lines(read([...plain("strongest", 5, 5), { arm: { arm: "plain", who: "strongest" }, row: stuck }]), null);
+    const l = lines(read([...plain("strongest", 5, 5), { arm: PLAIN, row: stuck }]), null);
     expect(l[0]).toBe("BROKEN: 1 run never ended in The Giant (Act 2). Seed 777 shows it.");
     expect(l[1]).toContain("won 5 of 10 runs");
   });
 
   it("runs that failed alike are one line, with no folder of this machine in it", () => {
     const why = (day: number): string => `the game refused play:3 (act 2, day ${day}, action 40)\n    at step (/home/someone/builds/x/step.ts:3:1)`;
-    const f = read(plain("strongest", 5, 5), { failed: [1, 2, 3].map((d) => ({ arm: { arm: "plain", who: "strongest" }, seed: d, why: why(d) })) });
+    const f = read(plain("strongest", 5, 5), { failed: [1, 2, 3].map((d) => ({ arm: PLAIN, seed: d, why: why(d) })) });
     expect(lines(f, null)[0]).toBe("BROKEN: 3 runs stopped with an error: the game refused play:3. Seed 1 shows it.");
     expect(plainWhy("cannot open /home/someone/yard/packages/core/x.ts: gone")).toBe("cannot open x.ts: gone");
+  });
+
+  it("runs given up for the time they took are counted, and are not called broken: a slow player looks the same", () => {
+    const f = read(plain("strongest", 5, 5), { failed: [1, 2].map((seed) => ({ arm: PLAIN, seed, why: "no end after 5 minutes: act 2, day 9, action 700" })) });
+    expect(lines(f, null).join("\n")).not.toContain("BROKEN");
+    expect(lines(f, null).at(-1)).toContain("2 runs took too long to play and were given up.");
   });
 
   it("is ten lines at the most, and names no id, flag or player's code name", () => {
     const w: World = { base: -0.2, habits: -1, rewards: 13, seconds: 1, cards: Array.from({ length: 40 }, (_, i) => ({ id: `id_${i}`, worth: i === 0 ? 2 : i === 1 ? -2 : 0, kind: ["ember", "tide", "root", "gale"][i % 4]! })) };
     const { played } = readWorld(w, 4000, seeds(1));
-    const broken = ["a", "b", "c"].map((why, seed) => ({ arm: { arm: "plain", who: "strongest" } as const, seed, why }));
+    const broken = ["a", "b", "c"].map((why, seed) => ({ arm: PLAIN, seed, why }));
     const name = (id: string): string => `Card ${id.slice(3)}`;
     const last = read(plain("strongest", 5, 95));
     const text = page(read(played, { failed: broken, cardName: name, unmarked: ["wax"] }), last);
@@ -142,9 +150,16 @@ describe("kinds of deck", () => {
   });
 
   it("calls none where all do the same, and says which decks it could not try", () => {
-    const went = (deck: string, won: number): Played[] => Array.from({ length: 40 }, (_, i) => ({ arm: { arm: "set", who: "strongest", deck, always: [], never: [] }, row: { ...(i < won ? row() : lostTo(2, 2)), seed: i } }));
+    const went = (deck: string, won: number): Played[] => Array.from({ length: 40 }, (_, i) => ({ arm: { arm: "set", who: "strongest", quick: false, deck, always: [], never: [] }, row: { ...(i < won ? row() : lostTo(2, 2)), seed: i } }));
     const l = lines(read([...went("ember", 14), ...went("tide", 17), ...went("root", 11)], { unmarked: ["wax"] }), null);
     expect(l[0]).toBe("No kind of deck stands out: tide 17 of 40, ember 14 of 40, root 11 of 40 (too close to call). No card's data says it is wax, so that deck was not tried.");
+  });
+
+  it("says nothing of decks or cards that a few runs tried", () => {
+    const went = (deck: string, won: number, n: number): Played[] => Array.from({ length: n }, (_, i) => ({ arm: { arm: "set", who: "strongest", quick: false, deck, always: ["c_axe"], never: [] }, row: { ...(i < won ? row() : lostTo(2, 2)), seed: i } }));
+    const l = lines(read([...plain("strongest", 5, 5), ...went("ember", 4, 12), ...went("tide", 0, 3)]), null);
+    expect(l[1]).toBe("There was no time for enough runs to compare kinds of deck, or single cards.");
+    expect(l.join("\n")).not.toMatch(/ember|Long Axe/);
   });
 
   it("where all do the same it names one in at most one reading of ten", () => {
@@ -153,7 +168,7 @@ describe("kinds of deck", () => {
   });
 
   it("a game that names no kinds: what the winning decks took in Act 1, against those that got as far and lost", () => {
-    const with_ = (id: string, r: ReturnType<typeof row>, i: number): Played => ({ arm: { arm: "plain", who: "strongest" }, row: { ...r, seed: i, cards: [{ act: 1, from: "reward", offered: [id, "c_mud"], took: id }] } });
+    const with_ = (id: string, r: ReturnType<typeof row>, i: number): Played => ({ arm: PLAIN, row: { ...r, seed: i, cards: [{ act: 1, from: "reward", offered: [id, "c_mud"], took: id }] } });
     const played = [...Array.from({ length: 30 }, (_, i) => with_(i < 27 ? "c_axe" : "c_mud", row(), i)), ...Array.from({ length: 30 }, (_, i) => with_(i < 6 ? "c_axe" : "c_mud", lostTo(2, 2), 100 + i)), ...Array.from({ length: 30 }, (_, i) => with_("c_axe", lostTo(1, 2), 200 + i))];
     expect(lines(read(played), null).join("\n")).toContain("What decks took in Act 1 tells the winners apart: Long Axe was in 27 of 30 that won and 6 of 30 that got as far and lost (sure)");
   });
@@ -210,15 +225,38 @@ describe("which runs are played", () => {
   it("both players get as many plain runs, and one that cannot play gets none", () => {
     const w: World = { base: 0, habits: 0, rewards: 3, seconds: 1, cards: [{ id: "a", worth: 0 }] };
     const { played } = readWorld(w, 200, seeds(7));
-    const of = (who: string): number => played.filter((p) => p.arm.arm === "plain" && p.arm.who === who).length;
+    const of = (who: string): number => played.filter((p) => p.arm.arm === "plain" && p.arm.who === who && !p.arm.quick).length;
     expect(Math.abs(of("strongest") - of("habits"))).toBeLessThanOrEqual(SHAPE.chunkRuns);
-    expect(next({ whos: ["strongest"], kinds: [], given: [], played: [], design: null, gone: 0 })).toMatchObject({ arm: { arm: "plain", who: "strongest" } });
-    expect(next({ whos: [], kinds: [], given: [], played: [], design: null, gone: 0 })).toBeNull();
+    expect(next({ whos: ["strongest"], kinds: [], given: [], played: [], pilot: null, design: null, gone: 0 })).toMatchObject({ arm: PLAIN });
+    expect(next({ whos: [], kinds: [], given: [], played: [], pilot: null, design: null, gone: 0 })).toBeNull();
+  });
+
+  const slow = (worth: number): World => ({ base: 0, habits: 0, rewards: 13, seconds: 50, quick: { times: 12, worth }, cards: Array.from({ length: 24 }, (_, i) => ({ id: `x${i}`, worth: 0, kind: ["ember", "tide"][i % 2]! })) });
+
+  it("where the player is slow for nothing, its quick form plays the rest, and the page says so", () => {
+    const { played, pilot } = readWorld(slow(0), 16_000, seeds(8));
+    // The made-up runs of the two players are drawn apart, so here they are given the same results.
+    const same = played.filter((p) => p.arm.arm === "plain" && p.arm.who === "strongest").map((p) => ({ ...p, row: { ...p.row, result: p.row.seed % 2 === 0 ? ("won" as const) : ("lost" as const) } }));
+    expect(pilotOf(same)).toMatchObject({ quick: true, strongestAlone: 0, quickAlone: 0, times: 12 });
+    expect(pilot!.runs).toBeGreaterThan(0);
+    const f = read([...plain("strongest", 0, 20), ...plain("strongest", 60, 40).map((p) => ({ ...p, arm: { ...p.arm, quick: true } }))], { pilot: { quick: true, runs: 16, strongestAlone: 1, quickAlone: 2, times: 12 } });
+    expect(lines(f, null)[0]).toContain("won 60 of 100 runs");
+    expect(lines(f, null).at(-1)).toContain("the players do not play ahead between fights: on 16 runs tried both ways that lost 1 and won 2 more.");
+  });
+
+  it("where the quick form wins less, or is no quicker, or was hardly tried, the player itself plays them all", () => {
+    const { played, pilot, given } = readWorld(slow(-9), 40_000, seeds(8));
+    expect(pilot).toMatchObject({ quick: false, quickAlone: 0 });
+    expect(played.some((p) => p.arm.quick && p.arm.arm !== "plain")).toBe(false);
+    expect(given.filter((c) => c.arm.quick).reduce((s, c) => s + c.runs, 0)).toBeLessThan(100);
+    expect(readWorld({ ...slow(0), quick: { times: 1, worth: 0 } }, 40_000, seeds(9)).pilot!.quick).toBe(false);
+    expect(pilotOf(played.filter((p) => p.row.seed % 9 === 0).slice(0, 5)).quick).toBe(false);
   });
 
   it("asks for the deck's cards and the always ones, never for one it is told to leave", () => {
-    const flags = flagsOf({ arm: "set", who: "habits", deck: "tide", always: ["a"], never: ["t2"] }, [{ name: "tide", cards: ["t1", "t2"] }]);
+    const flags = flagsOf({ arm: "set", who: "habits", quick: false, deck: "tide", always: ["a"], never: ["t2"] }, [{ name: "tide", cards: ["t1", "t2"] }]);
     expect(flags).toEqual(["--player", "strongest --prefer a --prefer t1 --omit t2", "--habits", "bold"]);
+    expect(flagsOf({ ...PLAIN, who: "habits", quick: true }, [])).toEqual(["--player", "habits --bot t2"]);
   });
 });
 

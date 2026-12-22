@@ -2,7 +2,8 @@
 // `world.cards` is the pool: a card adds `worth` to the run's odds (in log odds) once held. A run meets `rewards` offers
 // of three, and is told what to do with them by its arm, as the test players are.
 
-import type { Arm, Failed, Played } from "../src/reading.ts";
+import type { Arm, Failed, Pilot, Played } from "../src/reading.ts";
+import { pilotOf } from "../src/reading.ts";
 import type { Chunk, DeckKind } from "../src/reading-plan.ts";
 import { deckKinds, design, next } from "../src/reading-plan.ts";
 import { mix, mixString, unit } from "../src/model.ts";
@@ -17,6 +18,8 @@ export type World = {
   readonly rewards: number;
   /** Seconds a run. */
   readonly seconds: number;
+  /** The quick form of the player: how many times faster, and what it does to the odds. As the full one, if not given. */
+  readonly quick?: { readonly times: number; readonly worth: number };
 };
 
 const FOES = [
@@ -58,26 +61,32 @@ export function playIn(w: World, kinds: readonly DeckKind[], arm: Arm, seed: num
     if (took !== null) held.add(took);
     cards.push({ act: 1 + Math.floor((3 * i) / w.rewards), from: "reward", offered, took });
   }
-  const odds = w.base + (arm.who === "habits" ? w.habits : 0) + [...held].reduce((s, id) => s + w.cards.find((c) => c.id === id)!.worth, 0);
-  if (roll() < 1 / (1 + Math.exp(-odds))) return row({ seed, cards, deck: [...held], seconds: w.seconds });
+  const seconds = arm.quick ? w.seconds / (w.quick?.times ?? 1) : w.seconds;
+  const odds = w.base + (arm.quick ? (w.quick?.worth ?? 0) : 0) + (arm.who === "habits" ? w.habits : 0) + [...held].reduce((s, id) => s + w.cards.find((c) => c.id === id)!.worth, 0);
+  if (roll() < 1 / (1 + Math.exp(-odds))) return row({ seed, cards, deck: [...held], seconds });
   const act = 1 + Math.floor(3 * roll());
   // A run that ends early meets fewer cards.
-  return lostTo(act, pick([0, 1, 2, 2, 2]), { seed, cards: cards.filter((c) => c.act <= act), deck: [...held], seconds: w.seconds });
+  return lostTo(act, pick([0, 1, 2, 2, 2]), { seed, cards: cards.filter((c) => c.act <= act), deck: [...held], seconds });
 }
 
 /** Plays a whole reading of the made-up game: `seconds` of one processor in all. */
-export function readWorld(w: World, seconds: number, seedOf: (c: Chunk, i: number) => number): { played: Played[]; failed: Failed[]; kinds: readonly DeckKind[]; given: Chunk[] } {
+export function readWorld(w: World, seconds: number, seedOf: (c: Chunk, i: number) => number): { played: Played[]; failed: Failed[]; kinds: readonly DeckKind[]; given: Chunk[]; pilot: Pilot | null } {
   const names = [...new Set(w.cards.flatMap((c) => (c.kind === undefined ? [] : [c.kind])))];
   const content = { cards: Object.fromEntries(w.cards.map((c) => [c.id, { id: c.id, name: c.id, type: "skill", rarity: "common", archetype: "neutral", symbols: [], mech: { it: { kind: c.kind ?? "none" } } }])) };
   const kinds = deckKinds({ content } as never, names)?.kinds ?? [];
   const given: Chunk[] = [];
   const played: Played[] = [];
   let settled = null;
+  let pilot: Pilot | null = null;
   for (;;) {
-    const ask = { whos: ["strongest", "habits"] as const, kinds, given, played, design: settled, gone: (played.length * w.seconds) / seconds };
+    const ask = { whos: ["strongest", "habits"] as const, kinds, given, played, pilot, design: settled, gone: played.reduce((s, p) => s + p.row.seconds, 0) / seconds };
     if (ask.gone >= 1) break;
     const c = next(ask);
     if (c === null) break;
+    if (c === "pilot") {
+      pilot = pilotOf(played);
+      continue;
+    }
     if (c === "design") {
       settled = design(ask);
       continue;
@@ -85,5 +94,5 @@ export function readWorld(w: World, seconds: number, seedOf: (c: Chunk, i: numbe
     given.push(c);
     for (let i = 0; i < c.runs; i++) played.push({ arm: c.arm, row: playIn(w, kinds, c.arm, seedOf(c, i)) });
   }
-  return { played, failed: [], kinds, given };
+  return { played, failed: [], kinds, given, pilot };
 }
