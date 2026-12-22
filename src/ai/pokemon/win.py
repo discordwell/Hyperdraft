@@ -15,7 +15,7 @@ from src.ai.pokemon.facts import Stores, lack
 from src.ai.pokemon.policy import Policy
 from src.cards.pokemon.printed.cards import CARDS
 from src.engine import pokemon_core as C
-from src.engine.pokemon_core import ENERGY, ITEM, POKEMON, STADIUM, SUPPORTER, TOOL, Card, Game, Mon
+from src.engine.pokemon_core import ENERGY, ITEM, POKEMON, SUPPORTER, Card, Game, Mon
 
 Move = tuple[str, ...]
 Line = tuple[Move, ...]
@@ -25,12 +25,12 @@ BLANKS = {f"?{i:03}": BLANK for i in range(200)}
 FORMS = {f"!{card.n}": card for card in CARDS.values()}  # what a Pokémon might become
 LINES: dict[str, tuple[Card, ...]] = {name: tuple([c for c in CARDS.values() if name in (c.evolves_from, c.root)]) for name in CARDS}
 FAR = 9.0  # what is out of reach counts, in moves
+HOPE = 12.0  # from farther off a win is seldom found (1 of 84): a short look is enough
+LOOK = 600  # positions looked at for what they can do with one way to end the turn
 IDLE = ("Iono", "Unfair Stamp")  # a hand of blanks for the one that is held
-#: What finds which kinds of card, and from where.
-FINDS: dict[str, tuple[str, ...]] = {
-    "Arven": (ITEM, TOOL), "Irida": (ITEM, "W"), "Secret Box": (ITEM, TOOL, SUPPORTER, STADIUM), "Ultra Ball": (POKEMON,),
-    "Nest Ball": ("basic",), "Buddy-Buddy Poffin": ("basic",), "Precious Trolley": ("basic",), "Earthen Vessel": (ENERGY,),
-    "Crispin": (ENERGY,), "Hyper Aroma": ("stage 1",),
+FINDS: dict[str, tuple[str, ...]] = {  # which kinds of card a card finds in the deck
+    "Arven": (ITEM,), "Irida": (ITEM, "W"), "Secret Box": (ITEM, SUPPORTER), "Ultra Ball": (POKEMON,), "Earthen Vessel": (ENERGY,),
+    "Crispin": (ENERGY,), "Hyper Aroma": ("stage 1",), "Quick Search": ("any",), "Boom Boom Groove": ("any",),
 }
 
 
@@ -114,17 +114,18 @@ def _mon(g: Game, m: Mon) -> tuple:
             m.damage, m.status, m.came == turn, m.grew == turn, m.used == turn, tuple([x for x in m.marks if x[2] >= turn]))
 
 
-def key(g: Game) -> tuple:
-    """What tells a position from another one of the same turn."""
+def key(g: Game, over: int = -1) -> tuple:
+    """What tells a position from another one of the same turn. The seat ``over`` has ended its turn: its cards that are not
+    in play do not count any more."""
     cards = g.cards
     a = g.asked
     sides: list[Any] = []
-    for s in g.seats:
+    for i, s in enumerate(g.seats):
         mons = [(_mon(g, m), m.id if a is not None else "") for m in s.bench]
         if a is None:
             mons.sort()
         sides.append((_mon(g, s.active) if s.active is not None else None, s.active.id if a is not None and s.active is not None else "",
-                      tuple(mons), tuple(sorted([cards[c].n for c in s.hand])), tuple(sorted([cards[c].n for c in s.discard])),
+                      tuple(mons), () if i == over else (tuple(sorted([cards[c].n for c in s.hand])), tuple(sorted([cards[c].n for c in s.discard]))),
                       not s.deck, len(s.prizes), s.attached, s.supporter, s.stadium, s.stadium_used, s.retreated, s.once, s.boost))
     asked = (a.kind, a.source, a.options, a.stop, str(a.data)) if a is not None else None
     return (sides[0], sides[1], g.stadium, g.again, g.turn, asked)
@@ -136,7 +137,6 @@ class Search:
 
     def __init__(self, me: int, last: int, nodes: int):
         self.me, self.last, self.nodes = me, last, nodes
-        self.whole = True  # every move there is was looked at: what was not found is not there
 
     def line(self, g: Game) -> Optional[Line]:
         """How ``me`` surely wins from here, where it is to move."""
@@ -147,7 +147,6 @@ class Search:
             _, _, here, line = heappop(waiting)
             for move in moves(here, self.me):
                 if self.nodes <= 0:
-                    self.whole = False
                     return None
                 self.nodes -= 1
                 after = made(here, move)
@@ -211,7 +210,7 @@ def winning(g: Game, me: int, nodes: int) -> Optional[Line]:
     world = blind(g, me)
     if hopeless(world, me):
         return None
-    return Search(me, g.turn, nodes).line(world)
+    return Search(me, g.turn, nodes if far(world, me) <= HOPE else min(nodes, 400)).line(world)
 
 
 def follows(world: Game, me: int, line: Line) -> bool:
@@ -226,6 +225,17 @@ def follows(world: Game, me: int, line: Line) -> bool:
         if world.over or C.mover(world) != me or world.turn > search.last:
             return False
     return False
+
+
+def shown(g: Game, me: int, line: Line) -> list[Move]:
+    """``line`` up to the first card that turns up."""
+    world, out = blind(g, me), []
+    for move in line:
+        out.append(move)
+        world = made(world, move)
+        if world.shown >> me & 1:
+            break
+    return out
 
 
 def renamed(planned: Game, real: Game, me: int) -> dict[str, str]:
@@ -247,51 +257,78 @@ def _piles(s: C.Seat) -> list[list[str]]:
     return [s.hand, [m.id for m in s.mons()], [e for m in s.mons() for e in m.energy]]
 
 
-def threatened(g: Game, me: int, nodes: int) -> bool:
-    """Whether the other side, whose turn comes or has come, wins in it with nothing but what ``me`` can see."""
-    if g.over:
-        return g.winner != me
-    world = blind(g, me)
-    last = g.turn if g.mover != me else g.turn + 1
-    return not hopeless(world, 1 - me) and Search(1 - me, last, nodes).wins(world)
+class Watch:
+    """For one turn of ``me``: which ways to end it lie open to a win of the other side with nothing but what is in sight."""
 
+    def __init__(self, me: int, turn: int, policy: Policy, nodes: int):
+        self.me, self.turn, self.policy, self.nodes = me, turn, policy, nodes
+        self.ends: dict[tuple, bool] = {}
+        self.lines: dict[tuple, Optional[Line]] = {}
 
-def refuge(g: Game, me: int, policy: Policy, nodes: int, looks: int) -> Optional[Line]:
-    """How ``me``, whose move it is, may end this turn without lying open to a win in sight: the line ``policy`` finds most
-    natural. ``looks``: what each look at their answer may cost. None: there is none, or it was not found."""
-    world = blind(g, me)
-    waiting: list[tuple[float, int, Game, Line]] = [(0.0, 0, world, ())]
-    met = {key(world)}
-    met_ends: dict[tuple, bool] = {}
-    n = 0
-    while waiting:
-        far, _, here, line = heappop(waiting)
-        listed = [move for move in C.moves(here) if len(move) < 2 or here.asked is not None or here.cards.get(move[1]) is not BLANK]
-        scores = policy.scores(here, me, listed)
-        top = max(scores)
-        likely = [math.exp(x - top) for x in scores]
-        total = sum(likely)
-        for x, move in sorted(zip(likely, listed), key=lambda pair: -pair[0]):
-            if nodes <= 0:
-                return None
-            nodes -= 1
-            after = made(here, move)
-            if _tossed(after):
-                continue
-            if after.over or after.turn != g.turn or C.mover(after) != me:
-                k = key(after)
-                if k not in met_ends:
-                    met_ends[k] = after.winner == me if after.over else (
-                        after.turn != g.turn or after.phase != "main") and not threatened(after, me, looks)
-                if met_ends[k]:
+    def open(self, g: Game) -> bool:
+        """Whether they win in their next turn, ``g`` being how this one was left. No, where the look at it ran out."""
+        if g.over:
+            return g.winner != self.me
+        k = key(g, self.me)
+        if k not in self.ends:
+            world, foe = blind(g, self.me), 1 - self.me
+            if hopeless(world, foe):
+                self.ends[k] = False
+            else:
+                search = Search(foe, self.turn + 1, min(self.nodes, LOOK))
+                self.nodes -= search.nodes
+                self.ends[k] = search.wins(world)
+                self.nodes += search.nodes
+        return self.ends[k]
+
+    def mine(self, g: Game) -> bool:
+        return not g.over and g.turn == self.turn and C.mover(g) == self.me
+
+    def safe(self, world: Game, move: Move) -> bool:
+        """Whether after ``move`` the turn can still be ended, or has been, without lying open."""
+        after = made(world, move)
+        if _tossed(after):
+            return True
+        if not self.mine(after):
+            return not after.over and after.turn == self.turn and after.phase == "main" or not self.open(after)
+        if after.asked is None and not after.again and not self.open(made(after, ("end",))):
+            return True
+        return self.refuge(after) is not None or self.nodes <= 0
+
+    def refuge(self, world: Game) -> Optional[Line]:
+        """How ``me`` may end the turn from here without lying open: the line ``policy`` finds most natural."""
+        start = key(world)
+        if start not in self.lines:
+            self.lines[start] = self._refuge(world, start)
+        return self.lines[start]
+
+    def _refuge(self, world: Game, start: tuple) -> Optional[Line]:
+        waiting: list[tuple[float, int, Game, Line]] = [(0.0, 0, world, ())]
+        met = {start}
+        n = 0
+        while waiting:
+            far, _, here, line = heappop(waiting)
+            listed = [move for move in C.moves(here) if len(move) < 2 or here.asked is not None or here.cards.get(move[1]) is not BLANK]
+            scores = self.policy.scores(here, self.me, listed)
+            top = max(scores)
+            likely = [math.exp(x - top) for x in scores]
+            total = sum(likely)
+            for x, move in sorted(zip(likely, listed), key=lambda pair: -pair[0]):
+                if self.nodes <= 0:
+                    return None
+                self.nodes -= 1
+                after = made(here, move)
+                if _tossed(after):
+                    continue
+                if self.mine(after):
+                    k = key(after)
+                    if k not in met:
+                        met.add(k)
+                        n += 1
+                        heappush(waiting, (far + min(4.0, 0.05 - math.log(x / total + 1e-9)), n, after, (*line, move)))
+                elif (after.over or after.turn > self.turn or after.phase != "main") and not self.open(after):
                     return (*line, move)
-                continue
-            k = key(after)
-            if k not in met:
-                met.add(k)
-                n += 1
-                heappush(waiting, (far + min(4.0, 0.05 - math.log(x / total + 1e-9)), n, after, (*line, move)))
-    return None
+        return None
 
 
 def hopeless(g: Game, me: int) -> bool:
@@ -318,8 +355,9 @@ def moves(g: Game, me: int) -> list[Move]:
     a = g.asked
     cards = g.cards
     if a is not None:
-        if a.source == "Hail Blade":
-            return listed
+        if a.source == "Hail Blade":  # whichever is thrown, it is as hard; and no more than it takes
+            enough = g.dealt(me, g.seats[me].active, g.seats[1 - me].active, 60 * a.data[0]) >= g.left(g.seats[1 - me].active)
+            return listed[-1:] if enough or len(listed) == 1 else listed[:1]
         if a.kind == "counter":
             return _spread(g, a, listed)
         if a.where == "play":
@@ -395,224 +433,200 @@ def _spread(g: Game, a: C.Ask, listed: list[Move]) -> list[Move]:
 
 # ---------------------------------------------------------------- how far it still is
 def far(g: Game, me: int) -> float:
-    """About how many moves are missing to the attack that takes the last Prize card. What it says only orders the search."""
-    s, foe = g.seats[me], g.seats[1 - me]
-    cards = g.cards
-    targets = foe.mons()
-    need = len(s.prizes)
-    names: dict[str, int] = {}
-    kinds: set[str] = set()
-    for c in s.hand:
-        card = cards[c]
-        names[card.name] = names.get(card.name, 0) + 1
-        if card.kind == SUPPORTER and s.supporter:
-            continue
-        kinds.update(FINDS.get(card.name, ()))
-    pieces: list[int] = []  # damage that Abilities can still add
-    coming = 0  # Fire Energy that is being given out
-    a = g.asked
-    if a is not None:  # what was begun and is not done yet
-        kinds.update(FINDS.get(a.source, ()))
-        if a.source in ("Quick Search", "Boom Boom Groove"):
-            kinds.add("any")
-        elif a.source == "Adrena-Brain":
-            pieces.append(30)
-        elif a.source == "Infernal Reign":
-            coming = a.data[0]
-    for m in s.mons():
-        card = cards[m.cards[-1]]
-        ability = card.ability
-        if ability is None or m.used == g.turn and ability.once:
-            continue
-        name = card.name
-        if name == "Pidgeot ex" and ability.name not in s.once or name == "Thwackey":
-            kinds.add("any")
-        elif name == "Dusknoir":
-            pieces.append(130)
-        elif name == "Dusclops":
-            pieces.append(50)
-        elif name == "Munkidori" and any([cards[e].type == "D" for e in m.energy]):
-            pieces.append(30)
-    dust = sum(pieces)
-    deck = {cards[c].name for c in s.deck if c not in BLANKS} if kinds else set()
-
-    def reach(name: str, kind: str) -> float:
-        """How many moves it takes to have this card in the hand."""
-        if name in names:
-            return 0.0
-        if name in deck and (kind in kinds or "any" in kinds):
-            return 1.5
-        return FAR
-
-    stores = Stores(g, me)
-    water, psychic = stores.water, stores.psychic
-    held = {cards[c].type for c in s.hand if cards[c].kind == ENERGY}
-    pull = FAR
-    if len(targets) > 1:
-        if not s.supporter:
-            pull = 1.0 + reach("Boss's Orders", SUPPORTER)
-        pull = min(pull, 1.0 + reach("Prime Catcher", ITEM))
-        if g.behind(me):
-            pull = min(pull, 1.0 + reach("Counter Catcher", ITEM))
-    active = s.active
-    if g.asked is not None and g.phase == "attack":
-        return _struck(g, me, need)
-    swap = FAR
-    if active is not None and s.bench:
-        swap = 1.0 + min(reach("Switch", ITEM), reach("Prime Catcher", ITEM))
-        if not s.retreated and not active.status and not (active.marks and g.mark(active, "held")):
-            lacks = g.retreat_cost(active) - len(active.energy)
-            swap = min(swap, 1.0 if lacks <= 0 else 2.0 if lacks == 1 and not s.attached and held else FAR)
-    boost = stores.training + stores.band
+    """About how many moves are missing to the attack that takes the last Prize card. It only orders the search."""
+    foe = g.seats[1 - me]
+    need = len(g.seats[me].prizes)
+    if g.phase == "attack":  # what an attack still asks is answered before anything else is tried
+        got, least = 0, 400
+        for m in foe.mons():
+            left = g.left(m)
+            if left <= 0:
+                got += g.face(m).prizes
+            elif left < least:
+                least = left
+        return 0.5 * max(0, need - got) + least / 400.0 - 2 * FAR
+    has = Means(g, me)
+    marks = sorted([Mark(g, m, m is foe.active) for m in foe.mons()], key=lambda x: x.order)
     best = 4 * FAR
-    for m in s.mons():
-        near = 0.0 if m is active else swap
-        for card, more in _forms(g, m, names, reach):
-            if card is not cards[m.cards[-1]]:
-                tried = m.copied()
-                tried.cards = [*m.cards, f"!{card.n}"]
-            else:
-                tried = m
-            step = near + more
+    if any([x.left <= has.dust and (x.prizes >= need or len(marks) == 1) for x in marks]):
+        best = 1.0
+    for m in g.seats[me].mons():
+        for card, step in has.forms(m):
             if step < best:
-                reds = coming + (3 if card is not cards[m.cards[-1]] and card.name == "Charizard ex" else 0)
-                best = min(best, _attack(g, me, tried, card, step, targets, need, pull, held, water, psychic, reds, pieces, boost, stores))
-    if dust:
-        for t in targets:
-            if g.left(t) <= dust and (g.face(t).prizes >= need or len(targets) == 1):
-                best = min(best, 1.0)
+                best = min(best, _attack(g, me, m, card, step, marks, need, has))
     return best
 
 
-def _forms(g: Game, m: Mon, names: dict[str, int], reach: Any) -> list[tuple[Card, float]]:
-    """What ``m`` is and can still become this turn, with the moves that takes."""
-    now = g.cards[m.cards[-1]]
-    out = [(now, 0.0)]
-    if g.turn > 2 and m.came < g.turn and m.grew < g.turn:
-        for card in LINES.get(now.name, ()):
-            if card.evolves_from == now.name:
-                far = reach(card.name, POKEMON)
-                if card.stage == 1:
-                    far = min(far, reach(card.name, "stage 1"))
-                if far < FAR:
-                    out.append((card, 1.0 + far))
-            elif len(m.cards) == 1 and card.root == now.name:
-                far = reach(card.name, POKEMON) + reach("Rare Candy", ITEM)
-                if far < FAR:
-                    out.append((card, 1.5 + far))
-    return out
+class Mark:
+    """One of theirs as something to Knock Out."""
+
+    __slots__ = ("mon", "left", "prizes", "front", "order")
+
+    def __init__(self, g: Game, m: Mon, front: bool):
+        self.mon, self.left, self.prizes, self.front = m, g.left(m), g.face(m).prizes, front
+        self.order = (-self.prizes, self.left)
 
 
-def _attack(g: Game, me: int, m: Mon, card: Card, step: float, targets: list[Mon], need: int, pull: float, held: set[str], water: int,
-            psychic: int, reds: int, pieces: list[int], boost: int, stores: Stores) -> float:
-    """How far the best attack of ``m`` is from winning, with ``step`` moves to be made before it."""
-    s, foe = g.seats[me], g.seats[1 - me]
+class Means:
+    """What ``me`` can still bring to bear this turn, each with the moves it takes."""
+
+    __slots__ = ("g", "me", "names", "kinds", "deck", "pieces", "dust", "reds", "psychic", "boost", "held", "attach", "flows", "lies", "water",
+                 "back", "back_costs", "pull", "swap")
+
+    def __init__(self, g: Game, me: int):
+        s, cards, a = g.seats[me], g.cards, g.asked
+        self.g, self.me = g, me
+        self.names: set[str] = set()
+        self.kinds: set[str] = set()  # the kinds of card that can still be looked for
+        self.pieces: list[int] = []  # the damage of each Ability that can still add some
+        self.held = False  # an Energy in the hand
+        self.reds = 0  # Fire Energy that is being given out
+        self.lies = self.water = 0  # Water that Hail Blade can throw: in play, and in the hand
+        for c in s.hand:
+            card = cards[c]
+            self.names.add(card.name)
+            if card.kind == ENERGY:
+                self.held = True
+                self.water += card.type == "W"
+            elif card.kind != SUPPORTER or not s.supporter:
+                self.kinds.update(FINDS.get(card.name, ()))
+        if a is not None:  # what was begun and is not done yet
+            self.kinds.update(FINDS.get(a.source, ()))
+            if a.source == "Adrena-Brain":
+                self.pieces.append(30)
+            elif a.source == "Infernal Reign":
+                self.reds = a.data[0]
+        self.flows = False  # Water goes from the hand to where it is wanted
+        for m in s.mons():
+            card = cards[m.cards[-1]]
+            self.lies += sum([cards[e].type == "W" for e in m.energy])
+            ability = card.ability
+            if ability is None or m.used == g.turn and ability.once:
+                continue
+            name = card.name
+            if name == "Baxcalibur":
+                self.flows = g.ability(m) is not None
+            elif name == "Pidgeot ex" and ability.name not in s.once or name == "Thwackey":
+                self.kinds.add("any")
+            elif name in ("Dusknoir", "Dusclops"):
+                self.pieces.append(130 if name == "Dusknoir" else 50)
+            elif name == "Munkidori" and any([cards[e].type == "D" for e in m.energy]):
+                self.pieces.append(30)
+        self.pieces.sort()
+        self.dust = sum(self.pieces)
+        self.deck = {cards[c].name for c in s.deck if c not in BLANKS} if self.kinds else set()
+        self.back, self.back_costs = 0, 0.0
+        if self.flows and len(s.hand) > 2 and self.reach("Superior Energy Retrieval", ITEM) < FAR:
+            self.back = min(4, sum([cards[c].name == "Water Energy" for c in s.discard]))
+            self.back_costs = 1.0 + self.reach("Superior Energy Retrieval", ITEM)
+        self.attach = 0 if s.attached or not self.held and ENERGY not in self.kinds else 1
+        stores = Stores(g, me)
+        self.psychic, self.boost = stores.psychic, stores.training + stores.band
+        self.pull = 1.0 + min(FAR if s.supporter else self.reach("Boss's Orders", SUPPORTER), self.reach("Prime Catcher", ITEM),
+                              self.reach("Counter Catcher", ITEM) if g.behind(me) else FAR)
+        self.swap = 1.0 + min(self.reach("Switch", ITEM), self.reach("Prime Catcher", ITEM))
+        active = s.active
+        if active is not None and not s.retreated and not active.status and not (active.marks and g.mark(active, "held")):
+            lacks = g.retreat_cost(active) - len(active.energy)
+            self.swap = min(self.swap, 1.0 if lacks <= 0 else 2.0 if lacks == 1 and self.attach else FAR)
+
+    def reach(self, name: str, kind: str) -> float:
+        """How many moves it takes to have this card in the hand."""
+        if name in self.names:
+            return 0.0
+        return 1.5 if name in self.deck and (kind in self.kinds or "any" in self.kinds) else FAR
+
+    def forms(self, m: Mon) -> list[tuple[Card, float]]:
+        """What ``m`` is and can still become this turn, with the moves until it stands in front as that."""
+        g = self.g
+        now, near = g.cards[m.cards[-1]], 0.0 if m is g.seats[self.me].active else self.swap
+        out = [(now, near)]
+        if g.turn > 2 and m.came < g.turn and m.grew < g.turn:
+            for card in LINES.get(now.name, ()):
+                if card.evolves_from == now.name:
+                    out.append((card, near + 1.0 + min(self.reach(card.name, POKEMON), self.reach(card.name, f"stage {card.stage}"),
+                                                       self.reach(card.name, card.type))))
+                elif len(m.cards) == 1:
+                    out.append((card, near + 1.5 + self.reach(card.name, POKEMON) + self.reach("Rare Candy", ITEM)))
+        return out
+
+
+def _attack(g: Game, me: int, m: Mon, card: Card, step: float, marks: list[Mark], need: int, has: Means) -> float:
+    """How far the best attack of ``m`` as ``card`` is from winning, with ``step`` moves to be made before it."""
+    foe = g.seats[1 - me]
     if C.why_still(g, me, m) is not None:
         return 4 * FAR
-    have = "".join([g.cards[e].type for e in m.energy]) + "R" * reds
-    dust = sum(pieces)
+    have = "".join([g.cards[e].type for e in m.energy]) + "R" * has.reds
+    if card is not g.cards[m.cards[-1]]:
+        m = m.copied()
+        m.cards.append(f"!{card.n}")
+        if card.name == "Charizard ex":
+            have += "RRR"
     crystal = 1 if m.tool and g.tool(m) == "Sparkling Crystal" and "tera" in card.tags else 0
+    given = min(has.psychic, (g.left(m) - 1) // 20) if has.psychic and card.type == "P" else 0
     best = 4 * FAR
     for a in card.attacks:
-        cost = g.cost(me, m, a)
-        lacks = max(0, lack(have, cost) - crystal)
-        paid = 0.0
-        hurt = m
+        lacks = max(0, lack(have, g.cost(me, m, a)) - crystal)
+        paid = float(lacks)
         if lacks:
-            paid = float(lacks)
-            supply = 0 if s.attached or not held else 1
-            if water and "W" in cost:
-                supply += water
-            if psychic and card.type == "P":
-                supply += min(psychic, (g.left(m) - 1) // 20)
-            if lacks > supply:
+            wet = has.flows and "W" in a.cost
+            if lacks > has.attach + given + (has.water + has.back if wet else 0):
                 paid += FAR
-        amount = (a.most or a.amount)(g, me, m) if (a.most or a.amount) is not None else a.damage
-        if a.name == "Hail Blade":
-            amount = 60 * (stores.in_play + water) if stores.water else amount
-        elif psychic and a.name in ("Balloon Blast", "Roaring Scream"):
-            n = min(psychic, (g.left(m) - 1) // 20)
-            if n > 0:
-                hurt = m.copied()
-                hurt.damage += 20 * n
-                amount = (a.most or a.amount)(g, me, hurt)
-        aims = a.name in ("Cruel Arrow", "Roaring Scream", "Moonlight Shuriken")
-        for t in targets:
-            front = t is foe.active
-            way = step + paid + (0.0 if front or aims else pull)
+            elif wet and lacks > has.attach + has.water:
+                paid += has.back_costs
+        name, hits = a.name, m
+        if name == "Hail Blade":
+            amount = 60 * (has.lies + (has.water + has.back if has.flows else 0))
+        else:
+            if given and name in ("Balloon Blast", "Roaring Scream"):
+                hits = m.copied()
+                hits.damage += 20 * given
+            amount = (a.most or a.amount)(g, me, hits) if (a.most or a.amount) is not None else a.damage
+        aims = name in ("Cruel Arrow", "Roaring Scream", "Moonlight Shuriken")
+        for x in marks:
+            way = step + paid + (0.0 if x.front or aims else has.pull)
             if way >= best:
                 continue
-            face = g.face(t)
-            if front or aims:
-                done = g.dealt(me, m, t, amount)
-            else:  # as if it stood in front
-                done = _in_front(g, me, m, t, amount)
-            if a.name == "Ghost Eye":
-                done = 70
-            if a.name in ("Do the Wave", "Rapid Draw") and g.stadium_name() == "Festival Grounds" and not g.again:
+            was, foe.active = foe.active, x.mon if not aims else foe.active  # as if it stood in front
+            done = g.dealt(me, m, x.mon, amount) if name != "Ghost Eye" else 70
+            foe.active = was
+            if name in ("Do the Wave", "Rapid Draw") and g.stadium_name() == "Festival Grounds" and not g.again:
                 done *= 2
-            short = g.left(t) - done
-            if short > 0 and hurt is not m:
-                way += 0.3
+            short = x.left - done
             if short > 0:
-                if short <= boost * 2:
-                    way += 1.0
-                elif short <= dust:
-                    way += 1.5
-                elif short <= dust + 2 * boost:
-                    way += 2.5
-                else:
-                    way += FAR * 0.6 + short / 60.0
-            prizes = face.prizes + (a.name == "Amp You Very Much")
-            if prizes < need and len(targets) > 1:
-                way += _more(g, targets, t, need - prizes, pieces, a.name)
+                way += (1.0 if short <= 2 * has.boost else 1.5 if short <= has.dust else 2.5 if short <= has.dust + 2 * has.boost
+                        else FAR * 0.6 + short / 60.0)
+            elif name == "Hail Blade" and amount > 0:  # what it takes that does not lie there yet
+                thrown = x.left * amount // (done * 60) + 1 - has.lies
+                way += 0.0 if thrown <= 0 else 1.0 if thrown <= has.water else 1.0 + has.back_costs
+            prizes = x.prizes + (name == "Amp You Very Much")
+            if way < best and prizes < need and len(marks) > 1:
+                way += _more(marks, x, need - prizes, has.pieces, name)
             if way < best:
                 best = way
     return best
 
 
-def _more(g: Game, targets: list[Mon], front: Mon, need: int, pieces: list[int], attack: str) -> float:
+def _more(marks: list[Mark], front: Mark, need: int, pieces: list[int], attack: str) -> float:
     """How many moves the Prize cards cost that the one Knock Out in front does not bring."""
     if attack in ("Do the Wave", "Rapid Draw"):
         return 2.0 * need
-    behind = {"Phantom Dive": 60, "Hex Hurl": 20, "Moonlight Shuriken": 90}.get(attack, 0)
-    left = sorted(pieces)
+    behind = 60 if attack == "Phantom Dive" else 90 if attack == "Moonlight Shuriken" else 20 if attack == "Hex Hurl" else 0
+    if not behind and not pieces:
+        return FAR + need
+    left = pieces[:]
     way = 0.0
-    for m in sorted(targets, key=lambda m: (-g.face(m).prizes, g.left(m))):
-        if m is front or need <= 0:
+    for x in marks:
+        if x is front or need <= 0:
             continue
-        hp = g.left(m)
-        if hp <= behind:
-            behind = 0 if attack == "Moonlight Shuriken" else behind - hp
+        if x.left <= behind:
+            behind = 0 if attack == "Moonlight Shuriken" else behind - x.left
             way += 0.5
         else:
-            piece = next((p for p in left if p >= hp), 0)
+            piece = next((p for p in left if p >= x.left), 0)
             if not piece:
                 continue
             left.remove(piece)
             way += 1.2
-        need -= g.face(m).prizes
+        need -= x.prizes
     return way + (FAR + need if need > 0 else 0.0)
-
-
-def _in_front(g: Game, me: int, m: Mon, t: Mon, amount: int) -> int:
-    foe = g.seats[1 - me]
-    was = foe.active
-    foe.active = t
-    done = g.dealt(me, m, t, amount)
-    foe.active = was
-    return done
-
-
-def _struck(g: Game, me: int, need: int) -> float:
-    """Once the attack is made: how much is missing from what it leaves."""
-    foe = g.seats[1 - me]
-    got = 0
-    least = 400
-    for m in foe.mons():
-        left = g.left(m)
-        if left <= 0:
-            got += g.face(m).prizes
-        elif left < least:
-            least = left
-    return 0.5 * max(0, need - got) + least / 400.0

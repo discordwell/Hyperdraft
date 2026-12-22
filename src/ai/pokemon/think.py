@@ -29,7 +29,7 @@ class Effort:
     doubt: float = 0.004  # a move it finds less likely than this is not looked at
     win: int = 0  # positions looked at for a line that surely wins this turn
     most: int = 99  # the moves such a line may have
-    safe: int = 0  # positions looked at for a turn's end that does not lie open to a win in sight
+    safe: int = 0  # positions looked at in a turn for an end of it that does not lie open to a win in sight
 
 
 # ---------------------------------------------------------------- moves worth a look

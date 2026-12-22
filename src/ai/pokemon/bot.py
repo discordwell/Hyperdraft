@@ -3,6 +3,9 @@
 Hard plays the few moves that ``Policy`` finds worth a look on, in many deals of what it cannot see (``think.weigh``), past
 the other side's answer, and makes the one that fares best. Regular goes by the same policy at a glance, which was taught by
 what its moves led to over the whole match, and spends no card for nothing (``Bot.wasted``).
+
+Before it thinks, each looks for a win that is sure (``win``): Regular for one of a move or two, Hard for any. Hard also does
+not leave its turn open to a win of the other side that lies in sight, while it can (``Bot.spared``).
 """
 from __future__ import annotations
 
@@ -20,8 +23,8 @@ from src.ai.pokemon.value import Value
 from src.engine.pokemon_core import ITEM, SUPPORTER, Game
 
 EFFORTS = {
-    "regular": Effort(wide=1, deals=0, ahead=0),
-    "hard": Effort(wide=8, deals=40, ahead=2, win=1500, safe=150),
+    "regular": Effort(wide=1, deals=0, ahead=0, win=300, most=2),
+    "hard": Effort(wide=8, deals=40, ahead=2, win=1500, safe=6000),
 }
 CEILING_S = 3.0  # with a clock only: a person is waiting
 
@@ -36,6 +39,7 @@ class Bot:
         self.nodes = 0  # turns played on
         self.tried: list[Tried] = []  # what it weighed for its last move; nothing where it did not have to think
         self.plan: Optional[tuple[Game, win.Line]] = None  # the rest of a sure win, and the position it goes on from
+        self.watch: Optional[win.Watch] = None  # its look at the ways to end this turn
         self.sought: tuple = ()  # what it knew when it last looked for one
 
     def decide(self, game: Game, decision: Decision, port: GamePort) -> Action:
@@ -47,11 +51,11 @@ class Bot:
             return sure
         moves = options(game)
         if len(moves) == 1:
-            return moves[0]
+            return self.spared(game, [Tried(moves[0], 1.0)])
         tried = self.weighed(game)
         if self.level == "regular":
             return next((t.move for t in tried if not self.wasted(game, t.move)), tried[0].move)
-        return self.spared(game, tried[0].move)
+        return self.spared(game, tried)
 
     def sure(self, game: Game) -> Optional[Move]:
         """The next move of a line that wins this turn whatever comes, once such a line is found."""
@@ -66,8 +70,9 @@ class Bot:
     def planned(self, game: Game) -> Optional[win.Line]:
         """The rest of the plan, with the cards that came in place of the ones it could not know."""
         plan, self.plan = self.plan, None
-        if plan is None or not plan[1] or plan[0].turn != game.turn:
+        if plan is None or plan[0].turn != game.turn:
             return None
+        self.sought = ()  # should it have come otherwise, there is a new one to be found
         names = win.renamed(plan[0], game, self.me)
         line = tuple([tuple([names.get(x, x) for x in move]) for move in plan[1]])
         return line if win.follows(win.blind(game, self.me), self.me, line) else None
@@ -82,15 +87,21 @@ class Bot:
         line = win.winning(game, self.me, self.budget.win)
         return line if line is not None and len(line) <= self.budget.most else None
 
-    def spared(self, game: Game, move: Move) -> Move:
-        """``move``, unless it ends the turn open to a win that lies in sight and another line does not."""
-        if not self.budget.safe or game.mover != self.me or move[0] not in ("attack", "end", "pick", "stop") or game.turn < 2:
-            return move
-        after = win.made(win.blind(game, self.me), move)
-        if after.over or after.turn == game.turn and win.C.mover(after) == self.me or not win.threatened(after, self.me, 500):
-            return move
-        line = win.refuge(game, self.me, self.policy, self.budget.safe, 500)
-        return move if line is None else line[0]
+    def spared(self, game: Game, tried: list[Tried]) -> Move:
+        """The best move, passing over those that leave the turn's end open to a win that lies in sight, while there is a line
+        that does not."""
+        best = tried[0].move
+        if not self.budget.safe or game.mover != self.me or game.turn < 2 or game.phase == "setup":
+            return best
+        if self.watch is None or self.watch.turn != game.turn:
+            self.watch = win.Watch(self.me, game.turn, self.policy, self.budget.safe)
+        world = win.blind(game, self.me)
+        if self.watch.safe(world, best):
+            return best
+        line = self.watch.refuge(world)
+        if line is None:
+            return best
+        return next((t.move for t in tried[1:5] if t.won and self.watch.safe(world, t.move)), line[0])
 
     def wasted(self, game: Game, move: Move) -> bool:
         """A card spent for nothing: one that finds nothing, a Technical Machine nobody then attacks with, or one that pulls
@@ -118,9 +129,12 @@ class Bot:
         return tried
 
     def lines(self, game: Game, most: int) -> list[list[Move]]:
-        """Its best moves, best first, each with what it would do after it, up to the first thing that turns up."""
+        """Its best moves, best first, each with what it would do after it, up to the first thing that turns up. A sure win
+        goes before them all."""
         world = fork_for_seat(game, self.seat, PORT, self.rng)
-        return [line(world, self.me, t.move, self.policy) for t in self.weighed(game)[:most]]
+        lines = [line(world, self.me, t.move, self.policy) for t in self.weighed(game)[:most]]
+        sure = win.winning(game, self.me, self.budget.win) if game.mover == self.me and game.phase != "setup" else None
+        return [win.shown(game, self.me, sure), *lines][:most] if sure else lines
 
 
 def make(level: str) -> Callable[[int, str], Any]:
