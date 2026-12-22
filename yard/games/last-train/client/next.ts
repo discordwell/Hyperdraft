@@ -1,0 +1,51 @@
+// The pictures the player meets next, nearest first (the shell's `GameClient.nextPictures`: fetched behind the page,
+// one at a time, so a fight does not open on empty frames on a slow line; ADDENDUM of 2026-12-22): before a run the
+// introduction's; then the act's fight, its place and train and the foes of its first day; the cards of the deck, each
+// with its car; the cards and fittings a win or the shop may offer; the act's other foes, its boss last; and at the end
+// every other picture of the game.
+
+import { game } from "../content/index.ts";
+import { FINAL_NAMES, art, figureUrl, finalUrl, stage } from "./art.tsx";
+import { INTRO } from "./intro.ts";
+import { backdropOf } from "./scene.tsx";
+import type { LtObs } from "./shape.tsx";
+import { ART } from "./shape.tsx";
+
+type Picture = string | null;
+
+/** The rarities a win offers, the commonest first. */
+const OFFERED = ["common", "uncommon", "rare"] as const;
+
+const poses = (key: string): readonly Picture[] => stage.poses(key).map((pose) => figureUrl(key, pose));
+const card = (kind: string): Picture => art.picture(`card/${kind}`);
+/** The car a card stands as on the train, and at work. */
+const car = (kind: string): readonly Picture[] => [figureUrl(ART.car(kind), "idle"), figureUrl(ART.car(kind), "attack")];
+
+/** The foes of an act's fights as its days come: the first day's, the other fights', the hard one's, the boss's. */
+function foesOf(act: number): readonly string[] {
+  const first = game.content.acts[act - 1]?.coldOpens.map(String) ?? [];
+  const at = { normal: 1, elite: 2, boss: 3 } as Readonly<Record<string, number>>;
+  const order = (c: { readonly id: unknown; readonly tier: string }) => (first.includes(String(c.id)) ? 0 : (at[c.tier] ?? 1));
+  const cases = Object.values(game.content.cases).filter((c) => c.act === act);
+  return [...new Set(cases.sort((a, b) => order(a) - order(b)).flatMap((c) => c.enemies.map((e) => String(e.enemy))))];
+}
+
+export function nextPictures(o: LtObs | null): readonly Picture[] {
+  const run = o?.inner.run;
+  const act = run?.act ?? 1;
+  const deck = [...new Set(run === undefined ? game.content.starterDeck.map(String) : run.deck.map((c) => String(c.card)))];
+  const cards = Object.values(game.content.cards);
+  const offers = OFFERED.flatMap((r) => cards.filter((c) => c.rarity === r).map((c) => String(c.id)));
+  const [now = "", ...later] = foesOf(act);
+  return [
+    ...(run === undefined ? INTRO.screens!.map((s) => art.picture(s.picture)) : []),
+    art.picture(backdropOf(act)),
+    ...[ART.hero, ART.engine, ART.empty, ART.caboose, ART.foe(now)].flatMap(poses),
+    ...deck.map(card),
+    ...deck.flatMap(car),
+    ...offers.map(card),
+    ...Object.keys(game.content.relics).map((id) => art.picture(`relic/${id}`)),
+    ...later.flatMap((foe) => poses(ART.foe(foe))),
+    ...FINAL_NAMES.map(finalUrl),
+  ];
+}

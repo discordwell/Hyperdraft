@@ -23,6 +23,8 @@ import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { rowOf } from "../../mechanics/course/row.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import type { CourseCardData, CourseOp } from "../../mechanics/types.ts";
+import { laidWords, rowFace } from "../course.tsx";
+import { engine } from "../engine.tsx";
 import { faceOf } from "../table.tsx";
 import { dealtOf, turnOf } from "../turn.tsx";
 import { shown, strikes, strikesOnOneFoe } from "./strikes.ts";
@@ -217,5 +219,30 @@ describe("a laid face shows every strike a fire makes on one foe (ADDENDUM 10 it
     expect(wrong, `${wrong.length} wrong of ${laid} laid`).toEqual([]);
     // The class is reached: a card that strikes a foe twice in a fire was laid, Hail of Stones among them.
     expect([...twice]).toContain("Hail of Stones");
+  });
+});
+
+// The owner's fresh player, 2026-12-22: under Raise the Fold a laid Drystone Wall's face showed a hit of 5, and its words
+// never said it hits. Held for every wall the pool lays beside a Fold.
+describe("a wall that hits under a Fold", () => {
+  it("says so in its words, by the hit its face shows", () => {
+    const first = Object.values(game.content.cases).find((c) => c.act === 1)!;
+    const walls = (Object.keys(KINDS) as KindKey[]).filter((k) => k !== "fold" && game.content.cards[kindId(k)] !== undefined && cardData(game, kindId(k))?.wall !== undefined);
+    let hit = 0;
+    for (const k of walls) {
+      const deck = (["fold", k, "brace", "brace", "brace"] as const).map((x) => ({ card: kindId(x) as never, upgraded: true, tier: 1 }));
+      const inner = encounterState(game, { caseId: first.id as CaseId, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 90 }, 4242);
+      if (inner.screen.screen !== "encounter") throw new Error("no fight");
+      const uidOf = (x: KindKey): number => inner.screen.screen === "encounter" ? (inner.screen.enc.piles.hand.find((h) => inner.run.deck[h.uid]?.card === kindId(x))!.uid as unknown as number) : -1;
+      const uid = uidOf(k);
+      const o = engine.observe({ inner, row: [{ uid: uidOf("fold"), at: 0 }, { uid, at: 1 }] });
+      const dealt = o.turn?.dealt[uid] ?? [];
+      const face = rowFace(o, uid)!;
+      const said = laidWords(o, uid, face.said).line;
+      if (dealt.length > 0) hit++;
+      expect(/it hits for/.test(said), `${KINDS[k].name}: ${face.face.text} says "${said}"`).toBe(dealt.length > 0);
+      if (dealt.length > 0) expect(said).toContain(`it hits for ${dealt.map((d) => d.amount).join(" and ")}`);
+    }
+    expect(hit).toBeGreaterThan(0);
   });
 });

@@ -44,9 +44,10 @@ import { PHONE } from "../theme/css.ts";
 /**
  * A tooltip's words: a title, one line, a small line of arithmetic, and the key that presses its part (a keycap after
  * the line, drawn only while the keyboard was the last input, shared/app/input.ts). `more`: a way on from the words (a
- * refusal's Why?), drawn as a control in a held popout (`[data-tip-more]`).
+ * refusal's Why?), drawn as a control in a held popout (`[data-tip-more]`). `held`: the line once the words are held, where
+ * a sentence of `line` says how to hold them ("Right-click it to see it raised", said over the raised faces).
  */
-export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly more?: TipMore | undefined };
+export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly more?: TipMore | undefined; readonly held?: string | undefined };
 
 /** A popout's way on: its words on the control, and what pressing it does (the popout closes first). */
 export type TipMore = { readonly label: string; readonly go: () => void };
@@ -1223,7 +1224,8 @@ function Explanation(props: {
   // refused.
   const more = held ? o.words.more : undefined;
   // The terms its sentence and its card's words say already, marked there: the rest of its anchor's are listed under.
-  const said = `${o.words.line}\n${cardShown ? card.face.text : ""}`;
+  const line = held ? (o.words.held ?? o.words.line) : o.words.line;
+  const said = `${line}\n${cardShown ? card.face.text : ""}`;
   return (
     <div
       ref={props.box}
@@ -1275,9 +1277,9 @@ function Explanation(props: {
           title
         )}
         {/* A card's own explanation says its words as the card does, its glyphs and keywords drawn (`CardSection`). */}
-        {!cardOwn && (o.words.line !== "" || o.words.key !== undefined) && (
+        {!cardOwn && (line !== "" || o.words.key !== undefined) && (
           <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-            <Words text={o.words.line} not={termOf(anchor)} />
+            <Words text={line} not={termOf(anchor)} />
             {o.words.key !== undefined && (
               <span className="keycap" data-tip-key={o.words.key} style={{ marginLeft: 6, verticalAlign: "middle" }}>
                 {o.words.key}
@@ -1287,7 +1289,7 @@ function Explanation(props: {
         )}
         {o.words.math != null && <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>{o.words.math}</div>}
         {o.words.extra !== undefined && !cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
-        {cardShown && <CardSection face={card.face} held={held} words={cardOwn || o.words.line.trim() !== card.face.text.trim()} phone={props.phone} faces={faces} />}
+        {cardShown && <CardSection face={card.face} held={held} words={cardOwn || line.trim() !== card.face.text.trim()} phone={props.phone} faces={faces} />}
         {/* A card's own explanation says its words in its part: what its hold adds (its rarity on a phone) stands under them. */}
         {o.words.extra !== undefined && cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
         {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} own={page} depth={depth} finger={finger} />}

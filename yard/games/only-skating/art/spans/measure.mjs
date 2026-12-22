@@ -1,8 +1,12 @@
 // Each figure's reach either side of its feet, as the 2D stage measures its idle drawing (packages/shell/src/stage/actors.ts
 // `raster` and `measure`: the alpha box from a copy at most 256 px on its long side, the feet the middle of its bottom 6%),
 // as shares of its height, written to client/spans.ts, which the fight's layout reads so no foe stands past its room
-// (T7 r1 fixer, 2026-12-15: two Greedyguts ran off the window at 1440 by 900). Run again after a final is painted or a
-// stand-in redrawn; client/test/fight.test.tsx fails a figure with no span and a final repainted since. One browser
+// (T7 r1 fixer, 2026-12-15: two Greedyguts ran off the window at 1440 by 900). With it, a final's canvas (its WebP
+// header) and its lifts: how far over its idle's feet each other pose's feet stand, as a share of its idle height, since
+// the look renders every pose of a figure in one window on one feet line and the stage stands each pose on its own
+// alpha's foot (T7 r5's look unit, 2026-12-20: the vigil finals). Run again after a final is rendered again or a
+// stand-in redrawn; client/test/seen.test.tsx fails a figure with no span, client/test/look.test.tsx a final whose
+// canvas changed since. One browser
 // (`slots.browsers`), closed at the end. It fails, writing nothing, on a drawing cut by its own box. The drawings' dump goes to a folder of the caller's (a seat's scratch). From yard/:
 //
 //   node games/only-skating/art/spans/measure.mjs --work <folder>
@@ -15,7 +19,7 @@ import { join, resolve } from "node:path";
 const here = import.meta.dirname;
 const yard = join(here, "../../../..");
 const client = join(here, "../../client");
-const finals = join(yard, "../art-runs/yard-only-skating/final/hot-rose");
+const finals = join(yard, "../art-runs/yard-only-skating/final/vigil");
 const { chromium } = createRequire(join(yard, "packages/shell/package.json"))("@playwright/test");
 
 const at = process.argv.indexOf("--work");
@@ -27,8 +31,24 @@ const r = spawnSync(join(yard, "node_modules/.bin/vitest"), ["run", "--config", 
 if (r.status !== 0) throw new Error("the drawings' dump failed");
 const drawn = JSON.parse(readFileSync(dump, "utf8"));
 
-// A final's address as vite serves it, read from its file instead.
-const src = Object.fromEntries(Object.entries(drawn).map(([id, url]) => [id, url.startsWith("data:") ? url : `data:image/webp;base64,${readFileSync(url.replace(/^\/@fs/, "").replace(/\?.*$/, "")).toString("base64")}`]));
+// A final's address as vite serves it, read from its file instead; its file's own path, for its header.
+const fileOf = (url) => url.replace(/^\/@fs/, "").replace(/\?.*$/, "");
+const inline = (url) => (url.startsWith("data:") ? url : `data:image/webp;base64,${readFileSync(fileOf(url)).toString("base64")}`);
+const src = {};
+for (const [id, poses] of Object.entries(drawn)) for (const [pose, url] of Object.entries(poses)) src[`${id}|${pose}`] = inline(url);
+
+/** A WebP file's width and height from its header (VP8, VP8L or VP8X). */
+function webpSize(file) {
+  const b = readFileSync(file);
+  const kind = b.toString("ascii", 12, 16);
+  if (kind === "VP8 ") return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  if (kind === "VP8L") {
+    const bits = b.readUInt32LE(21);
+    return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1];
+  }
+  if (kind === "VP8X") return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  throw new Error(`${file}: not a WebP header`);
+}
 
 const browser = await chromium.launch();
 let spans;
@@ -87,7 +107,7 @@ try {
       const tall = bottom + 1 - top;
       // A drawing whose alpha reaches its box's top or sides is cut by it (the Unbending Captain's helm was, T7 r1 fixer).
       const cut = [top === 0 ? "top" : "", left === 0 ? "left" : "", right === cw - 1 ? "right" : ""].filter((x) => x !== "").join("+");
-      out[id] = { left: Math.ceil(((feet - left) / tall) * 1000) / 1000, right: Math.ceil(((right + 1 - feet) / tall) * 1000) / 1000, cut };
+      out[id] = { left: Math.ceil(((feet - left) / tall) * 1000) / 1000, right: Math.ceil(((right + 1 - feet) / tall) * 1000) / 1000, cut, bottom: (bottom + 1) / s, tall: tall / s };
     }
     return out;
   }, src);
@@ -95,22 +115,45 @@ try {
   await browser.close();
 }
 
-const cut = Object.keys(spans).filter((id) => spans[id].cut !== "").map((id) => `${id} (${spans[id].cut})`);
+// The idle drawing stands each figure; every other pose is read for its feet alone.
+const idle = Object.fromEntries(Object.entries(spans).filter(([k]) => k.endsWith("|idle")).map(([k, v]) => [k.slice(0, -"|idle".length), v]));
+const cut = Object.keys(idle).filter((id) => idle[id].cut !== "").map((id) => `${id} (${idle[id].cut})`);
 if (cut.length > 0) {
   console.log(`FAIL: cut by their boxes, so the stage draws them clipped: ${cut.join(", ")}`);
   process.exit(1);
 }
 
-const canvas = Object.fromEntries(Object.entries(JSON.parse(readFileSync(join(finals, "manifest.json"), "utf8")).characters).map(([id, c]) => [id, c.canvas]));
-const rows = Object.keys(spans)
+/** A pose's lift, kept where its feet stand at least this share of the idle's height over the idle's. */
+const LEAST_LIFT = 0.02;
+const liftsOf = (id) => {
+  const base = idle[id];
+  const out = {};
+  for (const [k, v] of Object.entries(spans)) {
+    const [who, pose] = k.split("|");
+    if (who !== id || pose === "idle") continue;
+    const lift = Math.round(((base.bottom - v.bottom) / base.tall) * 1000) / 1000;
+    if (lift >= LEAST_LIFT) out[pose] = lift;
+  }
+  return out;
+};
+const canvasOf = (id) => {
+  const url = drawn[id].idle;
+  return url.startsWith("data:") ? undefined : webpSize(fileOf(url));
+};
+const rows = Object.keys(idle)
   .sort()
-  .map((id) => `  ${id}: { left: ${spans[id].left}, right: ${spans[id].right}${canvas[id] === undefined ? "" : `, canvas: [${canvas[id].join(", ")}]`} },`);
+  .map((id) => {
+    const canvas = canvasOf(id);
+    const lifts = Object.entries(liftsOf(id)).sort(([a], [b]) => (a < b ? -1 : 1));
+    return `  ${id}: { left: ${idle[id].left}, right: ${idle[id].right}${canvas === undefined ? "" : `, canvas: [${canvas.join(", ")}]`}${lifts.length === 0 ? "" : `, lifts: { ${lifts.map(([p, v]) => `${p}: ${v}`).join(", ")} }`} },`;
+  });
 writeFileSync(
   join(client, "spans.ts"),
   `// Written by games/only-skating/art/spans/measure.mjs: do not edit. Each figure's reach left and right of its feet, as
-// shares of its height, measured off its idle drawing as the 2D stage measures it; a final's canvas as it was read.
+// shares of its height, measured off its idle drawing as the 2D stage measures it; a final's canvas as its file's header
+// gives it; and each pose whose feet stand over its idle's, by how far, as a share of its idle height.
 
-export type Span = { readonly left: number; readonly right: number; readonly canvas?: readonly [number, number] };
+export type Span = { readonly left: number; readonly right: number; readonly canvas?: readonly [number, number]; readonly lifts?: Readonly<Record<string, number>> };
 
 export const SPANS: Readonly<Record<string, Span>> = {
 ${rows.join("\n")}

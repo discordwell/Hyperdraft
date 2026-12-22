@@ -38,6 +38,7 @@ export const skinA: Skin = {
       1: { spot: AMBER, onSpot: INK, spotOnInk: AMBER },
       2: { spot: RED, onSpot: PAPER, spotOnInk: PAPER },
       3: { spot: GREEN, onSpot: INK, spotOnInk: GREEN },
+      4: { spot: GREEN, onSpot: INK, spotOnInk: GREEN },
       none: { spot: PAPER, onSpot: INK, spotOnInk: PAPER },
     },
     plate: { fill: PAPER, text: INK, frame: INK, hp: INK, trough: NONE, back: "transparent" },
