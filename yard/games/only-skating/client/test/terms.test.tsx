@@ -96,7 +96,8 @@ describe("the terms", () => {
   });
 
   it("give only figures the rules they rest on say, the feats' while no rule names them by act", async () => {
-    const r = await figureMisses(game, terms, TITLE);
+    // The questions' figures are measured in play (test/wiki-questions.test.ts), most of them on no rule's page.
+    const r = await figureMisses(game, { ...terms, questions: {} }, TITLE);
     expect(r.unknown).toEqual([]);
     const featRule = rules.has("debt.feats");
     expect(r.misses.filter((m) => featRule || !FEAT_TERMS.has(m.term)).map((m) => `${m.name}: ${m.figures.join(", ")}`)).toEqual([]);

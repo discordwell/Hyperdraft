@@ -14,6 +14,8 @@
 // - A card says what it does in the rule's words and leaves the explaining here and in the wiki (LN495).
 // - The game's own words to the player stay plain (docs/yard/harness/WORDS.md rule 9; the voice page's list).
 //
+// The questions a player asks, the words a player brings and the pages that are no term's are questions.ts's.
+//
 // This file is read in Node too (the wiki's checks load it by its place, packages/wiki/src/load-terms.ts), so it imports
 // no .tsx: the ids the client anchors by are written here as plain strings, and the client's test holds them to `TERM`.
 
@@ -39,6 +41,7 @@ import { lineTuning } from "../mechanics/line/tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, STYLE, numberWord } from "../mechanics/line/words.ts";
 import type { BarRead, Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
+import { ASKS, PAGES, QUESTIONS } from "./questions.ts";
 
 /** The game's id. */
 const GAME = "only-skating";
@@ -559,7 +562,7 @@ export function termsFor(g: Game): GameTerms {
     }));
   // The names a term's word inside is the name's: the things' (cards, parts, foes, fights), the acts' places ("No Man's
   // Land" says no landing) and the blessings, which the debt keeps and core's content does not.
-  return { game: GAME, terms, names: [...thingNames(g), ...g.content.acts.map((a) => a.name), ...blessingsOf(d).map((b) => b.name)] };
+  return { game: GAME, terms, names: [...thingNames(g), ...g.content.acts.map((a) => a.name), ...blessingsOf(d).map((b) => b.name)], questions: QUESTIONS, asks: ASKS, pages: PAGES };
 }
 
 /** The game's terms at the pack's tuning, over its status table's rows: the wiki's file and the client say the same words. */
