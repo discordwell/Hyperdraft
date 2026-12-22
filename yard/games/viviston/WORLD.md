@@ -28,7 +28,8 @@ People learned to grow bodies, and then stopped minding which one they had. You 
 out of vanity, for a bet. The face mostly stays, because the others have to know who it is. Everything under it may be anything at all.
 Some of us went further and went in together. **She** is one of those: a freighter, four hundred and some people, one body, bone and
 tendon and skin, larger than anything of the same strength. Her fins are radiators. Anybody in her could step out tomorrow and be
-one person again, with knees. Hardly anybody does.
+one person again, with knees. Hardly anybody does. A body of ours is flesh: skin, muscle, tendon, bone, membrane, vessel, gland, tubes, and machines taken into tissue.
+**No shells, no claws, no pincers, no insects, no crabs**, on us or on them: that is another game's.
 
 **Freeport Viviston** is where all shapes go. It hangs in the long night behind Corrigan, a ringed giant, sixty kilometres of
 grown city that lives on borrowed light: forty mirrors in high orbit, a quarter of the city to each. The siege takes the mirrors.
@@ -50,7 +51,7 @@ Bone-white spars, dark wet lines by the thousand, wound and strung, an amber hea
 door, never opened and never mended. They live in its pores, molten, and nobody has seen one outside. They fear the furnace: being made
 again as something else is the worst that can be done to them, and we do it for fun. They fire by cracking off a piece of their own hide
 along a line that was laid in the casting for it. They are heavy, they stand where they were set, and so they are the Cordon.
-Black-brown glass and slag, frozen flow, shell-shaped breaks, a red glow only at the bottom of the holes.
+Black-brown glass and slag, frozen flow, rippled breaks like flint's, a red glow only at the bottom of the holes.
 
 **The Still** (the Shadow). *The colder, the higher; the highest think once a day.* A ship is a cold heart no larger than a room, and
 round it hundreds of thin vanes that shade it and lead every bit of warmth away. They fear heat, noise and hurry, and one of us
@@ -60,7 +61,7 @@ Planes so black they have no surface, edges thin as paper, a line of dull orange
 
 **The Hollow** (wherever something is broken). *What is empty is free.* They belong to no Order and are afraid of nobody. They build
 nothing: they move into what others leave, close it with grey resin, and leave one opening. Whatever lives in there never shows
-more than its limbs, thin, black and a great many. They seldom shoot. They take. A siege leaves a lot of empty shells.
+more than its limbs, thin, black and a great many. They seldom shoot. They take. A siege leaves a lot of empty hulls. (Soft things in tubes of resin: never a crab in a shell.)
 So every ship that takes something of ours has an opening, and it is turned towards us.
 
 **The last word of it: Absolute.** The Still's great ship over Viviston, as long as we are, ranks of vanes without a mark on them, ninety cells for
@@ -111,12 +112,12 @@ No bow, no stern, no deck, no turret, no barrel, no window, no wings, no engine 
 | weDontDoThatHere | Edict | Still | Three great leaves round an empty middle, one of them closed. Which one is closed is what may not be done |
 | everythingInItsPlace | Absolute | Still | See above |
 | station | Cell | Still | A slit between two vanes. Dark when he is not there, white-hot at the edges when he is |
-| bailiff | Taker | Hollow | A piece of somebody's spar with one limb folded out of the end of it, much longer than the shell it came from |
+| bailiff | Taker | Hollow | A piece of somebody's spar with one limb folded out of the end of it, much longer than the piece it came out of |
 | bumboat | Gape | Hollow | Almost only an opening, a wide soft-edged mouth in half a Poured bubble. It turns to whatever flies |
 | wrecker | Gleaner | Hollow | A heap of four peoples' wreckage, and more of it every turn, stuck on by black limbs while we watch |
 | limpet | Latch | Hollow | A bowl, open side first, with a ring of limbs that close |
 | tick | Leech | Hollow | A string of clear bladders behind a small dark opening. They fill, red, from us |
-| pressBoat | Wearer | Hollow | A shell made for something with one arm, and no arm in it. It wants one |
+| pressBoat | Wearer | Hollow | A hull made for something with one arm, and no arm in it. It wants one |
 | lighter | Lifter | Hollow | A long open rib-cage of other ships' spars, our containers hanging in it |
 
 ## Words
