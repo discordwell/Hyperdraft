@@ -116,9 +116,9 @@ function playBuild(build: Build, args: readonly string[], runs: number, out: str
 const rowsIn = (file: string): KitRow[] => (existsSync(file) ? readRows(readFileSync(file, "utf8")) : []);
 const hashOf = (text: string): string => createHash("sha256").update(text).digest("hex").slice(0, 8);
 
-/** Says every half minute how many of `wanted` runs are in the files, for as long as `work` goes on. */
-async function watched<T>(files: readonly string[], wanted: number, work: Promise<T>): Promise<T> {
-  const tick = setInterval(() => console.error(`  ${files.reduce((s, f) => s + rowsIn(f).length, 0)} of ${wanted} runs`), 30_000);
+/** Says every half minute how many runs are in the files, of `each` that every one of them is to have, for as long as `work` goes on. */
+async function watched<T>(files: readonly string[], each: number, work: Promise<T>): Promise<T> {
+  const tick = setInterval(() => console.error(`  ${files.reduce((s, f) => s + Math.min(each, rowsIn(f).length), 0)} of ${each * files.length} runs`), 30_000);
   try {
     return await work;
   } finally {
@@ -148,7 +148,7 @@ async function knownCards(builds: readonly Build[], workers: number): Promise<st
     const of = (n: string): Build => builds[names.indexOf(n)]!;
     const until = Date.now() + missing.length * FIND.minutes * 60_000;
     console.error(`finding out which cards are good on ${missing.map((n) => short(of(n).commit)).join(" and ")}, once for these cards: runs whose cards are drawn at random, for ${missing.length * FIND.minutes} minutes at most`);
-    const why = (await watched(missing.map(drawn), FIND.runs * missing.length, Promise.all(missing.map((n) => drawRuns(of(n), drawn(n), workers, until))))).find((w) => w !== null);
+    const why = (await watched(missing.map(drawn), FIND.runs, Promise.all(missing.map((n) => drawRuns(of(n), drawn(n), workers, until))))).find((w) => w !== null);
     if (why !== undefined) throw new Say(`the cards' worths cannot be found on this build: ${why}. Name the good ones with --good`);
     for (const n of missing) {
       const rows = rowsIn(drawn(n));
@@ -181,7 +181,7 @@ const secondsOf = (rows: readonly KitRow[]): number => rows.reduce((s, r) => s +
 
 async function playArms(arms: readonly Arm[], runs: number, workers: number): Promise<void> {
   const able = arms.filter((a) => a.why === null);
-  await watched(able.map((a) => a.file), runs * able.length, Promise.all(able.map(async (a) => void (a.why = await playBuild(a.build, [...a.args, "--seeds", "dev", "--from", "0"], runs, a.file, workers)))));
+  await watched(able.map((a) => a.file), runs, Promise.all(able.map(async (a) => void (a.why = await playBuild(a.build, [...a.args, "--seeds", "dev", "--from", "0"], runs, a.file, workers)))));
 }
 
 /** The most seeds, up to `RUNS`, whose runs still to play fit in `seconds` of all the workers. */
