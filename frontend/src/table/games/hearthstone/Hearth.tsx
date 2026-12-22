@@ -1,5 +1,5 @@
 /** The bold thing of this game: the kiln that takes a card, and the row of stones the cards become. */
-import { useMemo, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Place, Thing, usePlay } from '../../kit';
 import { useBaked } from './bake';
 import { Gem } from './Gem';
@@ -78,11 +78,22 @@ export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
   const k = useScale(), { w, h } = layout.kiln, got = useBaked({ what: 'kiln', w, h, k });
   const mine = board.active === 'you' && board.phase === 'main', takes = mine && side.burns_left > 0;
   const after = (preview?.board as Hearthstone | undefined)?.you?.burns_left, left = mine ? side.burns_left : 0;
+  // It flares when it has taken something.
+  const [flares, flare] = useState(false), held = useRef(side.hearth.length);
+  useEffect(() => {
+    const more = side.hearth.length > held.current;
+    held.current = side.hearth.length;
+    if (!more) return;
+    flare(true);
+    const timer = setTimeout(() => flare(false), 650);
+    return () => clearTimeout(timer);
+  }, [side.hearth.length]);
+  const roars = flares || (aim === 'place:hearth' && open('place:hearth')), sinks = !roars && typeof after === 'number' && after < 1;
   const mouth = (h * 0.44 + (40 * w) / 300) / h;
   return (
     <Place
       name="hearth" exact className="hs-kiln" style={at(layout.kiln)} label="The kiln: burn a card here"
-      data-fire={aim === 'place:hearth' && open('place:hearth') ? 'roars' : takes ? 'burns' : 'glows'} data-calls={hold && open('place:hearth') ? '' : undefined}
+      data-fire={roars ? 'roars' : takes && !sinks ? 'burns' : 'glows'} data-calls={hold && open('place:hearth') ? '' : undefined}
       onClick={() => {
         if (hold || !table.yours) return;
         note(takes ? 'Drag a card here. It becomes a stone: 1 mana every turn.' : 'It has had its card this turn.', 'place:hearth');
@@ -91,8 +102,9 @@ export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
       <span className="hs-mouth" style={{ left: '24%', width: '52%', top: `${100 - mouth * 100}%`, height: '46%' }}><Fire /></span>
       <Picture of={got?.on} className="hs-kiln-brick" />
       {mine && (
-        <span className="hs-pips" aria-label={`${left} to burn`}>
+        <span className="hs-pips" data-can={takes ? '' : undefined} aria-label={`${left} to burn`}>
           {Array.from({ length: Math.max(1, left) }, (_, i) => <i key={i} data-on={i < left ? '' : undefined} data-goes={typeof after === 'number' && i >= after && i < left ? '' : undefined}><Mark sign="flame" /></i>)}
+          {takes && !layout.phone && <b>{left > 1 ? 'Burn cards' : 'Burn a card'}</b>}
         </span>
       )}
     </Place>
