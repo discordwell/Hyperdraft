@@ -13,8 +13,8 @@ export function Cloth({ power, folds = 11, seed = 1, className = '', small = 300
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = canvas.current;
-    if (!el) return;
-    const k = small / Math.max(1, el.clientWidth);
+    if (!el?.clientWidth) return; // out of sight: the door hides its curtain on a phone
+    const k = small / el.clientWidth;
     paintCurtain(el, Math.min(700, Math.round(el.clientWidth * k * 2)), Math.min(500, Math.max(40, Math.round(el.clientHeight * k * 2))), power, folds, seed);
   }, [power, folds, seed, small]);
   return <canvas ref={canvas} className={`scp-cloth ${className}`} aria-hidden />;
