@@ -356,8 +356,11 @@ export type LineState = {
   landings: number;
   /** Coin her cards have taken this fight, less what they paid her: what the test player counts against them. */
   paid: number;
-  /** The card the Wood Chipper took this fight, which the test player counts against it too. */
-  chipped: { readonly card: CardId; readonly upgraded: boolean } | null;
+  /** The cards that left her deck for good in this fight (the Wood Chipper's, the worms'), which the test player counts against it too. */
+  lost: readonly { readonly card: CardId; readonly upgraded: boolean }[];
+  /** The Wood Chipper has had its card for this fight, and the copies that came out of it, by uid (`chipper.ts`). */
+  fed: boolean;
+  chips: readonly number[];
   /** What a clause outside her turn owes her next one: cards to draw, energy, and cards that come back to her hand, by uid. */
   next: { draw: number; energy: number; back: number[] };
   /** Whether a hit took health since her last turn ended (Not a Scratch). */
@@ -500,6 +503,8 @@ export const LINE_EV = {
   cheered: "cheered",
   /** A line with the called kind in it is landed; n: how many of them it holds. */
   roared: "roared",
+  /** She fed the Wood Chipper; about.card: what it ate; n: how many copies come out. */
+  fed: "fed",
   /** A card's clause happened, or a part of hers did something; n: how much; about.card or about.relic: whose. A Style in play and a part in the run bar light on it. */
   fired: "fired",
 } as const;
@@ -643,6 +648,9 @@ export type CrowdView = {
   readonly step: number;
 };
 
+/** The Wood Chipper beside her (`line/chipper.ts`): whether it has had this fight's card, how many copies come out, and the copies out in this fight, by uid. */
+export type ChipperView = { readonly fed: boolean; readonly n: number; readonly chips: readonly number[] };
+
 /** The line as a screen reads it (`observe`'s `mech.line`). */
 export type LineView = {
   /** `framed`: the foe who holds it in a frame, by uid; it scores only in a landing on that foe. */
@@ -670,6 +678,8 @@ export type LineView = {
   readonly tricksThisTurn: number;
   /** The Last Park's crowd; null in any other fight. */
   readonly crowd: CrowdView | null;
+  /** The Wood Chipper; null for a run without one. */
+  readonly chipper: ChipperView | null;
   readonly lands: readonly LandPrice[];
   readonly ride: EndPrice;
   readonly skate: string | null;
@@ -796,6 +806,8 @@ export type LineTuning = {
     readonly notch: number;
     /** Hat on the Ground: how much of what a winning landing had to spare makes one coin. */
     readonly hatPer: number;
+    /** Wood Chipper: the copies that come out for the card that goes in. */
+    readonly chips: number;
     /** All-Nighter: the cards a Rest fixes. */
     readonly allNighter: number;
   };
