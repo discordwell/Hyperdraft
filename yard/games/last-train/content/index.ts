@@ -24,6 +24,7 @@ import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import type { TrainGameTuning } from "../mechanics/types.ts";
 import { ACTS, CASES, LEADS } from "./fights.ts";
 import { CHART } from "./map.ts";
+import { DECK_KINDS } from "./deck-kinds.ts";
 import { EAR_TAG, words } from "./words.ts";
 import { RELICS } from "./fittings.ts";
 import { PEOPLE } from "./seams.ts";
@@ -125,4 +126,4 @@ const content: Content = {
 const held = (m: unknown): Mechanic => m as Mechanic;
 
 /** The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the train and the ash, and its variants (variants/: as decided, and each fork T5 kept open). */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(train), risk: held(ash) } }, tunings: trainTunings(content), statuses: STATUSES, words };
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(train), risk: held(ash) } }, tunings: trainTunings(content), statuses: STATUSES, words, deckKinds: DECK_KINDS };
