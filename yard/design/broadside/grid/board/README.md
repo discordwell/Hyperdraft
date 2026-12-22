@@ -43,7 +43,7 @@ For a toy with marks of its own: `options.marks(table, future)` is called at the
 whose shots are among the events of its own order fires at once. `undo` on a key is what the Undo button calls it.
 
 `words` may also have `hull` (what she loses, if it is not called that), `first` (the one odd rule in a line: it stands over the hand on turn one), `turn` (how a turn goes, in order: the page behind `?`)
-and `about` (a line for each deck, shown in the menu under the chosen one; a fight brings its own `about`).
+and `about` (a line for each deck, shown in the menu under the chosen one; a fight brings its own `about`). A fight with a `deck` picks that deck when it is chosen.
 
 **Before the first fight** (`refresher.js`): `refresher(table, lessons, leave)` leads through positions on the table itself, one move each, a wrong one played out and run back; `pictures(table, title, list, leave)`
 is a page of moving pictures made of positions and keys. Both play the toy's real states with its real rules. Put them into `options.refresher` and `options.where` and they are in the menu too. The shapes stand
