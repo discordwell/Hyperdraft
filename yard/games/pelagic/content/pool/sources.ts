@@ -32,8 +32,9 @@ export const SOURCES: Cards = {
   "dim-water": source({
     name: "Dim Water", rarity: "uncommon", step: 2, builds: ["rise"],
     gives: ["glow", "drift"], rested: true,
-    text: "Glow or Drift. It gives no mana the turn you lay it. When you lay it, your newest follower has Rise this turn.",
-    rule: ["laid: riseturn(newest)"],
+    text: "Glow or Drift. It gives no mana the turn you lay it. When you lay it, any follower can rise.",
+    rule: ["laid if aim: rise(aim)"],
+    ask: maybe("mine"),
   }),
 
   "warm-silt": source({

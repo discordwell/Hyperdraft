@@ -105,7 +105,7 @@ it("Sea Wall reads the Block a Wick trigger just granted, then lets it absorb th
 it("counts the cards chosen for Moult before resolving, including Soot, and allows stopping early", () => {
   const pending = play(fight(["moult+", "soot", "beam", "fold", "ember"], { relics: ["coal"] }), "play:1");
   const [, bare, each] = nums("moult+") as [number, number, number];
-  expect(page(play(pending, "doneChoosing")).block).toBe(bare);
+  expect(page(play(pending, "doneChoosing")).block).toBe(0);
   const one = play(pending, "chooseCard:2", "doneChoosing");
   expect(page(one).block).toBe(bare + each);
   expect(page(play(pending, "doneChoosing", "endTurn:")).energy).toBe(3);

@@ -13,13 +13,14 @@ import { cardOf, caseOf, faceAt, keepsakeOf, keepsakeWords, wordsOf } from "./da
 import { byId, foeMark, foeRead, hunterOf, kinOf, kinPower, powerOf, ready, toughnessOf } from "./floor.ts";
 import { showMarks } from "./foes.ts";
 import { Ctx } from "./lines.ts";
+import { turnOver } from "./ledger.ts";
 import { costNow, manaNow } from "./mana.ts";
 import { fallActs, fallCardOp, fallPlays } from "./play.ts";
 import { happen, oneThing } from "./queue.ts";
-import { moveCard } from "./verbs/card.ts";
+import { askLooks, moveCard } from "./verbs/card.ts";
 import { drop, vent } from "./verbs/food.ts";
 import { lay } from "./verbs/ground.ts";
-import { join, sink } from "./verbs/join.ts";
+import { join, lift, sink } from "./verbs/join.ts";
 
 /** What came of something, beside the same round without it. Power and toughness are the floor's, as her next turn starts. */
 export type Yield = {
@@ -50,7 +51,8 @@ export const priceOf = (y: Yield): number => KEYS.reduce((v, k) => v + PRICE[k] 
 
 /** What a card does as it is played, its own body apart; what its body adds each round it strikes or guards; what it does as it sinks. */
 /** For a trick that stays in an arm, `strikes` is each round it is held. */
-export type Deeds = { readonly played: Yield; readonly strikes: Yield; readonly guards: Yield; readonly sinks: Yield };
+/** `again`: what a follower does by going back to her hand and joining again, its own growth in it. `joined`: what it does as another joins. */
+export type Deeds = { readonly played: Yield; readonly strikes: Yield; readonly guards: Yield; readonly sinks: Yield; readonly again: Yield; readonly joined: Yield };
 
 const RULE: Cause = { by: "rule", key: "middling" };
 /** So much that nothing in a round ends the fight. */
@@ -177,13 +179,13 @@ export function deedsOf(game: Game, card: string, tier: number, kin: With): Deed
 
 function learn(game: Game, card: string, tier: number, kin: With): Deeds {
   const data = cardOf(game, card);
-  if (data === null) return { played: NOTHING, strikes: NOTHING, guards: NOTHING, sinks: NOTHING };
+  if (data === null) return { played: NOTHING, strikes: NOTHING, guards: NOTHING, sinks: NOTHING, again: NOTHING, joined: NOTHING };
   const body = faceAt(data, tier).body;
   const plain = faceAt(data, tier).rule.length === 0 && faceAt(data, tier).keywords.length === 0;
   const played = playedOf(game, card, tier, kin);
   const face = wordsOf(game, card, tier);
-  if (body === undefined && (face.armed !== null || Object.values(face.on).some((lines) => lines.some((l) => l.where === "keep")))) return { played, strikes: heldOf(game, card, tier, kin), guards: NOTHING, sinks: NOTHING };
-  if (body === undefined || plain) return { played, strikes: NOTHING, guards: NOTHING, sinks: NOTHING };
+  if (body === undefined && (face.armed !== null || Object.values(face.on).some((lines) => lines.some((l) => l.where === "keep")))) return { played, strikes: heldOf(game, card, tier, kin), guards: NOTHING, sinks: NOTHING, again: NOTHING, joined: joinedOf(game, card, tier, kin) };
+  if (body === undefined || plain) return { played, strikes: NOTHING, guards: NOTHING, sinks: NOTHING, again: NOTHING, joined: NOTHING };
   // The same body stands there with its words and without them.
   const stood = (words: boolean, then: (x: At, f: Follower) => Yield): Yield => {
     const state = middling(game, kin);
@@ -218,7 +220,59 @@ function learn(game: Game, card: string, tier: number, kin: With): Deeds {
       oneThing(x.es, x.s, () => sink(x.es, x.s, f, RULE));
       return read(x, inTurn(x), { body: f.id });
     }),
+    again: againOf(game, card, tier, kin),
+    joined: joinedOf(game, card, tier, kin),
   };
+}
+
+/** A turn of the middling fight in which the card stands on her floor awake, or lies in an arm. */
+function placed(game: Game, card: string, tier: number, kin: With): At & { readonly uid: CardUid } {
+  const state = middling(game, kin);
+  const uid = createCard(state.run, card as CardId, tier, "encounter", "start");
+  const x = at(game, state);
+  const { es, s } = x;
+  es.enc.piles.exhausted.push(uid);
+  if (cardOf(game, card)!.kind === "trick") s.kept.push({ card: uid, key: card, tier, num: 0 });
+  else oneThing(es, s, () => void join(es, s, { card: uid }, { cause: RULE }));
+  // It joined a turn ago: what was of that turn is over.
+  s.looks = [];
+  turnOver(s.ledger);
+  for (const k of Object.keys(s.flags)) if (k.startsWith("turn.")) delete s.flags[k];
+  for (const f of s.followers) f.isNew = false;
+  s.fall = 4;
+  return { es, s, uid };
+}
+/** It goes back to her hand and joins again for nothing, and the round is played out: what came of it beside a round it stood idle. */
+function againOf(game: Game, card: string, tier: number, kin: With): Yield {
+  const run = (again: boolean): Yield => {
+    const x = placed(game, card, tier, kin);
+    const { es, s, uid } = x;
+    const body = (): Follower | undefined => s.followers.find((y) => y.card === (uid as number));
+    const f = body();
+    const mana = manaNow(s);
+    if (again && f !== undefined) {
+      lift(es, s, f, RULE);
+      if (es.enc.piles.hand.some((h) => h.uid === uid)) oneThing(es, s, () => void join(es, s, { card: uid }, { cause: RULE }));
+      askLooks(es, s);
+    }
+    const { stops } = inTurn(x);
+    const gained = manaNow(s) - mana;
+    roundEnds(x, null, body()?.id ?? null);
+    return read(x, { mana: gained, stops }, {});
+  };
+  return less(run(true), run(false));
+}
+/** What it does as another joins, beside a floor that only has one more on it. */
+function joinedOf(game: Game, card: string, tier: number, kin: With): Yield {
+  if ((wordsOf(game, card, tier).on.joins ?? []).every((l) => l.whom === "me")) return NOTHING;
+  const run = (after: boolean): Yield => {
+    const x = placed(game, card, tier, kin);
+    const { es, s } = x;
+    const mana = manaNow(s);
+    if (after) oneThing(es, s, () => void join(es, s, { key: "pup", power: 0, toughness: 1 }, { cause: RULE }));
+    return read(x, { mana: manaNow(s) - mana, stops: inTurn(x).stops }, after ? { body: s.followers.find((f) => f.key === "pup" && f.toughness === 1 && f.power === 0)?.id ?? -1 } : {});
+  };
+  return less(run(true), run(false));
 }
 
 /** What a trick in one of Maren's arms adds to a round. */

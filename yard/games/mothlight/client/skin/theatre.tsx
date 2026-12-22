@@ -264,8 +264,7 @@ export function Crossing(props: StageProps) {
       if (cue.snap) fray.clear();
       else fray.cue(cue.beats, t, dur, still);
       driver.onCue(cue);
-      drawn();
-    });
+    }, drawn);
     update.current();
     latest.current.onApi({ ready: async () => {}, probe: () => facts, draw });
     clock.loop(() => {

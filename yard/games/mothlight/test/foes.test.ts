@@ -467,6 +467,12 @@ describe("a boss in its shapes", () => {
   });
 });
 
+// The Shoal was a room of every act, and a guest took three fights for the same one met again (2026-12-22).
+it("no two rooms go by one name", () => {
+  const names = Object.values(game.content.cases).map((c) => c.name);
+  expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+});
+
 it("no foe stands in more than a third of a coast's fights", () => {
   for (const act of [1, 2, 3]) {
     const fights = Object.values(game.content.cases).filter((c) => c.act === act);
@@ -497,15 +503,24 @@ describe("a second wave", () => {
 
   it("strikes at once in a hard fight, and says so before", () => {
     const s = down(fight("2_deep", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
-    expect(plate(s)["next"]).toMatch(/^When it falls, the Choir Gull \(\d+ health\) comes, and strikes at once\./);
+    expect(plate(s)["next"]).toMatch(/^When it falls, the Choir Gull \(\d+ health\) comes, and strikes at once if this is your turn\./);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Choir Gull"]);
     expect(end(after).run.hp).toBeLessThan(after.run.hp);
   });
 
+  // A guest who was told the Gull would strike at once kept 36 Block for it; the Ray had bled out on its own turn, and it did not (2026-12-22).
+  it("does not strike in the turn of the foes in which the one before it bled out", () => {
+    const s = down(fight("2_deep", FILL));
+    s.screen.screen === "encounter" && (s.screen.enc.enemies[0]!.statuses.bleeding = 99);
+    const after = end(s);
+    expect(names(after)).toEqual(["Choir Gull"]);
+    expect(after.run.hp).toBe(s.run.hp);
+  });
+
   it("comes though those before it left with the one who led them", () => {
     const s = down(fight("2_stalls", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
-    expect(plate(s)["next"]).toMatch(/^When the last of these falls, 3 more Choristers \(\d+ health each\) come, and strike at once\./);
+    expect(plate(s)["next"]).toMatch(/^When the last of these falls, 3 more Choristers \(\d+ health each\) come, and strike at once if this is your turn\./);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Chorister", "Chorister", "Chorister"]);
     expect(plate(after)["rising"]).toContain("Nothing hurts it");

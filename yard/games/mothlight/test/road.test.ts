@@ -65,6 +65,18 @@ it("shows what waits in the dark water as far as the lantern reaches", () => {
   expect(Math.min(...secrets(lit), 99)).toBeGreaterThan(stop.row + 3);
 });
 
+it("names who waits at each fight the lantern shows, and who comes after them, and the beacon's always", () => {
+  const { state } = first(2, s => s.row === 0, 9);
+  const { stops } = observe(game, state).run.map!;
+  const named = (lit: boolean) => stops.filter(s => s.kind === "fight" && (s.name !== undefined) === lit).map(s => s.name);
+  expect(named(false), "a lit lantern leaves no fight of the act unnamed").toEqual([]);
+  expect(new Set(named(true))).toContain("Barnacle, then Wax Acolyte");
+  const dark = observe(game, first(2, s => s.row === 0, 0).state).run.map!.stops;
+  expect(dark.filter(s => s.kind === "fight" && s.row > 0 && s.name !== undefined)).toEqual([]);
+  expect(dark.at(-1)!.name).toBe(stops.at(-1)!.name);
+  expect(dark.at(-1)!.name).toBeTruthy();
+});
+
 it("starts an ambush's foes with the Flame its stop says", () => {
   for (const on of ACTS) {
     const { state, stop } = first(on, s => s.kind === "ambush", 0);

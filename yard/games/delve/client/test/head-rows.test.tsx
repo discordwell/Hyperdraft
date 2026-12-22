@@ -112,8 +112,8 @@ function kingsTurns(turns: number, hurtBy = 30): DelveState[] {
 }
 
 describe("the foes' intents beside each other", () => {
-  // Regression (2026-12-22): with a lamp lit, the King's marks (hurt, his Stand in the Dark has five: a hit, past walls,
-  // Guard, Rise and a mend) lay over the numbers of the miners beside him, on every phone and at a desk of 1024 by 768.
+  // Regression (2026-12-22): with a lamp lit, the King's marks (hurt, his Stand in the Dark had five: a hit, past walls,
+  // Guard, Rise and a mend; four since he rises only as he calls the rows) lay over the numbers of the miners beside him, on every phone and at a desk of 1024 by 768.
   it("draws the King's longest moves clear of the miners beside him, at every phone's size and the desk's, for eight turns", () => {
     const turns = kingsTurns(8);
     let longest = 0;
@@ -140,7 +140,7 @@ describe("the foes' intents beside each other", () => {
           }
         });
     // The test met the moves it is about.
-    expect(longest).toBe(5);
+    expect(longest).toBe(4);
     expect(joined).toBeGreaterThan(0);
   });
 
