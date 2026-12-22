@@ -120,10 +120,8 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
         said.append("\n".join(told))
     if not said:
         return ("Our search has nothing to say here.\n" + chair.hidden()).strip()
-    how = ("Each was played on to the end many times against hands they may hold, by a quick player on both sides; a gap smaller "
-           "than the +- is no gap." if fared[0].won else "Our search sees what you see, guesses the rest, and looks one turn ahead.")
-    return "\n".join([f"The lines worth a look, best first. {how} It does not know your plan: name lines of your own in `lines` "
-                      "to have them weighed beside these.", *said, chair.hidden()]).strip()
+    return "\n".join(["Lines weighed for you, best first:" if fared[0].won else
+                      "What our search would play, best first (it guesses their hand and looks one turn ahead):", *said, chair.hidden()]).strip()
 
 
 def play_on(match: Match, game: Any, seat: str, bot: Any, until: float) -> list[Action]:

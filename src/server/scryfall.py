@@ -16,12 +16,14 @@ import urllib.parse
 import urllib.request
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 log = logging.getLogger(__name__)
 API = "https://api.scryfall.com"
+PRINTINGS = "https://cards.scryfall.io"
 HEADERS = {"User-Agent": "hyperdraft/1.0", "Accept": "application/json;q=0.9,*/*;q=0.8"}
 VERSIONS = {"art": "art_crop", "face": "large"}
+_ID = re.compile(r"[0-9a-f-]{36}")
 _NAME = re.compile(r"[\w ,.'’!?&:+/-]{1,80}")
 _GAP_S = 0.12       # Scryfall asks for at most ten requests a second; its picture host has no such limit
 _AGAIN_S = 600.0    # after a miss, how long the same picture is not asked for again
@@ -36,13 +38,24 @@ def find(kind: str, name: str, folder: Path) -> Optional[Path]:
     token, wanted = kind.startswith("token-"), kind.removeprefix("token-")
     if wanted not in VERSIONS or not _NAME.fullmatch(name):
         return None
+    return _kept(kind, name, folder, lambda: _addresses(name, token)[VERSIONS[wanted]])
+
+
+def printing(kind: str, ident: str, folder: Path) -> Optional[Path]:
+    """The same for one printing of a card, by its Scryfall id."""
+    if kind not in VERSIONS or not _ID.fullmatch(ident):
+        return None
+    return _kept(kind, ident, folder, lambda: f"{PRINTINGS}/{VERSIONS[kind]}/front/{ident[0]}/{ident[1]}/{ident}.jpg")
+
+
+def _kept(kind: str, name: str, folder: Path, address: Callable[[], str]) -> Optional[Path]:
     kept = folder / f"{hashlib.sha256(f'{kind}|{name}'.encode()).hexdigest()[:24]}.jpg"
     if kept.is_file():
         return kept
     if time.monotonic() - _missed.get((kind, name), -_AGAIN_S) < _AGAIN_S:
         return None
     try:
-        picture = _get(_addresses(name, token)[VERSIONS[wanted]])
+        picture = _get(address())
     except (urllib.error.URLError, OSError, KeyError, IndexError, ValueError) as why:
         log.warning("no picture of %s %r: %s", kind, name, why)
         _missed[kind, name] = time.monotonic()
