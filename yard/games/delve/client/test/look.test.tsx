@@ -581,4 +581,8 @@ describe("the screen list's look (G2)", () => {
 it("the page's own text floors are the harness's, at every size of its grid", () => {
   expect(TEXT_FLOORS.map(([w, h]) => [w, h])).toEqual(SIZE_GRID.map((s) => [...s]));
   expect(TEXT_FLOORS.map(([, , floor]) => floor)).toEqual(LIMITS["screen.text-floor"].value);
+  // And no file of the page takes the harness's targets, 12 KB of a player's first script (2026-12-22).
+  const client = join(import.meta.dirname, "..");
+  const takes = readdirSync(client, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !/^(?:test|node_modules)\b/.test(f) && /from "[^"]*\/harness\//.test(readFileSync(join(client, f), "utf8")));
+  expect(takes).toEqual([]);
 });
