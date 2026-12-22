@@ -102,10 +102,10 @@ export function shellModule(id: string | undefined): { readonly id: string; read
   return { id, module: join(m.root, c.module) };
 }
 
-/** Builds the game's client (`buildCommand`) and, for a game the shell draws, its save format, its ask file and its own wiki page if it has one; throws on a failure. */
-export async function buildClient(m: Manifest): Promise<BuildCommand> {
+/** Builds the game's client (`buildCommand`) and, for a game the shell draws, its save format, its ask file and its own wiki page if it has one; throws on a failure. `quiet`: what fails is said, and not the list of files written. */
+export async function buildClient(m: Manifest, o: { readonly quiet?: boolean } = {}): Promise<BuildCommand> {
   const b = buildCommand(m);
-  const status = spawnSync(b.cmd, b.args, { cwd: b.cwd, stdio: "inherit", env: { ...process.env, ...b.env } }).status;
+  const status = spawnSync(b.cmd, b.args, { cwd: b.cwd, stdio: ["inherit", o.quiet === true ? "ignore" : "inherit", "inherit"], env: { ...process.env, ...b.env } }).status;
   if (status !== 0) throw new Error(`${b.cmd} ${b.args.join(" ")} in ${b.cwd} failed (${status ?? "no status"})`);
   if (clientOf(m)?.kind === "shell") {
     await writeSaveFormat(m, b.dist);

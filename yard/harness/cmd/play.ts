@@ -38,7 +38,8 @@ export async function serveGame(m: Manifest, o: Serve = {}): Promise<Serving> {
   const beds = audio === null ? null : buildBeds(audio, YARD);
   if (beds !== null && beds.failed !== null) console.log(`the music is not built, and \`${beds.cmd}\` could not build it: ${beds.failed}`);
   if (o.live === true) return startServing({ ...at, live: true, cwd: YARD, args: ["packages/shell/bin/live.ts", "--game", m.id, "--logs", logs] });
-  const { dist } = await buildClient(m);
+  console.log(`Building ${m.title}.`);
+  const { dist } = await buildClient(m, { quiet: true });
   // Copied whole beside the served folder first: the page somebody has open is gone for a rename, not for a copy.
   rmSync(`${dir}.new`, { recursive: true, force: true });
   mkdirSync(dirname(dir), { recursive: true });
