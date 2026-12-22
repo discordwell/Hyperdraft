@@ -7,6 +7,9 @@
 .mc canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mc-sky { image-rendering: pixelated; opacity: 0; transition: opacity .9s; }
 .mc-world { opacity: 0; transition: opacity .5s; }
+.mc .mc-banks { image-rendering: pixelated; opacity: 0; transition: opacity .9s; pointer-events: none; }
+.mc[data-fog] .mc-banks { opacity: 1; }
+.mc[data-fog][data-time=night] .mc-banks { opacity: .22; }
 .mc[data-standing] .mc-world { opacity: 1; }
 .mc-painted { position: absolute; max-width: none; pointer-events: none; transition: opacity .3s .5s; }
 .mc[data-time=night] .mc-painted { filter: brightness(.36) saturate(.8) hue-rotate(-12deg); }
@@ -80,6 +83,8 @@
 /* ---- the hour, and what they hold */
 .mc-clock { position: absolute; margin-top: 8px; display: flex; align-items: center; gap: 8px; padding: 4px 10px 5px; transform: translateX(-50%); font-size: 20px; line-height: 1; text-shadow: 2px 2px 0 var(--ink); }
 .mc-clock .mc-sign { width: 18px; height: 18px; color: #ffe27a; filter: drop-shadow(2px 2px 0 var(--ink)); }
+.mc-fog { position: absolute; left: 50%; top: calc(100% + 3px); padding: 3px 9px 4px; transform: translateX(-50%); background: #dfe6ea; color: var(--ink); white-space: nowrap; text-shadow: none; box-shadow: 0 0 0 2px var(--ink); }
+.mc[data-phone] .mc-fog { left: 0; transform: none; }
 .mc-clock[data-soon] { background: var(--ink); text-shadow: none; }
 .mc-foe { position: absolute; top: 122px; right: 18px; display: flex; align-items: center; gap: 14px; padding: 5px 10px; background: rgb(35 26 51 / .62); }
 .mc-foe .mc-purse { display: contents; }
@@ -168,12 +173,17 @@
 .mc[data-phone] .mc-life[data-who=you] { left: 8px; top: auto; bottom: calc(var(--foot) - 53px); z-index: 1; }
 .mc[data-phone] .mc-life[data-who=you] .mc-life-more { position: absolute; left: -2px; bottom: calc(100% + 8px); flex-direction: column-reverse; }
 .mc[data-phone] .mc-life[data-who=foe] { right: 6px; }
+.mc[data-phone] .mc-life[data-who=foe] .mc-life-more { flex-direction: row; align-items: center; padding-top: 29px; } /* under the line of what they hold */
+.mc[data-phone] .mc-life .mc-oil { gap: 1px; padding: 2px 4px; background: rgb(35 26 51 / .5); }
+.mc[data-phone] .mc-oil i { display: flex; font-size: 12px; color: rgb(255 250 240 / .28); }
+.mc[data-phone] .mc-oil i[data-on] { color: #0d0b16; }
+.mc[data-phone] .mc-life .mc-worn { width: 26px; height: 26px; padding: 2px; }
 .mc[data-phone] .mc-heart, .mc[data-phone] .mc-heart .mc-sign { width: 48px; height: 48px; }
 .mc[data-phone] .mc-life-n { text-shadow: 2px 2px 0 #7a1024; inset: 8px 0 auto; font-size: 23px; }
 .mc[data-phone] .mc-life[data-who=foe] .t-then { top: 27px; bottom: auto; } /* over their heart is the edge of the window */
 .mc[data-phone] .mc-life strong { display: none; }
 .mc[data-phone] .mc-life-more { padding-top: 2px; }
-.mc[data-phone] .mc-clock { margin-top: 5px; padding: 2px 6px 3px; font-size: 15px; background: rgb(35 26 51 / .5); }
+.mc[data-phone] .mc-clock { left: 8px !important; margin-top: 4px; padding: 2px 6px 3px; transform: none; font-size: 15px; background: rgb(35 26 51 / .5); }
 .mc[data-phone] .mc-over[data-sign=sleep] { display: none; }
 .mc[data-phone] .mc-clock .mc-sign { width: 14px; height: 14px; }
 .mc[data-phone] .mc-foe { top: 6px; right: 62px; gap: 7px; padding: 2px 6px; }

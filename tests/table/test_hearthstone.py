@@ -299,6 +299,22 @@ def test_a_preview_before_a_hidden_trap_shows_the_move_without_it_and_names_what
     assert {(a["name"], a["does"]) for a in plays[0]["answers"]} == {("Jaws", CARDS["pack_mother"].hp > 4 and 4 or "dies")}
 
 
+def test_a_trap_that_saves_the_attacker_says_that_it_goes_back():
+    """Snare sent a card home that would have died of its blow, and the preview named the trap without what it does."""
+    game, me, foe = table("Mage", "Hunter")
+    mine, big = stand(game, me, "trapper"), stand(game, foe, "pack_mother")
+    lay(game, foe, "snare", down=True)
+    look = seated(game).preview(f"attack:{mine}:{big}")["board"]
+    assert str(mine) not in look["you"]["minions"]
+    assert next(a for a in look["answers"] if a["name"] == "Snare")["does"] == "back"
+    hound = stand(game, me, "hound")  # a token has no hand to go back to
+    does = lambda id, at: {a["name"]: a["does"] for a in seated(game).preview(f"attack:{id}:{at}")["board"]["answers"]}
+    assert does(hound, big)["Snare"] == "dies"
+    game.core.sides[me].hero_atk = 2
+    hero = game.core.sides[me].hero_id
+    assert "Snare" not in does(hero, game.core.sides[foe].hero_id) and does(hero, game.core.sides[foe].hero_id)["Powder Keg"] is None
+
+
 def test_a_trap_set_again_stays_known():
     """It had been seen face up in the hearth, and turned into a "?" (a stranger, 2026-12-22)."""
     game, me, foe = table("Mage", "Hunter")

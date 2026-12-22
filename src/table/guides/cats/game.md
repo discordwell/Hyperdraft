@@ -12,18 +12,28 @@ Five cats to a hand, five more after round 5. Every cat you hold gets played, so
 
 ## Leading
 
-The lead wins three tricks in five, so your lead is where you say what the round is worth. A couch cat pays for as many rounds as are left: lead for the couch early in each hand, for points later, and never for the couch in round 10.
+The lead wins two tricks in three, so your lead is where you say what the round is worth. Choose the place as carefully as the cat: whoever names it at random loses 85 matches in 100, whoever always leads the highest number 74.
 
-A small scrappy cat is the lead against big cats or a fuller couch: their couch then works against them.
+A small scrappy cat is the lead against big cats or a full couch: their couch then works against them. The Alley Phantom and Princess Mayhem the Fourth win three leads in four.
+
+In round 10 a cat on the couch pays nobody, except beside Mittens or The Landlord. If you are ahead, that is a safe place to lead for.
 
 ## Answering
 
-Win by a little or lose by a lot. If you cannot win, give up the cat whose number and power you need least. What you lose works for them, so lose the nuisances (The Yowling Stranger, Hairball, Eclipse) and never Tabitha.
+Taking every trick you can loses 76 matches in 100. When both are open to you, give the trick away about four times in ten: when their two cats would hurt your house, when the place is worth little to you, or when the cat that wins is needed later. Win by a little or lose by a lot.
+
+What you lose works for them, so lose the nuisances (The Yowling Stranger, Hairball, Eclipse) and never Tabitha.
 
 ## The bowl
 
 Count both bowls every round. Theirs at its limit: lead for the bowl with a cat that must lose. Two cats more turn 12 points into minus 6. Yours at its limit: keep a cat that surely loses, or one that empties the bowl. A strong couch makes it hard to lose on purpose.
 
+## Princess Mayhem the Fourth
+
+She turns more matches than any other cat, and four of the six houses have her: when she wins, every cat at that place changes sides first. Lead her for the place where they have two or more cats than you; she wins four leads in five there.
+
+Against her, never keep everything in one place. One-Tooth Eduardo and The Shadow Loaf beat her nine times in ten, The Alley Phantom, The Cat Burglar and Toby more than half the time. The Brigadier loses to her, but then her trade does not happen.
+
 ## The last hand
 
-After round 5, what they have left is their fourteen less what you have seen. Keep the cat that answers their biggest one for their last lead, and look at who is sick before you win anything.
+After round 5, what they have left is their fourteen less what you have seen. Keep the cat that answers their biggest one for their last lead, and look at who is sick before you win anything. Whoever leads by 4 points or more before round 10 wins six times in seven.

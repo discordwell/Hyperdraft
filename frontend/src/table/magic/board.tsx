@@ -166,9 +166,12 @@ function LaneOf({ lane, by, now }: { lane: Lane; by: Who; now: Combat | null }) 
 }
 
 function Front({ fight, now }: { fight: Combat; now: Combat | null }) {
+  const { board } = usePlay<MagicBoard>();
+  const names = fight.lanes.map((l) => board.cards[l.attacker]?.name);
+  const alike = fight.lanes.map((l, i) => ({ l, at: names.indexOf(names[i]) })).sort((a, b) => a.at - b.at).map(({ l }) => l); // six Thopters stand together
   return (
-    <div className="mx-lanes" style={ranks(fight.lanes.map((l) => Math.max(1, l.blockers.length)))}>
-      {fight.lanes.map((l) => <LaneOf key={l.attacker} lane={l} by={fight.by} now={now} />)}
+    <div className="mx-lanes" style={ranks(alike.map((l) => Math.max(1, l.blockers.length)))}>
+      {alike.map((l) => <LaneOf key={l.attacker} lane={l} by={fight.by} now={now} />)}
     </div>
   );
 }
@@ -288,7 +291,7 @@ export function Asked() {
     <div className="mx-asked" data-kind={ask.kind}>
       {source && <span className="mx-asked-from" data-look={ask.source!}><Painting art={drawn(source.art)} width={90} /></span>}
       <div>
-        {ask.kind !== 'mulligan' && <p>{withSigns(asking(ask.prompt, source?.text))}</p>}
+        {!!ask.prompt && <p>{withSigns(asking(ask.prompt, source?.text))}</p>}
         {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m} className={m.kind === 'keep' ? 't-main' : ''}>{answerOf(m, source?.name)}</MoveButton>)}</div>}
       </div>
     </div>
