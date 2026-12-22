@@ -14,6 +14,7 @@ import { runlogHandler } from "../../tools/play-server/handler.ts";
 import type { HomeFile } from "../shell/node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "../shell/node/icons.ts";
 import { withWaitingPage } from "../shell/node/waiting.ts";
+import { madeBodies } from "./scripts/made-bodies.ts";
 import { skin } from "./src/shared/theme/skin.ts";
 
 const WIKI = fileURLToPath(new URL("../wiki/dist", import.meta.url));
@@ -103,7 +104,7 @@ function homeScreen(): Plugin {
 export default defineConfig({
   base: "./",
   plugins: [react(), wikiBesideThePage(), runlogInDev(), homeScreen()],
-  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()) },
+  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), __BODIES__: JSON.stringify(madeBodies()) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },
   build: { outDir: "dist", target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000 },

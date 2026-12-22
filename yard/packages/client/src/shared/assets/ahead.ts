@@ -112,8 +112,9 @@ export const ahead = new Ahead(onScreen);
 
 const held = new Map<string, HTMLImageElement>();
 
-/** A picture to fetch ahead, held once it has come. */
+/** A picture (or a body's mesh, which the browser keeps) to fetch ahead, held once it has come. */
 export function pictureErrand(url: string): Errand {
+  if (url.endsWith(".bin")) return { name: url, go: () => fetch(url, { priority: "low" }).then((r) => r.arrayBuffer()) };
   return {
     name: url,
     go: () =>
