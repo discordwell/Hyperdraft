@@ -9,7 +9,7 @@ from src.engine.steady import steady
 from src.engine.types import EventType, Interceptor, InterceptorPriority, ZoneType
 from src.table.game import Setup, table_game
 from src.table.guest import Guest, Seat
-from tests.table.mtg_table import Passer, do, foe_moves, labels, names, table
+from tests.table.mtg_table import Hard, Passer, do, foe_moves, labels, names, table
 
 
 def moves(match) -> list[str]:
@@ -257,7 +257,7 @@ def test_restless_lands_become_creatures_and_attack():
     match = table({"board": ["Hallowed Fountain"] * 3 + ["Restless Anchorage"]}, {"board": ["Sentinel of the Nameless City"]})
     for start in ("Restless Anchorage", "Attack them with Restless Anchorage", "Declare the attack"):
         do(match, start)
-    assert match.board()["foe"]["life"] == 18 and names(match, "you", "others") == ["Map Token"]
+    assert match.board()["foe"]["life"] == 18 and names(match, "you", "others") == ["Map"]
 
 
 def test_the_tokens_every_set_makes_do_what_such_a_token_does():
@@ -357,7 +357,7 @@ def test_ugins_exile_waits_on_the_stack_above_him():
     do(match, "Cast Ugin")
     since = len(match.steps)
     do(match, "Choose their Llanowar Elves")
-    assert [s.kind for s in match.steps[since:]] == ["move", "trigger", "resolve", "resolve"]
+    assert [s.kind for s in match.steps[since:]] == ["choose", "trigger", "resolve", "resolve"]
     assert names(match, "foe", "exile") == ["Llanowar Elves"] and names(match, "you", "others") == ["Ugin, Eye of the Storms"]
 
 
@@ -407,7 +407,7 @@ def test_badgermole_cub_pays_with_the_mana_it_adds():
     assert "Cast Nature's Rhythm with X = 7" in labels(match)
     do(match, "Cast Nature's Rhythm with X = 7")
     you = match.board()["you"]
-    assert (you["mana"]["total"], you["pool"]) == (0, {})
+    assert (you["mana"]["total"], you["pool"]) == (3, {})   # a spell of mana value 9 has untapped the Spider Manifestation
 
 
 def test_a_land_too_many_is_not_tapped():
@@ -475,7 +475,60 @@ def test_a_rooms_second_door_opens_once():
     match = table({"board": ["Unholy Annex"] + ["Swamp"] * 10}, {})
     door = next(l for l in labels(match) if "Ritual Chamber" in l)
     do(match, door)
-    assert names(match, "you", "creatures") == ["Demon"] and not any("Ritual Chamber" in l for l in labels(match))
+    assert names(match, "you", "creatures") == ["Demon"] and not any("Unlock Ritual Chamber" in l for l in labels(match))
+
+
+def test_a_room_is_cast_as_either_door():
+    """Unholy Annex could not be cast from the hand as Ritual Chamber for {3}{B}{B} (2026-12-22)."""
+    match = table({"board": ["Swamp"] * 8, "hand": ["Unholy Annex"], "library": ["Swamp"] * 9}, {})
+    do(match, "Cast Ritual Chamber")
+    assert names(match, "you", "creatures") == ["Demon"] and names(match, "you", "others") == ["Ritual Chamber"]
+    assert not any("Unlock Ritual Chamber" in l for l in labels(match))
+    do(match, "Ritual Chamber: {2}{B}: Unlock Unholy Annex")
+    assert names(match, "you", "others") == ["Unholy Annex // Ritual Chamber"]
+    do(match, "End turn")
+    assert names(match, "you", "hand") == ["Swamp"] * 2 and match.board()["you"]["life"] == 22 and match.board()["foe"]["life"] == 18
+
+
+@pytest.mark.parametrize("door, end", [("Unholy Annex", (2, 18)), ("Ritual Chamber", (1, 20))])
+def test_only_the_open_door_of_a_room_does_something(door, end):
+    match = table({"board": ["Swamp"] * 5, "hand": ["Unholy Annex"], "library": ["Swamp"] * 9}, {})
+    do(match, f"Cast {door}")
+    do(match, "End turn")
+    side = match.board()["you"]
+    assert (len(side["hand"]), side["life"]) == end
+
+
+def test_a_door_opens_before_anybody_can_answer():
+    """Unlocking waited on the stack: with the room gone in answer to it, no Demon came."""
+    match = table({"board": ["Unholy Annex"] + ["Swamp"] * 5}, {"board": ["Plains"] * 2, "hand": ["Get Lost"]}, bot=lambda: Passer(["Cast Get Lost"]))
+    do(match, "Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber")
+    assert names(match, "you", "creatures") == ["Demon"]
+
+
+@pytest.mark.parametrize("door, stopped", [("Unholy Annex", False), ("Ritual Chamber", True)])
+def test_a_rooms_mana_value_is_that_of_its_door(door, stopped):
+    """Disdainful Stroke counters a spell with mana value 4 or more."""
+    match = table({"board": ["Swamp"] * 5, "hand": ["Unholy Annex"]}, {"board": ["Island"] * 2, "hand": ["Disdainful Stroke"]},
+                  bot=lambda: Passer(["Cast Disdainful Stroke"]))
+    do(match, f"Cast {door}")
+    assert (names(match, "you", "graveyard") == ["Unholy Annex"]) is stopped
+
+
+def test_a_bot_opens_the_door_the_turn_asks_for():
+    """Nothing on its side against a 5/4 and at eight life, the Demon; a turn earlier it has mana for the Annex alone."""
+    side = {"board": ["Swamp"] * 5, "hand": ["Unholy Annex"], "life": 8, "library": ["Swamp"] * 30}
+    match = table({"library": ["Forest"] * 30, "board": ["Forest"] * 4 + ["Harvester of Misery"]}, side, bot=Hard, active="foe")
+    assert "Demon" in names(match, "foe", "creatures")
+
+
+def test_a_bots_block_on_a_wide_board_is_made():
+    """With more ways to block than are ever listed, what the bot chose was not found and one of the listed was made for it."""
+    match = table({"board": ["Grizzly Bears"] * 9, "library": ["Forest"] * 30}, {"board": ["Badgermole Cub"] * 9, "life": 9, "library": ["Forest"] * 30},
+                  bot=Hard)
+    do(match, "Attack with everything")
+    do(match, "Declare the attack")
+    assert not [s for s in match.steps if s.kind == "fault"] and match.board()["foe"]["life"] > 0
 
 
 def test_a_token_that_leaves_the_battlefield_is_gone():
@@ -627,6 +680,40 @@ def test_the_log_says_what_a_spell_did_and_not_what_was_prevented():
     match = table({"board": ["Mountain"] * 2, "hand": ["Sear"]}, {"board": [("Vivien Reid", {"counters": {"loyalty": 5}})]})
     do(match, "Cast Sear on their Vivien Reid")
     assert match.steps[-1].label == "Sear: 4 damage to their Vivien Reid"
+    match = table({"board": ["Mistrise Village", "Island", "Mountain"], "hand": ["Shock"]}, {"board": ["Plains", "Island"], "hand": ["No More Lies"]},
+                  bot=lambda: Passer(["Cast No More Lies on"]))
+    do(match, "Mistrise Village")
+    do(match, "Cast Shock on them")
+    assert [step.label for step in match.steps[-2:]] == ["No More Lies happens", "Shock: 2 damage to them"]
+    match = table({"board": ["Island"] * 3 + ["Plains", "Hired Claw"], "hand": ["Three Steps Ahead"]}, {})
+    do(match, "Cast Three Steps Ahead on your Hired Claw")
+    assert match.steps[-1].label == "Three Steps Ahead: you make Hired Claw"
+
+
+def test_a_spell_whose_targets_are_all_gone_does_nothing_at_all():
+    """Lightning Helix still gave three life, Jeskai Revelation its cards, its Monks and its life (as-printed, 2026-12-22)."""
+    match = table({"board": ["Mountain", "Plains"], "hand": ["Lightning Helix"]}, {"board": ["Mountain", "Hired Claw"], "hand": ["Shock"]},
+                  bot=lambda: Passer(["Cast Shock on their Hired Claw"]))
+    do(match, "Cast Lightning Helix on their Hired Claw")
+    assert match.steps[-1].label == "Lightning Helix: nothing left to aim at"
+    assert match.board()["you"]["life"] == 20
+
+
+def test_of_two_legends_with_one_name_the_player_keeps_the_one_they_choose():
+    """The newest stayed, unasked: a second Gran-Gran sent the one that could have attacked to the graveyard (as-printed, 2026-12-22)."""
+    match = table({"board": ["Island", "Gran-Gran"], "hand": ["Gran-Gran"]}, {})
+    ready = match.board()["you"]["creatures"]
+    do(match, "Cast Gran-Gran")
+    assert match.board()["ask"]["prompt"] == "You may have only one Gran-Gran: choose which stays"
+    do(match, "Choose your Gran-Gran (1 of 2)")
+    assert match.board()["you"]["creatures"] == ready and "Attack them with Gran-Gran" in labels(match)
+
+
+def test_what_jeskai_revelation_returns_takes_no_damage_in_the_hand():
+    match = table({"board": ["Island", "Mountain", "Plains"] * 3, "hand": ["Jeskai Revelation"]}, {"board": ["Demon Wall"]})
+    do(match, "Cast Jeskai Revelation on their Demon Wall")
+    held = [o for o in match.game.state.objects.values() if o.name == "Demon Wall"]
+    assert [(o.zone.name, o.state.damage) for o in held] == [("HAND", 0)]
 
 
 # ---------------------------------------------------------------------------

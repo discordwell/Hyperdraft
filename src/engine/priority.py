@@ -31,7 +31,7 @@ from .activated import can_pay_activation, get_mirrored_abilities
 from .stack import StackManager, StackItem, StackItemType, build_target_chosen_events, process_pending_triggers
 from .mana import (
     STATION_RE, ManaAbility, ManaCost, ManaSystem, ManaType, TextManaCost,
-    mana_abilities, summoning_sick, text_abilities,
+    mana_abilities, mana_value, summoning_sick, text_abilities,
 )
 from .pipeline import EventPipeline
 from .cost_query import get_effective_activation_cost, get_effective_mana_cost
@@ -69,6 +69,7 @@ from .impending import (
     mark_impending_cast,
     is_impending_castable_from_hand,
 )
+from .rooms import doors, second_door
 # === Spree cost-per-mode (W12) ===
 # OTJ Spree mechanic — see src/engine/spree.py. The names are aliased with
 # leading underscores so the priority module's local symbol table stays
@@ -1196,6 +1197,9 @@ class PrioritySystem:
 
         if self.stack and source.zone == ZoneType.HAND and source.card_def and source.card_def.adventure:
             return events + self._cast_half(action, source, source.card_def.adventure, _resolve_activated)
+        if ability.special:
+            record_activation(ability, self.state)
+            return events + _resolve_activated(action.targets, self.state)
         if self.stack:
             self.stack.push(StackItem(
                 id="",
@@ -1633,6 +1637,20 @@ class PrioritySystem:
                                 requires_mana=not warp_cost.is_free(),
                                 mana_cost=warp_cost,
                             ))
+
+                # A room is cast as either door: its first is the plain cast above.
+                door = second_door(card)
+                if door is not None:
+                    door_cost = get_effective_mana_cost(card, player_id, self.state, base_cost=ManaCost.parse(door.cost))
+                    if self._can_cast(card, player_id, cost_override=door_cost):
+                        actions.append(LegalAction(
+                            type=ActionType.CAST_SPELL,
+                            card_id=card_id,
+                            ability_id="hand:door",
+                            description=f"Cast {door.name}",
+                            requires_mana=not door_cost.is_free(),
+                            mana_cost=door_cost,
+                        ))
 
                 # DSK Impending: alternate cast cost from hand. The
                 # alt cost route flags the object so its setup_interceptors
@@ -3380,6 +3398,8 @@ class PrioritySystem:
                 return []
             paid_cost = warp_cost
             used_warp = True
+        elif action.ability_id == "hand:door" and card.zone == ZoneType.HAND and second_door(card) is not None:
+            paid_cost = ManaCost.parse(second_door(card).cost)
         elif action.ability_id == "hand:impending" and is_impending_castable_from_hand(card, self.state, action.player_id):
             # DSK Impending: cast from hand for the impending cost. Flag the
             # in-flight object so setup_interceptors detects the impending
@@ -3732,6 +3752,9 @@ class PrioritySystem:
                 _spree_record_modes(self.state, card.id, action.data['spree_modes'])
                 _spree_record_targets(self.state, card.id, action.data.get('spree_targets') or {})
 
+            if (both := doors(card)):
+                card.state.cast_door = both[action.ability_id == "hand:door"].name
+
             cast_from = card.zone  # the stack takes it from there
             stack_item_id_for_conspire: Optional[str] = None
             if self.stack:
@@ -3851,7 +3874,7 @@ class PrioritySystem:
                     'controller': action.player_id,
                     'types': list(card.characteristics.types),
                     'colors': list(card.characteristics.colors),
-                    'mana_value': printed_cost.mana_value,
+                    'mana_value': mana_value(card, self.state),
                     'from_zone_type': cast_from,
                     'from_graveyard': from_graveyard,
                     'flashback': used_flashback,
@@ -5041,7 +5064,7 @@ class PrioritySystem:
             pw_events = check_planeswalker_zero_loyalty_sbas(self.state, self.pipeline)
             if pw_events:
                 found_sba = True
-            legend_events = check_legend_rule_sbas(self.state, self.pipeline)
+            legend_events = check_legend_rule_sbas(self.state, self.pipeline, ask=True)
             if legend_events:
                 found_sba = True
 

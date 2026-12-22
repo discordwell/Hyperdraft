@@ -16,7 +16,7 @@ from .types import (
     GameState, GameObject, ZoneType, CardType, Color,
     Event, EventType, PendingChoice, new_id
 )
-from .targeting import Target, TargetRequirement, TargetingSystem
+from .targeting import legal_target_ids, Target, TargetRequirement, TargetingSystem
 from .mana import ManaCost
 
 
@@ -500,8 +500,11 @@ class StackManager:
 
             targets_for_resolve = all_legal_targets
         else:
-            # No formal requirements - use chosen_targets directly
-            # (Common for text-parsed spells)
+            # A card's spell carries no requirements: they are its card's (``CardDefinition.target_requirements``).
+            spell = self.state.objects.get(item.card_id) if item.type == StackItemType.SPELL and not item.is_copy else None
+            if (spell is not None and spell.card_def is not None and spell.card_def.target_requirements and not spell.state.cast_half
+                    and any(item.chosen_targets or ()) and not legal_target_ids(self.state, spell, item.chosen_targets)):
+                return self._counter_item(item, reason='no_legal_targets')
             targets_for_resolve = item.chosen_targets
 
         # Resolve the spell/ability

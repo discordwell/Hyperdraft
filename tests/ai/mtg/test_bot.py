@@ -176,7 +176,7 @@ def test_with_death_a_turn_away_it_looks_for_the_card_that_saves_it():
     assert any("Consult the Star Charts" in move for move in did)
     engine = {"life": 4, "board": ["Mountain"] * 8 + ["Monument to Endurance", "Tersa Lightshatter"], "hand": ["Tersa Lightshatter", "Mountain"]}
     _, _, did = _plays(engine, {"board": ["Fecund Greenshell"] * 3})
-    assert did[0] == "Cast Tersa Lightshatter" and "Mountain" in did[1]
+    assert did[:3] == ["Cast Tersa Lightshatter", "Tersa Lightshatter", "Mountain"], "the second is which of the two stays"
 
 
 def test_it_keeps_its_last_blocker_home_from_a_land_that_wakes():

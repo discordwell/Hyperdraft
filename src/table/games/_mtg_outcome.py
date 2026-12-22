@@ -17,6 +17,7 @@ def came_of(words: Words, events: Iterable[Any], own: Optional[str] = None) -> s
     state, reader = words.state, words.reader
     events = [e for e in events if e.status is not EventStatus.PREVENTED]
     said: dict[str, list[tuple[str, str]]] = {}     # what is said, of which: whose it is and its name
+    left = {e.payload.get("object_id") for e in events if e.type == EventType.ZONE_CHANGE and _place(e.payload, "from") == "STACK"}
     shown = {e.payload.get("revealed") for e in events if e.type == EventType.EXPLORE}
 
     def say(what: str, ident: Optional[str] = None, known: bool = True, whose: bool = True) -> None:
@@ -46,12 +47,12 @@ def came_of(words: Words, events: Iterable[Any], own: Optional[str] = None) -> s
                 say("{} destroyed", thing)
             case EventType.COUNTER_SPELL if p.get("ability_of"):
                 say("the ability of {} countered", p["ability_of"])
-            case EventType.COUNTER_SPELL:
+            case EventType.COUNTER_SPELL if p.get("spell_id") in left:    # one that can't be countered stays
                 say("{} countered", p.get("spell_id"))
             case EventType.CREATE_TOKEN:
                 for ident in p.get("object_ids") or ():
                     say(f"{they} make {{}}", ident, whose=False)
-            case EventType.OBJECT_CREATED if p.get("to_zone_type") == "BATTLEFIELD":
+            case EventType.OBJECT_CREATED if _place(p, "to") == "BATTLEFIELD":
                 say(f"{they} make {{}}", thing, whose=False)
             case EventType.COUNTER_ADDED if n > 0 and p.get("counter_type") != "loyalty":
                 say(f"{n if n > 1 else 'a'} {p['counter_type']} counter{'s' * (n > 1)} on {{}}", thing)
@@ -61,6 +62,8 @@ def came_of(words: Words, events: Iterable[Any], own: Optional[str] = None) -> s
                 say(f"{p['keyword'].replace('_', ' ')} for {{}}", thing)
             case EventType.EXPLORE:
                 say("{} explores", thing)
+            case EventType.ZONE_CHANGE if p.get("reason") == "no_legal_targets":
+                say("nothing left to aim at")
             case EventType.ZONE_CHANGE:
                 was, to = _place(p, "from"), _place(p, "to")
                 what = _moved(was, to)
@@ -87,6 +90,8 @@ def _moved(was: str, to: str) -> str:
     match was, to:
         case (_, "BATTLEFIELD"):
             return "{} comes into play"
+        case ("STACK", "HAND"):
+            return "{} back in the hand"
         case ("STACK", _):
             return ""
         case (_, "EXILE"):
