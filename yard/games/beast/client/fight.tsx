@@ -47,6 +47,7 @@ import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import { foePage } from "./wiki.tsx";
 import { game } from "../content/index.ts";
 import { eatsPorridge, holdsWholeDeck } from "../mechanics/cage/deals.ts";
+import { NOT_TWICE } from "../mechanics/cage/foes/head.ts";
 import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import { filedAs } from "../mechanics/cage/foes/clerk.ts";
 import { signText } from "../mechanics/cage/foes/words.ts";
@@ -1010,14 +1011,14 @@ export function LoudOffCard(props: { readonly face: CardFace; readonly w: number
 
 /**
  * Why a hand card cannot be played now, in a player's words: a junk card never can; a card that is aimed has nothing loose
- * to aim at; A Hundred Days and Last One In with no thing to take say the pack's own reason (T3-noise-count (3)); else
- * plainly not now. Regression (round 1's first-timer, 2026-12-11): with nothing loose, a scare said Dead Air's "This card
+ * to aim at; A Hundred Days and Last One In with no thing to take say the pack's own reason (T3-noise-count (3)), and so
+ * does a second aimed card in a row before the Head of the Table; else plainly not now. Regression (round 1's first-timer, 2026-12-11): with nothing loose, a scare said Dead Air's "This card
  * can't be played", though it only lacked a loose thing that turn.
  */
 export function deadLine(h: Pick<HandCard, "type" | "why">): { readonly never: boolean; readonly line: string } {
   if (h.type === "junk") return { never: true, line: "This card can't be played. It does nothing in your hand." };
   const why = h.why ?? "";
-  const own = [REFUSED.lockEmpty(), REFUSED.runNone()].find((x) => why.includes(x));
+  const own = [REFUSED.lockEmpty(), REFUSED.runNone(), NOT_TWICE].find((x) => why.includes(x));
   if (own !== undefined) return { never: false, line: own };
   if (/target|aim/i.test(why)) return { never: false, line: "Nothing is loose to aim it at right now." };
   if (/played \d+ cards? this turn|already played/i.test(why)) return { never: false, line: "You can't play another card this turn." };
