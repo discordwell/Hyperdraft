@@ -517,8 +517,10 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"own/hale_1909","kind":"person","contentId":"hale_1909","file":"char.hale_1909.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/halfhand_rusk","kind":"person","contentId":"halfhand_rusk","file":"char.halfhand_rusk.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/honest_abe_zucker","kind":"person","contentId":"honest_abe_zucker","file":"char.honest_abe_zucker.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
+  {"key":"own/janos_sabo","kind":"person","contentId":"janos_sabo","file":"char.janos_sabo.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/little_pat","kind":"person","contentId":"little_pat","file":"char.little_pat.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/lonnie_pike","kind":"person","contentId":"lonnie_pike","file":"char.lonnie_pike.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
+  {"key":"own/lt_strand","kind":"person","contentId":"lt_strand","file":"char.lt_strand.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/major_farrell","kind":"person","contentId":"major_farrell","file":"char.major_dix_farrell.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/matron_pruce","kind":"person","contentId":"matron_pruce","file":"char.matron_pruce.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/miss_vera_toole","kind":"person","contentId":"miss_vera_toole","file":"char.miss_vera_toole.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
@@ -526,6 +528,7 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"own/mr_plumb","kind":"person","contentId":"mr_plumb","file":"char.mr_plumb.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/mr_pope","kind":"person","contentId":"mr_pope","file":"char.mr_pope.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/pallbearer","kind":"person","contentId":"pallbearer","file":"char.pallbearer.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
+  {"key":"own/perley_hoyt","kind":"person","contentId":"perley_hoyt","file":"char.perley_hoyt.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/ray_dolan","kind":"person","contentId":"ray_dolan","file":"char.ray_dolan.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/repeater","kind":"person","contentId":"repeater","file":"char.repeater.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/roy_dolan","kind":"person","contentId":"roy_dolan","file":"char.roy_dolan.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
@@ -625,8 +628,10 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"bust/hale_1909","kind":"bust","contentId":"hale_1909","file":"bust.hale_1909","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/halfhand_rusk","kind":"bust","contentId":"halfhand_rusk","file":"bust.halfhand_rusk","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/honest_abe_zucker","kind":"bust","contentId":"honest_abe_zucker","file":"bust.honest_abe_zucker","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"bust/janos_sabo","kind":"bust","contentId":"janos_sabo","file":"bust.janos_sabo","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/little_pat","kind":"bust","contentId":"little_pat","file":"bust.little_pat","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/lonnie_pike","kind":"bust","contentId":"lonnie_pike","file":"bust.lonnie_pike","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"bust/lt_strand","kind":"bust","contentId":"lt_strand","file":"bust.lt_strand","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/major_farrell","kind":"bust","contentId":"major_farrell","file":"bust.major_dix_farrell","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/matron_pruce","kind":"bust","contentId":"matron_pruce","file":"bust.matron_pruce","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/miss_vera_toole","kind":"bust","contentId":"miss_vera_toole","file":"bust.miss_vera_toole","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -634,6 +639,7 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"bust/mr_plumb","kind":"bust","contentId":"mr_plumb","file":"bust.mr_plumb","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/mr_pope","kind":"bust","contentId":"mr_pope","file":"bust.mr_pope","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/pallbearer","kind":"bust","contentId":"pallbearer","file":"bust.pallbearer","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"bust/perley_hoyt","kind":"bust","contentId":"perley_hoyt","file":"bust.perley_hoyt","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/ray_dolan","kind":"bust","contentId":"ray_dolan","file":"bust.ray_dolan","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/repeater","kind":"bust","contentId":"repeater","file":"bust.repeater","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/roy_dolan","kind":"bust","contentId":"roy_dolan","file":"bust.roy_dolan","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1001,15 +1007,15 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"card/gumshoe","kind":"card","contentId":"gumshoe","file":"card.gumshoe","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/hangover","kind":"card","contentId":"hangover","file":"card.hangover","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/hard_boiled","kind":"card","contentId":"hard_boiled","file":"card.hard_boiled","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+];
+
+const PART_2: readonly CatalogRow[] = [
   {"key":"card/haymaker","kind":"card","contentId":"haymaker","file":"card.haymaker","standin":"card_haymaker","facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/hot_toddy","kind":"card","contentId":"hot_toddy","file":"card.hot_toddy","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/hush_money","kind":"card","contentId":"hush_money","file":"card.hush_money","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/index_cards","kind":"card","contentId":"index_cards","file":"card.index_cards","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/inside_job","kind":"card","contentId":"inside_job","file":"card.inside_job","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/inside_man","kind":"card","contentId":"inside_man","file":"card.inside_man","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_2: readonly CatalogRow[] = [
   {"key":"card/iron_jaw","kind":"card","contentId":"iron_jaw","file":"card.iron_jaw","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/jab","kind":"card","contentId":"jab","file":"card.jab","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/jack_of_all_trades","kind":"card","contentId":"jack_of_all_trades","file":"card.jack_of_all_trades","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
