@@ -68,5 +68,5 @@ export const giveAway = (n: number): KindOp => ({ giveAway: n });
 export const bet = (n: number): KindOp => ({ bet: n });
 /** A face: its Loud number, then its operations. */
 export const face = (loud: number, ...ops: KindOp[]): KindFace => ({ ops, loud });
-/** The better face's first number: half again, at least one more. */
+/** Half again, at least one more: the size of a better number. */
 export const up = (n: number): number => n + Math.max(1, Math.round(n / 2));
