@@ -23,8 +23,9 @@ import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/p
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { strikeName } from "../mechanics/fall/payload.ts";
+import { deckView } from "../mechanics/fall/home.ts";
 import { theHunter } from "../mechanics/fall/floor.ts";
-import { fallOf } from "../mechanics/state.ts";
+import { fallOf, fallRunOf } from "../mechanics/state.ts";
 import { isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
@@ -372,8 +373,8 @@ export function undoSpan(keys: readonly ActionKey[]): { readonly steps: number; 
   return top < 0 ? { steps: keys.length, named: keys.length - 1 } : { steps: keys.length - top, named: top };
 }
 
-/** The player's own steps: a press during their replay ends it; any other replay a press skips. */
-const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
+/** The player's own steps: a press during their replay ends it; any other replay a press skips. A card taken or passed and a card moved between home and the deck are such, so the next press is never lost to them. */
+const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing", "takeCard", "skipCard", "buyCard", "setting"]);
 
 export const engine: Engine<Shape> = {
   // Its own: the template's is the chassis's state (SCHEMA), the bench's SCHEMA * 100 + 1, Last Train's and delve's + 2.
@@ -385,7 +386,8 @@ export const engine: Engine<Shape> = {
   observe: (s) => {
     const o = observe(played(s.inner), s.inner);
     const turn = turnOf(s.inner, s);
-    return { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o, played(s.inner)) };
+    const { run } = s.inner;
+    return { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)) };
   },
   legal: legalOf,
   step: stepOf,
