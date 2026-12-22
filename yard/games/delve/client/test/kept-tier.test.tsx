@@ -104,7 +104,7 @@ describe("what a raise gives is shown before it is bought", () => {
   const LIFTERS = [["cairn", "the next one 1 more", "the next one 2 more"], ["swing", "gains a tier", "gains 2 tiers"]] as const;
 
   it.each(LIFTERS)("%s: the forge's offer says the lift, and each metal's face on the wiki draws one more", (key, first, second) => {
-    const at = (tier: number): string => cardText(game, game.content.cards[kindId(key)]!, tier, []);
+    const at = (tier: number): string => cardText(game, game.content.cards[kindId(key)]!, tier, [])!;
     expect(at(1)).not.toContain(first);
     expect(at(2)).toContain(first);
     expect(at(3)).toContain(second);
