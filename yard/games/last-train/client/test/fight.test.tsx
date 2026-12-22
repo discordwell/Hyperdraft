@@ -12,7 +12,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Action, GameState } from "../../../../packages/core/src/index.ts";
+import type { Action, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { createCard, createLog, encSim, legalAction, newRun, observe, playerView, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { CINDER, card } from "../../content/keys.ts";
@@ -624,7 +624,7 @@ describe("a carriage's words where it stands (verifier r4 finding 1)", () => {
     return { g, uids };
   }
   /** The marked chip's and, after the whistle, the coupled chip's tooltip lines on a flatcar, and the cars after it. */
-  function laid(kinds: readonly CardKey[], at: readonly number[], flatcar: number): { readonly marked: string; readonly coupled: string; readonly cars: Readonly<Record<string, number>>; readonly uids: readonly number[] } {
+  function laid(kinds: readonly CardKey[], at: readonly number[], flatcar: number): { readonly marked: string; readonly coupled: string; readonly swaps: readonly (readonly [number, number])[]; readonly uids: readonly number[]; readonly cars: Readonly<Record<string, number>> } {
     const { g, uids } = dealt(kinds);
     const lays = uids.map((card, i) => ({ card, flatcar: at[i]! }));
     const els = elements(drawn(storeOf({ inner: g, lays, seam: [] }), boxes[2]!.box));
@@ -638,7 +638,9 @@ describe("a carriage's words where it stands (verifier r4 finding 1)", () => {
     (trainOf(clear) as { drag: number }).drag = 0;
     const after = elements(drawn(storeOf({ inner: clear, lays: [], seam: [] }), boxes[2]!.box));
     const coupled = select(after, `[data-card-zone="${ZONE.car(flatcar)}"]`)[0]?.parent?.attrs["data-tip-line"] ?? "";
-    return { marked, coupled, cars: { ...trainOf(r.state)!.cars } as Record<string, number>, uids };
+    const told = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? told(x.children) : [x]));
+    const swaps = told(r.events).flatMap((e) => (e.e === "mech" && e.ev === "swap" ? [[e.about!.block! + 1, e.n] as const] : []));
+    return { marked, coupled, swaps, cars: { ...trainOf(r.state)!.cars } as Record<string, number>, uids };
   }
 
   // The train's words read where a car stands (ask T7-car-words, words.ts `carWords`), drawn on its marked card and its car.
@@ -654,7 +656,9 @@ describe("a carriage's words where it stands (verifier r4 finding 1)", () => {
   it("Coupling Rod between two cars names the two it swaps, and the whistle swaps them (ask T7-car-words)", () => {
     const r = laid(["brace", "coupling_rod", "headbutt"], [1, 2, 3], 2);
     expect(r.marked).toContain("Once coupled: Swap carriages 1 and 3. Activate both.");
-    expect(r.cars).toEqual({ "1": r.uids[2], "2": r.uids[1], "3": r.uids[0] });
+    // It activates as it couples and in the pass after, and swaps the same two each time: they are back where they were.
+    expect(r.swaps).toEqual([[1, 3], [1, 3]]);
+    expect(r.cars).toEqual({ "1": r.uids[0], "2": r.uids[1], "3": r.uids[2] });
     // After the swap it stands between the same two flatcars, and says so.
     expect(r.coupled).toContain("Swap carriages 1 and 3. Activate both.");
   });
