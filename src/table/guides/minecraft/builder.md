@@ -1,6 +1,6 @@
 ## The plan
 
-You win late. The first four turns buy workers and one body in each lane that matters; the middle turns buy what pays every morning (Chest, Furnace, Farm Plot); then Iron Golem and Beacon turn the village into an army and you strike down two lanes at once.
+You win late. The first four turns buy workers and one body in each lane that matters; the middle turns buy what pays from then on (Chest and Farm Plot every morning, Furnace with every lane you or a worker mines); then Iron Golem and Beacon turn the village into an army and you strike down two lanes at once.
 
 Your folk need light. Before night, put a torch in the lane where your people stand, or they cannot be joined there. Beacon ends that worry for good.
 
@@ -16,7 +16,7 @@ Wolf Pack hits for one more for each other mob in its lane: put it where the cro
 
 Crafting Table before you wall up: from then on a stone is a wall of six.
 
-Village Watchtower strikes every evening at whatever stands inside your base: against a deck of monsters it is the best thing to have built by nightfall.
+Village Watchtower hits everything of theirs in its lane and in that column of your base, every evening. Build it in the column they come through, on the back square.
 
 ## Traps
 

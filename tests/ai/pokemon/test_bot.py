@@ -24,7 +24,7 @@ def turn(g: C.Game, level: str = "hard") -> list[tuple[str, ...]]:
 
 @pytest.mark.parametrize("level", ("regular", "hard"))
 def test_it_does_not_pay_its_only_energy_to_retreat_and_then_not_attack(level):
-    g = position([("Charmander", "R", 60), "Pidgeot ex"], [("Dragapult ex", "RP")], deck=("Pidgey",) * 10)
+    g = position([("Charmander", "R"), "Pidgeot ex"], ["Dreepy", "Dreepy"], deck=("Pidgey",) * 10)
     assert "retreat" not in [m[0] for m in turn(g, level)]
 
 
@@ -32,6 +32,17 @@ def test_it_retreats_to_attack():
     g = position([("Pidgey", "R", 50), ("Charizard ex", "RR")], [("Dragapult ex", "RP", 150)], deck=("Pidgey",) * 10)
     made = [m[0] for m in turn(g)]
     assert "retreat" in made and "attack" in made
+
+
+@pytest.mark.parametrize("energy, attacks", (("WW", True), ("", False)))
+def test_it_blows_their_active_away_only_to_attack_what_comes(energy, attacks):
+    """Iron Bundle leaves play for it: that is a card spent on this turn's attack, not on nothing."""
+    g = position([("Chien-Pao ex", energy), "Iron Bundle", "Frigibax"], ["Charizard ex", "Pidgey"],
+                 deck=("Pidgey",) * 10)
+    made = turn(g)
+    if "attack" not in [m[0] for m in made]:
+        assert "Iron Bundle" not in [g.cards[m[1]].name for m in made if m[0] == "ability"]
+    assert attacks == ("attack" in [m[0] for m in made])
 
 
 def test_it_takes_the_win_that_is_there():

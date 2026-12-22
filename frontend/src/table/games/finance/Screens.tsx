@@ -1,11 +1,12 @@
 /** The pictures of the introduction and the door: the same balloons, slips and weather as on the street. */
+import type { CSSProperties } from 'react';
 import type { Deck } from '../../types';
 import { picture } from './art';
 import { Coin, Fitted, Slip, Weather, minus } from './signs';
 
 export const Door = () => (
-  <div className="fi-door" style={{ backgroundImage: `url(${picture('street-desk1')})` }}>
-    <Fitted name="bear-cub" /><Fitted name="charging-bull" debt={3} /><Fitted name="loan-shark" />
+  <div className="fi-door" style={{ '--wide': `url(${picture('street-desk3')})`, '--tall': `url(${picture('street-phone3')})` } as CSSProperties}>
+    <Fitted name="charging-bull" debt={3} /><Fitted name="bear-cub" /><Fitted name="loan-shark" debt={2} />
   </div>
 );
 
