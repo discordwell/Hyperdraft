@@ -759,7 +759,7 @@ A mile in, Number Nine · plate `case/section_four`, mirrored
 *They're three turns away, and you can hear them coming.*
 
 - **Says:** "Nobody until turn 4. Then five men at once."
-- **Who:** nobody. Then, on T4 on both settings, three Miners (30) and two of the Deep Shift (32). By END TURN the screen counts them in: "They're 3 turns away".
+- **Who:** nobody. Then, on T4 on both settings, three Miners (30) and two of the Deep Shift (32). A Miner and one of the Deep Shift swing on T5 and not on T4: he props the roof, he hums. By END TURN the screen counts them in: "They're 3 turns away".
 - **Asks:** together *Shore it*, boot or key 5, *Find the seam*, lens or lips 4, *Copy the marks*, book or lens 4.
 - **Pays:** 14 to 24 gold and a card; out before they come, a second card, one tier better.
 - **Breaks:** leaving one harmless man up to buy time. Here the time is given to you, and the question is what for.

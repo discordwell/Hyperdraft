@@ -1,10 +1,10 @@
 // The Long Drift (docs/yard/four-dollars/fights.md, 41): a mile in, nobody about, and the boots of five men who will be here
 // on turn 4 and not before. What do you do with three quiet turns?
 
-import type { EnemyId, EnemySlot } from "@yard/core";
+import type { ActionId, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, leadId } from "@yard/core";
 import { says, step, symbols, together, wave } from "../../dsl.ts";
-import { DEEP_SHIFT, SANDHOG } from "../enemies.ts";
+import { DEEP_SHIFT, HUM, SANDHOG, SHORE_UP } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 import { OLD_SANDHOG } from "../people.ts";
 
@@ -12,7 +12,7 @@ const DRIFT = caseId("the_long_drift");
 /** The turn they are here on. */
 const HERE = 4;
 
-const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
+const slot = (enemy: EnemyId, opensOn?: ActionId): EnemySlot => ({ enemy, cast: null, ownStep: null, ...(opensOn === undefined ? {} : { opensOn }) });
 
 export const longDrift: Fight = {
   kase: {
@@ -22,7 +22,8 @@ export const longDrift: Fight = {
     opening: { who: { by: "person", person: OLD_SANDHOG }, says: "Hear the boots? That's five. You've got till they're here." },
     people: [{ who: OLD_SANDHOG, at: 0.08 }],
     enemies: [],
-    waves: [wave([slot(SANDHOG), slot(DEEP_SHIFT), slot(SANDHOG), slot(DEEP_SHIFT), slot(SANDHOG)], HERE, undefined, { onItsTurn: true })],
+    // Not all five at once: one props the roof and one hums as they come, and those two swing the turn after.
+    waves: [wave([slot(SANDHOG), slot(DEEP_SHIFT), slot(SANDHOG, SHORE_UP.id), slot(DEEP_SHIFT, HUM.id), slot(SANDHOG)], HERE, undefined, { onItsTurn: true })],
     scene: { name: "Number Nine, a Mile In", pattern: null },
     beats: [
       together(
