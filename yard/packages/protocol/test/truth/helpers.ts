@@ -156,7 +156,7 @@ export function rand(seedValue: number): Rand {
 export function randomSetup(game: Game, r: Rand): EncounterSetup {
   const { content } = game;
   const cases = Object.values(content.cases);
-  const playable = Object.values(content.cards).filter((c) => c.type !== "junk");
+  const playable = Object.values(content.cards).filter((c) => c.type !== "junk" && c.favor !== true);
   const junk = Object.values(content.cards).filter((c) => c.type === "junk");
   const relics = Object.values(content.relics);
   const deck = Array.from({ length: 8 + r.below(8) }, () => ({ card: playable[r.below(playable.length)]!.id, upgraded: r.chance(0.3) }));

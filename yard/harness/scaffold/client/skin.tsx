@@ -38,7 +38,7 @@ export const plain: Skin = {
     tip: { fill: INK.paper, text: INK.ink },
     chip: { fill: INK.night, text: INK.paper, frame: INK.mist },
     plate: { fill: INK.night, text: INK.paper, frame: INK.stone, trough: INK.slate, back: INK.night, health: { hero: INK.sea, enemy: INK.red, boss: INK.violet } },
-    card: { fill: INK.paper, text: INK.ink, frame: INK.night, back: { fill: INK.red, text: INK.paper }, rarity: { starter: INK.night, common: INK.night, uncommon: INK.steel, rare: INK.gold, special: INK.night } },
+    card: { fill: INK.paper, text: INK.ink, frame: INK.night, back: { fill: INK.dusk, text: INK.paper }, rarity: { starter: INK.night, common: INK.night, uncommon: INK.steel, rare: INK.gold, special: INK.night } },
     stage: { keyline: INK.night, flash: INK.paper, pool: INK.amber, dark: INK.night, rim: INK.mist, shade: INK.night },
   },
   fonts: {

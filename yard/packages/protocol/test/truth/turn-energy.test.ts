@@ -12,7 +12,12 @@ import { renderObservation } from "../../src/index.ts";
 import { act, enc, encounterOf, noir, rand, randomAction, randomSetup, screen, start } from "./helpers.ts";
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 150);
-const TIMEOUT = Math.max(5_000, ENCOUNTERS * 30);
+/**
+ * The project's own limit (vitest.config.ts, `game`: 60 seconds) at the least, and more for a raised count, as the trunk
+ * mended properties.test.ts (7ce111dd8). It was 5 seconds, which the 150 encounters passed under a full parallel run
+ * (7.2 seconds, pelagic's T4 fixer, 2026-12-20), so the test failed with nothing wrong.
+ */
+const TIMEOUT = Math.max(60_000, ENCOUNTERS * 400);
 
 /** The energy the last turn start set, before its draw: the `energy` event directly inside its `turnStart` block, or null when it set none (the energy already stood there). */
 function energySet(blocks: readonly EventBlock[]): number | null {

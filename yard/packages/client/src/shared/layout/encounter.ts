@@ -387,13 +387,13 @@ const N = {
   scene: { w: 252 },
   minPlate: 80,
   plateH: 54,
-  leftColumn: { x: 12, w: 148 },
-  hand: { x: 168, w: 616 },
+  leftColumn: { x: 10, w: 118 },
+  hand: { x: 140, w: 662 },
   card: { w: 120, h: 180 },
-  clip: { x: 792, w: 220 },
+  clip: { x: 814, w: 200 },
   // A spend slot holds a staged card as a small card: its picture over its symbols (ui-v2 D19, mock 7a).
   slot: { w: 56, h: 74 },
-  endTurn: { w: 140, h: 48 },
+  endTurn: { w: 134, h: 48 },
 } as const;
 
 const W = {
@@ -402,12 +402,12 @@ const W = {
   scene: { w: 320 },
   minPlate: 96,
   plateH: 68,
-  leftColumn: { x: 16, w: 224 },
-  hand: { x: 256, w: 816 },
+  leftColumn: { x: 12, w: 148 },
+  hand: { x: 172, w: 1008 },
   card: { w: 152, h: 212 },
-  clip: { x: 1088, w: 336 },
-  slot: { w: 78, h: 102 },
-  endTurn: { w: 200, h: 56 },
+  clip: { x: 1192, w: 236 },
+  slot: { w: 68, h: 90 },
+  endTurn: { w: 164, h: 56 },
 } as const;
 
 const lerp = (a: number, b: number, f: number): number => a + (b - a) * f;
@@ -421,7 +421,11 @@ const lerp = (a: number, b: number, f: number): number => a + (b - a) * f;
 export const BAND = { inset: 10, pad: 7, tile: 68, tray: 4, tab: 25 } as const;
 /** A tray's rim, in pixels at every scale. */
 const TRAY_RIM = 2;
+/** The gap between two cards of the hand, and between two of a hand too big to stand at a card's full width. */
 const HAND_GAP = 12;
+const HAND_GAP_FULL = 6;
+/** The narrowest a hand's card is drawn: every one of the pool's texts fits a card this wide, whole, at its least size. */
+export const HAND_CARD_LEAST = 92;
 /**
  * An enemy's plate is at most this wide at u = 1 (ui-v2's mocks: 176), and Augie's this wide, standing this share of
  * its width left of his feet (ui-v2 final/tools/screen.js: 262 and 0.42; wider here, for a status row that holds his
@@ -444,13 +448,31 @@ const GAP = 4;
 const CLIP_PAD = 8;
 
 /**
- * The spend slots (ui-v2 D19: "The spend limit is the number of dashed slots"): one row of up to three from the clip's
- * top left, a fourth and more on the next row. The layout's `clipSlots` are the spend limit's; the clip draws more
- * with the same call when a card would open one (rules 11 and 13 let the limit be 1 to 3, a card one more).
+ * The hand's cards, side by side and centred in the row, none covering another: at a card's width while they fit, else as
+ * wide as lays them all in the row, at the same height, so a card's words take its picture's room (Card.tsx) and every
+ * one of them reads. Regression (the owner's screen, 1728 by 934): from six cards on each lay over the one before, and
+ * of a hand of eight one card's words could be read. Only a window too small for its hand at `HAND_CARD_LEAST` (eight
+ * cards at 1024 wide) still lays one over another.
+ */
+export function handCardRects(row: { readonly x: number; readonly w: number }, y: number, card: { readonly w: number; readonly h: number }, n: number): Rect[] {
+  if (n === 0) return [];
+  const whole = n * card.w + (n - 1) * HAND_GAP <= row.w;
+  const w = whole ? card.w : Math.max(Math.min(HAND_CARD_LEAST, card.w), Math.min(card.w, (row.w - (n - 1) * HAND_GAP_FULL) / n));
+  const step = n === 1 ? 0 : Math.min(w + HAND_GAP, (row.w - w) / (n - 1));
+  const from = row.x + (row.w - step * (n - 1) - w) / 2;
+  return Array.from({ length: n }, (_, i) => rect(from + i * step, y, w, card.h));
+}
+
+/**
+ * The spend slots (ui-v2 D19: "The spend limit is the number of dashed slots"): one row from the clip's top left, each
+ * a slot's size while they fit, all smaller together when they do not. The layout's `clipSlots` are the spend limit's;
+ * the clip draws more with the same call when a card would open one (rules 11 and 13 let the limit be 1 to 3, a card
+ * one more).
  */
 export function spendSlotRects(clip: Rect, slot: { readonly w: number; readonly h: number }, n: number): Rect[] {
-  const perRow = Math.max(1, Math.min(3, Math.floor((clip.w - CLIP_PAD) / (slot.w + CLIP_PAD))));
-  return Array.from({ length: n }, (_, i) => rect(clip.x + CLIP_PAD + (i % perRow) * (slot.w + CLIP_PAD), clip.y + CLIP_PAD + Math.floor(i / perRow) * (slot.h + CLIP_PAD), slot.w, slot.h));
+  const w = Math.min(slot.w, (clip.w - CLIP_PAD) / Math.max(1, n) - CLIP_PAD);
+  const h = (slot.h * w) / slot.w;
+  return Array.from({ length: n }, (_, i) => rect(clip.x + CLIP_PAD + i * (w + CLIP_PAD), clip.y + CLIP_PAD, w, h));
 }
 
 /** The encounter's rectangles for a frame: the phone form's own (encounter-phone.ts), else the desk's tables. */
@@ -577,19 +599,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
 
   const bandRect = (t: { readonly x: number; readonly w: number }, wide: { readonly x: number; readonly w: number }) => rect(x(t.x, wide.x), tableTop, x(t.w, wide.w), handBottom - tableTop);
   const hand = bandRect(N.hand, W.hand);
-  // Up to 5 sit side by side; from 6 on they overlap evenly to fill the row (SPEC §5.5). At 1024 five cards
-  // and four gaps (648 px) are wider than the row (616 px), so they overlap there too, never leaving the row.
-  const handCards: Rect[] = [];
-  if (c.hand > 0) {
-    if (c.hand <= 5 && c.hand * card.w + (c.hand - 1) * HAND_GAP <= hand.w) {
-      const total = c.hand * card.w + (c.hand - 1) * HAND_GAP;
-      const start = hand.x + (hand.w - total) / 2;
-      for (let i = 0; i < c.hand; i++) handCards.push(rect(start + i * (card.w + HAND_GAP), cardY, card.w, card.h));
-    } else {
-      const step = c.hand === 1 ? 0 : (hand.w - card.w) / (c.hand - 1);
-      for (let i = 0; i < c.hand; i++) handCards.push(rect(hand.x + i * step, cardY, card.w, card.h));
-    }
-  }
+  const handCards = handCardRects(hand, cardY, card, c.hand);
 
   const clip = bandRect(N.clip, W.clip);
   const slot = { w: x(N.slot.w, W.slot.w), h: y(N.slot.h, W.slot.h) };

@@ -14,7 +14,7 @@
 // turned phone, a hidden page, a lost pointer) springs back and drops nothing.
 // The shell's ui/drag.ts does the same for its games.
 
-import type { CardUid } from "@yard/core";
+import type { CardUid, EnemyUid } from "@yard/core";
 import type { Store } from "../shared/app/store.ts";
 import { CHIP_H } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
@@ -74,6 +74,7 @@ export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: nu
     const chips = c === undefined ? undefined : { x: c.x, y: c.foot - CHIP_H * l.u, w: c.w, h: CHIP_H * l.u };
     for (const r of [l.enemyPlates[i], l.enemySlots[i], chips]) if (r !== undefined && inside(r, x, y, SLOP)) return { zone: "play", target: uid };
   }
+  for (const d of m.lying) if (targets.has(d.uid as EnemyUid) && (inside(d.plate, x, y, SLOP) || inside(d.slot, x, y, SLOP))) return { zone: "play", target: d.uid };
   if (inside(l.endTurn, x, y)) return { zone: null, target: null };
   if (inside(l.clip, x, y) || inside(l.caseBand, x, y)) return { zone: "spend", target: null };
   if (targets.size > 0 && m.extras.some((e) => inside(e.box, x, y))) return { zone: null, target: null };

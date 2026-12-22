@@ -41,7 +41,7 @@ from src.cards.hearthstone.shaman import SHAMAN_CARDS
 from src.cards.hearthstone.druid import DRUID_CARDS
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

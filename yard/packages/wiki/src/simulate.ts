@@ -10,8 +10,8 @@
 // pattern reads HP. An enemy that no case brings gets a plain arena of its
 // own, so every enemy on the wiki is simulated.
 
-import type { Action, ActionId, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef, PatternSwap, PieceKind } from "@yard/core";
-import { KIT_KINDS, caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, progressSteps, step, stepKey } from "@yard/core";
+import type { Action, ActionId, ActNo, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef, PatternSwap, PieceKind } from "@yard/core";
+import { KIT_KINDS, bossesOf, caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, progressSteps, step, stepKey } from "@yard/core";
 import { encounterState, rand, randomPolicy } from "@yard/sim";
 import type { Claim } from "./behaviour.ts";
 
@@ -43,7 +43,7 @@ export type Track = {
 /** Every enemy's tracks, and every case's Scene tracks. */
 export type Tracks = { readonly enemies: Map<EnemyId, Track[]>; readonly scenes: Map<CaseId, Track[]> };
 
-function arenaCase(enemy: EnemyId, act: 1 | 2 | 3): CaseDef {
+function arenaCase(enemy: EnemyId, act: ActNo): CaseDef {
   return {
     id: caseId(`wiki_arena_${enemy}`),
     name: "Arena",
@@ -153,7 +153,7 @@ function recordActing(fight: Fight, game: Game, state: GameState, action: Extrac
 /** Rule 193: the kinds a boss form's variant names as held, the book among them; null for a case no variant reads the kit for. */
 function kitFor(game: Game, id: CaseId): PieceKind[] | null {
   for (const act of game.content.acts) {
-    const v = act.boss.variants.find((x) => x.case === id && x.when.some((c) => c.cond === "piece"));
+    const v = bossesOf(act).flatMap((b) => b.variants).find((x) => x.case === id && x.when.some((c) => c.cond === "piece"));
     if (v !== undefined) return ["book", ...v.when.flatMap((c) => (c.cond === "piece" && c.held ? [c.kind] : []))];
   }
   return null;

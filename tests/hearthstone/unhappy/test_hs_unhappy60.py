@@ -38,7 +38,7 @@ from src.cards.hearthstone.warlock import (
 from src.ai.hearthstone_adapter import HearthstoneAIAdapter
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

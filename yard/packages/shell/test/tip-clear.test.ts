@@ -12,6 +12,11 @@ describe("a tooltip's place", () => {
     expect(placeTip({ x: 500, y: 600, w: 100, h: 140 }, TIP, ROOM)).toEqual({ x: 430, y: 532 });
   });
 
+  it("stands beside its anchor where that is asked and a side has room, and above it where none has", () => {
+    expect(placeTip({ x: 300, y: 300, w: 100, h: 140 }, TIP, ROOM, [], true)).toEqual({ x: 408, y: 340 });
+    expect(placeTip({ x: 100, y: 300, w: 800, h: 140 }, TIP, ROOM, [], true)).toEqual({ x: 380, y: 232 });
+  });
+
   it("leans away from a part kept clear, and covers none of it", () => {
     const count = { x: 400, y: 520, w: 120, h: 40 };
     const at = placeTip({ x: 500, y: 600, w: 100, h: 140 }, TIP, ROOM, [count]);

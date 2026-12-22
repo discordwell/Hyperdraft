@@ -6,8 +6,8 @@
 // content: step, goal and effect text is the engine's, and the Scene's
 // sentences carry claims the simulator checks like an enemy's.
 
-import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, actionText, andList, article, asClause, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, goldText, healthWord, midSentence, observe, opsIn, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
+import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
+import { LAST_WAVE_AGAIN, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, conditionText, enemyCount, goldRange, goldText, healthWord, lateCasesOf, midSentence, observe, opsIn, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -284,7 +284,7 @@ function coldText(game: Game, lead: LeadDef): string {
 /** Rule 193: the kinds besides the book a boss form chosen by the kit holds, in rule 1's order; null for any other case. */
 export function kitKinds(game: Game, id: CaseId): PieceKind[] | null {
   for (const act of game.content.acts) {
-    const v = act.boss.variants.find((x) => x.case === id);
+    const v = bossesOf(act).flatMap((b) => b.variants).find((x) => x.case === id);
     if (v === undefined || v.when.length === 0 || !v.when.every((c) => c.cond === "piece")) continue;
     return v.when.flatMap((c) => (c.cond === "piece" && c.held && c.kind !== "book" ? [c.kind] : []));
   }
@@ -314,10 +314,10 @@ const rowSaid = (row: number): number => row + 1;
  * its probe, since A4 r3), and its page told a player nothing of how to reach it (2026-12-21).
  */
 function mapReach(game: Game, c: CaseDef): string[] {
-  const rules = game.content.map!;
+  const rules = actRulesOf(game, c.act)!;
   const out: string[] = [];
   const act = game.content.acts.find((a) => a.act === c.act);
-  if (act !== undefined && (act.boss.fallback === c.id || act.boss.variants.some((v) => v.case === c.id))) {
+  if (act !== undefined && bossesOf(act).some((b) => casesOfBoss(b).includes(c.id))) {
     out.push(`Act ${c.act}'s ${rules.last.word.toLowerCase()}, at the last stop of its map, after row ${rowSaid(rules.rows - 1)}: every path ends there.`);
   }
   const pooled = new Set(Object.values(rules.kinds).flatMap((k) => (k.does.does === "fight" ? (k.does.cases ?? []) : [])));
@@ -334,16 +334,17 @@ function mapReach(game: Game, c: CaseDef): string[] {
         ? `the ${k.word} stop on row ${rowSaid(Number(spine[0]))} of Act ${c.act}'s map, which every path goes through`
         : `${article(k.word)} stop on Act ${c.act}'s map${from[kind] === undefined ? "" : `, from row ${rowSaid(from[kind]!)} on`}`;
     const hidden = k.hidden === true ? `; the map shows it as ${rules.unknown ?? "Unknown"} until you reach it` : "";
-    // The fights of this act the kind deals from: one of several is said so.
+    // The fights of this act the kind deals from: one of several is said so, and when it is chosen.
     const pool = Object.values(game.content.cases).filter((x) => x.act === c.act && (d.cases === undefined ? x.tier === d.tier && !pooled.has(x.id) : d.cases.includes(x.id)));
-    const among = pool.length > 1 ? `, one of the act's ${pool.length} ${pluralOf(wordsOf(game).fight)} dealt there` : "";
-    const dealt = k.dealt === "entered" ? `; the ${wordsOf(game).fight} behind it is dealt as you enter${among}` : `; the ${wordsOf(game).fight} behind it is dealt as the map is made${among}`;
+    const dealt = pool.length > 1 ? ` ${spine === undefined ? "Each such stop" : "It"} holds one of ${pool.length} ${pluralOf(wordsOf(game).fight)}, chosen when ${k.dealt === "entered" ? "you enter" : "the map is made"}.` : "";
     // A case's own row is said only where it is later than the first row its kind stands on.
     const own = rules.caseRows?.[c.id];
-    const low = own === undefined || spine !== undefined || own <= (from[kind] ?? 0) ? "" : `. It is dealt no earlier than row ${rowSaid(own)}`;
+    const low = own === undefined || spine !== undefined || own <= (from[kind] ?? 0) ? null : `on row ${rowSaid(own)} or later`;
     const first = rules.follows?.[c.id];
-    const after = first === undefined ? "" : `${low === "" ? ". It is" : ", and"} dealt only once you have ${wordsOf(game).passed} ${game.content.cases[first]?.name ?? first} this run`;
-    out.push(`${capitalize(where)}${hidden}${dealt}${low}${after}.`);
+    const after = first === undefined ? null : `only once you have ${wordsOf(game).passed} ${game.content.cases[first]?.name ?? first} this run`;
+    const when = [low, after].filter((x) => x !== null);
+    const comes = when.length === 0 ? "" : ` This one comes ${when.join(", and ")}.`;
+    out.push(`${capitalize(where)}${hidden}.${dealt}${comes}`);
   }
   const flag = rules.passed?.[c.id];
   const f = flag === undefined ? undefined : game.content.flags[flag];
@@ -367,19 +368,22 @@ function reachedBy(game: Game, c: CaseDef): string[] {
     }
   }
   for (const act of content.acts) {
-    if (act.coldOpens.includes(c.id)) out.push(act.coldOpens.length === 1 ? `Act ${act.act}'s cold open, on day 1.` : `Act ${act.act}'s cold open on day 1, one of ${act.coldOpens.length}: your profile picks one you have not seen first (rule 150).`);
-    const v = act.boss.variants.find((x) => x.case === c.id);
+    if (act.opensOn === undefined && act.coldOpens.includes(c.id)) out.push(act.coldOpens.length === 1 ? `Act ${act.act}'s cold open, on day 1.` : `Act ${act.act}'s cold open on day 1, one of ${act.coldOpens.length}: your profile picks one you have not seen first (rule 150).`);
+    const boss = bossesOf(act).find((b) => casesOfBoss(b).includes(c.id));
+    // An act with two bosses deals a run one of them, the one you met longest ago first (core run/deal.ts).
+    const dealt = bossesOf(act).length === 1 ? "" : `, one of ${bossesOf(act).length}: the one you have not met first`;
+    const v = boss?.variants.find((x) => x.case === c.id);
     const kinds = kitKinds(game, c.id);
     if (v !== undefined && kinds !== null) {
       // Rules 192, 193: the kit's forms partition every kit the top-up can leave, so no form waits on another.
       out.push(`Act ${act.act}'s boss on day 12, when the kit holds ${kinds.length === 0 ? "nothing" : andList(kinds.map((k) => `the ${k}`))} besides the book, and no other piece (rules 192 and 193).`);
     } else if (v !== undefined) {
       const conds = v.when.map((cond) => noDot(conditionText(you(game), cond))).join(" and ");
-      const earlier = act.boss.variants.slice(0, act.boss.variants.indexOf(v));
+      const earlier = boss!.variants.slice(0, boss!.variants.indexOf(v));
       out.push(`Act ${act.act}'s boss on day 12, ${conds}${earlier.length > 0 ? `, and the boss is not ${earlier.map((x) => content.cases[x.case]?.name ?? x.case).join(" or ")}` : ""}.`);
     }
-    if (act.boss.fallback === c.id && kinds === null) out.push(`Act ${act.act}'s boss on day 12 when no other boss variant applies.`);
-    if (act.lateCase === c.id) out.push(`Act ${act.act}'s late case, on day 11 (rule 107).`);
+    if (boss?.fallback === c.id && kinds === null) out.push(`Act ${act.act}'s boss on day 12${dealt}${boss.variants.length === 0 ? "" : ", when no other boss variant applies"}.`);
+    if (lateCasesOf(act).includes(c.id)) out.push(`Act ${act.act}'s late case, on day 11 (rule 107)${lateCasesOf(act).length === 1 ? "" : `, one of ${lateCasesOf(act).length}: the one you have not met first`}.`);
   }
   if (c.street) out.push("Walking the beat, when no lead is open and no off-duty action is left (rule 111), plays a random street case.");
   if (c.once === true) out.push("It tells one event: once played, it is not offered or walked again while a street case of its act that has not been played is left (rule 122).");
@@ -406,9 +410,10 @@ export function openingView(game: Game, c: CaseDef): EncounterView {
 export function openingFlags(game: Game, c: CaseDef): FlagId[] {
   const earlier = new Set<FlagId>();
   for (const act of game.content.acts) {
-    const at = act.boss.variants.findIndex((v) => v.case === c.id);
-    const before = at === -1 ? (act.boss.fallback === c.id ? act.boss.variants : []) : act.boss.variants.slice(0, at);
-    for (const v of before) for (const w of v.when) if (w.cond === "flag" && w.set) earlier.add(w.flag);
+    const boss = bossesOf(act).find((b) => casesOfBoss(b).includes(c.id));
+    if (boss === undefined) continue;
+    const at = boss.variants.findIndex((v) => v.case === c.id);
+    for (const v of at === -1 ? boss.variants : boss.variants.slice(0, at)) for (const w of v.when) if (w.cond === "flag" && w.set) earlier.add(w.flag);
   }
   return (Object.keys(game.content.flags) as FlagId[]).filter((f) => !earlier.has(f));
 }
@@ -571,9 +576,9 @@ export function flagFacts(game: Game): FlagFacts[] {
         setBy.push(`Act ${act.act}'s calendar, as day ${c.from} starts (rule 185)`);
         acts.add(act.act);
       }
-      for (const v of act.boss.variants) {
+      for (const b of bossesOf(act)) for (const v of b.variants) {
         if (!v.when.some((c) => c.cond === "flag" && c.flag === f.id)) continue;
-        changes.push(`Act ${act.act}'s boss case is ${content.cases[v.case]?.name ?? v.case}${act.boss.variants.indexOf(v) > 0 ? " unless an earlier variant applies" : ""}`);
+        changes.push(`Act ${act.act}'s boss case is ${content.cases[v.case]?.name ?? v.case}${b.variants.indexOf(v) > 0 ? " unless an earlier variant applies" : ""}`);
         acts.add(act.act);
       }
     }
@@ -600,14 +605,20 @@ export function paysText(game: Game, c: CaseDef): string {
   // A pay of none is not said (W1 r1, looker-rules F10: "0 prize money; heal 0 health (Hard 0)" on a fight whose cells
   // pay it): a game whose fights pay their money another way says so in its own lines.
   const heal = eco.healAfterCase.regular === 0 && eco.healAfterCase.hard === 0 ? [] : [`heal ${eco.healAfterCase.regular} ${hp} (Hard ${eco.healAfterCase.hard})`];
-  // A tier's money is a number or a range (core `Gold`): "15", or "10 to 20".
-  const money = (g: Gold) => (goldText(g) === "0" ? [] : [`${goldText(g)} ${gold}`]);
+  // A tier's money is a number or a range, whichever way the game states it (core `goldRange`): "15", or "10 to 20".
+  const money = (tier: CaseTier) => {
+    const { lo, hi } = goldRange(eco, tier);
+    return hi === 0 ? [] : [`${goldText(lo === hi ? lo : { min: lo, max: hi })} ${gold}`];
+  };
   const n = eco.offerSize;
   const skip = `or skip${eco.passPays === undefined ? "" : ` for up to ${passSaid(eco.passPays, w)}`}`;
   if (c.tier === "boss") {
     const missing = eco.bossHealMissing;
     // Rule 186 (Her Mark 4a, R1): the heal of missing HP comes after the rewards, between the acts.
-    return `${[...money(eco.gold.boss), ...heal, `1 of ${n} boss ${relics}`, `1 of ${n} rare cards`].join("; ")}; then ${pct(missing.regular)} of your missing ${hp} between the acts (Hard ${pct(missing.hard)}) (rules 100, 101 and 186)`;
+    // A game with no boss relic is offered none (core `nextChoice` passes over an empty choice).
+    const bossRelics = Object.values(game.content.relics).filter((r) => r.rarity === "boss").length;
+    const relicOffer = bossRelics === 0 ? [] : [`1 of ${Math.min(n, bossRelics)} boss ${relics}`];
+    return `${[...money("boss"), ...heal, ...relicOffer, `1 of ${n} rare cards`].join("; ")}; then ${pct(missing.regular)} of your missing ${hp} between the acts (Hard ${pct(missing.hard)}) (rules 100, 101 and 186)`;
   }
   // One relic offered is one relic, not a choice of one.
   const relicOffer = c.tier !== "elite" ? [] : eco.eliteRelicOffer === 1 ? [`1 ${relicWord(w)}`] : [`a choice of ${eco.eliteRelicOffer} ${relics}`];
@@ -616,7 +627,7 @@ export function paysText(game: Game, c: CaseDef): string {
   // cards, then the offer at elite odds (core run/economy.ts offerSlots).
   const takes = c.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "card" && (op.grant.tier === "rare" || op.grant.tier === "power") ? [op.grant.tier] : []));
   const first = (t: "rare" | "power") => (t === "power" ? "a power" : "a rare");
-  const head = [...money(eco.gold[c.tier]), ...heal, ...relicOffer];
+  const head = [...money(c.tier), ...heal, ...relicOffer];
   if (c.tier === "elite" && takes.length > 0) {
     const more = takes.slice(1).map((t) => `; its take, 1 of ${n} cards (${first(t)}${t === "power" ? ` and ${n - 1} rares` : ` and ${n - 1} more`})`).join("");
     return `${[...head, `its take, 1 of ${n + 2} cards (${first(takes[0]!)}, a rare and ${n} at elite odds), ${skip}`].join("; ")}${more} (rules 96 and 100)`;

@@ -130,7 +130,7 @@ describe("the first screen", () => {
     writeFileSync(copyRecordPath(f.dir, 1), JSON.stringify({ game: f.game, stop: 1, stage: "T7", commit: "0123456789abcdef0123456789abcdef01234567", lane: "graphics", built: hoursLater(10), folder, bytes: 1, imports: [] }));
     const html = readFileSync((await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS, repo })).file, "utf8");
     const first = part(html, "first");
-    expect(first).toContain(`<code>pnpm yard play --game ${f.game}</code>`);
+    expect(first).toContain(`<code>pnpm yard stage-play --game ${f.game}</code>`);
     expect(first).toContain("Built from the slice as it passed on");
     expect([...first.matchAll(/<figure><img src="data:image\/png;base64,[^"]+" alt="([^"]+)"/g)].map((m) => m[1])).toEqual(captions);
   });

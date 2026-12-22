@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Delivered, Log } from "../../src/game.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
-import { READ_DIGIT_MS, READ_MS, RETURN_MS, STAMP, cueTiming, readMs } from "../../src/stage/timing.ts";
+import { PRESS_LEAD_MS, READ_DIGIT_MS, READ_MS, RETURN_MS, STAMP, cueTiming, readMs } from "../../src/stage/timing.ts";
 import { LAST_BLOW_HOLD_MS, createReplayer, layoutReplay } from "../../src/stage/timeline.ts";
 import { ACT_LEAD, windowPause } from "../../src/stage/weight.ts";
 import type { FxEvent, FxShape, FxView } from "./fixture.ts";
@@ -49,6 +49,16 @@ describe("the layout", () => {
     expect(hp.beats).toEqual([]);
     // The hp's fold lands with it: the view the hit's cue was delivered with is the hit's, the hp's has the new health.
     expect(hp.view.hp["hero"]).toBe(14);
+  });
+
+  it("lays every cue where it stood when the cue table asks for sounds beside or in place of its beats", () => {
+    const log = [...act("e1", "hero", { hits: 2, amount: 6 }), { e: "won" } as FxEvent];
+    const heard: typeof fixtureCues = { ...fixtureCues, beats: (cue, at) => [...fixtureCues.beats(cue, at), { beat: "sound", sound: "any" }] };
+    const laid = layoutReplay<FxShape>(V, { shown: log, panels: [] }, { engine: fixtureEngine, cues: heard, obs: V, timing: { level: "light", reach: () => 0 } }, "normal");
+    const plain = lay(log);
+    expect(laid.cues.map((c) => [c.at, c.dur])).toEqual(plain.cues.map((c) => [c.at, c.dur]));
+    expect(laid.total).toBe(plain.total);
+    expect(laid.cues.every((c) => c.beats.some((b) => b.beat === "sound"))).toBe(true);
   });
 
   it("lays an attack's wind-up by its weight and a step out where its blow cannot reach, and ends its cue on its first blow", () => {
@@ -184,6 +194,20 @@ describe("the replayer", () => {
     expect(got.slice(before).length).toBeGreaterThan(0);
     expect(got.slice(before).every((d) => d.snap)).toBe(true);
     expect(r.view()).toEqual(endOf(log));
+  });
+
+  it("goes straight to what a count leads up to on a press during it, and plays that at its own speed", () => {
+    const { clock, r } = make();
+    const log: Log<FxEvent> = [{ e: "count", ms: 2000 }, ...act("e1", "hero")];
+    r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+    clock.advance(100);
+    r.skip();
+    clock.advance(10);
+    expect(r.progress()!.t).toBeCloseTo(2000 - PRESS_LEAD_MS + 10, 5);
+    // The count's lead is already under way: the next press is an ordinary skip.
+    r.skip();
+    clock.advance(10);
+    expect(r.progress()!.t).toBeCloseTo(2000 - PRESS_LEAD_MS + 50, 5);
   });
 
   it("folds at once at Instant, every cue a snap", () => {

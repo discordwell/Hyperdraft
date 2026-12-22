@@ -166,6 +166,7 @@ function trainBeats(e: Mech): readonly Beat[] {
     case "heat":
       return [{ beat: "status", who: FIG.engine, glyph: "heat", delta: e.n }];
     case "board":
+    case "swap":
     case "run":
     case "build":
     case "highball":

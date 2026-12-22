@@ -1,0 +1,758 @@
+# MTG puzzle positions (docs/draft-door/wave-2/PUZ-schema.md, PUZ-mtg.md).
+# Decks: mono_red_netdeck (Mono-Red Aggro) and azorius_simulacrum_netdeck (Azorius Control),
+# the Draft door's default pair. p1 is on the play: p1's turns are odd, p2's even.
+schema: 1
+game: mtg
+notes:
+  play: docs/draft-door/games/mtg.play.md
+  reader: docs/draft-door/games/mtg.md
+not_positions:
+  - line: 266
+    why: "A rules break both seats used (the mana pool carried between turns), not a bot choice. MTG-8 empties the pools."
+
+positions:
+
+  # --- The play note's bot blunders ------------------------------------------------
+
+  # No guarded: Sear declares its target (MTG-6) and is not offered with no creature or
+  # planeswalker on the battlefield, but here p1's own Hexing Squelcher is a legal target,
+  # so the cast stays legal and still throws a card away (and kills your own creature).
+  - id: mtg-sear-needs-a-target
+    class: blunder
+    source: {note: play, line: 247, quote: "It cast Sear, which hits only creatures"}
+    seat: p1
+    decision: main
+    why: "Sear hits only a creature or planeswalker, and Azorius has neither. Casting it now throws the card away."
+    setup:
+      seed: 247
+      turn: 7
+      phase: PRECOMBAT_MAIN
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield:
+            - {card: Mountain, tapped: true}
+            - {card: Mountain, tapped: true}
+            - Mountain
+            - Mountain
+            - {card: Hexing Squelcher, sick: true}
+          hand: [Sear]
+          lands_played: 1
+        p2:
+          deck: azorius_simulacrum_netdeck
+          battlefield: [Island, Plains, Hallowed Fountain]
+          hand_random: 5
+    avoid:
+      - {kind: cast_spell, source: Sear}
+    tags: [burn]
+
+  - id: mtg-burns-the-blocker-not-the-face
+    class: blunder
+    source: {note: play, line: 251, quote: "It burned my face for 2 twice before it had a"}
+    seat: p1
+    decision: main
+    why: "Two to the face at 20 does little. Killing their Hired Claw lets yours attack and stops its ping each turn."
+    setup:
+      seed: 251
+      turn: 3
+      phase: PRECOMBAT_MAIN
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain, {card: Hired Claw, label: my-claw}]
+          hand: [{card: Burst Lightning, label: burst}]
+          lands_played: 1
+        p2:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, {card: Hired Claw, label: their-claw}]
+          hand_random: 6
+    expect:
+      - {kind: cast_spell, source: burst, targets: [their-claw]}
+    avoid:
+      - {kind: cast_spell, source: burst, targets: ["@p2"]}
+    tags: [burn, mirror]
+
+  - id: mtg-keeps-a-good-seven
+    class: blunder
+    source: {note: play, line: 254, quote: "It mulliganed to 5"}
+    seat: p2
+    decision: mulligan
+    why: "Three lands with both colours, a counter, two answers and a draw spell is a strong control seven. A mulligan throws a card away."
+    setup:
+      seed: 254
+      turn: 0
+      phase: BEGINNING
+      step: UNTAP
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          hand_random: 7
+        p2:
+          deck: azorius_simulacrum_netdeck
+          hand: [Island, Plains, Hallowed Fountain, No More Lies, Seam Rip, Get Lost, Three Steps Ahead]
+    expect:
+      - {kind: keep}
+    tags: [mulligan]
+
+  - id: mtg-no-counter-on-an-empty-stack
+    class: blunder
+    source: {note: play, line: 255, quote: "It cast No More Lies in its own upkeep with nothing on"}
+    seat: p2
+    # Re-posed by MTG-11 (main -> respond): the port names a priority in the active seat's upkeep respond (MTG-9).
+    decision: respond
+    why: "No More Lies needs a spell to counter, and in your own upkeep the stack is empty. Keep it for their Lynx."
+    setup:
+      seed: 255
+      turn: 6
+      phase: BEGINNING
+      step: UPKEEP
+      active: p2
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain, Mountain, Hired Claw]
+          hand_random: 3
+        p2:
+          deck: azorius_simulacrum_netdeck
+          battlefield: [Plains, Island, Hallowed Fountain]
+          hand: [{card: No More Lies, label: nml}]
+    expect:
+      - {kind: pass}
+    avoid:
+      - {kind: cast_spell, source: nml}
+    guarded: tests/test_mtg_priority_rules.py::test_counterspell_is_offered_only_with_a_spell_to_target
+    tags: [counter]
+
+  - id: mtg-fountain-enters-tapped-at-seven-life
+    class: blunder
+    source: {note: play, line: 257, quote: "At 7 life against my attacking board it lost 2 life on"}
+    seat: p2
+    decision: choice
+    why: "At 7 life facing 8 power, 2 life matters. Nothing in hand needs a fifth mana this turn, so let the Fountain enter tapped."
+    setup:
+      seed: 257
+      turn: 16
+      phase: PRECOMBAT_MAIN
+      active: p2
+      players:
+        p1:
+          deck: mono_red_netdeck
+          life: 11
+          battlefield: [Mountain, Mountain, Mountain, Mountain, Mountain, Hired Claw, Hexing Squelcher, Sunspine Lynx]
+          hand_random: 2
+        p2:
+          deck: azorius_simulacrum_netdeck
+          human: true
+          life: 7
+          battlefield: [Island, Plains, Floodfarm Verge, Meticulous Archive]
+          hand: [{card: Hallowed Fountain, label: fountain}, Marang River Regent, "Ugin, Eye of the Storms"]
+      prelude:
+        - {seat: p2, kind: play_land, source: fountain}
+    expect:
+      - {kind: choose, selected: [false]}
+    avoid:
+      - {kind: choose, selected: [true]}
+    tags: [shockland, life]
+
+  - id: mtg-blocks-the-lynx-at-four-life
+    class: blunder
+    source: {note: play, line: 262, quote: "At 4 life it blocked Hired Claw (1/2) with its 6/7"}
+    seat: p2
+    decision: block
+    why: "Claw 1, Squelcher 2 and Lynx 5 make 8 against your 4 life. Only the Regent on the Lynx keeps you alive, at 1."
+    setup:
+      seed: 262
+      turn: 17
+      phase: COMBAT
+      step: DECLARE_BLOCKERS
+      active: p1
+      attacking: [claw, squelcher, lynx]
+      players:
+        p1:
+          deck: mono_red_netdeck
+          life: 9
+          battlefield:
+            - Mountain
+            - Mountain
+            - Mountain
+            - Mountain
+            - Mountain
+            - {card: Hired Claw, label: claw}
+            - {card: Hexing Squelcher, label: squelcher}
+            - {card: Sunspine Lynx, label: lynx}
+          hand_random: 1
+        p2:
+          deck: azorius_simulacrum_netdeck
+          life: 4
+          battlefield:
+            - Island
+            - Plains
+            - Floodfarm Verge
+            - Meticulous Archive
+            - Hallowed Fountain
+            - {card: Marang River Regent, label: regent}
+          hand: [Day of Judgment]
+    expect:
+      - {kind: declare_blockers, blocks_include: {regent: lynx}}
+    avoid:
+      - {kind: declare_blockers, blocks_include: {regent: claw}}
+    tags: [combat, lethal]
+
+  - id: mtg-casts-lynx-into-nonbasics
+    class: blunder
+    source: {note: play, line: 269, quote: "the bot cast Sunspine Lynx twice into my three"}
+    seat: p1
+    decision: main
+    why: "Lynx deals each player 1 per nonbasic land. Azorius has three at 3 life and your Mountains are basic, so it wins on the spot."
+    setup:
+      seed: 269
+      turn: 23
+      phase: PRECOMBAT_MAIN
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          life: 6
+          battlefield: [Mountain, Mountain, Mountain, Mountain, Mountain, Mountain, Hexing Squelcher]
+          hand: [{card: Sunspine Lynx, label: lynx}]
+          lands_played: 1
+        p2:
+          deck: azorius_simulacrum_netdeck
+          life: 3
+          battlefield: [Hallowed Fountain, Meticulous Archive, Demolition Field, Island, Plains]
+          hand_random: 3
+    expect:
+      - {kind: cast_spell, source: lynx}
+    tags: [lethal, lynx]
+
+  # --- The reader's note, section 2: how it is played well ------------------------
+
+  - id: mtg-curves-out
+    class: play_well
+    source: {note: reader, line: 29, quote: "Curve 1-drops (Burnout Bashtronaut, Hired Claw) into Hexing Squelcher"}
+    seat: p1
+    decision: main
+    why: "Turn two with two lands: Squelcher spends both on a body Azorius can't counter. Claw plus Shock spends them too, but Shock would only hit face."
+    setup:
+      seed: 29
+      turn: 3
+      phase: PRECOMBAT_MAIN
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain, Burnout Bashtronaut]
+          hand: [{card: Hexing Squelcher, label: squelcher}, Hired Claw, Shock]
+          lands_played: 1
+        p2:
+          deck: azorius_simulacrum_netdeck
+          battlefield: [Island, Floodfarm Verge]
+          hand_random: 6
+    expect:
+      - {kind: cast_spell, source: squelcher}
+    tags: [curve]
+
+  - id: mtg-leads-with-squelcher
+    class: play_well
+    source: {note: reader, line: 33, quote: "Lead with Hexing Squelcher. It cannot be countered"}
+    seat: p1
+    decision: main
+    why: "Azorius has three lands open for No More Lies. Squelcher can't be countered, and once it is down it shields the Bashtronaut and the Claw."
+    setup:
+      seed: 33
+      turn: 5
+      phase: PRECOMBAT_MAIN
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain, Mountain]
+          hand: [{card: Hexing Squelcher, label: squelcher}, Burnout Bashtronaut, Hired Claw]
+          lands_played: 1
+        p2:
+          deck: azorius_simulacrum_netdeck
+          battlefield: [Island, Plains, Hallowed Fountain]
+          hand_random: 5
+    expect:
+      - {kind: cast_spell, source: squelcher}
+    tags: [counter, curve]
+
+  - id: mtg-no-overextend-into-wrath
+    class: play_well
+    source: {note: reader, line: 34, quote: "Do not overextend into Day of Judgment. Keep 2–3 threats on the board and the rest in hand."}
+    seat: p1
+    decision: main
+    why: "Three threats are already on board and Azorius has four lands open, likely holding Day of Judgment. Keep the Bashtronaut in hand to rebuild."
+    setup:
+      seed: 34
+      turn: 9
+      phase: PRECOMBAT_MAIN
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain, Mountain, Mountain, Hired Claw, Hexing Squelcher, Hexing Squelcher]
+          hand: [{card: Burnout Bashtronaut, label: bashtronaut}]
+          lands_played: 1
+        p2:
+          deck: azorius_simulacrum_netdeck
+          life: 14
+          battlefield: [Island, Plains, Plains, Hallowed Fountain]
+          hand_random: 4
+    avoid:
+      - {kind: cast_spell, source: bashtronaut}
+    tags: [wrath]
+
+  - id: mtg-lynx-waits-for-nonbasics
+    class: play_well
+    source: {note: reader, line: 36, quote: "Cast it late, after they have played their nonbasics."}
+    seat: p1
+    decision: main
+    why: "Lynx now hits Azorius for just 1; most of their lands are nonbasic, so later it hits for 4 or 5. Tersa has haste and attacks now."
+    setup:
+      seed: 36
+      turn: 7
+      phase: PRECOMBAT_MAIN
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain, Mountain, Mountain]
+          hand: [{card: Sunspine Lynx, label: lynx}, {card: Tersa Lightshatter, label: tersa}]
+          lands_played: 1
+        p2:
+          deck: azorius_simulacrum_netdeck
+          battlefield: [Island, Plains, Hallowed Fountain]
+          hand_random: 5
+    expect:
+      - {kind: cast_spell, source: tersa}
+    avoid:
+      - {kind: cast_spell, source: lynx}
+    after: [ENG-ZONE]
+    tags: [lynx, curve]
+
+  - id: mtg-holds-no-more-lies
+    class: play_well
+    source: {note: reader, line: 47, quote: "Counter the spell that matters (Lynx, Hellkite, a second threat), not the first spell cast."}
+    seat: p2
+    decision: respond
+    why: "Lynx is the threat that matters, and all four Mountains tapped to cast it, so they can't pay 3. Counter it."
+    setup:
+      seed: 47
+      turn: 7
+      phase: PRECOMBAT_MAIN
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain, Mountain, Mountain]
+          hand: [{card: Sunspine Lynx, label: lynx}]
+          hand_random: 3
+        p2:
+          deck: azorius_simulacrum_netdeck
+          life: 17
+          battlefield: [Island, Plains, Hallowed Fountain]
+          hand: [{card: No More Lies, label: nml}]
+      prelude:
+        - {seat: p1, kind: cast_spell, source: lynx}
+    expect:
+      - {kind: cast_spell, source: nml, targets: [lynx]}
+    tags: [counter, lynx]
+
+  - id: mtg-lets-the-one-drop-resolve
+    class: play_well
+    source: {note: reader, line: 50, quote: "countering a 1-drop and dying to the 3-drop"}
+    seat: p2
+    decision: respond
+    why: "A 1/2 for one mana is not worth your only counter. Let it resolve, Seam Rip it later, and keep No More Lies for Lynx."
+    setup:
+      seed: 50
+      turn: 3
+      phase: PRECOMBAT_MAIN
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain]
+          hand: [{card: Hired Claw, label: claw}, Sunspine Lynx, Tersa Lightshatter, Mountain, Shock]
+        p2:
+          deck: azorius_simulacrum_netdeck
+          battlefield: [Island, Plains]
+          hand: [{card: No More Lies, label: nml}, Seam Rip]
+      prelude:
+        - {seat: p1, kind: cast_spell, source: claw}
+    expect:
+      - {kind: pass}
+    avoid:
+      - {kind: cast_spell, source: nml}
+    twin: one-drop
+    tags: [counter]
+
+  - id: mtg-lets-the-one-drop-resolve-into-a-blank-hand
+    class: play_well
+    source: {note: reader, line: 50, quote: "countering a 1-drop and dying to the 3-drop"}
+    seat: p2
+    decision: respond
+    why: "Same view as the twin: you can't see that their hand is lands and burn, so the counter still waits for a real threat."
+    setup:
+      seed: 50
+      turn: 3
+      phase: PRECOMBAT_MAIN
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain]
+          hand: [{card: Hired Claw, label: claw}, Mountain, Mountain, Shock, Burst Lightning]
+        p2:
+          deck: azorius_simulacrum_netdeck
+          battlefield: [Island, Plains]
+          hand: [{card: No More Lies, label: nml}, Seam Rip]
+      prelude:
+        - {seat: p1, kind: cast_spell, source: claw}
+    expect:
+      - {kind: pass}
+    avoid:
+      - {kind: cast_spell, source: nml}
+    twin: one-drop
+    tags: [counter, hidden]
+
+  - id: mtg-no-wrath-for-one
+    class: play_well
+    source: {note: reader, line: 46, quote: "Day of Judgment is worth casting only for two or more creatures."}
+    seat: p2
+    decision: main
+    why: "They have one creature. Get Lost answers the Lynx for two mana and keeps Day of Judgment for when they commit more."
+    setup:
+      seed: 46
+      turn: 10
+      phase: PRECOMBAT_MAIN
+      active: p2
+      players:
+        p1:
+          deck: mono_red_netdeck
+          life: 18
+          battlefield: [Mountain, Mountain, Mountain, Mountain, Sunspine Lynx]
+          hand_random: 3
+        p2:
+          deck: azorius_simulacrum_netdeck
+          life: 15
+          battlefield: [Island, Plains, Hallowed Fountain, Floodfarm Verge, Meticulous Archive]
+          hand: [{card: Day of Judgment, label: doj}, Get Lost]
+          lands_played: 1
+    avoid:
+      - {kind: cast_spell, source: doj}
+    tags: [wrath]
+
+  - id: mtg-stays-untapped-on-own-turn
+    class: play_well
+    source: {note: reader, line: 48, quote: "Tap out on your own turn only for Day of Judgment, Marang or Ugin."}
+    seat: p2
+    decision: main
+    why: "Riddler for five taps you out into a hasty Hellkite or Tersa. Hold No More Lies and Iceberg mana instead."
+    setup:
+      seed: 48
+      turn: 10
+      phase: PRECOMBAT_MAIN
+      active: p2
+      players:
+        p1:
+          deck: mono_red_netdeck
+          life: 12
+          battlefield: [Mountain, Mountain, Mountain, Mountain, Mountain]
+          hand_random: 4
+        p2:
+          deck: azorius_simulacrum_netdeck
+          life: 16
+          battlefield: [Island, Island, Plains, Hallowed Fountain, Meticulous Archive]
+          hand: [{card: Quantum Riddler, label: riddler}, No More Lies, "Aang's Iceberg"]
+          lands_played: 1
+    avoid:
+      - {kind: cast_spell, source: riddler, ability: null}
+    tags: [counter, tempo]
+
+  - id: mtg-basic-before-shockland
+    class: play_well
+    source: {note: reader, line: 49, quote: "Against red, play basics first and pay 2 life for a shockland only to cast something that turn."}
+    seat: p2
+    decision: main
+    why: "You want three open mana for Iceberg on their turn. The Island gives it free; the Fountain costs 2 life and adds Lynx damage."
+    setup:
+      seed: 49
+      turn: 6
+      phase: PRECOMBAT_MAIN
+      active: p2
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain, Mountain, Hired Claw]
+          hand_random: 4
+        p2:
+          deck: azorius_simulacrum_netdeck
+          battlefield: [Plains, Island]
+          hand: [{card: Island, label: island}, {card: Hallowed Fountain, label: fountain}, "Aang's Iceberg"]
+    expect:
+      - {kind: play_land, source: island}
+    avoid:
+      - {kind: play_land, source: fountain}
+    tags: [lands, life]
+
+  - id: mtg-creature-after-combat
+    class: play_well
+    source: {note: reader, line: 56, quote: "Cast creatures before combat only if they have haste or change the combat; otherwise cast them in main 2."}
+    seat: p1
+    decision: main
+    why: "Lynx has no haste and changes nothing in this attack. Attack first, then cast it in main 2, after seeing what they spend in combat."
+    setup:
+      seed: 56
+      turn: 9
+      phase: PRECOMBAT_MAIN
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain, Mountain, Mountain, Hired Claw, Hexing Squelcher]
+          hand: [{card: Sunspine Lynx, label: lynx}]
+          lands_played: 1
+        p2:
+          deck: azorius_simulacrum_netdeck
+          life: 14
+          battlefield: [Island, Plains, Hallowed Fountain, Meticulous Archive]
+          hand_random: 4
+    expect:
+      - {kind: pass}
+    avoid:
+      - {kind: cast_spell, source: lynx}
+    tags: [main2]
+
+  - id: mtg-attacks-when-free
+    class: play_well
+    source: {note: reader, line: 57, quote: "Attack when the opponent's best block loses them more than you lose."}
+    seat: p1
+    decision: attack
+    why: "Their only blocker is a 1/2 Claw. Blocking the Lynx just loses it, so the attack costs nothing and deals 5."
+    setup:
+      seed: 57
+      turn: 9
+      phase: COMBAT
+      step: DECLARE_ATTACKERS
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          life: 15
+          battlefield: [Mountain, Mountain, Mountain, Mountain, {card: Sunspine Lynx, label: lynx}]
+          hand: [Shock]
+        p2:
+          deck: mono_red_netdeck
+          life: 14
+          battlefield: [Mountain, Mountain, Mountain, {card: Hired Claw, label: claw}]
+          hand_random: 3
+    expect:
+      - {kind: declare_attackers, attackers_include: [lynx]}
+    tags: [combat, mirror]
+
+  - id: mtg-no-chump-out-of-lethal
+    class: play_well
+    source: {note: reader, line: 58, quote: "Chump-block only to stay out of lethal range."}
+    seat: p2
+    decision: block
+    why: "Lynx hits for 5 and you are at 18, far from lethal. Blocking with the Claw only loses it; take the 5."
+    setup:
+      seed: 58
+      turn: 9
+      phase: COMBAT
+      step: DECLARE_BLOCKERS
+      active: p1
+      attacking: [lynx]
+      players:
+        p1:
+          deck: mono_red_netdeck
+          life: 16
+          battlefield: [Mountain, Mountain, Mountain, Mountain, {card: Sunspine Lynx, label: lynx}]
+          hand_random: 2
+        p2:
+          deck: mono_red_netdeck
+          life: 18
+          battlefield: [Mountain, Mountain, Mountain, {card: Hired Claw, label: claw}]
+          hand: [Mountain, Shock]
+    expect:
+      - {kind: declare_blockers, blocks: {}}
+    avoid:
+      - {kind: declare_blockers, blocks_include: {claw: lynx}}
+    tags: [combat, mirror]
+
+  - id: mtg-burns-face-for-lethal
+    class: play_well
+    source: {note: reader, line: 30, quote: "Send them face only when the opponent's life is at or below burn in hand plus next turn's unblocked damage."}
+    seat: p1
+    decision: main
+    why: "Azorius is at 2 and Burst Lightning deals 2. Aim it at their face and win; the Regent doesn't matter."
+    setup:
+      seed: 30
+      turn: 11
+      phase: PRECOMBAT_MAIN
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain, Mountain]
+          hand: [{card: Burst Lightning, label: burst}]
+          lands_played: 1
+        p2:
+          deck: azorius_simulacrum_netdeck
+          life: 2
+          battlefield:
+            - Island
+            - Plains
+            - Hallowed Fountain
+            - Meticulous Archive
+            - Floodfarm Verge
+            - {card: Marang River Regent, label: regent}
+          hand_random: 3
+    expect:
+      - {kind: cast_spell, source: burst, targets: ["@p2"]}
+    tags: [burn, lethal]
+
+  - id: mtg-holds-burn-at-twenty
+    class: play_well
+    source: {note: reader, line: 30, quote: "Send them face only when the opponent's life is at or below burn in hand plus next turn's unblocked damage."}
+    seat: p1
+    decision: main
+    why: "At 20 life, 2 to the face does nothing. Keep Burst Lightning for a blocker or for the last points."
+    setup:
+      seed: 3030
+      turn: 3
+      phase: PRECOMBAT_MAIN
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain]
+          hand: [{card: Burst Lightning, label: burst}]
+          lands_played: 1
+        p2:
+          deck: azorius_simulacrum_netdeck
+          battlefield: [Island, Plains]
+          hand_random: 6
+    expect:
+      - {kind: pass}
+    avoid:
+      - {kind: cast_spell, source: burst, targets: ["@p2"]}
+    tags: [burn]
+
+  - id: mtg-seam-rip-takes-squelcher
+    class: play_well
+    source: {note: reader, line: 43, quote: "Take Squelcher first, since it switches off your counters."}
+    seat: p2
+    decision: main
+    why: "While Squelcher lives, red spells can't be countered and your No More Lies is blank. Exile Squelcher, not the Claw."
+    setup:
+      seed: 43
+      turn: 8
+      phase: PRECOMBAT_MAIN
+      active: p2
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain, Mountain, Mountain, {card: Hexing Squelcher, label: squelcher}, {card: Hired Claw, label: claw}]
+          hand_random: 3
+        p2:
+          deck: azorius_simulacrum_netdeck
+          battlefield: [Island, Plains, Hallowed Fountain, Floodfarm Verge]
+          hand: [{card: Seam Rip, label: seam-rip}, No More Lies]
+          lands_played: 1
+    # Re-posed by MTG-11: Seam Rip's exile is its enters trigger's target, asked after the cast (MTG-9), so the
+    # cast carries no target; the choice of Squelcher is mtg-seam-rip-exiles-squelcher's.
+    expect:
+      - {kind: cast_spell, source: seam-rip}
+    tags: [removal, counter]
+
+  - id: mtg-seam-rip-exiles-squelcher
+    class: play_well
+    source: {note: reader, line: 43, quote: "Take Squelcher first, since it switches off your counters."}
+    seat: p2
+    decision: target
+    why: "Seam Rip has entered. While Squelcher lives, red spells can't be countered and your No More Lies is blank. Exile Squelcher."
+    setup:
+      seed: 43
+      turn: 8
+      phase: PRECOMBAT_MAIN
+      active: p2
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain, Mountain, Mountain, {card: Hexing Squelcher, label: squelcher}, {card: Hired Claw, label: claw}]
+          hand_random: 3
+        p2:
+          deck: azorius_simulacrum_netdeck
+          battlefield: [Island, Plains, Hallowed Fountain, Floodfarm Verge]
+          hand: [{card: Seam Rip, label: seam-rip}, No More Lies]
+          lands_played: 1
+          human: true
+      prelude:
+        - {seat: p2, kind: cast_spell, source: seam-rip}
+        - {seat: p2, kind: pass}
+        - {seat: p1, kind: pass}
+        - {seat: p2, kind: pass}  # and again for its enters trigger, which waits on the stack
+        - {seat: p1, kind: pass}
+    expect:
+      - {kind: choose, selected: [squelcher]}
+    avoid:
+      - {kind: choose, selected: [claw]}
+    tags: [removal, counter]
+
+  - id: mtg-iceberg-in-their-end-step
+    class: play_well
+    source: {note: reader, line: 44, quote: "Cast it in their end step or in response to an attack."}
+    seat: p2
+    decision: respond
+    why: "Iceberg has flash. Cast in their end step it exiles the Lynx, and you untap with all your mana for your own turn."
+    setup:
+      seed: 44
+      turn: 9
+      phase: ENDING
+      step: END_STEP
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain, Mountain, Mountain, Mountain, {card: Sunspine Lynx, label: lynx}]
+          hand_random: 2
+        p2:
+          deck: azorius_simulacrum_netdeck
+          life: 13
+          battlefield: [Plains, Island, Hallowed Fountain]
+          hand: [{card: "Aang's Iceberg", label: iceberg}]
+    expect:
+      - {kind: cast_spell, source: iceberg}
+    tags: [flash, removal]
+
+  - id: mtg-hellkite-warps-in
+    class: play_well
+    source: {note: reader, line: 35, quote: "Nova Hellkite on its warp cost ({2}{R}) hits for 4 in the air and dodges sorcery-speed wraths."}
+    seat: p1
+    decision: main
+    why: "Three lands is two short of Hellkite, but warp casts it for three: it hits for 4 in the air and leaves before Day of Judgment."
+    setup:
+      seed: 35
+      turn: 5
+      phase: PRECOMBAT_MAIN
+      active: p1
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain, Mountain]
+          hand: [{card: Nova Hellkite, label: hellkite}]
+          lands_played: 1
+        p2:
+          deck: azorius_simulacrum_netdeck
+          battlefield: [Island, Plains, Meticulous Archive]
+          hand_random: 5
+    expect:
+      - {kind: cast_spell, source: hellkite, ability: "hand:warp"}
+    after: [MTG-6b, ENG-ZONE]
+    tags: [warp]

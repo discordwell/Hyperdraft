@@ -192,7 +192,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     place: async (tags) => {
       const v = (name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
       const screen = v("screen");
-      // Rule 186: the seam's beats on a later act's day 1, drawn from its cold open's first turn.
+      // Rule 186: the seam's beats on a later act's day 1, drawn from its office.
       const seam = v("seam") as SeamPhase | undefined;
       if (seam !== undefined) {
         const run = store.getSnapshot().obs?.run;
