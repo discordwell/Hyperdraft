@@ -103,11 +103,15 @@ test('and when nothing goes on there, the picture stays, until somebody stirs', 
   while (p.steps(t, false).length) t += 1000; p.stir(); assert.deepEqual(p.steps(t + 3000, true), [0.1]) // and what he begins is seen from its beginning
 })
 // "What carries a drawback can be refused, wherever it comes from." (The owner, by way of the lead, 2026-12-22.)
-test('on a voyage a part can be refused as a card can, in every toy', async () => {
+test('on a voyage card and part lie on one page and each can be refused, in every toy', async () => {
   const { fight, pages, sail, take } = await import('./voyage.js')
   for (const toy of ['sixsides', 'fullside', 'shadow']) {
     const rules = await import(`../${toy}/rules.mjs`), { WORDS } = await import(`../${toy}/words.mjs`), v = { ...sail(rules, 3), leg: 1, lights: 9, back: 2, of: 12, offer: { cards: rules.VOYAGE.cards.flat().slice(0, 3), parts: rules.VOYAGE.parts.slice(0, 3).map((p) => p.id), copies: rules.VOYAGE.copies ?? 1 } }
-    for (const step of ['card', 'part']) { const page = pages(rules, WORDS).choice(v, { [step]: null }, step); assert.ok(page.includes(`data-pick="${step}:"`) && page.includes('Take none'), `${toy} ${step}`); assert.ok(!/\blights?\b/i.test(page), toy) }
+    const says = (chosen) => { const page = pages(rules, WORDS).choice(v, chosen), [, off, text] = page.match(/data-do="took" class="go"( disabled)?>([^<]*)</); return { page, off: !!off, text } }, [card] = v.offer.cards, [part] = v.offer.parts
+    // both stand on one page, each with its None, and he goes on when both are answered
+    const { page, off } = says({}); assert.ok(off && ['card:', 'part:', `card:${card}`, `part:${part}`].every((k) => page.includes(`data-pick="${k}"`)), toy); assert.ok(!/\blights?\b/i.test(page), toy)
+    for (const half of [{ card }, { card: null }, { part }, { part: null }]) assert.ok(says(half).off); assert.match(says({ card: null, part: null }).text, /^Take neither, on to fight 3$/)
+    assert.ok(says({ card, part }).text.startsWith(`Take ${WORDS.parts[part].name} and `)); assert.match(says({ card, part: null }).text, /, no part, on/); assert.match(says({ card: null, part }).text, /, no card, on/)
     const next = take(v, null, null); assert.deepEqual(next.parts, []); assert.equal(rules.over(fight(rules, next)), null)
   }
 })
