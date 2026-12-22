@@ -9,7 +9,9 @@
 // stage (T7 r2; since T4 r4 the line is never lost, so nothing of it is drawn lost: LN501).
 
 import type { Action, EndingPanel, EndingSlot, GameEvent } from "../../../packages/core/src/index.ts";
+import { passPaid } from "../../../packages/core/src/index.ts";
 import type { Block, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
+import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { armOf } from "../mechanics/state.ts";
@@ -108,6 +110,14 @@ export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Sai
   return ends ? null : said;
 }
 
+/** The card a cue says did something (the line's `fired`), counted on so the same card twice lights twice; any other cue leaves it. */
+export function firedAt(d: Pick<Delivered<GameEvent>, "cue">, fired: Fired | null): Fired | null {
+  const c = d.cue;
+  if (c.t !== "event" || c.event.e !== "mech" || c.event.by !== LINE || c.event.ev !== LINE_EV.fired) return fired;
+  const uid = c.event.about?.card;
+  return uid === undefined ? fired : { uid: uid as number, n: (fired?.n ?? 0) + 1 };
+}
+
 /**
  * What she says as a fight she won closes (the case's `told`, core rewards.ts: logged as its rewards open), said on the
  * fight's reward pages as its coin is (`wonOf`), and gone with it. T7 r6 (first-timer 2): "Get your own!" lived only in
@@ -155,6 +165,12 @@ export function healedBefore(shown: Log<GameEvent>): number | null {
     return false;
   };
   walk(shown);
+  return heal > 0 ? heal : null;
+}
+
+/** What a rest healed in a step from the page between fights: what passing a card paid stood on its button, so it is no rest. */
+function restBefore(step: { readonly shown: Log<GameEvent>; readonly before: Parameters<typeof passPaid>[0]; readonly action: Parameters<typeof passPaid>[1] }): number | null {
+  const heal = (healedBefore(step.shown) ?? 0) - (passPaid(step.before, step.action)?.health ?? 0);
   return heal > 0 ? heal : null;
 }
 
@@ -250,7 +266,7 @@ type SkateObsLike = { readonly screen: { readonly view: string; readonly opening
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, answer: i.local.answer, seam: i.local.seam ?? null, won: i.local.won ?? null, cut: i.local.cut ?? null, told: i.local.told ?? null, ending: i.local.ending ?? null, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, answer: i.local.answer, seam: i.local.seam ?? null, won: i.local.won ?? null, cut: i.local.cut ?? null, told: i.local.told ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -277,7 +293,7 @@ export const slice: Slice<Shape> = {
   // A rest taken opens the rest page with what it healed.
   onStep: (step, local) => {
     // A rest taken: a day off's, or a stop's whose step went straight on into what came next.
-    const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : healedBefore(step.shown);
+    const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : restBefore(step);
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
     const { won, cut } = wonOf(step, local);
     return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, answer: answerOf(step.action, step.key as string, step.before.gods?.arm), seam: seamOf(step.shown), won, cut, told: toldOf(step, local), ending: endingOf(step) };
@@ -285,7 +301,8 @@ export const slice: Slice<Shape> = {
   onCue: (d, local) => {
     const said = saidAt(d, local.said);
     const landed = d.cue.t === "block" && d.cue.edge === "start" && landedIn(d.cue.block) !== null ? { foe: landedOn(d.cue.block), replay: d.replay, at: d.at } : (local.landed ?? null);
-    return said === local.said && landed === (local.landed ?? null) ? local : { ...local, said, landed };
+    const fired = firedAt(d, local.fired ?? null);
+    return said === local.said && landed === (local.landed ?? null) && fired === (local.fired ?? null) ? local : { ...local, said, landed, fired };
   },
   // Once the player can act, nothing is said over the stage any more: a line said is a moment of the replay, never a word at rest.
   onSettle: (obs, local) => ({ ...local, said: null, landed: null, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),

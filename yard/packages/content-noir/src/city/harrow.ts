@@ -88,6 +88,8 @@ const acts: Readonly<Record<ActNo, ActCity>> = {
     fence: "gilded_bell",
     office: { window: "office/window.3", dusk: false },
   },
+  // The game has three acts; no run asks for a fourth.
+  4: undefined as never,
 };
 
 const at = (district: DistrictId, x: number, y: number): { readonly district: DistrictId; readonly spot: Pt } => ({ district, spot: [x, y] });

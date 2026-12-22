@@ -4,17 +4,18 @@
 // text. Unit: protocol (U7).
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, Place, Rarity, Speaker } from "./content.ts";
+import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, PassPay, Place, Rarity, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { StatusTable, Statuses } from "./statuses.ts";
 import { statusTableOf } from "./statuses.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
-import type { ActionKey, LegalAction } from "./actions.ts";
+import type { Action, ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
-import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, EffectCtx, EffectSource, EncounterState, FenceCard, GameState, KitPiece, Pending, RunState, StartSource } from "./state.ts";
+import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
+import type { CardOffer, EffectCtx, EffectSource, EncounterState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
+import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
@@ -24,7 +25,7 @@ import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
 import type { HubAt } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubOffers, mechCardText, mechComing, mechFellToWin, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubOffers, mechCardText, mechComing, mechFellToWin, mechRefusal, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -45,7 +46,7 @@ import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { actDef, firstEliteBy, lastFreeDay, leadInfo } from "./run/leads.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { bossCase, mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
-import { endingPanels } from "./run/rewards.ts";
+import { endingPanels, passPay } from "./run/rewards.ts";
 import { keptNames } from "./run/fence.ts";
 import type { MapView } from "./run/map.ts";
 import { actKeepsKit, dealFind } from "./run/kit.ts";
@@ -91,6 +92,12 @@ export type CardFaceView = {
    */
   readonly upgrade: { readonly from: PrintedFace; readonly to: PrintedFace } | null;
 };
+
+/**
+ * A card of a card choice. `partner`: the card that comes with it, both in one take (core `RewardOffer`), and `says`, one
+ * line on the two together where the content gives it (`FirstPartner.says`).
+ */
+export type OfferedFaceView = CardFaceView & { readonly partner?: CardFaceView; readonly says?: string };
 
 /**
  * How a card's tier reads (X4c; ask T4-tier-word): the game's word for it (a module's `tierWord`: "bluesilver"), or,
@@ -611,9 +618,10 @@ export type RewardView = {
   readonly choice:
     /**
      * `take`: the choice is an elite's take (rule 100; teeth), named by the case: "Big Sal's take". Null for any other
-     * card choice.
+     * card choice. `pass`: what passing it pays if pressed now (rewards.ts `passPay`), exactly; absent where it gains
+     * nothing.
      */
-    | { readonly choice: "card"; readonly options: readonly CardFaceView[]; readonly take: string | null }
+    | { readonly choice: "card"; readonly options: readonly OfferedFaceView[]; readonly take: string | null; readonly pass?: PassPay }
     /**
      * Rule 100 (ruling 23): an elite case's relic, one of two; rule 101: a boss's, one of three; a prize stop's on a map
      * (content `StopDoes` prize), which may be left (`leaveRelic`).
@@ -621,8 +629,13 @@ export type RewardView = {
     | { readonly choice: "eliteRelic" | "bossRelic" | "prizeRelic"; readonly options: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] };
 };
 
+/** What an action pays by passing a card on the page it was taken from: that page's own `pass`, or null for any other action. */
+export const passPaid = (before: Pick<Observation, "screen">, action: Action): PassPay | null =>
+  action.t === "skipCard" && before.screen.view === "reward" && before.screen.choice.choice === "card" ? (before.screen.choice.pass ?? null) : null;
+
 /** A card for sale at the Fence, on either shelf. */
-export type FenceCardView = { readonly card: CardFaceView; readonly price: number; readonly sold: boolean };
+/** `full`: what it would cost, where it is sold at half price. */
+export type FenceCardView = { readonly card: CardFaceView; readonly price: number; readonly full?: number; readonly sold: boolean };
 
 export type FenceView = {
   readonly view: "fence";
@@ -779,38 +792,56 @@ function upgradeOf(game: Game, def: CardDef): CardFaceView["upgrade"] {
 
 function faceViewOf(tc: TextCtx, def: CardDef, tier: number, symbols: readonly CardSymbol[], text: string = cardTextAt(tc, def, tier)): CardFaceView {
   const upgraded = tier > 0;
-  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), symbols, upgraded, tier, tierMark: tierMark(tc.game, def, tier), text, upgrade: upgradePeek(tc.game, def, tier, tc.relics ?? tc.combat?.es.run.relics) };
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), symbols, upgraded, tier, tierMark: tierMark(tc.game, def, tier), text, upgrade: upgradePeek(tc.game, def, tier, tc.relics ?? tc.combat?.es.run.relics, tc.now) };
 }
 
 /**
  * What raising the card a tier changes, as printed: the chassis's base to upgraded face; for a card a module words
  * (X4b), its words at this tier and the next, up to the game's top tier.
  */
-function upgradePeek(game: Game, def: CardDef, tier: number, held?: readonly string[]): CardFaceView["upgrade"] {
+function upgradePeek(game: Game, def: CardDef, tier: number, held?: readonly string[], now?: CardNow): CardFaceView["upgrade"] {
   if (def.type === "junk") return null;
-  const words = mechCardText(game, def, tier, held);
+  const words = mechCardText(game, def, tier, held, now);
   if (words === null) return tier > 0 ? null : upgradeOf(game, def);
   if (tier >= topTier(game)) return null;
   const cost = faceCost(game, def, tier > 0);
-  return { from: { cost, text: words }, to: { cost: faceCost(game, def, true), text: mechCardText(game, def, tier + 1, held) ?? words } };
+  return { from: { cost, text: words }, to: { cost: faceCost(game, def, true), text: mechCardText(game, def, tier + 1, held, now) ?? words } };
 }
 
 function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, tier: number, symbols: readonly CardSymbol[]): CardView {
   return { uid, ...faceViewOf(tc, def, tier, symbols) };
 }
 
-/** A deck card outside an encounter (the run's deck list). */
-function deckCardView(game: Game, run: RunState, uid: CardUid, wilds: ReadonlySet<CardSymbol>): CardView {
+/** A card on a page of the run's, not in the hand: what a count of the run's reads (rules.ts `CardNow`), with the fight under way where there is one. */
+const pageNow = (run: RunState, fight: EncSim | null = null): CardNow => ({ run, fight, inHand: null });
+
+/** A deck card outside an encounter (the run's deck list). `fight`: the fight under way, where the deck is read in one. */
+function deckCardView(game: Game, run: RunState, uid: CardUid, wilds: ReadonlySet<CardSymbol>, fight: EncSim | null = null): CardView {
   const def = defOf(game, run, uid);
   const symbols = printedSymbols(def).map((s) => (wilds.has(s) ? "wild" : s));
-  return cardViewOf({ game, combat: null, relics: run.relics }, uid, def, run.deck[uid]!.tier, symbols);
+  return cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run, fight) }, uid, def, run.deck[uid]!.tier, symbols);
 }
 
-/** An offered card (reward or Fence): no uid until it is taken. */
-function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>, relics?: readonly string[]): CardFaceView {
+/** An offered card (reward or Fence) to the run: no uid until it is taken. */
+function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>, run: RunState): CardFaceView {
   const def = cardDef(game.content, offer.card);
   const symbols = printedSymbols(def).map((s) => (wilds.has(s) ? "wild" : s));
-  return faceViewOf({ game, combat: null, ...(relics === undefined ? {} : { relics }) }, def, offer.tier, symbols);
+  return faceViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, def, offer.tier, symbols);
+}
+
+/** A card of a card choice, with the partner it comes with and the content's line on the two, if any. */
+function pairView(game: Game, offer: RewardOffer, wilds: ReadonlySet<CardSymbol>, run: RunState): OfferedFaceView {
+  const face = offerView(game, offer, wilds, run);
+  if (offer.partner === undefined) return face;
+  const says = game.content.firstChoice?.partners?.[offer.card]?.find((p) => p.card === offer.partner!.card)?.says;
+  return { ...face, partner: offerView(game, offer.partner, wilds, run), ...(says === undefined ? {} : { says }) };
+}
+
+/** The faces that taking `card` from the open card choice brings: the card's and its partner's, if it has one; none where the choice offers no such card. */
+export function facesTaken(obs: Observation, card: string): readonly CardFaceView[] {
+  const s = obs.screen;
+  const offer = s.view === "reward" && s.choice.choice === "card" ? s.choice.options.find((o) => o.card === card) : undefined;
+  return offer === undefined ? [] : cardsTaken<CardFaceView>(offer);
 }
 
 /** The card whose text a paused scry runs (the paused frame on top of the stack), or null for a relic, an enemy and the like. */
@@ -829,7 +860,7 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   const inst = es.run.deck[uid]!;
   const def = cardDef(es.game.content, inst.card);
   const symbols = effectiveSymbols(es, uid);
-  const text = (s: EncSim): string => (where === "hand" ? handCardText(s, uid) : cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier));
+  const text = (s: EncSim): string => (where === "hand" ? mechTextNow(s, uid, handCardText(s, uid)) : cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier));
   const view = { uid, ...faceViewOf({ game: es.game, combat: null, relics: es.run.relics }, def, inst.tier, symbols, text(es)) };
   if (view.upgrade === null) return view;
   // Rule 11 in an encounter: the upgrade read the way this card reads now, before and after, so the peek's struck
@@ -1361,16 +1392,17 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
     case "reward": {
       const choice = screen.queue[0];
       if (choice === undefined || choice.choice === "card") {
-        const options = choice === undefined ? [] : choice.options.map((o) => offerView(game, o, wilds, run.relics));
+        const options = choice === undefined ? [] : choice.options.map((o) => pairView(game, o, wilds, run));
         const take = choice?.take === true && run.lastEncounter !== null ? takeName(game, run.lastEncounter.case) : null;
         const opening = choice?.opening === true ? { opening: true as const } : {};
-        return { view: "reward", ...opening, choice: { choice: "card", options, take }, ...hubView(game, run, { screen: "reward", opening: choice?.opening === true }) };
+        const pass = choice === undefined ? null : passPay(game, run, choice);
+        return { view: "reward", ...opening, choice: { choice: "card", options, take, ...(pass === null ? {} : { pass }) }, ...hubView(game, run, { screen: "reward", opening: choice?.opening === true }) };
       }
       const opens = choice.choice === "prizeRelic" && choice.opening === true;
       return { view: "reward", ...(opens ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, run, { screen: "reward", opening: opens }) };
     }
     case "fence": {
-      const forSale = (c: FenceCard): FenceCardView => ({ card: offerView(game, c.offer, wilds, run.relics), price: c.price, sold: c.sold });
+      const forSale = (c: FenceCard): FenceCardView => ({ card: offerView(game, c.offer, wilds, run), price: c.price, ...(c.full === undefined ? {} : { full: c.full }), sold: c.sold });
       const second = screen.stock.secondShelf;
       return {
         view: "fence",
@@ -1388,7 +1420,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const uid = l.action.card;
         const def = defOf(game, run, uid);
         const symbols = printedSymbols(def).map((x) => (wilds.has(x) ? "wild" : x));
-        return [cardViewOf({ game, combat: null, relics: run.relics }, uid, def, run.deck[uid]!.tier + 1, symbols)];
+        return [cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, uid, def, run.deck[uid]!.tier + 1, symbols)];
       });
       return screen.back === true ? { view: "study", left: screen.left, upgrades, back: true } : { view: "study", left: screen.left, upgrades };
     }
@@ -1407,6 +1439,7 @@ export function observe(game: Game, state: GameState): Observation {
   const legal = legalActions(game, state);
   const names = endTurnNames(game, state, legal);
   const wilds = relicWilds(game, run);
+  const under = state.screen.screen === "encounter" ? encSim({ game, state, log: quietLog }) : null;
   return {
     run: {
       act: run.act,
@@ -1417,7 +1450,7 @@ export function observe(game: Game, state: GameState): Observation {
       maxHp: run.maxHp,
       gold: run.gold,
       relics: run.relics.map((r) => relicView(game, r)),
-      deck: deckCards(run).map((c) => deckCardView(game, run, c.uid, wilds)),
+      deck: deckCards(run).map((c) => deckCardView(game, run, c.uid, wilds, under)),
       flags: [...run.flags],
       flagMeanings: Object.fromEntries(Object.values(game.content.flags).map((f) => [f.id, f.meaning])),
       ...((): { readonly flagNames?: Readonly<Record<string, string>> } => {
@@ -1425,7 +1458,7 @@ export function observe(game: Game, state: GameState): Observation {
         return named.length === 0 ? {} : { flagNames: Object.fromEntries(named) };
       })(),
       ...((): { readonly carried?: readonly string[] } => {
-        const carried = carriedOf(game, run, state.screen.screen === "encounter" ? encSim({ game, state, log: quietLog }) : undefined);
+        const carried = carriedOf(game, run, under ?? undefined);
         return carried.length === 0 ? {} : { carried };
       })(),
       ...((): { readonly map?: MapView } => {

@@ -28,6 +28,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../../packages/shell/src/ui/plate/Plate.tsx";
+import { InPlay } from "../../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
@@ -37,7 +38,7 @@ import { LINE_UID, LandMark, SkateMark, Sticker, landings, lineFace, offWords, s
 import type { FightLayout, Shape } from "../shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
-import { encounterOf, faceOf, foePlate, heroPlate, intentOf, laidFoes, nameInSight, nameNeeds, placeIn, presentedHand, standing } from "../table.tsx";
+import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, nameInSight, nameNeeds, placeIn, presentedHand, saidUnder, standing } from "../table.tsx";
 import { PhoneBar } from "./bar.tsx";
 import { PhoneLine } from "./line.tsx";
 import { BAND_PAD, CARD_W_LEAST, END_W, PILE, RING, RING_ROOM, STICKER_H, WHEEL, phoneCard, phoneHandRow, phoneLayoutOf } from "./table.ts";
@@ -310,8 +311,9 @@ export function PhoneFight(props: Props) {
       })}
       {mech !== null && <PhoneLine line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} unit={0.62} />
+      {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
       {(m.said != null || spokenLines(enc.stage.line).length > 0) && (
-        <div {...(m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" })} style={{ ...at({ x: l.line.x, y: l.line.y + l.line.h + PHONE.gap, w: Math.min(box.size.w - 2 * PHONE.edge, Math.max(l.line.w, box.size.w * 0.5)), h: 1 }), display: "flex", justifyContent: "flex-start", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+        <div {...(m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" })} style={{ ...at(saidUnder({ x: l.line.x, y: l.line.y + l.line.h + PHONE.gap, w: Math.min(box.size.w - 2 * PHONE.edge, Math.max(l.line.w, box.size.w * 0.5)), h: 1 }, held.inPlay.length)), display: "flex", justifyContent: "flex-start", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}
           <Captions lines={m.said != null ? [saidLine(m.said, mech)] : spokenLines(enc.stage.line)} />
         </div>

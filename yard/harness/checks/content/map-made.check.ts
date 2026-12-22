@@ -7,7 +7,8 @@
 // - **Its own faults**: `mapFaults` finds nothing (the spacing, a fight with its case, the promises below).
 // - **Every stop reaches the last fight**, and every stop is reached: walked here, not taken from `mapFaults`.
 // - **A real choice on every route**: every route from the start to the last fight meets a fork at least once every
-//   three rows, and at least one fork whose ways on differ in kind (walked here too).
+//   three rows, and at least one fork whose ways on differ in kind (walked here too). An act of one road (core
+//   `ActDef.road`) has none to offer, and is not asked.
 // - **Every kind met**: each kind the game names stands on a map of the run (any act) in at least `map.kind-met` of
 //   runs. A kind under it is one a player plans for and seldom finds; a kind that never stands is one the rules cannot
 //   place (a weight of 0 with no row of its own, or a pool with no case).
@@ -20,7 +21,7 @@
 // A game whose run has no map passes with nothing examined: the lead board asks nothing of it.
 
 import type { Game, MapRules, MapState, MapStop } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, initialRun, kindPools, makeMap, mapFaults, minForks, seed } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, actRulesOf, initialRun, kindPools, makeMap, mapFaults, minForks, roadOf, seed } from "../../../packages/core/src/index.ts";
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
 
@@ -111,7 +112,10 @@ export function unmetRules(game: Game): string[] {
   const acts = game.content.acts.map((a) => a.act);
   for (const x of rules.scenes ?? []) {
     if (!acts.includes(x.act)) out.push(`the scene ${x.id} plays in act ${x.act}, which the game has not`);
-    else if (!Number.isInteger(x.row) || x.row < 0 || x.row > rules.rows) out.push(`the scene ${x.id} is on row ${x.row + 1}, and a run of act ${x.act} reaches rows 1 to ${rules.rows + 1}`);
+    else {
+      const { rows } = actRulesOf(game, x.act)!;
+      if (!Number.isInteger(x.row) || x.row < 0 || x.row > rows) out.push(`the scene ${x.id} is on row ${x.row + 1}, and a run of act ${x.act} reaches rows 1 to ${rows + 1}`);
+    }
   }
   const dealt = new Set<string>();
   const entered = new Set<string>();
@@ -165,7 +169,9 @@ export function mapCensus(game: Game, seeds: number): MapCensus {
       }
       const choice = leastChoice(map);
       const want = minForks(rules.rows);
-      if (choice.forks < want || choice.kindForks < 1) {
+      // An act of one road (core `ActDef.road`) offers no choice on purpose.
+      const asks = roadOf(game, act.act) === null;
+      if (asks && (choice.forks < want || choice.kindForks < 1)) {
         noChoice++;
         firstNoChoice ??= `seed ${s}, act ${act.act}: a route meets ${choice.forks} forks (fewer than ${want} is no plan) and ${choice.kindForks} between kinds`;
       }

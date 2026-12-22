@@ -26,7 +26,7 @@ import { debtBoard } from "./skin/ui.ts";
 import { BehindItem } from "./grid.tsx";
 import { GODS_SAY_INK, debtMeans, godName, owedWords } from "./offer.tsx";
 import type { Gods as GodsView, Kind, RunBarProps } from "./shape.tsx";
-import { ART, CONTROL, FIG, KINDS, TERM, VALUE, godGlyph, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
+import { ART, CONTROL, FIG, KINDS, TERM, VALUE, godGlyph, kindGlyph, mechOf, pageObs } from "./shape.tsx";
 import { KIND_FOR } from "./line.tsx";
 
 /** The bar's height on a page, in design px. */
@@ -57,25 +57,8 @@ export function useTermTip(term: string, words: TipWords): TipProps & { readonly
 
 // ---- the act, its place and the spot ------------------------------------------------------------------------------------
 
-/**
- * An act's place, by name: the pack's act (content `ActDef.name`: Holy Ground, No Man's Land, The Deep End), else the
- * story's card for the act (its seams' `act-card`: "Act Four: Private Collection"), since core deals no fourth act yet.
- */
-export function actPlace(act: number): string | null {
-  const dealt = game.content.acts.find((a) => a.act === act)?.name;
-  if (dealt !== undefined) return dealt;
-  const card = story.seams?.flatMap((s) => s.steps).find((x) => x.kind === "act-card" && (x as { readonly words?: string }).words?.startsWith(`Act ${ACT_WORD[act] ?? act}:`)) as { readonly words?: string } | undefined;
-  return card?.words?.split(": ")[1] ?? null;
-}
-const ACT_WORD: Readonly<Record<number, string>> = { 1: "One", 2: "Two", 3: "Three", 4: "Four" };
-
-/**
- * The act the bar names: the run's, but the Last Park's fight is Act 4's, which core deals on Act 3's map (no fourth act
- * yet, ask T2-fourth-act): its bar said "ACT 3 The Deep End" over the park (T7 r5 integrator, from the frames unit).
- */
-export function actShown(o: Observation): number {
-  return o.screen.view === "encounter" && placeOfFight(o.run.act, String(o.screen.case.id)) === "last-park" ? 4 : o.run.act;
-}
+/** An act's place, by name: the pack's act (content `ActDef.name`: Holy Ground, No Man's Land, The Deep End, Private Collection). */
+export const actPlace = (act: number): string | null => game.content.acts.find((a) => a.act === act)?.name ?? null;
 
 /**
  * The spot she stands at now and the kinds it helps, from the pack's own spot data (LN616, LN638): a fight's (its line's
@@ -150,7 +133,7 @@ export function RunBar(props: RunBarProps & { readonly map?: boolean }) {
       style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, boxSizing: "border-box" }}
       left={
         <>
-          <ActPlace act={actShown(o)} />
+          <ActPlace act={o.run.act} />
           {spot !== null && <SpotKinds name={spot.name} kinds={spot.kinds} />}
           {/* Each titled by its term's name and its count, so a click opens the term's page (the shell's tip reads the
               term a title names, its count left off: LN496; T7 r5 p1, looker-rules 1: health and coin opened nothing). */}

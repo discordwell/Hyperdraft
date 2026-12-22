@@ -1,12 +1,13 @@
 // Closing a case and its rewards (rules 96, 100-102, 123-125). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PlayableCardDef, RelicRarity, StopDoes } from "../content.ts";
+import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PassPay, PlayableCardDef, RelicRarity, StopDoes } from "../content.ts";
 import { goldRange } from "../content.ts";
-import type { RelicId } from "../ids.ts";
+import type { CardId, RelicId } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
-import type { CardOffer, GameState, RewardChoice, RewardRoll, RunState } from "../state.ts";
+import type { CardOffer, GameState, RewardChoice, RewardOffer, RewardRoll, RunState } from "../state.ts";
+import { cardsTaken } from "../state.ts";
 import type { EncounterKey, RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow, rollIndex } from "../rng.ts";
@@ -87,7 +88,7 @@ export function offerTier(game: Game, run: RunState, rarity: RewardRarity, roll:
   const eco = game.content.economy;
   const byAct = actTier(game, run, roll);
   if (byAct !== null) return byAct;
-  const chance = rarity === "rare" ? 0 : eco.upgradedOfferByAct[run.act - 1]!;
+  const chance = rarity === "rare" ? 0 : eco.upgradedOfferByAct[Math.min(run.act, 3) - 1]!;
   return foundTier(game) + (chance > 0 && roll() < chance ? 1 : 0);
 }
 
@@ -279,9 +280,9 @@ function fireCaseClosed(es: EncSim, heals: boolean): void {
  * is still on screen: the case's onClose effect; heal; caseClosed triggers
  * (V27); gold; an elite's relic;
  * bonus grants from `reward` operations; run.closed; then the reward screen
- * with the card choice (and, after an Act 1 or 2 boss, rule 101's boss relic
- * choice and rare card choice, by act number), each choice rolled as it comes
- * up. After an Act 1 or 2 boss's last choice the act ends (rule 186, in
+ * with the card choice (and, after the boss of any act but the last, rule 101's
+ * boss relic choice and rare card choice), each choice rolled as it comes
+ * up. After such a boss's last choice the act ends (rule 186, in
  * days.endDay, where the heal between acts is). The last act's boss wins the
  * run at once and pays nothing (rule 102).
  */
@@ -289,9 +290,8 @@ export function closeCase(es: EncSim): void {
   const { game, run, enc } = es;
   const def = caseDef(game.content, enc.caseId);
   const soured = enc.soured;
-  // Rule 101 names the Act 1 and Act 2 bosses, whatever act the content ends
-  // on: content that stops at Act 1 still pays them, then wins (rule 102).
-  const bossWithExtras = def.tier === "boss" && run.act !== 3;
+  // Rule 101: a boss pays a boss relic too. The last act's never comes to it: it wins the run and pays nothing (rule 102).
+  const bossWithExtras = def.tier === "boss";
   es.log.open("reward", def.name);
   runCloseEffect(es, def.onClose);
   if (def.told !== undefined) es.log.emit({ e: "told", case: def.id, says: def.told });
@@ -335,7 +335,7 @@ export function closeCase(es: EncSim): void {
   // Rules 96, 100 (ruling 23, 2026-12-04: "An elite's relic is a choice of two"): the relic before the card, drawn on the
   // stream rule 100 drew one from, so the first option is the relic it drew.
   if (def.tier === "elite") choices.push({ choice: "eliteRelic", key: rngKeys.relic(enc.key) });
-  // Rule 101: the boss relic; the heal after an Act 1 or 2 boss is rule 186's, between the acts (days.endDay).
+  // Rule 101: the boss relic; the heal after a boss is rule 186's, between the acts (days.endDay).
   if (bossWithExtras) choices.push({ choice: "bossRelic", key: rngKeys.bossRelics(run.act) });
   if (!soured && !joined) choices.push({ choice: "card", key: rngKeys.offer(enc.key), tier: def.tier });
   choices.push(...bonus);
@@ -370,12 +370,24 @@ function openingChoice(game: Game, run: RunState, of: "cards" | "relics"): Rewar
     const listed = rs?.cards ?? [];
     for (const c of listed) if (game.content.cards[c] === undefined) throw new Error(`firstChoice offers ${c}, which is not a card of the content`);
     const cards = rs?.draw === undefined ? listed : drawnOf(run, listed, rs.draw, rngKeys.firstChoice());
-    return { choice: "card", options: cards.map((card) => ({ card, tier: foundTier(game) })), opening: true };
+    const tier = foundTier(game);
+    const options = cards.map((card): RewardOffer => {
+      const partner = partnerOf(game, run, card);
+      return partner === null ? { card, tier } : { card, tier, partner: { card: partner, tier } };
+    });
+    return { choice: "card", options, opening: true };
   }
   const relics = rs?.relics ?? [];
   for (const r of relics) if (game.content.relics[r] === undefined) throw new Error(`firstChoice offers ${r}, which is not a relic of the content`);
   const held = relics.filter((r) => !run.relics.includes(r));
   return { choice: "prizeRelic", options: rs?.drawRelics === undefined ? held : drawnOf(run, held, rs.drawRelics, rngKeys.firstChoiceRelics()), opening: true };
+}
+
+/** The partner a card of the first choice comes with (content `FirstChoice.partners`), drawn on the card's own stream, or null where it names none. */
+function partnerOf(game: Game, run: RunState, card: CardId): CardId | null {
+  const partners = game.content.firstChoice?.partners?.[card] ?? [];
+  for (const p of partners) if (game.content.cards[p.card] === undefined) throw new Error(`firstChoice offers ${p.card} with ${card}, which is not a card of the content`);
+  return drawFrom(run.seed, rngKeys.firstChoicePartner(card), 0, partners, (p) => p.card)?.card ?? null;
 }
 
 /** `n` of `listed` by the run's key on `stream`, each the lowest item roll of what is left (rule 129), in their listed order. */
@@ -508,6 +520,18 @@ function mayLeave(game: Game, choice: RewardChoice["choice"]): boolean {
   return choice === "prizeRelic" || (choice !== "card" && game.content.leaveRelics === "any");
 }
 
+/**
+ * What passing `choice` pays as the run stands (content `Economy.passPays`): the health she gains now, none when whole,
+ * and the money. The page reads it before the press and the press pays it, so the two are one number. Null where a pass
+ * gains nothing: a game that pays none, a relic choice, the run's own first choice.
+ */
+export function passPay(game: Game, run: RunState, choice: RewardChoice): PassPay | null {
+  const pays = game.content.economy.passPays;
+  if (pays === undefined || choice.choice !== "card" || choice.opening === true) return null;
+  const pay = { health: Math.min(pays.health, run.maxHp - run.hp), gold: pays.gold };
+  return pay.health > 0 || pay.gold > 0 ? pay : null;
+}
+
 /** Answers the open choice and opens the next; when none is left, follow-ups join (leads.addFollowUps) and the day ends, the act moves on, or the run is won. */
 export function rewardAction(sim: Sim, action: Action): void {
   const screen = sim.state.screen;
@@ -519,12 +543,20 @@ export function rewardAction(sim: Sim, action: Action): void {
   if (head.choice === "card" && action.t === "takeCard") {
     const offer = head.options.find((o) => o.card === action.card);
     if (offer === undefined) throw new Error(`card ${action.card} is not offered`);
-    const uid = createCard(sim.state.run, offer.card, offer.tier, "run", gainPlace(sim.state, screen.later.length));
-    sim.log.emit({ e: "cardGained", card: uid, def: offer.card, tier: offer.tier, lifetime: "run" });
+    for (const got of cardsTaken<CardOffer>(offer)) {
+      const uid = createCard(sim.state.run, got.card, got.tier, "run", gainPlace(sim.state, screen.later.length));
+      sim.log.emit({ e: "cardGained", card: uid, def: got.card, tier: got.tier, lifetime: "run" });
+    }
   } else if (head.choice !== "card" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);
     giveRelic(sim, action.relic);
-  } else if (!(head.choice === "card" && action.t === "skipCard") && !(mayLeave(sim.game, head.choice) && action.t === "leaveRelic")) {
+  } else if (head.choice === "card" && action.t === "skipCard") {
+    const pay = passPay(sim.game, sim.state.run, head);
+    if (pay !== null) {
+      healRun(sim, pay.health);
+      if (pay.gold > 0) gainGold(sim, pay.gold);
+    }
+  } else if (!(mayLeave(sim.game, head.choice) && action.t === "leaveRelic")) {
     throw new Error(`${action.t} does not answer a ${head.choice} choice`);
   }
   screen.queue.shift();

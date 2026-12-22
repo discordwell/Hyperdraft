@@ -130,7 +130,7 @@ function screenStretch(s: Screen): Stretch {
 }
 
 /** Where a row the walk does not meet stands: at the end of its stretch of the run (the census's phase). */
-function phaseStretch(phase: number, act: 1 | 2 | 3 | null): Stretch {
+function phaseStretch(phase: number, act: 1 | 2 | 3 | 4 | null): Stretch {
   switch (phase) {
     case PHASE.before:
       return BEFORE;
@@ -220,7 +220,7 @@ type Placed = {
 type Entry = {
   readonly key: string;
   readonly kind: Kind;
-  readonly act: 1 | 2 | 3 | null;
+  readonly act: 1 | 2 | 3 | 4 | null;
   readonly status: Status;
   readonly words: number;
   readonly stretch: string;

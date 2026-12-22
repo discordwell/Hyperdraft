@@ -7,13 +7,13 @@
 // `engine.promise-examples` reads `promises` (promise N is `PROMISES[N - 1]`; a test names each by its number).
 //
 // Counts are what the plan promises and the probe pack's sizes (11.7; content/keys.ts), which test/plan.test.ts holds
-// equal to the pack. The plan's fourth act is counted; the content holds three until ask T2-fourth-act gives core a
-// fourth, and the Last Park is built and fought in tests meanwhile. No number of a target in `yard/harness/targets.ts`
+// equal to the pack. No number of a target in `yard/harness/targets.ts`
 // is copied here.
 
 import type { Plan } from "../../../harness/checks/types.ts";
 import { CARD_KEYS, FIGHT_KEYS, FOE_KEYS, PART_KEYS } from "../content/keys.ts";
-import { SCALE_COUNTS, type ReaderCount } from "../mechanics/types.ts";
+import { POOL } from "../mechanics/line/cards.ts";
+import { SCALES_SAID } from "../mechanics/line/scales.ts";
 import { story } from "./story.ts";
 
 /**
@@ -54,7 +54,7 @@ export const PROMISES = [
   "A spot gives its kinds' bonuses: spin's step a third and two thirds past the 720; 3 Block for each grind symbol played; each flip saves one more; each Grip takes 1 off the closing-in hit. The Ultimate bonus: the second trick of a kind in a turn puts one more symbol of it.",
   "Velvet's health stops at 1. The hit that takes her down carries nothing through her.",
   "Hit at 1, the Receiver comes out at full health in the same fight.",
-  "Skate with her is listed only while the line holds the 8x4 and Scuff would hold eight blessings free and clear after this landing's feats: in the session arm in place of the landing that would put Velvet to 1, in the codex arm while Velvet stands at 1. Choosing it wins the fight with the secret ending.",
+  "Skate with her is listed only while Velvet stands at 1, with the 8x4 landed in this fight or in the line now, and eight blessings free and clear once that line's feats are read. Choosing it wins the fight with the secret ending.",
   "The run's first selection is three parts drawn at random, of which she takes one, with the gods' first offer beside them.",
   "A fight's coin is drawn from a range, more for a hard fight and more again for a boss.",
   "The shop sells seven cards, two of them sold only there, three parts and one removal she can back out of.",
@@ -80,36 +80,18 @@ export const PROMISES = [
   "Every kind decays, flips too; each flip held saves one kind and stays; the closing-in hit passes Block; Grip lasts until she lands; played tricks stay out of the deck until she lands.",
 ] as const;
 
-/**
- * What each count the line's `scales` names is called on a card (11.6; `mechanic.scales-said`): the words a reader's text
- * says it grows with, at every tier, and that no other card's text says. The keys are `scales`'s own words
- * (types.ts `SCALE_COUNTS`); unit `line-words` words every reader to these.
- */
-const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[ReaderCount], string | RegExp>> = {
-  [SCALE_COUNTS.otherSpins]: "for each other spin on the bar",
-  [SCALE_COUNTS.otherGrinds]: "for each other grind on the bar",
-  [SCALE_COUNTS.otherFlips]: "for each other flip on the bar",
-  [SCALE_COUNTS.handsWithGrip]: "for each other Hands on the bar you hold a Grip for",
-  [SCALE_COUNTS.kinds]: "for each kind on the bar",
-  [SCALE_COUNTS.paidRides]: "for each ride you already paid for on this line",
-  [SCALE_COUNTS.grindBlock]: /\bthe Block of your grind tricks\b/i,
-  // The session arm counts blessings awake (11.6).
-  [SCALE_COUNTS.blessings]: /\bfor each blessing (?:you hold|awake)\b/i,
-  [SCALE_COUNTS.debtsLetGo]: "for each debt let go this run",
-};
-
 export const plan: Plan = {
   source: "yard/games/only-skating/bible/plan.ts",
   counts: {
-    // LN613: four acts; the content builds three until ask T2-fourth-act (11.7).
+    // LN613: four acts.
     acts: 4,
     // The recurring cast and the bosses, as the story (bible/story.ts) names them.
     people: story.cast.length,
     bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
     archetypes: 6,
     routes: 6,
-    // 11.7: Carve, Dig In, Darkslide, Hold Tight, Late Grab, Showboat, Long Way Round, Lean On It, Owe It, Pay Them Back.
-    scalers: 10,
+    // Every card that counts something, read off the pool.
+    scalers: Object.values(POOL).filter((c) => c.reader !== undefined || (c.fx ?? []).flat().some((x) => x.do.some((d) => d.per !== undefined))).length,
     growth: 5,
     promises: PROMISES.length,
     // 11.3: bargain (bible/forks.json); T5 r7 closed god-tricks on `lead` and spin-on on `tricks`, and the signature line is gone.

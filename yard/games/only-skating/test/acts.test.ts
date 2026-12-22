@@ -247,7 +247,7 @@ describe("the gods' Bailiffs (2.8; content/gods.ts)", () => {
   it("stands three gods' Bailiffs in *The Bailiffs* (a3-early), and a debt's own in any act", () => {
     // The Carver's waits until the debt sizes a placed Bailiff by his own god (content/act3.ts header).
     expect(PACK.cases[fight("a3-early")]!.enemies.map((e) => e.enemy)).toEqual((["grind", "hands", "flip"] as const).map((k) => foe(BAILIFF_OF[k])));
-    for (const d of defs) expect(d.acts).toEqual([1, 2, 3]);
+    for (const d of defs) expect(d.acts).toEqual([1, 2, 3, 4]);
   });
 });
 

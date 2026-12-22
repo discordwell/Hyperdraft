@@ -11,7 +11,7 @@ import type { Action } from "./actions.ts";
 import type { CardDef, CardFace, RelicDef } from "./content.ts";
 import type { Amount } from "./ops.ts";
 import type { CardId, CardUid, EnemyUid, RelicId } from "./ids.ts";
-import type { EncSim, EventLog, Game, Sim } from "./rules.ts";
+import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { EffectSource, EncounterState, RunState } from "./state.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
@@ -23,6 +23,9 @@ export type Json = null | boolean | number | string | readonly Json[] | { readon
 export type MechanicId = string;
 
 export type MechanicRole = "defining" | "risk";
+
+/** A counted amount as it stands: `n`, said right after the words `after` of the card's text. */
+export type AmountNow = { readonly n: number; readonly after: string };
 
 /**
  * What a module's public event is about, each part where the module knows it (HG; ask T7-mech-about): the card that did
@@ -164,6 +167,12 @@ export type HubActs<R extends Json = Json> = {
    * them. Absent: the module lists only what is to be taken, and the first listed is taken (delve's forge).
    */
   readonly leave?: { readonly worth?: (game: Game, payload: string) => number };
+  /**
+   * Whether an act is a gift with a catch: it gives the run something good and takes health, or may take it, or leaves
+   * the run something that hurts it. Said from what the act does in the module's own data, never by its id (the sim's
+   * bold player takes every one: sim habits.ts). Absent: the module lists none.
+   */
+  readonly trap?: (game: Game, payload: string) => boolean;
 };
 
 /**
@@ -262,10 +271,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly costLess?: (es: EncSim, s: S, card: CardUid, face: CardFace) => number;
   /**
-   * The amount a card's number reads now, where it reads one of the module's counts (ask beast T5-card-now: "(15 now)"
-   * in the hand and the text game), or null where it reads none. Read without changing the state. Absent: none.
+   * What a hand card's counted words come to now, where it counts one of the module's things (ask beast T5-card-now:
+   * "(15 now)" in the hand and the text game), and the words of its text it stands `after`; null where it counts none.
+   * Read without changing the state. Absent: none.
    */
-  readonly amountNow?: (es: EncSim, s: S, card: CardUid) => number | null;
+  readonly amountNow?: (es: EncSim, s: S, card: CardUid) => AmountNow | null;
   /**
    * What a relic this module reads by its id is worth to a run, in the leaf's unit (one point of the hero's health) a
    * fight, as the run policy weighs a relic's passives (ask beast T5-relic-value: every trophy the cage reads by its id
@@ -393,9 +403,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /**
    * The words of a card this module fires, at a tier (X4b), or null for a card it leaves to the chassis (whose text is
    * read from the face's operations). The one place a game words such a card: the observation's every face (hand, deck,
-   * reward, the Fence, Study), the text game, the wiki's card page and the client's card read it.
+   * reward, the Fence, Study), the text game, the wiki's card page and the client's card read it. `now`: the run and the
+   * fight the card is read in, so a card that counts something can say its number (rules.ts `CardNow`).
    */
-  readonly cardText?: (game: Game, card: CardDef, tier: number, held?: readonly string[]) => string | null;
+  readonly cardText?: (game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow) => string | null;
   /**
    * The words of a relic this module reads by its id, from its data (RelicDef.mech; ask delve A3-relic-words), or null
    * for a relic it leaves to the chassis. Every screen that words a relic reads them in place of its passives' words.
@@ -715,6 +726,18 @@ export function mechCostLess(es: EncSim, card: CardUid, face: CardFace): number 
   return n;
 }
 
+/** A hand card's words with what each module's count in them comes to now (`amountNow`): "for each spin on the bar (9 now)". */
+export function mechTextNow(es: EncSim, card: CardUid, text: string): string {
+  let out = text;
+  for (const m of modulesOf(es.game)) {
+    const now = m.amountNow;
+    const said = now === undefined ? null : guarded(es, m, "amountNow", () => now(es, mechState(es, m), card));
+    const at = said === null ? -1 : out.indexOf(said.after);
+    if (said !== null && at >= 0) out = `${out.slice(0, at + said.after.length)} (${said.n} now)${out.slice(at + said.after.length)}`;
+  }
+  return out;
+}
+
 /** Why a module refuses this play, or null. */
 export function mechRefusal(es: EncSim, card: CardUid, face: CardFace): string | null {
   for (const m of modulesOf(es.game)) {
@@ -894,11 +917,12 @@ export function mechHitWords(game: Game, flags: readonly string[] | undefined, a
 /**
  * A card's words at a tier from the first module that words it (X4b), or null: the chassis renders it from its face.
  * `held`: the relics the run holds, where the words are read for a run (a relic may change what a card does: delve's
- * Keld's Stamp, Mason's Plumb, Dovetail Gauge; the A3 r2 referee's F8); absent, the card as printed.
+ * Keld's Stamp, Mason's Plumb, Dovetail Gauge; the A3 r2 referee's F8); absent, the card as printed. `now`: where the
+ * card is read, for a number a count makes (rules.ts `CardNow`); absent, a count prints as its rule.
  */
-export function mechCardText(game: Game, card: CardDef, tier: number, held?: readonly string[]): string | null {
+export function mechCardText(game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow): string | null {
   const { defining, risk } = game.rules.mechanics;
-  return defining.cardText?.(game, card, tier, held) ?? risk?.cardText?.(game, card, tier, held) ?? null;
+  return defining.cardText?.(game, card, tier, held, now) ?? risk?.cardText?.(game, card, tier, held, now) ?? null;
 }
 
 /** A relic's words from the module that reads it (Mechanic.relicText), the defining module's first, or null. */

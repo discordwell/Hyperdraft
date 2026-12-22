@@ -1,6 +1,6 @@
 // The probe pack (content/index.ts; T4 unit pack, round 4): the game's own content in place of the scaffold's, at
-// section 2.11's run and 6.3's pool; nothing in it counts down (promise 38); the Last Park built and dealt by no act
-// until core has a fourth (ask T2-fourth-act); the seams onto each act's page; and whole runs through the text game's
+// section 2.11's run and 6.3's pool; nothing in it counts down (promise 38); the Last Park dealt as Act 4's boss;
+// the seams onto each act's page; and whole runs through the text game's
 // own path, the screen as text, the actions by number as a person types them, until the run is over, on both
 // difficulties.
 
@@ -123,7 +123,7 @@ describe("the probe pack", () => {
     expect([e.restHeal, e.studyUpgrades, e.healAfterCase]).toEqual([3000, 1, { regular: 0, hard: 0 }]);
   });
 
-  it("opens on three parts of the pack's own drawn at random, one taken (LN545), on the zine's page of each of its three acts", () => {
+  it("opens on three parts of the pack's own drawn at random, one taken (LN545), on the zine's page", () => {
     expect(c.firstChoice).toEqual({ at: "firstFight", relics: FIRST_PARTS, drawRelics: 3 });
     expect(FIRST_PARTS.length).toBeGreaterThan(3);
     for (const r of FIRST_PARTS) expect(c.relics[r]?.rarity).not.toBe("boss");
@@ -132,6 +132,7 @@ describe("the probe pack", () => {
       [1, "Holy Ground"],
       [2, "No Man's Land"],
       [3, "The Deep End"],
+      [4, "Private Collection"],
     ]);
     expect(c.oneWay).toBe("on");
   });
@@ -155,15 +156,11 @@ describe("the probe pack", () => {
     expect([...gods].sort()).toEqual([...KINDS].sort());
   });
 
-  // LN613, LN634: Act 4 is built as rules and a case; core's acts are three (ask T2-fourth-act), so no act deals it.
-  it("holds the Last Park's case, fought in tests, and deals it from no act until core has a fourth (ask T2-fourth-act)", () => {
+  it("deals the Last Park as Act 4's boss alone, and from no other act (LN613)", () => {
     const park = fight("a4-park");
     expect(c.cases[park]?.tier).toBe("boss");
-    for (const a of c.acts) {
-      expect(a.coldOpens, `act ${a.act}`).not.toContain(park);
-      expect(a.boss.fallback, `act ${a.act}`).not.toBe(park);
-      for (const [, pool] of kindPools(game, a.act, MAP)) expect(pool, `act ${a.act}`).not.toContain(park);
-    }
+    expect(c.acts.filter((a) => a.boss.fallback === park || a.coldOpens.includes(park)).map((a) => a.act)).toEqual([4]);
+    for (const a of c.acts) for (const [, pool] of kindPools(game, a.act, MAP)) expect(pool, `act ${a.act}`).not.toContain(park);
     expect(FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === 4)).toEqual(["a4-park"]);
   });
 

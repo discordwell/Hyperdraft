@@ -1,13 +1,12 @@
 // The probe pack (stage T4, round 4; docs/yard/only-skating/mechanic/synthesis.md 2.11, 6.3, 8 and 11, as the T4
 // architect's plan builds it): section 6.3's 58 cards and 14 board parts, the Oathless's Sign Here and a junk card of
-// its own, the three acts of the story's page with their foes, the four gods' Bailiffs, the Last Park built and fought
-// in tests until core has a fourth act (ask T2-fourth-act), the zine's page each act is travelled on, the run around the
-// fights of 2.11, and the two modules, `line` (defining) and `debt` (risk). Every number of a card, a foe or a rule is a
+// its own, the story's four acts with their foes (the fourth a Rest and the Last Park), the four gods' Bailiffs, the
+// zine's page the first three acts are travelled on, the run around the fights of 2.11, and the two modules, `line` (defining) and `debt` (risk). Every number of a card, a foe or a rule is a
 // draft's; T5 levels each act on the reference player.
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
-import type { CardDef, Content, Economy, Game, JunkCardDef, Mechanic, StatusTable, Words } from "../../../packages/core/src/index.ts";
+import type { ActDef, CardDef, Content, Economy, Game, JunkCardDef, Mechanic, StatusTable, Words } from "../../../packages/core/src/index.ts";
 import { cardId, indexById } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { DUES_STATUS, SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
@@ -26,7 +25,7 @@ import { INTRO } from "./intro.ts";
 import type { CardKey } from "./keys.ts";
 import { STARTER, card } from "./keys.ts";
 import { MAP, PEOPLE, SEAM_HEAL, SEAM_SCENES } from "./map.ts";
-import { park } from "./park.ts";
+import { act4 } from "./park.ts";
 import { RELICS } from "./parts.ts";
 
 /** The content's name. */
@@ -52,27 +51,11 @@ export const SHOP_ONLY: readonly CardKey[] = ["owe_it", "pay_them_back", "long_w
 /** The 58 cards (the shop's own marked), Sign Here (dealt in the Oathless's fight alone, at rarity "special", so no reward or shop deals it; the debt's), and the junk. */
 const CARDS: readonly CardDef[] = [...CARD_DEFS.map((d) => (SHOP_ONLY.map(card).includes(d.id) ? { ...d, shopOnly: true as const } : d)), SIGN_HERE_DEF, PEBBLE];
 
-/** The three acts the map deals (content/act1.ts to act3.ts): each act's foes, fights, leads and act. */
-const ACTS = [act1(), act2(), act3()] as const;
+/** The run's four acts (content/act1.ts to act3.ts, and park.ts): each act's foes, fights, leads and act. */
+const ACTS = [act1(), act2(), act3(), act4()] as const;
 
-/**
- * The Last Park (content/park.ts): Velvet, the rails' Bailiffs, the Receiver and its case. Its case is in the content so
- * a test fights it; no act deals it until ask T2-fourth-act gives core a fourth act (the plan counts four).
- */
-const PARK = park();
-
-/**
- * An act with the cutscenes the story's seams play at its ends (content/map.ts `SEAM_SCENES`; B5.14-seam-shown). Core's
- * last act plays its `ending`, never a closing (rule 186), so until core holds a fourth act (ask T2-fourth-act) Act 3's
- * closing is the run's ending (LN634; ask T7-act3-ending, T5 r7 finding 16: a won run ended on "The run is won.").
- */
-const LAST_ACT = 3;
-const withSeams = (a: (typeof ACTS)[number]["act"]) => {
-  const seams = SEAM_SCENES[a.act] ?? {};
-  if (a.act !== LAST_ACT || seams.closing === undefined) return { ...a, ...seams };
-  const { closing, ...rest } = seams;
-  return { ...a, ...rest, ending: closing };
-};
+/** An act with the cutscenes the story's seams play at its ends (content/map.ts `SEAM_SCENES`; B5.14-seam-shown). */
+const withSeams = (a: ActDef): ActDef => ({ ...a, ...SEAM_SCENES[a.act] });
 
 /** The board parts the run's first selection draws three of (LN545): every part but a boss's. */
 export const FIRST_PARTS = RELICS.filter((r) => r.rarity !== "boss").map((r) => r.id);
@@ -100,13 +83,16 @@ const economy: Economy = {
   // (2.11): each tier's middle and how far it strays each way (core `goldRange`).
   gold: { normal: 15, elite: 30, boss: 100 },
   goldSpread: { normal: 5, elite: 5, boss: 5 },
+  // Passing a card pays a little of each (the owner, 2026-12-22, BRIEF 5.95): a third of a fight's coin.
+  passPays: { health: 2, gold: 5 },
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   // 75, and 25 more each time (2.11).
   removal: { base: 75, step: 25 },
-  // LN538 (2026-12-19): seven cards at a hard fight's odds, five a fight could offer and two sold only at the shop
-  // (`SHOP_ONLY`), and three parts; no card at half price (2.11).
-  fence: { cards: 7, relics: 3, halfPrice: 0, shopOnly: 2, odds: "elite" },
+  // LN538 (2026-12-19): the cart holds more than a fight's three, and other things: ten cards at a hard fight's odds, five
+  // a fight could offer, three that Wheels has fixed already and two sold only here (`SHOP_ONLY`), one of the ten at half
+  // price, and three parts. It stays open until she leaves it.
+  fence: { cards: 10, relics: 3, halfPrice: 1, shopOnly: 2, fixed: 3, fixedMarkup: 5000, odds: "elite", stays: "open" },
   // 2.11: a fight's three cards at common 60, uncommon 37 and rare 3 in a hundred; a hard fight's at 50, 40 and 10.
   offerOdds: { normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } },
   rarePity: { start: 0, perCommon: 0 },
@@ -165,13 +151,13 @@ const content: Content = {
   tuning,
   cards: indexById(CARDS),
   relics: indexById(RELICS),
-  enemies: indexById([...ACTS.flatMap((a) => a.foes), ...bailiffDefs(), ...PARK.foes]),
-  cases: indexById([...ACTS.flatMap((a) => a.fights), ...PARK.fights]),
+  enemies: indexById([...ACTS.flatMap((a) => a.foes), ...bailiffDefs()]),
+  cases: indexById(ACTS.flatMap((a) => a.fights)),
   // Those who speak in the map's scenes (content/map.ts).
   people: indexById(PEOPLE),
   leads: indexById(ACTS.flatMap((a) => a.leads)),
   flags: {},
-  acts: [withSeams(ACTS[0].act), withSeams(ACTS[1].act), withSeams(ACTS[2].act)],
+  acts: [withSeams(ACTS[0].act), ...ACTS.slice(1).map((a) => withSeams(a.act))],
   starterDeck: STARTER.map(card),
   hardJunk: PEBBLE.id,
   // The zine's page (content/map.ts).

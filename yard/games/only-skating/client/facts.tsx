@@ -282,10 +282,10 @@ let lastFight = { case: "", turns: 0 };
 function fightOut(s: S, turns: number, tough = false): S {
   lastFight = { case: s.screen.screen === "encounter" ? String(s.screen.enc.caseId) : "", turns: 0 };
   for (let i = 0; i < turns && inFight(s); i++) {
-    s = turn(tough ? withHealth(s, TOUGH) : s);
+    s = turn(!tough ? s : i < WALK_TIRES ? withHealth(s, TOUGH) : worn(withHealth(s, TOUGH)));
     lastFight = { ...lastFight, turns: i + 1 };
   }
-  if (inFight(s)) throw new Missed(`the fight still stands after ${turns} turns`);
+  if (inFight(s)) throw new Missed(`${lastFight.case} still stands after ${turns} turns: ${encOf(s)?.enemies.map((e) => `${e.enemy} ${e.hp}`).join(", ")}, the hero at ${s.run.hp}`);
   return s;
 }
 
@@ -293,6 +293,17 @@ function fightOut(s: S, turns: number, tough = false): S {
 type Health = { readonly hp: number; readonly maxHp: number };
 const withHealth = (s: S, h: Health): S => ({ ...s, run: { ...s.run, ...h } });
 const TOUGH: Health = { hp: 999, maxHp: 999 };
+/**
+ * Turns a walk fights before its foes are worn to 1 health: `turn` is no player, a swarm that calls more outlasts its
+ * starter deck, and the park's Bailiffs, whose hook doubles each turn, are past any health by their ninth.
+ */
+const WALK_TIRES = 8;
+/** A fight's foes at 1 health, for a walk that has gone on too long. */
+function worn(s: S): S {
+  const out = structuredClone(s);
+  if (out.screen.screen === "encounter") for (const e of out.screen.enc.enemies) if (e.hp > 1) e.hp = 1;
+  return out;
+}
 /**
  * A frame of a walk fought tough, drawn with a run's own health: the most a run starts with. Regression (T7 r5, the
  * verifier's finding 10): the feat at the boss was drawn at 999 of 999, which no run ever holds, on the composed boss
@@ -902,13 +913,12 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("hard-captain", play(at("a1_orders", { deck: [...three, "ollie", "brace"] }), ...three), [composeTag("hard")]);
   });
 
-  // The Last Park (LN613, LN614, LN620, LN621; synthesis 2.10), entered on the park's case, since core deals no fourth act
-  // (ask T2-fourth-act). She holds the run's eight blessings, as many of each god as the run allows, the last still owed,
+  // The Last Park (LN613, LN614, LN620, LN621; synthesis 2.10), entered on the park's case. She holds the run's eight blessings, as many of each god as the run allows, the last still owed,
   // so its Bailiff stands beside Velvet and the rails' two. The line is built to the 8x4 in one turn, a hand at a time:
   // each hand planted from the deck's tricks of the kinds the bar holds fewest of, and the turn's Energy given again, as
-  // the game's own tests plant a line (test/velvet.test.ts). Skate with her is then listed beside the kicktail
-  // (`compose:last`; promise 32), and taken it is the secret ending. Landed on Velvet instead, she hangs at 1; hit again,
-  // the Receiver stands up out of her.
+  // the game's own tests plant a line (test/velvet.test.ts). Landed on Velvet, she hangs at 1, and Skate with her is
+  // listed beside the kicktail (`compose:last`; promise 32); taken it is the secret ending. Hit again instead, the Receiver
+  // stands up out of her.
   moment("the Last Park", () => {
     const g = gameForRun(game, variant === null ? {} : { tuning: variant });
     const perRun = debtTuning(g).perRun;
@@ -925,8 +935,8 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       return key === undefined ? null : (lineData(key)?.kind ?? null);
     };
     const used = new Set<number>();
-    const skateOf = (x: S) => keyOf(x, (k) => readEnd(k)?.t === "skate");
-    for (let hand = 0; hand < 16 && skateOf(s) === null; hand++) {
+    const doubled = (x: S): boolean => KINDS.every((k) => mechIn(x).line.bar[k] >= 8);
+    for (let hand = 0; hand < 16 && !doubled(s); hand++) {
       const bar = mechIn(s).line.bar;
       const fewest = [...KINDS].sort((a, b) => bar[a] - bar[b]);
       const free = (Object.values(s.run.deck) as unknown as readonly { readonly uid: number }[]).map((c) => c.uid).filter((u) => !used.has(u));
@@ -940,12 +950,15 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         if (!inFight(s)) throw new Missed("the park's fight ended while the line was built");
       }
     }
-    if (skateOf(s) === null) throw new Missed(`sixteen hands never listed Skate with her (the bar at ${KINDS.map((k) => `${mechIn(s).line.bar[k]} ${k}`).join(", ")})`);
-    // The turn as the screen is composed: a last hand of the deck's tricks not in the line, and the turn's Energy.
-    const rest = (Object.values(s.run.deck) as unknown as readonly { readonly uid: number }[]).map((c) => c.uid).filter((u) => !used.has(u));
-    s = withEnergy(plantUids(s, rest.slice(0, played(s).content.tuning.draw)));
-    const skate = skateOf(s);
-    if (skate === null) throw new Missed("the last hand took Skate with her off the menu");
+    if (!doubled(s)) throw new Missed(`sixteen hands never made the 8x4 (the bar at ${KINDS.map((k) => `${mechIn(s).line.bar[k]} ${k}`).join(", ")})`);
+    const velvet = foeOf(s, foe("velvet"));
+    const hung = press(s, END.land(velvet));
+    const v = encOf(hung)?.enemies.find((e) => (e.uid as number) === velvet);
+    if (v === undefined || v.hp !== lineTuningOf(hung).velvetFloor) throw new Missed(`the 8x4 landed on Velvet leaves her at ${v?.hp ?? "nothing"}, not her floor`);
+    push("last-velvet", hung);
+    // The turn as the screen is composed: a line begun, a hand held, the turn's Energy, and the skate beside the landings.
+    s = withEnergy(build(hung, 2));
+    const skate = must(s, (k) => readEnd(k)?.t === "skate", "Skate with her, Velvet at 1 and the 8x4 landed");
     push("last", s, [composeTag("last")]);
     blow("last-skate", s, skate);
     // The secret ending's pictures over the won page, one frame a picture, then the page (T7 r5 p1, looker-rules 4:
@@ -958,13 +971,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       }
     });
     moment("Velvet at 1, then the Receiver", () => {
-      const velvet = foeOf(s, foe("velvet"));
-      const hung = press(s, END.land(velvet));
-      const v = encOf(hung)?.enemies.find((e) => (e.uid as number) === velvet);
-      if (v === undefined || v.hp !== lineTuningOf(hung).velvetFloor) throw new Missed(`the 8x4 landed on Velvet leaves her at ${v?.hp ?? "nothing"}, not her floor`);
-      push("last-velvet", hung);
-      const lined = build(hung, 3);
-      const out = press(lined, must(lined, (k) => k === END.land(velvet), "landing on Velvet at 1"));
+      const out = press(s, must(s, (k) => k === END.land(velvet), "landing on Velvet at 1"));
       if (encOf(out)?.enemies.some((e) => e.enemy === foe("receiver")) !== true) throw new Missed("Velvet hit at 1 brought no Receiver");
       push("last-receiver", out);
     });

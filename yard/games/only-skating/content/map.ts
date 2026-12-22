@@ -1,7 +1,7 @@
 // The zine's page: each act's map of branching paths (T4 unit pack, rounds 1 and 4), as the story's rows lay it out
 // (story synthesis 6.1 to 6.3; mechanic synthesis 8) and the core makes it on every seed (run/map.ts `makeMap`). The
 // worked examples are yard/games/stub-map/content/plan.ts and beast's content/map.ts. Act 4 has one road, the pump room
-// and the Last Park, and no page (LN613); core's acts are three until ask T2-fourth-act, so no page deals it here.
+// and the Last Park, and no page of paths (LN613; content/park.ts `act4`, core `ActDef.road`).
 //
 // The story counts an act's rows from 0 (its opening) to 12 (its boss). Its rows 1, 2 to 5, 7 to 9 and 11 are rows of
 // stops; rows 6 and 10 are scenes every road crosses, with no stop; row 1.5 is home, a talk. So the map has nine rows of
@@ -29,7 +29,7 @@
 // (the core asks of such a kind a piece every road can meet). Its party and spot show once it is reached (ask
 // T4-follow-marks).
 
-import type { CaseId, EndingSays, EndingSlot, Line, MapRules, PersonDef, RowScene, Speaker, StopKindDef } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseId, EndingSays, EndingSlot, Line, MapRules, PersonDef, RowScene, Speaker, StopKindDef } from "../../../packages/core/src/index.ts";
 import { HERO, personId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
@@ -127,17 +127,12 @@ function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
   return out;
 }
 
-/** The scenes the map plays: each act's home (1.5), its midpoint (6) and its late scene (10). */
+/** The scenes the map plays: each act's home (1.5; the fourth's is its Rest), its midpoint (6) and its late scene (10). */
 const MAP_SLOTS = ["office", "midpoint", "late"] as const;
-/**
- * The acts the map deals. The story's fourth (T2 round 4: a Rest and the Last Park, LN613) has no page, and its home is
- * its Rest; core's `ActNo` holds three acts, so its scenes wait for ask T2-fourth-act (the Last Park is fought in tests).
- */
-const BUILT_ACTS: readonly number[] = [1, 2, 3];
-const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as readonly string[]).includes(s.slot) && BUILT_ACTS.includes(s.act));
+const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as readonly string[]).includes(s.slot));
 
 /** Each played as the run comes to the next row of stops, whatever stop it then takes; in act and row order. */
-export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as 1 | 2 | 3, row: rowOfDay(s.day), panels: panelsOf(s.key, spoken(s)) })).sort((a, b) => a.act - b.act || a.row - b.row);
+export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as ActNo, row: rowOfDay(s.day), panels: panelsOf(s.key, spoken(s)) })).sort((a, b) => a.act - b.act || a.row - b.row);
 
 // ---- the seams between acts ----------------------------------------------------------------------------------------
 
@@ -181,7 +176,7 @@ export const PEOPLE: readonly PersonDef[] = [...new Set([...SCENE_SOURCES, ...SE
 
 // ---- the plan ------------------------------------------------------------------------------------------------------------
 
-/** The page of every act, as the core's `makeMap` makes it on every seed. */
+/** The page of each of the first three acts, as the core's `makeMap` makes it on every seed. */
 export const MAP: MapRules = {
   kinds: KINDS,
   last: { word: "Boss" },
@@ -211,4 +206,6 @@ export const MAP: MapRules = {
   // row 0 was one stop in every act, and core goes straight on from a page with one way on, so the fight after a boss
   // started with no page before it.
   opens: "fork",
+  // A road with one way on waits for her press, so the map is seen before the next fight and she is never thrown into one.
+  waits: ["rooms"],
 };

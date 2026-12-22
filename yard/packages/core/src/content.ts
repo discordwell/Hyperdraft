@@ -8,7 +8,8 @@ import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
 import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
 import type { Bps } from "./math.ts";
 
-export type ActNo = 1 | 2 | 3;
+/** An act's number. A game has as many of them as its content's `acts` lists; most have three. */
+export type ActNo = 1 | 2 | 3 | 4;
 export type Difficulty = "regular" | "hard";
 
 // ---------------------------------------------------------------------------
@@ -638,6 +639,12 @@ export type ActDef = {
    * conditions all hold puts its piece in as the act starts, the first of a kind only. Absent: none.
    */
   readonly carried?: readonly { readonly when: readonly Condition[]; readonly find: FindDef }[];
+  /**
+   * On a map: the act has no page of paths to choose from, only this one road, a stop of each of these kinds in order,
+   * and then its boss (Only Skating's fourth act, a rest and the last park). The kinds are the map's own (`MapRules.kinds`);
+   * the map's rows, widths, spacing and counts are not read for it. Absent: the act's map is made by the map's rules.
+   */
+  readonly road?: NonEmpty<StopKind>;
 };
 
 /**
@@ -711,11 +718,21 @@ export type FenceDef = {
    */
   readonly shopOnly?: number;
   /**
+   * How many of the first shelf's reward cards come a tier up already, its slots just before the shop's own; absent,
+   * none. No fight offers a card made better, so a shop sells something else than a fight's three (LN538). Each costs
+   * `fixedMarkup` (basis points) more than its rarity's price.
+   */
+  readonly fixed?: number;
+  readonly fixedMarkup?: Bps;
+  /**
    * The offer odds (`offerOdds`) the first shelf's rarities are rolled at; absent, a normal fight's (only-skating's shop
    * sells at a hard fight's odds, its mechanic synthesis 2.11).
    */
   readonly odds?: "normal" | "elite";
 };
+
+/** What passing a card pays (`Economy.passPays`): health, never past the most she can have, and money. */
+export type PassPay = { readonly health: number; readonly gold: number };
 
 export type Economy = {
   readonly maxHp: number; // 70 (rule 98)
@@ -738,13 +755,21 @@ export type Economy = {
    * tier states its range one way (`goldRange` throws for both).
    */
   readonly goldSpread?: { readonly normal: number; readonly elite: number; readonly boss: number };
+  /**
+   * What passing a card pays (the owner, 2026-12-22, BRIEF 5.95, for every game with a reward page: "This is where the
+   * option should be: take a card or you get some little bonus, maybe a little bit of health and some money"). It is paid
+   * as a card choice after a fight or at a prize stop is passed (`skipCard`), each choice on its own, and never on the
+   * run's own first choice (`firstChoice`). Both are flat numbers, so the page says before the press exactly what the
+   * press pays (rewards.ts `passPay`). Absent: passing pays nothing.
+   */
+  readonly passPays?: PassPay;
   readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
   readonly relicPrice: ByRarity<number>; // 150, 250, 300
   readonly removal: { readonly base: number; readonly step: number }; // 75, 25
   readonly fence: FenceDef; // 6, 3, 1 (rule 126)
   readonly offerOdds: { readonly normal: ByRarity<Bps>; readonly elite: ByRarity<Bps> }; // rule 123
   readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
-  readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125)
+  readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125); an act past the third reads the third's
   /**
    * A4 r2 (2026-12-18; the second game's LN439, LN440, LN461: "an upgradeable card offered late arrives near the tier the
    * deck has reached"): the tier a card a reward or the fence offers arrives at in each act, and the share (bps) of them
@@ -1186,6 +1211,9 @@ export type IntroData = { readonly who: string; readonly doing: string } & (
   | { readonly screens: readonly [IntroScreen, ...IntroScreen[]]; readonly lines?: never }
 );
 
+/** A card that comes with a card of the first choice, and one line a page may say of the two together. */
+export type FirstPartner = { readonly card: CardId; readonly says?: string };
+
 /**
  * The run's own first choice. Each list is a choice of one, the cards' first: a card choice may be skipped and a relic
  * choice left, as a reward's. A card joins at the starter's tier (`Tuning.starterTier`).
@@ -1200,6 +1228,13 @@ export type FirstChoice = {
    * scalers, so every road's scaler can open a run). Absent: every card listed.
    */
   readonly draw?: number;
+  /**
+   * The partners of a card of `cards`, by its id: it is offered with one of them, drawn by the run's key on a stream of
+   * the card's own (rngKeys `firstChoicePartner`), and one take gives both, the partner at the starter's tier too. For an
+   * offer that shows a deck (the owner, 2026-12-22, BRIEF 5.95: "Okay I might be able to try and draft this kind of
+   * deck"). A card not named here, or a choice without this, is offered alone.
+   */
+  readonly partners?: Readonly<Record<CardId, readonly FirstPartner[]>>;
   /**
    * Relics offered of `relics`, drawn by the run's key in their listed order, as `draw` draws the cards (ask beast
    * A3-nan-draw: the opening lists ten trophies and offers three, so no run counts on one). Absent: every relic listed.
