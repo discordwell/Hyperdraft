@@ -49,6 +49,11 @@ export const manaNow = (s: FallState): number => s.mana.glow + s.mana.drift + s.
 /** The flags of a fight that a follower and a trick have been cast: the first of each may cost less. */
 export const CAST = { follower: "cast a follower", trick: "cast a trick" } as const;
 
+/** What was taken off this card for a time, as far as it holds this turn. */
+export function offNow(es: EncSim, s: FallState, uid: number): number {
+  const { turn } = es.enc;
+  return (s.memo[String(uid)]?.off ?? []).reduce((n, x) => (x.from <= turn && (x.until === null || x.until >= turn) ? n + x.n : n), 0);
+}
 /** How much less this card costs now, for all that says so. */
 function off(es: EncSim, s: FallState, uid: number): number {
   const card = cardByUid(es, uid);
@@ -60,8 +65,7 @@ function off(es: EncSim, s: FallState, uid: number): number {
     c.me = { uid } satisfies CardRef;
     n += Math.max(0, Number(own(c)));
   }
-  const memo = s.memo[String(uid)]?.off;
-  if (memo !== undefined && (memo.until === null || memo.until >= es.enc.turn)) n += memo.n;
+  n += offNow(es, s, uid);
   if (card.data.kind === "follower") {
     if (s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0) n += s.ledger.timesjoined[String(uid)] ?? 0;
     if (s.flags[CAST.follower] === undefined) n += keepsakeStatic(es, s, "first_less");

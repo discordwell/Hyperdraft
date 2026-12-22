@@ -136,11 +136,11 @@ export const GLOW: Cards = {
     cost: cost(1, "glow"), body: [0, 4],
     plain: {
       text: "When a foe strikes it, your biggest follower strikes that foe back.",
-      rule: ["struck: answer(big,it)"],
+      rule: ["struck if not raked: answer(big,it)"],
     },
     practised: {
       text: "When a foe strikes any follower, your biggest follower strikes that foe back.",
-      rule: ["struck yours: answer(big,it)"],
+      rule: ["struck yours if not raked: answer(big,it)"],
     },
     fact: "When something bites it, it flashes to call a bigger hunter.",
   }),

@@ -316,6 +316,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${cardName(es, n)} is set aside`;
     case FALL_EV.grown:
       return `${who} is grown${now === null ? "" : `, ${now}`}`;
+    case FALL_EV.most:
+      return n === 0 ? "so much has happened at once that nothing more answers it" : `${who === "" ? "this" : who} has done this ${n} times, the most in one turn`;
     case FALL_EV.sounds:
       return "";
     case FALL_EV.spend:

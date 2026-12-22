@@ -247,7 +247,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("call", "Kin the hunter Calls come as your turn starts."),
     rule("gape", "What a Gape strike sinks leaves no food."),
     rule("beckon", "A Beckon strike pulls your smallest untapped follower in its way, whatever you had put it to do. It meets the strike first, and any guard of yours after it."),
-    rule("rake", "When a foe Rakes N, every follower takes N."),
+    rule("rake", "When a foe Rakes N, it hits every follower for N. It is no strike, so no guard stops it."),
     rule("threads", `What a kin with Threads hits, or what hits it, is Stung ${t.threads}.`),
     rule("shell", "Each hit on a creature with a shell is 1 smaller."),
     rule("dark", "The numbers of a dark hunter show only while the floor glows. It glows while a follower with Glow among its colours stands on it."),

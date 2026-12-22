@@ -13,10 +13,10 @@ import { cloneState, computeHit, createLog, encSim, enemyByUid, enemyDef, evalAm
 import { fallOf } from "../state.ts";
 import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
 import { FALL_EV } from "../types.ts";
-import { FALL_SOURCE, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
-import { anyStatic, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, toughnessOf } from "./floor.ts";
+import { FALL_SOURCE, acts, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
+import { anyStatic, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
 import { ordersTaken } from "./payload.ts";
-import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
+import { bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { setOut, strikersOf } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 import { draw } from "./verbs/card.ts";
@@ -38,14 +38,28 @@ const firstAdds = (es: EncSim, s: FallState, f: Follower): number => (s.flags[FI
 /** Whether its strikes go on past what blocks it. */
 export const goesThrough = (es: EncSim, s: FallState, f: Follower): boolean => has(es, s, f, "through") || firstAdds(es, s, f) > 0;
 
-/** A follower's strike as it stands now, by its parts, `together` followers striking with it counted: its power, then Shoal. */
-export function strikeParts(es: EncSim, s: FallState, f: Follower, together: number): readonly StrikePart[] {
-  const others = together - 1 + (floorStatic(es, s, "shoal_dead") > 0 ? s.ledger.turn.sunk : 0);
-  const shoal = has(es, s, f, "shoal") ? others * Math.max(1, anyStatic(es, s, "shoal_each")) : 0;
+/** The flag of a follower that has set out on a strike this turn, at END TURN or before it, by who it is: one that leaves and joins again is the same one. */
+const STRUCK = "turn.struck ";
+/** How many of those have sunk since: where Shoal counts the turn's dead too, each is counted once. */
+const STRUCK_SUNK = "turn.strucksunk";
+export const setsForth = (s: FallState, f: Follower): void => void (s.flags[STRUCK + bearerId(s, topOf(s, f))] = 1);
+export const hasSunk = (s: FallState, f: Follower): void => void (s.flags[STRUCK + bearerId(s, f)] === 1 && (s.flags[STRUCK_SUNK] = (s.flags[STRUCK_SUNK] ?? 0) + 1));
+/** How many of the others strike this turn: those that have, one gone since too, and those told to. */
+function othersStrike(es: EncSim, s: FallState, f: Follower): number {
+  const who = new Set(Object.keys(s.flags).filter((k) => k.startsWith(STRUCK)).map((k) => k.slice(STRUCK.length)));
+  for (const x of strikersOf(s)) if (strikesOf(es, s, x) > 0) who.add(bearerId(s, x));
+  who.delete(bearerId(s, topOf(s, f)));
+  return who.size + (floorStatic(es, s, "shoal_dead") > 0 ? s.ledger.turn.sunk - (s.flags[STRUCK_SUNK] ?? 0) : 0);
+}
+
+/** A follower's strike as it stands now, by its parts: its power, then Shoal. */
+export function strikeParts(es: EncSim, s: FallState, f: Follower): readonly StrikePart[] {
+  const others = has(es, s, f, "shoal") ? othersStrike(es, s, f) : 0;
+  const shoal = others > 0 ? others * Math.max(1, anyStatic(es, s, "shoal_each")) : 0;
   const first = firstAdds(es, s, f);
   return [{ by: "power", n: powerOf(es, s, f) }, ...(shoal > 0 ? [{ by: "shoal", n: shoal } as const] : []), ...(first > 0 ? [{ by: "first", n: first } as const] : [])];
 }
-export const strikePower = (es: EncSim, s: FallState, f: Follower, together: number): number => strikeParts(es, s, f, together).reduce((n, p) => n + p.n, 0);
+export const strikePower = (es: EncSim, s: FallState, f: Follower): number => strikeParts(es, s, f).reduce((n, p) => n + p.n, 0);
 
 /** Whether no kin may step in front of it, `together` followers striking with it counted. */
 export function isClear(es: EncSim, s: FallState, f: Follower, together: number): boolean {
@@ -88,14 +102,14 @@ const LOOKS: readonly { readonly why: BlockWhy; readonly at: (b: Bout) => boolea
 ];
 
 /**
- * The blocks for these strikers as they stand now. `together`: how many strike with them, for Shoal, where some have
- * sunk since. `times`: how often each strikes, where it is not by its own number (a strike made now is one).
+ * The blocks for these strikers as they stand now. `together`: how many strike at once with them, where some have sunk
+ * since. `times`: how often each strikes, where it is not by its own number (a strike made now is one).
  */
 export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[], o: { readonly together?: number; readonly times?: number } = {}): readonly KinBlock[] {
   const kin = kinBySize(es, s).filter((e) => canBlock(s, e));
   if (kin.length === 0) return [];
   const count = o.together ?? strikers.length;
-  const all = strikers.map((f): Striker => ({ f, power: strikePower(es, s, f, count), times: o.times ?? strikesOf(es, s, f) }));
+  const all = strikers.map((f): Striker => ({ f, power: strikePower(es, s, f), times: o.times ?? strikesOf(es, s, f) }));
   // The biggest first; of two the same, the one that joined first. With Glim's Rod they look at the smallest first.
   const from = keepsakeStatic(es, s, "kin_small") > 0 ? -1 : 1;
   const open = all.filter((x) => x.times > 0 && !isClear(es, s, x.f, count)).sort((a, b) => from * (sizeOf(es, s, b.f) - sizeOf(es, s, a.f) || a.f.joined - b.f.joined));
@@ -154,7 +168,7 @@ function asTheyStrike<T>(es: EncSim, s: FallState, orders: readonly Order[], rea
   return at.enc.outcome === null ? read(at, copy, strikersOf(copy)) : null;
 }
 
-/** How many set out together: every one of them counts for Shoal, one that has sunk since too. */
+/** How many were told to strike together, one that has sunk since too. */
 export const together = (s: FallState): number => s.orders.filter((o) => o.kind === "s").length;
 
 /** The blocks as they will be for these orders: what the screen draws before END TURN and the round does. Pure. */
@@ -168,7 +182,7 @@ export type StrikerAhead = { readonly striker: number; readonly power: number; r
 export function strikesAhead(es: EncSim, s: FallState, orders: readonly Order[]): readonly StrikerAhead[] {
   return (
     asTheyStrike(es, s, orders, (at, copy, strikers) =>
-      strikers.map((f) => ({ striker: f.id, power: powerOf(at, copy, f), toughness: toughnessOf(at, copy, f), parts: strikeParts(at, copy, f, together(copy)) })),
+      strikers.map((f) => ({ striker: f.id, power: powerOf(at, copy, f), toughness: toughnessOf(at, copy, f), parts: strikeParts(at, copy, f) })),
     ) ?? []
   );
 }
@@ -307,6 +321,7 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   if (hit.source.src !== "enemy") return { pass: hit.amount, block: true };
   const e = enemyByUid(es, hit.source.enemy);
   if (e === null) return { pass: 0, block: true };
+  acts(s, e.uid);
   const marks = foeMark(s, e.uid);
   let ref: StrikeRef = e.uid as number;
   let n = hit.amount;

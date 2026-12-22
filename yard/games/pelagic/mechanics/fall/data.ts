@@ -88,6 +88,9 @@ export const owns = (run: RunState, key: string): boolean => {
   return false;
 };
 
+/** Whether she holds this keepsake, by its id. */
+export const holds = (run: RunState, id: string): boolean => run.relics.includes(id as RelicId);
+
 /** Food it needs to grow up, 0 for one that is never young. */
 export const youngOf = (face: Face): number => face.keywords.reduce((n, k) => (k.kw === "young" ? k.n : n), 0);
 

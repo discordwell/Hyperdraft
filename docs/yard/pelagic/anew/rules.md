@@ -21,7 +21,7 @@ Every rule once, in the words a player reads. Sections 1 to 9 are the fight, 10 
 
 A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the card says. Neither has a card, so off the floor it is gone.
 
-**Keywords.** *Shoal*: when it strikes, it has +1 power for each other follower that strikes this turn. *Gulp N*: each time it strikes, it first eats up to N. *Through*: section 5. *Quick*: it can act on the turn it joins. *Rise*, *Young N* and *Guest*: section 6. *Shell* is now said in words on the one card that has it.
+**Keywords.** *Shoal*: when it strikes, it has +1 power for each other follower that strikes this turn, before it or beside it. *Gulp N*: each time it strikes, it first eats up to N. *Through*: section 5. *Quick*: it can act on the turn it joins. *Rise*, *Young N* and *Guest*: section 6. *Shell* is now said in words on the one card that has it.
 
 ## 2. A round, in order
 
@@ -30,7 +30,7 @@ A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the 
 2. Each of your Stung followers takes its Sting, which then falls by 1. (Section 7.)
 3. New kin arrive. Every foe shows what it will do this round.
 4. All that says "as your turn starts" happens: tricks you hold first, then followers in the order they joined, then keepsakes. A card set aside whose wait is over is played.
-5. You draw two. (On turn 1: your six cards, then your stones, their colours chosen with the hand showing.) You never start without a source, or without a card to play, while your deck has one.
+5. You draw two. (On turn 1: your six cards, then your stones, their colours chosen with the hand showing.) You never start without a source, or without a card to play, while your deck has one: where you know the cards on top, it comes in place of the last of them you would draw, and that one stays on top.
 
 **You play**, in any order, as often as you can pay: lay one source; cast followers and tricks; use a follower's Act; ink, once; and put each follower where it will strike, guard, eat, rise or wait. Everything you play happens at once.
 
@@ -52,7 +52,7 @@ A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the 
 
 ## 3. One thing at a time
 
-Whatever happens is finished before the next thing it set off begins. Those that wait for a thing answer in this order: tricks you hold, followers in the order they joined (guests with their host), keepsakes. "For each" is counted as the line starts. Where one line brings several followers, each joins, is answered and makes room before the next one joins. One line happens at most 99 times a turn.
+Whatever happens is finished before the next thing it set off begins. Those that wait for a thing answer in this order: tricks you hold, followers in the order they joined (guests with their host), keepsakes. "For each" is counted as the line starts. Where one line brings several followers, each joins, is answered and makes room before the next one joins. One line of a card happens at most 99 times a turn, all its bodies and copies counted together, and the log says when it has.
 
 **Nothing is ever asked of you after END TURN.** What a card has to pick then, it picks: the hunter if it hurts, your biggest if it helps, your smallest if it sinks one.
 
@@ -75,7 +75,7 @@ Six fry joining a full floor are six joins, six sinkings and six food.
 - **"Nothing blocks it"**: no kin steps in front of it this turn.
 - **"Is not struck back"**: the kin deals it nothing.
 - **Through.** A strike with Through goes on past a guard with what the guard's toughness did not take, less 1 at the first guard, less 2 more at the second, less 3 more at the third. The same holds for your strikers and their blocker. A strike without Through stops at the first guard, whatever its size.
-- **"When it is hit"**: when a foe's strike meets it, as a guard or as a blocked striker. **"What strikes it"** is that foe.
+- **"When it is hit"**, **"what hits it"**: a foe's strike meets it, as a guard or as a blocked striker, or a foe's Rake takes it. **"What strikes it"** is the foe of a strike alone: a Rake is none.
 - **Double.** "Its power doubles this turn" adds the power it has at that moment. Shoal is added later, as it strikes, and is not doubled.
 
 ## 6. Ways to stand
@@ -117,7 +117,7 @@ A card of two colours does both. A card of none does the one you pick. A source 
 - **Tricks that say "for the rest of the fight"** stay in one of Maren's arms, and go back to your deck when the fight ends. Two of the same both work. They cost nothing to keep.
 - **The hunter's plate** shows three stages and the turn each begins. It **circles** on turn 1: it Grows 1, nothing strikes and nothing eats. It **hunts** from turn 2: light strikes, which go Through, and heavy ones, which mostly do not, take turns. It **frenzies** from the turn on its plate: both every turn, all of them Through, each stronger every turn, without end. No card moves the stages. This takes the place of the rule from turn 20.
 - **Food, and when a foe eats**, stay exactly as they are.
-- **Its words.** *Gape*: what it sinks leaves no food. *Beckon*: your smallest untapped follower must stand in its way. *Rakes N*: every follower takes N. *Threads*: what they hit, or what hits them, is Stung 2. *Dark*: its numbers show only while the floor glows, which it does while a follower of yours with Glow among its colours stands on it.
+- **Its words.** *Gape*: what it sinks leaves no food. *Beckon*: your smallest untapped follower must stand in its way. *Rakes N*: it hits every follower for N. *Threads*: what they hit, or what hits them, is Stung 2. *Dark*: its numbers show only while the floor glows, which it does while a follower of yours with Glow among its colours stands on it.
 - **Carmine has a second body.** When he falls he eats every squid of his own still standing and rises, at 90 health and 10 for each. He Calls no more. What was left of the blow is gone, and so are his marks. Every other hunter falls once.
 
 ## 10. Between fights

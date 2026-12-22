@@ -117,9 +117,10 @@ export type What =
 
 /**
  * An event of the queue. `who`: whom it happened to; `foe`: the other side of a blow or a mark, which is `it` in "when it
- * is hit"; `n`: how much. A creature gone from the floor is read as it last stood (`was`).
+ * is hit"; `n`: how much. A creature gone from the floor is read as it last stood (`was`). `raked`: hit by a Rake, which is
+ * no strike: "what hits it" is both, "what strikes it" is not.
  */
-export type Ev = { readonly what: What; readonly who: Who | null; readonly n: number; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly blocked?: true };
+export type Ev = { readonly what: What; readonly who: Who | null; readonly n: number; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly blocked?: true; readonly raked?: true };
 /** A creature as it last stood, for the lines that read one that has sunk or left ("its power", "all it had grown"). */
 export type Was = { readonly key: string; readonly side: "mine" | "kin"; readonly power: number; readonly toughness: number; readonly growth: number; readonly card: number | null };
 
@@ -134,12 +135,12 @@ export type Ledger = {
   fight: Record<FightCount, number>;
   /** How often each card has joined this fight, by its uid. */
   timesjoined: Record<string, number>;
-  /** How often each line has happened this turn, by its own id and its bearer's: `once`, `each` and the 99 read it. */
+  /** How often each line has happened this turn, by its own id; and by its bearer's too where it happens once (`once`, `each`). */
   used: Record<string, number>;
   /** The lines marked `oncefight` that have happened. */
   spent: string[];
 };
-/** A line happens at most this often a turn. */
+/** A line of a card happens at most this often a turn, on all that bear it together. */
 export const LINE_MOST = 99;
 
 // ---- the floor -------------------------------------------------------------------------------------------------------
@@ -174,6 +175,8 @@ export type Follower = {
   guests: Follower[];
   /** Cards under it: a trick swallowed, cards eaten out of the spent pile. */
   held: number[];
+  /** The laid sources it has sunk, by their cards, for its line that lays them again. */
+  sank?: number[];
   /** A number a line of its own remembers (`remember`, `num`). */
   num: number;
   /** Extra strikes and passes of this turn: strikes once more, nothing blocks it, strikes or acts and can still guard. */
@@ -193,8 +196,10 @@ export type Foe = { growth: number; tapped: boolean; blocked: boolean; stung: nu
 export type Source = { readonly card: number; readonly colours: readonly Colour[]; readonly laid: number; rested: boolean };
 /** A trick that stays, in one of Maren's arms: "For the rest of the fight". */
 export type Kept = { readonly card: number; readonly key: string; readonly tier: number; num: number };
-/** What the module remembers of a card while it lies in a pile or the hand, by its uid: growth it keeps, mana off it, until which turn. */
-export type Memo = { growth?: number; off?: { n: number; until: number | null } };
+/** Mana off a card, from this turn of the fight to that one, both counted; `until` null: until it is cast. */
+export type Off = { readonly n: number; readonly from: number; readonly until: number | null };
+/** What the module remembers of a card while it lies in a pile or the hand, by its uid: growth it keeps, mana off it. */
+export type Memo = { growth?: number; off?: Off[] };
 /** A look at the top of the deck that waits for its turn to be asked: the queue is empty first. */
 export type Look = { readonly n: number; readonly spend: boolean; readonly grow: number | null; readonly cause: Cause };
 
@@ -373,6 +378,7 @@ export const FALL_EV = {
   arm: "arm", // a trick goes into one of Maren's arms; n: its card's uid
   aside: "aside", // a card set aside, or played by itself; n: its card's uid
   grown: "grown", // a young one is grown; n: its id
+  most: "most", // a line has happened LINE_MOST times and does no more this turn, n: LINE_MOST; or a chain was too long and nothing more answers it, n: 0
   sounds: "sounds", // a line of a creature, a held trick or a keepsake happens; n: 0. Its cause is who did it
   // the round
   spend: "spend", // a card given up at the hand's limit; n: its uid

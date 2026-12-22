@@ -6,9 +6,10 @@ import { game } from "../content/index.ts";
 import { strikeNow } from "../mechanics/fall/round.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { FallState } from "../mechanics/types.ts";
-import { edit, endTurn, fallIn } from "./helpers/fight.ts";
+import { edit, endTurn, fallIn, packWith } from "./helpers/fight.ts";
 import type { Stage, TestCard, TestHunt } from "./helpers/hunt.ts";
 import { eat, foeAt, follower, stage, standing, strike, toldIn, wait, withCards, withHunt } from "./helpers/hunt.ts";
+import { Water } from "./helpers/water.ts";
 
 const at = (h: TestHunt, o: Stage, cards: Readonly<Record<string, TestCard>> = {}): readonly [Game, GameState] => {
   const g = withCards(withHunt(game, h), cards);
@@ -58,6 +59,13 @@ describe("the strikes of a round", () => {
     const [g, s] = at({}, { fall: 3, floor: [card("shoal", shoal), body(0, 2), card("gulper", gulper)] }, { shoal, gulper });
     // 1 and 2 for the two beside it; then 1 and 2 eaten, then 1 and 3 eaten.
     expect([hurt(g, s, "1:s,2:s,3:s"), fallIn(g, endTurn(g, s, "1:s,2:s,3:s").state).fall]).toEqual([3 + 3 + 4, 0]);
+  });
+
+  it("Shoal counts those that struck earlier this turn, one that has sunk since too, each once", () => {
+    const g = packWith({ shoaler: { body: [1, 9], keywords: [{ kw: "shoal" }] }, other: { body: [1, 9] }, go: { rule: ["cast: strike(aim)"], ask: { of: "mine", least: 1, most: 1 } }, drown: { rule: ["cast: sink(aim)"], ask: { of: "mine", least: 1, most: 1 } } });
+    const w = new Water({ floor: ["shoaler", "other"], hand: ["go", "go", "drown"] }, g).cast("go", { name: ["other"] }).cast("go", { name: ["shoaler"] });
+    expect(w.dealt).toBe(1 + 2);
+    expect(w.cast("drown", { name: ["other"] }).end([["shoaler", "s"]]).dealt).toBe(3 + 2);
   });
 
   it("a striker is tapped and guards nothing; one that can strike and still guard does both", () => {

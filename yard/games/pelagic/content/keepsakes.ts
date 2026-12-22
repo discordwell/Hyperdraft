@@ -90,7 +90,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
 
   "spiny-shell": keepsake("Spiny Shell", "common", "The first follower hit each round deals its power to the hunter.", "struck yours once: hit(hunter,pw(sub))"),
   "iron-filings": keepsake("Iron Filings", "uncommon", "After a round in which none of your guards sank, each of them grows 1.", "survives: growguards(1)"),
-  "loose-spine": keepsake("Loose Spine", "uncommon", "What strikes one of your guards is Stung 1.", "struck yours: sting(it,1)"),
+  "loose-spine": keepsake("Loose Spine", "uncommon", "What strikes one of your guards is Stung 1.", "struck yours if not raked: sting(it,1)"),
   "jar-of-stings": waits(4, keepsake("Jar of Stings", "rare", "Whenever a foe is Stung, it is Stung 1 more.", "static sting_more: 1")),
 
   // ---- ink and tricks --------------------------------------------------------------------------------------------

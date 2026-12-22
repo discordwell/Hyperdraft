@@ -2,9 +2,10 @@
 // and mana as nothing runs out of. What stands there is said by key ("grenadier", "grenadier+" practised, "grenadier^2"
 // grown 2), and what is there after is read back in the same words.
 
-import type { Action, EncSim, EnemyUid, Game, GameState, RunState } from "../../../../packages/core/src/index.ts";
+import type { Action, EncSim, EnemyUid, Game, GameState, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, addEnemy, arrivalOrigin, caseId, cardId, contentHash, createLog, encSim, enemyId, initialRun, legalActions, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
+import { flat } from "./fight.ts";
 import { faceAt, cardOf, idOf } from "../../mechanics/fall/data.ts";
 import { foeMark, kinPower, powerOf, sourcesOf, toughnessOf } from "../../mechanics/fall/floor.ts";
 import { fallOf } from "../../mechanics/state.ts";
@@ -128,10 +129,13 @@ export class Water {
     this.s.mana = { glow: 0, drift: 0, heat: 0, any: MANA };
   }
 
+  /** What each step told, where `saidAs` listens. */
+  heard: LogEntry[] | null = null;
   take(a: Action): void {
-    const r = step(this.game, this.state, a, { events: false });
+    const r = step(this.game, this.state, a, { events: this.heard !== null });
     if (!r.ok) throw new Error(`${JSON.stringify(a)} was refused: ${r.rejected.reason}`);
     this.state = r.state;
+    this.heard?.push(...(r.events as unknown as LogEntry[]));
   }
 
   // ---- finding things by their words
@@ -277,6 +281,15 @@ export class Water {
   mark(k: string, what: "stung" | "dazzled"): number {
     return this.s.foes[String(this.foe(k))]?.[what] ?? 0;
   }
+}
+
+/** The sentences the log says while this is done. */
+export function saidAs(w: Water, does: () => unknown): readonly string[] {
+  w.heard = [];
+  does();
+  const all = flat(w.heard).flatMap((e) => (e.e === "mech" && e.told !== undefined ? [e.told] : []));
+  w.heard = null;
+  return all;
 }
 
 /** What stands on the table after: only what is written is looked at. */

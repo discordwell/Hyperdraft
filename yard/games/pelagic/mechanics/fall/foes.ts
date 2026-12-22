@@ -125,7 +125,7 @@ function eats(es: EncSim, s: FallState, e: EnemyState, n: number): void {
   tell(es, s, FALL_EV.huntEats, took, { who: { e: e.uid }, cause: foeCause(es, e.uid) });
 }
 
-/** Every follower takes `n`, all of them at once. */
+/** It hits every follower for `n`, all of them at once. It is a hit and no strike (rules 5). */
 function rakes(es: EncSim, s: FallState, e: EnemyState, n: number): void {
   const cause = foeCause(es, e.uid);
   oneThing(es, s, () => {
@@ -133,7 +133,7 @@ function rakes(es: EncSim, s: FallState, e: EnemyState, n: number): void {
       const takes = Math.max(0, n - staticOf(es, s, f, "shell"));
       f.damage += takes;
       hurtFrom(f, cause);
-      happen(es, s, { what: "struck", who: { f: f.id }, n: takes, foe: { e: e.uid }, cause });
+      happen(es, s, { what: "struck", who: { f: f.id }, n: takes, foe: { e: e.uid }, cause, raked: true });
       tell(es, s, FALL_EV.hurt, takes, { who: { f: f.id }, foe: { e: e.uid }, cause });
     }
   });
@@ -146,6 +146,7 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     if (!isFoeEv(ev)) throw new Error(`the fall takes no foe's ${ev}: ${FOE_EVS.join(", ")}`);
     const e = by === null ? null : enemyByUid(es, by);
     if (e === null || e.hp <= 0) return;
+    acts(s, e.uid);
     const own = { who: { e: e.uid }, cause: foeCause(es, e.uid) } as const;
     if (ev === "eat") eats(es, s, e, n);
     else if (ev === "rake") rakes(es, s, e, n);
@@ -259,11 +260,22 @@ export function huntBegins(es: EncSim, s: FallState): void {
     }
   });
   if (es.enc.outcome !== null) return;
-  for (const e of es.enc.enemies) {
-    if (!isKin(es, e) || foeRead(s, e.uid).dazzled <= 0 || e.intent === null) continue;
-    e.intent.hesitate = true;
-    e.cursor.taken = Math.max(0, e.cursor.taken - 1);
-  }
+  s.flags[HUNTS] = 1;
+  for (const e of es.enc.enemies) holdsStill(es, s, e);
+}
+
+/** The flag of the hunt's turn, from the moment its Dazzled kin are held; and of each foe that has begun to act in it, by its uid. */
+const HUNTS = "turn.hunts";
+const ACTED = "turn.acted ";
+export const acts = (s: FallState, uid: EnemyUid): void => void (s.flags[`${ACTED}${uid}`] = 1);
+/**
+ * A Dazzled kin does nothing in the hunt's turn, one Dazzled in the middle of it before it has acted as much as any
+ * other; what it was about to do it does next.
+ */
+export function holdsStill(es: EncSim, s: FallState, e: EnemyState): void {
+  if (s.flags[HUNTS] !== 1 || s.flags[`${ACTED}${e.uid}`] === 1 || !isKin(es, e) || foeRead(s, e.uid).dazzled <= 0 || e.intent === null || e.intent.hesitate) return;
+  e.intent.hesitate = true;
+  e.cursor.taken = Math.max(0, e.cursor.taken - 1);
 }
 
 /** The round is over: what the hunter ate makes it stronger, what was Dazzled no longer is, the kin's wounds close, and each may block again. Of a foe that is gone nothing is kept. */

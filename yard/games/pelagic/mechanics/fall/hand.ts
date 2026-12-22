@@ -39,8 +39,8 @@ export function spendExtra(es: EncSim, s: FallState, named: readonly number[]): 
 /**
  * As a turn starts, a moment before its draw: brings cards up from the deck so that the draw leaves her holding what the
  * rule promises, the same way for every seed. The next card of the kind that is missing comes in place of the draw's last
- * card, which stays on top of the deck. Nothing is done where the deck holds none, and a card already on top (the window)
- * comes first. A deck too small for the draw takes back the spent pile first, as the draw itself would.
+ * card, which stays on top of the deck, a card she put there herself (the window) as much as any other. Nothing is done
+ * where the deck holds none. A deck too small for the draw takes back the spent pile first, as the draw itself would.
  */
 export function sureDraw(es: EncSim, s: FallState): void {
   const { draw } = fallTuning(es.game);
@@ -53,26 +53,30 @@ export function sureDraw(es: EncSim, s: FallState): void {
     piles.unseen = [...last, ...piles.unseen];
   }
   const isA = (uid: CardUid, source: boolean): boolean => (kindOf(es, uid) === "source") === source;
-  /** The draw's cards that come blind, off the top of the unseen pile. */
-  const blind = (): number => Math.max(0, n - piles.window.length);
-  /** How many sources, or cards to play, she would hold after the draw, with `fewer` of its blind cards left on the deck. */
-  const held = (source: boolean, fewer = 0): number =>
-    [...piles.hand.map((h) => h.uid), ...piles.window.slice(0, n), ...piles.unseen.slice(0, Math.max(0, blind() - fewer))].filter((u) => isA(u, source)).length;
-  /** Puts the next one below the draw on top, after any already there; false where the deck holds none. */
+  /** How many sources, or cards to play, she would hold after the draw. */
+  const held = (source: boolean): number => [...piles.hand.map((h) => h.uid), ...[...piles.window, ...piles.unseen].slice(0, n)].filter((u) => isA(u, source)).length;
+  /** Cards brought up so far: the last of the window, as far as the draw goes. */
+  let brought = 0;
+  /** Puts the next one below the draw into it; false where the deck holds none, or the draw has no other card to give up. */
   const bring = (source: boolean): boolean => {
-    const at = piles.unseen.findIndex((u, i) => i >= blind() && isA(u, source));
-    if (at < 0) return false;
-    const [uid] = piles.unseen.splice(at, 1);
-    piles.window.push(uid!);
-    es.log.emit({ e: "cardMoved", card: uid!, from: "unseen", to: "window", index: piles.window.length - 1 });
+    const { window, unseen } = piles;
+    const known = window.length;
+    const at = [...window, ...unseen].findIndex((u, i) => i >= n && isA(u, source));
+    if (at < 0 || brought >= n) return false;
+    const [uid] = at < known ? window.splice(at, 1) : unseen.splice(at - known, 1);
+    // A card nobody has seen makes way by itself. Of those on top, the last that was not brought goes just below the draw.
+    const to = Math.min(known, n - 1);
+    const out = known < n ? [] : window.splice(n - 1 - brought, 1);
+    window.splice(to, 0, uid!, ...out);
+    brought += 1;
+    es.log.emit({ e: "cardMoved", card: uid!, from: at < known ? "window" : "unseen", to: "window", index: to });
+    for (const card of out) es.log.emit({ e: "cardMoved", card, from: "window", to: "window", index: to + 1 });
     return true;
   };
   const first = es.enc.turn <= 1;
   const least = first ? draw.sources[0] : 1;
-  while (blind() > 0 && held(true) < least && bring(true));
-  if (first) while (blind() > 0 && held(true) > draw.sources[1] && bring(false));
-  // A card to play, where the draw keeps its source or has room to bring one after it.
-  if (held(false) === 0 && blind() > 0 && (held(true, 1) >= least || blind() > 1) && bring(false)) {
-    while (blind() > 0 && held(true) < least && bring(true));
-  }
+  while (held(true) < least && bring(true));
+  if (first) while (held(true) > draw.sources[1] && bring(false));
+  // A card to play, where she keeps the sources the rule promises.
+  if (held(false) === 0 && held(true) > least) bring(false);
 }
