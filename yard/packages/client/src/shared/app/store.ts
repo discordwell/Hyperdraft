@@ -223,7 +223,7 @@ function leftHandWhy(enc: EncounterView, uid: number): string | null {
   if (enc.hand.some((h) => h.uid === uid)) return null;
   const w = enc.window.findIndex((c) => c.uid === uid);
   if (w === 0) return null;
-  const where = w > 0 ? "it is no longer on top of your draw pile" : enc.discard.some((c) => c.uid === uid) ? "it was discarded" : enc.exhausted.some((c) => c.uid === uid) ? "it was Exhausted" : "it left your hand";
+  const where = w > 0 ? "it is further down your draw pile now" : enc.discard.some((c) => c.uid === uid) ? "it was discarded" : enc.exhausted.some((c) => c.uid === uid) ? "it was Exhausted" : "it left your hand";
   return `${nameIn(enc, uid)} came out of its spend slot: ${where}.`;
 }
 
