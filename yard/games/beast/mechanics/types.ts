@@ -779,7 +779,7 @@ export type CagePort = {
   readonly hurt: (n: number) => void;
   /** His health now. */
   readonly health: () => number;
-  /** The run's row the fight is on (a cell's chalk): the rows of the acts before, then the plan's row plus one; 0 off the map. */
+  /** The run's row the fight is on (a cell's chalk): the rows of the acts before, each act's boss on one of its own, then the plan's row plus one; 0 off the map (data.ts `runRow`). */
   readonly row: () => number;
   /** A public event of the cage (`emitMech`, with `about.foe` where one thing is named, and the card where there is one). */
   readonly emit: (ev: CageEvent, n: number, foe?: number) => void;
