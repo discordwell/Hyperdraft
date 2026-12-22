@@ -409,7 +409,7 @@ export const terms: GameTerms = {
       name: "highball",
       kind: "keyword",
       forms: ["[Hh]ighball(?:s|ed|ing)?", "HIGHBALL"],
-      short: `Pay ${t.highball} energy as you end your turn, and every carriage activates again, past the Drag. The Drag is gone, and each carriage that ran throws a Cinder.`,
+      short: `Every carriage activates again, past the Drag. The Drag is gone, and each carriage that ran throws a Cinder. HIGHBALL does it as you end your turn, for ${t.highball} energy. A card that says "Highball now" does it at once.`,
       page: [
         `Call it as you end your turn. It costs ${t.highball} energy, or ${t.biggerWhistle} with ${fit("bigger_whistle")}.`,
         "It runs after the cards you laid have coupled, and before the foes act.",
@@ -716,7 +716,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Ff]ittings?"],
       short: "A part for your train that works by itself for the rest of the run.",
-      page: ["A hard fight and a Find each offer you two, and you take one.", `The shop sells ${numberWord(eco.fence.relics)}.`],
+      page: [`A hard fight and a Find each offer you ${numberWord(eco.eliteRelicOffer)}, and you take one.`, `The shop sells ${numberWord(eco.fence.relics)}.`],
       rules: [],
     }),
     row({
@@ -792,7 +792,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Hh]ard fights?"],
       short: "A tougher fight that pays more scrip and a fitting. Acts 1 and 3 have them.",
-      page: [`It pays ${pays("elite")} scrip, where a plain fight pays ${pays("normal")}.`, "It offers you two fittings, and you take one."],
+      page: [`It pays ${pays("elite")} scrip, where a plain fight pays ${pays("normal")}.`, `It offers you ${numberWord(eco.eliteRelicOffer)} fittings, and you take one.`],
       rules: [],
     }),
     row({
@@ -800,7 +800,7 @@ export const terms: GameTerms = {
       name: "back car",
       kind: "term",
       forms: ["(?<=[Yy]our )back car", "(?<=[Tt]he )back car"],
-      short: `Late in Act 1 the Hangman takes one flatcar off your train. Beat ${inside(foe("hangman"))} and it comes back.`,
+      short: `Late in Act 1 ${inside(foe("hangman"))} takes one flatcar off your train. Beat that foe and the flatcar comes back.`,
       page: ["Until then your train is one flatcar short in every fight."],
       rules: ["train.back-car"],
     }),

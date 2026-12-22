@@ -8,7 +8,6 @@
 // (LN216, LN217, 2026-12-13).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef } from "react";
 import type { CardDef, CardFaceView, EnemyView } from "../../../packages/core/src/index.ts";
 import { cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import type { CardFace, PlateModel, Rect, WhyState } from "../../../packages/shell/src/game.ts";
@@ -16,7 +15,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { setCardFace } from "../../../packages/shell/src/ui/card/faces.ts";
+import { CardOf } from "../../../packages/shell/src/ui/card/page.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import type { CompiledTerm } from "../../../packages/wiki/src/registry.ts";
@@ -60,21 +59,6 @@ export function upgradesFor(face: CardFace): readonly CardFace[] | null {
   if (def.type === "junk") return [];
   const from = face.tier ?? (face.upgraded ? 1 : 0);
   return Array.from({ length: Math.max(0, topTier(game) - from) }, (_, i) => faceAt(def, from + 1 + i));
-}
-
-/**
- * Put inside a card drawn small (a phone's name tab, a carriage's chip): it draws nothing, and names the card to the
- * shell (ui/card/faces.ts), so that the card held says its whole words and what it becomes, as a card drawn whole does.
- * Regression (LN528, 2026-12-22): on a phone a hand card held said how to play it, and neither what it does nor its
- * better card, on a desk and a phone a carriage held said neither.
- */
-export function CardOf(props: { readonly face: CardFace | null }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const { face } = props;
-  useLayoutEffect(() => {
-    if (ref.current !== null) setCardFace(ref.current, face);
-  });
-  return face === null ? null : <span ref={ref} data-card={face.title} data-card-small="" hidden />;
 }
 
 /** `CardOf` for a carriage: the card as the run's deck holds it, better or not, else (a Cinder made in the fight) the pack's. */
@@ -243,11 +227,15 @@ export function refusal(m: Pick<Model, "obs" | "shown" | "view" | "legal">, card
   return `${card.name} can't be played or laid now.`;
 }
 
-/** A hand card's tooltip where it can go nowhere now: its way on asks the wiki why. The words as they are for one that can. */
+/**
+ * A hand card's tooltip where it can go nowhere now: why, and a way on that asks the wiki about it. The words as they are
+ * for one that can. Regression (the kit, 2026-12-22): it said "It can't be played or laid now." and not what it lacked.
+ */
 export function useWhyNot(card: HandCard, words: TipWords): TipWords {
   const m = useSnap().model as Model;
   if (playsOf(m.legal, card.uid).length + laysOf(m.legal, card.uid).length > 0) return words;
-  return { ...words, more: { label: "Why?", go: () => openWhy(refusal(m, card), `Play ${card.name}`) } };
+  const line = refusal(m, card);
+  return { ...words, line, more: { label: "Why?", go: () => openWhy(line, `Play ${card.name}`) } };
 }
 
 const SITS: Readonly<Record<"boarder" | "drag", string>> = { boarder: "sits out, a foe stands on it", drag: "sits out for Drag" };
