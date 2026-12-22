@@ -23,6 +23,7 @@
 // MACHINE_EXIT when no browser could be started.
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { Game } from "../packages/core/src/index.ts";
 import { withBrowser } from "../packages/lock/src/index.ts";
@@ -58,6 +59,8 @@ const OTHERS = 12;
 
 /** How often a run takes an act back. */
 const UNDOS = 5;
+/** How many files that are not there are named. */
+const NAMED = 5;
 const UNDO = '[data-control="undo"]:not([disabled]):visible';
 
 /** END TURN by the page's own control, beside the keys that may end one; and how often a way is tried, half a second apart. */
@@ -133,8 +136,11 @@ function plantPanel(): void {
   seen.observe(document, { attributes: true, childList: true, subtree: true });
 }
 
-/** Plays the run in the page. `newPick` starts the player afresh, so it plays as it played on the engine alone. */
-async function play(browser: Browser, url: string, client: Client, seed: number, newPick: () => Pick, plant: string | null, own: boolean): Promise<Played> {
+/**
+ * Plays the run in the page. `newPick` starts the player afresh, so it plays as it played on the engine alone. `absent`
+ * gathers the files the page asked for in vain: it goes on without a picture its build does not carry, and says nothing.
+ */
+async function play(browser: Browser, url: string, client: Client, seed: number, newPick: () => Pick, plant: string | null, own: boolean, absent: Set<string>): Promise<Played> {
   const e = client.engine;
   const ctx = await browser.newContext({ viewport: sizeOf(SIZE) });
   ctx.setDefaultTimeout(WAIT_MS);
@@ -146,6 +152,10 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   if (plant === "refused-action") await page.addInitScript(plantRefusedAction);
   if (plant === "panel") await page.addInitScript(plantPanel);
   const logged: string[] = flat ? ["played with no 3D drawn: this machine has no graphics card, so the look of it was not tried"] : [];
+  page.on("response", (r) => {
+    const { pathname } = new URL(r.url());
+    if (r.status() >= 400 && !pathname.endsWith("/runlog")) absent.add(decodeURIComponent(pathname));
+  });
   let n = 0;
   let hooked = 0;
   const errors = (): Promise<readonly string[]> => page.evaluate(() => ("__yard" in window ? (window as unknown as Win).__yard.errors() : []));
@@ -155,11 +165,14 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   const heard = async (): Promise<void> => {
     for (const x of await errors()) if (!said.has(x)) logged.push(`${x.split("\n")[0]} (after action ${n}, ${last})`), said.add(x);
   };
-  /** A finding here: a page that has logged an error and then takes nothing has crashed. */
+  /** A finding here, with a picture of the page as it stands: a page that has logged an error and then takes nothing has crashed. */
   const found = async (kind: PageKind, what: string): Promise<Played> => {
     await heard().catch(() => undefined);
     const where = `the ${await kindOf(page).catch(() => "blank")} page, after ${n} action${n === 1 ? "" : "s"}`;
-    return { n, hooked, result: null, logged, finding: logged.length > (flat ? 1 : 0) && kind !== "no-end" ? { kind: "crash", where, what: `${what}; the page said: ${logged[flat ? 1 : 0]!.split("\n")[0]}` } : { kind, where, what } };
+    const picture = join(tmpdir(), `page-run-${client.id}-${seed}.png`);
+    await page.screenshot({ path: picture, timeout: 10_000 }).then(() => logged.push(`the page as it stood then: ${picture}`), () => undefined);
+    const [error] = said;
+    return { n, hooked, result: null, logged, finding: error !== undefined && kind !== "no-end" ? { kind: "crash", where, what: `${what}; the page said: ${error.split("\n")[0]}` } : { kind, where, what } };
   };
   const words = (x: unknown): string => (x instanceof Error ? x.message.split("\n")[0]! : String(x));
   try {
@@ -447,8 +460,12 @@ async function main(argv: readonly string[]): Promise<number> {
         return MACHINE_EXIT;
       }
       try {
-        const p = await play(browser, server.url, client, run.seed, run.newPick, flag("--plant") ?? null, own);
-        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said}${p.hooked === 0 ? "" : `; ${p.hooked} of them by the page's hook, its page naming no control for them`})${p.undone ? `, ${p.undone} act${p.undone === 1 ? "" : "s"} taken back and made again` : ""}${p.kept === true ? ", its record taken by the site's store and played again from it" : ""}${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding, logged: p.logged });
+        // Thirty of Harrow's pictures were missing on the site and no check had a word for it (2026-12-22).
+        const absent = new Set<string>();
+        const p = await play(browser, server.url, client, run.seed, run.newPick, flag("--plant") ?? null, own, absent);
+        const vain = [...absent].sort();
+        const missing = vain.length === 0 ? [] : [`${vain.length} file${vain.length === 1 ? "" : "s"} the page asked for ${vain.length === 1 ? "is" : "are"} not in its build: ${vain.slice(0, NAMED).join(", ")}${vain.length > NAMED ? " and more" : ""}`];
+        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said}${p.hooked === 0 ? "" : `; ${p.hooked} of them by the page's hook, its page naming no control for them`})${p.undone ? `, ${p.undone} act${p.undone === 1 ? "" : "s"} taken back and made again` : ""}${p.kept === true ? ", its record taken by the site's store and played again from it" : ""}${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding, logged: [...p.logged, ...missing] });
       } finally {
         await browser.close();
       }
