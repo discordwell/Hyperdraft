@@ -58,6 +58,17 @@ describe("the cover's 3D title", () => {
   });
 });
 
+describe("the cover's picture before it comes", () => {
+  it("is his own drawing, never the box of a picture that is missing", async () => {
+    const { art } = await import("../art.tsx");
+    const size = { w: 420, h: 400 };
+    const keys = [...(await coverOn(new ManualClock(), "full")).matchAll(/data-art="(char\/[^"]+)"/g)].map((m) => m[1]!);
+    expect(keys).toHaveLength(1);
+    expect(art.picture(keys[0]!)).not.toBeNull();
+    expect(art.standIn(keys[0]!)(size)).toBe(art.standIn("hero")(size));
+  });
+});
+
 describe("the cover's past videos and the Site's book", () => {
   const control = (html: string, name: string): string | undefined => new RegExp(`<button[^>]*data-control="${name}"[^>]*>`).exec(html)?.[0];
 
