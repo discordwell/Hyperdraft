@@ -34,7 +34,7 @@ export const brineCards: CardDef[] = [
     ["Apply $0. For each kind of mark a card puts on a foe, deal $t0.0.",
     "Apply $0. For each kind of mark a card puts on a foe, deal it $t0.0."]),
   card("sting", "Nettle Sting", "uncommon", 2, (up) => [(up ? sweep : hit)(18), does("sting")],
-    "Deal $0. Apply Bleeding equal to the damage done.", { burns: true }),
+    "Deal $0. Apply Bleeding equal to half the damage done.", { burns: true }),
   card("sparkle", "Sea Sparkle", "uncommon", 0, (up) => [status("bleeding", 5), oil(just(marks)), ...(up ? [draw(just(marks))] : [])],
     ["Apply $0. Gain $1~it.",
     "Apply $0. Gain 1 energy and draw $2~it."], { burns: true }),

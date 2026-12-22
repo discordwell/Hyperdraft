@@ -196,7 +196,7 @@ function rise(es: EncSim, s: Fight): void {
   }
 }
 
-const RISING = "Nothing hurts it until your next turn.";
+const RISING = "Nothing hurts it until your next turn. It makes its move all the same.";
 function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
   const mine = read(es, s, e);
   const mark = (t: Trait, n: number | null, says?: string): Mark[] => {
@@ -247,7 +247,8 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mark(t, null, `If your last card is an attack: ${move(t.attack[base] ?? base)}. If not: ${move(base)}.`);
       }
       case "dial":
-        return mark(t, null, `Each card you play turns it to its next move. Next: ${move(chosen(pattern, e.cursor.taken + s.plays))}.`);
+        // Every move ahead, in order: the round is what a turn is counted by.
+        return mark(t, null, `Each card you play turns it to its next move. Next: ${Array.from({ length: pattern.then.kind === "cycle" ? pattern.then.order.length - 1 : 1 }, (_, i) => move(chosen(pattern, e.cursor.taken + s.plays + i))).join(". Then: ")}.`);
       case "thief": {
         const has = s.took[e.uid] ?? [];
         if (has.length > 0) return mark(t, has.length, `Has your ${has.map((c) => cardName(es, c)).join(", ")}. It drops it when it falls.`);
@@ -420,7 +421,7 @@ const mechanic: Mechanic<Fight & Json> = {
     turnStart(es, s) {
       const flame = es.enc.turn === 1 ? startsWith(es) : 0;
       if (flame > 0) for (const e of es.enc.enemies) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", flame, { source: { src: "case" }, target: null, subject: null, paired: false });
-      Object.assign(s, { plays: 0, last: null, aimed: false, rising: [], over: null });
+      Object.assign(s, { plays: 0, last: null, aimed: false, over: null });
       for (const e of es.enc.enemies) {
         const mine = own(es, s, e);
         mine.hits = 0;
@@ -429,6 +430,10 @@ const mechanic: Mechanic<Fight & Json> = {
         if (traitOf(es, e, "asleep") !== undefined && es.enc.enemies.length === 1) mine.n = 1;
       }
       show(es, s);
+    },
+    /** One that rose last turn stands from the first card on: what lands by itself as your turn begins, or as you draw, does not reach it (a first player, 2026-12-22: two forms of the last boss fell before a card was played). */
+    afterDraw(_es, s) {
+      s.rising = [];
     },
     cardDone(es, s, card, target) {
       s.plays += 1;

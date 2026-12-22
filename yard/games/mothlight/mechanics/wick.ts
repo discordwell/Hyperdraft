@@ -27,7 +27,7 @@ export const WICK_TUNING = { spark: 2, carry: 2, lean: 8, beacon: 2 };
 export const wickRule = "End your turn with exactly 1 energy to gain 2 Flame: +2 damage per hit for this fight.";
 export const carryRule = "Win a fight with exactly 1 energy left and your lantern stays lit: start the next one with 2 Flame, and 2 more for each win like it in a row. Miss once and it goes out.";
 /** Without it a streak ran through all three acts, and a run that kept it began every fight of the third with 16 Flame and more: each was over before a foe had moved. */
-export const beaconRule = "Light a beacon and it takes every light in your lantern: 2 max health for each.";
+export const beaconRule = "Light a beacon and gain 2 max health for each light in your lantern. Then all but one go out.";
 /** A light was a small gift before: a run won as often with none (7 of 27 starts either way, 2026-12-22), and two fights of three began without. The numbers are the rooms' (content/coasts.ts `DARK`). */
 export const darkRule = "From Act 2 on, every foe starts with Flame while your lantern is dark.";
 /** Regression (2026-12-22): a deck that had burned every card that strikes, and kept three that block, stood a hundred turns before a foe that could not get through. */
@@ -268,7 +268,7 @@ const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: Effec
     for (const uid of foes(es)) if (uid !== ctx.target) for (const [id, n] of has) applyStatus(es, { unit: "enemy", uid }, id, n, ctx);
   },
   sting(es, s, _n, ctx) {
-    for (const uid of foes(es)) applyStatus(es, { unit: "enemy", uid }, "bleeding", s.play.dealt[uid] ?? 0, ctx);
+    for (const uid of foes(es)) applyStatus(es, { unit: "enemy", uid }, "bleeding", Math.floor((s.play.dealt[uid] ?? 0) / 2), ctx);
   },
   twice: (_es, s, n) => void (s.twice += n),
   spring: (es) => runLines(es, es.enc.delayed),
@@ -362,10 +362,13 @@ const beaconGives = (es: EncSim): number => (atBeacon(es) && es.run.act < es.gam
 /** What a win now leaves of the lantern: its lights in the next fight, how they came, and the gold it takes. */
 type After = { readonly lit: number; readonly last: Lantern["last"]; readonly pays: number; readonly gave: number };
 
-/** The lantern after this fight, won on so much energy. A beacon takes the lights that a win would have kept. */
+/**
+ * The lantern after this fight, won on so much energy. A beacon takes the lights that a win would have kept, all but one:
+ * with none left, every act began in the dark whatever its player had done (three first players, 2026-12-22).
+ */
 export function lightsAfter(es: EncSim, s: Fight, energy = energyAtWin(es, s)): After {
   const kept = lightsKept(es, s, energy), each = beaconGives(es);
-  return each === 0 || kept.lit === 0 ? { ...kept, gave: 0 } : { lit: 0, last: "given", pays: kept.pays, gave: each * kept.lit };
+  return each === 0 || kept.lit === 0 ? { ...kept, gave: 0 } : { lit: 1, last: "given", pays: kept.pays, gave: each * kept.lit };
 }
 
 function lightsKept(es: EncSim, s: Fight, energy: number): Omit<After, "gave"> {

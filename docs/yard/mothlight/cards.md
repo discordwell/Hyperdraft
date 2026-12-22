@@ -64,7 +64,7 @@ You hold one energy back. Landing on 1 pays in Flame, cards and damage, and some
 | **Night Watch** `vigil` (Power) | 1 | rare | Gain 6 Block. End your turn with 1 energy: next turn, gain 1 energy and draw 3 cards. | Gain 6 Block. End your turn with 1 energy: next turn, draw 3 cards and gain 1 energy, 1 more for each time it has paid. | One energy kept makes the next turn big | the Tide | small+ |
 | **Smoulder** `smoulder` (Power) | 0 | rare | 0 energy counts as 1. Each time you come to 0, put a Shadow on top of your draw pile. | 0 energy and 2 energy both count as 1. Each time you come to 0, put a Shadow on top of your draw pile. | Changes the one number everything reads |  | 2 |
 | **Everburning Lamp** `everlamp` (Power) | 2 | rare | Gain 5 Flame. Whenever the wick catches, burn the top card of your draw pile and gain 1 energy. | Gain 5 Flame. Whenever the wick catches, burn the top card of your draw pile and gain its cost in energy, at least 1. | Burns the draw pile for energy | the Ash | 2, 5 |
-| **White Flame** `furnace` | 0 | rare | Gain 4 Flame. Then double your Flame. Put out every light in your lantern. Burns. | Gain 4 Flame. Then double your Flame. Put out every light in your lantern and draw a card for each. Burns. | Payoff: the whole streak for one fight |  | 1, 14 |
+| **White Flame** `furnace` | 1 | rare | Gain 4 Flame. Then double your Flame. Put out every light in your lantern. Burns. | Gain 4 Flame. Then double your Flame. Put out every light in your lantern and draw a card for each. Burns. | Payoff: the whole streak for one fight |  | 1, 14 |
 
 ## The Wall
 
@@ -137,7 +137,7 @@ Bleeding does its damage as the foe's turn comes, so you mark early and wait. Ca
 | **Urchin Spines** `spines` | 1 | uncommon | Apply 7 Bleeding. Deal damage equal to its Bleeding, once for each kind of mark on it. | Apply 9 Bleeding. Deal damage equal to its Bleeding, and again for each kind of mark on it. | Payoff: Bleeding times marks | the Wick |  |
 | **Razor Shells** `shells` | 1 | uncommon | Apply 3 Bleeding. Gain Block equal to the foe's Bleeding. | Apply 3 Bleeding. Gain Block equal to the Bleeding on every foe. | Bleeding as Block | the Wall | 11+ |
 | **Feeding Frenzy** `shoal` (Power) | 1 | uncommon | Apply 4 Bleeding to every foe. For each kind of mark a card puts on a foe, deal 14 damage to it. | Apply 4 Bleeding to every foe. For each kind of mark a card puts on a foe, deal it 14 damage plus its Bleeding. | Every mark is a hit |  | 13 |
-| **Nettle Sting** `sting` | 2 | uncommon | Deal 18 damage. Apply Bleeding equal to the damage done. Burns. | Deal 18 damage to every foe. Apply Bleeding equal to the damage done. Burns. | One great blow becomes Bleeding | the Wick | 13 |
+| **Nettle Sting** `sting` | 2 | uncommon | Deal 18 damage. Apply Bleeding equal to half the damage done. Burns. | Deal 18 damage to every foe. Apply Bleeding equal to half the damage done. Burns. | One great blow becomes Bleeding | the Wick | 13 |
 | **Sea Sparkle** `sparkle` | 0 | uncommon | Apply 5 Bleeding. Gain 1 energy for each kind of mark on it. Burns. | Apply 5 Bleeding. Gain 1 energy and draw a card for each kind of mark on it. Burns. | Energy for different marks | the Wings |  |
 | **Red Tide** `red` (Power) | 1 | rare | Apply 7 Bleeding to every foe. Your hits do 1 more damage for each Bleeding on the foe. | Each turn, apply 7 Bleeding to every foe. Your hits do 1 more damage for each Bleeding on the foe. | Bleeding adds to every hit | the Wings | 13 |
 | **Blood Moon** `shark` | 1 | rare | Apply 8 Bleeding. Then double its Bleeding. Burns. | Apply 8 Bleeding. Then triple its Bleeding. Burns. | Payoff: doubles what is there |  |  |
@@ -255,7 +255,7 @@ Coral Crown gives its Flame and asks for nothing. The others give something ever
 | **Tide Clock** `clock` | 2 more energy each turn. Draw 1 fewer card each turn. | Dear cards, few of them | the Tide, the Wall |  |
 | **Black Candle** `candle` | The card that brings you to 1 energy happens twice. End a turn on any other number and lose 3 health. | Every turn has one right last card | the Wick | 2, 10, 14 |
 | **Coral Crown** `crown` | On turn 1, gain 4 Flame. | Nothing | all six |  |
-| **Drowned Bell** `bell` | On turn 1, apply 1 Exposed to every foe. Marks on foes never fade. | One mark is enough | the Brine | 13 |
+| **Drowned Bell** `bell` | On turn 1, apply 3 Bleeding to every foe. Marks on foes never fade. | Every mark stays | the Brine | 13 |
 | **Storm Glass** `coat` | Your hand stays when your turn ends. | Build the turn you want | the Tide, the Wick |  |
 
 ## The rules
@@ -284,7 +284,7 @@ Used by Cover the Lamp, Strike a Match, Burn Both Ends, White Flame, Lightkeeper
 | You hold Lamplighter's Fee, have a light and have 10 gold | As many as you have now, and you pay the 10 gold |
 | None of these | None |
 
-A win at the beacon of Act 1 or 2 takes the lights that this table would have kept, and gives 2 max health for each. Every act begins dark.
+A win at the beacon of Act 1 or 2 gives 2 max health for each light that this table would have kept, and leaves one of them. Win there on any other energy and the next act begins dark.
 
 ### 2. The wick catches
 

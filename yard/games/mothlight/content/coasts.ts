@@ -20,7 +20,7 @@ const plain = of("normal"), hard = of("elite"), boss = of("boss");
  * stands alone, whom a whole hand meets, one in company, one of a hard fight, a boss.
  */
 const DARK: Readonly<Partial<Record<ActNo, { readonly alone: number; readonly normal: number; readonly elite: number; readonly boss: number }>>> = {
-  2: { alone: 4, normal: 2, elite: 3, boss: 3 }, 3: { alone: 6, normal: 3, elite: 4, boss: 4 },
+  2: { alone: 5, normal: 3, elite: 4, boss: 4 }, 3: { alone: 9, normal: 5, elite: 7, boss: 7 },
 };
 
 /** A coast and its fights: the road (content/road.ts) deals them by act and tier, the heavier half of the plain ones later. */

@@ -45,7 +45,7 @@ export const glowCards: CardDef[] = [
   habit("everlamp", "Everburning Lamp", "rare", 2, () => [grit(5)], (up) => [on("catch", [does("burnTop"), oil(just(own(up ? "burntCost" : "burnt")))])],
     ["Gain $0. Whenever the wick catches, burn the top card of your draw pile and gain 1 energy.",
     "Gain $0. Whenever the wick catches, burn the top card of your draw pile and gain its cost in energy, at least 1."]),
-  card("furnace", "White Flame", "rare", 0, (up) => [grit(4), grit(just(heat)), does("putOut", 99), ...(up ? [draw(just(own("out")))] : [])],
+  card("furnace", "White Flame", "rare", 1, (up) => [grit(4), grit(just(heat)), does("putOut", 99), ...(up ? [draw(just(own("out")))] : [])],
     ["Gain $0. Then double your Flame. Put out every light in your lantern.",
     "Gain $0. Then double your Flame. Put out every light in your lantern and draw a card for each."], { burns: true }),
 ];

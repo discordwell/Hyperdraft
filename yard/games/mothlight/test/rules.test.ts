@@ -56,7 +56,7 @@ describe("1. Lights", () => {
     // In the dark it only draws.
     const out = play(s, "play:2");
     const drew = page(play(out, "play:1"));
-    expect([drew.energy, drew.hand.length]).toEqual([3, page(out).hand.length + 1]);
+    expect([drew.energy, drew.hand.length]).toEqual([2, page(out).hand.length + 1]);
     expect(flame(play(dark, "play:3"))).toBe(white + high);
     expect(flame(play(s, "play:3"))).toBe(4 + low);
   });
@@ -631,7 +631,7 @@ describe("13. Marks", () => {
     expect(marks(fell)).toEqual({ shaken: 6, exposed: 3 * (1 + exposed), bleeding: 3 * bleeding });
   });
 
-  it("adds Red Tide beside Flame, before Exposed, and counts Nettle Sting by the health it took", () => {
+  it("adds Red Tide beside Flame, before Exposed, and counts Nettle Sting by half the health it took", () => {
     const s = fight(["red", "beam", "sting", ...FILL], { relics: ["clock"] });
     enc(s).enemies[0]!.statuses.exposed = 1;
     const cut = play(s, "play:1", "play:2:e1");
@@ -639,13 +639,13 @@ describe("13. Marks", () => {
     expect(lost(cut)).toEqual([Math.floor((4 + 9 + nums("red")[0]!) * 1.5)]);
     const guarded = fight(["sting", ...FILL]);
     enc(guarded).enemies[0]!.block = 4;
-    expect(marks(play(guarded, "play:1:e1"))).toEqual({ bleeding: nums("sting")[0]! - 4 });
+    expect(marks(play(guarded, "play:1:e1"))).toEqual({ bleeding: (nums("sting")[0]! - 4) / 2 });
   });
 
   it("lets no mark on a foe fade under the Drowned Bell, and yours as ever", () => {
     const s = fight([...FILL, ...FILL], { relics: ["bell"] });
-    expect(marks(s)).toEqual({ exposed: 1 });
-    enc(s).enemies[0]!.statuses.bleeding = 3;
+    expect(marks(s)).toEqual({ bleeding: 3 });
+    enc(s).enemies[0]!.statuses.exposed = 1;
     enc(s).player.statuses.shaken = 1;
     const next = play(s, "endTurn:");
     expect(marks(next)).toMatchObject({ bleeding: 3, exposed: 1 });
