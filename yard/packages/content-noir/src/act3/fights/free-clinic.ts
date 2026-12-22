@@ -29,7 +29,7 @@ export const freeClinic: Fight = {
   kase: {
     id: CASE, name: "The League's Free Clinic", act: 3, tier: "normal", street: false,
     mech: says(`She takes ${MOST} pints of you, no more: ${PINT} health puts 1 on a step, then ${PINT + MORE}, then ${PINT + 2 * MORE}.`, `${MOST} pints, 1 symbol each`, { health: { price: PINT, rises: MORE, most: MOST } }),
-    place: { plate: "bg/case/wine_cellar", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_leagues_free_clinic", mirror: false, ways: [] },
     opening: { who: { by: "person", person: MARROW }, says: "It's only a pint, Mr. Sloane. You'll never miss it." },
     people: [{ who: MARROW, at: { x: 0.45, lift: 0.04 } }],
     enemies: [slot(ORDERLY), slot(ORDERLY)],
@@ -37,9 +37,9 @@ export const freeClinic: Fight = {
     scene: { name: "The Donors' Room", pattern: null },
     beats: [
       together(
-        step("the_donors_list", "The donors' list", [symbols(4, "book", "lens")], { at: 0.18, pose: "book" }),
-        step("the_cold_room", "The cold room", [symbols(4, "lens", "key")], { at: 0.26, pose: "lens" }),
-        step("out_the_back", "Out the back", [symbols(4, "key", "boot")], { at: 0.34, pose: "key" }),
+        step("the_donors_list", "The donors' list", [symbols(4, "book", "lens")], { at: 0.24, pose: "book", faces: "left", subject: { thing: "the donors' list on the wall", at: 0.16 } }),
+        step("the_cold_room", "The cold room", [symbols(4, "lens", "key")], { at: 0.3, pose: "lens" }),
+        step("out_the_back", "Out the back", [symbols(4, "key", "boot")], { at: 0.36, pose: "key" }),
       ),
     ],
     optional: null, rival: null, onClose: [], followUps: [],

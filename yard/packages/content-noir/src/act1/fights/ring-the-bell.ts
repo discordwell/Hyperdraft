@@ -26,13 +26,13 @@ export const ringTheBell: Fight = {
   case: {
     id: CASE, name: "Ring the Bell", act: 1, tier: "normal", street: false,
     mech: says(`One blow of ${RINGS} rings the bell. A better blow, a better prize: ${TWICE}, then ${TOP}.`, `One blow: ${RINGS}, ${TWICE} or ${TOP}`),
-    place: { plate: "bg/case/coffee_in_the_jungle_act1", mirror: false, ways: [] },
+    place: { plate: "bg/case/ring_the_bell", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: MAGNUS }, says: "Is good! Now with the arm." },
     people: [],
     enemies: [slot(MAGNUS)],
     waves: [wave([slot(GOON)], 4), wave([slot(GOON)], 6)],
     scene: { name: "Lakeside Park", pattern: null },
-    beats: [together(step("ring_the_bell", "Ring the bell", [symbols(7, "key", "boot"), deed(`one blow of ${RINGS} on Magnus`, `${RINGS}+`, { did: "blow", enemy: MAGNUS, atLeast: RINGS })], { at: 0.4, pose: "boot" }))],
+    beats: [together(step("ring_the_bell", "Ring the bell", [symbols(7, "key", "boot"), deed(`one blow of ${RINGS} on Magnus`, `${RINGS}+`, { did: "blow", enemy: MAGNUS, atLeast: RINGS })], { at: 0.4, pose: "boot", subject: { thing: "the high striker", at: 0.52 } }))],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [
       { when: [blow(TOP)], says: `A blow of ${TOP}`, gold: { min: 32, max: 40 }, card: true, relic: true },

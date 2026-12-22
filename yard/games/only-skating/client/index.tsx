@@ -15,7 +15,7 @@ import type { GameTerms } from "../../../packages/wiki/src/registry.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
-import { armOf } from "../mechanics/state.ts";
+import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { termsFor } from "../wiki/terms.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
@@ -61,7 +61,7 @@ export function rulesTexts(g: Game): readonly string[] {
   };
   const blessings = (): string[] => {
     try {
-      return blessingsOf(armOf(g)).map((b) => b.says);
+      return blessingsOf(debtTuning(g)).map((b) => b.says);
     } catch {
       return [];
     }

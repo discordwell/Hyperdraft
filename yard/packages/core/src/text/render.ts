@@ -126,18 +126,54 @@ export type PartCtx = (part: number) => TextCtx;
 export function effectSentences(at: PartCtx, effect: Effect): string[] {
   const out: string[] = [];
   let prev: Op | null = null;
-  for (const item of groups(effect)) {
+  const parts = effect.length > 0 && at(0).combat?.ctx.misses === true ? missedParts(effect) : effect.map((op, part) => ({ op, part }));
+  const tcOf = (i: number): TextCtx => at(parts[i]!.part);
+  for (const item of groups(parts.map((p) => p.op))) {
     if (item.kind === "statuses") {
-      out.push(sentence(statusGroupText(at(item.at), item.ops, (k) => at(item.at + k))));
+      out.push(sentence(statusGroupText(tcOf(item.at), item.ops, (k) => tcOf(item.at + k))));
       prev = item.ops[item.ops.length - 1]!;
       continue;
     }
     const op = item.op;
-    const tc = at(item.at);
+    const tc = tcOf(item.at);
     out.push(op.op === "if" ? ifSentence(tc, op, prev) : sentence(opText(tc, op)));
     prev = op;
   }
   return out;
+}
+
+/**
+ * What is left of an attack that will miss (rule 167), each operation with its part: "miss" once, where its first damage
+ * stands, and the rest of what it does. A hit after that one, and what waits for a hit to defeat somebody, say nothing.
+ */
+function missedParts(effect: Effect): { readonly op: Op; readonly part: number }[] {
+  const out: { op: Op; part: number }[] = [];
+  let said = false;
+  effect.forEach((op, part) => {
+    const hit = damageIn(op);
+    if (hit !== null && !said) {
+      said = true;
+      out.push({ op: hit, part });
+    }
+    out.push(...unhit([op]).map((left) => ({ op: left, part })));
+  });
+  return out;
+}
+
+/** The first damage an operation deals at once: itself, or a part of either way of it. */
+function damageIn(op: Op): Op | null {
+  const within: Effect = op.op === "if" ? [...op.then, ...op.else] : op.op === "repeat" ? op.effect : [];
+  return op.op === "damage" ? op : within.reduce<Op | null>((found, o) => found ?? damageIn(o), null);
+}
+
+/** The effect without its damage, and without what waits for that damage to defeat the target. */
+function unhit(effect: Effect): Op[] {
+  return effect.flatMap((op): Op[] => {
+    if (op.op === "damage" || (op.op === "if" && op.cond.cond === "targetDefeated")) return [];
+    if (damageIn(op) === null) return [op];
+    if (op.op === "repeat") return [{ ...op, effect: unhit(op.effect) }].filter((o) => o.effect.length > 0);
+    return op.op === "if" ? [{ ...op, then: unhit(op.then), else: unhit(op.else) }].filter((o) => o.then.length + o.else.length > 0) : [op];
+  });
 }
 
 /** A foe's move in a fight: each part read from the state the parts before it leave (rule 68). Any other effect: as `tc` is. */
@@ -334,6 +370,13 @@ function sameJson(a: unknown, b: unknown): boolean {
 
 function ifSentence(tc: TextCtx, op: Extract<Op, { op: "if" }>, prev: Op | null): string {
   const then = clauses(tc, op.then);
+  // Both ways come to the same as it stands: it is said once, with no condition.
+  if (op.else.length > 0 && clauses(tc, op.else) === then) return `${capitalize(then)}.`;
+  // Only its other way does anything: "Unless the target has half its health or less, apply 6 Bleeding."
+  if (op.then.length === 0) {
+    const cond = conditionText(tc, op.cond);
+    return `${cond.startsWith("unless ") ? cond.replace("unless ", "If ") : cond.replace("if ", "Unless ")}, ${clauses(tc, op.else)}.`;
+  }
   if (op.cond.cond === "paired") {
     if (op.else.length === 0) {
       return `Paired: ${more(tc, op.then, prev) ?? then}.`;
@@ -530,7 +573,7 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
     case "statusesStay":
       return mod.side === undefined ? "Statuses do not drop." : "Statuses on enemies do not drop.";
     case "arrivals":
-      return mod.first === "never" ? "Nobody new comes in." : `The first to come in come ${mod.first.later === 1 ? "a turn" : `${mod.first.later} turns`} later.`;
+      return mod.first === "never" ? "Nobody new comes in but whoever the case is about." : `The first to come in come ${mod.first.later === 1 ? "a turn" : `${mod.first.later} turns`} later.`;
     case "staysDown":
       return "Whoever goes down stays down.";
     case "symbolTwice":
@@ -602,10 +645,12 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
 
 /**
  * A relic's words: the pack's own, else its module's from its data (Mechanic.relicText), else its passives'. In the pack's
- * own words `{next}` is the fights it is still good for (`RelicDef.fights`): "your next case", "your next 2 cases".
+ * own words `{next}` is the fights it is still good for (`RelicDef.fights`): "your next case", "your next 2 boss cases".
  */
 export function relicText(tc: TextCtx, def: RelicDef, left = def.fights ?? 1): string {
-  const fight = encounterWord(wordsOf(tc.game));
+  const w = wordsOf(tc.game);
+  const sort = def.against === undefined ? undefined : w.sorts?.[def.against];
+  const fight = `${sort === undefined ? "" : `${sort} `}${encounterWord(w)}`;
   return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`) ?? moduleRelicText(tc.game, def) ?? passivesText(tc, def.passives);
 }
 

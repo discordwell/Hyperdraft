@@ -6,7 +6,7 @@
 // The case track's and the risk resource's own words (steps, symbols, the spend, Drunk) are their mechanic's, and move
 // with it behind the mechanic contract (X4).
 
-import type { Answer, PassPay } from "../content.ts";
+import type { Answer, CaseTier, PassPay } from "../content.ts";
 import type { CardSymbol } from "../symbols.ts";
 import type { Game } from "../rules.ts";
 
@@ -57,6 +57,8 @@ export type Words = {
    * states every other word need not state it.
    */
   readonly eliteLead?: string;
+  /** What a sort of fight is called before the word for a fight, where a relic is for that sort alone (content `RelicDef.against`): "hard", for "your next hard case". */
+  readonly sorts?: Readonly<Partial<Record<CaseTier, string>>>;
   /**
    * A defining module's share of a hit when it comes after Block, as the narration names it ("taken by your walls"): the
    * hit then reads "N into Block, M <this>". Absent: the module's share comes before Block, "M taken before Block, N into

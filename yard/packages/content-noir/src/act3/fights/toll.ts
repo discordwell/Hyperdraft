@@ -11,8 +11,8 @@ const CASE = caseId("the_toll_on_hill_road");
 const GATEKEEPER = enemyId("the_man_at_the_gate");
 
 /** What a gate does to somebody who does not pay: so much, and so much more with each turn. */
-const TOLL = 12;
-const RISES = 4;
+const TOLL = 15;
+const RISES = 5;
 /** What he takes to let you by, and how much dearer it gets each time. */
 const PRICE = 12;
 const DEARER = 6;

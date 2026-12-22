@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { CallerDef, GameState, LegalAction } from "@yard/core";
 import { SCHEMA, contentHash, dealFor, initialRun, leadId, legalActions, metIn, observe, seed, sentTo, step } from "@yard/core";
 import { SEALED_LETTER } from "../src/act1/callers.ts";
+import { act2Callers } from "../src/act2/callers.ts";
 import { act3Callers } from "../src/act3/callers.ts";
 import { noir } from "../src/index.ts";
 
@@ -60,8 +61,8 @@ describe("callers at the office", () => {
   });
 
   it("every answer can be given, costs and brings what it says, and leaves you in the office the same morning", () => {
-    // Act 3's own give other things (act3-callers.test.ts).
-    for (const c of callers.list.filter((x) => !act3Callers.includes(x))) for (const w of c.ways) {
+    // Act 2's and Act 3's own give other things (act2-callers.test.ts, act3-callers.test.ts).
+    for (const c of callers.list.filter((x) => !act2Callers.includes(x) && !act3Callers.includes(x))) for (const w of c.ways) {
       const s = morning(c.id, { act: c.act as 1, day: c.on?.day ?? 3, ...sentFor(c) });
       if (c.needs !== undefined && "card" in c.needs) s.run.deck[99 as never] = { uid: 99, card: c.needs.card, tier: 0, lifetime: "run", bonus: [] } as never;
       const name = `${c.id}: ${w.id}`;

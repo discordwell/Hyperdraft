@@ -21,7 +21,7 @@ const A_ROUND = 10;
 const EACH = 9;
 
 const man = (id: EnemyId, name: string, does: string, how: "fist" | "bottle" | "club"): EnemyDef => ({
-  id, name, acts: [3], role: "minion", hp: 30, triggers: [], pattern: cycle([], [action(`${id}_remembers`, does, [attack(9)], how)]),
+  id, name, acts: [3], role: "minion", hp: 40, triggers: [], pattern: cycle([], [action(`${id}_remembers`, does, [attack(11)], how)]),
 });
 
 export const grudgeNight: Fight = {
@@ -36,7 +36,7 @@ export const grudgeNight: Fight = {
     waves: [wave([nth(6), nth(7), nth(8)], 3)],
     scene: { name: "The Anchor, Closing Time", pattern: null },
     beats: [
-      together(step("buy_the_house_a_round", "Buy the house a round", [symbols(7, "lips", "key")], { at: 0.24, pose: "lips" })),
+      together(step("buy_the_house_a_round", "Buy the house a round", [symbols(8, "lips", "key")], { at: 0.24, pose: "lips" })),
     ],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [{ when: [], says: "By the head", gold: 0, each: { gold: EACH, of: OF }, card: true }],

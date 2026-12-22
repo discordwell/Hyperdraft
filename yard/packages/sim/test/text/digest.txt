@@ -5,6 +5,6 @@ probe regular 3: over act 1 day 8 actions 327 text 3e5e61c15cfa46506930067e char
 herd regular 1: over act 1 day 6 actions 236 text fbbf64221233a20e637111fc chars 494585
 herd hard 2: over act 1 day 6 actions 166 text 66ce470321fd0d8b7ad064e6 chars 334661
 herd regular 3: over act 1 day 6 actions 256 text f7f7c284c86bc4b9737137dc chars 519674
-first regular 13: over act 3 day 12 actions 1711 text 14a69070d9a2a552b67f89a8 chars 10961683
-first hard 14: over act 3 day 12 actions 1840 text 26db400928247b85c35bda91 chars 10876505
-first hard 20: over act 3 day 12 actions 1800 text 585f3bf911b97f8ae3ca33ef chars 9162097
+first regular 13: over act 3 day 12 actions 1583 text 69adadf6f135f725bd0c3633 chars 10171269
+first hard 14: over act 3 day 12 actions 2068 text 7476c8f9b4a12c359ba40fe8 chars 12423621
+first hard 20: over act 3 day 12 actions 1489 text 62157613021976033a7d79a1 chars 7568844

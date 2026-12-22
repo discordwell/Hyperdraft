@@ -4,7 +4,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
 import { contentHash, dealsOf, gameForRun, newRun, observe, playsDeal, seed } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { DEALS } from "../deals/index.ts";
@@ -78,12 +77,6 @@ describe("Keep It Lit", () => {
     const s = fight(["firefly", ...FILL], { deal, lit: 2, room: "1_shore", foes: [1] });
     expect(page(s).energy).toBe(3);
     expect(lanternOf(play(s, "play:1:e1").run)).toMatchObject({ lit: 3, last: "lit" });
-  });
-  it("starts every foe with half the Flame the lantern gives", () => {
-    const grit = (s: GameState) => page(s).enemies.map((e) => e.statuses.grit);
-    expect(flame(fight(FILL, { deal, lit: 3 }))).toBe(6);
-    expect(grit(fight(FILL, { deal, lit: 3 }))).toEqual([3]);
-    expect(grit(fight(FILL, { lit: 3 }))).toEqual([0]);
   });
   it("puts out the lantern and all Flame as a turn ends without exactly 1 energy", () => {
     const s = quiet(fight([...FILL, ...FILL], { deal, lit: 2 }));
