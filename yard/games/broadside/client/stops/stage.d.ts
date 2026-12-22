@@ -5,8 +5,8 @@ export type Facts = Readonly<Record<string, unknown>>;
 export type Mouth = { readonly x: number; readonly y: number; readonly side: "up" | "left" | "right" };
 export type SceneAt = {
   layout(w: number, h: number, free: Free): void;
-  /** Where in the window the one who speaks is, and on which side of them their words cover nothing that matters. */
-  mouth(): Mouth;
+  /** Where in the window the one who speaks is (`who`: one of several), and on which side of them their words cover nothing that matters. */
+  mouth(who?: string): Mouth;
   /** Something the scene can do when asked by name: the horn at the end. */
   act(name: string, ...rest: unknown[]): unknown;
   readonly info: unknown;

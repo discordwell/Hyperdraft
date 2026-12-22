@@ -25,14 +25,14 @@ function palmCard(g) {
 
 const CHROME = { r: 0.12, m: 1, d: 0 }
 /** A dog as big as a man, sitting and looking at +Z: the body, with its paws on something in front of it. */
-function dogBody(g) {
+export function dogBody(g) {
   const fur = '#e9a14e', white = '#fff4e2'
   g.with(fur, flat, () => { g.at(0, 0, -0.05, [0.12, 0, 0], () => g.scale(1, 1, 0.86, () => g.lathe([[0.5, 0], [0.62, 0.2], [0.56, 0.7], [0.42, 1.25], [0.3, 1.5], [0, 1.6]], 14))); for (const s of [-1, 1]) { ball(g, s * 0.46, 0.2, 0.16, 0.3, 8); g.bar([s * 0.3, 1.08, 0.2], [s * 0.26, 0.86, 1.0], 0.15, 8) } })
   g.with(white, flat, () => { g.at(0, 0.82, 0.3, [0.12, 0, 0], () => g.scale(0.62, 1, 0.5, () => ball(g, 0, 0, 0, 0.46, 10))); for (const s of [-1, 1]) ball(g, s * 0.26, 0.86, 1.02, 0.2, 8) })
   g.with('#e2304a', { r: 0.4, d: 0 }, () => g.at(0, 1.36, 0.1, [0.25, 0, 0], () => g.lathe([[0.4, 0], [0.42, 0.07], [0.4, 0.15]], 14))); g.with('#ffd23f', { m: 0.6, r: 0.3, d: 0 }, () => ball(g, 0, 1.24, 0.5, 0.1, 8))
 }
 /** Its head, from the neck up. */
-function dogHead(g) {
+export function dogHead(g) {
   const fur = '#e9a14e', white = '#fff4e2', ink = '#2b1a4a'
   g.with(fur, flat, () => { g.scale(1.06, 1, 1, () => ball(g, 0, 0.42, 0, 0.5, 12)) })
   g.with(white, flat, () => { g.scale(1, 0.8, 1.15, () => ball(g, 0, 0.36, 0.42, 0.29, 10)); card(g, 0, 0.66, 0.43, 0, round(-0.09, 0.09, -0.2, 0.2, 0.08, 2), 0.06, white, { roll: 0 }) })

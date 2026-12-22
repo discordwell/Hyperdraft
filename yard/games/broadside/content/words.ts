@@ -298,8 +298,6 @@ export const EVENT_WORDS: { readonly [E in keyof typeof EVENTS]: StopWords<E> } 
 
 export const DOCK_WORDS: Readonly<Record<string, string>> = { repair: "Repair", refit: "Tune up", overhaul: "Overhaul" };
 
-export const END_WORDS = { won: "You passed.", lost: (name: string) => `Towed. It was ${name.replace(/^The /, "the ")}.` } as const;
-
 /** What the buttons say. */
 export const BUTTONS = {
   pass: "Take none",
@@ -328,6 +326,14 @@ export const TITLE_WORDS = {
   no: "Keep it",
 } as const;
 
+/** Tests passed one after another on one difficulty: "I want to try streaking on these runs" (the owner, 2026-12-22). */
+export const ROW_WORDS = {
+  now: (n: number) => `${n} in a row`,
+  best: (n: number) => `Best ${n}`,
+  /** Under the question whether to give up the test that is on. */
+  ends: (n: number) => `Your ${n} in a row end with it.`,
+} as const;
+
 export const BAR_WORDS = {
   hull: { title: "Hull", line: "At 0 you are towed and the test is over. Garages repair it." },
   gold: { title: "Coins", line: "Gas stations take them, and some people at the roadside." },
@@ -347,14 +353,16 @@ export const UNDO_WORDS = {
 export const CHART_WORDS = {
   /** Under the pointer, by the kind of stop. */
   kinds: {
-    fight: "Beat them for coins and a card.",
-    hard: "Harder. It also pays a souvenir.",
+    fight: "Other drivers, for coins and a card.",
+    hard: "Tougher drivers, for more coins, a card and a souvenir.",
     shop: "Buy cards and souvenirs, or throw out a card.",
     dock: "Repair the hull, or tune up a card.",
     unknown: "Somebody is at the roadside. Now and then it is a fight or a gas station.",
     find: "A gift shop: a souvenir, for nothing.",
     boss: "The end of this road.",
   },
+  /** Over what a hard fight pays, where that is told exactly. */
+  tougher: "Tougher drivers.",
   gold: (lo: number, hi: number) => `${lo} to ${hi} coins`,
   cards: (n: number) => (n === 1 ? "one card" : `one of ${n} cards`),
   artifact: "a souvenir",
@@ -376,7 +384,7 @@ export const PICK_WORDS = {
   title: { remove: "Throw out a card", upgrade: "Tune up a card", copy: "Copy a card" },
   /** The button that does it, by what is being done. */
   doIt: { remove: "Throw out", upgrade: "Tune up", copy: "Copy" },
-  left: (n: number) => (n > 1 ? `${n} to go` : ""),
+  left: (n: number) => `${n} to go`,
   none: "Pick one to see it",
 } as const;
 
@@ -429,22 +437,6 @@ export const BOARD_WORDS = {
   signs: { drill: (n: number) => `Your honks hit ${n} harder`, pile: (n: number) => `Crashes hit ${n} harder for each space`, skin: (n: number) => `Bumpers all round: they stop ${n}`, saved: (n: number) => `Your next honk hits ${n} harder` },
   /** Hits that no card made. */
   from: { small: "Your small horns", ram: "Crash", crash: "Crash", mine: "Cones and bottles", fire: "Fire", spark: "Fire" },
-} as const;
-
-export const END_PAGE = {
-  again: "Again",
-  title: "Title",
-  act: (act: string) => `Reached ${act}`,
-  stops: "stops",
-  fights: "fights won",
-  hard: "hard fights won",
-  bosses: "bosses beaten",
-  turns: "turns",
-  hullLost: "hull lost",
-  gold: "coins earned",
-  taken: "cards taken",
-  removed: "thrown out",
-  upgraded: "tuned up",
 } as const;
 
 /** What a step did, a line each, for the log and for a screen reader. */

@@ -5,7 +5,7 @@ import { makeStage, makeFinish } from '../board/look/stage.js'
 import { setSoft, clearFlashes, U, rng } from '../board/look/kit.js'
 import { Paint } from '../board/look/road.js'
 import { Fx, smoke } from '../board/look/effects.js'
-import { student } from '../board/look/ships.js'
+import { her } from '../her.js'
 import { SCENES, PLAIN } from './scenes.js'
 
 const FOV = 26
@@ -13,18 +13,18 @@ const FOV = 26
 /** Everything one scene is made with, and its world. */
 function open(R, id, phone, o = {}) {
   const f = SCENES[id] ?? PLAIN, act = f.act ?? o.act ?? 'dawn', st = makeStage(R, act, { shadow: phone ? 1536 : 2048, reach: f.reach ?? f.tall * 1.7 })
-  const road = new Paint({ order: -40, y: 0.02 }), fx = new Fx(); st.scene.add(road, fx)
+  const road = new Paint({ order: -40, y: 0.02 }), fx = new Fx(f.fx); st.scene.add(road, fx)
   let you = null
   const k = {
-    act, sc: st.scene, road, fx, r: rng(f.seed ?? 7), phone, facts: o.facts ?? {},
+    act, sc: st.scene, road, fx, r: rng(f.seed ?? 7), phone, facts: o.facts ?? {}, still: o.still === true,
     add(...things) { st.scene.add(...things); return things[0] },
     /** Your ship, pulled over at the side. */
-    you(x, z, a = 0) { you ??= student(); st.scene.add(you); you.place(x, z, a); you.lamps({ head: 0.8, right: 1 }); k.ship = you; return you },
+    you(x, z, a = 0) { you ??= her('stop'); st.scene.add(you); you.place(x, z, a); you.lamps({ head: 0.8, right: 1 }); k.ship = you; return you },
   }
   const made = f.build(k) ?? {}
   road.done()
   return {
-    f, st, says: made.says ?? f.says ?? [0, 3, 0],
+    f, st, made, says: made.says ?? f.says ?? [0, 3, 0],
     tick(t, cam) { fx.begin(cam); if (you) { smoke(fx, you, t + 3, { vel: 0.4 }); you.lamps({ right: Math.sin(t * 7) > -0.2 ? 1 : 0.05 }) } made.tick?.(t, fx); fx.end() },
     free() { st.scene.traverse((m) => m.geometry?.dispose()) },
   }
@@ -40,15 +40,15 @@ function aimed(cam, f, w, h, free) {
 
 const renderer = (canvas) => { const R = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(1); return R }
 const drop = (R) => { R.dispose(); R.forceContextLoss() }
-const where = (cam, scene, w, h, phone) => { const p = new T.Vector3(...scene.says).project(cam), side = scene.f.bubble; return { x: (p.x + 1) / 2 * w, y: (1 - p.y) / 2 * h, side: (typeof side === 'object' ? side[phone ? 'phone' : 'desk'] : side) ?? 'up' } }
+const where = (cam, scene, w, h, phone, who) => { const p = new T.Vector3(...(scene.made.mouths?.[who] ?? scene.says)).project(cam), side = scene.f.bubble; return { x: (p.x + 1) / 2 * w, y: (1 - p.y) / 2 * h, side: (typeof side === 'object' ? side[phone ? 'phone' : 'desk'] : side) ?? 'up' } }
 
 /** A scene that lives in a canvas: `layout` when the window changes, `dispose` when the page goes. */
 export function mountScene(canvas, { id, phone, still, act, facts, drawn }) {
   if (phone) setSoft(6, 10)
-  const R = renderer(canvas), fin = makeFinish(R, { levels: phone ? 4 : 5 }), cam = new T.PerspectiveCamera(FOV, 1, 2, 900), scene = open(R, id, phone, { act, facts })
-  let W = 0, H = 0, box = null, scale = Math.min(devicePixelRatio || 1, phone ? 2 : 1.5), gone = false, last = 0, slow = 0, start = 0, first = true
+  const R = renderer(canvas), fin = makeFinish(R, { levels: phone ? 4 : 5 }), cam = new T.PerspectiveCamera(FOV, 1, 2, 900), scene = open(R, id, phone, { act, facts, still })
+  let W = 0, H = 0, box = null, shown = 1.6, scale = Math.min(devicePixelRatio || 1, phone ? 2 : 1.5), gone = false, last = 0, slow = 0, start = 0, first = true
   const size = () => { R.setSize(Math.round(W * scale), Math.round(H * scale), false); fin.size(Math.round(W * scale), Math.round(H * scale)); aimed(cam, scene.f, W, H, box) }
-  const draw = (t) => { clearFlashes(); U.uTime.value = t; scene.st.look(scene.f.aim[0], scene.f.aim[2]); scene.tick(t, cam); scene.st.render(fin, cam, t); if (first) { first = false; drawn?.() } }
+  const draw = (t) => { shown = t; const view = scene.made.view?.(t); if (view) aimed(cam, Object.assign(scene.f, view), W, H, box); clearFlashes(); U.uTime.value = t; scene.st.look(scene.f.aim[0], scene.f.aim[2]); scene.tick(t, cam); scene.st.render(fin, cam, t); if (first) { first = false; drawn?.() } }
   function frame(now) {
     if (gone) return
     requestAnimationFrame(frame); if (box === null) return
@@ -58,10 +58,10 @@ export function mountScene(canvas, { id, phone, still, act, facts, drawn }) {
   }
   if (!still) requestAnimationFrame(frame)
   return {
-    layout(w, h, free) { W = w; H = h; box = free; size(); if (still) setTimeout(() => !gone && draw(1.6), 0) },
+    layout(w, h, free) { W = w; H = h; box = free; size(); if (still) setTimeout(() => !gone && draw(shown), 0) },
     /** Where in the window the one who speaks is, and on which side of them their words cover nothing that matters. */
-    mouth: () => where(cam, scene, W, H, phone),
-    act: (name, ...rest) => scene.st.scene.userData[name]?.(...rest),
+    mouth: (who) => where(cam, scene, W, H, phone, who),
+    act(name, ...rest) { const out = scene.made.acts?.[name]?.(shown, ...rest); if (still && box) setTimeout(() => !gone && draw(shown + 0.7), 0); return out },
     get info() { return fin.info },
     dispose() { gone = true; scene.free(); drop(R) },
   }

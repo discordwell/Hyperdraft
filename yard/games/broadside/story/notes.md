@@ -30,3 +30,14 @@ The stops
 - `client/stop.tsx`: the camera keeps the scene in the part of the window that the bar and the choices leave free, on both screens; the bubble's tail ends at the speaker's mouth.
 - A choice is a tag with two halves, what it costs and what it gives, each a picture and a number and at most a few words. Both halves are drawn from the verbs that pay (`TAGS`), so a stop cannot say one thing and do another.
 - The page comes first and the scene fades in behind it when its shapes are made.
+
+## The seams and the endings
+
+- `content/seams.ts` has the pictures' lines, who comes to the last jam and why, and the words of the licence and the test paper. `story/ending.ts` picks: the three restrictions (tuned on about 90 played runs) and the guests.
+- `client/seam.tsx`: three pictures, each drawn once and then still. The first press shows all, the next goes on.
+- `client/ending.tsx`: passed is three pictures, then the jam with the horn, then the licence that turns over; towed is the ride home and the test paper. `?end=jam`, `jam:kids`, `license` and `back` open a part of it.
+- The horn is the last thing asked of the player, so the run's end is quiet now (`sound/index.ts`) and the first press plays everybody.
+- Added to the bible: the licence is "No. 2", because hers is the only one there is.
+- Left out: "Must make up their mind" (undid more than fifty times), because a run does not know what was undone.
+- The photograph is taken anew from `story.worst`, a snapshot of the old board: places in lengths, headings in degrees. The grid's builder has to fill the same `Snap`, or the licence shows her alone. The restrictions read `Deeds` the same way: sides, from behind, at top speed, shoved.
+- How a fight begins after a stop (`begins`) belongs to the old helm and is left as it was; the grid's builder writes it again.

@@ -186,7 +186,8 @@ function said(e: PageEvent): Step | null {
     case "fightWon":
       return "won";
     case "end":
-      return e.won ? "honk.everybody" : "lost";
+      // Passed is quiet: the last horn is the player's own (ending.tsx).
+      return e.won ? "won" : "lost";
     default:
       return null;
   }
