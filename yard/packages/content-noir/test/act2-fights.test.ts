@@ -290,15 +290,15 @@ describe("The Roxy", () => {
     const left = (x: GameState): number => enc(x).piles.unseen.length + enc(x).piles.window.length;
     expect([left(long), shows(long)]).toEqual([27, Array(4).fill("looks_for_you")]);
     expect(shows(play(noir, long, view(long).hand[0]!.uid as number, 2))).toEqual(Array(4).fill("looks_for_you"));
-    // Three run by between the turns and you draw five: 19, and the first man's number is 20.
+    // Five run by between the turns and you draw five: 17, and the first man's number is 20.
     const t = end(noir, long);
-    expect([left(t), enc(t).piles.discard.length, shows(t)]).toEqual([19, 8, ["flashlight", "looks_for_you", "looks_for_you", "looks_for_you"]]);
+    expect([left(t), enc(t).piles.discard.length, shows(t)]).toEqual([17, 10, ["flashlight", "looks_for_you", "looks_for_you", "looks_for_you"]]);
     expect([traits(t, "roxy_dick"), traits(t, "roxy_torpedo")]).toEqual([[], ["cant_see_you"]]);
     expect(end(noir, t).run.hp).toBe(t.run.hp - 10);
   });
 
   it("puts the lights up for good on the draw that takes the last card, though the discards are shuffled in at once", () => {
-    // Twelve cards: five, three run by, and the second hand takes the four that are left.
+    // Twelve cards: five, five run by, and the second hand takes the two that are left.
     const t = well(end(noir, s));
     expect(enc(t).piles.unseen.length + enc(t).piles.window.length).toBeGreaterThan(0);
     expect(shows(t)).toEqual(["flashlight", "shoots", "flashlight", "shoots"]);
@@ -485,12 +485,18 @@ describe("The Judge's Private Bottle", () => {
   const s = start(noir, { case: "the_judges_private_bottle", deck: Array<string>(20).fill("sweet_talk") });
 
   it("asks one less for each Drunk you are, and one more again as it wears off", () => {
-    expect(caseShape(s)).toEqual(["0/12"]);
+    expect(caseShape(s)).toEqual(["0/14"]);
     const t = play(noir, s, uidOf(s, "good_scotch"));
-    expect(caseShape(t)).toEqual(["0/10"]);
+    expect(caseShape(t)).toEqual(["0/12"]);
     const u = pitch(t, "sweet_talk", "sweet_talk");
     const drunk = enc(u).player.drunk;
-    expect(caseShape(u)).toEqual([`2/${12 - drunk}`]);
+    expect(caseShape(u)).toEqual([`2/${14 - drunk}`]);
+  });
+
+  it("is over with nothing signed once he has poured the last glass", () => {
+    let t = s;
+    while (t.screen.screen === "encounter") t = pitch(t);
+    expect([t.run.lastEncounter?.way, t.run.lastEncounter?.turns, t.run.gold]).toEqual(["unpaid", 4, s.run.gold]);
   });
 });
 

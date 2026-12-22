@@ -259,7 +259,10 @@ function checkPlay(seen: Observation, card: HandCardView, play: LegalAction, sta
         const spread = want.find((x) => x.kind === "hit" && x.all);
         if (spread?.kind === "hit") {
           if (spread.listed && hits.length !== spread.ns.length) say(`${hits.length} hits on all enemies, shown ${spread.ns.length}`);
+          // A card that hits everybody says one number for them all; a man no second hit hurts says so on his own plate (Soldier Dace).
+          const says = (uid: number): boolean => seen.screen.view === "encounter" && seen.screen.enemies.find((e) => e.uid === uid)?.traits.some((x) => x.id === "first_blow" || x.id === "numb") === true;
           hits.forEach((t, i) => {
+            if (t.e.target.unit === "enemy" && says(t.e.target.uid)) return;
             const n = spread.listed ? spread.ns[i] : spread.ns[0];
             if (n !== undefined && !shows(n, t, spread.listed)) say(`a hit on all enemies landed ${t.e.amount}, shown ${n}`);
           });

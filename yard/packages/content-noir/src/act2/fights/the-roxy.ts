@@ -20,7 +20,7 @@ const looksFor = (id: EnemyId, name: string, finds: ActionDef): EnemyDef =>
 /** The cards left in your draw pile at which the first of them sees you, the second, and so on along the row. */
 const NUMBERS = [20, 15, 10, 5];
 /** The cards of it that run by between two turns, whatever you do. */
-const RUNS = 3;
+const RUNS = 5;
 
 export const theRoxy: Fight = {
   kase: {
