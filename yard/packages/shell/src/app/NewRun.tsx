@@ -47,11 +47,15 @@ function DifficultyButton(props: { readonly d: { readonly v: Difficulty; readonl
   );
 }
 
-/** Regular or Hard, side by side: a press picks. `look`: a button's own style, picked and not, where the page has another ground than the skin's. */
+/**
+ * Regular or Hard, side by side: a press picks. `look`: a button's own style, picked and not, where the page has another
+ * ground than the skin's. No tooltip of the page stands on them. Regression (a first player, 2026-12-22): that of a mark
+ * on the wall under them did.
+ */
 export function HowHard(props: { readonly difficulty: Difficulty; readonly onPick: (difficulty: Difficulty) => void; readonly look?: (picked: boolean) => CSSProperties }) {
   const { words } = useStore().game;
   return (
-    <div className="row" role="radiogroup" aria-label="Difficulty" style={{ gap: 10 }}>
+    <div data-tip-clear="" className="row" role="radiogroup" aria-label="Difficulty" style={{ gap: 10 }}>
       {DIFFICULTY.map((d) => (
         <DifficultyButton key={d.v} d={{ ...d, line: difficultyLine(words, d.v) }} on={props.difficulty === d.v} onPick={() => props.onPick(d.v)} style={props.look?.(props.difficulty === d.v)} />
       ))}
@@ -125,7 +129,7 @@ export function NewRun() {
           still under the pointer that picks. Regression (a first player, 2026-12-22): HARD moved it 38 px, and the next click missed. */}
       {!(laid && phone && high < 330) && <DealWall shown={hard} />}
       {!(laid && phone) && (
-        <div className="row" style={{ gap: 10 }}>
+        <div data-tip-clear="" className="row" style={{ gap: 10 }}>
           {back}
           {!laid && (
             <TipButton words={{ title: "Start", line: `Begin the run on ${hard ? "Hard" : "Regular"}.` }} data-control="start" data-move-on="start" onClick={() => store.send({ kind: "newRun", difficulty, variant })}>

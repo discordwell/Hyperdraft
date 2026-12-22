@@ -43,8 +43,8 @@ export const tideCards: CardDef[] = [
   card("hush", "Hush", "uncommon", 2, (up) => [pause("chosen"), ...(up ? [draw(2)] : [])],
     ["A foe loses its next move. Costs 1 less for each thing set for next turn.",
     "A foe loses its next move. Draw $1. Costs 1 less for each thing set for next turn."], { burns: true, less: () => ({ by: just(lines) }) }),
-  card("still", "Dead Calm", "rare", (up) => 3 - up, () => [block(9), pause("allEnemies"), does("calm")],
-    "Gain $0. No foe moves this turn. Your hand and your Block stay for your next turn.", { burns: true }),
+  card("still", "Dead Calm", "rare", 3, () => [block(9), pause("allEnemies"), does("calm")],
+    "Gain $0. No foe moves this turn. Your hand and your Block stay for your next turn.", { burns: true, stays: (up) => up === 1 }),
   card("spring", "Spring Tide", "rare", 0, () => [draw(2), does("spring")],
     "Draw $0. Everything set for next turn happens now, and again next turn.", {
     burns: true, stays: (up) => up === 1,
