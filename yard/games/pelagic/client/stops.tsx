@@ -35,7 +35,8 @@ import { RunBar, barHeight } from "./bar.tsx";
 import { faceOf, upgradesOf } from "./cards.tsx";
 import { DRESS } from "./dress.tsx";
 import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
-import { ART, DEPTH_OF_ACT, THING, VALUE, pageObs } from "./shape.tsx";
+import { ART, THING, VALUE, pageObs } from "./shape.tsx";
+import { backdropOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -103,6 +104,13 @@ export type StopLayout = {
   readonly tap: number;
 };
 
+/** The largest face a stop draws on the desk, where he reads a card for the first time: half as large again as `CARD`. */
+const LARGE_H = 320;
+/** The width of a page from which the desk is drawn as a wide one: its decks' faces, its keepsakes and its choices larger. */
+const WIDE = 1500;
+/** Whether this box is a wide desk's. */
+export const isWide = (box: DesignBox): boolean => box.form !== "phone" && box.size.w >= WIDE;
+
 const sized = (h: number): Size => ({ w: Math.round((h * CARD.w) / CARD.h), h: Math.round(h) });
 
 /**
@@ -126,10 +134,48 @@ export function stopLayout(box: DesignBox, o: Observation | null, foot: boolean)
   return { body, foot: foot ? { x: top.x, y: body.y + body.h, w: top.w, h: footH } : null, pad, gap, head, card, small, tap };
 }
 
+/**
+ * The faces of `n` things offered on this page: on a desk, the largest at which all of them stand in the body at once,
+ * between the printed size and `LARGE_H`; a deck too long for that takes the smallest of those (a step larger on a wide
+ * desk), and the body scrolls. `under`: what else the body holds beside them, in px; `each`: what stands under each
+ * card; `pair`: each is two faces with an arrow between.
+ */
+export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { readonly under?: number; readonly each?: number; readonly pair?: boolean } = {}): Size {
+  if (box.form === "phone") return l.card;
+  const w = l.body.w - 2 * l.pad;
+  const h = l.body.h - 2 * l.pad - l.head - l.gap - (opts.under ?? 0);
+  const least = isWide(box) ? 256 : CARD.h;
+  for (let face = LARGE_H; face > least; face -= 4) {
+    const size = sized(face);
+    const across = (opts.pair === true ? 2 * size.w + PAIR_ROOM : size.w) + l.gap;
+    const down = face + (opts.each ?? 0) + l.gap;
+    const rows = Math.ceil(n / Math.max(1, Math.floor((w + l.gap) / across)));
+    if (across - l.gap <= w && rows * down - l.gap <= h) return size;
+  }
+  return sized(least);
+}
+/** A pair's arrow, its gaps and its button's edge, beside its two faces. */
+const PAIR_ROOM = 44;
+
 const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }) as const;
 
 /**
- * A stop's page: the bar, the body that scrolls (its title, what the page offers), and the foot.
+ * The act's own water behind a page between fights (the lead, 2026-12-22: at 1728 by 934 these pages were a small island
+ * on a flat ground): the place she has just fought in, dim, with no one in it. The picture is the stage's own flat one.
+ */
+function Water(props: { readonly o: Observation | null; readonly box: DesignBox; readonly top: number }) {
+  if (props.o === null) return null;
+  const w = props.box.size.w;
+  const h = props.box.size.h - props.top;
+  return (
+    <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: 0.28 }}>
+      <Art artKey={backdropOf(props.o, [])} w={w} h={h} fit="cover" />
+    </div>
+  );
+}
+
+/**
+ * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot.
  */
 export function StopPage(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly head: ReactNode; readonly foot: ReactNode | null; readonly children: ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
@@ -137,6 +183,7 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
   const l = stopLayout(props.box, o, props.foot !== null);
   return (
     <>
+      <Water o={o} box={props.box} top={barHeight(props.box, o)} />
       <RunBar m={props.m} box={props.box} send={props.send} />
       <div data-region={props.region} className="col" style={{ ...at(l.body), gap: 0 }}>
         <div ref={list} data-scroll={props.region} className="col" style={{ flex: "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad }}>
@@ -322,12 +369,13 @@ export function Keepsakes(props: { readonly offers: readonly KeepsakeOffer[]; re
   const phone = props.box.form === "phone";
   const n = props.offers.length;
   // On a phone the row stands whole in the box's width: each its share, at most the shell's width for a phone's offer.
-  const w = phone ? Math.min(phoneOfferWidth(n), Math.floor((props.box.size.w - 2 * PHONE.edge - (n - 1) * props.gap) / Math.max(1, n))) : offerWidth(n);
+  const wide = isWide(props.box);
+  const w = phone ? Math.min(phoneOfferWidth(n), Math.floor((props.box.size.w - 2 * PHONE.edge - (n - 1) * props.gap) / Math.max(1, n))) : Math.round(offerWidth(n) * (wide ? 1.25 : 1));
   return (
     <div data-region="options" className="row" style={{ width: "100%", gap: props.gap, alignItems: "stretch", justifyContent: "center", flexWrap: phone ? "nowrap" : "wrap" }}>
       {props.offers.map((r) => (
         <span key={r.relic} style={{ display: "flex", flex: `0 1 ${w}px`, minWidth: 0 }}>
-          <ThingOffer thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} actionKey={r.key} width={w} take={STOP_WORDS.takeKeepsake(r.name)} moveOn="relic" style={{ flex: "1 1 auto" }} />
+          <ThingOffer thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} actionKey={r.key} width={w} {...(wide ? { picture: 220 } : {})} take={STOP_WORDS.takeKeepsake(r.name)} moveOn="relic" style={{ flex: "1 1 auto" }} />
         </span>
       ))}
     </div>
@@ -368,7 +416,7 @@ export function Reward(props: Props) {
   return (
     <StopPage m={m} box={props.box} send={props.send} region="reward" foot={foot} head={<Title word={card ? (choice.take ?? STOP_WORDS.reward) : STOP_WORDS.keepsake} thing={card ? undefined : THING.term(TERM.keepsake)} box={props.box} />}>
       {choice.choice === "card" ? (
-        <Offered zone="reward" size={l.card} gap={l.gap} cards={choice.options.map((f, i) => ({ face: f, uid: 1000 + i, key: takes[i] ?? null, tip: STOP_WORDS.takeCard(f.name) }))} />
+        <Offered zone="reward" size={facesFor(props.box, l, choice.options.length)} gap={l.gap} cards={choice.options.map((f, i) => ({ face: f, uid: 1000 + i, key: takes[i] ?? null, tip: STOP_WORDS.takeCard(f.name) }))} />
       ) : (
         <Keepsakes offers={offers} box={props.box} gap={l.gap} />
       )}
@@ -419,7 +467,7 @@ function RestChoice(props: Props) {
   const others = othersOf(m, drawn);
   const l = stopLayout(props.box, o, others.length > 0);
   // The two stand side by side, as large as the body leaves room for under the title.
-  const side = Math.max(l.tap * 2, Math.min(196, l.body.h - 2 * l.pad - l.head - l.gap));
+  const side = Math.max(l.tap * 2, Math.min(isWide(props.box) ? 280 : 196, l.body.h - 2 * l.pad - l.head - l.gap));
   return (
     <StopPage m={m} box={props.box} send={props.send} region="rest" foot={others.length === 0 ? null : <Foot box={props.box} others={others} />} head={<Title glyph="stop-rest" word={STOP_WORDS.rest} thing={THING.term(TERM.rest)} box={props.box} />}>
       <div className="row" style={{ gap: l.gap * 2, justifyContent: "center", flexWrap: "nowrap" }}>
@@ -429,7 +477,7 @@ function RestChoice(props: Props) {
           </Choice>
         )}
         {study !== null && (
-          <Choice k={study} side={side} word={STOP_WORDS.practise} tip={STOP_WORDS.practiseTip} claim={{}}>
+          <Choice k={study} side={side} glyph="practise" word={STOP_WORDS.practise} tip={STOP_WORDS.practiseTip} claim={{}}>
             {STOP_WORDS.practiseLine}
           </Choice>
         )}
@@ -442,9 +490,10 @@ function RestChoice(props: Props) {
 function Choice(props: { readonly k: ActionKey; readonly side: number; readonly glyph?: GlyphName; readonly word: string; readonly tip: { readonly title: string; readonly line: string }; readonly claim: Readonly<Record<string, string>>; readonly children: ReactNode }) {
   const tip = useTip(props.tip);
   const big = props.side >= 160;
+  const huge = props.side >= 240;
   return (
     <ActionButton actionKey={props.k} tip={tip} moveOn={props.word.toLowerCase()} control={`rest-${props.word.toLowerCase()}`} style={{ width: props.side, height: props.side, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, padding: 8, textTransform: "none", whiteSpace: "normal" }}>
-      {props.glyph !== undefined && <Glyph name={props.glyph} size={big ? 64 : 36} />}
+      {props.glyph !== undefined && <Glyph name={props.glyph} size={huge ? 104 : big ? 64 : 36} />}
       <span className="display" style={{ fontSize: big ? "var(--fs-xl)" : "var(--fs-lg)" }}>
         {props.word}
       </span>
@@ -476,6 +525,7 @@ function Practise(props: Props) {
   });
   const others = othersOf(m, drawn);
   const l = stopLayout(props.box, o, true);
+  const size = props.box.form === "phone" ? CARD : facesFor(props.box, l, pairs.length, { under: 24, pair: true });
   const back = s.back === true;
   const foot = (
     <Foot box={props.box} others={others}>
@@ -486,9 +536,9 @@ function Practise(props: Props) {
     <StopPage m={m} box={props.box} send={props.send} region="study" foot={foot} head={<Title word={STOP_WORDS.practise} thing={THING.term(TERM.practised)} box={props.box}><span>{STOP_WORDS.practiseLeft(s.left)}</span></Title>}>
       <div className="row" data-zone="study" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
         {pairs.map((p) => (
-          // Each pair at the printed size, the page scrolling past the box: a practised card's longer name and words
-          // were cut at the deck's small size (the slice's fixer, 2026-12-20, screen.clipping's 121 on this page).
-          <Pair key={p.was.uid} was={p.was} up={p.up} k={p.key} size={CARD} />
+          // Each pair at the printed size or over, the page scrolling past the box: a practised card's longer name and
+          // words were cut at the deck's small size (the slice's fixer, 2026-12-20, screen.clipping's 121 on this page).
+          <Pair key={p.was.uid} was={p.was} up={p.up} k={p.key} size={size} />
         ))}
       </div>
     </StopPage>
@@ -582,6 +632,20 @@ export function unknownNow(o: Observation): UnknownNow | null {
 }
 
 /**
+ * Who is met at an Unknown, by its piece: the card whose picture shows them (bible/story.ts, each scene's `when`). A
+ * piece with nobody drawn for it has the act's water alone.
+ */
+const MET: Readonly<Record<string, string>> = {
+  "a1-lanterns": "lanternfish",
+  "a1-net": "kit_freed",
+  "a1-swarm": "kit_sparks",
+  "a2-rainbows": "comb_jelly",
+  "a2-left": "kit_deserter",
+  "a3-warm": "vent_shrimp",
+  "a3-walkers": "kit_pigs",
+};
+
+/**
  * An Unknown (screens.json "Event"): a picture, a line or two, and two or three ways, each saying on its button what it
  * costs and what it gives (LN2045). A way that asks a card shows the cards to pick from next; a practice shows each
  * beside what it becomes.
@@ -595,18 +659,23 @@ export function Unknown(props: Props) {
   const others = othersOf(m, drawn);
   const l = stopLayout(props.box, o, others.length > 0);
   const phone = props.box.form === "phone";
-  const pic = phone ? Math.min(120, l.body.h - 2 * l.pad - l.head - l.gap) : 240;
-  const depth = DEPTH_OF_ACT[o.run.act] ?? "blue";
+  const wide = isWide(props.box);
+  // What she meets there, in its own water; a step that asks a card shows the cards alone.
+  const met = now?.step !== null || now.piece === null ? undefined : MET[now.piece];
+  const tall = phone ? Math.min(120, l.body.h - 2 * l.pad - l.head - l.gap) : wide ? 280 : 190;
+  const faces = facesFor(props.box, l, now?.cards.length ?? 0, { under: 24 + l.gap, pair: now?.step === "practise" });
   return (
     <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={others.length === 0 ? null : <Foot box={props.box} others={others} />} head={<Title glyph="stop-unknown" word={now?.title ?? STOP_WORDS.unknown} thing={THING.term(TERM.unknown)} box={props.box} />}>
       {now !== null && (
-        <div className="row" style={{ gap: l.gap * 1.5, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", width: "100%", maxWidth: 880 }}>
-          <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
-            <Art artKey={ART.backdrop(depth, "passage")} w={pic} h={pic} fit="cover" />
-          </span>
-          <div className="col" style={{ gap: l.gap, alignItems: "stretch", minWidth: 0, flex: "1 1 auto", maxWidth: 520 }}>
+        <div className="row" style={{ gap: l.gap * 1.5, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", width: "100%", maxWidth: wide ? 1120 : 880 }}>
+          {met !== undefined && (
+            <span aria-hidden="true" data-region="met" style={{ width: Math.round(tall * 1.5), height: tall, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
+              <Art artKey={ART.card(met)} w={2 * tall} h={tall} fit="cover" />
+            </span>
+          )}
+          <div className="col" style={{ gap: l.gap, alignItems: now.step === null ? "stretch" : "center", minWidth: 0, flex: "1 1 auto", maxWidth: wide ? 620 : 520 }}>
             {now.line !== null && now.step === null && (
-              <p data-line="unknown" style={{ margin: 0, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.35 }}>
+              <p data-line="unknown" style={{ margin: 0, fontSize: phone ? "var(--fs-sm)" : wide ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1.35 }}>
                 {now.line.by !== null && <span className="display">{now.line.by}: </span>}
                 {now.line.text}
               </p>
@@ -618,7 +687,7 @@ export function Unknown(props: Props) {
           </div>
         </div>
       )}
-      {now !== null && now.cards.length > 0 && (now.step === "practise" ? <StepPairs cards={now.cards} size={l.card} gap={l.gap} /> : <Offered zone="unknown" size={l.card} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />)}
+      {now !== null && now.cards.length > 0 && (now.step === "practise" ? <StepPairs cards={now.cards} size={faces} gap={l.gap} /> : <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />)}
     </StopPage>
   );
 }
@@ -633,7 +702,7 @@ function WayButton(props: { readonly w: Way; readonly tap: number; readonly phon
         {w.name}
       </span>
       {/* A space, drawn as nothing in the flex box, so the way's name and its price read apart ("Lead them a while50 catch"). */}{" "}
-      <span style={{ fontSize: "var(--fs-sm)" }}>
+      <span style={{ fontSize: props.phone ? "var(--fs-sm)" : "var(--fs-md)" }}>
         <span data-way="price">{w.price}</span>
         {w.gives !== undefined && w.gives !== "" && (
           <>
