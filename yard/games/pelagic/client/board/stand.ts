@@ -79,7 +79,7 @@ export function homes(b: Pick<Board, "kin" | "hunter">, m: Measure, more: readon
   const eat = m.phone ? 208 : 178;
   eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i < 3 ? i * eat : ((i + 1) % 3) * eat + 40), y: y(i < 3 ? 604 : 494) }));
   const feeding = Math.min(3, eats.length);
-  const near = deep ? m.front + (m.phone ? 336 : 300) : n > 0 ? m.front + 150 : m.front - 110;
+  const near = deep ? m.front + (m.phone ? 336 : under ? 150 : 300) : n > 0 ? m.front + 150 : m.front - 110;
   const low = slept.length > 0 || deep;
   const high = { x: W - 62, y: slept.length > 0 ? 430 : 412, to: near };
   const deeper = { x: W - 62, y: under ? Math.max(540, ((ruleFoot(b, m) + 58) * 694) / m.H) : low ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * eat : near };
@@ -433,11 +433,14 @@ export function hunterTag(b: Pick<Board, "hunter" | "lanes">, m: Measure, of: Pi
   // side by side with it, none on its heart (Pelagic's screen, 2026-12-22: the second strike's number stood on it).
   const marks = Math.max(0, ...b.lanes.filter((l) => byHunter(l.ref)).map((l) => l.flags.length));
   const half = (letter(m, 20, 13) * 1.16 * (2 + (m.phone ? 0 : marks))) / 2;
-  return Math.max(wide, throwsFrom(m, hunterSize(b)) + (half + 8 - left) / m.k);
+  // A big one throws from so far out before its life that nothing more is needed.
+  const big = m.phone && hunterSize(b).w * 0.48 >= THROWS;
+  return Math.max(big ? 0 : wide, throwsFrom(m, hunterSize(b)) + (half + 8 - left) / m.k);
 }
 
-/** Where the hunter's strikes leave it, across the water. */
-const throwsFrom = (m: Measure, hunter: Size): number => m.hunter.x - Math.min(176, hunter.w * 0.48);
+/** Where the hunter's strikes leave it, across the water: no further out before the middle of it than this. */
+const THROWS = 176;
+const throwsFrom = (m: Measure, hunter: Size): number => m.hunter.x - Math.min(THROWS, hunter.w * 0.48);
 
 /** How many statuses stand on a foe's life: its Sting hangs off the end of it instead (water.tsx `StungMark`). */
 export const statusesOn = (e: { readonly statuses: object }): number => Object.entries(e.statuses).filter(([id, n]) => id !== "stung" && typeof n === "number" && n > 0).length;

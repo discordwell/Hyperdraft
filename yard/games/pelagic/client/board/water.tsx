@@ -1103,7 +1103,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   const more = second === null || u.phone ? 0 : word * 1.7 - 2;
   return (
     <>
-      {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: 3, borderTop: "1.6px solid", borderRadius: 99, width: word * 8.4 } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
+      {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: 3, borderWidth: "1.6px", borderRadius: 99, width: word * 8.4 } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
       <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         <span style={{ display: "inline-flex", gap: 6 }}>
@@ -1239,7 +1239,7 @@ function SecondBody(props: { readonly second: NonNullable<HunterView["second"]>;
   const tip = useTip({ title: `Rises again at ${now}`, line: `When its health is gone it eats its kin and rises again, at ${health} and ${each} more for each kin still standing.` });
   const edge = props.rises ? "var(--game-glow)" : "var(--game-hunt)";
   return (
-    <span {...tip} data-region="second-body" data-rises={props.rises ? "" : undefined} className="display" style={{ ...ROW, position: "absolute", boxSizing: "border-box", height: "1.7em", gap: ".4em", padding: "0 .7em 0 .6em", fontSize: props.size, background: "var(--ink)", color: "var(--paper)", border: `1.6px solid ${edge}`, borderTop: "none", borderRadius: "0 0 .7em .7em", pointerEvents: "auto", ...props.style }}>
+    <span {...tip} data-region="second-body" data-rises={props.rises ? "" : undefined} className="display" style={{ ...ROW, position: "absolute", boxSizing: "border-box", height: "1.7em", gap: ".4em", padding: "0 .7em 0 .6em", fontSize: props.size, background: "var(--ink)", color: "var(--paper)", borderStyle: "solid", borderColor: edge, borderWidth: "0 1.6px 1.6px", borderRadius: "0 0 .7em .7em", pointerEvents: "auto", ...props.style }}>
       <span style={{ fontWeight: 650, opacity: 0.9 }}>then</span>
       <span style={{ display: "inline-flex", color: "var(--game-hunt)" }}><Glyph name="health" size={Math.round(props.size * 0.95)} /></span>
       <span data-second-now="">{now}</span>
