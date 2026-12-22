@@ -22,10 +22,10 @@ Open implementation questions (see ``# TODO:`` markers below):
 
 from __future__ import annotations
 
-from typing import Optional
 
 from src.engine.types import (
     CardDefinition,
+    CardType,
     Event,
     EventType,
     GameObject,
@@ -40,16 +40,17 @@ from src.engine.types import (
 
 from src.cards.depths.submarine_fleet._factories import (
     DepthBand,
+    card_targets,
     make_action,
     make_crew,
     make_doctrine,
     make_mine,
     make_vessel,
     make_weapon,
-    make_drone_token,
     make_depths_dive_phase_trigger,
+    spend_weapon_charge,
 )
-from src.engine.depths import is_vessel
+from src.engine.depths import BRACE_COUNTER, charge_event, is_vessel, scan_event
 
 
 # =============================================================================
@@ -63,7 +64,7 @@ DIESEL_ELECTRIC_SUB = make_vessel(
     hull=2,
     default_depth=DepthBand.SURFACE,
     subtypes={"Submarine"},
-    text="Vanilla generic body.",
+    text="",
 )
 
 COASTAL_PATROL_BOAT = make_vessel(
@@ -73,7 +74,7 @@ COASTAL_PATROL_BOAT = make_vessel(
     hull=2,
     default_depth=DepthBand.SURFACE,
     subtypes={"Submarine"},
-    text="Vanilla.",
+    text="",
 )
 
 STEAM_PINNACE = make_vessel(
@@ -83,7 +84,7 @@ STEAM_PINNACE = make_vessel(
     hull=1,
     default_depth=DepthBand.SURFACE,
     subtypes={"Submarine"},
-    text="Vanilla.",
+    text="",
 )
 
 
@@ -153,7 +154,7 @@ SONAR_TECH = make_crew(
     name="Sonar Tech",
     cost="{1S}",
     keywords_to_grant=["silent_running"],
-    text="Equipped Vessel has silent_running.",
+    text="Equipped Vessel has Silent Running.",
 )
 
 
@@ -164,25 +165,11 @@ SONAR_TECH = make_crew(
 def _periscope_watch_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """At your upkeep, gain 1 SC. Only fires while attached to a Vessel."""
     def _gain_sc(event: Event, st: GameState) -> list[Event]:
-        target_id = getattr(obj.state, "_attached_to", None) or getattr(
-            obj.state, "_equipped_to", None
-        )
+        target_id = obj.state.attached_to
         target = st.objects.get(target_id) if target_id else None
         if target is None or target.zone != ZoneType.BATTLEFIELD:
             return []
-        # The DEPTHS_RESUPPLY event with player+sc_gained=1 is read by the
-        # system resupply interceptor. We grant directly via the charge
-        # system to bypass the cap-on-resupply path (this is a card effect,
-        # not the per-turn resupply ramp).
-        from src.engine.depths import DepthsChargeSystem
-        game = getattr(st, "_game", None)
-        if game is None:
-            return []
-        cs = getattr(game, "mana_system", None)
-        if not isinstance(cs, DepthsChargeSystem):
-            cs = DepthsChargeSystem(st)
-        cs.add_charges(obj.controller, sc=1)
-        return []
+        return [charge_event(obj.controller, obj.id, sc=1)]
     return [make_depths_dive_phase_trigger(obj, _gain_sc)]
 
 
@@ -197,17 +184,13 @@ PERISCOPE_WATCH = make_crew(
 def _compass_officer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Equipped Vessel: dives cost 0 the first time each turn.
 
-    We can't easily intercept the dive cost from a Crew (the
-    ``dive_vessel`` action handler in ``src.engine.depths`` reads the
-    cost as a hardcoded ``{1S}``), so we refund 1 SC after the first
-    DEPTHS_DIVE event each turn for the equipped Vessel.
+    ``dive_vessel`` pays a fixed ``{1S}``, so we refund 1 SC after the
+    first DEPTHS_DIVE event each turn for the equipped Vessel.
     """
     def _filter(event: Event, st: GameState) -> bool:
         if event.type != EventType.DEPTHS_DIVE:
             return False
-        target_id = getattr(obj.state, "_attached_to", None) or getattr(
-            obj.state, "_equipped_to", None
-        )
+        target_id = obj.state.attached_to
         if not target_id:
             return False
         if event.payload.get("object_id") != target_id:
@@ -219,16 +202,9 @@ def _compass_officer_setup(obj: GameObject, state: GameState) -> list[Intercepto
         return True
 
     def _handler(event: Event, st: GameState) -> InterceptorResult:
-        from src.engine.depths import DepthsChargeSystem
-        game = getattr(st, "_game", None)
-        if game is None:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        cs = getattr(game, "mana_system", None)
-        if not isinstance(cs, DepthsChargeSystem):
-            cs = DepthsChargeSystem(st)
-        cs.add_charges(obj.controller, sc=1)
         obj.state._compass_refund_turn = st.turn_number
-        return InterceptorResult(action=InterceptorAction.PASS)
+        return InterceptorResult(action=InterceptorAction.REACT,
+                                 new_events=[charge_event(obj.controller, obj.id, sc=1)])
 
     interceptor = Interceptor(
         id=new_id(),
@@ -283,19 +259,16 @@ HULL_PLATE = make_weapon(
 
 
 def _spare_torpedo_damage(obj: GameObject, st: GameState, targets: list) -> list[Event]:
-    """{1T}: deal 1 damage to target Vessel. Decrements weapon charges."""
-    if not targets:
-        return []
+    """{1T}: deal 1 damage to target Vessel; spends one of the Spare Torpedo's charges.
+
+    Granted to the equipped Vessel: ``obj`` is the host, not the Weapon.
+    """
     target_id = targets[0]
-    if hasattr(target_id, "object_id"):
-        target_id = target_id.object_id
+    target_id = getattr(target_id, "object_id", target_id)
     target = st.objects.get(target_id)
     if target is None or not is_vessel(target):
         return []
-    # Decrement the weapon's charges; if it falls to 0, sink the weapon.
-    current = int(getattr(obj.state, "depths_weapon_charges", 3) or 0)
-    obj.state.depths_weapon_charges = max(0, current - 1)
-    events: list[Event] = [Event(
+    return [Event(
         type=EventType.DAMAGE,
         payload={
             "target": target.id,
@@ -306,15 +279,7 @@ def _spare_torpedo_damage(obj: GameObject, st: GameState, targets: list) -> list
         },
         source=obj.id,
         controller=obj.controller,
-    )]
-    if obj.state.depths_weapon_charges <= 0:
-        events.append(Event(
-            type=EventType.OBJECT_DESTROYED,
-            payload={"object_id": obj.id, "reason": "weapon_spent"},
-            source=obj.id,
-            controller=obj.controller,
-        ))
-    return events
+    )] + spend_weapon_charge(obj, st, "Spare Torpedo")
 
 
 SPARE_TORPEDO = make_weapon(
@@ -402,15 +367,8 @@ def _captains_bell_setup(obj: GameObject, state: GameState) -> list[Interceptor]
         return True
 
     def _handler(event: Event, st: GameState) -> InterceptorResult:
-        from src.engine.depths import DepthsChargeSystem
-        game = getattr(st, "_game", None)
-        if game is None:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        cs = getattr(game, "mana_system", None)
-        if not isinstance(cs, DepthsChargeSystem):
-            cs = DepthsChargeSystem(st)
-        cs.add_charges(obj.controller, tc=1)
-        return InterceptorResult(action=InterceptorAction.PASS)
+        return InterceptorResult(action=InterceptorAction.REACT,
+                                 new_events=[charge_event(obj.controller, obj.id, tc=1)])
 
     interceptor = Interceptor(
         id=new_id(),
@@ -460,28 +418,36 @@ BRIDGE_LOGBOOK = make_doctrine(
 # Actions (12)
 # =============================================================================
 
+# The token Decoy Buoy creates. ``depths_intercept_once`` is its printed "can
+# intercept once": combat marks it when it intercepts and refuses it after.
+DECOY_TOKEN = make_vessel(
+    name="Decoy",
+    cost=None,
+    power=0,
+    hull=2,
+    default_depth=DepthBand.SURFACE,
+    subtypes={"Decoy"},
+    is_token=True,
+    text="Can intercept once.",
+)
+DECOY_TOKEN.depths_intercept_once = True
+
+
 def _decoy_buoy_cast(obj: GameObject, state: GameState) -> list[Event]:
-    """Create a 0/2 Decoy Vessel token at SURFACE; can intercept once."""
-    decoy_def = make_vessel(
-        name="Decoy",
-        cost=None,
-        power=0,
-        hull=2,
-        default_depth=DepthBand.SURFACE,
-        subtypes={"Decoy"},
-        is_token=True,
-        text="Can intercept once.",
-    )
-    # Mark the can-intercept-once flag on the token def so the engine /
-    # combat module can read it when filtering blockers.
-    decoy_def.depths_intercept_once = True
+    """Create a 0/2 Decoy Vessel token at SURFACE."""
     return [Event(
-        type=EventType.CREATE_TOKEN,
+        type=EventType.OBJECT_CREATED,
         payload={
+            "name": DECOY_TOKEN.name,
             "controller": obj.controller,
-            "token": decoy_def,
-            "count": 1,
+            "owner": obj.controller,
+            "types": {CardType.DEPTHS_VESSEL},
+            "subtypes": {"Decoy"},
+            "power": 0,
+            "toughness": 2,
             "depth_band": DepthBand.SURFACE,
+            "is_token": True,
+            "card_def": DECOY_TOKEN,
         },
         source=obj.id,
         controller=obj.controller,
@@ -596,17 +562,7 @@ SURFACE_ORDER = make_action(
 
 def _resupply_run_cast(obj: GameObject, state: GameState) -> list[Event]:
     """Gain 1 TC and 1 SC."""
-    return [Event(
-        type=EventType.DEPTHS_RESUPPLY,
-        payload={
-            "player": obj.controller,
-            "tc_gained": 1,
-            "sc_gained": 1,
-            "source": "resupply_run",
-        },
-        source=obj.id,
-        controller=obj.controller,
-    )]
+    return [charge_event(obj.controller, obj.id, tc=1, sc=1)]
 
 
 RESUPPLY_RUN = make_action(
@@ -626,17 +582,7 @@ def _chart_plot_cast(obj: GameObject, state: GameState) -> list[Event]:
             source=obj.id,
             controller=obj.controller,
         ),
-        Event(
-            type=EventType.DEPTHS_RESUPPLY,
-            payload={
-                "player": obj.controller,
-                "tc_gained": 0,
-                "sc_gained": 1,
-                "source": "chart_plot",
-            },
-            source=obj.id,
-            controller=obj.controller,
-        ),
+        charge_event(obj.controller, obj.id, sc=1),
     ]
 
 
@@ -648,37 +594,30 @@ CHART_PLOT = make_action(
 )
 
 
-def _damage_control_cast(obj: GameObject, state: GameState) -> list[Event]:
-    """Remove up to 3 damage from target Vessel you control.
-
-    Targeting machinery isn't wired through cast_effect_fn yet, so we
-    pick the most-damaged friendly Vessel as a sensible default. We emit
-    a ``DAMAGE_REMOVE`` event; the depths system interceptor mutates
-    ``state.damage`` (and mirrors onto ``player.life`` for Flagship).
-    """
-    candidates: list[GameObject] = []
+def _vessels(state: GameState, *, controller: str, own: bool) -> list[GameObject]:
+    """Battlefield Vessels ``controller`` controls (``own``) or does not, in battlefield order."""
     battlefield = state.zones.get("battlefield")
-    if not battlefield:
-        return []
-    for oid in battlefield.objects:
-        target = state.objects.get(oid)
-        if not target or target.controller != obj.controller:
-            continue
-        if not is_vessel(target):
-            continue
-        if (target.state.damage or 0) <= 0:
-            continue
-        candidates.append(target)
-    if not candidates:
-        return []
-    candidates.sort(key=lambda v: -(v.state.damage or 0))
-    pick = candidates[0]
+    return [
+        obj for oid in (battlefield.objects if battlefield else [])
+        if (obj := state.objects.get(oid)) is not None and is_vessel(obj)
+        and (obj.controller == controller) == own
+    ]
+
+
+def _damage_control_cast(obj: GameObject, state: GameState) -> list[Event]:
+    """Remove up to 3 damage from target Vessel you control (with no target
+    sent: your most damaged Vessel). The system's DAMAGE_REMOVE handler
+    lowers ``state.damage``."""
+    damaged = sorted(
+        (v for v in _vessels(state, controller=obj.controller, own=True) if (v.state.damage or 0) > 0),
+        key=lambda v: -(v.state.damage or 0),
+    )
     return [Event(
         type=EventType.DAMAGE_REMOVE,
-        payload={"object_id": pick.id, "amount": 3},
+        payload={"object_id": target.id, "amount": 3},
         source=obj.id,
         controller=obj.controller,
-    )]
+    ) for target in card_targets(obj, state, damaged)]
 
 
 DAMAGE_CONTROL = make_action(
@@ -686,26 +625,22 @@ DAMAGE_CONTROL = make_action(
     cost="{1T}",
     text="Remove up to 3 damage from target Vessel you control.",
     cast_effect_fn=_damage_control_cast,
+    target={"side": "own"},
 )
 
 
-# TODO: Brace for Impact — needs a damage-prevention shield primitive
-# that sits at PREVENT priority and absorbs up to N damage on a target
-# Vessel until end of turn. The ``interceptor_helpers`` module doesn't
-# yet expose a ``make_prevention_shield`` (the existing ``make_ward``
-# only counters spells, doesn't absorb damage). Below is the intended
-# shape: a closure that decrements a per-Vessel "shield" counter on each
-# DAMAGE event and PREVENTs the damage when shield > 0. Engine wiring
-# is incomplete because (a) cast_effect_fn doesn't currently install
-# transient interceptors on the controller's behalf, and (b) the
-# ``end_of_turn`` duration cleanup hook doesn't track shield interceptors
-# generated by spells. Leaving the cast_effect_fn as a marker that emits
-# a no-op so the card still resolves and goes to the graveyard.
 def _brace_for_impact_cast(obj: GameObject, state: GameState) -> list[Event]:
-    # TODO: install a PREVENT-priority interceptor on DAMAGE for the
-    # chosen target, with a 4-damage shield counter that decrements per
-    # absorbed point and expires at end of turn.
-    return []
+    """Prevent the next 4 damage to target Vessel you control this turn (with
+    no target sent: your Vessel with the most power): 4 Brace counters, which
+    the depths system spends on damage and clears at the Surface."""
+    yours = sorted(_vessels(state, controller=obj.controller, own=True),
+                   key=lambda v: -(v.characteristics.power or 0))
+    return [Event(
+        type=EventType.COUNTER_ADDED,
+        payload={"object_id": target.id, "counter_type": BRACE_COUNTER, "amount": 4},
+        source=obj.id,
+        controller=obj.controller,
+    ) for target in card_targets(obj, state, yours)]
 
 
 BRACE_FOR_IMPACT = make_action(
@@ -713,6 +648,7 @@ BRACE_FOR_IMPACT = make_action(
     cost="{1T,1S}",
     text="Prevent the next 4 damage to target Vessel you control EOT.",
     cast_effect_fn=_brace_for_impact_cast,
+    target={"side": "own"},
 )
 
 
@@ -731,22 +667,7 @@ def _sonar_sweep_cast(obj: GameObject, state: GameState) -> list[Event]:
         band = target.state.depth_band
         if band not in (DepthBand.SURFACE, DepthBand.PERISCOPE):
             continue
-        if target.state.detected:
-            continue
-        # Direct flip + DEPTHS_DETECT marker so triggers fire.
-        target.state.detected = True
-        if not getattr(target.state, "detected_until", None):
-            target.state.detected_until = "end_of_turn"
-        events.append(Event(
-            type=EventType.DEPTHS_DETECT,
-            payload={
-                "object_id": target.id,
-                "controller": obj.controller,
-                "source": "sonar_sweep",
-            },
-            source=obj.id,
-            controller=obj.controller,
-        ))
+        events.append(scan_event(state, target.id, obj.id, obj.controller))
     return events
 
 
@@ -759,38 +680,22 @@ SONAR_SWEEP = make_action(
 
 
 def _torpedo_spread_cast(obj: GameObject, state: GameState) -> list[Event]:
-    """Deal 2 damage to up to 2 target Vessels.
-
-    No targeting prompt — pick up to 2 highest-toughness opposing
-    Vessels as a sensible default for the AI.
-    """
-    candidates: list[GameObject] = []
-    battlefield = state.zones.get("battlefield")
-    if not battlefield:
-        return []
-    for oid in battlefield.objects:
-        target = state.objects.get(oid)
-        if not target or target.controller == obj.controller:
-            continue
-        if not is_vessel(target):
-            continue
-        candidates.append(target)
-    candidates.sort(key=lambda v: -(v.characteristics.toughness or 0))
-    events: list[Event] = []
-    for target in candidates[:2]:
-        events.append(Event(
-            type=EventType.DAMAGE,
-            payload={
-                "target": target.id,
-                "amount": 2,
-                "source": obj.id,
-                "is_combat": False,
-                "reason": "torpedo_spread",
-            },
-            source=obj.id,
-            controller=obj.controller,
-        ))
-    return events
+    """Deal 2 damage to up to 2 target Vessels (with no target sent: the two
+    opposing Vessels with the most hull)."""
+    opposing = sorted(_vessels(state, controller=obj.controller, own=False),
+                      key=lambda v: -(v.characteristics.toughness or 0))
+    return [Event(
+        type=EventType.DAMAGE,
+        payload={
+            "target": target.id,
+            "amount": 2,
+            "source": obj.id,
+            "is_combat": False,
+            "reason": "torpedo_spread",
+        },
+        source=obj.id,
+        controller=obj.controller,
+    ) for target in card_targets(obj, state, opposing)]
 
 
 TORPEDO_SPREAD = make_action(
@@ -798,37 +703,24 @@ TORPEDO_SPREAD = make_action(
     cost="{2T}",
     text="Deal 2 damage to up to 2 target Vessels.",
     cast_effect_fn=_torpedo_spread_cast,
+    target={"side": "any", "count": 2},
 )
 
 
-def _deep_charge_cast(obj: GameObject, state: GameState) -> list[Event]:
-    """Deal 4 damage to target Vessel at MID, DEEP, or CRUSH.
+DEEP_BANDS = (DepthBand.MID, DepthBand.DEEP, DepthBand.CRUSH)
 
-    Picks the opposing Vessel deepest on the ladder (legal target
-    range MID..CRUSH) as a default.
-    """
-    deep_bands = {DepthBand.MID, DepthBand.DEEP, DepthBand.CRUSH}
-    candidates: list[GameObject] = []
-    battlefield = state.zones.get("battlefield")
-    if not battlefield:
-        return []
-    for oid in battlefield.objects:
-        target = state.objects.get(oid)
-        if not target or target.controller == obj.controller:
-            continue
-        if not is_vessel(target):
-            continue
-        if target.state.depth_band not in deep_bands:
-            continue
-        candidates.append(target)
-    if not candidates:
-        return []
-    candidates.sort(key=lambda v: -(int(v.state.depth_band.value)))
-    pick = candidates[0]
+
+def _deep_charge_cast(obj: GameObject, state: GameState) -> list[Event]:
+    """Deal 4 damage to target Vessel at MID, DEEP, or CRUSH (with no target
+    sent: the deepest opposing Vessel there)."""
+    deep = sorted(
+        (v for v in _vessels(state, controller=obj.controller, own=False) if v.state.depth_band in DEEP_BANDS),
+        key=lambda v: -int(v.state.depth_band.value),
+    )
     return [Event(
         type=EventType.DAMAGE,
         payload={
-            "target": pick.id,
+            "target": target.id,
             "amount": 4,
             "source": obj.id,
             "is_combat": False,
@@ -836,7 +728,7 @@ def _deep_charge_cast(obj: GameObject, state: GameState) -> list[Event]:
         },
         source=obj.id,
         controller=obj.controller,
-    )]
+    ) for target in card_targets(obj, state, deep)]
 
 
 DEEP_CHARGE = make_action(
@@ -844,6 +736,7 @@ DEEP_CHARGE = make_action(
     cost="{2T,1S}",
     text="Deal 4 damage to target Vessel at MID, DEEP, or CRUSH.",
     cast_effect_fn=_deep_charge_cast,
+    target={"side": "any", "bands": [band.name for band in DEEP_BANDS]},
 )
 
 

@@ -1,0 +1,62 @@
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#141b45;color:#eef3ff;font:15px/1.25 system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+#root{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;inset:0;z-index:4;touch-action:none}
+#stage.grab{cursor:grab}#stage.hold{cursor:grabbing}#stage.point{cursor:pointer}
+.lg{font-family:"League Gothic","Arial Narrow",sans-serif;letter-spacing:.02em}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+#hp{position:absolute;z-index:6;left:22px;top:10px;height:56px;display:flex;align-items:center;gap:10px;font-size:56px;line-height:1;text-shadow:0 3px 0 rgba(8,8,34,.6);cursor:help}
+#hp svg{width:38px;height:38px;filter:drop-shadow(0 3px 0 rgba(8,8,34,.5))}
+#hp .to{display:flex;align-items:center;gap:8px;color:#ff8296}#hp .to.up{color:#8affc9}#hp .to.dead{color:#ff3f5e}#hp .arr{font-size:30px;opacity:.8}
+#hp .same{color:#7fe8d4;font-size:34px}
+#badges{position:absolute;z-index:6;left:24px;top:72px;display:flex;flex-direction:column;gap:7px}
+.badge{position:relative;width:44px;height:44px;border-radius:13px;background:rgba(20,22,66,.72);border:2px solid rgba(190,205,255,.35);display:grid;place-items:center;color:#ffe2a0;cursor:help}
+.badge svg{width:30px;height:30px}.badge.on{border-color:#ffd76a;background:#fffaf0;padding:2px}.badge.on svg{width:38px;height:24px}
+.badge b{position:absolute;right:-9px;bottom:-7px;min-width:24px;padding:0 5px;height:22px;border-radius:9px;background:#ff7a3c;color:#fff;font-size:18px;line-height:22px;text-align:center}
+#turn{position:absolute;z-index:6;right:78px;top:16px;font-size:26px;opacity:.85;text-shadow:0 2px 0 rgba(8,8,34,.6)}
+#menub{position:absolute;z-index:8;right:16px;top:10px;width:48px;height:48px;border-radius:14px;background:rgba(20,22,66,.72);border:2px solid rgba(190,205,255,.35);display:grid;place-items:center}
+#menub i{display:block;width:22px;height:3px;border-radius:2px;background:#eef3ff;box-shadow:0 7px #eef3ff,0 -7px #eef3ff}
+#menu{position:absolute;z-index:20;right:16px;top:66px;width:300px;padding:16px;border-radius:18px;background:#f6f1e6;color:#2b2350;box-shadow:0 18px 50px rgba(5,5,30,.6);display:none}
+#menu.open{display:block}
+#menu h4{font:400 20px/1 "League Gothic",sans-serif;opacity:.6;margin:12px 0 6px}#menu h4:first-child{margin-top:0}
+#menu .row{display:flex;flex-wrap:wrap;gap:6px}
+#menu button{min-height:44px;padding:6px 12px;border-radius:11px;background:#e5dcf2;font-size:16px;font-weight:600;flex:1 1 auto}#menu button.on{background:#5a3fc0;color:#fff}
+#power{position:absolute;z-index:6;left:24px;bottom:30px;width:210px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;cursor:help}
+#orbs,#steps{display:flex;gap:7px}
+.orb{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fffbe0,#ffd24a 42%,#e8922b);box-shadow:0 0 18px rgba(255,205,90,.6),inset 0 -5px 10px rgba(160,60,0,.4);transition:.15s}
+.orb.off{background:rgba(20,22,66,.6);box-shadow:inset 0 0 0 2px rgba(255,215,120,.35)}.orb.pay{animation:pay .5s infinite alternate}
+.stepi{width:42px;height:30px}.stepi path{fill:#fff;transition:.15s}.stepi.off path{fill:rgba(20,22,66,.5);stroke:rgba(255,255,255,.4);stroke-width:2}.stepi.pay{animation:pay .5s infinite alternate}
+@keyframes pay{to{transform:scale(.72);opacity:.45}}
+#right{position:absolute;z-index:7;right:22px;bottom:24px;width:206px;display:flex;flex-direction:column;gap:10px}
+#right button{border-radius:18px;font:400 32px/1 "League Gothic",sans-serif;letter-spacing:.03em}
+#undo{height:48px;background:rgba(28,30,84,.85);border:2px solid rgba(190,205,255,.45);font-size:27px!important}#undo:disabled{opacity:.35;cursor:default}
+#end{height:84px;background:linear-gradient(#ff7fa6,#e2407c);color:#fff;box-shadow:0 7px 0 #8e1f52,0 14px 30px rgba(10,5,40,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:transform .08s}
+#end:active{transform:translateY(4px);box-shadow:0 3px 0 #8e1f52}#end small{font-size:23px;opacity:.95}#end.safe{background:linear-gradient(#3fd0b4,#14957f);box-shadow:0 7px 0 #0b5c50,0 14px 30px rgba(10,5,40,.5)}
+#end:disabled{filter:grayscale(.7) brightness(.8)}
+#hand{position:absolute;z-index:6;left:0;right:0;bottom:0;height:0}
+.card{position:absolute;bottom:14px;width:var(--w);height:var(--ch);border-radius:14px;background:#fbf6ea;color:#2b2350;box-shadow:0 8px 22px rgba(8,6,40,.5);display:flex;flex-direction:column;overflow:visible;transition:left .22s cubic-bezier(.2,.9,.3,1),transform .16s cubic-bezier(.2,.9,.3,1),opacity .2s,filter .2s;cursor:grab;touch-action:none}
+.card .top{flex:none;white-space:nowrap;height:var(--th);border-radius:12px 12px 0 0;display:flex;align-items:center;padding:0 20px 0 calc(var(--cs)*.86);font:400 var(--nf)/1 "League Gothic",sans-serif;letter-spacing:.02em;color:#fff;background:var(--c)}
+.card .cost{position:absolute;left:-7px;top:-7px;width:var(--cs);height:var(--cs);border-radius:50%;background:radial-gradient(circle at 34% 28%,#fffbe0,#ffd24a 46%,#e8922b);color:#5a2a00;font:400 calc(var(--cs)*.78)/var(--cs) "League Gothic",sans-serif;text-align:center;box-shadow:0 2px 6px rgba(60,20,0,.5);z-index:1}
+.card .cost.free{background:radial-gradient(circle at 34% 28%,#fff,#bff3e6 46%,#3fbfa4)}
+.card svg{display:block;width:100%;height:var(--gh);background:#efe7fa;flex:none}
+.card p{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 7px;font-size:var(--tf);line-height:1.17;font-weight:550}
+.card .tag{position:absolute;right:7px;top:-9px;font-size:calc(var(--tf)*.86);font-weight:700;padding:1px 6px;border-radius:7px;background:#2b2350;color:#fff}
+.card .key{position:absolute;right:8px;top:0;line-height:var(--th);font-size:13px;opacity:.65;color:#fff}
+.card.no{filter:saturate(.35) brightness(.68)}.card.up{transform:translateY(-26px) scale(1.07);z-index:5}.card.sel{transform:translateY(-34px) scale(1.1);z-index:6;box-shadow:0 0 0 4px #fff,0 14px 34px rgba(8,6,40,.6)}.card.nope{animation:nope .3s}
+@keyframes nope{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+#tip{position:absolute;z-index:15;max-width:300px;padding:11px 14px;border-radius:14px;background:rgba(17,16,58,.95);border:2px solid rgba(190,205,255,.4);font-size:15px;line-height:1.35;pointer-events:none;display:none;box-shadow:0 10px 30px rgba(5,5,30,.5)}
+#tip b{font:400 23px/1.1 "League Gothic",sans-serif;letter-spacing:.02em;display:block;margin-bottom:3px}#tip .n{display:flex;justify-content:space-between;gap:16px}#tip .n i{font-style:normal;font-weight:700}#tip hr{border:0;border-top:1px solid rgba(190,205,255,.3);margin:7px 0}
+#fin{position:absolute;z-index:18;left:50%;top:44%;transform:translate(-50%,-50%) scale(.9);width:min(440px,80vw);padding:26px 28px;border-radius:26px;background:#f6f1e6;color:#2b2350;text-align:center;box-shadow:0 26px 80px rgba(5,5,30,.7);opacity:0;pointer-events:none;transition:.3s}
+#fin.open{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}
+#fin h1{font:400 74px/1 "League Gothic",sans-serif;color:#14957f}#fin.lost h1{color:#d32650}
+#fin .nums{display:flex;justify-content:center;gap:34px;margin:14px 0 18px}#fin .nums div{font-size:15px;opacity:.75}#fin .nums b{display:block;font:400 46px/1 "League Gothic",sans-serif;color:#2b2350}
+#fin .row{display:flex;gap:10px}#fin button{flex:1;min-height:54px;border-radius:15px;background:#5a3fc0;color:#fff;font:400 27px/1 "League Gothic",sans-serif}#fin button.alt{background:#e5dcf2;color:#2b2350}
+body.phone #hp{left:8px;top:4px;height:auto;flex-direction:column;align-items:flex-start;font-size:36px;gap:0;width:66px}body.phone #hp svg{display:none}body.phone #hp .arr{font-size:18px}body.phone #hp .to{gap:3px}body.phone #hp .same{font-size:20px}
+body.phone #badges{left:6px;top:86px;display:grid;grid-template-columns:30px 30px;gap:6px 5px}body.phone .badge{width:30px;height:30px;border-radius:9px}body.phone .badge svg{width:20px;height:20px}body.phone .badge.on svg{width:26px;height:16px}body.phone .badge b{font-size:13px;height:15px;line-height:15px;min-width:16px;padding:0 3px;right:-5px;bottom:-5px}
+body.phone #power{left:8px;bottom:8px;width:66px;gap:5px}body.phone #orbs{flex-wrap:wrap;gap:4px}body.phone .orb{width:19px;height:19px}body.phone #orbs{gap:3px}body.phone .stepi{width:26px;height:19px}
+body.phone #right{right:8px;bottom:8px;width:82px;gap:7px}body.phone #undo{height:44px;font-size:22px!important}body.phone #end{height:62px;font-size:23px;border-radius:14px;box-shadow:0 4px 0 #8e1f52}body.phone #end.safe{box-shadow:0 4px 0 #0b5c50}body.phone #end small{font-size:18px}
+body.phone #menub{right:8px;top:6px;width:44px;height:44px}body.phone #turn{right:10px;top:54px;font-size:18px}
+body.phone #menu{right:60px;top:6px;width:430px;padding:10px 12px}body.phone #menu h4{margin:6px 0 4px;font-size:16px}body.phone #menu button{padding:4px 10px;font-size:14px}
+body.phone .card{bottom:5px;border-radius:9px}body.phone .card .top{border-radius:8px 8px 0 0;padding-right:3px}body.phone .card .key{display:none}body.phone .card p{padding:1px 4px}body.phone .card .cost{left:-4px;top:-4px}body.phone .card.up,body.phone .card.sel{transform:translateY(-12px) scale(1.04)}
+body.phone #tip{max-width:230px;font-size:13px;padding:7px 10px}body.phone #tip b{font-size:18px}
+body.phone #fin{padding:12px 20px}body.phone #fin h1{font-size:46px}body.phone #fin .nums{margin:6px 0 10px}body.phone #fin .nums b{font-size:32px}

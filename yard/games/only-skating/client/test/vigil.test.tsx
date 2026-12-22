@@ -21,9 +21,13 @@ import { artPaths, artPlan, loadGame, packetFile } from "../../../../tools/art/c
 import { parsePosePlan } from "../../../../tools/art/check/game.ts";
 import { art } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
+import { POOL } from "../../mechanics/line/cards.ts";
 import { aliases, makeCast, setPose } from "../skin/cast.ts";
 import { heights, panel } from "../skin/pictures.ts";
-import { guardPoses, type Move, skaterPoses, timings } from "../skin/poses.ts";
+import { trickFor, plays } from "../skin/plays.ts";
+import { guardPoses, type Move, skaterPoses } from "../skin/poses.ts";
+import { trickOf } from "../skin/tricks.ts";
+import { PLATE, SET, heroArt } from "../shape.tsx";
 import { vigil, vigilBeyond } from "../skin/theatre.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { home, stash } from "../skin/home.ts";
@@ -39,7 +43,14 @@ const ENEMIES = Object.keys(game.content.enemies);
 /** The parties the style stage built a figure for, by the cast's own names. */
 const BUILT = ["scuff", "velvet", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "bailiff", "pay_wagon", "receiver"];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
-const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "crawler", "bought", "privateer", "huntsman", "swarm_mother", "mummer", "seer"];
+const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "crawler", "bought", "privateer", "huntsman", "swarm_mother", "mummer", "critic", "seer"];
+
+/**
+ * A test that measures a picture with the art check's own colour method, which is Python on numpy and Pillow. Where this
+ * machine's Python has neither, the test is skipped and its name says what it needs.
+ */
+const MEASURES = spawnSync("python3", ["-c", "import numpy, PIL"]).status === 0;
+const measured = (name: string, test: () => void): void => (MEASURES ? it(name, test) : it.skip(`${name} [skipped: python3 here has no numpy or no Pillow]`, test));
 
 /**
  * A canvas that draws nothing, for the look's run-time textures: the rigs are built in Node, where there is no page.
@@ -84,7 +95,7 @@ describe("the kept look, vigil", () => {
   it("plans an idle, an attack and a hit for every foe, and every move the rig makes in code", () => {
     const plan = parsePosePlan(JSON.parse(readFileSync(join(ROOT, "yard/games/only-skating/style/poses.json"), "utf8")), "style/poses.json");
     expect(plan.painted).toEqual(["idle", "attack", "hit"]);
-    const moves = new Set<string>([...skaterPoses, ...guardPoses, "flip", "sit", "march", "hang", ...Object.keys(timings).filter((k) => k !== "contact")]);
+    const moves = new Set<string>([...skaterPoses, ...guardPoses, "flip", "sit", "march", "hang"]);
     for (const move of moves) expect(plan.painted.includes(move) || plan.code.includes(move), move).toBe(true);
   });
 
@@ -204,7 +215,7 @@ describe("the cast, the places and the packet as the story and the research have
     expect(new Set(drawings).size).toBe(drawings.length);
   });
 
-  it("keeps the war sky out of the dome: its painted noon is blue, with no rose between the ribs", () => {
+  measured("keeps the war sky out of the dome: its painted noon is blue, with no rose between the ribs", () => {
     // The story: "a painted noon between the ribs, even, cold and shadowless, the only blue sky left" (5.2). The dome's
     // place alone, measured with the art check's own colour method on the top quarter of the frame, above the plinths.
     const script = [
@@ -286,7 +297,7 @@ describe("the composed screens as the lookers of T6 r4 read them", () => {
   beforeAll(() => void vi.stubGlobal("document", { createElement: () => blankCanvas(), createElementNS: () => blankCanvas() }));
   afterAll(() => void vi.unstubAllGlobals());
 
-  it("lights Act 2's low sky white by flares and the far guns, with the camp's furnace fires its warm points (story 5.2)", () => {
+  measured("lights Act 2's low sky white by flares and the far guns, with the camp's furnace fires its warm points (story 5.2)", () => {
     // "a low sky lit white by flares and the far guns; the camp's furnace fires the only warm points"
     // (docs/yard/only-skating/story/synthesis.md 5.2). Measured with the art check's colour method: the top quarter's
     // tinted pixels, the top half's white light, and the bright warm points over the whole place.
@@ -808,7 +819,7 @@ describe("the look as the story of T2 r5 has it: four gods, a blessing on her bo
     check(home(under, false), under, offers.home, "the home");
   });
 
-  it("builds Act 4's two places as the story has them: the Last Park under its sheet and the pump room (story 5.2, 7.4)", () => {
+  measured("builds Act 4's two places as the story has them: the Last Park under its sheet and the pump room (story 5.2, 7.4)", () => {
     const park = named(makeWorld("last-park").root);
     for (const k of KINDS) expect(park.filter((n) => n === `sign:${k}`).length, `the ${k} god's sign in a corner`).toBe(1);
     for (const part of ["park:stairs", "park:rail", "park:bowl", "park:ramp", "dust-sheet"]) expect(park, part).toContain(part);
@@ -937,7 +948,7 @@ describe("the look as the referee of T6 r5 read it: the Last Park's bare concret
   beforeAll(() => void vi.stubGlobal("document", { createElement: () => blankCanvas(), createElementNS: () => blankCanvas() }));
   afterAll(() => void vi.unstubAllGlobals());
 
-  it.runIf(HAS_RENDERS)("keeps the Last Park's concrete unmarked, so no line runs down its banks to end at a figure (story 5.2, 7.4; T6 r5 referee, finding 1)", () => {
+  measured("keeps the Last Park's concrete unmarked, so no line runs down its banks to end at a figure (story 5.2, 7.4; T6 r5 referee, finding 1)", () => {
     // The story: "white, unmarked concrete, perfectly smooth" (5.2), and Velvet beaten once "hanging in the air with her
     // head down ... and nothing holds her up" (7.4). The referee found the banks' joint lines ending at the heads of
     // Scuff, Velvet and a Bailiff, so they hung on wires. A wire here: a thin line (darker or lighter than both its sides
@@ -997,7 +1008,7 @@ describe("the look as the referee of T6 r5 read it: the Last Park's bare concret
     }
   });
 
-  it.runIf(HAS_RENDERS)("shows each blessing's change on her at the size she stands in a fight at 1024 x 768, the cut and the eyes in the gods' light (LN577; story 3.3; T6 r5 referee, finding 2)", async () => {
+  measured("shows each blessing's change on her at the size she stands in a fight at 1024 x 768, the cut and the eyes in the gods' light (LN577; story 3.3; T6 r5 referee, finding 2)", async () => {
     // The story asks each change "small and clear" in every picture (3.3), LN577 that the bargain read as more sinister
     // in what it does to her, and LN526 (5) that every figure reads at the smallest size. The proof stands her as a
     // composed fight does at 1024 x 768 on the two grounds she is seen against (render/sizes.ts CHANGES_AT_FIGHT) and
@@ -1054,7 +1065,7 @@ describe("the look as the referee of T6 r5 read it: the Last Park's bare concret
     }
   });
 
-  it("draws the Receiver as the collectors' kin, not a robed horned queen: a Bailiff's horns, a split coat over legs, the blade low and forward (story 7.4; T6 r5 referee, finding 3)", () => {
+  measured("draws the Receiver as the collectors' kin, not a robed horned queen: a Bailiff's horns, a split coat over legs, the blade low and forward (story 7.4; T6 r5 referee, finding 3)", () => {
     // The referee read the Receiver's outline (tall horns curving up and in, a coat flared to the floor like a robe, the
     // hooked blade held upright like a staff) as an animated film's horned dark fairy. The story's words still hold: her
     // shadow stood up, horned, in a long coat, a hooked blade in one hand (7.4).
@@ -1099,5 +1110,129 @@ describe("the look as the referee of T6 r5 read it: the Last Park's bare concret
     expect(run.status, run.stderr).toBe(0);
     const legs = JSON.parse(run.stdout) as { rows: number; split: number };
     expect(legs.split / legs.rows, "rows of her low band with the ground between her legs").toBeGreaterThanOrEqual(0.4);
+  });
+});
+
+// ---- the look in the played game (T7 r5, the look unit, 2026-12-20) -------------------------------------------------
+//
+// The Theatre is the played fight's renderer (LN369, LN527): the shell's 3D route makes its world once with the plate
+// key the client hands it (shape.tsx `PLATE`, with slashes) and no aspect, and its cast by the figure's art key. Each
+// case below is a fault the seat found in the Theatre's first renders on the client's layout, held so it stays mended.
+describe("the look in the played game (T7 r5)", () => {
+  beforeAll(() => void vi.stubGlobal("document", { createElement: () => blankCanvas(), createElementNS: () => blankCanvas() }));
+  afterAll(() => void vi.unstubAllGlobals());
+
+  /** The shell's sky camera for a stage of this aspect (packages/shell/src/cinema/scene.tsx `world`). */
+  const skyCamera = (aspect: number): T.PerspectiveCamera => {
+    const c = new T.PerspectiveCamera(53.13, aspect, 0.05, 250);
+    c.position.z = 5;
+    c.updateProjectionMatrix();
+    c.updateMatrixWorld(true);
+    return c;
+  };
+  /** A world as the shell draws it at an aspect: its fitting runs on the first mesh drawn (world.ts `fitView`). */
+  function worldAt(plate: string, aspect: number): T.Object3D {
+    const w = makeWorld(plate);
+    const camera = skyCamera(aspect);
+    let fitted = false;
+    w.root.traverse((o) => {
+      if (fitted || !(o instanceof T.Mesh)) return;
+      fitted = true;
+      o.onBeforeRender(undefined as never, undefined as never, camera, undefined as never, undefined as never, undefined as never);
+    });
+    w.root.updateMatrixWorld(true);
+    return w.root;
+  }
+  /** How far the ray through a point of the stage (shares from its top left) runs before it meets the set, or Infinity. */
+  function depthAt(root: T.Object3D, aspect: number, x: number, y: number): number {
+    const ray = new T.Raycaster();
+    ray.setFromCamera(new T.Vector2(2 * x - 1, 1 - 2 * y), skyCamera(aspect));
+    return ray.intersectObject(root, true)[0]?.distance ?? Number.POSITIVE_INFINITY;
+  }
+  /**
+   * Where the top edge of what stands at y meets the column through x: the surface the ray meets just under y (nearer
+   * than what stands behind it), and the first share, scanning down from over y, where the ray meets it. Null when
+   * nothing nearer than the place behind stands just under y.
+   */
+  function edgeAt(root: T.Object3D, aspect: number, x: number, y: number): number | null {
+    const surface = depthAt(root, aspect, x, y + 0.012);
+    if (!(surface < depthAt(root, aspect, x, y - 0.04) - 0.5)) return null;
+    for (let v = y - 0.04; v <= y + 0.012; v += 0.0015) if (depthAt(root, aspect, x, v) <= surface + 0.3) return v;
+    return null;
+  }
+  /** How near a top edge must stand to its level, as a share of the stage's height (about 3 px at 1024 x 768). */
+  const NEAR_LEVEL = 0.008;
+  const ASPECTS = [1.94, 2.18, 3, 3.8];
+
+  // Regression: the world matched `last-park` and `bg.park.last` but not `bg/park/last`, so the played Last Park stood
+  // on the Holy Stair; the front's drop ships came only for the dotted key.
+  it("chooses the Theatre's world by the plate key the client hands it", () => {
+    const park = makeWorld(PLATE["last-park"]);
+    expect("reflect" in park && park.reflect !== undefined, "the Last Park's mirrored concrete").toBe(true);
+    const stair = makeWorld(PLATE["holy-ground"]);
+    expect("reflect" in stair && stair.reflect !== undefined, "the Holy Stair is no park").toBe(false);
+    expect(makeWorld(PLATE["no-mans-land"]).root.getObjectByName("future:drop-ship"), "the front's drop ships").toBeDefined();
+  });
+
+  // Regression: on the shell's camera her board floated over the set in Acts 1 to 3, the rail, the ramp's lip and the
+  // coping built for the composed frame (packet section 1: "She skates in the fight").
+  it("stands her board on what she rides, and the foes on their floor and perches, at every aspect", () => {
+    for (const place of Object.keys(SET) as (keyof typeof SET)[]) {
+      const s = SET[place];
+      const floorXs = [0.45, 0.6, 0.75, 0.9].filter((x) => s.perches.every((p) => Math.abs(p.x - x) > 0.13));
+      for (const aspect of ASPECTS) {
+        const root = worldAt(PLATE[place], aspect);
+        const at = `${place} at ${aspect}`;
+        const near = (x: number, y: number, what: string): void => {
+          const edge = edgeAt(root, aspect, x, y);
+          expect(edge, `${at}: ${what} at ${x}`).not.toBeNull();
+          expect(Math.abs(edge! - y), `${at}: ${what} at ${x}, its top at ${edge!.toFixed(4)} for ${y}`).toBeLessThan(NEAR_LEVEL);
+        };
+        for (const dx of [-0.012, 0, 0.012]) near(s.hero.x + dx, s.hero.y, "what she rides");
+        for (const x of floorXs) near(x, s.floor, "the floor");
+        for (const p of s.perches) near(p.x, p.y, "the perch");
+      }
+    }
+  });
+
+  // Regression: `player~spin` was no key the cast knew, so a blessed Scuff drew as the plain stand-in, and a Bailiff's
+  // god never reached his blade.
+  it("draws Scuff's gods on her from her key, and a Bailiff's god in his blade from his id", () => {
+    const names = (key: string): Set<string> => {
+      const out = new Set<string>();
+      makeCast(key).root.traverse((o) => void out.add(o.name));
+      return out;
+    };
+    const plain = names("player");
+    const blessed = names(heroArt(["spin", "hands"]));
+    for (const k of KINDS) expect(plain.has(`change:${k}`), `unblessed: ${k}`).toBe(false);
+    expect(blessed.has("change:spin") && blessed.has("change:hands")).toBe(true);
+    expect(blessed.has("change:grind") || blessed.has("change:flip")).toBe(false);
+    for (const k of KINDS) expect(names(`enemy/bailiff_${k}`).has(`sign:${k}`), `bailiff_${k}`).toBe(true);
+    expect([...names("enemy/rails_bailiff")].some((n) => n.startsWith("sign:")), "the rails' Bailiff").toBe(false);
+  });
+
+  // Regression: the shell lights its dust motes and Scuff's lamp in the setting's accent, and the blush drew 128 bright
+  // pink points over every fight; the composed screens have none.
+  it("leaves the shell's dust as dim ash", () => {
+    const c = new T.Color(vigil.accent);
+    expect(0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b).toBeLessThan(0.05);
+  });
+
+  // Regression (the first players, 2026-12-21: "nobody skates"): the stage asked for one pose, so every card of the game
+  // was played with the same small hop.
+  it("plays every card of the pool with a trick that shows what it prints, and none with the plain hop", () => {
+    const hop = trickOf("no such card", { spin: 0, flip: 0, hands: 0, grind: 0 });
+    for (const [slug, c] of Object.entries(POOL)) {
+      const t = trickFor(slug), print = c.symbols?.[0] ?? {};
+      expect(plays(slug), slug).toBe(true);
+      if (t.act !== "trick") continue;
+      expect(t.turns !== 0 || t.flips !== 0 || t.shove !== 0 || t.grab !== null || t.grind !== null || slug === "ollie", `${slug} is the plain hop`).toBe(true);
+      if ((print.grind ?? 0) > 0) expect(t.grind ?? t.grab, slug).not.toBeNull();
+      if ((print.hands ?? 0) > 0 && t.grind === null) expect(t.grab, slug).not.toBeNull();
+      if ((print.flip ?? 0) > 0 && t.grind === null) expect(t.flips !== 0 || t.shove !== 0 || t.turns !== 0, slug).toBe(true);
+    }
+    expect(hop.act, "a card that prints nothing and has no shape of its own").toBe("raise");
+    expect(trickOf("no such card", { spin: 2, flip: 1, hands: 0, grind: 0 }), "a new card is played by its symbols").toMatchObject({ turns: 1, flips: 1 });
   });
 });

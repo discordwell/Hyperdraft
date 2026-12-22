@@ -460,15 +460,6 @@ def _eldian_woodcutter_setup(obj, state):
 # AOT KEYWORD MECHANICS
 # =============================================================================
 
-def make_odm_gear_bonus(source_obj: GameObject, equipped_creature_id: str) -> list[Interceptor]:
-    """ODM Gear - Equipped creature gains flying and first strike."""
-    from src.cards.interceptor_helpers import make_keyword_grant
-    def is_equipped(target: GameObject, state: GameState) -> bool:
-        return target.id == equipped_creature_id
-
-    return [make_keyword_grant(source_obj, ['flying', 'first_strike'], is_equipped)]
-
-
 def make_titan_shift(source_obj: GameObject, titan_power: int, titan_toughness: int, shift_cost_life: int = 3) -> Interceptor:
     """Titan Shift - Pay life to transform into Titan form with boosted stats."""
     def shift_filter(event: Event, state: GameState) -> bool:
@@ -561,28 +552,6 @@ def _destroy_all_opponent_lands_events(obj: GameObject, state: GameState) -> lis
     return events
 
 
-def _halve_life_events(obj: GameObject, state: GameState, round_up_on_self: bool = True) -> list[Event]:
-    """Halve the life total of each player (self rounded up = less loss; opp rounded down = more loss)."""
-    events: list[Event] = []
-    for pid, player in state.players.items():
-        current = getattr(player, 'life', 20)
-        if pid == obj.controller:
-            # controller loses half, rounded down (keeps more) → lose floor(life/2)
-            loss = current // 2 if round_up_on_self else (current + 1) // 2
-        else:
-            # opponents lose half, rounded up (lose more)
-            loss = (current + 1) // 2
-        if loss <= 0:
-            continue
-        events.append(Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': pid, 'amount': -loss},
-            source=obj.id,
-            controller=obj.controller,
-        ))
-    return events
-
-
 def _add_counter_events(obj: GameObject, counter_type: str, amount: int = 1, target_id: Optional[str] = None) -> list[Event]:
     return [Event(
         type=EventType.COUNTER_ADDED,
@@ -614,31 +583,6 @@ def _count_creatures_you_control_with_subtype(obj: GameObject, state: GameState,
         if subtype not in (t.characteristics.subtypes or set()):
             continue
         n += 1
-    return n
-
-
-def _count_walls_you_control(obj: GameObject, state: GameState) -> int:
-    n = 0
-    for t in state.objects.values():
-        if t.zone != ZoneType.BATTLEFIELD:
-            continue
-        if t.controller != obj.controller:
-            continue
-        if 'Wall' in (t.characteristics.subtypes or set()):
-            n += 1
-    return n
-
-
-def _creatures_died_this_turn(obj: GameObject, state: GameState) -> int:
-    # state.turn_events is the canonical rolling log in tests; fall back gracefully.
-    n = 0
-    for ev in getattr(state, 'event_log', []) or []:
-        if ev.type == EventType.ZONE_CHANGE:
-            if ev.payload.get('from_zone_type') == ZoneType.BATTLEFIELD and \
-               ev.payload.get('to_zone_type') == ZoneType.GRAVEYARD:
-                dying = state.objects.get(ev.payload.get('object_id'))
-                if dying and CardType.CREATURE in dying.characteristics.types:
-                    n += 1
     return n
 
 
@@ -729,37 +673,6 @@ def _aot_s19_count_subtype(state: GameState, controller: str, subtype: str) -> i
         if o.characteristics and subtype in (o.characteristics.subtypes or set()):
             n += 1
     return n
-
-
-def _aot_s19_count_type(state: GameState, controller: str, cardtype: CardType) -> int:
-    """Count controller's battlefield permanents of `cardtype` (state-coupled)."""
-    bf = state.zones.get('battlefield')
-    if not bf:
-        return 0
-    n = 0
-    for oid in bf.objects:
-        o = state.objects.get(oid)
-        if not o or o.controller != controller:
-            continue
-        if o.characteristics and cardtype in (o.characteristics.types or set()):
-            n += 1
-    return n
-
-
-def _aot_s19_count_in_graveyard(state: GameState, controller: str) -> int:
-    """Count cards in controller's graveyard (graveyard zone read)."""
-    gy = state.zones.get(f'graveyard_{controller}')
-    if gy is None:
-        return 0
-    return len(gy.objects)
-
-
-def _aot_s19_count_in_hand(state: GameState, controller: str) -> int:
-    """Count cards in controller's hand (hand zone read)."""
-    hd = state.zones.get(f'hand_{controller}')
-    if hd is None:
-        return 0
-    return len(hd.objects)
 
 
 # --- SHAPE 1: ETB scry + ally-scaling drain (Survey Corps, Garrison) -------
@@ -3738,9 +3651,6 @@ TITAN_INHERITOR = make_creature(
 )
 
 
-def _military_executioner_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    return [_self_keywords(obj, ['deathtouch', 'menace'])]
-
 MILITARY_EXECUTIONER = make_creature(
     name="Military Executioner",
     power=3, toughness=2,
@@ -4623,10 +4533,6 @@ TOM_KSAVER = make_creature(
 
 
 # --- Regular Creatures ---
-
-def wall_titan_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Massive wall Titan"""
-    return make_wall_defense(obj, 4)
 
 WALL_TITAN = make_creature(
     name="Wall Titan",
@@ -6031,13 +5937,6 @@ DOT_PIXIS = make_creature(
 )
 
 
-def _hannes_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    # Garrison Captain: vigilance + block trigger gain 2 life.
-    return [
-        _self_keywords(obj, ['vigilance']),
-        ih.make_block_trigger(obj, lambda e, s: _gain_life_events(obj, 2)),
-    ]
-
 HANNES = make_creature(
     name="Hannes, Garrison Captain",
     power=2, toughness=3,
@@ -7424,8 +7323,6 @@ ATTACK_ON_TITAN_CARDS = {
     "Garrison Cannon Battery": GARRISON_CANNON_BATTERY,
     "Hange's Field Experiment": HANGES_FIELD_EXPERIMENT,
 }
-
-print(f"Loaded {len(ATTACK_ON_TITAN_CARDS)} Attack on Titan cards")
 
 
 # =============================================================================

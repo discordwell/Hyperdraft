@@ -17,7 +17,7 @@ TRIGGERED_ABILITY_PUT_ON_STACK, TARGET_REQUIRED, ...) are excluded from the
 event set so "some event fired" can never satisfy a content assertion.
 
 Run:
-    HYPERDRAFT_STRICT=1 HYPERDRAFT_STRICT_STACK=1 PYTHONPATH=. python tests/test_fae_but_mid_interceptors.py
+    HYPERDRAFT_STRICT=1 PYTHONPATH=. python tests/test_fae_but_mid_interceptors.py
 
 Under HYPERDRAFT_STRICT, swallowed card-side errors (NameError/AttributeError in
 a setup or effect_fn) surface as ERRORS instead of silent passes.
@@ -32,9 +32,10 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 os.environ.setdefault("HYPERDRAFT_STRICT", "1")
-os.environ.setdefault("HYPERDRAFT_STRICT_STACK", "1")
 
 import asyncio
+
+import pytest
 
 from src.engine import (
     Game, Event, EventType, ZoneType, CardType, Color, Characteristics,
@@ -2480,6 +2481,25 @@ def _target_player(pid):
     return _T()
 
 
+def _assert_offered(game, player, source):
+    offered = [a.ability_id for a in game.priority_system.get_legal_actions(player.id)
+               if a.source_id == source.id and (a.ability_id or '').startswith('activated:')]
+    assert offered == ['activated:0'], f"{source.name}: expected its ability offered, got {offered}"
+
+
+def _assert_refused(game, player, source, targets=None):
+    """The source's activated ability is not offered, and activating it anyway
+    pays nothing and does nothing. The engine refuses a cost holding a part it
+    cannot read or ask for (MTG-16 step 7); the choices are MTG-5's."""
+    offered = [a.ability_id for a in game.priority_system.get_legal_actions(player.id)
+               if a.source_id == source.id and (a.ability_id or '').startswith('activated:')]
+    assert offered == [], f"{source.name}: expected no activated ability offered, got {offered}"
+    cost, resolve = _activate(game, player, source, targets=targets)
+    assert cost == [] and resolve == [], (
+        f"{source.name}: expected nothing paid or done, got {[e.type.name for e in cost + resolve]}")
+    assert not source.state.tapped, f"{source.name}: should stay untapped"
+
+
 def _attach(game, equip, host):
     game.emit(Event(
         type=EventType.ATTACH,
@@ -2696,35 +2716,43 @@ def _spawn_land(game, player, land_name):
 
 
 def _assert_land_produces(game, player, land_name, expected_colors):
-    """Activate the land's mana ability and assert it produces ``expected_colors``.
+    """Tap the land for each mana action it is offered, one at a time, and assert
+    that each adds one mana and that together they add ``expected_colors``.
 
     Mana abilities are engine-native (text-parsed, surfaced as ``mana:N``); they
     emit MANA_PRODUCED rather than a card-effect event, so this verifies the
     actual produced colors instead of scanning the (plumbing-filtered) log.
+    A land that taps for one of two colours ("{T}: Add {B} or {R}.") is offered
+    one action per colour, each adding its one colour (MTG-8, wave 2).
     """
     land = _spawn_land(game, player, land_name)
     mana_actions = [a for a in game.priority_system.get_legal_actions(player.id)
                     if a.source_id == land.id and a.ability_id and a.ability_id.startswith("mana:")]
     assert mana_actions, f"{land_name}: expected a mana ability in legal actions"
 
-    async def _run():
+    async def _run(ability_id):
         action = _PlayerAction(
             type=_ActionType.ACTIVATE_ABILITY,
             player_id=player.id, source_id=land.id,
-            ability_id=mana_actions[0].ability_id,
+            ability_id=ability_id,
         )
         return await game.priority_system._handle_activate_ability(action)
-    events = _asyncio.get_event_loop().run_until_complete(_run())
-    produced = {e.payload.get('color') for e in events if e.type == EventType.MANA_PRODUCED}
+
+    produced = set()
+    for offered in mana_actions:
+        land.state.tapped = False
+        events = _asyncio.get_event_loop().run_until_complete(_run(offered.ability_id))
+        colors = [e.payload.get('color') for e in events if e.type == EventType.MANA_PRODUCED]
+        assert len(colors) == 1, f"{land_name} {offered.ability_id}: expected one mana, got {colors}"
+        produced.update(colors)
     for c in expected_colors:
         assert c in produced, f"{land_name}: expected to produce {c}, got {sorted(produced)}"
 
 
-def _assert_creature_mana_produces(game, player, card_name, expected_colors):
-    """Like _assert_land_produces but for a CREATURE mana source: clears the
+def _creature_mana_source(game, player, card_name):
+    """A CREATURE mana source on the battlefield, able to tap: clears the
     same-timestamp summoning-sickness block (MTG adapter gates {T} abilities on
-    entered_zone_at == state.timestamp) before activating the engine-native
-    mana ability."""
+    entered_zone_at == state.timestamp); and its offered mana actions."""
     _own_main(game, player)
     obj = create_creature_on_battlefield(game, player, card_name)
     obj.state.summoning_sickness = False
@@ -2732,16 +2760,32 @@ def _assert_creature_mana_produces(game, player, card_name, expected_colors):
     mana_actions = [a for a in game.priority_system.get_legal_actions(player.id)
                     if a.source_id == obj.id and a.ability_id and a.ability_id.startswith("mana:")]
     assert mana_actions, f"{card_name}: expected a mana ability in legal actions"
+    return obj, mana_actions
 
+
+def _tap_for_mana(game, player, source, ability_id):
+    """The colours one hand-tapped mana action of ``source`` adds."""
     async def _run():
         action = _PlayerAction(
             type=_ActionType.ACTIVATE_ABILITY,
-            player_id=player.id, source_id=obj.id,
-            ability_id=mana_actions[0].ability_id,
+            player_id=player.id, source_id=source.id,
+            ability_id=ability_id,
         )
         return await game.priority_system._handle_activate_ability(action)
     events = _asyncio.get_event_loop().run_until_complete(_run())
-    produced = {e.payload.get('color') for e in events if e.type == EventType.MANA_PRODUCED}
+    return [e.payload.get('color') for e in events if e.type == EventType.MANA_PRODUCED]
+
+
+def _assert_creature_mana_produces(game, player, card_name, expected_colors):
+    """Like _assert_land_produces but for a CREATURE mana source: tap it for
+    each mana action it is offered, one at a time, and assert that together
+    they add ``expected_colors``. "Add one mana of any color" is one action
+    per colour (MTG-17, wave 3)."""
+    obj, mana_actions = _creature_mana_source(game, player, card_name)
+    produced = set()
+    for offered in mana_actions:
+        obj.state.tapped = False
+        produced.update(_tap_for_mana(game, player, obj, offered.ability_id))
     for c in expected_colors:
         assert c in produced, f"{card_name}: expected to produce {c}, got {sorted(produced)}"
 
@@ -2916,19 +2960,51 @@ def test_card_deity_of_scars():
 # --- engine-native mana abilities (creatures/artifacts) --------------------
 
 def test_card_springleaf_drum():
-    """Springleaf Drum: {T}, Tap an untapped creature you control: Add one mana of any color."""
+    """Springleaf Drum: {T}, Tap an untapped creature you control: Add one mana of any color.
+
+    One action per colour, each adding its colour (MTG-17). The player paying
+    "Tap an untapped creature you control" chooses which creature (CR 601.2h,
+    602.2b): with more than one able to pay, an activation asks a ``tap``
+    choice of the untapped creatures and adds its colour once answered; with
+    one, it taps that one and asks nothing (MTG-6b)."""
     game, p1, p2 = _new_game()
     _own_main(game, p1)
-    # Springleaf Drum needs another untapped creature to tap as part of its cost.
-    _spawn(game, p1, name='Tap Fodder')
-    _assert_land_produces(game, p1, "Springleaf Drum", ["C"])
+    fodder = [_spawn(game, p1, name='Tap Fodder') for _ in range(5)]
+    drum = _spawn_land(game, p1, "Springleaf Drum")
+    mana_actions = [a for a in game.priority_system.get_legal_actions(p1.id)
+                    if a.source_id == drum.id and a.ability_id and a.ability_id.startswith("mana:")]
+    assert [a.ability_id for a in mana_actions] == [f"mana:0:{c}" for c in "WUBRG"]
+
+    produced = []
+    for offered, creature in zip(mana_actions, reversed(fodder)):
+        drum.state.tapped = False
+        action = _PlayerAction(type=_ActionType.ACTIVATE_ABILITY, player_id=p1.id,
+                               source_id=drum.id, ability_id=offered.ability_id)
+        untapped = [f.id for f in fodder if not f.state.tapped]
+        events = _asyncio.get_event_loop().run_until_complete(
+            game.priority_system._handle_activate_ability(action))
+        if len(untapped) > 1:
+            assert events == []
+            choice = game.state.pending_choice
+            assert choice is not None and choice.choice_type == "tap", choice
+            assert [o["id"] for o in choice.options] == untapped
+            ok, msg, events = game.submit_choice(choice.id, p1.id, [creature.id])
+            assert ok, msg
+        else:
+            assert game.state.pending_choice is None and untapped == [creature.id]
+        assert creature.state.tapped, "the chosen creature pays the cost"
+        produced += [e.payload.get('color') for e in events if e.type == EventType.MANA_PRODUCED]
+    assert produced == ["W", "U", "B", "R", "G"]
+    assert all(f.state.tapped for f in fodder)
 
 
 def test_card_firdoch_core():
-    """Firdoch Core: Changeling. {T}: Add one mana of any color. ..."""
+    """Firdoch Core: Changeling. {T}: Add one mana of any color. ...
+
+    One action per colour, each adding its colour (MTG-17)."""
     game, p1, p2 = _new_game()
     _own_main(game, p1)
-    _assert_land_produces(game, p1, "Firdoch Core", ["C"])
+    _assert_land_produces(game, p1, "Firdoch Core", ["W", "U", "B", "R", "G"])
 
 
 # === Re-exam batch: engine-native creature mana abilities ===
@@ -2936,20 +3012,38 @@ def test_card_firdoch_core():
 # setup function. (Originally skipped before the mana-ability path was wired.)
 
 def test_card_great_forest_druid():
-    """Great Forest Druid: {T}: Add one mana of any color. (any-color -> colorless in current engine)."""
+    """Great Forest Druid: {T}: Add one mana of any color. One action per colour (MTG-17)."""
     game, p1, p2 = _new_game()
-    _assert_creature_mana_produces(game, p1, "Great Forest Druid", ["C"])
+    _assert_creature_mana_produces(game, p1, "Great Forest Druid", ["W", "U", "B", "R", "G"])
 
 
 def test_card_flamebraider():
-    """Flamebraider: {T}: Add two mana in any combination of colors. ... (any-color -> colorless)."""
+    """Flamebraider: {T}: Add two mana in any combination of colors. Spend this mana
+    only to cast Elemental spells or activate abilities of Elemental sources.
+
+    One action per pair of colours, a colour twice included: 15 (MTG-17). The
+    red-green one adds R and G, and both stay in the pool for Elemental spells.
+    The engine reads only that half of the restriction: no restricted mana pays
+    an activated ability, so this mana cannot pay an Elemental source's ability
+    (``parse_spend_restriction``)."""
     game, p1, p2 = _new_game()
-    _assert_creature_mana_produces(game, p1, "Flamebraider", ["C"])
+    obj, mana_actions = _creature_mana_source(game, p1, "Flamebraider")
+    assert len(mana_actions) == 15
+    [rg] = [a.ability_id for a in mana_actions if a.ability_id.endswith(":RG")]
+    assert _tap_for_mana(game, p1, obj, rg) == ["R", "G"]
+    pool = game.mana_system.get_pool(p1.id).mana
+    assert [(u.color.value, u.restriction_text) for u in pool] == [
+        ("R", "Elemental spells"), ("G", "Elemental spells")]
 
 
 def test_card_lys_alana_dignitary():
-    """Lys Alana Dignitary: ... {T}: Add {G}{G}. ..."""
+    """Lys Alana Dignitary: ... {T}: Add {G}{G}. Activate only if there is an Elf card in your graveyard."""
     game, p1, p2 = _new_game()
+    elf = game.create_object(name='GY Elf', owner_id=p1.id, zone=ZoneType.GRAVEYARD,
+        characteristics=Characteristics(types={CardType.CREATURE}, subtypes={'Elf'}), card_def=None)
+    gy = game.state.zones.get(f'graveyard_{p1.id}')
+    if gy is not None and elf.id not in gy.objects:
+        gy.objects.append(elf.id)
     _assert_creature_mana_produces(game, p1, "Lys Alana Dignitary", ["G"])
 
 
@@ -3003,11 +3097,18 @@ def test_card_bre_of_clan_stoutarm():
 
 
 def test_card_gristle_glutton():
-    """Gristle Glutton: {T}, Blight 1: Discard a card. If you do, draw a card."""
+    """Gristle Glutton: {T}, Blight 1: Discard a card. If you do, draw a card.
+
+    The board can pay the cost: the Glutton (1/3) is the one creature to take
+    the -1/-1 counter."""
     game, p1, p2 = _new_game()
     obj = _setup_activated(game, p1, "Gristle Glutton")
+    _assert_offered(game, p1, obj)
     cost, resolve = _activate(game, p1, obj)
     assert EventType.TAP in [e.type for e in cost], "ability should tap the source"
+    assert any(e.type == EventType.COUNTER_ADDED and e.payload.get('object_id') == obj.id
+               and e.payload.get('counter_type') == '-1/-1' for e in cost), (
+        f"Blight 1 should put a -1/-1 counter on the Glutton, got {[e.type.name for e in cost]}")
     assert any(e.type == EventType.DISCARD for e in resolve), (
         f"should discard a card, got {[e.type.name for e in resolve]}")
     assert any(e.type == EventType.DRAW for e in resolve), (
@@ -3214,25 +3315,49 @@ def test_card_heap_doll():
 
 
 def test_card_scarblade_elite():
-    """Scarblade Elite: {T}, Exile an Assassin card from your graveyard: Destroy target creature."""
+    """Scarblade Elite: {T}, Exile an Assassin card from your graveyard: Destroy target creature.
+
+    With no Assassin card in the graveyard the ability is not offered; with
+    one it is, and the Assassin card pays for it."""
     game, p1, p2 = _new_game()
     obj = _setup_activated(game, p1, "Scarblade Elite")
     victim = _spawn(game, p2, power=2, toughness=2, name='Victim')
+    game.create_object(name="Elf Card", owner_id=p1.id, zone=ZoneType.GRAVEYARD,
+                       characteristics=Characteristics(types={CardType.CREATURE}, subtypes={"Elf"}))
+    _assert_refused(game, p1, obj, targets=[_target_obj(victim)])
+    assert victim.zone == ZoneType.BATTLEFIELD
+    assassin = game.create_object(name="Assassin Card", owner_id=p1.id, zone=ZoneType.GRAVEYARD,
+                                  characteristics=Characteristics(types={CardType.CREATURE}, subtypes={"Assassin"}))
+    _assert_offered(game, p1, obj)
     cost, resolve = _activate(game, p1, obj, targets=[_target_obj(victim)])
     assert EventType.TAP in [e.type for e in cost], "ability should tap the source"
-    assert any(e.type == EventType.DESTROY for e in resolve), (
-        f"should destroy the target creature, got {[e.type.name for e in resolve]}")
+    assert [e.payload.get('object_id') for e in cost if e.type == EventType.EXILE] == [assassin.id], (
+        f"should exile the Assassin card as the cost, got {[e.type.name for e in cost]}")
+    assert any(e.type == EventType.DESTROY and e.payload.get('object_id') == victim.id for e in resolve), (
+        f"should destroy the target, got {[e.type.name for e in resolve]}")
 
 
 def test_card_scarblade_scout():
-    """Scarblade Scout: {T}, Exile an Elf card from your graveyard: Destroy target creature that was dealt damage this turn."""
+    """Scarblade Scout: {T}, Exile an Elf card from your graveyard: Destroy target creature that was dealt damage this turn.
+
+    With no Elf card in the graveyard the ability is not offered; with one it
+    is, and the Elf card pays for it."""
     game, p1, p2 = _new_game()
     obj = _setup_activated(game, p1, "Scarblade Scout")
     victim = _spawn(game, p2, power=2, toughness=2, name='Victim')
+    game.create_object(name="Assassin Card", owner_id=p1.id, zone=ZoneType.GRAVEYARD,
+                       characteristics=Characteristics(types={CardType.CREATURE}, subtypes={"Assassin"}))
+    _assert_refused(game, p1, obj, targets=[_target_obj(victim)])
+    assert victim.zone == ZoneType.BATTLEFIELD
+    elf = game.create_object(name="Elf Card", owner_id=p1.id, zone=ZoneType.GRAVEYARD,
+                             characteristics=Characteristics(types={CardType.CREATURE}, subtypes={"Elf"}))
+    _assert_offered(game, p1, obj)
     cost, resolve = _activate(game, p1, obj, targets=[_target_obj(victim)])
     assert EventType.TAP in [e.type for e in cost], "ability should tap the source"
-    assert any(e.type == EventType.DESTROY for e in resolve), (
-        f"should destroy the target creature, got {[e.type.name for e in resolve]}")
+    assert [e.payload.get('object_id') for e in cost if e.type == EventType.EXILE] == [elf.id], (
+        f"should exile the Elf card as the cost, got {[e.type.name for e in cost]}")
+    assert any(e.type == EventType.DESTROY and e.payload.get('object_id') == victim.id for e in resolve), (
+        f"should destroy the target, got {[e.type.name for e in resolve]}")
 
 
 def test_card_rhys_the_redeemed():
@@ -3260,12 +3385,18 @@ def test_card_twilight_diviner():
 
 
 def test_card_brion_stoutarm():
-    """Brion Stoutarm: {R}, {T}, Sacrifice another creature: deals damage equal to the sacrificed creature's power to target player or planeswalker."""
+    """Brion Stoutarm: {R}, {T}, Sacrifice another creature: deals damage equal to the sacrificed creature's power to target player or planeswalker.
+
+    The board can pay the cost: the 5/5 is the one other creature. At the
+    base the ability dealt 5 and sacrificed nothing."""
     game, p1, p2 = _new_game()
     obj = _setup_activated(game, p1, "Brion Stoutarm", mana={'r': 1})
-    _spawn(game, p1, power=5, toughness=5, name='Thrown Body')
+    body = _spawn(game, p1, power=5, toughness=5, name='Thrown Body')
+    _assert_offered(game, p1, obj)
     cost, resolve = _activate(game, p1, obj, targets=[_target_player(p2.id)])
     assert EventType.TAP in [e.type for e in cost], "ability should tap the source"
+    assert any(e.type == EventType.SACRIFICE and e.payload.get('object_id') == body.id for e in cost), (
+        f"should sacrifice the 5/5, got {[e.type.name for e in cost]}")
     dmg = [e for e in resolve if e.type == EventType.DAMAGE]
     assert dmg and dmg[0].payload.get('amount') == 5, (
         f"should deal 5 (the 5/5 body's power), got {[(e.type.name, e.payload.get('amount')) for e in resolve]}")
@@ -3397,10 +3528,15 @@ def test_card_pili_pala():
 
 # === Phase A Batch C tests ===
 def test_card_reaping_willow():
-    """Reaping Willow: {1}{W/B}, Remove two counters: Return target creature card with mana value 3 or less from your graveyard to the battlefield."""
+    """Reaping Willow: {1}{W/B}, Remove two counters: Return target creature card with mana value 3 or less from your graveyard to the battlefield.
+
+    The cost is read as two of the Willow's own -1/-1 counters (MTG-16, wave 2),
+    so the Willow gets them first and has none left after."""
     game, p1, p2 = _new_game()
     obj = _setup_activated(game, p1, "Reaping Willow", mana={'generic': 1, 'w': 1})
+    obj.state.counters['-1/-1'] = 2
     cost, resolve = _activate(game, p1, obj)
+    assert obj.state.counters.get('-1/-1', 0) == 0, "the two -1/-1 counters pay the cost"
     reanims = [e for e in resolve if e.type == EventType.RETURN_FROM_GRAVEYARD]
     assert reanims, f"should reanimate a creature, got {[e.type.name for e in resolve]}"
     # to the battlefield (no to:hand), filtered to creatures of MV<=3.
@@ -4661,13 +4797,20 @@ _ALL_TESTS = [test_card_changeling_wayfinder, test_card_rooftop_percher, test_ca
 
 def _run():
     strict = bool(os.environ.get("HYPERDRAFT_STRICT"))
-    passed, failed, errored = [], [], []
+    passed, failed, errored, xfailed = [], [], [], []
     for fn in _ALL_TESTS:
         name = fn.__name__
+        expect_fail = any(m.name == "xfail" for m in getattr(fn, "pytestmark", []))
         try:
             fn()
+            if expect_fail:
+                failed.append((name, "passed, but is marked xfail(strict=True)"))
+                continue
             passed.append(name)
         except AssertionError as e:
+            if expect_fail:
+                xfailed.append(name)
+                continue
             failed.append((name, str(e)))
             if strict:
                 print(f"FAIL  {name}")
@@ -4686,6 +4829,7 @@ def _run():
     print(f"  passed          : {len(passed)}")
     print(f"  failed          : {len(failed)}")
     print(f"  errored         : {len(errored)}")
+    print(f"  xfailed         : {len(xfailed)}")
     print(f"  skipped (struct): {skipped}")
     print("=" * 72)
     if failed:

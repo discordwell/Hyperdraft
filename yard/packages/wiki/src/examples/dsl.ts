@@ -2,7 +2,7 @@
 // run example that starts inside a case. Nothing here decides an outcome; the
 // checks in each example are what the build verifies.
 
-import type { CardId, CaseId, Check, DeckEntry, Difficulty, ExampleAction, FlagId, RelicId, RunAction, RunCheck, RunExampleSetup, RunExampleStep, StatedCoin, StatedPick } from "@yard/core";
+import type { ActNo, CardId, CaseId, Check, DeckEntry, Difficulty, ExampleAction, FlagId, RelicId, RunAction, RunCheck, RunExampleSetup, RunExampleStep, StatedCoin, StatedPick } from "@yard/core";
 import { cardId } from "@yard/core";
 import { noir } from "@yard/content-noir";
 
@@ -32,7 +32,7 @@ export type InCase = {
   /** The day the case is played on (default 3). */
   readonly day?: number;
   /** The act the run is in (default the first; rule 136 reads it). */
-  readonly act?: 1 | 2 | 3;
+  readonly act?: ActNo;
   readonly soured?: boolean;
   readonly seed?: number;
 };

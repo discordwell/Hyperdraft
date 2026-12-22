@@ -8,9 +8,11 @@ import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { planOf, spotsOf } from "../plan.ts";
 import { HERO } from "../shape.tsx";
+import type { Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
-import { figure, figureAspect, modelOf } from "./cast.ts";
+import { blowsOf, figure, figureAspect, modelOf } from "./cast.ts";
+import { Foes, type Blow } from "./foes.ts";
 import { contact, drawFigure, shadow, surface } from "./paint.ts";
 import { drawPieces, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
@@ -25,10 +27,16 @@ const anchors = cached(6, key => {
   const k = Number(key), s = modelOf("hero", "idle").stand(true, k);
   return { x: s.x-5*k+3.5*k*.625-s.raster.w/2, up: s.y+5*k*.25+3.5*k*.5 };
 });
+/** The same of a foe, which stands by its model's own corner; and how wide it is. */
+const footing = cached(24, name => {
+  const [key, k] = name.split(":"), s = modelOf(key!, "idle").stand(false, Number(k));
+  return { x: s.x-s.raster.w/2, up: s.y, wide: s.raster.w };
+});
 
 export class FightStage {
   readonly driver: StageDriver;
   readonly actor: Actor;
+  readonly foes = new Foes();
   private scene: StageScene;
   private background: HTMLCanvasElement | null = null;
   private behind = "";
@@ -72,7 +80,10 @@ export class FightStage {
     const { director, time } = this.driver;
     this.driver.place(scene, level === "off", playing);
     this.actor.ground = this.ground();
-    if (level === "off" || snap) this.actor.clear();
+    if (level === "off" || snap) {
+      this.actor.clear();
+      this.foes.clear();
+    }
     else if (!playing) this.actor.rest(time.now());
     if (snap) director.snap();
   }
@@ -82,10 +93,22 @@ export class FightStage {
     const { driver, actor } = this, hero = this.hero();
     if (d.snap || this.level === "off") {
       actor.clear();
+      this.foes.clear();
       driver.onCue(d);
       return;
     }
     const { t, dur } = driver.time.of(d);
+    for (const b of d.beats) {
+      if ((b.beat !== "attack" && b.beat !== "hit") || b.who === HERO) continue;
+      const rig = driver.director.rigs.get(b.who);
+      if (rig === undefined) continue;
+      if (b.beat === "attack") {
+        this.foes.begin(rig.who, blowsOf(rig.art), b.hits, t, t+dur);
+        if (b.hits > 0) actor.clearWay(t);
+      }
+      else this.foes.struck(rig.who);
+    }
+    if (d.beats.some(b => b.beat === "hit" && b.who === HERO)) this.foes.landed(t, dur);
     actor.ground = this.ground();
     const struck = d.beats.some(b => b.beat === "attack" && b.who === HERO && b.hits > 0);
     let acts = false;
@@ -116,7 +139,7 @@ export class FightStage {
   /** Whether anything on the stage moves, or may still. */
   moving(): boolean {
     const t = this.driver.time.now();
-    return this.driver.director.moving(t) || this.actor.moving(t);
+    return this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving();
   }
   /** Whether every figure stands in its own place. */
   placed(): boolean {
@@ -153,7 +176,10 @@ export class FightStage {
         const box = this.act(stamp, at, y, view, light, s.alpha, s.ground, now);
         return { id: rig.who, pose: act === null || act.at === 1 ? "idle" : act.at < .5 ? "attack" : "contact", x: at, y, skew: 0, rotation: 0, rise: 0, flash: s.flash, alpha: s.alpha, box };
       }
-      const box = drawFigure(stamp, rig.art, pose, x, y, rig.height, unit, light, s.alpha, rise, s.ground);
+      const blow = reduced || rig === hero || pose === "defeat" ? null
+        : this.foes.body(rig.who, now, (x-rig.slot.final())/(unit*Math.max(1,Math.round(rig.height/unit))/figure(rig.art).h));
+      const box = blow === null ? drawFigure(stamp, rig.art, pose, x, y, rig.height, unit, light, s.alpha, rise, s.ground)
+        : this.blow(stamp, rig, blow, x, y-rise, unit, light, s.alpha, s.ground);
       // Poses move the joints on the model lattice. The canvas itself
       // remains upright through a strike or recoil.
       return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
@@ -173,8 +199,19 @@ export class FightStage {
     };
   }
 
+  /** A foe in the midst of its blow, stood where its idle picture would be. */
+  private blow(stamp: Stamp, rig: Rig, body: Blow, x: number, y: number, unit: number, light: Lighting, alpha: number, ground: number) {
+    const k = Math.max(1, Math.round(rig.height/unit))/figure(rig.art).h, a = footing(`${rig.art}:${k}`);
+    const s = modelOf(rig.art, "idle", body).stand(false, k), { w: wide, h: high } = s.raster;
+    const box = { x: Math.round(x/unit+a.x-s.x)*unit, y: Math.round(y/unit-a.up+s.y-high)*unit, w: wide*unit, h: high*unit };
+    const floor = shadow(String(Math.round(a.wide*.64)));
+    stamp(floor, Math.round(x/unit-floor.width/2)*unit, Math.round(ground/unit-floor.height*.7)*unit, floor.width*unit, floor.height*unit, alpha*.54);
+    stamp(surface(s.raster, light), box.x, box.y, box.w, box.h, alpha);
+    return box;
+  }
+
   /** Wren in the pose of her act, stood by her own place, which her idle picture shares. */
-  private act(stamp: Stamp, x: number, y: number, v: View, light: Parameters<typeof surface>[1], alpha: number, ground: number, now: number) {
+  private act(stamp: Stamp, x: number, y: number, v: View, light: Lighting, alpha: number, ground: number, now: number) {
     const { unit, k } = v, model = new Model(), a = anchors(String(k));
     wren(model, this.actor.body(now), this.actor.hands(now));
     const s = model.stand(true, k), { w: wide, h: high } = s.raster;

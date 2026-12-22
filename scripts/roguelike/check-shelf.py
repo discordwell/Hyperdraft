@@ -1,9 +1,10 @@
 """Checks the roguelike shelf as a visitor reaches it (deploy.sh's last step; scripts/roguelike/local-site.sh).
 
-    python3 check-shelf.py [base-url]      (default http://127.0.0.1:8030)
+    python3 check-shelf.py [base-url [id ...]]      (default http://127.0.0.1:8030)
 
-Reads /roguelike/games.json from the server, the games the site's build listed
-(docs/yard/site/DESIGN.md 3.4). For each: the page and its scripts are served,
+Reads /roguelike/games.json from the server, the games published there. Each id
+given must be among them: deploy.sh gives those that were live before it. For
+each: the page and its scripts are served,
 save-format.json reads and matches the list's save key, its rules wiki is served
 when the list says it has one (the shelf links it then), the music beds and the
 pictures are counted (missing ones are reported, not failed). Then the run
@@ -60,6 +61,10 @@ except Exception as e:  # noqa: BLE001 - any failure here is the check's answer
     sys.exit(1)
 say("OK" if games else "WARN", f"the shelf lists {len(games)} game{'s' if len(games) != 1 else ''}: {', '.join(g['id'] for g in games) or 'none'}")
 
+for gid in sys.argv[2:]:
+    if gid not in [g["id"] for g in games]:
+        say("FAIL", f"{gid} was live and is not on the shelf now")
+
 for g in games:
     gid = g["id"]
     base = f"/roguelike/{gid}/"
@@ -67,7 +72,7 @@ for g in games:
         page = get(base).decode()
         scripts = re.findall(r'src="\./(assets/[^"]+\.js)"', page)
         if not scripts:
-            say("FAIL", f"{gid}: {base} is not the game's page (the build is missing from the image?)")
+            say("FAIL", f"{gid}: {base} is not the game's page (its published build is not whole?)")
             continue
         for s in scripts:
             get(base + s)

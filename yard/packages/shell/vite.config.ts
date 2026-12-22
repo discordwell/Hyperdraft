@@ -14,8 +14,10 @@ import type { HomeFile, IconInks } from "./node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "./node/icons.ts";
 import { withWaitingPage } from "./node/waiting.ts";
 import { yardPack } from "./node/pack.ts";
+import { picturesCache, yardPictures } from "./node/pictures.ts";
 import type { BuildFile } from "./src/app/build.ts";
 import { BUILD_FILE } from "./src/app/build.ts";
+import type { SentTable } from "./src/art/sent.ts";
 import type { SkinSet } from "./src/game.ts";
 
 const YARD = join(import.meta.dirname, "../..");
@@ -88,6 +90,12 @@ function homeScreen(m: Manifest): Plugin {
   };
 }
 
+/** The game's own rows of how large its pictures are sent (game.ts `GameClient.sent`). */
+async function sentBy(m: Manifest): Promise<SentTable> {
+  const { loadShellClient } = await import("./node/load.ts");
+  return ((await loadShellClient(m)) as unknown as { readonly sent?: SentTable }).sent ?? {};
+}
+
 /** The commit the build is made from, "-dirty" with changes under yard/ (a run's record names it); null outside git. */
 function buildCommit(): string | null {
   const given = process.env["VITE_YARD_COMMIT"];
@@ -109,7 +117,7 @@ delete process.env["VITE_YARD_COMMIT"];
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), react(), buildFile(COMMIT), homeScreen(manifest)],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname)), react(), buildFile(COMMIT), homeScreen(manifest)],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),

@@ -58,6 +58,11 @@ const ATTENDANT =
 const LORD =
   "Lord Alabaster, the collector: a very tall, very thin gentleman made of dark, ancient metal in the shape of a skeleton, taller and thinner than his guards, bare-headed, in a long alabaster-white frock coat with a high stiff collar and white gloves, holding a small round lens on a fine chain up to one eye; upright, fastidious and calm, with two small cold white points of light for eyes. No crown, no green light, no staff, nothing else in his hands and no symbol";
 
+// T7 r5 (the look unit, 2026-12-20; LN613, LN620): Act 4's last fight, which the slice draws. The Receiver is Velvet's
+// shadow stood up (packet-vigil.md section 5): its words are the packet's, so a paint-over of its render holds them.
+const RECEIVER =
+  "A tall flat-black shadow in the shape of a thin woman, Velvet's own shadow stood up off the floor: her narrow shoulders drawn out tall and wrong, her own short cropped head with a pair of short curved horns like a bailiff's, a long coat fitted at the waist and open from it to mid-calf over two legs that run down into the pool of shadow it stood up from. Two small violet points for eyes and one thin violet edge down one side; no skin, no hooves, no tail, no tall horns curving up and in, no robe to the floor, no staff and no high collar. One long hooked blade held low and forward with its point toward the foe; the other hand empty. It is read by its silhouette: a woman's tall shadow with short horns and one low hooked blade";
+
 export const art: GameArt = {
   world: WORLD,
   game: GAME,
@@ -139,6 +144,36 @@ export const art: GameArt = {
         hit: `struck from screen-left: rocking back toward screen-right, belly first, his bib flapping up over his chin, the cleaver flung up and back in one fist, his jaw clamped shut and his tiny eyes squeezed tight; ${LEFT}`,
       },
     },
+    // Act 4's last fight (T7 r5; LN614, LN620): Velvet at the Last Park, all air, and what comes out of her.
+    velvet: {
+      name: "Velvet",
+      kind: "Velvet, a tall thin woman who sells the dark gods' gifts, in the last fight",
+      noun: "woman on a floating skateboard",
+      look: VELVET,
+      from: "idle",
+      act: 4,
+      height: 1.46,
+      poses: {
+        idle: `standing on her floating board in the air, her weight on her back foot, looking down toward screen-left with her small easy smile; ${LEFT}; her board never touches the ground`,
+        attack: `the contact frame of a strike from the air: she sweeps down toward screen-left off her floating board, one hand flung out, her long coat flying; ${LEFT}; nothing of her touches the ground`,
+        hit: `struck from screen-left: knocked back up into the air toward screen-right, her coat flaring, her board tipping under her; ${LEFT}; nothing of her touches the ground`,
+        hang: `hanging in the air with her head down and her arms loose, her board a finger's width above the floor under her feet, nothing holding her up; ${LEFT}`,
+      },
+    },
+    receiver: {
+      name: "The Receiver",
+      kind: "the Receiver, the thing the dark gods put in Velvet, a woman's shadow stood up",
+      noun: "shadow",
+      look: RECEIVER,
+      from: "idle",
+      act: 4,
+      height: 2.5,
+      poses: {
+        idle: `standing tall and still over its pool of shadow, the hooked blade held low and forward; ${LEFT}`,
+        attack: `the contact frame of a cut toward screen-left: the hooked blade swept forward and up at full reach, its coat opening; ${LEFT}`,
+        hit: `struck from screen-left: bent back toward screen-right like smoke in a draught, the blade flung wide; ${LEFT}`,
+      },
+    },
     attendant: {
       name: "An Attendant",
       kind: "an Attendant, one of the guards of dark ancient metal who keep a collector's exhibits untouched",
@@ -153,6 +188,17 @@ export const art: GameArt = {
         hit: `struck from screen-left: knocked back toward screen-right, its head jolted back, the lit blade held up and back in one hand, the other hand raised in polite protest; ${LEFT}`,
       },
     },
+  },
+  // The places a fight stands in (T7 r5, the look unit, 2026-12-20; client/shape.tsx `PLATE`, packet-vigil.md section 4):
+  // a case has no plate of its own and stands in its act's place, so these are the plates the game draws.
+  places: {
+    "bg/city/stair": { act: 1, scene: "A landing of a holy stair a mile long in a cathedral city at war at night: black wet slate worn to a shine, an iron handrail running down the stair at the left, buttresses and bell towers and statues of armoured giants many storeys tall in a cold slate haze, torn plain banners and chains, a void ship's dark hull low in a war sky lit rose from the horizon, searchlights of cold white crossing, a few candles in high windows. The ground where figures stand is calm; the detail is above and behind it." },
+    "bg/front/trench": { act: 2, scene: "No man's land at night: dark churned mud and puddles, the lip of a broken concrete ramp at the left over a crater's rim, gun barrels the size of towers on tracked mounts in the distance, a searchlight on a pylon, a fallen lander, wire on stakes, a sandbag parapet; a low cloud lit cold white from beneath by hanging flares, the zenith bruised slate, the camp's furnace fires the only warm points. The ground where figures stand is calm." },
+    "bg/dome/pool": { act: 3, scene: "Inside a great dome: dark stained concrete and old tiles, a drained swimming pool's coping at the left and its bowl in shadow, plinths behind ropes on brass posts each in a cold glow, black ribs close overhead with whole panels between them painted as an even, cold noon sky, conduits and lit tubes along the ribs. No war sky reaches inside. The ground where figures stand is calm." },
+    "bg/city/rail": { act: 1, scene: "Under the oldest iron rail in a cathedral city at war at night: the rail on its posts, worn flagstones, a stash under the rail, the war sky lit rose behind the spires. Calm ground." },
+    "bg/park/last": { act: 4, scene: "The last skate park, kept hidden by a collector: white concrete nobody has touched, perfectly smooth and unmarked by any joint, a stair set with a rail, a bowl and a ramp in one piece, a white dust sheet slid off it in heavy folds round its edge, falling off into black; no light of its own but four signs burning in dark violet light in its four corners. No war sky, no rose, no warm point." },
+    "bg/park/pump": { act: 4, scene: "An old pump room under a drained pool: dark iron plate and old tiles, iron pipes and valves, an iron stove with a small fire, the one warm point, a sleeping bag on a hook, an old skateboard on the wall with its tail worn through; everything past the stove's reach is dark." },
+    "bg/case/a4_park": { act: 4, scene: "The last skate park, kept hidden by a collector: white concrete nobody has touched, perfectly smooth and unmarked by any joint, a stair set with a rail, a bowl and a ramp in one piece, a white dust sheet slid off it in heavy folds round its edge, falling off into black; no light of its own but four signs burning in dark violet light in its four corners." },
   },
   panels: {
     // The intro's first picture (story 8.1). The Unbending stand on it, so every run sees them (LN281; the T2

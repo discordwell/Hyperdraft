@@ -210,6 +210,11 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-bowl": ["crater_attendant", "crater_attendant"],
   "a2-air": ["bought", "bought"],
   "a2-debt": ["bought", "bought"],
+  // Fights of the page the simulation has not: one that holds her on him while the other shrinks what she lands; two
+  // fees for one ride; a foe who ropes a spot the rest are eating.
+  "a2-gravy": ["brute", "bought"],
+  "a2-fees": ["privateer", "privateer"],
+  "a2-rubble": ["crater_attendant", "crawler", "crawler"],
   // sim `larder`, `huntsman`, `field_kitchen`, `flyover`, `teeming_grown`, `cook`.
   "a2-larder": ["brute", "brute"],
   "a2-hunt": ["huntsman"],

@@ -206,6 +206,7 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     }
     case "compare": {
       const n = evalCount(es, cond.of, ctx);
+      if ("exactly" in cond) return n === cond.exactly;
       return "atLeast" in cond ? n >= cond.atLeast : n <= cond.atMost;
     }
     case "targetDefeated":

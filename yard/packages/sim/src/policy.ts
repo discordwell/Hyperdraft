@@ -11,8 +11,8 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
-import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
+import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, HubOffer, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
+import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -133,7 +133,9 @@ function countKey(c: Count): string {
     case "differentSymbols":
       return `differentSymbols.${c.in}`;
     case "statusStacks":
-      return "statusStacks";
+      // Keep the aggregate key as a fallback for older fitted tables, while
+      // allowing deckPolicy to distinguish player Grit from enemy marks.
+      return `statusStacks.${c.status}.${c.target.sel}`;
     case "playedThisTurn":
       return c.only === "drink" ? "playedThisTurn.drink" : "playedThisTurn";
     default:
@@ -143,11 +145,13 @@ function countKey(c: Count): string {
 
 /** A count's mean where a card is played (rates.counts), or 1 when the census never saw it. */
 export function countMean(c: Count, rates: PlayRates): number {
-  return rates.counts[countKey(c)] ?? 1;
+  return rates.counts[countKey(c)] ?? rates.counts[c.count] ?? 1;
 }
 
-function amountOf(a: Amount, rates: PlayRates): number {
-  return typeof a === "number" ? a : a.base + a.per * countMean(a.of, rates);
+function amountOf(a: Amount, rates: PlayRates, localBlock = 0): number {
+  if (typeof a === "number") return a;
+  const count = a.of.count === "block" ? countMean(a.of, rates) + localBlock : countMean(a.of, rates);
+  return a.base + a.per * count;
 }
 
 const logistic = (z: number): number => 1 / (1 + Math.exp(-z));
@@ -177,6 +181,11 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
       return rates.cond[`spent.${c.has}`] ?? (c.has === "drink" ? 0.1 : 0.35);
     case "compare": {
       const m = countMean(c.of, rates);
+      if ("exactly" in c) {
+        // The census stores a mean, not the distribution. A narrow logistic
+        // difference made deliberate one-energy and opener cards look dead.
+        return Math.max(0.1, Math.exp(-Math.abs(m - c.exactly) / 1.25));
+      }
       // A smooth step around the threshold: the mean is a mean, so a threshold at it holds about half the time.
       return "atLeast" in c ? logistic((m - c.atLeast + 0.5) * 1.5) : logistic((c.atMost - m + 0.5) * 1.5);
     }
@@ -199,13 +208,19 @@ function withCount(rates: PlayRates, key: string, mean: number): PlayRates {
   return { ...rates, counts: { ...rates.counts, [key]: Math.max(0, mean) } };
 }
 
+/** What a card has already given by the operation being read: Block its later words may count, Grit its later hits carry. */
+type Given = { block: number; grit: number };
+
 /**
  * Adds what `effect` does, times `mult`, to `x`. Read in order: a scry, or a card put on top of the draw pile, adds to
  * the window the operations after it read (Eyes Open's own Scry 3 opens its "If your window holds 2 or more"), and a
  * draw takes from it. Each operation that sets a hook off adds what the deck being read pays for it (PlayRates.pays).
  */
-export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x: Features, at: When = "play"): void {
+export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x: Features, at: When = "play", before: Readonly<Given> = { block: 0, grit: 0 }): void {
   const enemies = rates.counts["enemies"] ?? 1.5;
+  const given: Given = { ...before };
+  // Grit adds to every hit. Only a reading that projects how much the deck holds (deckPolicy) prices it into the hits.
+  const held = rates.counts["statusStacks.grit.player"];
   // Read in a deck (deckRates), an operation is priced by what it does; a table fitted on faces alone keeps the
   // features it was fitted on (an unnamed operation as `misc`, no window of the card's own).
   const taught = rates.pays !== undefined;
@@ -222,15 +237,18 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
   for (const op of effect) {
     switch (op.op) {
       case "damage": {
-        const hits = typeof op.times === "number" ? op.times : amountOf(op.times, r);
-        const n = amountOf(op.amount, r) * hits * mult;
+        const hits = typeof op.times === "number" ? op.times : amountOf(op.times, r, given.block);
+        const n = (amountOf(op.amount, r, given.block) + (held === undefined ? 0 : held + given.grit)) * hits * mult;
         if (op.target.sel === "player") add(x, "selfDmg", n);
         else add(x, "dmg", op.target.sel === "allEnemies" ? n * enemies : n);
         break;
       }
-      case "block":
-        add(x, "block", amountOf(op.amount, r) * mult);
+      case "block": {
+        const n = amountOf(op.amount, r, given.block);
+        add(x, "block", n * mult);
+        given.block += n;
         break;
+      }
       case "draw": {
         const n = amountOf(op.n, r);
         add(x, "draw", n * mult);
@@ -254,19 +272,25 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         add(x, "drink", op.n * mult);
         break;
       case "applyStatus": {
-        const stacks = amountOf(op.stacks, r);
+        const stacks = amountOf(op.stacks, r, given.block);
         const n = stacks * mult;
         const targets = op.target.sel === "allEnemies" ? enemies : 1;
-        if (SELF.has(op.target.sel)) add(x, op.status === "grit" ? "grit" : "selfDebuff", n);
+        if (SELF.has(op.target.sel)) {
+          add(x, op.status === "grit" ? "grit" : "selfDebuff", n);
+          if (op.status === "grit") given.grit += stacks;
+        }
         // Bleeding on an enemy is damage: n stacks tick n, n-1, ... 1 (rule 77). As a "debuff" beside Exposed and Shaken
         // its weight fitted to 0 and the expert took The Long Con on 0 of 57 offers (tune-cards, 2026-12-06).
         else if (op.status === "bleeding") add(x, "dmg", ((stacks * (stacks + 1)) / 2) * mult * targets);
         else add(x, op.status === "grit" ? "enemyGrit" : "debuff", n * targets);
         break;
       }
-      case "gainGrit":
-        add(x, "grit", amountOf(op.n, r) * mult);
+      case "gainGrit": {
+        const n = amountOf(op.n, r, given.block);
+        add(x, "grit", n * mult);
+        given.grit += n;
         break;
+      }
       case "changeIntent":
         add(x, "intent", (op.target.sel === "allEnemies" ? enemies : 1) * mult);
         break;
@@ -295,8 +319,8 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         break;
       case "if": {
         const p = condShare(op.cond, r);
-        effectFeatures(op.then, mult * p, r, x, at);
-        effectFeatures(op.else, mult * (1 - p), r, x, at);
+        effectFeatures(op.then, mult * p, r, x, at, given);
+        effectFeatures(op.else, mult * (1 - p), r, x, at, given);
         break;
       }
       case "delay":
@@ -1236,6 +1260,15 @@ export function boardInput(obs: Observation): BoardInput {
 }
 
 const isJunk = (game: Game, card: string): boolean => game.content.cards[card as keyof typeof game.content.cards]?.type === "junk";
+/**
+ * Whether the Study could practise this card: core's own rule (run/off-duty.ts `practisable`), so a Study stop is priced
+ * by the cards it could make better and no others. It counted every card not Junk, a basic card and a card of one form
+ * among them, which core's Study never offers (asks T4-basic-study, T4-one-form-study, 2026-12-20).
+ */
+const studies = (game: Game, card: string): boolean => {
+  const def = game.content.cards[card as keyof typeof game.content.cards];
+  return def !== undefined && practisable(def);
+};
 
 /** The features of each board action (follow a lead, go off duty, walk the beat; anything else empty). */
 export function boardFeatures(game: Game, b: BoardInput, actions: readonly Action[], policy: RunPolicy): Features[] {
@@ -1284,7 +1317,7 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
       } else if (a.what === "study") {
         x["study"] = 1;
         add(x, "studyDay", actShare);
-        if (!b.deck.some((c) => !c.upgraded && !isJunk(game, c.card))) x["studyNone"] = 1;
+        if (!b.deck.some((c) => !c.upgraded && studies(game, c.card))) x["studyNone"] = 1;
         else scaled((study ??= studyFeatures(game, b.deck, p, studyUpgrades(game, b.relics), b.shares)), 1, x);
       } else {
         x["fence"] = 1;
@@ -1314,10 +1347,10 @@ function meanLoss(rates: PlayRates, tier: string): number {
  * the HP it leaves: a fight costs its tier's mean loss, a rest heals. A stop hidden on purpose, and the last fight that
  * every route ends on, score nothing.
  */
-function stopFeatures(game: Game, b: BoardInput, kind: string, row: number, rows: number, hp: number, p: RunPolicy): { readonly x: Features; readonly hp: number } {
-  const def = game.content.map?.kinds[kind];
-  if (def === undefined || kind === LAST_STOP) return { x: {}, hp };
-  return doesFeatures(game, b, def.does, row, rows, hp, p);
+function stopFeatures(game: Game, b: BoardInput, s: MapView["stops"][number], rows: number, hp: number, p: RunPolicy): { readonly x: Features; readonly hp: number } {
+  const def = game.content.map?.kinds[s.kind];
+  if (def === undefined || s.kind === LAST_STOP) return { x: {}, hp };
+  return doesFeatures(game, b, def.does, s.row, rows, hp, p, s.offers ?? []);
 }
 
 /**
@@ -1327,8 +1360,11 @@ function stopFeatures(game: Game, b: BoardInput, kind: string, row: number, rows
  */
 export const STOP_ACT: Features = { restBase: 1, study: 1 };
 
-/** stopFeatures by what the stop does; a stop of one thing or another (`StopDoes` either) is worth the best it offers. */
-function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, rows: number, hp: number, p: RunPolicy): { readonly x: Features; readonly hp: number } {
+/**
+ * stopFeatures by what the stop does; a stop of one thing or another (`StopDoes` either) is worth the best it offers; a
+ * stop of a module's act, what its module offers there (`offers`, the map's `MapStopView.offers`).
+ */
+function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, rows: number, hp: number, p: RunPolicy, offers: readonly HubOffer[] = []): { readonly x: Features; readonly hp: number } {
   const x: Features = {};
   const share = (row + 1) / Math.max(1, rows + 1);
   const at = { ...b, hp };
@@ -1360,7 +1396,7 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
     case "study":
       x["study"] = 1;
       add(x, "studyDay", share);
-      if (!b.deck.some((c) => !c.upgraded && !isJunk(game, c.card))) x["studyNone"] = 1;
+      if (!b.deck.some((c) => !c.upgraded && studies(game, c.card))) x["studyNone"] = 1;
       else scaled(studyFeatures(game, b.deck, p, studyUpgrades(game, b.relics), b.shares), 1, x);
       return { x, hp };
     case "fence":
@@ -1372,6 +1408,18 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
       x["prize"] = 1;
       if ((def.does.relics ?? 0) > 0) scaled(eliteRelicFeatures(game, at, p), 1, x);
       return { x, hp };
+    case "mech": {
+      // A module's act at the stop (core StopDoes mech; last-train A1): one of its offers, each priced by its module's
+      // `leave.worth` in health a fight and weighed as a relic's worth is. A single forced offer is taken whatever it is
+      // worth; otherwise the best above nothing, since each may be left. A module that prices none is worth nothing here.
+      const id = def.does.id;
+      const worth = modulesOf(game).find((m) => m.id === id)?.hub?.leave?.worth;
+      if (worth === undefined || offers.length === 0) return { x, hp };
+      const each = offers.map((o) => worth(game, o.payload));
+      const v = offers.length === 1 && offers[0]!.forced === true ? each[0]! : Math.max(0, ...each);
+      if (v !== 0) add(x, "misc", (v * Math.max(1, b.deck.length)) / Math.max(1, p.rates.plays));
+      return { x, hp };
+    }
     case "event":
       // No fight either: a choice the game's modules give there (delve's events, A4 r3), scored as a prize stop is, so a
       // policy fitted on the prize stop it replaced (delve's bench) keeps its weight for it.
@@ -1482,7 +1530,7 @@ export function routeFeatures(game: Game, b: BoardInput, map: MapView, stop: str
     const known = memo.get(key);
     if (known !== undefined) return known;
     const s = byId.get(id)!;
-    const here = stopFeatures(game, b, s.kind, s.row, map.rows, hp, p);
+    const here = stopFeatures(game, b, s, map.rows, hp, p);
     // What a fight here carries makes the last fight cost less from here on (core Mechanic.carry).
     const carry = s.been === undefined ? carryOf(game, s.kind) : 0;
     let on: { readonly x: Features; readonly v: number } | null = null;
@@ -1618,7 +1666,7 @@ export function rewardFeatures(game: Game, deck: readonly (readonly [string, boo
 export function studyFeatures(game: Game, deck: BoardInput["deck"], p: RunPolicy, left: number, shares: Record<Sym, number>): Features {
   const diffs: { v: number; x: Features }[] = [];
   for (const c of deck) {
-    if (c.upgraded || isJunk(game, c.card)) continue;
+    if (c.upgraded || !studies(game, c.card)) continue;
     const up = cardFeatures(game, c.card, true, p.rates, shares);
     const x = scaled(cardFeatures(game, c.card, false, p.rates, shares), -1, { ...up });
     diffs.push({ v: dot(p.weights, x), x });

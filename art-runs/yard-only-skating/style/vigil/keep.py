@@ -5,8 +5,9 @@
 The renders are made by yard/games/only-skating/client/skin/render/render.ts into style/vigil/render/ (not committed).
 This script copies, and draws nothing:
 
-  render/final/char.*, bg.*, card.*, relic.*, panel.intro_city, panel.wagon_gate
-        -> final/vigil/<name>.webp          the kept finals, named as the catalog names them
+  render/final/char.*, bg.*, relic.*, panel.intro_city, panel.wagon_gate, scene.<key>
+        -> final/vigil/<name>.webp          the kept finals, named as the catalog names them (scene.<key>: the run's
+                                            scenes, which the client draws by their art key scene/<key>; T7 r5 fixer)
   render/final/panel.lineup, panel.no_pass, panel.changes, panel.changes_fight, panel.gods
         -> style/vigil/proof/<name>.png     the cast at the stage's scale; a fight drawn with no pass over the frame;
                                             Scuff with each god's change on her, close and at a fight's size at
@@ -70,9 +71,15 @@ def pngs(folder):
     return sorted(f for f in os.listdir(folder) if f.endswith(".png")) if os.path.isdir(folder) else []
 
 
+# The twelve parties' portraits (T7 r5 fixer) are working renders for reading their Theatre rigs: the 2D fallback keeps
+# their stand-ins (T7 r5 architect, decision 2), so they are not kept as finals.
+WORKING = tuple(f"char.{p}." for p in ("provost", "marshal", "sister", "wright", "shrine_walker", "crawler", "swarm_mother", "bought", "privateer", "huntsman", "mummer", "seer"))
+
 finals = []
 for f in pngs(os.path.join(RENDER, "final")):
     name = f[:-4]
+    if name.startswith(WORKING):
+        continue
     if name in PROOF:
         copy(os.path.join(RENDER, "final", f), os.path.join(HERE, "proof", f))
     else:

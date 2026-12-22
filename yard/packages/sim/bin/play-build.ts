@@ -223,7 +223,10 @@ function told(rows: readonly KitRow[]): string {
   });
   const s = rows.map((r) => r.seconds).sort((x, y) => x - y);
   const mean = s.reduce((x, y) => x + y, 0) / s.length;
-  return `won ${won} of ${rows.length} (${percent((100 * won) / rows.length)}, 95% interval ${percent(lo)} to ${percent(hi)}); lost ${lostIn.join(", ") || "none"}${capped === 0 ? "" : `; ${capped} cut off with no end`}. Seconds a run: ${mean.toFixed(1)} on average, ${s.at(-1)!.toFixed(1)} at most`;
+  const logged = rows.filter((r) => r.start !== undefined);
+  const unsaid = logged.filter((r) => r.sameStart === undefined).length;
+  const began = logged.length === 0 ? "" : `. ${logged.filter((r) => r.sameStart).length} of ${logged.length} began in the state their log did${unsaid === 0 ? "" : `; of ${unsaid} this build cannot say`}`;
+  return `won ${won} of ${rows.length} (${percent((100 * won) / rows.length)}, 95% interval ${percent(lo)} to ${percent(hi)}); lost ${lostIn.join(", ") || "none"}${capped === 0 ? "" : `; ${capped} cut off with no end`}. Seconds a run: ${mean.toFixed(1)} on average, ${s.at(-1)!.toFixed(1)} at most${began}`;
 }
 
 async function play(a: Args): Promise<void> {

@@ -1,21 +1,30 @@
 // A picture from the game's art table (SPEC §10): its own picture or the drawing that stands in for it. The stage
-// draws its figures and backdrops itself; this is for a page's cards, faces and objects.
+// draws its figures and backdrops itself; this is for a page's cards, faces and objects. A picture still on its way
+// shows its stand-in in its own box (art/use-coming.ts), so no frame is ever empty.
 
 import type { CSSProperties } from "react";
 import { useStore } from "../app/context.tsx";
-import { resolveArt } from "../art/resolve.ts";
+import { useHeld } from "../art/held.ts";
+import { resolveArt, standInUrl, standInWaits } from "../art/resolve.ts";
+import { useComing } from "../art/use-coming.ts";
 
 export function Art(props: { readonly artKey: string; readonly w: number; readonly h: number; readonly alt?: string; readonly style?: CSSProperties; readonly fit?: "cover" | "contain" | "fill" }) {
   const art = useStore().game.art;
-  const r = resolveArt(art, props.artKey, { w: props.w, h: props.h });
+  const size = { w: props.w, h: props.h };
+  const r = resolveArt(art, props.artKey, size);
+  useHeld(r.status === "drawn" ? standInWaits(art, props.artKey, size) : []);
+  const c = useComing(r.url, () => standInUrl(art, props.artKey, size));
   return (
     <img
+      ref={c.ref}
       src={r.url}
       alt={props.alt ?? ""}
       draggable={false}
       data-art={props.artKey}
       data-art-status={r.status}
-      style={{ display: "block", width: "100%", height: "100%", objectFit: props.fit ?? "cover", ...props.style }}
+      data-art-coming={c.coming ? "" : undefined}
+      onLoad={c.onLoad}
+      style={{ display: "block", width: "100%", height: "100%", objectFit: props.fit ?? "cover", ...props.style, ...c.style }}
     />
   );
 }
