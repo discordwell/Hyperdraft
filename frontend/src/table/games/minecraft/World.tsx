@@ -13,7 +13,7 @@ import type { Mark, P3 } from './scene/gl.js';
 import { hero } from './scene/folk2.js';
 import { extentOf, placesOf, type Box, type Places } from './scene/places';
 import { Stage } from './scene/stage';
-import { figOf, order, viewOf, wornBy } from './scene/view';
+import { blowOf, figOf, order, viewOf, wornBy } from './scene/view';
 
 const LANES = [0, 1, 2] as const;
 const SIDES = ['you', 'foe'] as const;
@@ -93,16 +93,17 @@ function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean 
   );
 }
 
-function Piece({ id, card, at, places }: { id: string; card: McCard; at: P3; places: Places }) {
+function Piece({ id, card, at, places, line = null, crowd }: { id: string; card: McCard; at: P3; places: Places; line?: number | null; crowd?: boolean }) {
   const ghost = id.startsWith(GHOST);
   const real = ghost ? id.slice(1) : id;
   const mob = MOBS.has(card.kind);
   const { wide, high } = extentOf(figOf(card));
   const size = mob ? places.size.folk : places.size.built;
   const flies = card.keywords.includes('Flies');
-  const style = useBox(places.round([at[0], at[1] + (flies ? 0.35 : 0), at[2]], Math.max(mob ? 13 : 15, wide) * size, Math.min(high, mob ? 30 : 20) * (mob ? size : places.phone ? 0.52 : 1)));
+  const box = places.round([at[0], at[1] + (flies ? 0.35 : 0), at[2]], Math.max(mob ? 13 : 15, wide) * size, Math.min(high, mob ? 30 : 20) * (mob ? size : places.phone ? 0.52 : 1));
+  const style = useBox(box);
   return (
-    <Thing id={real} ghost={ghost} className="mc-body" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-tired={card.tired ? '' : undefined} style={style}>
+    <Thing id={real} ghost={ghost} className="mc-body" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-tired={card.tired ? '' : undefined} data-crowd={crowd ? '' : undefined} style={line === null ? style : { ...style, '--under': `${line + 4 - box.top - box.height}px` } as CSSProperties}>
       {card.frozen ? <Sign of="ice" className="mc-over" title="Frozen" /> : mob && card.tired && <Sign of="sleep" className="mc-over" title="Tired: it does not guard" />}
       {card.name !== 'Torch' && <Plate id={real} card={card} ghost={ghost} />}
     </Thing>
@@ -113,7 +114,7 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
   const { table } = usePlay<McBoard>();
   const side = board[who];
   const { high } = extentOf(hero(table.page?.decks[who]?.id, wornBy(board, who), who === 'foe'));
-  const style = useBox(places.round(at, 16 * (places.phone ? 0.92 : 1.06), high * (places.phone ? 0.92 : 1.06)));
+  const style = useBox(places.round(at, 16 * places.size.you, high * places.size.you));
   return (
     <Thing id={side.id} className="mc-body mc-figure" data-kind="mob" data-side={who} label={who === 'you' ? 'You' : 'The other player'} style={style}>
       <span className="mc-plate"><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of="sword" /></Stat></span>
@@ -152,7 +153,10 @@ function Folk({ who, n, board, places }: Standing & { who: Who; n: number }) {
   const here = side.stands === lane.name || (side.stands === 'home' && n === 1);
   return (
     <>
-      {ids.map((id, i) => <Piece key={id} id={id} card={board.cards[id]} at={places.mob(who, n, i, ids.length)} places={places} />)}
+      {ids.map((id, i) => {
+        const at = places.mob(who, n, i, ids.length);
+        return <Piece key={id} id={id} card={board.cards[id]} at={at} places={places} line={places.line(n)} crowd={ids.length > 2} />;
+      })}
       {here && <Figure who={who} board={board} places={places} at={side.stands === 'home' ? places.home(who) : places.out(who, n, lane[who].mined)} />}
     </>
   );
@@ -234,6 +238,59 @@ function Life({ who, side }: { who: Who; side: Side }) {
   );
 }
 
+/**
+ * More cards than fit lie on a strip that a finger pushes along; up out of it, a card is taken as anywhere else. The frame
+ * would read the same finger as looking through the hand, so once it slides the frame is told that this touch is over.
+ */
+function Slide({ on, cards, children }: { on: boolean; cards: number; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const x = useRef(0);
+  const had = useRef(cards);
+  const put = (to: number) => {
+    const el = box.current!;
+    const least = Math.min(0, el.clientWidth - (el.firstElementChild as HTMLElement).offsetWidth);
+    x.current = Math.max(least, Math.min(0, to));
+    el.style.setProperty('--slide', `${x.current}px`);
+    el.toggleAttribute('data-before', x.current < -1);
+    el.toggleAttribute('data-after', x.current > least + 1);
+  };
+  useLayoutEffect(() => {
+    put(on ? (cards > had.current ? -1e4 : x.current) : 0); // a card just drawn is brought into sight
+    had.current = cards;
+  });
+  useEffect(() => {
+    const el = box.current;
+    if (!on || !el) return;
+    let from: { x: number; y: number; at: number; slides: boolean; last: number; speed: number; t: number } | null = null;
+    const down = (e: PointerEvent) => { from = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY, at: x.current, slides: false, last: e.clientX, speed: 0, t: e.timeStamp }; };
+    const move = (e: PointerEvent) => {
+      if (!from) return;
+      const dx = e.clientX - from.x;
+      const dy = e.clientY - from.y;
+      if (!from.slides) {
+        if (Math.hypot(dx, dy) < 7) return;
+        if (Math.abs(dx) < Math.abs(dy)) { from = null; return; }
+        from.slides = true;
+        el.dataset.sliding = '';
+        window.dispatchEvent(new PointerEvent('pointercancel', { pointerType: 'touch' }));
+      }
+      from.speed = (e.clientX - from.last) / Math.max(1, e.timeStamp - from.t);
+      from.last = e.clientX;
+      from.t = e.timeStamp;
+      put(from.at + dx);
+    };
+    const up = () => {
+      if (from?.slides) { delete el.dataset.sliding; put(x.current + from.speed * 180); }
+      from = null;
+    };
+    el.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    return () => { el.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+  }, [on]);
+  return <div ref={box} className="mc-slide" style={{ '--cards': cards } as CSSProperties}>{children}</div>;
+}
+
 const CRAFTS = [['torch', 'Torch'], ['wall', 'Wall'], ['sword', 'Iron Sword']] as const;
 
 function Crafts({ side }: { side: Side }) {
@@ -263,14 +320,15 @@ function Foe({ board }: { board: McBoard }) {
   );
 }
 
-function Clock({ board }: { board: McBoard }) {
+function Clock({ board, places }: { board: McBoard; places: Places }) {
   const { clock } = board;
   const n = clock.turns_until_next;
   const next = clock.now === 'day' ? 'Night' : 'Day';
+  const sun = places.sun(Math.max(0, 4 - n));
   return (
-    <div className="mc-clock" data-soon={n === 1 ? '' : undefined} title={`By day the forest and the hills are lit and so is every base. ${next} comes in ${n} ${n === 1 ? 'turn' : 'turns'}, both players' turns counted.`}>
+    <div className="mc-clock" style={{ left: sun.x, top: sun.y + sun.r }} data-soon={n === 1 ? '' : undefined} title={`By day the forest and the hills are lit and so is every base. ${next} comes in ${n} ${n === 1 ? 'turn' : 'turns'}, both players' turns counted.`}>
       <Sign of={clock.now === 'day' ? 'moon' : 'sun'} />
-      <span>{clock.fog ? 'Fog' : n === 1 ? `${next} next` : `${next} in ${n}`}</span>
+      <span className="mc-clock-word">{clock.fog ? 'Fog' : n === 1 ? `${next} next` : `${next} in ${n}`}</span>
     </div>
   );
 }
@@ -293,7 +351,9 @@ function Says() {
     const box = own.current;
     const at = aim && el(aim)?.getBoundingClientRect();
     const home = box?.offsetParent?.getBoundingClientRect();
-    if (!box || !at || !home) return;
+    if (!box) return;
+    box.hidden = !at; // where it cannot be aimed at, the words are on the button
+    if (!at || !home) return;
     const w = box.offsetWidth;
     const x = at.left + at.width / 2 - home.left;
     box.style.left = `${Math.max(6, Math.min(home.width - w - 6, x - w / 2))}px`;
@@ -369,18 +429,23 @@ function useMarks(board: McBoard, places: Places): Mark[] {
 /** Tells the scene what happens: the opponent's moves come as beats, your own as steps. */
 function useHappenings(stage: Stage | null, places: Places) {
   const { table } = usePlay<McBoard>();
-  const { beat, step } = table;
+  const { beat, coming, step, board } = table;
   useEffect(() => {
     if (!stage || !beat) return;
     const at = beat.targets?.[0];
     const n = typeof beat.n === 'number' ? beat.n : 1;
-    if (beat.kind === 'strike' && beat.source) stage.strike(beat.source, beat.targets ?? [], n);
-    else if (beat.kind === 'swing' && beat.source) stage.strike(beat.source, []);
+    const by = (id: string) => blowOf(board?.cards[id]);
+    const cast = coming?.kind === 'play' && coming.source ? (board?.cards[coming.source] ?? coming.board.cards[coming.source])?.name : undefined;
+    if (beat.kind === 'strike' && beat.source) stage.strike(beat.source, beat.targets ?? [], n, by(beat.source));
+    else if (beat.kind === 'swing' && beat.source) stage.strike(beat.source, [], 1, by(beat.source));
+    else if (cast === 'TNT Blast' && at) stage.blast(at);
     else if (beat.kind === 'hurt' && at) stage.hurt(at, n);
     else if (beat.kind === 'burn' && at) stage.rise(at, [0xff9a30, 0xffd868, 0xff5a2a]);
     else if (beat.kind === 'frozen' && at) stage.rise(at, [0xc9f4ff, 0x8fdcf7, 0xffffff]);
     else if ((beat.kind === 'heal' || beat.kind === 'wake') && at) stage.rise(at, [0xff8a90, 0xffd45a, 0xffffff]);
     else if (beat.kind === 'oil' && at) stage.rise(at, [0x2f2a48, 0x58e0b0, 0x1f1c30]);
+    // once for each beat
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, beat]);
   useEffect(() => {
     if (!stage || !step || (step.kind !== 'mine' && step.kind !== 'work')) return;
@@ -462,14 +527,14 @@ export function World({ board }: BoardProps<McBoard>) {
         {SQUARES.map((q) => <Square key={q} who="you" q={q} board={seen} places={places} />)}
         {LANES.map((n) => <Lane key={n} n={n} board={seen} places={places} />)}
       </div>
-      <Clock board={board} />
+      <Clock board={light} places={places} />
       <Life who="you" side={board.you} />
       <Life who="foe" side={board.foe} />
       <Foe board={board} />
       <div className="mc-foot">
         <Purse who="you" />
         <Crafts side={board.you} />
-        <Hand className="mc-hand" fan={0} />
+        <Slide on={places.phone} cards={board.you.hand.length}><Hand className="mc-hand" fan={0} /></Slide>
         <div className="mc-right">
           <Controls />
           <span className="mc-piles">

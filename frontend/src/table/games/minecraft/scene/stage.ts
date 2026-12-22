@@ -9,8 +9,8 @@ import { makePainter, type Blob, type Glow, type Item, type Mark, type Mesh, typ
 import type { Places } from './places';
 import { SKY, paintSky, type Sky } from './sky.js';
 import { still } from './things.js';
-import { cubeOf, type Actor, type View } from './view';
-import { GLOW, U, Vox, hash, lin, mat } from './vox.js';
+import { cubeOf, type Actor, type Blow, type View } from './view';
+import { FIRE, GLOW, METAL, U, Vox, hash, lin, mat } from './vox.js';
 
 const SLIDE = 300; // ms, as the frame moves what lies over it
 const REST = 1200; // ms of quiet, after which a machine without a graphics card paints the scene in full
@@ -22,10 +22,17 @@ interface Live {
   born: number;
   /** Going: since when. */
   gone?: number;
-  act?: { how: 'strike' | 'work'; at: number; lasts: number; to?: P3 };
+  act?: { how: 'strike' | 'work'; at: number; lasts: number; to?: P3; blow?: Blow };
   hurt: number;
 }
 
+/** How long a blow takes, and when in it the other is hit. */
+const BLOWS: Record<Blow, [number, number]> = {
+  slash: [440, 190], charge: [460, 230], slam: [560, 280], swoop: [540, 270], blink: [520, 210], blast: [600, 420], arrow: [460, 300], fire: [500, 330], snow: [500, 330], beam: [460, 130],
+};
+/** Something on its way from one to the other. */
+interface Shot { fig: Fig; from: P3; to: P3; born: number; lasts: number; arc: number; size: number; spin: number; glow?: number[] }
+interface Flash { at: P3; born: number; lasts: number; r: number; col: number[]; a: number }
 interface Bit { at: P3; v: P3; born: number; lasts: number; size: number; fig: Fig; spin: number; falls: number }
 
 const now = () => performance.now();
@@ -53,6 +60,16 @@ function coloursOf(f: Fig, n: number): number[] {
   return out.length ? out : [0x8d8aa0];
 }
 
+const shot = (() => {
+  const made = new Map<string, Fig>();
+  const make: Record<string, () => Vox> = {
+    arrow: () => new Vox(3, 3, 12).box(1, 1, 0, 1, 1, 11, 0x8b5a3a).box(1, 1, 10, 1, 1, 2, 0xe8edf4, METAL).box(0, 1, 0, 3, 1, 2, 0xf2ecdf).box(1, 0, 0, 1, 3, 2, 0xf2ecdf),
+    fire: () => new Vox(6, 6, 6).ball(3, 3, 3, 3, 3, 3, (x, y, z) => (hash(x, y, z, 2) > 0.5 ? 0xffb63a : 0xff7a2a), FIRE),
+    snow: () => new Vox(6, 6, 6).ball(3, 3, 3, 3, 3, 3, 0xf4fbff),
+  };
+  return (what: string) => { let f = made.get(what); if (!f) made.set(what, f = still(what, make[what]())); return f; };
+})();
+
 const LOOKS: [number, number][] = [[0xffe06a, 2], [0xff5a4a, 4], [0xf08cff, 2], [0x9dff7a, 2]];
 const eyeFigs = LOOKS.map(([c, n], k) => () => {
   const v = new Vox(9, 5, 1);
@@ -78,6 +95,8 @@ export class Stage {
   private view: View | null = null;
   private live = new Map<string, Live>();
   private bits: Bit[] = [];
+  private shots: Shot[] = [];
+  private flashes: Flash[] = [];
   private marks: Mark[] = [];
   private skies: [Sky, Sky, number] = [SKY.day, SKY.day, 0];
   private litAt = 0;
@@ -194,14 +213,60 @@ export class Stage {
     this.wake(id ? 1e9 : 400);
   }
 
-  strike(id: string, targets: string[], n = 1) {
+  /** One strikes another in its own way; without a target it swings where it stands. */
+  strike(id: string, targets: string[], n = 1, blow: Blow = 'slash') {
     const by = this.live.get(id);
-    const at = targets.map((k) => this.live.get(k)).find(Boolean);
+    const met = targets.map((k) => this.live.get(k)).find((l) => l && l !== by);
     const t = now();
-    if (by && at && by !== at) by.act = { how: 'strike', at: t, lasts: 380, to: at.a.at };
-    else if (by) by.act = { how: 'strike', at: t, lasts: 380 };
-    for (const k of targets) { const l = this.live.get(k); if (l) this.hurt(k, n, 150); }
-    this.wake(900);
+    const [lasts, hits] = BLOWS[blow];
+    if (by) by.act = { how: 'strike', at: t, lasts, to: met?.a.at, blow };
+    if (by && met) {
+      const from: P3 = [by.a.at[0], by.a.at[1] + by.a.up + 0.62, by.a.at[2] + 0.15];
+      const to: P3 = [met.a.at[0], met.a.at[1] + met.a.up + 0.5, met.a.at[2] + 0.1];
+      const fly = (what: string, over: Partial<Shot>) => this.shots.push({ fig: shot(what), from, to, born: t + 70, lasts: hits - 70, arc: 0.5, size: 1, spin: 0, ...over });
+      if (blow === 'arrow') { fly('arrow', {}); fly('arrow', { born: t + 120, from: [from[0], from[1] + 0.12, from[2]], arc: 0.7 }); }
+      if (blow === 'fire') for (const k of [0, 1, 2]) fly('fire', { born: t + 50 + k * 45, arc: 0.25 + k * 0.2, size: 1.1 - k * 0.25, spin: 500, glow: [1, 0.5, 0.15] });
+      if (blow === 'snow') fly('snow', { arc: 0.9, size: 1.4, spin: 400 });
+      if (blow === 'beam') for (let k = 0; k <= 12; k++) this.flashes.push({ at: mix(from, to, k / 12), born: t + 60, lasts: 240, r: 0.34, col: [0.55, 0.95, 1], a: 0.9 });
+      if (blow === 'blast') this.boom(to, t + hits);
+      else this.flashes.push({ at: to, born: t + hits - 20, lasts: 150, r: 0.55 + Math.min(0.5, n * 0.06), col: [1, 0.95, 0.8], a: 0.8 });
+      if (blow === 'slam') { this.shake = t + hits; this.dust(met.a.at, t + hits); }
+    }
+    for (const k of targets) if (this.live.has(k)) this.hurt(k, n, hits);
+    this.wake(lasts + 700);
+  }
+
+  /** What stands there is blown up. */
+  blast(id: string) {
+    const l = this.live.get(id);
+    if (!l) return;
+    this.boom([l.a.at[0], l.a.at[1] + 0.4, l.a.at[2] + 0.1], now());
+    this.wake(1300);
+  }
+
+  private boom(at: P3, t: number) {
+    this.shake = t;
+    this.flashes.push({ at, born: t, lasts: 420, r: 2.6, col: [1, 0.62, 0.22], a: 1 }, { at, born: t, lasts: 160, r: 1.3, col: [1, 1, 0.9], a: 1 });
+    if (calm()) return;
+    for (let i = 0; i < 34; i++) {
+      const a = hash(i, 21) * 6.28;
+      const up = hash(i, 22);
+      const r = 1.4 + hash(i, 23) * 2.2;
+      const smoke = i > 18;
+      this.bits.push({
+        at: [at[0] + Math.cos(a) * 0.15, at[1] + up * 0.3, at[2] + Math.sin(a) * 0.15], v: [Math.cos(a) * r * (smoke ? 0.45 : 1), (smoke ? 0.9 : 1.2) + up * 2.4, Math.sin(a) * r * 0.6],
+        born: t + (smoke ? 60 : 0), lasts: (smoke ? 760 : 420) + 260 * hash(i, 24), size: (smoke ? 2.6 : 1.7) + 1.6 * hash(i, 25), fig: chip([0xffd45a, 0xff8a2a, 0xe2412a, 0x5a5470, 0x464159][smoke ? 3 + (i & 1) : i % 3], !smoke), spin: 260 * hash(i, 26), falls: smoke ? 0.6 : 5,
+      });
+    }
+  }
+
+  /** A ring of dust where something heavy comes down. */
+  private dust(at: P3, t: number) {
+    if (calm()) return;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * 6.28;
+      this.bits.push({ at: [at[0] + Math.cos(a) * 0.3, at[1] + 0.08, at[2] + Math.sin(a) * 0.25], v: [Math.cos(a) * 2, 0.5 + hash(i, 3) * 0.6, Math.sin(a) * 1.4], born: t, lasts: 420, size: 1.5, fig: chip(i & 1 ? 0xd8d0c0 : 0xb5ac9f), spin: 120, falls: 2 });
+    }
   }
 
   hurt(id: string, n = 1, after = 0) {
@@ -342,17 +407,30 @@ export class Stage {
         else {
           how = l.act.how;
           if (l.act.to) {
-            const reach = k < 0.4 ? ease(k / 0.4) : 1 - ease((k - 0.4) / 0.6);
-            const far = Math.hypot(l.act.to[0] - at[0], l.act.to[2] - at[2]);
-            const stop = Math.max(0, 1 - 0.75 / Math.max(0.76, far));
-            const goal = mix(at, l.act.to, stop * reach);
-            at = goal;
-            up += Math.sin(Math.min(1, k * 1.2) * Math.PI) * 0.22;
+            const { to, blow } = l.act;
+            const away = Math.hypot(to[0] - at[0], to[2] - at[2]);
+            const stop = Math.max(0, 1 - 0.75 / Math.max(0.76, away));
+            const meet = BLOWS[blow!][1] / l.act.lasts;
+            const go = (part: number) => { at = mix(at, to, stop * part); };
+            const back = ease(Math.min(1, Math.max(0, (k - meet - 0.08) / (0.92 - meet))));
+            const there = k < meet ? k / meet : 1;
+            switch (blow) {
+              case 'arrow': case 'fire': case 'snow': case 'beam': // it stays where it is, and the shot throws it back a little
+                at = [at[0] - Math.sign(to[0] - at[0]) * 0.12 * Math.sin(Math.min(1, k * 3) * Math.PI), at[1], at[2]];
+                break;
+              case 'charge': go(there < 0.35 ? -0.12 * Math.sin((there / 0.35) * Math.PI) : ((there - 0.35) / 0.65) ** 2 - back); break;
+              case 'slam': go(there - back); up += Math.sin(there * Math.PI) * 1.15; if (k > meet && k < meet + 0.16) { squash[1] *= 0.78; squash[0] *= 1.15; } break;
+              case 'swoop': go(there ** 2 - back); up += Math.sin(there * Math.PI) * 1.2 - (k > meet ? 0 : there * 0.3); break;
+              case 'blink': go(k > meet * 0.5 && k < 0.78 ? 1 : 0); fade = Math.min(fade, k < meet * 0.5 ? 1 - k / (meet * 0.5) : k < meet ? 1 : k < 0.78 ? Math.max(0, 1 - (k - 0.66) / 0.12) : (k - 0.78) / 0.22); break;
+              case 'blast': go(Math.min(1, there * 1.5)); if (there > 0.6) { const q = 1 + (there - 0.6) * 0.8; squash[0] *= q; squash[1] *= q; squash[2] *= q; } if (k >= meet) fade = 0; break;
+              default: go(ease(there) - back); up += Math.sin(Math.min(1, k * 1.2) * Math.PI) * 0.22; if (there < 0.5) how = 'walk';
+            }
           } else up += Math.abs(Math.sin(k * Math.PI * 2)) * 0.1;
         }
       }
       const since = t - l.hurt;
-      const flash = since >= 0 && since < 130 ? 0.75 * (1 - since / 130) : 0;
+      const swells = l.act?.blow === 'blast' && l.act.to && Math.floor((t - l.act.at) / 60) % 2;
+      const flash = swells ? 0.6 : since >= 0 && since < 130 ? 0.75 * (1 - since / 130) : 0;
       if (since >= 0 && since < 260) at = [at[0] + Math.sin(since / 18) * 0.05 * (1 - since / 260), at[1], at[2]];
       const hand = this.held?.id === id ? this.held : null;
       if (hand) {
@@ -390,6 +468,22 @@ export class Stage {
       if (k < 0) continue;
       const y = b.at[1] + b.v[1] * k - (b.falls * k * k) / 2;
       items.push(...b.fig.items([b.at[0] + b.v[0] * k, y, b.at[2] + b.v[2] * k], b.spin * k * 3, { root: { r: [b.spin * k * 2, 0, 0] } }, { size: b.size * Math.min(1, (b.lasts - (t - b.born)) / 180) }));
+    }
+    this.shots = this.shots.filter((b) => t < b.born + b.lasts);
+    for (const b of this.shots) {
+      const k = (t - b.born) / b.lasts;
+      if (k < 0) continue;
+      const p = mix(b.from, b.to, k);
+      p[1] += Math.sin(k * Math.PI) * b.arc;
+      const flat = Math.hypot(b.to[0] - b.from[0], b.to[2] - b.from[2]);
+      const rise = b.to[1] - b.from[1] + Math.cos(k * Math.PI) * Math.PI * b.arc;
+      items.push(...b.fig.items(p, (Math.atan2(b.to[0] - b.from[0], b.to[2] - b.from[2]) * 180) / Math.PI, { root: { r: [b.spin ? b.spin * k : (-Math.atan2(rise, flat) * 180) / Math.PI, 0, 0] } }, { size: b.size }));
+      if (b.glow) glows.push({ at: p, r: 0.7 * b.size, col: b.glow, a: 0.7 });
+    }
+    this.flashes = this.flashes.filter((f) => t < f.born + f.lasts);
+    for (const f of this.flashes) {
+      const k = (t - f.born) / f.lasts;
+      if (k >= 0) glows.push({ at: f.at, r: f.r * (0.6 + 0.4 * k), col: f.col, a: f.a * (1 - k) });
     }
     // lamps, lit squares, and who waits in the dark
     for (const [x, y, z] of view.lamps) glows.push({ at: [x, y, z], r: night ? 1.15 : 0.45, col: [1, 0.55, 0.2], a: night ? 0.5 : 0.32 });
@@ -430,11 +524,10 @@ export class Stage {
     this.skyKey = key;
     this.front ^= 1;
     const { w, h, phone } = places;
-    const k = (view.station % 4) / 3;
-    const at: [number, number] = phone ? [w * (0.2 + 0.6 * k), 70 - Math.sin(k * Math.PI) * 14] : [w * (0.36 + 0.28 * k), 84 - Math.sin(k * Math.PI) * 30];
+    const { x, y, r } = places.sun(view.station);
     const cloud = (list: number[][]) => list.map(([x, y, wide, seed]) => [x * w, y, wide, seed]);
     paintSky(this.skyCanvas[this.front], w, h, SKY[view.hour], {
-      px: phone ? 3 : 4, horizon: phone ? h * 0.235 : h * 0.3, at, r: phone ? 20 : 34, far: phone ? 0.6 : 1,
+      px: phone ? 3 : 4, horizon: phone ? h * 0.18 : h * 0.3, at: [x, y], r, far: phone ? 0.6 : 1,
       clouds: phone ? cloud([[0.05, 34, 110, 1], [0.64, 60, 130, 2]]) : cloud([[0.19, 38, 210, 1], [0.58, 20, 260, 2], [0.75, 86, 170, 3], [0.37, 96, 190, 4], [0.02, 24, 170, 5], [0.87, 28, 200, 7]]),
     });
     this.skyCanvas[this.front].style.opacity = view.fog ? '.4' : '1';
