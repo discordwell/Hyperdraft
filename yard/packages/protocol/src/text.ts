@@ -161,7 +161,8 @@ function byThen(i: IntentView, table: StatusTable, w: Pick<Words, "statusCounts"
     const how = w.statusCounts?.[id];
     return how === "none" ? statusNameIn(table, id as never) : how === "adds" ? `${statusNameIn(table, id as never)} +${n}` : `${statusNameIn(table, id as never)} ${n}`;
   };
-  return i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${said(b.status, b.stacks)}`) : []));
+  // Several strikes that count the same say it once.
+  return [...new Set(i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${said(b.status, b.stacks)}`) : [])))];
 }
 
 /**
@@ -444,7 +445,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
       lines.push('  Answer once with "scry: keep" and the cards to keep, front first, each by its name and number ("Jab #3") or its number ("#3"), separated by commas; each card you leave out goes to your discard pile. "scry: keep" alone discards them all.');
     }
     else if (p.choice === "topdeck") lines.push(`Choose ${p.remaining === 1 ? "a card" : `${p.remaining} cards`} of your hand to put on top of your draw pile.`);
-    else lines.push(`Choose up to ${p.remaining === 1 ? "1 card" : `${p.remaining} cards`} of your hand to ${p.own?.pick ?? "Exhaust"}.`);
+    else lines.push(`Choose ${p.must === true ? "" : "up to "}${p.remaining === 1 ? "1 card" : `${p.remaining} cards`} of your hand to ${p.own?.pick ?? "Exhaust"}.`);
   }
   return lines;
 }

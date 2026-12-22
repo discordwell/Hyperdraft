@@ -24,15 +24,18 @@ import { addCard, atBeacon, carriedWords, closeFight, drawBy, energyBy, hub, ope
  * is to stand first on a page, once the deck is wholly of that kind. `beacon`: most health for each light a beacon takes;
  * 0 leaves the lantern lit past it, to measure what that is worth. `warm`: health for each light a win puts out. Nine new
  * players won 102 fights of 105 on 1 energy, mostly by throwing an idle card at a foe already beaten: the light had no
- * price once a win was safe (2026-12-22). Now that win asks which to have, the light or the health.
+ * price once a win was safe (2026-12-22). Now that win asks which to have, the light or the health. `dark`: cards the first
+ * hand is short of in the dark, from Act 2 on: foes with more Flame were "a number on the page" to three guests of three.
  */
-export const WICK_TUNING = { spark: 2, carry: 2, more: 1, lean: 8, beacon: 2, warm: 3 };
+export const WICK_TUNING = { spark: 2, carry: 2, more: 1, lean: 8, beacon: 2, warm: 3, dark: 1 };
 export const wickRule = "End your turn with exactly 1 energy to gain 2 Flame: +2 damage per hit for this fight.";
 export const carryRule = "Win a fight with exactly 1 energy left and your lantern stays lit: start the next one with 2 Flame, and 1 more for each win like it in a row. Win with any other and it goes out: each light in it heals you 3.";
 /** Without it a streak ran through all three acts, and a run that kept it began every fight of the third with 16 Flame and more: each was over before a foe had moved. */
 export const beaconRule = "Light a beacon and gain 2 max health for each light in your lantern. Then all but one go out.";
 /** A light was a small gift before: a run won as often with none (7 of 27 starts either way, 2026-12-22), and two fights of three began without. The numbers are the rooms' (content/coasts.ts `DARK`). */
-export const darkRule = "From Act 2 on, every foe starts with Flame while your lantern is dark.";
+export const darkRule = "From Act 2 on, a dark lantern means a first hand 1 card short, and every foe starts with Flame.";
+/** The same between fights. */
+export const darkShort = "You start with 1 card fewer, foes with Flame";
 /** Regression (2026-12-22): a deck that had burned every card that strikes, and kept three that block, stood a hundred turns before a foe that could not get through. */
 export const unarmedRule = "When you have burned every card that can hurt a foe, each turn starts with a Firefly in your hand.";
 const options = () => [""];
@@ -427,12 +430,12 @@ const met = (es: EncSim, need: Need, card: CardUid): boolean => {
   return evalCondition(es, need.is, ctx);
 };
 
-const BEAM = key("beam");
+const GROUND = [key("beam"), key("wake")];
 const LENS = relicId("moth_lens");
 const wide = new WeakMap<CardFace, CardFace>();
-/** First Light under the Ground Lens, which hits every foe. */
+/** First Light and Afterglow under the Ground Lens, which hit every foe. */
 function lensed(run: Pick<RunState, "relics">, card: CardId, face: CardFace): CardFace {
-  if (card !== BEAM || !run.relics.includes(LENS)) return face;
+  if (!GROUND.includes(card) || !run.relics.includes(LENS)) return face;
   let out = wide.get(face);
   if (out === undefined) wide.set(face, (out = { ...face, effect: face.effect.map((op) => (op.op === "damage" ? { ...op, target: { sel: "allEnemies" } } : op)) }));
   return out;
@@ -468,7 +471,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     stayed: {}, plays: 0, lastPlays: 99, caught: 0, drawn: 0, free: 0, struck: { hit: false, hurt: false }, play: noPlay(), burning: [], queue: [], reacting: false, now: null,
   }) as unknown as Fight & Json,
   hub, sees,
-  draw: (es, s, chassis) => Math.max(0, chassis + (es.enc.turn === 1 ? drawBy(s.waiting) : handStays(es.game) ? -FEWER : 0)),
+  draw: (es, s, chassis) => Math.max(0, chassis + (es.enc.turn === 1 ? drawBy(s.waiting) - (s.lit === 0 && es.run.act > 1 ? tuned(es.game).dark : 0) : handStays(es.game) ? -FEWER : 0)),
   run: {
     init: () => ({ lit: 0, last: null }),
     close(es, s, run) {
