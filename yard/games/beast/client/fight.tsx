@@ -62,8 +62,8 @@ import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
-import type { Signed } from "./signs.tsx";
-import { CutStamp, FiledTab, TypedKey, alike, cutOf, landsOn, Signs, sureOf, typedCard } from "./signs.tsx";
+import type { Signed, SignsProps } from "./signs.tsx";
+import { CutStamp, FiledTab, TypedKey, cutOf, landsOn, Signs, sureOf, typedCard } from "./signs.tsx";
 import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -1718,7 +1718,7 @@ export function OutCards(props: { readonly cards: readonly HandCard[]; readonly 
                 <Card face={faceOf(c, c.uid, props.o)} w={OUT_CARD.w} h={OUT_CARD.h} zone={ZONE.played} kindWord={false} spine />
               </span>
             </RaisedFace>
-            {props.types?.card === c.uid && <TypedKey n={props.types.n} times={props.types.times} size={30} style={{ left: (OUT_CARD.w - 30) / 2, top: OUT_CARD.h * 0.42 }} />}
+            {props.types?.card === c.uid && <TypedKey n={props.types.n} times={props.types.times} size={26} style={{ left: (OUT_CARD.w - 26) / 2, top: OUT_CARD.h - 31 }} />}
           </span>
         ))
       )}
@@ -1874,8 +1874,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   };
   // The card a Typewriter would type as the turn ends: with the card held played, or as the turn stands (signs.tsx).
   const heldPlays = preview !== null ? [preview] : card === null ? [] : playsOf(m.legal, card).map((k) => nowTurn?.previews[k.key] ?? null);
-  const types = alike(heldPlays, (p) => typedCard(p.signs)) ?? typedCard(shownTurn?.signs ?? []);
-  const typed = alike(heldPlays, (p) => p.typed) ?? shownTurn?.typed ?? {};
+  // Held over no thing yet, it is read off a play that leaves one to type.
+  const typing = heldPlays.length === 0 ? shownTurn : (heldPlays.find((p) => p !== null && typedCard(p.signs) !== null) ?? null);
+  const types = typedCard(typing?.signs ?? []);
+  const typed = typing?.typed ?? {};
   const calming = cage?.things.some((x) => x.inCage && (aimedAt(x.uid)?.panic ?? x.panic) < x.panic) ?? false;
   // The cage's pick a card held or pointed at makes (Last One In, A Hundred Days; T3-noise-count (3)).
   const heldCard = card === null ? null : (held.hand.find((h) => h.uid === card) ?? null);
@@ -1943,6 +1945,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const s = l.stands.get(t.figure);
     return e === undefined || x === null || s === undefined || t.stand === "shut" ? [] : [{ x: thingNow(x, enemyShown(e, v)), after: aimedAt(t.uid), box: figureBox(s, e.enemy as string, played), head: s.intent }];
   });
+  const smallCard = (uid: number): ReturnType<SignsProps["small"]> => {
+    const c = o.run.deck.find((x) => (x.uid as unknown as number) === uid);
+    return c === undefined ? null : { name: c.name, w: OUT_CARD.w, h: OUT_CARD.h, drawn: <Card face={faceOf(c, uid, o)} w={OUT_CARD.w} h={OUT_CARD.h} zone="net" kindWord={false} spine /> };
+  };
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
     return <PhoneFight bits={{ m, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, aimedAt, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, total, played, theatre, refusal, say, lens, lit, turnKey, lineOf: (uid) => lineOf(cage, uid) }} />;
@@ -2056,7 +2062,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      <Signs things={signed} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
+      <Signs things={signed} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} small={smallCard} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
       <CagedIntents
         cage={l.cage}
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}
@@ -2180,7 +2186,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   {control}
                 </RaisedFace>
                 {cage?.better?.includes(h.uid) === true && <BetterMark name={h.name} />}
-                {types?.card === h.uid && <TypedKey n={types.n} times={types.times} size={r.spine ? 28 : 44} style={{ right: r.spine ? undefined : 4, left: r.spine ? 0 : undefined, bottom: 6 }} />}
+                {types?.card === h.uid && <TypedKey n={types.n} times={types.times} size={r.spine ? 28 : 44} style={{ left: r.spine ? 0 : 6, top: r.spine ? r.h * 0.5 : r.h * 0.51 - 46 }} />}
                 {cut !== null && <CutStamp n={cut.n ?? 0} w={r.spine ? r.inSight : r.w} h={r.h} spine={r.spine} />}
                 {r.spine && <SpineMarks face={whole} numbers={handNumbers(o, h)} inSight={r.inSight} w={r.w} h={r.h} />}
               </div>

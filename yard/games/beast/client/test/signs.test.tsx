@@ -18,13 +18,20 @@ import { turnOf } from "../turn.tsx";
 import { landsOn } from "../signs.tsx";
 import { filedPlaces, filesHand } from "../fight.tsx";
 import type { Shape } from "../shape.tsx";
+import { thingFigure } from "../shape.tsx";
+import { sceneOf } from "../table.tsx";
 
-/** The fight's page, with a card of the hand held (its place in it as it was given) or none. */
-function page(f: FoeFight, held: number | null = null, w = 1728, h = 934): string {
+function storeOf(f: FoeFight): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(f.s as Shape["state"]);
   store.settleNow();
+  return store;
+}
+
+/** The fight's page, with a card of the hand held (its place in it as it was given) or none. */
+function page(f: FoeFight, held: number | null = null, w = 1728, h = 934): string {
+  const store = storeOf(f);
   if (held !== null) store.send({ kind: "local", msg: { t: "aim", card: f.hand[held]! as unknown as number } });
   const b = boxFor({ w, h });
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
@@ -96,7 +103,7 @@ describe("the Quiet Thing's hush", () => {
 
 describe("the Gatehouse Guard's step", () => {
   it("bends the aim to him, and the card lands there; an aim at a guard goes straight", () => {
-    const f = foeFight(["gate_guard", "kennel_dog", "gate_guard"], ["surprise"], { bars: 12 });
+    const f = foeFight(["gate_guard", "clerk", "gate_guard"], ["surprise"], { bars: 12 });
     const plays = turnOf(f.game, f.s)!.previews;
     const at = (i: number) => landsOn(plays[`play:${f.hand[0]}:e${f.things[i]}`] ?? null);
     expect([0, 1, 2].map(at)).toEqual([null, { from: f.things[1], to: f.things[0] }, null]);
@@ -167,6 +174,9 @@ describe("what a Typewriter types", () => {
     expect([keyOn(page(g)), lands(page(g))]).toEqual([0, lands(held)]);
     // Held after it, a quieter card leaves the key where it is.
     expect(keyOn(page(g, 1))).toBe(0);
+    // A louder one takes it, over no thing yet, though on the Typewriter itself it would leave none to type.
+    const loud = playIn(foeFight([{ key: "typewriter", fright: 2 }, "specimen"], ["hello", "jump_scare"], { bars: 14 }), 0);
+    expect(tagged(page(loud, 1), "data-typed").map((x) => x.v)).toEqual(["5"]);
   });
 
   it("says the Fright the turn's end then gives", () => {
@@ -177,5 +187,51 @@ describe("what a Typewriter types", () => {
     // The Typewriter itself is still loose the next day, with that much more on it.
     const own = shown.find(([i]) => i === 0)![1]!;
     expect(lineOf(night.after, 0).fright - lineOf(g, 0).fright).toBe(own);
+  });
+});
+
+describe("a Floodlight Moth's push from outside", () => {
+  it("stands against the bars while it counts, and fainter where the card held would make it count", () => {
+    const f = foeFight(["big_moth", { key: "specimen", in: true }], ["duck"], { bars: 14 });
+    const { push } = lineOf(f, 0);
+    expect(drawn(page(f), "data-leans")).toEqual([{ v: String(push), then: false }]);
+    const g = foeFight(["big_moth", { key: "specimen", fright: 6 }], ["hello", "duck"], { bars: 14 });
+    expect(drawn(page(g), "data-leans")).toEqual([]);
+    expect(drawn(page(g, 1), "data-leans")).toEqual([]);
+    expect(drawn(page(g, 0), "data-leans")).toEqual([{ v: String(push), then: true }]);
+    expect(drawn(page(playIn(g, 0)), "data-leans")).toEqual([{ v: String(push), then: false }]);
+  });
+});
+
+describe("the most one card gives the Thing up the Flagpole", () => {
+  it("is over it while a card held would reach it", () => {
+    const f = foeFight(["pole"], ["jump_scare", "duck"], { bars: 14 });
+    expect(drawn(page(f, 0), "data-cap")).toEqual([{ v: "6", then: true }]);
+    expect(lineOf(playIn(f, 0, 0), 0).fright).toBe(6);
+    expect(drawn(page(f, 1), "data-cap")).toEqual([]);
+  });
+});
+
+describe("Office Security's net", () => {
+  it("hangs by the guard with his cards in it until he runs in", () => {
+    const f = foeFight(["security", "clerk"], ["surprise", "hello", "duck", "encore", "jump_scare", "put_up_bars"], { bars: 14 });
+    const held = lineOf(f, 0).foe!.holds!;
+    expect(drawn(page(f), "data-net")).toEqual([{ v: String(held.length), then: false }]);
+    for (const uid of held) expect(tagged(page(f), "data-card-uid").filter((x) => x.v === String(uid) && x.tag.includes('data-card-zone="net"'))).toHaveLength(1);
+    expect(drawn(page(foeFight([{ key: "security", in: true }, "clerk"], ["duck"], { bars: 14 })), "data-net")).toEqual([]);
+  });
+});
+
+describe("the Extra Dog on the stage", () => {
+  const art = (f: FoeFight): string => {
+    const b = boxFor({ w: 1728, h: 934 });
+    if (!b.ok) throw new Error("no box");
+    return sceneOf(storeOf(f).getSnapshot().model, b.box)!.figures.find((x) => x.id === thingFigure(f.things[0]!))!.art;
+  };
+  it("sits as long as its sign says it will, and is on its feet once it would hit", () => {
+    const company = foeFight(["extra_dog", "specimen"], ["duck"], { bars: 14 });
+    const alone = foeFight(["extra_dog"], ["duck"], { bars: 14 });
+    expect([company, alone].map((f) => press(f).signs.some((s) => s.kind === "sits"))).toEqual([true, false]);
+    expect([company, alone].map((f) => art(f).endsWith("_up"))).toEqual([false, true]);
   });
 });
