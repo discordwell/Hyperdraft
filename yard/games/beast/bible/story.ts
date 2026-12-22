@@ -143,7 +143,7 @@ const act1: Scene[] = [
     lines: [
       host("Hi, everybody! I'm the Beast, and this is day ninety-nine in a cell with no lock. I've never once wanted to leave it.", { when: "up at the camera in the corner of his cell" }),
       say("keeper", "Morning. Same rules as always. No boxes, no locks, and no counting."),
-      host("Every door in the Site just opened at once, and there's a little old man holding mine.", { when: "that night, whispering" }),
+      host("Every door in the Site just opened at once, and there's a hotel doorman holding mine.", { when: "that night, whispering" }),
       say("villain", "After you."),
     ],
   },

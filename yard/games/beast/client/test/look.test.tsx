@@ -40,6 +40,7 @@ import { DIRECTOR, SMUDGE } from "../skin/names.ts";
 import { CAST_REACH } from "../skin/reach.ts";
 import { BOSSES_LATER, gameAt } from "../acts.ts";
 import { cast } from "../skin/theatre.tsx";
+import { DOORMAN_DRAWN } from "../skin/after_you.ts";
 
 /** The file a URL of the client's names, as vitest serves it: vite's `/@fs/` path, a file URL, or a path under the root. */
 function fileOf(url: string): string {
@@ -189,8 +190,11 @@ describe("the glyphs", () => {
 });
 
 describe("the finals", () => {
-  it("names every final the art run keeps, and each name draws its own file (G4.wire.md, screen.wired)", () => {
-    expect([...FINAL_NAMES].sort()).toEqual([...new Set(KEPT)].sort());
+  // Regression (2026-12-22): a first visit fetched the Counting Man's four figures and the Porter's, which no page shows
+  // since The Grey Man and the Doorman took their places. The game draws its cards' pictures itself.
+  it("names every final the art run keeps but the ones no page shows, and each name draws its own file (G4.wire.md, screen.wired)", () => {
+    const unshown = /^(card|char\.beast_counting|char\.villain)\./;
+    expect([...FINAL_NAMES].sort()).toEqual([...new Set(KEPT)].filter((name) => !unshown.test(name)).sort());
     for (const name of FINAL_NAMES) {
       const call = callOf(name, art.hero ?? null);
       expect(call, name).not.toBeNull();
@@ -464,14 +468,16 @@ describe("the drawings made in code", () => {
   it("draws every stand-in, place, plan, face and mark in the skin's inks alone", () => {
     const drawn: string[] = [
       ...[...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known", ...ROLES.map((r) => ART.fallen(r))].map((k) => art.standIn(k)(STAND_IN_BOX)),
-      ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.plan(2), ART.plan(3), ART.face, ART.intro(2), ART.lost, ART.endCard, ART.reading, "scene/a1-home", "scene/a1-late", "scene/a2-late", "scene/a2-close", "scene/a3-boss", "scene/a3-end", SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
+      ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.plan(2), ART.plan(3), ART.face, ART.lost, ART.endCard, ART.reading, "scene/a1-home", "scene/a1-late", "scene/a2-late", "scene/a2-close", "scene/a3-boss", "scene/a3-end", SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
       draw(look.cage, 300, 260),
       draw(look.cell, 160, 220),
       draw(look.tally(12), 120, 40),
       draw(look.camera, 120, 88),
       (stage.backdrop("bg/nowhere/known") as { drawn: Drawn }).drawn({ w: 1024, h: 420 }),
     ];
-    const strays = [...new Set(drawn.flatMap(coloursIn))].filter((c) => !INKS.has(c));
+    // The Doorman is drawn in the paintings' own inks, to stand among the painted.
+    const his = new Set(coloursIn(DOORMAN_DRAWN.body));
+    const strays = [...new Set(drawn.flatMap(coloursIn))].filter((c) => !INKS.has(c) && !his.has(c));
     expect(strays).toEqual([]);
   });
 
@@ -579,7 +585,8 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(close).toContain("data-lock");
     // A4 r3 (LN696, LN697): at the gate the Doorman, fought there; SCP-3125 speaks in its room, not over the speakers.
     expect(who(at("scene/a3-boss"))).toEqual(["keeper", "player", "villain"]);
-    expect(at("scene/a3-boss")).toMatch(/data-who-painted="villain"/);
+    // Regression (2026-12-22): the Porter stood there, small and white-haired, though the Doorman is at the gate.
+    expect(at("scene/a3-boss")).toMatch(/data-who="villain"><g data-who-drawn="villain"/);
   });
 
   // Packet "The last boss and the ending": no shot before the control room; then on his lens in every shot; standing in
@@ -676,6 +683,21 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(story.cast.find((p) => p.id === "boss-1")?.name).toBe("the Grey Man");
     expect(who(close)).toEqual(["boss-1"]);
     expect(close).toMatch(/<g clip-path="url\(#between-bars\)">.*data-who="boss-1"/s);
+  });
+
+  // Regression (2026-12-22): the opening's words were the Doorman's and The Grey Man's, and its paintings showed the
+  // Porter, small and white-haired, and the Counting Man.
+  it("tells the opening on its paintings, with the Doorman and The Grey Man drawn on them as the fights show them", () => {
+    for (const [i, people] of [[2, ["villain"]], [3, ["boss-1", "villain"]]] as const) {
+      const key = ART.intro(i);
+      expect(art.picture(key), key).toBeNull();
+      const page = at(key);
+      const files = [...page.matchAll(/<image [^>]*href="([^"]+)"/g)].map((m) => m[1]);
+      expect(files, key).toEqual([expect.stringContaining(`panel.intro_${i}`)]);
+      expect(who(page), key).toEqual(people);
+    }
+    // Another villain needs other drawings here.
+    expect(story.cast.find((p) => p.id === "villain")?.name).toBe("the Doorman");
   });
 
   it("draws the end card as his cell with one mark on the wall, and his own reading with the book upside down", () => {
