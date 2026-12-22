@@ -12,6 +12,7 @@ import type { Running } from "../scene.tsx";
 import { FIG, flatcarOfFigure } from "../shape.tsx";
 import { Cows } from "./cows.ts";
 import { Fires } from "./fire.ts";
+import { Kit } from "./flames.ts";
 import { makeGear } from "./gear.ts";
 import { makeLand } from "./land.ts";
 import { Light } from "./light.ts";
@@ -64,7 +65,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const smoke = makeSmoke(atlas);
   const outlines = new Outlines(art);
   const light = new Light();
-  const fires = new Fires(outlines, atlas);
+  const kit = new Kit();
+  const fires = new Fires(outlines, atlas, kit);
   const cows = new Cows(art, outlines);
   const back = new Container();
   const front = new Container();
@@ -72,8 +74,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const pass = new Pass();
   back.addChild(land.back, light.root, under.root, smoke.back, fires.back, cows.back, pass.back);
   front.addChild(pass.front, fires.front, cows.front, land.front, smoke.front);
-  /** Each figure's own layer, parted: its running gear, then what burns on it, then who rides it. */
-  const layers = new WeakMap<Container, { readonly gear: Container; readonly load: Container; readonly herd: Container }>();
+  /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the flames on it, who rides it. */
+  const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly flames: Container; readonly herd: Container }>();
 
   let scene: StageScene | null = null;
   let running: Running = { page: "title", act: 1, rail: 351, engine: FULL_ENGINE, flatcars: 0, heat: 0, fight: 0 };
@@ -225,11 +227,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       if (going === null) return false;
       let on = layers.get(layer);
       if (on === undefined) {
-        on = { gear: layer.addChild(new Container()), load: layer.addChild(new Container()), herd: layer.addChild(new Container()) };
+        on = { burned: layer.addChild(new Container()), gear: layer.addChild(new Container()), flames: layer.addChild(new Container()), herd: layer.addChild(new Container()) };
         layers.set(layer, on);
       }
       const whole = gear.dress(who, at, on.gear, going);
-      fires.dress(who, at.art, at.pose, on.load, layer.pivot);
+      fires.dress(who, at.art, at.pose, on.burned, on.flames, layer.pivot);
       cows.dress(who, on.herd, layer.pivot);
       return whole;
     },
@@ -240,6 +242,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       smoke.destroy();
       fires.destroy();
       cows.destroy();
+      kit.destroy();
       light.destroy();
       atlas.destroy();
       under.destroy();
