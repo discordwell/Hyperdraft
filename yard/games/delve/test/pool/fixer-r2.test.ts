@@ -128,13 +128,16 @@ describe("F4: Deep Echo's count climbs (the referee's loop probe)", () => {
     expect(Array.from({ length: 11 }, (_, n) => climbed(n))).toEqual([0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4]);
   });
 
-  it("Deep Echo, Read the Grain, Dowsing and a Pick on the face, every Work: the marks grow, and never double past the fourth Work", () => {
-    const order = ["echo", "grain", "dowsing", "pick"] as const;
+  it("Deep Echo, Read the Grain and a Pick on the face, every Work, on a seam that never empties: the marks grow, and never double past the fourth Work", () => {
+    const order = ["echo", "grain", "pick"] as const;
     let s = encounterState(game, { caseId: fightId(5), difficulty: "regular", soured: false, deck: order.map((k) => ({ card: kindId(k), upgraded: false, tier: 1 })), relics: [], flags: [], hp: 99_999 }, 1) as GameState;
     const marks: number[] = [];
     for (let turn = 0; turn < 16 && s.screen.screen === "encounter"; turn++) {
       const enc = s.screen.enc;
-      const len = (enc.mech![COURSE] as unknown as CourseState).len;
+      const course = enc.mech![COURSE] as unknown as CourseState;
+      const len = course.len;
+      // 2026-12-22: Dowsing kept the seam in ore; no card that fires every Work puts any in it now.
+      course.seam.ore = 99;
       const used = new Set<number>();
       const lay = order.flatMap((k, i) => {
         const h = enc.piles.hand.find((x) => s.run.deck[x.uid]!.card === kindId(k) && !used.has(x.uid));

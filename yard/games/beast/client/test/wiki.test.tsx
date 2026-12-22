@@ -76,12 +76,14 @@ describe("the beast's terms where its pages draw them", () => {
     }
   });
 
-  it("finds every term in some sentence the game says (a card at a tier, a trophy, a status), or in another term's page", () => {
+  it("finds every term in some sentence the game says (a card at a tier, a trophy, a status, a thing's trait), or in another term's page", () => {
     const tc = { game, combat: null };
     const said = [
       ...Object.values(game.content.cards).flatMap((d) => Array.from({ length: topTier(game) + 1 }, (_, t) => cardTextAt(tc, d, t))),
       ...Object.values(game.content.relics).map((d) => relicText(tc, d)),
       ...(game.statuses ?? []).map((d) => d.note ?? ""),
+      // A thing that counts his cards says so in its trait alone (2026-12-22).
+      ...Object.values(game.content.enemies).flatMap((d) => (d.traits ?? []).flatMap((x) => [x.name, x.says])),
       ...terms.terms.flatMap((t) => t.page),
     ];
     const found = new Set(said.flatMap((x) => findTerms(compiled, x).map((h) => h.term.id)));
@@ -182,8 +184,14 @@ describe("the ask box, asked in a player's own words", () => {
       ["t:hold-the-door", "Can I pay health to shut the door?"],
       ["u:cage.hand", "How many cards do I draw?", "Is there mana or energy?", "What does a card cost?"],
       ["u:cage.win", "How do I win a fight?"],
+      ["e:beast_moth", "What does the moth do?"],
+      ["e:beast_guard", "What does the guard do?"],
+      ["e:beast_scp_173", "How do I beat SCP 173?", "what is 173"],
+      ["e:beast_grey", "How much health does the grey man have?"],
     ] as const)
       for (const q of asked) expect([q, first(q).pages[0], first(q).named], q).toEqual([q, page, true]);
+    // A thing is answered with what it does. Regression (2026-12-22): "Nerve 8." was all of it.
+    for (const [q, id] of [["What does the moth do?", "beast_moth"], ["How do I beat SCP 173?", "beast_scp_173"]] as const) for (const a of game.content.enemies[id as keyof typeof game.content.enemies]!.pattern.actions) expect(first(q).answer).toContain(`\n${a.name}: `);
     expect(first("How do I heal?").answer).toContain(`${game.content.economy.restHeal / 100}%`);
   });
 });

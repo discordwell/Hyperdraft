@@ -60,8 +60,9 @@ const steps: Step[] = [
   // Lanes and `stage end` (BUILD.md N2) on scratch repositories in the OS temp folder: refusals, processes, pushes,
   // checkpoints. About 50 s, most of it git and the process scan.
   { name: "stage tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/test/stage/vitest.config.ts"] },
-  // `advance` running each stage in its lane (BUILD.md N6), on scratch repositories with a bare remote: a check file
-  // refused at run.stage-end, a session killed mid-lane, a late row, park and resume. About 35 s.
+  // `advance` running each stage in its lane (BUILD.md N6), on scratch repositories with a bare remote: what holds
+  // a landing and what does not, a landed commit's reading, a session killed mid-lane, a late row, park and resume. About
+  // 20 minutes.
   { name: "lanes-run tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/test/lanes-run/vitest.config.ts"] },
   // The reaper, the disk plan, jobs, the bench and the browser guard (BUILD.md N4a), on processes and scratch
   // repositories in the OS temp folder, with a worker lock and a made-up volume of their own. About 35 s.

@@ -128,7 +128,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "advisory",
-  holds: { stage: false, why: "a term drawn plain; the game plays" },
+  side: { is: "advice", why: "a term drawn plain; the game plays" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.keyword-plain", "screen.keyword-plain-inside", "screen.keyword-part-marked", "screen.keyword-plain-small-desk"],
   reads: ["facts"],

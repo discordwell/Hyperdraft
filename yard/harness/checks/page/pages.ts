@@ -55,5 +55,16 @@ async function loadSweep(m: Manifest): Promise<{ readonly client: GameClient<Gam
   return { client: r.client, sweep: r.other.sweep };
 }
 
+/**
+ * The pages a stage's end draws (harness/run/playable.ts): every card kind in the first place, at one size. Whether a page
+ * throws or draws nothing is seen there; the check reads every place and size.
+ */
+export async function firstPages(gameId: string): Promise<SweepOut> {
+  const { loadGame } = await import("../../cmd/check.ts");
+  const m = readManifest(gameId);
+  const { client, sweep } = await loadSweep(m);
+  return sweep(client, await loadGame(gameId), {});
+}
+
 /** The sweep's reach, for a verdict's evidence. */
 export const reachLine = (o: SweepOut): string => `${o.pages} pages: ${o.kinds} card kinds in ${o.places} places, each in hand, laid or played, and offered, at two sizes`;

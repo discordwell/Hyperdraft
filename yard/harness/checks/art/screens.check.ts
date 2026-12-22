@@ -21,7 +21,7 @@ const check: Check = {
   rows: ["L57", "L58"],
   level: "data",
   cls: "band",
-  holds: { stage: false, why: "a measure of composed screens" },
+  side: { is: "advice", why: "a measure of composed screens" },
   stages: ["T7", "G1", "G3", "F1"],
   target: "art.busyness",
   plants: ["art.busy-screen", "art.dull-screen", "art.busy-scene", "art.scene-no-line"],

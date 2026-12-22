@@ -246,7 +246,7 @@ const act1: Scene[] = [
   {
     // A4 r3 (LN701): the Grey Man. The camera is the answer to him, as it is to SCP-3125 at the end (LN197).
     key: "a1-boss", act: 1, day: 12, slot: "boss", title: "The Grey Man", fight: true,
-    opening: host("The Grey Man is at the end of the block, and I keep forgetting he's there. Two moths are hiding in the light.", { when: "whispering" }),
+    opening: host("The Grey Man is at the end of the block, and I keep forgetting he's there.", { when: "whispering" }),
     lines: [say("boss-1", "Don't mind me."), host("I do mind! You're out of your cell!"), say("boss-1", "You won't remember I was here."), host("I won't have to. It's all on camera.")],
     close: host("He's back in his cell. I can't remember his face, but it's all on camera."),
   },
