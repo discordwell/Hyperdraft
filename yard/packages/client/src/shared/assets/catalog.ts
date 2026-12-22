@@ -318,6 +318,12 @@ export function buildCatalog(content: Content): CatalogRow[] {
     const own = standingBy(p);
     rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: own?.file ?? `person.${worn}`, standin: null, facing: own?.facing ?? "right", poseScale: 1, role: null, act: null }));
   }
+  // Whoever stands by in a body of his own needs nobody to stand in for him (Frankie, Mr. Laszlo).
+  const standing = new Set(rows.map((r) => r.key));
+  for (const p of Object.keys(content.people).sort()) {
+    const own = standingBy(p);
+    if (own !== null && !standing.has(`person/${p}`)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: own.file, standin: null, facing: own.facing, poseScale: 1, role: null, act: null }));
+  }
   // Two of one kind who are two people: each his own man once he has a body.
   for (const fig of SELVES) if (standsAsHimself(fig)) for (const pose of ENEMY_POSES) rows.push(row({ key: `char/${fig}/${pose}`, kind: "char", contentId: fig, pose, file: enemyFile(fig, pose), standin: null, facing: "left", poseScale: 1, role: null, act: null }));
   // Everybody of the new fights as his own painting shows him, whoever's body he still stands in: the wiki's page of him.

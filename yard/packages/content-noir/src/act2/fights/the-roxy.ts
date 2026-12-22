@@ -26,8 +26,8 @@ export const theRoxy: Fight = {
     mech: says("Your draw pile is the picture. Each man can see you once it's down to his number. When it's out, the lights come up.", "Your draw pile is the picture", {
       rule: { id: "reel", finds: { [DICK]: flashlight.id, [GUNMAN]: shoots.id }, looks: looks.id, under: NUMBERS },
     }),
-    // Until the picture house is painted: the hall's rows of seats, from the other side.
-    place: { plate: "bg/case/union_hall_thursday_night", mirror: true, ways: [] },
+    // Turned round: the fire door is on Augie's side.
+    place: { plate: "bg/case/the_roxy", mirror: true, ways: [] },
     opening: { who: { by: "enemy", enemy: DICK }, says: "He's in here. Try the cheap seats." },
     people: [],
     enemies: [slot(DICK), slot(GUNMAN), slot(DICK), slot(GUNMAN)],
