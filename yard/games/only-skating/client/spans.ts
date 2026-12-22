@@ -13,7 +13,7 @@ export const SPANS: Readonly<Record<string, Span>> = {
   bailiff_spin: { left: 0.501, right: 0.358, canvas: [2064, 1392] },
   bought: { left: 0.431, right: 0.419 },
   brute: { left: 0.834, right: 0.563, canvas: [2816, 2096] },
-  cook: { left: 0.836, right: 0.567, canvas: [4160, 3056] },
+  cook: { left: 0.836, right: 0.567, canvas: [4000, 2938] },
   crater_attendant: { left: 0.281, right: 0.208, canvas: [2208, 1840] },
   crawler: { left: 0.666, right: 0.916 },
   critic: { left: 0.271, right: 0.16 },
