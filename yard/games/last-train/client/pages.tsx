@@ -176,12 +176,12 @@ const BERTH_FOOT = 14;
  * On a card of the deck that rides in a Berth: the Berth's picture and its carriage, over the card's foot, so two copies
  * of a card are told apart where one of them is worked on or sold (a player's look, 2026-12-21).
  */
-export function BerthMark(props: { readonly flatcar: number; readonly name: string }) {
+export function BerthMark(props: { readonly flatcar: number; readonly name: string; readonly at?: { readonly right: number; readonly bottom: number } }) {
   const fitting = Object.entries(BERTHS).find(([, n]) => n === props.flatcar)?.[0];
   const tip = useTip({ title: `Rides on carriage ${props.flatcar}`, line: `${props.name} is there in every fight, coupled free from the first turn.` });
   if (fitting === undefined) return null;
   return (
-    <span {...tip} data-berth-mark={props.flatcar} role="img" aria-label={`Rides on carriage ${props.flatcar}`} className="display" style={{ position: "absolute", right: 6, bottom: 2 - BERTH_FOOT, height: 24, display: "inline-flex", alignItems: "center", gap: 5, padding: "0 8px 0 0", borderRadius: 12, background: LAMP, color: INK, border: `2px solid ${INK}`, fontSize: 12, whiteSpace: "nowrap", zIndex: 1 }}>
+    <span {...tip} data-berth-mark={props.flatcar} role="img" aria-label={`Rides on carriage ${props.flatcar}`} className="display" style={{ position: "absolute", ...(props.at ?? { right: 6, bottom: 2 - BERTH_FOOT }), height: 24, display: "inline-flex", alignItems: "center", gap: 5, padding: "0 8px 0 0", borderRadius: 12, background: LAMP, color: INK, border: `2px solid ${INK}`, fontSize: 12, whiteSpace: "nowrap", zIndex: 1 }}>
       <span style={{ width: 20, height: 20, borderRadius: "50%", overflow: "hidden", flex: "none" }}>
         <Art artKey={`relic/${fitting}`} w={20} h={20} fit="cover" alt="" />
       </span>
@@ -582,26 +582,26 @@ export function WithRemoval(props: Props & { readonly top: number; readonly chil
   );
 }
 
+/** How far a Berth's mark hangs under a card of the opened deck, clear of its words. */
+const OUT_FOOT = 22;
+
 /**
  * A card of Daisy's opened deck, with the carriage it rides. A phone's small card has no room for a Play and a Couple
- * at a size to read: it shows its picture there, and says them when held and once it is picked.
+ * at a size to read: it shows its name and picture, and says them when held and once it is picked.
  */
 function OutCard(props: { readonly card: TakeOutCard; readonly at: TakeOutAt; readonly berth: number | undefined; readonly phone: boolean }) {
-  const { at, berth } = props;
+  const { at, phone } = props;
   const { face, key } = props.card;
-  const bare = props.phone && !at.large;
-  const tip = useTip({ title: `${face.title}${face.upgraded ? "+" : ""}`, line: face.text });
+  const bare = phone && !at.large;
+  const tip = useTip({ title: `${face.title}${face.upgraded ? "+" : ""}`, line: face.text }, { focusable: false });
   const spine = at.inSight < at.w;
-  // Its carriage's mark hangs under a card of the deck; under the one picked it stands in the card's own room.
-  const foot = berth === undefined ? 0 : BERTH_FOOT;
+  // The card picked on a phone needs its height for its words: the one marked in the deck beside it says its carriage.
+  const berth = spine || (phone && at.large) ? undefined : props.berth;
+  const foot = berth === undefined || phone ? 0 : OUT_FOOT;
   return (
     <span {...(bare && key !== null ? tip : {})} style={{ position: "relative", display: "block", marginBottom: at.large ? 0 : foot }}>
-      <Card face={bare ? { ...face, text: NO_WORDS } : face} w={at.w} h={at.large ? at.h - foot : props.phone ? at.h : OUT_FACE.h} zone={at.zone} selected={at.selected} pick tips={!spine} spine={spine} inSight={at.inSight} kindWord={false} />
-      {berth !== undefined && !spine && (
-        <span style={{ position: "absolute", left: 0, right: 0, bottom: at.large ? foot : 0 }}>
-          <BerthMark flatcar={berth} name={face.title} />
-        </span>
-      )}
+      <Card face={bare ? { ...face, text: NO_WORDS } : face} w={at.w} h={at.large ? at.h - foot : OUT_FACE[phone ? "phone" : "desk"].h} zone={at.zone} selected={at.selected} pick tips={!spine} spine={spine} inSight={at.inSight} kindWord={false} />
+      {berth !== undefined && <BerthMark flatcar={berth} name={face.title} at={phone ? { right: -4, bottom: 6 } : { right: 6, bottom: 2 - OUT_FOOT }} />}
     </span>
   );
 }

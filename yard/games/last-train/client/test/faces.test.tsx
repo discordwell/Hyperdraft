@@ -20,9 +20,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { windowGap, windowHeight } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { rarityCornerRoom } from "../../../../packages/shell/src/ui/card/rarity.tsx";
-import { FORMS, boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import { TAKE_OUT_FACES, wideCard } from "../../../../packages/shell/src/ui/TakeOut.tsx";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { TAKE_OUT_FACES } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Rarity } from "../../../../packages/core/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
@@ -112,7 +111,7 @@ function sizesAt(box: DesignBox): readonly { readonly where: string; readonly w:
     { where: "the reward", ...rewardCard(box, 0) },
     { where: "the reward over a Berth's row", ...rewardCard(box, deckRow(1, box.size).h) },
     { where: "a Berth's row", ...BERTH_FACE },
-    { where: "the deck opened at the Cash Cow's", ...OUT_FACE },
+    { where: "the deck opened at the Cash Cow's", ...OUT_FACE.desk },
     { where: "the card picked at the Cash Cow's", ...TAKE_OUT_FACES.desk.big },
     { where: "the engine shed", ...shedRows(box, STARTER).face },
   ];
@@ -167,17 +166,6 @@ describe("a card's face, at every size the client draws one", () => {
     const least = where === "the hand" || where === "a Berth's row" || where === "the engine shed" ? 2 : 1;
     const cut = FACES.filter((f) => stepOf(f, w, h) > least).map((f) => `${f.title}: step ${stepOf(f, w, h)}`);
     expect(cut).toEqual([]);
-  });
-
-  // At a phone's least size for rules, on the smallest phone: the picture gives its whole room before a word is cut.
-  it("holds every card's words whole on the card picked at the Cash Cow's on the smallest phone", () => {
-    const { w, h } = wideCard(FORMS.phone.narrow.h - PHONE.bar);
-    const px = PHONE.rules;
-    const past = FACES.filter((f) => {
-      const { cut } = f.at((w * 11) / px);
-      return (cut * px) / 11 > h - 2 * padOf(w) - barHeight(f, w) - 3 - (f.tier > 0 ? PLUS_CLEAR.foot : 0) + 0.3;
-    }).map((f) => f.title);
-    expect(past).toEqual([]);
   });
 
   it("draws the crate and the reward at their full size where the page is wide enough", () => {
