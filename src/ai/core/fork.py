@@ -25,6 +25,10 @@ pickled by value, as cloudpickle pickles it. A reference names the table's
 process by a token, so a blob loaded in another process, or in a child forked
 after the dump, fails instead of binding other code.
 
+Two more things never change once made, and a copy shares them with its original:
+a card's definition and the events that are over (``GameState.event_log``). The
+blob holds a number for each and travels with the list the numbers point into.
+
 A plain fork still holds the true hidden future (both libraries' order and the
 state RNG). ``fork_for_seat`` re-deals it from the seat's view first, and is the
 only fork of a true game the planner may call. Its copy is a world, marked by an
@@ -48,6 +52,8 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from typing import TYPE_CHECKING, Any
 
 import cloudpickle
+
+from src.engine.types import CardDefinition, EventLog
 
 if TYPE_CHECKING:
     from src.ai.core.port import GamePort
@@ -117,6 +123,18 @@ def _new_token() -> None:
 if hasattr(os, "register_at_fork"):
     # A child keeps the parent's table as it was, but the parent's table grows on its own after the fork.
     os.register_at_fork(after_in_child=_new_token)
+
+
+# The list that the blob being loaded points into, for each thread that loads one.
+_loading = threading.local()
+
+
+def _held(index: int) -> Any:
+    return _loading.held[index]
+
+
+def _log_of(index: int) -> EventLog:
+    return EventLog(_loading.held[index])
 
 
 class _EmptyCell:
@@ -217,14 +235,26 @@ class _ForkPickler(cloudpickle.Pickler):
     # reducer_override, not persistent_id: cloudpickle already calls it once per
     # non-atomic object, while persistent_id adds a Python call for every object
     # (38,508 per MTG fork at turn 8, +2.3 ms of a 5.9 ms fork).
+    def __init__(self, file: io.BytesIO):
+        super().__init__(file, protocol=pickle.HIGHEST_PROTOCOL)
+        self.held: list[Any] = []  # what the blob points to instead of holding it
+
     @property
     def dispatch_table(self) -> dict[type, Any]:  # read once, when the pickler is made
         return _dispatch_table()
+
+    def _hold(self, load: Callable[[int], Any], value: Any) -> Any:
+        self.held.append(value)
+        return load, (len(self.held) - 1,)
 
     def reducer_override(self, obj: Any) -> Any:
         kind = type(obj)
         if kind in _PLAIN_TYPES:
             return NotImplemented
+        if kind is CardDefinition:
+            return self._hold(_held, obj)
+        if kind is EventLog:
+            return self._hold(_log_of, tuple(obj))
         if _is_attachment(obj):
             return _cut, ()
         if kind is types.FunctionType and "<locals>" in obj.__qualname__:
@@ -252,10 +282,19 @@ class _ForkPickler(cloudpickle.Pickler):
         return _shared_function, args
 
 
-def _dumps(game: Game) -> bytes:
+def _dumps(game: Game) -> tuple[bytes, list[Any]]:
     buf = io.BytesIO()
-    _ForkPickler(buf, protocol=pickle.HIGHEST_PROTOCOL).dump(game)
-    return buf.getvalue()
+    pickler = _ForkPickler(buf)
+    pickler.dump(game)
+    return buf.getvalue(), pickler.held
+
+
+def _loads(blob: bytes, held: list[Any]) -> Game:
+    _loading.held = held
+    try:
+        return pickle.loads(blob)
+    finally:
+        del _loading.held
 
 
 def _caster(game: Game) -> Callable[[], Game]:
@@ -263,12 +302,11 @@ def _caster(game: Game) -> Callable[[], Game]:
     which gives a whole copy that shares nothing that moves, in microseconds. Any other is pickled once here."""
     if hasattr(type(game), "copied"):
         return game.copied().copied
-    blob = _dumps(game)
-    return lambda: pickle.loads(blob)
+    return functools.partial(_loads, *_dumps(game))
 
 
 def fork(game: Game) -> Game:
-    return game.copied() if hasattr(type(game), "copied") else pickle.loads(_dumps(game))
+    return game.copied() if hasattr(type(game), "copied") else _loads(*_dumps(game))
 
 
 def worlds_for_seat(game: Game, seat: str, port: GamePort, rngs: Iterable[random.Random]) -> Iterator[Game]:

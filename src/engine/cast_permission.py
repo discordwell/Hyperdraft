@@ -47,7 +47,8 @@ from .types import (
     ZoneType, new_id,
 )
 from .mana import ManaCost
-from .queries import interceptor_is_live
+from .queries import live_queries
+from .steady import kept
 from .warp import warp_exile_cast_allowed
 
 
@@ -257,7 +258,10 @@ def query_cast_permission(
     """
     if current_zone == ZoneType.HAND:
         return {ALLOWED_KEY: True}
+    return kept(state, ("cast", card_id, current_zone._value_, player_id), _cast_permission, card_id, current_zone, player_id, state)
 
+
+def _cast_permission(card_id: str, current_zone: ZoneType, player_id: str, state: GameState) -> dict:
     if current_zone == ZoneType.EXILE and warp_exile_cast_allowed(state.objects.get(card_id), state, player_id):
         return {ALLOWED_KEY: True}
 
@@ -267,6 +271,11 @@ def query_cast_permission(
     impulse = _impulse_play_grant(card_id, current_zone, player_id, state)
     if impulse is not None:
         return impulse
+
+    # A card's permission for itself holds in every zone, so the card being cast is the subject.
+    interceptors = live_queries(state, card_id)
+    if not interceptors:
+        return {ALLOWED_KEY: False}
 
     event = Event(
         type=EventType.QUERY_CAST_LEGALITY,
@@ -278,11 +287,6 @@ def query_cast_permission(
         },
         controller=player_id,
     )
-
-    # The live QUERY interceptors (``interceptor_is_live``, with the card
-    # being cast as the subject, so a card's permission for itself holds in
-    # every zone), by timestamp for deterministic ordering (as cost_query.py).
-    interceptors = [i for i in state.interceptors.of(InterceptorPriority.QUERY) if interceptor_is_live(i, state, card_id)]
 
     allowed = False
     cost_override: Optional[ManaCost] = None

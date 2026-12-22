@@ -48,6 +48,31 @@ def interceptor_is_live(
     return bool(source and source.zone == ZoneType.BATTLEFIELD)
 
 
+def live_queries(state: GameState, subject_id: Optional[str]) -> list[Interceptor]:
+    """The QUERY interceptors that apply to a read about ``subject_id``, by timestamp."""
+    queries = state.interceptors.of(InterceptorPriority.QUERY)
+    if not queries:
+        return queries
+    known = state.known
+    if known is None:
+        return [i for i in queries if interceptor_is_live(i, state, subject_id)]
+    by_subject = known.get("live queries")
+    if by_subject is None:
+        live, asleep = [], set()
+        for i in queries:
+            if interceptor_is_live(i, state):
+                live.append(i)
+            else:
+                asleep.add(i.source)
+        by_subject = known["live queries"] = dict.fromkeys(asleep)
+        by_subject["others"] = live
+    if subject_id not in by_subject:
+        return by_subject["others"]
+    if by_subject[subject_id] is None:  # a card off the battlefield also answers for itself
+        by_subject[subject_id] = [i for i in queries if interceptor_is_live(i, state, subject_id)]
+    return by_subject[subject_id]
+
+
 def get_power(obj: GameObject, state: GameState) -> int:
     """Get computed power of a creature, applying all continuous effects.
 
@@ -259,11 +284,11 @@ def _make_query_event(query_type: str, obj: GameObject, current_value) -> Event:
 
 def _live_queries(query_type: str, obj: GameObject, state: GameState) -> list[Interceptor]:
     """The live QUERY interceptors that answer ``query_type`` for ``obj``, by timestamp."""
-    queries = state.interceptors.of(InterceptorPriority.QUERY)
-    if not queries:
-        return queries
+    live = live_queries(state, obj.id)
+    if not live:
+        return live
     probe = Event(type=_QUERY_EVENT_TYPES[query_type], payload={'object_id': obj.id})
-    return [i for i in queries if interceptor_is_live(i, state, obj.id) and _accepts(i, probe, state)]
+    return [i for i in live if _accepts(i, probe, state)]
 
 
 def _answer(interceptor: Interceptor, event: Event, state: GameState) -> InterceptorResult:

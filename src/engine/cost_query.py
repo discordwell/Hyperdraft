@@ -51,7 +51,8 @@ from .types import (
     Interceptor, InterceptorPriority,
 )
 from .mana import ManaCost
-from .queries import interceptor_is_live
+from .queries import interceptor_is_live, live_queries
+from .steady import kept
 
 
 # Sentinel payload key used by reduction interceptors to publish how much
@@ -140,10 +141,7 @@ def get_effective_mana_cost(
     # from priority / casting code rather than from object reads.
     event = _make_query_event(card, player_id, base_cost)
 
-    interceptors = [
-        i for i in state.interceptors.of(InterceptorPriority.QUERY)
-        if interceptor_is_live(i, state, card.id) and _is_cost_query(i, event, state)
-    ]
+    interceptors = [i for i in live_queries(state, card.id) if _is_cost_query(i, event, state)]
 
     total_reduction = 0
     for interceptor in interceptors:
@@ -234,16 +232,11 @@ def get_effective_activation_cost(
     # We support both QUERY-priority (read-only, mirrors spell cost queries)
     # and TRANSFORM-priority (the spec calls for TRANSFORM) reduction
     # interceptors. Sorted by timestamp for deterministic ordering.
-    candidate_priorities = (InterceptorPriority.TRANSFORM, InterceptorPriority.QUERY)
-    interceptors = sorted(
-        [
-            i for i in state.interceptors.values()
-            if i.priority in candidate_priorities
-            and interceptor_is_live(i, state, source.id if source else None)
-            and _is_activation_query(i, event, state)
-        ],
-        key=lambda i: i.timestamp,
-    )
+    source_id = source.id if source else None
+    interceptors = [
+        i for i in kept(state, ("activation cost",), _may_change_activation_costs, state)
+        if interceptor_is_live(i, state, source_id) and _is_activation_query(i, event, state)
+    ]
 
     total_reduction = 0
     for interceptor in interceptors:
@@ -262,6 +255,11 @@ def get_effective_activation_cost(
                 continue
 
     return _apply_reduction(base_cost, total_reduction)
+
+
+def _may_change_activation_costs(state: GameState) -> list[Interceptor]:
+    of = state.interceptors.of
+    return sorted(of(InterceptorPriority.TRANSFORM) + of(InterceptorPriority.QUERY), key=lambda i: i.timestamp)
 
 
 def _is_activation_query(interceptor: Interceptor, event: Event, state: GameState) -> bool:

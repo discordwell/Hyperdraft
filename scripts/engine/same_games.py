@@ -30,7 +30,7 @@ _ID = re.compile(r"c[0-9a-f]{7}")
 
 
 class _Yugioh:
-    """Yu-Gi-Oh!'s and Minecraft's rules paths under a port's names, until they have ports."""
+    """Yu-Gi-Oh!'s rules under a port's names, until it has a port."""
 
     def __init__(self, rules: Any):
         self.rules = rules
@@ -67,11 +67,8 @@ def _deal(name: str, seed: int) -> tuple[Any, Any]:
     match = registry.build_match(seed, a, b, registry.BOTS["random"](seed, a), registry.BOTS["random"](seed + 1, b))
     if name in ("hearthstone", "mtg"):
         registry.PORT.start(match.game)
-    elif name in ("depths", "scp"):
+    elif name == "scp":
         registry.A.start(match.game)
-    if name == "minecraft":
-        from src.engine import minecraft_legal_actions as rules
-        return match.game, _Yugioh(rules)
     return match.game, importlib.import_module(f"src.ai.{name}.port").PORT
 
 
@@ -82,7 +79,7 @@ def _position(game: Any, port: Any) -> str:
     read = port.facts if hasattr(port, "facts") else getattr(port.rules, "state_facts", lambda game: {})
     facts, met = read(game), {}
     told = _ID.sub(lambda m: met.setdefault(m.group(), f"#{len(met)}"), json.dumps(facts, sort_keys=True, default=str))
-    return told + (state_digest(game) if getattr(game.state, "zones", None) is not None else "")
+    return told + (state_digest(game) if getattr(getattr(game, "state", None), "zones", None) is not None else "")
 
 
 def play(name: str, seed: int, moves: int) -> dict[str, Any]:
