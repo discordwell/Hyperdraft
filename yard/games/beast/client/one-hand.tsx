@@ -109,18 +109,22 @@ export function RungTag(props: { readonly room: Room; readonly plays: Plays; rea
   );
 }
 
+interface Feet { readonly x: number; readonly y: number }
+
 /**
  * What one thing would add, at its feet: its own bed in a room that asks which, the cage's next sign in one that asks how
  * many. After it what the door would then cost him, once the bars would not hold: its health, or a burst he could not
  * hold. On a phone, where the things are as small as the sign, it stands beside its feet and hides none.
  */
-function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; readonly bed: boolean; readonly now: "lit" | "held" | "off"; readonly costs: number | null; readonly name: string; readonly at: { readonly x: number; readonly y: number }; readonly phone: boolean }) {
+function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; readonly bed: boolean; readonly now: "lit" | "held" | "off"; readonly costs: number | null; readonly name: string; readonly at: Feet | null; readonly phone: boolean }) {
   const { rungs, now, phone, costs, name } = props;
   const words = addsTip(rungs, name, now === "lit" ? null : { uid: props.uid, wins: [], costs });
   const tip = useTip(words, { focusable: false });
   const size = phone ? 15 : props.bed ? 54 : 30;
+  // In a row of its own (`at` null) it stands where the row puts it.
+  const stands: CSSProperties = props.at === null ? {} : { position: "absolute", left: props.at.x + (phone ? 8 : 0), top: props.at.y, transform: phone ? "translateY(-100%)" : "translate(-50%, -100%)", zIndex: 2 };
   return (
-    <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...PAPER, position: "absolute", left: props.at.x + (phone ? 8 : 0), top: props.at.y, transform: phone ? "translateY(-100%)" : "translate(-50%, -100%)", padding: phone ? 1 : 2, fontSize: phone ? 11 : props.bed ? 24 : 20, zIndex: 2 }}>
+    <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...PAPER, ...stands, padding: phone ? 1 : 2, fontSize: phone ? 11 : props.bed ? 24 : 20 }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: phone ? 1 : "2px 6px", ...inkOf(now) }}>
         {rungs.map((r, i) => <Pays key={i} r={r} size={size} />)}
         {now !== "lit" && costs !== 0 && (
@@ -134,24 +138,36 @@ function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; re
   );
 }
 
-/** What each thing left out would add, and what the ones in a room that asks which sleep on. With one card held over one thing, as they stand once it is played. `feetOf`: where a thing stands, null once it is shut away. */
-export function Mores(props: { readonly cage: CageView; readonly plays: Plays; readonly feetOf: (uid: number) => { readonly x: number; readonly y: number } | null }) {
+/**
+ * What each thing left out would add, and what the ones in a room that asks which sleep on. With one card held over one
+ * thing, as they stand once it is played. On a phone those already his stand in one row before the cage, whose things are
+ * nearer together than their signs are wide. `feetOf`: where a thing stands, null once it is shut away.
+ */
+export function Mores(props: { readonly cage: CageView; readonly plays: Plays; readonly feetOf: (uid: number) => Feet | null }) {
   const phone = useForm() === "phone";
   const room = props.cage.oneHand;
   if (room === undefined) return null;
   const after = props.plays.length === 1 ? props.plays[0]?.oneHand : undefined;
+  const signs = props.cage.things.flatMap(({ uid, name }) => {
+    const at = props.feetOf(uid);
+    const own = room.rungs.findIndex((r) => r.on === uid);
+    const more = after?.more.find((x) => x.uid === uid) ?? room.more.find((x) => x.uid === uid);
+    const rungs = own >= 0 ? [own] : (more?.wins ?? []);
+    if (at === null || rungs.length === 0) return [];
+    const goesIn = after !== undefined && !after.more.some((x) => x.uid === uid);
+    const now = own >= 0 ? stateOf(room.rungs[own]!, own, props.plays) : goesIn ? "held" : "off";
+    return [{ uid, rungs: rungs.map((i) => room.rungs[i]!), bed: own >= 0, now, costs: now === "off" ? (more?.costs ?? 0) : 0, name, at } as const];
+  });
+  const row = phone ? signs.filter((x) => x.now === "lit") : [];
+  const mid = row.reduce((sum, x) => sum + x.at.x / row.length, 0);
   return (
     <>
-      {props.cage.things.map(({ uid, name }) => {
-        const at = props.feetOf(uid);
-        const own = room.rungs.findIndex((r) => r.on === uid);
-        const more = after?.more.find((x) => x.uid === uid) ?? room.more.find((x) => x.uid === uid);
-        const rungs = own >= 0 ? [own] : (more?.wins ?? []);
-        if (at === null || rungs.length === 0) return null;
-        const goesIn = after !== undefined && !after.more.some((x) => x.uid === uid);
-        const now = own >= 0 ? stateOf(room.rungs[own]!, own, props.plays) : goesIn ? "held" : "off";
-        return <Adds key={uid} uid={uid} rungs={rungs.map((i) => room.rungs[i]!)} bed={own >= 0} now={now} costs={now === "off" ? (more?.costs ?? 0) : 0} name={name} at={at} phone={phone} />;
-      })}
+      {signs.filter((x) => !row.includes(x)).map((x) => <Adds key={x.uid} {...x} phone={phone} />)}
+      {row.length > 0 && (
+        <div style={{ position: "absolute", left: mid, top: Math.max(...row.map((x) => x.at.y)), transform: "translate(-50%, -100%)", display: "flex", zIndex: 2 }}>
+          {row.map((x) => <Adds key={x.uid} {...x} at={null} phone={phone} />)}
+        </div>
+      )}
     </>
   );
 }
@@ -163,9 +179,11 @@ export function Leaving(props: { readonly room: Room | undefined; readonly inCon
   const tip = useTip({ title: "You leave behind", line: left.map((r) => rungTip(r, null).line).join(" ") }, { focusable: false });
   if (left.length === 0) return null;
   return (
-    <span {...(small ? {} : tip)} data-leaving={left.length} role="img" aria-label={`You leave behind: ${left.map((r) => rungPays(r)).join("; ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: small ? 3 : 6, fontSize: small ? 11 : 16, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
+    <span {...(small ? {} : tip)} data-leaving={left.length} role="img" aria-label={`You leave behind: ${left.map((r) => rungPays(r)).join("; ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: small ? 11 : 16, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
       {!small && "YOU LEAVE"}
-      {left.map((r, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 1, opacity: 0.85 }}><Pays r={r} size={small ? 13 : 22} plain /></span>)}
+      <span style={{ ...PAPER, borderWidth: 0, gap: small ? 3 : 6, padding: small ? "1px 3px" : "2px 6px" }}>
+        {left.map((r, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}><Pays r={r} size={small ? 13 : 22} plain /></span>)}
+      </span>
     </span>
   );
 }

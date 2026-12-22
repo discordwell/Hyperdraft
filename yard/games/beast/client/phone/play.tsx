@@ -903,7 +903,8 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly room:
   const isPress = o.payload === "press";
   const tip = useTip({ title: o.name, line: `${endLine(o)} ${o.clears ? "" : hitsLine(o.hits, "When the turn ends, they", o.endsRun)}`.trim() });
   const tall = props.r.h >= 80;
-  const disc = Math.min(tall ? 44 : 32, props.r.h - 12);
+  // In a room one hand long what he leaves has a line of its own, and the disc makes room for it.
+  const disc = Math.min(tall && props.room === undefined ? 44 : 32, props.r.h - 12);
   const marks = <EndMarks o={o} wide={tall} />;
   return (
     <ActionButton actionKey={o.key} moveOn={isPress ? "end-turn" : "hold-door"} control={isPress ? CONTROL.endTurn : CONTROL.holdDoor} tip={tip} style={{ ...box(props.r), display: "flex", flexDirection: tall ? "column" : "row", alignItems: "center", justifyContent: "center", gap: tall ? 4 : 6, padding: "2px 4px", minHeight: TAP, boxSizing: "border-box", textTransform: "none" }}>
