@@ -136,6 +136,8 @@ export interface GameModule<B extends Board = Board> {
   asking?: (board: B) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;
+  /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */
+  modeGroup?: (move: Move, board: B) => string | undefined;
 
   /** Whether a card that goes from one zone to another (null: nowhere to be seen) has died. Zones are paths in the
    * board, "you.minions". Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */

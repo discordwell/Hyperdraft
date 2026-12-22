@@ -28,7 +28,7 @@ FLEETS: dict[str, Fleet] = {f.id: f for f in (
         (C.WOLF_ADMIRAL, 2), (C.RELOAD, 2), (C.SATURATION_STRIKE, 2), (C.WOLFPACK_DOCTRINE, 2), (C.PERISCOPE_SWEEP, 2))),
     Fleet("silent", "Silent Hunter", "Fire from the dark and be gone before they look.", C.PHANTOM.art, C.SILENT_FLAG, (
         (C.LISTENING_POST, 3), (C.STALKER, 3), (C.SNORKEL_BOAT, 2), (C.DIESEL_WHISPER, 3), (C.RUBBER_DECOY, 2),
-        (C.JAMMER_BOAT, 2), (C.NIGHT_HUNTER, 3), (C.PHANTOM, 2), (C.WHISPER_BELOW, 1), (C.COLD_LAYER, 1),
+        (C.JAMMER_BOAT, 2), (C.NIGHT_HUNTER, 2), (C.PHANTOM, 3), (C.WHISPER_BELOW, 1), (C.COLD_LAYER, 1),
         (C.BLACK_SEA, 2), (C.OPERATIONAL_BRIEF, 1), (C.MAGNETIC_MINE, 1), (C.NIGHTFALL, 2), (C.HEAVY_TORPEDO, 2))),
     Fleet("carrier", "Carrier", "Fill the Surface with Drones and light up the sea.", C.LIGHT_CARRIER.art, C.CARRIER_FLAG, (
         (C.RECON_DRONE, 2), (C.ESCORT_FRIGATE, 3), (C.PATROL_BOMBER, 1), (C.LIGHT_CARRIER, 2), (C.HUNTER_KILLER, 3),

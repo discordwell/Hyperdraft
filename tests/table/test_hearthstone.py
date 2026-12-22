@@ -14,7 +14,9 @@ from src.cards.hearth.decks import CLASSES
 from src.engine.hearthstone_core import CARDS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, SHIELD, TAUNT, Card, Game, Minion, Move, Stone
 from src.table.game import Dealt, Setup
 from src.table.games.hearthstone import GAME, Hearthstone
+from src.table.guest import Guest, Seat, new_code
 from src.table.match import Match
+from src.table.thinking import look_twice, think, weigh
 
 
 def table(mine: str = "Mage", theirs: str = "Warrior") -> tuple[Hearth, int, int]:
@@ -255,14 +257,14 @@ def test_the_lines_weighed_for_a_visiting_ai_do_not_hang_on_what_it_cannot_see()
 
 
 
-def seated(game: Hearth) -> Match:
-    """That game as a match, with a person as its first seat."""
+def seated(game: Hearth, guest: int | None = None) -> Match:
+    """That game as a match, with a person as its first seat, or somebody's AI in the seat ``guest``."""
 
     class Laid(Hearthstone):
         def deal(self, setup: Setup) -> Dealt:
             return Dealt(game, SEATS, {})
 
-    return Match("laid", Setup("hearthstone", ("", ""), 0, "regular", 1), Laid())
+    return Match("laid", Setup("hearthstone", ("", ""), 0 if guest is None else None, "regular", 1, guest=guest), Laid())
 
 
 TRAPS = ("ambush", "jaws", "powder_keg", "snare")
@@ -506,9 +508,9 @@ def test_hard_takes_the_win_on_the_table():
     assert game.core.winner == me, "a visiting AI is told the same win"
 
 
-def test_hard_ends_no_turn_open_to_a_win_in_plain_sight():
-    """The Hunter's five strike for 11, and the Spirit Steed in its hearth brings 5 more, enough for 16 life: the Stone Breaker can melt it.
-    Hard melted a sprung trap (its own match, 2026-12-22)."""
+def before_the_steed() -> Hearth:
+    """The Hunter's five strike for 11, and the Spirit Steed in its hearth brings 5 more, enough for the Rogue's 16 life: the Stone
+    Breaker can melt it."""
     game, me, foe = table("Rogue", "Hunter")
     s, f = game.core.sides
     s.life, s.mana, f.life, game.core.turn = 16, 5, 3, 13
@@ -519,9 +521,28 @@ def test_hard_ends_no_turn_open_to_a_win_in_plain_sight():
     lay(game, foe, "jaws", "spirit_steed", "ashborn_falconer", "pack_mother")
     lay(game, foe, "powder_keg", "ambush", down=True)
     assert dies(game.core)
+    return game
+
+
+def test_hard_ends_no_turn_open_to_a_win_in_plain_sight():
+    """Hard melted a sprung trap and left the Spirit Steed (its own match, 2026-12-22)."""
+    game = before_the_steed()
     for seed in range(3):
         _, before = hards_turn(game, seed)
         assert not dies(before)
+
+
+def test_a_line_of_the_guests_own_that_leaves_a_death_open_is_told_so():
+    """Playing on walks past the Steed's 5 in some deals and called ending the turn a win there; only our own lines were asked
+    whether the other side kills after them (2026-12-22)."""
+    game = before_the_steed()
+    end = tuple(a for a in HAND.legal(game, HAND.decision(game)) if a.id == "end")
+    assert GAME.at_risk(game, "p1")
+    [w] = look_twice(GAME, game, "p1", weigh(GAME, game, "p1", [end], 1, tries=12), 1, own=[end], deals=12)
+    assert w.won > 0 and w.struck == w.looked > 0 and w.mean == 0
+    match = seated(game, guest=0)
+    chair = Seat(match, Guest(new_code()))
+    assert "They then win at once" in think(chair, 4.0, [end])
 
 
 def test_a_sure_win_counts_on_nothing_hidden():

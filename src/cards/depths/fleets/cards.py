@@ -174,9 +174,10 @@ PHANTOM = _boat("Phantom", 4, 3, 4, "At the end of your turn, if it is dark, it 
 def _whisper(sea, me):
     for boat in sea.of(me):
         sea.hide(boat)
+    sea.draw(me)
 
 
-WHISPER_BELOW = _order("Whisper Below", 0, 2, "All your boats go dark.", _whisper, art="whisper_below",
+WHISPER_BELOW = _order("Whisper Below", 0, 2, "All your boats go dark. Draw a card.", _whisper, art="whisper_below",
                        idle=lambda sea, me: "" if any(b.found for b in sea.of(me)) else "They have found none of your boats")
 
 

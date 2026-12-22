@@ -86,6 +86,20 @@ def test_a_line_waits_where_a_face_down_monster_was_turned_up():
     assert len(played + more) == 1 and "look again" in (stopped or "")
 
 
+def test_a_line_waits_when_they_answered_and_then_let_it_happen():
+    """One trap was turned up, the next was let lie, and the line went on as if there had been none (2026-12-22)."""
+    s = Scene(mine=["Luster Dragon"], hand=["Marauding Captain"], their_backs=["Dimension Wall", "Waboku"], their_deck=["Pot of Greed"])
+    match, chair = at_the_table(s)
+    played, _ = chair.make(["attack:Luster Dragon:", "end::"])
+    answer = next(m.id for m in match.legal(match.mover) if "Dimension Wall" in m.label)
+    assert match.act(answer, match.mover) is None
+    while match.mover != chair.seat:
+        assert match.act("pass::", match.mover) is None
+    assert match.seen[chair.seat][-1].kind == "pass"
+    more, stopped = chair.answered()
+    assert len(played) == 1 and more == [] and "they answered" in (stopped or "")
+
+
 def test_a_sure_win_is_told_first():
     s = Scene(mine=["Luster Dragon"], hand=["Smashing Ground"], theirs=["Spirit Reaper"], their_backs=["Trade-In"], their_deck=["Trade-In"], life=(8000, 1900))
     match, chair = at_the_table(s)
@@ -129,3 +143,43 @@ def test_a_card_that_only_draws_is_played_before_anything_else():
     assert s.d.phase == "battle"
     lines = guide.turns(s.d, 0, random.Random(1), 8, lambda: False)
     assert lines and all(line[-1] == pot for line in lines)
+
+
+def turn_begins(**scene) -> tuple[Match, Seat]:
+    return at_the_table(Scene(first=1, **scene).do("end"))
+
+
+def test_messenger_of_peace_is_paid_for_or_let_go():
+    """100 a turn were taken without a word, also from someone who wanted to be rid of it and strike."""
+    match, _ = turn_begins(up=["Messenger of Peace"], mine=["Vorse Raider"], life=(8000, 5000))
+    pay, let_go = match.legal(SEATS[0])
+    assert [pay.label, let_go.label] == ["Pay 100 for Messenger of Peace", "Let Messenger of Peace go"]
+    assert match.steps[-1].board["asks"] is None and GAME.board(match.game, SEATS[0])["asks"]["what"] == "pay 100"
+    after = [match.preview(m.id, SEATS[0])["board"] for m in (pay, let_go)]
+    assert [b["you"]["life"] for b in after] == [7900, 8000]
+    assert ["Messenger of Peace" in b["you"]["grave"] for b in after] == [False, True]
+    assert match.act(let_go.id, SEATS[0]) is None
+    assert any(m.kind == "attack" for m in match.legal(SEATS[0]))
+
+
+def test_sinister_serpent_comes_back_when_you_say_so():
+    match, _ = turn_begins(grave=["Sinister Serpent"])
+    assert [m.label for m in match.legal(SEATS[0])] == ["Take Sinister Serpent back to hand", "Leave Sinister Serpent in the graveyard"]
+    assert match.act("pick:Sinister Serpent:", SEATS[0]) is None
+    assert GAME.board(match.game, SEATS[0])["you"]["grave"] == ["Sinister Serpent"]
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+@pytest.mark.parametrize("scene, pays", [
+    ({"mine": ["Blue-Eyes White Dragon"], "life": (8000, 2500)}, False),    # its own Dragon wins now
+    ({"theirs": ["Vorse Raider", "Luster Dragon"], "life": (1500, 8000)}, True)])
+def test_the_bot_lets_messenger_of_peace_go_when_it_holds_back_its_own(level, scene, pays):
+    game = DuelGame(Scene(up=["Messenger of Peace"], first=1, **scene).do("end").d)
+    said = GAME.bot(SEATS[0], "burn", level, 1).decide(game, HAND.decision(game), GAME.port)
+    assert said.id == f"pick:Messenger of Peace:{'yes' if pays else ''}"
+
+
+def test_a_guest_is_told_both_answers():
+    match, _ = turn_begins(up=["Messenger of Peace"], mine=["Vorse Raider"], theirs=["Luster Dragon"], life=(8000, 5000))
+    first = {line[0].id for line in GAME.lines(match.game, SEATS[0], "burn", 2.0, 3)}
+    assert first == {"pick:Messenger of Peace:yes", "pick:Messenger of Peace:"}

@@ -139,8 +139,10 @@ def shown(d: Duel, cid: str) -> bool:
 
 def idle(d: Duel, move: Move) -> bool:
     """A move that comes to nothing: a monster of 0 ATK attacks nobody, or stands up only to be hit; or a sorcerer banishes
-    a sheep of his own."""
+    a sheep of his own. Sinister Serpent is never worse in the hand."""
     verb, cid, picks = move
+    if verb == "pick":
+        return not picks and d.ask.about[1] == "take back"
     if verb == "use" and picks and d.name.get(picks[0]) == "Sheep Token":
         return d.side(picks[0]) == d.side(cid) and d.card(cid).call is not None
     if verb not in ("attack", "turn") or picks:
