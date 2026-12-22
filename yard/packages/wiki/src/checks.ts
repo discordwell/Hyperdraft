@@ -354,7 +354,7 @@ function effectKey(def: CardDef, upgraded: boolean): string {
   if (def.type === "junk") return JSON.stringify({ junk: def.leaves, lastBossAsks: def.lastBossAsks, says: def.says });
   const face = upgraded ? def.upgraded : def.base;
   const passives = "passives" in face ? face.passives : null;
-  return JSON.stringify({ type: def.type, keywords: [...face.keywords].sort(), effect: face.effect, spent: face.spent ?? [], passives });
+  return JSON.stringify({ type: def.type, keywords: [...face.keywords].sort(), effect: face.effect, spent: face.spent ?? [], returns: face.returns, passives });
 }
 
 export type Face = { readonly who: string; readonly text: string; readonly effect: string };

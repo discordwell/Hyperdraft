@@ -222,12 +222,12 @@ function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] {
   if (narrow) return [...one([16, 15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11])];
   return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11])];
 }
-/** The text's sizes: 13 or 12 px, then 11 px (SPEC §5.6). */
+/** The text's sizes: 13 or 12 px, then 11 px (SPEC §5.6), which it takes only once the picture has given up half its height. */
 const TEXT_SIZES = { wide: [13, 12, 11], narrow: [12, 11] } as const;
 /** The PAIRED tab (style.ts `.enc-paired`, 15 px at the text's foot, 6 px over the band) keeps this much of the text's foot. */
 const PAIRED_TAB = 14;
 /**
- * Past 11 px, the art strip gives the text its height, down to this share of its own, and last all of it, with the lines
+ * Where the text at 12 px does not fit, the art strip gives it its height, down to this share of its own, and last all of it, with the lines
  * set closer (ART_LAST_LINE). Regression (the doubled pool's review, 2026-12-20): at 120 by 180 Hothead+ and Ricochet+
  * were cut at a quarter's strip, and under the PAIRED tab eleven of the pool's upgraded faces and two older ones.
  */
@@ -272,7 +272,7 @@ export function Card(props: CardProps) {
   // Regression (2026-12-03, VERIFY-client defect 3): at 120 by 180 nine texts were cut mid-sentence and about 70
   // names were cut with no ellipsis; at 152 by 212 seventeen upgraded names lost their "+".
   const sizes = (narrow ? TEXT_SIZES.narrow : TEXT_SIZES.wide).filter((px, i) => i === 0 || px >= (props.textFloor ?? 0));
-  const start: Fit = { name: 0, text: Math.min(sizes.length - 1, f.text.length > 90 ? (narrow ? 1 : 2) : 0), art: 0 };
+  const start: Fit = { name: 0, text: narrow || f.text.length <= 90 ? 0 : 1, art: 0 };
   const nameWords = f.name.trim().split(" ");
   const names = nameSteps(narrow, nameWords.length > 1);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
@@ -299,7 +299,8 @@ export function Card(props: CardProps) {
     const nameCut = name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1;
     if (nameCut && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
     if (text.scrollHeight > text.clientHeight + 1 || (paired && underPairedTab(text))) {
-      if (now.art < grown) next = { ...next, art: now.art + 1 };
+      const half = grown + ART_STEPS.indexOf(0.5);
+      if (now.art < grown || (now.art < half && texts[now.text + 1] === 11)) next = { ...next, art: now.art + 1 };
       else if (now.text < texts.length - 1) next = { ...next, text: now.text + 1 };
       else if (now.art < arts.length - 1) next = { ...next, art: now.art + 1 };
     }

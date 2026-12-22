@@ -72,6 +72,11 @@ export function runKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
         store.press(walk);
         return true;
       }
+      // The case today has of its own, unless Enter is a focused control's.
+      if (k === "Enter" && snap.dayCase !== null && snap.hub.at === "office" && !(document.activeElement instanceof HTMLButtonElement)) {
+        store.toDayCase();
+        return true;
+      }
       if (digit !== null) return focusNth("[data-pin], [data-station], [data-lead-id] button[data-action-key]", digit);
       if (k === "ArrowLeft" || k === "ArrowRight") {
         const buttons = [...document.querySelectorAll<HTMLElement>("[data-pin], [data-station], [data-lead-id] button[data-action-key]")];
