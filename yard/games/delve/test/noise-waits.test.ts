@@ -9,7 +9,7 @@ import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
-import { arrivalCost, noise, waitsView, weightOf } from "../mechanics/noise/index.ts";
+import { actSends, arrivalCost, noise, oneMore, oneMoreWords, sendAhead, waitsView, weightOf } from "../mechanics/noise/index.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import { joined } from "../mechanics/noise/waits.ts";
 import type { NoiseRun, NoiseState, Wait } from "../mechanics/types.ts";
@@ -58,7 +58,7 @@ describe("who waits with the act's boss (rule noise.waits)", () => {
   it("the boss's fight shows him from its first turn, and he steps in front of the boss as turn 2 starts, as heavy as he waited", () => {
     const s = enter(7, { act: 1, count: 0, waits: wolf(3) });
     expect(NOISE_TUNING.waitTurn).toBe(2);
-    expect(viewOf(s).told.map((a) => [a.kind, a.level, a.soonest, a.latest, a.waited])).toEqual([[WOLF, 3, 1, 1, true]]);
+    expect(viewOf(s).told.map((a) => [a.kind, a.level, a.soonest, a.latest, a.waited])).toEqual([[WOLF, 3, 1, 1, "boss"]]);
     expect(kindsOf(s)).toEqual(["delve_tor"]);
     const then = work(s, "", game).state;
     expect(kindsOf(then)).toEqual([WOLF, "delve_tor"]);
@@ -89,6 +89,38 @@ describe("who waits with the act's boss (rule noise.waits)", () => {
     const more = told(enter(2, { act: 1, count: 0, waits: wolf(1) }), 1);
     expect(valueWon(more)).toBeCloseTo(arrivalCost(game, s.run, WOLF, 1) - arrivalCost(game, s.run, WOLF, 2));
     expect(valueWon(told(enter(7, { act: 1, count: 0 }), 1)) + 0).toBe(0);
+  });
+
+  it("one woken between fights waits in the next fight's room: shown from its first turn, in as turn 2 starts, and gone from the run once it is won", () => {
+    const run = cloneState(enter(2, { act: 1, count: 5, waits: wolf(2) })).run;
+    const one = { kind: actSends(game, run), level: 1 };
+    expect(oneMoreWords(game, run, oneMore(game, run, one, 2, "next"), "next")).toBe("A Starving Wolf (16 health) goes to wait in the next fight");
+    sendAhead(run, one, 2, "next");
+    expect(oneMoreWords(game, run, oneMore(game, run, one, 2, "next"), "next")).toBe("The Starving Wolf waiting in the next fight comes with 26 health, not 16");
+    sendAhead(run, one, 2, "next");
+    const held = run.mech![NOISE] as unknown as NoiseRun;
+    expect(held).toEqual({ act: 1, count: 5, waits: wolf(2), next: wolf(3) });
+
+    const s = enter(2, held);
+    expect(viewOf(s).told.map((a) => [a.kind, a.level, a.soonest, a.latest, a.waited])).toEqual([[WOLF, 3, 1, 1, "next"]]);
+    const before = kindsOf(s);
+    const then = work(s, "", game).state;
+    expect(kindsOf(then)).toEqual([...before, WOLF]);
+    const es = read(then, game);
+    expect(noise.run!.close!(es, es.enc.mech![NOISE]!, held as unknown as Json)).toMatchObject({ waits: wolf(2) });
+    expect(noise.run!.close!(es, es.enc.mech![NOISE]!, held as unknown as Json)).not.toHaveProperty("next");
+  });
+
+  it("the next fight won before he is in sends him on to the boss; where it is the boss's own, he joins who waits there", () => {
+    const held: NoiseRun = { act: 1, count: 0, next: wolf(3) };
+    const es = read(enter(2, held), game);
+    expect(noise.run!.close!(es, es.enc.mech![NOISE]!, held as unknown as Json)).toMatchObject({ waits: wolf(3) });
+    const at = (run: NoiseRun): unknown => viewOf(enter(7, run)).told.map((a) => [a.level, a.waited]);
+    expect([at(held), at({ ...held, waits: wolf(1) })]).toEqual([[[3, "boss"]], [[2, "boss"]]]);
+  });
+
+  it("each act names the kind most of its plain fights send", () => {
+    expect([1, 2, 3].map((act) => actSends(game, { act: act as ActNo }))).toEqual([WOLF, "delve_crawler", "delve_hound"]);
   });
 
   it("a run saved before anybody waited goes on: its boss's fight opens with nobody told", () => {

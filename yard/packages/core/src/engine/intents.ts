@@ -173,6 +173,15 @@ export function showEnemyIntent(es: EncSim, uid: EnemyUid, turn: number): void {
   e.intent = show(es, { actor: "enemy", uid }, enemyDef(es.game.content, e.enemy).pattern, e.cursor, turn);
 }
 
+/** A foe's move changed in the middle of a turn by a module's rule (a man the noise wakes): he makes this one as the turn ends, just in or not. */
+export function showMove(es: EncSim, uid: EnemyUid, action: ActionId): void {
+  const e = enemyByUid(es, uid);
+  if (e === null || e.intent?.action === action) return;
+  e.intent = { action, hesitate: false };
+  e.justIn = false;
+  es.log.emit({ e: "intent", actor: uid, action, hesitate: false });
+}
+
 /** Rule 139 "at once": re-derive shown intents after a swap became active. */
 export function refreshSwappedIntents(es: EncSim): void {
   const refresh = (actor: IntentActor, intent: ShownIntent | null): void => {

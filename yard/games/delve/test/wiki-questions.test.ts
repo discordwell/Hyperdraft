@@ -684,6 +684,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         const [was, says] = [all(), f.digOnSays!];
         // The first says who comes, "(16 health)"; each after him, "35 health, not 16".
         expect([says.health[1] ?? null, says.ore > 0]).toEqual([waits, true]);
+        expect(says.health[0]).toBeGreaterThan(waits ?? 0);
         waits = says.health[0]!;
         f.digOn();
         expect(all() - was).toBe(says.ore);

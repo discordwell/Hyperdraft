@@ -24,4 +24,17 @@ export const act2Bodies: Readonly<Record<string, Body>> = {
   axe_handle_clerk: { like: "goon", cut: [0x4f6a63, 0xa8bfa6, 0.98, "shade", 0.12] },
   // The Powder Shed: Rusk, singed, with one hand and a half.
   halfhand_rusk: { like: "picket_captain", cut: [0x8c4a2c, 0xf0a860, 0.98, "knit", 0.18] },
+  // Election Night: the same man three times over, each in his own year's coat, and whoever he swears in.
+  hale_1889: { like: "hale", cut: [0x4a4458, 0xcdb98f, 1.34, "", 0.04] },
+  hale_1909: { like: "hale", cut: [0x8b93a4, 0xe4e6ea, 1, "", -0.02] },
+  hale_1929: { like: "hale", cut: [0x1f2436, 0xe7e2d2, 1.14, "felt", -0.05] },
+  special_deputy: { like: "goon", cut: [0x6f5a3c, 0xd8c08a, 1, "derby", 0.12] },
+  // Soldier Dace: a heavyweight in an army robe, and the man with his bottle.
+  soldier_dace: { like: "bouncer", cut: [0x5d6638, 0xc9b27a, 1.5, "bald", 0.03] },
+  sweets_malloy: { like: "bookkeeper", cut: [0x8c5a72, 0xf0c8a4, 1.18, "cap", 0.1] },
+  // The Women at the Gate: the men on the ore car. The Breakwater Light: a crew unloading, and the keeper who hasn't noticed.
+  ore_car_man: { like: "deep_shift" },
+  breakwater_bootlegger: { like: "bootlegger", cut: [0x4d5a3a, 0xb9b07a, 1.2, "knit", 0.14] },
+  breakwater_torpedo: { like: "torpedo" },
+  captain_nye: { like: "yard_bull", cut: [0x24405a, 0xe8d9a8, 1.14, "police", 0.06] },
 };

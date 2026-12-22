@@ -72,6 +72,12 @@ export const LINE_TUNING: LineTuning = {
     heavyPoints: 3,
     heavyFewer: 1,
     kicker: 2,
+    looseEnergy: 1,
+    twoTone: 1,
+    notch: 1,
+    hatPer: 4,
+    plateKeeps: 0.5,
+    allNighter: 2,
   },
 };
 

@@ -104,9 +104,10 @@ export type AtBoss = { readonly boss: string; readonly who: ArrivalView };
 
 /**
  * The face open after a fight won (2026-12-22, dig on; mechanics/course/digon.ts): the ore a press takes and its metal, how
- * often she has dug on here and still may, and who would then wait with the act's boss (`boss`), beside him who waits now.
+ * often she has dug on here and still may, who goes ahead for it (`wait`), and who would then wait with the act's boss
+ * (`boss`), beside him who waits now.
  */
-export type OpenFace = Pick<DigOn, "ore" | "metal" | "more" | "made" | "left"> & { readonly boss: string };
+export type OpenFace = Pick<DigOn, "ore" | "metal" | "wait" | "more" | "made" | "left"> & { readonly boss: string };
 
 export type DelveObs = {
   /** The pack's observation, untouched: the run, the screen, the pack's own legal actions. */
