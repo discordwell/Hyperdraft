@@ -41,7 +41,7 @@ import { canHold, holdPrice, short } from "../rules.ts";
 import { CAGE_POOL, CAGE_TUNING } from "../tuning.ts";
 import type { CardFight } from "../value.ts";
 import type { Said } from "../words.ts";
-import type { Family, Points, RuleKit, WordAct } from "./family.ts";
+import type { Family, Points, RuleKit, WordAct, WordNow } from "./family.ts";
 import { acts, at, famOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.build`): what this turn's cards set, and what stays for the fight. */
@@ -146,34 +146,66 @@ function blockToBars(w: WordAct): void {
   w.kit.addBars(took);
 }
 
+/** What each fight took: the two things and the push that came off both. */
+type Bout = { readonly two: readonly [ThingView, ThingView]; readonly off: number };
+
 /**
- * Who fights next in the cage (Cage Match): the two that push hardest, the harder first, and on a tie the ones that ran
- * in first. Null while fewer than two push at all.
+ * Cage Match, fought on the state: one fight, or one after another until only one still pushes; each leaves one fewer that
+ * does. Who fights next is the two that push hardest, the harder first, and on a tie the ones that ran in first.
  */
-export function pickBrawl(kit: Pick<RuleKit, "caged" | "pushOf">): readonly [ThingView, ThingView] | null {
-  const up = kit.caged().map((th) => ({ th, push: kit.pushOf(th) })).filter((x) => x.push > 0);
-  up.sort((a, b) => b.push - a.push);
-  return up.length < 2 ? null : [up[0]!.th, up[1]!.th];
+function fightOut(s: CageState, kit: Pick<RuleKit, "caged" | "pushOf">, on: boolean): Bout[] {
+  const { off } = stateOf(s);
+  const out: Bout[] = [];
+  do {
+    const up = kit.caged().map((th) => ({ th, push: kit.pushOf(th) })).filter((x) => x.push > 0);
+    up.sort((a, b) => b.push - a.push);
+    const [a, b] = up;
+    if (a === undefined || b === undefined) break;
+    for (const { th } of [a, b]) off[key(th.uid)] = (off[key(th.uid)] ?? 0) + b.push;
+    out.push({ two: [a.th, b.th], off: b.push });
+  } while (on);
+  return out;
 }
 
-/** One fight: the weaker one's push off both for the turn, and that much Block. False where no two push. */
-function bout(w: WordAct): boolean {
-  const two = pickBrawl(w.kit);
-  if (two === null) return false;
-  const off = stateOf(w.s).off;
-  const x = w.kit.pushOf(two[1]);
-  for (const th of two) {
-    off[key(th.uid)] = (off[key(th.uid)] ?? 0) + x;
-    w.port.emit("build:brawl", x, th.uid);
+/** The fights Cage Match would make now, the state left as it is: its card's number and the page's marks read them. */
+export function boutsNow(s: CageState, kit: Pick<RuleKit, "caged" | "pushOf">, on: boolean): readonly Bout[] {
+  const st = stateOf(s);
+  const was = st.off;
+  st.off = { ...was };
+  try {
+    return fightOut(s, kit, on);
+  } finally {
+    st.off = was;
   }
-  w.port.block(x);
-  return true;
 }
 
-/** Cage Match: one fight, or one after another until only one still pushes; each leaves one fewer that does. */
 function brawl(w: WordAct, on: boolean): void {
-  if (!bout(w)) return w.port.emit("build:noBrawl", w.kit.caged().length);
-  while (on && bout(w));
+  const bouts = fightOut(w.s, w.kit, on);
+  if (bouts.length === 0) return w.port.emit("build:noBrawl", w.kit.caged().length);
+  for (const { two, off } of bouts) {
+    for (const th of two) w.port.emit("build:brawl", off, th.uid);
+    w.port.block(off);
+  }
+}
+
+/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+function now(ev: PoolCardEv, n: number, { fight, cells }: WordNow): number | null {
+  if (ev === "barsByCaught") return n > 0 ? Math.floor(thingsIn(cells) / n) : 0;
+  if (fight === null) return null;
+  const { s, port, kit } = fight;
+  switch (ev) {
+    case "blockToBars":
+      return pct(port.blockNow(), n);
+    case "brawl":
+    case "brawlOn":
+      return boutsNow(s, kit, ev === "brawlOn").reduce((sum, b) => sum + b.off, 0);
+    case "drawByCells":
+      return 1 + n * s.cells.length;
+    case "barsByDrew":
+      return n * stateOf(s).drew;
+    default:
+      return null;
+  }
 }
 
 /**
@@ -498,6 +530,7 @@ export const build: Family = {
   apply,
   text: (ev, k, q, who, said) => text(ev, k, q, who, said),
   worth,
+  now,
   grows,
   line,
   counts: (): readonly CountDef[] => [],

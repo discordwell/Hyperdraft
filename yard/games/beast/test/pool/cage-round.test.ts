@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, GameState } from "../../../../packages/core/src/index.ts";
-import { legalAction } from "../../../../packages/core/src/index.ts";
+import { legalAction, observe } from "../../../../packages/core/src/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { caughtInRun } from "../../mechanics/cage/ops/build.ts";
 import { guestsOf } from "../../mechanics/cage/ops/crowd.ts";
@@ -308,5 +308,45 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       const after = cageIn(play(down, double!).state).bars;
       expect([after % 2, after]).toEqual([0, 2 * lifted]);
     }
+  });
+
+  // The number a count makes now (ops/family.ts `Family.now`): what the face in the hand says is what the play gives.
+  describe("the number now on each face that counts", () => {
+    const face = (s: GameState, uid: CardUid): string => {
+      const v = observe(fixture, s).screen;
+      if (v.view !== "encounter") throw new Error("no fight");
+      return v.hand.find((c) => c.uid === uid)!.text;
+    };
+    const says = (fight: string, k: KindKey, tier: Tier, change?: Change): string => {
+      const { s, uids: [u] } = table(fight, [[k, tier]], change);
+      return face(s, u!);
+    };
+    const cells = (n: number): Change => (_es, c) => void c.cells.push(...Array.from({ length: n }, () => cell("moth")));
+
+    it("counts the room, the cells, the push and the guests", () => {
+      expect(says("three", "hello", 1)).toBe("Frighten every loose thing 2, and 1 more for each loose thing (5 now). Loud 2.");
+      expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, and 2 more for each cell shut this fight (5 now). Put up 3 bars for each card this draws (15 now). Quiet.");
+      expect(says("eyes", "squeeze_in", 0, inside(0))).toBe("Put up as many bars as the push in the cage, and 3 more (14 now). Used up. Quiet.");
+      expect(says("mixed", "cage_match", 0, inside(0, 0, 0))).toContain("gain that much Block (5 now). Quiet.");
+      expect(says("mixed", "cage_match", 1, inside(0, 0, 0))).toContain("gain that much Block (9 now). Do it again until only one still pushes. Quiet.");
+      expect(says("mixed", "cage_match", 0, inside(0))).toContain("(0 now)");
+      expect(says("mixed", "slam", 1, both(inside(0), (_es, c) => void (c.bars = 11)))).toContain("(6 now)");
+    });
+    it("counts the guest its own card makes, and leaves the number out where the target decides it", () => {
+      const guests = (...at: readonly number[]): Change => (es, c) => at.forEach((i) => guest(c, es.enc.enemies[i]!.uid));
+      expect(says("mixed", "plus_one", 1)).toContain("Frighten it 5, and 4 more for each Special Guest, loose or caged (9 now).");
+      expect(says("mixed", "knitted", 1, guests(0, 1, 2))).toContain("(9 now)");
+      expect(says("mixed", "plus_one", 1, guests(1))).not.toContain("now)");
+    });
+    it("Tally Marks says it in the hand, in the deck and on the reward page, the last fight's cells among them", () => {
+      const { s, uids: [u, bars] } = table("moths", [["tally_marks", 1], ["put_up_bars", 1]], both(inside(0, 0), (_es, c) => {
+        c.cells.push(cell("moth", "moth", "moth", "moth"));
+      }));
+      const deckSays = (x: GameState): string => observe(fixture, x).run.deck.find((c) => c.uid === u)!.text;
+      expect([face(s, u!), deckSays(s)].map((t) => /\((\d+) now\)/.exec(t)?.[1])).toEqual(["6", "6"]);
+      const done = endTurn(play(s, bars!).state, "press").state;
+      expect(done.screen.screen).toBe("reward");
+      expect(deckSays(done)).toBe("Put up 5 bars, and 1 more for every 3 things you have shut in this run (7 now). Quiet.");
+    });
   });
 });

@@ -43,7 +43,7 @@ import type { CardFight } from "../value.ts";
 import { BAR, FOE_HP, moneyWorth } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 import { numberWord } from "../words.ts";
-import type { Family, Quantity, TrophyRule, WordAct } from "./family.ts";
+import type { Family, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
 import { familyOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.crowd`), plain JSON. */
@@ -174,6 +174,33 @@ function scareRun(w: WordAct, harder: number): void {
 
 /** The least Fright that is `pct` percent of a nerve or more; a multiple of 33 is thirds, as rules.ts `shareFloor` counts them. */
 const shareUp = (nerve: number, pct: number): number => (pct % 33 === 0 && pct % 100 !== 0 ? Math.ceil((nerve * (pct / 33)) / 3) : Math.ceil((nerve * pct) / 100));
+
+/** Its words that count the heads in the cage. */
+const HEADS: ReadonlySet<PoolCardEv> = new Set(["blockByHeads", "hypeByHeads", "barsByHeads", "scareByHeads"]);
+
+/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  if (fight === null) return null;
+  const { s, port, kit } = fight;
+  if (HEADS.has(ev)) return n * kit.heads();
+  switch (ev) {
+    case "scareByLoose":
+      return n * kit.loose().length;
+    // The heads this card's own door shut in, for it comes before on the face.
+    case "scareByShut":
+      return n * stateOf(s).shutIn;
+    // Its card makes its thing a guest first: one more, unless the thing is one. Where some of what is loose are guests
+    // and some are not, the count is the target's, and the aim's preview says it.
+    case "scareByGuests":
+    case "creepByGuests": {
+      const loose = kit.loose();
+      const already = loose.filter((th) => guestsOf(s, th.uid) > 0).length;
+      return already > 0 && already < loose.length ? null : n * (guestsHere(s, port) + (already > 0 ? 0 : 1));
+    }
+    default:
+      return null;
+  }
+}
 
 function apply(ev: PoolCardEv, w: WordAct): void {
   const { s, port, n, aim, ctx, kit } = w;
@@ -556,6 +583,7 @@ export const crowd: Family = {
   apply,
   text,
   worth,
+  now,
   grows: {
     blockByHeads: "heads in the cage",
     hypeByHeads: "heads in the cage",
