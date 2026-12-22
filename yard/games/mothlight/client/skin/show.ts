@@ -2,7 +2,8 @@
 // (theatre.tsx) says where everyone stands and what the light is; nothing here keeps time or reads the game.
 
 import * as THREE from "three";
-import { release } from "../../../../packages/shell/src/cinema/scene.tsx";
+import { mover, release } from "../../../../packages/shell/src/cinema/scene.tsx";
+import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { burnOf, reachOf } from "./light.ts";
@@ -19,6 +20,8 @@ export type Stand = {
   readonly x: number; readonly y: number; readonly size: number;
   readonly sx: number; readonly sy: number; readonly turn: number;
   readonly attack: number; readonly hit: number; readonly alpha: number;
+  /** The move of its own it is in (cinema/scene.tsx `Cast.plays`), and how much of its way home from the last it still has. */
+  readonly act: Act | null; readonly away: number;
 };
 
 /** What the lantern and the sky say this frame. */
@@ -90,8 +93,9 @@ function actor(art: string) {
   const group = new THREE.Group();
   const pip = art === "hero" ? makePip() : null;
   const model = pip ?? makeFoe(art.replace(/^enemy\//, ""));
-  group.add(model.root);
-  return { group, model, art, pip, eyes: pip === null ? eyesOf(model.root) : [] };
+  const moves = mover(model);
+  group.add(moves.bob);
+  return { group, moves, art, pip, stands: [0, 0] as readonly [across: number, up: number], eyes: pip === null ? eyesOf(model.root) : [] };
 }
 
 export type Show = ReturnType<typeof makeShow>;
@@ -162,19 +166,22 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       }
       const { group } = a, shown = Math.sqrt(Math.max(0, s.alpha));
       group.visible = s.alpha > 0.01;
-      group.position.set(s.x, s.y + 0.02 * Math.sin(time * (a.pip === null ? 2.2 : 3.6) + s.x) * s.size, s.attack * 0.75);
+      group.position.set(s.x, s.y + 0.02 * Math.sin(time * (a.pip === null ? 2.2 : 3.6) + s.x) * s.size, 0);
       group.scale.set(s.size * shown * s.sx, s.size * shown * s.sy, s.size * shown);
       group.rotation.z = s.turn;
       a.pip?.light(burn);
-      a.model.animate(time, s.attack, s.hit);
+      // Its light, its shadow and what strikes it go with it where a move of its own takes it.
+      const [across, up] = (a.stands = a.moves.animate(time, s.attack, s.hit, s.act, s.away));
+      const x = s.x + across * s.size, y = s.y + up * s.size;
+      group.position.z = Math.max(s.attack, Math.min(1, Math.abs(across) - 0.5)) * 0.75;
       group.updateWorldMatrix(true, true);
-      const spot: Spot = { id: s.id, x: s.x, y: s.y, size: s.size, foe: a.pip === null };
+      const spot: Spot = { id: s.id, x, y, size: s.size, foe: a.pip === null };
       spots.push(spot);
       if (a.pip !== null) {
         a.pip.lamp.getWorldPosition(at);
         lamp = { x: at.x, y: at.y };
       } else if (group.visible) {
-        foes.push({ x: s.x, wide: s.size * 0.62 * shown });
+        foes.push({ x, wide: s.size * 0.62 * shown });
         for (const { part, eye } of a.eyes) {
           at.copy(eye.at);
           part.localToWorld(at);
@@ -184,7 +191,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
           if (eyes.length < 4) eyes.push({ x: at.x, y: at.y, z: 0.6, reach: 0.9 + wide, power: (0.34 + 0.5 * s.attack) * s.alpha, color: eye.color });
         }
       }
-      air.put("dot", s.x, ground + 0.02, s.size * 1.25, s.size * 0.16, 0, INK, 0.5 * s.alpha, 0, 0, -2.5);
+      air.put("dot", x, ground + 0.02, s.size * 1.25, s.size * 0.16, 0, INK, (0.5 * s.alpha) / (1 + Math.max(0, up)), 0, 0, -2.5);
     }
 
     if (lamp !== null) {
@@ -281,6 +288,10 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
 
   return {
     size, draw, half: () => half,
+    /** As the shell's own scene answers (cinema/scene.tsx): a figure's moves, how far it was drawn from its place, its height. */
+    plays: (id: string, name: string) => cast.get(id)?.moves.plays(name) ?? false,
+    stands: (id: string) => cast.get(id)?.stands ?? ([0, 0] as const),
+    body: (id: string) => cast.get(id)?.moves.body ?? { low: -0.5, high: 0.5 },
     destroy() {
       for (const s of [scene, afloat, night.scene]) release(s);
       for (const m of Object.values(night.maps)) m.dispose();

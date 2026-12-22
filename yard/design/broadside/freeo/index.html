@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Kick</title>
+<style>*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;background:#143c4a;color:#fff6e4;font-family:"Barlow Condensed","Avenir Next Condensed","Roboto Condensed","Arial Narrow","Liberation Sans Narrow",Arial,sans-serif;touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#hud{position:fixed;left:26px;top:22px;width:210px;pointer-events:none}
+#hp{pointer-events:auto;position:relative}
+#hpnum{display:flex;align-items:baseline;gap:10px;font-weight:700;line-height:.95}
+#hpnum b{font-size:76px;letter-spacing:-1px;text-shadow:0 3px 0 #0b2a36}
+#hpnum i{font-style:normal;font-size:40px;color:#ff8d8d}
+#hpnum i.ok{color:#8ff0c8}
+#hpbar{height:12px;border-radius:6px;background:#0b2a36aa;overflow:hidden;position:relative;margin-top:6px}
+#hpbar s,#hpbar u{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+#hpbar s{background:#ff5d6c}#hpbar u{background:#f4ead2}
+#why{display:none;margin-top:8px;background:#0b2a36ee;border-radius:10px;padding:8px 12px;font-size:18px;line-height:1.35;width:max-content;min-width:190px}
+#why div{display:flex;justify-content:space-between;gap:18px}#why div b{color:#ff9a9a}#why div.good b{color:#8ff0c8}
+#hp:hover #why.has,#why.show{display:block}
+#res{display:flex;align-items:center;gap:16px;margin-top:16px;height:44px}
+#en{display:flex;gap:7px;pointer-events:auto}
+#en i{width:26px;height:32px;display:block;background:#0b2a3699;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+#en i.on{background:linear-gradient(#fff3a8,#ffce3d 60%,#f39a3a)}
+#sh{font-size:30px;font-weight:700;width:46px;height:44px;line-height:42px;text-align:center;color:#0d3440;background:#8fe9f2;clip-path:polygon(0 0,50% 8%,100% 0,100% 58%,50% 100%,0 58%);visibility:hidden;pointer-events:auto}
+#sh.on{visibility:visible}
+#pow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;pointer-events:auto}
+#pow .p{position:relative;width:62px;height:44px;border-radius:10px;background:#0b2a36cc;border:2px solid #7bd8d055;display:grid;place-items:center}
+#pow .p.art{border-color:#f0c96a99;border-radius:22px}
+#pow .p svg{width:66px;height:40px;margin:0 -4px}#pow .p b{position:absolute;right:-6px;top:-8px;background:#ffd257;color:#123;border-radius:9px;font-size:16px;min-width:20px;text-align:center;padding:0 4px}
+#hand{position:fixed;left:0;right:0;bottom:14px;height:208px;display:flex;justify-content:center;gap:10px;pointer-events:none}
+.card{pointer-events:auto;position:relative;width:158px;height:200px;border-radius:14px;background:linear-gradient(#fbf3df,#eadcc0);color:#1d2c3a;box-shadow:0 6px 0 #0b2a3680,0 14px 24px #0006;transition:transform .13s ease-out,opacity .15s,filter .15s;touch-action:none;cursor:grab;display:flex;flex-direction:column;overflow:visible;flex:none;text-align:left}
+.card .art{height:98px;margin:6px 6px 0;border-radius:9px;background:#1b5563;position:relative;overflow:hidden}
+.card .art svg{width:100%;height:100%;display:block}
+.card.slide .art{background:#1c6d73}.card.break .art{background:#7c3650}.card.stand .art{background:#4c4488}.card.bridge .art{background:#77682f}.card.starter .art{background:#2b5670}
+.card h3{font-size:22px;font-weight:700;padding:5px 10px 0;line-height:1;white-space:nowrap}
+.card p{font-size:17.5px;line-height:1.08;padding:4px 10px 0;color:#33424d;font-weight:500}
+.card p b{color:#0d7a74;font-weight:700}
+.card .cost{position:absolute;left:-8px;top:-9px;width:38px;height:42px;display:grid;place-items:center;font-size:25px;font-weight:700;color:#3b2500;background:linear-gradient(#fff3a8,#ffce3d 60%,#f39a3a);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);z-index:2}
+.card .cost.free{background:linear-gradient(#d7fff4,#79e0c8)}
+.card .key{position:absolute;left:12px;top:78px;font-size:16px;font-weight:600;color:#ffffff88}
+.card .dmg{position:absolute;right:7px;top:3px;font-size:30px;font-weight:700;color:#fff;text-shadow:0 2px 0 #0008;line-height:1}
+.card .dmg.up{color:#aef7a4}
+.card:hover{transform:translateY(-14px)}
+.card.armed{transform:translateY(-26px) scale(1.04);box-shadow:0 0 0 4px #ffd257,0 18px 30px #0008}
+.card.no{filter:saturate(.35) brightness(.72)}.card.no .cost{background:#c96b62}
+#piles button{position:fixed;bottom:26px;width:54px;height:70px;border-radius:9px;font-size:26px;font-weight:700;background:#f1e6cd22;border:2px solid #f1e6cd66;text-shadow:0 2px 0 #0008}
+#draw{left:34px}#gone{left:100px;opacity:.75}
+#btn{position:fixed;right:28px;bottom:26px;width:196px;display:flex;flex-direction:column;gap:12px}
+#undo{height:50px;border-radius:12px;background:#0b2a36cc;border:2px solid #cfe9e855;font-size:24px;font-weight:600}
+#undo:disabled{opacity:.35;cursor:default}
+#end{height:92px;border-radius:16px;background:linear-gradient(#ff7f8a,#d93a5a);box-shadow:0 6px 0 #7d1c36;font-size:30px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#end b{font-size:26px;margin-top:6px}
+#end.calm{background:linear-gradient(#5fe0c0,#1f9c8c);box-shadow:0 6px 0 #0f5b58}
+#end:active{transform:translateY(4px)}#end:disabled{filter:saturate(.3) brightness(.8);cursor:default}
+#menu{position:fixed;right:24px;top:20px;width:48px;height:48px;border-radius:12px;background:#0b2a36aa;display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center}
+#menu i{width:22px;height:3px;background:#fff6e4;border-radius:2px}
+#panel{position:fixed;right:24px;top:76px;width:330px;max-height:calc(100vh - 90px);overflow:auto;background:#0b2a36f4;border-radius:16px;padding:14px;z-index:20;font-size:20px;touch-action:pan-y}
+#panel h4{font-size:16px;font-weight:600;color:#8fd3d3;margin:8px 4px 6px}
+#panel .row{display:flex;flex-wrap:wrap;gap:8px}
+#panel button{min-height:46px;padding:4px 14px;border-radius:10px;background:#fff6e414;border:2px solid transparent;font-weight:600}
+#panel button.on{border-color:#ffd257;background:#ffd25722}
+#tip{position:fixed;z-index:30;background:#0b2a36f2;border-radius:12px;padding:10px 14px;font-size:20px;line-height:1.2;max-width:280px;pointer-events:none;box-shadow:0 8px 24px #0007}
+#tip h4{font-size:24px;line-height:1.1}#tip .pile{display:grid;grid-template-columns:auto auto;gap:2px 16px}
+#done{position:fixed;inset:0;display:grid;place-items:center;background:#0a202acc;z-index:15}
+#done[hidden],#panel[hidden],#tip[hidden]{display:none}
+#done .box{text-align:center}#done h1{font-size:96px;line-height:1;letter-spacing:-1px}#done p{font-size:28px;margin:12px 0 22px;color:#cfe9e8}
+#done button{font-size:30px;font-weight:700;padding:14px 34px;border-radius:14px;background:linear-gradient(#5fe0c0,#1f9c8c);box-shadow:0 5px 0 #0f5b58;margin:0 8px}
+/* the phone, held sideways */
+.phone #hud{left:10px;top:6px;width:138px}
+.phone #hpnum b{font-size:44px}.phone #hpnum i{font-size:25px}.phone #hpnum{gap:6px}
+.phone #hpbar{height:8px;margin-top:2px}.phone #why{font-size:14px;padding:5px 9px;min-width:130px}
+.phone #res{margin-top:6px;height:30px;gap:8px}.phone #en{gap:4px}.phone #en i{width:18px;height:22px}
+.phone #sh{width:32px;height:30px;line-height:28px;font-size:20px}
+.phone #pow{margin-top:5px;gap:5px}.phone #pow .p{width:42px;height:30px;border-radius:7px}.phone #pow .p svg{width:46px;height:28px;margin:0 -4px}.phone #pow .p b{font-size:12px;min-width:15px}
+.phone #hand{bottom:4px;height:100px;gap:5px;left:52px;right:4px}
+.phone .card{width:var(--cw,132px);height:98px;border-radius:9px;flex:0 1 var(--cw,132px);min-width:0;box-shadow:0 2px 8px #0008}
+.phone .card .art{height:43px;margin:3px 3px 0;border-radius:7px}
+.phone .card h3{font-size:14px;padding:2px 5px 0 6px;overflow:hidden}
+.phone .card p{font-size:12px;line-height:1.02;padding:1px 4px 0 6px}
+.phone .card .cost{width:23px;height:26px;font-size:16px;left:-3px;top:-5px}.phone .card .dmg{font-size:18px;right:4px;top:2px}.phone .card .key{display:none}
+.phone .card.armed{transform:translateY(-12px)}.phone .card:hover{transform:none}.phone .card.armed:hover{transform:translateY(-12px)}
+.phone .many .card .art{height:22px}.phone .many .card h3{font-size:12.5px}.phone .many .card p{font-size:11px}
+.phone #piles button{left:5px;width:42px;height:44px;font-size:17px;border-radius:7px}.phone #draw{bottom:54px}.phone #gone{bottom:5px}
+.phone #btn{right:8px;bottom:112px;width:118px;gap:8px}.phone #undo{height:44px;font-size:18px}.phone #end{height:66px;font-size:21px;border-radius:12px}.phone #end b{font-size:19px;margin-top:3px}
+.phone #menu{right:8px;top:6px;width:44px;height:44px}.phone #panel{top:6px;right:60px;width:420px;max-height:378px;font-size:17px;padding:10px}
+.phone #panel button{min-height:44px;padding:2px 11px}.phone #panel h4{margin:4px 2px 3px;font-size:14px}
+.phone #tip{font-size:15px;padding:7px 10px;max-width:220px}.phone #tip h4{font-size:18px}
+.phone #done h1{font-size:56px}.phone #done p{font-size:20px;margin:6px 0 12px}.phone #done button{font-size:22px;padding:10px 24px}
+</style></head>
+<body><canvas id="c"></canvas>
+<div id="hud">
+  <div id="hp"><div id="hpnum"><b></b><i></i></div><div id="hpbar"><s></s><u></u></div><div id="why"></div></div>
+  <div id="res"><div id="en"></div><div id="sh"></div></div>
+  <div id="pow"></div>
+</div>
+<div id="hand"></div>
+<div id="piles"><button id="draw" aria-label="draw pile"></button><button id="gone" aria-label="discard pile"></button></div>
+<div id="btn"><button id="undo">Undo</button><button id="end"><span>End turn</span><b></b></button></div>
+<button id="menu" aria-label="menu"><i></i><i></i><i></i></button>
+<div id="panel" hidden></div>
+<div id="tip" hidden></div>
+<div id="done" hidden></div>
+<script>
+'use strict'
+const T = (() => {
+// KICK: every gun kicks. The whole fight, no page. State is plain JSON; step() is pure.
+const meta = { id: 'freeo', title: 'Kick', heart: 'Every gun kicks: a shot throws what it hits one way and your own ship the other.' }
+
+// ---------- the board: 7 rows of 11 and 10 hexes, cells are numbers, directions 0 E, 1 SE, 2 SW, 3 W, 4 NW, 5 NE ----------
+const ROWS = 7
+const WIDE = 11
+const CELLS = []                                   // [{ x, y, col, row }] in hex widths
+const at = []
+for (let r = 0; r < ROWS; r++) { at.push([]); for (let c = 0; c < WIDE - (r & 1); c++) { at[r].push(CELLS.length); CELLS.push({ x: c + (r & 1) / 2, y: r * 0.8660254, col: c, row: r }) } }
+const N = CELLS.length
+const NB = new Int16Array(N * 6)                   // the neighbour of cell c towards d, or -1 past the edge
+CELLS.forEach((p, i) => { const o = p.row & 1; [[1, 0], [o, 1], [o - 1, 1], [-1, 0], [o - 1, -1], [o, -1]].forEach(([dc, dr], d) => { NB[i * 6 + d] = at[p.row + dr]?.[p.col + dc] ?? -1 }) })
+const cube = (p) => { const q = p.col - (p.row - (p.row & 1)) / 2; return [q, p.row, -q - p.row] }
+const DIST = new Uint8Array(N * N)
+CELLS.forEach((a, i) => CELLS.forEach((b, j) => { const u = cube(a), v = cube(b); DIST[i * N + j] = Math.max(Math.abs(u[0] - v[0]), Math.abs(u[1] - v[1]), Math.abs(u[2] - v[2])) }))
+const dist = (a, b) => DIST[a * N + b]
+const opp = (d) => (d + 3) % 6
+
+// ---------- the pieces ----------
+// gun: { dmg, kick, reach, push (throws the target this far instead), dirs, pull, spin, blank }
+const CARDS = {
+  cannon: { name: 'Cannon', cost: 1, build: 'starter', job: 'the plain shot: everything else is measured by it', text: '6. Kick 2.', gun: { dmg: 6, kick: 2, reach: 5 } },
+  brace: { name: 'Brace', cost: 1, build: 'starter', job: 'shield, and one shot fired without being moved', text: '6 shield. Your next gun does not kick you.' },
+  swivel: { name: 'Swivel', cost: 0, build: 'starter', job: 'the free small shot that puts you one hex right', text: '2. Kick 1.', gun: { dmg: 2, kick: 1, reach: 3 } },
+  harpoon: { name: 'Harpoon', cost: 1, build: 'starter', job: 'the only gun that brings things closer; hooks rocks too', text: '4. Pulls you both together, 2 each.', gun: { dmg: 4, kick: 2, reach: 6, pull: 1 } },
+
+  blank: { name: 'Blank', cost: 0, build: 'slide', job: 'a kick with no shot, and it is not a card down', text: 'No shot. Kick 3. Draw 1.', gun: { dmg: 0, kick: 3, reach: 0, blank: 1 }, draw: 1 },
+  headway: { name: 'Headway', cost: 1, build: 'slide', job: 'turns distance into damage, all turn long', text: 'Power. Your guns hit 1 harder for each hex you slid this turn.', power: 'way' },
+  sides: { name: 'Side Guns', cost: 1, build: 'slide', job: 'the slide itself shoots', text: 'Power. Each hex you slide beside a foe hits it for 2.', power: 'sides' },
+  wind: { name: 'Second Wind', cost: 0, build: 'slide', job: 'turns distance into cards', text: 'Draw 1 for every 2 hexes you slid this turn.' },
+  long: { name: 'Long Nine', cost: 1, build: 'slide', job: 'goes through a whole line, from anywhere', text: '5 to everything in line. Kick 3.', gun: { dmg: 5, kick: 3, reach: 11, pierce: 1 } },
+
+  sledge: { name: 'Sledge', cost: 2, build: 'break', job: 'the longest throw, and you stay near', text: '6. Throws it 5. Kick 1.', gun: { dmg: 6, kick: 1, push: 5, reach: 4 } },
+  toll: { name: 'Toll', cost: 1, build: 'break', job: 'crashes grow for the whole fight', text: 'Power. Each crash makes every later crash 1 a hex harder.', power: 'toll' },
+  stern: { name: 'Iron Stern', cost: 1, build: 'break', job: 'makes your own body the hammer', text: 'Power. Your crashes do not hurt you, and hit twice as hard.', power: 'stern' },
+  scrap: { name: 'Scrap', cost: 1, build: 'break', job: 'brings its own thing to crash with', text: 'Throw a wreck 4. Kick 1.', gun: { dmg: 0, kick: 1, reach: 1, scrap: 4 } },
+  burst: { name: 'Burst', cost: 0, build: 'break', job: 'throws all around you, and you stay', text: 'Throw everything beside you 3 away.' },
+
+  nerve: { name: 'Nerve', cost: 2, build: 'stand', job: 'standing in front of guns pays for more shots', text: 'Power. Hitting a foe that aims at you gives 1 energy.', power: 'nerve' },
+  buttress: { name: 'Buttress', cost: 1, build: 'stand', job: 'the kick you do not take goes into the next shot', text: 'Power. Kick that does not move you goes into your next gun: 3 a hex.', power: 'buttress' },
+  anchor: { name: 'Anchor', cost: 1, build: 'stand', job: 'nothing moves you, them included', text: '4 shield. Nothing moves you until your next turn.' },
+  great: { name: 'Great Gun', cost: 2, build: 'stand', job: 'held fire: it waits in the hand and grows', text: '10. Kick 4. Stays in hand, 6 harder each turn.', gun: { dmg: 10, kick: 4, reach: 6 }, keep: 6 },
+  stare: { name: 'Stare', cost: 0, build: 'stand', job: 'cards for being aimed at', text: 'Draw 1 for each foe that aims at you.' },
+
+  powder: { name: 'Hot Powder', cost: 1, build: 'bridge', job: 'the strength of this game: longer slides, harder crashes, more to swallow', text: 'Power. All your guns kick 1 more.', power: 'powder' },
+  triple: { name: 'Triple Load', cost: 1, build: 'bridge', job: 'the same gun again and again, each time from where the last one left you', text: 'Your next gun fires three times.' },
+  spinner: { name: 'Spinner', cost: 1, build: 'bridge', job: 'turns a gun on whoever is behind it', text: '3. Kick 1. Turns it right around.', gun: { dmg: 3, kick: 1, reach: 5, spin: 1 } },
+  taunt: { name: 'Taunt', cost: 0, build: 'bridge', job: 'a foe fires when you say, where it points', text: 'A foe in line fires now, not later.', aim: 1 },
+  broad: { name: 'Broadside', cost: 2, build: 'bridge', job: 'three lines abreast: the one for a crowd', text: '7, three lines abreast. Kick 3.', gun: { dmg: 7, kick: 3, reach: 5, wide: 1 } },
+}
+const ARTIFACTS = {
+  fenders: { name: 'Fenders', text: 'You bounce off what you crash into, and it does not hurt.' },
+  gyro: { name: 'Gyro', text: 'Nudge twice a turn.' },
+  scope: { name: 'Long Glass', text: 'Down the barrel, you hit three times as hard.' },
+  hold: { name: 'Salvage Arm', text: 'A foe dies: 1 energy, draw 1.' },
+  tank: { name: 'Wreck Hooks', text: 'Wrecks fly 3 further and crash twice as hard.' },
+}
+const deckOf = (o) => Object.entries(o).flatMap(([k, n]) => Array(n).fill(k))
+const DECKS = {
+  starter: deckOf({ cannon: 4, brace: 3, swivel: 2, harpoon: 1 }),
+  slide: { cards: deckOf({ cannon: 3, brace: 2, swivel: 1, blank: 2, headway: 1, sides: 1, wind: 1, long: 1, powder: 1, triple: 1 }), artifacts: ['fenders', 'gyro'] },
+  break: { cards: deckOf({ cannon: 3, brace: 2, harpoon: 1, sledge: 2, toll: 1, stern: 1, scrap: 1, burst: 1, powder: 1, spinner: 1 }), artifacts: ['tank', 'hold'] },
+  stand: { cards: deckOf({ cannon: 3, brace: 3, swivel: 1, nerve: 1, buttress: 1, anchor: 1, great: 1, stare: 1, taunt: 1, broad: 1 }), artifacts: ['scope', 'gyro'] },
+}
+
+// how: line (a shot), charge (the ship itself), pull, lob (at a place). near: the distance it wants. spread: it looks for a line no friend has.
+const FOES = {
+  dart: { name: 'Dart', hp: 12, move: 3, how: 'line', dmg: 6, kick: 1, reach: 3, near: 2, spread: 5, weight: 1, follow: 1, wish: 'its gun follows you' },
+  gunboat: { name: 'Gunboat', hp: 26, move: 2, how: 'line', wide: 1, dmg: 10, kick: 2, reach: 5, near: 3, spread: 2, weight: 0, wish: 'keeps you at arm\'s length' },
+  ram: { name: 'Ram', hp: 32, move: 2, how: 'charge', dmg: 14, kick: 2, reach: 5, near: 3, spread: 2, weight: 0, wish: 'lines up and charges' },
+  mortar: { name: 'Mortar', hp: 18, move: 2, how: 'lob', dmg: 8, kick: 2, reach: 99, near: 4, spread: 0, weight: 0, wish: 'stays off your lines and shells where you are' },
+  tug: { name: 'Tug', hp: 22, move: 3, how: 'pull', dmg: 5, kick: 2, reach: 6, near: 5, spread: 3, weight: 0, wish: 'drags you to its friends' },
+  nest: { name: 'Nest', hp: 24, move: 2, how: 'launch', dmg: 0, kick: 0, reach: 0, near: 5, spread: 0, weight: 0, wish: 'lets torpedoes go' },
+  torpedo: { name: 'Torpedo', hp: 4, move: 0, how: 'chase', dmg: 10, kick: 2, reach: 4, near: 0, spread: 0, weight: 1, wish: 'comes after you, four hexes a turn' },
+  flag: { name: 'Flagship', hp: 110, move: 2, how: 'line', dmg: 9, kick: 2, reach: 5, near: 3, spread: 0, weight: -1, wish: 'three lines, then one great one, then it launches' },
+}
+const FIGHTS = [
+  { id: 'first', name: 'Three small', what: 'a Dart and a Gunboat, and a Ram on its way', foes: ['dart', 'gunboat'], later: [[3, 'ram']], rocks: 4, wrecks: 1 },
+  { id: 'hard', name: 'The pack', what: 'four now, three on their way', foes: ['ram', 'gunboat', 'nest', 'dart'], later: [[3, 'tug'], [3, 'dart'], [4, 'mortar']], rocks: 5, wrecks: 1 },
+  { id: 'boss', name: 'The Flagship', what: 'she launches as she goes', foes: ['flag', 'dart', 'dart'], rocks: 5, wrecks: 2 },
+]
+const HAND = 5
+const ENERGY = 3
+const HEALTH = 60
+const CRASH = 2                                   // to both, for every hex a push has left over
+
+// ---------- helpers ----------
+const ROCK = { i: -1, rock: 1 }
+const rnd = (S) => { let a = S.rng = (S.rng + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+const shuffle = (S, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(S) * (i + 1)); const x = a[i]; a[i] = a[j]; a[j] = x } return a }
+const clone = (S) => { const T = { ...S }; T.me = { ...S.me }; T.foes = S.foes.map((f) => ({ ...f })); T.wr = S.wr.map((w) => ({ ...w })); T.later = S.later.slice(); T.hand = S.hand.slice(); T.draw = S.draw.slice(); T.gone = S.gone.slice(); T.pow = { ...S.pow }; return T }
+const cardId = (c) => { const i = c.indexOf(':'); return i < 0 ? c : c.slice(0, i) }      // 'great:12' is a Great Gun that waited two turns
+const cardGrown = (c) => { const i = c.indexOf(':'); return i < 0 ? 0 : +c.slice(i + 1) }
+const has = (S, a) => S.art.includes(a)
+
+function who(S, c) {
+  if (c < 0) return ROCK
+  if (S.me.c === c) return S.me
+  for (const f of S.foes) if (f.c === c) return f
+  for (const w of S.wr) if (w.c === c) return w
+  return S.rocks.includes(c) ? ROCK : null
+}
+// the first thing along a line, how far, and the last free cell before it
+function trace(S, c, d, reach) {
+  let last = c
+  for (let n = 1; n <= reach; n++) { const t = NB[last * 6 + d], w = who(S, t); if (w) return { hit: w, c: t, n, last }; last = t }
+  return { hit: null, c: last, n: reach, last }
+}
+// what a foe's gun is right now: the flagship changes hers every turn
+function gunOf(f) {
+  const k = FOES[f.k]
+  if (f.k === 'nest') return { how: f.n % 2 ? 'line' : 'launch', dmg: 6, kick: 1, reach: 4, dirs: f.n % 2 ? [0] : [], n: 1 }
+  if (f.k !== 'flag') return { how: k.how, dmg: k.dmg, kick: k.kick, reach: k.reach, dirs: [0], wide: k.wide }
+  return f.n % 3 === 0 ? { how: 'line', dmg: 10, kick: 2, reach: 5, dirs: [0, 3], wide: 1 } : f.n % 3 === 1 ? { how: 'line', dmg: 18, kick: 4, reach: 11, dirs: [0] } : { how: 'launch', dmg: 0, kick: 0, reach: 0, dirs: [], n: 2 }
+}
+// The lines a gun fires along: [the cell it leaves from, the direction]. A broadside is three lines abreast.
+function linesOf(c, h, g) {
+  const out = []
+  for (const o of g.dirs) {
+    const d = (h + o) % 6
+    out.push([c, d])
+    if (g.wide) { const a = NB[c * 6 + (d + 1) % 6], b = NB[c * 6 + (d + 5) % 6]; if (a >= 0) out.push([a, d, 1]); if (b >= 0) out.push([b, d, 1]) }
+  }
+  return out
+}
+// The first thing on such a line. A line abreast starts one step ahead of the ship, so it reaches one less.
+function first(S, l, reach) {
+  if (l[2]) { const w = who(S, l[0]); if (w) return { hit: w, c: l[0], n: 1, last: l[0] }; const r = trace(S, l[0], l[1], reach - 1); r.n++; return r }
+  return trace(S, l[0], l[1], reach)
+}
+// Where its gun points now. A Dart's follows you, one point either way.
+function pointsNow(S, f) {
+  if (FOES[f.k].follow && !f.spent) { const R = FOES[f.k].reach; for (const o of [0, 1, 5]) if (trace(S, f.c, (f.h + o) % 6, R).hit === S.me) return (f.h + o) % 6 }
+  return f.h
+}
+// A torpedo takes the shortest open way to you. -> { path, got }: the cells it runs, and whether it arrives
+const runs = new Int8Array(N)
+function chase(S, f) {
+  const goal = S.me.c, reach = FOES.torpedo.reach
+  runs.fill(-1); runs[goal] = 0
+  const list = [goal]
+  for (let q = 0; q < list.length && runs[f.c] < 0; q++) { const c = list[q]; for (let d = 0; d < 6; d++) { const t = NB[c * 6 + d]; if (t < 0 || runs[t] >= 0) continue; if (t !== f.c && who(S, t)) continue; runs[t] = runs[c] + 1; list.push(t) } }
+  if (runs[f.c] < 0) return { path: [], got: false, d: f.h }
+  const path = []; let c = f.c, d = f.h
+  while (path.length < reach) { let go = -1; for (let k = 0; k < 6; k++) { const e = (d + [0, 1, 5, 2, 4, 3][k]) % 6, t = NB[c * 6 + e]; if (t >= 0 && runs[t] === runs[c] - 1) { go = t; d = e; break } } if (go === goal) return { path, got: true, d }; c = go; path.push(c) }
+  return { path, got: false, d }
+}
+function aimsAtMe(S, f) {
+  if (f.spent) return false
+  const g = gunOf(f)
+  if (g.how === 'lob') return DIST[f.a * N + S.me.c] < 2
+  if (g.how === 'chase') return chase(S, f).got
+  const h = pointsNow(S, f)
+  for (const l of linesOf(f.c, h, g)) if (first(S, l, g.reach).hit === S.me) return true
+  return false
+}
+
+// ---------- hurting, sliding, crashing ----------
+function hurtMe(S, n, ev) {
+  if (n <= 0) return
+  const s = Math.min(S.me.sh, n)
+  S.me.sh -= s; S.me.hp -= n - s
+  ev.push({ t: 'hurt', i: 0, n: n - s, sh: s, hp: S.me.hp })
+}
+// -> what is there afterwards: the foe, or the wreck it became
+function hurtFoe(S, f, n, ev, x = 1) {
+  if (n <= 0) return f
+  f.hp -= n
+  ev.push({ t: 'hurt', i: f.i, n, x, hp: Math.max(0, f.hp) })
+  if (f.hp > 0) return f
+  S.foes.splice(S.foes.indexOf(f), 1)
+  const w = { i: f.i, c: f.c, k: f.k }
+  ev.push({ t: 'die', i: f.i, c: f.c, gone: f.k === 'torpedo' ? 1 : 0 })
+  if (f.k === 'torpedo') { w.c = -9; return w }
+  S.wr.push(w)
+  if (has(S, 'hold')) { S.en++; S.owed++ }
+  return w
+}
+const dropWreck = (S, w, ev) => { const k = S.wr.indexOf(w); if (k >= 0) { S.wr.splice(k, 1); ev.push({ t: 'break', i: w.i, c: w.c }) } }
+const swallow = (S, n) => { if (S.pow.buttress && n > 0) S.press += 3 * n * S.pow.buttress }
+
+function slide(S, o, d, n, ev, bounced = 0, soft = 0) {
+  if (n <= 0 || o.c < 0) return
+  const me = o === S.me
+  if (me && S.anchor) { swallow(S, n); return }
+  let path = [], left = n, hit = null
+  while (left > 0) {
+    const t = NB[o.c * 6 + d]
+    if ((hit = who(S, t))) break
+    o.c = t; left--; path.push(t)
+    if (me) {
+      S.slid++
+      if (S.pow.sides) for (let k = 0; k < 6; k++) {
+        const w = who(S, NB[t * 6 + k])
+        if (w && w.hp > 0 && w !== S.me) { if (path.length) ev.push({ t: 'slide', i: 0, d, path }); path = []; ev.push({ t: 'side', c: t, i: w.i, d: k }); hurtFoe(S, w, 2 * S.pow.sides, ev) }
+      }
+    }
+  }
+  if (path.length) ev.push({ t: 'slide', i: o.i, d, path })
+  if (!hit || soft) return
+  // the crash: what is left of the push hurts both, and goes on into what was hit
+  const wreckly = (o.k !== undefined && o.hp === undefined) && has(S, 'tank') ? 2 : 1
+  const hard = (CRASH + S.cb) * left
+  ev.push({ t: 'crash', i: o.i, j: hit === ROCK ? -1 : hit.i, c: o.c, d, n: left })
+  if (S.pow.toll) S.cb += S.pow.toll
+  if (me) { if (S.pow.buttress) swallow(S, left); else if (!S.pow.stern && !has(S, 'fenders')) hurtMe(S, hard, ev) }
+  else if (o.hp > 0) hurtFoe(S, o, hard, ev)
+  else dropWreck(S, o, ev)
+  if (hit !== ROCK) {
+    const h = hard * (me && S.pow.stern ? 2 : 1) * wreckly
+    if (hit === S.me) { if (!S.pow.stern && !S.pow.buttress && !has(S, 'fenders')) hurtMe(S, h, ev); slide(S, hit, d, left, ev) }
+    else if (hit.hp > 0) slide(S, hurtFoe(S, hit, h, ev), d, left, ev)
+    else dropWreck(S, hit, ev)
+  }
+  if (me && has(S, 'fenders') && bounced < 6) slide(S, o, opp(d), left - (path.length || bounced === 0 ? 0 : 1), ev, bounced + 1)
+}
+const flies = (S, o, n) => o.hp === undefined ? n + 1 + (has(S, 'tank') ? 3 : 0) : o === S.me ? n : Math.max(0, n + FOES[o.k].weight)
+
+// ---------- your guns ----------
+function fire(S, g, d, grown, ev, held) {
+  const kick = g.kick + S.pow.powder, back = g.pull ? d : opp(d)
+  ev.push({ t: 'turn', i: 0, d }); S.me.h = d
+  let hooked = !g.pull
+  if (g.scrap) {
+    const t = NB[S.me.c * 6 + d], w = who(S, t)
+    const wreck = { i: S.ids++, c: S.me.c, k: 'scrap' }
+    ev.push({ t: 'shot', i: 0, c: S.me.c, d, to: t < 0 ? S.me.c : t, hit: -1, blank: 1 })
+    if (!w) { wreck.c = t; S.wr.push(wreck); ev.push({ t: 'make', i: wreck.i, c: t }); slide(S, wreck, d, g.scrap + S.pow.powder - 1 + (has(S, 'tank') ? 3 : 0), ev) }
+    else { // no room: the wreck goes straight into what is there
+      const n = g.scrap + S.pow.powder + (has(S, 'tank') ? 3 : 0), h = (CRASH + S.cb) * n * (has(S, 'tank') ? 2 : 1)
+      ev.push({ t: 'crash', i: 0, j: w.i, c: S.me.c, d, n }); if (S.pow.toll) S.cb += S.pow.toll
+      if (w.hp > 0) slide(S, hurtFoe(S, w, h, ev), d, n, ev); else if (w !== ROCK) dropWreck(S, w, ev)
+    }
+  } else if (g.blank) ev.push({ t: 'shot', i: 0, c: S.me.c, d, to: S.me.c, hit: -1, blank: 1 })
+  else {
+    const dmg = g.dmg + grown + S.press + S.slid * S.pow.way
+    S.press = 0
+    const from = S.me.c
+    for (const l of linesOf(from, d, { dirs: [0], wide: g.wide })) {
+      const dd = d
+      const got = []
+      if (g.pierce) { let c = from; for (;;) { c = NB[c * 6 + dd]; if (c < 0 || S.rocks.includes(c)) break; const w = who(S, c); if (w) got.push(w) } ev.push({ t: 'shot', i: 0, c: from, d: dd, to: c < 0 ? -1 : c, hit: got.length ? got[0].i : -1, pierce: 1 }); got.reverse() }
+      else { const r = first(S, l, g.reach); ev.push({ t: 'shot', i: 0, c: l[0], d: dd, ab: l[2] || 0, to: r.c < 0 ? r.last : r.c, hit: r.hit ? r.hit.i : -1, pull: g.pull }); if (r.hit === ROCK) hooked = true; else if (r.hit) { got.push(r.hit); hooked = true } }
+      for (let w of got) {
+        if (w.hp > 0) {
+          const open = aimsAtMe(S, w), x = open ? (has(S, 'scope') ? 3 : 2) : 1
+          if (open && S.pow.nerve) { S.en += S.pow.nerve; ev.push({ t: 'energy', n: S.pow.nerve }) }
+          w = hurtFoe(S, w, dmg * x, ev, x)
+          if (g.spin && w.hp > 0) { w.h = opp(w.h); if (w.a >= 0) { const t = S.foes.find((f) => f !== w); w.a = t ? w.c : w.a } ev.push({ t: 'turn', i: w.i, d: w.h }) }
+        }
+        slide(S, w, g.pull ? opp(dd) : dd, flies(S, w, (g.push ?? g.kick) + S.pow.powder), ev, 0, g.pull)
+      }
+    }
+  }
+  if (!hooked) return
+  if (held) swallow(S, kick); else slide(S, S.me, back, kick, ev, 0, g.pull)
+}
+
+// ---------- their guns ----------
+function foeFires(S, f, ev) {
+  const g = gunOf(f), d = f.h = pointsNow(S, f)
+  f.spent = 1
+  if (g.how === 'launch') {
+    let n = 0
+    for (let k = 0; k < 6 && n < g.n && S.foes.length < 7; k++) { const t = NB[f.c * 6 + (d + [0, 1, 5, 2, 4, 3][k]) % 6]; if (!who(S, t)) { S.foes.push({ i: S.ids, k: 'torpedo', c: t, h: d, hp: FOES.torpedo.hp, m: FOES.torpedo.hp, a: -1, n: 0, spent: 1 }); ev.push({ t: 'launch', i: S.ids, c: t, from: f.i, k: 'torpedo', d }); S.ids++; n++ } }
+    return
+  }
+  if (g.how === 'lob') {
+    ev.push({ t: 'lob', i: f.i, c: f.c, to: f.a })
+    const w = who(S, f.a), round = [0, 1, 2, 3, 4, 5].map((k) => who(S, NB[f.a * 6 + k]))
+    if (w === S.me) hurtMe(S, g.dmg, ev); else if (w && w.hp > 0) hurtFoe(S, w, g.dmg, ev)
+    round.forEach((o, k) => { if (!o || o === ROCK) return; if (o === S.me) hurtMe(S, g.dmg, ev); else if (o.hp > 0) o = hurtFoe(S, o, g.dmg, ev); slide(S, o, k, flies(S, o, g.kick), ev) })
+    return
+  }
+  if (g.how === 'chase') {
+    const r = chase(S, f)
+    if (r.path.length) { f.c = r.path[r.path.length - 1]; ev.push({ t: 'sail', i: f.i, path: r.path, d: r.d, fast: 1 }) }
+    f.h = r.d
+    if (r.got) { S.foes.splice(S.foes.indexOf(f), 1); ev.push({ t: 'boom', i: f.i, c: f.c, d: r.d }); hurtMe(S, g.dmg, ev); slide(S, S.me, r.d, g.kick, ev) }
+    return
+  }
+  if (g.how === 'charge') {
+    const r = trace(S, f.c, d, g.reach), go = r.hit ? r.n - 1 : g.reach
+    ev.push({ t: 'charge', i: f.i, d })
+    const path = []; let c = f.c; for (let k = 0; k < go; k++) { c = NB[c * 6 + d]; path.push(c) }
+    if (path.length) { f.c = c; ev.push({ t: 'slide', i: f.i, d, path, fast: 1 }) }
+    if (!r.hit) return
+    ev.push({ t: 'crash', i: f.i, j: r.hit === ROCK ? -1 : r.hit.i, c: f.c, d, n: 2 })
+    if (r.hit === ROCK) hurtFoe(S, f, g.dmg, ev)
+    else if (r.hit === S.me) { hurtMe(S, g.dmg, ev); slide(S, S.me, d, g.kick, ev) }
+    else if (r.hit.hp > 0) { const w = hurtFoe(S, r.hit, g.dmg, ev); slide(S, w, d, flies(S, w, g.kick), ev) }
+    else slide(S, r.hit, d, flies(S, r.hit, g.kick), ev)
+    return
+  }
+  let hooked = g.how !== 'pull'
+  for (const l of linesOf(f.c, d, g)) {
+    const dd = l[1], r = first(S, l, g.reach), way = g.how === 'pull' ? opp(dd) : dd
+    ev.push({ t: 'shot', i: f.i, c: l[0], d: dd, ab: l[2] || 0, to: r.c < 0 ? r.last : r.c, hit: r.hit ? r.hit.i : -1, pull: g.how === 'pull' ? 1 : 0, big: g.dmg > 12 ? 1 : 0 })
+    if (!r.hit || r.hit === ROCK) continue
+    hooked = true
+    if (r.hit === S.me) { hurtMe(S, g.dmg, ev); slide(S, S.me, way, g.kick, ev, 0, way !== dd) }
+    else { const w = r.hit.hp > 0 ? hurtFoe(S, r.hit, g.dmg, ev) : r.hit; slide(S, w, way, flies(S, w, g.kick), ev, 0, way !== dd) }
+  }
+  if (hooked && f.hp > 0 && g.dirs.length === 1) slide(S, f, g.how === 'pull' ? d : opp(d), Math.max(0, g.kick + FOES[f.k].weight), ev, 0, g.how === 'pull')
+}
+
+// Where a foe goes and what it aims at: a rule, no dice. It looks only one move ahead.
+const seenAt = new Int8Array(N), full = new Uint8Array(N)       // full: 0 open, 1 rock, 2 you, 3 a foe, 4 a wreck
+const LINES = {}                                               // the lines of a gun from every cell in every direction, worked out once
+const linesFrom = (c, h, g) => { const k = g.dirs.join() + (g.wide ? 'w' : ''); return (LINES[k] ??= [])[c * 6 + h] ??= linesOf(c, h, g) }
+function meets(l, reach) {                                     // what a line meets first, by the table
+  let c = l[0], n = 1
+  if (l[2]) { if (full[c]) return full[c] } else n = 0
+  for (; n < reach; n++) { c = NB[c * 6 + l[1]]; if (c < 0) return 1; if (full[c]) return full[c] }
+  return 0
+}
+function foeMoves(S, f, lanes, ev) {
+  if (f.k === 'torpedo') { f.spent = 0; return }
+  const k = FOES[f.k], g = gunOf(f), me = S.me.c, home = f.c
+  full.fill(0); for (const c of S.rocks) full[c] = 1; for (const o of S.foes) full[o.c] = 3; for (const o of S.wr) full[o.c] = 4; full[me] = 2; full[home] = 0
+  seenAt.fill(-1); seenAt[home] = 0
+  const list = [home]
+  for (let q = 0; q < list.length; q++) { const c = list[q]; for (let d = 0; d < 6; d++) { const t = NB[c * 6 + d]; if (t >= 0 && seenAt[t] < 0 && !full[t]) { seenAt[t] = seenAt[c] + 1; list.push(t) } } }
+  let best = -1e9, bc = home, bh = f.h, bhit = false
+  for (const c of list) {
+    const late = seenAt[c] > k.move                            // too far for one move: only if nothing nearer brings its gun to bear
+    if (late && (bhit || g.how === 'lob')) break
+    const far = DIST[c * N + me]
+    let base = -1.5 * Math.abs(far - k.near) - (c === home ? 2 : 0) - 0.01 * seenAt[c] - ((c * 7919) % 97) * 0.0005
+    if (lanes.cells[c]) base -= 5
+    if (g.how === 'lob') {
+      let lined = 0; for (let d = 0; d < 6 && !lined; d++) lined = meets([c, d], 11) === 2 ? 1 : 0
+      const v = base - 4 * lined
+      if (v > best) { best = v; bc = c; let m = 99; for (let d = 0; d < 6; d++) { const t = NB[c * 6 + d]; if (t >= 0 && DIST[t * N + me] < m) { m = DIST[t * N + me]; bh = d } } }
+      continue
+    }
+    for (let h = 0; h < 6; h++) {
+      let v = base, hits = false
+      const ahead = NB[c * 6 + h], turned = ahead < 0 ? 9 : DIST[ahead * N + me]
+      if (!g.dirs.length) v -= turned
+      for (const l of linesFrom(c, h, g)) { const w = meets(l, g.reach); if (w === 2) { hits = true; v += 20 - (lanes.axis[l[1] % 3] ? k.spread : 0) + (l[2] ? 0 : 2) } else if (w === 3) v -= 12 }
+      if (hits && g.kick && g.how === 'line' && meets([c, opp(h)], g.kick + k.weight)) v -= 7                    // it keeps open water behind its gun
+      if (!hits) v -= 1.5 * turned
+      if (late) v -= hits ? 15 + 0.5 * seenAt[c] : 99
+      if (v > best) { best = v; bc = c; bh = h; bhit = hits }
+    }
+  }
+  const cap = seenAt[bc] > k.move ? 2 * k.move : k.move
+  while (seenAt[bc] > cap) for (let d = 0; d < 6; d++) { const t = NB[bc * 6 + d]; if (t >= 0 && seenAt[t] === seenAt[bc] - 1) { bc = t; break } }
+  if (bc !== home) { const path = [bc]; let c = bc; while (seenAt[c] > 1) { for (let d = 0; d < 6; d++) { const t = NB[c * 6 + d]; if (t >= 0 && seenAt[t] === seenAt[c] - 1) { c = t; path.unshift(t); break } } } f.c = bc; ev.push({ t: 'sail', i: f.i, path, d: bh }) } else ev.push({ t: 'turn', i: f.i, d: bh })
+  f.h = bh; f.spent = 0
+  if (g.how === 'lob') { f.a = me; ev.push({ t: 'mark', i: f.i, c: me }) }
+  else for (const l of linesFrom(f.c, bh, g)) { const dd = l[1]; let c = l[0]; for (let n = l[2] ? 1 : 0; n < g.reach; n++) { if (n || !l[2]) c = NB[c * 6 + dd]; if (c < 0 || c === me || full[c] === 1) break; lanes.cells[c] = 1 } if (bhit) lanes.axis[dd % 3] = 1 }
+}
+function foesMove(S, ev) { const lanes = { cells: new Uint8Array(N), axis: [0, 0, 0] }; for (const f of S.foes.slice()) foeMoves(S, f, lanes, ev) }
+
+// ---------- cards in the hand ----------
+function draw(S, n, ev) {
+  for (; n > 0 && S.hand.length < 10; n--) {
+    if (!S.draw.length) { if (!S.gone.length) return; S.draw = shuffle(S, S.gone); S.gone = [] }
+    const c = S.draw.pop(); S.hand.push(c); ev.push({ t: 'draw', c })
+  }
+}
+function finish(S, ev) {
+  if (S.me.hp <= 0) { S.me.hp = 0; S.end = 'lost' } else if (!S.later.length && S.foes.every((f) => f.k === 'torpedo')) S.end = 'won'     // the last ship gone, her torpedoes go dead
+  if (S.end) ev.push({ t: 'over', end: S.end })
+  return S.end
+}
+
+// ---------- the interface ----------
+function start({ seed = 1, fight = 'first', deck = DECKS.starter, health = HEALTH }) {
+  const F = FIGHTS.find((f) => f.id === fight), cards = Array.isArray(deck) ? deck : deck.cards, art = Array.isArray(deck) ? [] : deck.artifacts || []
+  const S = { rng: (seed * 2654435761) | 0, turn: 1, fight, me: { i: 0, c: at[3][2], h: 0, hp: health, m: health, sh: 0 }, en: ENERGY, nudge: art.includes('gyro') ? 2 : 1, slid: 0, press: 0, cb: 0, brace: 0, anchor: 0, tri: 0, owed: 0, ids: 1, end: null,
+    pow: { way: 0, sides: 0, toll: 0, stern: 0, nerve: 0, buttress: 0, powder: 0 }, art: art.slice(), later: [], foes: [], wr: [], rocks: [], hand: [], draw: [], gone: [] }
+  const free = (gap) => { for (let k = 0; k < 400; k++) { const c = Math.floor(rnd(S) * N); if (who(S, c) || DIST[c * N + S.me.c] < 2) continue; if (gap && S.rocks.some((r) => DIST[r * N + c] < gap)) continue; if (gap && (CELLS[c].row === 0 || CELLS[c].row === ROWS - 1 || CELLS[c].col === 0)) continue; return c } return at[0][0] }
+  for (let k = 0; k < F.rocks; k++) S.rocks.push(free(2))
+  for (let k = 0; k < F.wrecks; k++) S.wr.push({ i: S.ids++, c: free(0), k: 'old' })
+  for (const k of F.foes) { let c; for (let t = 0; t < 300; t++) { c = free(0); const d = DIST[c * N + S.me.c]; if (d >= 4 && d <= 7 && CELLS[c].col >= 4 && !S.foes.some((f) => DIST[f.c * N + c] < 2)) break } S.foes.push({ i: S.ids++, k, c, h: 3, hp: FOES[k].hp, m: FOES[k].hp, a: -1, n: 0, spent: 0 }) }
+  for (const [turn, k] of F.later || []) { let c; for (let t = 0; t < 300; t++) { c = at[Math.floor(rnd(S) * ROWS)][0] + WIDE - 1; c = Math.min(N - 1, c); if (CELLS[c].col < 9) c--; if (!who(S, c) && !S.later.some((l) => l.c === c)) break } S.later.push({ i: S.ids++, turn, k, c }) }
+  foesMove(S, [])
+  S.draw = shuffle(S, cards.slice())
+  draw(S, HAND, [])
+  return S
+}
+
+const over = (S) => S.end
+function legal(S) {
+  if (S.end) return []
+  const out = [{ key: 'end', kind: 'end', moves: false, text: 'End turn' }]
+  const open = [0, 0, 0, 0, 0, 0]                       // can she slide that way at all?
+  for (let d = 0; d < 6; d++) open[d] = who(S, NB[S.me.c * 6 + d]) ? 0 : 1
+  if (S.nudge > 0 && !S.anchor) for (let d = 0; d < 6; d++) if (open[d]) out.push({ key: 'n' + d, kind: 'move', moves: true, d, text: 'Nudge' })
+  const seen = []
+  for (const c of S.hand) {
+    if (seen.includes(c)) continue; seen.push(c)
+    const id = cardId(c), C = CARDS[id]
+    if (C.cost > S.en) continue
+    if (C.gun) for (let d = 0; d < 6; d++) {
+      const back = C.gun.pull ? d : opp(d)
+      out.push({ key: c + '>' + d, kind: 'card', card: id, c, d, moves: !S.brace && !S.anchor && (open[back] === 1 || !!C.gun.pull || has(S, 'fenders')), text: C.name })
+    } else if (C.aim) { for (let d = 0; d < 6; d++) { const h = trace(S, S.me.c, d, 11).hit; if (h && h.hp > 0 && h !== S.me && !h.spent) out.push({ key: c + '>' + d, kind: 'card', card: id, c, d, moves: aimsAtMe(S, h), text: C.name }) } }
+    else out.push({ key: c, kind: 'card', card: id, c, moves: false, text: C.name })
+  }
+  return out
+}
+
+function step(S0, a) {
+  const S = clone(S0), ev = []
+  if (S.end) return { state: S, events: ev }
+  if (a.kind === 'move') { S.nudge--; slide(S, S.me, a.d, 1, ev) }
+  else if (a.kind === 'card') {
+    const C = CARDS[a.card], k = S.hand.indexOf(a.c)
+    S.hand.splice(k, 1); S.en -= C.cost
+    ev.push({ t: 'play', c: a.c, d: a.d })
+    if (C.gun) {
+      const held = S.brace > 0, rattle = S.tri > 0, grown = cardGrown(a.c)
+      if (held) S.brace--
+      if (rattle) S.tri--
+      fire(S, C.gun, a.d, grown, ev, held)
+      if (rattle) for (let k = 0; k < 2 && S.me.hp > 0; k++) fire(S, C.gun, a.d, grown, ev, held)
+    }
+    if (C.power) { S.pow[C.power]++; ev.push({ t: 'power', p: C.power }) }
+    if (a.card === 'brace') { S.me.sh += 6; S.brace++; ev.push({ t: 'shield', n: 6 }) }
+    if (a.card === 'anchor') { S.me.sh += 4; S.anchor = 1; ev.push({ t: 'shield', n: 4 }) }
+    if (a.card === 'triple') S.tri++
+    if (a.card === 'burst') { ev.push({ t: 'burst', c: S.me.c }); for (let d = 0; d < 6; d++) { const o = who(S, NB[S.me.c * 6 + d]); if (o && o !== ROCK) slide(S, o, d, flies(S, o, 3 + S.pow.powder), ev) } }
+    if (a.card === 'taunt') { const f = trace(S, S.me.c, a.d, 11).hit; if (f && f.hp > 0) foeFires(S, f, ev) }
+    if (!C.power) S.gone.push(a.card)
+    if (a.card === 'wind') draw(S, S.slid >> 1, ev)
+    if (a.card === 'stare') draw(S, S.foes.filter((f) => aimsAtMe(S, f)).length, ev)
+    if (C.draw) draw(S, C.draw, ev)
+    if (S.owed) { const n = S.owed; S.owed = 0; draw(S, n, ev) }
+    finish(S, ev)
+  } else {
+    ev.push({ t: 'theirs' })
+    for (const f of S.foes.slice()) { if (S.me.hp <= 0) break; if (f.hp > 0 && !f.spent) foeFires(S, f, ev) }
+    if (finish(S, ev)) return { state: S, events: ev }
+    for (const f of S.foes) f.n++
+    const soon = S.foes.some((f) => f.k !== 'torpedo') ? S.turn + 1 : Math.min(...S.later.map((l) => l.turn))   // an empty board brings the next ones at once
+    for (const l of S.later.slice()) if (l.turn <= soon) {
+      let c = l.c; if (who(S, c)) { for (let q = 1; q < 5 && who(S, c); q++) for (let t = 0; t < N; t++) if (DIST[t * N + l.c] === q && !who(S, t)) { c = t; break } }
+      S.later.splice(S.later.indexOf(l), 1); S.foes.push({ i: l.i, k: l.k, c, h: 3, hp: FOES[l.k].hp, m: FOES[l.k].hp, a: -1, n: 0, spent: 0 }); ev.push({ t: 'arrive', i: l.i, k: l.k, c })
+    }
+    foesMove(S, ev)
+    S.turn++; S.en = ENERGY; S.nudge = has(S, 'gyro') ? 2 : 1; S.slid = 0; S.brace = 0; S.anchor = 0; S.tri = 0; S.me.sh = 0; S.owed = 0
+    const kept = []
+    for (const c of S.hand) { const id = cardId(c); if (CARDS[id].keep) kept.push(id + ':' + (cardGrown(c) + CARDS[id].keep)); else S.gone.push(id) }
+    S.hand = kept
+    ev.push({ t: 'mine' })
+    draw(S, HAND, ev)
+  }
+  return { state: S, events: ev }
+}
+
+const END = { key: 'end', kind: 'end' }
+function forecast(S) {
+  if (S.end) return { health: S.me.hp, end: S.end, foes: [], events: [] }
+  const r = step(S, END), T = r.state
+  return { health: T.me.hp, end: T.end, x: CELLS[T.me.c].x, y: CELLS[T.me.c].y, foes: T.foes.map((f) => ({ id: f.i, health: f.hp, x: CELLS[f.c].x, y: CELLS[f.c].y, heading: f.h })), wrecks: T.wr.length, events: r.events }
+}
+function health(S) {
+  let foes = 0, foesMax = 0
+  for (const f of S.foes) { foes += f.hp; foesMax += f.m }
+  for (const l of S.later) { foes += FOES[l.k].hp; foesMax += FOES[l.k].hp }
+  return { you: S.me.hp, youMax: S.me.m, foes, foesMax }
+}
+const WORTH = { way: 9, sides: 8, toll: 7, stern: 7, nerve: 10, buttress: 7, powder: 6 }
+function value(S) {
+  let v = S.me.hp, left = 0, axes = [0, 0, 0]
+  for (const f of S.foes) {
+    left += f.hp
+    v -= 0.6 * f.hp + 4
+    if (aimsAtMe(S, f)) { const g = gunOf(f); v -= 0.12 * g.dmg; if (g.how !== 'lob') axes[f.h % 3] = 1 }
+  }
+  if (S.foes.length) { let m = 99; for (const f of S.foes) m = Math.min(m, DIST[f.c * N + S.me.c]); v -= 0.5 * Math.max(0, m - 3) }
+  for (const l of S.later) v -= 0.6 * FOES[l.k].hp + 4
+  v -= axes[0] + axes[1] + axes[2]                       // more lines, fewer ways out
+  const long = Math.min(1, left / 50)
+  for (const k in WORTH) if (S.pow[k]) v += WORTH[k] * long * (1 + 0.6 * (S.pow[k] - 1))
+  v += long * (1.2 * Math.min(12, S.cb) + 0.5 * Math.min(40, S.press))
+  for (const c of S.hand) v += 0.35 * long * cardGrown(c)
+  return v
+}
+function guess(S, seed) { const T = clone(S); T.rng = (seed * 48271 + 11) | 0; const all = T.draw.concat(T.hand.filter((c) => cardGrown(c) === 0)); const kept = T.hand.filter((c) => cardGrown(c) > 0); const n = T.hand.length - kept.length; shuffle(T, all); T.hand = kept.concat(all.splice(0, n)); T.draw = all; return T }
+
+// The plan in a player's words: where she goes, whom she hits, and how it hurts them.
+function shape(S, line) {
+  let T = S, dbl = 0, sh = 0, pow = 0
+  const hit = new Set(), how = new Set()
+  const near = (Q, c) => Q.foes.length ? Math.min(...Q.foes.map((f) => DIST[f.c * N + c])) : 0
+  const from = S.me.c
+  for (const a of line) {
+    if (a.kind === 'end') { for (const e of step(T, a).events) if (e.t === 'mine') break; else if (e.t === 'hurt' && e.i > 0) { how.add('they hit each other'); break } break }
+    const r = step(T, a); let cr = 0
+    for (const e of r.events) { if (e.t === 'crash') cr = 1; if (e.t === 'hurt' && e.i > 0) { const f = S.foes.find((x) => x.i === e.i); if (f) hit.add(f.k); if (e.x > 1) dbl++; if (cr) how.add('crash') } if (e.t === 'shield') sh = 1; if (e.t === 'power') pow = 1 }
+    T = r.state
+  }
+  const gone = DIST[from * N + T.me.c], n0 = near(S, from), n1 = near(S, T.me.c)
+  const where = gone === 0 ? 'hold' : (gone < 3 ? 'edge ' : 'run ') + (n1 < n0 ? 'in' : n1 > n0 ? 'out' : 'across')
+  return where + (hit.size ? ', hit ' + [...hit].sort().join('+') : '') + (dbl ? ' down the barrel' : '') + (how.size ? ', ' + [...how].sort().join(', ') : '') + (sh ? ', shield' : '') + (pow ? ', power' : '')
+}
+
+return { meta, ROWS, WIDE, CELLS, N, NB, dist, opp, CARDS, ARTIFACTS, DECKS, FOES, FIGHTS, HAND, ENERGY, HEALTH, CRASH, cardId, cardGrown, gunOf, linesOf, pointsNow, chase, aimsAtMe, start, over, legal, step, forecast, health, value, guess, shape }
+})()
+// ---------- shapes: every ship is a few prisms, each drawn as a stack of slices, so it has volume at any angle ----------
+const TILT = 0.8, TAU = Math.PI * 2
+const mir = (...p) => p.concat(p.slice().reverse().map(([x, y]) => [x, -y]))
+const box = (a, b, h, y = 0) => [[a, y - h], [b, y - h], [b, y + h], [a, y + h]]
+const ngon = (n, r, x = 0, y = 0, t = 0) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(t + TAU * i / n), y + r * Math.sin(t + TAU * i / n)])
+const P = (pts, z0, z1, side, top, taper = 1) => ({ pts, z0, z1, side, top, taper })
+const HUE = { me: '#35d6c8', dart: '#ff6fae', gunboat: '#a58bff', ram: '#ff6a4d', mortar: '#c9e04a', tug: '#4fc0ff', nest: '#ffbf45', torpedo: '#ffe680', flag: '#ff5a7a', old: '#8b93a8', scrap: '#8b93a8' }
+const SHIPS = {
+  me: [P(mir([.47, 0], [.4, .08], [.2, .16], [-.3, .2], [-.45, .14]), .02, .13, '#8f7c62', '#f6ecd6'), P(mir([.3, .05], [-.12, .11], [-.4, .08]), .13, .155, '#1b8f88', '#35d6c8'), P(box(-.38, -.22, .09), .15, .27, '#a7977e', '#fffaf0'), P(box(-.27, -.215, .07), .22, .245, '#0c5a66', '#0c5a66'), P(ngon(8, .13, 0, 0, .39), .15, .23, '#7f8b92', '#dfe7e6'), P(box(.02, .62, .05), .17, .25, '#4d5a64', '#c4d0d2'), P(box(.55, .67, .07), .16, .265, '#17766f', '#35d6c8')],
+  dart: [P(mir([.44, 0], [.02, .13], [-.22, .3], [-.36, .3], [-.24, 0]), .03, .11, '#8c2f5a', '#ff8fc1'), P(mir([.2, 0], [-.05, .07], [-.24, 0]), .11, .18, '#6b2245', '#ffd3e6'), P(box(.1, .5, .022), .1, .14, '#5a2a44', '#ffe9f3')],
+  gunboat: [P([[.13, -.44], [.19, -.3], [.19, .3], [.13, .44], [-.1, .47], [-.17, .32], [-.17, -.32], [-.1, -.47]], .02, .15, '#4c3a94', '#b8a4ff'), P(box(-.12, .06, .26), .15, .2, '#3f3080', '#8f78ee'), P(box(-.1, .0, .1), .2, .31, '#5a49a6', '#e8e0ff'), ...[-.3, 0, .3].map((y) => P(box(.08, .36, .042, y), .09, .16, '#2f2660', '#efeaff'))],
+  ram: [P(mir([.3, .2], [.05, .24], [-.34, .19], [-.46, .1]), .02, .16, '#7c2c20', '#ff8b70'), P([[.34, -.27], [.5, -.12], [.53, 0], [.5, .12], [.34, .27], [.24, .2], [.24, -.2]], .0, .23, '#6f7480', '#f2f3ee'), P(box(-.34, -.08, .1), .16, .25, '#96382a', '#ffd0c0'), P(box(-.5, -.42, .05, .1), .06, .13, '#50242a', '#ffcf6a'), P(box(-.5, -.42, .05, -.1), .06, .13, '#50242a', '#ffcf6a')],
+  mortar: [P(ngon(8, .33, 0, 0, .39), .02, .13, '#6d7a22', '#d9ea6e'), P(ngon(8, .2, 0, 0, .39), .13, .3, '#59651a', '#eef7ae'), P(ngon(8, .125, 0, 0, .39), .3, .302, '#20260a', '#20260a'), P(box(-.42, -.28, .1), .04, .11, '#59651a', '#a9ba3e')],
+  tug: [P(mir([.3, .1], [.22, .2], [-.3, .2], [-.4, .13]), .02, .15, '#1f5f92', '#7ed0ff'), P(box(-.3, -.08, .12), .15, .29, '#2b76b0', '#e2f5ff'), P(ngon(8, .1, .12, 0), .15, .24, '#174a73', '#d3e6ee'), P(box(.2, .44, .025), .14, .18, '#39444d', '#e4eef2'), P(box(.4, .46, .1), .13, .19, '#39444d', '#e4eef2')],
+  nest: [P(ngon(6, .4, 0, 0, 0), .02, .14, '#92621a', '#ffd27a'), P(ngon(6, .25, 0, 0, 0), .14, .22, '#7a5015', '#ffe7b5'), ...[0, 1, 2, 3, 4, 5].map((k) => P(ngon(6, .055, .315 * Math.cos(k * TAU / 6 + .52), .315 * Math.sin(k * TAU / 6 + .52)), .14, .143, '#3b250a', '#3b250a'))],
+  torpedo: [P(mir([.24, 0], [.17, .07], [-.18, .07]), .1, .18, '#9a7a1e', '#ffeb95'), P(box(-.26, -.16, .11), .12, .15, '#8c3b2a', '#ff8b5e')],
+  flag: [P(mir([.66, 0], [.52, .13], [.2, .23], [-.46, .24], [-.62, .14]), .0, .17, '#701b36', '#e8506e'), P(mir([.4, .04], [.1, .14], [-.46, .15]), .17, .23, '#5c1730', '#ff93a2'), P(box(-.42, -.2, .11), .23, .43, '#80314a', '#ffe3e0'), P(box(-.25, -.195, .09), .35, .38, '#3b0d1f', '#3b0d1f'), P(ngon(8, .13, .08, 0, .39), .23, .3, '#6d5a4a', '#ffd98f'), P(box(.1, .74, .055), .25, .33, '#6d5a4a', '#ffe4a8'), ...[-.32, -.08, .16].flatMap((x) => [1, -1].map((s) => P([[x - .035, s * .18], [x + .035, s * .18], [x + .035, s * .36], [x - .035, s * .36]], .1, .16, '#3f1020', '#ffd6d0')))],
+}
+const chunk = (seed, n, r) => Array.from({ length: n }, (_, i) => { const k = Math.abs(Math.sin(seed * 12.9 + i * 78.2) * 43758.5) % 1; return [r * (.74 + .32 * k) * Math.cos(TAU * i / n + k * .3), r * (.74 + .32 * k) * Math.sin(TAU * i / n + k * .3)] })
+SHIPS.old = [P([[.3, -.12], [.34, .05], [.12, .1], [.06, .2], [-.3, .17], [-.36, -.04], [-.12, -.08], [-.08, -.19]], .02, .12, '#4a5066', '#98a0b6'), P(box(-.2, .0, .06, .04), .12, .19, '#3d4256', '#7f88a0')]
+SHIPS.scrap = SHIPS.old
+
+const mixTo = (c, t, k) => { const h = (s, i) => parseInt(s.slice(1 + i * 2, 3 + i * 2), 16); return 'rgb(' + [0, 1, 2].map((i) => Math.round(h(c, i) + (h(t, i) - h(c, i)) * k)).join(',') + ')' }
+const memo = {}
+const shade = (side, k) => memo[side + k] ??= mixTo(side, '#ffffff', k * 0.03)
+const dead = (c) => memo['x' + c] ??= mixTo(c, '#2c3140', .72).replace('rgb(', '#').startsWith('#') ? mixTo(c, '#2c3140', .72) : c
+
+// draw a stack at screen x, y (css px), turned by a, one unit = s px
+function stack(g, parts, x, y, a, s, o = {}) {
+  const c = Math.cos(a) * s, n = Math.sin(a) * s, lift = (o.z || 0) * s
+  const D = o.dpr ?? DPR
+  for (const p of parts) {
+    const z0 = p.z0 * s, z1 = p.z1 * s, steps = Math.max(1, Math.round((z1 - z0) / 1.7))
+    for (let k = 0; k <= steps; k++) {
+      const z = z0 + (z1 - z0) * k / steps + lift
+      g.setTransform(D * c, D * n * TILT, -D * n, D * c * TILT, D * x, D * (y - z))
+      g.beginPath(); for (let i = 0; i < p.pts.length; i++) i ? g.lineTo(p.pts[i][0], p.pts[i][1]) : g.moveTo(p.pts[0][0], p.pts[0][1]); g.closePath()
+      g.fillStyle = k === steps ? (o.wreck ? dead(p.top) : p.top) : (o.wreck ? dead(p.side) : shade(p.side, k)); g.fill()
+      if (k === steps && !o.wreck) { g.lineWidth = 1.4 / s; g.strokeStyle = '#ffffff66'; g.stroke() }
+      if (o.flash && k === steps) { g.globalAlpha = o.flash; g.fillStyle = '#fff'; g.fill(); g.globalAlpha = 1 }
+    }
+  }
+  g.setTransform(D, 0, 0, D, 0, 0)
+}
+function shadow(g, parts, x, y, a, s, D = DPR) {
+  const c = Math.cos(a) * s, n = Math.sin(a) * s
+  g.setTransform(D * c, D * n * TILT, -D * n, D * c * TILT, D * (x + s * .1), D * (y + s * .2))
+  g.fillStyle = '#04141d66'; const p = parts[0]; g.beginPath(); p.pts.forEach(([u, v], i) => i ? g.lineTo(u, v) : g.moveTo(u, v)); g.closePath(); g.fill(); g.setTransform(D, 0, 0, D, 0, 0)
+}
+function rock(g, x, y, s, seed, r = .46, h = .36, D = DPR) {
+  g.setTransform(D, 0, 0, D * TILT, D * (x + s * .1), D * (y + s * .18)); g.fillStyle = '#04141d66'; g.beginPath(); g.arc(0, 0, r * s * .95, 0, TAU); g.fill()
+  const n = Math.round(h * s / 1.8), base = chunk(seed, 9, r)
+  for (let k = 0; k <= n; k++) {
+    const t = k / n, q = Math.pow(1 - Math.pow(t, 2.6) * .55, .8)
+    g.setTransform(D * s * q, 0, 0, D * s * q * TILT, D * (x - t * s * .03), D * (y - t * h * s))
+    g.beginPath(); base.forEach(([u, v], i) => i ? g.lineTo(u, v) : g.moveTo(u, v)); g.closePath()
+    g.fillStyle = mixTo('#454a6b', '#d9d3e6', t * .85); g.fill()
+  }
+  g.fillStyle = '#7d7f9e'; for (const [u, v, w] of [[-.1, .06, .09], [.14, -.08, .06]]) { g.beginPath(); g.arc(u, v, w, 0, TAU); g.fill() }
+  g.setTransform(D, 0, 0, D, 0, 0)
+}
+// the cloud tops far below
+function clouds(w, h, seed) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h
+  const g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data
+  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7 + seed * 17.3) * 43758.5453; return s - Math.floor(s) }
+  const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b }
+  const fbm = (x, y) => { let s = 0, m = .5; for (let k = 0; k < 4; k++) { s += m * noise(x, y); x *= 2.03; y *= 2.03; m *= .5 } return s }
+  const ramp = [[18, 52, 74], [22, 78, 96], [36, 108, 116], [96, 142, 134], [196, 164, 130], [172, 104, 104], [84, 60, 96], [30, 52, 88], [18, 60, 82]]
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const X = x / w * 9, Y = y / h * 5
+    const w1 = fbm(X * .7 + 3, Y * 1.6), w2 = fbm(X * 1.3 + 9 + w1 * 2, Y * 3.2 + w1 * 1.6)
+    let t = (Y / 5 * 1.1 + (w1 - .47) * .75 + (w2 - .47) * .5) * 8; t = Math.max(0, Math.min(7.999, t < 0 ? -t : t > 8 ? 16 - t : t))
+    const i = Math.floor(t), f = t - i, l = .62 + w2 * .42, o = (y * w + x) * 4
+    for (let k = 0; k < 3; k++) d[o + k] = (ramp[i][k] * (1 - f) + ramp[i + 1][k] * f) * l
+    d[o + 3] = 255
+  }
+  g.putImageData(im, 0, 0); return c
+}
+
+// ---------- the pictures on the cards: a small board, you in the middle, what the card does to everybody ----------
+const sv = (s) => `<svg viewBox="0 0 146 86" preserveAspectRatio="xMidYMid meet">${s}</svg>`
+const gMe = (x = 60, y = 46, big = 0) => `<g transform="translate(${x} ${y})"><path d="M-17-9L6-9 16-3 16 3 6 9-17 9-20 5-20-5z" fill="#f6ecd6"/><rect x="-14" y="-5" width="9" height="10" fill="#fff"/><rect x="-3" y="${-3 - big}" width="${24 + big * 3}" height="${6 + big * 2}" rx="1" fill="#35d6c8"/></g>`
+const gFoe = (x, y = 46, c = '#ff6fae', r = 180, s = 1) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M14 0L-4-5-12-12-15-11-9 0-15 11-12 12-4 5z" fill="${c}"/></g>`
+const gRock = (x, y = 46, s = 1) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-13-6L-4-13 8-11 14-1 9 11-5 13-14 5z" fill="#b9b5d0"/>`
+const gArr = (x, n, dir = 1, y = 46, c = '#ffe07a') => Array.from({ length: n }, (_, k) => `<path d="M${x + dir * k * 8} ${y - 7}l${dir * 7} 7 ${-dir * 7} 7" fill="none" stroke="${c}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`).join('')
+const gShot = (x0, x1, y = 46, c = '#fff') => `<path d="M${x0} ${y}H${x1}" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-dasharray="9 5"/>`
+const gStar = (x, y = 46, s = 1, c = '#fff3a8') => `<path transform="translate(${x} ${y}) scale(${s})" d="M0-15L4-5 14-8 7 1 13 11 2 7-4 16-5 5-16 5-7-2-12-12-3-7z" fill="${c}"/>`
+const gShield = (x, y, s = 1) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-10-11Q0-7 10-11V1Q10 9 0 14-10 9-10 1z" fill="#8fe9f2"/>`
+const gBolt = (x, y, s = 1) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0-15L13-7V7L0 15-13 7V-7z" fill="#ffce3d" stroke="#fff3a8" stroke-width="2"/>`
+const gCard = (x, y, r = 0) => `<rect transform="translate(${x} ${y}) rotate(${r})" x="-8" y="-11" width="16" height="22" rx="2.5" fill="#fbf3df" stroke="#1d2c3a55"/>`
+const gUp = (x, y, s = 1, c = '#aef7a4') => `<path transform="translate(${x} ${y}) scale(${s})" d="M0-11L10 0H4V11H-4V0H-10z" fill="${c}"/>`
+const trail = (x0, x1, y = 46) => `<path d="M${x0} ${y}H${x1}" stroke="#35d6c8" stroke-width="13" opacity=".4" stroke-linecap="round"/>`
+const PIC = {
+  cannon: () => sv(gArr(30, 2, -1) + gMe(58) + gShot(82, 94) + gFoe(108) + gArr(126, 2)),
+  brace: () => sv(gShield(58, 46, 2.6) + gMe(56) + gArr(20, 1, -1, 46, '#ffe07a77') + '<path d="M8 34l14 24M22 34L8 58" stroke="#ff8d8d" stroke-width="4" stroke-linecap="round"/>' + gShot(92, 124)),
+  swivel: () => sv(gArr(34, 1, -1) + gMe(60) + gShot(84, 92) + gFoe(108, 46, '#ff6fae', 180, .75) + gArr(124, 1)),
+  harpoon: () => sv(gMe(30) + '<path d="M50 46H108" stroke="#fff" stroke-width="3"/><path d="M112 46l-9-8M112 46l-9 8" stroke="#fff" stroke-width="3.5"/>' + gFoe(128) + gArr(58, 2, 1) + gArr(102, 2, -1)),
+  blank: () => sv(gArr(38, 3, -1) + gMe(66) + '<g fill="#ffffff88"><circle cx="98" cy="46" r="9"/><circle cx="109" cy="40" r="7"/><circle cx="110" cy="53" r="6"/></g>' + gCard(131, 24, 10)),
+  headway: () => sv(trail(18, 92) + gMe(100) + [24, 46, 68].map((x, i) => gUp(x, 60 - i * 9, .7 + i * .22)).join('')),
+  sides: () => sv(trail(14, 84, 46) + gMe(92, 46) + [36, 66].map((x) => `<path d="M${x} 40V24M${x} 52V66" stroke="#fff" stroke-width="3.5" stroke-dasharray="5 3"/>`).join('') + gFoe(36, 13, '#ff6fae', 90, .8) + gFoe(66, 13, '#a58bff', 90, .8) + gFoe(51, 76, '#ff6a4d', -90, .8)),
+  wind: () => sv(trail(12, 58) + gMe(66) + gCard(104, 50, -14) + gCard(117, 46, 0) + gCard(130, 50, 14)),
+  long: () => sv(gArr(22, 3, -1) + gMe(44) + '<path d="M66 46H146" stroke="#fff" stroke-width="5"/>' + gFoe(88) + gFoe(112, 46, '#a58bff') + gFoe(134, 46, '#ff6a4d', 180, .9)),
+  sledge: () => sv(gArr(14, 1, -1) + gMe(36) + gStar(66) + gFoe(82) + gArr(100, 5)),
+  toll: () => sv(gFoe(38, 46) + gStar(62, 46, 1.4) + gRock(86, 46, 1.2) + gUp(122, 46, 1.6)),
+  stern: () => sv('<rect x="44" y="30" width="8" height="32" rx="2" fill="#e4eef2"/>' + gMe(74) + gStar(38, 46, 1.4) + gFoe(18, 46, '#ff6fae', 0) + gArr(120, 2, -1)),
+  scrap: () => sv(gArr(14, 1, -1) + gMe(36) + '<path d="M66 38l14-4 8 8-2 12-16 4-8-8z" fill="#98a0b6"/>' + gArr(94, 4)),
+  burst: () => sv(gMe(73, 43) + '<ellipse cx="73" cy="43" rx="34" ry="29" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 5"/>' + gFoe(28, 43, '#ff6fae', 0) + gFoe(118, 43) + gArr(18, 2, -1, 43) + gArr(128, 2, 1, 43)),
+  nerve: () => sv('<path d="M66 34H132V58H66z" fill="#ff6fae" opacity=".45"/>' + gMe(44) + gFoe(128) + gBolt(88, 46, 1.1)),
+  buttress: () => sv(gRock(18, 46, 1.3) + gArr(44, 2, -1) + gMe(68) + gUp(104, 46, 1.3) + gUp(126, 46, 1.3)),
+  anchor: () => sv(gShield(56, 46, 2.4) + gMe(54) + '<g fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"><circle cx="112" cy="22" r="5"/><path d="M112 28V68M100 38H124M94 54Q96 68 112 69 128 68 130 54"/></g>'),
+  great: () => sv(gArr(26, 4, -1) + gMe(58, 46, 5) + '<circle cx="118" cy="46" r="13" fill="#fff"/>' + gUp(118, 46, .8, '#d9485f')),
+  stare: () => sv('<path d="M14 46Q46 14 78 46 46 78 14 46z" fill="#fff"/><circle cx="46" cy="46" r="13" fill="#35a6b8"/><circle cx="46" cy="46" r="6" fill="#0b2a36"/>' + gCard(98, 48, -12) + gCard(112, 45) + gCard(126, 48, 12)),
+  powder: () => sv('<path d="M73 12Q92 34 88 50 86 68 73 70 58 68 57 52 58 42 66 36 66 46 71 46 78 32 73 12z" fill="#ff9d4d"/><path d="M73 40Q82 52 79 60 73 68 67 60 64 52 73 40z" fill="#fff3a8"/>' + gArr(42, 3, -1) + gArr(104, 3)),
+  triple: () => sv(gArr(26, 2, -1) + gMe(54) + [28, 46, 64].map((y) => `<circle cx="${100 + (y === 46 ? 16 : 0)}" cy="${y}" r="9" fill="#fff"/><path d="M${84 + (y === 46 ? 16 : 0)} ${y}h-12" stroke="#fff" stroke-width="3"/>`).join('')),
+  spinner: () => sv(gMe(34) + gShot(58, 72) + gFoe(104, 46, '#ff6fae', 0) + '<path d="M84 34A24 24 0 0 1 124 34M124 58A24 24 0 0 1 84 58" fill="none" stroke="#ffe07a" stroke-width="4"/><path d="M124 34l2-11M124 34l-11-1M84 58l-2 11M84 58l11 1" stroke="#ffe07a" stroke-width="4" stroke-linecap="round"/>'),
+  taunt: () => sv(gMe(30) + '<path d="M54 36l12-8M54 46h14M54 56l12 8" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>' + gFoe(90, 46, '#ff6a4d', 0) + '<path d="M106 34H146V58H106z" fill="#ff6a4d" opacity=".5"/>' + gStar(132, 46, .9)),
+  broad: () => sv(gArr(28, 3, -1) + gMe(52) + [22, 46, 70].map((y) => gShot(78, 108, y)).join('') + gFoe(126, 22) + gFoe(126, 46, '#a58bff') + gFoe(126, 70, '#ff6a4d')),
+  fenders: () => sv(gRock(22, 46, 1.4) + '<path d="M104 58Q60 70 42 46 60 26 116 34" fill="none" stroke="#35d6c8" stroke-width="5" stroke-dasharray="8 6"/>' + gMe(116, 34)),
+  gyro: () => sv(gMe(73) + gArr(36, 2, -1) + gArr(108, 2, 1)),
+  scope: () => sv('<circle cx="62" cy="40" r="26" fill="#ffffff22" stroke="#fff" stroke-width="5"/><path d="M82 60l24 20" stroke="#fff" stroke-width="8" stroke-linecap="round"/>' + gStar(62, 40, 1.2) + '<text x="112" y="46" font-size="30" font-weight="700" fill="#ffe07a" text-anchor="middle">×3</text>'),
+  hold: () => sv('<path d="M20 42l14-8 12 8-2 14-16 4-10-8z" fill="#98a0b6"/>' + gArr(60, 2) + gBolt(98, 46, 1.1) + gCard(126, 46, 8)),
+  tank: () => sv('<path d="M30 36l16-6 12 8-2 16-18 4-10-8z" fill="#98a0b6"/>' + gArr(66, 3) + gStar(112, 46, 1.7)),
+}
+
+// ---------- the page ----------
+const $ = (q) => document.querySelector(q), cv = $('#c'), g = cv.getContext('2d')
+let DPR = 1, W = 0, H = 0, phone = false, V = { s: 100, ox: 0, oy: 0 }, still = null, sky = null
+let S, back = [], opts = { fight: 'first', deck: 'starter', seed: 1 }, t0Health = 0
+const ang = (d) => d * TAU / 6
+const px = (x, y) => [V.ox + x * V.s, V.oy + y * V.s * TILT]
+const cell = (c) => T.CELLS[c]
+const cpx = (c) => px(cell(c).x, cell(c).y)
+const DV = [[1, 0], [.5, .866], [-.5, .866], [-1, 0], [-.5, -.866], [.5, -.866]]
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
+const faceOf = (f) => ang(f.h) + (f.k === 'flag' && f.n % 3 === 0 ? Math.PI / 2 : 0)     // her side for a broadside, her bow for the great gun
+
+function layout() {
+  W = innerWidth; H = innerHeight; phone = H < 520
+  document.body.classList.toggle('phone', phone)
+  DPR = Math.min(2, devicePixelRatio || 1)
+  cv.width = W * DPR; cv.height = H * DPR
+  const top = phone ? 4 : 14, bot = phone ? 112 : 236, side = phone ? 150 : 246
+  V.s = Math.min((W - 2 * side) / 11.5, (H - top - bot) / (6 * .866 * TILT + 1.75))
+  V.ox = W / 2 - 5 * V.s; V.oy = top + V.s * .98
+  const n = document.createElement('canvas'); n.width = cv.width; n.height = cv.height; still = n
+  const q = n.getContext('2d'); q.scale(DPR, DPR)
+  const [x0, y0] = px(-.9, -.8), [x1, y1] = px(10.9, 6 * .866 + .8)
+  const sh = q.createRadialGradient(W / 2, (y0 + y1) / 2, V.s * 2, W / 2, (y0 + y1) / 2, V.s * 8); sh.addColorStop(0, '#07222f88'); sh.addColorStop(1, '#07222f00'); q.fillStyle = sh; q.fillRect(0, 0, W, H)
+  for (let c = 0; c < T.N; c++) { hexPath(q, ...cpx(c), .47); q.fillStyle = '#bfeaf015'; q.fill(); q.strokeStyle = '#d8f3f52e'; q.lineWidth = Math.max(1, V.s * .012); q.stroke() }
+  // the edge is a belt of ice: it is as hard as it looks
+  const seen = new Set(), rim = []
+  for (let c = 0; c < T.N; c++) for (let d = 0; d < 6; d++) if (T.NB[c * 6 + d] < 0) { const x = cell(c).x + DV[d][0], y = cell(c).y + DV[d][1], k = Math.round(x * 10) + ',' + Math.round(y * 10); if (!seen.has(k)) { seen.add(k); rim.push([x, y]) } }
+  rim.sort((a, b) => a[1] - b[1]).forEach(([x, y], i) => { const inx = x < 0 ? .16 : x > 9.8 ? -.16 : 0, iny = y < 0 ? .14 : y > 5.2 ? -.14 : 0; const [u, v] = px(x + inx, y + iny); rock(q, u, v, V.s, i * 3 + 1, .33 + (i % 3) * .035, .2, DPR); const [u2, v2] = px(x + inx + .48, y + iny + (i % 2 ? .1 : -.1)); if (y < 0 || y > 5.2) rock(q, u2, v2, V.s, i * 5 + 2, .15, .12, DPR) })
+  const n5 = Math.max(S ? S.hand.length : 5, 5); document.documentElement.style.setProperty('--cw', Math.min(136, Math.floor((W - 62) / n5) - 5) + 'px')
+}
+const hexPath = (q, x, y, r) => { q.beginPath(); for (let k = 0; k < 6; k++) { const a = TAU * k / 6 + TAU / 12, u = x + Math.cos(a) * r * V.s * 1.1547, v = y + Math.sin(a) * r * V.s * 1.1547 * TILT; k ? q.lineTo(u, v) : q.moveTo(u, v) } q.closePath() }
+
+// ---------- what is seen: ships as they are being shown, which trails the state while things play out ----------
+let ships = new Map(), fx = [], shake = 0, hud = { hp: 0, sh: 0 }
+const add = (id, k, c, a, o = {}) => ships.set(id, { id, k, x: cell(c).x, y: cell(c).y, a, hp: 0, m: 0, z: 0, s: 1, flash: 0, wreck: 0, jx: 0, jy: 0, ...o })
+function sync() {
+  ships = new Map()
+  add(0, 'me', S.me.c, ang(S.me.h), { hp: S.me.hp, m: S.me.m })
+  for (const f of S.foes) add(f.i, f.k, f.c, faceOf(f), { hp: f.hp, m: f.m })
+  for (const w of S.wr) add(w.i, w.k, w.c, (w.i * 2.1) % TAU, { wreck: 1 })
+  hud = { hp: S.me.hp, sh: S.me.sh }
+}
+
+// ---------- playing events out ----------
+let line = [], clock = 0, rate = 1, busy = false, after = null, theirTurn = false
+const ease = (t) => 1 - Math.pow(1 - t, 3), eio = (t) => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t)
+const turnTo = (v, a) => { let d = (a - v.a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d }
+function schedule(ev, next, theirs) {
+  let t = 0, end = 0, shotAt = 0, shotBy = -1, kicked = false, sail = null
+  line = []; clock = 0; busy = true; after = next; theirTurn = !!theirs
+  const put = (at, dur, f, start, done) => { line.push({ at, dur, f, start, done, on: 0 }); end = Math.max(end, at + dur) }
+  const get = (i) => ships.get(i)
+  for (const e of ev) {
+    if (e.t === 'turn') { const at = t; let a0, d; put(at, .12, (p) => { const v = get(e.i); if (v) v.a = a0 + d * eio(p) }, () => { const v = get(e.i); if (v) { a0 = v.a; d = turnTo(v, ang(e.d)) } }); if (e.i === 0) t += .1 }
+    else if (e.t === 'shot') {
+      if (e.ab) t = shotAt; else { shotAt = t; shotBy = e.i; kicked = false }
+      const at = t, A = cell(e.c), B = e.to >= 0 ? cell(e.to) : { x: A.x + DV[e.d][0] * 12, y: A.y + DV[e.d][1] * 12 }
+      const far = Math.hypot(B.x - A.x, B.y - A.y), col = HUE[get(e.i)?.k ?? 'me'] ?? '#fff', dur = clamp(far * .035, .05, .2)
+      put(at, .3, () => {}, () => { const v = get(e.i); if (v && !e.ab) { v.flash = .7; sound(e.pull ? 'hook' : 'gun', e.i === 0 ? 1 : .7) } fx.push({ k: 'muzzle', x: A.x + DV[e.d][0] * .55, y: A.y + DV[e.d][1] * .55, d: e.d, life: .28, col }); if (!e.blank) fx.push({ k: e.pull ? 'hook' : 'ball', x: A.x + DV[e.d][0] * .5, y: A.y + DV[e.d][1] * .5, X: B.x, Y: B.y, life: dur + (e.pull ? .25 : .02), dur, col, big: e.big || e.pierce }) })
+      t += dur * .9
+    } else if (e.t === 'hurt') {
+      const at = t
+      put(at, .12, () => {}, () => { const v = get(e.i); if (!v) return; v.hp = e.hp; v.flash = 1; if (e.i === 0) { hud.hp = e.hp; hud.sh = Math.max(0, hud.sh - (e.sh || 0)); if (e.n) shake = Math.max(shake, .06 + e.n * .006); paintHud() } if (e.n || e.sh) fx.push({ k: 'num', x: v.x, y: v.y, txt: e.n ? '-' + e.n : 'blocked', col: e.i === 0 ? (e.n ? '#ff7b87' : '#8fe9f2') : e.x > 1 ? '#fff07a' : '#fff', life: 1.1, big: e.i === 0 || e.n > 9, x2: e.x > 1 ? e.x : 0, of: e.i, up: fx.filter((q) => q.k === 'num' && q.of === e.i && q.life > .35).length }); sound('hit', .5 + e.n * .03) })
+      t += .07
+    } else if (e.t === 'slide' || e.t === 'sail') {
+      const L = e.path.length, dest = cell(e.path[L - 1])
+      let dur = e.t === 'sail' ? (e.fast ? .1 + L * .08 : .5) : e.fast ? .08 + L * .05 : .16 + .085 * L, at = t
+      if (e.t === 'slide' && e.i === shotBy && !kicked && !e.fast) { at = shotAt + .06; kicked = true }          // the kick starts with the shot
+      if (e.t === 'sail' && !e.fast) { if (sail == null) sail = t; at = sail }
+      let v, x0, y0, a0, da
+      put(at, dur, (p) => {
+        if (!v) return
+        if (e.t === 'sail') { const q = eio(p) * L, k = Math.min(L - 1, Math.floor(q)), a = k ? cell(e.path[k - 1]) : { x: x0, y: y0 }, b = cell(e.path[k]), f = q - k; v.x = a.x + (b.x - a.x) * f; v.y = a.y + (b.y - a.y) * f; v.a = a0 + da * eio(p) }
+        else { const q = e.fast ? p * p : ease(p); v.x = x0 + (dest.x - x0) * q; v.y = y0 + (dest.y - y0) * q; if (p < .9 && Math.random() < .5) fx.push({ k: 'puff', x: v.x, y: v.y, life: .5, r: .12, col: v.id === 0 ? '#9ff3ea' : '#dfe6f5' }) }
+      }, () => { v = get(e.i); if (v) { x0 = v.x; y0 = v.y; a0 = v.a; const f = after && theirs && theirs.foes.find((q) => q.i === e.i); da = e.t === 'sail' ? turnTo(v, f ? faceOf(f) : ang(e.d)) : 0; if (e.t === 'slide') sound('slide', .3 + L * .1) } })
+      if (e.t === 'sail' && !e.fast) { } else t = Math.max(t, at + dur * (e.fast ? 1 : .62))
+    } else if (e.t === 'crash') {
+      const at = Math.max(t, end - .02), A = cell(e.c); t = at + .1
+      put(at, .22, (p) => { for (const i of [e.i, e.j]) { const v = get(i); if (v && i >= 0) { const q = Math.sin(p * Math.PI) * .1 * (i === e.i ? 1 : 1.4); v.jx = DV[e.d][0] * q; v.jy = DV[e.d][1] * q } } }, () => { shake = Math.max(shake, .05 + e.n * .035); fx.push({ k: 'star', x: A.x + DV[e.d][0] * .5, y: A.y + DV[e.d][1] * .5, life: .35, r: .3 + e.n * .1 }); for (let k = 0; k < 5 + e.n * 3; k++) fx.push(bit(A.x + DV[e.d][0] * .5, A.y + DV[e.d][1] * .5, '#ffe9b0')); sound('crash', .5 + e.n * .2) }, () => { for (const i of [e.i, e.j]) { const v = get(i); if (v) v.jx = v.jy = 0 } })
+    } else if (e.t === 'die') { put(t, .3, () => {}, () => { const v = get(e.i); if (!v) return; for (let k = 0; k < 18; k++) fx.push(bit(v.x, v.y, k % 3 ? '#ffce3d' : HUE[v.k])); fx.push({ k: 'ring', x: v.x, y: v.y, life: .5, r: 1.1, col: '#fff3a8' }); v.wreck = 1; if (e.gone) ships.delete(e.i); shake = Math.max(shake, .14); sound('die', 1) }); t += .08 }
+    else if (e.t === 'break') { put(t, .1, () => {}, () => { const v = get(e.i); if (v) for (let k = 0; k < 12; k++) fx.push(bit(v.x, v.y, '#98a0b6')); ships.delete(e.i) }) }
+    else if (e.t === 'make') put(t, .15, (p) => { const v = get(e.i); if (v) v.s = p }, () => add(e.i, 'scrap', e.c, 1, { wreck: 1, s: 0 }), () => { const v = get(e.i); if (v) v.s = 1 })
+    else if (e.t === 'launch' || e.t === 'arrive') { put(t, .3, (p) => { const v = get(e.i); if (v) v.s = ease(p) }, () => add(e.i, e.k, e.c, ang(e.d ?? 3), { hp: T.FOES[e.k].hp, m: T.FOES[e.k].hp, s: 0 }), () => { const v = get(e.i); if (v) v.s = 1 }); t += .1 }
+    else if (e.t === 'lob') { const A = cell(e.c), B = cell(e.to); put(t, .36, () => {}, () => { fx.push({ k: 'shell', x: A.x, y: A.y, X: B.x, Y: B.y, life: .36, dur: .36, col: HUE.mortar }); sound('gun', .6) }, () => { fx.push({ k: 'ring', x: B.x, y: B.y, life: .45, r: 1.5, col: HUE.mortar }); shake = Math.max(shake, .1); sound('crash', .8) }); t += .38 }
+    else if (e.t === 'boom') { put(t, .1, () => {}, () => { const v = get(e.i); if (v) { fx.push({ k: 'ring', x: v.x, y: v.y, life: .4, r: 1, col: '#ffe680' }); ships.delete(e.i) } shake = Math.max(shake, .12); sound('crash', 1) }) }
+    else if (e.t === 'burst') { put(t, .1, () => {}, () => { const A = cell(e.c); fx.push({ k: 'ring', x: A.x, y: A.y, life: .4, r: 1.3, col: '#35d6c8' }); sound('crash', .7) }) }
+    else if (e.t === 'side') { const A = cell(e.c); put(t, .1, () => {}, () => { fx.push({ k: 'ball', x: A.x, y: A.y, X: A.x + DV[e.d][0], Y: A.y + DV[e.d][1], life: .1, dur: .08, col: HUE.me }); sound('tick', .5) }); t += .03 }
+    else if (e.t === 'shield') put(t, .1, () => {}, () => { hud.sh += e.n; const v = get(0); fx.push({ k: 'ring', x: v.x, y: v.y, life: .4, r: .75, col: '#8fe9f2' }); paintHud(); sound('tick', .8) })
+    else if (e.t === 'power') put(t, .1, () => {}, () => { const v = get(0); fx.push({ k: 'ring', x: v.x, y: v.y, life: .6, r: 1.2, col: '#ffd257' }); sound('up', .8) })
+    else if (e.t === 'energy') put(t, .1, () => {}, () => { const v = get(0); fx.push({ k: 'num', x: v.x, y: v.y, txt: '+' + e.n, col: '#ffce3d', life: .8, row: .3 }); sound('up', .5) })
+  }
+  rate = theirs ? Math.max(1, end / 2.9) : Math.max(1, end / 1.6)
+}
+const bit = (x, y, col) => { const a = Math.random() * TAU, v = .6 + Math.random() * 2.2; return { k: 'bit', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .4 + Math.random() * .4, col } }
+function runLine(dt) {
+  if (!busy) return
+  clock += dt * rate
+  let left = false
+  for (const a of line) { if (a.on === 2) continue; if (clock < a.at) { left = true; continue } if (!a.on) { a.on = 1; a.start?.() } const p = a.dur ? clamp((clock - a.at) / a.dur, 0, 1) : 1; a.f(p); if (p >= 1) { a.on = 2; a.done?.() } else left = true }
+  if (!left) { busy = false; const n = after; after = null; n?.() }
+}
+function hurry() { if (busy) { clock += 1e6; const k = fx.length; line.sort((a, b) => a.at - b.at); runLine(0.001); fx.length = Math.min(fx.length, k + 30) } }
+
+// ---------- sound: made here, small ----------
+let ac = null, mute = false, hum = null
+function sound(k, v = 1) {
+  if (!ac || mute || ac.state !== 'running') return
+  const t = ac.currentTime, o = ac.createGain(); o.connect(ac.destination)
+  const noise = (len, f0, f1, vol) => { const b = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(); s.buffer = b; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); const q = ac.createGain(); q.gain.setValueAtTime(vol * v, t); q.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(f).connect(q).connect(o); s.start(t) }
+  const tone = (f0, f1, len, vol, type = 'sine') => { const s = ac.createOscillator(), q = ac.createGain(); s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(f1, t + len); q.gain.setValueAtTime(vol * v, t); q.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(q).connect(o); s.start(t); s.stop(t + len) }
+  if (k === 'gun') { noise(.45, 2400, 90, .32); tone(130, 34, .4, .4) } else if (k === 'crash') { noise(.4, 1400, 70, .3); tone(82, 28, .45, .4, 'triangle') } else if (k === 'hit') { noise(.14, 3200, 400, .16) } else if (k === 'die') { noise(.9, 1800, 40, .35); tone(70, 22, .8, .4) } else if (k === 'slide') noise(.35, 500, 120, .1); else if (k === 'hook') { tone(420, 180, .2, .1, 'square'); noise(.2, 3000, 800, .08) } else if (k === 'tick') tone(700, 500, .07, .08, 'triangle'); else if (k === 'up') tone(330, 660, .25, .1, 'triangle'); else if (k === 'aim') tone(190, 180, .05, .05, 'triangle')
+}
+function wake() { if (!ac) { try { ac = new AudioContext() } catch { return } const o = ac.createOscillator(), o2 = ac.createOscillator(), q = ac.createGain(), f = ac.createBiquadFilter(); o.frequency.value = 46; o2.frequency.value = 69.4; o2.type = 'triangle'; f.type = 'lowpass'; f.frequency.value = 160; q.gain.value = .035; o.connect(f); o2.connect(f); f.connect(q).connect(ac.destination); o.start(); o2.start(); hum = q } ac.resume?.() }
+
+// ---------- the forecast ----------
+// what an action does, and what the foes then do: both are step() on a copy
+let pv = null, pvKey = null, fcIdle = null
+function tally(ev, S0) {
+  const pos = new Map([[0, S0.me.c]]), hit = new Map(), segs = [], crash = [], dead = new Set()
+  for (const f of S0.foes) pos.set(f.i, f.c); for (const w of S0.wr) pos.set(w.i, w.c)
+  for (const e of ev) {
+    if (e.t === 'mine') break
+    const was = segs[segs.length - 1]
+    if (e.t === 'slide' && was && was.i === e.i && was.d === e.d && was.b === pos.get(e.i)) { was.b = e.path[e.path.length - 1]; pos.set(e.i, was.b) }
+    else if (e.t === 'slide' || e.t === 'sail') { segs.push({ i: e.i, a: pos.get(e.i), b: e.path[e.path.length - 1], path: e.path, d: e.d, sail: e.t === 'sail', fast: e.fast }); pos.set(e.i, e.path[e.path.length - 1]) }
+    if (e.t === 'make' || e.t === 'launch' || e.t === 'arrive') pos.set(e.i, e.c)
+    if (e.t === 'hurt') { const h = hit.get(e.i) ?? { n: 0, sh: 0, x: 1, last: 0 }; h.n += e.n; h.sh += e.sh || 0; h.x = Math.max(h.x, e.x || 1); h.hp = e.hp; hit.set(e.i, h) }
+    if (e.t === 'crash') crash.push(e)
+    if (e.t === 'die' || e.t === 'boom') dead.add(e.i)
+  }
+  return { pos, hit, segs, crash, dead }
+}
+function look(a) {
+  const key = a ? a.key : 'idle'
+  if (pvKey === key && pv) return pv
+  pvKey = key
+  const r = a ? T.step(S, a) : { state: S, events: [] }, fc = T.forecast(r.state)
+  return pv = { a, S1: r.state, ev: r.events, mine: tally(r.events, S), fc, theirs: tally(fc.events, r.state) }
+}
+const stale = () => { pv = null; pvKey = null; fcIdle = null }
+
+// ---------- hands ----------
+let armed = null, over = null, drag = null, nudge = null, mouse = { x: 0, y: 0 }, hoverFoe = null, hoverCard = null, hoverEnd = false
+const actions = () => T.legal(S)
+const find = (key) => actions().find((a) => a.key === key)
+const needsAim = (c) => { const C = T.CARDS[T.cardId(c)]; return C.gun || C.aim }
+const playable = (c) => T.CARDS[T.cardId(c)].cost <= S.en
+function aimAt(x, y) { const [mx, my] = cpx(S.me.c), dx = (x - mx) / V.s, dy = (y - my) / V.s / TILT; if (Math.hypot(dx, dy) < .45) return -1; return ((Math.round(Math.atan2(dy, dx) / (TAU / 6)) % 6) + 6) % 6 }
+const onHand = (x, y) => y > H - (phone ? 104 : 206) && x > (phone ? 50 : 200) && x < W - (phone ? 0 : 230)
+function current() {                                                  // the action the pointer is proposing
+  if (armed != null) { const c = S.hand[armed]; if (c == null) return null; if (!playable(c)) return null; if (needsAim(c)) { if (onHand(mouse.x, mouse.y)) return null; const d = aimAt(mouse.x, mouse.y); return d < 0 ? null : find(c + '>' + d) ?? null } return find(c) }
+  if (nudge) { const d = aimAt(mouse.x, mouse.y); return d < 0 ? null : find('n' + d) ?? null }
+  return null
+}
+function act(a) {
+  if (!a || busy || S.end) return
+  const before = S, r = T.step(S, a)
+  back.push(before)
+  if (a.kind === 'end' || r.events.some((e) => e.t === 'draw')) back = []
+  armed = null; nudge = null; drag = null; S = r.state; stale()
+  const theirs = a.kind === 'end'
+  if (theirs && !S.end) { $('#hand').innerHTML = ''; tip.hidden = true } else paintHand()
+  paintButtons(true)
+  schedule(r.events, () => { sync(); if (theirs) { paintHand(); [...$('#hand').children].forEach((el, i) => el.animate([{ transform: 'translateY(120%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, delay: i * 35, easing: 'ease-out', fill: 'backwards' })) } paintHud(); paintButtons(); if (S.end) finished() }, theirs ? S : null)
+  paintHud()
+}
+function undo() { if (busy) hurry(); if (!back.length) return; S = back.pop(); stale(); sync(); paintAll(); sound('tick', .8) }
+function endTurn() { if (busy) { hurry(); if (theirTurn) return } if (!S.end) act(find('end')) }
+
+addEventListener('pointermove', (e) => {
+  mouse = { x: e.clientX, y: e.clientY }
+  if (drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 10) drag.moved = true
+  if (!drag && e.pointerType !== 'touch') { const f = foeAt(mouse.x, mouse.y); hoverFoe = f; cv.style.cursor = armed != null ? 'crosshair' : meAt(mouse.x, mouse.y) && S.nudge && !busy ? 'grab' : 'default'; tipFoe(armed == null && !nudge ? f : null) }
+})
+const meAt = (x, y) => { const [u, v] = cpx(S.me.c); return Math.hypot(x - u, (y - v + V.s * .1) / .9) < Math.max(V.s * .52, 24) }
+function foeAt(x, y) { let b = null, m = Math.max(V.s * .55, 22); for (const f of S.foes) { const [u, v] = cpx(f.c), d = Math.hypot(x - u, y - v + V.s * .1); if (d < m) { m = d; b = f.i } } if (b == null) for (const l of S.later) { const [u, v] = cpx(l.c); if (Math.hypot(x - u, y - v) < m) b = l.i } return b }
+cv.addEventListener('pointerdown', (e) => {
+  wake(); mouse = { x: e.clientX, y: e.clientY }; $('#panel').hidden = true
+  if (busy) { const wait = theirTurn; hurry(); if (wait) return }     // my own shot never makes me wait
+  if (S.end) return
+  if (armed != null) { drag = { x: e.clientX, y: e.clientY, aim: true, moved: true }; return }
+  if (meAt(e.clientX, e.clientY) && S.nudge > 0 && !S.anchor) { nudge = true; drag = { x: e.clientX, y: e.clientY }; return }
+  const f = foeAt(e.clientX, e.clientY); hoverFoe = f; tipFoe(f)
+})
+addEventListener('pointerup', (e) => {
+  if (!drag) return
+  mouse = { x: e.clientX, y: e.clientY }
+  const a = current(), d = drag; drag = null
+  if (nudge) { nudge = null; if (a) act(a); return }
+  if (d.card != null) {
+    if (!d.moved) { if (d.was) { armed = null; paintHand() } else if (!needsAim(S.hand[d.card]) && !playable(S.hand[d.card])) armed = null; return }   // a press without a drag leaves the card in hand, armed
+    if (a && !onHand(e.clientX, e.clientY)) act(a); else { armed = null; paintHand() }
+  } else if (d.aim) { if (a) act(a); else if (!onHand(e.clientX, e.clientY)) { armed = null; paintHand() } }
+})
+addEventListener('pointercancel', () => { drag = null; nudge = null; armed = null; paintHand() })
+addEventListener('contextmenu', (e) => { e.preventDefault(); armed = null; nudge = null; drag = null; paintHand() })
+addEventListener('keydown', (e) => {
+  wake()
+  const k = e.key.toLowerCase()
+  if (k >= '0' && k <= '9') { const i = k === '0' ? 9 : +k - 1; if (busy) hurry(); if (i < S.hand.length) arm(armed === i ? null : i) }
+  else if (k === 'e' || k === 'enter') endTurn()
+  else if (k === 'z' || k === 'u') undo()
+  else if (k === ' ') { e.preventDefault(); if (busy) hurry(); else if (armed != null) { const a = current(); if (a) act(a) } }
+  else if (k === 'escape') { armed = null; nudge = null; $('#panel').hidden = true; paintHand() }
+})
+function arm(i) { armed = i; if (i != null && !playable(S.hand[i])) { armed = null; const el = $('#hand').children[i]; el?.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 160 }) } paintHand(); if (armed != null) sound('aim') }
+
+// ---------- cards, numbers, buttons ----------
+function words(c) {
+  const id = T.cardId(c), C = T.CARDS[id], q = C.gun, up = S.pow.powder
+  let s = C.text
+  if (q) {
+    const dm = q.dmg ? q.dmg + T.cardGrown(c) + S.press + S.slid * S.pow.way : 0
+    if (q.dmg) s = s.replace(/^\d+/, `<b>${dm}</b>`)
+    s = s.replace(/Kick (\d+)/, (_, n) => `<b>Kick ${+n + up}</b>`).replace(/Throws it (\d+)/, (_, n) => `Throws it ${+n + up}`).replace(/wreck (\d+)/, (_, n) => `wreck ${+n + up}`).replace(/(\d) each/, (_, n) => `${+n + up} each`)
+    return [s, dm, dm > q.dmg]
+  }
+  return [s, 0, false]
+}
+function paintHand() {
+  const box = $('#hand'), n5 = Math.max(S.hand.length, 5)
+  document.documentElement.style.setProperty('--cw', Math.min(136, Math.floor((W - 62) / n5) - 5) + 'px')
+  box.classList.toggle('many', S.hand.length > 6)
+  if (!phone) { const room = W - 420, w = 168 * S.hand.length; box.style.gap = (w > room ? Math.max(-60, (room - 158 * S.hand.length) / Math.max(1, S.hand.length - 1)) : 10) + 'px' }
+  box.innerHTML = S.hand.map((c, i) => { const id = T.cardId(c), C = T.CARDS[id], [s, dm, up] = words(c); return `<div class="card ${C.build}${armed === i ? ' armed' : ''}${playable(c) ? '' : ' no'}" data-i="${i}"><div class="cost${C.cost ? '' : ' free'}">${C.cost}</div><div class="art">${PIC[id]()}${dm ? `<div class="dmg${up ? ' up' : ''}">${dm}</div>` : ''}</div><h3>${C.name}</h3><p>${s}</p><div class="key">${i === 9 ? 0 : i + 1}</div></div>` }).join('')
+  $('#draw').textContent = S.draw.length; $('#gone').textContent = S.gone.length
+}
+$('#hand').addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('.card'); if (!el) return
+  wake(); e.preventDefault(); el.releasePointerCapture?.(e.pointerId); $('#panel').hidden = true
+  if (busy) hurry(); if (S.end) return
+  const i = +el.dataset.i, was = armed === i
+  mouse = { x: e.clientX, y: e.clientY }
+  arm(i); if (armed != null) drag = { x: e.clientX, y: e.clientY, card: i, was }
+})
+$('#hand').addEventListener('pointerover', (e) => { const el = e.target.closest('.card'); hoverCard = el && e.pointerType !== 'touch' ? +el.dataset.i : null })
+$('#hand').addEventListener('pointerleave', () => { hoverCard = null })
+const PW = { way: 'headway', sides: 'sides', toll: 'toll', stern: 'stern', nerve: 'nerve', buttress: 'buttress', powder: 'powder' }
+function paintHud() {
+  const p = busy ? null : look(proposed()), hp = busy ? hud.hp : S.me.hp, end = p ? p.fc.health : hp
+  $('#hpnum b').textContent = hp
+  const i = $('#hpnum i'); i.textContent = busy ? '' : S.end ? '' : end === hp ? 'safe' : '→ ' + end; i.className = end === hp ? 'ok' : ''
+  $('#hpbar s').style.width = 100 * hp / S.me.m + '%'; $('#hpbar u').style.width = 100 * Math.min(hp, end) / S.me.m + '%'
+  $('#en').innerHTML = Array.from({ length: Math.max(T.ENERGY, S.en) }, (_, k) => `<i class="${k < S.en ? 'on' : ''}"></i>`).join('')
+  const sh = busy ? hud.sh : p.S1.me.sh; $('#sh').textContent = sh; $('#sh').className = sh ? 'on' : ''
+  const chips = []
+  for (const k in PW) if (S.pow[k]) chips.push(`<div class="p" data-c="${PW[k]}">${PIC[PW[k]]()}${k === 'way' && S.slid ? `<b>+${S.slid * S.pow.way}</b>` : k === 'toll' ? `<b>+${S.cb}</b>` : k === 'buttress' && S.press ? `<b>+${S.press}</b>` : S.pow[k] > 1 ? `<b>${S.pow[k]}</b>` : ''}</div>`)
+  for (const a of S.art) chips.push(`<div class="p art" data-a="${a}">${PIC[a]()}</div>`)
+  if ($('#pow').dataset.h !== chips.join('')) { $('#pow').innerHTML = chips.join(''); $('#pow').dataset.h = chips.join('') }
+  const b = $('#end b'); b.textContent = busy || S.end ? '' : p.fc.end === 'won' ? 'you win' : p.fc.end === 'lost' ? 'you die' : end === hp ? 'no damage' : '-' + (hp - end); $('#end').className = !busy && end === hp ? 'calm' : ''
+  // the working of the number
+  const rows = []
+  if (p && !S.end) { let by = null; const nm = (i) => p.S1.foes.find((f) => f.i === i); for (const e of p.fc.events) { if (e.t === 'mine') break; if (['shot', 'lob', 'charge', 'boom'].includes(e.t)) by = nm(e.i) ? T.FOES[nm(e.i).k].name : 'Torpedo'; if (e.t === 'crash') by = 'Crash'; if (e.t === 'hurt' && e.i === 0) rows.push(`<div><span>${by}</span><b>${e.n ? '-' + e.n : ''}${e.sh ? ` <span style="color:#8fe9f2">${e.sh} on shield</span>` : ''}</b></div>`) } }
+  const w = $('#why'); w.innerHTML = rows.join(''); w.className = rows.length ? (w.classList.contains('show') ? 'has show' : 'has') : ''
+}
+const proposed = () => { const a = current(); if (a) return a; if (hoverCard != null && armed == null) { const c = S.hand[hoverCard]; if (c && playable(c) && !needsAim(c)) return find(c) } return null }
+function paintButtons(wait) { $('#undo').disabled = !back.length || !!wait; $('#end').disabled = !!S.end }
+function paintAll() { paintHand(); paintHud(); paintButtons() }
+$('#undo').onclick = undo; $('#end').onclick = () => { wake(); endTurn() }
+$('#end').onpointerenter = (e) => { if (e.pointerType !== 'touch') hoverEnd = true }; $('#end').onpointerleave = () => { hoverEnd = false }
+$('#hp').onpointerdown = (e) => { if (e.pointerType === 'touch') $('#why').classList.toggle('show') }
+const tip = $('#tip')
+function tipAt(html, x, y) { tip.innerHTML = html; tip.hidden = false; const r = tip.getBoundingClientRect(); tip.style.left = clamp(x, 8, W - r.width - 8) + 'px'; tip.style.top = clamp(y, 8, H - r.height - 8) + 'px' }
+function tipFoe(i) {
+  if (i == null) { if (tip.dataset.foe) { tip.hidden = true; tip.dataset.foe = '' } return }
+  const f = S.foes.find((q) => q.i === i), l = S.later.find((q) => q.i === i); if (!f && !l) return
+  const k = T.FOES[(f || l).k], q = f ? T.gunOf(f) : k, [x, y] = cpx((f || l).c)
+  const does = q.how === 'launch' ? 'Launches now' : q.how === 'chase' ? `${q.dmg}, wherever you go` : q.how === 'pull' ? `${q.dmg}, and hauls you in` : q.how === 'charge' ? `${q.dmg} to what it runs into` : q.how === 'lob' ? `${q.dmg} to all near the mark` : q.wide ? `${q.dmg}, three lines abreast` : `${q.dmg}. Kick ${q.kick}.`
+  tipAt(`<h4 style="color:${HUE[(f || l).k]}">${k.name}</h4><div>${l ? `Here in ${l.turn - S.turn}` : does}</div><div style="opacity:.75">${k.wish}</div>`, x + V.s * .6, y - V.s * .9); tip.dataset.foe = 1
+}
+$('#pow').addEventListener('pointerover', (e) => { const el = e.target.closest('.p'); if (!el) return; const C = el.dataset.c ? T.CARDS[el.dataset.c] : T.ARTIFACTS[el.dataset.a], r = el.getBoundingClientRect(); tipAt(`<h4>${C.name}</h4><div>${C.text}</div>`, r.right + 10, r.top) })
+$('#pow').addEventListener('pointerleave', () => { tip.hidden = true })
+for (const k of ['draw', 'gone']) { const b = $('#' + k), show = () => { const n = {}; for (const c of S[k]) n[T.CARDS[T.cardId(c)].name] = (n[T.CARDS[T.cardId(c)].name] || 0) + 1; const r = b.getBoundingClientRect(); tipAt(`<h4>${k === 'draw' ? 'To draw' : 'Used'}</h4><div class="pile">${Object.entries(n).sort().map(([a, q]) => `<span>${a}</span><b>${q}</b>`).join('') || '<span>none</span>'}</div>`, r.left, r.top - 60 - 26 * Object.keys(n).length) }; b.onpointerenter = show; b.onpointerdown = show; b.onpointerleave = () => { tip.hidden = true } }
+
+// ---------- the corner menu, and the end ----------
+function newFight(o = {}) { opts = { ...opts, ...o }; S = T.start({ seed: opts.seed, fight: opts.fight, deck: T.DECKS[opts.deck] }); t0Health = S.me.hp; back = []; armed = null; nudge = null; drag = null; busy = false; line = []; fx = []; stale(); layout(); sync(); $('#done').hidden = true; tip.hidden = true; paintAll() }
+function menu() {
+  const p = $('#panel'), b = (on, k, v, s) => `<button data-k="${k}" data-v="${v}" class="${on ? 'on' : ''}">${s}</button>`
+  p.innerHTML = `<h4>Fight</h4><div class="row">${T.FIGHTS.map((f) => b(opts.fight === f.id, 'fight', f.id, f.name)).join('')}</div><h4>Deck</h4><div class="row">${Object.keys(T.DECKS).map((d) => b(opts.deck === d, 'deck', d, d[0].toUpperCase() + d.slice(1))).join('')}</div><h4>Seed ${opts.seed}</h4><div class="row">${b(0, 'new', 1, 'New seed')}${b(0, 'again', 1, 'Same again')}${b(!mute, 'mute', 1, 'Sound')}</div>`
+}
+$('#menu').onclick = () => { wake(); const p = $('#panel'); menu(); p.hidden = !p.hidden }
+$('#panel').onclick = (e) => { const el = e.target.closest('button'); if (!el) return; const { k, v } = el.dataset; if (k === 'mute') { mute = !mute; if (hum) hum.gain.value = mute ? 0 : .035 } else newFight(k === 'new' ? { seed: 1 + Math.floor(Math.random() * 9999) } : k === 'again' ? {} : { [k]: v }); menu(); if (k === 'new' || k === 'again') $('#panel').hidden = true }
+function finished() { const d = $('#done'); d.innerHTML = `<div class="box"><h1>${S.end === 'won' ? 'Won' : 'Lost'}</h1><p>${S.turn} turn${S.turn > 1 ? 's' : ''}, ${t0Health - S.me.hp} health lost</p><button data-n="1">${S.end === 'won' ? 'Another' : 'Again'}</button></div>`; setTimeout(() => { if (S.end) d.hidden = false }, 700); d.onclick = (e) => { if (e.target.closest('button')) newFight(S.end === 'won' ? { seed: opts.seed + 1 } : {}) } }
+
+// ---------- drawing ----------
+const label = (s, x, y, size, col, o = {}) => { g.font = `700 ${size}px "Barlow Condensed","Avenir Next Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif`; g.textAlign = o.left ? 'left' : 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = size * .24; g.strokeStyle = o.rim ?? '#0a2430'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y) }
+function strip(a, b, w, col, alpha, time, dir = 1) {                   // a lane, with chevrons running the way the shot goes
+  const [x0, y0] = px(a.x, a.y), [x1, y1] = px(b.x, b.y), L = Math.hypot(x1 - x0, y1 - y0); if (L < 2) return
+  const ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy * w * V.s / 2, ny = ux * w * V.s / 2 * TILT
+  g.globalAlpha = alpha; g.fillStyle = col; g.beginPath(); g.moveTo(x0 + nx, y0 + ny); g.lineTo(x1 + nx, y1 + ny); g.lineTo(x1 - nx, y1 - ny); g.lineTo(x0 - nx, y0 - ny); g.closePath(); g.fill()
+  g.globalAlpha = Math.min(1, alpha * 2.4); g.strokeStyle = col; g.lineWidth = V.s * .035; g.lineCap = 'round'; g.lineJoin = 'round'
+  const step = V.s * .5, off = ((time * V.s * .7) % step)
+  for (let q = off; q < L - V.s * .1; q += step) { const e = dir > 0 ? q : L - q, bx = -dir * ux * V.s * .12, by = -dir * uy * V.s * .12, cx = x0 + ux * e, cy = y0 + uy * e; g.beginPath(); g.moveTo(cx + bx + nx * .62, cy + by + ny * .62); g.lineTo(cx, cy); g.lineTo(cx + bx - nx * .62, cy + by - ny * .62); g.stroke() }
+  g.globalAlpha = 1
+}
+function lanes(Q, time, only) {
+  const meHit = new Set()
+  for (const f of Q.foes) {
+    if (f.spent) continue
+    const q = T.gunOf(f), col = HUE[f.k], hot = T.aimsAtMe(Q, f), dim = only != null && only !== f.i ? .35 : 1, al = (hot ? .34 : .13) * dim
+    if (hot) meHit.add(f.i)
+    if (q.how === 'lob') { hexDisc(f.a, col, hot ? .3 * dim : .15 * dim, time); const [x0, y0] = cpx(f.c), [x1, y1] = cpx(f.a); g.globalAlpha = .55 * dim; g.strokeStyle = col; g.lineWidth = V.s * .03; g.setLineDash([V.s * .08, V.s * .1]); g.lineDashOffset = -time * V.s * .4; g.beginPath(); g.moveTo(x0, y0 - V.s * .3); g.quadraticCurveTo((x0 + x1) / 2, Math.min(y0, y1) - V.s * 1.3, x1, y1); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; continue }
+    if (q.how === 'chase') { const r = T.chase(Q, f), pts = [f.c, ...r.path, ...(r.got ? [Q.me.c] : [])].map(cell); g.globalAlpha = r.got ? .9 : .5; g.strokeStyle = col; g.lineWidth = V.s * .07; g.lineCap = 'round'; g.setLineDash([V.s * .02, V.s * .16]); g.lineDashOffset = -time * V.s * .5; g.beginPath(); pts.forEach((p, i) => { const [x, y] = px(p.x, p.y); i ? g.lineTo(x, y) : g.moveTo(x, y) }); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; continue }
+    const h = T.pointsNow(Q, f)
+    for (const l of T.linesOf(f.c, h, q)) {
+      let c = l[0], n = l[2] ? 1 : 0, stop = null
+      const who = (t) => t < 0 || Q.rocks.includes(t) ? 'rock' : Q.me.c === t || Q.foes.some((z) => z.c === t) || Q.wr.some((z) => z.c === t) ? 'ship' : null
+      if (l[2] && who(c)) { stop = who(c); if (stop === 'rock') continue }
+      for (; !stop && n < q.reach; n++) { const t = T.NB[c * 6 + l[1]]; const w = who(t); if (w === 'rock') { stop = w; break } c = t; if (w) stop = w }
+      const A = cell(l[0]), D = DV[l[1]], a = l[2] ? { x: A.x - D[0] * .45, y: A.y - D[1] * .45 } : { x: A.x + D[0] * .3, y: A.y + D[1] * .3 }, B = cell(c), hitMe = c === Q.me.c
+      const b = { x: B.x + D[0] * (stop === 'ship' ? -.1 : .4), y: B.y + D[1] * (stop === 'ship' ? -.1 : .4) }
+      strip(a, b, q.how === 'charge' ? .62 : q.dmg > 12 ? .7 : .4, col, hitMe ? .5 * dim : stop === 'ship' ? .3 * dim : al * .8, time * (q.how === 'charge' ? 1.6 : 1), q.how === 'pull' ? -1 : 1)
+    }
+  }
+  return meHit
+}
+function hexDisc(c, col, al, time) { const list = [c]; for (let d = 0; d < 6; d++) { const t = T.NB[c * 6 + d]; if (t >= 0) list.push(t) } for (const t of list) { hexPath(g, ...cpx(t), .46); g.globalAlpha = al * (t === c ? 1.25 : .8); g.fillStyle = col; g.fill() } const [x, y] = cpx(c); g.globalAlpha = .9; g.strokeStyle = col; g.lineWidth = V.s * .035; const r = V.s * (.3 + .05 * Math.sin(time * 5)); g.beginPath(); g.ellipse(x, y, r, r * TILT, 0, 0, TAU); g.stroke(); for (let k = 0; k < 4; k++) { const a = k * TAU / 4; g.beginPath(); g.moveTo(x + Math.cos(a) * r * .6, y + Math.sin(a) * r * .6 * TILT); g.lineTo(x + Math.cos(a) * r * 1.4, y + Math.sin(a) * r * 1.4 * TILT); g.stroke() } g.globalAlpha = 1 }
+function arrow(a, b, col, w, al = 1) { const [x0, y0] = px(a.x, a.y), [x1, y1] = px(b.x, b.y), L = Math.hypot(x1 - x0, y1 - y0); if (L < 3) return; const ux = (x1 - x0) / L, uy = (y1 - y0) / L, h = w * 2.1; g.globalAlpha = al; g.fillStyle = col; g.strokeStyle = '#0a243088'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 - uy * w / 2, y0 + ux * w / 2); g.lineTo(x1 - ux * h - uy * w / 2, y1 - uy * h + ux * w / 2); g.lineTo(x1 - ux * h - uy * w * 1.25, y1 - uy * h + ux * w * 1.25); g.lineTo(x1, y1); g.lineTo(x1 - ux * h + uy * w * 1.25, y1 - uy * h - ux * w * 1.25); g.lineTo(x1 - ux * h + uy * w / 2, y1 - uy * h - ux * w / 2); g.lineTo(x0 + uy * w / 2, y0 - ux * w / 2); g.closePath(); g.stroke(); g.fill(); g.globalAlpha = 1 }
+function star(x, y, r, col) { g.fillStyle = col; g.beginPath(); for (let k = 0; k < 16; k++) { const a = k * TAU / 16 + .2, q = r * (k % 2 ? .52 : 1); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q * .9) } g.closePath(); g.fill() }
+const ghostCv = document.createElement('canvas'), gg = ghostCv.getContext('2d')
+function ghost(k, c, a, al, wreck) { const s = V.s, w = Math.ceil(s * 2.2 * DPR); if (ghostCv.width !== w) ghostCv.width = ghostCv.height = w; gg.setTransform(1, 0, 0, 1, 0, 0); gg.clearRect(0, 0, w, w); stack(gg, SHIPS[k], w / DPR / 2, w / DPR / 2, a, s, { wreck }); const [x, y] = cpx(c); g.globalAlpha = al; g.drawImage(ghostCv, x - w / DPR / 2, y - w / DPR / 2, w / DPR, w / DPR); g.globalAlpha = 1 }
+function plate(v, now, later, dead) {                                 // the health under a ship: now, and what is left of it
+  const [x, y] = px(v.x + v.jx, v.y + v.jy), s = V.s, w = s * (v.k === 'flag' ? .9 : .56), h = Math.max(5, s * .07), X = x - w / 2, Y = y + s * (phone ? .3 : .33)
+  g.fillStyle = '#081e29dd'; g.beginPath(); g.roundRect(X - 2, Y - 2, w + 4, h + 4, 4); g.fill()
+  g.fillStyle = '#fff07a'; g.beginPath(); g.roundRect(X, Y, w * now / v.m, h, 2); g.fill()
+  g.fillStyle = HUE[v.k]; g.beginPath(); g.roundRect(X, Y, w * Math.max(0, later) / v.m, h, 2); g.fill()
+  const size = Math.max(13, s * .19)
+  if (dead) label('✕', x, Y + h / 2, size * 1.5, '#fff07a'); else label(later < now ? (phone ? `→${later}` : `${now}→${later}`) : now, x, Y + h / 2 + 1, size, later < now ? '#fff07a' : '#fff')
+}
+let last = 0, showT = 0, step1 = 1 / 60, idleKey = null, awake = 0                 // nobody touching it and nothing playing: twenty pictures a second are enough
+for (const k of ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'resize']) addEventListener(k, () => { awake = performance.now() + 900 }, true)
+function frame(ms) {
+  requestAnimationFrame(frame)
+  if (line.length || fx.length || busy || shake) awake = performance.now() + 900
+  if (performance.now() > awake && ms - last < 48) return
+  const dt = Math.min(.12, (ms - last) / 1000 || 0); last = ms; step1 = dt; showT = ms / 1000
+  runLine(dt)
+  shake = Math.max(0, shake - dt * .5)
+  const sx = shake ? (Math.random() - .5) * shake * V.s : 0, sy = shake ? (Math.random() - .5) * shake * V.s : 0
+  g.setTransform(1, 0, 0, 1, 0, 0)
+  const wide = cv.width * 1.25, pan = (Math.sin(showT * .02) * .5 + .5) * (wide - cv.width); g.imageSmoothingEnabled = true; g.drawImage(sky, -pan, 0, wide, cv.height)
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.drawImage(still, sx, sy, W, H)
+  g.save(); V.ox += sx; V.oy += sy
+  draw()
+  V.ox -= sx; V.oy -= sy; g.restore()
+}
+function draw() {
+  const a = busy ? null : proposed(), p = busy || S.end ? null : look(a), key = p ? pvKey + (armed ?? '') : 'busy'
+  if (key !== idleKey) { idleKey = key; paintHud(); if (a) sound('aim') }
+  const Q = p ? p.S1 : null, me = ships.get(0)
+  // lanes as they would be
+  if (p) lanes(Q, showT, hoverFoe)
+  // where a nudge can take her
+  if (p && !a && S.nudge > 0 && !S.anchor && armed == null) for (let d = 0; d < 6; d++) if (find('n' + d)) { const [x, y] = cpx(S.me.c), k = nudge ? 1 : .5 + .15 * Math.sin(showT * 3), r = V.s * (.56 + (nudge ? .08 : 0)); const ux = Math.cos(ang(d)), uy = Math.sin(ang(d)) * TILT; g.globalAlpha = k; g.strokeStyle = '#35d6c8'; g.lineWidth = V.s * .05; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x + ux * r - uy * V.s * .1 - ux * V.s * .08, y + uy * r + ux * V.s * .08 - uy * V.s * .08); g.lineTo(x + ux * r, y + uy * r); g.lineTo(x + ux * r + uy * V.s * .1 - ux * V.s * .08, y + uy * r - ux * V.s * .08 - uy * V.s * .08); g.stroke(); g.globalAlpha = 1 }
+  // a gun in the hand, not yet pointed: every place it can throw you
+  const hc = armed != null ? S.hand[armed] : hoverCard != null ? S.hand[hoverCard] : null
+  if (p && !a && hc && needsAim(hc) && playable(hc)) fan(hc)
+  for (const l of S.later) { const [x, y] = cpx(l.c), n = l.turn - S.turn; ghost(l.k, l.c, Math.PI, .4 + .12 * Math.sin(showT * 3)); g.strokeStyle = HUE[l.k]; g.lineWidth = V.s * .035; g.setLineDash([V.s * .1, V.s * .08]); hexPath(g, x, y, .46); g.stroke(); g.setLineDash([]); label('in ' + n, x, y + V.s * .34, Math.max(12, V.s * .19), HUE[l.k]) }
+  if (a) aimLine(p, a)
+  // everything on the board, far to near
+  const list = [...ships.values()].map((v) => ({ y: v.y + v.jy, v })); for (const c of S.rocks) list.push({ y: cell(c).y, c }); list.sort((q, r) => q.y - r.y)
+  for (const { v } of list) if (v) { const [x, y] = px(v.x + v.jx, v.y + v.jy); shadow(g, SHIPS[v.k] || SHIPS.old, x, y, v.a, V.s * v.s) }
+  for (const { v, c } of list) {
+    if (c != null) { const [x, y] = cpx(c); rock(g, x, y, V.s, c); continue }
+    const [x, y] = px(v.x + v.jx, v.y + v.jy); v.flash = Math.max(0, v.flash - .08)
+    const bob = v.wreck ? .02 : .05 + .012 * Math.sin(showT * 1.6 + v.id * 2)
+    const an = v.id === 0 && a && a.d != null && a.kind === 'card' ? ang(a.d) : v.a
+    if (v.id === 0 && Math.abs(turnTo(v, an)) > .01) v.a += turnTo(v, an) * .3
+    const goes = p && a && (p.mine.segs.some((q) => q.i === v.id))
+    g.globalAlpha = goes ? .55 : 1; stack(g, SHIPS[v.k] || SHIPS.old, x, y, v.a, V.s * v.s, { flash: v.flash * .8, wreck: v.wreck, z: bob }); g.globalAlpha = 1
+    if (v.id === hoverFoe) { hexPath(g, x, y, .47); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke() }
+  }
+  if (p) results(p, a)
+  for (const v of ships.values()) if (v.id > 0 && !v.wreck) {
+    if (!p) { plate(v, v.hp, v.hp); continue }
+    const f = S.foes.find((q) => q.i === v.id); if (!f) continue
+    const f1 = Q.foes.find((q) => q.i === v.id), hx = p.theirs.hit.get(v.id), end = f1 ? (hx ? hx.hp : f1.hp) : 0
+    plate(v, f.hp, end, end <= 0)
+  }
+  effects()
+}
+function fan(c) {
+  for (let d = 0; d < 6; d++) { const act = find(c + '>' + d); if (!act) continue; const r = T.step(S, act), t = tally(r.events, S); if (T.CARDS[T.cardId(c)].gun) { const to = cell(r.state.me.c); if (r.state.me.c !== S.me.c) { arrow({ x: cell(S.me.c).x + DV[(r.state.me.h + 3) % 6][0] * .001, y: cell(S.me.c).y }, to, '#35d6c8', V.s * .05, .55); const [x, y] = px(to.x, to.y); g.globalAlpha = .8; g.fillStyle = '#35d6c8'; g.beginPath(); g.ellipse(x, y, V.s * .12, V.s * .12 * TILT, 0, 0, TAU); g.fill(); g.globalAlpha = 1 } } for (const [i, h] of t.hit) if (i > 0) { const f = S.foes.find((q) => q.i === i); if (f) { const [x, y] = cpx(f.c); label('-' + h.n, x, y - V.s * .42, V.s * .27, h.x > 1 ? '#fff07a' : '#fff') } } }
+}
+function aimLine(p, a) {
+  for (const e of p.ev) if (e.t === 'shot' && e.i === 0 && !e.blank) { const A = cell(e.c), D = DV[e.d], B = e.to >= 0 ? cell(e.to) : { x: A.x + D[0] * 9, y: A.y + D[1] * 9 }, [x0, y0] = px(A.x + D[0] * .5, A.y + D[1] * .5), [x1, y1] = px(B.x, B.y); g.strokeStyle = e.hit > 0 ? '#fff' : '#ffffff77'; g.lineWidth = V.s * (e.hit > 0 ? .06 : .035); g.lineCap = 'round'; g.setLineDash([V.s * .14, V.s * .12]); g.lineDashOffset = -showT * V.s * 1.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]) }
+}
+function results(p, a) {
+  const Q = p.S1, s = V.s, kind = (i) => i === 0 ? 'me' : S.foes.find((f) => f.i === i)?.k ?? Q.foes.find((f) => f.i === i)?.k ?? S.wr.find((w) => w.i === i)?.k ?? S.later.find((l) => l.i === i)?.k ?? 'scrap'
+  if (a) {
+    for (const q of p.mine.segs) arrow(cell(q.a), cell(q.b), q.i === 0 ? '#35d6c8' : HUE[kind(q.i)] ?? '#cfd5e4', s * (q.i === 0 ? .13 : .1), .85)
+    const moved = new Set(p.mine.segs.map((q) => q.i))
+    for (const i of moved) { if (i === 0) continue; const f = Q.foes.find((q) => q.i === i), w = Q.wr.find((q) => q.i === i); if (f) ghost(f.k, f.c, faceOf(f), .75); else if (w) ghost(SHIPS[w.k] ? w.k : 'old', w.c, 1, .6, 1) }
+    if (moved.has(0)) ghost('me', Q.me.c, ang(Q.me.h), .92)
+    for (const e of p.mine.crash) { const A = cell(e.c), [x, y] = px(A.x + DV[e.d][0] * .5, A.y + DV[e.d][1] * .5); star(x, y, s * (.17 + .05 * e.n), '#ffce3d'); star(x, y, s * (.09 + .03 * e.n), '#fff') }
+  }
+  // what the foes will do with the turn: where they push you, where they go next
+  const full = hoverEnd || hoverFoe != null
+  for (const q of p.theirs.segs) {
+    if (q.i === 0) arrow(cell(q.a), cell(q.b), '#ff7b87', s * .07, .8)
+    else if (full && (hoverFoe == null || hoverFoe === q.i) && !S.later.some((l) => l.i === q.i)) arrow(cell(q.a), cell(q.b), HUE[kind(q.i)] ?? '#cfd5e4', s * .045, q.sail ? .75 : .45)
+  }
+  for (const f of p.fc.foes) if (full && (hoverFoe == null || hoverFoe === f.id)) { const c = T.CELLS.findIndex((z) => z.x === f.x && Math.abs(z.y - f.y) < .01); const k = Q.foes.find((z) => z.i === f.id)?.k; if (k && c >= 0) ghost(k, c, ang(f.heading), .4) }
+  for (const e of p.fc.events) if (e.t === 'launch') { ghost(e.k, e.c, ang(e.d), .35 + .2 * Math.sin(showT * 4)); const [x, y] = cpx(e.c); g.globalAlpha = .7; g.strokeStyle = HUE[e.k]; g.lineWidth = s * .03; g.setLineDash([s * .08, s * .08]); hexPath(g, x, y, .4); g.stroke(); g.setLineDash([]); g.globalAlpha = 1 }
+  if (hoverEnd) p.theirs.crash.forEach((e) => { const A = cell(e.c), [x, y] = px(A.x + DV[e.d][0] * .5, A.y + DV[e.d][1] * .5); star(x, y, s * .15, '#ffce3dbb') })
+  // numbers: what I do to them (large), what they do to me (red)
+  for (const [i, h] of p.mine.hit) { const c = i === 0 ? Q.me.c : (S.foes.find((f) => f.i === i)?.c ?? p.mine.pos.get(i)); if (c == null || c < 0) continue; const [x, y] = cpx(c); label('-' + h.n, x, y - s * .5, s * (h.n > 9 ? .42 : .34), i === 0 ? '#ff7b87' : h.x > 1 ? '#fff07a' : '#fff'); if (h.x > 1) label('×' + h.x, x + s * .42, y - s * .62, s * .24, '#fff07a'); if (i && p.mine.dead.has(i)) { const [u, v] = cpx(S.foes.find((f) => f.i === i).c); g.strokeStyle = '#fff07a'; g.lineWidth = s * .06; g.lineCap = 'round'; for (const k of [-1, 1]) { g.beginPath(); g.moveTo(u - s * .24, v - k * s * .2); g.lineTo(u + s * .24, v + k * s * .2); g.stroke() } } }
+  const [mx, my] = cpx(Q.me.c), lost = Q.me.hp - p.fc.health, hm = p.theirs.hit.get(0)
+  if (hm) { if (lost > 0) label('-' + lost, mx, my + s * .47, s * .44, '#ff7b87', { rim: '#3d0a16' }); else label('0', mx, my + s * .47, s * .38, '#8fe9f2') }
+  for (const [i, h] of p.theirs.hit) if (i > 0) { const c = Q.foes.find((f) => f.i === i)?.c; if (c == null) continue; const [x, y] = cpx(c); if (hoverEnd) label('-' + h.n, x + s * .3, y - s * .34, s * .22, '#ffd7a0') }
+  if (Q.me.sh > 0) { g.globalAlpha = .55; g.strokeStyle = '#8fe9f2'; g.lineWidth = s * .05; g.beginPath(); g.ellipse(mx, my - s * .08, s * .56, s * .5, 0, 0, TAU); g.stroke(); g.globalAlpha = 1 }
+}
+function effects() {
+  const dt = step1
+  for (const f of fx) {
+    f.life -= dt; f.age = (f.age || 0) + dt; f.full ??= f.life + dt; const t = clamp(1 - f.life / f.full, 0, 1), s = V.s
+    if (f.k === 'bit') { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= .95; f.vy *= .95; const [x, y] = px(f.x, f.y); g.globalAlpha = 1 - t; g.fillStyle = f.col; g.fillRect(x - s * .03, y - s * .03 - s * .1, s * .06, s * .06) }
+    else if (f.k === 'puff') { const [x, y] = px(f.x, f.y); g.globalAlpha = .3 * (1 - t); g.fillStyle = f.col; g.beginPath(); g.ellipse(x, y, s * (f.r + t * .2), s * (f.r + t * .2) * TILT, 0, 0, TAU); g.fill() }
+    else if (f.k === 'ring') { const [x, y] = px(f.x, f.y); g.globalAlpha = 1 - t; g.strokeStyle = f.col; g.lineWidth = s * .12 * (1 - t) + 1; const r = s * f.r * ease(t); g.beginPath(); g.ellipse(x, y - s * .1, r, r * TILT, 0, 0, TAU); g.stroke() }
+    else if (f.k === 'star') { const [x, y] = px(f.x, f.y); g.globalAlpha = 1 - t; star(x, y - s * .1, s * f.r * (1 + t), '#fff3a8') }
+    else if (f.k === 'muzzle') { const [x, y] = px(f.x, f.y); g.globalAlpha = 1 - t; g.fillStyle = '#fff8d8'; g.save(); g.translate(x, y - s * .18); g.scale(1, TILT); g.rotate(ang(f.d)); g.beginPath(); g.ellipse(s * .15 * t, 0, s * (.28 + t * .2), s * .16 * (1 - t * .4), 0, 0, TAU); g.fill(); g.restore() }
+    else if (f.k === 'ball') { const q = clamp(f.age / f.dur, 0, 1), [x0, y0] = px(f.x + (f.X - f.x) * Math.max(0, q - .35), f.y + (f.Y - f.y) * Math.max(0, q - .35)), [x, y] = px(f.x + (f.X - f.x) * q, f.y + (f.Y - f.y) * q); g.strokeStyle = f.col; g.lineCap = 'round'; g.lineWidth = s * (f.big ? .2 : .11); g.beginPath(); g.moveTo(x0, y0 - s * .16); g.lineTo(x, y - s * .16); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = s * (f.big ? .1 : .05); g.stroke() }
+    else if (f.k === 'hook') { const q = clamp(f.age / f.dur, 0, 1), [x0, y0] = px(f.x, f.y), [x, y] = px(f.x + (f.X - f.x) * q, f.y + (f.Y - f.y) * q); g.strokeStyle = '#e8f2f4'; g.lineWidth = s * .04; g.beginPath(); g.moveTo(x0, y0 - s * .16); g.lineTo(x, y - s * .16); g.stroke(); g.fillStyle = f.col; g.beginPath(); g.arc(x, y - s * .16, s * .08, 0, TAU); g.fill() }
+    else if (f.k === 'shell') { const q = clamp(f.age / f.dur, 0, 1), [x, y] = px(f.x + (f.X - f.x) * q, f.y + (f.Y - f.y) * q), up = Math.sin(q * Math.PI) * s * 1.6; g.fillStyle = '#0005'; g.beginPath(); g.ellipse(x, y, s * .12, s * .08, 0, 0, TAU); g.fill(); g.fillStyle = f.col; g.beginPath(); g.arc(x, y - up, s * .13, 0, TAU); g.fill() }
+    else if (f.k === 'num') { const [x, y] = px(f.x, f.y); g.globalAlpha = t < .6 ? 1 : 1 - (t - .6) / .4; const q = Math.min(1, f.age * 9); label(f.txt, x, y - s * (.45 + ease(t) * .4 + (f.up || 0) * .4), s * (f.big ? .46 : .32) * (1.5 - .5 * q), f.col); if (f.x2) label('×' + f.x2, x + s * .5, y - s * (.6 + ease(t) * .4 + (f.up || 0) * .4), s * .26, '#fff07a') }
+    g.globalAlpha = 1
+  }
+  fx = fx.filter((f) => f.life > 0)
+}
+sky = clouds(560, 300, 4)
+addEventListener('resize', () => { layout(); paintHand() })
+newFight()
+requestAnimationFrame(frame)
+
+</script></body></html>

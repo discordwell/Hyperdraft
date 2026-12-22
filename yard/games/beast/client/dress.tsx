@@ -56,9 +56,10 @@ export type Dress = {
   /**
    * The video's timeline along the top of the hand's band, the part played in his pink as far as the room is caged
    * (`share`, 0 to 1), the part loaded ahead of it as far as the open cage holds (`held`: the things run into it whose
-   * door is not shut yet), in `parts` chapters. A picture with no words that takes no pointer.
+   * door is not shut yet), in `parts` chapters, the last `coming` of them dark: things still to come in. A picture with
+   * no words that takes no pointer.
    */
-  timeline?(share: number, width: number, held?: number, parts?: number): ReactNode;
+  timeline?(share: number, width: number, held?: number, parts?: number, coming?: number): ReactNode;
   /** His channel's mark in the picture's corner, as a video wears its maker's: a picture `size` wide, no pointer. */
   mark?(size: number): ReactNode;
   /** The picture darkened toward its foot, as a player's is, drawn over the stage's foot `width` wide: dress, no pointer. */
@@ -486,14 +487,16 @@ export function DiscFace(props: { readonly size: number; readonly mark: "play" |
  * Regressions (the lookers, T7 r2, r3 and r6, 2026-12-11 and 12): "I read 'a game with a site's counters', not 'a
  * video'"; round 2's 5 px line read as one more counter; the fight still read as "a thin bar and one line".
  */
-export function Timeline(props: { readonly share: number; readonly width: number; readonly held?: number; readonly parts?: number }) {
+export function Timeline(props: { readonly share: number; readonly width: number; readonly held?: number; readonly parts?: number; readonly coming?: number }) {
   const share = Math.min(1, Math.max(0, props.share));
   const ahead = Math.min(1 - share, Math.max(0, props.held ?? 0));
   const played = Math.round(props.width * share);
   const loaded = Math.round(props.width * ahead);
   const parts = Math.max(1, Math.min(CHAPTERS_MOST, Math.round(props.parts ?? 1)));
+  const dark = Math.round((props.width * Math.min(props.coming ?? 0, parts)) / parts);
   return (
     <span {...{ [ATTR.dress]: "item" }} data-timeline={share.toFixed(2)} data-timeline-held={ahead.toFixed(2)} data-chapters={parts} aria-hidden="true" style={{ position: "absolute", left: 0, top: -TIMELINE_H / 2, width: props.width, height: TIMELINE_H, pointerEvents: "none", display: "block", background: INKS.steelRing, borderTop: `1px solid ${INKS.line}`, borderBottom: `1px solid ${INKS.line}`, boxSizing: "border-box" }}>
+      {dark > 0 && <span data-chapters-coming={props.coming} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: dark, background: INKS.line }} />}
       <span style={{ position: "absolute", left: played, top: 0, bottom: 0, width: loaded, background: INKS.chalkLight }} />
       <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: played, background: INKS.chalk }} />
       {Array.from({ length: parts - 1 }, (_, i) => (
@@ -562,7 +565,7 @@ export const DRESS: Dress = {
   // Act 1's closing.
   middle: (o, act = o.run.act) => <Chapter act={act} place={placeOf(act, gameAt(o))} />,
   captions,
-  timeline: (share, width, held, parts) => <Timeline share={share} width={width} {...(held === undefined ? {} : { held })} {...(parts === undefined ? {} : { parts })} />,
+  timeline: (share, width, held, parts, coming) => <Timeline share={share} width={width} {...(held === undefined ? {} : { held })} {...(parts === undefined ? {} : { parts })} {...(coming === undefined ? {} : { coming })} />,
   mark: (size) => <ChannelMark size={size} />,
   foot: (width) => <PlayerFoot width={width} />,
 };

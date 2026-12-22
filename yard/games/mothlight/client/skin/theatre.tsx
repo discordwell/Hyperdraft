@@ -8,6 +8,7 @@ import type { StageCue, StageProbe, StageProps } from "../../../../packages/shel
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { StandardStage } from "../../../../packages/shell/src/stage/Stage.tsx";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
+import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { makeFray, say } from "./fray.ts";
 import type { Mood } from "./light.ts";
@@ -15,8 +16,8 @@ import { CATCHES, beaconAt, eclipseOf } from "./light.ts";
 import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
 
-/** How long a shown page waits for graphics the browser took away, and the most one frame of the wait counts, in ms. */
-const AWAY_MS = 4000, FRAME_MS = 100;
+/** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
+const UNIT = 0.92, MIDDLE = 0.53;
 
 /** A number that moves to where it is sent and rests there. */
 class Drift {
@@ -114,7 +115,11 @@ export function Crossing(props: StageProps) {
     const surface = canvas.current;
     if (failed || surface === null) return;
     const { clock, replay, table } = latest.current;
-    const driver = new StageDriver(clock, replay, { poses: table.poses, looks: table.looks, pictured: () => true });
+    const driver = new StageDriver(clock, replay, {
+      poses: table.poses, looks: table.looks, pictured: () => true,
+      plays: (who, name) => show.plays(who, name),
+      drawn: (who) => { const { low, high } = show.body(who); return { unit: UNIT, foot: MIDDLE + low * UNIT, tall: (high - low) * UNIT }; },
+    });
     const director = driver.director;
     director.enters = true;
     const moodNow = (): Mood => ({ ...PLAIN, ...latest.current.scene.mood });
@@ -123,7 +128,7 @@ export function Crossing(props: StageProps) {
     try { show = makeShow(surface, moodNow().act, moodNow().beacons); }
     catch (error) { console.warn("Using illustrated stage", error); fail(true); return; }
     const pace = makePace();
-    let active = true, presented = "", renders = 0, previous = -100, drew = false;
+    let active = true, presented = "", renders = 0, previous = -100, drew = false, seen = clock.now();
     let facts: StageProbe;
 
     function draw() {
@@ -133,32 +138,38 @@ export function Crossing(props: StageProps) {
       director.level = reduced ? "light" : level;
       director.prune(stamp);
       show.size(now.scale, now.form ?? "desk", pace.share());
-      const stands: Stand[] = [];
       let feet = h * 0.65;
-      const figures = [...director.rigs.values()].map((rig) => {
+      const cast = [...director.rigs.values()].map((rig) => {
         if (Number.isNaN(rig.born)) rig.born = stamp;
         feet = rig.feetY;
         const pose = director.sampleOf(rig, stamp, { now: stamp, reduced, idles: idle, level, scale: w / 1440 });
         const rise = (pose.body?.rise ?? 0) * rig.height;
-        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp)) / (rig.height * 0.62) + (pose.pose === "attack" ? 0.45 : pose.pose === "play" ? 0.32 : 0));
+        // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it.
+        const move = director.actAt(rig, stamp), act = move && show.plays(rig.who, move.name) ? move : null;
+        const lean = act !== null ? 0 : pose.pose === "attack" ? 0.45 : pose.pose === "play" ? 0.32 : 0;
+        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp)) / (rig.height * 0.62) + lean);
         // A foe struck keeps its own colours under the blow's light: its body's flash is only a part of it.
         const flash = rig.side === 1 ? 0.7 : 0.1;
         let hit = pose.flash ? flash : 0;
         for (const fx of director.fx) if (!reduced && fx.who === rig.who && fx.kind === "impact" && stamp >= fx.t0) hit = Math.max(hit, (flash * (fx.t1 - stamp)) / (fx.t1 - fx.t0));
-        const size = rig.height * 0.92, down = rig.kind === "down";
-        stands.push({
-          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: pose.alpha,
+        const size = rig.height * UNIT, down = rig.kind === "down";
+        const stand: Stand = {
+          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: pose.alpha, act, away: director.awayAt(rig, stamp),
           x: (pose.x - w / 2 + director.punchAt(stamp)) * unit,
-          y: (h / 2 - pose.y + rig.height * 0.53 + rise - director.punchDownAt(stamp)) * unit - (down ? size * unit * 0.24 : 0),
+          y: (h / 2 - pose.y + rig.height * MIDDLE + rise - director.punchDownAt(stamp)) * unit - (down ? size * unit * 0.24 : 0),
           sx: pose.sx, sy: pose.sy * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45,
-        });
-        return {
-          id: rig.who, pose: pose.pose, x: pose.x, y: pose.y, skew: pose.skew, rotation: pose.rotation, rise, flash: pose.flash, alpha: pose.alpha,
-          box: { x: pose.x - size * 0.5, y: pose.y - size, w: size, h: size },
         };
+        return { rig, pose, rise, size, act, stand };
       });
       const ground = (h / 2 - feet) * unit - 0.09;
-      show.draw(stands, ground, weather.lights(stamp, time), (pen, spots, sky) => fray.draw(stamp, pen, spots, sky));
+      show.draw(cast.map((c) => c.stand), ground, weather.lights(stamp, time), (pen, spots, sky) => fray.draw(stamp, pen, spots, sky));
+      const figures = cast.map(({ rig, pose, rise, size, act }) => {
+        const [across, up] = show.stands(rig.who), x = pose.x + across * size, y = pose.y - up * size;
+        return {
+          id: rig.who, pose: pose.pose, x, y, skew: pose.skew, rotation: pose.rotation, rise, flash: pose.flash, alpha: pose.alpha,
+          box: { x: x - size * 0.5, y: y - size, w: size, h: size }, ...(act === null ? {} : { act: { name: act.name, at: act.at } }),
+        };
+      });
       facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp), renders: ++renders };
       const ids = director.present(stamp);
       if (presented !== ids.join("|")) { presented = ids.join("|"); now.onPresent(ids); }
@@ -172,13 +183,13 @@ export function Crossing(props: StageProps) {
       if (held) { director.snap(); fray.clear(); }
       draw();
     };
-    // A phone takes the page's graphics away while another app is in front, and gives them back as the page returns; the
-    // painted stage takes over only where they stay away (cinema/stage.tsx tells of the loss that taught this).
-    let away = -1, seen = clock.now();
-    const lost = () => { away = 0; };
-    const back = () => { away = -1; draw(); };
-    surface.addEventListener("webglcontextlost", lost);
-    surface.addEventListener("webglcontextrestored", back);
+    // Outside React's own calls a throw reaches no boundary: the painted stage takes this one's place from here.
+    const drawn = () => {
+      if (!active) return;
+      try { draw(); }
+      catch (error) { active = false; console.warn("Using illustrated stage", error); fail(true); }
+    };
+    const graphics = graphicsOf(surface, clock, drawn);
     replay.setReach((who, target) => director.reachMs(who, target));
     replay.setGoing((who, how, kill) => director.goingMs(who, how, kill));
     replay.setPlaced(() => director.placed(driver.time.now()));
@@ -188,31 +199,28 @@ export function Crossing(props: StageProps) {
       if (cue.snap) fray.clear();
       else fray.cue(cue.beats, t, dur, still);
       driver.onCue(cue);
-      draw();
+      drawn();
     });
     update.current();
     latest.current.onApi({ ready: async () => {}, probe: () => facts, draw });
     clock.loop(() => {
       if (!active) return false;
-      // Frames shown without the graphics, and not the time the page stood behind another app.
-      const now = clock.now();
-      if (away >= 0 && (away += Math.min(now - seen, FRAME_MS)) > AWAY_MS) { fail(true); return false; }
-      if (away < 0 && !latest.current.frozen) pace.seen(now - seen, drew);
+      if (graphics.gone()) { fail(true); return false; }
+      const now = clock.now(), after = drew;
+      if (!latest.current.frozen) pace.seen(now - seen, drew);
       seen = now;
-      const drawn = drew;
       drew = false;
       const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp);
-      if (moving || (!latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32 && !(pace.unsure() && drawn))) {
-        draw();
+      if (moving || (!latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32 && !(pace.unsure() && after))) {
+        drawn();
         previous = now;
         drew = true;
       }
-      return true;
+      return active;
     });
     return () => {
       active = false;
-      surface.removeEventListener("webglcontextlost", lost);
-      surface.removeEventListener("webglcontextrestored", back);
+      graphics.stop();
       unsubscribe();
       replay.setReach(null);
       replay.setGoing(null);
@@ -247,7 +255,7 @@ export function Harbour({ still }: { still: boolean }) {
     const draw = (ms: number) => {
       show.size(fit.current.scale, fit.current.form);
       const time = still ? 0 : ms / 1000;
-      show.draw([{ id: "hero", art: "hero", x: show.half() * 0.5, y: -0.05, size: 2.5, sx: -1, sy: 1, turn: 0.02 * Math.sin(time * 0.6), attack: 0, hit: 0, alpha: 1 }], -1.5, weather.lights(1e6, time), () => {});
+      show.draw([{ id: "hero", art: "hero", x: show.half() * 0.5, y: -0.05, size: 2.5, sx: -1, sy: 1, turn: 0.02 * Math.sin(time * 0.6), attack: 0, hit: 0, alpha: 1, act: null, away: 0 }], -1.5, weather.lights(1e6, time), () => {});
     };
     const tick = (ms: number) => {
       if (ms - previous >= 32) { draw(ms); previous = ms; }

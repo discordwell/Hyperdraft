@@ -9,12 +9,13 @@ import type { CardFaceView, FenceView, Observation } from "../../../packages/cor
 import { onMap } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import type { ActionKey, Legal, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import { EndingParts } from "../../../packages/shell/src/app/Ending.tsx";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
-import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -294,15 +295,13 @@ function Study(props: Dressed) {
   );
 }
 
+/** What beat him, his wins in a row, one control for the next run and the way to the title: the shell's parts (app/Ending.tsx). */
 function Ending(props: Dressed) {
   const o = pageObs(props.model);
   const won = o?.screen.view === "over" && o.screen.result === "won";
   return (
     <Body region="ending" window={windowOf(props)}>
-      <h1 style={{ fontSize: "var(--fs-title)" }}>{won ? "WON" : "LOST"}</h1>
-      <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })}>
-        TITLE
-      </TipButton>
+      <EndingParts title={won ? "WON" : "LOST"} />
     </Body>
   );
 }

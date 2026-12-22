@@ -17,13 +17,19 @@ import { courseOf, dataFn, rowView } from "./data.ts";
 import { lightsLit } from "./ops/counts.ts";
 import { watchingWork } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
+import type { Count } from "../types.ts";
 
 /**
  * One fire the Work would make: its block (from 0, or -1 for a thing beside the course, which fires as the Work starts:
  * T4 round 4, Temper), the card's uid, the tier it fires at, and which fire of the card it is this
- * Work (from 1). An edge's tier holds Temper's lift (promise 30).
+ * Work (from 1). An edge's tier holds Temper's lift (promise 30). With `after` it is no fire more: it is what that fire
+ * does after this Work (2026-12-22; work.ts, "After this Work"), in its own place in the order, so the hits it deals are
+ * its own and the page lights the card's block again as it comes.
  */
-export type Fire = { readonly at: number; readonly uid: number; readonly tier: number; readonly times: number };
+export type Fire = { readonly at: number; readonly uid: number; readonly tier: number; readonly times: number; readonly after?: true };
+
+/** The course's events that begin the entries of `Preview.fires`, one each, in order: what a replay counts to know which is on. */
+export const startsFire = (ev: string): boolean => ev === "fired" || ev === "acted";
 
 /**
  * One hit the Work deals a foe: the card (or thing standing) that made it, the foe, what core's hit was for, and the fire
@@ -42,9 +48,12 @@ export type Struck = Pick<Dealt, "amount" | "fire" | "foe">;
  * The seam's ore one fire of the Work digs (ops/dig.ts `take`: the seam's `dug`), by the card that fired and the fire's
  * index in the preview's fires. A fire that digs none has no entry. A4 r2 fixer (2026-12-19; LN446, LN457): the face's
  * chip sized the dig by a rule of its own, and said a Pick dug under Keld's Stamp, the Auger too soft, and the ore before
- * Dowsing, Hammer and Gad or Follow the Vein changed it.
+ * a Claim Cairn, Hammer and Gad or Follow the Vein changed it.
  */
 export type Dug = { readonly card: number; readonly fire: number; readonly n: number };
+
+/** What a card read of each count it reads. */
+export type Counted = Readonly<Partial<Record<Count, number>>>;
 
 /**
  * The turn's end of a row, as the step makes it, on a copy: its fires in order, every hit dealt to a foe in order with
@@ -61,6 +70,10 @@ export type Preview = {
    * Lamp Niche's lit walls left the foes drawn dark through the Work, and a dark foe's mark said nothing of the light.
    */
   readonly lit: readonly number[];
+  /** The Guard each fire of the Work gives Wren, by the fire's index, where it gives any (2026-12-22). */
+  readonly guards: readonly { readonly card: number; readonly fire: number; readonly n: number }[];
+  /** What each card's last fire read of each count, by its uid (2026-12-22): Burst the Vein's ore after this Work, Night Eyes' foes in the dark. */
+  readonly counts: Readonly<Record<number, Counted>>;
   readonly events: readonly EventBlock[];
   readonly after: GameState;
 };
@@ -95,6 +108,8 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   const dug: Dug[] = [];
   let mark = c.dug;
   const lit: number[] = [];
+  const guards: { card: number; fire: number; n: number }[] = [];
+  const counts: Record<number, Partial<Record<Count, number>>> = {};
   const data = dataFn(es.game);
   const settle = (): void => {
     const fire = fires.length - 1;
@@ -108,6 +123,10 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
         settle();
         fires.push({ at, uid, tier, times });
       },
+      acts: (at, uid, tier, times) => {
+        settle();
+        fires.push({ at, uid, tier, times, after: true });
+      },
       hitting: (card, foe, deal) => {
         const fire = fires.length - 1;
         striking = { card, foe, fire: fire >= 0 && fires[fire]!.uid === card ? fire : -1 };
@@ -117,6 +136,14 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
           striking = null;
         }
       },
+      guarded: (n) => {
+        const fire = fires.length - 1;
+        const last = guards.at(-1);
+        if (fire < 0 || n <= 0) return;
+        if (last?.fire === fire) last.n += n;
+        else guards.push({ card: fires[fire]!.uid, fire, n });
+      },
+      counts: (card, count, n) => void ((counts[card] ??= {})[count] = n),
     },
     () => {
       seen.open("endTurn", "Forecast of the Work");
@@ -125,7 +152,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
     },
   );
   settle();
-  return { fires, dealt, dug, lit, events: seen.take(), after: es.state };
+  return { fires, dealt, dug, lit, guards, counts, events: seen.take(), after: es.state };
 }
 
 /**
@@ -144,13 +171,13 @@ export function preview(game: Game, state: GameState, payload: string): Preview 
  * drawn from public information, only for a row `problem` takes, and drops the copy after, so the turn's end runs on it.
  * A thing beside the course fires from no block, and the contract's fire has a place from 0 (`mechanic.forecast`), so
  * the member leaves those fires out: the edges' tiers still hold Temper's lift, and `forecast` below keeps them for the
- * page's marks beside the course. Ask A1-forecast-bounds (to the harness) asks the contract for a fire from no place;
+ * page's marks beside the course. What a card does after this Work is no fire, and is left out too. Ask A1-forecast-bounds (to the harness) asks the contract for a fire from no place;
  * with it, these fires join the member.
  */
 export function fires(es: EncSim, payload: string): PayloadFire[] | null {
   const seen = watched(es, payload, false);
   if (seen === null) return null;
-  return seen.fires.flatMap((f) => (f.at < 0 ? [] : [{ at: f.at, card: f.uid as CardUid, tier: f.tier, times: f.times }]));
+  return seen.fires.flatMap((f) => (f.at < 0 || f.after === true ? [] : [{ at: f.at, card: f.uid as CardUid, tier: f.tier, times: f.times }]));
 }
 
 /**

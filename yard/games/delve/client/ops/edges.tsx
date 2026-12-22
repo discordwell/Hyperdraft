@@ -11,13 +11,19 @@ const NEXT = "→";
 /** Every block to the right, as ops/counts.tsx draws it. */
 const RIGHT = "→→";
 
-export const EDGES_LINES: Lines<"liftEdges" | "tierKeep" | "timesPer" | "twiceIf"> = {
+/** What a honed card does at each fire, as its own face and Hone's say it (2026-12-22): a tier more, for the fight. One group, as table.tsx `held` holds a part. */
+export const honedLine = (n: number): string => `${g("act")}${g("tier")}+${n}\u00a0${g("fight")}`;
+
+export const EDGES_LINES: Lines<"liftEdges" | "tierKeep" | "edgesKeep" | "timesPer" | "asEdge"> = {
   // The Anvil: every edge to its right fires `n` tiers higher while it stands.
   liftEdges: (op) => `${g("tier")}+${op.n}${g("edge")} ${RIGHT}`,
-  // Hone, Keld's Mark, Keld's Heirloom: tiers kept for the fight, for the next card, the edges to the right, or itself.
-  tierKeep: (op) => `${g("tier")}+${op.n}${op.edges === true ? g("edge") : ""} ${op.at === "self" ? "" : op.at === "next" ? `${NEXT} ` : `${RIGHT} `}${g("fight")}`,
+  // Hone and Keld's Heirloom: tiers at each fire, kept for the fight, for the next card or itself (2026-12-22).
+  tierKeep: (op) => `${op.at === "self" ? "" : `${NEXT} `}${honedLine(op.n)}`,
+  // Keld's Mark: every edge fires higher for the fight. That an edge to its right earns it is in its words: with it here
+  // too, the line took a third row and the card its picture (2026-12-22, seen on the page).
+  edgesKeep: (op) => `${g("tier")}+${op.n}${g("edge")} ${g("fight")}`,
   // Edge on Edge: the next edge fires once more for each edge laid; laid, the forecast's count.
   timesPer: (_op, _tier, _t, counted) => (counted === undefined ? `${g("twice")}+1×${g("edge")} ${NEXT}` : `${g("twice")}+${counted} ${NEXT}`),
-  // Draw the Edge: the next card fires twice if it is an edge.
-  twiceIf: () => `${g("twice")} ${NEXT}${g("edge")}`,
+  // Draw the Edge: the next card is an edge, counts as as many more, and gains as many tiers.
+  asEdge: (op) => `${NEXT} ${g("edge")}+${op.n} ${g("tier")}+${op.n}`,
 };
