@@ -1,7 +1,7 @@
 // What stops an enemy's move, at the end of his row (core engine/answer.ts; docs/yard/four-dollars/fights.md, part 8):
 // a dashed slot, the spend tray's own look, holding the symbol a card must show; a card dragged there, or raised and
 // then the slot pressed, answers him, and he does nothing this turn. A price is a coin and its number, and a press
-// pays it. The slot takes only the card that answers: beside it, on his row, his figure or his plate, a card plays.
+// pays it; where he takes your dearest card in its place, the card goes in the same slot. The slot takes only the card that answers: beside it, on his row, his figure or his plate, a card plays.
 
 import { answerThing } from "@yard/core";
 import { useSyncExternalStore } from "react";
@@ -22,29 +22,26 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
   const a = answerFor(m, uid);
   const who = m.enemyName(uid);
   const what = a === null ? "" : answerThing(a, {});
+  const afford = a !== null && a.symbol === null && a.afford;
   const words =
     a === null
       ? { title: "", line: "" }
       : a.symbol === null
-        ? { title: `${what} stops this`, line: `${a.open ? "Press to pay." : `You have not got ${what}.`} ${who} does nothing this turn.` }
-        : { title: `Spend ${what} here to stop this`, line: `It uses one of your spends, and the case gets nothing from it. ${who} does nothing this turn.` };
+        ? { title: `${what} stops this${a.cards.length > 0 ? ", or your dearest card" : ""}`, line: `${afford ? "Press to pay." : `You have not got ${what}.`}${a.cards.length > 0 ? " Or drag him the dearest card in your hand: he keeps it for good, and it uses no spend." : ""} ${who} does nothing this turn.` }
+        : a.does !== undefined
+          ? { title: `${a.does.name}: spend ${what} here`, line: a.does.says }
+          : { title: `Spend ${what} here to stop this`, line: `It uses one of your spends, and the case gets nothing from it. ${who} does nothing this turn.` };
   const tip = useTip({ page: "t:stop-move", ...words }, { reduced: props.reduced, acts: true });
   if (a === null) return null;
   const card = dragging?.uid ?? snap.selected;
   const takes = card !== null && answerTakes(m, uid, card);
   const hot = dragging !== null && dragging.zone === "answer" && dragging.target === uid;
-  /** What a press sends now: his price, or the raised card that answers him. */
-  const sends = a.symbol === null ? (a.open ? answerKey(uid, null) : null) : snap.selected !== null && answerTakes(m, uid, snap.selected) ? answerKey(uid, snap.selected) : null;
+  /** What a press sends now: the raised card that answers him, or his price. */
+  const sends = snap.selected !== null && answerTakes(m, uid, snap.selected) ? answerKey(uid, snap.selected) : afford ? answerKey(uid, null) : null;
   const press = () => {
-    if (sends !== null) {
-      store.press(sends);
-      return;
-    }
-    if (a.symbol === null) {
-      store.setStatus(`${who} wants ${what}. You have not got it.`);
-      return;
-    }
-    store.setStatus(a.open ? `Pick a card with ${what}, then press here.` : a.cards.length === 0 ? `No card in your hand has ${what}.` : "You have no spend left this turn.");
+    if (sends !== null) store.press(sends);
+    else if (a.symbol === null) store.setStatus(`${who} wants ${what}. You have not got it.`);
+    else store.setStatus(a.open ? `Pick a card with ${what}, then press here.` : a.cards.length === 0 ? `No card in your hand has ${what}.` : "You have no spend left this turn.");
   };
   return (
     <button
@@ -81,7 +78,13 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
       }}
     >
       <Sym name={a.symbol ?? "coin"} size={26 * u} />
-      {a.gold !== null && <span style={{ fontFamily: "var(--font-display)", fontSize: 28 * u, lineHeight: 1 }}>{a.gold}</span>}
+      {a.gold !== null && <span style={{ fontFamily: "var(--font-display)", fontSize: 28 * u, lineHeight: 1, opacity: afford ? 1 : 0.5 }}>{a.gold}</span>}
+      {a.gold !== null && a.cards.length > 0 && (
+        <>
+          <span aria-hidden="true" style={{ width: 2 * u, height: 28 * u, background: "currentColor", opacity: 0.5, transform: "rotate(14deg)", margin: `0 ${3 * u}px` }} />
+          <Sym name="remove" size={26 * u} />
+        </>
+      )}
     </button>
   );
 }

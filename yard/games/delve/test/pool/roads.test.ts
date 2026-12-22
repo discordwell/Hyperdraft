@@ -95,14 +95,15 @@ describe("P-roads: both arms of each switch, and what each rule does beside its 
     expect(c.built.find((b) => b.uid === 2)?.at).toBe(1);
   });
 
-  it("cap 5: two Folds add their steps to every wall's mend and both ring; under foldCopies largest one counts and the other is silent; promise 28", () => {
-    // Two Folds on blocks 1 and 2 and three drystone walls standing: each Fold's step is rise(3 - 1) = 3, times its M.
-    const standing = { built: [built(1, fold, 0, { health: 10 }), built(2, fold, 1, { health: 10 }), built(3, wall, 2, { health: 10 }), built(4, wall, 3, { health: 10 }), built(5, wall, 4, { health: 10 })], len: 5 };
-    const add = workOnce([], { cards: [fold, wall], course: standing, foes: [{ hp: 9999 }] });
-    const largest = workOnce([], { cards: [fold, wall], course: standing, foes: [{ hp: 9999 }], t: { foldCopies: "largest" } });
-    const mends = (r: typeof add) => eventsOf(r.f.calls, "mended");
-    expect(mends(add)).toEqual(new Array(5).fill(M() + 2 * 3 * M()));
-    expect(mends(largest)).toEqual(new Array(5).fill(M() + 3 * M()));
+  it("cap 5: what two Folds give a wall adds up and both ring; under foldCopies largest one counts and the other is silent; promise 28", () => {
+    // Two Folds on blocks 1 and 2 and three drystone walls standing: each Fold gives rise(3) = 6 times its M to the
+    // wall a card is laid next to.
+    const standing = { built: [built(1, fold, 0, { health: 10 }), built(2, fold, 1, { health: 10 }), built(3, wall, 2, { health: 10 }), built(4, wall, 3, { health: 10 }), built(5, wall, 4, { health: 10 })], len: 6 };
+    const add = workOnce([laid(9, edge, 5)], { cards: [fold, wall], course: standing, foes: [{ hp: 9999 }] });
+    const largest = workOnce([laid(9, edge, 5)], { cards: [fold, wall], course: standing, foes: [{ hp: 9999 }], t: { foldCopies: "largest" } });
+    const hits = (r: typeof add) => callsOf(r.f.calls, "hit").filter((h) => h.card === 5).map((h) => h.amount);
+    expect(hits(add)).toEqual([2 * 6 * M()]);
+    expect(hits(largest)).toEqual([6 * M()]);
     expect([eventsOf(add.f.calls, "rang").length, eventsOf(largest.f.calls, "rang").length]).toEqual([2, 1]);
   });
 

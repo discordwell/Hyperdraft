@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 import { noir, noirCity, noirStory } from "@yard/content-noir";
-import { buildCatalog } from "../../src/shared/assets/catalog.ts";
+import { buildCatalog, ownPainting } from "../../src/shared/assets/catalog.ts";
+import { BODIES } from "../../src/assets/arrived.gen.ts";
 import { initAssets, resolveAsset } from "../../src/shared/assets/resolve.ts";
 import { hashId } from "../../src/shared/assets/draw/seed.ts";
 import { personBustSvg, personFigureSvg } from "../../src/assets/busts.ts";
@@ -76,12 +77,8 @@ describe("content names no character the catalog lacks", () => {
     expect(onlyPosed).toEqual(expect.arrayContaining(["ashworth", "chairman"]));
     for (const p of Object.keys(content.people)) expect([...FIGURES, ...VOICES, ...Object.keys(DRAWN_AS_ENEMY), ...Object.keys(WEARS), ...PAINTED_IN, ...onlyPosed] as string[], `content names the person "${p}"`).toContain(p);
     for (const f of ALT_FIGURES) expect(keys.has(`person/${f}`), f).toBe(true);
-    // Drawn as the enemy, unless he has a painting and a body of his own by now.
-    for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) {
-      const own = rows.find((r) => r.key === `person/${p}`)!;
-      if (own.parent !== null) expect(own.parent, p).toBe(`char/${enemy}/idle`);
-      else expect(own.file, p).toBe(rows.find((r) => r.key === `own/${p}`)?.file);
-    }
+    // In the enemy's until he has a body made from his own painting.
+    for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) expect(rows.find((r) => r.key === `person/${p}`)?.parent, p).toBe(BODIES.includes(ownPainting(p) ?? "") ? null : `char/${enemy}/idle`);
     for (const p of FIGURES) {
       expect(content.people[p as keyof typeof content.people], p).toBeDefined();
       expect(keys.has(`person/${p}`), p).toBe(true);

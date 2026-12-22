@@ -517,7 +517,7 @@ export const terms: GameTerms = {
     row({
       id: "floor",
       name: "Floor",
-      forms: ["Floor", "bad hands?"],
+      forms: ["Floor", "bad hands?", "none fits", "doesn't fit"],
       short: `Spend ${floor.minSpent} or more cards that can put nothing on the case and you get ${wilds(floor.wilds)} anyway.`,
       page: ["It is there for a bad hand. The End turn button tells you when it will happen.", "If your spend limit is 1, spending 1 card is enough.", "If any symbol you spent goes on a step, or is saved for the next steps, you don't get it.", "Cards you played with Both count as spent."],
     }),

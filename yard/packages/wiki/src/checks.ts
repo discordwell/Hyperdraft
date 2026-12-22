@@ -134,12 +134,14 @@ function swapsTo(b: Behaviour): Map<ActionId, ActionId[]> {
 }
 
 export function claimResults(model: Model, tracks: Tracks): ClaimResults {
-  const check = (b: Behaviour, ts: readonly Track[]) => b.claims.map((c) => checkClaim(c, ts, swapsTo(b), swapsTo({ ...b, swapsBack: b.caseSwaps ?? [] })));
+  // A second move (content ActionDef.second) stands in the first one's place once you do what he minds.
+  const check = (b: Behaviour, ts: readonly Track[], own?: PatternDef) =>
+    b.claims.map((c) => checkClaim(c, ts, swapsTo(b), swapsTo({ ...b, swapsBack: [...(b.caseSwaps ?? []), ...(own?.actions ?? []).flatMap((a): [ActionId, ActionId][] => (a.second === undefined ? [] : [[a.second.to, a.id]]))] }), b.setByFight));
   return {
-    enemies: new Map(model.enemies.map((e) => [e.def.id, check(e.behaviour, tracks.enemies.get(e.def.id) ?? [])] as const)),
+    enemies: new Map(model.enemies.map((e) => [e.def.id, check(e.behaviour, tracks.enemies.get(e.def.id) ?? [], e.def.pattern)] as const)),
     unsaid: new Map(
       model.enemies.flatMap((e) => {
-        const n = e.behaviour.claims.some((c) => c.kind === "put") ? 0 : (tracks.enemies.get(e.def.id) ?? []).reduce((sum, t) => sum + (t.ruled?.size ?? 0), 0);
+        const n = e.def.pattern.ruled === true || e.behaviour.claims.some((c) => c.kind === "put") ? 0 : (tracks.enemies.get(e.def.id) ?? []).reduce((sum, t) => sum + (t.ruled?.size ?? 0), 0);
         return n === 0 ? [] : [[e.def.id, n] as const];
       }),
     ),
@@ -310,7 +312,7 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
     for (const line of lines) if (!text.includes(line)) details.push(`${e.name}: its page does not print its own line “${line}”`);
     if (lines.every((line) => e.pattern.actions.some((a) => line.startsWith(`${a.name}: `)))) details.push(`${e.name}: its page lists its moves and says nothing of when it makes them`);
   }
-  for (const [from, as] of Object.entries(model.comesBack?.as ?? {})) {
+  for (const [from, as] of Object.entries(model.comesBack ?? {})) {
     for (const id of new Set(as)) {
       const facts = model.enemies.find((x) => x.def.id === id);
       const who = model.enemies.find((x) => x.def.id === from)?.def.name ?? from;
@@ -336,7 +338,7 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
 
 /** A card face's behaviour as data: what it does, not what it costs, shows or is called. */
 function effectKey(def: CardDef, upgraded: boolean): string {
-  if (def.type === "junk") return JSON.stringify({ junk: def.leaves });
+  if (def.type === "junk") return JSON.stringify({ junk: def.leaves, lastBossAsks: def.lastBossAsks, says: def.says });
   const face = upgraded ? def.upgraded : def.base;
   const passives = "passives" in face ? face.passives : null;
   return JSON.stringify({ type: def.type, keywords: [...face.keywords].sort(), effect: face.effect, spent: face.spent ?? [], passives });

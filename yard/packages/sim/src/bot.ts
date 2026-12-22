@@ -5,9 +5,10 @@
 // dead content.
 
 import type { CardId, CardUid, CaseId, Difficulty, EventBlock, FindDef, FlagId, Game, GameEvent, GameState, RunState, LegalAction, LogEntry, RelicId } from "@yard/core";
-import { capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, newRun, observe, payloadsOf, projectView, SCHEMA, seed, startEncounter, statusTableOf, step } from "@yard/core";
+import { capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, mechSitsOut, newRun, observe, payloadsOf, projectView, SCHEMA, seed, startEncounter, statusTableOf, step } from "@yard/core";
 import type { Coverage } from "./coverage.ts";
 import { recordStart, recordStep } from "./coverage.ts";
+import { listsMoves } from "./moves.ts";
 import type { EventLog } from "@yard/core";
 
 // ---------------------------------------------------------------------------
@@ -53,7 +54,7 @@ export function randomPolicy(r: Rand, legal: readonly LegalAction[]): LegalActio
  */
 export type Policy = (r: Rand, legal: readonly LegalAction[], state: GameState, game: Game) => LegalAction;
 
-/** Plays in one turn past which the greedy policy ends the turn. */
+/** Plays and acts in one turn past which the greedy policy ends the turn. */
 export const GREEDY_PLAY_CAP = 12;
 
 export const greedyPolicy: Policy = (r, legal, state, game) => {
@@ -68,7 +69,8 @@ export const greedyPolicy: Policy = (r, legal, state, game) => {
     // A drink from Drunk 2 or more is billed next turn (rules 165-172), so the simple bots drink only up to the free line or just past it.
     const sober = (l: LegalAction) =>
       l.action.t !== "play" || screen.enc.player.drunk < 2 || !faceOf(game, state.run, l.action.card)?.effect.some((op) => op.op === "drink");
-    const plays = screen.enc.turnState.played < GREEDY_PLAY_CAP && screen.enc.piles.hand.length > 2 ? of("play").filter(sober) : [];
+    const done = screen.enc.turnState.played + (screen.enc.turnState.acts ?? 0);
+    const plays = done < GREEDY_PLAY_CAP && screen.enc.piles.hand.length > 2 ? of("play").filter(sober) : [];
     if (plays.length > 0) {
       // The weakest a play can aim at: a game that keeps a foe at 0 (core atZero) lets nothing aim at it.
       const aimable = new Set(plays.flatMap((l) => (l.action.t === "play" && l.action.target !== null ? [l.action.target] : [])));
@@ -76,6 +78,9 @@ export const greedyPolicy: Policy = (r, legal, state, game) => {
       const aimed = plays.filter((l) => l.action.t === "play" && weakest !== undefined && l.action.target === weakest.uid);
       return any(aimed.length > 0 ? aimed : plays);
     }
+    // A module's acts once the cards are played, each as good as another to a player that weighs nothing.
+    const acts = done < GREEDY_PLAY_CAP && listsMoves(game) ? of("mech") : [];
+    if (acts.length > 0) return any(acts);
     const ends = of("endTurn");
     // The end of the turn that commits the most cards (the first game's spend: the most spent).
     const size = (l: LegalAction) => (l.action.t === "endTurn" ? payloadsOf(game).cards(l.action.payload).length : 0);
@@ -204,8 +209,8 @@ export function flat(entries: readonly LogEntry[]): GameEvent[] {
 
 export class InvariantError extends Error {}
 
-function census(state: GameState): string | null {
-  const deck = Object.values(state.run.deck).map((c) => c.uid);
+/** Every card of the deck in one zone of the fight and no card in two, but for those that sit it out (mechanic.ts `sitsOut`). Whoever owes you one is a card on the rack for the fight, and none of the deck (core engine/favors.ts). */
+function census(game: Game, state: GameState): string | null {
   if (state.screen.screen !== "encounter") return null;
   const { piles, pending } = state.screen.enc;
   const placed: CardUid[] = [
@@ -220,7 +225,9 @@ function census(state: GameState): string | null {
     ...(state.screen.enc.taken ?? []).map((t) => t.card),
     ...(pending?.choice.choice === "scryPlace" ? pending.choice.revealed : []),
   ];
-  const a = [...deck].sort((x, y) => x - y).join(",");
+  const home = mechSitsOut(game, state.run);
+  const deck = Object.values(state.run.deck).filter((c) => c.lifetime !== "favor").map((c) => c.uid).filter((uid) => !home.has(uid) || placed.includes(uid));
+  const a = deck.sort((x, y) => x - y).join(",");
   const b = [...placed].sort((x, y) => x - y).join(",");
   return a === b ? null : `card census: deck [${a}] zones [${b}]`;
 }
@@ -355,7 +362,7 @@ export function tier0Step(game: Game, state: GameState, chosen: LegalAction, dee
     if (held === false) throw new InvariantError(`Incoming showed ${shown.incoming.total}, but the enemy turn did otherwise after ${chosen.key}`);
     forecastChecked = held === true;
   }
-  const lost = census(next);
+  const lost = census(game, next);
   if (lost !== null) throw new InvariantError(lost);
   if (deep) {
     const folded = JSON.stringify(foldEvents(projectView(state), result.events, statusTableOf(game)));
@@ -405,6 +412,8 @@ export type EncounterSetup = {
   readonly kit?: readonly FindDef[];
   /** Who owes the player one as it starts. */
   readonly favors?: RunState["favors"];
+  /** How many ordinary cases the run has closed with its fists. */
+  readonly byFists?: number;
   /** The act it is played in, whose Hard applies (from Act 2 a case's largest step asks one more). Absent: Act 1. */
   readonly act?: RunState["act"];
 };
@@ -453,6 +462,7 @@ export function encounterState(game: Game, setup: EncounterSetup, runSeed: numbe
   });
   if (setup.act !== undefined) run.act = setup.act;
   if (setup.favors !== undefined) run.favors = setup.favors;
+  if (setup.byFists !== undefined) run.byFists = setup.byFists;
   if (setup.kit !== undefined) run.kit = setup.kit.map((f) => ({ ...f, from: "carried" as const, elite: false }));
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const street = caseDef(game.content, setup.caseId).street ? { act: run.act, day: 2 } : null;

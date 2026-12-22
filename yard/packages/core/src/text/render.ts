@@ -2,8 +2,9 @@
 // from the operation's own `text` function (rules.ts OpModule), so text cannot
 // disagree with behaviour. Unit: operations and text (U2).
 //
-// Card text order: "Both." and "Pocket." first, then the effect's sentences,
-// then "Spent: <clauses>." (V18), then Habit passives, then "Exhaust." last. Consecutive applyStatus operations
+// Card text order: "Pocket." first, then the effect's sentences, then "Has
+// Both." and "Spent: <clauses>." (V18), then Habit passives, then "Exhaust."
+// last. Consecutive applyStatus operations
 // on one target join into one sentence ("Apply 2 Shaken and 2 Exposed to all
 // enemies."). An `if` on `paired` with an else renders "<else>. Paired: <then>
 // instead."; without else, "Paired: <then>."; a then-branch repeating the
@@ -25,7 +26,7 @@ import type { ApplyStatusOp, Condition, Effect, EconomyField, Op, OpKind, Passiv
 import type { TextCtx } from "../rules.ts";
 import { countedOnAll, doubles, statusGroupText } from "../ops/applyStatus.ts";
 import { attackNow, hitWordsText, shownAttack } from "../ops/attack.ts";
-import { andList, capitalize, comparePhrase, equalPhrase, plural, quantity, sentence, shownAmount, gameStatusName, voiceOf, withVoice } from "./grammar.ts";
+import { andList, capitalize, comparePhrase, equalPhrase, plural, quantity, saysEqual, sentence, shownAmount, gameStatusName, times, voiceOf, withVoice } from "./grammar.ts";
 import type { StatusKey } from "../statuses.ts";
 import type { Sym } from "../symbols.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
@@ -56,9 +57,9 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
   }
   const face = upgraded ? def.upgraded : def.base;
   const parts: string[] = [];
-  if (face.keywords.includes("both")) parts.push("Both.");
   if (face.keywords.includes("pocket")) parts.push("Pocket.");
   parts.push(body === undefined ? effectText(tc, face.effect, face) : body.join(" "));
+  if (face.keywords.includes("both")) parts.push("Has Both.");
   if (face.spent !== undefined && face.spent.length > 0) parts.push(`Spent: ${clauses(withVoice(tc, "you"), face.spent)}.`);
   if (face.held !== undefined) parts.push(face.held.length === 0 ? "Gone when your turn ends." : `Still in your hand when your turn ends: ${clauses(withVoice(noAttack(tc), "you"), face.held)}.`);
   if (def.type === "habit") parts.push(passivesText(tc, (upgraded ? def.upgraded : def.base).passives));
@@ -311,7 +312,7 @@ function groups(effect: Effect): Group[] {
   effect.forEach((op, at) => {
     const last = out[out.length - 1];
     if (op.op === "applyStatus") {
-      const apart = (o: ApplyStatusOp) => doubles(o) || countedOnAll(o);
+      const apart = (o: ApplyStatusOp) => doubles(o) || countedOnAll(o) || typeof o.stacks !== "number";
       if (last?.kind === "statuses" && sameJson(last.ops[0]!.target, op.target) && !apart(op) && !apart(last.ops[0]!)) {
         out[out.length - 1] = { ...last, ops: [...last.ops, op] };
       } else {
@@ -332,21 +333,38 @@ function ifSentence(tc: TextCtx, op: Extract<Op, { op: "if" }>, prev: Op | null)
   const then = clauses(tc, op.then);
   if (op.cond.cond === "paired") {
     if (op.else.length === 0) {
-      const repeats = op.then.length === 1 && prev !== null && sameJson(op.then[0], prev);
-      return repeats ? `Paired: ${then} again.` : `Paired: ${then}.`;
+      return `Paired: ${more(tc, op.then, prev) ?? then}.`;
     }
     return `${effectText(tc, op.else, null)} Paired: ${then} instead.`;
   }
   const cond = conditionText(tc, op.cond);
-  // After a condition on the target, the clause names it once more as "its" (the doubled pool's review, 2026-12-20: "If
-  // the target has 3 or more Shaken, change an enemy's intent to Hesitate" named one enemy two ways).
-  const lead = `${capitalize(cond)}, ${cond.includes(THE_TARGET) ? then.replace(AN_ENEMYS_INTENT, "its intent") : then}.`;
+  const extra = op.else.length === 0 ? more(tc, op.then, prev) : null;
+  // After a condition on the target, the clause calls it "it" (the doubled pool's review, 2026-12-20: "If the target
+  // has 3 or more Shaken, make an enemy Hesitate" named one enemy two ways).
+  const lead = `${capitalize(cond)}, ${extra ?? (cond.includes(THE_TARGET) ? then.replace(MAKE_AN_ENEMY, "make it") : then)}.`;
   return op.else.length === 0 ? lead : `${lead} Otherwise, ${clauses(tc, op.else)}.`;
 }
 
 const THE_TARGET = "the target";
 /** changeIntent's clause on the chosen enemy (ops/changeIntent.ts). */
-const AN_ENEMYS_INTENT = "an enemy's intent";
+const MAKE_AN_ENEMY = "make an enemy";
+
+/**
+ * What an `if` adds to the operation right before it, said as more of the same: the same hit "again" or "twice more",
+ * and "gain 2 more energy" after "Gain 2 energy". "Deal 8 damage. If ..., deal 8 damage" left it open whether the
+ * second took the first's place. Null when the two are not one thing.
+ */
+function more(tc: TextCtx, then: Effect, prev: Op | null): string | null {
+  const op = then[0];
+  if (op === undefined || prev === null || op.op !== prev.op) return null;
+  const rest = then.length === 1 ? "" : ` and ${clauses(tc, then.slice(1))}`;
+  if (op.op === "damage" && prev.op === "damage") {
+    if (prev.times !== 1 || !sameJson({ ...op, times: 1 }, prev) || typeof op.times !== "number") return null;
+    return `${opText(tc, { ...op, times: 1 })} ${op.times === 1 ? "again" : `${times(op.times)} more`}${rest}`;
+  }
+  const n = op.op === "block" ? op.amount : op.op === "draw" || op.op === "gainEnergy" || op.op === "gainGrit" ? op.n : null;
+  return typeof n === "number" ? `${opText(tc, op).replace(` ${n} `, ` ${n} more `)}${rest}` : null;
+}
 
 /** Operations named by a bolded keyword of the rules; their clause keeps its capital. */
 const KEYWORD_OPS: readonly OpKind[] = ["fill", "drink", "rewriteStep", "advance", "exhaustFromHand"];
@@ -382,7 +400,12 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
       return `At the start of each ${encounterWord(words)}, ${cond}${body}.`;
     case "turnStart":
       if (words.encounter !== undefined && trigger.when?.cond === "turnIs") return `At the start of ${trigger.when.turn === 1 ? `each ${words.encounter}` : `turn ${trigger.when.turn}`}, ${body}.`;
-      return `At the start of your turn, ${cond}${body}.`;
+      // It gives the turn's first card Both, and nothing is played before it.
+      if (cond === "" && only?.op === "giveBoth") return "The first card you play each turn has Both.";
+      // Turn-start effects run once the hand is drawn (rule 13), and one that reads the hand says so.
+      const does = body.replace("the next card you play this turn", "the first card you play");
+      if (readsHand(trigger)) return `Each turn, after you draw your hand, ${`${cond}${does}`.replaceAll("in your hand", "in it").replaceAll("your hand", "it")}.`;
+      return `At the start of your turn, ${cond}${does}.`;
     case "cardDrawn":
       if (cond === "" && only?.op === "setPaired") return sentence(body);
       return `Whenever you draw a card, ${cond}${body}.`;
@@ -392,9 +415,9 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
       const status = trigger.status === undefined ? "a status" : gameStatusName(tc.game, trigger.status);
       if (trigger.by === "enemy") return `Whenever an enemy applies ${status} to ${trigger.to === "enemy" ? "an enemy" : "you"}, ${cond}${body}.`;
       // Form F4 of the doubled pool: every card says it gains Grit, so the trigger on your Grit says so too.
-      if (trigger.to === "player" && trigger.status !== undefined && trigger.status === hitBonusStatus(statusTableOf(tc.game))) return `Whenever you gain ${status}, ${cond}${body}.`;
+      if (trigger.to === "player" && trigger.status !== undefined && trigger.status === hitBonusStatus(statusTableOf(tc.game))) return `Each time you gain any ${status}, ${cond}${body}.`;
       return trigger.to === "enemy"
-        ? `Whenever you apply ${status} to an enemy, ${cond}${body}.`
+        ? `Each time you apply ${trigger.status === undefined ? status : `any ${status}`} to an enemy, ${cond}${body}.`
         : `Whenever ${status} is applied to you, ${cond}${body}.`;
     }
     case "anyStepFilled":
@@ -408,7 +431,7 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
     case "hunch":
       return `Whenever you get a Hunch, ${cond}${body}.`;
     case "floor":
-      return `Whenever the Floor gives you a wild, ${cond}${body}.`;
+      return `Whenever you spend ${(tc.game.content.tuning.floor ?? FLOOR).minSpent} or more cards and none fits, ${cond}${body}.`;
     case "drinkPlayed":
       return `Whenever you play a Drink card, ${cond}${body}.`;
     case "pairedPlayed":
@@ -430,6 +453,15 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
     case "mech":
       return `When ${trigger.ev}, ${cond}${body}.`;
   }
+}
+
+/** Rule 29's numbers where the content gives none. */
+const FLOOR = { minSpent: 2, wilds: 1 };
+
+/** Whether a trigger counts the cards in your hand, in its condition or its amounts. */
+function readsHand(trigger: Trigger): boolean {
+  const said = JSON.stringify([trigger.when, trigger.effect]);
+  return said.includes('"count":"pairedInHand"') || said.includes('"in":"hand"');
 }
 
 export function staticText(tc: TextCtx, mod: StaticMod): string {
@@ -457,9 +489,9 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
       return mod.n > 5 ? "Hunch never happens." : `Hunch needs ${mod.n} different symbols, not ${tuning.hunch.threshold}.`;
     case "floorRule": {
       const parts: string[] = [];
-      const floor = tuning.floor ?? { minSpent: 2, wilds: 1 };
-      if (mod.minSpent !== undefined) parts.push(`The Floor needs only ${plural(mod.minSpent, "spent card", "spent cards")}.`);
-      if (mod.wilds !== undefined) parts.push(`The Floor gives you ${plural(mod.wilds, "wild", "wilds")}, not ${floor.wilds}, if you spent ${floor.minSpent} or more cards.`);
+      const floor = tuning.floor ?? FLOOR;
+      if (mod.minSpent !== undefined) parts.push(`Spend just ${mod.minSpent === 1 ? "1 card that doesn't fit" : `${mod.minSpent} cards and none fits`}, and you get ${plural(floor.wilds, "wild", "wilds")} anyway.`);
+      if (mod.wilds !== undefined) parts.push(`When you spend ${floor.minSpent} or more cards and none fits, you get ${plural(mod.wilds, "wild", "wilds")}, not ${floor.wilds}.`);
       return parts.join(" ");
     }
     case "endOfTurnKeep":
@@ -484,6 +516,12 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
       return `Whenever you play a Drink card, scry ${mod.n}.`;
     case "statusesStay":
       return mod.side === undefined ? "Statuses do not drop." : "Statuses on enemies do not drop.";
+    case "arrivals":
+      return mod.first === "never" ? "Nobody new comes in." : `The first to come in come ${mod.first.later === 1 ? "a turn" : `${mod.first.later} turns`} later.`;
+    case "staysDown":
+      return "Whoever goes down stays down.";
+    case "symbolTwice":
+      return `Each ${mod.symbol} on your cards counts twice.`;
     // A module words its own standing rules and triggers (Mechanic.cardText, relicText).
     case "mech":
       return "";
@@ -535,6 +573,8 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
       return `Fights pay no ${moneyWord(w)}.`;
     case "anyStop":
       return "On the map, you can go to any stop on the next row.";
+    case "goldTimes":
+      return `Fights pay ${mod.set ?? 1 + delta} times the ${moneyWord(w)}.`;
     case "leadLifespan":
       return `Leads stay open ${plural(Math.abs(delta), "day", "days")} ${delta < 0 ? "shorter" : "longer"}.`;
     case "offDutyPerAct":
@@ -547,9 +587,13 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
   }
 }
 
-/** A relic's words: the pack's own, else its module's from its data (Mechanic.relicText), else its passives'. */
-export function relicText(tc: TextCtx, def: RelicDef): string {
-  return def.says ?? moduleRelicText(tc.game, def) ?? passivesText(tc, def.passives);
+/**
+ * A relic's words: the pack's own, else its module's from its data (Mechanic.relicText), else its passives'. In the pack's
+ * own words `{next}` is the fights it is still good for (`RelicDef.fights`): "your next case", "your next 2 cases".
+ */
+export function relicText(tc: TextCtx, def: RelicDef, left = def.fights ?? 1): string {
+  const fight = encounterWord(wordsOf(tc.game));
+  return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`) ?? moduleRelicText(tc.game, def) ?? passivesText(tc, def.passives);
 }
 
 /** An intent as shown: "Bite 2", "Size Up: gains 1 Grit", a Scene's "1 Sewer Rat arrives". With tc.combat, numbers include statuses (rule 47). */

@@ -19,6 +19,9 @@ const A_NIGHTS_SLEEP = 20;
 const GUESTS = 3;
 /** Everything Augie has gathered that a policeman would look at twice, the Ball's exhibits and the pay book. */
 const EXHIBITS = [...BALL_EXHIBITS, PAY_BOOK] as const;
+/** What he must be told, and how much of it he has already heard about: some of it always wants saying, or the case would close as it opens. */
+const TOLD = 14;
+const HEARD = 9;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
@@ -40,9 +43,9 @@ export const strandAtMyDoor: Fight = {
     scene: { name: "The Landing on Cable Street", pattern: cycle([], [action("up_the_stairs", "Out of the Mirror", [summon(GUEST, 1, GUESTS)])]), at: { x: 0.76, lift: 0.4 } },
     beats: [
       together(
-        step("tell_him", "Tell him", [symbols(14, "lips", "book"), defeat(STRAND)], {
+        step("tell_him", "Tell him", [symbols(TOLD, "lips", "book"), defeat(STRAND)], {
           at: 0.34, pose: "lips",
-          startFrom: [{ flags: EXHIBITS, amount: 1, cap: EXHIBITS.length }],
+          startFrom: [{ flags: EXHIBITS, amount: 1, cap: HEARD }],
           onFill: [{ op: "if", cond: { cond: "compare", of: { count: "enemiesNamed", enemy: STRAND }, atLeast: 1 }, then: [owes(LT_STRAND)], else: [setFlag(STRAND_DOWN)] }],
         }),
       ),

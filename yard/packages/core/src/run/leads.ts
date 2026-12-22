@@ -14,7 +14,7 @@ import { startEncounter } from "../engine/encounter.ts";
 import { favorDef } from "../engine/favors.ts";
 import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
 import type { OfferSlot } from "./economy.ts";
-import { economyValue, goldBounds, goldMid, goldText, offerSlots } from "./economy.ts";
+import { economyValue, goldMid, goldText, offerSlots, wayGold } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
 import { OPENINGS, dealtAct, midpointsOf } from "./deal.ts";
@@ -281,8 +281,8 @@ export function flagReaders(game: Game, run: RunState, flag: FlagId, day: number
   const content = game.content;
   const lastDay = content.economy.daysPerAct;
   const late = actDef(game, run).lateCase;
-  // A midpoint the run was not dealt never comes, in this act or a later one.
-  const never = new Set(content.acts.flatMap((a) => midpointsOf(a).filter((l) => l !== dealtAct(a, run).midpoint)).flatMap((l) => routeCases(leadDef(content, l))));
+  // A midpoint or an opening the run was not dealt never comes, in this act or a later one.
+  const never = new Set(content.acts.flatMap((a) => { const of = dealtAct(a, run); return [...midpointsOf(a), ...(a.opensOn ?? [])].filter((l) => l !== of.midpoint && of.opensOn?.includes(l) !== true); }).flatMap((l) => routeCases(leadDef(content, l))));
   // This act's cases a lead can still reach (a board day), or its late case on its own day or before.
   const ahead = (c: CaseDef): boolean => (day <= lastFreeDay(game, run) || (c.id === late && day < lastDay)) && caseIsPlayable(game, run, c.id);
   const out: CaseDef[] = Object.values(content.cases).filter((c) => c.tier !== "boss" && !never.has(c.id) && (c.act > run.act || (c.act === run.act && ahead(c))) && caseReads(game, c).has(flag));
@@ -438,9 +438,14 @@ function drawLead(game: Game, run: RunState, draw: (pool: readonly LeadDef[]) =>
   const last = run.deal?.last ?? [];
   const unmet = last.length === 0 ? [] : pool.filter((l) => !routeCases(l).some((c) => last.includes(c) || onBoard.has(c)));
   const from = unmet.length > 0 ? unmet : pool;
+  // A case two leads tell of is as likely as any other: one of the two is in this run's draw, and the other after it.
+  const once = from.filter((l) => {
+    const same = from.filter((o) => String(routeCases(o)) === String(routeCases(l)));
+    return same[run.seed % same.length] === l;
+  });
   // The board shows no two of a kind while another lead is left (run/jobs.ts).
-  const ownKind = from.filter((l) => hasOwnKind(game, run, l.id) && !routeCases(l).some((c) => onBoard.has(c)));
-  const drawn = draw(ownKind.length > 0 ? ownKind : from) ?? null;
+  const ownKind = once.filter((l) => hasOwnKind(game, run, l.id) && !routeCases(l).some((c) => onBoard.has(c)));
+  const drawn = draw(ownKind.length > 0 ? ownKind : once) ?? null;
   if (drawn !== null && !routeCases(drawn).some((c) => onBoard.has(c))) return drawn;
   // A street lead whose case can no longer be played is not drawn either: the board would list it with no way to follow
   // it (delve T5 r6 F6: a street lead to Act 3's cold open, already won, on day 2 or 3 of every run). Every street case
@@ -720,15 +725,15 @@ const goldPay = (g: GoldRange): Pick<LeadPay, "gold" | "goldRange"> => ({ gold: 
 /** Every pay a case can end in: one, by its tier, or one for each of its own ways (content `CaseDef.pays`), in their order. */
 export function rewardsOf(game: Game, run: RunState, kase: PaidCase, soured: boolean, stop?: StopPay): LeadPay[] {
   const pay = rewardOf(game, run, kase, soured, stop);
-  return kase.pays === undefined ? [pay] : kase.pays.map((w) => payOfWay(game, pay, w, kase.pays!.length > 1));
+  return kase.pays === undefined ? [pay] : kase.pays.map((w) => payOfWay(game, run, pay, w, kase.pays!.length > 1));
 }
 
 /** One way's pay over what its case would pay by its tier; named by how it is come by where there is more than one. */
-function payOfWay(game: Game, pay: LeadPay, w: PayWay, named: boolean): LeadPay {
+function payOfWay(game: Game, run: Pick<RunState, "byFists">, pay: LeadPay, w: PayWay, named: boolean): LeadPay {
   const picks = (w.gives ?? []).reduce((n, g) => n + (g.grant === "more" && g.of === "picks" ? g.n : 0), 1);
   const gives = (w.gives ?? []).filter((g) => g.grant !== "more").map((g) => grantText(game.content, g));
   return {
-    ...withoutGold(pay), ...goldPay(goldBounds(w.gold)), card: pay.card && w.card, relic: pay.relic || w.relic === true,
+    ...withoutGold(pay), ...goldPay(wayGold(run, w)), card: pay.card && w.card, relic: pay.relic || w.relic === true,
     ...(w.owes === undefined ? {} : { owes: favorDef(game.content, w.owes).name }), ...(named ? { says: w.says } : {}),
     ...(picks > 1 && pay.card && w.card ? { picks } : {}), ...(gives.length > 0 ? { gives } : {}), ...(w.upFront === true ? { upFront: true as const } : {}),
   };
@@ -792,7 +797,7 @@ export function jobPayText(game: Game, id: JobId, act: number): string | null {
   const def = jobDef(game, id);
   const ways = def.pays?.[act - 1];
   if (ways === undefined) return null;
-  const text = ways.map((w) => `${ways.length > 1 ? `${w.says}: ` : ""}${payText(game, payOfWay(game, { gold: 0, card: true, relic: false, takes: [] }, w, ways.length > 1))}`).join("; ");
+  const text = ways.map((w) => `${ways.length > 1 ? `${w.says}: ` : ""}${payText(game, payOfWay(game, {}, { gold: 0, card: true, relic: false, takes: [] }, w, ways.length > 1))}`).join("; ");
   const kinds = (def.inKind ?? []).map((g) => grantText(game.content, g));
   return kinds.length === 0 ? text : `${text}, and one of these: ${kinds.join(", ")}`;
 }

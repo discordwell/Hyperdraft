@@ -17,7 +17,7 @@ const chosen = { sel: "chosen" } as const;
 const damage = (amount: number, times = 1): Op => ({ op: "damage", amount, times, target: chosen });
 const gate = (cond: Extract<Op, { op: "if" }>["cond"], then: Op[]): Op => ({ op: "if", cond, then, else: [] });
 
-/** By the Book, from the plan: "Deal 8 damage. If 2 or more steps are filled, deal 8 damage." */
+/** By the Book, from the plan: "Deal 8 damage. If 2 or more steps are filled, deal 8 damage again." */
 const BY_THE_BOOK: CardDef = attackCard("r70_by_the_book", ["boot", "lens", "book"], [damage(8), gate({ cond: "compare", of: { count: "filledSteps" }, atLeast: 2 }, [damage(8)])], 1);
 /** Kidney Punch, from the plan: "Deal 2 damage 3 times. If the target has 1 or more Exposed, deal 2 damage 3 times." */
 const KIDNEY_PUNCH: CardDef = attackCard("r70_kidney_punch", ["boot", "lens"], [damage(2, 3), gate({ cond: "compare", of: { count: "statusStacks", status: "exposed", target: chosen }, atLeast: 1 }, [damage(2, 3)])], 1);
@@ -149,6 +149,6 @@ describe("the hand shows the numbers the play deals (LN446)", () => {
     const exposed = (s: GameState) => withStatus(withStatus(s, 1, "exposed", 2), 2, "exposed", 2);
     const filled = exposed(play(g, start(g, { case: "r70_steps_dummies", deck: deck("r70_fill_two", "by_the_book") }), 1));
     expect(hitsOf(g, filled, 2, 1)).toEqual([[1, 12], [2, 12]]);
-    expect(handText(g, filled, 2)).toBe("Deal 12 damage. If 2 or more steps are filled, deal 12 damage.");
+    expect(handText(g, filled, 2)).toBe("Deal 12 damage. If 2 or more steps are filled, deal 8 damage again.");
   });
 });

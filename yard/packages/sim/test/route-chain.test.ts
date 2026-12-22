@@ -3,7 +3,7 @@
 // where their W gains cross; on a map and on Harrow's lead board, each read from a real observation.
 
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
+import { noir } from "./fixtures/first-game.ts";
 import type { CaseId, Game, GameState, LeadId, MapState, MapStop, MechanicId, Observation, RelicId, RngKey } from "@yard/core";
 import { LAST_STOP, caseDef, dealtAct, leadDef, newRun, observe, rollBelow, seed } from "@yard/core";
 import type { Along, ChainInputs, Choice, FightAt, Leave, LossDist, RouteChain, Walk } from "../src/route-chain.ts";

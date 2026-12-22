@@ -9,7 +9,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
-import { ACT_MS, centre, fightWhere, finger, handOfTabs, hold, moveOn, opened, openTip, revision, tap } from "./finger.ts";
+import { ACT_MS, centre, fightWhere, finger, handOfTabs, hold, moveOn, opened, openTip, pressable, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -170,6 +170,7 @@ test("a term in the run's introduction, in no card and no control, opens its own
   test.skip((await page.locator('[data-control="new-run"]').count()) === 0, "the game draws its own title");
   await page.tap('[data-control="new-run"]');
   await page.tap('[data-setting="difficulty-regular"]');
+  await pressable(page);
   await page.tap('[data-control="start"]');
   const term = await page
     .waitForSelector("[data-region=intro] [data-term]", { timeout: 5_000 })

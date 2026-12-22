@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "@yard/core";
-import { legalActions, observe, step } from "@yard/core";
+import { legalActions, nobodyCalls, observe, step } from "@yard/core";
 import { narrate } from "@yard/protocol";
 import { BALL_EXHIBITS, LAPEL_LAMP, noir } from "@yard/content-noir";
 import { relicId } from "@yard/core";
@@ -65,6 +65,14 @@ function answerReward(store: Store): void {
 
 /** The lead the Ball is on, which Act 3's board opens with (rule 107). */
 const followTheBall = <L extends { readonly action: Action }>(legal: readonly L[]): L | undefined => legal.find((l) => l.action.t === "follow" && l.action.lead === noir.content.acts[2]!.opensOn?.[0]);
+
+/** Act 2's boss just beaten, in a run dealt the Ball as the case Act 3 opens on (it is one of three), with nobody in the office that morning. */
+function beforeTheBall(): GameState {
+  const s = bossReward(40, 3);
+  nobodyCalls(noir, s.run);
+  const deal = s.run.deal!;
+  return { ...s, run: { ...s.run, deal: { ...deal, places: { ...deal.places, 3: { ...deal.places[3], openings: noir.content.acts[2]!.opensOn!.slice(0, 2) } } } } };
+}
 
 /** The seam's beats as a player pressing through sees them, each picture of a cutscene its own beat. */
 function pressThrough(store: Store): string[] {
@@ -168,11 +176,10 @@ describe("from Act 1's boss's last reward to Act 2's day 1 (rule 186)", () => {
 
 describe("from Act 2's boss to Act 3's day 1", () => {
   it("plays Act 2's closing with the Ledger, the heal, ACT THREE and Act 3's opening with the clerk, then the office with the Ball among its leads", () => {
-    const { store } = storeAt(bossReward(40, 3));
-    const { hp, maxHp } = store.getSnapshot().obs!.run;
+    const { store } = storeAt(beforeTheBall());
     answerReward(store);
     expect(store.getSnapshot().obs!.run).toMatchObject({ act: 3, day: 1 });
-    expect(store.getSnapshot().seam?.plan).toMatchObject({ act: 3, heal: { from: hp, to: maxHp } });
+    expect(store.getSnapshot().seam?.plan).toMatchObject({ act: 3, heal: { from: 45, to: 70 } });
     expect(pressThrough(store)).toEqual(["close", "2-closing:0", "2-closing:1", "2-closing:2", "heal", "act", "3-opening:0", "3-opening:1", "3-opening:2", "3-opening:3"]);
     expect(store.getSnapshot().seam).toBeNull();
     expect(followTheBall(store.getSnapshot().obs!.legal)).toBeDefined();
@@ -185,7 +192,7 @@ describe("from Act 2's boss to Act 3's day 1", () => {
 describe("the Ball when its start serves the papers", () => {
   // Its start's own fills play when the lead is followed.
   it("opens on Ashworth at the lectern with his eulogy, held to be read, then his thanks and the dark room", () => {
-    const state = bossReward(40, 3);
+    const state = beforeTheBall();
     state.run.flags.push(LAPEL_LAMP, ...BALL_EXHIBITS.slice(0, 3));
     state.run.relics.push(relicId("float"));
     const clock = new ManualClock();
@@ -220,7 +227,7 @@ describe("the Ball when its start serves the papers", () => {
   // The 4d look, smaller things: the log called him "Ashworth" for the eulogy (his id: the start's fill had taken him
   // off the stage it named speakers from) and "Alderman Ashworth" for the thanks.
   it("logs the eulogy and the thanks under the one name the stage gives him", () => {
-    let s = bossReward(40, 3);
+    let s = beforeTheBall();
     s.run.flags.push(LAPEL_LAMP, ...BALL_EXHIBITS.slice(0, 3));
     s.run.relics.push(relicId("float"));
     let lines: string[] = [];

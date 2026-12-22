@@ -1,11 +1,20 @@
 // Act 3's room rules (../rule.ts), one file each.
 
 import type { RoomRule } from "../rule.ts";
+import { cartRule } from "./cart.ts";
+import { chairsRule } from "./chairs.ts";
+import { coversRule } from "./covers.ts";
+import { gatesRule } from "./gates.ts";
+import { seanceRule } from "./seance.ts";
+import { grudgeRule } from "./grudge.ts";
 import { lapsRule } from "./laps.ts";
+import { lotRule } from "./lot.ts";
+import { onTheAirRule } from "./on-the-air.ts";
 import { returnedRule } from "./returned.ts";
 import { sleepersRule } from "./sleepers.ts";
 import { stiffRule } from "./stiff.ts";
 import { tenCardsRule } from "./ten-cards.ts";
 import { tradeRule } from "./trade.ts";
+import { wakeRule } from "./wake.ts";
 
-export const act3Rooms: readonly RoomRule[] = [sleepersRule, returnedRule, stiffRule, tradeRule, lapsRule, tenCardsRule];
+export const act3Rooms: readonly RoomRule[] = [sleepersRule, returnedRule, stiffRule, tradeRule, lapsRule, tenCardsRule, wakeRule, lotRule, chairsRule, onTheAirRule, gatesRule, coversRule, grudgeRule, seanceRule, cartRule];

@@ -53,7 +53,7 @@ function stacks(s: object, id: StatusKey): number {
  * missing information 7 and 17).
  */
 export function statusNote(d: StatusDef, w: Pick<Words, "health" | "encounter"> = {}): string {
-  if (d.note !== undefined) return d.note;
+  if (d.note !== undefined) return d.note.startsWith(d.name) ? d.note : `${d.name}: ${d.note.replace(/^(?:It|Its|A|An|The|Each)\b/, (x) => x.toLowerCase())}`;
   const does: Readonly<Record<StatusDef["behaviour"], string>> = {
     hitBonus: "adds 1 damage per stack to each hit of its owner's attacks",
     takesMore: "makes its owner take more attack damage",
@@ -182,7 +182,7 @@ function intent(i: IntentView | null, hidden: boolean, names: Vocabulary, plainE
   if (i.nothing !== null) return `“${i.text}” does nothing now${i.nothing === "noEffect" && plainEnd !== null ? ` ${plainEnd}` : ""}: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
   const counts = byThen(i, names.statuses, names.words);
-  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${i.answer === undefined ? "" : ` (${answerThing(i.answer, names.words)} ${i.answer.symbol === "lips" ? "stop" : "stops"} it${i.answer.open ? "" : ", and you cannot now"})`}${i.second === undefined ? "" : `; ${secondWhen(i.second.when, i.second.step)} and it is ${midSentence(i.second.text)} instead`}`;
+  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${i.answer === undefined ? "" : i.answer.symbol !== null && i.answer.does !== undefined ? ` (${answerThing(i.answer, names.words)}: ${i.answer.does.name.toLowerCase()}${i.answer.open ? "" : ", and you cannot now"})` : ` (${answerThing(i.answer, names.words)} ${i.answer.symbol === "lips" ? "stop" : "stops"} it${i.answer.symbol === null && i.answer.cards.length > 0 ? `${i.answer.afford ? "" : ", which you have not got"}; so does the dearest card in your hand, for him to keep` : i.answer.open ? "" : ", and you cannot now"})`}${i.second === undefined ? "" : `; ${secondWhen(i.second.when, i.second.step)} and it is ${midSentence(i.second.text)} instead`}`;
 }
 
 function step(s: StepView | OptionalStepView, n: string, open: boolean): string {
@@ -249,10 +249,13 @@ function percent(bps: number): string {
   return `${bps / 100}%`;
 }
 
-/** The reason most of the hand's cards cannot be played, when two or more share it; null otherwise. */
+/**
+ * The reason most of the hand's cards cannot be played, when two or more share it; null otherwise. What a card is short of
+ * ("4 mana short") is that card's own and never heads the hand: over a hand of several costs it read as short for all.
+ */
 function sharedReason(whys: readonly (string | null)[]): string | null {
   const counts = new Map<string, number>();
-  for (const w of whys) if (w !== null) counts.set(w, (counts.get(w) ?? 0) + 1);
+  for (const w of whys) if (w !== null && !/\bshort\b/.test(w)) counts.set(w, (counts.get(w) ?? 0) + 1);
   const [best] = [...counts].sort((a, b) => b[1] - a[1]);
   return best === undefined || best[1] < 2 ? null : best[0];
 }
@@ -301,7 +304,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const uses = (p: ChassisPart) => !(v.unused ?? []).includes(p);
   const you = [
     ...(uses("energy") ? [`Energy ${v.energy}/${v.energyPerTurn}`] : []),
-    `${blockWord(w)} ${v.block}`,
+    ...(uses("block") ? [`${blockWord(w)} ${v.block}`] : []),
     ...(uses("drunk") ? [`${drunk}${v.drinking.refuses ? ` (you refuse another drink${w.ruleNumbers ? ", rule 81" : ""})` : ""}`] : []),
     ...(uses("spendLimit") ? [`Spend limit ${v.spendLimit}`] : []),
   ];
@@ -309,7 +312,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (st !== "") you.push(st);
   // A case with no step (X4b) has no track to show.
   const track = v.beats.length > 0 || v.optional !== null || v.meter !== null;
-  const lines = [`${v.case.name}, turn ${v.turn}`, `You: ${you.join(", ")}`, ...(track ? [`${capital(w.fight)}:`] : [])];
+  const lines = [`${v.case.name}, turn ${v.turn}`, ...(you.length === 0 ? [] : [`You: ${you.join(", ")}`]), ...(track ? [`${capital(w.fight)}:`] : [])];
   // Rule 183: steps numbered along the case; a beat of several steps says they are open together, its steps set in
   // under the header so that it ends where the beat ends (ruling 15, 2026-12-04).
   let n = 0;
@@ -337,7 +340,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const move = e.justIn ? `just in, does not act this turn${rule(w, 54)}; next turn: ${shown}` : shown;
     // A foe that is a creature with a body of its own ("1/5"; core mechanic.ts `foeBody`) is said by it, and by its Block
     // only with some; one no card can touch, by neither.
-    const life = e.untouchable === true ? "" : e.body === undefined || e.block > 0 ? `${e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`}, ${blockWord(w)} ${e.block}` : e.body;
+    const body = e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`;
+    const life = e.untouchable === true ? "" : uses("block") && (e.body === undefined || e.block > 0) ? `${body}, ${blockWord(w)} ${e.block}` : body;
     lines.push(`  ${who}: ${[life, st].filter((x) => x !== "").join(", ")}; ${move}`);
     if (e.holds !== undefined) lines.push(`    Holds of yours: ${e.holds.map((c) => c.name).join(", ")}`);
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
@@ -367,7 +371,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     return next === undefined ? [] : [`${foeName(e, v.enemies, w)} will ${midSentence(next)}`];
   });
   const unnamed = hidden.length > named.length ? ", and what the hidden intents bring" : "";
-  lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}`);
+  // Without Block the sum of the foes' numbers is nobody's: the module's lines say what will reach the hero.
+  if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
   if (v.job !== undefined) lines.push(`${v.job.name}. ${v.job.says}`);
@@ -394,7 +399,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const standing = v.standing?.length ?? 0;
   // The used-up pile by the game's word for a card used up (Words.exhaust; ask beast T5-used-up-pile): "Exhausted" for
   // the chassis's "Exhaust", the game's own as it gives it ("Used up").
-  lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. ${w.exhaust === undefined ? "Exhausted" : w.exhaust}: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` ${w.standingPile ?? "Standing"}: ${standing}.`}`);
+  lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). ${w.discardPile ?? "Discard"}: ${v.discard.length}. ${w.exhaust === undefined ? "Exhausted" : w.exhaust}: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` ${w.standingPile ?? "Standing"}: ${standing}.`}`);
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
@@ -545,11 +550,23 @@ export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknown
   return lines;
 }
 
+/** Somebody in the office, and his answers: each by its action's own name, those that cannot be paid for with no way to type them. */
+function callerLines(v: BoardView): string[] {
+  if (v.caller === undefined) return [];
+  return [
+    `${v.caller.name}, in your office: "${v.caller.says}" Answer before you pick a lead:`,
+    ...v.caller.ways.map((way) => {
+      const offer = v.hub?.find((h) => h.key === way.key);
+      return offer === undefined ? `  ${way.label}, for ${way.pays}: you can't.` : `  ${hubName(offer)}${offer.gives === undefined ? "" : `: ${offer.gives}`}`;
+    }),
+  ];
+}
+
 function board(v: BoardView, w: Words): string[] {
   // Rule 109 (ruling 22): how many of them the act's days still leave room for, when fewer. A game with no days off
   // names none.
   const usable = v.offDutyUsable < v.offDutyLeft ? `; the days left allow ${v.offDutyUsable}` : "";
-  const lines = [v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
+  const lines = [...callerLines(v), v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
   if (v.offDutyLeft > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${heroHealthWord(w)}${ruleCited(w, "rule 110")}.`);
@@ -594,7 +611,7 @@ function board(v: BoardView, w: Words): string[] {
     if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once${ruleCited(w, "rule 122")}.`);
   }
   // The modules' acts between fights (X4b): none ends the day.
-  lines.push(...hubLines(v.hub, "Before the next fight"), ...settingLines(v.settings));
+  lines.push(...(v.caller === undefined ? hubLines(v.hub, "Before the next fight") : []), ...settingLines(v.settings));
   return lines;
 }
 
@@ -634,7 +651,7 @@ function fence(v: FenceView, w: Words): string[] {
     ...(trade === undefined ? [] : [`  Give a card of yours for one of the same rarity. A starting card and ${trade.starter} ${moneyWord(w)} pay for a common. What you get is as well made as the card you give.`]),
     ...cardsForSale(v).flatMap((c) => [card(c.slot, c.shelf === "second" ? ", sold only here" : "", trade !== undefined && c.shelf === "first"), ...beside(c.slot)]),
     ...v.relics.flatMap((r) => [`  ${r.name}, ${r.sold ? "sold" : `${r.price} ${moneyWord(w)}`}: ${r.text}`, ...beside(r)]),
-    `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`,
+    ...(v.noRemoval === true ? [] : [`  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`]),
     // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).
     ...(v.kept === undefined || v.kept.length === 0 ? [] : [`  Never your last ${orList(v.kept)}${w.keptWhy === undefined ? "" : `: ${w.keptWhy}`}.`]),
     // The acts of the modules listed here (core HubActs.atFence; ask T3-button-screens) and their settings.
@@ -702,7 +719,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       }
       // Four players batched "finish studying" after the last upgrade, which had already ended it (tier 2 pilot 1, missing information 10).
       // At a stop of one thing or another, finishing before a card is fixed goes back to its choices (StudyView.back).
-      lines.push(`${w.dayOffName.study}: ${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left. ${w.dayOffName.study} ends by itself after the last one${s.back === true ? `; until one is made, "${studyBackWord(w)}" keeps the other choice` : `, or now with "${w.finishUpgrades}"`}. Upgraded, they read:`);
+      lines.push(`${w.dayOffName.study}: ${s.left} ${w.upgrade === undefined ? "upgrade" : "card"}${s.left === 1 ? "" : "s"} left. ${w.dayOffName.study} ends by itself after the last one${s.back === true ? `; until one is made, "${studyBackWord(w)}" keeps the other choice` : `, or now with "${w.finishUpgrades}"`}. ${w.upgrade?.done ?? "Upgraded"}, they read:`);
       for (const c of s.upgrades) lines.push(`  ${cardHead(c)}: ${c.text}`);
       break;
     case "over":

@@ -523,8 +523,8 @@ export class Store {
   }
 
   /** The figures the enemies `standing` are drawn as, `except` one of them. */
-  private figuresOf(standing: readonly number[], except: number): Set<string> {
-    return new Set(standing.flatMap((u) => (u === except ? [] : (this.enemies.get(u)?.figure ?? []))));
+  private figuresOf(standing: readonly number[], except: number): readonly string[] {
+    return standing.flatMap((u) => (u === except ? [] : (this.enemies.get(u)?.figure ?? [])));
   }
 
   /**

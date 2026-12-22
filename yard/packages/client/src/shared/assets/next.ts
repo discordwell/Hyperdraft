@@ -8,7 +8,7 @@ import { WAITING_FIGURES } from "../../assets/cast.ts";
 import { leadBringers, leadCorners, leadPictures, noirCity, noirStory } from "@yard/content-noir";
 import type { ClientProfile } from "../session/profile.ts";
 import { carries, fileAt } from "./carried.ts";
-import { artIdOf } from "./catalog.ts";
+import { artIdOf, selvesOf } from "./catalog.ts";
 import { figureIn } from "./figure-in.ts";
 import { faceFigure } from "./heads.ts";
 import { catalogRow, isReal, paintedFile, plateKeyOf, resolveAsset } from "./resolve.ts";
@@ -55,8 +55,9 @@ function stands(kind: "char" | "person", id: string): string[] {
 
 /** A fighter with a body of his own (stage/body.ts): the one he stands in, then the ones he strikes and is hurt in. */
 function bodies(id: string, idle: boolean): string[] {
-  const of = artIdOf(id);
-  return MADE.filter((f) => f.startsWith(`char.${of}.`) && f.endsWith(".idle") === idle).flatMap(body);
+  const selves = selvesOf(id);
+  const of = selves.length > 0 ? selves : [artIdOf(id)];
+  return MADE.filter((f) => of.some((who) => f.startsWith(`char.${who}.`)) && f.endsWith(".idle") === idle).flatMap(body);
 }
 
 /**

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { CaseDef, EnemyId, FlagId, LeadDef, RunState } from "@yard/core";
 import { caseSteps, createLog, endingPanels, initialRun, newRun, seed, startDay } from "@yard/core";
 import { content } from "../src/index.ts";
+import { CASES, MEN } from "../src/level.ts";
 import { edit, enc, end, printed, start, noir } from "./verify/helpers.ts";
 
 const leadsOf = (act: number) => Object.values(content.leads).filter((l) => l.act === act);
@@ -13,6 +14,13 @@ const stepOf = (c: CaseDef | undefined, key: string) => {
   return caseSteps(c).find((s) => s.key === key)!;
 };
 const DUCKS = Array<string>(12).fill("duck");
+
+describe("the level of Acts 2 and 3 (level.ts)", () => {
+  it("names only people and cases there are", () => {
+    expect(Object.keys(MEN).filter((id) => content.enemies[id as EnemyId] === undefined)).toEqual([]);
+    expect(Object.keys(CASES).filter((id) => content.cases[id as CaseDef["id"]] === undefined)).toEqual([]);
+  });
+});
 
 describe("the acts' cards", () => {
   it("rule 186: each act's card is its number and name with no quoted line (story v3 7: ON ACCOUNT, BLACK WATER, THE LONG NIGHT)", () => {
@@ -150,7 +158,7 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
 
   // The owner, 2026-12-06 (BRIEF 5.14), of the fight that opened each later act: "Right now it thrusts you after each act
   // straight into a battle". Rules 107 and 114.
-  it("Acts 2 and 3 open on their boards, never on a fight: three leads on day 1, the act's first case among them, and a fourth on day 2; Act 1 opens on its cold open", () => {
+  it("Acts 2 and 3 open on their boards, never on a fight: three leads on day 1, two of the act's openings among them, and a fourth on day 2; Act 1 opens on its cold open", () => {
     const morning = (act: 1 | 2 | 3, n: number) => {
       const s = newRun(noir, { seed: seed(n), difficulty: "regular" });
       Object.assign(s.run, { act, day: 1, leads: [], offered: [] });
@@ -163,7 +171,8 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
         const s = morning(act, n);
         expect([s.screen.screen, s.run.leads.length], `act ${act}, seed ${n}`).toEqual(["board", 3]);
         const to = s.run.leads.map((l) => content.leads[l.lead]!.target).flatMap((t) => (t.kind === "case" ? [t.case] : []));
-        expect(to).toContain(content.acts[act - 1]!.coldOpens[0]);
+        const opens = (content.acts[act - 1]!.opensOn ?? []).flatMap((l) => { const t = content.leads[l]!.target; return t.kind === "case" ? [t.case] : []; });
+        expect(to.filter((c) => opens.includes(c)), `act ${act}, seed ${n}`).toHaveLength(2);
         s.run.day = 2;
         startDay({ game: noir, state: s, log: createLog(false) });
         expect([s.screen.screen, s.run.leads.length], `act ${act}, seed ${n}, day 2`).toEqual(["board", 4]);
