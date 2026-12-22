@@ -176,7 +176,7 @@ export function ridingOn(o: LtObs): Staging {
   return { picture: backdropOf(o.inner.run.act), low: 0.3, focus: 0, stood: [...trainWith(trainNow(o), { x: 0.03, w: 0.94, feet: ON_RAIL, h: 0.22 }), ...passed] };
 }
 
-/** The Devil takes what is his (Act 3's opening): the carriages with his bills on let go by themselves and roll away behind the train, and he rides beside it. */
+/** The Devil takes what is his (Act 3's opening): the carriages with his bills on let go by themselves and roll away behind the train, and he rides past, far off and dark against the sky: he wears his long black coat from here on, and no figure of him on his horse has it on. */
 export function collecting(o: LtObs): Staging | null {
   const was = o.road?.collected;
   if (was === undefined) return null;
@@ -195,7 +195,7 @@ export function collecting(o: LtObs): Staging | null {
     stood: [
       ...train.map((f) => ({ ...f, x: f.x + back })),
       ...loose.map((f, i): Stood => ({ ...f, x: 0.72 + (f.x - from) * 1.2, tilt: (f.tilt ?? 0) + (i % 2 === 0 ? 2 : -2), goes: "loose" })),
-      { art: "enemy/devil_rider", x: 0.4, feet: 0.8, h: 0.4 },
+      { art: "enemy/devil_rider", x: 0.36, feet: 0.4, h: 0.13, dusk: 0.92 },
     ],
   };
 }

@@ -57,6 +57,14 @@ describe("the train as it fights", () => {
     }
   });
 
+  it("shows each foe's move after the next one while the Lookout rides with her, and only then", () => {
+    for (const [form, size] of SIZES)
+      for (const riders of [["lookout"], ["mabel"]]) {
+        const page = redraw(fought(riders, false), size, form);
+        expect(tagsWith(page.markup, { "data-then-act": null }).length, `${form} ${riders[0]}`).toBe(riders[0] === "lookout" ? 2 : 0);
+      }
+  });
+
   it("wears the Devil's bill on the carriage of each card it is on, and on the card in the hand, and none where he has none", () => {
     for (const [form, size] of SIZES)
       for (const billed of [true, false]) {

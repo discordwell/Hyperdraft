@@ -40,7 +40,7 @@ import { CarriageCard, StageWords, foePage, placed, refusal, whyNot } from "./wi
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
-import type { EnemyView, Observation } from "../../../packages/core/src/index.ts";
+import type { EnemyView, IntentView, Observation } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { ashTuning, cindersThrown } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
@@ -75,7 +75,7 @@ import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, HIGHBALL_LINE, LEVE
 import { CONTROL, FIG, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
 import type { FlatcarCards, HandCard as HeldCard, TrainCard } from "./table.tsx";
 import type { PhoneTrainLayout } from "./phone/fight.tsx";
-import { aimsOf, badgeOf, deadCar, encounterOf, endsOf, enemyPlate, flatcarCards, foeRole, foesOf, heroPlate, hookedLine, laysOf, layoutOfModel, placesOf, playsOf, presentedHand, stageAim, stageDrop, waysOf } from "./table.tsx";
+import { aimsOf, badgeOf, deadCar, encounterOf, endsOf, enemyPlate, flatcarCards, foeRole, foesOf, heroPlate, hookedLine, intentOf, laysOf, layoutOfModel, placesOf, playsOf, presentedHand, stageAim, stageDrop, waysOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -888,7 +888,7 @@ export function Fight(props: Props) {
             {falls && !m.shell.busy && stands(f.uid) && struckNow === undefined && <FallsMark uid={f.uid} rect={f.box} />}
             {/* A foe that falls before it can act: what it meant to do is struck out. */}
             <span data-never-acts={never ? f.uid : undefined} style={{ opacity: never ? 0.4 : 1 }}>
-              <Meant later={e.justIn} name={e.name} figure={plate.figure} intent={plate.intent} at={f.intent} u={phone === null ? 1 : PHONE.u} />
+              <Meant later={e.justIn} name={e.name} figure={plate.figure} intent={plate.intent} at={f.intent} u={phone === null ? 1 : PHONE.u} then={fight?.after?.[String(f.uid)] ?? null} />
             </span>
             {never && <span aria-hidden="true" style={{ position: "absolute", left: struck.x - 4, top: struck.y + struck.h / 2 - 1, width: struck.w + 8, height: 4, borderRadius: 2, background: "var(--game-devil)", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }} />}
             {(eyed || sighted === f.uid) && enc.enemies.length > 1 && stands(f.uid) && <Sight plate={plateAt} x={sightX(plateAt, [...meant.values()], phone === null ? badgeWide(badge?.signs.length ?? 0) : 0)} line={AIM_RULE} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
@@ -1065,16 +1065,34 @@ type EnemyPlate = ReturnType<typeof enemyPlate>;
 /**
  * What a foe means to do: its chips over their point; or, where the layout gives it a room of its own, one joined plate, a
  * press on it saying them all. `later`: it came in this turn and does it next turn. Regression: the Devil, felled by a card,
- * came back showing a hit that never came that turn.
+ * came back showing a hit that never came that turn. `then`: the move after it, small over it, where the player sees two.
  */
-function Meant(props: { readonly later: boolean; readonly name: string; readonly figure: EnemyPlate["figure"]; readonly intent: EnemyPlate["intent"]; readonly at: FoeSpot["intent"]; readonly u: number }) {
+function Meant(props: { readonly then: IntentView | null; readonly later: boolean; readonly name: string; readonly figure: EnemyPlate["figure"]; readonly intent: EnemyPlate["intent"]; readonly at: FoeSpot["intent"]; readonly u: number }) {
   const { intent, at: point } = props;
   const tip = useTip({ title: props.name, line: (intent?.chips ?? []).map((c) => c.tip).join(" ") }, { focusable: false });
   return (
-    <div style={{ position: "absolute", left: point.x, top: point.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(props.later ? { display: "flex", flexDirection: "column", alignItems: "center", gap: 2 } : {}) }}>
+    <div style={{ position: "absolute", left: point.x, top: point.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(props.later || props.then !== null ? { display: "flex", flexDirection: "column", alignItems: "center", gap: 2 } : {}) }}>
+      {props.then !== null && <ThenMeant move={props.then} />}
       {props.later && <span data-next-turn-act="" style={{ fontSize: 12, lineHeight: "16px", padding: "0 6px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", whiteSpace: "nowrap" }}>Next turn</span>}
       <IntentRow figure={props.figure} intent={intent} u={props.u} {...(point.w === undefined ? {} : { joined: tip })} {...(props.later ? { style: { opacity: 0.6 } } : {})} />
     </div>
+  );
+}
+
+/** The move a foe makes after the one it shows (the Lookout sees it), as one small plate. */
+function ThenMeant(props: { readonly move: IntentView }) {
+  const chips = intentOf(props.move, false)!.chips;
+  const tip = useTip({ title: `After that: ${props.move.name}`, line: chips.map((c) => c.tip).join(" ") }, { focusable: false });
+  return (
+    <span {...tip} data-then-act="" role="img" aria-label={`After that: ${props.move.text}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, lineHeight: "18px", padding: "0 6px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", whiteSpace: "nowrap", opacity: 0.85 }}>
+      then
+      {chips.map((c, i) => (
+        <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+          <Glyph name={c.glyph} size={13} />
+          {c.n !== null && (c.times > 1 ? `${c.times}×${c.n}` : c.n)}
+        </span>
+      ))}
+    </span>
   );
 }
 

@@ -41,19 +41,16 @@
 // say so name them where such a body shows itself: its gate crews, rail gangs, notices, signs and inspectors
 // (CowTrans), its engines, its scrip and its repossessions (CowTrain). The hands still call the Devil the Boss.
 
-import type { Bible, Line, Optional, Scene, Speaker } from "../../../packages/lint/src/story/types.ts";
+import type { Bible, Line, Scene, Speaker } from "../../../packages/lint/src/story/types.ts";
 
 const say = (by: Speaker, text: string, more: Omit<Line, "by" | "text"> = {}): Line => ({ by, text, ...more });
 /** A way in or out that the picture carries, with no words. */
 const shown = (when: string): Line => ({ by: "narrator", text: "", when });
 const meet = (...people: readonly (readonly [string, Speaker])[]) => people.map(([person, by]) => ({ person, by }));
-/** An optional step at a stop where the damned climb aboard: they board whether or not it is taken. */
-const aboard = (name: string, kind: Optional["pays"][number]["kind"]): Optional => ({ name, pays: [{ kind }], sets: ["herd"] });
 /** What a choice of a stop is answered with, by its key in content/events/. Its way out is said where a choice has no answer. */
 const answers = (by: Readonly<Record<string, Line>>): Pick<Scene, "answers"> => ({ answers: Object.fromEntries(Object.entries(by).map(([k, l]) => [k, [l]])) });
 /** A rider's way in at the act's second Pick-up, where she was left at its first. */
 const again = (line: Line): Pick<Scene, "answers"> => answers({ again: line });
-const step = (name: string, kind: Optional["pays"][number]["kind"]): Optional => ({ name, pays: [{ kind }] });
 
 /** A pool piece with a fight: its way in and its way out (L111). On the chart it is a Fight. */
 const fight = (key: string, act: number, day: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
@@ -248,18 +245,16 @@ const act1: Scene[] = [
   // has him speak or names the back car (T2 referee finding 1, its second way).
   fight("a1-fences", 1, 2, "Fence Riders",
     say("stoker", "Those are the fence riders. They ride the Boss's fences all night looking for strays, and we're the biggest stray they've ever seen."),
-    shown("They turn back along their fence."),
-    { optional: step("Cut the Boss's wire as you pass", "gold") }),
+    shown("They turn back along their fence.")),
   fight("a1-thieves", 1, 2, "Rustlers",
     say("stoker", "Rustlers, climbing aboard. They'll take anything that isn't bolted down."),
     say("stoker", "They've jumped off with our fire bucket. They always get something."),
-    { lines: [say("player", "So did I.")], optional: step("Chase them off the carriages", "gold") }),
+    { lines: [say("player", "So did I.")] }),
   // The Devil names his own crews as they come, in Acts 1 and 2: he thinks each name is a kindness. In Act 1 they come
   // from row 7, once he has ridden up beside the train (LN275, T2 referee finding 2, its first way).
   fight("a1-tipping", 1, 7, "Cow Tippers",
     say("villain", "My Cow Tippers, ma'am. I'd hold on to something."),
-    say("stoker", "Nobody tips this engine's carriages."),
-    { optional: step("Right the leaning carriage", "heal") }),
+    say("stoker", "Nobody tips this engine's carriages.")),
   fight("a1-notice", 1, 3, "Pasture Due",
     say("stoker", "That imp's sticking CowTrans notices on the carriages. They say we're pasture due. Nobody's shown us a pasture yet."),
     shown("The notices peel off the carriages and blow away down the line.")),
@@ -439,15 +434,14 @@ const act2: Scene[] = [
   fight("a2-paper", 2, 3, "Repossession",
     say("bailiff", "I'm from CowTrain repossessions. I have a paper here for the third carriage back."),
     say("ox", "Tell him the third carriage's full."),
-    { meets: meet(["bailiff", "bailiff"]), optional: step("Take his ledger", "gold") }),
+    { meets: meet(["bailiff", "bailiff"]) }),
   fight("a2-slag", 2, 2, "The Slag Run",
     say("stoker", "They're pouring slag across the line ahead, and it's still white-hot."),
-    shown("The train comes through with its wheels hissing."),
-    { optional: step("Scoop up the cold slag for ballast", "card") }),
+    shown("The train comes through with its wheels hissing.")),
   fight("a2-band", 2, 7, "The Company Band",
     say("villain", "A little moosic for the journey, ma'am."),
     say("player", "They've stopped playing. The tuba's still on the back carriage."),
-    { lines: [say("stoker", "He's been saving that one.")], optional: step("Keep the tuba", "gold") }),
+    { lines: [say("stoker", "He's been saving that one.")] }),
   // Hell's own cold day, and the wages he was promised on it (The Pay Window).
   fight("a2-cold", 2, 3, "The Cold Front",
     say("stoker", "They always told me I'd get paid on a cold day in Hell. Well, it's snowing."),
@@ -612,8 +606,7 @@ const act3: Scene[] = [
     shown("The hounds go back to him with their tails down, and he does not look at them.")),
   fight("a3-herd", 3, 4, "The Night Herd",
     say("yokemate", "He's driving his own herd across the line to block us."),
-    say("yokemate", "That's the first herd I ever saw round up the riders."),
-    { optional: aboard("Slow down for the ones who'll jump", "card") }),
+    say("yokemate", "That's the first herd I ever saw round up the riders.")),
   fight("a3-birds", 3, 3, "Vultures",
     say("yokemate", "There are vultures over the back carriage, and they've brought napkins."),
     say("player", "Tell them the kitchen's closed.")),

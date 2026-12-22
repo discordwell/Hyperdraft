@@ -53,7 +53,7 @@ import { carriedWords } from "../mechanics/road/terms.ts";
 import { standsOnTrain } from "../mechanics/road/train.ts";
 import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
-import { aimAhead, layAhead, liftAhead, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
+import { aimAhead, layAhead, liftAhead, playAhead, movesAfter, turnAhead } from "../mechanics/train/forecast.ts";
 import { holding } from "../mechanics/train/holds.ts";
 import { layPayload, layProblem, liftPayload, liftProblem } from "../mechanics/train/lays.ts";
 import { leverCost, parsePayload, payloadOf, whistleEnds, whistlePrice } from "../mechanics/train/payload.ts";
@@ -202,6 +202,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
     aimed: carsAimed(es, ts),
+    ...(train.seesTwo ? { after: movesAfter(g, s.inner) } : {}),
   };
   // Any other end of the turn (a card held over a carriage, a foe or the ground) is read when the page asks for it, from
   // this state.

@@ -557,7 +557,8 @@ export const badgeWide = (n: number): number => (n === 0 ? 0 : SIGHT + NEXT_SIGN
 /**
  * What a foe has of its own (it stands in the way, it pricks): their signs, their rules behind a hover. On the left end of
  * its plate's edge; on a phone (`over`: the point its intent stands over), where that edge has room for its intent and the
- * sight and no more, over its intent.
+ * sight and no more, over its intent, at its tail's end: every foe that moves faces left, and at the left it lay over the
+ * head.
  */
 export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; readonly press: number; readonly page: string | null; readonly over?: Point }) {
   const { signs, rules } = props.badge;
@@ -566,7 +567,7 @@ export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; r
   const tip = useTip({ title: said, line: rules.join(" ") }, { focusable: false, ...(props.page === null ? {} : { page: props.page }) });
   const w = badgeWide(signs.length);
   const room = Math.max(press, w);
-  const left = plate.x + EDGE_IN - (SIGHT + room - w) / 2;
+  const left = over === undefined ? plate.x + EDGE_IN - (SIGHT + room - w) / 2 : plate.x + plate.w - EDGE_IN + (SIGHT - room - w) / 2;
   return (
     <span {...tip} data-foe-badge={signs.map((s) => s.glyph).join(" ")} role="img" aria-label={said} style={{ ...(over === undefined ? onEdge(plate, 0, press) : { ...onEdge(plate, 0, press), top: over.y - OVER_INTENT - press, placeItems: "end center" }), left, width: room }}>
       <span style={{ width: w, height: SIGHT, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "space-evenly", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--on-plate)" }}>
