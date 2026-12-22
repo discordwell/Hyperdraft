@@ -189,9 +189,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [heavy(6)], [tail, light(5)], [heavy(8), light(3), light(2)], [tail, light(5), light(2)], [heavy(9), light(3), light(3)], [tail, light(5), light(3)], [heavy(9), light(4)]],
     frenzy: [[tail, light(5), heavy(8), light(2)]] },
   // A few bodies worth most, fed: one too many sinks the smallest.
-  "a1-humpback": { name: "Humpback", health: 32,
+  "a1-humpback": { name: "Humpback", health: 30,
     own: { word: "ring", least: 3, says: "Each turn its ring takes one of your places, down to three." },
-    turns: [[grow(1)], [heavy(5)], [light(4), light(2)], [heavy(7), light(3), light(2)], [light(5), light(3), light(2)], [heavy(8), light(3), light(2)], [light(5), light(3), light(2)], [heavy(8), light(3)]],
+    turns: [[grow(1)], [heavy(5)], [light(4), light(2)], [heavy(6), light(2), light(2)], [light(4), light(3), light(2)], [heavy(7), light(3), light(2)], [light(4), light(3), light(2)], [heavy(7), light(3)]],
     frenzy: [[light(4), light(2), heavy(7)]] },
   // Which guard is to live through his sword, and on which turn: it is 2 heavier each turn, and so is what the guard gets.
   // Then many small guards, or an end to him.
