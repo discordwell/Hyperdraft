@@ -83,7 +83,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // The fountain's guard, in order: a Miner and the Toll-taker behind him (2026-12-22: the good card played answers the
   // one, the good card left in the hand pays the other), then a Miner and a Lamp-eater. On Hard, from 58 health, over
   // 24 fights with six decks: 17.3 health lost and one fight; a Miner and a Lamp-eater, then two Miners, took 22.0 and two.
-  { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "toll"], then: ["household", "hungry"] },
+  // 2026-12-22 (the first turn): he raises his cudgel on turn one, and takes his card, and strikes with it from turn two.
+  // With the Miner's pick it was 42 on Hard with nothing laid.
+  { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "toll"], turnOne: { 1: { opensWith: [actionId("toll_4")] } }, then: ["household", "hungry"] },
   // Three Stone Hounds together: many small bites.
   // 2026-12-22 (the first turn): the first bites on turn one and the two behind it growl. All three bites were 48 on
   // Hard with nothing laid.

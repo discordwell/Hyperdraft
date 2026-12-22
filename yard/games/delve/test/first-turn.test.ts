@@ -59,7 +59,6 @@ const BARE_STILL: Readonly<Record<string, number>> = {
   delve_fight_12: 33,
   delve_fight_17: 28,
   delve_fight_18: 38,
-  delve_fight_303: 42,
 };
 
 describe("the first turn of a fight on Hard", () => {

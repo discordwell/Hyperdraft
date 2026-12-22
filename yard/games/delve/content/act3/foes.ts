@@ -151,6 +151,7 @@ const FOES = {
   toll: {
     name: "Toll-taker", hp: [135, 150], role: "regular",
     moves: [move("Cudgel", "club", hit([17, 24])), move("Two Knocks", "club", hit([9, 13], 2)), move("Boot", "fist", hit([14, 20]))],
+    asides: [move("Raise the Cudgel", null, guard(12))],
   },
   // New. A weak caller who brings a strong foe (B5.13-weak-caller): he sounds the King's call and a King's Miner comes,
   // one a call, while fewer than two stand; otherwise he jabs. Struck down, the calling stops.
