@@ -1,8 +1,8 @@
 // What the players that measure the game make of a deck and of a turn that has ended. Nothing a person sees reads it.
 
 import type { Amount, CardId, CardInstance, DeckCard, Effect, EncSim, Game, RelicId } from "../../../packages/core/src/index.ts";
-import { caseDef } from "../../../packages/core/src/index.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
+import { healthToCome } from "./foes.ts";
 import { CARDS, RELICS } from "./measured.ts";
 
 /** This many cards of a kind make a deck of that kind, and a card of it is worth what it is worth there. */
@@ -52,16 +52,15 @@ const A_TURN = [30, 50, 90] as const;
 
 /** How many turns a fight has left at that. A beacon's keeper stands up again as something else. */
 export function turnsLeft(es: EncSim): number {
-  const health = es.enc.enemies.reduce((n, e) => n + e.hp + e.block, 0);
-  return Math.min(6, health / A_TURN[es.run.act - 1]! + (caseDef(es.game.content, es.enc.caseId).tier === "boss" ? 2 : 0));
+  return Math.min(6, (healthToCome(es) + es.enc.enemies.reduce((n, e) => n + e.hp + e.block, 0)) / A_TURN[es.run.act - 1]!);
 }
 
 /** A health of a foe's, as the searching player counts it (sim eval.ts `enemyHp`), and what it already counts for a stack of Bleeding. */
 const FOE = 0.6;
 const COUNTED = 1;
 /** The damage a card is taken to deal on its last play, its burning included, and the health each point it leaves a foe with costs who has no cards. */
-const LAST = 22;
-const OUT = 0.35;
+const LAST = 18;
+const OUT = 1;
 
 /** The share of a card's worth that a fight loses with it when it is burned and would have come round again. */
 const GONE = 0.6;
@@ -85,7 +84,7 @@ export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): num
     if (n > 0) hp += Math.max(0, FOE * Math.min(e.hp, (life * (2 * n - life + 1)) / 2) - COUNTED * life);
   }
   if (keeps) hp += 0.45 * Math.min(player.block, 24);
-  if (burnsAll) hp -= OUT * Math.max(0, enemies.reduce((n, e) => n + e.hp, 0) - LAST * (piles.unseen.length + piles.window.length + piles.hand.length + piles.discard.length));
+  if (burnsAll) hp -= OUT * Math.max(0, healthToCome(es) + enemies.reduce((n, e) => n + e.hp, 0) - LAST * (piles.unseen.length + piles.window.length + piles.hand.length + piles.discard.length));
   // The search lays a Power it tries the fight without among the burned cards.
   const burned = piles.exhausted.map((uid) => es.run.deck[uid]!).filter((c) => es.game.content.cards[c.card]!.type !== "habit");
   for (const c of burned) hp -= burnedLoss(es, c);
