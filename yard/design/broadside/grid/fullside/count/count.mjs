@@ -16,11 +16,11 @@ export function deckOf(spec) {
   for (const [, sign, n, id] of rest.matchAll(/([+-])(\d+)([a-z]+)/g)) { if (!C.CARDS[id]) throw Error(`no card ${id}`); for (let i = 0; i < +n; i++) if (sign === '+') deck.push(id); else deck.splice(deck.indexOf(id), 1) }
   return { deck, parts: parts !== undefined ? parts.split('~').filter(Boolean) : (R.PARTS[name] ?? []).filter(Boolean) }
 }
-/** One fight to its end, or to turn 30: { won, open: it was not over by then, turns, wheel: in how many turns the wheel was put over }. */
+/** One fight to its end, or to turn 30: { won, open: it was not over by then, turns, wheel: in how many turns the wheel was put over, end: the state it ended in }. */
 export function play(s, who) {
   let turns = 0, wheel = 0
   while (!s.over && turns++ < 30) { const t = PLAYERS[who](s); if ((t.helm && !s.helm) || t.now) wheel++; delete t.did; delete t.log; C.listen(null); C.end(t); s = t }
-  return { won: s.over === 'won', open: !s.over, turns, wheel }
+  return { won: s.over === 'won', open: !s.over, turns, wheel, end: s }
 }
 /** Runs `file job ...args` for every job, one for each core, and gives what each printed. */
 export async function queue(file, jobs, each) {
@@ -32,7 +32,7 @@ const HERE = fileURLToPath(import.meta.url), LIGHTS = +(process.env.LIGHTS ?? 12
 if (process.argv[1] === HERE) {
   if (process.argv[2] === 'job') {
     const [, , , spec, who, lineup, a, z] = process.argv, out = []
-    for (let seed = +a; seed <= +z; seed++) out.push(play(R.start(seed, lineup, 'hard', { ...deckOf(spec), lights: LIGHTS }), who))
+    for (let seed = +a; seed <= +z; seed++) { const { end, ...q } = play(R.start(seed, lineup, 'hard', { ...deckOf(spec), lights: LIGHTS }), who); out.push(q) }
     console.log(JSON.stringify(out)); process.exit()
   }
   const [, , decks, whos, seeds] = process.argv, L = (process.env.L ?? 'ice,night,three,behind').split(','), from = +(process.env.FROM ?? 0), got = {}, jobs = []
