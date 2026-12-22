@@ -5,12 +5,15 @@ import type { DealFile } from "../../../packages/core/src/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 
-/** Cards a turn: the number to turn. Too strong, 4; too weak, 6; the face says it. */
-const PLAYS = 5;
+/**
+ * Cards a turn: the number to turn, and the face says it. 5 at first: 10 of the careful player's 12 Hard runs ended in Act 1,
+ * against 4 with no deal and 5 at 6 (2026-12-22). Too strong, 5.
+ */
+const PLAYS = 6;
 
 export const ENORMOUS_TROUSERS: DealFile = {
   name: "Enormous Trousers",
-  face: "Your whole deck is your hand, and you can play five cards a turn. What you play comes back only when the rest is gone, even if that is in the next fight.",
+  face: "Your whole deck is your hand, and you can play six cards a turn. What you play comes back only when the rest is gone, even if that is in the next fight.",
   sets: {
     "economy.playsPerTurn.limit": PLAYS,
     "economy.playsPerTurn.shownFrom": 0,

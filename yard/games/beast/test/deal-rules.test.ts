@@ -52,15 +52,15 @@ describe.each(["enormous-trousers", "same-again-porridge", "back-to-front-earmuf
 describe("Enormous Trousers", () => {
   const deal = "enormous-trousers";
 
-  it("the whole deck is the first hand, copies side by side, and five cards may be played", () => {
+  it("the whole deck is the first hand, copies side by side, and six cards may be played", () => {
     const { dealt, state } = runOf(deal);
     const s = fightIn(dealt, state, "moths");
     expect(handKinds(s, dealt).filter((k) => STARTER.includes(k as KindKey))).toEqual(STARTER);
     expect(inHand(s, "surprise", dealt)).toHaveLength(4);
     // Three moths at 8 nerve on Hard, one Surprise! each, and two Put Up Bars cover their push of 12: won before anything moves.
-    const five = playAll(dealt, s, [["surprise", 0], ["surprise", 1], ["surprise", 2], ["put_up_bars"], ["put_up_bars"]]);
-    expect(() => playOne(dealt, five, "duck")).toThrow(/not legal/);
-    expect(won(endTurn(five, "press", dealt).state)).toBe(true);
+    const six = playAll(dealt, s, [["surprise", 0], ["surprise", 1], ["surprise", 2], ["put_up_bars"], ["put_up_bars"], ["duck"]]);
+    expect(() => playOne(dealt, six, "duck")).toThrow(/not legal/);
+    expect(won(endTurn(six, "press", dealt).state)).toBe(true);
   });
 
   it("what is played stays played into the next fight, and comes back when nothing held can be played", () => {
