@@ -4,7 +4,7 @@
 
 import type { ActNo, CaseDef, Game, RunState } from "../../../packages/core/src/index.ts";
 import { caseAt, dealOnEntry, makeMap, mulBps, nextStops } from "../../../packages/core/src/index.ts";
-import { layAct, layings } from "../../../packages/wiki/src/plan/core-acts.ts";
+import { layActs, layings } from "../../../packages/wiki/src/plan/core-acts.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import { shareWords } from "../../../packages/wiki/src/plan/core.ts";
 import { rolls } from "../../../packages/wiki/src/plan/held.ts";
@@ -35,8 +35,7 @@ const CELLS = `Each cell you shut pays prize money by how many are in it: ${[1, 
  * two to one count).
  */
 const HARD = (() => {
-  const runs = layings(game).slice(0, 40);
-  const acts = ACTS.map((a) => layAct(game, runs, a));
+  const acts = [...layActs(game, layings(game).slice(0, 40)).values()];
   const sum = (of: (l: (typeof acts)[number]) => Count): Pick<Count, "least" | "most"> => acts.map(of).reduce((a, b) => ({ least: a.least + b.least, most: a.most + b.most, mean: 0 }));
   return { stand: sum((l) => l.holds["hard"]!), way: sum((l) => l.passes!["hard"]!) };
 })();

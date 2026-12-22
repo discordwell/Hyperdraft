@@ -30,7 +30,8 @@ import { BAR, stockLine } from "../views.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { DROP, ZONE } from "../shape.tsx";
 import { INK, ramp, voxel } from "../skin.tsx";
-import { doorstep } from "../skin/world.ts";
+import { herPlace } from "../skin/world.ts";
+import type { Place } from "../shape.tsx";
 import { faint, wordsOn } from "./legible.ts";
 import { shares } from "./palette.ts";
 import { script } from "./scripted.ts";
@@ -442,18 +443,20 @@ describe("a trade by presses", () => {
 });
 
 // ADDENDUM-13 item 3 (2026-12-20): the Mac's browser check found her page "a bare slate page". It stands in a place of
-// her own, drawn in code from the voxel parts as the title's entrance is (skin/world.ts `doorstep`): the house's door at
+// her own, drawn in code from the voxel parts as the title's entrance is (skin/world.ts `herPlace`): the house's door at
 // night, with its lamp, at the page's left; past it, the night and the yard. It stands
 // under her wares and the pack, and keeps LN9 as the difficulty page's scene does (new-run.test.tsx).
 /** The sizes the game is played at. */
 const SIZES = [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]] as const;
 
+/** Where she is met in each act. */
+const ACTS: readonly Place[] = ["fell", "salt", "hall"];
 /** Her scene as theatre.tsx `TraderRoom` paints it in the page at `w` by `h`: 168 rows tall, as wide as the page under the bar, and the texels of each side, a tenth of it. */
-function sceneAt(w: number, h: number) {
+function sceneAt(w: number, h: number, place: Place = "fell") {
   const box = boxOf(w, h);
   const world = Math.round((168 * box.size.w) / (box.size.h - BAR));
   const side = Math.floor((world * (1 - 0.8)) / 2);
-  return { r: doorstep(world, 168, side), side };
+  return { r: herPlace(place, world, 168, side), side };
 }
 
 describe("her place behind her stall (ADDENDUM-13 item 3)", () => {
@@ -473,13 +476,13 @@ describe("her place behind her stall (ADDENDUM-13 item 3)", () => {
   });
 
   it("keeps LN9 in the scene at every size, and leaves no texel unpainted", () => {
-    for (const [w, h] of SIZES) {
-      const { r } = sceneAt(w, h);
-      expect(r.pixels.every(Boolean), `${w}x${h}`).toBe(true);
+    for (const place of ACTS) for (const [w, h] of SIZES) {
+      const { r } = sceneAt(w, h, place);
+      expect(r.pixels.every(Boolean), `${place} ${w}x${h}`).toBe(true);
       const counts = new Map<string, number>();
       for (const ink of r.pixels) counts.set(ink, (counts.get(ink) ?? 0) + 1);
       const { failed, report } = shares(counts);
-      expect(failed, `${w}x${h} ${report}`).toBe(false);
+      expect(failed, `${place} ${w}x${h} ${report}`).toBe(false);
     }
   });
 
@@ -492,6 +495,21 @@ describe("her place behind her stall (ADDENDUM-13 item 3)", () => {
       expect(at.filter((x) => x >= side), `${w}x${h}, ${side} texels at the left`).toEqual([]);
       const door = r.pixels.filter((ink) => ramp(INK.wine).includes(ink)).length;
       expect(door, `${w}x${h}`).toBeGreaterThan(5);
+    }
+  });
+
+  // Regression (a fresh player, 2026-12-22): they met her in Act 2, on the King's Stair, and stood in Act 1's green meadow.
+  it("is the act's own place, her lamp and her sheep in it, and nothing of hers behind the pack", () => {
+    for (const [i, place] of ACTS.entries()) {
+      const page = pageOf(storeOf({ ...base, inner: { ...base.inner, run: { ...base.inner.run, act: (i + 1) as 1 | 2 | 3 } } }));
+      expect(page).toContain(`data-place="${place}"`);
+    }
+    for (const place of ["salt", "hall"] as const) for (const [w, h] of SIZES) {
+      const { r } = sceneAt(w, h, place), wool = new Set(ramp(INK.beard)), pack = stallLayout(boxOf(w, h).size, { first: 5, second: 5 }).stall / boxOf(w, h).size.w;
+      const at = r.pixels.flatMap((ink, i) => (wool.has(ink) ? [i % r.w] : []));
+      expect(at.length, `${place} ${w}x${h}`).toBeGreaterThan(60);
+      expect(Math.max(...at) / r.w, `${place} ${w}x${h}`).toBeLessThan(pack);
+      expect(r.pixels.some((ink) => ramp(INK.hill).includes(ink)), "no turf").toBe(false);
     }
   });
 });
@@ -587,8 +605,8 @@ describe("taking a card out for gold (LN539)", () => {
 // every fill and opacity composited, her scene's inks behind words with no fill of their own), held to WCAG AA.
 describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () => {
   const css = skinCss(voxel) + CARD_CSS;
-  /** Every ink of her scene at `w` by `h`. */
-  const behindAt = (w: number, h: number): string[] => [...new Set(sceneAt(w, h).r.pixels)];
+  /** Every ink of her scene at `w` by `h`, in any act. */
+  const behindAt = (w: number, h: number): string[] => [...new Set(ACTS.flatMap((place) => sceneAt(w, h, place).r.pixels))];
   const read = (store: Store<Shape>, w = 1440, h = 900) => wordsOn(pageOf(store, w, h), css, behindAt(w, h));
 
   it("reads a rule whose brackets hold a selector of their own, and ends", () => {

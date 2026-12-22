@@ -179,9 +179,9 @@ describe("the keepers' things in the King's words", () => {
   it("each of the King's moves says the thing that takes its part off, by name", () => {
     const bucket = `mends ${KING.mends}, unless you have the bucket the King's menders patch him with`;
     expect(said("Blow")).toMatch(new RegExp(`^\\d+ damage twice \\([^)]+\\) and ${bucket}$`));
-    // His first Call and his first Stand in the Dark are the opener's (2026-12-22): no blow, and the blow the shield takes.
-    expect(said("Call the Rows")).toMatch(new RegExp(`^gains \\d+ Rise and ${bucket}$`));
-    expect(said("Stand in the Dark")).toMatch(new RegExp(`^\\d+ damage \\([^)]+\\), unless you have the shield that takes the King's first blow, gains \\d+ Guard, \\d+ Rise and ${bucket}$`));
+    // His first Call and his first Stand in the Dark are the opener's (2026-12-22): no blow and no Rise, and the blow the shield takes.
+    expect(said("Call the Rows")).toBe(bucket);
+    expect(said("Stand in the Dark")).toMatch(new RegExp(`^\\d+ damage \\([^)]+\\), unless you have the shield that takes the King's first blow, gains \\d+ Guard and ${bucket}$`));
     for (const a of king.pattern.actions) expect(clauses(tc, a.effect), a.name).not.toMatch(/kit holds|morning|Stowe|dew|song|colour|warmth/);
   });
 });
