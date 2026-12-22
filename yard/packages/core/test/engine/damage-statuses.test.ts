@@ -176,5 +176,7 @@ describe("statuses (rules 76-79)", () => {
   it("Every Angle's count: how many of the four statuses are on a unit", () => {
     expect(differentStatuses(noStatuses())).toBe(0);
     expect(differentStatuses({ grit: 1, exposed: 0, shaken: 2, bleeding: 4 })).toBe(3);
+    // Only those named, where some are.
+    expect(differentStatuses({ grit: 1, exposed: 0, shaken: 2, bleeding: 4 }, ["shaken", "bleeding", "exposed"])).toBe(2);
   });
 });

@@ -140,8 +140,10 @@ export const ELITE_TURN = 250;
  * What answering the Doorman pays (the Hard tuning, 2026-12-22): the Fright of his door swinging back on him where his
  * Block takes the whole move, and of each thing he let in that is shut in, short of running him in either way. The same for
  * every deck, so a deck of five cards a turn has a road through his nerve and a drawing deck gains little by it.
+ * 2026-12-22, later: 65 a swing (45 before), so the fight is shorter with his nerve as it was. In 44 Hard fights at real
+ * doors with 45 health or more, 35 won (33 at 45 Fright), in 8.3 turns (9.1).
  */
-export const DOOR_SWINGS = 45;
+export const DOOR_SWINGS = 65;
 export const ALL_ONE = 75;
 /** His second form's nerve in three: "Past, present, future, all are one in me" (LN696). */
 const DOORMAN_PARTS = 3;

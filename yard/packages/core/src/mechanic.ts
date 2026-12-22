@@ -50,6 +50,11 @@ export type MechAbout = {
   readonly shares?: readonly { readonly card: CardUid; readonly share: number }[];
   /** The whole of the event as the module holds it, for its own readers alone (its screen, its text, its log). */
   readonly own?: Json;
+  /**
+   * The event's words tell again what the chassis's own events just before it in the step did: to `foe`, or to her by
+   * one. The log says them alone, and not the chassis's lines beside them (protocol narrate.ts). Absent, it says both.
+   */
+  readonly retells?: true;
 };
 
 /**
