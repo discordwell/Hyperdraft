@@ -23,7 +23,7 @@ export const aroundTheBlock: Fight = {
   kase: {
     id: CASE, name: "Around the Block", act: 3, tier: "normal", street: false,
     mech: says("Every third turn the street starts over: their health, yours, your deck. The case keeps what's on it, and every lead is a day older.", "Until the street starts over", { rule: { id: "laps", turns: 3, grit: 2 } }),
-    place: { plate: "bg/case/the_paddy_wagon_act1", mirror: false, ways: [] },
+    place: { plate: "bg/case/around_the_block", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: GRAY }, says: "Evening, Mr. Sloane. Ten past three." },
     people: [],
     enemies: [slot(GRAY), slot(GRAY), slot(GRAY), slot(GRAY)],
@@ -32,7 +32,7 @@ export const aroundTheBlock: Fight = {
     beats: [
       together(
         step("which_window", "Which window", [symbols(5, "lens", "lips")], { at: 0.1, pose: "lens" }),
-        step("which_door", "Which door", [symbols(5, "boot", "key")], { at: 0.2, pose: "key" }),
+        step("which_door", "Which door", [symbols(5, "boot", "key")], { at: 0.26, pose: "key", subject: { thing: "the second door", at: 0.35 } }),
         step("whats_the_number", "What's the number", [symbols(5, "book", "lens")], { at: 0.3, pose: "book" }),
       ),
     ],

@@ -41,7 +41,7 @@ export const lastBox: Fight = {
   kase: {
     id: LAST_BOX, name: "The Old Man's Last Box", act: 2, tier: "normal", street: false,
     mech: says("The box opens all in one turn. Fall short and the pins drop, but Jimmy holds one more each time.", "All in one turn", { rule: { id: "pins", step: BOX } }),
-    place: { plate: "bg/case/sorkins_vault", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_old_mans_last_box", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: JIMMY }, says: "Shh. She's telling me about herself." },
     people: [],
     enemies: [slot(JIMMY)],
