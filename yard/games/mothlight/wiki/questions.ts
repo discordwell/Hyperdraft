@@ -38,13 +38,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "energy-after", q: "Is “with 1 energy left” counted before or after I pay for the card?", a: `After. ${card("pilot")} costs ${cost("pilot")}, so you have 1 left if you play it with ${cost("pilot") + 1}.`, also: ["what does with 1 energy left mean", "when does a card check my energy", `how much energy do I need for ${card("pilot")} to give Flame`] },
   ],
   "t:spend-all-but-1": [
-    { id: "spend-one", q: `Why can't I play ${card("pour")}?`, a: "It spends all but 1 energy, so you need 2 or more to play it.", also: [`can I play ${card("pour")} with 1 energy`, `why can't I play ${card("cupped")}`, `why can't I play ${card("sluice")}`] },
+    { id: "spend-one", q: `Why can't I play ${card("pour")}?`, a: "It spends all but 1 energy, so you need 2 or more to play it.", also: [`can I play ${card("pour")} with 1 energy`, `why can't I play ${card("cupped")}`] },
   ],
   // ---- the lantern ------------------------------------------------------------------------------------------------------
   "t:lantern": [
     { id: "win-energy", q: "What energy counts when I win a fight?", a: "What you have left after paying for the card that beats the last foe. Win with 2 energy and a card that costs 1, and 1 is left: your lantern stays lit.", also: ["is my energy counted before or after the last card", "do I need 1 energy before or after I win", "when does the lantern check my energy"] },
     { id: "win-bleed", q: "What if the last foe bleeds out after my turn?", a: "Then the energy you ended that turn with counts. If it was exactly 1, your lantern stays lit.", also: ["does the lantern stay lit if a foe dies of Bleeding", "what if the last foe dies on its own turn", "what if Bleeding wins the fight"] },
     { id: "win-miss", q: "Why did my lantern go out?", a: "It goes out when you win a fight with more than 1 energy left, or with none, however many lights were in it. The next win with exactly 1 starts again from one light. As you set out it is dark too.", also: ["what happens if I win with 2 energy", "what happens to my lights if I win with 0 energy", "do I lose all my lights if I win with 2 energy", "why is my lantern dark", "why did I lose my lights", "why don't I start with Flame any more"] },
+    { id: "beacon-takes", q: "Why is my lantern dark after a beacon?", a: "The beacon took its lights, the one from that win too, and gave you 2 max health for each. The next act starts with your lantern dark.", also: ["what happens to my lights at a beacon", "where did my lights go after the boss", "does my lantern stay lit after a boss", "do I keep my Flame in the next act"] },
     { id: "cover-dark", q: `Does ${card("cover")} light a dark lantern?`, a: "No. It keeps the lights you have, and a dark lantern has none. Upgraded, it adds a light, so that lights a dark one too.", also: [`can ${card("cover")} light my lantern`, `does ${card("cover")} add a light`] },
   ],
   "t:light": [
