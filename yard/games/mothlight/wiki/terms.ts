@@ -255,7 +255,7 @@ export const terms: GameTerms = {
       forms: ["Flame"],
       short: "Each one adds 1 damage to every attack hit this fight.",
       page: [
-        "It never wears off, and it is gone when the fight ends.",
+        "It adds up, and there is no most. It never wears off, and it is gone when the fight ends.",
         `A card that hits several times adds it to each hit: with ${spark} Flame, 3 damage 3 times does ${hits(3, { grit: spark })} each time.`,
         "It is added before Exposed and Shaken change the hit.",
         "Every card's damage takes it, and so does damage a card sets for next turn. Damage from a Power or a relic is the number written.",
@@ -317,7 +317,7 @@ export const terms: GameTerms = {
         `A win that adds a light also shows more of the chart: ${word(reachOf(1))} rows ahead with one light, and one row more for each light after.`,
         "What it has shown on the chart stays shown when it goes out.",
         `${card("cover")} and ${relic("fee")} can keep it lit after another win. ${relic("dark")} never lets it stay lit.`,
-        `The lantern you choose as you set out is a relic. It works whether your lantern is lit or dark.`,
+        `The ${word(lanterns.length)} relics you choose from as you set out are called lanterns too: ${and(lanterns.map((l) => l.name))}. They are other things, and work whether your own lantern is lit or dark.`,
       ],
       rules: ["wick.carry"],
       glyph: "lantern",
@@ -329,6 +329,7 @@ export const terms: GameTerms = {
       forms: ["(?<=\\b(?:[Aa]|[Ee]ach|[Ee]very|[Nn]o|one|two|three|\\d+|more) )lights?(?= (?:in|out|after|and|or|as)\\b|[.,:])", "(?<=your )lights"],
       short: `One for each fight in a row won with exactly 1 energy left. Each gives ${carry} Flame as the next fight starts.`,
       page: [
+        "Win with any other energy and every light goes out, however many there were.",
         `So one, two and three lights start a fight with ${and([1, 2, 3].map((n) => String(flameOf(n))))} Flame.`,
         `There is no most, but the ${relic("star")} holds no more than ${ruleOf("star", "star")}.`,
         "A card can put lights out in the middle of a fight. The Flame they gave you stays, but the lights are gone after the fight too.",
