@@ -115,5 +115,6 @@ In the first look with `near(p, k)`: `k` is 1 while the eye stands in her town a
 **Three rows at the wheel.** A toy without `deals` that exports `before(state)`, `{ f3: ['port'] }` with `port`, `starboard`, `bow` or `stern`, gets them: with the pointer on a wheel order, who will stand before
 which side the turn after, for port, for straight on and for starboard. On a phone the row of the order just given stands under it. What stands before her bow or her stern is dim: she has no guns there.
 
-If the toy also exports `stands(state)`, `{ f3: { gun: 'gun 4, Shutter', costs: 2, wait: 1 } }`, each foe has a row of its own: the gun it stands before, and in red the lights it costs there when it fires, filled when it fires at that END and framed when later. The sum stands beside the name of the swing.
+If the toy also exports `stands(state)`, `{ f3: { gun: 'gun 4', mute: 'Shutter', now: true, costs: 0 } }`, the rows are short: a line for bow and one for stern with everybody no gun faces there (`gun` is null), and in red `costs`, the lights nothing can save there; a line for each foe that shoots at a gun at that very END (`now`);
+and all the others in one line, "and 2 later, at guns", which names a gun whose card cannot fire (`mute`). The sum of the red stands beside the name of the swing. Keep what a card can still stop out of `costs`: with that in, the first turn of a hard fight said -12, -17 and -12, and it frightened where nothing was lost.
 A foe in `see` may bring `adds`, words after what its fire costs, and `says`, a line of its own in its box.
