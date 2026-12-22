@@ -22,7 +22,7 @@ const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /**
  * The cost's marks: the pearl with its amount beside it over a row of the colours' marks (the packet's section 6). Its
  * width is about the shell's own disc's, so a face's name keeps its room: at 14 px marks the block was 27 px wide and
- * "Rockfish" was cut on a fanned card's spine at 1024 by 768 and on every phone face (the slice's fixer, 2026-12-20).
+ * "Rockfish" was cut beside it on a narrow face (the slice's fixer, 2026-12-20).
  */
 const COST_MARK = 12;
 

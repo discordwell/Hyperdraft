@@ -19,12 +19,12 @@ import manifest from "../game.json" with { type: "json" };
 import { terms } from "../wiki/terms.ts";
 import { KEEPSAKE_DRAWER, MAP_DRAWER, SAY } from "./bar.tsx";
 import { KIND_WORD } from "./cards.tsx";
-import { ORDER } from "./board/water.tsx";
+import { ORDER } from "./foes.ts";
 import { GANG_DRAWER, GANG_WORDS } from "./gang.tsx";
 import { hardLine, neverCleanedOut } from "./hard.ts";
 import { SHOP_WORDS } from "./shop.tsx";
 import { STOP_WORDS } from "./stops.tsx";
-import { TERM } from "./table.tsx";
+import { TERM } from "../content/term-ids.ts";
 
 // ---- the keywords -----------------------------------------------------------------------------------------------------
 
