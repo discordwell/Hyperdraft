@@ -38,7 +38,6 @@ def lay(you: dict[str, Any], foe: dict[str, Any], *, turn: int = 9, active: str 
     """(game, you, foe). Each side: ``life``, ``hand``, ``board``, ``graveyard``, ``library`` (from the top). ``at`` is the
     driver's segment to begin in: main1, begin_combat, end_step, ..."""
     game = Game(mode="mtg")
-    game.state.options.auto_resolve_triggers = False
     seats = [game.add_player(name).id for name in ("You", "Foe")]
     state, tm = game.state, game.turn_manager
     tm.set_turn_order(seats)

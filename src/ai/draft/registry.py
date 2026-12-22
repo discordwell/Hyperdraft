@@ -12,7 +12,7 @@ from src.ai.core import bench
 from src.ai.core.bench import Caps, RandomLegal
 from src.ai.core.port import Action, Decision
 from src.ai.core.seeds import bot_rng
-from src.ai.draft import bot as mind
+from src.ai.draft import player as mind
 from src.ai.draft.port import HAND, PORT, SEAT_INDEX, SEATS, DraftGame, new_game
 from src.ai.draft.words import Words
 from src.cards.cube.decks import DECKS, listed

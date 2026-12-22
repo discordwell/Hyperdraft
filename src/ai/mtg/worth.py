@@ -89,7 +89,7 @@ NOTES: dict[str, Note] = {
     "Three Steps Ahead": Note(4.6, when="answer"),
     # cards for cards
     "Abandon Attachments": Note(1.9, when="late"), "Accumulate Wisdom": Note(2.2, when="late"), "Analyze the Pollen": Note(2.0),
-    "Consult the Star Charts": Note(2.6, when="late"), "Duress": Note(1.8), "Insatiable Avarice": Note(3.0),
+    "Consult the Star Charts": Note(2.6, when="late"), "Duress": Note(1.0), "Insatiable Avarice": Note(3.0),
     "Jeskai Revelation": Note(7.5, when="late"), "Nature's Rhythm": Note(4.5), "Stock Up": Note(3.4),
     "Winternight Stories": Note(3.2),
 }
@@ -217,13 +217,14 @@ def symbols(cost: Optional[str]) -> tuple[frozenset[str], ...]:
 
 
 def wants(game: Any, seat: str) -> dict[str, float]:
-    """Each colour's share of the coloured symbols in ``seat``'s own deck."""
-    asked: Counter = Counter()
-    for obj in game.state.objects.values():
-        if obj.owner == seat and obj.card_def is not None and not obj.state.is_token:
-            for symbol in symbols(obj.characteristics.mana_cost):
-                for colour in symbol:
-                    asked[colour] += 1 / len(symbol)
+    """Each colour's share of the coloured symbols in ``seat``'s own deck. A hybrid symbol asks for its colour the rest
+    of the deck asks for most: {R/G} wants no Mountain in a green deck."""
+    printed = [symbol for obj in game.state.objects.values()
+               if obj.owner == seat and obj.card_def is not None and not obj.state.is_token
+               for symbol in symbols(obj.characteristics.mana_cost)]
+    asked = Counter(colour for symbol in printed if len(symbol) == 1 for colour in symbol)
+    hybrid = Counter(max(sorted(symbol), key=asked.__getitem__) for symbol in printed if len(symbol) > 1)
+    asked.update(hybrid)
     whole = sum(asked.values()) or 1.0
     return {colour: n / whole for colour, n in asked.items()}
 
@@ -309,10 +310,11 @@ def _standing(game: Any, seat: str) -> dict[str, float]:
             worth[pid] += FLASHED_BACK.get(state.objects[oid].name, 0.0)
         left = len(state.zones[f"library_{pid}"].objects)
         worth[pid] -= 1.5 * max(0, 5 - left) + (12.0 if left == 0 else 0.0)
-    return worth | {"lands": lands, "makers": makers}
+    return worth | {"lands": lands, "makers": makers, "bodies": bodies}
 
 
-def _held(game: Any, eye: Eye, lands: int, makers: Counter) -> float:
+def _held(game: Any, eye: Eye, lands: int, bodies: int, makers: Counter) -> float:
+    """The seat's hand, each card less the more turns it is away: ``bodies`` are its creatures that make mana."""
     state, seat = game.state, eye.seat
     worth, land_cards, cards = 0.0, 0, []
     for oid in state.zones[f"hand_{seat}"].objects:
@@ -324,8 +326,8 @@ def _held(game: Any, eye: Eye, lands: int, makers: Counter) -> float:
             land_cards += 1
         else:
             cost = obj.characteristics.mana_cost
-            far = mana_value(cost) - lands
-            held = in_hand(obj) * (1.0 if far <= 1 else 0.88 if far == 2 else 0.75)
+            far = mana_value(cost) - lands - bodies
+            held = in_hand(obj) * (1.0 if far <= 1 else 0.88 if far == 2 else 0.75 if far == 3 else 0.6)
             if any(not any(makers[seat, c] for c in symbol) for symbol in symbols(cost)):
                 held *= 0.85
             cards.append(held)
@@ -357,7 +359,7 @@ def open_mana(game: Any, eye: Eye) -> float:
             ready.append((each, cost.mana_value + extra, cost, obj))
     if not ready:
         return 0.0
-    mana = len(game.mana_system.get_untapped_mana_sources(seat))
+    mana = sum(source.most for source in game.mana_system.get_untapped_mana_sources(seat))
     total, share = 0.0, 1.0
     for each, size, cost, obj in sorted(ready, key=lambda r: (-r[0], r[1])):
         if size <= mana and game.mana_system.can_cast(seat, cost, for_card=obj):
@@ -499,7 +501,7 @@ def value(game: Any, eye: Eye, work: int = 400) -> float:
     total = fought if own else -fought
     total += standing[seat] - standing[foe]
     lands, makers = standing["lands"], standing["makers"]
-    total += _held(game, eye, lands[seat], makers) - UNSEEN * min(7, len(state.zones[f"hand_{foe}"].objects))
+    total += _held(game, eye, lands[seat], standing["bodies"][seat], makers) - UNSEEN * min(7, len(state.zones[f"hand_{foe}"].objects))
     total += 2.2 * sum(share * min(1.0, makers[seat, c] / 2) for c, share in eye.colours.items())
     if own:
         total += open_mana(game, eye)

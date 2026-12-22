@@ -98,3 +98,18 @@ def test_the_end_costs_two_less_at_five_life_or_less():
     t.cast(the_end, [bear.id])
     t.resolve()
     assert bear.zone == ZoneType.EXILE and all(s.state.tapped for s in swamps)
+
+
+def test_johann_casts_an_instant_from_the_top_of_the_library_but_no_creature():
+    t = Table()
+    t.card(WOE, "Johann, Apprentice Sorcerer")
+    t.lands("Mountain", 3)
+    t.lands("Forest", 3)
+    bear = t.any_card("Bear Cub", ZoneType.LIBRARY)
+    t.state.zones[f"library_{t.you.id}"].objects = [bear.id]
+    assert t.offered(bear) == []
+    shock = t.any_card("Shock", ZoneType.LIBRARY)
+    t.state.zones[f"library_{t.you.id}"].objects = [shock.id, bear.id]
+    t.cast(shock, [t.opp.id])
+    t.resolve()
+    assert t.life(t.opp) == 18

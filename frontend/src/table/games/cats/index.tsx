@@ -1,6 +1,6 @@
 import type { Board, Step } from '../../types';
 import { defineGame, type BoardProps, type FaceProps } from '../../module';
-import { CardBack, CardFace, Controls, Hand, MoveButton, Place, Stat, Thing, usePlay } from '../../kit';
+import { CardBack, CardFace, Controls, Hand, Place, Stat, Thing, usePlay } from '../../kit';
 import './cats.css';
 
 type Breed = 'sleek' | 'fluffy' | 'scrappy' | 'sneaky';
@@ -86,10 +86,8 @@ function worth(side: Side, place: PlaceName) {
 
 function Room({ board }: BoardProps<CatsBoard>) {
   const { zone, card } = usePlay<CatsBoard>();
-  const { table } = usePlay<CatsBoard>();
   const trick = board.trick;
   const floor = [...zone('trick.lead'), ...zone('trick.answer')];
-  const loose = table.moves.filter((m) => m.kind === 'pass');
   return (
     <div className="cats">
       {(['foe', 'you'] as const).map((who) => (
@@ -128,7 +126,6 @@ function Room({ board }: BoardProps<CatsBoard>) {
             {trick.smaller_wins && <><br />The smaller number wins</>}
           </p>
         )}
-        {loose.map((m) => <MoveButton key={m.id} move={m} />)}
       </div>
       <div className="cats-near"><Hand /><Controls /></div>
     </div>
@@ -165,6 +162,7 @@ export default defineGame<CatsBoard>({
   Picture: () => <div className="cats-door"><Cat coat="#39424e" /><Cat coat="#a9825f" /><Cat coat="#b5533c" /></div>,
   DeckFace: ({ deck }) => <div className="cats-deck"><Cat coat={Object.values(COATS)[deck.name.length % 4]} /></div>,
   tell,
+  endWord: (move) => move.label, // "Take nobody"
   turnName: (board) => `Round ${board.turn} of ${board.rounds}`,
   banner: () => null,
   dies: () => false, // nobody dies here: a cat lies down somewhere else
