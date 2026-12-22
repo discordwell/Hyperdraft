@@ -66,7 +66,7 @@ import random
 import threading
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 from src.ai.core.fork import redeal_pools
 from src.ai.core.port import Action, Decision, Outcome, Result, View
@@ -931,8 +931,8 @@ def _cast_variants(game: Any, seat: str, card: Any, la: Any) -> list[tuple[Optio
         return [(None, modes, groups) for modes, groups in _spree_variants(game, seat, card)]
     requirements = list(getattr(card.card_def, "target_requirements", None) or [])
     groups_list = _target_choices(game, card, seat, requirements) if requirements else [()]
-    top = _max_x(game, seat, card, la.mana_cost)
-    xs = [None] if top is None else list(range(top + 1))
+    top = la.most_x or _max_x(game, seat, card, la.mana_cost)
+    xs = [None] if top is None else list(range(1 if la.most_x else 0, top + 1))
     return [(x, (), groups) for x in xs for groups in groups_list][:MAX_LISTED]
 
 
@@ -1261,16 +1261,18 @@ _LOOKS = "You may look at the top card of your library any time."
 
 
 def _note_seen(game: Any, choice: Any) -> None:
-    """Record the cards a choice shows its chooser from a library or another player's hand:
-    [object id, zone key, place] (the place counts in a library only; a hand's order is open)."""
+    """Record the cards a choice shows its chooser from a library or another player's hand."""
+    _note(game, choice.player, [i for option in choice.options or [] if isinstance(i := option_id(option), str) and i in game.state.objects])
+
+
+def _note(game: Any, seat: str, idents: Iterable[str]) -> None:
+    """Record hidden cards ``seat`` is shown: [object id, zone key, place] (the place counts in a library only; a
+    hand's order is open)."""
     state, cur = game.state, _cursor(game)
-    seen = cur["seen"].setdefault(choice.player, [])
-    for option in choice.options or []:
-        ident = option_id(option)
-        if not isinstance(ident, str) or ident not in state.objects:
-            continue
+    seen = cur["seen"].setdefault(seat, [])
+    for ident in idents:
         where = _place(state, ident)
-        if where is None or where[0] == f"hand_{choice.player}" or not where[0].startswith(("library_", "hand_")):
+        if where is None or where[0] == f"hand_{seat}" or not where[0].startswith(("library_", "hand_")):
             continue
         entry = [ident, *where]
         if entry not in seen:
@@ -1411,6 +1413,9 @@ class MTGPort:
         if d.kind in ("main", "respond"):
             _decided(game)
         _advance(game)
+        for e in game.state.event_log[before:]:
+            if e.type == EventType.LOOK_AT_HAND:
+                _note(game, e.payload["player"], game.state.zones[f"hand_{e.payload['target']}"].objects)
         if cur["rush"] is None:
             _forget_moved(game)
         return Result(True, "", tuple(e.type.name for e in game.state.event_log[before:]))
