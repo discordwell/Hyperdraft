@@ -12,7 +12,7 @@ import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
 import { cardData, cardWidth } from "./data.ts";
 import { isLent, risesWith } from "./deals.ts";
-import { FED_WORDS, ORE_BEFORE, countWords, isLight } from "./ops/counts.ts";
+import { FED_WORDS, ORE_BEFORE, countWords, isLight, timesWord } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
 import { UNBATTERED } from "./ops/walls.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "./standing.ts";
@@ -37,8 +37,7 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const NUMBER_WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"] as const;
 /** A small count as a person says it ("two"); exported for the rules' sentences, which read the tuning as the cards do. */
 export const numberWord = (k: number): string => NUMBER_WORDS[k] ?? String(k);
-/** How many times, as a person says it ("twice"). */
-export const timesWord = (k: number): string => (k === 1 ? "once" : k === 2 ? "twice" : `${k} times`);
+export { timesWord };
 
 /** The health a place's digs on give him who waits, one after another at one fight (digon.ts), as the rules say them: "20, 40, then 90". */
 export const digOnHealthWords = (t: Pick<CourseTuning, "digOnHealth">, pi: number): string => ((all) => `${all.slice(0, -1).join(", ")}, then ${all.at(-1)}`)(t.digOnHealth[pi]!);
@@ -114,7 +113,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
         const s = standingWith(op.count, k);
         return driveTimes(op, s.c, s.data);
       };
-      return `hit ${whoObject(op.who)} for ${n(op.size)} ${timesWord(times(0))}, or more with ${FED_WORDS[op.count][1]} standing: ${times(1)} hits with one, ${times(2)} with two, ${times(3)} with three, ${times(4)} with four, and more after`;
+      return `hit ${whoObject(op.who)} for ${n(op.size)} ${timesWord(times(0))}, or more with ${FED_WORDS[op.count][1]} standing: ${timesWord(times(1))} with one, ${timesWord(times(2))} with two, ${timesWord(times(3))} with three, ${timesWord(times(4))} with four, and more after`;
     }
     case "hitPer": {
       // A3 r1 S15b: `per` may be a Size at the card's tier, and every count but a spike's own is said by ops/counts.ts.
@@ -500,8 +499,8 @@ export function cardText(game: Game, card: CardDef, tier: number, held: readonly
   // The card as the Work reads it under the keepsakes held (A3 r2 fixer, the referee's F8; L52).
   const data = keptData(held, printed, card.id);
   const t = courseTuning(game);
-  // A4 r2 (LN456): under Keld's Stamp a Pick says the numbers of the tier it fires at (keepsakes.ts `faceTiers`).
-  return `${courseText(data, tier + faceTiers(held, card.id), t, edgeNames(game), starterTier(game), noiseWords(game), card.name, own)}${unseenKind(game, data)}${neverRaised(game, card.id) ? ` ${NEVER_RAISED}` : ""}${isLent(game, card.id) ? ` ${ON_LOAN}` : ""} Width ${cardWidth(card, data, t)}.`;
+  // A4 r2 (LN456): a card says the numbers of the tier it fires at under the keepsakes held (keepsakes.ts `faceTiers`).
+  return `${courseText(data, tier + faceTiers(held, card.id, data), t, edgeNames(game), starterTier(game), noiseWords(game), card.name, own)}${unseenKind(game, data)}${neverRaised(game, card.id) ? ` ${NEVER_RAISED}` : ""}${isLent(game, card.id) ? ` ${ON_LOAN}` : ""} Width ${cardWidth(card, data, t)}.`;
 }
 
 /**
@@ -874,6 +873,11 @@ export type CourseView = {
    * that keeps none is absent.
    */
   readonly kept: Readonly<Record<number, number>>;
+  /**
+   * 2026-12-22: the tiers the keepsakes held fire each card of the deck higher now, by uid (keepsakes.ts `faceTiers`), so
+   * the hand's face says the tier it will fire at. A card they do not lift is absent.
+   */
+  readonly lifts: Readonly<Record<number, number>>;
   /** The tiers a card came back higher for the rest of the fight, by uid (Rebuild): its own metal is that much higher. */
   readonly raised: Readonly<Record<number, number>>;
   /** 2026-12-22: the tiers each honed card gains at each fire, by uid (Hone), which its face says while it lasts. */

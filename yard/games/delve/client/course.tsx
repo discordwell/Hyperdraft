@@ -38,7 +38,7 @@ import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import { emptyChips, sandWords } from "./left.tsx";
 import { CREEPS, FoeThings, GONE, LEAVES, MOVED_CSS, doneTo, goesBy, headsOver, movedBy, type DoneTo } from "./foe-things.tsx";
 import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./table.tsx";
-import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsLook, stillDone, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek } from "./table.tsx";
+import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsLook, stillDone, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek, withoutWidth } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -446,16 +446,15 @@ export const LAMP_WORDS = (name: string, flat: boolean): TipWords => ({
 });
 
 /**
- * The box a laid card is laid out in, and the scale that fits it to its cell: never narrower than a card in the hand,
- * so a name that fits there fits on the course (T7 r3 fixer, 2026-12-09, looker-first-timer F2: at 1024 by 768 a block
+ * The box a laid card is laid out in, and the scale that fits it to its cell: never narrower than a card in the hand
+ * at its widest at 1440 (table.tsx `HAND_WIDEST`), so a name that fits there fits on the course (T7 r3 fixer, 2026-12-09, looker-first-timer F2: at 1024 by 768 a block
  * is 93 px, three narrower than the hand's card, and "Light the Room" lost "Room" to a third line under its rare
  * corner). A cell wider than the hand's card (a wide card) is laid out at its own size.
  */
-export function laidBox(cell: Pick<Rect, "w" | "h">, card: { readonly w: number }): { readonly w: number; readonly h: number; readonly k: number } {
-  // Never as a hand card grown past its widest at 1440 (table.tsx `handCardOf`). Regression (2026-12-22, 1728 by 934): the
-  // hand's cards grew and the blocks did not, so a laid card's words were drawn at two thirds of their size.
-  const w = Math.min(card.w, HAND_WIDEST);
-  const k = cell.w >= w ? 1 : cell.w / w;
+export function laidBox(cell: Pick<Rect, "w" | "h">): { readonly w: number; readonly h: number; readonly k: number } {
+  // Never as a hand card grown past that (`handCardOf`). Regression (2026-12-22, 1728 by 934): the hand's cards grew and
+  // the blocks did not, so a laid card's words were drawn at two thirds of their size.
+  const k = Math.min(1, cell.w / HAND_WIDEST);
   return { w: Math.round(cell.w / k), h: Math.round(cell.h / k), k: Math.round(k * 1000) / 1000 };
 }
 
@@ -481,8 +480,11 @@ export function laidWords(o: DelveObs, uid: number, said: TipWords | null): TipW
  */
 export const LAID_WINDOW = { "--ground": "var(--card)", "--paper": "var(--on-card)", "--card-frame": "var(--card)" } as CSSProperties;
 
-/** The least a laid card's words are drawn at while its picture has room to give (a fresh player, 2026-12-22: a laid Raise the Fold's were 11 px). */
-const LAID_TEXT = 14;
+/**
+ * The least a laid card's words are drawn at while its picture has room to give (a fresh player, 2026-12-22: a laid Raise
+ * the Fold's were 11 px). No higher: at 14 ten cards' pictures gave way to it (client/test/face-room.test.tsx).
+ */
+export const LAID_TEXT = 12;
 
 /** A card as the row on this page works it: its tier, its hits, the Guard it gives and its counts as the forecast's Work fires it. */
 export function rowFace(o: DelveObs, uid: number): Faced | null {
@@ -491,7 +493,9 @@ export function rowFace(o: DelveObs, uid: number): Faced | null {
   // The tier its last fire is at, as the block's mark says it.
   const tiers = (o.turn?.fires ?? []).filter((f) => f.uid === uid).map((f) => f.tier);
   // A4 r2 (LN446): its hits are the ones the preview's turn end deals (CourseTurn `dealt`), none where it deals none.
-  return faceOf(c, uid, o.inner, o.turn?.widths[uid], tiers.length === 0 ? undefined : Math.max(...tiers), o.turn?.counted[uid], o.turn?.scales[uid] ?? null, o.turn === null ? undefined : (o.turn.dealt[uid] ?? []), true, o.turn?.after.honed?.[uid], o.turn === null ? undefined : (o.turn.guards[uid] ?? []));
+  const faced = faceOf(c, uid, o.inner, o.turn?.widths[uid], tiers.length === 0 ? undefined : Math.max(...tiers), o.turn?.counted[uid], o.turn?.scales[uid] ?? null, o.turn === null ? undefined : (o.turn.dealt[uid] ?? []), true, o.turn?.after.honed?.[uid], o.turn === null ? undefined : (o.turn.guards[uid] ?? []));
+  // Its blocks say its width, so its face does not: the room is its picture's and its figures' (2026-12-22).
+  return { ...faced, face: { ...faced.face, text: withoutWidth(faced.face.text) } };
 }
 
 /** How a laid card stands while a hand holds a card: held itself (its place, faint under the hand), or one that makes room. */
@@ -527,7 +531,7 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
   // Where a phone's course scrolls, a finger that starts along it slides it, and one that starts up or down lifts the card.
   const step: CSSProperties = { touchAction: onDown === undefined ? undefined : isPhone(props.l) && props.l.phone.scrolls ? "pan-x" : "none", transition: "left var(--t-fast)", ...(props.handled === null ? {} : HANDLED[props.handled]), ...props.goes };
   if (isPhone(props.l)) return <PhoneLaid r={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} style={step} />;
-  const box = laidBox(r, props.l.card);
+  const box = laidBox(r);
   return (
     <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2, ...step }}>
       <span style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>

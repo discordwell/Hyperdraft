@@ -27,7 +27,7 @@ import { courseTuning } from "../tuning.ts";
 import { FOE_HP, HITS } from "../value.ts";
 import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
-import { allOps, countWords, leftInHand, onCourse } from "./counts.ts";
+import { allOps, countWords, leftInHand, onCourse, timesWord } from "./counts.ts";
 import { packOre } from "./dig.ts";
 import { is } from "./family.ts";
 import type { Family, FireCtx, OpHandler, PortSlice, Slot, WorkCtx, WorkScratch } from "./family.ts";
@@ -124,7 +124,6 @@ const COUNTED = new WeakMap<WorkScratch, Set<number>>();
 
 /** The foes a card names, as the object of a sentence, as words.ts says them. */
 const WHO: Readonly<Record<Who, string>> = { front: "the front foe", farthest: "the farthest foe", every: "every foe", lit: "every lit foe", night: "every night thing", arrived: "every foe that came in this fight" };
-const timesWord = (k: number): string => (k === 1 ? "once" : k === 2 ? "twice" : `${k} times`);
 const cards = (n: number): string => (n === 1 ? "a card" : `${n} cards`);
 const nth = (k: number): string => ["", "one", "second", "third", "fourth", "fifth", "sixth"][k] ?? `${k}th`;
 

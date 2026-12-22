@@ -33,6 +33,9 @@ import type { Family, WorkCtx } from "./family.ts";
 import { oreBeyondOf, oreDugOf } from "./dig.ts";
 import { countedEdges } from "./edges.ts";
 
+/** How often, in words, as words.ts says it. */
+export const timesWord = (k: number): string => (k === 1 ? "once" : k === 2 ? "twice" : `${k} times`);
+
 /** The rise of a count (round 5): k(k+1)/2, so 0, 1, 3, 6, 10 for k = 0..4; nothing for a count under one. */
 export function rise(k: number): number {
   return k <= 0 ? 0 : (k * (k + 1)) / 2;

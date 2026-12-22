@@ -17,6 +17,13 @@ export type Lines<K extends PoolOpName> = { readonly [P in K]: Line<P> };
 /** A glyph in a face line. */
 export const g = (name: GlyphName): string => `{glyph:${name}}`;
 
+/**
+ * Where a line of two things may break: each side is a group of its own (table.tsx `faceLine`). Regression (a fresh
+ * player, 2026-12-22, at the trader's in Act 2): Landslide's Cairns and its hits were one group, wider than the pack's
+ * card, so its picture shrank to a line and its "all" was still cut (client/test/face-room.test.tsx).
+ */
+export const BREAK = "\n";
+
 /** The mark a stub line draws: the op's name after a lift, so the face is never blank and the stub is plain to see. */
 export const STUB_MARK = "{glyph:lift}";
 

@@ -16,7 +16,7 @@ import { fires } from "./forecast.ts";
 import { courseHub } from "./events.ts";
 import { SWING_NOISE } from "../../content/digs.ts";
 import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf, withFree } from "./forge.ts";
-import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
+import { atPoint, faceTiers, keptRow, startReads, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
 import { offersKeepsake } from "./offers.ts";
 import { isLight, isLit, isOtherWall, isWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
@@ -351,9 +351,13 @@ function observe(es: EncSim, s: Json): Json {
   // the same Work, one or two of them in the free blocks before it. `liftFor` is the cards it needs there, by uid: none
   // when it digs alone; undefined when no such row makes it dig.
   const lifters = handOf(es, r.t).filter((h) => r.data(h.card).ops.some((o) => o.op === "tier" || o.op === "edgeTier"));
+  // Under the keepsakes held (2026-12-22): Night's Bargain's Pick digs a metal it is too soft for by itself, and the
+  // hint said no card in the hand could.
+  const worked = withHeld(r, es.run.relics);
+  const reads = startReads(es, c);
   const digsWith = (h: (typeof diggers)[number], before: readonly { readonly uid: number; readonly at: number }[]): boolean => {
     const [laid, ...rest] = laidCards(es, [{ uid: h.uid, at: firstOf(h) }, ...before], r.t);
-    return canDig(laid!.data, tierAt(c, laid!, r, rest) ?? h.tier, r.t, c.seam.metal, digsOf(h.card, laid!.data, es.run.relics));
+    return canDig(laid!.data, tierAt(c, laid!, worked, keptRow(es.run.relics, rest), reads) ?? h.tier, r.t, c.seam.metal, digsOf(h.card, laid!.data, es.run.relics));
   };
   /** Each way to lay these lifters, in this order, in the free blocks left of `end`: every start for one, the first that fits for the next. */
   const placings = (cards: readonly (typeof lifters)[number][], end: number): { uid: number; at: number }[][] => {
@@ -433,6 +437,13 @@ function observe(es: EncSim, s: Json): Json {
       Object.values(es.run.deck)
         .map((d) => [d.uid, (c.kept?.[String(d.uid)] ?? 0) + (cardData(es.game, d.card)?.kind === "edge" ? (c.edgeUp ?? 0) : 0)] as const)
         .filter(([, n]) => n > 0),
+    ),
+    lifts: Object.fromEntries(
+      Object.values(es.run.deck).flatMap((d) => {
+        const data = cardData(es.game, d.card);
+        const n = data === null ? 0 : faceTiers(es.run.relics, d.card, data, { es, c });
+        return n > 0 ? [[d.uid, n] as const] : [];
+      }),
     ),
     honed: { ...c.honed },
     raised: { ...c.raised },

@@ -19,7 +19,7 @@ import { VALUE } from "./shape.tsx";
 import { cardFrame } from "./skin.tsx";
 import { faceFor, faceOf } from "./table.tsx";
 import { GoldPrice } from "./takeout.tsx";
-import { CARD, SmallCard, smallLayout } from "./views.tsx";
+import { CARD, SmallCard, SMALL_LAYOUT } from "./views.tsx";
 
 /** The names of the controls (`data-control`): a card of the pack, one of hers, and the button that trades them. */
 export const TRADE = { mine: (uid: number): string => `trade-mine:${uid}`, hers: (card: string): string => `trade-hers:${card}`, take: "trade-take" } as const;
@@ -100,7 +100,7 @@ function Large(props: { readonly of: PairCard; readonly o: Observation; readonly
   const names = useSnap().shell.settings.labels;
   const f = faceOf(props.of.card, props.of.uid, props.o);
   const tip = useSaid(f.said);
-  const layout = names ? smallLayout(true) : CARD;
+  const layout = names ? SMALL_LAYOUT : CARD;
   return (
     <span {...tip} role="img" aria-label={f.said.title} style={{ display: "block", ...cardFrame(props.of.card.tier) }}>
       <SmallCard layout={layout} size={props.size}>

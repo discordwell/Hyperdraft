@@ -28,7 +28,7 @@ import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { script } from "../facts.tsx";
-import { cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords } from "../table.tsx";
+import { HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
@@ -596,13 +596,13 @@ describe("a laid card's face", () => {
       const l = fightLayout(b.box, [1], 0, 8);
       for (const width of [1, 2, 3]) {
         const cell = cellAt(l.course, 0, width);
-        const box = laidBox(cell, l.card);
+        const box = laidBox(cell);
         expect(box.w, `${w}x${h}, ${width} wide`).toBeGreaterThanOrEqual(l.card.w);
         expect(Math.abs(box.w * box.k - cell.w), `${w}x${h}, ${width} wide`).toBeLessThanOrEqual(1);
         expect(Math.abs(box.h * box.k - cell.h), `${w}x${h}, ${width} wide`).toBeLessThanOrEqual(1);
       }
     }
-    // On the page at 1024 by 768: the laid card's face is drawn at the hand card's width.
+    // On the page at 1024 by 768: the laid card's face is laid out at the hand card's widest (face-room.test.tsx).
     const s = firstFight();
     const lay = engine.observe(s).legal.find((x) => x.action.t === "lay" && (x.action as { readonly at: number }).at === 0)!;
     const r = engine.step(s, lay.key);
@@ -611,7 +611,7 @@ describe("a laid card's face", () => {
     const b = boxFor({ w: 1024, h: 768 });
     if (!b.ok) throw new Error("no box");
     const card = tagsWith(page, { "data-card-zone": ZONE.block(0) }).find((t) => t.startsWith('<div class="card"'))!;
-    expect(card).toContain(`width:${fightLayout(b.box, [1], 0, 8).card.w}px`);
+    expect(card).toContain(`width:${HAND_WIDEST}px`);
   });
 
   // T7 r3 fixer, 2026-12-09 (looker-screen 4): a two-line title stood centred inside a button (a card offered on the

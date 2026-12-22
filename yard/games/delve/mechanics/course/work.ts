@@ -808,8 +808,9 @@ export function emptyBlocks(slots: readonly (Slot | null)[], len: number): numbe
  * touches nothing, so the answer is the Work's own. Null when it would not fire. T5 r6 (finding F1): the seam line read a
  * digger's printed tier, and said no card could dig while a Cairn standing to its left made the Pick dig. `before` is
  * cards of the same Work laid to its left (T5 r8 finding F3: a Cairn in the hand lifts the Pick laid after it too).
+ * `reads`: what the keepsakes in `r` read of the fight as the Work starts (keepsakes.ts `startReads`).
  */
-export function tierAt(c: CourseState, card: LaidCard, r: WorkRules, before: readonly LaidCard[] = []): number | null {
+export function tierAt(c: CourseState, card: LaidCard, r: WorkRules, before: readonly LaidCard[] = [], reads: Partial<WorkPort> = {}): number | null {
   let tier: number | null = null;
   const none = (): void => undefined;
   const port: WorkPort = {
@@ -830,6 +831,7 @@ export function tierAt(c: CourseState, card: LaidCard, r: WorkRules, before: rea
     acts: none,
     over: () => false,
     ...QUIET_POOL_PORT,
+    ...reads,
   };
   work(structuredClone(c), [...before, card], port, r);
   return tier;

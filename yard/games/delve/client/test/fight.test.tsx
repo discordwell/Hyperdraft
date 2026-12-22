@@ -1307,7 +1307,7 @@ describe("a card's line of glyphs, op by op", () => {
       expect(line, op.op).toContain("{glyph:");
     }
     expect(opLine(sample.hitStanding, 1, t)).toContain("{glyph:cairn}");
-    expect(opLine(sample.foldMend, 1, t)).toMatch(/\{glyph:wall\}\+\d+\/\d+\/\d+\{glyph:wall\}/);
+    expect(opLine(sample.foldMend, 1, t)).toMatch(/\{glyph:card\}\+\d+\/\d+\/\d+\{glyph:wall\}/);
     expect(opLine(sample.edgeTier, 1, t)).toContain("{glyph:edge}");
     // Laid, Drive Home says its size and the hits it makes (A3 r1, bold B2: separate hits; faceOf passes the hits).
     expect(opLine(sample.hitStanding, 1, t, 4)).toBe("{glyph:hit}5×4");

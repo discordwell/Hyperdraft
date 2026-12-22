@@ -165,8 +165,8 @@ describe("a laid Raise the Fold", () => {
     const data = cardData(game, kindId("fold"))!;
     const t = courseTuning(game);
     expect(faceLine(data, 3, 1, t)).toMatch(/\{glyph:wall\}\+\d+\/\d+\/\d+\{glyph:wall\}/);
-    expect(faceLine(data, 3, 1, t, { gives: 1 })).toContain("{glyph:card}{glyph:wall}+12");
-    expect(faceLine(data, 3, 1, t, { gives: 6 })).toContain("{glyph:card}{glyph:wall}+72");
+    expect(faceLine(data, 3, 1, t, { gives: 1 })).toContain("{glyph:card}+12");
+    expect(faceLine(data, 3, 1, t, { gives: 6 })).toContain("{glyph:card}+72");
     expect(faceLine(data, 3, 1, t, { gives: 1 })).not.toMatch(/\+\d+\/\d+/);
   });
 });

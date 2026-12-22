@@ -92,7 +92,7 @@ describe("P-cairn: Landslide (synthesis 12.2 S23)", () => {
         return hits.length;
       });
       expect(counts).toEqual([1, 3, 6, 10]);
-      expect(cardText(game, def, tier)).toContain(`Every foe takes ${counts[0]} hit of ${2 * M(tier)} for one Cairn, ${counts[1]} for two, ${counts[2]} for three, ${counts[3]} for four, and more for each one after`);
+      expect(cardText(game, def, tier)).toContain(`Hit every foe for ${2 * M(tier)}, once with one Cairn, ${counts[1]} times with two, ${counts[2]} times with three, ${counts[3]} times with four, and more after.`);
     }
     expect(cardText(game, def, 1)).toContain("Throw down every Cairn on the course to the discard pile");
   });
