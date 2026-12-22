@@ -49,7 +49,7 @@ import { rulesAt } from "../mechanics/train/words.ts";
 import type { Act } from "../mechanics/types.ts";
 import type { ComesRow, Held as HeldOver, Rest } from "./ahead.tsx";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
-import { BurntAfter, CarriageWork, Comes, GoneMark, InTheWay, NextTurn, NowBlock, NowHit, SIGHT, Sight, WorkLines, chipsAt, sightX, burntLine, comesHeight, comesOf, comesWidth, countAfter, cowsLine, goneAt, goneLine, neverActs, shownAhead, workLine, workOf } from "./ahead.tsx";
+import { BurntAfter, CarriageWork, Comes, GoneMark, InTheWay, NextTurn, NowBlock, NowHit, CHIP_W, SIGHT, Sight, WorkLines, chipsAt, sightX, burntLine, comesHeight, comesOf, comesWidth, countAfter, cowsLine, goneAt, goneLine, neverActs, shownAhead, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar } from "./art.tsx";
 import { BAR_LAYER, FITTING } from "./chart.tsx";
 import { over as sceneOver } from "./pages.tsx";
@@ -828,6 +828,11 @@ export function Fight(props: Props) {
     const why = fight?.unreached[String(uid)];
     return { ...p, tip: `${p.tip ?? ""}${burntLine(turn, uid)}${why === undefined ? "" : ` ${why}`}` };
   };
+  /** What each foe means to do, as it is drawn. */
+  const meant = l.foes.flatMap((f) => {
+    const e = foes.get(f.uid);
+    return e === undefined ? [] : [chipsAt(f.intent, plateOf(e, f.place).intent?.chips.length ?? 1, phone === null ? CHIP_W : PHONE.tap)];
+  });
   // The flatcars a hand card pointed at could be laid on, ringed while it is pointed at (a picked card's are LAY HERE's).
   const pointed = aim === null && peek !== null && choice === null ? new Set(laysOf(m.legal, peek).map((x) => x.flatcar)) : new Set<number>();
   // The fight's opening line, said over the open ground through its first turn (said.ts; T7 r1 verifier finding 1).
@@ -923,7 +928,7 @@ export function Fight(props: Props) {
               <IntentRow figure={plate.figure} intent={plate.intent} u={phone === null ? 1 : PHONE.u} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
             </span>
             {never && <span aria-hidden="true" style={{ position: "absolute", left: f.intent.x - INTENT.w / 2, top: f.intent.y - INTENT.h / 2 + 2, width: INTENT.w, height: 4, borderRadius: 2, background: "var(--game-devil)", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }} />}
-            {(eyed || sighted === f.uid) && enc.enemies.length > 1 && stands(f.uid) && <Sight plate={f.plate} x={sightX(f.plate, chipsAt(f.intent, plate.intent?.chips.length ?? 1, phone === null ? 52 : PHONE.tap), WAY.has(String(e.enemy)))} line={AIM_RULE} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
+            {(eyed || sighted === f.uid) && enc.enemies.length > 1 && stands(f.uid) && <Sight plate={f.plate} x={sightX(f.plate, meant, WAY.has(String(e.enemy)))} line={AIM_RULE} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
             {WAY.has(String(e.enemy)) && <InTheWay plate={f.plate} line={WAY_RULE} press={phone === null ? SIGHT : PHONE.tap} />}
             {!m.shell.busy && <BurntAfter uid={f.uid} plate={f.plate} a={turn} u={phone === null ? 1 : PHONE.u} />}
             {now?.foes[String(f.uid)] !== undefined && <NowHit n={now.foes[String(f.uid)]!.took} sure={now.foes[String(f.uid)]!.sure} over={f.box} />}
