@@ -15,17 +15,17 @@ const snaps = (row: Row, foe?: FoePut) => {
 };
 
 describe("Den Mother", () => {
-  it("snaps back for 6 at each hit of a card laid, past the wall that stands", () => {
-    expect(snaps(["pick"])).toEqual([[["snaps", 0, 6]], 6]);
-    expect(snaps([{ stands: "wall" }, "pick", "pick"])).toEqual([[["snaps", 1, 6], ["snaps", 2, 6]], 12]);
+  it("snaps back for 4 at each hit of a card laid, past the wall that stands", () => {
+    expect(snaps(["pick"])).toEqual([[["snaps", 0, 4]], 4]);
+    expect(snaps([{ stands: "wall" }, "pick", "pick"])).toEqual([[["snaps", 1, 4], ["snaps", 2, 4]], 8]);
   });
 
   it("Guard meets it if it is laid before the hit, and does nothing for one laid after", () => {
     const [before, less] = snaps(["brace", "pick"]);
     expect([before, less]).toEqual([[["snaps", 1, 0]], 0]);
-    expect(snaps(["pick", "brace"])).toEqual([[["snaps", 0, 6]], 6]);
+    expect(snaps(["pick", "brace"])).toEqual([[["snaps", 0, 4]], 4]);
     // What is left of the Guard meets the next one.
-    expect(snaps([{ kind: "brace", tier: 2 }, "chisel", "pick"])).toEqual([[["snaps", 1, 0], ["snaps", 2, 3]], 3]);
+    expect(snaps(["brace", "chisel", "pick"])).toEqual([[["snaps", 1, 0], ["snaps", 2, 2]], 2]);
   });
 
   it("a hit that fells her draws none, and nor does what stood on the course before", () => {
@@ -34,8 +34,8 @@ describe("Den Mother", () => {
   });
 
   it("snaps with her move lost, and her Rise adds nothing to it", () => {
-    expect(snaps(["pick"], { ...MOTHER, stilled: true })).toEqual([[["snaps", 0, 6]], 6]);
+    expect(snaps(["pick"], { ...MOTHER, stilled: true })).toEqual([[["snaps", 0, 4]], 4]);
     const f = foeFight([MOTHER], ["pick"], { meadow: true, before: (es) => void Object.assign(es.enc.enemies[0]!.statuses, { rise: 4 }) });
-    expect(asShown(f).lost).toBe(6);
+    expect(asShown(f).lost).toBe(4);
   });
 });

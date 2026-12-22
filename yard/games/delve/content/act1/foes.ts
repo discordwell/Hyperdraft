@@ -65,20 +65,20 @@ const WOLF: EnemyId = enemyId("delve_wolf");
 
 // ---- the act's new kinds ----------------------------------------------------------------------------------------
 
-const ROLL = move("Roll", "earth", hit(8, 1, "reach"));
+const ROLL = move("Roll", "earth", hit(9, 1, "reach"));
 const SETTLE = move("Settle", null, guard(4), rise(1));
 const FACE_IN = move("Face In", null, guard(6), rise(1));
 
 const FOES = {
-  stone: { name: "Risen Stone", role: "regular", hp: 40, night: true, cycle: [move("Crush", "earth", hit(16)), move("Grind", "earth", hit(9)), move("Settle", null, guard(6), rise(2))], odds: [9, 6, 5] },
+  stone: { name: "Risen Stone", role: "regular", hp: 40, night: true, cycle: [move("Crush", "earth", hit(18)), move("Grind", "earth", hit(11)), move("Settle", null, guard(6), rise(2))], odds: [9, 6, 5] },
   // Two Swipes, each a move of its own, so a fight saved while the first was a Maul goes on.
-  bear: { name: "Woken Bear", role: "regular", hp: 47, night: true, cycle: [move("Swipe", "bite", hit(10)), move("Swipe", "bite", hit(10)), move("Roar", null, rise(3))] },
-  noonman: { name: "Digger", role: "regular", hp: 23, night: false, cycle: [move("Strike", "fist", hit(8)), move("Two Blows", "fist", hit(4, 2)), move("Stand Firm", null, guard(6))] },
+  bear: { name: "Woken Bear", role: "regular", hp: 47, night: true, cycle: [move("Swipe", "bite", hit(17)), move("Swipe", "bite", hit(17)), move("Roar", null, rise(3))] },
+  noonman: { name: "Digger", role: "regular", hp: 23, night: false, cycle: [move("Strike", "fist", hit(9)), move("Two Blows", "fist", hit(4, 2)), move("Stand Firm", null, guard(6))] },
   pebble: { name: "Fieldstone", role: "regular", hp: 20, night: true, cycle: [ROLL, ROLL, SETTLE] },
   // The ring opens on Face In, so its first turn sets up and its second lands (LN74; boss.due-within). Topple batters:
   // a wall that held the lean is struck twice as hard (an old wall never holds it for good).
   ringstone: { name: "Standing Stone", role: "elite", hp: 30, night: true, first: [FACE_IN], cycle: [move("Lean", "earth", hit(8)), move("Topple", "earth", hit(10, 1, "batter")), FACE_IN] },
-  dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 6, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(10)), move("Tear", "bite", hit(5, 2))] },
+  dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 4, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(7)), move("Tear", "bite", hit(3, 2))] },
   delver: { name: "Great Digger", role: "regular", hp: 44, night: false, cycle: [move("Heave", "fist", hit(14)), move("Dig Under", "earth", hit(6, 2, "reach")), move("Dig In", null, guard(10))] },
   gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7, 1, "batter")), move("Nip", "bite", hit(3, 2))] },
 } as const satisfies Record<string, Foe>;

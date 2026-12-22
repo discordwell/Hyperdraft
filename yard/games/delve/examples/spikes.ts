@@ -397,17 +397,17 @@ const UNLIT_STRIKE: ModuleExample = {
     enemies: { D1: 1, D2: 2 },
   },
   script: [
-    { expect: [{ check: "intent", actor: "D1", is: "Strike 10" }, { check: "intent", actor: "D2", is: "none" }] },
-    // Guard 12: the front Digger's 10 meets it; the unlit one's 10 passes it.
+    { expect: [{ check: "intent", actor: "D1", is: "Strike 11" }, { check: "intent", actor: "D2", is: "none" }] },
+    // Guard 12: the front Digger's 11 meets it; the unlit one's 11 passes it.
     { act: { do: "endTurn", payload: "{BraceA}@0,{BraceB}@1" } },
-    { afterEnemyTurn: [{ check: "hp", is: 60 }, { check: "block", is: 2 }] },
+    { afterEnemyTurn: [{ check: "hp", is: 59 }, { check: "block", is: 1 }] },
     // Guard 18 and a wall of 24, each Digger with its second ore: the front one's 8 and 8 meet Guard; the unlit one's meet the wall.
     { act: { do: "endTurn", payload: "{Wall}@0,{BraceA}@1,{BraceB}@2,{BraceC}@3" } },
-    { afterEnemyTurn: [{ check: "hp", is: 60 }, { check: "block", is: 2 }] },
+    { afterEnemyTurn: [{ check: "hp", is: 59 }, { check: "block", is: 2 }] },
     { expect: [{ check: "observed", id: "course", at: "blocks.0.stands.health", is: 8 }] },
     // A lampstone lights every foe: the one behind shows its intent.
     { act: { do: "endTurn", payload: "{Lamp}@1" } },
-    { expect: [{ check: "observed", id: "course", at: "foes.1.lit", is: true }, { check: "intent", actor: "D2", is: "Strike 12" }] },
+    { expect: [{ check: "observed", id: "course", at: "foes.1.lit", is: true }, { check: "intent", actor: "D2", is: "Strike 13" }] },
   ],
 };
 
@@ -545,8 +545,8 @@ const MOVES_ORDER: ModuleExample = {
 };
 
 // light.order, promise 27, its last clause: a foe that loses a move skips it, and its order runs on from the move after.
-// The Bear repeats Maul, Swipe and Roar. False Dawn makes it lose the Maul it shows; it makes no move in the foes' turn,
-// and its next move is Swipe, not the Maul it lost.
+// The Bear repeats Swipe, Swipe and Roar. False Dawn makes it lose the second Swipe it shows; it makes no move in the
+// foes' turn, and its next move is Roar, not the Swipe it lost.
 const MOVES_SKIP: ModuleExample = {
   id: "moves-skip",
   title: "A foe that loses a move skips it and goes on in order: the Bear loses its second Swipe to False Dawn and next roars",
@@ -561,9 +561,9 @@ const MOVES_SKIP: ModuleExample = {
   },
   script: [
     { act: { do: "endTurn", payload: "{BraceA}@0,{BraceB}@1" } },
-    { expect: [{ check: "intent", actor: "B", is: "Swipe 10" }] },
+    { expect: [{ check: "intent", actor: "B", is: "Swipe 17" }] },
     { act: { do: "endTurn", payload: "{Dawn}@0" } },
-    { afterEnemyTurn: [{ check: "hp", is: 70 }] },
+    { afterEnemyTurn: [{ check: "hp", is: 65 }] },
     { expect: [{ check: "intent", actor: "B", is: "Roar: gains 3 Rise" }] },
   ],
 };
