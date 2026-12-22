@@ -16,6 +16,7 @@ import { blessingWorks } from "../state.ts";
 import type { Arm, Bar, BarRead, BlessingId, CardLine, GodTrick, Kind, LineState, LineTuning, TimesPart } from "../types.ts";
 import { GOD_TRICK_OF, KINDS, barSize, emptyBar, kindsOn, leadOf } from "../types.ts";
 import { symbolsAt } from "./data.ts";
+import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
 
 const PLAYER = { unit: "player" } as const;
@@ -32,6 +33,9 @@ export function blessingSize(es: EncSim, id: BlessingId, key: string, or: number
 /** Whether the fight's spot pays this kind's bonus now: it wears the kind and the Teeming have not eaten its bonus. */
 export const spotPays = (s: LineState, k: Kind): boolean => s.spot.bonus && s.spot.kinds.includes(k);
 
+/** The kinds of a print that are the turn's second trick of their kind: what Bell-Metal Bearings adds to. */
+export const seconds = (s: LineState, print: BarRead): readonly Kind[] => KINDS.filter((k) => print[k] > 0 && s.printed[k] === 1);
+
 /**
  * What one play of a card puts on the bar: its print at its tier, plus a Wind Up waiting (on a spin trick), Bell-Metal
  * Bearings (the second trick of a kind a turn), Again (the first trick a turn, twice) and the Ultimate bonus (the second trick of
@@ -45,7 +49,7 @@ export function printOf(es: EncSim, s: LineState, d: CardLine, tier: number): Ba
   // 2026-12-20, LN663 (T5 r7 finding 3): the owner's Bell-Metal Bearings, built as given: the second trick of a kind she
   // plays in a turn puts a third of that kind on the bar, for any kind. Before it, the first spin trick each turn had one
   // more spin, a 720 from one 540 with nothing arranged.
-  if (holds(es, "bell_metal_bearings")) for (const k of KINDS) if (out[k] > 0 && s.printed[k] === 1) out[k] += t.parts.bellMetal;
+  if (holds(es, "bell_metal_bearings")) for (const k of seconds(s, out)) out[k] += t.parts.bellMetal;
   if (s.tricksThisTurn === 0 && blessingWorks(es, "again")) {
     const times = blessingSize(es, "again", "times", 2);
     for (const k of KINDS) out[k] *= times;
@@ -69,6 +73,9 @@ export function putOnBar(es: EncSim, s: LineState, add: BarRead): void {
   s.tricksThisTurn += 1;
   s.grip += add.hands;
   addBlock(es, PLAYER, block);
+  const p = lineTuning(es.game).parts;
+  if (holds(es, "organ_trucks")) partDid(es, "organ_trucks", add.grind * p.organTrucks);
+  if (holds(es, "brass_kicktail")) partDid(es, "brass_kicktail", add.spin * p.brassKicktail);
 }
 
 /** The Block these symbols give as a trick puts them on the bar: a grind spot's, Organ Trucks', Brass Kicktail's and Bone's. Reads; writes nothing. */

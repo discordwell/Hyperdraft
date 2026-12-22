@@ -24,7 +24,8 @@ import { POOL, lineDataOf } from "../mechanics/line/cards.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
 import { line } from "../mechanics/line/index.ts";
 import { LINE_TUNING, lineTuning } from "../mechanics/line/tuning.ts";
-import { STYLE, GOD_TRICK_NAME, kindCount, lineCardText, lineRelicText, lineRules, numberWord, partWords, rulesAt, shareWord, symbolWords, trickOpWords } from "../mechanics/line/words.ts";
+import { partWords } from "../mechanics/line/parts.ts";
+import { STYLE, GOD_TRICK_NAME, kindCount, lineCardText, lineRelicText, lineRules, numberWord, rulesAt, shareWord, symbolWords, trickOpWords } from "../mechanics/line/words.ts";
 import type { LineTuning } from "../mechanics/types.ts";
 import { ARMS } from "../mechanics/types.ts";
 import { read } from "./helpers/fight.ts";
@@ -340,8 +341,8 @@ describe("page.look-alike: no two cards open alike and differ in what stays or l
 // ---- the parts ------------------------------------------------------------------------------------------------------------
 
 describe("the parts' words", () => {
-  it("each of the fourteen says what it does at the line's numbers, in a player's words, in each arm", () => {
-    const at = (arm: LineTuning["bargain"]) => PART_KEYS.map((k) => partWords(k, { ...LINE_TUNING, bargain: arm }));
+  it("each of the first fourteen says what it does at the line's numbers, in a player's words, in each arm", () => {
+    const at = (arm: LineTuning["bargain"]) => PART_KEYS.slice(0, 14).map((k) => partWords(k, { ...LINE_TUNING, bargain: arm }));
     expect(at("session")).toEqual([
       "The second trick of a kind you play in a turn puts one more symbol of that kind on the bar.",
       "Each flip saves one more symbol from decay.",

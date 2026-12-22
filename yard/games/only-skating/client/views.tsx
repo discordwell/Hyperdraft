@@ -32,6 +32,7 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { BAR_H, RunBar, placeNow } from "./bar.tsx";
+import { PartNote } from "./pops.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
@@ -417,6 +418,7 @@ function Reward(props: Props) {
             had no heading, and the cut was said only to a screen reader). */}
         {!home && m.won != null && <FightWon coin={m.won} cut={m.cut ?? null} />}
         {!home && m.won != null && m.told != null && <ToldLine text={m.told} />}
+        {choice?.choice === "card" && choice.all === true && <PartNote part="shopping_cart" relics={o?.run.relics ?? []} />}
         {choice?.choice === "card" && <Offered zone={ZONE.reward} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
         {/* A Stash met on the map is titled so: after a fight on a one-way road it read as the fight's reward (the first-timer's found 13). */}
         {choice?.choice === "prizeRelic" && !home && (
@@ -590,6 +592,7 @@ function Fix(props: Props) {
       <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="study" />
       <Bar {...props} />
       <Body region="study" rect={under(props)}>
+        {o?.screen.view === "study" && <PartNote part="stencil" relics={o.run.relics} />}
         {o?.screen.view === "study" && <Offered zone={ZONE.fix} size={o.screen.upgrades.length > 5 ? SMALL : CARD} width={o.screen.upgrades.length > 5 ? SMALL_ROW : undefined} cards={o.screen.upgrades.map((c) => ({ face: c, key: up(c.uid), uid: c.uid, tip: fixWords(o.run.deck.find((d) => d.uid === c.uid) ?? null, c) }))} />}
         {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
         <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />

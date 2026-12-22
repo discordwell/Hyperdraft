@@ -13,18 +13,19 @@
 // line's source, so Block, the modules' steps and `afterHit` meet them as they meet a foe's: in the session arm Block
 // stops them, in the codex arm they pass it (`lineBeforeBlock`).
 
-import type { EncSim, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
-import { addBlock, dealHit, emitMech } from "../../../../packages/core/src/index.ts";
+import type { EncSim, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
+import { addBlock, dealHit, emitMech, gainGold, hesitate } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
 import type { LineState } from "../types.ts";
-import { LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
+import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
 import { addPoints, fire, loseHealth, spendGrip, standing, stood } from "./effects.ts";
 import { FOE_STATUS, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE } from "./landing.ts";
+import { partBlock, partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
 
 const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
@@ -76,6 +77,9 @@ export function rideOn(es: EncSim, s: LineState): void {
   // Air (the codex arm's): Block as she rides on, before the closing-in hit and their turn.
   if (blessingWorks(es, "air")) addBlock(es, { unit: "player" }, blessingSize(es, "air", "block", 0));
   // What rides with her happens first: Block it gives meets the closing-in hit.
+  // A fight saved before rides were counted has no count.
+  s.rides = (s.rides ?? 0) + 1;
+  if (s.rides === 1) fire(es, s, "firstRide");
   fire(es, s, "ride");
   if (es.enc.outcome !== null) return;
   const trick = s.cards.length > 0 ? rideTrickOf(s.bar) : null;
@@ -132,10 +136,14 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     if (es.enc.outcome !== null) return;
     const size = barSize(s.bar);
     const decay = decayOf(es, s);
+    // Folded Deck: a flip held more than itself.
+    const saved = KINDS.filter((k) => k !== "flip" && s.bar[k] > 0 && decay.takes[k] === 0).length;
+    if (saved > decay.flipsSpent && decay.flipsSpent > 0 && holds(es, "folded_deck")) partDid(es, "folded_deck", saved - decay.flipsSpent);
     applyDecay(s, decay);
     const lost = size - barSize(s.bar);
     if (lost > 0) emitMech(es, LINE, LINE_EV.decayed, lost);
   }
+  s.bailed = false;
   habitsAtTurnStart(es, s);
   s.tookOnRide = false;
   s.noSaves = false;
@@ -146,12 +154,15 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   s.windUps = 0;
   s.landedOn = [];
   // Wire Pads: Block as a fight opens; Toe Caps: Block every turn.
-  if (es.enc.turn === 1 && holds(es, "wire_pads")) addBlock(es, { unit: "player" }, t.parts.wirePads);
-  if (holds(es, "toe_caps")) addBlock(es, { unit: "player" }, t.parts.toeCaps);
+  if (es.enc.turn === 1 && holds(es, "wire_pads")) partBlock(es, "wire_pads", t.parts.wirePads);
+  if (es.enc.turn === 1 && holds(es, "slate_tape")) partDid(es, "slate_tape", t.parts.slateTape);
+  if (holds(es, "toe_caps")) partBlock(es, "toe_caps", t.parts.toeCaps);
   // Foresight (the Catch's, session): she starts every turn with 1 Grip more.
   if (blessingWorks(es, "foresight")) s.grip += debtTuning(es.game).blessings.foresight?.["grip"] ?? 0;
   foesAtTurnStart(es, s);
   for (const e of es.enc.enemies) setStacks(es, e, FOE_STATUS.yanked, 0);
+  for (const uid of s.flinch ?? []) hesitate(es, uid as EnemyUid);
+  s.flinch = [];
   fire(es, s, "turn");
 }
 
@@ -159,7 +170,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
 export function lineBeforeBlock(es: EncSim, s: LineState, hit: IncomingHit): HitAnswer {
   hpBefore.set(es.enc, es.run.hp);
   const passes = ownHit(hit) && lineTuning(es.game).bargain === "codex";
-  const answer: HitAnswer = { pass: hit.amount, block: !passes };
+  const answer: HitAnswer = { pass: s.bailed ? 0 : hit.amount, block: !passes };
   // The foes' hit words the line meets here (a `loot` hit's coin).
   foesBeforeBlock(es, s, hit, answer);
   return answer;
@@ -181,6 +192,18 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
     s.grip = Math.max(0, s.grip - debtTuning(es.game).manners.grip);
     emitMech(es, LINE, LINE_EV.grip, s.grip);
   }
+}
+
+/** At 0 health: Bail Money pays for her while she has the coin, as often as she has it. She stays up, and what is left of the turn does not touch her. */
+export function lineKeepsUp(es: EncSim, s: LineState): boolean {
+  const p = lineTuning(es.game).parts;
+  if (!holds(es, "bail_money") || es.run.gold < p.bailCoin) return false;
+  gainGold(es, -p.bailCoin);
+  s.bailed = true;
+  es.run.hp = p.bailHealth;
+  es.log.emit({ e: "hp", unit: { unit: "player" }, delta: p.bailHealth, after: es.run.hp, cause: "heal" });
+  partDid(es, "bail_money", 1);
+  return true;
 }
 
 /** Block kept through her next turn's start: all of it under Last Rail or Scab Over (promise 13). */

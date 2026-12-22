@@ -218,7 +218,7 @@ Core already has the rest: `exhaustFromHand` for Sweep the Spot, `topdeck` for N
 Where a part comes from is half of what it does.
 
 - **The run list** is Wood Chipper, Dumpster Key, Locals Only, Long Ride Home, Training Wheels, Bald Grip Tape, Heavy Wheels and Worn-In Deck. The first stash draws its three from this list, so it takes the place of `FIRST_PARTS` in `content/index.ts`. They are still three at random, as the owner asked on 2026-12-19. Every later stash has one of them among its two.
-- **The shop's list** is Bail Money, Sponsor's Sticker, Shopping Cart, Stencil and Hat on the Ground. One of a shop's three parts is always from it, and nothing else in the run gives them. Core's part rarity `fence` is sold only at a shop.
+- **The shop's list** is Bail Money, Sponsor's Sticker, Shopping Cart, Stencil and Hat on the Ground. One of a shop's three parts is always from it, at 150 coin each, and nothing else in the run gives them. Core's part rarity `fence` is sold only at a shop.
 - **A hard foe's own part** is always one of the two he offers. The Provost has the Whistle, the Unbending Captain the Unbending Plate, the Huntsman the Notched Deck, the Oathless Knight the Crossed Ledger, and Old No the No Skating Sign. The Walking Cathedral gets a part the game has already, Organ Trucks.
 - **A boss's own part** is always one of the three offered. The Pay Wagon has The Strongbox and the Cook has The Cleaver. The other boss parts can come from any boss.
 - **The rest** can turn up at any stash, shop or hard fight.
@@ -235,7 +235,7 @@ A list with nothing left to give deals an ordinary part.
 | **Wood Chipper** | rare | The first card you play each fight leaves your deck for good. | the run list | Ten fights take the starter out, one card at a time, and she picks which. |  |
 | **The Provost's Whistle** | common | The first time you ride on in a fight, the foes lose their turn. | the Provost's own | One free ride. They still close in. | `flinch` |
 | **Shopping Cart** | uncommon | You take every card of a reward, or none. | the shop's list | Three cards at once, so skipping is a real question. |  |
-| **Bail Money** | uncommon | When you would die, pay 75 coin and stay at 1 health. | the shop's list | A reason not to spend the last 75. |  |
+| **Bail Money** | uncommon | When you would die, pay 75 coin and stay at 1 health. Nothing hurts you again until your next turn. | the shop's list | A reason not to spend the last 75. Without the second sentence the next foe in the same turn killed her at once. |  |
 | **Stencil** | common | When you fix a card, every copy of it is fixed. | the shop's list | A second copy is worth drafting. |  |
 
 ### Landing 2
@@ -418,7 +418,8 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 - **Razor Tail** and **Locals Only** together make plain cards free tricks that Snap.
 - **Locals Only** takes the first kind the spot favours, the one its shape gives.
 - **Wood Chipper** and **Dumpster Key** never take your last card that adds to a line, as the shop's removal never does. A skipped card still pays nothing. The key is a part you chose.
-- **Bail Money** pays every time, as long as you hold 75.
+- **Bail Money** pays every time, as long as you hold 75. The rest of that turn cannot hurt her.
+- **The Provost's Whistle** puts a foe's move off, and the foe still shows it until she rides: she may land instead, and then he makes it.
 - **Sponsor's Sticker** asks nothing. With under 15 coin it takes nothing and gives nothing.
 - **Loose Trucks'** fall is before the first turn, so that turn has the usual 3 energy.
 - **Pro Model**'s Style is in play before the first turn starts, so Vertigo pays on turn 1. The run's seed picks it.
