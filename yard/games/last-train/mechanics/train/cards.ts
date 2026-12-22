@@ -1,18 +1,14 @@
-// The probe pack's 30 card kinds and the Cinder (docs/yard/last-train/mechanic/synthesis.md section 4, with its four
-// rules), each a chassis face that hands the card to the train and its Played and Coupled acts at both tiers. A3
-// writes the pool; these are the probe's, at draft numbers. Owned by the T4 architect: a unit that finds a number or an
-// act wrong says so in its result, and the integrator changes it here.
+// The game's card kinds and the Cinder, each a chassis face that hands the card to the train and its Played and Coupled
+// acts at both tiers (types.ts `Act`): the cards as data. `words.ts` says them, `worth.ts` prices them.
 //
-// The four rules every card here keeps (section 4): a card with no partner runs for about a third of its Play; a bigger
-// Run reads a partner count made this run or this turn (types.ts `Tally`); a payoff that reads a stock spends it; a
-// Played face that fires cars gives up a car or pays for each.
+// What every card here keeps: its Play is worth two to three activations of its Couple side, so a card laid on turn 1 or
+// 2 pays more than the card played; a payoff that reads a stock spends it; an upgrade changes what multiplies.
 //
-// The owner's eight (LN216, LN217) keep his words on their Coupled faces at tier 0, exactly: `OWNER_WORDS`. Their costs
-// and Played faces are the stage's (synthesis section 4). Each number of his moves only on evidence, with its cause in
-// run/changes.tsv (P8).
+// The owner's eight (LN216, LN217) keep his sentences on their Coupled faces at tier 0: `OWNER_WORDS`. A number of his
+// moves only on evidence, with the reason beside it.
 
 import type { ActionCardDef, CardFace, JunkCardDef } from "../../../../packages/core/src/index.ts";
-import type { Act, ByTier, CardData, Paint, Route } from "../types.ts";
+import type { Act, ByTier, CardData, CowPlace, Hears, Paint, Route, Tally } from "../types.ts";
 import { TRAIN } from "../types.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { CARD_KEYS, CINDER, card } from "../../content/keys.ts";
@@ -32,7 +28,7 @@ export type Kind = {
 };
 
 const both = <T>(x: T): ByTier<T> => [x, x];
-const hit = (n: number, times?: number): Act => (times === undefined ? { do: "hit", n } : { do: "hit", n, times });
+const hit = (n: number, times?: number, fells?: readonly Act[]): Act => ({ do: "hit", n, ...(times === undefined ? {} : { times }), ...(fells === undefined ? {} : { fells }) });
 const block = (n: number): Act => ({ do: "block", n });
 const heat = (n: number, ifAhead?: number): Act => (ifAhead === undefined ? { do: "heat", n } : { do: "heat", n, ifAhead });
 const draw = (n: number): Act => ({ do: "draw", n });
@@ -46,9 +42,11 @@ const burn = (n: 1 | "all", each: readonly Act[], otherwise?: readonly Act[]): A
  */
 export const OWNER_WORDS: Readonly<Partial<Record<CardKey, string>>> = {
   // 2026-12-13, LN216 (example, loose; built first exactly as given): "Coal Shovel: Generate 2 Heat."
-  coal_shovel: "Generate 2 Heat.",
+  // 2026-12-22: 3, not 2. At 2 and 12 the three cards of his pitch lost to a pile of plain ones (80 to 90 at the start of Act 2; 94 so).
+  coal_shovel: "Generate 3 Heat.",
   // 2026-12-13, LN216: "Steam Hammer: Spend 2 Heat to deal 12 damage."
-  steam_hammer: "Spend 2 Heat to deal 12 damage.",
+  // 2026-12-22: 16, not 12, as above.
+  steam_hammer: "Spend 2 Heat to deal 16 damage.",
   // 2026-12-13, LN216: "Salvage Crew: Whenever a carriage deals damage, draw a card."
   salvage_crew: "Whenever a carriage deals damage, draw a card.",
   // 2026-12-13, LN217: "Double Shift: Activate the preceding carriage again."
@@ -63,75 +61,89 @@ export const OWNER_WORDS: Readonly<Partial<Record<CardKey, string>>> = {
   coupling_rod: "Swap two carriages. Activate both.",
 };
 
+const per = (n: number, tally: Tally): Act => ({ do: "hitPer", n, per: tally });
+const blockPer = (n: number, tally: Tally): Act => ({ do: "blockPer", n, per: tally });
+const hitAll = (n: number): Act => ({ do: "hitAll", n });
+const cows = (n: number, on: CowPlace): Act => ({ do: "cows", n, on });
+const on = (hears: Hears, then: readonly Act[]): Act => ({ do: "on", hears, then });
+const ram = (lose: "all" | "half" | "none", bps: number): Act => ({ do: "ram", lose, bps });
+
+/**
+ * The cards. The 28 found before `first` stand at the grown pool's numbers wherever the act language says them; the
+ * three it does not yet say keep a face of their own till the `rules` unit: Stoker's Pride, Dining Car's Played face and
+ * Rivet Gun's two. A second number is the upgraded card's.
+ */
 export const KINDS: Readonly<Record<CardKey, Kind>> = {
   // ---- the starter (LN77): weak on purpose, a coupled starter at a third of its Play (14, decision 3)
   headbutt: { name: "Headbutt", rarity: "starter", cost: [1, 1], attack: true, aimed: true, paint: "azure", played: [[hit(6)], [hit(9)]], coupled: [[hit(2)], [hit(3)]] },
   brace: { name: "Brace", rarity: "starter", cost: [1, 1], attack: false, aimed: false, paint: "bone", played: [[block(5)], [block(8)]], coupled: [[block(2)], [block(3)]] },
 
   // ---- the owner's eight: Coupled faces as he worded them (OWNER_WORDS)
-  // 2026-12-13, LN216: the owner's Coal Shovel, Coupled "Generate 2 Heat."
-  coal_shovel: { name: "Coal Shovel", rarity: "common", cost: [1, 1], attack: false, aimed: false, paint: "lemon", route: "firebox", owner: "LN216", played: [[heat(3)], [heat(4)]], coupled: [[heat(2)], [heat(3)]] },
-  // 2026-12-13, LN216: the owner's Steam Hammer, Coupled "Spend 2 Heat to deal 12 damage."
+  // 2026-12-13, LN216: the owner's Coal Shovel, Coupled "Generate 2 Heat."; 3 since 2026-12-22 (OWNER_WORDS says why)
+  coal_shovel: { name: "Coal Shovel", rarity: "common", cost: [1, 1], attack: false, aimed: false, paint: "lemon", route: "firebox", owner: "LN216", played: [[heat(5)], [heat(8)]], coupled: [[heat(3)], [heat(5)]] },
+  // 2026-12-13, LN216: the owner's Steam Hammer, Coupled "Spend 2 Heat to deal 12 damage."; 16 since 2026-12-22
   steam_hammer: {
     name: "Steam Hammer", rarity: "common", cost: [1, 1], attack: true, aimed: true, paint: "azure", route: "firebox", owner: "LN216",
-    played: [[spend(2, [hit(12)], [hit(4)])], [spend(2, [hit(16)], [hit(5)])]],
-    coupled: [[spend(2, [hit(12)])], [spend(2, [hit(16)])]],
+    played: [[{ do: "blast", part: 5, per: 4, plus: 5 }], [{ do: "blast", part: 5, per: 6, plus: 5 }]],
+    coupled: [[spend(2, [hit(16)])], [spend(2, [hit(24)])]],
   },
   // 2026-12-13, LN216: the owner's Salvage Crew, Coupled "Whenever a carriage deals damage, draw a card."
-  salvage_crew: { name: "Salvage Crew", rarity: "uncommon", cost: [1, 1], attack: false, aimed: false, paint: "jade", route: "dining", owner: "LN216", played: [[draw(2)], [draw(3)]], coupled: both([{ do: "on", hears: "carHit", then: [draw(1)] }]) },
+  salvage_crew: { name: "Salvage Crew", rarity: "uncommon", cost: [1, 1], attack: false, aimed: false, paint: "jade", route: "dining", owner: "LN216", played: [[draw(1), { do: "drawPer", n: 1, per: "hitCars" }], [draw(2), { do: "drawPer", n: 1, per: "hitCars" }]], coupled: [[on("carHit", [draw(1)])], [on("carHit", [draw(1), block(2)])]] },
   // 2026-12-13, LN217: the owner's Double Shift, Coupled "Activate the preceding carriage again."
-  double_shift: { name: "Double Shift", rarity: "uncommon", cost: [1, 0], attack: false, aimed: false, paint: "bone", route: "works", owner: "LN217", played: both([{ do: "fire", car: "rear" }]), coupled: both([{ do: "fire", car: "ahead" }]) },
+  double_shift: { name: "Double Shift", rarity: "uncommon", cost: [1, 1], attack: false, aimed: false, paint: "bone", route: "works", owner: "LN217", played: [[{ do: "fire", car: "rear" }], [{ do: "fire", car: "rear", times: 2 }]], coupled: [[{ do: "fire", car: "ahead" }], [{ do: "fire", car: "ahead", times: 2 }]] },
   // 2026-12-13, LN217: the owner's Dead Man's Switch, Coupled "When this carriage is destroyed, activate every other carriage."
   dead_mans_switch: {
-    name: "Dead Man's Switch", rarity: "rare", cost: [1, 0], attack: false, aimed: false, paint: "bone", route: "works", owner: "LN217",
-    played: both([{ do: "loose", car: "rear" }, { do: "fireAll" }]),
-    coupled: both([{ do: "on", hears: "lost", then: [{ do: "fireAll" }] }]),
+    name: "Dead Man's Switch", rarity: "rare", cost: [1, 1], attack: false, aimed: false, paint: "bone", route: "works", owner: "LN217",
+    played: [[{ do: "loose", car: "rear" }, { do: "fireAll" }], [{ do: "loose", car: "rear" }, { do: "fireAll", times: 2 }]],
+    coupled: [[on("lost", [{ do: "fireAll" }])], [on("lost", [{ do: "fireAll", times: 2 }])]],
   },
   // 2026-12-13, LN217: the owner's Runaway Boiler, Coupled "Double your Heat. Take 1 damage for every 5 Heat remaining at end of turn."
-  runaway_boiler: { name: "Runaway Boiler", rarity: "rare", cost: [1, 0], attack: false, aimed: false, paint: "lemon", route: "firebox", owner: "LN217", played: both([{ do: "doubleHeat" }, { do: "boiler" }]), coupled: both([{ do: "doubleHeat" }, { do: "boiler" }]) },
+  runaway_boiler: { name: "Runaway Boiler", rarity: "rare", cost: [1, 1], attack: false, aimed: false, paint: "lemon", route: "firebox", owner: "LN217", played: [[{ do: "doubleHeat" }, { do: "boiler" }], [{ do: "doubleHeat", by: 3 }, { do: "boiler" }]], coupled: [[{ do: "doubleHeat" }, { do: "boiler" }], [{ do: "doubleHeat", by: 3 }, { do: "boiler" }]] },
   // 2026-12-13, LN217: the owner's Dining Car, Coupled "Whenever you draw your third card this turn, gain 1 energy." (4, reading 3: the opening draw counts; fork F5)
-  dining_car: { name: "Dining Car", rarity: "uncommon", cost: [1, 1], attack: false, aimed: false, paint: "jade", route: "dining", owner: "LN217", played: [[draw(2), energy(1)], [draw(3), energy(1)]], coupled: both([{ do: "on", hears: "thirdDraw", then: [energy(1)] }]) },
+  dining_car: { name: "Dining Car", rarity: "uncommon", cost: [1, 1], attack: false, aimed: false, paint: "jade", route: "dining", owner: "LN217", played: [[draw(2), energy(1)], [draw(3), energy(1)]], coupled: both([on("thirdDraw", [energy(1)])]) },
   // 2026-12-13, LN217: the owner's Coupling Rod, Coupled "Swap two carriages. Activate both." (4, reading 2: the cars either
   // side of it; at an end of the train the two nearest it, so his words hold wherever two other cars stand: A1, ask
   // T7-early-rod-ends, acts.ts `swapPair`)
-  coupling_rod: { name: "Coupling Rod", rarity: "uncommon", cost: [1, 0], attack: false, aimed: false, paint: "bone", route: "works", owner: "LN217", played: both([{ do: "swap", which: "ends", fire: true }]), coupled: both([{ do: "swap", which: "sides", fire: true }]) },
+  coupling_rod: { name: "Coupling Rod", rarity: "uncommon", cost: [1, 1], attack: false, aimed: false, paint: "bone", route: "works", owner: "LN217", played: [[{ do: "swap", which: "ends", fire: true }], [{ do: "swap", which: "ends", fire: true, again: true }]], coupled: [[{ do: "swap", which: "sides", fire: true }], [{ do: "swap", which: "sides", fire: true, again: true }]] },
 
   // ---- the three every judge named, mended (section 4)
-  bellows: { name: "Bellows", rarity: "common", cost: [1, 1], attack: false, aimed: false, paint: "lemon", route: "firebox", played: [[heat(4)], [heat(6)]], coupled: [[heat(1, 3)], [heat(2, 3)]] },
-  flywheel: {
-    name: "Flywheel", rarity: "uncommon", cost: [1, 1], attack: true, aimed: true, paint: "azure", route: "works",
-    played: [[hit(4), { do: "hitPer", n: 4, per: "repeatsTurn" }], [hit(6), { do: "hitPer", n: 6, per: "repeatsTurn" }]],
-    coupled: [[{ do: "hitPer", n: 4, per: "repeatsRun" }], [{ do: "hitPer", n: 6, per: "repeatsRun" }]],
-  },
-  // LN285: built as section 4 words it ("3 Block for each car a foe's intent names this turn"), fork armour-plate. T5 r1
-  // finding 10: at 2 energy it gave less Block than a Cowcatcher; at 1 energy, 10 Block and 4 a named car it gives more
-  // Alongside (20.6 to 20.4) and Aboard (33.0 to 31.4), and about as much Ahead (61.5 to 62.0).
-  armour_plate: { name: "Armour Plate", rarity: "uncommon", cost: [1, 1], attack: false, aimed: false, paint: "bone", played: [[block(10)], [block(13)]], coupled: [[{ do: "blockPer", n: 4, per: "named" }], [{ do: "blockPer", n: 5, per: "named" }]] },
+  bellows: { name: "Bellows", rarity: "common", cost: [1, 1], attack: false, aimed: false, paint: "lemon", route: "firebox", played: [[heat(2), { do: "heatPer", n: 1, per: "heatRun" }], [heat(2), { do: "heatPer", n: 2, per: "heatRun" }]], coupled: [[heat(2, 4)], [heat(2, 6)]] },
+  flywheel: { name: "Flywheel", rarity: "uncommon", cost: [1, 1], attack: true, aimed: true, paint: "azure", route: "works", played: [[hit(4), per(4, "repeatsTurn")], [hit(6), per(6, "repeatsTurn")]], coupled: [[per(3, "repeatsTurn")], [per(5, "repeatsTurn")]] },
+  armour_plate: { name: "Armour Plate", rarity: "uncommon", cost: [1, 1], attack: false, aimed: false, paint: "bone", played: [[block(6), blockPer(6, "named")], [block(8), blockPer(8, "named")]], coupled: [[block(2), blockPer(3, "named")], [block(2), blockPer(5, "named")]] },
 
   // ---- the cards T4's examples need (section 4's list)
-  rivet_gun: { name: "Rivet Gun", rarity: "common", cost: [1, 1], attack: true, aimed: true, paint: "azure", played: [[hit(3, 3)], [hit(4, 3)]], coupled: [[hit(3)], [hit(4)]] },
-  mail_car: { name: "Mail Car", rarity: "common", cost: [1, 0], attack: false, aimed: false, paint: "jade", route: "dining", played: both([draw(2)]), coupled: both([draw(1)]) },
-  firebox_blast: { name: "Firebox Blast", rarity: "uncommon", cost: [2, 2], attack: true, aimed: true, paint: "azure", route: "firebox", played: [[{ do: "blast", part: "all", per: 3 }], [{ do: "blast", part: "all", per: 4 }]], coupled: [[{ do: "blast", part: "half", per: 3 }], [{ do: "blast", part: "half", per: 4 }]] },
-  whistle_stop: { name: "Whistle Stop", rarity: "uncommon", cost: [1, 1], attack: true, aimed: true, paint: "azure", route: "dining", played: [[{ do: "hitPer", n: 6, per: "drawnPast" }], [{ do: "hitPer", n: 8, per: "drawnPast" }]], coupled: [[{ do: "hitPer", n: 6, per: "drawnPast" }], [{ do: "hitPer", n: 8, per: "drawnPast" }]] },
-  cut_loose: { name: "Cut Loose", rarity: "uncommon", cost: [0, 0], attack: false, aimed: false, paint: "bone", route: "works", played: [[{ do: "uncouple", car: "rear", to: "hand", then: [energy(1)] }], [{ do: "uncouple", car: "rear", to: "hand", then: [energy(2)] }]], coupled: both([{ do: "uncouple", car: "behind", to: "hand" }]) },
-  open_her_up: { name: "Open Her Up", rarity: "uncommon", cost: [1, 0], attack: false, aimed: false, paint: "ash", route: "ash", played: both([{ do: "highball" }]), coupled: both([{ do: "fire", car: "behind" }, { do: "throw", n: 1 }]) },
-  // LN285 fork hopper: closed by T5 r1 on `every`, its car burns every Cinder in the hand each pass. T5 r1 finding 11: the
-  // route's stock is about a Cinder a turn, so a Cinder pays more than a Rivet Gun's hit and a hopper with none still
-  // hits; the Ash deck now deals +5.51 a turn over the Rivet Gun deck by the highball player, +0.06 by the reference one.
-  ash_hopper: { name: "Ash Hopper", rarity: "uncommon", cost: [1, 1], attack: true, aimed: true, paint: "ash", route: "ash", played: [[burn("all", [hit(12)], [hit(4)])], [burn("all", [hit(15)], [hit(5)])]], coupled: [[burn("all", [hit(10)])], [burn("all", [hit(12)])]] },
-  clinkers_rake: { name: "Clinker's Rake", rarity: "common", cost: [0, 0], attack: false, aimed: false, paint: "ash", route: "ash", played: [[burn(1, [heat(3)], [heat(1)])], [burn(1, [heat(4)], [heat(1)])]], coupled: [[burn(1, [heat(2)])], [burn(1, [heat(3)])]] },
-  cowcatcher: { name: "Cowcatcher", rarity: "common", cost: [1, 1], attack: false, aimed: false, paint: "bone", played: [[block(8)], [block(11)]], coupled: [[block(3)], [block(4)]] },
-  semaphore: { name: "Semaphore", rarity: "uncommon", cost: [0, 0], attack: false, aimed: true, paint: "bone", played: both([{ do: "aim", at: "target" }]), coupled: both([{ do: "aim", at: "weakest" }]) },
-  // LN141: Steer Into It spends the Block it converts. LN211 (2026-12-13, the T4 fixer): a cow pun for a name, "Ram" before.
-  ram: { name: "Steer Into It", rarity: "rare", cost: [2, 2], attack: true, aimed: true, paint: "azure", played: [[{ do: "ram", lose: "all", bps: 15000 }], [{ do: "ram", lose: "all", bps: 20000 }]], coupled: [[{ do: "ram", lose: 5, hit: 11 }], [{ do: "ram", lose: 5, hit: 14 }]] },
+  rivet_gun: { name: "Rivet Gun", rarity: "common", cost: [1, 1], attack: true, aimed: true, paint: "azure", played: [[hit(3, 3)], [hit(4, 3)]], coupled: [[hit(3)], [hit(5)]] },
+  mail_car: { name: "Mail Car", rarity: "common", cost: [1, 1], attack: false, aimed: false, paint: "jade", route: "dining", played: [[draw(2)], [draw(3)]], coupled: [[draw(1)], [draw(2)]] },
+  firebox_blast: { name: "Firebox Blast", rarity: "uncommon", cost: [2, 2], attack: true, aimed: true, paint: "azure", route: "firebox", played: [[{ do: "blast", part: "all", per: 4 }], [{ do: "blast", part: "all", per: 5 }]], coupled: [[{ do: "blast", part: "half", per: 4 }], [{ do: "blast", part: "half", per: 5 }]] },
+  whistle_stop: { name: "Whistle Stop", rarity: "uncommon", cost: [1, 1], attack: true, aimed: true, paint: "azure", route: "dining", played: [[per(7, "drawnPast")], [per(10, "drawnPast")]], coupled: [[per(6, "drawnPast")], [per(9, "drawnPast")]] },
+  cut_loose: { name: "Cut Loose", rarity: "uncommon", cost: [0, 0], attack: false, aimed: false, paint: "bone", route: "works", played: [[{ do: "uncouple", car: "rear", to: "hand", then: [energy(1)] }], [{ do: "uncouple", car: "rear", to: "hand", then: [energy(2)] }]], coupled: [[{ do: "uncouple", car: "behind", to: "hand" }], [{ do: "uncouple", car: "behind", to: "hand", then: [energy(1)] }]] },
+  open_her_up: { name: "Open Her Up", rarity: "uncommon", cost: [1, 1], attack: false, aimed: false, paint: "ash", route: "ash", played: [[{ do: "highball" }], [{ do: "highball", clean: true }]], coupled: [[{ do: "fire", car: "behind" }, { do: "throw", n: 1 }], [{ do: "fire", car: "behind", times: 2 }, { do: "throw", n: 1 }]] },
+  ash_hopper: { name: "Ash Hopper", rarity: "uncommon", cost: [1, 1], attack: true, aimed: true, paint: "ash", route: "ash", played: [[burn("all", [hit(16)], [hit(6)])], [burn("all", [hit(23)], [hit(8)])]], coupled: [[burn("all", [hit(13)])], [burn("all", [hit(19)])]] },
+  clinkers_rake: { name: "Clinker's Rake", rarity: "common", cost: [0, 0], attack: false, aimed: false, paint: "ash", route: "ash", played: [[burn(1, [heat(6)], [heat(2)])], [burn(1, [heat(9)], [heat(2)])]], coupled: [[burn(1, [heat(4)])], [burn(1, [heat(6)])]] },
+  cowcatcher: { name: "Cowcatcher", rarity: "common", cost: [1, 1], attack: false, aimed: false, paint: "bone", played: [[block(8)], [block(11)]], coupled: [[block(3), on("stopped", [cows(1, "self")])], [block(3), on("stopped", [cows(2, "self")])]] },
+  // The sight is the player's own now (types.ts `TrainState.aim`), so a Semaphore marks a foe and does not point the train.
+  semaphore: { name: "Semaphore", rarity: "uncommon", cost: [0, 0], attack: false, aimed: true, paint: "bone", played: [[{ do: "flag", n: 2 }], [{ do: "flag", n: 3 }]], coupled: [[{ do: "flag", n: 1 }], [{ do: "flag", n: 1, all: true }]] },
+  // LN211 (2026-12-13, the T4 fixer): a cow pun for a name, "Ram" before.
+  ram: { name: "Steer Into It", rarity: "rare", cost: [2, 2], attack: true, aimed: true, paint: "azure", played: [[ram("all", 20000)], [ram("all", 30000)]], coupled: [[ram("half", 30000)], [ram("half", 40000)]] },
 
-  // ---- six of draft-2's sample, under the four rules
-  hot_box: { name: "Hot Box", rarity: "common", cost: [1, 1], attack: false, aimed: false, paint: "lemon", route: "firebox", played: [[heat(2), block(5)], [heat(3), block(7)]], coupled: [[heat(1), block(2)], [heat(1), block(3)]] },
-  stokers_pride: { name: "Stoker's Pride", rarity: "rare", cost: [2, 2], attack: false, aimed: false, paint: "lemon", route: "firebox", played: [[heat(6)], [heat(8)]], coupled: both([{ do: "on", hears: "carHeat", then: [heat(1)] }]) },
-  scalding_jet: { name: "Scalding Jet", rarity: "common", cost: [1, 1], attack: true, aimed: false, paint: "azure", route: "firebox", played: [[spend(2, [{ do: "hitAll", n: 7 }], [{ do: "hitAll", n: 3 }])], [spend(2, [{ do: "hitAll", n: 9 }], [{ do: "hitAll", n: 4 }])]], coupled: [[spend(2, [{ do: "hitAll", n: 6 }])], [spend(2, [{ do: "hitAll", n: 8 }])]] },
-  pressure_valve: { name: "Pressure Valve", rarity: "common", cost: [0, 0], attack: false, aimed: false, paint: "jade", route: "dining", played: [[spend(3, [draw(2), energy(1)])], [spend(3, [draw(3), energy(1)])]], coupled: both([spend(3, [draw(1), energy(1)])]) },
-  spark_shower: { name: "Spark Shower", rarity: "uncommon", cost: [1, 1], attack: true, aimed: false, paint: "ash", route: "ash", played: [[burn("all", [{ do: "hitAll", n: 3 }])], [burn("all", [{ do: "hitAll", n: 4 }])]], coupled: [[burn(1, [{ do: "hitAll", n: 5 }])], [burn(1, [{ do: "hitAll", n: 6 }])]] },
-  blowdown: { name: "Blowdown", rarity: "uncommon", cost: [0, 0], attack: false, aimed: false, paint: "ash", route: "ash", played: [[{ do: "throw", n: 2 }, energy(2)], [{ do: "throw", n: 2 }, energy(3)]], coupled: both([{ do: "throw", n: 1 }, energy(1)]) },
+  // ---- six of draft-2's sample
+  hot_box: { name: "Hot Box", rarity: "common", cost: [1, 1], attack: false, aimed: false, paint: "lemon", route: "firebox", played: [[heat(2), block(5)], [heat(3), block(7)]], coupled: [[heat(1), blockPer(2, "heatCars")], [heat(1), blockPer(3, "heatCars")]] },
+  stokers_pride: { name: "Stoker's Pride", rarity: "rare", cost: [2, 2], attack: false, aimed: false, paint: "lemon", route: "firebox", played: [[heat(9)], [heat(13)]], coupled: [[on("carHeat", [heat(2)])], [on("carHeat", [heat(3)])]] },
+  scalding_jet: { name: "Scalding Jet", rarity: "common", cost: [1, 1], attack: true, aimed: false, paint: "azure", route: "firebox", played: [[spend(2, [hitAll(12)], [hitAll(4)])], [spend(2, [hitAll(17)], [hitAll(5)])]], coupled: [[spend(2, [hitAll(7)])], [spend(2, [hitAll(10)])]] },
+  pressure_valve: { name: "Pressure Valve", rarity: "common", cost: [0, 0], attack: false, aimed: false, paint: "jade", route: "dining", played: [[spend(3, [draw(2), energy(1)])], [spend(2, [draw(2), energy(1)])]], coupled: [[spend(3, [draw(1), energy(1)])], [spend(2, [draw(1), energy(1)])]] },
+  spark_shower: { name: "Spark Shower", rarity: "uncommon", cost: [1, 1], attack: true, aimed: false, paint: "ash", route: "ash", played: [[burn("all", [hitAll(8)], [hitAll(5)])], [burn("all", [hitAll(12)], [hitAll(7)])]], coupled: [[burn(1, [hitAll(9)])], [burn(1, [hitAll(13)])]] },
+  blowdown: { name: "Blowdown", rarity: "uncommon", cost: [0, 0], attack: false, aimed: false, paint: "ash", route: "ash", played: [[{ do: "throw", n: 2 }, energy(2)], [{ do: "throw", n: 2 }, energy(3)]], coupled: [[{ do: "throw", n: 1 }, energy(1)], [{ do: "throw", n: 1 }, energy(1), draw(1)]] },
+
+  // ---- the nine of `first` (2026-12-22)
+  well_done: { name: "Well Done", rarity: "common", cost: [2, 2], attack: true, aimed: true, paint: "azure", route: "firebox", played: [[hit(15, undefined, [energy(2), draw(1)])], [hit(20, undefined, [energy(2), draw(1)])]], coupled: [[{ do: "if", when: { is: "heat", n: 12 }, then: [{ do: "blast", part: "all", per: 4 }] }], [{ do: "if", when: { is: "heat", n: 12 }, then: [{ do: "blast", part: "all", per: 6 }] }]] },
+  trip_hammer: { name: "Trip Hammer", rarity: "common", cost: [1, 1], attack: true, aimed: true, paint: "azure", route: "works", played: [[hit(6), { do: "if", when: { is: "repeated" }, then: [hit(6)] }], [hit(8), { do: "if", when: { is: "repeated" }, then: [hit(8)] }]], coupled: [[hit(4), { do: "on", hears: "cardPlayed", first: 1, then: [{ do: "again" }] }], [hit(4), { do: "on", hears: "cardPlayed", first: 2, then: [{ do: "again" }] }]] },
+  kitchen_car: { name: "Kitchen Car", rarity: "uncommon", cost: [1, 1], attack: true, aimed: true, paint: "azure", route: "dining", played: [[per(4, "cardsPlayed")], [per(6, "cardsPlayed")]], coupled: [[on("cardPlayed", [hit(3)])], [on("cardPlayed", [hit(5)])]] },
+  ash_blanket: { name: "Ash Blanket", rarity: "common", cost: [1, 1], attack: false, aimed: false, paint: "bone", route: "ash", played: [[block(7), blockPer(5, "cinders")], [block(9), blockPer(7, "cinders")]], coupled: [[on("burned", [block(6)])], [on("burned", [block(9)])]] },
+  cow_tipping: { name: "Cow Tipping", rarity: "uncommon", cost: [1, 1], attack: true, aimed: true, paint: "azure", played: [[ram("none", 10000)], [ram("none", 15000)]], coupled: [[ram("none", 5000)], [ram("none", 10000)]] },
+  powder_car: { name: "Powder Car", rarity: "common", cost: [1, 1], attack: true, aimed: false, paint: "azure", played: [[hitAll(6)], [hitAll(9)]], coupled: [[on("lost", [hitAll(15)])], [on("lost", [hitAll(24)])]] },
+  kerosene: { name: "Kerosene", rarity: "common", cost: [0, 0], attack: false, aimed: false, paint: "ash", played: [[{ do: "light", which: "rear", n: 2 }], [{ do: "light", which: "rear", n: 3 }]], coupled: [[{ do: "light", which: "ahead" }], [{ do: "light", which: "sides" }]] },
+  cowhand: { name: "Cowhand", rarity: "common", cost: [1, 1], attack: true, aimed: true, paint: "azure", played: [[hit(7), cows(1, "front")], [hit(9), cows(2, "front")]], coupled: [[hit(2), cows(1, "self")], [hit(2), cows(2, "self")]] },
+  buckshot: { name: "Buckshot", rarity: "uncommon", cost: [1, 1], attack: true, aimed: true, paint: "azure", played: [[hit(2, 5)], [hit(2, 7)]], coupled: [[hit(1, 3)], [hit(1, 4)]] },
 };
 
 /** A kind's chassis face at a tier: its cost, and the one operation that hands the card to the train (aimed where its Played face is). */
