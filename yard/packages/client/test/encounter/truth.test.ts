@@ -356,18 +356,26 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
   }, 300_000);
 });
 
+/** The cellar with a card of the hand just played that asks something, on the first turn somebody there swings. */
+function askedMidTurn(): Session {
+  for (const emptyTurns of [0, 1, 2, 3]) {
+    const cellar = () => cellarSession(noir, { shuffles: 1, emptyTurns });
+    for (const l of cellar().obs().legal.filter((x) => x.action.t === "play")) {
+      const s = cellar();
+      if (!s.act(l.key).ok) throw new Error("refused");
+      const { screen } = s.obs();
+      if (screen.view === "encounter" && screen.pending !== null && screen.incoming.afterBlock > 0) return s;
+    }
+  }
+  throw new Error("no card of the cellar's hands asks anything while somebody swings");
+}
+
 describe("the heart tag with a choice pending", () => {
   // Regression (act1.spec's won run, step 61, 2026-12-04): with a scry's placement pending no end of turn is legal, so
   // the plan was null and the tag went, while the observation's Incoming still said what the enemy turn takes.
   it("still says what the observation's Incoming says, from the plan with no spend", async () => {
     await assets();
-    const session = cellarSession(noir, { shuffles: 1, emptyTurns: 0 });
-    const o = session.obs();
-    if (o.screen.view !== "encounter") throw new Error("not in the cellar");
-    const hand = o.screen.hand;
-    const snoop = o.legal.find((l) => l.action.t === "play" && hand.find((h) => h.uid === (l.action as { card: number }).card)?.name === "Snoop");
-    expect(snoop, "Snoop in the cellar's first hand").toBeDefined();
-    if (!session.act(snoop!.key).ok) throw new Error("refused");
+    const session = askedMidTurn();
     const after = session.obs();
     if (after.screen.view !== "encounter" || after.screen.pending === null) throw new Error("no choice pending");
     expect(after.legal.some((l) => l.action.t === "endTurn")).toBe(false);

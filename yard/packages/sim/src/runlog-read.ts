@@ -269,6 +269,7 @@ export function optionsOf(game: Game, s: GameState, obs: Observation): Option[] 
     case "reward":
       if (v.choice.choice === "card")
         return [...v.choice.options.map((c) => ({ key: `takeCard:${c.card}`, ...cardFeatures(game, c.card), upgraded: c.upgraded, ...(c.partner === undefined ? {} : { partner: c.partner.card }) })), ...legal.filter((l) => l.action.t === "skipCard").map((l) => ({ key: l.key, skip: true }))];
+      if (v.choice.choice === "thing") return legal.map((l) => ({ key: l.key }));
       return v.choice.options.map((r) => ({ key: `takeRelic:${r.relic}`, relic: r.relic, name: r.name }));
     case "board":
       return legal.map((l): Option => {
@@ -444,7 +445,7 @@ export function runAccount(run: ReadRun): RunAccount {
     const v = st.obs.screen;
     if (v.view === "reward") {
       if (v.choice.choice === "card") offers.push({ ...where, kind: "card", offered: v.choice.options.flatMap((c) => cardsTaken<CardFaceView>(c).map((x) => x.card)), taken: a.t === "takeCard" ? facesTaken(st.obs, a.card).map((c) => c.card) : [] });
-      else offers.push({ ...where, kind: "relic", offered: v.choice.options.map((r) => r.relic), taken: a.t === "takeRelic" ? [a.relic] : [] });
+      else if (v.choice.choice !== "thing") offers.push({ ...where, kind: "relic", offered: v.choice.options.map((r) => r.relic), taken: a.t === "takeRelic" ? [a.relic] : [] });
     }
     if (v.view === "fence") {
       if (fenceOffer === null) fenceOffer = { ...where, offered: [...cardsForSale(v).map((c) => c.slot.card.card as string), ...v.relics.map((r) => r.relic as string)], taken: [] };

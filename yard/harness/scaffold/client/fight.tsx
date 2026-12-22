@@ -150,7 +150,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
   const cards = held.hand.map((h): HandCard => {
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
-    if (choice === null) return { uid: h.uid, face: faceOf(h), ways, why: enc.unused?.includes("energy") === true ? undefined : tooDear(h.cost, v?.energy ?? enc.energy), says: costSays(h.cost, ways, enc) };
+    if (choice === null) return { uid: h.uid, face: faceOf(h), ways, why: ways.length > 0 || enc.unused?.includes("energy") === true ? undefined : tooDear(h.cost, v?.energy ?? enc.energy), says: costSays(h.cost, ways, enc) };
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
     return { uid: h.uid, face: faceOf(h), ways, answer, says: choiceSays(h.uid, answer) };
   });

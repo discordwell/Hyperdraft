@@ -30,7 +30,7 @@ function modelOf(s: GameState): Model {
     shown: null,
     view: null,
     legal: legalActions(game, s).map((l) => ({ key: actionKey(l.action) as string as ActionKey, action: { t: "pack", action: l.action } as const })),
-    local: { hand: null, arms: [], act: null, pick: null, scene: 0, removal: false, kept: null, went: null },
+    local: { hand: null, arms: [], laid: 0, act: null, pick: null, scene: 0, removal: false, kept: null, went: null },
     shell: { drawer: null } as unknown as ShellState,
   };
 }
@@ -79,7 +79,11 @@ describe("the slope's page", () => {
     const kinds = game.content.map!.kinds;
     const harder = Object.entries(kinds).flatMap(([k, d]) => (d.does.does === "fight" && d.does.tier === "elite" ? [k] : []));
     expect(harder.length).toBeGreaterThan(0);
-    const m = BOARDS.find((b) => b.obs!.run.map!.stops.some((s) => harder.includes(s.kind) && b.obs!.run.map!.next.includes(s.id)))!;
+    const open = (b: Model): boolean => b.obs!.run.map!.stops.some((s) => harder.includes(s.kind) && b.obs!.run.map!.next.includes(s.id));
+    // The first run that comes to one: which run does changes with the cards of the pack.
+    let m = BOARDS.find(open);
+    for (let n = 1; m === undefined && n <= 6; n++) m = boards(n).find(open);
+    if (m === undefined) throw new Error("no run comes to a harder fight");
     expect(m).toBeDefined();
     const map = layerOf(m).map!;
     const html = runPage(m);

@@ -31,6 +31,7 @@ import {
   shopOnlyCards,
   shelfParts,
   starterTier,
+  thingSaid,
   tierMark,
   topTier,
   withVoice,
@@ -49,7 +50,7 @@ import { changesPages } from "./core-deal.ts";
 import type { OwnDeal } from "./core-deal.ts";
 import { BOSS, eachKind, stopGroups } from "./core-stops.ts";
 import type { StopGroup } from "./core-stops.ts";
-import { numberWord, shareWords } from "./core-words.ts";
+import { numberWord, shareWords, upgradeWord } from "./core-words.ts";
 import { laidAt } from "./odds.ts";
 import type { Act, Draw, Form, Hidden, Kind, Luck, Offer, Pool, Rarity, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 
@@ -145,9 +146,6 @@ function cardSteps(game: Game): readonly string[] {
     return i === 0 ? "As found" : `${capitalize(upgradeWord(game).done)}${i === 1 ? "" : ` ${numberWord(i)} times`}`;
   });
 }
-
-/** A game's own word for making a card better, where its core has one ("practise", "practised"). */
-const upgradeWord = (game: Game): { readonly act: string; readonly done: string } => (wordsOf(game) as { readonly upgrade?: { readonly act: string; readonly done: string } }).upgrade ?? { act: "upgrade", done: "upgraded" };
 
 const starts = (n: number): string => `You start with ${numberWord(n)}.`;
 
@@ -337,7 +335,7 @@ function byEnding(r: Reader, def: CaseDef): string[] {
   const w = wordsOf(r.game);
   const paid = (way: PayWay): string => {
     const { min, max } = typeof way.gold === "number" ? { min: way.gold, max: way.gold } : way.gold;
-    const things = [...(max > 0 ? [`${min === max ? min : `${min} to ${max}`} ${moneyWord(w)}`] : []), ...(way.card ? ["a page of cards"] : [])];
+    const things = [...(max > 0 ? [`${min === max ? min : `${min} to ${max}`} ${moneyWord(w)}`] : []), ...(way.relic === true ? ["a common relic"] : []), ...(way.card ? ["a page of cards"] : [])];
     const owes = way.owes === undefined ? [] : [`${core.favorDef(r.game.content, way.owes).name} owes you one`];
     return [things.length === 0 && owes.length === 0 ? "nothing" : andList(things), ...owes].filter((x) => x !== "").join(", and ");
   };
@@ -607,7 +605,11 @@ function stopOf(r: Reader, g: StopGroup, cases: Fights): Stop {
       return { ...base, gives: [`${capitalize(ways.length === 2 ? ways.join(", or ") : orList(ways))}.`, ...(does.acts === undefined ? [] : [`Or ${does.acts}.`])], ...(does.of.includes("fence") ? { offers: shopOffers(r) } : {}) };
     }
     case "prize": {
-      const money = (does.gold ?? 0) > 0 ? [`Pays ${does.gold} ${moneyWord(wordsOf(game))}.`] : [];
+      const w = wordsOf(game);
+      const money = [
+        ...((does.gold ?? 0) > 0 ? [`Pays ${does.gold} ${moneyWord(w)}.`] : []),
+        ...(does.oneOf === undefined ? [] : [`Shows ${does.oneOf.shows} of these, and you take one: ${orList(does.oneOf.of.map((t) => thingSaid(t, w)))}.`]),
+      ];
       const offers: Offer[] = [
         ...((does.relics ?? 0) > 0 ? [{ how: "choose" as const, draws: relicDraws(r, POOL.prize, 1, POOL.found, does.relics!) }] : []),
         ...(does.card === undefined ? [] : [pageDraws(r, does.card)].map((draws) => ({ how: "choose" as const, draws, ...comes(game, draws) }))),

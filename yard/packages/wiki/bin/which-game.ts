@@ -64,10 +64,10 @@ type DrawingClient = {
   readonly wiki?: { readonly cardFace?: (id: string) => FaceArt | null };
 };
 
-/** The game's client module, loaded as its build loads it (packages/shell/node/load.ts), with the art table it draws by. */
+/** The game's client module, loaded as its build loads it (packages/shell/node/load.ts), with the art table it draws by and all that table draws with. */
 async function drawingClient(manifest: Manifest, what: string): Promise<DrawingClient> {
-  const { loadShellClient } = await import("../../shell/node/load.ts");
-  const client = (await loadShellClient(manifest)) as Partial<DrawingClient>;
+  const { loadDrawingClient } = await import("../../shell/node/load.ts");
+  const client = (await loadDrawingClient(manifest)) as Partial<DrawingClient>;
   if (client.art === undefined) throw new ManifestError(`${manifest.id}'s wiki draws its pictures with its client, whose module has no art table, so ${what} has none to draw`);
   return { art: client.art, ...(client.glyphs === undefined ? {} : { glyphs: client.glyphs }), ...(client.wiki === undefined ? {} : { wiki: client.wiki }) };
 }

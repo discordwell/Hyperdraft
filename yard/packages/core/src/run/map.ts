@@ -18,11 +18,12 @@
 
 import type { Action } from "../actions.ts";
 import type { CaseId, FlagId } from "../ids.ts";
-import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef, StopPay } from "../content.ts";
+import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, PrizeThing, RowScene, StopDoes, StopKind, StopKindDef, StopPay } from "../content.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
+import type { Words } from "../text/words.ts";
 import { moneyWord, relicWord, wordsOf } from "../text/words.ts";
 import { rollBelow, rollWeighted, shuffled } from "../rng.ts";
 import { cardDef, caseDef } from "../engine/lookup.ts";
@@ -655,7 +656,7 @@ function eitherOf(game: Game, run: RunState, of: readonly EitherDoes[]): readonl
 
 /** A prize stop that pays nothing: no gold, no relic, no card (content `StopDoes` prize). It is an event stop (`eventAt`). */
 export const paysNothing = (p: Extract<StopDoes, { does: "prize" }>): boolean =>
-  (p.gold ?? 0) <= 0 && (p.relics ?? 0) <= 0 && p.card === undefined && p.cards === undefined;
+  (p.gold ?? 0) <= 0 && (p.relics ?? 0) <= 0 && p.oneOf === undefined && p.card === undefined && p.cards === undefined;
 
 /**
  * The event stop the player stands on with its day not yet ended, or null (ask T3-ways in its smallest form; LN2066 (4)).
@@ -1000,6 +1001,14 @@ export type MapView = {
   readonly scenes?: readonly { readonly id: string; readonly panels: readonly EndingPanel[] }[];
 };
 
+/** A thing a prize stop holds, in a few words: "a rare card", "a card taken out". */
+export const thingSaid = (t: PrizeThing, w: Pick<Words, "money">): string => {
+  if (t.gives === "card") return `a ${t.rarity} card`;
+  if (t.gives === "gold") return `${t.n} ${moneyWord(w)}`;
+  const n = t.n === 1 ? "a card" : `${t.n} cards`;
+  return t.does === "remove" ? `${n} taken out` : t.does === "copy" ? (t.n === 1 ? "a second of a card" : `a second of ${n}`) : `${n} made better`;
+};
+
 /**
  * What a prize stop gives, as data and in words as a fight's pay is said: "40 gold, a relic and a card"; its stated
  * cards by name, one of which is taken: "a Cairn, a Drystone Wall or a Hone".
@@ -1010,7 +1019,8 @@ export function prizePay(game: Game, prize: Extract<StopDoes, { does: "prize" }>
   const card = prize.card !== undefined ? ["a card"] : stated.length > 0 ? [orList(stated)] : [];
   // The game's own words for its money and its relic (ask beast T4-money-words: its map said "40 gold" of prize money).
   const w = wordsOf(game);
-  const says = andList([...((prize.gold ?? 0) > 0 ? [`${prize.gold} ${moneyWord(w)}`] : []), ...(relics > 0 ? [article(relicWord(w))] : []), ...card]);
+  const things = (prize.oneOf?.of ?? []).map((t) => thingSaid(t, w));
+  const says = andList([...((prize.gold ?? 0) > 0 ? [`${prize.gold} ${moneyWord(w)}`] : []), ...(relics > 0 ? [article(relicWord(w))] : []), ...(prize.oneOf === undefined ? [] : [`one of ${prize.oneOf.shows}: ${orList(things)}`]), ...card]);
   return { says, pays: { gold: prize.gold ?? 0, relic: relics > 0, card: card.length > 0, takes: [] } };
 }
 

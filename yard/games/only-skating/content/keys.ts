@@ -202,6 +202,7 @@ export const CARD_KEYS = [
   "impossible",
   "did_you_see_that",
   "whiplash_claim",
+  "money_talks",
   "salad_grind",
   "bluntslide",
   "nightmare_flip",

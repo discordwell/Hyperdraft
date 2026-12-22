@@ -14,6 +14,7 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { BarItem, PROGRESS_H, RunBar as ShellBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { game } from "../content/index.ts";
+import { TERM } from "../content/term-ids.ts";
 import type { Dress } from "./dress.tsx";
 import { WentNote } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
@@ -36,11 +37,19 @@ const BAR_REST = { phone: 500, desk: 600, kit: { phone: PHONE.tap + 14, desk: 46
 /** A keepsake's room on the bar: its picture, or a tap's room round it on a phone, and the gap after it. */
 const KEEPSAKE_ROOM = { phone: PHONE.tap + 4, desk: 28 } as const;
 
+/** How wide MATH is in a phone's bar. */
+export const PHONE_MATH = 56;
+
 /**
  * The room a phone's fight gives its piles and the hand's limit in the bar's middle (fight.tsx; the slice's fixer,
- * 2026-12-20: in the rail each was under a tap): four marks of a tap each, their gaps, and the middle's own gaps.
+ * 2026-12-20: in the rail each was under a tap): four marks of a tap each, MATH, their gaps, and the middle's own gaps.
  */
-export const PILES_ROOM = 4 * (PHONE.tap + 4) + 28;
+export const PILES_ROOM = 4 * (PHONE.tap + 4) + 28 + PHONE_MATH + 4;
+
+/** One deed of the fight, as its bar says it (the fall's `deeds`). */
+type DeedSaid = { readonly says: string; readonly pays: number; readonly now: boolean };
+/** How wide the deeds' catch is in a phone's bar. */
+const DEEDS_ROOM = PHONE.tap;
 
 /** The floor's own mark beside them (fight.tsx `floorMarks`): the kit's pieces that wait. */
 const floorRoom = (o: Observation): number => {
@@ -51,7 +60,7 @@ const floorRoom = (o: Observation): number => {
 /** How many keepsakes the bar draws as themselves on this box beside the rest of it; the rest are in their drawer. */
 export function keepsakesFit(box: DesignBox, o: Observation | null = null): number {
   const form = box.form === "phone" ? "phone" : "desk";
-  const piles = form === "phone" && o !== null && o.screen.view === "encounter" ? PILES_ROOM + floorRoom(o) : 0;
+  const piles = form === "phone" && o !== null && o.screen.view === "encounter" ? PILES_ROOM + floorRoom(o) + ((mechOf(o)?.fall.deeds.length ?? 0) > 0 ? DEEDS_ROOM + 4 : 0) : 0;
   const rest = BAR_REST[form] + piles + (o !== null && kitLine(o) !== null ? BAR_REST.kit[form] : 0);
   return Math.max(1, Math.floor((box.size.w - rest) / KEEPSAKE_ROOM[form]));
 }
@@ -75,6 +84,13 @@ export const SAY = {
   // each title is its term's name: "Catch 60" is the catch's page, "Gang page" the gang's (T7 r2's lookers: neither had
   // a way to the wiki).
   catch: (n: number) => ({ label: `Catch ${n}`, tip: { title: `Catch ${n}`, line: "Fights pay it, and the cleaners take it." } }),
+  // The fight's deeds: what they pay as things stand, and each with whether it holds (the player of 2026-12-22: the catch
+  // came at the end with no cause given).
+  deeds: (deeds: readonly DeedSaid[]) => {
+    const now = deeds.reduce((n, d) => n + (d.now ? d.pays : 0), 0);
+    const each = deeds.map((d) => `${d.says} (${d.now ? "so now" : "not now"})`).join("; ");
+    return { now, label: `Deeds: ${now} catch more`, tip: { title: "Deeds", line: `Win with things as they stand and you get ${now} catch more. As you win, ${deeds.length === 1 ? "this pays" : "each of these pays"} ${deeds[0]?.pays ?? 0}: ${each}.` } };
+  },
   depth: (name: string, act: number, acts: number) => ({ label: name, tip: { title: name, line: `Depth ${act} of ${acts} on the way down.` } }),
   gang: { label: "The Gang", tip: { title: "Gang page", line: "Who goes down with you, and who stays home." } },
   map: { label: "Map", tip: { title: "The map", line: "Every stop down this slope, and the ways between them." } },
@@ -151,6 +167,18 @@ export function Catch(props: { readonly n: number }) {
   );
 }
 
+/** What the fight's deeds would pay as things stand, beside the catch it joins. */
+export function Deeds(props: { readonly deeds: readonly DeedSaid[] }) {
+  const say = SAY.deeds(props.deeds);
+  const tip = useTip(say.tip, { page: THING.term(TERM.deeds) });
+  const phone = useForm() === "phone";
+  return (
+    <span {...tip} role="img" aria-label={say.label} data-region="deeds" style={{ display: "inline-flex", alignItems: "center", color: say.now > 0 ? "var(--game-glow)" : undefined, opacity: say.now > 0 ? 1 : 0.7, ...(phone ? { minHeight: PHONE.tap, minWidth: DEEDS_ROOM, justifyContent: "center" } : {}) }}>
+      +{say.now}
+    </span>
+  );
+}
+
 /** The depth the run is at, by its name, or by its mark alone (`named` false: a phone's bar), its name in its tooltip. */
 export function DepthItem(props: { readonly act: number; readonly named?: boolean }) {
   const say = SAY.depth(depthName(props.act), props.act, game.content.acts.length);
@@ -191,6 +219,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
   const fit = keepsakesFit(props.box, o);
   const all = o.run.relics.length <= fit;
   const kit = kitLine(o);
+  const deeds = o.screen.view === "encounter" ? (mechOf(o)?.fall.deeds ?? []) : [];
   const h = barHeight(props.box, o, dress);
   return (
     <>
@@ -203,6 +232,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
         <>
           <Health hp={hp} max={o.run.maxHp} />
           <Catch n={o.run.gold} />
+          {deeds.length > 0 && <Deeds deeds={deeds} />}
           <Keepsakes o={o} upTo={all ? o.run.relics.length : fit - 1} />
           {!all && <BarItem glyph={MARK.keepsake} valueOf={undefined} label={SAY.keepsakes.label} control="keepsakes" onClick={() => props.send({ kind: "drawer", open: KEEPSAKE_DRAWER })} tip={SAY.keepsakes.tip} />}
           {kit !== null && <Kit line={kit} />}
