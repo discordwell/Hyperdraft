@@ -26,11 +26,15 @@ export const MASON_KINDS = {
   // last wall hit once more. Its own M first, so it is a card with no wall to throw.
   topple: { name: "Topple", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "topple", who: "front", again: LIFT }] } },
   // A low wall that is never lost: at no health it lies flat on its block and stands again when it next fires (S16).
+  // 2026-12-22: and the wall a strike is laid beside, for its health: of 44 runs of wall decks none of the 20 with no Fold
+  // won, since a deck's strikes knew nothing of its walls. It gives back at most two for each health it gains, so what
+  // makes it hit hard is the health heaped on it (Staggered Stones, Raise a Course), and it stands lower for the foes.
   turf: {
     name: "Turf Wall", width: 1, type: "skill", rarity: "common",
     course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1), mend: s(1), fall: "flat" } },
   },
-  // The wall that answers a foe that hits hard: each foe whose hit it takes is Blinded 1 (S16 `bites`).
+  // The wall that answers a foe that hits hard: each foe whose hit it takes is Blinded 1 (S16 `bites`). It strikes as the
+  // Turf Wall does (2026-12-22), so a strike between the two takes from both.
   hurdle: {
     name: "Gate Hurdle", width: 1, type: "skill", rarity: "uncommon",
     course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } },
