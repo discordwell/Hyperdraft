@@ -14,10 +14,15 @@
 // Every price counts on that rest, and most stops that heal can make cards better instead. So there is a second rule,
 // asked for by name (`ROUTES`), for a stop that offers a rest and another use: where the other use leaves a way on that
 // can be paid for, the rest is not needed and the stop goes to the other use; where nothing else can be paid for, and the
-// rest would heal its whole share, the player rests. Measured on three other games (2026-12-22, Hard, the same seeds): the
-// first rule alone won no surely more than the player's own way, and both together 25 against 13 of 100, 39 against 32 of
-// 200 and 24 against 16 of 30. A player that bettered its cards at a third of its health and one that rested at nearly full
-// health were both mended by it.
+// rest would heal its whole share, the player rests.
+//
+// Measured against the players' own ways on six other games (2026-12-22, Hard, the same seeds; players/strongest.json has
+// the counts): the first rule alone won no surely more where it was tried. Both together won far more in one, whose player
+// had rested at nearly every stop and passed the hard fights by; no surely more in four, though 25 of 100 against 13 on an
+// earlier and harder build of one of them; and half as many in one. There a bad hard fight costs most of full health from
+// the second act on, so no door passes, and the runs come to the last act without what those fights pay. The price holds
+// what a fight costs and nothing of what it pays: where the hard fights are dear and the deck needs them, leave the player
+// its own way. And what a route wins belongs to a build, not to a game.
 //
 // On a lead board the harder lead is the door, and a day off is the rest: a door that would pass after a rest has the
 // player rest first. A day off can be taken any day, so nothing there steers the player to one after a hard fight; and by
@@ -28,8 +33,11 @@
 // among those left, so they sit on any player, and they touch nothing that is not a way or a rest. In an act whose numbers
 // do not say what a hard fight costs the ways stay as they are.
 //
-// The numbers are the player's own, read from its runs of the build (`routeNumbers`; bin/route-numbers.ts). This file is
-// part of the kit that is copied into other builds: it imports route-chain.ts and types only.
+// The numbers are the player's own, read from its runs of the build (`routeNumbers`; bin/route-numbers.ts), and sixty runs
+// are not too many: a hard fight's price read from twenty fights moves by fifteen health with the luck of the draw. With
+// an older build's numbers one player passed by the hard fights its own build had made cheap, and won 8 of 25 where it
+// won 14 by its own way. This file is part of the kit that is copied into other builds: it imports route-chain.ts and
+// types only.
 
 import type { Game, Observation } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
