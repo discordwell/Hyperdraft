@@ -8,7 +8,7 @@
 import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Observation } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
-import type { Preview, Struck } from "../mechanics/course/forecast.ts";
+import type { Counted, Preview, Struck } from "../mechanics/course/forecast.ts";
 import { forecastWork, preview, startsFire } from "../mechanics/course/forecast.ts";
 import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort } from "../mechanics/course/port.ts";
@@ -231,20 +231,27 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
   return out;
 }
 
+/** Whether all a card does is by counts, and every one read 0; a wall's whole health may be by a count (Tailings Heap). */
+function countsNothing(data: CourseCardData, counted: Counted): boolean {
+  const wall = data.wall;
+  if (wall === undefined ? data.ops.length === 0 : wall.healthPer === undefined || counted[wall.healthPer.count] !== 0 || wall.health.m + wall.health.plus > 0) return false;
+  return data.ops.every((op) => (op.op === "hitPer" || op.op === "guardPer" || op.op === "statusPer") && counted[op.count] === 0);
+}
+
 /**
  * Each block whose card does only what it counts (Burst the Vein, Dowsing, Look for Flaws), and in the Work as laid
  * counted nothing, as an idle `empty` (T7 r6 fixer, 2026-12-09, looker-first-timer F4: Burst the Vein laid with no ore
  * dug hit for nothing, and nothing on the course said so). It reads the count the Work itself read (`Preview.counts`),
- * so a card that counts after this Work is not said to change nothing at its fire (2026-12-22).
+ * so a card that counts after this Work is not said to change nothing at its fire (2026-12-22). A wall whose whole health
+ * is a count of nothing (Tailings Heap with no ore dug) is one too: it breaks as the Work ends.
  */
 function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
   const out: Idle[] = [];
   for (const x of p?.fires ?? []) {
     const id = inner.run.deck[x.uid as keyof GameState["run"]["deck"]]?.card;
-    const ops = (id === undefined ? null : cardData(game, id))?.ops ?? [];
+    const data = id === undefined ? null : cardData(game, id);
     const counted = p!.counts[x.uid];
-    if (counted === undefined || ops.length === 0 || out.some((i) => i.at === x.at)) continue;
-    if (ops.every((op) => (op.op === "hitPer" || op.op === "guardPer" || op.op === "statusPer") && counted[op.count] === 0)) out.push({ at: x.at, uid: x.uid, why: "empty" });
+    if (data !== null && counted !== undefined && !out.some((i) => i.at === x.at) && countsNothing(data, counted)) out.push({ at: x.at, uid: x.uid, why: "empty" });
   }
   return out;
 }

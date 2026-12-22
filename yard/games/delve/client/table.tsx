@@ -1402,7 +1402,8 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   if (data.spike !== undefined) parts.push(data.spike.grows > 0 ? `${g("spike")}+${data.spike.grows}` : g("spike"));
   // A4 r2 (LN446, LN457): laid, with the Work as laid previewed, the hits it shows are the hits it deals (`dealt`, the
   // preview's own turn end), in the place of its first op that hits; an op that hits and deals nothing this Work (a
-  // digger on the face, a foe already down) shows none. A wall or thing that strikes with no op of its own (a wall under
+  // digger on the face, a foe already down) shows none, but one that counted nothing says its 0 (2026-12-22, played: a
+  // laid card that will do nothing keeps its words). A wall or thing that strikes with no op of its own (a wall under
   // the Fold) shows its hits after its ops.
   const hits = dealt === undefined ? null : dealtLine(dealt, data.ops.flatMap((op) => (op.op === "spendOre" ? op.then : [op])));
   let shown = hits === null;
@@ -1419,7 +1420,7 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
     if (lifts.length > 1 && (op.op === "tier" || op.op === "tierPer")) {
       if (!lifted) parts.push(`${g("tier")}+${lifts.reduce((a, b) => a + b, 0)} ${NEXT}`);
       lifted = true;
-    } else if (guard !== null && GIVES_GUARD.has(op.op)) {
+    } else if (guard !== null && GIVES_GUARD.has(op.op) && !(guard === "" && read === 0)) {
       if (!guarded && guard !== "") parts.push(guard);
       guarded = true;
     } else if (op.op === "spendOre" && hits !== null) {
@@ -1427,7 +1428,7 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
       // spends stays on the face, before the hits it deals, or before its own words when the pack cannot pay.
       parts.push(hits === "" ? line : `-${op.n}${g("ore")}: ${hits}`);
       shown = true;
-    } else if (hits === null || !line.includes(g("hit"))) parts.push(line);
+    } else if (hits === null || !line.includes(g("hit")) || (hits === "" && read === 0)) parts.push(line);
     else if (!shown) {
       shown = true;
       if (hits !== "") parts.push(hits);
@@ -1506,9 +1507,11 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (has("muffle")) return "noise";
   if (has("twice")) return "twice";
   if (has("widen")) return "width";
-  if (has("loose") || has("oreHits") || data.ops.some((op) => op.op === "hitPer" && op.count === "oreDug")) return "ore";
+  if (has("loose") || has("oreHits") || data.ops.some((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond"))) return "ore";
   if (data.kind === "spike" || has("edgeTier") || has("hitPer")) return "spike";
   if (data.kind === "stands") return "stands";
+  // Night Eyes gives the next card a tier too (2026-12-22): its own mark is what it shows.
+  if (has("reveal")) return "reveal";
   if (has("tier")) return "tier";
   if (has("guard")) return "guard";
   // Three cards that hit wore one pick-head on the forge's tiles (G2 r2, looker-first-timer F6's kin): a hit on every
@@ -1520,7 +1523,6 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   // other wears the first mark of what its face says it does (Staggered Stones its fire again, Counting Stones its draw).
   if (data.ops.some(strikesFoes)) return "hit";
   if (has("spread")) return "spread";
-  if (has("reveal")) return "reveal";
   return leadGlyph(data);
 }
 
@@ -1556,12 +1558,12 @@ function guardSaid(data: CourseCardData | null): string {
 }
 
 function dugSoFar(o: Observation, data: CourseCardData | null): string {
-  const count = data?.ops.find((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond"));
-  if (count === undefined || count.op !== "hitPer") return "";
+  const count = data?.wall?.healthPer?.count ?? data?.ops.flatMap((op) => (op.op === "hitPer" ? [op.count] : []))[0];
+  if (count !== "oreDug" && count !== "oreBeyond") return "";
   const c = encounterOf(o)?.mech?.["course"] as CourseView | undefined;
   if (c === undefined) return "";
   // A3 r1 (LN167 R5): Burst the Vein counts the ore dug beyond the seam's own, said so; the view gives it (`beyond`).
-  if (count.count === "oreBeyond") return c.beyond === undefined ? "" : ` So far you have dug ${c.beyond === 0 ? "no" : c.beyond} ore beyond the seam's own in this fight.`;
+  if (count === "oreBeyond") return c.beyond === undefined ? "" : ` So far you have dug ${c.beyond === 0 ? "no" : c.beyond} ore beyond the seam's own in this fight.`;
   const n = c.dug + c.loose;
   return ` So far you have dug ${n === 0 ? "no" : n} ore in this fight.`;
 }

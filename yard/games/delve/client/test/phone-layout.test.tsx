@@ -54,7 +54,7 @@ const LONGEST = (() => {
       if (t === null) continue;
       const data = cardData(played, c.id);
       const guard = data !== null && data.ops.some((op) => op.op === "guard") ? ` ${GUARD_LINE}` : "";
-      const dug = data !== null && data.ops.some((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond")) ? " So far you have dug 999 ore beyond the seam's own in this fight." : "";
+      const dug = data !== null && (data.wall?.healthPer?.count === "oreDug" || data.ops.some((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond"))) ? " So far you have dug 999 ore beyond the seam's own in this fight." : "";
       const text = `This Work raises it to ${tierName(top)}. ${t}${dug}${guard} ${PEEK_LINE}`;
       if (text.length > worst.text.length) worst = { name: c.name, text };
     }

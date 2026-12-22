@@ -507,6 +507,7 @@ const EMPTY_LINES: Partial<Record<Count, string>> = {
  */
 export function idleWords(idle: Idle, data: CourseCardData | null): TipWords {
   if (idle.why === "empty") {
+    if (data?.wall?.healthPer?.count === "oreDug") return { title: IDLE_WORDS.empty.title, line: "No ore is dug in this fight yet, so it has no health, and it breaks after this Work." };
     const count = data?.ops.flatMap((x) => ("count" in x ? [x.count] : []))[0];
     return { title: IDLE_WORDS.empty.title, line: (count === undefined ? undefined : EMPTY_LINES[count]) ?? IDLE_WORDS.empty.line };
   }

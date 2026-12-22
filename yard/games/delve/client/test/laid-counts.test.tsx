@@ -57,6 +57,7 @@ describe("a laid card shows the Guard it gives in the Work as laid", () => {
     const ore = (x.s.screen as unknown as { enc: { mech: Record<string, CourseState> } }).enc.mech[COURSE]!.seam.ore;
     expect([ore > 0, x.text(0).includes(`{glyph:guard}${2 * ore}`), given(x)]).toEqual([true, true, 2 * ore]);
     const dry = laid([["dowsing", 0]], (c) => void (c.seam = { ...c.seam, ore: 0 }));
+    expect(dry.text(0)).toContain("{glyph:guard}0");
     const idle = dry.o.turn!.idle;
     expect(idle).toEqual([{ at: 0, uid: dry.row[0]!.uid, why: "empty" }]);
     expect(idleWords(idle[0]!, KINDS.dowsing.course).line).toBe("The seam has no ore left, so it gives no Guard.");
@@ -70,7 +71,8 @@ describe("a laid card shows what it counts in the Work as laid", () => {
     expect(took).toBeGreaterThan(0);
     expect(x.text(0)).toContain(`{glyph:hit}${5 * took}`);
     expect(x.o.turn!.idle).toEqual([]);
-    expect(laid([["burst", 0]]).o.turn!.idle.map((i) => i.why)).toEqual(["empty"]);
+    const none = laid([["burst", 0]]);
+    expect([none.o.turn!.idle.map((i) => i.why), none.text(0).includes("{glyph:hit}0")]).toEqual([["empty"], true]);
   });
   it("Night Eyes shows all the tiers the next card gains", () => {
     const x = laid([["eyes", 0, 3], ["brace", 1]]);
@@ -79,6 +81,13 @@ describe("a laid card shows what it counts in the Work as laid", () => {
     const gain = 1 + 2 * dark;
     expect(x.text(0)).toContain(`{glyph:tier}+${gain}`);
     expect(x.o.turn!.fires.find((f) => f.uid === x.row[1]!.uid)!.tier).toBe(1 + gain);
+  });
+  it("Tailings Heap with no ore dug is said to break; with a Pick on the face it is not", () => {
+    const x = laid([["tailings", 0]]);
+    const idle = x.o.turn!.idle;
+    expect(idle).toEqual([{ at: 0, uid: x.row[0]!.uid, why: "empty" }]);
+    expect(idleWords(idle[0]!, KINDS.tailings.course).line).toBe("No ore is dug in this fight yet, so it has no health, and it breaks after this Work.");
+    expect(laid([["tailings", 0], ["pick", 3]]).o.turn!.idle).toEqual([]);
   });
   it("Look for Flaws shows the Cracks each foe gains", () => {
     expect(laid([["moonstone", 0], ["flaws", 2]]).text(1)).toContain("{glyph:cracks}10");
