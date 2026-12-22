@@ -40,6 +40,8 @@ export const LEVER_K = { least: 0.6, most: 0.7 } as const;
 export const PILE = { w: 56, h: TAP, gap: 4 } as const;
 /** A plate on a phone: the shell's one-row plate (ui/plate/Plate.tsx), a tap tall; Daisy's and a foe's widths. */
 export const PLATE_H = TAP;
+/** A plate as tall as it is drawn with its second line: what the turn leaves it, or its statuses. */
+export const PLATE_FULL_H = 55;
 export const HERO_PLATE = { most: 176, least: 120 } as const;
 export const FOE_PLATE = { most: 176, least: 96 } as const;
 /** Between two plates of one row, and between a plate and the feet or rail over it. */
@@ -516,11 +518,12 @@ export function captionNeed(lines: readonly Said[], w: number, px: number = PHON
  * holds every breath of `lines` (`captionNeed`), else one bubble a speaker. Where none does (two foes alongside take the
  * ground), that stands on the bar between the day and UNDO (`fittings` held stand there too), else over the engine, under the bar.
  * Regression (a player's run, 2026-12-22): where the ground had no room the line was not said at all, and the first
- * fight's is the one that says which carriage the dogs go for.
+ * fight's is the one that says which carriage the dogs go for. And (played, 2026-12-22) under the plates by their first
+ * line alone, the line said lay over the foot of Daisy's once the turn's own number stood in her second.
  */
 export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fittings = 0): CaptionRoom {
   const taken: Rect[] = [l.hero.plate, l.hero.box, l.heat, l.drag, l.engine.box, l.caboose.box, l.phone.gauge, ...leverRows(l.phone.lever), ...l.phone.piles, ...l.foes.flatMap((f) => [f.plate, f.box, intentPress(f.intent)]), ...l.cars.flatMap((c) => [c.chip, c.box])];
-  const top = Math.max(l.rail + PLATE_UNDER + PLATE_H, ...l.foes.filter((f) => f.place.at !== "alongside").map((f) => f.plate.y + f.plate.h)) + PHONE_CAPTION.gap;
+  const top = Math.max(l.rail + PLATE_UNDER, ...l.foes.filter((f) => f.place.at !== "alongside").map((f) => f.plate.y)) + PLATE_FULL_H + PHONE_CAPTION.gap;
   const said = oneBreath(lines);
   for (const bottom of [l.phone.band.y - PHONE_CAPTION.gap, l.phone.piles[0].y - PHONE_CAPTION.gap]) {
     if (bottom - top < PHONE_CAPTION.high) continue;

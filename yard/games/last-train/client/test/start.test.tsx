@@ -72,6 +72,22 @@ describe("what the crew say in it", () => {
     expect(said({ ...two, inner: r.state })).not.toContain("lever");
     expect(said(act(two, "endTurn:" as ActionKey).state)).toContain("cow");
   });
+
+  // Regression (played, 2026-12-22): the line went as the lever was pulled, and the fight's opening line, which it had
+  // taken the place of, stood there again while the turn played.
+  it("stands until the turn it was said in has played out", () => {
+    const { store } = browser();
+    store.openStart("slag");
+    press(store, openKey("slag"));
+    const line = () => store.getSnapshot().model.saying?.text;
+    const fire = line();
+    expect(fire).toContain("alight");
+    store.setSettings({ speed: "normal" });
+    expect(store.press("endTurn:")).toBeNull();
+    expect(line()).toBe(fire);
+    store.settleNow();
+    expect(line()).toContain("lever");
+  });
 });
 
 describe("the Slag Run beside a run of his", () => {

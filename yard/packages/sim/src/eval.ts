@@ -11,6 +11,7 @@
 
 import type { CardFace, CardSymbol, CardUid, DefeatTarget, DownState, EncSim, Effect, Amount, PayWay, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
 import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, standingHealth, staticTotal, wayPaid } from "@yard/core";
+import { lastingValue } from "./lasting.ts";
 
 export type EvalWeights = {
   readonly win: number;
@@ -788,9 +789,16 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
 
 /**
  * The value of a sample at a leaf: after the enemy turn, or an encounter that has ended. `ctx` holds what the
- * search's root knows (LeafContext): a Habit it saw in hand is worth its value while it is in play here.
+ * search's root knows (LeafContext): a Habit it saw in hand is worth its value while it is in play here. What the fight
+ * has done to the run's deck for good counts at every leaf the run lives through (lasting.ts).
  */
 export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
+  const v = fightValue(es, w, ctx);
+  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es);
+}
+
+/** What the fight itself is worth at a leaf. */
+function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   const enc = es.enc;
   const hp = es.run.hp;
   if (enc.outcome === "loss" || hp <= 0) return w.loss + hp;
@@ -843,7 +851,8 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   for (const uid of enc.piles.discard) if (defOf(es.game, es.run, uid).type === "junk") junk++;
   for (const uid of enc.piles.window) if (defOf(es.game, es.run, uid).type === "junk") junk++;
   v += w.junk * junk;
-  v += w.delayed * enc.delayed.length;
+  // A module that keeps the lines set for next turn (core Mechanic.lines) says in `value` what each will do.
+  if (es.game.rules.mechanics.defining.lines === undefined) v += w.delayed * enc.delayed.length;
   v += w.carried * enc.player.energy;
   // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (core `mechWonValue`), not the
   // open state's own worth, part of which is the fight yet to come.

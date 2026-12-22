@@ -25,6 +25,7 @@ import { art, aspectOf, stage } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { trainLayout } from "../layout.tsx";
+import { NO_RIDING } from "../rail/parts.ts";
 import type { AshView, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
 import { skins } from "../skin.tsx";
 
@@ -41,7 +42,7 @@ function look(s: LtState): LtObs {
 
 function present(s: LtState): LtView {
   const t = trainOf(s.inner);
-  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, lays: [] };
+  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, lays: [], riding: t === null ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab } };
 }
 
 const client = {

@@ -56,9 +56,14 @@ export type EarlyTitles = {
   readonly at: Readonly<Record<string, number>>;
   readonly pages: readonly EarlyPage[];
   readonly rows: readonly Row[];
-  /** The drawings that stand in for its pictures, as SVG; and by form, by drawing mark, one for each width of the grid, or one for all. */
+  /**
+   * What stands in for its pictures: a drawing as SVG, or the picture's own small copy as an address (art/coming.ts
+   * `stillOf`); and by form, by drawing mark, one for each width of the grid, or one for all.
+   */
   readonly drawings: readonly string[];
   readonly drawn: Partial<Readonly<Record<Form, readonly (readonly number[])[]>>>;
+  /** The small copies among them, by the address the page has the picture itself at: the script's title stands in them too until it comes. */
+  readonly stills: Readonly<Record<string, number>>;
   /** What says the game is on its way, over the title's foot. */
   readonly busy: string;
 };
@@ -95,8 +100,11 @@ export function markupAt(page: EarlyPage, rows: readonly Row[], grid: Grid, draw
   const value = (row: Row) => (between ? round.reduce((sum, [k, share]) => sum + row[k]! * share, 0) : row[nearest]!);
   return page.texts[text]!
     .replace(/\ue000(\d+)\ue002/g, (_, n: string) => String(rounded(value(rows[page.rows[text]![Number(n)]!]!))))
-    .replace(/\ue001(\d+)\ue002/g, (_, n: string) => `data:image/svg+xml,${encodeURIComponent(drawing(Number(n), nearest % grid.w.length)).replace(/'/g, "%27")}`);
+    .replace(/\ue001(\d+)\ue002/g, (_, n: string) => addressOf(drawing(Number(n), nearest % grid.w.length)));
 }
+
+/** A stand-in's address: a drawing's is made here, a small copy is one already. */
+const addressOf = (drawing: string): string => (drawing.startsWith("<") ? `data:image/svg+xml,${encodeURIComponent(drawing).replace(/'/g, "%27")}` : drawing);
 
 /**
  * The title for this box and this browser, in the box as the app draws it (App.tsx), or null where none was drawn for
@@ -135,10 +143,15 @@ export function keptNow(t: EarlyTitles, storage: KeyValueStore | null): Kept | n
 /** Addresses the title is not told for: a page under test, one that names its skin or its variant, and one that opens a start and never shows the title. */
 const NAMED = ["hooks", "skin", "variant", "start"] as const;
 
+/** Where this file leaves the title's small copies for the script, by their pictures' whole addresses. */
+type Leaves = { yardStills?: Readonly<Record<string, string>> };
+export const leftStills = (): Readonly<Record<string, string>> => (globalThis as Leaves).yardStills ?? {};
+
 /** Stands the title in the root, and again as the window changes, until the script takes the page over. */
 export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   const asked = new URLSearchParams(location.search);
   if (NAMED.some((n) => asked.has(n))) return;
+  (globalThis as Leaves).yardStills = Object.fromEntries(Object.entries(t.stills).map(([url, n]) => [new URL(url, document.baseURI).href, t.drawings[n]!]));
   let storage: KeyValueStore | null = null;
   let kept: Kept | null = null;
   try {

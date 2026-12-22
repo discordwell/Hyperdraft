@@ -32,7 +32,7 @@ const boardsCar = (word: string): BoardCar | null => (Object.hasOwn(BOARD_WORDS,
 
 const LIGHT_WORDS: Readonly<Record<`light:${LightCar}`, string>> = {
   "light:front": "sets your front carriage alight",
-  "light:hardest": "sets alight your carriage that hit hardest last pass, or your front carriage if none hit",
+  "light:hardest": "sets alight your carriage that hit hardest last pass (if none hit, your front carriage)",
 };
 const isLight = (word: string): word is `light:${LightCar}` => Object.hasOwn(LIGHT_WORDS, word);
 
@@ -87,7 +87,7 @@ export function enemyOpText(ev: string, n: number): string {
       return `takes your back carriage off the train, and the Hangman Express gains ${TRAIN_TUNING.hangmanStep} Strength for each carriage taken, until the Hook Car falls`;
     case "pull":
       // With no car's hit last run the reach takes the front car, and says so (T4 r1 verifier, finding 9).
-      return "pulls off your carriage that hit hardest last pass, or your front carriage if none hit";
+      return "pulls off your carriage that hit hardest last pass (if none hit, your front carriage)";
     case "town":
       // The Town's move is one word: the rule's number is read from the draft tuning, as an intent's words take no game.
       return `builds a model out of its own health, while it can and fewer than ${TRAIN_TUNING.townModels} stand, or shells you and your back carriage for ${n}`;
