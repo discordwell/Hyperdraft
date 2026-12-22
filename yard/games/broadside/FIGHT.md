@@ -24,6 +24,7 @@ Two hands build it, on one set of names. The rules are `fight/`, the page is `cl
 - `stop` with `to: "me"`: you are made to brake, and drive no farther than `K.SLOW` the turn after (`me.slow` is that turn). The red sign at the end of your drive says so.
 - `push` with `to: "me"`: a driver shoves you, on its turn. `plan()` gives `stood.get(event)`, the place where you stand when an event of theirs happens, and draws where you end up in yellow.
 - `boom` with `n`: a wrecked tanker blows up, `n` is how far it reaches; it has `at: 1`, for whoever is driving has stopped. Without `n` it is a cone. Its hits have `card: "tank"`. `kindOf(foe).blows` is the circle to paint while it lives.
+- `takes` (`to` the driver, `card` the uid): it has hooked a card; `foe.has` is that card from then on, and the driver harms nobody. `leaves` with a `card`: gone with it for this fight. `gives`: it was wrecked first, and the card is on top of the pile.
 - A gun with `side: "stern"` honks out of the back, in line, from where the driver ends.
 - `fight.wayOf(foe)` is the course a driver has planned, as places on the road. A Lane Hog's changes with every drag, as a Tailgater's does.
 
@@ -36,6 +37,7 @@ One line for whoever draws the ships. Until then a plain one stands in (`client/
 - **Weaver**: a wedge whose whole stern is brake lights, with one horn out of the middle of them. From behind it is a wall of red; from the side and from before there is nothing on it to fear.
 - **Snowplow**: a blade wider than its truck and taller than its deck. Nothing on it is a horn. What the blade is about to pick up should look picked up.
 - **Tanker**: one round tank from end to end, a flame on it large enough to read from above. It should look full. The dashed circle round it is how far it reaches when it blows up, and it stands there from the first turn.
+- **Repo Man**: a tow truck with a hook on a boom out over its stern. The card it has taken hangs on that hook, large enough to know which one it is.
 
 ## The examiner's item
 

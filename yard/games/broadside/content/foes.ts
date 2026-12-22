@@ -33,6 +33,8 @@ export const FOES = {
   plow: { hull: 36, r: 1, run: [5, 8.5], turn: 0, wish: "plow", lanes: true, plow: 2, guns: [{ side: "touch", hit: 0 }] },
   // Easy to wreck, and then it is best to be somewhere else, or to have somebody else be there.
   tanker: { hull: 13, r: 0.9, run: [2, 4], turn: 40, wish: "pass", want: 2.4, blows: { reach: 3.8, hit: 12 }, guns: [{ side: "port", reach: 2, hit: 6 }, { side: "starboard", reach: 2, hit: 6 }] },
+  // Harmless once it has what it came for, and then it is the one you want most.
+  repo: { hull: 17, r: 0.75, run: [4.5, 8], turn: 80, wish: "point", want: 1, takes: true, guns: [{ side: "touch", hit: 6 }] },
 
   bus: { hull: 64, r: 0.95, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, guns: [{ side: "bow", reach: 4.5, hit: 14 }] },
   trailer: { hull: 40, r: 0.8, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, shuts: true, guns: [{ side: "port", reach: 2.6, hit: 8 }, { side: "starboard", reach: 2.6, hit: 8 }] },
@@ -73,6 +75,11 @@ const smoke = { foes: ["tanker", "courier", "paper", "tanker"], at: [[1.6, 2.6, 
 // The one brings the others to you, or you to them.
 const special = { foes: ["plow", "tanker", "tanker", "phone"], at: [[-10.8, 2, 0], [3.5, 2.4, 180], [6.5, -2.4, 180], [-9.5, -4.5, 0, 2]] } as const satisfies Rows;
 
+// What will you miss, and how far do you go after it?
+const late = { foes: ["repo", "paper", "sunday", "repo"], at: [[3.5, -3, 170], [2.5, 2.8, 185], [6, 0.5, 180], [-6, 6.2, -60, 3]] } as const satisfies Rows;
+// One before you who brakes, one beside you, one behind you who does not.
+const boxed = { foes: ["plow", "hog", "weaver", "weaver"], at: [[-11, 0.8, 0], [-3.4, -2.8, 0], [-7.4, 2.8, 0], [-9.6, -4.4, 0, 3]] } as const satisfies Rows;
+
 const school = { foes: ["bus", "trailer", "trailer", "trailer", "trailer", "trailer"], at: [[0, 3.6, 180], [2.15, 3, 180], [4.3, 2.4, 180], [6.45, 1.8, 180], [8.6, 1.2, 180], [10.75, 0.6, 180]] } as const satisfies Rows;
 
 export const GROUPS = {
@@ -94,7 +101,8 @@ export const GROUPS = {
   snow: { act: 2, rank: "fight", ...snow },
   smoke: { act: 2, rank: "fight", ...smoke },
   special: { act: 2, rank: "fight", ...special },
-  pairTwo: { act: 2, rank: "fight", ...wide },
+  late: { act: 2, rank: "fight", ...late },
+  boxed: { act: 2, rank: "fight", ...boxed },
   picketTwo: { act: 2, rank: "hard", ...rush },
   tailTwo: { act: 2, rank: "hard", ...jam },
   bossTwo: { act: 2, rank: "boss", ...school },

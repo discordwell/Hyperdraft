@@ -99,3 +99,16 @@ test("a wrecked tanker blows up when you have stopped: near it you are hit, out 
   expect(act({ ...s, me: { ...s.me, len: 8 } }, "sail:8:0", "load:c0:starboard", "end").state.hp).toBe(70);
   expect(act(s, "sail:4:0", "load:c0:starboard", "end").state.hp).toBeLessThan(70);
 });
+
+test("a repo man goes off with a card: gone at the edge of the road, on top of the pile when it is wrecked", () => {
+  const s = road([{ kind: "repo", x: 4, y: 3, h: -90, plan: { len: 5, turn: 0 } }, { kind: "sunday", x: -9, y: 3, plan: still }], ["gun", "blast"], "dial");
+  const { state } = act(s, "sail:4:0", "load:c0:port", "end");
+  const card = state.foes[0]!.has!;
+  expect(["c0", "c1"]).toContain(card);
+  expect([...state.hand, ...state.draw, ...state.gone]).not.toContain(card);
+  const away = act({ ...state, me: { ...state.me, x: -5, y: 0 }, foes: state.foes.map((f) => (f.has ? { ...f, plan: { len: 5, turn: 0 }, y: -4, h: -90 } : f)) }, "end").state;
+  expect(away.foes).toHaveLength(1);
+  expect(away.out).toContain(card);
+  const caught = act({ ...state, foes: state.foes.map((f) => (f.has ? { ...f, hp: 1, x: state.me.x + 2, y: state.me.y + 2 } : f)) }, "end").state;
+  expect(caught.hand).toContain(card);
+});
