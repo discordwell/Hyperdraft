@@ -35,6 +35,26 @@ Then attack, which ends the turn. Whoever goes first can neither attack nor play
 
 **One of a kind.** Each deck has one ACE SPEC card, a card so strong that a deck may hold only one.
 
+## What a turn asks of you
+
+- **What attacks, and with what.** One Energy a turn is the clock of the game; every deck has its own way round it.
+- **Which of theirs to hit.** Boss's Orders, Counter Catcher and Prime Catcher bring a Benched Pokémon to the front. Two Prize cards for a wounded ex on the Bench may be worth more than the Pokémon that threatens you.
+- **What to throw away.** Ultra Ball, Earthen Vessel and Secret Box are paid with cards from the hand. For Gardevoir the discard pile is where Energy belongs; for the others it is lost until a Super Rod.
+- **When to use the one Supporter.** Draw, search, or pull somebody forward: only one of them this turn.
+- **What stands in front when you are done.** The other side attacks next.
+
+## What the board must show
+
+`board(game, seat)` in `src/table/games/pokemon.py` gives all of it.
+
+- Both Active Pokémon large, facing each other; the Benches behind them, five places each.
+- On every Pokémon: Hit Points left of how many, its Energy as coloured beads, its Tool, its conditions, whether its Ability is used, what it evolved from (`under`).
+- Prize cards left on both sides, cards in hand and deck, both discard piles to open, the Stadium and whose it is.
+- What this turn has used: Energy, Supporter, Stadium, retreat.
+- For each attack: the damage it does **now** to the Pokémon in front (`now`), what that leaves of it (`leaves`), whether it Knocks Out, and why it can't be used if it can't.
+- A question (`ask`): its words, its options with pictures, where they lie (`where`), how to stop.
+- What a move did, in order (`beats`): flips, cards looked at and taken, damage, Knock Outs, Prize cards.
+
 ## The decks
 
 | Deck | How it wins | Its ACE SPEC |
