@@ -48,6 +48,7 @@ class Weighed:
     ahead: float = 0.0  # as many more tries, all won, it is taken to have had (``TableGame.trust``)
     looked: int = 0  # deals in which it was asked whether the other side has a win after it that playing on misses
     struck: int = 0  # and has one
+    unsure: Optional[float] = None  # by so much its distance from the best line may be off, going by the deals both met
 
     def add(self, result: float) -> None:
         self.tries, self.won, self.squares = self.tries + 1, self.won + result, self.squares + result * result
@@ -140,11 +141,13 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
         if round_ < rounds:
             half = alive[:(len(alive) + 1) // 2]
             alive = half + [i for i in alive if i not in half and fared[i].line in keep]
-    most = len(results[alive[0]]) if alive else 0
-    for i, w in enumerate(fared):   # one that dropped out met the first deals only: as far from the best line as it was in those
-        if 0 < w.tries < most:
-            top = results[alive[0]]
-            w.won = w.tries * min(1.0, max(0.0, w.won / w.tries + sum(top) / most - sum(top[:w.tries]) / w.tries))
+    top = results[alive[0]] if alive else []
+    for w, got in zip(fared, results):
+        if n := len(got):
+            apart = [a - b for a, b in zip(top, got)]
+            w.unsure = 2 * sqrt(sum((d - sum(apart) / n) ** 2 for d in apart) + 0.1) / n
+            if n < len(top):    # one that dropped out met the first deals only: it is as far from the best line as it was in those
+                w.won = n * min(1.0, max(0.0, sum(top) / len(top) - sum(apart) / n))
     return [fared[i] for i in alive] + sorted((f for i, f in enumerate(fared) if i not in alive), key=lambda f: (-f.tries, -f.mean))
 
 
@@ -208,8 +211,8 @@ def known(chair: Seat, line: Line) -> Optional[Weighed]:
 def doubt(chair: Seat, line: Line) -> Optional[str]:
     """What to tell a seat that is about to play a weighed ``line`` much worse than the best; None when it is good enough."""
     ours, (_, fared) = known(chair, line), chair.weighed
-    if ours is None or fared[0].mean - ours.mean < max(WORSE, fared[0].margin):  # a few deals say nothing yet
-        return None
+    if ours is None or fared[0].mean - ours.mean < max(WORSE, fared[0].margin if fared[0].sure or ours.unsure is None else ours.unsure):
+        return None  # or a few deals say nothing yet
     rate = lambda w: "this turn for sure" if w.sure else f"{100 * w.mean:.0f}% (+-{max(1.0, 100 * w.margin):.0f})"
     return (f"Nothing is played yet. In the deals we played on, your line wins {rate(ours)} and the best one {rate(fared[0])}: "
             f"{'; '.join(chair.match.rules.line(fared[0].line))}\n   as moves: {', '.join(telling.short(m.id) for m in fared[0].line)}\n"
