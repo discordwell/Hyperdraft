@@ -39,8 +39,8 @@ const UNDRAWN: Readonly<Record<string, string>> = {
  */
 const POSED_AT_HOME: readonly string[] = ["landlady"];
 
-/** Whose figure a person row is: a pose's person (POSE_OF), else the row's own id. */
-const ownerOf = (contentId: string): string => (POSE_OF as Readonly<Record<string, string>>)[contentId] ?? contentId;
+/** Whose figure a person row is: a pose's person (POSE_OF), whoever another dress of hers is (Mrs. Sabo's for supper, by `wears`), else the row's own id. */
+const ownerOf = (contentId: string): string => (POSE_OF as Readonly<Record<string, string>>)[contentId] ?? (contentId in content.people ? contentId : (WEARS[contentId] ?? contentId));
 
 /** Every staged person in every case and beat, with the figure the stage draws them as. */
 function staged(): { readonly caseId: string; readonly who: string; readonly figure: string }[] {
