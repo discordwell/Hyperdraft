@@ -3,7 +3,7 @@ import { Table } from './Board';
 import { Face } from './Face';
 import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
 import { TERMS, aboutCard, beat, cause, tell } from './words';
-import { known, type Scp } from './types';
+import type { Scp } from './types';
 import './scp.css';
 
 const Credit = () => (
@@ -29,7 +29,9 @@ export default defineGame<Scp>({
   Picture: DoorPicture,
   DeckFace: DeckPicture,
   terms: TERMS,
-  about: (card) => (known(card) ? aboutCard(card) : { text: undefined }),
+  about: aboutCard,
+  reminder: 'Heat makes a lie burn more',
+  calmDeck: true,
   intro: [
     { title: 'What is behind the curtain?', text: 'The guards hide monsters in the cells, and lies. The thieves break in to find out. A lie burns one card of their hand, and one more for each heat on it.', picture: <HouseScreen /> },
     { title: 'One door at a time', text: 'The guards pay to close a door. The thieves pay to break it, or turn back.', picture: <BreakScreen /> },
@@ -39,7 +41,7 @@ export default defineGame<Scp>({
   cause,
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
   banner: () => 'Your turn',
-  endMove: (moves) => moves.find((m) => m.kind === 'end_turn'),
+  endMove: (moves) => moves.find((m) => m.kind === 'end_turn') ?? moves.find((m) => m.kind === 'pick' && m.placement === null && !m.targets.length), // "Take nothing more", "Pay them"
   emptyDeck: 'When a deck is empty, its thrown-away cards are shuffled into a new one.',
   dies: (from, to) => /cells|office|table/.test(from) && (to === null || /graveyard/.test(to)),
 });

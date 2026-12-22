@@ -27,7 +27,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'A tapestry to play on.', at: '2026-12-22T07:00:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'What you win is in your hand.', at: '2026-12-22T07:04:00Z' } },
+    news: { said: 'Every spell is seen to strike.', at: '2026-12-22T07:32:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'A court of stone.', at: '2026-12-22T07:00:00Z' } },
@@ -47,7 +47,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     news: { said: 'A house cut open, and curtains.', at: '2026-12-22T07:00:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     faces: ['clankers/CLAN/apex_hulk.png', 'clankers/CLAN/bulwark_frame.png'],
-    news: { said: 'A machine hall with a crane.', at: '2026-12-22T07:00:00Z' } },
+    news: { said: 'A machine hall with a crane.', at: '2026-12-22T07:40:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
     news: { said: 'Balloons on Wall Street.', at: '2026-12-22T07:00:00Z' } },
 ];

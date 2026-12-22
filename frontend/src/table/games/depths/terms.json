@@ -1,0 +1,12 @@
+{
+  "Pack": "+1 power for each shot your side has already fired this turn.",
+  "Silent": "Pay 1 Sonar as it fires, and it stays dark: nobody can guard before they have found it.",
+  "Homing": "Its torpedo loses nothing to distance.",
+  "Ambush": "+2 power while it is dark.",
+  "Quick": "Fires on the turn it is launched.",
+  "Ram": "Damage left over when it sinks a boat hits the enemy Flagship.",
+  "Escort": "Guarding does not use up its torpedo.",
+  "Cover": "Guards against any shot, whatever depths it crosses.",
+  "Aircraft": "Cannot guard.",
+  "Pressure": "+1 power for each depth it lies below the Surface."
+}

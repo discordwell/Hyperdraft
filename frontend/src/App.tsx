@@ -16,7 +16,6 @@ const PKMGameView = lazy(() => import('./pages/PKMGameView'));
 const YGOGameView = lazy(() => import('./pages/YGOGameView').then(m => ({ default: m.YGOGameView })));
 const MCGameView = lazy(() => import('./pages/MCGameView'));
 const DepthsGameView = lazy(() => import('./pages/DepthsGameView').then(m => ({ default: m.DepthsGameView })));
-const SCPGameView = lazy(() => import('./pages/SCPGameView').then(m => ({ default: m.SCPGameView })));
 const SpectatorView = lazy(() => import('./pages/SpectatorView'));
 const WatchLive = lazy(() => import('./pages/WatchLive'));
 const AdminTraining = lazy(() => import('./pages/AdminTraining'));
@@ -27,7 +26,6 @@ const PokemonGatherer = lazy(() => import('./pages/PokemonGatherer'));
 const SCPCardViewer = lazy(() => import('./pages/SCPCardViewer'));
 const PublicMatch = lazy(() => import('./pages/PublicMatch'));
 const RulesDiff = lazy(() => import('./pages/RulesDiff'));
-const ClankersGameView = lazy(() => import('./pages/ClankersGameView').then(m => ({ default: m.ClankersGameView })));
 const DraftWiki = lazy(() => import('./pages/DraftWiki'));
 const CardGameDoor = lazy(() => import('./table/Door'));
 const CardGameMatch = lazy(() => import('./table/Match'));
@@ -91,7 +89,6 @@ export function App() {
           <Route path="/game/:matchId/ygo" element={<YGOGameView />} />
           <Route path="/game/:matchId/mc" element={<MCGameView />} />
           <Route path="/game/:matchId/depths" element={<DepthsGameView />} />
-          <Route path="/game/:matchId/scp" element={<SCPGameView />} />
           <Route path="/spectate/:gameId" element={<SpectatorView />} />
           <Route path="/watch/live" element={<WatchLive />} />
           <Route path="/admin/training" element={<AdminTraining />} />
@@ -110,9 +107,8 @@ export function App() {
           <Route path="/m/:gameId" element={<PublicMatch />} />
           <Route path="/rules-diff" element={<RulesDiff />} />
           <Route path="/cats" element={<Navigate to="/draft/cats" replace />} />
-          <Route path="/clankers" element={<ClankersGameView />} />
-          <Route path="/game/:matchId/clankers" element={<ClankersGameView />} />
-          <Route path="/scp" element={<SCPGameView />} />
+          <Route path="/clankers" element={<Navigate to="/draft/clankers" replace />} />
+          <Route path="/scp" element={<Navigate to="/draft/scp" replace />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

@@ -12,9 +12,9 @@ const PEOPLE: Record<string, string> = {
   'agent-no-name': 'noname', 'agent-lucid-marr': 'lucid', 'the-defector-in-blue': 'defector', 'rook-team-helix': 'helix',
   'agent-felicity-graves': 'graves', 'sister-redline': 'redline', 'captain-ferro-kane': 'kane', 'serpent-speaker-ilya': 'ilya',
 };
+export const whoIs = (art: string): string | null => PEOPLE[/hero-(.+)\.png$/.exec(art)?.[1] ?? ''] ?? null;
 export function personOf(art: string): string | null {
-  const name = /hero-(.+)\.png$/.exec(art)?.[1];
-  const key = name && PEOPLE[name];
+  const key = whoIs(art);
   return key ? cut[`./people/${key}.webp`] ?? null : null;
 }
 
@@ -47,7 +47,7 @@ export function Face({ card, size }: FaceProps<Card>) {
   return (
     <div className="scp-card" data-size={size} data-kind={card.kind} data-side={card.side}><div className="scp-card-in">
       <Painting className="scp-card-art" art={card.art} width={large ? 320 : 160} focus={focusOf(card)} alt="" />
-      {card.kind !== 'monster' && card.kind !== 'trap' && card.kind !== 'boss' && <span className="scp-card-cost" aria-label={`Costs ${card.cost}`}>{card.cost}</span>}
+      {card.kind !== 'monster' && card.kind !== 'trap' && card.kind !== 'boss' && !card.shut && <span className="scp-card-cost" aria-label={`Costs ${card.cost}`}>{card.cost}</span>}
       <div className="scp-card-foot">
         <b>{card.name}</b>
         <span className="scp-card-n">{numbers}</span>
