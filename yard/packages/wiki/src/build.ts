@@ -15,6 +15,7 @@ import { loadNoExample, loadRules } from "./rules.ts";
 import { SEEDS, simulateFights } from "./simulate.ts";
 import { CSS, JS, searchIndexJs } from "./site/assets.ts";
 import { buildPages, checksPage, tipsJs } from "./site/pages.ts";
+import type { RunPlan } from "./plan/plan.ts";
 import type { Draw, Finals } from "./pictures.ts";
 import { fillPictures, pointersNote } from "./pictures.ts";
 
@@ -50,6 +51,8 @@ export type BuildOptions = {
   readonly seeds?: number;
   /** Record today's coverage as the new floor before checking. */
   readonly raiseBaseline?: boolean;
+  /** What a run of the game gives (plan/load.ts `loadPlan`), for its page "Plan a run"; none, and the wiki has no such page. */
+  readonly plan?: RunPlan;
 };
 
 export type BuildResult = {
@@ -83,7 +86,7 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
   const manual = buildManual(model);
   const md = manualMarkdown(manual);
   checks.push(checkManual(model, manual, md));
-  const { files, search } = buildPages(model, manual, game.credits, { ...(game.licence === undefined ? {} : { licence: game.licence }), ...(game.basedOn === undefined ? {} : { basedOn: game.basedOn }) });
+  const { files, search } = buildPages(model, manual, game.credits, { ...(game.licence === undefined ? {} : { licence: game.licence }), ...(game.basedOn === undefined ? {} : { basedOn: game.basedOn }), ...(opts.plan === undefined ? {} : { plan: opts.plan }) });
   checks.push(checkOnFill(model, files), checkPatterns(model, files), checkTermsLinked(model, files), checkPlayerText(model, files, md));
   const art = fillPictures(files, game.finals ?? new Map(), game.draw);
   files.set("manual.md", md);

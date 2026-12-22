@@ -15,6 +15,8 @@ import type { Beat, DefeatLook, EnterLook, FigureId, HitLook, StageFigure, Stage
 import type { AttackBeat } from "./beats.ts";
 import { Strikes, melee } from "./beats.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
+import { CLASS } from "./classes.ts";
+import { VALUE } from "./light.ts";
 import type { IdleSeed, Sample, SampleOpts } from "./rig.ts";
 import { STAND_IN_LEAN, hash01, idleSeed, sample, shakeAt, smooth } from "./rig.ts";
 import { MOVE_MS } from "./timing.ts";
@@ -78,44 +80,12 @@ export function walkMs(dx: number, width: number): number {
 
 /** Every fighter stands in a little light; the one acting gets the whole of it. */
 export const POOL_REST = 0.55;
-/** A bystander's value against the fighters', and a waiting figure's. */
-export const VALUE = { bystander: 0.86, waiting: 0.2 } as const;
 
 /** How far a sweep pulls back, in px at 1440 wide. */
 const PULL = 22;
 /** A man's blow reaches this far (px at 1440 wide); every class reaches its share of it. */
 export const REACH = 110;
 const DEG = Math.PI / 180;
-
-/**
- * How each class moves and takes a blow, in px at 1440 wide, radians and ms: its blow's reach as a share of `REACH`,
- * the knock and lean it takes, its shake in the hit pause, how long its hit pose holds after the pause and how long it
- * takes to recover, the knock a blocked hit gives it, its walk's bob, the height its contact point stands at, and the
- * stage punch its blows give.
- */
-export const CLASS: Readonly<
-  Record<
-    Weight,
-    {
-      readonly reach: number;
-      readonly knock: number;
-      readonly lean: number;
-      readonly shake: number;
-      readonly every: number;
-      readonly hold: number;
-      readonly recover: number;
-      readonly blocked: number;
-      readonly bob: { readonly period: number; readonly amp: number; readonly lean: number; readonly squash: number };
-      readonly high: number;
-      readonly punch: number;
-    }
-  >
-> = {
-  small: { reach: 0.75, knock: 44, lean: 0, shake: 3, every: 30, hold: 140, recover: 240, blocked: 12, bob: { period: 70, amp: 3, lean: 0, squash: 0 }, high: 0.5, punch: 0 },
-  medium: { reach: 1, knock: 34, lean: 6 * DEG, shake: 5, every: 30, hold: 180, recover: 340, blocked: 10, bob: { period: 260, amp: 5, lean: 2 * DEG, squash: 0 }, high: 0.62, punch: 0 },
-  heavy: { reach: 1.2, knock: 18, lean: 4 * DEG, shake: 4, every: 40, hold: 200, recover: 400, blocked: 6, bob: { period: 360, amp: 4, lean: 1 * DEG, squash: 0.015 }, high: 0.7, punch: 8 },
-  boss: { reach: 1.3, knock: 14, lean: 3 * DEG, shake: 4, every: 40, hold: 220, recover: 420, blocked: 5, bob: { period: 420, amp: 3, lean: 1 * DEG, squash: 0.01 }, high: 0.75, punch: 10 },
-};
 
 /**
  * How each class winds up a blow, in px at 1440 wide and radians: how far it draws back, how far it rises (up is
@@ -218,7 +188,9 @@ type Spot = { readonly x: number; readonly y: number; readonly tall: number };
 type Move = {
   readonly name: string;
   readonly t0: number;
-  /** When it is home again, or when another move or a hit cut it. */
+  /** When it is home again by itself. How far through it is is reckoned to this, so a cut to come never hurries it. */
+  end: number;
+  /** When it stops: at its `end`, or before it where another move or a hit cuts it. */
   t1: number;
   /** Its time is its beat's own (`ms`): it runs evenly, whatever it strikes. */
   readonly even: boolean;
@@ -944,6 +916,7 @@ export class Director {
       case "card":
       case "hold":
       case "own":
+      case "sound":
         return;
     }
   }
@@ -1180,7 +1153,10 @@ export class Director {
     r.homing = t + walk;
     // The move it struck in is home when it is.
     const move = this.moveAt(r, t - 1);
-    if (move !== undefined && !move.even) move.t1 = r.homing;
+    if (move !== undefined && !move.even) {
+      move.end = r.homing;
+      move.t1 = move.cut ? Math.min(move.t1, r.homing) : r.homing;
+    }
     this.home(r, t, ms);
   }
 
@@ -1690,12 +1666,12 @@ export class Director {
     const plays = this.env.plays?.(who, name) ?? false;
     const mine = blows.filter((b) => b.t >= t);
     const last = mine.at(-1);
-    let t1 = t + (ms ?? MOVE_MS);
+    let end = t + (ms ?? MOVE_MS);
     if (ms === null && last !== undefined) {
       const far = Math.abs((this.rigs.get(last.who)?.slot.final() ?? r.slot.final()) - r.slot.final());
-      t1 = last.t + last.dur + (this.reduced ? 0 : plays === "goes" ? Math.max(beat.back, walkMs(far, this.width)) : beat.ret);
+      end = last.t + last.dur + (this.reduced ? 0 : plays === "goes" ? Math.max(beat.back, walkMs(far, this.width)) : beat.ret);
     }
-    r.acts = [...r.acts, { name, t0: t, t1, even: ms !== null, plays, cut: false, aim, blows: mine, spots: new Map() }];
+    r.acts = [...r.acts, { name, t0: t, end, t1: end, even: ms !== null, plays, cut: false, aim, blows: mine, spots: new Map() }];
     if (plays !== "goes" || this.reduced) return;
     // The move carries it from here: what the stage had it doing comes to rest before the first blow lands.
     if (r.strikes > 0) r.carried = true;
@@ -1768,10 +1744,10 @@ export class Director {
     if (this.reduced) return 0.5;
     const first = a.blows[0];
     const last = a.blows.at(-1);
-    if (a.even || first === undefined || last === undefined) return (t - a.t0) / Math.max(1, a.t1 - a.t0);
+    if (a.even || first === undefined || last === undefined) return (t - a.t0) / Math.max(1, a.end - a.t0);
     if (t < first.t) return (0.5 * (t - a.t0)) / (first.t - a.t0);
     const back = last.t + last.pause;
-    return t < back ? 0.5 : 0.5 + (0.5 * (t - back)) / Math.max(1, a.t1 - back);
+    return t < back ? 0.5 : 0.5 + (0.5 * (t - back)) / Math.max(1, a.end - back);
   }
 
   /** Whom a move strikes next, from the figure's own place (`Act.to`): on the way from the `last` it struck to the one `coming`. */

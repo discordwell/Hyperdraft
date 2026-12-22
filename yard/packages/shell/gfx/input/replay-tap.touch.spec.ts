@@ -11,7 +11,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
-import { fightWhere, finger, opened, revision } from "./finger.ts";
+import { ACT_MS, fightWhere, finger, opened, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -39,7 +39,7 @@ async function foesTurn(page: Page, press: (p: Point) => Promise<void>): Promise
   await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
   const before = await revision(page);
   await press(s.end);
-  await expect.poll(() => busy(page), { message: "the foe's turn plays after END TURN" }).toBe(true);
+  await expect.poll(() => busy(page), { message: "the foe's turn plays after END TURN", timeout: ACT_MS }).toBe(true);
   const after = await revision(page);
   expect(after).toBeGreaterThan(before);
   return { ...s, after };
@@ -49,13 +49,10 @@ test.describe("by finger", () => {
   // Regression (a game's touch player, 2026-12-20): a tap during the foe's turn ended the NEXT turn.
   test("a tap on END TURN during the foe's turn ends the replay and no turn not yet begun", async ({ page, browserName }) => {
     const f = await finger(page, browserName);
-    const tapAt = async (p: Point) => {
-      await f.down(p);
-      await f.up();
-    };
+    const tapAt = (p: Point) => tap(f, p);
     const t = await foesTurn(page, tapAt);
     await tapAt(t.end);
-    await expect.poll(() => busy(page), { message: "the tap ended the foe's turn" }).toBe(false);
+    await expect.poll(() => busy(page), { message: "the tap ended the foe's turn", timeout: ACT_MS }).toBe(false);
     await page.waitForTimeout(600);
     expect(await revision(page), "the new turn was not ended").toBe(t.after);
   });
@@ -64,15 +61,12 @@ test.describe("by finger", () => {
   // only skipped the replay; what it was meant for took a second tap.
   test("a tap on the deck during the foe's turn ends the replay and opens the deck, in one tap", async ({ page, browserName }) => {
     const f = await finger(page, browserName);
-    const tapAt = async (p: Point) => {
-      await f.down(p);
-      await f.up();
-    };
+    const tapAt = (p: Point) => tap(f, p);
     const t = await foesTurn(page, tapAt);
     test.skip(t.deck === null, "the fight draws no deck control");
     await tapAt(t.deck!);
-    await expect.poll(() => busy(page), { message: "the tap ended the foe's turn" }).toBe(false);
-    await expect.poll(() => deckOpen(page), { message: "and opened the deck" }).toBe(true);
+    await expect.poll(() => busy(page), { message: "the tap ended the foe's turn", timeout: ACT_MS }).toBe(false);
+    await expect.poll(() => deckOpen(page), { message: "and opened the deck", timeout: ACT_MS }).toBe(true);
     expect(await revision(page)).toBe(t.after);
   });
 });
@@ -84,7 +78,7 @@ test.describe("by mouse, as on the desk", () => {
     const t = await foesTurn(page, click);
     await click(t.end);
     await click(t.end);
-    await expect.poll(() => busy(page), { message: "two clicks end the foe's turn" }).toBe(false);
+    await expect.poll(() => busy(page), { message: "two clicks end the foe's turn", timeout: ACT_MS }).toBe(false);
     await click(t.end);
     await page.waitForTimeout(600);
     expect(await revision(page), "the new turn was not ended: its controls are still a moment").toBe(t.after);
@@ -95,8 +89,8 @@ test.describe("by mouse, as on the desk", () => {
     const t = await foesTurn(page, click);
     test.skip(t.deck === null, "the fight draws no deck control");
     await click(t.deck!);
-    await expect.poll(() => busy(page), { message: "the click ended the foe's turn" }).toBe(false);
-    await expect.poll(() => deckOpen(page), { message: "and opened the deck" }).toBe(true);
+    await expect.poll(() => busy(page), { message: "the click ended the foe's turn", timeout: ACT_MS }).toBe(false);
+    await expect.poll(() => deckOpen(page), { message: "and opened the deck", timeout: ACT_MS }).toBe(true);
     expect(await revision(page)).toBe(t.after);
   });
 
@@ -114,7 +108,7 @@ test.describe("by mouse, as on the desk", () => {
         if (live.size === 0) return null;
         for (const el of document.querySelectorAll<HTMLElement>('[data-card-zone="hand"][data-card-uid]')) {
           const b = el.closest<HTMLButtonElement>("button");
-          if (b === null || b.disabled || el.closest("[data-action-key]") !== null) continue;
+          if (b === null || b.disabled) continue;
           const r = el.getBoundingClientRect();
           const p = { x: r.left + Math.min(r.width / 2, 20), y: r.top + Math.min(r.height / 2, 40) };
           if (document.elementFromPoint(p.x, p.y)?.closest("[data-card-uid]") === el) return { ...p, uid: el.dataset["cardUid"]! };
@@ -124,9 +118,9 @@ test.describe("by mouse, as on the desk", () => {
     }
     test.skip(card === null, "the turn's replay ends as its cards are dealt");
     await click(card!);
-    await expect.poll(() => busy(page), { message: "the click ended the turn's replay" }).toBe(false);
+    await expect.poll(() => busy(page), { message: "the click ended the turn's replay", timeout: ACT_MS }).toBe(false);
     const lifted = () => page.evaluate((uid) => document.querySelector(`[data-card-zone="hand"][data-card-uid="${uid}"]`)?.closest('[data-selected="true"], [aria-pressed="true"]') !== null, card!.uid);
-    await expect.poll(lifted, { message: "and lifted the card" }).toBe(true);
+    await expect.poll(lifted, { message: "and lifted the card", timeout: ACT_MS }).toBe(true);
     expect(await revision(page), "and spent nothing").toBe(t.after);
   });
 });
@@ -161,7 +155,7 @@ async function ownPlay(page: Page): Promise<{ readonly undo: Point; readonly pla
       await load();
       if (!undoable) continue;
       expect((await page.evaluate((k) => (window as unknown as Win).__yard.press(k), key)).ok).toBe(true);
-      await expect.poll(() => busy(page), { message: "the play's replay plays" }).toBe(true);
+      await expect.poll(() => busy(page), { message: "the play's replay plays", timeout: ACT_MS }).toBe(true);
       const undo = await page.evaluate(() => {
         const u = document.querySelector('[data-control="undo"]');
         if (u === null) return null;
@@ -187,9 +181,8 @@ test.describe("UNDO during the player's own play", () => {
   test("by finger: the first tap takes the play back", async ({ page, browserName }) => {
     const f = await finger(page, browserName);
     const p = await ownPlay(page);
-    await f.down(p.undo);
-    await f.up();
-    await expect.poll(() => revision(page), { message: "one tap on UNDO took the play back" }).toBe(p.played + 1);
+    await tap(f, p.undo);
+    await expect.poll(() => revision(page), { message: "one tap on UNDO took the play back", timeout: ACT_MS }).toBe(p.played + 1);
     expect(await busy(page)).toBe(false);
   });
 
@@ -198,7 +191,7 @@ test.describe("UNDO during the player's own play", () => {
     test("the first click takes the play back", async ({ page }) => {
       const p = await ownPlay(page);
       await page.mouse.click(p.undo.x, p.undo.y);
-      await expect.poll(() => revision(page), { message: "one click on UNDO took the play back" }).toBe(p.played + 1);
+      await expect.poll(() => revision(page), { message: "one click on UNDO took the play back", timeout: ACT_MS }).toBe(p.played + 1);
       expect(await busy(page)).toBe(false);
     });
   });

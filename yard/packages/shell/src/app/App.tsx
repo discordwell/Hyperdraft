@@ -30,9 +30,12 @@ import { FxLayer } from "../stage/fx/FxLayer.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
 import { FrameLine, FramePage, windowClip } from "../ui/Frame.tsx";
 import { levelOf } from "../stage/level.ts";
+import { stagePart } from "../stage/Stage.tsx";
 import { PresenceContext } from "../ui/presence.ts";
 import { useParts, useSnap, useStore } from "./context.tsx";
+import { useComingPart } from "./later.ts";
 import { ahead, plainOrder, sparing } from "../art/ahead.ts";
+import { letGo } from "../art/coming.ts";
 import { pagesNow } from "../wiki/pages.ts";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
@@ -44,6 +47,7 @@ import { Ending } from "./Ending.tsx";
 import { NewRun } from "./NewRun.tsx";
 import { Title } from "./Title.tsx";
 import { Upright } from "./Upright.tsx";
+import { SKIN_INKS, Waiting } from "./waiting.ts";
 import { IntroPanel } from "./Intro.tsx";
 import { WikiLayer } from "../wiki/Panel.tsx";
 import { wiki } from "../wiki/store.ts";
@@ -245,6 +249,9 @@ function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"
   useEffect(() => () => ahead.stop(), []);
 }
 
+/** What a fight says while what it is drawn with is still on its way. */
+export const WAIT_WORDS = "Loading the fight";
+
 /** No figure stands in its place yet. */
 const NONE: ReadonlySet<string> = new Set();
 
@@ -368,6 +375,22 @@ export function App() {
 
   useNextPictures(store, snap.obs);
 
+  // What the fights are drawn with comes behind the title (later.ts), and at once when he goes on from it. A fight he
+  // comes to first says it is on its way, in place of a page with nobody on it; a page of the introduction or a panel over
+  // the fight is something to read meanwhile, and is drawn as it is.
+  const part = useMemo(() => (Stage === null ? null : stagePart(store.game.stage)), [Stage, store]);
+  const partComing = useComingPart(part);
+  useEffect(() => {
+    if (s.screen !== "title") void part?.want();
+  }, [part, s.screen]);
+  const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
+  const waiting = useRef(false);
+  waiting.current = waits;
+  // The pictures of the page he left give the line to it.
+  useEffect(() => {
+    if (waits) letGo();
+  }, [waits]);
+
   // The page's title names a variant other than the default and the build's commit (BUILD.md V1).
   const variantName = s.screen === "game" ? (store.currentSession()?.variant() ?? null) : s.variant;
   const variant = store.game.engine.variants.find((v) => v.name === variantName) ?? null;
@@ -379,7 +402,7 @@ export function App() {
     // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
     const onKey = (e: KeyboardEvent) => {
       // Nor while the game's wiki is open over the page: its keys are its own (wiki/Panel.tsx).
-      if (!asking.current && !wiki.isOpen()) void routeKey(store, e);
+      if (!asking.current && !waiting.current && !wiki.isOpen()) void routeKey(store, e);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -403,15 +426,21 @@ export function App() {
   // The box the page is drawn in, for the parts not handed it (app/box.ts: a phone's sizes).
   const layers: ReactNode = (
     <BoxContext.Provider value={f}>
-      {frame !== null && <FramePage at={frame} />}
-      {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} frame={frame} />}
-      {frame !== null && <FrameLine at={frame} />}
-      <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
-        <PresenceContext.Provider value={present}>
-          <Page box={f} />
-        </PresenceContext.Provider>
-        {((s.screen === "game" && kind === "ending") || s.screen === "newRun") && <PageRules />}
-      </div>
+      {waits ? (
+        <Waiting title={store.game.words.title} inks={SKIN_INKS} at="absolute" says={WAIT_WORDS} />
+      ) : (
+        <>
+          {frame !== null && <FramePage at={frame} />}
+          {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} frame={frame} />}
+          {frame !== null && <FrameLine at={frame} />}
+          <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
+            <PresenceContext.Provider value={present}>
+              <Page box={f} />
+            </PresenceContext.Provider>
+            {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
+          </div>
+        </>
+      )}
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
@@ -435,7 +464,7 @@ export function App() {
       )}
       {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
           screen, so it sees its fight left for the title. */}
-      <TutorialLayer page={kind} covered={inert.page} />
+      <TutorialLayer page={kind} covered={inert.page || waits} />
       {/* The game's wiki, over every layer but the tooltips' (wiki/Panel.tsx). */}
       <WikiLayer />
       {/* One tooltip layer over every page. */}

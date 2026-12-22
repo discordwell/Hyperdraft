@@ -12,8 +12,8 @@ import { FIVE_AT, FIVE_PARTS, held, past, type Five } from './tricks.ts';
 
 // ---- the body ------------------------------------------------------------------------------------------------------
 
-/** The hand is modelled in centimetres, its wrist the origin, fingers up, palm to the front, thumb on the right. */
-const CM = 5.7;
+/** The hand is modelled in centimetres, its wrist the origin, fingers up, palm to the front, thumb on the right. A fist is as big as her body. */
+const CM = 5.6, FIST = 1.4;
 type Finger = { readonly x: number; readonly y: number; readonly z: number; readonly spread: number; readonly long: Pt; readonly thick: readonly [number, number, number, number] };
 const FINGERS: readonly Finger[] = [
   { x: 3.05, y: 9.1, z: .05, spread: .2, long: [4.5, 2.75, 2.1], thick: [1.13, 1, .88, .74] },
@@ -254,7 +254,7 @@ const clap = () => shine(`
     float spokes=pow(.5+.5*cos(a*14.+sin(a*3.)*1.4),26.);
     float reach=.2+.75*(1.-pow(1.-t,2.6));
     float star=spokes*smoothstep(reach*.42,reach*.6,r)*(1.-smoothstep(reach*.8,reach,r))*(1.-t);
-    float flash=exp(-r*r*(9.+60.*t))*pow(1.-t,2.)*1.7;
+    float flash=exp(-r*r*(60.+120.*t))*pow(1.-t,2.)*1.1;
     vec3 c=vec3(1.,.82,.42)*ring*1.2+vec3(1.,.95,.76)*star*1.25+vec3(1.,.96,.84)*flash;
     gl_FragColor=vec4(c*on,1.);
   }`, { t: { value: 0 } });
@@ -276,8 +276,9 @@ function wayOf(fingers: Pt, palm: Pt, elbow: Pt, under: Pt, meets: Pt): Way {
   return { hand, fore: hand.clone().invert().multiply(fore), meets };
 }
 const WAYS: Readonly<Record<Five, Way>> = {
-  // Bent back at the wrist, leaning over her, the palm half to the watcher; the arm comes down from the right.
-  high_five: wayOf([-.42, .9, .06], [-.7, -.3, .66], [.93, .36, -.14], [.4, -.9, 0], [-.3, 7.2, 1.7]),
+  // The arm held straight out to her from the light, the hand bent up a little at the wrist and open over her, its palm to
+  // her and to the watcher: she slaps it from below, and all five fingers are seen.
+  high_five: wayOf([-.96, .27, .06], [-.12, -.55, .83], [.94, .34, -.12], [-.1, -.6, .8], [-.2, 6.3, 1.7]),
   // Straight at her along the arm, its back and its knuckles to the watcher.
   fist_bump: wayOf([-.9, -.36, .22], [.12, -.62, -.72], [.9, .38, -.18], [.12, -.62, -.72], [.2, 11, 2]),
 };
@@ -294,7 +295,7 @@ export function goldenHand(): GoldenHand {
   const b = made(), root = new T.Group();
   root.name = 'golden-hand';
   const hand = gold(), metal = gold(LIT), purse = gold();
-  const arm = new T.Group(); arm.scale.setScalar(CM);
+  const arm = new T.Group();
   // An open hand bends at each finger's root and middle, the thumb's two, and the wrist.
   const rest: Pt[] = [[0, 0, 0], ...FINGERS.flatMap(f => { const c = chain(f, [.1, .1, .07]); return [c[0]!, c[1]!]; }), [2.1, 1.7, .7], [6.75, 7.5, 2.05], [0, 0, 0]];
   const parent = [-1, 0, 1, 0, 3, 0, 5, 0, 7, 0, 9, -1];
@@ -351,10 +352,12 @@ export function goldenHand(): GoldenHand {
     const come = past(at, -.06, MEET-.2), strike = Math.min(1, Math.max(0, (at-(MEET-.09))/.09))**2, go = past(at, PART+.05, .97)**1.5;
     const away = 1.4*(1-come)+(five === 'high_five' ? .26 : .3)*come*(1-strike)+1.7*go-.035*held(at, MEET, MEET+.015, MEET+.03, PART);
     const kick = held(at, MEET-.005, MEET+.02, MEET+.05, PART+.1);
+    const cm = five === 'fist_bump' ? CM*FIST : CM;
+    arm.scale.setScalar(cm);
     arm.quaternion.copy(w.hand);
     fore.quaternion.copy(w.fore);
     back.set(0, -1, 0).applyQuaternion(w.fore).applyQuaternion(w.hand);
-    at3.set(...w.meets).multiplyScalar(CM).applyQuaternion(w.hand);
+    at3.set(...w.meets).multiplyScalar(cm).applyQuaternion(w.hand);
     arm.position.set(mx-at3.x, my-at3.y, mz-at3.z-6).addScaledVector(back, FROM*away);
     const bursts = five === 'fist_bump' && at > PART, { bones } = hands[five];
     fist.visible = five === 'fist_bump' && !bursts;
@@ -363,12 +366,12 @@ export function goldenHand(): GoldenHand {
     bones[BONE.hand]!.rotation.x = five === 'high_five' ? -.3*come*(1-strike)+.1*kick : 0;
     if (five === 'high_five') bend(bones, .5*(1-come)+.1*come*(1-strike)-.14*kick+.85*past(at, PART+.12, .9), .55*come-.2*kick);
     else bend(bones, 1.25*(1-past(at, PART, PART+.09))+.18*Math.sin(at*95)*past(at, PART+.08, PART+.16), 1.1*past(at, PART, PART+.1));
-    hand.uniforms['light']!.value = Math.max(1-past(at, .03, .17), .4*held(at, MEET-.01, MEET, MEET+.01, MEET+.06), bursts ? 1-past(at, PART, PART+.07) : 0, past(at, .84, .97));
+    hand.uniforms['light']!.value = Math.max(1-past(at, .03, .17), .16*held(at, MEET-.01, MEET, MEET+.01, MEET+.05), bursts ? 1-past(at, PART, PART+.07) : 0, past(at, .84, .97));
     metal.uniforms['light']!.value = Math.max(1-past(at, .05, .2), past(at, .8, .95));
     const lit = held(at, 0, .1, .82, 1);
     dim.material.opacity = .66*held(at, 0, .09, .8, 1);
     // The rent hangs where the arm goes into it.
-    at3.copy(arm.position).addScaledVector(back, LIT[1]*CM);
+    at3.copy(arm.position).addScaledVector(back, LIT[1]*cm);
     sky.position.set(at3.x, at3.y, 70);
     sky.scale.setScalar(330*(.55+.45*lit)+60*kick);
     set(sky.material, lit*(1+.5*kick), time);

@@ -18,6 +18,7 @@ import { compileTerms } from "../../../../packages/wiki/src/registry.ts";
 import { termNamed } from "../../../../packages/shell/src/wiki/terms.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight as fightKey } from "../../content/keys.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
@@ -38,7 +39,7 @@ import { bibleScene, endingOf, wonOf } from "../slice.tsx";
 import { CARD_W_LEAST, MECH_GLYPH, MECH_NUMBERED, foePlate, heroPlate, intentOf, layoutFor, nameInSight as deskNameInSight, slotsOf } from "../table.tsx";
 import { fixWords, overPictures, storyEnding, views } from "../views.tsx";
 import { MapKey, keyFaces, layerOf } from "../grid.tsx";
-import { handUid, lay } from "./pack.tsx";
+import { handUid, lay, plantHand } from "./pack.tsx";
 
 const desk = (w = 1024, h = 768): DesignBox => {
   const b = boxFor({ w, h });
@@ -274,7 +275,7 @@ const handFight = (() => {
 
 describe("a fanned spine on the desk (the gate's clipping, T7 r5 p1)", () => {
   it("keeps a name its spine holds at the 9 px step, a long word broken at a syllable, and drops one it cannot", () => {
-    // The nine-card hand at 1024 by 768 fans at 74 px spines: Kickflip whole, Handplant cut (the gate's facts).
+    // In a 74 px spine: Kickflip whole, Handplant cut (the gate's facts).
     expect(deskNameInSight({ spine: true, inSight: 74 }, "Kickflip", "desk")).toBe(74);
     expect(deskNameInSight({ spine: true, inSight: 74 }, "Fifty-Fifty", "desk")).toBe(74);
     expect(deskNameInSight({ spine: true, inSight: 74 }, "Handplant", "desk")).toBe(0);
@@ -282,16 +283,16 @@ describe("a fanned spine on the desk (the gate's clipping, T7 r5 p1)", () => {
   });
 
   it("is what the fight's hand draws on the desk", () => {
-    const s = frameOf("last-velvet").save as GameState;
-    const html = fightOn(s, desk());
+    // Eight cards at 1024 by 768 fan at 74 px spines; the last lies whole on top.
+    const names = ["Handplant", "Kickflip", "Handplant", "Long Rail", "Handplant", "Kickflip", "Handplant", "Long Rail"];
+    const s = plantHand(frameOf("fight").save as GameState, names.map((n) => n.toLowerCase().replace(" ", "_") as CardKey));
+    const slots = slotsOf(layoutFor(desk(), handFight), names.length);
     // Each hand card's markup, from its control to the next: a spine whose name is hidden draws its title hidden.
-    const cards = html.split(/(?=<button[^>]*data-fan="hand")/).slice(1);
-    const named = (name: string) => cards.filter((c) => c.includes(`data-tip="Play ${name}"`));
-    const hidden = (c: string) => c.includes("line-height:1;visibility:hidden");
-    expect(named("Handplant").length).toBeGreaterThan(0);
-    expect(named("Handplant").every(hidden)).toBe(true);
-    expect(named("Long Rail").length).toBeGreaterThan(0);
-    expect(named("Long Rail").some((c) => !hidden(c))).toBe(true);
+    const cards = fightOn(s, desk()).split(/(?=<button[^>]*data-fan="hand")/).slice(1);
+    expect(cards.map((c) => /data-tip="Play ([^"]+)"/.exec(c)?.[1])).toEqual(names);
+    const hidden = cards.map((c) => c.includes("line-height:1;visibility:hidden"));
+    expect(hidden).toEqual(names.map((n, i) => deskNameInSight(slots[i]!, n, "desk") === 0));
+    expect(hidden).toEqual(names.map((n) => n === "Handplant"));
   });
 });
 

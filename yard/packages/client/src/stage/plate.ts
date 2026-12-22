@@ -9,6 +9,7 @@
 import type { Sprite } from "pixi.js";
 import { Texture } from "pixi.js";
 import { resolveAsset } from "../shared/assets/resolve.ts";
+import { tinyAt } from "../shared/assets/tiny.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
@@ -20,6 +21,16 @@ import { shadeAt } from "./shade.ts";
 export type Plate = { readonly texture: Texture; readonly status: "real" | "standin" | "drawn" };
 
 const plates = new Map<string, Promise<Plate | null>>();
+const here = new Set<string>();
+
+/** Whether a place's painting has come. */
+export const plateHere = (key: string, act: number): boolean => here.has(`${key}@${act}`);
+
+/** A place's small copy, inside the build (shared/assets/tiny.ts), or null for a place drawn in code. */
+export function tinyOf(key: string, act: number): string | null {
+  const r = resolveAsset(key, act);
+  return r?.status === "real" ? tinyAt(r.url) : null;
+}
 
 export function loadPlate(key: string, act: number): Promise<Plate | null> {
   const cacheKey = `${key}@${act}`;
@@ -27,6 +38,7 @@ export function loadPlate(key: string, act: number): Promise<Plate | null> {
   if (p === undefined) {
     const r = resolveAsset(key, act);
     p = r === null || r.url === null ? Promise.resolve(null) : raster(r.url).then((c) => ({ texture: Texture.from(c), status: r.status })).catch(() => null);
+    void p.then(() => here.add(cacheKey));
     plates.set(cacheKey, p);
   }
   return p;
