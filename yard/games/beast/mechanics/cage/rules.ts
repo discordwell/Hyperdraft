@@ -4,7 +4,7 @@
 // engine (`cage/index.ts`, `cage/port.ts`). Owned by the T4 unit "rules".
 //
 // Where the synthesis leaves a case open, these follow `synthesis/sim.py`: Peer Pressure rounds half the push up
-// (`(boxPush + 1) // 2`); Rattle the Bars, Behind the Bars, Everybody Back In and Cornered round down; a burst leaves a
+// (`(boxPush + 1) // 2`); Rattle the Bars, Everybody Back In and Cornered round down; a burst leaves a
 // thing at half its nerve rounded down. Where the words decide a case the simulation played another way, the words win, each
 // named at its line: a Spooked thing hears every Loud number twice in the cage too, Louder!'s own Loud counts among those it lifts,
 // and Check the Locks draws for every 8 bars with no top.

@@ -40,7 +40,7 @@ describe("a thing's wiki page", () => {
       ["Oil Jar", "r:moth_jar"],
       ["Dark water", "t:dark-water"],
       ["Burned", "t:burn"],
-      ["Powers", "t:power"],
+      ["power", "t:power"],
       ["Next turn", "t:next-turn"],
       ["Win now and the lantern stays lit", "t:lantern"],
       ["Win with exactly 0, 1 or 2 energy left", "t:lantern"],
