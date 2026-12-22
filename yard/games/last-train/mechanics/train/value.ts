@@ -170,6 +170,11 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       return x.hp > 0 ? [{ ...f, hp: x.hp, flagged: x.flagged > 0 }] : [];
     }));
   const none = (): void => {};
+  /** A card leaves the hand and the discard pile, for wherever it goes. */
+  const off = (uid: number): void => {
+    at.hand = at.hand.filter((c) => c.uid !== uid);
+    at.discard = at.discard.filter((c) => c !== uid);
+  };
   return {
     foes: views,
     names: real.names,
@@ -181,7 +186,8 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     maxHealth: real.maxHealth,
     money: real.money,
     turn: () => real.turn() + at.turns,
-    card: real.card,
+    // The Cinders of the copy's own hand (`copyOf`) are no cards of the run.
+    card: (uid) => (uid < 0 ? { key: CINDER_KEY, tier: 0, cinder: true } : real.card(uid)),
     cost: real.cost,
     topCard: () => null,
     discarded: () => at.discard,
@@ -230,18 +236,16 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       at.ran.hpLost += n;
     },
     gainMoney: none,
-    couple: (uid) => {
-      at.discard = at.discard.filter((c) => c !== uid);
-    },
+    couple: off,
     toHand: (uid) => {
-      at.discard = at.discard.filter((c) => c !== uid);
+      off(uid);
+      if (uid < 0) at.hand = [...at.hand, { uid, key: CINDER_KEY, cinder: true }];
     },
     toDiscard: (uid) => {
+      off(uid);
       at.discard = [...at.discard, uid];
     },
-    burn: (uid) => {
-      at.hand = at.hand.filter((c) => c.uid !== uid);
-    },
+    burn: off,
     strength: none,
     rattle: none,
     flag: (uid, n) => {
