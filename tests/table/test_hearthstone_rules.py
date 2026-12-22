@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
@@ -13,6 +12,7 @@ from src.cards.hearth.decks import CLASSES, deck
 from src.table.games.hearthstone import GAME
 from src.wiki import hearthstone as wiki
 from src.wiki.checks import proof_faults
+from tests.client import client_source
 from tests.table.test_hearthstone import hold, lay, make, refused, stand, table
 
 END = Move("end")
@@ -277,5 +277,5 @@ def test_the_start_as_the_wiki_tells_it():
 def test_the_wiki_shows_every_card_and_says_what_the_board_says():
     page = wiki.build()
     assert proof_faults(page) == []
-    terms = Path(__file__).parents[2] / "frontend/src/table/games/hearthstone/terms.json"
-    assert {g.term: g.sentence for g in page.glossary} == json.loads(terms.read_text(encoding="utf-8"))
+    terms = client_source("games/hearthstone/terms.json")
+    assert {g.term: g.sentence for g in page.glossary} == json.loads(terms)

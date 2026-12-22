@@ -9,6 +9,7 @@ from src.engine import minecraft_core as C
 from src.engine.minecraft_core import BESIDE, CAVE, FOREST, GROUND, HEALTH, HILLS, OIL
 from src.wiki import minecraft as wiki
 from src.wiki.checks import proof_faults
+from tests.client import client_source
 
 ME, FOE = 0, 1
 END = ("end",)
@@ -329,7 +330,7 @@ def test_the_wiki_shows_every_card_and_says_what_the_board_says():
     page = wiki.build()
     assert proof_faults(page) == []
     root = Path(__file__).parents[2] / "frontend"
-    words = json.loads((root / "src/table/games/minecraft/words.json").read_text(encoding="utf-8"))
+    words = json.loads(client_source("games/minecraft/words.json"))
     assert words == {"keywords": dict(KEYWORDS.values()), "spoken": SPOKEN}
     for art in [c.art for c in page.cards] + [d.art for d in page.decks]:
         assert (root / "public" / art.lstrip("/")).is_file(), art
