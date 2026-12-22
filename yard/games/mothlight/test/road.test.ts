@@ -154,7 +154,7 @@ it("a run meets the fights the last one did not", () => {
   // Every other one, so that some of the lighter fights, which alone stand on the first rows, are among those not met.
   const last = pool.filter((_, i) => i % 2 === 0);
   for (let n = 1; n <= 10; n++) {
-    const { run } = newRun(game, { seed: seed(n), difficulty: "hard", runsPlayed: 1, met: Object.fromEntries(last.map(c => [c, 1])) as never });
+    const { run } = newRun(game, { seed: seed(n), difficulty: "hard", profile: { runsPlayed: 1, coldOpensSeen: [], met: Object.fromEntries(last.map(c => [c, 1])) } });
     const map = makeMap(game, run, 1);
     const early = map.stops.filter(s => s.row < 3 && s.kind === "fight").map(s => s.case!);
     const again = early.filter(c => last.includes(c)).length;
