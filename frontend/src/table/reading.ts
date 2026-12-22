@@ -61,6 +61,10 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
       setRaised(null);
       soon(null);
     };
+    /** Pressed beside the board and its panels (the log's button): what a hover was about to open must not lie over what that opens. */
+    const leave = (e: PointerEvent) => {
+      if (!parts.some((part) => part.contains(e.target as Node))) soon(null);
+    };
     const focus = (e: FocusEvent) => {
       const target = e.target as HTMLElement;
       if (target.matches?.(':focus-visible') && target.dataset.thing !== undefined) soon(readable(target));
@@ -103,6 +107,7 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
     }
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerdown', move);
+    window.addEventListener('pointerdown', leave);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
     return () => {
@@ -118,6 +123,7 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
       }
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerdown', move);
+      window.removeEventListener('pointerdown', leave);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
     };

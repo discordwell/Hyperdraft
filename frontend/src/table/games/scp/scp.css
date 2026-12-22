@@ -103,6 +103,10 @@
 .scp .scp-tape { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 0; padding: .72em 1.2em .66em; border: 0; border-radius: 0; background: linear-gradient(180deg, #f7e26a, #e9cb38 60%, #d9b92c); box-shadow: none; color: #26241c; font: 700 calc(19 * var(--u)) / 1 var(--t-display); letter-spacing: -.02em; white-space: nowrap;
   clip-path: polygon(0 4%, 1.5% 14%, .3% 26%, 2% 38%, .4% 52%, 1.8% 66%, .2% 80%, 1.6% 97%, 99% 100%, 100% 88%, 98.4% 74%, 99.8% 60%, 98.2% 45%, 100% 30%, 98.6% 16%, 99.6% 0); }
 .scp .scp-tape[aria-disabled] { filter: saturate(.2) brightness(.8); }
+/* "Tap again" hangs over the tape and takes no room in it: a tape that grew under the finger moved the row, and the second tap missed. */
+.scp .scp-tape .t-again-word { position: absolute; margin: 0; opacity: 0; }
+:is(.scp-way, .scp-lock):has(.t-again-word)::after { content: 'Tap again'; position: absolute; z-index: 1; left: 50%; top: calc(-15 * var(--u)); translate: -50% 0; padding: .2em .8em; border-radius: 99px; background: #1f5a50; color: #fff; font: 700 calc(12.5 * var(--u)) / 1.1 var(--t-display); white-space: nowrap; pointer-events: none; }
+.scp-way { position: relative; }
 .scp .scp-meant { position: absolute; z-index: 5; left: 50%; bottom: calc(14 * var(--u)); translate: -50% 0; rotate: -1.2deg; pointer-events: none; }
 .scp .scp-cell[data-guards] .scp-meant { left: 68%; bottom: auto; top: calc(18 * var(--u)); }
 .scp-lock { position: absolute; z-index: 6; left: 4%; bottom: calc(12 * var(--u)); rotate: -1.4deg; }
@@ -179,7 +183,8 @@
 .scp-controls .t-undo { display: flex; align-items: center; justify-content: center; gap: .35em; padding: 0 .3em; }
 .scp-controls .t-end { background: linear-gradient(180deg, #f7e26a, #e9cb38 60%, #d9b92c); }
 .scp-controls .t-end[data-quiet] { background: #cfc9ae; }
-.scp-controls .t-undo { flex: 0 1 48%; }
+.scp-controls .t-undo { flex: 0 0 auto; }
+.scp-controls .t-end { flex: 1 1 0; min-width: 0; line-height: 1.08; white-space: normal; text-wrap: balance; }
 .scp-controls .t-undo small { display: none; }
 .scp-reminder { display: block; min-height: 1em; margin-top: calc(8 * var(--u)); text-align: center; font-size: calc(16 * var(--u)); opacity: .85; }
 
@@ -214,7 +219,7 @@
 .scp-scene { position: absolute; inset: 0; z-index: 12; overflow: hidden; animation: scp-in .28s .12s both; transition: opacity .28s; }
 .scp-scene[data-gone] { opacity: 0; pointer-events: none; }
 .scp-stage { position: absolute; left: 50%; bottom: 0; width: calc(1728 * var(--u)); height: calc(894 * var(--u)); translate: -50% 0; }
-.scp-doorway { overflow: hidden; background: #0a0507; animation: scp-step .34s cubic-bezier(.2, .7, .3, 1); }
+.scp-doorway { isolation: isolate; overflow: hidden; background: #0a0507; animation: scp-step .34s cubic-bezier(.2, .7, .3, 1); }
 .scp-doorway::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 calc(18 * var(--u)) calc(30 * var(--u)) calc(-8 * var(--u)) rgb(0 0 0 / .8), inset 0 0 calc(22 * var(--u)) rgb(0 0 0 / .5); }
 .scp-cloth { position: absolute; inset: 0; width: 100%; height: 100%; }
 .scp-leaves { position: absolute; inset: 0; z-index: 2; }
@@ -346,7 +351,7 @@
 .scp-tear { position: absolute; top: 0; width: 56%; height: 100%; overflow: hidden; will-change: transform; }
 .scp-tear .scp-cloth { width: 178.6%; }
 .scp-tear-l { left: 0; clip-path: polygon(0 0, 88% 0, 94% 9%, 86% 17%, 95% 28%, 88% 39%, 97% 50%, 89% 61%, 96% 73%, 87% 84%, 95% 93%, 90% 100%, 0 100%); animation: scp-tear-l .62s .06s cubic-bezier(.7, 0, .5, 1) both; }
-.scp-tear-r { right: 0; clip-path: polygon(100% 0, 11.4% 0, 5.4% 9%, 13.4% 17%, 4.4% 28%, 11.4% 39%, 2.4% 50%, 10.4% 61%, 3.4% 73%, 12.4% 84%, 4.4% 93%, 9.4% 100%, 100% 100%); animation: scp-tear-r .62s .06s cubic-bezier(.7, 0, .5, 1) both; }
+.scp-tear-r { right: 0; clip-path: polygon(100% 0, 5.4% 0, 0 9%, 7.2% 17%, 0 28%, 5.4% 39%, 0 50%, 4.4% 61%, 0 73%, 6.2% 84%, 0 93%, 3.4% 100%, 100% 100%); animation: scp-tear-r .62s .06s cubic-bezier(.7, 0, .5, 1) both; }
 .scp-tear-r .scp-cloth { left: -78.6%; }
 .scp-bar { position: absolute; left: 0; right: 0; height: 13%; background: linear-gradient(#6fae9d, #3f8071 12%, #2d6356 88%, #1d443b); box-shadow: 0 0 40px rgb(0 0 0 / .7); }
 .scp-bar::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, #dfe9df 0 calc(6 * var(--u)), #1d443b calc(7 * var(--u)) calc(9 * var(--u)), transparent calc(10 * var(--u))) 50% 50% / calc(190 * var(--u)) 100%; }
@@ -451,15 +456,15 @@
 .scp[data-phone] .scp-controls .t-button { min-height: 0; padding: 0 .4em; font-size: calc(14 * var(--u)); }
 .scp[data-phone] .scp-reminder { display: none; }
 .scp[data-phone] .t-hand .scp-card-text { display: none; }
-.scp[data-phone] .t-held .scp-card-text { font-size: 9.4cqw; line-height: 1.12; }
 .t-table:has(.scp[data-phone]) .t-float { font-size: 27px; -webkit-text-stroke-width: 4px; }
 .t-table:has(.scp[data-phone]) .t-strip-name { display: none; }
 .t-play[data-holding] .scp[data-phone] .scp-stake { inset: 0; padding: 0; background: rgb(30 5 12 / .8); }
 .scp[data-phone] .scp-card[data-size=hand] .scp-card-foot b { font-size: 11.5cqw; }
 .scp[data-phone] .scp-said { top: calc(6 * var(--u)); font-size: calc(16 * var(--u)); }
-.scp[data-phone] .scp-ours { left: calc(14 * var(--u)); top: calc(626 * var(--u)); display: flex; gap: calc(18 * var(--u)); }
-.scp[data-phone] :is(.scp-ours, .scp-guards) .scp-money { font-size: calc(32 * var(--u)); }
-.scp[data-phone] .scp-ours .scp-count { font-size: calc(26 * var(--u)); }
+.scp[data-phone] .scp-ours { left: calc(14 * var(--u)); top: calc(622 * var(--u)); display: flex; gap: calc(18 * var(--u)); }
+.scp[data-phone] .scp-guards .scp-money { font-size: calc(32 * var(--u)); }
+.scp[data-phone] .scp-ours .scp-money { font-size: calc(27 * var(--u)); }
+.scp[data-phone] .scp-ours .scp-count { font-size: calc(23 * var(--u)); }
 .scp[data-phone] .scp-ours small { font-size: calc(11.5 * var(--u)); letter-spacing: 0; }
 .scp[data-phone] .scp-guards { left: 0; top: calc(42 * var(--u)); width: calc(390 * var(--u)); flex-flow: row wrap; align-items: center; gap: calc(12 * var(--u)); padding: 0 calc(14 * var(--u)); color: #f1ecdc; }
 .scp[data-phone] .scp-guards .scp-cut { color: #f1ecdc; }
@@ -479,8 +484,9 @@
 .scp[data-phone] .scp-figure[data-main] { left: calc(-6 * var(--u)); bottom: calc(176 * var(--u)); height: calc(290 * var(--u)); }
 .scp[data-phone] .scp-figure:not([data-main]) { left: calc(280 * var(--u)); bottom: calc(190 * var(--u)); height: calc(190 * var(--u)); }
 .scp[data-phone] .scp-figure .scp-tag { font-size: calc(22 * var(--u)); bottom: calc(10 * var(--u)); }
-.scp[data-phone] .scp-ways { top: calc(676 * var(--u)); flex-wrap: wrap; gap: calc(8 * var(--u)); padding: 0 calc(6 * var(--u)); }
-.scp[data-phone] .scp-ways .scp-tape { font-size: calc(15 * var(--u)); min-height: calc(46 * var(--u)); padding: 0 1em; }
+.scp[data-phone] .scp-figure:not([data-main]) .scp-tag { left: 0; translate: 0 0; font-size: calc(16 * var(--u)); }
+.scp[data-phone] .scp-ways { top: calc(655 * var(--u)); flex-wrap: wrap; gap: calc(2 * var(--u)) calc(8 * var(--u)); padding: 0 calc(6 * var(--u)); }
+.scp[data-phone] .scp-ways .scp-tape { font-size: calc(15 * var(--u)); min-height: calc(42 * var(--u)); padding: 0 1em; }
 .scp[data-phone] .scp-wait { font-size: calc(15 * var(--u)); }
 .scp[data-phone] .scp-scene .scp-controls { left: calc(212 * var(--u)); top: calc(744 * var(--u)); width: calc(172 * var(--u)); }
 .scp[data-phone] .scp-reveal-words { left: 5%; right: 5%; bottom: 26%; }
@@ -509,3 +515,12 @@
 .scp-price em { font-size: .62em; }
 
 @media (max-width: 700px) { .scp .t-reminder { display: none; } } /* what has been stolen stands there */
+
+/* what leaves a cell or a corridor is shown by the curtain that tears, not once more by a copy that fades behind it */
+.scp-laid[data-gone], .scp-door[data-gone] { display: none; }
+.scp[data-phone] .t-hand :is([data-held], [data-raised]) .scp-card-text { display: block; }
+.scp[data-phone] :is(.t-held, .t-hand :is([data-held], [data-raised])) .scp-card-text { font-size: 8.4cqw; line-height: 1.1; }
+
+/* a crowded crew: every second tag hangs higher, so that all can be read */
+.scp-person[data-up] .scp-tag { bottom: calc(26 * var(--u)); }
+.scp[data-phone] .scp-person[data-up] .scp-tag { bottom: calc(15 * var(--u)); }
