@@ -28,7 +28,7 @@ export function weighsFirstScene(pub: string, opens: () => readonly string[]): P
         c.imports.forEach(add);
       };
       for (const at of WAITS_FOR) chunks.filter((c) => c.facadeModuleId?.endsWith(at) === true || (at === "src/main.tsx" && c.isEntry)).forEach((c) => add(c.fileName));
-      for (const f of Object.keys(bundle)) if (/latin-\d+-(normal|italic)-[^/]*\.woff2$/.test(f)) parts.set(f, Buffer.byteLength((bundle[f] as Rollup.OutputAsset).source));
+      for (const f of Object.keys(bundle)) if (/-\d+-(normal|italic)-[^/]*\.woff2$/.test(f) && !/-latin-/.test(f)) parts.set(f, Buffer.byteLength((bundle[f] as Rollup.OutputAsset).source));
       const art = `${pub}/art/B/`;
       const pictures = readdirSync(art);
       for (const k of opens()) {

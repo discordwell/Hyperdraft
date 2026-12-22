@@ -1,11 +1,7 @@
 // The page's first script: the skin, the title, and nothing of the game, so a slow line shows the title at once. The game
 // (game.tsx) comes behind it and takes its place; what was pressed meanwhile is done then.
 
-import "@fontsource/league-gothic/400.css";
-import "@fontsource/source-serif-4/400.css";
-import "@fontsource/source-serif-4/400-italic.css";
-import "@fontsource/source-serif-4/600.css";
-import "@fontsource/courier-prime/400.css";
+import "./shared/ui/faces/faces.css";
 import "./shared/theme/hand/hand.css";
 import { createRoot } from "react-dom/client";
 import { Door, savedRun } from "./run/Door.tsx";

@@ -135,7 +135,7 @@ function titleFace(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler: (_html, ctx) => {
-        const face = Object.keys(ctx.bundle ?? {}).find((f) => /league-gothic-latin-400-normal[^/]*\.woff2$/.test(f));
+        const face = Object.keys(ctx.bundle ?? {}).find((f) => /league-gothic-400-normal[^/]*\.woff2$/.test(f));
         if (face === undefined) throw new Error("the build has no League Gothic for the title");
         return [{ tag: "link", attrs: { rel: "preload", as: "font", type: "font/woff2", crossorigin: "", href: `./${face}` }, injectTo: "head" as const }];
       },

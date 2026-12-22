@@ -86,7 +86,7 @@ const SIZES: Readonly<Record<string, number>> = {
   // The four chairs of one room, by the head and by each other.
   "char.bishop_carrow.towel": 1.25,
   "char.commissioner_haig.towel": 1,
-  "char.judge_amory.towel": 1.3,
+  "char.judge_amory.towel": 1,
   "char.mr_lindauer.towel": 1.2,
   "char.ma_mulcahy.attack": 1.2,
   "char.victor.attack": 1.1,

@@ -107,6 +107,8 @@ def open_(jobs, weights):
 
 
 def faces(cuts):
+    from scipy import ndimage as ndi
+
     for c in cuts:
         im = Image.open(c["from"]).convert("RGBA")
         x, y, side = c["face"][:3]
@@ -115,6 +117,10 @@ def faces(cuts):
         out = im.transform((n * 2, n * 2), Image.EXTENT, box, Image.BICUBIC).resize((n, n), Image.LANCZOS)
         px = np.asarray(out).copy()
         px[round(CUT_AT * n) :, :, 3] = 0
+        # A hand or a hat's feather that reaches into the square from outside it would float there: he alone stays.
+        lab, _ = ndi.label(px[..., 3] > SOLID, np.ones((3, 3)))
+        him = lab == np.bincount(lab.ravel())[1:].argmax() + 1
+        px[..., 3] = np.where(ndi.binary_dilation(him, iterations=2), px[..., 3], 0)
         Image.fromarray(px).save(c["to"], "WEBP", quality=90, alpha_quality=100, method=6)
 
 
