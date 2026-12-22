@@ -372,4 +372,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
   ],
+  "t:gold": [
+    {
+      id: "skip-pays",
+      q: "What do I get for skipping a card?",
+      a: "Skipping the cards a fight offers pays some gold, and a little health if you have lost any. Skip says how much before you press it.",
+      also: ["What happens if I skip the cards?", "Why did I get health for skipping?", "Why did I get gold for skipping?", "What does Skip for mean?", "What do I get if I take no card?", "Why would I skip a card?"],
+    },
+  ],
+  "u:course.first-hand": [
+    {
+      id: "first-pair",
+      q: "Why do I choose two cards at the start?",
+      a: "The first morning offers pairs: a strong card, and one that feeds it. You take both into your deck, and your first fight deals both into your first hand.",
+      also: ["What is a pair?", "What are the pairs at the start?", "Why do I pick two cards at the start?", "What does the first choice do?", "What is the second card in the pair for?", "Why did my first hand have both cards?", "What does the first morning give me?"],
+    },
+  ],
 };

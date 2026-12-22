@@ -523,6 +523,26 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.read}`]: ["upgrade", "upgrades", "upgraded", "improve"],
   [`t:${T.shop}`]: ["store", "merchant", "buy", "remove a card", "take a card out", "taking a card out", "cards from my deck", "expensive"],
   "u:cage.hand": ["energy", "mana", "cost", "how many cards"],
+  // A thing by the short of its name, as a player asks of it.
+  "e:beast_moth": ["moth"],
+  "e:beast_guard": ["the guard"],
+  "e:beast_rats": ["rats"],
+  "e:beast_eyes": ["thousand eyes"],
+  "e:beast_monitor": ["monitor"],
+  "e:beast_grey": ["gray man"],
+  "e:beast_shoes": ["shoes"],
+  "e:beast_bear": ["bear"],
+  "e:beast_a2_security": ["security"],
+  "e:beast_a2_specimen": ["specimen"],
+  "e:beast_a2_white": ["white room"],
+  "e:beast_a2_patient": ["patient"],
+  "e:beast_a2_director": ["o5"],
+  "e:beast_scp_173": ["SCP 173", "173"],
+  "e:beast_scp_096": ["SCP 096", "096"],
+  "e:beast_scp_1048": ["SCP 1048", "1048"],
+  "e:beast_a2_scp_914": ["SCP 914", "914"],
+  "e:beast_a2_scp_049": ["SCP 049", "049"],
+  "e:beast_a2_scp_106": ["SCP 106", "106"],
 };
 
 export const terms: GameTerms = {
