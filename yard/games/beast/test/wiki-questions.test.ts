@@ -426,7 +426,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "move-order": {
     says: "fact",
-    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. The Head of the Table opens with a move it never makes again. Every thing of the pack goes round its moves, but one of the last act that the fight sets a move for.",
+    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. The Head of the Table opens with a move it never makes again. Every thing of the pack goes round its moves, but the Masked Man, whose own rule has him burn a cell open once, and one of the last act that the fight sets a move for.",
     plays: [
       { setup: fight(fightId("monitor"), { Big: 1, G: 2 }, some(20, "Quiet", "wait_for_it")), script: [now(intent("Big", "Patrol 11")), end(), now(intent("Big", "Hall Pass 6")), end(), now(intent("Big", "Detention 14")), end(), now(intent("Big", "Patrol 11"))] },
       {
@@ -437,7 +437,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     holds: () => {
       expect(THINGS.filter((e) => e.pattern.then.kind !== "cycle" || e.pattern.swaps.length > 0).map((e) => e.name), "things that do not go round their moves").toEqual([]);
       const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
-      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["Spider Entity"]);
+      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["Masked Man", "Spider Entity"]);
       const openers = TOLD.filter((e) => e.pattern.opener.length > 0);
       expect(openers.length, "a few").toBeGreaterThan(2);
       expect(openers.length, "a few").toBeLessThan(TOLD.length / 4);

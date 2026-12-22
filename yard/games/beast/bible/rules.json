@@ -3,7 +3,7 @@
     {
       "id": "cage.nerve",
       "by": "cage",
-      "text": "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, or a card lets a thing out.",
+      "text": "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, or when a thing gets out some other way.",
       "kind": "behaviour",
       "examples": [
         "past-nerve"
@@ -121,13 +121,22 @@
     {
       "id": "cage.cornered",
       "by": "cage",
-      "text": "A Cornered thing hits half again as hard for each time it got out of the cage, until it is caged.",
+      "text": "A Cornered thing hits half again as hard for each burst it got out in, until it is caged.",
       "kind": "stacks",
       "examples": [
         "burst",
         "cornered-twice"
       ],
       "twice": "cornered-twice"
+    },
+    {
+      "id": "cage.out",
+      "by": "cage",
+      "text": "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it is not Cornered for it. A thing gets out that way twice in a fight at most, and one that is squeezed out is not counted.",
+      "kind": "exact",
+      "examples": [
+        "slips-out"
+      ]
     },
     {
       "id": "cage.their-turn",
@@ -232,7 +241,7 @@
     {
       "id": "cage.win",
       "by": "cage",
-      "text": "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Only a thing that says so on it gets out of a cell, and it says what happens then.",
+      "text": "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Nothing gets out of a cell unless a thing says so on it, and that thing says what happens then.",
       "kind": "exact",
       "examples": [
         "last-bursts",

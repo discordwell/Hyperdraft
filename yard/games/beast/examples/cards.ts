@@ -16,7 +16,7 @@
 
 import type { Check, DeckEntry, ExampleSetup, ExampleStep, Json, MechAction, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
 import { ACT_ONE_THINGS } from "../content/act1/things.ts";
-import { ACT_TWO_THINGS } from "../content/act2/things.ts";
+import { ACT_THREE_THINGS } from "../content/act3/things.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { COUNTED } from "../content/keys.ts";
 import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
@@ -399,8 +399,8 @@ const bigNoise: ModuleExample = {
   ],
 };
 
-/** An Office Security's nerve (content/act2/things.ts): the two at the Offices' cold open, The Nets. */
-const SECURITY = ACT_TWO_THINGS.security.nerve;
+/** A Floodlight Moth's nerve (content/act3/things.ts): the three at the Yard's floodlights. */
+const BIG_MOTH = ACT_THREE_THINGS.big_moth.nerve;
 
 const bigNoiseTwice: ModuleExample = {
   id: "big-noise-twice",
@@ -408,15 +408,15 @@ const bigNoiseTwice: ModuleExample = {
   teaches: [],
   // A3 r1: on two big things, whom two big cards and Jump Scare's splash do not run in. A4 r1 (the integrator,
   // 2026-12-19): the probe's pair of Rat Swarms (nerve 19) is the Same Thing twice in the act's Side by Side, which they
-  // would run in, so the two Office Security of the Offices' cold open (nerve 21) stand in it.
-  setup: room("a2_nets", [card("Jump", "jump_scare"), card("HypeMan", "hype_man"), card("Wall1", "wall_of_sound"), card("Wall2", "wall_of_sound"), D(1), S(1), S(2), B(1), B(2), D(2)], { Sec1: 1, Sec2: 2 }, { act: 2 }),
+  // would run in. 2026-12-22: two of the Yard's three Floodlight Moths, since an Office Security's net takes the fifth card.
+  setup: room("a3_floodlights", [card("Jump", "jump_scare"), card("HypeMan", "hype_man"), card("Wall1", "wall_of_sound"), card("Wall2", "wall_of_sound"), D(1), S(1), S(2), B(1), B(2), D(2)], { Moth1: 1, Moth2: 2, Moth3: 3 }, { act: 3 }),
   script: [
-    play("Jump", "Sec1"),
-    expect(shown("noise", loudOf("jump_scare")), left("Sec1", SECURITY - n("jump_scare", "scare") - JUMP_BESIDE), left("Sec2", SECURITY - JUMP_BESIDE)),
+    play("Jump", "Moth1"),
+    expect(shown("noise", loudOf("jump_scare")), left("Moth1", BIG_MOTH - n("jump_scare", "scare") - JUMP_BESIDE), left("Moth2", BIG_MOTH - JUMP_BESIDE)),
     play("Wall1"),
     expect(shown("bars", WALL)),
     play("HypeMan"),
-    expect(shown("noise", loudOf("jump_scare") + loudOf("hype_man")), left("Sec1", SECURITY - n("jump_scare", "scare") - JUMP_BESIDE - loudOf("hype_man")), left("Sec2", SECURITY - JUMP_BESIDE - loudOf("hype_man"))),
+    expect(shown("noise", loudOf("jump_scare") + loudOf("hype_man")), left("Moth1", BIG_MOTH - n("jump_scare", "scare") - JUMP_BESIDE - loudOf("hype_man")), left("Moth2", BIG_MOTH - JUMP_BESIDE - loudOf("hype_man"))),
     play("Wall2"),
     expect(shown("bars", WALL + n("wall_of_sound", "bars") + n("wall_of_sound", "barsByNoise") * (loudOf("jump_scare") + loudOf("hype_man")))),
   ],
@@ -625,6 +625,26 @@ const tallyCounts: ModuleExample = {
   ],
 };
 
+// ---- cage.out: a thing that gets out without a burst ---------------------------------------------------------------------
+
+const slipsOut: ModuleExample = {
+  id: "slips-out",
+  title: "A Shutter Crawler slips out of a door with 7 bars to spare: it is loose at half its nerve with no panic and not Cornered, makes its move with the others, and the bars are gone",
+  teaches: [],
+  setup: room("a3_dock", [card("Jump", "jump_scare"), S(1), B(1), B(2), B(3), S(2), S(3), S(4), HELLO, S(5)], { C1: 1, C2: 2, C3: 3 }, { act: 3 }),
+  script: [
+    play("Jump", "C1"),
+    play("Surprise1", "C1"),
+    play("Bars1"),
+    play("Bars2"),
+    play("Bars3"),
+    // Its nerve is 16 and its push 6: 5 panic makes that 11, and 18 bars hold it with 7 to spare.
+    expect(shown("things.0.panic", 5), shown("push", 11), shown("bars", 18), shown("door.press", "shut")),
+    end(),
+    expect(shown("cells", 0), shown("bars", 0), shown("things.0.inCage", false), shown("things.0.panic", 0), shown("things.0.out", 0), left("C1", 8), { check: "hp", is: 49 }),
+  ],
+};
+
 // ---- the worked example (synthesis 11; cage.door, cage.field) -------------------------------------------------------
 
 // The room and the deck of synthesis 11: the boss (nerve 68, push 23, Keter, counts 1, the field of every second card),
@@ -734,6 +754,6 @@ export const CARD_EXAMPLES: readonly ModuleExample[] = [
   stillWatched,
   shyFaced,
   hitsAimed,
-  tallyCounts,
+  tallyCounts, slipsOut,
   workedExample,
 ];

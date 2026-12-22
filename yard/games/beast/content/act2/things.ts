@@ -4,8 +4,8 @@
 //
 // Sizes. Act 2 is synthesis 12.5's: nerve and push half again Act 1's, hits about a seventh more, three or four heads a
 // room, the boss as big as the rooms and counting 1 a move. Each kind is sized from the Act 1 kind it stands in for
-// (content/things.ts): Office Security from the Night Guard (14/5 -> 21/8, hits 6 and 9 -> 7 and 10, Cut the Bars 2 ->
-// 3), the small office things from the Hall Moth and the Office Chair, the Hard rooms' things from the Hall Monitor and
+// (content/things.ts): Office Security from the Night Guard (14/5 -> 21/8, hits 6 and 9 -> 7 and 10),
+// the small office things from the Hall Moth and the Office Chair, the Hard rooms' things from the Hall Monitor and
 // the Thing with a Thousand Eyes, and O-5 from the Counting Man (68/23 with two moths -> 96/28 with two guards,
 // her room's nerve 138 against Act 1's 84 times one and a half, 126). A room's first turn hits no harder than its
 // opening hand can answer: no thing's first move is past 10 alone, and the boss's, the Head of the Table's and SCP-914's
@@ -35,9 +35,8 @@
 // "calls one more in" on a turn it calls nothing (mechanics/cage/index.ts `call`: each of the case's calls comes once).
 // Every move that hits says how it lands (core `HowDone`); a move that only calls has none.
 //
-// The cage's enemy words: `cut` (bars down: the guards' bolt cutters, the masked men's torches, SCP-914 on Coarse,
-// SCP-106's rot), bounded by the starter's bars (mechanics/cage/data.ts, section 9), and `call` (the Head of the Table,
-// SCP-914, SCP-049, O-5). The Quiet Thing mends: it eats the noise made at it, 6 of its nerve, under a quarter of what the
+// The cage's enemy words: `cut` (bars down: SCP-914 on Coarse, SCP-106's rot), bounded by the starter's bars (mechanics/cage/data.ts, section 9), and `call` (the Head of the Table,
+// SCP-914, SCP-049, O-5), and `burn` (the last cell shut comes open: the Masked Man). The Quiet Thing mends: it eats the noise made at it, 6 of its nerve, under a quarter of what the
 // starter frightens a thing by in a turn; SCP-914 on 1:1 mends 8.
 //
 // Keys carry no word of the title (LN12; test/story.test.ts); ids are `beast_a2_<key>`, so no kind of another act's
