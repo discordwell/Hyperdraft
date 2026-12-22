@@ -19,6 +19,7 @@ import type { Foe, FoeCtx } from "./foe.ts";
 import { hallminer } from "./hallminer.ts";
 import { hound } from "./hound.ts";
 import { household } from "./household.ts";
+import { hungry } from "./hungry.ts";
 import { bare } from "./stones.ts";
 import { stowe } from "./stowe.ts";
 import { thief } from "./thief.ts";
@@ -33,6 +34,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   hallminer,
   hound,
   household,
+  hungry,
   stowe,
   thief,
   watch,
@@ -49,8 +51,8 @@ export function hasOf(es: EncSim, c: CourseState, uid: FoeRef): string | null {
   return me === undefined ? null : (FOES[me.ask]?.has?.(me, (card) => cardName(es, card)) ?? null);
 }
 
-/** Whether a kind of foe's move is counted from her row (foe.ts `blow`), so its number changes with every card laid. */
-export const countsRow = (enemy: string): boolean => FOES[keyOf(enemy)]?.blow !== undefined;
+/** Whether a kind of foe's move is counted from her row (foe.ts `blow`) or is chosen by it (`shows`), so its head changes with every card laid. */
+export const countsRow = (enemy: string): boolean => FOES[keyOf(enemy)]?.blow !== undefined || FOES[keyOf(enemy)]?.shows !== undefined;
 
 /** A kind of foe's whole rule, as its wiki page says it: its question at each difficulty where the number differs, then the rest. */
 export function ruleOf(enemy: string): readonly string[] {

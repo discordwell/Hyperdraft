@@ -776,6 +776,9 @@ function statusNote(id: string): string {
   return note.startsWith("Each point ") ? `Each point of ${statusName(id)} ${note.slice("Each point ".length)}` : note;
 }
 
+/** The mark of what a foe's own rule does in its move's place (2026-12-22, course/index.ts `ASIDE_TEXT`), as its sign has it (signs.tsx). */
+const OWN_MARK: Readonly<Record<string, GlyphName>> = { eats: "claim" };
+
 /**
  * One part of an intent as glyphs, each with what it does as a whole sentence whose subject is the foe ("It hits you for
  * 14."), without the move's name; null for a part with no words of its own (T7 r7 fixer, 2026-12-10, looker-rules 1:
@@ -805,6 +808,8 @@ function partsOf(p: PartView): { readonly glyph: string; readonly n: number | nu
       return p.amount <= 0 ? [] : [{ glyph: "health", n: p.amount, times: 1, line: p.who === "self" ? `It mends ${p.amount}.` : `It mends ${p.name} for ${p.amount}.` }];
     case "heal":
       return [{ glyph: "act", n: p.amount, times: 1, line: `It heals ${p.amount}.` }];
+    case "mech":
+      return OWN_MARK[p.ev] === undefined ? null : [{ glyph: OWN_MARK[p.ev]!, n: null, times: 1, line: `It ${p.text}.` }];
     default:
       return null;
   }
@@ -2000,6 +2005,14 @@ export function movesOfKind(o: Observation, enemy: string): MovesView | undefine
   const p = def.pattern;
   const name = (id: string) => p.actions.find((a) => a.id === id)?.name ?? id;
   return { opener: p.opener.map(name), then: p.then.kind === "cycle" ? { kind: "cycle", order: p.then.order.map(name) } : { kind: "pick", options: p.then.options.map((x) => name(x.action)) } } as MovesView;
+}
+
+/** A foe's moves with the one the row gives it now marked: next where its order holds it, else in its order's place (2026-12-22, a Lamp-eater with a light laid). */
+export function movesWith(m: MovesView, name: string): MovesView {
+  if (m.instead === name || nextOf(m) === name) return m;
+  const { opener, then } = m;
+  const all = [...opener, ...(then.kind === "cycle" ? then.order : then.options)];
+  return all.includes(name) ? { opener, then } : { opener, then, instead: name };
 }
 
 export function movesLine(m: MovesView | undefined, sayNext = true): string | null {

@@ -514,7 +514,12 @@ export type Built = {
    * a card counts is one the screen shows). Absent: none.
    */
   lamp?: true;
+  /** 2026-12-22: its light is with a foe (course/foes): a thing that is more than a light, as a Waymark is, stands on and is no light until then. Absent: it burns. */
+  dark?: true;
 };
+
+/** 2026-12-22: a light a foe holds: the thing itself, or null for the light of a thing that stays where it stands. */
+export type HeldLight = { readonly uid: number; readonly thing: Built | null };
 
 /** `enc.mech.course`: the course in one fight. */
 export type CourseState = {

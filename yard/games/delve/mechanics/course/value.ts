@@ -607,7 +607,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
       if (share > 0) stands += share * workYield(r, then === 0 ? thing : { ...thing, tier: thing.tier + then }, thing.n + k * grows);
     }
   }
-  if (!c.litAlways && c.built.some((x) => isLight(data(x.card)))) stands += lightWorth(es, c, t, horizon);
+  if (!c.litAlways && c.built.some((x) => isLight(data(x.card)) && x.dark !== true)) stands += lightWorth(es, c, t, horizon);
   // A4 r3 (LN468): a wall that holds a Lamp Niche's light is a light while it stands, priced once as any light is.
   else if (!c.litAlways && c.built.some((x) => x.lamp === true && lightStands(x, data))) stands += lightWorth(es, c, t, horizon);
 

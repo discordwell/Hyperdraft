@@ -8,7 +8,7 @@
 // makes it).
 
 import type { EncSim } from "../../../../../packages/core/src/index.ts";
-import type { Built, CourseCardData, CourseState } from "../../types.ts";
+import type { Built, CourseCardData, CourseState, HeldLight } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { sizeAt } from "../tiers.ts";
 import { isLight, isWall, lightStands, onCourse } from "./counts.ts";
@@ -42,25 +42,28 @@ export function lightsByAge(c: CourseState, data: (card: string) => CourseCardDa
   return c.built.filter((b) => lightStands(b, data)).reverse().sort((a, b) => age(b) - age(a));
 }
 
-/** A light a foe holds: the thing itself, or null for the light of a wall, which stays where it stands. */
-export type HeldLight = { readonly uid: number; readonly thing: Built | null };
+/** Whether a light is all a thing is: a foe takes it whole. A wall and a Cairn stay where they stand, and their light goes out. */
+const onlyLight = (d: CourseCardData): boolean => isLight(d) && d.feeds === undefined && !isWall(d);
 
-/** A foe takes a light: a thing leaves the course and is out of the fight while it is held, a wall goes dark. */
+/** A foe takes a light: a thing leaves the course and is out of the fight while it is held, a wall or a Waymark goes dark. */
 export function takeLight(c: CourseState, data: (card: string) => CourseCardData, light: Built): HeldLight {
-  if (!isLight(data(light.card))) {
-    delete light.lamp;
-    return { uid: light.uid, thing: null };
+  const d = data(light.card);
+  if (onlyLight(d)) {
+    c.built.splice(c.built.indexOf(light), 1);
+    return { uid: light.uid, thing: { ...light } };
   }
-  c.built.splice(c.built.indexOf(light), 1);
-  return { uid: light.uid, thing: { ...light } };
+  if (isLight(d)) light.dark = true;
+  else delete light.lamp;
+  return { uid: light.uid, thing: null };
 }
 
-/** A light a foe held is Wren's again, lit at once beside the course, or on its wall if the wall still stands. False when it had a wall that is gone. */
-export function giveLight(c: CourseState, held: HeldLight): boolean {
+/** A light a foe held is Wren's again at once: beside the course, or on the thing it was part of. False when that thing has gone. */
+export function giveLight(c: CourseState, data: (card: string) => CourseCardData, held: HeldLight): boolean {
   if (held.thing === null) {
-    const wall = c.built.find((b) => b.uid === held.uid);
-    if (wall === undefined) return false;
-    wall.lamp = true;
+    const on = c.built.find((b) => b.uid === held.uid);
+    if (on === undefined) return false;
+    if (isLight(data(on.card))) delete on.dark;
+    else on.lamp = true;
   } else {
     const first = c.built.findIndex((b) => b.at >= 0);
     c.built.splice(first === -1 ? c.built.length : first, 0, { ...held.thing, at: -1, width: 0 });

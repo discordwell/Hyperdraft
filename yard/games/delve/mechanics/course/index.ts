@@ -463,7 +463,7 @@ function observe(es: EncSim, s: Json): Json {
   const nameOf = (uid: number) => name(es.run.deck[uid as CardUid]?.card ?? "");
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
-    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(r.data(b.card).ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {}), ...countsTo(r.data(b.card)) },
+    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(r.data(b.card).ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {}), ...countsTo(r.data(b.card)) },
     free: free[i] ?? false,
     rime: b === null && free[i] !== true && !shut.has(i),
     ...(b === null && shut.has(i) ? { shut: true as const } : {}),
@@ -685,6 +685,9 @@ const RULES: readonly MechRule[] = [
   { id: "light.order", text: "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Of King's Miners who come in together, the second opens on the second of his moves and the third on the third. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them." },
 ];
 
+/** What a foe's own rule does in its move's place, as the move it shows says it; the rule itself does it (course/foes). */
+const ASIDE_TEXT: Readonly<Record<string, string>> = { eats: "eats your newest light" };
+
 export const course: Mechanic = {
   id: COURSE,
   role: "defining",
@@ -849,7 +852,7 @@ export const course: Mechanic = {
   wonValue: (es, s, runWorth) => courseWonValue(es, st(s), runWorth ?? 1),
   // What stands on the course and beside it waits in the exhausted pile while it stands, and is not spent (LN40; harness
   // HH): the screen counts it apart from the cards used up. So does what a foe holds (2026-12-22, course/foes/holds.ts).
-  standing: (_es, s) => [...st(s).built.map((b) => b.uid), ...heldCards(st(s))] as CardUid[],
+  standing: (_es, s) => [...new Set([...st(s).built.map((b) => b.uid), ...heldCards(st(s))])] as CardUid[],
   // Core's last argument is what a count of the run's reads now (`CardNow`); the course's own is the card's metal, which a page alone gives.
   cardText: (game, card, tier, held) => cardText(game, card, tier, held),
   // What each card it fires grows with, for the routes measure and the gate's mechanic.scales (LN57; scales.ts).
@@ -863,7 +866,7 @@ export const course: Mechanic = {
     apply: (es, s, ev, n) => {
       if (ev === "rime") rime(es, st(s), n);
     },
-    text: (ev, n) => (ev === "rime" ? rimeText(n) : ev),
+    text: (ev, n) => (ev === "rime" ? rimeText(n) : (ASIDE_TEXT[ev] ?? ev)),
   },
   hitWords,
   observe,
