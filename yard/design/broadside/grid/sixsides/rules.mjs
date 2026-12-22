@@ -309,7 +309,8 @@ function end(s, out) {
   s.back = []; for (const side of s.side) for (const c of side) c.fresh = false
   s.left = ORDERS; fill(s); s.turn++
 }
-/** The Spotter is with the biggest foe at once and stays with it, and then flies to the next; the Beacon goes out. */
+/** The Spotter is with the biggest foe at once and stays with it, and then flies to the next. The Beacon goes out after its one turn:
+ *  26 of 48 voyages came home with it, and 22 with no card taken; when it lasted two turns 34 did, and with three 37 (counted 2026-12-22). */
 function boats(s, out) {
   if (s.lure) { out.push({ t: 'gone', id: 'lure', at: [s.lure.q, s.lure.r], why: 'spent' }); s.lure = null }
   if (s.spot) spots(s, FLIES, out)
@@ -400,7 +401,7 @@ const boat = (id, kind, q, r, h) => ({ id, kind, mine: true, at: [q, r], face: m
 const tug = (s) => { const c = HER[s.h].slots[s.guard][s.guard % 3 ? 1 : 0]; return { ...boat('guard', 'tugs', s.q + c[0], s.r + c[1], mod(s.h + s.guard)), rides: true } }
 const torp = (x) => ({ id: x.id, kind: 'torpedo', ...(x.mine ? { mine: true } : {}), at: [x.q, x.r], face: mod(6 - x.h), facing: D[x.h], cells: [[x.q, x.r]], hull: 1, hullMax: 1 })
 export function see(s) {
-  const own = (c) => [c[0] + s.q, c[1] + s.r], H = HER[s.h], wheel = (w, by) => `she swings to ${w > 0 ? 'port' : 'starboard'}${by === 'longSwing' ? ', twice as far' : ''}`
+  const own = (c) => [c[0] + s.q, c[1] + s.r], H = HER[s.h], wheel = (w, by) => `she swings ${by === 'longSwing' ? 'far ' : ''}to ${w > 0 ? 'port' : 'starboard'}`
   const sides = SIDES.map((side, i) => ({ side, cells: H.slots[i].map(own), on: s.side[i].map((c) => ({ ...c, n: counts(s, i, c), mute: !!CARDS[c.id].mute })), fires: !!(s.fires >> i & 1), brings: brings(s, i), guard: s.guard === i }))
   return {
     turn: s.turn, last: s.last && live(s).length > 0, clock: { left: TURNS + 1 - s.turn, of: TURNS }, crew: [s.left, ORDERS], hand: uids(s.hand), piles: { draw: s.draw.length, spent: s.spent.length },
