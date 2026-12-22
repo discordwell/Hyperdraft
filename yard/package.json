@@ -53,7 +53,6 @@
     "discover:render": "node packages/discover/bin/render.ts",
     "discover:routes": "node packages/discover/bin/routes.ts",
     "discover:strength": "node packages/discover/bin/strength.ts",
-    "discover:census": "node packages/discover/bin/census.ts",
     "discover:pool-seen": "node packages/discover/bin/pool-seen.ts",
     "discover:growth": "node packages/discover/bin/growth.ts",
     "discover:chunks": "node packages/discover/bin/chunks.ts",

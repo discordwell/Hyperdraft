@@ -136,10 +136,10 @@ describe("the balance read of a scratch game", () => {
     expect(text).toMatch(/^Scaffold \w+ dealt \d+% of all your damage, and \d+% in run \d\./m);
   });
 
-  // BRIEF 5.78: the build's own test players each play from each run's own start (the shipped expert, the census's
+  // BRIEF 5.78: the build's own test players each play from each run's own start (the shipped expert, the measuring
   // player, the ladder's search), and his runs are set beside the strongest of them, named.
   it("plays the build's test players from each run's own start, and compares with the strongest, named", () => {
-    expect(read.players.map((p) => p.name)).toEqual(["the shipped expert", "the census's player", "the search"]);
+    expect(read.players.map((p) => p.name)).toEqual(["the shipped expert", "the measuring player", "the search"]);
     expect(read.tried).toBe(2);
     for (const r of read.runs) {
       expect("reach" in r.reference).toBe(true);
@@ -176,7 +176,7 @@ describe("the balance read of a scratch game", () => {
       expect(part("your-play")).toMatch(/^<section id="your-play"><h2>Your play<\/h2><p>Two runs on Hard: /);
       expect(part("your-play")).toContain("<details><summary>The rest, run by run</summary><h3>How far each run got</h3>");
       expect(part("your-play")).toContain("<h3>Where your damage came from</h3>");
-      expect(part("your-play")).toMatch(/<p>The strongest test player \((the shipped expert|the census's player|the search)\) won \w+ of your two starts; /);
+      expect(part("your-play")).toMatch(/<p>The strongest test player \((the shipped expert|the measuring player|the search)\) won \w+ of your two starts; /);
       expect(part("your-play")).toContain("<h3>Against the strongest test player, on your own starts</h3>");
       expect(part("maintainer")).toMatch(/The strongest test player: [^<]+ \(--bot /);
       expect(part("your-play")).not.toContain("r-balance-");

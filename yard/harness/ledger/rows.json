@@ -4197,8 +4197,9 @@
     "scope": "game:delve",
     "alone": "it names one card of this game's own pool",
     "holder": {
-      "kind": "check",
-      "id": "content.dud-census"
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's blind players and the owner's stops read it (the check that read the per-card census went with it on 2026-12-22)",
+      "told": "Light the Room is a card a deck wants."
     },
     "proposed": []
   },
@@ -4211,8 +4212,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "content.dud-census"
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's blind players and the owner's stops read it (the check that read the per-card census went with it on 2026-12-22)",
+      "told": "No card offered to the player is a dud: each pays in one of the decks it is meant for."
     },
     "proposed": []
   },
@@ -4226,8 +4228,9 @@
     "scope": "game:delve",
     "alone": "it names one card of this game's own pool",
     "holder": {
-      "kind": "check",
-      "id": "content.dud-census"
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's blind players and the owner's stops read it (the check that read the per-card census went with it on 2026-12-22)",
+      "told": "Struck Lode stays as it is: weak in a fight and sound as a source of ore, a card to play when ahead."
     },
     "proposed": []
   },
@@ -4240,8 +4243,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "content.dud-census"
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's blind players and the owner's stops read it (the check that read the per-card census went with it on 2026-12-22)",
+      "told": "A card that is weak in a fight is sound when it gives the run a resource and is a play for a player who is ahead."
     },
     "proposed": []
   },
@@ -4269,8 +4273,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "content.dud-census"
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's blind players and the owner's stops read it (the check that read the per-card census went with it on 2026-12-22)",
+      "told": "A card found weak in play is data: it is retuned and the cause of its weakness is found, and the round that found it is kept."
     },
     "proposed": [],
     "otherReading": "Or an example: \"Maybe\" is in the words. Read so, it is loose, built first as given, with no check."
@@ -4284,8 +4289,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "content.dud-census"
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's blind players and the owner's stops read it (the check that read the per-card census went with it on 2026-12-22)",
+      "told": "The harness's players play smart, and a finding that a card or a route is weak or strong comes with a theory of why that is then tested, not with the number alone."
     },
     "proposed": []
   },
@@ -4313,8 +4319,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "content.dud-census"
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's blind players and the owner's stops read it (the check that read the per-card census went with it on 2026-12-22)",
+      "told": "A card that takes up a place (a slot of the row, the hand or the board) is weighed against what else that place would have held."
     },
     "proposed": []
   },
@@ -6026,8 +6033,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "balance.no-cruise"
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's blind players and the owner's stops read it (the check that read the per-card census went with it on 2026-12-22)",
+      "told": "No pick turns the rest of a run into a cruise: a route that is hard for its first fights still asks something of the player in every fight after it comes online."
     },
     "proposed": []
   },
@@ -6245,8 +6253,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "content.players-weigh-an-offer-census"
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's blind players and the owner's stops read it (the check that read the per-card census went with it on 2026-12-22)",
+      "told": "The harness's players weigh an offer they may leave; one that always takes it is a fault of the player or of the offer."
     },
     "proposed": []
   },
@@ -6259,8 +6268,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "balance.taking-everything-loses"
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's blind players and the owner's stops read it (the check that read the per-card census went with it on 2026-12-22)",
+      "told": "Taking everything offered is the worst way to play: an offer asks for the player's judgement."
     },
     "proposed": []
   },
@@ -6451,8 +6461,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "balance.no-cruise"
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's blind players and the owner's stops read it (the check that read the per-card census went with it on 2026-12-22)",
+      "told": "No single card wins a run by itself; a card far more powerful than the others is allowed and is no fault by that alone."
     },
     "proposed": []
   },

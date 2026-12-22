@@ -63,7 +63,7 @@ const check: Check = {
     // A boss no run reached, the player's or a person's, cannot be passed: the reading is blind there.
     const unreadBosses = (m?.unread ?? []).filter((u) => u.tier === "boss");
     // The HU check's "Not held" 9: where the measuring player wins too few of the bosses' fights the reading is read on,
-    // every boss reads as busy against a player it beats, and the reading says so, as the census does.
+    // every boss reads as busy against a player it beats, and the reading says so.
     const bossFights = (m?.cases ?? []).filter((c) => c.tier === "boss" && c.lab !== true).flatMap((c) => c.fights.filter((f) => f.by === "player"));
     const losing = bossFights.length === 0 ? null : nobodyWins(bossFights.filter((f) => f.result === "won").length, bossFights.length, "against the acts' bosses (fights, here)");
     const state = trustedState(r.faults.length, faults.length, reads.length >= 1, trust, losing);

@@ -23,7 +23,7 @@ function job(dir: string, id: string, round: number, full: boolean, done: boolea
   const folder = gateJobFolder(dir, id, round);
   const key = `${round}`.padStart(12, "a");
   mkdirSync(folder, { recursive: true });
-  writeFileSync(join(folder, `${key}.spec.json`), JSON.stringify({ chunks: [{ id: "census", lab: "census", cmd: ["node", "census.ts", ...(full ? ["--full"] : [])] }] }));
+  writeFileSync(join(folder, `${key}.spec.json`), JSON.stringify({ chunks: [{ id: "routes", lab: "routes", cmd: ["node", "routes.ts", ...(full ? ["--full"] : [])] }] }));
   planJob(gateJobPlanFile(dir, id, round), { stage: id, round, part: -1, cwd: folder, argv: ["node"], out: join(folder, `${key}.json`), log: join(folder, `${key}.log`) });
   if (done) writeFileSync(join(folder, `${key}.json`), "{}");
 }
@@ -48,11 +48,11 @@ describe("how a round's gate job is asked", () => {
   it("reads what each measure said it made again, and a result that says nothing as not marked, never fresh", () => {
     const dir = join(root, "told");
     mkdirSync(join(dir, "lab"), { recursive: true });
-    writeFileSync(join(dir, "lab", "census.json"), JSON.stringify({ making: { version: 1, mode: "changed", whyAll: null, made: ["arm:drive-home", "arm:pick"], stood: [{ id: "arm:base", on: "abc", at: "2026-12-14" }], sample: null, lines: ["2 arms made again, 1 stood"] } }));
+    writeFileSync(join(dir, "lab", "routes.json"), JSON.stringify({ making: { version: 1, mode: "changed", whyAll: null, made: ["arm:drive-home", "arm:pick"], stood: [{ id: "arm:base", on: "abc", at: "2026-12-14" }], sample: null, lines: ["2 arms made again, 1 stood"] } }));
     writeFileSync(join(dir, "lab", "growth.json"), JSON.stringify({ tool: "discover:growth" }));
-    const spec = { chunks: [{ id: "census", lab: "census" }, { id: "growth", lab: "growth" }] };
+    const spec = { chunks: [{ id: "routes", lab: "routes" }, { id: "growth", lab: "growth" }] };
     expect(toldOf(dir, spec)).toEqual([
-      { lab: "census", mode: "changed", made: 2, stood: 1, why: "2 arms made again, 1 stood" },
+      { lab: "routes", mode: "changed", made: 2, stood: 1, why: "2 arms made again, 1 stood" },
       { lab: "growth", mode: "unsaid", made: 0, stood: 0, why: "made before measures said what they made again: its readings are not marked" },
     ]);
     const s = initState(run, run.created);
@@ -61,17 +61,17 @@ describe("how a round's gate job is asked", () => {
     recordRead(dir, s, t, "T5", "changed", spec);
     recordRead(dir, s, t, "T5", "changed", spec);
     expect(s.stages["T5"]!.measured?.reads.length).toBe(1);
-    expect(t.rows.map((r) => r.key)).toEqual(["measured|T5|r2|census", "measured|T5|r2|growth"]);
-    expect(measuredLines(s)).toEqual(["- T5 measured round 2 changed only (census: 2 made, 1 stood; growth: not said)"]);
+    expect(t.rows.map((r) => r.key)).toEqual(["measured|T5|r2|routes", "measured|T5|r2|growth"]);
+    expect(measuredLines(s)).toEqual(["- T5 measured round 2 changed only (routes: 2 made, 1 stood; growth: not said)"]);
   });
 });
 
 describe("the gate job's spec", () => {
   it("asks each measure `--full` at the first full measure and none after", () => {
     const runs = join(root, "spec-runs");
-    const cmds = (full: boolean) => (gateJobSpec("stub", runs, "T5", ["census", "strength", "player-cause", "fight-ends"], full)!["chunks"] as { id: string; cmd: string[] }[]).map((c) => [c.id, c.cmd.includes("--full")] as const);
+    const cmds = (full: boolean) => (gateJobSpec("stub", runs, "T5", ["growth", "strength", "player-cause", "fight-ends"], full)!["chunks"] as { id: string; cmd: string[] }[]).map((c) => [c.id, c.cmd.includes("--full")] as const);
     const full = cmds(true);
-    expect(full.filter(([id]) => id === "census" || id === "strength")).toEqual([["census", true], ["strength", true]]);
+    expect(full.filter(([id]) => id === "growth" || id === "strength")).toEqual([["strength", true], ["growth", true]]);
     // sim:cause and sim:ends take `--full` too (builder B), so their reading says it was made in full.
     expect(full.filter(([id]) => id === "player-cause" || id === "fight-ends").every(([, f]) => f)).toBe(true);
     expect(cmds(false).every(([, f]) => !f)).toBe(true);
@@ -80,13 +80,13 @@ describe("the gate job's spec", () => {
 
 describe("where a check still failing after the fix round is carried", () => {
   it("to the first tuning stage not done whose gate reads it, else the first not done, else the page", () => {
-    const at: Record<string, readonly string[]> = { A6: ["balance.no-cruise"], F3: ["content.boss-threatens"] };
+    const at: Record<string, readonly string[]> = { A6: ["balance.pool-seen"], F3: ["content.boss-threatens"] };
     const checksAt = (x: string) => at[x] ?? [];
-    expect(tuningOwner("T5", "balance.no-cruise", checksAt, () => false)).toBe("A6");
+    expect(tuningOwner("T5", "balance.pool-seen", checksAt, () => false)).toBe("A6");
     expect(tuningOwner("T5", "content.boss-threatens", checksAt, () => false)).toBe("F3");
     expect(tuningOwner("T5", "content.card-words", checksAt, () => false)).toBe("A6");
-    expect(tuningOwner("T5", "balance.no-cruise", checksAt, (x) => x === "A6")).toBe("F3");
-    expect(tuningOwner("F4", "balance.no-cruise", checksAt, () => false)).toBeNull();
+    expect(tuningOwner("T5", "balance.pool-seen", checksAt, (x) => x === "A6")).toBe("F3");
+    expect(tuningOwner("F4", "balance.pool-seen", checksAt, () => false)).toBeNull();
   });
 });
 
@@ -96,10 +96,10 @@ describe("a stage already past its first full measure when this landed", () => {
       game: "x",
       ran: { stage: "T5" },
       at: run.created,
-      classes: { "fights.every-fight-ends": "gate", "balance.no-cruise": "band", "content.player-cause": "advisory" },
+      classes: { "fights.every-fight-ends": "gate", "balance.pool-seen": "band", "content.player-cause": "advisory" },
       verdicts: [
         { check: "fights.every-fight-ends", state: "pass", examined: 5, evidence: "ok" },
-        { check: "balance.no-cruise", state: bandState, value: 10, examined: 5, evidence: "a pick carries the run", faults: bandState === "fail" ? [{ code: "cruise", path: "drive-home", message: "Drive Home carries the run from fight 3" }] : [] },
+        { check: "balance.pool-seen", state: bandState, value: 10, examined: 5, evidence: "a rarity to count on", faults: bandState === "fail" ? [{ code: "pool", path: "uncommon", message: "a given uncommon is shown in 90% of runs" }] : [] },
         { check: "content.player-cause", state: "fail", examined: 5, evidence: "the player is the cause of 2 readings", faults: [{ code: "cause", path: "-", message: "the player is the cause of 2 readings" }] },
       ],
       refused: [],
@@ -124,7 +124,7 @@ describe("a stage already past its first full measure when this landed", () => {
     const st = await gate(2, 8, undefined);
     expect([st.status, st.outcome, st.round]).toEqual(["done", "listed", 8]);
     expect(st.carried?.map((c) => [c.check, c.cls, c.to])).toEqual([
-      ["balance.no-cruise", "band", "A6"],
+      ["balance.pool-seen", "band", "A6"],
       ["content.player-cause", "advisory", "A6"],
     ]);
     expect(st.listed.bands[0]).toContain("carried to A6");

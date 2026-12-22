@@ -37,7 +37,7 @@ mkdirSync(dirname(lab), { recursive: true });
 const making = full === "--full"
   ? { version: 1, mode: "full", whyAll: "no earlier result", made: [{ id: "a", why: "no earlier result" }, { id: "b", why: "no earlier result" }, { id: "c", why: "no earlier result" }, { id: "d", why: "no earlier result" }], stood: [], sample: null, replay: null, lines: ["census: all made"] }
   : { version: 1, mode: "changed", whyAll: null, made: [{ id: "a", why: "its own cards changed" }], stood: ["b", "c", "d"].map((id) => ({ id, on: "c0ffee", at: "2026-12-14T00:00:00.000Z", same: true })), sample: null, replay: null, lines: ["census: 1 of 4 made"] };
-const done = () => { writeFileSync(lab, JSON.stringify({ tool: "discover:census", making })); writeFileSync(out, JSON.stringify({ tool: "discover:census" })); };
+const done = () => { writeFileSync(lab, JSON.stringify({ tool: "discover:growth", making })); writeFileSync(out, JSON.stringify({ tool: "discover:growth" })); };
 const t = setInterval(() => { if (!existsSync(dirname(lab))) process.exit(0); if (go === "-" || existsSync(go)) { clearInterval(t); done(); } }, 50);
 `;
 
@@ -46,14 +46,14 @@ const t = setInterval(() => { if (!existsSync(dirname(lab))) process.exit(0); if
  * asked for it, as harness/jobs/gate.ts does; each call's arguments go to `<root>/gate-argv.log`.
  */
 function plantMeasures(run: DryRun, held: boolean): { readonly go: string; readonly calls: () => readonly (readonly string[])[] } {
-  const standin = join(run.root, "standin-census.mjs");
+  const standin = join(run.root, "standin-growth.mjs");
   writeFileSync(standin, STANDIN);
-  const go = held ? join(run.root, "census.go") : "-";
+  const go = held ? join(run.root, "growth.go") : "-";
   const log = join(run.root, "gate-argv.log");
   writeFileSync(log, "");
   const file = join(run.lanes.repo, "yard", "harness", "jobs", "gate.ts");
   mkdirSync(join(file, ".."), { recursive: true });
-  const chunk = { id: "census", lab: "census", cmd: [process.execPath, standin, "{out}", join(run.dir, "lab", "census.json"), go] };
+  const chunk = { id: "growth", lab: "growth", cmd: [process.execPath, standin, "{out}", join(run.dir, "lab", "growth.json"), go] };
   writeFileSync(
     file,
     [
@@ -63,12 +63,12 @@ function plantMeasures(run: DryRun, held: boolean): { readonly go: string; reado
       `const full = argv.slice(0, argv.indexOf("--")).includes("--full");`,
       `const chunk = ${JSON.stringify(chunk)};`,
       `if (full) chunk.cmd = [...chunk.cmd, "--full"];`,
-      `console.log(JSON.stringify({ what: "the gate's measures: census", fixed: 1, of: "the measures the gate's checks read", arms: 1, chunks: [chunk], chunkThreadSeconds: 1, workers: 1, wallBudget: 600 }));`,
+      `console.log(JSON.stringify({ what: "the gate's measures: growth", fixed: 1, of: "the measures the gate's checks read", arms: 1, chunks: [chunk], chunkThreadSeconds: 1, workers: 1, wallBudget: 600 }));`,
       "",
     ].join("\n"),
   );
   git(run.lanes.repo, ["add", "-A"]);
-  git(run.lanes.repo, ["commit", "-qm", "the harness: a stand-in census for the gate"]);
+  git(run.lanes.repo, ["commit", "-qm", "the harness: a stand-in measure for the gate"]);
   git(run.lanes.repo, ["push", "-q", "origin", "main"]);
   const calls = () => readFileSync(log, "utf8").trim().split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as string[]);
   return { go, calls };
@@ -106,12 +106,12 @@ const asked = (run: DryRun): readonly string[] => {
 describe("the probes beside the slice, a band and a gate check failing at the first full measure", () => {
   it("ends the slice and the first stop while the probes measure; one full measure; the gate check holds; the band is carried", async () => {
     const verdicts = {
-      "content.dud-census": { "*": { state: "fail" as const, value: 3, evidence: "3 cards read as duds" } },
+      "balance.growth-pays": { "*": { state: "fail" as const, value: 3, evidence: "no way of taking cards pays" } },
       "fights.every-fight-ends": { "1": { state: "fail" as const, evidence: "a fight that never ends" }, "2": { state: "fail" as const, evidence: "a fight that never ends" }, "*": { state: "pass" as const } },
     };
     const run = new DryRun({ name: "the probes fail a band and a gate check", stops: [], verdicts, work: {} }, [], {
       checks: [
-        { id: "content.dud-census", cls: "band", stage: "T5" },
+        { id: "balance.growth-pays", cls: "band", stage: "T5" },
         { id: "fights.every-fight-ends", cls: "gate", stage: "T5" },
       ],
     });
@@ -149,22 +149,22 @@ describe("the probes beside the slice, a band and a gate check failing at the fi
       // What each measure said it made is on the row and in the journal, never as fresh where it kept readings.
       expect(t5.measured?.full).toBe(1);
       expect(t5.measured?.reads.map((r) => [r.round, r.asked, r.told.map((t) => `${t.lab} ${t.mode} ${t.made}/${t.stood}`).join()])).toEqual([
-        [1, "full", "census full 4/0"],
-        [2, "changed", "census changed 1/3"],
-        [3, "changed", "census changed 1/3"],
+        [1, "full", "growth full 4/0"],
+        [2, "changed", "growth changed 1/3"],
+        [3, "changed", "growth changed 1/3"],
       ]);
       // The band is carried to the first tuning stage, as a late note, and the stage passes, listed.
       expect([t5.status, t5.round, t5.outcome]).toEqual(["done", 3, "listed"]);
-      expect(t5.carried?.map((c) => [c.check, c.cls, c.to])).toEqual([["content.dud-census", "band", "A6"]]);
-      const notes = readLateNotes(run.dir).filter((n) => n.placed === "A6" && n.rule.includes("content.dud-census"));
+      expect(t5.carried?.map((c) => [c.check, c.cls, c.to])).toEqual([["balance.growth-pays", "band", "A6"]]);
+      const notes = readLateNotes(run.dir).filter((n) => n.placed === "A6" && n.rule.includes("balance.growth-pays"));
       expect(notes.length).toBe(1);
       const status = readFileSync(join(run.dir, "STATUS.md"), "utf8");
       expect(status).toContain("## Measured gates");
       expect(status).toContain("## Carried, open: what a stage passed with, and the step backs the runner did not take");
       // Carried at the fix round's gate (round 2), where the gate check still held the probes in rounds (LN385).
-      expect(status).toMatch(/T5 carried content\.dud-census \(band, round 2\) to A6 as late note/);
+      expect(status).toMatch(/T5 carried balance\.growth-pays \(band, round 2\) to A6 as late note/);
       // The stop page's open list reads the row's listed bands (stop/read.ts), each saying where it was carried.
-      expect(t5.listed.bands).toEqual([expect.stringMatching(/^content\.dud-census: .*carried to A6$/)]);
+      expect(t5.listed.bands).toEqual([expect.stringMatching(/^balance\.growth-pays: .*carried to A6$/)]);
       // The probes' rounds never sent the slice round.
       expect(ofKind(run.journal(), "round").filter((r) => r.stage === "T7" || r.stage === "T8")).toEqual([]);
       expect(s.stages["T7"]!.round).toBe(1);

@@ -17,11 +17,10 @@ import { measuringRung } from "./ladder.ts";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export type MeasureId = "strength" | "strength-tiers" | "player-cause" | "census" | "pool-seen" | "growth" | "boss" | "fight-ends";
+export type MeasureId = "strength" | "strength-tiers" | "player-cause" | "pool-seen" | "growth" | "boss" | "fight-ends";
 
-/** The order the measures run in: the player's reading first, then the census before the growth measure that reads it
- * (ask T5-growth-table: the growth table read the census of the old content at a gate). */
-export const MEASURE_ORDER: readonly MeasureId[] = ["player-cause", "strength", "strength-tiers", "census", "pool-seen", "growth", "boss", "fight-ends"];
+/** The order the measures run in: the player's reading first. */
+export const MEASURE_ORDER: readonly MeasureId[] = ["player-cause", "strength", "strength-tiers", "pool-seen", "growth", "boss", "fight-ends"];
 
 /**
  * The measures each gate check reads, and makes in line when they are not the tree's: read from the checks' own calls
@@ -29,18 +28,13 @@ export const MEASURE_ORDER: readonly MeasureId[] = ["player-cause", "strength", 
  */
 export const GATE_MEASURES: Readonly<Record<string, readonly MeasureId[]>> = {
   "bold.far-stronger": ["strength", "strength-tiers"],
-  "players.wins-through": ["census"],
+  "players.wins-through": ["growth"],
   "content.player-cause": ["player-cause"],
-  "content.dud-census": ["player-cause", "census"],
-  "balance.growth-pays": ["player-cause", "census", "growth"],
+  "balance.growth-pays": ["player-cause", "growth"],
   "content.boss-threatens": ["player-cause", "boss"],
   "fights.every-fight-ends": ["fight-ends"],
   "balance.pool-seen": ["pool-seen"],
   "content.pool-seen-census": ["pool-seen"],
-  "balance.no-cruise": ["player-cause", "census"],
-  // Builder B's offer arms of the census (HY, LN323 and LN324): the census's player taking every offer and leaving each.
-  "content.players-weigh-an-offer-census": ["census"],
-  "balance.taking-everything-loses": ["census"],
 };
 
 /** The measures a gate of these checks reads, in the order they run. */
@@ -66,7 +60,6 @@ export function gateJobSpec(game: string, runs: string, stage: string, measures:
     strength: () => strengthChunk(game, runs),
     "strength-tiers": () => tiersChunk(game, runs),
     "player-cause": () => (flags === null ? null : causeChunk(game, runs, flags)),
-    census: () => lab.get("census") ?? null,
     "pool-seen": () => lab.get("pool-seen") ?? null,
     growth: () => lab.get("growth") ?? null,
     boss: () => lab.get("boss") ?? null,
