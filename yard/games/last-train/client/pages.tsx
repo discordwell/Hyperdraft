@@ -436,7 +436,7 @@ const SHOP_GAP = 14;
 export const TRADER = { w: 118, h: 55 } as const;
 /** The least of the page under what she sells that her pitch is drawn in. */
 const PITCH_LEAST = 190;
-/** Where her pitch begins, under her line, a row of cards `card` tall with their prices, and the removal's control. */
+/** About where her pitch begins, under her line, a row of cards `card` tall with their prices, and the removal's control. */
 const pitchTop = (card: number): number => BAR_H + 12 + 70 + 12 + card + 4 + 24 + 12 + 46 + 14;
 const TRADER_ART = "char/trader/idle";
 /** The Cash Cow beside her line, once she is painted: her stand-in, at this size, was a sliver that read as nothing. */
@@ -497,15 +497,9 @@ export function Shop(props: Props) {
   // LN539: the deck opens only on a press of the removal's one control, and BACK shuts it, removing nothing.
   const open = removing && m.removing === true;
   const setOpen = (v: boolean) => props.send({ kind: "local", msg: { t: "removing", open: v } });
-  const top = pitchTop(card.h);
-  const pitch = !open && props.box.size.h - top >= PITCH_LEAST;
+  const pitch = !open && props.box.size.h - pitchTop(card.h) >= PITCH_LEAST;
   return (
     <Page {...props} region="shop" style={{ justifyContent: "flex-start", gap: 12 }}>
-      {pitch && (
-        <div data-region="shop-pitch" aria-hidden="true" style={{ position: "absolute", left: -(props.box.bleed?.left ?? 0), right: -(props.box.bleed?.right ?? 0), top: top - BAR_H, bottom: 0, overflow: "hidden", borderTop: "var(--stroke-hair) solid var(--line)" }}>
-          <Front s={shopStaging(backdropOf(o.run.act), trainNow(pageObs(m)))} />
-        </div>
-      )}
       <div className="row" style={{ justifyContent: "center", alignItems: "center", gap: 12, flexWrap: "nowrap" }}>
         {!pitch && <TraderPicture />}
         <Lines lines={said} />
@@ -567,6 +561,11 @@ export function Shop(props: Props) {
               />
             )}
           </PileRows>
+        </div>
+      )}
+      {pitch && (
+        <div data-region="shop-pitch" aria-hidden="true" style={{ position: "relative", alignSelf: "stretch", flex: "1 1 0", minHeight: 0, marginTop: 2, marginBottom: -12, marginLeft: -16 - (props.box.bleed?.left ?? 0), marginRight: -16 - (props.box.bleed?.right ?? 0), borderTop: "var(--stroke-hair) solid var(--line)" }}>
+          <Front s={shopStaging(backdropOf(o.run.act), trainNow(pageObs(m)))} />
         </div>
       )}
       {leave !== null && (

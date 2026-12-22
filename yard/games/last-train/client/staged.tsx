@@ -136,21 +136,8 @@ const MORNING = (
 export const STAGINGS: Readonly<Record<string, Staging>> = {
   // Buck climbs into the cab: Clinker at the fire, Daisy at the throttle.
   "a1-switch": { picture: "panel/home_cab", focus: 0.94, stood: [{ art: "stoker", x: 0.29, feet: 0.95, h: 0.42, turned: true }, { art: ART.hero, x: 0.525, feet: 0.95, h: 0.42 }, { art: "ox", x: 0.815, feet: 0.965, h: 0.52 }] },
-  "a2-open": { picture: "bg/steerworks/flats", low: 0.3, stood: [...engineWith(0.03, ON_RAIL, 0.25), { art: "enemy/company_town", x: 0.7, feet: 0.8, h: 0.62 }] },
-  // He rides beside the flat cars with the herd on them, and counts.
-  "a2-mid": {
-    picture: "bg/steerworks/flats",
-    low: 0.3,
-    stood: [
-      ...engineWith(0.02, ON_RAIL, 0.27),
-      ...[0.53, 0.72, 0.91].flatMap((x): readonly Stood[] => [{ art: ART.empty, x, feet: ON_RAIL, h: 0.075 }, { art: "herd", x, feet: ON_RAIL - 0.06, h: 0.095 }]),
-      { art: "enemy/devil_rider", x: 0.7, feet: 0.8, h: 0.46 },
-    ],
-  },
   // He sits his horse on the ridge and watches his town go dark.
   "a2-close": { picture: "bg/steerworks/flats", low: 0.6, stood: [{ art: "enemy/company_town", x: 0.3, feet: 0.84, h: 0.56, dusk: 0.62 }, { art: "enemy/devil_rider", x: 0.8, feet: RAIL + 0.03, h: 0.24, dusk: 0.45 }, { art: "stoker", x: 0.62, feet: 0.89, h: 0.3 }] },
-  // The herd steps down in the morning.
-  "a3-end-3": { picture: "bg/low_country/line", under: MORNING, low: 0.4, stood: [...engineWith(0.05, ON_RAIL, 0.27), { art: "herd", x: 0.62, feet: 0.6, h: 0.17 }, { art: "herd", x: 0.86, feet: 0.66, h: 0.19 }, { art: "ox", x: 0.42, feet: 0.84, h: 0.32 }] },
 };
 
 /**
