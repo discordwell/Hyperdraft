@@ -147,6 +147,12 @@ export function questionAsked(asked: string, pages: readonly AskPage[], terms: C
   return one(same) ?? one(same.filter((w) => w.said === said));
 }
 
+/** The game's own question in its very words: one chosen from those offered. */
+export function questionChosen(asked: string, pages: readonly AskPage[]): Answered | null {
+  for (const p of pages) for (const question of p.questions ?? []) if (question.q === asked) return { page: p.id, question };
+  return null;
+}
+
 /** How alike two gists are, from 0 to 1: the weight of what both say over the weight of what either says. */
 function likeness(a: ReadonlySet<string>, b: ReadonlySet<string>, weight: (w: string) => number): number {
   let both = 0;

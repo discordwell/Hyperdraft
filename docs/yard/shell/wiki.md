@@ -23,6 +23,9 @@ The box answers from the game's own pages at once, with no line to the site. Whe
 after it from the same pages (`src/server/ask.py`; `HYPERDRAFT_YARD_ASK=off` turns it off, its key stands in the server's
 environment alone). It is told which act the player has reached and says nothing of what is held back.
 
+While a name is typed, the pages it may be of are listed. An answer is a place of its own: a page opened under it stands alone,
+and the way back leads to the answer. On a phone the box stands in the panel's head, and lets go of the keyboard once asked.
+
 ## The page to plan from
 
 `packages/wiki/src/plan/`. `plan.ts` is the contract, `odds.ts` works the odds out and rolls nothing, `core.ts` reads a game on
