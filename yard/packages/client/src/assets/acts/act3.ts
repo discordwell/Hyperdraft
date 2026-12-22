@@ -93,6 +93,7 @@ export const act3Look: ActLook = {
     the_bailiffs_mover: "goon",
   },
   painted: { ward_sleeper: "quiet_sleeper", the_other_sloane: "other_mr_sloane" },
+  rooms: { the_bailiff_calls: "the_bailiff_comes_up" },
   standsAs: {},
   wears: { mrs_sabo: "landlady" },
   facesAs: { mrs_sabo: "neighbor" },
