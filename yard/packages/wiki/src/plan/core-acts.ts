@@ -1,4 +1,4 @@
-// The acts of a game on core as its own generator lays them (core run/map.ts `makeMap`): two thousand maps of each act,
+// The acts of a game on core as its own generator lays them (core run/map.ts `makeMap`): twelve hundred maps of each act,
 // the same ones at every build, and one way walked through each at random. What stands where, how many of each a way
 // passes, which fights are met and real ways to plan by are counted from those.
 
@@ -9,11 +9,11 @@ import type { StopGroup } from "./core-stops.ts";
 import { rolls } from "./held.ts";
 import type { Act, Count, StopId } from "./plan.ts";
 
-const MAPS = 2000;
+const MAPS = 1200;
 /**
  * The maps of an act that broke one of the game's own rules, after which no more are made: core tries such a map 120 times
- * over, and in a game whose rules hardly any map can meet (Pelagic keeps its three plain fights of an act apart) 2,000 of
- * them would take a minute.
+ * over, and in a game whose rules hardly any map can meet (Pelagic keeps its three plain fights of an act apart) 1,200 of
+ * them would take half a minute.
  */
 const BROKEN = 300;
 
