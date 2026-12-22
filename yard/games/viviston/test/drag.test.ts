@@ -224,7 +224,7 @@ test("once a hand has done something and another nothing, the end of the turn sa
   for (const what of ["half", "caught", "slips"]) learnt(what);
   expect(line(f(s), rules, null)).toBe(null);
   const one = step(K, s, "grab:a0:f1").state;
-  expect(line(f(one), rules, null)).toEqual({ what: "idle", at: "end", text: "A hand that does nothing goes with the rest. Another comes." });
+  expect(line(f(one), rules, null)).toEqual({ what: "idle", at: "end", text: "An empty hand is gone when the turn ends. Another comes." });
   expect((step(K, one, "end").events as readonly Ev[]).some((e) => e.t === "spent" && e.arm === "a1")).toBe(true);
   expect(line(f(step(K, one, "grab:a1:f1").state), rules, null)).toBe(null);
   learnt("idle");

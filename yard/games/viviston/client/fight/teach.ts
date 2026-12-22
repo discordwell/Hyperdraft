@@ -82,6 +82,6 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // Said beside the end of the turn, once one hand has done something and another has not (asked for so by the lead, 2026-12-22).
   const spent = (id: string): boolean => rules.ends(f).events.some((e) => e.t === "spent" && e.arm === id), idle = f.arms.some((a) => a.acted) && f.arms.some((a) => a.on === null && !a.acted && !benched(a) && a.waits == null && spent(a.id));
   // Its words were asked for so by the lead, 2026-12-22: "What does nothing is spent too." had to be read three times.
-  say("idle", idle ? END : undefined, "A hand that does nothing goes with the rest. Another comes.");
+  say("idle", idle ? END : undefined, "An empty hand is gone when the turn ends. Another comes.");
   return all[0] ?? null;
 }
