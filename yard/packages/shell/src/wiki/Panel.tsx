@@ -289,8 +289,9 @@ export function AnswerView(props: AnswerProps) {
   const terms = useTerms();
   const store = useStore();
   const title = store.game.words.title;
-  const heads = props.answer.term ?? props.answer.asked;
-  const { held } = props.answer;
+  const { held, fits = [] } = props.answer;
+  const heads = props.answer.term ?? props.answer.asked ?? fits[0]?.question.q;
+  const [, beside] = fits;
   // The pages it rests on: those it gives and those it and a Why's reason name, read against the pages the panel holds now.
   const links = useMemo(() => {
     const a = props.answer;
@@ -314,13 +315,20 @@ export function AnswerView(props: AnswerProps) {
       )}
       {/* Plain text, never markup: an answer can hold what the player typed. */}
       <p style={{ margin: 0, whiteSpace: "pre-line" }}>{props.answer.answer}</p>
+      {/* A second question of the game's own that fits about as well, with its answer. */}
+      {beside !== undefined && (
+        <div data-wiki-beside={beside.question.id} style={{ marginTop: 10 }}>
+          <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{beside.question.q}</h3>
+          <p style={{ margin: 0 }}>{beside.question.a}</p>
+        </div>
+      )}
       {held !== undefined && (
         <button type="button" data-wiki-held={held} onClick={() => (showHeld(held), wiki.open(held))} style={{ marginTop: 6, minHeight: props.tap, padding: "2px 12px" }}>
           {WIKI_WORDS.showHeld.toUpperCase()}
         </button>
       )}
       <Links ids={links} byId={props.byId} tap={props.tap} />
-      <Like of={(props.like ?? []).filter((x) => x.question.q !== props.answer.asked)} tap={props.tap} onChoose={props.onChoose} />
+      <Like of={(props.like ?? []).filter((x) => x.question.q !== props.answer.asked && !fits.includes(x))} tap={props.tap} onChoose={props.onChoose} />
     </section>
   );
 }

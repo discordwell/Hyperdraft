@@ -3,9 +3,9 @@
 // The title has said the hook already ("You are an octopus fighting your way down to a dead whale.", game.json), so the
 // screens show the whale going down, why she follows it, and the villain as he first comes to her.
 //
-// Every line is the bible's own (bible/story.ts), said by its speaker there, cut to a line or two a screen (LN2045,
-// LN2061a: the bible's intro was 63 words; this is 48, read in a breath a screen). A line here keeps the bible's
-// sentences whole, so it is said as its speaker says it (client/test/intro.test.tsx holds it). The pack's own intro
+// Every line is the bible's own (bible/story.ts), said by its speaker there; the first two screens' are cut (LN2045,
+// LN2061a: the bible's intro was 63 words; this is 48, read in a breath a screen) and keep the bible's sentences whole,
+// so each is said as its speaker says it (client/test/intro.test.tsx holds it). The pack's own intro
 // (content/index.ts, what the text game prints) is all of a1-intro and no villain: ask T7-intro-lines asks gameplay to
 // make it these screens, so the two games open alike.
 //
@@ -18,10 +18,17 @@
 import type { Intro, IntroLine, IntroScreen } from "../../../packages/shell/src/game.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
+import { introPage } from "./scenes.tsx";
+import type { ActBegun } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 
 /** A line of the bible's as a screen shows it: the scene it is from, its speaker's id in the cast, and its words. */
 export type Said = { readonly scene: string; readonly by: string; readonly text: string };
+
+/** All that is said in a scene of the bible. */
+function linesIn(scene: string): readonly Said[] {
+  return (story.scenes.find((s) => s.key === scene)?.lines ?? []).map(({ by, text }) => ({ scene, by, text }));
+}
 
 /** The screens' lines, in order. */
 export const SAID: readonly (readonly Said[])[] = [
@@ -33,21 +40,43 @@ export const SAID: readonly (readonly Said[])[] = [
     { scene: "a1-intro", by: "elder", text: "One of those feeds the bottom for years." },
     { scene: "a1-intro", by: "player", text: "Then that's where I'm laying my eggs." },
   ],
-  [
-    { scene: "a1-call", by: "villain", text: "That whale is for my pack, every bit of it." },
-    { scene: "a1-call", by: "player", text: "It's a big whale." },
-    { scene: "a1-call", by: "villain", text: "It's a big pack." },
-  ],
+  linesIn("a1-call"),
 ];
 
+/**
+ * What is said as an act begins, over the one picture it begins on (the owner, 2026-12-07: a scene "to cap off the
+ * previous act and to provide motivation for the new act"; 2026-12-20: short, "I kinda skip through it"). The picture
+ * says the rest: Broadbill left stuck above them, the whale and the pack going on down; the whale come to rest, and the
+ * pack in a ring round her. Whose the yellow light is, nobody may say before she is met.
+ */
+export const BEGUN: Readonly<Record<ActBegun, readonly Said[]>> = {
+  2: linesIn("a2-open"),
+  3: linesIn("a3-open"),
+};
+
+/** What is said on the page of a won run: Maren home in the whale's jaw, her eggs hung from the bone, Bosun on guard. */
+export const HOME: readonly Said[] = linesIn("a3-end");
+
+/** What is said as a fight of the bible is won. */
+function closeOf(scene: string): Said {
+  const close = story.scenes.find((s) => s.key === scene)?.close;
+  if (close === undefined || close.text === "") throw new Error(`client/intro.ts: nothing is said as ${scene} is won`);
+  return { scene, by: close.by, text: close.text };
+}
+
 /** A speaker's name as the story's cast gives it. */
-function nameOf(by: string): string {
+export function nameOf(by: string): string {
   const name = story.cast.find((c) => c.id === by)?.name;
   if (name === undefined) throw new Error(`client/intro.ts: the story's cast has no ${by}`);
   return name;
 }
 
-const line = (s: Said): IntroLine => ({ by: nameOf(s.by), text: s.text });
+/** A line as a page shows it, under its speaker's name. */
+export const line = (s: Said) => ({ by: nameOf(s.by), text: s.text }) satisfies IntroLine;
+
+/** What Old Hollis says of Carmine beaten, in the won run's picture. */
+export const TAKEN = line(closeOf("a3-boss"));
+
 const screens = SAID.map((lines, i): IntroScreen => ({ picture: ART.intro(i + 1), lines: lines.map(line) }));
 const [first, ...rest] = screens;
 if (first === undefined) throw new Error("client/intro.ts: the intro has no screen");
@@ -56,4 +85,4 @@ const pack = game.content.intro;
 if (pack === undefined) throw new Error("the pack has no intro (content `intro`): its story stage writes one from its story's opening");
 
 /** Who the player is and what she is doing, as the pack says them: the intro question's right answers, never shown. */
-export const INTRO: Intro = { screens: [first, ...rest], who: pack.who, doing: pack.doing };
+export const INTRO: Intro = { screens: [first, ...rest], who: pack.who, doing: pack.doing, draw: introPage };

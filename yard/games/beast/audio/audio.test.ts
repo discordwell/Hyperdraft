@@ -16,7 +16,7 @@ import { CAGE, CAGE_EVENTS, DARE } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { AUDIO_CREDITS, EFFECTS_LINE, audioCredits } from "./credits.ts";
 import type { BeastSound } from "./cues.ts";
-import { CAGE_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SOUNDS, beatSoundOf, bedFor, soundOf } from "./cues.ts";
+import { CAGE_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SOUNDS, beatSoundOf, bedFor, slam, soundOf } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -166,6 +166,7 @@ describe("the cue table", () => {
       const s = soundOf(e);
       if (s !== null) played.add(s);
     }
+    for (const { sound } of slam(1)) played.add(sound);
     for (const b of [attack(HERO), attack("e1")]) {
       const s = beat(b);
       if (s !== null) played.add(s);
@@ -205,6 +206,20 @@ describe("the mechanic's own sounds", () => {
     for (const k of DARE_EVENTS) expect(soundOf(ev({ e: "mech", by: DARE, ev: k, n: 1 })), k).toBe(DARE_SOUND[k]);
   });
 
+  // Asked for 2026-12-22: the slam climbs in sound as it does in size.
+  test("a door on more things is heard lower, longer and louder, and one on a single thing is the door alone", async () => {
+    expect(slam(0).map((s) => s.sound)).toEqual(["door.shut"]);
+    const heavy = async (force: number): Promise<number> => {
+      let sum = 0;
+      for (const s of slam(force)) for (const v of await audio.render(s.sound, 0)) sum += (v * 10 ** ((s.gain ?? 0) / 20)) ** 2 / (s.rate ?? 1);
+      return 10 * Math.log10(sum);
+    };
+    const climbs = await Promise.all([0, 0.25, 0.5, 0.75, 1].map(heavy));
+    for (const [i, x] of climbs.entries()) if (i > 0) expect(x - climbs[i - 1]!, `${climbs}`).toBeGreaterThan(0.8);
+    const rates = [0, 0.25, 0.5, 0.75, 1].map((f) => slam(f)[0]!.rate!);
+    expect([...rates].sort((a, b) => b - a)).toEqual(rates);
+  });
+
   test("a boss comes in as a boss, by the pack's own and by any the client adds", () => {
     // One boss an act since A4 joined the three acts (ask A4-audio-bosses). A4 r3: Act 1's is the Grey Man (LN701), and
     // Act 3's gate holds the Doorman in his two forms (LN696) and SCP-3125's part after him (LN697).
@@ -221,7 +236,7 @@ describe("the mechanic's own sounds", () => {
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
     "the hand": ["card.draw", "card.play", "card.spent", "ui.full", "ui.dud"],
     "a scare": ["card.play", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
-    "the cage and its door": ["bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.held", "door.burst", "door.locked", "cell.head", "thing.calms", "status.cornered"],
+    "the cage and its door": ["bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "cell.head", "thing.calms", "status.cornered"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
     "a thing's turn": ["thing.lunge", "hit.beast", "hit.blocked", "block.up", "status.cornered", "status.counted", "fright.land"],

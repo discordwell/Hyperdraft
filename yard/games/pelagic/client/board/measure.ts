@@ -35,8 +35,8 @@ export type Measure = {
   readonly wait: Pt & { readonly rx: number; readonly ry: number };
   /** How wide each of the two columns behind Maren is, where her six have their places. */
   readonly col: number;
-  /** Over the hand, across: where each empty place at its end is, for the followers told to rise into it (water.tsx has them from the hand's own layout). */
-  readonly slots: readonly number[];
+  /** Over the hand, across: where the empty place at its end is, for the follower held over it to rise into (water.tsx has it from the hand's own layout); null while none is held that may. */
+  readonly slot: number | null;
   /** Where the kin that will strike stand, at the front of their side. */
   readonly front: number;
   /** Where a kin that defends stands, before the hunter. */
@@ -72,7 +72,7 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
     wait: { x: wide / 2, y: (TOP + foot) / 2, rx: wide / 2 - 3, ry: (foot - TOP) / 2 },
     front,
     meet: lerp(zone.r, hunter.x - 190, 0.6),
-    slots: [],
+    slot: null,
   };
 }
 

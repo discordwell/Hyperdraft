@@ -21,7 +21,7 @@ describe("lines", () => {
     expect(lineFaults("joins: drop()")).toHaveLength(1);
   });
   it("tells where, when, whom and how often a line listens", () => {
-    expect(lineOf("anywhere sinks yours if n==4: joinfree(me)")).toMatchObject({ where: "anywhere", when: "sinks", whom: "yours", once: null });
+    expect(lineOf("anywhere sinks yours if n%4==0: joinfree(me,n)")).toMatchObject({ where: "anywhere", when: "sinks", whom: "yours", once: null });
     expect(lineOf("keep: joins yours: hit(hunter,1)")).toMatchObject({ where: "keep", when: "joins", whom: "yours" });
     expect(lineOf("hurts yours if n>=6 and it is hunter once: draw(2)")).toMatchObject({ when: "hurts", whom: "yours", once: "once" });
     expect(lineOf("keep: smoker=1")).toMatchObject({ where: "keep", when: "static", name: "smoker" });

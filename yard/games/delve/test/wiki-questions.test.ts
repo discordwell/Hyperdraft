@@ -367,7 +367,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         two.work("");
         return now;
       });
-      expect(seen).toEqual(orderOf(miner).map((move) => ["Pick", move]));
+      expect(seen).toEqual(orderOf(miner).map((move, i) => [i % 2 === 0 ? "Pick" : move, move]));
       const shy = foes.find((d) => d.pattern.then.kind === "cycle" && (d.mech?.[COURSE] as CourseFoeData | undefined)?.night === true)!;
       const behind = fight(["lamp"], { foes: [IDLE, { ...shy, hp: 90_000 }] });
       expect(behind.next(1)).toBeNull();
@@ -522,14 +522,16 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "next-card-digs": {
-    says: "no",
-    shows: "a Brace before a Pick on blocks 1 and 2, clear of the face, gives twice what it gives before a Chisel, and the Pick hits",
+    says: "yes",
+    shows: "a Brace before a Pick on the face, or before Hammer and Gad on any block, gives twice what it gives before a Chisel; before a Pick that hits, or that finds no ore or too hard a seam, only as much",
     play: () => {
-      const deck: Card[] = ["brace", "pick", "chisel"];
-      const big: Setup = { foes: [{ hit: 40 }], seam: seam(90) };
-      const guard = (row: string) => lost("", deck, big) - lost(row, deck, big);
-      expect(guard("brace@1 chisel@2")).toBeGreaterThan(0);
-      expect(guard("brace@1 pick@2")).toBe(2 * guard("brace@1 chisel@2"));
+      const deck: Card[] = ["brace", "pick", "chisel", "gad"];
+      const big = (ore: Setup["seam"]): Setup => ({ foes: [{ hit: 40 }], seam: ore });
+      const guard = (row: string, ore = seam(90)) => lost("", deck, big(ore)) - lost(row, deck, big(ore));
+      const once = guard("brace@1 chisel@2");
+      expect(once).toBeGreaterThan(0);
+      expect([guard("brace@3 pick@4"), guard("brace@1 gad@2")]).toEqual([2 * once, 2 * once]);
+      expect([guard("brace@1 pick@2"), guard("brace@3 pick@4", seam(0)), guard("brace@3 pick@4", seam(90, 5))]).toEqual([once, once, once]);
       expect(fight(deck, { seam: seam(90) }).work("brace@1 pick@2").hurt()).toBeGreaterThan(0);
     },
   },

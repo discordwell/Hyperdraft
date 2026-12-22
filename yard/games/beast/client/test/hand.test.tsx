@@ -29,7 +29,7 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { ZONE } from "../shape.tsx";
-import { PICK_LIFT, Peek, handTipAnchor, keepPlaces, liftOf, peekOf, placesKey } from "../fight.tsx";
+import { PICK_LIFT, Peek, handTipAnchor, keepPlaces, liftOf, nextPlace, peekOf, placesKey, turnOver } from "../fight.tsx";
 import { placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { SLOT, framedOf, layoutFrom, revealed } from "../table.tsx";
 
@@ -239,6 +239,18 @@ describe("the hand's places", () => {
     const same = keepPlaces(seven, placesKey(1, "beast_moths", 1), [5, 1, 6]);
     expect(same.at.get(1)).toBe(0);
     expect(same.at.get(6)).toBe(5);
+  });
+
+  it("of a hand of one card are two by turns: the next card turns over beside the one played, never under a second click", () => {
+    const first = turnOver(null, "t1", [1]);
+    expect([first.at.get(1), nextPlace(first)]).toEqual([0, 1]);
+    // The card played is on its way, and the page draws the hand without it first.
+    const away = turnOver(first, "t1", []);
+    expect(nextPlace(away)).toBe(1);
+    const second = turnOver(away, "t1", [2]);
+    expect([second.at.get(2), nextPlace(second)]).toEqual([1, 0]);
+    expect(turnOver(turnOver(second, "t1", [2]), "t1", [3]).at.get(3)).toBe(0);
+    expect(turnOver(second, "t2", [4]).at.get(4)).toBe(0);
   });
 
   // Regression (a first-time player, shot-0250, 2026-12-22): Packed House's draw went to the row's end, behind a hole two

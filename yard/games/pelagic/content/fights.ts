@@ -2,7 +2,7 @@
 // of its scene (bible/story.ts) and marked on the map with its family's mark.
 //
 // - `kin`: who comes as that turn of hers starts, while fewer than six stand. Turn 1's stand there before her first card.
-// - `food`: what the fall opens on: the whale's in Carmine's fight, nothing in any other.
+// - `food`: what the fall opens on: the whale's in Carmine's fight, a few pieces for the Tiger Shark, nothing in any other.
 // - `kit`: Carmine's alone, where who comes to the whale stands on Maren's side (content/kit.ts).
 // - `deeds`: Bring everyone through and Don't get touched where nothing is said. Win in a crowd is the Blue Shark's, where
 //   the story places it. Glim's reads Don't get touched alone, since Whisk is gone there. Carmine's reads none: a deed pays
@@ -37,7 +37,7 @@ const PLACE = { 1: "The Blue", 2: "The Sparks", 3: "The Bottom" } as const;
 
 type FightSpec = {
   readonly name: string;
-  readonly kin: Readonly<Record<number, Kin>>;
+  readonly kin: Readonly<Record<number, Kin | readonly Kin[]>>;
   readonly deeds?: readonly FightDeed[];
   readonly food?: number;
   readonly kit?: true;
@@ -49,9 +49,15 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a1-first-stragglers": { name: "Stragglers", kin: { 1: "kin-squid", 3: "kin-squid" } },
   "a1-first-threads": { name: "A Curtain of Threads", kin: { 2: "kin-thread", 4: "kin-thread" } },
   "a1-first-fangs": { name: "A Mouthful of Fangs", kin: {} },
+  "a1-barracudinas": { name: "I Counted Six", kin: {} },
+  "a1-tiger": { name: "It Eats Anything", kin: {}, food: 3 },
+  "a1-gannets": { name: "From Above", kin: { 2: "kin-gannet", 3: "kin-gannet", 4: "kin-gannet", 5: "kin-gannet" } },
+  "a1-mackerel": { name: "From Underneath", kin: {} },
   "a1-long": { name: "The Long One", kin: { 1: "kin-thread", 3: "kin-thread", 5: "kin-thread" } },
   "a1-shark": { name: "Blue Shark", kin: {}, deeds: [...EVERY, "crowd"] },
   "a1-biggest": { name: "Carmine's Biggest", kin: { 1: "kin-squid", 2: "kin-squid", 4: "kin-squid", 6: "kin-squid" } },
+  "a1-thresher": { name: "Mind the Tail", kin: {} },
+  "a1-humpback": { name: "The Closing Ring", kin: {} },
   "boss-1": { name: "Broadbill", kin: {} },
   // ---- Act 2, the Sparks
   "a2-first-lamp": { name: "A Little Lamp", kin: { 1: "kin-light", 3: "kin-light" } },
@@ -76,7 +82,7 @@ export const fightId = (key: string) => caseId(idOf(key));
 function fightDef(f: (typeof FIGHTS)[number]): CaseDef {
   const spec = FIGHT_SPECS[f.key];
   if (spec === undefined) throw new Error(`no fight for the key ${f.key}`);
-  const arrivals = Object.entries(spec.kin).map(([turn, kin]) => [turn, [kinKey(kin, f.act)]] as const);
+  const arrivals = Object.entries(spec.kin).map(([turn, kin]) => [turn, [kin].flat().map((k) => kinKey(k as Kin, f.act))] as const);
   const data: FallCase = {
     deeds: spec.deeds ?? EVERY,
     ...(spec.food === undefined ? {} : { fall: spec.food }),
