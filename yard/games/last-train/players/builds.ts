@@ -51,19 +51,23 @@ const FIREBOX: Build["deck"] = [...times(3, "headbutt"), ...times(3, "brace"), "
 const HOPPER_BEST: Build["deck"] = ["headbutt", "headbutt", "brace", "brace", "ash_hopper+", "ash_hopper+", "open_her_up+", "open_her_up+", "blowdown+", "blowdown+", "mail_car+", "mail_car+", "ash_blanket+", "double_shift+"];
 const FIREBOX_BEST: Build["deck"] = ["headbutt", "headbutt", "brace", "brace", "steam_hammer+", "steam_hammer+", "coal_shovel+", "coal_shovel+", "firebox_blast+", "runaway_boiler", "mail_car+", "mail_car+", "hot_box+", "double_shift+"];
 
-/** Trains as strong as a run has them at its second boss, one for each kind of thing a fitting reads: what a pair of fittings is tried on. `stands`: the seven a player would have coupled, from the front (pairs.ts). */
+/**
+ * A strong deck half-way through the run, one for each kind of thing a fitting reads: eight starters, a build's core and four
+ * more. What a pair of fittings is tried on; a deck of its best cards alone, all upgraded, ends a boss by turn 3 with no
+ * fitting at all, and says nothing of them. `stands`: the seven a player would have coupled, from the front (pairs.ts).
+ */
 export const STRONG: Readonly<Record<string, { readonly deck: Build["deck"]; readonly stands: readonly CardKey[] }>> = {
   heat: {
-    deck: ["headbutt", "headbutt", "brace", "brace", "coal_shovel+", "coal_shovel+", "hot_box+", "bellows+", "steam_hammer+", "steam_hammer+", "firebox_blast+", "runaway_boiler", "salvage_crew+", "mail_car+"],
+    deck: [...times(4, "headbutt"), ...times(4, "brace"), "coal_shovel+", "bellows", "steam_hammer+", "hot_box", "well_done", "firebox_blast", "coal_shovel", "steam_hammer", "salvage_crew+", "mail_car+"],
     stands: ["coal_shovel", "coal_shovel", "hot_box", "bellows", "steam_hammer", "steam_hammer", "firebox_blast"],
   },
   repeats: {
-    deck: ["headbutt", "headbutt", "brace", "brace", "trip_hammer+", "trip_hammer+", "double_shift+", "flywheel+", "coupling_rod", "open_her_up+", "rivet_gun+", "dining_car", "salvage_crew+", "mail_car+"],
-    stands: ["trip_hammer", "double_shift", "rivet_gun", "trip_hammer", "coupling_rod", "flywheel", "dining_car"],
+    deck: [...times(4, "headbutt"), ...times(4, "brace"), "trip_hammer+", "double_shift+", "flywheel", "coupling_rod", "rivet_gun", "open_her_up", "trip_hammer", "steam_hammer", "salvage_crew+", "mail_car+"],
+    stands: ["trip_hammer", "double_shift", "rivet_gun", "trip_hammer", "coupling_rod", "flywheel", "mail_car"],
   },
   wrecks: {
-    deck: ["headbutt", "headbutt", "brace", "brace", "powder_car+", "powder_car+", "kerosene+", "cut_loose+", "cowhand+", "cowhand+", "buckshot+", "ash_hopper+", "ash_blanket+", "blowdown+"],
-    stands: ["cowhand", "cowhand", "buckshot", "ash_hopper", "powder_car", "powder_car", "kerosene"],
+    deck: [...times(4, "headbutt"), ...times(4, "brace"), "powder_car+", "kerosene", "cut_loose", "cowhand+", "cowhand", "buckshot", "ash_hopper+", "ash_blanket", "salvage_crew+", "mail_car+"],
+    stands: ["cowhand", "cowhand", "buckshot", "ash_hopper", "powder_car", "kerosene", "mail_car"],
   },
 };
 /** Every fitting beside every other, on a train: no pair may end a boss by turn 3. The Berth holds the card named. */

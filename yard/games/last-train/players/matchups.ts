@@ -68,6 +68,8 @@ if (isMainThread) {
   const set = SETS[o.set];
   if (set === undefined) throw new Error(`no set ${o.set}: ${Object.keys(SETS).join(", ")}`);
   const builds = o.builds?.split(",") ?? Object.keys(set.builds);
+  const unknown = builds.filter((b) => set.builds[b] === undefined);
+  if (unknown.length > 0) throw new Error(`no build ${unknown.join(", ")} in ${o.set}`);
   const fights = (o.fights?.split(",") as FightKey[] | undefined) ?? set.fights;
   const units = Array.from({ length: Number(o.seeds) }, (_, i) => i + Number(o.from)).flatMap((nth) => fights.flatMap((f) => builds.map((build): Unit => ({ set: o.set, build, fight: f, nth }))));
   const rows: Row[] = [];

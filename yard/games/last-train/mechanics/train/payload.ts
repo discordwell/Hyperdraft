@@ -89,9 +89,9 @@ export function highballCost(ctx: TrainCtx): number {
   return holding(ctx, "highballCost", ctx.t.highball);
 }
 
-/** What the lever costs at a notch: Wide open is a highball and `wideOpen` more. */
+/** What the lever costs at a notch. Wide open is `wideOpen` more than a highball, and what makes a highball cheaper leaves it at that: at 2 energy it ended a boss on turn 2, with two cards laid the same turn. */
 export function leverCost(ctx: TrainCtx, lever: Lever): number {
-  return lever === "end" ? 0 : highballCost(ctx) + (lever === "wide" ? ctx.t.wideOpen : 0);
+  return lever === "end" ? 0 : lever === "wide" ? ctx.t.highball + ctx.t.wideOpen : highballCost(ctx);
 }
 
 // ---- what the train takes ------------------------------------------------------------------------------------------

@@ -219,10 +219,12 @@ describe("the whistle", () => {
 // ---- the lever at Wide open ----------------------------------------------------------------------------------------
 
 describe("Wide open sets the whole train alight and then runs it as a highball does", () => {
-  it("costs 3, 2 with Bigger Whistle: every carriage activates twice, the Drag goes and the ash hears a highball", () => {
+  // Regression (every pair of fittings tried on three trains, 2026-12-22): at 2 energy with Bigger Whistle, a free lay from
+  // Flying Switch beside it, Wide open ended the Company Town on turn 2.
+  it("costs 3, with Bigger Whistle too: every carriage activates twice, the Drag goes and the ash hears a highball", () => {
     for (const [fits, cost] of [
       [[], 3],
-      [["bigger_whistle"], 2],
+      [["bigger_whistle"], 3],
     ] as const) {
       const { f, ctx } = fight();
       for (const fit of fits) f.fittings.add(fit);

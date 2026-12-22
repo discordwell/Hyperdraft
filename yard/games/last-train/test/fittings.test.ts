@@ -245,7 +245,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect(Object.keys(trainIn(endsAsSaid(fixture, broke, `${hand[0]}@1,${hand[1]}@2,${hand[2]}@3`).state).cars)).toHaveLength(3);
   },
   devils_own_coal: () => {
-    expect(opens("devils_own_coal", (s) => idly(s, 2).map((x) => trainIn(x).heat))).toEqual([[8, 16, 32], [0, 0, 0]]);
+    expect(opens("devils_own_coal", (s) => idly(s, 2).map((x) => trainIn(x).heat))).toEqual([[4, 8, 16], [0, 0, 0]]);
     expect(beside("devils_own_coal", { heat: 45, hp: 50 }, (f) => ends(f).run.hp)).toEqual([48, 50]);
   },
   express_ticket: () => {
@@ -262,7 +262,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
       const f = fight(k, { cars: ["headbutt"] });
       return foeHp(f, ends(f, "", edit(f.s, (_es, t) => void (t.cows[String(f.cars[0])] = 2), f.game)));
     };
-    expect([cow("herd_bull"), cow(null)]).toEqual([200 - 2 - 6, 200 - 2 - 2]);
+    expect([cow("herd_bull"), cow(null)]).toEqual([200 - 2 - 4, 200 - 2 - 2]);
     expect(beside("herd_bull", { cars: ["headbutt"], energy: 9 }, (f) => [may(f, "endTurn::wo"), may(f, "endTurn::hb")])).toEqual([[false, true], [true, true]]);
   },
 };

@@ -82,9 +82,9 @@ const flagged = (n: number): number => Math.floor(n * 1.5);
 const rattled = (n: number): number => Math.floor(n * 0.75);
 const HARD_JUNK = game.content.cards[game.content.hardJunk]!.name;
 const WIDE = t.highball + t.wideOpen;
-/** What a Highball costs, and Wide open, with and without Bigger Whistle. */
+/** What a Highball costs with and without Bigger Whistle, and Wide open, which the fitting does not change. */
 const CHEAP = fittingNumber("bigger_whistle", "highballCost");
-const LEVER = { highball: `${t.highball} energy, or ${CHEAP} with ${fit("bigger_whistle")}`, wide: `${WIDE} energy, or ${CHEAP + t.wideOpen} with ${fit("bigger_whistle")}` };
+const LEVER = { highball: `${t.highball} energy, or ${CHEAP} with ${fit("bigger_whistle")}`, wide: `${WIDE} energy, with ${fit("bigger_whistle")} too` };
 
 export const terms: GameTerms = {
   game: GAME,

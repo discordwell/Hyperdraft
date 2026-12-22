@@ -132,7 +132,7 @@
     {
       "id": "train.wide",
       "by": "train",
-      "text": "Wide open: a Highball with your whole train set alight first. It costs 3 energy, 1 more than a Highball.",
+      "text": "Wide open: a Highball with your whole train set alight first. It costs 3 energy.",
       "kind": "exact",
       "examples": [
         "wide-open"

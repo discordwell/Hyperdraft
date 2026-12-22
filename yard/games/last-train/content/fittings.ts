@@ -82,7 +82,8 @@ export const FITTINGS = {
   gravity_yard: { name: "Gravity Yard", rarity: "boss", rules: [{ do: "while", what: "freeLays" }, { do: "while", what: "moreCars", n: -3 }] },
   devils_own_coal: {
     name: "The Devil's Own Coal", rarity: "boss", needs: "spend",
-    rules: [{ do: "on", hears: "fight", then: [{ do: "heat", n: 4 }] }, { do: "on", hears: "turnStart", then: [{ do: "multiply", what: "heat", by: 2 }] }, { do: "on", hears: "turnEnd", then: [{ do: "loseHealth", n: 1, per: "heat", every: 20 }] }],
+    // The Heat it starts with comes after the first turn's doubling, so she sees the 4 it says.
+    rules: [{ do: "on", hears: "turnStart", then: [{ do: "multiply", what: "heat", by: 2 }] }, { do: "on", hears: "turnStart", first: 1, inFight: true, then: [{ do: "heat", n: 4 }] }, { do: "on", hears: "turnEnd", then: [{ do: "loseHealth", n: 1, per: "heat", every: 20 }] }],
     says: "Start each fight with {heat} Heat. Your Heat doubles as each turn starts. Lose {loseHealth} health for every {loseHealth.every} Heat you end a turn with.",
   },
   express_ticket: {
@@ -90,5 +91,5 @@ export const FITTINGS = {
     rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "draw", n: 3 }, { do: "while", what: "freeLays", till: "turnEnd" }] }, { do: "while", what: "moreDraw", n: -1, from: 4 }],
     says: "On your first turn, draw {next} more cards, and laying a card costs nothing. From turn {moreDraw.from|word} on, draw {moreDraw} fewer.",
   },
-  herd_bull: { name: "Herd Bull", rarity: "boss", rules: [{ do: "while", what: "cowsCount", n: 3 }, { do: "while", what: "noWideOpen" }] },
+  herd_bull: { name: "Herd Bull", rarity: "boss", rules: [{ do: "while", what: "cowsCount", n: 2 }, { do: "while", what: "noWideOpen" }] },
 } as const satisfies FittingRows;

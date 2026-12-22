@@ -362,7 +362,7 @@ export const PASS: Family<
     },
     highballCost: {
       stack: "least",
-      says: (a, w) => alone(`a Highball costs ${a.n} energy, and Wide open ${a.n + w.t.wideOpen}`),
+      says: (a) => alone(`a Highball costs ${a.n} energy`),
       worth: () => 2,
     },
     alightTimes: { stack: "most", says: (a) => alone(`alight carriages activate ${times(a.n)} each pass, not twice`), worth: (a) => (a.n - 2) * ONE_MORE },
