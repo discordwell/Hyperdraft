@@ -9,7 +9,7 @@ import { useLater } from "../app/later.tsx";
 import { DRAWINGS } from "../app/parts.ts";
 import { HEADS, PERSON_FACE_FIGURE, PERSON_HEADS, faceFigure } from "../assets/heads.ts";
 import { artManifest, castsFigures, catalogRow, isReal, resolveAsset, undrawn } from "../assets/resolve.ts";
-import { artIdOf } from "../assets/catalog.ts";
+import { artIdOf, hasOwnFace } from "../assets/catalog.ts";
 import { pictureIn } from "../assets/small-copy.ts";
 import { Art } from "./Art.tsx";
 import { Sym } from "./Sym.tsx";
@@ -26,6 +26,8 @@ const disc = (size: number, ring: string): CSSProperties => ({ width: size, heig
  */
 export function EnemyFace(props: { readonly enemy: string; readonly act: number; readonly size: number; readonly ring?: string; readonly style?: CSSProperties }) {
   const ring = props.ring ?? "var(--ink)";
+  // Somebody of the new fights has his own face, cut from his painting, whoever's body he stands in.
+  if (hasOwnFace(props.enemy) && isReal(`bust/${props.enemy}`)) return <PersonFace person={props.enemy} act={props.act} size={props.size} ring={ring} {...(props.style === undefined ? {} : { style: props.style })} />;
   const key = `char/${props.enemy}/idle`;
   const r = catalogRow(key) === null || castsFigures(props.enemy) ? null : resolveAsset(key, props.act);
   // A derived enemy (the Debtor) wears its parent's painting, so its canvas is the parent's.
@@ -38,7 +40,7 @@ export function EnemyFace(props: { readonly enemy: string; readonly act: number;
       </span>
     );
   const [cw, ch] = art.canvas;
-  const [hx, hy, hr] = HEADS[kind] ?? [art.anchor / cw, 0.11, 0.08];
+  const [hx, hy, hr] = HEADS[kind] ?? art.head ?? [art.anchor / cw, 0.11, 0.08];
   const k = props.size / (2 * hr * ch);
   return (
     <span

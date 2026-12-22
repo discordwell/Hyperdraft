@@ -116,6 +116,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   // gold follows as its own event.
   piece: () => fixed(600),
   pieceRefused: () => fixed(300),
+  relicWorn: () => fixed(300),
   day: () => fixed(600),
   leadArrived: () => ({ dur: 400, gap: 120 }),
   leadGone: (e) => {

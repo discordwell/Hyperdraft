@@ -180,6 +180,7 @@ export const terms: GameTerms = {
       short: "Counts as any one of the five symbols on a step, or for a pair.",
       page: [
         "A wild goes onto whichever open step it does the most good.",
+        "It is no symbol of its own: a Hunch, or a card that counts different symbols, does not count it.",
         `Spend cards showing ${tune.hunch.threshold} different symbols for ${wilds(tune.hunch.wilds)}, or all five for ${tune.hunch.allFive}. That is Hunch.`,
         `Spend ${floor.minSpent} or more cards that put nothing on the case and you get ${wilds(floor.wilds)} anyway. That is the Floor.`,
         "A card that says Fill puts wilds on the case at once.",
@@ -507,7 +508,7 @@ export const terms: GameTerms = {
       id: "spend-limit",
       forms: ["spend limit", "spend slots?"],
       short: `How many cards you can spend in a turn: ${tune.spendLimit}, and never less than 1.`,
-      page: ["Cards and relics can raise it or lower it.", "A change lasts for this turn, unless the card says this encounter.", "A card with Both that you played doesn't use a slot."],
+      page: ["Cards and relics can raise it or lower it.", "A change lasts for this turn, unless the card says this case.", "A card with Both that you played doesn't use a slot."],
     }),
     row({
       id: "hunch",
@@ -517,7 +518,7 @@ export const terms: GameTerms = {
     row({
       id: "floor",
       name: "Floor",
-      forms: ["Floor", "bad hands?"],
+      forms: ["Floor", "bad hands?", "none fits", "doesn't fit"],
       short: `Spend ${floor.minSpent} or more cards that can put nothing on the case and you get ${wilds(floor.wilds)} anyway.`,
       page: ["It is there for a bad hand. The End turn button tells you when it will happen.", "If your spend limit is 1, spending 1 card is enough.", "If any symbol you spent goes on a step, or is saved for the next steps, you don't get it.", "Cards you played with Both count as spent."],
     }),
@@ -801,7 +802,7 @@ export const terms: GameTerms = {
       page: [
         `Leads go cold a day sooner. Each act has ${eco.hard.elites} elites, and you must follow the first.`,
         `Elites and bosses have ${HARD_HP} more HP, and waves come a turn sooner.`,
-        `In Acts 2 and 3 the biggest step of every case asks for ${eco.hard.largestStepExtra} more symbol.`,
+        "In Acts 2 and 3 everybody has more health and hits harder, and every step asks for more symbols.",
         `You heal ${eco.healAfterCase.hard} after a case instead of ${eco.healAfterCase.regular}, and ${HARD_BETWEEN} of what you have lost between acts.`,
         "A Hangover starts in your deck.",
         "It pays the same.",

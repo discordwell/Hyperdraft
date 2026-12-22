@@ -4,23 +4,14 @@
 // he is not about to attack. Alone, he hits nobody.
 // Text: its attack lands on every other enemy, not on you
 
-import type { Effect } from "../ops.ts";
-import type { EncSim, OpModule } from "../rules.ts";
-import type { EffectCtx } from "../state.ts";
+import type { OpModule } from "../rules.ts";
+import { attacksIn } from "../engine/blows.ts";
 import { dealHit } from "../engine/damage.ts";
 import { intentAction } from "../engine/forecast.ts";
 import { aboutToAttack } from "../engine/intents.ts";
-import { evalAmount, evalCondition, selectEnemies } from "../engine/interpreter.ts";
+import { touchable } from "../engine/lookup.ts";
+import { selectEnemies } from "../engine/interpreter.ts";
 import { hesitate } from "./changeIntent.ts";
-
-/** The attacks this effect would make as things stand. */
-function attacksIn(es: EncSim, effect: Effect, ctx: EffectCtx): { readonly amount: number; readonly times: number; readonly flags?: readonly string[] }[] {
-  return effect.flatMap((op) => {
-    if (op.op === "if") return attacksIn(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx);
-    if (op.op !== "attack") return [];
-    return [{ amount: evalAmount(es, op.amount, ctx), times: evalAmount(es, op.times, ctx), ...(op.flags === undefined ? {} : { flags: op.flags }) }];
-  });
-}
 
 export const turnAround: OpModule<"turnAround"> = {
   execute(op, ctx, es) {
@@ -29,7 +20,7 @@ export const turnAround: OpModule<"turnAround"> = {
     if (him === undefined || him.intent === null || !aboutToAttack(es, him)) return;
     const { def, ctx: his } = intentAction(es, { actor: "enemy", uid: him.uid }, him.intent);
     const attacks = attacksIn(es, def.effect, his);
-    const others = es.enc.enemies.filter((e) => e.uid !== him.uid).map((e) => e.uid);
+    const others = touchable(es).filter((e) => e.uid !== him.uid).map((e) => e.uid);
     for (const other of others)
       for (const a of attacks)
         for (let hit = 0; hit < a.times; hit++) dealHit(es, his.source, { unit: "enemy", uid: him.uid }, { unit: "enemy", uid: other }, a.amount, true, a.flags);

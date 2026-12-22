@@ -12,11 +12,12 @@ import { filesOf, nextFrom } from "../../src/shared/assets/next.ts";
 import { initAssets, resolveAsset, undrawn } from "../../src/shared/assets/resolve.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { ActorView, loadPose, posesOf, poseShape } from "../../src/stage/actors.ts";
-import { hasBody, loadBody } from "../../src/stage/body.ts";
+import { loadBody } from "../../src/stage/body.ts";
+import { hasBody } from "../../src/stage/made.ts";
 import { GEO, realArt } from "../stage/art-geometry.ts";
 
 // The build writes the list of bodies into the page (scripts/made-bodies.ts); here Augie has two.
-vi.mock("../../src/stage/made.ts", () => ({ MADE: ["char.augie.boot", "char.augie.idle"] }));
+vi.hoisted(() => Object.assign(globalThis, { __BODIES__: ["char.augie.boot", "char.augie.idle"] }));
 
 /** Errands that end when told to, and the order they were started in. */
 function errands() {
@@ -72,7 +73,7 @@ describe("the page's errands", () => {
 });
 
 describe("what comes next", () => {
-  const title: Here = { screen: "title", profile: NEW_CLIENT_PROFILE, prologue: null, act: 1, encounter: null, deck: [], leads: [] };
+  const title: Here = { screen: "title", profile: NEW_CLIENT_PROFILE, prologue: null, act: 1, encounter: null, deck: [], leads: [], reading: null };
   const painted = () => initAssets(noir.content, async () => ({ style: "B", source: "test", real: Object.fromEntries(CATALOG.map((r) => r.key.replaceAll("/", ".")).map((k) => [k, `${k}.webp`])), standins: {} }), async () => null);
 
   it("from the title: the opening's own place first, then whoever stands in it, then the starter's cards; the map after", async () => {
@@ -95,7 +96,25 @@ describe("what comes next", () => {
     const place = noir.content.cases[lead.target.kind === "case" ? lead.target.case : lead.target.routes[0].case]!.place.plate;
     const next = nextFrom(noir, { ...title, screen: "board", leads: [lead.id] });
     expect(next.near).toContain(place);
-    expect(next.far).toContain(place);
+    expect(next.soon).toContain(place);
+  });
+
+  // Regression (the lead, 2026-12-22): a new fight showed other people than the ones in it until their bodies had come.
+  it("on the board: whoever stands in a lead's fight before any more sounds, the lead he is reading about first", async () => {
+    await painted();
+    const [a, b] = Object.values(noir.content.leads).filter((l) => l.act === 1 && l.target.kind === "case");
+    const place = (l: typeof a) => noir.content.cases[l!.target.kind === "case" ? l!.target.case : l!.target.routes[0].case]!.place.plate;
+    const next = nextFrom(noir, { ...title, screen: "board", leads: [a!.id, b!.id], reading: b!.id });
+    expect(next.soon).toContain("bodies/char.augie.idle.bin");
+    expect(next.soon[0]).toBe(place(b));
+    const e = errands();
+    const line = new Ahead(() => false);
+    line.wantSounds(e.make("hit.0"), []);
+    line.want(e.make("map"), e.make("shop"), e.make("body.1", "body.2"));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(e.started).toEqual(["map", "body.1", "body.2"]);
+    await e.end("map", "body.1", "body.2");
+    expect(e.started.slice(3)).toEqual(["hit.0", "shop"]);
   });
 });
 

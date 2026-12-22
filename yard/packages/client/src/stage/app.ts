@@ -41,7 +41,8 @@ import type { Shown } from "./standing.ts";
 import { Foreground, inkOf, Standing, standsAt } from "./standing.ts";
 import { ahead } from "../shared/assets/ahead.ts";
 import { loadRelief } from "./relief.ts";
-import { bodyState, hasBody, isMade, loadBody } from "./body.ts";
+import { bodyState, isMade, loadBody } from "./body.ts";
+import { hasBody } from "./made.ts";
 import { keepsShape } from "./noir-cast.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import { SHADE } from "./figure-shade.ts";
@@ -75,8 +76,6 @@ const LYING_THICK = 0.07;
 const LYING_NARROW = 0.42;
 const LYING_BEHIND = 0.3;
 const INK = { color: inkOf(skin.color.ink), k: 1 };
-/** How lit the shape is that stands for a fighter until his body has come. */
-const UNLIT = 0.12;
 const RIM = inkOf(skin.stage.rim);
 const shadeOf = (id: string) => (SHADE[id] === undefined ? null : { color: inkOf(SHADE[id].color), k: SHADE[id].k });
 
@@ -262,6 +261,7 @@ export class StageApp {
       },
       // A painting art top-up 4 added, as loaded for the figure (actors.ts `posesOf` asks only for those on disk).
       painted: (who, pose) => this.views.get(who)?.hasArt(pose) === true,
+      jointed: (who, pose) => this.views.get(who)?.acts(pose) === true,
       head: (who, pose) => {
         const r = this.driver.director.rigs.get(who);
         const v = this.views.get(who);
@@ -566,10 +566,11 @@ export class StageApp {
     const row: RowFigure[] = [];
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
-      // In the 3D fight a fighter is a body and his paintings are never shown, so none is fetched; whoever only stands and
-      // waits shows one painting, and the relief that lights it once everybody stands. Regression (the owner's line, 2026-12-22): the first scene stood empty for
+      // In the 3D fight a fighter is a body, as is whoever stands by and has one, and their paintings are never shown, so none
+      // is fetched; whoever stands by without one shows his painting, and the relief that lights it once everybody stands. Regression (the owner's line, 2026-12-22): the first scene stood empty for
       // 15 seconds behind the 39 paintings and reliefs of three people, two of them never drawn.
-      const needs = !this.cinema ? "all" : r.kind === "fighter" ? "measures" : "one";
+      const solid = this.solid(r);
+      const needs = !this.cinema ? "all" : r.kind === "fighter" || solid ? "measures" : "one";
       const loads = v.load(r.id, r.role, scene.act, needs);
       for (const p of loads) void this.track(p);
       if (loads.length > 0 && needs === "one") void this.track(ahead.settled().then(() => loadRelief(paintingFile(r.id, r.role, "idle"))));
@@ -608,17 +609,15 @@ export class StageApp {
       const stance = upright === null || s.lie === 0 ? upright : { ...upright, x: upright.x - height * LYING_SHIFT * s.lie, y: upright.y - height * LYING_THICK * s.lie, sx: upright.sx * (1 - LYING_NARROW * s.lie), turn: upright.turn + s.lie * LYING_TURN };
       if (solid) v.askBodies((file, feet) => void this.track(loadBody(file, feet)), r.role);
       // Whoever fights is a 3D body, never a painting (the owner, 2026-12-12: "Just have one and just have it be the 3D one"):
-      // the one made for him (body.ts), or until he has one the cast's (noir-cast.ts). Someone who stands by or waits at a
-      // door is a body too once he has one, and is drawn as painted until then.
+      // the one made for him (body.ts), and until it has come his own outline in the dark; or, where nobody has made him
+      // one, the cast's (noir-cast.ts). Someone who stands by or waits at a door is a body too where he has one, and is
+      // drawn as painted where he has none.
       const real = stance !== null && stance.art.status === "real";
-      const painted = real && (r.kind !== "fighter" || (solid && bodyState(stance.file) === "ready"));
-      // Until his body has come he stands in the dark, a shape of the cast's.
-      const coming = solid && real && bodyState(stance.file) === "coming";
-      if (painted) {
+      if (real && (solid || r.kind !== "fighter")) {
         const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
-        stood.push({ who: r.who, depth, as: { stance, shown: { rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds === 0 ? 0 : seconds + r.seed.phase / 1000, time: t / 1000, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2) } } });
+        stood.push({ who: r.who, depth, as: { stance, shown: { rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds === 0 ? 0 : seconds + r.seed.phase / 1000, time: t / 1000, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off" } } });
         v.root.visible = v.floor.visible = false;
-      } else if (city && r.kind === "fighter" && !v.awaiting()) {
+      } else if (city && !solid && r.kind === "fighter" && !v.awaiting()) {
         const unit = 5 / scene.height;
         // Lying, he has gone over backwards about his feet, and is drawn about the middle of his place, on the floor.
         const over = s.lie * LYING_TURN;
@@ -626,7 +625,7 @@ export class StageApp {
         const up = (scene.height / 2 - s.y + height * (.5 * Math.cos(over) + LYING_THICK * s.lie)) * unit;
         const strength = Math.abs(r.lunge.at(t)) / Math.max(1,height * .45);
         const attack = level === "off" ? 0 : Math.min(1, strength + (/attack|strike|swing|punch|throw/.test(s.pose) ? .65 : 0));
-        const actor = city.place(String(r.who), r.who === "augie" ? "hero" : r.id, left, up, height * unit, seconds, attack, s.flash ? 1 : 0, 0, s.alpha, coming ? UNLIT : s.value);
+        const actor = city.place(String(r.who), r.who === "augie" ? "hero" : r.id, left, up, height * unit, seconds, attack, s.flash ? 1 : 0, 0, s.alpha, s.value);
         actor.rotation.z = -s.rotation - s.skew * .45 - over;
         actor.scale.x *= s.sx * (1 - LYING_NARROW * s.lie);
         actor.scale.y *= s.sy;
@@ -658,6 +657,8 @@ export class StageApp {
           this.standing.set(p.who, f);
         }
         f.show(p.as.stance, p.as.shown, rank, unit, scene.width / 2, scene.height / 2);
+        // The light coming up on a body that has just come is drawn frame by frame, as an idle is.
+        idleKey += `${Math.round(f.lit * 100)};`;
       }
       for (const [who, f] of this.standing) {
         if (stood.some((p) => p.who === who && "stance" in p.as)) continue;

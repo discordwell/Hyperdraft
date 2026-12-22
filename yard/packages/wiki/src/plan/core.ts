@@ -338,7 +338,7 @@ function byEnding(r: Reader, def: CaseDef): string[] {
   const w = wordsOf(r.game);
   const paid = (way: PayWay): string => {
     const { min, max } = typeof way.gold === "number" ? { min: way.gold, max: way.gold } : way.gold;
-    const things = [...(max > 0 ? [`${min === max ? min : `${min} to ${max}`} ${moneyWord(w)}`] : []), ...(way.card ? ["a page of cards"] : [])];
+    const things = [...(max > 0 ? [`${min === max ? min : `${min} to ${max}`} ${moneyWord(w)}`] : []), ...(way.relic === true ? ["a common relic"] : []), ...(way.card ? ["a page of cards"] : [])];
     const owes = way.owes === undefined ? [] : [`${core.favorDef(r.game.content, way.owes).name} owes you one`];
     return [things.length === 0 && owes.length === 0 ? "nothing" : andList(things), ...owes].filter((x) => x !== "").join(", and ");
   };

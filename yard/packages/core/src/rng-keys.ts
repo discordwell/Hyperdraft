@@ -3,7 +3,7 @@
 // so a choice never changes how an unrelated roll falls. These builders are the
 // only way to make a key, which keeps the names a closed list (lint 7).
 
-import type { Brand, CardId, CaseId, EnemyOrigin, EnemyUid } from "./ids.ts";
+import type { Brand, CardId, CaseId, EnemyOrigin, EnemyUid, LeadId } from "./ids.ts";
 import type { ActNo } from "./content.ts";
 
 export type RngKey = Brand<string, "RngKey">;
@@ -63,6 +63,10 @@ export const rngKeys = {
   gold: (enc: EncounterKey) => key(`gold/${enc}`),
   /** A day's new lead (rules 114, 149). */
   lead: (act: ActNo, day: number) => key(`lead/a${act}/${day}`),
+  /** The kind a lead comes as, which of its things in kind it promises, and the money on the desk (run/jobs.ts). */
+  job: (act: ActNo, lead: LeadId) => key(`job/a${act}/${lead}`),
+  jobInKind: (act: ActNo, lead: LeadId) => key(`job/a${act}/${lead}/kind`),
+  jobGold: (act: ActNo, lead: LeadId) => key(`job/a${act}/${lead}/gold`),
   /** Rule 121: which days the act's elite leads arrive. */
   eliteDays: (act: ActNo) => key(`eliteDays/a${act}`),
   /** The run's first choice's cards, drawn from a longer list (content `FirstChoice.draw`; ask delve A3-seeds). */
@@ -87,8 +91,10 @@ export const rngKeys = {
   coin: (enc: EncounterKey, wave: number) => key(`coin/${enc}/w${wave}`),
   /** Rule 146 for an arrival that names a cast (SummonOp.cast) and for a later wave's enemy (rule 176), by the arrival's origin. */
   arrivalCast: (enc: EncounterKey, origin: EnemyOrigin) => key(`cast/${enc}/arrival/${origin}`),
-  /** Who stands in one of an act's places, where the content lists several (run/deal.ts): "boss", "midpoint", "late", "elites". */
+  /** Who stands in one of an act's places, where the content lists several (run/deal.ts): "opens", "boss", "midpoint", "late", "elites"; or the order its callers come in, "callers". */
   deal: (act: ActNo, place: string) => key(`deal/a${act}/${place}`),
+  /** What a caller's answer gives (content `Callers`), by the caller. */
+  caller: (id: string, what: "cards" | "relics" | "favor") => key(`caller/${id}/${what}`),
   /** Rule 161: Act 1's cold-open variant when no profile chooses it. */
   coldOpen: () => key("coldOpen"),
   /** Rules 166, 167: whether the Attack card at `place` (from 0) in rule 13's draw of `turn` misses. */

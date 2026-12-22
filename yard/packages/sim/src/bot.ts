@@ -209,7 +209,7 @@ export function flat(entries: readonly LogEntry[]): GameEvent[] {
 
 export class InvariantError extends Error {}
 
-/** Every card of the deck in one zone of the fight and no card in two, but for those that sit it out (mechanic.ts `sitsOut`). */
+/** Every card of the deck in one zone of the fight and no card in two, but for those that sit it out (mechanic.ts `sitsOut`). Whoever owes you one is a card on the rack for the fight, and none of the deck (core engine/favors.ts). */
 function census(game: Game, state: GameState): string | null {
   if (state.screen.screen !== "encounter") return null;
   const { piles, pending } = state.screen.enc;
@@ -221,10 +221,12 @@ function census(game: Game, state: GameState): string | null {
     ...piles.exhausted,
     ...piles.habits,
     ...(piles.resolving === null ? [] : [piles.resolving]),
+    ...(state.screen.enc.undealt ?? []),
+    ...(state.screen.enc.taken ?? []).map((t) => t.card),
     ...(pending?.choice.choice === "scryPlace" ? pending.choice.revealed : []),
   ];
   const home = mechSitsOut(game, state.run);
-  const deck = Object.values(state.run.deck).map((c) => c.uid).filter((uid) => !home.has(uid) || placed.includes(uid));
+  const deck = Object.values(state.run.deck).filter((c) => c.lifetime !== "favor").map((c) => c.uid).filter((uid) => !home.has(uid) || placed.includes(uid));
   const a = deck.sort((x, y) => x - y).join(",");
   const b = [...placed].sort((x, y) => x - y).join(",");
   return a === b ? null : `card census: deck [${a}] zones [${b}]`;
@@ -314,7 +316,7 @@ function outOfBeat(before: GameState, events: readonly LogEntry[]): string | nul
     if ((e.e !== "placed" && e.e !== "stepFilled") || e.optional) continue;
     const s = open().find((x) => x.key === e.step && !x.filled);
     if (s === undefined) return `${e.e} on ${e.step}, which is not a step of the open beat`;
-    if (e.e === "stepFilled") s.filled = true;
+    if (e.e === "stepFilled") for (const x of beats.flat()) if (x === s || e.over?.some((k) => k === x.key) === true) x.filled = true;
   }
   return null;
 }
@@ -409,6 +411,8 @@ export type EncounterSetup = {
   readonly kit?: readonly FindDef[];
   /** Who owes the player one as it starts. */
   readonly favors?: RunState["favors"];
+  /** How many ordinary cases the run has closed with its fists. */
+  readonly byFists?: number;
   /** The act it is played in, whose Hard applies (from Act 2 a case's largest step asks one more). Absent: Act 1. */
   readonly act?: RunState["act"];
 };
@@ -457,6 +461,7 @@ export function encounterState(game: Game, setup: EncounterSetup, runSeed: numbe
   });
   if (setup.act !== undefined) run.act = setup.act;
   if (setup.favors !== undefined) run.favors = setup.favors;
+  if (setup.byFists !== undefined) run.byFists = setup.byFists;
   if (setup.kit !== undefined) run.kit = setup.kit.map((f) => ({ ...f, from: "carried" as const, elite: false }));
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const street = caseDef(game.content, setup.caseId).street ? { act: run.act, day: 2 } : null;

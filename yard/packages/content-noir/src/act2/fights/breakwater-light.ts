@@ -24,15 +24,15 @@ export const breakwaterLight: Fight = {
   kase: {
     id: BREAKWATER_LIGHT, name: "The Breakwater Light", act: 2, tier: "normal", street: false,
     mech: says("Only the man in the light can be hit, and he can't swing. The light moves one man to the right each turn. A lens on the lamp holds it.", "The light moves right each turn", { rule: { id: "beam" } }),
-    place: { plate: "bg/district/narrows", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_breakwater_light", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: NYE }, says: "Mind the light. It's bad for a man's privacy." },
     people: [],
     enemies: [slot(CREWMAN), slot(GUNMAN), slot(NYE), slot(CREWMAN)],
     waves: [],
     scene: { name: "The Breakwater", pattern: null },
     beats: inOrder(
-      step("the_boats_name", "The boat's name", [symbols(4, "lens", "book")], { at: 0.2, pose: "lens" }),
-      step("the_lamp_room_door", "The lamp room door", [symbols(5, "key", "boot")], { at: 0.32, pose: "key" }),
+      step("the_boats_name", "The boat's name", [symbols(4, "lens", "book")], { at: 0.36, pose: "lens", subject: { thing: "the boat past the wall", at: 0.77 } }),
+      step("the_lamp_room_door", "The lamp room door", [symbols(5, "key", "boot")], { at: 0.2, pose: "boot", faces: "left", subject: { thing: "the lamp room door", at: 0.1 } }),
     ),
     // Held for one turn, and open again the next (mechanics case/rooms/act2/beam.ts).
     optional: { key: stepKey("hold_the_lamp"), name: "Hold the lamp", goal: symbols(1, "lens"), reward: [], does: "the light stays where it is for a turn" },

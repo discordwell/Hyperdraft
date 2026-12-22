@@ -172,6 +172,8 @@ export type Snapshot = {
   readonly session: number;
   /** Between cases: where the player stands (§1.1). */
   readonly hub: Hub;
+  /** The lead whose card is turned up over the map: the case most likely next, whose people are fetched first. */
+  readonly reading: string | null;
   /** How many of the office's passages the player has read today (§2: a click folds each back into the notebook). */
   readonly page: number;
   /** The newest day's telling (§11.4). */
@@ -341,6 +343,7 @@ export class Store {
   private saveLoad: SaveLoad;
   private sessions = 0;
   private hub: Hub = { at: "office" };
+  private reading: string | null = null;
   private page = 0;
   private prologue: Prologue | null = null;
   private seam: Seam | null = null;
@@ -467,6 +470,7 @@ export class Store {
       seed: this.session?.seedIfOver() ?? null,
       session: this.sessions,
       hub: this.hub,
+      reading: this.reading,
       page: this.page,
       told: this.session?.told() ?? null,
       toldPlace: this.session?.toldPlace() ?? null,
@@ -519,8 +523,8 @@ export class Store {
   }
 
   /** The figures the enemies `standing` are drawn as, `except` one of them. */
-  private figuresOf(standing: readonly number[], except: number): Set<string> {
-    return new Set(standing.flatMap((u) => (u === except ? [] : (this.enemies.get(u)?.figure ?? []))));
+  private figuresOf(standing: readonly number[], except: number): readonly string[] {
+    return standing.flatMap((u) => (u === except ? [] : (this.enemies.get(u)?.figure ?? [])));
   }
 
   /**
@@ -781,6 +785,12 @@ export class Store {
   }
 
   /** Moves between the places of the city (§1.1); the rules see nothing of it. */
+  readLead(lead: string | null): void {
+    if (lead === this.reading) return;
+    this.reading = lead;
+    this.emit();
+  }
+
   goHub(h: Hub): void {
     // Rule 186: between two acts the places are behind the seam; the close goes on to the closing.
     if (this.seam !== null && (h.at === "map" || h.at === "district")) return;
@@ -1035,7 +1045,7 @@ export class Store {
     this.shownObs = r.before;
     if (r.before.screen.view === "encounter") this.lastEncounterObs = r.before.screen;
     if (r.after.screen.view === "encounter") this.lastEncounterObs = r.after.screen;
-    this.status = r.leftScript ? "You're on your own now. The rats will keep coming." : null;
+    this.status = null;
     this.announce = r.lines;
     this.lastEvents = r.replay.events;
     this.room9 = r.runEnded === "lost";
@@ -1342,6 +1352,7 @@ export class Store {
     if (this.endArmedNow() !== null) this.endArm = null;
     else if (this.inspectTarget !== null) this.inspectTarget = null;
     else if (this.drawer !== null) this.drawer = null;
+    else if (this.removal !== null) this.removal = null;
     else if (this.aiming !== null) this.aiming = null;
     else if (this.selected !== null) this.selected = null;
     else if (this.timeline.busy()) this.timeline.finish();

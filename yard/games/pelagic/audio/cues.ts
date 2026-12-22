@@ -159,6 +159,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   runEnded: "picked",
   gold: "picked",
   relic: ["keepsake"],
+  // Nothing of this game is held for a few fights only.
+  relicWorn: "silent",
   turnStarted: ["turn.start"],
   day: ["day"],
   actStarted: ["act.down"],

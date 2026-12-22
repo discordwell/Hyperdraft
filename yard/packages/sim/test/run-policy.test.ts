@@ -156,14 +156,16 @@ describe("the run policy reads what things do", () => {
   // refuses it), worth about 20, so last-train's measuring player took the Fence over every rest and every Study.
   it("prices no removal of a card the Fence cannot remove: a junk card that never leaves is worth nothing to the Fence, one that leaves is", () => {
     const fence: Action = { t: "offDuty", what: "fence" };
-    // A table under which only taking a junk card out pays: nothing is bought, and removing a card that does something costs.
+    // Nothing is bought, so the visit is worth the best card it takes out: the same with a card that never leaves beside the deck, more with one that does.
     const removing: RunPolicy = { weights: { ...PRIOR_WEIGHTS, buyCard: -1000, buyRelic: -1000, removeCard: 0, price: 0, fence: 0 }, rates: RUN_POLICY.rates };
     const deck = boardObs.run.deck;
     const plus = (card: string) => withRun(boardObs, { gold: 1000, deck: [...deck, { ...deck[0]!, card: card as never, upgraded: false }] });
     expect(noir.content.cards["hangover" as never]).toMatchObject({ type: "junk", leaves: "never" });
     expect(noir.content.cards["chalked_palm" as never]).toMatchObject({ type: "junk", leaves: "act" });
-    expect(scoreOf(noir, plus("hangover"), fence, removing)).toBe(0);
-    expect(scoreOf(noir, plus("chalked_palm"), fence, removing)).toBeGreaterThan(0);
+    const bare = scoreOf(noir, withRun(boardObs, { gold: 1000 }), fence, removing);
+    // A card more in the deck moves what every other card's symbols are worth by a hair.
+    expect(scoreOf(noir, plus("hangover"), fence, removing)).toBeCloseTo(bare, 0);
+    expect(scoreOf(noir, plus("chalked_palm"), fence, removing)).toBeGreaterThan(bare + 1);
   });
 
   // T5 r3 (late note LN395): a player's price reads decks recorded on another game, and the removal rule threw on a card
@@ -175,7 +177,7 @@ describe("the run policy reads what things do", () => {
     const plus = (card: string) => withRun(boardObs, { gold: 1000, deck: [...deck, { ...deck[0]!, card: card as never, upgraded: false }] });
     expect(noir.content.cards["no_such_card" as never]).toBeUndefined();
     expect(scoreOf(noir, plus("no_such_card"), fence, removing)).toBe(scoreOf(noir, plus("hangover"), fence, removing));
-    expect(scoreOf(noir, plus("chalked_palm"), fence, removing)).toBeGreaterThan(0);
+    expect(scoreOf(noir, plus("chalked_palm"), fence, removing)).toBeGreaterThan(scoreOf(noir, plus("no_such_card"), fence, removing));
   });
 
   // T5 r3: the dud census's drafters remove no card, but its player priced a removal into every Fence visit, so a card

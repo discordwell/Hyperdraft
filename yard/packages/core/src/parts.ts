@@ -9,8 +9,10 @@
 // intent is read at the state its actor comes to act in (rule 47), so its
 // numbers are the ones that land if you end your turn now.
 
+import { deedOpen } from "./engine/deeds.ts";
 import type { CardId, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
-import type { HowDone, StepDef, StepGrowth } from "./content.ts";
+import type { EnemySlot, HowDone, StepDef, StepGrowth } from "./content.ts";
+import { asked } from "./run/difficulty.ts";
 import { grownStep } from "./content.ts";
 import type { Amount, Effect, Op, RewardGrant, SelOf, PlaysYoursOp } from "./ops.ts";
 import type { Sym } from "./symbols.ts";
@@ -25,12 +27,14 @@ import { walkMove } from "./engine/walk.ts";
 import { waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
-import { cardDef, caseDef, enemyByUid, enemyDef, relicDef } from "./engine/lookup.ts";
-import { caseSlots, progressSteps } from "./query.ts";
+import { cardDef, enemyByUid, enemyDef, relicDef } from "./engine/lookup.ts";
+import { caseSlots, progressSteps, slotComes } from "./query.ts";
 import { TIP_GOLD, tipPays } from "./run/leads.ts";
 import { grantText } from "./ops/reward.ts";
 import { hisCards, turned } from "./ops/playsYours.ts";
 import { nextToTag } from "./ops/tag.ts";
+import { tradedHealth } from "./ops/trade.ts";
+import { caseHere } from "./run/jobs.ts";
 
 /** Enemies of one type and how many (rules 54, 55, 179). */
 export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number };
@@ -51,7 +55,9 @@ export type ByThen = { readonly status: StatusId; readonly on: "you" | "it"; rea
  */
 export type GoalView =
   | { readonly goal: "symbols"; readonly accepts: readonly Sym[]; readonly count: number }
-  | { readonly goal: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean };
+  | { readonly goal: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean }
+  /** Something done (content DeedGoal), its words and its tile's mark, whom it is about, and how often it is done of how often it must be. */
+  | { readonly goal: "deed"; readonly says: string; readonly mark: string; readonly enemy: EnemyId | null; readonly count: number; readonly done: number; /** It can be done no more: he is gone, or the round is over. */ readonly missed: boolean };
 
 /** One thing an effect does, in order (rule 68), as a glyph and a number. */
 export type PartView =
@@ -64,7 +70,7 @@ export type PartView =
   | { readonly part: "block"; readonly amount: number; readonly to: "named"; readonly enemy: EnemyId; readonly name: string }
   /** HP an enemy mends (X4c), itself or every enemy of a type (`name` is the one mended), what lands: never past its max HP. */
   /** The case closes and pays nothing. */
-  | { readonly part: "getOut" }
+  | { readonly part: "getOut"; readonly paid: boolean }
   | { readonly part: "mend"; readonly amount: number; readonly who: "self" | EnemyId; readonly name: string }
   /** A status and its stacks (rule 78), on you, on the actor itself, or on enemies. */
   | { readonly part: "status"; readonly status: StatusId; readonly stacks: number; readonly on: "you" | "self" | "enemies" }
@@ -87,13 +93,17 @@ export type PartView =
   /** Rule 60: boxes a Scene takes off the rival's meter. */
   | { readonly part: "drain"; readonly n: number }
   /** Rules 44, 45: a step and what it becomes; nothing if that step has filled. */
-  | { readonly part: "rewrite"; readonly step: StepKey; readonly name: string; readonly goals: readonly GoalView[] }
+  | { readonly part: "rewrite"; readonly step: StepKey; readonly name: string; readonly goals: readonly GoalView[]; /** How many more it asks by this one's doing, where the step is the same and only longer (StepGrowth). */ readonly grows?: number }
   /** Energy he gives you at the start of your next turn (ops.ts NextEnergyOp). */
   | { readonly part: "energy"; readonly n: number }
   /** The relic he tags next (ops.ts TagOp), `leaves` when it is the last he needs; null with none left. */
   | { readonly part: "tag"; readonly relic: RelicId | null; readonly name: string; readonly leaves: boolean }
   /** Every tag comes off your relics. */
   | { readonly part: "untag" }
+  /** You and he change places (ops.ts TradeOp): the health you would have after it and who he is. */
+  | { readonly part: "trade"; readonly n: number; readonly name: string }
+  /** The cards of yours somebody holds come back to your hand (ops.ts GiveBackOp): how many he holds now. */
+  | { readonly part: "giveBack"; readonly n: number }
   /** A cuff he closes on you as the turn ends (ops.ts CuffOp): which it is, the first or the second. */
   | { readonly part: "cuff"; readonly n: number }
   /** Rule 139: an actor's action that becomes another (null: the Scene). */
@@ -259,7 +269,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       if (key === null) return null;
       const to = rewrittenTo(es, key, op.to, ctx.source.src === "enemy" ? ctx.source.enemy : null);
       if (to === null) return null;
-      return { part: "rewrite", step: key, name: to.name, goals: goalsOf(es, to) };
+      return { part: "rewrite", step: key, name: to.name, goals: goalsOf(es, to), ...("grow" in op.to ? { grows: op.to.grow } : {}) };
     }
     case "swapAction":
       return { part: "swap", actor: op.actor.actor === "scene" ? null : op.actor.enemy, from: op.from, to: op.to };
@@ -274,7 +284,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "tip":
       return { part: "tip", gold: tipPays(es.game, es.run) === null ? TIP_GOLD : null };
     case "getOut":
-      return { part: "getOut" };
+      return { part: "getOut", paid: op.paid === true };
     case "nextEnergy":
       return { part: "energy", n: Math.max(0, evalAmount(es, op.n, ctx)) };
     case "tag": {
@@ -283,6 +293,12 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     }
     case "untag":
       return { part: "untag" };
+    case "trade": {
+      const n = tradedHealth(es, op.with);
+      return n === null ? null : { part: "trade", n, name: enemyDef(es.game.content, op.with).name };
+    }
+    case "giveBack":
+      return { part: "giveBack", n: es.enc.taken?.length ?? 0 };
     case "heal":
       return { part: "heal", amount: Math.max(0, evalAmount(es, op.amount, ctx)) };
     case "mech":
@@ -299,7 +315,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
  * case being played.
  */
 export function rewrittenTo(es: EncSim, key: StepKey, to: StepDef | StepGrowth, actor: EnemyUid | null): StepDef | null {
-  if ("goals" in to) return to;
+  if ("goals" in to) return asked(to, es.run.difficulty);
   const current = progressSteps(es.enc.progress).find((s) => s.key === key);
   if (current === undefined) return null;
   const e = actor === null ? undefined : enemyByUid(es, actor);
@@ -323,7 +339,7 @@ function harm(at: PartsAt, amount: Amount, times: number | Amount, target: SelOf
 /** Rules 60 to 62: the boxes an Advance fills now: only an enemy on the board that its rival names, never past the meter's size. */
 function advanced(es: EncSim, ctx: EffectCtx, n: number): number {
   const meter = es.enc.progress.meter;
-  const rival = caseDef(es.game.content, es.enc.caseId).rival;
+  const rival = caseHere(es).rival;
   if (ctx.source.src !== "enemy" || meter === null || rival === null || meter.done || n <= 0) return 0;
   const enemy = enemyByUid(es, ctx.source.enemy);
   if (enemy === null || !rival.advancedBy.includes(enemy.enemy)) return 0;
@@ -361,13 +377,14 @@ function byThen(at: PartsAt, actor: StatusStacks | null, attack: boolean): ByThe
 }
 
 /** A step's ways as data (rule 37). */
-export function goalsOf(es: EncSim, def: StepDef): GoalView[] {
+export function goalsOf(es: EncSim, def: StepDef, deeds = 0): GoalView[] {
   return def.goals.map((g): GoalView => {
     if (g.goal === "symbols") return { goal: "symbols", accepts: g.accepts, count: g.count };
+    if (g.goal === "deed") return { goal: "deed", says: g.says, mark: g.mark, enemy: "enemy" in g.deed ? g.deed.enemy : null, count: g.count, done: Math.min(g.count, deeds), missed: !deedOpen(es, g.deed) };
     const target = g.enemy;
     const cast = typeof target === "object" ? target.cast : null;
     // A cast name names its slot's enemy (rule 146).
-    const enemy = typeof target === "object" ? (caseSlots(caseDef(es.game.content, es.enc.caseId)).find((s) => s.cast?.cast === "fixed" && s.cast.name === target.cast)?.enemy ?? null) : target;
+    const enemy = typeof target === "object" ? (caseSlots(caseHere(es)).find((s) => s.cast?.cast === "fixed" && s.cast.name === target.cast)?.enemy ?? null) : target;
     const done = es.enc.defeated.some((d) => (typeof target === "object" ? d.cast === target.cast : d.enemy === target));
     if (enemy === null) throw new Error(`no enemy is shown as ${cast}`);
     return { goal: "defeat", enemy, cast, done };
@@ -377,13 +394,13 @@ export function goalsOf(es: EncSim, def: StepDef): GoalView[] {
 /** Rules 138 and 176: who the first wave still to come would bring if it came in now (a told wave, what its tell said, ruling 24). */
 function nextWave(es: EncSim): ArrivalView[] {
   const i = es.enc.waves.findIndex((w) => w.came === 0);
-  const def = caseDef(es.game.content, es.enc.caseId).waves[i];
+  const def = caseHere(es).waves[i];
   return def === undefined ? [] : waveArrivals(es, waveSlots(es, i), def.upTo, false);
 }
 
 /** Who a call with `upTo` brings in now, wave after wave until `n` stand; with the room full, who is next, 0 of them. */
 function wavesUpTo(es: EncSim, n: number): ArrivalView[] {
-  const waves = caseDef(es.game.content, es.enc.caseId).waves;
+  const waves = caseHere(es).waves;
   const coming = es.enc.waves.flatMap((w, i) => (w.came === 0 ? [waveArrivals(es, waveSlots(es, i), waves[i]!.upTo, false)] : []));
   const out: ArrivalView[] = [];
   let standing = es.enc.enemies.length;
@@ -404,12 +421,12 @@ function wavesUpTo(es: EncSim, n: number): ArrivalView[] {
  * flag leaves out brings no one, and `upTo` counts the board as it stands, or
  * an empty one when the wave comes in on a cleared room.
  */
-export function waveArrivals(es: EncSim, slots: readonly { readonly enemy: EnemyId; readonly ifFlag?: FlagId }[], upTo: number | undefined, cleared: boolean): ArrivalView[] {
+export function waveArrivals(es: EncSim, slots: readonly Pick<EnemySlot, "enemy" | "ifFlag" | "ifFists">[], upTo: number | undefined, cleared: boolean): ArrivalView[] {
   const standing = new Map<EnemyId, number>();
   if (!cleared) for (const e of es.enc.enemies) standing.set(e.enemy, (standing.get(e.enemy) ?? 0) + 1);
   const out: ArrivalView[] = [];
   for (const slot of slots) {
-    if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
+    if (!slotComes(es.run, slot)) continue;
     const now = standing.get(slot.enemy) ?? 0;
     if (upTo !== undefined && now >= upTo) continue;
     standing.set(slot.enemy, now + 1);

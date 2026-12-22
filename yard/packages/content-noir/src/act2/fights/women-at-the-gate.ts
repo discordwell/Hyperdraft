@@ -8,11 +8,10 @@ import { action, advance, cycle, fleeAll, says, setFlag, step, symbols, together
 import { PRECINCT_DICK, TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 import { WALT_HOME } from "../flags.ts";
-import { NELL } from "../people.ts";
+import { MRS_SABO_PERSON, NELL } from "../people.ts";
 
 const WOMEN_AT_THE_GATE = caseId("the_women_at_the_gate");
 const PUSHER = enemyId("ore_car_man");
-const MRS_DOLAN = personId("mrs_dolan");
 const MRS_URBAN = personId("mrs_urban");
 const STOP = stepKey("stop_the_car");
 const CRATE = stepKey("break_a_crate");
@@ -38,16 +37,17 @@ export const womenAtTheGate: Fight = {
   kase: {
     id: WOMEN_AT_THE_GATE, name: "The Women at the Gate", act: 2, tier: "normal", street: false,
     mech: says(`You can't hit a man while his wife stands there. Every ${NAME} names, one of them stops pushing.`, `${NAME} names, and one stops pushing`),
-    place: { plate: "bg/district/cut", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_women_at_the_gate", mirror: false, ways: [] },
     opening: { who: { by: "person", person: NELL }, says: "They don't answer to anything else. You have to say their names." },
-    people: [{ who: NELL, at: 0.06 }, { who: MRS_DOLAN, at: { x: 0.565, lift: 0.05 } }, { who: MRS_URBAN, at: { x: 0.71, lift: 0.05 } }],
+    people: [{ who: NELL, at: 0.06 }, { who: MRS_SABO_PERSON, at: { x: 0.565, lift: 0.05 } }, { who: MRS_URBAN, at: { x: 0.71, lift: 0.05 } }],
     enemies: [slot(PUSHER), slot(PUSHER), slot(PUSHER), slot(PRECINCT_DICK)],
-    waves: [wave([slot(TORPEDO)], 3), wave([slot(TORPEDO)], 4)],
+    // More of them than it is worth beating: what is in the crates is why you came.
+    waves: [wave([slot(TORPEDO)], 3), wave([slot(TORPEDO)], 4), wave([slot(PRECINCT_DICK)], 7), wave([slot(TORPEDO)], 9), wave([slot(PRECINCT_DICK)], 11)],
     scene: { name: "The Ore Track", pattern: null },
     beats: [
       together(
         step("call_them_by_name", "Call them by name", [symbols(6, "lips", "book")], { at: 0.32, pose: "lips", payroll: { enemy: PUSHER, each: NAME, down: NAME }, onFill: [fleeAll(PUSHER)] }),
-        step(STOP, "Stop the car", [symbols(4, "boot", "key")], { at: 0.4, pose: "force" }),
+        step(STOP, "Stop the car", [symbols(4, "boot", "key")], { at: 0.3, pose: "force", faces: "left", subject: { thing: "the ore car", at: 0.17 } }),
       ),
       together(step(CRATE, "Break a crate", [symbols(3, "key", "boot", "lens")], { at: 0.36, pose: "key" })),
     ],
@@ -56,7 +56,7 @@ export const womenAtTheGate: Fight = {
     onClose: [], followUps: [],
   },
   enemies: people,
-  people: [{ id: MRS_DOLAN, name: "Mrs. Dolan" }, { id: MRS_URBAN, name: "Mrs. Urban" }],
+  people: [{ id: MRS_URBAN, name: "Mrs. Urban" }],
   leads: [
     {
       def: { id: leadId("a2_27_the_women_at_the_gate"), act: 2, kind: "midpoint", title: "The Women at the Gate", lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: WOMEN_AT_THE_GATE }, reads: [] },

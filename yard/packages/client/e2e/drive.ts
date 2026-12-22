@@ -103,8 +103,12 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       return;
     }
     case "removeCard": {
-      await page.locator("[data-open=remove]").click();
-      await page.locator(`[data-region=remove-dialog] [data-card-uid="${action.card}"]`).click();
+      // At the Fence the deck opens in a dialog. Where a gift takes a card out, the deck is the screen and each card is
+      // its own button.
+      if (await visible(page, "[data-open=remove]")) {
+        await page.locator("[data-open=remove]").click();
+        await page.locator(`[data-region=remove-dialog] [data-card-uid="${action.card}"]`).click();
+      }
       await pressKey(page, key);
       return;
     }

@@ -3,9 +3,9 @@
 // state refers to it by id. Rule numbers are bible part 1.
 
 import type { Json, MechanicId } from "./mechanic.ts";
-import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
-import type { Condition, DeckWork, Effect, Passives, Trigger } from "./ops.ts";
-import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
+import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, JobId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
+import type { Condition, DeckWork, Effect, Passives, RewardGrant, Trigger } from "./ops.ts";
+import type { CardSymbol, NonEmpty, Sym, Symbols } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { Bps } from "./math.ts";
 
@@ -21,7 +21,8 @@ export type Difficulty = "regular" | "hard";
  * `fleeting`: the card lives only in the hand. When the turn ends, or anything would move it to a pile, it leaves the
  * run; one played or Exhausted is Exhausted. `unplayable`: it takes a place in the hand and cannot be played.
  */
-export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable";
+/** `steady`: an Attack that never misses, however drunk you are (rule 167). */
+export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable" | "steady";
 
 export type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
 export type Archetype = "bruiser" | "legwork" | "grifter" | "fixer" | "scholar" | "bridge" | "neutral" | "drink" | "starter";
@@ -39,6 +40,8 @@ export type CardFace = {
    * pitched. An empty one is a card that will not keep. Absent: it is discarded with the rest of the hand.
    */
   readonly held?: Effect;
+  /** What the face shows at its foot, where that is not the card's own `symbols` (an upgrade that gives it one more). */
+  readonly symbols?: Symbols;
 };
 
 /** A Habit also has what it does while in play (rule 5). */
@@ -169,16 +172,19 @@ export type RelicDef = {
   readonly acts?: readonly ActNo[];
   /** Where it comes from, for one that is not dealt at every stash, shop and fight its rarity is. Absent: dealt anywhere. */
   readonly place?: RelicPlace;
+  /** It is good for so many fights won, and gone after the last of them (run/worn.ts). Absent: it is kept. */
+  readonly fights?: number;
 };
 
 /**
  * The place a relic comes from (run/rewards.ts):
  * - `case`: the relic choice of these fights always has it, until the run holds it; `too`: it is dealt anywhere as well;
  * - `prize`: one of a prize stop's relics is always from those that say so;
+ * - `caller`: only an answer to somebody at the office gives it (content `Callers`), and nobody takes it off you again;
  * - `none`: nothing gives it any more, and a run that holds it keeps it.
  * A place with nothing left to give deals an ordinary relic.
  */
-export type RelicPlace = { readonly at: "case"; readonly cases: readonly CaseId[]; readonly too?: true } | { readonly at: "prize" } | { readonly at: "none" };
+export type RelicPlace = { readonly at: "case"; readonly cases: readonly CaseId[]; readonly too?: true } | { readonly at: "prize" } | { readonly at: "caller" } | { readonly at: "none" };
 
 // ---------------------------------------------------------------------------
 // Enemies and Scenes (rules 46-63, 139)
@@ -214,7 +220,9 @@ export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: N
  * The price of an action not being done: one card with this symbol (or a wild) pitched at him, which uses one of the
  * turn's spends and gives the case nothing; or this much gold, `more` dearer each time it has been paid in the fight.
  */
-export type Answer = { readonly symbol: Sym } | { readonly gold: number; readonly more: number };
+export type Answer = { /** `wild`: any card that shows a symbol. */ readonly symbol: CardSymbol; /** What giving it does, where the room's rule makes it more than a stop: a name for the slot ("Say he's dead") and its line. */ readonly does?: AnswerDoes } | { readonly gold: number; readonly more: number; /** Or the dearest card in your hand, which uses no spend; he keeps it, and it leaves the deck as the case closes. */ readonly orCard?: true };
+
+export type AnswerDoes = { readonly name: string; readonly says: string };
 
 export type PickOption = {
   readonly action: ActionId;
@@ -247,6 +255,8 @@ export type PatternDef = {
     | { readonly kind: "cycle"; readonly order: NonEmpty<ActionId> }
     | { readonly kind: "pick"; readonly options: NonEmpty<PickOption> };
   readonly swaps: readonly PatternSwap[];
+  /** Which of its actions comes is the room's rule to say (`FoeRules.move`), never this order: a page about him says so. */
+  readonly ruled?: true;
 };
 
 /** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text); `hardSays`, that on Hard, where a number in it is one Hard changes (`hardEffect`). `while: "covered"`: it stands only while somebody is in front of him (`behind`). */
@@ -276,6 +286,8 @@ export type EnemyDef = {
   readonly shares?: true;
   /** Not yours to hit: no card aims at him, and a hit or a status on every enemy passes him by. A trait of his says why. */
   readonly untouchable?: true;
+  /** Not yours to hit, and somebody else's to: his health shows on the screens. */
+  readonly healthShows?: true;
   /**
    * As each of your turns starts, and while he stands, he puts one of these in your hand, `more.n` from turn `more.from`
    * on; with `beside`, only on the turns he shows one of those moves (engine/deals.ts). A trait of his says so.
@@ -300,7 +312,8 @@ export type SceneDef = {
 // ---------------------------------------------------------------------------
 // Cases (rules 30-45, 60-62, 138-142, 183)
 
-export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number };
+/** `hardCount`: what it asks on Hard, where that is another number; a step in play holds the one that counts, as `count` (run/difficulty.ts asked). */
+export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number; readonly hardCount?: number };
 /**
  * Rule 35: an enemy of one type, or the one enemy shown under a fixed cast
  * name (rule 146), as the Water Tower's fence names the gate bull, one Yard
@@ -308,13 +321,26 @@ export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty
  */
 export type DefeatTarget = EnemyId | { readonly cast: string };
 export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget };
-export type Goal = SymbolsGoal | DefeatGoal;
+/**
+ * Something done, and no symbol pitched (docs/yard/four-dollars/fights.md, part 5): one hit of so much on him, him left
+ * standing with so little health as your turn ends, him down in that turn and no other, so many cards played in a turn,
+ * or what the room's own rule counts. The defining module sees it done (mechanics case/deeds.ts).
+ */
+export type Deed =
+  | { readonly did: "blow"; readonly enemy: EnemyId; readonly atLeast: number }
+  | { readonly did: "leaves"; readonly enemy: EnemyId; readonly atMost: number }
+  | { readonly did: "downOn"; readonly enemy: EnemyId; readonly turn: number }
+  | { readonly did: "busy"; readonly cards: number }
+  | { readonly did: "rule" };
+/** A deed as a way of a step, done `count` times. `says` is it in words ("one blow of 18 on Magnus"), `mark` what fits on the step's tile ("18+"). */
+export type DeedGoal = { readonly goal: "deed"; readonly deed: Deed; readonly count: number; readonly says: string; readonly mark: string };
+export type Goal = SymbolsGoal | DefeatGoal | DeedGoal;
 
 /**
- * Rule 37: one goal, or a Defeat way beside a symbol way, either of which
+ * Rule 37: one goal, or a Defeat way (or a deed) beside a symbol way, either of which
  * fills the step. So a step's symbol progress is one number.
  */
-export type StepGoals = readonly [Goal] | readonly [SymbolsGoal, DefeatGoal] | readonly [DefeatGoal, SymbolsGoal];
+export type StepGoals = readonly [Goal] | readonly [SymbolsGoal, DefeatGoal | DeedGoal] | readonly [DefeatGoal | DeedGoal, SymbolsGoal];
 
 // ---------------------------------------------------------------------------
 // The kit (rules 189-193): the last act's ritual pieces.
@@ -368,13 +394,13 @@ export type Payroll = { readonly enemy: EnemyId; readonly each: number; readonly
  * in each case: the step asks `grow` more symbols, and with `orDefeat` it also fills when the acting enemy is defeated
  * (under his cast name when he has one). Act 2's Bouncer (Bar the Door) and Bookkeeper (Cook the Books) and Act 3's
  * Usher (Hush): act2-staged.md section 7, "his case's step asks 1 more, once", and "becomes 'Defeat the Bookkeeper,
- * or' that step plus 1".
+ * or' that step plus 1". Below 0 it asks so many fewer (Hanratty's crank at the Tin Derby).
  */
 export type StepGrowth = { readonly grow: number; readonly orDefeat?: true };
 
 /** The step a growth makes of `def`, `actor` being the enemy whose Defeat way `orDefeat` adds (none when it has one). */
 export function grownStep(def: StepDef, g: StepGrowth, actor: DefeatTarget | null): StepDef {
-  const goals = def.goals.map((goal) => (goal.goal === "symbols" ? { ...goal, count: goal.count + g.grow } : goal));
+  const goals = def.goals.map((goal) => (goal.goal === "symbols" ? { ...goal, count: Math.max(0, goal.count + g.grow) } : goal));
   const sym = goals.find((goal): goal is SymbolsGoal => goal.goal === "symbols");
   const hasDefeat = goals.some((goal) => goal.goal === "defeat");
   const next: StepGoals = g.orDefeat === true && actor !== null && !hasDefeat && sym !== undefined ? [{ goal: "defeat", enemy: actor }, sym] : (goals as unknown as StepGoals);
@@ -521,6 +547,8 @@ export type CaseStepDef = StepDef & {
  */
 export type BeatDef = {
   readonly steps: NonEmpty<CaseStepDef>;
+  /** Any one of its steps is enough: the first to fill closes the beat, and nothing more is asked of the others. Absent: all of them. */
+  readonly any?: true;
   readonly place?: Place;
   readonly people?: readonly Person[];
   /** Said as the beat opens; play does not stop. */
@@ -568,6 +596,8 @@ export type EnemySlot = {
   readonly ownStep: StepKey | null;
   /** The enemy is there only if this flag is set when its wave comes in, the first wave as the encounter starts ("the midpoint case gains a Goon"; rule 105 shows it). */
   readonly ifFlag?: FlagId;
+  /** It is there only if the run has closed at least so many ordinary cases with its fists (RunState `byFists`). */
+  readonly ifFists?: number;
   /** It stands there from the start but sits out the enemies' first turn, as one just in does (rule 54). The first wave's only. */
   readonly late?: true;
   /** The move of its order it opens on (delve, 2026-12-22: of three alike that come in together each opens on another); absent, the first. */
@@ -618,7 +648,43 @@ export type WaveDef = {
  * from the room as it stood; the last holds always. `says` names the way on the lead, in the fight and in the wiki
  * ("Plumb standing"). A soured lead's card is left out, as everywhere (rule 118).
  */
-export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId };
+export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId; /** One common relic beside it, given as the case closes. */ readonly relic?: true;
+  /** So much gold more for each case the run has closed with its fists (`Grudges`). */
+  readonly each?: { readonly gold: number; readonly of: Grudges };
+  /** What else comes with it. */
+  readonly gives?: readonly RewardGrant[];
+  /** Its gold was in your hand as you took the lead (a kind of lead's own way, `JobDef`), and the case pays none as it closes. */
+  readonly upFront?: true };
+
+/** The ordinary cases a run has closed by beating everybody (RunState `byFists`), counted as at least and at most so many. */
+export type Grudges = { readonly atLeast: number; readonly atMost: number };
+
+/**
+ * A kind of lead: the stamp on it and its one line, and what it pays, risks and changes in place of the case's own pay
+ * (docs/yard/four-dollars/fights.md 7). Lists by act start with the first act's.
+ */
+export type JobDef = {
+  readonly id: JobId;
+  readonly name: string;
+  readonly says: string;
+  /** The ways it pays, by act, in place of the case's own. Absent: the case pays as it always does. */
+  readonly pays?: readonly (readonly PayWay[])[];
+  /** One of these beside its pay, rolled as the lead comes and printed on it. */
+  readonly inKind?: readonly RewardGrant[];
+  /** So many more of them (`Jobs.man`) in the last arrival. */
+  readonly more?: number;
+  /** For each day it has waited, so much more gold; for every `people` days, one more of them. */
+  readonly waits?: { readonly gold: number; readonly people: number };
+  /** Open so many days, whatever its lead says. */
+  readonly days?: number;
+  /** Once an act: this man, by act, stands in the act's boss fight from the start. */
+  readonly sends?: readonly EnemyId[];
+  /** The card that closes the case is made better for good. */
+  readonly closer?: true;
+};
+
+/** The kinds of lead a game deals: which kinds each case can come as, and the man one more of them is, by act. `hard`: the kind an elite's lead always is. */
+export type Jobs = { readonly kinds: Readonly<Record<JobId, JobDef>>; readonly of: Readonly<Record<CaseId, readonly JobId[]>>; readonly man: readonly EnemyId[]; readonly hard?: JobId };
 
 /**
  * A fight that gets ready while it is left alone: up to the first of `days` its people have the first of `healthBps` of
@@ -678,6 +744,10 @@ export type CaseDef = {
   readonly windows?: NonEmpty<StepKey>;
   /** So many of the coming cards lie face up on the draw pile all through the fight (engine/zones.ts turnUp). Absent: only what you scry. */
   readonly faceUp?: number;
+  /** Only this many cards of the deck are in the fight, the top of its shuffle: once they are out nothing is shuffled back, so nothing more is drawn. */
+  readonly dealt?: number;
+  /** Beating everybody closes nothing: you are still shut in. Only the steps end it. */
+  readonly shut?: true;
   /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
   readonly spare?: EnemyId;
   /** Rule 96: joins the board after the rewards. */
@@ -751,11 +821,11 @@ export type ActDef = {
    */
   readonly firstRun?: CaseId;
   /**
-   * Rule 107: the lead that brings the act's first case to its board. With it the act starts on a choice: day 1 is a
-   * board day with this lead among its three, and day 2 brings a new lead as every later day does. Absent, day 1 starts
-   * the cold open. The owner, 2026-12-06 (BRIEF 5.14): "Right now it thrusts you after each act straight into a battle".
+   * Rule 107: the leads that can bring the act's first case to its board. With them the act starts on a choice: day 1 is a
+   * board day with two of them among its three (run/deal.ts), joined: follow one and the other goes cold. Day 2 brings a
+   * new lead as every later day does. Absent, day 1 starts the cold open. The owner, 2026-12-06 (BRIEF 5.14): "Right now it thrusts you after each act straight into a battle".
    */
-  readonly opensOn?: LeadId;
+  readonly opensOn?: NonEmpty<LeadId>;
   readonly boss: BossDef;
   /** Rule 120: day 4's new lead. */
   readonly midpoint: LeadId;
@@ -799,7 +869,7 @@ export type ActDef = {
    * Who else may stand in the act's fixed places: a run is dealt one for each (run/deal.ts), and two runs in a row never
    * the same. Absent, or a place not named: the one above, every run.
    */
-  readonly others?: { readonly bosses?: readonly BossDef[]; readonly midpoints?: readonly LeadId[]; readonly lateCases?: readonly CaseId[] };
+  readonly others?: { readonly bosses?: readonly BossDef[]; readonly midpoints?: readonly LeadId[];  readonly lateCases?: readonly CaseId[]; };
   /**
    * Rule 190: pieces the act's kit starts with, from earlier acts' flags (Act 3's chalk from Act 1); each entry whose
    * conditions all hold puts its piece in as the act starts, the first of a kind only. Absent: none.
@@ -994,7 +1064,7 @@ export type Economy = {
     readonly eliteBossHp: Bps; // 11000 (rule 137)
     readonly elites: number; // 3 (rule 132)
     readonly firstEliteBy: number; // day 10 (rule 132)
-    readonly largestStepExtra: number; // +1 in acts 2 and 3 (rule 136)
+    readonly largestStepExtra: number; // in acts 2 and 3; a step can also carry its own `hardCount`
     readonly waveEarlier: number; // 1 (rule 134)
   };
 };
@@ -1413,6 +1483,75 @@ export type FavorDef = {
   readonly says: string;
 };
 
+/**
+ * What an answer to a caller costs. `relic`: the one you got last; `holds`: a card put in the deck, `n` of it; `opens`: that
+ * card taken out again; `days`: so many go by at once, each bringing what a day brings; `favor`: the one who has owed you
+ * the longest owes you nothing.
+ */
+export type CallerPrice =
+  | { readonly gold: number }
+  | { readonly maxHp: number }
+  | { readonly relic: "last" }
+  | { readonly holds: CardId; readonly n?: number }
+  | { readonly opens: CardId }
+  | { readonly hp: number }
+  | { readonly days: number }
+  | { readonly favor: "first" };
+
+/**
+ * What an answer brings, there and then. `cuts`: the oldest card you may lose and the newest are gone; `better`: all
+ * three cards come upgraded; `favors`: one of these, by the seed; `sends`: a man in this act's boss fight; `heal` "all":
+ * everything; `relic`: this one, and about what a test player takes it to be worth; `piece`: the first of these the last
+ * act's kit has none like; `leftBehind`: one of the best cards you were offered and left, better, or one of the relics;
+ * `sets`: a mark on the run whose words are the answer's `later`; `tonight`: that fight at once, and the day is still
+ * yours after it.
+ */
+export type CallerGift =
+  | { readonly gold: number }
+  | { readonly heal: number | "all" }
+  | { readonly maxHp: number }
+  | { readonly work: DeckWork; readonly n?: number }
+  | { readonly cuts: "oldAndNew" }
+  | { readonly cards: "any" | "rare"; readonly better?: true }
+  | { readonly relics: number }
+  | { readonly bossRelics: true }
+  | { readonly favors: NonEmpty<FavorId> }
+  | { readonly exhibit: FlagId }
+  | { readonly sends: EnemyId }
+  | { readonly relic: RelicId; readonly worth: number }
+  | { readonly piece: NonEmpty<FindDef> }
+  | { readonly leftBehind: "cards" | "relics" }
+  | { readonly sets: FlagId }
+  | { readonly tonight: CaseId };
+
+export type CallerWay = {
+  readonly id: string;
+  /** The answer, as its button says it. */
+  readonly label: string;
+  readonly pays?: readonly CallerPrice[];
+  readonly gets: readonly CallerGift[];
+  /** What comes of it on another day, in a sentence: the caller it brings back (`CallerDef.after`) says the same. */
+  readonly later?: string;
+};
+
+/** Somebody in the office of a morning, with a choice for you before you pick a lead (docs/yard/four-dollars/fights.md section 9; run/callers.ts). */
+export type CallerDef = {
+  readonly id: string;
+  readonly act: ActNo;
+  readonly name: string;
+  /** The portrait he is drawn by (the client's art key). */
+  readonly by: string;
+  readonly says: string;
+  /** Who has nothing to offer you does not come: no relic, not that card in the deck, or that case closed already. */
+  readonly needs?: { readonly relic: true } | { readonly card: CardId } | { readonly open: CaseId };
+  /** He comes on that day, or the first morning after it, and not on one of `Callers.days`; `answered`: only if you gave that caller that answer before. */
+  readonly on?: { readonly act: ActNo; readonly day: number; readonly answered?: { readonly caller: string; readonly way: string } };
+  readonly ways: NonEmpty<CallerWay>;
+};
+
+/** The mornings of an act somebody calls on, and everybody who may. */
+export type Callers = { readonly days: readonly number[]; readonly list: readonly CallerDef[] };
+
 export type Content = {
   readonly name: string;
   readonly economy: Economy;
@@ -1421,6 +1560,10 @@ export type Content = {
   readonly relics: Readonly<Record<RelicId, RelicDef>>;
   /** The people who can owe you one; absent in a game with none. */
   readonly favors?: Readonly<Record<FavorId, FavorDef>>;
+  /** The kinds of lead; absent in a game whose leads are all alike. */
+  readonly jobs?: Jobs;
+  /** Who calls at the office of a morning; absent in a game where nobody does. */
+  readonly callers?: Callers;
   readonly enemies: Readonly<Record<EnemyId, EnemyDef>>;
   readonly cases: Readonly<Record<CaseId, CaseDef>>;
   /** Rule 184: the people a picture may show who are never in the fight. */
