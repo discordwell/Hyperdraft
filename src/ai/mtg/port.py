@@ -1335,7 +1335,7 @@ class MTGPort:
         return []
 
     def apply(self, game: Any, a: Action) -> Result:
-        d = self.decision(game)
+        d = MTGPort.decision(self, game)  # what the rules wait for, whatever ``HandPort`` calls it to the person
         if d is None:
             return Result(False, "The game is over")
         before, cur = len(game.state.event_log), _cursor(game)

@@ -106,6 +106,44 @@ def test_nobody_is_hurt_yet_when_a_side_says_it_does_not_block():
     assert next(s for s in match.steps if s.kind == "damage").board["foe"]["life"] == 17
 
 
+class _Hitter(Passer):
+    """Attacks with everything it has."""
+
+    def decide(self, game, d, port):
+        return max(port.legal(game, d), key=lambda a: len(a.attackers)) if d.kind == "attack" else super().decide(game, d, port)
+
+
+def _attacked_with_an_answer_in_hand():
+    match = table({"board": ["Llanowar Elves", "Mountain", "Promising Vein", "Forest"], "hand": ["Shock"]},
+                  {"board": ["Badgermole Cub", "Llanowar Elves"]}, active="foe", bot=_Hitter)
+    while match.ask() != "block":
+        do(match, "Go on without")
+    return match
+
+
+def test_whatever_is_offered_beside_the_blocks_can_be_done():
+    """With an instant or an ability at hand as they attacked, every spell, ability and tap was refused (2026-12-22)."""
+    match = _attacked_with_an_answer_in_hand()
+    offered = [a for a in match.legal() if not a.disabled_reason]
+    assert {"cast", "act", "mana", "guard", "block"} <= {a.kind for a in offered}
+    for move in offered:
+        result = match.rules.hand.apply(fork(match.game), move)
+        assert result.ok, f"{move.label}: {result.reason}"
+    do(match, "Cast Shock on their Badgermole Cub")
+    assert names(match, "foe", "graveyard") == ["Badgermole Cub"] and match.ask() == "block"
+
+
+def test_blocks_declared_with_an_answer_in_hand_are_made():
+    """They were dropped, and everything came through."""
+    match = _attacked_with_an_answer_in_hand()
+    do(match, "Llanowar Elves blocks Badgermole Cub")
+    do(match, "Declare the blocks")
+    while match.board()["active"] == "foe":
+        do(match, "Go on without")
+    assert match.board()["you"]["life"] == 19, "only the Elves got through"
+    assert names(match, "you", "graveyard") == ["Llanowar Elves"]
+
+
 # ---------------------------------------------------------------------------
 # Cards that do what they print
 # ---------------------------------------------------------------------------
