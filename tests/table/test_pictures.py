@@ -1,4 +1,7 @@
 """Pictures are served small, and only pictures: an address cannot climb out of their folders."""
+import json
+import urllib.error
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -31,7 +34,25 @@ def test_a_painting_comes_at_the_width_asked(client):
     assert Image.open(BytesIO(answer.content)).width == 320
 
 
-@pytest.mark.parametrize("path", ["card/depths/pointer.png", "card/depths/none.png", "card/..%2f..%2fsecret.png",
+def test_magics_pictures_are_fetched_once_and_a_missing_one_is_not_asked_for_again(client, monkeypatch):
+    asked = []
+
+    def scryfall(address: str) -> bytes:
+        asked.append(address)
+        if "/cards/named" in address and "Nobody" not in address:
+            return json.dumps({"image_uris": {"art_crop": "https://pictures/shock"}}).encode()
+        if address == "https://pictures/shock":
+            return (pictures.ROOT / "secret.png").read_bytes()
+        raise urllib.error.URLError("not found")
+
+    monkeypatch.setattr(pictures.scryfall, "_get", scryfall)
+    for _ in range(2):
+        assert client.get("/api/pic/mtg/art/Shock").headers["content-type"] == "image/webp"
+        assert client.get("/api/pic/mtg/art/Nobody").status_code == 404
+    assert len(asked) == 3, "the card, its picture, and one miss"
+
+
+@pytest.mark.parametrize("path", ["card/depths/pointer.png", "mtg/elsewhere/Shock",  "card/depths/none.png", "card/..%2f..%2fsecret.png",
                                   "card/%2fetc%2fpasswd", "elsewhere/boat.png"])
 def test_nothing_else_is_served(client, path):
     assert client.get(f"/api/pic/{path}").status_code == 404

@@ -114,6 +114,7 @@ async def _page(seated: Seated, since: int) -> dict[str, Any]:
         "game": match.setup.game,
         "level": match.setup.level,
         "decks": _decks_of(match),
+        "run": match.setup.options.get("run"),  # the draft this match belongs to
         "last": len(match.steps) - 1,
         "steps": [dataclasses.asdict(s) for s in match.steps[max(0, since + 1):]],
         "turn": None if over else ("you" if mine else "foe"),  # in a watched match nobody here is to move
@@ -211,9 +212,14 @@ async def seat(ask: Open) -> Seated:
     at = mine if mine is not None else (1 - theirs if theirs is not None else seed % 2)
     setup = Setup(ask.game, (you, foe) if at == 0 else (foe, you), None if ask.guest == "you" else at, ask.level, seed,
                   ask.options, None if ask.guest is None else at if ask.guest == "you" else 1 - at)
+    return await deal(setup)
+
+
+async def deal(setup: Setup) -> Seated:
+    """Open the match of a whole setup (a draft's match brings its own lists)."""
     match = await asyncio.to_thread(Match, uuid.uuid4().hex[:16], setup)
     _forget_idle()
-    seated = _seated[match.id] = Seated(match, None if ask.guest is None else Guest(new_code()))
+    seated = _seated[match.id] = Seated(match, None if setup.guest is None else Guest(new_code()))
     await seated.save()
     seated.drive()
     return seated
