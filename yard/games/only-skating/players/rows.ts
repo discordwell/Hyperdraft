@@ -3,6 +3,7 @@
 // - **blind** takes a card at random at every reward and goes on along any path that pays for what it is by its own lights;
 // - **habits** is the careful player with a strong person's habits whole (packages/sim/src/habits.ts `full`): nearly every hard
 //   fight and gift, cards made better at most rests, card rewards passed, and a new foe met without knowing its rule;
+//   **giftless** is that same player who walks past every gift of the dark gods;
 //   **bold** has three of them only (every gift, every hard fight, better cards at a rest above a third of her health);
 // - **careful** is the best player there is (`playerFlags("reference")`), her cards priced in the deck they join;
 // - **a kind** (`spin`, `grind`, `hands`, `flip`, `ride`, `groove`; content/deck-kinds.ts) is the careful player held to that
@@ -25,6 +26,7 @@ import { makeBot, parseFlags, publicModel, seedsOf } from "../../../packages/sim
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, STARTER } from "../content/keys.ts";
+import { debtRunOf } from "../mechanics/state.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { playerFlags } from "./forks.ts";
 
@@ -33,7 +35,7 @@ export const QUICK = ["--beam", "6", "--distinct", "1", "--samples", "1", "--max
 /** The cards of her kind a forced player takes before she may pass one. */
 export const KIND_FIRST = 6;
 
-export const ROWS = ["blind", "habits", "bold", "careful", ...DECK_KINDS.map((k) => k.id)] as const;
+export const ROWS = ["blind", "habits", "giftless", "bold", "careful", ...DECK_KINDS.map((k) => k.id)] as const;
 
 /** One run: how it ended, and every fight of it with the health going in and coming out. */
 export type Run = {
@@ -48,6 +50,10 @@ export type Run = {
   readonly began: readonly (readonly [act: number, deck: readonly string[], parts: readonly string[]])[];
   readonly gold: number;
   readonly secs: number;
+  readonly maxHp?: number;
+  /** The dark gods' offers she met, and each gift she took: the act she took it in, and the act its debt was paid in. */
+  readonly offers?: number;
+  readonly gifts?: readonly (readonly [id: string, took: number, paid: number | null])[];
 };
 
 const kindCards = new Map(DECK_KINDS.map((k) => [k.id, new Set<string>(k.cards)]));
@@ -83,7 +89,7 @@ class KindBot implements Bot {
 }
 
 function specOf(row: string): BotSpec {
-  const extra = row === "blind" ? ["--draft", "random:1"] : row === "bold" ? ["--habits", "bold"] : row === "habits" ? ["--habits", "full"] : [];
+  const extra = row === "blind" ? ["--draft", "random:1"] : row === "bold" ? ["--habits", "bold"] : row === "habits" ? ["--habits", "full"] : row === "giftless" ? ["--habits", "giftless"] : [];
   return parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK, ...extra]).spec;
 }
 
@@ -103,6 +109,7 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row)):
   let won = false;
   const deckOf = (): string[] => Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => `${c.card}${c.tier > 0 ? "+" : ""}`);
   const began: [number, string[], string[]][] = [];
+  const paid = new Map<number, number>();
   for (let i = 0; i < 20_000; i++) {
     const s = state.screen;
     if (s.screen === "encounter" && open === null) open = [keyOf.get(s.enc.caseId as string) ?? (s.enc.caseId as string), state.run.hp, 0, 0];
@@ -120,13 +127,16 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row)):
       began.push([state.run.act, deckOf(), [...state.run.relics]]);
     }
     state = r.state;
+    for (const id of debtRunOf(state.run)?.letGo ?? []) if (!paid.has(id)) paid.set(id, state.run.act);
     if (open !== null && state.screen.screen !== "encounter") {
       open[2] = Math.max(0, state.run.hp);
       fights.push(open);
       open = null;
     }
   }
-  return { row, seed: runSeed, won, act: state.run.act, fights, deck: deckOf(), parts: [...state.run.relics], began, gold: state.run.gold, secs: (Date.now() - t0) / 1000 };
+  const gods = debtRunOf(state.run);
+  const gifts = (gods?.blessings ?? []).map((b): [string, number, number | null] => [b.id, b.act, paid.get(b.debt) ?? null]);
+  return { row, seed: runSeed, won, act: state.run.act, fights, deck: deckOf(), parts: [...state.run.relics], began, gold: state.run.gold, secs: (Date.now() - t0) / 1000, maxHp: state.run.maxHp, offers: (gods?.offers ?? []).filter((o) => o.shown > 0).length, gifts };
 }
 
 // ---- the page ----------------------------------------------------------------------------------------------------------
@@ -162,6 +172,11 @@ export function pageOf(runs: readonly Run[]): string {
       `         ends: ${ends.join(", ")}`,
       `         won decks: ${top(rs.filter((r) => r.won).map((r) => kindOfDeck(r.deck)[0]), 5) || "none"}; all decks: ${top(rs.map((r) => kindOfDeck(r.deck)[0]), 5)}, ${Math.round(100 * mean(rs.map((r) => kindOfDeck(r.deck)[1])))}% of what she took; ${mean(rs.map((r) => r.deck.length)).toFixed(1)} cards, ${mean(rs.map((r) => r.parts.length)).toFixed(1)} parts, ${mean(rs.map((r) => r.gold)).toFixed(0)} coin left, ${mean(rs.map((r) => r.secs)).toFixed(0)} s a run`,
     );
+    const met = rs.filter((r) => r.gifts !== undefined);
+    if (met.some((r) => r.gifts!.length > 0)) {
+      const all = met.flatMap((r) => r.gifts!);
+      lines.push(`         gifts: ${mean(met.map((r) => r.gifts!.length)).toFixed(1)} a run at ${mean(met.map((r) => r.offers!)).toFixed(1)} offers, ${all.filter((g) => g[2] !== null).length} of ${all.length} paid; most health at the end ${mean(met.map((r) => r.maxHp!)).toFixed(0)}`);
+    }
   }
   return lines.join("\n");
 }
