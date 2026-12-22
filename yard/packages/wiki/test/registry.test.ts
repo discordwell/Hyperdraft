@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { Game } from "@yard/core";
+import type { EnemyDef, Game } from "@yard/core";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { statusTerms, termsOf } from "../src/game-terms.ts";
 import { termsShapeFaults } from "../src/load-terms.ts";
@@ -125,11 +125,11 @@ describe("finding a game's terms", () => {
   });
 
   it("names a foe's move of two words or more, once, and no move of one word, which may be a term", () => {
-    const [id, dummy] = Object.entries(scaffold.content.enemies)[0]!;
+    const dummy = Object.values(scaffold.content.enemies)[0]!;
     const card = Object.values(scaffold.content.cards)[0]!.name;
-    const move = (name: string) => ({ ...dummy.pattern.actions[0]!, name });
-    const foe = { ...dummy, pattern: { ...dummy.pattern, actions: ["Swing at the Cab", "Batter", "Swing at the Cab", card].map(move) } };
-    expect(moveNames({ content: { ...scaffold.content, enemies: { [id]: foe } } })).toEqual(["Swing at the Cab"]);
+    const move = (name: string) => ({ ...dummy.pattern.actions[0], name });
+    const foe: EnemyDef = { ...dummy, pattern: { ...dummy.pattern, actions: [move("Swing at the Cab"), move("Batter"), move("Swing at the Cab"), move(card)] } };
+    expect(moveNames({ content: { ...scaffold.content, enemies: { [foe.id]: foe } } })).toEqual(["Swing at the Cab"]);
   });
 
   it("refuses two terms of one id and an id that is no page's address", () => {

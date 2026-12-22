@@ -12,7 +12,7 @@ import * as clientScreens from "../../packages/client/src/shared/layout/screens.
 import { FORMS, smallestFor } from "../../packages/shell/src/layout/screens.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 import { loadAudio } from "../../tools/audio/report.ts";
-import { bedsLacking } from "../../tools/audio/tracks.ts";
+import { bedsLacking } from "../../tools/audio/site-beds.ts";
 
 describe("shelf-build", () => {
   // Regression (shell-mend, 2026-12-20; Her Mark's third touch player): the first game's own client's entry said the
