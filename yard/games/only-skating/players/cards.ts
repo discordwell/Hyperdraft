@@ -2,10 +2,11 @@
 // is met often, and for each card how often she was shown it, took it and played it, and how often its own effect did
 // something (the line's `fired` naming the card). A card that is played and never seen at work is not done.
 //
-//   nice -n 12 node games/only-skating/players/cards.ts --hard --runs 25 --from 0 [--deal 3] [--habits bold] [any sim flag] --out a.json
+//   nice -n 12 node games/only-skating/players/cards.ts --hard --runs 25 --from 0 [--deal 3] [--habits bold] [--acts 3] [any sim flag] --out a.json
 //   node games/only-skating/players/cards.ts --read a.json b.json ...
 //
-// `--deal N`: each run starts with N cards of the pool, dealt by its seed. One process plays its runs one after another and
+// `--deal N`: each run starts with N cards of the pool, dealt by its seed. `--acts N`: a run stops as it comes to
+// the act after, for the Last Park takes the test player ten times as long as the rest. One process plays its runs one after another and
 // writes what it has after each.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -29,6 +30,9 @@ const start = new Set<CardKey>(STARTER);
 /** The cards a run may find, junk and the starter's aside. */
 const FOUND = CARD_KEYS.filter((k) => !start.has(k) && pack.content.cards[card(k)]?.type !== "junk");
 
+/** Thrown where a run has gone as far as it was asked to. */
+const FAR_ENOUGH = new Error("far enough");
+
 /** Cards dealt to a run by its seed, none twice in it. */
 function dealt(n: number, seed: number): CardKey[] {
   // A walk of the pool by a step that shares no factor with its size, so that each is dealt as often as the next.
@@ -37,7 +41,7 @@ function dealt(n: number, seed: number): CardKey[] {
   return Array.from({ length: n }, (_, i) => FOUND[((seed * n + i) * step) % FOUND.length]!);
 }
 
-function measure(game: Game, args: readonly string[], deal: number, out: string): void {
+function measure(game: Game, args: readonly string[], deal: number, acts: number, out: string): void {
   const flags = parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK, ...args]);
   const g = applyOverrides(game, flags.overrides);
   const bot = makeBot(g, flags.spec);
@@ -47,6 +51,7 @@ function measure(game: Game, args: readonly string[], deal: number, out: string)
     let played = new Set<string>();
     let fired = new Set<string>();
     const stats = emptyStats();
+    const began = Date.now();
     const onStep = ({ before, action, after, events }: StepSeen): void => {
       for (const c of Object.values(after.run.deck)) if (c.lifetime === "run") held.add(c.card);
       if (action.t === "play") {
@@ -70,11 +75,19 @@ function measure(game: Game, args: readonly string[], deal: number, out: string)
         played = new Set();
         fired = new Set();
       }
+      if (after.run.act > acts) throw FAR_ENOUGH;
     };
-    const row = playMeasuredRun(g, seed, bot, stats, { difficulty: flags.difficulty, cap: 20_000, tier0: "off", relics: flags.overrides.relics ?? [], cards: [...(flags.overrides.cards ?? []), ...dealt(deal, flags.from + i).map(card)], onStep });
+    let row: { readonly act: number; readonly result: string; readonly seconds: number };
+    try {
+      row = playMeasuredRun(g, seed, bot, stats, { difficulty: flags.difficulty, cap: 20_000, tier0: "off", relics: flags.overrides.relics ?? [], cards: [...(flags.overrides.cards ?? []), ...dealt(deal, flags.from + i).map(card)], onStep });
+    } catch (e) {
+      if (e !== FAR_ENOUGH) throw e;
+      row = { act: acts + 1, result: "far", seconds: (Date.now() - began) / 1000 };
+    }
     read.runs += 1;
-    read.act[row.act] = (read.act[row.act] ?? 0) + (row.result === "won" ? 0 : 1);
-    if (row.result === "won") read.won += 1;
+    const won = row.result === "won" || row.result === "far";
+    read.act[row.act] = (read.act[row.act] ?? 0) + (won ? 0 : 1);
+    if (won) read.won += 1;
     read.seconds += row.seconds;
     for (const [id, m] of Object.entries(read.cards)) {
       const s = stats.cards[id];
@@ -82,7 +95,7 @@ function measure(game: Game, args: readonly string[], deal: number, out: string)
       m.took += (s?.picked ?? 0) + (s?.bought ?? 0);
       if (!held.has(id)) continue;
       m.runs += 1;
-      if (row.result === "won") m.won += 1;
+      if (won) m.won += 1;
     }
     writeFileSync(out, JSON.stringify(read));
     process.stderr.write(`${i + 1}: ${row.result}, act ${row.act}, ${row.seconds.toFixed(0)} s\n`);
@@ -94,7 +107,7 @@ function table(files: readonly string[]): void {
   const sum = (f: (r: Read) => number): number => all.reduce((n, r) => n + f(r), 0);
   const pct = (a: number, b: number): string => `${b === 0 ? 0 : Math.round((100 * a) / b)}%`;
   const runs = sum((r) => r.runs);
-  console.log(`${runs} runs, ${sum((r) => r.won)} won; the rest ended in act ${[1, 2, 3, 4].map((a) => `${a}: ${sum((r) => r.act[a] ?? 0)}`).join(", ")}; ${(sum((r) => r.seconds) / runs).toFixed(0)} s a run`);
+  console.log(`${runs} runs, ${sum((r) => r.won)} won (or got as far as asked); the rest ended in act ${[1, 2, 3, 4].map((a) => `${a}: ${sum((r) => r.act[a] ?? 0)}`).join(", ")}; ${(sum((r) => r.seconds) / runs).toFixed(0)} s a run`);
   console.log("`print` in the last column: a card with no clause of its own, whose whole effect is what it prints.");
   console.log("card                  shown  took   of shown  runs   won  fights  played  a fight  seen in  times");
   for (const k of FOUND) {
@@ -109,11 +122,12 @@ function table(files: readonly string[]): void {
 const args = process.argv.slice(2);
 if (args[0] === "--read") table(args.slice(1));
 else {
+  const OWN = new Set(["--deal", "--out", "--acts"]);
   const taken: Record<string, string> = {};
   const rest = args.filter((a, i) => {
     const of = args[i - 1];
-    if (of === "--deal" || of === "--out") taken[of] = a;
-    return a !== "--deal" && a !== "--out" && of !== "--deal" && of !== "--out";
+    if (OWN.has(of ?? "")) taken[of!] = a;
+    return !OWN.has(a) && !OWN.has(of ?? "");
   });
-  measure(pack, rest, Number(taken["--deal"] ?? 0), taken["--out"] ?? "cards.json");
+  measure(pack, rest, Number(taken["--deal"] ?? 0), Number(taken["--acts"] ?? 4), taken["--out"] ?? "cards.json");
 }
