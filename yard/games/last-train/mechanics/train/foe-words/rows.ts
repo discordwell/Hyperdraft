@@ -5,6 +5,7 @@
 // A word that names a carriage says it after a colon ("board:rear"); which carriage that is, is one reading for the
 // bracket and for what lands (cars.ts).
 
+import type { WordHit } from "../../../../../packages/core/src/index.ts";
 import type { FoeCar, FoeData, FoeView, TrainCtx, TrainEnemyEv } from "../../types.ts";
 import { notBuilt } from "../rows.ts";
 
@@ -17,10 +18,10 @@ export type Said = { readonly n: number; readonly by: number | null; readonly ca
 export type FoeWordRow = {
   /** Does it. The foes are settled after it. */
   readonly does: (ctx: TrainCtx, said: Said) => void;
-  /** Its clause in the intent, a verb first: "adds 2 Drag to your train". `lands`: in a fight, what a word with a `hit` lands for now. */
+  /** Its clause in the intent, a verb first: "adds 2 Drag to your train". `lands`: in a fight, what a word with a `hit` lands for now, the foe's Strength in it. */
   readonly says: (n: number, car: FoeCar | null, lands?: number) => string;
-  /** The damage of a word that deals Daisy one hit, on the train and the foes as they stand, before the foe's Strength: the intent shows it as a hit. Absent: it deals none. */
-  readonly hit?: (ctx: TrainCtx, said: Said) => number;
+  /** What a word whose number is a hit's lands for on Daisy, before the foe's Strength, and whether it is that one hit as the train and the foes stand (core `WordHit`). Absent: it deals none. */
+  readonly hit?: (ctx: TrainCtx, said: Said) => WordHit;
   /** The flatcar it is about now, which the screen brackets while the word is shown. Absent: it is about none. `foes`: the board. */
   readonly names?: (ctx: TrainCtx, said: Said, foes: readonly FoeView[]) => number | null;
   readonly unbuilt?: true;

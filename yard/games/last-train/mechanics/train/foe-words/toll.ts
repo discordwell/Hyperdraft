@@ -10,11 +10,11 @@ const stands = (ctx: TrainCtx, by: number | null): by is number => by !== null &
 
 /** A word that hits Daisy once for n of each thing counted, so her Block and the foe's Strength meet the whole of it. With none to count there is no hit. */
 function hitsForEach(count: (ctx: TrainCtx, by: number) => number, says: (n: number) => string): FoeWordRow {
-  const hit = (ctx: TrainCtx, { n, by }: Said): number => (stands(ctx, by) ? n * count(ctx, by) : 0);
+  const deals = (ctx: TrainCtx, { n, by }: Said): number => (stands(ctx, by) ? n * count(ctx, by) : 0);
   return {
-    hit,
+    hit: (ctx, said) => ({ n: deals(ctx, said), now: true }),
     does: (ctx, said) => {
-      const n = hit(ctx, said);
+      const n = deals(ctx, said);
       if (n > 0) ctx.port.foeHit(said.by!, n, []);
     },
     says: (n, _car, lands) => `${says(n)}${lands === undefined ? "" : ` (${lands} now)`}`,

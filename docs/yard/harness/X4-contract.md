@@ -19,7 +19,7 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
   hub?: { menu: (game, run, r) => HubOffer[]; apply: (sim, r, payload) => R };   // X4b: its acts between fights
   hooks: { turnStart?: (es, s) => void; turnEnd?: (es, s, end: { payload; heard }) => void };
   canPlay?: (es, s, card, face) => string | null;   // why the card cannot be played now
-  enemyOp?: { apply: (es, s, ev, n, by) => void; text: (ev, n) => string };   // X4b: an enemy's { op: "mech", id, ev, n }
+  enemyOp?: { apply: (es, s, ev, n, by) => void; text: (ev, n, lands?) => string; hit?: (es, s, ev, n, by) => { n, now } | null };   // X4b: an enemy's { op: "mech", id, ev, n }
   hitWords?: (game, flag) => string | null;   // T5: its words for an attack's hit word, shown with the intent
   endTurn?: { none; menu; problem; name; cards; read?; forecast?; search: { seeds; grow? } };   // the defining module's payload; T5: read, HG: forecast
   beforeBlock?: (es, s, hit: { amount, attack, flags, source }) => { pass: number; block: boolean };
@@ -128,7 +128,9 @@ no track. A cleared room is named in the game's words ("the fight is passed").
 
 - **An enemy's word to a module.** The intent operation `{ op: "mech", id, ev, n }` reaches the module `id`'s
   `enemyOp.apply` with no hit (delve's rime); its words in the intent and its part (`{ part: "mech", text }`) are
-  `enemyOp.text`'s.
+  `enemyOp.text`'s. Where the number is a hit's, `enemyOp.hit` says how much it is as the fight stands, before any
+  status; the words are given what that lands for (`lands`), and while the word is that one hit now (`now`) its part is a
+  hit's (last-train: 4 for each loaded carriage; a brake thrown for 40, a hit from the front carriage only).
 - **The chassis's verbs a module calls:** `hesitate(es, uid)` (rule 56: loses its next move) and an arrival's weight,
   `addEnemy(es, enemy, { ..., hp })`.
 - **Module data on content:** `mech?: Record<MechanicId, Json>` on a card, a case and an enemy, which the module reads
@@ -177,7 +179,8 @@ billed), empty when no turn end cleared it: so the winning Work's own noise can 
 line, read by the engine's own kill path on a copy, says who comes, and while a say would bring someone the screen does
 not say that beating those standing wins the fight (the X4c check). A module holds a room open at most `most` times in
 one fight (the engine counts it in `EncounterState.held`), and `most` is a whole number from 1 to `CLEARED_MOST` (3). A
-say that brings no one is not counted. Delve's fork `won-fight` has its second arm in it: the noise's say bringing in
+say that brings no one is not counted. A say that ends the fight itself has ended it: last-train's herd, felled with the
+last foe, can cost the player the last of her health, and that is a loss. Delve's fork `won-fight` has its second arm in it: the noise's say bringing in
 what it told and what the winning Work woke, under a switch of the noise's tuning, which delve's next stage adds.
 
 ### The rest

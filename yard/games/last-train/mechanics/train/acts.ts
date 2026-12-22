@@ -89,12 +89,14 @@ export function amount(ctx: TrainCtx, d: Doing, c: Count, cows = 0): number {
 /** Whether what a condition asks is so. */
 export const holdsTrue = (ctx: TrainCtx, d: Doing, when: Cond): boolean => tally(ctx, d, when.count) >= (when.least ?? 1);
 
-/** What the cows add to each damage and Block number of a card's Couple side: those aboard, or every one of the train where the herd is shared. */
-export function cowsOf(ctx: TrainCtx, d: Doing): number {
-  if (d.at.face !== "coupled") return 0;
-  const aboard = holdsNow(ctx, "sharedHerd") ? Object.values(ctx.s.cows).reduce((a, b) => a + b, 0) : (ctx.s.cows[String(d.at.card)] ?? 0);
+/** What the cows add to each damage and Block number of a coupled card: those aboard its carriage, or every one of the train where the herd is shared. */
+export function cowsFor(ctx: TrainCtx, card: number): number {
+  const aboard = holdsNow(ctx, "sharedHerd") ? Object.values(ctx.s.cows).reduce((a, b) => a + b, 0) : (ctx.s.cows[String(card)] ?? 0);
   return aboard === 0 ? 0 : aboard * holding(ctx, "cowsCount", 1);
 }
+
+/** The same for the side under way: a Play side counts none. */
+export const cowsOf = (ctx: TrainCtx, d: Doing): number => (d.at.face === "coupled" ? cowsFor(ctx, d.at.card) : 0);
 
 /** The place an act's names are read from: the car's that does it, none for a card played or a fitting. */
 export const fromOf = (d: Doing): From => ({ flatcar: d.at.face === "coupled" ? d.at.flatcar : null, card: d.at.face === "coupled" ? d.at.card : null, heard: d.about?.flatcar ?? null });

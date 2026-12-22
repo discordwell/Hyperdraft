@@ -33,7 +33,7 @@ import { game } from "../content/index.ts";
 import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
-import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, troubleOf } from "./shape.tsx";
+import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, isTakes, troubleOf } from "./shape.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type Mech = Extract<GameEvent, { readonly e: "mech" }>;
@@ -224,13 +224,13 @@ function wonBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
   return b.label === "victory" && burning ? [STEADY, { beat: "scenery", cue: "won", ms: WON_MS }] : [];
 }
 
-/** A foe's act: the light on it, then its blow at the cars its act takes off (loose, saved, hook, pull), else at Daisy. */
+/** A foe's act: the light on it, then its blow at the cars its act takes off (loose, saved, or by its word), else at Daisy. */
 function actBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
   const foe = actorOf(b, within, at);
   if (foe === null) return [];
   const who = FIG.foe(foe.uid as number);
   const events = flat(b);
-  const cars = events.flatMap((e) => (isTrain(e) && (e.ev === "loose" || e.ev === "saved" || e.ev === "hook" || e.ev === "pull") ? [flatcarOf(e)] : [])).filter((n): n is number => n !== null);
+  const cars = events.flatMap((e) => (isTrain(e) && (e.ev === "loose" || e.ev === "saved" || isTakes(e.ev)) ? [flatcarOf(e)] : [])).filter((n): n is number => n !== null);
   const onHero = flat(b, BLOCK.car).filter((e) => e.e === "hit" && (e as Extract<GameEvent, { e: "hit" }>).target.unit === "player").length;
   const targets = cars.length > 0 ? cars.map(FIG.car) : onHero > 0 ? [FIG.hero] : [];
   const hits = cars.length > 0 ? cars.length : onHero;
@@ -329,7 +329,10 @@ function trainBeats(e: Mech, inTurn: boolean, soaked: boolean): readonly Beat[] 
     case "loose":
     case "saved":
     case "uncouple":
-    case "pull": {
+    case "pull":
+    case "tip":
+    case "cut":
+    case "kick": {
       if (n === null) return [];
       const struck: Beat = { beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null };
       return card === undefined ? [struck] : [...(soaked ? [] : [struck]), { beat: "card", uid: card, from: ZONE.car(n), to: e.ev === "uncouple" ? ZONE.hand : ZONE.discard }];

@@ -1117,6 +1117,9 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   const log: EventLog = { enabled: true, emit: (e) => void events.push(e), open() {}, close() {}, take: () => [] };
   const sim = encSim({ game: es.game, state, log });
   sim.enc.pending = null;
+  // What a clear brings, not whether the hero lives through it: a foe whose fall costs more health than is left
+  // (last-train's herd) would leave the screen with no way to win on it.
+  sim.run.hp = sim.run.maxHp;
   // Every enemy taken off as killed, left to right, the fight settled after each: a game that keeps a foe at 0 (ask
   // T3-zero-say) still reads what a clear brings. Each kill's 'Whenever an enemy is defeated' triggers run before the
   // next falls (rule 79), so what they do is part of what the clear brings: Gold Tooth's Fill on the last kill may fill

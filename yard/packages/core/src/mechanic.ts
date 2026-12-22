@@ -64,6 +64,13 @@ export type FallenFoe = { readonly was: EnemyState; readonly behind: readonly En
 /** A foe's attack as its move says it: what each hit deals before statuses, how many hits, and the words on it. */
 export type FoeAttack = { readonly amount: number; readonly times: number; readonly flags: readonly string[] };
 
+/**
+ * What a foe's word to a module lands for where its number is a hit's (`Mechanic.enemyOp.hit`): `n`, before any status
+ * counts. `now`: it is that one hit on the player as the fight stands, and the intent shows a hit (last-train: 2 for each
+ * loaded carriage); else the intent keeps the word, its number the hit's (a brake thrown for 40 from the front carriage only).
+ */
+export type WordHit = { readonly n: number; readonly now: boolean };
+
 /** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
 export type FoeTrait = { readonly id: string; readonly name: string; readonly says: string };
 
@@ -624,14 +631,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /**
    * An enemy's operation `{ op: "mech", id, ev, n }` naming this module (X4b; ops.ts MechOp): what it does to the
    * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block").
-   * `hit`: the damage of a word that deals one hit, as the fight stands and before any status counts (last-train: 2 for
-   * each loaded carriage); null for a word that deals none. The intent shows it as a hit, and `text` is given what it
-   * lands for now (`lands`).
+   * `hit`: what a word whose number is a hit's lands for (`WordHit`), as the fight stands; null for a word that deals none.
+   * `text` is then given what that comes to with every status counted (`lands`).
    */
   readonly enemyOp?: {
     readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void;
     readonly text: (ev: string, n: number, lands?: number) => string;
-    readonly hit?: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid) => number | null;
+    readonly hit?: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid) => WordHit | null;
   };
   /** What a foe does by a rule of its own beside its moves (`FoeRules`; delve, 2026-12-22). Absent: a foe is its moves. */
   readonly foes?: FoeRules<S>;
@@ -1513,8 +1519,9 @@ export function runAfterHit(es: EncSim, hit: LandedOnYou): void {
 
 /**
  * X4c: each module's say as a cleared room would end, defining then risk (a risk module's under the L62 comparison),
- * while it has held the room open fewer than its `most` times this fight. True when someone it brought now stands: the
- * room is not cleared. A say that brings no one is not counted.
+ * while it has held the room open fewer than its `most` times this fight. True when the room does not end as cleared:
+ * someone a say brought now stands, or what it did ended the fight itself (last-train's herd, felled with the last foe,
+ * runs the player down). A say that brings no one is not counted.
  */
 export function runCleared(es: EncSim): boolean {
   const heard = hearing === null ? [] : [...hearing.heard];
@@ -1526,7 +1533,7 @@ export function runCleared(es: EncSim): boolean {
     guarded(es, m, "cleared", () => c.say(es, mechState(es, m), heard));
     if (es.enc.enemies.length > 0) es.enc.held = { ...(es.enc.held ?? {}), [m.id]: held + 1 };
   }
-  return es.enc.enemies.length > 0;
+  return es.enc.outcome !== null || es.enc.enemies.length > 0;
 }
 
 /** Ask 3: the turn's draw after each module's say. */
@@ -1742,13 +1749,13 @@ export function mechEnemyOp(es: EncSim, op: { readonly id: MechanicId; readonly 
   guarded(es, m, "enemyOp", () => take.apply(es, mechState(es, m), op.ev, n, by));
 }
 
-/** The damage of an enemy's `mech` operation that deals one hit now (`enemyOp.hit`), before any status counts; null for one that deals none. */
-export function mechEnemyOpHit(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, by: EnemyUid): number | null {
+/** What an enemy's `mech` operation whose number is a hit's lands for (`enemyOp.hit`); null for one that deals none. */
+export function mechEnemyOpHit(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, by: EnemyUid): WordHit | null {
   const { m, op: take } = enemyOpOf(es.game, op.id);
   return take.hit === undefined ? null : guarded(es, m, "enemyOp.hit", () => take.hit!(es, mechState(es, m), op.ev, n, by));
 }
 
-/** The module's words for an enemy's `mech` operation, a clause. An enemy's takes a whole number (the module words it). `lands`: what a word that deals a hit lands for now. */
+/** The module's words for an enemy's `mech` operation, a clause. An enemy's takes a whole number (the module words it). `lands`: what a word whose number is a hit's lands for now. */
 export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, lands?: number): string {
   if (typeof op.n !== "number") throw new Error(`an enemy's mech operation ${op.id}.${op.ev} takes a whole number, not an amount per a count`);
   return enemyOpOf(game, op.id).op.text(op.ev, op.n, lands);

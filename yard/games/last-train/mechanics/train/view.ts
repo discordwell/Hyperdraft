@@ -4,6 +4,7 @@ import type { Game, Json, Words } from "../../../../packages/core/src/index.ts";
 import type { Paint, TrainCtx, TrainState } from "../types.ts";
 import { at, countOf } from "../types.ts";
 import { dataOf } from "./data.ts";
+import { standsWith } from "./family/load.ts";
 import { holding, holdsNow } from "./holds.ts";
 import type { Place } from "./rows.ts";
 import { times } from "./say.ts";
@@ -102,6 +103,8 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
   const coupledOn: TrainCtx | null = ctx === null || s.laid.length === 0 ? ctx : { ...ctx, s: { ...s, cars: { ...loadedCars(ctx) } } };
   const works = ctx !== null && holdsNow(ctx, "worksBoarded");
   const alightTimes = ctx === null ? 2 : holding(ctx, "alightTimes", 2);
+  // What counts on a carriage where that is more than what is aboard it.
+  const stands = ctx === null ? {} : standsWith(ctx);
   const flatcars: FlatcarView[] = [];
   for (let f = 1; f <= s.flatcars; f++) {
     const uid = s.cars[String(f)];
@@ -118,9 +121,9 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const alight = s.alight[String(uid)];
     const aboard = s.cows[String(uid)] ?? 0;
     const sits: Sits | null = boarded && !works ? "boarder" : s.resting.includes(uid) ? "rest" : drag.has(f) ? "drag" : null;
-    const place: Place = { flatcar: f, coupled, cows: aboard, ...(alight === undefined ? {} : { alight, alightTimes }) };
+    const place: Place = { flatcar: f, coupled, cows: aboard, ...(alight === undefined ? {} : { alight, alightTimes }), ...stands[String(f)] };
     const does = c === undefined ? null : doesNow(game, ctx, uid, c, place);
-    const chip = sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0)}` : (does ?? `A dead carriage.${aflame(alight, 0)}`);
+    const chip = sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0, place.goesOut)}` : (does ?? `A dead carriage.${aflame(alight, 0, place.goesOut)}`);
     flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, alight: alight ?? null, last: s.lastRun[String(uid)] ?? 0 });
   }
   const view: TrainView = {

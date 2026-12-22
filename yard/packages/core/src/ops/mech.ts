@@ -30,12 +30,12 @@ export const mech: OpModule<"mech"> = {
   },
 };
 
-/** What an enemy's word that deals a hit lands for on the fight this text is of (Mechanic.enemyOp `hit`); absent off a fight, for no foe's word, and for one that deals none. */
+/** What an enemy's word whose number is a hit's lands for on the fight this text is of (Mechanic.enemyOp `hit`); absent off a fight, for no foe's word, and for one that deals none. */
 function landsNow(op: MechOp, tc: TextCtx): number | undefined {
   const by = tc.combat?.ctx.source;
   if (tc.combat === null || by?.src !== "enemy" || enemyByUid(tc.combat.es, by.enemy) === null) return undefined;
   const hit = mechEnemyOpHit(tc.combat.es, op, evalAmount(tc.combat.es, op.n, tc.combat.ctx), by.enemy);
-  return hit === null ? undefined : hit > 0 ? shownAttack(tc, hit) : 0;
+  return hit === null ? undefined : hit.n > 0 ? shownAttack(tc, hit.n) : 0;
 }
 
 /** Whether the module a mech operation names takes a card's operation (`cardOp`). */

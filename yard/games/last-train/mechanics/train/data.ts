@@ -104,6 +104,7 @@ function foeDataProblem(raw: Json | undefined): string | null {
   const more = Object.keys(raw).find((k) => k !== "at" && !Object.hasOwn(FOE, k));
   if (more !== undefined) return `it says ${more}, nothing a foe has`;
   if (raw["role"] === "town" && raw["town"] === undefined) return "it is the Company Town and says no model to build (town)";
+  if ((raw["role"] === "herd") !== (raw["herd"] !== undefined)) return "a herd says its part (role) and what its fall and its sparing do (herd), both";
   return null;
 }
 

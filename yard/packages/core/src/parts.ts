@@ -297,8 +297,9 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       const actor = actorStatuses(es, ctx);
       const hit = ctx.source.src === "enemy" && actor !== null ? mechEnemyOpHit(es, op, n, ctx.source.enemy) : null;
       if (hit === null) return { part: "mech", by: op.id, ev: op.ev, n, text: mechEnemyOpText(es.game, op) };
-      const lands = landing(at, foeDeals(es, ctx.source, hit), hit > 0 ? 1 : 0, actor, true);
-      return { ...lands, text: mechEnemyOpText(es.game, op, lands.perHit) };
+      const lands = landing(at, foeDeals(es, ctx.source, hit.n), hit.n > 0 ? 1 : 0, actor, true);
+      const text = mechEnemyOpText(es.game, op, lands.perHit);
+      return hit.now ? { ...lands, text } : { part: "mech", by: op.id, ev: op.ev, n: lands.perHit, text };
     }
     default:
       // A card's or a passive's operation: no intent or case effect holds one (ops.ts OPS_ALLOWED_IN).
