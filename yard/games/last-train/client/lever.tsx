@@ -411,16 +411,18 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
           {f.burns > 0 && <Burns n={f.burns} x={-71} y={phone ? -80 : -79} size={small} as={phone ? "heart" : "rows"} />}
         </>
       );
-    case "wide":
+    case "wide": {
+      // Its price stands where the notch is narrowest, between the strap and the rim: with the Cinders in it, smaller and a little higher.
+      const up = cinders > 0 ? 3 : 0;
       return (
         <>
-          <Name x={-41} y={phone ? -169 : -170} size={phone ? 20.5 : 20} w={phone ? 47 : 45}>WIDE</Name>
-          <Name x={-38.5} y={phone ? -149 : -150.5} size={phone ? 20.5 : 20} w={phone ? 50 : 48}>OPEN</Name>
-          {/* The notch is narrowest here: with the Cinders beside it, the price in a size its two rims leave room for. */}
-          <Price x={-41} y={-129} size={cinders > 0 ? 13.5 : price} energy={f.energy} cinders={cinders} />
+          <Name x={-41} y={phone ? -169 : -170 - up} size={phone ? 20.5 : 20} w={phone ? 47 : 45}>WIDE</Name>
+          <Name x={-38.5} y={phone ? -149 : -150.5 - up} size={phone ? 20.5 : 20} w={phone ? 50 : 48}>OPEN</Name>
+          <Price x={cinders > 0 ? -34.5 : -41} y={-129 - 1.5 * up} size={cinders > 0 ? 13 : price} energy={f.energy} cinders={cinders} />
           {f.burns > 0 && <Burns n={f.burns} x={-30} y={phone ? -107 : -104} size={small} as={phone ? "heart" : "rows"} />}
         </>
       );
+    }
   }
 }
 
