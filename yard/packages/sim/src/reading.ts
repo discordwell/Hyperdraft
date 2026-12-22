@@ -565,7 +565,7 @@ export function factsOf(r: Read): Facts {
   const seen = new Set(kept.flatMap((s) => s.runs.map((x) => `${s.who} ${s.quick} ${s.kit} ${x[0]}`)));
   const fresh = then(r.played).filter((p) => !seen.has(`${p.arm.who} ${p.arm.quick} ${p.row.kit} ${p.row.seed}`));
   // Of the runs of one seed by one player, those of this reading come after the page's and stand for them.
-  const since = drew ? sinceOf(bySeed(as("drawn")), replayed, quick) : sinceOf(plain, joined([...kept, ...replayed]), quick);
+  const since = drew ? sinceOf(bySeed(as("drawn")), replayed, quick, quick) : sinceOf(plain, joined([...kept, ...replayed]), quick, page === null ? quick : (page.pilot?.quick ?? false));
   const inForm = (ms: readonly Met[]): Met[] => ms.filter((m) => m.quick === quick);
   const [metNow, metThen] = drew ? [metOf(as("drawn")), metOf(then(r.played))] : [inForm(met), metJoined([...inForm(asThisKit(page?.met ?? [], page?.seeds ?? [], replayed)).filter((m) => met.some((x) => x.kit === m.kit)), ...inForm(metOf(fresh))])];
   const own = inForm(met).find((m) => m.who === "strongest") ?? inForm(met)[0];

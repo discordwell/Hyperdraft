@@ -348,6 +348,9 @@ describe("what the last change did", () => {
     const l = lines(read(now, { pilot, before: { ...THEN, commit: old.commit, known }, last: old }));
     expect(l[0]).toMatch(/^(Harder|Runs get less far) than (in )?the build before \(a1b2c3d4e, of 18 December 2026\), (likely|sure): of 36 runs played on both with the same seeds, \d+ were won only there and \d+ only here, and a run wins 11\.\d fights where it won 1[45](\.\d)?\. The strongest test player won \d of 36 where it had won 1\d\./);
     expect(l[0]).toContain("The page of that build was made with players that also played ahead between fights, which these skip, so its counts are not to be set beside these: on the same seeds the strongest test player won 17 of 38 there and 4 here.");
+    // A page that told of the same form is not said to be of another for having had more runs in that one, played to choose between them.
+    const both = { ...old, pilot, seeds: old.seeds!.map((s) => (s.quick ? s : { ...s, runs: [...s.runs, ...s.runs.map((r) => [r[0] + 1000, ...r.slice(1)] as unknown as typeof r)] })) };
+    expect(lines(read(now, { pilot, before: { ...THEN, commit: old.commit, known }, last: both }))[0]).not.toContain("The page of that build was made with");
     // With no run of the same form on both, it claims nothing and says why.
     const whole = { ...old, seeds: old.seeds!.filter((s) => !s.quick) };
     expect(lines(read(now.filter((p) => p.arm.quick), { pilot, before: { ...THEN, commit: old.commit, known: null }, last: whole }))[0]).toMatch(/^Too few runs of the build before .* were played the way this one's were to say what changed\. The page of that build was made with players that also played ahead between fights/);

@@ -96,14 +96,14 @@ function pairFacts(who: Who | null, ps: readonly Pair[]): Pairs {
   };
 }
 
-/** Two builds' runs, those of the same seed by the same player side by side. `quick`: the form this reading's players had. Null: no run has another to stand beside. */
-export function sinceOf(now: readonly BySeed[], then: readonly BySeed[], quick: boolean): Since | null {
+/** Two builds' runs, those of the same seed by the same player side by side. `quick`, `was`: the form of the players whose wins this page and that build's own tell of; either may have a few runs in the other form too. Null: no run has another to stand beside. */
+export function sinceOf(now: readonly BySeed[], then: readonly BySeed[], quick: boolean, was: boolean): Since | null {
   const same = (a: BySeed, b: BySeed): boolean => a.who === b.who && a.quick === b.quick && a.kit === b.kit;
   const all = now.flatMap((a) => then.filter((b) => same(a, b)).flatMap((b) => pairs(a, b)));
   const whos = [...groupBy(all, (p) => p.who)].map(([who, ps]) => pairFacts(who, ps));
   const main = now.filter((a) => a.quick === quick);
   const unlike = main.flatMap((a) => {
-    const [most] = then.filter((b) => b.who === a.who).sort((x, y) => y.runs.length - x.runs.length);
+    const [most] = then.filter((b) => b.who === a.who && b.quick === was).sort((x, y) => y.runs.length - x.runs.length);
     if (most === undefined || same(a, most)) return [];
     const ps = pairs(a, most);
     return ps.length === 0 ? [] : [{ ...pairFacts(a.who, ps), quick: most.quick }];
