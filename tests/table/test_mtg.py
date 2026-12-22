@@ -1,14 +1,20 @@
 """Magic at the table: what is asked of a person, what happens by itself, and cards that once did not do what they print."""
 from __future__ import annotations
 
+import itertools
+import random
+from types import SimpleNamespace
+
 import pytest
 
-from src.ai.core.fork import fork
+from src.ai.core.fork import fork, fork_for_seat
+from src.ai.mtg import advice
 from src.ai.mtg.port import PORT
 from src.engine.steady import steady
 from src.engine.types import EventType, Interceptor, InterceptorPriority, ZoneType
 from src.table.game import Setup, table_game
 from src.table.guest import Guest, Seat
+from src.table.ids import Counter, counted
 from tests.table.mtg_table import Passer, do, foe_moves, labels, names, table
 
 
@@ -596,3 +602,53 @@ def test_ward_counts_only_what_is_in_play():
         "Hexing Squelcher": "2 life", "Hired Claw": "2 life"}
     alone = table({}, {**foe, "board": ["Hired Claw"]}).board()["cards"].values()
     assert [c.get("ward") for c in alone if c["name"] == "Hired Claw"] == [None]
+
+
+def _hands_swapped(match, card: str):
+    """The match's position, and one that looks the same to the guest: ``card`` in the other hand changed for the top of that library."""
+    game, twin = match.game, fork(match.game)
+    foe, state = next(s for s in match.seats if s != match.guest), twin.state
+    hand, library = state.zones[f"hand_{foe}"].objects, state.zones[f"library_{foe}"].objects
+    n = next(i for i, o in enumerate(hand) if state.objects[o].name == card)
+    hand[n], library[0] = library[0], hand[n]
+    state.objects[hand[n]].zone, state.objects[library[0]].zone = ZoneType.HAND, ZoneType.LIBRARY
+    state.objects[library[0]].state.activated_abilities = []
+    assert match.board(game, match.guest) == match.board(twin, match.guest)
+    return game, twin, foe
+
+
+@pytest.mark.parametrize("card, land", [("Harvester of Misery", "Swamp"), ("Marang River Regent", "Island")])
+def test_what_a_card_does_from_the_other_hand_does_not_say_that_it_lies_there(card, land):
+    """In a deal of the other hand only the card that truly lay there could do what it does from a hand, and to list its moves
+    counted an id, which the next token's handle then told (2026-12-22)."""
+    match = table({"board": ["Mountain", "Grizzly Bears"]}, {"board": [land] * 4, "hand": [card, "Island"], "library": ["Island"] * 4 + [card] * 3}, guest=True)
+    *twins, foe = _hands_swapped(match, card)
+
+    def may(game, seed: int) -> list[str]:
+        world = fork_for_seat(game, match.guest, match.rules.port, random.Random(seed))
+        world.priority_system.priority_player = foe
+        return sorted(a.source_id for a in world.priority_system.get_legal_actions(foe) if (a.ability_id or "").startswith("activated"))
+    dealt = [[may(game, seed) for seed in range(20)] for game in twins]
+    assert dealt[0] == dealt[1] and any(dealt[0])
+    counters = [Counter(), Counter()]
+    for game, counter in zip(twins, counters):
+        world = fork(game)
+        world.priority_system._zone_abilities, world.priority_system.priority_player = {}, foe
+        with counted(counter):
+            world.priority_system.get_legal_actions(foe)
+    assert counters[0].n == counters[1].n
+
+
+def test_a_match_with_fecund_greenshell_goes_on_from_a_position_written_before():
+    """Its rule about ten lands held one thing more than when those matches were written down: none of them could go on
+    (2026-12-22)."""
+    match = table({"board": ["Forest"] * 3, "hand": ["Fecund Greenshell"]}, {})
+    assert '"fecund_greenshell_setup.<locals>.ten_lands",0,["obj"]' in match.written()[1]["position"].replace(", ", ",")
+
+
+def test_no_other_way_is_looked_at_once_the_time_is_over(monkeypatch):
+    """With twenty creatures a side the ways through a turn took nine seconds of the 2.4 they were given (2026-12-22)."""
+    now = itertools.count(0, 10)
+    monkeypatch.setattr(advice, "time", SimpleNamespace(monotonic=lambda: next(now)))
+    match = table({"board": ["Mountain"] * 2 + ["Hired Claw"], "hand": ["Hexing Squelcher"]}, {}, guest=True)
+    assert len(advice.ways(match.game, match.guest, "mono_red_netdeck", 1.0, 1, 7)) == 1

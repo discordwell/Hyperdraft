@@ -71,6 +71,7 @@ from typing import Any, Optional
 from src.ai.core.fork import redeal_pools
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.ai.mtg import stops
+from src.engine.abilities import enter_hand
 from src.engine.combat import AttackDeclaration, BlockDeclaration
 from src.engine.mana import ManaCost
 from src.engine.priority import ActionType, PlayerAction
@@ -1429,6 +1430,8 @@ class MTGPort:
                 for oid in state.zones[zone].objects:
                     if oid not in pinned:
                         state.objects[oid].state.face_down = zone == "exile"
+        for oid in state.zones[f"hand_{opp}"].objects:      # or only the card that truly lies there could do what it does from a hand
+            enter_hand(state.objects[oid], state)
 
     def facts(self, game: Any) -> dict[str, Any]:
         return _facts(game)
