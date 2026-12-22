@@ -109,9 +109,10 @@ type HunterSpec = {
 
 /** Each fight's hunter. Above each, what it asks of her deck. */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
-  // ---- Act 1, the Blue: the bite is on turns 4 and 5 (a hard hunt's on 6 too), one strike more than a new floor has guards
-  // for, and the frenzy waits until turn 8, a hard hunt's until 9. A new player guards more than it strikes and dies of
-  // frenzied turns; one who knows ends the hunt before them, and pays on the turns with three strikes.
+  // ---- Act 1, the Blue. The Pack Squid, the Jelly, the Lancetfish and the three hard hunts with no rule of their own: the
+  // bite is on turns 4 and 5 (a hard hunt's on 6 too), one strike more than a new floor has guards for, and the frenzy waits
+  // until turn 8, a hard hunt's until 9. A new player guards more than it strikes and dies of frenzied turns; one who knows
+  // ends the hunt before them, and pays on the turns with three strikes.
   // Bodies to stop many small strikes.
   "a1-first-stragglers": { name: "Pack Squid", health: 20, how: "reach",
     turns: [[grow(1)], [light(2), light(2)], [heavy(5)], [light(3), light(2), light(2)], [heavy(5), light(2), light(2)], [light(3), light(2)], [heavy(5), light(2)]],
