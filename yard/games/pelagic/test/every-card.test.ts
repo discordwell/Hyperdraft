@@ -12,7 +12,7 @@ import { fallEndTurn } from "../mechanics/fall/payload.ts";
 import { fallOf } from "../mechanics/state.ts";
 import { fightOf, flat, packWith, read } from "./helpers/fight.ts";
 
-const PLAYED = Number(process.env["FIGHTS"] ?? 150);
+const PLAYED = Number(process.env["FIGHTS"] ?? 200);
 const FIRST = Number(process.env["FIRST"] ?? 1);
 
 /** A small keyed generator: the same picks on every machine. */

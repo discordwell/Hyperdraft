@@ -68,6 +68,17 @@ function numbersHold(at: string, s: GameState): void {
   expect([at, idle.told.filter((t) => t.ev === "reaches").map((t) => t.n)]).toEqual([at, lands.filter((n) => n > 0)]);
 }
 
+/** Who each was before it left and joined again in this round (Beaked Whale, Argonaut), since a body that joins has a number of its own. */
+function joinedAgain(told: readonly Told[]): (id: number) => number {
+  const was = new Map<number, number>();
+  told.forEach((t, i) => {
+    const next = told[i + 1];
+    if (t.ev === "leave" && next?.ev === "join" && next.was?.key === t.was?.key) was.set(next.n, t.n);
+  });
+  const first = (id: number): number => (was.has(id) ? first(was.get(id)!) : id);
+  return first;
+}
+
 type Seen = { ends: number; blocks: number; strikes: number; same: number };
 
 /** One fight with random plays and random orders; every END TURN of it is read ahead and held against what comes. */
@@ -107,7 +118,8 @@ function playOne(seed: number, seen: Seen): void {
       const r = step(game, s, { t: "endTurn", payload }, { events: true });
       if (!r.ok) throw new Error(`${text}: refused: ${r.rejected.reason}`);
       const came = toldIn(r.events);
-      const hers = came.filter((t) => t.ev === "block" && t.cause.key === "block").map((t) => [(t.foe as { readonly e: number }).e, (t.who as { readonly f: number }).f]);
+      const same = joinedAgain(came);
+      const hers = came.filter((t) => t.ev === "block" && t.cause.key === "block").map((t) => [(t.foe as { readonly e: number }).e, same((t.who as { readonly f: number }).f)]);
       // A strike made now as one sets out has its own block, before these or after them.
       const from = Math.max(0, hers.findIndex((_, k) => JSON.stringify(hers.slice(k, k + blocks.length)) === JSON.stringify(blocks)));
       expect([text, hers.slice(from, from + blocks.length)]).toEqual([text, blocks]);
