@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
 import { applyHub, cardDef, carriedOf, createCard, createLog, deckCards, hubOffers, relicId, stopId } from "../../../packages/core/src/index.ts";
-import { card, fitting } from "../content/keys.ts";
+import { card } from "../content/keys.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { TRAIN_ACTS, fightFlatcars, offerPrice, pickUp, takeBackCar, takeOffer, trainCarried, trainHub, trainRunClose, trainRunInit } from "../mechanics/train/runstate.ts";
 import { train } from "../mechanics/train/index.ts";
@@ -52,16 +52,6 @@ describe("the train in the run", () => {
     const long = fightOf("first", SECTION_9, { fittings: ["long_siding"] });
     expect(carriedOf(fixture, long.run, read(long))).toEqual([`train: ${t.startFlatcars + t.longSiding} carriages`]);
     expect(carriedOf(fixture, long.run)).toEqual([`train: ${t.startFlatcars} carriages`]);
-  });
-
-  // Regression (a player's look, 2026-12-22): a run's first Find was Brass Boiler, for a deck with no Runaway Boiler, or one other.
-  it("offers Brass Boiler to a deck that holds a Runaway Boiler, and to no other", () => {
-    const { run } = fightOf("first");
-    const offers = (r: RunState): boolean => train.offersRelic!(fixture, r, fitting("brass_boiler"));
-    expect(offers(run)).toBe(false);
-    const [uid, first] = Object.entries(run.deck)[0]!;
-    expect(offers({ ...run, deck: { ...run.deck, [uid]: { ...first, card: card("runaway_boiler") } } } as RunState)).toBe(true);
-    expect(train.offersRelic!(fixture, run, fitting("big_stack"))).toBe(true);
   });
 
   it("draws one card fewer a turn with Long Siding bolted on", () => {

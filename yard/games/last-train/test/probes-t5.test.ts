@@ -11,8 +11,9 @@ import { measuringRung } from "../../../harness/jobs/ladder.ts";
 import * as pack from "../content/index.ts";
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
-import { CINDER, FITTING_KEYS, card, fight, foe } from "../content/keys.ts";
+import { CINDER, FITTING_KEYS, card, fight, fitting, foe } from "../content/keys.ts";
 import { CARD_KEYS } from "../content/keys.ts";
+import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import { carHit, enemyOpText } from "../mechanics/train/foes.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { cardWords, fittingWords, trainRules, trainTell } from "../mechanics/train/words.ts";
@@ -294,7 +295,9 @@ describe("finding 13: the screen says what the train has and what a foe will do"
   });
 
   it("finding 13: the Cinder's face says what it burns with Asbestos Gloves bolted on", () => {
-    expect(cardWords(game, cardDef(game.content, CINDER), 0)).toMatch(/Asbestos Gloves/);
+    const says = (held: readonly string[]) => cardWords(game, cardDef(game.content, CINDER), 0, held);
+    expect(says([])).toContain(`burns you for ${ASH_TUNING.burn}.`);
+    expect(says([fitting("asbestos_gloves")])).toContain(`burns you for ${ASH_TUNING.gloves}.`);
   });
 });
 
