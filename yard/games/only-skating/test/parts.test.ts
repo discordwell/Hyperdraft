@@ -227,12 +227,19 @@ describe("the parts at work", () => {
     expect(seen(r.events)).toContainEqual(["bolts", P.boltsTimes * points]);
   });
 
-  it("Training Wheels: she never wipes out, and a landing is multiplied by 4 at most", () => {
+  it("Training Wheels: she never wipes out, and a landing is multiplied by 4 at most, and by 5 more for each ride on the line", () => {
     let s = edit(game, at(["training_wheels"], ["kickflip"], { hp: 900 }), (es) => es.enc.enemies.forEach((e) => (e.hp = 500)));
     s = play(game, s, one(s, "kickflip")).state;
     const big = edit(game, s, (es) => void ((es.enc.mech!["line"] as unknown as LineState).bar.spin = 9));
     const deals = 500 - read(game, endTurn(game, big, `land:${firstFoe(big)}`).state).enc.enemies[0]!.hp;
     expect(deals).toBe(4 * lineIn(game, big).trickPoints);
+    const long = edit(game, s, (es) => {
+      const line = es.enc.mech!["line"] as unknown as LineState;
+      line.bar.spin = 60;
+      line.ridden = 3;
+      es.enc.enemies.forEach((e) => (e.hp = 5000));
+    });
+    expect(5000 - read(game, endTurn(game, long, `land:${firstFoe(long)}`).state).enc.enemies[0]!.hp).toBe(19 * lineIn(game, long).trickPoints);
     const hurt = edit(game, s, (es) => void (es.enc.player.block = 0));
     const rides = [endTurn(game, hurt, "ride")];
     while (rides.length < 4) rides.push(endTurn(game, rides.at(-1)!.state, "ride"));
@@ -610,6 +617,14 @@ describe("where the parts come from", () => {
         expect(head!.options, `seed ${n}`).toHaveLength(3);
         expect((head!.options as readonly RelicId[]).some(lineSuits(game, s.run)), `seed ${n}`).toBe(true);
       }
+  });
+
+  // Regression (2026-12-22): All-Nighter "suited" every deck with a card still to fix, so nine runs in ten were offered it.
+  it("a part that only throws cards away or fixes them never stands as the one that suits", () => {
+    for (const deck of [DECK, ["brace", "brace", "ollie", "ollie"]]) {
+      const { run } = fightOf(game, fight(RAIL), deck);
+      expect((["all_nighter", "dumpster_key", "wood_chipper"] as const).filter((k) => lineSuits(game, run)(part(k)))).toEqual([]);
+    }
   });
 
   it("a part that only does something beside something else is not offered without it", () => {
