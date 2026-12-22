@@ -3919,7 +3919,7 @@ def _return_to_owners_hand(oid: str, state: GameState, source_id: str) -> list[E
         return []
     if obj.zone == ZoneType.STACK:
         stack = state._game.stack
-        stack.items[:] = [item for item in stack.items if item.card_id != oid]
+        stack.items[:] = [item for item in stack.items if getattr(item, 'card_id', None) != oid]
     return [Event(type=EventType.ZONE_CHANGE,
                   payload={'object_id': oid, 'from_zone_type': obj.zone, 'to_zone_type': ZoneType.HAND,
                            'to_zone': f'hand_{obj.owner}'},
@@ -4773,7 +4773,7 @@ def mistrise_village_setup(obj: GameObject, state: GameState) -> list[Intercepto
         st.turn_data[key] = False
         spell_id = event.payload.get('spell_id')
         for item in st._game.stack.items:
-            if spell_id in (item.card_id, item.source_id):
+            if spell_id in (getattr(item, 'card_id', None), item.source_id):     # an ability that waits has no card
                 item.can_be_countered = False
         return InterceptorResult(action=InterceptorAction.REACT)
 

@@ -291,3 +291,10 @@ def test_snapshot_of_reads_keywords_value_who_may_attack_and_loyalty():
     assert by_id[wall.id].keywords == {"menace"} and not may_block(snapshot, by_id[wall.id], by_id[revenant.id])
     assert snapshot.planeswalkers == ((walker.id, d.id, 5),)
     assert dict(snapshot.life) == {a.id: 20, d.id: 20}
+
+
+def test_an_attack_on_a_planeswalker_that_has_left_strikes_nobody():
+    """A walker bounced after the attack was declared stopped the bot, and with it the match."""
+    snapshot = snap([unit("a", "A", 4, 4), unit("b", "D", 2, 2)])
+    plan = plan_blocks(snapshot, (("a", "gone"),), default_score)
+    assert dict(plan.outcome.life) == {"A": 20, "D": 20} and not plan.blocks

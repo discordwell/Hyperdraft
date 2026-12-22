@@ -1249,6 +1249,13 @@ def _still_seen(state: Any, entry: list) -> bool:
     return _place(state, entry[0]) == (entry[1], entry[2])
 
 
+def _forget_moved(game: Any) -> None:
+    """Drop from ``seen`` what is no longer where it was seen, before chance puts it back there."""
+    seen = _cursor(game)["seen"]
+    for seat, entries in seen.items():
+        seen[seat] = [e for e in entries if _still_seen(game.state, e)]
+
+
 # ---------------------------------------------------------------------------
 # The port
 # ---------------------------------------------------------------------------
@@ -1327,7 +1334,7 @@ class MTGPort:
         d = self.decision(game)
         if d is None:
             return Result(False, "The game is over")
-        before = len(game.state.event_log)
+        before, cur = len(game.state.event_log), _cursor(game)
         apply = {"main": _apply_priority, "respond": _apply_priority, "attack": _apply_attack,
                  "block": _apply_block, "choice": _apply_choice, "target": _apply_choice,
                  "mulligan": _apply_mulligan}[d.kind]
@@ -1337,6 +1344,8 @@ class MTGPort:
         if d.kind in ("main", "respond"):
             _decided(game)
         _advance(game)
+        if cur["rush"] is None:
+            _forget_moved(game)
         return Result(True, "", tuple(e.type.name for e in game.state.event_log[before:]))
 
     def view(self, game: Any, seat: str) -> View:
@@ -1367,7 +1376,8 @@ class MTGPort:
         stays where it is while it is still there (``seen``)."""
         state = fork.state
         opp = _other(fork, seat)
-        pinned = {entry[0] for entry in _cursor(fork)["seen"].get(seat, []) if _still_seen(state, entry)}
+        _forget_moved(fork)
+        pinned = {entry[0] for entry in _cursor(fork)["seen"].get(seat, [])}
         exile = state.zones["exile"]
         hidden = [oid for oid in exile.objects if state.objects[oid].owner == opp and state.objects[oid].state.face_down]
         pools = [[f"library_{seat}"], [f"hand_{opp}", f"library_{opp}"]]
@@ -1375,6 +1385,11 @@ class MTGPort:
             pinned |= set(exile.objects) - set(hidden)
             pools[1].append("exile")
         redeal_pools(fork, seat, rng, pools, frozenset(pinned))
+        if hidden:      # which side up a card lies goes with its place
+            for zone in pools[1]:
+                for oid in state.zones[zone].objects:
+                    if oid not in pinned:
+                        state.objects[oid].state.face_down = zone == "exile"
 
     def facts(self, game: Any) -> dict[str, Any]:
         return _facts(game)
