@@ -138,7 +138,7 @@ export function takeAtStop(sim: Sim, r: TrainRun, payload: string, scenes: Reado
   if (ask !== undefined) {
     if (what === "back") return offRoad(r, "ask");
     if (what === "enough") {
-      says(`${now.key}/out`);
+      says(`${now.key}/${ask.of}`, `${now.key}/out`);
       return over(r, ask.of);
     }
     const row = ASK_ROWS[ask.of];
