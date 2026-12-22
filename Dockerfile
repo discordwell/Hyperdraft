@@ -27,12 +27,13 @@ RUN npm run build
 FROM python:3.12-slim AS cores
 WORKDIR /build
 COPY scripts/compile_cores.py scripts/
-COPY src/engine/hearthstone_core.py src/engine/draft_core.py src/engine/yugioh_core.py src/engine/minecraft_core.py src/engine/finance_core.py src/engine/kindling_core.py src/engine/
+COPY src/engine/hearthstone_core.py src/engine/draft_core.py src/engine/yugioh_core.py src/engine/minecraft_core.py src/engine/finance_core.py src/engine/kindling_core.py src/engine/pokemon_core.py src/engine/
 COPY src/ai/hearthstone src/ai/hearthstone
 COPY src/ai/draft src/ai/draft
 COPY src/ai/finance src/ai/finance
 COPY src/ai/kindling src/ai/kindling
 COPY src/ai/minecraft src/ai/minecraft
+COPY src/ai/pokemon src/ai/pokemon
 COPY src/ai/yugioh src/ai/yugioh
 RUN mkdir -p /compiled && { apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
     && pip install --no-cache-dir mypy==2.5.0 setuptools && python scripts/compile_cores.py /compiled ; } \
