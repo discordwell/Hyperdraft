@@ -75,7 +75,9 @@ export const FOES_TWO = {
   shell: { name: "Coiled Shell-Beast", hp: 80, night: true, role: "regular", moves: [move("Close Up", null, guard(16)), move("Snap", "bite", hit(17)), move("Spines", "bite", hit(6, 3))] },
   crawler: { name: "Crawler", hp: 30, night: true, role: "regular", moves: [move("Bite", "bite", hit(8)), move("Skitter", "bite", hit(4, 3))], weights: [3, 2] },
   watch: { name: "Stair Watch", hp: 52, night: false, role: "regular", moves: [move("Strike", "club", hit(12)), move("Thrust", "reach", reach(7, 2)), move("Hold the Stair", null, guard(12))] },
-  serpent: { name: "Lake Serpent", hp: 180, night: true, role: "elite", moves: [move("Coil", null, guard(12), rise(3)), move("Strike", "bite", hit(24)), move("Thrash", "water", batter(10, 2)), move("Lunge", "reach", reach(13))] },
+  // 2026-12-22 (the foes' round): its health is six coils, and one card takes it no further than the end of one
+  // (course/foes/serpent.ts). Its moves keep their places, so a saved fight's intent is still one of them.
+  serpent: { name: "Lake Serpent", hp: [180, 240], night: true, role: "elite", moves: [move("Coil", null, guard(12), rise([3, 4])), move("Strike", "bite", hit([24, 38])), move("Thrash", "water", batter([10, 15], 2)), move("Lunge", "reach", reach([14, 22]))], order: [1, 2, 0, 3] },
   // The Mason (boss): he calls his watch, and a mason knows where a wall gives. Draft, 2026-12-18 (A4, fights.first-turn
   // and LN74): he opens by setting a stone, Guard and a raise that lands on his next blow, where he opened on two spear
   // thrusts past every wall (14 twice, reach), the first turn the T5 r9 reading found every opening hand lost to. Then

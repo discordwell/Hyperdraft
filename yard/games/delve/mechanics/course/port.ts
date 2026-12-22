@@ -3,7 +3,7 @@
 
 import type { CardUid, EncSim, EnemyUid, Json, MechAbout } from "../../../../packages/core/src/index.ts";
 import { addBlock, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFactors, removeFromHand, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
-import type { About, CourseEvent, CourseState, Dealt, WorkPort } from "../types.ts";
+import type { About, CourseEvent, CourseState, Dealt, FoeHit, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
 import { foesInWork } from "./foes/index.ts";
@@ -129,7 +129,7 @@ export function coursePort(es: EncSim): WorkPort {
       emitAbout(es, "snapped", amount, { foe });
       dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, null, { unit: "player" }, amount, true, [SNAP]);
     },
-    hit: (card, foe, dealt) => {
+    hit: (card, foe, dealt, most) => {
       // Keepsake point `hit` (Stonemason's Gloves: more for each Cairn standing), before the foe's statuses.
       const amount = dealt <= 0 ? dealt : atPoint("hit", { es, c: courseState(es), n: dealt });
       const e = enemyByUid(es, foe as EnemyUid);
@@ -139,7 +139,7 @@ export function coursePort(es: EncSim): WorkPort {
       const guard = e.block;
       const out: { amount: number; lost: number; guard: number } = { guard: 0, amount: computeHit(amount, es.enc.player.statuses, e.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)), lost: 0 };
       const deal = (): void => {
-        out.lost = dealHit(es, { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true);
+        out.lost = dealHit(es, { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true, [], most);
       };
       if (watch === null) deal();
       else watch.hitting(card, foe, deal);
@@ -196,11 +196,20 @@ export function coursePort(es: EncSim): WorkPort {
   };
 }
 
+/** A hit outside the Work, a Buttress's in the foes' turn or Get Behind the Wall's as Wren's turn starts: the foe it is for answers it as it answers the Work's (2026-12-22). */
+export function hitOutside(es: EncSim, foe: number, hit: FoeHit): void {
+  const port = coursePort(es);
+  const [amount, most] = [port.foesAsk!.lets(foe, hit), port.foesAsk!.most(foe, hit)];
+  if (amount <= 0 || most <= 0) return;
+  const dealt = port.hit(hit.card, foe, amount, most);
+  if (dealt !== null) port.foesAsk!.landed(foe, hit, dealt);
+}
+
 /** Get Behind the Wall (2026-12-22): as Wren's next turn starts, the Guard the foes left her hits the front foe (ops/row.ts `behindHits`). The foes' turn shown before Work ends with the same hits (forecast.ts `foesTurn`). */
 export function strikeFromBehind(es: EncSim, c: CourseState): void {
   for (const h of behindHits(c)) {
     const front = frontOf(es);
     if (front === null || es.enc.outcome !== null) return;
-    coursePort(es).hit(h.card, front, h.amount);
+    hitOutside(es, front, { card: h.card, block: -1, width: 1, laid: false, edge: false, amount: h.amount });
   }
 }

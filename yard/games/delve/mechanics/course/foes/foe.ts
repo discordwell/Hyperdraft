@@ -66,6 +66,8 @@ export type Foe = {
   readonly stops?: (x: FoeCtx, hit: FoeHit) => boolean;
   /** How much of a hit on it gets in: `hit.amount` for all of it, 0 to stop it. A stopped hit does nothing at all. */
   readonly lets?: (x: FoeCtx, hit: FoeHit) => number;
+  /** The most a hit on it may land for, its Guard's part and its statuses in it. What it cuts off is lost; a hit cut to 0 is stopped. Absent: no most. */
+  readonly most?: (x: FoeCtx, hit: FoeHit) => number;
   /** A hit has landed on it and it still stands; the Work's tally so far has it in. */
   readonly landed?: (x: FoeCtx, hit: FoeHit, dealt: Dealt, tally: readonly Tallied[]) => void;
   /** A laid card has fired for the last time this Work. */

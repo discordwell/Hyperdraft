@@ -12,11 +12,12 @@ import { cardName, foeName, stateOf } from "../port.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { hod } from "./hod.ts";
+import { serpent } from "./serpent.ts";
 import { bare } from "./stones.ts";
 import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
-export const FOES: { readonly [key: string]: Foe } = { eel, hod };
+export const FOES: { readonly [key: string]: Foe } = { eel, hod, serpent };
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
@@ -114,7 +115,7 @@ export function foesEnter(es: EncSim, c: CourseState): void {
 export const foesReady = (es: EncSim, c: CourseState): void => each(es, c, "readies", (hook, x) => hook(x));
 
 /** Whether any foe stops this hit, whichever foe it was for: asked of each hit in the Work, and of a hit back in the foes' turn (index.ts `afterHit`). */
-export const stopped = (es: EncSim, c: CourseState, hit: FoeHit): boolean =>
+const stopped = (es: EncSim, c: CourseState, hit: FoeHit): boolean =>
   c.foes !== undefined &&
   es.enc.enemies.some((e) => {
     const a = asked(es, c, e.uid);
@@ -187,6 +188,10 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
       if (c !== null && stopped(es, c, hit)) return 0;
       const a = on(foe);
       return a?.foe.lets === undefined ? hit.amount : a.foe.lets(a.x, hit);
+    },
+    most: (foe, hit) => {
+      const a = on(foe);
+      return a?.foe.most?.(a.x, hit) ?? Infinity;
     },
     landed: (foe, hit, dealt) => {
       if (dealt.lost > 0 || (dealt.guard ?? 0) > 0) tally.push({ foe, card: hit.card, block: hit.block, width: hit.width, health: dealt.lost, guard: dealt.guard ?? 0 });

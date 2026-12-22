@@ -226,10 +226,11 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     const hit = { card, block: opts.block ?? -1, width: slots[opts.block ?? -1]?.width ?? 1, laid: laidNow.has(card), edge: opts.edge === true, amount: lift };
     // A foe may stop a hit (2026-12-22, course/foes): a stopped hit does nothing, and nothing rides on it.
     const n = port.foesAsk?.lets(f, hit) ?? lift;
-    if (n <= 0) return null;
+    const most = port.foesAsk?.most(f, hit) ?? Infinity;
+    if (n <= 0 || most <= 0) return null;
     // A3 r1 (ops/family.ts `onHit`, `onFall`): what a falling foe held, read only while a rider of a fall stands.
     const held = c.built.some((t) => r.data(t.card).ops.some(ridesFall)) ? heldBy(f) : null;
-    const dealt = port.hit(card, f, n);
+    const dealt = port.hit(card, f, n, most);
     if (!port.foes().includes(f)) c.fallen = (c.fallen ?? 0) + 1;
     if (dealt !== null) port.foesAsk?.landed(f, hit, dealt);
     give(f, opts.block ?? -1, dealt);

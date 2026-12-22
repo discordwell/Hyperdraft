@@ -72,7 +72,6 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   crawler: { hits: 1.6, health: 1.15 },
   watch: { hits: 1.6, health: 1.15, moves: { "Hold the Stair": { rise: 2 } } },
   climber: { hits: 1.6, health: 1.15 },
-  serpent: { hits: 1.6, health: 1.2, rise: 3 },
   // His Drive breaks walls and his Sweep comes over them, so neither a row of walls nor Guard alone holds him: at 1.55
   // with a plain Sweep he ended 0 of 43 runs that met him.
   foreman: { hits: 1.6, health: 1.2, rise: 3, moves: { Sweep: { reach: true } } },
