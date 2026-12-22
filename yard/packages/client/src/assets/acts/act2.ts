@@ -98,8 +98,9 @@ export const act2Look: ActLook = {
     breakwater_torpedo: "torpedo",
     captain_nye: "flatfoot",
   },
+  painted: { axe_handle_clerk: "store_clerk", mrs_urban: "young_wife" },
   standsAs: { benny: "benny_lusk", trapped_sandhog: "sandhog" },
-  wears: { cleo: "housekeeper", ninth_ward_voters: "strikers", mrs_dolan: "housekeeper", mrs_urban: "landlady" },
+  wears: { cleo: "housekeeper", ninth_ward_voters: "strikers", mrs_urban: "landlady" },
   facesAs: { inspector: "ostrow", cleo: "housekeeper" },
   voices: [],
 };

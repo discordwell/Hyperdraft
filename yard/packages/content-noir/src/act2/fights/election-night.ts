@@ -54,7 +54,7 @@ export const electionNight: Fight = {
       "Each learns from the last",
       { rule: { id: "learns", men: [{ enemy: HALE_1889, step: FIRST_WARD }, { enemy: HALE_1909, step: THE_THIRD }, { enemy: HALE_1929, step: THE_CUT }], takesBps: 5000, more: MORE } },
     ),
-    place: { plate: "bg/case/union_hall_thursday_night", mirror: false, ways: [] },
+    place: { plate: "bg/case/election_night", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: HALE_1889 }, says: "The count is wrong, sir. It has always been wrong in my favor." },
     people: [],
     enemies: [slot(HALE_1889)],

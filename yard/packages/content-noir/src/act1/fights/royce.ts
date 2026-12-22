@@ -52,16 +52,16 @@ export const royce: BossFight = {
   case: {
     id: CASE, name: "Captain Royce", act: 1, tier: "boss", street: false,
     mech: says("Play Sign It, and he puts the stick down. What you sign stays in your deck, and it's read out at the end.", "Sign It: no swing, and a paper to keep", { rule: { id: "signed", paper: STATEMENT } }),
-    place: { plate: "bg/case/night_court", mirror: false, ways: [] },
+    place: { plate: "bg/case/captain_royce", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ROYCE }, says: "Sit down, Augie. You signed for me every Friday." },
-    people: [{ who: DOT, at: 0.9 }],
+    people: [{ who: DOT, at: { x: 0.86, lift: 0.03 } }],
     enemies: [slot(ROYCE), slot(PATROLMAN)],
     waves: [wave([slot(PATROLMAN)], LAST_WAVE_TURN.boss)],
     scene: { name: "The Fourth Precinct", pattern: null },
     beats: [
       together(
-        step("the_captains_drawer", "The captain's drawer", [symbols(3, "lens", "book")], { at: 0.3, pose: "lens", onFill: [fleeAll(PATROLMAN)] }),
-        step("the_keys_to_the_cells", "The keys to the cells", [symbols(3, "key", "boot")], { at: 0.2, pose: "key" }),
+        step("the_captains_drawer", "The captain's drawer", [symbols(3, "lens", "book")], { at: 0.4, pose: "lens", subject: { thing: "the drawer of the desk", at: 0.49 }, onFill: [fleeAll(PATROLMAN)] }),
+        step("the_keys_to_the_cells", "The keys to the cells", [symbols(3, "key", "boot")], { at: 0.28, pose: "key", subject: { thing: "the rack of keys", at: 0.37 } }),
       ),
       together(
         step("read_him_his_testimony", "Read him his testimony", [symbols(3, "book", "lips")], { at: 0.26, pose: "book", onFill: [apply("exposed", TESTIMONY, { sel: "named", enemy: ROYCE })] }),

@@ -2,16 +2,16 @@
 // on one lands on both. A strong hand is the danger here until the wrong one stands up alone, and then it is the answer.
 
 import type { Condition, EnemyDef, EnemyId, EnemySlot } from "@yard/core";
-import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
+import { caseId, enemyId, leadId, stepKey } from "@yard/core";
 import { GROWS } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
+import { MRS_SABO_PERSON } from "../../act2/people.ts";
 import { action, always, attack, cycle, defeat, fleeAll, says, step, summon, symbols, together } from "../../dsl.ts";
-import { MRS_SABO as MRS_SABO_OWES, owes } from "../../favors.ts";
+import { MRS_SABO, owes } from "../../favors.ts";
 
 const CASE = caseId("the_wrong_husband");
 const JANOS = enemyId("janos_sabo");
 const WRONG_ONE = enemyId("the_wrong_one");
-const MRS_SABO = personId("mrs_sabo");
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
@@ -31,8 +31,8 @@ export const wrongHusband: Fight = {
     mech: says("What lands on one lands on both. Drop them both, and Mrs. Sabo is a widow.", "One's hurt is both's"),
     grows: GROWS,
     place: { plate: "bg/case/rosa_hears_things", mirror: true, ways: [] },
-    opening: { who: { by: "person", person: MRS_SABO }, says: "They both take sugar. They both know my mother's name." },
-    people: [{ who: MRS_SABO, at: { x: 0.06, lift: 0.05 } }],
+    opening: { who: { by: "person", person: MRS_SABO_PERSON }, says: "They both take sugar. They both know my mother's name." },
+    people: [{ who: MRS_SABO_PERSON, at: { x: 0.06, lift: 0.05 } }],
     enemies: [slot(JANOS), slot(JANOS)],
     waves: [],
     scene: { name: "Supper at the Sabos'", pattern: null },
@@ -44,8 +44,8 @@ export const wrongHusband: Fight = {
       ),
       {
         onOpen: [summon(WRONG_ONE, 1, 1), fleeAll(JANOS)],
-        line: { who: { by: "person", person: MRS_SABO }, says: "That one. My Janos has a shadow." },
-        steps: [step("the_wrong_one_goes_down", "Defeat the wrong one", [defeat(WRONG_ONE)], { at: 0.36, pose: "boot", onFill: [owes(MRS_SABO_OWES)] })],
+        line: { who: { by: "person", person: MRS_SABO_PERSON }, says: "That one. My Janos has a shadow." },
+        steps: [step("the_wrong_one_goes_down", "Defeat the wrong one", [defeat(WRONG_ONE)], { at: 0.36, pose: "boot", onFill: [owes(MRS_SABO)] })],
       },
     ],
     optional: null, rival: null, onClose: [], followUps: [],
@@ -55,7 +55,7 @@ export const wrongHusband: Fight = {
     ],
   },
   enemies: people,
-  people: [{ id: MRS_SABO, name: "Mrs. Sabo" }],
+  people: [],
   leads: [
     {
       def: { id: leadId("a3_61_the_wrong_husband"), act: 3, kind: "pool", title: "The Wrong Husband", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
