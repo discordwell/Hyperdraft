@@ -111,7 +111,7 @@ export function emblem(card: CardDef): string {
   const slope = pick(seed, 61, 8, 53);
   const halo = card.rarity === "rare" ? mirror(shape("M-28 -12L-95 -29L-76 -11L-55 -7L-77 -5L-61 7L-48 7L-65 12L-28 21Z")) :
     card.rarity === "uncommon" ? mirror(star(-55, 0, 12, rim) + star(-75, 3, 5)) : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" stroke-linecap="round" stroke-linejoin="round">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" stroke-linecap="round" stroke-linejoin="round">
     <defs>
       <linearGradient id="silk" x2=".3" y2="1"><stop stop-color="${glint}"/><stop offset=".7" stop-color="${rim}"/><stop offset="1" stop-color="${sea}"/></linearGradient>
       <linearGradient id="sky" x2="0" y2="1"><stop stop-color="${ink}"/><stop offset=".46" stop-color="${sky}"/><stop offset=".75" stop-color="${sea}"/><stop offset="1" stop-color="${ink}"/></linearGradient>
@@ -122,4 +122,6 @@ export function emblem(card: CardDef): string {
     <g transform="translate(100 42)">${halo}<circle r="40" fill="${ink}"/>
     <circle r="37" fill="${ink}" stroke="${rim}" stroke-width="2"/>
     <g stroke="${ink}" stroke-width="3" paint-order="stroke fill">${marks[mark]}</g></g><g opacity=".6">${stroke(light, rim, 2)}</g></svg>`;
+  // Its colours are named for this card, so that two emblems can stand in one page.
+  return svg.replace(/(id="|url\(#)/g, `$1${card.id}-`);
 }

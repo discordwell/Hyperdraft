@@ -13,7 +13,7 @@ export type Light = {
 };
 
 export const lights = {
-  wick: { top: "#0a1233", sky: "#1a2f63", low: "#3a5f96", haze: "#8fb0cf", sea: "#162a57", deep: "#070d24", rim: "#b7d2f2", body: "#332a55", ink: "#0c0f28", glow: "#ffd987", hot: "#fffbe9", warm: "#f3a950", own: "#8a5a63" },
+  wick: { top: "#0a1233", sky: "#1a2f63", low: "#3a5f96", haze: "#8fb0cf", sea: "#162a57", deep: "#070d24", rim: "#b7d2f2", body: "#332a55", ink: "#0c0f28", glow: "#ffd987", hot: "#fffbe9", warm: "#f3a950", own: "#ffffff" },
   wall: { top: "#052129", sky: "#0e4b51", low: "#2f9086", haze: "#a9e4c8", sea: "#12605f", deep: "#041a20", rim: "#cdf5e2", body: "#2c5a5d", ink: "#06222a", glow: "#e4ffe9", hot: "#fbfffb", warm: "#ffd98f", own: "#7fd0b4" },
   ash: { top: "#2b2442", sky: "#5f4866", low: "#a97c8b", haze: "#e6bcae", sea: "#46334f", deep: "#1e162b", rim: "#f0dbe2", body: "#40314c", ink: "#1b1429", glow: "#ff8a63", hot: "#fff0cf", warm: "#e8463f", own: "#7d6276" },
   brine: { top: "#d65594", sky: "#8a2f74", low: "#4d1d5c", haze: "#ff9fc4", sea: "#5e2166", deep: "#1e0b36", rim: "#ffb9d5", body: "#4a1a5b", ink: "#170826", glow: "#ff7fb0", hot: "#fff0f5", warm: "#e92f55", own: "#b5327e" },

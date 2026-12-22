@@ -1,6 +1,6 @@
 // The Ash: rose smoke, paper and embers.
 
-import { billow, type Picture, puffs } from "./kit.ts";
+import { billow, type Picture } from "./kit.ts";
 
 export const ash: Readonly<Record<string, Picture>> = {
   boat: (p) => {
@@ -14,9 +14,9 @@ export const ash: Readonly<Record<string, Picture>> = {
   sunrise: (p) => {
     const { c } = p;
     const bank = (d: string, x: number) => p.solid(billow(d), p.lin(0, 0, 0, 68, [0, c.top], [1, c.body]), { rim: c.glow, from: [x, 1] });
-    return p.sky(66, [0, c.top], [0.5, c.own], [1, c.haze]) + p.rays(100, 66, 150, 15, 180, 360, c.hot, 0.8) + p.glow(100, 66, 84, c.glow, 1) + p.fill("M50 66A50 50 0 0 1 150 66Z", p.lin(0, 16, 0, 66, [0, c.hot], [1, c.glow])) +
-      p.fill("M40 50C70 45 120 52 176 47C140 55 80 56 40 50ZM20 60C60 57 90 61 128 58C100 64 50 65 20 60Z", c.own) +
-      bank("-8 70 -8 20 6 8 20 14 28 26 42 28 46 42 58 48 60 60 70 70", -2) + bank("136 70 146 60 144 48 158 42 160 28 172 20 178 4 196-4 210 10 210 70", 2) + p.sea(66, [0, c.low], [0.3, c.sea], [1, c.deep]) + p.glitter(100, 66, 100, 96, c.hot, 0.95) +
-      p.specks([[70, 10, 1.4], [122, 14, 1.6], [90, 6, 1], [134, 30, 1.2], [58, 22, 1.2]], c.warm);
+    return p.sky(70, [0, c.top], [0.5, c.own], [1, c.haze]) + p.rays(100, 72, 150, 15, 180, 360, c.hot, 0.8) + p.glow(100, 66, 96, c.glow, 1) + p.fill("M40.5 70A59.5 59.5 0 0 1 159.5 70Z", p.lin(0, 10, 0, 68, [0, c.hot], [1, c.glow])) +
+      p.fill("M30 51C64 45 120 53 180 47C140 57 80 58 30 51ZM20 62C60 58 96 63 134 60C100 67 50 68 20 62Z", c.own) +
+      bank("-8 76 -8 16 4 6 16 14 22 27 35 30 38 43 50 49 52 61 63 74", -2) + bank("136 70 146 60 144 48 158 42 160 28 172 20 178 4 196-4 210 10 210 70", 2) + p.sea(70, [0, c.low], [0.3, c.sea], [1, c.deep]) + p.glitter(100, 70, 100, 96, c.hot, 0.95) +
+      p.specks([[52, 14, 1.5], [146, 10, 1.7], [76, 5, 1.2], [160, 20, 1.2], [40, 20, 1.2]], c.warm);
   },
 };

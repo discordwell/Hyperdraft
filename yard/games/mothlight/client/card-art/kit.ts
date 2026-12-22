@@ -1,6 +1,7 @@
 // What every card's picture is drawn with: a sky, a sea, a light, and things with one lit edge, in the plan's own colours
-// (skin.ts). A picture is 200 by 100. A long text cuts its window to the middle 200 by 72, a short one to the middle 128
-// by 100, and the card's kind stands over the foot of it: what the card is known by belongs in x 36 to 164, y 12 to 74.
+// (skin.ts). A picture is 200 by 100. In a hand it is seen whole; where a card is offered the window is taller and shows
+// the middle 128 by 100; a long text cuts it to the middle 200 by 75; and the card's kind may stand over its foot. So what
+// the card is known by belongs in x 36 to 164, y 12 to 74.
 // It is read at 115 px wide, so: one big thing, cropped close, in two or three tones; no line under 1 wide that matters.
 
 import { hashId } from "../../../../packages/shell/src/art/seed.ts";
@@ -22,10 +23,13 @@ export type Pen = {
   solid(d: string, color: string, o?: Solid): string;
   inside(d: string, body: string): string;
   at(x: number, y: number, body: string, turn?: number, size?: number | string): string;
+  /** A thing over still water at `y`: itself, and itself upside down for the water to be drawn over. */
+  twin(y: number, body: string): readonly [thing: string, below: string];
   /** The whole window from its height to `y`, and the water from there down. */
   sky(y: number, ...stops: readonly Stop[]): string;
   sea(y: number, ...stops: readonly Stop[]): string;
   glow(x: number, y: number, r: number, color?: string, opacity?: number): string;
+  moon(x: number, y: number, r: number): string;
   stars(n: number, y: number): string;
   /** A light lying broken on the water under `x`, from `y` down to `foot`, `wide` at its foot. */
   glitter(x: number, y: number, foot: number, wide: number, color: string, opacity?: number): string;
@@ -40,7 +44,7 @@ export type Pen = {
 export type Picture = (p: Pen) => string;
 
 const r1 = (n: number): string => String(Math.round(n * 10) / 10);
-export const oval = (x: number, y: number, rx: number, ry: number = rx): string => `M${r1(x - rx)} ${r1(y)}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0`;
+export const oval = (x: number, y: number, rx: number, ry: number = rx): string => `M${r1(x - rx)} ${r1(y)}a${r1(rx)} ${r1(ry)} 0 1 0 ${r1(2 * rx)} 0a${r1(rx)} ${r1(ry)} 0 1 0 ${r1(-2 * rx)} 0`;
 /** Billows: circles run together into one shape. */
 export const puffs = (...at: readonly (readonly [number, number, number])[]): string => at.map(([x, y, r]) => oval(x, y, r)).join("");
 /** Smoke, foam, ink: from point to point, clockwise, every step a round billow. `round` over 0.5: the nearer, the fuller. */
@@ -63,7 +67,7 @@ export function drawn(id: string, plan: Plan, paint: Picture): string {
   const c: Light = lights[plan];
   let n = 0, s = hashId(id);
   const roll = (): number => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const name = (): string => `${id}${(n++).toString(36)}`;
+  const name = (): string => `${id}-${n++}`;
   const alpha = (o: number | undefined, of = "fill"): string => (o === undefined || o === 1 ? "" : ` ${of}-opacity="${o}"`);
   const stops = (list: readonly Stop[]): string => list.map(([at, color, o]) => `<stop offset="${at}" stop-color="${color}"${alpha(o, "stop")}/>`).join("");
   let defs = "";
@@ -81,9 +85,11 @@ export function drawn(id: string, plan: Plan, paint: Picture): string {
     },
     inside: (d, body) => `<g clip-path="${def("clipPath", "", `<path d="${d}"/>`)}">${body}</g>`,
     at: (x, y, body, turn, size) => `<g transform="translate(${x} ${y})${turn === undefined || turn === 0 ? "" : ` rotate(${turn})`}${size === undefined ? "" : ` scale(${size})`}">${body}</g>`,
+    twin(y, body) { const i = name(); return [`<g id="${i}">${body}</g>`, `<use href="#${i}" transform="translate(0 ${2 * y}) scale(1 -1)"/>`]; },
     sky: (y, ...list) => p.fill(`M0 0H200V${y + 1}H0Z`, p.lin(0, 0, 0, y, ...(list.length > 0 ? list : [[0, c.top], [0.55, c.sky], [0.9, c.low], [1, c.haze]] as const))),
     sea: (y, ...list) => p.fill(`M0 ${y}H200V100H0Z`, p.lin(0, y, 0, 100, ...(list.length > 0 ? list : [[0, c.low], [0.25, c.sea], [1, c.deep]] as const))),
     glow: (x, y, r, color = c.glow, opacity = 0.7) => p.fill(oval(x, y, r), p.rad(x, y, r, [0, color, opacity], [0.4, color, Math.round(opacity * 36) / 100], [1, color, 0])),
+    moon: (x, y, r) => p.glow(x, y, r * 4.3, c.glow, 1) + p.fill(oval(x, y, r), c.hot) + p.fill(puffs([x + r * 0.42, y - r * 0.36, r * 0.2], [x + r * 0.1, y - r * 0.62, r * 0.12], [x - r * 0.36, y - r * 0.24, r * 0.26]), c.haze, 0.45),
     stars(count, y) {
       let small = "", big = "";
       for (let i = 0; i < count; i++) { const d = `M${r1(roll() * 200)} ${r1(roll() ** 1.4 * y)}h0`; if (i % 5 === 0) big += d; else small += d; }
