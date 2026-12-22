@@ -643,14 +643,14 @@ The bank that failed, two in the morning · plate `case/sorkins_vault`
 
 *The safe opens in one turn or not at all.*
 
-- **Says:** "The box opens all in one turn, or the pins drop. Each time Jimmy listens, it asks 1 less."
-- **Who:** Jimmy Zelenko, 74, who opened half the safes in Harrow and wants to do one more. Perley Hoyt, watchman, looks in on T4; the turn after he swings 30, *answer: lips*, and goes on his rounds. He is seventy-one, and not yours to hit. As T4 ends somebody has seen the light, and from then on a Flatfoot comes every turn, three at once at the most.
-- **Asks:** *The box*, key or lens 6, all in one turn. *Let Jimmy listen*, any 2, up to three times: the box asks 1 less each time.
+- **Says:** "The box opens all in one turn. Fall short and the pins drop, but Jimmy holds one more each time."
+- **Who:** Jimmy Zelenko, 74, who opened half the safes in Harrow and wants to do one more. Perley Hoyt, watchman, looks in on T3; the turn after he swings 30, *answer: lips*, and goes on his rounds. He is seventy-one, and not yours to hit. As T3 ends somebody has seen the light, and from then on two Precinct Dicks come every turn, four at once at the most, and they all gain 2 Grit.
+- **Asks:** *The box*, key or lens 7, all in one turn. A try that falls short is lost, all but one pin, and that one stays up.
 - **Pays** 45 to 60 gold, and Jimmy owes you one. No card.
 - **Breaks:** two symbols a turn and the odd wild at the end. Rewards Gumshoe and Palm a Card, which show both, Deduce, and a third pitch.
-- **Best:** a quiet turn or two building the hand, then one turn of four. **Wrong:** open with three, and lose them.
+- **Best:** one poor key a turn at the box, the good ones held for the turn that opens it. **Wrong:** wait with nothing on it, or throw three keys at it on T1.
 - **Cost** one 30, or a card with lips on it · its own pay · Built (rule `pins`)
-- **Built** 2026-12-22. Blowing it, a watchman to knock down and three things to choose from were a second, a third and a fourth fight in one. At four symbols a hand opened it on T1. With only the watchman coming a careful player told him the same thing for twelve turns, so the police come after him. 
+- **Built** 2026-12-22. Blowing it, a watchman to knock down and three things to choose from were a second, a third and a fourth fight in one. *Let Jimmy listen* as a step beside the box had to be switched on by hand, and a deck that could not pitch four at once stood there for good: now every try leaves one pin up, and any deck opens it in the end. With only the watchman coming a careful player told him the same thing for twelve turns, so the police come, and there is no end to them. 
 
 #### 37. The Judge's Private Bottle
 Chambers, County Building · plate `case/ashworth_study`
