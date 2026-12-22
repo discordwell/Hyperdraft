@@ -40,13 +40,21 @@ const see = async (name: string): Promise<void> => {
 };
 const yard = <T>(fn: string, arg?: unknown): Promise<T> => page.evaluate(([f, a]) => ((window as unknown as Win).__yard as unknown as Record<string, (x: unknown) => unknown>)[f as string]!(a), [fn, arg] as const) as Promise<T>;
 
+/** The fish on her side in an observation, by id: what a play that went wrong did. */
+const idsOf = (obs: unknown): readonly number[] => (obs as { screen: { mech: { fall: { followers: { id: number }[] } } } }).screen.mech.fall.followers.map((f) => f.id);
 type At = { readonly x: number; readonly y: number };
 /** The middle of a drop's place, or, of the open water, a point with nothing on it that the card could be for. */
 async function placeOf(drop: string): Promise<At | null> {
   if (drop === "stage") return { x: 860, y: 150 };
   const el = page.locator(`[data-drop="${drop}"]`).last();
   await el.waitFor({ state: "attached", timeout: 6000 }).catch(() => undefined);
-  const b = await el.boundingBox({ timeout: 6000 }).catch(() => null);
+  // A fish may still be on its way to its berth: it is pressed where it has come to rest.
+  let b = await el.boundingBox({ timeout: 6000 }).catch(() => null);
+  for (let was = null as typeof b, i = 0; b !== null && i < 20 && (was === null || Math.hypot(b.x - was.x, b.y - was.y) > 1); i++) {
+    was = b;
+    await page.waitForTimeout(120);
+    b = await el.boundingBox({ timeout: 6000 }).catch(() => null);
+  }
   return b === null ? null : { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 
@@ -98,7 +106,7 @@ for (const id of cards)
         made++;
         if (!want.ok || JSON.stringify(mine) !== JSON.stringify(engine.observe(want.state))) {
           const same = JSON.stringify(mine) === JSON.stringify(engine.observe(s));
-          fault(what, `drops ${drops.join(" then ")}`, same ? "nothing was played" : "another play was made");
+          fault(what, `drops ${drops.join(" then ")}`, same ? "nothing was played" : "another play was made", "followers", JSON.stringify(idsOf(mine)), "for", want.ok ? JSON.stringify(idsOf(engine.observe(want.state))) : want.error);
           await see(`${what}-fault`);
         }
       }
