@@ -23,6 +23,10 @@
 # yard/packages/client/node_modules/.cache/yard-audio). YARD_MUSIC=optional ships without a bed that could not be
 # downloaded; by default a missing bed fails the build.
 #
+# Each script, style sheet and JSON file of a build is written once more beside itself pressed with brotli at its hardest
+# (<file>.br, frontend/press.mjs), and the site's server sends that copy. What comes before a title is over a quarter
+# smaller than as the proxy presses it: Last Train's 310 KB for 423, the Beast's 440 for 614 (2026-12-22).
+#
 # A game's build is its pinned commit's, its art folder's and the settings' below, so it is kept in YARD_SHELF_CACHE
 # (default: yard/shelf in the git folder every worktree shares) and only a moved pin is built: seven games took over
 # twenty minutes on a busy machine for a deploy that changed one (2026-12-21). YARD_SHELF_CACHE=off builds anew. A
@@ -35,6 +39,7 @@ OUT="${2:?${USAGE}}"
 shift 2
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 YARD_MUSIC="${YARD_MUSIC:-required}"
+PRESS="${ROOT}/frontend/press.mjs"
 CACHE="${YARD_AUDIO_CACHE:-${ROOT}/yard/packages/client/node_modules/.cache/yard-audio}"
 WORK="$(mktemp -d)"
 PART=""
@@ -72,7 +77,7 @@ for ID in "$@"; do
   read -r FULL SHORT DATE <<< "${THE_COMMIT}"
   mkdir "${OUT}/${ID}"
   printf '{"id":"%s","commit":"%s","date":"%s",%s\n' "${ID}" "${SHORT}" "${DATE}" "${SAID}" > "${OUT}/${ID}/pin.json"
-  KEY="$(printf '%s\n' "${FULL}" "${ART}" "${VITE_YARD_HOME}" "${VITE_YARD_HOME_LABEL}" "${VITE_YARD_RUNLOG}" "${YARD_MUSIC}" | git hash-object --stdin)"
+  KEY="$(printf '%s\n' "${FULL}" "${ART}" "${VITE_YARD_HOME}" "${VITE_YARD_HOME_LABEL}" "${VITE_YARD_RUNLOG}" "${YARD_MUSIC}" "$(git hash-object "${PRESS}")" | git hash-object --stdin)"
   KEPT="${KEEP}/${ID}-${SHORT}-${KEY:0:12}"
   if [ "${KEEP}" != off ] && [ -d "${KEPT}" ]; then
     echo ">> ${ID}: ${SHORT} as it was built before"
@@ -110,6 +115,7 @@ for ID in "$@"; do
   if [ -n "${CLIENT}" ] && [ -f "${G}/${CLIENT}/src/audio/beds.ts" ]; then
     node "${ROOT}/scripts/roguelike/yard-beds-built.mjs" "${G}/${CLIENT}" "${YARD_MUSIC}"
   fi
+  node "${PRESS}" "${OUT}/${ID}/build"
   if [ "${KEEP}" != off ]; then
     # Named in one step, and only by the first of two that built it at once.
     PART="$(mktemp -d "${KEEP}/.part-XXXXXX")"

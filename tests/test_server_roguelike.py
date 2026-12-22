@@ -359,6 +359,29 @@ def test_a_picture_already_seen_is_shown_at_once_and_asked_for_behind(tmp_path):
         assert client.get(f"/roguelike/four-dollars/{name}", headers={"if-none-match": seen.headers["etag"]}).status_code == 304
 
 
+def test_a_script_goes_out_pressed_to_a_browser_that_takes_it(tmp_path):
+    """The proxy pressed each game's first script at its fastest while the player waited, larger than gzip makes it. The
+    build presses it once (build-yard.sh), and the version, the year it is kept and the 304 are as they were."""
+    version = _game(tmp_path, {"assets/index.js.br": b"pressed", "wiki/ask.json": "{}", "wiki/ask.json.br": b"asked"})
+    client = _app(tmp_path)
+
+    def ask(name: str, accepts: str, **more: str):
+        with client.stream("GET", f"/roguelike/four-dollars/{name}", headers={"accept-encoding": accepts, **more}) as answer:
+            return answer, b"".join(answer.iter_raw())
+
+    plain, body = ask("assets/index.js", "gzip")
+    assert (body, plain.headers.get("content-encoding"), plain.headers["vary"]) == (b"console.log('yard')", None, "Accept-Encoding")
+    answer, body = ask("assets/index.js", "gzip, deflate, br, zstd")
+    assert (answer.status_code, body, answer.headers["content-encoding"]) == (200, b"pressed", "br")
+    for header in ("content-type", "cache-control", "x-game-version"):
+        assert answer.headers[header] == plain.headers[header], header
+    assert answer.headers["x-game-version"] == version
+    again, body = ask("assets/index.js", "br", **{"if-none-match": answer.headers["etag"]})
+    assert (again.status_code, body) == (304, b"")
+    answer, body = ask("wiki/ask.json", "br")
+    assert (body, answer.headers["cache-control"], answer.headers["etag"]) == (b"asked", "no-cache", f'"{version}"')
+
+
 # The look, defect 9: behind Caddy the server sees http://, so an absolute redirect sent visitors to http.
 def test_a_folder_without_its_slash_redirects_by_path(tmp_path):
     _game(tmp_path)

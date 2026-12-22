@@ -29,6 +29,8 @@ if (m.client === undefined) { console.error(`${values.game} has no client`); pro
 mkdirSync(values.out, { recursive: true });
 if (!m.toyNoPage) writeFileSync(join(values.out, "index.html"), `<p>${m.title} ${process.env.VITE_YARD_COMMIT} ${process.env.VITE_YARD_RUNLOG} music kept in ${process.env.YARD_AUDIO_CACHE}</p>`);
 writeFileSync(join(values.out, "made.txt"), crypto.randomUUID());
+mkdirSync(join(values.out, "assets"), { recursive: true });
+writeFileSync(join(values.out, "assets", "index-1a2b.js"), `/* ${m.title} */ ${"start(); ".repeat(400)}`);
 if (m.toyWiki) { mkdirSync(join(values.out, "wiki"), { recursive: true }); writeFileSync(join(values.out, "wiki", "index.html"), "wiki"); }
 writeFileSync(join(values.out, "entry.json"), JSON.stringify({
   id: m.id, game: m.id, title: m.title, hook: m.hook ?? null, formerly: m.formerly ?? [], cover: null,
@@ -73,6 +75,7 @@ def repo(tmp_path: Path) -> Path:
     repo = tmp_path / "repo"
     for f in ("build-yard.sh", "build-runlog.sh", "yard-beds-built.mjs"):
         put(repo / "scripts" / "roguelike" / f, (ROOT / "scripts" / "roguelike" / f).read_text())
+    put(repo / "frontend" / "press.mjs", (ROOT / "frontend" / "press.mjs").read_text())
     yard = repo / "yard"
     put(yard / "package.json", json.dumps({"name": "yard", "private": True, "type": "module", "scripts": {"shelf:build": "node shelf.mjs", "runlog:bundle": "node bundle.mjs"}}))
     put(yard / "pnpm-lock.yaml", LOCK)
@@ -123,6 +126,17 @@ def test_a_game_is_built_from_the_commit_its_pin_names(repo, tmp_path):
     assert json.loads((out / "beta" / "pin.json").read_text())["news"] is None
 
 
+def test_a_build_holds_each_script_pressed_beside_itself(repo, tmp_path):
+    pin(repo, "alpha", git(repo, "rev-parse", "HEAD"))
+    r = build(repo, tmp_path / "out", "alpha")
+    assert r.returncode == 0, r.stderr + r.stdout
+    script = tmp_path / "out" / "alpha" / "build" / "assets" / "index-1a2b.js"
+    copy = script.with_name("index-1a2b.js.br")
+    assert copy.stat().st_size < script.stat().st_size / 10
+    read = "process.stdout.write(require('node:zlib').brotliDecompressSync(require('node:fs').readFileSync(process.argv[1])))"
+    assert subprocess.run(["node", "-e", read, str(copy)], check=True, capture_output=True, text=True).stdout == script.read_text()
+
+
 def test_only_a_moved_pin_is_built(repo, tmp_path):
     first = git(repo, "rev-parse", "HEAD")
     pin(repo, "alpha", first)
@@ -151,7 +165,7 @@ def test_two_builds_of_one_game_at_once_keep_one_whole_build(repo, tmp_path):
         for r in at_once.map(lambda out: build(repo, out, "alpha", YARD_SHELF_CACHE=str(tmp_path / "kept")), outs):
             assert r.returncode == 0, r.stderr + r.stdout
     kept, = (tmp_path / "kept").iterdir()
-    assert sorted(p.name for p in kept.iterdir()) == ["entry.json", "index.html", "made.txt", "wiki"]
+    assert sorted(p.name for p in kept.iterdir()) == ["assets", "entry.json", "index.html", "made.txt", "wiki"]
     assert all("Alpha" in (out / "alpha" / "build" / "index.html").read_text() for out in outs)
 
 
