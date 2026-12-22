@@ -25,11 +25,11 @@ import {
   topTier,
 } from "../../../../packages/core/src/index.ts";
 import { chart, choices } from "../../bible/story.ts";
-import { NEW_RUN } from "../state.ts";
+import { NEW_RUN, fallRunOf } from "../state.ts";
 import type { Colour, FallRun, FallTuning, Met, Pending } from "../types.ts";
 import { followDeck, gainCard, loseCard } from "./button.ts";
 import { cardOf } from "./data.ts";
-import { homeMenu, setHome } from "./home.ts";
+import { homeMenu, practicePrice, setHome } from "./home.ts";
 import { cardWeight, deckColours } from "./lean.ts";
 import type { KitPiece } from "./run.ts";
 import { fallSettle, withPiece } from "./run.ts";
@@ -192,10 +192,16 @@ export function unknownAt(game: Game, run: RunState, r: FallRun | null): { reado
 
 const owned = (run: RunState): CardInstance[] => deckCards(run).sort((a, b) => a.uid - b.uid);
 
-/** One of each card at each tier among those she owns that `may` be, the first she came by. */
-function oneOfEach(run: RunState, may: (c: CardInstance) => boolean): readonly CardUid[] {
+/**
+ * One of each card at each tier among those she owns that `may` be: one at `at` before its like (a card is practised to be
+ * used, so one that goes down; it is given up from home), and of those the first she came by.
+ */
+function oneOfEach(run: RunState, at: "home" | "down", may: (c: CardInstance) => boolean): readonly CardUid[] {
   const seen = new Set<string>();
-  return owned(run).flatMap((c) => {
+  const { home } = fallRunOf(run);
+  const there = (c: CardInstance): boolean => home.includes(c.uid) === (at === "home");
+  const cards = owned(run);
+  return [...cards.filter(there), ...cards.filter((c) => !there(c))].flatMap((c) => {
     const key = `${c.card}@${c.tier}`;
     if (!may(c) || seen.has(key)) return [];
     seen.add(key);
@@ -204,11 +210,11 @@ function oneOfEach(run: RunState, may: (c: CardInstance) => boolean): readonly C
 }
 const kindOf = (game: Game, c: CardInstance): string | undefined => cardOf(game, c.card)?.kind;
 
-const givable = (game: Game, run: RunState, kind: "follower" | "trick"): readonly CardUid[] => oneOfEach(run, (c) => kindOf(game, c) === kind);
+const givable = (game: Game, run: RunState, kind: "follower" | "trick"): readonly CardUid[] => oneOfEach(run, "home", (c) => kindOf(game, c) === kind);
 /** A source has one form, so no practice changes it. */
-const practisable = (game: Game, run: RunState): readonly CardUid[] => oneOfEach(run, (c) => c.tier < topTier(game) && (kindOf(game, c) ?? "source") !== "source");
+const practisable = (game: Game, run: RunState): readonly CardUid[] => oneOfEach(run, "down", (c) => c.tier < topTier(game) && (kindOf(game, c) ?? "source") !== "source");
 /** Any card of hers but a plain source, which follows the deck, and Hard's silt. */
-const outable = (game: Game, run: RunState): readonly CardUid[] => oneOfEach(run, (c) => kindOf(game, c) !== undefined && cardOf(game, c.card)?.source?.basic !== true);
+const outable = (game: Game, run: RunState): readonly CardUid[] => oneOfEach(run, "home", (c) => kindOf(game, c) !== undefined && cardOf(game, c.card)?.source?.basic !== true);
 
 /** The cards one of three is drawn from: offered cards of the colour and kind. */
 const pickPool = (game: Game, colour: Colour, kind: "follower" | "trick"): readonly CardId[] =>
@@ -330,9 +336,6 @@ function wayOffers(game: Game, run: RunState, stop: string, piece: string): HubO
   });
   return out;
 }
-
-/** What the next practice at the shop costs. */
-export const practicePrice = (game: Game, r: FallRun | null): number => fallTuning(game).practice.price + fallTuning(game).practice.more * (r?.practised ?? 0);
 
 /** At the shop: each card she can have practised for catch. Sold where the shop takes no card out, so with the collection. */
 function practiceOffers(game: Game, run: RunState, r: FallRun | null): HubOffer[] {

@@ -9,8 +9,8 @@
 // every claim across 400 seeds of real fights, so a sentence that says
 // "always" or "never" or "about N%" or "once the step fills" is held to it.
 
-import type { ActionDef, ActionId, Condition, Effect, EnemyDef, Game, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
-import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, opsIn, standsAsClause, triggerText, withVoice } from "@yard/core";
+import type { ActionDef, ActionId, Condition, Difficulty, Effect, EnemyDef, FoePut, Game, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
+import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, mechFoePuts, opsIn, standsAsClause, triggerText, withVoice, enemiesOfCase, enemyMaxHp } from "@yard/core";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
 export type Part = string | { readonly intent: string; readonly name: string };
@@ -30,7 +30,12 @@ export type Claim =
    * swap before it in `order` (the pattern's swaps as the engine tries them: a filled step's first, then a flag's, each
    * in the pattern's order) takes the same action first. The swaps chain: one may start from an action another brings in.
    */
-  | { readonly kind: "swap"; readonly swap: PatternSwap; readonly order: readonly PatternSwap[] };
+  | { readonly kind: "swap"; readonly swap: PatternSwap; readonly order: readonly PatternSwap[] }
+  /**
+   * As the foe acts: `action` where its own sentence `says` holds, and its order's move everywhere else. Whether the
+   * sentence holds is read by the game's own reading of it (own.ts `WikiOwn.readings`), never by the rule that chose.
+   */
+  | { readonly kind: "put"; readonly action: ActionId; readonly says: string };
 
 export type Behaviour = {
   readonly sentences: readonly Sentence[];
@@ -119,8 +124,8 @@ function stepName(game: Game, key: string): string {
   return key;
 }
 
-/** `actor` words the intents as an enemy's or a Scene's (rule 155: a Scene's arrival shows only what arrives). */
-export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" | "scene" = "enemy", called: string = SET_BY_FIGHT): Behaviour {
+/** `actor` words the intents as an enemy's or a Scene's (rule 155: a Scene's arrival shows only what arrives). `put`: the move a foe's own rule puts in. */
+export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" | "scene" = "enemy", called: string = SET_BY_FIGHT, put: FoePut | null = null): Behaviour {
   const sentences: Sentence[] = [];
   const claims: Claim[] = [];
   // An action is written out the first time a page names it and by its name after (tune-fights, 2026-12-06, for the
@@ -184,15 +189,23 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
     }
   }
 
+  if (put !== null) {
+    const skips = then.kind === "cycle" && k + then.order.length > 1;
+    sentences.push(["Its own rule puts in ", part(put.move), skips ? ", and that turn of its order is skipped." : "."], [putSays(put)]);
+    claims.push({ kind: "put", action: put.move, says: put.says });
+  }
   const changed = changes(game, pattern, actor, part, told, called);
   sentences.push(...changed.sentences);
   claims.push(...changed.claims);
   // Hard's own sizes of a move (core `ActionDef.hardEffect`), said once after the pattern, whose order they share.
   // Regression (2026-12-22): a page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
-  const hard = pattern.actions.flatMap((a) => hardMove(game, a, actor) ?? []);
+  const hard = movesOf(pattern).flatMap((a) => hardMove(game, a, actor) ?? []);
   if (hard.length > 0) sentences.push(["On Hard: ", ...hard.flatMap((p, i): Part[] => (i === 0 ? [p] : ["; ", p])), "."]);
   return { sentences, claims, swapsBack: changed.swapsBack, setByFight: changed.setByFight };
 }
+
+/** When a foe's own rule puts a move in, in its own words, Hard's apart where they are others. */
+const putSays = (put: FoePut): string => (put.hard === undefined ? put.says : `On Regular: ${put.says} On Hard: ${put.hard}`);
 
 /** What opens the sentence naming the moves a fight itself sets, where the game's wiki says it in no words of its own (own.ts `OwnLines.called`). */
 export const SET_BY_FIGHT = "When the fight calls for it, instead: ";
@@ -262,6 +275,12 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   return { sentences, claims, swapsBack, setByFight: setByFight.map((a) => a.id) };
 }
 
+/** A pattern's moves, each once: two ids that name one move (an old id a save may still hold, 2026-12-22) are one. */
+export function movesOf(pattern: PatternDef): readonly ActionDef[] {
+  const same = (a: ActionDef, b: ActionDef): boolean => a.name === b.name && JSON.stringify(a.effect) === JSON.stringify(b.effect);
+  return pattern.actions.filter((a, i, all) => all.findIndex((b) => same(a, b)) === i);
+}
+
 /** A move as Hard plays it, where its words differ from Regular's; null where they are the same. */
 export function hardMove(game: Game, def: ActionDef, actor: "enemy" | "scene" = "enemy"): { readonly intent: string; readonly name: string } | null {
   if (def.hardEffect === undefined) return null;
@@ -269,15 +288,37 @@ export function hardMove(game: Game, def: ActionDef, actor: "enemy" | "scene" = 
   return intent === actionText(tcOf(game), def, actor) ? null : { intent, name: def.name };
 }
 
+/** The least and the most health a foe has as it comes in, over every case that holds it and every day; its own where no case does. */
+export function healthMet(game: Game, enemy: EnemyDef, difficulty: Difficulty): readonly [number, number] {
+  const cases = Object.values(game.content.cases).filter((c) => enemiesOfCase(game.content, c).has(enemy.id));
+  const all = cases.flatMap((c) => (c.grows?.days ?? [1]).map((day) => enemyMaxHp(game, { difficulty, day }, enemy, c)));
+  if (all.length === 0) all.push(enemyMaxHp(game, { difficulty }, enemy));
+  return [Math.min(...all), Math.max(...all)];
+}
+
+/** Said after a health that is a range. */
+export const BY_DAY = "How much depends on the case and the day you go in.";
+
+/**
+ * A foe's health as its page gives it, Hard's where it is another: one number, or from the least to the most a fight
+ * gives it where the day changes it (content `CaseDef.grows`), and then `byDay`. Regression (2026-12-22): the page said
+ * "HP 22" of a Torpedo whose plate in the fight said 33, since Act 2's people have more each day.
+ */
+export function foeHealth(game: Game, enemy: EnemyDef): { readonly regular: string; readonly hard: string | null; readonly byDay: boolean } {
+  const [regular, hard] = (["regular", "hard"] as const).map((difficulty) => [...new Set(healthMet(game, enemy, difficulty))].join(" to ")) as [string, string];
+  return { regular, hard: hard === regular ? null : hard, byDay: regular.includes(" to ") };
+}
+
 /**
  * How a foe picks its next move, naming its moves only: for a reader who has what each does beside it (its page in the
  * game, the ask file, its explanation in a fight). The same data as `describePattern`'s sentences, whose claims the
- * simulator holds.
+ * simulator holds. `beside`: the reader has the foe's own sentence beside this one already (its hover in a fight opens
+ * with it), so a move its rule puts in is named and not said again.
  *
  * The owner, 2026-12-22 (BRIEF 5.95): "You're also going to have to explain how the mechanic where the enemy decides when
  * it's going to try to eat works". Every game's page of a foe gave its moves, and none said in what order they come.
  */
-export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern">, called: string = SET_BY_FIGHT): string {
+export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern"> & Partial<Pick<EnemyDef, "id">>, called: string = SET_BY_FIGHT, beside = false): string {
   const { pattern } = enemy;
   const words = (id: ActionId): string => actionText(tcOf(game), actionOf(pattern, id), "enemy");
   const name = (id: ActionId): string => actionOf(pattern, id).name;
@@ -311,6 +352,11 @@ export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern">, called: s
     const never = then.options.filter((o) => o.notTwice);
     if (never.length > 0) out.push(`It never uses ${never.map((o) => said(o.action)).join(" or ")} twice in a row.`);
   }
+  const put = enemy.id === undefined ? null : mechFoePuts(game, enemy.id);
+  if (put !== null) {
+    told.add(put.move);
+    out.push(`Its own rule can put in ${said(put.move)} instead.`, ...(beside ? [] : [putSays(put)]));
+  }
   return [...out, ...changes(game, pattern, "enemy", said, told, called).sentences.map(plainSentence)].join(" ");
 }
 
@@ -324,7 +370,7 @@ export const traitLines = (enemy: EnemyDef): string[] => (enemy.traits ?? []).ma
 export const foeRules = (game: Game, enemy: EnemyDef): string[] => [...traitLines(enemy), ...besides(game, enemy).map(plainSentence)];
 
 export function describeEnemy(game: Game, enemy: EnemyDef, called?: string): Behaviour {
-  const b = describePattern(game, enemy.pattern, "enemy", called);
+  const b = describePattern(game, enemy.pattern, "enemy", called, mechFoePuts(game, enemy.id));
   // Rule 139 by a case's own effect (a swapAction on a step's fill: Act 2's union hall turns the Captains' Call the Line
   // to Sign, run-whole.md R10's Choir its Choristers' Hold the Note to Hymnal). A look may show the action swapped in
   // where the pattern gives the one it replaced.

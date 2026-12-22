@@ -12,7 +12,7 @@
 // relics.
 
 import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, Effect, Game, HubOffer, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
-import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
+import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice, tradeWorth } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -154,8 +154,8 @@ function countKey(c: Count): string {
   }
 }
 
-/** What a count comes to where no census has read it: two cards spent a turn, half way through an encounter. */
-const UNREAD: Readonly<Record<string, number>> = { spentThisEncounter: 5 };
+/** What a count comes to where no census has read it: two cards spent a turn, half way through an encounter; the turn a card that waits is played on; a wave of two or so on one turn in three. */
+const UNREAD: Readonly<Record<string, number>> = { spentThisEncounter: 5, turn: 4, comingIn: 0.6 };
 
 /** A count's mean where a card is played (rates.counts), or a guess (1, but for UNREAD's) when the census never saw it. */
 export function countMean(c: Count, rates: PlayRates): number {
@@ -331,6 +331,15 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
       case "spread":
         // Each other enemy gets about what one card puts on a man.
         add(x, "debuff", 3 * Math.max(0, enemies - 1) * mult);
+        break;
+      case "turnAround":
+        // His attack stopped, and about 8 of it on each of the others.
+        add(x, "intent", mult);
+        add(x, "dmg", 8 * Math.max(0, enemies - 1) * mult);
+        break;
+      case "drawUntil":
+        // Played last, a hand of one or two cards shows two symbols: two more cards or so for four.
+        add(x, "draw", Math.max(1, op.symbols - 2) * mult);
         break;
       case "hunch":
         add(x, "fill", mult);
@@ -608,6 +617,8 @@ export function hookKey(t: Trigger): string {
 export function hookRate(rates: PlayRates, key: string): number | undefined {
   const own = rates.hooks[key];
   // No census has read who attacks: about six in ten of the enemies on the board, each turn.
+  // Nor who plays what Paired: the cards played, by the share of plays that are.
+  if (own === undefined && key === "pairedPlayed") return rates.turns * 3 * (rates.cond["paired"] ?? 0.35);
   if (own === undefined && key === "enemyAttacked") return rates.turns * (rates.counts["enemies"] ?? 1.5) * 0.6;
   if (own !== undefined || !key.startsWith("statusApplied.")) return own;
   return rates.hooks[key.split(".").slice(0, 2).join(".")];
@@ -758,8 +769,10 @@ export function cardFeatures(game: Game, card: string, upgraded: boolean, rates:
  * which a relic that sets it replaces (only boss relics do, so the elite and Fence pools pass none).
  */
 export function relicFeatures(def: RelicDef, deckSize: number, rates: PlayRates, healBase = 0, game?: Game): Features {
-  const x: Features = {};
   const perEncounter = Math.max(1, deckSize) / Math.max(1, rates.plays);
+  const inDeck = game === undefined || rates.deck === undefined ? undefined : modulesOf(game).find((m) => m.relicInDeck !== undefined)?.relicInDeck;
+  if (inDeck !== undefined) return { misc: inDeck(game!, def.id, rates.deck as readonly CoreDeckCard[]) * perEncounter };
+  const x: Features = {};
   const floor = floorOf(def.passives, rates, game?.content.tuning);
   const fires = (h: string) => (h === "floor" ? floor : undefined) ?? hookRate(rates, h) ?? (h === "encounterStart" || h === "caseClosed" ? 1 : 0);
   passiveFeatures(def.passives, (h) => fires(h) * perEncounter, Math.max(1, rates.turns) * perEncounter, rates, x, healBase, game?.content.tuning);
@@ -1747,7 +1760,9 @@ type Buy = { readonly x: Features; readonly v: number; readonly group: "card" | 
  * above zero; shelves are drawn without replacement, so the chance that item
  * i is the best is the chance it is shown and every better item of its shelf
  * is not, times every better item of each other shelf not shown. The
- * half-price slot is left out.
+ * half-price slot is left out. A first shelf that is traded for (core
+ * `FenceDef.trade`) is priced in the deck's own cards: each card on it by the
+ * one of the deck best given for it.
  */
 export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features {
   const eco = game.content.economy;
@@ -1767,7 +1782,24 @@ export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features
       buys.push({ x, v: dot(p.weights, x), group });
     }
   };
-  shelf("card", cardPool, (c) => eco.cardPrice[c.rarity]);
+  if (eco.fence.trade === undefined) shelf("card", cardPool, (c) => eco.cardPrice[c.rarity]);
+  else {
+    // What is given up weighs the same whatever it is given for, so each rarity has one card of the deck best given for it.
+    const give = new Map<string, { readonly card: string; readonly upgraded: boolean; readonly gold: number; readonly v: number }>();
+    const may = removableAt(game, b.deck);
+    for (const [i, c] of b.deck.entries()) {
+      const worth = may[i] ? tradeWorth(game, c.card) : null;
+      if (worth === null || worth.gold > gold) continue;
+      const v = dot(p.weights, givenFeatures(game, c.card, c.upgraded, worth.gold, p.rates, shares));
+      if (v > (give.get(worth.rarity)?.v ?? -Infinity)) give.set(worth.rarity, { ...c, gold: worth.gold, v });
+    }
+    for (const c of cardPool) {
+      const g = give.get(c.rarity);
+      if (g === undefined || g.card === c.id) continue;
+      const x = tradeFeatures(game, g.card, c.id, g.upgraded, g.gold, p.rates, shares);
+      buys.push({ x, v: dot(p.weights, x), group: "card" });
+    }
+  }
   shelf("second", secondPool, (c) => secondShelfPrice(game, c));
   for (const r of relicPool) {
     const price = eco.relicPrice[r.rarity === "fence" ? "common" : (r.rarity as "common" | "uncommon" | "rare")];
@@ -1816,6 +1848,18 @@ function buyCardFeatures(game: Game, deckSize: number, day: number, card: string
   add(x, "buyCard", 1);
   add(x, "price", price / 100);
   return x;
+}
+
+/** A card of the deck given up in a trade, and the gold that goes with it: its own worth lost. The deck is no smaller for it. */
+function givenFeatures(game: Game, give: string, upgraded: boolean, gold: number, rates: PlayRates, shares: Record<Sym, number>): Features {
+  const x = scaled(cardFeatures(game, give, upgraded, rates, shares), -1);
+  if (gold > 0) add(x, "price", gold / 100);
+  return x;
+}
+
+/** A trade (core `tradeCard`): what the card got does, at the tier of the one given, less what is given up. No price of one more card in the deck. */
+function tradeFeatures(game: Game, give: string, card: string, upgraded: boolean, gold: number, rates: PlayRates, shares: Record<Sym, number>): Features {
+  return scaled(cardFeatures(game, card, upgraded, rates, shares), 1, givenFeatures(game, give, upgraded, gold, rates, shares));
 }
 
 function buyRelicFeatures(game: Game, deckSize: number, day: number, def: RelicDef, price: number, rates: PlayRates): Features {
@@ -1903,6 +1947,10 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
           const item = screen.relics.find((r) => r.relic === a.relic && !r.sold);
           const def = game.content.relics[a.relic];
           return { legal, x: item === undefined || def === undefined ? { unknown: 1 } : buyRelicFeatures(game, obs.run.deck.length, obs.run.day, def, item.price, rates) };
+        }
+        if (a.t === "tradeCard") {
+          const give = obs.run.deck.find((c) => c.uid === a.give);
+          return { legal, x: give === undefined ? { unknown: 1 } : tradeFeatures(game, give.card, a.card, give.upgraded, tradeWorth(game, give.card)?.gold ?? 0, rates, shares) };
         }
         if (a.t === "removeCard") {
           const card = obs.run.deck.find((c) => c.uid === a.card);

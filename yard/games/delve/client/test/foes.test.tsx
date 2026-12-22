@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
 import { blowsOf } from "../skin/cast.ts";
-import { BLOW, FOE_BLOWS, Foes, STILL, type Blow } from "../skin/foes.ts";
+import { BLOW, FOE_BLOWS, Foes, OWN_MOVES, STILL, passes, type Blow } from "../skin/foes.ts";
 import { poseAt } from "../skin/motions.ts";
 
 const foes = Object.keys(game.content.enemies);
@@ -12,7 +12,7 @@ const foes = Object.keys(game.content.enemies);
 describe("the foes' blows", () => {
   it("has a row for every foe of the game, and uses every blow", () => {
     expect(foes.filter((id) => !Object.hasOwn(FOE_BLOWS, id.replace("delve_", ""))), "foes with no blow in client/skin/foes.ts").toEqual([]);
-    const used = new Set<string>(Object.values(FOE_BLOWS).flat());
+    const used = new Set<string>([...Object.values(FOE_BLOWS).flat(), ...Object.values(OWN_MOVES)]);
     expect(Object.keys(BLOW).filter((b) => !used.has(b))).toEqual([]);
   });
 
@@ -43,5 +43,22 @@ describe("the foes' blows", () => {
     for (let t = 0; t <= 1000; t += 20) seen.push(f.body("e1", t, 0));
     expect(Math.max(...seen.map((b) => b?.tilt ?? 0))).toBeGreaterThan(40);
     expect(seen.at(-1)).toBeNull();
+  });
+});
+
+// Regression (2026-12-22, seen as the Toll-taker went by the Miner): the two stood on one line as they crossed, and their bodies ran into one.
+describe("a foe that goes by another", () => {
+  const at = (who: string, x: number, home: number) => ({ who, x, home, wide: 100 });
+  it("steps nearer the viewer while they overlap, and the one it goes by does not", () => {
+    const { steps, passed } = passes([at("miner", 400, 400), at("toll", 390, 520)]);
+    expect([...steps]).toEqual([["toll", 1]]);
+    expect([...passed]).toEqual([["miner", 1]]);
+  });
+  it("stays on the line where it stands, and where nobody is in its way", () => {
+    expect(passes([at("miner", 400, 400), at("toll", 480, 480)]).steps.size).toBe(0);
+    expect(passes([at("miner", 400, 400), at("toll", 200, 520)]).steps.size).toBe(0);
+  });
+  it("of two on their way, only the one further from its place steps", () => {
+    expect([...passes([at("a", 400, 430), at("b", 410, 600)]).steps.keys()]).toEqual(["b"]);
   });
 });

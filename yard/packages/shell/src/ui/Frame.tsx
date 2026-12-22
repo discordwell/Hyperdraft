@@ -64,17 +64,28 @@ const SCENE_KEYFRAMES = "@keyframes yard-scene-in { from { opacity: 0; transform
  * window one picture at a time (page.ts `SCENE_OVER`), as the run's introduction is: the picture over its lines, then
  * CONTINUE. A press anywhere goes on, and CONTINUE takes the focus as each picture is drawn, so Enter and Space go on
  * too. A game draws it from `Views.over` while the observation holds a scene, and goes on to the page under it after the
- * last picture; `screen.scene-shown` holds that a scene the state plays is drawn.
+ * last picture; `screen.scene-shown` holds that a scene the state plays is drawn. `onSkip`: a scene of more than one
+ * picture has the introduction's SKIP at its left, which leaves the rest of it (a first-time player of the Beast,
+ * 2026-12-22: the opening had one and the scenes after it did not).
  */
-export function ScenePanel(props: { readonly at: WindowAt; readonly picture: ScenePicture; readonly n: number; readonly of: number; readonly level: MotionLevel; readonly onGo: () => void; /** The lines and CONTINUE share one row in a window wide enough for both, and the picture takes the height they leave. */ readonly oneRow?: true }) {
+export function ScenePanel(props: { readonly at: WindowAt; readonly picture: ScenePicture; readonly n: number; readonly of: number; readonly level: MotionLevel; readonly onGo: () => void; readonly onSkip?: () => void; /** The lines and CONTINUE share one row in a window wide enough for both, and the picture takes the height they leave. */ readonly oneRow?: true }) {
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), [props.n]);
+  const skips = props.onSkip !== undefined && props.n < props.of - 1;
   const ms = SCENE_IN_MS[props.level];
   return (
     <div data-region="scene-over" onClick={(e) => inWindow(e.target) && props.onGo()} style={{ position: "absolute", inset: 0 }}>
       {ms > 0 && <style>{SCENE_KEYFRAMES}</style>}
       <SceneWindow key={props.n} at={props.at} picture={props.picture.picture} over={props.picture.front} lines={props.picture.lines} words="story" by={{ words: "screen" }} {...(props.oneRow === true && props.at.rect.w >= ONE_ROW ? { oneRow: true as const } : {})} style={ms > 0 ? { animation: `yard-scene-in ${ms}ms ease-out both` } : undefined}>
         <div className="row" style={{ alignSelf: "stretch", justifyContent: props.of > 1 ? "space-between" : "flex-end", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
+          {/* On the last picture CONTINUE leaves the scene, and SKIP keeps its place, unseen, so the dots stand still. */}
+          {props.onSkip !== undefined && props.of > 1 && (
+            <span style={skips ? undefined : { visibility: "hidden" }}>
+              <TipButton words={{ title: "Skip", line: "Leave the rest of the scene." }} data-control="scene-skip" data-move-on="scene-skip" onClick={(e) => (e.stopPropagation(), props.onSkip!())}>
+                SKIP
+              </TipButton>
+            </span>
+          )}
           {props.of > 1 && (
             <div aria-hidden="true" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
               {Array.from({ length: props.of }, (_, i) => (
@@ -82,7 +93,7 @@ export function ScenePanel(props: { readonly at: WindowAt; readonly picture: Sce
               ))}
             </div>
           )}
-          <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: props.n < props.of - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), props.onGo())}>
+          <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: props.n < props.of - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" style={{ flex: "none" }} onClick={(e) => (e.stopPropagation(), props.onGo())}>
             CONTINUE
           </TipButton>
         </div>
@@ -154,21 +165,25 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
 
 /**
  * A scene in the window on a phone: the picture at its left, its full height, at the first share of the window's width
- * that leaves the words whole beside it (`PHONE_SCENE_SHARES`), and at its right the lines, in a column that scrolls,
+ * that leaves the words and the row under them whole beside it (`PHONE_SCENE_SHARES`), and at its right the lines, in a column that scrolls,
  * centred by auto margins so a finger scrolls to the first of lines too long for it, and what goes on from them
  * (`children`) under that column, never over a line.
  * Regression (shell-mend, 2026-12-20; a game's phone unit): the lines stood centred in a window that hides what
  * spills, so long lines ran off its top and bottom out of reach, and CONTINUE stood over the last line.
+ * Regression (2026-12-22, an introduction at 750 and 712 px wide): beside two short lines the picture kept its widest
+ * share, and SKIP, Rules, the dots and CONTINUE had no room in a row: CONTINUE ran out over its own button's side.
  */
 function PhoneScene(props: Parameters<typeof SceneWindow>[0]) {
   const r = props.at.rect;
   const [n, setN] = useState(0);
   const share = PHONE_SCENE_SHARES[n]!;
   const column = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = column.current;
     if (el === null || el.clientHeight === 0) return;
-    if (el.scrollHeight > el.clientHeight + 1 && n < PHONE_SCENE_SHARES.length - 1) setN(n + 1);
+    const wide = foot.current !== null && foot.current.scrollWidth > foot.current.clientWidth + 1;
+    if ((wide || el.scrollHeight > el.clientHeight + 1) && n < PHONE_SCENE_SHARES.length - 1) setN(n + 1);
   });
   return (
     <div data-region="scene" style={{ ...place(r), borderRadius: props.at.radius, overflow: "hidden", display: "flex", flexDirection: "row", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...props.style }}>
@@ -183,7 +198,7 @@ function PhoneScene(props: Parameters<typeof SceneWindow>[0]) {
           </div>
         </div>
         {props.children !== undefined && (
-          <div className="col" style={{ flex: "none", alignItems: "center" }}>
+          <div ref={foot} className="col" style={{ flex: "none", alignItems: "center" }}>
             {props.children}
           </div>
         )}

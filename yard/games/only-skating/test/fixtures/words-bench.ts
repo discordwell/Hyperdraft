@@ -56,7 +56,7 @@ const BENCH: readonly Bench[] = [
   { key: "grip_reader", kind: "hands", base: face(1, [trick(2)]), upgraded: face(0, [trick(2)]), symbols: [{ hands: 1 }, { hands: 1 }], reader: reads("handsWithGrip", "points", [4, 4]) },
   { key: "grip_wall", kind: "hands", base: face(1, [trick(3)]), upgraded: face(1, [trick(3)]), symbols: [{ hands: 1 }, { hands: 1, grind: 1 }], reader: reads("handsWithGrip", "block", [2, 2]) },
   { key: "mix_reader", kind: "flip", base: face(1, [trick(2)]), upgraded: face(1, [trick(2)]), symbols: [{ flip: 1 }, { flip: 1, spin: 1 }], reader: reads("kinds", "points", [3, 3]) },
-  { key: "ride_reader", kind: null, base: face(1, [trick(2)]), upgraded: face(1, [trick(2)], ["pocket"]), symbols: [{}, { hands: 1 }], reader: reads("paidRides", "points", [8, 8]) },
+  { key: "ride_reader", kind: null, base: face(1, [trick(2)]), upgraded: face(1, [trick(2)], ["pocket"]), symbols: [{}, { hands: 1 }], reader: reads("ridden", "points", [8, 8]) },
   { key: "block_reader", kind: null, base: face(1, [trick(0)]), upgraded: face(0, [trick(0)]), symbols: [{}, {}], reader: reads("grindBlock", "points", [0.5, 0.5]) },
   { key: "god_reader", kind: null, base: face(1, [trick(3)]), upgraded: face(1, [trick(3), draw(1)]), symbols: [{}, {}], reader: reads("blessings", "points", [3, 3]) },
   { key: "debt_reader", kind: null, base: face(1, [trick(4)]), upgraded: face(0, [trick(4)]), symbols: [{}, {}], reader: reads("debtsLetGo", "points", [6, 6]) },

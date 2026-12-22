@@ -21,5 +21,6 @@
     ]
   },
   "hook": "Guide the night ferry home. Save one energy to light the wick.",
-  "client": "yard/games/mothlight/client/index.tsx"
+  "client": "yard/games/mothlight/client/index.tsx",
+  "wiki": "yard/games/mothlight/wiki/index.ts"
 }
