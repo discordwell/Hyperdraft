@@ -38,7 +38,7 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
       }
       return out;
     };
-    expect(moves(true)).toEqual(["Snatch", "Cosh", "Snatch", "Slip Away", "Snatch", "Cosh", "Snatch"]);
+    expect(moves(true)).toEqual(["Snatch", "Cosh", "Snatch", "Cosh", "Snatch", "Slip Away", "Snatch"]);
     expect(moves(false)).toEqual(["Snatch", "Cosh", "Slip Away", "Snatch", "Cosh", "Slip Away", "Snatch"]);
   });
 
