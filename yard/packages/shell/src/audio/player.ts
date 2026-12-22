@@ -116,9 +116,10 @@ const TUNE = { in: 0.25, stop: 0.5 } as const;
 type Buses = { readonly master: GainNode; readonly music: GainNode; readonly effects: GainNode; readonly ui: GainNode; readonly dip: GainNode };
 /**
  * A bed playing: `resume` plays a file bed's element again (and fades it in), after the page was hidden. `loop`: when a
- * drawn loop's round began or will begin, on the audio clock, for a layer of it to join in step.
+ * drawn loop's round began or will begin, on the audio clock, for a layer of it to join in step. `level`: how loud it
+ * stands once it is in.
  */
-type BedNow = { readonly id: string; readonly gain: GainNode; stop: (at: number) => void; resume: (() => void) | null; playing: boolean; error: string | null; loop: { readonly from: number } | null };
+type BedNow = { readonly id: string; readonly gain: GainNode; stop: (at: number) => void; resume: (() => void) | null; playing: boolean; error: string | null; loop: { readonly from: number } | null; level: number };
 /** A drawn loop: its buffer once drawn, or why it could not be. */
 type Loop = { buffer: AudioBuffer | null; error: string | null; readonly done: Promise<void> };
 
@@ -275,7 +276,25 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     for (const id of [...this.beds.keys()]) if (!this.wanted.includes(id) && id !== kept) this.endBed(id, this.mix.crossfadeMs / 1000);
     if (kept === null) this.ground = ground ?? null;
     for (const id of this.wanted) if (there.has(id) && !this.beds.has(id)) this.startBed(id, this.audio.beds[id]);
+    this.sinkGround();
     this.drawAhead();
+  }
+
+  /** The ground stands lower while a tune is over it (`AudioMix.groundUnder`), and comes back when it is gone. */
+  private sinkGround(): void {
+    const bed = this.beds.get(this.ground ?? "");
+    const level = this.levelOf(this.ground);
+    if (bed === undefined || bed.level === level) return;
+    bed.level = level;
+    if (!bed.playing) return;
+    const now = this.ctx!.currentTime;
+    bed.gain.gain.cancelScheduledValues(now);
+    bed.gain.gain.setValueAtTime(bed.gain.gain.value, now);
+    bed.gain.gain.linearRampToValueAtTime(level, now + this.mix.crossfadeMs / 1000);
+  }
+
+  private levelOf(id: string | null): number {
+    return id === this.ground && this.wanted.length > 1 ? dbToGain(-this.mix.groundUnder) : 1;
   }
 
   /** Whether a bed can start now; a drawn loop that cannot is asked for, and the beds are laid again once it is there. */
@@ -350,7 +369,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const gain = ctx.createGain();
     gain.gain.value = 0;
     gain.connect(this.buses!.music);
-    const now: BedNow = { id, gain, stop: () => gain.disconnect(), resume: null, playing: false, error: null, loop: null };
+    const now: BedNow = { id, gain, stop: () => gain.disconnect(), resume: null, playing: false, error: null, loop: null, level: this.levelOf(id) };
     this.beds.set(id, now);
     const fail = (why: string) => {
       now.error = why;
@@ -359,7 +378,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const fadeIn = (t = ctx.currentTime, over = fade) => {
       gain.gain.cancelScheduledValues(ctx.currentTime);
       gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(1, t + over);
+      gain.gain.linearRampToValueAtTime(now.level, t + over);
       now.playing = true;
     };
     if (bed === undefined) return fail("the table names no such bed");

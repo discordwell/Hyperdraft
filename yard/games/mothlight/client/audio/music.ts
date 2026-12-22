@@ -313,7 +313,7 @@ function kingLate(ctx: BaseAudioContext): void {
   );
 }
 
-// ---- The Mother of Bells: a full course of Plain Bob Minor. Six bells ring every row once, no row twice, and come home
+// ---- The Mother of Bells: a full course of Plain Bob Minor. Six bells take every row once, no row twice, and come home
 // to where they began just as the round does; the choir moves under them, two chords to a lead.
 
 const BLOWS = 390;
@@ -333,6 +333,15 @@ export function plainBob(): number[][] {
   return rows;
 }
 
+/**
+ * Whether a bell is struck in row `r` or only keeps its place: in the first lead they join from the tenor up, a pair of
+ * rows each; in the fourth the tenor and the treble hold the course alone, and the ear rests.
+ */
+function rung(bell: number, r: number): boolean {
+  const lead = Math.floor(r / 12);
+  return lead === 0 ? bell >= 5 - Math.floor(r / 2) : lead !== 3 || bell === 0 || bell === 5;
+}
+
 const BELL_CHORDS = [
   ["D3", "A3", "D4", "F4"], ["Bb2", "F3", "D4", "F4"],
   ["F2", "F3", "C4", "A4"], ["C3", "G3", "C4", "E4"],
@@ -348,10 +357,11 @@ function bells(ctx: BaseAudioContext): void {
   const places = PEAL.map((_, i) => d.place({ gain: -9, pan: -0.6 + i * 0.24, wet: -15 }));
   plainBob().forEach((row, r) =>
     row.forEach((bell, place) => {
+      if (!rung(bell, r)) return;
       // Two rows and a breath: the pause ringers leave before each pair.
       const at = (Math.floor(r / 2) * 13 + (r % 2) * 6 + place) * blow + 0.03;
       const lead = Math.floor(r / 12);
-      d.play(kept[bell]!, human(d, at, 0.007), places[bell]!, (bell === 5 ? 1.5 : 0) + (place === 0 ? 1 : 0) + [-5, -2, 0, 0, -1][lead]!);
+      d.play(kept[bell]!, human(d, at, 0.007), places[bell]!, (bell === 5 ? 1.5 : 0) + (place === 0 ? 1 : 0) + [-4, -2, 0, -5, 0][lead]!);
     }),
   );
   const span = BELLS.seconds / BELL_CHORDS.length;
@@ -362,11 +372,12 @@ function bells(ctx: BaseAudioContext): void {
   const deep = drum(d, 84, 46, 0.9, 0.35);
   BELL_CHORDS.forEach((chord, i) => {
     const at = i * span + 0.03;
-    chord.forEach((n, part) => voices(d, nave, hz(n), at, span * 1.1, [0, -1, -3, -3][part]! + (i < 2 ? -4 : 0), 0.2 + 0.07 * i, 0.22));
-    bow(d, floor, hz(chord[0]), at, span * 0.97, { gain: -13, attack: 0.5, bright: 5, release: 0.4 });
+    const still = i === 6 || i === 7;
+    chord.forEach((n, part) => voices(d, nave, hz(n), at, span * 1.1, [0, -1, -3, -3][part]! + (i < 2 ? -4 : still ? 1.5 : 0), 0.2 + 0.07 * i, 0.22));
+    bow(d, floor, hz(chord[0]), at, span * 0.97, { gain: still ? -18 : -13, attack: 0.5, bright: 5, release: 0.4 });
     if (i % 2 === 0) d.play(great, at, tower, 0);
     // A slow foot under it all, on the first of each pair of rows.
-    for (let k = 0; k < 3; k++) d.play(deep, at + k * 13 * blow, floor, k === 0 ? -5 : -10);
+    for (let k = 0; k < (still ? 1 : 3); k++) d.play(deep, at + k * 13 * blow, floor, k === 0 ? -5 : -10);
   });
 }
 
@@ -386,10 +397,14 @@ function bellsLate(ctx: BaseAudioContext): void {
   const tower = d.place({ gain: -21, pan: -0.2, wet: -5 });
   for (let pair = 0; pair < 30; pair++) {
     const at = pair * 13 * blow + 0.03;
-    d.play(deep, at, floor, 0);
-    d.play(deep, at + 6 * blow, floor, -4);
-    d.play(tap, at + 9 * blow, floor, -9);
-    d.play(tap, at + 11 * blow, floor, -7);
+    // The still lead is still here too: one stroke where there were four.
+    const still = pair >= 18 && pair < 24;
+    d.play(deep, at, floor, still ? -4 : 0);
+    if (!still) {
+      d.play(deep, at + 6 * blow, floor, -4);
+      d.play(tap, at + 9 * blow, floor, -9);
+      d.play(tap, at + 11 * blow, floor, -7);
+    }
     if (pair % 3 === 1) d.play(great, at + 6 * blow, tower, 0);
   }
   BELL_CHORDS.forEach((chord, i) => bow(d, floor, hz(chord[0]) * 2, i * span + 0.03, span * 0.95, { gain: -8, attack: 0.3, bright: 4, release: 0.4 }));
@@ -463,9 +478,9 @@ function darkLate(ctx: BaseAudioContext): void {
 export const MUSIC = {
   ferry: bed(FERRY, ferry),
   "keeper.1": bed(KING, king),
-  "keeper.1.late": bed(KING, kingLate),
+  "keeper.1.late": bed(KING, kingLate, "keeper.1"),
   "keeper.2": bed(BELLS, bells),
-  "keeper.2.late": bed(BELLS, bellsLate),
+  "keeper.2.late": bed(BELLS, bellsLate, "keeper.2"),
   "keeper.3": bed(DARK, dark),
-  "keeper.3.late": bed(DARK, darkLate),
+  "keeper.3.late": bed(DARK, darkLate, "keeper.3"),
 };
