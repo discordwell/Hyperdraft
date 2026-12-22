@@ -33,7 +33,7 @@ import { FixNotes, OfferNotes, PartNote } from "../pops.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, PLATE, VALUE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { FightWon, Gave, PlaceBehind, gaveOf, ToldLine, fixCloser, fixName, lossLine, lossWhere, overPictures } from "../views.tsx";
+import { FightWon, Gave, PlaceBehind, atPump, gaveOf, ToldLine, fixCloser, fixName, lossLine, lossWhere, overPictures } from "../views.tsx";
 import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { PartForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
@@ -48,6 +48,8 @@ const SMALL = { w: 92, h: 128 } as const;
 /** The share of the page's width the gods' offer takes where it stands, and the least it is drawn. */
 const OFFER_SHARE = 0.4;
 const OFFER_LEAST = 280;
+/** The ground under that column where the page's picture keeps its light (views.tsx `atPump`): the gods' words cross a face there. */
+const OVER_PEOPLE = "color-mix(in srgb, var(--back) 72%, transparent)";
 
 /** The room under the bar, inside the page's edge. */
 const roomOf = (props: Props): { readonly w: number; readonly h: number } => ({ w: props.box.size.w - 2 * PHONE.edge, h: props.box.size.h - PHONE.bar - 2 * PHONE.edge });
@@ -118,7 +120,7 @@ function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }
   const rect = { x: 0, y: 0, w, h: walk === null ? h : h - PHONE.tap - PHONE.edge };
   const gifts = { offer, gods: o.gods, act: o.run.act, deck: deckTricks(o), rect };
   const column = (look: (key: string) => void) => (
-    <div className="col" style={{ position: "absolute", right: 0, top: PHONE.bar, width: props.w, bottom: 0, gap: 0, borderLeft: "var(--stroke-hair) solid var(--line)" }}>
+    <div className="col" style={{ position: "absolute", right: 0, top: PHONE.bar, width: props.w, bottom: 0, gap: 0, borderLeft: "var(--stroke-hair) solid var(--line)", ...(atPump(o) ? { background: OVER_PEOPLE } : {}) }}>
       <div ref={list} data-region="offer-column" style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", margin: PHONE.edge, ...(walk === null ? {} : { marginBottom: 0 }) }}>
         {offer.length === 0 ? said === null ? null : <GodsAnswer rect={rect} line={said} /> : <Offer {...gifts} say={said ?? godsLine(o.run.act)} walkApart onLook={look} />}
       </div>

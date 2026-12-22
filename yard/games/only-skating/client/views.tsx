@@ -320,7 +320,7 @@ const PLACE_DIM = 0.72;
 /** The pump room's: its people are seen, and the choices stand below their faces. */
 const PUMP_DIM = 0.25;
 /** Whether she is at the run's last Rest, before the one fight of its last act. */
-const atPump = (o: Observation | null): boolean => (o?.run.act ?? 0) >= 4;
+export const atPump = (o: Observation | null): boolean => (o?.run.act ?? 0) >= 4;
 
 /** One of a Rest's two things: its glyph, its word and what it gives, the whole of it the control that takes it. */
 function Choice(props: { readonly k: ActionKey; readonly glyph: string; readonly word: string; readonly tip: { readonly title: string; readonly line: string }; readonly claim: Readonly<Record<string, string>>; readonly children?: ReactNode }) {
