@@ -10,8 +10,8 @@ const night = {
 
 export const Harrow = makeTitle(night);
 
-/** A fight stands in its case's own painted place (stage/app.ts gives it the plate), so no scenery is built for one. */
-const fight = { ...night, makeWorld: () => ({ root: new Group(), animate: () => {} }) };
+/** A fight stands in its case's own painted place, which stage/app.ts draws under the cast: here no scenery and no backdrop. */
+const fight = { ...night, over: true, makeWorld: () => ({ root: new Group(), animate: () => {} }) };
 
 export function street(canvas: HTMLCanvasElement) {
   if (unavailable()) return null;

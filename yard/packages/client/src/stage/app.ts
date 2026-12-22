@@ -13,7 +13,7 @@
 // graphics loop's photographs) holds every idle and the rain at rest.
 
 import type { View } from "@yard/core";
-import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
+import { Application, Container, Graphics, ImageSource, Sprite, Texture } from "pixi.js";
 import { catalogRow, occludersOf } from "../shared/assets/resolve.ts";
 import type { Clock } from "../shared/timeline/clock.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
@@ -192,6 +192,11 @@ export class StageApp {
   private readonly loading = new Set<Promise<unknown>>();
   private scene: StageScene | null = null;
   private cinema: ReturnType<typeof street> | undefined;
+  /**
+   * The 3D cast as drawn this frame (cinema.ts), stood at the fight line: over the painting, its act's grade, its lamps and
+   * whoever stands upstage, under the water, the rain and the marks.
+   */
+  private readonly cast = new Sprite();
   /** The picture on the canvas now, and the one being loaded to replace it. */
   private plateKey = "";
   private plateMirror = false;
@@ -240,7 +245,8 @@ export class StageApp {
     this.dip.visible = false;
     this.occluder.mask = this.occluderMask;
     this.occluder.visible = false;
-    this.figures.addChild(this.occluder, this.occluderMask);
+    this.cast.visible = false;
+    this.figures.addChild(this.occluder, this.occluderMask, this.cast);
     this.look = new LookLayer((p) => this.track(p), this.plate);
     this.world.addChild(this.plate, this.look.back, this.sceneArt, this.floor, this.figures, this.look.front, this.rain.root);
     app.stage.addChild(this.world, this.shade, this.fx.root, this.dip);
@@ -522,17 +528,7 @@ export class StageApp {
     if (this.cinema === undefined && this.deps.street) this.cinema = street(this.deps.street);
     const city = this.cinema;
     const seconds = idles && level !== "off" ? now / 1000 : 0;
-    if (city) {
-      city.size(1, this.deps.form?.() ?? "desk");
-      const source = this.plate.texture.source.resource;
-      city.plate(source instanceof HTMLCanvasElement ? source : null,
-        this.plate.x / scene.width, this.plate.y / scene.height,
-        this.plate.scale.x * this.plate.texture.width / scene.width, this.plate.height / scene.height);
-      this.plate.visible = false;
-      this.occluder.visible = false;
-      this.look.back.visible = false;
-      this.rain.root.visible = false;
-    }
+    if (city) city.size(1, this.deps.form?.() ?? "desk");
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
       v.rowK = rowK;
@@ -546,8 +542,8 @@ export class StageApp {
       if (city && r.kind === "fighter") {
         const unit = 5 / scene.height;
         const height = r.height * (inRow(r) ? rowK : 1);
-        const left = (s.x + d.punchAt(t) - scene.width / 2) * unit;
-        const up = (scene.height / 2 - s.y - d.punchDownAt(t) + height * .5) * unit;
+        const left = (s.x - scene.width / 2) * unit;
+        const up = (scene.height / 2 - s.y + height * .5) * unit;
         const strength = Math.abs(r.lunge.at(t)) / Math.max(1,height * .45);
         const attack = level === "off" ? 0 : Math.min(1, strength + (/attack|strike|swing|punch|throw/.test(s.pose) ? .65 : 0));
         const actor = city.place(String(r.who), r.who === "augie" ? "hero" : r.id, left, up, height * unit, seconds, attack, s.flash ? 1 : 0, 0, s.alpha, s.value);
@@ -574,8 +570,20 @@ export class StageApp {
     const floorTop = scene.augie.feet.y - scene.unit * 0.03;
     this.rain.draw(this.raining, now, scene.reducedMotion || !idles, { w: scene.width, h: Math.min(scene.height, p.y + p.h) }, { x0: scene.width * 0.04, x1: scene.width * 0.96, y0: floorTop, y1: Math.min(scene.bandTop, p.y + p.h) - scene.unit * 0.02 }, scene.width / 1440);
     this.fx.draw(t, d.fx, spots, scene, scene.reducedMotion);
-    city?.draw(seconds);
+    if (city) {
+      city.draw(seconds);
+      this.castFrom(this.deps.street!, scene);
+    }
     return idleKey;
+  }
+
+  /** The 3D canvas as this frame drew it, taken up as the cast's picture in the same frame, before the browser clears it. */
+  private castFrom(canvas: HTMLCanvasElement, scene: StageScene): void {
+    if (this.cast.texture === Texture.EMPTY) this.cast.texture = new Texture({ source: new ImageSource({ resource: canvas }), dynamic: true });
+    else this.cast.texture.source.update();
+    this.cast.visible = true;
+    this.cast.zIndex = scene.floor;
+    this.cast.setSize(scene.width, scene.height);
   }
 
   /**
@@ -653,14 +661,7 @@ export class StageApp {
 
   /** The plate as drawn: its bounds on the canvas, and whether it is flipped (read off the sprite, not intended). */
   private plateDrawn(): NonNullable<StageProbe["plate"]> {
-    // Where the plate stands, drawn by this canvas or, under the 3D street (cinema.ts), as the street's texture with this
-    // sprite hidden: Pixi measures no hidden sprite, so it is measured as shown. Regression (the join of block world's two
-    // lines, 2026-12-13): under the street the probe's plate read 0 wide, and Augie's spot read 547 px off his step's
-    // mark (gfx/input/stage-v2.spec.ts).
-    const shown = this.plate.visible;
-    this.plate.visible = true;
     const b = this.plate.getBounds();
-    this.plate.visible = shown;
     return { key: this.plateKey, mirror: this.plate.scale.x < 0, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) };
   }
 

@@ -19,7 +19,7 @@ import type { ManifestPerson } from "../shared/assets/catalog.ts";
 import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
 import { HEAD } from "../shared/layout/encounter.ts";
-import { pixiColor, skin } from "../shared/theme/skin.ts";
+import { SOFT_LIGHT, pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Rig } from "./director.ts";
 import type { Spot } from "./effects.ts";
 import { towardMatrix } from "./effects.ts";
@@ -245,6 +245,22 @@ export function inRow(r: Rig): boolean {
 }
 /** Floor ellipses are drawn this big and scaled down, so their edges stay smooth (a unit ellipse is tessellated as a polygon). */
 const UNIT = 200;
+
+/** A disc of light, whole at its middle and gone at its edge: light on a floor has no rim. */
+let disc: Texture | null = null;
+function softDisc(): Texture {
+  if (disc !== null || typeof document === "undefined") return disc ?? Texture.EMPTY;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  if (g === null) return Texture.EMPTY;
+  const light = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [at, colour] of SOFT_LIGHT) light.addColorStop(at, colour);
+  g.fillStyle = light;
+  g.fillRect(0, 0, 128, 128);
+  disc = Texture.from(c);
+  return disc;
+}
 /** A lean this far (radians: a man's blow as it lands at light) stretches the shadow by its whole `SHADOW_WIDEN` toward it. */
 const SHADOW_LEAN = (6 * Math.PI) / 180;
 const SHADOW_WIDEN = 0.25;
@@ -277,7 +293,7 @@ export class ActorView {
   private mesh: MeshPlane | null = null;
   /** On the floor layer, under every figure: the lamp's pool, then the ink shadow. */
   readonly floor = new Container();
-  private readonly pool = new Graphics();
+  private readonly pool = new Sprite(softDisc());
   private readonly shadow = new Graphics();
   private readonly drainMask = new Graphics();
   /** The body and its rim, which an opening clips (ui-v2 D12: a figure at the glass of a window or a doorway). */
@@ -290,7 +306,6 @@ export class ActorView {
   private idle: PoseArt | null = null;
   private shown: PoseArt | null = null;
   private filter: "none" | "flash" | "ink" | "shade" | "tie" = "none";
-  private poolColor = -1;
   id = "";
   act = 1;
   /** The enemies' row scale this frame (layout/encounter.ts `rowFit`), 1 for Augie. */
@@ -301,6 +316,7 @@ export class ActorView {
   constructor() {
     this.fig.addChild(this.body);
     this.root.addChild(this.fig);
+    this.pool.anchor.set(0.5);
     this.floor.addChild(this.pool, this.shadow);
     this.shadow.ellipse(0, 0, UNIT, UNIT).fill({ color: SHADOW, alpha: skin.stage.shadowAlpha });
     this.body.visible = false;
@@ -456,17 +472,15 @@ export class ActorView {
     this.shadow.alpha = 1 - s.drain * 0.5;
     this.shadow.position.set(s.x + Math.sign(lean) * shadowW * (widen - 1), s.ground);
     this.shadow.scale.set((shadowW * widen) / UNIT, Math.max(3, shadowW * 0.12) / UNIT);
-    if (poolColor !== this.poolColor) {
-      this.poolColor = poolColor;
-      this.pool.clear().ellipse(0, 0, UNIT, UNIT).fill({ color: poolColor, alpha: skin.stage.poolAlpha });
-    }
+    this.pool.tint = poolColor;
+    this.pool.alpha = skin.stage.poolAlpha;
     this.pool.visible = s.pool > 0.01;
     if (this.pool.visible) {
       // At rest a figure's pool reaches past its shadow; the lamp widens it.
       const pw = shadowW * (1 + 1.25 * s.pool);
       this.pool.position.set(s.x, s.ground);
       // Deep enough that the half behind the feet shows above the plates that cover the floor in front.
-      this.pool.scale.set(pw / UNIT, Math.max(6, pw * 0.22) / UNIT);
+      this.pool.setSize(2 * pw, 2 * Math.max(6, pw * 0.22));
     }
   }
 
