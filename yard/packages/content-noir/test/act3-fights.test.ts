@@ -65,7 +65,7 @@ describe("people who get up again", () => {
       turns = seen(s).turn;
       s = seen(s).enemies.length > 0 ? sweep(s) : act(s, "endTurn:");
     }
-    expect(turns).toBe(4);
+    expect(turns).toBe(5);
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "passed" });
   });
 

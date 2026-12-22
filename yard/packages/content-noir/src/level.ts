@@ -2,8 +2,7 @@
 // by the act and by who he is: one of the ordinary people, a hard case's own man, or the act's boss. Act 1 stays as its
 // files print it.
 //
-//   LEVEL  what Hard makes of a man's health, of each of his hits, and of what a step of his case asks; and how much sooner
-//          the late ones come, on both settings
+//   LEVEL  what Hard makes of a man's health, of each of his hits, and of what a step of his case asks
 //   GROWS  the health the days add, for whoever is walked in on late, on both settings (core `CaseDef.grows`)
 //   MEANWHILE  what the man of a hard case hits for, on Hard, with a move that only gets him ready
 //   HARD   what else Hard adds, in every act (economy.ts)
@@ -12,23 +11,23 @@
 // head, his words and the wiki all come from it. A number that a fight's rule says in its line ("8 for each") is the
 // rule's own, in the fight's file, and is not raised here (MEN).
 
-import type { ActionDef, Amount, CaseDef, Economy, Effect, EnemyDef, Growth, NonEmpty, Op, PatternDef, SymbolsGoal, WaveTurn } from "@yard/core";
+import type { ActionDef, Amount, CaseDef, Economy, Effect, EnemyDef, Growth, NonEmpty, Op, PatternDef, SymbolsGoal } from "@yard/core";
 import { attack } from "./dsl.ts";
 
-/** Times what is printed: his health, each hit, and the symbols each step asks. `sooner`: how many turns earlier those who come late come, on both settings. */
-type Level = { readonly hp: number; readonly hit: number; readonly asks: number; readonly sooner: number };
+/** Times what is printed: his health, each hit, and the symbols each step asks. */
+type Level = { readonly hp: number; readonly hit: number; readonly asks: number };
 type Who = "ordinary" | "hard" | "boss";
 
 export const LEVEL: Readonly<Record<2 | 3, Readonly<Record<Who, Level>>>> = {
   2: {
-    ordinary: { hp: 1, hit: 1, asks: 1.2, sooner: 1 },
-    hard: { hp: 1.4, hit: 1.25, asks: 1.25, sooner: 1 },
-    boss: { hp: 1.35, hit: 1.15, asks: 1.25, sooner: 0 },
+    ordinary: { hp: 1.1, hit: 1.1, asks: 1.25 },
+    hard: { hp: 1.4, hit: 1.25, asks: 1.3 },
+    boss: { hp: 1.35, hit: 1.15, asks: 1.25 },
   },
   3: {
-    ordinary: { hp: 1.35, hit: 1.1, asks: 1.35, sooner: 1 },
-    hard: { hp: 1.7, hit: 1.3, asks: 1.35, sooner: 1 },
-    boss: { hp: 1.6, hit: 1.3, asks: 1.3, sooner: 0 },
+    ordinary: { hp: 1.4, hit: 1.2, asks: 1.35 },
+    hard: { hp: 1.7, hit: 1.3, asks: 1.35 },
+    boss: { hp: 1.6, hit: 1.3, asks: 1.3 },
   },
 };
 
@@ -116,29 +115,23 @@ function askingMore<T>(x: T, k: number): T {
 }
 
 /** Cases with a level of their own, over their row's; `grows` too. */
-const CASES: Readonly<Record<string, Partial<Pick<Level, "asks" | "sooner">> & { readonly grows?: Growth }>> = {
+const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { readonly grows?: Growth }>> = {
   // All in one turn, with a watchman on his rounds. Out of ten cards.
-  the_old_mans_last_box: { asks: 1.17, sooner: 0 }, ten_cards: { asks: 1.08 },
+  the_old_mans_last_box: { asks: 1.17 }, ten_cards: { asks: 1.08 },
   // Two diggers that hit harder each turn, and a page that is full on the third: turns are dear there as it is.
-  down_number_nine: { asks: 1.1, sooner: 0, grows: { days: [2, 9], healthBps: [10000, 15000] } }, on_the_book: { asks: 1.1, sooner: 0, grows: { days: [2, 9], healthBps: [10000, 16000] } },
+  down_number_nine: { asks: 1.1, grows: { days: [2, 9], healthBps: [10000, 15000] } }, on_the_book: { asks: 1.1, grows: { days: [2, 9], healthBps: [10000, 16000] } },
   the_wire_chief: { asks: 1.15 },
   // Five witnesses are turns enough.
   pruitt_against_the_ashworth_trust: { asks: 1.15 },
   // The last fight before each boss comes by itself, to whoever is left: it is no harder than it was.
-  union_hall_the_last_rally: { asks: 1.15, sooner: 0, grows: { days: [2, 9], healthBps: [10000, 15000] } }, the_reading_room: { asks: 1.15, sooner: 0, grows: { days: [2, 9], healthBps: [7500, 7500] } },
-};
-
-/** A deck closes a case in three turns or four, so whoever comes on the fourth or later comes to an empty room. Never before turn 3 on Regular. */
-const sooner = (turn: WaveTurn, by: number): WaveTurn => {
-  const at = (n: number): number => (n <= 3 ? n : Math.max(3, n - by));
-  return turn === null ? null : typeof turn === "number" ? at(turn) : at(turn[0]) === at(turn[1]) ? at(turn[0]) : [at(turn[0]), at(turn[1])];
+  union_hall_the_last_rally: { asks: 1.15, grows: { days: [2, 9], healthBps: [10000, 15000] } }, the_reading_room: { asks: 1.15, grows: { days: [2, 9], healthBps: [7500, 7500] } },
 };
 
 /** One of an act's cases at the act's level: what its steps ask on Hard, and the days' growth unless it names its own. */
 export function levelledCase(c: CaseDef, act: 2 | 3): CaseDef {
   const who: Who = c.tier === "boss" ? "boss" : c.tier === "elite" ? "hard" : "ordinary";
-  const { grows, ...own } = { ...LEVEL[act][who], grows: GROWS[act][who], ...CASES[c.id] };
+  const { grows, asks } = { ...LEVEL[act][who], grows: GROWS[act][who], ...CASES[c.id] };
   const scene = c.scene.pattern === null ? c.scene : { ...c.scene, pattern: harderMoves(c.scene.pattern, ROOM, 1) };
-  const more = { ...c, scene, beats: askingMore(c.beats, own.asks), waves: c.waves.map((w) => ({ ...w, turn: sooner(w.turn, own.sooner) })) };
+  const more = { ...c, scene, beats: askingMore(c.beats, asks) };
   return grows === undefined ? more : { grows, ...more };
 }
