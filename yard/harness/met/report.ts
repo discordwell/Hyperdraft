@@ -63,6 +63,7 @@ export function fatesOf(w: Written, p: Played): readonly Told[] {
   for (const r of p.runs)
     for (const [i, times] of r.lines) {
       seen.add(i);
+      if (times === 0) continue;
       const c = counts[i]!.get(r.who) ?? { runs: 0, times: 0, most: 0 };
       counts[i]!.set(r.who, { runs: c.runs + 1, times: c.times + times, most: Math.max(c.most, times) });
     }
@@ -223,7 +224,7 @@ export function unusedSaid(title: string, w: Written): string[] {
 const isSaid = (l: Line): boolean => {
   const field = partsOf(l.key).at(-1)!.replace(/\[.*$/, "");
   if (!/[.?!…]["'”’)]*$/.test(l.text) || /\{\w*\}/.test(l.text)) return false;
-  if (/^(?:client|wiki|mechanics|fight)\/(?!intro)|(?:^|\/)words\.tsx?$/.test(l.file) || /^(?:name|title|rule|rules|label|tip|short|does|asks)$/i.test(field)) return false;
+  if (/^(?:client|wiki|mechanics|fight)\/(?!intro)|(?:^|\/)words\.tsx?$/.test(l.file) || /^(?:name|title|rule|rules|label|tip|short|does|asks|note)$/i.test(field) || /(?:^|\.)words\./.test(l.key)) return false;
   // What a story `says` is somebody's words, and what a card or a foe `says` is its rules.
   return /^(?:story|bible)\//.test(l.file) || !/^(?:text|says)$/.test(field);
 };
@@ -235,9 +236,9 @@ export function metSaid(w: Written, p: Played, told: readonly Told[], pictures: 
   const of = (fate: Fate): Line[] => told.filter((t) => t.fate === fate).map((t) => t.line);
   const ends = new Map<string, number>();
   for (const r of p.runs) ends.set(r.end, (ends.get(r.end) ?? 0) + 1);
-  const why = [...new Set(p.runs.flatMap((r) => (r.why === null ? [] : [words(r.why, 160)])))];
+  const why = p.runs.flatMap((r) => (r.why === null ? [] : [`seed ${r.seed}, ${r.difficulty}: ${words(r.why, 160)}`]));
   const out = ["", `PLAYED: ${count(p.runs.length, "run")} in ${p.seconds} s, ${[...ends].map(([k, n]) => `${n} ${k}`).join(", ")}; ${p.by}`];
-  for (const x of why.slice(0, 3)) out.push(`  a run stopped: ${x}`);
+  for (const x of why.slice(0, 3)) out.push(`  a run stopped on an error, ${x}`);
   for (const [kind, x] of [...p.undrawn].slice(0, 5)) out.push(`  a page does not draw in Node, and what it says is not counted: ${kind}: ${words(x, 120)}`);
   const none = of("no run");
   out.push("", `MET IN NO RUN: ${count(none.length, "line")}, ${count(pictures.noRun.length, "picture")}`, ...rowed(rowsOf(none, w.lines), 25));

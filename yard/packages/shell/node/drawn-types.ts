@@ -6,7 +6,8 @@ type State = GameShape["state"];
 
 /**
  * A page's markup, by the kind of page it is; `the log`: what a step said; `fight, told`: what the rules tell a fight's
- * page, whose canvas is not in its markup; `the state`: what they tell any other page, shown or not.
+ * page, whose canvas is not in its markup; `the state`: what they tell any other page, shown or not; `aside`: any of
+ * them, of a fight drawn only to see what it can say.
  */
 export type See = (text: string, where: string) => void;
 
@@ -28,7 +29,9 @@ export type Run = {
     /** What is made of a fight's state before the player acts on it. */
     readonly arm: (s: State) => State;
     /** Whether the page is drawn as each turn begins, and what each step tells is heard. */
-    readonly turns: boolean;
+    readonly turns: (s: State) => boolean;
+    /** Those pages are looked at to see what a fight can say, and say nothing of how often it does: all of them come as `aside`. */
+    readonly aside: boolean;
   };
   /** The clock's time (ms) past which the run is cut, and the most actions of one. */
   readonly until: number;

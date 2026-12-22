@@ -39,6 +39,9 @@ export const isLine = (text: string): boolean => {
 /** What a story bible keeps for its makers (packages/lint/src/story/types.ts): what drives its people, its stage directions and the facts its checks read. */
 const NOTE = /(?:^|\.)(?:want|fear|voice|when|what|cover|because|place|held|away)(?:[.[(]|$)|^(?:story\.)?(?:facts|objects)\b/;
 
+/** In place of the name of a parameter that a maker of records only puts into an error. */
+const ERROR = "!";
+
 const named = (n: Node | null | undefined): string | null => (n == null ? null : n.type === "Identifier" || n.type === "PrivateIdentifier" ? n["name"] : n.type === "Literal" ? String(n["value"]) : null);
 /** The lines written in one module. */
 export function linesOf(file: string, program: Node): Line[] {
@@ -49,7 +52,18 @@ export function linesOf(file: string, program: Node): Line[] {
   };
   // The module's own makers of records, by their parameters' names: `fight("a1-gate", 1, opening, close)` holds a close.
   const params = new Map<string, readonly (string | null)[]>();
-  const namesOf = (f: Node): readonly (string | null)[] => (f["params"] as readonly Node[]).map((p) => named(p.type === "AssignmentPattern" ? p["left"] : p));
+  /** Whether a function says this name anywhere but in an error, which is the makers' to read. */
+  const uses = (n: Node, name: string): boolean => {
+    if (n.type === "ThrowStatement") return false;
+    let used = n.type === "Identifier" && n["name"] === name;
+    under(n, (c) => (used ||= uses(c, name)));
+    return used;
+  };
+  const namesOf = (f: Node): readonly (string | null)[] =>
+    (f["params"] as readonly Node[]).map((p) => {
+      const name = named(p.type === "AssignmentPattern" ? p["left"] : p);
+      return name !== null && f["body"] != null && !uses(f["body"], name) ? ERROR : name;
+    });
   const makers = (n: Node): void => {
     if (n.type === "ExportNamedDeclaration" && n["declaration"] !== null) return makers(n["declaration"]);
     if (n.type === "FunctionDeclaration" && n["id"] !== null) params.set(n["id"].name, namesOf(n));
@@ -101,6 +115,7 @@ export function linesOf(file: string, program: Node): Line[] {
         const own = params.get(named(n["callee"]) ?? "");
         walk(n["callee"], key);
         for (const [i, x] of args.entries()) {
+          if (own?.[i] === ERROR) continue;
           const part = own?.[i] ?? (args.length === 1 ? null : String(i));
           walk(x, part === null ? key : `${key}${id}${key === "" && id === "" ? "" : "."}${part}`);
         }

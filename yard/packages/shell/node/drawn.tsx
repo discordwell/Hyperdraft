@@ -193,7 +193,9 @@ export class Drawing implements Drawer {
     }
   }
 
-  run(o: Run, see: See): DrawnRun {
+  run(o: Run, hears: See): DrawnRun {
+    let aside = false;
+    const see: See = (text, where) => hears(text, aside ? "aside" : where);
     const { engine } = this.game;
     if (o.fresh) this.profile = engine.profiles.fresh;
     let state: State = null;
@@ -254,11 +256,14 @@ export class Drawing implements Drawer {
           if (!r.ok) throw new Error(`${key} is refused: ${r.reason}`);
           if (alone.fight(r.state)) {
             state = r.state;
-            if (!alone.turns) continue;
+            if (!alone.turns(state)) continue;
+            aside = alone.aside;
             see(strings(r.log).join(" \n "), "the log");
-            if (!endsTurn(r.action)) continue;
-            open(state);
-            show();
+            if (endsTurn(r.action)) {
+              open(state);
+              show();
+            }
+            aside = false;
             continue;
           }
           open(state);
