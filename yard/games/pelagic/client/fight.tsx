@@ -35,7 +35,8 @@ import type { Board } from "./board/board.ts";
 import { actKey } from "./board/act.ts";
 import { boardOf, playingOf } from "./board/board.ts";
 import { live } from "./board/live.ts";
-import { measureOf } from "./board/measure.ts";
+import type { Measure } from "./board/measure.ts";
+import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { Water, useHeld, useMath } from "./board/water.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -218,13 +219,14 @@ function ManaCup(props: { readonly fall: FallView; readonly then: number | null;
   const { fall } = props;
   const pool = COLOURS.filter((c) => fall.mana[c] > 0);
   const then = props.then === null || props.then === fall.manaNow ? null : props.then;
-  const big = Math.round(Math.min(props.h * 0.36, 30) * (then === null ? 1 : 0.8));
+  // On a phone the two numbers of a held card stand past the cup's sides, as large as its text is anywhere.
+  const big = Math.max(props.quiet && then !== null ? PHONE.text : 0, Math.round(Math.min(props.h * 0.36, 30) * (then === null ? 1 : 0.8)));
   const bead = Math.max(PHONE.text, Math.round(props.h * 0.2));
   return (
     <div data-region="mana" style={{ position: "relative", width: props.w, height: props.h, flex: "none" }}>
       <svg aria-hidden="true" viewBox="-76 -54 152 108" preserveAspectRatio="none" width={props.w} height={props.h} style={{ position: "absolute", inset: 0 }} dangerouslySetInnerHTML={{ __html: CUP_SVG }} />
       <span className="row" style={{ position: "absolute", left: "8%", right: "8%", top: "21%", justifyContent: "center", alignItems: "center", gap: 3, flexWrap: "nowrap", fontSize: big, lineHeight: 1, color: "var(--game-glow)" }}>
-        <Count n={fall.manaNow} title="Mana" line={manaLine(fall)} field={VALUE.manaNow} thing={THING.term(TERM.mana)} size={big} quiet={props.quiet} style={{ minWidth: 0, minHeight: 0, ...(then === null ? {} : { color: "var(--paper)", fontSize: Math.round(big * 0.8) }) }} />
+        <Count n={fall.manaNow} title="Mana" line={manaLine(fall)} field={VALUE.manaNow} thing={THING.term(TERM.mana)} size={big} quiet={props.quiet} style={{ minWidth: 0, minHeight: 0, ...(then === null ? {} : { color: "var(--paper)", fontSize: props.quiet ? big : Math.round(big * 0.8) }) }} />
         {then !== null && <span className="display" data-mana-then={then} style={{ whiteSpace: "nowrap" }}>→ {then}</span>}
       </span>
       {/* On a phone the cup is as small as its number: each colour stands beside it. */}
@@ -347,6 +349,12 @@ const LIFTED = { w: 80, h: 104, over: 22 } as const;
 /** A held card over what it may name: small, and over the pointer, so that no number of its own lies on the numbers it would make (the player of 2026-12-22: "4/4" through "4/4"). */
 const OVER_ONE = { desk: { w: 84, h: 112, above: 34 }, phone: { w: 60, h: 78, above: 34 } } as const;
 
+/** Where Maren's life ends, with all it may say. */
+function lifeEnds(stage: Rect, u: Measure): number {
+  const box = lifeBox(u, { moves: true, doubt: true, marks: 1 });
+  return stage.x + lifeLeft(u, u.marenBar.x, box, true) + box.w + 24;
+}
+
 /** A card that cannot be played now, under a shade: seen before it is tried. */
 const SHADE: CSSProperties = { position: "absolute", inset: 0, zIndex: 2, borderRadius: 9, background: "var(--ink)", opacity: 0.42, pointerEvents: "none" };
 
@@ -397,7 +405,8 @@ function goesTo(asks: Ask | null, aimed: boolean, rides: boolean): string {
  */
 function CardButton(props: { readonly card: HandCard; readonly asks: Ask | null; /** A guest, and one of hers can carry it. */ readonly rides: boolean; readonly can: boolean; readonly lifts: boolean; readonly one: ActionKey | null; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
   const { card, can, lifts, one, aimed } = props;
-  const tip = useTip({ title: card.name, line: can ? goesTo(props.asks, aimed, props.rides) : `${card.why ?? "It can't be played now."}${lifts ? " Maren can take it as ink." : ""}` }, { page: THING.card(card.card), anchor: overPeek, acts: true });
+  const why = sentence(card.why);
+  const tip = useTip({ title: card.name, line: can ? goesTo(props.asks, aimed, props.rides) : `${why}${/[.!?]$/.test(why) ? "" : "."}${lifts ? " Maren can take it as ink." : ""}` }, { page: THING.card(card.card), anchor: overPeek, acts: true });
   // `aim`: a card that goes at a thing, picked up by a press and then that pressed (the shell's own gesture specs read it).
   const control = can && (props.asks !== null || props.rides) ? { control: "aim" } : {};
   if (one !== null)
@@ -728,7 +737,7 @@ export function Fight(props: Props) {
   const boards = aiming?.view?.aboard.some((id) => DROP.follower(id) === aiming.over) === true;
   const armSize = { w: slot.w * u.k, h: slot.h * u.k };
   /** The held card is over one thing it may go to: a creature, a way in, a source, a card. */
-  const onOne = aiming !== null && aiming.over !== null && aiming.over !== DROP.stage && !(inks && colourAt(aiming.over) !== undefined);
+  const onOne = aiming !== null && aiming.over !== null && ([...aiming.names, DROP.way("whole"), DROP.way("young"), DROP.pool].includes(aiming.over));
   const handFace = (uid: number) => {
     const h = hands.hand.find((x) => x.uid === uid);
     if (h !== undefined) return faceInHand(h, h.uid, viewOf(h.uid));
@@ -786,7 +795,7 @@ export function Fight(props: Props) {
         {!phone && floorMarks(cornerSize, corner)}
       </div>
       {goes !== null && ways.length > 0 && <Ways ways={ways} card={cardOfHand(aiming!.uid)!.card} view={goes.view} stage={l.stage} phone={phone} over={aiming!.over} onPick={aiming!.dragged ? null : (w) => press(DROP.way(w))} />}
-      {spentCards.length > 0 && <SpentRow cards={spentCards} hand={l.hand} bandTop={l.bandTop} card={phone ? { w: 78, h: 110 } : z.card} over={aiming!.over} onPick={aiming!.dragged ? null : (uid) => press(DROP.card(uid))} />}
+      {spentCards.length > 0 && <SpentRow cards={spentCards} hand={l.hand} bandTop={l.bandTop} from={lifeEnds(l.stage, u)} card={phone ? { w: 78, h: 110 } : z.card} over={aiming!.over} onPick={aiming!.dragged ? null : (uid) => press(DROP.card(uid))} />}
       {l.math !== null && <MathToggle rect={l.math} />}
       {choice !== null && (
         <span data-region="choice" data-words="prompt" className="display" style={{ ...promptPlace(l, phone), ...CHIP, background: "var(--paper)", color: "var(--on-paper)", padding: "6px 12px", fontSize: "var(--fs-lg)" }}>
