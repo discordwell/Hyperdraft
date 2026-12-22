@@ -199,12 +199,13 @@ def _apart(found: list[_Line], most: int) -> list[_Line]:
 
 
 def _free_blows(g: Game, me: int) -> tuple[tuple[Move, ...], bool]:
-    """The minions that could still hit the enemy hero and lose nothing by it do so: two lines that differ only in that
-    look alike to the tries, and nobody forgives a bot that forgets. And whether that turned something up or won."""
+    """The minions, and the weapon, that could still hit the enemy hero do so: two lines that differ only in that look
+    alike to the tries, and nobody forgives a bot that forgets. A weapon saved for a later minion won no more matches
+    than one that always strikes (341, Warrior and Rogue). And whether that turned something up or won."""
     foe, out = g.sides[1 - me], []
     if any(s.down for s in foe.hearth):
         return (), False
-    for id in [m.id for m in g.sides[me].board if not m.kw & STEALTH]:
+    for id in [m.id for m in g.sides[me].board if not m.kw & STEALTH] + [g.sides[me].hero_id]:
         blow = Move("attack", id, foe.hero_id)
         if blow in g.legal():
             g = g.clone()

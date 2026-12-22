@@ -116,11 +116,9 @@ class Mon:
         self.memo: Any = None  # what a bot has worked out about it as it stands; gone once it is touched
 
     def copied(self) -> "Mon":
-        m = Mon.__new__(Mon)
-        m.id, m.cards, m.energy, m.tool, m.damage = self.id, self.cards[:], self.energy[:], self.tool, self.damage
-        m.status, m.came, m.grew, m.used, m.marks, m.para = \
-            self.status, self.came, self.grew, self.used, self.marks, self.para
-        m.own = m.memo = None
+        m = Mon(self.id, self.came)
+        m.cards, m.energy, m.tool, m.damage = self.cards[:], self.energy[:], self.tool, self.damage
+        m.status, m.grew, m.used, m.marks, m.para = self.status, self.grew, self.used, self.marks, self.para
         return m
 
 
@@ -144,8 +142,8 @@ class Seat:
         self.looked = False  # it has looked through its deck, so it knows which cards are its Prize cards
 
     def copied(self) -> "Seat":
-        s = Seat.__new__(Seat)
-        s.deck, s.hand, s.prizes, s.discard = self.deck[:], self.hand[:], self.prizes[:], self.discard[:]
+        s = Seat(self.deck[:])
+        s.hand, s.prizes, s.discard = self.hand[:], self.prizes[:], self.discard[:]
         s.active, s.bench = self.active, self.bench[:]
         s.attached, s.supporter, s.stadium, s.stadium_used, s.retreated = \
             self.attached, self.supporter, self.stadium, self.stadium_used, self.retreated
@@ -211,9 +209,9 @@ class Game:
         self._core_world_seat: Any = None
 
     def copied(self) -> "Game":
-        g = Game.__new__(Game)
-        g.cards, g.stadium, g.turn, g.mover, g.first, g.phase, g.rng = \
-            self.cards, self.stadium, self.turn, self.mover, self.first, self.phase, self.rng
+        g = Game(self.cards, ([], []), 0)
+        g.stadium, g.turn, g.mover, g.first, g.phase, g.rng = \
+            self.stadium, self.turn, self.mover, self.first, self.phase, self.rng
         g.seats = [self.seats[0].copied(), self.seats[1].copied()]
         g.todo, g.asked = self.todo[:], self.asked
         g.winner, g.cause, g.over = self.winner, self.cause, self.over

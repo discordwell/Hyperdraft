@@ -21,11 +21,14 @@ from src.engine.scp_core import GUARDS, Site
 @dataclass(frozen=True)
 class Budget:
     tries: int  # plays of the next turns, over all moves
-    ahead: int  # turns played out after this one
+    ahead: tuple[int, int]  # turns played out after this one, for guards and thieves; -1 stops when this move or break-in is over
     seconds: float = 3.0  # at the table no move takes longer
+    care: float = 0.0  # what guards who do not look on to the thieves' answer add for a door before every card they have laid
 
 
-LEVELS = {"regular": Budget(120, 0, 1.0), "hard": Budget(4000, 2)}
+# Regular guards stop before the thieves come, so a bare cell looked as good to them as a guarded one, and a first match had
+# no door in it: ``care`` is what they know of it without looking. Looking one turn on instead makes them as good as Hard.
+LEVELS = {"regular": Budget(120, (0, -1), 1.0, care=.16), "hard": Budget(4000, (2, 2))}
 MOST_STEPS = 220
 
 
@@ -66,18 +69,28 @@ def choices(s: Site) -> list[tuple]:
     return out
 
 
-def play_on(s: Site, r: random.Random, until: int) -> float:
+def behind_doors(s: Site) -> float:
+    """The share of the laid cards that have a door before them."""
+    laid = s.laid()
+    return sum(bool(s.cells[p].doors) for p in laid) / len(laid) if laid else 0.0
+
+
+def play_on(s: Site, r: random.Random, until: int, care: float = 0.0, mine: int = 0) -> float:
     """The guards' chance after the quick player has played both sides up to the start of turn ``until``. A win soon is
-    worth a little more than the same win later, or a bot with the match in hand would put it off for ever."""
-    pick, start = quick.pick, s.turn
+    worth a little more than the same win later, or a bot with the match in hand would put it off for ever. The doors
+    that stand when turn ``mine`` is over bring an open match nearer to won by ``care``."""
+    pick, start, safer = quick.pick, s.turn, 0.0
     for step in range(MOST_STEPS):
+        if care and s.turn > mine:
+            safer, care = care * behind_doors(s), 0.0
         if s.over is not None:
             late = min(.1, .01 * (s.turn - start) + .001 * step)
             return 1 - late if s.over[0] == GUARDS else late
         if s.turn >= until and s.run is None and not s.asks:
             break
         s.do(pick(s, r))
-    return value.guards_chance(s)
+    chance = value.guards_chance(s)
+    return chance + safer * (1 - chance)
 
 
 def think(s: Site, seat: int, r: random.Random, budget: Budget,
@@ -90,7 +103,8 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget,
     tries = {m: 0 for m in left}
     rounds = max(1, len(left).bit_length() - 1)
     each = max(1, budget.tries // rounds)
-    until = s.turn + 1 + budget.ahead
+    until = s.turn + 1 + budget.ahead[seat]
+    care = budget.care if seat == GUARDS and s.to_move()[1] == "main" else 0.0
     order = left[:]
     start, done = clock() if clock else 0.0, 0
     while True:
@@ -105,7 +119,7 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget,
             for m in order:
                 w = world.clone()
                 w.do(m)
-                v = play_on(w, random.Random(luck), until)
+                v = play_on(w, random.Random(luck), until, care, s.turn)
                 sums[m] += v if seat == GUARDS else 1 - v
                 tries[m] += 1
         order.sort(key=lambda m: -sums[m] / tries[m])

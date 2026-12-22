@@ -276,7 +276,7 @@ export function Asked() {
   const { board, table, card } = usePlay<MagicBoard>();
   const { ask } = board;
   if (!table.yours || !ask || !['choice', 'target', 'divide', 'mulligan'].includes(ask.kind)) return null;
-  const words = table.moves.filter((m) => ['choose', 'keep', 'mulligan'].includes(m.kind) && !m.targets.length);
+  const words = table.moves.filter((m) => ['choose', 'mark', 'keep', 'mulligan'].includes(m.kind) && !m.targets.length);
   const source = ask.source ? card(ask.source) : undefined;
   const ends = table.moves.filter((m) => m.placement === 'top' || m.placement === 'bottom');
   if (ends.length) {

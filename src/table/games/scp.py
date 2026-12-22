@@ -12,7 +12,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action
 from src.ai.scp import quick, registry
-from src.ai.scp.bot import LEVELS, think
+from src.ai.scp.bot import LEVELS, play_on, think
 from src.ai.scp.port import HAND, PORT, SEATS, card_id, redeal
 from src.cards.scp.site import CREWS, DECKS, SITES
 from src.engine import scp_core as C
@@ -55,6 +55,7 @@ def unseen(s: Any) -> dict[str, Any]:
 
 class SCP(TableGame):
     id, name, port, hand = "scp", "SCP", PORT, HAND
+    passing = {"Site.log": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(d.key, d.name, d.line, art(d.boss), "guards" if d.side == GUARDS else "thieves") for d in SITES + CREWS]
@@ -64,6 +65,9 @@ class SCP(TableGame):
 
     def seat_for(self, deck: str) -> Optional[int]:
         return DECKS[deck].side
+
+    def printed(self) -> dict[str, Any]:
+        return C.BOOK
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
@@ -102,10 +106,10 @@ class SCP(TableGame):
         return out
 
     def play_out(self, game: Any, seat: str, seed: int) -> float:
-        s, rng = game.site, random.Random(seed)
-        while s.over is None:
-            s.do(quick.pick(s, rng))
-        return float(SEATS[s.over[0]] == seat)
+        """Three more turns by the quick player, then what the bots' net makes of it: that tells more than a poor ending."""
+        s = game.site
+        chance = play_on(s, random.Random(seed), s.turn + 3)
+        return chance if SEATS.index(seat) == GUARDS else 1 - chance
 
     # ---------------------------------------------------------------- what a seat sees
     def board(self, game: Any, seat: str) -> dict[str, Any]:

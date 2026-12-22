@@ -204,6 +204,7 @@
 .scp-card-n > span { display: inline-flex; align-items: center; gap: 1.4cqw; }
 .scp-card-n .scp-sign { font-size: .95em; }
 .scp-n-heat { color: #d0163a; }
+.scp-n-burn { color: #a34a00; }
 .scp-card-text { font: 500 7.6cqw/1.17 var(--t-font); letter-spacing: 0; }
 .scp-card[data-size=tiny] .scp-card-foot, .scp-card[data-size=tiny] .scp-card-cost { display: none; }
 .scp-card[data-size=tiny] .scp-card-art { height: calc(100% - 6.8cqw); }
@@ -392,6 +393,7 @@
 .scp-reveal-what { display: inline-flex; align-items: center; gap: .35em; padding: .34em .6em .3em; border-radius: 3px; background: #ece7d6; color: #26241c; font-size: calc(42 * var(--u)); }
 .scp-reveal-what[data-way=good] { background: #2f6d63; color: #f4f0df; }
 .scp-reveal-what[data-way=bad] { background: #c2183a; color: #fff; }
+.scp-reveal-what small { max-width: 22em; margin-left: .5em; font-size: .5em; line-height: 1.15; }
 .scp-ashes { position: absolute; right: 5%; bottom: 17%; display: flex; }
 .scp-ashes > span, .scp-spread > span { width: calc(150 * var(--u)); margin-left: calc(-34 * var(--u)); rotate: calc((var(--i) - 1) * 4deg); animation: scp-rise .3s calc(.5s + var(--i) * .08s) both; }
 .scp-ashes .scp-card, .scp-spread[data-burning] .scp-card { animation: scp-ash 1.5s calc(.75s + var(--i) * .08s) ease-in both; }
@@ -477,6 +479,8 @@
 .scp-story-one > b span { display: inline-flex; align-items: center; color: var(--t-ink-2); }
 .scp-story button { min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: 12.5px/1.2 var(--t-font); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 @keyframes scp-turned { from { opacity: 0; transform: perspective(400px) rotateY(88deg); } to { opacity: 1; transform: none; } }
+.scp-hand .t-hand-card > .scp-playit { position: absolute; z-index: 2; left: 50%; bottom: calc(100% - 4 * var(--u)); width: auto; height: auto; translate: -50% 0; rotate: -2deg; }
+.scp .scp-playit .scp-tape { font-size: calc(13 * var(--u)); min-height: calc(30 * var(--u)); }
 .scp-vault-n { display: flex; align-items: center; justify-content: flex-end; gap: .22em; font-size: calc(17 * var(--u)); }
 .scp-vault-n i { opacity: .65; font-size: .8em; }
 .scp[data-phone] .scp-door-price { margin: 0; padding: 0; border: 0; }

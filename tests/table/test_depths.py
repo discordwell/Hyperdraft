@@ -261,6 +261,60 @@ def test_a_card_that_would_do_nothing_is_refused_and_says_why():
         assert refused.disabled_reason
 
 
+def test_a_listening_post_empties_what_is_launched_beside_it():
+    s = sea({}, {"Listening Post": SURFACE}, hand=("Pack Runner",))
+    C.do(s, next(m for m in C.moves(s) if m.source == "Pack Runner" and m.depth == SURFACE))
+    runner = s.boats["Pack Runner"]
+    assert s.seen(runner) and not runner.loaded
+    s = sea({"Wolf Cub": SURFACE}, {"Listening Post": PERISCOPE})
+    C.do(s, Move("dive", "Wolf Cub", depth=PERISCOPE))
+    assert s.seen(s.boats["Wolf Cub"]) and s.boats["Wolf Cub"].loaded
+
+
+def test_a_jammer_weakens_enemy_aircraft_only():
+    s = sea({"Patrol Bomber": SURFACE, "Hammerhead": SURFACE}, {"Jammer Boat": DEEP})
+    assert s.power(s.boats["Patrol Bomber"]) == CARDS["Patrol Bomber"].power - 1
+    assert s.power(s.boats["Hammerhead"]) == CARDS["Hammerhead"].power
+
+
+def test_crush_depth_doctrine_dives_without_sonar():
+    s = sea({"Wolf Cub": SURFACE}, sonar=0)
+    assert not [m for m in C.moves(s) if m.kind == "dive" and m.source == "Wolf Cub"]
+    s.sides[0].standing.append(Held("d", CARDS["Crush-Depth Doctrine"]))
+    hull = s.flagship(1).left
+    C.do(s, Move("dive", "Wolf Cub", depth=PERISCOPE))
+    assert (s.sides[0].sonar, s.flagship(1).left) == (0, hull - 1)
+
+
+def test_the_wolf_admiral_loads_the_pack_and_fires_with_it():
+    s = sea({"Hammerhead": MID}, {"Triton": MID}, hand=("Wolf Admiral",))
+    s.find(s.boats["Triton"])
+    C.do(s, Move("fire", "Hammerhead", ("Triton",)))
+    if s.shot is not None:
+        C.do(s, Move("let"))
+    assert not fires(s, "Hammerhead")
+    C.do(s, Move("launch", "Wolf Admiral", depth=MID))
+    assert fires(s, "Hammerhead") and fires(s, "Wolf Admiral")
+
+
+def test_aurora_is_paid_a_torpedo_for_a_drone_and_for_nothing_else():
+    s = C.new_sea((FLEETS["carrier"], FLEETS["deep"]), 1)
+    s.sides[0].torpedoes = s.sides[0].sonar = 0
+    for name in ("Drone", "Patrol Bomber"):
+        s.sink(s.put(0, CARDS[name], SURFACE, name))
+    assert (s.sides[0].torpedoes, s.sides[0].sonar) == (1, 0)
+
+
+def test_a_patrol_bomber_costs_the_enemy_sonar_whenever_it_fires():
+    s = sea({"Patrol Bomber": SURFACE}, {"Triton": SURFACE})
+    for left in (1, 0):
+        s.sides[1].sonar, s.boats["Patrol Bomber"].loaded = left, True
+        C.do(s, Move("fire", "Patrol Bomber", ("Triton",)))
+        if s.shot is not None:
+            C.do(s, Move("let"))
+        assert s.sides[1].sonar == 0
+
+
 def test_every_wolfpack_doctrine_counts():
     s = sea({"Hammerhead": MID, "Wolf Cub": MID})
     s.sides[0].shots = 2
@@ -298,6 +352,14 @@ def test_a_shot_that_may_be_guarded_does_not_promise_its_damage():
     s.boats["Triton"].loaded = s.boats["f1"].loaded = False
     fire = next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == "fire:Hammerhead:Triton")
     assert "unless" not in fire.label and "unless" not in heard(s, fire)
+
+
+def test_a_boat_held_over_what_it_cannot_fire_at_hears_why():
+    s = sea({"Wolf Cub": SURFACE}, {"Triton": DEEP, "Deep Lurker": MID})
+    s.find(s.boats["Triton"])
+    game = DepthsGame(s)
+    why = {a.targets[0]: a.disabled_reason for a in PORT.legal(game, PORT.decision(game)) if a.source == "Wolf Cub" and a.targets}
+    assert "far" in why["Triton"] and "see" in why["Deep Lurker"]
 
 
 def test_no_guards_this_turn_ends_with_the_turn():
