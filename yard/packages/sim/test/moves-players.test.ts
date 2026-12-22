@@ -2,12 +2,12 @@
 // whole runs through `step` with the engine's own checks on, and each reading knows an act and a way when it sees one.
 
 import { describe, expect, it } from "vitest";
-import type { Action, GameState } from "@yard/core";
+import type { Action, ActionKey, GameState } from "@yard/core";
 import { deckCards, legalActions, observe, step } from "@yard/core";
-import type { BotSpec, Plan } from "../src/index.ts";
-import { T2_DEFAULTS, Waiter, decisionKind, lethalOnTheLast, longestTurn, makeBot, newStats, optionsOf, planWords, playMeasuredRun, playWaitFight, playsOf, probeDefaults, searchTurn } from "../src/index.ts";
+import type { Bot, BotSpec, Plan } from "../src/index.ts";
+import { T2_DEFAULTS, Waiter, decisionKind, lethalOnTheLast, longestTurn, makeBot, newStats, optionsOf, planWords, playMeasuredRun, playWaitFight, playsOf, probeDefaults, sameMove, searchTurn, simIn, triedLines, turnMoves } from "../src/index.ts";
 import { RunRecord } from "../src/kit-record.ts";
-import { CALL, GUARD, JAB, ONE, PASSED, SWING, smithyGame, smithyTurn } from "./ways-game.ts";
+import { CALL, GUARD, JAB, ONE, PASSED, SWING, TWO, smithyGame, smithyTurn } from "./ways-game.ts";
 
 const game = smithyGame();
 const foe = (hp: number) => (s: GameState): void => {
@@ -95,6 +95,32 @@ describe("the readings of a turn with ways and acts", () => {
     const options = optionsOf(game, called, observe(game, called));
     expect(options.find((o) => o.key === "mech:smithy:blow:f1")).toMatchObject({ act: "helper 1 blows on the forge" });
     expect(options.find((o) => o.key === "play:1:e1>hot")).toMatchObject({ play: SWING, how: "hot on foe 1" });
+  });
+
+  // Regression (2026-12-22): a play turned on another foe was made in the card's first way, so a fight that only a later
+  // way wins had no winning line and could be told as a soft lock.
+  it("a play turned on another foe is made in the way the player named", () => {
+    const two = smithyTurn(game, [SWING, SWING], {
+      at: TWO,
+      edit: (st, k) => {
+        k.heat = 2;
+        if (st.screen.screen === "encounter") [st.screen.enc.enemies[0]!.hp, st.screen.enc.enemies[1]!.hp] = [40, 19];
+      },
+    });
+    // It hits the first foe alone, hot, stoking between: turned on the second, the two blows are 11 and 8.
+    let next = 0;
+    const script = ["play:1:e1>hot", "mech:smithy:stoke", "play:2:e1>hot"];
+    const stubborn: Bot = {
+      name: "stubborn",
+      reset: () => void (next = 0),
+      decide: (obs) => ({ key: (script[next++] ?? obs.legal.find((l) => l.action.t === "endTurn")!.key) as ActionKey, steps: 0, search: null }),
+    };
+    expect(triedLines(game, two, stubborn, 1)).toMatchObject({ line: expect.stringMatching(/every aimed play/), play: { end: "won" } });
+  });
+
+  it("two ways of playing one card at one foe are two moves", () => {
+    const [plain, hot] = turnMoves(simIn(game, s)).filter((m) => m.t === "play" && m.card === 1);
+    expect([sameMove(plain!, hot!), sameMove(hot!, { ...hot! })]).toEqual([false, true]);
   });
 
   it("a card is probed in each way it can be played", () => {

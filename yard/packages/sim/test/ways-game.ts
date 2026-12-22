@@ -10,7 +10,12 @@ import { game as stubMap } from "../../../games/stub-map/content/index.ts";
 import { encounterState } from "../src/index.ts";
 
 export type Helper = { readonly id: number; readonly card: number; readonly key: string; tired: boolean };
-export type Smithy = { heat: number; helpers: Helper[]; next: number; told?: string[] };
+/** A blow leaves its mark, kept by the card's number in the deck alone. */
+export type Mark = { readonly card: number; readonly hot: boolean };
+export type Smithy = { heat: number; helpers: Helper[]; next: number; told?: string[]; marks?: Mark[] };
+
+/** Its state in the run, with `counts`: how often each card was played, by its number. */
+export type Counted = Record<string, number>;
 
 export type SmithyOptions = {
   /** Ways listed after the others for each foe a Swing can aim at, each blunter than the last. */
@@ -19,11 +24,13 @@ export type SmithyOptions = {
   readonly last?: number;
   /** The module writes down every move it saw, a list nothing reads. */
   readonly tells?: boolean;
-  /** The module says what of its state decides the rest (core mechanic.ts `position`): the heat, and who is there and tired. */
+  /** The module says what of its state decides the rest (core mechanic.ts `position`): the heat, who is there and tired, and the marks. */
   readonly says?: boolean;
+  /** Each blow leaves a mark in the fight, and the run counts every card's plays, by the card's number in the deck. */
+  readonly counts?: boolean;
   /** The helpers a fight starts with. */
   readonly helpers?: number;
-  readonly over?: Partial<Mechanic<Smithy>>;
+  readonly over?: Partial<Mechanic<Smithy, Counted>>;
 };
 
 const ID = "smithy";
@@ -61,7 +68,7 @@ const foeName = (es: EncSim, uid: EnemyUid | null): string => (uid === null ? ""
 
 export const HOT = 3;
 
-export function smithy(o: SmithyOptions = {}): Mechanic<Smithy> {
+export function smithy(o: SmithyOptions = {}): Mechanic<Smithy, Counted> {
   const told = (s: Smithy, what: string): void => void s.told?.push(what);
   const blunt = (how: string): number => (how.startsWith("blunt") ? Number(how.slice(5)) : 0);
   const hit = (es: EncSim, card: CardUid, target: EnemyUid, n: number): void => void dealHit(es, { src: "card", card, attack: true }, { unit: "player" }, { unit: "enemy", uid: target }, n, true);
@@ -80,7 +87,8 @@ export function smithy(o: SmithyOptions = {}): Mechanic<Smithy> {
     tuning: {},
     rules: [],
     check: () => [],
-    init: () => ({ heat: 0, helpers: Array.from({ length: o.helpers ?? 0 }, (_, i) => ({ id: i + 1, card: 900 + i, key: CALL, tired: false })), next: (o.helpers ?? 0) + 1, ...(o.tells === true ? { told: [] } : {}) }),
+    init: () => ({ heat: 0, helpers: Array.from({ length: o.helpers ?? 0 }, (_, i) => ({ id: i + 1, card: 900 + i, key: CALL, tired: false })), next: (o.helpers ?? 0) + 1, ...(o.tells === true ? { told: [] } : {}), ...(o.counts === true ? { marks: [] } : {}) }),
+    ...(o.counts === true ? { run: { init: () => ({}), close: (_es: EncSim, _s: Smithy | null, r: Counted) => r } } : {}),
     hooks: {
       turnStart: (_es, s) => {
         for (const h of s.helpers) h.tired = false;
@@ -124,6 +132,10 @@ export function smithy(o: SmithyOptions = {}): Mechanic<Smithy> {
       apply: (es, s, ev, n, at) => {
         told(s, `${ev} ${at.card}`);
         const how = at.how ?? "";
+        if (o.counts === true) {
+          const r = es.run.mech![ID] as Counted;
+          es.run.mech = { ...es.run.mech, [ID]: { ...r, [at.card]: (r[at.card] ?? 0) + 1 } };
+        }
         if (ev === "call") {
           s.helpers.push({ id: s.next++, card: at.card, key: deckKey(es, at.card), tired: how === "young" });
           return;
@@ -134,11 +146,12 @@ export function smithy(o: SmithyOptions = {}): Mechanic<Smithy> {
         }
         const heat = how === "hot" ? s.heat : 0;
         if (how === "hot") s.heat = 0;
+        s.marks?.push({ card: at.card, hot: how === "hot" });
         if (at.target !== null) hit(es, at.card, at.target, Math.max(0, n + HOT * heat - blunt(how) + (how === "true" ? o.last! : 0)));
       },
       text: (ev) => (ev === "call" ? "call a helper" : ev === "pick" ? "look at some cards and take one" : "swing"),
     },
-    ...(o.says === true ? { position: (_es: EncSim, s: Smithy) => [s.heat, s.helpers.map((h) => `${h.key}${h.tired ? " tired" : ""}`).sort()] } : {}),
+    ...(o.says === true ? { position: (_es: EncSim, s: Smithy) => [s.heat, s.helpers.map((h) => `${h.key}${h.tired ? " tired" : ""}`).sort(), s.marks?.map((m) => ({ ...m })) ?? null] } : {}),
     value: (es, s) => (es.enc.outcome === "victory" ? 0 : 2 * s.helpers.length + 0.5 * s.heat),
     wonValue: () => 0,
     endTurn: {
