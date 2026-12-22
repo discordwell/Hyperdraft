@@ -257,7 +257,9 @@ class Match:
 
     def _other_deals(self, now: Standing, seat: str, moves: list[Action]) -> list[tuple[Any, Counter]]:
         """The further deals a preview looks at, with ``moves`` made in each."""
-        worlds = [self._deal_again(now, seat, n) for n in range(1, self.rules.looks)]
+        listed = self.rules.worlds(now.game, seat)
+        worlds = ([self._deal_again(now, seat, n) for n in range(1, self.rules.looks)] if listed is None
+                  else [(world, Counter(now.ids)) for world in listed])
         for world in worlds:
             for made in moves:
                 self._make(world, seat, made.id)
