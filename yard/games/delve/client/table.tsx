@@ -625,6 +625,8 @@ export type Waiting = {
   readonly turns: number;
   /** A wave the fight's tell says comes in at this turn's end; a wave that comes in once the room is cleared; one the noise woke before. */
   readonly from: "wave" | "cleared" | "noise";
+  /** A wave that waits for the cleared room, but not for good: the turns until it is here in any case (2026-12-22). */
+  readonly within?: number;
   /** The room it waited in: with the act's boss, whom it steps in front of, or this one (noise/waits.ts). Null: it did not. */
   readonly waited: WaitRoom | null;
 };
@@ -695,7 +697,9 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
   const enc = encounterOf(o?.inner ?? null);
   if (o === null || enc === null) return [];
   const coming = wavesComing(enc);
-  const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, turns: 0, from: coming.when, waited: null }));
+  const by = coming.when === "cleared" && enc.ifCleared?.then === "next" ? playedGame(o.inner).content.cases[enc.case.id]?.waves.find((w) => typeof w.turn === "number" && w.turn > enc.turn)?.turn : undefined;
+  const within = typeof by === "number" ? { within: by - enc.turn } : {};
+  const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, turns: 0, from: coming.when, ...within, waited: null }));
   const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, turns: t.turns, from: "noise", waited: t.waited ?? null }));
   const all = [...waves, ...told];
   // Each foe the replay brought in that the page did not hold takes the first waiting figure of its kind with it.
@@ -1143,6 +1147,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   if ((f.ask === "tender" || f.ask === "tender2") && (f.n ?? 0) > 0) out.push({ glyph: "got-up", n: null, tip: { title: "Gets the fallen up", line: "Fell another foe while he stands, and on his turn it gets up again, as good as new. Each foe gets up once." } });
   if (f.ask === "ringstone" && f.front && ring > 1) out.push({ glyph: "turned", n: null, tip: { title: "The ring turns", line: "Strike it, and it goes to the back of the ring. The next Stone faces you." } });
   if (f.ask === "stone") out.push({ glyph: "stuck", n: f.n ?? 0, tip: { title: `${f.n ?? 0} of 3 cards stuck`, line: "The first card you lay that strikes it each Work sticks in it. The third splits it." } });
+  if (f.ask === "shell" && (f.n ?? 0) > 0) out.push({ glyph: "ring", n: f.n!, tip: { title: `${f.n} ${f.n === 1 ? "ring" : "rings"} on its shell`, line: "Each is in the number of its blow. Every card the shut shell stops breaks one." } });
   if (f.ask === "maren" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, tip: { title: `${f.n} ore dug since his last Break`, line: `Each takes ${ORE_OFF_BREAK} off his next Break, so it will be ${ORE_OFF_BREAK * f.n!} less.` } });
   if (f.ask === "household" && f.mines === "next") out.push({ glyph: "foe-pick", n: null, tip: { title: "Next turn he digs under a wall", line: "His pick will lie under your thickest wall, and that wall won't meet it. Guard laid before it will, and so will another wall." } });
   if (f.ask === "noonman" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, tip: { title: `Carries ${f.n} of your ore`, line: "Each makes its hits 2 harder. Fell it, and the ore is yours." } });
