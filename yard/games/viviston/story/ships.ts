@@ -212,7 +212,7 @@ export const HARD = {
     does: "Any hand still on it when the turn ends comes away with a wound, unless it's caught.",
     asks: "Can you fight without holding on?",
     parts: ["goodSilver", "coatHooks", "hatStand"],
-    cell: "She had forty of the threads in one fist. They'd stopped cutting.",
+    cell: "Forty of the threads ran through her fist. They'd stopped cutting.",
   },
   knowYourStation: {
     name: "Rank", act: 2, prisoner: "keepDry",
@@ -236,7 +236,7 @@ export const HARD = {
     does: "A great blow runs out between the leaves. Only a small one goes in, and it has to be smaller every turn.",
     asks: "What have you got that's small?",
     parts: ["fishSlice", "politeCough", "umbrella"],
-    cell: "She was sitting between two of the leaves. She'd heard us coming for two days.",
+    cell: "She was spread flat between two of the leaves. She'd heard us coming for two days.",
   },
   lightsOutAtNine: {
     name: "Numb", act: 3, prisoner: "bashir",
@@ -252,7 +252,7 @@ export const HARD = {
     does: "Every second turn it passes over us. Every hand lets go, and our containers are back where they were.",
     asks: "What can you finish in two turns?",
     parts: ["bootScraper", "stillTicking", "somebodysAnchor"],
-    cell: "They'd scraped him off twice. He'd come up again along a crack, on the side with the sun.",
+    cell: "They'd rolled him up twice. He'd come open again, on the side with the sun.",
   },
   weDontDoThatHere: {
     name: "Edict", act: 3, prisoner: "esperanza",
