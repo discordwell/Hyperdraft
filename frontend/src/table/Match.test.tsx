@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
+import { table as server } from './api';
 import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
 import { markIntro } from './memory';
@@ -511,6 +512,18 @@ describe('a match in the page', () => {
       await waitFor(() => expect(moves()).toEqual(['rock']));
     });
 
+    // In SCP on a phone the second of two quick taps fell between the card, on its way up, and the hand, and played it (2026-12-22).
+    it('a second tap that falls between the lifted card and the hand puts it back', async () => {
+      await sit();
+      const card = screen.getByLabelText('Rock');
+      screen.getByLabelText('Your hand').getBoundingClientRect = () => new DOMRect(0, 250, 390, 100);
+      press(card, 'touch', 30, 300);
+      card.getBoundingClientRect = () => new DOMRect(0, 60, 110, 150);
+      press(table(), 'touch', 30, 230);
+      expect(card.dataset.held).toBeUndefined();
+      expect(moves()).toEqual([]);
+    });
+
     // A creature sent to attack wanted a third touch (2026-12-22): its place was not known for the open board it had been shown on.
     it('lifted by a touch, it goes to the only place there is by the next', async () => {
       first = page([step(0, board())], { moves: [move('go', { source: 'rock', placement: 'field' })] });
@@ -932,5 +945,27 @@ describe('a match in the page', () => {
     first = 404;
     render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
     expect(await screen.findByText('This match is over and gone.')).toBeInTheDocument();
+  });
+
+  it('gives the message with the code again to the browser that opened the match, and to no other', async () => {
+    const guest = (code: string | null, name: string | null) => ({ side: 'foe' as const, code, name, here: false, said: null });
+    first = page([step(0, board())], { turn: 'foe', moving: 'foe', moves: [], guest: guest(null, 'Claude') });
+    moved = page([step(0, board())], { guest: guest('BCDF-2345', null) });
+    const answer = fetch;
+    let looked = false; // on their turn the server holds the next request until something happens
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      const held = init?.method !== 'POST' && looked;
+      looked = init?.method !== 'POST';
+      return held ? new Promise(() => {}) : answer(url, init);
+    });
+    const see = () => render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    const link = see(); // somebody who was only given the link
+    await screen.findByText(/Claude has gone quiet/);
+    expect(screen.queryByRole('button', { name: 'Call it back' })).toBeNull();
+    link.unmount();
+    await server.open({ game: 'small' }); // and this browser opens it itself
+    see();
+    fireEvent.click(await screen.findByRole('button', { name: 'Call it back' }));
+    expect(screen.getByRole('dialog', { name: /Call Claude back/ })).toHaveTextContent('BCDF-2345');
   });
 });

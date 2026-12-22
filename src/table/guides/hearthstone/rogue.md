@@ -10,16 +10,19 @@ Your power is the engine: for 1 mana a stone comes back to your hand and you may
 
 ## What to keep
 
-Roof Runner, Night Smuggler, Throwing Stars, Red Cut. Burn Red Sky Dragon or The Grandmaster first.
+Ashborn Falconer, Throwing Stars, and Out of the Dark to burn. Put Twin Knives, Ring of Blades and Silent Visitor back: matches begun with one of them were won 10 to 12 times less often in 100, because there is nothing yet to use it on.
+
+Do not burn Silent Visitor first either. Red Sky Dragon waits for the turn when its 2 damage kills something; then take it back with your power, and burn it again.
 
 ## Lines
 
+- Smoke Drinker beside your power: you burn two cards a turn and they burn one, so he has 3 Attack more each round. They must answer him.
 - Throwing Stars, Red Cut, The Lone Shadow: a 6/6 for 5 mana.
-- Silent Visitor in the hearth from turn two is a 1 mana answer to a giant on turn eight, and cards played before him are easy to find.
+- Silent Visitor in the hearth from turn two is a cheap answer to a giant on turn eight, and cards played before him are easy to find.
 - Smoke Bomb on a minion that was made large or came cheap: it goes home at its printed cost.
 - Smoke Bomb burned is a Dagger, Out of the Dark burned is a Shade: take them back with the power and burn them again.
 
 ## Traps
 
-- It is a deck of small cards: one a turn loses to anybody's larger ones. A turn of the power, a burn and one card is fine when it makes the next turn a large one.
+- The clock is against you: matches that end within seven turns each you win six in ten, those of ten turns each and more three in ten. Hit the hero whenever the trade is not clearly good.
 - Do not take back more than you can play in the turn: each one is a mana less.

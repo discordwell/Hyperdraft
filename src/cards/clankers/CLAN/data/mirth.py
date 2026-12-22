@@ -82,7 +82,7 @@ def _cheer(s, i, r, p, new):
 
 
 def _scouted(s, i, r, p, n):
-    if p is not None:
+    if r.card.kind == C.CHASSIS:
         s.seats[i].bonus += 1
 
 

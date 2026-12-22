@@ -153,6 +153,15 @@ def test_too_big_to_fail():
     assert capital(f)[0] == 30
 
 
+def test_too_big_to_fail_pays_what_falls_due():
+    f = table(["Too Big to Fail", ("Unicorn", TOO_BIG), ("Hare", 2)], hand=["Forced Sale", "Forced Sale"])
+    assert f.due(0) == 2
+    do(f, "play", "Forced Sale", "Unicorn")
+    assert capital(f)[0] == 30
+    do(f, "play", "Forced Sale", "Hare")
+    assert capital(f)[0] == 28
+
+
 def test_buyout():
     f = table(theirs=[("Grizzly", 1)], hand=["Buyout"])
     do(f, "play", "Buyout", "Grizzly")
@@ -212,10 +221,10 @@ def test_downgrade():
 
 
 def test_compound_interest():
-    f = table(["Compound Interest", "Dove"], [("Fox", 1), "Hare"], tape=[0, 0, 0, 0])
+    f = table(["Compound Interest", "Dove"], [("Fox", 3), "Hare", "Hedgehog"], tape=[0, 0, 0, 0])
     do(f, "end")
     do(f, "end")
-    assert [at(f, name).debt for name in ("Fox", "Hare", "Dove")] == [1, 1, 0] and f.seats[1].cash == f.seats[1].cash_most
+    assert [at(f, name).debt for name in ("Fox", "Hare", "Hedgehog", "Dove")] == [3, 2, 0, 0] and f.seats[1].cash == f.seats[1].cash_most
 
 
 def test_bear_market():
@@ -561,9 +570,15 @@ def test_dark_pool():
 
 
 def test_piranhas():
-    f = table(["Fox", "Charging Bull"], hidden=["Piranhas"])
-    attack(f, "Fox", "Charging Bull")
+    f = table(["Fox"], hand=["Charging Bull"], hidden=["Piranhas"])
+    do(f, "play", "Charging Bull")
     assert at(f, "Charging Bull") is None and at(f, "Fox") is not None and not f.seats[1].hidden
+
+
+def test_what_undertow_takes_the_piranhas_leave_alone():
+    f = table(hand=["Grizzly"], hidden=["Undertow", "Piranhas"])
+    do(f, "play", "Grizzly")
+    assert at(f, "Grizzly", 1).damage == 0 and [h.card.name for h in f.seats[1].hidden] == ["Piranhas"]
 
 
 def test_riptide():
