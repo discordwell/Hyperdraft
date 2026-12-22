@@ -764,6 +764,8 @@ export const MOMENTS: Readonly<Record<Moment, MomentRow>> = {
 /** What a clause asks before it does anything: its words, whether it is so, and how often it is. */
 export const IFS: Readonly<Record<IfKey, { readonly said: string; readonly so: (s: LineState) => boolean; readonly often: number }>> = {
   untouched: { said: "if nothing got through to you last turn, ", so: (s) => !s.scratched, often: 0.6 },
+  // What gives cards and energy for tricks played has an end, or a small deck plays its turn for ever.
+  early: { said: "up to the ninth, ", so: (s) => s.tricksThisTurn <= 9, often: 1 },
 };
 
 // ---- the rule: a clause happens ------------------------------------------------------------------------------------------------
