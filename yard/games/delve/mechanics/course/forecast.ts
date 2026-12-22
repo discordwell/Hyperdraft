@@ -82,8 +82,8 @@ export type Preview = {
   readonly after: GameState;
 };
 
-/** The sign an event carries, if it is one. */
-const signIn = (e: GameEvent): FoeSign | null => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? ((e.about?.own ?? null) as unknown as FoeSign | null) : null);
+/** The sign an event of the log carries, if it is one. */
+export const signIn = (e: GameEvent): FoeSign | null => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? ((e.about?.own ?? null) as unknown as FoeSign | null) : null);
 
 /**
  * The turn's end of `payload` on `es` itself (a copy the caller owns), watched. Null for a row the module refuses

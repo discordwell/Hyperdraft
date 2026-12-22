@@ -27,7 +27,7 @@
 // noise level (the noise module's `hpPerLevel` and `hitPerLevel`), so the kind it grows from sets what a long fight meets
 // (ask A3-arrivals-long, Act 3's part). The King's fight wakes Hall Miners, who leave with him.
 
-import type { ActionDef, Difficulty, EnemyDef, EnemyId, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, Difficulty, EnemyDef, EnemyId, EnemySlot, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CourseFoeData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
@@ -71,6 +71,10 @@ type Foe = {
   readonly hp: Num;
   readonly role: "regular" | "elite" | "boss";
   readonly moves: readonly Move[];
+  /** Moves its own rule makes (mechanics/course/foes), never in its order. */
+  readonly asides?: readonly Move[];
+  /** Of its kind who come in together, each opens one move further on in its order. */
+  readonly opensApart?: true;
   /** Odds for a foe that picks at random, one a move; absent: it cycles. */
   readonly weights?: readonly number[];
   /** A move made once, before the cycle starts. */
@@ -97,6 +101,9 @@ export const KING = {
 /** The King's call: one Hall Miner, while fewer than his cap stand, unless the kit holds the horn (story 7.4). */
 const kingsCall = (): Part => unless("song", call("hallminer", KING.rankCap));
 
+/** The pick the King's Miner lays on the course: what it strikes for, more a tier, and the most it can be (mechanics/course/foes/household.ts). */
+export const MINERS_PICK = { from: [12, 18], tier: [4, 6], most: [30, 40] } as const satisfies Record<string, Num>;
+
 // The King's Miner, the Menders, the Lamp-eater and the Stone Hound each ask one question of the row (2026-12-22, the
 // foes' design; mechanics/course/foes/), and their health and hits are sized to it, Regular and Hard side by side. A
 // foe's moves come in the order written.
@@ -106,6 +113,8 @@ const FOES = {
   household: {
     name: "King's Miner", hp: [90, 100], role: "regular", acts: [2, 3],
     moves: [move("Strike", "fist", hit([14, 20])), move("Two Blows", "fist", hit([8, 12], 2)), move("Close Ranks", null, guard(12), rise([0, 2]))],
+    asides: [move("Pick", "fist", hit(MINERS_PICK.from))],
+    opensApart: true,
   },
   tender: {
     name: "Mender", hp: [180, 200], role: "regular",
@@ -139,11 +148,10 @@ const FOES = {
     name: "Lamp-thief", hp: 420, role: "elite",
     moves: [move("Snatch", "reach", reach(9, 3)), move("Cosh", "club", batter(22)), move("Slip Away", "fist", hit(8), guard(30), rise(3))],
   },
-  // New, an elite (story a3.bearer): the King's shield-bearer. His Shield Wall covers him and every Mender beside him,
-  // and strikes with its rim; his Shield Bash breaks walls; his Shove pushes twice.
+  // An elite (story a3.bearer): his shield covers half the course (2026-12-22, the foes' design; mechanics/course/foes/bearer.ts).
   bearer: {
-    name: "Shield-bearer", hp: 240, role: "elite",
-    moves: [move("Shield Bash", "club", batter(24)), move("Shield Wall", "club", hit(10), guard(40), { k: "guardFor", n: 20, foe: "tender2" }), move("Shove", "fist", hit(14, 2))],
+    name: "Shield-bearer", hp: [215, 264], role: "elite",
+    moves: [move("Set the Shield", "club", hit([10, 15])), move("Bash", "club", batter([20, 30])), move("Shove", "fist", hit([12, 17], 2))],
   },
   // New: the King's rank. They stand in front of him, close ranks round him (Guard on the King) and strike; they leave
   // the moment he falls.
@@ -171,6 +179,14 @@ export const ACT3_FOE_KEYS = Object.keys(FOES) as Act3Key[];
 /** An Act 3 foe's content id: `delve_<key>`, as foes.ts names every foe. */
 export const act3FoeId = (key: Act3Key): EnemyId => enemyId(`delve_${key}`);
 
+/** The foes of one wave, front first, each on the move it opens on. */
+export function act3Slots(keys: readonly Act3Key[]): readonly EnemySlot[] {
+  return keys.map((key, i) => {
+    const f: Foe = FOES[key];
+    const nth = keys.slice(0, i).filter((k) => k === key).length % f.moves.length;
+    return { enemy: act3FoeId(key), cast: null, ownStep: null, ...(f.opensApart !== true || nth === 0 ? {} : { opensOn: actionId(`${key}_${nth + 1}`) }) };
+  });
+}
 
 function ops(parts: readonly Part[], on: Difficulty): Op[] {
   return parts.flatMap((p): Op[] => {
@@ -204,6 +220,7 @@ function actionOf(key: Act3Key, m: Move, i: number): ActionDef {
 function defOf(key: Act3Key): EnemyDef {
   const f: Foe = FOES[key];
   const actions = f.moves.map((m, i) => actionOf(key, m, i + 1));
+  const asides = (f.asides ?? []).map((m, i) => actionOf(key, m, f.moves.length + i + 1));
   const opener = f.opener === undefined ? [] : [actionOf(key, f.opener, 0)];
   const order = actions.map((a) => a.id) as [ActionDef["id"], ...ActionDef["id"][]];
   const then =
@@ -219,7 +236,7 @@ function defOf(key: Act3Key): EnemyDef {
     role: f.role,
     hp: onEither(f.hp, "regular"),
     ...(typeof f.hp === "number" ? {} : { hardBaseHp: hardBase(f.role, f.hp[1]) }),
-    pattern: { actions: [...opener, ...actions] as [ActionDef, ...ActionDef[]], opener: opener.map((a) => a.id), then, swaps: [] },
+    pattern: { actions: [...opener, ...actions, ...asides] as [ActionDef, ...ActionDef[]], opener: opener.map((a) => a.id), then, swaps: [] },
     triggers: [],
     mech: { course },
   };
