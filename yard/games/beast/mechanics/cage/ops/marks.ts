@@ -71,7 +71,7 @@ export const softenedBy = (s: CageState): number => s.fam?.marks?.softened ?? 0;
 /** Jittery's chip as the fight page says it (TT-0.6: a count drawn on the page; graphics draws it). */
 export const jitteryTip = (n: number, lamp = false): string => {
   const hit = n * (lamp ? TROPHY_NUMBERS.seekers_lamp.times : 1);
-  return `Jittery ${n}: each card you aim at it frightens it ${hit} more.`;
+  return `Each card you aim at it frightens it ${hit} more.`;
 };
 
 // ---- the count's stacks ----------------------------------------------------------------------------------------------

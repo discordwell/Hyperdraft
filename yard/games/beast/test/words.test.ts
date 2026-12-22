@@ -403,6 +403,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     loseBlock: () => 0,
     usedUp: () => 0,
     handSize: () => 0,
+    firstCard: () => false,
     useUpHand: () => 0,
     useUpTop: () => 0,
   };
@@ -456,7 +457,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
     const s = cageWith({ spooked: [1], prized: [1] });
     const v = cageView(all, new Map([[1, "Hall Moth 1"], [2, "Office Chair 2"]]), s, board(all), ctx(), new Set());
     expect(v.things.map((x) => x.marks.map((m) => m.name))).toEqual([["Spooked", "Prize"], ["Hiding"]]);
-    expect(v.things[0]!.marks[0]!.tip).toBe("Every Loud number lands on it once more for each Spooked.");
+    expect(v.things[0]!.marks[0]!.tip).toBe("Every Loud number lands on it twice.");
     // A3 r1 (B7): Spooked stacks, and its chip carries its number.
     expect(cageView(all, new Map(), cageWith({ spooked: [1, 1] }), board(all), ctx(), new Set()).things[0]!.marks[0]!.n).toBe(2);
     const found = cageView(all, new Map(), cageWith({ found: [2] }), board(all), ctx(), new Set());

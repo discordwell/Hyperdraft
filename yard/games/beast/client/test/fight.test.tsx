@@ -749,9 +749,9 @@ describe("a card with one play", () => {
   // Regression (T7 r10 p1, looker-first-timer 1 and looker-screen 3, 2026-12-15): it took no click, single or double, and
   // only a drag or Enter played it; its tooltip said only its name.
   const click = { keyboard: false, choosing: false, plays: [{ target: null }], picked: false } as const;
-  it("is picked up by a click and played by the next, and Enter plays it at once", () => {
+  it("is picked up by a click and put back by the next, and Enter plays it at once", () => {
     expect(cardClick(click)).toBe("aim");
-    expect(cardClick({ ...click, picked: true })).toBe("pass");
+    expect(cardClick({ ...click, picked: true })).toBe("drop");
     expect(cardClick({ ...click, keyboard: true })).toBe("pass");
   });
   // Regression (ADDENDUM 11, 2026-12-19; LN503): the rule read the count of a card's plays, and left a card aimed among
@@ -760,14 +760,14 @@ describe("a card with one play", () => {
   it("picks up a card that takes a thing by a click however many things it can go to, and leaves a choice from the hand to its answer", () => {
     expect(cardClick({ ...click, plays: [{ target: 7 }] })).toBe("aim");
     expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }] })).toBe("aim");
-    expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }], picked: true })).toBe("pass");
+    expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }], picked: true })).toBe("drop");
     expect(cardClick({ ...click, choosing: true })).toBe("pass");
     expect(cardClick({ ...click, plays: [] })).toBe("pass");
   });
   it("says how a click plays it, and on what", () => {
-    expect(oneWayTip("Duck", false, null).line).toBe("Click it twice, or drag it into the room.");
-    expect(oneWayTip("Surprise!", false, "Hall Moth").line).toBe("Click it twice, or drag it onto Hall Moth.");
-    expect(oneWayTip("Duck", true, null).line).toBe("Click it again to play it.");
+    expect(oneWayTip("Duck", false, null).line).toBe("Drag it into the room, or click it and then the room.");
+    expect(oneWayTip("Surprise!", false, "Hall Moth").line).toBe("Drag it onto Hall Moth, or click it and then Hall Moth.");
+    expect(oneWayTip("Duck", true, null).line).toBe("Click the room to play it, or the card to put it back.");
   });
   it("picked up, is played by a click on the cage or on him, which carry its key", () => {
     const s = example();

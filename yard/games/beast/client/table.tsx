@@ -107,6 +107,7 @@ export function cagedOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { re
 export function standOf(m: Pick<Model, "obs" | "shown" | "view" | "told">, uid: number): ThingStand {
   const told = m.told ?? null;
   const inCage = told !== null && told.ran.includes(uid) ? true : told !== null && told.burst ? false : lineOf(cageOf(pageObs(m)), uid)?.inCage === true;
+  if (uid >= COMING_UID) return "coming";
   if (cagedOf(m).some((c) => c.uid === uid)) return inCage && wonByThisStep(m) ? "cage" : "shut";
   return inCage ? "cage" : "loose";
 }
@@ -146,11 +147,28 @@ export function cellGroups(m: Pick<Model, "obs" | "shown" | "view">): readonly (
   return out;
 }
 
-/** Every thing of the page's fight the stage has a home for: the page's things, those the view has folded in, and the shut. */
+/** The uids the things still to come stand under (`comingOf`): past every thing in the fight, so their homes are the row's last. */
+const COMING_UID = 1_000_000;
+
+/**
+ * The things that come in once everything here is shut in (core `ifCleared`, rule 180): each stands dark at the far end of
+ * the row, at the home it will take. Not at the front gate, where who waits is on the Doorman's plate (`doorsMark`).
+ * Regression (a first-time player, 2026-12-22): "The room is cleared: more come in" was the first word of a third moth,
+ * after the door had shut on the last two, and the bar over the hand grew from two parts to three.
+ */
+export function comingOf(m: Pick<Model, "obs" | "shown">): readonly { readonly uid: number; readonly enemy: string; readonly name: string }[] {
+  const o = pageObs(m);
+  const next = encounterOf(o)?.ifCleared ?? null;
+  const cage = cageOf(o);
+  if (next === null || next.then !== "next" || cage?.gate !== undefined || cage?.waiting !== undefined) return [];
+  return next.comes.flatMap((c) => Array.from({ length: c.count }, () => ({ enemy: c.enemy as string, name: c.name }))).map((c, i) => ({ uid: COMING_UID + i, ...c }));
+}
+
+/** Every thing of the page's fight the stage has a home for: the page's things, those the view has folded in, the shut, and those still to come. */
 function placesOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { readonly uid: number; readonly enemy: string }[] {
   const enc = encounterOf(pageObs(m));
   const all = [...(enc?.enemies ?? []), ...standing(m)].map((e) => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
-  return [...all, ...cagedOf(m)];
+  return [...all, ...cagedOf(m), ...comingOf(m)];
 }
 
 /**
@@ -631,7 +649,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const s = l.stands.get(t.figure)!;
       const enemy = enemyOf.get(t.figure) ?? "";
       // A shut thing is down in its cell; the door that wins the fight shuts it down where it stands in the cage.
-      if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
+      if (t.stand === "coming") figures.splice(1, 0, { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "waiting", dark: true });
+      else if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
       else if (loose.has(t.figure) && thingDataOf(g, enemy)?.aside) {
         const prop: StageFigure = { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: "medium", kind: "bystander", dark: false };
         if (enemy === "beast_a3_portal") figures.splice(1, 0, prop);

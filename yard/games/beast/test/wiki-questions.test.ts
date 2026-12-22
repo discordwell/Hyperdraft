@@ -340,11 +340,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "loud-who": {
     says: "fact",
-    shows: "Surprise! aimed at one moth lands its Loud 1 on all three, the caged one among them. Under the Bed, aimed and quiet, reaches its own moth alone.",
+    shows: "Surprise! aimed at one moth lands its Loud 1 on all three, the caged one among them. Under the Bed, aimed and quiet, reaches its own moth alone (Duck comes first, so that its Creeped Out waits for the next turn).",
     plays: [
       {
         setup: fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, [...some(3, "Surprise", "surprise"), card("Bed", "under_bed"), card("Duck", "duck")]),
-        script: [play("Bed", "M1"), now(...thing(0, { fright: 2 }), ...thing(1, { fright: 0 }), ...thing(2, { fright: 0 })), play("Surprise1", "M1"), now(...thing(0, { fright: 8, inCage: true }), ...thing(1, { fright: 1 }), ...thing(2, { fright: 1 })), play("Surprise2", "M2"), now(...thing(0, { fright: 9, panic: 1 }), ...thing(1, { fright: 7 }), ...thing(2, { fright: 2 }))],
+        script: [play("Duck"), play("Bed", "M1"), now(...thing(0, { fright: 2 }), ...thing(1, { fright: 0 }), ...thing(2, { fright: 0 })), play("Surprise1", "M1"), now(...thing(0, { fright: 8, inCage: true }), ...thing(1, { fright: 1 }), ...thing(2, { fright: 1 })), play("Surprise2", "M2"), now(...thing(0, { fright: 9, panic: 1 }), ...thing(1, { fright: 7 }), ...thing(2, { fright: 2 }))],
       },
     ],
   },

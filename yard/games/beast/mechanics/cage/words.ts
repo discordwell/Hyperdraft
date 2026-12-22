@@ -31,9 +31,10 @@ import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
 import { cageOps, queueOf, trophiesOf } from "./data.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { boutsNow, doorBars } from "./ops/build.ts";
-import { guestTip } from "./ops/crowd.ts";
-import { CREEPED_TIP, asFright } from "./ops/dread.ts";
+import { guestNow } from "./ops/crowd.ts";
+import { asFright, creepedNow } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
+import { onCameraNow } from "./ops/show.ts";
 import type { AmountNow } from "./now.ts";
 import { amountsNow } from "./now.ts";
 import { cagePort } from "./port.ts";
@@ -58,7 +59,7 @@ export function numberWord(n: number): string {
 }
 
 /** "Chair 1", "Chair 1 and Night Guard 3", "Chair 1, Chair 2 and Night Guard 3". */
-function nameList(names: readonly string[]): string {
+export function nameList(names: readonly string[]): string {
   return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`;
 }
 
@@ -931,7 +932,14 @@ export type ThingMark = { readonly id: "spooked" | "prize" | "hiding" | "doors" 
  * that stands on each foe (core `CountDef`, `on: "foe"`), by its id and name, its number on this thing, and the
  * family's sentence for it as the chip's hover. Drawn as a chip once graphics gives each its glyph (asks A3-chip-*).
  */
-export type FamilyMark = { readonly id: string; readonly name: string; readonly n: number; readonly tip: string };
+export type FamilyMark = {
+  readonly id: "creeped" | "jittery" | "onCamera" | "guest";
+  readonly name: string;
+  readonly n: number;
+  readonly tip: string;
+  /** The Fright it brings this thing with his next card, whatever the card (Creeped Out before the turn's first); absent for none. */
+  readonly lands?: number;
+};
 
 export const MARKS: Readonly<Record<"spooked" | "prize" | "hiding" | "hidingCaged", ThingMark>> = {
   spooked: { id: "spooked", name: "Spooked", tip: "Every Loud number lands on it once more for each Spooked." },
@@ -1114,7 +1122,7 @@ export function cageView(
   const lines = things.map((th): CageThing => {
     const marks: ThingMark[] = [];
     const spooked = spookedOn(s, th.uid);
-    if (spooked > 0) marks.push({ ...MARKS.spooked, n: spooked });
+    if (spooked > 0) marks.push({ ...MARKS.spooked, n: spooked, tip: `Every Loud number lands on it ${timesWord(1 + spooked)}.` });
     if (s.prized.includes(th.uid)) marks.push(MARKS.prize);
     // A4 (12.4): a thing that forgets says so on its plate before the turn ends, while no card has been aimed at it.
     const forgot = forgets.get(th.uid) ?? 0;
@@ -1218,23 +1226,31 @@ export function cageObserve(es: EncSim, s: CageState): Json {
 /**
  * The pool families' marks on each thing (A3 r1): every family count that stands on each foe (core `CountDef`, `on:
  * "foe"`), read on this fight, where it is more than none, but a core status's (Starstruck), which the chassis draws as
- * its status chip. Its hover is the mark's own words where its family gives them (Creeped Out, Jittery, Special Guest),
- * else the family's sentence for it. The integrator may give a family a member for its marks' words in place of this
- * table (results/A3/r1/p1/author-2-p-rules.md).
+ * its status chip. Its hover says what the mark does to this thing now, at the number it stands at.
  */
 export function familyMarks(es: EncSim, s: CageState): ReadonlyMap<number, readonly FamilyMark[]> {
   const statuses = new Set((es.game.statuses ?? []).map((d) => d.id as string));
   const r = trophiesOf(es);
-  const tipOf = (id: string, n: number, says: string): string => (id === "creeped" ? CREEPED_TIP : id === "jittery" ? jitteryTip(n, r.seekers_lamp === true) : id === "guest" ? guestTip(r) : says);
+  const first = cagePort(es, null).firstCard();
+  const now: Readonly<Record<FamilyMark["id"], (n: number, uid: number) => Pick<FamilyMark, "tip" | "lands">>> = {
+    creeped: (_n, uid) => {
+      const { tip, lands } = creepedNow(s, r, uid, first);
+      return lands > 0 ? { tip, lands } : { tip };
+    },
+    jittery: (n) => ({ tip: jitteryTip(n, r.seekers_lamp === true) }),
+    onCamera: (n) => ({ tip: onCameraNow(n) }),
+    guest: (n) => ({ tip: guestNow(n, r) }),
+  };
   const out = new Map<number, FamilyMark[]>();
   for (const def of poolCounts()) {
     if (def.on !== "foe" || statuses.has(def.id)) continue;
+    const id = def.id as FamilyMark["id"];
     const read = def.read(es, s as unknown as Json);
     if (typeof read === "number") continue;
     for (const [uid, n] of Object.entries(read)) {
       if (n <= 0) continue;
       const at = Number(uid);
-      out.set(at, [...(out.get(at) ?? []), { id: def.id, name: def.name, n, tip: tipOf(def.id, n, def.says) }]);
+      out.set(at, [...(out.get(at) ?? []), { id, name: def.name, n, ...now[id](n, at) }]);
     }
   }
   return out;
@@ -1253,7 +1269,7 @@ function thingLine(x: CageThing): string {
   const out = x.out > 0 ? ` It got out ${x.out === 1 ? "once" : x.out === 2 ? "twice" : `${x.out} times`}.` : "";
   const named = (m: ThingMark): string => (m.id !== "spooked" || m.n === undefined || m.n === 1 ? m.name : `${m.name} ${m.n}`);
   const marks = x.marks.length > 0 ? ` ${x.marks.map((m) => `${named(m)}: ${m.tip.charAt(0).toLowerCase()}${m.tip.slice(1)}`).join(" ")}` : "";
-  const family = x.family.length > 0 ? ` ${x.family.map((m) => `${m.name} ${m.n}.`).join(" ")}` : "";
+  const family = x.family.length > 0 ? ` ${x.family.map((m) => `${m.name} ${m.n}: ${m.tip.charAt(0).toLowerCase()}${m.tip.slice(1)}`).join(" ")}` : "";
   return `${x.name} (class ${CLASS_NAMES[x.cls]}): Fright ${x.fright} of nerve ${x.nerve}${past}; ${where}.${out}${marks}${family}`;
 }
 
