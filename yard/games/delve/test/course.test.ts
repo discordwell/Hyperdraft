@@ -406,7 +406,7 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
   // the lost move.
   it("promise 27: the rule is the course's, in 2.11's words", () => {
     expect(course.rules.find((r) => r.id === "light.order")?.text).toBe(
-      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Some foes who come in together open apart, the second further on in its order than the first. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them.",
+      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Some foes who come in together open apart, the second further on in its order than the first. A foe that opens on a move that is none of them starts its order after it. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them.",
     );
   });
 

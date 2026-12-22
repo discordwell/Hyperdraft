@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { createLog, encSim } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { leastLost, opening } from "./helpers/first-turn.ts";
+import { FULL, bareTurn, leastLost, opening } from "./helpers/first-turn.ts";
 
 /** Ten decks of each act, with the keepsakes held by then, from ten runs of the strongest player on Hard. */
 const DECKS = JSON.parse(readFileSync(new URL("./fixtures/first-turn.json", import.meta.url), "utf8")) as Readonly<Record<string, readonly { readonly deck: string; readonly relics: string }[]>>;
@@ -47,7 +47,28 @@ const ROWS = [30, 300, 1500] as const;
 
 const handOf = (s: GameState): string => encSim({ game, state: s, log: createLog(false) }).enc.piles.hand.map((h) => `${s.run.deck[h.uid]!.card.replace("delve_", "")}@${s.run.deck[h.uid]!.tier}`).join(" ");
 
+/**
+ * The most an ordinary room of Acts 2 and 3 may bring on turn one with nothing laid (2026-12-22, as asked: "at most about
+ * 20"; one plain blow of an act's strong foe is 22). The rooms named still bring more: each comes off this list with its
+ * mend, and none goes on it.
+ */
+const BARE = 22;
+const BARE_STILL: Readonly<Record<string, number>> = {
+  delve_a2_moss: 38,
+  delve_fight_9: 33,
+  delve_fight_12: 33,
+  delve_fight_17: 28,
+  delve_fight_18: 38,
+  delve_fight_303: 42,
+  delve_fight_304: 48,
+};
+
 describe("the first turn of a fight on Hard", () => {
+  it.each(Object.values(game.content.cases).filter((c) => c.act > 1 && c.tier === "normal").map((c) => [c.name, c] as const))("%s announces its great blows: with nothing laid, turn one brings about 20 at most", (_name, c) => {
+    const d = DECKS[c.act]![0]!;
+    expect(FULL - bareTurn(opening(c.id, { deck: words(d.deck), relics: [], flags: [] }, 1)).run.hp).toBeLessThanOrEqual(BARE_STILL[c.id] ?? BARE);
+  });
+
   it.each(Object.values(game.content.cases).map((c) => [c.name, c] as const))("%s costs nothing in most first hands, played well", (name, c) => {
     const hands = DECKS[c.act]!.map((d, i) => opening(c.id, { deck: words(d.deck), relics: words(d.relics).map((r) => `delve_${r}`), flags: [] }, (FROM[c.id] ?? 1) + i));
     const may = Math.ceil((hands.length * (OF_FORTY[c.id] ?? 4)) / 40);

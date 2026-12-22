@@ -25,7 +25,8 @@ import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { gives } from "../kit.ts";
 import { bossOpening } from "../told.ts";
-import type { FirstTurn, InActTwo } from "./foes.ts";
+import type { TurnOne } from "../turn-one.ts";
+import type { InActTwo } from "./foes.ts";
 import { foeIdTwo, slotsTwo } from "./foes.ts";
 import { sceneTwo } from "./scenes.ts";
 
@@ -49,7 +50,7 @@ export type ActTwoFight = {
    */
   readonly after?: true;
   /** What foes of the first wave do on the foes' first turn, by their place in `foes` (2026-12-22, the first turn: "Unavoidable damage on the first turn feels bad"; test/first-turn.test.ts). */
-  readonly turnOne?: Readonly<Record<number, FirstTurn>>;
+  readonly turnOne?: TurnOne;
   /** What the noise wakes here. */
   readonly sends: "eel" | "crawler";
   /** Its seam where it is not the caves' plain one (tuning seamMetal and seamOre). */
@@ -106,7 +107,9 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // loud), and holds a third more ore for that.
   { key: "a2.horn", id: own("horn"), slot: "pool", foes: ["watch", "hornblower"], sends: "crawler", gives: "song", seam: { metal: 2, ore: 8 } },
   // In order: two climb out, then two more.
-  { key: "a2.ravine", id: own("ravine"), slot: "pool", foes: ["climber", "climber"], then: ["climber", "climber"], after: true, sends: "crawler" },
+  // 2026-12-22 (the first turn): the first two are still climbing out on turn one, and Grab from turn two. Both Grabs at
+  // once were 64 on Hard with nothing laid.
+  { key: "a2.ravine", id: own("ravine"), slot: "pool", foes: ["climber", "climber"], turnOne: { 0: { opensWith: [actionId("climber_3")] }, 1: { opensWith: [actionId("climber_3")] } }, then: ["climber", "climber"], after: true, sends: "crawler" },
   // The story's "Dig the whole bed": a seam of half as much ore again. In order: an eel, and over the face what heard the
   // pick, then an eel.
   { key: "a2.iron", id: own("iron"), slot: "pool", foes: ["eel", "crawler"], then: ["eel"], sends: "eel", seam: { metal: 3, ore: 9 }, over: "last" },

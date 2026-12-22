@@ -20,6 +20,8 @@ import type { CourseFoeData, HitFlag } from "../../mechanics/types.ts";
 import type { Num } from "../hard.ts";
 import { hardBase, onEither } from "../hard.ts";
 import { RISE } from "../statuses.ts";
+import type { TurnOne } from "../turn-one.ts";
+import { slotOn } from "../turn-one.ts";
 
 // ---- the parts of a move -----------------------------------------------------------------------------------------
 
@@ -121,7 +123,7 @@ export const FOES_TWO = {
   // light"). A night thing of the caves: long arms that grab past a wall, then claw.
   // 2026-12-22 (the foes' round): it Grabs, and in a turn something of hers has hit it, it Scratches
   // (course/foes/climber.ts).
-  climber: { name: "Ravine Climber", hp: [42, 48], night: true, role: "regular", moves: [move("Grab", "reach", reach([15, 24])), move("Scratch", "bite", hit([8, 12]))], order: [0] },
+  climber: { name: "Ravine Climber", hp: [42, 48], night: true, role: "regular", moves: [move("Grab", "reach", reach([15, 24])), move("Scratch", "bite", hit([8, 12])), move("Climb Out", "bite", hit([4, 5]))], order: [0] },
   // New, 2026-12-18 (A4, story 7.2, The Mason's Foreman: "with a hammer as big as you are"). The act's second harder
   // fight (story 12: its pool fights are A4's to build). He drives his hammer into a wall, sweeps it over them, and
   // bellows for the watch.
@@ -223,18 +225,14 @@ export function sizedTwo(key: ActTwoKey, courseSize: Scale = SIZE_TWO): EnemyDef
   };
 }
 
-/** What a foe of a fight's first wave does on the foes' first turn in place of the move it would open on: it sits the turn out, opens on another move of its order, or makes a move of its own first and then starts its order. */
-export type FirstTurn = "waits" | { readonly opensOn: ActionId } | { readonly opensWith: readonly [ActionId] };
-
 /** The foes of one wave, front first, each on the move it opens on: the second of two Eels on Bite, so that one of them shocks each turn (2026-12-22, the foes' critic: both at once took 66 of her health on the first). */
-export function slotsTwo(keys: readonly InActTwo[], turnOne: Readonly<Record<number, FirstTurn>> = {}): readonly EnemySlot[] {
+export function slotsTwo(keys: readonly InActTwo[], turnOne: TurnOne = {}): readonly EnemySlot[] {
   return keys.map((key, i) => {
     const f: ActTwoFoe | null = key === "household" || key === "hornblower" ? null : FOES_TWO[key];
     const order = f?.order ?? [];
     const nth = keys.slice(0, i).filter((k) => k === key).length % Math.max(1, order.length);
     const own = { enemy: foeIdTwo(key), cast: null, ownStep: null, ...(f?.opensApart !== true || nth === 0 ? {} : { opensOn: actionId(`${key}_${order[nth]! + 1}`) }) };
-    const first = turnOne[i];
-    return first === undefined ? own : { ...own, ...(first === "waits" ? { late: true } : first) };
+    return { ...own, ...slotOn(turnOne[i]) };
   });
 }
 
