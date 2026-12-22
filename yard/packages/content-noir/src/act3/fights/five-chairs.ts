@@ -20,7 +20,7 @@ const HIM = enemyId("ashworth_in_the_chair");
 const BARBER = enemyId("the_club_barber");
 const TRAY = stepKey("whose_gloves_are_on_the_tray");
 
-const dozes = stoppedBy({ symbol: "wild", does: { name: "Lift the towel", says: "And see who is under it." } }, action("under_a_towel", "Under a Towel", []));
+const dozes = stoppedBy({ symbol: "wild", does: { name: "Lift the towel", says: "And see who is under it." } }, action("under_a_towel", "Lies Back", []));
 /** What the razor takes, and how much more of it with each turn. */
 const RAZOR = 8;
 const CLOSER = 5;
@@ -63,6 +63,6 @@ export const fiveChairs: Fight = {
       story: { channel: "phone", circles: ["hill"] },
     },
   ],
-  spot: { district: "crown_hill", spot: [0.6, 0.26] },
+  spot: { district: "crown_hill", spot: [0.74, 0.22] },
   story: { speaker: "augie", knows: ["hill", "press"], cracked: [], passed: [], hands: {} },
 };

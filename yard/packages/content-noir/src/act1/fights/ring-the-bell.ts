@@ -45,7 +45,7 @@ export const ringTheBell: Fight = {
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
   card: { says: "Last week of the season out at Lakeside, and nobody's rung the bell since the Fourth. They've got a man standing on it.", by: "bust/fulton_kid" },
-  where: { district: "narrows", spot: [0.56, 0.84] },
+  where: { district: "narrows", spot: [0.48, 0.83] },
   close: {
     speaker: "bust/fulton_kid", knows: ["street"],
     cracked: ["You hear that? They heard that in Black Water. Take your prize, mister, take two."],

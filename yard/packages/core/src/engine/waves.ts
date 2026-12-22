@@ -18,8 +18,9 @@ import type { EncSim } from "../rules.ts";
 import type { EncounterState, WaveState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
-import { caseDef, enemyDef } from "./lookup.ts";
+import { enemyDef } from "./lookup.ts";
 import { enemyMaxHp } from "../run/difficulty.ts";
+import { caseHere } from "../run/jobs.ts";
 import { changeStacks } from "./statuses.ts";
 import { mulBps } from "../math.ts";
 import type { Bps } from "../math.ts";
@@ -87,7 +88,7 @@ export function fixTold(es: EncSim, turn: number): void {
  * (rule 179, ruling 24) the first time it comes, otherwise those its flags let in now.
  */
 export function waveSlotsAt(es: EncSim, i: number): readonly number[] {
-  const def = caseDef(es.game.content, es.enc.caseId).waves[i];
+  const def = caseHere(es).waves[i];
   const w = es.enc.waves[i];
   if (def === undefined || w === undefined) return [];
   if (w.came === 0 && w.brings !== undefined) return w.brings;
@@ -96,7 +97,7 @@ export function waveSlotsAt(es: EncSim, i: number): readonly number[] {
 
 /** waveSlotsAt's slots. */
 export function waveSlots(es: EncSim, i: number): EnemySlot[] {
-  const def = caseDef(es.game.content, es.enc.caseId).waves[i];
+  const def = caseHere(es).waves[i];
   return def === undefined ? [] : waveSlotsAt(es, i).map((s) => def.enemies[s]!);
 }
 
@@ -146,7 +147,7 @@ export function callUpTo(es: EncSim, n: number): void {
  */
 export function checkCleared(es: EncSim): void {
   const { enc } = es;
-  const def = caseDef(es.game.content, enc.caseId);
+  const def = caseHere(es);
   // Lint 19: a case with no enemies has no waves and no room to clear; its Scene is the pressure.
   if ((def.enemies.length === 0 && def.waves.length === 0) || def.shut === true) return;
   for (;;) {
@@ -178,7 +179,7 @@ export function checkCleared(es: EncSim): void {
 /** The defining module's turn end is done: the wave that waited for it (content `WaveDef.afterTurnEnd`) comes into the room it cleared. */
 export function waveAfterTurnEnd(es: EncSim): void {
   const next = es.enc.waves.findIndex((w) => w.came === 0);
-  if (next !== -1 && caseDef(es.game.content, es.enc.caseId).waves[next]?.afterTurnEnd === true) checkCleared(es);
+  if (next !== -1 && caseHere(es).waves[next]?.afterTurnEnd === true) checkCleared(es);
 }
 
 /** Rules 39 and 181: how a won encounter ended: with every step filled it was cracked, with a step left it was passed, as a case with no step always is (X4b). */
@@ -197,7 +198,7 @@ export function wayOf(enc: EncounterState): EncounterWay | null {
  */
 function bringIn(es: EncSim, i: number, why: WaveWhy): void {
   const w = es.enc.waves[i];
-  const def = caseDef(es.game.content, es.enc.caseId).waves[i];
+  const def = caseHere(es).waves[i];
   if (w === undefined) throw new Error(`no wave ${i}`);
   // A fight saved with a wave its case has since lost: nobody is left to come (delve's two Lamp-eaters, 2026-12-22).
   if (def === undefined) {
@@ -208,9 +209,9 @@ function bringIn(es: EncSim, i: number, why: WaveWhy): void {
   // Rule 179 (ruling 24): a told wave brings the slots fixed as its tell showed; any other, those its flags let in now.
   const slots = new Set(waveSlotsAt(es, i));
   w.came += 1;
-  const from = waveMark(caseDef(es.game.content, es.enc.caseId), openBeatIndex(es.enc.progress.beats), i);
+  const from = waveMark(caseHere(es), openBeatIndex(es.enc.progress.beats), i);
   es.log.emit({ e: "waveIn", wave: i, why, from });
-  const kase = caseDef(es.game.content, es.enc.caseId);
+  const kase = caseHere(es);
   // Rule 182's growth (Tuning.lastWaveGrows): a last wave coming again with no step filled since it last came comes
   // stronger than the time before; a fill between puts it back as it first came. What repeats costs more each time; the
   // case's own steps are the way out of it. Its first coming counts as a time it came: the independent check

@@ -463,8 +463,9 @@ describe("Act 3's rooms", () => {
     expect(shows(start("lot_thirty_one", SWEEP))).toEqual([]);
     let s = start("lot_thirty_one", HEAVY);
     expect(shows(s)).toEqual(["wild", "wild"]);
-    for (let t = 0; t < 2; t++) s = pitch(s, 2);
+    s = pitch(s, 2);
     expect(seen(s).beats[0]!.steps[0]!.filled).toBe(true);
+    s = act(s, "endTurn:");
     expect(shows(s)).toEqual(["boot"]);
     // What was paid over the price went nowhere.
     expect(seen(s).beats[1]!.steps.map((x) => x.placed)).toEqual([0, 0]);

@@ -14,13 +14,13 @@ const CASE = caseId("five_at_table");
 const INSULT = 15;
 
 const named = (a: ActionDef): ActionDef => stoppedBy({ symbol: "wild", does: { name: "Say this one is dead", says: `Right, and there is one fewer at the table. Wrong, and somebody who is alive walks out with ${INSULT} of your gold.` } }, a);
-const raps = named(action("raps_the_table", "Raps the Table", [attack(9)], "fist"));
-const kicks = named(action("kicks_you_under_it", "Kicks You Under It", [attack(5)], "reach"));
+const raps = named(action("raps_the_table", "Raps the Table", [attack(7)], "fist"));
+const kicks = named(action("kicks_you_under_it", "Kicks You Under It", [attack(4)], "reach"));
 const stares = named(action("stares", "Stares", []));
 const weeps = named(action("weeps", "Weeps", [{ op: "gainBlock", amount: 6, target: { sel: "allEnemies" } }]));
 
 const guest = (id: string, name: string): EnemyDef => ({
-  id: enemyId(id), name, named: true, acts: [3], role: "minion", hp: 45, getsUp: GETS_UP, triggers: [],
+  id: enemyId(id), name, named: true, acts: [3], role: "minion", hp: 58, getsUp: GETS_UP, triggers: [],
   pattern: { actions: [raps, kicks, stares, weeps], opener: [], then: { kind: "cycle", order: [stares.id] }, swaps: [], ruled: true },
 });
 const five = [guest("the_colonel", "The Colonel"), guest("the_widow", "The Widow"), guest("the_typist", "The Typist"), guest("the_banker", "The Banker"), guest("the_priest", "The Priest")] as const;
@@ -48,6 +48,6 @@ export const fiveAtTable: Fight = {
       story: { channel: "phone", circles: ["street"] },
     },
   ],
-  spot: { district: "flats", spot: [0.46, 0.62] },
+  spot: { district: "flats", spot: [0.28, 0.14] },
   story: { speaker: "bust/dot", knows: ["street"], cracked: ["She's refunding everybody. She says it's bad for business when it works."], passed: ["She says you hit a dead man and he took it personally."], hands: {} },
 };

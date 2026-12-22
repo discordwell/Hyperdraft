@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, Game } from "@yard/core";
-import { actDef, createLog, dealFor, newRun, openingLeads, opensOf, profileAfterRun, seed } from "@yard/core";
+import { actDef, createLog, dealFor, followLead, newRun, observe, openingLeads, profileAfterRun, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
 
 const act1 = noir.content.acts[0];
@@ -23,12 +23,10 @@ describe("the deal", () => {
 
   it("deals Act 3 every one of its openings to somebody, and draws none of them on another day", () => {
     const act3 = noir.content.acts[2]!;
-    const opens = Array.from({ length: 60 }, (_, i) => {
-      const { run } = newRun(noir, { seed: seed(i), difficulty: "hard" });
-      return actDef(noir, { ...run, act: 3 }).opensOn;
-    });
-    expect(new Set(opens)).toEqual(new Set(opensOf(act3)));
-    expect(opensOf(act3).filter((l) => act3.pool.includes(l))).toEqual([]);
+    const opens = Array.from({ length: 60 }, (_, i) => actDef(noir, { ...newRun(noir, { seed: seed(i), difficulty: "hard" }).run, act: 3 }).opensOn!);
+    expect(new Set(opens.map((l) => l.length))).toEqual(new Set([2]));
+    expect(new Set(opens.flat())).toEqual(new Set(act3.opensOn));
+    expect(act3.opensOn!.filter((l) => act3.pool.includes(l))).toEqual([]);
   });
 
   it("deals the one met longest ago, whatever the seed", () => {
@@ -68,5 +66,29 @@ describe("the deal", () => {
       const pool = state.run.leads.map((l) => noir.content.leads[l.lead]!).filter((l) => l.kind === "pool").map((l) => (l.target.kind === "case" ? l.target.case : l.target.routes[0].case));
       expect(pool[0]).toBe(fresh);
     }
+  });
+
+  it("an act that opens on its board has two of its openings on it, joined: following one leaves the other", () => {
+    const act2 = noir.content.acts[1]!;
+    const all = [...act2.opensOn!, act2.pool.find((l) => !act2.opensOn!.includes(l))!] as unknown as NonNullable<typeof act2.opensOn>;
+    const game: Game = { ...noir, content: { ...noir.content, acts: noir.content.acts.map((a) => (a === act2 ? { ...a, opensOn: all } : a)) as unknown as typeof noir.content.acts } };
+    const seen = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      const state = structuredClone(newRun(game, { seed: seed(i), difficulty: "hard" }));
+      Object.assign(state.run, { act: 2, day: 1, leads: [], offered: [] });
+      const sim = { game, state, log: createLog(false) };
+      openingLeads(sim);
+      const [a, b] = state.run.leads.filter((l) => l.joined !== undefined);
+      expect([a!.joined, b!.joined]).toEqual([b!.lead, a!.lead]);
+      expect(state.run.leads).toHaveLength(3);
+      for (const l of [a!, b!]) seen.add(l.lead);
+      state.screen = { screen: "board" };
+      const o = observe(game, state).screen;
+      expect(o.view === "board" && o.leads.find((l) => l.lead === a!.lead)?.joined).toBe(noir.content.leads[b!.lead]!.title);
+      followLead(sim, a!.lead, noir.content.leads[a!.lead]!.target.kind === "split" ? 0 : null);
+      expect(state.run.leads.map((l) => l.lead)).not.toContain(b!.lead);
+      expect(state.run.leads).toHaveLength(1);
+    }
+    expect(seen).toEqual(new Set(all));
   });
 });

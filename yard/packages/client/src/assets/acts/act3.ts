@@ -32,7 +32,7 @@ export const act3Look: ActLook = {
     coffee_in_the_jungle_act3: s("flats", "street", null, "the hobo jungle under the Kessler Viaduct"),
     the_last_car_up_the_hill_act3: s("flats", "street", "trolley", "the last trolley up the Hill"),
     // The new fights (content-noir act3/fights/), one line each.
-    the_wrong_husband: s("flats", "room", "bar", "supper at the Sabos' table on Tar Street"),
+    the_wrong_husband: s("flats", "room", null, "supper at the Sabos' table on Tar Street"),
     strand_at_my_door: s("flats", "room", "bed", "Sloane's landing on Cable Street"),
     the_undertaker: s("narrows", "room", "slab", "the back room of Crale and Sons, undertakers"),
     pruitt_against_the_ashworth_trust: s("flats", "room", "bench", "Courtroom One at night, five windows lit behind the bench"),
@@ -41,7 +41,7 @@ export const act3Look: ActLook = {
     the_croupier: s("crown_hill", "room", "bar", "the members' room of the Athenaeum Club after midnight"),
     the_other_mr_sloane: s("flats", "room", "desk", "your own office turned about as in a mirror, somebody else in your coat"),
     the_bailiff_calls: s("flats", "room", null, "Sloane's landing on Cable Street, a tall mirror by the coat rack"),
-    forty_men_at_the_pay_window: s("cut", "room", "racks", "the pay window of the old colliery office"),
+    forty_men_at_the_pay_window: s("cut", "room", null, "the pay window of the old colliery office"),
     dead_letter_office: s("narrows", "room", "shelves", "the sorting room under the Main Post Office"),
     the_funhouse: s("crown_hill", "cellar", null, "the House of Mirrors at Lakeside Park, shut for the winter"),
     the_leagues_free_clinic: s("narrows", "cellar", null, "a whitewashed cellar in the Narrows, the League's free clinic"),
@@ -140,7 +140,7 @@ export const act3Look: ActLook = {
   painted: { ward_sleeper: "quiet_sleeper", the_other_sloane: "other_mr_sloane", night_sorter: "mail_sorter", orderly: "clinic_orderly", window_dummy: "window_dummy_1" },
   rooms: { the_bailiff_calls: "the_bailiff_comes_up" },
   standsAs: {},
-  wears: { mr_pryce: "chairman", mrs_sabo: "landlady", nurse_marrow: "housekeeper" },
+  wears: { mr_pryce: "chairman", mrs_sabo: "landlady", mrs_sabo_supper: "mrs_sabo", nurse_marrow: "housekeeper" },
   facesAs: { mrs_sabo: "neighbor", nurse_marrow: "housekeeper" },
   voices: [],
 };

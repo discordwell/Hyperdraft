@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { Amount, CardFace, CardSymbol, CardUid, DefeatTarget, DownState, Effect, EncSim, Goal, PayWay, Statuses, StepDef, StepState, SummonOp, Sym } from "@yard/core";
-import { activeTriggers, caseDef, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, staticTotal, wayPaid } from "@yard/core";
+import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, staticTotal, waysHere, wayPaid } from "@yard/core";
 import { lastingValue } from "./lasting.ts";
 
 export type EvalWeights = {
@@ -481,7 +481,7 @@ export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
 function comingHp(es: EncSim, target: DefeatTarget): number {
   const { content } = es.game;
   if (typeof target === "string") return enemyDef(content, target).hp;
-  const kase = caseDef(content, es.enc.caseId);
+  const kase = caseHere(es);
   for (const slot of [...kase.enemies, ...kase.waves.flatMap((w) => w.enemies)]) {
     if (slot.cast !== null && slot.cast.cast === "fixed" && slot.cast.name === target.cast) return enemyDef(content, slot.enemy).hp;
   }
@@ -520,7 +520,7 @@ function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights, named: readonl
       // are. Left out, a fill that called the Ragman down to Sorkin's Vault read as 140 HP lost, and the expert kept
       // one shaken rat alive for a hundred turns rather than read the last ticket (game2-b3, 2026-12-04).
       const next = es.enc.waves.findIndex((x) => x.came === 0);
-      const wave = next === -1 ? undefined : caseDef(content, es.enc.caseId).waves[next];
+      const wave = next === -1 ? undefined : caseHere(es).waves[next];
       for (const slot of wave?.enemies ?? []) {
         if (!slotComes(es.run, slot)) continue;
         const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
@@ -574,7 +574,7 @@ export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: 
   const enc = es.enc;
   if (enc.waves.length === 0 || (w.waves === 0 && es.game.content.tuning.roomWaves !== true)) return 0;
   const { content } = es.game;
-  const kase = caseDef(content, enc.caseId);
+  const kase = caseHere(es);
   const left = caseTurnsLeft(es, pace).turns;
   // A wave an unfilled step's call brings (rule 138: the first still to come) is met whenever the case is cracked, and
   // fillArrivals prices it with that step; here it would count twice.
@@ -834,7 +834,7 @@ function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   // A favor kept is one for a later fight, and the run's last fight has none after it.
   const owed = enc.rack === undefined || (caseDef(es.game.content, enc.caseId).tier === "boss" && isLastAct(es.game, es.run)) ? 0 : OWED * enc.rack.length;
   // Gold paid in the fight is gold the run does not have, at what an optional step's is worth.
-  const paid = (enc.goldPaid ?? 0) * w.optionalGold + (enc.noRelic === true ? RELIC : 0);
+  const paid = (enc.goldPaid ?? 0) * w.optionalGold + (enc.noRelic === true ? RELIC : 0) + (feeLost(es) ? FEE : 0);
   const mech = mechValue(es) + owed;
   if (enc.outcome === "victory") return w.win + w.hp * hp + mech - paid - (enc.unpaid === true || paysNothing(es) ? UNPAID : 0) - (hounded(es) ? HOUNDED : 0);
   let v = w.hp * hp + caseValue(es, w) + mech - paid;
@@ -902,10 +902,15 @@ const hounded = (es: EncSim): boolean => {
 };
 /** A case that could have paid, closing in the way that pays nothing (content `CaseDef.pays`: a widow made). */
 function paysNothing(es: EncSim): boolean {
+  if (es.enc.job !== undefined) return false;
   const pays = (w: PayWay): boolean => w.card || w.gold !== 0 || w.each !== undefined;
   const way = wayPaid(es);
-  return way !== null && !pays(way) && caseDef(es.game.content, es.enc.caseId).pays!.some(pays);
+  return way !== null && !pays(way) && waysHere(es)!.some(pays);
 }
+/** What a kind of lead's better pay is worth, in health: gone with the first man put down in a Quiet Job, or the last turn of a Rush Job. */
+const FEE = 15;
+/** Whether the better of two ways a kind of lead pays is gone for good (core run/jobs.ts: the best is listed first, and nothing brings it back). */
+const feeLost = (es: EncSim): boolean => es.enc.job !== undefined && (waysHere(es)?.length ?? 0) > 1 && wayPaid(es) !== null && wayPaid(es)!.says !== waysHere(es)![0]!.says;
 /** What an elite's relic is worth, in health: lost with whoever the case says to spare. */
 const RELIC = 15;
 

@@ -91,7 +91,7 @@ export const incline: Fight = {
   enemies: people,
   flags,
   leads: [],
-  spot: { district: "crown_hill", spot: [0.9, 0.78] },
+  spot: { district: "crown_hill", spot: [0.62, 0.23] },
   story: {
     speaker: "augie", knows: [],
     cracked: ["There were five of them along that wall when I came up. Not all of us walked down."],

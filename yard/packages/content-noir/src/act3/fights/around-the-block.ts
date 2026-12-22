@@ -47,7 +47,7 @@ export const aroundTheBlock: Fight = {
       story: { channel: "door", circles: ["flats", "street"] },
     },
   ],
-  spot: { district: "flats", spot: [0.36, 0.34] },
+  spot: { district: "flats", spot: [0.38, 0.34] },
   story: {
     speaker: "bust/drifter", knows: ["flats", "street"],
     cracked: ["Eleven past! Mister, it's eleven past!"],

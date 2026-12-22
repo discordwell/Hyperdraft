@@ -84,7 +84,8 @@ function Pay(props: { readonly pay: PayingView; readonly size: number }) {
       <PayCoin pay={pay} size={size} focusable={false} />
       {pay.owes !== undefined && <span className="pay-owes">{pay.goldRange === undefined && pay.gold === 0 ? "" : "and "}a favor</span>}
       {pay.relic && <Fact sym="relic" size={size} focusable={false} tip={{ title: "A relic", line: "Yours as the case closes." }} />}
-      {pay.card && <Fact sym="gift" size={size} focusable={false} tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} />}
+      {pay.card && <Fact sym="gift" size={size} {...(pay.picks === undefined ? {} : { n: pay.picks })} focusable={false} tip={{ title: pay.picks === undefined ? "A card" : `${pay.picks} cards`, line: `Pick ${pay.picks ?? "a card"}${pay.picks === undefined ? " for your deck" : " of the cards offered"} when the case closes.` }} />}
+      {pay.goldRange === undefined && pay.gold === 0 && !pay.card && !pay.relic && pay.owes === undefined && <span className="pay-owes">nothing</span>}
     </>
   );
 }
@@ -95,12 +96,14 @@ const listed = (m: EncounterModel): boolean => m.layout.phone !== true && (m.enc
 /** Every way the case can pay, under its steps, the one it would pay as the room stands lit; none is where what closes it decides. */
 export function PaysList(props: { readonly m: EncounterModel; readonly under: boolean }) {
   const { m } = props;
-  const paying = m.enc.paying;
-  if (paying === undefined || !listed(m)) return null;
+  const paying = listed(m) ? m.enc.paying : undefined;
+  const lesson = m.layout.phone === true ? undefined : m.enc.job?.says;
+  if (paying === undefined && lesson === undefined) return null;
   const u = m.layout.u;
   return (
     <div data-region="pays" role="group" aria-label="What it pays" className="enc-pays-list" style={{ top: `calc(100% + ${(props.under ? 34 : 8) * u}px)`, fontSize: Math.max(13, 16 * u) }}>
-      {paying.ways.map((w) => (
+      {lesson !== undefined && <span className="enc-pays" data-pays="open">{lesson}</span>}
+      {paying?.ways.map((w) => (
         <span key={w.says} className="enc-pays" data-pays={paying.byDeed === true ? "open" : w === paying.now || w.says === paying.now.says ? "now" : "not"} aria-label={`${w.says}: ${w.text}.`}>
           <span className="enc-pays-way">{w.says}</span>
           <Pay pay={w} size={Math.max(15, 18 * u)} />
@@ -115,7 +118,7 @@ export function PaysNow(props: { readonly m: EncounterModel; readonly reduced: b
   const { m } = props;
   const paying = listed(m) ? undefined : m.enc.paying;
   const tip = useTip({ page: "t:case", title: "What it pays", line: (paying?.ways ?? []).map((w) => `${w.says}: ${w.text}.`).join(" ") }, { reduced: props.reduced });
-  if (paying === undefined) return null;
+  if (paying === undefined) return m.layout.phone === true && m.enc.job !== undefined ? <span data-region="pays-now" role="note" className="enc-pays" style={{ fontSize: Math.max(13, 17 * m.layout.u) }}>{m.enc.job.says}</span> : null;
   const size = Math.max(16, 20 * m.layout.u);
   const nothing = paying.now.goldRange === undefined && paying.now.gold === 0 && !paying.now.card;
   return (

@@ -64,13 +64,13 @@ function answerReward(store: Store): void {
 }
 
 /** The lead the Ball is on, which Act 3's board opens with (rule 107). */
-const followTheBall = <L extends { readonly action: Action }>(legal: readonly L[]): L | undefined => legal.find((l) => l.action.t === "follow" && l.action.lead === noir.content.acts[2]!.opensOn);
+const followTheBall = <L extends { readonly action: Action }>(legal: readonly L[]): L | undefined => legal.find((l) => l.action.t === "follow" && l.action.lead === noir.content.acts[2]!.opensOn?.[0]);
 
 /** Act 2's boss just beaten, in a run dealt the Ball as the case Act 3 opens on: it is one of three. */
 function beforeTheBall(): GameState {
   const s = bossReward(40, 3);
   const deal = s.run.deal!;
-  return { ...s, run: { ...s.run, deal: { ...deal, places: { ...deal.places, 3: { ...deal.places[3], opens: noir.content.acts[2]!.opensOn! } } } } };
+  return { ...s, run: { ...s.run, deal: { ...deal, places: { ...deal.places, 3: { ...deal.places[3], openings: noir.content.acts[2]!.opensOn!.slice(0, 2) } } } } };
 }
 
 /** The seam's beats as a player pressing through sees them, each picture of a cutscene its own beat. */

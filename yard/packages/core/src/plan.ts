@@ -50,6 +50,7 @@ import { andList, capitalize, enemyCount, midSentence, orList } from "./text/gra
 import { answerSays, secondWhen, wordsOf } from "./text/words.ts";
 import type { Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
+import { caseHere } from "./run/jobs.ts";
 
 /** One step the spend puts symbols or wilds on: how many, and its count after. */
 export type StepLanding = { readonly step: StepKey; readonly optional: boolean; readonly adds: number; readonly after: number };
@@ -234,7 +235,7 @@ function waveSlot(origin: string): { readonly wave: number; readonly slot: numbe
 
 /** The actors of a forecast as the screen draws them, and what of them cannot be known. `es` is the state now. */
 export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonly PlanActor[]; readonly unknown: readonly PlanUnknown[] } {
-  const kase = caseDef(es.game.content, es.enc.caseId);
+  const kase = caseHere(es);
   const waiting = waitingSlots(
     kase,
     es.enc.waves.map((w) => w.came),
@@ -294,7 +295,7 @@ export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null
     if (at === -1) arrivals.push({ enemy, name: enemyDef(es.game.content, enemy).name, count: 1 });
     else arrivals[at] = { ...arrivals[at]!, count: arrivals[at]!.count + 1 };
   }
-  const kase = caseDef(es.game.content, es.enc.caseId);
+  const kase = caseHere(es);
   const cap = kase.waves[wave]!.upTo;
   const standing = (enemy: EnemyId) => hereOf(es, enemy);
   const cuts = cap !== undefined && (comes.length < slots.length || arrivals.some((a) => standing(a.enemy) + a.count > cap));
@@ -307,7 +308,7 @@ export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null
 
 /** Rule 176 (ruling 27): wave `i`'s own effect the first time it comes in, as the case's, or null (none, or it has come). */
 function onInOf(es: EncSim, i: number): { readonly effect: Effect; readonly ctx: EffectCtx } | null {
-  const effect = caseDef(es.game.content, es.enc.caseId).waves[i]?.onIn;
+  const effect = caseHere(es).waves[i]?.onIn;
   if (effect === undefined || effect.length === 0 || es.enc.waves[i]!.came > 0) return null;
   return { effect, ctx: { source: { src: "case" }, target: null, subject: null, paired: false } };
 }

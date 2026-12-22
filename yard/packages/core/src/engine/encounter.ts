@@ -9,7 +9,7 @@ import type { EncSim, Game, Sim } from "../rules.ts";
 import type { DefeatHow } from "../events.ts";
 import { lendCaseCards } from "./deals.ts";
 import { favorOf, isFavor, setRack, takeAwayTargets, useFavor } from "./favors.ts";
-import type { ActiveSwap, EffectCtx, EncounterState, EnemyState } from "../state.ts";
+import type { ActiveSwap, DealtJob, EffectCtx, EncounterState, EnemyState } from "../state.ts";
 import { freshTurnState } from "../state.ts";
 import type { Effect, OpKind } from "../ops.ts";
 import { encounterKey, rngKeys } from "../rng-keys.ts";
@@ -33,6 +33,7 @@ import { checkCleared, initWaves, wayOf } from "./waves.ts";
 import { progressSteps, slotComes } from "../query.ts";
 import { layDown, lying, staysDown, takeAway } from "./down.ts";
 import { giveBack } from "./taken.ts";
+import { sentTo, withMore } from "../run/jobs.ts";
 import { ruleCited, wordsOf } from "../text/words.ts";
 import { kitHolds } from "../run/kit.ts";
 
@@ -42,6 +43,8 @@ export type EncounterStart = {
   readonly soured: boolean;
   /** Street cases are keyed by act and day (rng-keys.ts encounterKey). */
   readonly street: { readonly act: ActNo; readonly day: number } | null;
+  /** The kind of lead that brings you there (run/jobs.ts). */
+  readonly job?: DealtJob | undefined;
 };
 
 /**
@@ -136,13 +139,14 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
 export function startEncounter(sim: Sim, start: EncounterStart): void {
   const { game, state, log } = sim;
   const run = state.run;
-  const def = effectiveCase(game, run, start.caseId, start.soured);
+  const def = withMore(game, run, effectiveCase(game, run, start.caseId, start.soured), start.job);
   const key = encounterKey(start.caseId, start.street);
   const enc: EncounterState = {
     key,
     caseId: start.caseId,
     tier: def.tier,
     soured: start.soured,
+    ...(start.job === undefined ? {} : { job: start.job }),
     turn: 0,
     phase: "player",
     outcome: null,
@@ -178,6 +182,8 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   });
   const joins = game.content.acts.find((a) => a.act === run.act)?.joins;
   if (def.tier === "normal" && def.enemies.length > 0 && joins !== undefined && run.flags.includes(joins.flag)) newEnemy(es, joins.enemy, { origin: "joined" as EnemyOrigin, cast: null, ownStep: null, from: null });
+  const sent = sentTo(run, def);
+  if (sent !== null) newEnemy(es, sent, { origin: "sent" as EnemyOrigin, cast: null, ownStep: null, from: null });
   lendCaseCards(es);
   formDrawPile(es);
   turnUp(es);
@@ -340,6 +346,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   const { enc, log } = es;
   const face = faceOf(es.game, es.run, uid);
   if (face === null) throw new Error(`card ${uid} cannot be played`);
+  enc.closer = uid;
   if (isFavor(es.run, uid)) {
     enc.piles.resolving = uid;
     log.emit({ e: "cardMoved", card: uid, from: "rack", to: "resolving", index: 0 });
@@ -503,7 +510,7 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
     es.log.emit({ e: "defeated", enemy: uid, how, up: layDown(es, gone!) });
     return;
   }
-  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast });
+  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(how === "fled" ? { left: true as const } : {}) });
   es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : { e: "defeated", enemy: uid, how });
   runFoeGone(es, { was: gone!, behind: es.enc.enemies.slice(at).map((e) => e.uid) });
 }

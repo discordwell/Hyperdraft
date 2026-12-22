@@ -116,8 +116,8 @@ try {
         const key = await endTurn();
         if (key === null) break;
         await page.evaluate((key) => { const y = (globalThis as unknown as Hooks).__yard; y.clock.freeze(); void y.act(key); }, key);
-        for (let i = 0; i < 160 && !struck; i++) {
-          await page.evaluate(() => (globalThis as unknown as Hooks).__yard.clock.advance(50));
+        for (let i = 0; i < 80 && !struck; i++) {
+          await page.evaluate(() => (globalThis as unknown as Hooks).__yard.clock.advance(100));
           const pose = (await figure(id))?.pose ?? "";
           if (!/^(attack|contact|move)/.test(pose)) continue;
           // On to where the blow has gone home (a raise is over by then too).

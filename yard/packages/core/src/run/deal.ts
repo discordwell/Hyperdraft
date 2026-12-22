@@ -16,12 +16,13 @@ import { leadDef } from "../engine/lookup.ts";
 /** When the player last met each case, as the number of the run it was met in (Profile `met`); a case not in it was never met. */
 export type MetCases = Readonly<Record<CaseId, number>>;
 
+/** How many of an act's openings are on its first board. */
+export const OPENINGS = 2;
+
 /** Everyone who may be an act's boss, the one it lists first. */
 export const bossesOf = (act: ActDef): readonly BossDef[] => [act.boss, ...(act.others?.bosses ?? [])];
 export const midpointsOf = (act: ActDef): readonly LeadId[] => [act.midpoint, ...(act.others?.midpoints ?? [])];
 export const lateCasesOf = (act: ActDef): readonly CaseId[] => (act.lateCase === undefined ? [] : [act.lateCase, ...(act.others?.lateCases ?? [])]);
-/** The leads an act may open its board on; none where it starts in its first case. */
-export const opensOf = (act: ActDef): readonly LeadId[] => (act.opensOn === undefined ? [] : [act.opensOn, ...(act.others?.opens ?? [])]);
 /** Every case a boss is played as, whatever the flags choose. */
 export const casesOfBoss = (b: BossDef): readonly CaseId[] => [...b.variants.map((v) => v.case), b.fallback];
 
@@ -45,15 +46,15 @@ export function dealFor(game: Game, setup: { readonly seed: Seed; readonly diffi
   const places: Partial<Record<ActNo, DealtPlaces>> = {};
   for (const act of game.content.acts) {
     const top = <T>(place: string, all: readonly T[], casesOf: (x: T) => readonly CaseId[]): T | undefined => (all.length < 2 ? undefined : pile(setup.seed, act.act, place, all, casesOf, met)[0]);
-    const opens = top("opens", opensOf(act), (l) => casesOfLead(game, l));
     const boss = top("boss", bossesOf(act), casesOfBoss)?.fallback;
     const midpoint = top("midpoint", midpointsOf(act), (l) => casesOfLead(game, l));
     const late = top("late", lateCasesOf(act), (c) => [c]);
     // An act offers up to Hard's number of elites (leads.ts actElites): with more listed, the pile says which, and in what order.
     const offered = game.content.economy.hard.elites;
     const elites = act.elites.length > offered ? pile(setup.seed, act.act, "elites", act.elites, (l) => casesOfLead(game, l), met).slice(0, offered) : undefined;
-    if (opens === undefined && boss === undefined && midpoint === undefined && late === undefined && elites === undefined) continue;
-    places[act.act] = { ...(opens === undefined ? {} : { opens }), ...(boss === undefined ? {} : { boss }), ...(midpoint === undefined ? {} : { midpoint }), ...(late === undefined ? {} : { late }), ...(elites === undefined ? {} : { elites }) };
+    const openings = act.opensOn !== undefined && act.opensOn.length > OPENINGS ? pile(setup.seed, act.act, "openings", act.opensOn, (l) => casesOfLead(game, l), met).slice(0, OPENINGS) : undefined;
+    if (boss === undefined && midpoint === undefined && late === undefined && elites === undefined && openings === undefined) continue;
+    places[act.act] = { ...(boss === undefined ? {} : { boss }), ...(midpoint === undefined ? {} : { midpoint }), ...(late === undefined ? {} : { late }), ...(elites === undefined ? {} : { elites }), ...(openings === undefined ? {} : { openings }) };
   }
   const runs = setup.runsPlayed ?? 0;
   const last = runs === 0 ? [] : (Object.keys(met) as CaseId[]).filter((c) => met[c] === runs).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
@@ -68,23 +69,24 @@ export function casesMet(state: GameState): readonly CaseId[] {
 
 const dealt = new WeakMap<ActDef, Map<string, ActDef>>();
 
-/** `act` as this run was dealt it: its boss, midpoint, late case and elites are the run's. */
+/** `act` as this run was dealt it: its boss, midpoint, late case, elites and openings are the run's. */
 export function dealtAct(act: ActDef, run: Pick<RunState, "deal">): ActDef {
   const p = run.deal?.places[act.act];
   if (p === undefined) return act;
-  const key = `${p.opens ?? ""}/${p.boss ?? ""}/${p.midpoint ?? ""}/${p.late ?? ""}/${(p.elites ?? []).join()}`;
+  const key = `${p.boss ?? ""}/${p.midpoint ?? ""}/${p.late ?? ""}/${(p.elites ?? []).join()}/${(p.openings ?? []).join()}`;
   let of = dealt.get(act);
   if (of === undefined) dealt.set(act, (of = new Map()));
   let out = of.get(key);
   if (out === undefined) {
     const [first, ...rest] = p.elites ?? [];
+    const [opening, ...others] = p.openings ?? [];
     out = {
       ...act,
-      ...(p.opens === undefined ? {} : { opensOn: p.opens }),
       boss: bossesOf(act).find((b) => b.fallback === p.boss) ?? act.boss,
       midpoint: p.midpoint ?? act.midpoint,
       ...(p.late === undefined ? {} : { lateCase: p.late }),
       ...(first === undefined ? {} : { elites: [first, ...rest] }),
+      ...(opening === undefined ? {} : { opensOn: [opening, ...others] }),
     };
     of.set(key, out);
   }

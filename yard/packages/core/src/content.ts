@@ -3,8 +3,8 @@
 // state refers to it by id. Rule numbers are bible part 1.
 
 import type { Json, MechanicId } from "./mechanic.ts";
-import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
-import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
+import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, JobId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
+import type { Condition, Effect, Passives, RewardGrant, Trigger } from "./ops.ts";
 import type { NonEmpty, CardSymbol, Sym, Symbols } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { Bps } from "./math.ts";
@@ -642,10 +642,43 @@ export type WaveDef = {
  * from the room as it stood; the last holds always. `says` names the way on the lead, in the fight and in the wiki
  * ("Plumb standing"). A soured lead's card is left out, as everywhere (rule 118).
  */
-export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId; /** One common relic beside it, given as the case closes. */ readonly relic?: true; /** So much gold more for each case the run has closed with its fists (`Grudges`). */ readonly each?: { readonly gold: number; readonly of: Grudges } };
+export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId; /** One common relic beside it, given as the case closes. */ readonly relic?: true;
+  /** So much gold more for each case the run has closed with its fists (`Grudges`). */
+  readonly each?: { readonly gold: number; readonly of: Grudges };
+  /** What else comes with it. */
+  readonly gives?: readonly RewardGrant[];
+  /** Its gold was in your hand as you took the lead (a kind of lead's own way, `JobDef`), and the case pays none as it closes. */
+  readonly upFront?: true };
 
 /** The ordinary cases a run has closed by beating everybody (RunState `byFists`), counted as at least and at most so many. */
 export type Grudges = { readonly atLeast: number; readonly atMost: number };
+
+/**
+ * A kind of lead: the stamp on it and its one line, and what it pays, risks and changes in place of the case's own pay
+ * (docs/yard/four-dollars/fights.md 7). Lists by act start with the first act's.
+ */
+export type JobDef = {
+  readonly id: JobId;
+  readonly name: string;
+  readonly says: string;
+  /** The ways it pays, by act, in place of the case's own. Absent: the case pays as it always does. */
+  readonly pays?: readonly (readonly PayWay[])[];
+  /** One of these beside its pay, rolled as the lead comes and printed on it. */
+  readonly inKind?: readonly RewardGrant[];
+  /** So many more of them (`Jobs.man`) in the last arrival. */
+  readonly more?: number;
+  /** For each day it has waited, so much more gold; for every `people` days, one more of them. */
+  readonly waits?: { readonly gold: number; readonly people: number };
+  /** Open so many days, whatever its lead says. */
+  readonly days?: number;
+  /** Once an act: this man, by act, stands in the act's boss fight from the start. */
+  readonly sends?: readonly EnemyId[];
+  /** The card that closes the case is made better for good. */
+  readonly closer?: true;
+};
+
+/** The kinds of lead a game deals: which kinds each case can come as, and the man one more of them is, by act. `hard`: the kind an elite's lead always is. */
+export type Jobs = { readonly kinds: Readonly<Record<JobId, JobDef>>; readonly of: Readonly<Record<CaseId, readonly JobId[]>>; readonly man: readonly EnemyId[]; readonly hard?: JobId };
 
 /**
  * A fight that gets ready while it is left alone: up to the first of `days` its people have the first of `healthBps` of
@@ -782,11 +815,11 @@ export type ActDef = {
    */
   readonly firstRun?: CaseId;
   /**
-   * Rule 107: the lead that brings the act's first case to its board. With it the act starts on a choice: day 1 is a
-   * board day with this lead among its three, and day 2 brings a new lead as every later day does. Absent, day 1 starts
-   * the cold open. The owner, 2026-12-06 (BRIEF 5.14): "Right now it thrusts you after each act straight into a battle".
+   * Rule 107: the leads that can bring the act's first case to its board. With them the act starts on a choice: day 1 is a
+   * board day with two of them among its three (run/deal.ts), joined: follow one and the other goes cold. Day 2 brings a
+   * new lead as every later day does. Absent, day 1 starts the cold open. The owner, 2026-12-06 (BRIEF 5.14): "Right now it thrusts you after each act straight into a battle".
    */
-  readonly opensOn?: LeadId;
+  readonly opensOn?: NonEmpty<LeadId>;
   readonly boss: BossDef;
   /** Rule 120: day 4's new lead. */
   readonly midpoint: LeadId;
@@ -830,7 +863,7 @@ export type ActDef = {
    * Who else may stand in the act's fixed places: a run is dealt one for each (run/deal.ts), and two runs in a row never
    * the same. Absent, or a place not named: the one above, every run.
    */
-  readonly others?: { readonly bosses?: readonly BossDef[]; readonly midpoints?: readonly LeadId[]; readonly lateCases?: readonly CaseId[]; /** Leads the act may open on beside `opensOn`; none of them is drawn on another day, so they stay out of `pool`. */ readonly opens?: readonly LeadId[] };
+  readonly others?: { readonly bosses?: readonly BossDef[]; readonly midpoints?: readonly LeadId[];  readonly lateCases?: readonly CaseId[]; };
   /**
    * Rule 190: pieces the act's kit starts with, from earlier acts' flags (Act 3's chalk from Act 1); each entry whose
    * conditions all hold puts its piece in as the act starts, the first of a kind only. Absent: none.
@@ -1431,6 +1464,8 @@ export type Content = {
   readonly relics: Readonly<Record<RelicId, RelicDef>>;
   /** The people who can owe you one; absent in a game with none. */
   readonly favors?: Readonly<Record<FavorId, FavorDef>>;
+  /** The kinds of lead; absent in a game whose leads are all alike. */
+  readonly jobs?: Jobs;
   readonly enemies: Readonly<Record<EnemyId, EnemyDef>>;
   readonly cases: Readonly<Record<CaseId, CaseDef>>;
   /** Rule 184: the people a picture may show who are never in the fight. */
