@@ -32,7 +32,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'See when they can finish you.', at: '2026-12-22T10:41:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'Giants make the table jump.', at: '2026-12-22T11:14:00Z' } },
+    news: { said: 'Hard takes the win it holds.', at: '2026-12-22T14:55:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Every attack strikes its own way.', at: '2026-12-22T09:00:00Z' } },
@@ -47,7 +47,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'Regular puts doors in your way', at: '2026-12-22T15:12:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    news: { said: 'Seven cards have a new trick.', at: '2026-12-22T13:10:00Z' } },
+    news: { said: 'Twelve cards have a new trick.', at: '2026-12-22T15:05:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
     news: { said: 'Ten cards have a better idea.', at: '2026-12-22T13:56:00Z' } },
 ];
