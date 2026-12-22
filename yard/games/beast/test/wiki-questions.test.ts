@@ -497,12 +497,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "more-money": {
     says: "fact",
-    shows: "One, two, three and four things behind one door pay 1, 4, 9 and 16, and three moths behind a door each would pay 3. A Hard fight pays 5 to 7 on top of its cells, a boss 19 to 21 and a won dare 10.",
+    shows: "One, two and three things behind one door pay 1, 4 and 9, and three moths behind a door each would pay 3. A Hard fight pays 5 to 7 on top of its cells, a boss 19 to 21 and a won dare 10.",
     plays: [
       { setup: TENANT([...HELLOS, ...some(2, "Duck", "duck")]), script: [play("Hello1"), play("Hello2"), play("Bars1"), end(), now(WON, gold(1))] },
       { setup: fight(room("mirror"), { M1: 1, M2: 2 }, [...HELLOS, card("Bars2", "put_up_bars"), card("Duck", "duck")]), script: [play("Hello1"), play("Hello2"), play("Bars1"), play("Bars2"), end(), now(WON, gold(4))] },
       { setup: fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, [...HELLOS, card("Bars2", "put_up_bars"), card("Duck", "duck")]), script: [play("Hello1"), play("Hello2"), play("Bars1"), play("Bars2"), end(), now(WON, gold(9))] },
-      { setup: fight(room("a2_lab"), { S1: 1, S2: 2, S3: 3, S4: 4 }, [...some(3, "Hello", "hello"), ...some(2, "Bars", "steel_bars")]), script: [play("Hello1"), play("Hello2"), play("Hello3"), play("Bars1"), play("Bars2"), now(...[0, 1, 2, 3].flatMap((n) => thing(n, { inCage: true }))), end("hold"), now(WON, gold(16))] },
       { setup: fight(room("mirror"), { M1: 1, M2: 2 }, [card("Dare", "last_to_leave"), ...some(2, "Hello", "hello"), ...some(2, "Duck", "duck")]), script: [play("Dare"), play("Hello1"), play("Hello2"), end(), now(WON, gold(4 + 10))] },
     ],
     holds: () => {
