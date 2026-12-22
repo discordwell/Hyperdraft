@@ -100,15 +100,15 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-oath": ["oathless"],
   // Fights of the page the simulation has not. The critic beside a Mummer: play in turns, and do not ride on his cue.
   "a3-review": ["critic", "mummer"],
-  // The framer beside an Attendant: one takes the best trick of a riding line, the other the last.
-  "a3-hook": ["framer", "deep_attendant"],
+  // The framer beside an Attendant: one takes the last trick of a riding line, then the other frames the best of the rest.
+  "a3-hook": ["deep_attendant", "framer"],
   // A mask that hides its move while she rides, behind two who hit harder for each other: fell them blind, or land to see.
   "a3-blind": ["deep_trooper", "deep_trooper", "seer"],
   // A hit that doubles each turn he stands, and one that doubles on a riding line: no turn to spare, and none to ride.
   "a3-next": ["mummer", BAILIFF_OF.grind],
   // Two framers, two tricks taken: she can land on one.
   "a3-bids": ["framer", "framer"],
-  "a3-private": ["critic", "framer", "deep_attendant"],
+  "a3-private": ["critic", "deep_attendant", "framer"],
   // sim `bailiffs`: three gods' Bailiffs, so the fight shows each one's coin (the header).
   "a3-early": [BAILIFF_OF.grind, BAILIFF_OF.hands, BAILIFF_OF.flip],
   "a3-rewrite": ["mummer", "mummer"],

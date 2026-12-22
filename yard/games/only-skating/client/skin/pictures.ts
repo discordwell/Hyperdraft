@@ -409,7 +409,7 @@ export const heights: Record<string, number> = {
   provost:1.05, marshal:1.12, sister:1.02, wright:1.05, shrine_walker:1.6,
   crawler:.47, swarm_mother:1.1, bought:.92, privateer:1, huntsman:1.15, mummer:.96, critic:1.24, seer:1.12,
   knight:1.72, knight_captain:1.72, oathless:1.72,
-  attendant:1.35, deep_attendant:1.35, framer:1.35, crater_attendant:1.35, lord:1.38,
+  attendant:1.35, deep_attendant:1.35, framer:1.12, crater_attendant:1.35, lord:1.38,
   brute:1.64, cook:1.64, bailiff:1.47, receiver:1.95, holder:1.95, velvet:1.14, villain:1.14, mentor:.96, pay_wagon:1.92
 };
 export function lineup(s:Stage) {
