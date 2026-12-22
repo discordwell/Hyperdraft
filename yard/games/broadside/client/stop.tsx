@@ -78,13 +78,13 @@ export function useFree(box: DesignBox, of: string): readonly [Free | null, Reac
 const castOf = (who: string): string | undefined => Object.entries(VOICE_NAMES).find(([, name]) => name === who)?.[0];
 
 /** What somebody in the scene says, beside them, with a tail to their mouth. */
-export function Says(props: { readonly box: DesignBox; readonly scene: SceneAt | null; readonly who: string; readonly says: string; /** Where the bubble must stay above. */ readonly foot: number }) {
+export function Says(props: { readonly box: DesignBox; readonly scene: SceneAt | null; readonly who: string; readonly says: string; /** Which of several people in the scene. */ readonly of?: string; /** Where the bubble must stay above. */ readonly foot: number }) {
   const { box, scene, who, says } = props;
   const at = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ readonly x: number; readonly y: number; readonly tail: string } | null>(null);
   useLayoutEffect(() => {
     if (scene === null || at.current === null) return;
-    const mouth = scene.mouth(), m = { x: (mouth.x - box.offset.x) / box.scale, y: (mouth.y - box.offset.y) / box.scale };
+    const mouth = scene.mouth(props.of), m = { x: (mouth.x - box.offset.x) / box.scale, y: (mouth.y - box.offset.y) / box.scale };
     const w = at.current.offsetWidth, h = at.current.offsetHeight, top = barOf(box) + (isPhone(box) ? 8 : 18), gap = isPhone(box) ? 16 : 30, edge = isPhone(box) ? 10 : 32;
     const above = mouth.side === "up" && m.y - h - gap >= top;
     const right = mouth.side !== "left" ? m.x + gap + w <= box.size.w - edge : m.x - gap - w < edge;

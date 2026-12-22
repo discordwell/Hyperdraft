@@ -67,8 +67,10 @@ export const RESTRICTIONS = {
   sundays: "Not valid on Sundays.",
 } as const;
 
+/** What the last pages say round the run's own facts. Hers is the only license there was, so this one is the second. */
 export const LICENSE_WORDS = {
   title: "Driver's license",
+  number: "No. 2",
   name: "Name",
   student: "Student",
   signed: "Signed",
@@ -80,7 +82,21 @@ export const LICENSE_WORDS = {
   tickets: "Tickets",
   failed: "Failed on the way here",
   times: (n: number): string => `${n} ${n === 1 ? "time" : "times"}`,
+  again: "Again",
+  home: "Title",
 } as const;
+export const JAM_WORDS = { horn: "Honk", license: "Your license" } as const;
 
 /** The test paper of a run that was towed. */
-export const PAPER_WORDS = { title: "Driving test", reason: "Reason", examiner: "Examiner", again: "Take the test again" } as const;
+export const PAPER_WORDS = {
+  title: "Driving test",
+  examiner: "Examiner",
+  gloria: "Gloria Miles",
+  wrecked: (name: string): string => `Wrecked by ${name.replace(/^The /, "the ")}`,
+  reason: "Reason",
+  stops: "stops",
+  fights: "fights won",
+  turns: "turns",
+  coins: "coins",
+  again: "Take the test again",
+} as const;

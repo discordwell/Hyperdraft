@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { tongue } from "../content/game.ts";
 import { TITLE } from "../content/names.ts";
-import { BUTTONS, DOCK_PAGE, END_PAGE, END_WORDS, OFFER_WORDS, PICK_WORDS, SHOP_WORDS, TITLE_WORDS } from "../content/words.ts";
+import { BUTTONS, DOCK_PAGE, OFFER_WORDS, PICK_WORDS, SHOP_WORDS, TITLE_WORDS } from "../content/words.ts";
 import type { Page as RunPage } from "../rules/observe.ts";
 import type { CardOffer, Difficulty } from "../rules/types.ts";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
@@ -16,7 +16,7 @@ import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Badge, CardFace, TALL, useArtifactTip, useCardTip } from "./card.tsx";
 import { Chart, Legend } from "./chart.tsx";
-import { actName, berthName, groupName, oddName } from "./engine.ts";
+import { berthName, oddName } from "./engine.ts";
 import { Grid, grouped } from "./grid.tsx";
 import type { PictureName } from "./pictures.tsx";
 import { Picture } from "./pictures.tsx";
@@ -306,41 +306,4 @@ export function DockPage(props: Props) {
       </div>
     </Page>
   );
-}
-
-// ---------------------------------------------------------------------------
-// The end of a run.
-
-export function EndPage(props: Props) {
-  const { box, model, send } = props;
-  const page = placeOf(props, "end");
-  const { obs } = model;
-  if (page === null || obs === null) return null;
-  const phone = isPhone(box);
-  const t = obs.tally;
-  const sum = (of: Readonly<Record<string, number>>): number => Object.values(of).reduce((a, b) => a + b, 0);
-  const facts: readonly (readonly [PictureName, number, string])[] = [
-    ["chart", sum(t.stops), END_PAGE.stops], ["fight", sum(t.won), END_PAGE.fights], ["hard", t.won.hard, END_PAGE.hard], ["boss", t.won.boss, END_PAGE.bosses], ["clock", t.turns, END_PAGE.turns],
-    ["hull", t.hullLost, END_PAGE.hullLost], ["gold", t.goldEarned, END_PAGE.gold], ["deck", sum(t.taken), END_PAGE.taken], ["remove", t.removed, END_PAGE.removed], ["upgrade", t.upgraded, END_PAGE.upgraded],
-  ];
-  const w = box.size.w - (phone ? 24 : 160);
-  return (
-    <Page {...props} at="end" corner={
-      <>
-        <button type="button" className="bs-plain" data-control="to-title" onClick={() => send({ kind: "title" })}>{END_PAGE.title}</button>
-        <button type="button" className="bs-go" data-control="again" onClick={() => send({ kind: "newRun", difficulty: obs.difficulty, variant: null })}>{END_PAGE.again}<Picture name="go" size={22} /></button>
-      </>
-    }>
-      <div className="bs-end" data-won={page.won}>
-        <Head under={page.won ? undefined : `${END_PAGE.act(actName(obs.act))} · ${TITLE_WORDS[obs.difficulty].title}`}>{page.won ? END_WORDS.won : END_WORDS.lost(groupName(t.sunkBy ?? ""))}</Head>
-        <ul className="bs-facts">{facts.map(([picture, n, words]) => <li key={words}><Picture name={picture} size={phone ? 18 : 28} /><b>{n}</b><span>{words}</span></li>)}</ul>
-        <div className="bs-end-owned">{obs.artifacts.map((a) => <OwnedBadge key={a.id} id={a.id} size={phone ? 34 : 46} />)}</div>
-        <Grid groups={grouped(obs.deck, "build")} w={w} h={phone ? 98 : 250} most={0} />
-      </div>
-    </Page>
-  );
-}
-
-function OwnedBadge(props: { readonly id: string; readonly size: number }) {
-  return <span {...useArtifactTip(props.id)}><Badge id={props.id} size={props.size} /></span>;
 }

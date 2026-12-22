@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { Geo, clamp, flash, many, rng, round, smooth } from '../../board/look/kit.js'
 import * as S from '../../board/look/ships.js'
+import * as NEW from '../../board/look/standins.js'
 import { burning, smoke } from '../../board/look/effects.js'
 import { ball, person, someone } from '../cast.js'
 import { coast, pad, streets } from '../ground.js'
@@ -22,7 +23,7 @@ const steaming = (fx, t, x, y, z, k = 1) => { for (let i = 0; i < 9; i++) { cons
 /** Who was there, by the fight's own names. The photograph keeps no other tie to the board: one length of a snapshot is FAR units here. */
 const FAR = 4, SHIPS = {
   courier: (c) => S.courier({ hull: c, box: '#fff4e2' }), paper: (c) => S.paperBoy({ hull: c }), sunday: (c) => S.sundayDriver({ a: c }), milk: (c) => S.milkTruck({ hull: c }), tailgater: (c) => S.tailgater({ hull: c }), camper: (c) => S.camper({ hull: c }),
-  rig: (c) => S.bigRig({ only: 'cab', hull: c }), load: () => S.bigRig({ only: 'trailer', hull: '#ff8a1f' }), bus: () => S.busPart({ front: true }), trailer: () => S.busPart(), house: () => S.wideLoad(), gloria: () => S.gloria({ body: '#fffdf2' }),
+  rig: (c) => S.bigRig({ only: 'cab', hull: c }), load: () => S.bigRig({ only: 'trailer', hull: '#ff8a1f' }), bus: () => S.busPart({ front: true }), trailer: () => S.busPart(), phone: NEW.phone, repo: NEW.repo, tanker: NEW.tanker, plow: NEW.plow, hog: NEW.hog, weaver: NEW.weaver, house: () => S.wideLoad(), gloria: () => S.gloria({ body: '#fffdf2' }),
 }
 export const shipOf = (kind, i = 0) => { const m = (SHIPS[kind] ?? SHIPS.courier)(['#ff4fa0', '#39c6ff', '#ffd21f', '#ff8a1f', '#f4f0ff', '#9b7fe0'][i % 6]); m.scale.setScalar(kind === 'house' || kind === 'gloria' ? 0.9 : 1.2); return m }
 
@@ -51,7 +52,7 @@ export const END = {
   } },
 
   /** Evening, and home behind Sal's truck, in blankets. */
-  towed: { act: 'dawn', tall: 11, aim: [1.4, 3.0, 2.6], pitch: 0.33, yaw: -0.2, bubble: 'up', build(k) {
+  towed: { act: 'dawn', tall: 11, wide: 21, aim: [2.4, 3.4, 2.6], pitch: 0.33, yaw: -0.2, bubble: 'up', build(k) {
     streets(k, { deep: 12 }); const g = new Geo(); towTruck(g); const truck = k.add(many(g.bake({ maxEdge: 0.9 }), 1)); truck.position.set(8.0, 0, 5)
     const you = S.student(); k.add(you); you.place(-2.2, 5, 0); you.lean(0, 0.15); you.position.y = 0.35; you.damage({ left: 0.7, right: 0.75, bow: 0.9, power: 0.8 }); you.lamps({ home: 0.25, engine: 0 })
     const wrap = (a, b) => (h, at) => { const y = at.shoulder; h.scale(1, 1, 0.9, () => { h.with(a, { r: 0.95, d: 0 }, () => h.lathe([[0.42, y - 0.5], [0.4, y - 0.3], [0.3, y - 0.05], [0.16, y + 0.07]], 14)); h.with(b, { r: 0.95, d: 0 }, () => { h.lathe([[0.43, y - 0.44], [0.425, y - 0.38]], 14); h.lathe([[0.4, y - 0.25], [0.385, y - 0.2]], 14) }) }) }
@@ -75,7 +76,7 @@ export const END = {
 
   /**
    * The last jam: everybody has come round the bend and nothing on the coast road can move. acts: `horn` fires every gun
-   * there is into the air, yours first; `go` takes the picture to somebody, by their id, or 'far' or 'home'.
+   * there is into the air, yours first; `go` takes the picture to somebody, by their id, or 'far' or 'home'; `at` tells where along the jam they are.
    */
   lastJam: { act: 'sunset', tall: 14, aim: [0.4, 3.4, 5], pitch: 0.36, yaw: 0, bubble: 'up', reach: 30, fx: { flares: 260, streaks: 420, puffs: 460 }, build(k) {
     const { guests = [], wrecks = [] } = k.facts, on = new Set(guests), mouths = {}, spots = { home: 0.4, far: 66 }, ships = [], alive = [], W = Math.PI, r = rng(77)
@@ -89,8 +90,8 @@ export const END = {
     // you, with everybody aboard, and her ship wedged in beside your back window
     const you = ship(S.student(), -3.2, 8.4), glo = ship(S.gloria({ body: '#fffdf2' }), 7.0, 2.5, W + 0.05); glo.damage({ left: 0.3, right: 0.3, bow: 0.5, power: 0.3 })
     const crew = (id, who, x, y, z, o) => { const m = aboard(you, who, x, y, z, { s: 2.3, a: W, ...o }); mouths[id] = mouthOf(you, m); return m }
-    const calm = crew('moose', 'moose', 3.0, 1.97, -0.85, { pose: 'up' }), salute = crew('moose', 'moose', 3.0, 1.97, -0.85, { pose: 'salute' }); salute.visible = false
-    const inTruck = on.has('salTold'); if (!inTruck) crew('pell', PELL, 4.15, 1.97, 0.5, { pose: on.has('salBank') ? 'read' : 'hips', held: on.has('salBank') ? leaf(0, 0.62, 0.34, 0.34, 0.3) : undefined })
+    const calm = crew('moose', 'moose', 3.05, 1.97, 0.55, { pose: 'up' }), salute = crew('moose', 'moose', 3.05, 1.97, 0.55, { pose: 'salute' }); salute.visible = false
+    const inTruck = on.has('salTold'); if (!inTruck) crew('pell', PELL, 4.35, 1.97, -0.75, { pose: on.has('salBank') ? 'read' : 'hips', held: on.has('salBank') ? leaf(0, 0.62, 0.34, 0.34, 0.3) : undefined })
     const foil = (h) => { h.with('#dfe6f5', { m: 0.8, r: 0.3, d: 0 }, () => h.at(0.24, 0.52, 0.42, [0.2, 0.3, 0], () => h.box(0, 0, 0, 0.26, 0.12, 0.2, { bev: 0.03 }))); h.with('#f0c889', { r: 0.9, d: 0 }, () => h.at(0.24, 0.6, 0.46, [0.2, 0.3, 0], () => h.box(0, 0, 0, 0.2, 0.12, 0.12, { bev: 0.02 }))) }
     crew('jo', 'jo', -4.0, 1.97, 0.5, { s: 2.6, a: -0.95, pose: 'give', held: foil }); const lady = aboard(glo, GLORIA, 1.1, 1.2, -0.45, { s: 2.6, a: W - 0.75, pose: 'hold', held: up }); mouths.gloria = mouthOf(glo, lady)
     if (on.has('hitch')) { crew('hitch', 'hitch', -1.7, 2.72, -1.1, { sit: true, pose: 'hold' }); const b = new Geo(); b.with('#e8683c', { r: 0.8, d: 0 }, () => b.at(0, 0, 0, [0, 0, Math.PI / 2], () => b.lathe([[0.3, -0.7], [0.45, -0.6], [0.45, 0.6], [0.3, 0.7]], 12))); const m = many(b.bake({ ao: false }), 1); m.position.set(-0.4, 3.1, -1.1); you.sway.add(m); spots.hitch = 0.4 }
@@ -128,7 +129,7 @@ export const END = {
     return {
       mouths, says: mouths.pell,
       view: (t) => { const q = smooth(0, 1, clamp((t - left) / (Math.abs(to - from) > 30 ? 2.4 : 1.5))); at = from + (to - from) * q; return { aim: [at, 3.4, 5] } },
-      acts: { horn(t) { shots.push(t); if (shots.length > 3) shots.shift() }, go(t, id) { from = at; to = spots[id] ?? 0.4; left = k.still ? -9 : t }, has: (_, id) => id in spots },
+      acts: { horn(t) { shots.push(t); if (shots.length > 3) shots.shift() }, go(t, id) { from = at; to = spots[id] ?? 0.4; left = k.still ? -9 : t }, at: (_, id) => spots[id] ?? 0 },
       tick(t, fx) {
         const now = shots[shots.length - 1] ?? -9; salute.visible = t - now < 1.6; calm.visible = !salute.visible; for (const m of alive) m.nod(t, 0.5); lady.nod(t, 0.2); glo.wave(t, 0.1); law.blue(t)
         steaming(fx, t, 1.6, 2, 2.2, 0.6); let n = 0
