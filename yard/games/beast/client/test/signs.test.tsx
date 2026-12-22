@@ -19,6 +19,8 @@ import { landsOn } from "../signs.tsx";
 import { filedPlaces, filesHand, shutOn } from "../fight.tsx";
 import type { Shape } from "../shape.tsx";
 import { barsDrawn, thingFigure } from "../shape.tsx";
+import { makeCast } from "../skin/cast.ts";
+import { CAST_AIR } from "../skin/reach.ts";
 import { sceneOf } from "../table.tsx";
 
 function storeOf(f: FoeFight): Store<Shape> {
@@ -33,7 +35,7 @@ function storeOf(f: FoeFight): Store<Shape> {
 function page(f: FoeFight, held: number | null = null, w = 1728, h = 934): string {
   const store = storeOf(f);
   if (held !== null) store.send({ kind: "local", msg: { t: "aim", card: f.hand[held]! as unknown as number } });
-  const b = boxFor({ w, h });
+  const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }
@@ -315,5 +317,54 @@ describe("the Extra Dog on the stage", () => {
     const alone = foeFight(["extra_dog"], ["duck"], { bars: 14 });
     expect([company, alone].map((f) => press(f).signs.some((s) => s.kind === "sits"))).toEqual([true, false]);
     expect([company, alone].map((f) => art(f).endsWith("_up"))).toEqual([false, true]);
+  });
+});
+
+describe("Left Shoes in the air", () => {
+  /** Whether each heap is drawn off the floor. */
+  const up = (f: FoeFight): readonly boolean[] => {
+    const store = storeOf(f);
+    const b = boxFor({ w: 1728, h: 934 });
+    if (!b.ok) throw new Error("no box");
+    const figures = sceneOf(store.getSnapshot().model, b.box)!.figures;
+    return f.things.map((uid) => figures.find((x) => x.id === thingFigure(uid))!.art.endsWith("_up"));
+  };
+  const f = foeFight(["shoes", "shoes", "monitor"], ["encore", "encore", ["surprise", 1]], { bars: 3 });
+
+  it("are off the floor at rest while his next card misses them, each heap on its own beat", () => {
+    expect([f, playIn(f, 0), playIn(playIn(f, 0), 1)].map(up)).toEqual([[false, true, false], [true, false, false], [false, true, false]]);
+    expect([0, 1, 2].map((i) => lineOf(f, i).foe?.misses === true)).toEqual(up(f));
+  });
+
+  it("say that the card held misses them, over the heap, at a desk and on a phone, and it does", () => {
+    const missed = (g: FoeFight, held: number | null, w?: number, h?: number) => drawn(page(g, held, w, h), "data-misses").map((x) => ({ ...x, v: g.things.indexOf(Number(x.v)) }));
+    expect(missed(f, null)).toEqual([]);
+    for (const [w, h] of [[1728, 934], [844, 390]] as const) {
+      expect(missed(f, 0, w, h), `${w}`).toEqual([{ v: 1, then: true }]);
+      expect(missed(playIn(f, 0), 1, w, h), `${w}`).toEqual([{ v: 0, then: true }]);
+    }
+    const g = playIn(f, 0);
+    expect(lineOf(g, 1).fright).toBe(lineOf(f, 1).fright);
+    expect(lineOf(g, 0).fright).toBeGreaterThan(lineOf(f, 0).fright);
+  });
+
+  it("leap off the floor and hang there, drawn up at once on a stage held still", () => {
+    const air = CAST_AIR["enemy/beast_shoes"]!;
+    // How far its foot is off the floor, which is what the stage is told its shadow leaves too.
+    const rise = (key: string, ...times: number[]) => {
+      const { root, animate } = makeCast(key);
+      const at = root.children[0]!.position.y;
+      return times.map((t) => {
+        const told = (animate(t, 0, 0) ?? [0, 0])[1];
+        expect(root.children[0]!.position.y - at).toBeCloseTo(told, 6);
+        return told;
+      });
+    };
+    expect(rise("enemy/beast_shoes", 0, 5)).toEqual([0, 0]);
+    expect(rise("enemy/beast_shoes_up", 0)).toEqual([air]);
+    const [first, half, hung] = rise("enemy/beast_shoes_up", 5, 5.05, 6);
+    expect(first).toBe(0);
+    expect(half).toBeGreaterThan(0.1);
+    expect(Math.abs(hung! - air)).toBeLessThan(0.05);
   });
 });

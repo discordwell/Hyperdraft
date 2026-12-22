@@ -64,7 +64,7 @@ import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
-import { CutStamp, FiledTab, TypedKey, cutOf, endsHeld, landsOn, Signs, sureOf, typedCard } from "./signs.tsx";
+import { CutStamp, FiledTab, TypedKey, cutOf, endsHeld, landsOn, missedBy, Signs, sureOf, typedCard } from "./signs.tsx";
 import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -1321,7 +1321,9 @@ export const figureWidth = (h: number, enemy: string, g: Game = game): number =>
 /** A figure's box on the stage for the pointer, from its stand: as tall as it stands, as wide as it reaches. */
 export const figureBox = (s: Stand, enemy: string, g: Game = game): Rect => {
   const w = figureWidth(s.height, enemy, g);
-  return { x: s.feet.x - w / 2, y: s.feet.y - s.height, w, h: s.height };
+  // One that hops is under his pointer in the air too.
+  const h = s.height * (1 + (enemy === "" ? 0 : (sizeOf(enemy, g).air ?? 0)));
+  return { x: s.feet.x - w / 2, y: s.feet.y - h, w, h };
 };
 
 /**
@@ -1964,7 +1966,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   };
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
-    return <PhoneFight bits={{ m, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, aimedAt, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, total, played, theatre, refusal, say, lens, lit, turnKey, lineOf: (uid) => lineOf(cage, uid) }} />;
+    return <PhoneFight bits={{ m, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, missed: missedBy(preview?.does ?? sureOf(heldPlays)), aimedAt, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, total, played, theatre, refusal, say, lens, lit, turnKey, lineOf: (uid) => lineOf(cage, uid) }} />;
   // The door that wins the fight is shutting on what stands in the cage.
   const shutting = l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid));
   return (

@@ -30,7 +30,7 @@ import { keyOf } from "../mechanics/cage/foes/index.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
-import { SCENE_ART, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
+import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
 import { cardPicture } from "./pictured.tsx";
 import type { CagedScene } from "./skin/theatre.tsx";
@@ -330,7 +330,7 @@ export type FightLayout = Layout & {
 };
 
 /** A figure's height beside the Beast's, and how far it reaches either side of its feet for each unit of its height. */
-export type FigureSize = { readonly scale: number; readonly reach: number; readonly keep?: boolean; readonly drawn?: boolean; readonly place?: "front" | "back" | "alone" };
+export type FigureSize = { readonly scale: number; readonly reach: number; /** How far off the floor it hops, in its heights. */ readonly air?: number; readonly keep?: boolean; readonly drawn?: boolean; readonly place?: "front" | "back" | "alone" };
 
 /** How heavy a thing moves, by its role in the game the run plays (`g`, default the pack). */
 export function weightOf(def: string, g: Game = game): Weight {
@@ -346,7 +346,7 @@ export function weightOf(def: string, g: Game = game): Weight {
  */
 export function sizeOf(enemy: string, g: Game = game): FigureSize {
   const key = look.figureArt(enemy), data = thingDataOf(g, enemy);
-  const size = { scale: figureScale(key), reach: figureReach(key), keep: weightOf(enemy, g) !== "medium" || data?.cls === "keter", drawn: reachDrawn(key) };
+  const size = { scale: figureScale(key), reach: figureReach(key), air: figureAir(key), keep: weightOf(enemy, g) !== "medium" || data?.cls === "keter", drawn: reachDrawn(key) };
   if (data?.aside) return { ...size, place: enemy === "beast_a3_portal" ? "back" : enemy === "beast_a3_terminal" ? "front" : "alone" };
   // The Doorman's second form and SCP-3125's part each stand alone, the cells shut before them small at the side (shares.ts).
   return enemy === "beast_a3_scp_3125" || enemy === "beast_a3_gate_two" ? { ...size, place: "alone" } : size;
@@ -402,7 +402,8 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   // A figure's head and its intent stay under the line said over the stage.
   const tallest = Math.max(80, ground - (stage.y + CAPTION_ROOM + INTENT_H + 12));
   const heroH = Math.min(HERO_TALLEST, stage.h * 0.78, tallest);
-  const stand = (id: FigureId, x: number, height: number): Stand => ({ id, feet: { x, y: ground }, height, intent: { x, y: ground - height - 12 } });
+  // The next move of one that hops stands over its head in the air (`FigureSize.air`), on the floor too, so it stays put.
+  const stand = (id: FigureId, x: number, height: number, air = 0): Stand => ({ id, feet: { x, y: ground }, height, intent: { x, y: ground - height * (1 + air) - 12 } });
   const cageFrom = win.x + w * ACROSS.cageFrom;
   const cageTo = win.x + w * ACROSS.cageTo;
   // The Scene that acts (the gate's Porter until A4 r3; none since, LN696) stands in a room of its own at the start of
@@ -457,7 +458,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     const whole = share / 2 / Math.max(size(uid).reach, BOX_HALF);
     const lineW = Math.min(PLATE_W, share - (share < 118 ? 3 : GAP));
     lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET, w: Math.round(lineW), h: PLATE_H + extra });
-    const s = stand(thingFigure(uid), x, Math.min(styled(uid), whole, ground - ceiling - INTENT_H - 12));
+    const s = stand(thingFigure(uid), x, Math.min(styled(uid), whole, ground - ceiling - INTENT_H - 12), size(uid).air);
     homes.push(boxOf(s, size(uid).reach), { x: Math.round(x - INTENT_REACH), y: Math.round(s.intent.y - INTENT_ROOM), w: 2 * INTENT_REACH, h: INTENT_ROOM });
     if (i.stands.get(uid) === "cage") return;
     stands.set(s.id, s);
@@ -485,7 +486,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     members.forEach((uid, k) => {
       const w = wideOf[k]! * fit;
       if (k > 0) x0 -= HUDDLE * Math.min(w, wideOf[k - 1]! * fit);
-      const st = stand(thingFigure(uid), x0 + w / 2, tallOf(uid) * fit);
+      const st = stand(thingFigure(uid), x0 + w / 2, tallOf(uid) * fit, size(uid).air);
       x0 += w;
       stands.set(st.id, st);
       const t = things.findIndex((x) => x.uid === uid);
@@ -513,7 +514,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   inCage.forEach((uid, k) => {
     const w = wide[k]! * fit;
     if (k > 0) at -= HUDDLE * Math.min(w, wide[k - 1]! * fit);
-    const s = stand(thingFigure(uid), at + w / 2, tall(uid) * fit);
+    const s = stand(thingFigure(uid), at + w / 2, tall(uid) * fit, size(uid).air);
     at += w;
     high = Math.max(high, s.height + 2 * CAGE_PAD);
     stands.set(s.id, s);
@@ -657,6 +658,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
     // not. Its home is as tall as it stands, so its next move is over its head either way.
     const turn = turnShown(m);
     const gotUp = (uid: number, enemy: string): boolean => keyOf(enemy) === "extra_dog" && turn !== null && !turn.signs.some((x) => x.kind === "sits" && x.foe === uid);
+    // A heap of Left Shoes is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
+    const inAir = (uid: number, enemy: string): boolean => figureAir(look.figureArt(enemy)) > 0 && turn?.cage.things.find((x) => x.uid === uid)?.foe?.misses === true;
     const figures: StageFigure[] = [{ id: HERO, art: "hero", faces: "right", feet: local(hero.feet), height: hero.height, weight: "medium", kind: "fighter", dark: false }];
     // Only the things the presented view holds stand as fighters; the shut stay down in their cells.
     const loose = new Set(standing(m).map((e) => thingFigure(e.uid as unknown as number)));
@@ -672,7 +675,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         if (enemy === "beast_a3_portal") figures.splice(1, 0, prop);
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
-        const up = t.stand === "loose" && gotUp(t.uid, enemy);
+        const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
         figures.push({ id: t.figure, art: up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false });
       }
     }

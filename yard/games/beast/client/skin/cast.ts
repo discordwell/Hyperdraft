@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Build, Kit, Motion, Point } from './kit.ts';
+import type { Build, Goes, Kit, Motion, Point } from './kit.ts';
 import { Piece, blue, chalk, cream, emerald, gloss, grape, ink, lilac, navy, plum, pool, sides, slate, steel, teal, white } from './kit.ts';
 import { ACT_ONE_FIGURES } from './act1.ts';
 import { ACT_TWO_FIGURES } from './act2.ts';
@@ -19,7 +19,7 @@ import type { Act } from '../../../../packages/shell/src/stage/director.ts';
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
 // no figure for is built as a plain stand-in that is nobody's look, never another figure's (`castKind` says which).
 
-const { sin, cos, PI } = Math;
+const { sin, cos, min, PI } = Math;
 
 const aliases: Readonly<Record<string, string>> = {
   moth: 'hall_moth', hands: 'drain_hands', rats: 'rat_swarm', chair: 'office_chair',
@@ -50,7 +50,7 @@ export function castKind(key: string): string | null {
 
 /**
  * A figure as the shell draws it. The Beast plays his cards' acts too (hero.ts): `plays` says which, and `animate` returns
- * how far one has carried him from his place, across and up in his heights.
+ * how far a figure has gone from its place, across and up in its heights.
  */
 export type Figure = {
   readonly root: THREE.Group;
@@ -65,6 +65,8 @@ export function makeCast(key: string, close = false): Figure {
   root.name = key;
   root.add(rig);
   const pieces: Piece[] = [], motions: Motion[] = [];
+  // Where the rig stands in the root, set once it is built and measured.
+  const middle = new THREE.Vector3();
   const { material, flinch, charge } = gloss();
   function joint(parent: THREE.Group, left = 0, up = 0, depth = 0) {
     const part = new Piece();
@@ -77,6 +79,7 @@ export function makeCast(key: string, close = false): Figure {
   const facing = kind === 'hero' ? 1 : -1;
   let turn = .4;
   let hero: Hero | null = null;
+  let goes: Goes | null = null;
   function eyes(parent: Piece, up: number, depth: number, spread: number, size: number, angry = false) {
     const pair = joint(parent, 0, up, depth);
     for (const side of sides) {
@@ -114,7 +117,7 @@ export function makeCast(key: string, close = false): Figure {
 
   const build = FIGURES[kind];
   if (build !== undefined) {
-    const kit: Kit = { body, joint, eyes, hand, move: motion => { motions.push(motion); }, turn: value => { turn = value; }, facing };
+    const kit: Kit = { body, joint, eyes, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, turn: value => { turn = value; }, facing };
     build(kit);
   } else if (kind === 'hero') {
     turn = .35;
@@ -426,6 +429,9 @@ export function makeCast(key: string, close = false): Figure {
     motions.push((time, attack, hit) => { body.scale.y = 1 + .03 * sin(time * 2) + .1 * attack - .1 * hit; });
   }
   for (const piece of pieces) piece.finish(material);
+  // A hard shadow on the floor under one that leaves it: the stage's own is a soft one, lost on a dark floor.
+  const under = goes === null ? null : new THREE.Mesh(new THREE.CircleGeometry(.5, 40).scale(1.05, .2, 1), new THREE.MeshBasicMaterial({ color: 0x03050d, transparent: true, opacity: 0, depthWrite: false }));
+  if (under !== null) root.add(under.translateY(-.49).translateZ(-.5));
   const animate: Figure['animate'] = (time, attack, hit, act = null, room) => {
     // A Beast who plays an act of his own is not leaned into the shell's blow as well (hero.ts).
     const leant = hero?.plays(act) === true ? 0 : attack;
@@ -433,14 +439,25 @@ export function makeCast(key: string, close = false): Figure {
     flinch.value = hit * .79;
     body.rotation.set(.1 * leant, facing * (turn + .04 * sin(time * 1.7)), facing * (.15 * hit - .08 * leant));
     for (const motion of motions) motion(time, leant, hit);
-    return hero?.act(time, act, room);
+    if (hero !== null) return hero.act(time, act, room);
+    if (goes === null) return;
+    const [across, up] = goes(time);
+    rig.position.set(middle.x + across, middle.y + up, middle.z);
+    if (under !== null) {
+      under.position.x = across;
+      under.material.opacity = min(1, up * 6);
+    }
+    return [across, up];
   };
   animate(0, 0, 0);
+  // Measured where it was built, wherever it goes by itself.
+  rig.position.set(0, 0, 0);
   // `setFromObject` reads a skinned mesh through the world matrix of its last whole update, so give it one first.
   root.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(body, true);
   rig.scale.setScalar(1 / (bounds.max.y - bounds.min.y));
-  bounds.getCenter(rig.position).multiplyScalar(-rig.scale.y);
+  bounds.getCenter(middle).multiplyScalar(-rig.scale.y);
+  rig.position.copy(middle);
   return { root, animate, ...(hero === null ? {} : { plays: actGoes }) };
 }
 
