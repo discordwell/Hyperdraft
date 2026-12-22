@@ -143,6 +143,35 @@ def test_the_opponent_plans_no_further_than_the_next_card_it_draws():
     assert not any(m.source in drawn - held or drawn & set(m.targets) for line in lines for m in line)
 
 
+def test_what_the_deck_feeds_it_counts_as_feeding_it():
+    st = scene("twiglet", "acornguard", hand=["secondhelping"], bench=["petal"])
+    st.sides[0].front.hurt = 5
+    C.do(st, C.Move("play", "h0", ("y00",)))
+    assert len(st.sides[0].bench[0].lights) >= 2 and st.sides[0].front.hurt == 0, "Petal heals the front each time it is fed"
+    assert C.feeds(st, 0) == 1, "and your own feeding is still to come"
+
+
+def test_a_feeding_that_cannot_be_and_a_front_that_cannot_leave_say_so_where_they_are_tried():
+    st = scene("clockwright", "acornguard", hand=["temper"], bench=["stormchaser"], lights=["ember"] * 4)
+    st.sides[1].ghosts = [("g", BOOK.cards["sizzle"], BOOK.cards["sizzle"])]
+    st.sides[0].front.asleep, st.sides[0].fed = True, 1
+    off = {a.id: a for a in PORT.legal(KindlingGame(st), PORT.decision(KindlingGame(st))) if a.disabled_reason}
+    assert "The Clockwright" in off["step:x0:y00"].disabled_reason and off["step:x0:y00"].targets == ("x0",)
+    assert off["feed:g"].disabled_reason == off["feed:h0"].disabled_reason
+
+
+def test_a_ghost_a_creature_may_eat_is_brought_to_it_as_food_is():
+    st = scene("dreamthief", "acornguard", hand=["temper"])
+    st.sides[1].ghosts = [("g", BOOK.cards["sizzle"], BOOK.cards["sizzle"])]
+    for fed, ways in ((0, 2), (1, 1)):
+        st.sides[0].fed = fed
+        game = KindlingGame(st)
+        brought = [a for a in PORT.legal(game, PORT.decision(game)) if a.source == "g" and not a.disabled_reason]
+        assert len(brought) == ways and {a.placement for a in brought} == {"mouth_x0"}
+    PORT.apply(game, brought[0])
+    assert st.sides[0].front.gifts and not st.sides[1].ghosts
+
+
 def test_the_opponent_does_not_change_its_front_and_change_it_back():
     st = scene("flitter", "acornguard", bench=["capelet"])
     there = next(m for m in C.moves(st) if m.kind == "power")

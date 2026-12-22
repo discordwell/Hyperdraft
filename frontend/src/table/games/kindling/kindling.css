@@ -21,6 +21,7 @@
 .kin-cup i { position: absolute; left: 50%; top: 58%; width: calc(var(--c) * 3); height: calc(var(--c) * 2.1); transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, currentColor 55%, transparent), color-mix(in srgb, currentColor 20%, transparent) 45%, transparent); }
 .kin-cup[data-state=comes] { animation: kin-beat .8s infinite; }
 .kin-cup[data-state=goes] { opacity: .35; }
+.kin-cup[data-state=asked] { animation: kin-beat 1.2s infinite; }
 @keyframes kin-beat { 50% { scale: 1.17; } }
 .kin-num { width: var(--s); height: var(--s); }
 .kin-num > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 2px #221c3266); }
@@ -117,6 +118,7 @@
 .kin-bench[data-can=spot], .kin-front[data-can=spot] { pointer-events: auto; }
 .kin-bench[data-can=spot]::after, .kin-front[data-can=spot]::after { box-shadow: none; inset: auto 4% 0; height: 22%; border-radius: 50%; background: radial-gradient(closest-side, #fff3c0, #fff3c055 60%, transparent); opacity: .7; }
 .kin-bench[data-aimed]::after, .kin-front[data-aimed]::after { opacity: 1; box-shadow: none; background: radial-gradient(closest-side, #fffbe4, #fff0b0aa 60%, transparent); }
+.kin-bare { position: absolute; translate: -50% -50%; width: calc(230 * var(--u)); text-align: center; color: #5a3036; font: 500 calc(20 * var(--u))/1.15 var(--t-font); text-wrap: balance; pointer-events: none; }
 .t-place.kin-spot { position: absolute; width: 0; height: 0; }
 .kin-spot::after { display: none; }
 .kin-spot[data-front] { z-index: 3; }
@@ -152,6 +154,11 @@
 .kin-being .t-fate { display: none; }
 .kin-cups { position: absolute; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--c) * .08); }
 .kin-at { position: absolute; translate: -50% -50%; z-index: 2; pointer-events: none; }
+.kin-mark { pointer-events: auto; } /* pointed at, it is the creature that is read, and that says what the mark means */
+.t-play[data-holding] .kin-mark { pointer-events: none; }
+.kin-part { position: absolute; translate: -50% -50%; z-index: 3; }
+.kin-verb { z-index: 5; padding: .1em .7em .2em; border-radius: 3px; background: #fbf3df; color: #2b2f4a; opacity: .8; font: 400 calc(18 * var(--u))/1.2 var(--t-display); box-shadow: 0 3px 8px #2a224055; white-space: nowrap; }
+.kin-verb[data-on] { opacity: 1; background: #a8363c; color: #fff6e2; scale: 1.12; }
 .kin-at[data-then] { animation: kin-beat .9s infinite; z-index: 3; }
 .kin-being[data-falls] .kin-heart > svg { filter: grayscale(.8) brightness(.7); }
 .kin-blow { position: absolute; left: 50%; top: 12%; width: var(--s); height: var(--s); transform: translate(-50%, -50%); z-index: 4; }
@@ -233,6 +240,15 @@
 .kin-take.t-button { display: block; width: calc(170 * var(--u)); height: calc(228 * var(--u)); padding: 0; background: none; }
 .kin-take[data-aimed] { transform: translateY(-3%) scale(1.05); }
 .kin-take span[data-look] { display: block; width: 100%; height: 100%; }
+
+/* What is chosen from: faces, and the lights. */
+.t-table[data-game=kindling] .t-choice-one .kin-slip { width: var(--t-card-w); }
+.t-table[data-game=kindling] .t-choice[data-at]:has(.t-choice-one > .kin-slip, .t-choice-one > [data-look] > .kin-slip) { max-width: min(1060px, calc(100vw - 16px)); }
+.t-table[data-game=kindling] .t-choice[data-at]:has([data-look] > .kin-slip):not(:has(.kin-way))::before { content: 'Take one back to your hand'; font: 400 18px/1 var(--t-display); padding-top: 4px; }
+.kin-way { display: grid; justify-items: center; gap: 6px; }
+.kin-way > b { font: 400 17px/1 var(--t-display); }
+.kin-way-light { --b: 44px; display: block; }
+.kin-said-mark { --s: 1.35em; display: inline-block; vertical-align: -.3em; margin-right: .15em; }
 
 /* ---- what happens */
 .kin-fx { position: absolute; inset: 0; pointer-events: none; z-index: 20; overflow: visible; }
@@ -351,6 +367,8 @@
   .kin-ghost-gives { --b: calc(12 * var(--u)); --s: calc(14 * var(--u)); gap: 2px; }
   .kin-foot { height: calc(12 * var(--u)); }
   .kin-ring { border-width: calc(1.6 * var(--u)); }
+  .kin-verb { font-size: calc(12 * var(--u)); }
+  .kin-bare { width: calc(116 * var(--u)); font-size: calc(12.5 * var(--u)); }
 }
 /* The reminder lies on the cloth beside the bell: over it, it would cover the lights on the bench. */
 .kin .t-reminder { right: calc(116 * var(--u)); bottom: calc(100% - 44 * var(--u)); max-width: none; padding: 2px 8px; white-space: nowrap; }

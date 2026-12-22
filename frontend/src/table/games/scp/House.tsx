@@ -100,7 +100,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
         {breaking && <Stake cell={cell} card={card} />}
         {breaking && !hold && <span className="scp-meant scp-tape">Break in</span>}
         {meant && guards && aimed?.kind === 'heat' && <span className="scp-meant scp-tape"><Sign is="heat" />+1</span>}
-        {tomorrow && <span className="scp-lock scp-tape" data-off="" data-say={SAYS.noNight}><Sign is="lock" />Next turn</span>}
+        {tomorrow && !hold && <span className="scp-lock"><span className="scp-tape" data-off="" data-say={SAYS.noNight}><Sign is="lock" />Next turn</span></span>}
         {lock && !hold && <span className="scp-lock" data-move={lock.id}><MoveButton move={lock} twice className="scp-tape"><Sign is="lock" />Lock up</MoveButton></span>}
       </Place>
       <Place name={cell.corridor} theirs={cell.corridor} className="scp-shaft" style={box(c)} label={`The way to ${office ? 'the office' : `cell ${place}`}`}>
@@ -190,13 +190,14 @@ function Drain({ s }: { s: Site }) {
   const people = all.filter((a) => a.person), gear = all.filter((a) => !a.person);
   const [x0, x1, foot, tall] = s.phone ? [50, theirs ? 232 : 288, 606, 108] : [176, 684, 876, 206];
   const wide = (a: (typeof all)[number]) => (a.person ? 0.62 : 0.5) * tall;
-  const total = [...people, ...gear].reduce((n, a) => n + wide(a), 0), k = Math.min(1, (x1 - x0) / total);
+  const line = [...people, ...gear], end = line.length ? wide(line[line.length - 1]) : 0; // the last one stands whole, before the edge
+  const before = line.reduce((n, a) => n + wide(a), 0) - end, k = before > 0 ? Math.min(1, (x1 - x0 - end) / before) : 1;
   let x = x0;
   const loot = side.won.flatMap((id) => Array.from({ length: Math.max(1, board.cards[id]?.worth ?? 1) }, () => id));
   const [bx, by, b, gap] = s.phone ? [298, 484, 26, 3] : [30, 638, 36, 5];
   return (
     <>
-      {[...people, ...gear].map((a, i) => {
+      {line.map((a, i) => {
         const w = wide(a), at = x, h = a.person ? tall * (a.id === side.boss ? 1 : 0.94) : tall * 0.5;
         x += w * k;
         return (

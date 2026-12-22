@@ -10,7 +10,7 @@ from src.ai.depths.port import PORT, SIDE, DepthsGame, heard, in_the_way
 from src.ai.depths.think import play_out
 from src.cards.depths.fleets import FLEETS, KEYWORDS
 from src.engine import depths_core as C
-from src.engine.depths_core import DEPTH_NAMES, Boat, Card, Sea
+from src.engine.depths_core import DEPTH_NAMES, Boat, Card, Move, Sea
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.telling import short, value
@@ -24,16 +24,34 @@ def _printed(card: Card) -> dict[str, Any]:
 
 
 def _aims(sea: Sea, boat: Boat, me: int) -> dict[str, Any]:
-    """What this boat of mine would do to each enemy I can see, and which of theirs lie in the torpedo's way."""
+    """What this boat of mine would do to each enemy I can see, and what each of theirs in the torpedo's way would take
+    and give back if it steps in: None for a dark shape, which may be anything."""
     power, aims = sea.power(boat), {}
-    quiet = sea.sides[me].unanswerable or boat.has("drone") and sea.standing(me, "air cover")
+    if sea.active != me or sea.shot is not None or not boat.loaded or boat.fresh and not boat.has("quick"):
+        return aims
     for other in sea.boats.values():
         if other.side == me or not sea.seen(other):
             continue
-        n = sea.reach(boat, other.depth, power)
-        aims[other.id] = {"damage": n, "sinks": n >= other.left, "loss": power - n,
-                          "guards": [] if quiet else [b.id for b in in_the_way(sea, boat, other)]}
+        n, near = sea.reach(boat, other.depth, power), in_the_way(sea, boat, other)
+        guards: dict[str, Any] = {b.id: None for b in near if not b.known}
+        if len(guards) < len(near):
+            fired = sea.copy()  # firing may do something of its own before anybody answers
+            C.do(fired, Move("fire", boat.id, (other.id,)))
+            guards.update(_answers(fired, [b.id for b in near if b.known]))
+        aims[other.id] = {"damage": n, "sinks": n >= other.left, "loss": power - n, "guards": guards}
     return aims
+
+
+def _answers(sea: Sea, ids: list[str]) -> dict[str, Any]:
+    """What each of these boats would take of the torpedo under way as its guard, and what its own does to the shooter."""
+    if sea.shot is None:
+        return {}
+    shooter = sea.boats[sea.shot.shooter]
+    guards = {}
+    for b in (sea.boats[i] for i in ids if i in sea.boats):
+        takes, back = sea.shot_reach(b.depth), sea.reach(b, shooter.depth)
+        guards[b.id] = {"takes": takes, "sinks": takes >= b.left, "back": back, "sinks_it": back >= shooter.left}
+    return guards
 
 
 def _shot(sea: Sea, me: int) -> Optional[dict[str, Any]]:
@@ -42,11 +60,7 @@ def _shot(sea: Sea, me: int) -> Optional[dict[str, Any]]:
         return None
     shooter, target = sea.boats[sea.shot.shooter], sea.boats[sea.shot.target]
     n = sea.shot_reach(target.depth)
-    guards = {}
-    if shooter.side != me:
-        for b in sea.guards():
-            takes, back = sea.shot_reach(b.depth), sea.reach(b, shooter.depth)
-            guards[b.id] = {"takes": takes, "sinks": takes >= b.left, "back": back, "sinks_it": back >= shooter.left}
+    guards = _answers(sea, [b.id for b in sea.guards()]) if shooter.side != me else {}
     return {"from": shooter.id, "to": target.id, "power": sea.shot.power, "damage": n, "sinks": n >= target.left,
             "seen": sea.seen(shooter), "look": sea.price(shooter), "guards": guards}
 
@@ -64,6 +78,8 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
         shown: dict[str, Any] = {"depth": b.depth, "seen": seen, "known": known, "contact": b.contact, "damage": b.damage,
                                  "loaded": b.loaded, "paid": [b.card.torpedoes, b.card.sonar], "look": 0 if seen else sea.price(b),
                                  "flagship": b.is_flag}
+        if known and "visitor" in b.card.on:
+            shown["finds_visitors"] = True
         if known:
             printed = _printed(b.card)
             if not b.fresh:  # used up

@@ -189,6 +189,18 @@ def haunt(h: Haunt) -> str:
     return " ".join(power(p) for p in h.powers)
 
 
+def mark(of: str, n: int, now: bool) -> str:
+    """What is the matter with a creature in play, and until when. ``now``: it is its own side's turn."""
+    turn = "this turn" if now else "on its next turn"
+    return {
+        "asleep": f"{turn.capitalize()} it cannot attack, step back or use a power, unless it grows.",
+        "held": f"{turn.capitalize()} it cannot step back.",
+        "burns": f"At the end of {'this turn' if now else 'its next turn'} it takes {n} damage, and one less each turn after that, until it leaves the front.",
+        "guard": f"Until its next turn, attacks do {n} less damage to it.",
+        "damage_up": f"This turn its attacks do {n} more damage.",
+    }[of]
+
+
 @_told
 def size(card: Card) -> str:
     return SIZES[card.size]

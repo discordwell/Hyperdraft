@@ -14,7 +14,7 @@ import { plain, type Dress } from './dress';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { ranks } from './ranks';
 import { Signs } from './signs';
-import { COLOURS, drawn, fightOf, has, weighed, type Card, type Colour, type Combat, type MagicBoard, type Lane, type Side } from './shape';
+import { athome, COLOURS, drawn, fightOf, has, weighed, type Card, type Colour, type Combat, type MagicBoard, type Lane, type Side } from './shape';
 
 const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
 const Worn = createContext<Dress>(plain);
@@ -334,13 +334,10 @@ const alike = (c: Card | undefined): string | null => (c?.token ? [c.name, c.pow
 
 function Half({ who, fight, held }: { who: Who; fight: Combat | null; held: string | null }) {
   const { zone, board } = usePlay<MagicBoard>();
-  // Drawn in the fight and not here: who is out there now and stays, and who would only come to be there.
-  const those = (c: Combat | null) => new Set((c?.lanes ?? []).flatMap((l) => [l.attacker, ...(l.instead ? [l.instead] : []), ...l.blockers]));
-  const now = those(fightOf(board)), drawnThere = those(fight);
-  const out = (c: { id: string; ghost: boolean }) => drawnThere.has(c.id) && (now.has(c.id) || c.ghost);
+  const now = fightOf(board);
   const comes = fight?.result?.comes?.filter((c) => c.by === who) ?? [];
-  const home = zone(`${who}.creatures`).filter((c) => !out(c));
-  const others = zone(`${who}.others`).filter((c) => !board.cards[c.id]?.on && !out(c));
+  const home = athome(zone(`${who}.creatures`), now, fight);
+  const others = athome(zone(`${who}.others`), now, fight).filter((c) => !board.cards[c.id]?.on);
   const seen = new Map<string, number>(home.map((c, i) => [c.id, i]));
   const kinds = home.map((c) => alike(board.cards[c.id]));
   const place = (id: string) => { const i = seen.get(id)!; return kinds[i] === null ? i : kinds.indexOf(kinds[i]); };

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import random
 import time
+from collections import Counter
 from dataclasses import replace
 from typing import Any, Optional
 
@@ -25,6 +26,31 @@ MOST_IN_A_LINE = 12
 
 def art(card: C.Card) -> str:
     return f"scp/{card.art}.png"
+
+
+def face(s: Any, c: int) -> dict[str, Any]:
+    """What is printed on a card, with what this match has changed about it."""
+    card = s.cards[c]
+    out = {"name": card.name, "kind": card.kind, "side": SEATS[card.side], "art": art(card), "cost": card.cost,
+           "text": card.on["spent"] if c in s.marks and "spent" in card.on else card.text}
+    if card.kind == MONSTER:
+        out.update(need=card.need, worth=s.plus[c] if c in s.plus else card.worth)
+    if card.door:
+        out.update(door=card.door, strength=card.strength, bite=card.bite)
+    if card.kind == C.CREW:
+        out.update(breaks=list(card.breaks), power=card.power)
+    return out
+
+
+def unseen(s: Any) -> dict[str, Any]:
+    """The guards' cards the thieves have not seen, as the thieves can count them: how many there are in the deck, the
+    hand and the cells together, and which of them are monsters. It says nothing of where any of them lies."""
+    left = [s.cards[c] for zone in (s.deck[GUARDS], s.hand[GUARDS], [x.card for x in s.cells if x.card >= 0]) for c in zone
+            if c not in s.seen]
+    monsters = Counter(card for card in left if card.kind == MONSTER)
+    return {"cards": len(left), "monsters": [
+        {"name": m.name, "art": art(m), "need": m.need, "worth": m.worth, "left": n}
+        for m, n in sorted(monsters.items(), key=lambda x: (-x[0].worth, -x[0].need, x[0].name))]}
 
 
 class SCP(TableGame):
@@ -92,16 +118,7 @@ class SCP(TableGame):
             if not key.startswith("k"):
                 cards[key] = {"hidden": True, "side": SEATS[s.cards[c].side], **now}
                 return key
-            card = s.cards[c]
-            face = {"name": card.name, "kind": card.kind, "side": SEATS[card.side], "art": art(card), "cost": card.cost,
-                    "text": card.on["spent"] if c in s.marks and "spent" in card.on else card.text}
-            if card.kind == MONSTER:
-                face.update(need=card.need, worth=s.plus[c] if c in s.plus else card.worth)
-            if card.door:
-                face.update(door=card.door, strength=card.strength, bite=card.bite)
-            if card.kind == C.CREW:
-                face.update(breaks=list(card.breaks), power=card.power)
-            cards[key] = {**face, **now}
+            cards[key] = {**face(s, c), **now}
             return key
 
         def door(d: int, place: int) -> str:
@@ -142,7 +159,7 @@ class SCP(TableGame):
         return {"turn": (s.turn + 1) // 2, "last_turn": C.MAX_TURNS // 2, "active": "you" if s.seat == me else "foe",
                 "you": side(me), "foe": side(1 - me),
                 "office": {**cell(OFFICE), "open_to_run": "office" not in s.once},
-                "cells": [cell(p) for p in range(1, len(s.cells))],
+                "cells": [cell(p) for p in range(1, len(s.cells))], "unseen": unseen(s),
                 "run": None if run is None else self._run(s, run, me, show),
                 "question": self._question(s, me, show), "cards": cards}
 
@@ -193,6 +210,9 @@ class SCP(TableGame):
                 e["winner"] = "you" if e["winner"] == me else "foe"
             if isinstance(e.get("place"), int):
                 e["place"] = f"cell/{e['place']}"
+            if e["what"] == "over":  # told here and not by ``board``: a preview draws a board of cards it only guessed
+                e["behind"] = [{"place": f"cell/{p}", "heat": at.heat, "card": face(s, at.card)}
+                               for p, at in enumerate(s.cells) if at.card >= 0]
             e.pop("target", None)
             out.append(e)
         return out
@@ -291,7 +311,15 @@ class _Told:
             doors = "; ".join(map(self.door, b["office"]["doors"])) if isinstance(b["office"]["doors"], list) else "?"
             said.append(f"Office: {doors}" + ("" if b["office"]["open_to_run"] is True else "; already broken into this turn"))
         cells = b["cells"] if isinstance(b["cells"], list) else []
-        return "\n".join(said + [self.cell(n, cell) for n, cell in enumerate(cells, 1)])
+        return "\n".join(said + [self.cell(n, cell) for n, cell in enumerate(cells, 1)] + self.unseen(b["unseen"]))
+
+    def unseen(self, left: Any) -> list[str]:
+        if _unsure(left) or not isinstance(left["monsters"], list):
+            return []
+        what = ", ".join(f"{value(m['left'])} {value(m['name'])} (needs {value(m['need'])}, worth {value(m['worth'])})"
+                         for m in left["monsters"] if not _unsure(m))
+        return [f"Of the guards' cards in the deck, the hand and the cells, the thieves have not seen {value(left['cards'])}. "
+                f"The monsters among those: {what or 'none'}."]
 
 
 def _unsure(part: Any) -> bool:

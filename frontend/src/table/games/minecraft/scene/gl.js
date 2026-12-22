@@ -88,7 +88,7 @@ precision highp float; in vec2 T; uniform vec4 col; uniform int kind; out vec4 o
 void main(){
   float r = length(T);
   if (kind == 0) { float f = max(0., 1. - r); f = f * f * (.35 + .65 * f); o = vec4(col.rgb * f * col.a, 0.); }
-  else if (kind == 2) { vec2 a = abs(T); float e = max(a.x, a.y), c = step(.42, min(a.x, a.y)); float f = step(.86, e) * c + .16; o = vec4(col.rgb * f * col.a, f * col.a); if (e > 1.) o = vec4(0.); }   // a place that is open: four corners
+  else if (kind == 2) { vec2 a = abs(T); float e = max(a.x, a.y), c = step(.42, min(a.x, a.y)); float f = step(.86, e) * c + .2; o = vec4(col.rgb * f * col.a, f * col.a); if (e > 1.) o = vec4(0.); }   // a place that is open: four corners
   else if (kind == 3) { vec2 q = floor((T * .5 + .5) * vec2(9.)) - 4.; float k = q.x + abs(q.y); float f = step(1., k) * step(k, 3.); o = vec4(col.rgb * f * col.a, f * col.a); }   // the way a blow goes
   else if (kind == 4) { vec2 b = max(abs(T) - .6, 0.) / .4; float f = max(0., 1. - length(b)); o = vec4(col.rgb * f * col.a, 0.); }   // a square with light on it
   else { vec2 b = max(abs(T) - .4, 0.) / .6; float f = max(0., 1. - length(b)); o = vec4(0., 0., 0., f * f * (3. - 2. * f) * col.a); }
