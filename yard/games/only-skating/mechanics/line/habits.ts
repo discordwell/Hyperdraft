@@ -41,7 +41,7 @@ export function habitTrait(h: FoeHabit): TraitDef {
 }
 
 /** The kinds of trick in a landing that keep down for good a foe that gets back up. */
-const KEEPS_DOWN = 3;
+export const KEEPS_DOWN = 3;
 
 /** The rule in a line, for a foe that gets up with this much ("half his health", "225 health"). */
 export const getsUpSays = (health: string): string => `When he falls he gets back up once, with ${health}. A landing with ${numberWord(KEEPS_DOWN)} kinds of trick keeps him down.`;
