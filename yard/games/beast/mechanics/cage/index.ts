@@ -37,7 +37,7 @@ import { heldBack } from "./box.ts";
 import { cageCounts } from "./counts.ts";
 import { comeBack, holdsWholeDeck, openTrousers, playedStill, porridgePlay, trousersDraw } from "./deals.ts";
 import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
-import { foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
+import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
 import { cagePort, cardInfo, dryPort, moveIdOf, moveNamed, quietBlock } from "./port.ts";
@@ -75,7 +75,7 @@ function writtenOf(es: EncSim, waiting: readonly string[]): number {
   // (gate.ts), so `progress` never falls as they come in, walked away from or not.
   const gate = gateOf(es) === undefined ? 0 : GATE_WRITTEN;
   const data = caseDataOf(es.game, es.enc.caseId);
-  return es.enc.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0) + (data.queue === true ? waiting.length : (data.calls?.length ?? 0)) + gate;
+  return es.enc.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0) + (data.queue === true ? waiting.length : data.again === true ? 0 : (data.calls?.length ?? 0)) + gate;
 }
 
 /**
@@ -252,7 +252,8 @@ function holdRefusal(es: EncSim): string {
 /**
  * A boss calls a thing in (12.4; the arrival path of 13.4): the case's call list's `n`th thing comes in through core's
  * `addEnemy` and acts a turn later, noted with the turn it came in. Each place on the list comes in at most once a
- * fight (they are `written` from the start), so a place called again, or past the list, brings no one. At the front gate
+ * fight (they are `written` from the start), so a place called again, or past the list, brings no one, but where the case
+ * says `again`: there each call brings one, and it is written as it comes. At the front gate
  * its list stands in the line, so a call there (SCP-049's, walked past) lets in the first in line. Regression (the Hard
  * tuning, 2026-12-22): it brought the gate's guard in, and the line brought the same guard again.
  */
@@ -260,8 +261,9 @@ function call(es: EncSim, s: CageState, n: number): void {
   const data = caseDataOf(es.game, es.enc.caseId);
   if (data.queue === true) return open(es, s, OPEN_MOST);
   const enemy = (data.calls ?? [])[n];
-  if (enemy === undefined || s.called.includes(n)) return;
-  s.called.push(n);
+  if (enemy === undefined || (s.called.includes(n) && data.again !== true)) return;
+  if (data.again === true) s.written++;
+  if (!s.called.includes(n)) s.called.push(n);
   const id = enemyId(enemy);
   const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
   s.arrived[key(uid)] = es.enc.turn;
@@ -292,7 +294,11 @@ function landsOn(es: EncSim, s: CageState, ev: CageCardEv, card: CardUid, target
   return sent === null || !AIMED_EVS.includes(ev) ? [target] : sent;
 }
 
-const askedOf = (es: EncSim, s: Json, foe: EnemyUid): ReturnType<typeof foeAt> => (cageOf(s).foes?.[foe] === undefined ? null : foeAt(pointOf(es, cageOf(s)), foe));
+/** A thing and its rule, where it has the one asked for. That is looked up before the point is made: every read of a thing's hit asks here. */
+const askedOf = (es: EncSim, s: Json, foe: EnemyUid, k: "puts" | "blow" | "acts" | "after"): ReturnType<typeof foeAt> => {
+  const own = cageOf(s).foes?.[foe];
+  return own === undefined || FOES[own.ask]?.[k] === undefined ? null : foeAt(pointOf(es, cageOf(s)), foe);
+};
 
 /** What a thing does by a rule of its own around its move (core `FoeRules`), answered by the table (cage/foes). */
 const FOE_RULES: FoeRules = {
@@ -303,19 +309,19 @@ const FOE_RULES: FoeRules = {
   move: (es, s, foe, picked) => {
     // One that came in during the things' own turn has not taken up its rule yet: core tells of arrivals in his turn alone.
     if (cageOf(s).foes?.[foe] === undefined) foesEnter(pointOf(es, cageOf(s)));
-    const a = askedOf(es, s, foe);
+    const a = askedOf(es, s, foe, "puts");
     return a?.foe.puts?.when(a.x) === true ? moveNamed(es, foe, a.foe.puts.move) : picked;
   },
   attack: (es, s, foe, as) => {
-    const a = askedOf(es, s, foe);
+    const a = askedOf(es, s, foe, "blow");
     return a?.foe.blow === undefined ? null : a.foe.blow(a.x, as);
   },
   acts: (es, s, foe) => {
-    const a = askedOf(es, s, foe);
+    const a = askedOf(es, s, foe, "acts");
     return a?.foe.acts !== undefined && a.x.move !== null && a.foe.acts(a.x) === true;
   },
   acted: (es, s, foe) => {
-    const a = askedOf(es, s, foe);
+    const a = askedOf(es, s, foe, "after");
     if (a?.foe.after !== undefined && a.x.move !== null) a.foe.after(a.x);
   },
 };
@@ -482,14 +488,10 @@ export const cage: Mechanic = {
     apply: (es: EncSim, s: Json, ev: string, n: number, by: EnemyUid | null): void => {
       const st = cageOf(s);
       if (ev === "cut") {
-        // A guard's Cut the Bars (12.1): bars down by n, told with what it took.
-        // A3 r1: the families' `cut` (Gaffer Tape, Steel Bars' weld) first.
-        const cuts = acts("cut") ? at.cut({ s: st, ctx: ruleCtx(es) }, Math.max(0, n)) : Math.max(0, n);
-        const took = Math.min(st.bars, Math.max(0, cuts));
-        if (took > 0) {
-          st.bars -= took;
-          cagePort(es, null).emit("cut", took, by ?? undefined);
-        }
+        // A move that cuts the bars (12.1), told with what it took.
+        const { port, kit } = pointOf(es, st);
+        const took = kit.cutBars(n);
+        if (took > 0) port.emit("cut", took, by ?? undefined);
         return;
       }
       if (ev === "call") return call(es, st, n);
@@ -501,6 +503,11 @@ export const cage: Mechanic = {
         const { port, kit } = pointOf(es, st);
         if (st.cells.length > 0 && by !== null) port.sign({ foe: by, kind: "burns", on: { cell: st.cells.length - 1 } });
         kit.openCell();
+        return;
+      }
+      if (ev === "winds" || ev === "windsLong") {
+        // It changes nothing: the blow it says is a move of its own, next turn's or the one after.
+        if (by !== null) pointOf(es, st).port.sign({ foe: by, kind: ev, on: { thing: by }, n });
         return;
       }
       // A4 r3: a spider's Derealizing does nothing at its move; the gate takes it away as the turn ends (gate.ts).

@@ -145,7 +145,7 @@ export type BalanceRead = {
 
 type Ev = { readonly e: string; readonly [k: string]: unknown };
 type Entry = Ev | { readonly block: string; readonly label?: string; readonly children: readonly Entry[] };
-const isBlock = (x: Entry): x is { readonly block: string; readonly children: readonly Entry[] } => "children" in x;
+const isBlock = (x: Entry): x is Extract<Entry, { readonly block: string }> => "children" in x;
 
 const TIER_WORDS: Readonly<Record<CaseTier, string>> = { normal: "an ordinary fight", elite: "a harder fight", boss: "the act's last fight" };
 const OFF_DUTY: Readonly<Record<string, string>> = { rest: "rest", study: "study", fence: "the shop" };
@@ -170,8 +170,11 @@ export type Reader = {
   readonly core: Core;
 };
 
-/** A step's log walked for its damage by source, the cards played or fired in it, and its foe turns' loss to the hero. Exported for its test. */
-export function walkStep(game: Game, before: GameState, log: readonly Entry[], names: readonly string[], onDamage: (source: string, n: number) => void): { readonly sources: ReadonlySet<string>; readonly foeTurns: readonly number[]; readonly endsTurn: boolean; readonly endedOn: number | null; readonly fell: boolean } {
+/**
+ * A step's log walked for its damage by source, the cards played or fired in it, and its foe turns' loss to the hero.
+ * `acted`: the step is a module's act in the player's turn (core mechanic.ts Acts). Exported for its test.
+ */
+export function walkStep(game: Game, before: GameState, log: readonly Entry[], names: readonly string[], onDamage: (source: string, n: number) => void, acted = false): { readonly sources: ReadonlySet<string>; readonly foeTurns: readonly number[]; readonly endsTurn: boolean; readonly endedOn: number | null; readonly fell: boolean } {
   const cards = game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>;
   const relics = game.content.relics as Readonly<Record<string, { readonly name: string } | undefined>>;
   const cardName = (uid: unknown): string => cards[before.run.deck[uid as CardUid]?.card ?? ""]?.name ?? "a card";
@@ -199,6 +202,8 @@ export function walkStep(game: Game, before: GameState, log: readonly Entry[], n
           shares = null;
           const moved = x.children.find((y) => !isBlock(y) && y.e === "cardMoved" && y["from"] === "hand" && y["to"] === "resolving") as Ev | undefined;
           if (moved !== undefined) src = cardName(moved["card"]);
+          // A module's act in the turn plays no card: what it does is the act's, by its name, until an event names a card.
+          else if (acted && x.label !== undefined) src = x.label;
           sources.add(src);
         }
         if (x.block === "endTurn") endsTurn = true;
@@ -333,6 +338,18 @@ export function runReader(r: Reader, start: GameState) {
             }
             continue;
           }
+          // A trade is legal once for each card that pays: the card had for it is offered once a page.
+          if (l.action.t === "tradeCard") {
+            const id = l.action.card;
+            if (seen.has(`trade:${id}`)) continue;
+            seen.add(`trade:${id}`);
+            const n = (game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>)[id]?.name ?? id;
+            const p = picks.get(`card:${n}`) ?? { kind: "card" as const, name: n, offered: 0, taken: 0 };
+            p.offered++;
+            if (taken?.action.t === "tradeCard" && taken.action.card === id) p.taken++;
+            picks.set(`card:${n}`, p);
+            continue;
+          }
           if (l.action.t === "takeRelic" || l.action.t === "buyRelic") {
             const n = (game.content.relics as Readonly<Record<string, { readonly name: string } | undefined>>)[l.action.relic]?.name ?? l.action.relic;
             const p = picks.get(`relic:${n}`) ?? { kind: "relic" as const, name: n, offered: 0, taken: 0 };
@@ -350,7 +367,7 @@ export function runReader(r: Reader, start: GameState) {
           choices.set(w, c);
         }
       }
-      const walked = walkStep(game, before, log as readonly Entry[], names, (source, n) => damage.set(source, (damage.get(source) ?? 0) + n));
+      const walked = walkStep(game, before, log as readonly Entry[], names, (source, n) => damage.set(source, (damage.get(source) ?? 0) + n), entry.key.startsWith("mech:"));
       const f = open;
       if (f !== null && caseOf(before) !== null) {
         if (walked.endsTurn) {

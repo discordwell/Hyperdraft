@@ -46,15 +46,15 @@ describe("act three's encounters", () => {
     expect(cageCheck(joined)).toEqual([]);
   });
 
-  it("hold ordinary rooms, Hard rooms and the boss, together and in order, three to six things in the act's own rooms", () => {
+  it("hold ordinary rooms, Hard rooms and the boss, together and in order, two to five things in the act's own rooms", () => {
     expect([...new Set(ACT_THREE.cases.map((c) => c.tier))].sort()).toEqual(["boss", "elite", "normal"]);
     expect(ACT_THREE.cases.some((c) => c.waves.length === 0 && c.enemies.length > 1)).toBe(true);
     expect(ACT_THREE.cases.filter((c) => c.waves.length > 0).every((c) => c.waves.every((w) => w.turn === null && w.via !== undefined && c.place.ways.some((x) => x.id === w.via)))).toBe(true);
-    // Three on the board at most (ask G2-gate-row); a Fight room of the pool holds four to six (synthesis 12.5), or three
-    // where one of them asks for the whole room: the Extra Dog's and the Flagpole's (2026-12-22, the common things' questions).
+    // Three on the board at most (ask G2-gate-row). A Fight room of the pool held four to six (synthesis 12.5) until
+    // 2026-12-22, when its price went from its company to its things' rules: two to five now.
     expect(ACT_THREE.cases.filter((c) => c.enemies.length > 3).map((c) => c.id)).toEqual([]);
     const fights = ACT_THREE_PIECES.filter((p) => p.kind === "fight").map(pieceCaseId);
-    expect(ACT_THREE.cases.filter((c) => fights.includes(c.id)).map((c) => allOf(c).length).filter((n) => n < 3 || n > 6)).toEqual([]);
+    expect(ACT_THREE.cases.filter((c) => fights.includes(c.id)).map((c) => allOf(c).length).filter((n) => n < 2 || n > 5)).toEqual([]);
   });
 
   it("use each of the act's own kinds, each named once, and list every thing and person for the art plan", () => {
@@ -363,6 +363,15 @@ describe("the Doorman's look into the bag", () => {
 describe("the Doorman's doors", () => {
   const nerveOf = (s: GameState, enemy: string): number => sim(s).enc.enemies.find((e) => e.enemy === enemy)!.hp;
   const second = (flags: readonly string[] = []): GameState => shutAndEnd(gateFight(flags), [ONE]).state;
+  /** Ends his second form's turns, nothing in the cage, until the first of his line has come in. */
+  const firstIn = (s: GameState): GameState => {
+    for (let turn = 0; turn < 6 && board(s).length === 1; turn++) {
+      s = structuredClone(s);
+      sim(s).run.hp = 70;
+      s = actTold(cageThese(s, []), "endTurn:press").state;
+    }
+    return s;
+  };
   /** Ends the turn with this much Block and nothing in the cage. */
   const endWith = (s: GameState, block: number) => {
     const c = cageThese(s, []);
@@ -388,10 +397,13 @@ describe("the Doorman's doors", () => {
   it("frightens his second form for each thing he let in that is shut in, and never for his own first cell", () => {
     const s = second();
     expect(nerveOf(s, CHAIN.risen)).toBe(ACT_THREE_THINGS.gate_two.nerve);
-    const called = actTold(cageThese(s, []), "endTurn:press").state;
+    const called = firstIn(s);
     expect(board(called)).toEqual([CHAIN.risen, foeId("gate_guard")]);
     const r = shutAndEnd(called, [foeId("gate_guard")]);
-    expect(nerveOf(called, CHAIN.risen) - nerveOf(r.state, CHAIN.risen)).toBe(ALL_ONE);
+    const paid = (ev: string): number => r.events.reduce((n, e) => n + (e.e === "mech" && e.ev === ev ? e.n : 0), 0);
+    expect(paid("allOne")).toBe(ALL_ONE);
+    // His fourth turn is the door that swings back on him where the Block takes it whole.
+    expect(nerveOf(called, CHAIN.risen) - nerveOf(r.state, CHAIN.risen)).toBe(ALL_ONE + paid("swung"));
   });
 
   it("takes one part of his nerve a turn from the cards at most, and says so on his plate", () => {
@@ -421,10 +433,10 @@ describe("the Doorman's doors", () => {
   it("lets a thing the run walked past in with three quarters of its nerve gone, and the yard's own two whole", () => {
     const s = second(WALKED.slice(0, 1));
     const [walked] = queueOf(joined, WALKED.slice(0, 1));
-    const first = actTold(cageThese(s, []), "endTurn:press").state;
+    const first = firstIn(s);
     const thing = sim(first).enc.enemies.find((e) => e.enemy === walked)!;
     expect(thing.hp).toBe(Math.ceil(thing.maxHp / 4));
-    const own = sim(actTold(cageThese(second(), []), "endTurn:press").state).enc.enemies.find((e) => e.enemy === OWN[0])!;
+    const own = sim(firstIn(second())).enc.enemies.find((e) => e.enemy === OWN[0])!;
     expect(own.hp).toBe(own.maxHp);
   });
 
@@ -452,10 +464,29 @@ describe("the Doorman's doors", () => {
     expect(round.filter((m, i) => lets(m) && round[i + 1] !== undefined && lets(round[i + 1]!))).toEqual([]);
   });
 
-  it("is the biggest thing in his act in both forms, the second the bigger", () => {
-    const most = Math.max(...ACT_THREE_THING_KEYS.filter((k) => ACT_THREE_THINGS[k].role === "elite").map((k) => ACT_THREE_THINGS[k].nerve));
-    expect(ACT_THREE_THINGS.gate_one.nerve).toBeGreaterThan(most);
+  // 2026-12-22: with a guest in at the end of its first turn, decks that came with 45 health or more died on his second to
+  // fifth turn with most of his nerve up.
+  it("stands alone for his second form's first two turns, and lets the first in line in on the third", () => {
+    let s = second(WALKED.slice(0, 1));
+    const out: number[] = [];
+    for (let turn = 0; turn < 3; turn++) {
+      sim(s).run.hp = 70;
+      s = actTold(cageThese(s, []), "endTurn:press").state;
+      out.push(board(s).length);
+    }
+    expect(out).toEqual([1, 1, 2]);
+  });
+
+  it("has more nerve in his second form than in his first", () => {
     expect(ACT_THREE_THINGS.gate_two.nerve).toBeGreaterThan(ACT_THREE_THINGS.gate_one.nerve);
+  });
+
+  // 2026-12-22: his three hits came round again on his sixth turn, 42 with his count and three cards over, and no Block held
+  // that. What comes round now is one hit at a time, and the hard one swings back on him where it is blocked.
+  it("hits three times in his opening only, and then goes round between letting one in and the door that swings back", () => {
+    const { opener, moves } = ACT_THREE_THINGS.gate_two;
+    expect(opener!.filter((m) => m.times > 1)).toHaveLength(1);
+    expect(moves.map((m) => [m.times, m.cage?.ev])).toEqual([[1, "open"], [1, "swing"]]);
   });
 });
 

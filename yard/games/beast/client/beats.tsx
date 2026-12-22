@@ -118,6 +118,9 @@ function letOut(cue: EventCue): readonly number[] {
   return (end < 0 ? next : next.slice(0, end)).flatMap((e) => (e.e === "arrived" && e.was !== undefined ? [e.was as number] : []));
 }
 
+/** Who ran in last before a cue: whom the Night Guard goes to the cage for (mechanics/cage/foes/guard.ts). */
+const justIn = (cue: EventCue): readonly number[] => earlier(cue).flatMap((e) => (isCage(e, "ran") && e.about?.foe !== undefined ? [e.about.foe as unknown as number] : [])).slice(-1);
+
 /** The events of the step's outermost block around a cue's event, before it. */
 function earlier(cue: EventCue): readonly BeastEvent[] {
   const root = cue.within[0];
@@ -399,8 +402,14 @@ function frightBlock(within: readonly Block<BeastEvent>[]): Block<BeastEvent> | 
   return within.find((b) => b.block === "play") ?? within.at(-1) ?? null;
 }
 
-/** A landing's pop, and its `panic` stamp where it ran past the nerve. */
-const popOf = (l: Landing, at: At): readonly Beat[] => [{ beat: "hit", who: thingFigure(l.uid), amount: l.amount, blocked: false, by: null }, ...(l.panic > 0 ? stampOn(thingFigure(l.uid), "panic", at) : [])];
+/** Whom a play was aimed at, where the thing `uid` stepped in front and takes it (mechanics/cage/foes/gate_guard.ts); null where nobody did. */
+function steppedFor(play: Block<BeastEvent> | null, uid: number): number | null {
+  const s = play === null ? undefined : flat(play).flatMap((e) => signIn(e) ?? []).find((x) => x.kind === "stepsIn" && x.foe === uid);
+  return s !== undefined && "thing" in s.on ? s.on.thing : null;
+}
+
+/** A landing's pop, and its `panic` stamp where it ran past the nerve. `over`: whom the blow was aimed at, where this one stepped in front. */
+const popOf = (l: Landing, at: At, over: number | null = null): readonly Beat[] => [{ beat: "hit", who: thingFigure(l.uid), amount: l.amount, blocked: false, by: null, ...(over === null ? {} : { over: thingFigure(over) }) }, ...(l.panic > 0 ? stampOn(thingFigure(l.uid), "panic", at) : [])];
 
 /**
  * His attack for a play's own blows, set on the play's start so he winds up before the first lands: a sweep from where
@@ -414,7 +423,8 @@ function scareOf(play: Block<BeastEvent>, at: At): Beat | null {
 
 /**
  * What a thing's body does as its own rule works, and what the things it touches do (skin/foe-acts.ts): what the rule does
- * lands `FOE_LEAD` in, and it runs on under what comes next. `cell`: who is in the cell its sign is on.
+ * lands `FOE_LEAD` in, and it runs on under what comes next. `cell`: who is in the cell its sign is on, or in the cage
+ * whose bars it is on.
  */
 function ruleBeats(sign: FoeSign, cell: readonly number[], at: At): readonly Beat[] {
   if (at.level === "off") return [];
@@ -443,7 +453,7 @@ function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   if (head.events[0] !== cue.event) return [];
   const first = (uid: number): boolean => groups.find((x) => x.landings.some((l) => l.uid === uid)) === g;
   const rolls = rollsIn(cue).filter((s) => g.landings.some((l) => l.uid === s.foe) && first(s.foe)).flatMap((s) => ruleBeats(s, [], at));
-  const pops = [...g.landings.flatMap((l) => popOf(l, at)), ...rolls];
+  const pops = [...g.landings.flatMap((l) => popOf(l, at, g.kind === "blow" ? steppedFor(block, l.uid) : null)), ...rolls];
   return g.kind === "blow" ? pops : [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...pops];
 }
 
@@ -557,7 +567,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     if (sign === null) return [];
     // One whose Fright rolled off it rolled as it was hit (`frightBeats`).
     if (sign.kind === "rolls" && rolledAsHit(cue, sign.foe)) return [];
-    const act = ruleBeats(sign, "cell" in sign.on ? letOut(cue) : [], at);
+    const act = ruleBeats(sign, "cell" in sign.on ? letOut(cue) : "bars" in sign.on ? justIn(cue) : [], at);
     return [...act, hold(HOLD.foe, at), ...stampOn(thingFigure("thing" in sign.on ? sign.on.thing : sign.foe), SIGN_GLYPH[sign.kind], at)];
   },
   // He leans on the door himself: a hit on him for its price, which Block does not stop (2.6). The door shuts after it.
@@ -609,7 +619,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   gone: (_e, _cue, at) => [hold(HOLD.power, at)],
   // Core's `arrived` brings the figure in; the cage's is its word for it.
   arrived: () => [],
-  // A guard's Cut the Bars: its act's attack is set on the act's start, and the bars it took hold a moment.
+  // A move that cuts the bars: its act's attack is set on the act's start, and the bars it took hold a moment.
   cut: numberHold(HOLD.cage),
   barsUp: numberHold(HOLD.cage),
   barsDown: numberHold(HOLD.cage),

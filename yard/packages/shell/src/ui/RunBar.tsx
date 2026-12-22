@@ -25,9 +25,11 @@ import { useTip } from "./Tip.tsx";
 
 /**
  * A glyph and its number on the bar, its words a tooltip; a button when it opens something. `valueOf` names the
- * engine's field the number shows (page.ts `data-value-of`), so the screen checks hold it to the engine's.
+ * engine's field the number shows (page.ts `data-value-of`), so the screen checks hold it to the engine's. `here`: what
+ * it opens is the page already on the screen, so it stands pressed and a press does nothing. Regression (the Beast's
+ * player of whole runs, 2026-12-22): the map's button on the map laid a second, smaller map beside it.
  */
-export function BarItem(props: { readonly glyph: string; readonly n?: number | string | undefined; readonly tip: TipWords; readonly label: string; readonly onClick?: (() => void) | undefined; readonly valueOf?: string | undefined; readonly control?: string | undefined }) {
+export function BarItem(props: { readonly glyph: string; readonly n?: number | string | undefined; readonly tip: TipWords; readonly label: string; readonly onClick?: (() => void) | undefined; readonly valueOf?: string | undefined; readonly control?: string | undefined; readonly here?: boolean }) {
   const tip = useTip(props.tip);
   const phone = useForm() === "phone";
   const body = (
@@ -45,7 +47,7 @@ export function BarItem(props: { readonly glyph: string; readonly n?: number | s
       </span>
     );
   return (
-    <button type="button" {...tip} data-control={props.control} aria-label={props.label} onClick={props.onClick} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }}>
+    <button type="button" {...tip} data-control={props.control} aria-label={props.label} {...(props.here === true ? { "aria-pressed": true } : { onClick: props.onClick })} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(props.here === true ? { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)", cursor: "default" } : {}) }}>
       {body}
     </button>
   );
@@ -136,9 +138,9 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
  * The variant the run plays, when it is not the game's default (BUILD.md V1; BRIEF 5.11): a mark, its title the
  * tooltip's. A run with a deal shows the deal's own mark and name in its place, its face the tooltip's.
  */
-function VariantMark(props: { readonly name: string | null }) {
+function VariantMark(props: { readonly name: string | null; readonly named: boolean }) {
   const deal = useStore().deal();
-  return deal === null ? <TuningMark name={props.name} /> : <DealInBar deal={deal} />;
+  return deal === null ? <TuningMark name={props.name} /> : <DealInBar deal={deal} named={props.named} />;
 }
 
 function TuningMark(props: { readonly name: string | null }) {
@@ -215,33 +217,38 @@ export function Progress(props: { readonly line: ProgressLine; readonly style?: 
 /**
  * The bar: `left` and `right` are the game's items; `variant` the run's variant (null: the default or none). The
  * settings' button is always the last thing on it. `dress` (with `middle`) dresses it, and its progress line stands
- * under it, inside the height the caller gives the bar.
+ * under it, inside the height the caller gives the bar. `gap`: between its items, for a game that reckons its row itself:
+ * every item then keeps its whole width. Regression (the Beast at 1024 by 768, 2026-12-22): a row wider than the bar
+ * squeezed its buttons under their own counts, so the deck's "17/25" was cut and the row read as narrower than it was. `dealNamed` false: the run's deal by its mark alone.
  */
-export function RunBar(props: { readonly left?: ReactNode; readonly right?: ReactNode; readonly variant?: string | null; readonly style?: CSSProperties; readonly dress?: BarDress; readonly middle?: ReactNode }) {
+export function RunBar(props: { readonly left?: ReactNode; readonly right?: ReactNode; readonly variant?: string | null; readonly style?: CSSProperties; readonly dress?: BarDress; readonly middle?: ReactNode; readonly gap?: number; readonly dealNamed?: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const dress = props.dress;
   // On a phone the bar is never shorter than PHONE.bar (theme/css.ts), so the buttons that fill it are a tap's size.
   const phone = useForm() === "phone";
   const least: CSSProperties = phone ? { minHeight: PHONE.bar + (dress?.progress !== undefined ? PROGRESS_H : 0) } : {};
+  const whole = props.gap === undefined ? {} : { "data-bar-whole": "" };
+  const gap = props.gap ?? 14;
+  const unsaved = snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>;
   if (dress === undefined && props.middle === undefined)
     return (
-      <div data-region="run-bar" className="ink display" style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--line)", ...props.style, ...least }}>
+      <div data-region="run-bar" {...whole} className="ink display" style={{ display: "flex", alignItems: "center", gap, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--line)", ...props.style, ...least }}>
         {props.left}
-        <VariantMark name={props.variant ?? null} />
+        <VariantMark name={props.variant ?? null} named={props.dealNamed !== false} />
         <span style={{ flex: 1 }} />
         {props.right}
         {store.game.words.terms !== undefined && <RulesButton />}
         <SettingsButton onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} />
-        {snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>}
+        {unsaved}
       </div>
     );
   const items = dress?.items ?? [];
   const row = (
-    <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", flex: 1, minHeight: 0 }}>
+    <div {...whole} style={{ display: "flex", alignItems: "center", gap, padding: "0 12px", flex: 1, minHeight: 0 }}>
       {dress?.face !== undefined && <Face artKey={dress.face} size={28} />}
       {props.left}
-      <VariantMark name={props.variant ?? null} />
+      <VariantMark name={props.variant ?? null} named={props.dealNamed !== false} />
       <span style={{ flex: 1 }} />
       {props.middle}
       {props.middle !== undefined && <span style={{ flex: 1 }} />}
@@ -252,7 +259,7 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
       {props.right}
       {store.game.words.terms !== undefined && <RulesButton />}
       <SettingsButton onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} />
-      {snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>}
+      {unsaved}
     </div>
   );
   return (

@@ -6,9 +6,10 @@
     ]
   },
   "include": [
-    "content/**/*.ts",
-    "mechanics/**/*.ts",
-    "bible/**/*.ts",
-    "test/**/*.ts"
+    "**/*.ts"
+  ],
+  "exclude": [
+    "client",
+    "wiki"
   ]
 }

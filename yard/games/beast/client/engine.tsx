@@ -10,7 +10,7 @@
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, caseGold, contentHash, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -38,15 +38,18 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
 
 /**
  * Undo (SPEC §6.9): a play or a hand choice is undoable when its events revealed nothing: no card out of the unseen
- * pile or into `revealed`, no shuffle, no intent, no arrival, no new turn, no end of the fight or the run.
+ * pile or into `revealed`, no shuffle, no new move of a thing's, no arrival, no new turn, no end of the fight or the run.
+ * A move lost shows nothing. Regression (a first-time player, 2026-12-22): no card aimed at SCP-173, which loses its next
+ * move each time, could be taken back, "because it showed you something you hadn't seen".
  */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
 function reveals(e: GameEvent): boolean {
   switch (e.e) {
     case "cardMoved":
       return e.from === "unseen" || e.to === "revealed";
-    case "shuffled":
     case "intent":
+      return !e.hesitate;
+    case "shuffled":
     case "arrived":
     case "turnStarted":
     case "encounterEnded":
@@ -64,6 +67,13 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
 const played = gameOf;
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
+
+/** A thing's name for the log, as the cage's own lines and signs give it (words.ts `thingName`): the page of the step on which it has its number, where a twin came or went in between. */
+function calledIn(pages: readonly BeastObs[], uid: number): string | null {
+  const things = (o: BeastObs): CageView["things"] => (o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as CageView | undefined)?.things : undefined) ?? [];
+  const names = pages.flatMap((o) => things(o).filter((t) => t.uid === uid).map((t) => t.name));
+  return names.sort((a, b) => b.length - a.length)[0] ?? null;
+}
 
 // ---- the client's reads beside the observation ---------------------------------------------------------------------
 
@@ -121,10 +131,15 @@ function cageIn(state: GameState): CageState | null {
   return s.screen === "encounter" ? ((s.enc.mech?.[CAGE] as unknown as CageState | null | undefined) ?? null) : null;
 }
 
-/** The fight just won, by its case id, on the reward page after it (core `run.lastEncounter`); null elsewhere. */
+/**
+ * The fight just won, by its case id, on the reward page after it (core `run.lastEncounter`); null elsewhere, and on the
+ * Stores' trophy, which follows no fight. Regression (photographs of a whole run, 2026-12-22): the Stores' page said
+ * "BONUS -5 = +-5", the prize money given back at the fight before them.
+ */
 function wonLastOf(state: GameState, o: Observation): string | null {
+  if (o.screen.view !== "reward" || (o.screen.choice.choice === "prizeRelic" && o.screen.opening !== true)) return null;
   const last = state.run.lastEncounter;
-  return o.screen.view === "reward" && last !== null && last.result === "victory" ? (last.case as string) : null;
+  return last !== null && last.result === "victory" ? (last.case as string) : null;
 }
 
 /**
@@ -158,8 +173,8 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const block = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
   const dares = (state.run.mech?.[DARE] as unknown as DareRun | undefined)?.paid ?? 0;
   const extra = [
-    ...(dares === 0 ? [] : [{ name: "Dares won", n: dares }]),
-    ...(block?.extra ?? []).map((x) => (x.from === "trophy" ? { name: TROPHIES.donation_box.name, n: x.n } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, short: "Bonus" })),
+    ...(dares === 0 ? [] : [{ name: "Dares won", n: dares, glyph: "dare" as const }]),
+    ...(block?.extra ?? []).map((x) => (x.from === "trophy" ? { name: TROPHIES.donation_box.name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, short: "Bonus", glyph: "liked" as const })),
   ];
   return pay === 0 && tier === undefined && extra.length === 0 ? undefined : { pay, cells: shut, mixed: shut.some((c) => c.pays > c.heads * c.heads), ...(tier === undefined ? {} : { tier }), ...(extra.length === 0 ? {} : { extra }) };
 }
@@ -214,7 +229,7 @@ export const engine: Engine<Shape> = {
   // hold the door (take 4)", "End turn: the cage bursts (2 get out)"), which `spokenName` reads.
   name: (obs, key) => spokenName(obs, key as string),
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
-  narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
+  narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule", foeName: (uid) => calledIn([after, before], uid) }),
   own: (action) => OWN.has(action.t),
   undoable: (action, log) => UNDOABLE.has(action.t) && !walk(asBlocks(log), reveals),
   ended: (log) => {
@@ -238,7 +253,7 @@ export const engine: Engine<Shape> = {
       return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [], ...(r.deals === undefined ? {} : { deals: parseDealBook(r.deals) }) };
     },
     // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
-    started: (profile, state) => (profile.coldOpensSeen.includes(state.run.coldOpen) ? profile : { ...profile, coldOpensSeen: [...profile.coldOpensSeen, state.run.coldOpen] }),
+    started: (profile, state) => withOpenStarted(profile, state.run.coldOpen),
     afterRun: (profile, state) => profileAfterRun(profile, state, game),
   },
   // No `pack`: the state is the pack's and every key is the pack's, so a player of the sim plays this engine as it is

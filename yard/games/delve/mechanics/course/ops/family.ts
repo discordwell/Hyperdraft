@@ -150,7 +150,7 @@ export type Slot = {
 };
 
 /** How a strike is made: `stoned` a foe turned to stone by the hit's own card does not snap; `spends` the status its foe loses as the hit lands, which lifts no hit of its own; `block` and `edge` the hitting card's, which riders read. */
-export type StrikeOpts = { readonly stoned?: boolean; readonly spends?: StatusWord; readonly block?: number; readonly edge?: boolean };
+export type StrikeOpts = { readonly stoned?: boolean; readonly spends?: StatusWord; readonly block?: number; readonly edge?: boolean; /** One of a hit on several foes, made one foe at a time; a hit given several foes is one already. */ readonly sweeps?: boolean };
 
 /** One hit a card landed, as a standing rider reads it (`onHit`). */
 export type Hit = { readonly card: number; readonly block: number; readonly edge: boolean; readonly foe: FoeRef; readonly amount: number };
@@ -190,13 +190,15 @@ export type FireCtx = WorkCtx & {
   readonly s: Slot;
   readonly b: number;
   readonly end: number;
+  /** The first and last block its hits set out from: its own, or the block a card of the hand is fired over (Edge on Edge). */
+  readonly aim: readonly [number, number];
   readonly tier: Tier;
   /** The thing it stands as, once built; null for a card that does not stand. */
   readonly self: Built | null;
   /** It was built in this fire. */
   readonly fresh: boolean;
   /** `strike` with this card as the striker, its block and whether it is an edge filled in. */
-  readonly hit: (foes: readonly FoeRef[], amount: (foe: FoeRef) => number, how?: Pick<StrikeOpts, "stoned" | "spends">) => void;
+  readonly hit: (foes: readonly FoeRef[], amount: (foe: FoeRef) => number, how?: Pick<StrikeOpts, "stoned" | "spends" | "sweeps">) => void;
   /**
    * "After this Work" (2026-12-22): `act` is done once the whole row has fired, the card on the face last of all. Every
    * card's go left to right as they fired, one for each fire, and `x` keeps the tier this fire had; Long Shift's rounds come
@@ -206,8 +208,9 @@ export type FireCtx = WorkCtx & {
   /**
    * A card of the hand fires from it, `up` tiers higher (Bright as Day): on no block, so its words find no block beside it
    * and no seam is under it. It fires at its own metal, with the tiers it keeps and those the keepsakes give every card.
+   * `over` is the block it finds its foe from (2026-12-22, Edge on Edge: the last of its row); without one, the line alone.
    */
-  readonly fireFromHand: (card: InHand, up: Tier) => void;
+  readonly fireFromHand: (card: InHand, up: Tier, over?: number) => void;
 };
 
 /** A thing standing, as its rider sees the Work (`onHit`, `onFall`). */

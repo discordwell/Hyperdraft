@@ -20,15 +20,15 @@ import { ownAdvice } from "../run/own.ts";
 import { commitOf } from "../run/verdict.ts";
 import { YARD } from "../../loops/steps.ts";
 
-export const about = "--game <id>: whether the game can be played through as this tree holds it";
+export const about = "--game <id> [--cards]: whether the game can be played through as this tree holds it; --cards plays each card once too";
 
 /** Whether the game's folder holds something git has not: a new game's is all of it, and the commit alone would name another game. */
 const uncommitted = (game: string): boolean => spawnSync("git", ["status", "--porcelain", "--", `games/${game}`], { cwd: YARD, encoding: "utf8" }).stdout.trim() !== "";
 
 export async function main(argv: readonly string[]): Promise<number> {
-  const { values } = parseArgs({ args: [...argv], options: { game: { type: "string" }, changed: { type: "string" }, out: { type: "string" } } });
+  const { values } = parseArgs({ args: [...argv], options: { game: { type: "string" }, changed: { type: "string" }, out: { type: "string" }, cards: { type: "boolean", default: false } } });
   if (values.game === undefined) {
-    console.error("usage: pnpm yard playable --game <id> [--changed <file>] [--out <file>]");
+    console.error("usage: pnpm yard playable --game <id> [--cards] [--changed <file>] [--out <file>]");
     return 2;
   }
   let manifest: ReturnType<typeof readManifest>;
@@ -41,7 +41,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   const changed = values.changed !== undefined && existsSync(values.changed) ? readFileSync(values.changed, "utf8").split("\n").filter(Boolean) : [];
   const unused = unusedAdvice(manifest);
-  const p = await playable({ manifest, changed, commit: commitOf(YARD), say: (l) => console.log(`  ${l}`) });
+  const p = await playable({ manifest, changed, commit: commitOf(YARD), cards: values.cards, say: (l) => console.log(`  ${l}`) });
   if (values.out !== undefined) writePlayable(values.out, p);
   for (const f of p.findings) console.log(`  ${UNPLAYABLE[f.kind]}: ${f.where}: ${f.what}\n    see it: ${f.again}`);
   for (const a of p.advice) console.log(`  advice: ${a.path}: ${a.message}`);

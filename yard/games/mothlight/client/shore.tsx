@@ -20,14 +20,18 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { game } from "../content/index.ts";
 import type { Shape } from "./engine.tsx";
 import { LanternStand } from "./lantern.tsx";
 import { paintShore, spotsOf } from "./skin/shore.ts";
 import { installPageCss } from "./skin/pages.ts";
-import { BAR_H } from "./table.tsx";
+import { useCalm } from "./phone/calm.ts";
+import { overWindow, windowIn } from "./phone/edges.ts";
+import { ReadFirst } from "./phone/sheet.tsx";
+import { scaled } from "./skin/phone.ts";
+import { barOf } from "./table.tsx";
 
 installPageCss();
 
@@ -40,7 +44,7 @@ export const unitOf = (box: Box): number => Math.min(box.size.h / 900, box.size.
 function beaconLit(o: Observation | null): boolean {
   if (o === null) return false;
   if (o.screen.view === "over") return o.screen.result === "won";
-  return o.screen.view === "reward" && (o.screen.choice?.choice === "bossRelic" || o.run.day >= game.content.economy.daysPerAct);
+  return o.screen.view === "reward" && (o.screen.choice?.choice === "bossRelic" || o.run.map?.stops.find((s) => s.id === o.run.map!.at)?.kind === LAST_STOP);
 }
 
 export type ShoreProps = Pick<ViewProps<Shape>, "box" | "model"> & {
@@ -54,8 +58,12 @@ export type ShoreProps = Pick<ViewProps<Shape>, "box" | "model"> & {
   readonly stand?: "water" | "quay";
   readonly wide?: boolean;
   readonly quiet?: boolean;
+  /** A phone's head stands in the strip over the page, as on every quiet page. */
+  readonly strip?: boolean;
   readonly act?: number;
   readonly beacon?: boolean;
+  /** A picture of the page's own, in the coast's place. */
+  readonly ground?: ReactNode;
 };
 
 export function Shore(props: ShoreProps) {
@@ -63,12 +71,14 @@ export function Shore(props: ShoreProps) {
   const o = model.shown ?? model.obs;
   const act = props.act ?? o?.run.act ?? 1;
   const left = props.left !== undefined ? props.left : o === null ? null : <LanternStand o={o} />;
+  useCalm(box.form === "phone");
   const still = levelOf(model.shell.settings.motion) === "off";
   return (
-    <div className="shore" data-region={props.region} data-act={act} data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px`, "--bar": props.bar === undefined ? "0px" : `${BAR_H}px` } as CSSProperties}>
-      <Coast box={box} act={act} beacon={props.beacon ?? beaconLit(o)} />
-      {props.quiet === true && <div className="shore-quiet" />}
-      <div className="shore-page" data-stand={props.stand ?? "water"} data-wide={props.wide === true ? "" : undefined}>
+    <ReadFirst box={box}>
+    <div className="shore" data-region={props.region} data-act={act} data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px`, "--bar": props.bar === undefined ? "0px" : `${barOf(box)}px`, ...scaled(box) } as CSSProperties}>
+      {props.ground ?? <Coast box={box} act={act} beacon={props.beacon ?? beaconLit(o)} />}
+      {props.quiet === true && <div className="shore-quiet" style={overWindow(box)} />}
+      <div className="shore-page" data-stand={props.stand ?? "water"} data-wide={props.wide === true ? "" : undefined} data-full={props.quiet === true ? "" : undefined} data-strip={props.quiet === true || props.strip === true ? "" : undefined}>
         {props.head !== undefined && <div className="shore-head">{typeof props.head === "string" ? <h2>{props.head}</h2> : props.head}</div>}
         {props.wide !== true && <div className="shore-side">{left}</div>}
         <div className="shore-main">{props.children}</div>
@@ -77,6 +87,7 @@ export function Shore(props: ShoreProps) {
       </div>
       {props.bar}
     </div>
+    </ReadFirst>
   );
 }
 
@@ -97,7 +108,7 @@ function coastOf(act: number, w: number, h: number, scale: number): HTMLCanvasEl
 const px = (n: number): string => `${Math.round(n * 10) / 10}px`;
 
 function Coast({ box, act, beacon }: { readonly box: Box; readonly act: number; readonly beacon: boolean }) {
-  const { w, h } = box.size;
+  const { w, h } = windowIn(box);
   const host = useRef<HTMLCanvasElement>(null);
   const scale = Math.min(2, box.scale * (globalThis.devicePixelRatio ?? 1));
   useLayoutEffect(() => {
@@ -110,7 +121,7 @@ function Coast({ box, act, beacon }: { readonly box: Box; readonly act: number; 
   }, [act, w, h, scale]);
   const s = useMemo(() => spotsOf(act, w, h), [act, w, h]);
   return (
-    <div className="shore-coast" aria-hidden="true">
+    <div className="shore-coast" aria-hidden="true" style={overWindow(box)}>
       <canvas ref={host} />
       <Stars w={w} h={s.horizon} seed={act} />
       <div className="shore-mist" style={{ top: px(s.horizon - 46 * s.u), height: px(84 * s.u) }} />

@@ -203,6 +203,24 @@ describe("the box a game gets", () => {
     expect(top.box.offset.y + top.box.size.h * top.box.scale).toBeLessThanOrEqual(900 + 1e-9);
   });
 
+  it("says how far the window goes past the box to a phone game that bleeds, and to no other", () => {
+    const insets = { top: 0, right: 47, bottom: 21, left: 47 };
+    const now = (w: number, h: number, i?: typeof insets) => {
+      const r = boxOf({ w, h }, BOTH, i, false, true);
+      return r.ok ? r.box : null;
+    };
+    expect(now(844, 390, insets)?.bleed).toEqual(insets);
+    expect(now(844, 390)?.bleed).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+    // Drawn smaller than it is laid out, in the box's own px: the box and what lies past it are the window whole.
+    const se = now(667, 375)!;
+    expect((se.size.h + se.bleed!.top! + se.bleed!.bottom!) * se.scale).toBeCloseTo(375, 6);
+    expect(se.bleed!.top).toBeGreaterThan(10);
+    expect(now(1440, 900)?.bleed).toBeUndefined();
+    const { bleed: _, ...rest } = now(844, 390, insets)!;
+    const plain = boxOf({ w: 844, h: 390 }, BOTH, insets);
+    expect(plain).toEqual({ ok: true, box: rest });
+  });
+
   it("names as the smallest window the desk's for a desk game and the phone's for a phone game", () => {
     expect(smallestFor(["desk"])).toEqual({ w: 615, h: 461 });
     expect(smallestFor([])).toEqual({ w: 615, h: 461 });

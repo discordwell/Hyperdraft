@@ -70,6 +70,14 @@ const DIGITS: Readonly<Record<number, string>> = { 1: ".#. ##. .#. .#. ###", 2: 
 const DOING: Readonly<Record<string, Partial<Blow>>> = {
   horn: { arm: 104, hand: 0, tilt: 9, nod: 10 },
   hangs: { up: 6, nod: -22, tilt: -6 },
+  // The Den Mother low and ready to snap. The Bear: its head comes up, it shows its teeth, and its front comes off the
+  // ground; no higher than its number hangs.
+  bristles: { low: 3, tilt: -7, nod: 6, jaw: 4, reach: -2, stride: 12 },
+  gapes: { low: 1, nod: -4, jaw: 4, reach: -2 },
+  cold: { nod: -6, jaw: 1 },
+  "hears-1": { nod: 12, reach: -1, low: 1 },
+  "hears-2": { tilt: 11, rise: -4, low: 3, jaw: 4, stride: 14 },
+  "hears-3": { tilt: 26, nod: -14, rise: -6, reach: -2, low: 4, jaw: 6, stride: 34 },
 };
 
 /** Three poses of a strike, the recoil and the fall, for a picture; or a blow's body as it is on this frame. The shell moves the feet. */
@@ -176,6 +184,13 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(I.oak, 10,leg+2,6, 4,2,6, "grain");
     b(hero ? I.ash : I.stone, 6,leg+11,6, 9,4,5, hero ? "weave" : "rock");
     b(hero ? I.peat : I.iron, 9,leg+11,6, 2,4,5);
+  }
+  const ore = Number(/^ore-(\d)$/.exec(s.doing)?.[1] ?? 0);
+  if (ore > 0) {
+    // What it has dug, in a creel on its back: a lump for each ore.
+    b(I.furDeep, 9,leg+2,6, 11,9,8, "weave");
+    b(I.wood, 8,leg+10,5, 13,2,10, "grain");
+    for (let i=0;i<ore;i++) b(I.bluesilver, 9+(i%3)*4,leg+12+3*Math.floor(i/3),7+(i%2)*3, 4,4,4, "glass", i%3);
   }
   if (id === "watch") {
     // His lamp, on a short pole at his far shoulder: the block it lights is the course's (foe-things.tsx).
@@ -343,9 +358,10 @@ function muzzle(m: Model, id: string, p: Creature, s: Stance) {
   const grain = stone ? "rock" : "hide";
   const tall = maw ? 13 : bear ? 10 : 8;
   b(p.hide, 0,0,0, 10,tall,9, grain);
+  const pricked = s.doing.startsWith("hears") ? 3 : 0;
   for (const x of [0,7]) {
-    b(p.hide, x,tall,1, 4,bear ? 2 : rat ? 1 : 3,4, grain);
-    b(dam ? I.copper : I.mane, x+1,tall,0, 1,bear ? 1 : 2,1);
+    b(p.hide, x,tall,1, 4,(bear ? 2 : rat ? 1 : 3)+pricked,4, grain);
+    b(dam ? I.copper : I.mane, x+1,tall,0, pricked ? 2 : 1,(bear ? 1 : 2)+pricked,1);
   }
   b(stone ? I.iron : p.accent, stone ? -8 : -4,0,-1, stone ? 12 : 8,4,6, grain);
   if (thaw) for (const x of [-4,2]) b(I.rime,x,-3,-2,2,7,2,"steel");
@@ -366,6 +382,8 @@ function muzzle(m: Model, id: string, p: Creature, s: Stance) {
     b(I.coal, -4,-s.jaw,0, 9,s.jaw+1,5);
     b(p.accent, -4,-s.jaw-2,-1, 9,2,6, grain);
     for (const x of [-4,-1,2]) b(I.rime, x,-s.jaw,-2, 1,2,1);
+    // Its breath, ready to go out over the blocks.
+    if (s.doing === "cold") for (const [x,y,z,w] of [[-9,-4,0,2],[-13,-7,2,3],[-17,-5,-1,2],[-10,-9,-2,2],[-20,-9,1,2],[-15,-11,0,1.5]] as const) b(w === 2 ? I.azure : I.ice, x,y,z, w,w,w, "glass");
   }
 }
 
@@ -400,6 +418,8 @@ function beast(m: Model, id: string, p: Creature, s: Stance) {
   }
   if (dam) {
     for (let i=0;i<4;i++) b(p.accent,-3+i*3,leg+high-3,-1,3,9-i*2,10,"hide",i-2);
+    // Her hackles, up along her back.
+    if (s.doing === "bristles") for (let i=0;i<5;i++) b(i%2 ? I.mane : p.accent,1+i*3,leg+high,2, 2,5-Math.floor(i/2),5,"hide",i%2);
     b(p.hide,length,leg+3,4,5,4,4,"hide");
     b(p.accent,length+3,leg-1,4,4,5,4,"hide");
   }
@@ -437,7 +457,33 @@ function beast(m: Model, id: string, p: Creature, s: Stance) {
   });
 }
 
+/** A stone her third card has split: its two halves part, and as it falls they lie away from each other. */
+function riven(m: Model, p: Creature, s: Stance) {
+  const b = m.add.bind(m), open = s.down ? 52 : 13;
+  for (const side of [-1,1]) {
+    const x = side < 0 ? -1 : 7, inner = side < 0 ? 4.4 : 6.6;
+    about(m, side < 0 ? 0 : 12,0, side*open, () => {
+      b(I.slateDeep, x+.5,0,0, 5,6,7, "bed");
+      b(p.hide, x,6,0, 6,15,10, "bed");
+      b(p.hide, side < 0 ? -4 : 12,14,1, 4,7,7, "rock", -1);
+      b(I.slate, side < 0 ? -5 : 11,11,-1, 6,6,7, "rock");
+      b(p.hide, x,18,-1, 6,8,10);
+      b(I.slate, side < 0 ? -1 : 7,24,-3, 6,3,11, "bed");
+      b(I.stone, x+.5,27,-2, 5,3,10);
+      // Where it broke it is pale and rough.
+      for (let i = 0; i < 7; i++) b(i%2 ? I.stone : I.slateLight, inner+(i%3 === 0 ? side*.8 : 0),6+i*3,1, 1.4,3,8, "rock");
+      about(m, x+3,14, side*18, () => {
+        b(I.paper, x-1,10,-5, 9,11,2, "weave");
+        b(I.azure, x,15,-5.6, 7,4,1, "glass");
+        b(I.text, x,19.4,-5.6, 5,1.2,1);
+      });
+    });
+  }
+  for (let i = 0; i < 4; i++) b(i%2 ? I.slate : I.stone, 1+i*3,0,-3+i%2*4, 2+i%2,2,2, "rock");
+}
+
 function crag(m: Model, id: string, p: Creature, s: Stance) {
+  if (s.doing === "split") return riven(m, p, s);
   const b = m.add.bind(m);
   const tor = id === "tor", small = id === "pebble", ring = id === "ringstone";
   const w = tor ? 20 : small ? 11 : 12;
@@ -475,6 +521,18 @@ function crag(m: Model, id: string, p: Creature, s: Stance) {
     b(p.accent, x,leg+i*3,-1, 3,3,1, tor ? "glass" : "leaf");
     if (tor) b(I.gold, x,leg+i*3,-1, 1,2,1, "glass");
   }
+  // The cards stuck in it, each cut in at a slant, and a crack from each.
+  const stuck = Number(/^stuck-(\d)$/.exec(s.doing)?.[1] ?? 0);
+  for (let i = 0; i < stuck; i++) {
+    const y = leg+h-5-6*i, x = i%2 ? w-5 : -5;
+    about(m, x+4,y+2, i%2 ? 24 : -24, () => {
+      b(I.paper, x,y-1,-5, 9,11,2, "weave");
+      b(I.azure, x+1,y+4,-5.6, 7,4,1, "glass");
+      b(I.text, x+1,y+8.4,-5.6, 5,1.2,1);
+    });
+    b(I.coal, i%2 ? 3 : 4,y-3,-1.4, 5,1.4,1);
+    b(I.coal, i%2 ? 2 : 8,y-6,-1.4, 1.4,4,1);
+  }
   });
 }
 
@@ -482,9 +540,17 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
   const b = m.add.bind(m);
   const royal = id === "serpent", shell = id === "shell", climber = id === "climber";
   if (p.family === "serpent") {
-    const neck = s.down ? 2 : royal ? 23 : 14;
-    b(p.hide, 3,0,0, 19,5,8, "hide", -2);
-    b(p.accent, 18,2,0, 7,3,4, "steel");
+    const swims = s.doing === "swims", neck = s.down || swims ? 2 : royal ? 23 : 14;
+    // In the water it is all length: its back goes up and down behind its head as its tail drives it (`stride`, how far on that is).
+    if (swims) for (let i = 0; i < 9; i++) {
+      const y = 2.6+3.4*Math.sin((s.stride-i*52)*Math.PI/180), high = 6.6-i*.42;
+      b(p.hide, 6+i*4.4,y,1+i*.2, 5,high,6.4-i*.4, "hide", i%2 ? -1 : 0);
+      if (i%2 === 0) b(p.accent, 7+i*4.4,y+high,3, 3,2.6-i*.18,1.6, "steel", 1);
+    }
+    else {
+      b(p.hide, 3,0,0, 19,5,8, "hide", -2);
+      b(p.accent, 18,2,0, 7,3,4, "steel");
+    }
     // The neck bends a little at every length of it, and the head goes where the last one points.
     const joints = Math.ceil(neck/4);
     const length = (i: number): void => {
@@ -578,12 +644,27 @@ export function headOf(m: Model, key: string, blow: Partial<Blow> = {}) {
   });
 }
 
+/** The earth a digger went down through, and the haft of its mattock out of it. */
+function heap(m: Model) {
+  const b = m.add.bind(m);
+  b(I.peat, -8,0,-3, 30,4,12, "rock", 1);
+  b(I.furDeep, -4,4,-1, 21,4,9, "rock");
+  b(I.peat, 1,8,1, 11,3,6, "rock", 2);
+  b(I.granite, -11,0,-5, 5,3,5, "rock", 2);
+  b(I.granite, 18,3,-3, 5,3,5, "rock", 1);
+  about(m, 8,8, -24, () => {
+    b(I.oak, 7,6,3, 3,18,3, "grain");
+    b(I.copper, 6.5,18,2.5, 4,5,4, "weave", 2);
+  });
+}
+
 /** A whole figure, as part of a model. */
 export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   const id = nameOf(key), p = look(key), lies = pose === "defeat" && key.endsWith(`+${LIES}`) && p.family === "person";
   const s = stance(lies ? "hit" : pose, blow, key);
   // One who lies there for the Mender is flat on his back, his feet to her.
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
+  if (s.doing === "under") return heap(m);
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
   if (p.family === "person") miner(m, id, p, s, pose === "empty" || s.doing.startsWith("laden") || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);

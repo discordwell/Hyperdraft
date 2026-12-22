@@ -91,6 +91,16 @@ describe("the run page's view of the act ahead (LN22, B5.27)", () => {
     expect(shape(layer.map!)).toEqual(shape(map));
   });
 
+  it("has the map's button pressed on the map itself, where it opens nothing, and free on the page he goes to", () => {
+    // Regression (the player of whole runs, 2026-12-22): pressed on the map it laid a second, smaller map beside it.
+    const g = gameOf(state);
+    const on = step(g, state, legalActions(g, state).find((l) => l.action.t === "travel")!.action, { events: false });
+    if (!on.ok) throw new Error("no way on");
+    const pressed = (s: GameState) => tagsWith(renderPage(s, 1440, 900), "data-control", "map").map((t) => attrOf(t, "aria-pressed"));
+    expect(pressed(state)).toEqual(["true"]);
+    expect(pressed(on.state)).toEqual([null]);
+  });
+
   it("draws every stop and path ahead at every size, each stop as its own kind with its kind's word in its tooltip", () => {
     const map = layer.map!;
     const ahead = aheadOf(map);

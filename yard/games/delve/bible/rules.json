@@ -51,7 +51,7 @@
     {
       "id": "course.full",
       "by": "course",
-      "text": "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block. Blocks under rime stay frozen.",
+      "text": "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block.",
       "kind": "behaviour",
       "examples": [
         "full-course"
@@ -86,14 +86,16 @@
       "kind": "stacks",
       "examples": [
         "drive-home",
-        "count-rises"
+        "count-rises",
+        "topple-walls",
+        "burst-ore"
       ],
       "twice": "count-rises"
     },
     {
       "id": "course.fold-strike",
       "by": "course",
-      "text": "While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. The Fold counts the other walls standing, never itself or a second Fold. With two of them each wall gains the Fold's own size once, with three 3 times, with four 6 times, and more after; with one, nothing more. Each wall hits the front foe for all it gains. A wall built while the Fold stands hits at once, for what it will gain, and a Rampart gives that much Guard. With two Folds standing, what each gives adds up, and each rings.",
+      "text": "While Raise the Fold stands and is not flat, each card laid next to a wall, on either side, gives that wall health each time it fires. The Fold is a wall too. It gives its own size, 3 times that with two other walls standing, 6 times with three, 10 times with four, and more after. It never counts itself or a second Fold. Walls hit the front foe for all the health cards give them, and for none of what they gain on their own at each Work. With two Folds standing, what each gives adds up, and each rings.",
       "kind": "exact",
       "examples": [
         "fold-strike",
@@ -226,6 +228,15 @@
       ]
     },
     {
+      "id": "course.frozen",
+      "by": "course",
+      "text": "A block a foe freezes takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does.",
+      "kind": "behaviour",
+      "examples": [
+        "frozen"
+      ]
+    },
+    {
       "id": "light.fell",
       "by": "course",
       "text": "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe.",
@@ -237,7 +248,7 @@
     {
       "id": "course.snaps",
       "by": "course",
-      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and its Rise does not add to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work.",
+      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and its Rise does not add to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work. The Den Mother snaps past any wall, and only Guard meets it.",
       "kind": "exact",
       "examples": [
         "snap",
@@ -275,7 +286,7 @@
     {
       "id": "light.order",
       "by": "course",
-      "text": "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Some foes who come in together open apart: the second on the second of its moves, and the third on the third. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them.",
+      "text": "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Some foes who come in together open apart, the second further on in its order than the first. A foe that opens on a move that is none of them starts its order after it. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them.",
       "kind": "exact",
       "examples": [
         "moves-order",
@@ -358,7 +369,7 @@
     {
       "id": "noise.won",
       "by": "noise",
-      "text": "When the room is cleared, what the noise told and had not brought in never comes. The room being empty does not bring it in early.",
+      "text": "When the room is cleared, what the noise told and had not brought in goes on ahead, with what the winning Work woke, and waits with the act's boss. The room being empty does not bring it in early. In the boss's own fight it never comes: that fight ends as he falls.",
       "kind": "behaviour",
       "examples": [
         "noise-won",
@@ -366,9 +377,18 @@
       ]
     },
     {
+      "id": "noise.waits",
+      "by": "noise",
+      "text": "One waits with an act's boss: the first to go ahead. Each after him that a fight's noise told makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss at the start of turn 2. One that woke at an Event you dug waits in your next fight by the same rule, and goes on to the boss if that fight is won before he comes in. He does not wait past his act.",
+      "kind": "exact",
+      "examples": [
+        "noise-waits"
+      ]
+    },
+    {
       "id": "noise.act-count",
       "by": "noise",
-      "text": "Everything heard goes on to the act's count: each ore dug and each ring. Each fight won adds 1 more noise to it, and a harder fight 2. Each later fight of the act opens a noise level higher for every 12 noise of it, with a tell on its first turn. The count starts again at each new act.",
+      "text": "Everything heard goes on to the act's count: each ore dug, each ring, and each swing at an Event you dig at. Each fight won adds 1 more noise to it, and a harder fight 2. Each later fight of the act opens a noise level higher for every 12 noise of it, with a tell on its first turn. The count starts again at each new act.",
       "kind": "exact",
       "examples": [
         "act-count",
@@ -392,6 +412,24 @@
       "examples": [
         "forge-step",
         "forge-free"
+      ]
+    },
+    {
+      "id": "course.dig-on",
+      "by": "course",
+      "text": "After a fight won, but not the act's boss's, Wren may dig on, at most 3 times there. Each dig gives ore of the place's metal: 1 on the meadow, 2 in the caves, 3 in the Old Country. It wakes one of what that fight's noise sends, to wait with the act's boss, or gives more health to the one who waits there. For each dig of the act so far, itself counted, that is 10 on the meadow, 35 in the caves and 50 in the Old Country.",
+      "kind": "exact",
+      "examples": [
+        "dig-on"
+      ]
+    },
+    {
+      "id": "course.dig-event",
+      "by": "course",
+      "text": "At some Events Wren digs. Each swing breaks one block that touches open space, gives her what the block holds, and makes 1 noise on the act's count. Something in the rock may wake, once it has heard the swings its page shows: then it waits in her next fight, or bites as she climbs out. A loose stone falls on her once the block under it is gone. She may stop after any swing, and climbing out of a hole makes noise too.",
+      "kind": "exact",
+      "examples": [
+        "dig-event"
       ]
     },
     {
@@ -501,7 +539,7 @@
     },
     {
       "n": 10,
-      "text": "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
+      "text": "What the noise had told as a fight is won goes on to wait with the act's boss; a written arrival still comes (rule 180).",
       "rules": [
         "noise.won"
       ],
@@ -660,7 +698,7 @@
     },
     {
       "n": 24,
-      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
+      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap but the Den Mother's.",
       "rules": [
         "course.snaps"
       ],
@@ -702,7 +740,7 @@
     },
     {
       "n": 28,
-      "text": "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the walls standing, and strikes the front foe for what it mends; a wall built while the Fold stands strikes at once for the mend it will make; every Fold standing counts, what each gives adds up, and each rings.",
+      "text": "While Raise the Fold stands, each card laid next to a wall gives it w(w+1)/2 times the Fold's size, and never less than once, at each fire, w the other walls standing, and the wall strikes the front foe for it and for nothing it gains by itself; every Fold standing counts, what each gives adds up, and each rings.",
       "rules": [
         "course.fold-strike"
       ],

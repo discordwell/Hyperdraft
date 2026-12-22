@@ -14,13 +14,13 @@ import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { LINE_GAP, chipHeight } from "../table.tsx";
 import { PHONE_CHIP_U, headFootLeast } from "../phone/fight.tsx";
 import { HEAD_QUIET, PHONE_HEAD_QUIET_CSS, PHONE_QUIET_CSS, QUIET_NAMES } from "../phone/names.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
+import { script } from "./scripted.ts";
 
 /** The kit's four phones and the shell's smallest phone box. */
 const PHONES: readonly Size[] = [{ w: 712, h: 300 }, ...PHONE_SIZES];

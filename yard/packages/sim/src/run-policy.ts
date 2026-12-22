@@ -14,7 +14,7 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { Game, HubActs, Observation, Sym } from "@yard/core";
+import type { Game, Observation, Sym } from "@yard/core";
 import { facesTaken } from "@yard/core";
 import TABLE from "../policy/run-policy.json" with { type: "json" };
 import type { Features, PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
@@ -123,10 +123,19 @@ const UPGRADE_FIRST = 500;
 /** Score of the first act a module lists between fights: above any day's action, a preferred one's 1000 included. */
 const HUB_FIRST = 2000;
 
-/** The leaving rule of the module whose act between fights this is (core HubActs.leave), or null where it has none. */
-export function hubLeave(game: Game, id: string): NonNullable<HubActs["leave"]> | null {
-  const m = [game.rules.mechanics.defining, game.rules.mechanics.risk].find((x) => x !== undefined && x.id === id);
-  return m?.hub?.leave ?? null;
+/**
+ * Whether this act of a module's between fights may be left, and its price for the cheap policy: its module says so of
+ * all it offers (core `HubActs.leave`), or of this one alone (`HubOffer.leave`). Null for one that is to be taken, and
+ * for an action that is no module's.
+ */
+export function hubLeave(game: Game, obs: Observation, legal: Observation["legal"][number]): { readonly worth: number } | null {
+  const a = legal.action;
+  if (a.t !== "mech") return null;
+  const m = [game.rules.mechanics.defining, game.rules.mechanics.risk].find((x) => x !== undefined && x.id === a.id);
+  const all = m?.hub?.leave;
+  if (all !== undefined) return { worth: all.worth?.(game, a.payload) ?? 0 };
+  const hub = "hub" in obs.screen ? obs.screen.hub : undefined;
+  return hub?.find((h) => h.key === legal.key)?.leave ?? null;
 }
 
 /**
@@ -141,13 +150,20 @@ export function stopActs(obs: Observation): Observation["legal"] {
 /** A scored legal action. */
 export type Scored = { readonly legal: Observation["legal"][number]; readonly score: number };
 
-/** The ids of the cards or the relic an action takes, buys or removes (a take with a partner brings two cards), or of the lead it follows, or null. */
-function itemOf(obs: Observation, a: Observation["legal"][number]["action"]): { ids: readonly string[]; card: boolean; removing: boolean } | null {
+/**
+ * The ids of the cards or the relic an action takes, buys or removes (a take with a partner brings two cards), or of the
+ * lead it follows, or null. `gives`: the card of the deck a trade gives up for it.
+ */
+function itemOf(obs: Observation, a: Observation["legal"][number]["action"]): { ids: readonly string[]; card: boolean; removing: boolean; gives?: Observation["run"]["deck"][number] } | null {
   if (a.t === "takeCard") {
     const got = facesTaken(obs, a.card);
     return { ids: got.length === 0 ? [a.card] : got.map((c) => c.card), card: true, removing: false };
   }
   if (a.t === "buyCard") return { ids: [a.card], card: true, removing: false };
+  if (a.t === "tradeCard") {
+    const gives = obs.run.deck.find((d) => d.uid === a.give);
+    return gives === undefined ? null : { ids: [a.card], card: true, removing: false, gives };
+  }
   if (a.t === "follow") return { ids: [a.lead], card: false, removing: false };
   if (a.t === "takeRelic" || a.t === "buyRelic") return { ids: [a.relic], card: false, removing: false };
   if (a.t === "removeCard") {
@@ -164,11 +180,13 @@ export const withKey = (held: string, card: string): string => `with.${held}.${c
  * What the deck adds to the worth of the cards a take brings (2026-12-22; LN467, brief 5.81: a card is worth what it is
  * worth in the deck it joins): for each, the `withKey` weight of every different card held, once each. A card and its
  * partner (core `RewardOffer`) join one after the other, so the second is read with the first held. A table without such
- * weights scores as before.
+ * weights scores as before. `less`: the card a trade gives up, so it is not held; what it was worth beside the rest is
+ * lost with it.
  */
-function deckWorth(w: RunWeights, obs: Observation, cards: readonly string[]): number {
-  const held = new Set<string>(obs.run.deck.map((c) => c.card));
+function deckWorth(w: RunWeights, obs: Observation, cards: readonly string[], less?: Observation["run"]["deck"][number]): number {
+  const held = new Set<string>(obs.run.deck.filter((c) => c !== less).map((c) => c.card));
   let v = 0;
+  if (less !== undefined) for (const h of held) v -= w[withKey(h, less.card)] ?? 0;
   for (const card of cards) {
     for (const h of held) v += w[withKey(h, card)] ?? 0;
     held.add(card);
@@ -200,29 +218,31 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
   // A module's act between fights (core mechanic.ts HubActs, X4b) costs no day, and its module lists only what can be
   // taken, best first: the first listed is taken before anything else, until the module lists none. A module whose
   // offers may be left (HubActs.leave; ask T3-hub-refuse) has an offer taken first only where its `worth` is above 0,
-  // the best worth first; with no worth, none is taken here (the lookahead weighs them by its rollouts).
+  // the best worth first; with no worth, none is taken here (the lookahead weighs them by its rollouts). So has a single
+  // offer that may be left (HubOffer.leave), after what its module lists to be taken.
   // An act that is one of the stop's own choices (`stopActs`) is taken in place of its rest, so it is weighed against it:
   // the module's first as a Study at that stop (policy.ts `STOP_ACT`), the others behind it in order.
   const own = stopActs(obs);
-  const hubFirst = obs.legal.findIndex((l) => l.action.t === "mech" && !own.includes(l));
+  const hubFirst = obs.legal.findIndex((l) => l.action.t === "mech" && !own.includes(l) && hubLeave(game, obs, l) === null);
   return optionFeatures(game, obs, p).map(({ legal, x }) => {
     if (own.includes(legal)) return { legal, score: dot(w, STOP_ACT) - own.indexOf(legal) };
     if (legal.action.t === "mech") {
-      const leave = hubLeave(game, legal.action.id);
+      const leave = hubLeave(game, obs, legal);
       if (leave === null) return { legal, score: legal === obs.legal[hubFirst] ? HUB_FIRST : 0 };
-      const worth = leave.worth?.(game, legal.action.payload) ?? 0;
-      return { legal, score: worth > 0 ? HUB_FIRST + worth : -1000 };
+      if (leave.worth <= 0) return { legal, score: -1000 };
+      return { legal, score: hubFirst === -1 ? HUB_FIRST + leave.worth : HUB_FIRST / 2 };
     }
     const item = itemOf(obs, legal.action);
     const named = (of: ReadonlySet<string>): boolean => item !== null && item.ids.some((id) => of.has(id));
     let score = dot(w, strategic && legal.action.t === "takeCard" ? { ...x, take: item?.ids.length ?? 1 } : x);
     if (item !== null && !item.removing) {
-      if (item.card) score += deckWorth(w, obs, item.ids);
+      if (item.card) score += deckWorth(w, obs, item.ids, item.gives);
       const { archetype, line } = v;
       if (archetype !== null && item.card) score += item.ids.reduce((n, id) => n + archetypeBonus(game, id, archetype, w), 0);
       if (line !== undefined && item.card) score += item.ids.reduce((n, id) => n + lineBonus(game, id, line, obs.run.deck, w), 0);
       if (named(v.omit)) score = -1000;
       if (named(v.prefer)) score = 1000;
+      if (item.gives !== undefined && v.prefer.has(item.gives.card)) score = -1000;
     }
     if (item !== null && item.removing && named(v.prefer)) score = -1000;
     if (v.archetype !== null && item !== null && !item.card && !named(v.omit) && !named(v.prefer) && item.ids.some((id) => relicText(obs, id).toLowerCase().includes(v.archetype!))) score += w["home"] ?? 0;

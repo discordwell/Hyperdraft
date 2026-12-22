@@ -1,9 +1,25 @@
 import { describe, expect, it } from "vitest";
-import type { ActNo, EnemyView, GameState } from "../../../packages/core/src/index.ts";
+import type { ActNo, EnemyView, Game, GameState } from "../../../packages/core/src/index.ts";
 import { cardUid, caseId, createLog, encounterKey, legalAction, newRun, observe, relicId, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
-import { game } from "../content/index.ts";
+import { block, card, draw, energy, grit, habit, hit, kill, next, oil, plays, scale, sweep, turnStart, when } from "../content/cards/kit.ts";
+import { game as built } from "../content/index.ts";
 import type { FoesView } from "../mechanics/foes.ts";
+
+/** Plain cards of the tests' own, so that no change to the pool moves a number here. */
+const PLAIN = [
+  card("flash", "Flash", "common", 0, () => [hit(5)], "Deal $0.", { burns: true }),
+  card("sweep", "Sweep", "common", 2, () => [sweep(13)], "Deal $0."),
+  card("lens", "Lens", "common", 1, () => [hit(scale(energy, 3, 7)), block(6)], ""),
+  card("spark", "Sparks", "common", 1, () => [hit(3, 3)], "Deal $0."),
+  card("diver", "Dive", "common", 1, () => [hit(12), when(kill, oil(1), draw(2))], ""),
+  card("ripples", "Ripple", "common", 1, () => [sweep(6), next(sweep(8))], ""),
+  card("wisp", "Wisp", "common", 0, () => [oil(1)], "", { burns: true }),
+  card("echo", "Echo", "common", 1, () => [hit(scale(plays, 2, 2), 3)], ""),
+  card("tonight", "Moonrise", "common", 0, () => [next(grit(3), draw(2))], "", { burns: true }),
+  habit("chorus", "Chorus", "common", 1, () => [], () => [turnStart([sweep(scale(plays, 6))])], ""),
+];
+const game: Game = { ...built, content: { ...built.content, cards: { ...built.content.cards, ...Object.fromEntries(PLAIN.map((c) => [c.id, c])) } } };
 
 type Setup = { readonly hp?: number; readonly foes?: readonly number[] };
 
@@ -38,6 +54,7 @@ function page(state: GameState) {
   if (s.view !== "encounter") throw new Error(s.view);
   return s;
 }
+const foesOf = (state: GameState): { hp: number }[] => (state.screen as { enc: { enemies: { hp: number }[] } }).enc.enemies;
 const foes = (state: GameState): readonly EnemyView[] => page(state).enemies;
 const hps = (state: GameState): number[] => foes(state).map((e) => e.hp);
 const names = (state: GameState): string[] => foes(state).map((e) => e.name);
@@ -101,6 +118,37 @@ describe("whom a card reaches, and with how much", () => {
     expect(hps(s)[0]! - hps(after)[0]!).toBe(3 + 3 + 5);
     expect(marks(after)).toEqual({});
     expect(marks(end(after))).toEqual({ shut: 2 });
+  });
+});
+
+describe("the number a card shows", () => {
+  const says = (state: GameState, name: string): number => Number(/Deal (\d+)/.exec(page(state).hand.find((c) => c.name === name)!.text)![1]);
+  // What the card in the hand says, and what the foe then loses to it.
+  const both = (state: GameState, key: string, i = 0): number[] => {
+    const uid = Number(key.split(":")[1]);
+    return [says(state, page(state).hand.find((c) => c.uid === uid)!.name), hps(state)[i]! - hps(play(state, key))[i]!];
+  };
+
+  it("is what lands on a foe that is shut, crusted or hidden", () => {
+    const shut = fight("1_slip", ["flash", "flash", "flash", "fold", "fold", ...FILL]);
+    expect(both(shut, "play:1:e1")).toEqual([3, 3]);
+    expect(both(play(shut, "play:1:e1", "play:2:e1"), "play:3:e1")).toEqual([5, 5]);
+    expect(both(fight("2_shore", ["flash", ...FILL]), "play:1:e1")).toEqual([3, 3]);
+    expect(both(fight("2_porch", ["flash", ...FILL]), "play:1:e1")).toEqual([1, 1]);
+    expect(both(fight("3_shore", ["flash", ...FILL]), "play:1:e1")).toEqual([0, 0]);
+  });
+
+  it("tells each hit apart where the shell gives way between them", () => {
+    const s = play(fight("2_shore", ["flash", "flash", "flash", "flash", "spark", ...FILL]), "play:1:e1", "play:2:e1", "play:3:e1", "play:4:e1");
+    expect(page(s).hand.find((c) => c.name === "Sparks")!.text).toBe("Deal 2, 2 and 3 damage.");
+    expect(hps(s)[0]! - hps(play(s, "play:5:e1"))[0]!).toBe(7);
+  });
+
+  it("is 0 while what came back is rising, one foe or three", () => {
+    const choir = play(fight("2_beacon", ["flash", "flash", "sweep", ...FILL], { foes: [5] }), "play:1:e1");
+    expect(names(choir)).toHaveLength(3);
+    expect(both(choir, "play:3")).toEqual([0, 0]);
+    expect(both(choir, "play:2:e2")).toEqual([0, 0]);
   });
 });
 
@@ -227,7 +275,10 @@ describe("what it takes from you", () => {
     const hurt = end(s);
     const latch = shown(foes(s)[1]!);
     expect(hps(hurt)[1]).toBe(60 + latch);
-    expect(hps(end(play(s, "play:1", "play:2", "play:3")))[1]).toBeLessThan(60 + latch);
+    // The Urchin strikes first, so three Cocoons alone would all go to it.
+    const safe = play(s, "play:1", "play:2", "play:3");
+    (safe.screen as { enc: { player: { block: number } } }).enc.player.block = 30;
+    expect(hps(end(safe))[1]).toBeLessThan(60 + latch);
   });
 
   it("the Noon Eater takes Flame with a hit that hurts, and none through Block", () => {
@@ -240,6 +291,17 @@ describe("what it takes from you", () => {
   });
 });
 
+describe("a foe that stands alone in Acts 2 and 3", () => {
+  it("starts with Flame, which its first blow shows and lands with", () => {
+    const alone = fight("2_shore", FILL), pair = fight("2_nave", FILL);
+    expect(foes(alone)[0]!.statuses["grit"]).toBe(4);
+    expect(foes(pair).map((e) => e.statuses["grit"] ?? 0)).toEqual([0, 0]);
+    const before = alone.run.hp, after = end(alone);
+    expect(before - after.run.hp).toBe(shown(foes(alone)[0]!));
+    expect(foes(after)[0]!.statuses["grit"]).toBe(4);
+  });
+});
+
 describe("what comes of felling it", () => {
   it("a twin gets up again unless both fall in one turn", () => {
     const s = fight("1_lamps", ["flash", "flash", ...FILL, ...FILL], { foes: [5, 5] });
@@ -248,6 +310,21 @@ describe("what comes of felling it", () => {
     expect([...names(back)].sort()).toEqual(["Port", "Starboard"]);
     expect(Math.max(...hps(back))).toBe(18);
     expect(play(one, "play:2:e2").screen.screen).not.toBe("encounter");
+  });
+
+  it("the Buoy King gets up once, unless you hold exactly 1 energy as he falls", () => {
+    const s = fight("1_beacon", ["flash", "flash", "lens", "lens", "lens", ...FILL], { foes: [5] });
+    expect(marks(s)).toEqual({ rights: 35 });
+    const up = play(s, "play:1:e1");
+    expect([names(up), hps(up), marks(up)]).toEqual([["The Buoy King"], [35], {}]);
+    // He is there at once: he can be struck, and he strikes as the turn ends.
+    expect(hps(play(up, "play:2:e2"))).toEqual([30]);
+    expect(end(up).run.hp).toBeLessThan(up.run.hp);
+    const one = play(fight("1_beacon", ["lens", "lens", "lens", "flash", ...FILL]), "play:1:e1", "play:2:e1");
+    expect(page(one).energy).toBe(1);
+    expect(marks(one)).toEqual({ rights: 0 });
+    foesOf(one)[0]!.hp = 5;
+    expect(play(one, "play:4:e1").screen.screen).not.toBe("encounter");
   });
 
   it("the Rose Window breaks in two at half, each with what is left, and one great blow leaves nothing", () => {

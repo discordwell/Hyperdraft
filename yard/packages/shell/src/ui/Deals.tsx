@@ -113,15 +113,18 @@ function WallMark(props: { readonly mark: DealMark; readonly open: boolean; read
   );
 }
 
-/** Every deal of the game as a small mark: won with and how often, tried, met, or not yet met. Nothing for a game with none. */
-export function DealWall() {
+/**
+ * Every deal of the game as a small mark: won with and how often, tried, met, or not yet met. Nothing for a game with none.
+ * `shown` false keeps its room and draws nothing in it, for a page that shows it by a press (app/NewRun.tsx).
+ */
+export function DealWall(props: { readonly shown?: boolean } = {}) {
   const deals = useStore().dealsNow();
   const { words } = useDress();
   const phone = useForm() === "phone";
   if (deals === null) return null;
   const size = phone ? 34 : 44;
   return (
-    <div data-region="deal-wall" className="row" style={{ gap: phone ? 5 : 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap", padding: phone ? "2px 8px" : "6px 14px", borderRadius: "var(--radius)", background: "var(--ground)" }}>
+    <div {...(props.shown === false ? { "aria-hidden": true, inert: true } : { "data-region": "deal-wall" })} className="row" style={{ ...(props.shown === false ? { visibility: "hidden" } : {}), gap: phone ? 5 : 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap", padding: phone ? "2px 8px" : "6px 14px", borderRadius: "var(--radius)", background: "var(--ground)", color: "var(--paper)" }}>
       <span className="display" style={{ marginRight: phone ? 2 : 6 }}>
         {words.wall}
       </span>
@@ -146,10 +149,10 @@ export function DealTag(props: { readonly deal: Deal; readonly size: number; rea
   );
 }
 
-/** The run's deal in the run bar: its mark and its name, on a phone the mark alone. */
-export function DealInBar(props: { readonly deal: Deal }) {
+/** The run's deal in the run bar: its mark and its name, on a phone or in a bar with no room for it (`named` false) the mark alone. */
+export function DealInBar(props: { readonly deal: Deal; readonly named?: boolean }) {
   const phone = useForm() === "phone";
-  return <DealTag deal={props.deal} size={phone ? 26 : 24} named={!phone} />;
+  return <DealTag deal={props.deal} size={phone ? 26 : 24} named={!phone && props.named !== false} />;
 }
 
 /** How tall `RunDeal` stands, in design px. */

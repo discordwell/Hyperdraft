@@ -62,4 +62,23 @@ describe("a replay the page holds", () => {
     expect(r.busy()).toBe(false);
     expect(r.view()).toEqual(END);
   });
+
+  // Regression (Last Train's page, 2026-12-22): a card taken led from the reward through the scene of a new act straight
+  // into its first fight. At motion off everything after the scene's cue takes no time, so the last cue's hour had come
+  // where the page waited: the replay was settled with the fight not yet folded in, and logged a view that is not its end.
+  it("is not over where the page waits, though nothing after it takes any time", () => {
+    const log: Log<FxEvent> = [{ e: "count", ms: 200 }, { e: "hp", who: "e1", hp: 14 }, { e: "hp", who: "hero", hp: 9 }];
+    const clock = new ManualClock();
+    let shut = true;
+    const r: Replayer<FxShape> = createReplayer<FxShape>({ clock, engine: fixtureEngine, cues: { ...fixtureCues, beats: (c, at) => (c.t === "event" && c.event.e === "hp" && c.event.who === "e1" ? [{ beat: "cut" }] : fixtureCues.beats(c, at)) }, obs: () => V, motion: () => "reduced", strict: true, held: () => shut && r.view().hp["e1"] === 14 });
+    r.reset(V);
+    r.setSpeed("normal");
+    const end = flat(log).reduce(fold, V);
+    r.play({ shown: log, expected: end, kind: "other", panels: [] });
+    for (let t = 0; t < 5000; t += 16) clock.advance(16);
+    expect([r.busy(), r.view().hp["e1"], r.view().hp["hero"]]).toEqual([true, 14, V.hp["hero"]]);
+    shut = false;
+    for (let t = 0; t < 100; t += 16) clock.advance(16);
+    expect([r.busy(), r.view()]).toEqual([false, end]);
+  });
 });

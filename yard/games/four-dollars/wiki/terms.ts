@@ -776,8 +776,8 @@ export const terms: GameTerms = {
     row({ id: "sours", name: "Goes sour", forms: ["goes? sour", "sours?", "soured", "souring"], short: `A lead that comes back harder after its last day, for ${SOUR_DAYS} more days. It pays gold but no card.`, page: ["Its biggest step asks for 1 more symbol.", "If you leave it again it is gone."] }),
     row({ id: "consequence", name: "If it goes cold", forms: ["consequences?", "if it goes cold"], short: "Some leads, left alone, change a later case. The lead says how.", page: ["You can't follow the lead after that.", "What happened is written in your casebook."] }),
     row({ id: "flag", name: "Casebook", glyph: "casebook", forms: ["casebook", "flags?"], short: "What you have learned and done this run that a later case will remember.", page: ["Closing a case, filling an optional step, a full red track or a lead gone cold can add to it.", "A lead that is changed by something in it shows the change before you choose.", "Your open leads are in it too."] }),
-    row({ id: "kit", short: "The things you carry to the last boss: the book, and up to three more.", page: ["You keep one only in the last act.", "A lead that gives a piece shows it.", "What is in it decides the first steps of the last case.", "If you come with too few, the case makes up the number for you."] }),
-    row({ id: "piece", short: "One thing in the kit: the book, a bell, a candle, a chant or the chalk.", page: ["Each is a step of the last case: a bell asks for boot, a candle for lens, a chant for lips and the chalk for key.", "You hold one of each kind.", "A piece from an elite case always goes in, and takes the place of another if the kit is full."] }),
+    row({ id: "kit", short: "The things you carry to the last boss: the book, and up to three more.", page: ["You keep one only in the last act.", "A lead that gives a piece shows it.", "Each piece helps you with one step of the last case.", "If you come with too few, some last cases make up the number for you."] }),
+    row({ id: "piece", short: "One thing in the kit: the book, a bell, a candle, a chant or the chalk.", page: ["Each goes with a symbol: a bell with boot, a candle with lens, a chant with lips and the chalk with key.", "In the last case it is a step of its own, or it fills 1 circle of a step that asks for its symbol.", "You hold one of each kind.", "A piece from an elite case always goes in, and takes the place of another if the kit is full."] }),
     row({
       id: "favor",
       name: "Owes you one",
@@ -787,7 +787,8 @@ export const terms: GameTerms = {
       page: [
         "Their names lie at the left of the fight. Press one to read what they do. Press it again to put it back.",
         "Asking takes no energy and none of your spend slots, and it doesn't count as a card you played.",
-        "Once you have asked, they don't owe you any more.",
+        "You can spend one on the case instead, as you spend a card. Each is worth 3 of the symbol beside the name.",
+        "Asked or spent, they don't owe you any more.",
         `You can have ${FAVORS} at a time. When another person owes you one, you choose who to let go.`,
       ],
       rules: [],
@@ -869,7 +870,7 @@ export const terms: GameTerms = {
     "t:stop-move": ["dashed slot", "symbol beside an enemy", "coin beside an enemy", "pay an enemy", "bribe"],
     "t:odd-rule": ["special rule", "words over my hand", "line by end turn"],
     "t:flag": ["notes", "what I learned", "consequence"],
-    // An enemy by the short of his name. Strand and Sabo are left out: each is the name of a favor's card too.
+    // An enemy by the short of his name. Strand and Sabo are left out: each is the name of somebody who can owe you one.
     "e:sewer_rat": ["rat", "rats"],
     "e:jungle_buzzard": ["buzzard"],
     "e:yard_bull": ["bull"],
@@ -897,4 +898,6 @@ export const terms: GameTerms = {
     "e:penhallow": ["recorder"],
     "e:amos_crale": ["crale"],
   },
+  // People he knows from the acts before, as no enemy of his.
+  unsaid: ["e:lt_strand", "e:nell_asleep", "e:doc_asleep", "e:rosa_asleep", "e:tuesday_asleep", "e:ida_asleep"],
 };

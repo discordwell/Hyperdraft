@@ -29,6 +29,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { PREFIX, thingId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
+import { plain } from "../../test/helpers/foe-fight.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
@@ -200,7 +201,7 @@ function boxOf(markup: string, selector: string): Rect {
 const covers = (outer: Rect, inner: Rect, slack = 0.5): boolean => inner.x >= outer.x - slack && inner.y >= outer.y - slack && inner.x + inner.w <= outer.x + outer.w + slack && inner.y + inner.h <= outer.y + outer.h + slack;
 
 it("holding a calm shows each moth's own remaining panic, including the one already at zero", () => {
-  const s = fightOf("moths", ["hello", "duck"]);
+  const s = plain(fightOf("moths", ["hello", "duck"]));
   const [first, second] = encOf(s).enemies;
   first!.hp = 4;
   second!.hp = 2;
@@ -294,6 +295,24 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     // A card that takes no thing, held, outlines no thing.
     press(t.draw(), handCard(cardIn(s, "duck")), MOUSE);
     expect(pathTo(t.draw(), ring), "Duck held").toBeNull();
+  });
+
+  // Regression (a first-time player, 2026-12-22): a full copy of the card dragged stayed in the hand.
+  it.each(["desk", "phone"] as const)("leaves its place in the hand empty while it is dragged, on a %s", (form) => {
+    const s = oneThing();
+    const [card, other] = [cardIn(s, "surprise"), cardIn(s, "duck")];
+    const t = table(s, form === "desk" ? boxAt(1728, 934) : boxAt(712, 300, "phone"));
+    const place = (uid: number) => (form === "desk" ? handCard(uid) : `[data-hand-card="${uid}"][data-tab=""]`);
+    const empty = (uid: number) => pathTo(t.draw(), place(uid))!.some((tag) => /[";]opacity:0[";]/.test(tag));
+    expect([empty(card), empty(other)]).toEqual([false, false]);
+    drags.set({ uid: card, from: "hand", x: 700, y: 100, grab: { x: 0, y: 0 }, w: 120, h: 170, over: null });
+    try {
+      expect([empty(card), empty(other)]).toEqual([true, false]);
+      expect(t.draw()).toContain(`data-drag-ghost="${card}"`);
+    } finally {
+      drags.set(null);
+    }
+    expect(empty(card)).toBe(false);
   });
 
   it("dropped anywhere on the stage, away from the thing, is played on it", () => {

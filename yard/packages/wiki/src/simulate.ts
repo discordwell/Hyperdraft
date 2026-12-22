@@ -11,7 +11,7 @@
 // own, so every enemy on the wiki is simulated.
 
 import type { Action, ActionId, ActNo, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef, PatternSwap, PieceKind } from "@yard/core";
-import { KIT_KINDS, bossesOf, caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, mechFoeMove, mechFoePuts, progressSteps, step, stepKey } from "@yard/core";
+import { KIT_KINDS, bossesOf, caseId, cloneState, compareRiskWrites, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, mechFoeMove, mechFoePuts, progressSteps, step, stepKey } from "@yard/core";
 import { encounterState, rand, randomPolicy } from "@yard/sim";
 import type { Claim } from "./behaviour.ts";
 import type { Readings } from "./own.ts";
@@ -186,6 +186,16 @@ function kitFor(game: Game, id: CaseId): PieceKind[] | null {
 
 /** Plays every case (or the ones named) `seeds` times and returns every enemy's and every Scene's tracks. `readings`: the game's own of its foes' sentences (own.ts). */
 export function simulateFights(game: Game, seeds = SEEDS, only?: readonly CaseId[], readings: Readings = {}): Tracks {
+  // Thousands of fights of a pack the gates have read: half of their time went to that comparison (2026-12-22).
+  compareRiskWrites(false);
+  try {
+    return simulated(game, seeds, only, readings);
+  } finally {
+    compareRiskWrites(true);
+  }
+}
+
+function simulated(game: Game, seeds: number, only: readonly CaseId[] | undefined, readings: Readings): Tracks {
   const sim = simGame(game);
   const flagIds = Object.keys(game.content.flags) as FlagId[];
   const deck = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
@@ -242,9 +252,11 @@ export type ClaimResult = {
 /**
  * Checks one claim over every track of its enemy or Scene. `swaps` maps an
  * action to the actions a pattern swap (rule 139) can show in its place, so a
- * swapped action counts as the one it replaced.
+ * swapped action counts as the one it replaced. `setByFight` are the moves the
+ * fight itself sets (a hunter of Pelagic with nothing to eat): a turn that shows
+ * one is passed over, for the pattern gave that turn another.
  */
-export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map(), caseSwaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map()): ClaimResult {
+export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map(), caseSwaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map(), setByFight: readonly ActionId[] = []): ClaimResult {
   const is = (got: ActionId, want: ActionId) => got === want || (swaps.get(want)?.includes(got) ?? false);
   switch (claim.kind) {
     case "opens": {
@@ -253,7 +265,7 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       for (const t of tracks)
         claim.actions.forEach((a, i) => {
           const got = t.actions.get(i);
-          if (got === undefined) return;
+          if (got === undefined || setByFight.includes(got)) return;
           seen++;
           if (!is(got, a)) bad++;
         });
@@ -264,7 +276,7 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       let bad = 0;
       for (const t of tracks)
         for (const [i, got] of t.actions) {
-          if (i < claim.after) continue;
+          if (i < claim.after || setByFight.includes(got)) continue;
           // A move the game's own rule shows stands in the order's place, and the order runs on under it: one the rule
           // chose of the order's (`Track.ruled`), or one that no order holds (2026-12-22, Delve!'s Crawler over block 1).
           if (t.ruled?.has(i) === true || !claim.order.some((want) => is(got, want))) continue;
@@ -278,7 +290,7 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       let hits = 0;
       for (const t of tracks)
         for (const [i, got] of t.actions) {
-          if (i < claim.from || (claim.through !== null && i > claim.through)) continue;
+          if (i < claim.from || (claim.through !== null && i > claim.through) || setByFight.includes(got)) continue;
           seen++;
           if (is(got, claim.action)) hits++;
         }

@@ -8,13 +8,67 @@ import type { Action, EventBlock, Game, GameEvent, GameState, LegalAction, Obser
 import type { KitFight, KitRow } from "./kit-row.ts";
 
 /** The part of a row the run itself says. */
-export type RunPart = Pick<KitRow, "result" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "deck" | "relics">;
+export type RunPart = Pick<KitRow, "result" | "idle" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "deck" | "home" | "relics">;
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
-type Fight = Omit<Mutable<KitFight>, "ends"> & { ends?: NonNullable<KitFight["ends"]>[number][] };
+type Fight = Omit<Mutable<KitFight>, "ends" | "health"> & { ends?: NonNullable<KitFight["ends"]>[number][]; readonly health: Mutable<NonNullable<KitFight["health"]>> };
 type Gift = { readonly place: string; readonly fights: number; readonly act: number; readonly offered: string[]; readonly names: string[]; readonly took: string[] };
 
+type Owned = GameState["run"]["deck"][keyof GameState["run"]["deck"]];
+
+/** The run's own cards: none lent for a fight. */
+const ownedOf = (run: GameState["run"]): Owned[] => Object.values(run.deck).filter((c) => (c.lifetime ?? "run") === "run");
+
 const flatten = (blocks: readonly (GameEvent | EventBlock)[]): GameEvent[] => blocks.flatMap((x) => ("block" in x ? flatten(x.children) : [x]));
+
+/** The turns before a run is cut off that say whether its player could have done more. */
+const LAST = 10;
+
+/** How a fight stands: over, or each foe's health and the symbols and steps done. */
+type Stands = "won" | "lost" | { readonly foes: ReadonlyMap<number, number>; readonly done: number };
+
+function stands(s: GameState): Stands {
+  if (s.screen.screen !== "encounter") return s.run.hp > 0 ? "won" : "lost";
+  const { enemies, progress } = s.screen.enc;
+  return { foes: new Map(enemies.map((e) => [e.uid, e.hp])), done: core.progressSteps(progress).reduce((n, x) => n + x.placed + (x.filled ? 1 : 0), 0) };
+}
+
+/** Whether `now` is further on than `then`: won, a step or symbol more, or one of `then`'s foes hurt or gone. A foe who came between them says nothing. */
+function further(now: Stands, then: Stands): boolean {
+  if (typeof now === "string" || typeof then === "string") return now === "won" && then !== "won";
+  return now.done > then.done || [...then.foes].some(([uid, hp]) => (now.foes.get(uid) ?? 0) < hp);
+}
+
+/** The most answers a play may ask for before it has done what it does. */
+const ANSWERS = 10;
+
+/**
+ * Whether the turn that was ended with `plain` could have done more: a play, answered by the first thing offered where it
+ * asks, that takes the fight further by itself, or another end of the turn that leaves it further than `plain` did. The
+ * foes' own turn is in both of two ends, and in no play: a foe who heals then hides no hit, and one who is hurt by himself is no hit.
+ */
+function couldDoMore(game: Game, state: GameState, plain: Action): boolean {
+  const after = (s: GameState, action: Action): GameState | null => {
+    const r = core.step(game, s, action, { events: false });
+    return r.ok ? r.state : null;
+  };
+  const played = (action: Action): GameState | null => {
+    let s = after(state, action);
+    for (let i = 0; i < ANSWERS && s?.screen.screen === "encounter" && s.screen.enc.pending !== null; i++) {
+      const [answer] = core.legalActions(game, s);
+      s = answer === undefined ? null : after(s, answer.action);
+    }
+    return s;
+  };
+  const [before, waited] = [stands(state), after(state, plain)];
+  if (waited === null) return false;
+  const ended = stands(waited);
+  return core.legalActions(game, state).some(({ action }) => {
+    const ends = action.t === "endTurn";
+    const s = ends ? after(state, action) : played(action);
+    return s !== null && further(stands(s), ends ? ended : before);
+  });
+}
 
 export class RunRecord {
   private readonly game: Game;
@@ -28,6 +82,8 @@ export class RunRecord {
   private readonly rests: { readonly place: string; readonly rest: KitRow["rests"][number] }[] = [];
   private readonly forks: KitRow["forks"][number][] = [];
   private readonly gifts: Gift[] = [];
+  /** The last turns of the fight under way, each as its player ended it. */
+  private ends: { readonly state: GameState; readonly action: Action }[] = [];
 
   constructor(game: Game, start: GameState) {
     this.game = game;
@@ -38,10 +94,14 @@ export class RunRecord {
   /** One step: the screen it was taken on, the action, the state after, and the events `step` returned. */
   step(before: GameState, obs: Observation, action: Action, after: GameState, events: readonly EventBlock[]): void {
     if (obs.screen.view !== "encounter") this.between(before, obs, action);
+    this.ends = obs.screen.view !== "encounter" ? [] : action.t === "endTurn" ? [...this.ends, { state: before, action }].slice(-LAST) : this.ends;
     this.ended(before, action, after);
     let hp = before.run.hp;
     for (const e of flatten(events)) {
-      if (e.e === "hp" && e.unit.unit === "player") hp = e.after;
+      if (e.e === "hp" && e.unit.unit === "player") {
+        hp = e.after;
+        if (this.fighting) this.fights.at(-1)!.health[e.delta > 0 ? "healed" : e.cause === "damage" ? "hits" : "pastBlock"] += Math.abs(e.delta);
+      }
       // One step can end a fight and begin the next, so fights are read off the events and never off the screen.
       else if (e.e === "encounterStarted") this.open(e.case, hp, after.screen.screen === "encounter" && after.screen.enc.caseId === e.case ? after : before);
       else if (e.e === "turnStarted" && this.fighting) this.fights.at(-1)!.turns = e.turn;
@@ -56,10 +116,14 @@ export class RunRecord {
     if (this.fighting && last !== undefined) last.hpOut = run.hp;
     const result = screen.screen === "over" ? screen.result : "capped";
     const died = result === "lost" && last !== undefined && !last.won && last.hpOut === 0 ? last : null;
-    const deck = Object.values(run.deck).filter((c) => (c.lifetime ?? "run") === "run");
-    const start = this.game.content.tuning.starterTier ?? 0;
+    const named = (c: Owned): string => this.named(c);
+    // Cards a module keeps out of every fight are owned and not played: a build from before has no such thing.
+    const out = (core as { readonly mechSitsOut?: typeof core.mechSitsOut }).mechSitsOut?.(this.game, run) ?? new Set();
+    const owned = ownedOf(run);
+    const home = owned.filter((c) => out.has(c.uid));
     return {
       result,
+      ...(result === "capped" && this.fighting ? { idle: this.ends.some((e) => couldDoMore(this.game, e.state, e.action)) } : {}),
       act: run.act,
       day: run.day,
       end: died === null ? null : { case: died.case, name: died.name, tier: died.tier, hpIn: died.hpIn, maxHp: died.maxHp },
@@ -68,7 +132,8 @@ export class RunRecord {
       rests: this.rests.map((r) => r.rest),
       forks: this.forks,
       gifts: this.gifts.map(({ act, offered, took, names }) => ({ act, offered, took, names })),
-      deck: deck.map((c) => `${c.card}${tierOf(c) > start ? "+" : ""}`),
+      deck: owned.filter((c) => !out.has(c.uid)).map(named),
+      ...(home.length === 0 ? {} : { home: home.map(named) }),
       relics: [...run.relics],
     };
   }
@@ -86,7 +151,14 @@ export class RunRecord {
   private open(id: string, hp: number, at: GameState): void {
     const def = this.game.content.cases[id as keyof Game["content"]["cases"]];
     this.fighting = true;
-    this.fights.push({ act: at.run.act, day: at.run.day, case: id, name: def?.name ?? id, tier: def?.tier ?? "normal", hpIn: hp, hpOut: hp, maxHp: at.run.maxHp, turns: 1, won: false });
+    const held = { gold: at.run.gold, relics: [...at.run.relics], deck: ownedOf(at.run).map((c) => this.named(c)) };
+    const health = { hits: 0, pastBlock: 0, healed: 0 };
+    this.fights.push({ act: at.run.act, day: at.run.day, case: id, name: def?.name ?? id, tier: def?.tier ?? "normal", hpIn: hp, hpOut: hp, maxHp: at.run.maxHp, turns: 1, won: false, held, health });
+  }
+
+  /** A card as a row names it: its id, "+" after a bettered one. */
+  private named(c: Owned): string {
+    return `${c.card}${tierOf(c) > (this.game.content.tuning.starterTier ?? 0) ? "+" : ""}`;
   }
 
   private close(won: boolean, hp: number): void {
@@ -112,7 +184,7 @@ export class RunRecord {
 
     if (screen.view === "fence") {
       const onSale = [...screen.cards, ...(screen.secondShelf ?? [])].filter((c) => !c.sold).map((c) => c.card.card as string);
-      if (action.t === "buyCard") {
+      if (action.t === "buyCard" || action.t === "tradeCard") {
         this.cards.push({ act, from: "shop", offered: onSale, took: action.card });
         this.shop = null;
       } else if (action.t === "leaveFence") {
@@ -164,7 +236,10 @@ export class RunRecord {
       const open = ({ action: a }: (typeof acts)[number]): boolean => hubOf(a.id)?.leave !== undefined || hubOf(a.id)?.trap?.(game, a.payload) === true;
       // A choice the game waits on: nothing but the module's acts can be done, and there is more than one.
       const waits = acts.length > 1 && acts.length === obs.legal.length;
-      if (waits || acts.some(open)) listed.push(...acts.filter((l) => !wayOut(l.key)).map((l) => ({ id: `${l.action.id}:${l.action.payload}`, name: shown.get(l.key)?.name ?? l.action.payload })));
+      // An act that alone may be left (`HubOffer.leave`) is listed without its module's others, which are only to be taken.
+      const alone = (l: (typeof acts)[number]): boolean => shown.get(l.key)?.leave !== undefined;
+      const all = waits || acts.some((l) => open(l) && !alone(l));
+      listed.push(...acts.filter((l) => (all ? !wayOut(l.key) : alone(l))).map((l) => ({ id: `${l.action.id}:${l.action.payload}`, name: shown.get(l.key)?.name ?? l.action.payload })));
     }
     if (listed.length === 0) return;
     let g = this.gifts.at(-1);

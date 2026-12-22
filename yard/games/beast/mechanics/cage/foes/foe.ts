@@ -83,6 +83,8 @@ export type Foe = {
   readonly falls?: (x: FoeCtx, how: Fall) => void;
   /** What its company adds to its own push now, loose or in the cage (rules.ts `pushOf`). What it gathers is `me.gathered`. */
   readonly pushes?: (x: FoeFold) => number;
+  /** Whom it makes push half as hard while it is in the cage, by uid, given each push in there as it stands without that half, in the order they ran in. A push is halved once at most, whatever halves it. */
+  readonly halves?: (x: FoeSelf & { readonly caged: readonly { readonly uid: number; readonly push: number }[] }) => number | null;
   /** Whether it leans on the bars from outside while something is in the cage: its push is then in the cage's. Asked while it is loose. */
   readonly outside?: (x: FoeSelf) => boolean;
 
@@ -92,7 +94,7 @@ export type Foe = {
   /** Cards have come to his hand after the deal: he drew, or a thing gave some back. */
   readonly drew?: (x: FoeCtx) => void;
   /** Why this card of his hand cannot be played now, in words after "cannot play:"; null where it can. */
-  readonly shuts?: (x: FoeCtx, card: CardInfo) => string | null;
+  readonly shuts?: (x: FoeSelf, card: Pick<CardInfo, "aimed">) => string | null;
   /** Where a card aimed at a thing lands, by uid: on others, on more, or on none; null where it is meant to. Read once a card, as it is aimed. */
   readonly reaches?: (x: FoeCtx, card: CardInfo, at: ThingView) => readonly number[] | null;
   /**
@@ -109,8 +111,10 @@ export type Foe = {
    * passed it on already. It is the same Fright where it lands, and aims at nobody.
    */
   readonly passes?: (x: FoeCtx, past: number, to: readonly ThingView[]) => number | null | undefined;
-  /** The cage's own points. Who goes along with what runs in does it at `ran`, with `x.kit.goIn`. */
+  /** The cage's own points. */
   readonly at?: FoePoints;
+  /** Whether it runs in right behind `th`, which has just run in, whatever its own Fright. Asked while it is loose and nothing keeps it waiting, once every thing's rule has met that run-in (`at.ran`). */
+  readonly follows?: (x: FoeCtx, th: ThingView) => boolean;
   /** A card of his is done, its run-in with it: once for the whole card. */
   readonly done?: (x: FoeCtx, card: CardDone) => void;
   /** Whether a card of his, by uid, comes back to his hand and not to where its face sends it. Asked as its play finishes, after `done`; past a full hand it is discarded. */
@@ -143,6 +147,8 @@ export type Foe = {
    * the wiki's check holds the sentence in play against a reading of its own (wiki/readings.ts).
    */
   readonly puts?: { readonly move: string; readonly when: (x: FoeCtx) => boolean };
+  /** Its hits break his bars first, a bar for each point, as a hit of one that has just burst out does (rules.ts `breakBars`). */
+  readonly breaks?: true;
   /** Its attack as it lands now, on its sign and as it lands. */
   readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number };
   /** Before its move; true when this is in its move's place. */

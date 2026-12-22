@@ -8,7 +8,8 @@ import { effectiveCase, enemyMaxHp, symbolsWay, healAfterCase, healBetweenActs, 
 import { hasFlag, setFlag } from "../../src/run/flags.ts";
 import { caseSteps } from "../../src/query.ts";
 import { withTuning } from "../../src/rules.ts";
-import { NEW_PROFILE, initialRun, newRun, profileAfterRun } from "../../src/run/new-run.ts";
+import type { Profile } from "../../src/run/new-run.ts";
+import { NEW_PROFILE, initialRun, newRun, profileAfterRun, withOpenStarted } from "../../src/run/new-run.ts";
 import { resetFakes, rolls, script, started } from "./fakes.ts";
 import { C, F, mkAct, mkCase, mkLead, sim, sym, world } from "./world.ts";
 
@@ -54,6 +55,9 @@ describe("Hard (rules 131-137)", () => {
     expect([healAfterCase(game, regular), healAfterCase(game, hard)]).toEqual([5, 3]);
     // 39 missing: 75% is 29.25, 50% is 19.5.
     expect([healBetweenActs(game, regular), healBetweenActs(game, hard)]).toEqual([29, 19]);
+    // An act that states its own share gives that back as it begins.
+    const into = { ...game.content.acts[1]!, healsIn: { regular: 5000, hard: 0 } };
+    expect([healBetweenActs(game, regular, into), healBetweenActs(game, hard, into)]).toEqual([19, 0]);
   });
 
   it("rule 135: on Hard the starting deck holds Hangover", () => {
@@ -182,9 +186,17 @@ describe("a new run (rules 98, 128, 130, 150)", () => {
       expect(rolls).toEqual([]);
     });
 
-    it("with a profile that has seen them all, the next in turn by runs played", () => {
-      const all = [C("cold"), C("cold_b"), C("cold_c")];
-      expect([3, 4, 5, 6].map((runsPlayed) => open({ profile: { runsPlayed, coldOpensSeen: all } }))).toEqual(["cold", "cold_b", "cold_c", "cold"]);
+    // Runs given up count as started and never as played, so the turn is not taken from the runs played (2026-12-22).
+    it("with a profile that has seen them all, the one started longest ago, so none twice running, though every run is given up", () => {
+      let profile: Profile = NEW_PROFILE;
+      const opened = Array.from({ length: 7 }, () => {
+        const c = open({ profile });
+        profile = withOpenStarted(profile, C(c));
+        return c;
+      });
+      expect(opened).toEqual(["cold", "cold_b", "cold_c", "cold", "cold_b", "cold_c", "cold"]);
+      expect(profile.runsPlayed).toBe(0);
+      expect(open({ profile: { runsPlayed: 3, coldOpensSeen: [C("cold_c"), C("cold"), C("cold_b")] } })).toBe("cold_c");
     });
 
     it("with no profile, as in a simulation, a roll on the seed's coldOpen stream", () => {

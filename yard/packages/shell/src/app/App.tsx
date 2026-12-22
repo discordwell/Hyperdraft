@@ -20,7 +20,7 @@ import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } fro
 import { EXPLANATION } from "../ui/explain.ts";
 import { drags } from "../ui/drag.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
-import { Settling, pressSettled, watchSettling } from "../ui/settle.ts";
+import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settle.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
@@ -65,9 +65,9 @@ tips.setWiki((page) => wiki.open(page));
  * form that fits the window inside the device's insets (layout/screens.ts `boxOf`; a game that names none, the desk's),
  * as wide as the window for a game that asks (`GameClient.fillsWindow`).
  */
-function useBox(forms: readonly Form[], fills: boolean): BoxResult {
+function useBox(forms: readonly Form[], fills: boolean, bleeds: boolean): BoxResult {
   const v = useViewport();
-  return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets, fills), [v.w, v.h, v.insets, forms, fills]);
+  return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets, fills, bleeds), [v.w, v.h, v.insets, forms, fills, bleeds]);
 }
 
 /**
@@ -77,7 +77,7 @@ function useBox(forms: readonly Form[], fills: boolean): BoxResult {
 export function withBleed(box: DesignBox, window: number): DesignBox {
   const left = Math.max(0, box.offset.x / box.scale);
   const right = Math.max(0, (window - box.offset.x) / box.scale - box.size.w);
-  return left === 0 && right === 0 ? box : { ...box, bleed: { left, right } };
+  return left === 0 && right === 0 ? box : { ...box, bleed: { ...box.bleed, left, right } };
 }
 
 /** Why no box fits now (layout/screens.ts `BoxResult`). */
@@ -208,7 +208,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         labels={snap.shell.settings.labels}
         scale={props.box.scale}
         form={props.box.form ?? "desk"}
-        {...(props.box.bleed === undefined ? {} : { bleed: props.box.bleed })}
+        {...(props.box.bleed === undefined || store.game.stage.bleeds !== true ? {} : { bleed: props.box.bleed })}
         frozen={store.clock.frozen()}
         holding={() => store.holding}
         onApi={(api) => {
@@ -238,7 +238,7 @@ function DrawerLayer(props: { readonly box: DesignBox; readonly name: string }) 
 
 /** Writes what the page is on <body> (page.ts ATTR), for the frames runner, the facts walker and the screen checks. */
 function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: PageKind, over: string | null): void {
-  const pending = snap.obs === null ? null : store.game.facts.pending(snap.obs);
+  const pending = snap.obs === null ? null : (store.checks?.facts.pending(snap.obs) ?? null);
   useEffect(() => {
     const b = document.body;
     const set = (name: string, v: string | null) => (v === null ? b.removeAttribute(name) : b.setAttribute(name, v));
@@ -349,7 +349,7 @@ export function App() {
   const snap = useSnap();
   const { Stage, load } = useParts();
   const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
-  const fit = useBox(store.game.forms ?? DESK_ONLY, store.game.fillsWindow === true);
+  const fit = useBox(store.game.forms ?? DESK_ONLY, store.game.fillsWindow === true, store.game.bleeds === true);
   if (fit.ok) lastBox.set(store, fit.box);
   const { box: fits, ask } = framing(fit, lastBox.get(store) ?? null, fingerCanTouch());
   const bleeds = store.game.stage.bleeds === true;
@@ -373,7 +373,7 @@ export function App() {
   const replayTap = useRef<{ readonly thing: string; readonly step: string | null } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   // When each control came into the open, for a game that has them settle before they take a press (ui/settle.ts).
-  const settleMs = store.game.settleMs;
+  const settles = store.game.settleMs, settleMs = typeof settles === "object" ? settles[f?.form ?? "desk"] : settles;
   const settling = useMemo(() => (settleMs === undefined ? null : new Settling(settleMs)), [settleMs]);
   useEffect(() => (settling === null || box.current === null ? undefined : watchSettling(box.current, settling)), [settling, f === null]);
   // The page's focus comes back with it: made inert under the ask, the page loses its focus (the browser takes it from
@@ -608,7 +608,9 @@ export function App() {
       }}
       onPointerCancelCapture={() => (replayPress.current = null)}
       onClickCapture={(e) => {
-        if (!swallowClick.current) return;
+        // A key's click (detail 0) comes from the control the focus is on, so nothing has come up under it.
+        const early = settling !== null && e.detail !== 0 && !clickSettled(settling, e.target, e.timeStamp);
+        if (!swallowClick.current && !early) return;
         swallowClick.current = false;
         e.preventDefault();
         e.stopPropagation();

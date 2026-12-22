@@ -20,6 +20,7 @@ import { terms } from "../../../games/four-dollars/wiki/terms.ts";
 import type { WikiGame } from "./build.ts";
 import type { WikiOwn } from "./own.ts";
 import { noirOwn } from "./noir/own.ts";
+import type { ComesBack } from "./pack.ts";
 import { entriesOf, glossaryOf } from "./pack.ts";
 import { BASELINE_PATH } from "./checks.ts";
 import { BIBLE_PATH, NO_EXAMPLE_PATH, RULES_JSON_PATH } from "./rules.ts";
@@ -64,6 +65,8 @@ export type Source = {
   readonly lastAct?: "left out";
   /** The first act it holds back, where that is earlier than the last (ask.ts `foldsFrom`). */
   readonly foldsFrom?: number;
+  /** The foes that come back as others when they fall (pack.ts `PackWikiData.comesBack`). */
+  readonly comesBack?: ComesBack;
 };
 
 const busted = new Set<string>([...PEOPLE, ...SPEAKERS, ...Object.keys(BUST_OF)]);
@@ -133,6 +136,10 @@ export const noirArt: GameArt = {
         return "flee";
       case "cuff":
         return "cuff";
+      case "energy":
+        return "energy";
+      case "tag":
+        return "tag";
       case "junk":
         return "junk";
       case "card":

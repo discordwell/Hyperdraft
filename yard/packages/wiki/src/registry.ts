@@ -75,6 +75,12 @@ export type GameTerms = {
    * id (`t:cornered`, `u:cage.hand`). The ask finds the page by them, in any case; no text marks one and no page shows one.
    */
   readonly asks?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * The foes held back until their act (by page, `e:rosa_asleep`) whom no answer names before it: people the player knows
+   * as no foe, so that where they wait is what the scene does. Regression (2026-12-22): "who is Rosa Quill?" was told that
+   * she waits in Act 3.
+   */
+  readonly unsaid?: readonly string[];
   /** What the game says of itself that is no term, thing or rule (a stop of its map, how a run ends), each a page `u:<id>`. */
   readonly pages?: readonly OwnPage[];
 };
@@ -197,10 +203,20 @@ export const OTHER_WORDS = "Other words for it: ";
 export type AskRule = { readonly id: string; readonly title: string; readonly text: string };
 
 /** A page the file holds back until the run has reached its act: a foe first met there (pack.ts `PackWikiData.foldsFrom`). */
-export type LaterPage = AskPage & { readonly act: number };
+export type LaterPage = AskPage & { readonly act: number; /** No answer names it before its act (`GameTerms.unsaid`). */ readonly unsaid?: true };
 
-/** `later`: the pages held back, which a reader that knows nothing of them passes over; absent for a game with none. */
-export type AskFile = { readonly v: 1; readonly game: string; readonly title: string; readonly build: string; readonly pages: readonly AskPage[]; readonly later?: readonly LaterPage[] };
+/**
+ * A page the file holds back until each foe of `met` (a page id, `e:<foe>`) has stood in front of the player: the foe one
+ * comes back as when it falls, and the page of the one that does with the ways to them (pack.ts `PackWikiData.comesBack`).
+ * It takes the place of a page of its id.
+ */
+export type MetPage = AskPage & { readonly met: readonly string[] };
+
+/**
+ * `later` and `met`: the pages held back, which a reader that knows nothing of them passes over; absent for a game with none.
+ * `relic`: what the game calls a page of kind "trophy", one of them and many ("relic", "relics"), which the site's ask says.
+ */
+export type AskFile = { readonly v: 1; readonly game: string; readonly title: string; readonly relic?: readonly [one: string, many: string]; readonly build: string; readonly pages: readonly AskPage[]; readonly later?: readonly LaterPage[]; readonly met?: readonly MetPage[] };
 
 /** The file's pages for a run that has come as far as `act`, and those still held back. */
 export function pagesAt(file: AskFile, act: number): { readonly pages: readonly AskPage[]; readonly held: readonly LaterPage[] } {
