@@ -15,6 +15,8 @@ export type Plan = {
   readonly on: readonly FigureId[];
   /** Whom each of its blows lands on, in the order they land. */
   readonly blows: readonly FigureId[];
+  /** A foe answers her last blow: it strikes back at her, or goes round to the back of the ring. She goes on once that is seen. */
+  readonly answered?: true;
   /** The ore it digs off the face, 0 for a card that digs none now, and the ore's metal. */
   readonly digs: number;
   readonly metal: string | null;
@@ -31,6 +33,7 @@ export type Plan = {
 export type ActBeat = Extract<Beat, { readonly beat: "pose" }> & { readonly plan: Plan };
 export const planOf = (b: Beat): Plan | null => (b.beat === "pose" && "plan" in b ? (b as ActBeat).plan : null);
 
-/** The scene with the middle of each block of the course, across the stage in its own pixels. */
-export type CourseScene = StageScene & { readonly spots: readonly number[] };
+/** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */
+export type CourseScene = StageScene & { readonly spots: readonly number[]; readonly row: number };
 export const spotsOf = (s: StageScene): readonly number[] => (s as Partial<CourseScene>).spots ?? [];
+export const rowOf = (s: StageScene): number => (s as Partial<CourseScene>).row ?? s.rect.h;
