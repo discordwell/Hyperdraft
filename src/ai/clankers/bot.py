@@ -18,7 +18,7 @@ from typing import Any, Callable, Optional
 
 from src.ai.clankers.port import SEATS, deal_hidden, parse, position
 from src.ai.clankers.judge import SCALE, WON, Judge, learned
-from src.ai.clankers.win import Danger, in_sight, ways_out, winning
+from src.ai.clankers.win import Danger, in_sight, left, ways_out, winning
 from src.ai.core.port import Action, Decision, GamePort
 from src.engine import clankers_core as C
 
@@ -42,6 +42,7 @@ class Level:
     able: bool = False  # the quick player who plays them on: the abler one
     foe: bool = False  # its opening hand goes by the other side's deck as well
     sure: int = 0  # moves tried in looking for a win this turn, and for the other side's next turn after each plan
+    near: float = 999.0  # it does not look for a win while more than this would be left of the workshop, by a quick count
 
 
 QUICKEST = Level(beam=1, depth=6, ends=1, attacks=1, after=1, reply=False)
@@ -306,7 +307,7 @@ class Bot:
 
     def _sure(self, s: C.State) -> list[str]:
         """A win this turn that nothing hidden and no block can stop, up to its first attack."""
-        if not self.level.sure:
+        if not self.level.sure or self.level.near < 999 and left(s, self.me) > self.level.near:
             return []
         self._until = self._in(0.2)
         line = winning(in_sight(s, self.me), self.me, self.level.sure, self._late)
