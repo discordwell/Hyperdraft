@@ -18,6 +18,9 @@ WEIGHTS = Path(__file__).with_name("weights.json")
 
 
 # ---------------------------------------------------------------- the cards, worked out once
+BY_NUMBER: dict[int, Card] = {card.n: card for card in CARDS.values()}
+
+
 def _line(card: Card) -> list[Card]:
     """The card and everything it can still become."""
     found = [card]
@@ -75,12 +78,12 @@ class Facts:
         size = max(c.n for c in CARDS.values()) + 1
         for k in range(PRIZES + 1):
             self.add(f"prizes:{k}")
-        self.play, self.play2, self.fuel, self.ready, self.near, self.held, self.held2 = ([0] * size for _ in range(7))
+        self.play, self.again, self.fuel, self.ready, self.near, self.held, self.held2 = ([0] * size for _ in range(7))
         self.tool, self.front = [0] * size, [0] * size
         for card in CARDS.values():
             if card.kind == POKEMON:
                 self.play[card.n] = self.add(f"play:{card.name}")
-                self.play2[card.n] = self.add(f"play2:{card.name}")
+                self.again[card.n] = self.add(f"again:{card.name}")
                 self.front[card.n] = self.add(f"front:{card.name}")
                 self.fuel[card.n] = self.add(f"fuel:{card.name}")
                 self.ready[card.n] = self.add(f"ready:{card.name}")
@@ -146,92 +149,124 @@ def _through(g: Game, me: int, m: Mon, card: Card, target: Mon, amount: int) -> 
     return amount
 
 
+class Known:
+    """What is true of one Pokémon whatever stands around it: kept on it (``Mon.memo``) until it changes."""
+
+    __slots__ = ("card", "have", "facts", "top", "worth", "worth_to", "key")
+
+    def __init__(self, g: Game, m: Mon):
+        cards = g.cards
+        card = self.card = cards[m.cards[-1]]
+        n = card.n
+        have = self.have = "".join([cards[e].type for e in m.energy])
+        top = self.top = g.max_hp(m)
+        facts = self.facts = [(FACTS.play[n], 1.0)]
+        want = LORE.main[n]
+        useful = 0
+        if want:
+            short = lack(have, want)
+            useful = len(want) - short
+            if useful > 0:
+                facts.append((FACTS.fuel[n], float(useful)))
+            if short == 0:
+                facts.append((FACTS.ready[n], 1.0))
+            elif short == 1:
+                facts.append((FACTS.near[n], 1.0))
+        if len(have) > useful:
+            facts.append((F["fuel_deep"], float(len(have) - useful)))
+        if m.damage:
+            facts.append((F["hurt2" if card.prizes == 2 else "hurt1"], min(1.0, m.damage / top)))
+        if m.tool:
+            facts.append((FACTS.tool[cards[m.tool].n], 1.0))
+        self.worth, self.worth_to, self.key = 0.0, None, None
+
+
+def known(g: Game, m: Mon) -> Known:
+    k = m.memo
+    if k is None:
+        k = m.memo = Known(g, m)
+    return k
+
+
 def features(g: Game, me: int) -> list[tuple[int, float]]:
+    """Everything, as (number, amount) pairs."""
     out: list[tuple[int, float]] = []
+    around(g, me, out)
+    for i, sign in ((me, 1.0), (1 - me, -1.0)):
+        for m in g.seats[i].mons():
+            out += [(k, v * sign) for k, v in known(g, m).facts]
+    return out
+
+
+def around(g: Game, me: int, out: list[tuple[int, float]]) -> None:
+    """The facts that depend on more than one Pokémon."""
     moving = g.mover
     for i in (me, 1 - me):
         _side(g, i, 1.0 if i == me else -1.0, i == moving, out)
     out.append((F["to_move"], 1.0 if moving == me else -1.0))
-    return out
+
+
+_PRIZES = [F[f"prizes:{k}"] for k in range(PRIZES + 1)]
+_BENCH = [F[f"bench{k}"] for k in range(3)]
+_CANDY = CARDS["Rare Candy"].n
+_PSYCHIC = CARDS["Psychic Energy"].n
+_BATTERY = {CARDS[name].n for name in ("Ralts", "Kirlia", "Gardevoir ex")}
 
 
 def _side(g: Game, i: int, sign: float, moving: bool, out: list[tuple[int, float]]) -> None:
     s, foe = g.seats[i], g.seats[1 - i]
     cards = g.cards
     add = out.append
-    add((F[f"prizes:{len(s.prizes)}"], sign))
-    target = foe.active
-    left = g.left(target) if target is not None else 0
+    add((_PRIZES[len(s.prizes)], sign))
+    target, active = foe.active, s.active
     names: set[str] = set()
-    mons = s.mons()
-    active = s.active
-    # whether a benched one could step up next turn
+    battery = False
+    best = waters = 0
     leave = g.retreat_cost(active) if active is not None else 0
     can_leave = active is None or (len(active.energy) >= leave and not active.status)
-    best = 0
-    waters = 0
     spare = 0 if s.attached and moving else 1
-    for m in mons:
-        card = cards[m.cards[-1]]
-        n = card.n
-        add((FACTS.play2[n] if card.name in names else FACTS.play[n], sign))
-        names.add(card.name)
-        have = "".join([cards[e].type for e in m.energy])
-        if m is active:
-            add((FACTS.front[n], sign))
-        if have:
-            waters += have.count("W")
-        want = LORE.main[n]
-        if want:
-            short = lack(have, want)
-            useful = len(want) - short
-            if useful > 0:
-                add((FACTS.fuel[n], sign * useful))
-            extra = len(have) - useful
-            if extra > 0:
-                add((F["fuel_deep"], sign * extra))
-            if short == 0:
-                add((FACTS.ready[n], sign))
-            elif short == 1:
-                add((FACTS.near[n], sign))
-        elif have:
-            add((F["fuel_deep"], sign * len(have)))
-        if m.damage:
-            top = g.max_hp(m)
-            add((F["hurt2" if card.prizes == 2 else "hurt1"], sign * min(1.0, m.damage / top)))
-        if m.tool:
-            add((FACTS.tool[cards[m.tool].n], sign))
-        if target is not None and (m is active or can_leave) and not (m.marks and g.mark(m, "rest") and (
-                m is active)):
-            d = damage_now(g, i, m, target, have, spare)
+    for m in s.mons():
+        k = known(g, m)
+        card = k.card
+        if card.name in names:
+            add((FACTS.again[card.n], sign))
+        else:
+            names.add(card.name)
+            battery = battery or card.n in _BATTERY
+        if "W" in k.have:
+            waters += k.have.count("W")
+        if target is not None and (can_leave or m is active) and not (m is active and m.marks and g.mark(m, "rest")):
+            d = damage_now(g, i, m, target, k.have, spare)
             if d > best:
                 best = d
     if active is not None:
+        k = known(g, active)
+        add((FACTS.front[k.card.n], sign))
         for status in active.status:
             add((F[status], sign))
         if active.marks:
             add((F["resting"], sign))
-        if len(active.energy) < leave and LORE.main[cards[active.cards[-1]].n] == "":
+        if len(k.have) < leave and not LORE.main[k.card.n]:
             add((F["stuck"], sign))
-    if target is not None and best > 0 and left > 0:
+    if best > 0 and target is not None:
+        k = known(g, target)
+        left, prizes = k.top - target.damage, k.card.prizes
         when = "now" if moving else "next"
         if best >= left:
-            prizes = cards[target.cards[-1]].prizes
             add((F["ko_" + when], sign * min(prizes, len(s.prizes))))
             if prizes >= len(s.prizes) or not foe.bench:
                 add((F["win_" + when], sign))
         else:
-            add((F["bite_" + when], sign * best / left * cards[target.cards[-1]].prizes))
+            add((F["bite_" + when], sign * best / left * prizes))
     n = len(s.bench)
     if n < 3:
-        add((F[f"bench{n}"], sign))
-    hand = s.hand
-    size = len(hand)
+        add((_BENCH[n], sign))
+    size = len(s.hand)
     add((F["hand"], sign * min(size, 9)))
     if size < 3:
         add((F["hand_low"], sign * (3 - size)))
     once: set[int] = set()
-    for c in hand:
+    for c in s.hand:
         card = cards[c]
         n = card.n
         if n in once:
@@ -239,22 +274,26 @@ def _side(g: Game, i: int, sign: float, moving: bool, out: list[tuple[int, float
         else:
             once.add(n)
             add((FACTS.held[n], sign))
-            if card.stage == 1 and card.evolves_from in names:
-                add((F["grow1"], sign))
-            elif card.stage == 2:
-                if card.evolves_from in names:
-                    add((F["grow2"], sign))
-                elif card.root in names and any(cards[x].name == "Rare Candy" for x in hand):
-                    add((F["candy"], sign))
-    if "Gardevoir ex" in names or "Kirlia" in names or "Ralts" in names:
-        psychic = sum(1 for c in s.discard if cards[c].name == "Psychic Energy")
+    for n in once:
+        card = BY_NUMBER[n]
+        if card.stage == 1 and card.evolves_from in names:
+            add((F["grow1"], sign))
+        elif card.stage == 2:
+            if card.evolves_from in names:
+                add((F["grow2"], sign))
+            elif _CANDY in once and card.root in names:
+                add((F["candy"], sign))
+    if battery:
+        psychic = 0
+        for c in s.discard:
+            if cards[c].n == _PSYCHIC:
+                psychic += 1
         if psychic:
             add((F["discard_psychic"], sign * min(psychic, 6)))
     if waters:
         add((F["water_in_play"], sign * min(waters, 7)))
-    d = len(s.deck)
-    if d < 6:
-        add((F["deck_low"], sign * (6 - d)))
+    if len(s.deck) < 6:
+        add((F["deck_low"], sign * (6 - len(s.deck))))
     if g.stadium is not None and g.stadium[1] == i:
         add((F["stadium"], sign))
 
@@ -296,7 +335,7 @@ def first_weights() -> dict[str, float]:
     w |= {f"play:{name}": v for name, v in better.items()}
     for card in CARDS.values():
         if card.kind == POKEMON:
-            w[f"play2:{card.name}"] = w[f"play:{card.name}"] * 0.6
+            w[f"again:{card.name}"] = w[f"play:{card.name}"] * -0.4
     return w
 
 
@@ -309,8 +348,17 @@ class Value:
         self.w = [given.get(name, 0.0) for name in FACTS.names]
 
     def __call__(self, g: Game, me: int) -> float:
+        """The sum over ``features``; a Pokémon's own part is worked out once for as long as it does not change."""
         w = self.w
+        out: list[tuple[int, float]] = []
+        around(g, me, out)
         total = 0.0
-        for k, v in features(g, me):
+        for k, v in out:
             total += w[k] * v
+        for i, sign in ((me, 1.0), (1 - me, -1.0)):
+            for m in g.seats[i].mons():
+                k = known(g, m)
+                if k.worth_to is not self:
+                    k.worth, k.worth_to = sum([w[f] * v for f, v in k.facts]), self
+                total += sign * k.worth
         return total

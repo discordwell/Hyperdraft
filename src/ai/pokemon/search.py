@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from src.ai.pokemon.port import PORT, Move
-from src.ai.pokemon.value import LORE, lack
+from src.ai.pokemon.value import LORE, known, lack
 from src.engine import pokemon_core as C
 from src.engine.pokemon_core import Game, Mon
 
@@ -48,10 +48,14 @@ class Look:
 
 
 # ---------------------------------------------------------------- positions that are the same
-def mon_key(g: Game, m: Mon) -> tuple:
-    cards, turn = g.cards, g.turn
-    return (cards[m.cards[-1]].n, sum([_Z[cards[e].n] for e in m.energy]), cards[m.tool].n if m.tool else 0, m.damage,
-            m.status, m.came == turn, m.grew == turn, m.used == turn, len(m.cards), m.marks)
+def mon_key(g: Game, m: Mon) -> int:
+    k = known(g, m)
+    if k.key is None:
+        cards = g.cards
+        k.key = hash((k.card.n, sum([_Z[cards[e].n] for e in m.energy]), cards[m.tool].n if m.tool else 0, m.damage,
+                      m.status, m.came if m.came == g.turn else 0, m.grew if m.grew == g.turn else 0,
+                      m.used if m.used == g.turn else 0, len(m.cards), m.marks))
+    return k.key
 
 
 def key(g: Game) -> tuple:
@@ -59,7 +63,7 @@ def key(g: Game) -> tuple:
     parts = []
     for s in g.seats:
         parts.append((mon_key(g, s.active) if s.active is not None else None,
-                      sum([hash(mon_key(g, m)) for m in s.bench]), sum([_Z[cards[c].n] for c in s.hand]), len(s.hand),
+                      sum([mon_key(g, m) for m in s.bench]), sum([_Z[cards[c].n] for c in s.hand]), len(s.hand),
                       sum([_Z[cards[c].n] for c in s.discard]), len(s.prizes), s.attached, s.supporter, s.stadium,
                       s.stadium_used, s.retreated, s.once, s.boost))
     a = g.asked

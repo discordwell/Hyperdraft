@@ -9,6 +9,9 @@ How it runs. A move is made by one of the ``do_…`` functions. What follows it 
 (``g.ask``) or the game is over. An answer goes to the ask's ``then`` and the tasks go on. So a card that asks in the
 middle of its effect is two functions, and a game can be copied, dealt again or saved between them.
 
+Copies share their Pokémon until one of them changes: whatever changes a ``Mon`` first asks ``g.touch(m)`` for the
+game's own one, and goes on with that.
+
 A Pokémon keeps the id of the Basic it began as, through every evolution. Damage is in HP (30), not in counters.
 Seats are 0 and 1. A move is a tuple of strings: ``moves(g)`` lists them, ``make(g, move)`` takes one. ``g.beats`` is
 what the last one did, in order; ``g.shown`` says which seats it showed a hidden card or a coin (a bit for each).
@@ -79,7 +82,8 @@ class Card:
 class Mon:
     """A Pokémon in play: its cards from the Basic up, what is attached, and what has been done to it."""
 
-    __slots__ = ("id", "cards", "energy", "tool", "damage", "status", "came", "grew", "used", "marks", "para")
+    __slots__ = ("id", "cards", "energy", "tool", "damage", "status", "came", "grew", "used", "marks", "para",
+                 "own", "memo")
 
     def __init__(self, cid: str, turn: int):
         self.id = cid
@@ -93,12 +97,15 @@ class Mon:
         self.used = 0  # the turn its Ability was last used
         self.marks: tuple[tuple[str, Any, int], ...] = ()  # (what, detail, the last turn it holds)
         self.para = 0  # the turn it was Paralyzed
+        self.own: Any = None  # the game that may change it (``Game.own``)
+        self.memo: Any = None  # what a bot has worked out about it as it stands; gone once it is touched
 
     def copied(self) -> "Mon":
         m = Mon.__new__(Mon)
         m.id, m.cards, m.energy, m.tool, m.damage = self.id, self.cards[:], self.energy[:], self.tool, self.damage
         m.status, m.came, m.grew, m.used, m.marks, m.para = \
             self.status, self.came, self.grew, self.used, self.marks, self.para
+        m.own = m.memo = None
         return m
 
 
@@ -123,8 +130,7 @@ class Seat:
     def copied(self) -> "Seat":
         s = Seat.__new__(Seat)
         s.deck, s.hand, s.prizes, s.discard = self.deck[:], self.hand[:], self.prizes[:], self.discard[:]
-        s.active = self.active.copied() if self.active is not None else None
-        s.bench = [m.copied() for m in self.bench]
+        s.active, s.bench = self.active, self.bench[:]
         s.attached, s.supporter, s.stadium, s.stadium_used, s.retreated = \
             self.attached, self.supporter, self.stadium, self.stadium_used, self.retreated
         s.once, s.fell, s.boost, s.seen, s.looked = self.once, self.fell, self.boost, self.seen, self.looked
@@ -161,7 +167,7 @@ class Ask:
 
 class Game:
     __slots__ = ("cards", "seats", "stadium", "turn", "mover", "first", "phase", "rng", "todo", "asked", "winner",
-                 "cause", "over", "beats", "quiet", "shown", "bounty", "struck", "again", "_core_world_seat")
+                 "cause", "over", "beats", "quiet", "shown", "bounty", "struck", "again", "own", "_core_world_seat")
 
     def __init__(self, cards: dict[str, Card], decks: tuple[list[str], list[str]], seed: int):
         self.cards = cards
@@ -183,6 +189,7 @@ class Game:
         self.bounty = 0  # more Prize cards for a Knock Out by this attack's damage
         self.struck: tuple[str, ...] = ()  # the Pokémon this attack has damaged
         self.again = False  # the first of two attacks is done, the second may be made
+        self.own: Any = object()
         self._core_world_seat: Any = None
 
     def copied(self) -> "Game":
@@ -195,7 +202,29 @@ class Game:
         g.beats, g.quiet, g.shown = [], self.quiet, 0
         g.bounty, g.struck, g.again = self.bounty, self.struck, self.again
         g._core_world_seat = self._core_world_seat
+        g.own, self.own = object(), object()  # neither owns the Pokémon both now hold
         return g
+
+    def touch(self, m: Mon) -> Mon:
+        """The Pokémon as this game's own, to be changed."""
+        if m.own is self.own:
+            m.memo = None
+            return m
+        for s in self.seats:
+            if s.active is not None and s.active.id == m.id:
+                if s.active.own is not self.own:
+                    s.active = s.active.copied()
+                    s.active.own = self.own
+                s.active.memo = None
+                return s.active
+            for i, b in enumerate(s.bench):
+                if b.id == m.id:
+                    if b.own is not self.own:
+                        b = s.bench[i] = b.copied()
+                        b.own = self.own
+                    b.memo = None
+                    return b
+        raise KeyError(m.id)
 
     # ------------------------------------------------------------ chance
     def rand(self, n: int) -> int:
@@ -366,6 +395,7 @@ class Game:
             return 0
         done = self.dealt(me, source, to, amount)
         if done > 0:
+            to = self.touch(to)
             to.damage += done
             self.struck += (to.id,)
         self.beat("damage", on=to.id, n=done, left=self.left(to), by=source.id,
@@ -375,12 +405,14 @@ class Game:
     def hurt(self, m: Mon, amount: int, why: str = "counters") -> None:
         """Damage counters put on it, or damage it does to itself: nothing is added or taken off."""
         if amount > 0:
+            m = self.touch(m)
             m.damage += amount
             self.beat(why, on=m.id, n=amount, left=self.left(m))
 
     def heal(self, m: Mon, amount: int) -> None:
         n = min(amount, m.damage)
         if n > 0:
+            m = self.touch(m)
             m.damage -= n
             self.beat("heal", on=m.id, n=n, left=self.left(m))
 
@@ -389,12 +421,14 @@ class Game:
             self.beat("shrug", on=m.id, status=status)
             return
         keep = tuple(s for s in m.status if s != status and not (status in LOCKS and s in LOCKS))
+        m = self.touch(m)
         m.status = tuple(sorted((*keep, status)))
         if status == "paralyzed":
             m.para = self.turn
         self.beat("status", on=m.id, status=status)
 
     def put_mark(self, m: Mon, what: str, last: int, detail: Any = None) -> None:
+        m = self.touch(m)
         m.marks = tuple(x for x in m.marks if x[2] >= self.turn and x[0] != what) + ((what, detail, last),)
 
     # ------------------------------------------------------------ moving cards
@@ -456,18 +490,19 @@ class Game:
     def bench(self, me: int, cid: str, pile: list[str]) -> Mon:
         pile.remove(cid)
         m = Mon(cid, self.turn)
+        m.own = self.own
         self.seats[me].bench.append(m)
         self.beat("bench", seat=me, on=cid, cards=[cid])
         return m
 
     def attach(self, me: int, cid: str, pile: list[str], m: Mon) -> None:
         pile.remove(cid)
-        m.energy.append(cid)
+        self.touch(m).energy.append(cid)
         self.beat("attach", seat=me, on=m.id, cards=[cid])
 
     def shed(self, m: Mon, eid: str) -> None:
         """An attached Energy goes to its owner's discard pile."""
-        m.energy.remove(eid)
+        self.touch(m).energy.remove(eid)
         self.seats[self.owner(m.id)].discard.append(eid)
         self.beat("shed", on=m.id, cards=[eid])
 
@@ -475,6 +510,7 @@ class Game:
         """``cid`` goes on top of ``m``; from the hand, its entry Ability follows."""
         pile = self.seats[me].hand if hand else self.seats[me].deck
         pile.remove(cid)
+        m = self.touch(m)
         m.cards.append(cid)
         m.grew, m.used, m.status, m.marks = self.turn, 0, (), ()
         self.beat("evolve", seat=me, on=m.id, cards=[cid])
@@ -492,6 +528,7 @@ class Game:
         if old is None:
             del s.bench[i]
         else:
+            old = self.touch(old)
             old.status, old.marks = (), ()
             s.bench[i] = old
         s.active = new
@@ -701,7 +738,7 @@ def end_turn(g: Game) -> None:
         if m.tool and g.cards[m.tool].name.startswith("Technical Machine"):
             s.discard.append(m.tool)
             g.beat("tool_off", on=m.id, cards=[m.tool])
-            m.tool = None
+            g.touch(m).tool = None
     g.seats[g.mover].boost = 0
     g.phase = "checkup"
     g.next((checkup, ()), (knockouts, ()), (next_turn, ()))
@@ -713,19 +750,21 @@ def checkup(g: Game) -> None:
         m = g.seats[i].active
         if m is None or not m.status:
             continue
-        if "poisoned" in m.status:
+        status = m.status
+        if "poisoned" in status:
             g.hurt(m, 10, "poison")
-        if "burned" in m.status:
+        if "burned" in status:
             g.hurt(m, 20, "burn")
             if g.flip("burned"):
                 _recover(g, m, "burned")
-        if "asleep" in m.status and g.flip("asleep"):
+        if "asleep" in status and g.flip("asleep"):
             _recover(g, m, "asleep")
-        if "paralyzed" in m.status and i == g.mover and m.para < g.turn:
+        if "paralyzed" in status and i == g.mover and m.para < g.turn:
             _recover(g, m, "paralyzed")
 
 
 def _recover(g: Game, m: Mon, status: str) -> None:
+    m = g.touch(m)
     m.status = tuple(s for s in m.status if s != status)
     g.beat("well", on=m.id, status=status)
 
@@ -895,7 +934,7 @@ def do_play(g: Game, me: int, cid: str, target: Optional[str]) -> None:
     s.hand.remove(cid)
     g.beat("play", seat=me, cards=[cid], on=target)
     if card.kind == TOOL:
-        g.mon(target).tool = cid
+        g.touch(g.mon(target)).tool = cid
         return
     if card.kind == STADIUM:
         s.stadium = True
@@ -903,7 +942,7 @@ def do_play(g: Game, me: int, cid: str, target: Optional[str]) -> None:
         g.stadium = (cid, me)
         if card.name == "Festival Grounds":
             for m in (m for seat in g.seats for m in seat.mons() if m.energy):
-                m.status = ()
+                g.touch(m).status = ()
         g.next((knockouts, ()))
         return
     if card.kind == SUPPORTER:
@@ -922,7 +961,7 @@ def clear_stadium(g: Game) -> None:
 
 
 def do_ability(g: Game, me: int, mid: str, target: Optional[str]) -> None:
-    m = g.mon(mid)
+    m = g.touch(g.mon(mid))
     a = g.ability(m)
     m.used = g.turn
     if a.shared:

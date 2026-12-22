@@ -30,6 +30,7 @@ def position(mine, theirs, hand=(), discard=(), deck=("Fire Energy",) * 10, turn
             given = mon if isinstance(mon, tuple) else (mon,)
             name, energy, damage, tool = (*given, *("", "", 0, None)[len(given):])
             m = C.Mon(new(name), 1)
+            m.own = g.own
             m.energy = [new(letters[c]) for c in energy]
             m.damage, m.tool = damage, new(tool) if tool else None
             if i == 0:

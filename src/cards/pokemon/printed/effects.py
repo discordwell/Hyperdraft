@@ -212,6 +212,7 @@ def _hail(g: Game, me: int, pick: Optional[str], thrown: int, floor: int) -> Non
     if pick is not None:
         at = next(i for i, m in enumerate(mons) if pick in m.energy)
         g.shed(mons[at], pick)
+        mons = g.seats[me].mons()
         thrown, floor = thrown + 1, at
     waters = [next((e for e in m.energy if g.cards[e].type == "W"), None) for m in mons]
     options = tuple(e for e in waters if e is not None)
@@ -308,7 +309,7 @@ def _motivated(g: Game, me: int, got: tuple, target: str) -> None:
 def cure_self(g: Game, me: int) -> None:
     m = g.seats[me].active
     if m.status:
-        m.status = ()
+        g.touch(m).status = ()
         g.beat("well", on=m.id)
 
 
@@ -444,7 +445,7 @@ def quick_search(g: Game, me: int, mid: str, target: None) -> None:
 def cursed_blast(damage: int) -> Callable:
     def use(g: Game, me: int, mid: str, target: str) -> None:
         g.hurt(g.mon(target), damage)
-        m = g.mon(mid)
+        m = g.touch(g.mon(mid))
         m.damage = max(m.damage, g.max_hp(m))
     return use
 
@@ -834,8 +835,8 @@ def _switch_to(g: Game, me: int, pick: str) -> None:
 
 
 def _switched(g: Game, me: int, pick: str, energy: str, where: str) -> None:
-    g.mon(where).energy.remove(energy)
-    g.mon(pick).energy.append(energy)
+    g.touch(g.mon(where)).energy.remove(energy)
+    g.touch(g.mon(pick)).energy.append(energy)
     g.beat("move", seat=me, on=pick, off=where, cards=[energy])
 
 
