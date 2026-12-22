@@ -768,6 +768,8 @@ export type BlockView = {
   readonly face: boolean;
   /** 2026-12-22 (Sand the Blocks): the tiers the card laid there this turn gains, on a sanded block. */
   readonly sand?: number;
+  /** 2026-12-22: a stone a foe left on it (course/foes/stones.ts). It may still be laid on. */
+  readonly stone?: true;
 };
 
 /** The course's view (index.ts `observe`): what the module shows of its state, and what the text game prints. */
@@ -900,7 +902,7 @@ const firedLine = (n: number, grows: number): string | null => (grows > 0 && n >
 /** A block as the course line shows it: frozen is the one word for rime on the screen (T5 r4 looker-first-timer F4). */
 function blockLine(b: BlockView): string {
   const face = b.face ? " (the face)" : "";
-  if (b.stands === null) return `${b.at + 1} ${b.rime ? "frozen" : "free"}${b.sand === undefined ? "" : `, sanded (a card laid here gains ${tiers(b.sand)})`}${face}`;
+  if (b.stands === null) return `${b.at + 1} ${b.rime ? "frozen" : b.stone === true ? "a stone (a card that digs breaks it and fires, any other is spent on it)" : "free"}${b.sand === undefined ? "" : `, sanded (a card laid here gains ${tiers(b.sand)})`}${face}`;
   const s = b.stands;
   const what = s.wall ? (s.flat ? `${s.name}, flat` : `${s.name}, health ${s.health}`) : s.name;
   const fired =

@@ -23,7 +23,7 @@ import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, saltedNow, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
-import { FOE_RULES, askOf, foesCount, foesEnter, saysOf } from "./foes/index.ts";
+import { FOE_RULES, askOf, foesCount, foesEnter, foesReady, saysOf, stopped } from "./foes/index.ts";
 import { cardName, coursePort, emitAbout, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
@@ -279,7 +279,7 @@ function afterHit(es: EncSim, s: Json): void {
   // felled so does no more: core's attack stops at the hit under way.
   const by = due.walls[0]?.by;
   if (by === undefined) return;
-  for (const back of hitBacks(c, dataFn(es.game), courseTuning(es.game), due.walls.map((w) => w.at))) coursePort(es).hit(back.card, by, back.amount);
+  for (const back of hitBacks(c, dataFn(es.game), courseTuning(es.game), due.walls.map((w) => w.at))) if (!stopped(es, c, back)) coursePort(es).hit(back.card, by, back.amount);
 }
 
 /** The cards a Counting Stones counts to before one fires more, for the view: its number is how many it has counted. */
@@ -465,6 +465,7 @@ function observe(es: EncSim, s: Json): Json {
     rime: b === null && free[i] !== true,
     face: face === i,
     ...(c.sand?.[String(i)] === undefined ? {} : { sand: c.sand[String(i)]! }),
+    ...(c.stones?.[i] === undefined ? {} : { stone: true as const }),
   }));
   const view: CourseView = {
     place: c.place,
@@ -737,6 +738,7 @@ export const course: Mechanic = {
       // Keepsake point `turnStart` (Splitting Wedges): the keepsake acts on the fight as Wren's turn starts.
       atPoint("turnStart", { es, c, n: 0 });
       countFallen(es, c);
+      foesReady(es, c);
     },
     turnEnd: (es, s, end) => {
       const c = st(s);

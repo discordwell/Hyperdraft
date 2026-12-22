@@ -551,6 +551,8 @@ export type CourseState = {
   freeRaise?: true;
   /** 2026-12-22: what each foe that asks a question of its own holds, by its uid (course/foes). Absent: no such foe. */
   foes?: { [uid: string]: FoeState };
+  /** 2026-12-22: the blocks a foe left a stone on, each with that foe's uid; it outlasts the foe (course/foes/stones.ts). Absent: none. */
+  stones?: { [block: string]: number };
   /** A3 r1 S15: tiers a card keeps for the rest of the fight, by its uid (Hone, Set Aside). Absent: none. Written by families `edges` and `row`. */
   kept?: { [uid: string]: number };
   /** 2026-12-22: tiers a card gains each time it fires for the rest of the fight, by its uid (Hone). Absent: none. Written by family `edges`. */
@@ -645,6 +647,8 @@ export type FoesInWork = {
   readonly line: (who: "front" | "farthest", from: number, to: number) => readonly FoeRef[];
   readonly before: (at: AtBlock) => void;
   readonly fired: (at: AtBlock) => void;
+  /** A card laid on a stone, or on several, has broken them; `spent`, it digs none and does not fire. */
+  readonly broke: (stones: readonly { readonly block: number; readonly foe: FoeRef }[], card: number, spent: boolean) => void;
   readonly lets: (foe: FoeRef, hit: FoeHit) => number;
   readonly landed: (foe: FoeRef, hit: FoeHit, dealt: Dealt) => void;
   /** A card took Guard off a foe with no hit (Break Guard). */

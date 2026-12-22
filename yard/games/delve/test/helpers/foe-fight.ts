@@ -10,7 +10,7 @@ import { game as pack } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { foesTurn, preview } from "../../mechanics/course/forecast.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
-import { kindId } from "../../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import type { CourseState, FoeSign } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { courseIn, edit, flat, raise, read, work } from "./course-fixture.ts";
@@ -61,8 +61,7 @@ export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly har
       p.unseen = cards.slice(k);
       let at = 0;
       cells.forEach((x, i) => {
-        const data = x === null ? null : game.content.cards[kindId(kindOf(x.thing))]!;
-        const width = data === null ? 1 : ((data as { readonly mech?: { readonly course?: { readonly width?: number } } }).mech?.course?.width ?? 1);
+        const width = x === null ? 1 : KINDS[kindOf(x.thing)].width;
         if (x !== null && x.stands) raise(es, c, uids[i]!, at, typeof x.thing === "object" && x.thing.health !== undefined ? { health: x.thing.health } : {});
         else if (x !== null) pairs.push(`${uids[i]!}@${at}`);
         at += width;
