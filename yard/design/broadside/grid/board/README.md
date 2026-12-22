@@ -87,6 +87,7 @@ steeply it looks down (0.9 without it). While she swings nothing is previewed (`
 | `cards` | the ids that can be offered. After each fight but the last, three of them lie there, and None beside them |
 | `parts` | `[{ id, moves }]`. Before the last fight three lie there, and one has to be taken. One of the three is always a part with `moves: true`, a new way to move |
 | `mends` | how many lights come back between two fights (0 without it), or `{ regular, hard }` |
+| `gives` | optional, `{ copies, instead }`: a card is taken so many times, and as many of `instead` leave the deck. What was taken is handed to `start` as `taken`; `words.offer` is the line over the cards |
 | `words.seat` | not in VOYAGE but in the words: `(id, has) => svg`, her from above with the place of that part lit, for a toy where a part sits somewhere. The page shows it beside the three parts while one is pointed at or chosen |
 | `deck` | the ids of the starting deck, if it is not the first of `DECKS` |
 

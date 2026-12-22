@@ -12,7 +12,7 @@ export const sail = (rules, seed, hard = 'hard') => ({ seed, hard, leg: 0, deck:
 export const legs = (rules) => rules.VOYAGE.fights.length
 /** Which fight stands on this leg: each leg names one or more line-ups. */
 export const where = (rules, v) => { const at = [rules.VOYAGE.fights[v.leg]].flat(); return at[Math.floor(dice(v.seed, v.leg, 0)() * at.length)] }
-export const fight = (rules, v) => rules.start(v.seed * 3 + v.leg, where(rules, v), v.hard, { deck: v.deck, parts: v.parts, lights: v.lights })
+export const fight = (rules, v) => rules.start(v.seed * 3 + v.leg, where(rules, v), v.hard, { deck: v.deck, parts: v.parts, lights: v.lights, taken: v.taken ?? [] })
 /** The fight on this leg is won: what is left of her lights and what comes back, and what lies there to choose from. After the last fight there is nothing to choose. */
 export function beaten(rules, v, state) {
   const { hull, hullMax } = rules.see(state).me, last = v.leg === legs(rules) - 1, { mends = 0 } = rules.VOYAGE, lights = last ? hull : Math.min(hullMax, hull + (mends[v.hard] ?? mends)), die = dice(v.seed, v.leg, 1)
@@ -20,35 +20,40 @@ export function beaten(rules, v, state) {
   const moves = rules.VOYAGE.parts.filter((p) => p.moves), rest = rules.VOYAGE.parts.filter((p) => !p.moves)
   // the parts lie there before the last fight, and one of the three is always a new way to move (the owner, 2026-12-22: "Eventually you can gain more mobility options but you start ponderous")
   const parts = v.leg === legs(rules) - 2 ? draw([...draw(moves, 1, die), ...draw(rest, 2, die)], 3, die).map((p) => p.id) : null
-  return { ...v, lights, back: lights - hull, of: hullMax, offer: { cards: Array.isArray(rules.VOYAGE.cards[0]) ? draw(rules.VOYAGE.cards.map((plan) => draw(plan, 1, die)[0]), 3, die) : draw(rules.VOYAGE.cards, 3, die), parts } }
+  return { ...v, lights, back: lights - hull, of: hullMax, offer: { cards: Array.isArray(rules.VOYAGE.cards[0]) ? draw(rules.VOYAGE.cards.map((plan) => draw(plan, 1, die)[0]), 3, die) : draw(rules.VOYAGE.cards, 3, die), parts, ...(rules.VOYAGE.gives ? { gives: rules.VOYAGE.gives } : {}) } }
 }
-/** Taken, and on to the next fight. card: null for none. */
-export const take = (v, card, part) => ({ ...v, leg: v.leg + 1, offer: null, deck: card ? [...v.deck, card] : v.deck, parts: part ? [...v.parts, part] : v.parts })
+/** The deck with a card that was taken: once, or as VOYAGE.gives says: { copies, instead: the card of which as many leave }. */
+function add(deck, card, { copies = 1, instead = null } = {}) {
+  const out = [...deck]; if (card) for (let i = 0; i < copies; i++) { const k = out.indexOf(instead); if (k >= 0) out.splice(k, 1); out.push(card) }
+  return out
+}
+/** Taken, and on to the next fight. card: null for none. `taken` is what is new in the deck: a toy may put it in the first hand. */
+export const take = (v, card, part) => ({ ...v, leg: v.leg + 1, offer: null, deck: add(v.deck, card, v.offer?.gives), taken: card ? Array(v.offer?.gives?.copies ?? 1).fill(card) : [], parts: part ? [...v.parts, part] : v.parts })
 
 // ------------------------------------------------ the pages
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 export function pages(rules, words) {
   const cards = words.cards ?? {}, parts = words.parts ?? {}, lights = words.hull ?? 'hull', all = legs(rules)
-  const face = (id) => { const w = cards[id] ?? { name: id, text: '' }; return `<div class="card${w.text.length > 66 ? ' long' : ''}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${esc(w.goes ?? '')}</footer></div>` }
+  const face = (id, n = 1) => { const w = cards[id] ?? { name: id, text: '' }; return `<div class="card${w.text.length > 66 ? ' long' : ''}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${n > 1 ? `<b>${n}×</b>` : w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${esc(w.goes ?? '')}</footer></div>` }
   /** words.seat(id or null, the parts she has): a small drawing of her, with the place of that part and its guns lit. It stands in the fourth place, beside the three parts. */
   const seat = (id, v) => (words.seat ? words.seat(id, v.parts) : '')
   const part = (id) => `<div class="card part"><header>${esc(parts[id]?.name ?? id)}</header><p>${esc(parts[id]?.text)}</p><footer>On her deck</footer></div>`
   const pick = (what, id, html, on) => `<button class="pick${on ? ' on' : ''}" data-pick="${what}:${id}">${html}</button>`
-  /** The deck as it is. What a new card would do in it is for the player to see. */
-  function deck(v) {
-    const n = new Map(); for (const c of v.deck) n.set(c, (n.get(c) ?? 0) + 1)
-    return `<h3>Your deck, ${v.deck.length} cards</h3><ul class="deck">${[...n].map(([id, k]) => `<li style="--tone:${cards[id]?.tone ?? '#7f8ea8'}"><b>${k}</b><span>${esc(cards[id]?.name ?? id)}</span><i>${esc(cards[id]?.text)}</i></li>`).join('')}${v.parts.map((id) => `<li class="part"><b></b><span>${esc(parts[id]?.name ?? id)}</span><i>${esc(parts[id]?.text)}</i></li>`).join('')}</ul>`
+  /** The deck as it is, or as it will be with what is chosen: then what comes and what leaves stands beside it. What a new card would do in it is for the player to see. */
+  function deck(v, was = v.deck) {
+    const count = (list) => { const n = new Map(); for (const c of list) n.set(c, (n.get(c) ?? 0) + 1); return n }, n = count(v.deck), old = count(was), by = (id, k) => { const d = k - (old.get(id) ?? 0); return d ? `<em class="${d > 0 ? 'comes' : 'leaves'}">${d > 0 ? `${d} new` : `${-d} leave`}</em>` : '' }
+    return `<h3>Your deck, ${v.deck.length} cards</h3><ul class="deck">${[...n].map(([id, k]) => `<li style="--tone:${cards[id]?.tone ?? '#7f8ea8'}"><b>${k}</b><span>${esc(cards[id]?.name ?? id)}</span><i>${by(id, k)}${esc(cards[id]?.text)}</i></li>`).join('')}${v.parts.map((id) => `<li class="part"><b></b><span>${esc(parts[id]?.name ?? id)}</span><i>${esc(parts[id]?.text)}</i></li>`).join('')}</ul>`
   }
   /** What the card and the part are for: the fight that comes next, by its name and what it asks. */
   const next = (v) => { const l = rules.LINEUPS.find((q) => q.id === where(rules, { ...v, leg: v.leg + 1 })); return `<p>Next: <b>${esc(l.name)}</b>. ${esc((v.hard === 'hard' && l.hard || l).about)}</p>` }
   return {
     /** chosen: { card: undefined | null for none | id, part }, step: 'card' or 'part'. */
     choice(v, chosen, step) {
-      const what = step === 'card' ? 'card' : 'part', list = v.offer[`${what}s`], c = chosen[what], ready = c !== undefined
-      const go = !ready ? (step === 'card' ? 'Take a card or none' : 'Take a part') : `${c ? `Take ${(step === 'card' ? cards : parts)[c]?.name ?? c}` : 'Take none'}${step === 'card' && v.offer.parts ? '' : `, on to fight ${v.leg + 2}`}`
-      return `<h2>Fight ${v.leg + 1} of ${all} is won</h2><p>${v.back ? `${v.back} ${v.back === 1 ? words.hullOne ?? lights : lights} come${v.back === 1 ? 's' : ''} back: ` : ''}${v.lights} of ${v.of} ${esc(lights)}.</p>${next(v)}<h3>${step === 'card' ? 'One card for your deck, or none' : 'One part for the ship'}</h3>`
-        + `<div class="row picks" style="--n:4">${list.map((id) => pick(what, id, step === 'card' ? face(id) : part(id) + seat(id, v), c === id)).join('')}${step === 'part' && words.seat ? `<div class="card none seats">${seat(null, v)}</div>` : ''}${step === 'card' ? pick('card', '', '<div class="card none"><header>None</header><p>The deck stays as it is.</p></div>', c === null) : ''}</div>`
-        + `${deck(chosen.card && step === 'part' ? { ...v, deck: [...v.deck, chosen.card] } : v)}<div class="row last"><button data-do="took" class="go"${ready ? '' : ' disabled'}>${esc(go)}</button>${step === 'part' ? '<button data-do="cards">Back to the cards</button>' : ''}<button data-do="menu">Menu</button></div>`
+      const gives = v.offer.gives, then = chosen.card ? { ...v, deck: add(v.deck, chosen.card, gives) } : v, what = step === 'card' ? 'card' : 'part', list = v.offer[`${what}s`], c = chosen[what], ready = c !== undefined
+      const go = !ready ? (step === 'card' ? 'Take a card or none' : 'Take a part') : `${c ? (step === 'card' && gives && words.swap?.(cards[c]?.name ?? c)) || `Take ${(step === 'card' ? cards : parts)[c]?.name ?? c}` : 'Take none'}${step === 'card' && v.offer.parts ? '' : `, on to fight ${v.leg + 2}`}`
+      return `<h2>Fight ${v.leg + 1} of ${all} is won</h2><p>${v.back ? `${v.back} ${v.back === 1 ? words.hullOne ?? lights : lights} come${v.back === 1 ? 's' : ''} back: ` : ''}${v.lights} of ${v.of} ${esc(lights)}.</p>${next(v)}<h3>${step === 'card' ? esc(words.offer ?? 'One card for your deck, or none') : 'One part for the ship'}</h3>`
+        + `<div class="row picks" style="--n:4">${list.map((id) => pick(what, id, step === 'card' ? face(id, gives?.copies) : part(id) + seat(id, v), c === id)).join('')}${step === 'part' && words.seat ? `<div class="card none seats">${seat(null, v)}</div>` : ''}${step === 'card' ? pick('card', '', '<div class="card none"><header>None</header><p>The deck stays as it is.</p></div>', c === null) : ''}</div>`
+        + `${deck(gives || step === 'part' ? then : v, gives && step === 'card' ? v.deck : undefined)}<div class="row last"><button data-do="took" class="go"${ready ? '' : ' disabled'}>${esc(go)}</button>${step === 'part' ? '<button data-do="cards">Back to the cards</button>' : ''}<button data-do="menu">Menu</button></div>`
     },
     /** why: the line that says what stopped her. */
     end(v, won, why = '') {
