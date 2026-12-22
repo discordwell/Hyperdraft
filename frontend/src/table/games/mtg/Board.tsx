@@ -18,7 +18,7 @@ import { Face } from './Face';
 import { Needle } from './Needle';
 import { Called, Chosen, Figure, Plate, tagOf, type Fall } from './Figure';
 import { Back, Blade, Blossom, DoesSign, Standard } from './Signs';
-import { Grain, Ground, Ribs, Tree, u } from './Cloth';
+import { Bare, Grain, Ground, Ribs, Tree, u } from './Cloth';
 import type { Dye } from './cloth/dye';
 import { crownOf } from './cloth/plants';
 import { dyesOf, manaOf, sizeOf } from './cut';
@@ -344,7 +344,7 @@ function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] 
             style={{ zIndex: 20 - i, transform: `translate(${u(first + i * step - 80)}, ${u(spot.y - 109)}) scale(${k.toFixed(3)}) rotate(${[-1.5, 1.2, 2.6, 3.5][Math.min(3, i)]}deg)` }}>
             <Face id={it.id} card={c} size="unit" />
             {stack.length > 1 && <span className="ty-nth">{nth(i + 1)}</span>}
-            {it.kind !== 'spell' && <span className="ty-ability">{withSigns(it.text)}</span>}
+            {it.kind !== 'spell' && <span className="ty-ability">{withSigns(it.text.replace(/ ?\([^)]*\)/g, ''))}</span>}
             {(does !== 'aim' || n) && <span className="ty-bead"><DoesSign of={does} />{n}</span>}
           </Thing>
         );
@@ -361,8 +361,8 @@ const WORDS: Record<string, string> = { send_all: 'All attack', combat: 'To comb
 function Buttons({ phone }: { phone: boolean }) {
   const { table, game, board } = usePlay<MagicBoard>(), [cord, setCord] = useState(false);
   const { moves } = table, main = game.endMove?.(moves), hold = moves.find((m: Move) => m.kind === 'hold'), wary = !!board.stops?.hold;
-  // Asked at a step that a flag stops at, with nothing on its way: the flag comes down here.
-  const here = !board.stack.length && !wary && board.stops?.[board.active].includes(board.step) ? moves.find((m) => m.kind === 'stop' && m.placement === `${board.active}:${board.step}`) : undefined;
+  // Asked at a step that a flag stops at, with nothing on its way and no block to make: the flag comes down here.
+  const here = !board.stack.length && !wary && board.ask?.kind !== 'block' && board.stops?.[board.active].includes(board.step) ? moves.find((m) => m.kind === 'stop' && m.placement === `${board.active}:${board.step}`) : undefined;
   const bars = <svg viewBox="0 0 24 24" aria-hidden><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" fill="currentColor" /></svg>;
   const always = hold && <MoveButton move={hold} className={`ty-small ty-hold ${wary ? 'ty-kept' : ''}`}>{phone ? 'Stop always' : <span title={hold.label}>{bars}<span className="mx-hidden">{hold.label}</span></span>}</MoveButton>;
   return (
@@ -439,6 +439,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
     return at ? [{ could, at: at.spot }] : [];
   }).sort((a, b) => a.at.x - b.at.x);
   const warded = attacking || ['attack', 'block', 'divide'].includes(board.ask?.kind ?? '') ? [] : stands.filter((s) => s.who === 'foe' && card(s.id)?.ward && asked.spots.has(`thing:${s.id}`));
+  const undone = table.over ? SIDES.filter((who) => table.over!.won !== (who === 'you')) : [];
   const worn = (id: string) => [...board.you.others, ...board.foe.others].filter((o) => board.cards[o]?.on === id);
   const foeName = page.guest?.side === 'foe' ? page.guest.name ?? 'Your AI' : page.decks.foe.name;
   return (
@@ -449,12 +450,13 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           <Place name="home" className="ty-home" style={{ top: u(l.phone ? l.lane.short[1] : l.lane.short[1] - 40) }} />
           <Place name="front" className="ty-front" style={{ top: 0, height: u(l.lane.short[1]) }} />
           {SIDES.map((who) => <Lands key={who} who={who} l={l} dyes={dyes[who]} />)}
+          {undone.map((who) => <Bare key={who} l={l} who={who} />)}
           {flown && <Banners l={l} fight={flown} shown={(fight && shown) ?? flown} short={mode === 'short'} />}
           <Life who="foe" l={l} name={foeName} after={after('foe')} unsure={now === 'short' && fight!.could.some((c) => fight!.lanes.some((lane) => lane.attacker === c.attacker))} />
           <Life who="you" l={l} name={page.watch ? page.guest?.name ?? 'Your AI' : 'You'} after={after('you')} />
           {SIDES.map((who) => <Shields key={who} who={who} l={l} />)}
           {stands.map((s) => (
-            <Figure key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} dyes={dyes[s.who]} size={sizeOf(card(s.id))} fights={s.fights} doom={!!falls.get(s.id)?.dies} worn={worn(s.id)} />
+            <Figure key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} dyes={dyes[s.who]} size={sizeOf(card(s.id))} fights={s.fights} doom={!!falls.get(s.id)?.dies || undone.includes(s.who)} worn={worn(s.id)} />
           ))}
           <Backs l={l} />
           {SIDES.map((who) => <Piles key={who} who={who} l={l} />)}
@@ -462,7 +464,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
         <Ribs />
         <div className="ty-shade" />
         <div className="ty-plates">
-          {stands.map((s) => (s.count > 0 || falls.get(s.id)?.dies) && (
+          {stands.map((s) => !undone.includes(s.who) && (s.count > 0 || falls.get(s.id)?.dies) && (
             <Plate key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} fall={falls.get(s.id) ?? null} then={then} count={s.count} mine={s.who === 'you'}>
               {(s.fights || mode === 'calm' || (mode === 'short' && s.who === 'you')) && <Called card={card(s.id)} room={s.spot.room} phone={l.phone} />}
             </Plate>

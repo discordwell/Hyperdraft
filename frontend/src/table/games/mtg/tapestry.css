@@ -17,6 +17,11 @@
 .ty-front[data-can] { background: radial-gradient(36% 26% at 50% 74%, #f3e2a455, transparent); }
 .ty-front[data-aimed] { background: radial-gradient(36% 26% at 50% 74%, #f3e2a499, transparent); }
 
+/* The loser's half at the end. */
+.ty-bare { left: 0; width: 100%; overflow: clip; } .ty-bare[data-who=you] { transform: scaleY(-1); }
+.ty-bare > i { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #0000 0 calc(var(--u) * 47), #1c132355 calc(var(--u) * 47) calc(var(--u) * 80)), repeating-linear-gradient(90deg, #cbbd9c 0 calc(var(--u) * 1.6), #1c1323 calc(var(--u) * 1.6) calc(var(--u) * 5)); animation: ty-bares 1.2s cubic-bezier(.45, 0, .3, 1) both; }
+@keyframes ty-bares { from { transform: translateY(-101%); } }
+
 /* ---- figures */
 .ty-fig { left: 0; top: 0; transform-origin: 50% 100%; border-radius: 0; transition: transform .42s cubic-bezier(.2, .8, .25, 1), opacity .3s; }
 .ty .t-thing::after { display: none; }
