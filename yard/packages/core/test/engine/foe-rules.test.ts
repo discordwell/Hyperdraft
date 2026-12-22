@@ -48,6 +48,7 @@ describe("a module's rules for its foes", () => {
     const did: string[] = [];
     const rules = (instead: boolean): FoeRules => ({ acts: () => (did.push("acts"), instead), acted: () => void did.push("acted") });
     const hits = (es: EncSim) => labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:player"));
+    expect(forecastTurn(fight({ acts: () => true })).enemies.values().next().value!.nothing, "its own rule stands in the move's place, so it does not do nothing").toBeNull();
     expect([hits(fight(rules(false))).length, hits(fight(rules(true))).length, did]).toEqual([1, 0, ["acts", "acted", "acts", "acted"]]);
     did.length = 0;
     const still = fight(rules(false));
