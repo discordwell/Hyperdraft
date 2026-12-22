@@ -1247,6 +1247,11 @@ export type MapSpacing = {
   readonly first: readonly StopKind[];
   /** The kinds the row before the last fight holds. Default: every `rest` kind (none: any kind). */
   readonly beforeLast: readonly StopKind[];
+  /**
+   * A kind of that row every way can still end on: each stop of the row before it leads to one, and a stop that leads to
+   * more than one stop there leads to something else as well, so the last fork is a choice. Default: none is asked for.
+   */
+  readonly lastFork?: StopKind;
   /** Kinds never met twice in a row along a path. Default: every kind but the plain fights. */
   readonly notTwice: readonly StopKind[];
   /** The first row a kind may stand on, by kind. Default: harder fights and rests from row 2, shops and studies from row 1. */
@@ -1346,13 +1351,19 @@ export type Detour = { readonly act: ActNo; readonly from: number; readonly road
  * A kind's count on an act's map (`MapRules.counts`): at least `least` stops of it and at most `most`, each reached from
  * the start by at least `ways` routes (2: never a stop only one way leads to). `before`: how many of them stand on the
  * rows before `row`, at least `least` and at most `most`; the rest stand from `row` on (beast LN729, the owner,
- * 2026-12-21: "one elite before the midpoint choke / then 2 after").
+ * 2026-12-21: "one elite before the midpoint choke / then 2 after"). `then`: from each of them some way on meets a stop
+ * of `kind` before the row `before`, so whoever a hard fight has hurt can mend before the next room every route runs
+ * through (beast, 2026-12-22: three hard rooms in four led to the last guard post with no Rest on any way). `chosen`: no
+ * stop leads to it alone, so whoever has just been hurt can go another way (beast, 2026-12-22: nine of the eleven runs
+ * that ended in one hard room had walked into it from the room before, with 1 to 29 health).
  */
 export type KindCount = {
   readonly least?: number;
   readonly most?: number;
   readonly ways?: number;
   readonly before?: { readonly row: number; readonly least?: number; readonly most?: number };
+  readonly then?: { readonly kind: StopKind; readonly before: number };
+  readonly chosen?: true;
 };
 
 /**

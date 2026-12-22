@@ -14,6 +14,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { THIEF } from "../../content/act3/foes.ts";
 import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import { wallLine } from "../course.tsx";
@@ -76,7 +77,7 @@ describe("a foe whose hits pass walls", () => {
     const struck = press(laid, KEY.work);
     expect(built).toHaveLength(2);
     expect(walls(struck), "the walls stand as the Work built them").toEqual(built);
-    expect(laid.inner.run.hp - struck.inner.run.hp, "three hits of 9 past them, one for each light in its sack").toBe(27);
+    expect(laid.inner.run.hp - struck.inner.run.hp, "a hit past them for each light in its sack, on Hard").toBe(THIEF.opens * THIEF.snatch[1]);
     // The badge over each wall, while the thief stands there.
     const page = render(struck);
     expect(pastWalls(engine.observe(struck))).toBe("But the Lamp-thief's Snatch reaches past it.");

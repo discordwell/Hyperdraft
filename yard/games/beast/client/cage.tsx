@@ -350,7 +350,7 @@ export function pushOfLine(x: CageThing): string {
 export const CLASS_NAME: Readonly<Record<CageThing["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
 /** What a thing already says by its own numbers: its push and its next hit, as the card held leaves them, and what it winds up for. */
-const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies", "winds"];
+const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies", "winds", "windsLong"];
 
 /**
  * What the things' own rules will do to one thing, as the marks its line wears before it happens (2026-12-22): with the
@@ -793,9 +793,13 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, hold
  */
 export const heldOffLine = (price: number): string => `You can't hold the door: it would cost ${price} health, the last of yours.`;
 
-/** Each thing an end shuts in or lets out leaves the cage (page.ts `Says`), on the end's own key: the sweep holds it to the step. */
+/**
+ * Each thing an end shuts in or lets out leaves where it is (page.ts `Says`), on the end's own key: the sweep holds it to
+ * the step. One that walks in as the turn ends and gets out of the burst it meets is loose before and after. Regression
+ * (2026-12-22): the Thing in the Wall was said to leave the cage it was not in.
+ */
 export function endClaims(o: EndOffer): readonly Says[] {
-  return [...o.caught, ...o.out].map((uid) => ({ what: "leaves", of: WHERE.thing(uid), n: null, on: [o.key] }));
+  return [...o.caught, ...o.out].map((uid) => ({ what: o.out.includes(uid) && o.walksIn.includes(uid) ? "stays" : "leaves", of: WHERE.thing(uid), n: null, on: [o.key] }));
 }
 
 /** Children wrapped in one element a claim, each showing them (page.ts `saysAttrs`). */

@@ -25,7 +25,7 @@ import { PLACES, placeIndex } from "../types.ts";
 import type { OneMore } from "../noise/index.ts";
 import { arrivalCost } from "../noise/index.ts";
 import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
-import { counted, driveTimes, foldSteps, perCount, temperTiers } from "./standing.ts";
+import { counted, driveTimes, foldGives, perCount, temperTiers } from "./standing.ts";
 import { drawLength } from "./foes/holds.ts";
 import { oreCarried } from "./foes/noonman.ts";
 import { foesOwn, shutBlocks, worksLeft } from "./foes/index.ts";
@@ -77,10 +77,13 @@ export const DRIVE_TERM = 0.25;
 /**
  * Round 5's term for the Fold's count (synthesis 6.1's round 5 table; `synthesis/r5/probe.patch`, `routeTerm` under
  * "walls"): the drystone walls standing while a Fold is still in the deck are worth what they will add to it once it
- * stands (each wall's mend struck at the front foe, and the Fold's steps on every wall and on the Fold), over the turns
- * the fight has left, at the share of turns the deck draws a Fold, at a quarter weight.
+ * stands (what the cards laid next to them give them, struck at the front foe), over the turns the fight has left, at the
+ * share of turns the deck draws a Fold, at a quarter weight.
  */
 export const FOLD_TERM = 0.25;
+
+/** The share of the free blocks next to walls a Work lays a card on (2026-12-22): the rest go to a wide card, or to none. */
+export const FOLD_LAID = 0.75;
 
 /**
  * Round 5's term for Temper (`synthesis/r5/probe.patch`, `4 * routeTerm` under "chisels"): a Temper standing beside the
@@ -210,13 +213,15 @@ export function orePrice(game: Game, run: RunState, place: Place, t: CourseTunin
 }
 
 /**
- * What digging on is worth between fights (course/digon.ts), in health: its ore at the price the players weigh ore at (the
- * content's `runWorth` over the leaf's), less what the one who waits for it costs standing at the act's boss.
+ * Health lost at the act's boss for each health he who waits there has. 2026-12-22: eleven decks at the Great Tor's door on
+ * Hard lost 9 more to one of 116 health than to nobody, and 19 to one of 256.
  */
+const WAIT_HP = 0.08;
+
+/** What digging on is worth between fights (course/digon.ts), in health: its ore's, less what the one who waits has more for it. */
 export function digOnWorth(game: Game, run: RunState, d: { readonly ore: number; readonly more: OneMore }): number {
   const place = PLACES[Math.min(Math.max(run.act, 1), PLACES.length) - 1]!;
-  const cost = (a: OneMore["who"]): number => arrivalCost(game, run, a.kind, a.level);
-  return d.ore * orePrice(game, run, place) * (game.content.tuning.runWorth ?? 1) - (cost(d.more.who) - (d.more.was === null ? 0 : cost(d.more.was)));
+  return d.ore * orePrice(game, run, place) - WAIT_HP * (d.more.who.hp - (d.more.was?.hp ?? 0));
 }
 
 /** The ore the pack will be paid for this fight as it stands: all of it by the ore; under "whole" the seam's share dug. */
@@ -313,24 +318,25 @@ function magnitudeBetween(t: CourseTuning, tier: number): number {
   return magnitudeAt(t, low) + (tier - low) * (magnitudeAt(t, low + 1) - magnitudeAt(t, low));
 }
 
-/** A wall's mend at its tier: what it mends at a fire and, while a Fold stands, strikes for. */
-const mendOf = (r: Reading, w: Built): number => {
-  const wall = r.data(w.card).wall;
-  return wall === undefined ? 0 : sizeAt(r.t, wall.mend, w.tier);
-};
+/**
+ * How many times a Work's laid cards give a wall standing health under a Fold (work.ts `liftWalls`): each free block's
+ * walls on either side, at `FOLD_LAID`.
+ */
+function givenAt(r: Reading): number {
+  return FOLD_LAID * r.c.built.filter((x) => onCourse(x) && r.data(x.card).wall !== undefined).reduce((n, w) => n + freeBeside(r.c, w), 0);
+}
+
+/** The free blocks next to a thing on the course: none, one or two. */
+const freeBeside = (c: CourseState, w: Built): number =>
+  [w.at - 1, w.at + w.width].filter((b) => b >= 0 && b < c.len && !c.built.some((x) => x.at >= 0 && x.at <= b && b < x.at + x.width)).length;
 
 /**
- * HP a standing Fold yields at one Work (round 5, round 6; 2.4; work.ts `wallFires`): every wall standing on the
- * course, the Fold among them, mends the Fold's step (`foldSteps` times its M) more and strikes `who` for what it mends.
- * A3 r1 cap 5: under `foldCopies` "add" every Fold standing yields its own step, and the walls' own mends are struck
- * once, with the Fold the reading names (`Reading.fold`).
+ * HP a standing Fold yields at one Work (2.4): what the cards laid next to the walls give them (`foldGives` times its M),
+ * struck at `who` and held against the coming hits. A3 r1 cap 5: under `foldCopies` "add" every Fold standing yields its own.
  */
 function foldYield(r: Reading, fold: Built, op: FoldOp): number {
-  const more = foldSteps(op, r.c, r.data, r.t) * magnitudeAt(r.t, fold.tier);
-  const walls = r.c.built.filter((w) => onCourse(w) && r.data(w.card).wall !== undefined);
-  const own = r.fold === fold;
-  const struck = walls.reduce((a, w) => a + (own ? mendOf(r, w) : 0) + more, 0);
-  return FOE_HP * struck * targets(op.who, r.b) + Math.min(more * walls.length, r.b.threat);
+  const given = givenAt(r) * foldGives(op, r.c, r.data, r.t) * magnitudeAt(r.t, fold.tier);
+  return FOE_HP * given * targets(op.who, r.b) + Math.min(given, r.b.threat);
 }
 
 /** Whether a Fold yields at the leaf: the one the reading names, or under `foldCopies` "add" every Fold standing (A3 r1 cap 5). */
@@ -665,8 +671,7 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
     if (best !== null && op !== undefined) {
       const walls = c.built.filter((w) => onCourse(w) && isOtherWall(data(w.card)));
       if (walls.length > 0) {
-        const more = foldSteps(op, c, data, t) * magnitudeAt(t, best.tier);
-        const add = walls.reduce((a, w) => a + mendOf(r, w), 0) + more * (walls.length + 1);
+        const add = givenAt(r) * foldGives(op, c, data, t) * magnitudeAt(t, best.tier);
         const share = drawShare(es, c, t, (cd) => foldOf(cd) !== undefined);
         stands += works(...walls) * leaf.foldTerm * share * FOE_HP * add;
       }
@@ -713,11 +718,12 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
     if (thing.flat) continue;
     const d = data(thing.card);
     for (const kind of ["cairn", "wall"] as const) {
-      const counts = kind === "wall" ? isOtherWall(d) : feedWeight(c, d, kind, thing.tier) > 0;
+      // 2026-12-22: a wall with no free block beside it takes nothing from the hand, so a course filled with them is no road.
+      const counts = kind === "wall" ? isOtherWall(d) && freeBeside(c, thing) > 0 : feedWeight(c, d, kind, thing.tier) > 0;
       if (counts && onCourse(thing) && deckHolds(es, (cd) => countsKind(cd, kind))) road += leaf.roadBonus[roadOfKind(kind)];
     }
     const fed = foldOf(d);
-    if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, isOtherWall)) {
+    if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, isOtherWall) && givenAt(r) > 0) {
       road += 2 * leaf.roadBonus.mason;
       foldPaid = t.foldCopies !== "add";
     }

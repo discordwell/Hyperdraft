@@ -51,8 +51,11 @@ describe("the players on a game whose module lists moves of its own", () => {
     playMeasuredRun(g, 1, makeBot(g, { bot: "greedy" }), newStats(), { difficulty: "regular", cap: 4_000, tier0: "deep", onStep: (s) => void (last = s.after) });
     const part = new RunRecord(g, last!).finish(last!);
     expect(part.deck).toContain(SWING);
-    expect(part.deck).not.toContain(GUARD);
-    expect(part.home).toContain(GUARD);
+    // Whether or not one of them was made better on the way.
+    const guard = (c: string): boolean => c.replace(/\+$/, "") === GUARD;
+    expect(part.deck.some(guard)).toBe(false);
+    expect(part.home!.length).toBeGreaterThan(0);
+    expect(part.home!.every(guard)).toBe(true);
     const whole = new RunRecord(game, last!).finish(last!);
     expect([...part.deck, ...part.home!].sort()).toEqual([...whole.deck].sort());
     expect(whole.home).toBeUndefined();

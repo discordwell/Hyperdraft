@@ -1,11 +1,12 @@
-// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22): how much may hit on it, and that what a thing winds up
-// for is what it then does.
+// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22) and in Act 3's two first ones (content/act3
+// `Piece.oneFirst`): how much may hit on it, and that what a thing winds up for is what it then does.
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, EncounterView, GameState } from "../../../packages/core/src/index.ts";
 import { observe, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
+import { ACT_THREE_PIECES } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { signIn } from "../mechanics/cage/foes/forecast.ts";
@@ -62,6 +63,27 @@ describe.each(["regular", "hard"] as const)("turn one in Act 1 on %s", (difficul
   });
 });
 
+// 2026-12-22: both hands of Cell Nine wound up on turn one and struck together on turn two, for 26, or 38 after a burst
+// cage, and took 28 of a hurt man's 34.
+describe.each(["regular", "hard"] as const)("Cell Nine on %s", (difficulty) => {
+  it("has its two hands strike one after the other, each when its sign says", () => {
+    const texts: string[][] = [];
+    const coming: number[] = [];
+    let s = enter("cell_nine", difficulty);
+    for (let t = 0; t < 3; t++) {
+      texts.push(view(s).enemies.map((e) => e.intent!.text));
+      coming.push(view(s).incoming.total);
+      s = endTurn(s);
+    }
+    const blow = signs(enter("cell_nine", difficulty))[0]!.winds!;
+    expect(texts[0]).toEqual([`Feel for You: winds up, and hits for ${blow} next turn`, `Feel for You: winds up, and hits for ${blow} the turn after next`]);
+    expect(texts[1]).toEqual([`Grab and Pull ${blow}`, `Feel for You: winds up, and hits for ${blow} next turn`]);
+    expect(texts[2]![1]).toBe(`Grab and Pull ${blow}`);
+    expect(coming.slice(0, 2)).toEqual([0, blow]);
+    expect(coming[2]).toBeLessThanOrEqual(20);
+  });
+});
+
 describe("a thing that winds up", () => {
   it("says so as it does it, once each, for what it will hit for", () => {
     const s = enter("guards", "regular");
@@ -79,5 +101,22 @@ describe("a thing that winds up", () => {
       if (s.screen.screen === "encounter") names.push(view(s).enemies[0]!.intent!.name);
     }
     expect(names).toEqual(["Baton and Net", "Baton", "Throw the Net", "Baton"]);
+  });
+});
+
+// 2026-12-22: all three dogs, and all three crawlers, hit on the act's first turn, for 15 and 21, and test players' Hard runs
+// lost 20 and 24 health in those rooms.
+describe.each(["regular", "hard"] as const)("Act 3's first room on %s", (difficulty) => {
+  it("has one thing hit on turn one, for what a Duck stops, and the others hit next turn for just what their signs said", () => {
+    const opens = ACT_THREE_PIECES.filter((p) => p.kind === "open");
+    expect(opens.map((p) => p.key)).toEqual(["a3_dogs", "a3_dock"]);
+    for (const p of opens) {
+      const first = enter(p.key, difficulty);
+      const said = signs(first);
+      expect([p.key, said.filter((x) => x.hits > 0).length, said.reduce((n, x) => n + x.hits, 0)]).toEqual([p.key, 1, 5]);
+      expect(first.run.hp - endTurn(first).run.hp, p.key).toBe(5);
+      const second = signs(endTurn(first));
+      for (const [i, x] of said.entries()) if (x.hits === 0) expect([p.key, second[i]!.hits, second[i]!.winds]).toEqual([p.key, x.winds, null]);
+    }
   });
 });

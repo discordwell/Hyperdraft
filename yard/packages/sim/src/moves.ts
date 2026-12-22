@@ -3,7 +3,7 @@
 // mechanic.ts Plays, Acts) is searched, counted and told like any other. model.ts `applyInPlace` makes one.
 
 import type { Action, EncounterState, EncSim, Game } from "@yard/core";
-import { actionKey, defOf, mechActName, mechActs, mechPlayName, modulesOf, playActionsOf, turnProblem } from "@yard/core";
+import { actionKey, defOf, mechActName, mechActs, mechPlayName, playActionsOf, turnProblem } from "@yard/core";
 
 /** A move of the player's turn. Outside a fight a `mech` action is a module's own screen, and no move. */
 export type TurnMove = Extract<Action, { readonly t: "play" | "mech" }>;
@@ -13,8 +13,11 @@ export const isMove = (a: Action): a is TurnMove => a.t === "play" || a.t === "m
 /** Whether two moves are the same: the same card at the same foe in the same way, or the same act. */
 export const sameMove = (a: Action, b: Action): boolean => actionKey(a) === actionKey(b);
 
-/** Whether the game's modules list moves of their own: ways of playing a card, or acts. */
-export const listsMoves = (game: Game): boolean => modulesOf(game).some((m) => m.plays !== undefined || m.acts !== undefined);
+/**
+ * Whether the game's turn is made of moves of its own: its defining module states ways of playing a card. A game that
+ * lists acts and no such ways (the first game, Last Train) is searched as it was before there were any, its acts left out.
+ */
+export const listsMoves = (game: Game): boolean => game.rules.mechanics.defining.plays !== undefined;
 
 /** A move with its place on its menu: 0 for the likeliest way of playing its card. */
 export type RankedMove = { readonly move: TurnMove; readonly rank: number };
@@ -27,10 +30,9 @@ export type RankedMove = { readonly move: TurnMove; readonly rank: number };
 export function rankedMoves(es: EncSim): RankedMove[] {
   const plays = playActionsOf(es) as TurnMove[];
   if (!listsMoves(es.game)) return plays.map((move) => ({ move, rank: 0 }));
-  const ways = es.game.rules.mechanics.defining.plays !== undefined;
   const placed = new Map<number, number>();
   const out = plays.map((move): RankedMove => {
-    if (!ways || move.t !== "play") return { move, rank: 0 };
+    if (move.t !== "play") return { move, rank: 0 };
     const rank = placed.get(move.card) ?? 0;
     placed.set(move.card, rank + 1);
     return { move, rank };
