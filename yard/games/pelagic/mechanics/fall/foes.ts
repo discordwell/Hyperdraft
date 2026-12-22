@@ -84,16 +84,22 @@ export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by:
   return lost;
 }
 
+/** The other foes that stand: a second body eats them. */
+const kinStanding = (es: EncSim, hunter: EnemyUid) => es.enc.enemies.filter((k) => k.uid !== hunter && k.hp > 0).map((k) => k.uid);
+
+/** The health a hunter's second body would rise with now. */
+export const risesAt = (es: EncSim, hunter: EnemyUid, second: { readonly health: number; readonly each: number }): number => second.health + second.each * kinStanding(es, hunter).length;
+
 /** The hunter has nothing left: it rises in its second body where it has one, else the kin flee and the fight is won. */
 function hunterFalls(es: EncSim, s: FallState, e: EnemyState): void {
   const uid = e.uid;
   const cause = foeCause(es, uid);
-  const kin = es.enc.enemies.filter((k) => k.uid !== uid && k.hp > 0).map((k) => k.uid);
+  const kin = kinStanding(es, uid);
   const second = s.risen ? undefined : foeData(es, e)?.second;
   if (second !== undefined) {
     s.risen = true;
+    const health = risesAt(es, uid, second);
     defeatEnemies(es, kin, "fled");
-    const health = second.health + second.each * kin.length;
     (e as { maxHp: number }).maxHp = health;
     healEnemy(es, uid, health);
     Object.assign(foeMark(s, uid), { stung: 0, dazzled: 0 });

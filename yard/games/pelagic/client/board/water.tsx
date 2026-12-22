@@ -1026,9 +1026,13 @@ function Stages(props: { readonly v: HunterView; readonly eats: EatView | null; 
   );
 }
 
-/** On a phone at the top of the water, off the kin that crowd up to its life. That it rises again when it falls, before it does: at what health, and what each kin still standing adds. */
-const SecondBody = (props: { readonly second: NonNullable<HunterView["second"]>; readonly size: number; readonly top: number }) => (
-  <span data-region="second-body" className="display" style={{ ...ROW, position: "absolute", right: 8, top: props.top, zIndex: 3, height: "1.55em", fontSize: props.size, fontWeight: 700, background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)" }}>
-    {`Rises again at ${props.second.health}, +${props.second.each} for each kin standing`}
-  </span>
-);
+/** That the hunter rises again when it falls, before it does, and at what health as the water stands. On a phone at the top of the water, off the kin that crowd up to its life. */
+function SecondBody(props: { readonly second: NonNullable<HunterView["second"]>; readonly size: number; readonly top: number }) {
+  const { health, each, now } = props.second;
+  const tip = useTip({ title: `Rises again at ${now}`, line: `When its health is gone it eats its kin and rises again, at ${health} and ${each} more for each kin still standing.` });
+  return (
+    <span {...tip} data-region="second-body" className="display" style={{ ...ROW, position: "absolute", right: 8, top: props.top, zIndex: 3, height: "1.55em", fontSize: props.size, fontWeight: 700, background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
+      {`Rises again at ${now}`}
+    </span>
+  );
+}

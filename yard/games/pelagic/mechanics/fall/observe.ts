@@ -15,7 +15,7 @@ import { ahead } from "./ahead.ts";
 import { kinBlocks, shownStrikes } from "./block.ts";
 import { cardOf, caseOf, faceAt, foeOf, idOf } from "./data.ts";
 import { canBlock, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
-import { fallIntentHidden } from "./foes.ts";
+import { fallIntentHidden, risesAt } from "./foes.ts";
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
 import { costFree, costNow, manaNow, nextFree } from "./mana.ts";
@@ -154,8 +154,8 @@ export type HunterView = {
   readonly stages: readonly { readonly stage: 1 | 2 | 3; readonly from: number }[];
   /** How much stronger each frenzied turn is than the one before. */
   readonly frenzyGrows: number;
-  /** The body it rises in when it falls: its health, and what each kin it eats adds. Null once it has risen, and for a hunter with one. */
-  readonly second: { readonly health: number; readonly each: number } | null;
+  /** The body it rises in when it falls: its health, what each kin it eats adds, and what that comes to `now`. Null once it has risen, and for a hunter with one. */
+  readonly second: { readonly health: number; readonly each: number; readonly now: number } | null;
   /** Its numbers do not show now. */
   readonly dark: boolean;
 };
@@ -426,7 +426,7 @@ function hunterView(es: EncSim, s: FallState): HunterView | null {
     stage: turn >= st.frenzies ? 3 : turn >= st.hunts ? 2 : 1,
     stages: [{ stage: 1 as const, from: 1 }, { stage: 2 as const, from: st.hunts }, { stage: 3 as const, from: st.frenzies }].filter((x) => Number.isFinite(x.from)),
     frenzyGrows: st.grow,
-    second: s.risen || foe?.second === undefined ? null : foe.second,
+    second: s.risen || foe?.second === undefined ? null : { ...foe.second, now: risesAt(es, uid, foe.second) },
     dark: fallIntentHidden(es, s, uid),
   };
 }
