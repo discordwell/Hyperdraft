@@ -157,7 +157,7 @@ const WALL = (block_: number, shove: number): Move => move("Plate Wall", "club",
 
 const CAPTAIN = { wall: WALL(14, 5), turn: TURN(7) };
 const hammer = (r: number): Move => move("Great Hammer", "club", hit(13 + 3 * (r - 1)));
-const OLD_NO = { post: move("Mind the Post", "club", block(12), hit(7)), nono: move("No, No, No", "club", hits(4, 3)) };
+const OLD_NO = { post: move("Mind the Post", "club", block(12), hit(7)), nono: move("No, No, No", "club", hits(5, 3)) };
 const PROVOST = { whistle: move("Whistle", "fist", hit(7), line("whistle")), call: move("Call the Watch", null, { call: "trooper", upTo: 2 }) };
 const pistol = (r: number): Move => move("Pistol", "gun", hit(12 + 3 * (r - 1)));
 const CATHEDRAL = { glass: move("Stained Glass", "club", block(10), hit(7)) };
@@ -237,11 +237,11 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   lost: { name: "Lost Property", hp: 33, habit: { does: "keeps", n: 4 }, cycle: [move("Umbrella", "knife", hit(10)), move("Rummage", "fist", hits(5, 2)), move("Chew", "club", hit(12))] },
   old_no: {
     name: "Old No",
-    hp: 78,
+    hp: 84,
     habit: { does: "signs", n: 4 },
     // Told to go, he says his own name. The landing that keeps him down holds three kinds, and his sign is on one of them.
     getsUp: true,
-    ...rounds((r) => [move("No", "club", hit(13 + 3 * (r - 1))), OLD_NO.post, OLD_NO.nono]),
+    ...rounds((r) => [move("No", "club", hit(15 + 3 * (r - 1))), OLD_NO.post, OLD_NO.nono]),
     traits: [{ id: "firmer", name: "Firmer Each Time", says: "His No hits 3 more each time he says it." }],
   },
 };

@@ -116,7 +116,7 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-lost": ["deep_trooper", "deep_trooper", "deep_trooper"],
   "a3-famous": ["deep_attendant", "seer"],
   // The carts first, over the edge after her; the lord waits on the coping until they are off his floor.
-  "a3-boss": ["deep_attendant", "deep_attendant", "deep_attendant"],
+  "a3-boss": ["deep_attendant", "deep_attendant"],
 };
 
 /** Who steps in once a plain fight's room is cleared, as in Act 2 (content/act2.ts `WAVES2`). */
@@ -155,7 +155,7 @@ const LATER3: Readonly<Record<string, readonly Later[]>> = {
   "a3-oath": [{ foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }],
   // The guests are out, the gallery's own come for her, and then whoever has it to write up.
   "a3-private": [{ foes: ["deep_attendant", "deep_attendant", "deep_attendant"] }, { foes: ["critic", "framer", "critic"], opensOn: AT_THEIR_WORST }],
-  // His Attendants with the carts, his guests, and then himself, with what he came down to say.
+  // Two Attendants with the carts, his guests, and then himself, with what he came down to say.
   "a3-boss": [{ foes: ["critic", "framer", "critic"] }, { foes: ["lord"], opensOn: AT_THEIR_WORST }],
 };
 
