@@ -34,14 +34,14 @@ SETS = {
     "clankers": ("frontend/public/clankers-art", "frontend/dist/clankers-art"),
 }
 POKEMON_CARDS = HERE / "src/cards/pokemon/printed/cards.json"
-POKEMON_SCANS = "https://images.pokemontcg.io/{}/{}_hires.png"
 KINDS = (".png", ".jpg", ".jpeg", ".webp")
 router = APIRouter(prefix="/pic", tags=["pictures"])
 
 
 @lru_cache(maxsize=1)
-def _pokemon_served() -> frozenset[str]:
-    return frozenset(card["id"] for card in json.loads(POKEMON_CARDS.read_text()))
+def _pokemon_scans() -> dict[str, str]:
+    """Where the scan of each served card is, by card id."""
+    return {card["id"]: card["scan"] for card in json.loads(POKEMON_CARDS.read_text())}
 
 
 _fetching = threading.Lock()  # one scan at a time: a board asks for thirty at once
@@ -49,7 +49,8 @@ _fetching = threading.Lock()  # one scan at a time: a board asks for thirty at o
 
 def _scan(card: str) -> Path | None:
     """The scan of a served Pokémon card, fetched if this server has not got it yet."""
-    if card not in _pokemon_served():
+    address = _pokemon_scans().get(card)
+    if address is None:
         return None
     kept = MADE / "pokemon" / f"{card}.png"
     if kept.is_file():
@@ -58,7 +59,7 @@ def _scan(card: str) -> Path | None:
         if kept.is_file():
             return kept
         try:
-            ask = urllib.request.Request(POKEMON_SCANS.format(*card.rsplit("-", 1)), headers={"User-Agent": "hyperdraft"})
+            ask = urllib.request.Request(address, headers={"User-Agent": "hyperdraft"})
             with urllib.request.urlopen(ask, timeout=20) as answer:
                 body = answer.read(8_000_000)
         except OSError:

@@ -544,7 +544,8 @@ def _brain_move(g: Game, me: int, pick: str, source: str, target: str) -> None:
 
 def recon(g: Game, me: int, mid: str, target: None) -> None:
     top = g.top(me, 2)
-    g.ask(me, "look", "Recon Directive: take one, the other goes to the bottom", top, _reconned, top, where="deck",
+    g.beat("look", seat=me, private=list(top), n=len(top))
+    g.ask(me, "look", "Recon Directive: take one, the other goes to the bottom", g.names(top), _reconned, top, where="deck",
           label="Take {}", look=top, source="Recon Directive")
 
 

@@ -75,11 +75,12 @@ class Facts:
         size = max(c.n for c in CARDS.values()) + 1
         for k in range(PRIZES + 1):
             self.add(f"prizes:{k}")
-        self.play, self.fuel, self.ready, self.near, self.held, self.held2 = ([0] * size for _ in range(6))
+        self.play, self.play2, self.fuel, self.ready, self.near, self.held, self.held2 = ([0] * size for _ in range(7))
         self.tool, self.front = [0] * size, [0] * size
         for card in CARDS.values():
             if card.kind == POKEMON:
                 self.play[card.n] = self.add(f"play:{card.name}")
+                self.play2[card.n] = self.add(f"play2:{card.name}")
                 self.front[card.n] = self.add(f"front:{card.name}")
                 self.fuel[card.n] = self.add(f"fuel:{card.name}")
                 self.ready[card.n] = self.add(f"ready:{card.name}")
@@ -173,8 +174,8 @@ def _side(g: Game, i: int, sign: float, moving: bool, out: list[tuple[int, float
     for m in mons:
         card = cards[m.cards[-1]]
         n = card.n
+        add((FACTS.play2[n] if card.name in names else FACTS.play[n], sign))
         names.add(card.name)
-        add((FACTS.play[n], sign))
         have = "".join([cards[e].type for e in m.energy])
         if m is active:
             add((FACTS.front[n], sign))
@@ -293,6 +294,9 @@ def first_weights() -> dict[str, float]:
               "Munkidori": 0.3, "Applin": 0.25, "Ralts": 0.3, "Charmander": 0.3, "Dreepy": 0.3, "Frigibax": 0.3,
               "Pidgey": 0.22, "Grookey": 0.22}
     w |= {f"play:{name}": v for name, v in better.items()}
+    for card in CARDS.values():
+        if card.kind == POKEMON:
+            w[f"play2:{card.name}"] = w[f"play:{card.name}"] * 0.6
     return w
 
 

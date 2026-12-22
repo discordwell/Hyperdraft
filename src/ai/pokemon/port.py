@@ -304,8 +304,15 @@ def redeal(g: Game, me: int, rng: random.Random) -> None:
     if face_down(g, 1 - me):
         _turn_over(g, foe, rng)
     _mix(g, rng, pinned, foe.hand, foe.deck, foe.prizes)
+    if g.phase == "setup" and foe.active is None and foe.hand and not any(_basic(g, c) for c in foe.hand):
+        i = next(i for i, c in enumerate(foe.deck) if _basic(g, c))  # a hand without a Basic was dealt again
+        foe.hand[0], foe.deck[i] = foe.deck[i], foe.hand[0]
     g.rng = rng.getrandbits(64)
     g.quiet = True
+
+
+def _basic(g: Game, cid: str) -> bool:
+    return g.cards[cid].kind == C.POKEMON and g.cards[cid].stage == 0
 
 
 def _mix(g: Game, rng: random.Random, pinned: set[str], *piles: list[str]) -> None:
@@ -320,7 +327,7 @@ def _turn_over(g: Game, foe: C.Seat, rng: random.Random) -> None:
     """Their face-down Pokémon become others they may have chosen."""
     placed = foe.mons()
     cards = sorted([*foe.hand, *foe.deck, *foe.prizes, *(m.id for m in placed)])
-    basics = [c for c in cards if g.cards[c].kind == C.POKEMON and g.cards[c].stage == 0]
+    basics = [c for c in cards if _basic(g, c)]
     chosen = rng.sample(basics, len(placed))
     rest = [c for c in cards if c not in chosen]
     for pile in (foe.hand, foe.deck, foe.prizes):

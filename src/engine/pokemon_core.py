@@ -1060,3 +1060,6 @@ def make(g: Game, move: tuple[str, ...]) -> None:
         else:
             raise ValueError(move)
     g.run()
+    for s in g.seats:
+        if s.seen:  # what has left the hand is not known when it comes back
+            s.seen = tuple(c for c in s.seen if c in s.hand)

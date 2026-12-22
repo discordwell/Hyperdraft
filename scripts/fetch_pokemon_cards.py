@@ -51,7 +51,8 @@ def plain(text: str) -> str:
 
 def entry(name: str, card: dict[str, Any], stage_ones: dict[str, str]) -> dict[str, Any]:
     subtypes = card.get("subtypes", [])
-    out: dict[str, Any] = {"name": name, "id": card["id"], "artist": card.get("artist") or ""}
+    out: dict[str, Any] = {"name": name, "id": card["id"], "artist": card.get("artist") or "",
+                           "scan": card["images"]["large"]}
     tags = sorted(TAGS[s] for s in subtypes if s in TAGS)
     if tags:
         out["tags"] = tags
