@@ -28,6 +28,7 @@ import { setCardFace } from "./faces.ts";
 import type { Keyword, TextPart } from "./keywords.ts";
 import { glyphGroups, textParts } from "./keywords.ts";
 import { NAME_IN_SIGHT } from "../hand.ts";
+import { BriefFace, LOW } from "./Brief.tsx";
 import type { Marked } from "./rarity.tsx";
 import { RARITY_WORDS, RarityCorner, marked, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 import type { NameStep } from "./name.ts";
@@ -62,6 +63,11 @@ export type CardProps = {
    * `NAME_IN_SIGHT` or more, the spine keeps its name across the top of what is in sight (ask T7-fan-names).
    */
   readonly inSight?: number | undefined;
+  /**
+   * The face with no room for its words (Brief.tsx): its picture, its cost, its name whole, and its foot. `cut`: only where
+   * its words or its name fit it at no size, so neither is ever drawn cut (a hand laid narrower than its cards are drawn).
+   */
+  readonly brief?: boolean | "cut" | undefined;
   /**
    * What its cost mark says playing it takes (page.ts `Says`: `costs`, of the field the cost is paid from, on its play
    * keys), so the generated sweep holds the mark to what a play takes; none for a face that is not played from here.
@@ -254,7 +260,7 @@ export const ART_STEPS = [1, 0.75, 0.5, 0.25, 0] as const;
 /** The text's line box, with the picture window whole and once it gives the text its height. */
 const LINE = { whole: 1.22, cut: 1.15 } as const;
 
-type Fit = { readonly name: number; readonly text: number; readonly art: number; readonly names: NamesOnFace };
+type Fit = { readonly name: number; readonly text: number; readonly art: number; readonly names: NamesOnFace; readonly cut?: boolean };
 
 /**
  * The widest face for its height whose picture window is half the window's width: a hand card is 5 by 7, a one-block
@@ -510,6 +516,7 @@ export function Card(props: CardProps) {
     // Names under the glyphs that fit at no size: written after them instead, and fitted again.
     if (!t.fits && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0 };
     else if (t.text !== now.text || t.art !== now.art) next = { ...next, text: t.text, art: t.art };
+    if (props.brief === "cut" && next === now && (!t.fits || !nameFits(name))) next = { ...now, cut: true };
     if (next !== now || fit.key !== fitKey) setFit({ key: fitKey, fit: next });
   }, [fitKey, now]);
   if (props.faceDown === true) return <CardBack w={w} h={h} />;
@@ -572,42 +579,48 @@ export function Card(props: CardProps) {
         <path d={framePath(w, h, stroke, radius)} style={{ fill: "var(--card)", stroke: (slots?.frame === "game" ? null : rarityFrame(f.rarity)) ?? "var(--card-frame)", strokeWidth: stroke }} />
         {f.upgraded && <path d={framePath(w - 10, h - 10, 1.5, Math.max(1, radius - 4))} transform="translate(5 5)" style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
       </svg>
-      {rarityMark}
-      <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + pad, display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
-        <div className="card-bar" style={{ display: "flex", alignItems: "center", gap: 5, ...(ownRow ? { flexWrap: "wrap", rowGap: 2 } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots) : 4, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
-          {cost}
-          <span className="display" style={{ flex: 1, minWidth: 0, ...(ownRow ? { flexBasis: "100%" } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
-            <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>
-              <TitleWords title={f.title} step={nameStep} />
-            </span>
-            {f.upgraded && (
-              <span data-plus="true" style={{ flex: "none" }}>
-                +
+      {props.brief === true || now.cut === true ? (
+        <BriefFace face={f} w={w} h={h} cost={cost} foot={slots?.band?.(f, h < LOW) ?? null} />
+      ) : (
+        <>
+          {rarityMark}
+          <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + pad, display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
+            <div className="card-bar" style={{ display: "flex", alignItems: "center", gap: 5, ...(ownRow ? { flexWrap: "wrap", rowGap: 2 } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots) : 4, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
+              {cost}
+              <span className="display" style={{ flex: 1, minWidth: 0, ...(ownRow ? { flexBasis: "100%" } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
+                <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>
+                  <TitleWords title={f.title} step={nameStep} />
+                </span>
+                {f.upgraded && (
+                  <span data-plus="true" style={{ flex: "none" }}>
+                    +
+                  </span>
+                )}
               </span>
-            )}
-          </span>
-        </div>
-        <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: windowGap(artH), overflow: "hidden", borderRadius: 2, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
-          {/* A window cut too short for its glyph draws none, never a glyph cut by its edge (ask T7-names-width). */}
-          {f.art !== null ? <Art artKey={f.art} w={artW} h={Math.round(artW / 2)} /> : f.glyph !== null && artH - 6 >= GLYPH_LEAST && <Glyph name={f.glyph} size={Math.min(artH - 6, 48)} />}
-          {props.kindWord !== false && (
-            <span {...(kindLine === undefined ? {} : kindTip)} className="display card-kind">
-              {f.kind}
-            </span>
-          )}
-        </div>
-        {/* The words stand in the middle of their box, as a printed card's do: what a short text leaves free is split
-            above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
-        <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
-          <div>
-            <RulesText text={f.text} size={textSize} tips={props.tips === true} names={now.names} />
+            </div>
+            <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: windowGap(artH), overflow: "hidden", borderRadius: 2, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
+              {/* A window cut too short for its glyph draws none, never a glyph cut by its edge (ask T7-names-width). */}
+              {f.art !== null ? <Art artKey={f.art} w={artW} h={Math.round(artW / 2)} /> : f.glyph !== null && artH - 6 >= GLYPH_LEAST && <Glyph name={f.glyph} size={Math.min(artH - 6, 48)} />}
+              {props.kindWord !== false && (
+                <span {...(kindLine === undefined ? {} : kindTip)} className="display card-kind">
+                  {f.kind}
+                </span>
+              )}
+            </div>
+            {/* The words stand in the middle of their box, as a printed card's do: what a short text leaves free is split
+                above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
+            <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
+              <div>
+                <RulesText text={f.text} size={textSize} tips={props.tips === true} names={now.names} />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-      {slots?.band !== undefined && (
-        <div className="card-band" style={{ height: band, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
-          {slots.band(f)}
-        </div>
+          {slots?.band !== undefined && (
+            <div className="card-band" style={{ height: band, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
+              {slots.band(f)}
+            </div>
+          )}
+        </>
       )}
       {/* A spine: under the cost, the card's glyph, on the card's own ink, where the fan leaves it in sight. */}
       {props.spine === true && f.glyph !== null && (
