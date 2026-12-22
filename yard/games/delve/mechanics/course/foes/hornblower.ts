@@ -6,9 +6,10 @@ import type { Foe, FoeCtx } from "./foe.ts";
 /** The most King's Miners he calls to. */
 export const MINERS = 2;
 const MINER = enemyId("delve_household");
+const CALL = "Sound the Horn";
 
 /** The move he shows for a Work as quiet as this one. */
-const answer = (x: FoeCtx, noise: number): void => x.show(noise === 0 && x.es.enc.enemies.filter((e) => e.enemy === MINER).length < MINERS ? "Sound the Horn" : "Jab");
+const answer = (x: FoeCtx, noise: number): void => x.show(noise === 0 && x.es.enc.enemies.filter((e) => e.enemy === MINER).length < MINERS ? CALL : "Jab");
 
 export const hornblower: Foe = {
   says: () => "Make no noise in a Work, and he calls a King's Miner.",
@@ -19,4 +20,8 @@ export const hornblower: Foe = {
   turns: true,
   readies: (x) => answer(x, 0),
   counted: (x, done) => answer(x, done.noise),
+  // The one he called stands right in front of him.
+  after: (x) => {
+    if (x.move === CALL) x.sign("calls", { foe: x.es.enc.enemies[x.es.enc.enemies.findIndex((e) => e.uid === x.foe) - 1]!.uid });
+  },
 };

@@ -69,7 +69,6 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   // was only its Guard now rises as it holds, so a fight a player draws out gets worse and not safer (LN563: Muffle with
   // Shake Loose dug ore for as long as a slow foe let them).
   shell: { hits: 1.6, health: 1.15, moves: { "Close Up": { rise: 3 } } },
-  crawler: { hits: 1.6, health: 1.15 },
 
   // ---- act three. Its dark hides every foe's next move until a light stands, so no blow takes more than about half of
   // Wren's 70 health past her walls (2026-12-22, a rule asked for; test/hard.test.ts holds it). As first grown, the King's

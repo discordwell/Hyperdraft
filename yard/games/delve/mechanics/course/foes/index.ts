@@ -15,6 +15,7 @@ import { cardName, coursePort, foeName, stateOf } from "../port.ts";
 import { freeBlocks } from "../work.ts";
 import { bearer } from "./bearer.ts";
 import { climber } from "./climber.ts";
+import { crawler } from "./crawler.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { foreman } from "./foreman.ts";
@@ -29,7 +30,7 @@ import { watch } from "./watch.ts";
 import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
-export const FOES: { readonly [key: string]: Foe } = { bearer, climber, eel, foreman, hod, hornblower, hound, household, maren, serpent, watch };
+export const FOES: { readonly [key: string]: Foe } = { bearer, climber, crawler, eel, foreman, hod, hornblower, hound, household, maren, serpent, watch };
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 

@@ -32,6 +32,11 @@ describe("Horn-blower", () => {
     expect(turn([{ ...MINER, stilled: true }, { ...MINER, stilled: true }, HORN], QUIET)).toEqual([12, ["household", "household", "hornblower"]]);
   });
 
+  it("says whom he calls, before Work and as he does it", () => {
+    expect(asShown(foeFight([HORN], QUIET, { hard: true })).signs).toEqual([{ foe: 2, kind: "calls", on: { foe: 3 } }]);
+    expect(asShown(foeFight([HORN], LOUD, { hard: true })).signs).toEqual([]);
+  });
+
   it("calls nobody when he has lost his move", () => {
     expect(turn([{ ...HORN, stilled: true }], QUIET)).toEqual([0, ["hornblower"]]);
   });

@@ -76,7 +76,9 @@ export const FOES_TWO = {
   eel: { name: "Lake Eel", hp: [50, 57], night: true, role: "regular", moves: [move("Bite", "bite", hit([11, 17])), move("Coil", null, guard(10), rise(2)), move("Shock", "water", hit(SHOCK, 1, "stretch"))], order: [2, 0, 2, 1] },
   // Kept as the probe pack built them (content/foes.ts, T3 round 3; story 12).
   shell: { name: "Coiled Shell-Beast", hp: 80, night: true, role: "regular", moves: [move("Close Up", null, guard(16)), move("Snap", "bite", hit(17)), move("Spines", "bite", hit(6, 3))] },
-  crawler: { name: "Crawler", hp: 30, night: true, role: "regular", moves: [move("Bite", "bite", hit(8)), move("Skitter", "bite", hit(4, 3))], weights: [3, 2] },
+  // 2026-12-22 (the foes' round): it hangs over the course (course/foes/crawler.ts), and Drops from over block 1 in place
+  // of the move its order has.
+  crawler: { name: "Crawler", hp: [33, 38], night: true, role: "regular", moves: [move("Bite", "bite", hit([10, 15])), move("Skitter", "bite", hit([5, 7], 3)), move("Drop", "earth", hit([16, 24]))], order: [0, 1] },
   // 2026-12-22 (the foes' round): his spear is in the Work now (course/foes/watch.ts), so his Thrust is a second Strike in its place.
   watch: { name: "Stair Watch", hp: [65, 75], night: false, role: "regular", moves: [move("Strike", "club", hit([13, 20])), move("Strike", "club", hit([13, 20])), move("Hold the Stair", null, guard(12), rise([0, 2]))] },
   // 2026-12-22 (the foes' round): its health is six coils, and one card takes it no further than the end of one

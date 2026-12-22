@@ -5,8 +5,10 @@
 import { describe, expect, it } from "vitest";
 import type { FoeSign } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
+import { doingOf } from "../foe-looks.ts";
 import { headsOver, thingsOn } from "../foe-things.tsx";
 import type { CourseView, DelveEvent, DelveView } from "../shape.tsx";
+import { figure, figureAspect, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
 
 const block = (at: number, over: object = {}) => ({ at, stands: null, face: false, rime: false, ...over });
@@ -24,6 +26,12 @@ describe("what the foes have on the course", () => {
 
   it("draws nothing for a foe with no block of its own", () => {
     expect(seen(course([{ uid: 7, ask: "hound" }, { uid: 8 }]))).toEqual([]);
+  });
+
+  it("stands a Crawler on what lies on its block, faint where it goes next, and a Miner's pick in its block until it strikes", () => {
+    const c = course([{ uid: 7, ask: "crawler", at: 3, next: 2 }, { uid: 8, ask: "household", at: 1 }]);
+    expect(thingsOn(c, new Set([3]), []).map((t) => [t.thing, t.block, t.from, t.faint === true])).toEqual([["crawler", 3, "cell", false], ["crawler", 2, "face", true], ["pick", 1, "face", false]]);
+    expect(seen(c, none, [{ foe: 8, kind: "pick", on: { block: 1 }, n: 12 }]).map((t) => t[0])).toEqual(["crawler", "crawler"]);
   });
 
   it("lays a stone on the block it is on, from where it lands in the foes' turn to where a card breaks it in the Work", () => {
@@ -44,5 +52,41 @@ describe("what the foes have on the course", () => {
 
   it("has a drawing for each", () => {
     for (const kind of FOE_THINGS) expect(foeThing(kind).svg, kind).toContain("<path");
+  });
+});
+
+describe("what a foe holds or does on the stage", () => {
+  const told = { will: [], done: [], reaches: false } as const;
+  const sign = (kind: FoeSign["kind"], foe = 7): FoeSign => ({ foe, kind, on: { block: 0 } });
+  const does = (f: object, t: object = {}): string | null => doingOf({ uid: 7, ...f } as never, { ...told, ...t });
+
+  it("shuts the shell from the first card it stops, and opens it when the Work is over", () => {
+    expect(does({ ask: "shell" }, { will: [sign("stops")] })).toBeNull();
+    expect(does({ ask: "shell" }, { done: [sign("stops")] })).toBe("shut");
+  });
+
+  it("puts the horn to his lips only while the row as laid lets him call", () => {
+    expect(does({ ask: "hornblower" }, { will: [sign("calls")] })).toBe("horn");
+    expect(does({ ask: "hornblower" }, { will: [sign("calls", 8)] })).toBeNull();
+  });
+
+  it("reaches over her walls while its move passes them, and shows the number called and the lights in the sack", () => {
+    expect(does({ ask: "climber" }, { reaches: true })).toBe("grab");
+    expect(does({ ask: "climber" })).toBeNull();
+    expect(does({ ask: "foreman", n: 3 })).toBe("calls-3");
+    expect(does({ ask: "thief", holds: [1, 2, 3] }, { done: [sign("shakes")] })).toBe("sack-2");
+    expect(does({ ask: "hallminer", holds: [4] })).toBe("laden");
+    expect(does({ ask: "crawler", at: 3 })).toBe("hangs");
+    expect(does({ ask: undefined })).toBeNull();
+  });
+
+  it("changes a figure's picture and neither its size nor its poses", () => {
+    for (const key of ["shell+shut", "hornblower+horn", "climber+grab", "crawler+hangs", "foreman+calls-4", "thief+sack-3", "hallminer+laden", "hungry+reach"]) {
+      const art = `enemy/delve_${key}`;
+      expect(figureAspect(art), key).toBe(figureAspect(plain(art)));
+      expect(tallOf(art), key).toBe(tallOf(plain(art)));
+      expect(posesOf(art), key).toEqual(posesOf(plain(art)));
+      expect(figure(art).pixels.join(), key).not.toBe(figure(plain(art)).pixels.join());
+    }
   });
 });

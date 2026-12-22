@@ -19,17 +19,16 @@ import { blockAt, cellAt, foeNameIn, foeNamed, pageObs, rosterOf } from "./table
 
 /**
  * What a foe is doing to the course already, before a card is laid (`CourseView.foes`): the lamp's light on a block, a
- * Crawler over one, a pick laid in one, a Hound's head over one, a shield over a run of them, and a stone left on one;
- * and at the Foreman's head, the number of cards he called.
+ * Crawler over one, a pick laid in one, a Hound's head over one, a shield over a run of them, and a stone left on one.
  */
-type Now = "lit" | "hangs" | "laid-pick" | "waits" | "covers" | "lies" | "called";
+type Now = "lit" | "hangs" | "laid-pick" | "waits" | "covers" | "lies";
 /** The kinds the page draws: what a foe is doing now, and what it will do. */
 export type SignKind = FoeSign["kind"] | Now;
 /** One mark on something of hers: a foe's own sign, or what it is doing already. */
 export type Sign = Omit<FoeSign, "kind"> & { readonly kind: SignKind };
 
 /** What each foe with a place on the course is doing there, by its key. */
-const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers", foreman: "called" };
+const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers" };
 
 /** What the foes are doing to the course now, off their state and the blocks as the page has them. */
 export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: readonly Pick<CourseView["blocks"][number], "at" | "stone">[] }): readonly Sign[] => [
@@ -39,7 +38,6 @@ export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: r
     const kind = f.ask === undefined ? undefined : NOW[f.ask];
     if (kind === undefined) return [];
     if (kind === "covers") return f.from === undefined || f.to === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.from, to: f.to } }];
-    if (kind === "called") return f.n === undefined ? [] : [{ foe: f.uid, kind, on: { foe: f.uid }, n: f.n }];
     return f.at === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.at }, ...(f.n === undefined ? {} : { n: f.n }) }];
   }),
 ];
@@ -117,7 +115,6 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   "laid-pick": { as: "tag", glyph: "foe-pick", title: "Pick", rank: 25 },
   waits: { as: "tag", glyph: "jaws", title: "Waits", rank: 24 },
   hangs: { as: "ground", glyph: "crawler", title: "Hangs here", rank: 22 },
-  called: { as: "tag", glyph: "card", title: "He calls", rank: 95 },
   lamp: { as: "ground", glyph: "lit", title: "Lit next turn", rank: 4 },
   lit: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
   covers: { as: "range", glyph: "stopped", title: "Under the shield", rank: 60 },
@@ -183,7 +180,6 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
   waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,
   covers: (foe) => `${foe}'s shield is over this block. A card laid here hurts nobody.`,
-  called: () => "Lay this many cards and he strikes once. Each card over or under is one more blow.",
   lies: () => "Any card can be laid here to break it. One that digs still fires. Any other does nothing.",
 };
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
@@ -278,21 +274,6 @@ const Rime = (props: { readonly cell: Rect; readonly phone: boolean }) => {
   return <Svg name="frost" r={{ x: cell.x - out, y: cell.y - out, w, h }} style={{ zIndex: 3 }} html={svg(w, h, `<path d="${d}" fill="${INK.azure}" fill-rule="evenodd" transform="translate(0 ${props.phone ? 1 : 2})"/><path d="${d}" fill="${INK.ice}" fill-rule="evenodd"/><rect x="1" y="1" width="${w - 2}" height="${h - 2}" fill="none" stroke="${INK.rime}" stroke-width="${props.phone ? 1.5 : 3}"/>`)} />;
 };
 
-/**
- * A Crawler over a block, in a box 132 by 84 over a cell 116 wide: its body above the cell's top and its legs down both
- * its sides, so it is seen round a card laid there and covers none of it. `next`: where it hangs after its move, its body's outline alone.
- */
-const LEGS = "M46 20L26 6L13 40M44 25L18 22L5 62M86 20L106 6L119 40M88 25L114 22L127 62";
-const CRAWLER_BODY = "M36 16L46 5H86L96 16L88 29H44Z";
-const Crawler = (props: { readonly cell: Rect; readonly next: boolean; readonly phone: boolean }) => {
-  const k = props.cell.w / 116;
-  const r: Rect = { x: props.cell.x - 8 * k, y: props.cell.y - 24 * k, w: 132 * k, h: 84 * k };
-  const body = props.next
-    ? `<path d="${CRAWLER_BODY}" stroke="${INK.coal}" stroke-width="5"/><path d="${CRAWLER_BODY}" stroke="${INK.rose}" stroke-width="2.5" stroke-dasharray="7 5"/><path d="M58 15H63V21H58ZM70 15H75V21H70Z" fill="${INK.rose}"/>`
-    : `<path d="${LEGS}" stroke="${INK.coal}" stroke-width="9"/><path d="${CRAWLER_BODY}" stroke="${INK.coal}" stroke-width="5"/><path d="${LEGS}" stroke="${INK.rose}" stroke-width="4.5"/><path d="${CRAWLER_BODY}" fill="${INK.rose}"/><path d="M58 15H63V21H58ZM70 15H75V21H70Z" fill="${INK.coal}"/>`;
-  return <Svg name={props.next ? "comes" : "hangs"} r={r} style={{ zIndex: 3, ...(props.next ? { opacity: 0.7 } : {}) }} html={svg(132, 84, `<g stroke-linejoin="round" stroke-linecap="round" fill="none">${body}</g>`)} />;
-};
-
 /** The box a mark along several blocks takes: from its first cell to its last. */
 function spanBox(sign: Sign, course: CourseBox): Rect | null {
   const span = spanOf(sign);
@@ -322,15 +303,14 @@ export function SignGround(props: { readonly on: SignsOn; readonly course: Cours
 /** A phone's hand stands close under the course: a line's number there lies over the blank top of a hand card, not under it. A course that slides (`slides`) is cut at its foot, so its number stands higher. */
 const OVER_HAND = "calc(var(--z-live) + 1)";
 
-/** A shield over the blocks it covers: its rim round them, over the cards' edges. `next`: the half it turns to, dashed, with the turn's arrow. */
-function Shield(props: { readonly sign: Sign; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
+/** The half of her course a shield turns to: a dashed rim round its blocks, over the cards' edges, with the turn's arrow. The shield itself is foe-things.tsx's. */
+function Turning(props: { readonly sign: Sign; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
   const r = spanBox(props.sign, props.course);
   if (r === null) return null;
-  const next = props.sign.kind === "turns";
-  const [over, rim, round] = props.phone ? [3, 3, 9] : [9, 6, 22];
+  const [over, rim, round] = props.phone ? [3, 1.8, 9] : [9, 3.6, 22];
   return (
-    <span data-sign-range={props.sign.kind} aria-hidden="true" style={{ position: "absolute", left: r.x - over, top: r.y - over, width: r.w + 2 * over, height: r.h + 2 * over, boxSizing: "border-box", border: next ? `${rim * 0.6}px dashed ${INK.rose}` : `${rim}px solid ${INK.iron}`, borderRadius: `${round}px ${round}px ${round * 2}px ${round * 2}px`, ...(next ? {} : { boxShadow: `0 0 0 2px ${INK.coal}, inset 0 0 0 2px ${INK.coal}` }), zIndex: next && props.phone ? OVER_HAND : 3, pointerEvents: "none" }}>
-      {next && <SignTag sign={props.sign} phone={props.phone} k={props.phone ? 0.9 : 0.74} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 10 : 60}%)` }} />}
+    <span data-sign-range="turns" aria-hidden="true" style={{ position: "absolute", left: r.x - over, top: r.y - over, width: r.w + 2 * over, height: r.h + 2 * over, boxSizing: "border-box", border: `${rim}px dashed ${INK.rose}`, borderRadius: `${round}px ${round}px ${round * 2}px ${round * 2}px`, zIndex: props.phone ? OVER_HAND : 3, pointerEvents: "none" }}>
+      <SignTag sign={props.sign} phone={props.phone} k={props.phone ? 0.9 : 0.74} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 10 : 60}%)` }} />
     </span>
   );
 }
@@ -390,9 +370,8 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
       {[...on.block].filter(([, signs]) => signs.some((s) => s.kind === "frost")).map(([at]) => (
         <Rime key={`frost-${at}`} cell={cellAt(course, at)} phone={phone} />
       ))}
-      {[...on.block].flatMap(([at, signs]) => signs.filter((s) => s.kind === "hangs" || s.kind === "comes").map((s) => <Crawler key={`${s.kind}-${s.foe}`} cell={cellAt(course, at)} next={s.kind === "comes"} phone={phone} />))}
       {[...runs].map(([key, signs]) => <Stretch key={`stretch-${key}`} sign={signs[0]!} n={signs.map((s) => s.n ?? 0).join(" + ")} course={course} phone={phone} slides={slides} />)}
-      {on.range.map((s) => (s.kind === "stretch" ? null : <Shield key={`${s.kind}-${s.foe}`} sign={s} course={course} phone={phone} slides={slides} />))}
+      {on.range.map((s) => (s.kind === "turns" ? <Turning key={`turns-${s.foe}`} sign={s} course={course} phone={phone} slides={slides} /> : null))}
       {tags.map((t) => (
         <span key={t.key} style={{ ...place(t.r), display: "grid", placeItems: "center", zIndex: 4, pointerEvents: "none" }}>
           <SignTag sign={t.sign} phone={phone} k={k} />
