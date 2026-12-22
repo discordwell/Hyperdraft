@@ -102,7 +102,7 @@ function MenuButton(props: { readonly control: Press; readonly pressed: boolean;
 }
 
 /** What the menu's buttons do, by their names. */
-export type Press = "continue" | "new-run" | "guided" | "settings" | "credits";
+export type Press = "continue" | "new-run" | "guided" | "wiki" | "settings" | "credits";
 
 /** The run in the save, as the title tells it; `over`: how a finished one ended. */
 export type TitleRun = { readonly act: number; readonly day: number; readonly hp: number; readonly maxHp: number; readonly hard: boolean; readonly over: "won" | "lost" | null };
@@ -167,10 +167,7 @@ export function TitlePage(props: TitleFacts) {
           </MenuButton>
         )}
         <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
-          <a href={skin.wikiHref} target="_blank" rel="noreferrer" data-control="wiki" className="link" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", minHeight: "var(--tap-min)", border: "var(--stroke-hair) solid var(--paper)", fontSize: "var(--fs-lg)", textDecoration: "none" }}>
-            WIKI
-          </a>
-          {(["settings", "credits"] as const).map((what) => (
+          {(["wiki", "settings", "credits"] as const).map((what) => (
             <button key={what} type="button" data-control={what} data-coming={props.pressed === what ? "true" : undefined} style={{ flex: 1 }} onClick={() => press(what)}>
               {what.toUpperCase()}
             </button>
