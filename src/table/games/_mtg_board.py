@@ -9,7 +9,7 @@ from typing import Any, Optional
 from src.ai.core.fork import fork_for_seat
 from src.ai.mtg import port as P
 from src.ai.mtg.combat import may_block, resolve, snapshot_of
-from src.ai.mtg.hand import open_choice, person
+from src.ai.mtg.hand import open_choice, person, placed
 from src.ai.mtg.stops import controller_of, step_name
 from src.ai.mtg.words import Words, item_text, mode_texts
 from src.engine.cost_query import get_effective_mana_cost
@@ -263,9 +263,12 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
         blocks = [[b.blocker_id, b.blocking_attacker_id] for b in declared.blockers]
         stage = "blocked"
         if step == "attackers" or (d is not None and d.kind == "block"):
-            stage, blocks = "attacked", [list(p) for p in me["placed"]] if mine and active != seat else []
+            stage, blocks = "attacked", [list(p) for p in placed(game, seat)] if mine and active != seat else []
         if declared.combat_damage_dealt:
             stage = "done"
+        else:  # who left the battlefield is out of the fight
+            there = game.state.zones["battlefield"].objects
+            attacks, blocks = [p for p in attacks if p[0] in there], [p for p in blocks if p[0] in there]
     out: dict[str, Any] = {"by": who.get(active, "foe"), "stage": stage, "result": None, "strikes": [], "could": [],
                            "lanes": [{"attacker": show(a), "at": t, "blockers": [show(b) for b, x in blocks if x == a],
                                       "dies": False, "kills": [], "through": 0} for a, t in attacks]}
