@@ -745,6 +745,9 @@ export async function endStage(a: EndArgs): Promise<EndOut> {
     const fault = await trunkIntoLane(a, c, wt, limit, lines);
     if (fault !== null) return fault.code === "merge.conflict" ? { ...said, state: "conflict", fault } : machine(fault);
     const head = L.sha(wt, "HEAD")!;
+    // What the client draws from outside the yard, as the merged tree names it: the game does not build without it.
+    const cones = holdCones(wt, a.game, held.primary);
+    if (cones !== null) return machine(cones);
     const played = changesPlayed(wt, a.game, diff.changed);
     const asked = played ? await tryGame(a, c, lanes, wt, head, trunkBefore, diff.changed, lines) : null;
     if (asked !== null) {

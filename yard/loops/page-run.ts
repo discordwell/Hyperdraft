@@ -8,7 +8,7 @@
 // picks from what the engine offers), on the first of SEEDS seeds whose run on the engine alone wins its first fight and
 // ends: so it passes a fight, a reward, the run layer and an ending in a minute.
 //
-//   node loops/page-run.ts --game ID [--seed N] [--out FILE] [--plant refused-action]
+//   node loops/page-run.ts --game ID [--seed N] [--out FILE] [--plant refused-action|panel]
 //
 // The client must be built. It takes the machine's browser slot and a free port. Exits 0 (played), 1 (a finding), or
 // MACHINE_EXIT when no browser could be started.
@@ -35,6 +35,8 @@ const CAP = 600;
 /** How long the page may take over anything before it is called stuck: long, for a loaded machine draws slowly. */
 const WAIT_MS = 120_000;
 const SIZE = "1440x900";
+/** The most ways on pressed, one after another, before the page is taken to have none that leads to the action. */
+const PANELS = 8;
 /** The most other actions tried where the page has no control for the one chosen, before it is called a page with no way on. */
 const OTHERS = 12;
 
@@ -106,6 +108,21 @@ export function chooseRun(e: E, pack: Game, given: number | null): { readonly se
   return { seed, newPick: () => anyPick(e, seed), said: `a player that picks from what is offered, seed ${seed} (no seed of ${SEEDS} ended in ${CAP} actions)` };
 }
 
+/** Drawn over the first fight, as a game's own panel may be (the Beast's heal between acts): it says nothing of itself on the page, and goes at a press. */
+function plantPanel(): void {
+  const seen = new MutationObserver(() => {
+    if (document.body?.getAttribute("data-page-kind") !== "fight" || document.body.hasAttribute("data-page-over")) return;
+    seen.disconnect();
+    const panel = document.createElement("button");
+    panel.dataset["moveOn"] = "planted";
+    panel.textContent = "GO ON";
+    panel.style.cssText = "position: fixed; inset: 0; z-index: 2147483647";
+    panel.onclick = () => panel.remove();
+    document.body.append(panel);
+  });
+  seen.observe(document, { attributes: true, childList: true, subtree: true });
+}
+
 /** Plays the run in the page. `newPick` starts the player afresh, so it plays as it played on the engine alone. */
 async function play(browser: Browser, url: string, client: Client, seed: number, newPick: () => Pick, plant: string | null): Promise<Played> {
   const e = client.engine;
@@ -114,6 +131,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   const page = await ctx.newPage();
   await page.route("**/runlog", (route) => route.fulfill({ status: 204 }));
   if (plant === "refused-action") await page.addInitScript(plantRefusedAction);
+  if (plant === "panel") await page.addInitScript(plantPanel);
   const logged: string[] = [];
   let n = 0;
   const errors = (): Promise<readonly string[]> => page.evaluate(() => ("__yard" in window ? (window as unknown as Win).__yard.errors() : []));
@@ -135,6 +153,18 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     }
     let s: S = e.newRun({ seed, difficulty: "regular", variant: null }, e.profiles.fresh);
     const pick = newPick();
+    /**
+     * Presses the page's own way on that is no action of the engine's, as a person does with a panel a game draws over
+     * the page the run has come to (a heal between acts, its GO ON). False when none is drawn.
+     */
+    const goOn = async (): Promise<boolean> => {
+      const on = page.locator("[data-move-on]:not([disabled]):not([data-action-key]):visible");
+      if ((await on.count()) === 0) return false;
+      const pressed = await on.last().click({ timeout: 10_000 }).then(() => true, () => false);
+      await still(page, WAIT_MS);
+      await pastPanels(page);
+      return pressed;
+    };
     /** Makes `key` in the page; null when it was taken, else why not. */
     const make = async (key: ActionKey): Promise<{ readonly why: "no control" | "refused"; readonly said: string } | null> => {
       const before = await revisionOf(page);
@@ -157,6 +187,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       for (const chosen of turn.length > 0 ? turn : legalOf(e, s).slice(0, 1)) {
         let key = chosen;
         let no = await make(key);
+        for (let i = 0; i < PANELS && no !== null && (await goOn()); i++) no = await make(key);
         if (no?.why === "refused") return await found("refused", `the page offers ${key} and does not take it: ${no.said}`);
         if (no !== null) {
           // No control for this one: a person goes on by another, if the page has one for any.

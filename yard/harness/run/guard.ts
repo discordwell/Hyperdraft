@@ -104,7 +104,7 @@ export function lanesAtEnd(base: GameLanes, end: GameLanes, game: string): GameL
 }
 
 /** Everything a stage may write: its lanes' paths; for a theme stage its game's documents (lanes.ts); for F7 its
- * game's release pin; for T1 its game's references as the art check reads them, which the harness records at its gate.
+ * game's release pin; for T1 its game's references as the art check reads them, which the harness records at its end.
  * `end`: the game's lanes where the stage ends (its head, or its worktree), read by `lanesAtEnd`. */
 export function declaredPaths(repo: string, base: string, stage: string, game: string, lanes: readonly Lane[], end: GameLanes = {}): readonly string[] {
   const extra = lanesAtEnd(readGameLanes(repo, base, game), end, game);

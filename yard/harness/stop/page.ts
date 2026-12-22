@@ -149,7 +149,7 @@ function grade(d: StopData): string {
   return section(
     "grade",
     "The grade",
-    `${d.grade.why.length ? list(d.grade.why.map(esc), "") : `<p class="grade ${cls}">Every gate passes and every deciding band holds.</p>`}${bands}<h3>Open, furthest out first</h3>${list(d.open.map(esc), "No band is open.")}`,
+    `${d.grade.why.length ? list(d.grade.why.map(esc), "") : `<p class="grade ${cls}">No rule is open, and every deciding band holds.</p>`}${bands}<h3>Open, furthest out first</h3>${list(d.open.map(esc), "No band is open.")}`,
   );
 }
 

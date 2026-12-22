@@ -123,7 +123,7 @@ import { type BriefIndex, briefIndex, lateNotesStep, notesStatusLine, redLines, 
 import { owedRows, readLateNotes } from "../brief/late-notes.ts";
 import { askLine, asksOf, harnessAsks, ownerAsks, readAsks, unownedAsks } from "../run/asks.ts";
 
-export const about = "--game <id> [--launched S=<run id>] [--resume <said>]: collect, gate, launch; safe to run any time";
+export const about = "--game <id> [--launched S=<run id>] [--resume <said>]: collect, end, launch; safe to run any time";
 
 const HARNESS = fileURLToPath(new URL("..", import.meta.url));
 const YARD = resolve(HARNESS, "..");

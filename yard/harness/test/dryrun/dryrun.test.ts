@@ -461,7 +461,8 @@ describe("a killed session carries on from disk", () => {
       // A new session: it knows nothing but the run folder.
       await drive(run, check);
       expect(fails).toEqual([]);
-      const keys = (r: DryRun) => r.journal().map((x) => x.key);
+      // Each run's commits are its own.
+      const keys = (r: DryRun) => r.journal().map((x) => x.key.replace(/[0-9a-f]{40}/, "<commit>"));
       expect(keys(run)).toEqual(keys(ref));
       const shape = (r: DryRun) => Object.fromEntries(Object.entries(r.state().stages).map(([id, s]) => [id, [s.status, s.round, s.outcome, s.role]]));
       expect(shape(run)).toEqual(shape(ref));
@@ -485,7 +486,11 @@ describe("killed between the journal and state.json", () => {
         const before = readFileSync(state, "utf8");
         const rows = run.journal().length;
         const out = await run.advance();
-        if (run.journal().length > rows) {
+        // A round that landed and whose next was started in its lane in one advance (a tuning round, read here in the
+        // same step) wrote the state in between: no kill leaves its lane so with the state before it.
+        const wrote = run.journal().slice(rows);
+        const twice = wrote.some((r) => r.event === "merge" && wrote.some((x) => x.event === "round" && x.stage === r.stage));
+        if (wrote.length > 0 && !twice) {
           const after = readFileSync(state, "utf8");
           const journal = readFileSync(join(run.dir, "journal.jsonl"), "utf8");
           const decisions = maybe(join(run.dir, "decisions.tsv"));

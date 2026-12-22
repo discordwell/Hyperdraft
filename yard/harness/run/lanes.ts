@@ -193,7 +193,7 @@ export type GameLanes = Partial<Record<Lane, readonly string[]>>;
  * A game's `players/` and `variants/` (8.1) are the gameplay lane's: A2 writes the pilot's weights, F4 the variants.
  * A game's `client/` is the graphics lane's: the slice stage copies the client template there, and the screens
  * stages draw the game through it. So is its `readers/`, the reader stage's answers (harness/readers/cache.ts): a
- * screens stage runs the reader stage in the graphics lane, and its gate reads the answers there. The shell (`yard/packages/shell`) draws every game, so it is the harness's: a game's
+ * screens stage runs the reader stage in the graphics lane, and its checks read the answers there. The shell (`yard/packages/shell`) draws every game, so it is the harness's: a game's
  * stage that finds it short writes an ask to the harness naming the shell's file.
  */
 export function lanePaths(lane: Lane, game: string, extra: GameLanes = {}, checkFiles: readonly string[] = []): readonly string[] {
@@ -736,7 +736,7 @@ export function adoptHeld(repo: string): readonly string[] {
  * --adopt`): a lane a stage holds becomes that stage's game's lane, its record whole (the stage, its branch, its base,
  * its start), its worktree where it stands; a free one becomes a spare; lanes.json keeps its settings and names the
  * folder new lanes are made in. No worktree, branch or file a stage wrote is touched, so it is safe while a lane is
- * held: the stage's agents find the same folder (`yard stage where`), and its gate and end run there. Run twice, the
+ * held: the stage's agents find the same folder (`yard stage where`), and its end runs there. Run twice, the
  * second run finds nothing to do. `dry`: the lines alone, and nothing written. Any write of a lane record adopts
  * first, so a machine that never runs it is adopted at its first stage start or end under this code.
  */

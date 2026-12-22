@@ -7,7 +7,7 @@
 // Now the runner starts the job and waits for it. The launch step writes the job's plan beside its result file (its
 // folder in the lane, its command, its result and its log). `pnpm yard advance --launched <stage>=job` starts it
 // itself, with no shell, in a process group of its own that outlives the command, and records its process id in the
-// plan. A job's result is read only once that process is gone, so nothing it started is left when the stage is gated;
+// plan. A job's result is read only once that process is gone, so nothing it started is left when the stage ends;
 // a job whose process ended with no result is launched again, and continues from its chunks. There is no line for the
 // session to run in the background, so none can be recorded before it runs.
 //

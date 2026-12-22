@@ -15,13 +15,18 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const node = (...args: string[]) => spawnSync(process.execPath, args, { cwd: YARD, encoding: "utf8" });
 
 describe("the shell's stub", () => {
-  it("can be played through, and a page whose way on takes no press cannot", () => {
+  it("can be played through, with a panel over its page too, and a page whose way on takes no press cannot", () => {
     const out = join(dir, "playable.json");
     const r = node("harness/bin/yard.ts", "playable", "--game", "stub", "--out", out);
     expect(r.status, r.stdout + r.stderr).toBe(0);
     const p = JSON.parse(readFileSync(out, "utf8")) as Playable;
     expect([p.findings, p.machine]).toEqual([[], null]);
     expect(p.said).toMatch(/^60 of 60 runs to an end at real health; 12 with it held, the furthest to act 1; its client builds; a run played in a browser: (won|lost) in \d+ actions/);
+
+    // A panel a game draws over the page it came to is pressed past, as a person would. Regression (2026-12-21): the
+    // Beast's heal between acts read as a page with no way on.
+    const panel = node("loops/page-run.ts", "--game", "stub", "--plant", "panel");
+    expect(panel.status, panel.stdout + panel.stderr).toBe(0);
 
     const planted = join(dir, "run.json");
     const bad = node("loops/page-run.ts", "--game", "stub", "--plant", "refused-action", "--out", planted);
