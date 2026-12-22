@@ -211,6 +211,20 @@ describe("the wiki panel's pages", () => {
     expect(m.indexOf("Does Grit get past Block?")).toBeLessThan(m.indexOf("No. Block takes the whole hit first."));
   });
 
+  it("offers the game's own questions nearest to the one asked under the answer, each a tap, and not the one it answers", () => {
+    const of = (id: string, q: string) => ({ page: "t:cracks", question: { id, q, a: "No." } });
+    const like = [of("grit-block", "Does Grit get past Block?"), of("block-stays", "Does Block stay?")];
+    const answer = { answer: "Hits take it first.", pages: ["t:cracks"], from: "wiki" as const, seq: 1 };
+    const m = render(testStore().store, createElement(AnswerView, { answer, byId, tap: 44, like }));
+    expect(m.indexOf("Hits take it first.")).toBeLessThan(m.indexOf("Questions like yours"));
+    expect(tagsWith(m, { "data-wiki-like-one": "grit-block" })).toHaveLength(1);
+    expect(tagsWith(m, { "data-wiki-like-one": "block-stays" })).toHaveLength(1);
+    const chosen = render(testStore().store, createElement(AnswerView, { answer: { ...answer, asked: "Does Grit get past Block?" }, byId, tap: 44, like }));
+    expect(tagsWith(chosen, { "data-wiki-like-one": "grit-block" })).toHaveLength(0);
+    expect(tagsWith(chosen, { "data-wiki-like-one": "block-stays" })).toHaveLength(1);
+    expect(render(testStore().store, createElement(AnswerView, { answer, byId, tap: 44 }))).not.toContain("data-wiki-like");
+  });
+
   it("draws a term's page from the game's terms alone where no wiki file stands beside the page", () => {
     const pages = new Map(termPages(TERMS).map((p) => [p.id, p]));
     const m = render(withTerms(), createElement(PageView, { id: "t:grit", byId: pages, tap: 44 }));
