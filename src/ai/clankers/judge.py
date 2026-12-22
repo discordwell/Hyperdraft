@@ -41,7 +41,8 @@ def extra(c: C.Card) -> float:
     got = _EXTRA.get(c.name)
     if got is None:
         plain = (c.power + 0.55 * c.body - (1.2 if c.kind == C.CHASSIS else 0)) / 2.0
-        got = _EXTRA[c.name] = 0.0 if not c.text and not c.acts else min(2.5, max(0.4, 1.1 * (min(c.cost, 6) - plain)))
+        got = _EXTRA[c.name] = 2.0 * c.cost if c.kind == C.MACHINE else (
+            0.0 if not c.text and not c.acts else min(2.5, max(0.4, 1.1 * (min(c.cost, 6) - plain))))
     return got
 
 
@@ -71,6 +72,9 @@ class Judge:
         self.on = {name: self.extra * extra(c) + of("on." + name) for name, c in C.catalog().items()}
         self.hand = {name: self.card + of("hand." + name) for name in C.catalog()}
         self.laid = {name: self.yard * piece_worth(c) + of("yard." + name) for name, c in C.catalog().items()}
+
+        #: how much more often a match is won, in points of 100, with this card kept in the opening hand than with another drawn
+        self.keep = {name: of("keep." + name) if "keep." + name in numbers else 8.0 - 3 * c.cost for name, c in C.catalog().items()}
 
     def life_worth(self, n: int) -> float:
         got = 0.0
