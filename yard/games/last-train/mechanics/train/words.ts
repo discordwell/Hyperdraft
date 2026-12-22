@@ -20,18 +20,19 @@
 import type { CardDef, Game, RelicDef } from "../../../../packages/core/src/index.ts";
 import { wordsOf } from "../../../../packages/core/src/index.ts";
 import type { AshTuning, CardData, Rule, TrainTuning } from "../types.ts";
-import { CINDER } from "../../content/keys.ts";
+import { BOXCAR, CINDER } from "../../content/keys.ts";
 import { ASH_TUNING, ashTuning } from "../ash/tuning.ts";
 import { relicRules, relicSays } from "./bolted.ts";
 import { cardData, dataOf } from "./data.ts";
 import { faceWords } from "./face.ts";
 import { ownAt, ownWords } from "./own.ts";
 import type { Face, Place } from "./rows.ts";
+import { times } from "./say.ts";
 import { tierOf } from "./side.ts";
 import { TRAIN_TUNING, trainTuning } from "./tuning.ts";
 
-/** What an alight carriage says after its own words, or nothing. `ends`: how many of your turns' ends it has left. `works`: it will activate in the next pass. */
-export const aflame = (ends: number | undefined, works: boolean): string => (ends === undefined ? "" : ` Alight: it ${works ? "activates twice each pass, and " : ""}burns up as ${ends <= 1 ? "this turn" : "your next turn"} ends.`);
+/** What an alight carriage says after its own words, or nothing. `ends`: how many of your turns' ends it has left. `activates`: how often it will in the next pass; 0 where it won't. */
+export const aflame = (ends: number | undefined, activates: number): string => (ends === undefined ? "" : ` Alight: it ${activates > 0 ? `activates ${times(activates)} each pass, and ` : ""}burns up as ${ends <= 1 ? "this turn" : "your next turn"} ends.`);
 
 /** The words of one side of a card at a tier: its own sentence where it has one, else its acts'. */
 function sideWords(d: CardData, side: Face, tier: 0 | 1, t: TrainTuning, a: AshTuning, place?: Place): string {
@@ -85,9 +86,13 @@ export function hardJunkWords(game: Game, card: CardDef, t: TrainTuning = TRAIN_
   return `${stays} Can't be played; lay it for ${t.layFloor} as a dead carriage.${says}`;
 }
 
+/** An empty boxcar's words: nobody plays or lays one. */
+const BOXCAR_WORDS = "It rides at the back from the start of the fight. It does nothing, and it takes a hit like any carriage. Once it's destroyed, it's gone.";
+
 /** A card's words at a tier (the module's `cardText`); null for a card that is no train card. `cinder`: what a Cinder read here deals played, or null where none can be. */
 export function cardWords(game: Game, card: CardDef, tier: number, cinder: number | null = null): string | null {
   if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game), glovesOf(game), cinder);
+  if (card.id === BOXCAR) return BOXCAR_WORDS;
   if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, card, trainTuning(game));
   if (card.type === "junk" || !("base" in card)) return null;
   const d = cardData(card);
@@ -97,7 +102,7 @@ export function cardWords(game: Game, card: CardDef, tier: number, cinder: numbe
 /** A card's words where it stands on the train, or would: its Couple side at its tier, read at the place, and whether it is alight there; null for a card with no train data (a dead carriage). */
 export function carWords(game: Game, key: string, tier: number, place: Place): string | null {
   const d = dataOf(game)(key);
-  return d === null ? null : `${sideWords(d, "coupled", tierOf(tier), trainTuning(game), ashTuning(game), place)}${aflame(place.alight, true)}`;
+  return d === null ? null : `${sideWords(d, "coupled", tierOf(tier), trainTuning(game), ashTuning(game), place)}${aflame(place.alight, place.alightTimes ?? 2)}`;
 }
 
 /** A fitting's words: its own sentence where it has one, else its rules', as a carriage would say them. */

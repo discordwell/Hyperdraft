@@ -96,8 +96,8 @@ export const plan: Plan = {
     growth: 4,
     promises: PROMISES.length,
     forks: 12,
-    // The pack (content/keys.ts), whatever its size: the kinds and the Cinder, the foes, the fights, and the fittings.
-    cards: CARD_KEYS.length + 1,
+    // The pack (content/keys.ts), whatever its size: the kinds, the Cinder and the boxcar, the foes, the fights, and the fittings.
+    cards: CARD_KEYS.length + 2,
     enemies: FOE_KEYS.length,
     encounters: FIGHT_KEYS.length,
     relics: FITTING_KEYS.length,

@@ -6,20 +6,20 @@
 // is two. A card played, a carriage's own fire and an answer may set carriages off, and, under `chain: "loop"`, a carriage
 // that was itself set off. A Coupling Rod sets off no Coupling Rod that a Coupling Rod set off.
 
-import type { ActOf, Who } from "../../types.ts";
+import type { ActOf, HoldOf, Which, Who } from "../../types.ts";
 import { MAY_ACTIVATE, SCALE_COUNTS, at } from "../../types.ts";
 import type { TrainCtx } from "../../types.ts";
 import type { Doing } from "../acts.ts";
 import { fromOf, tally } from "../acts.ts";
 import { forEach } from "../face.ts";
+import { layDrag } from "../foe-words/first.ts";
 import type { Family, Part, Place, Saying } from "../rows.ts";
-import { actToBuild, hearsToBuild, holdToBuild, tallyToBuild } from "../rows.ts";
-import { FITTING, claim, fireCar } from "../run.ts";
-import { SIDE, alone, carriagesOf, clause, isCarName, moreTimes, numberWord, often, reach } from "../say.ts";
-import { dataOfCard } from "../side.ts";
+import { FITTING, claim, fireCar, missNext } from "../run.ts";
+import { SIDE, aCarriage, alone, carriagesOf, clause, isCarName, moreTimes, numberWord, often, reach, times } from "../say.ts";
+import { dataOfCard, sideOf } from "../side.ts";
 import { highball } from "../whistle.ts";
-import { carriages, coupledFlatcars, flatcarOf, swapPair } from "../who.ts";
-import { ONE_MORE } from "../worth.ts";
+import { carAt, carriages, coupledFlatcars, flatcarOf, loadedCars, swapPair } from "../who.ts";
+import { ONE_MORE, PRICE } from "../worth.ts";
 
 /** Whether this side may set carriages off now: a card played, a fitting, an answer and a car's own fire may; a car that was itself set off only under `chain: "loop"`. */
 const mayFire = (ctx: TrainCtx, d: Doing): boolean => d.at.face !== "coupled" || d.at.heard || !d.at.activated || ctx.t.chain === "loop";
@@ -58,11 +58,11 @@ function fireBy(ctx: TrainCtx, d: Doing, card: number): void {
 /** A car a Coupling Rod set off sets off no Coupling Rod. */
 const rodOnRod = (ctx: TrainCtx, d: Doing, target: number): boolean => d.at.face === "coupled" && d.at.by !== null && isRod(ctx, d.at.by) && isRod(ctx, target);
 
-/** Whether a card is a Coupling Rod: its acts at its tier swap cars and set them off. The locomotive, a fire and a fitting are none. */
+/** Whether a card is a Coupling Rod: its Play side, or what its carriage does now, swaps cars and sets them off (a Copycow behind one is one too). The locomotive, a fire and a fitting are none. */
 function isRod(ctx: TrainCtx, card: number): boolean {
   if (card < 0) return false;
   const c = dataOfCard(ctx, card);
-  return c !== null && [...c.data.played[c.tier], ...c.data.coupled[c.tier]].some((a) => a.do === "swap" && a.activate === true);
+  return c !== null && [...c.data.played[c.tier], ...(sideOf(ctx, card) ?? [])].some((a) => a.do === "swap" && a.activate === true);
 }
 
 /** The act `swap`. */
@@ -94,14 +94,51 @@ function swapCars(ctx: TrainCtx, a: number, b: number): void {
   ctx.port.emit("swap", b, { flatcar: a });
 }
 
+/** The cards on the carriages a word names now. */
+const cardsOn = (ctx: TrainCtx, who: Who, d: Doing): number[] => carriages(ctx, who, fromOf(d)).map((f) => ctx.s.cars[at(f)]!);
+
+/**
+ * The act `sitOut`: a carriage misses its own turn in the pass under way, or nothing once that turn has come. Between
+ * passes it misses the next one's, and so does the carriage that says it of itself, whenever in a pass it does.
+ */
+function sitOut(ctx: TrainCtx, act: ActOf<"sitOut">, d: Doing): void {
+  const { had, rest } = d.chain.pass;
+  for (const uid of cardsOn(ctx, act.who, d)) {
+    if (rest !== null && d.at.face === "coupled" && uid === d.at.card) rest.add(uid);
+    else if (!had.has(uid)) missNext(ctx, uid);
+  }
+}
+
+/** The act `tune`: told of each card that did not work as if upgraded for the fight already. A dead carriage does nothing better. */
+function tune(ctx: TrainCtx, act: ActOf<"tune">, d: Doing): void {
+  const { tuned } = ctx.s.fight;
+  for (const uid of cardsOn(ctx, act.who, d)) {
+    if (dataOfCard(ctx, uid)?.tier !== 0 || tuned.includes(uid)) continue;
+    tuned.push(uid);
+    ctx.port.emit("tuned", 0, { card: uid, flatcar: flatcarOf(ctx, uid)! });
+  }
+}
+
+/** The act `drag`: what is laid on may slip (`layDrag`); what comes off is told, and never more than there is. */
+function drag(ctx: TrainCtx, { n }: ActOf<"drag">): void {
+  if (n !== "none" && n > 0) return layDrag(ctx, n);
+  const off = n === "none" ? ctx.s.drag : Math.min(ctx.s.drag, -n);
+  if (off <= 0) return;
+  ctx.s.drag -= off;
+  ctx.port.emit("eased", off);
+}
+
 function activateSays(a: ActOf<"activate">, w: Saying, prev: { readonly do: string } | null): Part {
   // 2026-12-13, LN217: the owner's Double Shift, "Activate the preceding carriage again."
   if (w.face === "coupled" && a.who === "ahead") return clause(`activate the preceding carriage ${moreTimes(a.times)}`);
   // They have had their turn by the time the pass comes to this one.
-  if (w.face === "coupled" && a.who === "allAhead") return clause(`activate every carriage ahead ${moreTimes(a.times)}`);
+  if (w.face === "coupled" && a.who === "allAhead") return alone(`every carriage ahead of it activates ${moreTimes(a.times)}`);
   if (a.who === "self") return clause(`this carriage activates ${moreTimes(a.times)}`);
   // After a wreck, what is left is the others.
   if (w.place === null && prev?.do === "destroy" && (a.who === "others" || a.who === "all")) return alone(`every other carriage activates${often(a.times)}`);
+  // A card played has the carriages do it, each its own: "Your front carriage activates.", "Every carriage with a cow
+  // aboard activates twice." The owner's Double Shift, played, activates the one at the back.
+  if (w.face === "played" && a.who !== "rear") return alone(`${a.who === "all" && prev === null ? "every carriage on your train" : carriagesOf(a.who, w)} ${does(a.who, "activates", "activate")}${often(a.times)}`);
   // 2026-12-13, LN217: the owner's Dead Man's Switch, "activate every other carriage."
   return clause(`activate ${carriagesOf(a.who, w)}${often(a.times)}`);
 }
@@ -117,7 +154,7 @@ function swapSays(a: ActOf<"swap">, w: Saying): Part {
   // 2026-12-13, LN217: the owner's Coupling Rod, "Swap two carriages. Activate both."
   const swapped = a.which === "ends" ? "swap your front and back carriages" : "swap two carriages";
   if (a.activate !== true) return alone(swapped);
-  const last = a.again !== true ? "" : a.which === "ends" ? ", then the front one again" : ", then the one nearer the front again";
+  const last = a.again !== true ? "" : a.which === "ends" ? ", then the front one again" : ", then the one ahead again";
   return w.face === "coupled" ? alone(swapped, `activate both${last}`) : alone(`${swapped} and activate both${last}`);
 }
 
@@ -131,11 +168,62 @@ function swapThere(a: ActOf<"swap">, _w: Saying, p: Place): Part | null {
   return alone("only one other carriage, so nothing swaps", `activate carriage ${x}`);
 }
 
+/** Whether a word names more than one carriage at once ("your two back carriages"), so its verb is a plural's. */
+const severalOf = (who: Who): boolean => (typeof who === "object" ? ("first" in who ? who.first : who.last) > 1 : who === "sides");
+/** A verb of the carriages named: "activates", or "activate" for several. */
+const does = (who: Who, one: string, several: string): string => (severalOf(who) ? several : one);
+
+/** The carriages named, with what they do; on the train, the one named by its place is named by its number, or said not to be there. */
+function namedDo(who: Who, w: Saying, what: string, there: string): Part {
+  if (w.place === null || !isCarName(who)) return alone(`${carriagesOf(who, w)} ${what}`);
+  const f = reach(who, w.place);
+  return alone(f === null ? `no carriage ${SIDE[who]} ${there}` : `carriage ${f} ${what}`);
+}
+
+function sitOutSays(a: ActOf<"sitOut">, w: Saying, prev: { readonly do: string } | null): Part {
+  const sits = does(a.who, "sits", "sit");
+  // A carriage says it of itself after what it did: "Deal 18 damage. It sits out the next pass."
+  if (a.who === "self") return alone(`${prev === null ? "this carriage" : "it"} sits out the next pass`);
+  return a.who === "behind" && w.place === null ? alone("the carriage behind sits out this pass") : namedDo(a.who, w, `${sits} out this pass`, "to sit out this pass");
+}
+
+/** The card of the carriages named: "your front carriage's card", "your two front carriages' cards". */
+const cardOf = (who: Who, w: Saying): string => (severalOf(who) ? `${carriagesOf(who, w)}' cards` : `${carriagesOf(who, w)}'s card`);
+
+/** Whether the carriage these acts are done by is the back one: as it stands, or where it stood as it was destroyed. */
+function atBack(ctx: TrainCtx, d: Doing): boolean {
+  if (d.at.face !== "coupled") return false;
+  const f = flatcarOf(ctx, d.at.card) ?? d.at.flatcar;
+  return coupledFlatcars(ctx).every((x) => x <= f);
+}
+
+/** The times a card's carriage has activated this turn, and of those the repeats: every one past the first. */
+const firesOf = (ctx: TrainCtx, card: number): number => ctx.s.turn.acted[String(card)] ?? 0;
+const repeatsOf = (ctx: TrainCtx, card: number): number => Math.max(0, firesOf(ctx, card) - 1);
+
+/** The word for how many passes, carriages or times a rule gives: "one more pass", "two more passes". */
+const more = (n: number, one: string, many: string): string => `${numberWord(n)} more ${n === 1 ? one : many}`;
+
+function tunedSays(a: HoldOf<"tuned">, w: Saying): Part {
+  return namedDo(a.who, w, `${does(a.who, "works", "work")} as if upgraded`, "to work as if upgraded");
+}
+
+/** What a Copycow does, where it stands: the carriage by its number (view.ts says what that one does after it). */
+function mirrorSays(a: HoldOf<"mirror">, w: Saying): Part {
+  const f = w.place === null ? null : reach("ahead", w.place);
+  if (w.place !== null && f === null) return alone("no carriage ahead of it, so it does nothing");
+  return alone(`does what ${f === null ? "the carriage ahead of it" : `carriage ${f}`} does${often(a.n)}`);
+}
+
 /** How many carriages a word names in a typical fight, for a card's worth. */
 export function howMany(who: Who): number {
   if (typeof who === "object") return Math.min(2.5, "first" in who ? who.first : who.last);
-  return who === "all" || who === "others" || who === "allAhead" || who === "heaters" || who === "cowed" ? 2 : 1;
+  return who === "all" || who === "others" || who === "allAhead" || who === "heaters" || who === "cowed" || who === "sides" ? 2 : 1;
 }
+
+/** How a listener of a turn's start or end opens: every turn's, the fight's first, or null for any other of them. */
+const opensTurn = (which: Which, every: string, first: string): string | null =>
+  which.nth !== undefined || which.every !== undefined ? null : which.inFight !== true || which.first === undefined ? every : which.first === 1 ? first : null;
 
 /** Whether an activation stands where its answer may make one (language.ts `MAY_ACTIVATE`). */
 export const mayAnswer = (hears: string): boolean => (MAY_ACTIVATE as readonly string[]).includes(hears);
@@ -164,10 +252,25 @@ export const PASS: Family<
       },
       worth: (a, v) => (2 * ONE_MORE + (a.clean === true ? 1 : 0)) * (a.per === undefined ? 1 : v.count({ n: 1, per: a.per })),
     },
-    sitOut: actToBuild("sitOut"),
-    tune: actToBuild("tune"),
-    copy: actToBuild("copy"),
-    drag: actToBuild("drag"),
+    // A carriage that sits out half its passes says it for a hit about twice a carriage's: what it loses is its own.
+    sitOut: { does: sitOut, says: sitOutSays, worth: (a) => (a.who === "self" ? -3 * ONE_MORE : -howMany(a.who) * ONE_MORE) },
+    // An upgrade does about half as much again, on each of the two activations or so a carriage has left.
+    tune: {
+      does: tune,
+      says: (a, w) => namedDo(a.who, w, `${does(a.who, "works", "work")} as if upgraded for this fight`, "to work as if upgraded"),
+      worth: (a) => howMany(a.who) * ONE_MORE,
+    },
+    copy: {
+      does: (ctx, a, d) => cardsOn(ctx, a.who, d).forEach((uid) => ctx.port.copies(uid, a.n)),
+      says: (a, w) => clause(`put ${a.n === 1 ? "a copy" : `${a.n} copies`} of ${cardOf(a.who, w)} in your hand this fight`),
+      worth: (a) => howMany(a.who) * a.n * PRICE.draw,
+    },
+    // Half the fights lay some, and each off is one activation more.
+    drag: {
+      does: drag,
+      says: ({ n }) => clause(n === "none" ? "clear your Drag" : n < 0 ? `clear ${-n} Drag` : `add ${n} Drag to your train`),
+      worth: ({ n }) => ((n === "none" ? 2 : -n) * ONE_MORE) / 2,
+    },
   },
   tallies: {
     repeatsTurn: {
@@ -187,23 +290,65 @@ export const PASS: Family<
       mean: 2.5,
       found: 0.6,
     },
-    ownRepeats: tallyToBuild("ownRepeats"),
-    frontRepeats: tallyToBuild("frontRepeats"),
-    itsFires: tallyToBuild("itsFires"),
-    cars: tallyToBuild("cars"),
-    full: tallyToBuild("full"),
-    atBack: tallyToBuild("atBack"),
+    ownRepeats: {
+      reads: (ctx, d) => (d.at.face === "coupled" ? repeatsOf(ctx, d.at.card) : 0),
+      each: "time it has repeated this turn",
+      asks: (least) => `if it has repeated${least === 1 ? "" : ` ${numberWord(least)} times`} this turn`,
+      mean: 0.7,
+      found: 0.5,
+      grows: SCALE_COUNTS.repeats,
+    },
+    frontRepeats: {
+      reads: (ctx) => {
+        const front = carAt(ctx, "front", null);
+        return front === null ? 0 : repeatsOf(ctx, ctx.s.cars[at(front)]!);
+      },
+      each: "time your front carriage has repeated this turn",
+      asks: (least) => `if your front carriage has repeated${least === 1 ? "" : ` ${numberWord(least)} times`} this turn`,
+      mean: 0.7,
+      found: 0.5,
+      grows: SCALE_COUNTS.repeats,
+    },
+    itsFires: {
+      reads: (ctx, d) => (d.about?.card === null || d.about?.card === undefined ? 0 : firesOf(ctx, d.about.card)),
+      each: "time it has activated this turn",
+      asks: (least) => `if it has activated ${numberWord(least)} times this turn`,
+      mean: 2,
+      grows: SCALE_COUNTS.repeats,
+    },
+    cars: {
+      reads: (ctx) => Object.keys(loadedCars(ctx)).length,
+      each: "carriage on your train",
+      asks: (least) => `if your train has ${numberWord(least)} or more loaded carriages`,
+      mean: 3,
+      found: 0.6,
+      grows: SCALE_COUNTS.cars,
+    },
+    full: {
+      reads: (ctx) => (Object.keys(loadedCars(ctx)).length >= ctx.s.flatcars ? 1 : 0),
+      each: null,
+      asks: () => "if every carriage is loaded",
+      mean: 0.4,
+      grows: SCALE_COUNTS.cars,
+    },
+    atBack: {
+      reads: (ctx, d) => (atBack(ctx, d) ? 1 : 0),
+      each: null,
+      asks: () => "if this is your back carriage",
+      mean: 0.5,
+    },
   },
   hears: {
     pass: { says: () => "a pass starts", opens: (which) => (which.first === undefined ? "as each pass starts" : null), often: 1.2 },
-    repeat: hearsToBuild("repeat"),
-    turnStart: hearsToBuild("turnStart"),
-    turnEnd: hearsToBuild("turnEnd"),
+    repeat: { says: (which) => `${aCarriage(which.who)} repeats`, often: 1 },
+    // A turn starts and ends once, so what it opens with says which only for one of the fight's.
+    turnStart: { says: () => "your turn starts", opens: (which) => opensTurn(which, "as your turn starts", "as your first turn starts"), often: 1 },
+    turnEnd: { says: () => "your turn ends", opens: (which) => opensTurn(which, "at the end of your turn", "at the end of your first turn"), often: 1 },
   },
   holds: {
     twice: {
       stack: "any",
-      says: (a, w) => clause(`${carriagesOf(a.who, w)} activates twice each pass${a.who === "rear" ? ", if it isn't the front one too" : ""}`),
+      says: (a, w) => clause(`${carriagesOf(a.who, w)} ${does(a.who, "activates", "activate")} twice each pass${a.who === "rear" ? ", if it isn't the front one too" : ""}`),
       worth: (a) => howMany(a.who) * ONE_MORE,
     },
     moreCars: {
@@ -219,13 +364,18 @@ export const PASS: Family<
       says: (a, w) => alone(`a Highball costs ${a.n} energy, and Wide open ${a.n + w.t.wideOpen}`),
       worth: () => 2,
     },
-    alightTimes: holdToBuild("alightTimes", "most"),
-    worksBoarded: holdToBuild("worksBoarded", "any"),
-    morePasses: holdToBuild("morePasses", "add"),
-    mirror: holdToBuild("mirror", "add"),
-    tuned: holdToBuild("tuned", "any"),
-    boxcars: holdToBuild("boxcars", "add"),
-    noWideOpen: holdToBuild("noWideOpen", "any"),
-    dragSlips: holdToBuild("dragSlips", "add"),
+    alightTimes: { stack: "most", says: (a) => alone(`alight carriages activate ${times(a.n)} each pass, not twice`), worth: (a) => (a.n - 2) * ONE_MORE },
+    // It pays where a foe climbs aboard, in about a fight of three.
+    worksBoarded: { stack: "any", says: () => alone("carriages with a foe aboard activate all the same"), worth: () => ONE_MORE / 3 },
+    morePasses: { stack: "add", says: (a) => alone(`your Highballs make ${more(a.n, "pass", "passes")}`), worth: (a) => a.n * ONE_MORE },
+    mirror: { stack: "add", says: mirrorSays, worth: (a) => a.n * ONE_MORE },
+    tuned: { stack: "any", says: tunedSays, worth: (a) => (howMany(a.who) * ONE_MORE) / 2 },
+    boxcars: {
+      stack: "add",
+      says: (a) => (a.n === 1 ? alone("an empty boxcar rides at the back in every fight", "it does nothing, and it takes a hit like any carriage") : alone(`${numberWord(a.n)} empty boxcars ride at the back in every fight`, "they do nothing, and they take a hit like any carriage")),
+      worth: (a) => a.n,
+    },
+    noWideOpen: { stack: "any", says: () => alone("you can't go Wide open"), worth: () => -2 },
+    dragSlips: { stack: "add", says: (a) => alone(a.n === 1 ? "the first Drag each fight doesn't stick" : `the first ${a.n} Drag each fight don't stick`), worth: (a) => a.n / 2 },
   },
 };

@@ -34,6 +34,8 @@ export const card = (key: CardKey): CardId => cardId(key);
 
 /** The Cinder (3.6): a junk card the ash puts on the draw pile; it cannot be played and can be laid for 1 as a dead car. */
 export const CINDER: CardId = cardId("cinder");
+/** An empty boxcar: junk that rides the train from a fight's start (`boxcars`) and is in no deck, hand or pile. */
+export const BOXCAR: CardId = cardId("boxcar");
 
 /** The starter deck, in order. */
 export const STARTER: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "brace", "brace", "brace", "brace", "brace"];

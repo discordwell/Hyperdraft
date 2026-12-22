@@ -242,7 +242,7 @@ export function useWhyNot(card: HandCard, words: TipWords): TipWords {
   return { ...words, line, more: { label: "Why?", go: () => openWhy(line, `Play ${card.name}`) } };
 }
 
-const SITS: Readonly<Record<"boarder" | "drag", string>> = { boarder: "sits out, a foe stands on it", drag: "sits out for Drag" };
+const SITS: Readonly<Record<"boarder" | "rest" | "drag", string>> = { boarder: "sits out, a foe stands on it", rest: "sits out the next pass", drag: "sits out for Drag" };
 
 /**
  * The fight as a refused action's Why sends it, in the game's words and only what the page shows: the hand, each carriage

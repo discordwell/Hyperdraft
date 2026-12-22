@@ -21,9 +21,10 @@
 // assignable to it); the members are written against the train's own types and cast once, here.
 
 import type { CardFace, CardUid, EncSim, EndTurnPayloads, EnemyUid, Game, Json, Mechanic } from "../../../../packages/core/src/index.ts";
-import { cardDef, defOf, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
+import { cardDef, createCard, defOf, enemyByUid, enemyDef, gainPlace } from "../../../../packages/core/src/index.ts";
 import type { TrainCtx, TrainRun, TrainState } from "../types.ts";
-import { TRAIN } from "../types.ts";
+import { TRAIN, at } from "../types.ts";
+import { BOXCAR } from "../../content/keys.ts";
 import { trainTuning } from "./tuning.ts";
 import { trainCheck } from "./data.ts";
 import { namerOf, parsePayload, trainPayloads } from "./payload.ts";
@@ -46,7 +47,7 @@ import { cardWords, relicWords } from "./words.ts";
 import { trainScales } from "./scales.ts";
 import { berthCards, fightFlatcars, trainCarried, trainHub, trainRunClose, trainRunInit } from "./runstate.ts";
 import { carsAimed, ctxOf, kindOf, portOf, trainIn } from "./port.ts";
-import { boltedOf } from "./bolted.ts";
+import { boltedHolds, boltedOf } from "./bolted.ts";
 import { drawNow, freshTrain, handDrawn, turnStarts } from "./turn.ts";
 import { loadedCars } from "./who.ts";
 import { whistle } from "./whistle.ts";
@@ -63,8 +64,22 @@ function berthsOnTop(es: EncSim, cards: readonly number[]): void {
   es.enc.piles.unseen = [...top, ...pile.filter((uid) => !top.includes(uid))];
 }
 
-/** The Berths that start this fight: those whose flatcar the train has. */
-const berthsIn = (es: EncSim, s: TrainState) => berthCards(es.run, runOf(es)).filter((b) => b.flatcar <= s.flatcars);
+/** The Berths that start this fight: those whose flatcar the train has, and stands empty (a boxcar rides on some). */
+const berthsIn = (es: EncSim, s: TrainState) => berthCards(es.run, runOf(es)).filter((b) => b.flatcar <= s.flatcars && s.cars[at(b.flatcar)] === undefined);
+
+/**
+ * n empty boxcars stand on the back flatcars (`boxcars`) before anything of the fight is told or heard: no card of hers
+ * coupled, so nothing hears one, and the cows that wait in the cab wait on for the first that does.
+ */
+function boxcarsRide(es: EncSim, s: TrainState, n: number): void {
+  for (let f = s.flatcars - n + 1; f <= s.flatcars; f++) {
+    const uid = createCard(es.run, BOXCAR, 0, "encounter", gainPlace(es.state));
+    es.enc.piles.exhausted.push(uid);
+    s.cars[at(f)] = uid;
+    s.order.push(uid);
+    if (trainTuning(es.game).carHit === "hold") s.holds[at(f)] = trainTuning(es.game).hold;
+  }
+}
 
 /** A foe as the screens name it (core `Words.foeNumbers`): its cast name or its kind's, with its number where the game numbers every foe or a twin stands beside it. */
 function foeLabel(es: EncSim, uid: number): string {
@@ -139,7 +154,9 @@ const typed: Mechanic<TrainState, TrainRun> = {
   init: (es, run) => {
     const t = trainTuning(es.game);
     const r = run ?? trainRunInit(es.game, es.run);
-    const s = freshTrain(fightFlatcars(t, r, boltedOf(es.game, es.run)), r.cows);
+    const bolted = boltedOf(es.game, es.run);
+    const s = freshTrain(fightFlatcars(t, r, bolted), r.cows);
+    boxcarsRide(es, s, boltedHolds(bolted, "boxcars", 0));
     berthsOnTop(es, berthsIn(es, s).map((b) => b.card));
     return s;
   },
@@ -237,7 +254,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   relicText: (game, relic) => relicWords(game, relic),
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,
-  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s), holdsNow(ctxOf(es, s), "seeTwo")),
+  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s), holdsNow(ctxOf(es, s), "seeTwo"), ctxOf(es, s)),
   narrate: (view, words) => trainNarrate(view, words),
   tell: (ev, words) => trainTell(ev, words),
 };

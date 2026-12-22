@@ -12,7 +12,7 @@ import type { ActionCardDef, CardFace, JunkCardDef } from "../../../../packages/
 import type { Act, ActKind, ActOf, ByTier, CardData } from "../types.ts";
 import { TRAIN, flatActs, heldBy } from "../types.ts";
 import type { CardKey } from "../../content/keys.ts";
-import { CARDS, CARD_KEYS, CINDER, card } from "../../content/keys.ts";
+import { BOXCAR, CARDS, CARD_KEYS, CINDER, card } from "../../content/keys.ts";
 
 /** A card as the content writes it: its name and rarity, its cost at each tier, and its train data (types.ts `CardData`) but for its key, which is the row's. */
 export type CardRow = Omit<CardData, "key"> & { readonly name: string; readonly rarity: "starter" | "common" | "uncommon" | "rare"; readonly cost: ByTier<number> };
@@ -105,5 +105,15 @@ export const CINDER_DEF: JunkCardDef = {
   says: "Ash from running flat out: it clogs your hand and burns you if you hold it.",
 };
 
-/** Every card the pack deals, the Cinder last. */
-export const CARD_DEFS: readonly (ActionCardDef | JunkCardDef)[] = [...CARD_KEYS.map(cardDefOf), CINDER_DEF];
+/** An empty boxcar: made on the train as a fight starts, a dead carriage, and gone once it is off it (port.ts). Its words are the train's (words.ts). */
+export const BOXCAR_DEF: JunkCardDef = {
+  type: "junk",
+  id: BOXCAR,
+  name: "Boxcar",
+  rarity: "special",
+  leaves: "encounter",
+  says: "Nobody aboard and nothing in it: let them shoot at that one.",
+};
+
+/** Every card the pack deals, then the two no deck holds: the Cinder and the boxcar. */
+export const CARD_DEFS: readonly (ActionCardDef | JunkCardDef)[] = [...CARD_KEYS.map(cardDefOf), CINDER_DEF, BOXCAR_DEF];

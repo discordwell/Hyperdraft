@@ -2,7 +2,7 @@
 // with it when it comes off the train. Pure over `TrainCtx`.
 //
 // - `runTrain`: a fresh run tally, the pass's start heard, the coupled Cinders' Heat, then each car in its turn fires its
-//   Couple side, but one that sits out or rests. In its own turn a car may fire again, each time a repeat from a root of
+//   Couple side, but one that sits out or rests (family/pass.ts `sitOut`: told to miss one turn of its own). In its own turn a car may fire again, each time a repeat from a root of
 //   its own: one that is `twice` for the locomotive (`LOCOMOTIVE`, Cowbell's), and any car alight (`FIRE`). A car a swap
 //   moved behind the pass after its turn has no second turn. A highball ignores Drag and leaves it 0.
 // - `sitsOut`: a standing boarder is on the car, or, in the turn's own pass, it is one of the rearmost `drag` cars. A
@@ -25,7 +25,7 @@ import { at } from "../types.ts";
 import { doActs } from "./acts.ts";
 import { answer, happens, hear, tallied } from "./hear.ts";
 import { held, holding, holdsNow, reaches } from "./holds.ts";
-import { sideOf } from "./side.ts";
+import { isBoxcar, sideOf } from "./side.ts";
 import { standing } from "./strike.ts";
 import { carAt, carriages, coupledFlatcars, flatcarOf } from "./who.ts";
 
@@ -41,9 +41,10 @@ export type Pace = "run" | "highball" | "hand";
  * lives for the call and is never state: every run starts its own.
  * - `pairs`: "root>card>car" for each activation made (`claim`). `deaf`: the listeners whose answer is under way.
  * - `pass`: what a pass and all it sets off share: the cars (card uids) that fired, those whose own turn in it has come
- *   (`had`), and whether no car has made Heat in it yet (`cold`: a `firstHeat` is still to come; never outside a pass).
+ *   (`had`), whether no car has made Heat in it yet (`cold`: a `firstHeat` is still to come; never outside a pass), and the
+ *   cars that sit out the pass after it (`rest`; null outside a pass, where the next one is the one to miss).
  */
-export type Chain = { readonly pairs: Set<string>; readonly deaf: ReadonlySet<string>; readonly how: Pace; readonly pass: { readonly cars: Set<number>; readonly had: Set<number>; cold: boolean } };
+export type Chain = { readonly pairs: Set<string>; readonly deaf: ReadonlySet<string>; readonly how: Pace; readonly pass: { readonly cars: Set<number>; readonly had: Set<number>; cold: boolean; readonly rest: Set<number> | null } };
 
 /** What stands where a fire names the card that set it off, when no card did: the locomotive (Cowbell's second fire), and the fire on an alight car (its own second). */
 export const LOCOMOTIVE = -1;
@@ -56,11 +57,11 @@ const LIT_BY_YOU = 2;
 export const LIT_BY_FOE = 1;
 
 export function newChain(how: Pace): Chain {
-  return { pairs: new Set(), deaf: new Set(), how, pass: { cars: new Set(), had: new Set(), cold: how !== "hand" } };
+  return { pairs: new Set(), deaf: new Set(), how, pass: { cars: new Set(), had: new Set(), cold: how !== "hand", rest: how === "hand" ? null : new Set() } };
 }
 
 /** What happens between the draw and the turn's pass is heard as the pass hears it: a car that will sit it out does not. */
-export const startChain = (): Chain => ({ ...newChain("run"), pass: { cars: new Set(), had: new Set(), cold: false } });
+export const startChain = (): Chain => ({ ...newChain("run"), pass: { cars: new Set(), had: new Set(), cold: false, rest: null } });
 
 export function freshRun(): RunTally {
   return { fired: {}, heatBy: {}, damage: {}, blockBy: {} };
@@ -115,6 +116,7 @@ export function runTrain(ctx: TrainCtx, how: "run" | "highball"): number {
     if (goesTwice(ctx, uid, nth)) again(ctx, uid, LOCOMOTIVE, 1, chain);
     if (s.alight[String(uid)] !== undefined) again(ctx, uid, FIRE, holding(ctx, "alightTimes", 2) - 1, chain);
   }
+  for (const uid of chain.pass.rest ?? []) if (flatcarOf(ctx, uid) !== null) missNext(ctx, uid);
   // What a card or an answer left for this pass is over with it.
   s.lasting = s.lasting.filter((l) => l.till !== "pass");
   s.lastRun = { ...s.run.damage };
@@ -123,7 +125,12 @@ export function runTrain(ctx: TrainCtx, how: "run" | "highball"): number {
   return chain.pass.cars.size;
 }
 
-/** Whether a car told to sit out (`sitOut`) misses this turn of its own: it does so once. */
+/** A car will miss the next turn of its own that comes to it, once however often it is told. */
+export function missNext(ctx: TrainCtx, uid: number): void {
+  if (!ctx.s.resting.includes(uid)) ctx.s.resting.push(uid);
+}
+
+/** Whether a car told to sit out (`missNext`) misses this turn of its own: it does so once. */
 function rests(ctx: TrainCtx, uid: number, flatcar: number): boolean {
   const { s, port } = ctx;
   if (!s.resting.includes(uid)) return false;
@@ -233,9 +240,11 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   delete s.alight[card];
   s.order = s.order.filter((x) => x !== uid);
   s.resting = s.resting.filter((x) => x !== uid);
+  chain?.pass.rest?.delete(uid);
   if (to === "discard") port.toDiscard(uid);
   else if (to === "hand") port.toHand(uid);
-  else s.hook.push(uid);
+  // The hook keeps the cards it takes, and a boxcar is none.
+  else if (!isBoxcar(ctx, uid)) s.hook.push(uid);
   const nth = tallied(ctx, "lost");
   const { fight } = s;
   fight.lostBy[card] = (fight.lostBy[card] ?? 0) + 1;
@@ -302,6 +311,6 @@ export function giveEnergy(ctx: TrainCtx, n: number): void {
 }
 
 /** The last flatcar a run visits: the train's, or a car standing past it. */
-function lastFlatcar(ctx: TrainCtx): number {
+export function lastFlatcar(ctx: TrainCtx): number {
   return Math.max(ctx.s.flatcars, ...coupledFlatcars(ctx));
 }
