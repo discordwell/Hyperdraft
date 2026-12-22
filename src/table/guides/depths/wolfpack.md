@@ -14,7 +14,7 @@ Sea Scout finds a Flagship at any depth for 1 Torpedo and no Sonar, Periscope Sw
 
 With Echo Repeater in the water a boat you find loses its torpedo: look at the likely guards before the big shots.
 
-The Ace loads again whenever it sinks something: feed it wounded boats, then its last shot goes to the Flagship.
+The Ace loads again whenever you fire it and it sinks something: feed it wounded boats, then its last shot goes to the Flagship.
 
 Hammerhead at a 1 hull boat sends the rest of its damage into the Flagship, wherever that lies, seen or not.
 
