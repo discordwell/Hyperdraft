@@ -73,7 +73,7 @@ export function askLooks(es: EncSim, s: FallState): void {
     tell(es, s, FALL_EV.look, l!.n, { cause: l!.cause });
     es.stack.push({ effect: [{ op: "mech", id: FALL, ev: LOOKED, n: 0 }], next: 0, ctx: { source: { src: "card", card: some, attack: false }, target: null, subject: null, paired: false }, done: null });
     beginScry(es, l!.n, 1);
-    const choice = (es.enc.pending as typeof es.enc.pending | null)?.choice;
+    const choice = pendingOf(es)?.choice;
     if (choice?.choice !== "scryPlace") {
       // Nothing to show: the deck and the spent pile are empty.
       es.stack.pop();
@@ -83,6 +83,7 @@ export function askLooks(es: EncSim, s: FallState): void {
     s.flags[SHOWN] = choice.revealed.length;
   }
 }
+const pendingOf = (es: EncSim): EncSim["enc"]["pending"] => es.enc.pending;
 /** How many cards the look being asked shows. */
 const SHOWN = "shown";
 
