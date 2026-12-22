@@ -539,8 +539,11 @@ export type EncounterView = {
     | null;
   /** V34f (Smoked Glasses): enemy intents are not shown (each enemy's `intent` is null) and are left out of `incoming`; the Scene's still shows. */
   readonly intentsHidden: boolean;
-  /** A case that pays by how it ends (content `CaseDef.pays`): what it would pay closing as the room stands now, and every way it can. */
-  readonly paying?: { readonly now: PayingView; readonly ways: readonly PayingView[] };
+  /**
+   * A case that pays by how it ends (content `CaseDef.pays`): what it would pay closing as the room stands now, and every
+   * way it can. `byDeed`: which it will be is settled by what closes it, so `now` says nothing yet.
+   */
+  readonly paying?: { readonly now: PayingView; readonly ways: readonly PayingView[]; readonly byDeed?: true };
   /** What each module shows of its state (mechanic.ts observe), by module id; absent when none shows anything. */
   readonly mech?: Readonly<Record<string, Json>>;
   /** Each module's lines for the text game (mechanic.ts narrate of its view), in the modules' order; absent when none has any. */
@@ -1721,7 +1724,8 @@ function payingView(es: EncSim): Pick<EncounterView, "paying"> {
   const now = wayPaid(es);
   if (now === null) return {};
   const ways = rewardsOf(es.game, es.run, kase, es.enc.soured).map((p): PayingView => ({ ...p, text: payText(es.game, p) }));
-  return { paying: { now: ways[kase.pays!.indexOf(now)]!, ways } };
+  const byDeed = kase.pays!.some((w) => w.when.some((c) => c.cond === "stepDone" || (c.cond === "compare" && c.of.count === "deed")));
+  return { paying: { now: ways[kase.pays!.indexOf(now)]!, ways, ...(byDeed ? { byDeed } : {}) } };
 }
 
 /** The modules' views and their lines, as fields to spread: none when no module shows anything, so the first game's observation is unchanged. */

@@ -194,13 +194,14 @@ Behind a cigar store on Lantern Row · plate `case/rosa_hears_things`, mirrored
 
 *What you don't use is your poker hand.*
 
-- **Says:** "When your turn ends, add up what your unused cards cost. Reach his number and the pot is yours."
-- **Who:** Silk Dunphy, dealer, 45, never swings. He shows his number as your turn starts: 2, 3, 3, 4, 3. Reach it, 8 gold; miss it, you pay 4. Two Goons on the door: one swings from T2, both once you have won two pots.
-- **Asks:** win three pots, or *Catch him dealing seconds*, lens or key 5.
+- **Says:** "As your turn ends, add up what the cards left in your hand cost. Reach his number and you win 8 gold. Miss it and you pay 4." Beside End Turn, all the while: "He has 4, you hold 3: -4".
+- **Who:** Silk Dunphy, dealer, 45, never swings. His number is up as your turn starts: 3, 4, 5, 4, 5, and round again. Two Goons on the door, both here when you walk in.
+- **Asks:** three pots won, or *Clean him out*, lens or key 8. Put Silk down and the table is over: *Open his cash drawer*, lens or key 5.
 - **Pays:** the pots and a card.
 - **Breaks:** play the good cards, throw the scraps at the case. Here the dear cards you hold back are the play.
-- **Best:** sit on Rough Up and one more, block with the rest, out by T4 with 24 gold. **Wrong:** hit Silk. He goes down, the table is over, and only the lens is left.
-- **Cost** 6 · its own pay · **Needs** any one closes; pay that counts; own rule (cost of the cards left)
+- **Best:** hold one dear card, block with the rest, out by T4 with 24 gold. Doing nothing for three turns wins too, and costs 13. **Wrong:** hit Silk.
+- **Cost** 6 · its own pay · Built
+- **Built** 2026-12-22. @dunphys His numbers were 2, 3, 3, 4, 3: any hand of five beat them, so nobody had to choose.
 
 #### 10. He Can't Talk With His Jaw Broke
 The boiler room, Harrow Steam Laundry · plate `case/the_deacons_furnace`
@@ -208,12 +209,13 @@ The boiler room, Harrow Steam Laundry · plate `case/the_deacons_furnace`
 *Bring him down to 8 health without dropping him.*
 
 - **Says:** "He talks at 8 health or less. He can't talk at none."
-- **Who:** Skeets Marsh, getaway driver, 40. T1 he begs. Even turns 6 Block, odd turns a knife, 7. A Goon from T2, a Mugger on T4.
-- **Asks:** Skeets at 1 to 8 health as your turn ends, or *Frighten him*, lips or book 5. Drop him, and all that is left is to beat his friends: gold, and no card.
-- **Pays:** 12 to 20 gold and a card. At exactly 1 health, 20 gold more.
+- **Who:** Skeets Marsh, getaway driver, 40. In turn 6 Block, then a knife, 9. A Goon on T2, a Mugger on T5.
+- **Asks:** Skeets at 1 to 8 health as your turn ends, or *Get him talking*, lips or book 8. Drop him and he has to be carried: *Carry him out of there*, boot or key 5.
+- **Pays:** 12 to 20 gold and a card. At exactly 1 health, 20 gold more. Out cold, 12 to 20 gold and no card. The three stand in a list under the case.
 - **Breaks:** the biggest number wins.
-- **Best:** Rough Up, two small hits, stop. **Wrong:** Haymaker with 3 Grit.
-- **Cost** 6 · Comes as Walk-in, Crook's Errand · **Needs** deeds; any one closes
+- **Best:** Haymaker, then Rough Up and a Jab, and stop: he is on 7. **Wrong:** one more hit, or Haymaker with 3 Grit.
+- **Cost** 6 · Comes as Walk-in, Crook's Errand · Built
+- **Built** 2026-12-22. @talk
 
 #### 11. Four Pieces of a Letter
 The ash cans behind the Bellweather Hotel · plate `district/lantern_row`
@@ -256,17 +258,18 @@ The iron stairs of the Cable Street El · plate `case/twelve_dollars_and_a_watch
 - **Cost** 7 · Comes as Walk-in, Cash Up Front, Rush Job · **Needs** out of reach; own rule (what is left of a hit goes on)
 
 #### 14. Ring the Bell
-Lakeside Park, the last week of the season · plate `case/coffee_in_the_jungle_act1`, the high striker standing over the booths
+Lakeside Park, the last week of the season · plate `case/coffee_in_the_jungle_act1`
 
-*One blow of 18 rings the bell. Nothing smaller counts.*
+*One blow of 18 rings the bell, and a better blow has a better prize.*
 
-- **Says:** "He laughs off any hit under 18. A better blow, a better prize: 18, 26, 34."
-- **Who:** the Great Magnus, strongman, 90. T1 he flexes; then 7, 7, 11, and round again. A hit under 18 does nothing to him, and he gains 4 Block. A Goon on T4 and another on T5.
-- **Asks:** one blow of 18 on Magnus, or *Loosen the spring*, key or boot 6.
-- **Pays:** at 18, 12 to 20 gold and a card. At 26, 20 gold more. At 34, a common relic off the prize shelf as well.
+- **Says:** "One blow of 18 rings the bell. A better blow, a better prize: 26, then 34."
+- **Who:** the Great Magnus, strongman, 90. T1 he flexes; then 7, 7, 11, and round again. A Goon on T4 and another on T6.
+- **Asks:** one blow of 18 on Magnus, or *Ring the bell*, key or boot 7.
+- **Pays:** at 18, or by the symbols, 12 to 20 gold and a card. At 26, 20 gold more. At 34, a common relic off the prize shelf as well.
 - **Rewards:** Grit and Exposed behind one card. A fighter can solve this one with his fists.
-- **Best:** three turns of getting ready and one Haymaker. **Wrong:** ring it at 19 when one more turn makes it 35.
-- **Cost** 8 to 16, for the size of the prize · its own pay · **Needs** deeds; any one closes; pay that counts
+- **Best:** two or three turns of getting ready and one Haymaker. **Wrong:** ring it at 19 when one more turn makes it 35.
+- **Cost** 8 to 16, for the size of the prize · its own pay · Built
+- **Built** 2026-12-22. @ring He laughed off any hit under 18 at first; then half the cards in the hand read "Deal 0 damage", and it went. The small hits still count against his 90.
 
 #### 15. Down in the Third
 The ring at Kessler's Gym · plate `case/the_gray_homburg`
@@ -274,12 +277,13 @@ The ring at Kessler's Gym · plate `case/the_gray_homburg`
 *Kid Donnelly has been paid to lie down in the third round. Not the second. Not the fourth.*
 
 - **Says:** "He falls in round 3 or it's no good. Round 3 is your turn 3."
-- **Who:** Kid Donnelly, 40. Round 1 he touches gloves. Round 2 he hits for 6 twice, then drops his hands: 2 Exposed on him. Round 3 he stands there and waits for it. From round 4, 8 twice. If he falls early, or is up after the third, Mr. Laszlo's two men come over the ropes, a Mugger and then a Goon, and the Kid is out of it.
-- **Asks** any one: put him down in round 3; or *Tell him to win it*, lips or book 5, and you go down instead; or beat Laszlo's men.
-- **Pays:** down in the third, 32 to 42 gold. He wins: no gold, and Kid Donnelly owes you one. Laszlo's men: 10 to 14 gold.
+- **Who:** Kid Donnelly, 40. Round 1 he touches gloves. Round 2 he hits for 7 twice, then drops his hands: 2 Exposed on him. Round 3 he stands there and waits for it, and climbs out as it ends. Down early, or up after the third, and Mr. Laszlo's two men come over the ropes, a Mugger and a Goon.
+- **Asks** any one: put him down in round 3; or *Tell him to win it*, lips or book 7. Once he is out of the ring, both are gone, and it is *Out through the lockers*, boot or key 6, or beat Laszlo's men.
+- **Pays:** down in the third, 32 to 42 gold. He wins: no gold, and Kid Donnelly owes you one. Laszlo's men: 10 to 14 gold. The three stand in a list under the case.
 - **Rewards:** knowing what your hand is worth, to the point.
 - **Best:** leave him one good turn's work. He is Exposed in round 3, so that turn hits half as hard again. **Wrong:** your best hand in round 2.
-- **Cost** 4 · its own pay · **Needs** deeds; any one closes; favors
+- **Cost** 4 · its own pay · Built
+- **Built** 2026-12-22. @down
 
 #### 16. Two Undertakers
 The back door of the morgue · plate `case/a_clean_pair_of_hands`
@@ -296,17 +300,18 @@ The back door of the morgue · plate `case/a_clean_pair_of_hands`
 - **Built** 2026-12-22. As first written both argued on T1 and quarrelled on T2, and it closed before either touched you: it cost nothing. Now it costs 2.0 played carefully, 3.3 with the owner's habits and 4.4 blind; a fifth of the time by fists.
 
 #### 17. Visiting Hours
-St. Brendan's, Ward C, two in the morning · plate `case/wine_cellar`, whitewashed, beds and screens
+St. Brendan's, Ward C, two in the morning · plate `case/a_clean_pair_of_hands`, mirrored
 
 *Two men with flowers have come to finish a patient, and they need the ward asleep.*
 
-- **Says:** "Play 3 cards in a turn and somebody stirs. Then they stand still."
-- **Who:** two visitors, 24 each. T1 they put the flowers down. After that: if you played 3 cards or more this turn they stand still with 6 Block; if not, 7 each and 1 Grit. A third comes on T4 with a bigger bouquet, a Mugger.
-- **Asks:** *What Frankie saw*, lens or lips 3, and *Wake the ward*: three noisy turns, or lips or boot 4. When it wakes they walk out.
-- **Pays:** 14 to 20 gold, a card, and a hot tip.
+- **Says:** "Play more cards in a turn than there are of them, and they stand still." Beside End Turn it counts down: "2 more cards, and they stand still".
+- **Who:** two visitors, 24 each, and a third on T3. On a noisy turn each stands still with 6 Block; on a quiet one, 7 each and 1 Grit.
+- **Asks:** *Wake the ward*: three noisy turns, or lips or boot 8. Optional *What Frankie saw*, lens or book 3: a hot tip.
+- **Pays:** 14 to 20 gold and a card.
 - **Rewards:** many small cards. Noise is your shield, and pitching makes none.
-- **Best:** keep the free drink for the turn that only has two other plays in it. **Wrong:** one big hit a turn.
-- **Cost** 5 · Comes as Walk-in, Quiet Job, Neighbor's Trouble · **Needs** deeds
+- **Best:** put one of them down early, so three cards are enough, and keep the free drink for the turn that needs it. **Wrong:** one big hit a turn.
+- **Cost** 5 · Comes as Walk-in, Quiet Job, Neighbor's Trouble · Built
+- **Built** 2026-12-22. @visiting "Three cards" was the rule at first, whoever was there: any hand made three, and it cost nothing. Counting them gives a reason to hit somebody.
 
 #### 18. Day Twenty
 The flagpole on Lindauer's roof · plate `case/the_roofs`
@@ -393,18 +398,19 @@ The back stairs of the county jail, going down · plate `district/flats`
 - **Built** 2026-12-22. On Hard, days 2 to 11 (40 fights a row): 3.3 played carefully, 6.6 with the owner's habits (one of his forty lost), 8.4 blind, in under three turns, nearly always by its steps. The cards are linked in the hand, and the one that goes along lights up while you hold the one before it.
 
 #### 24. The Tin Derby
-A stall at Lakeside Park · plate `case/ninth_street_shakedown`, five pennants, five tin horses on a track
+A stall at Lakeside Park · plate `case/ninth_street_shakedown`
 
 *Five tin horses, one for each symbol, and yours runs on what you pitch.*
 
 - **Says:** "Every symbol you pitch moves its horse one length. The first one home pays its odds."
-- **Who:** Pick Hanratty, who runs the stall, 30: from T2 he cranks the favorite one length a turn. A Goon on T2, another on T3.
-- **The horses:** which symbol is long and which is short is dealt each time. 4 lengths pays 15 gold, 5 pays 22, 6 pays 30, 7 pays 40, 8 pays 55. A wild moves any horse. If the favorite gets home on the crank alone, you get 8.
+- **Who:** Pick Hanratty, who runs the stall, 30: from T2 he cranks the favorite one length a turn. A Goon on T2, a Mugger on T4.
+- **The horses:** which symbol is long and which is short is dealt each time. 6 lengths pays 8 gold, 7 pays 20, 8 pays 30, 9 pays 42, 10 pays 60, and the price hangs under each. A wild moves any horse. Left alone, the favorite gets home on the crank.
 - **Asks:** any one horse home closes it.
 - **Pays:** the odds, and a card. Hanratty saw who Dot got into the car with, and he only talks to winners.
 - **Rewards:** a deck that lives on one symbol. (The Wire Chief is waiting for that deck in Act 2.)
 - **Best:** count your symbols on turn 1 and back the longest horse your deck can bring home. Knock Hanratty down and the favorite stops, so fists buy time. **Wrong:** a length each for three horses.
-- **Cost** 6 · its own pay · **Needs** any one closes; pay that counts
+- **Cost** 6 · its own pay · Built
+- **Built** 2026-12-22. @derby It was 4 to 8 lengths first, and closed in two turns before anybody had swung.
 
 ### Act 1's new people
 
@@ -1649,9 +1655,9 @@ Each part once, with the fights that use it. The case module (`mechanics/src/cas
 | 1 | **Room rules** | The frame for everything a single fight does its own way. A case names a rule; the rule is one file, with its own numbers kept in the fight. It hears: turn start, card drawn, card played, card pitched, person hit, person beaten, step filled, turn end. It may say: whether a card can be played or pitched, what a pitched card counts for on a step, what a step asks now, what a swing is worth now, who can be aimed at, whether the room is over, what the case pays. It also carries the case's **Says** line: on the screen before the first card, and short beside End Turn for the whole fight | 38 fights, listed below | Act 1 |
 | 2 | **Nobody swings on turn 1** | The first people in the room come in as arrivals do, just in | Every fight | Act 1 |
 | 3 | **A second move** (done: `until` and `also` in `content-noir/src/dsl.ts`) | A person shows a second, smaller intent beside the first: what he does instead this turn once you hit him, hit anybody, or pitch at a step he guards. People can also swing at each other, and be shown doing it | 1, 4, 6, 8, 12, 28, 39, 46, 65, 72 | Act 1 |
-| 4 | **Takes a card** | A card of yours sits with a person, face up, until he is beaten or answered, or the act ends | 5, 50, 66 | Act 1 |
-| 5 | **Deeds, and any one closes** | A step filled by something done (a blow of 18, a man left at 8 health, a man down in round 3, three noisy turns), and a beat of which any one step is enough | 9, 10, 14, 15, 17, 24, 30, 36, 47 | Act 1 |
-| 6 | **Pay that counts** | What a case pays is reckoned as it closes: from a pot, from what is left in a flat, from who is standing. Gold is a range everywhere, not 15 | 9, 12, 14, 18, 19, 24, 28, 67; the Shell Game, the Numbers Man | Act 1 |
+| 4 | **Takes a card** (done: `core/src/engine/taken.ts`) | A card of yours sits with a person, face up, until he is beaten or answered, or the act ends | 5, 50, 66 | Act 1 |
+| 5 | **Deeds, and any one closes** (done: `deed` and `anyOf` in `content-noir/src/dsl.ts`) | A step filled by something done (a blow of 18, a man left at 8 health, a man down in round 3, three noisy turns), and a beat of which any one step is enough | 9, 10, 14, 15, 17, 24, 30, 36, 47 | Act 1 |
+| 6 | **Pay that counts** (done: a case's `pays`) | What a case pays is reckoned as it closes: from a pot, from what is left in a flat, from who is standing. Gold is a range everywhere, not 15 | 9, 12, 14, 18, 19, 24, 28, 67; the Shell Game, the Numbers Man | Act 1 |
 | 7 | **The desk** | The ten kinds of lead, their stamps and what they change; one of a kind on the board; tonight only, two at once, chains; events on the mornings of days 3 and 8 and after a boss; things that come true later (day 6 of Act 2, the first morning of Act 3). `opensOn` becomes a list, two of it dealt and joined by a line | Sections 7 and 9; 25, 26, 50, 51 | Act 1 |
 | 8 | **Answer** | A swing that shows a symbol, a price in gold, or a card. Pitch that at him and not at the case, and he does not do it. A card can also be pitched at a person or at a thing (the glass, the lamp, a man at a séance) | 20, 32, 36, 38, 40, 50, 53, 54, 56, 66, 69; the four who made steps ask more; the Paddy Wagon | Act 2 |
 | 9 | **Money is a symbol** | In a case that says so, 15 gold fills 1, as often as you like, on every step or on the ones it names. A coin and its price stand among the symbols the step takes; a press pays | 12, 25, 52, 59, 60, 67 | Act 2 |
@@ -1715,8 +1721,8 @@ Every fight lands whole: its people with bodies, its room, its words, its Says l
 3. Room rules, with the two smallest that show what they are for: **The Ice House**, then **Cuffed to the Witness** (done: `mechanics/src/case/rooms/rule.ts`).
 4. **Captain Royce**, and **The Eleventh Day of the Dance** (done). With these two, two runs of Act 1 in a row can share no landmark.
 5. The second move, with **Nobody Touches Him**, **Box Forty-One** and **Ma Mulcahy's Table**; and **The Dolan Brothers**, who turned out to need a room rule and no second move (done).
-6. Takes a card, with **Fingers Farrow**. Act 3 is waiting for it.
-7. Deeds and any one closes, with **Down in the Third**, **Ring the Bell**, **He Can't Talk**, **Visiting Hours**, **The Tin Derby** and **Dunphy's**.
+6. Takes a card, with **Fingers Farrow** (done).
+7. Deeds and any one closes, with **Down in the Third**, **Ring the Bell**, **He Can't Talk**, **Visiting Hours**, **The Tin Derby** and **Dunphy's** (done).
 8. The desk: the ten kinds, the two mornings, Act 1's events, openings as a list.
 9. **The Pot**, **Day Twenty**, **Taken for a Ride**.
 10. When Act 2's Answer, money, dealt cards and out of reach are in, and Act 3's new pay and favors: **Mrs. Abernathy**, **Mrs. Toth**, **Four Pieces of a Letter**, **Five on the Stairs**, and what Donnelly, Plumb and Quinn owe you.

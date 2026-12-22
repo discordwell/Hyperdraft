@@ -4,13 +4,13 @@
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
 import type { CardUid, EncSim, Json, Mechanic, Words } from "@yard/core";
-import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, parseSpendPayload, spendLimit, spendPayload, staticsOf } from "@yard/core";
+import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, parseSpendPayload, progressSteps, spendLimit, spendPayload, staticsOf } from "@yard/core";
 import { endTurnSpend } from "./spend.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import { owe } from "./rival.ts";
-import { sawBlow, sawDown, sawTurn } from "./deeds.ts";
+import { deedOf, sawBlow, sawDown, sawTurn } from "./deeds.ts";
 import { roomRule, ruleOf } from "./rooms/index.ts";
-import { saysOf } from "./rooms/rule.ts";
+import { keep, saysOf } from "./rooms/rule.ts";
 import type { CaseRoom, Says } from "./rooms/rule.ts";
 
 /** Rule 42: whether an optional step is open, so a spend may put symbols on it first. */
@@ -118,6 +118,12 @@ export type CaseView = {
   readonly now?: Json;
 };
 
+/** What a rule says by END TURN as things stand, in place of the fight's own short line (`now.short`). */
+const shortNow = (now: Json | undefined): string | null => {
+  const short = (now as { readonly short?: unknown } | null | undefined)?.short;
+  return typeof short === "string" ? short : null;
+};
+
 function caseView(es: EncSim): CaseView | null {
   const says = saysOf(es);
   const sale = forSale(es);
@@ -125,7 +131,7 @@ function caseView(es: EncSim): CaseView | null {
   const now = rule?.observe?.(es, mechState(es, caseModule));
   if (says === null && sale === null && rule === undefined) return null;
   return {
-    ...(says === null ? {} : { says }),
+    ...(says === null ? {} : { says: shortNow(now) === null ? says : { ...says, short: shortNow(now)! } }),
     ...(sale === null || sale.steps.length === 0 ? {} : { gold: { price: sale.gold, steps: sale.steps.map((s) => ({ key: s.key, name: s.def.name })), enough: es.run.gold >= sale.gold } }),
     ...(rule === undefined ? {} : { rule: rule.id }),
     ...(now === undefined ? {} : { now }),
@@ -134,7 +140,7 @@ function caseView(es: EncSim): CaseView | null {
 
 function caseLines(view: CaseView, words: Words): string[] {
   return [
-    ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}`]),
+    ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}${shortNow(view.now) === null ? "" : ` ${view.says.short}.`}`]),
     ...(view.gold === undefined ? [] : [`Money is a symbol here: ${view.gold.price} gold puts 1 on ${view.gold.steps.map((s) => `"${s.name}"`).join(" or ")}, as often as you like.`]),
     ...(view.rule === undefined || view.now === undefined ? [] : (roomRule(view.rule)?.narrate?.(view.now, words) ?? [])),
   ];
@@ -165,8 +171,8 @@ export const caseModule: Mechanic = {
   foes: {
     came: (es, s, foe) => ruleOf(es)?.foes?.came?.(es, s, foe),
     gone: (es, s, foe, was) => {
-      ruleOf(es)?.foes?.gone?.(es, s, foe, was);
       if (es.enc.phase === "player") sawDown(es, was.was.enemy);
+      ruleOf(es)?.foes?.gone?.(es, s, foe, was);
     },
     move: (es, s, foe, picked) => ruleOf(es)?.foes?.move?.(es, s, foe, picked) ?? picked,
     attack: (es, s, foe, as) => ruleOf(es)?.foes?.attack?.(es, s, foe, as) ?? null,
@@ -187,7 +193,11 @@ export const caseModule: Mechanic = {
   // What it is worth is this fight's, and a win carries none of it out.
   wonValue: () => 0,
   hooks: {
-    turnStart: (es, s) => ruleOf(es)?.hooks?.turnStart?.(es, s),
+    turnStart: (es, s) => {
+      // The contract asks a module about its foes only in a fight that keeps something for it, so a fight that will ask does from its first turn.
+      if (es.enc.mech === undefined && (ruleOf(es) !== undefined || progressSteps(es.enc.progress).some((x) => deedOf(x) !== undefined))) keep(es, null);
+      ruleOf(es)?.hooks?.turnStart?.(es, s);
+    },
     afterDraw: (es, s) => ruleOf(es)?.hooks?.afterDraw?.(es, s),
     cardDrawn: (es, s, card) => ruleOf(es)?.hooks?.cardDrawn?.(es, s, card),
     cardPlayed: (es, s, card, next) => ruleOf(es)?.hooks?.cardPlayed?.(es, s, card, next),
