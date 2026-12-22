@@ -259,7 +259,9 @@ export function laterActMentions(model: Model, md: string): string[] {
 /** Act 2 and Act 3 names the manual must not print: their cases and enemies met nowhere else. */
 export function laterActNames(model: Model): string[] {
   const names = new Set<string>();
-  for (const e of model.enemies) if (!e.def.acts.includes(1)) names.add(e.def.name);
+  // An enemy may stand in each act under one name (Pelagic's Squid, a body an act): met in Act 1, it is no spoiler.
+  const known = new Set(model.enemies.filter((e) => e.def.acts.includes(1)).map((e) => e.def.name));
+  for (const e of model.enemies) if (!e.def.acts.includes(1) && !known.has(e.def.name)) names.add(e.def.name);
   // A later act's street case keeps its Act 1 shape's name (Rats in the Coal Cellar is both acts'), which is no spoiler.
   const act1 = new Set(Object.values(model.game.content.cases).filter((c) => c.act === 1).map((c) => c.name));
   for (const c of Object.values(model.game.content.cases)) if (c.act !== 1 && !act1.has(c.name)) names.add(c.name);

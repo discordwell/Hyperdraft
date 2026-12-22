@@ -49,6 +49,9 @@ describe("the manual", () => {
     const called = { ...model, enemies: [...model.enemies, { ...first, def: { ...first.def, name: `${later}'s Dog` } }] };
     expect(laterActMentions(called, `${later}'s Dog bites.`)).toEqual([]);
     expect(laterActMentions(called, `${later} bites, and ${later}'s Dog.`)).toContain(later);
+    // One that stands in Act 1 too, under the same name, is met there.
+    const both = { ...model, enemies: [...model.enemies, { ...first, def: { ...first.def, name: later } }] };
+    expect(laterActNames(both)).not.toContain(later);
   });
 
   // Regression: an ordered Markdown list renumbers its items, so rule 151 after rule 11 rendered as 12.
