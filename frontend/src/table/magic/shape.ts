@@ -95,4 +95,4 @@ export interface MagicBoard extends Board {
 
 export const has = (card: Card | undefined, type: string): boolean => !!card?.types?.includes(type);
 /** The picture's address under `/api/pic/`, which can be had at a width. */
-export const drawn = (address: string): string => address.replace(/^\/api\/pic\//, '');
+export const drawn = (address: string): string => decodeURIComponent(address.replace(/^\/api\/pic\//, ''));

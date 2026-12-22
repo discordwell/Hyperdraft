@@ -8,6 +8,7 @@ The hand of the other seat counts only by its size, so a judge knows no more tha
 """
 from __future__ import annotations
 
+import functools
 import json
 from math import exp
 from pathlib import Path
@@ -58,7 +59,16 @@ def features(g: Game, me: int, known: Optional[frozenset] = None) -> dict[str, f
         if s.weapon is not None:
             add(f"{who}.blade", s.blade[0] * min(3, s.blade[1]))
             add(f"{who}.swing", s.blade[0])
+        other = g.sides[1 - seat]
+        add(f"{who}.life.vs.{other.cls}", min(life, 30) / 10)
+        add(f"{who}.low.vs.{other.cls}", min(life, 10) / 10)
+        add(f"{who}.stones.of.{s.cls}", n / 5)
+        add(f"{who}.hand.of.{s.cls}", len(s.hand) / 5)
         for m in s.board:
+            add(f"{who}.atk.of.{s.cls}", m.atk)
+            add(f"{who}.hp.of.{s.cls}", m.hp)
+            if not other.board:
+                add(f"{who}.free", m.atk)
             add(f"{who}.play.{m.key}")
             add(f"{who}.atk", m.atk, True)
             add(f"{who}.hp", m.hp, True)
@@ -81,6 +91,12 @@ def features(g: Game, me: int, known: Optional[frozenset] = None) -> dict[str, f
             if d.trap is None and d.cost - stone.card.less <= n:
                 add(f"{who}.near", d.cost)
         if seat == me:
+            use = 0
+            for c in s.hand:
+                cost = CARDS[c.key].cost - c.less
+                if (known is None or c.id in known) and 0 < cost <= n + 2:
+                    use += cost
+            add("me.use", min(use, n + 2))
             for c in s.hand:
                 if known is not None and c.id not in known:
                     add("me.unknown")
@@ -104,11 +120,12 @@ def names() -> list[str]:
         out += [f"{who}.left.{k}" for k in range(-1, MARGIN + 1)] + [f"{who}.stones.{k}" for k in range(HEARTH_MAX + 1)]
         out += [f"{who}.hand.{k}" for k in range(HAND_MAX + 1)] + [f"{who}.deck.{k}" for k in range(DECK_LOW + 1)]
         out += [f"{who}.minions.{k}" for k in range(BOARD_MAX + 1)]
-        out += [f"{who}.{x}" for x in ("dim", "deck", "tired", "blade", "swing", "big", "frozen", "down", "ripe", "near")]
+        out += [f"{who}.{x}" for x in ("dim", "deck", "tired", "blade", "swing", "big", "frozen", "down", "ripe", "near", "free")]
+        out += [f"{who}.{x}.{c}" for x in ("life.vs", "low.vs", "stones.of", "hand.of", "atk.of", "hp.of") for c in classes]
         out += [f"{who}.{w}{x}" for w in WORDS for x in ("", ".atk", ".hp")]
         for key in sorted(CARDS):
             out += [f"{who}.play.{key}", f"{who}.stone.{key}", f"{who}.down.{key}"]
-    out += ["me.unknown", "me.gained", "me.less", "me.far"] + [f"me.hold.{key}" for key in sorted(CARDS)]
+    out += ["me.use", "me.unknown", "me.gained", "me.less", "me.far"] + [f"me.hold.{key}" for key in sorted(CARDS)]
     return out
 
 
@@ -120,7 +137,8 @@ class Judge:
         get = weights.get
         self.one = get("one", 0.0)
         self.match = {(a, b): get(f"match.{a}.{b}", 0.0) for a in _classes() for b in _classes()}
-        self.sides = (_Side(weights, "me"), _Side(weights, "foe"))
+        self.sides = {(a, b): (_Side(weights, "me", a, b), _Side(weights, "foe", b, a)) for a in _classes() for b in _classes()}
+        self.use = get("me.use", 0.0)
         self.unknown = get("me.unknown", 0.0)
         self.gained, self.less, self.far = get("me.gained", 0.0), get("me.less", 0.0), get("me.far", 0.0)
         self.hold = {k: get(f"me.hold.{k}", 0.0) for k in CARDS}
@@ -140,8 +158,9 @@ class Judge:
         n = len(mine.hearth)
         v = self.one + self.match[mine.cls, theirs.cls]
         hits_me, hits_foe = _reach(g, 1 - me, mine), _reach(g, me, theirs)
-        v += self.sides[0].value(mine, late, hits_me, False) + self.sides[1].value(theirs, late, hits_foe, True)
-        hold = self.hold
+        weigh_me, weigh_foe = self.sides[mine.cls, theirs.cls]
+        v += weigh_me.value(mine, late, hits_me, False, not theirs.board) + weigh_foe.value(theirs, late, hits_foe, True, not mine.board)
+        hold, use = self.hold, 0
         for c in mine.hand:
             if known is not None and c.id not in known:
                 v += self.unknown
@@ -153,15 +172,23 @@ class Judge:
                 cost -= c.less
             if cost > n + 2:
                 v += self.far * (cost - n - 2)
+            elif cost > 0:
+                use += cost
             if c.atk or c.hp:
                 v += self.gained * (c.atk + c.hp)
-        return v
+        return v + self.use * (use if use < n + 2 else n + 2)
 
     def chance(self, g: Game, me: int) -> float:
         if g.over:
             return 0.5 if g.winner is None else float(g.winner == me)
         v = self.value(g, me)
         return 1 / (1 + exp(-v)) if v > -50 else 0.0
+
+
+@functools.cache
+def judge() -> Judge:
+    """The one we play with."""
+    return Judge.load()
 
 
 def _classes() -> list[str]:
@@ -185,23 +212,25 @@ def _reach(g: Game, seat: int, target: Any) -> int:
 
 
 class _Side:
-    """One side's weights as tables."""
+    """One side's weights as tables, for a ``cls`` facing an ``other``."""
 
-    def __init__(self, w: dict[str, float], who: str):
+    def __init__(self, w: dict[str, float], who: str, cls: str, other: str):
         get = lambda name: w.get(f"{who}.{name}", 0.0)
         late = lambda name: w.get(f"late.{who}.{name}", 0.0)
         table = lambda name, n: [get(f"{name}.{k}") for k in range(n + 1)]
-        self.life = [sum(get(f"life.{k}") * min(x, k) / 10 for k in LIFE_KNOTS) for x in range(MOST_LIFE + 1)]
+        self.life = [sum(get(f"life.{k}") * min(x, k) / 10 for k in LIFE_KNOTS) + get(f"life.vs.{other}") * min(x, 30) / 10
+                     + get(f"low.vs.{other}") * min(x, 10) / 10 for x in range(MOST_LIFE + 1)]
         self.life_late = [sum(late(f"life.{k}") * min(x, k) / 10 for k in LIFE_KNOTS) for x in range(MOST_LIFE + 1)]
         self.left = [get(f"left.{k}") for k in range(-1, MARGIN + 1)]
-        self.stones = [get(f"stones.{k}") + get("stones") * k / 5 for k in range(HEARTH_MAX + 1)]
+        self.stones = [get(f"stones.{k}") + (get("stones") + get(f"stones.of.{cls}")) * k / 5 for k in range(HEARTH_MAX + 1)]
         self.stones_late = [late("stones") * k / 5 for k in range(HEARTH_MAX + 1)]
-        self.hand = [get(f"hand.{k}") + get("hand") * k / 5 for k in range(HAND_MAX + 1)]
+        self.hand = [get(f"hand.{k}") + (get("hand") + get(f"hand.of.{cls}")) * k / 5 for k in range(HAND_MAX + 1)]
         self.hand_late = [late("hand") * k / 5 for k in range(HAND_MAX + 1)]
         self.deck = [get(f"deck.{min(k, DECK_LOW)}") + get("deck") * k / 10 for k in range(61)]
         self.minions = table("minions", BOARD_MAX)
         self.dim, self.tired, self.blade, self.swing = get("dim"), get("tired"), get("blade"), get("swing")
-        self.atk, self.hp, self.big, self.frozen = get("atk"), get("hp"), get("big"), get("frozen")
+        self.atk, self.hp = get("atk") + get(f"atk.of.{cls}"), get("hp") + get(f"hp.of.{cls}")
+        self.big, self.frozen, self.free = get("big"), get("frozen"), get("free")
         self.atk_late, self.hp_late = late("atk"), late("hp")
         self.play = {k: get(f"play.{k}") for k in CARDS}
         self.stone = {k: get(f"stone.{k}") for k in CARDS}
@@ -212,7 +241,7 @@ class _Side:
             on = [name for name, bit in WORDS.items() if kw & bit]
             self.words[kw] = (sum(get(x) for x in on), sum(get(f"{x}.atk") for x in on), sum(get(f"{x}.hp") for x in on))
 
-    def value(self, s: Any, late: float, hit: int, foe: bool) -> float:
+    def value(self, s: Any, late: float, hit: int, foe: bool, free: bool) -> float:
         life = s.life + s.armor
         life = 0 if life < 0 else MOST_LIFE if life > MOST_LIFE else life
         left = life - hit
@@ -229,7 +258,7 @@ class _Side:
             v += self.swing * atk + self.blade * atk * (uses if uses < 3 else 3)
         if s.board:
             play, words = self.play, self.words
-            a, h, big = self.atk + late * self.atk_late, self.hp + late * self.hp_late, self.big
+            a, h, big = self.atk + late * self.atk_late + (self.free if free else 0.0), self.hp + late * self.hp_late, self.big
             for m in s.board:
                 atk, hp = m.atk, m.hp
                 v += play[m.key] + a * atk + h * hp + big * (atk if atk < hp else hp)

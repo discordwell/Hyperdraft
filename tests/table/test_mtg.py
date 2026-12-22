@@ -85,6 +85,15 @@ def test_the_foes_attack_shows_how_it_ends_while_you_place_blockers():
     assert after["you"] > before["you"]
 
 
+def test_combat_damage_tells_each_attackers_blows_and_what_strikes_back():
+    match = table({"board": ["Sentinel of the Nameless City", "Llanowar Elves"]}, {"board": ["Demon Wall"]})
+    do(match, "Attack with everything")
+    do(match, "Declare the attack")
+    damage = next(s for s in match.steps if s.kind == "damage")
+    assert [len(b["blows"]) for b in damage.beats] == [1, 1]
+    assert sum(n for b in damage.beats for _, _, n in b["blows"]) == 20 - damage.board["foe"]["life"]
+
+
 # ---------------------------------------------------------------------------
 # Cards that do what they print
 # ---------------------------------------------------------------------------

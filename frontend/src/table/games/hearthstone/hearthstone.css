@@ -214,6 +214,7 @@
 /* ---- what is left, and what is gone */
 .hs-piles { display: flex; align-items: center; justify-content: space-between; gap: calc(12 * var(--u)); }
 .hs-deck { position: relative; display: block; }
+.hs-deck[data-low] .t-pile-count { background: var(--t-bad); color: #fff; } /* the last cards */
 .hs-piles .t-pile { width: calc(44 * var(--u)); height: calc(58 * var(--u)); }
 .hs-piles .t-pile-count { right: calc(-9 * var(--u)); bottom: calc(-6 * var(--u)); min-width: 0; padding: 1px calc(6 * var(--u)); font-size: max(12px, calc(15 * var(--u))); background: #2b2630; color: #fbeecb; border-radius: 5px; }
 .hs-deck .hs-back { box-shadow: 2px 2px 0 #2b2630, 4px 4px 0 #6a5c4c, 6px 6px 0 #2b2630; }
