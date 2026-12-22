@@ -17,15 +17,17 @@ import { drive } from "./interpreter.ts";
 import { checkPairOnDraw } from "./pairs.ts";
 import type { DrunkChances } from "./drunk.ts";
 import { rollMarks } from "./drunk.ts";
-import { runCardDrawn } from "../mechanic.ts";
+import { mechKeptHand, mechSitsOut, runCardDrawn, runShuffled } from "../mechanic.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
- * (rngKeys.shuffle(enc.key, 1), forced orders honoured). Window empty.
+ * (rngKeys.shuffle(enc.key, 1), forced orders honoured), but for those a module
+ * says sit out (mechanic.ts `sitsOut`). Window empty.
  */
 export function formDrawPile(es: EncSim): void {
   const piles = es.enc.piles;
-  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, 1), deckCards(es.run).map((c) => c.uid));
+  const out = mechSitsOut(es.game, es.run);
+  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, 1), deckCards(es.run).flatMap((c) => (out.has(c.uid) ? [] : [c.uid])));
   es.enc.shuffles = 1;
   piles.window = [];
   piles.unseen = order;
@@ -61,6 +63,7 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
       es.log.emit({ e: "handFull" });
       break;
     }
+    const shuffles = es.enc.shuffles;
     if (piles.window.length === 0 && piles.unseen.length === 0) {
       shuffleDiscardIntoDraw(es); // rule 19
       if (piles.unseen.length === 0) break; // rule 20: nothing to shuffle (ask T3-played-out: or only cards played this turn)
@@ -80,6 +83,9 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
     fireHook(hooks, { on: "cardDrawn", card: uid });
     runHooks(hooks);
     runCardDrawn(hooks, uid);
+    runHooks(hooks);
+    // Heard once its card is in the hand, so what a shuffle draws never takes the card it was made for.
+    if (es.enc.shuffles !== shuffles) runShuffled(hooks);
     runHooks(hooks);
     if (es.enc.outcome !== null) break;
   }
@@ -187,8 +193,8 @@ export function toHandOrDiscard(es: EncSim, uid: CardUid): void {
 
 /**
  * Rule 21 step 7: "the rest of your hand is discarded except Pocket cards"
- * (rule 8) and the cards endOfTurnKeep statics keep (V31). Spent cards have
- * already left the hand. A Pocket card, or one kept "in your hand", stays
+ * (rule 8), the cards a module keeps (`keepsHand`) and the cards endOfTurnKeep
+ * statics keep (V31). Spent cards have already left the hand. A Pocket card, or one kept "in your hand", stays
  * where it is in the row and stays Paired (rule 93: it has not left the hand).
  * The keep statics pick in turn, relics in the order got and then Habits in
  * the order played, each from the cards not yet kept; `leftmost` and
@@ -197,7 +203,7 @@ export function toHandOrDiscard(es: EncSim, uid: CardUid): void {
  */
 export function discardHandAtEndOfTurn(es: EncSim): void {
   const candidates = es.enc.piles.hand.filter((h) => !faceOf(es.game, es.run, h.uid)?.keywords.includes("pocket"));
-  const kept = new Set<CardUid>();
+  const kept = new Set<CardUid>(mechKeptHand(es));
   const toTop: CardUid[] = [];
   for (const keep of staticsOf(es, "endOfTurnKeep")) {
     const open = candidates.filter((h) => !kept.has(h.uid));

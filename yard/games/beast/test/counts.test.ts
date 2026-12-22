@@ -11,8 +11,9 @@ import type { CountRef } from "../../../packages/sim/src/index.ts";
 import { countRefs, makeBot, movesOf, publicModel, readCount, readCounts, withCount } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { CORNERED } from "../content/keys.ts";
+import { answersTo } from "../content/statuses.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
-import { kindId } from "../mechanics/cage/cards.ts";
+import { KINDS, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE_COUNT_IDS, CORE_MECHANICS, cageCounts } from "../mechanics/cage/counts.ts";
 import { cage } from "../mechanics/cage/index.ts";
 import { trophiesOf } from "../mechanics/cage/data.ts";
@@ -65,6 +66,8 @@ const MOVES: Readonly<Record<(typeof CAGE_COUNT_IDS)[number], () => { readonly s
   // The same moth 2 past its nerve: the cage bursts.
   panic: () => ({ s: edit(fightOf("moths", []), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid, 2), (c.bars = THING.moth.push))), action: "endTurn:press" }),
   push: () => ({ s: edit(fightOf("moths", []), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid, 2), (c.bars = THING.moth.push))), action: "endTurn:press" }),
+  // The moth at its nerve, and 2 panic of the cage's own.
+  own: () => ({ s: edit(fightOf("moths", []), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid), (c.bars = THING.moth.push), (c.own = 2))), action: "endTurn:press" }),
   // The Unboxing on the eyes at Hype 5.
   hype: () => {
     const s = edit(handOf(fightOf("eyes", [...STARTER_DECK, "unboxing"]), ["unboxing"]), (_es, c) => void (c.hype = 5));
@@ -126,6 +129,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
         expect(count(s, "panic")).toEqual(things((t) => t.panic));
         expect(count(s, "cornered")).toEqual(things((t) => t.out));
         expect(count(s, "push")).toBe(v.push);
+        expect(count(s, "own")).toBe(v.own);
         expect(count(s, "bars")).toBe(v.bars);
         expect(count(s, "hype")).toBe(v.hype ?? 0);
         expect(count(s, "noise")).toBe(v.noise ?? 0);
@@ -156,6 +160,11 @@ describe("the cage's counts: one for each count a fight shows", () => {
     expect(count(set("push", 5), "push")).toBe(5);
     expect(count(set("push", 0), "push")).toBe(THING.moth.push);
     expect(on(set("push", 0), "panic", 0)).toBe(0);
+    // The cage's own panic comes off the push last.
+    const dug = edit(s, (es, c) => def("own").set(es, c as unknown as Json, 3));
+    expect([count(dug, "own"), count(dug, "push")]).toEqual([3, THING.moth.push + 3 + 3]);
+    const eased = edit(dug, (es, c) => def("push").set(es, c as unknown as Json, THING.moth.push + 1));
+    expect([count(eased, "own"), on(eased, "panic", 0)]).toEqual([1, 0]);
     expect(count(set("bars", 7), "bars")).toBe(7);
     // Hype is set as it stands, and read only in a deck that holds a card that reads it (T5 r5 triage F8).
     expect(count(set("hype", 7), "hype")).toBe(0);
@@ -238,7 +247,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     };
     const playOf = (s: GameState, k: KindKey, at?: number): GameState => play(s, inHand(s, k)[0]!, at === undefined ? null : thingAt(s, at)).state;
     // A moth alone and a big thing beside two moths, each with the starter and every card a source needs.
-    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out", "creepy_mask"];
+    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out", "creepy_mask", "head_count"];
     const moth = handOf(fightOf("moth", deck), ["surprise", "duck"]);
     step1("fright", "card", moth, playOf(moth, "surprise", 0), 0);
     const panicky = edit(moth, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 3));
@@ -251,6 +260,14 @@ describe("the cage's counts: one for each count a fight shows", () => {
     const masked = handOf(fightOf("moth", deck), ["creepy_mask"]);
     step1("spooked", "card", masked, playOf(masked, "creepy_mask", 0), 0);
     step1("push", "turn", panicky, endTurn(panicky, "press").state);
+    // The cage's own panic: a card a loose thing counts raises it; a calm and the turn's door lower it, and a burst
+    // leaves it.
+    const drawn = handOf(edit(fightOf("typing", deck), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid), (c.bars = 40), (c.own = 3))), ["head_count", "duck"]);
+    step1("own", "card", drawn, playOf(drawn, "head_count"));
+    step1("own", "card", drawn, playOf(drawn, "duck"));
+    step1("own", "turn", drawn, endTurn(drawn, "press").state);
+    const short = edit(drawn, (_es, c) => void (c.bars = 0));
+    expect(count(endTurn(short, "press").state, "own")).toBe(3);
     // A big card (T5 r9: Hello, Everybody! is Loud 2, under the big line): Lights Out's 5.
     const inside = handOf(edit(fightOf("eyes", deck), (es, c) => putIn(es, c, es.enc.enemies[1]!.uid)), ["lights_out", "air_horn"]);
     for (const id of ["panic"] as const) step1(id, "card", inside, playOf(inside, "lights_out"), 1);
@@ -283,9 +300,11 @@ describe("the cage's counts: one for each count a fight shows", () => {
     const out = endTurn(corner, "press").state;
     step1("cornered", "turn", corner, out, 0);
     step1("cornered", "turn", out, endTurn(out, "press").state, 0);
-    // A3 r1: There, There takes it off a thing that got out (P-marks).
-    const calmed = handOf(edit(fightOf("moths", [...STARTER_DECK, "there_there"]), (es, c) => def("cornered").set(es, c as unknown as Json, 1, es.enc.enemies[0]!.uid)), ["there_there"]);
-    step1("cornered", "card", calmed, playOf(calmed, "there_there", 0), 0);
+    // A card takes it off a thing that got out, where the pack has one that answers Cornered.
+    for (const k of (Object.keys(KINDS) as KindKey[]).filter((x) => answersTo(CORNERED, [KINDS[x]]).length > 0)) {
+      const out = handOf(edit(fightOf("moths", [...STARTER_DECK, k]), (es, c) => def("cornered").set(es, c as unknown as Json, 1, es.enc.enemies[0]!.uid)), [k]);
+      step1("cornered", "card", out, playOf(out, k, 0), 0);
+    }
 
     for (const id of CAGE_COUNT_IDS) {
       const { raisedBy, loweredBy } = def(id).claims;

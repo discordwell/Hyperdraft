@@ -12,23 +12,28 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
+import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { ActionKey, Legal, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Says } from "../../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { CardOf, CardPage } from "../../../../packages/shell/src/ui/card/page.tsx";
 import { drags, designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
+import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/PlayHere.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { useWhyNot } from "../wiki.tsx";
 import type { Shape } from "../shape.tsx";
-import { CONTROL, DROP, VALUE, ZONE } from "../shape.tsx";
+import { CONTROL, DROP, VALUE, ZONE, faceOf } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
 import { dropKey, laysOf, playsOf } from "../table.tsx";
 import type { PhoneTrainLayout } from "./fight.tsx";
 import { SHEET_RULES_PX, SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, phoneCardSheet, phoneHandTabs, sheetHolds } from "./fight.tsx";
 import { TAP, TEXT_LEAST, lineH } from "./rect.tsx";
+import { CHOOSE_LINE } from "./words.tsx";
 
 // ---- what a drop means on a phone ------------------------------------------------------------------------------------
 
@@ -112,7 +117,9 @@ export type TabCard = {
  */
 function Tab(props: { readonly t: TabCard; readonly r: Rect; readonly px: number; readonly lines: number; readonly aimed: boolean; readonly choosing: boolean; readonly pan: boolean; readonly onTap: () => void; readonly onDown: ((e: PointerEvent<HTMLElement>, ghost: Rect) => void) | undefined }) {
   const { t, r } = props;
-  const tip = useTip({ title: t.card.name, line: t.line });
+  const why = useWhyNot(t.card, { title: t.card.name, line: t.line });
+  // Regression (the kit, 2026-12-22): a card the game asked you to choose said it can't be played or laid now.
+  const tip = useTip(props.choosing ? { title: t.card.name, line: t.chosen === null ? CHOOSE_LINE.no : CHOOSE_LINE.yes } : why);
   const style: CSSProperties = {
     ...at(r),
     boxSizing: "border-box",
@@ -149,6 +156,7 @@ function Tab(props: { readonly t: TabCard; readonly r: Rect; readonly px: number
       <span className="display" style={{ flex: 1, minWidth: 0, fontSize: props.px, lineHeight: `${lineH(props.px)}px`, textAlign: "left", textTransform: "uppercase", display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "none" }}>
         {t.card.name}
       </span>
+      <CardOf face={faceOf(t.card)} />
     </>
   );
   const attrs = { "data-card-uid": String(t.card.uid), "data-card-zone": ZONE.hand, "data-tab": "", ...(t.says === null ? {} : saysAttrs(t.says)) };
@@ -206,14 +214,20 @@ export const SHEET_CLOSE = { title: "Close", line: "Put the card back in your ha
 
 /**
  * A card's sheet in `room` (the fight's `phone.sheet`): its picture with its cost, its name and its whole words at 12 px
- * or more beside it, and the close mark at the top right where a right thumb reaches. Picked up, the card's places are
- * ringed under the sheet; shown only (`held` false), the sheet says it can't go anywhere now.
+ * or more beside it, and at the top right, where a right thumb reaches, the way to its wiki page and the close mark.
+ * Picked up (`held`), it says what to do next, and the card's places are ringed under the sheet; shown only, it says why
+ * it can go nowhere now (`why`, the words its hover says: wiki.tsx `refusal`). Regression (the wiki's check, 2026-12-22): it said "can't go
+ * anywhere now" and not what the card lacked.
  */
-export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard; readonly held: boolean; readonly close: () => void }) {
+export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard; readonly held: boolean; readonly why: string | null; readonly close: () => void }) {
   const closeTip = useTip(SHEET_CLOSE);
   const s = phoneCardSheet(props.room);
   const { card } = props;
-  const px = sheetHolds(s.words, card.name, card.text) ?? 12;
+  // A picked card says what to do next (LN4015); one only read, why it can go nowhere now, the name beginning the sentence
+  // ("Brace costs 1 energy, and you have none left.").
+  const next = WHERE_IT_GOES[useInputKind()];
+  const says = props.held ? next : (props.why ?? "").replace(`${card.name} `, "");
+  const px = sheetHolds(s.words, says === "" || props.held ? card.name : `${card.name} ${says}`, card.text) ?? 12;
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
     <div
@@ -235,7 +249,11 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
       <div data-sheet-words="" style={{ ...rel(s.words), overflowY: "auto", overscrollBehavior: "contain" }}>
         <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
           {card.name}
-          <span style={{ fontSize: TEXT_LEAST, opacity: 0.8, marginLeft: 6, fontFamily: "var(--font-body)", textTransform: "none" }}>{props.held ? "" : "can't go anywhere now"}</span>
+          {says !== "" && (
+            <span data-sheet-why={props.held ? undefined : ""} style={{ fontSize: TEXT_LEAST, opacity: 0.8, fontFamily: "var(--font-body)", textTransform: "none" }}>
+              {` ${says}`}
+            </span>
+          )}
         </div>
         {/* The card's own words as its face says them, each keyword's meaning a tap away (LN496: no tooltip lost). */}
         <div data-sheet-line="" data-words="rules" style={{ fontSize: px, lineHeight: 1.32 }}>
@@ -245,6 +263,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
       <button type="button" {...closeTip} data-control="sheet-close" aria-label={SHEET_CLOSE.title} onClick={props.close} style={{ ...rel(s.close), minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
         ×
       </button>
+      <CardPage face={faceOf(card)} style={rel(s.page)} />
     </div>
   );
 }

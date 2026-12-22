@@ -1,0 +1,140 @@
+import { expect, it } from "vitest";
+import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../../packages/core/src/index.ts";
+import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import client from "../index.tsx";
+import { outcomeOf } from "../outcome.tsx";
+
+const frames = client.frames.scripted();
+
+function fight(id: string) {
+  const state = frames.find(f => f.id === id)?.save as GameState;
+  const obs = client.engine.observe(state);
+  if (obs.screen.view !== "encounter") throw new Error(id);
+  const html = renderState(client, state, [1024, 768]);
+  return { state, html, obs, enc: obs.screen, facts: client.facts.truth(obs) };
+}
+
+function endTurn(state: GameState) {
+  const result = client.engine.step(state, "endTurn:" as ActionKey);
+  if (!result.ok) throw new Error(result.reason);
+  const obs = client.engine.observe(result.state);
+  if (obs.screen.view !== "encounter") throw new Error(obs.screen.view);
+  return { obs, enc: obs.screen, html: renderState(client, result.state, [1024, 768]) };
+}
+
+it("puts every choice on a button, with Done only when exhausting is optional", () => {
+  for (const id of ["fight-choice", "fight-topdeck"]) {
+    const { html, obs, enc } = fight(id);
+    expect(html).toContain('data-words="prompt"');
+    expect(html).not.toContain('data-control="end-turn"');
+    expect(html.includes('data-control="done-choosing"')).toBe(id === "fight-choice");
+    for (const { key } of obs.legal) expect(html).toContain(`data-action-key="${key}"`);
+    expect(enc.hand.some(h => h.type === "junk")).toBe(true);
+    expect(html).toMatch(/<button [^>]*data-action-key="chooseCard:7"/);
+    expect(html).toContain('data-keyword="Pocket"');
+  }
+});
+
+it("counts a known top card and names it in draw order", () => {
+  const { html, enc, facts } = fight("fight-draw");
+  expect(enc.window).toHaveLength(1);
+  expect(facts["draw"]).toBe(enc.unseenCount + 1);
+  expect(html).toContain(`data-value-of="draw">${facts["draw"]}</span>`);
+  expect(html).toContain(`data-tip-line="Draw next in this order — ${cardLabel(enc.window[0]!)}."`);
+});
+
+it("counts exhausted cards after choosing one and stopping early", () => {
+  const { html, enc, facts } = fight("fight-exhausted");
+  expect(enc.exhausted.some(c => c.type === "junk")).toBe(true);
+  expect(facts["exhausted"]).toBe(enc.exhausted.length);
+  expect(html).toContain(`data-value-of="exhausted">${enc.exhausted.length}</span>`);
+  expect(html).toContain('data-control="end-turn"');
+});
+
+it("keeps the active Habit and the queued energy visible after play", () => {
+  const { state, html, enc } = fight("fight-effects");
+  expect(enc.habits).toHaveLength(1);
+  expect(html).toContain(`data-tip="Habits" data-tip-line="${cardLabel(enc.habits[0]!)} — `);
+  expect(html).toMatch(/data-tip="Next turn" data-tip-line="[^"]*energy/);
+  const next = endTurn(state);
+  expect(next.html).toContain('data-tip="Habits"');
+  expect(next.html).not.toContain('data-tip="Next turn"');
+  expect(next.enc.energy).toBe(5);
+});
+
+it("forecasts Anchor Light's extra Block before the attack, then lights the Wick", () => {
+  const { state, html, enc } = fight("fight-wick");
+  expect(enc.energy).toBe(1);
+  expect(enc.block).toBeLessThan(enc.incoming.total);
+  expect(html).toContain("Wick lit");
+  expect(html).toContain("No attack gets past your Block.");
+  const next = endTurn(state);
+  expect(next.obs.run.hp).toBe(state.run.hp);
+  expect(next.enc.statuses.grit).toBe(2);
+});
+
+it("shows Shadow's destination with the count of its intent", () => {
+  const shadow = fight("encounter-moth_3_mast");
+  expect(client.facts.figures!(shadow.obs)[1]?.intent?.chips).toContainEqual({ glyph: "junk", n: 1, times: 1 });
+  expect(shadow.html).toContain('data-chip-glyph="junk" data-chip-n="1"');
+  expect(shadow.html).toContain("puts 1 Shadow on top of your draw pile");
+  expect(endTurn(shadow.state).enc.hand[0]?.name).toBe("Shadow");
+});
+
+it("a foe's rule stands on its plate with its number", () => {
+  const { html, enc } = fight("encounter-moth_2_nave");
+  expect(enc.enemies.map(e => e.name)).toEqual(["Beadle", "Barnacle"]);
+  const chip = (of: string, mark: string) => html.match(/<[a-z]+ [^>]*>/g)!.find(t => t.includes(`data-status-of="${of}"`) && t.includes(`data-status="foe-${mark}"`));
+  expect(chip("e1", "counts")).toContain('aria-label="Counts 5. ');
+  expect(chip("e2", "crust")).toContain('aria-label="Crust 6. ');
+});
+
+it("a card can be taken back after a foe has turned its move for it", () => {
+  const { state, obs, enc } = fight("encounter-moth_2_mast");
+  const attack = obs.legal.find(l => l.action.t === "play" && l.action.target !== null)!;
+  const r = client.engine.step(state, attack.key as unknown as ActionKey);
+  if (!r.ok) throw new Error(r.reason);
+  const now = client.engine.observe(r.state).screen;
+  expect(now.view === "encounter" && now.enemies[0]!.intent!.name).not.toBe(enc.enemies[0]!.intent!.name);
+  expect(client.engine.undoable(attack.action, r.log)).toBe(true);
+});
+
+it("tells of a card held over a foe exactly what playing it does, in every fight", () => {
+  const starts = frames.filter(f => /^encounter-moth_\w+$/.test(f.id) && !f.id.includes("-blow"));
+  expect(starts.length).toBeGreaterThan(40);
+  for (const f of starts) {
+    const state = f.save as GameState;
+    const obs = client.engine.observe(state);
+    if (obs.screen.view !== "encounter") throw new Error(f.id);
+    for (const { key } of obs.legal.filter(l => l.action.t === "play")) {
+      const said = outcomeOf(obs, key);
+      const played = client.engine.step(state, key as unknown as ActionKey);
+      if (!played.ok || said === null) throw new Error(`${f.id} ${key}`);
+      const now = client.engine.observe(played.state);
+      expect(said.you, `${f.id} ${key}`).toBe(obs.run.hp - now.run.hp);
+      if (now.screen.view !== "encounter") continue;
+      for (const e of obs.screen.enemies) {
+        const left = now.screen.enemies.find(x => x.uid === e.uid);
+        expect(said.foes[e.uid]?.lost ?? 0, `${f.id} ${key} ${e.name}`).toBe(e.hp - (left?.hp ?? 0));
+        expect(said.foes[e.uid]?.falls ?? false).toBe(left === undefined);
+        expect(said.next[e.uid]).toEqual(left?.intent);
+      }
+    }
+  }
+});
+
+it("replaces the cancelled attack with a pause above its foe", () => {
+  const { html, enc, obs } = fight("fight-hesitate");
+  expect(enc.enemies[0]?.intent?.hesitate).toBe(true);
+  expect(client.facts.figures!(obs)[1]?.intent?.chips).toEqual([{ glyph: "hesitate", n: null, times: 1 }]);
+  expect(html).toContain('data-chip-glyph="hesitate"');
+  expect(html).not.toContain('data-chip-glyph="hit"');
+});
+
+it("explains that Exposed and Shaken stacks extend duration", () => {
+  const { html } = fight("fight-statuses");
+  expect(html).toMatch(/50% more damage[^"]*stacks extend/);
+  expect(html).toMatch(/a third less damage[^"]*stacks extend/);
+});

@@ -11,10 +11,12 @@
 //                                                             keycap does, app/input.ts)
 //   inner  a click on the control that carries its key      (the run layer, the reward, the forge, the ending; a card
 //                                                             the trader takes out, after a click on her removal's
-//                                                             offer, which opens her deck: ADDENDUM-12, LN539)
+//                                                             offer, which opens her deck: ADDENDUM-12, LN539; a
+//                                                             card of a night at the bunk, after a click on its choice)
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";
+import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DROP, ZONE } from "./shape.tsx";
 
@@ -24,22 +26,32 @@ export const laidCard = (uid: number, at: number): string => `${sel.card(uid)}[d
 /** A hand card's selector: the card drawn in the hand, not its copy in a drawer or on a block. */
 export const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;
 
+/**
+ * The block a card held by its middle is let go over to lie from block `at` on (table.tsx `liesOn`): a card two blocks
+ * wide over its first, one three wide over its second.
+ */
+const over = (at: number, width: number): string => sel.drop(DROP.block(at + Math.floor((width - 1) / 2)));
+
 export const gestures: Gestures<Shape> = (l, o) => {
   const a = l.action;
   switch (a.t) {
     case "lay":
-      return { kind: "drag", from: handCard(a.card), to: sel.drop(DROP.block(a.at)) };
+      return { kind: "drag", from: handCard(a.card), to: over(a.at, o.turn?.widths[a.card] ?? 1) };
     case "move": {
       const from = o.row.find((x) => x.uid === a.card);
-      return { kind: "drag", from: from === undefined ? handCard(a.card) : laidCard(a.card, from.at), to: sel.drop(DROP.block(a.at)) };
+      return { kind: "drag", from: from === undefined ? handCard(a.card) : laidCard(a.card, from.at), to: over(a.at, o.turn?.widths[a.card] ?? 1) };
     }
     case "work":
       return { kind: "click", at: sel.control(CONTROL.work) };
-    case "inner":
+    case "inner": {
       // ADDENDUM-12 (2026-12-19; LN539): a card the trader takes out is pressed in her deck, which a press on her
       // removal's offer opens over her page.
       if (a.action.t === "removeCard") return { kind: "click", at: sel.action(l.key), via: [sel.control(CONTROL.remove)] };
+      // A card Keld raises in a night at the bunk, or one that burns, is pressed in the list its choice opens (bunk.tsx).
+      const night = a.action.t === "mech" ? NIGHT_ACT.exec(a.action.payload)?.[1] : undefined;
+      if (night === "sit" || night === "burn") return { kind: "click", at: sel.action(l.key), via: [sel.control(CONTROL[night])] };
       return { kind: "click", at: sel.action(l.key) };
+    }
     case "lift":
       return { kind: "click", at: sel.action(l.key) };
   }

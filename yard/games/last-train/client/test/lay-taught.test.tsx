@@ -17,11 +17,13 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import { fight } from "../../content/keys.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { handLine, playsHighball, whereTip } from "../fight.tsx";
-import { deadCar } from "../table.tsx";
-import type { Shape } from "../shape.tsx";
-import { KEYWORDS } from "../words.tsx";
+import { deadCar, flatcarCards, laysOf, presentedHand } from "../table.tsx";
+import type { Model, Shape } from "../shape.tsx";
+import { drawnAt, frameOf } from "./page-at.tsx";
+import { terms } from "../../wiki/terms.ts";
 import { closingOf } from "../said.ts";
 import client from "../index.tsx";
 
@@ -39,6 +41,9 @@ export function drawn(id: string): string {
   if (!b.ok) throw new Error("1440 by 900 is a size of the grid");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }
+
+/** All the wiki says of a term, its popout first: what a marked word on a card opens. */
+const said = (id: string): string => terms.terms.filter((t) => t.id === id).flatMap((t) => [t.short, ...t.page]).join(" ");
 
 const unescape = (s: string): string => s.replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 
@@ -61,9 +66,12 @@ describe("the first fight teaches how a card is laid", () => {
     for (const x of free) expect(unescape(x[2]!)).toContain("Drag a card from your hand onto it");
   });
 
-  it("says in the Couple keyword's tooltip how a card is coupled", () => {
-    expect(KEYWORDS["couple"]).toMatch(/^Drag the card onto an empty carriage/);
-    expect(KEYWORDS["carriage"]).toContain("Drag a card");
+  // The words a card marks are the wiki's terms (kit, 2026-12-22): the popout says it, and its page how by hand.
+  it("says in Couple's, carriage's and Lay's own words how a card is coupled", () => {
+    const short = (id: string) => terms.terms.find((t) => t.id === id)!.short;
+    expect(short("couple")).toContain("Lay it on an empty one, and it couples when you end your turn.");
+    expect(short("carriage")).toContain("Lay a card on an empty one and it couples when you end your turn.");
+    expect(said("lay")).toContain("Drag the card onto an empty carriage, or tap the card and then the carriage.");
   });
 });
 
@@ -81,14 +89,14 @@ describe("a highball played from the hand", () => {
   });
 
   // Regression (T7 r2 looker-rules 3): the card's tooltip and its keyword left out the Cinder each car it runs throws,
-  // and the keyword gave the whistle's cost and time, which a highball from the hand does not have.
-  it("says the Cinder each carriage it runs throws, and its keyword says no cost or time of the whistle's for it", () => {
+  // and the keyword gave the whistle's cost and time alone, which a highball from the hand does not have.
+  it("says the Cinder each carriage it runs throws, and its word's page says what a card's own highball costs and when it runs", () => {
     const line = (coupled: number) => handLine({ target: null, lays: 0, highball: true, coupled, plays: 1, aimed: false });
     expect(line(2)).toContain("Its highball runs the 2 carriages coupled now, and each throws a Cinder onto your next draw.");
     expect(line(1)).toContain("Its highball runs the carriage coupled now, and it throws a Cinder onto your next draw.");
-    expect(KEYWORDS["highball"]).toContain("Each carriage that ran throws a Cinder onto your next draw.");
-    expect(KEYWORDS["highball"]).toContain(`HIGHBALL does it as you end the turn, for ${trainTuning(game).highball} energy; a card's "Highball now" does it at once.`);
-    expect(KEYWORDS["highball"]).not.toMatch(/^pay /i);
+    expect(said("highball")).toContain("Each carriage that ran throws one Cinder onto your next draw.");
+    expect(said("highball")).toContain(`It costs ${trainTuning(game).highball} energy`);
+    expect(said("highball")).toContain("Playing Open Her Up is a highball too: at once, for the card's own cost.");
   });
 });
 
@@ -112,6 +120,38 @@ describe("the fight says where it is on the line", () => {
     const tip = whereTip(1, Number(day![1]), "Yard Bull");
     expect(m).toContain(`data-tip="${tip.title}"`);
     expect(tip.line).toMatch(/^Today: Yard Bull\./);
+  });
+});
+
+// Regression (the kit, 2026-12-22): Swing Coupling couples a card laid over a loaded carriage at once, and the tooltips
+// still sent it to an empty carriage and said it couples when you end the turn.
+describe("a card that can be laid over a loaded carriage", () => {
+  const line = (p: { lays: number; over: number; aimed?: boolean; touch?: boolean; dead?: boolean }) => handLine({ target: "Yard Bull", highball: false, coupled: 3, plays: 1, aimed: false, ...p });
+
+  it("says so in the hand, by a mouse and by a finger", () => {
+    const full = "Or put it on a loaded carriage the same way: the old card comes back to your hand, and this one couples on at once, then activates when you end the turn and every turn after.";
+    for (const touch of [false, true]) {
+      expect(line({ lays: 3, over: 3, touch })).toContain(full);
+      expect(line({ lays: 3, over: 3, touch })).not.toContain("empty");
+      expect(line({ lays: 3, over: 1, touch })).toContain("it couples on when you end the turn and activates by itself every turn. On a loaded carriage it couples on at once, and the old card comes back to your hand.");
+      expect(line({ lays: 3, over: 3, aimed: true, touch })).toContain("Yard Bull or a loaded carriage,");
+      expect(line({ lays: 3, over: 1, aimed: true, touch })).toContain("Yard Bull or a carriage,");
+    }
+  });
+
+  it("says on the carriage whose card comes back", () => {
+    const { model, markup } = drawnAt("fight-train", { w: 1440, h: 900 }, "desk", "mouse", (st) => {
+      const save = frameOf("fight-train").save!;
+      st.loadFixture({ ...save, inner: { ...save.inner, run: { ...save.inner.run, relics: [...save.inner.run.relics, "swing_coupling" as (typeof save.inner.run.relics)[number]] } } });
+      st.settleNow();
+      const model = st.getSnapshot().model as unknown as Model;
+      const card = presentedHand(model)!.hand.find((h) => laysOf(model.legal, h.uid).some((x) => x.over === true))!;
+      st.send({ kind: "local", msg: { t: "aim", card: card.uid } });
+      st.settleNow();
+    });
+    const loaded = flatcarCards(model).filter((c) => c.coupled !== null);
+    expect(loaded.length).toBeGreaterThan(0);
+    for (const c of loaded) expect(unescape(markup)).toContain(`here. It couples on at once, and ${c.coupled!.name} comes back to your hand.`);
   });
 });
 

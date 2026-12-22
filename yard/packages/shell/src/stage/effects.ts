@@ -6,21 +6,16 @@
 // belong to the React layer.
 
 import { Color, ColorMatrixFilter, Container, Graphics } from "pixi.js";
-import type { FigureId, ShellTokens } from "../game.ts";
+import type { FigureId } from "../game.ts";
 import type { Fx } from "./director.ts";
+import type { StageTokens } from "./light.ts";
+import { DARK_K, SHADOW_ALPHA } from "./light.ts";
 import { ease } from "./motion.ts";
-
-export type StageTokens = ShellTokens["stage"];
 
 /** How far a hit's flash turns a figure toward the flash colour, 0 to 1: lit, still itself, not a flat cut-out. */
 export const FLASH_K = 0.6;
-/** How far a figure past the light is printed in the ground's dark ink, and a figure gone to stone toward grey. */
-export const DARK_K = 0.85;
+/** How far a figure gone to stone is turned toward grey. */
 export const STONE_K = 0.75;
-/** The contact shadow under each figure's feet, in the shade's colour, and the dust's. */
-export const SHADOW_ALPHA = 0.55;
-/** The glow under every fighter (the light it stands in), in the pool's colour. */
-export const POOL_ALPHA = 0.14;
 
 /** A CSS colour as a Pixi number (0xRRGGBB). */
 export function pixiColor(css: string): number {

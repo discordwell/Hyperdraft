@@ -4,7 +4,8 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
-import type { CardSymbol, CardView } from "@yard/core";
+import type { CardSymbol, CardView, LeadPay } from "@yard/core";
+import { goldBounds, goldText } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { RunBar } from "../shared/ui/RunBar.tsx";
@@ -48,6 +49,13 @@ export function Fact(props: {
   );
 }
 
+/** The gold of a pay, as the range it is drawn from ("12-20"); nothing for a way of ending a case that pays none. */
+export function PayCoin(props: { readonly pay: LeadPay; readonly size?: number; readonly focusable?: boolean; readonly data?: Record<string, string | number> }) {
+  const { min, max } = goldBounds(props.pay.goldRange ?? props.pay.gold);
+  if (max === 0) return null;
+  return <Fact sym="coin" n={min === max ? min : `${min}-${max}`} tip={{ title: `${goldText({ min, max })} gold`, line: "" }} {...(props.size === undefined ? {} : { size: props.size })} {...(props.focusable === undefined ? {} : { focusable: props.focusable })} {...(props.data === undefined ? {} : { data: props.data })} />;
+}
+
 /** Pips for a count of `of`, `on` of them filled (the days off left, Study's upgrades left), their words a tooltip. */
 /**
  * `on` of `of` as filled pips. `usable`: of those on, how many can still be used; the rest are drawn hollow and dashed
@@ -86,11 +94,19 @@ export function useAnim(): boolean {
   return !reduced && s.speed !== "instant";
 }
 
-/** A run screen: the run bar over a body that fills the rest (SPEC §7: every run screen keeps the run bar). */
-export function RunScreen(props: { readonly region: string; readonly barHeight?: number; readonly children: ReactNode; readonly style?: CSSProperties }) {
+/**
+ * A run screen: the run bar over a body that fills the rest (SPEC §7: every run screen keeps the run bar), on a flat
+ * sheet, or in the painted place `room`, its lights down.
+ */
+export function RunScreen(props: { readonly region: string; readonly barHeight?: number; readonly room?: { readonly art: string; readonly act: number } | undefined; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const anim = useAnim();
   return (
     <div data-region={props.region} data-anim={anim ? "on" : "off"} className="run-screen" style={props.style}>
+      {props.room !== undefined && (
+        <div className="run-room" data-room={props.room.art} aria-hidden="true">
+          <Art assetKey={props.room.art} act={props.room.act} fit="cover" />
+        </div>
+      )}
       <RunBar style={{ height: props.barHeight ?? 36 }} />
       <div className="run-body">{props.children}</div>
     </div>

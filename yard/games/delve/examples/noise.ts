@@ -12,6 +12,7 @@
 import type { ActionId, Check, DeckEntry, ExampleSetup, ExampleStep, Json, MechAction, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
 import { actionId } from "../../../packages/core/src/index.ts";
 import { fightId } from "../content/fights.ts";
+import { RISE } from "../content/statuses.ts";
 import type { FoeKey } from "../content/foes.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
@@ -115,6 +116,25 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     ],
   },
   {
+    // noise.held-back (2026-12-22; Brace the Door). As noise-bill, and the wolf's roll has it in at turn 3's start: a Door
+    // laid in turn 2 puts that off a turn, and the second one, in turn 3, does not put it off again.
+    id: "noise-held-back",
+    title: "A Brace the Door makes what the noise called come a turn later, and a second one does not hold it back again",
+    teaches: [],
+    setup: fight(4, [card("Mattock", "mattock"), ...cards("Brace", "brace", 5), card("Door", "door"), ...cards("Brace", "brace", 5, 6), card("DoorTwo", "door"), ...cards("Brace", "brace", 11, 11)], {
+      enemies: { Bear: 1, Wolf: 2 },
+      rolls: [{ key: "noise/{enc}/2", index: 0 }],
+    }),
+    script: [
+      work(`${braces(1, 2)},{Mattock}@2`),
+      expect(noiseSaid("marked:1", "told:1"), heard("told.0.soonest", 1), heard("told.0.latest", 2)),
+      work("{Door}@0"),
+      expect({ check: "enemies", are: ["Bear"] }, heard("told.0.soonest", 1), heard("told.0.latest", 2)),
+      work("{DoorTwo}@0"),
+      expect(noiseSaid("arrived:1"), { check: "enemies", are: ["Bear", "Wolf"] }, heard("told", [])),
+    ],
+  },
+  {
     // noise.mark. Two Works of a stone Pick on the face, 2 ore each.
     id: "noise-mark",
     title: "At 3 noise the dark hears you: a mark, and the fight's noise level is one higher",
@@ -146,13 +166,13 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       expect(noiseSaid("marked:1", "told:1"), { check: "enemies", are: ["Bear"] }, heard("told.0.name", "Starving Wolf"), heard("told.0.soonest", 1), heard("told.0.latest", 2)),
       work(braces(6, 4)),
       // In at turn 3's start, behind the front and unlit, so its move is unread.
-      expect(noiseSaid("arrived:1"), { check: "enemies", are: ["Bear", "Wolf"] }, heard("told", []), shown("foes.1.front", false), shown("foes.1.lit", false), { check: "hp", is: 65 }),
+      expect(noiseSaid("arrived:1"), { check: "enemies", are: ["Bear", "Wolf"] }, heard("told", []), shown("foes.1.front", false), shown("foes.1.lit", false), { check: "hp", is: 70 }),
       work(braces(12, 4)),
       // The bear roars; the wolf, just in, does nothing in this foes' turn.
-      expect({ check: "hp", is: 65 }),
+      expect({ check: "hp", is: 70 }),
       work(braces(18, 4)),
       // The bear's Maul meets the Braces' Guard. The wolf bites from the dark, past Guard.
-      expect({ check: "hp", is: 57 }),
+      expect({ check: "hp", is: 62 }),
     ],
   },
   {
@@ -176,6 +196,32 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       work(braces(14, 5)),
       // No second one comes.
       expect(noiseSaid(), { check: "enemies", are: ["Watch", "Crawler"] }),
+    ],
+  },
+  {
+    // noise.draws-in (2026-12-22). Six Works of Braces bring the bear no nearer to falling. Its own Roars, in turns 3 and
+    // 6, give it Rise 3 each; the dark's drawing in adds 1 as turn 7 starts, then 2 as turn 8 does. The Pick of turn 8's
+    // Work takes health off it, so nothing is added as turn 9 starts.
+    id: "draws-in",
+    title: "When six Works in a row bring no foe nearer to falling, every foe gains Rise as each turn starts, 1, then 2, until one is hurt",
+    teaches: [],
+    setup: fight(4, [...cards("Brace", "brace", 42), card("Pick", "pick"), ...cards("Brace", "brace", 11, 43)], { enemies: { Bear: 1 } }),
+    script: [
+      work(braces(1, 4)),
+      work(braces(7, 4)),
+      expect(heard("draws", null)),
+      work(braces(13, 4)),
+      // It shows three turns before it bites.
+      expect(heard("draws.turns", 3), heard("draws.rise", 1)),
+      work(braces(19, 4)),
+      work(braces(25, 4)),
+      expect(heard("draws.turns", 1), { check: "status", unit: "Bear", status: RISE, is: 3 }),
+      work(braces(31, 4)),
+      expect(heard("draws.turns", 1), heard("draws.rise", 2), { check: "status", unit: "Bear", status: RISE, is: 7 }),
+      work(braces(37, 4)),
+      expect(heard("draws.rise", 4), { check: "status", unit: "Bear", status: RISE, is: 9 }),
+      work(`{Pick}@0,${braces(43, 3, 1)}`),
+      expect(heard("draws", null), { check: "status", unit: "Bear", status: RISE, is: 9 }),
     ],
   },
   {

@@ -10,10 +10,11 @@
 // not change under them. A gamble falls by the run's seed, which those futures do change.
 
 import type { CardId, Game, HubActs, HubAt, HubOffer, Json, MapState, RelicId, RunState, Seed, Sim } from "../../../../packages/core/src/index.ts";
-import { createCard, drawFrom, gainGold, gainPlace, giveRelic, healRun, offerTier, relicPool, rngKeys, rollBelow, seed, stopAt } from "../../../../packages/core/src/index.ts";
+import { createCard, drawFrom, gainGold, gainPlace, giveRelic, healRun, isOffered, offerTier, relicPool, rngKeys, rollBelow, seed, stopAt } from "../../../../packages/core/src/index.ts";
 import type { Change, EventChoice, EventDef, Outcome } from "../../content/events.ts";
 import { EVENTS, EVENT_BY_ID, betOf, givesOf, walksOn } from "../../content/events.ts";
 import type { CourseRun, EventMet } from "../types.ts";
+import { NIGHT_ACT, bunkApply, bunkMenu } from "./bunk.ts";
 import { forgeApply, forgeMenu, oreOf, withFree } from "./forge.ts";
 import { kindId } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
@@ -90,7 +91,7 @@ export function shortfall(game: Game, run: RunState, r: Json | null, c: EventCho
 
 /** Whether the run can take a choice now: it pays all of its price, and all it may give can be had. */
 export function canTake(game: Game, run: RunState, r: Json | null, c: EventChoice): boolean {
-  return shortfall(game, run, r, c) === null;
+  return shortfall(game, run, r, c) === null && !getsOf(c).some((x) => x.k === "card" && !isOffered(game, kindId(x.kind)));
 }
 
 /** The act's events the run may meet next: not met before, and with a choice besides Walk on it can take now. */
@@ -353,13 +354,17 @@ export function saidAt(here: EventHere): string | null {
 
 /**
  * The course's acts between fights: the event the run stands at, while it waits on a choice or a Go on, else Keld's
- * forge (forge.ts), so the forge is open again once the event is done.
+ * forge (forge.ts), so the forge is open again once the event is done; and before the forge's raises, the bunk's nights
+ * while it waits on one (bunk.ts).
  */
 export const courseHub: HubActs = {
   menu: (game, run, r, at) => {
     const given = eventMenu(game, run, r, at);
-    return given.length > 0 ? given : forgeMenu(game, run, r);
+    return given.length > 0 ? given : [...bunkMenu(game, run), ...forgeMenu(game, run, r)];
   },
-  apply: (sim, r, payload) => (payload.startsWith("event:") ? eventApply(sim, r, payload) : forgeApply(sim, r, payload)),
+  apply: (sim, r, payload) => {
+    if (payload.startsWith("event:")) return eventApply(sim, r, payload);
+    return NIGHT_ACT.test(payload) ? bunkApply(sim, r, payload) : forgeApply(sim, r, payload);
+  },
   trap: (_game, payload) => isTrap(payload),
 };

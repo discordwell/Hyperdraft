@@ -29,15 +29,15 @@
 // Every ink is the skin's (skin.tsx `PALETTE`); nothing here is a literal colour (the colour lint).
 
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
-import { preloadArt } from "../../../packages/shell/src/art/resolve.ts";
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
 import type { FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
-import { DIRECTOR, PORTER, SMUDGE } from "./skin/cast.ts";
-import { Box3, Vector3 } from "three";
-import { CONTAINMENT, drawnRoom } from "./skin/containment.ts";
-import { Theatre, cast } from "./skin/theatre.tsx";
+import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
+import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
+import { drawnPicture } from "./skin/pictures.ts";
+import { CAST_REACH } from "./skin/reach.ts";
+import { Theatre } from "./skin/site.tsx";
 import { BOSSES_LATER } from "./acts.ts";
 import { game as pack } from "../content/index.ts";
 import { story } from "../bible/story.ts";
@@ -61,24 +61,8 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
 /** The finals this client draws, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
 
-/** The painted story pictures (the intro's, the scenes', an act's close), as the page loads them. */
-export const STORY_URLS: readonly string[] = FINAL_NAMES.filter((x) => /^(panel|scene)\./.test(x)).map((x) => FINALS[x]!);
-
-/** The pictures decoded so far: a story's panel is drawn with its picture whole, or not yet. */
-const decoded = new Set<string>();
-
-/**
- * Loads and decodes the pictures (the shell's `preloadArt`), and marks each decoded. The fight page decodes the story's
- * pictures as it opens, so an act's close stands whole when the last door shuts (the looker-screen, T7 r7, 2026-12-12).
- */
-export function warmPictures(urls: readonly string[]): Promise<void> {
-  return Promise.all(urls.map((u) => (decoded.has(u) ? undefined : preloadArt([u]).then(() => void decoded.add(u))))).then(() => undefined);
-}
-
-/** Whether a picture is decoded; with no browser images (a test's markup) it always is. */
-export function pictureReady(url: string | null): boolean {
-  return url === null || typeof Image === "undefined" || decoded.has(url);
-}
+/** The address of every final a page draws, in the names' order: a card's picture is drawn by the game (skin/stills.ts), and only the wiki shows the painted ones. */
+export const FINAL_URLS: readonly string[] = FINAL_NAMES.filter((x) => !x.startsWith("card.")).map((x) => FINALS[x]!);
 
 /**
  * The art run's manifest of the kept style (`final/gloss/manifest.json`, written by `pnpm art:finals`): each figure's
@@ -92,26 +76,27 @@ const MANIFEST = Object.values(import.meta.glob("../../../../art-runs/yard-beast
   | undefined;
 
 /**
- * The painted figures a story picture drawn in code stands in its room (a scene's stand-in, the lost ending), each held
- * whole in the drawing: a drawing in code is an SVG shown as a picture, which loads no file but one it holds.
+ * The painted figures a story picture drawn in code stands in its room (a scene's stand-in, the lost ending), each named
+ * by its file: the shell writes them into the drawing as the page shows it (packages/shell/src/art/held.ts). Held in the
+ * script, they and the plates below were 858 KB of the first page (2026-12-22).
  */
-const INLINE: Readonly<Record<string, string>> = Object.fromEntries(
+const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(
   // Him with his camera and his thumb up, him sulking, Nan, Ruth, and the moth and the drain's hands that crowd round
   // the shut locker (story a1-mid) and Cell Nine (a1-late): the glob names each, so no other picture is held. G2 adds
   // the Porter holding his door, the Thing from the Bottom and the Site's guard, standing and caught (the Director, the
   // office security and Gus in Acts 2 and 3), and him waving (the end card, his own reading).
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,trader.idle,keeper.idle,villain.idle,runner.idle,beast_guard.idle,beast_guard.defeat,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,trader.idle,keeper.idle,villain.idle,runner.idle,beast_guard.idle,beast_guard.defeat,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
     ([path, url]) => [path.split("/").at(-1)!.replace(/\.webp$/, ""), url] as const,
   ),
 );
 
 /**
- * The style's plates a story picture of a later act stands on, held whole (packet section 6): Act 2's filing room, Act
+ * The style's plates a story picture of a later act stands on, named by their files (packet section 6): Act 2's filing room, Act
  * 3's yard at the gate, and his block (the end card's cell). Each is 1672 by 941 (`PLATE`), as compose/grounds.py makes
  * every plate.
  */
 const PLATES: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/bg.{offices.filing,yard.gate,block.home}.png", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/bg.{offices.filing,yard.gate,block.home}.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
     ([path, url]) => [path.split("/").at(-1)!.replace(/\.png$/, ""), url] as const,
   ),
 );
@@ -203,7 +188,7 @@ export function figureReach(key: string): number {
   // as wide as those figures stand, as the acts' other things are (`STYLE_ART`). Regression (the cast-3d looker,
   // 2026-12-20): measured by their painted canvases, which hold every pose, the Fence Walkers asked for room as wide as
   // a stride and stood at 0.59 of the Beast, shorter than the kennel dog beside them.
-  if (key === SMUDGE || STYLE_HEIGHT[key] !== undefined) return castReach(key);
+  if ((key === SMUDGE || STYLE_HEIGHT[key] !== undefined) && CAST_REACH[key] !== undefined) return CAST_REACH[key];
   const id = finalOf(key);
   const c = id === null ? undefined : MANIFEST?.characters?.[id];
   const perUnit = MANIFEST?.stage?.spritePxPerUnit;
@@ -214,24 +199,9 @@ export function figureReach(key: string): number {
   // An act's thing stands in the 3D cast as its own figure, as wide as that figure stands (beast cast-3d, 2026-12-20): a
   // car-wide moth measured as the 2D heap's narrow box stood over both its neighbours.
   const family = lookOf(key).family;
-  if (family === "terminal" || (family === "heap" && fallenRoleOf(key) === null)) return castReach(key);
+  if ((family === "terminal" || (family === "heap" && fallenRoleOf(key) === null)) && CAST_REACH[key] !== undefined) return CAST_REACH[key];
   const [, , w, h] = drawingOf(key).box.split(" ").map(Number);
   return w! / 2 / h!;
-}
-
-/** Each 3D figure's reach, measured once: half its width at rest for each unit of its height, as the stage stands it. */
-const CAST_REACH = new Map<string, number>();
-
-/** The 3D stage stands a figure at this share of its idle's height (the shell's cinema stage, `size`). */
-const CAST_HEIGHT = 0.92;
-
-function castReach(key: string): number {
-  const known = CAST_REACH.get(key);
-  if (known !== undefined) return known;
-  const size = new Box3().setFromObject(cast(key).root, true).getSize(new Vector3());
-  const reach = Math.round(((CAST_HEIGHT * size.x) / 2 / size.y) * 1000) / 1000;
-  CAST_REACH.set(key, reach);
-  return reach;
 }
 
 // ---- the drawing kit: flat colour, one even ink line ------------------------------------------------------------------
@@ -401,11 +371,13 @@ function moth(l: FigureLook): Drawing {
 }
 
 /**
- * A fallen person of the Site (LN203 to LN208), lying on the floor on their back, head to the left, one arm flung out:
+ * A fallen person of the Site (LN203 to LN208), lying on the floor on their back, head to the right (their
+ * legs lie behind the last thing of a full row, fallen.tsx `fallenLaid`), one arm flung out:
  * a D-class in a faded jumpsuit with a number on the chest, a scientist in a white coat with a clipboard dropped by the
  * hand, a soldier in the guards' slate blue with a helmet rolled off. Out cold in the comic way, two crosses for eyes;
  * nothing of a wound or of blood (packet "Caged, not killed": nothing shows a death). The box is tight round the body,
- * so its reach either side of its feet is its length over its height (`figureReach`).
+ * so its reach either side of its feet is its length over its height (`figureReach`); the stage takes the middle of its
+ * lowest part for its feet, so the lowest thing, the clipboard, lies by the middle of it.
  */
 function fallen(l: FigureLook, role: FallenRole): Drawing {
   const legs = inked("M92 36C112 34 136 34 160 36L160 46C136 48 112 48 92 46Z", l.second) + inked("M92 44C114 44 138 46 158 50L156 58C136 56 112 54 92 54Z", l.second);
@@ -420,10 +392,13 @@ function fallen(l: FigureLook, role: FallenRole): Drawing {
     role === "dclass"
       ? flat(box(60, 38, 16, 10), PALETTE.paper) + stroke("M64 40v6M68 40h4v3h-4v3h4", PALETTE.ink, 1.4)
       : role === "scientist"
-        ? inked(poly([[104, 62], [126, 58], [130, 70], [108, 74]]), PALETTE.cream, 2) + stroke("M110 64l14-3M111 68l14-3", PALETTE.steelDark, 1.4)
+        ? inked(poly([[80, 62], [102, 58], [106, 70], [84, 74]]), PALETTE.cream, 2) + stroke("M86 64l14-3M87 68l14-3", PALETTE.steelDark, 1.4)
         : inked("M2 58C2 46 18 44 26 50C28 56 26 62 22 64H2Z", l.accent, 2.4);
   const hair = role === "soldier" ? "" : inked("M12 34C14 26 30 24 36 34C30 30 18 30 12 34Z", role === "scientist" ? PALETTE.steelDark : PALETTE.plum, 1.6);
-  return { box: "0 -2 182 78", body: legs + shoes + coatTail + torso + armDown + armOut + mark + head + hair + out };
+  // Drawn from its head at 0, then turned about; the number on a chest reads the right way round.
+  const turned = (inner: string) => `<g transform="translate(182 0) scale(-1 1)">${inner}</g>`;
+  const number = role === "dclass" ? `<g transform="translate(46 0)">${mark}</g>` : "";
+  return { box: "0 -2 182 78", body: turned(legs + shoes + coatTail + torso + armDown + armOut + (role === "dclass" ? "" : mark) + head + hair + out) + number };
 }
 
 /** Each fallen role's inks: its coat or jumpsuit, its trousers, and the one thing by it (packet "Character colours"). */
@@ -834,12 +809,12 @@ function person(who: string, x: number, foot: number, s: number): string {
 }
 
 /**
- * A painted figure stood in a story picture drawn in code: its picture held whole, its feet at (`x`, `foot`), at `s`
+ * A painted figure stood in a story picture drawn in code: its picture named by its file, its feet at (`x`, `foot`), at `s`
  * drawing units a unit of the style's stage (the manifest's heights), turned toward screen-left when `left`. Null where
  * the figure is not painted: the drawing in code stands for it.
  */
 function painted(id: string, pose: string, x: number, foot: number, s: number, left = false): string | null {
-  const href = INLINE[`char.${id}.${pose}`];
+  const href = PAINTED[`char.${id}.${pose}`];
   const c = MANIFEST?.characters?.[id];
   const perUnit = MANIFEST?.stage?.spritePxPerUnit;
   if (href === undefined || c?.canvas === undefined || c.anchor === undefined || perUnit === undefined) return null;
@@ -944,11 +919,11 @@ export function groundOf(scene: Scene | undefined): string | null {
   return PLATES[plate] === undefined ? null : plate;
 }
 
-/** A plate held whole, laid over a picture of `size` from its foot: the floor stays at the foot at every shape. */
+/** A plate laid over a picture of `size` from its foot: the floor stays at the foot at every shape. Its dark ground shows until the plate is here. */
 const plateOver =
   (plate: string): Drawn =>
   (size) =>
-    svg(size, `<image data-plate="${plate}" href="${PLATES[plate]}" x="0" y="0" width="${n(size.w)}" height="${n(size.h)}" preserveAspectRatio="xMidYMax slice"/>`, `0 0 ${n(size.w)} ${n(size.h)}`, "none");
+    svg(size, `${flat(box(0, 0, size.w, size.h), PALETTE.wallDark)}<image data-plate="${plate}" href="${PLATES[plate]}" x="0" y="0" width="${n(size.w)}" height="${n(size.h)}" preserveAspectRatio="xMidYMax slice"/>`, `0 0 ${n(size.w)} ${n(size.h)}`, "none");
 
 /** A drawing's SVG body alone, to lay inside another. */
 const inner = (s: string): string => s.replace(/^<svg[^>]*>|<\/svg>$/g, "");
@@ -1445,6 +1420,12 @@ const camera: Drawn = (size) => {
   return svg(size, `<g transform="translate(120 0) scale(-1 1)">${hood + body + shade + lens + stub + joint + foot}</g>`, "0 0 120 88", "xMidYMax meet");
 };
 
+/** The Cardboard Box's front, its two side flaps folded out, drawn over the cards that stand in it (fight.tsx `CardBox`). */
+const cardBox: Drawn = (size) => {
+  const flaps = inked("M8 12L0 2L13 2L20 12Z", PALETTE.creamLight, 2.4) + inked("M52 12L60 2L47 2L40 12Z", PALETTE.creamLight, 2.4);
+  return svg(size, flaps + inked(box(8, 12, 44, 26), PALETTE.cream, 2.4) + flat(box(27, 13.2, 6, 5), PALETTE.creamLight), "-1 0 62 40", "xMidYMax meet");
+};
+
 // ---- the tables -------------------------------------------------------------------------------------------------------
 
 // ---- what the later acts name with no picture of their own, on the nearest the game has (G2; LN193, LN200) -----------
@@ -1529,10 +1510,12 @@ export function standIns(): readonly StandIn[] {
 const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-"));
 
 export const art: ArtTable = {
-  picture: (key) => FINALS[(PICTURE_OF[key] ?? key).replaceAll("/", ".")] ?? null,
+  picture: (key) => FINALS[(PICTURE_OF[key] ?? key).replaceAll("/", ".")] ?? drawnPicture(key),
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {
+    // The title's picture of him, by its file's name, is his drawing until it is here.
+    if (key.startsWith(`char/${HERO_ART}/`)) return silhouette("hero");
     if (key === "hero" || key.startsWith("enemy/") || fallenRoleOf(key) !== null) return silhouette(key);
     if (key.startsWith("bg/")) return drawnBackdrop(key);
     const act = /^map\/act(\d+)$/.exec(key);
@@ -1584,15 +1567,6 @@ export function roomOf(caseId: string): string | null {
   return room === undefined || FINALS[`bg.cells.${room}`] === undefined ? null : `bg/cells/${room}`;
 }
 
-/** A card's picture by its content id: the style stage's, for the cards of the pack they were painted for. */
-const CARD_FINAL: Readonly<Record<string, string>> = {
-  beast_last_to_leave: "last_to_leave",
-  // An old thing handed a prize it never asked for (packet section 5): A Prize Nobody Asked For.
-  beast_prize: "the_prize",
-  // A hundred days in a box: the cage's A Hundred Days (the pen's was `beast_day_hundred`).
-  beast_hundred_days: "hundred_days",
-};
-
 /**
  * Each figure's poses painted off the ground (a jump, a ride in the air), by the art key the stage asks: none in the
  * gloss, whose every pose stands on its feet (the template's slot, kept for the pages that read it).
@@ -1620,13 +1594,10 @@ export const look: Look = {
     caseId === BOSSES_LATER.cases.gate && (stage === "part" || stage === "script" || stage === "done")
       ? CONTAINMENT
       : roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
-  cardArt: (card) => {
-    const fin = CARD_FINAL[card] ?? card;
-    return FINALS[`card.${fin}`] === undefined ? null : `card/${fin}`;
-  },
   cage: openCage,
   cell,
   cagePainted: (figure) => cagePainted(figure),
   tally,
   camera,
+  cardBox,
 };

@@ -148,7 +148,7 @@ export function workOf(cars: readonly CarWork[], card: number): readonly WorkChi
   ];
 }
 
-const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As it couples", highball: "In the highball", foes: "As a carriage is lost", pass: "Next turn's pass" };
+const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "In the highball", foes: "As a carriage is lost", pass: "Next turn's pass" };
 
 /** One carriage's working in words, for its tooltip: each time it activates, and what that does. */
 export function workLine(cars: readonly CarWork[], card: number, foe: (uid: number) => string): string {

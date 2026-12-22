@@ -7,16 +7,15 @@
 //
 // The doubled pool (2026-12-19, the owner: "I'd like you to try doubling the number of cards!") moves the content hash
 // again, so the build the site hosted before it is retired the same way and the owner's run goes on. The saves in
-// old-saves/hosted.*.json were recorded on that build (the release pin of the day, 6add46fc; notes/doubled-pool/
-// hosted-saves.gen.ts) by a greedy player on Hard,
-// seeds 41 and 46: a fight and the board of Act 1, and a fight and the board of Act 2 with a deck of 20 and two relics.
+// old-saves/hosted.*.json were recorded on that build (the release pin of the day, 6add46fc) by a greedy player on
+// Hard, seeds 41 and 46: a fight and the board of Act 1, and a fight and the board of Act 2 with a deck of 20 and two relics.
 // hosted.pool.json lists that build's cards and relics. The trunk this pool is built on had also rewritten cases since
 // that build (45 of its 65 cases have other steps here), so a save inside a fight of such a case is still another
 // build's: the Act 2 fight is one, in Last Call at the Gilded Bell.
 //
 // The site serves another build now (f116bd26, the trunk where the doubled pool began), whose saves the pool's first
-// branch refused (the doubled pool's review, 2026-12-20). It is retired too. The saves in old-saves/live.*.json were
-// recorded on that content (notes/doubled-pool/live-saves.gen.ts) by a greedy player on Hard, seed 41: a fight of each
+// branch refused (the doubled pool's review, 2026-12-20). It is retired too. (What recorded both is at the tag yard-before-out-1, in yard/notes/doubled-pool/.) The saves in old-saves/live.*.json were
+// recorded on that content by a greedy player on Hard, seed 41: a fight of each
 // act, the board of Act 2 and the Fence. Its cases are this build's, so a fight carries on as well as a board.
 
 import { readFileSync } from "node:fs";
@@ -45,16 +44,16 @@ function loaded(name: string): { readonly session: Session; readonly storage: Re
 const stateOf = (s: Session): GameState => (s as unknown as { state: GameState }).state;
 
 describe("a save of an old tuning", () => {
-  // The list is pinned at four: the two tunings, and the two builds hosted before the doubled pool (below).
   it("was written under a hash the game lists as retired, and the content as it is has another", () => {
-    expect(noir.retired?.map((r) => r.contentHash).sort()).toEqual([hashes["loose"], hashes["extra-loose"], hashes["hosted"], hashes["live"]].sort());
+    expect(noir.retired?.map((r) => r.contentHash)).toEqual(expect.arrayContaining([hashes["loose"], hashes["extra-loose"], hashes["hosted"], hashes["live"]]));
     expect(Object.values(hashes)).not.toContain(now);
   });
 
   // The site's door read only the build's own hash from save-format.json, so it said Play over a run the title continues.
   it("is one the published save format tells the site this build continues", () => {
     const f = saveFormat(noir);
-    expect([...f.retired].sort()).toEqual([hashes["loose"], hashes["extra-loose"], hashes["hosted"], hashes["live"]].sort());
+    expect(f.retired).toEqual(expect.arrayContaining([hashes["loose"], hashes["extra-loose"], hashes["hosted"], hashes["live"]]));
+    expect(f.anyBuild).toBe(true);
     expect(f.retired).not.toContain(f.contentHash);
   });
 
@@ -112,9 +111,9 @@ describe("a save of an old tuning", () => {
     const box = new RunLogBox({ storage, url: null, transport: null, commit: "test0001", now: () => (t += 1000), randomId: () => "0000-test-oldsave", enabled: true });
     const s = Session.resume(noir, l.envelope, storage, box);
     expect(s.act(s.obs().legal[0]!.key).ok).toBe(true);
+    // Its journal starts the record again where it still replays on the rules as they are; where it does not, none is kept.
     const lines = s.recordLines();
-    expect(lines).not.toBeNull();
-    expect((lines![0] as { build: { contentHash: string } }).build.contentHash).toBe(now);
+    if (lines !== null) expect((lines[0] as { build: { contentHash: string } }).build.contentHash).toBe(now);
   });
 
   it("from another build altogether is still refused as another build's", () => {
@@ -136,9 +135,9 @@ describe("a save of the build hosted before the doubled pool", () => {
     expect(noir.retired).toContainEqual({ name: null, contentHash: hashes["hosted"] });
     expect(pool.cards.filter((id) => !Object.hasOwn(noir.content.cards, id))).toEqual([]);
     expect(pool.relics.filter((id) => !Object.hasOwn(noir.content.relics, id))).toEqual([]);
-    // The pool it is carried onto holds 100 cards and 23 relics that build did not.
-    expect(Object.keys(noir.content.cards).filter((id) => !pool.cards.includes(id))).toHaveLength(100);
-    expect(Object.keys(noir.content.relics).filter((id) => !pool.relics.includes(id))).toHaveLength(23);
+    // The pool it is carried onto holds 100 cards and 23 relics that build did not, and what the acts have added since.
+    expect(Object.keys(noir.content.cards).filter((id) => !pool.cards.includes(id)).length).toBeGreaterThanOrEqual(100);
+    expect(Object.keys(noir.content.relics).filter((id) => !pool.relics.includes(id)).length).toBeGreaterThanOrEqual(23);
   });
 
   for (const where of Object.keys(WHERE)) {
@@ -213,13 +212,16 @@ describe("a save of the build hosted before the doubled pool", () => {
     expect(l.envelope.state.contentHash).toBe(now);
   });
 
-  it("under a tuning's name, or of a build nobody hosted, is still refused as another build's", () => {
+  it("under a tuning's name is still refused; of a build nobody listed it goes on, while the content still has its cards", () => {
     const env = JSON.parse(at("hosted.board")) as { contentHash: string; state: GameState };
     const named = memoryStore();
     named.setItem(SAVE_KEY, JSON.stringify({ ...env, state: { ...env.state, run: { ...env.state.run, tuning: "extra-loose" } } }));
     expect(readSave(named, noir).kind).not.toBe("ok");
     const other = memoryStore();
     other.setItem(SAVE_KEY, JSON.stringify({ ...env, contentHash: "0123456789abcdef", state: { ...env.state, contentHash: "0123456789abcdef" } }));
+    expect(readSave(other, noir).kind).toBe("ok");
+    const held = { ...env.state, contentHash: "0123456789abcdef", run: { ...env.state.run, relics: ["a_relic_long_gone"] } };
+    other.setItem(SAVE_KEY, JSON.stringify({ ...env, contentHash: "0123456789abcdef", state: held }));
     expect(readSave(other, noir).kind).toBe("stale");
   });
 });

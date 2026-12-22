@@ -18,6 +18,7 @@ import type { Preview } from "../preview/preview.ts";
 import { previewAction } from "../preview/preview.ts";
 import type { JournalEntry } from "./journal.ts";
 import type { ClientProfile } from "./profile.ts";
+import type { RunEnd } from "./past.ts";
 import { afterRunEnded } from "./profile.ts";
 import type { CaseReceipt } from "./receipt.ts";
 import { receiptOf } from "./receipt.ts";
@@ -28,6 +29,7 @@ import type { RunLogBox } from "./runlog.ts";
 import { marksOf } from "./marks.ts";
 import type { Told } from "@yard/content-noir";
 import { noirStory, toldFromState, toldOf } from "@yard/content-noir";
+import { plateKeyOf } from "../assets/resolve.ts";
 import type { Cutscene, CutsceneId } from "../app/seam.ts";
 import { flatEvents, sceneOf, scenesOf } from "../app/seam.ts";
 
@@ -85,6 +87,8 @@ export type SessionInit = {
   readonly runlog?: RunLogBox | null;
   /** The recorder saved with the run; "off": the run is not recorded (save.ts Envelope.rec). */
   readonly rec?: RecorderState | "off" | null;
+  /** What the run's end did to the player's count, as saved with it (save.ts Envelope.end). */
+  readonly end?: RunEnd | null;
   /** The client the run is played on, named in a new run's record (format.ts ClientInfo). */
   readonly client?: ClientInfo;
 };
@@ -116,6 +120,8 @@ export class Session {
   journal: JournalEntry[];
   profile: ClientProfile;
   receipt: CaseReceipt | null;
+  /** What this run's end did to the player's count (past.ts), or null: it goes on, or it does not count. */
+  counted: RunEnd | null;
   /** The last save error, shown on the run bar ("Not saving: ..."). */
   saveError: string | null = null;
   /** The newest day's telling (office-and-city.md §11.4): the journal's last, else rebuilt from the state. */
@@ -139,6 +145,7 @@ export class Session {
     this.profile = init.profile;
     this.journal = [...(init.journal ?? [])];
     this.receipt = init.receipt ?? null;
+    this.counted = init.end ?? null;
     this.guide = init.guide ?? null;
     this.observation = observe(this.game, state);
     this.toldNow = this.toldOfJournal();
@@ -192,16 +199,10 @@ export class Session {
     return sceneOf(this.game, this.state.run, id);
   }
 
-  /**
-   * Whether the run stands on a later act's day 1 before its first action there (rule 186): a save there opens on the
-   * cold open's fight with its name over it (W3). The journal's last action was taken in an earlier act (the boss's
-   * reward), or there is none.
-   */
-  onActsFirstDay(): boolean {
-    const run = this.state.run;
-    if (run.act === this.game.content.acts[0].act || run.day !== 1 || this.state.screen.screen !== "encounter") return false;
-    const last = this.journal.at(-1);
-    return last === undefined ? this.state.screen.enc.turn === 1 : last.act !== run.act;
+  /** The painted place of the fight just finished, which its reward is chosen in; null before the run's first ends. */
+  room(): string | null {
+    const last = this.state.run.lastEncounter;
+    return last === null ? null : plateKeyOf(last.case, this.state.run.act);
   }
 
   /** The picture the newest close scene stands on, or null. */
@@ -267,7 +268,7 @@ export class Session {
           who: { kind: "human" },
           commit: box.commit,
           startedAt: box.iso(),
-          setup: { seed: state.run.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, ...(state.run.tuning === undefined ? {} : { tuning: state.run.tuning }), profile: { runsPlayed: init.profile.runsPlayed, coldOpensSeen: init.profile.coldOpensSeen } },
+          setup: { seed: state.run.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, ...(state.run.deal === undefined ? {} : { deal: state.run.deal }), ...(state.run.tuning === undefined ? {} : { tuning: state.run.tuning }), profile: { runsPlayed: init.profile.runsPlayed, coldOpensSeen: init.profile.coldOpensSeen } },
           ...(init.client === undefined ? {} : { client: init.client }),
         },
         state,
@@ -278,7 +279,7 @@ export class Session {
   }
 
   static resume(game: Game, env: Envelope, store: KeyValueStore | null, runlog: RunLogBox | null = null): Session {
-    const s = new Session(game, env.state, { mode: "run", store, profile: env.profile, journal: env.journal, receipt: env.receipt, runlog, rec: env.rec ?? null });
+    const s = new Session(game, env.state, { mode: "run", store, profile: env.profile, journal: env.journal, receipt: env.receipt, runlog, rec: env.rec ?? null, end: env.end ?? null });
     if (s.box !== null && s.recorder === null && !s.unrecorded) s.recorder = recorderFromJournal(game, env, s.box);
     return s;
   }
@@ -366,7 +367,7 @@ export class Session {
       ...(told !== null ? { told: told.told, ...(told.place !== null ? { place: told.place } : {}) } : {}),
       ...(lead !== undefined ? { followed: { lead: lead.lead, pays: lead.pays } } : {}),
     };
-    const undoable = isUndoable(legal.action, r.events);
+    const undoable = isUndoable(this.game, legal.action, r.events);
     if (undoable) this.undoStack.push({ state: this.state, obs: before, journal: this.journal.length, receipt: this.receipt });
     else this.undoStack.length = 0;
     if (receipt !== null) this.receipt = receipt;
@@ -496,6 +497,12 @@ export class Session {
     return this.recorder !== null;
   }
 
+  /** The run's end is counted (the store): kept with the run, so no reload counts it twice. */
+  keepCounted(end: RunEnd): void {
+    this.counted = end;
+    this.save();
+  }
+
   /** A new run is about to take this one's place: the record ends as abandoned, is kept, and goes. */
   abandon(): void {
     const rec = this.recorder;
@@ -597,7 +604,7 @@ export class Session {
 
   private save(): void {
     if (this.mode !== "run" || this.store === null) return;
-    this.saveError = writeSave(this.store, envelopeOf(this.game, this.state, this.journal, this.profile, this.receipt, this.recorder?.snapshot() ?? (this.unrecorded ? "off" : null)));
+    this.saveError = writeSave(this.store, envelopeOf(this.game, this.state, this.journal, this.profile, this.receipt, this.recorder?.snapshot() ?? (this.unrecorded ? "off" : null), this.counted));
   }
 }
 
@@ -611,7 +618,7 @@ function recorderFromJournal(game: Game, env: Envelope, box: RunLogBox): RunReco
     const r = env.state.run;
     const built = runLogFromActions(
       game,
-      { runId: box.newRunId(), playerId: box.playerId(), who: { kind: "human" }, commit: box.commit, startedAt: null, setup: { seed: r.seed, difficulty: r.difficulty, coldOpen: r.coldOpen, ...(r.tuning === undefined ? {} : { tuning: r.tuning }) } },
+      { runId: box.newRunId(), playerId: box.playerId(), who: { kind: "human" }, commit: box.commit, startedAt: null, setup: { seed: r.seed, difficulty: r.difficulty, coldOpen: r.coldOpen, ...(r.deal === undefined ? {} : { deal: r.deal }), ...(r.tuning === undefined ? {} : { tuning: r.tuning }) } },
       "save",
       env.journal.map((e) => ({ key: e.key })),
     );

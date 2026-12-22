@@ -1,0 +1,318 @@
+// The kit that goes into a build (src/kit.ts), and not the pieces a run carries to its last boss (kit.test.ts). Held
+// here: each file imports only what is sure to be in the build; laying the kit writes over nothing; a run read into a row
+// says what the sim's own harness says of it; and the workers' list outlives a run that fails, dies or never ends.
+
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Game, GameState, HubOffer, LegalAction, MapRules, Mechanic, RunState, Sim } from "@yard/core";
+import { legalAction, newRun, observe, seed, step } from "@yard/core";
+import type { Bot, Decision } from "../src/index.ts";
+import { RUN_DEFAULTS, makeBot, newStats, parseFlags, playMeasuredRun, publicModel, splitFlags } from "../src/index.ts";
+import { RunRecord } from "../src/kit-record.ts";
+import type { RunPart } from "../src/kit-record.ts";
+import type { PlayedRow, Start } from "../src/kit-play.ts";
+import { CannotPlay, WorkersDied, nameOf, playAll } from "../src/kit-runner.ts";
+import { KIT, kitHash, layKit } from "../src/kit.ts";
+import { MENDS, mendBuild, withRestKeys } from "../src/kit-mend.ts";
+import { testDir } from "../../tmp/src/test.ts";
+import { ownLock } from "./own-lock.ts";
+import { game as stubMap } from "../../../games/stub-map/content/index.ts";
+
+ownLock();
+
+const SRC = join(import.meta.dirname, "../src");
+
+describe("the kit's files", () => {
+  it("import other kit files, the build's own sim by ../src/, the engine by its name, and node: nothing else is sure to be there", () => {
+    for (const f of KIT) {
+      const code = readFileSync(join(SRC, f), "utf8").replace(/^import type [^;]*;$/gm, "").replace(/^\s*(\/\/|\*|\/\*).*$/gm, "");
+      const from = [...code.matchAll(/^(?:import\b[^;"]*|export [*{][^;"]* from )"([^"]+)"/gm), ...code.matchAll(/\bimport\("([^"]+)"\)/g)].map((m) => m[1]!);
+      const stray = from.filter((x) => !(x === "@yard/core" || x.startsWith("node:") || /^\.\.\/src\/[\w-]+\.ts$/.test(x) || (KIT as readonly string[]).includes(x.replace("./", ""))));
+      expect([f, stray]).toEqual([f, []]);
+    }
+  });
+
+  it("go into a folder of their own, once, whoever lays them; another kit goes beside it, and the build's files stay as they were", () => {
+    const yard = testDir("yard-kit-");
+    const src = join(yard, "packages/sim/src");
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, "habits.ts"), "the build's own\n");
+    const at = layKit(yard);
+    expect(readdirSync(at).sort()).toEqual([...KIT].sort());
+    expect(layKit(yard)).toBe(at);
+    const other = join(yard, "other");
+    mkdirSync(other);
+    for (const f of [...KIT, ...MENDS]) writeFileSync(join(other, f), "");
+    expect(kitHash(other)).not.toBe(kitHash());
+    expect(layKit(yard, other)).not.toBe(at);
+    expect(readdirSync(join(yard, "packages/sim")).length).toBe(3);
+    expect(readFileSync(join(src, "habits.ts"), "utf8")).toBe("the build's own\n");
+  });
+});
+
+describe("the mend of a build's search", () => {
+  const now = readFileSync(join(SRC, "model.ts"), "utf8");
+  // This tree's model.ts as it stood before the keys were mended: the hosted builds of 2026-12-22 have this text.
+  const before = now
+    .replace('import { restKey } from "./rest-key.ts";\n', "")
+    .replace("return k + restKey(es);", "return k;")
+    .replace("return k + restKey(es, true);", "return k;")
+    .replace("|${JSON.stringify((es.run as { mech?: unknown }).mech) ?? \"\"}`;", "`;");
+
+  it("puts the rest of a position in both keys and in a won fight's, once, and refuses a search it does not know", () => {
+    expect(before).not.toContain("restKey");
+    const made = withRestKeys(before);
+    if ("why" in made) throw new Error(made.why);
+    const code = (text: string): string[] => text.split("\n").filter((l) => !l.startsWith("import ")).sort();
+    expect(code(made.text)).toEqual(code(now));
+    expect(withRestKeys(made.text)).toEqual({ text: made.text });
+    expect(withRestKeys(before.replace("export function outcomeKey", "export function endKey"))).toEqual({ why: "its outcomeKey is not written as the mend expects" });
+  });
+
+  it("is made in the build's copy whole, and made again by a newer checkout", () => {
+    const yard = testDir("yard-mend-");
+    const src = join(yard, "packages/sim/src");
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, "model.ts"), before);
+    writeFileSync(join(src, "rest-key.ts"), "an older checkout's\n");
+    mendBuild(yard);
+    mendBuild(yard);
+    expect(readdirSync(src).sort()).toEqual(["model.ts", "rest-key.ts"]);
+    expect(readFileSync(join(src, "rest-key.ts"), "utf8")).toBe(readFileSync(join(SRC, "rest-key.ts"), "utf8"));
+    expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");
+  });
+});
+
+/** Plays a run to its end and reads it into a row's part; `pick` may answer in the player's place. */
+function played(game: Game, start: GameState, bot: Bot, pick: (s: GameState, legal: readonly LegalAction[], d: Decision) => string = (_s, _l, d) => d.key): RunPart {
+  const rec = new RunRecord(game, start);
+  bot.reset();
+  let s = start;
+  while (s.screen.screen !== "over") {
+    const obs = observe(game, s);
+    const legal = legalAction(game, s, pick(s, obs.legal, bot.decide(obs, publicModel(game, s))))!;
+    const r = step(game, s, legal.action, { events: true });
+    if (!r.ok) throw new Error("refused");
+    rec.step(s, obs, legal.action, r.state, r.events);
+    s = r.state;
+  }
+  return rec.finish(s);
+}
+
+const greedy = (game: Game): Bot => makeBot(game, parseFlags(splitFlags("--game stub-map --bot greedy")).spec);
+
+describe("a run read into a row", () => {
+  it("ends where the sim's harness says it ends, with its fights and the health each left", () => {
+    const seen = new Set<string>();
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      const row = played(stubMap, newRun(stubMap, { seed: seed(n), difficulty: "hard" }), greedy(stubMap));
+      const sim = playMeasuredRun(stubMap, n, greedy(stubMap), newStats(), { ...RUN_DEFAULTS, difficulty: "hard" });
+      expect([row.result, row.act, row.day, row.fights.map((f) => f.hpOut)]).toEqual([sim.result, sim.act, sim.day, sim.fightHp]);
+      seen.add(row.result);
+      const last = row.fights.at(-1)!;
+      expect(row.end).toEqual(row.result === "lost" ? { case: last.case, name: last.name, tier: last.tier, hpIn: last.hpIn, maxHp: last.maxHp } : null);
+      expect(row.fights.every((f) => f.won === f.hpOut > 0 && f.turns >= 1 && f.hpIn <= f.maxHp)).toBe(true);
+    }
+    expect(seen.size).toBeGreaterThan(0);
+  });
+
+  it("says how a turn was ended where it was not the plain way, with the foes' health before and after", () => {
+    const start = newRun(stubMap, { seed: seed(1), difficulty: "hard" });
+    const bot = greedy(stubMap);
+    const rec = new RunRecord(stubMap, start);
+    let s = start;
+    while (s.screen.screen !== "encounter") {
+      const obs = observe(stubMap, s);
+      const { action } = legalAction(stubMap, s, bot.decide(obs, publicModel(stubMap, s)).key)!;
+      const r = step(stubMap, s, action, { events: true });
+      if (!r.ok) throw new Error("refused");
+      rec.step(s, obs, action, r.state, r.events);
+      s = r.state;
+    }
+    const fight = s.screen;
+    const health = (screen: typeof fight): number => screen.enc.enemies.reduce((n, e) => n + e.hp, 0);
+    const hurt: GameState = { ...s, screen: { ...fight, enc: { ...fight.enc, enemies: fight.enc.enemies.map((e) => ({ ...e, hp: e.hp - 1 })) } } };
+    const end = (payload: string, after: GameState): void => rec.step(s, observe(stubMap, s), { t: "endTurn", payload }, after, []);
+    end("1,2", hurt);
+    end("1,2:wo", hurt);
+    end(":wo", { ...s, screen: { screen: "over", result: "won" } as unknown as GameState["screen"] });
+    const n = health(fight);
+    expect(rec.finish(s).fights.at(-1)!.ends).toEqual([
+      { turn: 1, how: "wo", foes: n, left: n - fight.enc.enemies.length, of: fight.enc.enemies.reduce((m, e) => m + e.maxHp, 0) },
+      { turn: 1, how: "wo", foes: n, left: 0, of: fight.enc.enemies.reduce((m, e) => m + e.maxHp, 0) },
+    ]);
+  });
+
+  it("says each offer of cards and what was taken, each rest, and each choice between a hard fight and another way", () => {
+    const map = stubMap.content.map!;
+    const rules: MapRules = { ...map, kinds: { ...map.kinds, rest: { ...map.kinds["rest"]!, weight: 6, does: { does: "either", of: ["rest", "study"] } } } };
+    const game: Game = { ...stubMap, content: { ...stubMap.content, map: rules } };
+    const took: (string | null)[] = [];
+    const rests: string[] = [];
+    let forks = 0;
+    const parts = [1, 2, 3, 4, 5, 6, 7, 8].map((n) =>
+      played(game, newRun(game, { seed: seed(n), difficulty: "regular" }), greedy(game), (s, legal, d) => {
+        const a = legal.find((l) => l.key === d.key)!.action;
+        if (s.screen.screen === "reward" && (a.t === "takeCard" || a.t === "skipCard")) took.push(a.t === "takeCard" ? a.card : null);
+        if (a.t === "offDuty") rests.push(a.what);
+        const kinds = legal.flatMap((l) => (l.action.t === "travel" ? [s.run.map!.stops.find((x) => l.action.t === "travel" && x.id === l.action.stop)!.kind] : []));
+        if (kinds.includes("elite") && kinds.some((k) => k !== "elite")) forks++;
+        return d.key;
+      }),
+    );
+    const cards = parts.flatMap((p) => p.cards).filter((c) => c.from === "reward");
+    expect(took.length).toBeGreaterThan(5);
+    expect(cards.map((c) => c.took)).toEqual(took);
+    expect(cards.every((c) => c.took === null || c.offered.includes(c.took))).toBe(true);
+    const either = parts.flatMap((p) => p.rests).filter((r) => r.open.length > 1);
+    expect(rests.length).toBeGreaterThan(0);
+    expect(either.map((r) => r.chose)).toEqual(rests);
+    expect(either.every((r) => r.open.includes("rest") && r.open.includes("study"))).toBe(true);
+    const all = parts.flatMap((p) => p.forks);
+    expect(forks).toBeGreaterThan(0);
+    expect(all.length).toBe(forks);
+    expect(all.every((f) => f.open.includes("elite") && f.open.length > 1 && f.hard === (f.took === "elite"))).toBe(true);
+  });
+
+  /** The stub's map with a module that offers `offers` before the first way on; taking one ends the offer. */
+  const giving = (offers: readonly HubOffer[]): Game => {
+    const gift = {
+      id: "gift",
+      role: "risk",
+      secondWay: false,
+      writes: ["gift"],
+      tuning: {},
+      rules: [{ id: "gift.offer", text: "Before the first way on a gift is offered: 30 gold." }],
+      check: () => [],
+      hooks: {},
+      run: { init: () => 0, close: (_es: unknown, _s: unknown, r: number) => r },
+      hub: {
+        menu: (_g: Game, _run: RunState, r: number | null) => (r === 0 ? offers : []),
+        apply: (sim: Sim, _r: number | null, payload: string) => {
+          if (payload === "purse") sim.state.run.gold += 30;
+          return 1;
+        },
+        leave: {},
+      },
+    } as unknown as Mechanic;
+    return { ...stubMap, rules: { ...stubMap.rules, mechanics: { ...stubMap.rules.mechanics, risk: gift } } } as Game;
+  };
+  const PURSE = { payload: "purse", name: "A Purse", price: "1 health" };
+
+  it("says a gift once with what was taken of it, though it stands on two screens running", () => {
+    const game = giving([PURSE]);
+    // Left before the first fight; after it seen beside the fight's cards, and taken on the board that follows them.
+    const at: string[] = [];
+    const part = played(game, newRun(game, { seed: seed(3), difficulty: "regular" }), greedy(game), (s, legal, d) => {
+      const it = legal.find((l) => l.action.t === "mech");
+      if (it === undefined) return d.key;
+      at.push(s.screen.screen);
+      return at.length === 3 ? it.key : d.key;
+    });
+    expect(at).toEqual(["board", "reward", "board"]);
+    const seen = { act: 1, offered: ["gift:purse"], names: ["A Purse"] };
+    expect(part.gifts).toEqual([{ ...seen, took: [] }, { ...seen, took: ["gift:purse"] }]);
+  });
+
+  it("says an offer the player walked away from as one of which nothing was taken", () => {
+    const game = giving([{ ...PURSE, gives: "30 gold." }, { payload: "walk", name: "Walk on", price: "nothing" }]);
+    const answered = (act: string) => played(game, newRun(game, { seed: seed(3), difficulty: "regular" }), greedy(game), (_s, legal, d) => legal.find((l) => l.key === `mech:gift:${act}`)?.key ?? d.key).gifts;
+    const seen = { act: 1, offered: ["gift:purse"], names: ["A Purse"] };
+    expect(answered("walk")).toEqual([{ ...seen, took: [] }]);
+    expect(answered("purse")).toEqual([{ ...seen, took: ["gift:purse"] }]);
+  });
+});
+
+describe("many runs", () => {
+  // A lock folder of its own: these runs do not wait for the machine's slots, and their time is theirs alone.
+  const lock = process.env["YARD_LOCK_DIR"];
+  beforeAll(() => {
+    process.env["YARD_LOCK_DIR"] = testDir("yard-kit-lock-");
+  });
+  afterAll(() => {
+    if (lock === undefined) delete process.env["YARD_LOCK_DIR"];
+    else process.env["YARD_LOCK_DIR"] = lock;
+  });
+
+  /** A kit whose worker plays nothing: what it does with a run is told by the run's seed, and how it loads by the player's name. */
+  const kit = testDir("yard-kit-fake-");
+  writeFileSync(
+    join(kit, "kit-worker.ts"),
+    `import { appendFileSync, readFileSync } from "node:fs";
+process.on("disconnect", () => process.exit(0));
+process.on("message", (m: any) => {
+  if (m.t === "ask" && m.ask.player === "broken") process.exit(1);
+  if (m.t === "ask" && m.ask.player.startsWith("killed")) {
+    // "killed 2 3": the second and the third process to load are killed before they have.
+    const file = import.meta.dirname + "/" + m.ask.player;
+    appendFileSync(file, "x");
+    if (m.ask.player === "killed" || m.ask.player.split(" ").includes(String(readFileSync(file, "utf8").length))) process.kill(process.pid, "SIGKILL");
+  }
+  if (m.t === "ask") return void process.send!(m.ask.player === "none" ? { t: "cannot", why: "it has no such player" } : { t: "ready", plays: "x" });
+  if (m.start.seed === 2) return void process.send!({ t: "bad", id: m.id, why: "it threw" });
+  if (m.start.seed === 3) { console.error("out of memory"); process.exit(7); }
+  if (m.start.seed === 4) return;
+  setTimeout(() => process.send!({ t: "row", id: m.id, row: { seed: m.start.seed } }), 5);
+});
+`,
+  );
+  const ask = (player: string) => ({ game: "x", pack: { module: "x", export: "x" }, player, laid: {} });
+  const seeds = (...xs: number[]): Start[] => xs.map((seed) => ({ seed, difficulty: "hard", salt: 0 }));
+  const starts = (n: number): Start[] => seeds(...Array.from({ length: n }, (_, i) => i + 1));
+
+  it("one that throws, one whose process dies and one that never ends are each said with why, and every other run is played", async () => {
+    const rows: number[] = [];
+    const bad = new Map<number, string>();
+    await playAll({ yard: kit, kit, ask: ask("some"), starts: starts(12), workers: 2, limitMs: 1500, onRow: (r: PlayedRow) => void rows.push(r.seed), onBad: (s, why) => void bad.set(s.seed, why) });
+    expect(rows.sort((a, b) => a - b)).toEqual([1, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect([...bad.keys()].sort()).toEqual([2, 3, 4]);
+    expect(bad.get(2)).toBe("it threw");
+    expect(bad.get(3)).toMatch(/ended \(code 7\): out of memory/);
+    expect(bad.get(4)).toMatch(/no end after/);
+  }, 60_000);
+
+  it("a build that cannot make the player ends it at once, and says so", async () => {
+    const t = Date.now();
+    await expect(playAll({ yard: kit, kit, ask: ask("none"), starts: starts(5), workers: 2, limitMs: 60_000, onRow: () => {}, onBad: () => {} })).rejects.toThrow(CannotPlay);
+    expect(Date.now() - t).toBeLessThan(30_000);
+    expect(existsSync(kit)).toBe(true);
+    await expect(playAll({ yard: kit, kit, ask: ask("broken"), starts: starts(5), workers: 2, limitMs: 60_000, onRow: () => {}, onBad: () => {} })).rejects.toThrow(CannotPlay);
+  }, 60_000);
+
+  it("a worker killed while it loads is started again, and the build is not blamed; a machine that kills each one ends it", async () => {
+    const rows: number[] = [];
+    const bad: number[] = [];
+    const o = { yard: kit, kit, workers: 1, limitMs: 60_000, onRow: (r: PlayedRow) => void rows.push(r.seed), onBad: (s: Start) => void bad.push(s.seed) };
+    // The first process dies in the run of seed 3; the two after it before they have loaded.
+    expect(await playAll({ ...o, ask: ask("killed 2 3"), starts: seeds(1, 3, 5, 6) })).toBe(null);
+    expect([rows, bad]).toEqual([[1, 5, 6], [3]]);
+    // Killed before any had loaded: no more the build's doing.
+    rows.length = 0;
+    expect(await playAll({ ...o, ask: ask("killed 1"), starts: seeds(1, 5) })).toBe(null);
+    expect(rows).toEqual([1, 5]);
+    await expect(playAll({ ...o, ask: ask("killed"), starts: seeds(1, 5) })).rejects.toThrow(WorkersDied);
+  }, 60_000);
+
+  it("ends when its time is up: the rows so far stand, the runs under way are given up and not called bad, and no other starts", async () => {
+    const rows: number[] = [];
+    const bad: number[] = [];
+    const end = await playAll({ yard: kit, kit, ask: ask("some"), starts: seeds(5, 4, 4, 6, 7), workers: 2, limitMs: 60_000, forMs: 4000, onRow: (r) => void rows.push(r.seed), onBad: (s) => void bad.push(s.seed) });
+    expect([end, rows, bad]).toEqual([{ givenUp: seeds(4, 4) }, [5], []]);
+  }, 60_000);
+});
+
+describe("a player's name", () => {
+  it("says all that is laid on it, a file by what it holds: with other numbers in it, it is another player", () => {
+    const dir = testDir("yard-kit-name-");
+    const [one, two, copy] = ["one", "two", "copy"].map((f) => join(dir, f)) as [string, string, string];
+    writeFileSync(one, "1");
+    writeFileSync(two, "2");
+    writeFileSync(copy, "1");
+    const by = (routeNumbers: string): string => nameOf({ player: "strongest", laid: { habits: "bold", route: "priced", routeNumbers, draft: "none" } });
+    expect(by(one)).toMatch(/^strongest --habits bold --route priced --route-numbers [0-9a-f]{8} --draft none$/);
+    expect(by(two)).not.toBe(by(one));
+    expect(by(copy)).toBe(by(one));
+    expect(nameOf({ player: " strongest  --omit jab", laid: {} })).toBe("strongest --omit jab");
+  });
+});

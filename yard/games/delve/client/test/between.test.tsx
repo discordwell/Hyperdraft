@@ -29,10 +29,12 @@ import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { RESTED_TAG, script } from "../facts.tsx";
 import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
+import { nightsAt, spentWords } from "../bunk.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
-import { CONTROL, COUNTS, DRAWER, FRAME, HOUSE_ART, PANEL_COUNTS, VALUE } from "../shape.tsx";
+import { CONTROL, COUNTS, DRAWER, FRAME, PANEL_COUNTS, VALUE } from "../shape.tsx";
 import { RUN } from "../skin.tsx";
+import { slice } from "../slice.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
@@ -104,7 +106,7 @@ function wordsAtRest(markup: string): string[] {
       continue;
     }
     if (m[1] === "/") skip.pop();
-    else if (!/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i.test(m[2]!) && m[4] !== "/") skip.push((/\sdata-words=/.test(m[3]!) && !/\sdata-words="story"/.test(m[3]!)) || /role="tooltip"/.test(m[3]!) || /\sdata-card="/.test(m[3]!) || m[2] === "svg");
+    else if (!/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i.test(m[2]!) && m[4] !== "/") skip.push((/\sdata-words=/.test(m[3]!) && !/\sdata-words="story"/.test(m[3]!)) || /role="tooltip"/.test(m[3]!) || /\sdata-card="/.test(m[3]!) || m[2] === "svg" || m[2] === "style");
   }
   return atRest;
 }
@@ -121,18 +123,18 @@ describe("the run page's words at rest (L60: no label names what the screen show
     }
   });
 
-  it("draws no forge tile's card name at rest: the name is the tile's tooltip", () => {
+  // The owner's side, 2026-12-22, over G2's choice of 2026-12-12 to leave the names to the tooltips: "the forge's tiles have
+  // no names and up to three pairs of twins". The names are the cards' own words, as on a card's face.
+  it("names each forge tile's card under its picture, and in its tooltip", () => {
     const s = frame("run");
     const o = engine.observe(s);
     const tiles = forgeTiles(o, o.legal);
     expect(tiles.length).toBeGreaterThan(0);
     const page = pageOf(storeOf(s));
     const forge = page.slice(page.indexOf('data-region="forge"'));
-    for (const t of tiles) {
-      const card = "open" in t ? t.open.card! : t.short.card;
-      expect(drawn(forge), card.name).not.toContain(` ${card.name} `);
-      expect(forge, card.name).toContain(`data-tip="${html(`Forge ${card.name} to`)}`);
-    }
+    const names = tiles.map((t) => ("open" in t ? t.open.card! : t.short.card).name);
+    expect([...forge.matchAll(/data-tile-name=""[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual(names.map(html));
+    for (const name of names) expect(forge, name).toContain(`data-tip="${html(`Forge ${name} to`)}`);
   });
 
   // screen.text-contrast (the gate's verdict at the base): the key's "Trader" stood at 2.07:1 and "Hard fight" at 2.26:1
@@ -240,29 +242,80 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
 });
 
 describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the night)", () => {
-  /** The rest's frame as the loop opens it: its tag says what the rest mended. */
-  function restStore(): Store<Shape> {
-    const store = storeOf(frame(FRAME.rest));
-    const tag = tagsOf(FRAME.rest).find((t) => t.startsWith(`${RESTED_TAG}:`))!;
+  /** The bunk's page after a night asleep, as the loop opens it: its tag says what the night mended. */
+  function sleptStore(): Store<Shape> {
+    const store = storeOf(frame(FRAME.restSlept));
+    const tag = tagsOf(FRAME.restSlept).find((t) => t.startsWith(`${RESTED_TAG}:`))!;
     store.send({ kind: "local", msg: { t: "rested", heal: Number(tag.slice(RESTED_TAG.length + 1)) } });
     return store;
   }
+  const bunk = () => storeOf(frame(FRAME.rest));
+  const press = (store: Store<Shape>, key: ActionKey) => store.send({ kind: "act", key });
 
   // Regression (the gate at the base): the rest drew the run page, 13 stops of a map on a page that declares none
   // (screen.map-undeclared on the rest at every size).
-  it("draws the house and no map: no stop and no path of one", () => {
-    const store = restStore();
-    expect(route(store.getSnapshot().model)).toEqual({ view: "rest" });
-    for (const [w, h] of SIZE_GRID) {
-      const page = pageOf(store, boxOf(w, h));
-      expect(page, `${w}x${h}`).toContain(`data-art="${HOUSE_ART}"`);
-      expect(page, `${w}x${h}`).not.toContain("data-stop=");
-      expect(page, `${w}x${h}`).not.toContain("data-path=");
+  it("draws the house at night and no map: no stop and no path of one", () => {
+    for (const store of [bunk(), sleptStore()]) {
+      expect(route(store.getSnapshot().model)).toEqual({ view: "rest" });
+      for (const [w, h] of SIZE_GRID) {
+        const page = pageOf(store, boxOf(w, h));
+        expect(page, `${w}x${h}`).toContain('data-cinema="rest"');
+        expect(page, `${w}x${h}`).not.toContain("data-stop=");
+        expect(page, `${w}x${h}`).not.toContain("data-path=");
+      }
     }
   });
 
-  it("says what it mended, and gives every legal action a control: each way on, and the forge", () => {
-    const store = restStore();
+  it("holds three choices while the night is to spend, and says Wren's health after a sleep before it is pressed", () => {
+    const store = bunk();
+    const { run } = store.obs()!.inner;
+    const nights = nightsAt(store.obs())!;
+    const page = pageOf(store);
+    expect(tagsWithAttr(page, "data-night").map((t) => /data-night="(\w+)"/.exec(t)![1])).toEqual(["sleep", "sit", "burn"]);
+    expect(tagsWithAttr(page, "data-health-after")[0]).toContain(`data-health-after="${run.hp + nights.heals}"`);
+    expect(tagsWithAttr(page, "data-heals")[0]).toContain(`data-heals="${nights.heals}"`);
+    expect(page).not.toContain("data-way=");
+    press(store, nights.sleep);
+    expect(store.obs()!.inner.run.hp).toBe(run.hp + nights.heals);
+    expect(store.getSnapshot().model.rested).toBe(nights.heals);
+  });
+
+  it("opens each list over the page, every card of it a control beside its better face, and shuts it with the night unspent", () => {
+    for (const work of ["sit", "burn"] as const) {
+      const store = bunk();
+      const picks = nightsAt(store.obs())!.cards[work];
+      const control = CONTROL[work];
+      expect(tagsWithAttr(pageOf(store), "data-control").some((t) => t.includes(`data-control="${control}"`))).toBe(true);
+      expect(pageOf(store)).not.toContain('data-region="night-list"');
+      store.send({ kind: "local", msg: { t: "night", open: work } });
+      const open = pageOf(store);
+      for (const p of picks) expect(open, p.key).toContain(`data-action-key="${html(p.key)}"`);
+      expect(open).toContain(`data-control="${CONTROL.nightBack}"`);
+      expect(open.includes(`data-pane-tier="${picks[0]!.to?.tier}"`)).toBe(work === "sit");
+      const shut = slice.cancel!({ ...slice.init(), night: work });
+      expect(shut?.night).toBeNull();
+    }
+  });
+
+  it("says what the night went on: the card at its new tier, or out of the deck, over the ways on", () => {
+    for (const work of ["sit", "burn"] as const) {
+      const store = bunk();
+      const pick = nightsAt(store.obs())!.cards[work][0]!;
+      press(store, pick.key);
+      const m = store.getSnapshot().model;
+      const is = m.obs!.inner.run.deck.find((c) => c.uid === pick.card.uid);
+      expect(is?.tier).toBe(work === "sit" ? pick.card.tier + 1 : undefined);
+      expect(m.rested).toBe(0);
+      expect(route(m)).toEqual({ view: "rest" });
+      const page = pageOf(store);
+      expect(page).toContain(`data-night-done="${work}"`);
+      expect(page).toContain(html(spentWords(work, is ?? pick.card)));
+      expect(page).toContain("data-way=");
+    }
+  });
+
+  it("says what the sleep mended, and gives every legal action a control: each way on, and the forge", () => {
+    const store = sleptStore();
     const m = store.getSnapshot().model;
     const page = pageOf(store);
     expect(tagsWithAttr(page, "data-slept")[0]).toContain(`data-slept="${m.rested}"`);

@@ -3,12 +3,13 @@
 // and the rich-text options every page passes. Each is HTML built from the
 // model; the art itself is filled in by the game's client (html.ts picture).
 
-import { relicWord, wordsOf } from "@yard/core";
+import { mechFoeBody, relicWord, wordsOf } from "@yard/core";
 import type { Term } from "../glossary.ts";
 import { termPath } from "../glossary.ts";
 import type { Chip } from "../intents.ts";
 import { healthSaid, roleSaid } from "../cases.ts";
 import type { CardFacts, EnemyFacts, Model, PersonFacts, RelicFacts } from "../model.ts";
+import { relicRarity } from "../model.ts";
 import type { RichOpts } from "./html.ts";
 import { a, esc, glyph, picture, rel, rich } from "./html.ts";
 
@@ -64,12 +65,12 @@ export function rarityName(rarity: string): string {
 }
 
 /**
- * Whether a card's upgraded face reads differently from its face: its words or its cost. A face that differs only by its
+ * Whether a card's upgraded face reads differently from its face: its words, its cost or its head. A face that differs only by its
  * tier's name gets no + and no second face (W1 r1 p1, looker-screen 4: on 63 of the fourth game's cards the + changed
  * nothing but the metal in the title).
  */
 export function upgradeShows(c: CardFacts): boolean {
-  return c.upgraded !== null && (c.upgraded !== c.text || c.upgradedCost !== c.cost);
+  return c.upgraded !== null && (c.upgraded !== c.text || c.upgradedCost !== c.cost || c.upgradedHead !== c.head);
 }
 
 /**
@@ -79,13 +80,14 @@ export function upgradeShows(c: CardFacts): boolean {
 export function cardFace(model: Model, from: string, c: CardFacts, upgraded: boolean, link: boolean): string {
   const text = upgraded ? (c.upgraded ?? c.text) : c.text;
   const cost = upgraded ? c.upgradedCost : c.cost;
+  const head = upgraded ? c.upgradedHead : c.head;
   // Named as every screen names it at that tier (core cardLabel, X4c): "Jab+", "Pick (bluesilver)".
   const name = esc(upgraded && c.upgradedName !== null ? c.upgradedName : c.name);
   const title = link ? a(from, cardPath(c), name, "cf-title") : `<span class="cf-title">${name}</span>`;
   return `<article class="cardface cf-${c.def.type}${upgraded ? " cf-up" : ""}" data-rarity="${esc(c.def.rarity)}">${rarityCorner(c.def.rarity)}
 <div class="cf-bar">${cost === null ? "" : `<span class="cf-cost" title="Energy">${cost}</span>`}${title}</div>
 ${picture(c.art, "", "cf-art")}
-<div class="cf-type">${esc(c.typeName)}${c.def.type === "junk" ? "" : ` · ${esc(cap(c.def.rarity))}`}</div>
+<div class="cf-type">${head === null ? esc(c.typeName) : rich(head, roPlay(model, from))}${c.def.type === "junk" ? "" : ` · ${esc(cap(c.def.rarity))}`}</div>
 <p class="cf-text">${rich(text, roPlay(model, from))}</p>
 <div class="cf-syms">${symbolChips(model, from, c.symbols)}</div>
 </article>`;
@@ -143,6 +145,9 @@ export function enemyPicture(e: EnemyFacts, alt: string, cls: string): string {
  * 32 on Hard"; W1 r2, looker-first-timer 3: a Hard fight's tile gave only the Regular figure).
  */
 export function hpSaid(model: Model, e: EnemyFacts): string {
+  // A creature with a body of its own is said by it (core mechanic.ts `foeBody`: Pelagic's "1/5").
+  const body = mechFoeBody(model.game, e.def.id);
+  if (body !== null) return body;
   const hard = [...new Set(e.hpHard.map((h) => h.hp))];
   return `${e.hpRegular} ${healthSaid(model.game)}${hard.length === 1 && hard[0] !== e.hpRegular ? `, ${hard[0]} on Hard` : ""}`;
 }
@@ -159,7 +164,7 @@ ${enemyPicture(e, e.def.name, "pic-figure")}
 
 export function relicMedal(model: Model, from: string, r: RelicFacts, link: boolean): string {
   const name = link ? a(from, relicPath(r), esc(r.def.name), "rm-name") : `<span class="rm-name">${esc(r.def.name)}</span>`;
-  return `<article class="relic rm-${esc(r.def.rarity)}">${picture(r.art, "", "pic-relic")}<div class="rm-body">${name}<span class="rm-rarity">${esc(cap(r.def.rarity))} ${esc(relicWord(wordsOf(model.game)))}</span><p class="rm-text">${rich(r.text, roPlay(model, from))}</p></div></article>`;
+  return `<article class="relic rm-${esc(r.def.rarity)}">${picture(r.art, "", "pic-relic")}<div class="rm-body">${name}<span class="rm-rarity">${esc(cap(relicRarity(r.def.rarity)))} ${esc(relicWord(wordsOf(model.game)))}</span><p class="rm-text">${rich(r.text, roPlay(model, from))}</p></div></article>`;
 }
 
 export function personTile(from: string, p: PersonFacts, link: boolean): string {

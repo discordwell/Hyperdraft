@@ -3,7 +3,7 @@
 // key; the modules' states. Every unit's tests use these over `test/helpers/fixture.ts`'s small game until the pack
 // lands, and over the pack's `game` after. Shared: nobody edits it but the integrator.
 
-import type { EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
+import type { ActNo, EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, caseId, cardId, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, legalAction, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import type { DebtRun, DebtState, LineState } from "../../mechanics/types.ts";
 import { DEBT, LINE } from "../../mechanics/types.ts";
@@ -18,10 +18,9 @@ export type FightOpts = {
   readonly gold?: number;
   /** The debt's run state as the run's stops left it (blessings taken, debts owed). */
   readonly debt?: (r: DebtRun, run: RunState) => DebtRun;
+  readonly difficulty?: "regular" | "hard";
   /** Played as the run's act this fight is in (a Bailiff's size, the weighing). */
-  readonly act?: 1 | 2 | 3;
-  // The T4 architect, round 4: a fight of the Last Park (act 4) is fought as the third act's run until core has a fourth
-  // (ask T2-fourth-act); its rules read the case, not the run's act.
+  readonly act?: ActNo;
 };
 
 /** A fresh fight of `game`: its case by key, the deck by card key, as the sim's encounter setup builds one. */
@@ -29,7 +28,7 @@ export function fightOf(game: Game, key: string, deck: readonly string[], opts: 
   const fixed = new Set(opts.fixed ?? []);
   const run = initialRun(game, {
     seed: seed(opts.seed ?? 1),
-    difficulty: "regular",
+    difficulty: opts.difficulty ?? "regular",
     forced: {},
     deck: deck.map((k, i) => ({ card: cardId(k), upgraded: fixed.has(i), tier: fixed.has(i) ? 1 : 0 })),
     hp: opts.hp ?? game.content.economy.maxHp,

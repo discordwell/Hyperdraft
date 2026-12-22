@@ -584,7 +584,7 @@ describe("the mason's road at the leaf: a wall standing is worth what a Fold wil
   }, 60_000);
 
   it("break: the road term paid for a wall whatever the deck holds (the probe's), caught by finding 7's walls", async () => {
-    const planted = await plantedLeaf(pack, ["if (kind !== undefined && onCourse(thing) && deckHolds(es, (cd) => countsKind(cd, kind))) road +=", "if (kind !== undefined && onCourse(thing)) road +="]);
+    const planted = await plantedLeaf(pack, ["if (counts && onCourse(thing) && deckHolds(es, (cd) => countsKind(cd, kind))) road +=", "if (counts && onCourse(thing)) road +="]);
     expect(laid(planted, noFold(planted))).toContain("wall");
   }, 60_000);
 
@@ -604,7 +604,7 @@ describe("the mason's road at the leaf: a wall standing is worth what a Fold wil
   }, 60_000);
 
   it("break: the Fold's road bonus paid with no wall in the deck, caught by the Fold set where the Pick goes", async () => {
-    const planted = await plantedLeaf(fixture, ["if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, (cd) => cd.feeds === fed.count)) {", "if (fed !== undefined && !foldPaid && onCourse(thing)) {"]);
+    const planted = await plantedLeaf(fixture, ["if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, isOtherWall)) {", "if (fed !== undefined && !foldPaid && onCourse(thing)) {"]);
     expect(laid(planted, foldAlone(false, planted))).toEqual(["fold"]);
   }, 60_000);
 });

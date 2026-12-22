@@ -3,19 +3,23 @@
 // `virtual:yard-game` and nothing else names the game. Output: dist/<id>/, every URL relative, so the build serves from
 // any path (`/roguelike/<id>/`).
 import { execFileSync } from "node:child_process";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import type { Manifest } from "../core/node/manifest.ts";
 import { readManifest } from "../core/node/manifest.ts";
-import { shellModule } from "./bin/build.ts";
+import { hasPlan, shellModule, termsFile, termsModule } from "./bin/build.ts";
 import type { HomeFile, IconInks } from "./node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "./node/icons.ts";
+import { earlyTitle, withEarlyTitle } from "./node/early.ts";
 import { withWaitingPage } from "./node/waiting.ts";
 import { yardPack } from "./node/pack.ts";
+import { picturesCache, yardPictures } from "./node/pictures.ts";
+import { yardTerms } from "./node/terms.ts";
 import type { BuildFile } from "./src/app/build.ts";
 import { BUILD_FILE } from "./src/app/build.ts";
+import type { SentTable } from "./src/art/sent.ts";
 import type { SkinSet } from "./src/game.ts";
 
 const YARD = join(import.meta.dirname, "../..");
@@ -88,6 +92,35 @@ function homeScreen(m: Manifest): Plugin {
   };
 }
 
+/**
+ * The game's title in its built page, drawn before the script has come (node/early.ts). A client whose title draws only
+ * in a browser has the waiting page alone, and the build says so. Not on the dev server, whose page is its source's.
+ */
+function titleFirst(m: Manifest): Plugin {
+  return {
+    name: "yard-title-first",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler: async (html, { bundle = {} }) => {
+        const title = await earlyTitle(m, hasPlan(m));
+        if ("none" in title) {
+          console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`);
+          return html;
+        }
+        const files = new Map(Object.values(bundle).flatMap((f) => (f.type === "asset" ? f.originalFileNames.map((from) => [resolve(import.meta.dirname, from), `./${f.fileName}`] as const) : [])));
+        return withEarlyTitle(html, title, (file) => files.get(file.replace(/^\/@fs/, "").replace(/\?.*$/, "")) ?? null);
+      },
+    },
+  };
+}
+
+/** The game's own rows of how large its pictures are sent (game.ts `GameClient.sent`). */
+async function sentBy(m: Manifest): Promise<SentTable> {
+  const { loadShellClient } = await import("./node/load.ts");
+  return ((await loadShellClient(m)) as unknown as { readonly sent?: SentTable }).sent ?? {};
+}
+
 /** The commit the build is made from, "-dirty" with changes under yard/ (a run's record names it); null outside git. */
 function buildCommit(): string | null {
   const given = process.env["VITE_YARD_COMMIT"];
@@ -107,19 +140,39 @@ function buildCommit(): string | null {
 const COMMIT = buildCommit();
 delete process.env["VITE_YARD_COMMIT"];
 
+/**
+ * React, pixi and three each in a file of its own, named by what is in it, so that a new build of a game sends again only
+ * what changed: on the owner's line, 60 to 90 KB a second, they are three seconds and more of a game's scripts
+ * (2026-12-22). The page's own are asked for at once, side by side (Vite writes a `modulepreload` for each).
+ * `entriesAware`: what only a part fetched later draws with stays with that part (pixi's renderers, one of which a
+ * browser runs), and what is too small for a request of its own goes with its neighbour.
+ */
+const library = (name: string, test: RegExp) => ({ name, test, entriesAware: true, entriesAwareMergeThreshold: 8_000 });
+const LIBRARIES = [
+  // Vite's own fetching of a later part, which pixi uses too: apart, or the page's first script asks pixi's file for it.
+  { name: "later", test: /vite[\\/]preload-helper/, priority: 1 },
+  { name: "react", test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
+  library("pixi", /[\\/]node_modules[\\/]pixi\.js[\\/]/),
+  library("three", /[\\/]node_modules[\\/]three[\\/]/),
+];
+/** A library's file goes by the library's name alone: Vite's own names say which of the page's scripts ask for it. */
+const plainName = (chunk: { readonly name: string }): string => `assets/${chunk.name.split("~")[0]}-[hash].js`;
+
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), react(), buildFile(COMMIT), homeScreen(manifest)],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname)), react(), buildFile(COMMIT), homeScreen(manifest), titleFirst(manifest)],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),
     "import.meta.env.VITE_YARD_HOOK": JSON.stringify(manifest.hook ?? null),
     // The new-run page offers the game's named tunings only while its manifest says it is in tuning (`inTuning`).
     "import.meta.env.VITE_YARD_IN_TUNING": JSON.stringify(manifest.inTuning === true),
+    // The page a run is planned from stands beside this one (bin/build.ts `writePlan`): the title and the wiki lead to it.
+    "import.meta.env.VITE_YARD_PLANNED": JSON.stringify(hasPlan(manifest)),
   },
   // The game's client is outside this package: one copy of each of these, from here, whoever imports them.
   resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
   server: { port: 4318, strictPort: true, fs: { allow: [YARD] } },
   preview: { port: 4318, strictPort: true },
-  build: { outDir: `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000 },
+  build: { outDir: `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, rolldownOptions: { output: { chunkFileNames: plainName, codeSplitting: { groups: LIBRARIES } } } },
 });

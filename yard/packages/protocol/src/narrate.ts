@@ -64,7 +64,7 @@ function leadGone(title: string, why: string, w: Words): string {
  */
 function standingOf(before: Observation, after: Observation): readonly { readonly uid: number; readonly name: string; readonly cast: string | null }[] {
   const out = new Map<number, { readonly uid: number; readonly name: string; readonly cast: string | null }>();
-  for (const obs of [before, after]) if (obs.screen.view === "encounter") for (const e of [...obs.screen.enemies, ...(obs.screen.caged ?? [])]) if (!out.has(e.uid)) out.set(e.uid, e);
+  for (const obs of [before, after]) if (obs.screen.view === "encounter") for (const e of [...obs.screen.enemies, ...(obs.screen.caged ?? []), ...(obs.screen.down ?? [])]) if (!out.has(e.uid)) out.set(e.uid, e);
   return [...out.values()];
 }
 
@@ -112,6 +112,8 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
     for (const r of obs.run.relics) relics.set(r.relic, r.name);
     if (obs.screen.view === "board") for (const l of obs.screen.leads) leads.set(l.lead, l.title);
     if (obs.screen.view === "encounter") {
+      for (const f of obs.screen.rack ?? []) cards.set(f.card.uid, f.card.name);
+      for (const e of obs.screen.down ?? []) enemies.set(e.uid, foeName(e, both, w));
       cases.set(obs.screen.case.id, obs.screen.case.name);
       for (const w of obs.screen.stage.waiting) kinds.set(w.enemy, w.name);
       for (const a of [...(obs.screen.ifCleared?.comes ?? []), ...(obs.screen.scene.tell?.arrivals ?? [])]) kinds.set(a.enemy, a.name);
@@ -439,6 +441,11 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     if (e.e === "turnStarted") semis.push(false);
     else if (e.e === "cardMoved" && e.to === "hand" && (e.from === "window" || e.from === "unseen") && n.card(e.card).includes(",")) semis[semis.length - 1] = true;
   }
+  // A look that takes one card (core Choice `take`): what it showed, then the card she took; its game says where the rest go.
+  const takes = (o: Observation): boolean => o.screen.view === "encounter" && o.screen.pending?.choice === "scryPlace" && o.screen.pending.take === 1;
+  const looking = takes(after);
+  const taking = takes(before);
+  let took = false;
   /** A number's new total after a change: "(8)", or ", to 8" (Words.totals, HG). */
   const total = (n: number): string => (w.totals === "to" ? `, to ${n}` : ` (${n})`);
   /** Adds a card to the last line when it is the same kind of line ("Scry reveals A, B."), or starts one. */
@@ -462,10 +469,14 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           // The Ragpicker's Rags said only "Bruise joins your deck", naming neither who nor which pile (tier 2 pilot 1, wording 14).
           lines[join.at] = `${join.by}${n.card(e.card)} goes ${pile}${join.leaves}.`;
           joined.delete(e.card);
+        } else if (taking && !took && e.from === "window" && e.to === "hand") {
+          took = true;
+          lines.push(`You take ${n.card(e.card)}.`);
         } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(n.card(e.card));
         else if (e.to === "resolving" && missing.has(e.card)) lines.push(`${n.card(e.card)} misses.`);
         // Rules 86-87 (2026-12-06): a scry's cards show at once, so its reveals are one line, and so are its discards.
-        else if (e.to === "revealed") group("Scry reveals", n.card(e.card));
+        else if (e.to === "revealed") group(looking ? "You look at" : "Scry reveals", n.card(e.card));
+        else if (taking && e.from === "revealed" && e.to === "discard") break;
         else if (e.to === "discard" && (e.from === "revealed" || (e.from === "window" && !inSpend))) group("Scry discards", n.card(e.card));
         break;
       }
@@ -536,6 +547,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "drunk":
         lines.push(`Drunk ${e.after}.`);
         break;
+      case "answered":
+        lines.push(e.card === null ? `You pay ${n.unit({ unit: "enemy", uid: e.enemy })} ${e.gold} ${moneyWord(w)}: this turn it does nothing.` : `You answer ${n.unit({ unit: "enemy", uid: e.enemy })} with ${n.card(e.card)}: this turn it does nothing.`);
+        break;
       case "spendLimit":
         lines.push(`Spend limit ${e.delta > 0 ? "+" : ""}${e.delta} this ${e.lasts}.`);
         break;
@@ -561,9 +575,13 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       }
       case "defeated": {
         const how = defeatHow(e);
-        lines.push(`${n.enemy(e.enemy)} ${how === "fled" ? "flees" : how === "caged" ? cagedWord(w) : "is defeated"}.`);
+        const down = e.up !== undefined;
+        lines.push(`${n.enemy(e.enemy)} ${how === "fled" ? "flees" : how === "caged" ? cagedWord(w) : down ? `goes down, and gets up as turn ${e.up} starts` : "is defeated"}.`);
         break;
       }
+      case "stoodUp":
+        lines.push(`${n.enemy(e.enemy)} gets up (${healthWord(w)} ${e.hp}).`);
+        break;
       case "spent":
         pool = "spent";
         lines.push(`Spent ${e.cards.map(n.card).join(" + ")}: ${e.symbols.length === 0 ? "no symbols" : e.symbols.join(", ")}.`);
@@ -609,7 +627,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`${n.step(e.step)} is Rewritten to ${e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.`);
         break;
       case "meter":
-        lines.push(`The rival's meter: ${e.after}.`);
+        lines.push(e.page !== true ? `The rival's meter: ${e.after}.` : e.after === null ? "The page is torn out. You owe nothing, whatever you sign." : e.after === 0 ? "A new page: you owe nothing." : `You owe ${e.after}.`);
         break;
       case "meterFull":
         lines.push("The rival's meter is full.");
@@ -624,7 +642,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "encounterEnded": {
         // Rule 181: a case passed by fighting closes too, for the same rewards.
         const when = numbered ? ` on turn ${e.turn}` : "";
-        lines.push(e.result === "loss" ? `You go down${when}.` : e.way === "passed" ? `${w.fightPassed}${when}.` : `${w.fightWon}${when}.`);
+        lines.push(e.result === "loss" ? `You go down${when}.` : e.way === "unpaid" ? `${w.fightUnpaid ?? "The fight is over, and it pays you nothing"}${when}.` : e.way === "passed" ? `${w.fightPassed}${when}.` : `${w.fightWon}${when}.`);
         break;
       }
       case "gold":
@@ -713,6 +731,12 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "leadArrived":
         lines.push(`New lead: ${n.lead(e.lead)}${e.soured ? " (soured)" : ""}, open until day ${e.lastDay}.`);
         break;
+      case "favor": {
+        const f = (e.how === "owed" ? after.run : before.run).favors?.find((x) => x.favor === e.favor);
+        const name = f?.name ?? e.favor;
+        lines.push(e.how === "owed" ? `${name} owes you one.` : e.how === "letGo" ? `${name} no longer owes you one.` : `${name}: "${f?.says ?? ""}" That makes you even.`);
+        break;
+      }
       case "cardRemoved":
         lines.push(`${n.card(e.card)} leaves your deck.`);
         break;

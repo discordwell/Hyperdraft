@@ -7,8 +7,10 @@
 // exactly what the build verified.
 
 import type { Action, CardDef, CardOffer, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, Json, MechAction, MechCheck, ModuleExample, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
-import { actionKey, actionText as renderAction, andList, buildExampleState, cardLabel, cardUid, cardsForSale, caseDef, caseSteps, enemyUid, examplePayload, observe, payloadOfLabels, runExample, runRunExample, statusName, step, tierMark, withVoice, wordsOf } from "@yard/core";
+import { actionKey, actionText as renderAction, andList, buildExampleState, cardLabel, cardUid, cardsForSale, caseDef, caseSteps, cloneState, createLog, ensureMap, enemyUid, examplePayload, finishEndedEncounters, mapRulesOf, observe, payloadOfLabels, playSceneAct, runExample, runRunExample, standOnStop, statusNameIn, statusTableOf, step, tierMark, withVoice, wordsOf } from "@yard/core";
 import { foeName, narrate } from "@yard/protocol";
+import type { LeftOut } from "./left-out.ts";
+import { disguised, midSentence } from "./left-out.ts";
 
 /** An example the wiki shows: an encounter's (the first game's `Example` is a `ModuleExample` with no module check or action), or a run's. */
 export type AnyExample = ModuleExample | RunExample;
@@ -42,12 +44,16 @@ type PileId = Extract<Check, { readonly check: "pile" }>["pile"];
  *   over the payload as typed and the module's name for it; null leaves those.
  * - `shown`: each thing named as the screens name it, never by the example's label: a card by its name, two of one card
  *   by number ("Brace 2"), the deck with each card's tier as the hand shows it; a foe by its name, with its number only
- *   beside a twin (Words.foeNumbers); the difficulty as one; the run's flags by what they mean.
+ *   beside a twin (Words.foeNumbers); the difficulty as one; the run's flags by what they mean; an end as "The fight is
+ *   won."
  * - `piles`: a pile by the game's word for it ("Out of your hand and piles"), for a pile check.
  * Absent, the first game's way: labels beside names, the payload as typed.
  */
-/** An act of a game's own module: an end of the turn on its payload, or an answer to its choice. */
-export type ModuleAct = Extract<ExampleAction, { readonly payload: string }> | Extract<MechAction, { readonly do: "hub" }>;
+/** An act between fights: a stop of the map entered, or a scene of its rows. */
+type BetweenAct = Extract<MechAction, { readonly do: "stop" | "scene" }>;
+
+/** An act of a game's own module: an end of the turn on its payload, an answer to its choice, or an act between fights. */
+export type ModuleAct = Extract<ExampleAction, { readonly payload: string }> | Extract<MechAction, { readonly do: "hub" }> | BetweenAct;
 
 /**
  * How a game's examples name what they show (W1 r1 p1, looker-screen 1, looker-rules F2: the fourth game's pages printed
@@ -63,7 +69,7 @@ export type ExampleStyle = {
 };
 
 /** The module checks a game words for itself (`ExampleWords`); a `can` check is worded as every game's is. */
-const MODULE_CHECKS: ReadonlySet<string> = new Set(["tier", "carried", "events", "observed", "forecast", "refused"]);
+const MODULE_CHECKS: ReadonlySet<string> = new Set(["tier", "carried", "events", "observed", "forecast", "refused", "offered", "inDeck"]);
 const isModuleCheck = (c: Check | RunCheck | MechCheck): c is Exclude<MechCheck, { readonly check: "can" }> => MODULE_CHECKS.has(c.check);
 /** A `can` check on a module's own act or end of the turn ("hold", "burst"), which the game words for itself where it can. */
 const onPayload = (c: Check | MechCheck): c is Extract<MechCheck, { readonly check: "can" }> => c.check === "can" && "do" in c && (c.do.do === "hub" || (c.do.do === "endTurn" && !("spend" in c.do)));
@@ -190,13 +196,13 @@ function caseName(game: Game, id: string): string {
  */
 const otherAct = (a: { readonly do: string }): string => `the act “${a.do}”`;
 
-/** What an action does, as the page lists it. `before` is the state it was taken in, for what an offer showed. */
-function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction | MechAction, before: GameState | null): string {
+/** What an action does, as the page lists it. `before` is the state it was taken in, for what an offer showed; `foes` names a foe by its label. */
+function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction | MechAction, before: GameState | null, foes: (label: string) => string = (l) => l): string {
   switch (a.do) {
     case "hub":
       return `Answer the ${a.id}: ${a.payload}.`;
     case "play":
-      return `Play ${names(a.card)}${a.target === null ? "" : ` on ${a.target}`}.`;
+      return `Play ${names(a.card)}${a.target === null ? "" : ` on ${foes(a.target)}`}.`;
     case "endTurn": {
       if (!("spend" in a)) return `End the turn with ${a.payload}.`;
       const spent = a.spend.map(names);
@@ -215,7 +221,7 @@ function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction |
     case "study":
       return "Go off duty: Study.";
     case "fence":
-      return "Go off duty: visit the Fence.";
+      return "Go off duty: visit the shop.";
     case "walkBeat":
       return "Walk the beat.";
     case "takeCard": {
@@ -235,17 +241,17 @@ function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction |
     case "buyCard": {
       const s = before?.screen;
       const slot = s?.screen === "fence" ? cardsForSale(s.stock)[a.at]?.slot : undefined;
-      return `Buy the Fence's ${ordinal(a.at)} card${slot === undefined ? "" : ` (${game.content.cards[slot.offer.card]?.name ?? slot.offer.card}, ${slot.price} gold)`}.`;
+      return `Buy the shop's ${ordinal(a.at)} card${slot === undefined ? "" : ` (${game.content.cards[slot.offer.card]?.name ?? slot.offer.card}, ${slot.price} gold)`}.`;
     }
     case "buyRelic": {
       const s = before?.screen;
       const slot = s?.screen === "fence" ? s.stock.relics[a.at] : undefined;
-      return `Buy the Fence's ${ordinal(a.at)} relic${slot === undefined ? "" : ` (${game.content.relics[slot.relic]?.name ?? slot.relic}, ${slot.price} gold)`}.`;
+      return `Buy the shop's ${ordinal(a.at)} relic${slot === undefined ? "" : ` (${game.content.relics[slot.relic]?.name ?? slot.relic}, ${slot.price} gold)`}.`;
     }
     case "removeCard":
-      return `Pay the Fence to remove ${names(a.card)} from your deck.`;
+      return `Pay the shop to remove ${names(a.card)} from your deck.`;
     case "leaveFence":
-      return "Leave the Fence.";
+      return "Leave the shop.";
     case "upgrade":
       return `Upgrade ${names(a.card)}.`;
     case "finishStudy":
@@ -278,7 +284,7 @@ function canPhrase(game: Game, names: CardNames, a: ExampleAction | RunAction | 
     case "study":
       return "go off duty to Study";
     case "fence":
-      return "go off duty to the Fence";
+      return "go off duty to the shop";
     case "walkBeat":
       return "walk the beat";
     case "takeCard":
@@ -288,13 +294,13 @@ function canPhrase(game: Game, names: CardNames, a: ExampleAction | RunAction | 
     case "takeRelic":
       return `take the ${ordinal(a.at)} relic offered`;
     case "buyCard":
-      return `buy the Fence's ${ordinal(a.at)} card`;
+      return `buy the shop's ${ordinal(a.at)} card`;
     case "buyRelic":
-      return `buy the Fence's ${ordinal(a.at)} relic`;
+      return `buy the shop's ${ordinal(a.at)} relic`;
     case "removeCard":
       return `pay to remove ${names(a.card)}`;
     case "leaveFence":
-      return "leave the Fence";
+      return "leave the shop";
     case "upgrade":
       return `upgrade ${names(a.card)}`;
     case "finishStudy":
@@ -315,7 +321,7 @@ function stepCheckText(c: StepCheck): string {
 const list = (xs: readonly string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** One check as a sentence. `caseId` is the case the check is read in, for step names. */
-export function checkSentence(game: Game, names: CardNames, caseId: CaseId | null, check: Check | RunCheck | Extract<MechCheck, { readonly check: "can" }>, foes: (label: string) => string = (l) => l, piles: ExampleStyle["piles"] = {}): string {
+export function checkSentence(game: Game, names: CardNames, caseId: CaseId | null, check: Check | RunCheck | Extract<MechCheck, { readonly check: "can" }>, foes: (label: string) => string = (l) => l, style: ExampleStyle = {}): string {
   const who = (unit: string) => (unit === "player" ? "You have" : `${foes(unit)} has`);
   // The game's words for health and money, where it states them (a thing's "nerve left", "prize money"); else the first game's.
   const w = wordsOf(game);
@@ -343,12 +349,13 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
     case "hand":
       return check.is.length === 0 ? "Your hand is empty." : `Your hand, left to right: ${check.is.map(names).join(", ")}.`;
     case "ended":
+      if (style.shown === true) return check.result === "loss" ? "The fight is lost." : "The fight is won.";
       if (check.result === "loss") return "The encounter ends in a loss.";
       return check.way === undefined ? "The encounter ends in victory." : check.way === "cracked" ? "The case is cracked: the encounter ends in victory." : "The case is passed by fighting: the encounter ends in victory, with the same rewards.";
     case "turn":
       return `It is turn ${check.is}.`;
     case "status":
-      return `${who(check.unit)} ${check.is === 0 ? "no" : check.is} ${statusName(check.status)}.`;
+      return `${who(check.unit)} ${check.is === 0 ? "no" : check.is} ${statusNameIn(statusTableOf(game), check.status)}.`;
     case "intent":
       return check.is === "none" ? `${check.actor === "scene" ? "The Scene" : foes(check.actor)} shows no intent.` : `${check.actor === "scene" ? "The Scene" : foes(check.actor)} shows “${check.is}”.`;
     case "incoming":
@@ -359,7 +366,7 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
       return `${foes(check.enemy)} has ${check.is === 0 ? "no" : check.is} Block.`;
     case "pile": {
       // The used-up pile by the game's word for it (W1 r1, looker-rules F13, LN356: "Your exhausted cards" in beast's examples).
-      const own = piles?.[check.pile];
+      const own = style.piles?.[check.pile];
       if (own !== undefined) return `${own}: ${check.is.length === 0 ? "none" : check.is.map(names).join(", ")}.`;
       const pileName = { draw: "Your draw pile, top first", window: "Your window, front first", discard: "Your discard pile", exhausted: w.exhaust === undefined ? "Your exhausted cards" : `Your cards ${w.exhaust.toLowerCase()}`, habits: "Your Habits in play" }[check.pile];
       return check.is.length === 0 ? `${pileName.split(",")[0]} ${check.pile === "exhausted" || check.pile === "habits" ? "are none" : "is empty"}.` : `${pileName}: ${check.is.map(names).join(", ")}.`;
@@ -407,7 +414,7 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
         board: "The board is shown.",
         encounter: "A case is being played.",
         reward: "The reward screen is shown.",
-        fence: "You are at the Fence.",
+        fence: "You are at the shop.",
         study: "The Study screen is shown.",
         won: "The run is won.",
         lost: "The run is lost.",
@@ -449,7 +456,7 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
     case "relicOffer":
       return `You are offered ${check.relics} different ${check.rarity} relics.`;
     case "fence":
-      return `The Fence sells ${check.cards} cards (${check.halfPrice} at half price) and ${check.relics} relics, each priced by its rarity, and a removal for ${check.removal} gold.`;
+      return `The shop sells ${check.cards} cards (${check.halfPrice} at half price) and ${check.relics} relics, each priced by its rarity, and a removal for ${check.removal} gold.`;
     case "study":
       return `${check.left} ${check.left === 1 ? "upgrade is" : "upgrades are"} left to make.`;
     case "pity":
@@ -488,6 +495,25 @@ function toAction(ex: ModuleExample, a: ExampleAction | MechAction): Action {
   }
 }
 
+/**
+ * An act between fights, on a copy of the run, as core's example runner plays it (core examples/run.ts `betweenFights`):
+ * a stop of the map entered, or a scene of its rows played. The runner has checked it already; an act it refuses throws.
+ */
+function playBetween(game: Game, state: GameState, a: BetweenAct): { readonly state: GameState; readonly events: readonly EventBlock[] } {
+  const sim = { game, state: cloneState(state), log: createLog(true) };
+  sim.log.open("day", a.do);
+  if (a.do === "stop") standOnStop(sim, a.kind);
+  else {
+    const scene = mapRulesOf(game)?.scenes?.find((x) => x.id === a.id);
+    if (scene === undefined) throw new Error(`the map has no row scene ${a.id}`);
+    ensureMap(sim).scenes = [scene.id];
+    playSceneAct(sim, scene);
+  }
+  sim.log.close();
+  finishEndedEncounters(sim);
+  return { state: sim.state, events: sim.log.take() };
+}
+
 /** A stated pick as the game shows that intent: the Scene's from its case, an enemy's from the first pattern that has the action. */
 function pickedText(game: Game, caseId: CaseId, actor: string, action: string): string {
   const scene = game.content.cases[caseId]?.scene.pattern;
@@ -520,6 +546,9 @@ function failedAt(failures: readonly ExampleFailure[], at: number): string[] {
   return failures.filter((f) => f.at === at).map((f) => (f.check === null ? f.actual : `expected ${JSON.stringify(f.check)}, found ${f.actual}`));
 }
 
+/** An example whose enemies act on its first turn (core ExampleSetup.acting) says why. */
+const ACTING = "Its enemies have been in the room a turn, so they act on this one.";
+
 function encounterSetupLines(game: Game, names: CardNames, ex: ModuleExample, shown: { readonly start: GameState | null; readonly foes: (label: string) => string } | null = null): string[] {
   const s = ex.setup;
   const w = wordsOf(game);
@@ -538,16 +567,24 @@ function encounterSetupLines(game: Game, names: CardNames, ex: ModuleExample, sh
   lines.push(`Deck: ${s.deck.map((d) => names(d.label)).join(", ")}.`);
   if (s.relics.length > 0) lines.push(`Relics: ${s.relics.map((r) => game.content.relics[r]?.name ?? r).join(", ")}.`);
   if (s.flags.length > 0) lines.push(`Flags set: ${flagText(game, s.flags)}.`);
+  if (s.acting === true && game.content.cases[s.case]?.enemies.length !== 0) lines.push(ACTING);
   lines.push(...rollLines(game, s.case, s.shuffles, s.picks, s.coins));
   return lines;
 }
 
 const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
-function viewEncounterExample(game: Game, ex: ModuleExample, words: ExampleWords | null, style: ExampleStyle = {}): ExampleView {
+/** An encounter example, checked on the game (`real`) and told in it, or in the same game under a disguise (`game`; left-out.ts). */
+function viewEncounterExample(real: Game, ex: ModuleExample, words: ExampleWords | null, style: ExampleStyle = {}, game: Game = real): ExampleView {
   const deck = new Map(ex.setup.deck.map((d) => [d.label, d] as const));
-  const names = style.shown === true ? shownCardNames(game, ex.setup.deck) : cardNamesOf(game, deck);
-  const report = runExample(game, ex);
+  const dealt = style.shown === true ? shownCardNames(game, ex.setup.deck) : cardNamesOf(game, deck);
+  // A card made in the fight has no label: the script names it by its uid ("#14"), the screens by its name.
+  const made = new Map<string, string>();
+  const names: CardNames = (label) => (style.shown === true ? made.get(label) : undefined) ?? dealt(label);
+  const noteMade = (s: GameState): void => {
+    for (const c of Object.values(s.run.deck)) made.set(`#${c.uid}`, game.content.cards[c.card]?.name ?? c.card);
+  };
+  const report = runExample(real, ex);
   const steps: ShownStep[] = [];
   let state: GameState | null = null;
   try {
@@ -574,15 +611,31 @@ function viewEncounterExample(game: Game, ex: ModuleExample, words: ExampleWords
     const named = foes();
     return { shown, carried, card: names, enemy: (uid) => (style.shown === true ? (labelOf.has(uid) ? named(labelOf.get(uid)!) : null) : (labelOf.get(uid) ?? null)) };
   };
+  /** A check as the page tells it: under a disguise an intent is the one the disguised foe shows, never the check's own words. */
+  const told = <C extends Check | MechCheck>(c: C): C => {
+    if (game === real || c.check !== "intent" || c.is === "none") return c;
+    const screen = state === null ? null : observe(game, state).screen;
+    const uid = ex.setup.enemies[c.actor];
+    const shown = screen !== null && screen.view === "encounter" && uid !== undefined ? screen.enemies.find((e) => e.uid === enemyUid(uid))?.intent : null;
+    return { ...c, is: shown?.text ?? "none" };
+  };
   ex.script.forEach((s, at) => {
     if ("act" in s) {
       let narration: string[] = [];
-      let text = actionText(game, names, s.act, null);
+      let text = actionText(game, names, s.act, null, foes());
       // The game's own sentence for its module's act (ExampleStyle.act), over the payload as typed.
       const act = s.act;
-      const own = style.act !== undefined && (act.do === "hub" || (act.do === "endTurn" && "payload" in act)) ? style.act(act, moment(act.do === "hub" ? act.id : game.rules.mechanics.defining.id)) : null;
+      const own = style.act !== undefined && (act.do === "hub" || act.do === "stop" || act.do === "scene" || (act.do === "endTurn" && "payload" in act)) ? style.act(act, moment(act.do === "hub" ? act.id : game.rules.mechanics.defining.id)) : null;
       if (own !== null) text = own;
-      if (state !== null) {
+      if (state !== null && (act.do === "stop" || act.do === "scene")) {
+        try {
+          const moved = playBetween(game, state, act);
+          narration = narrate(moved.events, observe(game, state), observe(game, moved.state));
+          state = moved.state;
+        } catch {
+          state = null;
+        }
+      } else if (state !== null) {
         try {
           const before = observe(game, state);
           const action = toAction(ex, s.act);
@@ -593,6 +646,7 @@ function viewEncounterExample(game: Game, ex: ModuleExample, words: ExampleWords
           if (result.ok) {
             narration = narrate(result.events, before, observe(game, result.state));
             state = result.state;
+            noteMade(state);
           } else state = null;
         } catch {
           state = null;
@@ -602,8 +656,9 @@ function viewEncounterExample(game: Game, ex: ModuleExample, words: ExampleWords
     } else {
       const checks = "expect" in s ? s.expect : s.afterEnemyTurn;
       const named = foes();
-      const sentences = checks.flatMap((c) => {
-        const line = isModuleCheck(c) ? said(c) : onPayload(c) ? (said(c) ?? checkSentence(game, names, ex.setup.case, c, named, style.piles)) : checkSentence(game, names, ex.setup.case, c, named, style.piles);
+      const sentences = checks.flatMap((check) => {
+        const c = told(check);
+        const line = isModuleCheck(c) ? said(c) : onPayload(c) ? (said(c) ?? checkSentence(game, names, ex.setup.case, c, named, style)) : checkSentence(game, names, ex.setup.case, c, named, style);
         return line === null ? [] : [line];
       });
       const failed = failedAt(report.failures, at);
@@ -646,6 +701,7 @@ function runSetupLines(game: Game, names: CardNames, setup: RunExampleSetup, dec
             ? `day ${s.day} of ${act}, the boss: ${caseName(game, s.case)}`
             : `day ${s.day} of ${act}, following a lead into ${caseName(game, s.case)}${s.soured ? ", soured" : ""}`;
   lines.push(`${hard}. It is ${where}.`);
+  if (s.at === "case" && s.acting === true && game.content.cases[s.case]?.enemies.length !== 0) lines.push(ACTING);
   if (setup.coldOpen !== undefined) lines.push(`The run's cold open is named: ${caseName(game, setup.coldOpen)}.`);
   if (setup.profile !== undefined) {
     const seen = setup.profile.coldOpensSeen.map((c) => caseName(game, c));
@@ -762,7 +818,14 @@ function withFlagMeanings(game: Game, line: string): string {
   });
 }
 
-export function viewExample(game: Game, ex: AnyExample, words: ExampleWords | null = null, style: ExampleStyle = {}): ExampleView {
-  const v = isRunExample(ex) ? viewRunExample(game, ex) : viewEncounterExample(game, ex, words, style);
-  return { ...v, steps: v.steps.map((st) => (st.kind === "act" ? { ...st, narration: st.narration.map((l) => withFlagMeanings(game, l)) } : st)), setup: v.setup.map((l) => withFlagMeanings(game, l)) };
+/**
+ * An example as the wiki shows it. `out`: what the wiki leaves out (left-out.ts), so an example of a left-out fight is
+ * told with its foe unnamed, never by its name or its moves'.
+ */
+export function viewExample(game: Game, ex: AnyExample, words: ExampleWords | null = null, style: ExampleStyle = {}, out: LeftOut | null = null): ExampleView {
+  const as = out === null || isRunExample(ex) ? game : disguised(game, out, ex.setup.case);
+  const v = isRunExample(ex) ? viewRunExample(game, ex) : viewEncounterExample(game, ex, words, style, as);
+  const line = (l: string): string => (as === game ? withFlagMeanings(game, l) : midSentence(withFlagMeanings(game, l)));
+  const said = v.steps.map((st): ShownStep => (st.kind === "act" ? { ...st, text: as === game ? st.text : midSentence(st.text), narration: st.narration.map(line) } : as === game ? st : { ...st, sentences: st.sentences.map(midSentence) }));
+  return { ...v, steps: said, setup: v.setup.map(line), caption: as === game ? v.caption : v.caption.map(midSentence) };
 }

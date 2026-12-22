@@ -12,8 +12,8 @@ import { describe, expect, it } from "vitest";
 import type { Game, GameState, Observation } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, gameForRun, goldBounds, legalAction, newRun, observe, rewardCards, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Input, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
-import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
+import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -71,6 +71,7 @@ import { script } from "../facts.tsx";
 import { faceOf } from "../table.tsx";
 import {
   ENDS_VISIT,
+  aheadNow,
   KEPT_LINE,
   HALF_PRICE,
   NAN_TIP,
@@ -760,8 +761,8 @@ describe("a way on that walks past a Hard room", () => {
     const hard = `Walk past the Hard fight, and it ${CLIMBS}.`;
     expect(doorsNote(game, at([]), ["b"])).toBeNull();
     expect(doorsNote(game, at([]), ["b", "h"])).toBe(hard);
-    expect(doorsNote(game, at(flags), ["d"])).toBe("Behind the Doorman's doors: SCP-173 and SCP-096.");
-    expect(doorsNote(game, at(flags), ["b", "h"])).toBe(`${hard} Behind his doors already: SCP-173 and SCP-096.`);
+    expect(doorsNote(game, at(flags), ["d"])).toBe("Behind the Doorman's doors, mostly frightened already: SCP-096 and SCP-173.");
+    expect(doorsNote(game, at(flags), ["b", "h"])).toBe(`${hard} Behind his doors, mostly frightened already: SCP-096 and SCP-173.`);
     const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(PAGES.get("board")!) as unknown as Store<GameShape> }, createElement(SitePlan, { note: hard, map, open: { b: "travel:b" as ActionKey, h: "travel:h" as ActionKey }, w: 1200, h: 800, act: 1, game })));
     expect(html2text(markup)).toContain(hard);
     expect(html2text(/data-tip-line="([^"]*)"/.exec(/<button[^>]*data-stop="h"[^>]*>/.exec(markup)![0])![1]!)).toContain(WALK_PAST);
@@ -1098,6 +1099,16 @@ describe("the pages between fights", () => {
     expect(owedNow(owes([7], [trophyId("stunt_mat") as string]))?.n).toBe(0);
     expect(owedNow(owes([7, 9], [trophyId("stunt_mat") as string]))?.n).toBe(9);
     expect(owedNow({ ...owes([7]), screen: { view: "over", result: "won", ending: [] } } as never)).toBeNull();
+  });
+
+  // The cards round, 2026-12-22: Last to Leave's better face leaves bars for the next fight.
+  it("shows the bars a won dare left for the next fight beside it, and none where none wait or no fight comes", () => {
+    const board = PAGES.get("board")!;
+    const waiting = JSON.parse(JSON.stringify(board)) as GameState & { run: { mech?: Record<string, unknown> } };
+    waiting.run.mech = { ...(waiting.run.mech ?? {}), [DARE]: { owed: [], ahead: 14 } };
+    expect(renderPage(waiting)).toContain('aria-label="14 bars for your next fight"');
+    expect(renderPage(board)).not.toContain("bars for your next fight");
+    expect(aheadNow({ ...obsOf(board), ahead: 14, screen: { view: "over", result: "won", ending: [] } } as never)).toBe(0);
   });
 
   // Regression (the looker-rules, T7 r1 p1, 2026-12-11): no fight's way out was ever on the screen.

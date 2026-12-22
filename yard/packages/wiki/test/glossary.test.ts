@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { WikiTerm } from "@yard/core";
-import { CANONICAL, drunkChances } from "@yard/core";
+import { CANONICAL, drunkChances, goldText } from "@yard/core";
 import { wiki } from "@yard/content-noir";
 import { buildWiki } from "../src/build.ts";
 import { compileTerms, familiarLine, findTerms } from "../src/glossary.ts";
@@ -25,6 +25,14 @@ describe("a term the content adds", () => {
     const html = rich("Lucky. Gain 5 Block.", { from: "cards/x.html", terms, book });
     expect(html).toContain('<a href="../glossary.html#t-lucky-coin" class="kw kw-keyword" data-tip="t:lucky-coin">Lucky</a>');
     expect(html).toContain('data-tip="t:block"');
+  });
+
+  // Regression (Pelagic's hunters, 2026-12-22): "Grows" stood cut to "Gro" in the round that is made for one sign.
+  it("is a word among the words when it is a symbol with no drawing, and its sign alone when it has one", () => {
+    const grow: WikiTerm = { id: "grow", name: "Grow", kind: "symbol", short: "Gets stronger.", rules: [] };
+    const of = (t: WikiTerm) => rich("Then it will Grow.", { from: "cards/x.html", terms: compileTerms([t]), book, glyphOf: (x) => x.glyph ?? null });
+    expect(of(grow)).toContain('class="kw kw-keyword" data-tip="t:grow">Grow</a>');
+    expect(of({ ...grow, glyph: "boot" })).toContain('class="kw kw-symbol kw-grow"');
   });
 
   it("is linked on every card face the build prints, with no change to the wiki's code", () => {
@@ -145,6 +153,6 @@ describe("the elite's glossary line", () => {
     const eco = source.game.content.economy;
     const elite = wiki.terms.find((t) => t.id === "elite")!;
     const choice = 2 + eco.offerSize;
-    expect(elite.short).toContain(`It pays ${eco.gold.elite} gold, a choice of ${eco.eliteRelicOffer} relics and a choice of ${choice} cards.`);
+    expect(elite.short).toContain(`It pays ${goldText(eco.gold.elite)} gold, a choice of ${eco.eliteRelicOffer} relics and a choice of ${choice} cards.`);
   });
 });

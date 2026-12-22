@@ -19,7 +19,7 @@ import type { DareRun, OpenDare, TurnMark } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import type { CaseKey, StubCage } from "./helpers/dare-fixture.ts";
 import {
-  BET_I_CAN, DOUBLE, DOUBLE_DARE, DUCK, HUNDRED, LAST_TO_LEAVE, PRIZE_BUDGET, SLAM, STEEL, STUNT_MAT, act, byBlock, cageIn, cageJson, dareIn, edit, fight, fixture, flat, herd,
+  BET_I_CAN, DOUBLE, DOUBLE_DARE, DUCK, HUNDRED, LAST_TO_LEAVE, PRIZE_BUDGET, SLAM, BIG_BARS, STUNT_MAT, act, byBlock, cageIn, cageJson, dareIn, edit, fight, fixture, flat, herd,
   inHand, mechEvents, nextFight, owedIn, play, read, turn, withDareTuning, withHand, withRisk,
 } from "./helpers/dare-fixture.ts";
 
@@ -97,23 +97,23 @@ function promise19(risk: Mechanic): void {
     const next = nextFight(won.state, "pair", game);
     expect(firstBill(startOf(next.events, 1)), "the next fight's first act").toMatchObject({ e: "mech", by: DARE, ev: "forfeit", n: T.forfeit });
     expect(next.state.run.hp).toBe(won.state.run.hp - T.forfeit);
-    const after = turn(herd(withHand(next.state, [STEEL], game), 2, game), [STEEL], "press", game);
+    const after = turn(herd(withHand(next.state, [BIG_BARS], game), 2, game), [BIG_BARS], "press", game);
     expect(after.state.run.lastEncounter?.result).toBe("victory");
     expect(owedIn(after.state).owed).toEqual([]);
   }
 
   // 6. Met by Slam the Door on three in the middle of a turn; the turn's own door then shuts on one, and does not judge it.
   {
-    const s = playAll(at("five", [BET_I_CAN, STEEL, STEEL, SLAM, STEEL], 3), [BET_I_CAN, STEEL, STEEL, SLAM]);
+    const s = playAll(at("five", [BET_I_CAN, BIG_BARS, BIG_BARS, SLAM, BIG_BARS], 3), [BET_I_CAN, BIG_BARS, BIG_BARS, SLAM]);
     expect(cageIn(s, game).marks).toEqual([{ kind: "door", heads: 3, held: false, mid: true }]);
-    const r = turn(herd(s, 1, game), [STEEL], "press", game);
+    const r = turn(herd(s, 1, game), [BIG_BARS], "press", game);
     expect(r.state.screen.screen).toBe("encounter");
     expect(dareEvs(endOf(r.events, 1)), "met by Slam the Door on three").toEqual([`dare.won:${pays(3)}`]);
   }
 
   // 7. Taken after Slam the Door in the same turn: that door does not judge it, and the turn's door of one loses it.
   {
-    const s = playAll(at("five", [STEEL, SLAM, LAST_TO_LEAVE], 2), [STEEL, SLAM, LAST_TO_LEAVE]);
+    const s = playAll(at("five", [BIG_BARS, SLAM, LAST_TO_LEAVE], 2), [BIG_BARS, SLAM, LAST_TO_LEAVE]);
     const r = turn(herd(s, 1, game), [], "press", game);
     expect(dareEvs(endOf(r.events, 1)), "taken after Slam the Door").toEqual([`dare.lost:${T.forfeit}`]);
   }
@@ -153,10 +153,10 @@ function promise19(risk: Mechanic): void {
 
   // LN249: Slam the Door on short bars shuts nothing and judges nothing; the held door after it judges the dare.
   {
-    const s = playAll(at("last", [DOUBLE_DARE, SLAM], 3), [DOUBLE_DARE, SLAM]);
+    const s = playAll(at("last", [BET_I_CAN, SLAM], 3), [BET_I_CAN, SLAM]);
     expect(cageIn(s, game).marks).toEqual([]);
     const r = turn(s, [], "hold", game);
-    expect(dareEvs(endOf(r.events, 1)), "the held door after a slam on short bars").toEqual([`dare.won:${pays(2)}`]);
+    expect(dareEvs(endOf(r.events, 1)), "the held door after a slam on short bars").toEqual([`dare.won:${pays(3)}`]);
   }
 }
 
@@ -167,9 +167,9 @@ function promise19(risk: Mechanic): void {
  */
 function carriedDare(risk: Mechanic): void {
   const game = withRisk(risk);
-  const first = turn(herd(withHand(fight("five", { game }), [STEEL, SLAM, LAST_TO_LEAVE, DUCK], game), 2, game), [STEEL, SLAM, LAST_TO_LEAVE], "press", game);
+  const first = turn(herd(withHand(fight("five", { game }), [BIG_BARS, SLAM, LAST_TO_LEAVE, DUCK], game), 2, game), [BIG_BARS, SLAM, LAST_TO_LEAVE], "press", game);
   expect(dareEvs(flat(first.events)), "the slam before it and an empty cage judge nothing").toEqual(["dare.taken:2"]);
-  const next = turn(herd(withHand(first.state, [STEEL, DUCK], game), 2, game), [STEEL], "press", game);
+  const next = turn(herd(withHand(first.state, [BIG_BARS, DUCK], game), 2, game), [BIG_BARS], "press", game);
   expect(dareEvs(endOf(next.events, 2)), "carried, met by the next turn's door").toEqual([`dare.won:${pays(2)}`]);
 }
 
@@ -180,7 +180,7 @@ function carriedDare(risk: Mechanic): void {
  */
 function promise21Standing(risk: Mechanic): void {
   const game = withRisk(risk);
-  const lost = turn(herd(withHand(fight("five", { game }), [STEEL, LAST_TO_LEAVE, HUNDRED, DUCK], game), 1, game), [STEEL, LAST_TO_LEAVE, HUNDRED], "press", game);
+  const lost = turn(herd(withHand(fight("five", { game }), [BIG_BARS, LAST_TO_LEAVE, HUNDRED, DUCK], game), 1, game), [BIG_BARS, LAST_TO_LEAVE, HUNDRED], "press", game);
   expect(dareEvs(endOf(lost.events, 1))).toEqual([`dare.lost:${T.forfeit}`]);
   const bars = cageIn(lost.state, game).bars;
   expect(bars, "bars stand into the next turn").toBeGreaterThan(0);
@@ -278,9 +278,9 @@ function promise21(risk: Mechanic): void {
   };
   const turns: { readonly plays: readonly string[]; readonly inCage: number; readonly end: boolean }[] = [
     { plays: [LAST_TO_LEAVE], inCage: 2, end: true }, // met by a door of two, paid twice
-    { plays: [BET_I_CAN, STEEL], inCage: 1, end: true }, // lost to a door of one: its halved forfeit lands at the next turn's start
+    { plays: [BET_I_CAN, BIG_BARS], inCage: 1, end: true }, // lost to a door of one: its halved forfeit lands at the next turn's start
     { plays: [LAST_TO_LEAVE], inCage: 1, end: true }, // lost to a door of one: it lands
-    { plays: [DOUBLE_DARE, STEEL, SLAM], inCage: 1, end: false }, // Slam the Door clears the room with a dare of three open: owed
+    { plays: [DOUBLE_DARE, BIG_BARS, SLAM], inCage: 1, end: false }, // Slam the Door clears the room with a dare of three open: owed
   ];
   let s = fight("five", { game, relics: [STUNT_MAT, DOUBLE] });
   const told: string[] = [];
@@ -449,6 +449,16 @@ describe("judge: a dare is judged by the first of the turn's marks at its place 
     expect(judge(dareAt(2, 0), [door(3, true), door(1)])).toBe("won");
     expect(judge(dareAt(2, 1), [door(3, true), door(1)])).toBe("lost");
     expect(judge(dareAt(2, 1), [door(3, true)])).toBe("open");
+  });
+
+  // The cards round, 2026-12-22 (Double Dare).
+  it("a tight dare is won by a door the bars held with its bet to spare or fewer, whatever it shuts on, and by no other", () => {
+    const tight: OpenDare = { ...dareAt(2, 0), tight: true };
+    const held = (spare: number): TurnMark => ({ ...door(1), spare } as TurnMark);
+    expect([0, 1, 2, 3].map((n) => judge(tight, [held(n)]))).toEqual(["won", "won", "won", "lost"]);
+    // A held door and A Hundred Days' state no bars to spare, and a door of many heads is no nearer.
+    expect([judge(tight, [door(5)]), judge(tight, [{ kind: "burst", out: 1 }]), judge(tight, [])]).toEqual(["lost", "lost", "open"]);
+    expect(judge(dareAt(2, 0), [held(0)])).toBe("lost");
   });
 
   it("judgeAll keeps each list in the order taken", () => {
@@ -624,7 +634,7 @@ describe("dare.check: every dare card names one bet, is used up and tells the ca
     expect(codes(swap((op) => (isBet(op) ? [op, op] : op)))).toEqual(["bet"]);
     expect(codes(swap((op) => (isBet(op) ? { ...op, ev: "double" } : op)))).toEqual(["word", "bet"]);
     expect(codes(swap((op) => (op.op === "mech" && op.id === CAGE && op.ev === "dared" ? [] : op)))).toEqual(["dared"]);
-    expect(dare.check(withDareTuning(fixture, { paysPerHead: 0 })).map((f) => f.path)).toEqual(["tuning.mech.dare.paysPerHead"]);
+    for (const k of ["paysPerHead", "tightPays", "aheadBars"] as const) expect(dare.check(withDareTuning(fixture, { [k]: 0 })).map((f) => f.path)).toEqual([`tuning.mech.dare.${k}`]);
   });
 });
 
@@ -753,6 +763,8 @@ describe("the dare's view, its words and its run line", () => {
     const said = (noun: (n: number) => string) => `1 ${noun(1)}`;
     expect(betText("bet", 2, said)).toBe(`dare: next door catches two or more. Won: ${pays(2)} prize money. Lost: ${T.forfeit} health`);
     expect(betText("bet", { per: "x", n: 1 } as never, said)).toBe(`dare: next door catches 1 thing or more. Won: ${T.paysPerHead} prize money a head. Lost: ${T.forfeit} health`);
+    expect(betText("betAhead", 2, said)).toBe(`dare: next door catches two or more. Won: ${pays(2)} prize money, and ${T.aheadBars} bars up as your next fight starts. Lost: ${T.forfeit} health`);
+    expect(betText("betTight", 2, said)).toBe(`dare: next door shuts, not held, with 2 bars to spare or fewer. Won: ${T.tightPays} prize money. Lost: ${T.forfeit} health`);
     expect(dare.rules.map((x) => x.id)).toEqual(["dare.bet", "dare.door", "dare.burst", "dare.won", "dare.lost", "dare.step", "dare.cleared", "dare.cage"]);
     expect(dare.rules.find((x) => x.id === "dare.step")!.text).toBe(`A dare's forfeit is ${T.forfeit} health, and ${T.step} more for each dare still open when you take it. Nothing refuses a dare.`);
   });

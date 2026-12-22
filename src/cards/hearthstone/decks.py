@@ -10,17 +10,175 @@ Hearthstone Deck Definitions
 import re
 
 from src.engine.types import CardType
-from src.cards.hearthstone.basic import *
-from src.cards.hearthstone.classic import *
-from src.cards.hearthstone.mage import *
-from src.cards.hearthstone.warrior import *
-from src.cards.hearthstone.hunter import *
-from src.cards.hearthstone.paladin import *
-from src.cards.hearthstone.priest import *
-from src.cards.hearthstone.rogue import *
-from src.cards.hearthstone.shaman import *
-from src.cards.hearthstone.warlock import *
-from src.cards.hearthstone.druid import *
+from src.cards.hearthstone.basic import (
+    KOBOLD_GEOMANCER,
+    LEPER_GNOME,
+    NIGHTBLADE,
+    RIVER_CROCOLISK,
+    STORMWIND_CHAMPION,
+)
+from src.cards.hearthstone.classic import (
+    ARCANE_INTELLECT,
+    ARCANE_MISSILES,
+    ARCANITE_REAPER,
+    ARGENT_COMMANDER,
+    AZURE_DRAKE,
+    BACKSTAB,
+    BOULDERFIST_OGRE,
+    CHILLWIND_YETI,
+    CONSECRATION,
+    DARK_IRON_DWARF,
+    DEFENDER_OF_ARGUS,
+    DIRE_WOLF_ALPHA,
+    EARTHEN_RING_FARSEER,
+    FIERY_WAR_AXE,
+    FIREBALL,
+    FLAMESTRIKE,
+    FROSTBOLT,
+    HARVEST_GOLEM,
+    INJURED_BLADEMASTER,
+    KNIFE_JUGGLER,
+    LOOT_HOARDER,
+    MIND_CONTROL,
+    POLYMORPH,
+    RECKLESS_ROCKETEER,
+    SEN_JIN_SHIELDMASTA,
+    SHATTERED_SUN_CLERIC,
+    SILVER_HAND_KNIGHT,
+    SPRINT,
+    STRANGLETHORN_TIGER,
+    SUNWALKER,
+    SYLVANAS_WINDRUNNER,
+    TRUESILVER_CHAMPION,
+    WATER_ELEMENTAL,
+)
+from src.cards.hearthstone.mage import (
+    BLIZZARD,
+    FROST_NOVA,
+    KIRIN_TOR_MAGE,
+    MANA_WYRM,
+    MIRROR_IMAGE,
+    SORCERERS_APPRENTICE,
+)
+from src.cards.hearthstone.warrior import (
+    ARATHI_WEAPONSMITH,
+    ARMORSMITH,
+    BRAWL,
+    CRUEL_TASKMASTER,
+    EXECUTE,
+    FROTHING_BERSERKER,
+    GOREHOWL,
+    GROMMASH_HELLSCREAM,
+    HEROIC_STRIKE,
+    INNER_RAGE,
+    KOR_KRON_ELITE,
+    MORTAL_STRIKE,
+    SHIELD_BLOCK,
+    SHIELD_SLAM,
+    SLAM,
+    WHIRLWIND,
+)
+from src.cards.hearthstone.hunter import (
+    ANIMAL_COMPANION,
+    ARCANE_SHOT,
+    EAGLEHORN_BOW,
+    EXPLOSIVE_TRAP,
+    FREEZING_TRAP,
+    HOUNDMASTER,
+    KILL_COMMAND,
+    MULTI_SHOT,
+    SAVANNAH_HIGHMANE,
+    SCAVENGING_HYENA,
+    STARVING_BUZZARD,
+    TIMBER_WOLF,
+    TRACKING,
+    UNLEASH_THE_HOUNDS,
+)
+from src.cards.hearthstone.paladin import (
+    ALDOR_PEACEKEEPER,
+    AVENGING_WRATH,
+    BLESSING_OF_KINGS,
+    BLESSING_OF_MIGHT,
+    DIVINE_FAVOR,
+    EQUALITY,
+    GUARDIAN_OF_KINGS,
+    LAY_ON_HANDS,
+    NOBLE_SACRIFICE,
+    SWORD_OF_JUSTICE,
+    TIRION_FORDRING,
+)
+from src.cards.hearthstone.priest import (
+    AUCHENAI_SOULPRIEST,
+    CABAL_SHADOW_PRIEST,
+    CIRCLE_OF_HEALING,
+    DIVINE_SPIRIT,
+    HOLY_FIRE,
+    HOLY_NOVA,
+    HOLY_SMITE,
+    MASS_DISPEL,
+    NORTHSHIRE_CLERIC,
+    POWER_WORD_SHIELD,
+    SHADOW_WORD_DEATH,
+    SHADOW_WORD_PAIN,
+    SILENCE_SPELL,
+    TEMPLE_ENFORCER,
+    THOUGHTSTEAL,
+)
+from src.cards.hearthstone.rogue import (
+    ASSASSINATE,
+    COLD_BLOOD,
+    DEADLY_POISON,
+    DEFIAS_RINGLEADER,
+    EVISCERATE,
+    FAN_OF_KNIVES,
+    PREPARATION,
+    SAP,
+    SI7_AGENT,
+)
+from src.cards.hearthstone.shaman import (
+    AL_AKIR_THE_WINDLORD,
+    ANCESTRAL_HEALING,
+    BLOODLUST,
+    EARTH_ELEMENTAL,
+    EARTH_SHOCK,
+    FERAL_SPIRIT,
+    FIRE_ELEMENTAL,
+    FLAMETONGUE_TOTEM,
+    FORKED_LIGHTNING,
+    HEX,
+    LAVA_BURST,
+    LIGHTNING_BOLT,
+    LIGHTNING_STORM,
+    MANA_TIDE_TOTEM,
+    STORMFORGED_AXE,
+)
+from src.cards.hearthstone.warlock import (
+    DOOMGUARD,
+    FLAME_IMP,
+    MORTAL_COIL,
+    POWER_OVERWHELMING,
+    SOULFIRE,
+    SUCCUBUS,
+    VOIDWALKER,
+)
+from src.cards.hearthstone.druid import (
+    ANCIENT_OF_LORE,
+    ANCIENT_OF_WAR,
+    CENARIUS,
+    CLAW,
+    DRUID_OF_THE_CLAW,
+    FORCE_OF_NATURE,
+    INNERVATE,
+    IRONBARK_PROTECTOR,
+    KEEPER_OF_THE_GROVE,
+    MARK_OF_NATURE,
+    NOURISH,
+    SAVAGE_ROAR,
+    STARFIRE,
+    SWIPE,
+    WILD_GROWTH,
+    WRATH,
+)
 
 
 # =============================================================================

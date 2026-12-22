@@ -17,10 +17,10 @@ import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
 import { breakPreview, picksOn } from "../cage.tsx";
-import type { BeastEvent, BeastObs, CageTurn, Shape } from "../shape.tsx";
+import type { BeastEvent, BeastObs, CageTurn, PlayPreview, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import { cardNumbers, chipNumber, pickOf } from "../table.tsx";
-import { turnOf } from "../turn.tsx";
+import { stacksOn, turnOf } from "../turn.tsx";
 
 type Card = readonly [KindKey, 0 | 1];
 
@@ -55,9 +55,12 @@ function cast(s: GameState, k: KindKey, target: number | null) {
 const popsOn = (laid: ReturnType<typeof cast>["laid"], uid: number) =>
   laid.flatMap((c) => c.beats.filter((b): b is Extract<Beat, { readonly beat: "hit" }> => b.beat === "hit" && b.who === thingFigure(uid)).map((b) => ({ n: b.amount, at: c.at })));
 
+/** Each thing's numbers after a play; its next move's sign is engine.test.tsx's to hold. */
+const numbersOf = (things: PlayPreview["things"]) => Object.fromEntries(Object.entries(things).map(([k, { move: _move, ...x }]) => [k, x]));
+
 describe("three hits are seen as three", () => {
   it("each lands in its own beat with its Jittery in it, then the card's Loud, inside a second and a half", () => {
-    const s = room("boss", [["over_shoulder", 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st, c) => void ((c.fam ??= {}).marks = { ...((c.fam.marks ?? { jittery: {}, unbonus: {} }) as object), jittery: { [String(foes(st)[0]!.uid)]: 2 } } as never));
+    const s = room("boss", [["over_shoulder", 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st, c) => void ((c.fam ??= {}).marks = { ...((c.fam.marks ?? { jittery: {} }) as object), jittery: { [String(foes(st)[0]!.uid)]: 2 } } as never));
     const him = foes(s)[0]!.uid as number;
     const { laid } = cast(s, "over_shoulder", him);
     const pops = popsOn(laid, him);
@@ -69,7 +72,7 @@ describe("three hits are seen as three", () => {
   });
 
   it("a card that hits once lands one number, whatever the hit sets off", () => {
-    const s = room("boss", [["got_you", 0], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st, c) => void ((c.fam ??= {}).marks = { jittery: { [String(foes(st)[0]!.uid)]: 2 }, unbonus: {} } as never));
+    const s = room("boss", [["got_you", 0], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st, c) => void ((c.fam ??= {}).marks = { jittery: { [String(foes(st)[0]!.uid)]: 2 } } as never));
     const him = foes(s)[0]!.uid as number;
     expect(popsOn(cast(s, "got_you", him).laid, him).map((p) => p.n)).toEqual([4 + 2, 1]);
   });
@@ -101,7 +104,7 @@ describe("what the page shows before a play is what the play does", () => {
       const { after, key } = cast(s, k, target);
       const pv = turn(s).previews[key]!;
       const now = turn(after).cage;
-      expect(pv.things).toEqual(Object.fromEntries(now.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage }])));
+      expect(numbersOf(pv.things)).toEqual(Object.fromEntries(now.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t) }])));
       expect([pv.push, pv.bars, pv.hype, pv.block]).toEqual([now.push, now.bars, cageState(after).hype, after.screen.screen === "encounter" ? after.screen.enc.player.block : null]);
     }
   });
@@ -113,7 +116,7 @@ describe("what the page shows before a play is what the play does", () => {
       const { after, key } = cast(s, k, k === "prize" ? rack.uid : null);
       const pv = turn(s).previews[key]!;
       const loud = (KINDS[k] as Kind).upgraded.loud;
-      expect(pv.things[String(rack.uid)]).toEqual({ fright: rack.fright + loud, panic: 0, push: rack.push, inCage: false, atLeast: true });
+      expect(pv.things[String(rack.uid)]).toEqual({ fright: rack.fright + loud, panic: 0, push: rack.push, inCage: false, marks: {}, atLeast: true });
       expect(breakPreview(rack, pv.things[String(rack.uid)]!)!.title).toBe(`${rack.fright + loud} Fright or more`);
       expect(turn(after).cage.things.find((x) => x.uid === rack.uid)!.fright).toBeGreaterThan(rack.fright + loud);
       // A move that hits for another number makes the same preview.
@@ -126,7 +129,7 @@ describe("what the page shows before a play is what the play does", () => {
   });
 
   it("Last One In made better marks the two it takes, and plain the one", () => {
-    const s = room("boss", [["last_one", 1], ["last_one", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => foes(st).forEach((e) => void (e.hp = Math.floor(e.maxHp / 2))));
+    const s = room("room_173", [["last_one", 1], ["last_one", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => foes(st).forEach((e) => void (e.hp = Math.floor(e.maxHp / 2))));
     const t = turn(s);
     const o = observe(game, s);
     const marked = (tier: number): readonly number[] => picksOn(t.cage, pickOf(o, { card: kindId("last_one"), tier } as never));

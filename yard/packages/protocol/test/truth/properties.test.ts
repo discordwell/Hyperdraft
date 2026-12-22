@@ -14,7 +14,7 @@
 // shown number with Exposed's half added (one rounding).
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, IntentView, LegalAction, Op, StatusId, Statuses } from "@yard/core";
+import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, IntentView, LegalAction, Observation, Op, StatusId, Statuses } from "@yard/core";
 import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, opsIn, passivesText, placeScried, playCard, scryMenu, step } from "@yard/core";
 import type { Rand } from "./helpers.ts";
 import { encounterOf, noir, rand, randomAction, randomSetup, screen } from "./helpers.ts";
@@ -23,11 +23,11 @@ import { instrument } from "./instrument.ts";
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 150);
 /**
- * A few milliseconds an encounter, with room to spare, so a raised count is not cut off by the default 5 seconds. The
- * 150 take about 3.5 s alone on the doubled pool (2026-12-20; about 2 s before it), so the floor is 20 seconds: at 5
- * a loaded machine cut the test off.
+ * The project's own limit (vitest.config.ts, `game`: 60 seconds) at the least, and more for a raised count. It was 5
+ * seconds at the least, which the 150 encounters fill on a slower machine: 5.2 to 6.0 seconds alone on an eight-thread
+ * rented one (2026-12-19), so the test failed two runs in three there with nothing wrong, and held a stage's end.
  */
-const TIMEOUT = Math.max(20_000, ENCOUNTERS * 40);
+const TIMEOUT = Math.max(60_000, ENCOUNTERS * 400);
 const inst = instrument(noir);
 const game = inst.game;
 
@@ -102,8 +102,11 @@ function promises(sentence: string): Expect[] | "none" | null {
     if (parts.some((p) => p === null || STATUS[p[2]!] === undefined)) return null;
     return parts.map((p) => ({ kind: "status", status: STATUS[p![2]!]!, n: Number(p![1]), on }));
   }
+  // What a card does if you still hold it, and that it will not keep: read as Incoming, below. What it puts on a page you owe on.
+  if (/^Still in your hand when your turn ends: |^Gone when your turn ends\.$/.test(s)) return "none";
+  if (/^Owe \d+\.$/.test(s)) return "none";
   // Sentences with no number to keep, or whose number is a rule ("equal to", "for each"), a choice or a later turn.
-  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Change |^The next card|^Next turn|^Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each /.test(s)) return "none";
+  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Change |^The next card|^Next turn|^Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch\.$|^Every card in your hand is Paired\.$/.test(s)) return "none";
   return null;
 }
 
@@ -127,7 +130,8 @@ function promisesOf(card: HandCardView): { expects: Expect[]; unchecked: Set<str
     const p = promises(body.charAt(0).toUpperCase() + body.slice(1));
     // "Double your Grit." and "Double the target's Bleeding." (2026-12-06): a rule, so the card's status numbers are not
     // all shown and its statuses go unchecked.
-    if (/^Double /.test(body)) unchecked.add("status");
+    // Rumor Mill puts the same statuses on others too, so what lands is more than what it applies to the target.
+    if (/^Double |^Put the target's /.test(body)) unchecked.add("status");
     if (p === null) {
       unread.push(sentence);
       continue;
@@ -188,8 +192,10 @@ function playTagged(state: GameState, uid: CardUid, target: EnemyUid | null, r: 
   return { events, started, after: s };
 }
 
-function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: Rand): string[] {
+function checkPlay(seen: Observation, card: HandCardView, play: LegalAction, state: GameState, r: Rand): string[] {
   if (play.action.t !== "play") return [];
+  // Double Shift said that this card happens twice; the card says what it does once.
+  if (state.screen.screen === "encounter" && state.screen.enc.turnState.nextPlayTwice === true) return [];
   const target = play.action.target;
   const { expects, unchecked } = promisesOf(card);
   const { events, started, after } = playTagged(state, card.uid, target, r);
@@ -209,12 +215,17 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
     const total = want.reduce((n, x) => n + (x.kind === "hit" ? 0 : x.n), 0);
     switch (kind) {
       case "hit": {
-        const shows = (n: number, t: Tagged & { e: { amount: number } }, listed: boolean) => (listed ? t.e.amount === n : lands(n, t.e.amount, t.at?.you ?? noStatuses(), t.at?.target ?? noStatuses()));
         const hits = of("hit").filter((t) => t.e.target.unit === "enemy");
         const aimed = want.flatMap((x) => (x.kind === "hit" && !x.all ? x.ns.map((n) => ({ n, listed: x.listed })) : []));
-        const onTarget = hits.filter((t) => t.e.target.unit === "enemy" && t.e.target.uid === target);
+        // A hit on a man with somebody in front of him lands on that one, as his plate says (EnemyView `coveredBy`), until the card itself Shakes him.
+        const front = seen.screen.view === "encounter" ? seen.screen.enemies.find((e) => e.uid === target)?.coveredBy : undefined;
+        // Its number then meets that one's statuses.
+        const met = (t: Tagged & { e: Extract<GameEvent, { e: "hit" }> }): Statuses | null | undefined =>
+          front != null && t.e.target.unit === "enemy" && t.e.target.uid === front && seen.screen.view === "encounter" ? seen.screen.enemies.find((e) => e.uid === front)?.statuses : t.at?.target;
+        const shows = (n: number, t: Tagged & { e: Extract<GameEvent, { e: "hit" }> }, listed: boolean) => (listed ? t.e.amount === n : lands(n, t.e.amount, t.at?.you ?? noStatuses(), met(t) ?? noStatuses()));
+        const onTarget = hits.filter((t) => t.e.target.unit === "enemy" && (t.e.target.uid === target || t.e.target.uid === front));
         // The target may fall to anything on the way, a trigger included (Con Artist on Sucker Punch's own Exposed).
-        const fell = events.some((t) => t.e.e === "defeated" && t.e.enemy === target);
+        const fell = events.some((t) => t.e.e === "defeated" && (t.e.enemy === target || t.e.enemy === front));
         if (onTarget.length !== aimed.length && !(fell && onTarget.length < aimed.length)) say(`${onTarget.length} hits on the target, shown ${aimed.length}`);
         onTarget.forEach((t, i) => {
           const a = aimed[i];
@@ -265,7 +276,7 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
         // Rule 28: a wild no open step takes is held for a later one, and symbols held before are placed as a beat the
         // Fill opens; the held count's change keeps the Fill's own wilds apart from them.
         const placed =
-          of("placed").filter((t) => !t.e.optional).reduce((n, t) => n + t.e.n, 0) + of("symbolsLost").reduce((n, t) => n + t.e.n, 0) + of("held").reduce((n, t) => n + t.e.added, 0);
+          of("placed").filter((t) => t.op !== null && !t.e.optional).reduce((n, t) => n + t.e.n, 0) + of("symbolsLost").reduce((n, t) => n + t.e.n, 0) + of("held").reduce((n, t) => n + t.e.added, 0);
         if (placed !== total) say(`placed ${placed}, shown Fill ${total}`);
         break;
       }
@@ -353,7 +364,9 @@ function intentLanded(who: string, intent: IntentView | null, by: readonly Tagge
   }
   // Block to itself, and Block to another: the enemy on its left, or the one it names (the Divers' Mayor Hale, 4d item 5).
   const blocks = (to: "self" | "other") => sum(of("gainBlock").flatMap((t) => (t.e.e === "block" && t.e.unit.unit === "enemy" && t.e.delta > 0 && (t.e.unit.uid === self) === (to === "self") ? [t.e.delta] : [])));
-  for (const to of ["self", "other"] as const) say(`Block to ${to}`, sum(parts.flatMap((p) => (p.part === "block" && (p.to === "self") === (to === "self") ? [p.amount] : []))), blocks(to));
+  // Block to all of them is what each gets, the one acting among them (Arne Skog's Stacks the Ice).
+  const others = new Set(of("gainBlock").flatMap((t) => (t.e.e === "block" && t.e.unit.unit === "enemy" && t.e.unit.uid !== self ? [t.e.unit.uid] : []))).size;
+  for (const to of ["self", "other"] as const) say(`Block to ${to}`, sum(parts.flatMap((p) => (p.part !== "block" ? [] : p.to === "all" ? [p.amount * (to === "self" ? 1 : others)] : (p.to === "self") === (to === "self") ? [p.amount] : []))), blocks(to));
   for (const on of ["you", "self"] as const) for (const status of ["grit", "exposed", "shaken", "bleeding"] as const) {
     // "Every enemy" includes the one acting (Act 2's Picket Captain's Rally, the first such intent the content's cases hold).
     const shown = sum(parts.flatMap((p) => (p.part === "status" && (p.on === on || (on === "self" && self !== null && p.on === "enemies")) && p.status === status ? [p.stacks] : [])));
@@ -384,7 +397,11 @@ function checkEnemyTurn(state: GameState): { checked: boolean; bad: string[] } {
   const where = `${v.case.id} turn ${v.turn}`;
   const isHit = (t: Tagged): t is Tagged & { e: Extract<GameEvent, { e: "hit" }> } => t.e.e === "hit" && t.e.target.unit === "player";
   const acting = events.filter((t) => t.by !== null && (t.by.src === "enemy" || t.by.src === "scene"));
-  const hits = acting.filter(isHit);
+  // What goes off in your hand as the turn ends comes before anybody acts (core engine/held.ts).
+  const fromHand = events.filter((t) => t.by?.src === "card").filter(isHit);
+  const shownInHand = (v.incoming.fromHand ?? []).map((x) => [x.card as number, x.total]);
+  if (JSON.stringify(shownInHand) !== JSON.stringify(fromHand.map((t) => [t.by?.src === "card" ? (t.by.card as number) : 0, t.e.amount]))) bad.push(`${where}: from your hand ${JSON.stringify(shownInHand)}, landed ${fromHand.map((t) => t.e.amount).join("+")}`);
+  const hits = [...fromHand, ...acting.filter(isHit)];
   const total = hits.reduce((n, t) => n + t.e.amount, 0);
   const past = hits.reduce((n, t) => n + t.e.amount - t.e.absorbed, 0);
   if (!(v.intentsHidden && v.enemies.length > 0)) {
@@ -405,11 +422,14 @@ function checkEnemyTurn(state: GameState): { checked: boolean; bad: string[] } {
     }
     bad.push(...intentLanded(`${where}: ${e.name} ${e.uid}`, e.intent, by, e.uid));
   }
-  bad.push(...intentLanded(`${where}: the Scene`, v.scene.intent, acting.filter((t) => t.by?.src === "scene"), null));
+  // Under Smoked Glasses the Scene's move is what is known: a foe whose hidden move got it felled (a Habit hits back)
+  // changes the board the Scene then acts on.
+  const felledUnseen = v.intentsHidden && acting.some((t) => t.by?.src === "enemy") && events.some((t) => t.e.e === "defeated");
+  if (!felledUnseen) bad.push(...intentLanded(`${where}: the Scene`, v.scene.intent, acting.filter((t) => t.by?.src === "scene"), null));
   // Rule 154 by source: each actor's hits, and what of them got past your Block.
   if (!(v.intentsHidden && v.enemies.length > 0)) {
     const landed = new Map<number | null, { total: number; afterBlock: number }>();
-    for (const t of hits) {
+    for (const t of acting.filter(isHit)) {
       const who = t.by?.src === "enemy" ? (t.by.enemy as number) : null;
       const x = landed.get(who) ?? { total: 0, afterBlock: 0 };
       landed.set(who, { total: x.total + t.e.amount, afterBlock: x.afterBlock + t.e.amount - t.e.absorbed });
@@ -435,7 +455,7 @@ describe("the screen tells the truth over random encounters", () => {
         const uid = l.action.card;
         const card = hand.find((h) => h.uid === uid)!;
         for (const u of promisesOf(card).unread) unread.set(u.replace(/\d+/g, "N"), (unread.get(u.replace(/\d+/g, "N")) ?? 0) + 1);
-        bad.push(...checkPlay(card, l, state, r).map((b) => `seed ${seed} turn ${v.screen.view === "encounter" ? v.screen.turn : 0}: ${b}`));
+        bad.push(...checkPlay(v, card, l, state, r).map((b) => `seed ${seed} turn ${v.screen.view === "encounter" ? v.screen.turn : 0}: ${b}`));
         plays++;
       }
     }

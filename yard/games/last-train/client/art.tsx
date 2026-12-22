@@ -51,6 +51,8 @@ const FLAT_CAR = Object.values(import.meta.glob<string>("../../../../art-runs/ya
 
 /** The finals this client serves, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
+/** A final's address by its name. */
+export const finalUrl = (name: string): string | null => FINALS[name] ?? null;
 
 /** The art run's id of Daisy's figure: her finals are `char.player.<pose>`. */
 export const HERO_ART = "player";
@@ -358,6 +360,7 @@ export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
+  painted: (key) => SIZES[`char.${paintedId(key)}.idle`] ?? null,
   standIn: (key) => {
     const char = /^char\/([a-z0-9_]+)\/[a-z0-9_]+$/.exec(key);
     const id = char !== null ? char[1]! : figureId(key);

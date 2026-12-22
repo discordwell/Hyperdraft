@@ -1,9 +1,18 @@
+import { useCallback } from "react";
 import { Group } from "three";
 import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
-import { PORTER, figureOf, makeCast, makeFallen } from "./cast.ts";
+import type { Act } from "../../../../packages/shell/src/stage/director.ts";
+import { figureOf, makeCast, makeFallen } from "./cast.ts";
+import { PORTER } from "./names.ts";
+import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
+import { ROOM, type Room } from "./hero.ts";
+import { quiet } from "../../../../packages/shell/src/art/coming.ts";
 import { makeWorld } from "./world.ts";
+
+// One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
+export { shots } from "./stills.ts";
 
 // Only the fallen are laid out on the floor instead of built as standing figures.
 export const cast = (key: string) => {
@@ -32,15 +41,46 @@ const IN_A_FIGHT = { size: 0.93, right: 0.125 };
  */
 export function inFight(key: string) {
   if (key !== "hero") return cast(key);
-  const { root: him, animate } = makeCast(key, true);
+  const { root: him, animate, plays } = makeCast(key, true);
   him.scale.setScalar(IN_A_FIGHT.size);
   him.position.set(IN_A_FIGHT.right, (IN_A_FIGHT.size - 1) / 2, 0);
   const root = new Group();
   root.add(him);
-  return { root, animate };
+  const { size, right } = IN_A_FIGHT;
+  const mine = (across: number): number => (across - right) / size;
+  return {
+    root,
+    ...(plays === undefined ? {} : { plays }),
+    // His acts are worked out in his own heights from where he stands, so what the stage says is put into those, and back.
+    animate: (time: number, attack: number, hit: number, act: Act | null = null, stands: Room = room): readonly [number, number] => {
+      const to = act?.to ?? null;
+      const his = act === null || to === null ? act : { ...act, to: { across: mine(to.across), up: (to.up - (size - 1) / 2) / size, tall: to.tall / size } };
+      const [across, up] = animate(time, attack, hit, his, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end), wide: stands.wide / size }) ?? [0, 0];
+      return [across * size, up * size];
+    },
+  };
 }
 
 export const Broadcast = makeTitle(show);
-export const Theatre = makeStage({ ...show, makeCast: inFight });
+const Stage = makeStage({ ...show, makeCast: inFight });
+
+/** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect. */
+export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w"> };
+/** Where the cage stands in the fight on the page, for the acts he plays at it (hero.ts): one stage is drawn at a time. */
+let room: Room = ROOM;
+/** The room round him in his heights, as the stage draws them (`rig.height * .92`, packages/shell/src/cinema/stage.tsx). */
+export function roomOf(scene: CagedScene): Room {
+  const hero = scene.figures.find((f) => f.id === "hero");
+  if (hero === undefined || scene.cage === undefined) return ROOM;
+  const far = (x: number): number => (x - hero.feet.x) / (hero.height * 0.92);
+  return { cage: [far(scene.cage.x), far(scene.cage.x + scene.cage.w)], end: far(scene.rect.w) - 0.5, wide: scene.rect.w / (hero.height * 0.92) };
+}
+export function Theatre(props: StageProps) {
+  room = roomOf(props.scene);
+  // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
+  const { onApi } = props;
+  const told = useCallback((api: StageApi | null) => onApi(api === null ? null : { ...api, ready: async () => { await api.ready(); await quiet(); } }), [onApi]);
+  return <Stage {...props} onApi={told} />;
+}
 /** Each figure as a small picture: the Site's book's pages, a past video's catch, the boss's page on the plan. */
 export const stills = makeStills(show);

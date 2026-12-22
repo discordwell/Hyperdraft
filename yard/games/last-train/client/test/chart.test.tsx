@@ -21,11 +21,13 @@ import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { offerPrice } from "../../mechanics/train/runstate.ts";
-import { BAR_LAYER, FITTING_LINE, RunPage, chartWords, goldOfStop, layerOf, mapGlyphs, paysLine, pickedWords, runParts, troubleOfMark } from "../chart.tsx";
+import { BAR_LAYER, FITTING_LINE, RunPage, UNKNOWN_SAYS, chartWords, goldOfStop, layerOf, mapGlyphs, paysLine, pickedWords, runParts, troubleOfMark } from "../chart.tsx";
 import { FIG, GLYPHS } from "../shape.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
-import { BLOCK_WORDS, KEYWORDS, KINDS } from "../words.tsx";
+import { terms } from "../../wiki/terms.ts";
+import { thingPage } from "../wiki.tsx";
+import { BLOCK_WORDS, KINDS } from "../words.tsx";
 
 // ---- fixtures: board states of the pack, and a store that holds a page's legal actions -------------------------------
 
@@ -44,7 +46,7 @@ function modelOf(s: GameState, more: Partial<Model> = {}): Model {
 function storeFor(m: Model): Store<GameShape> {
   const real = new Store({ randomSeed: () => 1, strict: true, game: tiny, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   const snap = { ...real.getSnapshot(), legal: m.legal, model: m };
-  const client = { ...tiny, words: { ...tiny.words, keywords: KEYWORDS, kinds: KINDS, block: BLOCK_WORDS }, glyphs: GLYPH_SET, art: { picture: () => null, figure: () => null, standIn: () => () => '<svg xmlns="http://www.w3.org/2000/svg"/>' } };
+  const client = { ...tiny, words: { ...tiny.words, keywords: {}, terms, kinds: KINDS, block: BLOCK_WORDS }, glyphs: GLYPH_SET, art: { picture: () => null, figure: () => null, standIn: () => () => '<svg xmlns="http://www.w3.org/2000/svg"/>' }, wiki: { thingPage } };
   return new Proxy(real as unknown as Store<GameShape>, {
     get(t, p) {
       if (p === "game") return client;
@@ -179,10 +181,32 @@ describe("the act's chart", () => {
     expect(paysLine({ gold: 15, relic: false, card: true }, [], { lo: 10, hi: 20 })).toBe("pays 10 to 20 and a card");
     for (const s of [ways, water, act2]) {
       const html = draw(modelOf(s));
-      const tips = [...html.matchAll(/data-tip="([^"]*)"(?: data-tip-line="([^"]*)")?/g)].map((x) => `${x[1]} ${x[2] ?? ""}`);
+      // The key under the map says each kind of stop in the wiki's own words, where scrip is a word with its own page.
+      const page = html.replace(/<div[^>]*data-region="map-key"[\s\S]*?<\/div>/, "");
+      expect(page).not.toBe(html);
+      const tips = [...page.matchAll(/data-tip="([^"]*)"(?: data-tip-line="([^"]*)")?/g)].map((x) => `${x[1]} ${x[2] ?? ""}`);
       expect(tips.filter((t) => /\bscrip\b/i.test(t))).toEqual([]);
       if (layerOf(modelOf(s)).map!.stops.some((x) => x.been === undefined && x.pays?.relic === true)) expect(unescape(html)).toContain(`data-tip-line="${FITTING_LINE}"`);
     }
+  });
+
+  // Regressions (2026-12-22, the wiki's check at a desk): the key under the map said nothing to a player who pointed at a
+  // kind of stop, and an Unknown said only that a press marks it, with no page behind either.
+  it("says what each kind of stop is in the key under the map, and that an Unknown shows itself when reached, each with its page", () => {
+    const tips = (html: string) => [...html.matchAll(/<[a-z][^>]* data-tip="[^>]*>/g)].map(([tag]) => {
+      const at = (n: string) => unescape(new RegExp(` ${n}="([^"]*)"`).exec(tag)?.[1] ?? "");
+      return { title: at("data-tip"), line: at("data-tip-line"), page: at("data-thing"), stop: at("data-stop-kind") };
+    });
+    for (const s of [ways, act2]) {
+      const html = draw(modelOf(s));
+      const map = chartWords(layerOf(modelOf(s)).map!, s.run.act);
+      const key = tips(/<div[^>]*data-region="map-key"[\s\S]*?<\/div>/.exec(html)![0]);
+      expect(key.map((x) => x.title).sort()).toEqual([...new Set(map.stops.map((x) => map.kinds[x.kind]!))].sort());
+      for (const x of key) expect([x.title, terms.terms.find((t) => `t:${t.id}` === x.page)?.short]).toEqual([x.title, x.line]);
+    }
+    const unknown = tips(draw(modelOf(act2))).filter((x) => x.stop === UNKNOWN_STOP);
+    expect(unknown.length).toBeGreaterThan(0);
+    for (const x of unknown) expect([x.title, thingPage(x.title)]).toEqual([`Unknown: ${UNKNOWN_SAYS}`, "t:map"]);
   });
 
   // LN540: a fight's gold is drawn from its tier's range, so the map says the range a fight there pays, as core's own
@@ -225,6 +249,8 @@ describe("the act's chart", () => {
       expect(html).toContain(`data-says="costs" data-says-of="deck" data-says-n="1" data-says-on="${encodeURIComponent(x.key)}"`);
     }
     expect(runParts(m).offer.length).toBeGreaterThan(0);
+    // Regression (the wiki's check, 2026-12-22): the price under a card, pointed at, said nothing.
+    for (const x of runParts(m).offer) expect(html).toContain(`data-tip="Pays ${x.price}" data-tip-line="${x.tip.line.replace(/'/g, "&#x27;")}"`);
     // Rolling on is a stop of the next row on the map, beside the cards.
     expect(travels(o).length).toBeGreaterThan(0);
   });

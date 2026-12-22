@@ -19,22 +19,21 @@ export const LINE_TUNING: LineTuning = {
     // 2026-12-19, LN618: a spin spot's step is a third, two thirds past the 720; the codex arm's a sixth, then a third.
     codex: { plain: { step: 0.125, at720: 2, past: 0.25 }, spot: { step: 1 / 6, at720: 7 / 3, past: 1 / 3 } },
   },
-  // Fork spin-on, built arm `tricks` (2.3; LN297, LN512): a plain card's points add after the multiplier.
-  spinOn: "tricks",
+  // 2026-12-20, LN665 and LN666 (LN669): the owner's additions, built as given in both arms. Each trick on the bar adds
+  // 0.25 to the multiplier, and a bar of two kinds 0.5 more, of three 1, of all four 2, on top of spin's own figure.
+  adds: { perTrick: 0.25, kinds: [0, 0, 0.5, 1, 2] },
   // 2026-12-19, LN619: the closing-in hit 2, then 4, 8, 16, built as given; counted from her last landing (LN180).
   closing: { first: 2, times: 2 },
   // 2.4: a wipe-out costs 4 more health and one energy next turn.
   wipeOut: { hp: 4, energy: 1 },
-  // Fork god-tricks, built arm `lead` (2.5).
-  godTricks: "lead",
-  // 2.3 (LN510): a fifth for each other kind, at four or more of one kind with no other above two; fork signature's arm
-  // `three` (built) lets up to three kinds count, `two` caps it at two (draft-2's), `off` turns it off.
-  signature: { arm: "three", step: 0.2, at: 4, bound: 2 },
   // 2026-12-19, LN618: the spots' bonuses as given (2.9).
   spot: { grindBlock: 3, flipSaves: 1, handsOff: 1, ultimateExtra: 1 },
   // Synthesis 3, the codex arm: each symbol of the longest kind adds 4 times its length, 6 more beside a second kind, 28
   // more for each turn ridden; riding with two of a kind gives 5 Block once a line.
   codex: { lengthPer: 4, secondKind: 6, perRide: 28, twoOfKindBlock: 5 },
+  // The golden hand: five tricks in a line, a finger each. About twice in a usual run, more often in one drafted for
+  // tricks (players/hand.ts measures it).
+  hand: { tricks: 5, coin: 20 },
   // 2.10 (LN614, LN620): Velvet stops at 1.
   velvetFloor: 1,
   // 6.3's fourteen parts, the line's numbers.
@@ -53,11 +52,23 @@ export const LINE_TUNING: LineTuning = {
     marbleBearings: 7,
     patchworkDeck: 10,
     trenchWheels: 3,
+    // The codex arm's Dark God's Wheels (attempts/codex/rules.json `parts`): 2 more energy on each fight's first turn.
+    codexWheels: 2,
+    flatCost: 1,
+    strongbox: 1,
+    strongboxPer: 5,
+    bailCoin: 75,
+    bailHealth: 1,
   },
 };
 
-/** The line's tuning in this game: the content's `tuning.mech.line` over the defaults. */
+const whole = new WeakMap<object, LineTuning>();
+
+/** The line's tuning in this game: the content's `tuning.mech.line` over the defaults, laid once for each content. */
 export function lineTuning(game: Game): LineTuning {
   const own = (game.content.tuning as Partial<SkateGameTuning>).mech?.line as Partial<LineTuning> | undefined;
-  return own === undefined ? LINE_TUNING : { ...LINE_TUNING, ...own };
+  if (own === undefined) return LINE_TUNING;
+  let t = whole.get(own);
+  if (t === undefined) whole.set(own, (t = { ...LINE_TUNING, ...own }));
+  return t;
 }

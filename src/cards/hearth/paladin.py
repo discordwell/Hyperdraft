@@ -1,0 +1,105 @@
+"""Paladin: the castle. Candles in the hearth turn a crowd of retainers into an army."""
+from src.cards.hearth.kit import *
+
+P = "Paladin"
+R = "retainer"
+
+hero(P, "Lady Shirogane", "kamigawa/the_wandering_emperor", "Call many small soldiers. Light candles that make them strong.")
+token(P, R, "Retainer", 1, 1, 1, "", "kamigawa/kondas_hatamoto")
+power(P, "Call a Retainer", 2, "Summon a 1/1 Retainer.", "kamigawa/devoted_retainer",
+      lambda g, me, src, t: g.summon(me, R),
+      playable=lambda g, me: None if len(g.sides[me].board) < 6 else "Your side is full")
+
+
+def retainers(g, me):
+    return [m for m in g.sides[me].board if m.key == R]
+
+
+minion(P, "banner_bearer", "Banner Bearer", 2, 2, 2,
+       "Your Retainers have +1 Attack. Glow: Your Retainers have +1 Attack.", "kamigawa/kondas_banner_bearer",
+       aura=lambda g, me, self, m: 1 if m.key == R else 0, glow_aura=lambda g, me, stone, m: 1 if m.key == R else 0,
+       worth=1)
+
+spell(P, "muster", "Muster", 3, "Summon three Retainers. Ember: Summon a Retainer.", "kamigawa/imperial_recovery_unit",
+      lambda g, me, src, t: g.summon(me, R, 3), ember=lambda g, me, card, t: g.summon(me, R))
+
+minion(P, "drill_captain", "Drill Captain", 4, 4, 4, "When played: Give your Retainers +1/+1.", "kamigawa/asari_captain",
+       play=lambda g, me, m, t: [g.buff(x, 1, 1) for x in retainers(g, me)])
+
+minion(P, "candle_priestess", "Candle Priestess", 3, 2, 4,
+       "At the end of your turn, restore 2 Health to your hero. Glow: The same.", "kamigawa/greater_kami_wakening",
+       on={"end": lambda g, me, m, seat, info: seat == me and g.heal(own_hero(g, me), 2, me)},
+       glow={"end": lambda g, me, stone, seat, info: seat == me and g.heal(own_hero(g, me), 2, me)}, worth=1)
+
+
+def _shielded(g, me, m, t):
+    _, x = g.minion(t)
+    if x is not None:
+        g.buff(x, 0, 0, 8)  # Shield
+
+
+minion(P, "fox_guard", "Fox Guard", 2, 2, 2, "Taunt. When played: Give another of your minions Shield.",
+       "kamigawa/inari_ascendant_foxguard", "Taunt", target="own:minion", play=_shielded)
+
+
+def _oath(a, h):
+    def do(g, me, src, t):
+        _, m = g.minion(t)
+        if m is not None:
+            g.buff(m, a, h)
+    return do
+
+
+spell(P, "oath", "Golden Oath", 4, "Give a minion +4/+4. Ember: Give one of your minions +1/+1.",
+      "kamigawa/otherworldly_journey", _oath(4, 4), "any:minion", ember=_oath(1, 1), ember_target="own:minion", aim="own")
+
+
+def _dawn(g, me, src, t):
+    for i in foes(g, me):
+        g.hit(i, 2, src.id, me, spell=True)
+
+
+spell(P, "dawn", "Break of Day", 4, "Deal {2} damage to all enemies.", "kamigawa/plains_sanctified_ground", _dawn)
+
+
+def _humble(g, me, src, t):
+    _, m = g.minion(t)
+    if m is not None:
+        m.atk = m.hp = m.top = 1
+        m.temp = 0
+        g.note("buff", id=m.id, atk=0, hp=0)
+
+
+spell(P, "lay_down_arms", "Lay Down Arms", 2, "Change a minion's Attack and Health to 1.",
+      "kamigawa/swords_to_plowshares", _humble, "any:minion")
+
+
+def _loyal(g, me, m, seat, info):
+    if seat == me and info["minion"].key == R:
+        g.buff(m, 1, 1)
+
+
+minion(P, "loyal_hound", "Loyal Hound", 1, 1, 2, "After you summon a Retainer, gain +1/+1.", "kamigawa/isamaru_hound_of_konda",
+       on={"summoned": _loyal}, worth=2)
+
+
+minion(P, "sworn_brothers", "Sworn Brothers", 5, 3, 3, "Shield. When played: Summon a copy of this.",
+       "kamigawa/brothers_yamazaki", "Shield", play=lambda g, me, m, t: g.summon(me, "sworn_brothers"))
+
+
+def _marshal(g, me, m, seat, info):
+    if seat == me and info["minion"].key == R:
+        info["minion"].kw |= 2 | 8  # Rush, Shield
+
+
+def _rally(g, me, m, t):
+    for x in retainers(g, me):
+        x.kw |= 2 | 8
+
+
+minion(P, "field_marshal", "The Field Marshal", 6, 5, 5, "Your Retainers have Rush and arrive with Shield.",
+       "kamigawa/general_fumiko", play=_rally, on={"summoned": _marshal}, worth=2)
+
+minion(P, "castle_lord", "Lord of the Castle", 8, 6, 6, "When played: Fill your side with Retainers. They gain Shield.",
+       "kamigawa/konda_lord_of_eiganjo",
+       play=lambda g, me, m, t: (g.summon(me, R, 6), [setattr(x, "kw", x.kw | 8) for x in retainers(g, me)]))

@@ -7,11 +7,12 @@
 
 import type { ArrivalView, AugiePose, CaseId, Content, EncounterView, EnemyId, Facing, IntentView, Mark, View } from "@yard/core";
 import type { PresentedStage } from "../shared/app/stage.ts";
-import { catalogRow, drawnPose, isReal, manifestOpenings, occludersOf, plateKeyOf, rainsOn, wayOpening } from "../shared/assets/resolve.ts";
+import { drawnPose, isReal, manifestOpenings, occludersOf, plateOf, rainsOn, wayOpening } from "../shared/assets/resolve.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import { enemyShare, personShare } from "../shared/layout/figures.ts";
 import type { Point, Rect } from "../shared/layout/screens.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
+import { figureIn } from "../shared/assets/figure-in.ts";
 import { faceOf } from "../shared/assets/heads.ts";
 import { PAINTED_IN, WAITING_FIGURES } from "../assets/cast.ts";
 import type { StageLook } from "./look.ts";
@@ -27,6 +28,8 @@ export type StageActor = {
   /** The figure's idle height on screen (the layout's `enemyHeights`, its story size), before a crowded row's fit. */
   readonly height: number;
   readonly slotWidth: number;
+  /** He lies beaten and will get up (core engine/down.ts). */
+  readonly down?: true;
 };
 
 /**
@@ -68,6 +71,9 @@ export type StageWaiting = {
   readonly face: Point | null;
 };
 
+/** One lying beaten who will get up (core engine/down.ts), at the place in the row he keeps: his slot, his plate, and the turn he stands on. */
+export type Lying = { readonly uid: number; readonly up: number; readonly feet: Point; readonly height: number; readonly slot: Rect; readonly plate: Rect };
+
 export type StageScene = {
   readonly width: number;
   readonly height: number;
@@ -104,6 +110,8 @@ export type StageScene = {
 export type SceneInput = {
   readonly layout: EncounterLayout;
   readonly presented: NonNullable<View["encounter"]>;
+  /** Those lying beaten who will get up, each at his own place in the row (EncounterModel `lying`). */
+  readonly lying: readonly Lying[];
   readonly enc: EncounterView;
   readonly act: number;
   readonly content: Content;
@@ -144,16 +152,6 @@ export function standingOf(enc: EncounterView): Standing {
 
 /** Where a told wave with no way stands while its tell shows: at the picture's right edge, which it comes in by (core's `waveMark` null). */
 const EDGE: Mark = 0.95;
-
-/**
- * A bystander painted again for one case as the words build's pictures carry what its words no longer say (BUILD-WORDS
- * section 4, W13; the art's people.ts `cases`), where content stands the same person in the same place: Dot's room's
- * landlady in her doorway caught mid-word (first-run.new.md 3). Presentation only: the content and its hash are the same.
- */
-const CASE_FIGURES: Readonly<Record<string, Readonly<Record<string, string>>>> = { somebodys_been_in_her_room: { landlady: "landlady_word" } };
-
-/** The figure a bystander is drawn as in a case: the one content names, else the case's own painting of them, else theirs. */
-export const figureIn = (caseId: string, p: { readonly who: string; readonly figure?: string }): string => p.figure?.replace(/^person\./, "") ?? CASE_FIGURES[caseId]?.[p.who] ?? p.who;
 
 /**
  * The bystanders and the waiting figures as the stage stands them: a step upstage of the fight line, at their spots,
@@ -340,7 +338,7 @@ function clearOfFighters(layout: EncounterLayout, waiting: StageWaiting[], spots
 export function sceneOf(i: SceneInput): StageScene {
   const { layout, presented, enc, act, content } = i;
   const place = i.stage?.place ?? enc.stage.place;
-  const plateKey = catalogRow(place.plate) !== null ? place.plate : plateKeyOf(enc.case.id, act);
+  const plateKey = plateOf(place.plate, enc.case.id, act);
   const standers = standersOf(layout, i.stage === null ? standingOf(enc) : { ...i.stage, room: { at: enc.scene.at, arrivals: arrivalsOf(i.roomIntent) } }, content, enc.case.id);
   const look = lookOf({ layout, enc, act, plateKey, mirror: place.mirror, dark: place.dark === true, ways: place.ways, people: standers.people, augieHeight: layout.augie.height });
   return {
@@ -356,10 +354,10 @@ export function sceneOf(i: SceneInput): StageScene {
     bandTop: layout.bottom.y,
     floor: layout.floor,
     augie: { feet: layout.augie.feet, height: layout.augie.height, pose: drawnPose(i.pose, i.faces) },
-    enemies: presented.enemies.map((e, n) => {
+    enemies: [...presented.enemies.map((e, n) => ({ uid: e.uid, feet: layout.enemyFeet[n], height: layout.enemyHeights[n], slot: layout.enemySlots[n], down: false })), ...i.lying.map((d) => ({ uid: d.uid, feet: d.feet, height: d.height, slot: d.slot, down: true }))].map((e) => {
       const def = i.kindOf(e.uid);
       const role = def === null ? "minion" : (content.enemies[def as EnemyId]?.role ?? "minion");
-      return { uid: e.uid, id: i.drawnAs(e.uid) ?? def ?? "goon", role, feet: layout.enemyFeet[n] ?? { x: 0, y: 0 }, height: layout.enemyHeights[n] ?? layout.augie.height, slotWidth: layout.enemySlots[n]?.w ?? 100 };
+      return { uid: e.uid, id: i.drawnAs(e.uid) ?? def ?? "goon", role, feet: e.feet ?? { x: 0, y: 0 }, height: e.height ?? layout.augie.height, slotWidth: e.slot?.w ?? 100, ...(e.down ? { down: true as const } : {}) };
     }),
     people: wadeIn(standers.people, look, layout.picture),
     waiting: standers.waiting,

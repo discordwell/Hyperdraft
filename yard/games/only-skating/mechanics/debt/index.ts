@@ -7,7 +7,7 @@
 import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { DebtRun, DebtState } from "../types.ts";
 import { DEBT } from "../types.ts";
-import { debtAfterDraw, debtBeforeBlock, debtCardOp, debtCheck, debtComing, debtCostLess, debtDraw, debtEnemyOp, debtInit, debtKeepsBlock, debtTurnEnd, debtTurnStart } from "./fight.ts";
+import { debtAfterDraw, debtBeforeBlock, debtCardOp, debtCheck, debtComing, debtCostLess, debtDraw, debtEnemyOp, debtHears, debtInit, debtKeepsBlock, debtTurnEnd, debtTurnStart } from "./fight.ts";
 import { debtHub } from "./hub.ts";
 import { debtCounts, debtHitWords, debtNarrate, debtObserve, debtRules, debtTell } from "./observe.ts";
 import { debtCarried, debtRunClose, debtRunInit } from "./run.ts";
@@ -32,7 +32,7 @@ export const debt: Mechanic<DebtState, DebtRun> = {
   init: (es) => debtInit(es),
   run: { init: debtRunInit, close: debtRunClose, carried: debtCarried },
   hub: debtHub,
-  hooks: { turnStart: debtTurnStart, afterDraw: debtAfterDraw, turnEnd: debtTurnEnd },
+  hooks: { turnStart: debtTurnStart, afterDraw: debtAfterDraw, turnEnd: debtTurnEnd, cardHeard: debtHears },
   relicWorth: debtRelicWorth,
   cardWorth: debtCardWorth,
   enemyOp: debtEnemyOp,

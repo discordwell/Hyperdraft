@@ -21,8 +21,12 @@ import type {
 function copyJson(v: Json): Json {
   if (v === null || typeof v !== "object") return v;
   if (Array.isArray(v)) return v.map(copyJson);
-  const out: Record<string, Json> = {};
-  for (const [k, x] of Object.entries(v)) out[k] = copyJson(x as Json);
+  // The spread copies the record at once; only what is itself a record or a list is copied further.
+  const out: Record<string, Json> = { ...(v as Readonly<Record<string, Json>>) };
+  for (const k in out) {
+    const x = out[k]!;
+    if (typeof x === "object" && x !== null) out[k] = copyJson(x);
+  }
   return out;
 }
 
@@ -62,6 +66,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
   const pr = enc.progress;
   return {
     ...enc,
+    ...(enc.lots === undefined ? {} : { lots: Object.fromEntries(Object.entries(enc.lots).map(([unit, by]) => [unit, Object.fromEntries(Object.entries(by).map(([status, lots]) => [status, lots.map((l) => ({ ...l }))]))])) }),
     player: { ...enc.player, statuses: { ...enc.player.statuses } },
     piles: {
       ...p,
@@ -73,6 +78,8 @@ function cloneEncounter(enc: EncounterState): EncounterState {
       habits: [...p.habits],
     },
     enemies: enc.enemies.map(cloneEnemy),
+    ...(enc.down === undefined ? {} : { down: enc.down.map((d) => ({ ...d, enemy: cloneEnemy(d.enemy) })) }),
+    ...(enc.rack === undefined ? {} : { rack: [...enc.rack] }),
     arrived: [...enc.arrived],
     defeated: [...enc.defeated],
     scene: { ...enc.scene, cursor: { ...enc.scene.cursor }, intent: enc.scene.intent === null ? null : { ...enc.scene.intent } },
@@ -119,6 +126,7 @@ function cloneScreen(s: Screen): Screen {
     case "fence":
       return { ...s, stock: cloneFence(s.stock) };
     case "study":
+      return s.then === undefined ? { ...s } : { ...s, then: { ...s.then, queue: [...s.then.queue] } };
     case "board":
     case "over":
       return { ...s };

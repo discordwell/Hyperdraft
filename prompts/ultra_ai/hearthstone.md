@@ -28,7 +28,7 @@ plus the in-engine signals below:
   combo & burst, Shaman = elementals & overload, Warlock = card draw & demons,
   Druid = ramp & token swarm.
 
-Look at `players[$AI_PLAYER_ID].hero_id` to identify your class.
+Look at `mode_state.seats[$AI_PLAYER_ID].hero_class` to identify your class.
 
 ## Reading state
 
@@ -44,8 +44,8 @@ Key fields:
   `hero_power_cost` (usually 2), `weapon_attack`, `weapon_durability`.
 - `hand` — playable minions/spells/weapons. Each has `mana_cost`, `power` (attack),
   `toughness` (HP), `types`.
-- `battlefield` — minions in play. `controller`, `tapped`, `attacks_this_turn`,
-  `summoning_sickness`, `divine_shield`, `taunt` (in `keywords`), `frozen`.
+- `battlefield` — minions, both seats' weapons and your own secrets (`types`). `controller`, `tapped`, `attacks_this_turn`,
+  `summoning_sickness`, `divine_shield`, `taunt` (in `keywords`), `frozen`. The opponent's secrets are only a count, `mode_state.seats[<id>].secrets`.
 - `legal_actions` — engine-validated legal plays (preferred when available).
 
 ## Submitting actions
@@ -60,22 +60,16 @@ curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/action" \
 
 | `action_type`         | Required fields                                | Notes |
 |-----------------------|------------------------------------------------|-------|
-| `HS_PLAY_CARD`        | `card_id`, optional `targets:[[target_id]]`    | Play a minion/spell/weapon from hand. |
+| `HS_PLAY_CARD`        | `card_id`; `targets:[[target_id]]` when the card names a target; `choice` (0-based, in printed order) for a Choose One card; `slot` (0 to your minion count) for a minion's place | Play a minion/spell/weapon from hand. Sent with no target, a card that names one is refused "Choose a target"; a Choose One card sent with no `choice` is refused "Choose an option". A minion sent with no `slot` goes to the right end. |
 | `HS_ATTUNE_CARD`      | `card_id`                                      | Attune (variant-specific resource generation). |
 | `HS_ATTACK`           | `source_id` (your minion/hero), `targets:[[target_id]]` | Attack a minion or the opp's hero. Required to specify both attacker and target. |
-| `HS_HERO_POWER`       | optional `targets:[[target_id]]`               | Use your hero power (costs `hero_power_cost`, usually 2). |
+| `HS_HERO_POWER`       | `targets:[[target_id]]` when the Hero Power names a target | Use your hero power (costs `hero_power_cost`, usually 2). Sent with no target, one that names a target is refused "Choose a target". |
 | `HS_END_TURN`         | none                                           | End your turn. |
 
 ## Pending choice flow
 
-If `state.pending_choice && pending_choice.player == $AI_PLAYER_ID`:
-
-```bash
-curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/choice" \
-  -d '{"choice_id":"<id>","player_id":"'"$AI_PLAYER_ID"'","selected":[0]}'
-```
-
-Used for Discover, modal spells, target prompts, etc.
+Hearthstone opens no pending choice: a card's target is part of the move
+(`targets`), never a later prompt.
 
 ## Turn loop
 

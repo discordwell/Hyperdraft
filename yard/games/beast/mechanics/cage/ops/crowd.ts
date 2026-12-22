@@ -95,6 +95,9 @@ export function guestTip(r: Trophies): string {
   return `Special Guest: in the cage it counts ${numberWord(per)} more ${per === 1 ? "head" : "heads"}, at its door, in its cell and in a dare.`;
 }
 
+/** What n Special Guest make one thing count as, for its own chip's hover. */
+export const guestNow = (n: number, r: Trophies): string => `In the cage it counts as ${numberWord(1 + n * (r.collector_shelf ? T.shelf : 1))} heads: at its door, in its cell and in a dare.`;
+
 /** The heads each Special Guest counts: one, or Collector's Shelf's. */
 const perGuest = (ctx: RuleCtx): number => (ctx.r.collector_shelf ? T.shelf : 1);
 
@@ -276,7 +279,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
         port.emit("crowd:none", 0);
         return;
       }
-      for (const th of fit) if (th.left > 0) kit.frighten(th.uid, th.left);
+      for (const th of fit) kit.toNerve(th.uid);
       kit.runIn();
       return;
     }

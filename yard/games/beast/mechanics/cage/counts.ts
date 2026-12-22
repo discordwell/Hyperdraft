@@ -21,11 +21,14 @@ import { andList } from "../../../../packages/core/src/index.ts";
 import type { CageState, RuleCtx } from "../types.ts";
 import { key } from "../types.ts";
 import { NOISE_CARRIERS, TROPHIES } from "../../content/relics.ts";
-import { makersOf } from "../../content/statuses.ts";
+import { CORNERED } from "../../content/keys.ts";
+import { answersTo, makersOf } from "../../content/statuses.ts";
+import { KINDS } from "./cards.ts";
+import type { Kind } from "./cards.ts";
 import { trophiesOf } from "./data.ts";
 import { poolCounts } from "./ops/index.ts";
 import { cagePort, viewOf } from "./port.ts";
-import { cagePush, corneredStacks, frightOf, spookedOn } from "./rules.ts";
+import { cagePush, corneredStacks, frightOf, ownPanic, setOwnPanic, spookedOn } from "./rules.ts";
 import { cageTuning } from "./tuning.ts";
 import type { CageView } from "./words.ts";
 import { cageObserve } from "./words.ts";
@@ -35,7 +38,7 @@ export const CORE_MECHANICS = ["the cage", "the show", "used up"] as const;
 export type CoreMechanic = (typeof CORE_MECHANICS)[number];
 
 /** The ids of the counts the cage declares, in the order 2.9 lists them, then Spooked (A3 r1, B7: it stacks, so its number is a count). */
-export const CAGE_COUNT_IDS = ["fright", "panic", "push", "bars", "hype", "cornered", "noise", "spooked"] as const;
+export const CAGE_COUNT_IDS = ["fright", "panic", "own", "push", "bars", "hype", "cornered", "noise", "spooked"] as const;
 export type CageCountId = (typeof CAGE_COUNT_IDS)[number];
 
 const stateOf = (s: Json): CageState => s as unknown as CageState;
@@ -83,8 +86,8 @@ function setPanic(s: CageState, e: EnemyState, n: number): void {
 
 /**
  * The push in the cage set to n, through its panic: the last thing in takes what is added, and what is taken comes off
- * the last thing in first. The things' own push stays, so the push falls no lower than it; with panic "off" nothing
- * moves it.
+ * the last thing in first, then off the cage's own. The things' own push stays, so the push falls no lower than it; with
+ * panic "off" nothing moves it.
  */
 function setPush(es: EncSim, s: CageState, n: number): void {
   const ctx = ctxOf(es);
@@ -103,6 +106,7 @@ function setPush(es: EncSim, s: CageState, n: number): void {
     else s.panic[key(uid)] = has - off;
     change += off;
   }
+  if (change < 0) setOwnPanic(s, whole(ownPanic(s) + change));
 }
 
 /** A thing's Cornered set to n times it got out, its stacks sized from its shown hit as a burst sizes them. */
@@ -119,6 +123,7 @@ function setCornered(es: EncSim, s: CageState, e: EnemyState, n: number): void {
  * does and where in the turn, in core's terms (sim counts.ts reads each in play).
  */
 export function cageCounts(): readonly CountDef[] {
+  const uncornered = answersTo(CORNERED, Object.values(KINDS) as Kind[]).length > 0;
   return [
     {
       id: "fright",
@@ -161,12 +166,23 @@ export function cageCounts(): readonly CountDef[] {
       empties: "turn-end",
     },
     {
+      id: "own",
+      name: "the cage's own panic",
+      on: "fight",
+      read: (_es, s) => ownPanic(stateOf(s)),
+      set: (_es, s, n) => setOwnPanic(stateOf(s), whole(n)),
+      says: "A thing that counts my cards puts it there while it is loose. It pushes on the bars with what is in my cage, so the door costs me health or the cage bursts. It stays until I calm the cage or the door shuts.",
+      // Raised by a card such a thing counts; lowered by a calm (a card) and by the turn's door. Taken away, a short cage holds.
+      claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
+      mechanic: "the cage",
+    },
+    {
       id: "push",
       name: "push",
       on: "fight",
       read: (es, s) => cagePush(stateOf(s), cagePort(es, null), ctxOf(es)),
       set: (es, s, n) => setPush(es, stateOf(s), n),
-      says: "What is in my cage pushes on the bars: big old things push hard, and panic adds to it. If it is more than my bars, the door costs me health or the cage bursts.",
+      says: "What is in my cage pushes on the bars: big old things push hard, and panic adds to it, the cage's own too. If it is more than my bars, the door costs me health or the cage bursts.",
       // Raised as a thing runs in or panics after a card; lowered by a calm or a cell (cards) and by the turn's end.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
       mechanic: "the cage",
@@ -214,11 +230,10 @@ export function cageCounts(): readonly CountDef[] {
       set: (es, s, n, foe) => {
         for (const e of named(es, foe)) setCornered(es, stateOf(s), e, n);
       },
-      // A3 r1: the pool's There, There takes it off (P-marks), so the sentence and its claims say a card lowers it.
-      says: "It got out of my cage. It hits half again as hard for each time, until I cage it or a card takes it off.",
-      // Raised by a burst at the turn's end; lowered by There, There, and gone with the thing into a cell. Taken away, its
-      // hits land softer.
-      claims: { raisedBy: ["turn"], loweredBy: ["card"], does: [{ move: "costs", when: "foes" }] },
+      // A card lowers it while a card of the pack answers Cornered (content/statuses.ts `ANSWERS`): read from the pack.
+      says: `It got out of my cage. It hits half again as hard for each time, until I cage it${uncornered ? " or a card takes it off" : ""}.`,
+      // Raised by a burst at the turn's end, and gone with the thing into a cell. Taken away, its hits land softer.
+      claims: { raisedBy: ["turn"], loweredBy: uncornered ? ["card"] : [], does: [{ move: "costs", when: "foes" }] },
       mechanic: "the cage",
     },
     {

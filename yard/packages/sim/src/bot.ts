@@ -4,7 +4,7 @@
 // each mechanic happens, so a counter stuck at zero points at dead code or
 // dead content.
 
-import type { CardId, CardUid, CaseId, Difficulty, EventBlock, FindDef, FlagId, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId } from "@yard/core";
+import type { CardId, CardUid, CaseId, Difficulty, EventBlock, FindDef, FlagId, Game, GameEvent, GameState, RunState, LegalAction, LogEntry, RelicId } from "@yard/core";
 import { capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, newRun, observe, payloadsOf, projectView, SCHEMA, seed, startEncounter, statusTableOf, step } from "@yard/core";
 import type { Coverage } from "./coverage.ts";
 import { recordStart, recordStep } from "./coverage.ts";
@@ -250,16 +250,17 @@ function statusChangedAtEnd(end: readonly GameEvent[]): boolean {
  * Rules 47 and 154: what the screen showed as Incoming is what the enemy turn
  * did to you, hits before Block, whenever ending the turn changed
  * nothing about the enemies and the encounter went on. Hidden intents (V34f)
- * show no Incoming to check.
+ * show no Incoming to check. With `held`, cards in your hand hit you as your turn
+ * ended (core engine/held.ts), and Incoming counted them too.
  */
-function forecastHeld(shown: number, events: readonly LogEntry[], next: GameState): boolean | null {
+function forecastHeld(shown: number, events: readonly LogEntry[], next: GameState, held: boolean): boolean | null {
   const end = blockEvents(events, "endTurn");
   const enemy = blockEvents(events, "enemyTurn");
   if (end === null || enemy === null || next.screen.screen !== "encounter") return null;
   if (end.some((e) => CHANGES_THE_ENEMY_TURN.has(e.e)) || statusChangedAtEnd(end)) return null;
   if (enemy.some((e) => e.e === "stepFilled" || e.e === "meterFull")) return null;
   let landed = 0;
-  for (const e of enemy) {
+  for (const e of held ? [...end, ...enemy] : enemy) {
     if (e.e === "hit" && e.target.unit === "player") landed += e.amount;
   }
   return landed === shown;
@@ -269,21 +270,22 @@ function forecastHeld(shown: number, events: readonly LogEntry[], next: GameStat
  * Rule 180 (encounter v2, 2026-12-04): in a case with enemies an enemy turn
  * never starts on an empty board, since a cleared room brings the next wave,
  * passes the case, or brings an elite's or boss's last wave back. Counts the
- * board from `before` through the step's events up to the enemy turn's block.
+ * board from `before` through the step's events up to the enemy turn's block, those lying beaten who will get up (core
+ * engine/down.ts) with it.
  */
 function emptyEnemyTurn(game: Game, before: GameState, events: readonly LogEntry[]): string | null {
   if (before.screen.screen !== "encounter") return null;
   const enc = before.screen.enc;
   const def = game.content.cases[enc.caseId];
   if (def === undefined || (def.enemies.length === 0 && def.waves.length === 0)) return null;
-  let board = enc.enemies.length;
+  let board = enc.enemies.length + (enc.down?.length ?? 0);
   const walk = (entries: readonly LogEntry[]): boolean => {
     for (const entry of entries) {
       if ("block" in entry) {
         if (entry.block === "enemyTurn") return true;
         if (walk(entry.children)) return true;
       } else if (entry.e === "arrived") board += 1;
-      else if (entry.e === "defeated") board -= 1;
+      else if (entry.e === "defeated" && entry.up === undefined) board -= 1;
     }
     return false;
   };
@@ -346,7 +348,7 @@ export function tier0Step(game: Game, state: GameState, chosen: LegalAction, dee
     const own = a.t === "endTurn" && (payloads.cards(a.payload).length > 0 || a.payload !== payloads.none(encSim({ game, state, log: createLog(false) })));
     const plan = own ? endTurnPlan(game, state, a.payload) : null;
     const expected = plan === null ? shown.incoming.total : plan.unknown.length > 0 ? null : plan.total;
-    const held = expected === null ? null : forecastHeld(expected, result.events, next);
+    const held = expected === null ? null : forecastHeld(expected, result.events, next, (plan ?? shown.incoming).fromHand !== undefined);
     if (held === false) throw new InvariantError(`Incoming showed ${shown.incoming.total}, but the enemy turn did otherwise after ${chosen.key}`);
     forecastChecked = held === true;
   }
@@ -398,6 +400,10 @@ export type EncounterSetup = {
   readonly hp: number;
   /** Rules 189-193: the kit the run holds as the encounter starts, in the order its pieces went in. Absent: none. */
   readonly kit?: readonly FindDef[];
+  /** Who owes the player one as it starts. */
+  readonly favors?: RunState["favors"];
+  /** The act it is played in, whose Hard applies (from Act 2 a case's largest step asks one more). Absent: Act 1. */
+  readonly act?: RunState["act"];
 };
 
 /** A random encounter over everything the content holds: any case, a random deck of any cards, relics and flags. */
@@ -442,6 +448,8 @@ export function encounterState(game: Game, setup: EncounterSetup, runSeed: numbe
     relics: setup.relics,
     flags: setup.flags,
   });
+  if (setup.act !== undefined) run.act = setup.act;
+  if (setup.favors !== undefined) run.favors = setup.favors;
   if (setup.kit !== undefined) run.kit = setup.kit.map((f) => ({ ...f, from: "carried" as const, elite: false }));
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const street = caseDef(game.content, setup.caseId).street ? { act: run.act, day: 2 } : null;

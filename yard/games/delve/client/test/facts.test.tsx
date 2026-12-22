@@ -11,6 +11,7 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import { game } from "../../content/index.ts";
 import { KIT } from "../../content/kit.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
+import { nightsAt } from "../bunk.tsx";
 import { engine } from "../engine.tsx";
 import { CREDITS_TAG, PEEK_TAG, PRESS_TAG, RUN_SEED, facts, frames, script } from "../facts.tsx";
 import { KEEPSAKES, PIECE } from "../fixtures.ts";
@@ -137,7 +138,8 @@ describe("the scripted frames", () => {
         if (f.save === null) continue;
         const back = JSON.parse(JSON.stringify(f.save)) as DelveState;
         expect(engine.observe(back), f.id).toEqual(engine.observe(f.save as DelveState));
-        expect(engine.variantOf(back), f.id).toBe(v);
+        // The wagers' frames play a deal of the game's; every other plays the variant asked for.
+        expect(engine.variantOf(back), f.id).toEqual(/deal/.test(f.id) ? expect.stringMatching(/^deal-/) : v);
         engine.present(back);
         const over = back.inner.screen.screen === "over";
         expect(engine.legal(engine.observe(back)).length > 0, `${f.id} has a legal action unless the run is over`).toBe(!over);
@@ -210,7 +212,9 @@ describe("the scripted frames", () => {
     expect(byId(FRAME.trader).tags).toContain("page:service");
     expect(screenOf(FRAME.rest).view).toBe("board");
     expect(byId(FRAME.rest).tags).toContain("page:rest");
-    expect(Number(byId(FRAME.rest).tags.find((t) => t.startsWith("rested:"))!.slice(7))).toBeGreaterThan(0);
+    expect(nightsAt(obsOf(FRAME.rest))?.heals).toBeGreaterThan(0);
+    expect([FRAME.restSit, FRAME.restBurn].map((f) => byId(f).tags.find((t) => t.startsWith("night:")))).toEqual(["night:sit", "night:burn"]);
+    expect(Number(byId(FRAME.restSlept).tags.find((t) => t.startsWith("rested:"))!.slice(7))).toBeGreaterThan(0);
     const seam = stateOf(FRAME.seam);
     expect(seam.inner.screen.screen).toBe("encounter");
     expect(seam.inner.run.act).toBe(stateOf(FRAME.rewardActEnd).inner.run.act + 1);
@@ -373,7 +377,7 @@ describe("the screen list's frames", () => {
     const last = Math.max(...game.content.acts.map((a) => a.act));
     const over = (f: FrameRecord) => engine.observe(x(f)).inner.screen;
     const won = all.filter((f) => f.save !== null && over(f).view === "over" && (over(f) as { readonly result?: string }).result === "won");
-    expect(won.map((f) => f.id).sort()).toEqual([FRAME.credits, FRAME.summary].sort());
+    expect(won.map((f) => f.id).sort()).toEqual([FRAME.credits, FRAME.summary, "ending-won-deals"].sort());
     for (const f of won) {
       const o = engine.observe(x(f));
       const map = o.inner.run.map!;

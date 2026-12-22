@@ -120,7 +120,7 @@ describe("the train's stage", () => {
     expect(foe.y).toBeCloseTo(397 + 20 * Math.sin(0.1) - 100 * Math.cos(0.1), 6);
     expect(foe.rotation).toBeCloseTo(0.1, 6);
     // Motion off: everyone where the scene stands them.
-    expect([at("car", true).x, at("foe", true).x, at("foe", true).rotation]).toEqual([600, 620, 0]);
+    expect([at("car", true).x, at("foe", true).x, at("foe", true).rotation + 0]).toEqual([600, 620, 0]);
   });
 
   // Regression (played, 2026-12-21): a dog struck, or leaping at a car, at the long of its stride was drawn where the

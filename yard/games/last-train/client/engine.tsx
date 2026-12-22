@@ -102,7 +102,7 @@ function laysStand(g: Game, before: GameState, after: GameState, lays: readonly 
   return a.pending !== null || takes(g, after, payloadOf({ lays, highball: false }));
 }
 
-/** A card laid over a loaded carriage as the pack's own act (core `Mechanic.inTurn`): the old card is back in the hand at once. */
+/** A card laid over a loaded carriage as the pack's own act (core `Mechanic.acts`): the old card is back in the hand at once. */
 const swingAct = (l: Lay): Action => ({ t: "mech", id: TRAIN, payload: swingPayload(l) });
 
 /** Whether a card can be laid over a loaded carriage now, every card marked still standing after it. */

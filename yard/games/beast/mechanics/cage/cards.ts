@@ -7,7 +7,7 @@
 // A card's act is its operations, in order: `aimed` first on a card aimed at a thing (13.1), then what it does, then its
 // Loud number as the cage's `loud` operation, last, on every card (0 for a quiet one): the noise lands and the run-in
 // runs there (types.ts `CageCardEv`). Core's `block` and `topdeck` are the chassis's; a card's draw is the cage's
-// `draw`, so the cage counts the cards a card has drawn this turn (Previously On); everything else is the cage's
+// `draw`, so the cage counts the cards drawn this turn after the deal (Previously On); everything else is the cage's
 // (`{ op: "mech", id: "cage", ev, n }`) or the dare's (`{ op: "mech", id: "dare", ev: "bet", n }`). A dare card tells
 // the cage it was taken with its own `dared` operation (13.3). The card's words are the cage's (`cardText`,
 // `cage/words.ts`), never written here.
@@ -77,7 +77,7 @@ function opOf(o: KindOp, aimed: boolean): Op {
   if ("topdeck" in o) return { op: "topdeck", n: o.topdeck } as Op;
   if ("scry" in o) return { op: "scry", n: o.scry } as Op;
   if ("giveAway" in o) return { op: "exhaustFromHand", n: o.giveAway } as Op;
-  if ("bet" in o) return { op: "mech", id: DARE, ev: "bet", n: o.bet } as Op;
+  if ("bet" in o) return { op: "mech", id: DARE, ev: o.as, n: o.bet } as Op;
   const needsTarget = aimed && AIMED_EVS.includes(o.cage);
   return { op: "mech", id: CAGE, ev: o.cage, n: o.n, ...(needsTarget ? { target: chosen } : {}) } as Op;
 }

@@ -23,6 +23,8 @@ import { dragOf, parkedAt } from "./drag.ts";
 import { AimLayer } from "./AimLayer.tsx";
 import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
+import { RoomTake } from "./RoomTake.tsx";
+import { Favors } from "./Favors.tsx";
 import { FxLayer } from "./fx/FxLayer.tsx";
 import { fxOf } from "./fx/fx.ts";
 import { PhoneHand } from "./PhoneHand.tsx";
@@ -39,6 +41,7 @@ import type { ScreenPlan } from "./plan.ts";
 import { heartOf } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
+import { SaysLine } from "./Says.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
@@ -91,7 +94,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const reducedMotion = motionLevel(snap.settings.motion, reduced) === "off";
   const roomIntent = m === null ? null : roomIntentOf(snap, m.enc);
   const scene: StageScene | null = useMemo(
-    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, stage: snap.stage, roomIntent })),
+    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, stage: snap.stage, roomIntent })),
     [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, m?.augie.pose, snap.stage, reducedMotion, roomIntent],
   );
   if (m === null || scene === null) return null;
@@ -107,16 +110,19 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <RunBar fight compact={m.layout.phone === true} style={at(m.layout.runBar, m.layout.phone === true ? { zIndex: "var(--z-preview)" } : undefined)} />
       <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, sceneIntent(m, plan, snap.intents), snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
       <InPlayRail m={m} />
+      <Favors m={m} />
       <Standers m={m} reduced={reducedMotion} />
       {/* Under the plates and chips, so the line never hides a number it crosses. */}
       {settled && <AimLayer m={m} options={options} aim={aim} drag={dragging} parked={parked} />}
       <SceneChips m={m} plan={plan} reduced={reducedMotion} />
       <EnemyHits m={m} aim={aim} reduced={reducedMotion} />
+      {settled && dragging === null && <RoomTake m={m} />}
       <Enemies m={m} aim={aim} cut={cuts} ghostChips={ghosts} clears={clears} plan={plan} reduced={reducedMotion} />
       {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
       <WayChips m={m} plan={plan} reduced={reducedMotion} />
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} />
+      <SaysLine m={m} />
       <div data-region="bottom" style={at(m.layout.bottom, { pointerEvents: "none" })} />
       <LeftColumn m={m} after={after} reduced={reducedMotion} />
       {m.layout.phone === true ? <PhoneHand m={m} /> : <Hand m={m} />}

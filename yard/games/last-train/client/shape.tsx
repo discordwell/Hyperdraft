@@ -420,6 +420,9 @@ export function cardKind(o: Observation, uid: number): string | null {
 export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = (c.uid as unknown as number | undefined) ?? 0): CardFace {
   const { word, plus } = c.tierMark;
   return {
+    // Its page in the wiki and the tier its upgrades are read from (wiki.tsx).
+    id: String(c.card),
+    tier: c.tier,
     uid,
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
     text: c.text,

@@ -2,7 +2,7 @@
 // without its fix, and each rule the revision changed, shown as it plays.
 //   - the true-text C1 and C2: Topple's and a wall's strikes after Cast the Light reach every foe, and name their block
 //     so a standing applier to their left reads them;
-//   - bold R5: Brittle Ground and Quarryman's Bar give Cracks only to a foe already cracked;
+//   - bold R5: Brittle Ground gives Cracks only to a foe already cracked;
 //   - the critics B1 and R8: Break Guard, Counterweight, Hook and Dig In through the real port, on core's verbs;
 //   - bold R1's switch `temperBar` "card" (gone at A4 r2, LN456: test/pool/edge.test.ts holds what Temper counts);
 //   - the true-text C6: Tailings Heap is a wall, so Topple throws it down.
@@ -20,7 +20,7 @@ const cast = move("cast", { op: "spread", at: "next" });
 const wallCard = { card: "pool_wall", data: { kind: "stands" as const, feeds: "wall" as const, ops: [], wall: { health: size(2), mend: size(1) } } };
 const fold = { card: "pool_fold", data: { kind: "spike" as const, ops: [{ op: "foldMend" as const, who: "front" as const, count: "wall" as const, from: 2 }], wall: { health: size(2), mend: size(1) }, spike: { grows: 0, ring: "ring" as const } } };
 const topple = move("topple", { op: "topple", who: "front", more: size(0) });
-const brittle = stands("brittle", { op: "statusOnHits", at: "right", by: "hit", status: "cracks", stacks: size(2), from: 1 });
+const brittle = stands("brittle", { op: "statusOnHits", at: "right", status: "cracks", stacks: size(2), from: 1 });
 
 describe("A3 r2: strikes after Cast the Light, and the block a strike names (the true-text C1, C2)", () => {
   it("Topple after Cast the Light hits every foe for the walls' health (the wall mends first, as it fires to Topple's left)", () => {

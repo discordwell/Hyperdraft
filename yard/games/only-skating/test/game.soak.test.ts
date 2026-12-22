@@ -123,6 +123,8 @@ describe("every fight of the probe ends", () => {
   });
 
   it("break: a foe that undoes her every turn with no answer leaves its fight at the cap, caught by this reading (and fights.every-fight-ends)", () => {
-    expect(capped(undoer(game), ["a1-sacks"], SEEDS.slice(0, 1), (_g, sd) => greedy(sd))).toEqual([`a1-sacks on ${SEEDS[0]!}`]);
+    // A deck of plain cards (the starter before LN661): it lands every turn, so the closing-in hit never grows to end it.
+    const plain: readonly CardKey[] = ["ollie", "ollie", "ollie", "ollie", "ollie", "brace", "brace", "brace", "brace", "boneless"];
+    expect(capped(undoer(game), ["a1-sacks"], SEEDS.slice(0, 1), (_g, sd) => greedy(sd), plain)).toEqual([`a1-sacks on ${SEEDS[0]!}`]);
   });
 });

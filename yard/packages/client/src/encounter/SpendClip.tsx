@@ -5,7 +5,7 @@
 // glyph; a staged card sits in its slot as a small card, its picture over its
 // symbols. Under the slots, as symbols, what the staged spend will not place:
 // those held for a later beat (rule 28, ruling 10) and those lost, and the
-// wilds Hunch and the Floor add. Undo is its glyph. END TURN is the owner's
+// wilds Hunch and the Floor add. Undo is its arrow over its name. END TURN is the owner's
 // pennant with nothing under it ("CLOSE THE CASE" when the staged spend closes
 // the case); pointing at it, or focusing it, opens the whole forecast above
 // the clip, the hand's fate at the end of the turn among its rows. END TURN
@@ -36,6 +36,7 @@ import { endTurnGuard, pressEndTurn } from "./endturn.ts";
 import { guideMarks } from "./guide.ts";
 import { poolWords, receiptRows } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
+import { PaysNow, SaysShort } from "./Says.tsx";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import type { PlayAfter } from "./targeting.ts";
@@ -78,7 +79,7 @@ function Receipt(props: { readonly plan: EndTurnPlan; readonly m: EncounterModel
       data-words="tooltip"
       className="paper enc-receipt"
       role="note"
-      style={{ position: "absolute", left: m.layout.clip.x - 48, width: m.layout.clip.w + 48, bottom: m.layout.bottom.y + m.layout.bottom.h - m.layout.clip.y + 8, zIndex: "var(--z-inspect)", padding: "8px 10px", border: "var(--stroke) solid var(--ink)", boxShadow: "var(--shadow-hard)" }}
+      style={{ position: "absolute", left: right(m.layout.clip) - 384, width: 384, bottom: m.layout.bottom.y + m.layout.bottom.h - m.layout.clip.y + 8, zIndex: "var(--z-inspect)", padding: "8px 10px", border: "var(--stroke) solid var(--ink)", boxShadow: "var(--shadow-hard)" }}
     >
       <div className="display" style={{ fontSize: "var(--fs-lg)" }}>
         AT THE END OF THIS TURN
@@ -290,6 +291,12 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
     layout.phone === true
       ? { left: layout.clip.x, width: right(layout.endTurn) - layout.clip.x, bottom: layout.backdrop.h - layout.clip.y + 8, maxHeight: layout.clip.y - layout.stage.y, alignContent: "flex-end", justifyContent: "flex-end" }
       : { left: layout.clip.x + 8, width: layout.clip.w - 16, top: rowsTop, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 4, alignContent: "flex-start" };
+  const rule = (
+    <>
+      <SaysShort m={m} reduced={reduced} />
+      <PaysNow m={m} reduced={reduced} />
+    </>
+  );
   const question = asking && (
     <span data-end-turn-ask="true" data-words="prompt" className="small" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
       End without spending? Your hand is discarded.
@@ -303,7 +310,14 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         if (uid !== undefined && m.faceOf(uid) !== null) return <SlotCard key={uid} m={m} uid={uid} r={r} i={i} hidden={dragging?.uid === uid} reduced={reduced} />;
         return <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} u={u} reduced={reduced} />;
       })}
+      {/* On the phone the last man's plate stands over END TURN: the rule and the pay go under the bar, over the heads. */}
+      {layout.phone === true && (
+        <div data-region="clip-rule" className="enc-rule" style={{ left: layout.runBar.x - 24, top: layout.runBar.y + layout.runBar.h - 6 }}>
+          {rule}
+        </div>
+      )}
       <div data-region="clip-rows" style={{ position: "absolute", ...rowsAt, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 * u, overflow: "hidden", zIndex: 2, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object) }}>
+        {layout.phone !== true && rule}
         {enc.bothSpends.map((b) => (
           <Part key={b.uid} tip={{ title: `${b.name}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
             <Sym name="link" size={sym} />
@@ -447,7 +461,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   );
 }
 
-/** Undo as its glyph (ui-v2 D19), at the clip's foot left of END TURN; its words and key in its tooltip. */
+/** Undo, its arrow over its name (the owner, 2026-12-22: "UNDO as a word"), at the clip's foot left of END TURN; what it takes back and its keys in its tooltip. */
 function UndoButton(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const store = useStore();
   const snap = useSnap();
@@ -467,9 +481,12 @@ function UndoButton(props: { readonly m: EncounterModel; readonly reduced: boole
       onClick={() => {
         if (snap.undoDepth > 0) store.undo();
       }}
-      style={at({ x: layout.endTurn.x - side - 12, y: layout.endTurn.y + (layout.endTurn.h - side) / 2, w: side, h: side }, { zIndex: 2, minHeight: 0, minWidth: 0, padding: 0, display: "grid", placeItems: "center", borderStyle: "dashed", opacity: snap.undoDepth === 0 ? 0.55 : 1, ...({ "--cut": "var(--btn)" } as object) })}
+      style={at({ x: layout.endTurn.x - side - (layout.phone === true ? 12 : 8), y: layout.endTurn.y + (layout.endTurn.h - side) / 2, w: side, h: side }, { zIndex: 2, minHeight: 0, minWidth: 0, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, borderStyle: "dashed", opacity: snap.undoDepth === 0 ? 0.55 : 1, ...({ "--cut": "var(--btn)" } as object) })}
     >
-      <Sym name="undo" size={Math.max(12, side * 0.55)} />
+      <Sym name="undo" size={Math.max(12, side * 0.4)} />
+      <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1 }}>
+        UNDO
+      </span>
       <span className="keycap letter" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
         Z
       </span>

@@ -41,7 +41,7 @@ import type { TrainRun, TrainState } from "../types.ts";
 import { TRAIN, at } from "../types.ts";
 import { trainTuning } from "./tuning.ts";
 import { trainCheck } from "./data.ts";
-import { parsePayload, swingProblem, trainPayloads } from "./payload.ts";
+import { namerOf, parsePayload, swingName, swingProblem, trainPayloads } from "./payload.ts";
 import { carHit, enemyOpApply, enemyOpText, flatcarNamed, hitWords, settleFoes, smoked } from "./foes.ts";
 import { trainValue } from "./value.ts";
 import { trainCardWorth } from "./worth.ts";
@@ -193,8 +193,11 @@ const typed: Mechanic<TrainState, TrainRun> = {
       grow: (es, payload) => payloadsIn(es.game).search.grow?.(es, payload) ?? [],
     },
   },
-  inTurn: {
+  // A card laid over a loaded carriage (Swing Coupling). Unlisted, as every lay but the menu's own is, so the searches play as they did.
+  acts: {
+    menu: () => [],
     problem: (es, s, payload) => swingProblem(ctxOf(es, s), payload),
+    name: (es, _s, payload) => swingName(payload, namerOf(es)),
     apply: (es, s, payload) => swing(ctxOf(es, s), payload),
   },
   standing: (_es, s) =>

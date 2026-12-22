@@ -3,11 +3,12 @@
 
 import { Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import type { StageTokens } from "../../src/stage/effects.ts";
+import type { StageTokens } from "../../src/stage/light.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView, MESH, depthOf, meshPositions } from "../../src/stage/actors.ts";
 import type { Rig } from "../../src/stage/director.ts";
-import { BLEND, CLASS, Director } from "../../src/stage/director.ts";
+import { CLASS } from "../../src/stage/classes.ts";
+import { BLEND, Director } from "../../src/stage/director.ts";
 import type { Body, Sample } from "../../src/stage/rig.ts";
 import { REST_BODY, sample } from "../../src/stage/rig.ts";
 import { windowPause } from "../../src/stage/weight.ts";

@@ -1,0 +1,130 @@
+// Each act's level (T5 r7 fixer, 2026-12-20; finding 1 of run/results/T5/r7/p1/triage.md; LN640, LN601, LN602). The
+// acts' foes are written at the T3 simulation's numbers (act1.ts, act2.ts, act3.ts); here each act's are raised, their
+// health and every hit, and a boss's and a hard fight's foes more again, as `actPackOf` makes the act. The Bailiffs
+// (gods.ts) and the Last Park's foes (park.ts) keep their own numbers.
+//
+// Set on the reference player's whole runs on Hard with LN669's starter and the line's additions built, 80 dev seeds
+// (the fixer's level probe; run/results/T5/r7/p1/fixer.md): drafting by the census's lift table it won 36 of 80 runs
+// (`hard.band` is 25 to 50%), its losses falling 9 in Act 1, 10 in Act 2 and 25 in Act 3; drafting by its run policy,
+// 17 of 80. The starter with no card taken died in Act 1 (12 of 40) or Act 2 (28), never later (LN640's test). With
+// every factor 1 the same player won 23 of 24 and the bare starter all 24: Acts 2 and 3 fell in a turn or two (LN669's
+// multipliers reach 3 to 5 times a line's points). A3 and A6 set the game's numbers; these are the probes stage's.
+//
+// A foe's words keep its numbers true: a move that grows each round (a trait says "hits 4 more each time") grows by its
+// step times the level, rounded once, so every round grows the same and the trait says that step; the Pay Wagon's wages
+// are a called Trooper's levelled health, and its trait says them.
+
+import type { Amount, EnemyDef, Op, TraitDef } from "../../../packages/core/src/index.ts";
+import { LINE } from "../mechanics/types.ts";
+
+export type ActLevel = { readonly hp: number; readonly hit: number };
+
+/** By act: health and hits times these; a boss's and a hard fight's foes times `boss` and `elite` again. */
+export const LEVEL: { readonly acts: Readonly<Record<1 | 2 | 3, ActLevel>>; readonly boss: ActLevel; readonly elite: ActLevel } = {
+  acts: { 1: { hp: 1.4, hit: 1.1 }, 2: { hp: 3, hit: 1.6 }, 3: { hp: 5.5, hit: 2 } },
+  boss: { hp: 1.2, hit: 1.5 },
+  elite: { hp: 1.2, hit: 1.3 },
+};
+
+/**
+ * Regular's share of a foe's health and hits in every act; Hard has them whole (core `hardBaseHp`, `hardEffect`,
+ * `hardSays`). The Bailiffs and the Last Park's foes are the same on both.
+ *
+ * Set so a newcomer reaches Act 2 on a first or second try (2026-12-22, a look at the game that found Regular was Hard
+ * without a Pebble). A simulated one, who plays any card she can, now and then stops short, takes any card and any road,
+ * and lands on the weakest foe seven turns in ten, else rides, reached Act 2 in 140 of 200 first runs here and in 7 of
+ * 200 at Hard's numbers; one who never stops short and lands four in five, in 187 and 41.
+ */
+export const REGULAR: ActLevel = { hp: 0.65, hit: 0.6 };
+
+const times = (n: number, k: number): number => (n <= 0 ? n : Math.max(1, Math.round(n * k)));
+
+/** A hit's amount times `k`: a number, or an amount's base (the Levy's 1 more for each trooper standing stays 1). */
+function hitTimes(a: Amount, k: number): Amount {
+  if (typeof a === "number") return times(a, k);
+  return typeof (a as { base?: unknown }).base === "number" ? ({ ...a, base: times((a as { base: number }).base, k) } as Amount) : a;
+}
+
+/** The plain number an action's first attack hits for, or null. */
+const firstHit = (effect: readonly Op[]): number | null => {
+  const o = effect.find((x) => x.op === "attack");
+  return o !== undefined && o.op === "attack" && typeof o.amount === "number" ? o.amount : null;
+};
+
+/**
+ * A growing move's rounds, by name: each action of that name in the foe's order, its hit, and the step it grows by. A
+ * move grows when three or more of its actions hit for numbers that rise by one step.
+ */
+function growing(def: EnemyDef): Map<string, { readonly base: number; readonly step: number }> {
+  const out = new Map<string, { readonly base: number; readonly step: number }>();
+  const byName = new Map<string, number[]>();
+  for (const a of def.pattern.actions) {
+    const n = firstHit(a.effect);
+    if (n !== null) byName.set(a.name, [...(byName.get(a.name) ?? []), n]);
+  }
+  for (const [name, hits] of byName) {
+    const sorted = [...new Set(hits)].sort((x, y) => x - y);
+    if (sorted.length < 3) continue;
+    const step = sorted[1]! - sorted[0]!;
+    if (step > 0 && sorted.every((n, i) => n === sorted[0]! + step * i)) out.set(name, { base: sorted[0]!, step });
+  }
+  return out;
+}
+
+/** A foe's health times `by.hp` and each attack's amount times `by.hit`, its words following; a trooper it calls is paid at `by.called`. */
+function scaled(def: EnemyDef, by: ActLevel & { readonly called: number }): EnemyDef {
+  const { hp, hit } = by;
+  const grows = growing(def);
+  const steps = new Map<number, number>();
+  let wages: { readonly from: number; readonly to: number } | null = null;
+  const effect = (name: string, ops: readonly Op[]): Op[] =>
+    ops.map((o) => {
+      if (o.op === "attack") {
+        const g = grows.get(name);
+        if (g === undefined || typeof o.amount !== "number") return { ...o, amount: hitTimes(o.amount, hit) };
+        const step = times(g.step, hit);
+        steps.set(g.step, step);
+        return { ...o, amount: times(g.base, hit) + step * Math.round((o.amount - g.base) / g.step) };
+      }
+      // The Pay Wagon's wages: the health of the Trooper it calls, an act's plain foe at the act's health.
+      if (o.op === "mech" && o.id === LINE && o.ev === "wages" && typeof o.n === "number") {
+        const to = times(o.n, by.called);
+        wages = { from: o.n, to };
+        return { ...o, n: to };
+      }
+      // What breaks an aim is a share of the foe's health, and grows with it.
+      if (o.op === "mech" && o.id === LINE && o.ev === "aim" && typeof o.n === "number") return { ...o, n: times(o.n, hp) };
+      return o;
+    });
+  const actions = def.pattern.actions.map((x) => ({ ...x, effect: effect(x.name, x.effect) })) as unknown as EnemyDef["pattern"]["actions"];
+  const said = (t: TraitDef): TraitDef => {
+    let says = t.says;
+    if (/each (time|round)/i.test(says)) for (const [from, to] of steps) says = says.replace(new RegExp(`\\b${from} more\\b`), `${to} more`);
+    const w = wages as { readonly from: number; readonly to: number } | null;
+    if (w !== null && /pays each/.test(says)) says = says.replace(new RegExp(`\\b${w.from}\\b`), String(w.to));
+    return says === t.says ? t : { ...t, says };
+  };
+  return { ...def, hp: Math.round(def.hp * hp), pattern: { ...def.pattern, actions }, ...(def.traits === undefined ? {} : { traits: def.traits.map(said) }) };
+}
+
+/** One act's foe at the act's level, more again for a boss or a hard fight's foe: whole on Hard, `REGULAR`'s share on Regular. */
+export function levelled(def: EnemyDef, act: 1 | 2 | 3): EnemyDef {
+  const a = LEVEL.acts[act];
+  const role = def.role === "boss" ? LEVEL.boss : def.role === "elite" ? LEVEL.elite : { hp: 1, hit: 1 };
+  const at = (share: ActLevel): EnemyDef => scaled(def, { hp: a.hp * role.hp * share.hp, hit: a.hit * role.hit * share.hit, called: a.hp * share.hp });
+  const hard = at({ hp: 1, hit: 1 });
+  const regular = at(REGULAR);
+  const same = (x: unknown, y: unknown): boolean => JSON.stringify(x) === JSON.stringify(y);
+  return {
+    ...regular,
+    hardBaseHp: hard.hp,
+    pattern: {
+      ...regular.pattern,
+      actions: regular.pattern.actions.map((x, i) => {
+        const whole = hard.pattern.actions[i]!.effect;
+        return same(x.effect, whole) ? x : { ...x, hardEffect: whole };
+      }) as unknown as EnemyDef["pattern"]["actions"],
+    },
+    ...(regular.traits === undefined ? {} : { traits: regular.traits.map((t, i) => (t.says === hard.traits![i]!.says ? t : { ...t, hardSays: hard.traits![i]!.says })) }),
+  };
+}

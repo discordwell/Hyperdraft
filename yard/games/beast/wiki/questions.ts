@@ -15,7 +15,7 @@
 // ask that the hosted ask refused or answered thinly, or that its page answered wrongly (the same day).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { acts, actsNamed, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, manyHits, numberWord, readMakes, removal, restHeals, share, skipPays } from "./pack.ts";
+import { acts, actsNamed, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, manyHits, numberWord, readMakes, removal, restHeals, share } from "./pack.ts";
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
 const SOME_FRIGHT = 10;
@@ -79,6 +79,26 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Does a loud card frighten what is already in the cage?",
       a: "Yes. Loud lands on everything not shut in, so noise made after a break adds panic in the cage. Make the noise first.",
       also: ["Does Loud hit things in the cage?", "Why does the thing in my cage keep panicking?", "Does noise add panic?", "Should I play loud cards before or after I catch something?"],
+    },
+  ],
+  "t:counts-your-cards": [
+    {
+      id: "draw-price",
+      q: "Does it cost anything to draw more cards?",
+      a: "No, drawing is free, and so is playing. But while a thing that counts your draws is loose, each extra card past the first gives the cage panic: 1, then 2, then 3. The draw pile shows what the next one gives.",
+      also: ["Is drawing cards free?", "Should I play every draw card?", "What does the number on the draw pile mean?", "Why did the cage get panic when I drew a card?"],
+    },
+    {
+      id: "stop-counting",
+      q: "How do I stop a thing counting my cards?",
+      a: "Get it into the cage. It counts only while it is loose, and the card that runs it in is not counted. Or stop in time: each turn it counts from none.",
+      also: ["What do I do about a thing that counts my cards?", "How do I beat the Typewriter?", "How do I beat the Thing up the Flagpole?"],
+    },
+    {
+      id: "own-panic-off",
+      q: "How do I get rid of the cage's own panic?",
+      a: "Calm the cage, or shut the door. Duck takes half of it, any other calm takes it all, and a door that shuts leaves none. If the cage bursts, it stays.",
+      also: ["What is the cage's own panic?", "Why does my empty cage have panic?", "Does the cage's panic last until next turn?"],
     },
   ],
   "t:jittery": [
@@ -229,7 +249,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-get",
       q: "How do I get more Hype?",
-      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")}, ${cardName("turn_it_up")} and ${cardName("wait_for_it")} give ${hypeOf("turn_it_up")}, and ${cardName("go_viral")} doubles what you have. A thing On Camera gives you Hype each time a card frightens it.`,
+      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")} and ${cardSays("hype_man", "hypeByLoose")} more for each loose thing, ${cardName("turn_it_up")} gives ${hypeOf("turn_it_up")}, ${cardName("wait_for_it")} gives ${hypeOf("wait_for_it")} and ${cardSays("wait_for_it", "hypeByLeft")} more for each card left in your hand as your turn ends, and ${cardName("go_viral")} doubles what you have. A thing On Camera gives you Hype each time a card frightens it.`,
       also: ["Which cards give Hype?", "How do I build Hype?"],
     },
   ],
@@ -259,8 +279,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "skip-pays",
       q: "What do I get for skipping a card?",
-      a: `Skipping the cards a fight offers pays ${skipPays.gold} prize money, and up to ${skipPays.health} health if you have lost any. The button says what it pays before you press it.`,
-      also: ["What happens if I skip the cards?", "Why did I get health for skipping?", "What does SKIP FOR mean?", "What do I get if I take no card?", "Why would I skip a card?"],
+      a: "Skipping pays nothing, and your deck stays as it is. Skip when none of the cards helps it: a card you don't want still takes a place in your hand.",
+      also: ["What happens if I skip the cards?", "What do I get if I take no card?", "Do I get anything for skipping?", "Why would I skip a card?", "Should I skip a card?"],
     },
   ],
   "t:cornered": [

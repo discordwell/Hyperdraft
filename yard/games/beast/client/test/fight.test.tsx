@@ -2,7 +2,7 @@
 // layout holds three loose things, three in the cage, the cells shut and nine cards at every size of the grid with
 // nothing over another and the tallest figure at least half the figure band; every legal action of the worked example's
 // first turn (synthesis 11) has a gesture whose target is on the page; a thing in the cage is no drop target; a thing
-// that runs in is laid in the cage on the next scene; a reload draws the shut things down; Read Me the Rules' put-back
+// that runs in is laid in the cage on the next scene; a reload draws the shut things down; Give It Away's put-back
 // is drawn in the ends' place and never as the turn's end. Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/fight.test.tsx
 
@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
-import { caseId, cloneState, rngKeys } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
@@ -29,6 +29,7 @@ import type { ThingKey } from "../../content/keys.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/cage/cards.ts";
+import { DARE } from "../../mechanics/types.ts";
 import { DRESS, INKS, JOKE } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
@@ -84,35 +85,21 @@ function press(s: BeastState, key: string): BeastState {
 /** Plays the hand card of that kind, on the thing given. */
 const play = (s: BeastState, k: KindKey, on: number | null = null): BeastState => press(s, on === null ? `play:${cardIn(s, k)}` : `play:${cardIn(s, k)}:e${on}`);
 
-/**
- * States the Grey Man's antimemetic field (mechanics/cage/field.ts; A4 r3, LN701): as the next card of the turn, `next`,
- * is done, the field throws the hand card of kind `k`. Its pick is a place in the hand that card leaves, by uid, as an
- * example states it (core `rngKeys.handPick`). A fixture of his room that is about the moths says what it throws.
- */
-function fieldThrows(s: BeastState, next: KindKey, k: KindKey): BeastState {
-  const enc = encOf(s);
-  const playing = cardIn(s, next);
-  const left = enc.piles.hand.map((h) => h.uid as unknown as number).filter((u) => u !== playing).sort((a, b) => a - b);
-  const index = left.findIndex((u) => s.run.deck[u as never]!.card === kindId(k));
-  if (index < 0) throw new Error(`no ${k} left in hand for the field to throw`);
-  s.run.forced[rngKeys.handPick(enc.key, enc.turn, enc.turnState.played + 1)] = { forced: "index", index };
-  return s;
-}
-
-/** The worked example's room (synthesis 11): the Grey Man and two hall moths, the starter and four finds. */
+/** A big thing and two small: SCP-173 and two hall moths, against the worked example's deck (synthesis 11), the starter and four finds. */
 const EXAMPLE_DECK: readonly KindKey[] = [...STARTER, "found_you", "steel_bars", "turn_it_up", "unboxing"];
-/** Its first hand, as the example deals it. */
-const example = (): BeastState => fightOf("boss", EXAMPLE_DECK, ["hello", "surprise", "put_up_bars", "duck", "turn_it_up"]);
+const example = (): BeastState => fightOf("room_173", EXAMPLE_DECK, ["hello", "surprise", "put_up_bars", "duck", "turn_it_up"]);
+
+const statue = (s: BeastState): number => encOf(s).enemies.find((e) => e.enemy !== thingId("moth"))!.uid as unknown as number;
 
 /**
- * Both moths of the boss's room frightened past their nerve with no bars up (two Surprise! and Hello, Everybody!): both
- * run into the cage, the cage is short, and both ends of the turn are offered. The Grey Man's field throws the Duck at
- * the second card (A4 r3), so a third Surprise! is left in hand, which can be aimed at the Grey Man alone.
+ * Both moths of that room frightened past their nerve with no bars up (two Surprise! and Hello, Everybody!): both run into
+ * the cage, the cage is short, and both ends of the turn are offered. A third Surprise! and a Duck are left in hand, and
+ * the Surprise! can be aimed at SCP-173 alone.
  */
 function bothIn(): BeastState {
-  let s = fightOf("boss", EXAMPLE_DECK, ["surprise", "surprise", "hello", "surprise", "duck"]);
+  let s = fightOf("room_173", EXAMPLE_DECK, ["surprise", "surprise", "hello", "surprise", "duck"]);
   s = play(s, "surprise", thing(s, "moth", 0));
-  s = play(fieldThrows(s, "surprise", "duck"), "surprise", thing(s, "moth", 1));
+  s = play(s, "surprise", thing(s, "moth", 1));
   return play(s, "hello");
 }
 
@@ -252,17 +239,17 @@ describe("the fight's layout", () => {
   });
 
   // Regressions (the verifier, T7 r10, 2026-12-15): the fallen were laid clear of what stood at that moment, so when both
-  // moths of the worked example's room ran into the cage (run seed 4, 1440 by 900) the body moved 452 px across the floor
+  // moths of a room of three ran into the cage (1440 by 900) the body moved 452 px across the floor
   // in the middle of the turn, onto the first moth's empty home, its Fright and push under the body; and on a full floor
   // a body lay inside the open cage, where a person reads as caged (LN208; the packet, section 18). And (the owner, of
   // his first fight, 2026-12-22) a body lay at the height of the cage's top behind a thing, its intent over his face,
-  // and seemed to float.
-  it("lays the fallen once for the whole fight, on the front of the floor, clear of the cage, every thing, its line and its intent, at every size", () => {
-    let s = fightOf("boss", EXAMPLE_DECK, ["surprise", "surprise", "hello", "surprise", "duck"], 4);
+  // and seemed to float. In a full row his legs may lie behind the last thing, never his face and chest.
+  it("lays the fallen once for the whole fight, on the front of the floor, clear of the cage and every line and intent, his face clear of every thing, at every size", () => {
+    let s = fightOf("room_173", EXAMPLE_DECK, ["surprise", "surprise", "hello", "surprise", "duck"], 20);
     expect((engine.observe(s) as BeastObs).fallen.length).toBeGreaterThan(0);
     const before = render(s);
     s = play(s, "surprise", thing(s, "moth", 0));
-    s = play(fieldThrows(s, "surprise", "duck"), "surprise", thing(s, "moth", 1));
+    s = play(s, "surprise", thing(s, "moth", 1));
     s = play(s, "hello");
     const after = render(s);
     expect(after.layout.things.filter((t) => t.stand === "cage")).toHaveLength(2);
@@ -279,7 +266,10 @@ describe("the fight's layout", () => {
           // Its lowest edge on the floor at the fighters' feet, a body behind another a little further up.
           expect(l.ground - (b.y + b.h), `${at}: ${figure} on the front of the floor`).toBeLessThanOrEqual(0.31 * hero);
           const chips = [...l.stands.values()].map((x) => ({ x: x.intent.x - INTENT_REACH, y: x.intent.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM }));
-          for (const r of [l.cage, l.plate, l.hero.box, ...l.things.map((t) => t.box), ...l.lines.values(), ...chips]) expect(overlap(b, r), `${at}: ${figure} over ${JSON.stringify(r)}`).toBe(false);
+          for (const r of [l.cage, l.plate, l.hero.box, ...l.lines.values(), ...chips]) expect(overlap(b, r), `${at}: ${figure} over ${JSON.stringify(r)}`).toBe(false);
+          // He lies with his head at the row's end (art.tsx `fallen`), so that half of him is the half that shows.
+          const face = { ...b, x: b.x + b.w / 2, w: b.w / 2 };
+          for (const t of l.things) expect(overlap(face, t.box, 1), `${at}: ${figure}'s face behind ${t.figure}`).toBe(false);
         }
     }
   });
@@ -312,9 +302,9 @@ describe("the fight's layout", () => {
   });
 });
 
-// ---- the worked example's turn, by its gestures ------------------------------------------------------------------------------
+// ---- a first turn in a room of three, by its gestures ------------------------------------------------------------------------------
 
-describe("the worked example's first turn (synthesis 11)", () => {
+describe("a first turn against SCP-173 and two moths", () => {
   it("has a gesture for every legal action, whose targets are on the page", () => {
     const s = example();
     const o = engine.observe(s);
@@ -390,7 +380,7 @@ describe("a thing that runs into the cage", () => {
       expect(x).toBeLessThanOrEqual(r.layout.cage.x + r.layout.cage.w);
       expect(r.layout.lines.has(m)).toBe(true);
     }
-    // The hero and the Grey Man stand where they stood.
+    // The hero stands where he stood.
     expect(scene.figures.some((x) => x.id === HERO)).toBe(true);
   });
 
@@ -404,8 +394,8 @@ describe("a thing that runs into the cage", () => {
       expect(row, `${thingFigure(m)}'s intent in the row`).toContain(`data-intent-of="${thingFigure(m)}"`);
       expect(r.markup.split(`data-intent-of="${thingFigure(m)}"`).length - 1, `${thingFigure(m)}'s intent once`).toBe(1);
     }
-    // The Grey Man, loose, keeps his own over his head, and his line wears no cage.
-    const boss = encOf(s).enemies.find((e) => !moths.includes(e.uid as unknown as number))!.uid as unknown as number;
+    // SCP-173, loose, keeps its own over its head, and its line wears no cage.
+    const boss = statue(s);
     expect(row).not.toContain(`data-intent-of="${thingFigure(boss)}"`);
     expect(onPage(r.markup, `[data-line-in-cage="${thingFigure(boss)}"]`)).toBe(false);
   });
@@ -414,9 +404,9 @@ describe("a thing that runs into the cage", () => {
   // which the page draws only once the replay has settled, so the stage walked it in after the page reported rest, and
   // its plate and intent stood hidden on the rest's first frame. It is laid there at its own run-in cue.
   it("is laid in the cage at its run-in cue, while the page still draws the step's first observation", () => {
-    let s0 = fightOf("boss", EXAMPLE_DECK, ["surprise", "surprise", "hello", "surprise", "duck"]);
+    let s0 = fightOf("room_173", EXAMPLE_DECK, ["surprise", "surprise", "hello", "surprise", "duck"]);
     s0 = play(s0, "surprise", thing(s0, "moth", 0));
-    s0 = play(fieldThrows(s0, "surprise", "duck"), "surprise", thing(s0, "moth", 1));
+    s0 = play(s0, "surprise", thing(s0, "moth", 1));
     const r = render(s0);
     const step = engine.step(s0, `play:${cardIn(s0, "hello")}` as ActionKey);
     if (!step.ok) throw new Error(step.reason);
@@ -444,14 +434,14 @@ describe("a thing that runs into the cage", () => {
   it("is no drop target, while the loose thing is", () => {
     const { markup } = render(s);
     for (const m of moths) expect(onPage(markup, `[data-drop="${DROP.thing(m)}"]`), `${thingFigure(m)} takes no drop`).toBe(false);
-    expect(onPage(markup, `[data-drop="${DROP.thing(thing(s, "grey"))}"]`)).toBe(true);
-    // The Surprise! left is aimed at the Grey Man alone; dropped on a moth in the cage it is refused with words.
+    expect(onPage(markup, `[data-drop="${DROP.thing(statue(s))}"]`)).toBe(true);
+    // The Surprise! left is aimed at SCP-173 alone; dropped on a moth in the cage it is refused with words.
     const legal = engine.legal(o);
     const aimed = legal.filter((l) => l.action.t === "play" && l.action.target !== null);
-    expect(aimed.map((l) => (l.action.t === "play" ? (l.action.target as unknown as number) : -1))).toEqual([thing(s, "grey")]);
+    expect(aimed.map((l) => (l.action.t === "play" ? (l.action.target as unknown as number) : -1))).toEqual([statue(s)]);
     const card = aimed[0]!.action.t === "play" ? (aimed[0]!.action.card as unknown as number) : -1;
     expect(dropKey(legal, card, DROP.thing(moths[0]!))).toEqual({ why: expect.stringContaining("cage") });
-    expect(dropKey(legal, card, DROP.thing(thing(s, "grey")))).toEqual({ key: aimed[0]!.key });
+    expect(dropKey(legal, card, DROP.thing(statue(s)))).toEqual({ key: aimed[0]!.key });
   });
 
   it("draws both ends of the turn, each its own control, with its gesture on the page", () => {
@@ -749,9 +739,9 @@ describe("a card with one play", () => {
   // Regression (T7 r10 p1, looker-first-timer 1 and looker-screen 3, 2026-12-15): it took no click, single or double, and
   // only a drag or Enter played it; its tooltip said only its name.
   const click = { keyboard: false, choosing: false, plays: [{ target: null }], picked: false } as const;
-  it("is picked up by a click and played by the next, and Enter plays it at once", () => {
+  it("is picked up by a click and put back by the next, and Enter plays it at once", () => {
     expect(cardClick(click)).toBe("aim");
-    expect(cardClick({ ...click, picked: true })).toBe("pass");
+    expect(cardClick({ ...click, picked: true })).toBe("drop");
     expect(cardClick({ ...click, keyboard: true })).toBe("pass");
   });
   // Regression (ADDENDUM 11, 2026-12-19; LN503): the rule read the count of a card's plays, and left a card aimed among
@@ -760,14 +750,14 @@ describe("a card with one play", () => {
   it("picks up a card that takes a thing by a click however many things it can go to, and leaves a choice from the hand to its answer", () => {
     expect(cardClick({ ...click, plays: [{ target: 7 }] })).toBe("aim");
     expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }] })).toBe("aim");
-    expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }], picked: true })).toBe("pass");
+    expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }], picked: true })).toBe("drop");
     expect(cardClick({ ...click, choosing: true })).toBe("pass");
     expect(cardClick({ ...click, plays: [] })).toBe("pass");
   });
   it("says how a click plays it, and on what", () => {
-    expect(oneWayTip("Duck", false, null).line).toBe("Click it twice, or drag it into the room.");
-    expect(oneWayTip("Surprise!", false, "Hall Moth").line).toBe("Click it twice, or drag it onto Hall Moth.");
-    expect(oneWayTip("Duck", true, null).line).toBe("Click it again to play it.");
+    expect(oneWayTip("Duck", false, null).line).toBe("Drag it into the room, or click it and then the room.");
+    expect(oneWayTip("Surprise!", false, "Hall Moth").line).toBe("Drag it onto Hall Moth, or click it and then Hall Moth.");
+    expect(oneWayTip("Duck", true, null).line).toBe("Click the room to play it, or the card to put it back.");
   });
   it("picked up, is played by a click on the cage or on him, which carry its key", () => {
     const s = example();
@@ -807,12 +797,31 @@ describe("a card played this turn", () => {
   });
 });
 
-// ---- Read Me the Rules' put-back (T3-noise-count (2); L100) ----------------------------------------------------------------------
+describe("a card in the Cardboard Box", () => {
+  it("stands in the box at every size, is counted there and nowhere else, and is said by name", () => {
+    let s = fightOf("moths", [...STARTER, "cardboard_box"], ["cardboard_box", "surprise", "put_up_bars", "duck", "hello"]);
+    const uid = cardIn(s, "duck");
+    s = press(play(s, "cardboard_box"), `chooseCard:${uid}`);
+    const o = engine.observe(s) as BeastObs;
+    expect(client.facts.where?.(o)[`card:${uid}`]).toBe("box");
+    const t = client.facts.truth(o);
+    expect([t[VALUE.box], t[VALUE.exhausted]]).toEqual([1, 0]);
+    for (const [w, h] of [[1280, 800], [1024, 768]] as const) {
+      const { markup } = render(s, w, h);
+      expect(onPage(markup, `[data-card-uid="${uid}"][data-card-zone="box"]`), `${w}x${h}`).toBe(true);
+      expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.box}"[^>]*>1<`));
+      expect(markup).toContain("Duck. They come back to your hand as your next turn starts, besides your five.");
+    }
+  });
+});
+
+// ---- Give It Away's put-back (T3-noise-count (2); L100) ----------------------------------------------------------------------
 
 describe("a card put back on top of the draw pile", () => {
   it("is asked where the ends stand, says where the card goes, and never looks like the turn's end", () => {
-    let s = fightOf("moths", [...STARTER, "read_rules"], ["read_rules", "surprise", "put_up_bars", "duck", "hello"]);
-    s = play(s, "read_rules");
+    let s = fightOf("moths", [...STARTER, "give_away"], ["give_away", "surprise", "put_up_bars", "duck", "hello"]);
+    s = play(s, "give_away");
+    s = press(s, engine.legal(engine.observe(s)).find((l) => l.action.t === "chooseCard")!.key);
     const o = engine.observe(s);
     const enc = o.screen.view === "encounter" ? o.screen : null;
     expect(enc?.pending?.choice).toBe("topdeck");
@@ -898,6 +907,62 @@ describe("a thing that holds a prize", () => {
     expect(boss.tip).toMatch(/loses its next move\. It still counts that move: its Counted goes up by \d+\./);
     expect(lost(thingId("moth")).tip).toBe("It holds a prize, so it loses its next move.");
     for (const t of [boss.tip, lost(thingId("moth")).tip]) expect(t).not.toMatch(/does nothing/);
+  });
+});
+
+/** The markup of the sign over a thing, and of its line's Counted chip. */
+const signOf = (markup: string, uid: number): string => /<div role="group" data-intent-of="[^"]*"[\s\S]*?(?=<div data-line-of|<div role="group"|$)/.exec(markup.slice(markup.indexOf(`data-intent-of="${thingFigure(uid)}"`) - 18))![0];
+
+describe("a thing whose own rule stops or changes its move", () => {
+  // Regression (the first player, 2026-12-22): a card aimed at SCP-173 stopped it, and its sign said it held a prize.
+  it("says SCP-173 was looked at, and a prize only where it holds one", () => {
+    let s = example();
+    const it = statue(s);
+    s = play(s, "surprise", it);
+    const looked = signOf(render(s).markup, it);
+    expect(looked).toContain("SCP-173 can&#x27;t move while you look at it. You aimed a card at it, so it loses its next move.");
+    expect(looked).not.toContain("prize");
+    const lost = { intent: { hesitate: true, parts: [] } as never, enemy: thingId("scp_173" as ThingKey) as never } as Parameters<typeof intentOf>[0];
+    expect(intentOf(lost, false, game, [], true)!.chips[0]!.tip).toBe("It holds a prize, so it loses its next move.");
+  });
+
+  it("shows a card held what aiming it there does to the next move: SCP-173's lost, SCP-096's two harder", () => {
+    const s = example();
+    const preview = engine.observe(s).turn!.previews[`play:${cardIn(s, "surprise")}:e${statue(s)}`]!;
+    expect(preview.things[String(statue(s))]!.move?.intent?.hesitate).toBe(true);
+    expect(preview.things[String(thing(s, "moth", 0))]!.move).toBeUndefined();
+    const crying = fightOf("room_096", EXAMPLE_DECK, ["surprise", "hello", "duck"]);
+    const shy = encOf(crying).enemies[0]!.uid as unknown as number;
+    const o = engine.observe(crying);
+    const hits = (i: { readonly parts: readonly { readonly part: string; readonly perHit?: number }[] } | null | undefined): number[] => (i?.parts ?? []).flatMap((p) => (p.part === "hit" ? [p.perHit!] : []));
+    const now = o.screen.view === "encounter" ? o.screen.enemies.find((e) => (e.uid as unknown as number) === shy)! : null;
+    expect(hits(o.turn!.previews[`play:${cardIn(crying, "surprise")}:e${shy}`]!.things[String(shy)]!.move?.intent)).toEqual(hits(now!.intent).map((n) => n + 2));
+  });
+
+  // Regression (the same order): SCP-096's hits grew with each card aimed at it, and no word on the page said why.
+  it("says why SCP-096's hits grow, on its count and on its hit, and each SCP's hover says its rule", () => {
+    const s = fightOf("room_096", EXAMPLE_DECK, ["surprise", "hello", "duck"]);
+    const shy = encOf(s).enemies[0]!.uid as unknown as number;
+    const { markup } = render(play(s, "surprise", shy));
+    expect(markup.split("Each card you aim at it adds 2.").length - 1).toBeGreaterThanOrEqual(2);
+    expect(traitsLine(thingId("scp_096" as ThingKey))).toMatch(/Each card you aim at it makes every hit it makes after that 2 harder/);
+    expect(traitsLine(thingId("scp_173" as ThingKey))).toMatch(/can't move while you look at it/);
+  });
+});
+
+describe("a forfeit owed from the last fight", () => {
+  // Regression (the first player, 2026-12-22): a forfeit of 7 paid as turn 1 began kept its mark all fight, and the mark
+  // said "7 health lands at this fight's first turn".
+  it("is told as paid on turn 1, and leaves no mark owed then or after", () => {
+    const s = cloneState(example()) as BeastState;
+    (s.run.mech![DARE] as unknown as { owed: number[] }).owed = [7];
+    const first = render(s).markup;
+    expect(first).toContain("7 health");
+    expect(first).toContain("Forfeit paid");
+    expect(first).not.toContain('data-forfeit="owed"');
+    const second = render(press(s, "endTurn:press")).markup;
+    expect(second).not.toContain('data-forfeit="owed"');
+    expect(second).not.toContain("Forfeit paid");
   });
 });
 

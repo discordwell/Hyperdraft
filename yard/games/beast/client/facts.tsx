@@ -24,10 +24,10 @@
 // the frames' own finished runs. Every page reads content through the run's own game (acts.ts `gameOf`, `gameAt`).
 
 import type { CardId, CaseDef, EnemyView, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, createLog, endTurnPlan, finishEndedEncounters, newRun, observe, seed, startEncounter, step, travel } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, createLog, dealsOf, endTurnPlan, finishEndedEncounters, newRun, observe, seed, startEncounter, stateUnder, step, travel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FigureFacts, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
 import { introScreens } from "../../../packages/shell/src/game.ts";
-import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { DEALS_TAG, INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { FightKey } from "../content/keys.ts";
@@ -36,7 +36,8 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
-import { hypeDrawn, statusesShown } from "./cage.tsx";
+import { playsLeft } from "./fight.tsx";
+import { freeNow, hypeDrawn, statusesShown } from "./cage.tsx";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, ruthHeld } from "./acts.ts";
@@ -47,7 +48,7 @@ import { openRaised } from "./raised.tsx";
 import { seamAt, seamPictures } from "./seam.ts";
 import type { BeastObs, BeastState, CageView, Composed, DareView, GlyphName, History, KeptPlan, Msg, SceneShown, Shape } from "./shape.tsx";
 import { COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
-import { endingPagesOf } from "./views.tsx";
+import { endingPagesOf, paidAll } from "./views.tsx";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
 
@@ -159,12 +160,21 @@ export const facts: FactsTable<Shape> = {
     if (o.screen.view === "board") Object.assign(t, { [VALUE.cells]: o.block.length, "rest-heal": o.screen.restHeals });
     if (o.paid !== undefined) t[VALUE.paid] = o.paid.pay;
     if (o.paid?.tier !== undefined) t[VALUE.paidTier] = o.paid.tier.n;
+    if (o.paid !== undefined) Object.assign(t, { [VALUE.paidAll]: paidAll(o.paid), [VALUE.paidMore]: paidAll(o.paid) - o.paid.pay });
+    o.paid?.extra?.forEach((x, i) => (t[VALUE.paidExtra(i)] = Math.abs(x.n)));
     const e = fightOf(o);
     if (e === null) return t;
     // The draw pile (the cards put back on top, core's window, and the unseen ones), the cards out this turn (in the
-    // observation's discard pile until the turn ends), the discard pile without them, and the cards used up. The cards out are the turn's (`CageTurn.played`), which is null while the hand
+    // observation's discard pile until the turn ends), the discard pile without them, the cards used up, and those in the Cardboard Box
+    // (in the observation's exhausted pile, named by `standing`). The cards out are the turn's (`CageTurn.played`), which is null while the hand
     // waits on a choice: then which of the discard pile are out cannot be told, and neither count is given.
-    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length });
+    const boxed = e.standing?.length ?? 0;
+    const toPlay = playsLeft(gameAt(o), e);
+    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - boxed, [VALUE.box]: boxed });
+    // While the game waits on a choice from the hand, no card can be played and the page counts none: a count of 0 there
+    // would say that ending the choice frees four cards (Cardboard Box's DONE, 2026-12-22).
+    if (e.pending === null) t[VALUE.free] = freeNow(e.hand, toPlay);
+    if (toPlay !== null) t[VALUE.playsLeft] = toPlay.left;
     if (o.turn !== null) {
       const out = outNow(o);
       const played = e.discard.filter((c) => out.has(uidOf(c.uid))).length;
@@ -180,6 +190,8 @@ export const facts: FactsTable<Shape> = {
     const cage = cageOf(o);
     if (cage !== null) {
       Object.assign(t, { [VALUE.bars]: cage.bars, [VALUE.push]: cage.push, [VALUE.short]: cage.door.short, [VALUE.cells]: cage.cells, [VALUE.caught]: cage.caged, [VALUE.chalk]: o.turn?.chalk ?? 0 });
+      if (cage.own > 0) t[VALUE.own] = cage.own;
+      if (cage.nextDraw !== null) t[VALUE.nextDraw] = cage.nextDraw;
       const hype = hypeDrawn(cage, o.hype);
       if (hype !== null) t[VALUE.hype] = hype.n;
       if (cage.noise !== null) t[VALUE.noise] = cage.noise;
@@ -188,15 +200,15 @@ export const facts: FactsTable<Shape> = {
         Object.assign(t, { [VALUE.fright(fig)]: x.fright, [VALUE.nerve(fig)]: x.nerve, [VALUE.panic(fig)]: x.panic, [VALUE.thingPush(fig)]: x.push, [VALUE.out(fig)]: x.out });
       }
     }
-    dareOf(o)?.open.forEach((d, i) => Object.assign(t, { [VALUE.dareBet(i)]: d.bet, [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
+    dareOf(o)?.open.forEach((d, i) => Object.assign(t, { ...(d.clean === undefined ? { [VALUE.dareBet(i)]: d.bet } : {}), [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
     // Each end of the turn offered now: the health it takes and the things it lets out; and the hits after the press.
-    for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.takes(end.payload)]: end.takes, [VALUE.lets(end.payload)]: end.out.length, [VALUE.breaks(end.payload)]: end.hits.bars });
+    for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.takes(end.payload)]: end.takes, [VALUE.lets(end.payload)]: end.out.length, [VALUE.breaks(end.payload)]: end.hits.bars, [VALUE.stays(end.payload)]: end.barsLeft });
     const pressed = o.turn?.ends.find((x) => x.payload === "press");
     if (pressed !== undefined) Object.assign(t, { [VALUE.hits]: pressed.hits.total, [VALUE.hitsPast]: pressed.hits.afterBlock });
     return t;
   },
   // Where each thing a claim of the page's names stands (page.ts `Says`; LN116, the template's `where`): a card in the
-  // hand, out this turn, in the discard pile, used up or shown by a look; a thing loose, in the cage, or shut in a cell. From the
+  // hand, out this turn, in the discard pile, used up, in the Cardboard Box or shown by a look; a thing loose, in the cage, or shut in a cell. From the
   // observation alone: the generated sweep holds the page's claims to where things are before and after the step.
   where: (o) => {
     const e = fightOf(o);
@@ -206,7 +218,8 @@ export const facts: FactsTable<Shape> = {
     for (const c of e.hand) at[WHERE.card(uidOf(c.uid))] = "hand";
     // While the hand waits on a choice the turn is null, and which of the discard pile are out cannot be told: none is placed.
     if (o.turn !== null) for (const c of e.discard) at[WHERE.card(uidOf(c.uid))] = out.has(uidOf(c.uid)) ? "played" : "discard";
-    for (const c of e.exhausted) at[WHERE.card(uidOf(c.uid))] = "exhausted";
+    const boxed = new Set((e.standing ?? []).map(uidOf));
+    for (const c of e.exhausted) at[WHERE.card(uidOf(c.uid))] = boxed.has(uidOf(c.uid)) ? "box" : "exhausted";
     // The cards a look shows while it waits (the shell's shared look, ui/Sort.tsx): each leaves the look on its answer.
     if (e.pending?.choice === "scryPlace") for (const c of [...e.pending.window, ...e.pending.revealed]) at[WHERE.card(uidOf(c.uid))] = "look";
     const inside = inCageNow(o);
@@ -258,10 +271,9 @@ export const REMOVING_TAG = "removing";
 export const FRAME_TAKE_OUT = "shop-take-out";
 
 /**
- * Synthesis 11's room and deck on the real module: the Counting Man and two hall moths, Regular, with the starter and
- * four finds (Found You!, Steel Bars, Turn It Up, The Unboxing). The document's fight is the simulation's print "under
- * round 5's cards", and the probes have tuned those cards since (T5 r8: Turn It Up draws for every 4 Hype; T5 r9: Hello,
- * Everybody! is Loud 2), so its turns no longer play as written. The frames play the same room with the same deck by
+ * The frames' long fight on the real module: SCP-173 and two hall moths, Regular, with synthesis 11's deck, the starter
+ * and four finds (Found You!, Steel Bars, Turn It Up, The Unboxing). It was that document's room, Act 1's boss's, until
+ * the moths left it (2026-12-22); the frames need two things that run in beside one that does not. They play it by
  * `playBy`, card by card as the pack stands, and hold no card's name or number: a tuned card changes what the frames
  * show and never whether the script reaches them (T7 r11: round 10's script named each card of each turn, the trunk's
  * tuning stopped it in its first turn, and 8 of this client's tests had no frame of the example to read).
@@ -345,6 +357,9 @@ function cardIn(s: S, name: string): number {
   if (c === undefined) throw new Missed(`no ${name} in the hand`);
   return uidOf(c.uid);
 }
+
+/** The key that picks the hand's first card of that name for the choice the engine waits on. */
+const chooseKey = (s: S, name: string): ActionKey => `chooseCard:${cardIn(s, name)}` as ActionKey;
 
 // ---- a player for the frames: `turnBy` ---------------------------------------------------------------------------------
 
@@ -757,7 +772,7 @@ export function script(variant: string | null = null): { readonly frames: readon
       s = press(s, choiceOf(o, route));
     }
     if (s.screen.screen !== "over" && s.run.act === 1) throw new Missed("the run did not end Act 1");
-    if (s.screen.screen === "over") pushEnding(s);
+    // A run lost here has cells of its own: the lost ending's frame is the one with none (`endingLost`).
     return { played, boss };
   };
   // Framed from the first of `PLAN_SEEDS` whose run plays every scene of the plan. A run that falls short, or stops on a
@@ -887,7 +902,9 @@ export function script(variant: string | null = null): { readonly frames: readon
 
   moment("Act 1's boss", () => {
     if (atBoss === null) throw new Missed("the run on the plan never stood in Act 1's boss room");
-    let s = fightOut(rested(atBoss));
+    // The frames' player may lose him where no door can be held (2026-12-22): the page after him is framed all the same.
+    const fought = fightOut(rested(atBoss));
+    let s = fought.screen.screen === "over" ? won(atBoss) : fought;
     for (let i = 0; i < 6 && s.screen.screen === "reward" && !offers(s, "bossRelic"); i++) s = press(s, choiceOf(packObs(s), []));
     if (!offers(s, "bossRelic")) throw new Missed(`Act 1's boss won offers no trophies (${s.screen.screen})`);
     push(FRAME.bossTrophies, pastScenes(s));
@@ -1022,11 +1039,11 @@ export function script(variant: string | null = null): { readonly frames: readon
     push(FRAME.shelfFight, shelf("fight"));
   });
 
-  // Synthesis 11's room and deck, turn by turn, on the real module: each of the first three turns as it opens
+  // A room of three against synthesis 11's deck, turn by turn, on the real module: each of the first three turns as it opens
   // (`example-<n>`) and with its cards laid (`example-<n>-laid`), the first thing run into the open cage as it stands
   // there (`example-1-in`, whichever turn it comes in), turn 4 as it opens, then by `turnBy` to the room's end.
   moment("the worked example", () => {
-    let s = enter(fight("boss"), { variant, seed: EXAMPLE_SEED, deck: [...STARTER, ...EXAMPLE_FINDS] });
+    let s = enter(fight("room_173"), { variant, seed: EXAMPLE_SEED, deck: [...STARTER, ...EXAMPLE_FINDS] });
     if (thingsIn(s).length !== 3) throw new Missed(`the example's room holds ${thingsIn(s).length} things`);
     const heads = (x: S): number => cageIn(x)?.door.heads ?? 0;
     let ranIn = false;
@@ -1106,14 +1123,24 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("burst-after", press(s, PRESS));
   });
 
-  // Read Me the Rules: two drawn, then a card of the hand back on top (2.2): the choice the engine waits on, which keeps
-  // the hand drawn (L100).
+  // Give It Away: a card given away, two drawn, then a card of the hand back on top (2.2): the choice the engine waits
+  // on, which keeps the hand drawn (L100).
   moment("a card back on top", () => {
-    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "read_rules"] }, ["Read Me the Rules", "Put Up Bars"]);
+    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "give_away"] }, ["Give It Away", "Put Up Bars", "Duck"]);
     // Put Up Bars first: a card out this turn while the hand waits on the choice.
-    const t = play(play(s, "Put Up Bars"), "Read Me the Rules");
-    if (fightOf(packObs(t))?.pending?.choice !== "topdeck") throw new Missed("Read Me the Rules opened no choice");
+    const asked = play(play(s, "Put Up Bars"), "Give It Away");
+    const t = press(asked, chooseKey(asked, "Duck"));
+    if (fightOf(packObs(t))?.pending?.choice !== "topdeck") throw new Missed("Give It Away opened no choice");
     push("fight-choice", t);
+  });
+  // Cardboard Box (2026-12-22): the cage's own choice from the hand, then a card in the box, in none of his piles.
+  moment("a card in the box", () => {
+    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "cardboard_box"] }, ["Cardboard Box", "Duck"]);
+    const asked = play(s, "Cardboard Box");
+    push("fight-box", asked);
+    const t = press(asked, chooseKey(asked, "Duck"));
+    if (fightOf(packObs(t))?.standing?.length !== 1) throw new Missed("no card went in the box");
+    push("fight-boxed", t);
   });
 
   // Sneak Peek: a look at the top of the draw pile, the shared look the shell draws (ui/Sort.tsx) over the fight while
@@ -1202,7 +1229,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("guard-cut", playBy(s, (x) => (cageIn(x)?.bars ?? 0) > 0 || (cageIn(x)?.things.some((t) => t.inCage) ?? false)));
   });
 
-  // The Counting Man's room, his first turn (his line is the dress's caption), and his second, his count on.
+  // The Grey Man's room, his first turn (his line is the dress's caption), and his second, his count on.
   moment("the boss", () => {
     let s = enter(fight("boss"), { variant, seed: RUN_SEED });
     push("boss", s, [composeTag("boss")]);
@@ -1278,6 +1305,29 @@ export function script(variant: string | null = null): { readonly frames: readon
     );
   });
 
+  // His sponsors (deals.tsx; 2026-12-22), as a player who has won on Hard meets them: the contracts on the new-run page,
+  // a run that plays one, its lost ending, and the end card of a run won on Hard under another.
+  moment("the sponsors", () => {
+    const [first, second] = dealsOf(game);
+    if (first === undefined) return;
+    out.push({ id: "new-run-deals", tags: ["page:newRun", DEALS_TAG], save: null });
+    const opened = pastScenes(engine.newRun({ seed: RUN_SEED, difficulty: "hard", variant: first.tuning }, engine.profiles.fresh));
+    push("fight-deal", opened);
+    push("fight-deal-deck", opened, ["drawer:deck"]);
+    // Two of a hand of a whole deck played, so its places and its count are read part full; and under the deal that loses
+    // a found card, the hand after one is gone, its starters marked.
+    push("fight-deal-played", play(play(enter(fight("moths"), { variant: first.tuning, seed: RUN_SEED, difficulty: "hard" }), "Put Up Bars"), "Put Up Bars"));
+    const loses = dealsOf(game).find((d) => d.id === "same-again-porridge");
+    if (loses !== undefined) push("fight-deal-better", play(enterHolding(fight("moths"), { variant: loses.tuning, difficulty: "hard", deck: [...STARTER, "bump"] }, ["Bump in the Night", "Duck"]), "Bump in the Night"));
+    // The deal with the longest name, which the lost page's one button says.
+    const longest = dealsOf(game).reduce((a, b) => (b.name.length > a.name.length ? b : a));
+    for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", longest, []], [FRAME.endCard, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {
+      const f = out.find((x) => x.id === from);
+      if (f === undefined) throw new Missed(`no frame ${from} to draw under a deal`);
+      out.push({ id, tags: [...f.tags, ...tags], save: stateUnder(game, f.save as S, deal.tuning, "hard") });
+    }
+  });
+
   for (const name of COMPOSED) if (!out.some((f) => f.tags.includes(composeTag(name as Composed)))) missed.push(`compose:${name}: no frame`);
   return { frames: out, missed, history };
 }
@@ -1336,14 +1386,14 @@ function atLastStop(s: S): S {
 }
 
 /**
- * Won: the Counting Man's room played out by `turnBy` with a deck of plain finds that put bars up and give Block, its
- * cells kept; then the run moved to Act 3 (acts.ts `atAct`) and on to the front gate from the row before it, won as the
+ * Won: SCP-173's room, with its two moths, played out by `turnBy` with a deck of plain finds that put bars up and give
+ * Block, its cells kept; then the run moved to Act 3 (acts.ts `atAct`) and on to the front gate from the row before it, won as the
  * core closes a won fight (`gateWon`).
  */
 export function endingWon(variant: string | null): S {
-  const counted = fightOut(enter(fight("boss"), { variant, seed: RUN_SEED, deck: WINNING_DECK }));
-  if (counted.screen.screen !== "reward") throw new Missed(`the Grey Man's room ended on ${counted.screen.screen}`);
-  const s = gateWon(atLastStop(atAct(counted, 3)));
+  const room = fightOut(enter(fight("room_173"), { variant, seed: RUN_SEED, deck: WINNING_DECK }));
+  if (room.screen.screen !== "reward") throw new Missed(`SCP-173's room ended on ${room.screen.screen}`);
+  const s = gateWon(atLastStop(atAct(room, 3)));
   if (s.screen.screen !== "over" || s.screen.result !== "won") throw new Missed(`the front gate ended on ${s.screen.screen}`);
   return s;
 }

@@ -12,6 +12,9 @@
 // module: ask A3-give-choice, part 2). `heard` is the pile as it will stand once the card being played is done, so no
 // card is heard twice. Its Fright lands before the run-in, so a thing it fills runs in with that card (promise 3).
 //
+// `drawByGiven n` (as many cards as the card gave away, and n more) and `loudByGiven n` (Loud n for each) are Jumble Sale's
+// (2026-12-22): he chooses how many, and so how loud.
+//
 // A give-away never takes a kept card where the cage does it (`useUpHand`, Empty the Warehouse; synthesis 9.7, LN153);
 // core's `exhaustFromHand` may until ask A3-give-choice (part 3) lands.
 //
@@ -22,6 +25,7 @@ import type { CountDef, EncSim, Game } from "../../../../../packages/core/src/in
 import { blockWord, emitMech, faceOf, toDiscard, toExhausted, wordsOf } from "../../../../../packages/core/src/index.ts";
 import type { CageState, PoolCardEv, RuleCtx } from "../../types.ts";
 import { CAGE, POOL_WORDS } from "../../types.ts";
+import { usedUp } from "../box.ts";
 import { KINDS } from "../cards.ts";
 import type { CardFight } from "../value.ts";
 import { BAR, BLOCK, FOE_HP, moneyWorth } from "../value.ts";
@@ -64,6 +68,9 @@ export const GIVEAWAY_TROPHIES = {
 /** What a card of this family that counts the cards used up reads: the pile, each counted twice under Clearance Sale. */
 const usedOf = (w: { readonly port: { readonly usedUp: () => number }; readonly ctx: RuleCtx }): number => w.port.usedUp() * (w.ctx.r.clearance ? GIVEAWAY_TROPHIES.clearance.times : 1);
 
+/** The cards the card being played has given away: the pile past what was heard as the card before it was done. */
+export const givenBy = (w: { readonly s: CageState; readonly port: { readonly usedUp: () => number } }): number => Math.max(0, w.port.usedUp() - (w.s.fam?.giveaway?.heard ?? 0));
+
 /** The phrase every reader says its count by (bible/plan.ts `scalesSaid`). */
 const EACH = "for each card used up this fight";
 
@@ -97,6 +104,16 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "giveAll":
       port.useUpHand();
       return;
+    case "blockByUsed":
+      none();
+      if (used > 0) port.block(n * used);
+      return;
+    case "drawByGiven":
+      kit.draw(givenBy(w) + n);
+      return;
+    case "loudByGiven":
+      s.loudAs = Math.max(s.loudAs ?? 0, n * givenBy(w));
+      return;
     case "giveaway":
       stateOf(s).giveaway += n;
       port.emit("power", n);
@@ -111,7 +128,7 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
   return fight !== null && READS_USED.has(ev) ? n * usedOf(fight) : null;
 }
 /** Its words that count the cards used up this fight. */
-const READS_USED: ReadonlySet<PoolCardEv> = new Set(["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed"]);
+const READS_USED: ReadonlySet<PoolCardEv> = new Set(["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "blockByUsed"]);
 
 // ---- hearing a card used up -----------------------------------------------------------------------------------------
 
@@ -156,7 +173,7 @@ function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null
   if (ctx.r.prize_wheel) {
     const draw = GIVEAWAY_TROPHIES.prize_wheel.draw * now;
     port.emit("giveaway:wheel", draw);
-    port.draw(draw);
+    kit.dig(draw);
   }
 }
 
@@ -164,7 +181,7 @@ function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null
 function close(p: { readonly es: EncSim; readonly s: CageState; readonly ctx: RuleCtx; readonly won: boolean }): number {
   if (!p.won || !p.ctx.r.donation_box) return 0;
   // The last card may close the fight before it reaches the pile: what was heard counts it.
-  const used = Math.max(p.es.enc.piles.exhausted.length, p.s.fam?.giveaway?.heard ?? 0);
+  const used = Math.max(usedUp(p.es).length, p.s.fam?.giveaway?.heard ?? 0);
   const pay = GIVEAWAY_TROPHIES.donation_box.money * used;
   if (pay > 0) emitMech(p.es, CAGE, "giveaway:donation", pay);
   return pay;
@@ -191,6 +208,13 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
       return `gain ${num} Hype ${EACH}`;
     case "scareLooseByUsed":
       return `frighten every loose thing ${num} ${EACH}`;
+    case "blockByUsed":
+      return `gain ${num} ${said?.block ?? "Block"} ${EACH}`;
+    case "drawByGiven":
+      return k === 0 ? "draw as many" : `draw ${k === 1 ? "one" : num} more than that`;
+    // The face's last sentence, its Loud's (words.ts `clausesOf`).
+    case "loudByGiven":
+      return `Loud ${num} for each used up`;
     case "giveAll": {
       const kept = keptNames();
       return kept === "" ? "use up your hand" : `use up your hand; ${kept} stay`;
@@ -245,6 +269,8 @@ const USED_FIGHT = (1 - FIGHT.built) * USED.plain + FIGHT.built * USED.builtTurn
 const USED_AFTER = 1 + FIGHT.built * USED.builtTurn * (FIGHT.turns - 1);
 /** The hand Empty the Warehouse uses up before its reader reads: five cards less itself and those played before it. */
 const HAND_GIVEN = 2;
+/** The cards Jumble Sale trades for new ones. */
+const GIVEN_SWAPPED = 2;
 
 function worth(ev: PoolCardEv, n: number, k: CardFight): number {
   const fright = (x: number): number => FOE_HP * Math.min(x, k.nerve);
@@ -256,6 +282,13 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return fright(n * (USED_MET + HAND_GIVEN)) * FIGHT.loose;
     case "barsByUsed":
       return BAR * Math.min(n * USED_MET, 2 * k.push);
+    case "blockByUsed":
+      return BLOCK * n * USED_MET;
+    // A card for each he gives away, and his choice of how many: the worst of the hand for new ones.
+    case "drawByGiven":
+      return (GIVEN_SWAPPED * FIGHT.card * FOE_HP) / 2 + n * FIGHT.card * FOE_HP;
+    case "loudByGiven":
+      return GIVEN_SWAPPED * n * (FOE_HP * FIGHT.loose - BAR * k.caged);
     case "hypeByUsed":
       // Hype at what the best reader makes of it, where a deck holds one (value.ts `opWorth`'s `hype`).
       return n * USED_MET * FIGHT.perHype * FOE_HP * FIGHT.drawn * FIGHT.built;
@@ -304,15 +337,15 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
  */
 function setUsed(es: EncSim, s: CageState, n: number): void {
   const p = es.enc.piles;
-  const was = p.exhausted.length;
+  const was = usedUp(es).length;
   const to = Math.max(0, Math.round(n));
-  while (p.exhausted.length > to) toDiscard(es, p.exhausted[p.exhausted.length - 1]!);
-  while (p.exhausted.length < to) {
+  while (usedUp(es).length > to) toDiscard(es, usedUp(es).at(-1)!);
+  while (usedUp(es).length < to) {
     const uid = p.discard[p.discard.length - 1] ?? p.unseen[p.unseen.length - 1] ?? p.window[p.window.length - 1];
     if (uid === undefined) break;
     toExhausted(es, uid);
   }
-  const moved = p.exhausted.length - was;
+  const moved = usedUp(es).length - was;
   if (moved !== 0) stateOf(s).heard = Math.max(0, (s.fam?.giveaway?.heard ?? 0) + moved);
 }
 
@@ -322,7 +355,7 @@ function counts(): readonly CountDef[] {
       id: "used",
       name: "Used up",
       on: "fight",
-      read: (es) => es.enc.piles.exhausted.length,
+      read: (es) => usedUp(es).length,
       set: (es, s, n) => setUsed(es, s as unknown as CageState, n),
       // Synthesis 7, the Used up row: the sentence a player would say of it. A4 r2 (content.counts-explained, LN172): it
       // said only that it counts, and play showed what a used-up card does first, which is to stay out of his draws.
@@ -389,6 +422,7 @@ export const giveaway: Family = {
     barsByUsed: "cards used up this fight",
     hypeByUsed: "cards used up this fight",
     scareLooseByUsed: "cards used up this fight",
+    blockByUsed: "cards used up this fight",
     giveaway: "cards used up this fight",
   },
   line: (ev, n) => line(ev, n),

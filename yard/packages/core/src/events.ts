@@ -9,7 +9,7 @@
 // engine/public-sample.ts `playerEvents` keeps of it.
 
 import type { MechAbout, MechanicId } from "./mechanic.ts";
-import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
 import type { ActNo, ColdOutcome, FindDef, Line, Mark, Person, Place, StepDef } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
@@ -30,13 +30,13 @@ export type TrackBeat = { readonly steps: readonly TrackStep[] };
 /** Why a wave comes in (rules 176, 180, 182). */
 export type WaveWhy = "turn" | "called" | "cleared" | "again";
 
-/** How a won encounter ended: its last step filled (rule 39), or its room cleared with no wave left (rule 181). */
-export type EncounterWay = "cracked" | "passed";
+/** How a won encounter ended: its last step filled (rule 39), its room cleared with no wave left (rule 181), or closed for nothing (`getOut`, or a rival who got there first). */
+export type EncounterWay = "cracked" | "passed" | "unpaid";
 
 export type UnitRef = { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: EnemyUid };
 
 /** Where a card is. `revealed` is a card a scry is placing; `deck` is outside an encounter. */
-export type Zone = "window" | "unseen" | "hand" | "discard" | "exhausted" | "habits" | "resolving" | "revealed" | "deck" | "gone";
+export type Zone = "window" | "unseen" | "hand" | "discard" | "exhausted" | "habits" | "resolving" | "revealed" | "deck" | "rack" | "gone";
 
 export type GameEvent =
   // Cards
@@ -58,6 +58,8 @@ export type GameEvent =
   /** A new card joins the deck. Inside an encounter a `cardMoved` from "deck" then puts it in its pile. */
   | { readonly e: "cardGained"; readonly card: CardUid; readonly def: CardId; readonly tier: number; readonly lifetime: CardLifetime }
   | { readonly e: "cardRemoved"; readonly card: CardUid }
+  /** Somebody owes you one now, or no longer: he did it, or you let him go for another. */
+  | { readonly e: "favor"; readonly favor: FavorId; readonly how: "owed" | "used" | "letGo" }
   | { readonly e: "cardUpgraded"; readonly card: CardUid }
   // Units
   /**
@@ -80,6 +82,8 @@ export type GameEvent =
   | { readonly e: "status"; readonly unit: UnitRef; readonly status: StatusId; readonly delta: number; readonly after: number }
   | { readonly e: "energy"; readonly delta: number; readonly after: number }
   | { readonly e: "drunk"; readonly delta: number; readonly after: number }
+  /** An enemy was given what his intent asks (engine/answer.ts), a card pitched at him or `gold`: his `intent` event follows. */
+  | { readonly e: "answered"; readonly enemy: EnemyUid; readonly card: CardUid | null; readonly gold: number }
   | { readonly e: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" }
   /**
    * `from`: where it comes in, a spot of the picture: its wave's waiting spot or way in (core/src/stage.ts waveMark),
@@ -93,8 +97,12 @@ export type GameEvent =
    * observation (`EncounterView.caged`). Read the three ways back with `defeatHow`. A field and not a third `how`, so a
    * client whose tables name the two ways is unchanged (the first game's).
    */
-  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled"; readonly caged?: undefined }
-  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged: true }
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled"; readonly caged?: undefined; readonly up?: undefined }
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged: true; readonly up?: undefined }
+  /** Beaten, and he will get up on turn `up` (engine/down.ts): he lies where he fell till then. */
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged?: undefined; readonly up: number }
+  /** Somebody who lay beaten stands again, with this health. */
+  | { readonly e: "stoodUp"; readonly enemy: EnemyUid; readonly hp: number }
   /**
    * Rules 176-182: a later wave (its place in the case's waves) comes in, and why: on its turn, called by a
    * step's on-fill effect, because the room was cleared, or an elite's or boss's last wave again. Its enemies'
@@ -133,7 +141,8 @@ export type GameEvent =
   | { readonly e: "beatOpened"; readonly beat: number; readonly augie: StepKey; readonly place: Place | null; readonly people: readonly Person[] | null; readonly line: Line | null; readonly panel?: string }
   /** Augie goes to work a step he puts symbols on: to its spot, in its pose (encounter v2 2.6). Only when he moves. */
   | { readonly e: "stepWorked"; readonly step: StepKey }
-  | { readonly e: "meter"; readonly delta: number; readonly after: number }
+  /** `page`: a page you owe on, not a race (content RivalDef `page`); `after` null once it is torn out. */
+  | { readonly e: "meter"; readonly delta: number; readonly after: number | null; readonly page?: true }
   | { readonly e: "meterFull" }
   // Turn structure
   /**

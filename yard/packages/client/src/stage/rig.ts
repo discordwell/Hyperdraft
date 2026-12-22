@@ -168,7 +168,18 @@ export type Sample = {
   readonly rim: number;
   /** How much of it shows, 0 to 1. */
   readonly alpha: number;
+  /** 0 on its feet, 1 flat on the floor. */
+  readonly lie: number;
+  /** While it walks: how many strides in it is, of how many. */
+  readonly stride?: Stride | null;
 };
+
+export type Stride = { readonly at: number; readonly of: number };
+
+/** Where a figure is in its walk (`Rig.walk`), or null standing. */
+export function strideAt(t: number, w: Rig["walk"]): Stride | null {
+  return w === null || t < w.t0 || t >= w.t1 ? null : { at: (t - w.t0) / w.period, of: (w.t1 - w.t0) / w.period };
+}
 
 export type SampleOpts = {
   /** The client's clock, for the idles. */
@@ -228,7 +239,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const pose = r.pose.at(t);
   if (o.reduced || o.level === "off") {
     // No idles and no walks: everyone is where they end, as they end (ui-v2 section 9).
-    return { x: r.slot.final(), y: r.feetY, ground: r.feetY, rotation: 0, skew: 0, sx: 1, sy: 1, body: null, pose, from: null, ink: r.ink.at(t), flash: false, drain: 0, pool: r.pool.final(), value: r.value.final(), rim: r.rim.final(), alpha: r.alpha.final() };
+    return { x: r.slot.final(), y: r.feetY, ground: r.feetY, rotation: 0, skew: 0, sx: 1, sy: 1, body: null, pose, from: null, ink: r.ink.at(t), flash: false, drain: 0, pool: r.pool.final(), value: r.value.final(), rim: r.rim.final(), alpha: r.alpha.final(), lie: r.lie.final() };
   }
   const scale = o.scale ?? 1;
   const lively = o.level === "lively";
@@ -238,7 +249,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const drunk = idles && r.who === "augie" && o.drunk >= SWAY.from && pose === "idle" ? SWAY.radians * Math.sin((o.now / SWAY.period) * Math.PI * 2) : 0;
   const lean = r.side * r.tilt.at(t);
   // A falling figure, a leaving one, a waiting one and one seen through an opening keep their painting whole.
-  const still = !idles || r.kind === "waiting" || r.leaveAt !== null || r.ink.at(t) || (r.kind === "person" && STILL.has(r.id));
+  const still = !idles || r.lie.at(t) > 0 || r.kind === "waiting" || r.leaveAt !== null || r.ink.at(t) || (r.kind === "person" && STILL.has(r.id));
   const idle = still ? null : idleAt(r, o.now, lively);
   // A waiting figure breathes and sways as before the classes: a scale at half depth, a drift at half a bystander's.
   const waitDrift = idles && r.kind === "waiting" ? IDLE.waitingShare * IDLE.swayPx * scale * Math.sin(((o.now + r.seed.phase) / IDLE.swayPeriod) * Math.PI * 2) : 0;
@@ -287,5 +298,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     value: r.value.at(t),
     rim: r.rim.at(t),
     alpha: r.alpha.at(t),
+    lie: r.lie.at(t),
+    stride: strideAt(t, r.walk),
   };
 }

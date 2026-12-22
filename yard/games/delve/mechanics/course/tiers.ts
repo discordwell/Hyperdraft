@@ -19,6 +19,13 @@ export function digAt(t: CourseTuning, tier: Tier): number {
   return onLadder(t.dig, t.digPast, tier);
 }
 
+/**
+ * The tier a thing that stands works at between its fires (Raise the Fold's mend, Prospector's Lamp's dig, Buttress's hit
+ * back, Shale Wall's Cracks): the one it last fired at. Regression (2026-12-22, played on Hard): each read its metal
+ * alone, so a Fold lifted by a Cairn said 24, 72 and 144, and gave 12 and 36.
+ */
+export const standingTier = (b: { readonly tier: Tier; readonly lift?: number }): Tier => b.tier + (b.lift ?? 0);
+
 /** Whether a card at `tier` digs a seam of `metal` (2.9): its tier is no more than `digReach` below the metal. */
 export function reachesSeam(t: CourseTuning, tier: Tier, metal: Tier): boolean {
   return tier >= metal - t.digReach;
@@ -37,7 +44,7 @@ export function stepsAt(n: Whole, own: Tier): number {
 /** An op with each of its steps as the one number the card gives at its own metal. */
 export type Settled<Op> = { readonly [K in keyof Op]: Steps extends Op[K] ? Exclude<Op[K], Steps> | number : Op[K] };
 
-const isTable = (v: unknown): v is Steps => Array.isArray(v) && v.length === 5 && v.every((n) => typeof n === "number");
+export const isTable = (v: unknown): v is Steps => Array.isArray(v) && v.length === 5 && v.every((n) => typeof n === "number");
 
 /** `op` as a card of the metal `own` does it: its steps read (the page's lines, client/ops/). */
 export const settled = <Op extends CourseOp>(op: Op, own: Tier): Settled<Op> => Object.fromEntries(Object.entries(op).map(([k, v]) => [k, isTable(v) ? stepsAt(v, own) : v])) as unknown as Settled<Op>;
@@ -60,9 +67,9 @@ export function idleAt(op: CourseOp, own: Tier): boolean {
 export const LIFT: Steps = [0, 0, 1, 2, 3];
 export const LIFT_NEXT = { op: "tier", at: "next", n: LIFT } as const;
 
-/** A Size at the tier the card fires at: `m` times M, plus `plus` (Mattock 2M+2). */
+/** A Size at the tier the card fires at: `m` times M and `d` times D, plus `plus` (Mattock 2M+2; Drill the Line; Dig In). */
 export function sizeAt(t: CourseTuning, size: Size, tier: Tier): number {
-  return size.m * magnitudeAt(t, tier) + size.plus;
+  return size.m * magnitudeAt(t, tier) + size.plus + (size.d === undefined ? 0 : size.d * digAt(t, tier));
 }
 
 /** Either kind of number on a card whose own metal is `own`, firing at `tier`: a Size grows with the row's lift, a count does not. */

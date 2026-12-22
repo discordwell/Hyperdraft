@@ -3,13 +3,14 @@
 // Ball on, the plants are paid: the homburg on Ashworth, the chalked palms, the lamps, one hand since 1849.
 
 import { leadId } from "@yard/core";
-import { FIRE_UNANSWERED } from "../flags.ts";
+import { FIRE_UNANSWERED } from "../act1/flags.ts";
 import { JOE_PUT_DOWN } from "../act3/flags.ts";
 import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, LAMPLIGHTERS_ROUND, MAN_IN_THE_RAIN, STOP_PRESS } from "../act3/cases.ts";
 import { THE_CIVIC_IMPROVEMENT_BALL, THE_READING_ROOM } from "../act3/spine.ts";
+import { fightCaseStories, fightLeadStories } from "../act3/fights/index.ts";
 import { houseCases } from "../act3/house.ts";
 import { COAL_CELLAR_3, DEAD_CART, JUNGLE_COFFEE_3, LAST_CAR, PADDY_WAGON_3, SHELL_GAME_3, TRUCK_3, TWO_DRUNKS_3 } from "../act3/street.ts";
-import { A3_1, A3_1B, A3_2, A3_2B, A3_3, A3_4, A3_5, A3_6, A3_MIDPOINT } from "../act3/leads.ts";
+import { A3_1, A3_1B, A3_2, A3_2B, A3_3, A3_4, A3_5, A3_6, A3_7, A3_MIDPOINT } from "../act3/leads.ts";
 import { on } from "./act1.ts";
 import type { ActStory, CaseStory, DayOffStory, LeadStory } from "./types.ts";
 
@@ -139,6 +140,9 @@ export const act3Cases: readonly CaseStory[] = [
 
   // --- The boss, the Ashworth House in each of its ten forms (story v2 C10): one close, his gloves and homburg in the dust.
   ...houseCases.map((c) => ({ case: c.id, ...underCrownHill })),
+
+  // --- The new fights (act3/fights/)
+  ...fightCaseStories,
 ];
 
 const street = (id: string) => leadId(id);
@@ -156,6 +160,7 @@ export const act3Leads: readonly LeadStory[] = [
   { lead: A3_4, channel: "door", shows: { prop: "pawn_ticket" } },
   { lead: A3_5, channel: "paper", shows: { glass: "office/glass/cobbler" } },
   { lead: A3_6, channel: "tag" },
+  { lead: A3_7, channel: "phone", circles: ["hill"] },
   // Rosa on the telephone; the super with his lantern behind the glass (seams.pictures.md, Act 3's office).
   { lead: street("street_shell_game_act3"), channel: "door", circles: ["hill", "street"], shows: { ring: "telephone" } },
   { lead: street("street_coal_cellar_act3"), channel: "window", circles: ["flats"], about: ["bust/super"], shows: { glass: "office/glass/super" } },
@@ -165,6 +170,9 @@ export const act3Leads: readonly LeadStory[] = [
   { lead: street("street_dead_cart_act3"), channel: "tag", circles: ["docks", "morgue"] },
   { lead: street("street_jungle_coffee_act3"), channel: "chalk", circles: ["jungle"], about: ["bust/tuesday"], shows: { glass: "office/glass/tuesday" } },
   { lead: street("street_last_car_act3"), channel: "cobbler", circles: ["hill", "street"], about: ["bust/motorman"], shows: { glass: "office/glass/motorman" } },
+
+  // --- The new fights' (act3/fights/)
+  ...fightLeadStories,
 ];
 
 // Rest and Study are in the office, every act (story v3 10.1, word for word): the cot and the desk lamp.

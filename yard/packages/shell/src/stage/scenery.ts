@@ -12,7 +12,7 @@
 
 import type { Container } from "pixi.js";
 import type { ArtTable, Beat, FigureId, MotionLevel, StageScene } from "../game.ts";
-import type { StageTokens } from "./effects.ts";
+import type { StageTokens } from "./light.ts";
 
 export type SceneryDeps = { readonly art: ArtTable; readonly tokens: StageTokens };
 

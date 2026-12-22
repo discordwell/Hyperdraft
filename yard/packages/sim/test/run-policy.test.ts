@@ -13,8 +13,8 @@ import type { Action, Game, GameState, LegalAction, Observation, RelicId } from 
 import { noir } from "@yard/content-noir";
 import type { FitLabel, RunPolicy } from "../src/index.ts";
 import {
-  BENCH, BENCH_DEATH, BENCH_HP, BOT_DEFAULTS, FightLog, PRIOR_WEIGHTS, RUN_POLICY, SIGNS, SearchBot, applyOverrides, benchBuild, benchGame, benchMean, botOptions, cardFeatures, caseHp, decisionsOf,
-  deckShares, dot, eliteRisk, fitPicks, fitWeights,
+  BENCH, BENCH_DEATH, BENCH_HP, BOT_DEFAULTS, FightLog, PRIOR_WEIGHTS, RUN_POLICY, RUN_TABLE, SIGNS, SearchBot, applyOverrides, benchBuild, benchGame, benchMean, botOptions, cardFeatures, caseHp, decisionsOf,
+  deckShares, dot, eliteRisk, fitWeights,
   makeBot, newStats, parseFlags, playMeasuredRun, publicModel, rollout, runChoice, runFeatures, scoreRunActions, seedsOf, splitFlags, withKey,
 } from "../src/index.ts";
 import { testDir } from "../../tmp/src/test.ts";
@@ -125,6 +125,20 @@ describe("the run policy reads what things do", () => {
     expect(runChoice(noir, all)[0]!.legal.action).not.toEqual(study);
   });
 
+  // Asks T4-basic-study and T4-one-form-study (2026-12-20): the policy counted every card not Junk, so a deck of basic
+  // sources read a Study as worth its upgrades when core's Study would offer none of them.
+  it("values Study by the cards core's Study would practise: a basic card and a card of one form are none", () => {
+    const study: Action = { t: "offDuty", what: "study" };
+    const ids = [...new Set(boardObs.run.deck.map((c) => c.card))];
+    const none = scoreOf(noir, withRun(boardObs, { deck: boardObs.run.deck.map((c) => ({ ...c, upgraded: true })) }), study);
+    for (const mark of ["basic", "oneForm"]) {
+      const cards = { ...noir.content.cards, ...Object.fromEntries(ids.map((id) => [id, { ...noir.content.cards[id as keyof typeof noir.content.cards], [mark]: true }])) };
+      const marked: Game = { ...noir, content: { ...noir.content, cards } };
+      expect(scoreOf(marked, boardObs, study), mark).toBe(none);
+    }
+    expect(scoreOf(noir, boardObs, study)).toBeGreaterThan(none);
+  });
+
   it("values the Fence by what the gold buys, with no gold line: with nothing worth buying it is the bare day, and it grows with gold when buying pays", () => {
     const fence: Action = { t: "offDuty", what: "fence" };
     // A table under which every card is worth buying for what it does (damage), so more gold buys more of the shelf's best.
@@ -153,7 +167,7 @@ describe("the run policy reads what things do", () => {
   });
 
   // T5 r3 (late note LN395): a player's price reads decks recorded on another game, and the removal rule threw on a card
-  // the scored game lacks (the newcomer's deck from the first game, priced on the scaffold: "unknown card cold_feet").
+  // the scored game lacks (a deck from the first game, priced on the scaffold: "unknown card cold_feet").
   it("prices a Fence visit on a deck that holds a card the game lacks: that card is not removable, and nothing throws", () => {
     const fence: Action = { t: "offDuty", what: "fence" };
     const removing: RunPolicy = { weights: { ...PRIOR_WEIGHTS, buyCard: -1000, buyRelic: -1000, removeCard: 0, price: 0, fence: 0 }, rates: RUN_POLICY.rates };
@@ -393,20 +407,22 @@ describe("sim:fit", () => {
     for (const [k, sign] of Object.entries(SIGNS)) expect(sign * (fit.weights[k] ?? 0), k).toBeGreaterThanOrEqual(0);
   }, 60_000);
 
-  it("fits the players' picks with the same signs: a benefit the picks shun is held at zero", () => {
-    // Options with Block or a scry; the picks always take the option without the scry.
-    const rows = Array.from({ length: 40 }, (_, i) => ({ xs: [{ block: 3 + (i % 3), scry: 2 }, { block: 2 + (i % 2) }, {}], chosen: 1 }));
-    const w = fitPicks(rows, PRIOR_WEIGHTS, 4, 0.01, ["block", "scry"]);
-    expect(w["scry"]).toBe(0);
-  });
-
   // game2-check (2026-12-04): a break that made a case's enemy HP a benefit (SIGNS caseHp +1) passed every test, since the
   // test above reads each weight against SIGNS itself. Bots-check D2: a lead must never score higher for the enemy HP it holds.
-  it("holds a lead's enemy HP at zero or below though the picks chase it", () => {
-    const rows = Array.from({ length: 40 }, (_, i) => ({ xs: [{ caseHp: 40 + (i % 5) }, { caseHp: 20 }, {}], chosen: 0 }));
-    const w = fitPicks(rows, PRIOR_WEIGHTS, 4, 0.01, ["caseHp"]);
-    expect(w["caseHp"] ?? 0).toBeLessThanOrEqual(0);
-  });
+  it("holds a lead's enemy HP at zero or below though the labels reward it", () => {
+    const boards = [...seedsOf("dev", 3, 4100)].flatMap((s) => statesWhere(s, (o) => o.screen.view === "board" && o.legal.length > 1));
+    const labels: FitLabel[] = boards.map((state, i) => {
+      const obs = observe(noir, state);
+      const x = new Map(runFeatures(noir, obs).map(({ key, x }) => [key, x]));
+      return { seed: i, act: 1, day: obs.run.day, kind: "board", obs, options: obs.legal.map((l) => {
+        const v = x.get(l.key)!["caseHp"] ?? 0;
+        return { key: l.key, values: [v, v], deaths: 0 };
+      }) };
+    });
+    expect(labels.some((l) => new Set(l.options.map((o) => o.values[0])).size > 1)).toBe(true);
+    const fit = fitWeights(noir, labels, RUN_POLICY, PRIOR_WEIGHTS, () => false, { lambdas: [0.01], passes: 1, minPresent: 0 });
+    expect(fit.weights["caseHp"] ?? 0).toBeLessThanOrEqual(0);
+  }, 60_000);
 
   it("reads a lead's case by every wave its enemies come in, the first and the later ones", () => {
     // Somebody's Been in Her Room: a Ragpicker (14), a second on turn 2, and a Ragpicker and a Mugger (26) last.
@@ -447,10 +463,10 @@ describe("sim:fit", () => {
     const path = join(dir, "never-takes.json");
     // A card that costs nothing and draws pays no `take` (policy.ts takeFeatures), so the table that never takes a card
     // also prices drawing far below nothing.
-    writeFileSync(path, JSON.stringify({ version: 1, about: {}, weights: { ...RUN_POLICY.weights, take: -1000, draw: -1000 }, rates: RUN_POLICY.rates }));
+    writeFileSync(path, JSON.stringify({ version: 1, fitted: RUN_TABLE.fitted, about: {}, weights: { ...RUN_POLICY.weights, take: -1000, draw: -1000 }, rates: RUN_POLICY.rates }));
     const spec = parseFlags(["--bot", "greedy", "--policy", path]).spec;
     expect(botOptions(spec).run.weights["take"]).toBe(-1000);
-    // A name reads a table in policy/: the prior table the newcomer plays by.
+    // A name reads a table in policy/: the prior table.
     expect(botOptions(parseFlags(["--policy", "prior"]).spec).run.weights).toEqual(PRIOR_WEIGHTS);
     let takes = 0;
     playMeasuredRun(noir, seedsOf("dev", 1, 4300)[0]!, makeBot(noir, spec), newStats(), {

@@ -697,6 +697,13 @@ describe("a hand card pressed (T7 r1 p1, first-timer 3)", () => {
     expect(here.map((e) => e.attrs["data-action-key"])).toEqual([key]);
     expect(anchorsTip(here[0]!)).toBe(true);
   });
+
+  // LN4015: "a second act on the target": the picked card says so, and nothing says it at rest.
+  it("says what to do next on a picked card, and nothing at rest", () => {
+    const line = (pick?: number) => elements(drawn(storeOf(firstTurn, pick ?? null), boxes[0]!.box)).filter((e) => "data-where-it-goes" in e.attrs).length;
+    expect(line()).toBe(0);
+    for (const uid of hand0(first)) if (playsOf((storeOf(firstTurn).getSnapshot().model as Model).legal, uid).length > 0) expect(line(uid), `card ${uid}`).toBe(1);
+  });
 });
 
 describe("a card dragged (T7 r1 p1, looker-screen 3)", () => {

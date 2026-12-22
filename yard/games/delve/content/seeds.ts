@@ -48,7 +48,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "raisecourse", says: "Every wall gains health at once, and hits for all of it." },
   ],
   temper: [
-    { card: "hatchet", says: "Edges lift each other, and this one hits the farthest foe." },
+    { card: "hatchet", says: "Temper lifts the Hatchet, and it fires again when it fells." },
     { card: "drawedge", says: "Temper lifts edges. Lay your best after Draw the Edge." },
     { card: "adze", says: "An edge more for Temper, and the foe it hits is Undermined." },
   ],
@@ -66,6 +66,17 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "wedge", says: "Drive the Wedge in first, then double every Crack." },
     { card: "drill", says: "Drill at the face to crack every foe, then double it all." },
     { card: "scoring", says: "Start the Cracks with the iron, then double them." },
+  ],
+  // Roads only a deal's first morning lays out (deals/; 2026-12-22).
+  edgeonedge: [
+    { card: "hammer", says: "The Hammer hits twice, once more for each edge you lay." },
+    { card: "crowbar", says: "Every extra fire of the Crowbar runs on to the next foe." },
+    { card: "drawedge", says: "Any card fires again and again once it is an edge." },
+  ],
+  doubleshift: [
+    { card: "hail", says: "Twice at every foe, and then twice more." },
+    { card: "hatchet", says: "Two swings, and another for each foe it fells." },
+    { card: "adze", says: "The first fire Undermines, and the second hits harder." },
   ],
 };
 

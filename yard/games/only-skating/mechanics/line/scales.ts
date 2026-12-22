@@ -1,44 +1,37 @@
-// What a card the line fires grows with (core `scales`; `mechanic.scales`, `mechanic.scales-said`): a reader's count in
-// `SCALE_COUNTS`' words, and nothing for a card that reads nothing. Unit `line-words`.
-//
-// The words a card says its count with are here too (`SAID`), so the statement and the card's words (`words.ts`) read
-// one table. Each is the plan's `scalesSaid` for its count (bible/plan.ts; 11.6), which test/scales.test.ts holds.
-// Only a reader states a count: the line itself, a card's own print and a plain card's points are no count a card
-// grows with (promise 18; 5.2's readers).
+// What a card grows with (core `scales`; `mechanic.scales`, `mechanic.scales-said`): its reader's count and its clauses',
+// by the names the registry gives them (`effects.ts` `COUNTS`), and nothing for a card that counts nothing. The words a
+// card says a count with are in the same row, so the statement and the card's words read one table; `SCALES_SAID` is that
+// table as the plan states it (bible/plan.ts `scalesSaid`).
 
 import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
-import type { Arm, CardLine, ReaderCount } from "../types.ts";
-import { SCALE_COUNTS } from "../types.ts";
-import { cardLineOf } from "./data.ts";
+import type { CardLine, CountKey } from "../types.ts";
+import { cardFxOf, cardLineOf } from "./data.ts";
+import { COUNTS, fxScales } from "./effects.ts";
 
-/**
- * The words a reader's text says its count with (11.6). The Block a reader reads is said inside its own phrase ("plus
- * half the Block of your grind tricks"), so its entry is the noun phrase alone.
- */
-export const SAID: Readonly<Record<ReaderCount, string>> = {
-  otherSpins: "for each other spin on the bar",
-  otherGrinds: "for each other grind on the bar",
-  otherFlips: "for each other flip on the bar",
-  handsWithGrip: "for each other Hands on the bar you hold a Grip for",
-  kinds: "for each kind on the bar",
-  paidRides: "for each ride you paid for on this line",
-  grindBlock: "the Block of your grind tricks",
-  blessings: "for each blessing you hold",
-  debtsLetGo: "for each debt let go this run",
-};
+/** Each count's name in `scales`. */
+export const scaleOf = (k: CountKey): string => COUNTS[k].scale;
 
-/** A count's words in an arm: the session arm counts blessings awake (11.6; `state.ts` `blessingsCounted`). */
-export function saidIn(count: ReaderCount, arm: Arm): string {
-  return count === "blessings" && arm === "session" ? "for each blessing awake" : SAID[count];
-}
+/** Each count by its name in `scales`, with the words a card says it with: a phrase, or a pattern where a sentence may open on it or an arm words it its own way. */
+export const SCALES_SAID: Readonly<Record<string, string | RegExp>> = Object.fromEntries(
+  (Object.keys(COUNTS) as CountKey[]).map((k) => {
+    // The session arm counts blessings awake.
+    if (k === "spent") return [COUNTS[k].scale, /\bfor (?:each one\b|each card(?! left)|every \d+)|\bthat many\b/i];
+    // An arm that has just named the bar says "it".
+    if (k === "flips") return [COUNTS[k].scale, /\bfor each flip on (?:the bar|it)\b/i];
+    if (k === "blessings") return [COUNTS[k].scale, /\bfor each blessing (?:you hold|awake)\b/i];
+    return [COUNTS[k].scale, COUNTS[k].noun === true ? new RegExp(`\\b${COUNTS[k].said}\\b`, "i") : COUNTS[k].said];
+  }),
+);
 
-/** The counts a card's line data grows with: its reader's count, the same at every tier; none for a card with no reader. */
+/** The counts a card's line data grows with, its reader's first; none for a card that counts nothing. */
 export function dataScales(d: CardLine | null): readonly string[] {
-  return d?.reader === undefined ? [] : [SCALE_COUNTS[d.reader.count]];
+  if (d === null) return [];
+  return [...new Set([...(d.reader === undefined ? [] : [COUNTS[d.reader.count].scale]), ...fxScales((d.fx ?? []).flat())])];
 }
 
-/** The counts a card grows with, in `SCALE_COUNTS`' words, at its tier-0 data (every tier reads the same count). */
+/** The counts a card grows with, by name, over both its tiers. */
 export function lineScales(game: Game, card: CardDef): readonly string[] {
-  if (card.type !== "attack" && card.type !== "skill") return [];
-  return dataScales(cardLineOf(game, card));
+  if (card.type === "junk") return [];
+  const d = cardLineOf(game, card);
+  return d === null ? fxScales((cardFxOf(card)?.fx ?? []).flat()) : dataScales(d);
 }

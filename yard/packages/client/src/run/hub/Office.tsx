@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Cutscene } from "../../shared/app/seam.ts";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
-import { isPhone } from "../../shared/layout/screens.ts";
+import { WIDE, isPhone, spare } from "../../shared/layout/screens.ts";
 import { ActionButton } from "../../shared/ui/Button.tsx";
 import type { ShareBox } from "../../shared/assets/catalog.ts";
 import { isReal } from "../../shared/assets/resolve.ts";
@@ -36,7 +36,7 @@ import { useDayOff } from "./dayoff.tsx";
 import { Backdrop, Face, Picture, StoryLines, useEscape } from "./parts.tsx";
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
-import { containIn, fingerRects, pinsOf } from "./places.ts";
+import { fingerRects, pinsOf, placeRect } from "./places.ts";
 import type { WayOn } from "./way-on.ts";
 import { dayWayOn } from "./way-on.ts";
 
@@ -54,7 +54,7 @@ export function thingRect(pic: Rect, thing: CityThing): Rect {
  * The office by night (Acts 2 and 3: the window's dark, the room lit by the green lamp alone): the painting, its props
  * and the door's glass a little darker; the window view keeps its own.
  */
-const OFFICE_GRADE: Readonly<Record<ActNo, string | undefined>> = { 1: undefined, 2: "brightness(0.86) saturate(0.92)", 3: "brightness(0.82) saturate(0.88)" };
+const OFFICE_GRADE: Readonly<Record<ActNo, string | undefined>> = { 1: undefined, 2: "brightness(0.86) saturate(0.92)", 3: "brightness(0.82) saturate(0.88)", 4: undefined };
 
 /** Each prop's width over its height, as painted (office/prop/*: 512 px tall). */
 const PROP_ASPECT: Readonly<Record<OfficeProp | "blotter", number>> = {
@@ -82,7 +82,7 @@ export function propRect(layout: OfficeLayout, pic: Rect, id: string): Rect | nu
 
 /** The papers that come under the door and lie on the floor by it. */
 const FLOOR: ReadonlySet<string> = new Set(["note", "tag", "paper", "pawn_ticket", "handbill"]);
-/** The office picture's width over its height: it is the 1440 x 900 design box, contained (officeRect). */
+/** The office picture's width over its height: it is the 1440 x 900 design box (officeRect). */
 const OFFICE_ASPECT = 1440 / 900;
 /** The floor between two papers, as a share of the picture's width. */
 const FLOOR_GAP = 0.006;
@@ -141,8 +141,22 @@ function Prop(props: { readonly id: OfficeProp | "blotter"; readonly pic: Rect; 
   );
 }
 
-/** The office picture's box in the design box: the whole painting, from the top. */
-export const officeRect = (frame: Frame): Rect => containIn(frame.size, 1440, 900);
+/** The office picture's box in the design box: the whole painting, or on a wide window from wall to wall, the chair's back cut (`placeRect`). */
+export const officeRect = (frame: Frame): Rect => placeRect(frame, 1440, 900);
+
+/** The room left under a paper on the floor at a screen's foot, in design pixels. */
+const FLOOR_FOOT = 6;
+
+/**
+ * The layout with every paper on the floor whole on the screen: on a wide window the painting's foot is past the
+ * screen's, and what lies under the door is drawn up with it.
+ */
+export function floorSeen(layout: OfficeLayout, pic: Rect, screenH: number): OfficeLayout {
+  if (pic.y + pic.h <= screenH) return layout;
+  const foot = (screenH - FLOOR_FOOT - pic.y) / pic.h;
+  const props = Object.fromEntries(Object.entries(layout.props).map(([id, p]) => [id, FLOOR.has(id) ? { ...p, at: [p.at[0], Math.min(p.at[1], foot - p.height / 2)] as const } : p]));
+  return { ...layout, props };
+}
 
 /**
  * A clickable thing in the office: its box, and its name on a small plaque under it that shows only under the pointer
@@ -274,14 +288,17 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   const n = Math.max(1, props.board.leads.length);
   const W = props.frame.size.w;
   const H = props.frame.size.h;
-  const w = Math.min(250, (W - 48 - (n - 1) * 12) / n);
+  // Past 1440 the cards grow with the page, in width and height alike, and stand nearer its middle.
+  const wide = spare(props.frame) / WIDE.w;
+  const w = Math.min(250 * (1 + wide), (W - 48 - (n - 1) * 12) / n);
   const must = props.board.mustFollow?.lead ?? null;
   const way = dayWayOn(props.obs, store.game.content);
   // On a phone the cards stand from under the run bar down to the foot's row (or the day's way on over it), and the
   // folder joins the foot's row, so a card's facts and FOLLOW stay on the screen (unit hermark-phone, verify r1).
   const phone = isPhone(props.frame);
-  const top = phone ? 52 : 96;
-  const h = phone ? H - top - (way === null ? 20 + 44 + 8 : 84 + 48 + 8) : Math.min(430, H - 180);
+  const deskH = Math.min(430 * (1 + wide), H - 180);
+  const top = phone ? 52 : wide > 0 ? Math.max(96, (H - deskH) * 0.42) : 96;
+  const h = phone ? H - top - (way === null ? 20 + 44 + 8 : 84 + 48 + 8) : deskH;
   const x0 = (W - (n * w + (n - 1) * 12)) / 2;
   return (
     <div data-region="case-file" data-way-on={way?.to} role="dialog" aria-label="Today's leads" className="hub" style={{ background: "color-mix(in srgb, var(--ink) 92%, transparent)", zIndex: 4 }}>
@@ -425,7 +442,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
   const town = harrow();
   const pins = pinsOf(board, store.game.content, town);
   const today = officeToday(act, obs.run.day, snap.told?.office ?? [], snap.told?.scene ?? null);
-  const layout = floorLaid(officeNow(), today.props);
+  const layout = floorSeen(floorLaid(officeNow(), today.props), pic, props.frame.size.h);
   const city = noirCity.acts[act];
   // The day's one way on, when it has one (walking the beat, a forced day's lead): the door takes it, lit.
   const way = dayWayOn(obs, store.game.content);
@@ -492,7 +509,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         {/* The notebook keeps the story told so far, to read again (hub look, defect 4); the action log stays on L. */}
         <Hot thing="notebook" pic={pic} label="NOTEBOOK" aria="Notebook" onClick={() => store.openDrawer("notebook")} />
         <Hot thing="case_file" pic={pic} label="TODAY'S LEADS" aria="Today's leads" onClick={() => store.goHub({ at: "file" })} />
-        {act !== 3 && <IdasPaper pic={pic} act={act} />}
+        {(act === 1 || act === 2) && <IdasPaper pic={pic} act={act} />}
         {obs.run.kit !== undefined && <BlotterKit kit={obs.run.kit} pic={pic} act={act} />}
         {act !== 3 && today.props.includes("glove") && <Glove pic={pic} />}
         {today.props.includes("sal_card") && <PropOpens id="sal_card" pic={pic} act={act} aria="A card in the door" layout={layout} />}

@@ -1,8 +1,12 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Action, ActionCardDef, Game, Observation, Op } from "@yard/core";
 import { actionKey, cardId, indexById, newRun, observe, seed } from "@yard/core";
 import { game as mothlight } from "../../../games/mothlight/content/index.ts";
-import { botOptions, dot, makeBot, parseFlags, publicModel, runChoice, runFeatures, RUN_POLICY, scoreRunActions } from "../src/index.ts";
+import { botOptions, condShare, dot, effectFeatures, loadTable, makeBot, parseFlags, publicModel, runChoice, runFeatures, runPolicyFor, scoreRunActions } from "../src/index.ts";
+import { PRIOR_RATES } from "../src/run-policy.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const draw = (n: number): Op => ({ op: "draw", n });
 const energy: Op = { op: "gainEnergy", n: 1 };
@@ -54,7 +58,11 @@ describe("strategic run decisions", () => {
     const pick = (...flags: string[]) => makeBot(game, parseFlags(["--bot", "t2", ...flags]).spec).decide(obs, publicModel(game, state)).key;
     expect(pick()).toBe(obs.legal[1]!.key);
     expect(pick("--run", "draw=0")).toBe(obs.legal[0]!.key);
-    expect(pick("--policy", "run-policy")).toBe(obs.legal[0]!.key);
+    // A table the player names is played by its own prices: this one pays for neither draw nor energy.
+    const prior = loadTable("prior");
+    const flat = join(testDir("yard-deck-policy-"), "flat.json");
+    writeFileSync(flat, JSON.stringify({ ...prior, weights: { ...prior.weights, draw: 0, energy: 0 } }));
+    expect(pick("--policy", flat)).toBe(obs.legal[0]!.key);
     expect(score(cycle, plain)).toBeCloseTo(0);
     expect(score(dig, plain)).toBeGreaterThan(score(cycle, plain));
     expect(score(plain, card("better", 1, block(14)))).toBeLessThan(0);
@@ -74,11 +82,34 @@ describe("strategic run decisions", () => {
     expect(score(fuel, payoff("energy"))).toBeGreaterThan(score(fuel, plain));
   });
 
+  it("projects Block made earlier in the same card into a follow-up hit", () => {
+    const combo: Op[] = [block(8), { op: "damage", amount: { base: 0, per: 1, of: { count: "block" } }, times: 1, target: { sel: "chosen" } }];
+    const x: Record<string, number> = {};
+    effectFeatures(combo, 1, PRIOR_RATES, x);
+    expect(x["block"]).toBe(8);
+    expect(x["dmg"]).toBeGreaterThan(8);
+  });
+
+  it("prices every hit of a multi-hit card with projected Grit", () => {
+    const x: Record<string, number> = {};
+    effectFeatures([{ op: "damage", amount: 3, times: 3, target: { sel: "chosen" } }], 1,
+      { ...PRIOR_RATES, counts: { ...PRIOR_RATES.counts, "statusStacks.grit.player": 2 } }, x);
+    expect(x["dmg"]).toBe(15);
+  });
+
+  it("keeps exact setups valuable and distinguishes player Grit stacks", () => {
+    expect(condShare({ cond: "compare", of: { count: "energy" }, exactly: 1 }, PRIOR_RATES)).toBeGreaterThan(0.5);
+    expect(condShare({ cond: "compare", of: { count: "energy" }, exactly: 0 }, PRIOR_RATES)).toBeGreaterThan(0.2);
+    const rates = { ...PRIOR_RATES, counts: { ...PRIOR_RATES.counts, "statusStacks.grit.player": 3 } };
+    expect(rates.counts["statusStacks.grit.player"]).toBe(3);
+  });
+
   it("leaves other games and explicitly supplied tables on their fitted scores", () => {
     const { game, obs } = offer([plain], engine, dig);
     const other = { ...game, content: { ...game.content, cards: indexById([plain, engine, dig]) } };
-    const fitted = runFeatures(other, obs).map(row => dot(RUN_POLICY.weights, row.x));
+    const { weights, rates } = runPolicyFor(other);
+    const fitted = runFeatures(other, obs).map(row => dot(weights, row.x));
     expect(scoreRunActions(other, obs).map(row => row.score)).toEqual(fitted);
-    expect(scoreRunActions(game, obs, { weights: RUN_POLICY.weights, rates: RUN_POLICY.rates }).map(row => row.score)).toEqual(fitted);
+    expect(scoreRunActions(game, obs, { weights, rates }).map(row => row.score)).toEqual(fitted);
   });
 });

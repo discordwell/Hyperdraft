@@ -614,6 +614,8 @@ export type CardSheet = {
   readonly words: Rect;
   /** Shuts the sheet (and puts back a card picked up). */
   readonly close: Rect;
+  /** The way to the card's wiki page, beside the close mark: the sheet is too low for it to stand under. */
+  readonly page: Rect;
 };
 
 /**
@@ -625,9 +627,10 @@ export function phoneCardSheet(room: Rect): CardSheet {
   const faceH = room.h - 2 * SHEET_PAD;
   const face: Rect = { x: room.x + SIDE, y: room.y + SHEET_PAD, w: Math.floor(faceH / FACE_RATIO), h: faceH };
   const close: Rect = { x: room.x + room.w - SIDE - TAP, y: room.y + SHEET_PAD, w: TAP, h: TAP };
+  const page: Rect = { ...close, x: close.x - GAP - TAP };
   const wx = face.x + face.w + 2 * GAP;
-  const words: Rect = { x: wx, y: room.y + SHEET_PAD, w: close.x - GAP - wx, h: faceH };
-  return { box: room, face, words, close };
+  const words: Rect = { x: wx, y: room.y + SHEET_PAD, w: page.x - GAP - wx, h: faceH };
+  return { box: room, face, words, close, page };
 }
 
 /**

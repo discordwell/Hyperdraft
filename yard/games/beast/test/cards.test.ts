@@ -11,6 +11,7 @@ import { legalActions } from "../../../packages/core/src/index.ts";
 import { STARSTRUCK } from "../content/keys.ts";
 import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, KIND_KEYS } from "../mechanics/cage/cards.ts";
+import { boxed } from "../mechanics/cage/box.ts";
 import { CAGE_POOL, cageTuning } from "../mechanics/cage/tuning.ts";
 import type { CageState, TrophyKey } from "../mechanics/types.ts";
 import { DARE } from "../mechanics/types.ts";
@@ -92,11 +93,14 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const { s, uid } = one("eyes", "put_up_bars", t);
     const after = play(s, uid).state;
     expect([cageIn(after).bars, moved(s, after, thingAt(s, 0)), moved(s, after, thingAt(s, 1))]).toEqual([num("put_up_bars", t, "bars"), 0, 0]);
+    // Its better face pays for the clean break (2026-12-22): 3 bars more for the thing in the cage with no panic, none for the other.
+    const full = one("three", "put_up_bars", t, inCage([1, 0], [2, 3]));
+    expect(cageIn(play(full.s, full.uid).state).bars).toBe(num("put_up_bars", t, "bars") + opt("put_up_bars", t, "barsByClean"));
   },
   duck: (t) => {
     const { s, uid } = one("eyes", "duck", t, inCage([1, 3]));
     const after = play(s, uid).state;
-    expect([block(after) - block(s), cageIn(after).panic, cageIn(after).inCage]).toEqual([num("duck", t, "block"), { [String(thingAt(s, 1))]: 1 }, [thingAt(s, 1)]]);
+    expect([block(after) - block(s), cageIn(after).panic, cageIn(after).inCage]).toEqual([num("duck", t, "block") + 2 * opt("duck", t, "blockByCalm"), { [String(thingAt(s, 1))]: 1 }, [thingAt(s, 1)]]);
   },
   // T5 r9: Hello, Everybody! frightens every loose thing 2 and is Loud 2 (its better face Loud 4): what is loose takes
   // both, what is in the cage its Loud alone.
@@ -111,6 +115,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   // ---- plain finds ----
   found_you: (t) => aimedScare("found_you", t),
   jump_scare: (t) => aimedScare("jump_scare", t),
+  // 2026-12-22: what these do later in the turn or as the next one starts is test/pool/turn.test.ts's to play.
   steel_bars: (t) => {
     const { s, uid } = one("eyes", "steel_bars", t);
     expect(cageIn(play(s, uid).state).bars).toBe(num("steel_bars", t, "bars"));
@@ -121,22 +126,22 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   },
   read_rules: (t) => {
     const { s, uid } = one("eyes_alone", "read_rules", t, undefined, { filler: 10 });
-    const drawn = play(s, uid).state;
-    expect(hand(drawn)).toBe(hand(s) - 1 + num("read_rules", t, "draw"));
-    const back = read(drawn).enc.piles.hand[0]!.uid;
-    const after = act(drawn, `chooseCard:${back}`).state;
-    const p = read(after).enc.piles;
-    expect([hand(after), [...p.window, ...p.unseen][0]]).toEqual([hand(drawn) - 1, back]);
+    const asked = play(s, uid).state;
+    const once = act(asked, `chooseCard:${read(asked).enc.piles.hand[0]!.uid}`).state;
+    const after = read(once).enc.pending === null ? once : act(once, "doneChoosing").state;
+    expect([hand(after), read(after).enc.piles.discard.length]).toEqual([hand(s) - 1 - 1 + 2, 2]);
   },
   previously_on: (t) => {
-    const { s, uid } = one("eyes_alone", "previously_on", t, (_es, c) => void (c.drawn = 2), { filler: 10 });
-    expect(hand(play(s, uid).state)).toBe(hand(s) - 1 + num("previously_on", t, "drawByDrawn") + 2);
+    const { s, uid } = one("eyes", "previously_on", t, (_es, c) => void (c.drawn = 2));
+    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
+    const after = play(s, uid, eyes).state;
+    expect([moved(s, after, eyes), moved(s, after, moth)]).toEqual([num("previously_on", t, "scare") + 2 * num("previously_on", t, "scareByDrawn"), 0]);
   },
   lights_out: (t) => noiseOnly("lights_out", t),
   lean_on_it: (t) => {
     const { s, uid } = one("eyes", "lean_on_it", t);
     const after = play(s, uid).state;
-    expect([block(after) - block(s), cageIn(after).bars]).toEqual([num("lean_on_it", t, "block"), num("lean_on_it", t, "bars")]);
+    expect([block(after) - block(s), cageIn(after).bars]).toEqual([num("lean_on_it", t, "blockByPlays"), num("lean_on_it", t, "barsByPlays")]);
   },
   hold_still: (t) => {
     const { s, uid } = one("eyes", "hold_still", t, inCage([1, 3]));
@@ -302,7 +307,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const after = play(s, uid).state;
     expect(read(after).enc.enemies.map((e) => e.uid)).toEqual([eyes]);
     // A3 r2 (judge-sameness 1.1): the door, then its Fright on what is still loose, then its Loud.
-    expect([cageIn(after).bars, cageIn(after).cells.map((x) => x.heads), cageIn(after).marks, moved(s, after, eyes)]).toEqual([0, [1], [{ kind: "door", heads: 1, held: false, mid: true }], num("slam", t, "scareLoose") + (t === 0 ? 0 : num("slam", t, "scareByShut")) + loud("slam", t)]);
+    expect([cageIn(after).bars, cageIn(after).cells.map((x) => x.heads), cageIn(after).marks, moved(s, after, eyes)]).toEqual([0, [1], [{ kind: "door", heads: 1, held: false, mid: true, spare: 6 }], num("slam", t, "scareLoose") + (t === 0 ? 0 : num("slam", t, "scareByShut")) + loud("slam", t)]);
     // On short bars nothing shuts, no mark is made, and only its noise lands.
     const short = one("eyes", "slam", t, (es, c) => {
       putIn(es, c, es.enc.enemies[1]!.uid);
@@ -334,12 +339,12 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   hype_man: (t) => {
     const { s, uid } = one("eyes", "hype_man", t);
     const after = play(s, uid).state;
-    expect([cageIn(after).hype, moved(s, after, thingAt(s, 1))]).toEqual([num("hype_man", t, "hype"), loud("hype_man", t)]);
+    expect([cageIn(after).hype, moved(s, after, thingAt(s, 1))]).toEqual([num("hype_man", t, "hype") + read(s).enc.enemies.length * num("hype_man", t, "hypeByLoose"), loud("hype_man", t)]);
   },
   wait_for_it: (t) => {
     const { s, uid } = one("eyes", "wait_for_it", t);
     const after = play(s, uid).state;
-    expect([cageIn(after).hype, block(after) - block(s)]).toEqual([num("wait_for_it", t, "hype"), num("wait_for_it", t, "block")]);
+    expect(cageIn(after).hype).toBe(num("wait_for_it", t, "hype"));
   },
   // A3 r1 (B1): not used up, so it comes round again; its better face gains Hype before it doubles.
   go_viral: (t) => {
@@ -362,7 +367,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   reaction_shot: (t) => {
     const { s, uid } = one("eyes", "reaction_shot", t, inCage([1, 3]));
     const after = play(s, uid).state;
-    expect([cageIn(after).hype, cageIn(after).panic]).toEqual([3 + opt("reaction_shot", t, "hype"), {}]);
+    expect([cageIn(after).hype, cageIn(after).panic]).toEqual([Math.floor((3 * num("reaction_shot", t, "hypeByPanic")) / 100) + num("reaction_shot", t, "hype"), {}]);
   },
   unboxing: (t) => {
     const { s, uid } = one("eyes", "unboxing", t, (_es, c) => void (c.hype = 2));
@@ -419,9 +424,9 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   louder: (t) => {
     const { s, uids } = opening("eyes_alone", [["louder", t], ["hello", 0]]);
     const after = play(s, uids[0]!).state;
-    expect(cageIn(after).louder).toBe(1);
-    // Its Loud counts twice; its Fright on every loose thing is no Loud (T5 r9).
-    expect(moved(after, play(after, uids[1]!).state, thingAt(s, 0))).toBe(2 * loud("hello", 0) + num("hello", 0, "scareLoose"));
+    expect(cageIn(after).louder).toBe(1 + t);
+    // Its Loud counts once more, or twice more on the better face; its Fright on every loose thing is no Loud (T5 r9).
+    expect(moved(after, play(after, uids[1]!).state, thingAt(s, 0))).toBe((2 + t) * loud("hello", 0) + num("hello", 0, "scareLoose"));
   },
   encore: (t) => {
     const { s, uid } = one("eyes", "encore", t);
@@ -454,8 +459,11 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
 const UNNAMED: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   cardboard_box: (t) => {
     const { s, uid } = one("eyes", "cardboard_box", t, undefined, { filler: 10 });
-    const after = play(s, uid).state;
-    expect([cageIn(after).bars, hand(after)]).toEqual([num("cardboard_box", t, "bars"), hand(s) - 1 + num("cardboard_box", t, "draw")]);
+    const asked = play(s, uid).state;
+    const in1 = read(asked).enc.piles.hand[0]!.uid;
+    const once = act(asked, `chooseCard:${in1}`).state;
+    const after = read(once).enc.pending === null ? once : act(once, "doneChoosing").state;
+    expect([cageIn(after).bars, hand(after), boxed(read(after))]).toEqual([num("cardboard_box", t, "bars"), hand(s) - 1 - 1, [in1]]);
   },
   // 2026-12-22: twice, or three times on its better face, then its Loud once (test/pool/aims.test.ts plays each hit).
   over_shoulder: (t) => {
@@ -483,7 +491,7 @@ function aimedScare(k: KindKey, t: number): void {
   const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
   const after = play(s, uid, eyes).state;
   const splash = opt(k, t, "scareLoose");
-  expect([moved(s, after, eyes), moved(s, after, moth)]).toEqual([num(k, t, "scare") + splash + loud(k, t), splash + loud(k, t)]);
+  expect([moved(s, after, eyes), moved(s, after, moth)]).toEqual([num(k, t, "scare") + opt(k, t, "scareFirst") + splash + loud(k, t), splash + loud(k, t)]);
 }
 
 /** A card that is noise alone: its Loud on everything not shut in, the cage too. */
@@ -491,7 +499,9 @@ function noiseOnly(k: KindKey, t: number): void {
   const { s, uid } = one("mixed", k, t, inCage([2, 0]));
   const after = play(s, uid).state;
   const n = loud(k, t);
-  expect([moved(s, after, thingAt(s, 0)), moved(s, after, thingAt(s, 1)), cageIn(after).panic[String(thingAt(s, 2))] ?? 0]).toEqual([n, n, n]);
+  // Lights Out's better face makes no panic (2026-12-22): the thing in the cage stands as it stood.
+  const soft = faceAt(k, t).ops.some((o) => "cage" in o && o.cage === "softNoise");
+  expect([moved(s, after, thingAt(s, 0)), moved(s, after, thingAt(s, 1)), cageIn(after).panic[String(thingAt(s, 2))] ?? 0]).toEqual([n, n, soft ? 0 : n]);
 }
 
 /** A dare card: its bars or its Hype, one dare told to the cage, its bet to the dare, used up. */

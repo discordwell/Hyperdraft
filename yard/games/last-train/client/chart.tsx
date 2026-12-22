@@ -23,6 +23,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, gameForRun, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -38,6 +39,8 @@ import type { MapInks } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
+import { MarkSaid, foePage } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { BERTHS } from "../content/keys.ts";
@@ -169,6 +172,12 @@ export function goldOfStop(kind: string): { readonly lo: number; readonly hi: nu
 const MONEY = new RegExp(`\\b${W.money ?? "gold"}\\b`, "g");
 
 /**
+ * What a stop hidden on purpose says before it is reached. Regression (2026-12-22, the wiki's check at a desk): its
+ * tooltip said only that a press marks it, and no page explained it.
+ */
+export const UNKNOWN_SAYS = "you see what it is when you get there";
+
+/**
  * The map as its stops' tooltips say it (RunMap `stopSays`): a fight's pay from its data (`paysLine`), and every other
  * stop's words with the money said plainly (T7 r1's cold read: a control says money, never the trade's word).
  */
@@ -181,11 +190,14 @@ export function chartWords(map: MapFacts, act: number | null = null): MapFacts {
     ...(boss === undefined ? {} : { kinds: { ...map.kinds, [LAST_STOP]: boss } }),
     stops: map.stops.map((s) => {
       const more = ((s as { readonly modules?: readonly { readonly words: string }[] }).modules ?? []).map((m) => m.words);
-      const says = s.pays === undefined ? (s.says ?? "").replace(MONEY, "money") : (paysLine(s.pays, more, goldOfStop(s.kind)) ?? "");
+      const says = s.kind === UNKNOWN_STOP ? UNKNOWN_SAYS : s.pays === undefined ? (s.says ?? "").replace(MONEY, "money") : (paysLine(s.pays, more, goldOfStop(s.kind)) ?? "");
       return { ...s, says };
     }),
   };
 }
+
+/** The page behind the last stop in the chart's key, whose word is the name of who waits there. */
+const KEY_PAGES = { [LAST_STOP]: "t:boss" };
 
 /** Who waits at the end of an act's line, by the name of his fight ("The Devil Himself"). */
 export function bossName(act: number): string | undefined {
@@ -229,8 +241,10 @@ function Waiting(props: { readonly act: number }) {
   const boss = game.content.acts.find((x) => x.act === props.act)?.boss.fallback;
   const foe = boss === undefined ? undefined : game.content.cases[boss]?.enemies[0]?.enemy;
   const name = bossName(props.act);
+  // The map's marks take no pointer; this one says who he is, and has his page (none for a foe the wiki keeps to itself).
+  const tip = useTip({ title: name ?? "", line: `The boss at the end of Act ${props.act}.` }, { focusable: false, page: foe === undefined ? null : foePage(foe as string) });
   return name === undefined || foe === undefined ? null : (
-    <span data-waiting={foe} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: WAITING.w, color: INK, transform: "translateX(-10px)" }}>
+    <span {...tip} data-waiting={foe} style={{ pointerEvents: "auto", display: "flex", flexDirection: "column", alignItems: "center", width: WAITING.w, color: INK, transform: "translateX(-10px)" }}>
       <span style={{ width: WAITING.w, height: WAITING.h }}>
         <Art artKey={`char/${foe as string}/idle`} w={WAITING.w} h={WAITING.h} fit="contain" alt="" />
       </span>
@@ -398,7 +412,7 @@ function ChoiceRow(props: { readonly o: Observation; readonly choice: readonly C
     <div data-region="stop-choice" className="col" style={{ alignItems: "center", gap: 6, ...props.style }}>
       {word !== "" && (
         <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
-          {word}
+          <Words text={word} />
         </span>
       )}
       <div className="row" style={{ gap: 16, justifyContent: "center", flexWrap: "nowrap" }}>
@@ -460,7 +474,9 @@ function PickedNote(props: { readonly flatcars: number; readonly style: CSSPrope
     <div data-region="picked" style={{ display: "flex", justifyContent: "center", alignItems: "center", ...props.style }}>
       <span {...tip} role="img" aria-label={w.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: "var(--fs-lg)" }}>
         <Glyph name="flatcar" size={32} />
-        <span>{w.title}</span>
+        <span>
+          <Words text={w.title} />
+        </span>
       </span>
     </div>
   );
@@ -484,7 +500,9 @@ export function OfferRow(props: { readonly offer: readonly OfferItem[]; readonly
     <div data-region="offer" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: lay.h - 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, ...props.style }}>
       <span data-region="offer-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
         <Glyph name="gold" size={28} />
-        <span>{says === "" ? word : `${word}: ${says}`}</span>
+        <span>
+          <Words text={says === "" ? word : `${word}: ${says}`} />
+        </span>
       </span>
       <div data-zone="offer" style={rowsStyle(lay)}>
         {props.offer.map((x) => {
@@ -499,12 +517,15 @@ export function OfferRow(props: { readonly offer: readonly OfferItem[]; readonly
 export function OfferCard(props: { readonly item: OfferItem; readonly face: ReturnType<typeof faceOf>; readonly size?: { readonly w: number; readonly h: number } }) {
   const tip = useTip(props.item.tip);
   const { key, price } = props.item;
+  // At a desk the price under the card says what it is, pointed at; a finger holds the card, whose own words say it.
+  const desk = useForm() === "desk";
+  const pays = useTip({ title: `Pays ${price}`, line: props.item.tip.line }, { focusable: false, page: "t:the-offer" });
   return (
     <span className="col" style={{ alignItems: "center", gap: 2 }}>
       <ActionButton actionKey={key} tip={tip} attrs={{ "data-way": "offer" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         <Card face={props.face} w={(props.size ?? BERTH_FACE).w} h={(props.size ?? BERTH_FACE).h} zone="offer" kindWord={false} />
       </ActionButton>
-      <span className="display" {...saysAttrs({ what: "gains", of: VALUE.gold, n: price, on: [key] })} style={{ display: "inline-flex", alignItems: "center", gap: 4, height: PRICE_H - 4, fontSize: "var(--fs-md)" }}>
+      <span className="display" {...(desk ? pays : {})} {...saysAttrs({ what: "gains", of: VALUE.gold, n: price, on: [key] })} style={{ display: "inline-flex", alignItems: "center", gap: 4, height: PRICE_H - 4, fontSize: "var(--fs-md)" }}>
         <Glyph name="gold" size={18} />
         <span>+{price}</span>
       </span>
@@ -599,7 +620,9 @@ export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly
   return (
     <div data-region="berth" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: lay.h - 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, ...props.style }}>
       <BerthHead fitting={first.fitting} title={fitting.name} line={fitting.text}>
-        <span>Pick a card for carriage {first.flatcar}</span>
+        <span>
+          <Words text={`Pick a card for carriage ${first.flatcar}`} />
+        </span>
       </BerthHead>
       <div data-zone="berth" style={rowsStyle(lay)}>
         {props.berth.map((b) => {
@@ -633,7 +656,7 @@ export function BerthDone(props: { readonly set: BerthSet; readonly o: Observati
     <div data-region="berth-set" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: BERTH_SET_H - 8, display: "flex", justifyContent: "center", alignItems: "center", ...props.style }}>
       <BerthHead fitting={fitting} title={`${f.name}: ${props.set.name}`} line={f.text}>
         <span>
-          {props.set.name} rides on carriage {props.set.flatcar}
+          <Words text={`${props.set.name} rides on carriage ${props.set.flatcar}`} />
         </span>
       </BerthHead>
     </div>
@@ -670,7 +693,7 @@ export function ChartSheet(props: { readonly act: number; readonly map: MapFacts
   const inset = 8;
   return (
     <div data-region="chart" style={{ position: "absolute", left: props.x, top: props.y, width: props.w, height: props.h, borderRadius: 6, background: PAPER, color: INK, boxShadow: `0 0 0 2px ${INK}, 0 0 0 6px ${CAB_WALL}, 0 0 0 8px ${DEVIL}` }}>
-      <RunMap map={chartWords(props.map, props.act)} open={props.open} w={Math.max(0, props.w - 2 * inset)} h={Math.max(0, props.h - 2 * inset)} glyphs={mapGlyphs()} inks={CHART_INKS} here={HERO} direction="across" under={underOf(props.map, props.act)} style={{ position: "absolute", left: inset, top: inset }} />
+      <RunMap map={chartWords(props.map, props.act)} open={props.open} w={Math.max(0, props.w - 2 * inset)} h={Math.max(0, props.h - 2 * inset)} glyphs={mapGlyphs()} inks={CHART_INKS} here={HERO} keyPages={KEY_PAGES} direction="across" under={underOf(props.map, props.act)} style={{ position: "absolute", left: inset, top: inset }} />
     </div>
   );
 }
@@ -711,10 +734,10 @@ function ChartHead(props: { readonly o: Observation; readonly map: MapFacts | nu
       {(marks.length > 0 || fitting) && (
         <span data-region="chart-key" className="row" style={{ gap: 14, alignItems: "center", flexWrap: "nowrap", fontSize: "var(--fs-sm)", ...(props.over === true ? HEAD_CHIP : {}) }}>
           {marks.map((w) => (
-            <span key={w} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>
+            <MarkSaid key={w} trouble={troubleOfMark(w)} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>
               <Mark mark={w} size={18} />
               {troubleOfMark(w) !== null && <span>{w}</span>}
-            </span>
+            </MarkSaid>
           ))}
           {fitting && <FittingKey />}
         </span>

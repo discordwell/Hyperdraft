@@ -1,0 +1,158 @@
+// What a laid card shows of the Work as laid (2026-12-22): the Guard it gives with what lies beside it, the count it
+// reads, a card that acts after this Work, and Glowworm Jar's lights beside the course. Every number is read off the
+// preview, so each is held against the fight's own turn end.
+
+import { describe, expect, it } from "vitest";
+import type { GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
+import { cloneState, observe, step } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { fightId } from "../../content/fights.ts";
+import { game } from "../../content/index.ts";
+import { preview } from "../../mechanics/course/forecast.ts";
+import type { KindKey } from "../../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
+import type { CourseState, Place } from "../../mechanics/types.ts";
+import { COURSE } from "../../mechanics/types.ts";
+import { besideWords, idleSaid, idleWords, laidWords, rowFace } from "../course.tsx";
+import type { DelveObs, Laid } from "../shape.tsx";
+import { besideOf, marksOf } from "../table.tsx";
+import { payloadOf } from "../../mechanics/course/row.ts";
+import { turnOf } from "../turn.tsx";
+
+type Row = readonly (readonly [KindKey, number, number?])[];
+
+/** The meadow's first fight with the row's cards in the hand, its foes made to stand; `row` is a card, its block from 0 and its tier. */
+function laid(row: Row, change: (c: CourseState, s: GameState) => void = () => undefined): { readonly o: DelveObs; readonly s: GameState; readonly row: readonly Laid[]; readonly text: (i: number) => string } {
+  const s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: row.map(([k, , tier]) => ({ card: kindId(k), upgraded: true, tier: tier ?? 1 })), relics: [], flags: [], hp: 70 }, 1));
+  if (s.screen.screen !== "encounter") throw new Error("no fight");
+  for (const e of s.screen.enc.enemies) e.hp = 999;
+  change(s.screen.enc.mech![COURSE] as unknown as CourseState, s);
+  const used = new Set<number>();
+  const hand = s.screen.enc.piles.hand.map((h) => h.uid as unknown as number);
+  const lays = row.map(([k, at]) => {
+    const uid = hand.find((u) => !used.has(u) && s.run.deck[u as never]?.card === kindId(k))!;
+    used.add(uid);
+    return { uid, at };
+  });
+  const o = { inner: observe(game, s), row: lays, turn: turnOf(game, s, lays) } as unknown as DelveObs;
+  const text = (i: number): string => rowFace(o, lays[i]!.uid)!.face.text;
+  return { o, s, row: lays, text };
+}
+
+const flat = (l: readonly LogEntry[]): GameEvent[] => l.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
+
+/** The Guard the turn's end gives Wren, by core's own events: a foe that snaps back takes some of it in the same Work. */
+const given = (x: { readonly s: GameState; readonly row: readonly Laid[] }): number =>
+  flat(preview(game, x.s, payloadOf(x.row))!.events).reduce((n, e) => n + (e.e === "block" && e.unit.unit === "player" && e.delta > 0 ? e.delta : 0), 0);
+
+describe("a laid card shows the Guard it gives in the Work as laid", () => {
+  it("Brace alone, before a Pick, and fired twice", () => {
+    expect(laid([["brace", 0]]).text(0)).toContain("{glyph:guard}6");
+    const dug = laid([["brace", 0], ["pick", 1]]);
+    expect([dug.text(0).includes("{glyph:guard}12"), given(dug)]).toEqual([true, 12]);
+    expect(laid([["swing", 0], ["brace", 1], ["pick", 2]]).text(1)).toContain("{glyph:guard}12×2");
+  });
+  it("Dowsing by the ore the seam holds as it fires, and with none it says it changes nothing", () => {
+    const x = laid([["dowsing", 0], ["pick", 3]]);
+    const ore = (x.s.screen as unknown as { enc: { mech: Record<string, CourseState> } }).enc.mech[COURSE]!.seam.ore;
+    expect([ore > 0, x.text(0).includes(`{glyph:guard}${2 * ore}`), given(x)]).toEqual([true, true, 2 * ore]);
+    const dry = laid([["dowsing", 0]], (c) => void (c.seam = { ...c.seam, ore: 0 }));
+    expect(dry.text(0)).toContain("{glyph:guard}0");
+    const idle = dry.o.turn!.idle;
+    expect(idle).toEqual([{ at: 0, uid: dry.row[0]!.uid, why: "empty" }]);
+    expect(idleWords(idle[0]!, KINDS.dowsing.course).line).toBe("The seam has no ore left, so it gives no Guard.");
+  });
+});
+
+describe("a laid card shows what it counts in the Work as laid", () => {
+  it("Burst the Vein shows the hit it makes after the Pick on the face has dug, and is not said to change nothing", () => {
+    const x = laid([["burst", 0], ["pick", 3]]);
+    const took = x.o.turn!.dug[x.row[1]!.uid]!.reduce((a, b) => a + b, 0);
+    expect(took).toBeGreaterThan(0);
+    expect(x.text(0)).toContain(`{glyph:hit}${5 * took}`);
+    expect(x.o.turn!.idle).toEqual([]);
+    const none = laid([["burst", 0]]);
+    expect([none.o.turn!.idle.map((i) => i.why), none.text(0).includes("{glyph:hit}0")]).toEqual([["empty"], true]);
+  });
+  it("Night Eyes shows all the tiers the next card gains", () => {
+    const x = laid([["eyes", 0, 3], ["brace", 1]]);
+    const dark = x.o.turn!.course.foes.filter((f) => !f.lit).length;
+    expect(dark).toBeGreaterThan(0);
+    const gain = 1 + 2 * dark;
+    expect(x.text(0)).toContain(`{glyph:tier}+${gain}`);
+    expect(x.o.turn!.fires.find((f) => f.uid === x.row[1]!.uid)!.tier).toBe(1 + gain);
+  });
+  it("Tailings Heap with no ore dug is said to break; with a Pick on the face it is not", () => {
+    const x = laid([["tailings", 0]]);
+    const idle = x.o.turn!.idle;
+    expect(idle).toEqual([{ at: 0, uid: x.row[0]!.uid, why: "empty" }]);
+    expect(idleWords(idle[0]!, KINDS.tailings.course).line).toBe("No ore is dug in this fight yet, so it has no health, and it breaks after this Work.");
+    expect(laid([["tailings", 0], ["pick", 3]]).o.turn!.idle).toEqual([]);
+  });
+  it("Look for Flaws shows the Cracks each foe gains", () => {
+    expect(laid([["moonstone", 0], ["flaws", 2]]).text(1)).toContain("{glyph:cracks}10");
+  });
+});
+
+// Regression (played 2026-12-22): Pay Dirt laid with one ore in the pack and four dug in the fight showed no words, no hit
+// and no mark, fired, and did nothing.
+describe("a laid Pay Dirt says whether the pack can pay", () => {
+  const holding = (n: number) => (_: CourseState, s: GameState) => {
+    s.run.mech = { ...s.run.mech, [COURSE]: { ...(s.run.mech?.[COURSE] as object), ore: { "2": n } } } as never;
+  };
+  it("with too little ore it keeps what it spends and a hit of 0, wears the idle mark, and says why; the turn's end says it too", () => {
+    const x = laid([["paydirt", 0]], (c, s) => {
+      holding(1)(c, s);
+      c.dug = 4;
+    });
+    expect(x.text(0).replaceAll("\u00a0", " ")).toContain("-2{glyph:ore}: {glyph:hit}0");
+    const idle = x.o.turn!.idle;
+    expect(idle).toEqual([{ at: 0, uid: x.row[0]!.uid, why: "short", held: 1 }]);
+    expect(idleWords(idle[0]!, KINDS.paydirt.course).line).toBe("It spends 2 ore and your pack holds 1, so it does nothing. Ore dug this fight reaches your pack once you win.");
+    // In sight, with no hover: the mark says what the pack holds, and so does the laid card's own hover.
+    expect(idleSaid(idle[0]!, KINDS.paydirt.course, false)).toBe("pack holds 1");
+    expect(idleSaid(idle[0]!, KINDS.paydirt.course, true)).toBe("1/2");
+    const words = laidWords(x.o, x.row[0]!.uid, { title: "Pay Dirt", line: "Its words." }).line;
+    expect(words).toContain("Your pack holds 1, so it does nothing this Work.");
+    const said = flat(preview(game, x.s, payloadOf(x.row))!.events).flatMap((e) => (e.e === "mech" && e.ev === "short" ? [e.n] : []));
+    expect(said).toEqual([1]);
+  });
+  it("with enough it shows what it spends and the hits it deals; a second one the first left too little says so", () => {
+    const x = laid([["paydirt", 0], ["paydirt", 1]], holding(3));
+    expect(x.text(0).replaceAll("\u00a0", " ")).toContain("-2{glyph:ore}: {glyph:hit}25 all");
+    expect(x.o.turn!.idle).toEqual([{ at: 1, uid: x.row[1]!.uid, why: "short", held: 1 }]);
+  });
+  it("fired twice, once paid: it is not said to change nothing", () => {
+    const x = laid([["swing", 0], ["paydirt", 1]], holding(3));
+    expect(x.o.turn!.idle).toEqual([]);
+  });
+});
+
+describe("Glowworm Jar beside the course wears the lights it is", () => {
+  it("one, and one more for each foe fallen", () => {
+    const x = laid([["glowworm", 0]]);
+    const r = step(game, x.s, { t: "endTurn", payload: payloadOf(x.row) });
+    if (!r.ok) throw new Error("refused");
+    const shown = (fallen: number) => {
+      const s = cloneState(r.state);
+      if (s.screen.screen !== "encounter") throw new Error("no fight");
+      (s.screen.enc.mech![COURSE] as unknown as CourseState).fallen = fallen;
+      const o = { inner: observe(game, s), row: [], turn: turnOf(game, s, []) } as unknown as DelveObs;
+      const [jar] = besideOf({ obs: o, shown: o, view: null } as never);
+      return [jar!.n, besideWords(jar!, null).line];
+    };
+    expect(shown(0)).toEqual([1, "It stands beside the course and still lights every foe. It is 1 light: one, and one more for each foe fallen this fight."]);
+    expect(shown(2)).toEqual([3, "It stands beside the course and still lights every foe. It is 3 lights: one, and one more for each foe fallen this fight."]);
+  });
+});
+
+describe("with a Hard Hat the dark's marks say what it no longer does", () => {
+  const foe = { uid: 2, name: "Starving Wolf", front: false, lit: false, night: true, snaps: 0 };
+  const said = (place: Place, hat: boolean) => marksOf(foe, place, null, hat).map((m) => m.tip.line).join(" ");
+  it("in the meadow and the salt; the Old Country's says the same with it and without", () => {
+    expect([said("fell", false).includes("only a wall stops its hits"), said("fell", true)]).toEqual([true, expect.stringContaining("your Guard meets its hits")]);
+    expect(said("fell", true)).not.toContain("only a wall");
+    expect(said("salt", true)).not.toMatch(/deal more|is Ravenous/);
+    expect(said("hall", true)).toBe(said("hall", false));
+  });
+});

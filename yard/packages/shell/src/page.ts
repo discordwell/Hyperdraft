@@ -237,6 +237,9 @@ export const encounterTag = (id: string): string => `case:${id}`;
  */
 export const INTRO_TAG = "intro";
 
+/** The tag of a frame drawn with the game's deals laid out, as for a player who has won on Hard (engine.ts `DealTable`). */
+export const DEALS_TAG = "deals";
+
 /**
  * `intro-screen:<n>`: on a frame tagged `intro`, the screen of an introduction of screens drawn, from 1 (absent: the
  * first). A game scripts one frame of each screen, in order (asks T2-intro-pictures).
@@ -280,6 +283,8 @@ export type FigureFacts = {
  */
 export type GamePageFacts = {
   readonly budget: number | null;
+  /** The words of the game's turn clock (game.ts `FactsTable.clockWords`); absent, the reader's own: `heat`. */
+  readonly clockWords?: readonly string[];
   readonly reach: readonly string[];
   readonly truth: Readonly<Record<string, number>>;
   /** While the run's introduction is drawn: what it says, and the screen drawn (`IntroFacts`). */
@@ -482,16 +487,28 @@ export type SoundOutcome =
   | "late";
 
 /** A sound a cue asked for: by the table's id, which rule named it, its bus, and what became of it. */
-export type SoundLog = { readonly sound: string; readonly from: "event" | "beat"; readonly outcome: SoundOutcome; readonly bus: "effects" | "ui" | null; readonly replay: number; readonly seq: number };
+export type SoundLog = {
+  readonly sound: string;
+  readonly from: "event" | "beat" | "page";
+  readonly outcome: SoundOutcome;
+  readonly bus: "effects" | "ui" | null;
+  readonly replay: number;
+  readonly seq: number;
+  /** How it was played, where it was asked for otherwise than as drawn (game.ts `SoundAsk`). */
+  readonly rate?: number;
+  readonly gain?: number;
+};
 
 /** What the page's sound is doing (`ShellHooks.audio`), read by a test, never by ear. */
 export type AudioProbe = {
   /** The page's audio context: "none" until the player's first press. */
   readonly context: "none" | "suspended" | "running" | "closed" | "interrupted";
-  /** The bed the page wants now, by the table's id, or null. */
+  /** The bed the page wants now, by the table's id, or null; the first, where it wants several. */
   readonly wants: string | null;
-  /** The bed sounding: its id, whether it plays, and why not. */
+  /** The bed sounding: its id, whether it plays, and why not. The first wanted, where several sound. */
   readonly bed: { readonly id: string; readonly playing: boolean; readonly error: string | null } | null;
+  /** Every bed sounding, those on their way out left out. */
+  readonly beds: readonly { readonly id: string; readonly playing: boolean; readonly error: string | null }[];
   /** Every sound asked for since the last probe, and what became of it. */
   readonly log: readonly SoundLog[];
   readonly errors: readonly string[];

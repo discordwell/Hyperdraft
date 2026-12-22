@@ -1,5 +1,6 @@
 // The hand row (SPEC §5.5, §6.1): core order, a numbered slot per card (the
-// number is its key), up to 5 side by side and overlapping from 6 so 10 fit.
+// number is its key), side by side and narrower as the hand grows, so every
+// card's words read (layout/encounter.ts `handCardRects`).
 // A staged card leaves an empty dashed place (its tooltip says where it went),
 // so no card moves when another is staged; and while the pointer is over the hand, cards
 // keep their places after a play, so the next card never slides under it.
@@ -14,9 +15,19 @@ import type { Rect } from "../shared/layout/screens.ts";
 import { designPoint } from "./drag.ts";
 import { fxOf } from "./fx/fx.ts";
 import { HandCard } from "./HandCard.tsx";
+import { Sym } from "../shared/ui/Sym.tsx";
 import { usePeekPress } from "../shared/ui/Peek.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
+
+/** A cuff's side, over the gap between two cards. */
+const LINK = 30;
+
+/** The cards that pull the next one along as they are played, in a fight you are cuffed in. */
+export function pullsOf(m: EncounterModel): readonly CardUid[] {
+  const view = m.enc.mech?.["case"] as { readonly now?: { readonly pulls?: readonly CardUid[] | null } } | null | undefined;
+  return view?.now?.pulls ?? [];
+}
 
 export function Hand(props: { readonly m: EncounterModel }) {
   const store = useStore();
@@ -59,6 +70,13 @@ export function Hand(props: { readonly m: EncounterModel }) {
     const x1 = Math.max(ra.x + ra.w, rb.x) + 10;
     ties.push({ x: x0, y: ra.y + ra.h - 44, w: x1 - x0, h: 10 });
   }
+  // Cuffed to somebody (mechanics case/rooms/act1/cuffed.ts): a link from each card to the one it pulls along as it is played.
+  const pulls = new Set(m.live ? pullsOf(m) : []);
+  const links = m.hand.flatMap((h, i): { readonly x: number; readonly y: number }[] => {
+    const ra = rects.get(h.uid);
+    const rb = m.hand[i + 1] === undefined ? undefined : rects.get(m.hand[i + 1]!.uid);
+    return !pulls.has(h.uid) || ra === undefined || rb === undefined ? [] : [{ x: (Math.min(ra.x + ra.w, rb.x) + Math.max(ra.x + ra.w, rb.x)) / 2, y: ra.y + ra.h * 0.62 }];
+  });
   const veiled = m.live && m.enc.pending?.choice === "scryPlace";
   // The veil covers every card's rect too: a card and its cost disc stand a little above the hand's row.
   const top = Math.min(area.y, ...m.layout.handCards.map((r) => r.y)) - 8;
@@ -85,8 +103,13 @@ export function Hand(props: { readonly m: EncounterModel }) {
         // Tip-Off's ON TOP buttons overlapped, and a press on one's middle landed on the next card's).
         const next = m.hand[i + 1] === undefined ? undefined : rects.get(m.hand[i + 1]!.uid);
         const shown = next === undefined || next.x <= r.x ? r.w : Math.min(r.w, next.x - r.x);
-        return <HandCard key={h.uid} m={m} slot={h} index={i} rect={r} shownW={shown} spendable={spendable.has(h.uid)} />;
+        return <HandCard key={h.uid} m={m} slot={h} index={i} rect={r} shownW={shown} spendable={spendable.has(h.uid)} pulls={pulls.has(h.uid)} />;
       })}
+      {links.map((l, i) => (
+        <span key={i} data-cuff-link="true" className="enc-cuff-link" aria-hidden="true" style={at({ x: l.x - LINK / 2, y: l.y - LINK / 2, w: LINK, h: LINK }, { zIndex: 14 })}>
+          <Sym name="cuff" size={LINK * 0.72} />
+        </span>
+      ))}
       {ties.map((t, i) => (
         <svg key={i} data-pair-tie="true" width={t.w} height={t.h} style={{ ...at(t), zIndex: 3, pointerEvents: "none", overflow: "visible" }} aria-hidden="true">
           <path d={`M4 ${t.h / 2}H${t.w - 4}`} style={{ stroke: "var(--paper)", strokeWidth: 3 }} />

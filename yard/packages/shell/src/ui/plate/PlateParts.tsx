@@ -29,7 +29,7 @@ export const valueField = {
  * `after`: the health the turn leaves (PlateModel.after): what it takes is drawn hatched on the bar itself, so the bar
  * shows both what the figure has and what it will have.
  */
-export function HpBar(props: { readonly hp: number; readonly max: number; readonly owner: string; readonly height: number; readonly label: string; readonly after?: number | undefined }) {
+export function HpBar(props: { readonly hp: number; readonly max: number; readonly owner: string; readonly height: number; readonly label: string; readonly after?: number | undefined; readonly soon?: PlateModel["soon"] }) {
   const max = Math.max(1, props.max);
   const hp = Math.max(0, Math.min(props.hp, max));
   const left = props.after === undefined ? hp : Math.max(0, Math.min(props.after, hp));
@@ -37,6 +37,9 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
     <span role="img" aria-label={props.label} data-hp-bar={props.owner} style={{ flex: 1, height: props.height, border: "1.5px solid var(--plate-frame)", borderRadius: 3, background: "var(--hp-trough)", position: "relative", display: "block", minWidth: 36, overflow: "hidden" }}>
       <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(100 * left) / max}%`, background: `var(--hp-${props.owner})` }} />
       {left < hp && <span data-hp-lost={hp - left} style={{ position: "absolute", left: `${(100 * left) / max}%`, top: 0, bottom: 0, width: `${(100 * (hp - left)) / max}%`, opacity: 0.6, background: `repeating-linear-gradient(-55deg, var(--hp-${props.owner}) 0 3px, transparent 3px 6px)` }} />}
+      {props.soon !== undefined && (
+        <span data-hp-soon={props.owner} style={{ position: "absolute", left: `${(100 * Math.max(0, props.soon.hp - props.soon.loses)) / max}%`, top: 0, bottom: 0, width: `${(100 * Math.min(props.soon.hp, props.soon.loses)) / max}%`, background: "repeating-linear-gradient(135deg, var(--hp-trough) 0 3px, transparent 3px 6px)" }} />
+      )}
     </span>
   );
 }

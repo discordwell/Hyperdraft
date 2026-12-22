@@ -1,4 +1,4 @@
-// `pnpm gfx:hand --game <id>`: the hand pass (the owner, 2026-12-21, for every game: a click never spends a card). In a
+// `pnpm gfx:hand --game <id>`: the hand pass (the owner, 2026-12-12, for every game: a click never spends a card). In a
 // real browser, on every scripted fight of a game the shell draws, at rest and with no choice pending, each card of the
 // hand is pressed twice in the same place, lifted and let go over the hand, and lifted and let go where nothing takes
 // it, and must still be there; then the ways that must still play it, a drag to its place and a pick and its place
@@ -73,8 +73,11 @@ export function fightFrames<F extends Frame>(frames: readonly F[]): F[] {
 
 const errLine = (e: unknown): string => (e instanceof Error ? (e.message.split("\n")[0] ?? "") : String(e));
 
-/** What a card's ways to be played are, for the ways tried once: its name and the kinds of place it goes. */
-export const wayKey = (c: { readonly name: string; readonly plays: readonly { readonly to: string }[] }): string => `${c.name}\u0000${[...new Set(c.plays.map((p) => p.to.replace(/\d+/g, "#")))].sort().join(" ")}`;
+/**
+ * What a card's ways to be played are, for the ways tried once: its name, whether it has one place to go or several (a
+ * page may draw the two by different controls: Mothlight's cards against one foe took no press), and their kinds.
+ */
+export const wayKey = (c: { readonly name: string; readonly plays: readonly { readonly to: string }[] }): string => `${c.name}\u0000${c.plays.length === 1 ? "one" : "several"} ${[...new Set(c.plays.map((p) => p.to.replace(/\d+/g, "#")))].sort().join(" ")}`;
 
 async function openAt(browser: Browser, url: string, size: Size, how: "mouse" | "phone" | "touch"): Promise<Page> {
   if (how === "phone") return openPhonePage(browser, url, "", size);

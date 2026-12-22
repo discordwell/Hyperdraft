@@ -20,6 +20,7 @@ import type { CaseReceipt } from "../shared/session/receipt.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { catalogRow } from "../shared/assets/resolve.ts";
+import { Portrait } from "../shared/ui/Face.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
@@ -29,6 +30,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
+import { WIDE } from "../shared/layout/screens.ts";
 import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
 
@@ -57,12 +59,12 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
     <div data-region="receipt" className="receipt">
       {head !== null && (
         <span className="receipt-head" data-receipt-head={head} aria-hidden="true">
-          <Art assetKey={head} act={props.act} fit="cover" />
+          <Portrait art={head} act={props.act} />
         </span>
       )}
       {/* How the case ended, never when (screen look 1, defect 8; the owner: "I don't want a timer"). */}
       <span className="stamp-big" data-way={r.way}>
-        {r.way === "passed" ? "CASE CLOSED" : "CASE CLOSED"}
+        {r.way === "unpaid" ? "EMPTY-HANDED" : "CASE CLOSED"}
       </span>
       <div className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
         {r.caseName}
@@ -159,10 +161,11 @@ export const OFFER_WARE = 16;
  * The card offers' scale: OFFER_K's, but never wider than the row holds `n` faces. Rule 100 (the one tuning,
  * 2026-12-08, BRIEF 5.19): an elite's card choice is five, the take's power and rare beside its own three; at OFFER_K's
  * scale five offers made the row about 1390 px at 1440 and 1180 at 1024, wider than the screen. From 1280 the row is
- * the middle column (the receipt's column at least 190 beside it); below, the screen's width.
+ * the middle column (the receipt's column at least 190 beside it); below, the screen's width. Past 1440 the faces grow
+ * with the page, so three cards hold as much of a wide one.
  */
 export function rewardFaceScale(boxWidth: number, n: number): number {
-  const k = faceScaleAt(boxWidth, OFFER_K.narrow, OFFER_K.wide);
+  const k = faceScaleAt(boxWidth, OFFER_K.narrow, OFFER_K.wide) * Math.max(1, boxWidth / WIDE.w);
   if (n <= 0) return k;
   const room = boxWidth >= 1280 ? boxWidth - 2 * 16 - 2 * 24 - 190 : boxWidth - 2 * 12;
   return Math.min(k, Math.floor(((room - (n - 1) * OFFER_GAP - n * OFFER_WARE) / (n * skin.card.wide.w)) * 1000) / 1000);
@@ -224,7 +227,7 @@ export function Reward(props: { readonly frame: Frame }) {
   const act = obs.run.act;
   const taken = new Set<string>();
   // One relic stands wide, two and three narrower, so three fit beside each other at 1024.
-  const relicWidth = choice.choice === "card" ? 0 : choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300;
+  const relicWidth = choice.choice === "card" ? 0 : (choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300) * Math.max(1, props.frame.size.w / WIDE.w);
   // The offers' scale, continuous across the layout's step at 1280 (parts.tsx faceScaleAt), never wider than the row.
   const n = choice.choice === "card" ? choice.options.length : 0;
   // On a phone the receipt is a column at the left and the offers are as large as the height holds (run-phone.ts).
@@ -233,10 +236,15 @@ export function Reward(props: { readonly frame: Frame }) {
   const floor = phone ? phoneTextFloor(faceK) : undefined;
   const scrolls = phone && phoneRewardOverflows(props.frame.size, n, faceK);
   return (
-    <RunScreen region="reward">
+    <RunScreen region="reward" room={snap.room === null ? undefined : { art: snap.room, act }}>
       <div className="reward-grid">
         <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
+          {choice.choice === "card" && choice.picks !== undefined && (
+            <div className="display enc-line" data-picks={choice.picks} style={{ fontSize: "var(--fs-lg)" }}>
+              TAKE {choice.picks}
+            </div>
+          )}
           <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {

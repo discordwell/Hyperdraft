@@ -24,8 +24,10 @@ import { glyphs } from "./glyphs.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
 import { skins } from "./skin.tsx";
+import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { views } from "./views.tsx";
+import { hardLine } from "./hard.ts";
 import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
 
@@ -72,6 +74,7 @@ export const words: GameWords = {
     // A3 r1 (LN159; the true-text judge's T1): a card that leaves says so in these words, and this is what it means.
     // A4 r2 (2026-12-18; LN449): "Work" keeps one meaning, the turn's act, so beside the course a card fires, not "works".
     "Leaves its block": "After the Work it is laid in, it moves beside the course. There it takes up no block, and it fires at every Work.",
+    "On loan": "Lay it, and it goes back to the King once the fight is won. The card laid after it gains a tier for good, once for each card on loan.",
     Width: "The number of blocks a card needs. There’s no energy cost.",
     Work: "Activate your row from left to right. Then enemies act.",
     Guard: GUARD_LINE,
@@ -80,6 +83,9 @@ export const words: GameWords = {
     // right, and Waymark, Standing Stone, Guide Stone and Heaped Cairn count as a Cairn and lift nothing there. The card
     // named Cairn says its lift on its own face.
     Cairn: "A stack of stones that stays on its block. Some cards grow with the Cairns standing on the course. A card that counts as a Cairn is one for them, and does only what its own words say.",
+    // 2026-12-22 (Bright as Day): the word is this game's own, read off what a card does (course/ops/row.ts `isAttack`).
+    attack: "A card that hits a foe and does not stay on its block. Its words say for how much.",
+    sanded: "The card laid on a sanded block next turn gains the sand's tiers.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
     // A3 r1 (LN159): when a card digs is said here, since every digger follows it (course/words.ts; ask T7-dig-words's condition kept).
     // A4 r2 (LN447, LN458): a fire after the seam is dug out is never lost. It lands on what stands next: the next ore
@@ -112,7 +118,7 @@ export default defineGame<Shape>({
   id,
   ns: namespaceOf(id),
   // The game's terms (the YARD kit's design 2.1; wiki/terms.ts, the lane's registry): every sentence drawn marks them.
-  words: { ...words, terms },
+  words: { ...words, terms, hard: hardLine(game) },
   // The in-game wiki's parts, each card's upgrades and the first fight's guide (client/wiki.tsx).
   wiki: { cardFace, why },
   upgradesOf: (face, m) => upgradesOf(face, m),
@@ -136,4 +142,6 @@ export default defineGame<Shape>({
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
+  // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
+  cover: { scene: Descent },
 });

@@ -8,17 +8,24 @@
 // line is emptied. Every other end is a ride (`ride.ts` `rideOn`): an empty line can only stay on, and it counts the
 // same (2.1; LN652).
 
-import type { EncSim, EndTurnPayloads, EnemyId, EnemyUid, TurnEnd } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
+import type { EncSim, EndTurnPayloads, EnemyUid, Json, TurnEnd } from "../../../../packages/core/src/index.ts";
+import { addBlock, defeatEnemies, emitMech, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { featsOn, settle } from "../feats.ts";
-import { blessingsHeld, debtsOwed, featsInput } from "../state.ts";
+import { blessingWorks, blessingsHeld, debtsOwed, featsInput } from "../state.ts";
 import { debtTuning } from "../debt/tuning.ts";
-import type { BarRead, LinePayload, LineState } from "../types.ts";
-import { KINDS, LINE, LINE_EV, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
+import type { BarRead, CardLanding, Landing, LinePayload, LineState } from "../types.ts";
+import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
+import { blessingSize } from "./bar.ts";
 import { foeLineOf } from "./data.ts";
-import { deal, landingOf, landingShares } from "./landing.ts";
+import { fire, spinsCounted, standing as standing_, staysNow, stood } from "./effects.ts";
+import { breakAims } from "./foes.ts";
+import { habitsAtTurnEnd } from "./habits.ts";
+import { giveHand, handFor } from "./hand.ts";
+import { deal, dealAll, heldPuts, landingOf, landingShares } from "./landing.ts";
 import { landPrice, ridePrice } from "./observe.ts";
+import { armOut, bringReceiver, heldUp, velvetOf } from "./park.ts";
+import { partBlock, partDid } from "./parts.ts";
 import { payHeld, rideOn } from "./ride.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -60,12 +67,6 @@ export function rideRefusal(es: EncSim, s: LineState): string | null {
   return null;
 }
 
-/** Velvet on the board, or null. */
-function velvetOf(es: EncSim): { readonly uid: EnemyUid; readonly hp: number; readonly block: number } | null {
-  const v = es.enc.enemies.find((e) => e.hp > 0 && foeLineOf(es.game, e.enemy)?.role === "velvet");
-  return v === undefined ? null : { uid: v.uid, hp: v.hp, block: v.block };
-}
-
 /** Whether the bar holds the 8x4: two Emperor's Own Grooves in one line (2.6), as the feats' one function finds them; a bar short of eight of a kind holds none, and is not read further. */
 const holds8x4 = (bar: BarRead): boolean => KINDS.every((k) => bar[k] >= 8) && featsOn(bar, PARK_ACT).filter((f) => f.feat === "groove").length >= 2;
 
@@ -82,19 +83,15 @@ function freeAndClearAfter(es: EncSim, bar: BarRead): boolean {
 }
 
 /**
- * Velvet's uid when `skate` is listed now (promise 32, by arm; LN649), else null. The line holds the 8x4 and she would
- * hold eight blessings free and clear after its feats; in the session arm in place of the landing that would put Velvet
- * to 1 (she stands above it and a landing on her now takes her there), in the codex arm while Velvet stands at 1.
+ * Velvet's uid when `skate` is listed now (promise 32), else null: she stands at 1, the 8x4 is landed in this fight or in
+ * the line now, and eight blessings are free and clear once that line's feats are read. It needs no line of its own: the
+ * landing that did it may be the one that put her there. The owner's words, 2026-12-19: "if you can land the double
+ * Emperor's Own, then instead of attacking Velvet in her 1 HP stage, you have the option to redeem her."
  */
 export function skateFor(es: EncSim, s: LineState): EnemyUid | null {
-  if (!holdsCard(s)) return null;
-  const v = velvetOf(es);
-  if (v === null || !holds8x4(s.bar)) return null;
-  const floor = lineTuning(es.game).velvetFloor;
-  if (lineTuning(es.game).bargain === "session") {
-    if (v.hp <= floor) return null;
-    if (landingOf(es, s, v.uid).deals < v.hp + v.block - floor) return null;
-  } else if (v.hp > floor) return null;
+  const v = heldUp(es);
+  if (v === null) return null;
+  if (!s.doubled && !holds8x4(s.bar)) return null;
   return freeAndClearAfter(es, s.bar) ? v.uid : null;
 }
 
@@ -127,7 +124,7 @@ function problemOf(es: EncSim, payload: string): string | null {
       return g !== null && g !== p.foe ? `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.` : null;
     }
     case "skate":
-      return skateFor(es, s) === p.foe ? null : "You can skate with her only with the 8x4 in the line and all eight blessings free and clear.";
+      return skateFor(es, s) === p.foe ? null : "You can skate with her only while she stands at 1, with the 8x4 landed and all eight blessings free and clear.";
   }
 }
 
@@ -192,32 +189,50 @@ export const lineEndTurn: EndTurnPayloads = {
   },
 };
 
-/** The Receiver stands up out of Velvet hit at 1, at full health, in the same fight, and she is gone (promise 31). */
-function bringReceiver(es: EncSim, s: LineState, velvet: EnemyUid): void {
-  const def = Object.values(es.game.content.enemies).find((d) => foeLineOf(es.game, d.id)?.role === "receiver");
-  if (def === undefined || s.receiver) return;
-  const id: EnemyId = def.id;
-  const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
-  s.receiver = true;
-  emitMech(es, LINE, LINE_EV.receiver, uid as number, undefined, { foe: uid });
-  defeatEnemies(es, [velvet], "fled");
-}
-
-/** The landing's public events, read off the bar before it deals: `landed` with the bar packed, then an `ultimate` for each kind at four or more. */
-function emitLanded(es: EncSim, s: LineState, foe: EnemyUid, bar: BarRead): void {
-  emitMech(es, LINE, LINE_EV.landed, packBar(bar), undefined, { foe, shares: landingShares(es, s) });
+/** The landing's public events, read off the bar before it deals: `landed` with the bar packed (and a card's own landing), then an `ultimate` for each kind at four or more. */
+function emitLanded(es: EncSim, s: LineState, foe: EnemyUid, bar: BarRead, own?: CardLanding): void {
+  emitMech(es, LINE, LINE_EV.landed, packBar(bar), undefined, { foe, shares: landingShares(es, s), ...(own === undefined ? {} : { own: own as unknown as Json }) });
   KINDS.forEach((k, i) => {
     if (bar[k] >= 4) emitMech(es, LINE, LINE_EV.ultimate, i, undefined, { foe });
   });
 }
 
-/** Lands the line on `foe` (see the header). */
-function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
+/**
+ * A card lands the line in the middle of her turn, and the turn goes on: on every foe for `all`, else on the foe it was
+ * aimed at, or on the one with the least health she may land on where it was aimed at none. All a landing does happens;
+ * her hand, energy, Block and count of tricks stay. The foes it reached: 0 where there was nothing to land.
+ */
+export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | null): number {
+  const open = landable(es, s);
+  if (!holdsCard(s) || open.length === 0) return 0;
+  const hp = (uid: EnemyUid): number => enemyByUid(es, uid)?.hp ?? 0;
+  const least = [...open].sort((a, b) => hp(a) - hp(b))[0]!;
+  const foe = aim !== null && aim !== "all" && open.includes(aim) ? aim : least;
+  const all = aim === "all";
+  const reached = all ? es.enc.enemies.filter((e) => e.hp > 0).length : 1;
+  landOn(es, s, foe, { all });
+  return reached;
+}
+
+/** Lands the line on `foe` (see the header); `mid`, from a card in the middle of her turn, on every foe where it says `all`. */
+function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: boolean }): void {
   const t = lineTuning(es.game);
   const bar: BarRead = { ...s.bar };
-  const before = velvetOf(es);
-  emitLanded(es, s, foe, bar);
-  deal(es, s, foe);
+  const velvet = velvetOf(es);
+  const before = velvet === null ? null : { uid: velvet.uid, hp: velvet.hp };
+  const hand = handFor(es, s);
+  // The cards that changed this landing's multiplier are heard as it is counted.
+  if (standing_(es, s, "allSpin") > 0 && barSize(bar) > bar.spin) stood(es, s, "allSpin");
+  if (spinsCounted(es, s, bar) > 2) stood(es, s, "pastTwo");
+  if (s.grip > 0) stood(es, s, "gripTimes");
+  if (bar.flip > 0) stood(es, s, "flipTimes");
+  emitLanded(es, s, foe, bar, mid === undefined ? undefined : { all: mid.all, landing: landingOf(es, s, foe) });
+  if (before !== null && holds8x4(bar)) s.doubled = true;
+  const landing: Landing = mid?.all === true ? dealAll(es, s) : deal(es, s, foe);
+  // Each part of hers that counted in the landing is seen to; one that multiplies says the points it brought.
+  for (const i of landing.items) if (i.by !== undefined) partDid(es, i.by, i.by === "gods_wheels" ? Math.round(landing.deals * (1 - 1 / i.n)) : i.n);
+  // The golden hand answers the blow itself, before anything the landing sets off.
+  if (hand !== null) giveHand(es, hand);
   // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
   if (before !== null && es.enc.outcome === null && s.landedOn.includes(before.uid as number)) {
     const after = enemyByUid(es, before.uid);
@@ -226,12 +241,41 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
   }
   // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
+  s.landings += 1;
   if (es.enc.outcome === null) {
+    // Silk (the codex arm's): Block as she lands, for their turn after it.
+    if (blessingWorks(es, "silk")) addBlock(es, { unit: "player" }, blessingSize(es, "silk", "block", 0));
     const ultimates = KINDS.filter((k) => bar[k] >= 4).length;
-    if (ultimates > 0 && holds(es, "marble_bearings")) addBlock(es, { unit: "player" }, ultimates * t.parts.marbleBearings);
-    if (kindsOn(bar).length >= 3 && holds(es, "patchwork_deck")) addBlock(es, { unit: "player" }, t.parts.patchworkDeck);
+    if (ultimates > 0 && holds(es, "marble_bearings")) partBlock(es, "marble_bearings", ultimates * t.parts.marbleBearings);
+    if (kindsOn(bar).length >= 3 && holds(es, "patchwork_deck")) partBlock(es, "patchwork_deck", t.parts.patchworkDeck);
   }
+  const landed = s.cards;
+  const stays = staysNow(es, s);
+  if (stays.cards.size > 0 || (stays.spins && bar.spin > 0)) stood(es, s, "stays");
+  const puts = heldPuts(s);
+  const { mult, trickPoints } = s;
   freshLine(es, s);
+  // What stays keeps its points, and its symbols that were still on the bar.
+  landed.forEach((c, i) => {
+    if (!stays.cards.has(c)) return;
+    Object.assign(c.put, puts[i]);
+    c.kept = true;
+    s.cards.push(c);
+    if (c.plain) s.plainPoints += c.points;
+    else s.trickPoints += c.points;
+    for (const k of KINDS) s.bar[k] += c.put[k];
+  });
+  if (stays.spins) s.bar.spin = Math.max(s.bar.spin, bar.spin);
+  // The whole line but the cards that leave it: what is on the bar and in the sum with no card of its own stays too.
+  if (stays.rest) {
+    s.mult = mult;
+    s.trickPoints = landed.reduce((n, c) => n - (stays.cards.has(c) || c.plain ? 0 : c.points), trickPoints);
+    for (const k of KINDS) s.bar[k] = landed.reduce((n, c, i) => n - (stays.cards.has(c) ? 0 : puts[i]![k]), bar[k]);
+  }
+  // What a landed card does as it lands is done on the empty line her next turn starts from.
+  fire(es, s, "land", {}, landed);
+  if (landing.seven20) fire(es, s, "seven20", {}, landed);
+  for (const uid of landing.fells) fire(es, s, "fell", { foe: uid as EnemyUid }, landed);
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */
@@ -259,10 +303,15 @@ const payloadOf = (end: TurnEnd): LinePayload | null => parsePayload(end.payload
 export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   s.rode = false;
   s.tookOnRide = false;
+  s.scratched = false;
   const p = payloadOf(end);
   if (p !== null && p.t === "land" && holdsCard(s) && standing(es, p.foe)) landOn(es, s, p.foe as EnemyUid);
   else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);
   else rideOn(es, s);
+  if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
+  if (es.enc.outcome === null) breakAims(es, s);
+  if (es.enc.outcome === null) armOut(es);
   s.whistled = false;
   s.roped = false;
+  s.heckled = false;
 }

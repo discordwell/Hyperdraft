@@ -25,7 +25,7 @@ import { DOWN_NUMBER_NINE, UNION_HALL_THE_LAST_RALLY } from "../src/act2/spine.t
 import { POLICY_WRITER, WAKE_AT_THE_ANCHOR } from "../src/act2/street.ts";
 import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, MAN_IN_THE_RAIN, STOP_PRESS } from "../src/act3/cases.ts";
 import { THE_READING_ROOM } from "../src/act3/spine.ts";
-import { FIRE_UNANSWERED, LETTER_FOUND } from "../src/flags.ts";
+import { FIRE_UNANSWERED, LETTER_FOUND } from "../src/act1/flags.ts";
 import { LAPEL_LAMP, WALT_HOME } from "../src/act2/flags.ts";
 import { JOE_PUT_DOWN } from "../src/act3/flags.ts";
 
@@ -398,6 +398,9 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
     Trust: or(inAct(3), only(POLICY_WRITER)),
     // Coyle and Dunne: Act 2's men. Act 1 no longer names them: story v3 C1's close took the Dunne people out of the
     // Ragman's last words.
+    // The new Act 2 fights' own people.
+    Fitch: inAct(2), Zucker: inAct(2), Cleo: inAct(2),
+    Miss: inAct(2), Vera: inAct(2), Toole: inAct(2), Agnes: inAct(2), Bloor: inAct(2), Lonnie: inAct(2), Pike: inAct(2), Halfhand: inAct(2), Rusk: inAct(2), Tom: inAct(2),
     Coyle: inAct(2, 3), Dunne: inAct(2, 3),
     Treasury: inAct(2, 3), Local: inAct(2), Section: inAct(2),
   };
@@ -405,7 +408,7 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
 
 /** The recurring cast (story section 7), Harrow's places and institutions, and ordinary words that open a sentence. */
 const KNOWN = new Set(`
-  Augie Benny Lusk Doc Dot Hale Hales Ambrose Mayor Ida Pruitt Rosa Quill Tuesday Old Ragman Feld
+  Augie Benny Colonel Lusk Doc Dot Hale Hales Ambrose Mayor Ida Pruitt Rosa Quill Tuesday Old Ragman Feld
   Anchor Athenaeum Bell Gilded Cable Street City Hall Crown Hill Line LINE CROWN Cut Flats Fourth Fulton Kessler Viaduct Lantern Row
   Savings Bank Ninth Pier Nine Sluice Gate Tar Harrow Ledger League Civic Improvement County Marne Canadian French Brothers B C L
   Monday Thursday Thursdays Friday Tuesday August October Octobers God Company Cook Deacon Mrs Number Payday Rain Rich Sandhogs Scabs
@@ -414,6 +417,7 @@ const KNOWN = new Set(`
   On Outside Over Page Pinned She Since Smoke So Somebody Something That The Then They This Tonight Under We Whatever When Whose
   Wrapped You Your Big Four Packard Front Mr Sloane Wrapping Public Library Nothing Ball Saturday Through Men Nineteen
   An X Read Bring Who Chalk
+  Crale Sons Sabo Janos Strand Lieutenant Lt Flatfoot Six Is Two Can Attack Drop Undertaker Door Sit Eat Get My
   All And Costs Cousins Go Here Hold Last Look Out Some Take Tear Thanks There Those Want Well Where Will Would
 `.split(/\s+/).filter((w) => w !== ""));
 

@@ -12,6 +12,7 @@
     "test/**/*.ts",
     "players/**/*.ts",
     "examples/**/*.ts",
-    "variants/**/*.ts"
+    "variants/**/*.ts",
+    "wiki/**/*.ts"
   ]
 }

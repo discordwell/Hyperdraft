@@ -16,6 +16,8 @@ import { gainBlock } from "./gainBlock.ts";
 import { mend } from "./mend.ts";
 import { summon } from "./summon.ts";
 import { flee } from "./flee.ts";
+import { takeAway } from "./takeAway.ts";
+import { getOut } from "./getOut.ts";
 import { addJunk } from "./addJunk.ts";
 import { addCard } from "./addCard.ts";
 import { setFlag } from "./setFlag.ts";
@@ -29,6 +31,8 @@ import { delay } from "./delay.ts";
 import { topdeck } from "./topdeck.ts";
 import { exhaustFromHand } from "./exhaustFromHand.ts";
 import { giveBoth } from "./giveBoth.ts";
+import { twice } from "./twice.ts";
+import { spread } from "./spread.ts";
 import { mech } from "./mech.ts";
 
 export const coreOps: CoreOps = {
@@ -46,6 +50,8 @@ export const coreOps: CoreOps = {
   mend,
   summon,
   flee,
+  takeAway,
+  getOut,
   addJunk,
   addCard,
   setFlag,
@@ -59,5 +65,7 @@ export const coreOps: CoreOps = {
   topdeck,
   exhaustFromHand,
   giveBoth,
+  twice,
+  spread,
   mech,
 };

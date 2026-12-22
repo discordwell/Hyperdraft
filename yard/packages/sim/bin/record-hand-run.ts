@@ -1,5 +1,5 @@
 // Records the run protocol/test/hand-run.test.ts replays: a whole Regular run
-// on a seed up to Act 2's cold open, as the action names a player types
+// on a seed up to Act 2's first day, as the action names a player types
 // (protocol's actionNames), one a line. A T2 plays it, steered so the run meets every situation the test
 // reads: the Regular elite it can win when open (its relic chosen of two, rule
 // 100 as the maintainer's ruling 23 made it; the Peacoat's Two Swings), studies
@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import type { CardUid, GameState, LegalAction, Observation } from "@yard/core";
 import { DEFAULT_GAME, gameArg, legalAction, newRun, observe, seed, step, withoutGame } from "@yard/core";
 import { actionNames, narrate, renderObservation } from "@yard/protocol";
-import { BOT_DEFAULTS, SearchBot, gameRefOf, loadGame, manifestOf, publicModel } from "../src/index.ts";
+import { SearchBot, gameRefOf, loadGame, manifestOf, publicModel } from "../src/index.ts";
 
 const manifest = manifestOf(gameArg(process.argv.slice(2)));
 const game = await loadGame(gameRefOf(manifest));
@@ -65,14 +65,14 @@ function steer(obs: Observation, state: GameState, s: Steer): LegalAction | unde
 
 function record(runSeed: number): { lines: string[]; narration: string[]; screens: string[]; state: GameState } {
   let state = newRun(game, { seed: seed(runSeed), difficulty: "regular" });
-  const bot = new SearchBot(game, BOT_DEFAULTS, false);
+  const bot = new SearchBot(game);
   bot.reset();
   const s: Steer = { studied: false, bothPlayed: false };
   const lines: string[] = [];
   const narration: string[] = [];
   const screens: string[] = [renderObservation(observe(game, state))];
-  // The test reads Act 1 and the step into Act 2's cold open (run-whole.md R8), so the run stops there.
-  const inActTwo = (x: GameState) => x.run.act === 2 && x.screen.screen === "encounter";
+  // The test reads Act 1 and the step into Act 2's first day (run-whole.md R8), so the run stops there.
+  const inActTwo = (x: GameState) => x.run.act === 2;
   for (let i = 0; i < 5000 && state.screen.screen !== "over" && !inActTwo(state); i++) {
     const obs = observe(game, state);
     const pick =

@@ -34,111 +34,6 @@ function spray(p: T.Object3D, a: Pt, dx: number, dy: number, n: number) {
     rod(p, i%6 === 0 ? P.wick : i%4 === 0 ? P.ice : P.blush, [x, y, z], [x+.26*r()**4, y+r()*.039, z], .002+r()*.009, .001, 5);
   }
 }
-export function trick(s: Stage, kind: string) {
-  const spin = kind === 'spin', flip = kind === 'flip', grab = kind === 'grab';
-  const grind=kind==='grind';
-  // Five locations in close focus: trench, stair, bowl, belfry and the
-  // sheltered end of the old rail. Keep a broad pool of light behind the trick.
-  const set=ground(s,'art/'+(flip?'front':grab?'pool':grind?'holy-ground':spin?'belfry':'home'));
-  if(kind==='pop') {
-    const rail=set.root.getObjectByName('oldest-rail')!;
-    rail.position.y=-139;
-    rail.rotation.z=-.22;
-  }
-  s.sea.rotation.set(grab?.075:spin?.192:grind?.08:flip?.04:0,spin?-.34:grind?.21:0,
-    flip?-.156:grab?.19:spin?-.045:grind?-.17:.083);
-  s.sea.zoom=spin?2.14:grind?1.76:flip?1.81:1.47;
-  s.sea.updateProjectionMatrix();
-  const a=s.place('hero',0,0,1,kind as Move);
-  a.rotation.set(grab?-.31:spin?-.11:flip?.21:.095,grab?.34:spin?-.14:-.34,
-    grab?.31:spin?-.19:flip?.17:grind?-.24:.09,'ZXY');
-  const b=new T.Box3().setFromObject(a,true);
-  const k=Math.min((spin?3.44:grind?3.76:3.93)/(b.max.y-b.min.y),4.99/(b.max.x-b.min.x));
-  a.scale.setScalar(k);
-  a.position.set(.22-k*(b.max.x+b.min.x)*.5,k*(.5-(b.min.y+b.max.y)*.5)+(spin?.19:grab?.18:flip?.08:.12),0);
-  const wake=group(s.actors);
-  wake.scale.setScalar(spin?1.04:1.13);
-  wake.position.y=spin?-.05:-.16;
-  poolOfLight(s.actors,0x9daeb6,.2,0,-2.35,6.4,5.8,.19);
-  const rng=random(171);
-  for(let i=0;i<35;i++) {
-    const x=-3.32+rng()*1.91,y=rng()*4.62-2.31,l=.04+rng()**4*1.41;
-    rod(s.actors,i%4?P.pewter:P.wick,[x,y,-1],[x+l,y+l*(grind?-.22:.22),-1],.001,.003+rng()*.006,4);
-  }
-  if (spin) {
-    // Two revolutions in one unbroken helix. Four pressure ripples underneath.
-    for (let j = 0; j<3; j++) {
-      const pts: Pt[] = [];
-      for (let i = 0; i <= 132; i++) {
-        const f = i/132, t = f*4*Math.PI;
-        pts.push([Math.cos(t)*(2.79-.39*f), -1.46+f*2.44+Math.sin(t)*.46+j*.069+.31*Math.cos(t), Math.sin(t)*1.94]);
-      }
-      cord(wake, j === 1 ? P.blush : P.vigil, pts, j === 1 ? .021 : .006);
-    }
-    for (const x of [-1.02, 1.02]) for (const d of [-1, 1]) {
-      for (const r of [.18, .33, .47]) ring(wake, P.ion, x+d*.35, -1.96+d*.155, 0, r, .011).scale.y = .17;
-      poolOfLight(wake, P.ion, x+d*.35, -1.96+d*.155, 0, 1.1, .24, .75);
-    }
-    spray(wake, [-.6, -1.52, 1], -2, 2, 49);
-  } else if (flip) {
-    const p = group(wake, .39, -1.23, 0); p.rotation.z = .31;
-    for (let j = 0; j<2; j++) {
-      const pts: Pt[] = [];
-      for (let i = 0; i<51; i++) {
-        const t = i*.108-2;
-        pts.push([1.21-j*2.42+.29*Math.sin(t), .51*Math.cos(t), .76*Math.sin(t)]);
-      }
-      cord(p, P.ion, pts, .007);
-    }
-    spray(wake, [.19, -1.83, 0], -3, 1.3, 65);
-    box(s.actors, P.shadow, 0, -2.17, -1.97, 4.28, 1.18, 1.12, .04, .13);
-    for (let i = 0; i<8; i++)
-      box(s.actors, P.iron, -1.96+.49*i, -2.69+.079*i, -1.3, .16, 1.92, .13, .025, -.13);
-    // Collapsed timber revetments either side of the trench she clears.
-    for (const d of [-1, 1]) {
-      const bank = group(s.actors, d*1.04, -1.24+d*.15, -1.28);
-      bank.rotation.z = .1+d*.03;
-      for (let i = 0; i<5; i++) {
-        box(bank, P.bark, 1.36*d, -.34*i, 0, 2.73, .327, .51, .042);
-        box(bank, P.iron, .39*d, -.34*i, .3, .17, .355, .098);
-        egg(bank, P.steel, .39*d, -.34*i, .37, .048);
-      }
-      for (let j = 0; j<5; j++) box(bank, P.fern, d*(.27+j*.62), .29, 0, .69, .33, .56, .116, Math.sin(j*11)*.12);
-      weather(bank, 2); patina(bank, .66);
-    }
-  } else if (kind === 'pop') {
-    spray(wake, [-.71, -1.51, .63], -2, 1.61, 58);
-    for(let j=0;j<10;j++)box(s.actors,P.stone,-3.2+j*.61,-2.46-j*.068,-1.22,.62,1.25,1,.018);
-    poolOfLight(s.actors,P.wick,-.83,-1.92,.55,.98,.32,.81);
-  } else if (grab) {
-    // A tiled bowl beneath the coping. Separate the lip from the wall
-    // with a narrow dark grout line and break up the glaze with chips.
-    const bowl = group(s.actors, 0, 0, -1.32);
-    const rim = (x: number) => -2.27+.13*x*x-.11*x;
-    for (let j = -18; j <= 18; j++) {
-      const x = .209*j;
-      for (let i = 0; i<12; i++) {
-        const c = i === 0 ? P.chalk : i<3 ? P.tile : (i+j)%7 ? P.frost : P.dome;
-        const tilt = Math.atan(.264*x-.11);
-        box(bowl, c, x, rim(x)-i*.198, -.08*i, .212/Math.cos(tilt), .197, .42, .017, tilt);
-      }
-    }
-    const rimPath: Pt[] = Array.from({ length: 21 }, (_, j) => {
-      const x = (j-10)*.4;
-      return [x, rim(x)+.079, .12];
-    });
-    cord(bowl, P.silver, rimPath, .067);
-    weather(bowl, 2.21); patina(bowl, .38);
-  } else {
-    const p = group(s.actors, a.position.x, a.position.y-a.scale.y*.5, 0);
-    const y = (x: number) => x*-.209-.017;
-    rail(p, [-5, y(-5), 0], [5, y(5), 0], 2, .091, 6);
-    spray(p, [1,y(1),.58],-2.7,1.87,76);
-    spray(p, [-1.00, y(-1.00), .6], -2.76, 1.03, 114);
-    poolOfLight(p, P.wick, -1.00, y(-1.00), .55, .78, .39, .86);
-  }
-}
-
 // The hand narrows twice between swollen joints. A hooked nail grows on
 // the last bone. The tendons follow the same knuckles back to the wrist.
 function offering(parent: T.Object3D, side: number, y: number, size: number, z: number, angle: number) {
@@ -406,9 +301,12 @@ function atGate(s: Stage) {
 // the crown, with room above it for raised weapons and horns.
 export const heights: Record<string, number> = {
   hero:.78, player:.78, trooper:1, sergeant:1, front_trooper:1, deep_trooper:1,
+  provost:1.05, marshal:1.12, sister:1.02, wright:1.05, shrine_walker:1.6,
+  crawler:.47, swarm_mother:1.1, bought:.92, privateer:1, huntsman:1.15, mummer:.96, critic:1.24, seer:1.12,
   knight:1.72, knight_captain:1.72, oathless:1.72,
-  attendant:1.35, deep_attendant:1.35, crater_attendant:1.35, lord:1.38,
-  brute:1.64, cook:1.64, bailiff:1.47, receiver:1.95, holder:1.95, velvet:1.14, villain:1.14, mentor:.96, pay_wagon:1.92
+  attendant:1.35, deep_attendant:1.35, framer:1.12, crater_attendant:1.35, lord:1.38,
+  brute:1.64, cook:1.64, bailiff:1.47, receiver:1.95, holder:1.95, velvet:1.14, villain:1.14, mentor:.96, pay_wagon:1.92,
+  many:1.42, handful:.5, bedtime:1.66, quiet:1.5, inspector:1.36, lost:1.1, old_no:2.05
 };
 export function lineup(s:Stage) {
   ground(s,'art/holy-ground');

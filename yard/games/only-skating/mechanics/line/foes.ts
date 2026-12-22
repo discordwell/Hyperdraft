@@ -22,20 +22,23 @@
 //   Mummers whose move that turn is a cue, and taken off at her next turn's start.
 // - Loot takes as much coin as a hit passes her Block. It is read in the line's step before Block (`foesBeforeBlock`).
 // - The Pay Wagon's load and wages are round 2's, carried.
+// - The Huntsman's aim is a turn's question: hurt him enough before he strikes and the move is lost (`breakAims`, as her
+//   turn ends). A line held over his net and landed on the knife's turn answers it, and so does Block.
 
 import type { Amount, CardUid, EncSim, EnemyState, EnemyUid, Game, HitAnswer, IncomingHit, MechFault, StatusDef, StatusTable } from "../../../../packages/core/src/index.ts";
-import { actionDef, changeStacks, dealHit, defOf, emitMech, enemyDef, evalAmount, gainGold, loseHp, momentOf, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
+import { actionDef, changeStacks, dealHit, defOf, emitMech, enemyDef, evalAmount, gainGold, hesitate, loseHp, momentOf, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { PartyId } from "../../bible/story.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingsHeld, debtsOwed } from "../state.ts";
 import type { Bar, HitFlag, LineCard, LineFoeEv, LineState } from "../types.ts";
 import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
+import { collect } from "./park.ts";
 
 // ---- the foes' statuses ------------------------------------------------------------------------------------------------
 
 /** The foes' statuses the line puts on, by id. Each is a `hitBonus`: the stacks are what a hit of that foe adds. */
-export const FOE_STATUS = { strongbox: "strongbox", lantern: "lantern", oath: "oath", cue: "cue" } as const;
+export const FOE_STATUS = { strongbox: "strongbox", lantern: "lantern", oath: "oath", cue: "cue", yanked: "yanked", upLate: "up_late", interest: "interest" } as const;
 export type FoeStatus = (typeof FOE_STATUS)[keyof typeof FOE_STATUS];
 
 /** Coin the strongbox takes for each stack it gives (round 2's 4.1: "1 more for each 5 coin in its strongbox"). */
@@ -54,6 +57,12 @@ export const FOE_STATUSES: StatusTable = [
   { id: FOE_STATUS.lantern, behaviour: "hitBonus", ticks: "never", name: "Lanterns", note: `Each of its hits deals ${LANTERN_PER} more for each blessing you hold.` },
   { id: FOE_STATUS.oath, behaviour: "hitBonus", ticks: "never", name: "Sworn", note: `Each of its hits deals ${OATH_PER} more for each debt you owe.` },
   { id: FOE_STATUS.cue, behaviour: "hitBonus", ticks: "never", name: "On Cue", note: "Its hit this turn is doubled: your line is riding." },
+  // A foe she has yanked off balance (Yank): halved until the line takes it off as her next turn starts. The share is the tuning's (`shakenBps`).
+  // Bedtime's count (habits.ts `upLate`).
+  { id: FOE_STATUS.upLate, behaviour: "hitBonus", ticks: "never", name: "Up Late", note: "Its hits are harder by this for the turns you have ridden on. Land on it and it goes." },
+  // The Receiver's (park.ts).
+  { id: FOE_STATUS.interest, behaviour: "hitBonus", ticks: "never", name: "Interest", note: "Its hits are harder by this, and it goes up every turn." },
+  { id: FOE_STATUS.yanked, behaviour: "dealsLess", ticks: "never", name: "Yanked", note: "Its hits deal half until your next turn." },
 ];
 
 // ---- who says what ---------------------------------------------------------------------------------------------------------
@@ -74,11 +83,15 @@ const SAID_BY: Readonly<Partial<Record<LineFoeEv | HitFlag, readonly PartyId[]>>
   seize: ["priests"],
   penance: ["nuns"],
   mark: ["debtors"],
+  heckle: ["troupe"],
+  frame: ["keepers"],
+  aim: ["hunter"],
   load: ["conscripts"],
   wages: ["conscripts"],
   cue: ["troupe"],
   loot: ["conscripts", "privateers"],
   oath: ["turncoats"],
+  collect: ["collectors"],
   "due-spin": ["collectors"],
   "due-grind": ["collectors"],
   "due-hands": ["collectors"],
@@ -108,12 +121,24 @@ export const FOE_EV = {
   sanded: "sanded",
   /** The Bought's mark on her next landing; n: 1. */
   marked: "marked",
+  /** Heckled: a trick like the last one scores nothing next turn; n: 1. */
+  heckled: "heckled",
+  /** A trick of the line went into a frame; n: its card's uid. */
+  framed: "framed",
   /** A fee, a load or loot took coin; n: coin taken. */
   paid: "paid",
   /** A trick seized; n: its card's uid. */
   seized: "seized",
   /** A fallen foe let go of what it held; n: tricks back to the discard pile. */
   freed: "freed",
+  /** Lost Property ate a card out of her hand; n: its uid. */
+  ate: "ate",
+  /** Old No's sign went up against a kind; n: the kind's place in `KINDS`. */
+  signed: "signed",
+  /** A foe's aim broken: it loses its move; n: the health she took. */
+  aimBroken: "aimBroken",
+  /** The Receiver took the Block she had left; n: how much. */
+  collected: "collected",
   /** The Pay Wagon paid for those it called; n: the health it paid. */
   wages: "wages",
 } as const;
@@ -178,11 +203,24 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         s.marked = true;
         emitMech(es, LINE, FOE_EV.marked, 1, () => `${foeName(es, by)} marks you: your next landing is a fifth smaller.`);
         return;
+      case "heckle":
+        s.heckled = true;
+        emitMech(es, LINE, FOE_EV.heckled, 1, () => `${foeName(es, by)} has seen it before: next turn a trick of the same kind as the one before it scores nothing.`);
+        return;
+      case "frame":
+        if (by !== null) frame(es, s, by);
+        return;
+      case "collect":
+        if (by !== null) collect(es, by);
+        return;
       case "load":
         if (by !== null) load(es, k, by);
         return;
       case "wages":
         if (by !== null) wages(es, k, by);
+        return;
+      case "aim":
+        // Its turn has come, so the aim held (`breakAims`): the hit beside this word is what it does.
         return;
     }
   },
@@ -213,10 +251,18 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         return `hits you ${n} for each trick you played this turn`;
       case "mark":
         return "makes your next landing a fifth smaller";
+      case "heckle":
+        return "next turn a trick of the same kind as the one before it scores nothing";
+      case "frame":
+        return "if you ride, your best trick scores only when you land on this foe";
+      case "collect":
+        return "takes the Block you have left, and wears it";
       case "load":
         return `takes up to ${n} of your coin into its strongbox: its hits are 1 more for each ${STRONGBOX_PER} it holds`;
       case "wages":
         return `loses ${n} of its own health for each one it calls`;
+      case "aim":
+        return `misses if you take ${n} or more of its health this turn`;
     }
   },
 };
@@ -234,7 +280,8 @@ export function lineHitWords(game: Game, flag: string, at?: { readonly es: EncSi
       return "doubled if you ride";
     case "loot":
       // T7-cold-words (1): the readers' own sentence for it.
-      return "whatever your Block doesn't stop, you lose in coin";
+      // T5 r7 finding 12: the hit takes her health as any hit does, and that much coin too.
+      return "whatever your Block doesn't stop, you also lose in coin";
     case "lantern":
       return `${LANTERN_PER} more for each blessing you hold`;
     case "oath":
@@ -272,8 +319,27 @@ export function lineIntentHidden(es: EncSim, s: LineState, enemy: EnemyUid): boo
  */
 export function foesAtTurnStart(es: EncSim, s: LineState): void {
   letGo(es, s);
+  s.aimers = standing(es).flatMap((e) => (aimOf(es, e) === null ? [] : [{ uid: e.uid as number, hp: e.hp }]));
   for (const e of es.enc.enemies) setStacks(es, e, FOE_STATUS.cue, 0);
   sizeFromGods(es);
+}
+
+/** The health she must take in her turn for a foe's shown move to be lost, or null where it takes no aim. */
+function aimOf(es: EncSim, e: EnemyState): number | null {
+  if (e.intent === null || e.intent.hesitate) return null;
+  const aim = flatOps(moveOf(es, e)).find((o) => o.op === "mech" && o.id === LINE && o.ev === "aim") as { readonly n?: number } | undefined;
+  return aim?.n ?? null;
+}
+
+/** As her turn ends, after her landing: a foe who has lost as much as its aim holds loses its move. */
+export function breakAims(es: EncSim, s: LineState): void {
+  for (const { uid, hp } of s.aimers) {
+    const e = standing(es).find((x) => (x.uid as number) === uid);
+    const aim = e === undefined ? null : aimOf(es, e);
+    if (e === undefined || aim === null || hp - e.hp < aim || !hesitate(es, e.uid)) continue;
+    emitMech(es, LINE, FOE_EV.aimBroken, hp - e.hp, () => `${foeName(es, e.uid)}'s aim is broken: it loses its turn.`, { foe: e.uid });
+  }
+  s.aimers = [];
 }
 
 /**
@@ -321,8 +387,10 @@ export function foesCheck(game: Game): readonly MechFault[] {
     const party = foeLineOf(game, e.id)?.party ?? null;
     const said = new Set<string>();
     const sizedBy = { lantern: [0, 0], oath: [0, 0] } as Record<"lantern" | "oath", [number, number]>;
-    for (const a of e.pattern.actions) {
-      const ops = flatOps([...a.effect, ...(a.hardEffect ?? [])]);
+    // Each move as it is made on each setting: a Hard one is a move of its own (core `hardEffect`).
+    const moves = e.pattern.actions.flatMap((a) => [a.effect, ...(a.hardEffect === undefined ? [] : [a.hardEffect])].map((effect) => ({ a, effect })));
+    for (const { a, effect } of moves) {
+      const ops = flatOps(effect);
       const attacks = ops.filter((o) => o.op === "attack");
       for (const o of ops) {
         if (o.op === "mech" && o.id === LINE) {
@@ -397,6 +465,15 @@ function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null): void 
   emitMech(es, LINE, FOE_EV.polished, taken.length, () => `${foeName(es, by)} takes ${names} off your line.`);
 }
 
+/** The framer takes the best trick of a riding line that no one has in a frame: it scores only when she lands on him, or once he falls. */
+function frame(es: EncSim, s: LineState, by: EnemyUid): void {
+  if (!riding(s)) return;
+  const best = s.cards.filter((c) => !c.plain && c.points > 0 && c.framed === undefined).sort((a, b) => b.points - a.points)[0];
+  if (best === undefined) return;
+  best.framed = by as number;
+  emitMech(es, LINE, FOE_EV.framed, best.uid, () => `${foeName(es, by)} frames ${cardName(es, best.uid)}: it scores only if you land on it.`);
+}
+
 /** The net: a riding line of `k` points or more loses 1 Grip. */
 function net(es: EncSim, s: LineState, k: number, by: EnemyUid | null): void {
   if (k === 0 || !riding(s) || linePoints(s) < k || s.grip <= 0) return;
@@ -461,7 +538,7 @@ function letGo(es: EncSim, s: LineState): void {
   if (freed.length === 0) return;
   s.seized = s.seized.filter((x) => up.has(x.by));
   for (const x of freed) if (es.enc.piles.exhausted.includes(x.uid as CardUid)) toDiscard(es, x.uid as CardUid);
-  emitMech(es, LINE, FOE_EV.freed, freed.length, () => `${freed.length === 1 ? "A seized trick goes" : `${freed.length} seized tricks go`} back to your discard pile.`);
+  emitMech(es, LINE, FOE_EV.freed, freed.length, () => `${freed.length === 1 ? "The card it took goes" : `The ${freed.length} cards it took go`} back to your discard pile.`);
 }
 
 /** The Lantern Men's and the Oathless's size from the gods' state: each foe carrying the word wears its size. */
@@ -496,7 +573,7 @@ function moveOf(es: EncSim, e: EnemyState): readonly unknown[] {
 }
 
 /** Sets a foe's stacks of a status to `n`. */
-function setStacks(es: EncSim, e: EnemyState, status: FoeStatus, n: number): void {
+export function setStacks(es: EncSim, e: EnemyState, status: FoeStatus, n: number): void {
   const has = (e.statuses as unknown as Record<string, number>)[status] ?? 0;
   if (has !== n) changeStacks(es, { unit: "enemy", uid: e.uid }, status, n - has);
 }
@@ -530,7 +607,7 @@ const cardName = (es: EncSim, uid: number): string => defOf(es.game, es.run, uid
  * A foe as the screen names it: its cast name or its name, and its number beside a twin ("Wright 1"). A word said with
  * no foe (a test's) names none.
  */
-function foeName(es: EncSim, uid: EnemyUid | null): string {
+export function foeName(es: EncSim, uid: EnemyUid | null): string {
   const who = uid === null ? undefined : es.enc.enemies.find((e) => e.uid === uid);
   if (who === undefined) return "A foe";
   const nameOf = (e: EnemyState): string => e.cast ?? enemyDef(es.game.content, e.enemy).name;

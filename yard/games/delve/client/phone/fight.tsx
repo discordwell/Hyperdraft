@@ -166,6 +166,19 @@ const FOE_SPREAD = 1.15;
 const COMMON_PACK = 3;
 const TOLD_STEP = 0.5;
 const EXIT_SLIDE = 30;
+
+/**
+ * Where the chips over the waiting figures stand, each given its own figure's head: from the lowest up, one that would
+ * lie on the chip under it stands `step` over it, and one that is clear already stays at its head. Regression (a player's
+ * notes on a Hard run, 2026-12-22): each later chip was lifted by its place alone, so the chip of a wolf in front of a
+ * Mender, twice its height, was lifted onto the Mender's own and hid it.
+ */
+export function chipsApart(heads: readonly number[], step: number): readonly number[] {
+  const out = [...heads];
+  let under = Infinity;
+  for (const i of heads.map((_, k) => k).sort((a, b) => heads[b]! - heads[a]! || a - b)) under = out[i] = Math.min(heads[i]!, under - step);
+  return out;
+}
 /** How far Wren's figure reaches in front of her feet, as a share of her height (table.tsx `HERO_FRONT`). */
 const HERO_FRONT = 0.3;
 /** The blocks the course is drawn for at full size (table.tsx `COURSE_SPAN`): a prop moves only WORK up to it. */
@@ -233,9 +246,13 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const want = Math.floor(Math.min(fit, lerp(BLOCK.short, BLOCK.tall, fy)));
   // A course too long for blocks a finger can press keeps them at a finger's size and scrolls in its window.
   const block = Math.max(BLOCK.least, want);
-  const scrolls = n * block + (n - 1) * BLOCK_GAP > room + 0.5;
+  // Before it scrolls it gives up its gaps: under Double or Nothing the last act's twelve blocks and the seam at their end
+  // stand whole on a phone 750 wide (2026-12-22).
+  const close = n < 2 ? BLOCK_GAP : Math.max(0, Math.min(BLOCK_GAP, Math.floor((room - n * block) / (n - 1))));
+  const scrolls = n * block + (n - 1) * close > room + 0.5;
+  const gap = scrolls ? BLOCK_GAP : close;
   const blockTop = handTop - GAP - block;
-  const course: CourseBox = { x: courseX, y: blockTop - MARKS_H, block, gap: BLOCK_GAP, marks: MARKS_H, cell: block };
+  const course: CourseBox = { x: courseX, y: blockTop - MARKS_H, block, gap, marks: MARKS_H, cell: block };
   const courseView: Rect = { x: courseX, y: course.y, w: room, h: MARKS_H + block };
   const work: Rect = { x: workX, y: blockTop, w: workW, h: handBottom - blockTop };
   const beside: Rect = { x: besideX, y: course.y, w: BESIDE_W, h: MARKS_H + block };
@@ -292,8 +309,9 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const waiting: Placed[] = Array.from({ length: told }, (_, i) => {
     const height = Math.round(Math.min(foeH * 0.7, toldW / Math.max(0.1, shapes.told?.[i] ?? 1)));
     const p = place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
-    return { ...p, intent: { x: p.intent.x, y: Math.max(BAR_H + INTENT_H, p.intent.y - i * (TOLD_CHIP_H + 4)) } };
+    return p;
   });
+  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4);
 
   // What a tap on a figure opens: from its intent's chips to its plate's foot, a finger wide at least, and never past the
   // course's top, where the blocks' marks are read: a foe's plate reaches into their row on a short phone (verify-r1).
@@ -316,7 +334,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     ground,
     bandTop: handTop,
     figures,
-    told: waiting,
+    told: waiting.map((p, i) => ({ ...p, intent: { x: p.intent.x, y: Math.max(BAR_H + INTENT_H, chipsY[i]!) } })),
     rim,
     course,
     beside,

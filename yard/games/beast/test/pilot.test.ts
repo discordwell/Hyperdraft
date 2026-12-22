@@ -62,6 +62,8 @@ type Position = {
   readonly relics?: readonly TrophyKey[];
   /** Make Some Noise!'s power already down. */
   readonly amp?: true;
+  /** What the first thing has counted this turn, its panic calmed since. */
+  readonly tallied?: number;
 };
 
 /** The position as a state of the pack: the room dealt on a seed, then set as the position says. */
@@ -95,6 +97,7 @@ function position(p: Position): GameState {
       c.bars = p.bars ?? 0;
       c.hype = p.hype ?? 0;
       if (p.amp === true) c.powers.amp = 1;
+      if (p.tallied !== undefined) c.tally = { [es.enc.enemies[0]!.uid]: p.tallied };
     },
     pack,
   );
@@ -359,7 +362,7 @@ both(
 both(
   "Hype made before its reader",
   {
-    what: "Hype Man (Hype 5) and The Unboxing (Fright 6 and 3 for each Hype) on the Eyes: the maker first",
+    what: "Hype Man (Hype 2, and 2 for each loose thing) and The Unboxing (Fright 6 and 3 for each Hype) on the Eyes: the maker first",
     at: { fight: "eyes", hand: ["hype_man", "unboxing"], things: [{ fright: 0 }], bars: 20 },
     holds: (t) => expect(placeOf(t, "hype_man")).toBeLessThan(placeOf(t, "unboxing")),
   },
@@ -435,16 +438,34 @@ both(
 // Party Popper draws at the turn's first card of Loud 3 or more: Jump Scare is a draw, and the search valued a line
 // that stops at a draw by small searches of the rest of the turn, which ranked the draw last (the fixture: dev seed
 // 1000584, Cell Nine's second turn at 8 health: Last One In ran the rats in first, Jump Scare's noise then panicked
-// them, and the door was held for 2 more).
+// them, and the door was held for 2 more). 2026-12-22: any card loud enough to draw is that draw, since You Won a House!
+// draws as well and its line shuts the three with no health lost, where Jump Scare's held the door for 6.
 describe("a draw first (the chance line's polish, A2 r1)", () => {
   const saved = JSON.parse(readFileSync(new URL("./fixtures/a2-draw-first.json", import.meta.url), "utf8")) as { readonly made: string; readonly state: GameState };
+  const DRAWS = ["jump_scare", "house"];
   for (const pilot of PILOTS)
-    it(`plainly right (Jump Scare, the draw, before Last One In runs the rats in): ${pilot.name} takes it`, () => {
+    it(`plainly right (a loud card, the draw, before Last One In runs the rats in): ${pilot.name} takes it`, () => {
       const t = seen(turnOf(pilot.bot(), saved.state));
-      expect(kinds(t)).toContain("jump_scare");
-      if (kinds(t).includes("last_one")) expect(placeOf(t, "jump_scare")).toBeLessThan(placeOf(t, "last_one"));
+      const draw = kinds(t).findIndex((k) => DRAWS.includes(k));
+      expect(draw).toBeGreaterThanOrEqual(0);
+      if (kinds(t).includes("last_one")) expect(draw).toBeLessThan(kinds(t).indexOf("last_one"));
     }, 60_000);
 });
+
+// A thing that counts the cards he draws (rules.ts `tallied`): the first is free, and each past it costs more than the last.
+both(
+  "a draw the Flagpole counts",
+  {
+    what: "Head Count, two cards for the moth in the cage, with none drawn yet: 1 panic for them, on bars with room for it",
+    at: { fight: "a3_pole", hand: ["head_count"], pile: ["hello", "hello", "hello", "hello", "hello", "hello"], things: [{ fright: 0 }, { caged: true }], bars: 14 },
+    holds: (t) => expect(placeOf(t, "head_count")).toBe(0),
+  },
+  {
+    what: "the same with four drawn: 9 panic for two Hellos, on bars that just hold the moth",
+    at: { fight: "a3_pole", hand: ["head_count"], pile: ["hello", "hello", "hello", "hello", "hello", "hello"], things: [{ fright: 0 }, { caged: true }], bars: 9, tallied: 4 },
+    holds: (t) => expect([t.plays, t.end]).toEqual([[], "press"]),
+  },
+);
 
 // The beam ranks a depth's lines by ending the turn there, so a five-card hand's Duck went first and its noise last
 // (the job's count, A2 r1: 131 turns in 100 runs held the door for 2 to 24 health more than the same cards in another

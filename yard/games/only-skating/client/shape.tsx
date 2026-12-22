@@ -16,13 +16,30 @@
 // (`screen.hub`) is drawn wherever it is legal. The stage moves by beats alone (LN329, LN331): Scuff is figure `hero`,
 // art `player`; a foe is `e<uid>`, one id while it stands; a trick played and a landing each set a `pose` beat whose pose
 // is a card's art slug before the attack.
+//
+// Round 5 (T7 r5, the architect, 2026-12-20). The look is `vigil` (LN518, LN519, LN527; docs/yard/only-skating/style/
+// packet-vigil.md): the stage's renderer is the Theatre Codex drew in `client/skin/` (LN369), and the 2D stage, the
+// fallback the screen checks read, draws vigil's finals by key and a stand-in in vigil's inks for every key with none; no
+// picture of the retired hot-rose is drawn. A fight stands in one of the look's places (`Place`, `PLATE`) on its set's
+// levels (`SET`): the layout and the Theatre's set read the same shares, so every figure stands on something. Scuff's art
+// key carries the gods whose blessings she holds (`heroArt`). The client lays its pages out on the desk and on a phone
+// held on its side (`FORMS_LAID`; LN4011 to LN4014): the fight's phone layout and the phone's pages are their own files.
+// Every rule word anchors its term (`TERM`; wiki/terms.ts; LN496, LN606). An offered or chosen card shows its upgrades
+// in its held explanation, the shell's (`UpgradesOf`, `GameClient.upgradesOf`; LN528; the integrator: the shell's own way
+// reached the trunk in the round, so the game's right-click panel went). Act 4's Last Park and the gods' offer at a Rest
+// are composed screens (`COMPOSED`).
 
 import type { Action, CardFaceView, EndTurnPlan, GameEvent, GameState, HubView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
-import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, LineView, SpotShape } from "../mechanics/types.ts";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
+import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
+import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
+import type { PartPop } from "./pops.tsx";
+import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, SpotShape } from "../mechanics/types.ts";
 import { BLESSINGS_OF, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { PartyId } from "../bible/story.ts";
 import { parties } from "../bible/story.ts";
+import { FIGHTS } from "../content/keys.ts";
+import { PARK } from "../content/park.ts";
 
 export type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, LineView, PartyId, SpotShape };
 export { KINDS };
@@ -70,7 +87,11 @@ export function readHub(key: string): { readonly t: "take"; readonly id: Blessin
  * What a foe is down by the end of the step (the step's own `hp` events: the landing, and a mend in their turn), in the
  * order the step first hits it: the foe landed on, then each it carries on to.
  */
-export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean };
+/**
+ * What an end's step did to one foe: `hp` what it is down when the step ends (a mend on their turn taken off), whether it
+ * fell, and `healed` what their turn mended of it (0 for none), so the words say the hit and the mend apart.
+ */
+export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean; readonly healed?: number };
 
 /**
  * One end of the turn open now. Its numbers are what stepping a copy of the state with its key did (turn.tsx), so the
@@ -92,6 +113,8 @@ export type End = {
   readonly ultimates: readonly Kind[];
   /** A landing: the debts its feats let go (`LandPrice.letsGo`). */
   readonly letsGo: number;
+  /** A landing: it is on Velvet at 1, and what is in her comes out (`LandPrice.brings`). */
+  readonly brings: boolean;
   /** What each foe it reaches is down by the step's end (a mend in their turn counted). Empty for a ride with no foe hit. */
   readonly took: readonly Took[];
   /**
@@ -138,9 +161,13 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
 /**
  * A moment of the gods said over the stage while a step replays (slice.tsx `onCue`): a feat letting a debt go (the
  * owner's line, LN264), a feat the gods have seen (`gods/seen`, LN569), a Bailiff come in for a debt, most health cut
- * for a debt left unpaid. `n` is the event's own (a debt's id, or the health cut).
+ * for a debt left unpaid; and the last fight's two turns, Velvet held up at 1 and the Receiver come out of her, which
+ * stand until her next action (slice.tsx `onSettle`). `n` is the event's own (a debt's id, or the health cut).
  */
-export type Said = { readonly ev: "letGo" | "seen" | "bailiff" | "cut"; readonly n: number };
+export type Said = { readonly ev: "letGo" | "seen" | "bailiff" | "cut" | "hangs" | "receiver"; readonly n: number };
+
+/** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
+export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
 
 /** What the gods answer when the last act on their offer took a blessing (by its god: `gods/taken/<kind>`) or walked on (`gods/refused/act-<n>`). */
 export type Answer = { readonly t: "taken"; readonly god: Kind } | { readonly t: "refused" };
@@ -155,10 +182,22 @@ export type SeamPicture = { readonly picture: string | null; readonly lines: rea
  * on or the page cuts. `answer`: the gods' answer to the step just taken on their offer, until the next step. `seam`:
  * the pictures of the seam between two acts the step just played (slice.tsx `seamOf`), until the player has gone on
  * from the last: core keeps a seam in the step's log alone. `won`: the coin the fight the step won paid, said on its
- * reward until the next step.
+ * reward pages (a hard fight's part and then its card) until a step leaves them. `cut`: the most health the gods took
+ * as that fight was won, for each debt left unpaid (the debt's `debt.cut`), said with it. `fired`: the card that did
+ * something last in the step replayed (the line's `fired`), for its plaque or its chip to light; `pops`: the parts of hers
+ * that did, the last few. `greeted`: the golden
+ * hand is on the stage (line/hand.ts), and nothing is said over it.
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" } | { readonly t: "seamOf"; readonly act: number };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean };
+
+/**
+ * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
+ * her; else `a4-down`): the act names no ending of its own, since core chooses an ending by the run's flags and this one
+ * is chosen by how the last fight was won, so the client plays the one the last step chose over the ending page
+ * (views.tsx `overPictures`).
+ */
+export type EndingKey = "a4-free" | "a4-down";
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" } | { readonly t: "seamOf"; readonly act: number } | { readonly t: "ending"; readonly key: EndingKey };
 
 export type Model = {
   /** The newest observation, and the one of the page presented now (a step's first, until a cut). */
@@ -171,9 +210,19 @@ export type Model = {
   readonly rest: { readonly heal: number } | null;
   readonly scene: number;
   readonly said?: Said | null;
+  readonly landed?: Landed | null;
   readonly answer?: Answer | null;
   readonly seam?: readonly SeamPicture[] | null;
   readonly won?: number | null;
+  readonly cut?: number | null;
+  /** What she says as a fight she won closes (the case's `told`), on its reward pages as the coin is. */
+  readonly told?: string | null;
+  readonly ending?: EndingKey | null;
+  readonly greeted?: boolean;
+  /** The card that did something last in the step replayed (`Local.fired`). */
+  readonly fired?: Fired | null;
+  /** The parts of hers that did something last (`pops.tsx`). */
+  readonly pops?: readonly PartPop[];
   readonly shell: ShellState;
 };
 
@@ -222,20 +271,108 @@ export const FIG = {
 /** The foe a figure id names, or null. */
 export const foeOfFigure = (id: FigureId): number | null => (/^e([1-9][0-9]*)$/.exec(id) === null ? null : Number(id.slice(1)));
 
+// ---- the look's places and their sets (T7 r5; packet-vigil.md sections 4 and 6) -----------------------------------------
+
+/** The look's places (client/skin/world.ts `places`): each fight's set, the home under the rail, and Act 4's Rest. */
+export const PLACES = ["holy-ground", "no-mans-land", "deep-end", "home", "last-park", "pump-room", "undercity"] as const;
+export type Place = (typeof PLACES)[number];
+
+/** A place a fight stands in: every place but the home and the pump room. */
+export type FightPlace = Exclude<Place, "home" | "pump-room">;
+
+/**
+ * Each place's plate, by its art key. The 2D stage and every page picture draw it by vigil's final (the art run's name
+ * for `bg/city/stair` is `bg.city.stair`); the Theatre's world is chosen by the same key (`StageScene.backdrop`), which
+ * client/skin/world.ts maps to its place. A case has no plate of its own: 44 `bg.case.*` keys have nothing (the art
+ * handoff), and a fight stands in its act's place.
+ */
+export const PLATE: Readonly<Record<Place, string>> = {
+  "holy-ground": "bg/city/stair",
+  "no-mans-land": "bg/front/trench",
+  "deep-end": "bg/dome/pool",
+  home: "bg/city/rail",
+  "last-park": "bg/park/last",
+  "pump-room": "bg/park/pump",
+  undercity: "bg/city/drain",
+};
+
+/**
+ * The place a fight stands in: the Last Park's case (content/park.ts `PARK`) its own, the undercity's its storm drain, else its act's. A caller holds
+ * the case's id as core keys it, with its dashes made underscores (content/keys.ts `fight`: "a4_park"), so the id is
+ * compared with its dashes put back (ask T7-park-place).
+ */
+export function placeOfFight(act: number, caseId: string): FightPlace {
+  const key = caseId.replace(/_/g, "-");
+  if (key === PARK || act >= 4) return "last-park";
+  if (FIGHTS[key]?.under === true) return "undercity";
+  return act <= 1 ? "holy-ground" : act === 2 ? "no-mans-land" : "deep-end";
+}
+
+/** Is she on the undercity's road: the stop she stands at is one of its own. */
+export const isUnder = (o: Pick<Observation, "run"> | null): boolean => o?.run.map?.stops.some((s) => s.id === o.run.map?.at && s.detour === true) === true;
+
+/** The picture of where she is, behind a page between fights: the undercity's drain while she is down there, else her act's. */
+export const plateNow = (o: Pick<Observation, "run"> | null): string => (isUnder(o) ? PLATE.undercity : (o?.run.act ?? 1) >= 4 ? PLATE["pump-room"] : ART.plate(o?.run.act ?? 1));
+
+/** A point as shares of the stage's rect, from its top left. */
+export type Share = { readonly x: number; readonly y: number };
+
+/**
+ * A fight's set, staged on levels (packet section 4, "A fight is staged on levels"): where Scuff's wheels touch what she
+ * rides (a handrail, a broken ramp's lip, the pool's coping, the stair set's rail), the line of the foes' floor, and the
+ * raised perches a foe may stand on (a step, a crater's rim, a plinth, a bank's coping), each as shares of the stage's
+ * rect. The fight's layout (table.tsx, phone/table.ts) stands Scuff at `hero` and each foe on the floor or on a perch;
+ * the Theatre's set (client/skin/world.ts) builds what she rides at `hero` and a perch under each of `perches`, at the
+ * stage's aspect on every box, desk and phone, so no figure stands on air. The numbers are the composed screens' contacts.
+ */
+export type SetLevels = { readonly hero: Share; readonly floor: number; readonly perches: readonly Share[] };
+
+export const SET: Readonly<Record<FightPlace, SetLevels>> = {
+  "holy-ground": { hero: { x: 0.165, y: 0.613 }, floor: 0.733, perches: [{ x: 0.638, y: 0.683 }] },
+  "no-mans-land": { hero: { x: 0.165, y: 0.639 }, floor: 0.74, perches: [{ x: 0.85, y: 0.654 }] },
+  "deep-end": { hero: { x: 0.165, y: 0.625 }, floor: 0.728, perches: [{ x: 0.63, y: 0.654 }] },
+  "last-park": { hero: { x: 0.157, y: 0.56 }, floor: 0.726, perches: [{ x: 0.38, y: 0.524 }, { x: 0.817, y: 0.54 }] },
+  undercity: { hero: { x: 0.165, y: 0.625 }, floor: 0.735, perches: [{ x: 0.85, y: 0.668 }] },
+};
+
+/**
+ * From a contact to `StageFigure.feet` (packet section 4): the shell centres a figure over the point it is given, so the
+ * feet passed are the contact lowered by `FEET_DROP` of the figure's drawn height, and `StageFigure.height` is its drawn
+ * height over `DRAWN_SHARE`.
+ */
+export const FEET_DROP = 0.07;
+export const DRAWN_SHARE = 0.92;
+
+/**
+ * Scuff's art key with the gods whose blessings she holds (packet section 5: each god changes her body once, however
+ * many of its blessings she holds): `player` alone, or `player~spin~hands`, the gods by their kinds in `KINDS` order.
+ * The Theatre's cast draws each change (client/skin/cast.ts reads `heroGodsOf`); the 2D stage draws `player`'s finals for
+ * every such key.
+ */
+export const heroArt = (gods: readonly Kind[]): string => ["player", ...KINDS.filter((k) => gods.includes(k))].join("~");
+
+/** The gods a Scuff art key carries, in `KINDS` order; null for a key that is not hers (`hero`, `player`, `player~...`). */
+export function heroGodsOf(art: string): readonly Kind[] | null {
+  const [head, ...rest] = art.split("~");
+  if (head !== "player" && head !== "hero") return null;
+  return KINDS.filter((k) => rest.includes(k));
+}
+
 /**
  * Art keys a figure is drawn by (`StageFigure.art`; the art table draws `hero` and `player` alike): Scuff `player`
- * (LN331), a foe `enemy/<id>` by its content id, except where the art run painted that very foe under another id
- * (look's `figureArt`: the Unbending Sentry is `enemy/unbending`). A foe with no final is a stand-in drawn in code.
+ * (LN331), with her gods' changes (`heroArt`), a foe `enemy/<id>` by its content id (look's `figureArt` lends no final
+ * to another foe). A foe with no final is a stand-in drawn in code in vigil's inks on the 2D stage, and the cast's plain
+ * figure on the Theatre (packet section 5: twelve parties are plain stand-ins).
  */
 export const ART = {
   hero: "player",
   foe: (enemy: string): string => `enemy/${enemy}`,
   card: (card: string): string => `card/${card}`,
   part: (relic: string): string => `relic/${relic}`,
-  /** The plate a fight stands on: the act's (`bg/city/stair`, `bg/front/trench`, `bg/dome/plinth`; the Last Park the dome's) until its case has its own. */
-  plate: (act: number): string => (act <= 1 ? "bg/city/stair" : act === 2 ? "bg/front/trench" : "bg/dome/plinth"),
+  /** The plate a fight stands on: its place's (`placeOfFight`). */
+  plate: (act: number, caseId = ""): string => PLATE[placeOfFight(act, caseId)],
   /** The stash under the rail, Act 1's home. */
-  home: "bg/city/rail",
+  home: PLATE.home,
   /** The zine's page an act is travelled on (RunMap's backdrop), drawn in code. */
   map: (act: number): string => `map/act${act}`,
 } as const;
@@ -259,6 +396,7 @@ export const ZONE = {
   remove: "remove",
   fix: "study",
   line: "line",
+  inPlay: "in-play",
 } as const;
 
 /** Drop targets (`data-drop`): a play with no foe, a foe (an aimed card, and the line to land). */
@@ -270,6 +408,7 @@ export const DROP = {
 /** Named controls (`data-control`). `line` is the line under her feet: the drag that lands it starts there. */
 export const CONTROL = {
   endTurn: "end-turn",
+  playHere: "play-here",
   line: "line",
   deck: "deck",
   map: "map",
@@ -301,6 +440,8 @@ export const VALUE = {
   draw: "draw",
   discard: "discard",
   line: "line",
+  /** The line's plain points, written after the multiplier where there is one. */
+  linePlain: "line:plain",
   bar: (k: Kind): string => `bar:${k}`,
   grip: "grip",
   closing: "closing",
@@ -308,6 +449,8 @@ export const VALUE = {
   sand: "sand",
   debts: "debts",
   blessings: "blessings",
+  /** How many of one god's blessings she holds, the count beside its mark on the run bar (bar.tsx `GodMark`). */
+  blessingsOf: (god: Kind): string => `blessings:${god}`,
   restHeal: "rest-heal",
   lands: (uid: number): string => `lands:e${uid}`,
 } as const;
@@ -315,21 +458,23 @@ export const VALUE = {
 /**
  * The glyphs the client draws (glyphs.tsx gives every one, in the packet's line; no part draws a name not here). The
  * shell's plates draw a status by its id, so the pack's status ids are here (content/keys.ts `STATUS`: `dues`; line/foes.ts
- * `FOE_STATUS`: `strongbox`, `lantern`, `oath`, `cue`), and her marks (`grabbed`, `roped`, `whistled`, `marked`). Each kind of trick has one symbol everywhere it is shown (LN617): on a
+ * `FOE_STATUS`: `strongbox`, `lantern`, `oath`, `cue`, `yanked`, `interest`), and her marks (`grabbed`, `roped`, `whistled`, `marked`, `heckled`), a trick of hers in a frame (`framed`). Each kind of trick has one symbol everywhere it is shown (LN617): on a
  * card, on the bar, on a spot, on its god's blessings and its Bailiff (`god-<kind>`, the kind's symbol cut as the gods'
  * crack).
  */
 export const GLYPHS = [
   // the run bar, the piles and the shell's parts
   "health", "gold", "deck", "map", "energy", "draw", "discard", "relic", "guard", "hit", "arrive", "flee", "junk", "act", "upgrade", "rest", "prize", "last", "unknown", "elite",
-  // the line: the four kinds and a card of none, Grip, the closing-in hit, what Dead Hang holds, decay, a wipe-out, an Ultimate
-  "line", "spin", "grind", "hands", "flip", "plain", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "ride", "skate", "sand", "seized",
+  // the line: the four kinds, one more of any other kind (a Hat Trick's), a card of none, Grip, the closing-in hit, what Dead Hang holds, decay, a wipe-out, an Ultimate
+  "line", "trick", "spin", "grind", "hands", "flip", "otherkind", "plain", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "ride", "skate", "sand", "seized",
   // the gods: a debt is a crack, a blessing its god's mark
   "debt", "god-spin", "god-grind", "god-hands", "god-flip",
   // statuses on a foe, and her marks
-  "strongbox", "dues", "lantern", "oath", "grabbed", "roped", "whistled", "marked",
+  "strongbox", "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "framed",
+  // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
+  "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
   // intents, by the parties' wants (packet section 4) and their acts
-  "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages",
+  "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages", "aim", "collect",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)
   "scout",
   // a hit by the party's want, each titled "Hit": a loot keeps the sack, a polish the broom, the penance the bell
@@ -366,41 +511,131 @@ export function partyOfMark(mark: string | undefined): PartyId | null {
 
 /**
  * The composed screens (`art.screens`; L57): frames tagged `compose:<name>` (facts.tsx), each photographed at every size
- * of the grid into the art run's `final/hot-rose/screens/<name>-<W>x<H>.png` by `art/screens.ts`. Exactly one frame
- * carries each tag.
+ * of the grid into the art run's `final/vigil/screens/<name>-<W>x<H>.png` by `art/screens.ts` (the manifest's
+ * `art.style`). Exactly one frame carries each tag.
  *   fight  the cold open on the Holy Stair: three troopers of the Levy, a line of three tricks open, a landing marked
  *   hard   the Unbending Captain on the stair (LN281: the knights at full size)
- *   boss   the Pay Wagon with a Bailiff standing for a debt, a 720 on the bar to land
+ *   boss   the Pay Wagon with a Bailiff standing for a debt, an Ultimate on the bar to land
  *   run    Act 1's zine page, three rows walked
  *   home   the stash under the rail with the gods' first offer beside the three parts (LN545, LN551)
+ *   last   the Last Park (T7 r5; LN613, LN620, LN621): Velvet hanging at 1, Bailiffs on the rails for the debts Scuff
+ *          owes, and Skate with her beside the kicktail where the run has earned it
+ *   offer  the gods' offer at a Rest (T7 r5; LN577, LN614): two blessings held out, each under its god's mark and name,
+ *          the Rest's own choices apart and Walk on plainly a way past (LN597)
  */
-export const COMPOSED = ["fight", "hard", "boss", "run", "home"] as const;
+export const COMPOSED = ["fight", "hard", "boss", "run", "home", "last", "offer"] as const;
 export type Composed = (typeof COMPOSED)[number];
 export const composeTag = (name: Composed): string => `compose:${name}`;
+
+// ---- the forms, the terms and the upgrade peek (T7 r5) ------------------------------------------------------------------
+
+/**
+ * The forms the client lays its pages out in (`GameClient.forms`; LN4011 to LN4014): the desk, and a phone held on its
+ * side. Every view, the stage's scene and every layout function branch on `box.form`: the desk's files keep the desk,
+ * and the phone's are their own (phone/table.ts, phone/fight.tsx, phone/pages.tsx), built from the same parts.
+ */
+export const FORMS_LAID = ["desk", "phone"] as const satisfies readonly Form[];
+
+/**
+ * The phone's pages (phone/pages.tsx `PHONE_PAGES`), by the views' names (views.tsx `viewsOf`). Each view of views.tsx
+ * draws its phone page on a phone box where one is given here, and the desk's where none is, which must then fit the
+ * phone box (`screen.phone-fits`). The fight's is phone/fight.tsx `PhoneFight`.
+ */
+export type PhonePages = {
+  readonly run?: PageView<Shape>;
+  readonly reward?: PageView<Shape>;
+  readonly rest?: PageView<Shape>;
+  readonly fence?: PageView<Shape>;
+  readonly study?: PageView<Shape>;
+  readonly ending?: PageView<Shape>;
+  readonly deck?: PageView<Shape>;
+  readonly map?: PageView<Shape>;
+};
+
+/**
+ * The game's terms by id (yard/games/only-skating/wiki/terms.ts `terms`, handed to the shell as `words.terms`; LN496,
+ * LN606). A rule word in any sentence the shell draws is marked by the registry; a thing on the page that has a meaning
+ * and no sentence (a kind on the bar, Grip, the counter, a feat, a god's mark, a debt's crack, a Bailiff's sign) anchors
+ * its term by this id, so a hover opens the term's popout and a click its wiki page. Each id is a term of terms.ts
+ * (test/terms.test.tsx holds both ways).
+ */
+export const TERM = {
+  kind: { spin: "spin", grind: "grind", flip: "flip", hands: "hands" } as const satisfies Readonly<Record<Kind, string>>,
+  godTrick: { spin: "seven-twenty", grind: "last-rail", flip: "four-under", hands: "dead-hang" } as const satisfies Readonly<Record<Kind, string>>,
+  god: { spin: "the-carver", grind: "the-scab", flip: "the-kick", hands: "the-catch" } as const satisfies Readonly<Record<Kind, string>>,
+  bar: "bar",
+  line: "line",
+  grip: "grip",
+  land: "land",
+  ride: "ride",
+  decay: "decay",
+  closing: "closing-in",
+  wipeOut: "wipe-out",
+  ultimate: "ultimate",
+  hatTrick: "hat-trick",
+  fourByFour: "four-by-four",
+  groove: "emperors-own-groove",
+  eightByFour: "eight-by-four",
+  debt: "debt",
+  blessing: "blessing",
+  bailiff: "bailiff",
+  skate: "skate-with-her",
+  spot: "spot",
+  // Things on the page with a meaning and no rule word (LN496; T7 r5 p1, looker-rules 1 and 9).
+  health: "health",
+  mostHealth: "most-health",
+  coin: "coin",
+  act: "act",
+  drawPile: "draw-pile",
+  discardPile: "discard-pile",
+  dues: "dues",
+  stop: { fight: "fight", hard: "hard-fight", stash: "stash", rest: "rest", shop: "shop", boss: "boss" },
+} as const;
+
+/**
+ * A map stop's kind as its term (`TERM.stop`): the act's first fight and a follow-up are fights, core's last stop the
+ * boss; the undercity's fights are fights; a kind with no term, null.
+ */
+export const stopTerm = (kind: string): string | null => (kind === "first" || kind === "again" || kind === "door" || kind === "under" ? TERM.stop.fight : kind === "under_hard" ? TERM.stop.hard : kind === LAST_STOP ? TERM.stop.boss : ((TERM.stop as Readonly<Record<string, string>>)[kind] ?? null));
+
+/**
+ * What a card becomes at each upgrade a run can give it, as the faces it becomes, read from the pack's tiers (turn.tsx
+ * `upgradesOf`): what a right click on an offered or chosen card shows (LN528). Empty for a card at its last tier.
+ */
+export type UpgradesOf = (card: CardFaceView) => readonly CardFaceView[];
 
 // ---- what each file exports (index.tsx wires these names) ----------------------------------------------------------------
 //
 // engine.tsx    `engine: Engine<Shape>`; re-exports `Shape`, `Model`, `Local`, `Msg` from here for the template's files
 // turn.tsx      `turnOf: TurnOf`, `godsOf: GodsOf`, `seizedOf`
 // slice.tsx     `slice: Slice<Shape>`, `cancel`
-// table.tsx     `sceneOf: SceneOf`, `layoutOf: LayoutOf`, `intentOf` (the intent chips facts.tsx holds) and the fight's plates
+// table.tsx     `sceneOf: SceneOf` (the phone's layout on a phone box), `layoutOf: LayoutOf`, `intentOf` (the intent chips
+//               facts.tsx holds) and the fight's plates
 // line.tsx      `Line` (the line under her feet: the bar, Grip, the counter), `LandMark` (a foe's landing), `SkateMark`, `Sticker`
 // fight.tsx     `Fight: View<Shape>`, `fightKeys: Keys`
 // gestures.tsx  `gestures: Gestures<Shape>`, the gesture table in its header
+// turn.tsx      also `upgradesOf: UpgradesOf` and `upgradeFaces`, the shell's `GameClient.upgradesOf` (T7 r5)
 // grid.tsx      `layerOf`, `mapGlyphs`, `stopsOpen` and the zine page's marks
 // bar.tsx       `RunBar` (RunBarProps): health, coin, parts, the gods' eight places and the debts, deck, map, on every page of a run
 // offer.tsx     `Offer` (OfferProps): the gods' blessings and Walk on, wherever `screen.hub` holds them
-// views.tsx     `viewsOf(dress)`, `route`
+// views.tsx     `viewsOf(dress)`, `route`; each view picks `PHONE_PAGES`' page on a phone box
 // behind.ts     what a route left behind, on the map's stops
+// phone/table.ts  `phoneLayoutOf: LayoutOf` (T7 r5)
+// phone/fight.tsx `PhoneFight: View<Shape>` (T7 r5)
+// phone/pages.tsx `PHONE_PAGES: PhonePages` (T7 r5)
+// cover.tsx     `Cover: View<Shape>`: the title and the new-run page, the shell's words over skin/cover.tsx's picture
 // beats.tsx     `cues: CueTable<Shape>`
-// art.tsx       `art: ArtTable`, `stage: StageTable` (its `renderer` slot left open: LN343, LN369), `look: Look`
-// standins.tsx  `standIn(art, pose)`: every figure, plate and picture with no final, drawn in code in the packet's inks
-// skin.tsx      `skins: SkinSet`, `PALETTE` (the packet's inks, in one place, so the owner's finish pick is one swap)
-// glyphs.tsx    `glyphs: Record<GlyphName, { svg: string; title: string }>`
+// art.tsx       `art: ArtTable`, `stage: StageTable` (`renderer: Theatre` from skin/theatre.tsx, LN369), `look: Look`
+// standins.tsx  `standIn(art, pose)`: every figure, plate and picture with no final, drawn in code in vigil's inks
+// skin.tsx      `skins: SkinSet`, `PALETTE` (vigil's inks for the page's parts, in one place)
+// glyphs.tsx    `glyphs: Record<GlyphName, { svg: string; title: string }>`, each kind's symbol and each god's mark the
+//               look's own drawing (client/skin/ui.ts), one drawing a kind everywhere (LN617)
+// skin/**       the look's code (Codex's, LN493, LN527): the Theatre, the cast, the places, the pictures, the render page
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`
 // intro.ts      `INTRO`: the pack's (content `intro`), pictured screens
 // dress.tsx     `DRESS`: null (no owner row dresses this game's window)
-// index.tsx     the client: `defineGame<Shape>(clientWith(DRESS))`, with `words`
+// index.tsx     the client: `defineGame<Shape>(clientWith(DRESS))`, with `words` (its `terms` the game's, wiki/terms.ts) and
+//               `forms: FORMS_LAID`
 
 /** The fight's turn of a state: null off a fight's player turn (turn.tsx). Reads the state; writes nothing. */
 export type TurnOf = (state: GameState) => LineTurn | null;
@@ -430,13 +665,17 @@ export type FightLayout = {
   readonly counters: Rect;
   readonly endColumn: Rect;
 };
-export type LayoutOf = (box: DesignBox, foes: readonly { readonly uid: number; readonly enemy: string }[]) => FightLayout;
+/**
+ * `place`: the set the fight stands in (`placeOfFight`), whose levels (`SET`) stand Scuff and the foes; absent, Act 1's
+ * (T7 r5: every caller passes it). On a phone box `sceneOf` and the phone's fight read `phoneLayoutOf`, of this type.
+ */
+export type LayoutOf = (box: DesignBox, foes: readonly { readonly uid: number; readonly enemy: string }[], place?: FightPlace) => FightLayout;
 
 /** The run bar's place on a page (bar.tsx). */
 export type RunBarProps = { readonly model: Model; readonly send: Send<Shape>; readonly rect: Rect };
 
 /** The gods' offer on a page (offer.tsx): the acts legal now, each its own control in its own place, Walk on apart. */
-export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly rect: Rect };
+export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>>; readonly rect: Rect };
 
 /** A drawing made in code for an art key with no final (standins.tsx); null when the key is not one it draws. */
 export type StandIn = (art: string, pose: string) => string | null;
@@ -445,7 +684,7 @@ export type StandIn = (art: string, pose: string) => string | null;
 export type Look = {
   /** `StageFigure.art` of a foe by its content id. */
   figureArt(enemy: string): string;
-  /** `StageScene.backdrop` of a fight: its case's plate where the art run has one, else its act's. */
+  /** `StageScene.backdrop` of a fight: its place's plate (`ART.plate(act, caseId)`), the key the Theatre's world is chosen by. */
   backdrop(caseId: string, act: number): string;
   /** `CardFace.art` of a card by its content id, or null when the art run has no picture for it (the frame draws its glyph). */
   cardArt(card: string): string | null;

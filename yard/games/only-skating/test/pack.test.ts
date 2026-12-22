@@ -1,6 +1,6 @@
 // The probe pack (content/index.ts; T4 unit pack, round 4): the game's own content in place of the scaffold's, at
-// section 2.11's run and 6.3's pool; nothing in it counts down (promise 38); the Last Park built and dealt by no act
-// until core has a fourth (ask T2-fourth-act); the seams onto each act's page; and whole runs through the text game's
+// section 2.11's run and 6.3's pool; nothing in it counts down (promise 38); the Last Park dealt as Act 4's boss;
+// the seams onto each act's page; and whole runs through the text game's
 // own path, the screen as text, the actions by number as a person types them, until the run is over, on both
 // difficulties.
 
@@ -94,17 +94,17 @@ describe("the probe pack", () => {
     expect(c.starterDeck).toHaveLength(10);
   });
 
-  it("holds the fourteen parts as relics with empty passives, each worded by the module that reads it", () => {
+  it("holds the parts as relics with no triggers of their own, each worded by the module that reads it", () => {
     expect(Object.keys(c.relics).sort()).toEqual(PART_KEYS.map(part).sort());
     for (const k of PART_KEYS) {
       const r = c.relics[part(k)]!;
-      expect(r.passives, k).toEqual({ triggers: [], statics: [] });
+      expect(r.passives.triggers, k).toEqual([]);
       expect((moduleRelicText(game, r) ?? "").length, k).toBeGreaterThan(0);
     }
   });
 
   // Section 2.11's table, as the pack states it.
-  it("runs 2.11's economy: 70 health, 99 coin, three energy and five cards; coin by range; the shop's seven cards, three parts and a removal that rises; a Rest's three tenths", () => {
+  it("runs 2.11's economy: 70 health, 99 coin, three energy and five cards; coin by range; the shop's ten cards, three parts and a removal that rises; a Rest's three tenths", () => {
     const e = c.economy;
     expect([e.maxHp, e.startGold, e.energy, (c.tuning as SkateGameTuning).draw, e.handCap]).toEqual([70, 99, 3, 5, 10]);
     expect((["normal", "elite", "boss"] as const).map((t) => goldRange(game.content.economy, t))).toEqual([
@@ -114,7 +114,7 @@ describe("the probe pack", () => {
     ]);
     expect(e.offerOdds).toEqual({ normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } });
     expect([e.offerSize, e.eliteRelicOffer]).toEqual([3, 2]);
-    expect(e.fence).toEqual({ cards: 7, relics: 3, halfPrice: 0, shopOnly: 2, odds: "elite" });
+    expect(e.fence).toEqual({ cards: 10, relics: 3, halfPrice: 1, shopOnly: 2, fixed: 3, fixedMarkup: 5000, odds: "elite", stays: "open", ownRelics: 1 });
     expect([e.cardPrice, e.relicPrice, e.removal]).toEqual([
       { common: 50, uncommon: 75, rare: 150 },
       { common: 150, uncommon: 250, rare: 300 },
@@ -123,7 +123,7 @@ describe("the probe pack", () => {
     expect([e.restHeal, e.studyUpgrades, e.healAfterCase]).toEqual([3000, 1, { regular: 0, hard: 0 }]);
   });
 
-  it("opens on three parts of the pack's own drawn at random, one taken (LN545), on the zine's page of each of its three acts", () => {
+  it("opens on three parts of the pack's own drawn at random, one taken (LN545), on the zine's page", () => {
     expect(c.firstChoice).toEqual({ at: "firstFight", relics: FIRST_PARTS, drawRelics: 3 });
     expect(FIRST_PARTS.length).toBeGreaterThan(3);
     for (const r of FIRST_PARTS) expect(c.relics[r]?.rarity).not.toBe("boss");
@@ -132,6 +132,7 @@ describe("the probe pack", () => {
       [1, "Holy Ground"],
       [2, "No Man's Land"],
       [3, "The Deep End"],
+      [4, "Private Collection"],
     ]);
     expect(c.oneWay).toBe("on");
   });
@@ -155,15 +156,29 @@ describe("the probe pack", () => {
     expect([...gods].sort()).toEqual([...KINDS].sort());
   });
 
-  // LN613, LN634: Act 4 is built as rules and a case; core's acts are three (ask T2-fourth-act), so no act deals it.
-  it("holds the Last Park's case, fought in tests, and deals it from no act until core has a fourth (ask T2-fourth-act)", () => {
+  // A reviewer of the played game saw the same fight on two stops of one row, and met the same room twice running.
+  it("shows no two fights with the same foes on a row of 200 maps an act, nor one after the other on any road", () => {
+    const foes = (k: string): string => c.cases[k as keyof typeof c.cases]!.enemies.map((e) => e.enemy as string).sort().join(" ");
+    const repeats: string[] = [];
+    for (let n = 1; n <= 200; n++)
+      for (const act of [1, 2, 3] as const) {
+        const map = makeMap(game, { ...initialRun(game, { seed: seed(n * 7919), difficulty: n % 2 === 0 ? "regular" : "hard" }), act }, act);
+        const at = new Map(map.stops.map((s) => [s.id as string, s]));
+        const next = (id: string): (typeof map.stops)[number][] => at.get(id)!.to.flatMap((t) => (at.get(t)!.case === null ? next(t) : [at.get(t)!]));
+        for (const s of map.stops) {
+          if (s.case === null) continue;
+          const near = [...map.stops.filter((x) => x.row === s.row && x.col > s.col && x.case !== null), ...next(s.id)];
+          for (const x of near) if (foes(x.case!) === foes(s.case)) repeats.push(`seed ${n} act ${act}: ${s.id} ${s.case} and ${x.id} ${x.case}`);
+        }
+      }
+    expect(repeats).toEqual([]);
+  });
+
+  it("deals the Last Park as Act 4's boss alone, and from no other act (LN613)", () => {
     const park = fight("a4-park");
     expect(c.cases[park]?.tier).toBe("boss");
-    for (const a of c.acts) {
-      expect(a.coldOpens, `act ${a.act}`).not.toContain(park);
-      expect(a.boss.fallback, `act ${a.act}`).not.toBe(park);
-      for (const [, pool] of kindPools(game, a.act, MAP)) expect(pool, `act ${a.act}`).not.toContain(park);
-    }
+    expect(c.acts.filter((a) => a.boss.fallback === park || a.coldOpens.includes(park)).map((a) => a.act)).toEqual([4]);
+    for (const a of c.acts) for (const [, pool] of kindPools(game, a.act, MAP)) expect(pool, `act ${a.act}`).not.toContain(park);
     expect(FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === 4)).toEqual(["a4-park"]);
   });
 

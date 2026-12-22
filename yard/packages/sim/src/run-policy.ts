@@ -3,7 +3,8 @@
 // features (policy.ts), read from the Observation and the content's data
 // (public: the wiki prints every card), never the state. The weights and the
 // play rates are a table that `pnpm sim:fit` fits to lookahead labels and
-// writes to policy/run-policy.json, which the bots load; `--policy PATH`
+// writes to policy/run-policy.json, which the bots load on the game it was
+// fitted on (own-table.ts says what they load on another); `--policy PATH`
 // loads another, `--run name=N` overrides one weight.
 //
 // Variants (auto-balance rec 2): `archetype` prefers one symbol's cards;
@@ -17,12 +18,13 @@ import type { Game, HubActs, Observation, Sym } from "@yard/core";
 import { facesTaken } from "@yard/core";
 import TABLE from "../policy/run-policy.json" with { type: "json" };
 import type { Features, PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
-import { cardFeatures, deckOf, deckShares, dot, optionFeatures, ratesIn } from "./policy.ts";
+import { STOP_ACT, cardFeatures, deckOf, deckShares, dot, optionFeatures, ratesIn } from "./policy.ts";
 import { mixString } from "./model.ts";
 import { deckPolicy, usesDeckEngine } from "./deck-policy.ts";
+import { runPolicyFor } from "./own-table.ts";
 
 
-/** The table the bots play by default, as the last `pnpm sim:fit` wrote it. */
+/** The table the bots play by default on the game it was fitted on, as the last `pnpm sim:fit` wrote it. */
 export const RUN_TABLE: PolicyTable = TABLE as PolicyTable;
 export const RUN_WEIGHTS: RunWeights = RUN_TABLE.weights;
 export const RUN_POLICY: RunPolicy = { weights: RUN_TABLE.weights, rates: RUN_TABLE.rates, deckOverrides: {}, ...(RUN_TABLE.readsDeck === true ? { readsDeck: true } : {}) };
@@ -127,6 +129,15 @@ export function hubLeave(game: Game, id: string): NonNullable<HubActs["leave"]> 
   return m?.hub?.leave ?? null;
 }
 
+/**
+ * The legal acts of a module's that are among the choices of the stop the run stands on (core `HubOffer.instead`: a night
+ * up at delve's bunk), in the module's order, best first: each is taken in place of the stop's rest and never beside it.
+ */
+export function stopActs(obs: Observation): Observation["legal"] {
+  const own = new Set<string>(obs.screen.view === "board" ? (obs.screen.hub ?? []).flatMap((h) => (h.instead === true ? [h.key] : [])) : []);
+  return own.size === 0 ? [] : obs.legal.filter((l) => own.has(l.key));
+}
+
 /** A scored legal action. */
 export type Scored = { readonly legal: Observation["legal"][number]; readonly score: number };
 
@@ -150,17 +161,23 @@ function itemOf(obs: Observation, a: Observation["legal"][number]["action"]): { 
 export const withKey = (held: string, card: string): string => `with.${held}.${card}`;
 
 /**
- * What the deck adds to a card's worth (2026-12-22; LN467, brief 5.81: a card is worth what it is worth in the deck it
- * joins): the `withKey` weight of each different card held, once each. A table without such weights scores as before.
+ * What the deck adds to the worth of the cards a take brings (2026-12-22; LN467, brief 5.81: a card is worth what it is
+ * worth in the deck it joins): for each, the `withKey` weight of every different card held, once each. A card and its
+ * partner (core `RewardOffer`) join one after the other, so the second is read with the first held. A table without such
+ * weights scores as before.
  */
-function deckWorth(w: RunWeights, obs: Observation, card: string): number {
+function deckWorth(w: RunWeights, obs: Observation, cards: readonly string[]): number {
+  const held = new Set<string>(obs.run.deck.map((c) => c.card));
   let v = 0;
-  for (const held of new Set(obs.run.deck.map((c) => c.card))) v += w[withKey(held, card)] ?? 0;
+  for (const card of cards) {
+    for (const h of held) v += w[withKey(h, card)] ?? 0;
+    held.add(card);
+  }
   return v;
 }
 
 /** Every legal action outside an encounter, scored; the policy takes the best. */
-export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy = RUN_POLICY, v: RunVariant = NO_VARIANT): Scored[] {
+export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy = runPolicyFor(game), v: RunVariant = NO_VARIANT): Scored[] {
   const strategic = policy.deckOverrides !== undefined && (obs.screen.view === "reward" || obs.screen.view === "fence" || obs.screen.view === "study")
     && usesDeckEngine(game);
   const p = strategic ? deckPolicy(game, obs, { weights: PRIOR_WEIGHTS, rates: PRIOR_RATES }) : policy;
@@ -184,8 +201,12 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
   // taken, best first: the first listed is taken before anything else, until the module lists none. A module whose
   // offers may be left (HubActs.leave; ask T3-hub-refuse) has an offer taken first only where its `worth` is above 0,
   // the best worth first; with no worth, none is taken here (the lookahead weighs them by its rollouts).
-  const hubFirst = obs.legal.findIndex((l) => l.action.t === "mech");
+  // An act that is one of the stop's own choices (`stopActs`) is taken in place of its rest, so it is weighed against it:
+  // the module's first as a Study at that stop (policy.ts `STOP_ACT`), the others behind it in order.
+  const own = stopActs(obs);
+  const hubFirst = obs.legal.findIndex((l) => l.action.t === "mech" && !own.includes(l));
   return optionFeatures(game, obs, p).map(({ legal, x }) => {
+    if (own.includes(legal)) return { legal, score: dot(w, STOP_ACT) - own.indexOf(legal) };
     if (legal.action.t === "mech") {
       const leave = hubLeave(game, legal.action.id);
       if (leave === null) return { legal, score: legal === obs.legal[hubFirst] ? HUB_FIRST : 0 };
@@ -196,7 +217,7 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
     const named = (of: ReadonlySet<string>): boolean => item !== null && item.ids.some((id) => of.has(id));
     let score = dot(w, strategic && legal.action.t === "takeCard" ? { ...x, take: item?.ids.length ?? 1 } : x);
     if (item !== null && !item.removing) {
-      if (item.card) score += item.ids.reduce((n, id) => n + deckWorth(w, obs, id), 0);
+      if (item.card) score += deckWorth(w, obs, item.ids);
       const { archetype, line } = v;
       if (archetype !== null && item.card) score += item.ids.reduce((n, id) => n + archetypeBonus(game, id, archetype, w), 0);
       if (line !== undefined && item.card) score += item.ids.reduce((n, id) => n + lineBonus(game, id, line, obs.run.deck, w), 0);
@@ -289,7 +310,7 @@ function archetypeBonus(game: Game, card: string, archetype: Sym, w: RunWeights)
 }
 
 /** The features of every legal action, for the fit and the tests. */
-export function runFeatures(game: Game, obs: Observation, p: RunPolicy = RUN_POLICY): { key: string; x: Features }[] {
+export function runFeatures(game: Game, obs: Observation, p: RunPolicy = runPolicyFor(game)): { key: string; x: Features }[] {
   return optionFeatures(game, obs, p).map(({ legal, x }) => ({ key: legal.key, x }));
 }
 
@@ -301,7 +322,7 @@ const isRelic = (s: Scored) => s.legal.action.t === "takeRelic" || s.legal.actio
  * relics on offer: the pick follows what the offer holds, not the order it was
  * rolled in, and no relic is favoured by its name (review R27).
  */
-export function runChoice(game: Game, obs: Observation, p: RunPolicy = RUN_POLICY, v: RunVariant = NO_VARIANT): Scored[] {
+export function runChoice(game: Game, obs: Observation, p: RunPolicy = runPolicyFor(game), v: RunVariant = NO_VARIANT): Scored[] {
   const scored = scoreRunActions(game, obs, p, v);
   const offer = scored.filter(isRelic).map((s) => s.legal.key).sort().join(" ");
   // Among equal scores: relics before anything else (so the order is total), relics by the hash, the rest as listed.

@@ -23,6 +23,22 @@ function text(box: Rect, lines: readonly Rect[], whole: { scrollHeight: number; 
 const WHOLE = { scrollHeight: 50, clientHeight: 50, scrollWidth: 100, clientWidth: 100, offsetHeight: 50 };
 
 describe("a card face's words against their box", () => {
+  it("settles on the same fit from a full or hidden picture window", () => {
+    // Feeding Frenzy+ in Mothlight's 96 × 134 Study grid alternated each render.
+    // A sliver of art fits only if its six-pixel margin is mistakenly left off.
+    const pic = { style: { height: "40px", marginBottom: "6px" } } as HTMLElement;
+    const t = text(rect(0, 0, 100, 100), [], { ...WHOLE, scrollHeight: 88 });
+    Object.defineProperties(t, {
+      style: { value: { fontSize: "11px", lineHeight: "1.15" } },
+      clientHeight: { get: () => 100 - parseFloat(pic.style.height) - parseFloat(pic.style.marginBottom) },
+    });
+    for (const [height, marginBottom] of [["40px", "6px"], ["0px", "0px"]] as const) {
+      Object.assign(pic.style, { height, marginBottom });
+      expect(fitText(t, pic, step => 40 - step * 10)).toMatchObject({ art: 4, fits: true });
+      expect(pic.style).toEqual({ height, marginBottom });
+    }
+  });
+
   it("do not fit when a line box stands 0.83 CSS px past, though the whole numbers agree", () => {
     const t = text(rect(0, 0, 100, 50), [rect(0, 0, 90, 13), rect(0, 37.83, 80, 13)], WHOLE);
     expect(wordsPast(t)).toBeCloseTo(0.83, 2);
@@ -133,6 +149,36 @@ describe("the fit of a face's words, from whichever step the face is drawn at", 
       const answers = new Set(WINDOW.map((_, drawn) => fitFrom(need, drawn)));
       expect([...answers], `words that need ${need} px`).toHaveLength(1);
     }
+  });
+});
+
+// What the words leave blank is what the picture window grows into (`tallStep`): read with the window whole, whatever it
+// is drawn at now. Read under the window as drawn, a taller window would leave less, be drawn whole again, leave more, and
+// go between the two for ever (as the fit's steps once did, above).
+describe("the height a face's words leave free", () => {
+  const freeFrom = (lines: number, drawn: number) => {
+    const pic = { style: { height: `${drawn}px`, marginBottom: `${windowGap(drawn)}px` } };
+    const box = () => 100 - parseFloat(pic.style.height) - parseFloat(pic.style.marginBottom);
+    const text = {
+      style: { fontSize: "", lineHeight: "" },
+      firstElementChild: { offsetHeight: lines * 13 },
+      get scrollHeight() {
+        return Math.max(box(), lines * 13);
+      },
+      get clientHeight() {
+        return box();
+      },
+      scrollWidth: 10,
+      clientWidth: 10,
+      offsetHeight: 10,
+      ownerDocument: { createRange: () => ({}) },
+    };
+    return fitText(text as unknown as HTMLElement, pic as unknown as HTMLElement, (step) => [40, 30, 20, 10, 0][step]!).free;
+  };
+
+  it("is the same from a window drawn whole and from one drawn taller", () => {
+    // The whole window's box: 100 - 40 - 6 = 54.
+    for (const drawn of [40, 47, 54]) expect([freeFrom(1, drawn), freeFrom(2, drawn), freeFrom(4, drawn)], `drawn ${drawn} px tall`).toEqual([41, 28, 2]);
   });
 });
 

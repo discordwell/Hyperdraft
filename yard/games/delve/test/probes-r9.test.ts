@@ -99,13 +99,16 @@ describe("R1: the strong player lays a card that lifts the cards to its right be
     expect(blockOf(now, "grain")).toBeLessThan(blockOf(now, "wall"));
   }, 120_000);
 
-  it("break: the leaf with no worth for a wall's health past its own tier's, caught by the wall laid before Read the Grain again", () => {
-    // The planted seat is the strong player's: its leaf as built picks the row the module's seat does.
-    const { state } = saved("r9-grain-first");
-    expect(strongRowAt(LEAF, state)).toEqual(strongRow(pack, state));
-    const now = strongRowAt({ ...LEAF, wallHold: 0 }, state);
-    expect(blockOf(now, "wall")).toBeLessThan(blockOf(now, "grain"));
-  }, 120_000);
+  // Since 2026-12-22 Read the Grain gives the first card to its right nothing, so that row alone no longer tells the
+  // leaf's term from none: the term is read on the wall it builds.
+  it("the leaf: a wall built with more health than its own tier's is worth more; with no worth for that health, the two are alike", () => {
+    const worth = (health: number, leaf: Leaf): number => {
+      const s = edit(fightOf("pack", ["wall", "pick", "pick", "brace"]), (es, c) => raise(es, c, deckOf(fightOf("pack", ["wall", "pick", "pick", "brace"]), "wall")[0]!, 0, { health }));
+      return courseValue(read(s), courseIn(s), STRONG_ORE, leaf);
+    };
+    expect(worth(40, LEAF)).toBeGreaterThan(worth(30, LEAF));
+    expect(worth(40, { ...LEAF, wallHold: 0 })).toBe(worth(30, { ...LEAF, wallHold: 0 }));
+  });
 });
 
 // ---- R2: a road's scaler is paid once at the leaf ("Two Folds do not add up") ----------------------------------------
@@ -174,7 +177,7 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
   it("F5: Temper's words say when it rings, not a second thing it does, in fewer words than the 113 they were", () => {
     const t = words("temper");
     expect(t).not.toMatch(/at each Work it lifts a card/);
-    expect(t).toMatch(/ Noise 1 when laid and each Work it lifts\. Width 1\.$/);
+    expect(t).toMatch(/ Noise 1 when laid and each Work it lifts\. No forge raises it\. Width 1\.$/);
     expect(t.split(/\s+/).length).toBeLessThan(113);
   });
 
@@ -184,6 +187,8 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
     blocks: [0, 1, 2, 3].map((at) => ({ at, stands: null, free: true, rime: false, face: at === 3 })),
     beside: [],
     seam: { metal: 2, ore: 2, start: 4 },
+    lost: 0,
+    wallsLost: 0,
     dug: 2,
     loose: 0,
     reach: [],
@@ -193,6 +198,8 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
     lit: false,
     lights: 0,
     kept: {},
+    honed: {},
+    raised: {},
     foes: [{ uid: 1, name: "Bear", front: true, lit: true, night: false, snaps: 0 }],
     example: null,
     ...over,

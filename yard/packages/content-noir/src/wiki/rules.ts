@@ -7,6 +7,11 @@
 // Owner, 2026-12-06: "you don't include the process of achieving it. You only write about the end result ... You want
 // to be both precise and concise."
 
+import { goldText } from "@yard/core";
+import { economy } from "../economy.ts";
+
+const GOLD = { normal: goldText(economy.gold.normal), elite: goldText(economy.gold.elite), boss: goldText(economy.gold.boss) };
+
 export const playerRules: Readonly<Record<number, string>> = {
   // Symbols and cards
   1: "There are five symbols: boot, lens, lips, key and book, always listed in that order.",
@@ -77,7 +82,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   51: "The enemy turn goes in this order: each enemy acts, one at a time from left to right; the Scene acts; then a wave due on the next turn comes in (rule 177).",
   52: "Each enemy acts in this order: its Block is removed, it loses HP to Bleeding, then it does its intent.",
   53: "After the Scene acts and any wave comes in, every enemy's Exposed and Shaken drop by 1 (rule 76), then every enemy and the Scene show their next intents.",
-  54: "Enemies that arrive join the right end of the row; a waiting one walks there. One that arrives during your turn is **just in**: it sits out the enemy turn that follows and shows at once its intent for the one after. One that arrives during the enemy turn shows its first intent with the others (rule 53) and first acts in the next enemy turn.",
+  54: "Enemies that arrive join the right end of the row; a waiting one walks there. One that arrives during your turn is **just in**: it sits out the enemy turn that follows and shows at once its intent for the one after. One that arrives during the enemy turn shows its first intent with the others (rule 53) and first acts in the next enemy turn. The enemies a case opens with are just in too, so nobody swings on turn 1, and a room that burns or floods starts on turn 2.",
   55: "An arrival that says \"up to N\" brings enemies only until N of that enemy are on the board.",
   56: "A card that changes an intent replaces only that one action. The pattern then goes on as if the original action had happened.",
   57: "**Hesitate** is an intent that does nothing.",
@@ -156,11 +161,11 @@ export const playerRules: Readonly<Record<number, string>> = {
   97: "When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
   98: "Your HP carries over between encounters and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
-  100: "A case pays 15 gold. An elite case pays 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, and 1 of 5 cards: a power, a rare and 3 at elite odds (soured: a power, 2 rares). A boss case pays 100 gold.",
+  100: `A case pays ${GOLD.normal} gold. An elite case pays ${GOLD.elite} gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, and 1 of 5 cards: a power, a rare and 3 at elite odds (soured: a power, 2 rares). A boss case pays ${GOLD.boss} gold. A few cases pay by how they end, and say so.`,
   101: "After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics and choose your card from 3 rares, and then you heal between the acts (rule 186).",
   102: "Closing the last act's boss case wins the run and pays nothing. An earlier act's boss case ends its act after its rewards.",
   // The seam between acts (story v2 BUILD R1; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed.
-  186: "**(order)** Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then day 1's cold open. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.",
+  186: "**(order)** Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then the board of its day 1. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.",
   103: "A **flag** is a named fact about the run, such as \"the letter burned\". It lasts until the run ends.",
   104: "Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold, or a day (rule 185), as each one says.",
   105: "A lead or case that reads a flag or the kit shows the change on the lead before you choose it, or, for a cold open or a boss, when the encounter starts.",
@@ -175,38 +180,38 @@ export const playerRules: Readonly<Record<number, string>> = {
 
   // Days and leads
   106: "An act has 12 days, and on each day you do exactly one thing.",
-  107: "Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150); in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).",
-  108: "On days 2 to 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
+  107: "Act 1's day 1 is its cold open, a fixed case, one of three (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).",
+  108: "On every other day to day 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
   109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. Unused ones are lost when the act ends.",
-  110: "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence** (visit the shop). Looking at one first costs nothing.",
+  110: "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the shop** (buy cards and relics, or have a card removed). Looking at one first costs nothing.",
   111: "If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.",
   112: "Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it is open, what happens if it goes cold, and a red pencil ring if its case holds an elite.",
   113: "A lead's hint symbol is the symbol named by the most steps of its case. A step names each of its symbols once, a Defeat step or way names boot, and an optional step does not count. A tie goes to the symbol named earliest along the case, then to the first in symbol order.",
-  114: "Three leads are on the board on day 2, and one new lead arrives on each of days 3 to 10.",
-  115: "Each day from day 3 starts in this order: its flags are set (rule 185), leads past their last day go cold, then the day's new lead arrives.",
+  114: "Three leads are on the board on the act's first board day (day 2 in Act 1, day 1 after it), and one new lead arrives on each day after that to day 10.",
+  115: "Each day after the first board day starts in this order: its flags are set (rule 185), leads past their last day go cold, then the day's new lead arrives.",
   185: "Each act sets a calendar flag on days 5 and 9, and the ordinary cases that read them bring harder people.",
   116: "The board holds at most 4 leads that are not follow-ups. When another arrives, the one of them with the earliest last day is pushed out: the older on a tie, and never the midpoint or Hard's first elite. A lead pushed out vanishes; it never sours or sets a flag.",
   117: "Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan: their last day is the day they join plus their lifespan.",
   118: "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**: a flag that changes a named later case, after which the lead's own case cannot be played. A consequence whose flag no case still to come reads vanishes instead, and the lead shows so.",
   119: "Following a lead plays its case. Following one route of a split lead (rule 147) closes the other route.",
   120: "Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if it is still open then: day 11, or day 10 in an act with a late case.",
-  121: "Each act offers 2 elite leads: the first arrives on a rolled day of 2, 3 or 5 (on day 2, as one of the three leads), the second on a rolled day from 6 to 9.",
+  121: "Each act offers 2 elite leads: the first arrives on a rolled day of 2, 3 or 5 (on Act 1's day 2, as one of the three leads), the second on a rolled day from 6 to 9.",
   122: "Each case is played at most once in a run, except street cases. A street case that tells one event is not offered or walked again while a street case of its act that has not been played is left.",
   158: "A lead that would sour on the boss's day, on a late case's day or when the act ends vanishes instead, and the lead shows that it vanishes. Leads still open when the act ends go cold.",
   // The hot tip (story v2 BUILD R7; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed, after the
   // seam's order (186).
   187: "**A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, the tip pays 15 gold instead.",
 
-  // Rewards, the Fence and upgrades
+  // Rewards, the shop and upgrades
   123: "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.",
   124: "**Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered. It is added to the rare chance and taken from the common chance; the rare chance never goes below 0, so the three chances always add up to 100%.",
   125: "In Act 2 each common or uncommon card offered has a 25% chance to come upgraded, and in Act 3 a 50% chance.",
-  126: "The Fence sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics from those you do not own, other than boss relics; and one card removal, never of your last Attack card. Its stock is new on every visit.",
-  127: "Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a Fence-only relic 150), and a removal 75 plus 25 for each removal already bought this run.",
+  126: "The shop sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics from those you do not own, other than boss relics; and one card removal, never of your last Attack card. Its stock is new on every visit.",
+  127: "Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a shop-only relic 150), and a removal 75 plus 25 for each removal already bought this run.",
   128: "You start each run with 99 gold.",
 
   // Randomness
-  129: "A choice you make never changes how an unrelated random roll falls: shuffles, intents, card offers, the Fence's stock, new leads, misses and dead symbols, and waves' coins are each rolled apart. The order your cards reached a pile never changes a shuffle.",
+  129: "A choice you make never changes how an unrelated random roll falls: shuffles, intents, card offers, the shop's stock, new leads, misses and dead symbols, and waves' coins are each rolled apart. The order your cards reached a pile never changes a shuffle.",
 
   // Difficulty
   130: "You choose Regular or Hard at the start of a run.",

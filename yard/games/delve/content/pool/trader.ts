@@ -7,14 +7,14 @@
 // taken nothing of either road yet. Each is a kind (mechanics/course/kinds.ts `Kind`) at draft numbers sized by M or D,
 // so the forge raises every one; content/pool/skeleton.ts holds its identity and test/pool/trader.test.ts its words.
 //
-//   cairn and mason      Through-Stone     a Cairn that mends the walls to its right
+//   cairn and mason      Through-Stone     a wall that counts as a Cairn too
 //   cairn and edge       Cairn Hammer      an edge that hits harder for each Cairn standing
-//   cairn and lode       Claim Cairn       a Cairn that puts ore in the seam at every Work
+//   cairn and lode       Claim Cairn       a Cairn that digs the seam at every Work
 //   mason and edge       Walling Hammer    an edge that mends every wall
 //   mason and quarry     Shale Wall        a wall that cracks the foe whose hit it takes
 //   edge and lamplight   Burnished Mallet  an edge that blinds the lit foes
-//   lamplight and lode   Prospector's Lamp a light that puts ore in the seam as it is set
-//   lamplight and quarry Look for Flaws    the lit foes gain Cracks
+//   lamplight and lode   Prospector's Lamp a light by which every dig takes more
+//   lamplight and quarry Look for Flaws    every foe gains Cracks for each light lit
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
 
@@ -23,7 +23,7 @@ const s = (m: number, plus = 0) => ({ m, plus });
 export const TRADER_KINDS = {
   throughstone: {
     name: "Through-Stone", width: 1, type: "skill", rarity: "uncommon", fenceOnly: true,
-    course: { kind: "stands", feeds: "cairn", ops: [{ op: "mendWalls", at: "right", size: s(1) }] },
+    course: { kind: "stands", feeds: "cairn", ops: [], wall: { health: s(2), mend: s(1) } },
   },
   cairnhammer: {
     name: "Cairn Hammer", width: 1, type: "attack", rarity: "uncommon", fenceOnly: true,
@@ -31,7 +31,7 @@ export const TRADER_KINDS = {
   },
   claimcairn: {
     name: "Claim Cairn", width: 1, type: "skill", rarity: "uncommon", fenceOnly: true,
-    course: { kind: "stands", feeds: "cairn", ops: [{ op: "seamAdd", d: 1 }] },
+    course: { kind: "stands", feeds: "cairn", ops: [{ op: "digSeam", d: 1 }] },
   },
   walling: {
     name: "Walling Hammer", width: 1, type: "attack", rarity: "uncommon", fenceOnly: true,
@@ -46,14 +46,13 @@ export const TRADER_KINDS = {
     name: "Burnished Mallet", width: 1, type: "attack", rarity: "uncommon", fenceOnly: true,
     course: { kind: "edge", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "status", who: "lit", status: "blinded", stacks: s(0, 1) }] },
   },
-  // The Glowworm Jar's way (a light beside the course, with a thing it does once as it is set), the seam's ore in place
-  // of the draw.
+  // A light beside the course that helps every digger for the fight (2026-12-22; it put ore in the seam as it was set).
   prospector: {
     name: "Prospector's Lamp", width: 1, type: "skill", rarity: "uncommon", fenceOnly: true,
-    course: { kind: "stands", beside: true, ops: [{ op: "light" }], onBuild: [{ op: "seamAdd", d: 1 }] },
+    course: { kind: "stands", beside: true, ops: [{ op: "light" }, { op: "digMore", d: 1 }] },
   },
   flaws: {
     name: "Look for Flaws", width: 1, type: "skill", rarity: "rare", fenceOnly: true,
-    course: { kind: "move", ops: [{ op: "status", who: "lit", status: "cracks", stacks: s(1) }] },
+    course: { kind: "move", ops: [{ op: "statusPer", who: "every", status: "cracks", count: "light", per: s(1) }] },
   },
 } as const satisfies Record<string, Kind>;

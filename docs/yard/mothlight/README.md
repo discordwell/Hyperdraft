@@ -2,58 +2,68 @@
 
 Three dark beacons. One little moth. Bring the night ferry home.
 
-From `yard/`, run `pnpm yard play --game mothlight --port 4876`. The shell saves after each action. Return to the same browser, host and port and choose **Continue**. A changed content hash invalidates a save. For text play, use `pnpm play --game mothlight --seed 1`.
+From `yard/`: `pnpm yard play --game mothlight --port 4876` in a browser, `pnpm play --game mothlight --seed 1` in text. Continue returns to a saved run; a changed content hash ends the save.
 
-## The crossing
+## The rule the game is about
 
-Pip's sister is on the last ferry. Reach the Buoy King in Glass Harbour, Mother of Bells in the Drowned Choir and the Last Eclipse in Midnight Sound. Each coast lasts six days. Elite routes pay a relic as well as a card. Use quiet days to heal, upgrade or shop. A loss ends the run.
+End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this fight. Win a fight with exactly 1 energy left and the lantern stays lit: the next fight starts with 2 Flame, and 2 more for each win like it in a row. Miss once and it goes out. (`mechanics/wick.ts`; `grit` is Flame's id in the rules.)
 
-Drag a card out of your hand onto the stage for Block or onto the intended foe for an attack. Release back in hand to cancel, even after crossing the stage. A click alone never spends a hand card. For multiple targets you can also select the card and then its target plate. Press **Enter** on a focused card to activate it or **E** to end the turn. The numbers in hand already reflect your play order.
+## Where things are
 
-- **Bright start:** First Light counts energy *after* its cost. With three energy it hits for 10; at one it hits for 4. Oil Jar carries unused energy into the next turn.
-- **Long trail:** Afterglow counts earlier plays this turn. Twin Flint gives you more plays on the opening turn. Use Wing Dust before Afterglow, not after it.
-- **Bank the spark:** Finish with exactly one energy and gain 2 Grit for the fight. Each hit gets the bonus, so Spark Shower gets it three times. Oil Jar carries the spark too.
-- **Burn down:** Exhaust removes a card for this fight. Hot Coals, Live Ember and Cinder Coat turn that smaller deck into energy, damage and protection.
-
-## First human Hard run
-
-The player liked learning the Wick rule without stopping to read a wiki. Keep the opening line and the End Turn reminder together: “End your turn with exactly 1 energy to gain 2 Grit (+2 damage per hit for this fight).” Leave deeper reference material optional.
-
-Seed `1291093464` replayed all 233 actions to the recorded win. The player banked Grit on 14 of 22 end turns, but none in Act 3. Star Chart, two Marsh Wisps and eventually two Bell Buoys made long opening turns reliable. All four fights before the final boss in Act 3 ended on turn one. The boss faced 15 plays on the opening turn; the player finished at 61/64 HP. For the next tuning pass, compare the searching bot, not just greedy, to the owner's roughly 20% Hard win target. Track first-turn clears and damage taken before healing too.
-
-## Animated coast and cast
-
-The title and combat use real-time Three.js scenes. `client/crossing.tsx` ties the models in `client/skin/` to the shell's replay clock. Hits, lunges and guards follow the same cues as the illustrated stage. Motion Off stops the idle animation. Use `?nowebgl=1` to preview the illustrated fallback.
-
-The client renders original vector sheets from `yard/games/mothlight/client/sprites.ts`. Each row has a shared palette and fixed transparent cells. The stage selects a cell by changing the SVG viewBox, so its normal pose timing, lighting and reduced motion still apply. Pip has idle, play, attack and hit; all fifteen enemies have idle, attack and hit. The opening uses the same Pip. To inspect or reuse them elsewhere, run `node games/mothlight/export-sprites.mjs /tmp/moth-sheets` from `yard/` with the shell's Playwright Chromium installed. It writes 512-pixel cells in transparent PNG strips and a `sprites.json` index. It checks all 49 frames for empty, edge-clipped or misaligned alpha against the full sheet. The game needs no generated files.
-
-## Strategic drafting and pressure trial
-
-The shared search pilot scores rewards, shop choices and upgrades in the context of deck and relic effects for compatible packs. The combat search did not change. Before the difficulty adjustment, the earlier policy won 23 of 32 Hard confirm seeds and the contextual policy won 31. At intensity 2 the contextual policy won 14 of those 32, losing seven times at the second boss and eleven at the third. Reproduce the current result with `pnpm sim:damage runs --game mothlight --skill expert --hard --runs 32 --seeds confirm --workers 3 --out /tmp/current.json`. These seeds have already been inspected; they are not a fresh validation set.
-
-Hard now uses intensity 2. Regular and Act 1 are unchanged. Let `step = (act - 1) × intensity`. Multiply base health by `1 + step × 0.28` for regular foes and `1 + step × 0.09` for elites and bosses, rounding to nearest before the existing Hard multiplier. Add `ceil(1.5 × step / hits)` damage per hit to each attack. No player-dependent scaling.
-
-| Intensity | Wins | Offered Fan the Wick or Bell Buoy in first three card rewards | Neither offered | Act 3 non-boss turn-one wins |
-| --- | --- | --- | --- | --- |
-| Original (0) | 47/48 | 24/24 | 23/24 | 153/192 |
-| 1 | 39/48 | 23/24 | 16/24 | 131/180 |
-| Live (2) | 18/48 | 13/24 | 5/24 | 100/160 |
-
-With `--runs 48 --seeds dev`, the live fight records matched the intensity 2 experiment on all 48 seeds, excluding elapsed time. Route scoring must read Hard base HP too; otherwise two routes change. Eight losses came at the second boss and 22 at the third. This concentration is intentional. The offer split is descriptive, not proof of causation. The win rate remains above the roughly 20% expert target; preserve one-turn wins and never require Wick when lethal is available.
-
-## Original harness trial (before strategic drafting)
-
-The original local trial used the YARD scaffold, mechanic contract, engine, protocol, shell, saves, simulation and browser tests. The branch-creating, auto-committing `yard new` workflow and its external workflow stages were not run. These results predate the 3D stage and deliberate-drop controls.
-
-| What ran from `yard/` | What it found |
+| What | Where |
 | --- | --- |
-| `pnpm sim:runs --game mothlight --bot t2 --hard --runs 12 --workers 2` | The first draft stalled 12/12 times. Inheriting the case mechanic meant an elite still expected another victory condition after its last enemy fell. The wick declares `secondWay: false`; a regression test clears all six elite/boss rooms. |
-| `pnpm sim:runs --game mothlight --bot t2 --hard --runs 24 --workers 3` | Development runs won 24/24 at 110% elite/boss health, 23/24 at 155%. Hard now uses 190%. Regular keeps base health. |
-| `pnpm sim:runs --game mothlight --bot t2 --hard --seeds confirm --runs 32 --workers 3` | 23 wins, 9 losses, no cutoff. This is a turn-search bot, not a human difficulty estimate. |
-| `pnpm sim:runs --game mothlight --bot greedy --runs 50 --workers 2` | 47 wins on Regular; repeat with `--hard` for 9 wins on the same 50 development seeds. Neither batch stalled. |
-| `pnpm gfx --game mothlight --workers 2` | The page sweep compared printed cost to net energy, falsely rejecting refund cards. The optional `facts.paid` reads payment from the step log, retaining net-delta checks for clients without a payment reader. The graphics pass also flagged excess words. After edits, 130 frames produced 146 passing pictures. |
-| `pnpm full --game mothlight` | All four browser runs matched headless play and replayed exactly at 1440×900 and 1024×768. Seed 1 took 145 actions on Regular and 193 on Hard. The harness caught a wrong HP number, a refused end turn and a dropped recording entry. The runner selects winning seeds; these are not balance data. |
+| Cards, one file a plan | `yard/games/mothlight/content/cards/` (`kit.ts` holds the words they are written in) |
+| Relics and starting lanterns | `content/relics.ts` |
+| Foes: health, moves, and the one rule each has about what you play | `content/foes.ts` |
+| What those rules do, their words, and the marks on a foe's plate | `mechanics/foes.ts` |
+| Who meets you together, and where | `content/coasts.ts` |
+| What a card held over a foe would do | `client/outcome.tsx` |
+| The chart's rules, and every choice in the dark water | `content/road.ts` |
+| What an answer does, what waits for the next fights, how far the lantern shows, the way come | `mechanics/road.ts` |
+| Pay, prices, rest | `content/economy.ts` |
+| The wick and the lantern | `mechanics/wick.ts` |
+| The bodies: Pip and the foes | `client/skin/pip.ts`, `client/skin/foes.ts` |
+| The night, and the light in it | `client/skin/`: `light.ts` says how bright and how far by the state of the fight, `night.ts` draws the sky and the sea, `shores.ts` each act's shore and beacon, `show.ts` one frame of it all, `theatre.tsx` ties it to the shell's clock |
+| How a card or a foe strikes | `client/skin/blows.ts` reads it off the card's own data, so a new card has a blow without being named; a card named in its `OWN` has one to itself, drawn in `rares.ts`. `strikes.ts` draws each plan's blows and each foe's moves, and `client/beats.tsx` says when they come |
+| The opening pictures and the cover | drawn from the same scene: `node export-panels.mjs` in `yard/games/mothlight/`, run again when the night changes |
+| The chart, the shop, the cove, the wreck, the dark water, the last page | `client/road/` (their pictures, drawn by code: `client/road/skin/pictures/`) |
+| The title, the new run, a card or a relic to take, an upgrade | `client/pages/`; `client/views.tsx` says which page stands when |
+| Every sound and all the music, drawn by code in the page | `client/audio/` (`cues.ts` says what each event sounds like; `node games/mothlight/client/audio/render.ts OUT` writes a WAV, a picture and the measured levels of each) |
+| What comes next | [next.md](next.md) |
 
-The broader `pnpm game --game mothlight` run started before the refund fix. The client suite passed after the fix. Two shared `harness/test/runs.test.ts` assertions still failed on rerun because they expect a fixed set of playtest logs, but this checkout has additional recordings. No recordings were removed.
+Drag a card out of the hand onto the stage or onto a foe. A click or a tap never spends one; letting go back in the hand cancels.
 
-Run `pnpm exec vitest run games/mothlight/test` for the pack and `pnpm exec vitest run --config games/mothlight/client/vitest.config.ts` for the page sweep and save/resume tests. The client draws each coast as a single distinct plate; the sweep samples every card per plate, while the frame pass visits individual fights.
+## The road
+
+An act is a chart of nine rows and then its beacon. Every way on is seen from the first day, and so is the keeper's name.
+
+| Stop | What it does |
+| --- | --- |
+| Fight | Gold and a card. |
+| Hard fight | More gold, and one of two relics. An act has two or three; a way meets one or two. |
+| Cove | Rest, or upgrade a card. Never the one after the other. |
+| Shop | Five cards, three relics, and a fire that takes a card for a price it says once asked. |
+| Wreck | One of two relics, or gold. |
+| Dark water | One of 18 choices, six an act (`choices`), or an ambush: a fight that pays better, whose foes start with Flame. |
+
+A lit lantern shows what is in the dark water: one row ahead, and one more for each fight in a row it has stayed lit. What it has once shown stays on the chart.
+
+A fight added to an act in `content/coasts.ts` is on the road without another word: the lighter half of an act's ordinary fights may stand anywhere, the heavier half from row 3. An act needs about 12 ordinary fights and 3 hard ones for a chart on which no way meets the same fight twice (`mapFaults` in core says what a chart breaks; `test/road.test.ts` asks it of sixty).
+
+A choice is data: two lines and its answers, each a list of `Change`s. The page, the text game and the test players all read what an answer does from that list, so an answer cannot do what it does not say. `worth` in `mechanics/road.ts` puts a rough price in health on each change; the answers of one choice should come out close.
+
+The levers, in the order they move the win rate: `healAfterCase` and `bossHealMissing`, `eliteBossHp` (Hard), the prices, how often a cove or a shop stands.
+
+The painted places are drawn once each into a canvas kept off the graphics card (`client/road/place.tsx`): Chrome lost whole layers of the larger drawings when it painted them there, and took thirty times as long.
+
+## Numbers on 2026-12-22
+
+The searching test player (`t2`, runs from the `dev` seeds), walking the road: on Hard 49 of 123 won, 31% of ordinary fights won on turn 1, no run lost in Act 1, 15.7 fights in a won run. On Regular 66 of 83. These are a bot's numbers: they compare two builds, and do not say how often a person wins.
+
+It picks its way, its answers and what it buys by `worth` and the same weights as in the other games. It gives some choices the same answer every time (the net, the cat, the hermit, the shark), and works on its wings at four coves of five, so its answers do not say which of a choice's answers is best.
+
+The seed deals each act its boss, and the one the last run met goes to the bottom of the pile (`packages/core/src/run/deal.ts`). The hard fights are the chart's.
+
+Set on the same decks, the hard fights of Acts 2 and 3 cost 10 to 14 of about 50 health and the dearest ordinary ones 9 to 10.
+
+The bosses of Acts 2 and 3 against the decks that won runs held as they met them: the quickest quarter of those decks took 3.8 to 5.0 turns on average and lost 11 to 13 of about 50 health.

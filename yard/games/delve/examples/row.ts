@@ -2,7 +2,7 @@
 // work-order, width, next-empty, tier-stacks (played twice: two lifts on one card, then the next Work back at its own
 // tier), stands, beside, full-course, wall-falls, fold-flat, guard-first, face-dig, face-too-soft, face-covered, draw,
 // found-draw (A3 r1, B12), draw-shuffle (the draw across a shuffle), first-hand, first-hand-shuffle (the first hand from
-// a second shuffle's order), used-up, snap, snap-walled. Which rule each plays is bible/rules.json's.
+// a second shuffle's order), used-up, hand-stays, hand-fires, sand, snap, snap-walled. Which rule each plays is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers: M is 5 at stone, 8
 // at bluesilver, 12 at lake-iron and 24 at roots-metal, then 10 more a tier; D is 2 at stone and 3 at bluesilver
@@ -103,29 +103,29 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.next ------------------------------------------------------------------------------------------------
   {
     id: "next-empty",
-    title: "Read the Grain lifts every card to its right, and the Chisel's lift does nothing with no card in the next block",
+    title: "Read the Grain lifts the second card to its right and not the first, and the Chisel's lift does nothing with no card in the next block",
     teaches: [],
     setup: fight(4, [card("Grain", "grain"), card("PickA", "pick"), card("Chisel", "chisel")], { enemies: { Bear: 1 } }),
     script: [
       work("{Grain}@0,{PickA}@1,{Chisel}@2"),
-      { expect: [events("fired:1@0/Grain", "fired:2@1/PickA", "fired:2@2/Chisel", "nothing:1@2/Chisel"), { check: "enemyHp", enemy: "Bear", is: 31 }] },
+      { expect: [events("fired:1@0/Grain", "fired:1@1/PickA", "fired:2@2/Chisel", "nothing:1@2/Chisel"), { check: "enemyHp", enemy: "Bear", is: 34 }] },
       work("{PickA}@0,{Grain}@3"),
-      { expect: [events("fired:1@0/PickA", "fired:1@3/Grain", "alone:0@3/Grain"), { check: "enemyHp", enemy: "Bear", is: 26 }] },
+      { expect: [events("fired:1@0/PickA", "fired:1@3/Grain", "alone:0@3/Grain"), { check: "enemyHp", enemy: "Bear", is: 29 }] },
     ],
   },
 
   // ---- course.tier (stacks) ----------------------------------------------------------------------------------------
   {
     id: "tier-stacks",
-    title: "One roots-metal Pick gains a tier and the other gains two, past roots-metal, and in the next Work both fire at their own tier",
+    title: "One roots-metal Pick gains no tier and the other gains three, past roots-metal, and in the next Work both fire at their own tier",
     teaches: [],
     // A Mender at the Wall: the Mender is the only foe, so every hit lands on it.
     setup: fight(16, [card("Grain", "grain"), card("PickA", "pick", 4), card("Chisel", "chisel"), card("PickB", "pick", 4)], { enemies: { Mender: 1 } }),
     script: [
-      // Read the Grain lifts PickA, the Chisel and PickB; the Chisel lifts PickB once more. 36, 8 and 48: past roots-metal
-      // each tier adds 12, as the step into it did (promise 4: the second gained tier adds no less than the first).
+      // Read the Grain lifts the Chisel a tier and PickB two; the Chisel lifts PickB once more. 24, 8 and 60: past
+      // roots-metal each tier adds 12, as the step into it did (promise 4: a later gained tier adds no less than the first).
       work("{Grain}@0,{PickA}@1,{Chisel}@2,{PickB}@3"),
-      { expect: [events("fired:1@0/Grain", "fired:5@1/PickA", "fired:2@2/Chisel", "fired:6@3/PickB"), { check: "enemyHp", enemy: "Mender", is: 158 }] },
+      { expect: [events("fired:1@0/Grain", "fired:4@1/PickA", "fired:2@2/Chisel", "fired:7@3/PickB"), { check: "enemyHp", enemy: "Mender", is: 158 }] },
       work("{PickA}@0,{PickB}@1"),
       {
         expect: [
@@ -317,16 +317,16 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "face-too-soft",
-    title: "A stone Pick is too soft for the caves' seam and hits instead, and lifted a tier by a Read the Grain it digs",
+    title: "A stone Pick is too soft for the caves' seam and hits instead, and lifted a tier by a Read the Grain, as the second card to its right, it digs",
     teaches: [],
     // The Shell-Beast: it closes up on its first turn and strikes nothing.
-    setup: fight(9, [card("PickA", "pick"), card("Grain", "grain")], { enemies: { Shell: 1 } }),
+    setup: fight(9, [card("PickA", "pick"), card("Grain", "grain"), card("BraceA", "brace")], { enemies: { Shell: 1 } }),
     script: [
       { expect: [seen("blocks.4.face", true), seen("seam.metal", 3), seen("seam.ore", 6)] },
       work("{PickA}@4"),
       { expect: [events("fired:1@4/PickA"), seen("dug", 0), seen("seam.ore", 6), { check: "enemyHp", enemy: "Shell", is: 95 }] },
-      work("{Grain}@3,{PickA}@4"),
-      { expect: [events("fired:1@3/Grain", "fired:2@4/PickA", "dug:3@4/PickA"), seen("dug", 3), seen("seam.ore", 3), { check: "enemyHp", enemy: "Shell", is: 95 }] },
+      work("{Grain}@2,{BraceA}@3,{PickA}@4"),
+      { expect: [events("fired:1@2/Grain", "fired:1@3/BraceA", "fired:2@4/PickA", "dug:3@4/PickA"), seen("dug", 3), seen("seam.ore", 3), { check: "enemyHp", enemy: "Shell", is: 95 }] },
     ],
   },
 
@@ -490,6 +490,52 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
           { check: "hand", is: ["PickA", "BraceA"] },
         ],
       },
+    ],
+  },
+
+  // ---- course.hand-stays, course.hand-fires, course.sand (2026-12-22) -----------------------------------------------
+  {
+    id: "hand-stays",
+    title: "Set Aside keeps the first two cards left in the hand: next turn they are there beside the whole draw of six, each a tier higher",
+    teaches: [],
+    // The Great Tor: Slam 22 into Guard 5, then Gather.
+    setup: fight(7, [card("Aside", "aside"), card("PickA", "pick"), card("PickB", "pick"), card("PickC", "pick"), ...(["BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "BraceF", "BraceG", "BraceH"] as const).map((l) => card(l, "brace"))], {
+      shuffles: [["Aside", "BraceA", "PickA", "BraceB", "PickB", "BraceC", "PickC", "BraceD", "BraceE", "BraceF", "BraceG", "BraceH"]],
+      enemies: { Tor: 1 },
+    }),
+    script: [
+      { expect: [{ check: "hand", is: ["Aside", "BraceA", "PickA", "BraceB", "PickB", "BraceC"] }] },
+      work("{Aside}@0,{BraceA}@1"),
+      {
+        expect: [
+          events("fired:1@0/Aside", "fired:1@1/BraceA", "acted:1@0/Aside", "stayed:2", "kept:1/PickA", "kept:1/BraceB"),
+          { check: "hand", is: ["PickA", "BraceB", "PickC", "BraceD", "BraceE", "BraceF", "BraceG", "BraceH"] },
+        ],
+      },
+      work("{PickA}@0,{PickC}@1"),
+      { expect: [events("fired:2@0/PickA", "snapped:6", "fired:1@1/PickC", "snapped:6")] },
+    ],
+  },
+  {
+    id: "hand-fires",
+    title: "With one light lit Bright as Day fires the widest attack left in the hand, once the card on the last block has fired; the Tor snaps at the Chisel laid, and not at it",
+    teaches: [],
+    setup: fight(7, [card("Lamp", "lamp"), card("Noon", "noon"), card("Chisel", "chisel"), card("BraceA", "brace"), card("PickA", "pick"), card("Mattock", "mattock")], { enemies: { Tor: 1 } }),
+    script: [
+      work("{Lamp}@0,{Noon}@1,{Chisel}@2,{BraceA}@3"),
+      { expect: [events("fired:1@0/Lamp", "built:1@0/Lamp", "fired:1@1/Noon", "fired:1@2/Chisel", "snapped:6", "fired:2@3/BraceA", "acted:1@1/Noon", "fired:1@-2/Mattock", "beside:1@0/Lamp")] },
+    ],
+  },
+  {
+    id: "sand",
+    title: "Sand the Blocks sands its own block and the two left empty: next turn a Mattock over those two gains 2 tiers once, and a Pick where the Brace lay none",
+    teaches: [],
+    setup: fight(7, [card("Salt", "salt"), card("BraceA", "brace"), card("PickA", "pick"), card("Mattock", "mattock")], { enemies: { Tor: 1 } }),
+    script: [
+      work("{Salt}@0,{BraceA}@1"),
+      { expect: [events("fired:1@0/Salt", "fired:1@1/BraceA", "sanded:3"), seen("blocks.0.sand", 2), seen("blocks.2.sand", 2), seen("blocks.3.sand", 2)] },
+      work("{PickA}@1,{Mattock}@2"),
+      { expect: [events("fired:1@1/PickA", "snapped:6", "fired:3@2/Mattock", "dug:4@2/Mattock")] },
     ],
   },
 

@@ -4,16 +4,18 @@
 // React reads it through useSyncExternalStore; the stage and audio subscribe
 // to the timeline's cues. No state library (SPEC §12).
 
-import type { Action, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
-import { defaultTuning, knownVariant, parseSpendPayload, statusTableOf } from "@yard/core";
+import type { Action, ActNo, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
+import { defaultTuning, knownVariant, parseSpendPayload, statusTableOf, tuningOf } from "@yard/core";
 import type { JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { Committed, Session } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.ts";
 import type { ClientProfile } from "../session/profile.ts";
 import { ENEMY_PRESS, NEW_CLIENT_PROFILE } from "../session/profile.ts";
+import type { Past, RunEnd } from "../session/past.ts";
+import { firstPast, storedPast, withRun, writePast } from "../session/past.ts";
 import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
-import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, writeSettings } from "../session/save.ts";
+import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, slotEnvelope, writeSettings } from "../session/save.ts";
 import type { Clock } from "../timeline/clock.ts";
 import type { Delivered } from "../timeline/cue.ts";
 import { CASE_NAME_MS, READ_MS_PER_WORD, beatTimings, wordsIn } from "../timeline/durations.ts";
@@ -155,6 +157,10 @@ export type Snapshot = {
   readonly save: SaveLoad;
   readonly saveError: string | null;
   readonly profile: ClientProfile;
+  /** The runs this browser remembers (session/past.ts): the wins in a row on REGULAR and on HARD. */
+  readonly past: Past;
+  /** What the run on the page did to them, once it has ended. */
+  readonly runEnd: RunEnd | null;
   readonly revision: number;
   /** The last step's player events (the board's day line reads its leadGone events). */
   readonly lastEvents: readonly EventBlock[];
@@ -172,12 +178,13 @@ export type Snapshot = {
   readonly told: Told | null;
   /** The picture the newest close scene stands on. */
   readonly toldPlace: string | null;
+  /** The painted place of the fight just finished (Session.room). */
+  readonly room: string | null;
   /** The run's opening, while it plays (§1.2), or null. */
   readonly prologue: Prologue | null;
   /**
    * The seam between two acts while it plays (rule 186), or null: the boss's close, the closing cutscene, the heal, the
-   * act card, the opening cutscene, then the next act's office on day 1, its cold open held behind it until its one pin
-   * is followed.
+   * act card, the opening cutscene, then the next act's day 1.
    */
   readonly seam: Seam | null;
   /** The cutscene on screen: the seam's closing or opening, or one the notebook plays again; null with none. */
@@ -252,28 +259,6 @@ function startsFight(entries: readonly LogEntry[]): boolean {
   return entries.some((x) => ("block" in x ? startsFight(x.children) : x.e === "encounterStarted"));
 }
 
-/**
- * A step's events cut before the fight they start (its `encounterStart` block, at any depth): what comes before, and the
- * fight's start and all after it, out of the blocks around it (a reward's 600 ms cap would squeeze the start); null when
- * the step starts no fight.
- */
-export function cutAtFight(events: readonly EventBlock[]): { readonly head: readonly EventBlock[]; readonly rest: readonly EventBlock[] } | null {
-  const cut = (entries: readonly LogEntry[]): { readonly head: readonly LogEntry[]; readonly rest: readonly LogEntry[] } | null => {
-    for (let i = 0; i < entries.length; i++) {
-      const x = entries[i]!;
-      if (!("block" in x)) continue;
-      if (x.block === "encounterStart") return { head: entries.slice(0, i), rest: entries.slice(i) };
-      const inner = cut(x.children);
-      if (inner !== null) return { head: [...entries.slice(0, i), { ...x, children: inner.head }], rest: [...inner.rest, ...entries.slice(i + 1)] };
-    }
-    return null;
-  };
-  const c = cut(events);
-  if (c === null) return null;
-  const asBlock = (x: LogEntry): EventBlock => ("block" in x ? x : { block: "trigger", label: "", children: [x] });
-  return { head: c.head.map(asBlock), rest: c.rest.map(asBlock) };
-}
-
 function screenOf(s: ScreenView): ScreenKind {
   return s.view;
 }
@@ -285,6 +270,9 @@ function intentsOf(obs: Observation | null): Map<string, IntentView | null> {
   m.set("scene", obs.screen.scene.intent);
   return m;
 }
+
+/** Where a run stands, as the count keeps it (session/past.ts). */
+type RunAt = { readonly difficulty: Difficulty; readonly act: ActNo; readonly day: number };
 
 export type StoreDeps = {
   readonly game: Game;
@@ -302,6 +290,8 @@ export type StoreDeps = {
   readonly variant?: TuningName | null;
   /** The page's address is told the variant a new run plays, when the page names one (main.tsx rewrites `?variant=`). */
   readonly onVariant?: (name: TuningName) => void;
+  /** A page whose runs are no player's (a test's): none counts to the wins in a row this browser remembers. */
+  readonly uncounted?: boolean;
 };
 
 export class Store {
@@ -354,14 +344,14 @@ export class Store {
   private page = 0;
   private prologue: Prologue | null = null;
   private seam: Seam | null = null;
-  /** The next act's cold open as its start played (`cutAtFight`), held while the seam stands and played as it ends. */
-  private heldStart: Replay | null = null;
   private cutscene: Cutscene | null = null;
   private ask: DayOffAsk | null = null;
   /** The page's variant (StoreDeps.variant), moved to a new run's when the page names one. */
   private pageVariant: TuningName | null;
   /** The new-run screen's choice (Snapshot.variant). */
   private variantChoice: TuningName | null;
+  /** The runs this browser remembers (session/past.ts): as stored when the page opens, and with each run counted since. */
+  private pastNow: Past;
   readonly errors: string[] = [];
 
   /** Whether the new-run screen says runs are recorded: this page records, and this browser never started a run. */
@@ -376,6 +366,7 @@ export class Store {
     this.pageVariant = knownVariant(deps.game, deps.variant);
     this.saveLoad = deps.storage === null ? { kind: "none", profile: NEW_CLIENT_PROFILE } : readSave(deps.storage, deps.game, this.pageVariant);
     this.variantChoice = this.firstChoice();
+    this.pastNow = firstPast(deps.storage);
     this.timeline = new Timeline(deps.clock, { hp: 0, gold: 0, deck: [], encounter: null }, { strict: deps.strict, statuses: statusTableOf(deps.game) });
     this.timeline.speed = this.settings.speed;
     this.timeline.subscribe((d) => this.onCue(d));
@@ -467,6 +458,8 @@ export class Store {
       save: this.saveLoad,
       saveError: this.session?.saveError ?? null,
       profile: this.session?.profile ?? profileOf(this.saveLoad),
+      past: this.pastNow,
+      runEnd: this.session?.counted ?? null,
       revision: this.session?.revision ?? 0,
       lastEvents: this.lastEvents,
       journal: this.session?.journal ?? [],
@@ -477,6 +470,7 @@ export class Store {
       page: this.page,
       told: this.session?.told() ?? null,
       toldPlace: this.session?.toldPlace() ?? null,
+      room: this.session?.room() ?? null,
       prologue: this.prologue,
       seam: this.seam,
       cutscene: this.cutscene,
@@ -592,7 +586,6 @@ export class Store {
     this.page = 0;
     this.prologue = null;
     this.seam = null;
-    this.heldStart = null;
     // A session opened on a finished run (a save, a frame) shows its account; the ending plays on `ending` (K7).
     this.cutscene = null;
     // What the last session's events or seam laid over the stage goes with it: an act card from a seam's act beat stood
@@ -600,10 +593,7 @@ export class Store {
     this.actCard = null;
     this.beatPanel = null;
     this.closing = false;
-    // Rule 186 and BUILD-WORDS W3: a run saved on a later act's day 1 before its first action there opens on its cold
-    // open's fight (the cutscenes played when the act began; the notebook plays them again), its name over it.
-    if (session.mode === "run" && session.onActsFirstDay()) this.nameTheCase();
-    else if (beats && session.obs().screen.view === "encounter") {
+    if (beats && session.obs().screen.view === "encounter") {
       // office-and-city.md §1.2: a run opens frozen on its cold open, then cuts back (the panels once a profile), then
       // the fight with the case's name over it; a fixture or the guided cellar goes straight to the fight.
       if (session.mode === "run") this.prologue = { phase: "freeze" };
@@ -711,7 +701,7 @@ export class Store {
 
   /**
    * The seam's next beat (the close typed, the heal, the act card, the opening) in rule 186's order; after its last,
-   * the act's cold open, its name over the fight's first frame (BUILD-WORDS W3: no office on an act's day 1).
+   * the act's office on its day 1.
    */
   advanceSeam(): void {
     const seam = this.seam;
@@ -720,19 +710,10 @@ export class Store {
     this.emit();
   }
 
-  /** Puts the seam at `phase`, or after its last beat ends it on the fight. */
+  /** Puts the seam at `phase`, or after its last beat ends it on the act's day 1. */
   private toPhase(phase: SeamPhase | null): void {
     if (phase !== null) this.enterPhase(phase);
-    else if (this.heldStart !== null) {
-      // The fight's start plays now; its `encounterStart` names the case over its first frame (onCue).
-      const start = this.heldStart;
-      this.heldStart = null;
-      this.leaveSeam();
-      this.timeline.play(start);
-    } else {
-      this.leaveSeam();
-      this.nameTheCase();
-    }
+    else this.leaveSeam();
   }
 
   /**
@@ -748,17 +729,8 @@ export class Store {
     this.emit();
   }
 
-  /**
-   * The seam ends, its fight on screen: after its last beat, or an action sent while it stands (the page's hooks), when
-   * the fight's held start lands at once.
-   */
+  /** The seam ends on the act's office: after its last beat, or an action sent while it stands (the page's hooks). */
   private leaveSeam(): void {
-    const start = this.heldStart;
-    this.heldStart = null;
-    if (start !== null) {
-      this.timeline.play(start);
-      this.timeline.finish();
-    }
     this.seam = null;
     this.cutscene = null;
     this.actCard = null;
@@ -903,6 +875,8 @@ export class Store {
     const tuning = knownVariant(this.deps.game, opts.tuning) ?? this.variantChoice;
     // The profile a finished run just updated lives on its session until the next save is read (SPEC §3.6).
     const profile = this.session !== null && this.session.mode === "run" ? this.session.profile : profileOf(this.saveLoad);
+    const gone = mode === "run" ? this.leaving() : null;
+    if (gone !== null) this.remember(false, gone, true);
     // A run left for a new one is abandoned, and its record kept (BRIEF 5.13).
     if (mode === "run" && this.session?.mode === "run") this.session.abandon();
     const session = SessionClass.newRun(
@@ -919,6 +893,40 @@ export class Store {
       }
     }
     this.begin(session, true);
+  }
+
+  // -------------------------------------------------------------------------
+  // The runs this browser remembers (session/past.ts)
+
+  /** Whether a run counts: a player's own, of the game as it is. Not a test's, nor one of another variant. */
+  private counts(variant: TuningName | null): boolean {
+    return this.deps.uncounted !== true && variant === tuningOf(this.deps.game);
+  }
+
+  /** Counts a run, over what is stored now: another tab may have counted one since this page read it. */
+  private remember(won: boolean, run: RunAt, left: boolean): RunEnd {
+    const at = new Date().toISOString();
+    const r = withRun(storedPast(this.deps.storage) ?? this.pastNow, { won, difficulty: run.difficulty, at, where: `on day ${run.day} of Act ${run.act}`, by: null, ...(left ? { left: true as const } : {}) });
+    this.pastNow = r.past;
+    writePast(this.deps.storage, r.past);
+    return r.end;
+  }
+
+  /**
+   * The run a new one takes the place of, when giving it up is a run lost: the one on the page, else the one in the slot.
+   * Every run opens inside its first fight, so any run left before its end counts.
+   */
+  private leaving(): RunAt | null {
+    const s = this.session;
+    if (s !== null) return s.mode === "run" && s.obs().screen.view !== "over" && this.counts(tuningOf(s.game)) ? s.obs().run : null;
+    const env = slotEnvelope(this.saveLoad);
+    return env !== null && env.state.screen.screen !== "over" && this.counts(env.variant ?? null) ? env.state.run : null;
+  }
+
+  /** What a new run costs the count, for the new-run page to say first: the difficulty, and the wins in a row it ends. */
+  givesUp(): { readonly difficulty: Difficulty; readonly ends: number } | null {
+    const run = this.leaving();
+    return run === null ? null : { difficulty: run.difficulty, ends: this.pastNow.streaks[run.difficulty].now };
   }
 
   /** The client as a new run's record names it (@yard/protocol ClientInfo): the speed, the primary pointer, the window. */
@@ -944,9 +952,9 @@ export class Store {
     this.appScreen = "title";
     this.prologue = null;
     this.seam = null;
-    this.heldStart = null;
     this.cutscene = null;
     if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.deps.game, this.pageVariant);
+    this.pastNow = storedPast(this.deps.storage) ?? this.pastNow;
     this.session = null;
     this.shownObs = null;
     this.clearUi();
@@ -1031,6 +1039,8 @@ export class Store {
     this.announce = r.lines;
     this.lastEvents = r.replay.events;
     this.room9 = r.runEnded === "lost";
+    const s = this.session;
+    if (r.runEnded !== null && s !== null && s.mode === "run" && s.counted === null && this.counts(tuningOf(s.game))) s.keepCounted(this.remember(r.runEnded === "won", r.after.run, false));
     this.intents = intentsOf(r.before);
     this.scenery = stageAtReplay(r.before);
     this.replayAction = r.action;
@@ -1048,19 +1058,12 @@ export class Store {
     // look, defect 6: elite and boss turns ran 133 ms longer at off with nothing drawn in that time).
     // An enemy that cannot reach Augie from where it stands steps out first, and Augie dashes to a far one, as long as
     // the stage says (stage/reach.ts).
-    // Rule 186: the step that ends an act holds the next act's cold open behind the seam. Its events fold at once (the
-    // seam plays from what they said), and the seam plays from the boss's close to the office.
-    const plan = r.after.screen.view === "encounter" ? seamPlanOf(r.replay.events, this.session?.told()?.scene != null, r.before, r.after.run.maxHp) : null;
+    // Rule 186: the step that ends an act holds the next act's day 1 behind the seam. Its events fold at once (the seam
+    // plays from what they said), and the seam plays from the boss's close to the office.
+    const plan = r.after.screen.view === "board" ? seamPlanOf(r.replay.events, this.session?.told()?.scene != null, r.before, r.after.run.maxHp) : null;
     if (plan !== null) {
-      // The cold open's own start (what it fills before your first action, the Ball's served papers) plays once the
-      // seam ends, from its first beat (the 4d look, finding 2).
-      const cut = cutAtFight(r.replay.events);
-      if (cut === null) {
-        this.timeline.play(r.replay);
-        this.timeline.finish();
-      } else this.heldStart = this.timeline.foldHead(r.replay, cut.head, cut.rest);
-      // The cold open's name waits for the seam's end, where its fight is first seen (W3).
-      this.caseName = null;
+      this.timeline.play(r.replay);
+      this.timeline.finish();
       this.seam = { plan, phase: firstPhase(plan) };
       this.enterPhase(this.seam.phase);
       this.emit();

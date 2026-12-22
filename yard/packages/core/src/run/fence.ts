@@ -1,7 +1,7 @@
 // The Fence (rules 126-127). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CardDef } from "../content.ts";
+import type { ByRarity, CardDef, FenceDef } from "../content.ts";
 import type { FenceCardView, FenceView } from "../observe.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { FenceCard, FenceStock, GameState, RunState } from "../state.ts";
@@ -9,11 +9,12 @@ import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
 import { cardDef, cardOf, createCard, deckCards, dropFromRun, gainPlace, relicDef } from "../engine/lookup.ts";
+import { AT_FENCE, applyHub, hubOffers, settleRun } from "../mechanic.ts";
 import type { Bps } from "../math.ts";
 import { idiv, mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
 import { onMap } from "./map.ts";
-import { spendOffDuty } from "./off-duty.ts";
+import { spendOffDuty, topTier } from "./off-duty.ts";
 import type { RewardCard } from "./rewards.ts";
 import { fenceOnlyCards, foundTier, gainGold, giveRelic, offerTier, relicPool, rewardCards, rollRarity, shopOnlyCards } from "./rewards.ts";
 
@@ -42,7 +43,7 @@ export function removalPrice(game: Game, run: RunState): number {
  * empty, so a slot of the shop's own cards never sells a reward card, and its rolls are its own whether or not an
  * earlier slot was filled.
  */
-function shelfCards(game: Game, run: RunState, key: RngKey, poolAt: (slot: number) => readonly RewardCard[], odds: ByRarity<Bps>, count: number, price: (c: RewardCard) => number): FenceCard[] {
+function shelfCards(game: Game, run: RunState, key: RngKey, poolAt: (slot: number) => readonly RewardCard[], odds: ByRarity<Bps>, count: number, price: (c: RewardCard) => number, fixed: (slot: number) => boolean = () => false): FenceCard[] {
   const eco = game.content.economy;
   const cards: FenceCard[] = [];
   for (let i = 0; i < count; i++) {
@@ -56,7 +57,8 @@ function shelfCards(game: Game, run: RunState, key: RngKey, poolAt: (slot: numbe
     // tier as a reward's do; without it, at the found tier as before (no fence card was ever offered upgraded). A second
     // shelf's cards follow the same rule on their own stream.
     const tier = eco.offerTierByAct === undefined ? foundTier(game) : offerTier(game, run, card.rarity, () => rollBelow(run.seed, key, TIER_ROLLS + i, 10000));
-    cards.push({ offer: { card: card.id, tier }, price: price(card), sold: false });
+    const up = fixed(i) && tier < topTier(game);
+    cards.push({ offer: { card: card.id, tier: up ? tier + 1 : tier }, price: price(card) + (up ? mulBps(price(card), eco.fence.fixedMarkup ?? 0) : 0), sold: false });
   }
   return cards;
 }
@@ -70,14 +72,25 @@ export function secondShelfPrice(game: Game, card: RewardCard): number {
   return price?.markup === undefined ? base : base + mulBps(base, price.markup);
 }
 
+/** What a slot of the first shelf holds: a card a fight could offer, one a tier up, or one sold only here. */
+export type ShelfPart = "offered" | "fixed" | "shopOnly";
+
+/** What each slot of the first shelf holds, the offered first, then the fixed, then the shop's own: the stock's and the page's. */
+export function shelfParts(fence: Pick<FenceDef, "cards" | "fixed" | "shopOnly">): (slot: number) => ShelfPart {
+  const own = fence.shopOnly ?? 0;
+  const fixed = fence.fixed ?? 0;
+  if (own < 0 || fixed < 0 || own + fixed > fence.cards) throw new Error(`a fence of ${fence.cards} cards has no room for ${own} shopOnly and ${fixed} fixed`);
+  return (slot) => (slot >= fence.cards - own ? "shopOnly" : slot >= fence.cards - own - fixed ? "fixed" : "offered");
+}
+
 /**
  * New stock, rolled with rngKeys.fence(act, visit): 6 different cards (one at
  * half price), 3 relics, one removal. Card rarities follow a normal case's
  * offer odds (rule 123) without pity, or the odds `fence.odds` names; relics are
  * any non-boss relic not owned. The last `fence.shopOnly` cards are drawn from
  * the cards sold only here (content `shopOnly`; ask only-skating T3-coin-shop),
- * the rest from the reward pool, which never holds them; the first
- * `fence.attacks` of those are attacks.
+ * the rest from the reward pool, which never holds them; the last `fence.fixed`
+ * of the reward cards come a tier up, and the first `fence.attacks` are attacks.
  * Where the game gives the Fence a second shelf (LN538), its cards are the
  * Fence's own (content `fenceOnly`), drawn at a normal case's odds on
  * rngKeys.fenceSecond(act, visit), so the first shelf, the half price and the
@@ -86,21 +99,25 @@ export function secondShelfPrice(game: Game, card: RewardCard): number {
 export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const eco = game.content.economy;
   const key = rngKeys.fence(run.act, run.fenceVisits);
-  const fromReward = eco.fence.cards - (eco.fence.shopOnly ?? 0);
-  if (fromReward < 0 || fromReward > eco.fence.cards) throw new Error(`fence.shopOnly is ${eco.fence.shopOnly}: from 0 to the stock's ${eco.fence.cards} cards`);
+  const part = shelfParts(eco.fence);
   const attacks = eco.fence.attacks ?? 0;
-  if (attacks < 0 || attacks > fromReward) throw new Error(`fence.attacks is ${attacks}: from 0 to the ${fromReward} cards drawn from the rewards'`);
+  const offered = eco.fence.cards - (eco.fence.shopOnly ?? 0) - (eco.fence.fixed ?? 0);
+  if (attacks < 0 || attacks > offered) throw new Error(`fence.attacks is ${attacks}: from 0 to the ${offered} cards a fight could offer`);
   const pools = { attack: rewardCards(game).filter((c) => c.type === "attack"), reward: rewardCards(game), shopOnly: shopOnlyCards(game) };
-  const cards = shelfCards(game, run, key, (i) => pools[i < attacks ? "attack" : i < fromReward ? "reward" : "shopOnly"], eco.offerOdds[eco.fence.odds ?? "normal"], eco.fence.cards, (c) => eco.cardPrice[c.rarity]);
+  const cards = shelfCards(game, run, key, (i) => pools[i < attacks ? "attack" : part(i) === "shopOnly" ? "shopOnly" : "reward"], eco.offerOdds[eco.fence.odds ?? "normal"], eco.fence.cards, (c) => eco.cardPrice[c.rarity], (i) => part(i) === "fixed");
   const full = cards.map((_, i) => i);
   for (let h = 0; h < eco.fence.halfPrice && full.length > 0; h++) {
     const [at] = full.splice(rollBelow(run.seed, key, HALF_PRICE_ROLLS + h, full.length), 1);
     const slot = cards[at!]!;
-    cards[at!] = { ...slot, price: idiv(slot.price, 2) };
+    cards[at!] = { ...slot, price: idiv(slot.price, 2), full: slot.price };
   }
   const relics: FenceStock["relics"] = [];
-  const relicChoices = relicPool(game, run, ["common", "uncommon", "rare", "fence"]);
+  // A shop that always has some of its own (content `Fence.ownRelics`) draws those first and none of them after.
+  const always = eco.fence.ownRelics ?? 0;
+  const ownChoices = always > 0 ? relicPool(game, run, ["fence"]) : [];
+  const anyRelic = relicPool(game, run, always > 0 ? ["common", "uncommon", "rare"] : ["common", "uncommon", "rare", "fence"]);
   for (let j = 0; j < eco.fence.relics; j++) {
+    const relicChoices = j < always && ownChoices.length > 0 ? ownChoices : anyRelic;
     // Rule 129: an owned relic changes the stock only where it would have been drawn.
     const relic = drawFrom(run.seed, key, RELIC_ROLLS + j, relicChoices, (r) => r);
     if (relic === undefined) break;
@@ -112,7 +129,8 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const second = eco.fence.secondShelf;
   const own = fenceOnlyCards(game);
   const secondShelf = second === undefined ? {} : { secondShelf: shelfCards(game, run, rngKeys.fenceSecond(run.act, run.fenceVisits), () => own, eco.offerOdds.normal, second.cards, (c) => secondShelfPrice(game, c)) };
-  return { cards, ...secondShelf, relics, removalPrice: removalPrice(game, run), removalUsed: false };
+  // A shop that takes no card out (content `FenceDef.removal`) opens with its removal spent, so no reader offers it.
+  return { cards, ...secondShelf, relics, removalPrice: removalPrice(game, run), removalUsed: eco.fence.removal === "none" };
 }
 
 /** Spends an off-duty action and shows the Fence. */
@@ -127,9 +145,9 @@ export function openFence(sim: Sim): void {
 /**
  * Rule 126: any card but Junk that never leaves, and never your last Attack card, so every deck can still hurt an
  * enemy a Defeat step names (ruling 11, 2026-12-04: "no beat that only a kill can pass for a deck that may hold no
- * Attack"); and never the last copy of a card its def keeps (content `kept`).
+ * Attack"); never the last copy of a card its def keeps (content `kept`); and never a basic card (content `basic`).
  */
-function removable(game: Game, run: RunState) {
+export function removable(game: Game, run: RunState) {
   const deck = deckCards(run);
   const may = removableAt(game, deck);
   return deck.filter((_, i) => may[i]);
@@ -150,7 +168,9 @@ export function removableAt(game: Game, deck: readonly { readonly card: string }
   return defs.map((def) => {
     if (def === undefined) return false;
     if (def.type === "junk") return def.leaves !== "never";
-    if (def.kept === true && copies(def.id) <= 1) return false;
+    // A basic card is the setting's to add and remove, free (content `basic`; ask T3-settings).
+    if (def.basic === true) return false;
+    if (def.kept === "every" || (def.kept === true && copies(def.id) <= 1)) return false;
     return def.type !== "attack" || attacks > 1;
   });
 }
@@ -183,7 +203,10 @@ export function cardsForSale<S>(fence: { readonly cards: readonly S[]; readonly 
   return [...fence.cards.map((slot, index) => ({ shelf: "first" as const, index, slot })), ...second];
 }
 
-/** Affordable unsold items, removable cards (not `never` Junk, not a card its def keeps) while the removal is unused, and leaveFence. */
+/**
+ * Affordable unsold items, removable cards (not `never` Junk, not a card its def keeps) while the removal is unused, and
+ * leaveFence; then the acts of the modules that are listed at the Fence (mechanic.ts `HubActs.atFence`), none ending it.
+ */
 export function fenceActions(game: Game, state: GameState): Action[] {
   const screen = state.screen;
   if (screen.screen !== "fence") return [];
@@ -195,6 +218,7 @@ export function fenceActions(game: Game, state: GameState): Action[] {
     for (const c of removable(game, run)) out.push({ t: "removeCard", card: c.uid });
   }
   out.push({ t: "leaveFence" });
+  for (const h of hubOffers(game, run, AT_FENCE)) out.push(h.action);
   return out;
 }
 
@@ -203,7 +227,8 @@ export function fenceActions(game: Game, state: GameState): Action[] {
  * A1-fence-one-choice, G2-fence-one-way, G2-fence-buy; WORDS.md rule 8, a page with one choice): on a map, whose stops
  * go straight on, and on the lead board where the content says so (`oneWay`). The step's log says what was bought or
  * taken out, for the page it comes to. Elsewhere (the first game's), and where the content keeps the shop open
- * (`FenceDef.stays`), the Fence stays open with its one way out.
+ * (`FenceDef.stays`), the Fence stays open with its one way out. A module's act listed at the Fence is something to do
+ * there, so the Fence stays while one is listed, and leaves once the last is taken.
  */
 function leaveIfOneWay(sim: Sim): void {
   const { game, state } = sim;
@@ -213,7 +238,7 @@ function leaveIfOneWay(sim: Sim): void {
   if (left.length === 1 && left[0]!.t === "leaveFence") endDay(sim);
 }
 
-/** Buys, removes (rule 127 price, run.removals + 1) or leaves (the day ends). */
+/** Buys, removes (rule 127 price, run.removals + 1), takes a module's act (mechanic.ts `applyHub`) or leaves (the day ends). */
 export function fenceAction(sim: Sim, action: Action): void {
   const { game, state } = sim;
   const screen = state.screen;
@@ -235,6 +260,7 @@ export function fenceAction(sim: Sim, action: Action): void {
       slot.sold = true;
       const uid = createCard(run, slot.offer.card, slot.offer.tier, "run", gainPlace(state, at));
       sim.log.emit({ e: "cardGained", card: uid, def: slot.offer.card, tier: slot.offer.tier, lifetime: "run" });
+      settleRun(sim, "card");
       return leaveIfOneWay(sim);
     }
     case "buyRelic": {
@@ -253,8 +279,12 @@ export function fenceAction(sim: Sim, action: Action): void {
       dropFromRun(sim, card.uid);
       run.removals += 1;
       stock.removalUsed = true;
+      settleRun(sim, "card");
       return leaveIfOneWay(sim);
     }
+    case "mech":
+      applyHub(sim, action.id, action.payload);
+      return leaveIfOneWay(sim);
     case "leaveFence":
       return endDay(sim);
     default:

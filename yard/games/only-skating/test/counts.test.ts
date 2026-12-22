@@ -99,17 +99,24 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
     () => ({ s: line(FX.carry, ["fifty_fifty", "fifty_fifty"], ["dig_in"]), key: `play:${inHand(game, line(FX.carry, ["fifty_fifty", "fifty_fifty"], ["dig_in"]), "dig_in")[0]}`, shows: "guards at card" }),
     // Four grinds leading ride: Last Rail keeps her Block through her next turn's start.
     () => ({ s: line(FX.hard, ["long_rail", "fifty_fifty", "brace"]), key: "endTurn:ride", shows: "guards at turn-start" }),
-    // Four spins and a grind landed: the signature line's fifth.
+    // One grind landed: its part of the multiplier, on a line too small to fell the foe either way.
     () => {
-      const s = line(FX.hard, ["frontside_180", "five_forty", "fifty_fifty"]);
+      const s = line(FX.hard, ["fifty_fifty"]);
       return { s, key: `endTurn:land:${foe(s)}`, shows: "hurts at turn-end" };
+    },
+    // The same landing fells a foe only with the grind's part of the multiplier: felled, it lands no hit on her.
+    () => {
+      const s = line(FX.hard, ["fifty_fifty"]);
+      const dealt = read(game, s).enc.enemies[0]!.hp - (read(game, act(game, s, `endTurn:land:${foe(s)}`).state).enc.enemies[0]?.hp ?? 0);
+      const near = edit(game, s, (es) => void (es.enc.enemies[0]!.hp = dealt));
+      return { s: near, key: `endTurn:land:${foe(near)}`, shows: "guards at turn-end" };
     },
   ],
   hands: [
-    // Four Hands leading ride with no Block: Dead Hang holds the closing-in hit as the turn ends.
+    // Four hand tricks leading ride with no Block: Dead Hang holds the closing-in hit as the turn ends.
     () => ({ s: line(FX.floor, ["hang_on", "indy"]), key: "endTurn:ride", shows: "guards at turn-end" }),
     () => {
-      const s = line(FX.hard, ["frontside_180", "five_forty", "tail_grab"]);
+      const s = line(FX.hard, ["tail_grab"]);
       return { s, key: `endTurn:land:${foe(s)}`, shows: "hurts at turn-end" };
     },
   ],
@@ -166,8 +173,8 @@ describe("the line's counts: one for each count a fight shows (11.5)", () => {
     expect(says).toEqual({
       line: "Everything I've done is in the air until I land it.",
       spin: "Every spin makes it land harder. Four is a 720.",
-      grind: "Grinds are my Block. Lead with four and it stays up.",
-      hands: "Lead with four Hands and I can hang.",
+      grind: "Grinds are my Block. Lead with four and it stays up. Each one lands harder too.",
+      hands: "Lead with four hand tricks and I can hang.",
       flip: "A flip saves my other tricks.",
       grip: "Grip keeps me on the board when I get hit.",
       closing: "Every turn I don't land, they hit harder.",
@@ -188,10 +195,10 @@ describe("the line's counts: one for each count a fight shows (11.5)", () => {
     // LN600: Grip is a count of its own, beside the bar's Hands.
     expect(counts.find((c) => c.id === "grip")!.name).toBe("Grip");
     expect(counts.find((c) => c.id === "hands")!.name).toBe("Hands");
-    // The line is emptied by every landing at the turn's end, and the tricks this turn are none as each turn starts; what
-    // Dead Hang holds lands turns later.
+    // The line and its bar are emptied by every landing at the turn's end (T5 r8: the four kinds too), and the tricks this
+    // turn are none as each turn starts; what Dead Hang holds lands turns later.
     expect(def("line").empties).toBe("turn-end");
-    expect(counts.filter((c) => c.empties !== undefined).map((c) => c.id)).toEqual(["line", "tricks"]);
+    expect(counts.filter((c) => c.empties !== undefined).map((c) => c.id)).toEqual(["line", "spin", "grind", "hands", "flip", "tricks"]);
     expect(def("held").lands).toBe(HELD_LANDS);
     expect(Number.isInteger(HELD_LANDS) && HELD_LANDS >= 1).toBe(true);
   });

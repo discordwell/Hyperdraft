@@ -10,6 +10,7 @@ import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { RAVENOUS, RISE } from "../content/statuses.ts";
+import { startsFire } from "../mechanics/course/forecast.ts";
 import type { CourseEvent, NoiseEvent } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import type { BedId } from "./beds.ts";
@@ -59,6 +60,10 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   mech: "picked",
   arrived: "picked",
   defeated: "picked",
+  // Nobody of this game gets up again.
+  stoodUp: "silent",
+  favor: "silent",
+  answered: "silent",
   encounterStarted: ["fight.start"],
   encounterEnded: "picked",
   runEnded: "picked",
@@ -112,6 +117,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   quiet: "course.quiet",
   rang: "course.rang",
   loosed: "course.loosed",
+  packed: "course.quiet",
   walled: "course.walled",
   flat: "course.flat",
   broke: "course.broke",
@@ -124,8 +130,9 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   shied: "course.shied",
   beside: "course.beside",
   stoned: "course.stoned",
-  // A fire is heard by the tier it fired at: `fireSound`.
+  // A fire, and what a card does after this Work, is heard by the tier it fired at: `fireSound`.
   fired: null,
+  acted: null,
   nothing: "course.nothing",
   alone: "course.nothing",
   unfired: null,
@@ -138,18 +145,32 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   ticked: null,
   stripped: null,
   kept: null,
+  honed: null,
+  edgesUp: null,
+  sanded: null,
+  stayed: null,
+  gapped: null,
   rebuilt: null,
   thrown: null,
   seamed: null,
   thawed: null,
   drew: null,
   spent: null,
+  short: null,
   healed: null,
   revealed: null,
   // A4 r3 (LN468): a Lamp Niche lighting the walls beside it is heard as the niche fires (`fireSound`).
   lamped: null,
   again: null,
   hushed: null,
+  raised: null,
+  returned: null,
+  // A foe that lies down as a wall is heard as one built, and one that gets up as a wall that breaks.
+  landed: "course.built",
+  rose: "course.broke",
+  // 2026-12-22: the fourth card a Counting Stones counts is heard as a stone set upright; a Brace the Door as it fires.
+  counted: "course.stood",
+  barred: null,
 };
 
 /** The noise's own events. An arrival it told is heard as the arrival itself (`arrived`). */
@@ -188,7 +209,7 @@ export function soundOf(e: GameEvent): DelveSound | null {
     case "status":
       return e.delta > 0 ? statusSound(e.status) : null;
     case "mech":
-      if (e.by === COURSE) return e.ev === "fired" ? fireSound(e.n) : (COURSE_SOUND[e.ev as CourseEvent] ?? null);
+      if (e.by === COURSE) return startsFire(e.ev) ? fireSound(e.n) : (COURSE_SOUND[e.ev as CourseEvent] ?? null);
       if (e.by === NOISE) return NOISE_SOUND[e.ev as NoiseEvent] ?? null;
       return null;
     case "arrived":

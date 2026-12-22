@@ -214,8 +214,7 @@ def choose_tool_holder(
     Heuristic v1: prefer the Active Pokemon (highest investment, the one
     most likely to benefit from a defensive Tool); fall back to the first
     Bench Pokemon. Skips Pokemon that already have a Tool attached unless
-    explicitly allowed by ``filter_fn``. AI-overridable in Phase 1a via
-    ``PokemonAIAdapter.choose_tool_target``.
+    explicitly allowed by ``filter_fn``.
     """
     candidates: list[str] = []
 

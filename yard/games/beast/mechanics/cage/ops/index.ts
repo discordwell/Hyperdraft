@@ -11,12 +11,14 @@ import { dares } from "../../dare/cage-side.ts";
 import { trophies } from "../trophies.ts";
 import { aims } from "./aims.ts";
 import { build } from "./build.ts";
+import { clean } from "./clean.ts";
 import { crowd } from "./crowd.ts";
 import { dread } from "./dread.ts";
 import type { Family, FoldCtx, PointCtx, Points, TrophyRule } from "./family.ts";
 import { giveaway } from "./giveaway.ts";
 import { marks } from "./marks.ts";
 import { show } from "./show.ts";
+import { turn } from "./turn.ts";
 import { volume } from "./volume.ts";
 
 // The registry is read when it is first used, never as it loads: a family imports it (famOf, at, acts), so where a reader
@@ -25,10 +27,11 @@ import { volume } from "./volume.ts";
 let all: readonly Family[] | undefined;
 let byWord: ReadonlyMap<string, Family> | undefined;
 
-/** Every family, in the order the cage calls their points: the word families, then the trophies, then the dares' cage side. */
+/** Every family, in the order the cage calls their points: the word families (the turn's first, for the Block it keeps), then the trophies, then the dares' cage side. */
 export function families(): readonly Family[] {
   if (all !== undefined) return all;
-  const got = [marks, show, volume, dread, crowd, build, giveaway, aims, trophies, dares];
+  // `clean` stands before `build`: a thing There, There settled pushes half, and Cage Match takes its bars' push off that.
+  const got = [turn, marks, show, volume, dread, crowd, clean, build, giveaway, aims, trophies, dares];
   if (got.some((f) => f === undefined)) throw new Error("the pool's registry was read while a family was still loading: a family reads it only inside a function (ops/family.ts)");
   return (all = got);
 }
@@ -90,8 +93,11 @@ export const at = {
   calmed: run("calmed"),
   dared: run("dared"),
   prized: run("prized"),
+  hyped: run("hyped"),
   /** A card's Loud: every family's lift (`loud`), then every hush (`hush`), so a hush holds against every lift. */
   loud: (p: Omit<Parameters<NonNullable<Points["loud"]>>[0], "n">, start: number): number => hush(p, lift(p, start)),
+  room: fold("room", "room"),
+  noisePanic: fold("noisePanic", "rough"),
   push: fold("push", "push"),
   heads: fold("heads", "heads"),
   barsLeft: fold("barsLeft", "left"),
@@ -99,6 +105,7 @@ export const at = {
   cut: fold("cut", "n"),
   hypeRead: fold("hypeRead", "hype"),
   barsPut: fold("barsPut", "n"),
+  hypeGiven: fold("hypeGiven", "n"),
   /** Prize money more to pay as the fight closes, every family's added. */
   close: (p: Parameters<NonNullable<Points["close"]>>[0]): number => each("close").reduce((n, h) => n + h(p), 0),
 };
