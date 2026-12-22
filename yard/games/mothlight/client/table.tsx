@@ -134,11 +134,11 @@ export const marksOf = (o: Observation | null, uid: number): readonly Mark[] => 
   const enc = encounterOf(o);
   return (enc?.mech?.["foes"] as unknown as FoesView | undefined)?.foes[uid] ?? [];
 };
-const markChips = (marks: readonly Mark[]): StatusChip[] => marks.map((m) => ({ glyph: `foe-${m.id}`, n: m.n ?? 0, tip: m.says, title: m.title, ...(m.n === null ? { shown: "none" as const } : {}) }));
+const markChips = (marks: readonly Mark[], page: string): StatusChip[] => marks.map((m) => ({ glyph: `foe-${m.id}`, n: m.n ?? 0, tip: m.says, title: m.title, page, ...(m.n === null ? { shown: "none" as const } : {}) }));
 
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
-function chipOf(p: PartView, i: IntentView): IntentChip {
+function chipOf(p: PartView, i: IntentView, page: string | undefined): IntentChip {
   const said = (line: string) => {
     if (i.nothing === "falls") return `This enemy falls before it can use ${i.name}.`;
     if (i.nothing === "closes") return `The fight ends before ${i.name}.`;
@@ -147,7 +147,7 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
   };
   switch (p.part) {
     case "hit":
-      return { glyph: "hit", n: p.perHit, times: p.hits, tip: said(p.hits > 1 ? `${p.hits} hits of ${p.perHit}` : `${p.perHit} damage`) };
+      return { glyph: "hit", n: p.perHit, times: p.hits, page: "t:intent", tip: said(p.hits > 1 ? `${p.hits} hits of ${p.perHit}` : `${p.perHit} damage`) };
     case "block":
       return { glyph: "guard", n: p.amount, times: 1, tip: said(p.to === "self" ? `gains ${p.amount} Block` : `gives ${p.amount} Block to the enemy on its left`) };
     case "status":
@@ -169,17 +169,17 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
     case "card":
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     case "mech":
-      return { glyph: p.ev === "steal" ? "foe-thief" : "foe-asleep", n: null, times: 1, tip: said(p.text) };
+      return { glyph: p.ev === "steal" ? "foe-thief" : "foe-asleep", n: null, times: 1, tip: said(p.text), ...(page === undefined ? {} : { page }) };
     default:
       return { glyph: "act", n: null, times: 1, tip: i.text };
   }
 }
 
-export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, page?: string): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
   if (i.hesitate) return { chips: [{ glyph: "hesitate", n: null, times: 1, tip: statusHelp.Hesitate }], unread: false };
-  return { chips: i.parts.map((p) => chipOf(p, i)), unread: false };
+  return { chips: i.parts.map((p) => chipOf(p, i, page)), unread: false };
 }
 
 type Presented = NonNullable<View["encounter"]>;
@@ -190,7 +190,9 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
 
 export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, marks: readonly Mark[] = []): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
-  return { figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(marks), ...statusChips(p?.statuses ?? e.statuses)], intent: intentOf(e.intent, hidden), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
+  // Its own rules are said on its page of the wiki, with its moves.
+  const page = `e:${e.enemy}`;
+  return { page, figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(marks, page), ...statusChips(p?.statuses ?? e.statuses)], intent: intentOf(e.intent, hidden, page), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
 }
 
 const upgrades = new WeakMap<CardFace, NonNullable<CardFaceView["upgrade"]>>();

@@ -9,6 +9,7 @@ import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.t
 import { hashId, svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { game } from "../../content/index.ts";
 import type { Lantern } from "../../mechanics/wick.ts";
 import { art } from "../art.tsx";
@@ -19,6 +20,7 @@ import { night, roadStyle, shadowText, warm } from "./skin/look.ts";
 import { MARKS, markOf } from "./skin/marks.ts";
 import { lighthouse } from "./skin/pictures/stands.ts";
 import type { RoadView } from "./view.ts";
+import { stopPage, thingPage, useStopTip } from "../wiki.tsx";
 
 const FIRST_X = 214, LAST_X = 1392, BEACON = { x: 1588, y: 356 };
 /** The lighthouse at the end: how high it is drawn, and its lamp from the headland. */
@@ -194,7 +196,7 @@ function Stop(props: { readonly stop: MapStopView; readonly map: MapView; readon
   const s = props.stop, open = props.actionKey !== undefined, last = s.kind === LAST_STOP, gone = s.been === "taken";
   const store = useStore();
   const { title, lines } = props.words;
-  const tip = useTip({ title, line: lines.length > 1 ? "" : lines[0] ?? "", ...(lines.length > 1 ? { extra: { key: s.id + lines.join(), node: <div style={{ display: "grid", gap: 5, fontSize: 15, lineHeight: 1.3 }}>{lines.map(l => <span key={l}>{l}</span>)}</div> } } : {}) });
+  const tip = useTip({ title, line: lines.length > 1 ? "" : lines[0] ?? "", ...(lines.length > 1 ? { extra: { key: s.id + lines.join(), node: <div style={{ display: "grid", gap: 5, fontSize: 15, lineHeight: 1.3 }}>{lines.map(l => <span key={l}><Words text={l} /></span>)}</div> } } : {}) }, { page: thingPage(title) ?? stopPage(s.kind) });
   const harder = s.kind === "hard" || s.kind === "ambush";
   /** Dark water the lantern has shown. */
   const shown = !props.dim && s.been === undefined && (s.kind === "dark" || s.kind === "ambush");
@@ -255,9 +257,15 @@ function Key({ map }: { readonly map: MapView }) {
   const kinds = ["fight", "hard", "cove", "shop", "wreck", UNKNOWN_STOP, "dark", "ambush"].filter(kind => map.stops.some(s => s.kind === kind) && (kind !== "dark" || !map.stops.some(s => s.kind === UNKNOWN_STOP)));
   return (
     <div data-region="key" style={{ position: "absolute", left: 54, bottom: 42, display: "flex", gap: 24, fontSize: 16, color: "var(--pale)", textShadow: shadowText }}>
-      {kinds.map(kind => <span key={kind} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: kind === "hard" || kind === "ambush" ? "var(--danger)" : undefined }}><Mark svg={markOf(kind)} size={26} /><span style={{ color: "var(--pale)" }}>{map.kinds[kind]}</span></span>)}
+      {kinds.map(kind => <KeyMark key={kind} kind={kind} word={map.kinds[kind]!} />)}
     </div>
   );
+}
+
+/** A mark of the key: pointed at, it says what stands there, and a click opens its page. */
+function KeyMark({ kind, word }: { readonly kind: string; readonly word: string }) {
+  const tip = useStopTip(kind, word);
+  return <span {...tip} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: kind === "hard" || kind === "ambush" ? "var(--danger)" : undefined }}><Mark svg={markOf(kind)} size={26} /><span style={{ color: "var(--pale)" }}>{word}</span></span>;
 }
 
 /** What the lantern shows, and what waits in the fights ahead. */
@@ -265,9 +273,9 @@ function Light(props: { readonly road: RoadView; readonly lit: number; /** There
   const { road, lit } = props;
   return (
     <div style={{ position: "absolute", right: 54, bottom: 40, width: 470, textAlign: "right", fontSize: 17, lineHeight: 1.35, textShadow: shadowText }}>
-      {road.omens.map(o => <p key={o} style={{ margin: "0 0 6px", color: "var(--pale)" }}>{sentence(o)}</p>)}
+      {road.omens.map(o => <p key={o} style={{ margin: "0 0 6px", color: "var(--pale)" }}><Words text={sentence(o)} /></p>)}
       {props.dark && <p data-region="light" style={{ margin: 0, color: lit > 0 ? "var(--warm)" : "var(--soft)" }}>
-        {lit > 0 ? (props.all ? "Your lantern shows all the water to the beacon." : `Your lantern shows the next ${road.reach} rows.`) : "Your lantern is out. Win with 1 energy left and it shows what waits in the dark water."}
+        <Words text={lit > 0 ? (props.all ? "Your lantern shows all the water to the beacon." : `Your lantern shows the next ${road.reach} rows.`) : "Your lantern is out. Win with 1 energy left and it shows what waits in the dark water."} />
       </p>}
     </div>
   );

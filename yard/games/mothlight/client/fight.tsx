@@ -33,6 +33,7 @@ import type { TurnEnd } from "./turn-end.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import { LanternItem, LanternStake } from "./lantern.tsx";
+import { useWhyNot } from "./wiki.tsx";
 import { Loss, outcomeOf, useOver } from "./outcome.tsx";
 import type { HandCard } from "./table.tsx";
 import { BAR_H, END_W, HERO, SLOT, encounterOf, enemyId, enemyPlate, faceOf, habitLine, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
@@ -172,9 +173,9 @@ export function Held(props: { readonly o: Observation }) {
  */
 function AimButton(props: { readonly card: HandCard; readonly rule: string | undefined; readonly plays: number; readonly one: ActionKey | null; readonly goes: "target" | "stage"; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
   const place = props.goes === "stage" ? "the sea" : "a foe";
-  const how = props.plays === 0 ? "It can't be played now." : props.aimed ? `Now press ${place}, or press the card again to put it back.` : `Drag it onto ${place}, or press it and then ${place}.`;
+  const how = props.aimed ? `Now press ${place}, or press the card again to put it back.` : `Drag it onto ${place}, or press it and then ${place}.`;
   // The face shows the number the card makes now; the tooltip says the rule the number comes from.
-  const tip = useTip({ title: cardLabel(props.card), line: `${props.rule ?? props.card.text} ${how}` });
+  const tip = useTip({ title: cardLabel(props.card), ...useWhyNot(props.card, props.plays, props.rule ?? props.card.text, how) });
   if (props.one !== null)
     return (
       <ActionButton keyboardOnly actionKey={props.one} control="aim" tip={tip} style={props.style} attrs={props.aimed ? { ...props.attrs, "data-selected": "true" } : props.attrs}>
@@ -324,7 +325,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const taken = would?.foes[e.uid];
         // Its move as the play would leave it, ringed like the card's targets where it is not the move it has now.
         const next = would?.next[e.uid];
-        const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden);
+        const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden, plate.page);
         const turns = JSON.stringify(then) !== JSON.stringify(plate.intent);
         const dropRect: Rect = { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y };
         return (

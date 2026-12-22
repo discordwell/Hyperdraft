@@ -29,10 +29,10 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; rea
         </ActionButton>
       ))}
       {stock.relics.map((r, i) => (
-        <ActionButton key={r.relic} actionKey={r.sold ? null : has(`buyRelic:${r.relic}`)} className="road-pick" control={`relic-${i}`} reason={r.sold ? "Sold" : `It costs ${r.price} gold`} style={{ left: (300 + i * 420) * k - 180, top: 512, width: 360, opacity: r.sold ? 0 : 1 }}>
+        <ActionButton key={r.relic} actionKey={r.sold ? null : has(`buyRelic:${r.relic}`)} className="road-pick" control={`relic-${i}`} attrs={{ "data-thing": `r:${r.relic}` }} reason={r.sold ? "Sold" : `It costs ${r.price} gold`} style={{ left: (300 + i * 420) * k - 180, top: 512, width: 360, opacity: r.sold ? 0 : 1 }}>
           <span className="road-thing" style={{ display: "grid", placeItems: "center", height: 132, filter: r.price > gold ? "saturate(.5) brightness(.72)" : undefined }}><RelicPicture relic={r.relic} size={128} /></span>
           <span className="display" style={{ display: "block", marginTop: 14, fontSize: 23, textShadow: shadowText }}>{r.name}</span>
-          <span style={{ display: "block", fontSize: 17, lineHeight: 1.3, minHeight: 44, color: "var(--pale)", textShadow: shadowText }}><RulesText text={r.text} size={15} tips={false} /></span>
+          <span style={{ display: "block", fontSize: 17, lineHeight: 1.3, minHeight: 44, color: "var(--pale)", textShadow: shadowText }}><RulesText text={r.text} size={15} tips /></span>
           <Price n={r.price} short={r.price > gold} />
         </ActionButton>
       ))}
