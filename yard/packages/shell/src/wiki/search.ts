@@ -218,7 +218,7 @@ function beside(question: string, p: AskPage, pages: readonly AskPage[], terms: 
 const BEATING = /\b(?:beat|beating|kill|killing|defeat|defeating|fight|fighting)\b/giu;
 /**
  * Whether a question says little beside a page's name. Of a foe, how it is beaten is what its page says, its health and its
- * moves. Regression (2026-12-22, the ask box of Last Train): "How do I beat the hangman?" was answered with whether the
+ * moves. Regression (2026-12-22, one game's ask box): "How do I beat the hangman?" was answered with whether the
  * hook beside it must be beaten too, and "how do I beat the yard bull" with when Drag goes away.
  */
 const littleBeside = (question: string, p: AskPage, pages: readonly AskPage[], terms: CompiledTerms | null): boolean => {
