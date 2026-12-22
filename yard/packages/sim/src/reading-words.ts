@@ -3,7 +3,7 @@
 // says so or is left out, and no line says again what another has said.
 
 import type { Broken, Came, Cards, Count, Decks, End, Facts, Held, Measure, PlayerFacts, Who } from "./reading.ts";
-import { fisher, holm, room, sureOf } from "./reading.ts";
+import { HANGS, fisher, holm, room, sureOf } from "./reading.ts";
 
 /** The most lines a page has. */
 export const MOST_LINES = 10;
@@ -60,6 +60,7 @@ function brokenLine(b: Broken): string {
   const seed = b.seed === null ? "" : ` Seed ${b.seed} shows it.`;
   if (b.how === "refused") return `BROKEN: ${PLAYER[b.who]} cannot play this build at all: ${b.why}.`;
   if (b.how === "endless") return `BROKEN: ${runs(b.runs)} never ended${where}.${seed}`;
+  if (b.how === "hung") return `PERHAPS BROKEN: ${runs(b.runs)} ${b.runs === 1 ? "was" : "were"} still going after ${b.why}, over ${HANGS} times what most take: a fight with no end, or a very slow one.${seed}`;
   return `BROKEN: ${runs(b.runs)} stopped with an error${where}: ${b.why}.${seed}`;
 }
 

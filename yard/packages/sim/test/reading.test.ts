@@ -69,10 +69,12 @@ describe("what a page says", () => {
     expect(plainWhy("cannot open /home/someone/yard/packages/core/x.ts: gone")).toBe("cannot open x.ts: gone");
   });
 
-  it("runs given up for the time they took are counted, and are not called broken: a slow player looks the same", () => {
-    const f = read(plain("strongest", 5, 5), { failed: [1, 2].map((seed) => ({ arm: PLAIN, seed, why: "no end after 5 minutes: act 2, day 9, action 700" })) });
-    expect(lines(f, null).join("\n")).not.toContain("BROKEN");
-    expect(lines(f, null).at(-1)).toContain("2 runs took too long to play and were given up.");
+  it("a run still going after twenty times what the others take is named first; one that is only slow is counted at the end", () => {
+    const taking = (seconds: number): Facts => read(plain("strongest", 5, 5).map((p) => ({ ...p, row: { ...p.row, seconds } })), { failed: [41, 42].map((seed) => ({ arm: PLAIN, seed, why: "no end after 5 minutes" })) });
+    expect(lines(taking(4), null)[0]).toBe("PERHAPS BROKEN: 2 runs were still going after 5 minutes, over 20 times what most take: a fight with no end, or a very slow one. Seed 41 shows it.");
+    expect(lines(taking(4), null).at(-1)).not.toContain("given up");
+    expect(lines(taking(60), null).join("\n")).not.toContain("BROKEN");
+    expect(lines(taking(60), null).at(-1)).toContain("2 runs took too long to play and were given up.");
   });
 
   it("is ten lines at the most, and names no id, flag or player's code name", () => {

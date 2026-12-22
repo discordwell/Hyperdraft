@@ -21,7 +21,7 @@ import { capacity } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
 import { readRows } from "../src/kit-row.ts";
 import type { Facts, Failed, Pilot, Played, Who } from "../src/reading.ts";
-import { factsOf, pilotOf } from "../src/reading.ts";
+import { HANGS, factsOf, pilotOf, usualSeconds } from "../src/reading.ts";
 import type { Chunk, DeckKind, Design } from "../src/reading-plan.ts";
 import { deckKinds, design, flagsOf, next } from "../src/reading-plan.ts";
 import { page } from "../src/reading-words.ts";
@@ -159,13 +159,10 @@ function take(): Chunk | null {
   return c;
 }
 
-/** Minutes after which a run is given up: twenty times what the middle one of its kind took. */
+/** Minutes after which a run is given up: long enough to say that it hangs, where that is not too long to wait. */
 function patience(c: Chunk): number {
-  const s = allPlayed()
-    .filter((p) => p.arm.arm === c.arm.arm && p.arm.quick === c.arm.quick)
-    .map((p) => p.row.seconds)
-    .sort((a, b) => a - b);
-  return s.length === 0 ? 10 : Math.max(3, Math.min(10, Math.ceil((20 * s[s.length >> 1]!) / 60)));
+  const usual = usualSeconds(allPlayed(), c.arm);
+  return usual === null ? 10 : Math.max(3, Math.min(10, Math.ceil((HANGS * usual) / 60)));
 }
 
 const children = new Set<ReturnType<typeof spawn>>();

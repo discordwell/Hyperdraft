@@ -149,8 +149,8 @@ export type PlayerFacts = Count & {
 
 /** Runs that failed or never ended, together where they failed alike. */
 export type Broken = {
-  /** "stopped": an error. "endless": a fight or a run past any length a player would sit through. "refused": this build cannot make the player, so no run was played. */
-  readonly how: "stopped" | "endless" | "refused";
+  /** "stopped": an error. "endless": a fight or a run past any length a player would sit through. "hung": still going after `HANGS` times what such a run takes. "refused": this build cannot make the player, so no run was played. */
+  readonly how: "stopped" | "endless" | "hung" | "refused";
   readonly runs: number;
   readonly who: Who;
   /** The fight it never got out of, where the row says. */
@@ -236,7 +236,7 @@ export type Facts = {
   readonly pilot: Pilot | null;
   readonly players: readonly PlayerFacts[];
   readonly broken: readonly Broken[];
-  /** Runs given up because they took too long to play: a slow player, or a game that hangs. The two look alike from here. */
+  /** Runs given up for the time they took, that need be no more than slow ones. */
   readonly givenUp: number;
   readonly decks: Decks | null;
   readonly held: Held | null;
@@ -272,8 +272,28 @@ export function playerFacts(who: Who, all: readonly KitRow[]): PlayerFacts {
   };
 }
 
-/** Given up by the clock (kit-runner.ts), and not stopped by a fault. */
-const gaveUp = (f: Failed): boolean => /^no end after/.test(f.why);
+/** Minutes after which the clock gave a run up (kit-runner.ts); null for one stopped by a fault. */
+const gaveUpAfter = (f: Failed): number | null => {
+  const minutes = /^no end after (\d+) minutes/.exec(f.why)?.[1];
+  return minutes === undefined ? null : Number(minutes);
+};
+
+/** A run still going after this many times what the middle one of its kind takes hangs, more likely than it is slow. */
+export const HANGS = 20;
+
+/** The runs of the same kind by the same player take about as long. */
+const kindOf = (a: Arm): string => `${a.arm} ${a.quick}`;
+
+/** Seconds the middle run of this kind took; null where hardly any was played. */
+export function usualSeconds(played: readonly Played[], arm: Arm): number | null {
+  const s = played.filter((p) => kindOf(p.arm) === kindOf(arm)).map((p) => p.row.seconds);
+  return s.length < 5 ? null : median(s);
+}
+
+function hung(played: readonly Played[], f: Failed): boolean {
+  const [minutes, usual] = [gaveUpAfter(f), usualSeconds(played, f.arm)];
+  return minutes !== null && usual !== null && minutes * 60 >= HANGS * usual;
+}
 
 /** The runs with no end and the runs that failed, alike ones together, the most first. */
 export function brokenOf(played: readonly Played[], failed: readonly Failed[]): Broken[] {
@@ -284,7 +304,8 @@ export function brokenOf(played: readonly Played[], failed: readonly Failed[]): 
   };
   const all = [
     ...played.filter((p) => !ended(p.row)).map((p) => one("endless", p.arm.who, p.row.seed, "", p.row)),
-    ...failed.filter((f) => !gaveUp(f)).map((f) => one("stopped", f.arm.who, f.seed, f.why)),
+    ...failed.filter((f) => gaveUpAfter(f) === null).map((f) => one("stopped", f.arm.who, f.seed, f.why)),
+    ...failed.filter((f) => hung(played, f)).map((f) => one("hung", f.arm.who, f.seed, `${gaveUpAfter(f)} minutes`)),
   ];
   return [...groupBy(all, (b) => `${b.how} ${b.fight ?? ""} ${b.why}`).values()].map((bs) => ({ ...bs[0]!, runs: bs.length })).sort((a, b) => b.runs - a.runs);
 }
@@ -421,7 +442,7 @@ export function factsOf(r: Read): Facts {
     pilot: r.pilot,
     players: whos.map((w) => playerFacts(w, plain(w))),
     broken: [...r.refused.map((x): Broken => ({ how: "refused", runs: 0, who: x.who, fight: null, act: null, seed: null, why: plainWhy(x.why) })), ...brokenOf(r.played, r.failed)],
-    givenUp: r.failed.filter(gaveUp).length,
+    givenUp: r.failed.filter((f) => gaveUpAfter(f) !== null && !hung(r.played, f)).length,
     decks,
     held: decks !== null || base === undefined ? null : heldFacts(base, plain(base), r.cardName),
     cards: cardFacts(r.played, r.cardName),
