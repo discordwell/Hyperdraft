@@ -12,6 +12,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { NEW_PROFILE } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
+import { firstControl } from "../../../../packages/shell/src/page.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -268,16 +269,18 @@ describe("the fight page", () => {
         for (const l of engine.legal(obs)) {
           const g = gestures(l, obs);
           const at = `${name} at ${box.form}: ${l.key}`;
-          // The hand's band, where a fish is told to rise, is not drawn yet: the key R tells it (fightKeys).
-          if (readKey(l.key)?.t === "order" && l.key.endsWith(":r")) continue;
           if (g.kind === "key") continue;
           if (g.kind === "drag") {
             expect(tagsAt(html, g.from).length, `${at} is dragged from ${g.from}`).toBeGreaterThan(0);
             expect(tagsAt(html, g.to).length, `${at} is dropped on ${g.to}`).toBeGreaterThan(0);
             continue;
           }
-          // The shell's gesture of several steps (the shared look's, page.ts `Gesture` steps) is none of the fight's own.
-          if (g.kind !== "click") throw new Error(`${at}: the fight's own gesture is a click, a drag or a key`);
+          if (g.kind === "steps") {
+            // The places of the rest are on the page once the first is made (played.browser.ts makes them all).
+            const first = firstControl(g, () => true)!;
+            expect(tagsAt(html, first).length, `${at} begins at ${first}`).toBeGreaterThan(0);
+            continue;
+          }
           const tags = tagsAt(html, g.at);
           expect(tags.length, `${at} is pressed at ${g.at}`).toBeGreaterThan(0);
           expect(tags.some((x) => x.includes(`data-action-key="${esc(l.key as string)}"`)), `${at}: the control at ${g.at} sends it`).toBe(true);
