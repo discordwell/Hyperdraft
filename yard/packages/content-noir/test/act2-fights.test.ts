@@ -417,10 +417,10 @@ describe("Both Sides of the Street", () => {
   });
 
   it("has a truck come on at you and the strikers, harder each turn, until it is stopped", () => {
-    expect([view(s).incoming.total, byEndTurn(s)]).toEqual([6, "The truck is coming"]);
+    expect([view(s).incoming.total, byEndTurn(s)]).toEqual([5, "The truck is coming"]);
     const t = end(noir, s);
-    expect([t.run.hp, who(t)["Stan Novak"]]).toEqual([s.run.hp - 6, who(s)["Stan Novak"]! - 6 - 10]);
-    expect(view(t).incoming.total).toBe(12);
+    expect([t.run.hp, who(t)["Stan Novak"]]).toEqual([s.run.hp - 5, who(s)["Stan Novak"]! - 5 - 10]);
+    expect(view(t).incoming.total).toBe(10);
     const stopped = pitch(nearly(t, 1), "jab");
     expect([stopped.run.hp, byEndTurn(stopped)]).toEqual([t.run.hp, "A Special you hit comes for you"]);
   });
@@ -597,6 +597,14 @@ describe("The Long Drift", () => {
     for (let i = 0; i < 4; i++) { seen.push(here(t).length); t = end(noir, t); }
     expect(seen).toEqual([0, 0, 0, 5]);
     expect(effectiveCase(noir, { ...t.run, difficulty: "hard" }, caseId("the_long_drift"), false).waves[0]!.turn).toBe(4);
+  });
+
+  // 2026-12-22: it was won and paid before its first turn, with nobody here and nobody to come.
+  it("is still to be done where something you carry keeps everybody away", () => {
+    let t = start(noir, { case: "the_long_drift", deck: Array<string>(20).fill("cross_reference"), relics: ["a_quiet_week"] });
+    expect([t.screen.screen, enc(t).turn]).toEqual(["encounter", 1]);
+    for (let i = 0; i < 12 && t.screen.screen === "encounter"; i++) t = pitch(t, "cross_reference", "cross_reference");
+    expect([t.run.lastEncounter?.way, t.run.hp]).toEqual(["cracked", t.run.maxHp]);
   });
 });
 

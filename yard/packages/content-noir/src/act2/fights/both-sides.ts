@@ -17,7 +17,7 @@ const STRAKE = enemyId("captain_strake");
 const PICKET = ["Stan Novak", "Big Joe Kral"] as const;
 const DEPUTIES = ["Moss", "Crane", "Tate"] as const;
 /** What the truck does to you and to each striker, for each turn it has been coming. */
-const TRUCK = 6;
+const TRUCK = 5;
 const STOP_IT = stepKey("stop_the_truck");
 /** What the paper pays for the story, by how many of the picket are standing at the end of it. */
 const PAYS = [15, 30, 45] as const;

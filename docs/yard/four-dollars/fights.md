@@ -570,12 +570,12 @@ Fulton Street, the picket and the police · plate `case/fulton_street_at_dawn`
 
 *They are fighting each other until you hit one.*
 
-- **Says:** "A Special you hit comes for you. Until you stop the truck it hits you and the strikers, 6 harder each turn."
-- **Who:** two Specials (60) face two strikers (52), and each man hits the one across from him every turn, 10 each. A third Special on T3, with nobody across from him. T4 Captain Horace Strake on his horse, 60: always you, 13. A Special who comes for you hits for 10. **The truck** comes on by itself, at you and the strikers both: 12 on T2, 18 on T3, until it is stopped.
+- **Says:** "A Special you hit comes for you. Until you stop the truck it hits you and the strikers, 5 harder each turn."
+- **Who:** two Specials (60) face two strikers (52), and each man hits the one across from him every turn, 10 each. A third Special on T3, with nobody across from him. T4 Captain Horace Strake on his horse, 60: always you, 13. A Special who comes for you hits for 10. **The truck** comes on by itself, at you and the strikers both: 10 on T2, 15 on T3, until it is stopped.
 - **Asks:** together *Read Walt's report out loud*, lips or book 4, and *Stop the truck*, boot or key 4. Then *Get Gorski's name on it*, book or lips 3.
 - **Pays:** by the strikers still standing, and a card. Dunne's line closes it, as at the Rally: "Sit down in Number Nine, then. Gate Nine's mine to open."
 - **Rewards:** the talker. An Exposed Special takes half again from the strikers too.
-- **Best:** stop the truck first, then Expose and Shake the Specials, and let the strikers do the hitting. **Wrong:** read the report first and hit a Special: 42 coming on T2.
+- **Best:** stop the truck first, then Expose and Shake the Specials, and let the strikers do the hitting. **Wrong:** read the report first and hit a Special: 40 coming on T2.
 - **Cost** the pay of a striker, and 10 or so played carefully · Built (rule `two_sides`)
 - **Built** 2026-12-22. A Habit in play that hits a Special provokes nobody: you cannot help what it does (that is so in every fight with a second move). So a deck of Habits paid nothing here until there was a truck, which is provoked by nobody.
 
@@ -765,7 +765,7 @@ A mile in, Number Nine · plate `case/section_four`, mirrored
 - **Breaks:** leaving one harmless man up to buy time. Here the time is given to you, and the question is what for.
 - **Best:** decide on turn 1. Every symbol before they come, or every Habit you own and a fight. **Wrong:** half of each.
 - **Cost** 0 or 20 · its own pay · Built (rule `far_off`; core `WaveDef.onItsTurn`)
-- **Built** 2026-12-22. At 4, 3 and 3 a careful player was out as they came in and it cost 1. Now 6 careful and 14 blind, in five turns, half by the steps and half by hand.
+- **Built** 2026-12-22. At 4, 3 and 3 a careful player was out as they came in and it cost 1. A Quiet Week keeps all five away: then it is still to be done, with nobody coming.
 
 #### 42. Knock Three Times
 A blind pig called the Owl, the alley door · plate `case/two_drunks_swinging_act1`
