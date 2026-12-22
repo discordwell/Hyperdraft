@@ -6,6 +6,7 @@ import { step as walk } from './cells.js'
 import { bodies, future, sides } from './future.js'
 import { makeScene } from './scene.js'
 import { makeSix, taken } from './six.js'
+import { NAMES, put as another, SHIP } from '../her/ships.js'
 import SAID from '../orders/orders.json'
 
 const YOU = '#ffb35c', THEM = '#5f9dff', HARM = '#ff6673', GOLD = '#ffe39a', WHITE = '#ffffff'
@@ -20,7 +21,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   root.classList.toggle('open', !!rules.OPEN)
   const canvas = el('canvas', '', '', root), tags = el('div', 'tb-tags', '', root), top = el('div', 'tb-top', '', root), left = el('div', 'tb-left', '', root), info = el('div', 'tb-info', '', root), right = el('div', 'tb-right', '', root), hand = el('div', 'tb-hand', '', root), voice = el('div', 'tb-voice', '', root), ghost = el('div', 'tb-ghost', '', root), say = el('div', 'tb-say', '', root), panel = el('div', 'tb-panel', '', root)
   const sc = makeScene(canvas, { kinds, phone })
-  const choice = { lineup: rules.LINEUPS[0].id, deck: decks[0], hard: 'hard', seed: options.seed ?? 1, grid: options.grid ?? toy.GRID }
+  const choice = { lineup: rules.LINEUPS[0].id, deck: decks[0], hard: 'hard', seed: options.seed ?? 1, grid: options.grid ?? toy.GRID, ship: SHIP }
   let S = null, V = null, F = null, now = {}, past = [], legal = [], standing = [] // the state, what is seen of it, what will come, what the sides would do, what can be undone
   let film = 0, busy = false, hull = 0, drag = null, lifted = null, focus = null, peek = null, loud = false, heard = false, said = 0
   let D = [], gaze = null, hot = null, loads = null // on a board with six sides: the futures the wheel can choose from, the one looked at, the side pointed at, and what lies on her deck while a turn plays
@@ -50,7 +51,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
     if (events.some((e) => e.t === 'draw')) past = [] // what has been seen cannot be unseen
     S = state; lifted = null; focus = null
     if (end) { busy = true; hull = V.me.hull; loads = V.me.sides?.map((q) => ({ ...q, on: [...q.on] })) }
-    refresh(); void show(events, before, end); draw()
+    refresh(); if (!busy && !events.some((e) => e.t === 'gun')) sc.arm(V.me); void show(events, before, end); draw() // what is laid in a gun is seen at once; what fires is open when it has fired
   }
   /** Plays what happened. A new END cuts short what is still playing; anything else waits its turn behind it. */
   let last = Promise.resolve()
@@ -234,11 +235,16 @@ export function mountTable(root, toy, words = {}, options = {}) {
   function open(html, cls = '') { panel.innerHTML = `<div class="box ${cls}">${html}</div>`; panel.hidden = false }
   function menu() {
     const list = (title, key, items) => `<h3>${title}</h3><div class="row">${items.map(([id, n]) => `<button data-set="${key}:${id}" class="${choice[key] === id ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>`
-    open(`<h2>${esc(words.title ?? 'A fight')}</h2>${list('Fight', 'lineup', rules.LINEUPS.map((l) => [l.id, l.name]))}${decks.length ? list('Deck', 'deck', decks.map((d) => [d, words.decks?.[d] ?? d])) : ''}${toy.make ? list('Board', 'grid', [['square', 'Squares'], ['hex', 'Hexes']]) : ''}${list('Foes', 'hard', [['regular', 'Regular'], ['hard', 'Hard']])}<div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${options.refresher ? '<button data-do="refresher">Refresher</button>' : ''}<button data-do="sound">Sound is ${loud ? 'on' : 'off'}</button><button data-do="close">Back</button></div>`)
+    open(`<h2>${esc(words.title ?? 'A fight')}</h2>${list('Fight', 'lineup', rules.LINEUPS.map((l) => [l.id, l.name]))}${decks.length ? list('Deck', 'deck', decks.map((d) => [d, words.decks?.[d] ?? d])) : ''}${toy.make ? list('Board', 'grid', [['square', 'Squares'], ['hex', 'Hexes']]) : ''}${list('Foes', 'hard', [['regular', 'Regular'], ['hard', 'Hard']])}${list('Ship', 'ship', Object.entries(NAMES))}<div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${options.refresher ? '<button data-do="refresher">Refresher</button>' : ''}<button data-do="sound">Sound is ${loud ? 'on' : 'off'}</button><button data-do="close">Back</button></div>`)
   }
   function ask(keys) { open(`<h2>Choose one</h2><div class="row take">${keys.map((k) => `<button data-key="${esc(k.key)}"><b>${esc(cards[k.id]?.name ?? k.text)}</b><span>${esc(cards[k.id]?.text ?? '')}</span></button>`).join('')}</div>`) }
   function result() { const won = rules.over(S) === 'won'; const w = words.ends?.[won ? 'won' : rules.why?.(S)]; if (w) return open(`<h2>${esc(w[0])}</h2><p>${esc(w[1])}</p><p>${V.turn - 1} turns, ${V.me.hull} of ${V.me.hullMax} ${esc(words.hull ?? 'hull')} left.</p><div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button><button data-do="menu">Menu</button></div>`)
     open(`<h2>${won ? 'They are beaten' : 'She has stopped'}</h2><p>${won ? `${V.turn - 1} turns, and ${V.me.hull} of ${V.me.hullMax} hull left.` : `It took them ${V.turn - 1} turns.`}</p><div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button><button data-do="menu">Menu</button></div>`) }
+
+  /** Another ship: the page is read again, for she brings her own light and her own ground, and the fight goes on where it stood. */
+  const PAUSED = `broadside.fight.${words.title ?? ''}`
+  function change(ship) { try { sessionStorage.setItem(PAUSED, JSON.stringify({ S, choice })) } catch {} another(ship) }
+  function paused() { try { const t = sessionStorage.getItem(PAUSED); sessionStorage.removeItem(PAUSED); return t && JSON.parse(t) } catch { return null } }
 
   // ------------------------------------------------ the finger and the keys
   const does = {
@@ -249,7 +255,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
     if (!heard) { heard = true; if (options.sound !== false) { loud = true; sc.hear(true) } }
     const b = e.target.closest('button'); if (!b) return
     if (b.dataset.do) does[b.dataset.do]()
-    else if (b.dataset.set) { const [k, v] = b.dataset.set.split(':'); choice[k] = v; menu() }
+    else if (b.dataset.set) { const [k, v] = b.dataset.set.split(':'); if (k === 'ship') { if (v !== SHIP) change(v); return } choice[k] = v; menu() }
     else if (b.dataset.key) { panel.hidden = true; press(b.dataset.key) }
   })
   // The rows: pointing shows that future, a press with a card in the hand puts it to the wheel, and a tap looks.
@@ -309,6 +315,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, rules.OPEN ? (phone ? [126, 28, w - 60, h - 88] : [456, 62, w - 70, h - 176]) : phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
   addEventListener('resize', layout)
   let t0 = 0; const frame = (t) => { requestAnimationFrame(frame); const dt = Math.min(0.1, (t - t0) / 1000 || 0); t0 = t; if (S && sc.tick(dt)) for (const e of tags.children) place(e) }
-  const api = { look: look3, begin, press, undo, skip, menu, open, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get state() { return S }, get busy() { return busy }, choice, scene: sc, spots, root, tag, fly, outline }
-  begin(options.state); requestAnimationFrame(frame); return api
+  const api = { draw, look: look3, begin, press, undo, skip, menu, open, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get state() { return S }, get busy() { return busy }, choice, scene: sc, spots, root, tag, fly, outline }
+  const was = options.state ? null : paused(); if (was) { const { ship, ...rest } = was.choice; Object.assign(choice, rest) }
+  begin(options.state ?? was?.S); requestAnimationFrame(frame); return api
 }

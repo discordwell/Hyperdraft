@@ -1,6 +1,5 @@
 // voice.js: she is an instrument, and this is what the table hears of her. Everything is made here, out of ../../awe/organ/sound.js: silent until hear(true).
 // A side is one chord in seven parts, high at her bow and low at her stern. A part of a side sounds its own notes of it and no others.
-import { hear as small } from '../pieces/sound.js'
 const HZ = (m) => 440 * 2 ** ((m - 69) / 12), CHORDS = [[2, 5, 9, 4], [10, 2, 5, 9], [7, 10, 2, 5], [9, 2, 4, 7], [2, 6, 9, 2]] // five sides, five chords; the last one is home
 const VOICES = 18, voicing = (pcs) => { const all = []; for (let m = 86; m > 24; m--) if (pcs.includes(m % 12)) all.push(m); const n = Array.from({ length: VOICES }, (_, i) => all[Math.round(i / (VOICES - 1) * (all.length - 1))]); n[VOICES - 1] = 24 + pcs[0] % 12; return n }
 let A, out, hall, white, waves = {}, chord = 0, notes = voicing(CHORDS[0]), last = -9, on = false
@@ -14,7 +13,7 @@ export function build(ctx) {
   const conv = A.createConvolver(); let l0 = 0; conv.buffer = noise(4.5, (t, r) => { const k = Math.exp(-6 * Math.min(1, t * 0.35 + 0.05)); l0 += (r - l0) * (0.12 + k * 0.6); return l0 * Math.exp(-t * 1.25) * (t < 0.03 ? t / 0.03 : 1) }); hall = gain(1); hall.connect(conv); conv.connect(gain(0.75, out))
   for (const [name, h] of [['flute', [1, 0.22, 0.12, 0.03]], ['principal', [1, 0.62, 0.42, 0.28, 0.18, 0.12, 0.08, 0.05]], ['reed', [0.9, 1, 0.92, 0.85, 0.72, 0.62, 0.5, 0.42, 0.34, 0.27, 0.2, 0.16, 0.12, 0.09, 0.06, 0.05]]]) waves[name] = A.createPeriodicWave(new Float32Array(h.length + 1), new Float32Array([0, ...h])); on = true
 }
-export function hear(yes) { small(yes); on = yes; if (yes && !A) build(new (window.AudioContext || window.webkitAudioContext)()); if (A?.resume) { A.resume(); out.gain.setTargetAtTime(yes ? 0.78 : 0, A.currentTime, 0.03); on = yes } }
+export function hear(yes) { on = yes; if (yes && !A) build(new (window.AudioContext || window.webkitAudioContext)()); if (A?.resume) { A.resume(); out.gain.setTargetAtTime(yes ? 0.78 : 0, A.currentTime, 0.03); on = yes } }
 function pipe(m, at, dur, k, { w = 'principal', p = 0, attack = 0.05, bright = 2600, wet = 0.6, release = 0.5, air = 0.12 } = {}) {
   const t = A.currentTime + at, f = HZ(m), o = gain(0, pan(p, out)), l = filt('lowpass', bright, 0.4, o); o.connect(gain(wet, hall)); o.gain.setValueAtTime(0, t); o.gain.linearRampToValueAtTime(k, t + attack); o.gain.setTargetAtTime(k * 0.72, t + attack, 0.5); o.gain.setTargetAtTime(0, t + dur, release)
   for (const c of [-2.5, 2.5]) { const s = A.createOscillator(); s.setPeriodicWave(waves[w]); s.frequency.value = f; s.detune.value = c; s.connect(l); s.start(t); s.stop(t + dur + release * 7) }
@@ -31,13 +30,15 @@ export const voice = {
   breath(j, k, p) { if (!on) return; if (A.currentTime - last > 0.12) { wind(200, k > 0.9 ? 900 : 520, k > 0.9 ? 1.1 : 0.8, 0.035, p * 0.4); last = A.currentTime } for (const i of share(j).slice(0, k > 0.9 ? 3 : 1)) pipe(notes[i], 0.25 + 0.05 * i / 3, k > 0.9 ? 0.7 : 0.25, k > 0.9 ? 0.011 : 0.007, { w: 'flute', p: p * 0.4, attack: 0.25, bright: 1100, wet: 1.4, release: 0.4, air: 0 }) },
   /** the house lights go down and the chests fill; then nothing at all for a moment */
   hush(sec) { if (!on) return; notes = voicing(CHORDS[chord++ % CHORDS.length]); wind(240, 1200, Math.max(0.12, sec - 0.18), 0.12) },
-  /** part j of 7 fires, `left` seconds before the last one has: they all end together */
-  gun(j, p, left, last1) {
-    if (!on) return; const q = j / 6, hold = left + 1.5; for (const i of share(j)) { const u = i / (VOICES - 1); pipe(notes[i], 0.02, hold, 0.056 + 0.052 * u * u, { w: 'reed', p: p * 0.5, attack: 0.02, bright: 2700 - 1100 * u, release: 0.75, wet: 0.9, air: 0.2 }) }
-    boom(0, 0.16 + 0.24 * q * q, 72 - 32 * q, p * 0.5); if (last1) { if (j === 6) { boom(0.03, 0.50, 41, 0); pipe(notes[VOICES - 1] + 12, 0.02, 1.8, 0.085, { w: 'reed', attack: 0.05, bright: 1300, release: 1.0, air: 0 }) } const t = A.currentTime + 0.5, n = A.createBufferSource(), g = gain(0, out); n.buffer = white; n.loop = true; n.connect(filt('highpass', 3600, 0.3, g)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.012, t + 0.9); g.gain.setTargetAtTime(0, t + 1.2, 1.3); n.start(t); n.stop(t + 8) }
+  /** part j of 7 fires, `left` seconds before the last one has: they all end together. again: its notes stand already, and only the gun is heard */
+  gun(j, p, left, last1, again) {
+    if (!on) return; const q = j / 6, hold = left + 1.5; if (!again) for (const i of share(j)) { const u = i / (VOICES - 1); pipe(notes[i], 0.02, hold, 0.056 + 0.052 * u * u, { w: 'reed', p: p * 0.5, attack: 0.02, bright: 2700 - 1100 * u, release: 0.75, wet: 0.9, air: 0.2 }) }
+    boom(0, (0.16 + 0.24 * q * q) * (again ? 0.6 : 1), 72 - 32 * q, p * 0.5); if (last1) { if (j === 6) { boom(0.03, 0.50, 41, 0); pipe(notes[VOICES - 1] + 12, 0.02, 1.8, 0.085, { w: 'reed', attack: 0.05, bright: 1300, release: 1.0, air: 0 }) } const t = A.currentTime + 0.5, n = A.createBufferSource(), g = gain(0, out); n.buffer = white; n.loop = true; n.connect(filt('highpass', 3600, 0.3, g)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.012, t + 0.9); g.gain.setTargetAtTime(0, t + 1.2, 1.3); n.start(t); n.stop(t + 8) }
   },
   /** iron that groans when so much of it comes round */
   groan(sec, k = 1) { if (!on) return; const t = A.currentTime, o = gain(0, out), g = gain(0.6), s = A.createOscillator(); o.connect(gain(0.9, hall)); s.type = 'sawtooth'; s.frequency.setValueAtTime(4, t); s.frequency.linearRampToValueAtTime(10, t + sec * 0.55); s.frequency.linearRampToValueAtTime(4, t + sec); s.connect(g); for (const [f, q, v] of [[61, 22, 1.4], [92, 34, 1], [138, 40, 0.8], [207, 46, 0.5]]) g.connect(filt('bandpass', f, q, gain(v, o))); o.gain.setValueAtTime(0, t); o.gain.linearRampToValueAtTime(0.15 * k, t + sec * 0.45); o.gain.linearRampToValueAtTime(0, t + sec); s.start(t); s.stop(t + sec + 0.05); pipe(38, 0, sec * 0.8, 0.05 * k, { w: 'principal', attack: sec * 0.3, bright: 260, release: 0.6, air: 0 }) },
+  /** something lands on her and does no harm */
+  knock(p) { if (on) boom(0, 0.16, 84, p * 0.4) },
   /** a district goes out: a blow, and one low pipe that sinks by half a tone and stops */
   out(p) { if (!on) return; boom(0, 0.30, 52, p * 0.4); pipe(50, 0.12, 0.35, 0.05, { w: 'principal', p: p * 0.4, bright: 900, release: 0.12, air: 0 }); pipe(49, 0.52, 0.7, 0.045, { w: 'principal', p: p * 0.4, bright: 600, release: 0.5, air: 0 }) },
 }

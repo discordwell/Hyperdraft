@@ -6,7 +6,7 @@ export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a
 export const rng = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 
 // ---------------------------------------------------------------- her outline from above, the same in both languages
-export const HALF = 172, ICE = -20, LIGHTS = 12, SHOTS = 14
+export const HALF = 172, ICE = -20, LIGHTS = 12, SHOTS = 36
 /** the district a place of hers lies in: x along her, z across */
 export const district = (x, z) => (z > 0 ? 0 : 6) + clamp(Math.floor((x + 156) / 51), 0, 5)
 export const wide = (x) => { const s = clamp((x + HALF) / (2 * HALF)), t = clamp((s - 0.70) / 0.30); return (57 - 4 * smooth(0.35, 0.65, s) - 5 * Math.exp(-(((s - 0.36) / 0.08) ** 2))) * Math.min(1, Math.sqrt(s / 0.06)) * Math.pow(Math.max(0, 1 - Math.pow(t, 2.1)), 0.9) }
@@ -17,19 +17,21 @@ export const U = {
   uT: { value: 0 }, uPx: { value: 1000 }, uShip: { value: new T.Matrix4() }, uInv: { value: new T.Matrix4() }, uOn: { value: 0 }, uSun: { value: SUN },
   uHouse: { value: new T.Vector2(1, 1) }, // the house lights of each side: x starboard, y port
   uLit: { value: new Float32Array(12).fill(1) }, // her twelve districts: six to starboard from the stern, then six to port
-  uShot: { value: new Float32Array(14).fill(-1) }, uGun: { value: Array.from({ length: 14 }, () => new T.Vector2()) }, uLine: { value: Array.from({ length: 14 }, () => new T.Vector4()) }, // fourteen shots at most: seconds since it, below 0 for none; where on her; the line of cells it took, in the world
+  uShots: { value: 0 }, uShot: { value: new Float32Array(SHOTS).fill(-1) }, uGun: { value: Array.from({ length: SHOTS }, () => new T.Vector2()) }, uLine: { value: Array.from({ length: SHOTS }, () => new T.Vector4()) }, // how many places are in use; of each shot the seconds since it, below 0 for none; where on her; the line of cells it took, in the world
+  uEye: { value: new T.Vector4(0, 0, 0, 434) }, // the middle of the picture, which way is right in it, and how much of the board it shows
   uBeam: { value: new T.Vector2(0, 1) }, uRun: { value: 0 }, uHush: { value: 0 }, // where her lamp looks, in her own frame, and how bright; how fast she goes; how far the evening itself holds its breath
 }
 const COMMON = /* glsl */`
-  uniform float uT, uPx, uOn, uRun, uHush, uLit[12], uShot[14]; uniform vec2 uHouse, uBeam, uGun[14]; uniform vec3 uSun; uniform mat4 uShip, uInv; uniform vec4 uLine[14]; ${WIDE}
+  uniform float uT, uPx, uOn, uRun, uHush, uLit[12], uShot[${SHOTS}]; uniform int uShots; uniform vec2 uHouse, uBeam, uGun[${SHOTS}]; uniform vec3 uSun; uniform mat4 uShip, uInv; uniform vec4 uEye, uLine[${SHOTS}]; ${WIDE}
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
   float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y); }
   float softs(vec2 p){ return soft(p)*0.5 + soft(p*2.1 + 17.0)*0.28 + soft(p*4.3 + 41.0)*0.15 + soft(p*8.9 + 73.0)*0.07; }
   float lit(vec2 q){ return uLit[(q.y > 0.0 ? 0 : 6) + int(clamp(floor((q.x + 156.0)/51.0), 0.0, 5.0))]; }
   float house(vec2 q){ return (q.y > 0.0 ? uHouse.x : uHouse.y)*lit(q); }
+  vec3 seat(vec3 v){ float c = cos(uEye.z), n = sin(uEye.z); return vec3(v.x*c - v.z*n, v.y, v.x*n + v.z*c); } // a direction said from where the table is looked at
   float burst(float t){ return t < 0.0 ? 0.0 : (1.0 - exp(-t*45.0))*(exp(-t*4.2) + 0.10*exp(-t*0.9)); }
   // the light of her guns on a point of her own frame
-  float full(vec3 q, float reach){ float s = 0.0; for(int i = 0; i < 14; i++){ float t = uShot[i]; if(t < 0.0 || t > 6.0) continue; vec2 g = uGun[i], d = q.xz - g; float on = g.y == 0.0 ? 1.0 : smoothstep(-46.0, -4.0, d.y*sign(g.y)); s += on*burst(t)/(1.0 + (dot(d, d) + q.y*q.y*0.3)/(reach*reach)); } return s; }
+  float full(vec3 q, float reach){ float s = 0.0; for(int i = 0; i < ${SHOTS}; i++){ if(i >= uShots) break; float t = uShot[i]; if(t < 0.0 || t > 6.0) continue; vec2 g = uGun[i], d = q.xz - g; float on = g.y == 0.0 ? 1.0 : smoothstep(-46.0, -4.0, d.y*sign(g.y)); s += on*burst(t)/(1.0 + (dot(d, d) + q.y*q.y*0.3)/(reach*reach)); } return s; }
   // the curve of the first page: it keeps the gold gold
   vec3 finish(vec3 c){ float m = max(c.r, max(c.g, c.b)), n = m < 0.6 ? m : 1.0 - 0.4*exp(-(m - 0.6)/0.4*0.92); c *= n/max(m, 1e-4); c = mix(c, vec3(n), smoothstep(1.4, 9.0, m)*0.75); c = mix(c*12.92, 1.055*pow(max(c, 1e-5), vec3(1.0/2.4)) - 0.055, step(0.0031308, c)); c = mix(c, c*c*(3.0 - 2.0*c), 0.42); return mix(vec3(dot(c, vec3(0.3, 0.5, 0.2))), c, 1.10); }
 `
@@ -98,9 +100,9 @@ export const bodyMat = (kind) => lit({
         if(m > 6.5){ al = vec3(0.09, 0.02, 0.03); metal = 0.0; em = vec3(1.0, 0.48, 0.16)*(0.15 + 2.4*air*(0.75 + 0.25*sin(uT*0.9 + vAt.x*0.03))); } if(age >= 0.0) em += (m > 6.5 ? vec3(1.0, 0.62, 0.26)*8.0 : vec3(1.0, 0.45, 0.15)*0.9)*exp(-age*1.4);
       #endif
       float sun = getShadowMask(), nl = max(dot(N, uSun), 0.0); vec3 S = vec3(1.0, 0.74, 0.48)*3.4*sun*(1.0 - 0.72*uHush), sky = vec3(0.17, 0.23, 0.42), ice = vec3(0.10, 0.14, 0.27), amb = mix(ice, sky, N.y*0.5 + 0.5)*ao*shut*(1.0 - 0.35*uHush);
-      amb += vec3(0.80, 0.66, 0.62)*0.62*max(dot(N, normalize(vec3(0.42, 0.45, 0.79))), 0.0)*ao*shut; // the lit edge of the world, on the side the table is looked at from
+      amb += vec3(0.80, 0.66, 0.62)*0.62*max(dot(N, normalize(seat(vec3(0.42, 0.45, 0.79)))), 0.0)*ao*shut; // the lit edge of the world, on the side the table is looked at from
       vec3 q = vL; float fl = full(q, 26.0); vec3 F = vec3(1.0, 0.62, 0.28)*fl*3.2;
-      vec3 R = reflect(-V, N), env = mix(vec3(0.10, 0.14, 0.30), vec3(0.30, 0.38, 0.62), smoothstep(-0.5, 0.9, R.y))*mix(0.35, 1.0, ao*shut); env += vec3(0.95, 0.70, 0.52)*pow(max(dot(R, normalize(vec3(0.42, 0.50, 0.76))), 0.0), 7.0)*0.9*shut; env += lamp*0.25*h*(1.0 - smoothstep(-0.2, 0.4, R.y));
+      vec3 R = reflect(-V, N), env = mix(vec3(0.10, 0.14, 0.30), vec3(0.30, 0.38, 0.62), smoothstep(-0.5, 0.9, R.y))*mix(0.35, 1.0, ao*shut); env += vec3(0.95, 0.70, 0.52)*pow(max(dot(R, normalize(seat(vec3(0.42, 0.50, 0.76)))), 0.0), 7.0)*0.9*shut; env += lamp*0.25*h*(1.0 - smoothstep(-0.2, 0.4, R.y));
       vec3 dif = al*(1.0 - metal)*(S*nl + amb + F), spec = mix(vec3(0.04 + 0.4*pow(1.0 - max(dot(N, V), 0.0), 5.0)), al, metal)*(env + S*(pow(max(dot(R, uSun), 0.0), mix(8.0, 40.0, gloss))*1.6 + nl*0.35*metal) + F*0.5)*max(gloss, metal);
       gl_FragColor = vec4(finish(dif + spec + em*mix(1.0, 0.8, 1.0 - ao)), 1.0); }`,
 })
@@ -116,7 +118,7 @@ export function ice() {
       #include <shadowmap_vertex>
       gl_Position = projectionMatrix*viewMatrix*worldPosition; }`,
     fragmentShader: /* glsl */`varying vec3 vP; ${LIT_F}${COMMON}
-      void main(){ vec2 p = vP.xz; float far = length(p*vec2(0.8, 1.0)); vec3 q = (uInv*vec4(vP, 1.0)).xyz; float off = max(abs(q.z) - wide(clamp(q.x, -172.0, 172.0)), abs(q.x) - 172.0);
+      void main(){ vec2 p = vP.xz; vec2 e0 = p - uEye.xy; float far = length(vec2(dot(e0, vec2(cos(uEye.z), sin(uEye.z)))*0.8, dot(e0, vec2(-sin(uEye.z), cos(uEye.z)))))*434.0/uEye.w; vec3 q = (uInv*vec4(vP, 1.0)).xyz; float off = max(abs(q.z) - wide(clamp(q.x, -172.0, 172.0)), abs(q.x) - 172.0);
         // long bands, as in the ring it is a part of, and a few old cracks. All of it stays within a tenth of its own light
         vec2 a = vec2(dot(p, vec2(0.94, 0.34)), dot(p, vec2(-0.34, 0.94))); float band = softs(vec2(a.x/900.0, a.y/70.0)) - 0.5, big = softs(p/260.0 + 5.0) - 0.5, c0 = abs(softs(p/150.0 + 31.0) - 0.5), crack = smoothstep(0.012, 0.0, c0)*0.5; float light = 1.0 + band*0.55 + big*0.5;
         float sun = getShadowMask();
@@ -126,9 +128,10 @@ export function ice() {
         vec2 l = q.xz - vec2(${(HALF - 4).toFixed(1)}, 0.0); float d = length(l), w = 1.0 - cos(atan(l.y, l.x) - uBeam.x); col += vec3(1.0, 0.62, 0.30)*light*uOn*uBeam.y*(0.42/(1.0 + d*d*0.0016) + 0.17*(exp(-w*170.0) + 0.35*exp(-w*36.0))*smoothstep(6.0, 60.0, d)*exp(-d/170.0));
         col += vec3(0.34, 0.44, 0.66)*uRun*0.10*exp(-pow(q.z/(34.0 + max(0.0, -q.x - 172.0)*0.10), 2.0))*smoothstep(-160.0, -200.0, q.x)*exp((q.x + 172.0)/260.0)*(0.7 + 0.6*soft(p*0.12));
         // where a side has gone, the ice is gone: black water, a torn white edge, and it closes again
-        float open = 0.0, torn = 0.0; for(int i = 0; i < 14; i++){ float t = uShot[i]; if(t < 0.0 || t > 14.0) continue; vec4 L = uLine[i]; vec2 b = L.zw - L.xy; float len = length(b), n = softs(p/14.0) - 0.5; b /= max(len, 1e-3); vec2 r = p - L.xy; float x = dot(r, b), y = abs(dot(r, vec2(-b.y, b.x))), front = len*(1.0 - exp(-t*5.0)); float e = max(max(y - 25.6, x - front - 22.0), 20.0 - x) + n*9.0; open = max(open, smoothstep(3.0, -3.0, e)*(1.0 - smoothstep(5.0, 13.0, t + n*3.0))); torn = max(torn, exp(-abs(e)*0.30)*exp(-t*0.45)); }
+        float open = 0.0, torn = 0.0, n = uShots > 0 ? softs(p/14.0) - 0.5 : 0.0; for(int i = 0; i < ${SHOTS}; i++){ if(i >= uShots) break; float t = uShot[i]; if(t < 0.0 || t > 14.0) continue; vec4 L = uLine[i]; vec2 b = L.zw - L.xy; float len = length(b); b /= max(len, 1e-3); vec2 r = p - L.xy; float x = dot(r, b), y = abs(dot(r, vec2(-b.y, b.x))), front = len*(1.0 - exp(-t*5.0)); float e = max(max(y - 25.6, x - front - 22.0), 20.0 - x) + n*9.0; open = max(open, smoothstep(3.0, -3.0, e)*(1.0 - smoothstep(5.0, 13.0, t + n*3.0))); torn = max(torn, exp(-abs(e)*0.30)*exp(-t*0.45)); }
         torn *= 1.0 - open*0.8; vec2 sg = p/9.0, si = floor(sg); float st = hash(si); vec2 so = fract(sg) - 0.5 - 0.6*(vec2(hash(si + 3.1), hash(si + 9.7)) - 0.5); vec3 deep = vec3(0.005, 0.010, 0.034) + col*0.06 + vec3(0.70, 0.80, 1.0)*step(0.80, st)*exp(-dot(so, so)*110.0)*(st - 0.78)*5.0; /* the night under the ice */ col = mix(col, deep, open*0.95); col += vec3(0.50, 0.62, 0.85)*torn*0.55;
         float fl = full(q, 55.0); col += vec3(1.0, 0.50, 0.17)*light*fl*(0.30 - 0.22*open);
         col *= 1.0 - 0.60*smoothstep(260.0, 720.0, far); gl_FragColor = vec4(finish(col), 1.0); }` }))
+  const size = new T.Vector2(); m.onBeforeRender = (R, scene, cam) => { R.getDrawingBufferSize(size); U.uPx.value = cam.projectionMatrix.elements[5] * size.y / 2 } // it is drawn first
   m.position.y = ICE; m.receiveShadow = true; m.frustumCulled = false; m.renderOrder = -20; return m
 }
