@@ -40,7 +40,7 @@ export const maMulcahy: Fight = {
     scene: { name: "Ma Mulcahy's Boarding House", pattern: null },
     beats: [
       together(
-        step("the_girl_upstairs", "Ask Ma about the girl", [symbols(6, "lips", "lens"), defeat(LITTLE_PAT)], { at: 0.2, pose: "lips", subject: { person: MA }, onFill: [fleeAll(LITTLE_PAT), fleeAll(FRANCIS)] }),
+        step("the_girl_upstairs", "Ask Ma about the girl", [symbols(6, "lips", "lens"), defeat(LITTLE_PAT)], { at: 0.2, pose: "lips", faces: "left", subject: { person: MA }, onFill: [fleeAll(LITTLE_PAT), fleeAll(FRANCIS)] }),
         step("beat_big_pat", "Beat Big Pat", [defeat(BIG_PAT)], { at: 0.34 }),
       ),
     ],
