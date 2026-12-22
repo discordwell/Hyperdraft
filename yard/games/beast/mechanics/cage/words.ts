@@ -480,6 +480,8 @@ export const CAGE_RULES: readonly MechRule[] = [
   // Each thing's push is its own (`ThingData.push`): Drain Hands (Euclid) push as hard as a Hall Moth (Safe).
   { id: "cage.push", text: "Once in the cage, a thing pushes the bars with its own push, shown on it. Keter things push hardest." },
   { id: "cage.panic", text: "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its panic, rounded down, and any other calm leaves none." },
+  // The owner, 2026-12-22: "cards are free ... card draw becomes incredibly good because it's free" (rules.ts `dig`).
+  { id: "cage.dig", text: "The first card you draw after your five is free. Each one after it that turn gives the cage panic of its own, 1 more than the last: 1, then 2, then 3. It pushes with what is in the cage, and Duck halves it too. A burst or an empty cage leaves it: only a calm or a shut door takes it off." },
   { id: "cage.hand", text: "You draw five cards a turn. There is no energy: every card is free, and no card is played twice in a turn." },
   // Promise 14 (core `kept`, run/fence.ts `removable`), said as Nan's page says why (content/index.ts `keptWhy`).
   { id: "cage.kept", text: "Nan never takes the last Put Up Bars, Duck or Hello, Everybody! out of your deck: every cage needs bars, a calm and a noise." },
@@ -1009,7 +1011,7 @@ export function cageView(
     bars: s.bars,
     push: cagePush(s, port, ctx),
     own: ownPanic(s),
-    nextDraw: s.dug === undefined || s.dug.cards === 0 ? null : digPrice(s.dug.cards + 1, ctx.t),
+    nextDraw: s.dug === undefined || s.dug.cards === 0 ? null : digPrice(s.dug.cards + 1),
     door: doorForecast(s, port, ctx),
     hype: hypeShown(deck) ? s.hype : null,
     noise: noiseUsable(s, things, port, ctx, hand) ? s.noise : null,

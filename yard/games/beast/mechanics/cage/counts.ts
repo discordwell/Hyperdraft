@@ -174,8 +174,8 @@ export function cageCounts(): readonly CountDef[] {
       on: "fight",
       read: (_es, s) => ownPanic(stateOf(s)),
       set: (_es, s, n) => setOwn(stateOf(s), n),
-      says: "The cards I draw after my five add to it, and it pushes on the bars with what is in my cage, so the door costs me health or the cage bursts. Duck takes half of it off, and other cards that calm the cage take it all.",
-      // Raised by a card that draws; lowered by a calm and by the turn's end. Taken away, a short cage holds.
+      says: "The first card I draw after my five is free, and each one after it that turn adds 1 more than the last. It pushes on the bars with what is in my cage, so the door costs me health or the cage bursts. It stays until I calm the cage or the door shuts.",
+      // Raised by a card that draws; lowered by a calm (a card) and by the turn's door. Taken away, a short cage holds.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
       mechanic: "the cage",
     },
@@ -185,7 +185,7 @@ export function cageCounts(): readonly CountDef[] {
       on: "fight",
       read: (es, s) => cagePush(stateOf(s), cagePort(es, null), ctxOf(es)),
       set: (es, s, n) => setPush(es, stateOf(s), n),
-      says: "What is in my cage pushes on the bars: big old things push hard, and panic adds to it. If it is more than my bars, the door costs me health or the cage bursts.",
+      says: "What is in my cage pushes on the bars: big old things push hard, and panic adds to it, the cage's own too. If it is more than my bars, the door costs me health or the cage bursts.",
       // Raised as a thing runs in or panics after a card; lowered by a calm or a cell (cards) and by the turn's end.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
       mechanic: "the cage",

@@ -51,6 +51,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does Loud hit things in the cage?", "Why does the thing in my cage keep panicking?", "Does noise add panic?", "Should I play loud cards before or after I catch something?"],
     },
   ],
+  "u:cage.dig": [
+    {
+      id: "draw-price",
+      q: "Does it cost anything to draw more cards?",
+      a: "Yes, from the second one on. The first card you draw after your five is free, the next gives the cage 1 panic, the one after it 2, and so on until the turn ends. The draw pile shows what the next one gives.",
+      also: ["Is drawing cards free?", "Should I play every draw card?", "Can I draw my whole deck?", "What does the number on the draw pile mean?", "Why did the cage get panic when I drew a card?"],
+    },
+    {
+      id: "own-panic-off",
+      q: "How do I get rid of the cage's own panic?",
+      a: "Calm the cage, or shut the door. Duck takes half of it, any other calm takes it all, and a door that shuts leaves none. If the cage bursts, it stays.",
+      also: ["What is the cage's own panic?", "Why does my empty cage have panic?", "Does the panic from drawing go away?", "Does the cage's panic last until next turn?"],
+    },
+  ],
   "t:calm": [
     {
       id: "calm-stays",

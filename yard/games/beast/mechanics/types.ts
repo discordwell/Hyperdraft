@@ -468,9 +468,11 @@ export type CageState = {
    */
   calming?: { taken: number; pays: { ev: "barsByCalm" | "drawByCalm"; n: number }[] };
   /**
-   * What digging has done to the open cage this turn: the `cards` drawn after the turn's deal, and the cage's own `panic`
-   * they gave it (tuning.ts `digPrice`), which stands on no thing and pushes with what is in it. Gone with the cage it
-   * was given to (a door, a burst) and with the turn. Absent: none.
+   * The `cards` drawn this turn after its deal, and the cage's own `panic`, on no thing, that such cards gave it
+   * (tuning.ts `digPrice`; the owner, 2026-12-22: "cards are free ... card draw becomes incredibly good because it's
+   * free"). It pushes with what is in the cage. Only a calm or a door that shuts takes it: let go with an empty cage or a
+   * burst, it was no price past the point where the bars could not hold, and the rest of the deck was free (measured,
+   * 2026-12-22). Absent: none.
    */
   dug?: { cards: number; panic: number };
   /** His Hype (3.2): one way up, down only by a card that spends it. */
@@ -776,10 +778,6 @@ export type CageTuning = {
   readonly burstBps: number;
   /** Panic (2.1): Fright past the nerve pushes; "off" is 16.5's arm. */
   readonly panic: "on" | "off";
-  /** What a card drawn after the turn's deal costs, by arm (tuning.ts `digPrice`). */
-  readonly dig: number;
-  /** Whether an empty cage keeps the panic digging gave it into the next turn, as it keeps its bars (1), a cage that bursts too, so that only a door or a calm takes it (2), or not (0). */
-  readonly digKeeps: number;
   /** A card whose own Loud is this or more is the big noise's (8.2: 3). */
   readonly bigLoud: number;
   /** The first hand holds a quiet Block card when the deck has one (2.2, promise 13). */

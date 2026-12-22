@@ -34,6 +34,11 @@ const now = (...checks: (Check | MechCheck)[]): Step => ({ expect: checks });
 const HELLOS = [card("Hello1", "hello"), card("Hello2", "hello"), card("Bars1", "put_up_bars")];
 const HELLO_AND_SURPRISE = [card("Surprise", "surprise"), card("Hello", "hello"), card("Bars1", "put_up_bars")];
 
+/** Three cards that draw one each: 3 panic of the cage's own. */
+const DRAWS = [card("Count", "head_count"), card("Gift", "gift_card"), card("Box", "cardboard_box")];
+const dig: readonly Step[] = [play("Count"), play("Gift"), play("Box")];
+const DUCKS = (k: number): DeckEntry[] => Array.from({ length: k }, (_, i) => card(`Pile${i + 1}`, "duck"));
+
 const PROOFS: Readonly<Record<string, Proof>> = {
   "break-exact": {
     says: "fact",
@@ -70,6 +75,27 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       {
         setup: TENANT([card("Hello1", "hello"), card("Hello2", "hello"), card("Bars1", "put_up_bars"), card("Hello3", "hello")]),
         script: [play("Hello1"), play("Hello2"), play("Bars1"), now(...thing(0, { panic: 0, push: 4, inCage: true })), play("Hello3"), now(events("panicked:2/Hello3"), ...thing(0, { panic: 2, push: 6, inCage: true }))],
+      },
+    ],
+  },
+  "draw-price": {
+    says: "yes",
+    shows: "Head Count and Gift Card draw one each: the first gives the cage nothing, the second 1 panic. A third, Encore's, gives 2 more.",
+    plays: [
+      {
+        setup: TENANT([card("Count", "head_count"), card("Gift", "gift_card"), card("Encore", "encore"), ...DUCKS(6)]),
+        script: [play("Count"), now(seen("own", 0), seen("nextDraw", 1)), play("Gift"), now(seen("own", 1), seen("nextDraw", 2)), play("Encore"), now(seen("own", 3), seen("nextDraw", 3))],
+      },
+    ],
+  },
+  "own-panic-off": {
+    says: "fact",
+    shows: "At 3 of its own, Duck leaves 1 and Hold Still none. A moth let out by a burst leaves the cage its 3, and a door that shuts takes them.",
+    plays: [
+      { setup: TENANT([...DRAWS, card("Duck", "duck"), card("Still", "hold_still"), ...DUCKS(6)]), script: [...dig, now(seen("own", 3)), play("Duck"), now(seen("own", 1)), play("Still"), now(seen("own", 0))] },
+      {
+        setup: TENANT([...DRAWS, card("Found", "found_you"), card("Bars1", "put_up_bars"), ...DUCKS(3), card("Found2", "found_you"), card("Bars2", "put_up_bars")]),
+        script: [...dig, play("Found", "Moth"), now(...thing(0, { inCage: true })), end(), now(seen("own", 3), ...thing(0, { inCage: false }))],
       },
     ],
   },

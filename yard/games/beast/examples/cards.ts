@@ -116,6 +116,40 @@ const handFive: ModuleExample = {
   ],
 };
 
+// ---- cage.dig: a card drawn past the five gives the cage panic -------------------------------------------------------
+
+const digPriced: ModuleExample = {
+  id: "dig-priced",
+  title: "He draws five cards more after his five: the first is free, and the rest give the cage 1, 2, 3 and 4 panic. The empty cage keeps it, Duck halves it, and the door takes the last of it",
+  teaches: [],
+  setup: room("tenant", [card("Rules1", "read_rules"), card("Rules2", "read_rules"), card("Count", "head_count"), S(1), S(2), B(1), D(1), B(2), D(2), HELLO, B(3), B(4)], { Moth: 1 }),
+  script: [
+    play("Surprise1", "Moth"),
+    play("Rules1"),
+    expect(said("dug:1/Rules1"), shown("own", 1), shown("nextDraw", 2)),
+    choose("Duck1"),
+    play("Rules2"),
+    expect(said("dug:5/Rules2"), shown("own", 6), shown("nextDraw", 4)),
+    choose("Surprise2"),
+    // Head Count draws a card, and none more for an empty cage.
+    play("Count"),
+    expect(said("dug:4/Count", "idle:0/Count"), shown("own", 10), shown("push", 0)),
+    end(),
+    // The five he is dealt give it nothing.
+    expect({ check: "turn", is: 2 }, shown("own", 10), shown("nextDraw", null)),
+    // The moth runs in 4 past its nerve: its own 4, its panic and the cage's.
+    play("Surprise2", "Moth"),
+    expect(shown("push", 18)),
+    // Duck halves both: 2 and 5.
+    play("Duck1"),
+    expect(said("calmed:7/Duck1"), shown("own", 5), shown("push", 11)),
+    play("Bars3"),
+    play("Bars4"),
+    end(),
+    expect({ check: "ended", result: "victory" }),
+  ],
+};
+
 // The second shuffle is Read Me the Rules' draw on the second turn: the first turn's five cards, in this order.
 const playedStaysOut: ModuleExample = {
   id: "played-stays-out",
@@ -663,6 +697,7 @@ const workedExample: ModuleExample = {
 export const CARD_EXAMPLES: readonly ModuleExample[] = [
   handFive,
   fieldGrey,
+  digPriced,
   playedStaysOut,
   keptAlone,
   firstHand,

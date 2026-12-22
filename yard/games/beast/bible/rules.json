@@ -40,6 +40,15 @@
       "shuffle": "played-stays-out"
     },
     {
+      "id": "cage.dig",
+      "by": "cage",
+      "text": "The first card you draw after your five is free. Each one after it that turn gives the cage panic of its own, 1 more than the last: 1, then 2, then 3. It pushes with what is in the cage, and Duck halves it too. A burst or an empty cage leaves it: only a calm or a shut door takes it off.",
+      "kind": "exact",
+      "examples": [
+        "dig-priced"
+      ]
+    },
+    {
       "id": "cage.kept",
       "by": "cage",
       "text": "Nan never takes the last Put Up Bars, Duck or Hello, Everybody! out of your deck: every cage needs bars, a calm and a noise.",
@@ -351,14 +360,16 @@
     },
     {
       "n": 4,
-      "text": "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage halfway: each thing's panic is halved, rounded down. A calm he finds takes all of it, and pays for what it takes.",
+      "text": "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage halfway: each thing's panic is halved, rounded down. A calm he finds takes all of it, and pays for what it takes. The cage's own panic, from cards drawn past the deal, pushes and is calmed the same way.",
       "rules": [
         "cage.push",
-        "cage.panic"
+        "cage.panic",
+        "cage.dig"
       ],
       "examples": [
         "push-by-class",
-        "panic-duck"
+        "panic-duck",
+        "dig-priced"
       ]
     },
     {
@@ -445,13 +456,15 @@
     },
     {
       "n": 12,
-      "text": "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn.",
+      "text": "He draws five cards a turn. The first card he draws after them is free, and each one after it gives the cage 1 more panic than the last, which only a calm or a shut door takes off. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn.",
       "rules": [
         "cage.hand",
+        "cage.dig",
         "cage.put-back"
       ],
       "examples": [
         "hand-five",
+        "dig-priced",
         "played-stays-out",
         "put-back"
       ]

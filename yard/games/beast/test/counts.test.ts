@@ -128,6 +128,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
         expect(count(s, "panic")).toEqual(things((t) => t.panic));
         expect(count(s, "cornered")).toEqual(things((t) => t.out));
         expect(count(s, "push")).toBe(v.push);
+        expect(count(s, "own")).toBe(v.own);
         expect(count(s, "bars")).toBe(v.bars);
         expect(count(s, "hype")).toBe(v.hype ?? 0);
         expect(count(s, "noise")).toBe(v.noise ?? 0);
@@ -158,6 +159,11 @@ describe("the cage's counts: one for each count a fight shows", () => {
     expect(count(set("push", 5), "push")).toBe(5);
     expect(count(set("push", 0), "push")).toBe(THING.moth.push);
     expect(on(set("push", 0), "panic", 0)).toBe(0);
+    // The cage's own panic comes off the push last.
+    const dug = edit(s, (es, c) => def("own").set(es, c as unknown as Json, 3));
+    expect([count(dug, "own"), count(dug, "push")]).toEqual([3, THING.moth.push + 3 + 3]);
+    const eased = edit(dug, (es, c) => def("push").set(es, c as unknown as Json, THING.moth.push + 1));
+    expect([count(eased, "own"), on(eased, "panic", 0)]).toEqual([1, 0]);
     expect(count(set("bars", 7), "bars")).toBe(7);
     // Hype is set as it stands, and read only in a deck that holds a card that reads it (T5 r5 triage F8).
     expect(count(set("hype", 7), "hype")).toBe(0);
@@ -240,7 +246,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     };
     const playOf = (s: GameState, k: KindKey, at?: number): GameState => play(s, inHand(s, k)[0]!, at === undefined ? null : thingAt(s, at)).state;
     // A moth alone and a big thing beside two moths, each with the starter and every card a source needs.
-    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out", "creepy_mask"];
+    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out", "creepy_mask", "read_rules"];
     const moth = handOf(fightOf("moth", deck), ["surprise", "duck"]);
     step1("fright", "card", moth, playOf(moth, "surprise", 0), 0);
     const panicky = edit(moth, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 3));
@@ -253,6 +259,14 @@ describe("the cage's counts: one for each count a fight shows", () => {
     const masked = handOf(fightOf("moth", deck), ["creepy_mask"]);
     step1("spooked", "card", masked, playOf(masked, "creepy_mask", 0), 0);
     step1("push", "turn", panicky, endTurn(panicky, "press").state);
+    // The cage's own panic: a second card drawn after the deal raises it; a calm and the turn's door lower it, and a burst
+    // leaves it.
+    const drawn = handOf(edit(fightOf("moths", deck), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid), (c.bars = 40), (c.dug = { cards: 3, panic: 3 }))), ["read_rules", "duck"]);
+    step1("own", "card", drawn, playOf(drawn, "read_rules"));
+    step1("own", "card", drawn, playOf(drawn, "duck"));
+    step1("own", "turn", drawn, endTurn(drawn, "press").state);
+    const short = edit(drawn, (_es, c) => void (c.bars = 0));
+    expect(count(endTurn(short, "press").state, "own")).toBe(3);
     // A big card (T5 r9: Hello, Everybody! is Loud 2, under the big line): Lights Out's 5.
     const inside = handOf(edit(fightOf("eyes", deck), (es, c) => putIn(es, c, es.enc.enemies[1]!.uid)), ["lights_out", "air_horn"]);
     for (const id of ["panic"] as const) step1(id, "card", inside, playOf(inside, "lights_out"), 1);
