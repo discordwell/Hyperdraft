@@ -18,7 +18,8 @@ const PLAIN = [...Array(8).fill('shell'), 'shutter', 'shutter', 'barge', 'barge'
 /** Three fights in a row: ../board/voyage.js. */
 export const VOYAGE = {
   fights: ['quay', ['ice', 'night'], ['three', 'behind']], mends: { regular: 4, hard: 2 },
-  cards: ['double', 'breath', 'lamp', 'grudge', 'trap', 'fighters', 'bombers', 'torpedo', 'barge', 'shutter'], // never a Charge, and no second Winch: it was used 0.4 times a fight and cost 6 voyages of 100
+  // One pool for each plan, so that every offer has a card of each; a card comes twice, both in the next first hand, and nothing leaves. (The lead, 2026-12-22: "Two of the card come, both in the next first hand, nothing leaves", "one card of each of the three plans in every offer".)
+  copies: 2, cards: [['breath', 'double', 'torpedo'], ['lamp', 'bombers', 'barge', 'fighters'], ['grudge', 'trap', 'shutter']], // never a Charge, and no second Winch: it was used 0.4 times a fight and cost 6 voyages of 100
   parts: [{ id: 'battery' }, { id: 'passage' }, { id: 'deck' }, { id: 'magazine' }, { id: 'anchor', moves: true }, { id: 'fires', moves: true }],
 }
 export const DECKS = {
@@ -37,7 +38,7 @@ export function start(seed, lineup, difficulty = 'hard', deck = LINEUPS.find((l)
   const on = LINEUPS.find((l) => l.id === lineup), hard = difficulty === 'hard' ? 1 : 0, foes = hard ? [...on.foes, ...(on.more ?? [])] : on.foes, hull = HULL[difficulty]
   if (typeof deck === 'string') return newFight(seed, foes, { deck: DECKS[deck], parts: PARTS[deck], hull, hard })
   const parts = []; for (const id of deck.parts ?? []) parts[SEAT[id].row] = id
-  const s = newFight(seed, foes, { deck: deck.deck, parts, hull, hard }); s.hull = deck.lights ?? hull; return s
+  const s = newFight(seed, foes, { deck: deck.deck, parts, hull, hard, taken: deck.taken }); s.hull = deck.lights ?? hull; return s
 }
 export const over = (s) => s.over
 export const now = (s) => ({ ...clone(s), delay: 1 })

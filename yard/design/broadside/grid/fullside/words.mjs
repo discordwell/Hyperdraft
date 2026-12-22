@@ -27,7 +27,8 @@ export const PEOPLE = given.said
 export const WHERE = given.where.paragraphs.map(({ title, text }) => ({ title, text: text.replace('timer is 0', 'timer says now') }))
 export const LESSONS = given.lessons
 export const WORDS = {
-  title: given.title, hull: 'lights', hullOne: 'light', size: true, first: given.first,
+  title: given.title, hull: 'lights', hullOne: 'light', size: true, first: given.first, offer: 'Two of one card, or none. You hold both when the next fight begins.', // the lead's words for Six Sides, 2026-12-22
+ 
   // the timer stands beside a foe as `in 2`, `in 1`, `now`: its size is the only bare number it has
   turn: turn.map((l) => l.replace('Every foe has a timer, and shows a pale place where it goes next. When you end the turn, those at 0 fire', 'Beside every foe stands its timer: in 2, in 1, now. A pale place shows where it goes next. When you end the turn, those at now fire').replace('A hit on an open gun costs 2 lights.', 'A hit on an open gun costs 2 lights. On Hard a hit on a loaded gun costs 1 as well. The Chaser hits for 1: an open gun costs 1 light, a loaded one none.').replace('She has 12 lights.', 'She has 12 lights on Hard, 18 on Regular.').replace('Wreck them all to win.', 'Wreck them to win. When only one is left, it turns away, unless it is astern of her or one hit of it could sink her.')),
   hard: { regular: 'She has 18 lights, and a loaded gun stops a hit whole.', hard: 'She has 12 lights, more foes come, and a loaded gun stops 1 of a hit, not all of it.' },
