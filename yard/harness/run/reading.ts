@@ -60,8 +60,6 @@ export function readReading(dir: string, id: StageId, round: number, commit: str
   return r !== null && r.commit === commit ? r : null;
 }
 
-export const isWhole = (r: Reading | null): boolean => r !== null && PARTS.every((p) => r[p] !== null);
-
 const firstLine = (s: string): string => s.replace(/\s+/g, " ").trim().slice(0, 400);
 
 /** What reads a verdict file: a check's line, for how far out a band is, and the fault codes that make it unplayable. */

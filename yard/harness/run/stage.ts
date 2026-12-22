@@ -345,36 +345,6 @@ export function laneStateOf(a: StageArgs): "held" | "ended" | "parked" | "none" 
 export const trunkMergeSubject = (game: string, stage: string): string => `merge(${game} ${stage}): the trunk into the lane`;
 
 /**
- * What the stage's lane holds that `since` (the lane's head at a round's checkpoint) did not: files not committed, and
- * commits on its branch other than its end's merges of the trunk and commits that change no file. Empty when the lane is as that round's gate left it,
- * which is when `advance --regate` may read that round again.
- */
-export function changedSince(a: StageArgs, since: string): readonly string[] {
-  const { c, lanes } = checked(a);
-  const held = heldBy(a, lanes);
-  const wt = c.worktrees[held.primary];
-  const out: string[] = [];
-  for (const l of lanes) for (const f of L.dirtyFiles(c.worktrees[l])) out.push(`${l}:${f} is not committed`);
-  if (currentBranch(wt) !== held.branch) out.push(`the ${held.primary} lane is not on ${held.branch}`);
-  const head = L.sha(a.repo, `refs/heads/${held.branch}`);
-  if (head === null || !L.isAncestor(a.repo, since, head)) return [...out, `${held.branch} no longer holds the round's checkpoint ${since.slice(0, 12)}`];
-  const not = [since, ...L.trunkRefs(a.repo, c)];
-  const merge = trunkMergeSubject(a.game, a.stage);
-  for (const l of L.git(a.repo, ["log", "--format=%H%x09%s", head, "--not", ...not]).split("\n").filter(Boolean)) {
-    const [commit, subject] = l.split("\t") as [string, string];
-    if (subject === merge) continue;
-    // A commit that changes no file is a reason stated after the fact (`checkpoint --shrinks` with nothing staged): the
-    // gate reads the same tree, and the reason is what its end asked for (the third game's slice, 2026-12-11: round 11
-    // failed its end on an unstated shrink alone, and the regate refused the commit that stated it).
-    const parents = L.git(a.repo, ["rev-list", "--parents", "-n", "1", commit]).trim().split(" ").slice(1);
-    const tree = (rev: string): string => L.git(a.repo, ["rev-parse", "--verify", `${rev}^{tree}`]).trim();
-    if (parents.length === 1 && tree(commit) === tree(parents[0]!)) continue;
-    out.push(`${commit.slice(0, 12)} ("${subject}") was committed after the round's checkpoint`);
-  }
-  return out;
-}
-
-/**
  * Sets aside a stage that holds its lanes but no longer runs, so another stage can start there: a step back reopened
  * it, or it waits for a certificate another stage of its lane renews (2.5, 2.6). What its rounds left in its paths
  * is committed on its branch, which stays; its next start resumes it. Refuses, like `stage end`, a process left in
