@@ -9,8 +9,8 @@ const cage = (f: FoeFight) => cageIn(f.s, f.game);
 const crawler: ThingPut = { key: "crawler", in: true };
 
 describe("the Shutter Crawler", () => {
-  // It pushes 6: 10 bars leave 4 to spare, and 7 leave 1.
-  it.each([[false, 10, true], [false, 11, false], [true, 7, true], [true, 8, false]] as const)("slips out past 4 to spare, 1 on Hard (hard %s, %i bars: held %s)", (hard, bars, held) => {
+  // It pushes 4: 8 bars leave 4 to spare, and 5 leave 1.
+  it.each([[false, 8, true], [false, 9, false], [true, 5, true], [true, 6, false]] as const)("slips out past 4 to spare, 1 on Hard (hard %s, %i bars: held %s)", (hard, bars, held) => {
     const turn = asShown(foeFight([crawler, "monitor"], [], { hard, bars }));
     expect([turn.heads, turn.signs.map((s) => s.kind)]).toEqual(held ? [1, []] : [0, ["slips"]]);
     expect(cage(turn.after).bars).toBe(0);
@@ -21,7 +21,7 @@ describe("the Shutter Crawler", () => {
     expect(turn.said).toEqual(["Shutter Crawler slips out between the bars as the door shuts."]);
     expect(lineOf(turn.after, 0)).toMatchObject({ fright: 8, panic: 0, out: 0 });
     expect(cage(turn.after).cells.map((c) => c.heads)).toEqual([1]);
-    expect(turn.lost).toBe(7);
+    expect(turn.lost).toBe(5);
   });
 
   it("a door he holds has none to spare, and A Hundred Days holds it", () => {

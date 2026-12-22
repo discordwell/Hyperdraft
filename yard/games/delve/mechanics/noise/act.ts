@@ -25,7 +25,7 @@ export function actCount(game: Game, run: RunState): ActCount {
   const { count } = countOf(run);
   const kind = actSends(game, run);
   const level = 1 + Math.floor(count / (actStep * unit));
-  return { heard: (count % (actStep * unit)) / unit, of: actStep, now: arrivalView(game, run, kind, level), then: arrivalView(game, run, kind, level + 1) };
+  return { heard: (count % (actStep * unit)) / unit, of: actStep, now: arrivalView(game, run, { kind, level }), then: arrivalView(game, run, { kind, level: level + 1 }) };
 }
 
 /** The act hears `noises` more. */

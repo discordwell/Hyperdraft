@@ -7,16 +7,17 @@ import type { FoeSign } from "../../mechanics/types.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { COLD_TO, COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
+import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
 import { doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import type { CourseView, DelveEvent, DelveObs, DelveState, DelveView, Shape } from "../shape.tsx";
-import { HERO, KEY, foeFigure } from "../shape.tsx";
+import { runOf } from "../plan.ts";
+import { HERO, HERO_OUT, KEY, foeFigure } from "../shape.tsx";
 import { figure, figureAspect, modelOf, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
-import { besideShown, foesDid, layoutOfModel, lying, stillDone } from "../table.tsx";
+import { besideShown, foesDid, layoutOfModel, lying, stillDone, wallsHit } from "../table.tsx";
 
 const block = (at: number, over: object = {}) => ({ at, stands: null, face: false, rime: false, ...over });
 const course = (foes: readonly object[], blocks: readonly object[] = [0, 1, 2, 3, 4].map((at) => block(at))) => ({ foes, blocks }) as unknown as CourseView;
@@ -43,6 +44,18 @@ describe("what the foes have on the course", () => {
     expect(seen(c, new Set([2]))).toEqual([["hound", 2, "behind"], ["hound", 3, "behind"]]);
     expect(seen(c, new Set([2]), [{ foe: 7, kind: "bite", on: { block: 2 }, n: 9 }])).toEqual([["hound-bites", 2, "front"], ["hound", 3, "behind"]]);
     expect([...headsOver(c)]).toEqual([2, 3]);
+  });
+
+  // 2026-12-22, as asked: "What he does to a wall must be seen on the wall (it cracks or falls there), not only read".
+  it("splits a wall as his blow lands on it and has it down in a heap as he breaks it, and leaves neither for the next turn", () => {
+    const hit = (health: number) => {
+      const f = foeFight([{ key: "maren", move: "Break" }], [{ stands: { kind: "wall", health } }], { hard: true, lit: true });
+      const { laid, state } = flights({ inner: f.s, row: [] }), o = engine.observe({ inner: f.s, row: [] }), uid = f.uids[0]! as unknown as number;
+      const how = laid.map((c) => wallsHit({ obs: o, shown: null, view: c.view })[uid]);
+      return [[...new Set(how)], wallsHit({ obs: engine.observe(state), shown: null, view: laid.at(-1)!.view })[uid]];
+    };
+    expect(hit(90)).toEqual([[undefined, "cracks"], undefined]);
+    expect(hit(20)).toEqual([[undefined, "cracks", "falls"], undefined]);
   });
 
   it("draws nothing for a foe with no block of its own", () => {
@@ -93,6 +106,8 @@ describe("what the foes have on the course", () => {
   it("slides what the Mason pushes, throws down what falls off, and takes away what is carried off", () => {
     const done = doneTo([{ foe: 7, kind: "throws", on: { card: 5 } }, { foe: 7, kind: "pushes", on: { card: 4 } }, { foe: 7, kind: "takes", on: { card: 3 } }]);
     expect(goesBy(done, 4, 60)?.transform).toBe("translateX(60px)");
+    // Regression (2026-12-22, seen on the page): a wall pushed onto the next block was drawn behind that block's stone until the turn was over.
+    expect(goesBy(done, 4, 60)?.zIndex).toBeGreaterThan(0);
     expect([5, 3].map((uid) => goesBy(done, uid, 60)?.opacity)).toEqual([0, 0]);
     expect(goesBy(done, 6, 60)).toBeNull();
     // What a rock rolls into jolts, and goes where the rock throws it down.
@@ -202,6 +217,16 @@ describe("what a foe holds or does on the stage", () => {
     expect(flights({ inner: g.s, row: [{ uid: g.uids[0]! as unknown as number, at: 0 }] }).beats).toContainEqual(expect.objectContaining({ beat: "own", move: SPILLS, who: foeFigure(g.foes[0]!), n: 2 }));
   });
 
+  // 2026-12-22, Fault Line.
+  it("runs a fallen foe's Cracks on along the ground to the next, whose count goes up as they reach it", () => {
+    const f = foeFight([{ key: "watch", hp: 6 }, { key: "watch" }], [{ stands: "faultline" }], { lit: true, before: (es) => void ((es.enc.enemies[0]!.statuses as Record<string, number>)["cracks"] = 6) });
+    const { laid } = flights({ inner: f.s, row: [] }), [fell, next] = f.foes;
+    const held = (c: (typeof laid)[number]) => (c.view.inner.encounter?.enemies.find((e) => e.uid === next)?.statuses as Record<string, number> | undefined)?.["cracks"] ?? 0;
+    const runs = laid.find((c) => c.beats.some((b) => b.beat === "own" && b.move === CRACKS_ON))!, up = laid.find((c) => held(c) === 6)!;
+    expect(runs.beats).toContainEqual(expect.objectContaining({ who: foeFigure(fell!), n: next }));
+    expect([held(runs), up.at - runs.at >= runs.dur]).toEqual([0, true]);
+  });
+
   it("sends a Standing Stone round the ring once it is struck, before her next card strikes the one that has come up", () => {
     const f = foeFight([{ key: "ringstone" }, { key: "ringstone" }, { key: "ringstone" }], ["pick", "pick"], { lit: true, len: 4 }), who = f.foes.map((uid) => foeFigure(uid));
     const { beats } = flights({ inner: f.s, row: f.uids.map((uid, at) => ({ uid: uid as unknown as number, at })) });
@@ -250,6 +275,25 @@ describe("what a foe holds or does on the stage", () => {
     expect(seen(course([{ uid: 7, ask: "delver" }]), none, [{ foe: 7, kind: "cracks", on: { block: 1 } }])).toEqual([["crack", 1, "front"]]);
   });
 
+  // The coordinator, 2026-12-22: "They happen as the foe falls, so the fall and the act must be one movement, and the player
+  // must see whose blow it was." It faded where it stood, and she was struck by nobody a second after.
+  it.each([
+    ["crawler", LETS_GO, [null, null, null, "pick"], []],
+    ["eel", RUNS_BACK, [null, "brace", "brace", "pick"], [3, 2, 1]],
+    ["watch", HURLS, ["pick", null, null, null, "brace"], []],
+  ] as const)("begins the last act of a %s under the blow that fells it, and lands it on her in one movement", (key, move, row, run) => {
+    const f = foeFight([{ key, hp: 2 }, { key: "stone" }], row, { hard: true, lit: true, len: 5 }), who = foeFigure(f.foes[0]!);
+    const { laid } = flights({ inner: f.s, row: f.uids.flatMap((uid, at) => (uid === null ? [] : [{ uid: uid as unknown as number, at }])) });
+    const at = (is: (b: (typeof laid)[number]["beats"][number]) => boolean) => laid.filter((c) => c.beats.some(is)), acts = at((b) => b.beat === "own" && b.who === who && b.move === move);
+    const [felled] = at((b) => b.beat === "hit" && b.who === who), [struck] = at((b) => b.beat === "hit" && b.who === HERO_OUT);
+    expect(acts[0]).toBe(felled);
+    expect(acts.map((c) => c.beats.flatMap((b) => (runOf(b) === null ? [] : [runOf(b)])))).toEqual([[run], [run]]);
+    // Its fall is that act: no other is played, and it ends on the blow.
+    expect(at((b) => b.beat === "defeat" && b.who === who)).toEqual([]);
+    expect(struck!.at).toBe(acts[1]!.at + acts[1]!.dur);
+    expect(struck!.at - felled!.at).toBeLessThan(1000);
+  });
+
   it("keeps the card that sticks in a stone there, and gives back what it held once her third splits it", () => {
     const put = (n: number, held: boolean) => foeFight([{ key: "stone" }, { key: "household" }], ["pick", "brace"], { hard: true, lit: true, len: 6, before: (es, c) => {
       const uid = held ? es.enc.piles.hand.splice(1, 1)[0]!.uid : null;
@@ -273,6 +317,7 @@ describe("what a foe holds or does on the stage", () => {
     expect(shieldAt(bearer, [{ foe: 7, kind: "turns", on: { block: 0, to: 2 } }])).toEqual({ from: 0, to: 2 });
     const unset = { uid: 7, ask: "bearer" } as unknown as CourseView["foes"][number];
     expect([shieldAt(unset, []), shieldAt(unset, [{ foe: 7, kind: "turns", on: { block: 3, to: 5 } }])], "he sets it as he first moves").toEqual([null, { from: 3, to: 5 }]);
+    expect(shieldAt(bearer, [{ foe: 7, kind: "lowers", on: { block: 3, to: 5 } }]), "he lowers it as he moves again").toBeNull();
     expect(shieldAt({ uid: 7, ask: "hound", at: 2 } as unknown as CourseView["foes"][number], [])).toBeNull();
   });
 

@@ -10,7 +10,9 @@
 // known window that the next hand is drawn from.
 
 import type { Amount, CardFace, CardSymbol, CardUid, DefeatTarget, DownState, Effect, EncSim, Goal, PayWay, Statuses, StepDef, StepState, SummonOp, Sym } from "@yard/core";
-import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, staticTotal, waysHere, wayPaid } from "@yard/core";
+import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, staticTotal, wayPaid, waysHere } from "@yard/core";
+import type { Clock } from "./clock.ts";
+import { cameAnyway, timeCost } from "./clock.ts";
 import { lastingValue } from "./lasting.ts";
 
 export type EvalWeights = {
@@ -170,7 +172,7 @@ export function effectWorth(effect: Effect): number {
         v += amountOf(op.amount) * 0.9;
         break;
       case "draw":
-        v += amountOf(op.n) * 3;
+        v += Math.min(6, amountOf(op.n)) * (op.free === true ? 6 : 3);
         break;
       case "scry":
         v += amountOf(op.n) * 1;
@@ -224,6 +226,15 @@ export function effectWorth(effect: Effect): number {
         break;
       case "hunch":
         v += 4;
+        break;
+      case "comeBack":
+        v += 3;
+        break;
+      case "repeat":
+        v += effectWorth(op.effect) * amountOf(op.times);
+        break;
+      case "thisTurn":
+        v += op.rule === "both" ? 8 : 3;
         break;
       case "turnAround":
       case "twice":
@@ -545,9 +556,10 @@ export type WaveDue = number | readonly [number, number] | null;
  * What a search knows at its root and values the same at every leaf (bots-leaf, 2026-12-03): for each Habit in
  * hand there, what it is worth in play (its value per turn times the turns the case has left after this one); and
  * each wave's turn as the root saw it (game2-players, 2026-12-04), so a coin tossed inside a leaf's enemy turn (rule
- * 178), a roll the player cannot see at the root, is read at its public odds and not at the sample's result.
+ * 178), a roll the player cannot see at the root, is read at its public odds and not at the sample's result. In a fight
+ * past its ordinary length, `clock` (clock.ts).
  */
-export type LeafContext = { readonly habits: ReadonlyMap<CardUid, number>; readonly dues: readonly WaveDue[] | null };
+export type LeafContext = { readonly habits: ReadonlyMap<CardUid, number>; readonly dues: readonly WaveDue[] | null; readonly clock?: Clock };
 
 export const NO_CONTEXT: LeafContext = { habits: new Map(), dues: null };
 
@@ -817,11 +829,12 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
 /**
  * The value of a sample at a leaf: after the enemy turn, or an encounter that has ended. `ctx` holds what the
  * search's root knows (LeafContext): a Habit it saw in hand is worth its value while it is in play here. What the fight
- * has done to the run's deck for good counts at every leaf the run lives through (lasting.ts).
+ * has done to the run's deck for good counts at every leaf the run lives through (lasting.ts), and past a fight's
+ * ordinary length so does the time (clock.ts).
  */
 export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
   const v = fightValue(es, w, ctx);
-  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es);
+  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es) - timeCost(ctx.clock, es);
 }
 
 /** What the fight itself is worth at a leaf. */
@@ -881,9 +894,12 @@ function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   // A module that keeps the lines set for next turn (core Mechanic.lines) says in `value` what each will do.
   if (es.game.rules.mechanics.defining.lines === undefined) v += w.delayed * enc.delayed.length;
   v += w.carried * enc.player.energy;
+  v += cameAnyway(ctx.clock, es, w);
   // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (core `mechWonValue`), not the
-  // open state's own worth, part of which is the fight yet to come.
-  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid);
+  // open state's own worth, part of which is the fight yet to come. What a won leaf pays for being hounded, an open one
+  // pays too: unpaid here, every open state outranked the win by it, and a fight one spend from its end was never closed.
+  const dogged = hounded(es) ? HOUNDED : 0;
+  return underTheWin(v - dogged, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid - dogged);
 }
 
 /** What somebody who owes you one is worth unasked, in health: he is asked only for more than that. */

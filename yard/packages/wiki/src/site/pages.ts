@@ -9,7 +9,7 @@ import type { CardId, EnemyDef, FavorDef } from "@yard/core";
 import { RACK, andList, cardDef, cardTextAt, caseSlots, hasEnergyPool, mechFoeBody, orList, pluralOf, relicWord, wordsOf } from "@yard/core";
 import { firstMet } from "../ask.ts";
 import type { Part, Sentence } from "../behaviour.ts";
-import { BY_DAY, besides, foeHealth, plainSentence, traitLines } from "../behaviour.ts";
+import { besides, foeHealth, healthBy, plainSentence, traitLines } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts } from "../cases.ts";
 import { hasSteps, healthSaid, kitKinds, onMap, roleSaid, tierSaid } from "../cases.ts";
 import type { CheckResult } from "../checks.ts";
@@ -591,7 +591,7 @@ ${sentencesHtml(model, from, e.behaviour.sentences)}`;
 <dt>Role</dt><dd>${esc(roleSaid(model.game, d.role))}</dd>
 ${body !== null ? `<dt>Body</dt><dd>${esc(body)}</dd>` : `<dt>${healthHead(model)}</dt><dd>${regular}${hard === null ? "" : `; on Hard ${hard}`}</dd>`}
 </dl>
-${body === null && byDay ? `<p class="small">${BY_DAY}</p>
+${body === null && byDay ? `<p class="small">${healthBy(model.game, d)}</p>
 ` : ""}${own.moves.length > 0 ? "" : `<h2>Intents</h2>
 ${intentRows(model, from, e)}
 <p class="muted small">${model.own.lines.intents(cite(model, from))}${a(from, "glossary.html#intents", "Intent icon key")}</p>

@@ -136,7 +136,7 @@ function swapsTo(b: Behaviour): Map<ActionId, ActionId[]> {
 export function claimResults(model: Model, tracks: Tracks): ClaimResults {
   // A second move (content ActionDef.second) stands in the first one's place once you do what he minds.
   const check = (b: Behaviour, ts: readonly Track[], own?: PatternDef) =>
-    b.claims.map((c) => checkClaim(c, ts, swapsTo(b), swapsTo({ ...b, swapsBack: [...(b.caseSwaps ?? []), ...(own?.actions ?? []).flatMap((a): [ActionId, ActionId][] => (a.second === undefined ? [] : [[a.second.to, a.id]]))] })));
+    b.claims.map((c) => checkClaim(c, ts, swapsTo(b), swapsTo({ ...b, swapsBack: [...(b.caseSwaps ?? []), ...(own?.actions ?? []).flatMap((a): [ActionId, ActionId][] => (a.second === undefined ? [] : [[a.second.to, a.id]]))] }), b.setByFight));
   return {
     enemies: new Map(model.enemies.map((e) => [e.def.id, check(e.behaviour, tracks.enemies.get(e.def.id) ?? [], e.def.pattern)] as const)),
     unsaid: new Map(
@@ -312,7 +312,7 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
     for (const line of lines) if (!text.includes(line)) details.push(`${e.name}: its page does not print its own line “${line}”`);
     if (lines.every((line) => e.pattern.actions.some((a) => line.startsWith(`${a.name}: `)))) details.push(`${e.name}: its page lists its moves and says nothing of when it makes them`);
   }
-  for (const [from, as] of Object.entries(model.comesBack?.as ?? {})) {
+  for (const [from, as] of Object.entries(model.comesBack ?? {})) {
     for (const id of new Set(as)) {
       const facts = model.enemies.find((x) => x.def.id === id);
       const who = model.enemies.find((x) => x.def.id === from)?.def.name ?? from;

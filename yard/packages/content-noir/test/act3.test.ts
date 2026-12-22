@@ -192,7 +192,7 @@ describe("Act 3's street (rule 122): each tells one event, so none comes back wh
   it("marks every Act 3 street case once, and no other act's", () => {
     const street = Object.values(content.cases).filter((c) => c.street);
     expect(street.filter((c) => c.act === 3).every((c) => c.once === true)).toBe(true);
-    expect(street.filter((c) => c.act === 3)).toHaveLength(8);
+    expect(street.filter((c) => c.act === 3)).toHaveLength(6);
     expect(street.filter((c) => c.act !== 3 && c.once === true).map((c) => c.id)).toEqual([]);
     expect(Object.values(content.cases).filter((c) => !c.street && c.once !== undefined).map((c) => c.id)).toEqual([]);
   });
