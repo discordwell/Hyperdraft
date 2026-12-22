@@ -9,6 +9,7 @@ import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { LineState } from "../types.ts";
 import { LINE } from "../types.ts";
 import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo } from "./cardop.ts";
+import { lineDeckWorth } from "./deck.ts";
 import { fire } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
 import { lineCheck } from "./data.ts";
@@ -19,7 +20,7 @@ import { lineAfterHit, lineBeforeBlock, lineKeepsBlock, lineKeepsUp, lineTurnSta
 import { lineScales } from "./scales.ts";
 import { initLine } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
-import { lineCardWorth, lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
+import { lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
 import { lineCardText, lineRelicText, lineRules, rulesAt } from "./words.ts";
 
 export const line: Mechanic<LineState> = {
@@ -37,7 +38,7 @@ export const line: Mechanic<LineState> = {
   rulesAt: (game) => rulesAt(lineTuning(game)),
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
   init: (es) => initLine(es),
-  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), turnEnd: lineTurnEnd },
+  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), shuffled: (es, s) => fire(es, s, "shuffle", { now: true }), turnEnd: lineTurnEnd },
   canPlay: lineCanPlay,
   costs: lineCosts,
   costLess: lineCostLess,
@@ -45,7 +46,7 @@ export const line: Mechanic<LineState> = {
   keepsUp: lineKeepsUp,
   amountNow: lineAmountNow,
   relicWorth: lineRelicWorth,
-  cardWorth: lineCardWorth,
+  deckWorth: lineDeckWorth,
   habitWorth: lineHabitWorth,
   enemyOp: lineEnemyOp,
   cardOp: lineCardOp,
