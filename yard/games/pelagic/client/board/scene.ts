@@ -154,6 +154,8 @@ export class Scene {
   /** What a kin did not stop of her fish's strikes, running on: when it set out, by the fish. */
   private readonly sent = new Map<number, { readonly at: number; readonly secs: number }>();
   private roomed = 0;
+  /** Food of the bodies that still sink. */
+  private owed = 0;
   /** The rehearsal of the plan (rehearse.ts): its score, the plan it is of, and when it began. */
   private score: Score = { runs: [], strikes: [], total: 1 };
   private planned = "";
@@ -225,6 +227,7 @@ export class Scene {
       this.begun = this.clock;
     }
     if (turned) {
+      this.owed = 0;
       this.past.attack = false;
       this.past.hunt = false;
       this.blow = null;
@@ -361,11 +364,11 @@ export class Scene {
     const n = b.food.now;
     const live = this.loose();
     if (!b.playing && !telling) {
-      for (let i = live.length; i < n; i++) {
+      for (let i = live.length + this.owed; i < n; i++) {
         const p = heapAt(i, n, 11);
         this.pearls.push({ v: {}, x: m.food.x + p.x, y: m.food.y + p.y - (fresh ? 0 : 60), r: fresh ? 11 : 1, i: this.made++, alpha: 1, w: 7, gone: false, of: null, hop: 0, by: null });
       }
-      for (const p of live.slice(n)) p.gone = true;
+      for (const p of live.slice(Math.max(0, n - this.owed))) p.gone = true;
     }
   }
 
@@ -380,9 +383,9 @@ export class Scene {
       if (!here.has(id) && (this.calm || a.gone || !this.past.dead.has(id))) this.actors.delete(id);
     }
     this.sums.clear();
-    const n = b.food.now - this.loose().length;
-    if (n > 0) this.shed(this.m.food.x, this.m.food.y - 60, n);
-    for (const p of this.loose().slice(b.food.now)) p.gone = true;
+    const n = Math.max(0, b.food.now - this.owed);
+    this.shed(this.m.food.x, this.m.food.y - 60, Math.max(0, n - this.loose().length));
+    for (const p of this.loose().slice(n)) p.gone = true;
   }
 
   measure(m: Measure): void {
@@ -652,7 +655,12 @@ export class Scene {
         return;
       }
       case "shed":
-        this.after(this.calm ? 0 : 0.5, () => this.shed(a.x, a.y, n));
+        // It is food as the body reaches the bed.
+        this.owed += n;
+        this.after(this.calm ? 0 : 0.5, () => {
+          this.owed -= n;
+          this.shed(a.x, a.y, n);
+        });
         return;
       case "drop": {
         // Food a creature puts in comes out of it; Maren's falls on the heap from above.
