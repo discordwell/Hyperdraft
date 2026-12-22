@@ -402,6 +402,8 @@ export function carriedOver(from: Body, to: Body, into: "blow" | "home"): Pose {
   const his = (j: Joint): Joint => (cross && /[AB]$/.test(j) ? ((j.slice(0, -1) + (j.endsWith("A") ? "B" : "A")) as Joint) : j);
   const world: Partial<Record<Joint, number>> = {};
   const out: Partial<Record<Joint, Turn>> = {};
+  // One who lies along the ground and is painted turned right round has nothing to carry over: he would rear up on the way.
+  if (Math.abs(round((from.points.hips ?? 0) - (to.points.hips ?? 0))) > Math.PI / 2) return out;
   for (const j of JOINTS) {
     const now = to.points[j];
     if (now === undefined) continue;
