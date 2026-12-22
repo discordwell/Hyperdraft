@@ -31,6 +31,9 @@ test('an order changes the state it gives back and never the one it was given', 
 test('what End turn says it costs is what it costs', () => {
   everyFight((s, key, to) => { if (key === 'end') assert.equal(future(rules, s).cost, rules.see(s).me.hull - rules.see(to.state).me.hull) })
 })
+test('the number on a side is the strength of its shot', () => { // 22 December: a Cross Passage fires a gun of the other side too, and the number left it out
+  everyFight((s, key) => { if (!key.startsWith('fire:')) return; const { shot } = rules.step(s, key).events.find((e) => e.t === 'side'); assert.equal(rules.see(s).me.power[key.slice(5)], shot, key) })
+})
 test('nobody stands on somebody, nobody leaves the board, and everything has its word', () => {
   everyFight((s) => {
     const v = rules.see(s), at = [...v.me.cells, ...v.foes.flatMap((q) => q.cells), ...v.small.flatMap((q) => q.cells)].map(String)
