@@ -23,15 +23,15 @@ SPELLS = {
         Blade Splicer; Call of the Herd; Unbreakable Formation; Briarhorn; Tireless Tracker; Verdurous Gearhulk;
         Cloudgoat Ranger; Charming Prince; Banisher Priest; Conclave Mentor; Overrun""",
     "UB": """Changeling Outcast; Faerie Seer; Pteramander; Cloudkin Seer; Baleful Strix; Looter il-Kor; Slither Blade; Doom Blade;
-        Mist-Syndicate Naga; Prosperous Thief; Man-o'-War; Sower of Temptation; Vampire Nighthawk; Claustrophobia; Ninja of the Deep Hours;
-        Ingenious Infiltrator; Ravenous Chupacabra; Phantasmal Dragon; Hypnotic Specter; Throat Slitter; Fallen Shinobi;
+        Mist-Syndicate Naga; Prosperous Thief; Man-o'-War; Sower of Temptation; Vampire Nighthawk; Tragic Slip; Ninja of the Deep Hours;
+        Ingenious Infiltrator; Ravenous Chupacabra; Kokusho, the Evening Star; Hypnotic Specter; Throat Slitter; Fallen Shinobi;
         Mulldrifter; Silver-Fur Master""",
     "UR": """Monastery Swiftspear; Pteramander; Burst Lightning; Flame Slash; Lightning Bolt; Electrostatic Infantry; Young Pyromancer;
-        Balmor, Battlemage Captain; Augur of Bolas; Arc Trail; Legion Warboss; Chart a Course; Electrolyze; Hordeling Outburst;
+        Balmor, Battlemage Captain; Augur of Bolas; Arc Trail; Kiln Fiend; Chart a Course; Electrolyze; Hordeling Outburst;
         Guttersnipe; Man-o'-War; Crackling Drake; Pia and Kiran Nalaar; Banefire; Flametongue Kavu; Sprite Dragon; Mulldrifter;
         Glorybringer""",
     "UG": """Cloudfin Raptor; Experiment One; Master Biomancer; Llanowar Elves; Shambleshark; Scavenging Ooze;
-        Jadelight Ranger; Crocanura; Control Magic; Rishkar, Peema Renegade; Man-o'-War; Call of the Herd;
+        Jadelight Ranger; Sower of Temptation; Control Magic; Rishkar, Peema Renegade; Man-o'-War; Call of the Herd;
         Epic Confrontation; Shardless Agent; Zegana, Utopian Speaker; Cloudkin Seer; Mist-Syndicate Naga; Prosperous Thief;
         Deadbridge Goliath; Thragtusk; Briarhorn; Verdurous Gearhulk; Tireless Tracker""",
     "BR": """Mogg Fanatic; Shambling Ghast; Carrion Feeder; Skullclamp; Blood Artist; Ophiomancer; Young Pyromancer;

@@ -30,6 +30,9 @@ export default defineGame<Scp>({
   DeckFace: DeckPicture,
   terms: TERMS,
   about: aboutCard,
+  reminder: 'Heat makes a lie burn more',
+  calmDeck: true,
+  calmDeck: true,
   intro: [
     { title: 'What is behind the curtain?', text: 'The guards hide monsters in the cells, and lies. The thieves break in to find out. A lie burns one card of their hand, and one more for each heat on it.', picture: <HouseScreen /> },
     { title: 'One door at a time', text: 'The guards pay to close a door. The thieves pay to break it, or turn back.', picture: <BreakScreen /> },
