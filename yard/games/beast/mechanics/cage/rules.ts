@@ -26,6 +26,7 @@
 import type { CageCardEv, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
+import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { CAGE_POOL, burstFright } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
@@ -86,7 +87,7 @@ function caged(s: CageState, port: CagePort): readonly ThingView[] {
 /** A thing's push in the cage: its push and its panic (2.1; panic "off": its push alone), the families' `push` point folded in. */
 export function pushOf(s: CageState, th: ThingView, ctx: RuleCtx): number {
   const push = th.push + (ctx.t.panic === "on" ? (s.panic[key(th.uid)] ?? 0) : 0);
-  return acts("push") ? at.push({ s, ctx, th }, push) : push;
+  return acts("push") ? Math.max(0, at.push({ s, ctx, th }, push)) : push;
 }
 
 /** How many heads a thing counts as in the cage: one, or what the families' `heads` point makes it (A3 r1: Special Guest). */
@@ -322,8 +323,8 @@ type DoorHow = { readonly held: boolean; readonly mid: boolean; readonly hundred
  * A door shuts on `who` (every thing in the cage, or A Hundred Days' one): its mark first, then the bars the cell takes,
  * the cell, the chassis's one `cage`, and what a door pays. A cell takes every bar, only those it needs under
  * `cellBars: "needed"` or Scaffolding, all but half the surplus under The Old Padlock (`barsLeftBy`), and none for A
- * Hundred Days (LN249); a held door has used every bar. Each Scaffolding past the first puts up `scaffoldBars` more as
- * such a door shuts (B5). Ring Light and The Crowd Goes Wild pay on every door; a door of two heads or more readies The
+ * Hundred Days (LN249); a held door has used every bar. Scaffolding's copies put up their bars as such a door shuts (B5,
+ * ops/build.ts `doorBars`). Ring Light and The Crowd Goes Wild pay on every door; a door of two heads or more readies The
  * Stick of Chalk's Fright for each head past the first (the fixer's F1) for his next card.
  */
 function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow, ctx: RuleCtx): TurnMark {
@@ -351,8 +352,7 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
   else port.emit("shut", views.length);
   // The cell takes its bars, said where it takes them (T5 r7, looker-first-timer F1: the bars were gone with no line).
   if (before > s.bars) port.emit("taken", before - s.bars);
-  // B5: each Scaffolding past the first puts up its bars at a door it keeps the surplus of.
-  if (!how.held && !how.hundred && s.powers.scaffold > 1) addBars(s, port, ctx, CAGE_POOL.scaffoldBars * (s.powers.scaffold - 1));
+  if (!how.hundred && s.powers.scaffold > 0) addBars(s, port, ctx, doorBars(s));
   // The Hard tuning (2026-12-22): what the Doorman Unlocked let in is part of him, so each one shut in frightens him. Those
   // loose are read before the chassis cages anyone: the Doorman's own first cell brings his second form in.
   const ones = loose(s, port).filter((th) => th.allOne !== undefined);
@@ -454,7 +454,11 @@ const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 /** Bars go up. A card's bars (a port made for a card) are first folded through the families' `barsPut` (Deluxe Cage). */
 function addBars(s: CageState, port: CagePort, ctx: RuleCtx, put: number): void {
   const card = put > 0 && acts("barsPut") ? port.card() : null;
-  const n = card === null ? put : at.barsPut({ s, ctx, card }, put);
+  raiseBars(s, port, card === null ? put : at.barsPut({ s, ctx, card }, put));
+}
+
+/** Bars go up by n and no more, told. */
+function raiseBars(s: CageState, port: CagePort, n: number): void {
   if (n <= 0) return;
   s.bars += n;
   port.emit("barsUp", n);
@@ -734,7 +738,8 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       return;
     case "double":
       if (s.bars === 0) idle(port, "noBars");
-      addBars(s, port, ctx, s.bars);
+      // Double Up only doubles (2026-12-22, the cards round): lifted by Deluxe Cage as well, 36 bars became 108.
+      raiseBars(s, port, s.bars);
       return;
     case "rattle": {
       // T5 r7 (the dud census, LN85): n% of the bars come down, and every loose thing takes that much Fright, as Behind
@@ -760,11 +765,6 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       // T5 r9 (looker-rules 1, looker-screen S2, looker-first-timer F1): short of n it says so, never that there is none.
       if (n > 0 && hypeRead(s, ctx) < n) idle(port, hypeRead(s, ctx) === 0 ? "noHype" : "fewHype");
       if (n > 0) draw(s, port, Math.floor(hypeRead(s, ctx) / n));
-      return;
-    case "drawByBars":
-      // A card for every n bars, with no top: the card's words name none (`sim.py` stopped at three).
-      if (n > 0 && s.bars < n) idle(port, "fewBars");
-      if (n > 0) draw(s, port, Math.floor(s.bars / n));
       return;
     case "barsByPush": {
       const x = pct(cagePush(s, port, ctx), n);
