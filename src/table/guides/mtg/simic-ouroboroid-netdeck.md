@@ -24,7 +24,7 @@ A mana creature and two lands with green. Better still with Ouroboroid or Nature
 
 ## Against Mono-Red Aggro
 
-They burn every mana creature. Play the lands, Spider Manifestation and Riddler as blockers, and Ouroboroid when it can grow the same turn.
+They burn every mana creature. Play the lands, Spider Manifestation and Riddler as blockers, and Ouroboroid when it can grow the same turn. At twelve life or less keep two more blockers beside it: burn takes it at once, and the attack behind that was the match.
 
 ## Against Golgari Midrange
 
