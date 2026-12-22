@@ -154,3 +154,16 @@ def test_yugioh_codex_smoke_script_writes_transcript(tmp_path):
     assert report["schema_version"] == "hyperdraft.yugioh_codex_match.v1"
     assert len(report["transcript"]) == 4
     assert "summary" in result.stdout
+
+
+def test_a_fallback_match_reaches_the_battle_phase_and_attacks():
+    """Regression (the wave-6 closing; YGO-7's verifier): since YGO-7 the list moves from Main Phase 1 to the
+    Battle Phase with ``end_phase``, but the referee's ``YGO_END_PHASE`` always set Main Phase 2, so a fallback
+    match never attacked."""
+    referee = asyncio.run(run_fallback_match(p1_deck="chain_burn", p2_deck="kamigawa:ninja", seed=20260510,
+                                             max_actions=200))
+    kinds = [entry["action"]["type"] for entry in referee.transcript]
+    phases = {entry["phase"] for entry in referee.transcript}
+
+    assert "YGO_DECLARE_ATTACK" in kinds, sorted(set(kinds))
+    assert any("battle" in str(phase) for phase in phases), phases

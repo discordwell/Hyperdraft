@@ -54,7 +54,7 @@ export function thingRect(pic: Rect, thing: CityThing): Rect {
  * The office by night (Acts 2 and 3: the window's dark, the room lit by the green lamp alone): the painting, its props
  * and the door's glass a little darker; the window view keeps its own.
  */
-const OFFICE_GRADE: Readonly<Record<ActNo, string | undefined>> = { 1: undefined, 2: "brightness(0.86) saturate(0.92)", 3: "brightness(0.82) saturate(0.88)" };
+const OFFICE_GRADE: Readonly<Record<ActNo, string | undefined>> = { 1: undefined, 2: "brightness(0.86) saturate(0.92)", 3: "brightness(0.82) saturate(0.88)", 4: undefined };
 
 /** Each prop's width over its height, as painted (office/prop/*: 512 px tall). */
 const PROP_ASPECT: Readonly<Record<OfficeProp | "blotter", number>> = {
@@ -492,7 +492,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         {/* The notebook keeps the story told so far, to read again (hub look, defect 4); the action log stays on L. */}
         <Hot thing="notebook" pic={pic} label="NOTEBOOK" aria="Notebook" onClick={() => store.openDrawer("notebook")} />
         <Hot thing="case_file" pic={pic} label="TODAY'S LEADS" aria="Today's leads" onClick={() => store.goHub({ at: "file" })} />
-        {act !== 3 && <IdasPaper pic={pic} act={act} />}
+        {(act === 1 || act === 2) && <IdasPaper pic={pic} act={act} />}
         {obs.run.kit !== undefined && <BlotterKit kit={obs.run.kit} pic={pic} act={act} />}
         {act !== 3 && today.props.includes("glove") && <Glove pic={pic} />}
         {today.props.includes("sal_card") && <PropOpens id="sal_card" pic={pic} act={act} aria="A card in the door" layout={layout} />}

@@ -239,6 +239,11 @@ export function Reward(props: { readonly frame: Frame }) {
       <div className="reward-grid">
         <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
+          {choice.choice === "card" && choice.picks !== undefined && (
+            <div className="display enc-line" data-picks={choice.picks} style={{ fontSize: "var(--fs-lg)" }}>
+              TAKE {choice.picks}
+            </div>
+          )}
           <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {

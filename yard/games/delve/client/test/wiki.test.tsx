@@ -17,10 +17,12 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ExplainContext } from "../../../../packages/shell/src/ui/explain.ts";
+import { PANEL } from "../../../../packages/shell/src/wiki/Layer.tsx";
 import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
-import { answerLocal, termPages } from "../../../../packages/shell/src/wiki/search.ts";
+import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
+import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
 import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
@@ -129,7 +131,7 @@ describe("the wiki's pages of delve's things", () => {
   it("answers each question of the wiki's own with its own answer, in every wording it lists, with the wiki file read and without", () => {
     const file = parseAskFile(JSON.parse(JSON.stringify(ask)))!;
     const compiled = compileTerms(terms, MANIFEST.title);
-    for (const pages of [file.pages, termPages(terms)])
+    for (const pages of [file!.pages, termPages(terms)])
       for (const x of pages.flatMap((p) => p.questions ?? [])) for (const q of [x.q, ...(x.also ?? [])]) expect([q, questionAsked(q, pages, compiled)?.question.id]).toEqual([q, x.id]);
   });
 
@@ -365,7 +367,8 @@ describe("the wiki on a phone", () => {
   };
   const asks = (markup: string): string[] => [...markup.matchAll(/<[a-z]+[^>]* data-ask="[^"]*"[^>]*>/g)].map((m) => m[0]);
 
-  it("draws a term's page at 844 by 390 and 932 by 430 with no ask over it, and upright asks only to turn the phone", () => {
+  it("draws a term's page at 844 by 390 and 932 by 430 with no ask over it, and upright asks only to turn the phone", async () => {
+    await PANEL.want();
     openWiki("t:work");
     for (const [w, h] of [[844, 390], [932, 430]] as const) {
       const store = storeAt();

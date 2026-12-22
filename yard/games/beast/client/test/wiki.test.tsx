@@ -21,7 +21,8 @@ import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { forgetPages, setGameTerms, setThingPages, thingPageNamed } from "../../../../packages/shell/src/wiki/pages.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
-import { answerLocal, termPages } from "../../../../packages/shell/src/wiki/search.ts";
+import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
+import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
@@ -76,12 +77,14 @@ describe("the beast's terms where its pages draw them", () => {
     }
   });
 
-  it("finds every term in some sentence the game says (a card at a tier, a trophy, a status), or in another term's page", () => {
+  it("finds every term in some sentence the game says (a card at a tier, a trophy, a status, a thing's trait), or in another term's page", () => {
     const tc = { game, combat: null };
     const said = [
       ...Object.values(game.content.cards).flatMap((d) => Array.from({ length: topTier(game) + 1 }, (_, t) => cardTextAt(tc, d, t))),
       ...Object.values(game.content.relics).map((d) => relicText(tc, d)),
       ...(game.statuses ?? []).map((d) => d.note ?? ""),
+      // A thing that counts his cards says so in its trait alone (2026-12-22).
+      ...Object.values(game.content.enemies).flatMap((d) => (d.traits ?? []).flatMap((x) => [x.name, x.says])),
       ...terms.terms.flatMap((t) => t.page),
     ];
     const found = new Set(said.flatMap((x) => findTerms(compiled, x).map((h) => h.term.id)));

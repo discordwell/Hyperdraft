@@ -5,11 +5,12 @@
 
 import type { CardDef, CardFace, CaseId, EnemyId, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
 import { parties } from "../../bible/story.ts";
-import type { Bar, CardLine, CaseLine, FoeLine, Kind, SpotShape } from "../types.ts";
-import { CARD_ACTS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize } from "../types.ts";
+import type { Bar, CardFx, CardLine, CaseLine, FoeLine, Kind, SpotShape } from "../types.ts";
+import { CARD_ACTS, HABIT_KEYS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
+import { ACTS, COUNTS, IFS, MOMENTS } from "./effects.ts";
 
-/** The line's card operations: a trick's, then each card act's. */
-export const LINE_CARD_EVS = ["trick", ...CARD_ACTS] as const;
+/** The line's card operations: a trick's, each card act's, and `fx`, its clauses that happen as it is played. */
+export const LINE_CARD_EVS = ["trick", ...CARD_ACTS, "fx"] as const;
 export type LineCardEv = (typeof LINE_CARD_EVS)[number];
 
 const SPOTS = Object.keys(SHAPE_KIND) as SpotShape[];
@@ -22,11 +23,41 @@ const whole = (x: unknown): x is number => typeof x === "number" && Number.isInt
 const byTier = (x: unknown, ok: (y: unknown) => boolean): boolean => Array.isArray(x) && x.length === 2 && ok(x[0]) && ok(x[1]);
 const symbolsOk = (x: unknown): boolean => isObj(x) && Object.entries(x).every(([k, n]) => (KINDS as readonly string[]).includes(k) && whole(n));
 
-/** Why a card's line data does not parse, or null. */
-function cardLineProblem(raw: Json | undefined): string | null {
-  if (!isObj(raw)) return "its line data is not an object";
+const has = (table: object, k: unknown): boolean => typeof k === "string" && Object.hasOwn(table, k);
+
+/** Why a clause does not parse, or null: every word of it is a row of the registry (`effects.ts`). */
+function clauseProblem(c: unknown): string | null {
+  if (!isObj(c) || !has(MOMENTS, c["on"])) return "a clause of it names no moment";
+  if (c["if"] !== undefined && !has(IFS, c["if"])) return "a clause of it asks what the line does not know";
+  if (c["spend"] !== undefined && c["spend"] !== "all" && !whole(c["spend"])) return "a clause of it spends no whole number of Grip";
+  const does = c["do"];
+  if (!Array.isArray(does) || does.length === 0) return "a clause of it does nothing";
+  for (const d of does) {
+    if (!isObj(d) || !has(ACTS, d["act"])) return "a clause of it does what the line does not know";
+    if (!amount(d["n"])) return `its ${String(d["act"])} has no number`;
+    if (d["per"] !== undefined && !has(COUNTS, d["per"])) return `its ${String(d["act"])} counts what the line does not count`;
+    if (d["act"] === "put" && !(KINDS as readonly unknown[]).includes(d["kind"])) return "it puts a symbol of no kind";
+  }
+  return null;
+}
+
+/** Why a card's key, kind or clauses do not parse, or null. */
+function fxProblem(raw: Readonly<Record<string, unknown>>): string | null {
   if (typeof raw["key"] !== "string" || raw["key"] === "") return "its line data names no key";
   if (raw["kind"] !== null && !(KINDS as readonly unknown[]).includes(raw["kind"])) return `its kind ${String(raw["kind"])} is none of ${KINDS.join(", ")}, nor plain (null)`;
+  if (raw["fx"] === undefined) return null;
+  if (!byTier(raw["fx"], Array.isArray)) return "its clauses are not given at both tiers";
+  return (raw["fx"] as readonly unknown[][]).flat().map(clauseProblem).find((p) => p !== null) ?? null;
+}
+
+/** Whether a card's data says it joins no line: a Style, or a card that only does something. */
+const joinsNone = (raw: Json | undefined): boolean => isObj(raw) && raw["points"] === undefined && raw["fx"] !== undefined;
+
+/** Why the line data of a card that joins the line does not parse, or null. */
+function cardLineProblem(raw: Json | undefined): string | null {
+  if (!isObj(raw)) return "its line data is not an object";
+  const p = fxProblem(raw);
+  if (p !== null) return p;
   if (!byTier(raw["points"], amount)) return "its points are not given at both tiers";
   if (!byTier(raw["symbols"], symbolsOk)) return "what it prints is not given at both tiers as symbols by kind";
   const first = barOf((raw["symbols"] as readonly Json[])[0] as never);
@@ -55,10 +86,30 @@ export function cardLineOf(_game: Game, card: CardDef): CardLine | null {
   return out;
 }
 
+const fxCache = new WeakMap<CardDef, CardFx | null>();
+
+/** What a card does by tier, a trick's, a Style's or any other's, or null for a card with no clause (or whose data does not parse). */
+export function cardFxOf(card: CardDef): CardFx | null {
+  const hit = fxCache.get(card);
+  if (hit !== undefined) return hit;
+  const raw = card.type === "junk" ? undefined : card.mech?.[LINE];
+  const out = isObj(raw) && raw["fx"] !== undefined && fxProblem(raw) === null ? (raw as unknown as CardFx) : null;
+  fxCache.set(card, out);
+  return out;
+}
+
+/** The kind a card is filed under, a Style's too, or null for a plain card and one the line knows nothing of. */
+export function kindOf(card: CardDef): Kind | null {
+  const raw = card.type === "junk" ? undefined : card.mech?.[LINE];
+  return isObj(raw) && fxProblem(raw) === null ? (raw["kind"] as Kind | null) : null;
+}
+
 /** Why a foe's line data does not parse, or null. */
 function foeLineProblem(raw: Json | undefined): string | null {
   if (!isObj(raw)) return "its line data is not an object";
   if (!PARTIES.includes(raw["party"] as string)) return `its party ${String(raw["party"])} is none of the story's parties`;
+  const habit = raw["habit"];
+  if (habit !== undefined && !(isObj(habit) && (HABIT_KEYS as readonly string[]).includes(String(habit["does"])) && Number.isSafeInteger(habit["n"]) && (habit["n"] as number) > 0)) return `its habit ${JSON.stringify(habit)} is none of ${HABIT_KEYS.join(", ")} with a whole number`;
   if (raw["role"] !== undefined && !ROLES.includes(raw["role"] as string)) return `its role ${String(raw["role"])} is none of ${ROLES.join(", ")}`;
   return null;
 }
@@ -124,13 +175,15 @@ function faceProblem(data: CardLine, face: CardFace, tier: 0 | 1): string | null
   if (typeof n === "number" && n !== data.points[tier]) return `its tier ${tier} face adds ${n} to the line, its line data ${data.points[tier]}`;
   const acts = data.acts ?? [];
   for (const a of acts) if (!line.some((o) => o.ev === a)) return `its line data says ${a}, but its tier ${tier} face does not`;
-  for (const o of line) if (o.ev !== "trick" && !(acts as readonly string[]).includes(o.ev)) return `its tier ${tier} face says ${o.ev}, but its line data does not`;
+  const plays = (data.fx?.[tier] ?? []).some((c) => c.on === "play");
+  if (plays !== line.some((o) => o.ev === "fx")) return `its tier ${tier} face ${plays ? "never says fx, so its clauses never happen" : "says fx, but it has no clause that happens as it is played"}`;
+  for (const o of line) if (o.ev !== "trick" && o.ev !== "fx" && !(acts as readonly string[]).includes(o.ev)) return `its tier ${tier} face says ${o.ev}, but its line data does not`;
   return null;
 }
 
 /**
  * What the line's data needs of the game (its `check`): every card's, foe's and case's data parses and every face agrees
- * with its card's data; the starter prints nothing at the starting tier (promise 18); a case's `kinds[0]` is its shape's
+ * with its card's data; the starter holds one weak trick of each kind at most (promise 18, LN661); a case's `kinds[0]` is its shape's
  * (`SHAPE_KIND`); the Last Park wears all four. A reader cannot count itself by data: it reads the bar before its own
  * print by rule (`cardop.ts`), and every count it may name counts symbols or her own state, never a card.
  */
@@ -148,6 +201,12 @@ export function lineCheck(game: Game): readonly MechFault[] {
       if (says) fault("line.card-data", path, `${card.name} says something to the line but carries no line data (mech.line)`);
       continue;
     }
+    if (joinsNone(raw)) {
+      const p = fxProblem(raw as Readonly<Record<string, unknown>>);
+      if (p !== null) fault("line.card-data", path, `${card.name}: ${p}`);
+      else if (card.type !== "habit" && !says) fault("line.card-face", path, `${card.name}: its faces never say fx to the line, so its clauses never happen`);
+      continue;
+    }
     const problem = cardLineProblem(raw);
     if (problem !== null) {
       fault("line.card-data", path, `${card.name}: ${problem}`);
@@ -160,13 +219,19 @@ export function lineCheck(game: Game): readonly MechFault[] {
     }
   }
 
+  // Promise 18 as LN661 makes it: the starter holds one weak trick of each kind at most, each printing one symbol.
   const starterTier = c.tuning.starterTier ?? 0;
-  for (const id of new Set(c.starterDeck)) {
+  const ofKind = emptyBar();
+  for (const id of c.starterDeck) {
     const card = c.cards[id];
     if (card === undefined || card.type === "junk") continue;
     const data = cardLineOf(game, card);
-    if (data !== null && !isPlain(data, starterTier)) fault("line.starter-prints", `cards.${card.id}`, `${card.name} is in the starter and prints a symbol: the starter prints none (promise 18)`);
+    if (data === null || isPlain(data, starterTier)) continue;
+    const print = symbolsAt(data, starterTier);
+    if (barSize(print) > 1) fault("line.starter-prints", `cards.${card.id}`, `${card.name} is in the starter and prints ${barSize(print)} symbols: a starter trick prints one (promise 18, LN661)`);
+    for (const k of KINDS) if (print[k] > 0) ofKind[k] += 1;
   }
+  for (const k of KINDS) if (ofKind[k] > 1) fault("line.starter-prints", "starterDeck", `the starter holds ${ofKind[k]} cards that print ${k}: one of each kind at most (promise 18, LN661)`);
 
   for (const e of Object.values(c.enemies)) {
     if (e === undefined) continue;

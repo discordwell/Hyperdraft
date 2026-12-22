@@ -28,7 +28,7 @@ type ErrorMark = { readonly console: number; readonly store: number; readonly re
 /** A tag's value (`page:newRun` → "newRun"), or undefined. */
 export const tagValue = (tags: readonly string[], name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
 
-export function installHooks<G extends GameShape>(store: Store<G>, clock: TestClock, ready: Promise<void>, audio: { probe(): AudioProbe } | null = null): ShellHooks {
+export function installHooks<G extends GameShape>(store: Store<G>, clock: TestClock, ready: () => Promise<void>, audio: { probe(): AudioProbe } | null = null): ShellHooks {
   const origError = console.error.bind(console);
   console.error = (...args: unknown[]) => {
     consoleErrors.push(args.map(String).join(" "));
@@ -103,7 +103,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
   const hooks: ShellHooks = {
     version: 2,
     gameId: game.id,
-    ready: () => ready.then(untilIdle),
+    ready: () => ready().then(untilIdle),
     frames: () => game.frames.scripted(store.pageVariantName()),
     loadSave: async (save) => {
       cues = [];
@@ -171,7 +171,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       const scenes = obs === null || snap.shell.screen !== "game" ? [] : (game.facts.scenes?.(obs) ?? []);
       // Where each card is, on a fight, as the state holds it: what a module stands on its board is held to be drawn there.
       const where = obs === null || kind !== "fight" ? undefined : game.facts.where?.(obs);
-      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: introFacts(intro, shell.introAt, game.art) }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }), ...(map === undefined ? {} : { map }), ...(ahead === undefined ? {} : { ahead }), ...(scenes.length === 0 ? {} : { scenes }), ...(where === undefined ? {} : { where }) };
+      return { budget, ...(game.facts.clockWords === undefined ? {} : { clockWords: game.facts.clockWords }), reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: introFacts(intro, shell.introAt, game.art) }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }), ...(map === undefined ? {} : { map }), ...(ahead === undefined ? {} : { ahead }), ...(scenes.length === 0 ? {} : { scenes }), ...(where === undefined ? {} : { where }) };
     },
     legal: () => store.getSnapshot().legal.map((l) => ({ key: l.key as string, name: store.nameOf(l.key) })),
     // The shared look's answers are the shell's to make (ui/sort.ts), any order of its cards; the rest the game's.
@@ -182,7 +182,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       const shell = store.getSnapshot().shell;
       return session.ahead().map((a) => {
         // The page it leads to, as the game routes a model of that moment.
-        const model = game.slice.model({ obs: a.after, shown: a.after, view: a.view, legal: a.legal, local: game.slice.init(), shell });
+        const model = game.slice.model({ obs: a.after, shown: a.after, view: a.view, legal: a.legal, local: game.slice.init(), shell, profile: game.engine.profiles.fresh });
         return { key: a.key as string, page: pageKindOf(shell, game.views.route(model, shell)), state: stateHash(a.after), commits: a.commits, options: a.legal.length };
       });
     },

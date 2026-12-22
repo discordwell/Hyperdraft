@@ -33,7 +33,6 @@ from src.cards.yugioh.beyond.kamigawa.staples import (
 from src.engine.game import Game, make_ygo_monster
 from src.engine.queries import get_power, get_toughness, has_ability
 from src.engine.types import Event, EventStatus, EventType, ZoneType
-from src.engine.yugioh_spells import YugiohSpellTrapManager
 from scripts.play.custom_set_depth_report import card_depth, summarize_set
 
 
@@ -248,12 +247,11 @@ def test_tideshepherd_tributes_spirit_to_special_summon_from_hand():
 
 def test_eiganjo_castle_boosts_and_prevents_first_battle_destroy():
     game, p1, _p2 = _new_game()
-    spell_mgr = YugiohSpellTrapManager(game.state)
     castle = _card(game, EIGANJO_CASTLE, p1, ZoneType.HAND)
     samurai = _face_up_monster(game, p1, HAND_OF_HONOR)
     game.state.turn_number = 4
 
-    spell_mgr.activate_spell(castle.id, p1.id)
+    game.turn_manager._execute_action(p1.id, {"action_type": "activate_spell", "card_id": castle.id})
 
     assert castle.zone == ZoneType.FIELD_SPELL_ZONE
     assert _query_atk(game, samurai) == HAND_OF_HONOR.atk + 200
@@ -273,13 +271,12 @@ def test_eiganjo_castle_boosts_and_prevents_first_battle_destroy():
 
 def test_spell_pierce_taxes_when_possible_and_negates_when_not():
     game, p1, p2 = _new_game()
-    spell_mgr = YugiohSpellTrapManager(game.state)
     pierce = _card(game, SPELL_PIERCE, p1, ZoneType.SPELL_TRAP_ZONE)
     pierce.state.face_down = True
     pierce.state.turns_set = 1
     p2.lp = 8000
 
-    tax_events = spell_mgr.activate_trap(pierce.id, p1.id)
+    tax_events = game.turn_manager._execute_action(p1.id, {"action_type": "activate_trap", "card_id": pierce.id})
 
     assert p2.lp == 6000
     assert any(event.type == EventType.YGO_LP_CHANGE for event in tax_events)
@@ -289,7 +286,7 @@ def test_spell_pierce_taxes_when_possible_and_negates_when_not():
     pierce_2.state.turns_set = 1
     p2.lp = 1500
 
-    negate_events = spell_mgr.activate_trap(pierce_2.id, p1.id)
+    negate_events = game.turn_manager._execute_action(p1.id, {"action_type": "activate_trap", "card_id": pierce_2.id})
 
     assert any(
         event.type == EventType.YGO_CHAIN_LINK
@@ -316,12 +313,11 @@ def test_argentum_armor_attack_trigger_destroys_face_up_card():
 
 def test_honden_field_spell_repeats_on_controller_standby():
     game, p1, _p2 = _new_game()
-    spell_mgr = YugiohSpellTrapManager(game.state)
     honden = _card(game, HONDEN_OF_SEEING_WINDS, p1, ZoneType.HAND)
     draw_1 = _card(game, make_ygo_monster("Draw One", 100, 100), p1, ZoneType.LIBRARY)
     draw_2 = _card(game, make_ygo_monster("Draw Two", 100, 100), p1, ZoneType.LIBRARY)
 
-    spell_mgr.activate_spell(honden.id, p1.id)
+    game.turn_manager._execute_action(p1.id, {"action_type": "activate_spell", "card_id": honden.id})
 
     assert honden.zone == ZoneType.FIELD_SPELL_ZONE
     assert draw_1.zone == ZoneType.HAND
@@ -338,7 +334,6 @@ def test_honden_field_spell_repeats_on_controller_standby():
 
 def test_attribute_field_spell_boosts_matching_attributes_only():
     game, p1, _p2 = _new_game()
-    spell_mgr = YugiohSpellTrapManager(game.state)
     plains = _card(game, PLAINS, p1, ZoneType.HAND)
     light_monster = _face_up_monster(
         game, p1,
@@ -349,7 +344,7 @@ def test_attribute_field_spell_boosts_matching_attributes_only():
         make_ygo_monster("Water Soldier", 1000, 1000, attribute="WATER"),
     )
 
-    spell_mgr.activate_spell(plains.id, p1.id)
+    game.turn_manager._execute_action(p1.id, {"action_type": "activate_spell", "card_id": plains.id})
 
     assert _query_atk(game, light_monster) == 1200
     assert _query_def(game, light_monster) == 1200
@@ -358,11 +353,10 @@ def test_attribute_field_spell_boosts_matching_attributes_only():
 
 def test_path_of_bravery_tracks_samurai_normal_summons():
     game, p1, _p2 = _new_game()
-    spell_mgr = YugiohSpellTrapManager(game.state)
     path = _card(game, PATH_OF_BRAVERY, p1, ZoneType.HAND)
     samurai = _face_up_monster(game, p1, HAND_OF_HONOR)
 
-    spell_mgr.activate_spell(path.id, p1.id)
+    game.turn_manager._execute_action(p1.id, {"action_type": "activate_spell", "card_id": path.id})
     game.emit(Event(
         type=EventType.YGO_NORMAL_SUMMON,
         payload={"player": p1.id, "card_id": samurai.id},
@@ -373,11 +367,10 @@ def test_path_of_bravery_tracks_samurai_normal_summons():
 
 def test_path_of_the_shadow_grants_pierce_to_ninjas():
     game, p1, _p2 = _new_game()
-    spell_mgr = YugiohSpellTrapManager(game.state)
     path = _card(game, PATH_OF_THE_SHADOW, p1, ZoneType.HAND)
     ninja = _face_up_monster(game, p1, NINJA_OF_THE_DEEP_HOURS)
 
-    spell_mgr.activate_spell(path.id, p1.id)
+    game.turn_manager._execute_action(p1.id, {"action_type": "activate_spell", "card_id": path.id})
 
     assert has_ability(ninja, "pierce", game.state)
 
@@ -449,7 +442,6 @@ def test_pass3_small_samurai_and_spirit_glue_searches_and_protects():
 
 def test_pass3_level_seals_mark_large_opposing_monsters():
     game, p1, p2 = _new_game()
-    spell_mgr = YugiohSpellTrapManager(game.state)
     tsuki = _card(game, KITSUNE_TSUKI, p1, ZoneType.SPELL_TRAP_ZONE)
     tsuki.state.face_down = True
     tsuki.state.turns_set = 1
@@ -462,13 +454,12 @@ def test_pass3_level_seals_mark_large_opposing_monsters():
         make_ygo_monster("Small Effect", 1200, 1000, level=4),
     )
 
-    spell_mgr.activate_trap(tsuki.id, p1.id)
+    game.turn_manager._execute_action(p1.id, {"action_type": "activate_trap", "card_id": tsuki.id})
 
     assert has_ability(large, "effects_negated", game.state)
     assert not has_ability(small, "effects_negated", game.state)
 
     game2, q1, q2 = _new_game()
-    spell_mgr2 = YugiohSpellTrapManager(game2.state)
     tag = _card(game2, SEALING_TAG, q1, ZoneType.SPELL_TRAP_ZONE)
     tag.state.face_down = True
     tag.state.turns_set = 1
@@ -477,7 +468,7 @@ def test_pass3_level_seals_mark_large_opposing_monsters():
         make_ygo_monster("Tagged Boss", 2500, 2000, level=7),
     )
 
-    spell_mgr2.activate_trap(tag.id, q1.id)
+    game2.turn_manager._execute_action(q1.id, {"action_type": "activate_trap", "card_id": tag.id})
 
     assert has_ability(boss, "effects_negated", game2.state)
 

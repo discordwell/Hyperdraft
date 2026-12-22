@@ -12,7 +12,8 @@ import { ACT_ONE_ELITES } from './elites1.ts';
 import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
-import { actGoes, buildHero, type Act, type Hero, type Room } from './hero.ts';
+import { actGoes, buildHero, type Hero, type Room } from './hero.ts';
+import type { Act } from '../../../../packages/shell/src/stage/director.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
@@ -496,15 +497,6 @@ export function makeFallen(key: string): Figure {
   const animate: Motion = () => {};
   return { root, animate };
 }
-
-/** The art key SCP-3125 stands as, on the 2D stage and here. */
-export const SMUDGE = 'enemy/scp_3125';
-
-/** The art key the Director stands as (client/art.tsx draws her in code; skin/o5.ts builds her). */
-export const DIRECTOR = 'enemy/beast_director';
-
-/** The Doorman at the front gate keeps the Porter's art key (skin/doorman.ts). */
-export const PORTER = 'enemy/villain';
 
 /** The stage builds fallen people separately and sends the rest through the cast. */
 export function figureOf(key: string): string | null {

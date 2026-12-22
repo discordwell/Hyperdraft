@@ -5,13 +5,14 @@ FastAPI application with Socket.IO for real-time game updates.
 """
 
 import asyncio
+import gc
 import os
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
 import socketio
 
 from .routes import (
@@ -19,8 +20,12 @@ from .routes import (
     deckbuilder_router, pokemon_gatherer_router, spectate_router,
     admin_router,
 )
-from . import auto_repair, spectator, strategy_doc
-from .cache_headers import NO_CACHE, HashedFiles
+from .routes.draft import router as draft_router
+from .routes.table import router as table_router
+from .routes.wiki import router as wiki_router
+from . import auto_repair, pictures, spectator, strategy_doc
+from .client_pages import add_client_pages
+from . import guests
 from .ask import AskSettings
 from .roguelike import mount_roguelikes
 
@@ -28,7 +33,6 @@ from .roguelike import mount_roguelikes
 PROJECT_ROOT = Path(__file__).parent.parent.parent
 CARD_ART_DIR = PROJECT_ROOT / "assets" / "card_art"
 FRONTEND_DIR = PROJECT_ROOT / "frontend" / "dist"
-ROGUELIKE_DIR = PROJECT_ROOT / "roguelike"
 from .session import session_manager
 from .models import WSJoinMatch, PlayerActionRequest
 
@@ -108,6 +112,7 @@ async def join_match(sid, data):
         # perspective of a human-vs-bot match would expose the human's hand
         # to anyone in the room).
         async def on_state_change(pid, state):
+            state['state_seq'] = session.next_state_seq()
             socket_id = session.player_sockets.get(pid)
             if socket_id:
                 await sio.emit('game_state', state, to=socket_id)
@@ -118,6 +123,7 @@ async def join_match(sid, data):
 
         # Send current game state
         state = session.get_client_state(player_id)
+        state.state_seq = session.next_state_seq()
         await sio.emit('game_state', state.model_dump(), to=sid)
 
         # Notify room
@@ -191,6 +197,7 @@ async def player_action(sid, data):
             # Broadcast updated state to all players in match
             for pid, socket_id in session.player_sockets.items():
                 state = session.get_client_state(pid)
+                state.state_seq = session.next_state_seq()
                 await sio.emit('game_state', state.model_dump(), to=socket_id)
         else:
             await sio.emit('action_error', {
@@ -246,10 +253,17 @@ async def lifespan(app: FastAPI):
     # Startup
     print("Hyperdraft API Server starting...")
 
+    # What is loaded by now stays until the server ends. The collector no longer looks through it: each full look
+    # stopped every match for a third of a second.
+    gc.collect()
+    gc.freeze()
+
     # Seed the writable strategy-doc volume from the shipped docs/strategy
     # baseline on first boot; safe-idempotent on subsequent boots (existing
     # files preserved so LLM-pilot edits from past matches survive).
     strategy_doc.bootstrap()
+
+    threading.Thread(target=pictures.ahead, name="pictures", daemon=True).start()
 
     # Phase 3: auto-repair cadence (no-op when REPAIR_ENABLED is false).
     repair_task = asyncio.create_task(auto_repair.cadence_loop())
@@ -259,7 +273,8 @@ async def lifespan(app: FastAPI):
     await spectator.start()
 
     try:
-        yield
+        async with guests.running():
+            yield
     finally:
         # Shutdown
         print("Hyperdraft API Server shutting down...")
@@ -297,17 +312,23 @@ app.include_router(deckbuilder_router, prefix="/api")
 app.include_router(pokemon_gatherer_router, prefix="/api")
 app.include_router(spectate_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
+app.include_router(wiki_router, prefix="/api")
+app.include_router(table_router, prefix="/api")
+app.include_router(draft_router, prefix="/api")
+app.include_router(pictures.router, prefix="/api")
+guests.add_guests(app)
 
 # Mount static files for card art
 if CARD_ART_DIR.exists():
     app.mount("/api/card-art", StaticFiles(directory=str(CARD_ART_DIR)), name="card-art")
 
-# The roguelike shelf's games (YARD builds), before the SPA's catch-all below. Their art is read from the host's
-# art-runs (mounted read-only in production), their run logs go to the run log service (compose's `runlog`), and their
-# ask is set by the HYPERDRAFT_YARD_ASK* environment (src/server/ask.py), its day's count kept on the storage volume.
+# The roguelikes, before the SPA's catch-all below: read from the folder scripts/roguelike/publish.sh writes, outside
+# the image, so publishing one restarts nothing. Their art is read from the host's art-runs (both mounted read-only in
+# production), their run logs go to the run log service (compose's `runlog`), and their ask is set by the
+# HYPERDRAFT_YARD_ASK* environment (src/server/ask.py), its day's count kept on the storage volume.
 mount_roguelikes(
     app,
-    ROGUELIKE_DIR,
+    Path(os.environ.get("HYPERDRAFT_YARD_SHELF", str(PROJECT_ROOT / "storage" / "roguelike"))),
     art_root=Path(os.environ.get("HYPERDRAFT_YARD_ART_ROOT", str(PROJECT_ROOT / "art-runs"))),
     runlog_service=os.environ.get("HYPERDRAFT_YARD_RUNLOG_URL") or None,
     ask=AskSettings.from_env(os.environ, day_file=PROJECT_ROOT / "storage" / "yard-ask-day.json"),
@@ -329,30 +350,7 @@ async def health_check_legacy():
 
 # Serve frontend if built
 if FRONTEND_DIR.exists():
-    # Mount frontend assets
-    app.mount("/assets", HashedFiles(directory=str(FRONTEND_DIR / "assets")), name="frontend-assets")
-
-    @app.get("/")
-    async def serve_spa_root():
-        """Serve the SPA index.html for root."""
-        return FileResponse(FRONTEND_DIR / "index.html", headers=NO_CACHE)
-
-    @app.get("/{full_path:path}")
-    async def serve_spa(request: Request, full_path: str):
-        """Serve the SPA for all non-API routes."""
-        # Never mask API / Socket.IO paths with a 200 SPA response.
-        if full_path == "api" or full_path.startswith("api/"):
-            raise HTTPException(status_code=404, detail="Not found")
-        if full_path == "socket.io" or full_path.startswith("socket.io/"):
-            raise HTTPException(status_code=404, detail="Not found")
-
-        # Check if it's a static file
-        static_file = FRONTEND_DIR / full_path
-        if static_file.exists() and static_file.is_file():
-            return FileResponse(static_file, headers=NO_CACHE if static_file.suffix == ".html" else None)
-
-        # Return index.html for SPA routing
-        return FileResponse(FRONTEND_DIR / "index.html", headers=NO_CACHE)
+    add_client_pages(app, FRONTEND_DIR)
 else:
     @app.get("/")
     async def root():

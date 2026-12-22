@@ -33,6 +33,8 @@ export type Snapshot<G extends GameShape> = {
   /** The newest observation, and the legal actions on it. */
   readonly obs: ObsOf<G> | null;
   readonly legal: readonly Legal<G>[];
+  /** The observation the page is drawn from while a step plays (§3.4): the step's first until a cut, then the newest. */
+  readonly shown: ObsOf<G> | null;
 };
 
 export type StoreDeps<G extends GameShape> = {
@@ -59,6 +61,8 @@ export type StoreDeps<G extends GameShape> = {
    * shows one tuning, Regular and Hard the only choice, and a variant is played by the page's address alone.
    */
   readonly inTuning?: boolean;
+  /** The build wrote the page a run is planned from beside this one (packages/wiki/src/plan/): the title and the wiki lead to it. */
+  readonly planned?: boolean;
   /** The build's commit (app/build.ts), for the page's title and a variant's mark; null when unknown. */
   readonly commit?: string | null;
   /** The runs played on this page are nobody's (a page under test hooks): they count in no row and among no last runs. */
@@ -94,6 +98,8 @@ export class Store<G extends GameShape> {
   readonly errors: string[] = [];
   /** Whether the new-run page offers the game's named tunings (StoreDeps.inTuning). */
   readonly inTuning: boolean;
+  /** Whether a run of the game can be planned from a page of its own (StoreDeps.planned). */
+  readonly planned: boolean;
   /** The build's commit (StoreDeps.commit, or `nameCommit` once the file beside the page answers), or null. */
   commit: string | null;
   private readonly deps: StoreDeps<G>;
@@ -151,6 +157,7 @@ export class Store<G extends GameShape> {
     this.deps = deps;
     this.game = deps.game;
     this.inTuning = deps.inTuning === true;
+    this.planned = deps.planned === true;
     this.commit = deps.commit ?? null;
     this.settings = readSettings(deps.storage, deps.game.ns);
     this.skin = deps.game.skin.pick(deps.skinFromAddress ?? null, this.settings.skin);
@@ -227,7 +234,10 @@ export class Store<G extends GameShape> {
     if (s === null || !s.over()) return null;
     const step = this.lastCommitted?.ended == null ? null : this.lastCommitted;
     const end = s.runKept()?.end ?? null;
-    return { won: step !== null ? step.ended === "won" : s.isWon() ? true : null, ...this.said(s.obs(), step), end };
+    const won = step !== null ? step.ended === "won" : s.isWon() ? true : null;
+    const { where, by } = this.said(s.obs(), step);
+    // Nothing beat a run that was won, whatever last hit him in it.
+    return { won, where, by: won === true ? null : by, end };
   }
 
   /**
@@ -254,7 +264,7 @@ export class Store<G extends GameShape> {
       const { engine, slice, views } = this.game;
       const obs = engine.observe(state);
       const shell = this.shellState();
-      return views.route(slice.model({ obs, shown: obs, view: engine.present(state), legal: engine.legal(obs), local: slice.init(), shell }), shell).view === "fight";
+      return views.route(slice.model({ obs, shown: obs, view: engine.present(state), legal: engine.legal(obs), local: slice.init(), shell, profile: this.profileNow() }), shell).view === "fight";
     } catch {
       return false;
     }
@@ -347,8 +357,9 @@ export class Store<G extends GameShape> {
     const obs = this.session?.obs() ?? null;
     const legal = this.session?.legal() ?? [];
     const view: ViewOf<G> | null = this.session === null ? null : this.replayer.view();
-    const model = this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal, local: this.local, shell });
-    return { shell, model, obs, legal };
+    const shown = this.shownObs ?? obs;
+    const model = this.game.slice.model({ obs, shown, view, legal, local: this.local, shell, profile: this.profileNow() });
+    return { shell, model, obs, legal, shown };
   }
 
   // -------------------------------------------------------------------------
@@ -593,8 +604,8 @@ export class Store<G extends GameShape> {
     // Nothing is taken back behind the run's introduction: the player has not seen the page (ask T7-intro-keys).
     if (this.introOpen) return false;
     const s = this.session;
-    const key = s?.undoKey() ?? null;
-    if (s === null || key === null || !s.undo()) return false;
+    const name = s?.undoName() ?? null;
+    if (s === null || name === null || !s.undo()) return false;
     const before = this.undoLocals[s.undoDepth()];
     this.undoLocals = this.undoLocals.slice(0, s.undoDepth());
     if (before !== undefined) this.local = this.withDevice(before);
@@ -602,8 +613,8 @@ export class Store<G extends GameShape> {
     this.shownObs = s.obs();
     this.status = null;
     // The live region says what was taken back, by the action's name as the game says it (ask T7-undo-said, the second
-    // game's slice, 2026-12-09: an undo changed the page and a screen reader heard nothing). The action is legal again.
-    this.announce = [`Taken back: ${s.nameOf(key)}.`];
+    // game's slice, 2026-12-09: an undo changed the page and a screen reader heard nothing).
+    this.announce = [`Taken back: ${name}.`];
     this.local = this.game.slice.onSettle?.(s.obs(), this.local) ?? this.local;
     this.saveKept();
     this.emit();
@@ -699,7 +710,10 @@ export class Store<G extends GameShape> {
   /** The profile a new run starts from: a finished run's on its session, else the slot's read again by the engine. */
   private profileNow(): ProfileOf<G> {
     if (this.session !== null && this.session.mode === "run") return this.session.profile;
-    return this.slot.profile === null ? this.game.engine.profiles.fresh : this.game.engine.profiles.parse(this.slot.profile);
+    const { profiles } = this.game.engine;
+    if (this.slot.profile === null) return profiles.fresh;
+    const kept = profiles.parse(this.slot.profile);
+    return this.slot.view.kind === "stale" ? (profiles.refused?.(kept) ?? kept) : kept;
   }
 
   private keptNow(): unknown {

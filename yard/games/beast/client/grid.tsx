@@ -52,7 +52,7 @@ import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
-import { stills } from "./skin/theatre.tsx";
+import { stills } from "./skin/site.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { foePage } from "./wiki.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
@@ -77,9 +77,10 @@ function markOf(d: StopKindDef): GlyphName {
       return "page";
     case "fence":
       return "shop";
-    // No stop of the Beast's map is an event (core `StopDoes` holds one since block world's benches, 2026-12-19): one
-    // would be drawn as a stop not yet known.
+    // No stop of the Beast's map is an event or a module's act (core `StopDoes` holds one since block world's benches,
+    // 2026-12-19, the other since last-train's Pick-up): one would be drawn as a stop not yet known.
     case "event":
+    case "mech":
       return "unknown";
     // A stop of one thing or another (LN125, core `StopDoes` either): drawn by the first thing it offers.
     case "either":
@@ -177,6 +178,8 @@ export function stopSays(o: Observation, s: PlanStop, g: Game = gameAt(o)): stri
       return eitherSays(o, d.does.of, g);
     case "event":
       return d.does.says;
+    case "mech":
+      return "";
   }
 }
 

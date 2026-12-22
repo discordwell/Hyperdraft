@@ -4,8 +4,8 @@
 // Names are built from the Observation alone, so a player is never told a
 // name for something it cannot see.
 
-import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, facesTaken, observe, passSaid, ruleCited, studyBackWord } from "@yard/core";
+import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, Words } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, facesTaken, observe, passSaid, playNames, ruleCited, studyBackWord } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -35,24 +35,33 @@ function lookupOf(obs: Observation): Lookup {
   const cards = new Map<number, string>();
   for (const c of obs.run.deck) cards.set(c.uid, `${cardLabel(c)} #${c.uid}`);
   const enemies = new Map<number, string>();
-  if (obs.screen.view === "encounter") for (const e of obs.screen.enemies) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
+  if (obs.screen.view === "encounter") {
+    for (const e of obs.screen.enemies) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
+    for (const e of obs.screen.down ?? []) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid} (down)`);
+    for (const f of obs.screen.rack ?? []) cards.set(f.card.uid, f.card.name);
+  }
   return {
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
     enemy: (uid) => enemies.get(uid) ?? `enemy ${uid}`,
   };
 }
 
+/** What a play names besides its card and its foe, in the module's words, after them (core Observation.playNames). */
+const wayOf = (obs: Observation, legal: LegalAction): string => ((way) => (way === undefined ? "" : ` ${way}`))(obs.playNames?.[legal.key]);
+
 function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): string {
   const screen = obs.screen;
   const a = legal.action;
   switch (a.t) {
     case "play":
-      return `play ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}`;
+      return `${screen.view === "encounter" && screen.rack?.some((f) => f.card.uid === a.card) === true ? "ask" : "play"} ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}${wayOf(obs, legal)}`;
     case "endTurn":
       // The defining module's name for its payload, which the observation carries (core observe endTurnNames).
       return obs.endTurnNames?.[legal.key] ?? (a.payload === "" ? "end turn" : `end turn: ${a.payload}`);
     case "scryPlace": {
       const pending = screen.view === "encounter" && screen.pending?.choice === "scryPlace" ? screen.pending : null;
+      // A look that takes one card (core Choice `take`) is named by the card taken.
+      if (pending?.take === 1 && a.window.length === 1) return `take ${look.card(a.window[0]!)}`;
       const shown = pending === null ? [] : [...pending.window, ...pending.revealed].map((c) => c.uid);
       const out = shown.filter((u) => !a.window.includes(u));
       const keep = a.window.length === 0 ? "scry: keep nothing" : `scry: keep ${a.window.map(look.card).join(", ")}`;
@@ -108,14 +117,22 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       return w.leaveShop;
     case "upgrade":
       return `upgrade ${look.card(a.card)}`;
+    case "copyCard":
+      return `make a second ${look.card(a.card)}`;
+    case "letGo":
+      return `let ${obs.run.favors?.find((f) => f.favor === a.favor)?.name ?? a.favor} go`;
     case "finishStudy":
       // While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back).
       return screen.view === "study" && screen.back === true ? studyBackWord(w) : w.finishUpgrades;
     case "mech": {
-      // A module's act between fights (X4b), by the name and price the board or the reward screen carries for it.
-      const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
-      return offer === undefined ? legal.key : hubName(offer);
+      // A module's act between fights (X4b), by the name and price the board, the reward screen or the Fence carries for it.
+      const offer = screen.view === "board" || screen.view === "reward" || screen.view === "fence" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
+      // One of a fight's (mechanic.ts Acts) is named whole by the observation.
+      return offer === undefined ? (obs.playNames?.[legal.key] ?? legal.key) : hubName(offer);
     }
+    case "setting":
+      // A module's setting (core mechanic.ts Settings), by the name its screen lists it under; never a numbered action.
+      return settingsOf(obs)?.find((x) => x.key === legal.key)?.name ?? legal.key;
     case "travel": {
       // A stop of the act's map by its place, as the text game's map prints it, and its kind: "go to 2b (Elite fight)".
       const stop = obs.run.map?.stops.find((x) => x.id === a.stop);
@@ -140,6 +157,26 @@ function travelSaid(obs: Observation, stop: string): string {
   return `go to the ${word} ${where}`;
 }
 
+/** The settings the screen lists (core observe `SettingView`), or undefined where it lists none. */
+function settingsOf(obs: Observation): readonly SettingView[] | undefined {
+  const v = obs.screen;
+  return v.view === "board" || v.view === "reward" || v.view === "fence" ? v.settings : undefined;
+}
+
+/**
+ * A module's setting typed as the screen lists it, or by its key (core mechanic.ts Settings; ask T3-settings): never a
+ * numbered action, so it is read here, and `step` checks it. Case and spacing are loose. Null where the command names
+ * none.
+ */
+function settingTyped(s: string, obs: Observation): ParseResult | null {
+  const plain = (x: string) => x.toLowerCase().replace(/\s+/g, " ").trim();
+  const hit = settingsOf(obs)?.find((x) => x.key === s || plain(x.name) === plain(s));
+  if (hit === undefined) return null;
+  const payload = hit.key.slice(`setting:${hit.by}:`.length);
+  const action: Action = { t: "setting", id: hit.by, payload };
+  return { ok: true, legal: { key: actionKey(action), action } };
+}
+
 /** A module's act between fights by its name and price: the action's name, and the line the screen lists it on. */
 export function hubName(h: Pick<HubView, "name" | "price">): string {
   return `${h.name} (${h.price})`;
@@ -155,6 +192,12 @@ export function actionNames(obs: Observation): NamedAction[] {
   return named.map((n) => ((seen.get(n.name) ?? 0) > 1 ? { name: `${n.name} [${n.legal.key}]`, legal: n.legal } : n));
 }
 
+/** A look's answer the observation does not list, though the step takes it (any order of any cards shown: core scryMenu), by its key; null for any other key. */
+function unlistedAnswer(obs: Observation, key: string): LegalAction | null {
+  const r = key.startsWith("scryPlace:") ? scryAnswer(key, obs) : null;
+  return r !== null && r.ok ? r.legal : null;
+}
+
 /**
  * A legal action as a player says it, for a control's label and tooltip and the log a page shows (WORDS.md rule 7: no
  * id, no arrow): "Play Scaffold Strike on Scaffold Dummy", "Remove Scaffold Strike for 75". A card is named by its
@@ -163,8 +206,8 @@ export function actionNames(obs: Observation): NamedAction[] {
  * client template spoke the typed names, "play Scaffold Strike #2 -> Scaffold Dummy 1", on every shell game).
  */
 export function spokenName(obs: Observation, key: string): string {
-  const legal = obs.legal.find((l) => (l.key as string) === key);
-  if (legal === undefined) return key;
+  const legal = obs.legal.find((l) => (l.key as string) === key) ?? unlistedAnswer(obs, key);
+  if (legal === null) return key;
   const cards = new Map(obs.run.deck.map((c) => [c.uid as number, cardLabel(c)]));
   const enemies = obs.screen.view === "encounter" ? obs.screen.enemies : [];
   const enemyName = (e: (typeof enemies)[number]) => e.cast ?? e.name;
@@ -180,14 +223,14 @@ export function spokenName(obs: Observation, key: string): string {
   const a = legal.action;
   const said =
     a.t === "play"
-      ? `play ${look.card(a.card)}${a.target === null ? "" : ` on ${look.enemy(a.target)}`}`
+      ? `play ${look.card(a.card)}${a.target === null ? "" : ` on ${look.enemy(a.target)}`}${wayOf(obs, legal)}`
       : a.t === "endTurn"
         ? // The defining module's name for its payload names its cards as the text game types them, "spend Jab #1".
           nameOf(obs, look, legal, vocabularyOf(obs).words).replace(/ #\d+/g, "")
         : a.t === "travel"
         ? travelSaid(obs, a.stop)
         : a.t === "mech"
-        ? ((o) => (o === undefined ? nameOf(obs, look, legal, vocabularyOf(obs).words) : `${o.name}, for ${o.price}`))(screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => h.key === legal.key) : undefined)
+        ? ((o) => (o === undefined ? nameOf(obs, look, legal, vocabularyOf(obs).words) : `${o.name}, for ${o.price}`))(screen.view === "board" || screen.view === "reward" || screen.view === "fence" ? screen.hub?.find((h) => h.key === legal.key) : undefined)
         : nameOf(obs, look, legal, vocabularyOf(obs).words);
   return said.charAt(0).toUpperCase() + said.slice(1);
 }
@@ -198,7 +241,7 @@ export function spokenName(obs: Observation, key: string): string {
  */
 export function nameActions(game: Game, state: GameState, legal: readonly LegalAction[]): NamedAction[] {
   const obs = observe(game, state);
-  return actionNames({ ...obs, legal, endTurnNames: { ...obs.endTurnNames, ...endTurnNames(game, state, legal) } });
+  return actionNames({ ...obs, legal, endTurnNames: { ...obs.endTurnNames, ...endTurnNames(game, state, legal) }, playNames: { ...obs.playNames, ...playNames(game, state, legal) } });
 }
 
 export type ParseResult = { readonly ok: true; readonly legal: LegalAction } | { readonly ok: false; readonly error: string };
@@ -391,6 +434,8 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   }
   const exact = named.find((n) => n.name === s) ?? named.find((n) => n.legal.key === s);
   if (exact !== undefined) return { ok: true, legal: exact.legal };
+  const setting = obs === undefined ? null : settingTyped(s, obs);
+  if (setting !== null) return setting;
   // A stop of the map typed by its place alone, as the map prints it: "2b", "go 2b", "go to 2b".
   const place = /^(?:go(?: to)? )?(\d+[a-z])$/i.exec(s.replace(/\s+/g, " "));
   if (place !== null) {
