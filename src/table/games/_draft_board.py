@@ -9,6 +9,7 @@ from src.ai.draft import combat
 from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, way_words, ways
 from src.ai.draft.words import Words
 from src.engine import draft_core as D
+from src.table.game import Happening
 
 STEP = {"mulligan": "mulligan", "untap": "upkeep", "draw": "draw", "main1": "main1", "to combat": "main1", "combat": "begin",
         "attack": "attackers", "attacked": "attackers", "blocks": "blockers", "blocked": "blockers", "damage": "damage",
@@ -132,6 +133,35 @@ def ask(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
     source = a.source if a.source in g.obj and visible(g, a.source, me) else None
     return {"kind": "divide" if a.window == "order" else kind, "prompt": a.prompt, "source": show(source) if source else None,
             "options": options, "picked": [], "least": 1, "most": 1}
+
+
+def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts: dict[str, Any]) -> Happening:
+    """One thing that happened inside a move (``core.tell``), as a step of its own."""
+    g, words = game.g, Words(game.g, me)
+    active, name = "you" if g.active == me else "foe", words.name(source)
+    by, targets = active, ()
+    if "by" in facts:
+        by = "you" if facts["by"] == me else "foe"
+    if kind in ("cast", "act", "trigger"):
+        targets = tuple(t[0] for t in g.stack[-1].tg if t is not None)
+        label = {"cast": f"Cast {name}", "act": f"{name}: use its ability", "trigger": f"{name}'s ability goes off"}[kind]
+    elif kind == "resolve":
+        label = f"{name} enters" if facts["spell"] and g.obj[source].zone == "bf" else f"{name} happens"
+    elif kind == "turn":
+        label = "Your turn" if g.active == me else "Their turn"
+    elif kind == "attack":
+        targets, label = (SEATS[1 - g.active],), words.move(("attack", facts["sent"]))
+    elif kind == "block":
+        by = "foe" if g.active == me else "you"
+        targets, label = tuple(b for b, _ in facts["blocks"]), words.move(("block", facts["blocks"]))
+    elif kind == "damage":
+        hit = {s: sum(n for _, to, n in facts["strikes"] if to == SEATS[s]) for s in (me, 1 - me)}
+        took = [f"{'you take' if s == me else 'they take'} {n}" for s, n in hit.items() if n]
+        targets = tuple(dict.fromkeys(to for _, to, _ in facts["strikes"]))
+        label = ("First strike" if facts["first"] else "Combat damage") + (": " + ", ".join(took) if took else "")
+    else:
+        label = ""
+    return Happening(kind, label, board(game, SEATS[me]), by, source, targets)
 
 
 def visible(g: D.Game, oid: str, me: int) -> bool:

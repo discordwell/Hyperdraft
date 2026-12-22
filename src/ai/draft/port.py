@@ -37,6 +37,7 @@ class DraftGame:
     people: tuple[int, ...] = ()
     placed: list[tuple[str, str]] = field(default_factory=list)
     casts: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
+    told: dict[str, list] = field(default_factory=dict)     # what happened inside the last move, by reader (the table's)
 
 
 def write(move: tuple) -> str:
@@ -96,11 +97,9 @@ class DraftPort:
             found = ways(g, oid, moves)
             several[oid] = {w: n for n, w in enumerate(found)} if len(found) > 1 else {}
         words = Words(g, seat)
-        shows = Turned(g, seat) if seat in game.people else None
-        return [self.action(game, m, words, several, shows) for m in moves]
+        return [self.action(game, m, words, several) for m in moves]
 
-    def action(self, game: DraftGame, move: tuple, words: Optional[Words] = None, several: Optional[dict] = None,
-               shows: Optional["Turned"] = None) -> Action:
+    def action(self, game: DraftGame, move: tuple, words: Optional[Words] = None, several: Optional[dict] = None) -> Action:
         g, a = game.g, game.g.ask
         words = words or Words(g, a.seat)
         kind, source, targets, modes, x = move[0], None, (), (), None
@@ -127,8 +126,7 @@ class DraftPort:
                 targets = (option,)
             elif isinstance(option, tuple) and option[0] in ("top", "bottom"):
                 targets, extra["placement"] = (option[1],), option[0]
-        return Action(write(move), words.move(move), kind, source=source, targets=targets, modes=modes, x=x,
-                      chance=shows is not None and shows(move), **extra)
+        return Action(write(move), words.move(move), kind, source=source, targets=targets, modes=modes, x=x, **extra)
 
     def apply(self, game: DraftGame, a: Action) -> Result:
         return self.do(game, read(a.id))
@@ -173,44 +171,6 @@ class DraftPort:
 
     def facts(self, game: DraftGame) -> dict[str, Any]:
         return {seat: self.view(game, seat).data for seat in SEATS} | {"libraries": [list(p) for p in game.g.lib]}
-
-
-class Turned:
-    """Whether a move shows its player something hidden, found by making it on a copy dealt again."""
-
-    def __init__(self, g: D.Game, seat: int):
-        self.seat = seat
-        self.world = D.clone(g)
-        self.world.log, self.world.quiet = None, seat
-        D.redeal(self.world, seat, random.Random(1))
-        self.seen: dict[tuple, bool] = {}
-
-    def __call__(self, move: tuple) -> bool:
-        if move[0] in ("land", "mana"):
-            return False
-        # one card with many aims shows the same thing whichever is chosen
-        key = move[:3] + move[4:] if move[0] == "cast" else move[:3] if move[0] == "act" else move
-        if key not in self.seen:
-            after = D.clone(self.world)
-            try:
-                D.apply(after, move)
-            except ValueError:      # the deal went another way: what hides behind the move decides it
-                self.seen[key] = True
-            else:
-                self.seen[key] = after.peeks[self.seat] != self.world.peeks[self.seat]
-        return self.seen[key]
-
-
-def turned_by(game: DraftGame, what: str) -> bool:
-    """The same for a confirmed attack or block, or the end of the turn."""
-    g = game.g
-    copy = DraftGame(D.clone(g), game.people, list(game.placed))
-    me = g.ask.seat
-    copy.g.quiet = me
-    D.redeal(copy.g, me, random.Random(1))
-    before = copy.g.peeks[me]
-    HAND._go(copy, what)
-    return copy.g.peeks[me] != before
 
 
 def apart(moves: list[Action]) -> list[Action]:
@@ -265,8 +225,7 @@ class HandPort(DraftPort):
             moves += self._guards(game, words)
         else:
             moves.append(self.actions(game, [D.PASS])[0])
-        moves = [replace(a, chance=True) if a.id.startswith("go:") and not a.disabled_reason and turned_by(game, a.id[3:])
-                 else a for a in apart(moves)]
+        moves = apart(moves)
         wary = g.wary >> g.ask.seat & 1
         moves.append(Action("hold", "Ask you only where it matters" if wary else "Ask you every time you could answer", "hold"))
         return moves

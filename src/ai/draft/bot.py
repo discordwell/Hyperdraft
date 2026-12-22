@@ -240,6 +240,21 @@ class Mind:
             return [("pick", o) for o in a.options]
         return [PASS] + [m for m in sensible(g, a.seat, D.priority_moves(g, a.seat)) if not waits(g, m)]
 
+    def attack_after(self, line: list[tuple]) -> list[tuple]:
+        """The attack this line leads to, when it ends by going to combat."""
+        h = D.clone(self.root)
+        for n, move in enumerate(line):
+            if h.ask is None or move not in D.moves(h):
+                return []
+            D.apply(h, move)
+            if n < len(line) - 1:
+                self.roll(h, True)
+        while h.ask is not None and h.turn == self.turn and h.ask.kind != "attack" and h.ask.seat == self.seat and h.step != "main2":
+            D.apply(h, PASS if h.ask.kind in ("main", "respond") else ("pick", self.quick(h, h.ask)))
+        if h.ask is None or h.turn != self.turn or h.ask.kind != "attack" or line[-1] != PASS:
+            return []
+        return [("attack", self.attack(h, self.seat))]
+
     # ---------------------------------------------------------------- the other side's spell is on the stack
     def answer(self, moves: list[tuple]) -> tuple:
         """An answer now, if it beats letting the thing happen and answering afterwards just as well."""
@@ -345,10 +360,10 @@ def sensible(g: D.Game, seat: int, moves: list[tuple]) -> list[tuple]:
     return out
 
 
-def land_first(line: list[tuple]) -> list[tuple]:
-    """The same turn with its land played before anything else."""
-    lands = [m for m in line if m[0] == "land"]
-    return lands + [m for m in line if m[0] != "land"]
+def land_first(g: D.Game, line: list[tuple]) -> list[tuple]:
+    """The same turn with its land played before anything else, if it is in hand by now."""
+    lands = [m for m in line if m[0] == "land" and m[1] in g.hand[g.ask.seat]]
+    return lands + [m for m in line if m not in lands]
 
 
 # ---------------------------------------------------------------- the seat
@@ -404,7 +419,7 @@ class Player:
             legal = D.moves(g)
             if self.line[0] in legal:
                 return self.line.pop(0)
-        self.line, self.mark = land_first(mind.plan()), mark
+        self.line, self.mark = land_first(g, mind.plan()), mark
         if not any(m[0] == "land" for m in self.line) and (land := self.spare_land(g)):
             return land
         return self.line.pop(0)
@@ -437,7 +452,8 @@ class Player:
 
 def best_lines(g: D.Game, seat: int, dice: random.Random, clock: Callable[[], float], seconds: float,
                most: int = 3) -> list[list[tuple]]:
-    """The best few lines for a seat's open question that begin differently, best first."""
+    """The best few lines for a seat's open question that begin differently, best first; a line that goes to combat
+    ends with its attack."""
     a = g.ask
     if a is None or a.seat != seat:
         return []
@@ -446,8 +462,9 @@ def best_lines(g: D.Game, seat: int, dice: random.Random, clock: Callable[[], fl
         return [[player.move(g)]]
     mind = Mind(g, seat, LEVELS["hard"] | {"seconds": seconds}, dice, clock)
     first = mind.plan()
-    out = [first]
+    out = [land_first(g, first)]
     for _, line, _ in sorted(mind.lines, key=lambda e: -e[0]):
         if len(out) < most and all(line[0] != other[0] for other in out):
             out.append(line)
-    return out
+    out = [line[:line.index(PASS) + 1] if PASS in line else line for line in out]
+    return [line + mind.attack_after(line) for line in out]

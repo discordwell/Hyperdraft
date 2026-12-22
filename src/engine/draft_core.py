@@ -1303,6 +1303,8 @@ def apply(g: Game, move: tuple) -> None:
         _hand_answer(g, kind)
     else:
         raise ValueError(f"unknown move {move!r}")
+    if kind in ("land", "mana", "keep", "mulligan") or (kind == "pick" and ask.resume is None):
+        tell(g, "did", move[1] if kind in ("land", "mana") else ask.source, by=ask.seat)
     advance(g)
 
 
@@ -1338,6 +1340,11 @@ def _run(g: Game, what: tuple, answers: tuple, snap: Optional[Game] = None) -> N
     except NeedChoice as need:
         g.ask = need.ask
         g.ask.logged = len(g.log) if g.log is not None else 0
+    else:
+        if kind == "resolve":
+            tell(g, "resolve", thing.src, by=thing.ctl, spell=thing.kind == "spell")
+        else:
+            tell(g, kind, thing[1], by=what[2])
 
 
 def _asks(g: Game, what: tuple) -> bool:
@@ -1607,6 +1614,7 @@ def _window(g: Game, name: str) -> bool:
             continue
         if g.quiet is not None and seat != g.quiet:
             g.passed |= 1 << seat       # a look ahead: the other side does not answer
+            tell(g, "unasked", seat=seat, window=name)
             continue
         if name == "stack" and g.stack[-1].ctl == seat:
             g.passed |= 1 << seat
@@ -1619,6 +1627,11 @@ def _window(g: Game, name: str) -> bool:
 
 
 STOPS = {"stack": "both", "attack": "foe", "blocks": "both", "end": "foe"}
+
+
+def armed(g: Game, seat: int, name: str) -> bool:
+    """Whether for all anybody can see this player could answer now: a card and mana, or something on the table."""
+    return bool(g.hand[seat] and sources(g, seat)) or bool(_acts(g, seat, _purse(g, seat), name))
 
 
 def worth_asking(g: Game, seat: int, name: str) -> bool:
@@ -1654,8 +1667,6 @@ def advance(g: Game) -> None:
             g.passed = 0
             item = g.stack.pop()
             _run(g, ("resolve", item), ())
-            if g.ask is None:
-                tell(g, "resolve", item.src, by=item.ctl)
             continue
         STEP[g.step](g)
     raise RuntimeError("the game does not come to rest")

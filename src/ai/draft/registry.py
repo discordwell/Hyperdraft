@@ -6,15 +6,17 @@ import json
 import random
 import time
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 from src.ai.core import bench
 from src.ai.core.bench import Caps, RandomLegal
 from src.ai.core.port import Action, Decision
 from src.ai.core.seeds import bot_rng
 from src.ai.draft import bot as mind
-from src.ai.draft.port import PORT, SEAT_INDEX, SEATS, DraftGame, new_game
+from src.ai.draft.port import HAND, PORT, SEAT_INDEX, SEATS, DraftGame, new_game
+from src.ai.draft.words import Words
 from src.cards.cube.decks import DECKS, listed
+from src.engine import draft_core as D
 
 GAME = "draft"
 CAPS = Caps(turns=100, decisions=1500)
@@ -84,7 +86,34 @@ def digest(match: Match) -> str:
 
 
 def lines(game: DraftGame, seat: str, seconds: float, dice: random.Random) -> list[tuple[Action, ...]]:
-    """The best few ways to play on from here, each up to the first thing it turns up. ``game`` may be the true one:
-    the search deals what the seat cannot see again before it looks."""
-    return [tuple(PORT.action(game, m) for m in line) for line in mind.best_lines(
-        game.g, SEAT_INDEX[seat], dice, time.monotonic, seconds)]
+    """The best few ways to play on from here, as moves of the person's port. ``game`` may be the true one: the search
+    deals what the seat cannot see again before it looks."""
+    return [tuple(by_hand(game, line)) for line in mind.best_lines(game.g, SEAT_INDEX[seat], dice, time.monotonic, seconds)]
+
+
+def by_hand(game: DraftGame, line: list[tuple]) -> Iterator[Action]:
+    """A line of the bot's, with attackers and blockers put forward one at a time."""
+    words, asked = Words(game.g, game.g.ask.seat), game.g.ask.kind
+    for n, move in enumerate(line):
+        follows = line[n + 1] if n + 1 < len(line) else None
+        if move[0] in ("attack", "block"):
+            want = {(i, SEATS[1 - game.g.active]) for i in move[1]} if move[0] == "attack" else set(move[1])
+            for who, at in game.placed:
+                if (who, at) not in want:
+                    off = "home" if move[0] == "attack" else "unguard"
+                    yield Action(f"{off}:{who}", f"{words.yours(who)} stays out of it", off, source=who)
+            for who, at in sorted(want - set(game.placed)):
+                on, name = ("send", f"send:{who}") if move[0] == "attack" else ("guard", f"guard:{who}>{at}")
+                yield Action(name, f"{words.yours(who)} attacks" if on == "send" else f"{words.yours(who)} blocks {words.thing(at)}",
+                             on, source=who, targets=(at,))
+            if move[1] or asked != "main":
+                yield Action(f"go:{move[0]}", words.move(move), move[0])
+            else:
+                yield Action("go:end", "End turn", "end")
+        elif move == D.PASS and asked == "main":
+            if follows is None:
+                yield Action("go:end", "End turn", "end")
+        elif move == D.PASS and HAND.decision(game).kind == "block":
+            yield Action("go:block", "No blocks", "block")
+        else:
+            yield PORT.action(game, move)

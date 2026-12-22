@@ -7,18 +7,82 @@ from __future__ import annotations
 import random
 from typing import Any, Optional
 
-from src.ai.core.port import Action, Decision
+from src.ai.core.port import Action, Decision, Result
 from src.ai.draft import registry
-from src.ai.draft.port import HAND, PORT, SEAT_INDEX, SEATS, DraftGame, new_game
+from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, DraftPort, HandPort, new_game, read
+from src.ai.draft.words import Words
 from src.cards.cube.decks import DECKS
 from src.cards.cube.plans import PLANS
 from src.engine import draft_core as D
-from src.table.game import Dealt, Deck, Setup, TableGame
+from src.table.game import Dealt, Deck, Happening, Setup, TableGame
 from src.table.games import _draft_board as view
+from src.table.games._mtg_tell import tell
+
+_OWN_AFFAIR = ("send", "home", "send_all", "guard", "unguard", "hold", "first")  # what comes before a move is one
+_LETS_GO = ("go:end", "go:combat", '["pass"]')      # they do nothing themselves: their step shows the board as it was
+
+
+class _Watched:
+    """A port that, on the match's own game, keeps what happens inside a move for ``during``, as each reader sees it. A
+    copy (``quiet``) is not watched."""
+
+    def apply(self, game: DraftGame, a: Action) -> Result:
+        g = game.g
+        if g.quiet is not None or g.ask is None:
+            return super().apply(game, a)
+        readers = game.people or (0,)
+        said = {s: _said(game, a, s) for s in readers}
+        still = {s: view.board(game, SEATS[s]) for s in readers} if a.id in _LETS_GO else {}
+        told: dict[int, list[Happening]] = {s: [] for s in readers}
+
+        def hear(kind: str, source: Optional[str], facts: dict[str, Any]) -> None:
+            for s in readers:
+                told[s].append(view.happening(game, s, kind, source, facts))
+
+        g.witness = hear
+        try:
+            result = super().apply(game, a)
+        finally:
+            g.witness = None
+        for s, things in told.items():
+            own = still.get(s)
+            if things and _is_the_move(a, things[0]):
+                own = things.pop(0).board
+            things.insert(0, Happening("move", said[s], own))
+        game.told = {SEATS[s]: things for s, things in told.items()}
+        return result
+
+
+def _is_the_move(a: Action, first: Happening) -> bool:
+    """Whether the first thing that happened is the move itself: the spell it cast, the choice it settled."""
+    return first.kind in ("did", a.kind) or (a.kind == "choose" and first.kind in ("resolve", "cast", "act"))
+
+
+def _said(game: DraftGame, a: Action, reader: int) -> str:
+    """The move in the reader's words; nothing for what only its mover needs to know, and no name that is hidden."""
+    g = game.g
+    if reader == g.ask.seat:
+        return a.label
+    if a.kind in _OWN_AFFAIR:
+        return ""
+    if a.id.startswith("go:"):
+        return a.label
+    if a.kind == "choose" and any(t in g.obj and not view.visible(g, t, reader) for t in a.targets):
+        return "Chooses a card"
+    return Words(g, reader).move(read(a.id))
+
+
+class _BotPort(_Watched, DraftPort):
+    pass
+
+
+class _PersonPort(_Watched, HandPort):
+    pass
 
 
 class DraftTable(TableGame):
-    id, name, port, hand = "draft", "Draft", PORT, HAND
+    id, name, port, hand = "draft", "Draft", _BotPort(), _PersonPort()
+    asides = frozenset({"hold"})
 
     def decks(self) -> list[Deck]:
         return [Deck(pair, PLANS[pair].name, PLANS[pair].line, view.picture(D.CARDS[PLANS[pair].sign])) for pair in DECKS]
@@ -36,16 +100,39 @@ class DraftTable(TableGame):
     def board(self, game: DraftGame, seat: str) -> dict[str, Any]:
         return view.board(game, seat)
 
+    def tell(self, board: dict[str, Any]) -> str:
+        return tell(board)
+
     def forced(self, game: DraftGame, decision: Decision, moves: list[Action]) -> Optional[Action]:
         return moves[0] if len(moves) == 1 else None
 
+    def during(self, game: DraftGame, seat: str) -> list[Happening]:
+        return game.told.pop(seat, [])
+
+    def quiet(self, action: Action) -> bool:
+        return action.kind == "pass" or (action.kind == "attack" and not action.attackers)
+
+    def shows(self, before: DraftGame, after: DraftGame, seat: str, action: Action) -> bool:
+        return before.g.peeks[SEAT_INDEX[seat]] != after.g.peeks[SEAT_INDEX[seat]]
+
+    def foresee(self, game: DraftGame, action: Action, seat: str) -> tuple[Result, bool]:
+        """The move, and what it sets going if the other side lets it all happen: not sure where that side has a card
+        and mana, or something on the table, to answer with."""
+        g, asked = game.g, []
+
+        def hear(kind: str, _source: Optional[str], facts: dict[str, Any]) -> None:
+            if kind == "unasked" and D.armed(g, facts["seat"], facts["window"]):
+                asked.append(facts["window"])
+
+        g.witness = hear
+        try:
+            result = self.hand.apply(game, action)
+        finally:
+            g.witness = None
+        return result, not asked
+
     def heard(self, game: DraftGame, action: Action) -> str:
-        """A card kept, put back or found in the dark is not named to the other side."""
-        g = game.g
-        if action.kind != "choose":
-            return action.label
-        named = [t for t in action.targets if t in g.obj and not view.visible(g, t, 1 - g.ask.seat)]
-        return "Chooses a card" if named else action.label
+        return _said(game, action, 1 - game.g.ask.seat)
 
     def library(self, game: DraftGame, seat: str) -> list[str]:
         g = game.g

@@ -33,7 +33,10 @@ def test_each_side_reads_the_same_match_from_its_own_chair(game):
     for _ in range(50):
         if match.ended is not None:
             break
+        told = len(match.steps), len(match.seen[match.guest])
         assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
+        if len(match.steps) == told[0] or len(match.seen[match.guest]) == told[1]:
+            continue  # its mover's own affair: the other side is told nothing
         mine, theirs = match.steps[-1], match.seen[match.guest][-1]
         assert {mine.by, theirs.by} in ({"you", "foe"}, {None})
         assert mine.board["you"] != theirs.board["you"] or mine.board["foe"] != theirs.board["foe"]
@@ -90,6 +93,9 @@ def test_a_line_looked_at_is_the_line_played(game):
         seen = match.ahead(line, me)
         assert seen["played"] >= 1, seen
         for move_id in line[:seen["played"]]:
+            if match.mover != me:  # the other side is asked for an answer first
+                assert not seen["sure"]
+                break
             assert match.act(move_id, me) is None
         if seen["sure"]:
             assert match.board(seat=me) == seen["board"]

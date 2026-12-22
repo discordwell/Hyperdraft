@@ -55,8 +55,8 @@ class Words:
         return o.card.name if k == 1 else f"{NTH.get(k, f'{k}th')} {o.card.name}"
 
     def yours(self, oid: str) -> str:
-        """One of your own things: "Goblin", without "your"."""
-        return self.thing(oid).removeprefix("your ")
+        """A thing of whoever moves: "Goblin", without whose it is."""
+        return self.thing(oid).removeprefix("your ").removeprefix("their ")
 
     # ---------------------------------------------------------------- moves
     def move(self, move: tuple) -> str:
