@@ -72,6 +72,7 @@ import { BagLine, DeckItem, bagWords, deckCount, planNote } from "./bag.tsx";
 import { DeskBar } from "./desk-bar.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
 import { Book, Videos } from "./history.tsx";
+import { useCardsNext } from "./cards-next.ts";
 import { CardsCell, fullestOf } from "./offer.tsx";
 import type { Tray } from "./trays.tsx";
 import { DECK_TRAYS, Lift, TrayForSale, decksOf, trayCards, trayThing, traysOf } from "./trays.tsx";
@@ -1896,16 +1897,22 @@ export function overOf(m: Model): "scene" | "rested" | null {
 
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
-  const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
+  // Every page has the pictures of the cards that may come next drawn (cards-next.ts).
+  const at = (V: (p: Dressed) => ReactNode) => (p: Props) => {
+    useCardsNext(p.model);
+    return <V {...p} dress={dress} />;
+  };
   // A page drawn by the form of the box: the phone's own on a phone (phone/views.tsx, the YARD kit's stage 2), the desk's elsewhere.
-  const byForm = (Desk: (p: Dressed) => ReactNode, Phone: (p: Dressed) => ReactNode) => (p: Props) => (p.box.form === "phone" ? <Phone {...p} dress={dress} /> : <Desk {...p} dress={dress} />);
+  const byForm = (Desk: (p: Dressed) => ReactNode, Phone: (p: Dressed) => ReactNode) => at((p) => (p.box.form === "phone" ? <Phone {...p} /> : <Desk {...p} />));
   // One component for the scene's panel, made once, so a picture is not drawn again at every change of the page.
   const sceneView = at(SceneOver);
   const restedView = at(RestedOver);
+  // One for the title and the new-run page on it, so his picture goes on from the one to the other.
+  const cover = at(Cover);
   return {
     // The title as his video's cover, and the new-run page on it (cover.tsx).
-    title: Cover,
-    newRun: Cover,
+    title: cover,
+    newRun: cover,
     run: byForm(Run, PhoneRun),
     layer: layerOf,
     fight: at(Fight),
