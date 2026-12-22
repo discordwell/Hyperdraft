@@ -61,6 +61,7 @@ function actSays(act: number): readonly Hidden[] {
     return foes.length === 0 ? [] : [`${{ cracks: "Cracks", light: "A light", wall: "A wall", ore: "Ore" }[k]}: ${listed(foes)}.`];
   });
   return [
+    { title: last ? "Each fight's foes, their health, and what is won from a keeper" : "Each fight's foes and their health", lines: [], named: fightsOf(act) },
     last ? { title: "What the dark does here", lines: [dark, ...things] } : { title: `The dark here: ${lower(dark)}`, lines: things },
     {
       title: `Dig on after a fight won: ${t.digOnOre[act - 1]} ore a dig, at most ${said(t.digOnMost)} times.`,
@@ -70,7 +71,6 @@ function actSays(act: number): readonly Hidden[] {
         `Where one waits, a dig gives him ${t.digOnHealth[act - 1]} more health for every dig of the act so far, itself counted.`,
       ],
     },
-    { title: last ? "Each fight's foes, their health, and what is won from a keeper" : "Each fight's foes and their health", lines: [], named: fightsOf(act) },
     ...(last && named.length > 0 ? [{ title: "Whose own rule names Cracks, a light or a wall", lines: named }] : []),
   ];
 }

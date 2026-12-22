@@ -22,7 +22,7 @@ function standing(foes: readonly EnemyId[], fight: CaseDef): string {
   return [...new Set(foes)].map((id) => {
     const foe = FOES.find((e) => e.id === id)!, n = foes.filter((x) => x === id).length;
     const [regular, hard] = DIFFICULTIES.map((difficulty) => enemyMaxHp(game, { difficulty, day: 1 }, foe, fight));
-    return `${foe.name}${n === 1 ? "" : ` ×${n}`} (${regular === hard ? regular : `${regular}, on Hard ${hard}`}${n === 1 ? "" : " each"})`;
+    return `${foe.name}${n === 1 ? "" : ` ×${n}`} (${regular}${n === 1 ? "" : " each"}${regular === hard ? "" : `, on Hard ${hard}`})`;
   }).join(", ");
 }
 
