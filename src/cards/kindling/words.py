@@ -3,12 +3,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.engine.kindling_core import ANY, CHARM, KIN, PLACE, SIZES, Attack, Card, Do, Haunt, Per, Power
+from src.engine.kindling_core import ANY, CHARM, KIN, MIRROR, PLACE, SIZES, Attack, Card, Do, Haunt, Per, Power
 
 ALL = 99  # so much heals everything
 
 _EACH = {
-    "lights": "light it holds", "kinds": "different light it holds", "hurt": "damage on it",
+    "lights": "light it holds", "haunts": "haunt it carries", "kinds": "different light it holds", "hurt": "damage on it",
     "fed": "card you have fed this turn", "bench": "creature on your bench", "ghosts": "ghost of yours",
     "all ghosts": "ghost on either side", "hand": "card in your hand", "small": "other small creature of yours",
     "foe size": "size of the enemy in front (small 1, grown 2, vast 3)", "foe out": "enemy candle that is out",
@@ -16,7 +16,7 @@ _EACH = {
 }
 _WHO = {
     "self": "itself", "foe": "the enemy in front", "front": "your creature in front", "foe bench": "each enemy on the bench",
-    "bench": "each creature on your bench", "mine": "each of your creatures", "everyone else": "every other creature, yours too",
+    "bench": "each creature on your bench", "bench unlit": "each creature on your bench that holds no light", "mine": "each of your creatures", "everyone else": "every other creature, yours too",
 }
 _AIM = {
     "mine": "one of your creatures", "mine too": "another of your creatures", "mine lit": "one of your creatures",
@@ -74,9 +74,9 @@ def _to(d: Do, aim: tuple[str, ...]) -> str:
     return _WHO[d.who]
 
 
-def _do(d: Do, aim: tuple[str, ...], named: bool) -> str:
-    """One effect as a clause; ``named``: its target has been named in this sentence, so "it" will do."""
-    who = "it" if named and d.who == "target" else _to(d, aim)
+def _do(d: Do, aim: tuple[str, ...], named: str) -> str:
+    """One effect as a clause; ``named``: whom this sentence has just spoken of, so that "it" will do."""
+    who = "it" if named and d.who == named else _to(d, aim)
     op, n = d.op, d.n
     said = {
         "hurt": lambda: f"it takes {_n(n, 'damage')} itself" if d.who == "self" else f"{_n(n, 'damage')} to {who}",
@@ -85,19 +85,20 @@ def _do(d: Do, aim: tuple[str, ...], named: bool) -> str:
         "draw": lambda: f"draw {'a card' if n == 1 else _n(n, 'card')}",
         "feeds": lambda: f"you may feed {'one more card' if n == 1 else f'{n} more cards'} this turn",
         "relight": lambda: "one of your candles burns again",
-        "fast": lambda: "you may feed nothing this turn",
+        "refill": lambda: f"draw until you hold {n} cards",
+        "feast": lambda: "it eats every ghost on the table",
         "spend ghost": lambda: f"{_AIM[aim[0]]} goes out for good",
-        "reap": lambda: f"{who} gives up all its lights, and you draw a card for each",
+        "reap": lambda: f"draw a card for each light {who} holds",
         "gulp": lambda: f"{who} is fed the next {n} cards of your deck, whatever they are",
         "seek": lambda: f"look at the top {n} cards of your deck and take {'a creature' if d.light == KIN else 'one'}; the rest go under it",
         "tuck": lambda: f"put {who} under your deck",
         "regain": lambda: f"take {who} back into your hand",
-        "back": lambda: f"{_AIM[aim[0]]} comes back to life on your bench, as the small one it was",
+        "back": lambda: f"{_AIM[aim[0]]} comes back to life on your bench as what it was, holding its ghost's lights",
         "eat ghost": lambda: f"it eats {_AIM[aim[0]]}" if d.who == "self" else f"{_AIM[aim[1]]} eats {_AIM[aim[0]]}",
         "light": lambda: f"{'it' if d.who == 'self' else who} gains {'a' if n == 1 else n} {d.light} light{'' if n == 1 else 's'}",
         "unlight": lambda: f"{'it' if d.who == 'self' else who} loses its {'newest light' if n == 1 else f'{n} newest lights'}",
         "steal": lambda: f"it takes the newest light of {who}",
-        "give": lambda: (f"{_AIM[aim[0]]} gives {'its newest light' if n == 1 else 'all its lights'} to {who}" if d.who == "second"
+        "give": lambda: (f"{_AIM[aim[0]]} gives {'its newest light' if n == 1 else 'all its lights' if n > 8 else f'its {n} newest lights'} to {who}" if d.who == "second"
                          else f"it gives its newest light to {who}"),
         "dye": lambda: f"the newest light of {who} becomes another light you choose",
         "sleep": lambda: (f"{who} sleeps: this turn it cannot attack or step back" if d.who == "front" or aim and aim[0].startswith("mine")
@@ -117,10 +118,10 @@ def _do(d: Do, aim: tuple[str, ...], named: bool) -> str:
 
 
 def _sentence(does: tuple[Do, ...], aim: tuple[str, ...]) -> str:
-    said, named = [], False
+    said, named = [], ""
     for d in does:
         said.append(_do(d, aim, named))
-        named = named or d.who in ("target", "second")
+        named = d.who if d.who in ("target", "second", "front") else named
     text = ", and ".join(said) if len(said) < 3 else ", ".join(said[:-1]) + ", and " + said[-1]
     return text[:1].upper() + text[1:] + "."
 
@@ -136,7 +137,7 @@ def power(p: Power, of: str = KIN) -> str:
 
 def attack_hit(a: Attack) -> str:
     """The damage in words, for an attack whose number is counted."""
-    if a.hit == Per(1, "mirror"):
+    if a.hit == MIRROR:
         return "As hard as the enemy in front could hit"
     said = _n(a.hit, "damage")
     return f"{said}, {a.times} times" if a.times > 1 else said
@@ -146,7 +147,7 @@ def attack_more(a: Attack) -> str:
     """What an attack does besides its damage."""
     said = []
     for d in a.does:
-        said.append(f"{_n(d.n)} more {_IF[d.when]}" if d.op == "harder" else _do(d, (a.aim,), False))
+        said.append(f"{_n(d.n)} more {_IF[d.when]}" if d.op == "harder" else _do(d, (a.aim,), ""))
     if isinstance(a.hit, Per):
         said.insert(0, attack_hit(a))
     elif a.times > 1:
