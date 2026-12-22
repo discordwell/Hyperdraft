@@ -4,7 +4,7 @@
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Game, GameState, LegalAction, MapRules, Mechanic, RunState, Sim } from "@yard/core";
 import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Bot, Decision } from "../src/index.ts";
@@ -181,6 +181,16 @@ describe("a run read into a row", () => {
 });
 
 describe("many runs", () => {
+  // A lock folder of its own: these runs do not wait for the machine's slots, and their time is theirs alone.
+  const lock = process.env["YARD_LOCK_DIR"];
+  beforeAll(() => {
+    process.env["YARD_LOCK_DIR"] = testDir("yard-kit-lock-");
+  });
+  afterAll(() => {
+    if (lock === undefined) delete process.env["YARD_LOCK_DIR"];
+    else process.env["YARD_LOCK_DIR"] = lock;
+  });
+
   /** A kit whose worker plays nothing: what it does with a run is told by the run's seed. */
   const kit = testDir("yard-kit-fake-");
   writeFileSync(
