@@ -9,6 +9,7 @@ import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
+import { nightsAt } from "../bunk.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { FIXTURES, KEEPSAKES, PIECE, fixtureGame, gameOf, holdKeepsakes, offerKeepsakes, withFixture } from "../fixtures.ts";
@@ -82,6 +83,12 @@ function walk(seed: number): Pages {
       if (at === "bench") got.bench ??= s;
       const payload = ev.chose === null ? ev.choices.find((c) => c.walk)!.payload : "event:on";
       s = press(s, engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "mech" && l.action.action.payload === payload)!.key);
+      continue;
+    }
+    // The bunk holds the run till its night is spent (2026-12-22): asleep.
+    const nights = nightsAt(engine.observe(s));
+    if (nights !== null) {
+      s = press(s, nights.sleep);
       continue;
     }
     got.board ??= s;

@@ -3,7 +3,7 @@
 // 44 to 64 px its words stood at 4 px), its name and words a hold away (its sheet, phone/sheet.tsx), a tap lifting it as
 // on the desk; and a course longer than its window scrolls along it under a finger.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -38,12 +38,12 @@ function ownClicks(tip: TipProps): TipProps {
 }
 
 /** A card laid on the course on a phone: its glyph in its metal's frame, the whole of its cells. */
-export function PhoneLaid(props: { readonly r: Rect; readonly uid: number; readonly card: CardFaceView & { readonly card: string }; readonly o: Observation; readonly at: number; readonly tip: ReturnType<typeof useTip>; readonly listed: readonly Listed[] }) {
+export function PhoneLaid(props: { readonly r: Rect; readonly uid: number; readonly card: CardFaceView & { readonly card: string }; readonly o: Observation; readonly at: number; readonly tip: ReturnType<typeof useTip>; readonly listed: readonly Listed[]; readonly style: CSSProperties }) {
   const { r } = props;
   const glyph = windowGlyph(cardData(playedGame(props.o), props.card.card));
   const g = Math.round(Math.min(r.h, r.w) * 0.62);
   return (
-    <ActionButton actionKey={KEY.lift(props.uid)} tip={ownClicks(props.tip)} style={{ ...at(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, zIndex: 2 }}>
+    <ActionButton actionKey={KEY.lift(props.uid)} tip={ownClicks(props.tip)} style={{ ...at(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, zIndex: 2, ...props.style }}>
       <Peekable card={props.card} uid={props.uid} o={props.o} w={r.w} h={r.h} frame={false}>
         <span data-laid-tile={props.uid} {...listsAttrs(props.listed)} data-card-uid={props.uid} data-card-zone={`block:${props.at}`} style={{ display: "grid", placeItems: "center", width: r.w, height: r.h, boxSizing: "border-box", borderRadius: 6, background: "var(--card)", color: "var(--on-card)", border: "3px solid var(--card-frame)", ...cardFrame(props.card.tier) }}>
           <Glyph name={glyph} size={g} />

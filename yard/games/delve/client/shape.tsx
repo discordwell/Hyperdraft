@@ -62,12 +62,14 @@ export type FixtureId = (typeof FIXTURE_IDS)[number];
 
 /**
  * What a player does. In a fight waiting on its row: lay a hand card on a block, lift a laid card back to the hand, or
- * Work the row as laid (the pack's `endTurn` with the row's payload, course/row.ts `payloadOf`). Anywhere else: the
- * pack's own action, by the pack's own key.
+ * Work the row as laid (the pack's `endTurn` with the row's payload, course/row.ts `payloadOf`). A `move` puts a card, laid
+ * or from the hand, where laid cards make room for it (rearrange.ts), in one step that one UNDO takes back. Anywhere
+ * else: the pack's own action, by the pack's own key.
  */
 export type DelveAction =
   | { readonly t: "lay"; readonly card: number; readonly at: number }
   | { readonly t: "lift"; readonly card: number }
+  | { readonly t: "move"; readonly card: number; readonly at: number }
   | { readonly t: "work" }
   | { readonly t: "inner"; readonly action: Action };
 
@@ -75,12 +77,14 @@ export type DelveAction =
 export const KEY = {
   lay: (card: number, at: number) => `lay:${card}@${at}` as ActionKey,
   lift: (card: number) => `lift:${card}` as ActionKey,
+  move: (card: number, at: number) => `move:${card}@${at}` as ActionKey,
   work: "work" as ActionKey,
 } as const;
 
 /**
  * The row changed, and the row after it: a card laid on a block (`from` "hand", `to` `block:<at>`) or lifted back
- * (`from` `block:<at>`, `to` "hand"); or, with `card` null, the row cleared by its Work. It is the only event of the
+ * (`from` `block:<at>`, `to` "hand"), or moved (`from` where it was, `to` its new block, `back` the cards that went back to
+ * the hand for it, where each lay); or, with `card` null, the row cleared by its Work. It is the only event of the
  * client's own, logged in a block named `row`: a lay's and a lift's whole log, and the last block of a Work's log, after
  * the pack's events. Every other event is the pack's.
  *
@@ -88,7 +92,7 @@ export const KEY = {
  * still in the presented hand (`view.inner.encounter.hand`); a laid card that stands is drawn built on its block once
  * the Work has fired it (`view.fired`), until the step settles on the new course.
  */
-export type RowEvent = { readonly e: "row"; readonly row: readonly Laid[]; readonly card: number | null; readonly from: string | null; readonly to: string | null };
+export type RowEvent = { readonly e: "row"; readonly row: readonly Laid[]; readonly card: number | null; readonly from: string | null; readonly to: string | null; readonly back?: readonly Laid[] };
 export type DelveEvent = GameEvent | RowEvent;
 export const ROW_BLOCK = "row";
 
@@ -181,8 +185,12 @@ export const GUARD_LINE = "Guard takes a hit before your walls and your health d
 export const ORDINAL: readonly string[] = ["", "one", "two", "three", "four", "five"];
 export const actWord = (n: number): string => ORDINAL[n] ?? String(n);
 
-/** Where a hand card may be laid, block by block: the lay's key, or the course's own words for why not ("Cairn stands on block 2"). */
-export type Spot = { readonly key: ActionKey } | { readonly why: string };
+/**
+ * Where a card may be put, block by block: the lay's key, or the course's own words for why not ("Cairn stands on block
+ * 2"). `back`: the key is a move that makes the laid cards give way (rearrange.ts), and these go back to the hand for it
+ * (none: they step over).
+ */
+export type Spot = { readonly key: ActionKey; readonly back?: readonly number[] } | { readonly why: string };
 
 /** One hit part of a foe's move: what each hit lands for, and how many times. */
 export type HitPart = { readonly n: number; readonly times: number };
@@ -206,9 +214,10 @@ export type Outcome = {
    * else null: each hit part as its intent draws it, a number and how many times it lands (T7 r4 fixer, 2026-12-09,
    * looker-rules 1: two bites of 6 were added into one 12, which read as the light making the eels hit harder). `seen`:
    * the move a light in the Work brings to view, for a foe whose move is hidden now, else null (T7 r6 fixer, 2026-12-09,
-   * looker-first-timer F8: it showed only when the next turn began).
+   * looker-first-timer F8: it showed only when the next turn began). `bite` (2026-12-22): the health its Cracks take as
+   * its turn starts, before it moves; 0 for a foe just in, which sits that turn out.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly seen?: IntentView | null }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly seen?: IntentView | null; readonly bite?: number }[];
   /**
    * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
    * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the
@@ -222,6 +231,10 @@ export type Outcome = {
    * fire, at the tier the row raises it to, and the page shows that before Work.
    */
   readonly walls: readonly { readonly at: number; readonly health: number }[];
+  /** 2026-12-22: the tiers this Work gives every edge for the fight, by the card that gives them (Keld's Mark); a card that gives none is absent. */
+  readonly edgesUp?: Readonly<Record<number, number>>;
+  /** 2026-12-22: the tiers each card gains at each fire once the Work is done, by uid (the course view's `honed`). */
+  readonly honed?: Readonly<Record<number, number>>;
   /**
    * The uid of what stands on the course's last block once the Work is done, or null: the face a thing covers is read off
    * the forecast's own Work, so the page keeps no rule of its own on which thing leaves its block (LN106; the owner,
@@ -301,6 +314,11 @@ export type CourseTurn = {
   /** Each hand card the course can lay (junk included, with its reason), by uid: one Spot a block, index = block. Laid cards are absent. */
   readonly spots: Readonly<Record<number, readonly Spot[]>>;
   /**
+   * Each laid card, by uid: where a hand may take it, one entry a block its first may stand on, null where it lies now.
+   * Both this and `spots` are empty on a what-if's turn (engine.tsx `whatIf`), which nothing is laid on.
+   */
+  readonly moves: Readonly<Record<number, readonly (Spot | null)[]>>;
+  /**
    * Each hand card's width in blocks, laid or not, by uid (course/data.ts `cardWidth`). The pack's hand view has no cost
    * (`cost` is null: the game has no energy), so a card's face draws its width from here.
    */
@@ -342,6 +360,11 @@ export type CourseTurn = {
    * as the Work as laid reads it. A card in the hand is absent: its face says what it counts, not a number.
    */
   readonly scales: Readonly<Record<number, Scale>>;
+  /**
+   * 2026-12-22 (LN450, LN456: what counts as an edge is on the screen): how many edges a card counts as in the Work as laid,
+   * by uid, for each card a Draw the Edge before it makes one or more of.
+   */
+  readonly drawn?: Readonly<Record<number, number>>;
   /** What the Work as laid does with the cards left in the hand. */
   readonly left: LeftInHand;
   /** The same with one more card laid on the first block that takes it, for each hand card that acts on the hand, by uid: what shows while it is held. */
@@ -387,8 +410,15 @@ export type Local = {
    * Absent: none.
    */
   readonly gained?: Gained | null;
-  /** The health a rest just taken mended, while the page it left stands (0: none). */
+  /** The health a night asleep just mended, while the page it led to stands (0: none). */
   readonly rested: number;
+  /** What a night at the bunk was just spent on in place of sleep, while the page it led to stands (2026-12-22). Absent: nothing. */
+  readonly spent?: Spent | null;
+  /**
+   * The bunk's list open over its page (2026-12-22): the cards Keld could raise, or the cards that burn, opened by a press
+   * on its choice (`CONTROL.sit`, `CONTROL.burn`), closed by its Back, Escape or any step, with the night still to spend.
+   */
+  readonly night?: NightWork | null;
   /**
    * G2: the card whose next tier is shown on its peek (peek.tsx), by the uid the page draws it under: opened by a
    * right-click or a long press on the card (L118, the owner: "when I right-click on a card, I should be able to see the
@@ -430,6 +460,10 @@ export type Gained = { readonly gold: number; readonly ore: readonly { readonly 
  * looker-first-timer F10: it jumped from fifth place to first). Absent `at`: first.
  */
 export type Raised = { readonly uid: number; readonly tier: number; readonly offers: number; readonly at?: number };
+/** The nights at the bunk that take a card: up with Keld, or by the fire (content/map.ts `bunk`; mechanics/course/bunk.ts). */
+export type NightWork = "sit" | "burn";
+/** A night spent on a card: raised (its uid, and the tier it stands at now), or burned (the card as the deck held it). */
+export type Spent = { readonly on: "sit"; readonly uid: number; readonly tier: number } | { readonly on: "burn"; readonly card: CardView };
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
@@ -438,7 +472,9 @@ export type Msg =
   | { readonly t: "peek"; readonly card: number | null }
   | { readonly t: "credits" }
   // ADDENDUM-12 (LN539): the trader's deck opened for her removal, or shut with nothing taken.
-  | { readonly t: "removing"; readonly open: boolean };
+  | { readonly t: "removing"; readonly open: boolean }
+  // The bunk's list opened for one of its nights, or shut with the night still to spend.
+  | { readonly t: "night"; readonly open: NightWork | null };
 
 /**
  * G2: a first-time hint (screens.json, First-time hints: "Hints inside the first night's fight and the first dig. Each
@@ -495,6 +531,9 @@ export type Model = {
   readonly healed?: number;
   readonly gained?: Gained | null;
   readonly rested: number;
+  /** As `Local`'s; absent: none, and shut. */
+  readonly spent?: Spent | null;
+  readonly night?: NightWork | null;
   /** G2: as `Local`'s; absent: none. */
   readonly peek?: number | null;
   readonly hintsDone?: readonly HintId[];
@@ -565,6 +604,10 @@ export const CONTROL = {
   // way back, which shuts it with nothing taken out.
   remove: "remove",
   removeBack: "back",
+  // The bunk's two nights that take a card (2026-12-22), each opening its list over the page, and the list's way back.
+  sit: "sit",
+  burn: "burn",
+  nightBack: "night-back",
 } as const;
 
 /** G2: the game's drawers by name (Views.drawers; index.tsx `words.drawers` names each). The shell adds its settings. */
@@ -708,7 +751,12 @@ export const FRAME = {
   traderRemoved: "trader-removed",
   // ADDENDUM-12 (2026-12-19; LN539): the trader's deck opened over her page for her removal.
   traderRemoving: "trader-removing",
+  /** The bunk's page while its night is still to spend (2026-12-22): asleep, up with Keld, or with a card on the fire. */
   rest: "rest",
+  /** Its two lists open over it, and the page after a night asleep. */
+  restSit: "rest-sit",
+  restBurn: "rest-burn",
+  restSlept: "rest-slept",
   seam: "seam",
   // G2 (the architect, 2026-12-12): a frame that opens each screen of the screen list (bible/screens.json) that no frame
   // opened before (parity.ts `PARITY` names the frames of every line marked ours or changed; test/screens.test.tsx holds
@@ -766,9 +814,8 @@ export const panelKey = (id: IntroPanel): string => `panel/${id}`;
 export const RUN_ART = "bg/run";
 
 /**
- * G2: the art key the rest's page is drawn over (screens.json, Rest site and Sleeping and the night: the house's bunk,
- * never a place in the ground): the house by day, the final `bg.home.day`, which the art table serves under this key and
- * stands in for in the packet's palette when it is missing (art.tsx).
+ * G2: the art key a won run's ending is drawn over: the house by day, the final `bg.home.day`, which the art table serves
+ * under this key and stands in for in the packet's palette when it is missing (art.tsx).
  */
 export const HOUSE_ART = "bg/house";
 
@@ -839,8 +886,11 @@ export type Look = {
 // index.tsx     the client: `defineGame<Shape>({...})`, with `words`
 // vitest.config.ts  the client's tests, test/<unit>.test.tsx (run from yard/: vitest run --config games/delve/client/vitest.config.ts)
 
-/** The course's turn of a state: null off a fight's player turn (turn.tsx). Reads the state; writes nothing. */
-export type TurnOf = (game: Game, inner: GameState, row: readonly Laid[]) => CourseTurn | null;
+/**
+ * The course's turn of a state: null off a fight's player turn (turn.tsx). Reads the state; writes nothing. "forecast"
+ * leaves out where each card may be put, for a row a hand only holds a card over.
+ */
+export type TurnOf = (game: Game, inner: GameState, row: readonly Laid[], reads?: "all" | "forecast") => CourseTurn | null;
 
 
 /** What the stage stands now (Views.stage): Wren, each foe that has come in, each told arrival waiting past the light. */

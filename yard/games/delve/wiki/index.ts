@@ -200,7 +200,7 @@ const STOPS: readonly OwnStop[] = [
     said: ["Hard fights"],
   },
   { id: "event", name: "Event", line: "Something you come across: each choice there costs you something, or is a gamble, and you may always walk on.", said: ["Events"] },
-  { id: "rest", name: "Rest", line: `It heals ${Math.floor((ECO.maxHp * ECO.restHeal) / 10000)} health, no more than you are missing.`, said: ["Rests"] },
+  { id: "rest", name: "Rest", line: `One night at home, spent one way: sleep and heal ${Math.floor((ECO.maxHp * ECO.restHeal) / 10000)} health, no more than you are missing; or sit up with Keld, who raises any one card a tier for no ore, as high as her forge goes in that act; or burn a card, out of your deck for good.`, said: ["Rests"] },
   { id: "trader", name: "Trader", line: "The Trader sells cards and keepsakes for gold, and takes a card out of your deck for gold.", said: ["the Trader"] },
 ];
 

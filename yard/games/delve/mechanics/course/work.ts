@@ -26,18 +26,19 @@
 //     every Work, as one beside the course reads the row;
 //   - Drive Home's hits are separate (B2): each lands on the foes its op names as they stand, so a hit that fells the
 //     front foe moves the rest on, and each draws its own snap;
-//   - a hit with `overflow` (S38) carries what it dealt past its foe's health on to the foe behind, as one more hit.
+//   - a hit with `overflow` (S38) carries what it dealt past its foe's health and Guard on to the foe behind, as one more
+//     hit, that many times as hard (2026-12-22: read off what core dealt, Rise and Undermined in it).
 
-import type { About, Built, CourseCardData, CourseOp, CourseState, FeedKind, FoeRef, InHand, LaidCard, Size, StatusWord, Tier, WallData, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
+import type { About, Built, CourseCardData, CourseOp, CourseState, Dealt, FeedKind, FoeRef, InHand, LaidCard, Size, StatusWord, Tier, WallData, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
 import { FROM_HAND, STATUS_WORDS } from "../types.ts";
 import { foldSteps, goesBeside, temperTiers } from "./standing.ts";
 import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
 import { countOf, isLit, isWall, onCourse, rise } from "./ops/counts.ts";
 import { dig, digsHere, faceOps, shakeLoose } from "./ops/dig.ts";
-import { countedEdge, keptTiers } from "./ops/edges.ts";
-import type { FireCtx, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
+import { countedEdges, edgeAt, edgesOn, honeAfter, keptTiers } from "./ops/edges.ts";
+import type { FireCtx, HitGives, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
 import { QUIET_POOL_PORT } from "./ops/family.ts";
-import { firePool, isPoolOp, rideFall, rideHit, ridesFall } from "./ops/index.ts";
+import { firePool, isPoolOp, liftHit, liftsHits, rideFall, rideHit, ridesFall } from "./ops/index.ts";
 import { idleAt, magnitudeAt, sizeAt, stepsAt } from "./tiers.ts";
 
 /** Whether a built thing holds block `x`. A thing beside the course (`at` -1, `width` 0) holds none. */
@@ -155,7 +156,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** The cards laid this Work: a snap answers their hits, not what stood before it (rule course.snaps, T5 r3). */
   const laidNow = new Set(row.map((l) => l.uid));
   /** The Work's scratch as the pool's families read and write it (ops/family.ts `WorkScratch`). */
-  const w: WorkScratch = { gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), lampAt: new Array<number | null>(len).fill(null), widen: 0, sand: 0, again: [], builtNow, laidNow };
+  const w: WorkScratch = { gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), lampAt: new Array<number | null>(len).fill(null), onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, again: [], builtNow, laidNow };
   /** What each fire does after this Work, in the order they fired (ops/family.ts `FireCtx.later`). */
   const later: { readonly at: number; readonly card: number; readonly tier: Tier; readonly times: number; readonly act: () => void }[] = [];
   /** The most a Temper that fired this Work lifts the edges by: a Temper that lifts no higher changes nothing. */
@@ -197,19 +198,36 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
    * whatever the row (T5 r3, the spikes' acts in order).
    */
   const strike = (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, opts: StrikeOpts = {}): void => {
-    const stoned = opts.stoned === true;
     for (const f of foes) {
-      if (!port.foes().includes(f)) continue;
-      const n = amount(f);
-      if (n <= 0) continue;
-      // A3 r1 (ops/family.ts `onHit`, `onFall`): what a falling foe held, read only while a rider of a fall stands.
-      const held = c.built.some((t) => r.data(t.card).ops.some(ridesFall)) ? heldBy(f) : null;
-      port.hit(card, f, n);
-      ride(card, f, n, opts, held);
-      // A foe turned to stone by the hit's own card does not snap.
-      const back = stoned || !laidNow.has(card) ? 0 : port.snaps(f);
-      if (back > 0 && !port.over() && port.foes().includes(f) && !wallStands()) port.snap(f, back);
+      strikeOne(card, f, amount, opts);
       if (port.over()) return;
+    }
+  };
+  /** One hit of `strike`'s, and what it dealt; null for one not made. */
+  const strikeOne = (card: number, f: FoeRef, amount: (foe: FoeRef) => number, opts: StrikeOpts): Dealt | null => {
+    if (!port.foes().includes(f)) return null;
+    const own = amount(f);
+    if (own <= 0) return null;
+    const n = own + lifted(card, f, opts);
+    // A3 r1 (ops/family.ts `onHit`, `onFall`): what a falling foe held, read only while a rider of a fall stands.
+    const held = c.built.some((t) => r.data(t.card).ops.some(ridesFall)) ? heldBy(f) : null;
+    const dealt = port.hit(card, f, n);
+    give(f, opts.block ?? -1, dealt);
+    ride(card, f, n, opts, held);
+    // A foe turned to stone by the hit's own card does not snap.
+    const back = opts.stoned === true || !laidNow.has(card) ? 0 : port.snaps(f);
+    if (back > 0 && !port.over() && port.foes().includes(f) && !wallStands()) port.snap(f, back);
+    return dealt;
+  };
+  /** What a hit of the card in block `b` gives its foe by the card before it (`statusByNext`): the first alone spends "dealt". */
+  const give = (f: FoeRef, b: number, dealt: Dealt | null): void => {
+    const gives = w.onHits[b];
+    if (gives === undefined || gives.length === 0) return;
+    w.onHits[b] = gives.filter((g) => g.stacks !== "dealt");
+    if (!port.foes().includes(f)) return;
+    for (const g of gives) {
+      const n = g.stacks === "dealt" ? (dealt?.lost ?? 0) : g.stacks;
+      if (n > 0) port.status(f, g.status, n, g.by);
     }
   };
   /** A sized hit at the card's tier, a tier higher per `litTier` against a lit foe. */
@@ -226,6 +244,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     r,
     w,
     slots,
+    edges: edgesOn(slots),
     foes: (who) => foesOf(who),
     strike: (card, foes, amount, opts) => strike(card, foes, amount, opts),
     sized,
@@ -238,6 +257,16 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
 
   /** Each status a foe holds, before a hit that may fell it (a rider of a fall reads them: Fault Line). */
   const heldBy = (f: FoeRef): Partial<Record<StatusWord, number>> => Object.fromEntries(STATUS_WORDS.map((st) => [st, port.stacks(f, st)]));
+
+  /** What the pool's riders standing add to a hit before it lands (ops/family.ts `liftsHit`). */
+  const lifted = (card: number, f: FoeRef, opts: StrikeOpts): number => {
+    let more = 0;
+    for (const thing of c.built) {
+      const data = r.data(thing.card);
+      for (const op of data.ops) if (liftsHits(op)) more += liftHit(op, { ...x, thing, data }, { card, block: opts.block ?? -1, edge: opts.edge === true, foe: f });
+    }
+    return more;
+  };
 
   /** The pool's riders standing act on a hit a card landed, and on a fall it made (ops/family.ts `onHit`, `onFall`). */
   const ride = (card: number, f: FoeRef, n: number, opts: StrikeOpts, held: Partial<Record<StatusWord, number>> | null): void => {
@@ -256,21 +285,22 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /**
    * S38 (A3 r1): a hit with `overflow`. Each foe it names is hit as the fire hits it; when that hit fells the foe, what
    * it dealt past what the foe needed (the port's `toFell`, read before the hit) goes on to the first foe still standing
-   * behind it, as one more hit that carries on the same way.
+   * behind it, `times` as hard, as one more hit that carries on the same way (2026-12-22: twice, so a Crowbar breaks a
+   * weak front foe into the big one behind it).
    */
-  const overflowHit = (fx: FireCtx, foes: readonly FoeRef[], amount: (foe: FoeRef) => number): void => {
+  const overflowHit = (fx: FireCtx, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, times: number): void => {
     const toFell = port.toFell;
     for (const first of foes) {
       let f: FoeRef | undefined = first;
-      let n = amount(first);
-      while (f !== undefined && n > 0 && !port.over()) {
+      let size = amount;
+      while (f !== undefined && !port.over()) {
         const line = port.foes();
         if (!line.includes(f)) break;
         const need = toFell?.(f) ?? Infinity;
-        const dealt = n;
-        fx.hit([f], () => dealt);
-        if (port.foes().includes(f) || dealt <= need) break;
-        n = dealt - need;
+        const dealt = strikeOne(fx.s.uid, f, size, { block: fx.b, edge: edgeAt(x, fx.s, fx.b) });
+        if (dealt === null || port.foes().includes(f) || dealt.amount <= need) break;
+        const past = (dealt.amount - need) * times;
+        size = () => past;
         f = line.slice(line.indexOf(f) + 1).find((y) => port.foes().includes(y));
       }
       if (port.over()) return;
@@ -293,19 +323,12 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   };
 
   /**
-   * Whether a laid card is an edge Temper counts (ops/edges.ts `countedEdge`; A4 r2, LN456: as `temperBar` decides, read
-   * at its instance tier, so a tier gained in the Work changes nothing).
-   */
-  const counts = (l: LaidCard): boolean => countedEdge(x, l);
-
-  /**
    * Temper's lift as it fires (promise 29): in the Work it is set, from the edges it counts laid to its right, by the
    * tuning's `temperSet`; beside the course, from every edge it counts laid in the row.
    */
   const temperLift = (self: Built, end: number): number => {
     const set = builtNow.includes(self);
-    const k = row.filter((l) => (self.at < 0 || l.at > end) && counts(l)).length;
-    return temperTiers(t, k, set);
+    return temperTiers(t, countedEdges(x, end), set);
   };
 
   /**
@@ -415,7 +438,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     const right = slots.slice(end + 1).filter((x): x is Slot => x !== null && x !== undefined);
     // Its count is the cards to its right, none of them one it changes, so a Temper before a Swing Through and a Drive
     // Home is not said to have nothing to its right (T5 r6 F3).
-    if ((rightWord && right.length === 0) || (isTemper(s.data) && !right.some((x) => x.data.kind === "edge"))) port.emit("alone", right.length, { card: s.uid, block: b });
+    if ((rightWord && right.length === 0) || (isTemper(s.data) && !x.edges.some((edges, at) => at > end && edges > 0))) port.emit("alone", right.length, { card: s.uid, block: b });
   };
 
   /** How many times each card of the hand has fired this Work, by its uid. */
@@ -425,7 +448,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     const s: Slot = { uid: h.uid, card: h.card, tier: h.tier, width: h.width, data: r.data(h.card), laid: false, built: null };
     const times = (thrown.get(h.uid) ?? 0) + 1;
     thrown.set(h.uid, times);
-    const tier = s.tier + up + keptTiers(x, s) + startTiers(x, s, FROM_HAND);
+    const tier = s.tier + up + keptTiers(x, s, FROM_HAND) + startTiers(x, s, FROM_HAND);
     port.fired(FROM_HAND, s.uid, tier, times);
     fire(s, FROM_HAND, tier, times);
     if (s.data.usedUp === true) port.usedUp(s.uid);
@@ -444,7 +467,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       tier,
       self: built,
       fresh,
-      hit: (foes, amount, stoned) => strike(s.uid, foes, amount, { stoned: stoned === true, block: b, edge: s.data.kind === "edge" }),
+      hit: (foes, amount, stoned) => strike(s.uid, foes, amount, { stoned: stoned === true, block: b, edge: edgeAt(x, s, b) }),
       reach: (where, from) => (b === FROM_HAND ? [] : x.reach(where, from)),
       later: (act) => void later.push({ at: b, card: s.uid, tier, times, act }),
       fireFromHand,
@@ -498,10 +521,14 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
         continue;
       }
       switch (op.op) {
-        case "hit":
-          if (op.overflow === true) overflowHit(fx, fx.foes(op.who), sized(tier, op.size));
+        case "hit": {
+          const before = port.foes();
+          if (op.overflow !== undefined) overflowHit(fx, fx.foes(op.who), sized(tier, op.size), op.overflow);
           else fx.hit(fx.foes(op.who), sized(tier, op.size));
+          // The Hatchet (2026-12-22): once more for a foe it felled, so the chain runs until a hit fells none.
+          if (op.refires === true && b >= 0 && before.some((f) => !port.foes().includes(f))) extra[b]! += 1;
           break;
+        }
         case "hitStanding": {
           // Drive Home (promise 25; round 5): the Cairns standing as it fires, read now, so a Cairn built to its left
           // this Work counts and one laid to its right does not yet. Nothing laid before it adds to the count. A3 r1 B2
@@ -573,8 +600,11 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   // Room grows and strikes, a Lampstone's fire does nothing. The next card of one there is the card on block 1.
   for (const thing of c.built.filter((x) => x.at < 0)) {
     if (port.over()) return unfired(0);
-    port.fired(-1, thing.uid, thing.tier + up, 1);
-    fire({ uid: thing.uid, card: thing.card, tier: thing.tier, width: 0, data: r.data(thing.card), laid: false, built: thing }, -1, thing.tier + up, 1);
+    const s: Slot = { uid: thing.uid, card: thing.card, tier: thing.tier, width: 0, data: r.data(thing.card), laid: false, built: thing };
+    const tier = thing.tier + up + keptTiers(x, s, -1);
+    port.fired(-1, thing.uid, tier, 1);
+    fire(s, -1, tier, 1);
+    honeAfter(x, s, -1);
   }
 
   for (let b = 0; b < len; b++) {
@@ -582,11 +612,15 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     if (s === null || s === undefined) continue;
     for (let k = 1; k <= 1 + extra[b]!; k++) {
       if (port.over()) return unfired(k === 1 ? b : b + 1);
-      const tier = s.tier + gain[b]! + (s.data.kind === "edge" ? edgeTiers(b) : 0) + keptTiers(x, s);
+      const tier = s.tier + gain[b]! + (x.edges[b]! > 0 ? edgeTiers(b) : 0) + keptTiers(x, s, b);
       port.fired(b, s.uid, tier, k);
+      w.firedAt[b] = tier;
       fire(s, b, tier, k);
+      honeAfter(x, s, b);
     }
     if (s.laid && s.data.usedUp === true) port.usedUp(s.uid);
+    // 2026-12-22 (Keld's Heirloom): dug on the face or not, it comes back to the hand next turn.
+    if (s.laid && s.data.comesBack === true) later.push({ at: b, card: s.uid, tier: w.firedAt[b]!, times: 1, act: () => port.returnNext(s.uid) });
   }
   if (port.over()) return;
   // "After this Work" (2026-12-22): the whole row has fired, the card on the face last. A card fired from here may add its own.
@@ -650,7 +684,7 @@ export function tierAt(c: CourseState, card: LaidCard, r: WorkRules, before: rea
     night: () => false,
     snaps: () => 0,
     snap: none,
-    hit: none,
+    hit: () => null,
     guard: none,
     stone: () => false,
     built: none,

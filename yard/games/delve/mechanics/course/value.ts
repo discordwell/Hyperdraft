@@ -28,6 +28,7 @@ import { isPoolOp, poolWorth } from "./ops/index.ts";
 import { revealed } from "./ops/lights.ts";
 import { handStays } from "./ops/row.ts";
 import { statusAtLeaf } from "./ops/status.ts";
+import { STATUS_ID } from "../../content/statuses.ts";
 import { courseTuning } from "./tuning.ts";
 import { magnitudeAt, sizeAt, stepsAt } from "./tiers.ts";
 
@@ -235,6 +236,8 @@ export type Board = {
   readonly m: number;
   readonly step: number;
   readonly ore: number;
+  /** The Cracks on the front foe now (2026-12-22: Quarryman's Bar's hits read them). Absent: none. */
+  readonly cracks?: number;
 };
 
 type FoldOp = Extract<CourseOp, { readonly op: "foldMend" }>;
@@ -456,7 +459,16 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   const step = magnitudeAt(t, placeTier(c.place) + 1) - m;
   const share = Math.min(1, handSize(c, t) / Math.max(1, Object.keys(es.run.deck).length - c.built.length));
   const kept = Object.entries(c.kept ?? {}).reduce((a, [uid, k]) => (hitsAFoe(es, uid, data) ? a + k : a), 0);
-  v += kept * step * FOE_HP * horizon * share;
+  const honed = Object.entries(c.honed ?? {}).reduce((a, [uid, k]) => (hitsAFoe(es, uid, data) ? a + k : a), 0);
+  const up = c.edgeUp ?? 0;
+  if (kept > 0 || honed > 0 || up > 0) {
+    const cycling = Math.max(1, Object.keys(es.run.deck).length - c.built.length);
+    // 2026-12-22: a honed card's fires each a tier over the one before, so half the square of the fires left; and what the
+    // Mark gave every edge, on the edges a turn's hand holds.
+    const fires = horizon * share;
+    const edges = Math.min(c.len, (handSize(c, t) * Object.values(es.run.deck).filter((x) => data(x.card).kind === "edge").length) / cycling);
+    v += step * FOE_HP * (kept * fires + (honed * fires * fires) / 2 + up * horizon * edges);
+  }
   // What this turn leaves for the next (`STAY_TERM`, `SAND_TERM`).
   for (const uid of handStays(c)) v += FOE_HP * (STAY_TERM * m + (hitsAFoe(es, String(uid), data) ? (c.kept?.[String(uid)] ?? 0) * step * (1 - share) : 0));
   for (const n of Object.values(c.sand ?? {})) v += SAND_TERM * FOE_HP * (magnitudeAt(t, placeTier(c.place) + n) - m);
@@ -502,6 +514,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
     m,
     step: magnitudeAt(t, placeTier(c.place) + 1) - m,
     ore: oreShare * ore,
+    cracks: (es.enc.enemies[0]!.statuses as Readonly<Record<string, number>>)[STATUS_ID.cracks] ?? 0,
   };
   // The one Fold that counts: the largest standing on the course, not flat (2.4; work.ts `foldNow`).
   const folds = c.built.filter((x) => onCourse(x) && foldOf(data(x.card)) !== undefined);
@@ -515,10 +528,15 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   for (const thing of c.built) {
     const d = data(thing.card);
     const grows = d.spike?.grows ?? 0;
+    // 2026-12-22: at the tier it will fire at, with what it keeps and what a Hone adds at each Work (Freeze and Thaw, honed).
+    // A wall's mend is left at its own: priced as it climbs, the search honed walls and never struck (`poolTerms`, kept).
+    const kept = d.wall === undefined ? (c.kept?.[String(thing.uid)] ?? 0) : 0;
+    const honed = d.wall === undefined ? (c.honed?.[String(thing.uid)] ?? 0) : 0;
     // Each later Work k: a spike's number is n + k x grows by then. The light is priced once below (`lightWorth`).
     for (let k = 1; k <= whole + 1; k++) {
       const share = k <= whole ? 1 : part;
-      if (share > 0) stands += share * workYield(r, thing, thing.n + k * grows);
+      const then = kept + honed * (k - 1);
+      if (share > 0) stands += share * workYield(r, then === 0 ? thing : { ...thing, tier: thing.tier + then }, thing.n + k * grows);
     }
   }
   if (!c.litAlways && c.built.some((x) => isLight(data(x.card)))) stands += lightWorth(es, c, t, horizon);

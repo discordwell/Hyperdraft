@@ -78,7 +78,10 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
       snap: (foe, amount) => void f.calls.push({ k: "snap", foe, amount }),
       hit: (card, foe, amount) => {
         f.calls.push({ k: "hit", card, foe, amount });
-        f.foes.find((x) => x.uid === foe)!.hp -= amount;
+        const at = f.foes.find((x) => x.uid === foe)!;
+        const lost = Math.min(amount, Math.max(0, at.hp));
+        at.hp -= amount;
+        return { amount, lost };
       },
       guard: (amount) => {
         f.calls.push({ k: "guard", amount });

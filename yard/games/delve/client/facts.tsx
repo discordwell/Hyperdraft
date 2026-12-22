@@ -30,13 +30,16 @@ import { KEEPSAKES, PIECE, holdKeepsakes, offerKeepsakes } from "./fixtures.ts";
 import { runCounts } from "./stats.tsx";
 import { COURSE_SPAN, figuresOf, wavesCameIn } from "./table.tsx";
 import { GO_ON } from "../mechanics/course/events.ts";
+import { atBunk, nightsAt } from "./bunk.tsx";
 import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
 import { COUNTS, DRAWER, PANEL_COUNTS, FRAME, HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
 
 /** A frame's tag that takes a legal action as the frame is placed (`press:<key>`). */
 export const PRESS_TAG = "press";
-/** A frame's tag that says a rest just mended `n` health (`rested:<n>`): the rest's page, as the step to it opens it. */
+/** A frame's tag that says a night asleep just mended `n` health (`rested:<n>`): the rest's page, as the step to it opens it. */
 export const RESTED_TAG = "rested";
+/** A frame's tag that opens one of the bunk's lists (`night:sit`, `night:burn`), as a press on its choice does. */
+export const NIGHT_TAG = "night";
 /** G2: a frame's tag that opens a card's peek (`peek:<uid>`, the uid the page draws the card under), as a right-click does. */
 export const PEEK_TAG = "peek";
 /** G2: a frame's tag that goes on from a won run's summary to its credits, as a press on CONTROL.credits does. */
@@ -86,6 +89,8 @@ export const facts: FactsTable<Shape> = {
       if (n !== null) t[VALUE.count(k)] = n;
     }
     const e = o.inner.screen;
+    // At the bunk, Wren's health after a night asleep, as its choice draws it (bunk.tsx `HealthAfter`).
+    if (e.view === "board" && atBunk(o)) t[VALUE.afterHp(HERO)] = run.hp + e.restHeals;
     if (e.view === "encounter") {
       Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.unseenCount, [VALUE.discard]: e.discard.length });
       for (const x of e.enemies) Object.assign(t, { [valueField.hp(foeFigure(x.uid))]: x.hp, [valueField.maxHp(foeFigure(x.uid))]: x.maxHp, [valueField.block(foeFigure(x.uid))]: x.block });
@@ -124,8 +129,9 @@ export const facts: FactsTable<Shape> = {
   // piles.
   where: (o) => {
     const e = o.inner.screen;
-    // At the trader, each card of the deck, which her removal's claim says leaves it (views.tsx `Trader`; A1 r2).
-    if (e.view === "fence") return Object.fromEntries(o.inner.run.deck.map((c) => [`card:${c.uid}`, "deck"]));
+    // At the trader, and between fights, each card of the deck, which her removal's claim says leaves it (views.tsx
+    // `Trader`; A1 r2), and a card burned at the bunk's (bunk.tsx `NightPick`).
+    if (e.view === "fence" || e.view === "board") return Object.fromEntries(o.inner.run.deck.map((c) => [`card:${c.uid}`, "deck"]));
     if (e.view !== "encounter") return {};
     const at: Record<string, string> = {};
     for (const c of e.hand) at[`card:${c.uid}`] = "hand";
@@ -369,7 +375,7 @@ function fight(n: number): CaseDef {
 
 const kinds = (...k: readonly KindKey[]): CardId[] => k.map(kindId);
 
-/** What a stop of the map does (content/map.ts `MAP.kinds`): a fight (plain or harder), a rest, an event, the trade. */
+/** What a stop of the map does (content/map.ts `MAP.kinds`): a fight (plain or harder), a night at the bunk (`rest`), an event, the trade. */
 type StopDoes = "fight" | "harder" | "rest" | "event" | "fence" | "boss";
 
 /** The map's stops open now (`travel`), each with what it does. */
@@ -381,21 +387,25 @@ function stopsOn(s: S): readonly { readonly key: ActionKey; readonly does: StopD
     const stop = l.action.action.stop;
     const kind = o.inner.run.map?.stops.find((x) => x.id === stop)?.kind ?? "";
     const d = kinds[kind]?.does;
-    const does: StopDoes = d === undefined ? "boss" : d.does === "fight" ? (d.tier === "elite" ? "harder" : "fight") : d.does === "rest" ? "rest" : d.does === "event" ? "event" : d.does === "fence" ? "fence" : "fight";
+    const does: StopDoes = d === undefined ? "boss" : d.does === "fight" ? (d.tier === "elite" ? "harder" : "fight") : d.does === "either" ? "rest" : d.does === "event" ? "event" : d.does === "fence" ? "fence" : "fight";
     return [{ key: l.key, does }];
   });
 }
 
-/** A stop of the map that is no fight, passed through as a player who wants on would: an event walked on, the trader left. */
+/** A stop of the map that is no fight, passed through as a player who wants on would: an event walked on, the trader left, the bunk slept in. */
 function passStop(s: S): S {
   const ev = engine.observe(s).event;
   if (ev !== undefined) return press(s, eventKey(s, ev.chose === null ? ev.choices.find((c) => c.walk)!.payload : GO_ON));
   if (s.inner.screen.screen === "fence") return press(s, innerKey(s, "leaveFence"));
-  return s;
+  const night = nightsAt(engine.observe(s));
+  return night === null ? s : press(s, night.sleep);
 }
 
-/** Whether the run stands on the board at a stop that is no fight's: an event waiting on its choice or its Go on. */
-const atStop = (s: S): boolean => s.inner.screen.screen !== "board" || engine.observe(s).event !== undefined;
+/** Whether the run stands on the board at a stop that is no fight's: an event waiting on its choice or its Go on, or the bunk on its night. */
+function atStop(s: S): boolean {
+  const o = engine.observe(s);
+  return s.inner.screen.screen !== "board" || o.event !== undefined || atBunk(o);
+}
 
 /** The legal key of an event's act by its payload (mechanics/course/events.ts), or a miss. */
 function eventKey(s: S, payload: string): ActionKey {
@@ -407,7 +417,7 @@ function eventKey(s: S, payload: string): ActionKey {
 /** The forge's raises taken while the ore lasts, cheapest first as the module lists them: a reward with nothing left to raise. */
 function raiseAll(s: S): S {
   for (let i = 0; i < 40; i++) {
-    const raise = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "mech");
+    const raise = raisesOn(s)[0];
     if (raise === undefined) return s;
     s = press(s, raise.key);
   }
@@ -421,7 +431,8 @@ function pageTag(s: S): string {
       return "page:fight";
     case "board":
       // An event the run stands at is a service's page (views.tsx `route`; A4 r3).
-      return engine.observe(s).event !== undefined ? "page:service" : "page:run";
+      if (engine.observe(s).event !== undefined) return "page:service";
+      return atBunk(engine.observe(s)) ? "page:rest" : "page:run";
     case "reward":
       return "page:reward";
     case "over":
@@ -617,17 +628,24 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         got.add(FRAME.runElite);
         push(FRAME.runElite, withHealth(s, own), [composeTag("run")]);
       }
-      // Each stop that is no fight, once: the page it opens (a rest mends and goes on: its frame is the page it came to).
+      // Each stop that is no fight, once: the page it opens.
       for (const x of stops) {
         const id = x.does === "event" ? FRAME.bench : x.does === "fence" ? FRAME.trader : x.does === "rest" ? FRAME.rest : null;
         if (id === null || got.has(id)) continue;
-        // A rest is taken with health to mend, so the page it comes to has a heal to say.
+        // The bunk is come to with health to mend, so its sleep has a heal to say.
         const from = id === FRAME.rest ? withHealth(s, { hp: Math.max(1, own.maxHp - 30), maxHp: own.maxHp }) : withHealth(s, own);
         const at = press(from, x.key);
+        push(id, at);
+        // The bunk's two lists open over its page, and the page after a night asleep (a save keeps none of the three).
         if (id === FRAME.rest) {
-          if (at.inner.screen.screen !== "board") continue;
-          push(id, at, [`${RESTED_TAG}:${at.inner.run.hp - from.inner.run.hp}`], { page: "page:rest" });
-        } else push(id, at);
+          push(FRAME.restSit, at, [`${NIGHT_TAG}:sit`]);
+          push(FRAME.restBurn, at, [`${NIGHT_TAG}:burn`]);
+          moment("the page after a night asleep", () => {
+            const slept = press(at, nightsAt(engine.observe(at))!.sleep);
+            if (slept.inner.screen.screen !== "board") throw new Missed("the night led straight on into a fight");
+            push(FRAME.restSlept, slept, [`${RESTED_TAG}:${slept.inner.run.hp - at.inner.run.hp}`], { page: "page:rest" });
+          });
+        }
         // G2 r1 p1 (looker-first-timer F2): the trader once a card is taken out, pressed on the page as the frame is
         // placed, so the page shows the card taken out (Local.removed), which a save does not carry. The frame holds the
         // gold for her removal and her cheapest card, so her page after it still offers a card (her page stays after
@@ -994,6 +1012,8 @@ export const frames: FrameSource<Shape> = {
     if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim.slice(4)) } });
     const rested = tags.find((t) => t.startsWith(`${RESTED_TAG}:`));
     if (rested !== undefined) send({ kind: "local", msg: { t: "rested", heal: Number(rested.slice(RESTED_TAG.length + 1)) } });
+    const night = tags.find((t) => t.startsWith(`${NIGHT_TAG}:`))?.slice(NIGHT_TAG.length + 1);
+    if (night === "sit" || night === "burn") send({ kind: "local", msg: { t: "night", open: night } });
     // Each `press:<key>` takes a legal action on the page, in the tags' order, as a press on its control does.
     for (const t of tags) if (t.startsWith(`${PRESS_TAG}:`)) send({ kind: "act", key: t.slice(PRESS_TAG.length + 1) as ActionKey });
     // G2: `credits` goes on from a won run's summary to its credits; `peek:<uid>` opens that card's peek, after every

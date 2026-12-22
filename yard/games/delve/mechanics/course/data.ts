@@ -36,8 +36,8 @@ const one = <T extends string>(xs: readonly T[], v: Json | undefined): v is T =>
  * family's (ops/index.ts `poolFields`; A3 r1).
  */
 const OP_FIELDS: Readonly<Record<TodayOp["op"], Readonly<Record<string, (v: Json | undefined) => boolean>>>> = {
-  // A3 r1 S38: Crowbar's `overflow`.
-  hit: { who: (v) => one(WHO, v), size: is.size, overflow: (v) => v === undefined || v === true },
+  // A3 r1 S38: Crowbar's `overflow`; 2026-12-22: Hatchet's `refires`.
+  hit: { who: (v) => one(WHO, v), size: is.size, overflow: is.opt(is.count), refires: is.opt((v) => v === true) },
   hitStanding: { who: (v) => one(WHO, v), size: is.size, count: (v) => one(FEED_KINDS, v), base: (v) => isInt(v) && v >= 0 },
   // A3 r1 S15b: any count, and `per` a number or a Size.
   hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || is.size(v) },
@@ -134,7 +134,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
 }
 
 /** The pool's card fields (A3 r1, types.ts `CourseCardData`), which `parseCardData` allows beside the course's own. */
-const POOL_CARD_FIELDS = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep"] as const;
+const POOL_CARD_FIELDS = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack"] as const;
 
 /** The pool's card fields parsed (A3 r1; each read by the family its type names). */
 function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: string[]): void {
@@ -155,6 +155,9 @@ function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: stri
   if (v["deep"] !== undefined && (v["deep"] !== true || v["digs"] === undefined)) out.push(`${where}.deep is true on a card that digs, or absent`);
   const step = v["forgeStep"];
   if (step !== undefined && !(isInt(step) && step >= 2)) out.push(`${where}.forgeStep is a whole number from 2, or absent`);
+  const edgesAs = v["edgesAs"];
+  if (edgesAs !== undefined && (kind !== "edge" || !(isInt(edgesAs) && edgesAs >= 2))) out.push(`${where}.edgesAs is a whole number from 2 on an edge, or absent`);
+  if (v["comesBack"] !== undefined && (v["comesBack"] !== true || kind === "stands" || kind === "spike" || v["usedUp"] === true)) out.push(`${where}.comesBack is true on a card that leaves its block and is not used up, or absent`);
 }
 
 /** S16's wall fields parsed (A3 r1, types.ts `WallData`). */

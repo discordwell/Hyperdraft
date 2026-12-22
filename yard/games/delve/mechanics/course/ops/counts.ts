@@ -8,7 +8,7 @@
 //     referee's finding 9 asked whether it does: it does, so a second copy is never a dead block, R3, L125);
 //   - S14: a move with `footing` counts as one of its kind standing for the Work it is laid in, for the cards to its
 //     right (Set the Foot), before the doubling;
-//   - `edges` is the edges laid this Work that Temper counts (edges.ts `countedEdge`, as `temperBar` decides; A4 r2,
+//   - `edges` is the edges laid this Work that Temper counts (edges.ts `countedEdges`, as `temperBar` decides; A4 r2,
 //     LN456: no card marks an edge), the one rule Temper's and Edge on Edge's counts share;
 //   - `oreDug` and `oreBeyond` are the dig family's books (dig.ts `oreDugOf`, `oreBeyondOf`: LN167 R5's ore beyond the
 //     seam's own, and Mother Lode's second count in both), `marks` the noise's marks, `foes` the foes standing,
@@ -30,7 +30,7 @@ import type { Say } from "../words.ts";
 import { is } from "./family.ts";
 import type { Family, WorkCtx } from "./family.ts";
 import { oreBeyondOf, oreDugOf } from "./dig.ts";
-import { countedEdge } from "./edges.ts";
+import { countedEdges } from "./edges.ts";
 import { atPoint, heldInWork } from "../keepsakes.ts";
 
 /** The rise of a count (round 5): k(k+1)/2, so 0, 1, 3, 6, 10 for k = 0..4; nothing for a count under one. */
@@ -161,7 +161,7 @@ export function allOps(d: CourseCardData): CourseOp[] {
 function givesCracks(d: CourseCardData): boolean {
   if (d.wall?.bites?.status === "cracks") return true;
   return allOps(d).some(
-    (op) => (op.op === "status" || op.op === "statusPer" || op.op === "statusOnHits" || op.op === "copyStatus" || op.op === "carryStatus" || op.op === "double") && op.status === "cracks",
+    (op) => (op.op === "status" || op.op === "statusPer" || op.op === "statusOnHits" || op.op === "statusByNext" || op.op === "copyStatus" || op.op === "carryStatus" || op.op === "double") && op.status === "cracks",
   );
 }
 
@@ -176,8 +176,8 @@ export function varietyOf(d: CourseCardData): Variety[] {
   return out;
 }
 
-/** How many different kinds of L28 the cards hold. */
-const kindsAmong = (ds: readonly CourseCardData[]): number => new Set(ds.flatMap(varietyOf)).size;
+/** How many different kinds of L28 the cards hold; `edge`, one of them is an edge this Work, whatever its kind (Draw the Edge). */
+const kindsAmong = (ds: readonly CourseCardData[], edge = false): number => new Set([...ds.flatMap(varietyOf), ...(edge ? (["edge"] as const) : [])]).size;
 
 // ---- the count, in a Work and outside one ------------------------------------------------------------------------------
 
@@ -198,7 +198,7 @@ export function countOf(x: WorkCtx, count: Count, self?: Reader): number {
     case "light":
       return (standingWeight(x.c, x.r.data, count) + footings(x, count, self)) * doubling(x.c, x.r.data, count);
     case "edges":
-      return x.row.filter((l) => countedEdge(x, l)).length;
+      return countedEdges(x);
     case "oreDug":
       return oreDugOf(x.c);
     case "oreBeyond":
@@ -214,7 +214,7 @@ export function countOf(x: WorkCtx, count: Count, self?: Reader): number {
     case "hand":
       return leftInHand(x).length;
     case "kinds":
-      return kindsAmong([...x.row.map((l) => l.data), ...x.c.built.filter(stands).map((b) => x.r.data(b.card))]);
+      return kindsAmong([...x.row.map((l) => l.data), ...x.c.built.filter(stands).map((b) => x.r.data(b.card))], x.edges.some((n) => n > 0));
     case "own":
       return self?.built?.n ?? 0;
   }
@@ -282,9 +282,9 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
       // (2026-12-18, LN444): the one count of light is said by one name, "lights lit", on every card and on the screen.
       return ["light lit", "lights lit"];
     case "edges": {
-      if (say === undefined || say.t.temperBar === "every") return ["edge laid this Work", "edges laid this Work"];
+      if (say === undefined || say.t.temperBar === "every") return ["edge you lay this Work", "edges you lay this Work"];
       const bar = barWords(say.t, say.starter);
-      return [`${say.edges} laid this Work that is ${bar}`, `${say.edges} laid this Work that are ${bar}`];
+      return [`${say.edges} you lay this Work that is ${bar}`, `${say.edges} you lay this Work that are ${bar}`];
     }
     case "oreDug":
       return ["ore dug this fight", "ore dug this fight"];

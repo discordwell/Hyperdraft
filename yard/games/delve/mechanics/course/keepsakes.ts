@@ -22,7 +22,7 @@ import type { CardId, CardUid, EncSim, Game, RelicId, RunState, StatusKey } from
 import { applyStatus, createCard, emitMech, gainPlace, loseHp, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { KeepsakeKey } from "../../content/pool/skeleton.ts";
 import type { Built, CourseCardData, CourseState, LaidCard, NoiseState, Size, WallData, WorkPort, WorkRules } from "../types.ts";
-import { countedEdge } from "./ops/edges.ts";
+import { countedEdges, edgeAt } from "./ops/edges.ts";
 import type { WorkCtx } from "./ops/family.ts";
 import { temperTiers } from "./standing.ts";
 import { COURSE, NOISE } from "../types.ts";
@@ -238,16 +238,16 @@ export function heldInWork(r: object): readonly string[] {
   return Array.isArray(held) ? (held as readonly string[]) : [];
 }
 
-/** The tiers the keepsakes held give card `s` this Work, in block `block` (point `workStart`; below 0, on no block). */
+/** The tiers the keepsakes held give card `s` this Work, in block `block` (point `workStart`; below 0, on no block, where a card is the edge its own words make it). */
 export const startTiers = (x: WorkCtx, s: { readonly card: string; readonly data: CourseCardData }, block: number): number =>
-  atPoint("workStart", { held: heldInWork(x.r), c: x.c, card: s.card, data: s.data, block, port: x.port, n: 0 });
+  atPoint("workStart", { held: heldInWork(x.r), c: x.c, card: s.card, data: s.data, edge: edgeAt(x, s, block), block, port: x.port, n: 0 });
 
 /**
  * The points `workStart`, `fires` and `temper` for every block of a Work, as it starts: each block's tiers and extra
  * fires from the keepsakes held, into the Work's own scratch (`gain`, `extra`), which the Work adds to each fire as it
  * adds a Chisel's tier or a Swing Through's fire. An edge laid to the right of a Temper that lifts it this Work passes
  * `temper` (Bellows Chain), the Temper's lift read as the Work reads it (standing.ts `temperTiers`, edges.ts
- * `countedEdge`). work.ts calls it once, after it lays the row out (CALLERS).
+ * `countedEdges`). work.ts calls it once, after it lays the row out (CALLERS).
  */
 export function atWorkStart(x: WorkCtx): void {
   const held = heldInWork(x.r);
@@ -255,17 +255,17 @@ export function atWorkStart(x: WorkCtx): void {
   x.slots.forEach((s, block) => {
     if (s === null || s === undefined) return;
     x.w.gain[block]! += startTiers(x, s, block);
-    x.w.extra[block]! += atPoint("fires", { held, c: x.c, card: s.card, data: s.data, block, port: x.port, n: 1 }) - 1;
+    x.w.extra[block]! += atPoint("fires", { held, c: x.c, card: s.card, data: s.data, edge: edgeAt(x, s, block), block, port: x.port, n: 1 }) - 1;
   });
   if (!held.includes(keepsakeId("bellows"))) return;
-  const edges = x.row.filter((l) => countedEdge(x, l));
   const isTemper = (d: CourseCardData): boolean => d.ops.some((op) => op.op === "edgeTier");
   const tempers = [
     ...x.c.built.filter((b) => b.at < 0 && isTemper(x.r.data(b.card))).map(() => ({ end: -1, beside: true, set: false })),
     ...x.slots.flatMap((s, b) => (s === null || s === undefined || !isTemper(s.data) ? [] : [{ end: b + s.width - 1, beside: false, set: s.laid }])),
   ];
-  for (const l of edges) {
-    const lifted = tempers.some((tp) => (tp.beside || l.at > tp.end) && temperTiers(x.r.t, edges.filter((e) => tp.beside || e.at > tp.end).length, tp.set) > 0);
+  for (const l of x.row) {
+    if (x.edges[l.at] === 0) continue;
+    const lifted = tempers.some((tp) => (tp.beside || l.at > tp.end) && temperTiers(x.r.t, countedEdges(x, tp.end), tp.set) > 0);
     if (lifted) x.w.extra[l.at]! += atPoint("temper", { held, c: x.c, n: 1, card: l.card, data: l.data, block: l.at, port: x.port }) - 1;
   }
 }
@@ -299,6 +299,8 @@ export type KeepsakeCtx = {
   readonly card?: string;
   /** That card's course data. */
   readonly data?: CourseCardData;
+  /** Whether that card is an edge this Work (ops/edges.ts `edgesOn`), where the point is read in one. */
+  readonly edge?: boolean;
   /** The block the point is about, from 0; -1 beside the course. */
   readonly block?: number;
   /** The cards laid this Work (`workEnd`). */
@@ -327,7 +329,7 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
       if (has("echostone")) n += KEEP.echostone.tiers * marksOf(x);
       if (has("box")) n += KEEP.box.tiers * frontStatuses(x);
       if (has("bargain")) n += KEEP.bargain.tiers;
-      if (has("heavyhammer") && x.data?.kind === "edge") n += KEEP.heavyhammer.tiers;
+      if (has("heavyhammer") && x.edge === true) n += KEEP.heavyhammer.tiers;
       if (has("stamp") && isPick(x.card)) n += KEEP.stamp.tiers;
       return n;
     }
