@@ -651,8 +651,10 @@ export class Scene {
           const { k } = this.nudge;
           const to = f.fresh ? { x: 520, y: m.maren.y + 150 } : { x: 268, y: m.zone.b - 34 };
           g.s += 0.1 * k;
-          g.x = lerp(g.x, to.x, 0.88 * k);
-          g.y = lerp(g.y, to.y, 0.88 * k);
+          // On a phone it only leans that way: a finger gives no sign that it comes, and must find it where it was seen.
+          const far = m.phone ? 0.34 : 0.88;
+          g.x = lerp(g.x, to.x, far * k);
+          g.y = lerp(g.y, to.y, far * k);
           g.rot = (f.fresh ? 0 : -0.24) * k;
           if (this.nudge.met !== null) Object.assign(g, this.nudge.met);
           if (k > 0.25) g.z = 5;
