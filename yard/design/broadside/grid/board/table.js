@@ -105,8 +105,10 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const tag = (pos, h, html, cls, rim = false) => { const e = el('div', `tag ${cls}`, html, tags); e.pos = pos; e.h = h; e.rim = rim; place(e); return e }
   /** A label with `rim` never leaves the picture: when its place does, it stands at the rim (data-rim: which one) and --to says which way. */
   const rimmed = (e, [x, y]) => {
-    const half = phone ? 13 : 22, [top, low] = free(x), l = phone ? 14 : 24, r = innerWidth - l, u = Math.max(l, Math.min(r, x)), out = u !== x || y < top + half || y > low - half, [t, b] = out ? free(u, phone ? 60 : 90) : [top, low], down = y < innerHeight / 2 ? 1 : -1; let v = Math.max(t + half, Math.min(b - half, y))
-    e.wide ??= e.offsetWidth; if (out) for (const q of tags.children) { if (q === e) break; if (q.stands && Math.abs(q.stands[1] - v) < half * 1.7 && Math.abs(q.stands[0] - u) < (q.wide + e.wide) / 2 + 8) v = q.stands[1] + down * half * 1.8 } // one under the other
+    const half = phone ? 13 : 22, over = /\bover\b/.test(e.className) ? half * 1.8 : 0, [top, low] = free(x), l = phone ? 14 : 24, r = innerWidth - l, out = x < l || x > r || y - over < top + half || y > low - half, down = y < innerHeight / 2 ? 1 : -1
+    e.wide ??= e.offsetWidth; let u = Math.max(l, Math.min(r, x)), [t, b] = out ? free(u, phone ? 60 : 90) : [top, low]
+    if (out && b - t < half * 5) { const q = cover.filter((c) => u > c.left - 8 && u < c.right + 8 && c.height > half * 6); if (q.length) u = u < innerWidth / 2 ? Math.max(...q.map((c) => c.right)) + e.wide / 2 + 12 : Math.min(...q.map((c) => c.left)) - e.wide / 2 - 12; [t, b] = free(u) } // a whole column of buttons lies there: beside it
+    let v = Math.max(t + half, Math.min(b - half, y)); if (out) for (const q of tags.children) { if (q === e) break; if (q.stands && Math.abs(q.stands[1] - v) < half * 1.7 && Math.abs(q.stands[0] - u) < (q.wide + e.wide) / 2 + 8) v = q.stands[1] + down * half * 1.8 } // one under the other
     e.stands = out ? [u, v] : null
     const way = /west/.test(e.className) ? -1 : /east/.test(e.className) ? 1 : 0, a = x + way * 30, z = a + way * e.wide; e.classList.toggle('tight', !out && !!way && cover.some((q) => q.left < Math.max(a, z) && q.right > Math.min(a, z) && q.top < y + 12 && q.bottom > y - 12)) // a button lies where its words would stand
     e.classList.toggle('low', !out && y > low - (phone ? 44 : 64)) // no room under it for its words
@@ -189,7 +191,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (!busy) for (const q of [...V.foes, ...(V.small ?? [])]) tag(sc.flat(q.at), -14, q.hull, `hp${q.mine ? ' mine' : ''}${focus && focus !== q.id ? ' dim' : ''}`)
     options.marks?.(api, f) // a toy's own marks, over the table's
     if (drag || lifted) spots().forEach((t) => lit(t, peek?.key === t.key))
-    low.done(); high.done()
+    low.done(); high.done(); grounded(); for (const e of tags.children) if (e.rim) place(e) // a toy's marks may have written on a button and made it higher
   }
   function sheet(shot, k, side) {
     for (const l of shot.lines) for (const c of l.cells) sc.low.poly(sc.poly(c, 0.96), GOLD, k, 0.35)
@@ -237,7 +239,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   // ------------------------------------------------ the words around it
   const name = (k) => k.undo ?? (k.card ? cards[V.hand.find((c) => c.uid === k.card)?.id]?.name : null) ?? k.text
   function gauge() { const h = Math.max(0, hull), b = top.querySelector('.tb-hull'); if (!b) return; b.style.setProperty('--k', h / V.me.hullMax); b.querySelector('b').textContent = h }
-  const ORDER = ['A', 'D', 'W', 'F', 'Q', 'E', ''], HOT = { wheel: { '-1': 'A', 1: 'D' }, side: { port: 'Q', starboard: 'E' } }
+  const ORDER = ['A', 'D', 'W', 'S', 'F', 'Q', 'E', ''], HOT = { wheel: { '-1': 'A', 1: 'D' }, side: { port: 'Q', starboard: 'E' } }
   const chosen = () => { const o = legal.some((k) => k.to?.wheel) ? null : S.wheel; return o ? -o : 0 }
   const keyOf = (k) => k.hot ?? (k.to?.wheel ? HOT.wheel[k.to.wheel] : k.to?.side && k.kind === 'fire' ? HOT.side[k.to.side] : /ahead/i.test(k.text) ? 'W' : '')
   /** The places of the hand. A card that is laid leaves its own empty, so that nobody's next press takes another card: they close up when the pointer has been in the hand again and left it with nothing, and
