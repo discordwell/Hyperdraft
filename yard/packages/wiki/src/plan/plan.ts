@@ -55,7 +55,13 @@ export type Pool = {
 };
 
 /** A thing in a pool. `weight`: how many times likelier it comes than another of its rarity (absent, 1). `acts`: the acts it is in the pool (absent, every act). */
-export type Held = { readonly id: string; readonly weight?: number; readonly acts?: readonly number[] };
+export type Held = {
+  readonly id: string;
+  readonly weight?: number;
+  readonly acts?: readonly number[];
+  /** Its weight once he has taken anything of a set (`RunPlan.sets`): a game that deals by what the deck can pay for. */
+  readonly leans?: { readonly once: string; readonly weight: number };
+};
 
 /** One thing drawn. Its rarity is rolled by `odds`, then one of that rarity by weight; with no `odds`, any of the pool. */
 export type Draw = {
@@ -171,6 +177,8 @@ export type RunPlan = {
   readonly kinds: readonly Kind[];
   readonly things: readonly Thing[];
   readonly pools: Readonly<Record<string, Pool>>;
+  /** Groups of things by name, one of which taken changes what comes after it (`Held.leans`). */
+  readonly sets?: Readonly<Record<string, readonly string[]>>;
   readonly luck?: Readonly<Record<string, Luck>>;
   /** Every kind of stop, in the page's order. */
   readonly stops: readonly Stop[];
@@ -207,8 +215,12 @@ export function planFaults(plan: RunPlan): string[] {
     for (const h of p.holds) {
       if (!things.has(h.id)) out.push(`the pool ${id} holds ${h.id}, which is no thing of the plan`);
       if (h.weight !== undefined && !(h.weight >= 0)) out.push(`${h.id} weighs ${h.weight} in the pool ${id}`);
+      if (h.leans === undefined) continue;
+      if (plan.sets?.[h.leans.once] === undefined) out.push(`${h.id} leans on ${h.leans.once} in the pool ${id}, which is no set of the plan`);
+      if (!(h.leans.weight >= 0)) out.push(`${h.id} comes to weigh ${h.leans.weight} in the pool ${id}`);
     }
   }
+  for (const [id, of] of Object.entries(plan.sets ?? {})) for (const t of of) if (!things.has(t)) out.push(`the set ${id} holds ${t}, which is no thing of the plan`);
   const offer = (at: string, o: Offer): void => {
     if (o.draws.length === 0) out.push(`an offer of ${at} draws nothing`);
     if (o.chance !== undefined && !share(o.chance)) out.push(`an offer of ${at} has the chance ${o.chance}: a chance is from 0 to 1`);
