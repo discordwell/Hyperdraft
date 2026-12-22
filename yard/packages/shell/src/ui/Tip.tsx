@@ -28,7 +28,7 @@ import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } f
 import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PopoutTerms, Words } from "./Words.tsx";
 import { looked, tipLook } from "../app/looks.ts";
-import { swallowReleaseClick } from "./click.ts";
+import { isGuarded, swallowReleaseClick } from "./click.ts";
 import { eventNow, whenHeld } from "./hold.ts";
 import { BoxContext } from "../app/box.ts";
 import { StoreContext } from "../app/context.tsx";
@@ -489,13 +489,14 @@ export class Tips {
   /**
    * A finger lifted: before the hold, on an anchor that only explains, a tap opens its words (touch rule 1); at or past
    * the hold's time from the press, its words open, whether or not its timer has run (a page busy through the hold).
+   * The second of two quick taps, once the first put another page under the finger, opens none (ui/click.ts).
    */
   touchUp(e: TouchAt): void {
     const p = this.pressing;
     if (p === null || p.pointerId !== e.pointerId) return;
     this.dropPress();
     const held = (e.timeStamp ?? eventNow()) - p.at >= TIP_PRESS_MS;
-    if ((p.press.acts || !this.tapsOpen) && !held) return;
+    if ((p.press.acts || !this.tapsOpen || isGuarded(p)) && !held) return;
     if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP || !p.press.from.isConnected) return;
     this.take(p.press, e.pointerId);
     this.show(p.press.id, p.press.words(), p.press.el, true, p.press.from);
