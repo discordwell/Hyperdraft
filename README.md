@@ -38,7 +38,7 @@ Every test runs under pytest. `scripts/ci_quick.sh <game>` runs one game's tests
 ```bash
 scripts/ci_quick.sh pokemon
 pytest -m yugioh
-pytest tests/test_fae_but_mid.py
+pytest tests/test_layer_nightmares.py
 ```
 
 There is also a wet-test harness that exercises all four game modes through the live API:
@@ -47,7 +47,7 @@ There is also a wet-test harness that exercises all four game modes through the 
 python scripts/wet/wet_test.py
 ```
 
-MTG random-deck stress runs live under `scripts/stress/`: `stress_standard_random.py` and `stress_netdecks_random.py`.
+Random matches between Magic's eight decks run with `scripts/stress/stress_netdecks_random.py`.
 
 ## Architecture
 
@@ -68,7 +68,7 @@ For deeper design docs see `docs/hyperdraft-architecture.md`, `docs/mtg-rules-en
 | Directory | Purpose |
 |-----------|---------|
 | `src/engine/` | Core rules engine (events, interceptors, combat, mana, stack, mode turn managers) |
-| `src/cards/` | Card definitions per game/set (MTG real sets, `custom/`, `hearthstone/`, `pokemon/`, `yugioh/`) |
+| `src/cards/` | Card definitions per game/set (`mtg/`, `hearthstone/`, `pokemon/`, `yugioh/`) |
 | `src/ai/` | AI strategies and per-mode adapters (aggro, control, midrange, Ultra LLM, Pokemon/Yu-Gi-Oh! adapters) |
 | `src/server/` | FastAPI + Socket.IO game server |
 | `src/decks/` | Pre-built decks, including tournament netdecks |
@@ -98,40 +98,15 @@ All four modes share a unified drag-and-drop UX in the frontend (hand -> play, a
 
 ## Card Sets
 
-### Real MTG sets (from Scryfall API)
+### Magic
 
-Located in `src/cards/`. Accurate card data, no interceptors (used for drafting and deck context).
+The eight decks of `src/decks/served.py` and the 110 cards they play, in `src/cards/mtg/`: one file a colour, with `lands.py`, `gold.py` for cards of several colours and `shared.py` for what they have in common. A new card is a definition in its colour's file; `src.cards.ALL_CARDS` finds it by its name.
 
-| Set | Code | Cards |
-|-----|------|-------|
-| Wilds of Eldraine | WOE | 281 |
-| Lost Caverns of Ixalan | LCI | 292 |
-| Murders at Karlov Manor | MKM | 279 |
-| Outlaws of Thunder Junction | OTJ | 276 |
-| Bloomburrow | BLB | 280 |
-| Duskmourn | DSK | 277 |
-| Foundations | FDN | 517 |
-| Edge of Eternities | EOE | 266 |
-| Lorwyn Eclipsed | ECL | 273 |
-| Spider-Man | SPM | 193 |
-| Avatar: TLA | TLA | 286 |
-| Final Fantasy | FIN | 313 |
-
-Regenerate a set from Scryfall with:
+Until 2026-12-22 this folder also held the printed sets (Wilds of Eldraine to Final Fantasy) and the fan-made ones (`src/cards/custom/`), some 8,000 cards nobody could play. They are kept whole, with their tests and tools, under the tag `card-library-2026-12-22`:
 
 ```bash
-python scripts/fetch_scryfall_set.py <set_code> <module_name> "<Set Name>"
+git show card-library-2026-12-22:src/cards/bloomburrow.py
 ```
-
-### Custom sets (with interceptors)
-
-Located in `src/cards/custom/`. ~4,400 fan-made cards wired up with working interceptors — used heavily by the test suite.
-
-| Set | Cards | Notes |
-|-----|-------|-------|
-| Lorwyn Custom | 408 | Has interceptors, used by tests |
-| Temporal Horizons | 276 | Has interceptors |
-| + 16 crossover sets | ~3,700 | Star Wars, anime, games, etc. |
 
 ### Other game modes
 

@@ -280,12 +280,13 @@ def test_a_turn_as_the_wiki_tells_it():
     assert len(s.hand) == C.HAND_LIMIT and len(s.library) == left
 
     w = world()
-    carnophage, _ = stand(w, ME, "Carnophage", "lane0"), stand(w, ME, "Village Watchtower", "sq1")
-    foe, health = stand(w, FOE, "Zombie", "lane1"), w.seats[ME].hp
+    stand(w, ME, "Chest", "sq0"), stand(w, ME, "Village Watchtower", "sq1")
+    foe = stand(w, FOE, "Zombie", "lane1")
+    held = len(w.seats[ME].hand)
     C.apply(w, END)
-    assert foe.hp < foe.top and w.seats[ME].hp == health
+    assert foe.hp < foe.top and len(w.seats[ME].hand) == held
     C.apply(w, END)
-    assert w.seats[ME].hp == health - carnophage.card.n
+    assert len(w.seats[ME].hand) == held + 2  # the turn's card, and the Chest's
 
 
 def test_the_keywords_do_what_they_say():

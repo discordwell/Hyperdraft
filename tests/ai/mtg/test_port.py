@@ -288,7 +288,7 @@ def _served_names():
 def census_position():
     """Seat 0's main phase on turn 3 of a quiet board: five basics and two Grizzly Bears a side,
     Shock, Grizzly Bears and a Forest in each hand, full libraries (``_fund`` fills the pool)."""
-    from src.cards import ALL_CARDS
+    from mtg_small_cards import CARDS
 
     game = deal(5, "mono_red_netdeck", "golgari_midrange_netdeck")
     a, b = list(game.state.players)
@@ -300,13 +300,13 @@ def census_position():
     state.turn_start_timestamp = state.next_timestamp()
     for seat in (a, b):
         for name in ("Plains", "Island", "Swamp", "Mountain", "Forest", "Grizzly Bears", "Grizzly Bears"):
-            cd = ALL_CARDS[name]
+            cd = CARDS[name]
             obj = game.create_object(name=name, owner_id=seat, zone=ZoneType.BATTLEFIELD,
                                      characteristics=cd.characteristics, card_def=cd)
             obj.entered_zone_at = -1
             obj.state.summoning_sickness = False
         for name in ("Shock", "Grizzly Bears", "Forest"):
-            cd = ALL_CARDS[name]
+            cd = CARDS[name]
             game.create_object(name=name, owner_id=seat, zone=ZoneType.HAND, characteristics=cd.characteristics,
                                card_def=cd)
     game.priority_system.priority_player = a
@@ -348,10 +348,10 @@ def _try(position, seat, name, zone, pick):
     or used the RNG; None when no such action was offered. Taking one of each, rather than the first listed,
     keeps the census off the order of object ids (uuid4): The End shows the other seat's hand only when it
     exiles their Grizzly Bears, and Boomerang Basics draws only when it returns your own permanent."""
-    from src.cards import ALL_CARDS
+    from mtg_small_cards import CARDS
 
     base = fork(position)
-    cd = ALL_CARDS[name]
+    cd = CARDS[name]
     card = base.create_object(name=name, owner_id=seat, zone=zone, characteristics=cd.characteristics, card_def=cd)
     if zone == ZoneType.BATTLEFIELD:
         card.entered_zone_at = -1
@@ -460,9 +460,9 @@ def test_an_opposing_face_down_permanent_is_a_face_down_card_in_the_view():
 # ---------------------------------------------------------------------------
 
 def _put(game, owner, name, zone):
-    from src.cards import ALL_CARDS
+    from mtg_small_cards import CARDS
 
-    cd = ALL_CARDS[name]
+    cd = CARDS[name]
     obj = game.create_object(name=name, owner_id=owner, zone=zone, characteristics=cd.characteristics, card_def=cd)
     if zone == ZoneType.BATTLEFIELD:
         obj.entered_zone_at = -1

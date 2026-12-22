@@ -1,15 +1,18 @@
 /** What a Magic game gives the frame besides its board (`module.ts`): the main button, how a step reads, what counts as dead. */
 import type { Move, Step } from '../types';
 import type { GameModule } from '../module';
+import { withSigns } from './mana';
 import { TERMS } from './signs';
 import type { MagicBoard } from './shape';
+import { blowOf } from './strikes';
 
 const first = (moves: Move[], kind: string) => moves.find((m) => m.kind === kind);
 
-/** Go on with what is laid out, or let things happen, or end the turn. */
-const endMove = (moves: Move[]): Move | undefined => first(moves, 'attack') ?? first(moves, 'block') ?? first(moves, 'pass') ?? first(moves, 'end');
+/** Done with choosing, go on with what is laid out, let things happen, or end the turn. */
+const endMove = (moves: Move[]): Move | undefined => first(moves, 'done') ?? first(moves, 'attack') ?? first(moves, 'block') ?? first(moves, 'pass') ?? first(moves, 'end');
 
 function endWord(move: Move): string {
+  if (move.kind === 'done') return /^Done/.test(move.label) || move.why_not ? 'Done' : 'None';
   if (move.kind === 'attack') return move.attackers.length ? `Attack with ${move.attackers.length}` : 'No attack';
   if (move.kind === 'block') return move.blocks.length ? 'Block' : 'No blocks';
   return move.kind === 'end' ? 'End turn' : /^Let .* happen$/.test(move.label) ? 'Let it happen' : move.label;
@@ -17,7 +20,7 @@ function endWord(move: Move): string {
 
 const VERBS: [RegExp, string][] = [
   [/^Cast /, 'casts '], [/^Play /, 'plays '], [/^Attack with /, 'attacks with '], [/^Attack: /, 'attacks with '], [/^Keep this hand/, 'keeps the hand'],
-  [/^Draw a new hand/, 'draws a new hand'], [/^No blocks/, 'does not block'], [/^No attack/, 'does not attack'], [/^End turn/, 'ends the turn'],
+  [/^(Mulligan: |Draw a new hand).*/, 'takes a new hand'], [/^No blocks/, 'does not block'], [/^No attack/, 'does not attack'], [/^End turn/, 'ends the turn'],
   [/^Flash back /, 'casts from the graveyard '], [/^(Your|Their) turn$/, 'begins a turn'], [/^Let /, 'lets '], [/^On to the damage/, 'goes on to the damage'],
 ];
 
@@ -28,12 +31,14 @@ function tell(step: Step<MagicBoard>): string {
   return verb ? said.replace(verb[0], verb[1]) : `· ${said}`;
 }
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'about' | 'tell' | 'turnName' | 'endMove' | 'endWord' | 'modeName' | 'dies'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'endMove' | 'endWord' | 'modeName' | 'dies'> = {
   terms: TERMS,
+  signs: withSigns,
   about: (card) => ({
     text: card.text.replace(/ ?\([^)]*\)/g, ''), line: card.line,
     terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())),
   }),
+  beat: blowOf,
   tell,
   turnName: (board) => `Turn ${Math.ceil(board.turn / 2)}`,
   endMove,

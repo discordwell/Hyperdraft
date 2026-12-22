@@ -21,10 +21,6 @@ from mtg_card_kit import Table  # noqa: E402
 from src.engine import ActionType, PlayerAction  # noqa: E402
 from src.engine.types import ZoneType  # noqa: E402
 
-EOE = "src.cards.edge_of_eternities"
-LCI = "src.cards.lost_caverns_ixalan"
-TLA = "src.cards.avatar_tla"
-
 
 def _casts(t: Table, obj, player=None) -> list:
     return [la for la in t.legal(player) if la.type == ActionType.CAST_SPELL and la.card_id == obj.id]
@@ -43,8 +39,8 @@ def test_a_card_that_prints_flash_is_offered_at_instant_speed_and_one_that_does_
     """A guard: both hold at the base too. Flash is read once, from the
     printed keyword line (queries.printed_keywords)."""
     t = Table()
-    iceberg = t.card(TLA, "Aang's Iceberg", ZoneType.HAND)  # "Flash" on its own line
-    ascension = t.card(TLA, "Airbender Ascension", ZoneType.HAND)  # no flash
+    iceberg = t.card("Aang's Iceberg", ZoneType.HAND)  # "Flash" on its own line
+    ascension = t.card("Monument to Endurance", ZoneType.HAND)  # no flash
     t.lands("Plains", 3)
     t.game.turn_manager.turn_state.active_player_id = t.opp.id  # the opponent's turn
     t.state.active_player = t.opp.id
@@ -54,10 +50,10 @@ def test_a_card_that_prints_flash_is_offered_at_instant_speed_and_one_that_does_
 
 def test_cavern_of_souls_tapped_by_hand_pays_for_a_creature_spell_of_its_chosen_type_only():
     t = Table()
-    cavern = t.card(LCI, "Cavern of Souls")
+    cavern = t.card("Cavern of Souls")
     cavern.state.chosen_type = "Elf"
-    elf = t.any_card("Llanowar Elves", ZoneType.HAND)
-    insect = t.card(EOE, "Gene Pollinator", ZoneType.HAND)
+    elf = t.card("Llanowar Elves", ZoneType.HAND)
+    insect = t.card("Gene Pollinator", ZoneType.HAND)
     t.activate(cavern, "Add {G}")
     assert _casts(t, insect) == []
     assert _casts(t, elf), [la.description for la in t.legal()]
@@ -70,45 +66,41 @@ def test_cavern_of_souls_tapped_by_hand_pays_for_a_creature_spell_of_its_chosen_
 # Step 3: a modal spell is offered only when it can be cast
 # ---------------------------------------------------------------------------
 
-FDN = "src.cards.foundations"
-DSK = "src.cards.duskmourn"
-_EVERY_MODE_TARGETS = [(FDN, "Abrade"), (EOE, "Archenemy's Charm"), (DSK, "Get Out")]
+_EVERY_MODE_TARGETS = ["Abrade"]
 
 
-def _modal_table(module: str, name: str):
+def _modal_table(name: str):
     t = Table()
-    spell = t.card(module, name, ZoneType.HAND)
+    spell = t.card(name, ZoneType.HAND)
     for basic in ("Plains", "Island", "Swamp", "Mountain", "Forest"):
         t.lands(basic, 3)
     return t, spell
 
 
-@pytest.mark.parametrize(("module", "name"), _EVERY_MODE_TARGETS)
-def test_a_modal_spell_whose_every_mode_targets_is_not_offered_with_nothing_to_target(module, name):
-    t, spell = _modal_table(module, name)
+@pytest.mark.parametrize("name", _EVERY_MODE_TARGETS)
+def test_a_modal_spell_whose_every_mode_targets_is_not_offered_with_nothing_to_target(name):
+    t, spell = _modal_table(name)
     assert _casts(t, spell) == []
 
 
-@pytest.mark.parametrize(("module", "name"), _EVERY_MODE_TARGETS)
-def test_a_modal_spell_is_offered_once_one_mode_has_a_target(module, name):
+@pytest.mark.parametrize("name", _EVERY_MODE_TARGETS)
+def test_a_modal_spell_is_offered_once_one_mode_has_a_target(name):
     """A guard (the base offered it always): the other side of the rule."""
-    t, spell = _modal_table(module, name)
-    t.any_card("Grizzly Bears")  # a creature you own and control
+    t, spell = _modal_table(name)
+    t.card("Grizzly Bears")  # a creature you own and control
     assert [la.description for la in _casts(t, spell)] == [f"Cast {name}"]
 
 
 def test_a_modal_spell_with_an_untargeted_mode_is_offered_with_nothing_to_target():
     """A guard: it holds at the base too. Iroh's Demonstration's "1 damage to
     each creature your opponents control" needs no target."""
-    t, spell = _modal_table(TLA, "Iroh's Demonstration")
+    t, spell = _modal_table("Iroh's Demonstration")
     assert [la.description for la in _casts(t, spell)] == ["Cast Iroh's Demonstration"]
 
 
 # ---------------------------------------------------------------------------
 # Step 4: Spree as printed
 # ---------------------------------------------------------------------------
-
-OTJ = "src.cards.outlaws_thunder_junction"
 
 
 def _test_spree(*, with_player_mode: bool = False):
@@ -149,7 +141,7 @@ def _test_spree(*, with_player_mode: bool = False):
 def _spree_table(card_def, mountains: int):
     t = Table()
     for _ in range(5):
-        t.any_card("Mountain", ZoneType.LIBRARY)
+        t.card("Mountain", ZoneType.LIBRARY)
     spell = t.game.create_object(name=card_def.name, owner_id=t.you.id, zone=ZoneType.HAND,
                                  characteristics=card_def.characteristics, card_def=card_def)
     return t, spell, t.lands("Mountain", mountains)
@@ -169,7 +161,7 @@ def test_a_spree_spells_modes_carry_ids_and_labels_and_a_mode_with_no_target_is_
 
 def test_a_spree_modes_target_is_asked_before_mana_is_paid_and_takes_the_effect():
     t, spell, mountains = _spree_table(_test_spree(), 3)
-    bear = t.any_card("Grizzly Bears", owner=t.opp)
+    bear = t.card("Grizzly Bears", owner=t.opp)
     t.cast(spell)
     assert _ids(t.state.pending_choice) == ["0", "1"]
     t.answer(["1"])
@@ -188,7 +180,7 @@ def test_a_spree_spell_whose_only_target_left_does_nothing():
     """CR 608.2b: every target illegal, the spell does not resolve, so its
     draw mode does not happen either."""
     t, spell, _ = _spree_table(_test_spree(), 3)
-    bear = t.any_card("Grizzly Bears", owner=t.opp)
+    bear = t.card("Grizzly Bears", owner=t.opp)
     hand = len(t.hand())
     t.cast(spell)
     t.answer(["0", "1"], [bear.id])
@@ -201,7 +193,7 @@ def test_a_spree_spell_whose_only_target_left_does_nothing():
 
 def test_a_spree_target_that_left_takes_nothing_while_the_other_modes_happen():
     t, spell, _ = _spree_table(_test_spree(with_player_mode=True), 4)
-    bear = t.any_card("Grizzly Bears", owner=t.opp)
+    bear = t.card("Grizzly Bears", owner=t.opp)
     hand = len(t.hand())
     t.cast(spell)
     t.answer(["0", "1", "2"], [bear.id], [t.opp.id])
@@ -221,8 +213,8 @@ def _destroy(obj):
 def _avarice_table(swamps: int):
     t = Table()
     t.state.rng_seed = 7  # the library shuffles: one fixed order
-    library = [t.any_card(name, ZoneType.LIBRARY) for name in ("Island", "Plains", "Forest", "Mountain", "Swamp")]
-    avarice = t.card(OTJ, "Insatiable Avarice", ZoneType.HAND)
+    library = [t.card(name, ZoneType.LIBRARY) for name in ("Island", "Plains", "Forest", "Mountain", "Swamp")]
+    avarice = t.card("Insatiable Avarice", ZoneType.HAND)
     t.lands("Swamp", swamps)
     return t, avarice, library
 
@@ -254,7 +246,7 @@ def test_insatiable_avarice_search_mode_puts_the_card_searched_on_top():
 def test_insatiable_avarice_draw_mode_asks_a_target_player_who_draws_three_and_loses_3():
     t, avarice, _ = _avarice_table(4)
     for _ in range(3):
-        t.any_card("Island", ZoneType.LIBRARY, owner=t.opp)
+        t.card("Island", ZoneType.LIBRARY, owner=t.opp)
     t.cast(avarice)
     t.answer(["1"])
     choice = t.state.pending_choice
@@ -277,8 +269,8 @@ def test_three_steps_ahead_casts_a_mode_that_needs_no_target_and_resolves_it(mon
     from src.engine.spree import get_spree_modes
     t = Table()
     for _ in range(5):
-        t.any_card("Island", ZoneType.LIBRARY)
-    tsa = t.card(OTJ, "Three Steps Ahead", ZoneType.HAND)
+        t.card("Island", ZoneType.LIBRARY)
+    tsa = t.card("Three Steps Ahead", ZoneType.HAND)
     t.lands("Island", 7)
     modes = get_spree_modes(tsa)
     t.cast(tsa)
@@ -344,7 +336,7 @@ def _a_later_turn(t: Table, mountains: int) -> None:
 def test_a_warped_nova_hellkite_is_exiled_at_the_next_end_step():
     """A guard: it holds at the base too."""
     t = Table()
-    hellkite = t.card(EOE, "Nova Hellkite", ZoneType.HAND)
+    hellkite = t.card("Nova Hellkite", ZoneType.HAND)
     t.lands("Mountain", 3)
     _warp(t, hellkite)
     assert hellkite.zone == ZoneType.BATTLEFIELD
@@ -354,7 +346,7 @@ def test_a_warped_nova_hellkite_is_exiled_at_the_next_end_step():
 
 def test_a_warped_hellkite_is_offered_from_exile_on_a_later_turn_for_its_mana_cost():
     t = Table()
-    hellkite = t.card(EOE, "Nova Hellkite", ZoneType.HAND)
+    hellkite = t.card("Nova Hellkite", ZoneType.HAND)
     t.lands("Mountain", 3)
     _warp(t, hellkite)
     _end_step(t)
@@ -376,7 +368,7 @@ def test_a_warped_hellkite_is_offered_from_exile_on_a_later_turn_for_its_mana_co
 def test_a_hellkite_cast_for_its_mana_cost_is_not_exiled():
     """A guard: it holds at the base too."""
     t = Table()
-    hellkite = t.card(EOE, "Nova Hellkite", ZoneType.HAND)
+    hellkite = t.card("Nova Hellkite", ZoneType.HAND)
     t.lands("Mountain", 5)
     t.cast(hellkite)
     t.resolve()
@@ -388,8 +380,8 @@ def test_every_copy_of_nova_hellkite_can_be_warped():
     """Warp has no limit per game: the four copies a deck holds share one
     CardDefinition, and the second is warped after the first."""
     t = Table()
-    first = t.card(EOE, "Nova Hellkite", ZoneType.HAND)
-    second = t.card(EOE, "Nova Hellkite", ZoneType.HAND)
+    first = t.card("Nova Hellkite", ZoneType.HAND)
+    second = t.card("Nova Hellkite", ZoneType.HAND)
     t.lands("Mountain", 3)
     _warp(t, first)
     _a_later_turn(t, 0)
@@ -401,17 +393,15 @@ def test_every_copy_of_nova_hellkite_can_be_warped():
 # Step 6: a land you may play from exile
 # ---------------------------------------------------------------------------
 
-TDM = "src.cards.tarkir_dragonstorm"
-
 
 def _tersa_exiles_a_land(t: Table):
     """Tersa Lightshatter attacks with seven lands in the graveyard, so the
     card she exiles at random is a land; back to the main phase after."""
     from src.engine import AttackDeclaration
     from src.engine.turn import Phase, Step
-    tersa = t.card(TDM, "Tersa Lightshatter")
+    tersa = t.card("Tersa Lightshatter")
     for _ in range(7):
-        t.any_card("Mountain", ZoneType.GRAVEYARD)
+        t.card("Mountain", ZoneType.GRAVEYARD)
     t.game.set_attack_handler(lambda pid, legal: [AttackDeclaration(tersa.id, t.opp.id)])
     t.game.set_block_handler(lambda pid, attacks, legal: [])
     t._run(t.game.combat_manager.run_combat())
@@ -419,7 +409,6 @@ def _tersa_exiles_a_land(t: Table):
     ts.phase, ts.step = Phase.POSTCOMBAT_MAIN, Step.MAIN
     (exiled,) = t.exile()
     return exiled
-
 
 
 def test_a_land_tersa_exiles_can_be_played_that_turn():
@@ -443,15 +432,13 @@ def test_a_land_tersa_exiles_is_not_offered_once_the_turns_land_is_played():
     """A guard (the base never offered it): it takes the turn's land play."""
     t = Table()
     land = _tersa_exiles_a_land(t)
-    t.play_land(t.any_card("Mountain", ZoneType.HAND))
+    t.play_land(t.card("Mountain", ZoneType.HAND))
     assert t.offered(land) == []
 
 
 # ---------------------------------------------------------------------------
 # Step 7: costs a person pays by hand ask
 # ---------------------------------------------------------------------------
-
-LCL = "src.cards.lorwyn_eclipsed"
 
 
 def _taps(t: Table) -> list:
@@ -462,9 +449,9 @@ def _taps(t: Table) -> list:
 
 def test_gene_pollinator_tapped_by_hand_asks_which_permanent_and_taps_the_one_chosen():
     t = Table()
-    forest = t.any_card("Forest")
-    pollinator = t.card(EOE, "Gene Pollinator")
-    bear = t.any_card("Grizzly Bears")
+    forest = t.card("Forest")
+    pollinator = t.card("Gene Pollinator")
+    bear = t.card("Grizzly Bears")
     t.activate(pollinator, "Add {U}")
     choice = t.state.pending_choice
     assert choice.choice_type == "tap" and sorted(_ids(choice)) == sorted([forest.id, bear.id])
@@ -478,8 +465,8 @@ def test_gene_pollinator_with_one_permanent_to_tap_asks_nothing():
     """A guard (the base never asked): exactly as many candidates as the cost
     takes are tapped without asking."""
     t = Table()
-    forest = t.any_card("Forest")
-    pollinator = t.card(EOE, "Gene Pollinator")
+    forest = t.card("Forest")
+    pollinator = t.card("Gene Pollinator")
     t.activate(pollinator, "Add {U}")
     assert t.state.pending_choice is None
     assert forest.state.tapped and pollinator.state.tapped
@@ -488,8 +475,8 @@ def test_gene_pollinator_with_one_permanent_to_tap_asks_nothing():
 def test_a_land_animated_this_turn_pays_springleaf_drums_tap_an_untapped_creature():
     from src.cards.interceptor_helpers import becomes_creature
     t = Table()
-    drum = t.card(LCL, "Springleaf Drum")
-    forest = t.any_card("Forest")
+    drum = t.card("Springleaf Drum")
+    forest = t.card("Forest")
     becomes_creature(forest, t.state, power=2, toughness=2)
     t.activate(drum, "Add {G}")
     assert forest.state.tapped and drum.state.tapped
@@ -498,11 +485,11 @@ def test_a_land_animated_this_turn_pays_springleaf_drums_tap_an_untapped_creatur
 
 def test_a_hand_tapped_mana_sources_tap_carries_for_mana_and_a_cost_tap_does_not():
     t = Table()
-    t.any_card("Forest")
-    pollinator = t.card(EOE, "Gene Pollinator")
+    t.card("Forest")
+    pollinator = t.card("Gene Pollinator")
     t.activate(pollinator, "Add {U}")
     assert _taps(t) == [("Gene Pollinator", True), ("Forest", False)]
-    plains = t.any_card("Plains")
+    plains = t.card("Plains")
     t.activate(plains, "Add {W}")
     assert _taps(t)[-1] == ("Plains", True)
 
@@ -515,9 +502,9 @@ def test_a_hand_tapped_mana_sources_tap_carries_for_mana_and_a_cost_tap_does_not
 def _iceberg_table(plains: int, bears: int):
     t = Table()
     for _ in range(5):
-        t.any_card("Island", ZoneType.LIBRARY)
-    iceberg = t.card(TLA, "Aang's Iceberg")
-    return t, iceberg, t.lands("Plains", plains), [t.any_card("Grizzly Bears") for _ in range(bears)]
+        t.card("Island", ZoneType.LIBRARY)
+    iceberg = t.card("Aang's Iceberg")
+    return t, iceberg, t.lands("Plains", plains), [t.card("Grizzly Bears") for _ in range(bears)]
 
 
 def _waterbend_offered(t: Table, iceberg) -> list:
@@ -554,7 +541,7 @@ def test_aangs_icebergs_waterbend_with_no_artifact_or_creature_needs_three_mana(
 
 def test_a_bot_waterbends_with_what_makes_no_mana_first():
     t, iceberg, _, bears = _iceberg_table(0, 3)
-    elves = t.any_card("Llanowar Elves")
+    elves = t.card("Llanowar Elves")
     t.game.priority_system.set_ai_player(t.you.id)
     t.activate(iceberg, "Waterbend {3}")
     assert t.state.pending_choice is None, "a bot seat is answered at once"
@@ -566,17 +553,15 @@ def test_a_bot_waterbends_with_what_makes_no_mana_first():
 # Found by proof 4: an ability with nothing to target
 # ---------------------------------------------------------------------------
 
-BLB = "src.cards.bloomburrow"
-
 
 def test_an_ability_whose_target_cannot_be_chosen_is_not_offered():
     """Keen-Eyed Curator's "{1}: Exile target card from a graveyard." was
     offered with every graveyard empty, and its activation then changed
     nothing and was refused (the bot games of proof 4 hit it)."""
     t = Table()
-    curator = t.card(BLB, "Keen-Eyed Curator")
+    curator = t.card("Keen-Eyed Curator")
     t.lands("Forest", 2)
     assert [la for la in t.offered(curator) if "Exile target card" in la.description] == []
-    t.any_card("Forest", ZoneType.GRAVEYARD, owner=t.opp)
+    t.card("Forest", ZoneType.GRAVEYARD, owner=t.opp)
     assert [la.description for la in t.offered(curator) if "Exile target card" in la.description] == [
         "Activate Keen-Eyed Curator: Exile target card from a graveyard"]

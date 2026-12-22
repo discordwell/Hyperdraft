@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { SHELF_URL } from '../roguelike/games';
 import DoorPage from '../table/Door';
+import { hasModule } from '../table/module';
 import { CARD_GAMES, sorted } from './cards';
 import { CardShelfPage, halves, OlderBoardsPage, ShelfPage } from './Shelf';
 
@@ -59,6 +60,23 @@ describe('the shelf', () => {
     open();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getAllByRole('article')).toHaveLength(sorted().boxes.length);
+  });
+
+  // Three finished builds sat for days because the owner never saw that they were there (2026-12-22).
+  it('says over its picture what is new in a game, until it is opened, and again when something newer comes', async () => {
+    const news = (at: string) => ({ games: [{ ...NOIR, news: { said: 'The docks are open.', at } }, { ...DELVE, news: 'A second ending.', date: '2026-12-20T08:00:00Z' }] });
+    served[SHELF_URL] = news('2026-12-21T08:00:00Z');
+    const first = open();
+    expect(await screen.findByText('The docks are open.')).toBeInTheDocument();
+    expect(box('delve').getByText('A second ending.')).toBeInTheDocument();
+    fireEvent.click(box('four-dollars').getByRole('link', { name: 'Play Harrow, 1931' }));
+    fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }));
+    expect(screen.queryByText('The docks are open.')).toBeNull();
+    expect(box('delve').getByText('A second ending.')).toBeInTheDocument();
+    first.unmount();
+    served[SHELF_URL] = news('2999-01-01T00:00:00Z');
+    open();
+    expect(await screen.findByText('The docks are open.')).toBeInTheDocument();
   });
 
   it('fills whole rows whatever the number of roguelikes', () => {
@@ -233,7 +251,7 @@ describe('a card game on the shelf', () => {
 });
 
 /** One still waiting for its board; none is when the last has landed, and what follows goes with the old doors. */
-const [waiting] = sorted().older;
+const waiting = sorted().older.find((g) => !hasModule(g.id));
 
 describe('which card games have a box', () => {
   it('has a place for every game with a board', () => {
@@ -261,8 +279,8 @@ describe('which card games have a box', () => {
         <Routes><Route path="/draft/older" element={<OlderBoardsPage />} /><Route path="/draft/:game" element={<DoorPage />} /></Routes>
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole('link', { name: waiting.name }));
+    fireEvent.click(screen.getByRole('link', { name: waiting!.name }));
     expect(await screen.findByRole('button', { name: 'Play' })).toBeEnabled();
-    expect(screen.getByRole('heading', { name: waiting.name })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: waiting!.name })).toBeInTheDocument();
   });
 });

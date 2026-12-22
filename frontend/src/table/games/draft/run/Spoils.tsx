@@ -1,4 +1,4 @@
-/** A match won: their deck lies open on the table, and one card of it is yours. */
+/** A match won: their deck lies open on the table. One card of it is in your hand when the next match begins. */
 import { useRef, useState, type CSSProperties } from 'react';
 import { MagicFace } from '../../../magic';
 import { draft, type Settled } from './api';
@@ -31,7 +31,7 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
       <div ref={root} className="dr-car dr-spoils-in">
         <PeopleDefs />
         <Sky run={run} held={held} name={phone ? null : name} />
-        <h1>You beat {name}. One card of that deck is yours.</h1>
+        <h1>You beat {name}. Take a card: it starts the next match in your hand, an eighth card.</h1>
         <div ref={own} className="dr-spread" style={{ '--w': `${size.width}px`, '--across': size.across } as CSSProperties}>
           <div className="dr-pack-cards">
             {cards.map((n) => (n === held ? <span key={n} className="dr-hole" /> : (

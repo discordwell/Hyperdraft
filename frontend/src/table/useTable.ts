@@ -167,7 +167,9 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [next, current, inside, game, others]);
   const stopped = paused || waits || game === null;
+  const came = useRef({ step: -1, at: 0 }); // when the step on the screen came there
   useEffect(() => {
+    if (came.current.step !== shown) came.current = { step: shown, at: Date.now() };
     if (!next || (stopped && current)) return; // the deal is always shown
     const count = inside.length;
     const { own } = holds;
@@ -183,7 +185,8 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
       else ms = pace * (others(current) ? 0.45 : 0.2);
       if (!count && (bare || !others(next))) then = () => show(next.n);
     } else if (begun < count) {
-      ms = begun > 0 ? beat(begun - 1) : others(next) ? pace * card : 0;
+      // What the other side did just now (a block) is seen before our own step (the damage) begins.
+      ms = begun > 0 ? beat(begun - 1) : others(next) ? pace * card : others(current) ? Math.max(0, pace * 0.45 - (Date.now() - came.current.at)) : 0;
       then = () => setBeaten({ step: next.n, beat: begun });
     } else {
       ms = count ? beat(count - 1) : pace * card;
@@ -196,7 +199,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     const timer = setTimeout(then, ms);
     return () => clearTimeout(timer);
     // Not on `steps`: one that arrives while another is shown must not hold it up.
-  }, [current, next, inside, holds, begun, announced, stopped, pace, others, show]);
+  }, [current, next, shown, inside, holds, begun, announced, stopped, pace, others, show]);
 
   const caughtUp = shown >= last;
   const yours = page?.turn === 'you' && caughtUp && back === null && !busy;
