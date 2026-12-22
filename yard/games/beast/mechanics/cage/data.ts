@@ -90,9 +90,10 @@ export function readCard(raw: Json | undefined): CardData | string {
 export function readCase(raw: Json | undefined): CaseData | string {
   if (raw === undefined) return {};
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, ["plain", "hides", "calls", "queue", "waited", "step", "gate"]);
+  const bad = extra(raw, ["plain", "hides", "calls", "again", "queue", "waited", "step", "gate"]);
   if (bad !== null) return bad;
   for (const k of ["plain", "hides", "calls"] as const) if (raw[k] !== undefined && !isIds(raw[k])) return `says ${k} with something other than a list of enemy ids`;
+  if (raw["again"] !== undefined && (raw["again"] !== true || raw["calls"] === undefined || raw["queue"] === true)) return "says again with something other than true, or where nothing is called in";
   if (raw["queue"] !== undefined && raw["queue"] !== true) return "says queue with something other than true";
   if (raw["waited"] !== undefined && (!isCount(raw["waited"]) || (raw["waited"] as number) > 99 || raw["queue"] !== true)) return "says waited with something other than a percent under 100 of a queue's";
   const step = raw["step"] === undefined ? undefined : readStep(raw["step"]);
@@ -103,6 +104,7 @@ export function readCase(raw: Json | undefined): CaseData | string {
     ...(raw["plain"] === undefined ? {} : { plain: raw["plain"] as readonly string[] }),
     ...(raw["hides"] === undefined ? {} : { hides: raw["hides"] as readonly string[] }),
     ...(raw["calls"] === undefined ? {} : { calls: raw["calls"] as readonly string[] }),
+    ...(raw["again"] === true ? { again: true as const } : {}),
     ...(raw["queue"] === true ? { queue: true as const } : {}),
     ...(raw["waited"] === undefined ? {} : { waited: raw["waited"] as number }),
     ...(step === undefined ? {} : { step }),

@@ -39,11 +39,15 @@ function topple(n: number, tier = 1, before: readonly Card[] = []): number[] {
   return hits;
 }
 
-/** A roots-metal Pick digs a seam of `n` ore empty after Burst the Vein, in the same Work. */
+/**
+ * Burst the Vein counts `n` ore: the one it shakes loose itself, and what a roots-metal Pick on the face digs after it,
+ * from a seam that holds just as much as it takes for the rest.
+ */
 function burst(n: number, tier = 1, before: readonly Card[] = []): number[] {
-  const f = fight([["burst", tier], ["pick", 4], ...before], { seam: { metal: 0, ore: n } });
-  const hits = dealt(f, 0, [...before.map((_, k) => `${2 + k}@${k}`), `0@${before.length}`, "1@3"].join(" "));
-  expect(f.course.dug).toBe(n);
+  const own = 1 + before.length;
+  const f = fight([["burst", tier], ["pick", 4], ...before], { seam: { metal: 0, ore: n - own } });
+  const hits = dealt(f, 0, [...before.map((_, k) => `${2 + k}@${k}`), `0@${before.length}`, ...(n > own ? ["1@3"] : [])].join(" "));
+  expect([f.course.dug, f.course.loose]).toEqual([n - own, own]);
   return hits;
 }
 
@@ -60,14 +64,19 @@ describe("Topple: its own hit, then each wall thrown hits for the health of them
   });
 });
 
-describe("Burst the Vein: each ore for more than the one before, on every foe", () => {
-  it("one, three and six ore at stone, dug after it in the same Work: 2, 12 and 42", () => {
+describe("Burst the Vein: it shakes one ore loose, and each ore hits every foe for more than the one before", () => {
+  it("one, three and six ore at stone, its own and what is dug after it in the same Work: 2, 12 and 42", () => {
     expect(PIECES.map((n) => burst(n))).toEqual([[2, 2], [12, 12], [42, 42]]);
   });
   it("grows with its metal as every hit does: the first ore 1, 2, 3, 5 and 10, wood to roots-metal", () => {
     expect([0, 1, 2, 3, 4].map((t) => PIECES.map((n) => burst(n, t)[0]))).toEqual([1, 2, 3, 5, 10].map((first) => PIECES.map((n) => first * rise(n))));
   });
-  it("fired twice, it hits for all of it twice", () => {
+  it("fired twice, it shakes one loose each time and hits for all of it twice", () => {
     expect(burst(3, 1, ["swing"])).toEqual([24, 24]);
+  });
+  it("laid alone in three Works it hits for 2, 6 and 12, and each makes one noise", () => {
+    const f = fight(["burst"], { seam: { metal: 0, ore: 0 } });
+    expect([1, 2, 3].map(() => dealt(f, 0, "0@0"))).toEqual([[2, 2], [6, 6], [12, 12]]);
+    expect([f.course.loose, f.events(0).filter((e) => e === "loosed" || e === "rang")]).toEqual([3, ["loosed", "rang"]]);
   });
 });

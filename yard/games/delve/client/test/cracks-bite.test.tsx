@@ -42,4 +42,13 @@ describe("what a foe's Cracks take before it moves is on its tag before Work", (
     expect([front.hp, front.bite, front.down]).toEqual([4, 4, false]);
     expect(afterLine(front)).toBe("4 health left. Its Cracks take the last 4 as its turn starts, so it falls before it moves.");
   });
+
+  // 2026-12-22: read off the foes' turn itself, since what the first leaves behind it bites the next in the same turn.
+  it("a foe that falls so leaves its Cracks to the next with Fault Line standing, and they are on the next one's tag", () => {
+    const { s, row } = laid(["wedge", "faultline"], 8);
+    const [front, next] = turnOf(game, s, row)!.after.foes;
+    expect([front!.hp, front!.bite, next!.hp, next!.bite]).toEqual([8, 8, 8, 8]);
+    const { s: s0, row: alone } = laid(["wedge"], 5);
+    expect(turnOf(game, s0, alone)!.after.foes[1]!.bite).toBe(0);
+  });
 });

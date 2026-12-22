@@ -368,21 +368,24 @@ function crack(v: View, r: Running, actor: Actor, p: Of<"crack">, since: number)
   if (since < 0) return;
   const foes = targets(r, actor), from = r.move.stand === "foe" ? r.mark-6*actor.ground.cell : r.mark;
   const ends = foes.length > 0 ? foes.map(f => f.x) : [from+34*actor.ground.cell], fade = 1-clamp((since-620)/300);
-  ends.forEach((end, j) => {
-    const far = Math.max(18, Math.abs(end-from)/(v.unit*2)+6), way = Math.sign(end-from) || 1, n = Math.floor(far*clamp(since/150));
-    for (let i = 0; i < n; i++) {
-      const bend = Math.round(Math.sin(i*.9+j*2)*1.4+(chance(r.seed+j, Math.floor(i/3))-.5)*3), x = from+way*i*v.unit*2, y = v.floor+(bend-j*3)*v.unit;
-      v.stamp(solid(I.coal), snap(v, x), y, 2*v.unit, (i%5 === 0 ? 3 : 2)*v.unit, .9*fade);
-      v.stamp(solid(p.ink ?? I.amber), snap(v, x), y, 2*v.unit, v.unit, fade*(i > n-6 ? 1 : .55)*(since < 400 ? 1 : .6));
-      if (i%7 === 3) v.stamp(solid(I.coal), snap(v, x), y+2*v.unit, v.unit, 3*v.unit, .8*fade);
-    }
-    // At its end it opens up them.
-    if (foes[j] !== undefined && since > 130) {
-      const tall = Math.min(foes[j]!.tall*.8, (since-130)/7);
-      for (let i = 0; i < tall; i += 1.4) chip(v, i%2.8 < 1.4 ? p.ink ?? I.amber : I.coal, point(v, end, Math.sin(i*.8)*2.4-1, i), 1, fade*.9);
-    }
-  });
+  ends.forEach((end, j) => fissure(v, { from, end, tall: foes[j]?.tall ?? 0, ink: p.ink ?? I.amber, seed: r.seed, j }, since, fade));
 }
+/** A crack that runs along the ground, `since` ms old, the `j`th of those that run together. At its end it opens up one so `tall` (0: nobody is there). */
+function fissure(v: View, { from, end, tall, ink, seed, j }: { readonly from: number; readonly end: number; readonly tall: number; readonly ink: string; readonly seed: number; readonly j: number }, since: number, fade: number) {
+  const far = Math.max(18, Math.abs(end-from)/(v.unit*2)+6), way = Math.sign(end-from) || 1, n = Math.floor(far*clamp(since/150));
+  for (let i = 0; i < n; i++) {
+    const bend = Math.round(Math.sin(i*.9+j*2)*1.4+(chance(seed+j, Math.floor(i/3))-.5)*3), x = from+way*i*v.unit*2, y = v.floor+(bend-j*3)*v.unit;
+    v.stamp(solid(I.coal), snap(v, x), y, 2*v.unit, (i%5 === 0 ? 3 : 2)*v.unit, .9*fade);
+    v.stamp(solid(ink), snap(v, x), y, 2*v.unit, v.unit, fade*(i > n-6 ? 1 : .55)*(since < 400 ? 1 : .6));
+    if (i%7 === 3) v.stamp(solid(I.coal), snap(v, x), y+2*v.unit, v.unit, 3*v.unit, .8*fade);
+  }
+  if (tall === 0 || since <= 130) return;
+  for (let i = 0; i < Math.min(tall*.8, (since-130)/7); i += 1.4) chip(v, i%2.8 < 1.4 ? ink : I.coal, point(v, end, Math.sin(i*.8)*2.4-1, i), 1, fade*.9);
+}
+
+/** The Cracks of one that fell at `from`, on their way to the one at `end` from `t0` to `t1`. */
+export type RunsOn = { readonly from: number; readonly end: number; readonly tall: number; readonly t0: number; readonly t1: number };
+export const cracksOn = (v: View, o: RunsOn) => fissure(v, { ...o, ink: I.slateLight, seed: 7, j: 0 }, (v.t-o.t0)*.6, 1-clamp((v.t-o.t1+300)/300));
 
 function sparks(v: View, r: Running, actor: Actor, p: Of<"sparks">, since: number) {
   const hone = r.move.motion === "hone";

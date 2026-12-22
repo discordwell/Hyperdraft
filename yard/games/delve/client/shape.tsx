@@ -242,9 +242,9 @@ export type Outcome = {
    * fire, at the tier the row raises it to, and the page shows that before Work. `left`: the health the foes' shown hits
    * leave it after that; `back`: the tiers it comes back to the hand higher, where they bring it down with a Rebuild
    * standing, else 0 (2026-12-22; course/forecast.ts `foesTurn`). A wall or Cairn the Work itself throws down with a
-   * Rebuild standing is here with no health and its `back`.
+   * Rebuild standing is here with no health and its `back`. `robbed`: what a Rob the Walls takes from it in the Work.
    */
-  readonly walls: readonly { readonly at: number; readonly health: number; readonly left: number; readonly back: number }[];
+  readonly walls: readonly { readonly at: number; readonly health: number; readonly left: number; readonly back: number; readonly robbed?: number }[];
   /** 2026-12-22: the tiers this Work gives every edge for the fight, by the card that gives them (Keld's Mark); a card that gives none is absent. */
   readonly edgesUp?: Readonly<Record<number, number>>;
   /** 2026-12-22: the tiers each card gains at each fire once the Work is done, by uid (the course view's `honed`). */
@@ -495,9 +495,12 @@ export type Local = {
   readonly removing?: boolean;
   /** What is pressed at the trader's to trade (2026-12-22, stall.tsx): a card of the pack, one of hers, or both, which stand side by side to be agreed to. Absent: nothing. */
   readonly picked?: TradePick | null;
+  /** The card of the pack that just went back from a drop nothing there takes (`n` counts them), and why where her line would not say it of a card picked. */
+  readonly refused?: Refused | null;
 };
 /** A card of the pack by its uid, and one of hers by its id. */
 export type TradePick = { readonly mine: number | null; readonly hers: string | null };
+export type Refused = { readonly uid: number; readonly why: string | null; readonly n: number };
 /**
  * The title over a fight's stage as it opens: the act and its place when the step began an act ("Act two", "The
  * Salt"), or a boss's name; `n` counts openings, so each shows once.
@@ -529,6 +532,8 @@ export type Msg =
   | { readonly t: "removing"; readonly open: boolean }
   // A card pressed at the trader's to trade, or let go.
   | { readonly t: "picked"; readonly pick: TradePick | null }
+  // A card dropped there on what does not take it: picked where one of hers refused it (`why` null), else back with why.
+  | { readonly t: "refused"; readonly uid: number; readonly why: string | null }
   // The bunk's list opened for one of its nights, or shut with the night still to spend; `pick`, a card of Keld's picked.
   | { readonly t: "night"; readonly open: NightWork | null; readonly pick?: number };
 
@@ -599,6 +604,7 @@ export type Model = {
   readonly removed?: CardView | null;
   readonly removing?: boolean;
   readonly picked?: TradePick | null;
+  readonly refused?: Refused | null;
   readonly shell: ShellState;
 };
 

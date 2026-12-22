@@ -362,6 +362,9 @@ export type WallAfter = Omit<Outcome["walls"][number], "at">;
 export const wallThen = (w: WallAfter): string | null =>
   w.health === 0 ? null : w.left === w.health ? null : w.left > 0 ? `Then the foes' hits leave it ${w.left}.` : `Then the foes' hits bring it down.${w.back > 0 ? ` It comes back to your hand next turn, ${tiers(w.back)} higher.` : ""}`;
 
+/** What a Rob the Walls takes from a wall in the Work as laid, in words; empty where none does (2026-12-22). */
+const robbedLine = (w: WallAfter | null): string => (w?.robbed === undefined ? "" : ` The hit takes ${w.robbed} from it.`);
+
 /** What a spike that grows says of its number. */
 export const spikeLine = (grows: number): string => `Its number grows by ${grows === 1 ? "one" : grows} each time it fires, with no limit.`;
 
@@ -385,7 +388,7 @@ export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>
   return {
     health: s.wall && !s.flat ? { title: `${s.name}: ${s.health} health`, line: toll === null || after !== s.health ? wallLine(past) : `${wallLine(past)} ${toll}`, n: s.health } : null,
     // What the Work as laid leaves of it, before the foes act (T7 r2 fixer, 2026-12-09, looker-rules 5).
-    after: s.wall && !s.flat && after !== null && after > 0 && after !== s.health ? { title: AFTER_WALL, line: `${s.name} has ${after} health.${then}`, n: after } : null,
+    after: s.wall && !s.flat && after !== null && after > 0 && (after !== s.health || wall?.robbed !== undefined) ? { title: AFTER_WALL, line: `${s.name} has ${after} health.${robbedLine(wall)}${then}`, n: after } : null,
     flat: s.wall && s.flat ? { title: `${s.name} lies flat`, line: "It takes no hits now. It stands again at the next Work.", n: null } : null,
     // The light a Lamp Niche put in this wall, dark while it lies flat (A4 r3, LN468).
     lamp: s.lamp === true ? { ...LAMP_WORDS(s.name, s.flat), n: null, dark: s.flat } : s.dark === true ? { title: `${s.name}: no light`, line: TAKEN_LIGHT, n: null, dark: true } : null,
@@ -1082,7 +1085,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const unfiredAt = (at: number): boolean => idle.some((x) => x.why === "unfired" && x.at <= at && at < x.at + (shownTurn?.widths[x.uid] ?? 1));
   const wallLine = (wall: WallAfter & { readonly name: string }): string => {
     const toll = then === "" ? null : wallThen(wall);
-    return `${wall.name} stands with ${wall.health} health.${toll === null ? then : ` ${toll}`}`;
+    return `${wall.name} stands with ${wall.health} health.${robbedLine(wall)}${toll === null ? then : ` ${toll}`}`;
   };
   // On a phone the marks over a block take no press: the block lists them, in the row's order.
   const phone = isPhone(l);

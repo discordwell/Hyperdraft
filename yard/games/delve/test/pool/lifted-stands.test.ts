@@ -71,26 +71,28 @@ describe("a card that stands, lifted a tier: its face says what it does", () => 
 });
 
 describe("Raise the Fold, lifted", () => {
-  const step = (walls: number): number => [0, 0, 1, 3, 6][walls]!;
-  // The Cairn on block 1, the Fold on block 2, two and three walls past it; the walls gain at the second Work.
+  const gives = (walls: number): number => [1, 1, 3, 6][walls]!;
+  // The Cairn on block 1, the Fold on block 2, the walls past it, and at the second Work a Brace beside the last of them.
   const course = (relics: readonly string[], lift: Card): Fight =>
-    fight([lift, "fold", "wall", "wall", "wall", "wall"], { place: "hall", relics });
-  it.each([2, 3, 4])("by a Cairn to its left, with %i other walls: a tier up, as its face says", (walls) => {
-    const f = course([], "cairn").work(["0@0", "1@1", "2@2", "3@3", "4@4", "5@5"].slice(0, 2 + walls).join(" ")).work("");
+    fight([lift, "fold", "wall", "wall", "wall", "brace"], { place: "hall", relics });
+  it.each([2, 3])("by a Cairn to its left, with %i other walls: a tier up, as its face says", (walls) => {
+    const f = course([], "cairn").work(["0@0", "1@1", "2@2", "3@3", "4@4"].slice(0, 2 + walls).join(" ")).work(`5@${2 + walls}`);
     // Every wall is to the Cairn's right too, so its own mend is a tier up.
-    expect(mends(f)).toEqual(Array.from({ length: walls + 1 }, () => M(2) + step(walls) * M(2)));
+    expect(mends(f)).toEqual([...Array.from({ length: walls + 1 }, () => M(2)), gives(walls) * M(2)]);
   });
   it("by Night's Bargain, and at its own metal without it", () => {
     for (const [relics, tier] of [[["delve_bargain"], 2], [[], 1]] as const) {
-      const f = course(relics, "brace").work("1@0 2@1 3@2").work("");
-      expect(mends(f)).toEqual(Array.from({ length: 3 }, () => M(tier) + M(tier)));
+      const f = course(relics, "brace").work("1@0 2@1 3@2").work("0@3");
+      expect(mends(f)).toEqual([M(tier), M(tier), M(tier), gives(2) * M(tier)]);
     }
   });
-  it("for one Work: a wall to its left gains by the tier the Fold last fired at", () => {
-    const f = fight(["wall", "chisel", "fold", "wall"], { place: "hall" }).work("0@0 2@2 3@3");
+  it("for one Work: a card laid to its left gives by the tier the Fold last fired at", () => {
+    const f = fight(["wall", "chisel", "fold", "wall", "brace", "brace"], { place: "hall" }).work("0@0 2@2 3@3");
     const [plain, up] = [M(1), M(2)];
-    expect(mends(f.work("1@1"))).toEqual([2 * plain, up + up, plain + up]);
-    expect(mends(f.work(""))).toEqual([plain + up, 2 * plain, 2 * plain]);
-    expect(mends(f.work(""))).toEqual([2 * plain, 2 * plain, 2 * plain]);
+    // The first wall gains its own; the card on block 2 gives it and the Fold beside it 3 times the Fold's size; then the
+    // Fold, a tier up from the Chisel, and the wall past it gain their own.
+    expect(mends(f.work("1@1"))).toEqual([plain, 3 * plain, 3 * plain, up, plain]);
+    expect(mends(f.work("4@1"))).toEqual([plain, 3 * up, 3 * up, plain, plain]);
+    expect(mends(f.work("5@1"))).toEqual([plain, 3 * plain, 3 * plain, plain, plain]);
   });
 });

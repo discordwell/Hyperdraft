@@ -42,7 +42,7 @@ export const household: Foe = {
     "In the Old Country he digs under a wall of yours in place of block 3, so on turn 2, turn 5 and every third turn after. It is the wall with the most health as your turn starts, of two alike the one further right. His pick strikes as the Work comes to that block, and that wall does not meet it: your Guard so far does, and every other wall. With no wall standing it is block 3.",
     `It fires when the Work comes to its block, for ${from[0]} and ${tier[0]} more a tier, at most ${most[0]} in one Work; on Hard for ${from[1]} and ${tier[1]} more a tier, at most ${most[1]} in one Work. Your Guard so far meets it, then the walls standing by then.`,
     "It gains what a Pick laid there would gain, and a card that has the next one fire twice doubles it, up to the same most. It is no edge of yours, so Temper lifts it and does not count it.",
-    "That is all he does that turn. Felled or stilled before the Work comes to it, it does not fire. The Miners behind him make their moves. Of two who came in together, the second opened on the second of his moves.",
+    "That is all he does that turn. Felled or stilled before the Work comes to it, it does not fire. The Miners behind him make their moves. Of two who came in together, the second opened further on in the order of his moves.",
   ],
   has: ({ mines }, thing) => (mines === undefined ? null : mines === "next" ? "Next turn he digs under your thickest wall." : `His pick is under your ${thing(mines)}, which does not meet it.`),
   readies: (x) => {

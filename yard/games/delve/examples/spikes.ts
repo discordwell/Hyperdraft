@@ -150,17 +150,17 @@ const TOPPLE_WALLS: ModuleExample = {
 // course.count (2026-12-22): Burst the Vein counts the ore as the Work ends, each for more than the one before.
 const BURST_ORE: ModuleExample = {
   id: "burst-ore",
-  title: "Each ore adds more to Burst the Vein than the one before: it hits for 6 with two ore, and for 20 with four",
+  title: "Each ore adds more to Burst the Vein than the one before: it hits for 12 with three ore, and for 42 with six",
   teaches: [],
   setup: { ...base, case: fightId(7), deck: [card("Burst", "burst"), card("Shake", "shake"), card("Pick", "pick")], shuffles: [], picks: [], enemies: { Tor: 1 } },
   script: [
     { expect: [{ check: "enemyHp", enemy: "Tor", is: 123 }] },
-    // The Pick digs two on the face, after Burst the Vein's block.
+    // It shakes one loose itself, and the Pick digs two on the face, after Burst the Vein's block.
     { act: { do: "endTurn", payload: "{Burst}@0,{Pick}@3" } },
-    { expect: [{ check: "observed", id: "course", at: "dug", is: 2 }, { check: "enemyHp", enemy: "Tor", is: 117 }] },
-    // Two more from the Pick and two that Shake Loose shakes loose, which hits for 5 itself.
+    { expect: [{ check: "observed", id: "course", at: "dug", is: 2 }, { check: "enemyHp", enemy: "Tor", is: 111 }] },
+    // The one loose from before and one more, two from the Pick, and two that Shake Loose shakes loose, which hits for 5 itself.
     { act: { do: "endTurn", payload: "{Burst}@0,{Shake}@1,{Pick}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "Tor", is: 92 }] },
+    { expect: [{ check: "enemyHp", enemy: "Tor", is: 64 }] },
   ],
 };
 
@@ -526,7 +526,7 @@ const HALL_DARK: ModuleExample = {
       expect: [
         { check: "observed", id: "course", at: "lit", is: true },
         { check: "intent", actor: "F1", is: "Pick 12" },
-        { check: "intent", actor: "F2", is: "Close Ranks: gains 12 Guard" },
+        { check: "intent", actor: "F2", is: "Strike 14" },
         { check: "intent", actor: "F3", is: "Hammer 20 (batters your walls twice as hard)" },
       ],
     },

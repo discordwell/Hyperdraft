@@ -7,7 +7,7 @@ import type { FoeSign } from "../../mechanics/types.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { COLD_TO, COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
+import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
 import { doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -215,6 +215,16 @@ describe("what a foe holds or does on the stage", () => {
     expect([digs(dug), digs(struck)]).toEqual([[], ["digs"]]);
     const g = put({ hp: 1 });
     expect(flights({ inner: g.s, row: [{ uid: g.uids[0]! as unknown as number, at: 0 }] }).beats).toContainEqual(expect.objectContaining({ beat: "own", move: SPILLS, who: foeFigure(g.foes[0]!), n: 2 }));
+  });
+
+  // 2026-12-22, Fault Line.
+  it("runs a fallen foe's Cracks on along the ground to the next, whose count goes up as they reach it", () => {
+    const f = foeFight([{ key: "watch", hp: 6 }, { key: "watch" }], [{ stands: "faultline" }], { lit: true, before: (es) => void ((es.enc.enemies[0]!.statuses as Record<string, number>)["cracks"] = 6) });
+    const { laid } = flights({ inner: f.s, row: [] }), [fell, next] = f.foes;
+    const held = (c: (typeof laid)[number]) => (c.view.inner.encounter?.enemies.find((e) => e.uid === next)?.statuses as Record<string, number> | undefined)?.["cracks"] ?? 0;
+    const runs = laid.find((c) => c.beats.some((b) => b.beat === "own" && b.move === CRACKS_ON))!, up = laid.find((c) => held(c) === 6)!;
+    expect(runs.beats).toContainEqual(expect.objectContaining({ who: foeFigure(fell!), n: next }));
+    expect([held(runs), up.at - runs.at >= runs.dur]).toEqual([0, true]);
   });
 
   it("sends a Standing Stone round the ring once it is struck, before her next card strikes the one that has come up", () => {

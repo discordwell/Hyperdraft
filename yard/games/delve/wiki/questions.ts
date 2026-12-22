@@ -241,7 +241,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "burst-this-work",
       q: "Does Burst the Vein count ore I dig in the same Work?",
-      a: "Yes, wherever the two cards lie. It hits after the whole row has fired, so it counts what the last card dug from the seam's face too. From earlier Works it counts only ore beyond the seam's own.",
+      a: "Yes, wherever the two cards lie. It hits after the whole row has fired, so it counts what the last card dug from the seam's face too, and the ore it shakes loose itself. From earlier Works it counts only ore beyond the seam's own.",
       also: [
         "Does my Pick on the face feed Burst the Vein?",
         "Does it matter if I lay Burst the Vein before my Pick?",
@@ -442,7 +442,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "dig-on-pays",
       q: "Should I dig on after a fight?",
-      a: "When you need the ore more than you fear the act's boss. The button shows both before you press: the ore, and who will wait with the boss, with the health it comes with. Every dig gives that one more health, and the second and third after one fight give it more than the first. It steps in front of the boss on turn 2, so a deck that can fell both is paid for it.",
+      a: "When you need the ore more than you fear the act's boss. The button shows both before you press: the ore, and who will wait with the boss, with the health it comes with. Every dig gives that one more health, and each in an act gives more than the one before: the first few are cheap, the sixth is dear. It steps in front of the boss on turn 2, so a deck that can fell both is paid for it.",
       also: [
         "What does Dig on do?",
         "What is the Dig on button?",

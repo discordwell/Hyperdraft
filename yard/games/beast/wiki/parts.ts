@@ -36,7 +36,7 @@ function stepPays(game: Game, pays: "heal" | "gold" | "card" | "tip"): string {
   return paysWords(game, { maxHp: game.content.economy.maxHp } as RunState, pays);
 }
 
-/** The calls of a room: each move of its things that calls one in, and whom it brings, once a fight each. */
+/** The calls of a room: each move of its things that calls one in, and whom it brings, once a fight each unless the case says `again`. */
 function callsIn(game: Game, c: CaseDef): string[] {
   const calls = caseDataOf(game, c.id).calls ?? [];
   if (calls.length === 0) return [];
@@ -49,7 +49,7 @@ function callsIn(game: Game, c: CaseDef): string[] {
       if (brings.length > 0) out.push(`${cap(thingSaid(game, id))}'s “${a.name}” calls in ${and(brings.map((b) => aName(enemyOf(game, b)?.name ?? b)))}.`);
     }
   }
-  return out.length === 0 ? [] : [...out, "Each call brings its thing in once a fight."];
+  return out.length === 0 || caseDataOf(game, c.id).again === true ? out : [...out, "Each call brings its thing in once a fight."];
 }
 
 /** A fight's own parts: its bonus step, what its cells pay, who hides there, what its calls bring in, the front gate's queue. */
