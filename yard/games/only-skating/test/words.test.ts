@@ -259,6 +259,19 @@ describe("content.card-words: a card's words fit its face", () => {
     expect(v.state, v.evidence).toBe("pass");
     expect(v.value).toBeLessThanOrEqual(TARGETS["cards.words"].value);
   });
+
+  // 2026-12-22, played: a wordy card's picture was a strip in a full hand. Measured on the page with eight cards held at
+  // 1440 by 810, every rule of up to this many letters leaves its card a picture 48 px tall or more.
+  const LETTERS = 110;
+  it("the pack: every offered card's words leave it a picture in a full hand", async () => {
+    const game = await pack();
+    const said = (Object.keys(POOL) as CardKey[])
+      .map((k) => game.content.cards[card(k)]!)
+      .filter((c) => c !== undefined && c.rarity !== "special")
+      .flatMap((c) => [0, 1].map((tier) => cardTextAt({ game, combat: null }, c, tier).replace(/[[\]]/g, "")));
+    expect(said.length).toBeGreaterThan(300);
+    expect(said.filter((t) => t.length > LETTERS)).toEqual([]);
+  });
 });
 
 describe("page.look-alike: no two cards open alike and differ in what stays or leaves", () => {
