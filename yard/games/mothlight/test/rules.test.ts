@@ -783,6 +783,14 @@ describe("Small things", () => {
     expect(page(s).energy).toBe(3);
   });
 
+  it("counts the energy a card gives after its blow when that blow wins the fight", () => {
+    const won = (cards: string[], energy: number, ...keys: string[]) =>
+      lanternOf(play(withEnergy(fight([...cards, ...FILL], { room: "1_shore", foes: [5], lit: 2 }), energy), ...keys).run);
+    // Kingfisher: 1 energy pays for it, and felling the foe gives 1 back.
+    expect(won(["diver"], 1, "play:1:e1")).toMatchObject({ lit: 3, last: "lit" });
+    expect(won(["diver"], 2, "play:1:e1")).toMatchObject({ lit: 0, last: "out" });
+  });
+
   it("pays for Letters Home played as for Letters Home burned", () => {
     const read = play(fight(["letters", ...FILL, ...FILL]), "play:1");
     expect([flame(read), page(read).hand.length, page(read).energy]).toEqual([nums("letters")[0], 5, 3]);

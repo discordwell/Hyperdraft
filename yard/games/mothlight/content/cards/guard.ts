@@ -12,7 +12,7 @@ export const guardCards: CardDef[] = [
     "Gain $0. Deal $1."),
   card("reef", "Reef Knot", "common", 1, (up) => [block(5), up ? oil(just(own("twelves"))) : when(atLeast(guard, 12), oil(1))],
     ["Gain $0. With 12 or more Block, gain $1.0.",
-    "Gain $0. Gain $1."], { burns: true }),
+    "Gain $0. Gain $1."], { burns: (up) => up === 1 }),
   card("raft", "Life Raft", "common", 1, (up) => [block(8), does("raft", 1 + up)],
     ["Gain $0. Your Block stays for your next turn.",
     "Gain $0. Your Block stays for your next #1 turns."]),

@@ -24,9 +24,9 @@ export const wingCards: CardDef[] = [
     "Deal $0. If it fells the foe, gain $1.0, draw $1.1 and take this card back."]),
   card("stream", "Slipstream", "uncommon", 3, (up) => [hit(12, 2 + up)],
     "Deal $0. Costs 1 less for each card you played this turn.", { less: () => ({ by: just(plays) }) }),
-  habit("dance", "Moth Dance", "uncommon", 2, () => [does("firefly", 2)], (up) => [...(up ? [turnStart([does("firefly", 2)])] : []), on("free", [sweep(5)])],
+  habit("dance", "Moth Dance", "uncommon", 2, () => [does("firefly", 2)], (up) => [...(up ? [turnStart([does("firefly")])] : []), on("free", [sweep(5)])],
     ["Put $0 in your hand. Whenever you play a card that costs nothing, deal $t0.0.",
-    "Now and each turn, put $0 in your hand. Whenever you play a card that costs nothing, deal $t1.0."]),
+    "Put $0 in your hand, and one more each turn. Whenever you play a card that costs nothing, deal $t1.0."]),
   card("updraft", "Updraft", "uncommon", 0, (up) => [does("lose", 1), draw(up ? just(own("lacks")) : 2)],
     ["Lose #0 Flame. Draw $1.",
     "Lose #0 Flame. Draw until you hold 6 cards."], {
