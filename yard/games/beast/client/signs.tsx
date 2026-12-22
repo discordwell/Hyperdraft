@@ -486,34 +486,33 @@ export function Signs(props: SignsProps) {
   );
 }
 
-/** What the Clerks loose now would cut him for a card, all of them together, of its plays as they would go; null for a card in order. One that runs the Clerk in is cut on its other plays alone. */
-export function cutOf(plays: readonly (PlayPreview | null)[], card: number): FoeSign | null {
-  const cuts = plays.map((p) => (p?.does ?? []).filter((s) => s.kind === "cuts" && "card" in s.on && s.on.card === card));
-  const all = cuts.map((of) => of.reduce((n, s) => n + (s.n ?? 0), 0));
-  const most = all.indexOf(Math.max(0, ...all));
-  return all[most] === undefined || all[most] === 0 ? null : { ...cuts[most]![0]!, n: all[most]! };
+/** What the Clerks will cut him for a card if it is left in his hand, all of them together, of what the turn's end does; null where none will. */
+export function cutOf(ends: readonly FoeSign[], card: number): FoeSign | null {
+  const cuts = ends.filter((s) => s.kind === "cuts" && "cards" in s.on && s.on.cards.includes(card));
+  return cuts[0] === undefined ? null : { ...cuts[0], on: { cards: [card] }, n: cuts.reduce((n, s) => n + (s.n ?? 0), 0) };
 }
 
-/** The Clerk's stamp comes down as he does (skin/foe-acts.ts `cuts`), and on a phone, where the pile it lands on is a count, goes again. */
-const STAMPED = "@keyframes beast-stamped { from { opacity: 0; transform: scale(2.4) rotate(9deg); } 40%, to { opacity: 1; } } @keyframes beast-stamp-goes { from, 70% { opacity: 1; } to { opacity: 0; } }";
+/** The Clerk's stamp comes down as he does (skin/foe-acts.ts `cuts`). */
+const STAMPED = "@keyframes beast-stamped { from { transform: scale(2.4) rotate(9deg); } }";
 const COMES_DOWN = { ms: 130, after: FOE_LEAD - 100 } as const;
 
 /**
- * The Clerk's red stamp on a card out of order, with what he cuts him for. The card's own hover says it in words.
- * `was`: he has cut him for it, and his stamp lies on the card where it is out: `comes` down on it, `passes` over the
- * phone's pile, or `lies` there with motion off.
+ * What the Clerk cuts him for a card if it is left in his hand: a red slip under the card's foot, clear of its words, and
+ * a card played takes its slip along. The card's own hover says it in words. `was`: he cuts him for it now, and his stamp
+ * `comes` down on the middle of the card, or `lies` there with motion off.
  */
-export function CutStamp(props: { readonly n: number; readonly w: number; readonly h: number; readonly spine: boolean; readonly was?: "comes" | "passes" | "lies" }) {
+export function CutStamp(props: { readonly n: number; readonly w: number; readonly h: number; readonly spine: boolean; readonly was?: "comes" | "lies" }) {
   const { was } = props;
-  const down = `beast-stamped ${COMES_DOWN.ms}ms ease-in ${COMES_DOWN.after}ms backwards`;
-  const moves: CSSProperties = was === "comes" ? { animation: down } : was === "passes" ? { opacity: 0, animation: `${down}, beast-stamp-goes 900ms linear ${COMES_DOWN.after + COMES_DOWN.ms}ms` } : {};
+  const moves: CSSProperties = was === "comes" ? { animation: `beast-stamped ${COMES_DOWN.ms}ms ease-in ${COMES_DOWN.after}ms backwards` } : {};
   const small = props.spine || props.w < 110;
-  const w = small ? Math.min(44, props.w - 4) : 92;
-  const h = small ? 28 : 50;
-  const px = small ? 17 : 32;
+  const { w, h, px, top, turn } = small
+    ? { w: Math.min(44, props.w - 4), h: 28, px: 17, top: props.h * 0.3 - 14, turn: -11 }
+    : was === undefined
+      ? { w: 72, h: 34, px: 22, top: props.h - 11, turn: -3 }
+      : { w: 92, h: 50, px: 32, top: props.h * 0.39 - 25, turn: -11 };
   return (
-    <span {...(was === undefined ? { "data-cut": String(props.n), "data-preview": "" } : { "data-was-cut": String(props.n) })} aria-hidden="true" className="display" style={{ position: "absolute", left: small ? 2 : (props.w - w) / 2, top: props.h * (small ? 0.3 : 0.39) - h / 2, width: w, height: h, boxSizing: "border-box", padding: 3, borderRadius: 6, border: `3px solid ${PALETTE.greaseRed}`, background: "color-mix(in srgb, var(--chip) 88%, transparent)", color: PALETTE.greaseRed, transform: "rotate(-11deg)", pointerEvents: "none", ...moves }}>
-      {was !== undefined && was !== "lies" && <style>{STAMPED}</style>}
+    <span {...(was === undefined ? { "data-cut": String(props.n), "data-preview": "" } : { "data-was-cut": String(props.n) })} aria-hidden="true" className="display" style={{ position: "absolute", left: small ? 2 : (props.w - w) / 2, top, width: w, height: h, boxSizing: "border-box", padding: small || was !== undefined ? 3 : 2, borderRadius: 6, border: `3px solid ${PALETTE.greaseRed}`, background: was === undefined ? "var(--chip)" : "color-mix(in srgb, var(--chip) 88%, transparent)", color: PALETTE.greaseRed, transform: `rotate(${turn}deg)`, pointerEvents: "none", ...moves }}>
+      {was === "comes" && <style>{STAMPED}</style>}
       <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: small ? 1 : 4, width: "100%", height: "100%", boxSizing: "border-box", border: `1.5px solid ${PALETTE.greaseRed}`, borderRadius: 3, fontSize: px, lineHeight: 1 }}>
         <Glyph name="hit" size={px} />
         {props.n}
@@ -522,22 +521,9 @@ export function CutStamp(props: { readonly n: number; readonly w: number; readon
   );
 }
 
-/** By a hand the Clerk has filed: it lies A to Z. */
-export function FiledTab(props: { readonly x: number }) {
-  const tip = useTip({ title: "Your hand is in order", line: "It lies from A to Z while a Clerk is loose, as he files it: letters alone, without A, An or The in front." });
-  return (
-    <span {...tip} data-hand-filed="" role="img" aria-label="Your hand lies from A to Z" className="display" style={{ position: "absolute", left: props.x - 20, top: -13, zIndex: 60, display: "inline-flex", alignItems: "center", height: 24, padding: "0 7px", borderRadius: 4, border: `2px solid ${PALETTE.greaseRed}`, background: "var(--chip)", color: PALETTE.greaseRed, fontSize: 15, lineHeight: 1, whiteSpace: "nowrap", transform: "rotate(-4deg)" }}>
-      A TO Z
-    </span>
-  );
-}
-
-/**
- * On the card that stays in his hand as the turn ends: the trophy that keeps it, stuck on its top edge. The words say
- * "the leftmost card", and in a hand the Clerk has filed that is not the one that lies leftmost (a player, 2026-12-22).
- */
-export function StaysNote(props: { readonly by: { readonly relic: string; readonly name: string }; readonly filed: boolean; readonly w: number; readonly size: number }) {
-  const tip = useTip({ title: "Stays in your hand", line: `${props.by.name} keeps this card as your turn ends. ${props.filed ? "You drew it first of those you can play; the Clerk only laid them from A to Z." : "It's the leftmost you can play."}` }, { focusable: false });
+/** On the card that stays in his hand as the turn ends: the trophy that keeps it, stuck on its top edge. */
+export function StaysNote(props: { readonly by: { readonly relic: string; readonly name: string }; readonly w: number; readonly size: number }) {
+  const tip = useTip({ title: "Stays in your hand", line: `${props.by.name} keeps this card as your turn ends. It's the leftmost you can play.` }, { focusable: false });
   return (
     <span {...tip} data-stays="" role="img" aria-label="Stays in your hand" style={{ position: "absolute", left: (props.w - props.size) / 2, top: -props.size / 2, width: props.size, height: props.size, transform: "rotate(-5deg)", zIndex: 2, pointerEvents: "auto", lineHeight: 0 }}>
       <Art artKey={`relic/${props.by.relic}`} w={props.size} h={props.size} fit="contain" />

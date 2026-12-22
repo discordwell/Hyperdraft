@@ -3,7 +3,7 @@
 
 import type { CSSProperties } from "react";
 import { KEEP_IT_LIT } from "../deals/keep-it-lit.ts";
-import { beaconRule, carryRule, flameOf } from "../mechanics/wick.ts";
+import { beaconRule, carryRule, darkRule, flameOf } from "../mechanics/wick.ts";
 import type { Lantern, WickView } from "../mechanics/wick.ts";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -24,8 +24,8 @@ export function LanternItem({ lantern }: { readonly lantern: Lantern }) {
   return <BarItem glyph={flame === 0 ? "lantern-out" : "lantern"} n={flame} valueOf="lantern" label={`${title}. ${flame} Flame carried`} tip={{ title, line: useCarryRule() }} />;
 }
 
-/** How the lantern stays lit in this run: a deal may change it. */
-const useCarryRule = (): string => (useStore().deal()?.name === KEEP_IT_LIT.name ? KEEP_IT_LIT.face : carryRule);
+/** How the lantern stays lit in this run, which a deal may change, and what the dark costs. */
+const useCarryRule = (): string => `${useStore().deal()?.name === KEEP_IT_LIT.name ? KEEP_IT_LIT.face : carryRule} ${darkRule}`;
 
 /** "1", "1 or 2", "0, 1 or 2". */
 export const numbers = (ns: readonly number[]): string => (ns.length < 2 ? ns.join("") : `${ns.slice(0, -1).join(", ")} or ${ns.at(-1)}`);
@@ -40,7 +40,7 @@ export const stakeSaid = ({ beacon }: WickView, won: Won, lantern: Lantern): str
 export function stakeTip(wick: WickView | null, on: string): { readonly title: string; readonly line: string } {
   const won = wick?.won ?? null, kept = won !== null && keeps(won), beacon = (wick?.beacon ?? 0) > 0;
   const pays = won !== null && won.pays > 0 ? ` You pay ${won.pays} gold.` : "";
-  return { title: !kept ? `Win with exactly ${on} energy left` : beacon ? "Win now and the beacon takes your lights" : "Win now and the lantern stays lit", line: `${beacon ? beaconRule : wick?.everyWin === true ? KEEP_IT_LIT.face : carryRule}${pays}` };
+  return { title: !kept ? `Win with exactly ${on} energy left` : beacon ? "Win now and the beacon takes your lights" : "Win now and the lantern stays lit", line: `${beacon ? beaconRule : `${wick?.everyWin === true ? KEEP_IT_LIT.face : carryRule} ${darkRule}`}${pays}` };
 }
 
 /** By the end of the turn: what winning now would do to the lantern. Nothing for one that is never lit. */
@@ -93,12 +93,12 @@ function Moths({ lit }: { readonly lit: number }) {
 
 type Said = { readonly title: string; readonly line: string };
 
-/** What the reward's page says the fight did to it. */
-function after({ lit, last, gave = 0 }: Lantern): Said | null {
+/** What the reward's page says the fight did to it, and what that brings in the next one. */
+function after({ lit, last, gave = 0 }: Lantern, act: number): Said | null {
   if (last === null) return null;
   if (last === "given") return { title: "The beacon took your lights", line: `+${gave} max health` };
   if (last === "lit" || (last === "kept" && lit > 0)) return { title: lit === 1 && last === "lit" ? "Your lantern is lit" : "Still lit", line: `+${flameOf(lit)} Flame next fight` };
-  return { title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: "Win with exactly 1 energy left to light it" };
+  return { title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: act > 1 ? "The next foes start with Flame" : "Win with exactly 1 energy left to light it" };
 }
 
 /** The run's own lantern as it stands now. `told`: over a reward, with what the last fight did to it. */
@@ -106,7 +106,7 @@ export function LanternStand({ o, told = false }: { readonly o: MothObs; readonl
   const { lantern } = o;
   const own = o.run.relics.find((r) => lanternArt[r.relic] !== undefined)?.relic ?? null;
   const lit = lantern.lit > 0;
-  const said: Said | null = told ? after(lantern) : lit ? { title: `+${flameOf(lantern.lit)} Flame`, line: "next fight" } : null;
+  const said: Said | null = told ? after(lantern, o.run.act) : lit ? { title: `+${flameOf(lantern.lit)} Flame`, line: "next fight" } : o.run.act > 1 ? { title: "Your lantern is dark", line: "Foes start with Flame" } : null;
   const tip = useTip({ title: lit ? lights(lantern.lit) : "Your lantern is dark", line: useCarryRule() });
   return (
     <div className="stand" data-region={told ? "lantern-after" : "lantern-stand"} role="status" data-fire={lanternFire[own ?? ""] ?? "warm"} style={{ "--lit": Math.min(6, lantern.lit) } as CSSProperties}>
