@@ -370,7 +370,7 @@ export function Hand(props: HandProps) {
     (s.narrow ? (
       <NarrowFace face={c.face} w={s.w} h={s.h} inSight={s.inSight} zone="hand" playable={playable(c)} selected={props.up === c.uid} says={c.says} />
     ) : (
-      <Card face={c.face} w={s.w} h={s.h} zone="hand" playable={playable(c)} selected={props.up === c.uid} kindWord={props.kindWord?.(c) ?? false} says={c.says} textLeast={14} tips />
+      <Card face={c.face} w={s.w} h={s.h} zone="hand" playable={playable(c)} selected={props.up === c.uid} kindWord={props.kindWord?.(c) ?? false} says={c.says} textLeast={14} nameLeast={14} tips />
     ));
 
   const lookUid = dragged ? null : (cardAt(readUid)?.uid ?? up?.uid ?? null);
@@ -445,7 +445,7 @@ export function Hand(props: HandProps) {
       {looked !== null && typeof props.look === "function" && <div style={{ display: "contents", pointerEvents: "auto" }}>{props.look(looked, state(looked), close)}</div>}
       {looked !== null && lookRect !== null && (
         <div data-peek="" aria-hidden="true" style={{ ...at(lookRect), zIndex: "calc(var(--z-live) + 2)", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
-          <Card face={{ ...looked.face, uid: -1 }} w={lookRect.w} h={lookRect.h} zone="peek" playable={playable(looked)} selected={props.up === looked.uid} kindWord={props.kindWord?.(looked) ?? false} textLeast={15} />
+          <Card face={{ ...looked.face, uid: -1 }} w={lookRect.w} h={lookRect.h} zone="peek" playable={playable(looked)} selected={props.up === looked.uid} kindWord={props.kindWord?.(looked) ?? false} textLeast={15} nameLeast={15} />
         </div>
       )}
       {hintOver !== null && !ownLook && (
@@ -455,7 +455,7 @@ export function Hand(props: HandProps) {
       )}
       <DragLayer
         faceOf={(uid) => cardAt(uid)?.face ?? null}
-        draw={(face: CardFace, w, h) => (stand.some((s) => s.narrow) || props.draw !== undefined ? <NarrowFace face={face} w={w} h={h} inSight={w} playable /> : <Card face={face} w={w} h={h} kindWord={false} textLeast={14} />)}
+        draw={(face: CardFace, w, h) => (stand.some((s) => s.narrow) || props.draw !== undefined ? <NarrowFace face={face} w={w} h={h} inSight={w} playable /> : <Card face={face} w={w} h={h} kindWord={false} textLeast={14} nameLeast={14} />)}
       />
     </div>
   );

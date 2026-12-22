@@ -87,6 +87,8 @@ export type CardProps = {
    * first, and the window gives its height after.
    */
   readonly textLeast?: number | undefined;
+  /** The size its name is kept at or over, on a row of its own under the cost where it is too long beside it (name.ts `phoneNameSteps`). */
+  readonly nameLeast?: number | undefined;
   /** Told once the face is fitted and its words stand whole in it at no size (`fitText`): whoever draws it to be read draws it larger. */
   readonly onCut?: (() => void) | undefined;
 };
@@ -536,7 +538,8 @@ export function Card(props: CardProps) {
   const startPx = Math.max(props.textLeast ?? 0, f.text.length > 90 ? 11 : narrow ? 12 : 13);
   const start: Fit = { name: 0, text: Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, names: "under" };
   const words = f.title.trim().includes(" ");
-  const names = phone ? phoneNameSteps(narrow, words, PHONE.text) : nameSteps(narrow, words);
+  const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
+  const names = nameLeast === undefined ? nameSteps(narrow, words) : phoneNameSteps(narrow, words, nameLeast);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   const labels = useSnap().shell.settings.labels;
