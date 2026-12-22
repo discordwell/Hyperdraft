@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect } from "react";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import type { P3, Pin, Shown, Win } from "./place/place.js";
-import { makePlace, marksOf, pin, pinsOf, spot } from "./place/place.js";
+import { ground, makePlace, marksOf, pin, pinsOf, spot } from "./place/place.js";
 
 export const ROADS = ["dawn", "noon", "sunset"] as const;
 export type Road = (typeof ROADS)[number];
@@ -29,7 +29,6 @@ const win = (): Win => ({ w: innerWidth, h: innerHeight });
 
 // One canvas for all pages, made when the first page wants it; null where the browser draws nothing in 3D.
 let stage: { readonly phone: boolean; readonly canvas: HTMLCanvasElement; readonly it: Shown | null } | null = null;
-let users = 0;
 function shown(phone: boolean): Shown | null {
   if (stage?.phone === phone) return stage.it;
   stage?.canvas.remove();
@@ -49,19 +48,33 @@ function shown(phone: boolean): Shown | null {
 /** Something the player did that the place answers: the horn. */
 export const placeDoes = (what: string): void => stage?.it?.does(what);
 
-export function Place(props: { readonly box: DesignBox; readonly name: string; readonly road: Road; readonly data?: unknown }) {
-  const { box, name, road, data } = props;
+// The places asked for now, the last one in front: what opens over a page may have a place of its own.
+type Asked = { readonly name: string; readonly road: Road; readonly data: unknown; readonly over: boolean };
+const asked: Asked[] = [];
+function showLast(phone: boolean): void {
+  const it = shown(phone);
+  const top = asked.at(-1);
+  if (it === null) return;
+  if (top === undefined) return it.sleep();
+  it.resize(innerWidth, innerHeight);
+  it.lift(top.over);
+  it.show(top.name, top.road, top.data);
+}
+
+export function Place(props: { readonly box: DesignBox; readonly name: string; readonly road: Road; readonly data?: unknown; /** It lies over the page that is open, not behind it. */ readonly over?: boolean }) {
+  const { box, name, road, data, over = false } = props;
   const told = JSON.stringify(data ?? {});
   useLayoutEffect(() => {
-    const it = shown(box.form === "phone");
-    users++;
-    it?.resize(innerWidth, innerHeight);
-    it?.show(name, road, JSON.parse(told));
+    const phone = box.form === "phone";
+    const mine: Asked = { name, road, data: JSON.parse(told), over };
+    if (over) asked.push(mine);
+    else asked.splice(asked.findIndex((a) => a.over) >>> 0, 0, mine);
+    showLast(phone);
     return () => {
-      users--;
-      queueMicrotask(() => void (users === 0 && stage?.it?.sleep()));
+      asked.splice(asked.indexOf(mine), 1);
+      queueMicrotask(() => showLast(phone));
     };
-  }, [box, name, road, told]);
+  }, [box, name, road, told, over]);
   return null;
 }
 
@@ -82,3 +95,7 @@ export function spotOf(box: DesignBox, place: string, at: string | P3): { readon
   const [x, y] = spot(place, win(), phone, p);
   return { x: (x - box.offset.x) / box.scale, y: (y - box.offset.y) / box.scale };
 }
+
+/** The point of the place's road that is seen at a point of the page. */
+export const groundOf = (box: DesignBox, place: string, at: { readonly x: number; readonly y: number }): readonly [number, number] =>
+  ground(place, win(), box.form === "phone", [at.x * box.scale + box.offset.x, at.y * box.scale + box.offset.y]);

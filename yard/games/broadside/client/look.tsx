@@ -43,8 +43,8 @@ export function Looking(props: Props) {
   const shown = cards?.find((c) => c.uid === picked);
   const side = touch && cards !== undefined ? (phone ? 262 : 380) : 0;
   return (
-    <div className="bs bs-look" data-form={box.form ?? "desk"} data-page="look" style={{ width: box.size.w, height: box.size.h }}>
-      {createPortal(<div className="bs-under-look" />, under())}
+    <div className="bs bs-look" data-form={box.form ?? "desk"} data-page="look" data-look={look} style={{ width: box.size.w, height: box.size.h }}>
+      {look !== "chart" && createPortal(<div className="bs-under-look" />, under())}
       <nav className="bs-tabs">
         {tabs.map((t) => (
           <UiButton key={t} selected={t === look} label={PILE_WORDS[t]} control={`tab-${t}`} attrs={{ className: "bs-tab" }} onClick={() => send({ kind: "local", msg: { m: "look", look: t } })}>
@@ -74,7 +74,7 @@ export function Looking(props: Props) {
       {look === "artifacts" && (obs.artifacts.length === 0 ? <Empty /> : (
         <ul className="bs-kept">{obs.artifacts.map((held) => <Kept key={held.id} id={held.id} count={countOf(held)} size={phone ? 34 : 56} />)}</ul>
       ))}
-      {look === "chart" && <div className="bs-chart-room"><Chart obs={obs} w={room.w} h={room.h} live={false} /></div>}
+      {look === "chart" && <Chart obs={obs} box={box} room={{ x: pad, y: phone ? 60 : 96, ...room }} under={0} live={false} />}
     </div>
   );
 }

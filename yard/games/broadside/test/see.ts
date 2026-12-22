@@ -50,6 +50,7 @@ function stand(name: string): RunState | null {
     case "pick": return { ...on, asks: [{ ask: "pick", why: (which || "upgrade") as "upgrade", left: 1, price: which === "remove" ? 60 : 0, back: true, rest: null }] };
     case "deck": case "kept": case "title": return on;
     case "end": { const e = stateAt(which === "won" ? "won" : `lost`, { seed: 5 }); return { ...e, act: which === "won" ? 3 : act, artifacts: on.artifacts, tally: { ...e.tally, sunkBy: which === "won" ? null : "sunday", turns: 41, hullLost: 96, goldEarned: 230, won: { fight: 4, hard: 1, boss: which === "won" ? 3 : 0 }, stops: { ...e.tally.stops, fight: 4, hard: 1, shop: 1 } } }; }
+    case "over": return stateAt("fight:sunday", { seed: 5 });
     default: return stateAt(name, { seed: 5 });
   }
 }
@@ -91,6 +92,7 @@ async function see(name: string, form: "desk" | "phone"): Promise<void> {
   if (state !== null && page !== "title:saved") await press('[data-control="continue"]');
   if (page === "deck" || page === "kept") await press(`[data-control="${page === "deck" ? "deck" : phone ? "artifacts" : "deck"}"]`);
   if (page === "kept" && !phone) await press('[data-control="tab-artifacts"]');
+  if (page.startsWith("over")) await press('[data-control="chart"], [data-control="map"]');
   await tab.waitForFunction(() => document.querySelector<HTMLElement>("canvas[data-place]")?.dataset["drawn"] !== "no", undefined, { timeout: 30000 }).catch(() => said.push("the place was not drawn in 30 s"));
   await tab.waitForTimeout(Number(values.wait));
   if (then !== undefined) {

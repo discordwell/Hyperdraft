@@ -100,10 +100,12 @@ export function ChartPage(props: Props) {
   const { box, model } = props;
   const phone = isPhone(box);
   if (model.obs === null) return null;
-  const room = { w: box.size.w - (phone ? 16 : 64), h: box.size.h - barOf(box) - (phone ? 12 : 104) };
+  const bar = barOf(box);
+  const side = phone ? 8 : 24;
+  const room = { x: side, y: bar + (phone ? 2 : 14), w: box.size.w - side * 2, h: box.size.h - bar - (phone ? 6 : 96) };
   return (
-    <Page {...props} at="chart">
-      <div className="bs-chart-room"><Chart obs={model.obs} w={room.w} h={room.h} live={!model.shell.busy} /></div>
+    <Page {...props} at="chart" behind={null}>
+      <Chart obs={model.obs} box={box} room={room} under={bar} live={!model.shell.busy} />
       {!phone && <Legend />}
     </Page>
   );
