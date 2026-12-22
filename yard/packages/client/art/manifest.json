@@ -80,7 +80,7 @@
     "idle"
    ],
    "head": [
-    0.4859,
+    0.4858,
     0.1853,
     0.0747
    ]
@@ -160,6 +160,7 @@
    "anchor": 413,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -234,6 +235,24 @@
     "defeat"
    ]
   },
+  "bishop_carrow": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5185,
+    0.1751,
+    0.0918
+   ]
+  },
   "bookkeeper": {
    "height": 0.4074,
    "canvas": [
@@ -300,17 +319,18 @@
   "cap": {
    "height": 0.3526,
    "canvas": [
-    697,
+    789,
     734
    ],
    "baseline": 730,
    "anchor": 365,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
-    0.4934,
+    0.4359,
     0.233,
     0.1576
    ]
@@ -343,6 +363,7 @@
    "anchor": 457,
    "facing": "left",
    "poses": [
+    "attack1",
     "idle"
    ],
    "head": [
@@ -413,6 +434,7 @@
    "anchor": 409,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -651,6 +673,7 @@
    "anchor": 496,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -868,6 +891,7 @@
    "anchor": 470,
    "facing": "left",
    "poses": [
+    "attack1",
     "idle"
    ],
    "head": [
@@ -886,6 +910,7 @@
    "anchor": 470,
    "facing": "left",
    "poses": [
+    "attack1",
     "idle"
    ],
    "head": [
@@ -1131,9 +1156,9 @@
     "idle"
    ],
    "head": [
-    0.4987,
-    0.1873,
-    0.0753
+    0.4979,
+    0.1849,
+    0.0747
    ]
   },
   "mack": {
@@ -1161,6 +1186,7 @@
    "anchor": 457,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -1828,6 +1854,7 @@
    "anchor": 478,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -1927,6 +1954,7 @@
    "anchor": 426,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
