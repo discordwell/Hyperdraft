@@ -1203,10 +1203,11 @@ export type GameClient<G extends GameShape> = {
    */
   readonly runSaid?: (obs: ObsOf<G>, end: Committed<G> | null) => RunSaid;
   /**
-   * The game's own picture for the page of a phone held upright (app/Upright.tsx), by its art keys: `ground` fills it,
-   * `figure` stands on it. Absent, the page is the game's name alone.
+   * The game's own picture for the page of a phone held upright (app/Upright.tsx): by its art keys, `ground` filling the
+   * page and `figure` on it, its feet on the ground picture's row `stands` (a share of its height; absent, over the
+   * words); or the title's own scene, for a game that draws one at any shape. Absent, the page is the game's name alone.
    */
-  readonly cover?: { readonly ground: string; readonly figure?: string };
+  readonly cover?: { readonly ground: string; readonly figure?: string; readonly stands?: number } | { readonly scene: ComponentType };
   /**
    * The first fight's guide (the YARD kit's design 2.5; wiki/Tutorial.tsx): a few steps, each a few words beside
    * the thing to touch, moving on when the player does it. It runs in the first fight of a browser's first run, can be
