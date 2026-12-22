@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { cardTextAt, gameForRun, relicText, topTier } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
+import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
 import { FIGURE_BAND, FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
 import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
@@ -25,7 +26,7 @@ import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAPTION_PX, HUDDLE, LINE, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
 import type { FightNeeds } from "../phone/pages.tsx";
-import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTakeOutLayout, phoneTitleLayout, sheetParts } from "../phone/pages.tsx";
+import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
 
@@ -374,7 +375,7 @@ describe("the pages between fights on a phone", () => {
     }
   });
 
-  it("lays Nan's hatch, the take-out and Ruth's page", () => {
+  it("lays Nan's hatch and Ruth's page", () => {
     for (const s of SIZES) {
       const shop = phoneShopLayout(s, { bar: RUN_BAR, cards: game.content.economy.fence.cards, trophies: game.content.economy.fence.relics, removal: true, story: true });
       keep(shop, "the shop");
@@ -389,7 +390,6 @@ describe("the pages between fights on a phone", () => {
         const r = (name: string): Rect => seven.parts.find((p) => p.name === name)!.r;
         expect(r("shelf").y + r("shelf").h - (r("price 1").y + r("price 1").h), `${at(s)}: the room left under the prices`).toBeLessThanOrEqual(4);
       }
-      for (const cards of [5, 12, 24]) keep(phoneTakeOutLayout(s, { cards, ends: true }), `the take-out, ${cards} cards`);
       for (const cards of [0, 5, 12, 24]) keep(phoneStudyLayout(s, { bar: RUN_BAR, cards, reading: true, ways: 3 }), `Ruth's page, ${cards} cards`);
     }
   });
@@ -403,11 +403,16 @@ describe("the pages between fights on a phone", () => {
           for (const caught of [0, 3, MOST_THINGS]) keep(phoneEndingLayout(s, { bar: RUN_BAR, last, won, caught, block: true, buttons: last ? 2 : 1 }), `the ending, ${last ? "last" : "a"} page, ${won ? "won" : "lost"}, ${caught} caught`);
       // The title on one line: "Everybody Back In" at 20 px at the least; a longer one smaller, the card unchanged.
       for (const buttons of [3, 4, 5])
-        for (const titleChars of [TITLE.length, 24]) {
-          const title = phoneTitleLayout(s, { buttons, titleChars, hookChars: 140 });
-          keep(title, `the title, ${buttons} buttons`);
-          if (titleChars === TITLE.length) expect(title.titlePx, at(s)).toBeGreaterThanOrEqual(20);
-        }
+        for (const titleChars of [TITLE.length, 24])
+          for (const ran of [false, true]) {
+            const title = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140 });
+            keep(title, `the title, ${buttons} buttons${ran ? ", his last runs" : ""}`);
+            if (titleChars === TITLE.length) expect(title.titlePx, at(s)).toBeGreaterThanOrEqual(20);
+            // With a save this build does not load said on the card too, his runs give their room before the card is cut.
+            const refused = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140, refusedChars: SAVE_REFUSED.unread.length });
+            keep(refused, `the title, ${buttons} buttons, a save not loaded${refused.ran ? ", his last runs" : ""}`);
+            if (ran && s.h >= 360) expect(refused.ran, at(s)).toBe(true);
+          }
     }
     expect(ENDING_BUTTON_W).toBeGreaterThanOrEqual(TAP);
   });

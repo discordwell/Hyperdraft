@@ -1,16 +1,107 @@
 // What a run of Mothlight is planned from beside its pack (packages/wiki/src/plan/core.ts `OwnPlan`): what the wreck
-// gives, and what is in the dark water. The words and the numbers are the road's own (content/road.ts).
+// gives, what is in the dark water, and how a keeper comes back. The words and the numbers are the road's own
+// (content/road.ts) and the foes' (content/foes.ts).
+//
+// The surprises of the game's lead, behind a press on the page (2026-12-22): what the keepers of Acts 2 and 3 turn into
+// when they fall, the choices in the dark water with what each answer gives, and which dark stops are an ambush.
 
-import type { ActNo, GameState } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseId, EnemyId, GameState } from "../../../packages/core/src/index.ts";
 import { moneyWord, wordsOf } from "../../../packages/core/src/index.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
+import type { Hidden } from "../../../packages/wiki/src/plan/plan.ts";
+import { foeMoves, moveDoes } from "../../../packages/wiki/src/said.ts";
+import { cardKey } from "../content/cards.ts";
+import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
+import type { Change, Omen, Plan } from "../content/road.ts";
 import { AMBUSH_FLAME, choices, wreck } from "../content/road.ts";
+import type { Trait } from "../mechanics/foes.ts";
 import { answersAt, choiceHere } from "../mechanics/road.ts";
+import { flameOf } from "../mechanics/wick.ts";
 
+const { cards, cases, enemies } = game.content;
 const acts = game.content.acts.map((a) => a.act);
-const inActs = (says: (act: ActNo) => string): string[] => acts.map((act) => `Act ${act}: ${says(act)}.`);
+const money = moneyWord(wordsOf(game));
 const wreckGold = wreck.answers.flatMap((a) => a.does).find((change) => change.do === "gold")!.n;
+
+// ---- the dark water ------------------------------------------------------------------------------------------------
+
+/** What a fight ahead starts with, before anyone knows which fight it is. */
+function omenSays({ fights, foes = {}, you = {} }: Omen): string {
+  const when = fights === "beacon" ? "At the act's beacon" : fights === 1 ? "In your next fight" : `In your next ${fights} fights`;
+  const foe = [...(foes.bleeding === undefined ? [] : [`${foes.bleeding} Bleeding`]), ...(foes.flame === undefined ? [] : [`${foes.flame} Flame`])];
+  const start = [...(you.flame === undefined ? [] : [`${you.flame} more Flame`]), ...(you.energy === undefined ? [] : [`${you.energy} more energy`])];
+  const draw = you.draw === undefined ? [] : [`you draw ${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} on turn 1`];
+  return `${when}, ${[...(foe.length === 0 ? [] : [`each foe starts with ${foe.join(" and ")}`]), ...(start.length === 0 ? [] : [`you start with ${start.join(" and ")}`]), ...draw].join(" and ")}`;
+}
+
+/** The kind of deck an answer's card is for, by the game's name for it (content/deck-kinds.ts). */
+const KIND: Readonly<Record<Plan, string>> = { glow: "wick", guard: "wall", ash: "ash", brine: "brine", tide: "tide", wing: "wings" };
+
+/** What an answer does, as it is true in every run: which card or relic it is stands on the page of the stop alone. */
+function says(change: Change): string {
+  switch (change.do) {
+    case "gold":
+      return change.n < 0 ? `Pay ${-change.n} ${money}` : `Gain ${change.n} ${money}`;
+    case "allGold":
+      return `Give all your ${money}, ${change.least} or more`;
+    case "health":
+      return change.n === "all" ? "Heal to full" : change.n < 0 ? `Lose ${-change.n} health` : `Heal ${change.n}`;
+    case "mostHealth":
+      return `${change.n < 0 ? "Lose" : "Gain"} ${Math.abs(change.n)} max health`;
+    case "lantern":
+      return `Your lantern is lit, and your next fight starts with ${flameOf(change.n, game)} more Flame`;
+    case "lanternOut":
+      return `Your lantern goes out${change.goldEach === undefined ? "" : `. Gain ${change.goldEach} ${money} for each fight in a row it has burned`}`;
+    case "card":
+      return `Get ${change.rarity === "uncommon" ? "an uncommon" : "a rare"} card of ${DECK_KINDS.find((k) => k.id === KIND[change.plan])!.name}${change.better === true ? ", upgraded" : ""}`;
+    case "relic":
+      return "Get a relic";
+    case "soot":
+      return change.n === 1 ? "A Soot joins your deck" : `${change.n} Soot join your deck`;
+    case "burn":
+      return `Burn ${change.good === true ? "an uncommon or rare card" : "a card of your choice"} for good`;
+    case "better":
+      return change.n === 1 ? "Upgrade a card" : `Upgrade ${change.n} cards`;
+    case "everyBetter":
+      return `Upgrade every ${cards[cardKey(change.card)]!.name}`;
+    case "sail":
+      return "Go on to any stop of the next row";
+    case "omen":
+      return omenSays(change.omen);
+  }
+}
+const waits = (act: ActNo): Hidden => ({
+  title: `What waits there in Act ${act}`,
+  lines: [],
+  named: choices.filter((c) => c.act === act).map((c) => ({ name: c.name, lines: c.answers.map((a) => `${a.says}: ${a.does.map(says).join(". ")}.`) })),
+});
+
+// ---- the keepers ---------------------------------------------------------------------------------------------------
+
+const traits = (id: EnemyId): readonly Trait[] => (enemies[id]!.mech?.["foes"] as unknown as readonly Trait[] | undefined) ?? [];
+const COUNT = ["", "", "two of them", "three of them", "four of them"];
+
+/** A keeper that comes back, and each shape it comes back in, in their order, with its health and its moves. */
+function shapes(kase: CaseId): NonNullable<Hidden["named"]> {
+  return cases[kase]!.enemies.flatMap(({ enemy }) =>
+    traits(enemy).flatMap((t) => {
+      if (t.is !== "returns") return [];
+      const then = t.then.flatMap((rise) => ("held" in rise ? [...rise.held, ...rise.spent] : rise));
+      const next = [...new Set(then)].map((id) => {
+        const many = then.filter((x) => x === id).length;
+        return { name: `${enemies[id]!.name}${many === 1 ? "" : `, ${COUNT[many]!}`}, ${enemies[id]!.hp} health`, lines: foeMoves(game, enemies[id]!).map((m) => `${m.name}: ${moveDoes(m.name, m.text)}.`) };
+      });
+      return [{ name: enemies[enemy]!.name, lines: [t.says] }, ...next];
+    }),
+  );
+}
+const keepers = (act: ActNo): readonly Hidden[] => {
+  const named = Object.values(cases).filter((c) => c.act === act && c.tier === "boss").flatMap((c) => shapes(c.id));
+  return named.length === 0 ? [] : [{ title: "More about its bosses", lines: [], named }];
+};
+
+// ---- a dealt run's answers -----------------------------------------------------------------------------------------
 
 /** The answers to the choice he stands at, each with the relic or the card it gives, or null where none. */
 function answersHere({ run }: GameState): readonly { readonly payload: string; readonly relic: string | null; readonly card: boolean }[] {
@@ -22,15 +113,17 @@ const atWreck = (state: GameState): boolean => choiceHere(state.run, state.run.m
 
 export const own: OwnPlan = {
   stops: {
-    wreck: { instead: true, gives: [`Or ${wreckGold} ${moneyWord(wordsOf(game))} in place of a relic.`], offers: [{ how: "choose", draws: [{ pool: "found", times: 2 }] }] },
-    dark: {
-      name: "Dark water: a choice", instead: true,
-      gives: ["Two or three answers, each saying what it gives and what it costs.", "A lit lantern names the choice before you sail to it."],
-      hidden: [{ title: "The choices in the dark water", lines: inActs((act) => choices.filter((c) => c.act === act).map((c) => c.name).join(", ")) }],
+    wreck: { instead: true, gives: [`Or ${wreckGold} ${money} in place of a relic.`], offers: [{ how: "choose", draws: [{ pool: "found", times: 2 }] }] },
+    hidden: {
+      // His lead's words, 2026-12-22: until a run has met one, the page says "Dark water: something waits there".
+      gives: ["Something waits there.", "A lit lantern shows what it is before you sail to it."],
+      hidden: acts.map(waits),
     },
-    ambush: { name: "Dark water: an ambush", gives: [`Each foe starts with Flame: ${acts.map((act) => `${AMBUSH_FLAME[act]} in Act ${act}`).join(", ")}.`] },
+    dark: { name: "A choice", instead: true, gives: ["Two or three answers, each saying what it gives and what it costs."] },
+    ambush: { name: "An ambush", gives: [`Each foe starts with Flame: ${acts.map((act) => `${AMBUSH_FLAME[act]} in Act ${act}`).join(", ")}.`] },
   },
-  taken: "A card or a relic that an answer in the dark water gives is left out.",
+  hidden: Object.fromEntries(acts.map((act) => [act, keepers(act)])),
+  taken: "Not all that the dark water gives is counted.",
   deal: {
     lays: (state) => (atWreck(state) ? { free: answersHere(state).flatMap((a) => (a.relic === null ? [] : [`r:${a.relic}`])), sale: [] } : null),
     takes: (state, ways, pick) => {

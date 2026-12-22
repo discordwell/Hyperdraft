@@ -407,9 +407,6 @@ export const CONTROL = {
   videos: "videos",
   book: "book",
   video: "video",
-  /** A5 (LN539): Nan's take-out offer, which opens his deck over her hatch, and the Back that shuts it. */
-  takeOutOpen: "take-out-open",
-  takeOutBack: "take-out-back",
 } as const;
 
 /** The game's drawers (`Views.drawers`), by name: the deck and the plan over any page; G2's past videos and the Site's book, from the cover. */

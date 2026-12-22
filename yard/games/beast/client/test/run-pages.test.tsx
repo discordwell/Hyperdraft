@@ -12,12 +12,13 @@ import { describe, expect, it } from "vitest";
 import type { Game, GameState, Observation } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, gameForRun, goldBounds, legalAction, newRun, observe, rewardCards, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Input, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
-import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
+import { CAPTION_WORDS, WAY_BACK } from "../../../../packages/shell/src/page.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
@@ -72,7 +73,6 @@ import { faceOf } from "../table.tsx";
 import {
   ENDS_VISIT,
   aheadNow,
-  KEPT_LINE,
   HALF_PRICE,
   NAN_TIP,
   OPEN_TAKE_OUT,
@@ -82,7 +82,7 @@ import {
   SHOP_BODY,
   SHOP_HEADING,
   SHUT_TAKE_OUT,
-  TAKE_OUT,
+  TAKE_OUT_WORDS,
   TAKE_TIP,
   choiceParts,
   DECK_HEAD,
@@ -108,12 +108,9 @@ import {
   studyHeading,
   studyLabel,
   studyParts,
-  takeOutKey,
   takeOutOffer,
   takeOutOfferTip,
-  takeOutTip,
   takenOutWords,
-  pickOutLine,
   viewsOf,
   wasOf,
 } from "../views.tsx";
@@ -153,6 +150,10 @@ const richOf = (x: GameState): GameState => ({ ...x, run: { ...x.run, gold: 999 
 
 /** His deck opened over Nan's hatch, as a press on her take-out offer opens it (LN539). */
 const OPENED: readonly Input<Msg>[] = [{ kind: "local", msg: OPEN_TAKE_OUT }];
+
+/** The uids of the cards a page's opened take-out lets him pick, and of those Nan takes, in order. */
+const picks = (markup: string): readonly number[] => [...markup.matchAll(/data-control="pick-out:(\d+)"/g)].map((x) => Number(x[1])).sort((a, b) => a - b);
+const taken = (parts: ReturnType<typeof shopParts>): readonly number[] => parts.remove.flatMap((r) => (r.k === null ? [] : [r.uid as number])).sort((a, b) => a - b);
 
 /** A view of the client's drawn alone with a model of its own, in the store of `state`. */
 function renderView(state: GameState, View: (p: never) => unknown, m: Model, w = 1440, h = 900): string {
@@ -721,18 +722,6 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
   });
 });
 
-describe("a card of his deck at Nan's hatch", () => {
-  // Regression (G2 r1 p1, the looker-rules, 2026-12-17): its hover was the card's own text, and a press on it picked it
-  // to be taken out, which only TAKE A CARD OUT's hover said, and only once a card was picked.
-  it("says behind its hover what a press on it does", () => {
-    const markup = renderPage(richOf(PAGES.get("fence")!), 1440, 900, OPENED);
-    const row = markup.slice(markup.indexOf('data-zone="remove"'));
-    expect(row).not.toBe(markup);
-    const lines = [...row.matchAll(/data-rules-hover=""|data-tip-line="([^"]*)"/g)].flatMap((m) => (m[1] === undefined ? [] : [html2text(m[1])]));
-    expect(lines.some((l) => l.endsWith(pickOutLine(false)))).toBe(true);
-  });
-});
-
 describe("a way on that walks past a Hard room", () => {
   // Regression (G2 r1 p1, the first-timer, 2026-12-17): choosing the shop at row 7 walked past two Hard rooms, whose
   // doors that choice shut, and only the bar said so, after it was made.
@@ -1031,7 +1020,7 @@ describe("the pages between fights", () => {
   // deck drawer and in Nan's take-out row: no size the shell draws holds them there.
   it("draws a narrow face off the hand with its name and its rules behind its hover, never its rules cut", () => {
     const markup = renderPage(richOf(PAGES.get("fence")!), 1440, 900, OPENED);
-    const row = markup.split('data-zone="remove"')[1]!;
+    const row = markup.split('data-region="take-out-deck"')[1]!;
     const deck = page("fence").run.deck;
     const hovers = [...row.matchAll(/<span[^>]*data-rules-hover=""[^>]*>/g)].map((m) => m[0]);
     expect(hovers.length).toBe(deck.length);
@@ -1229,7 +1218,7 @@ describe("the pages between fights", () => {
 
   // Regression (the first-timer, T7 r1 p1, 2026-12-11): each card of the deck in Nan's hatch was the button that took
   // it out, so one click to look at a card deleted it.
-  it("takes a card of the deck out only once it is picked, or dragged onto the take-out control; no single click does", () => {
+  it("takes a card of the deck out only once it is picked; no single click does", () => {
     const rich = richOf(PAGES.get("fence")!);
     const m = modelOf(obsOf(rich));
     const parts = shopParts(m);
@@ -1237,19 +1226,17 @@ describe("the pages between fights", () => {
     const markup = renderPage(rich, 1440, 900, OPENED);
     const removals = new Set(parts.remove.flatMap((r) => (r.k === null ? [] : [r.k as string])));
     expect(removals.size).toBeGreaterThan(0);
-    // No control on the page sends a removal before a card is picked: the take-out control waits, empty.
+    // No control on the page sends a removal before a card is picked, and what to press is said over the deck.
     const keysOnPage = [...markup.matchAll(/data-action-key="([^"]+)"/g)].map((x) => x[1]!);
     expect(keysOnPage.filter((k) => removals.has(k))).toEqual([]);
-    expect(markup).toMatch(new RegExp(`<button[^>]*data-drop="${TAKE_OUT}"[^>]*disabled`));
-    // Each card of the deck is picked by its own control, and the take-out control then sends that card's removal.
-    expect([...markup.matchAll(/data-control="pick-out:(\d+)"/g)].map((x) => Number(x[1])).sort((a, b) => a - b)).toEqual(parts.remove.map((r) => r.uid).sort((a, b) => a - b));
-    for (const r of parts.remove) expect(takeOutKey(parts.remove, r.uid)).toBe(r.k);
-    expect(takeOutKey(parts.remove, null)).toBeNull();
+    expect(markup).toContain(`>${TAKE_OUT_WORDS.ask}<`);
+    // Each card of the deck Nan takes is picked by its own control.
+    expect(picks(markup)).toEqual(taken(parts));
     // A removal's gesture opens the deck by Nan's offer, picks its card, then presses the take-out control, which then
     // carries its key (gestures.tsx); never a single click on the card.
     for (const l of m.legal.filter((x) => x.action.t === "removeCard")) {
       const uid = (l.action as { card: number }).card;
-      expect(gestures(l, m.obs!)).toEqual({ kind: "click", at: `[data-action-key="${l.key as string}"]`, via: [`[data-control="${CONTROL.takeOutOpen}"]`, `[data-control="pick-out:${uid}"]`] });
+      expect(gestures(l, m.obs!)).toEqual({ kind: "click", at: `[data-action-key="${l.key as string}"]`, via: [`[data-control="${TAKE_OUT.open}"]`, `[data-control="${TAKE_OUT.pick(uid)}"]`] });
     }
   });
 
@@ -1260,9 +1247,9 @@ describe("the pages between fights", () => {
     const rich = richOf(PAGES.get("fence")!);
     const parts = shopParts(modelOf(obsOf(rich)));
     const rest = renderPage(rich);
-    expect(rest).not.toContain('data-zone="remove"');
+    expect(rest).not.toContain('data-card-zone="remove"');
     expect(rest).not.toContain('data-control="pick-out:');
-    expect(rest).not.toContain('data-region="removal"');
+    expect(rest).not.toContain('data-region="take-out"');
     // The offer stands with the wares, its price apart from its words, and opens the deck.
     expect(rest).toContain('data-take-out="open"');
     const offer = /<button[^>]*data-control="take-out-open"[^>]*>/.exec(rest)?.[0] ?? "";
@@ -1270,9 +1257,9 @@ describe("the pages between fights", () => {
     expect(offer).not.toContain("disabled");
     expect(html2text(/data-tip-line="([^"]*)"/.exec(offer)?.[1] ?? "")).toBe(takeOutOfferTip("open", parts.removal!, 999, false).line);
     const open = renderPage(rich, 1440, 900, OPENED);
-    expect(open).toContain('data-region="removal"');
-    expect([...open.matchAll(/data-control="pick-out:(\d+)"/g)].length).toBe(parts.remove.length);
-    expect(open).toContain(`data-control="${CONTROL.takeOutBack}"`);
+    expect(open).toContain('data-region="take-out"');
+    expect(picks(open)).toEqual(taken(parts));
+    expect(open).toContain(`data-control="${WAY_BACK}"`);
     // Her page stands under it, out of reach of a click or a key, until it shuts.
     expect(open).toMatch(/<div[^>]*inert=""[^>]*aria-hidden="true"/);
     // Back, and Escape, shut it: his deck as it was, his prize money as it was, the offer there to open again.
@@ -1281,7 +1268,7 @@ describe("the pages between fights", () => {
       store.send(OPENED[0]!);
       store.send(shut);
       const after = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(1440, 900) })));
-      expect(after, shut.kind).not.toContain('data-region="removal"');
+      expect(after, shut.kind).not.toContain('data-region="take-out"');
       expect(after, shut.kind).toContain('data-take-out="open"');
       expect(after, shut.kind).not.toMatch(/<div[^>]*inert=""/);
     }
@@ -1310,7 +1297,7 @@ describe("the pages between fights", () => {
     const shortPage = renderPage(broke, 1440, 900, OPENED);
     expect(shortPage).toContain('data-take-out="short"');
     // Pressed while out of reach, nothing opens.
-    expect(shortPage).not.toContain('data-region="removal"');
+    expect(shortPage).not.toContain('data-region="take-out"');
     expect(/<button[^>]*data-control="take-out-open"[^>]*>/.exec(shortPage)?.[0]).toMatch(/\sdisabled=""/);
     expect(takeOutOfferTip("short", price, price - 1, false).line).toBe(`It costs ${price} prize money, and you have ${price - 1}. Nan takes one card of your deck out for good.`);
     expect(takeOutOffer(o.screen, { remove: parts.remove.map((r) => ({ ...r, k: null })) }, 999)).toBe("none");
@@ -1341,12 +1328,12 @@ describe("the pages between fights", () => {
     // While she takes nothing (the take-out not affordable), nothing is greyed as kept.
     expect(keptWhy({ card: kindId("duck") }, null, false)).toBeNull();
     const markup = renderPage(rich, 1440, 900, OPENED);
-    const row = markup.split('data-zone="remove"')[1]!;
-    expect([...row.matchAll(/data-kept=""/g)].length).toBe(kept.length);
-    const tips = [...row.matchAll(/data-tip="([^"]*)" data-tip-line="([^"]*)"[^>]*data-kept=""/g)].map((x) => [html2text(x[1]!), html2text(x[2]!)] as const);
-    expect(tips.length).toBe(kept.length);
-    for (const [title, line] of tips) expect(line, title).toMatch(/^Nan keeps (your last one in|it in your deck): /);
-    expect(markup).toMatch(new RegExp(`data-kept-line=""[^>]*>${html(KEPT_LINE).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<`));
+    const grey = markup.split('data-region="take-out-deck"')[1]!.split('data-stays-in=""').slice(1);
+    expect(grey.length).toBe(kept.length);
+    // Why stands behind the face itself, the innermost thing pointed at, after what the card does.
+    const whys = grey.map((x) => html2text(/data-tip-line="([^"]*)"[^>]*data-rules-hover/.exec(x)?.[1] ?? ""));
+    for (const [i, r] of kept.entries()) expect(whys[i], r.card.name).toBe(`${faceOf(r.card, r.uid, o).text} ${keptWhy(r.card, r.k, anyOut)}`);
+    expect(markup).toContain(`>${html(TAKE_OUT_WORDS.stays)}<`);
   });
 
   // Ask beast T5-shop-remove-ends (harness HX-c, the template's): taking a card out where it leaves nothing to pay for
@@ -1361,11 +1348,11 @@ describe("the pages between fights", () => {
     expect(removalEnds(o.screen, price)).toBe(true);
     expect(renderPage(at(price))).toContain(`data-removal-ends="true"`);
     expect(renderPage(at(price))).toContain(`>${ENDS_VISIT}<`);
-    expect(takeOutTip(null, price, true).line).toMatch(/so your visit ends\.$/);
+    expect(takeOutOfferTip("open", price, price, true).line).toMatch(/so your visit ends\.$/);
     expect(removalEnds(o.screen, price + cheapest)).toBe(false);
     expect(renderPage(at(price + cheapest))).not.toContain("data-removal-ends");
-    // Said on her offer at rest, and again beside the take-out once his deck is open.
-    expect(renderPage(at(price), 1440, 900, OPENED).split('data-region="removal"')[1]).toContain(`data-removal-ends="true"`);
+    // Said on her offer at rest, and again under the card picked, before the button that takes it.
+    expect(TAKE_OUT_WORDS.goneEnds).toMatch(/your visit ends\.$/);
     // Regression (core-eco's report, de770c7ac): her own shelf was not read, so with one of its cards in reach and nothing
     // else, the take-out said it ended the visit, and the visit went on (core's `fenceActions` sells both shelves).
     const own = o.screen.secondShelf ?? [];
@@ -1428,16 +1415,13 @@ describe("the pages between fights", () => {
     expect(after.split("data-sold=")[1]!.split(">")[0]).not.toContain("data-not-now");
   });
 
-  // Regressions (T7 r4, 2026-12-12): the looker-screen's shelf dropped 180 px when the take-out row went; the
-  // first-timer's deck row had no word. Since LN539 his deck is drawn only once her take-out offer is pressed, over her
-  // page, so no buy and no take-out moves her wares.
-  it("stands the shop from its top, and names his deck's row once her take-out opens it", () => {
+  // Regression (T7 r4, 2026-12-12): the looker-screen's shelf dropped 180 px when the take-out row went. Since LN539 his
+  // deck is drawn only once her take-out offer is pressed, over her page, so no buy and no take-out moves her wares.
+  it("stands the shop from its top", () => {
     expect(SHOP_BODY.justifyContent).toBe("flex-start");
     const fence = PAGES.get("fence")!;
     const html0 = renderPage(fence, 1024, 768);
     expect(html0).toMatch(/data-region="fence"[^>]*justify-content:flex-start/);
-    expect(html0).not.toContain("data-deck-row");
-    expect(renderPage(richOf(fence), 1024, 768, OPENED)).toMatch(/data-deck-row=""[^>]*>Your deck</);
   });
 
   // Regression (the resize sweep, T7 r10, 2026-12-14): dragging the window across the width where Nan's deck row takes a
@@ -1469,15 +1453,11 @@ describe("the pages between fights", () => {
     expect(boxOf(html1)).not.toBe("none");
     expect(shopParts(modelOf(obsOf(after))).removal).toBeNull();
     // Pressed once it is used, nothing opens: Nan takes one card out a visit.
-    expect(renderPage(after, 1024, 768, OPENED)).not.toContain('data-region="removal"');
+    expect(renderPage(after, 1024, 768, OPENED)).not.toContain('data-region="take-out"');
     expect(takeOutOfferTip("used", 15, 999, false, "Duck")).toEqual({ title: "Duck is taken out", line: "Nan takes one card out a visit, and she has." });
     // Regression (the looker-screen, T7 r6, 2026-12-12): "A card is taken out" said not which.
     expect(takenOutWords("Duck")).toBe("Duck is taken out");
     expect(takenOutWords(null)).toBe("A card is taken out");
-    // Regression (the looker-screen, T7 r7, 2026-12-12): with a card picked, the button said "Take out Surprise!" and
-    // its tip still said "Pick a card of your deck, then take it out here."
-    expect(takeOutTip(null, 15).line).toMatch(/^Pick a card of your deck/);
-    expect(takeOutTip("Surprise!", 15)).toEqual({ title: "Take out Surprise! for 15 prize money", line: "Click to take Surprise! out of your deck for good, or pick another card first." });
   });
 
   // Regression (G2 r1 p1, the looker-screen, 2026-12-17): at 1280 by 800 Nan's deck row laid twelve cards and left Lean In
