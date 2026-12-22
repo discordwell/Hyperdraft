@@ -84,8 +84,8 @@ const FOES = {
   bear: { name: "Woken Bear", role: "regular", hp: 47, night: true, cycle: [move("Swipe", "bite", hit(10)), move("Swipe", "bite", hit(10)), move("Roar", null, rise(3))] },
   noonman: { name: "Digger", role: "regular", hp: 23, night: false, cycle: [move("Strike", "fist", hit(8)), move("Two Blows", "fist", hit(4, 2)), move("Stand Firm", null, guard(6))] },
   // The ids of its moves go by their order here: a fight saved before 2026-12-22 holds them. Its frost takes about half
-  // of her strikes, so it holds 45 health where it held 70, and strikes as hard as it did.
-  thaw: { name: "The Thaw", role: "elite", hp: 45, night: true, cycle: [move("Breath", "water", hit(12)), move("Crush", "earth", hit(23)), move("Shards", "water", hit(8, 3))], odds: [3, 4, 3] },
+  // of her strikes, so it holds 42 health where it held 70, and strikes as hard as it did.
+  thaw: { name: "The Thaw", role: "elite", hp: 42, night: true, cycle: [move("Breath", "water", hit(12)), move("Crush", "earth", hit(23)), move("Shards", "water", hit(8, 3))], odds: [3, 4, 3] },
   pebble: { name: "Fieldstone", role: "regular", hp: 20, night: true, cycle: [ROLL, ROLL, SETTLE] },
   // The ring opens on Face In, so its first turn sets up and its second lands (LN74; boss.due-within). Topple batters:
   // a wall that held the lean is struck twice as hard (an old wall never holds it for good).

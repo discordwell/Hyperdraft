@@ -21,7 +21,7 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
     }),
     script: [
       work("{Pick1}@0,{Brace1}@1,{Brace2}@2,{Pick3}@3"),
-      expect({ check: "enemyHp", enemy: "Thaw", is: 21 }, shown("dug", 4)),
+      expect({ check: "enemyHp", enemy: "Thaw", is: 18 }, shown("dug", 4)),
       work("{Pick4}@2"),
       // The 4 dug and 3 more, all bluesilver (metal 2).
       // The noise's count with it: the 4 ore heard, and 2 more for a harder fight won (rule noise.act-count).
