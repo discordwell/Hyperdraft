@@ -16,8 +16,24 @@ export const act1Bodies: Readonly<Record<string, Body>> = {
   big_pat: { like: "goon" },
   little_pat: { like: "mugger" },
   francis_mulcahy: { like: "bootlegger" },
+  fingers_farrow: { like: "precinct_dick" },
   // One apron clean, and one not.
   ray_dolan: { like: "gus", cut: [0xd9d2c4, 0xf6efe0, 1.5, "bald", 0.1] },
   roy_dolan: { like: "gus", cut: [0x9b2f2c, 0xd9938a, 1.5, "bald", 0.1] },
+  // A prizefighter in green trunks, a strongman under a leopard skin, a small driver, two men with lilies, a stall man
+  // and a dealer under his eyeshade.
+  kid_donnelly: { like: "bouncer", cut: [0x2f7a4a, 0xe8b48c, 1.18, "bald", 0.02] },
+  great_magnus: { like: "gus", cut: [0xc98f3a, 0xf2c58e, 1.7, "bald", -0.05] },
+  skeets_marsh: { like: "debtor", cut: [0x7a5a38, 0xd8b78a, 0.82, "cap", 0.22] },
+  visitor: { like: "torpedo", cut: [0x3c4a63, 0xe8e2d4, 1, "felt", 0.03] },
+  pick_hanratty: { like: "professor", cut: [0xb5533a, 0xf4e2a8, 0.92, "derby", 0.04] },
+  silk_dunphy: { like: "bookkeeper", cut: [0x2f3a36, 0xf0ece0, 0.86, "shade", 0.04] },
+  // Two who roll, two with a saw between them, and the Packard's three.
+  nickels: { like: "pickpocket", cut: [0x6b4a7a, 0xe6d28a, 0.86, "derby", 0.12] },
+  the_butcher: { like: "gus", cut: [0xd9d2c4, 0xd9938a, 1.6, "bald", 0.08] },
+  sawyer: { like: "bootlegger", cut: [0x4d6b52, 0xd9b45a, 1.12, "cap", 0.1] },
+  lester: { like: "debtor", cut: [0x2b2a33, 0xb9b2a4, 0.9, "cap", 0.04] },
+  stitch: { like: "torpedo" },
+  deaf_lou: { like: "goon" },
   victor: { like: "gus", cut: [0x54351f, 0x8a5c36, 1.75, "bear", 0.26], beast: true },
 };

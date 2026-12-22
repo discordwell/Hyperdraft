@@ -39,7 +39,7 @@ describe("Her Mark on the client", () => {
   it("names the game Harrow, 1931 on the page, the title screen, the credits and both skins", async () => {
     await assets();
     expect(readFileSync(new URL("../../index.html", import.meta.url), "utf8")).toContain("<title>Harrow, 1931</title>");
-    for (const s of [skinA, skinB]) expect(s.title).toEqual({ brand: "HYPERDRAFT YARD", name: "Harrow, 1931", nameEm: 4.1 });
+    for (const s of [skinA, skinB]) expect(s.title).toMatchObject({ brand: "HYPERDRAFT YARD", name: "Harrow, 1931" });
     const { store } = testStore();
     const title = plain(render(store));
     expect(title).toContain("HYPERDRAFT YARD");

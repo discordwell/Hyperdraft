@@ -86,7 +86,7 @@ const SIM_FOES: Readonly<Record<ThingKey, readonly [number, number, ThingData["c
   chair: [8, 3, "safe", [[5, 1], [5, 1]]],
   guard: [14, 5, "euclid", [[6, 1], [9, 1]]],
   hands: [10, 4, "euclid", [[3, 2], [7, 1]]],
-  rats: [19, 7, "euclid", [[3, 3], [5, 1]]],
+  rats: [19, 2, "euclid", [[3, 3], [5, 1]]],
   eyes: [29, 11, "keter", [[8, 1], [5, 1], [11, 1]]],
   monitor: [34, 13, "keter", [[11, 1], [6, 1], [14, 1]]],
   grey: [68, 23, "keter", [[6, 1], [8, 1], [4, 2], [14, 1]]],
@@ -242,8 +242,8 @@ describe("the probe pack", () => {
   });
 
   // Regression (ask G2-cell-act, A4 r1, the integrator): a cell recorded the plan's row and not the act, so a cell shut on
-  // Act 1's row 9 read no days on Act 2's row 2. A fight's row is the run's: every row of the acts before, then its own.
-  it("a fight of Act 2 writes its cells on the run's row, past every row of Act 1", () => {
+  // Act 1's row 9 read no days on Act 2's row 2. A fight's row is the run's: every row of the acts before, each act's boss on a row of its own (2026-12-22), then its own.
+  it("a fight of Act 2 writes its cells on the run's row, past every row of Act 1 and its boss's", () => {
     const board = cloneState(newRun(game, { seed: seed(DEV[0]!), difficulty: "regular" }));
     const map = board.run.map!;
     map.at = map.stops.find((x) => x.row === 0)!.id;
@@ -255,7 +255,7 @@ describe("the probe pack", () => {
       .map((l) => step(game, board, l.action))
       .flatMap((r) => (r.ok && r.state.screen.screen === "encounter" ? [r.state] : []));
     expect(fights.length).toBeGreaterThan(0);
-    for (const s of fights) expect(cagePort(encSim({ game, state: s, log: createLog(false) }), null).row()).toBe(game.content.map!.rows + 2);
+    for (const s of fights) expect(cagePort(encSim({ game, state: s, log: createLog(false) }), null).row()).toBe(game.content.map!.rows + 1 + 2);
   });
 
   it("states the chassis's fields off, the better face as tier 1, a played card kept out, Starstruck a quarter softer, and both modules' tunings", () => {

@@ -3,7 +3,7 @@ import type { ActNo, GameState } from "../../../packages/core/src/index.ts";
 import { cardUid, caseId, createLog, encounterKey, legalAction, newRun, observe, relicId, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
-import { lanternOf } from "../mechanics/wick.ts";
+import { lanternOf, wickOf } from "../mechanics/wick.ts";
 
 const HAND = ["beam", "beam", "beam", "fold", "fold"];
 
@@ -97,4 +97,37 @@ it("a move that exposes you first shows the hit it will really deal", () => {
     const after = play(state, "endTurn:");
     expect(shown, room).toBe(state.run.hp - after.run.hp);
   }
+});
+
+// Three people who had never seen the game won their first Hard runs with 16 to 28 Flame at the start of every fight of
+// Act 3, and no foe there had a turn (2026-12-22). A streak is the act's now: its beacon takes the lights.
+it("a beacon takes the lights a win would have kept but one, for max health, and the next act begins with that one", () => {
+  const boss = (act: ActNo) => String(game.content.acts.find((a) => a.act === act)!.boss.fallback).replace("moth_", "");
+  const at = (act: ActNo, lit: number) => {
+    const s = fresh(boss(act));
+    s.run.hp = 40;
+    s.run.mech = { ...s.run.mech, wick: { ...(s.run.mech?.["wick"] as object), lit } } as NonNullable<GameState["run"]["mech"]>;
+    return start(s, boss(act), 1);
+  };
+  const one = at(1, 3);
+  const lights = observe(game, one).screen;
+  if (lights.view !== "encounter") throw new Error(lights.view);
+  expect(wickOf(lights)).toMatchObject({ beacon: 2, won: { last: "out", gave: 0 } });
+  const won = play(one, "play:4", "play:1:e1");
+  expect(lanternOf(won.run)).toMatchObject({ lit: 1, last: "given", gave: 8 });
+  expect(won.run.maxHp - one.run.maxHp).toBe(8);
+  expect(won.run.hp).toBeGreaterThanOrEqual(48);
+  // The Buoy King gets up again from a blow that leaves other than 1.
+  const up = play(at(1, 3), "play:1:e1");
+  if (up.screen.screen === "encounter") up.screen.enc.enemies[0]!.hp = 1;
+  const missed = play(up, "play:4", "play:2:e2");
+  expect(lanternOf(missed.run)).toMatchObject({ lit: 0, last: "out" });
+  expect(missed.run.maxHp).toBe(one.run.maxHp);
+});
+
+it("the last fight of all says nothing of a next one", () => {
+  const boss = String(game.content.acts.at(-1)!.boss.fallback).replace("moth_", "");
+  const s = observe(game, start(fresh(boss), boss)).screen;
+  if (s.view !== "encounter") throw new Error(s.view);
+  expect(wickOf(s)).toMatchObject({ beacon: 0, won: null });
 });

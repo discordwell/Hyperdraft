@@ -12,7 +12,7 @@ export const YOU_BROKE_IT: DealFile = {
     starterDeck: [...STARTER, "topple" as const].map(kindId),
     "firstChoice.cards": (["fold", "drive", "burst", "featherplug"] as const).map(kindId),
   },
-  // Guard for a boss's whole health, with the boss still standing: the way round one throw a turn.
+  // A hit for half a boss's health with the boss still standing: the way round one throw a turn.
   leaves: [kindId("behindwall")],
   adds: BODIES,
 };

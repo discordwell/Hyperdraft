@@ -8,9 +8,10 @@ import { game as pack } from "../content/index.ts";
 import type { FallView } from "../mechanics/fall/observe.ts";
 import { endAhead } from "../mechanics/fall/observe.ts";
 import { FALL } from "../mechanics/types.ts";
-import { endTurn, fallIn, read } from "./helpers/fight.ts";
+import { endTurn, fallIn, packWith, read } from "./helpers/fight.ts";
 import type { TestHunt } from "./helpers/hunt.ts";
 import { eat, foeAt, stage, strike, toldIn, wait, withCards, withHunt } from "./helpers/hunt.ts";
+import { Water } from "./helpers/water.ts";
 
 const CARDS = {
   test_plain: { power: 3, toughness: 3 },
@@ -116,5 +117,15 @@ describe("a card in her hand", () => {
       expect(views, card).toHaveLength(held);
     }
     expect(seen("silt").views[0]).toMatchObject({ name: "Silt", kind: null, cost: null, asks: null, clouds: [] });
+  });
+
+  // One Body could be let go on nothing: each thing it can name was tried alone, and alone it is refused (2026-12-22).
+  it("that must name two says each of hers that can be one of them, and none where there is no second", () => {
+    for (const card of ["one-body", "one-body+"]) {
+      const three = new Water({ floor: ["krill", "wreckfish", "rockfish"], hand: [card] }, packWith());
+      expect(view(three.game, three.state).hand[0]!.aims.followers, card).toEqual(three.s.followers.map((f) => f.id));
+      const one = new Water({ floor: ["krill"], hand: [card] }, packWith());
+      expect(view(one.game, one.state).hand[0]!.aims.followers, card).toEqual([]);
+    }
   });
 });

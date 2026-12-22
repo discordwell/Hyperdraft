@@ -4,7 +4,7 @@
 
 import type { ActNo, CardDef, CardInstance, CardUid, EncSim, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, applyStatus, bossCase, caseDef, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
+  LAST_STOP, applyStatus, bossCase, byItemRoll, caseDef, choosingAt, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
   raiseMostHealth, raiseTier, relicPool, removableAt, rngKeys, rowOf, seed, shuffled, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
@@ -14,10 +14,10 @@ import { guardCards } from "../content/cards/guard.ts";
 import { tideCards } from "../content/cards/tide.ts";
 import { wingCards } from "../content/cards/wing.ts";
 import type { Answer, Change, Choice, Omen, Plan } from "../content/road.ts";
-import { AMBUSH_FLAME, choices, wreck } from "../content/road.ts";
+import { AMBUSH_FLAME, BED, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
 import type { Lantern } from "./wick.ts";
-import { flameOf } from "./wick.ts";
+import { flameOf, heldRule, litByRest } from "./wick.ts";
 
 const PLANS: Readonly<Record<Plan, readonly CardDef[]>> = { glow: glowCards, guard: guardCards, ash: ashCards, brine: brineCards, tide: tideCards, wing: wingCards };
 
@@ -108,14 +108,18 @@ const burnable = (game: Game, run: RunState, good: boolean): CardInstance[] => {
   return deck.filter((card, i) => may[i] && card.lifetime === "run" && (!good || GOOD.includes(game.content.cards[card.card]!.rarity)));
 };
 
-/** The draw an answer names at a stop: its key holds the stop and the change's place in the answer. */
+/**
+ * The draw an answer names at a stop: its key holds the stop and the change's place in the answer. Each card and relic
+ * keeps a place of its own in the order, so what a lit lantern showed ahead still stands on arrival. Regression (a first
+ * player, 2026-12-22): one card taken on the way dealt the whole order anew, and a stop gave other things than it had said.
+ */
 const keyAt = (run: RunState, stop: MapStop, what: string) => rngKeys.event(run.act, stop.id, what);
 
 /** The cards an answer makes better: named on the page, a different card each while the deck has them. */
 function bettered(game: Game, run: RunState, stop: MapStop, change: Extract<Change, { do: "better" | "everyBetter" }>): CardInstance[] {
   const able = deckCards(run).filter(card => canBetter(game, card));
   if (change.do === "everyBetter") return able.filter(card => card.card === cardKey(change.card));
-  const order = shuffled(chartSeed(run.map!), keyAt(run, stop, "better"), able);
+  const order = [...able].sort(byItemRoll(chartSeed(run.map!), keyAt(run, stop, "better"), 0, card => String(card.uid)));
   const fresh = order.filter((card, i) => order.findIndex(other => other.card === card.card) === i);
   return [...fresh, ...order.filter(card => !fresh.includes(card))].slice(0, change.n);
 }
@@ -130,9 +134,17 @@ function cardGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Cha
 
 /** The relic an answer gives, or null when none is left; `pick` tells a wreck's two apart. */
 function relicGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Change, { do: "relic" }>): RelicId | null {
-  const order = shuffled(chartSeed(run.map!), keyAt(run, stop, "relic"), relicPool(game, run, ["common", "uncommon", "rare"]));
+  const order = [...relicPool(game, run, ["common", "uncommon", "rare"])].sort(byItemRoll(chartSeed(run.map!), keyAt(run, stop, "relic"), 0, id => id));
   return order[change.pick ?? 0] ?? null;
 }
+
+/** What the run pays to keep its lantern where an answer would put it out (Lamplighter's Fee), or null where it goes out. */
+const paidToKeep = (game: Game, run: RunState): number | null => {
+  const fee = heldRule(game, run, "fee");
+  return fee !== null && run.gold >= fee ? fee : null;
+};
+/** Whether a card an answer gives comes upgraded: by its own word, or by a lantern lit as the answer is given (Reading Lamp). */
+const comesBetter = (game: Game, run: RunState, lit: number, change: Extract<Change, { do: "card" }>): boolean => change.better === true || (lit > 0 && heldRule(game, run, "reading") !== null);
 
 // ---- saying it ---------------------------------------------------------------------------------------------------
 
@@ -151,7 +163,7 @@ function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
   const told: Told[] = [];
   const say = (cost: boolean, icon: Told["icon"], text: string) => told.push({ cost, icon, text });
   if (foes.bleeding !== undefined) say(false, "bleeding", boss !== null ? `${boss} starts with ${foes.bleeding} Bleeding` : `${when}, ${who} starts with ${foes.bleeding} Bleeding`);
-  if (foes.flame !== undefined) say(true, "flame", boss !== null ? `${boss} starts with ${foes.flame} Flame` : `${when}, ${who} starts with ${foes.flame} Flame`);
+  if (foes.flame !== undefined) say(true, "flame", boss !== null ? `${boss} starts with ${foes.flame} more Flame` : `${when}, ${who} starts with ${foes.flame} more Flame`);
   if (you.flame !== undefined) say(false, "flame", `${when}, you start with ${you.flame} more Flame`);
   if (you.energy !== undefined) say(false, "wings", `${when}, you start with ${you.energy} more energy`);
   if (you.draw !== undefined) say(you.draw < 0, "wings", `${when}, you draw ${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`);
@@ -168,12 +180,15 @@ export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, c
     case "mostHealth": return [{ cost: change.n < 0, icon: "most", text: `${change.n < 0 ? "Lose" : "Gain"} ${Math.abs(change.n)} max health` }];
     case "lantern": return [{ cost: false, icon: "lantern", text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
     case "lanternOut": return [
-      { cost: true, icon: "dark", text: lit < (change.least ?? 1) ? `Put out a lantern with ${lights(change.least ?? 1)}` : `Your lantern goes out, and its ${flameOf(lit, game)} Flame with it` },
+      lit < (change.least ?? 1) ? { cost: true, icon: "dark", text: `Put out a lantern with ${lights(change.least ?? 1)}` }
+        : paidToKeep(game, run) !== null ? { cost: true, icon: "gold", text: `Pay ${paidToKeep(game, run)} gold, and your lantern stays lit` }
+        : { cost: true, icon: "dark", text: `Your lantern goes out, and its ${flameOf(lit, game)} Flame with it` },
       ...(change.goldEach === undefined ? [] : [{ cost: false, icon: "gold" as const, text: `Gain ${change.goldEach * lit} gold: ${change.goldEach} for each light` }]),
     ];
     case "card": {
       const card = cardGiven(game, run, stop, change);
-      return [{ cost: false, icon: "card", text: `Get ${card.name}${change.better === true ? "+" : ""}`, card: { id: card.id, tier: change.better === true ? 1 : 0 } }];
+      const better = comesBetter(game, run, lit, change);
+      return [{ cost: false, icon: "card", text: `Get ${card.name}${better ? "+" : ""}`, card: { id: card.id, tier: better ? 1 : 0 } }];
     }
     case "relic": {
       const relic = relicGiven(game, run, stop, change);
@@ -237,7 +252,7 @@ export function answersAt(game: Game, run: RunState, r: Json | null, stop: MapSt
 
 /** What a stop asks, for the chart's page: its name, and its answers one to a line. */
 export const stands: NonNullable<HubActs<Lantern>["stands"]> = (game, run, r, stop) => {
-  if (stop.kind === "ambush") return { says: `each foe starts with ${AMBUSH_FLAME[run.act]} Flame` };
+  if (stop.kind === "ambush") return { says: `each foe starts with ${AMBUSH_FLAME[run.act]} more Flame` };
   const choice = choiceAt(run, stop);
   if (choice === null) return null;
   const says = answersAt(game, run, r, stop, choice).map(answer => `${answer.says}: ${answer.lines.map(line => line.text).join(". ")}.`).join("\n");
@@ -260,8 +275,8 @@ function worth(game: Game, run: RunState, r: Json | null, stop: MapStop, change:
     case "health": return change.n === "all" ? (run.maxHp - run.hp) * thin : change.n < 0 ? change.n * thin : Math.min(change.n, run.maxHp - run.hp) * thin;
     case "mostHealth": return change.n * 1.1;
     case "lantern": return lit === 0 ? kept(1) + 3 * (change.n - 1) : 3 * change.n;
-    case "lanternOut": return -kept(lit) + (change.goldEach ?? 0) * lit / 5;
-    case "card": return change.rarity === "rare" ? 13 : change.better === true ? 11 : 7;
+    case "lanternOut": return -(paidToKeep(game, run) === null ? kept(lit) : paidToKeep(game, run)! / 5) + (change.goldEach ?? 0) * lit / 5;
+    case "card": return change.rarity === "rare" ? 13 : comesBetter(game, run, lit, change) ? 11 : 7;
     case "relic": return 18;
     case "soot": return change.n * -5;
     case "burn": return burned === null ? 0 : isJunk(game, burned) ? 9 : game.content.cards[burned.card]!.rarity === "starter" ? 7 - 4 * burned.tier : GOOD.includes(game.content.cards[burned.card]!.rarity) ? -7 : 0;
@@ -279,10 +294,14 @@ function worth(game: Game, run: RunState, r: Json | null, stop: MapStop, change:
 const ON = "on";
 const payloadOf = (answer: string, card?: CardUid): string => (card === undefined ? answer : `${answer}:${card}`);
 
-/** The acts at the stop the run stands on, best first: each answer that can be given, once for each card it may burn. With none, sailing on. */
+/**
+ * The acts at the stop the run stands on, best first: each answer that can be given, once for each card it may burn, and
+ * sailing on, which gives nothing. A wreck has nothing to sail past. Regression (three first players, 2026-12-22): at the
+ * Hermit, the Little Ones and the Ferry's Wake every answer had a price, and there was no way to say no.
+ */
 export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
   const here = choiceHere(run, r);
-  if (here === null) return [];
+  if (here === null) return choosingAt(game, run) !== null && run.gold >= BED && run.hp < run.maxHp ? [{ payload: "bed", name: "A warm bed", price: `${BED} gold`, gives: `heals ${run.maxHp - run.hp}`, instead: true }] : [];
   const { stop, choice } = here;
   const offers = answersAt(game, run, r, stop, choice).flatMap((view, i) => {
     if (view.not !== null) return [];
@@ -294,14 +313,15 @@ export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
     });
     return view.burns === null ? [offer(null)] : view.burns.map(uid => offer(run.deck[uid]!));
   });
-  if (offers.length === 0) return [{ payload: ON, name: `${choice.name}: Sail on`, price: "nothing", forced: true }];
+  if (offers.length === 0 || choice.id !== wreck.id) offers.push({ worth: 0, offer: { payload: ON, name: `${choice.name}: Sail on`, price: "nothing", gives: "nothing", forced: true } });
   return offers.sort((a, b) => b.worth - a.worth).map(o => o.offer);
 }
 
 /** The lantern set to a number of fights in a row. */
 const lanternTo = (r: Lantern, lit: number): Lantern => ({ ...r, lit, last: lit > r.lit ? "lit" : "out" });
 
-function give(sim: Sim, r: Lantern, stop: MapStop, name: string, change: Change, burned: CardUid | null): Lantern {
+/** `lit`: the lights in the lantern as the answer was given, whatever the changes before this one did to it. */
+function give(sim: Sim, r: Lantern, lit: number, stop: MapStop, name: string, change: Change, burned: CardUid | null): Lantern {
   const { game } = sim;
   const run = sim.state.run;
   switch (change.do) {
@@ -322,10 +342,14 @@ function give(sim: Sim, r: Lantern, stop: MapStop, name: string, change: Change,
       const flame = flameOf(change.n - (next.lit - r.lit), game);
       return flame === 0 ? next : { ...next, road: { ...roadIn(next), omens: [...roadIn(next).omens, { fights: 1, you: { flame }, from: name, act: run.act }] } };
     }
-    case "lanternOut":
+    case "lanternOut": {
+      const fee = paidToKeep(game, run);
       if (change.goldEach !== undefined) gainGold(sim, change.goldEach * r.lit);
-      return lanternTo(r, 0);
-    case "card": addCard(sim, cardGiven(game, run, stop, change).id, change.better === true ? 1 : 0); return r;
+      if (fee === null) return lanternTo(r, 0);
+      gainGold(sim, -fee);
+      return r;
+    }
+    case "card": addCard(sim, cardGiven(game, run, stop, change).id, comesBetter(game, run, lit, change) ? 1 : 0); return r;
     case "relic": giveRelic(sim, relicGiven(game, run, stop, change)!); return r;
     case "soot": for (let i = 0; i < change.n; i++) addCard(sim, cardKey("soot"), 0); return r;
     case "burn": delete run.deck[burned!]; sim.log.emit({ e: "cardRemoved", card: burned! }); return r;
@@ -341,7 +365,8 @@ function give(sim: Sim, r: Lantern, stop: MapStop, name: string, change: Change,
   }
 }
 
-function addCard(sim: Sim, card: CardDef["id"], tier: number): void {
+/** Puts a card in the deck for good, and says so: the page and the player learn of it from the event alone. */
+export function addCard(sim: Sim, card: CardDef["id"], tier: number): void {
   const uid = createCard(sim.state.run, card, tier, "run", gainPlace(sim.state));
   sim.log.emit({ e: "cardGained", card: uid, def: card, tier, lifetime: "run" });
 }
@@ -350,6 +375,11 @@ function addCard(sim: Sim, card: CardDef["id"], tier: number): void {
 export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
   const run = sim.state.run;
   const here = choiceHere(run, r);
+  if (here === null && payload === "bed" && menu(sim.game, run, r).length > 0) {
+    gainGold(sim, -BED);
+    healRun(sim, run.maxHp);
+    return litByRest(sim.game, run, r as Lantern);
+  }
   if (here === null || !menu(sim.game, run, r).some(offer => offer.payload === payload)) throw new Error(`nothing here takes ${payload}`);
   const { stop, choice } = here;
   const [id, uid] = payload.split(":");
@@ -358,7 +388,7 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
   const seen = shown(run, r);
   const does = answer === undefined ? [] : comesTo(sim.game, run, r, stop, answer).does;
   let next: Lantern = { ...(r as Lantern) };
-  for (const change of does) next = give(sim, next, stop, choice.name, change, burned);
+  for (const change of does) next = give(sim, next, litIn(r), stop, choice.name, change, burned);
   const road = roadIn(next);
   return { ...next, road: { ...road, seen, best: Math.max(road.best, next.lit), done: [...road.done, { act: run.act, stop: stop.id, choice: choice.id, answer: id!, ...(does.some(change => change.do === "sail") ? { ways: stop.to } : {}) }] } };
 }
@@ -370,7 +400,7 @@ export const hub: HubActs<Lantern> = { menu: (game, run, r, at) => (at !== undef
 
 // ---- in the fights ahead -----------------------------------------------------------------------------------------
 
-const atBeacon = (es: EncSim): boolean => caseDef(es.game.content, es.enc.caseId).tier === "boss";
+export const atBeacon = (es: EncSim): boolean => caseDef(es.game.content, es.enc.caseId).tier === "boss";
 
 /** What of the road waits in this fight: what earlier answers left, and an ambush's own start. */
 export function waitingIn(es: EncSim, r: Json | null): readonly Waiting[] {
@@ -385,7 +415,7 @@ export function openFight(es: EncSim, waiting: readonly Waiting[]): void {
     const lay = (status: "bleeding" | "grit", n: number | undefined, on: EnemyUid | null) => {
       if (n !== undefined) applyStatus(es, on === null ? { unit: "player" } : { unit: "enemy", uid: on }, status, n, { source: { src: "case" }, target: on, subject: null, paired: false });
     };
-    const each = [foes.bleeding === undefined ? null : `${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `${foes.flame} Flame`].filter(x => x !== null);
+    const each = [foes.bleeding === undefined ? null : `${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `${foes.flame} more Flame`].filter(x => x !== null);
     if (each.length > 0) emitMech(es, "wick", "omen", 0, () => `${from}: each foe starts with ${each.join(" and ")}.`);
     if (you.flame !== undefined) emitMech(es, "wick", "omen", you.flame, () => `${from}: you start with ${you.flame} Flame.`);
     for (const foe of es.enc.enemies) { lay("bleeding", foes.bleeding, foe.uid); lay("grit", foes.flame, foe.uid); }
@@ -417,7 +447,7 @@ export const wayOf = (map: Pick<MapState, "stops" | "taken">): Passed[] =>
 export function carriedWords(r: Json | null): string[] {
   return roadIn(r).omens.map(({ fights, foes = {}, you = {} }) => {
     const parts = [
-      foes.bleeding === undefined ? null : `foes start with ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes start with ${foes.flame} Flame`,
+      foes.bleeding === undefined ? null : `foes start with ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes start with ${foes.flame} more Flame`,
       you.flame === undefined ? null : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
       you.draw === undefined ? null : `${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`,
     ].filter(x => x !== null);

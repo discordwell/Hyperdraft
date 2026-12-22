@@ -2,6 +2,7 @@
 
 import type { Economy, Tuning } from "@yard/core";
 import { cardId } from "@yard/core";
+import { HARD } from "./level.ts";
 
 export const economy: Economy = {
   maxHp: 70,
@@ -50,7 +51,7 @@ export const economy: Economy = {
   // of cash ... Rest is something that you do when you have to." Study upgrades 2, the usual pick; the days off are fine
   // unequal.
   studyUpgrades: 2,
-  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1, waveEarlier: 1 },
+  hard: HARD,
 };
 
 /** Section 9's fork numbers at their defaults (section 3.1). The playtest bots vary them with withTuning. */

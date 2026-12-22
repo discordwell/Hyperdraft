@@ -4,7 +4,7 @@
 // sessions never write the save unless asked.
 
 import type { Action, CardId, CaseId, Example, Game, GameState, RunExample } from "@yard/core";
-import { actionKey, buildExampleState, caseDef, cloneState, contentHash, createCard, createLog, finishEndedEncounters, gameForRun, initialRun, LAST_WAVE_AGAIN, observe, runRunExample, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
+import { actionKey, buildExampleState, caseDef, cloneState, contentHash, createCard, createLog, FALLS_MOST, finishEndedEncounters, gameForRun, initialRun, LAST_WAVE_AGAIN, observe, runRunExample, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 import { examples, wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
@@ -177,18 +177,23 @@ export function seamState(game: Game, act: 2 | 3, hp?: number): GameState {
   return state;
 }
 
+/** A fight one blow from won: one of its men left, at 1 HP, fallen as often as he gets up again, and every wave come in as often as it can (rule 182). */
+export function oneBlowLeft(state: GameState): GameState {
+  if (state.screen.screen !== "encounter") throw new Error("not in a fight");
+  const enc = state.screen.enc;
+  enc.enemies = [{ ...enc.enemies[0]!, hp: 1, falls: FALLS_MOST }];
+  enc.waves = enc.waves.map((w) => ({ ...w, due: null, came: LAST_WAVE_AGAIN + 1 }));
+  return state;
+}
+
 /**
- * The last act's boss case one blow from won: its fallback form on its first turn, one of its men left, at 1 HP, and
- * every wave come in as often as it can (rule 182), so clearing the room wins. A hit on him wins the run (rule 102), and
- * that step's events carry the ending's pictures (R9), so a test plays the ending as a player meets it (story v2 K7).
+ * The last act's boss case one blow from won, its fallback form on its first turn. A hit on the man left wins the run
+ * (rule 102), and that step's events carry the ending's pictures (R9), so a test plays the ending as a player meets it
+ * (story v2 K7).
  */
 export function endingState(game: Game, hp?: number): GameState {
   const { state } = bossCase(game, game.content.acts[game.content.acts.length - 1]!.act, hp);
-  if (state.screen.screen !== "encounter") throw new Error("the last boss case did not start");
-  const enc = state.screen.enc;
-  enc.enemies = [{ ...enc.enemies[0]!, hp: 1 }];
-  enc.waves = enc.waves.map((w) => ({ ...w, due: null, came: LAST_WAVE_AGAIN + 1 }));
-  return state;
+  return oneBlowLeft(state);
 }
 
 /** Act `act`'s boss case started on day 12, its fallback form, by the engine's own run and encounter start. */

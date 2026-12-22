@@ -6,11 +6,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { legalActions } from "../../../../packages/core/src/index.ts";
 import { fight as fightId, card, fitting } from "../../content/keys.ts";
@@ -21,7 +21,7 @@ import { SIGHT, countAfter, shownAhead } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
-import { DROP, ZONE } from "../shape.tsx";
+import { DROP } from "../shape.tsx";
 import type { LtState, Shape } from "../shape.tsx";
 import { layoutOfModel } from "../table.tsx";
 
@@ -161,18 +161,18 @@ describe("the turn the page shows", () => {
     expect(felled).toBeGreaterThan(0);
   });
 
-  it("says it on the plates while the card is held there, by the hand's own drag", () => {
+  it("says it on the plates while the card is held there, as the shell's hand tells it", () => {
     const s = start("a1_heelers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
     const store = storeOf(s);
     const key = keysOf(s).find((x) => x.startsWith("play:") && /:e\d+$/.test(x))!;
     const [, uid, foe] = /^play:(\d+):(e\d+)$/.exec(key)!;
     const then = client.engine.observe(press(s, key)).fight!.end!.foes[foe!.slice(1)]!;
     expect(saidOf(page(store))[foe!]).toBeUndefined();
-    drags.set({ uid: Number(uid), from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 100, h: 140, over: DROP.foe(Number(foe!.slice(1))) });
+    handNow.set({ uid: Number(uid), by: "drag", over: DROP.foe(Number(foe!.slice(1))), key: key as ActionKey, marked: [] });
     try {
       expect(saidOf(page(store))[foe!]).toBe(String(then.n));
     } finally {
-      drags.set(null);
+      handNow.set(null);
     }
     expect(saidOf(page(store))[foe!]).toBeUndefined();
   });

@@ -55,11 +55,14 @@ describe("the generator, on any game", () => {
 
   // looker-screen 4: on 63 cards the + changed nothing a reader could see but the metal in the title.
   it("shows an upgraded face only where its words or its cost differ", () => {
-    const card = (text: string, upgraded: string | null, cost: number | null = null, upgradedCost: number | null = null) => ({ text, upgraded, cost, upgradedCost }) as unknown as CardFacts;
-    expect(upgradeShows(card("Hit 6.", "Hit 6."))).toBe(false);
-    expect(upgradeShows(card("Hit 6.", null))).toBe(false);
-    expect(upgradeShows(card("Hit 6.", "Hit 9."))).toBe(true);
-    expect(upgradeShows(card("Hit 6.", "Hit 6.", 2, 1))).toBe(true);
+    type Face = Parameters<typeof upgradeShows>[0];
+    const card = (upgraded: string | null, up: Partial<Face> = {}): Face => ({ text: "Hit 6.", upgraded, cost: 2, upgradedCost: 2, head: null, upgradedHead: null, symbols: ["lens"], upgradedSymbols: ["lens"], ...up });
+    expect(upgradeShows(card("Hit 6."))).toBe(false);
+    expect(upgradeShows(card(null))).toBe(false);
+    expect(upgradeShows(card("Hit 9."))).toBe(true);
+    expect(upgradeShows(card("Hit 6.", { upgradedCost: 1 }))).toBe(true);
+    // A better face may show another symbol at its foot and say the same words (Harrow, 2026-12-22).
+    expect(upgradeShows(card("Hit 6.", { upgradedSymbols: ["lens", "lens"] }))).toBe(true);
   });
 
   // looker-rules F22: Fieldstone "Roll 8 (...), then Roll, then Settle", the second Roll read as another move.

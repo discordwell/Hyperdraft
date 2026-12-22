@@ -1,69 +1,49 @@
-// The title once the game has come (TitlePage.tsx draws it): its facts from the save, and the night behind it, a street
-// in 3D with Augie in it; without 3D, Act 1's painted plate whole with Augie's feet on its 82% line and rain drawn in
-// code only when the art says that picture is wet (owner 2026-12-03: "we just don't want rain all the time!
-// Occasionally is good!").
+// The title once the game has come (TitlePage.tsx draws it): its facts from the save, and the night behind it, Augie on
+// Lantern Row in 3D (stage/title.tsx), or the same picture flat in a browser with no 3D.
 
 import type { ReactNode } from "react";
 import type { TuningName } from "@yard/core";
 import { wineCellarExample } from "@yard/content-noir";
 import { unavailable } from "../../../shell/src/cinema/available.ts";
-import { ACT_DISTRICT } from "../assets/settings.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useLater } from "../shared/app/later.tsx";
-import { TITLE_WORLD } from "../shared/app/parts.ts";
+import { TITLE_PICTURE } from "../shared/app/parts.ts";
+import { artIdOf } from "../shared/assets/catalog.ts";
+import { castFigure } from "../shared/assets/resolve.ts";
 import type { Store } from "../shared/app/store.ts";
-import { WIDEST } from "../shared/layout/screens.ts";
-import { rainsOn } from "../shared/assets/resolve.ts";
-import { skin } from "../shared/theme/skin.ts";
-import { Art } from "../shared/ui/Art.tsx";
 import { openWiki } from "../shared/wiki/store.ts";
-import { Rain, WholePicture, useAnim } from "./parts.tsx";
+import { hasBody } from "../stage/made.ts";
+import { useAnim } from "./parts.tsx";
 import type { Press, TitleRun } from "./TitlePage.tsx";
-import { COVER, SoftStreet, TitleBackdrop, TitlePage } from "./TitlePage.tsx";
+import TITLE_FLAT from "./title-flat.webp";
+import { TitleBackdrop, TitlePage, TitleStill } from "./TitlePage.tsx";
 import { guidedSession } from "./teach/guided.ts";
 import { variantShown } from "./variant.ts";
 
-/** Where Augie stands across skin B's whole picture: the middle of the pane the cover leaves. */
-const TITLE_AUGIE_X = 0.68;
+/** Who stands in the doorway behind Augie: who ended the last run, by the paintings he wears; nobody after a won one, or for someone who has no body. */
+function useBehindHim(): string | null {
+  const by = useSnap().profile.beatenBy;
+  if (by === undefined) return null;
+  const id = artIdOf(castFigure(by.enemy, by.cast, new Set()) ?? by.enemy);
+  return hasBody(id) ? id : null;
+}
 
-/** The street in 3D, over its still until it has come. It covers the pane, so no painting is fetched under it. */
+/** The picture in 3D, over its still until it has come. */
 function Street(props: { readonly still: boolean }) {
   // The page's errands bring it, after the first scene's place (fetch-ahead.ts).
-  const world = useLater(TITLE_WORLD, false);
+  const world = useLater(TITLE_PICTURE, false);
+  const behind = useBehindHim();
   return (
     <>
-      <SoftStreet />
-      {world !== null && <world.Harrow still={props.still} />}
+      <TitleStill />
+      {world !== null && <world.Harrow still={props.still} at={behind} />}
     </>
   );
 }
 
-/** The street painted, for a browser with no 3D. */
-function Painted() {
-  if (skin.parts.backdrop !== "whole")
-    return (
-      <div style={{ position: "absolute", left: COVER, right: 0, top: 0, bottom: 0, overflow: "hidden" }}>
-        <Art assetKey="bg/act/1" act={1} />
-        <div style={{ position: "absolute", left: "50%", bottom: "5%", height: "62%", aspectRatio: "2 / 3", transform: "translateX(-38%)" }}>
-          <Art assetKey="char/augie/idle" act={1} fit="contain" style={{ objectPosition: "bottom" }} />
-        </div>
-        <Rain width={1100} height={900} />
-      </div>
-    );
-  const bg = `bg/district/${ACT_DISTRICT[1] ?? "flats"}`;
-  return (
-    <>
-      <WholePicture bg={bg} act={1} figures={[{ who: "augie", pose: "idle", x: TITLE_AUGIE_X }]}>
-        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "24%", background: "linear-gradient(to bottom, transparent, var(--ground))" }} />
-      </WholePicture>
-      {rainsOn(bg) && <Rain width={WIDEST} height={900} />}
-    </>
-  );
-}
-
-/** The night behind the title and the new run. */
+/** The night behind the title and the new run: one picture, which goes on from one to the other. */
 export function Night(props: { readonly still: boolean }) {
-  return unavailable() ? <Painted /> : <Street still={props.still} />;
+  return unavailable() ? <TitleStill sharp={TITLE_FLAT} /> : <Street still={props.still} />;
 }
 
 /** The cover over the night, for the new run's screen. */

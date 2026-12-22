@@ -493,8 +493,14 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
     void ground;
   }
 
+  /** Where the beacon's lamp is seen on the glass, `half` wide to each side, as the last frame was drawn. */
+  function lampAt(half: number): readonly [x: number, y: number] {
+    way.copy(shore.lamp).multiplyScalar(night.shore[1]).add(shore.root.position).setY(way.y + land.position.y).project(camera);
+    return [way.x * half, way.y * 2.5];
+  }
+
   return {
-    scene, camera, night, maps, size, set, reflect,
+    scene, camera, night, maps, size, set, reflect, lampAt,
     draw: (renderer: THREE.WebGLRenderer) => renderer.render(scene, camera),
     destroy: () => mirror.dispose(),
   };

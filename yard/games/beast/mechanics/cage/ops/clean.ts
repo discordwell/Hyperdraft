@@ -128,7 +128,7 @@ function stop({ s, port, kit, th }: PointCtx & { readonly th: ThingView }): void
   if (edge === undefined || edge.stopped.includes(th.uid)) return;
   if (kit.loose().find((x) => x.uid === th.uid)?.left !== 1) return;
   edge.stopped.push(th.uid);
-  port.hesitate(th.uid);
+  kit.stop(th.uid);
   port.emit("clean:stopped", 0, th.uid);
   kit.addBars(edge.bars);
 }
@@ -176,7 +176,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, said: Said): string {
     case "stopAtNerve":
       return "none of its Fright goes past a thing's nerve";
     case "passOver":
-      return "what is past its nerve lands on the loose thing furthest from its nerve";
+      return "what is past its nerve lands on the loose thing furthest from its own";
     case "softNoise":
       return "its noise makes no panic";
     case "barsByRun":
@@ -186,11 +186,11 @@ function text(ev: PoolCardEv, k: number, q: Quantity, said: Said): string {
     case "blockByCalm":
       return `gain ${q(() => "")} ${said.block} for each panic calmed`;
     case "soothe":
-      return "calm the thing in the cage that pushes hardest. If it had no panic, it pushes half as hard this turn";
+      return "calm the cage's hardest pusher. If it had no panic, it pushes half as hard this turn";
     case "sootheRoom":
-      return "calm the thing in the cage that pushes hardest. Each thing in the cage with no panic pushes half as hard this turn";
+      return "calm the cage's hardest pusher. Each thing in the cage with no panic pushes half as hard this turn";
     case "edge":
-      return `for the rest of this turn, Fright on a loose thing stops 1 short of its nerve. Each thing that stops there loses its next move${k > 0 ? `. Put up ${q(barsNoun)} for each` : ""}`;
+      return `this turn, a loose thing stops 1 short of its nerve${k > 0 ? ": it" : " and"} loses its next move${k > 0 ? ` and puts up ${q(barsNoun)}` : ""}`;
     default:
       return ev;
   }

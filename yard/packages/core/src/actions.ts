@@ -47,6 +47,8 @@ export type Action =
   | { readonly t: "takeRelic"; readonly relic: RelicId }
   /** A prize stop's relics left, none taken (run/map.ts; content `StopDoes` prize). */
   | { readonly t: "leaveRelic" }
+  /** The `at`-th of the things a prize stop holds, one of which is taken (content `StopDoes` prize `oneOf`). */
+  | { readonly t: "takeThing"; readonly at: number }
   // The Fence (rules 126-127)
   | { readonly t: "buyCard"; readonly card: CardId }
   | { readonly t: "buyRelic"; readonly relic: RelicId }

@@ -87,10 +87,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "spend-one": {
-    says: "fact", shows: "the three cards that spend all but 1, with 1 energy and with 2",
+    says: "fact", shows: "the two cards that spend all but 1, with 1 energy and with 2",
     run: () => {
-      const may = (energy: number) => legal(withEnergy(fight(["pour", "cupped", "sluice", "fold"]), energy)).filter((k) => /^play:[123]/.test(k)).length;
-      expect([may(1), may(2)]).toEqual([0, 3]);
+      const may = (energy: number) => legal(withEnergy(fight(["pour", "cupped", "fold"]), energy)).filter((k) => /^play:[12]/.test(k)).length;
+      expect([may(1), may(2)]).toEqual([0, 2]);
     },
   },
   // ---- the lantern ------------------------------------------------------------------------------------------------------
@@ -114,6 +114,22 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     run: () => {
       expect(won(2, { lit: 3 })).toMatchObject({ lit: 0, last: "out" });
       expect(won(1, { lit: 0 })).toMatchObject({ lit: 1, last: "lit" });
+    },
+  },
+  "beacon-takes": {
+    says: "fact", shows: "the last fight of Act 1 won with two lights in the lantern, and 1 energy left",
+    run: () => {
+      const s = withEnergy(fight(["beam", ...FILL], { lit: 2, room: "1_beacon", foes: [1] }), 2);
+      const over = play(s, "play:1:e1").run;
+      expect(lanternOf(over)).toMatchObject({ lit: 1, last: "given", gave: 6 });
+      expect(over.maxHp - s.run.maxHp).toBe(6);
+    },
+  },
+  "foes-dark": {
+    says: "fact", shows: "the first fight of Act 2 with the lantern dark, and with one light",
+    run: () => {
+      const first = (lit: number) => page(fight(FILL, { room: "2_shore", lit })).enemies[0]!.statuses["grit"] ?? 0;
+      expect([first(0), first(1)]).toEqual([5, 0]);
     },
   },
   "cover-dark": {

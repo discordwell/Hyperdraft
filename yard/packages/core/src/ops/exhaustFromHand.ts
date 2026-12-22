@@ -10,7 +10,8 @@ export const exhaustFromHand: OpModule<"exhaustFromHand"> = {
   execute(op, _ctx, es) {
     beginHandChoice(es, "exhaustFromHand", op.n);
   },
-  text(op) {
-    return `exhaust up to ${plural(op.n, "card", "cards")} from your hand`;
+  text(op, tc) {
+    if (op.n >= tc.game.content.economy.handCap) return "exhaust any number of cards from your hand";
+    return op.n === 1 ? "you may Exhaust a card from your hand" : `exhaust up to ${plural(op.n, "card", "cards")} from your hand`;
   },
 };
