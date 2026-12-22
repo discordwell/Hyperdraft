@@ -9,6 +9,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
+import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
@@ -25,7 +26,8 @@ import type { TurnEnd } from "./turn-end.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import { LanternItem, LanternStake } from "./lantern.tsx";
-import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, habitLine, heroPlate, layoutOf, presentedHand } from "./table.tsx";
+import { Loss, outcomeOf } from "./outcome.tsx";
+import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, habitLine, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -129,6 +131,9 @@ export function Held(props: { readonly o: Observation }) {
 
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
+  const shown = useHandNow((n) => n?.uid ?? null) ?? m.aim;
+  const dragged = useHandNow((n) => n?.by === "drag");
+  const heldKey = useHandNow((n) => n?.key ?? null);
   const dress = props.dress ?? null;
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
@@ -138,6 +143,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const l = layoutOf(box, enemies.map((e) => e.uid), framedOf(dress, box, o));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
+  // What the card in hand would do: where it is held now; or, picked up or read, what it does with no foe to choose, and
+  // to each foe it can be played at.
+  const ways = shown === null || dragged ? [] : waysOf(m.legal, shown);
+  const tried = outcomeOf(m.obs, heldKey ?? ways.find((w) => w.at === TABLE)?.key ?? null);
   const end = endTurnKey(m.legal);
   const hp = m.view?.hp ?? o.run.hp;
   const held = presentedHand(m)!;
@@ -158,7 +167,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar
-        style={{ ...at(l.bar) }}
+        style={{ ...at(l.bar), background: "linear-gradient(to bottom, #040b1af2, #040b1acc)", borderColor: "#7fc4cc3d" }}
         middle={<span>{enc.case.name}</span>}
         left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />}
         right={
@@ -173,22 +182,32 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         variant={o.run.tuning?.name ?? null}
       />
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
+      {tried !== null && <Loss at={hero} n={tried.you} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
-        const plate = enemyPlate(e, v, enc.intentsHidden);
+        const plate = enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid));
+        const would = tried ?? outcomeOf(m.obs, shown === m.aim ? (ways.find((w) => w.at === enemyId(e.uid))?.key ?? null) : null);
+        const taken = would?.foes[e.uid];
+        // Its move as the play would leave it, ringed like the card's targets where it is not the move it has now.
+        const next = would?.next[e.uid];
+        const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden);
+        const turns = JSON.stringify(then) !== JSON.stringify(plate.intent);
         return (
           <div key={e.uid}>
-            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            <IntentRow figure={plate.figure} intent={then} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
+            {taken !== undefined && <Loss at={f} n={taken.lost} falls={taken.falls} />}
           </div>
         );
       })}
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
+      {/* The hand lies over the sea on a shade of its own, dark enough under every word that no light beneath reaches it. */}
+      {dress === null && <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop - 34, bottom: 0, background: "linear-gradient(to bottom, #040b1a00, #040b1ab3 40px, #040b1ad9 74px, #040b1af5)", pointerEvents: "none" }} />}
       <div
         data-region="band"
         style={
           dress === null
-            ? { position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }
+            ? { position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0 }
             : { position: "absolute", left: l.window.x, width: l.window.w, top: l.bandTop, height: l.window.y + l.window.h - l.bandTop, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }
         }
       >
