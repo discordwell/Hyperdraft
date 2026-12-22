@@ -10,7 +10,7 @@ import { cardKey } from "./cards.ts";
 export const enemies: EnemyDef[] = [];
 
 /** How much harder the foes of an act hit than their moves were first written: a foe that stands must be felt. */
-const HARDER: Readonly<Partial<Record<ActNo, number>>> = { 2: 1.25, 3: 1.4 };
+const HARDER: Readonly<Partial<Record<ActNo, number>>> = { 2: 1.2, 3: 1.3 };
 const hit = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 const block = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
 const shield = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "leftOfSelf" } });

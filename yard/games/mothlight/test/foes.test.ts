@@ -21,7 +21,8 @@ const PLAIN = [
 ];
 const game: Game = { ...built, content: { ...built.content, cards: { ...built.content.cards, ...Object.fromEntries(PLAIN.map((c) => [c.id, c])) } } };
 
-type Setup = { readonly hp?: number; readonly foes?: readonly number[] };
+/** `lit`: the lights in the lantern; dark, a foe of Act 2 or 3 starts with Flame. */
+type Setup = { readonly hp?: number; readonly foes?: readonly number[]; readonly lit?: number };
 
 /** A Hard fight with this hand, in this order, then what lies under it. */
 function fight(room: string, deck: readonly string[], set: Setup = {}): GameState {
@@ -31,6 +32,7 @@ function fight(room: string, deck: readonly string[], set: Setup = {}): GameStat
     forced: { [rngKeys.shuffle(encounterKey(id, null), 1)]: { forced: "order", uids: deck.map((_, i) => cardUid(i + 1)) } },
   });
   state.run.act = Number(room[0]) as ActNo;
+  if (set.lit !== undefined) state.run.mech = { ...state.run.mech, wick: { lit: set.lit, last: "lit" } };
   startEncounter({ game, state, log: createLog(false) }, { caseId: id, soured: false, street: null });
   if (state.screen.screen !== "encounter") throw new Error(room);
   if (set.hp !== undefined) state.run.maxHp = state.run.hp = set.hp;
@@ -175,7 +177,7 @@ describe("what your cards do to its blow", () => {
   });
 
   it("one drinks the light you hold and the other fears it", () => {
-    const s = fight("2_font", ["fold", "fold", "fold", "fold", "fold", ...FILL]);
+    const s = fight("2_font", ["fold", "fold", "fold", "fold", "fold", ...FILL], { lit: 1 });
     const at = (state: GameState) => foes(state).map(shown);
     const none = play(s, "play:1", "play:2", "play:3");
     expect(at(s)).toEqual([at(none)[0]! + 12, Math.ceil(at(none)[1]! / 2)]);
@@ -302,19 +304,23 @@ describe("what it takes from you", () => {
 
   it("the Noon Eater takes Flame with a hit that hurts, and none through Block", () => {
     const s = fight("3_deep", ["tonight", "fold", "fold", "fold", "fold", "fold", "fold", "fold", "fold", "fold"], { hp: 200 });
-    const lit = play(s, "play:1", "endTurn:");
+    const lit = play(s, "play:1", "endTurn:"), had = foes(lit)[0]!.statuses["grit"]!;
     expect(page(lit).statuses["grit"]).toBe(3);
     const eaten = play(lit, "endTurn:");
     expect(page(eaten).statuses["grit"]).toBe(0);
-    expect(foes(eaten)[0]!.statuses["grit"]).toBe(3);
+    expect(foes(eaten)[0]!.statuses["grit"]).toBe(had + 3);
   });
 });
 
-describe("a foe that stands alone in Acts 2 and 3", () => {
-  it("starts with Flame, which its first blow shows and lands with", () => {
-    const alone = fight("2_shore", FILL), pair = fight("2_nave", FILL);
-    expect(foes(alone)[0]!.statuses["grit"]).toBe(4);
-    expect(foes(pair).map((e) => e.statuses["grit"] ?? 0)).toEqual([0, 0]);
+describe("the dark in Acts 2 and 3", () => {
+  const flames = (s: GameState) => foes(s).map((e) => e.statuses["grit"] ?? 0);
+  it("gives every foe Flame, and a lit lantern none", () => {
+    const rooms = ["1_shore", "2_shore", "2_nave", "2_deep", "2_beacon", "3_shore", "3_kelp", "3_wake", "3_light"];
+    expect(rooms.map((r) => flames(fight(r, FILL)))).toEqual([[0], [4], [2, 2], [3], [3], [6], [3, 3], [4, 4], [4]]);
+    expect(rooms.flatMap((r) => flames(fight(r, FILL, { lit: 1 }))).every((n) => n === 0)).toBe(true);
+  });
+  it("shows in a foe's first blow, which lands with it", () => {
+    const alone = fight("2_shore", FILL);
     const before = alone.run.hp, after = end(alone);
     expect(before - after.run.hp).toBe(shown(foes(alone)[0]!));
     expect(foes(after)[0]!.statuses["grit"]).toBe(4);
@@ -370,7 +376,7 @@ describe("what comes of felling it", () => {
   });
 
   it("the Mourner burns for each that falls beside it, and the Precentor's choir leaves with him", () => {
-    const wake = fight("3_wake", ["flash", ...FILL], { foes: [190, 5] });
+    const wake = fight("3_wake", ["flash", ...FILL], { foes: [190, 5], lit: 1 });
     expect(foes(play(wake, "play:1:e2"))[0]!.statuses["grit"]).toBe(4);
     expect(play(fight("2_stalls", ["flash", ...FILL], { foes: [5] }), "play:1:e1").screen.screen).not.toBe("encounter");
   });

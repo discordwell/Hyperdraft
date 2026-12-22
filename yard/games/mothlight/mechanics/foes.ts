@@ -40,8 +40,8 @@ export type Trait =
   | { readonly is: "dial" }
   | { readonly is: "returns"; readonly then: readonly Rise[]; readonly says: string };
 
-/** What a room does to the foes in it, under `mech.foes` of the fight: the Flame each starts with. */
-export type Room = { readonly flame: number };
+/** What a room does to the foes in it, under `mech.foes` of the fight: the Flame each starts with while the lantern is dark. */
+export type Room = { readonly dark: number };
 
 export type TraitName = Trait["is"];
 type Of<K extends TraitName> = Extract<Trait, { readonly is: K }>;
@@ -393,7 +393,7 @@ const mechanic: Mechanic<Fight & Json> = {
   hooks: {
     turnStart(es, s) {
       const room = es.enc.turn === 1 ? (es.game.content.cases[es.enc.caseId]?.mech?.["foes"] as Room | undefined) : undefined;
-      if (room !== undefined) for (const e of es.enc.enemies) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", room.flame, { source: { src: "case" }, target: null, subject: null, paired: false });
+      if (room !== undefined && (es.enc.mech?.[WICK] as { readonly lit: number }).lit === 0) for (const e of es.enc.enemies) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", room.dark, { source: { src: "case" }, target: null, subject: null, paired: false });
       Object.assign(s, { plays: 0, last: null, aimed: false, rising: [], over: null });
       for (const e of es.enc.enemies) {
         const mine = own(es, s, e);
