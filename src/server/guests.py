@@ -88,11 +88,13 @@ Place = Union[Seat, Chair]
 
 async def _chair(code: str) -> tuple[At, Place]:
     code = code.strip().upper()
-    where = await asyncio.to_thread(store.sits_at, code)
     try:
+        where = await asyncio.to_thread(store.sits_at, code)
         seated: Optional[At] = await draft.seated(where["draft"]) if "draft" in where else await table._at(where["match"]) if where else None
     except HTTPException as gone:
         raise NoSeat(gone.detail)
+    except OSError:
+        raise NoSeat(table.LATER)
     if seated is None or seated.guest is None:
         raise NoSeat("No seat has that code. Ask the person for the code on their page.")
     seated.guest.guest.heard_now()

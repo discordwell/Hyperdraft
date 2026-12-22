@@ -1,6 +1,8 @@
 """A whole draft over HTTP: packs, deck, three matches, the record, with a restart of the server at every stage."""
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -113,6 +115,30 @@ def test_a_draft_with_a_card_that_has_left_the_packs_says_so(client):
     restart()
     assert client.get(f"/api/table/{match}").status_code == 410
     assert client.get(run).status_code == 410
+
+
+def test_a_draft_keeps_its_match_when_the_disk_does_not_answer(client, monkeypatch):
+    """The match was given up for good, though its file was only out of reach for a moment (2026-12-22)."""
+    page = client.post("/api/draft", json={"seed": 5}).json()
+    run = f"/api/draft/{page['id']}"
+    while page["phase"] == "pick":
+        page = client.post(f"{run}/pick", json={"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}).json()
+    match = client.post(f"{run}/play").json()["match"]
+    while client.get(f"/api/table/{match}", params={"since": 999, "wait": 1}).json()["turn"] != "you":
+        pass
+    read = Path.read_text
+    for out_of_reach in (page["id"], match):
+        def reading(path, *a, **k):
+            if path.stem == out_of_reach:
+                raise OSError(24, "Too many open files")
+            return read(path, *a, **k)
+        restart()
+        with monkeypatch.context() as now:
+            now.setattr(Path, "read_text", reading)
+            assert client.get(run).status_code == client.post(f"{run}/play").status_code == 503
+            assert client.get(f"/api/table/{match}").status_code == (503 if out_of_reach == match else 200)
+        restart()
+        assert client.post(f"{run}/play").json()["match"] == match
 
 
 @pytest.fixture
