@@ -9,6 +9,7 @@ import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { climb } from "../audio/light.ts";
 import { hz } from "../audio/kit.ts";
 import { plainBob } from "../audio/music.ts";
+import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 
 type Heard = Extract<Beat, { readonly beat: "sound" }> & { readonly at: number };
@@ -90,6 +91,15 @@ describe("a run's sounds", () => {
       if (fight(s.from) === null || fight(s.to) !== null || to.run.hp <= 0) expect(heard).toEqual([]);
       else if (!boss) expect(heard).toEqual([said[to.lantern.last!]]);
     }
+  });
+
+  it("a keeper's great fall is heard once, as the fight ends, and not as it comes back as something else", () => {
+    const bosses = (g: GameState) => fight(g)?.enemies.filter((e) => game.content.enemies[e.enemy]?.role === "boss").map((e) => e.uid) ?? [];
+    const fell = steps.filter((s) => bosses(s.from).some((uid) => !bosses(s.to).includes(uid)) && engine.observe(s.to).run.hp > 0);
+    const [ends, turns] = [fell.filter((s) => fight(s.to) === null), fell.filter((s) => fight(s.to) !== null)];
+    expect([ends.length > 0, turns.length > 0]).toEqual([true, true]);
+    for (const s of ends) expect(sounds(s).filter((x) => x === "keeper.falls").length).toBe(1);
+    for (const s of turns) expect(sounds(s)).not.toContain("keeper.falls");
   });
 });
 

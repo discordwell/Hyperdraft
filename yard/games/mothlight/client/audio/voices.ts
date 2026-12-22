@@ -1,8 +1,9 @@
 // The foes' voices, one short call for each kind of thing: heard as it comes in, before it moves and, lower, as it goes.
-// A new foe speaks with the voice VOICE_OF gives its key, or one by how heavy it is, so none is ever mute.
+// A foe speaks with the voice VOICE_OF gives the body it wears, or one by how heavy it is, so none is ever mute.
 
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
 import type { Weight } from "../../../../packages/shell/src/game.ts";
+import { bodyOf } from "../skin/bodies.ts";
 import { bell, bubble, fx, hz, room, thud, warmth } from "./kit.ts";
 import type { Synth } from "./kit.ts";
 
@@ -87,12 +88,12 @@ export const VOICES = {
 
 export type Voice = keyof typeof VOICES;
 
-/** The voice of each kind of foe, by the last word of its id. */
+/** The voice of each kind of foe, by the body it wears. */
 const VOICE_OF: Readonly<Record<string, Voice>> = { crab: "voice.shell", jelly: "voice.jelly", gull: "voice.bird", ray: "voice.deep" };
 const KEEPER: Readonly<Record<string, Voice>> = { "1": "voice.king", "2": "voice.bells", "3": "voice.eclipse" };
 const BY_WEIGHT: Readonly<Record<Weight, Voice>> = { small: "voice.jelly", medium: "voice.shell", heavy: "voice.deep", boss: "voice.king" };
 
 export function voiceOf(def: string, weight: Weight): Voice {
-  const [, act = "", key = ""] = /^moth_(\d)_(\w+)$/.exec(def) ?? [];
-  return (weight === "boss" ? KEEPER[act] : VOICE_OF[key]) ?? BY_WEIGHT[weight];
+  const as = bodyOf(def);
+  return (as === null ? undefined : weight === "boss" ? KEEPER[as.act] : VOICE_OF[as.body]) ?? BY_WEIGHT[weight];
 }
