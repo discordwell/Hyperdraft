@@ -11,6 +11,9 @@ import { playerSaid } from "../../../../packages/wiki/src/said.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
 import { game } from "../../content/index.ts";
 import { terms } from "../../wiki/terms.ts";
+import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
+import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
+import { termPages } from "../../../../packages/shell/src/wiki/search.ts";
 import client from "../index.tsx";
 import { faceOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
@@ -99,6 +102,9 @@ describe("a thing's wiki page", () => {
       ["Hits a car", "u:train.car-hit"],
       ["The Hangman Express", "e:hangman"],
       ["Cowbell costs 150", "r:brass_bell"],
+      ["Unknown: you see what it is when you get there", "t:map"],
+      ["Your deck, 12 cards", "t:deck"],
+      ["Daisy", "t:health"],
       ["The Drovers", null],
       ["Skip", null],
     ] as const)
@@ -106,7 +112,7 @@ describe("a thing's wiki page", () => {
   });
 
   /** The tooltips with no page of their own: a control that only moves the page on, a count the wiki has no page for. */
-  const NO_PAGE = /^(Back|Close|Continue|Done|Leave|Leave it|New run|Regular|Rules|Settings|Skip|Start|Title|Undo|Unknown|Daisy|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|Your deck, \d+ cards)$/;
+  const NO_PAGE = /^(Back|Close|Continue|Done|Leave|Leave it|New run|Regular|Rules|Settings|Skip|Start|Title|Undo|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+)$/;
 
   it("stands behind every tooltip on every page the game draws, but a control's that only moves the page on", () => {
     const hidden = Object.entries(game.content.enemies).flatMap(([id, d]) => (foePage(id) === null ? [d.name] : []));
@@ -133,6 +139,22 @@ describe("a thing's wiki page", () => {
   // A picked card's places are pressed there: nothing that only explains stands over them.
   it("gives way on the stage to a card picked up", () => {
     for (const drawn of [drawnAt("fight-aim", { w: 1440, h: 900 }, "desk"), onPhone("fight-aim", PHONES[1]!, "touch")]) expect(drawn.markup).not.toContain("data-figure-said");
+  });
+});
+
+describe("the ask box", () => {
+  // Regression (2026-12-22, found asking the built game): "How do I heal?" stood on Water's page word for word, and the box
+  // gave Water's opening line instead, as three other wordings did.
+  it("answers each question of the wiki's own with its own answer, in every wording it lists, with the wiki file read and without", () => {
+    const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
+    let asked = 0;
+    for (const pages of [file.pages, termPages(terms)])
+      for (const x of pages.flatMap((p) => p.questions ?? []))
+        for (const q of [x.q, ...(x.also ?? [])]) {
+          asked += 1;
+          expect([q, questionAsked(q, pages, compiled)?.question.id]).toEqual([q, x.id]);
+        }
+    expect(asked).toBeGreaterThan(500);
   });
 });
 

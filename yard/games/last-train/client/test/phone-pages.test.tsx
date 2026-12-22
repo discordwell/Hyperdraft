@@ -18,12 +18,17 @@ import { PHONES, attr, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, scrip
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { nightLine } from "../skin.tsx";
 import { PHONE_SIZES, SIDE, TEXT_LEAST } from "../phone/rect.tsx";
-import { mapOf } from "../chart.tsx";
+import { chartWords, mapOf } from "../chart.tsx";
 import { phoneIntroLayout, phoneSceneLayout, phoneSeamPanel } from "../phone/pages.tsx";
 import { INTRO_LINES, introRule } from "../phone/intro.tsx";
 import { INTRO } from "../intro.ts";
 import { BAR_H, textW } from "../phone/rect.tsx";
-import { MONEY_ROOM } from "../phone/fight.tsx";
+import { MONEY_ROOM, phoneCardSheet, sheetHolds } from "../phone/fight.tsx";
+import { PhoneSheet } from "../phone/band.tsx";
+import { refusal, thingPage } from "../wiki.tsx";
+import { keyKinds } from "../../../../packages/shell/src/ui/RunMap.tsx";
+import { KeyLines } from "../phone/chart.tsx";
+import { terms } from "../../wiki/terms.ts";
 import { VALUE } from "../shape.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -90,6 +95,28 @@ describe("the fight on a phone", () => {
       expect(tagsWith(markup.slice(markup.indexOf('data-region="sheet"')), { "data-keyword": null }).filter((t) => attr(t, "data-tip") !== undefined).length).toBeGreaterThan(0);
       expect(tagsWith(markup, { "data-control": "sheet-close" }).length).toBe(1);
       expect(tagsWith(markup, { "data-control": "aim-at" }).length).toBeGreaterThan(1);
+    }
+  });
+
+  // Regression (the wiki's check, 2026-12-22): the sheet of a card with no energy left for it said "can't go anywhere
+  // now", and only a hold on its tab and WHY? said what it lacked.
+  it("says in the sheet of a card that can go nowhere what it lacks, after its name, as its hover does", () => {
+    for (const size of PHONES) {
+      const { store, model, box } = onPhone("fight", size, "touch");
+      const l = layoutOfModel(model, box, aspectOf);
+      if (l === null || !isPhoneLayout(l)) throw new Error("not a phone layout");
+      const broke = { ...model, obs: null, shown: { ...pageObs(model)!, fight: { ...pageObs(model)!.fight!, energy: 0 } } } as typeof model;
+      for (const card of presentedHand(model)!.hand) {
+        const sheet = (why: string | null): string => {
+          const drawn = createElement(PhoneSheet, { room: l.phone.sheet, card, why, close: () => {} });
+          return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, drawn))).replace(/<[^>]*>/g, "");
+        };
+        const why = refusal(broke, card);
+        expect(why).toBe(`${card.name} costs ${card.cost} energy, and you have none left.`);
+        expect(sheet(why), `${size.w}x${size.h}`).toContain(esc(why));
+        expect(sheet(null)).not.toContain("energy, and you have");
+        expect(sheetHolds(phoneCardSheet(l.phone.sheet).words, why, card.text), `${size.w}x${size.h}: ${card.name}'s words with why`).not.toBeNull();
+      }
     }
   });
 
@@ -224,6 +251,23 @@ describe("the pages between fights on a phone", () => {
         expect(tagsWith(markup, { "data-control": "chart-key" }).length, where).toBe(1);
         expect(tagsWith(markup, { "data-region": "chart-key" }), where).toEqual([]);
       }
+  });
+
+  // Regression (the wiki's check, 2026-12-22): held, the open key listed the kinds whose word is a term's (Water, Shop,
+  // Pick-up) and nothing for a Fight, a Find, an Unknown or the line's end. The desk's key says all of them.
+  it("gives every kind of stop in the open key its term, so the key held lists what each one is", () => {
+    const seen = new Set<string>();
+    for (const id of ["run-ways", "run-offer", "rest"]) {
+      const { model, box, store } = onPhone(id, PHONES[1]!, "touch");
+      const map = chartWords(mapOf(pageObs(model)?.inner)!);
+      const drawn = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(KeyLines, { map }))));
+      const pages = new Set(tagsWith(drawn, { "data-term": null }).map((t) => `t:${attr(t, "data-term")!}`));
+      for (const word of keyKinds(map).map((k) => map.kinds[k]!)) {
+        seen.add(word);
+        expect([word, [...pages].some((p) => p === thingPage(word) || terms.terms.some((t) => `t:${t.id}` === p && t.name.toLowerCase() === word.toLowerCase()))]).toEqual([word, true]);
+      }
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(["Fight", "Find", "Unknown", "End of the line", "Water"]));
   });
 
   // Regression (last-train-phone, the frames in Chromium and WebKit at 750 to 932 wide): the piles' counts, the reward's

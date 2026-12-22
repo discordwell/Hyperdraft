@@ -213,13 +213,17 @@ export const SHEET_CLOSE = { title: "Close", line: "Put the card back in your ha
 /**
  * A card's sheet in `room` (the fight's `phone.sheet`): its picture with its cost, its name and its whole words at 12 px
  * or more beside it, and at the top right, where a right thumb reaches, the way to its wiki page and the close mark.
- * Picked up, the card's places are ringed under the sheet; shown only (`held` false), it says it can't go anywhere now.
+ * Picked up, the card's places are ringed under the sheet; shown only, it says after its name why it can go nowhere now
+ * (`why`, the words its hover says: wiki.tsx `refusal`). Regression (the wiki's check, 2026-12-22): it said "can't go
+ * anywhere now" and not what the card lacked.
  */
-export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard; readonly held: boolean; readonly close: () => void }) {
+export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard; readonly why: string | null; readonly close: () => void }) {
   const closeTip = useTip(SHEET_CLOSE);
   const s = phoneCardSheet(props.room);
   const { card } = props;
-  const px = sheetHolds(s.words, card.name, card.text) ?? 12;
+  // The name begins the sentence that says why ("Brace costs 1 energy, and you have none left.").
+  const why = props.why === null ? "" : props.why.replace(`${card.name} `, "");
+  const px = sheetHolds(s.words, why === "" ? card.name : `${card.name} ${why}`, card.text) ?? 12;
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
     <div
@@ -241,7 +245,11 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
       <div data-sheet-words="" style={{ ...rel(s.words), overflowY: "auto", overscrollBehavior: "contain" }}>
         <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
           {card.name}
-          <span style={{ fontSize: TEXT_LEAST, opacity: 0.8, marginLeft: 6, fontFamily: "var(--font-body)", textTransform: "none" }}>{props.held ? "" : "can't go anywhere now"}</span>
+          {why !== "" && (
+            <span data-sheet-why="" style={{ fontSize: TEXT_LEAST, opacity: 0.8, fontFamily: "var(--font-body)", textTransform: "none" }}>
+              {` ${why}`}
+            </span>
+          )}
         </div>
         {/* The card's own words as its face says them, each keyword's meaning a tap away (LN496: no tooltip lost). */}
         <div data-sheet-line="" data-words="rules" style={{ fontSize: px, lineHeight: 1.32 }}>

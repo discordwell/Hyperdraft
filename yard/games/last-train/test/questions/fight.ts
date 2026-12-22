@@ -9,7 +9,7 @@
 
 import { expect } from "vitest";
 import type { CardUid, DeckEntry, Difficulty, ExampleSetup, GameState, Json, MechCheck, StopKind } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { FOES } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
@@ -20,6 +20,7 @@ import { ashTuning } from "../../mechanics/ash/tuning.ts";
 import { aimOf } from "../../mechanics/train/aim.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
+import { terms } from "../../wiki/terms.ts";
 import type { TrainRun } from "../../mechanics/types.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
 import { beatBoss, fightTrain, take, toNextAct, winFight } from "../helpers/chart-walk.ts";
@@ -27,7 +28,7 @@ import { addCard, fakeCtx, fakeFight, onFlatcar } from "../helpers/fake-port.ts"
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { DROVE, TOWN, actOf, c, can, car, couples, end, events, fightOf, fires, forecast, healthOf, many, now, play, seen } from "../helpers/proof.ts";
 import type { Sign } from "../helpers/signs.ts";
-import { signsOf } from "../helpers/signs.ts";
+import { closedAndOpened, signsOf } from "../helpers/signs.ts";
 
 const t = trainTuning(game);
 const ash = ashTuning(game);
@@ -549,6 +550,28 @@ export const PROOFS: Proofs = {
       ],
     })),
   },
+  "loose-why": {
+    says: "fact",
+    shows: `Two hits of ${blow("committee_man", 1)} on the front carriage: with ${COW_BETTER + BRACE} Block it stays, and with none it is gone and its card is in the discard pile. The hook takes the rear carriage whatever the Block, and holds its card until the Hook Car falls.`,
+    plays: [
+      { setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher", true), ...spare(8)]), script: [play("Cow"), play("Spare1"), end("{Head}@1"), now(car(1, "headbutt"))] },
+      { setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(9)]), script: [end("{Head}@1"), after(pile("discard", "Spare1", "Spare2", "Spare3", "Spare4", "Head")), now(car(1, null))] },
+      {
+        setup: fightOf("a1_hangman", HANGMAN, [c("Rear", "headbutt"), c("Cow", "cowcatcher", true), ...spare(3), ...many("Card", "headbutt", 3).map((d) => ({ ...d, upgraded: true })), ...spare(12, 4)]),
+        script: [
+          play("Cow"),
+          play("Spare1"),
+          end("{Rear}@1"),
+          now(car(1, null), seen("hook", [KINDS.headbutt.name])),
+          play("Card1", "Hook"),
+          play("Card2", "Hook"),
+          now(seen("hook", [KINDS.headbutt.name])),
+          play("Card3", "Hook"),
+          now(seen("hook", []), events("drop:1")),
+        ],
+      },
+    ],
+  },
   "loose-lost": {
     says: "no",
     shows: "A Headbutt knocked loose on turn 1 is in the discard pile, comes back into the hand on turn 2, can be played, and is laid again.",
@@ -710,6 +733,19 @@ export const PROOFS: Proofs = {
       const moves = Object.values(FOES).flatMap((f) => [...(f.first === undefined ? [] : [f.first]), ...f.cycle]);
       const at = new Set(moves.flatMap((m) => m.does).flatMap((d) => ("hit" in d ? [d.car ?? "you"] : [])));
       expect([...at].sort()).toEqual(["car:front", "car:mine", "car:rear", "you"]);
+    },
+  },
+  "intent-number": {
+    says: "fact",
+    shows: `Each of two Heelers has an arrow with ${blow("heeler", 1)} and a fist with ${FOES.heeler.cycle[0]!.grow ?? 0}. With no Block Daisy loses that much to each, a Brace takes ${BRACE} of it, and after it each has that much Strength.`,
+    run: async () => {
+      const start = buildExampleState(game, fightOf("a1_heelers", HEELERS, spare(15)));
+      const signs = await signsOf(start);
+      for (const foe of [1, 2]) expect(signs.next(foe)).toEqual([{ glyph: "hit", n: blow("heeler", 1) }, { glyph: "grit", n: FOES.heeler.cycle[0]!.grow }]);
+      const hit = take(start, "endTurn:").state;
+      expect(start.run.hp - hit.run.hp).toBe(2 * blow("heeler", 1));
+      expect(start.run.hp - take(take(start, "play:1").state, "endTurn:").state.run.hp).toBe(2 * blow("heeler", 1) - BRACE);
+      expect((await signsOf(hit)).beside(1)).toEqual([{ glyph: "grit", n: FOES.heeler.cycle[0]!.grow }]);
     },
   },
   "intent-order": {
@@ -1313,6 +1349,57 @@ export const PROOFS: Proofs = {
       expect([plain[0]! > hard[0]!, plain[1], hard[1]! > 0]).toEqual([true, 0, true]);
       const tags = (difficulty: Difficulty): number => cardsOf(newRun(game, { seed: seed(1), difficulty }), game.content.hardJunk).length;
       expect([game.content.cards[game.content.hardJunk]!.name, tags("regular"), tags("hard")]).toEqual(["Ear Tag", 0, 1]);
+    },
+  },
+  "run-saved": {
+    says: "yes",
+    shows: "A run begun and played into its first fight, its page closed after three presses there and another opened: the title offers the run, and CONTINUE opens the same fight at the same moment.",
+    run: async () => {
+      const stop = (legal: readonly string[]): string => legal.find((k) => k.startsWith("play:")) ?? legal.find((k) => k.startsWith("lay:")) ?? legal[0]!;
+      const { left, offered, back } = await closedAndOpened(4, stop);
+      expect((left as { readonly inner: { readonly screen: { readonly view: string } } }).inner.screen.view).toBe("encounter");
+      expect(offered).toBe(true);
+      expect(back).toEqual(left);
+    },
+  },
+  "deck-start": {
+    says: "fact",
+    shows: "A new run's deck on Regular and on Hard. On Hard the Ear Tag can't be played, and the shop takes any card but that one.",
+    run: () => {
+      const names = (difficulty: Difficulty): string[] => deckCards(newRun(game, { seed: seed(1), difficulty }).run).map((x) => game.content.cards[x.card]!.name).sort();
+      const five = (k: CardKey): string[] => Array.from({ length: 5 }, () => KINDS[k].name);
+      expect(names("regular")).toEqual([...five("brace"), ...five("headbutt")].sort());
+      const tag = game.content.cards[game.content.hardJunk]!;
+      expect(names("hard")).toEqual([...names("regular"), tag.name].sort());
+      const run = newRun(game, { seed: seed(1), difficulty: "hard" });
+      const uid = cardsOf(run, tag.id as string)[0]!;
+      const start = { ...run, run: { ...run.run, gold: 999 } };
+      const takes = (s: GameState): string[] => observe(game, s).legal.map((l) => l.key).filter((k) => k.startsWith("removeCard:"));
+      const shop = stopAt(winFight(start).state, "shop");
+      expect(takes(shop).length).toBeGreaterThan(0);
+      expect(takes(shop)).not.toContain(`removeCard:${uid}`);
+    },
+  },
+  "map-unknown": {
+    says: "fact",
+    shows: "The maps of ten runs: Act 2 has one stop shown as Unknown, and Acts 1 and 3 none. On the way there it says what it is: The Offer, which can be left with every card kept.",
+    run: () => {
+      for (let n = 1; n <= 10; n++)
+        for (const act of [1, 2, 3]) {
+          const s = cloneState(newRun(game, { seed: seed(n), difficulty: "regular" }));
+          s.run.act = act as 1 | 2 | 3;
+          s.run.map = makeMap(game, s.run);
+          const seen = observe(game, s).run.map!;
+          const unknown = seen.stops.filter((x) => x.kind === UNKNOWN_STOP).map((x) => s.run.map!.stops.find((m) => m.id === x.id)!.kind);
+          expect(unknown, `run ${n}, act ${act}`).toEqual(act === 2 ? ["deal"] : []);
+          if (n > 1 || act !== 2) continue;
+          expect(seen.kinds[UNKNOWN_STOP]).toBe("Unknown");
+          const there = stopAt(s, "deal");
+          const view = observe(game, there).run.map!;
+          expect(view.kinds[view.stops.find((x) => x.id === view.at)!.kind]).toBe(terms.terms.find((x) => x.id === "the-offer")!.name);
+          const left = take(there, observe(game, there).legal.find((l) => l.action.t === "travel")!.key).state;
+          expect(deckCards(left.run)).toEqual(deckCards(s.run));
+        }
     },
   },
   "run-long": {

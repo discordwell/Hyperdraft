@@ -75,11 +75,19 @@ describe("the Hangman's hook", () => {
 // BRIEF B5.15: every enemy shows its attack pattern on hover and in the wiki, not only some. No foe's hover here said it.
 describe("a foe's hover", () => {
   it("says the order its moves come in after the next one, as its wiki page does, and when the smoke hides the next one too", () => {
-    const bull = { uid: 2, enemy: "yard_bull", name: "Yard Bull", hp: 40, maxHp: 44, block: 0, statuses: {}, intent: { text: "Bull Rush: 10 damage", parts: [] } } as unknown as EnemyView;
+    const bull = { uid: 2, enemy: "yard_bull", name: "Yard Bull", hp: 40, maxHp: 44, block: 0, statuses: {}, intent: { name: "Bull Rush", text: "Bull Rush: 10 damage", parts: [] } } as unknown as EnemyView;
     const [first, second] = game.content.enemies[bull.enemy]!.pattern.actions.map((a) => a.name);
     const order = `Its moves go in order: ${first}, then ${second}, then round again.`;
     expect(enemyPlate(bull, null, false).tip).toBe(`Health 40 of 44. Next: Bull Rush: 10 damage. ${order}`);
     expect(enemyPlate(bull, null, true).tip).toBe(`Health 40 of 44. You can't see what it does next. ${order}`);
+  });
+
+  // Regression (the wiki's check, 2026-12-22): a plain hit's intent is its move's name and a figure, so the Hook Car's
+  // hover said "Next: Swing at the Cab 5." where its page says "Swing at the Cab: 5 damage".
+  it("says a plain hit as its page does: the move, then its damage", () => {
+    const next = (name: string, text: string): string => enemyPlate({ uid: 3, enemy: "hook_car", name: "Hook Car", hp: 25, maxHp: 25, block: 0, statuses: {}, intent: { name, text, parts: [] } } as unknown as EnemyView, null, false).tip!;
+    expect(next("Swing at the Cab", "Swing at the Cab 5")).toMatch(/^Health 25 of 25\. Next: Swing at the Cab: 5 damage\. /);
+    expect(next("Stamp", "Stamp 4x2")).toMatch(/ Next: Stamp: 4 damage twice\. /);
   });
 });
 

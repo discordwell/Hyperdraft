@@ -30,7 +30,7 @@ import { numberWord } from "../mechanics/train/words.ts";
 import type { Act, ActKind, FoeData, Hears, Tally } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { runLines } from "./parts.ts";
-import { QUESTIONS } from "./questions.ts";
+import { QUESTIONS, STARTS_WITH } from "./questions.ts";
 
 const GAME = "last-train";
 
@@ -72,6 +72,7 @@ export const T = {
   backCar: "back-car",
   model: "model",
   smoke: "smoke",
+  deck: "deck",
   drawPile: "draw-pile",
   discard: "discard-pile",
   pastHand: "past-your-hand",
@@ -275,7 +276,8 @@ export const terms: GameTerms = {
       id: T.carriage,
       name: "carriage",
       kind: "keyword",
-      forms: ["carriages?", "cars?"],
+      // "The hook car falls" (words.ts `drop`) names the foe, not a carriage of yours.
+      forms: ["carriages?", "(?<![Hh]ook )cars?"],
       short: "A card coupled on a flatcar. It does its Couple line as it couples, and again in every pass.",
       page: [
         "Lay a card on a free flatcar, and it couples when you end your turn. From then on it is a carriage.",
@@ -507,6 +509,20 @@ export const terms: GameTerms = {
       short: `What you spend to play cards, lay them and call a highball. You get ${eco.energy} each turn, and what you don't use is gone.`,
       page: [`It goes back to ${eco.energy} at the start of each turn.`, `Playing a card costs the number on the card. Laying it costs the same, and never less than ${t.layFloor}.`, `A highball costs ${t.highball}.`, "A carriage costs nothing after you have laid it."],
       rules: ["train.lay", "train.highball"],
+    }),
+    row({
+      id: T.deck,
+      name: "deck",
+      kind: "term",
+      forms: ["(?<=[Yy]our )deck"],
+      short: "Every card you own. Each fight starts with all of them in your draw pile, and you have them all back when it ends.",
+      page: [
+        `You start a run with ${STARTS_WITH}.`,
+        `After a fight you can take one of ${numberWord(eco.offerSize ?? 0)} cards. The shop sells more.`,
+        "The shop takes a card out for a price, and The Offer in Act 2 pays you for one. The engine shed at Water makes one better.",
+        "A Cinder is yours only until the fight ends.",
+      ],
+      rules: [],
     }),
     row({
       id: T.drawPile,
@@ -893,6 +909,7 @@ export const terms: GameTerms = {
     [`t:${T.energy}`]: ["mana", "action points", "energy points"],
     [`t:${T.turnStart}`]: ["hand size", "how many cards", "draw each turn", "beginning of the turn"],
     [`t:${T.turnEnd}`]: ["order of events", "turn order", "when do foes act", "when do enemies act", "after my turn"],
+    [`t:${T.deck}`]: ["my cards", "all my cards", "starting deck", "starter deck", "starting cards", "deck size"],
     [`t:${T.drawPile}`]: ["deck runs out", "run out of cards", "reshuffle", "shuffled", "shuffle"],
     [`t:${T.block}`]: ["shield", "shields", "armor", "armour", "defend", "defense", "defence", "protect", "block damage"],
     [`t:${T.loose}`]: ["lost my card", "lost a card", "lose a carriage", "lost a carriage", "fell off", "falls off", "knocked off", "broken", "breaks", "car destroyed", "destroy a car", "soak", "soaks"],

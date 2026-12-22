@@ -9,7 +9,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardDef, CardFaceView, EnemyView } from "../../../packages/core/src/index.ts";
-import { cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
+import { cardTextAt, tierMark, topTier, wordsOf } from "../../../packages/core/src/index.ts";
 import type { CardFace, PlateModel, Rect, WhyState } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
@@ -117,6 +117,8 @@ function stopPages(): Readonly<Record<string, string>> {
  */
 const TITLED: Readonly<Record<string, string>> = {
   ...stopPages(),
+  ...(game.content.map?.unknown === undefined ? {} : { [game.content.map.unknown]: "t:map" }),
+  [wordsOf(game).hero ?? ""]: "t:health",
   "End turn": "t:end-of-turn",
   Paid: "t:scrip",
   Costs: "t:scrip",

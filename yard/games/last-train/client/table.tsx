@@ -14,6 +14,7 @@ import { TRAIN } from "../mechanics/types.ts";
 import { carWords, rulesAt } from "../mechanics/train/words.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
+import { moveDoes } from "../../../packages/wiki/src/said.ts";
 import { hasOwnCar } from "./art.tsx";
 import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
 import { isPhoneLayout, phoneFoeDrop, phoneTrainLayout } from "./phone/fight.tsx";
@@ -325,15 +326,16 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
 const addsToHits = (id: string): boolean => (game.statuses ?? []).find((d) => d.id === id)?.behaviour === "hitBonus";
 
 /**
- * A foe's plate: its numbers, and its tooltip's line: its health, its next move and the order its moves come in, as its
- * wiki page says it (`foeOrder`). The Hangman's engine's Strength says how much of it the cards on his hook give (`hook`:
- * their names, the train's view).
+ * A foe's plate: its numbers, and its tooltip's line: its health, its next move in its page's words (a plain hit's
+ * intent is its name and a figure, "Stamp 5": `moveDoes`) and the order its moves come in, as its page says it
+ * (`foeOrder`). The Hangman's engine's Strength says how much of it the cards on his hook give (`hook`: their names, the
+ * train's view).
  */
 export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = []): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   // T7 r2's cold read: "Its next move is hidden." did not read cold (2 of 3).
-  const next = e.intent === null ? "" : hidden ? " You can't see what it does next." : ` Next: ${e.intent.text}.`;
+  const next = e.intent === null ? "" : hidden ? " You can't see what it does next." : ` Next: ${e.intent.name}: ${moveDoes(e.intent.name, e.intent.text)}.`;
   const hooked = foeRole(String(e.enemy)) === "hangman" && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "car" : `${hook.length} cars`} its hook took.` : "";
   const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
   return { figure: enemyId(e.uid as unknown as number), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, game.content.enemies[e.enemy]!)}` };

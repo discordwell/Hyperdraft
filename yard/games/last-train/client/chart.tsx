@@ -170,6 +170,12 @@ export function goldOfStop(kind: string): { readonly lo: number; readonly hi: nu
 const MONEY = new RegExp(`\\b${W.money ?? "gold"}\\b`, "g");
 
 /**
+ * What a stop hidden on purpose says before it is reached. Regression (2026-12-22, the wiki's check at a desk): its
+ * tooltip said only that a press marks it, and no page explained it.
+ */
+export const UNKNOWN_SAYS = "you see what it is when you get there";
+
+/**
  * The map as its stops' tooltips say it (RunMap `stopSays`): a fight's pay from its data (`paysLine`), and every other
  * stop's words with the money said plainly (T7 r1's cold read: a control says money, never the trade's word).
  */
@@ -178,7 +184,7 @@ export function chartWords(map: MapFacts): MapFacts {
     ...map,
     stops: map.stops.map((s) => {
       const more = ((s as { readonly modules?: readonly { readonly words: string }[] }).modules ?? []).map((m) => m.words);
-      const says = s.pays === undefined ? (s.says ?? "").replace(MONEY, "money") : (paysLine(s.pays, more, goldOfStop(s.kind)) ?? "");
+      const says = s.kind === UNKNOWN_STOP ? UNKNOWN_SAYS : s.pays === undefined ? (s.says ?? "").replace(MONEY, "money") : (paysLine(s.pays, more, goldOfStop(s.kind)) ?? "");
       return { ...s, says };
     }),
   };
@@ -475,12 +481,14 @@ export function OfferRow(props: { readonly offer: readonly OfferItem[]; readonly
 export function OfferCard(props: { readonly item: OfferItem; readonly face: ReturnType<typeof faceOf>; readonly size?: { readonly w: number; readonly h: number } }) {
   const tip = useTip(props.item.tip);
   const { key, price } = props.item;
+  // At a desk the price under the card says what it is, pointed at; a finger holds the card, whose own words say it.
+  const pays = useTip({ title: `Pays ${price}`, line: props.item.tip.line }, { focusable: false, page: "t:the-offer" });
   return (
     <span className="col" style={{ alignItems: "center", gap: 2 }}>
       <ActionButton actionKey={key} tip={tip} attrs={{ "data-way": "offer" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         <Card face={props.face} w={(props.size ?? BERTH_FACE).w} h={(props.size ?? BERTH_FACE).h} zone="offer" kindWord={false} />
       </ActionButton>
-      <span className="display" {...saysAttrs({ what: "gains", of: VALUE.gold, n: price, on: [key] })} style={{ display: "inline-flex", alignItems: "center", gap: 4, height: PRICE_H - 4, fontSize: "var(--fs-md)" }}>
+      <span className="display" {...(props.size === undefined ? pays : {})} {...saysAttrs({ what: "gains", of: VALUE.gold, n: price, on: [key] })} style={{ display: "inline-flex", alignItems: "center", gap: 4, height: PRICE_H - 4, fontSize: "var(--fs-md)" }}>
         <Glyph name="gold" size={18} />
         <span>+{price}</span>
       </span>

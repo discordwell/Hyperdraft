@@ -8,11 +8,14 @@
 import { join } from "node:path";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { ShellClient } from "../../../../packages/shell/node/load.ts";
 import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 
 /** A picture and the number on it, or null for one with no number. */
 export type Sign = { readonly glyph: string; readonly n: number | null };
 export type Signs = {
+  /** The line of the tooltip a thing on the page opens, by the tooltip's title; null where nothing on it has that title. */
+  readonly says: (title: string) => string | null;
   /** The number beside the flame, or null where no flame is drawn. */
   readonly flame: number | null;
   /** The pictures of a foe's next move, by the foe's place in the fight (from 1). */
@@ -23,11 +26,17 @@ export type Signs = {
 
 /** client/test/page-at.tsx, as a test of the Node project reads it (its own types need the DOM's). */
 type PageAt = {
+  readonly closedAndOpened: (presses: number, pick: (legal: readonly string[]) => string) => { readonly left: unknown; readonly offered: boolean; readonly back: unknown };
   readonly drawnAt: (frame: string, size: { readonly w: number; readonly h: number }, form: "desk", kind: "mouse", then: (store: { loadFixture: (s: unknown) => void; settleNow: () => void }) => void) => { readonly markup: string };
 };
-let page: Promise<PageAt> | undefined;
+let page: ReturnType<typeof loadClientWith<PageAt>> | undefined;
 /** The client takes seconds to load, so every sign is read through one load of it. */
-const pageAt = (): Promise<PageAt> => (page ??= loadClientWith<PageAt>(readManifest("last-train"), join(import.meta.dirname, "../../client/test/page-at.tsx")).then((x) => x.other));
+const loaded = () => (page ??= loadClientWith<PageAt>(readManifest("last-train"), join(import.meta.dirname, "../../client/test/page-at.tsx")));
+
+/** The client's own engine, whose steps hold what the player has laid and not yet ended the turn on (client/engine.tsx). */
+export const clientEngine = async (): Promise<ShellClient["engine"]> => (await loaded()).client.engine;
+/** A run left after some presses and opened again (client/test/page-at.tsx `closedAndOpened`). */
+export const closedAndOpened = async (...of: Parameters<PageAt["closedAndOpened"]>): Promise<ReturnType<PageAt["closedAndOpened"]>> => (await loaded()).other.closedAndOpened(...of);
 
 const attr = (tag: string, name: string): string | undefined => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
 
@@ -35,7 +44,7 @@ const attr = (tag: string, name: string): string | undefined => new RegExp(` ${n
 export async function signsOf(state: GameState): Promise<Signs> {
   if (state.screen.screen !== "encounter") throw new Error(`test/helpers/signs.ts: no fight on ${state.screen.screen}`);
   const { enemies } = state.screen.enc;
-  const at = await pageAt();
+  const at = (await loaded()).other;
   const { markup } = at.drawnAt("fight-town", { w: 1440, h: 900 }, "desk", "mouse", (store) => {
     store.loadFixture({ inner: state, lays: [], seam: [] });
     store.settleNow();
@@ -51,6 +60,10 @@ export async function signsOf(state: GameState): Promise<Signs> {
     return plates[own - 1]!;
   };
   return {
+    says: (title) => {
+      const tag = tags.find((x) => attr(x, "data-tip") === title);
+      return tag === undefined ? null : (attr(tag, "data-tip-line") ?? "").replace(/&#x27;/g, "'");
+    },
     flame: flame === undefined ? null : Number(flame),
     next: (foe) => [...over(foe).matchAll(/<[a-z][^>]*data-chip-glyph[^>]*>/g)].map(([tag]) => ({ glyph: attr(tag, "data-chip-glyph")!, n: attr(tag, "data-chip-n") === undefined ? null : Number(attr(tag, "data-chip-n")) })),
     beside: (foe) => tags.filter((x) => attr(x, "data-status-of") === figure(foe)).map((tag) => ({ glyph: attr(tag, "data-status")!, n: Number(/\d+/.exec(attr(tag, "aria-label") ?? "")?.[0] ?? Number.NaN) })),
