@@ -387,6 +387,7 @@ class Bot:
         """Of the best plans those after which the other side has no sure win in plain sight; if there are none, others; if there
         are none of those either, the best as they are."""
         lv = self.level
+        self._until = self._in(0.7)
         danger = Danger(1 - self.me, lv.sure, self._late)
         out = [x for x in best if not self._loses(s, x.moves, danger)]
         if not out and C.to_move(s)[1] != "block":
@@ -396,6 +397,7 @@ class Bot:
                 break
             if not any([x.moves == moves for x in best]) and not self._loses(s, moves, danger):
                 out.append(_Tried(moves, lv.trust, lv.trust * chance(worth)))
+        self._until = self._in(1.0)
         return out or best
 
     def _loses(self, s: C.State, moves: list[str], danger: Danger) -> bool:

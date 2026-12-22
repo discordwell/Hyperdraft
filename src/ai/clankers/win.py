@@ -11,6 +11,7 @@ from src.engine import clankers_core as C
 BLANK = C.Card("?", "blank", "none")
 #: What is left of a workshop after everything in reach has been counted: from so far no win was found, and a short look is enough.
 HOPELESS = 17.0
+HELPS = ("build", "built", "program", "prices", "aura")  # what a robot can do in the turn it is built, beside attacking
 FORBIDDEN = 1e6
 Line = tuple[C.Move, ...]
 
@@ -120,7 +121,7 @@ class Search:
         waiting: list[tuple[float, int, C.State, Line]] = [(start, 0, root, ())]
         met, n = {key(root)}, 0
         while waiting:
-            _, _, s, line = heappop(waiting)
+            at, _, s, line = heappop(waiting)
             if self.late():
                 return None
             if C.to_move(s)[1] == "main":
@@ -128,6 +129,8 @@ class Search:
                 if then is not None:
                     return line + then
             for m in _able(s):
+                if m[0] == "build" and self.idle(s, s.names[m[1]]):
+                    continue
                 if self.nodes <= 0:
                     return None
                 self.nodes -= 1
@@ -141,8 +144,14 @@ class Search:
                 if k not in met:
                     met.add(k)
                     n += 1
-                    heappush(waiting, (self.far(t) + 0.4 * len(line), n, t, (*line, m)))
+                    # a question it is asked is answered at once: what a card does shows only then
+                    heappush(waiting, (at if t.asks else self.far(t) + 0.4 * len(line), n, t, (*line, m)))
         return None
+
+    def idle(self, s: C.State, c: C.Card) -> bool:
+        """Whether a robot built after the attack does nothing more this turn."""
+        q = s.seats[self.me]
+        return s.fought and len(q.floor) > 0 and q.core.name != "BULWARK-9" and not c.acts and not any([x in c.on for x in HELPS])
 
     # ------------------------------------------------------------ the last blow
     def blow(self, s: C.State) -> Optional[Line]:
@@ -171,35 +180,24 @@ class Search:
         C.do(t, ("fight",))
         if t.phase != "block":
             return self.goes_on(t)
-        if not self.met(t, {}):
+        if not self.goes_on(_held(t, {})):
             return False
         cost, blockers = _lanes(t)
         worst = _blocks(t, cost, blockers)
-        if not self.met(t, worst):
-            return False
-        if self.over_with(t, worst):
+        held = _held(t, worst)
+        if self.won(held):
             return True
+        if not self.goes_on(held):
+            return False
         for i in range(len(t.sent)):  # the fight goes on after it, and what stands then counts: each blocker in each way once
             for j in range(len(blockers)):
                 if cost[i][j] < FORBIDDEN and worst.get(t.sent[i]) != blockers[j]:
                     had, cost[i][j] = cost[i][j], -FORBIDDEN
                     blocks = _blocks(t, cost, blockers)
                     cost[i][j] = had
-                    if not self.met(t, blocks):
+                    if not self.goes_on(_held(t, blocks)):
                         return False
         return True
-
-    def over_with(self, t: C.State, blocks: dict[str, str]) -> bool:
-        u = C.clone(t)
-        u.blocks = dict(blocks)
-        C.do(u, ("hold",))
-        return self.won(u)
-
-    def met(self, t: C.State, blocks: dict[str, str]) -> bool:
-        u = C.clone(t)
-        u.blocks = dict(blocks)
-        C.do(u, ("hold",))
-        return self.goes_on(u)
 
     def goes_on(self, s: C.State) -> bool:
         """After an attack: it is over, or won with what is left to do."""
@@ -235,50 +233,58 @@ class Search:
         """What would be left of their workshop if all that is at hand came to something."""
         me = self.me
         q = s.seats[me]
-        now = through(s, me) if not s.fought else 0.0
-        gains: list[tuple[float, float, int]] = []
-        strongest, tired, loose, crowd = 0, 0, 0, len(q.floor)
+        now = through(s, me) if not s.fought else float(fires(s, me))
+        strongest, tired = 0, 0
         for r, p in zip(q.floor, C.powers(s, me)):
             if p > strongest:
                 strongest = p
-            if C.why_no_attack(s, r) is None:
-                loose += C.free_mounts(r) if r.card.kind == C.CHASSIS else 0
-            elif p > tired:
+            if p > tired and C.why_no_attack(s, r) is not None:
                 tired = p
-        scribes = sum([1 for r in q.floor if r.card.name == "Containment Scribe"])
-        for x in q.hand:
-            c = s.names[x]
-            if c is BLANK:
-                continue
-            gain = 0.0
-            if c.kind == C.PROGRAM:
-                gain = 2.0 * scribes + {"Reroute Power": tired + 2.0, "Joybomb": 2.0 * crowd - 2, "Hammer-On": 2.0, "Big Swing": float(strongest),
-                                        "Swarm Surge": now + tired}.get(c.name, 1.0)
-            elif c.kind in C.PARTS:
-                gain = c.power + (2.0 if c.name == "Anvil Drone" else 0.0) + (tired if c.name == "Affection Module" else 0.0)
-                if c.name == "Apex Coilgun":
-                    gain += strongest
-                if c.name == "Reactor Shell":
-                    gain += strongest if q.compute >= 6 else 0.0
-            elif c.quick or c.name == "Heavy Assembly":
-                gain = float(c.power + (strongest if c.name == "Heavy Assembly" else 0))
-            elif c.name == "Sparkbot":
-                gain = float(tired)
-            elif c.kind == C.MACHINE and c.name == "Compounding Buttress":
-                gain = 3.0
-            if gain > 0:
-                gains.append((gain / (c.cost + 0.5), gain, c.cost))
-        for lying in s.yard:
-            gain = float(lying.card.power) + (strongest if lying.card.name == "Apex Coilgun" else 0.0)
-            if gain > 0:
-                gains.append((gain / 1.5, gain, 1))
-        gains.sort(reverse=True)
         have, more = q.compute, 0.0
+        if have >= 4 and any([s.names[x].name == "Big Swing" for x in q.hand]):  # as good as an attack that nothing blocks
+            now += strongest
+            have -= 4
+        gains: list[tuple[float, float, int]] = []
+        for c, cost in [*((s.names[x], s.names[x].cost) for x in q.hand), *((lying.card, C.YARD_PRICE) for lying in s.yard)]:
+            gain = _promise(s, q, c, now, strongest, tired)
+            if gain > 0:
+                gains.append((gain / (cost + 0.5), gain, cost))
+        gains.sort(reverse=True)
         for _, gain, cost in gains:
             if cost <= have:
                 have -= cost
                 more += gain
         return s.seats[1 - me].life - now - more * 0.8
+
+
+def _promise(s: C.State, q: C.Seat, c: C.Card, now: float, strongest: int, tired: int) -> float:
+    """About how much a card may add to the damage of this turn. ``now``: what gets through without it; ``tired``: the power of
+    the strongest robot that cannot attack."""
+    name = c.name
+    if name == "Riot Mortar" and s.fought:
+        return 2.0
+    if c.kind == C.PROGRAM:
+        n = 1.0
+        if name == "Reroute Power":
+            n = tired + 2.0
+        elif name == "Joybomb":
+            n = 2.0 * len(q.floor) - 2
+        elif name == "Hammer-On":
+            n = 2.0
+        elif name == "Swarm Surge":
+            n = now + tired
+        elif name == "Big Swing":
+            n = 0.0
+        return n + 2 * sum([1 for r in q.floor if r.card.name == "Containment Scribe"])
+    if name in ("Apex Coilgun", "Heavy Assembly") or name == "Reactor Shell" and q.compute >= 6:
+        return float(c.power + strongest)
+    if name in ("Affection Module", "Sparkbot"):
+        return float(c.power + tired)
+    if name == "Compounding Buttress":
+        return 3.0
+    if name == "Anvil Drone":
+        return c.power + 2.0
+    return float(c.power) if c.quick or c.kind in C.PARTS else 0.0
 
 
 def after(s: C.State, me: int) -> int:
@@ -289,9 +295,7 @@ def after(s: C.State, me: int) -> int:
     for r in q.floor:
         there += [r.card.name, *(p.card.name for p in r.parts)]
     n = C.overtime(s.turn + 1) + 2 * have.count("Riot Mortar")
-    if q.core.name == "BULWARK-9":
-        n += sum([1 for r in q.floor if r.ready and not r.dmg]) + 2
-    n += 2 * sum([1 for r in q.floor if r.ready for p in r.parts if p.card.name == "Riot Mortar"])
+    n += fires(s, me) + (2 if q.core.name == "BULWARK-9" else 0)
     have += there
     if "Containment Scribe" in have:
         n += 2 * have.count("Containment Scribe") * (sum([1 for x in q.hand if s.names[x].kind == C.PROGRAM]) + 2 * have.count("Loop Engine"))
@@ -308,6 +312,17 @@ def after(s: C.State, me: int) -> int:
         if hits:
             more = arms(s, me, q.compute - (4 if swing else 3))
             n += int((sum(hits) if surge else max(hits)) + more + 3) * (2 if "Apex Coilgun" in have else 1)
+    return n
+
+
+def fires(s: C.State, me: int) -> int:
+    """What the robots of ``me`` that are ready do to the other workshop from home if the turn ends now."""
+    n, home = 0, s.seats[me].core.name == "BULWARK-9"
+    for r in s.seats[me].floor:
+        if r.ready:
+            n += 2 * sum([1 for p in r.parts if p.card.name == "Riot Mortar"])
+            if home and not r.dmg and not any([p.dmg for p in r.parts]):
+                n += 1
     return n
 
 
@@ -388,6 +403,14 @@ def _waves(s: C.State, me: int, can: list[C.Robot], rest: int) -> list[list[str]
             if some and set(some) not in [set(w) for w in out]:
                 out.append(some)
     return out
+
+
+def _held(t: C.State, blocks: dict[str, str]) -> C.State:
+    """The attack fought out against these blocks, in a copy."""
+    u = C.clone(t)
+    u.blocks = blocks
+    C.do(u, ("hold",))
+    return u
 
 
 def _lanes(t: C.State) -> tuple[list[list[float]], list[str]]:
