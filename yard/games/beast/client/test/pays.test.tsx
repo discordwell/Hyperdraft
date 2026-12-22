@@ -1,0 +1,105 @@
+// What the cage pays, told before the choice (mechanics/cage/pays.ts, client/pay.tsx). Regression (the first player,
+// 2026-12-22): a cell pays its heads squared, and the page said so only on the reward, after every door was shut.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GameState, LegalAction } from "../../../../packages/core/src/index.ts";
+import { step } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { pieceCaseId } from "../../content/fights.ts";
+import { game } from "../../content/index.ts";
+import { trophyId } from "../../content/keys.ts";
+import type { KindKey } from "../../mechanics/cage/cards.ts";
+import { kindId } from "../../mechanics/cage/cards.ts";
+import type { TrophyKey } from "../../mechanics/types.ts";
+import { engine } from "../engine.tsx";
+import client from "../index.tsx";
+import { CagePay, payTip } from "../pay.tsx";
+import type { BeastObs, BeastState, CageView, PlayPreview } from "../shape.tsx";
+
+const DECK: readonly KindKey[] = [...Array.from({ length: 6 }, () => "surprise" as const), "put_up_bars", "put_up_bars", "put_up_bars", "hello"];
+
+const start = (key: string, seed: number, trophies: readonly TrophyKey[] = []): GameState =>
+  encounterState(game, { caseId: pieceCaseId({ key }), difficulty: "regular", soured: false, deck: DECK.map((k) => ({ card: kindId(k), upgraded: false })), relics: trophies.map(trophyId), flags: [], hp: game.content.economy.maxHp }, seed);
+
+const seen = (s: GameState): BeastObs => engine.observe(s as unknown as BeastState);
+const pays = (o: BeastObs): CageView["pays"] => o.turn!.cage.pays;
+const after = (s: GameState, l: LegalAction): GameState => {
+  const r = step(game, s, l.action);
+  if (!r.ok) throw new Error(`refused: ${l.key}`);
+  return r.state;
+};
+
+/** Plays every card at the first thing it can, then holds the door where he may; each state he chose at. */
+function played(s0: GameState): readonly GameState[] {
+  const out = [s0];
+  let s = s0;
+  for (let i = 0; i < 200 && s.screen.screen === "encounter"; i++) {
+    const o = seen(s);
+    s = after({ ...s, run: { ...s.run, hp: s.run.maxHp } }, o.legal.find((l) => l.action.t === "play") ?? o.legal.find((l) => l.key === "endTurn:hold") ?? o.legal.find((l) => l.action.t === "endTurn") ?? o.legal[0]!);
+    out.push(s);
+  }
+  return out;
+}
+
+const tag = (p: CageView["pays"], preview: PlayPreview | null = null): string => {
+  const store = new Store({ randomSeed: () => 1, strict: true, game: client as never, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(CagePay, { pays: p, preview, rect: { x: 0, y: 0, w: 300, h: 200 } })));
+};
+
+describe("what the cage pays", () => {
+  it("is on the cage before the first card: 1 for one thing, 4 for two shut together, 9 for three", () => {
+    const p = pays(seen(start("moths", 1)));
+    expect(p).toEqual({ at: 0, rungs: [1, 4, 9].map((n) => ({ least: n, most: n })), shut: [] });
+    expect(tag(p).replace(/<title>[^<]*<\/title>/g, "").match(/>\d+</g)).toEqual([">1<", ">4<", ">9<"]);
+    expect(tag(p)).not.toContain("data-lit");
+    expect(payTip(p).line).toMatch(/^1 thing shut in it pays 1 .*, 2 together pay 4, 3 pay 9\. You get it when you win the fight\.$/);
+  });
+
+  it("is what the won fight then pays: the shut cells' tags, and the open cage's where it stands", () => {
+    let won = 0;
+    for (const trophies of [[], ["mixed_bag"]] as const)
+      for (const room of ["moths", "chairs", "gym"])
+        for (let seed = 1; seed <= 4; seed++) {
+          const states = played(start(room, seed, trophies));
+          const last = states.at(-1)!;
+          const o = seen(last);
+          if (o.paid === undefined) continue;
+          const p = pays(seen(states.at(-2)!));
+          const promised = p.shut.reduce((a, b) => a + b, 0) + (p.at === 0 ? 0 : p.rungs[p.at - 1]!.least);
+          expect([room, seed, promised]).toEqual([room, seed, o.paid.pay]);
+          won++;
+        }
+    expect(won).toBeGreaterThan(8);
+  });
+
+  it("rings, for a card held, the price the cage then comes to, and lights it once played", () => {
+    let rang = 0;
+    for (const s of played(start("moths", 2))) {
+      if (s.screen.screen !== "encounter") continue;
+      const o = seen(s);
+      for (const l of o.legal.filter((x) => x.action.t === "play")) {
+        const then = o.turn!.previews[l.key as string]!;
+        const next = after(s, l);
+        if (next.screen.screen === "encounter") expect(then.pays).toEqual(pays(seen(next)));
+        if (then.pays.at <= pays(o).at) continue;
+        rang++;
+        expect(tag(pays(o), then)).toMatch(new RegExp(`data-rung="${then.pays.at}" data-preview=""`));
+        expect(tag(then.pays)).toMatch(new RegExp(`data-rung="${then.pays.at}" data-lit=""`));
+      }
+    }
+    expect(rang).toBeGreaterThan(0);
+  });
+
+  it("gives the least and the most where it hangs on which thing runs in", () => {
+    const p = pays(seen(start("chairs", 1, ["mixed_bag"])));
+    // Two chairs of one class and a guard of another: two of a kind pay 4, a chair with the guard 8.
+    expect(p.rungs).toEqual([{ least: 1, most: 1 }, { least: 4, most: 8 }, { least: 18, most: 18 }]);
+    expect(payTip(p).line).toContain("2 together pay 4 to 8");
+  });
+});

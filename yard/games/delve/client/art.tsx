@@ -5,6 +5,7 @@
 import { backdrop, courseStone, pitch, strata } from "./skin/rooms.ts";
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
+import { LIES } from "./foe-looks.ts";
 import type { BlockLook, Look, Place } from "./shape.tsx";
 import { HOUSE_ART, RUN_ART } from "./shape.tsx";
 import { INK } from "./skin.tsx";
@@ -88,7 +89,7 @@ export const portraitArt = (enemy: string): string => `enemy/${enemy}`;
 export const stage: StageTable = {
   renderer: Theatre,
   poses: posesOf,
-  looks: key => ({ hit: "flash", defeat: familyOf(key) === "stone" || key === "enemy/delve_hound" ? "stone" : "fade" }),
+  looks: key => ({ hit: "flash", defeat: key.endsWith(`+${LIES}`) ? "stays" : familyOf(key) === "stone" || key === "enemy/delve_hound" ? "stone" : "fade" }),
   backdrop: (key) => ({ drawn: art.standIn(key) }),
   pool: "rings",
 };
