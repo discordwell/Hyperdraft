@@ -839,6 +839,7 @@ describe("what the playable test at a stage's end leaves", () => {
     const r = landed(await end(s, "A3"));
     expect(r.lines.join("\n")).toMatch(/push rejected \(try 1 of 3\)[\s\S]*was tried at \w{12} already/);
     expect(s.runsOf("playable")).toHaveLength(1);
+    expect([r.played, r.changed]).toEqual([true, ["yard/packages/sim/src/mine.ts"]]);
     expect(run(s.repo, ["cat-file", "-t", "main:yard/runs/other/journal.jsonl"]).trim()).toBe("blob");
     expect(onlyRunFolders(s.repo, s.first, "main")).toBe(false);
   });

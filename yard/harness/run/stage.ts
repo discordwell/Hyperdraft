@@ -733,6 +733,8 @@ export async function endStage(a: EndArgs): Promise<EndOut> {
 
   const limit = c.push?.limit ?? L.PUSH_LIMIT;
   const tries = c.push?.tries ?? L.PUSH_TRIES;
+  // Read once, at the first merge: after a rejected push the local trunk holds the stage's own commits, and no diff shows them.
+  let own: { readonly changed: readonly string[]; readonly advice: readonly Fault[] } | null = null;
   for (let attempt = 1; ; attempt++) {
     if (attempt > tries + 2) return machine({ code: "trunk.busy", path: c.trunk, message: `the trunk moved under ${a.stage} ${attempt - 1} times while it merged` });
     // 3. The trunk into the lane, with any path it has granted since; the stage's diff; the game, tried at the merged head.
@@ -740,20 +742,23 @@ export async function endStage(a: EndArgs): Promise<EndOut> {
     const fault = await trunkIntoLane(a, c, wt, limit, lines);
     if (fault !== null) return fault.code === "merge.conflict" ? { ...said, state: "conflict", fault } : machine(fault);
     const head = L.sha(wt, "HEAD")!;
-    const base = L.metTrunk(a.repo, c, head);
-    const diff = guard({ repo: a.repo, base, head, stage: a.stage, game: a.game, lanes });
-    if (diff.outside.length > 0) return { ...said, state: "outside", faults: diff.outside };
-    if (diff.private.length > 0) return { ...said, state: "private", faults: diff.private };
-    const advice = [...diff.advice, ...keptFaults(a.repo, base, head, a.stage, a.game, runDir), ...unlistedFaults(runDir, a.stage)];
-    if (attempt === 1 && diff.checkFiles.length > 0) lines.push(`${a.stage} changes ${diff.checkFiles.length} check file${diff.checkFiles.length > 1 ? "s" : ""} (a harness: stage)`);
+    if (own === null) {
+      const base = L.metTrunk(a.repo, c, head);
+      const diff = guard({ repo: a.repo, base, head, stage: a.stage, game: a.game, lanes });
+      if (diff.outside.length > 0) return { ...said, state: "outside", faults: diff.outside };
+      if (diff.private.length > 0) return { ...said, state: "private", faults: diff.private };
+      if (diff.checkFiles.length > 0) lines.push(`${a.stage} changes ${diff.checkFiles.length} check file${diff.checkFiles.length > 1 ? "s" : ""} (a harness: stage)`);
+      own = { changed: diff.changed, advice: [...diff.advice, ...keptFaults(a.repo, base, head, a.stage, a.game, runDir), ...unlistedFaults(runDir, a.stage)] };
+    }
+    const { changed, advice } = own;
     // What the client draws from outside the yard, as the merged tree names it: the game does not build without it.
     const cones = holdCones(wt, a.game, held.primary);
     if (cones !== null) return machine(cones);
-    const played = changesPlayed(wt, a.game, diff.changed);
-    const asked = played ? await tryGame(a, c, lanes, wt, head, trunkBefore, diff.changed, lines) : null;
+    const played = changesPlayed(wt, a.game, changed);
+    const asked = played ? await tryGame(a, c, lanes, wt, head, trunkBefore, changed, lines) : null;
     if (asked !== null) {
-      const own = asked.playable.findings.filter((f) => !asked.met.some((m) => m.kind === f.kind && m.where === f.where));
-      if (own.length > 0) return { ...said, state: "unplayable", playable: { ...asked.playable, findings: own } };
+      const its = asked.playable.findings.filter((f) => !asked.met.some((m) => m.kind === f.kind && m.where === f.where));
+      if (its.length > 0) return { ...said, state: "unplayable", playable: { ...asked.playable, findings: its } };
       if (asked.playable.machine !== null) return machine({ code: "machine.playable", path: a.game, message: `whether the game can be played through was not answered: ${asked.playable.machine}` });
     } else lines.push(`${a.stage} changed nothing a person plays, so the game is not tried`);
     if (a.runs !== null && (a.privates ?? []).length > 0) {
@@ -763,7 +768,7 @@ export async function endStage(a: EndArgs): Promise<EndOut> {
     }
 
     // 4. The trunk, under the local lock; then the push.
-    const landed = (pushed: boolean | null): Landed => ({ state: "landed", merged: head, pushed, played, playable: asked?.playable ?? null, met: asked?.met ?? [], advice, changed: diff.changed });
+    const landed = (pushed: boolean | null): Landed => ({ state: "landed", merged: head, pushed, played, playable: asked?.playable ?? null, met: asked?.met ?? [], advice, changed });
     const record = (pushed: boolean): void => L.writeEnded(a.repo, { stage: a.stage, game: a.game, lanes, branch: held.branch, merged: head, pushed, ended: now, said: landed(pushed) });
     const step: Step = await underTrunkLock(a.repo, async (): Promise<Step> => {
       const trunk = L.sha(a.repo, c.trunk)!;
