@@ -26,6 +26,7 @@ import { fallLine, foeLine, followerLine, heroLine, reachLine, withLine } from "
 import { bodyLine, kinLine } from "../body.tsx";
 import type { GlyphName, Held, Model, OrderChoice, Shape, TurnView } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE } from "../shape.tsx";
+import { ORDER } from "../foes.ts";
 import { TERM, besideLanes, statusChips, statusLine, termShort } from "../table.tsx";
 import { game } from "../../content/index.ts";
 import { BLOCK_WHY } from "../../mechanics/fall/observe.ts";
@@ -39,16 +40,6 @@ import type { Pin } from "./pins.ts";
 import { plateH, restPins } from "./pins.ts";
 import type { LaneWay, Rest } from "./stand.ts";
 import { byHunter, fishSize, guardSpot, hunterSize, hunterTag, kinSize, lies, restOf } from "./stand.ts";
-
-const order = (word: string, term: string) => ({ word, term, line: () => termShort(term) });
-/** Each thing a fish may be put to do: the place's word, and its term's own sentence (LN2087). */
-export const ORDER: Readonly<Record<OrderChoice["kind"], ReturnType<typeof order>>> = {
-  s: order("Attack", TERM.strike),
-  g: order("Guard", TERM.guard),
-  e: order("Eat", TERM.eat),
-  r: order("Rise", TERM.rise),
-  w: order("Wait", TERM.wait),
-};
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
 export const useHeld = (): Held | null => useSyncExternalStore(live.subscribe, live.held, () => null);

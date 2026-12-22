@@ -1,12 +1,10 @@
 import type { ArtTable, StageTable } from "../../../packages/shell/src/game.ts";
-import { WaterStage } from "./board/stage.tsx";
-import { drawing } from "./flat.tsx";
+import { DEEP, WaterStage, drawing } from "./later.tsx";
 import { ART } from "./shape.tsx";
-
-export { figureOf } from "../skin/roster.ts";
 
 export const art: ArtTable = {
   hero: ART.hero,
+  part: DEEP,
   picture: () => null,
   figure: () => null,
   standIn: drawing,
