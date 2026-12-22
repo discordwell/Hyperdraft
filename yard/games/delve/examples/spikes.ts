@@ -113,14 +113,14 @@ const COUNT_RISES: ModuleExample = {
   script: [
     // One Cairn: 2 hits at bluesilver, 16.
     { act: { do: "endTurn", payload: "{CairnA}@0,{DriveA}@1" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 364 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 554 }] },
     // Two: 4 hits at lake-iron, 48.
     { act: { do: "endTurn", payload: "{CairnB}@2,{DriveB}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 316 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 506 }] },
     // Three, all to its left: 7 hits at roots-metal, 168.
     { expect: [{ check: "forecast", payload: "{CairnC}@1,{DriveC}@3", fires: ["CairnA@0:1", "CairnC@1:2", "CairnB@2:3", "DriveC@3:4"] }] },
     { act: { do: "endTurn", payload: "{CairnC}@1,{DriveC}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 148 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 338 }] },
   ],
 };
 
