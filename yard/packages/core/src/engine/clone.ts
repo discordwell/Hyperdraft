@@ -62,6 +62,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
   const pr = enc.progress;
   return {
     ...enc,
+    ...(enc.lots === undefined ? {} : { lots: Object.fromEntries(Object.entries(enc.lots).map(([unit, by]) => [unit, Object.fromEntries(Object.entries(by).map(([status, lots]) => [status, lots.map((l) => ({ ...l }))]))])) }),
     player: { ...enc.player, statuses: { ...enc.player.statuses } },
     piles: {
       ...p,

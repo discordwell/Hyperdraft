@@ -77,7 +77,7 @@ describe("a game's page heard", () => {
   }, 300_000);
 
   it("reads nothing of a game with no sound", async () => {
-    const v = await run("audio.heard", "stub-map");
+    const v = await run("audio.heard", "bench");
     expect(v.state, v.evidence).toBe("blind");
   }, 300_000);
 });

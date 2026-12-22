@@ -1,3 +1,4 @@
+import { Group } from "three";
 import { makeTitle, world, unavailable } from "../../../shell/src/cinema/scene.tsx";
 import { makeWorld } from "../shared/theme/harrow.ts";
 import { makeCast } from "./noir-cast.ts";
@@ -9,10 +10,13 @@ const night = {
 
 export const Harrow = makeTitle(night);
 
-export function street(canvas: HTMLCanvasElement, backdrop: string) {
+/** A fight stands in its case's own painted place, which stage/app.ts draws under the cast: here no scenery and no backdrop. */
+const fight = { ...night, over: true, makeWorld: () => ({ root: new Group(), animate: () => {} }) };
+
+export function street(canvas: HTMLCanvasElement) {
   if (unavailable()) return null;
   try {
-    return world(canvas, night, backdrop);
+    return world(canvas, fight, "");
   } catch {
     return null;
   }

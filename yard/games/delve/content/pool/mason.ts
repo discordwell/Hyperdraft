@@ -9,6 +9,8 @@
 import type { Kind } from "../../mechanics/course/kinds.ts";
 
 const s = (m: number, plus = 0) => ({ m, plus });
+/** The small numbers, D: 2 at stone. */
+const d = (n: number) => ({ m: 0, plus: 0, d: n });
 
 export const MASON_KINDS = {
   // T3 rounds 5 and 6 (LN71): it counts the drystone walls standing, from the second, and grows by nothing. The mason's
@@ -34,23 +36,24 @@ export const MASON_KINDS = {
     name: "Rampart", width: 1, type: "skill", rarity: "rare",
     course: { kind: "stands", arch: "mason", feeds: "wall", ops: [], wall: { health: s(3), mend: s(1), guards: true } },
   },
-  // Not a wall: it stands and, at every Work, each wall standing to its right gains 2M (S17). The draft's M is doubled
-  // (P-mason, 2026-12-12): its block is one a wall could hold, and under the Fold a wall more lifts every wall by its
-  // count, so Buttress starts strong and the census tunes it down (results/A3/r1/p1/author-5-p-mason.md, decisions).
-  buttress: { name: "Buttress", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "mason", ops: [{ op: "mendWalls", at: "right", size: s(2) }] } },
-  // Not a wall: the answer to a foe that batters (S19). A wall to its right takes a battering hit as a plain one.
-  gatepost: { name: "Gatepost", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "mason", ops: [{ op: "unbatter", at: "right" }] } },
-  // A wall from the discard pile stands on the next block, as if laid there (S20): a wall that broke, or one Topple
-  // threw down, comes back.
-  rebuild: { name: "Rebuild", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "rebuild", kind: "wall", at: "next" }] } },
+  // Not a wall: each hit a wall to its right takes hits that foe back (2026-12-22; it gave those walls health), so a deck
+  // of walls hurts what strikes it, with no Fold.
+  buttress: { name: "Buttress", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "mason", ops: [{ op: "hitBack", at: "right", size: s(2) }] } },
+  // Not a wall: the answer to a foe that batters or reaches (S19). Its walls take a battering hit as a plain one and meet
+  // a hit that reaches past walls, and gain a little at every Work, so it does something where no foe does either.
+  gatepost: { name: "Gatepost", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "mason", ops: [{ op: "unbatter", at: "right" }, { op: "mendWalls", at: "right", size: d(1) }] } },
+  // Not a wall: while it stands a wall or a Cairn that falls comes back to the hand, higher for the fight (2026-12-22; it
+  // was a move that stood one wall again), so Topple and Landslide are thrown to be thrown again.
+  rebuild: { name: "Rebuild", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "mason", ops: [{ op: "rebuild", n: [1, 1, 2, 3, 4] }] } },
   // Every wall standing gains 2M at the card's own tier (S17). The decided draft read each wall's own mend ("own", M at
-  // stone); a size at its own tier says one number on the face and rises at the forge, and it is doubled as Buttress's
-  // is, for the block it takes from a wall (results/A3/r1/p1/author-5-p-mason.md, decisions).
+  // stone); a size at its own tier says one number on the face and rises at the forge, and it is doubled
+  // for the block it takes from a wall (results/A3/r1/p1/author-5-p-mason.md, decisions).
   raisecourse: { name: "Raise a Course", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "mendWalls", at: "all", size: s(2) }] } },
   // Guard equal to the health of the wall nearest the foes (S18; LN141), and M more (2026-12-22), so it guards with no wall.
   behindwall: { name: "Behind the Wall", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "guardFrom", what: "frontWall" }, { op: "guard", size: s(1) }] } },
-  // Every wall to its right fires once more this Work (S21), at one noise (S42).
-  staggered: { name: "Staggered Stones", width: 2, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "refire", at: "right", kind: "wall" }, { op: "noise", n: 1 }] } },
+  // Each wall after the first gains the health of the one before it, left to right (2026-12-22; it fired the walls to its
+  // right again): the order the walls stand in is the sum, and Raise the Fold hits for all of it.
+  staggered: { name: "Staggered Stones", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "stagger", size: s(1) }] } },
   // Blinded 1 on every foe for each wall standing (S2, family `status`).
   penin: { name: "Pen Them In", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "statusPer", who: "every", status: "blinded", count: "wall", per: s(0, 1) }, { op: "status", who: "every", status: "blinded", stacks: [0, 0, 1, 2, 3] }] } },
 } as const satisfies Record<string, Kind>;

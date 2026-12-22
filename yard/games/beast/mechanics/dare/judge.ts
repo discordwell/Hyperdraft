@@ -6,13 +6,16 @@
 // loses it, a burst loses it; with no such mark it stays open. So of two doors after a dare in one turn the first judges
 // it, and a door shut before it was taken never does. A door in the middle of a turn is a mark like any (Slam the Door,
 // A Hundred Days' cell of one); Slam the Door on an empty cage or short bars shuts nothing and leaves no mark (LN249).
+// A dare on a clean break is won by what clean.ts says.
 
 import type { OpenDare, TurnMark, Verdict } from "../types.ts";
+import { cleanDoor } from "./clean.ts";
 
 /** One dare's verdict by this turn's marks. */
 export function judge(d: OpenDare, marks: readonly TurnMark[]): Verdict {
   const mark = marks[d.from];
   if (mark === undefined) return "open";
+  if (d.clean !== undefined) return cleanDoor(mark) ? "won" : "lost";
   return mark.kind === "door" && mark.heads >= d.bet ? "won" : "lost";
 }
 

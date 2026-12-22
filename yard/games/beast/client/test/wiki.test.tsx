@@ -22,6 +22,7 @@ import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { forgetPages, setGameTerms, setThingPages, thingPageNamed } from "../../../../packages/shell/src/wiki/pages.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
 import { answerLocal, termPages } from "../../../../packages/shell/src/wiki/search.ts";
+import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
@@ -384,14 +385,58 @@ describe("the popouts that open the run's own pages", () => {
 });
 
 describe("the first fight's guide", () => {
-  const seen =(input: TutorialSeen<Shape>["input"], t: string | null): TutorialSeen<Shape> => ({ model: {} as never, obs: null, page: "encounter" as never, step: t === null ? null : ({ action: { t } } as never), input, again: false });
+  type Seen = TutorialSeen<Shape>;
+  /** The moths' fight on a page, its hand the cards given, and what the guide says at each moment of it. */
+  function guided(first: readonly KindKey[]) {
+    const state = moths();
+    if (state.screen.screen !== "encounter") throw new Error("no fight");
+    const { hand } = state.screen.enc.piles;
+    const deck = state.run.deck as Record<number, { card: string }>;
+    first.forEach((k, i) => void (deck[hand[i]!.uid as unknown as number]!.card = kindId(k) as string));
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(JSON.parse(JSON.stringify(state)) as BeastState);
+    let at = 0;
+    const seen = (input: Seen["input"] = "mouse"): Seen => ({ model: store.getSnapshot().model as Seen["model"], obs: store.getSnapshot().obs as Seen["obs"], page: "encounter" as never, step: store.lastStep() as Seen["step"], input, again: false });
+    const act = (is: (a: Action) => boolean) => store.send({ kind: "act", key: store.getSnapshot().model!.legal.find((l) => is(l.action as Action))!.key });
+    return {
+      pick: (i: number) => store.send({ kind: "local", msg: { t: "aim", card: hand[i]!.uid as unknown as number } }),
+      play: (i: number) => act((a) => a.t === "play" && a.card === hand[i]!.uid),
+      endTurn: () => act((a) => a.t === "endTurn" && (a as { readonly payload?: unknown }).payload === "press"),
+      /** The step the guide is at and its words; null for a step that waits unshown, "done" once every step is. */
+      says: (input?: Seen["input"]) => {
+        const now = seen(input);
+        at = stepAt(tutorial, at, now);
+        const step = tutorial[at];
+        if (step === undefined) return "done";
+        return step.when !== undefined && !step.when(now) ? null : `${step.id}: ${step.says(now)}`;
+      },
+    };
+  }
 
-  it("is done by the player's own acts, a card played and then the turn ended, never by a Next", () => {
-    const [frighten, door] = tutorial;
-    expect(frighten!.done(seen("touch", null))).toBe(false);
-    expect(frighten!.done(seen("touch", "play"))).toBe(true);
-    expect(door!.done(seen("mouse", "play"))).toBe(false);
-    expect(door!.done(seen("mouse", "endTurn"))).toBe(true);
+  // The owner, 2026-12-22 (BRIEF 5.99): the odd rule is said with its number before the first choice it touches.
+  it("says each odd rule once, with its number, as it first matters", () => {
+    const g = guided(["surprise", "put_up_bars", "surprise", "duck", "hello"]);
+    expect(g.says()).toBe("free: All 5 cards are free to play. Click one, then the thing to frighten.");
+    g.pick(0);
+    expect(g.says()).toBe("noise: Loud 1: the noise frightens every loose thing by 1 as well.");
+    g.play(0);
+    expect(g.says(), "it stays while the marks it left are new").toContain("noise: Loud 1");
+    g.play(1);
+    expect(g.says()).toBe("run: Fill a thing's bar, and it runs into your cage.");
+    g.play(2);
+    expect(g.says()).toMatch(/^door: When you end the turn, what is in the cage pushes \d+\. (Put up \d+ more bars? to shut it in|Your 6 bars hold, and the door shuts)\.$/);
+    g.endTurn();
+    expect(g.says()).toBe("done");
+  });
+
+  it("says the noise after a Loud card was dragged out unpicked, and waits for one while only quiet cards are played", () => {
+    const g = guided(["put_up_bars", "duck", "hello", "surprise", "surprise"]);
+    g.play(0);
+    g.play(1);
+    expect(g.says()).toBeNull();
+    g.play(2);
+    expect(g.says()).toBe("noise: Loud 2: the noise frightens every loose thing by 2 as well.");
   });
 
   // Regression (the owner, 2026-12-22): the first words stood on the numbers of two of the three things. Every part they
@@ -405,24 +450,39 @@ describe("the first fight's guide", () => {
     expect(names("data-open-cage")).toHaveLength(1);
     expect(names("data-pile-count")).toHaveLength(3);
     for (const s of tutorial) for (const part of ["[data-figure-tip]", "[data-plate-of]", "[data-intent-of]", '[data-region="cage"]', "[data-pile-count]"]) expect(s.clear, s.id).toContain(part);
-    expect(tutorial[1]!.clear).toContain("[data-open-cage]");
+    expect(tutorial.find((x) => x.id === "door")!.clear).toContain("[data-open-cage]");
   });
 
-  it("says each step by the input in use", () => {
-    for (const step of tutorial) {
-      const said = (["touch", "mouse", "keys"] as const).map((i) => step.says(seen(i, null)));
-      expect(said[0]).toMatch(/[Tt]ap/);
-      expect(said[1]).not.toMatch(/[Tt]ap/);
-      expect(new Set(said).size).toBe(3);
+  // The owner, 2026-12-22 (BRIEF 5.99): every card is free, and "a short reminder stays by the button".
+  it("counts by END TURN the cards still free to play, in every fight and on both forms, and says nothing once there are none", () => {
+    const s = moths();
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const { piles } = s.screen.enc;
+    const whole = piles.hand;
+    for (const n of [5, 1, 0]) {
+      piles.hand = whole.slice(0, n);
+      for (const [size, form] of [[{ w: 1728, h: 934 }, undefined], [{ w: 712, h: 300 }, "phone"]] as const) {
+        const said = /data-free-cards="[^>]*>(.*?)FREE/.exec(page(s, size, form))?.[1]?.replace(/<[^>]*>/g, "") ?? null;
+        expect(said, `${size.w}x${size.h} with ${n}`).toBe(n === 0 ? null : n === 1 ? "1 CARD " : "5 CARDS ");
+      }
     }
   });
 
-  it("aims at what both forms draw on the first fight: a hand card and END TURN", () => {
+  it("says how to play a card by the input in use", () => {
+    const g = guided(["surprise", "surprise", "duck", "put_up_bars", "hello"]);
+    const said = (["touch", "mouse", "keys"] as const).map((i) => g.says(i));
+    expect(said[0]).toMatch(/[Tt]ap/);
+    expect(said[1]).not.toMatch(/[Tt]ap/);
+    expect(new Set(said).size).toBe(3);
+  });
+
+  it("aims at what both forms draw on the first fight: a hand card, the cage and END TURN", () => {
     const s = moths();
     for (const [size, form] of [[{ w: 1440, h: 900 }, undefined], [{ w: 844, h: 390 }, "phone"], [{ w: 932, h: 430 }, "phone"], [{ w: 800, h: 360 }, "phone"]] as const) {
       const markup = page(s, size, form);
       expect(markup, `${size.w}x${size.h} hand`).toContain('data-card-zone="hand"');
       expect(markup, `${size.w}x${size.h} end turn`).toContain('data-control="end-turn"');
+      expect(markup, `${size.w}x${size.h} cage`).toContain("data-open-cage=");
     }
   });
 

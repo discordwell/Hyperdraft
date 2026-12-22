@@ -13,7 +13,7 @@ import { noir, noirStatuses, noirWords } from "../src/index.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, NINTH_STREET, TAR_STREET } from "../src/act1/cases.ts";
 import { A1_1, A1_2, A1_6, A1_7, A1_9 } from "../src/act1/leads.ts";
-import { JOE_NAMED, MARK_COPIED, RAGMAN_WARNED, SAL_PAGE, SORKIN_TICKETS } from "../src/flags.ts";
+import { JOE_NAMED, MARK_COPIED, RAGMAN_WARNED, SAL_PAGE, SORKIN_TICKETS } from "../src/act1/flags.ts";
 import * as C from "../src/act1/cases.ts";
 import * as L from "../src/act1/leads.ts";
 import * as S from "../src/act1/street.ts";

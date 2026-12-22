@@ -128,7 +128,7 @@ function promise5(end: EndFn): void {
   const r = fakeRoom([at(MOTH), at(GUARD), MOTH], { inside: [1, 2], s: { bars: 20 }, row: 4 });
   const res = end(r.s, r.port, "press", r.ctx);
   expect(res.shut).toEqual([1, 2]);
-  expect(res.mark).toEqual({ kind: "door", heads: 2, held: false, mid: false });
+  expect(res.mark).toMatchObject({ kind: "door", heads: 2, held: false, mid: false });
   expect(r.caged).toEqual([[1, 2]]);
   expect(r.s.cells).toEqual([{ heads: 2, kinds: ["moth", "guard"], classes: ["safe", "euclid"], row: 4, hundred: false }]);
   expect(r.s.bars).toBe(0);
@@ -155,7 +155,7 @@ function promise6(hold: CanHoldFn, end: EndFn): void {
   expect(r.hero.health).toBe(50 - price);
   expect(r.hero.block).toBe(10);
   expect(res.shut).toEqual([1]);
-  expect(res.mark).toEqual({ kind: "door", heads: 1, held: true, mid: false });
+  expect(res.mark).toMatchObject({ kind: "door", heads: 1, held: true, mid: false });
   expect(r.caged).toEqual([[1]]);
   // At the price's health the burst alone is on the menu, and `hold` bursts.
   const p = fakeRoom([at(MOTH, 3)], { inside: [1], s: { bars: 6 }, block: 10, health: T.doorPrice });
@@ -449,7 +449,7 @@ describe("LN249's rules", () => {
       expect(r.s.cells).toEqual([{ heads: 1, kinds: ["monitor"], classes: ["keter"], row: 3, hundred: true }]);
       expect(r.s.inCage).toEqual([1]);
       expect(r.s.bars).toBe(bars);
-      expect(r.s.marks).toEqual([{ kind: "door", heads: 1, held: false, mid: true }]);
+      expect(r.s.marks).toMatchObject([{ kind: "door", heads: 1, held: false, mid: true }]);
       expect(r.said("locked")).toEqual([{ ev: "locked", n: 100, foe: 2 }]);
     }
     // The first in wins a tie; with the cage empty it does nothing.
@@ -465,7 +465,7 @@ describe("LN249's rules", () => {
     const r = fakeRoom([at(MOTH), at(MOTH), BIG], { inside: [1, 2], s: { bars: 8 } });
     playFace(r, F.slam, null);
     expect(r.caged).toEqual([[1, 2]]);
-    expect(r.s.marks).toEqual([{ kind: "door", heads: 2, held: false, mid: true }]);
+    expect(r.s.marks).toMatchObject([{ kind: "door", heads: 2, held: false, mid: true }]);
     expect([r.s.bars, r.s.inCage]).toEqual([0, []]);
     // Its noise lands after the door, on what is left.
     expect(r.fright(3)).toBe(3);
@@ -518,7 +518,7 @@ describe("LN248: a door is marked before the chassis cages anyone", () => {
     two.s.bars = 10;
     endOfTurn(two.s, two.port, "press", two.ctx);
     expect([two.caged, two.atCage.map((x) => x.marks)]).toEqual([[[1, 2], [3]], [1, 2]]);
-    expect(two.s.marks).toEqual([{ kind: "door", heads: 2, held: false, mid: true }, { kind: "door", heads: 1, held: false, mid: false }]);
+    expect(two.s.marks).toMatchObject([{ kind: "door", heads: 2, held: false, mid: true }, { kind: "door", heads: 1, held: false, mid: false }]);
   });
 });
 

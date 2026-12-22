@@ -77,13 +77,14 @@ const cageTold = (events: readonly EventBlock[]): { readonly ev: string; readonl
 /** Each thing's Fright: its nerve less the nerve it has left, plus its panic. */
 const frights = (s: GameState): number[] => read(s).enc.enemies.map((e) => e.maxHp - e.hp + (cageIn(s).panic[key(e.uid)] ?? 0));
 
-/** A kind's face at a tier: its first operation's number of a cage word, its bet and its Loud. */
-function face(k: DareKey, tier: number): { readonly n: number; readonly bet: number; readonly loud: number } {
+/** A kind's face at a tier: its first operation's number of a cage word, its bet (one head where it is on a door with no panic), what it pays, and its Loud. */
+function face(k: DareKey, tier: number): { readonly n: number; readonly bet: number; readonly pays: number; readonly loud: number } {
   const f = tier > 0 ? DARE_KINDS[k].upgraded : DARE_KINDS[k].base;
   const ops = f.ops as readonly Readonly<Record<string, number | string>>[];
-  const bet = ops.find((o) => "bet" in o)!["bet"] as number;
-  const act = ops.find((o) => !("bet" in o) && !(o["cage"] === "dared"))!;
-  return { n: ("n" in act ? act["n"] : Object.values(act)[0]) as number, bet, loud: f.loud };
+  const clean = ops.some((o) => "betClean" in o);
+  const bet = clean ? 1 : (ops.find((o) => "bet" in o)!["bet"] as number);
+  const act = ops.find((o) => !("bet" in o) && !("betClean" in o) && !(o["cage"] === "dared"))!;
+  return { n: ("n" in act ? act["n"] : Object.values(act)[0]) as number, bet, pays: clean ? T.cleanPays : T.paysPerHead * bet, loud: f.loud };
 }
 
 // ---- the contract's checks -----------------------------------------------------------------------------------------
@@ -118,9 +119,10 @@ describe("the dares' words (synthesis 5.10, 10; judge-true-text 6): each opens w
     it(`${DARE_KINDS[k].name}`, () => {
       for (const tier of TIERS) {
         const text = cardTextAt({ game: pack, combat: null }, pack.content.cards[kindId(k)]!, tier);
-        const { bet } = face(k, tier);
-        expect(text.startsWith(`Dare: next door catches `), text).toBe(true);
-        expect(text, "the stakes before it is played").toContain(`Won: ${T.paysPerHead * bet} prize money. Lost: ${T.forfeit} health.`);
+        const clean = k === "dont_flinch";
+        expect(text.startsWith(clean ? "Dare: next door shuts with no panic in the cage. " : "Dare: next door catches "), text).toBe(true);
+        const more = clean && tier > 0 ? ", and 5 more for each head past the first" : "";
+        expect(text, "the stakes before it is played").toContain(`Won: ${face(k, tier).pays} prize money${more}. Lost: ${T.forfeit} health.`);
         expect(text).toContain("Used up.");
         expect([k, tier, wordCount(text) <= TARGETS["cards.words"].value]).toEqual([k, tier, true]);
       }
@@ -144,8 +146,8 @@ function played(k: DareKey, tier: number, relics: readonly TrophyKey[] = [], at?
  * once its act is done (`done`: the state after it, past a choice its act asks).
  */
 function opened(k: DareKey, tier: number, p: ReturnType<typeof played>, done: GameState = p.after): void {
-  const { bet } = face(k, tier);
-  expect(dareIn(p.after).open.map((d) => [d.bet, d.forfeit, d.pays]), "its dare").toEqual([[bet, T.forfeit, T.paysPerHead * bet]]);
+  const { bet, pays } = face(k, tier);
+  expect(dareIn(p.after).open.map((d) => [d.bet, d.forfeit, d.pays]), "its dare").toEqual([[bet, T.forfeit, pays]]);
   expect(cageIn(p.after).dares - cageIn(p.s).dares, "the cage counts the dare taken").toBe(1);
   expect(read(done).enc.piles.exhausted, "used up").toContain(p.uid);
 }

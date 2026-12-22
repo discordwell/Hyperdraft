@@ -137,6 +137,12 @@ export function arrivedOf(es: EncSim): readonly EnemyUid[] {
   return es.enc.enemies.filter((e) => came.has(e.uid)).map((e) => e.uid);
 }
 
+/** The arrivals told and not yet come, and how many of them Brace the Door never held back, as the course's port reads them. */
+export function calledOf(es: EncSim): { readonly n: number; readonly fresh: number } {
+  const told = fightOf(es)?.told ?? [];
+  return { n: told.length, fresh: told.filter((x) => x.held === undefined).length };
+}
+
 /**
  * The noise heard toward the next mark, priced at its share of what that mark would wake (the A3 r1 fixer, 2026-12-12;
  * fights.every-fight-ends). Priced only at the mark, a ring cost nothing until it passed one and then a whole arrival, so
@@ -256,10 +262,24 @@ export const heavier = (t: Pick<NoiseTuningAll, "hpPerLevel">, hp: number, level
  */
 export const tellKey = (enc: EncounterKey, toldAt: number): RngKey => `noise/${enc}/${toldAt}` as RngKey;
 
-/** The turn at whose start a told arrival comes in: its first turn (`due`), or up to `delay[1] - delay[0]` turns later, as `sim.ts` draws `1 + rng.int(2)`. */
+/**
+ * The turn at whose start a told arrival comes in: its first turn (`due`), or up to `delay[1] - delay[0]` turns later, as
+ * `sim.ts` draws `1 + rng.int(2)`; and one turn more once Brace the Door held it back (`Told.held`).
+ */
 export function comesAt(es: EncSim, t: NoiseTuningAll, x: Told): number {
   const least = t.delay[0]!;
-  return x.due + rollIndex(es.run, tellKey(es.enc.key, x.due - least), t.delay[1]! - least + 1);
+  return x.due + rollIndex(es.run, tellKey(es.enc.key, x.due - least), t.delay[1]! - least + 1) + (x.held === undefined ? 0 : 1);
+}
+
+/**
+ * The fewest and the most turns from `turn` a told arrival may still take, by what the screen has shown: one held back
+ * in turn `held` had not come by then, so its roll says a later turn.
+ */
+function whenComes(t: NoiseTuningAll, x: Told, turn: number): { readonly soonest: number; readonly latest: number } {
+  const spread = t.delay[1]! - t.delay[0]!;
+  const later = x.held === undefined ? 0 : 1;
+  const first = x.held === undefined ? x.due : Math.max(x.due, x.held + 1);
+  return { soonest: Math.max(1, first + later - turn), latest: Math.max(1, x.due + spread + later - turn) };
 }
 
 /**
@@ -411,6 +431,8 @@ const RULES: readonly MechRule[] = [
   // The A3 r2 fixer (LN291): and they grow bolder each turn they stand alone (`bolderAlone`).
   { id: "noise.one-a-work", text: "One Work wakes one arrival, however many marks it passed. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3." },
   { id: "noise.level", text: `An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit.` },
+  // 2026-12-22 (Brace the Door): `Told.held`.
+  { id: "noise.held-back", text: "A card that holds back what the noise called makes each thing told and not yet in come a turn later than it would have. Nothing is held back twice." },
   {
     id: "noise.won",
     text:
@@ -527,6 +549,8 @@ export const noise: Mechanic = {
     turnEnd: (es, s, end) => {
       const n = st(s);
       const t = noiseTuning(es.game);
+      // Brace the Door (2026-12-22): what was told before this Work comes a turn later, once ever.
+      if (end.heard.some((ev) => ev.by === COURSE && ev.ev === "barred")) n.told = n.told.map((x) => (x.held === undefined ? { ...x, held: es.enc.turn } : x));
       // One Work wakes one arrival, at the level its marks reached (heavier, not a crowd).
       const passed = hear(es, n, t, end.heard, "heard");
       if (passed > 0) marked(es, n, t, passed);
@@ -540,7 +564,6 @@ export const noise: Mechanic = {
     const n = st(s);
     const t = noiseTuning(es.game);
     const level = levelOf(n);
-    const spread = t.delay[1]! - t.delay[0]!;
     // The act's count's share of the level the fight opened at (Bottomless Sack's is not the earlier fights' noise).
     const fromAct = n.level0 - (holds(es.run, "bottomless") ? t.sackLevels : 0);
     const comes = (at: number): ArrivalView => arrivalView(es.game, es.run, n.sends, arrivalLevel(es.game, es.run, at));
@@ -551,7 +574,7 @@ export const noise: Mechanic = {
       level,
       carried: fromAct >= 1 ? arrivalLevel(es.game, es.run, n.level0) : 0,
       owed: n.owed === null ? null : arrivalView(es.game, es.run, n.sends, n.owed),
-      told: n.told.map((x) => ({ ...arrivalView(es.game, es.run, x.kind, x.level), soonest: Math.max(1, x.due - es.enc.turn), latest: Math.max(1, x.due + spread - es.enc.turn) })),
+      told: n.told.map((x) => ({ ...arrivalView(es.game, es.run, x.kind, x.level), ...whenComes(t, x, es.enc.turn) })),
       next: comes(level + 1),
       after: holds(es.run, "listening") ? comes(level + 2) : null,
     };

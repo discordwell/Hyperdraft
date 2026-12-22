@@ -8,8 +8,8 @@
 // right, the rim of the light at the right edge where told arrivals wait; the plates under the figures' feet; the course
 // along the floor from Wren toward the foes, the Work at its far end; the hand under it, between its piles.
 
-import type { CardFaceView, EncounterView, EnemyView, IntentView, MovesView, Observation, PartView, Statuses } from "../../../packages/core/src/index.ts";
-import { gameForRun } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, EncounterView, EnemyView, IntentView, MovesView, Observation, Op, PartView, RunState, Statuses } from "../../../packages/core/src/index.ts";
+import { actionDef, enemyMaxHp, gameForRun } from "../../../packages/core/src/index.ts";
 import { CLASS } from "../../../packages/shell/src/stage/director.ts";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { NAME_PX } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -21,7 +21,7 @@ import { cardData } from "../mechanics/course/data.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
 import { tierPerTiers } from "../mechanics/course/ops/counts.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
-import { cardText, heldFace, tierName } from "../mechanics/course/words.ts";
+import { cardText, tierName, timesWord } from "../mechanics/course/words.ts";
 import { faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "../mechanics/course/standing.ts";
@@ -40,7 +40,7 @@ import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphNa
 import { GUARD_LINE, HERO, KEY, foeFigure, toldFigure } from "./shape.tsx";
 import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import type { CourseScene } from "./plan.ts";
-import { phoneFightLayout } from "./phone/fight.tsx";
+import { chipsApart, phoneFightLayout } from "./phone/fight.tsx";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -328,17 +328,17 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // toward the light, all of them narrower the more there are (T7 r1 fixer, 2026-12-09, the verifier's finding 3: sized
   // to twice the rim and centred on it, a told wolf stood half off the window and over the last foe). Each stands short
   // of the window's edge by the slide a figure takes as it leaves the picture, so one that leaves never passes the edge;
-  // each later one stands half a figure in from the one before, so two read as two; and each one's chip stands a chip
-  // higher than the one before, so no chip lies over another (T7 r3 fixer, 2026-12-09, looker-screen 1: a told wolf
+  // each later one stands half a figure in from the one before, so two read as two; and each one's chip stands clear of
+  // the others' (`chipsApart`), so no chip lies over another (T7 r3 fixer, 2026-12-09, looker-screen 1: a told wolf
   // leaving drifted past the window's edge; looker-first-timer F5: two told wolves 24 px apart merged into one shape
   // with eight legs, their 45 px chips one over the other).
   const inner = rimW - Math.ceil((EXIT_SLIDE * W) / 1440) - 2;
   const toldW = told <= 1 ? inner : inner / (1 + TOLD_STEP * (told - 1));
   const waiting = Array.from({ length: told }, (_, i) => {
     const height = Math.round(Math.min(foeH * 0.7, toldW / Math.max(0.1, shapes.told?.[i] ?? 1)));
-    const p = place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
-    return { ...p, intent: { x: p.intent.x, y: p.intent.y - i * (TOLD_CHIP_H + 4) } };
+    return place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
   });
+  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4);
   // The band: the draw pile at the left, the hand, the discard and used-up piles and UNDO at the right. The hand stands
   // HAND_GAP from each pile, so a hand of ten at 1024 by 768 lays its cards side by side at 80 px (T7 r4 fixer).
   const pile = (x: number, y: number): Rect => ({ x, y, w: PILE_W, h: 30 });
@@ -351,7 +351,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     ground,
     bandTop,
     figures,
-    told: waiting,
+    told: waiting.map((p, i) => ({ ...p, intent: { x: p.intent.x, y: chipsY[i]! } })),
     rim,
     course,
     beside,
@@ -504,8 +504,11 @@ export type Waiting = {
   readonly id: FigureId;
   readonly enemy: string;
   readonly name: string;
-  /** Its health, for an arrival told (the noise's weight); null for a wave's foe, whose health its plate shows once in. */
-  readonly hp: number | null;
+  /**
+   * The health it comes in with. A wave's foe had none here until 2026-12-22, and a player who had not seen the bare sign
+   * over it met a second wave with "nothing had said the fight has one".
+   */
+  readonly hp: number;
   readonly rise: number;
   /** The noise's own words for when it comes in, or a wave's: at the end of the foes' turn. */
   readonly soonest: number;
@@ -527,6 +530,12 @@ export function wavesComing(enc: EncounterView): { readonly arrivals: readonly {
   if (tell.length > 0) return { arrivals: tell, when: "wave" };
   const c = enc.ifCleared;
   return { arrivals: c !== null && (c.then === "next" || c.then === "again") ? c.comes : [], when: "cleared" };
+}
+
+/** The health a kind of foe comes in with at the run's difficulty, as the engine deals it (core `enemyMaxHp`). */
+export function dealtHealth(o: Observation, enemy: string): number {
+  const g = playedGame(o);
+  return enemyMaxHp(g, { difficulty: o.run.difficulty } as RunState, g.content.enemies[enemy as keyof typeof g.content.enemies]!);
 }
 
 /** A foe of a wave waiting past the light, by its place among the wave's foes (from 0). */
@@ -576,7 +585,7 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
   const enc = encounterOf(o?.inner ?? null);
   if (o === null || enc === null) return [];
   const coming = wavesComing(enc);
-  const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: null, rise: 0, soonest: 0, latest: 0, from: coming.when, carried: false }));
+  const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, soonest: 0, latest: 0, from: coming.when, carried: false }));
   // The act's noise carried in tells one arrival at the fight's first turn, at the level the fight opened at; one this
   // fight's own noise woke comes a mark or more above it (noise/index.ts `levelOf`; T7 r5 fixer, 2026-12-09,
   // looker-rules 5: the Great Tor's own dig told a second wolf, and both chips said the earlier fights' noise sent it).
@@ -907,7 +916,7 @@ function nextChips(i: IntentView): IntentChip[] {
 export function markName(glyph: GlyphName): string {
   return MARK_NAMES[glyph] ?? glyph;
 }
-const MARK_NAMES: Partial<Record<GlyphName, string>> = { front: "Front", lit: "Lit", dark: "Dark", night: "Night", snap: "Snaps" };
+const MARK_NAMES: Partial<Record<GlyphName, string>> = { front: "Front", lit: "Lit", dark: "Dark", night: "Night", snap: "Snaps", reach: "Reach" };
 
 /** A foe's mark on the course (CourseView.foes): a glyph, a number or none, and its words. */
 export type Mark = { readonly glyph: GlyphName; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } };
@@ -965,7 +974,7 @@ const NIGHT_LIT_FELL = "Something the dark woke. It stands in the light already,
  * On the Fell an unlit foe's mark stands beside its unread stamp and says only a wall stops its hits; a night thing in
  * the dark there says what the light laid in the row does to it (`light`, the forecast's).
  */
-export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false): Mark[] {
+export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false, reach: Reach = NO_REACH): Mark[] {
   if (f === undefined) return [];
   const unlit = (hat ? UNLIT_HAT : UNLIT)[place];
   const out: Mark[] = [];
@@ -977,7 +986,67 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   const row = place === "fell" && !f.lit && light?.laid === true ? ` ${light.lost ? NIGHT_ROW.lost : NIGHT_ROW.kept}` : "";
   if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : `${hat && place === "salt" ? NIGHT.hall : NIGHT[place]}${row}` } });
   if (f.snaps > 0) out.push({ glyph: "snap", n: f.snaps, tip: { title: `Snaps back ${f.snaps}`, line: "When a card you lay hits it while no wall stands, it hits back at once." } });
+  if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, tip: { title: "Reaches past your walls", line: reachLine(reach, place === "fell" && !f.lit && !hat) } });
   return out;
+}
+
+/** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
+export type Reaching = { readonly name: string; readonly whole: boolean };
+
+/** A foe's moves that pass walls, and whether the course as laid holds them to the walls this turn (Get Behind the Wall). */
+export type Reach = { readonly moves: readonly Reaching[]; readonly held: boolean };
+const NO_REACH: Reach = { moves: [], held: false };
+
+/**
+ * The moves of a kind of foe that pass walls, at the run's difficulty, read from the pack: a foe's next move may be
+ * hidden, and that it can pass a wall must not be. Regression (a player's notes on a Hard run, 2026-12-22): the
+ * Lamp-thief's Snatch took 27 health past three walls, its move hidden, while each wall said a hit strikes it first.
+ */
+export function reachingMoves(o: Observation, enemy: string): readonly Reaching[] {
+  const g = playedGame(o);
+  const p = g.content.enemies[enemy as keyof typeof g.content.enemies]?.pattern;
+  if (p === undefined) return [];
+  return p.actions.flatMap((a) => {
+    const hits = attacksIn(actionDef(p, a.id, o.run.difficulty).effect);
+    const past = hits.filter((h) => h.flags?.includes("reach") === true).length;
+    return past === 0 ? [] : [{ name: a.name.replace(/^The /, ""), whole: past === hits.length }];
+  });
+}
+
+const attacksIn = (ops: readonly Op[]): readonly Extract<Op, { op: "attack" }>[] => ops.flatMap((op) => (op.op === "attack" ? [op] : op.op === "if" ? [...attacksIn(op.then), ...attacksIn(op.else ?? [])] : []));
+
+/** Whether a card on the course as laid makes the walls meet every hit this turn (Get Behind the Wall). */
+export function reachHeld(o: DelveObs): boolean {
+  const played = playedGame(o.inner);
+  return o.row.some((l) => {
+    const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === l.uid)?.card;
+    return card !== undefined && cardData(played, card)?.ops.some((x) => x.op === "reachToWalls") === true;
+  });
+}
+
+/** Moves that pass walls, as a sentence's subject: "its Snatch", "part of the King's Great Blow, Stand in the Dark and Call a Miner". */
+const reachNames = (moves: readonly Reaching[], whose: string): readonly string[] => moves.map((x, k) => `${x.whole ? "" : "part of "}${k === 0 ? `${whose} ` : x.whole ? "" : "its "}${x.name}`);
+
+/** What a foe's mark says of its moves that pass walls. `unseen`: it strikes from the meadow's dark, past Guard too. */
+function reachLine(reach: Reach, unseen: boolean): string {
+  const one = reach.moves.length === 1;
+  const said = listed(reachNames(reach.moves, "its"));
+  const pass = `${said.charAt(0).toUpperCase()}${said.slice(1)} ${one ? "reaches" : "reach"} past your walls`;
+  if (reach.held) return `${pass}, but a card on your course makes them take it this turn.`;
+  return unseen ? `${pass}, and from the dark past your Guard too.` : `${pass}. Your Guard still takes ${one ? "it" : "them"} first.`;
+}
+
+/**
+ * What a standing wall says of the foes standing whose moves pass it, or null with none, or while a card on the course
+ * holds those moves to the walls: "But the Lamp-thief's Snatch reaches past it."
+ */
+export function pastWalls(o: DelveObs): string | null {
+  const e = encounterOf(o.inner);
+  if (e === null || reachHeld(o)) return null;
+  const g = playedGame(o.inner);
+  const kinds = [...new Set(e.enemies.map((x) => x.enemy as string))];
+  const names = kinds.flatMap((k) => reachNames(reachingMoves(o.inner, k), `the ${(g.content.enemies[k as keyof typeof g.content.enemies]?.name ?? k).replace(/^The /, "")}'s`));
+  return names.length === 0 ? null : `But ${listed(names)} ${names.length === 1 ? "reaches" : "reach"} past it.`;
 }
 
 /**
@@ -1400,8 +1469,8 @@ export function byMark(part: string): string[] {
   return out.map((x) => x.trim()).filter((x) => x !== "");
 }
 
-/** The ops whose line draws a hit that is another card's (Brittle Ground, Quarryman's Bar, Wedge, Scoring Iron): the hits a card deals never take their place. */
-const OTHERS_HITS: ReadonlySet<CourseOp["op"]> = new Set(["statusOnHits", "statusLifts", "statusByNext"]);
+/** The ops whose line draws a hit that is another card's (Brittle Ground, Quarryman's Bar, Wedge, Scoring Iron, Bright as Day): the hits a card deals never take their place. */
+const OTHERS_HITS: ReadonlySet<CourseOp["op"]> = new Set(["statusOnHits", "statusLifts", "statusByNext", "fireHand"]);
 
 /**
  * A card's line of glyphs: its width as blocks, its tier, what it builds (a cairn for a card that stands, looker-rules
@@ -1536,6 +1605,10 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (data.kind === "stands") return "stands";
   // Night Eyes gives the next card a tier too (2026-12-22): its own mark is what it shows.
   if (has("reveal")) return "reveal";
+  // Set the Foot raises the next card at the higher metals only; its job is what counts as a Cairn (2026-12-22).
+  if (data.footing !== undefined) return "cairn";
+  if (has("tierKeep")) return "hone";
+  if (has("climb")) return "grain";
   if (has("tier")) return "tier";
   if (has("guard")) return "guard";
   // Three cards that hit wore one pick-head on the forge's tiles (G2 r2, looker-first-timer F6's kin): a hit on every
@@ -1544,7 +1617,7 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (data.ops.some((op) => op.op === "hit" && op.who === "lit")) return "dazzle";
   // A4 carry (2026-12-19; ADDENDUM 10 item 3): the hit's mark was the last word here, so every card that came this far
   // wore it, hitting or not (Staggered Stones, Counting Stones, and 41 more). Only a card that hits wears it now; any
-  // other wears the first mark of what its face says it does (Staggered Stones its fire again, Counting Stones its draw).
+  // other wears the first mark of what its face says it does (Staggered Stones the wall).
   if (data.ops.some(strikesFoes)) return "hit";
   if (has("spread")) return "spread";
   return leadGlyph(data);
@@ -1632,27 +1705,33 @@ export const withoutPeek = (line: string): string => (line.endsWith(` ${PEEK_LIN
 export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: Counted, scale?: Scale | null, dealt?: readonly Struck[], keeps = true, honedThen?: number, guards?: readonly number[]): Faced {
   const played = playedGame(o);
   // A4 r2 fixer (2026-12-19; LN449: "no edge carries a mark the player cannot see"; LN450): the face is the card as the
-  // fight fires it. Its data and its tier as the keepsakes held leave them (words.ts `heldFace`, keepsakes.ts
+  // fight fires it. Its data and its tier as the keepsakes held leave them (keepsakes.ts `keptData`,
   // `faceTiers`: Keld's Stamp's Picks fire a tier higher and dig no more), as its words already said; and the tiers it
   // keeps for the rest of the fight (the course view's `kept`: Hone, Keld's Mark, Keld's Heirloom), unless `keeps` is
   // false (a peek shows the card the forge would make). Before, the hand showed the card's own tier and a dig, and the
   // Work fired it higher and hit (client/test/kept-tier.test.tsx).
   const held = o.run.relics.map((r) => r.relic as string);
   const printed = cardData(played, c.card);
-  const data = printed === null ? null : heldFace(held, printed, c.card);
+  const data = printed === null ? null : keptData(held, printed, c.card);
   const t = courseTuning(played);
   const def = played.content.cards[c.card];
   const w = width ?? (def === undefined || def.type === "junk" ? 1 : data?.kind === "spike" ? t.spikeWidth : def.base.cost);
-  const base = c.tier + (data === null ? 0 : faceTiers(held, c.card));
-  const kept = keeps ? keptTier(o, uid, c.card) : 0;
+  // 2026-12-22 (Rebuild): the tiers it came back higher are its own metal for the fight, as the Work reads it (data.ts
+  // `metalOf`).
+  const back = keeps ? fightTiers(o, uid, c.card, "raised") : 0;
+  const own = c.tier + back;
+  const lift = data === null ? 0 : faceTiers(held, c.card);
+  const base = own + lift;
+  const kept = keeps ? fightTiers(o, uid, c.card, "kept") : 0;
   // 2026-12-22 (Hone; LN456: nothing lasts that the player cannot see): the tiers it gains at each fire, for the fight; a
   // laid card's as the Work as laid leaves it (`honedThen`), so a Hone to its left shows on it before Work.
-  const honed = keeps ? (honedThen ?? honedTier(o, uid, c.card)) : 0;
+  const honed = keeps ? (honedThen ?? fightTiers(o, uid, c.card, "honed")) : 0;
   // A laid card raised by the row reads at the tier it fires at, numbers and words (T7 r1 p1 fixer, 2026-12-09,
   // looker-rules 9, looker-first-timer F6: Drive Home after a Cairn read 5 +5 where it would strike for 8 +8).
   const tier = firesAt ?? base + kept;
-  const text = def === undefined || tier === base ? null : cardText(played, def, tier - (base - c.tier), held, c.tier);
-  const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${tierName(tier)}.` : `It fires ${kept === 1 ? "a tier" : `${kept} tiers`} higher for the rest of this fight.`;
+  const text = def === undefined || (tier === base && back === 0) ? null : cardText(played, def, tier - lift, held, own);
+  const higher = (n: number): string => `${n === 1 ? "a tier" : `${n} tiers`} higher for the rest of this fight.`;
+  const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${tierName(tier)}.` : [...(back > 0 ? [`It came back ${higher(back)}`] : []), ...(kept > 0 ? [`It fires ${higher(kept)}`] : [])].join(" ");
   const raised = text === null ? null : `${why} ${text}`;
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : counted;
@@ -1662,25 +1741,20 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
-    face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, read, dealt, c.tier, guards), data, c.tier, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
+    face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, read, dealt, own, guards), data, own, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
     said: { title: c.name, line: `${raised ?? c.text}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${guardSaid(data)}${peek}` },
   };
 }
 
 /**
- * The tiers the run's card `uid` (of kind `card`) keeps for the rest of the fight (the course view's `kept`); 0 outside a
- * fight, and for a card the run's deck does not hold, as an offer is.
+ * The tiers the run's card `uid` (of kind `card`) keeps for the rest of the fight, came back higher, or gains each time it
+ * fires (the course view's `kept`, `raised` and `honed`); 0 outside a fight, and for a card the run's deck does not hold,
+ * as an offer is.
  */
-function keptTier(o: Observation, uid: number, card: string): number {
+function fightTiers(o: Observation, uid: number, card: string, by: "kept" | "raised" | "honed"): number {
   const course = o.screen.view === "encounter" ? (o.screen.mech?.[COURSE] as CourseView | undefined) : undefined;
   const own = o.run.deck.some((d) => (d.uid as unknown as number) === uid && d.card === card);
-  return own ? (course?.kept?.[uid] ?? 0) : 0;
-}
-
-/** The tiers the run's card `uid` gains each time it fires, for the rest of the fight (the course view's `honed`); 0 for a card no Hone reached. */
-function honedTier(o: Observation, uid: number, card: string): number {
-  const course = o.screen.view === "encounter" ? (o.screen.mech?.[COURSE] as CourseView | undefined) : undefined;
-  return o.run.deck.some((d) => (d.uid as unknown as number) === uid && d.card === card) ? (course?.honed?.[uid] ?? 0) : 0;
+  return own ? (course?.[by]?.[uid] ?? 0) : 0;
 }
 
 /** A card's line with what a Hone gave it: a card that keeps a tier of its own (Keld's Heirloom) says both as one number. */
@@ -1828,8 +1902,13 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
     case "hitStanding":
       return {
         title: `${name}: ${plural(s.count, "Cairn", "Cairns")}`,
-        line: s.count === 0 ? `No Cairn stands on the course when it fires, so it hits for ${size}. Each Cairn standing makes it hit harder.` : `${s.count === 1 ? "One Cairn stands" : `${s.count} Cairns stand`} on the course when it fires, so it hits for ${size * s.times}.`,
+        // 2026-12-22: "count", not "stand": after a Set the Foot all that stands counts as one, and so does the card itself.
+        line: s.count === 0 ? `No Cairn stands on the course when it fires, so it hits for ${size}. Each Cairn standing makes it hit harder.` : `${s.count === 1 ? "One Cairn counts" : `${s.count} Cairns count`} when it fires, so it hits for ${size * s.times}.`,
       };
+    case "countLaid": {
+      const more = s.of - s.count;
+      return { title: `${name}: ${s.count} of ${s.of}`, line: `${more === 1 ? "The next card you lay to its right" : `Of the next ${more} cards you lay to its right, the last`} fires ${timesWord(s.times)}. It keeps its count from turn to turn.` };
+    }
     case "foldMend": {
       // The integrator (2026-12-12): the Fold counts every wall, Turf Wall, Gate Hurdle and Rampart among them. A4 r2
       // integrator (2026-12-19, LN443): it counts the other walls, as its face says (`foldCounted`); the line said
@@ -2055,11 +2134,12 @@ export const faceCover = (o: DelveObs): string | null => faceCoverCard(o)?.name 
 /**
  * Each wall laid in the row as laid whose Work leaves it standing with other health than its face shows, by its block:
  * fired twice, it is built and then mended (T7 r5 fixer, 2026-12-09, looker-rules 6: Swing Through, then a Drystone
- * Wall: the face said 10 +5, and the wall stood with 15, which nothing showed).
+ * Wall: the face said 10 +5, and the wall stood with 15, which nothing showed), or that the foes bring down and a
+ * Rebuild gives back (2026-12-22).
  */
-export function laidWalls(o: DelveObs): ReadonlyMap<number, { readonly name: string; readonly health: number }> {
+export function laidWalls(o: DelveObs): ReadonlyMap<number, Outcome["walls"][number] & { readonly name: string }> {
   const turn = o.turn;
-  const out = new Map<number, { readonly name: string; readonly health: number }>();
+  const out = new Map<number, Outcome["walls"][number] & { readonly name: string }>();
   if (turn === null) return out;
   const played = playedGame(o.inner);
   const t = courseTuning(played);
@@ -2067,9 +2147,9 @@ export function laidWalls(o: DelveObs): ReadonlyMap<number, { readonly name: str
     const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === l.uid);
     const wall = card === undefined ? undefined : cardData(played, card.card)?.wall;
     const fires = turn.fires.filter((f) => f.uid === l.uid);
-    const health = turn.after.walls.find((w) => w.at === l.at)?.health;
-    if (card === undefined || wall === undefined || fires.length === 0 || health === undefined) continue;
-    if (health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: card.name, health });
+    const after = turn.after.walls.find((w) => w.at === l.at);
+    if (card === undefined || wall === undefined || fires.length === 0 || after === undefined) continue;
+    if (after.back > 0 || after.health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: card.name, ...after });
   }
   return out;
 }

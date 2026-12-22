@@ -7,18 +7,15 @@
 import type { CardFace, CardNow, EncSim, Op } from "../../../../packages/core/src/index.ts";
 import { partsNow } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, PoolCardEv, RuleCtx } from "../types.ts";
-import { CAGE, key } from "../types.ts";
+import { CAGE } from "../types.ts";
 import { trophiesOf } from "./data.ts";
 import type { PointCtx, WordNow } from "./ops/family.ts";
 import { acts, at, familyOf } from "./ops/index.ts";
 import { cagePort } from "./port.ts";
-import { kitOf, shareFloor } from "./rules.ts";
+import { kitOf, panicIn, shareFloor } from "./rules.ts";
 import { cageTuning } from "./tuning.ts";
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
-
-/** The panic in the cage, added: what a calm that keeps none takes off. */
-export const panicIn = (s: CageState): number => s.inCage.reduce((sum, uid) => sum + (s.panic[key(uid)] ?? 0), 0);
 
 /** The Hype a card that spends it would spend: all of it, half under Confetti Cannon (rules.ts `spendHype`). */
 export const wouldSpend = ({ s, ctx }: Pick<PointCtx, "s" | "ctx">): number => (ctx.r.confetti ? Math.floor(s.hype / 2) : s.hype);
@@ -50,7 +47,7 @@ const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => nu
 const OWN_FLOOR: Partial<Readonly<Record<CageCardEv, (n: number) => number>>> = { drawByCells: () => 1 };
 
 /** The words that put up bars by a count, and their floor: a card's bars are lifted as they stand (rules.ts `addBars`: Deluxe Cage). */
-const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "barsByCalm", "barsByHeads", "barsByUsed", "barsByPlays", "barsByDrew", "barsByCaught"]);
+const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "barsByCalm", "barsByHeads", "barsByUsed", "barsByPlays", "barsByDrew", "barsByCaught", "barsByClean"]);
 
 const stateOf = (es: EncSim): CageState | null => (es.enc.mech?.[CAGE] as unknown as CageState | null | undefined) ?? null;
 

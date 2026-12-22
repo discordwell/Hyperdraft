@@ -382,7 +382,7 @@ function cardFight(game: Game): CardFight {
 
 /**
  * The panic a face's calm meets: what stands in the cage (`CardFight.panic`), and where the calm lands after the card's
- * own run-in (`calmAfter`: Mic Drop, Bump in the Night), what the card put there first: its noise on a thing in the
+ * own run-in (`calmAfter`: Mic Drop), what the card put there first: its noise on a thing in the
  * cage, and on each loose thing the Fright past its nerve. A thing with from one to all of its nerve left, each as
  * likely, takes a Fright of x past it by x (x - 1) / 2 over its nerve, on average.
  */

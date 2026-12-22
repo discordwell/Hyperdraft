@@ -29,6 +29,8 @@ export const ACT_SIZES: Readonly<Record<ActNo, ActGrowth>> = {
   1: { rooms: 10_000, boss: 10_000, count: 1, hits: 10_000 },
   2: { rooms: 15_000, boss: 15_000, count: 2, hits: 11_500 },
   3: { rooms: 17_000, boss: 17_000, count: 2, hits: 13_000 },
+  // The game has three acts; no run asks for a fourth.
+  4: undefined as never,
 };
 
 /** Fork gate's arm `sizes`: the boss grown as his rooms, and what his count adds each move. */

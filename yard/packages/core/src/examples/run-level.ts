@@ -20,7 +20,7 @@ import { actionKey, finishEndedEncounters, legalActions, step } from "../engine/
 import { initialRun } from "../run/new-run.ts";
 import { startDay } from "../run/days.ts";
 import { cardsForSale } from "../run/fence.ts";
-import { actDef, playCase } from "../run/leads.ts";
+import { actDef, openingDay, playCase } from "../run/leads.ts";
 import { idiv } from "../math.ts";
 import { foldEventsUntilLast, projectView } from "../view.ts";
 import { statusTableOf } from "../statuses.ts";
@@ -169,9 +169,10 @@ export function buildRunExampleState(game: Game, setup: RunExampleSetup): { read
   const start = setup.start;
   const days = game.content.economy.daysPerAct;
   if (start.day < 1 || start.day > days) throw new Error(`day ${start.day} is outside 1 to ${days}`);
-  if (start.at === "board" && (start.day < 2 || start.day > days - 1)) throw new Error(`the board is shown on days 2 to ${days - 1}, not day ${start.day}`);
   run.day = start.day;
   if (setup.act !== undefined) run.act = setup.act;
+  const opening = openingDay(game, run);
+  if (start.at === "board" && (start.day < opening || start.day > days - 1)) throw new Error(`the board is shown on days ${opening} to ${days - 1}, not day ${start.day}`);
   if (setup.kit !== undefined) run.kit = setup.kit.map((f) => ({ ...f, from: "carried" as const, elite: false }));
   const board: OpenLead[] = (setup.board ?? []).map((l) => ({ lead: l.lead, lastDay: l.lastDay, soured: l.soured }));
   run.leads = board;

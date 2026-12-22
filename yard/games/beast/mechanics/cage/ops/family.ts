@@ -19,13 +19,13 @@
 // imports only inside a function, never as its file loads.
 
 import type { CountDef, EncSim, Game, Json, RunState } from "../../../../../packages/core/src/index.ts";
-import type { CageState, CagePort, CardInfo, Cell, DoorPayload, FamilyId, IdleWhy, PoolCardEv, RuleCtx, ScalesCount, ThingView, Trophies, TrophyKey, TurnMark } from "../../types.ts";
+import type { CageState, CagePort, CalmPay, CardInfo, Cell, DoorPayload, FamilyId, IdleWhy, PoolCardEv, RuleCtx, ScalesCount, ThingView, Trophies, TrophyKey, TurnMark } from "../../types.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 
 /** The parts of A3 r1's author round (results/A3/r1/p1/contract.md, "The split"), as a word's or a trophy's builder names them. */
-export type Part = "P-rules" | "P-marks" | "P-show" | "P-volume" | "P-dread" | "P-crowd" | "P-build" | "P-giveaway" | "P-dares" | "P-trophies" | "P-turn" | "P-aims";
-export const PARTS: readonly Part[] = ["P-rules", "P-marks", "P-show", "P-volume", "P-dread", "P-crowd", "P-build", "P-giveaway", "P-dares", "P-trophies", "P-turn", "P-aims"];
+export type Part = "P-rules" | "P-marks" | "P-show" | "P-volume" | "P-dread" | "P-crowd" | "P-clean" | "P-build" | "P-giveaway" | "P-dares" | "P-trophies" | "P-turn" | "P-aims";
+export const PARTS: readonly Part[] = ["P-rules", "P-marks", "P-show", "P-volume", "P-dread", "P-crowd", "P-clean", "P-build", "P-giveaway", "P-dares", "P-trophies", "P-turn", "P-aims"];
 
 /** Who builds each family of words. */
 export const FAMILY_PART: Readonly<Record<FamilyId, Part>> = {
@@ -34,6 +34,7 @@ export const FAMILY_PART: Readonly<Record<FamilyId, Part>> = {
   volume: "P-volume",
   dread: "P-dread",
   crowd: "P-crowd",
+  clean: "P-clean",
   build: "P-build",
   giveaway: "P-giveaway",
   turn: "P-turn",
@@ -58,6 +59,10 @@ export function notBuilt(part: Part, what: string): never {
 export type RuleKit = {
   /** Frighten one thing n: the nerve it has left first, through the port (the card as its source), the rest panic. */
   readonly frighten: (uid: number, n: number) => void;
+  /** How much of n Fright a thing takes now (the `room` point folded in): what a family that lands Fright itself asks first. */
+  readonly takes: (th: ThingView, n: number) => number;
+  /** Bring a loose thing to its nerve whatever stops Fright short of it: a card that says a thing runs in now. */
+  readonly toNerve: (uid: number) => void;
   /** Frighten every loose thing n. */
   readonly frightenLoose: (n: number) => void;
   /** The things not in the cage, in board order; the things in the cage, in the order they ran in. */
@@ -88,6 +93,10 @@ export type RuleKit = {
   readonly deal: (n: number) => void;
   /** Calm the cage whole, as every found calm does: everything in it falls back to its nerve; returns the panic taken off. */
   readonly calm: () => number;
+  /** Calm the thing in the cage that pushes hardest, the first in on a tie: which it was and the panic taken off it, or null with the cage empty. */
+  readonly calmHardest: () => { readonly uid: number; readonly taken: number } | null;
+  /** What this card pays for the panic its calms take off, paid as it is done. */
+  readonly payByCalm: (ev: CalmPay, n: number) => void;
   /** Every loose thing at its nerve runs in, Everybody Back In's echo with it, until no one else runs. */
   readonly runIn: () => void;
   /** A door shuts now on `who` (the `mid` door of Slam the Door; `held` pays nothing here: the caller hurts him first). */
@@ -166,8 +175,21 @@ export type Points = {
   readonly aim?: (p: PointCtx & { readonly th: ThingView }) => void;
   /** A card's next hit on a thing begins, before it is aimed again: what a card does once a card, it does again (On Camera). */
   readonly again?: (p: PointCtx & { readonly th: ThingView }) => void;
-  /** Fright landed on a thing (its nerve and panic written): On Camera. `n` what landed. `creeped`: Creeped Out landed it with his first card, which is no card's own Fright. */
-  readonly frightened?: (p: PointCtx & { readonly th: ThingView; readonly n: number; readonly creeped?: true }) => void;
+  /**
+   * The most Fright a loose thing can take now, `room` as the families before left it (Infinity: no top), for the card being
+   * played: Cut to Black, a card that stops at a nerve or sends the rest on. Returns the most.
+   */
+  readonly room?: (p: FoldCtx & { readonly card: CardInfo | null; readonly th: ThingView; readonly room: number }) => number;
+  /**
+   * The part of a noise that may panic a thing, of the `landed` that lands: Lights Out's better face, Make Some Noise!'s
+   * extra. The rest frightens a thing as far as its nerve and no further. Returns the part.
+   */
+  readonly noisePanic?: (p: FoldCtx & { readonly card: CardInfo | null; readonly landed: number; readonly big: boolean; readonly rough: number }) => number;
+  /**
+   * Fright reached a thing (its nerve and panic written; `th` as it stood before): On Camera. `n` what reached it, `over` what
+   * of it the thing could not take (`room`). `creeped`: Creeped Out landed it with his first card, which is no card's own Fright.
+   */
+  readonly frightened?: (p: PointCtx & { readonly th: ThingView; readonly n: number; readonly over: number; readonly creeped?: true }) => void;
   /**
    * Everybody Back In's echo of a thing that ran in has landed `n` on every loose thing (rules.ts `runIn`, after that
    * Fright, before the next pass): Name Tags (a thing that runs in on another's echo; P-crowd's report).
