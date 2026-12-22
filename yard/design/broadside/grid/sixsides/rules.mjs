@@ -53,8 +53,8 @@ export const CARDS = {
 const of = (n, id) => Array(n).fill(id), DUET = 3, SPOTS = 2, FLIES = 5, LURES = 3
 export const DECKS = {
   plain: of(12, 'charge'),
-  back: [...of(5, 'charge'), ...of(3, 'shutter'), ...of(4, 'returnFire')],
-  two: [...of(4, 'charge'), ...of(5, 'duet'), ...of(2, 'winch'), 'spotter'],
+  back: [...of(7, 'charge'), ...of(2, 'shutter'), ...of(3, 'returnFire')],
+  two: [...of(6, 'charge'), ...of(5, 'duet'), 'winch'],
   crowd: [...of(4, 'charge'), ...of(2, 'scattershot'), ...of(4, 'safeSwing'), ...of(2, 'beacon')],
 }
 export const NAMES = { charge: 'Charge', shutter: 'Shutter', alarmBell: 'Alarm Bell', volunteers: 'Volunteers', duet: 'Duet', scattershot: 'Scattershot', winch: 'Winch', torpedo: 'Torpedo', safeSwing: 'Safe Swing', returnFire: 'Return Fire', spotter: 'Spotter', beacon: 'Beacon', wheel: 'The wheel', guard: 'Tug', fighter: 'Fighters', hull: 'Her hull' }
@@ -108,8 +108,9 @@ function fill(s) { while (s.hand.length < HAND) { if (!s.draw.length) { if (!s.s
 function hurt(s, i, n, by, cell, out, who, T = null) {
   if (i % 3 === 0) n *= 2
   const e = { t: 'hit', by, to: 'me', side: SIDES[i], full: n, dmg: 0, stopped: 0, out: 0, cell, who }; out.push(e)
-  // Return Fire: it lands on her, and on the foe that fired it too. It may be wrecked by that before she fires.
-  const f = s.reply & 4 && T && s.foes.find((q) => q.id === by)
+  // Return Fire: what lands on a side with three cards lands on the foe that fired it too. It may be wrecked by that before she fires.
+  // Three cards, and three of it in the deck: from any side, and with four, a player who looks at this turn only won 21 of 30 hard fights; so it is 11.
+  const f = s.reply & 4 && T && s.side[i].length >= DEEP && s.foes.find((q) => q.id === by)
   if (f) {
     const size = KINDS[f.kind].size, had = T.got[f.id] ?? 0, got = T.got[f.id] = had + n
     out.push({ t: 'hit', by: 'returnFire', to: f.id, side: SIDES[i], dmg: had < size && got >= size ? size : 0, stopped: got >= size ? 0 : got, of: size, cell: [f.q, f.r] })
