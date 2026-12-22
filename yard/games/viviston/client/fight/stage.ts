@@ -885,6 +885,12 @@ export class Stage {
     return v.foes.flatMap((f) => (f.kind !== "station" ? [f] : this.felled.has(f.id) ? [] : [{ ...f, acts: [] }]));
   }
   private readonly scrapes = new Map<string, number>();
+  /** What it scrapes off her this turn. */
+  private rakes(f: Foe, end: Fight | null): number {
+    const n = end === null ? (this.scrapes.get(f.id) ?? grazes(f)) : f.acts.reduce((k, a) => k + (a.t === "graze" && this.runs(f, a) ? (a.n ?? 0) : 0), 0);
+    this.scrapes.set(f.id, n);
+    return n;
+  }
   /** The end of this turn as things lie, with what is dragged let go of, and who is caught as it comes; null while a turn plays. */
   private fate: { readonly end: Tried; readonly held: (id: string) => boolean } | null = null;
   /** Whether a ship does this as the turn ends. Nothing on the board speaks of an act that will not be done. */
@@ -979,8 +985,7 @@ export class Stage {
     this.places(t, focus);
     for (const f of seen) { t.save(); t.globalAlpha = quiet(f.id); const from = this.sent.get(f.id); 
       // What it scrapes off her is written while it will: not of one that breaks this turn (asked for so by the lead, 2026-12-22).
-      const scrapes = end === null ? (this.scrapes.get(f.id) ?? grazes(f)) : f.acts.reduce((n, a) => n + (a.t === "graze" && this.runs(f, a) ? (a.n ?? 0) : 0), 0);
-      this.scrapes.set(f.id, scrapes);
+      const scrapes = this.rakes(f, end?.state ?? null);
       tag(t, f, this.covered(f) ? "" : rules.who(f.kind), from?.turn === v.turn ? from.by : null, handsOn(v, f.id).length > 0, scrapes, this.phone, eye, busy ? null : (rules.reach(v, f)?.says ?? null));
       // One that is held before a rib has no room for its name under it.
       if (moved(f) && handsOn(v, f.id).length > 0) { const c = this.catchAt(f); write(t, rules.who(f.kind), c.x, c.y - (this.phone ? 13 : 20 * z), this.phone ? 11 : 16 * z, C.bone, "center", "sans", 400); }
@@ -1408,16 +1413,27 @@ export class Stage {
     if (after !== v.blood) write(t, `→${after}`, x + 34 * z, y - 52 * z, 38 * z, after < v.blood ? "#ff9384" : C.good, "left");
     const [least, more] = this.busy || v.over !== null ? [0, 0] : (this.o.rules.next(then)?.bleeds ?? [0, 0]);
     this.later = [];
-    if (more <= 0) return;
-    const grave = 2 * more >= after, px = this.phone ? 12 : (grave ? 26 : 21) * z, big = 38 * z;
-    // It comes after what this turn leaves, and is read after it: beside that, not over it (a tester stumbled over the order, 2026-12-22).
-    // Where the first of her hands hangs there, as on a phone or with nine of them, it stands over it.
-    const word = `−${least < more ? `${least} to ${more}` : more} next turn`;
-    t.save(); t.font = font(big); let from = x + 34 * z + t.measureText(`→${after}`).width + 0.9 * px; t.font = font(px); const till = from + 0.6 * px + t.measureText(word).width; t.restore();
-    const beside = after !== v.blood && v.arms.every((a) => a.on !== null || this.p(a.id).x - 2.4 * this.palm(a.id) > till), at = beside ? y - 52 * z : y - (after === v.blood ? 36 : 74) * z - 0.9 * px;
-    if (!beside) from = x + 42 * z;
-    drop(t, from, at, 0.34 * px); write(t, word, from + 0.6 * px, at, px, grave ? "#ff5b45" : "#ff9384", "left");
-    this.later = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: from + i * px, y: at, r: 0.75 * px }));
+    const small = this.phone ? 12 : 21 * z, big = 38 * z;
+    // The next line over what is written here.
+    let up = after === v.blood ? y - 36 * z : y - 74 * z;
+    if (more > 0) {
+      const grave = 2 * more >= after, px = grave ? small * (this.phone ? 1 : 26 / 21) : small;
+      // It comes after what this turn leaves, and is read after it: beside that, not over it (a tester stumbled over the order, 2026-12-22).
+      // Where the first of her hands hangs there, as on a phone or with nine of them, it stands over it.
+      const word = `−${least < more ? `${least} to ${more}` : more} next turn`;
+      t.save(); t.font = font(big); let from = x + 34 * z + t.measureText(`→${after}`).width + 0.9 * px; t.font = font(px); const till = from + 0.6 * px + t.measureText(word).width; t.restore();
+      const beside = after !== v.blood && v.arms.every((a) => a.on !== null || this.p(a.id).x - 2.4 * this.palm(a.id) > till), at = beside ? y - 52 * z : up - 0.9 * px;
+      if (!beside) { from = x + 42 * z; up = at - 0.5 * px; }
+      drop(t, from, at, 0.34 * px); write(t, word, from + 0.6 * px, at, px, grave ? "#ff5b45" : "#ff9384", "left");
+      this.later = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: from + i * px, y: at, r: 0.75 * px }));
+    }
+    // One a turn from each ship looks like nothing: what they take together is said (asked for so by the lead, 2026-12-22). Of a single ship its own word says it.
+    const rakes = v.foes.map((f) => this.rakes(f, end)).filter((n) => n > 0);
+    if (rakes.length > 1 && v.over === null) {
+      const px = 0.86 * small, at = up - 0.9 * px, from = x + 34 * z;
+      write(t, `${rakes.length} ships scrape ${rakes.reduce((n, k) => n + k, 0)} a turn`, from, at, px, "#ff9384", "left");
+      this.later = [...this.later, ...Array.from({ length: 12 }, (_, i) => ({ x: from + i * px, y: at, r: 0.75 * px }))];
+    }
   }
   /** How many hands are still to come and how many are spent, and who aboard can do something. */
   private piles(t: CanvasRenderingContext2D, v: Fight): void {

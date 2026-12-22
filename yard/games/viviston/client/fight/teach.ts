@@ -83,6 +83,9 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // When this end of the turn wins it, what she holds is hers, whatever slips (player six, 2026-12-22).
   say("slips", rules.ends(f).state.over === "won" ? undefined : f.arms.find((a: Hand) => a.on !== null && a.grip <= 1), "This hand slips when the turn ends.");
   say("half", f.foes.find((x) => { const p = rules.pull(f, x), g = rules.gripOn(f, x.id); return p !== null && g > 0 && g < p && !rules.caught(f, x); }), "Fill the ring to catch it.");
+  // What ends it is the breaking, not the catching: a small ship is worth sinking early (asked for so by the lead, 2026-12-22).
+  const rakes = f.foes.filter((x) => rules.ends(f).events.some((e) => e.t === "act" && e.act === "graze" && e.by === x.id));
+  say("scrape", f.turn > 1 && rakes.length > 1 ? rakes.filter((x) => rules.goesOn(x.kind)).sort((a, b) => a.hull - b.hull)[0] : undefined, "It scrapes us every turn, even caught, until it breaks.");
   // Said beside the end of the turn, once one hand has done something and another has not (asked for so by the lead, 2026-12-22).
   const spent = (id: string): boolean => rules.ends(f).events.some((e) => e.t === "spent" && e.arm === id), idle = f.arms.some((a) => a.acted) && f.arms.some((a) => a.on === null && !a.acted && !benched(a) && a.waits == null && spent(a.id));
   // Its words were asked for so by the lead, 2026-12-22: "What does nothing is spent too." had to be read three times.

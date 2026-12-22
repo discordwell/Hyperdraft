@@ -6,6 +6,7 @@ import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { readSlot } from "../../../packages/shell/src/session/save.ts";
+import { expectOf } from "../../../packages/shell/src/session/session.ts";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
@@ -42,7 +43,7 @@ export function Title({ box, model, send }: Props) {
   // She stands here as she is in the run that goes on, so that going on with it has nothing to build.
   const kept = useMemo(() => {
     const device = held ? store.deviceStore() : null;
-    const slot = device === null ? null : readSlot<Shape>(device, { game: store.game.ns, schema: engine.schema, contentHash: engine.contentHash });
+    const slot = device === null ? null : readSlot<Shape>(device, expectOf(store.game));
     return slot?.kind === "ok" ? engine.observe(slot.envelope.state) : null;
   }, [held, store]);
   // A run that is over is kept, but there is nothing in it to go on with: not on the page it ended on, and not when the game is opened again.

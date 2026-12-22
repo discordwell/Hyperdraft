@@ -844,6 +844,25 @@ test("what a ship scrapes off her is a word, and a drop at a ship is what the sh
   }
 });
 
+test("over the blood it says what all ships scrape off her together, less one that breaks this turn, and nothing of a single ship", async () => {
+  for (const phone of [false, true]) {
+    const at = async (hold: boolean, kinds: string[]): Promise<string[]> => {
+      const s = board({ hand: ["palm:9", "palm", "palm", "palm", "palm"], foes: kinds.map((kind, i) => ({ kind, hull: hold && i === 0 ? 5 : 50 })), ...(hold ? { on: { a0: "f1" } } : {}), wounds: { 1: 9 }, crates: 5, turn: 3 }), stage = phone ? up(844, 390, true) : up();
+      await lies(stage, s);
+      const { blood } = step(K, { ...s, wounds: s.wounds.map((w) => ({ ...w, n: 0, was: 0 })) }, "end").state, said = written.map((q) => q.s).filter((q) => q.includes("a turn"));
+      expect(clashes()).toEqual([]);
+      stage.dispose();
+      const n = /^(\d) ships scrape (\d+) a turn$/.exec(said[0] ?? "");
+      if (n !== null) expect(Number(n[2])).toBe(s.blood - blood);
+      return said;
+    };
+    expect(await at(false, ["picket", "bosun", "picket"])).toHaveLength(1);
+    expect((await at(false, ["picket", "bosun", "picket"]))[0]).toMatch(/^3 ships/);
+    expect((await at(true, ["picket", "bosun", "picket"]))[0]).toMatch(/^2 ships/);
+    expect(await at(false, ["picket"])).toEqual([]);
+  }
+});
+
 test("beside the blood that is left it says what the wounds of this turn take in the next, if nobody holds them", async () => {
   // The number of this turn alone hid what was still to follow.
   for (const phone of [false, true]) {
@@ -1164,6 +1183,23 @@ test("that a caught ship can take the shot is said while it can, and not once it
   const again = await import("../client/fight/teach.ts"), put = step(K, at(90, 9), "put:f1:2").state;
   again.line(put as unknown as Fight, rules, null);
   expect(again.known("front")).toBe(true);
+});
+
+test("that a scrape ends when its ship breaks is said of the smallest that scrapes, once more than one does", async () => {
+  const says = async (s: State): Promise<{ readonly at: string; readonly text: string } | undefined> => {
+    vi.resetModules();
+    const { learnt, line } = await import("../client/fight/teach.ts");
+    for (let i = 0; i < 16; i++) { const it = line(s as unknown as Fight, rules, null); if (it === null) return undefined; if (it.what === "scrape") return it; learnt(it.what); }
+    return undefined;
+  };
+  const at = (kinds: { kind: string; hull: number }[], turn = 2): State => board({ hand: ["palm", "palm"], foes: kinds, turn });
+  const two = [{ kind: "picket", hull: 60 }, { kind: "picket", hull: 30 }];
+  expect((await says(at(two)))?.at).toBe("f2");
+  expect(await says(at(two, 1))).toBeUndefined();
+  expect(await says(at([two[0]!]))).toBeUndefined();
+  // And so it is: caught, it goes on, and broken, it takes nothing.
+  const lost = (hull: number): number => { const s = board({ hand: ["palm:30"], foes: [{ kind: "picket", hull }, { kind: "bumboat", hull: 90, acts: [] }], on: { a0: "f1" }, turn: 2 }); return s.blood - step(K, s, "end").state.blood; };
+  expect([lost(90), lost(20)]).toEqual([KINDS["picket"]!.n["graze"], 0]);
 });
 
 test("the hint about the lit window lies on no window's name", async () => {
