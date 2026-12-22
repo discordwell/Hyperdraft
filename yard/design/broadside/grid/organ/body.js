@@ -60,6 +60,10 @@ function open(g) {
   for (const [x, z, a, l] of [[-58, -5, 0.5, 8], [-50, 4, -0.7, 6.5], [-61, 6, 1.4, 5]]) { const c = Math.cos(a), n = Math.sin(a), at = (u, h, v) => [x + u * c - v * n, STREET + h, z + u * n + v * c]; for (const [h0, h1, k, w, m] of [[0.5, 2.0, 1, 1.1, M.ivory], [2.0, 3.0, 0.62, 0.75, M.house]]) { const o = [[l / 2, 0], [l / 4, w], [-l / 2, w], [-l / 2, -w], [l / 4, -w]].map(([u, v]) => [u * k, v]); o.forEach((p, i) => { const q = o[(i + 1) % 5], e = [q[1] - p[1], p[0] - q[0]], t = Math.hypot(...e), nn = [-(e[0] * c - e[1] * n) / t, 0, -(e[0] * n + e[1] * c) / t]; g.quad(at(p[0], h0, p[1]), at(q[0], h0, q[1]), at(q[0], h1, q[1]), at(p[0], h1, p[1]), nn.map((e) => -e), [[0, 0], [l * 0.3, 0], [l * 0.3, h1 - h0], [0, h1 - h0]], m) }); g.quad(at(...[o[0][0], h1, o[0][1]]), at(o[1][0], h1, o[1][1]), at(o[2][0], h1, o[2][1]), at(o[3][0], h1, o[3][1]), [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], M.ivory); g.tri(at(o[0][0], h1, o[0][1]), at(o[3][0], h1, o[3][1]), at(o[4][0], h1, o[4][1]), [0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 0], [1, 0], [1, 1], M.ivory) } }
 }
 
+// ---------------------------------------------------------------- her twelve lights: a tall lantern in the middle of each district, six a side, so that they can be counted
+export const LANTERNS = [1, -1].flatMap((s) => [-129, -80, -28, 20, 68, 116].map((x) => ({ x, z: s * Math.min(29, wide(x) * 0.52), y: 25 })))
+const lanterns = (g) => { for (const { x, z, y } of LANTERNS) g.turn(x, z, STREET, [[3.4, 0, M.boxes], [2.8, 6, M.gilt], [1.1, 7, M.ivory], [1.0, y - STREET - 4, M.gilt], [2.6, y - STREET - 3.4, M.light], [2.6, y - STREET + 2.4, M.gilt], [0, y - STREET + 5, M.gilt]], 10) }
+
 // ---------------------------------------------------------------- the pipes: one long swell down each side, sinking at the harbour and at the halls
 const LOW = { 1: [-205, -92, -20, 40, 96, 140], [-1]: [-190, -54, 32, 90, 140] }
 export const swell = (x, s) => { const L = LOW[s]; let i = 0; while (i < L.length - 2 && x > L[i + 1]) i++; const t = clamp((x - L[i]) / (L[i + 1] - L[i])); return Math.pow(Math.sin(t * Math.PI), 0.85) }
@@ -73,7 +77,7 @@ const pipeGeo = (seg) => { const g = new Geo(); g.turn(0, 0, 0, [[0.55, 0, M.ivo
 
 // ---------------------------------------------------------------- her guns: trumpets lying level, five to a cell in two rows. They are drawn in when a side is empty
 function guns() {
-  const list = []; for (const s of [1, -1]) for (let r = 0; r < 7; r++) for (let i = 0; i < 5; i++) for (const row of [0, 1]) { const x = r * 50 - 150 + (i - 2 + (row ? 0.5 : 0)) * 9.6, k = clamp((x + 170) / 340), q = inside(clamp(x, -164, 163), 0, s); list.push({ x: q.x, z: q.z, a: q.a * 0.55, s, r, y: 7.6 - row * 6.4, L: lerp(27, 17, k) * (0.90 + 0.10 * Math.cos((i - 2) * 1.2)) }) }
+  const list = []; for (const s of [1, -1]) for (let r = 0; r < 7; r++) for (let i = 0; i < 5; i++) for (const row of [0, 1]) { const x = r * 50 - 150 + (i - 2 + (row ? 0.5 : 0)) * 9.6, k = clamp((x + 170) / 340), q = inside(clamp(x, -164, 163), 0, s); list.push({ x: q.x, z: q.z, x0: x, a: q.a * 0.55, s, y: 7.6 - row * 6.4, L: lerp(27, 17, k) * (0.90 + 0.10 * Math.cos((i - 2) * 1.2)) }) }
   return list
 }
 const gunGeo = () => { const g = new Geo(); g.turn(0, 0, 0, [[0.044, -0.2, M.gilt, 0.6], [0.044, 0.34, M.gilt], [0.060, 0.35, M.gilt], [0.060, 0.40, M.gilt], [0.046, 0.41, M.gilt], [0.058, 0.76, M.gilt], [0.084, 0.90, M.gilt], [0.130, 1.0, M.gilt], [0.092, 0.97, M.throat, 0.7], [0.045, 0.80, M.throat, 0.4], [0, 0.78, M.throat, 0.3]], 10); return g.bake() }
@@ -85,7 +89,7 @@ const nearDome = (x, z, m = 1.2) => (x < -128 && Math.hypot(x + 128, z) > 22) ||
 function town() {
   const blocks = [], trees = [], r = rng(3)
   for (const s of [1, -1]) for (const [d0, d1, y] of TERRACE) for (let x = -158; x < 142;) { const len = 3.2 + r() * r() * 7, X = x + len / 2; x += len + (r() < 0.14 ? 2.6 : 1.3); const k = room(X), most = Math.min(d1, wide(X) / k - 4.4 / k)
-    for (let d = d0; d + 2.2 < most;) { const deep = Math.min(most - d, 2.8 + r() * 3.2), q = inside(X, d + deep / 2, s), o = r(); d += deep + 1.3; if (nearDome(q.x, q.z)) continue; if (o < 0.08) { for (let i = 0; i < 3; i++) trees.push([q.x + (r() - 0.5) * len, sunk(y, q.k), q.z + (r() - 0.5) * deep, 0.9 + r() * 0.5]); continue }
+    for (let d = d0; d + 2.2 < most;) { const deep = Math.min(most - d, 2.8 + r() * 3.2), q = inside(X, d + deep / 2, s), o = r(); d += deep + 1.3; if (nearDome(q.x, q.z) || LANTERNS.some((l) => Math.hypot(l.x - q.x, l.z - q.z) < 3.4 + len * 0.45)) continue; if (o < 0.08) { for (let i = 0; i < 3; i++) trees.push([q.x + (r() - 0.5) * len, sunk(y, q.k), q.z + (r() - 0.5) * deep, 0.9 + r() * 0.5]); continue }
       const tower = r() < 0.07; blocks.push([q.x, sunk(y, q.k), q.z, q.a, tower ? 2.6 : len, tower ? 6 + r() * 5 : 2.2 + r() * 2.4, tower ? 2.6 : deep * q.k]) } }
   for (const s of [1, -1]) for (let x = -150; x < 140; x += 3.4) if (!nearDome(x, 0, 1.12)) trees.push([x, sunk(STREET, room(x)), s * 2.9, 0.95 + r() * 0.3])
   return { blocks, trees }
@@ -101,17 +105,18 @@ function lamps(P) {
 }
 
 // ---------------------------------------------------------------- all of her
-const Q = new T.Quaternion(), E = new T.Euler(), A = new T.Vector3(), B = new T.Vector3(), X = new T.Matrix4(), Y = new T.Vector3(0, 1, 0)
+const Q = new T.Quaternion(), E = new T.Euler(), A = new T.Vector3(), B = new T.Vector3(), S = new T.Vector3(), X = new T.Matrix4(), Y = new T.Vector3(0, 1, 0)
 export function build() {
   const all = new T.Group(), P = pipes(), G = guns(), C = town(), put = (geo, kind, n, shadow = true) => { const m = n ? new T.InstancedMesh(geo, bodyMat(kind), n) : new T.Mesh(geo, bodyMat(kind)); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; all.add(m); return m }
-  const h = new Geo(); hull(h); crook(h); open(h); put(h.bake(), '', 0)
+  const h = new Geo(); hull(h); crook(h); open(h); lanterns(h); put(h.bake(), '', 0)
   const big = P.filter((p) => p.main), low = P.filter((p) => !p.main), mb = put(pipeGeo(12), 'PIPE', big.length), ml = put(pipeGeo(8), 'PIPE', low.length), mg = put(gunGeo(), 'GUN', G.length), blocks = put(blockGeo(), 'BLOCK', C.blocks.length), trees = put(treeGeo(), 'TREE', C.trees.length, false)
-  /** down(x, z): how far the pipes there have gone into the deck, 0 to 1: they make room for what is bolted on her */
-  const stand = (down = () => 0) => { for (const [m, l] of [[mb, big], [ml, low]]) { l.forEach((p, i) => { const k = 1 - 0.93 * down(p.x, p.z); m.setMatrixAt(i, X.compose(A.set(p.x, DECK, p.z), Q.setFromEuler(E.set(0, p.a, 0)), B.set(p.R, p.H * k, p.R))) }); m.instanceMatrix.needsUpdate = true } }
-  /** out(gun): how far each is run out, 0 to 1 */
-  const run = (out) => { G.forEach((g, i) => { const o = out(g), dir = B.set(Math.sin(g.a) * -g.s * -1, 0.02, g.s).normalize(); Q.setFromUnitVectors(Y, dir); A.set(g.x, g.y, g.z).addScaledVector(dir, (o - 1) * g.L * 0.82 - 1); mg.setMatrixAt(i, X.compose(A, Q, new T.Vector3(g.L, g.L, g.L))) }); mg.instanceMatrix.needsUpdate = true }
+  /** down(pipe): how far it has gone into the deck, 0 to 1: they make room for what is bolted on her */
+  const stand = (down = () => 0) => { for (const [m, l] of [[mb, big], [ml, low]]) { l.forEach((p, i) => { const k = Math.max(0.001, 1 - down(p)); m.setMatrixAt(i, X.compose(A.set(p.x, DECK, p.z), Q.setFromEuler(E.set(0, p.a, 0)), B.set(p.R, p.H * k, p.R))) }); m.instanceMatrix.needsUpdate = true } }
+  const airs = [[mb, big], [ml, low], [mg, G]].map(([m, l]) => { const a = new T.InstancedBufferAttribute(new Float32Array(l.length * 2).fill(1), 2); m.geometry.setAttribute('air', a); return [a, l] })
+  /** air(it): [how full, 0 to 1, seconds since it fired] of every pipe and gun. A gun is run out as far as it is full */
+  const breathe = (air) => { for (const [a, l] of airs) { l.forEach((g, i) => { const [k, age] = air(g); a.setXY(i, k, age); if (l !== G) return; const o = 0.10 + 0.90 * smooth(0.1, 1, k), dir = B.set(Math.sin(g.a) * g.s, 0.02, g.s).normalize(); Q.setFromUnitVectors(Y, dir); A.set(g.x, g.y, g.z).addScaledVector(dir, (o - 1) * g.L * 0.82 - 1); mg.setMatrixAt(i, X.compose(A, Q, S.set(g.L, g.L, g.L))) }); a.needsUpdate = true } mg.instanceMatrix.needsUpdate = true }
   C.blocks.forEach(([x, y, z, a, l, hh, d], i) => blocks.setMatrixAt(i, X.compose(A.set(x, y, z), Q.setFromEuler(E.set(0, a, 0)), B.set(l, hh, d)))); C.trees.forEach(([x, y, z, k], i) => trees.setMatrixAt(i, X.compose(A.set(x, y, z), Q.identity(), B.set(k, k, k))))
-  all.add(lamps(P)); stand(); run(() => 1)
+  all.add(lamps(P)); stand(); breathe(() => [1, -1])
   const count = (m) => (m.geometry.attributes.position.count / 3) * (m.isInstancedMesh ? m.count : 1), tris = Math.round(all.children.filter((m) => m.isMesh).reduce((n, m) => n + count(m), 0))
-  return { all, stand, run, guns: G, pipes: P, tris }
+  return { all, stand, breathe, guns: G, pipes: P, tris }
 }
