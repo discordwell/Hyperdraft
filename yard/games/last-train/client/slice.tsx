@@ -117,7 +117,7 @@ export function fallenBy(before: Shape["obs"], after: Shape["obs"], shown: Log<L
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.removing === true ? { removing: true as const } : {}), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.saying === undefined ? {} : { saying: i.local.saying }), ...(i.local.details === true ? { details: true as const } : {}), shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.removing === true ? { removing: true as const } : {}), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.saying === undefined ? {} : { saying: i.local.saying }), ...(i.local.details === true ? { details: true as const } : {}), shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -161,7 +161,7 @@ export const slice: Slice<Shape> = {
     const berthed = berthSetBy(a, step.after);
     const picked = step.after.inner.screen.view === "board" ? pickedBy(step.shown) : null;
     const fallen = fallenBy(step.before, step.after, step.shown, local.fallen ?? []);
-    return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(whistle ? { ending: a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.details === true ? { details: true } : {}) };
+    return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(whistle ? { ending: a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.details === true ? { details: true } : {}) };
   },
   onCue: (d, local) => (d.cue.t === "event" && d.cue.event.e === "words" ? { ...local, saying: { by: d.cue.event.by, text: d.cue.event.text } } : local),
   onSettle: (obs, local) => {

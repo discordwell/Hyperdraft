@@ -147,6 +147,24 @@ describe("a fight opens once it can be seen", () => {
   });
 });
 
+describe("a scene over the chart", () => {
+  it("is seen once: it does not stand over the page again as the run travels on", async () => {
+    let s = newRun(game, { seed: seed(5), difficulty: "regular" });
+    for (let i = 0; i < 40 && (s.screen.screen !== "board" || s.run.map!.scenes === undefined); i++) s = s.screen.screen === "encounter" ? winFight(s).state : take(s, (observe(game, s).legal.find((l) => /^(skip|leave)/.test(l.key)) ?? observe(game, s).legal[0]!).key).state;
+    const { store, run } = opened(s);
+    const over = (): string | undefined => client.views.over(store.getSnapshot().model)?.name;
+    expect(over()).toBe("scene:1");
+    for (let i = 0; i < 9 && over() !== undefined; i++) store.send({ kind: "local", msg: { t: "seam" } });
+    expect(over()).toBeUndefined();
+    const way = store.getSnapshot().legal.find((l) => (l.key as string).startsWith("travel:"))!.key;
+    expect(store.press(way as string)).toBeNull();
+    for (let i = 0; i < 20; i++) {
+      expect(over(), `${i * 100} ms on`).toBeUndefined();
+      await run(100);
+    }
+  });
+});
+
 describe("the last boss's fall", () => {
   it("is told after what he says as he falls", () => {
     let s = start("a3_devil", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"], { foeHp: 3 });
