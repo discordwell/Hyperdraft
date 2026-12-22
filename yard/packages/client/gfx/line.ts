@@ -9,7 +9,7 @@
 // asks the line for.
 //
 // `--wait`: seconds the title is looked at before NEW RUN. The scene is whole when the stage shows the place's own
-// painting, every figure it stands is drawn, and every picture on the page has come. The server gzips what the site's
+// painting (`place`: when the page first shows it, before its stage has come), every figure it stands is drawn, and every picture on the page has come. The server gzips what the site's
 // proxy gzips (caddy.conf) and nothing else, and says of keeping a file what the site's server says
 // (src/server/cache_headers.py on main). `--mbit 0` holds the line to nothing: what is left is the machine's own
 // time. `--list` prints every file in the order it was asked for.
@@ -143,7 +143,8 @@ async function reading(url: string, wait: number, shots: string | null) {
           const now = performance.now();
           const p = stage()?.probe();
           if (l.first === 0) l.first = now;
-          if (l.place === 0 && p?.plate != null) l.place = now;
+          const under = document.querySelector<HTMLImageElement>("[data-soft-place] img");
+          if (l.place === 0 && (p?.plate != null || (under !== null && under.complete && under.naturalWidth > 0))) l.place = now;
           if (p?.plate != null && p.figures.length > 1 && p.figures.every((f) => f.box !== null) && [...document.images].every((i) => i.complete)) { l.whole = now; return; }
         }
         setTimeout(look, 15);

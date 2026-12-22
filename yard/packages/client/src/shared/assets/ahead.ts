@@ -4,8 +4,8 @@
 //
 // A picture is held once it has come, so the browser keeps it and the screen that wants it draws it at once.
 
-/** One thing to fetch: a name it is asked for once by, and how. */
-export type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
+/** One thing to fetch: a name it is asked for once by, and how. `alone`: it has the whole line until it has come. */
+export type Errand = { readonly name: string; readonly go: () => Promise<unknown>; readonly alone?: boolean };
 
 /** How many are fetched at a time. */
 export const AT_ONCE = 3;
@@ -21,6 +21,7 @@ export class Ahead {
   private moreSounds: readonly Errand[] = [];
   private readonly asked = new Set<string>();
   private running = 0;
+  private alone = false;
   private nearRunning = 0;
   private own = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -86,14 +87,16 @@ export class Ahead {
       this.timer = null;
     }
     const busy = this.busy();
-    while (!busy && this.running < AT_ONCE) {
+    while (!busy && !this.alone && this.running < AT_ONCE) {
       const n = this.next();
-      if (n === null) break;
+      if (n === null || (n.errand.alone === true && this.running > 0)) break;
+      this.alone = n.errand.alone === true;
       this.asked.add(n.errand.name);
       this.running++;
       if (n.near) this.nearRunning++;
       const done = () => {
         this.running--;
+        if (n.errand.alone === true) this.alone = false;
         if (n.near) this.nearRunning--;
         this.pump();
       };

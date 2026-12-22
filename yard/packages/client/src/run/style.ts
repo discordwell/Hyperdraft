@@ -319,6 +319,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .lead-facts { gap: 4px 6px; }
 
 /* Title rain (SPEC §7.9). */
+.run-screen [data-coming] { animation: yard-coming 700ms ease-in-out infinite alternate; }
+@keyframes yard-coming { to { opacity: 0.55; } }
 .rain line { stroke: var(--paper); stroke-width: 1.5; stroke-linecap: round; }
 .rain g { animation: yard-rain 900ms linear infinite; }
 @keyframes yard-rain { from { transform: translate(0, -120px); } to { transform: translate(-18px, 0); } }
