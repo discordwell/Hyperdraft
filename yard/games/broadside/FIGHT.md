@@ -27,3 +27,10 @@ Two hands build it, on one set of names. The rules are `fight/`, the page is `cl
 - `crash`: `to` is what slid (or `me`), `from` what it hit (none at the rim), `n` the spaces that were left, `x, y` where. One shove can give several, each after the `push` of the ship before it: play them in their order, one knock after the other.
 - `spin`: `to` faces `h` now, and its course with it.
 - `s.pile` is what every crash does more for each space, `s.saved` what the bumpers kept for the next honk: both worth a small sign when they are not 0.
+
+## The pool grows (cards, first batch)
+
+- A card at the wheel may change what stands on the road before the turn ends: Fake Left gives every driver a new `plan`, Extra Credit a new `item`. Draw both again after every act, not only after a turn.
+- In the drivers' turn a slick gives a `push` and perhaps a `crash` right after that driver's `sail`. `burn` events carry `card: "glare"` or `"fuel"` when no honk lit them.
+- A side with Bottled Up in it gives a `pass` and no `hit` the turn it is loaded: it is quiet on purpose.
+- `s.helm.went` holds the cards spent at the wheel this turn, in order; Forgot Something takes from its end.

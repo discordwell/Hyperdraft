@@ -41,3 +41,11 @@ Shove and crash, the fourth build (`guard`, green on the page)
 - What lies on the road hits a driver that aims at you double too, as a honk does. Burning is never doubled but by Can of Gas.
 - Drivers take no care of what you leave on the road. They took a little before; it changed no fight in the count.
 - Hull lost of 70 by a small search (beam 4), The Morning Rush, Too Close Behind, The Jam, the School Bus: starter 7, 13, 11, 26; honking 13, 4, 10, 19; driving 11, 11, 5, 11; road 15, 17, 21, 13 (14 or 15 seeds a line, the others 5 to 7); shoving 6, 2, 8, 15. All won, in 4 to 6 turns. The road build is the weakest: no safer than the starter in the hard fights.
+
+The pool, first batch (eleven)
+- What a hit can count is one list (`Count`): aimers, cards loaded, its own speed. A new count is a line in `count()`, a line in the words and a verb.
+- The road build's reason to live through two turns is Heat Haze: a driver that burns hits you for less, so a fire on whoever aims at you is the shield. It asks for fire and does nothing without.
+- Oil Leak gives the shoving build crashes in the drivers' turn and takes away the rest of the course they had shown; Fuel Leak gives the road build a use for crashes.
+- Fake Left aims everybody at the end of the course as it is drawn when the card is spent. Leave, or stay with Game of Chicken loaded and Rubberneck in hand.
+- Forgot Something never takes back another of itself, or two of them would play for ever.
+- Bottled Up lets a whole side go quiet, small horns too: a turn is its price.

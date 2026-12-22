@@ -78,12 +78,12 @@ function look(s: Fight, c: Course, back = false): Eye {
 // Where a card plainly fits.
 
 /** What a card does to one ship it honks at, as its text says it, in points of that ship's hull. */
-function harm(s: Fight, k: Kit, waited: number, wheels: number, f: Foe, m: number, count: number, run: number): number {
-  const once = k.hit > 0 ? k.hit + k.tally * count + k.wait * waited + k.spill * wheels : k.run > 0 ? Math.floor(run) : 0;
+function harm(s: Fight, k: Kit, waited: number, wheels: number, f: Foe, m: number, count: number, run: number, aims: number): number {
+  const once = fight.punch(s, k, waited, f, { count, helm: wheels, run }, aims);
   const burning = s.foes.filter((o) => o.burn > 0).length;
   const burn = k.burn + k.kindle * burning + (k.bellows > 0 ? f.burn * (k.bellows - 1) : 0);
   const now = (once > 0 ? (once + s.drill) * k.times * m : 0) + k.flash * f.burn * m;
-  return Math.min(f.hp + 4, now + (burn * (burn + 1)) / 3) + (k.drill > 0 ? 4 * k.times : 0) + (k.tar > 0 ? 7 : 0) + k.push + (k.tow > 0 ? 2 : 0) + (k.spread > 0 ? 1 : 0);
+  return Math.min(f.hp + 4, now + (burn * (burn + 1)) / 3) + (k.drill > 0 ? 4 * k.times : 0) + (k.tar > 0 ? 7 : 0) + k.push + (k.tow > 0 ? 2 : 0) + (k.spread > 0 ? 1 : 0) + (k.through > 0 ? once * 0.4 : 0) + (k.halt ? 4 : 0);
 }
 
 /** What a card is good for in a side, on this course; 0 when it does nothing there this turn. */
@@ -94,12 +94,19 @@ function fits(s: Fight, eye: Eye, uid: string, side: Side, wheels: number, guard
   if (k.loader > 0) return side === "port" || side === "starboard" ? 7 : 0;
   if (k.keep > 0) return side === "bow" ? 5 : 0;
   if (k.prow > 0) return eye.crash ? 9 : 3;
-  if (side === "stern") return eye.behind.reduce((n, f) => n + (k.mines > 0 ? k.mines : harm(s, k, 0, wheels, f, 1, 0, 0)), 0) + (k.smoke ? 3 : 0);
+  // What stays and only bends the rules: worth a place while there is something for it to work on.
+  if (k.haze) return s.foes.some((f) => f.burn > 0) || k.glare > 0 ? 6 : 1;
+  if (k.fuel > 0) return s.foes.length > 1 ? 4 : 1;
+  if (k.stays) return 3;
+  // A side that waits a turn hits nobody now, and everybody after.
+  if (k.hold > 0) return side !== "stern" && eye[side].length === 0 ? 6 : 1.5;
+  const aims = new Set([...eye.port, ...eye.starboard, ...eye.bow].filter((p) => p.aims).map((p) => p.foe.id)).size;
+  if (side === "stern") return eye.behind.reduce((n, f) => n + (k.mines > 0 ? k.mines : harm(s, k, 0, wheels, f, 1, 0, 0, aims) + k.slick * 2), 0) + (k.smoke ? 3 : 0);
   return eye[side].reduce((n, p, i) => {
     if (side !== "bow" && p.gap > K.REACH * k.far) return n;
     const m = (p.aims ? K.AIMS : 1) * (p.foe.tar === s.turn ? (p.foe.tarBy ?? 2) : 1) * (side !== "bow" && p.gap <= K.CLOSE ? k.close : 1);
     const mute = k.mute > 0 ? fight.kindOf(p.foe).guns.reduce((x, u) => Math.max(x, fight.bite(s, u)), 0) * 0.4 : 0;
-    return n + harm(s, k, 0, wheels, p.foe, m, i, p.run) + mute;
+    return n + harm(s, k, 0, wheels, p.foe, m, i, p.run, aims) + mute;
   }, 0);
 }
 

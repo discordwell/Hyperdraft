@@ -10,6 +10,8 @@ export const K = {
   /** Half the ship's width, for touching, and its size, for being hit. */
   ME: 0.5, BODY: 0.7,
   FRONT: 8,
+  /** How far behind the ship it hits a honk still goes. */
+  BEHIND: 6,
   /** How near a ship must be to where your drive ends to be shoved off. */
   NEAR: 3,
   /** The small horns both sides carry without a card. */
