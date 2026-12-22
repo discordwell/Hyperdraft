@@ -12,6 +12,7 @@ const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every:
 
 export const STONES_LINES: Lines<"cairnfall"> = {
   // Landslide: the Cairns knocked down, then what each foe it names takes in all with one, two and three Cairns (rise(c)
-  // hits of its size), drawn as Drive Home's line draws its totals by the Cairns standing.
-  cairnfall: (op, tier, t) => `${g("topple")}${g("cairn")} ${g("hit")}${[1, 2, 3].map((c) => rise(c) * sizeAt(t, op.size, tier)).join("/")}${g("cairn")}${WHO[op.who]}`,
+  // hits of its size). The Cairn's mark stands by what is knocked down alone: said after the totals too, it made the
+  // group 98 px wide in the 86 of a card in Tansy's list, cut at both sides (2026-12-22).
+  cairnfall: (op, tier, t) => `${g("topple")}${g("cairn")} ${g("hit")}${[1, 2, 3].map((c) => rise(c) * sizeAt(t, op.size, tier)).join("/")}${WHO[op.who]}`,
 };
