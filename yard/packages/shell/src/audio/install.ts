@@ -39,6 +39,13 @@ function pageNow<G extends GameShape>(store: Store<G>): PageKind {
   return pageKindOf(s.shell, s.shell.screen === "game" ? store.game.views.route(s.model, s.shell) : { view: "run" as const });
 }
 
+/** What lies over the page the store presents, by name: the introduction's screen, or the game's own panel. */
+function overNow<G extends GameShape>(store: Store<G>): string | null {
+  const s = store.getSnapshot();
+  if (s.shell.screen !== "game") return null;
+  return s.shell.intro ? `intro:${s.shell.introAt}` : (store.game.views.over(s.model)?.name ?? null);
+}
+
 /**
  * The game's sound wired to the store, or null when the game gives no table the shell can play. It starts on the
  * player's first press (`presses`) and stops while the page is hidden (`shown`, when given).
@@ -58,14 +65,18 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
     }
   });
   let on: PageKind | null = null;
+  let under: string | null = null;
   const follow = () => {
     const s = store.getSnapshot();
     const page = pageNow(store);
     player.setSettings(s.shell.settings);
-    const obs = s.shell.screen === "game" ? s.obs : null;
+    // What the page shows, not where the step has got to: a boss's music goes on until the blow that ends him lands.
+    const obs = s.shell.screen === "game" ? s.shown : null;
     player.setBeds(bedsWanted(audio, page, obs), bedsSoon(audio, page, obs));
-    const turned = on === null || on === page ? null : (audio.page?.(on, page) ?? null);
+    const over = overNow(store);
+    const turned = on === null ? null : on !== page ? (audio.page?.(on, page) ?? null) : over !== under ? (audio.over?.(under, over) ?? null) : null;
     on = page;
+    under = over;
     if (turned !== null) player.onPage(turned);
   };
   store.subscribe(follow);

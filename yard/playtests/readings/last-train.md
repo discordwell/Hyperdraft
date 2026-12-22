@@ -1,5 +1,7 @@
 # Last Train: the build of 22 December 2026, 06:58 (f385bf984), read by 07:57
 
+It stands for 93e28d246 too, hosted at 08:20: seven runs of both on the same seeds came out alike to the last card and point of health.
+
 - **It plays as the build before it (7beb23b56):** 39 pairs of runs of each player on the same seeds came out alike, fight for fight. Only its sound, its look on a phone and shared code changed.
 - **Act 1 is the hard part.** The strongest test player won 17 of 40 runs on Hard; 14 of its 23 losses came in Act 1, one in Act 2 and 8 in Act 3.
 - **Making cards better instead of resting costs a lot here.** A player with a person's habits (improves cards rather than rests, takes every gift and every hard fight) won 5 of 41 (likely fewer than the strongest). 23 of its 36 losses came in Act 1.

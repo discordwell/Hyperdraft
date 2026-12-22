@@ -26,7 +26,7 @@ import { faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "../mechanics/course/standing.ts";
 import { digAt, idleAt, magnitudeAt, settled, sizeAt, stepsAt } from "../mechanics/course/tiers.ts";
-import { oneOf } from "../mechanics/noise/index.ts";
+import { drawsWords, oneOf } from "../mechanics/noise/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Size as OpSize, WallData, Who } from "../mechanics/types.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { figure } from "./skin/cast.ts";
@@ -937,7 +937,7 @@ function nextChips(i: IntentView): IntentChip[] {
 export function markName(glyph: GlyphName): string {
   return MARK_NAMES[glyph] ?? glyph;
 }
-const MARK_NAMES: Partial<Record<GlyphName, string>> = { front: "Front", lit: "Lit", dark: "Dark", night: "Night", snap: "Snaps", reach: "Reach" };
+const MARK_NAMES: Partial<Record<GlyphName, string>> = { front: "Front", lit: "Lit", dark: "Dark", night: "Night", snap: "Snaps", reach: "Reach", closing: "Closing" };
 
 /** A foe's mark on the course (CourseView.foes): a glyph, a number or none, and its words. */
 export type Mark = { readonly glyph: GlyphName; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } };
@@ -1011,6 +1011,15 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   if ((f.ask === "tender" || f.ask === "tender2") && (f.n ?? 0) > 0) out.push({ glyph: "got-up", n: null, tip: { title: "Gets the fallen up", line: "Fell another foe while he stands, and on his turn it gets up again, as good as new. Each foe gets up once." } });
   if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, tip: { title: "Reaches past your walls", line: reachLine(reach, place === "fell" && !f.lit && !hat) } });
   return out;
+}
+
+/**
+ * The mark a foe wears while the dark draws in on a fight that stands still (rule noise.draws-in; 2026-12-22): on each
+ * foe that must be brought nearer to falling, the turns until every foe gains Rise. It shows three turns before the first.
+ */
+export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
+  const d = noise?.draws ?? null;
+  return d === null || !d.foes.includes(uid) ? [] : [{ glyph: "closing", n: d.turns, tip: { title: "The dark draws in", line: drawsWords(d) } }];
 }
 
 /** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
