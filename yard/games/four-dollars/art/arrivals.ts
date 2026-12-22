@@ -58,6 +58,7 @@ const ROOM = [1400, 788] as const;
  */
 const FACES: Readonly<Record<string, readonly [number, number, number]>> = {
   "char.duchess.idle": [0.24, 0.13, 0.36],
+  "person.lot_telephone": [0.47, 0.14, 0.42],
   // Five people: the widow, in the middle of them.
   "person.ninth_ward_voters": [0.48, 0.185, 0.22],
 };
