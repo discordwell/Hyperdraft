@@ -1482,7 +1482,15 @@ An event is a caller, not a day. On the mornings of days 3 and 8, before you pic
 
 **Built** 2026-12-22 (core run/callers.ts; an act's own in `actN/callers.ts`, listed in the pack as `callers`). He stands in your office with his three answers, each with what it costs, what it brings and what comes of it another day; one you can't pay for stands there shut. What an answer brings back is a caller too: `on` gives his act and day, and `answered` the answer that sends him. A caller with `on` and no `answered` comes on that day whatever you did, as the morning after a boss does. Prices and gifts are a short list (core `CallerPrice`, `CallerGift`): add to it only what a second caller will use.
 
-How often each is worth it is for the owner's runs to say. In Act 1 a blind player on Hard gets through as often with them as without (53 of 100), and an ordinary case costs him 6.6 in place of 7.7.
+How often each is worth it is for the owner's runs to say. Act 1 on Hard with the callers in, health a case costs:
+
+| Player | Runs | Through Act 1 | Ordinary | Hard case | Boss |
+|---|---|---|---|---|---|
+| Blind | 100 | 53 (53 without callers) | 6.6 (7.7 without) | 21.2 | 23.0 |
+| Careful hands on the owner's habits | 1 whole, 38 fights | 1 | 3.9 | 5.1 | 9 (1 fight) |
+| Careful | 6 | 6 | 3.7 | 3.9 | 6.7 |
+
+The last two rows are short: too few fights to set a number by. Of four blind runs that borrowed 120 from Big Sal and reached day 6 of Act 2, none had the 170.
 
 ### Act 1
 
