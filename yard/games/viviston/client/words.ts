@@ -81,7 +81,7 @@ export const CHART = {
   left: (n: number): string => `${lights(n)} left`,
   // The lead, 2026-12-22: "6 lights, and 4 for what we carry".
   relit: (n: number): string => `and ${n} for what we carry`,
-  bleeds: (n: number): string => `No light is left to lose: it costs ${n} blood instead`,
+  bleeds: (n: number): string => `No light is left to lose: it costs ${n} blood instead.`,
   dark: (n: number): string => `The city is dark. Every day costs ${n} blood now.`,
   harder: (n: number): string => `and their shots hit ${n} harder`,
   /** Of a prison ship. Of the runs that fought one, the worst tenth lost 23 to 60 of 70 blood, by which one it was (players/run.ts). */
