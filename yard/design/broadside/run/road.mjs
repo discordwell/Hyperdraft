@@ -51,7 +51,7 @@ export function road(toy) {
     const hard = die.shuffle(T.hard), left = die.shuffle(Object.keys(T.parts).filter((p) => !T.hard.some((h) => h.part === p))), used = []
     const hails = hailed(c, die); let n = 0, h = 0
     const rows = c.rows.map((row, r) => row.map(({ kind, trade, soft }) => {
-      if (kind === 'fight') return { kind, trade, id: soft ? next('first', T.fights.first) : next(trade, T.fights.trades[trade]) }
+      if (kind === 'fight') return { kind, trade, id: soft ? T.fights.first[trade] ?? T.fights.first[0] : next(trade, T.fights.trades[trade]) }
       if (kind === 'hard') { const { id, part } = hard[n++ % hard.length], own = used.includes(part) ? left.pop() ?? null : part; used.push(own); return { kind, id, part: own } }
       if (kind === 'works') return { kind, way: next('ways', T.ways) }
       if (kind === 'hail') return { kind, hail: hails[h++] }
