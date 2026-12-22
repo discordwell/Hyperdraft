@@ -1,0 +1,77 @@
+[
+ {
+  "out": "../in/hero/windup.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hero/idle.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same woman: keep her face, her age, her cropped grey-brown hair, her broad lopsided body, every plate, its fluting, its colours and its chips exactly as they are there, painted by the same hand at the same scale, her head as large on the page as it is there. Only the pose is new. She faces RIGHT. She has swung the great crusher claw right back behind her at shoulder height, as far as the shoulder goes, the claw closed like a sledgehammer; her body is twisted away from us and coiled, the back knee deeply bent, the small claw stretched out in front to measure the distance, chin tucked, eyes on what she is about to hit. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/hero/crush.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hero/idle.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same woman: keep her face, her age, her cropped grey-brown hair, her broad lopsided body, every plate, its fluting, its colours and its chips exactly as they are there, painted by the same hand at the same scale, her head as large on the page as it is there. Only the pose is new. She faces RIGHT. The moment the blow lands: a long low lunge to the right with everything behind it, the front leg planted far forward, the back leg straight, the great crusher claw at the full length of the arm in front of her at chest height, just slamming shut; the small claw thrown back for balance, hair flung forward, teeth set. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/hero/jab.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hero/idle.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same woman: keep her face, her age, her cropped grey-brown hair, her broad lopsided body, every plate, its fluting, its colours and its chips exactly as they are there, painted by the same hand at the same scale, her head as large on the page as it is there. Only the pose is new. She faces RIGHT. A quick straight thrust with the small slender left claw, the whole left arm out to the right at throat height and the thin claw open like a pair of tongs; the great crusher claw hangs low and unused by her knee, her weight only just forward, her face calm and attentive. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/hero/guard.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../in/hero/idle.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same woman: keep her face, her age, her cropped grey-brown hair, her broad lopsided body, every plate, its fluting, its colours and its chips exactly as they are there, painted by the same hand at the same scale, her head as large on the page as it is there. Only the pose is new. She faces RIGHT. She braces for a heavy blow from the right: the great crusher claw held up in front of her face and chest, flat side outward like a shield, the small claw pressed behind it, knees bent, shoulders hunched, everything she has drawn in behind the claw, only her eyes and brow to be seen over its edge. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/hero/hurt.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../in/hero/idle.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same woman: keep her face, her age, her cropped grey-brown hair, her broad lopsided body, every plate, its fluting, its colours and its chips exactly as they are there, painted by the same hand at the same scale, her head as large on the page as it is there. Only the pose is new. She faces RIGHT. She has just been hit hard from the right and is knocked back a step to the left: her body bent back and sideways, one foot off the ground, the great claw swinging loose, the small claw flung up, her head snapped round and her eyes shut, two or three chips broken out of the breastplate. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/hero/out.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hero/idle.png",
+   "../in/concept/moult.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same woman: keep her face, her age, her cropped grey-brown hair, her broad lopsided body, every plate, its fluting, its colours and its chips exactly as they are there, painted by the same hand at the same scale, her head as large on the page as it is there. Only the pose is new. She faces RIGHT. The middle of a moult. The old hard blue shell stands empty on its own feet at the right, leaning a little forward, split open in one clean line down the whole of its back from the neck to the hips; and she is climbing BACKWARDS out of that split, to the left, already out to the thighs, one leg free and on the ground, bent double, pulling the great soft claw after her out of the empty blue arm. She has just climbed out of her old shell and the new one has not hardened: the same fluted plates and the same great claw, but soft, thin, wet and a little wrinkled, sagging where they should stand up, the colour of a peeled raw prawn, grey-white and half translucent with faint blue in the folds and no blue or yellow plate left anywhere on her. Her face, hair and hands are as before; her hair is wet. The empty shell keeps its deep blue and horn yellow; she is pale. The two are one joined figure. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/hero/soft.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../in/hero/idle.png",
+   "../in/concept/moult.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same woman: keep her face, her age, her cropped grey-brown hair, her broad lopsided body, every plate, its fluting, its colours and its chips exactly as they are there, painted by the same hand at the same scale, her head as large on the page as it is there. Only the pose is new. She faces RIGHT. She has just climbed out of her old shell and the new one has not hardened: the same fluted plates and the same great claw, but soft, thin, wet and a little wrinkled, sagging where they should stand up, the colour of a peeled raw prawn, grey-white and half translucent with faint blue in the folds and no blue or yellow plate left anywhere on her. Her face, hair and hands are as before; her hair is wet. She stands as in the first reference picture, ready to fight, weight on the back leg, the great pale claw low in front of her, but lighter on her feet, a little taller and broader, drops of water hanging from her elbows and claws. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/cast/stand.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../in/hero/idle.png",
+   "../in/concept/moult.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The empty shell of the woman in the first reference picture, with nobody in it, standing upright by itself after she has climbed out: the same deep lobster blue and horn yellow fluted plates, the huge right crusher claw hanging open, the small left claw, the legs planted wide, facing RIGHT and turned a little away from us, so that we look at it from behind its shoulder and see its back split open in one clean line from the neck to the hips, the edges curling outward, black and hollow inside. No head: an empty collar. A little sunken, as a thing is that nothing holds up. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ }
+]
