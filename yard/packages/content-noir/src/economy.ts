@@ -19,7 +19,8 @@ export const economy: Economy = {
   // no lever and an act's boss can take a built deck close to the edge. Hard's 10% is near-full; Act 2 decides it.
   bossHealMissing: { regular: 10000, hard: 9000 },
   restHeal: 3000,
-  gold: { normal: 15, elite: 30, boss: 100 },
+  // A range, so no two cases pay alike; Act 1's, and an act that pays its own says so (ActDef.gold).
+  gold: { normal: { min: 12, max: 20 }, elite: { min: 28, max: 40 }, boss: { min: 90, max: 110 } },
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },
@@ -83,4 +84,6 @@ export const tuning: Tuning = {
   // Rule 5's clause (form F5 of the doubled pool): a Habit is in play from the moment you play it, so what its text does
   // as you play it can set off its own "Whenever" (Hothead's own 2 Grit deals its 6).
   habitInPlayFirst: true,
+  // The first people in the room come in as arrivals do: nobody swings on turn 1 (fights.md section 2, rule 1).
+  firstInWait: true,
 };

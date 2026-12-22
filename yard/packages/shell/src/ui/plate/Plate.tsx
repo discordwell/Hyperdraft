@@ -17,7 +17,7 @@ import { at } from "../place.ts";
 import { arrivedStyle, useArrived } from "../presence.ts";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
-import { BlockShield, HpBar, HpNumbers, StatusRow, usePlateText } from "./PlateParts.tsx";
+import { BlockShield, HpAfter, HpBar, HpNumbers, StatusRow, usePlateText } from "./PlateParts.tsx";
 
 /** The shield's words where the game gives none (GameWords.block): Block, taken off a hit before health. */
 export const BLOCK_WORDS = { word: "Block", line: "Taken off a hit before health." } as const;
@@ -57,9 +57,10 @@ export function Plate(props: {
       )}
       {p.block > 0 && <BlockShield figure={p.figure} n={p.block} u={u} tip={BLOCK_TIP(p.block, block)} />}
       {p.instead?.drawn ?? <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={u} />}
-      {(p.instead === undefined || p.instead.bar === true) && <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12 * u} label={`${props.name}: health ${health}`} {...(p.soon === undefined ? {} : { soon: p.soon })} />}
+      {(p.instead === undefined || p.instead.bar === true) && <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12 * u} label={`${props.name}: health ${health}`} after={p.after?.hp ?? undefined} {...(p.soon === undefined ? {} : { soon: p.soon })} />}
     </>
   );
+  const after = p.after === undefined ? null : <HpAfter figure={p.figure} after={p.after} u={u} />;
   const statuses = <StatusRow figure={p.figure} statuses={p.statuses} u={u} />;
   // On a phone the box is short: the statuses stand in the health's row, after its bar, so a plate is one row in a
   // tap's height (a tap shows who it is), and wraps to a second only when its statuses leave the bar too short. On a
@@ -67,12 +68,20 @@ export function Plate(props: {
   const body = phone ? (
     <span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 * u, width: "100%", textAlign: "left" }}>
       {hpRow}
+      {after}
       {statuses}
     </span>
   ) : (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
       <span style={{ display: "flex", alignItems: "center", gap: 6 * u }}>{hpRow}</span>
-      {statuses}
+      {after === null ? (
+        statuses
+      ) : (
+        <span style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 6 * u }}>
+          {statuses}
+          {after}
+        </span>
+      )}
     </span>
   );
   const place: CSSProperties = props.rect === undefined ? {} : at(props.rect, { height: undefined, minHeight: props.rect.h });

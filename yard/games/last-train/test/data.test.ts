@@ -58,7 +58,7 @@ describe("the train's check, each fault on a planted definition", () => {
     expect(codes(withData("brace", (d) => ({ ...d, coupled: [[{ do: "block", n: 2 }]] })))).toEqual(["train.card-data"]);
   });
 
-  it("break: a car that fires another when it hears a hit, caught by train.check", () => {
+  it("break: a carriage that activates another when it hears a hit, caught by train.check", () => {
     expect(codes(withData("salvage_crew", (d) => ({ ...d, coupled: [[{ do: "on", hears: "carHit", then: [{ do: "fire", car: "ahead" }] }], [{ do: "on", hears: "carHit", then: [{ do: "draw", n: 1 }] }]] })))).toEqual(["train.card-data"]);
     // Under `lost` it may: Dead Man's Switch fires every other car as it leaves.
     expect(codes(withData("salvage_crew", (d) => ({ ...d, coupled: [[{ do: "on", hears: "lost", then: [{ do: "fire", car: "ahead" }] }], [{ do: "on", hears: "lost", then: [{ do: "fireAll" }] }]] })))).toEqual([]);
@@ -97,7 +97,7 @@ describe("the train's check, each fault on a planted definition", () => {
     expect(codes(withEnemy(GANG, (d) => ({ ...d, pattern: { ...d.pattern, actions: [d.pattern.actions[0], shove] } })))).toEqual(["train.enemy-ev"]);
   });
 
-  it("break: an attack aimed at a car the train does not name, caught by train.check", () => {
+  it("break: an attack aimed at a carriage the train does not name, caught by train.check", () => {
     const snap: EnemyDef["pattern"]["actions"][number] = { ...fixture.content.enemies[HEELER]!.pattern.actions[0], effect: [{ op: "attack", amount: 5, times: 1, flags: ["car:roof"] }] };
     expect(codes(withEnemy(HEELER, (d) => ({ ...d, pattern: { ...d.pattern, actions: [snap, d.pattern.actions[1]!] } })))).toEqual(["train.car-flag"]);
   });

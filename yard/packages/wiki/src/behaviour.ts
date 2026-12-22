@@ -118,7 +118,7 @@ function stepName(game: Game, key: string): string {
 }
 
 /** `actor` words the intents as an enemy's or a Scene's (rule 155: a Scene's arrival shows only what arrives). */
-export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" | "scene" = "enemy"): Behaviour {
+export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" | "scene" = "enemy", called: string = SET_BY_FIGHT): Behaviour {
   const sentences: Sentence[] = [];
   const claims: Claim[] = [];
   // An action is written out the first time a page names it and by its name after (tune-fights, 2026-12-06, for the
@@ -182,7 +182,7 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
     }
   }
 
-  const changed = changes(game, pattern, actor, part, told);
+  const changed = changes(game, pattern, actor, part, told, called);
   sentences.push(...changed.sentences);
   claims.push(...changed.claims);
   // Hard's own sizes of a move (core `ActionDef.hardEffect`), said once after the pattern, whose order they share.
@@ -192,11 +192,14 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   return { sentences, claims, swapsBack: changed.swapsBack };
 }
 
+/** What opens the sentence naming the moves a fight itself sets, where the game's wiki says it in no words of its own (own.ts `OwnLines.called`). */
+export const SET_BY_FIGHT = "When the fight calls for it, instead: ";
+
 /**
- * What changes a pattern: rule 139's swaps, then the moves only the fight itself sets. `part` says a move, and `told`
- * holds the ones said already.
+ * What changes a pattern: rule 139's swaps, then the moves only the fight itself sets, opened by `called`. `part` says a
+ * move, and `told` holds the ones said already.
  */
-function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part: (id: ActionId) => Part, told: ReadonlySet<ActionId>): Behaviour {
+function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part: (id: ActionId) => Part, told: ReadonlySet<ActionId>, called: string): Behaviour {
   const sentences: Sentence[] = [];
   const claims: Claim[] = [];
   // Rule 139's swaps. The action swapped out is named only, since the sentences above give what it does, and the swaps
@@ -253,7 +256,7 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   // Regression (2026-12-21, ask A4-wiki-besides): the page left it out, and the game's shelf build failed on it.
   const swapped = new Set(pattern.swaps.map((w) => w.to));
   const setByFight = pattern.actions.filter((a) => !told.has(a.id) && !swapped.has(a.id));
-  if (actor === "enemy" && setByFight.length > 0) sentences.push(["When the fight calls for it, instead: ", ...setByFight.flatMap((a, i): Part[] => [...(i === 0 ? [] : ["; or "]), part(a.id)]), "."]);
+  if (actor === "enemy" && setByFight.length > 0) sentences.push([called, ...setByFight.flatMap((a, i): Part[] => [...(i === 0 ? [] : ["; or "]), part(a.id)]), "."]);
   return { sentences, claims, swapsBack };
 }
 
@@ -272,7 +275,7 @@ export function hardMove(game: Game, def: ActionDef, actor: "enemy" | "scene" = 
  * The owner, 2026-12-22 (BRIEF 5.95): "You're also going to have to explain how the mechanic where the enemy decides when
  * it's going to try to eat works". Every game's page of a foe gave its moves, and none said in what order they come.
  */
-export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern">): string {
+export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern">, called: string = SET_BY_FIGHT): string {
   const { pattern } = enemy;
   const words = (id: ActionId): string => actionText(tcOf(game), actionOf(pattern, id), "enemy");
   const name = (id: ActionId): string => actionOf(pattern, id).name;
@@ -306,11 +309,11 @@ export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern">): string {
     const never = then.options.filter((o) => o.notTwice);
     if (never.length > 0) out.push(`It never uses ${never.map((o) => said(o.action)).join(" or ")} twice in a row.`);
   }
-  return [...out, ...changes(game, pattern, "enemy", said, told).sentences.map(plainSentence)].join(" ");
+  return [...out, ...changes(game, pattern, "enemy", said, told, called).sentences.map(plainSentence)].join(" ");
 }
 
 /** What a foe does beside its moves: what a case's own step makes of them, and what it does as something happens. */
-const besides = (game: Game, enemy: EnemyDef): Sentence[] => [...caseSwapSentences(game, enemy), ...enemy.triggers.map((t) => [triggerText(tcOf(game), t)])];
+export const besides = (game: Game, enemy: EnemyDef): Sentence[] => [...caseSwapSentences(game, enemy), ...enemy.triggers.map((t) => [triggerText(tcOf(game), t)])];
 
 /** A foe's traits, each its name and what it says, as its hover in a fight has them. */
 export const traitLines = (enemy: EnemyDef): string[] => (enemy.traits ?? []).map((t) => `${t.name}: ${t.says}${/[.!?]$/.test(t.says) ? "" : "."}`);
@@ -318,8 +321,8 @@ export const traitLines = (enemy: EnemyDef): string[] => (enemy.traits ?? []).ma
 /** A foe's own rules, a line each: its traits, then what it does beside its moves (`describeEnemy`'s last sentences). */
 export const foeRules = (game: Game, enemy: EnemyDef): string[] => [...traitLines(enemy), ...besides(game, enemy).map(plainSentence)];
 
-export function describeEnemy(game: Game, enemy: EnemyDef): Behaviour {
-  const b = describePattern(game, enemy.pattern);
+export function describeEnemy(game: Game, enemy: EnemyDef, called?: string): Behaviour {
+  const b = describePattern(game, enemy.pattern, "enemy", called);
   // Rule 139 by a case's own effect (a swapAction on a step's fill: Act 2's union hall turns the Captains' Call the Line
   // to Sign, run-whole.md R10's Choir its Choristers' Hold the Note to Hymnal). A look may show the action swapped in
   // where the pattern gives the one it replaced.
