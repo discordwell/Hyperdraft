@@ -27,11 +27,12 @@ import { COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
+import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
-import type { BeastObs, CageThing, CageTurn, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, Model, Placed, SceneOf, ThingStand } from "./shape.tsx";
+import type { BeastObs, CageThing, CageTurn, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, Model, Placed, SceneOf, ThingStand } from "./shape.tsx";
 import { HERO, SCENE_FIGURE, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
@@ -812,9 +813,9 @@ export function loudNumber(o: Pick<Observation, "run"> | null, c: Pick<CardFaceV
 /**
  * Each cage word a face shows, as its glyph: the first act of a card names its glyph, and a narrow face draws the
  * numbers of up to three (`cardNumbers`). A word with no glyph of its own (the powers' rules) draws the power's mark;
- * a scaler's number is so much for each of what it counts (`per`).
+ * a scaler's number is so much for each of what it counts (`per`), and `and` is a second thing the word does.
  */
-const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true; readonly as?: CardNumber["as"] }>> = {
+const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true; readonly as?: CardNumber["as"]; readonly and?: CardNumber }>> = {
   scare: { glyph: "scare" },
   scareLoose: { glyph: "scare" },
   scareByHype: { glyph: "scare", per: "hype" },
@@ -822,7 +823,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   // Its number is a share of the push in percent (words.ts `shareOf`: 50 is "half the push"), drawn as the share.
   // Regression (G2 r2 p0, the first-timer 2, 2026-12-17): Peer Pressure's face read "50 x push", fifty times the push.
   scareByPush: { glyph: "scare", per: "push", as: "share" },
-  scareByStatuses: { glyph: "scare" },
+  scareByStatuses: { glyph: "scare", per: "mark" },
   doubleFright: { glyph: "scare", bare: true },
   reveal: { glyph: "scare", per: "hype" },
   rattle: { glyph: "scare", bare: true },
@@ -838,7 +839,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   doubleHype: { glyph: "hype", bare: true },
   hypeByPanic: { glyph: "hype", bare: true },
   draw: { glyph: "draw" },
-  drawByBars: { glyph: "draw", bare: true },
   drawByHeads: { glyph: "draw", per: "cage" },
   drawByDrawn: { glyph: "draw" },
   // A card for every so much Hype (words.ts: "draw a card for every 4 Hype"). Regression (G2 r2 p0, the first-timer 6,
@@ -868,10 +868,16 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   // aimed since A3 r2 and frightening 3 more for each head in the cage, showed its 2 and dropped its 3 a head.
   starLoose: { glyph: "starstruck", bare: true },
   scareByStar: { glyph: "scare", per: "starstruck" },
-  scareByEscapes: { glyph: "scare", per: "cornered" },
+  // The aims family's (2026-12-22): a card that hits more than once shows its hit and how many (`actsOf`).
+  scareByAims: { glyph: "scare", per: "aimed" },
+  hypeByMarks: { glyph: "hype", per: "mark" },
+  scareByLost: { glyph: "scare", per: "counted" },
+  prizeBack: { glyph: "gift", bare: true, and: { glyph: "scare", n: null, per: "hit" } },
+  prizeAllBack: { glyph: "gift", bare: true, and: { glyph: "scare", n: null, per: "hit" } },
+  scareByStars: { glyph: "scare", per: "starstruck" },
+  blockByLoose: { glyph: "block", per: "loose" },
   spookLoose: { glyph: "spooked", bare: true },
   hushNext: { glyph: "quiet", bare: true },
-  barsByHundreds: { glyph: "bars", per: "cell" },
   hypeByNoise: { glyph: "hype", per: "noise", as: "share" },
   premiere: { glyph: "scare", per: "hype" },
   blockByHype: { glyph: "block", per: "hype" },
@@ -885,10 +891,20 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   scareByHeads: { glyph: "scare", per: "cage" },
   scareClass: { glyph: "scare" },
   runAll: { glyph: "runs", bare: true },
+  passBoth: { glyph: "scare", bare: true },
+  scareRun: { glyph: "scare" },
+  scareRunUp: { glyph: "scare" },
+  scareByLoose: { glyph: "scare", per: "target" },
+  scareByShut: { glyph: "scare", per: "cage" },
   cheapHold: { glyph: "hold" },
   holdNow: { glyph: "hold", bare: true },
   blockToBars: { glyph: "bars", per: "block", as: "share" },
-  aimRattle: { glyph: "scare", per: "bars", as: "share" },
+  brawl: { glyph: "block", per: "push" },
+  brawlOn: { glyph: "block", per: "push" },
+  drawByCells: { glyph: "draw", per: "cell" },
+  barsByDrew: { glyph: "bars", per: "draw" },
+  barsByCaught: { glyph: "bars", per: "cell", as: "every" },
+  halfHold: { glyph: "hold" },
   scareByUsed: { glyph: "scare", per: "exhausted" },
   barsByUsed: { glyph: "bars", per: "exhausted" },
   hypeByUsed: { glyph: "hype", per: "exhausted" },
@@ -909,16 +925,25 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   giveaway: { glyph: "power", bare: true },
 };
 
-/** A face's acts in order, each as its glyph and number: the cage's words, core's Block and its put-back, the dare's bet. */
-function actsOf(face: { readonly effect: readonly Op[] }): readonly CardNumber[] {
-  return face.effect.flatMap((op: Op): CardNumber[] => {
+/**
+ * A face's acts in order, each as its glyph and number: the cage's words, core's Block and its put-back, the dare's bet.
+ * `now`: the numbers its counts make now, each in place of its rule, the floor's in it.
+ */
+function actsOf(face: { readonly effect: readonly Op[] }, now: readonly AmountNow[] = []): readonly CardNumber[] {
+  const again = face.effect.flatMap((op, i) => (op.op === "mech" && op.ev === "aimAgain" ? [i] : []));
+  // A card that hits more than once: its first hit's acts, each with how many times ("4×3").
+  if (again.length > 0) return actsOf({ effect: face.effect.slice(0, again[0]) }, now).map((x) => ({ ...x, times: again.length + 1 }));
+  return face.effect.flatMap((op: Op, i: number): CardNumber[] => {
+    if (now.some((a) => a.floor === i)) return [];
+    const made = now.find((a) => a.op === i);
+    if (made !== undefined && op.op === "mech" && WORD_GLYPH[op.ev] !== undefined) return [{ glyph: WORD_GLYPH[op.ev]!.glyph, n: made.n, now: true }];
     if (op.op === "block") return [{ glyph: "block", n: (op as { readonly amount: number }).amount }];
     if (op.op === "mech" && op.id === DARE) return typeof op.n === "number" ? [{ glyph: "dare", n: op.n }] : [];
     if (op.op !== "mech") return [];
     const said = WORD_GLYPH[op.ev];
     if (said === undefined) return [];
     const n = typeof op.n === "number" && op.n > 0 && said.bare !== true ? op.n : null;
-    return [{ glyph: said.glyph, n, ...(said.per === undefined || n === null ? {} : { per: said.per, scaled: true }), ...(said.as === undefined || n === null ? {} : { as: said.as }) }];
+    return [{ glyph: said.glyph, n, ...(said.per === undefined || n === null ? {} : { per: said.per, scaled: true }), ...(said.as === undefined || n === null ? {} : { as: said.as }) }, ...(said.and === undefined ? [] : [said.and])];
   });
 }
 
@@ -949,11 +974,23 @@ export function cardNumbers(o: Pick<Observation, "run"> | null, c: Pick<CardFace
 }
 
 /**
+ * What a card in the hand does now, as its narrow face, its spine or its tab shows it: a number its count makes now
+ * stands in place of its rule ("18", not "6" and "3 for each Hype"), so it moves on the card as the count moves (the
+ * cards round, 2026-12-22); every other number as `cardNumbers` gives it.
+ */
+export function handNumbers(o: BeastObs | null, h: Pick<CardFaceView, "card" | "tier"> & { readonly uid: number }): readonly CardNumber[] {
+  const now = cageOf(o)?.now?.[String(h.uid)];
+  const face = now === undefined ? null : faceDef(o, h);
+  return face === null ? cardNumbers(o, h) : actsOf(face, now).slice(0, 3);
+}
+
+/**
  * A number a narrow face shows: its glyph and number (null: a mark with none); a scaler's is so much for each `per`, or
  * as `as` says: "share", its number a share of `per` in percent ("half the push"); "every", one for every so much `per`
- * ("a card for every 4 Hype").
+ * ("a card for every 4 Hype"). `times`: how many times the card does it. `now`: the number its count makes now, in a card
+ * of the hand.
  */
-export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every" };
+export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every"; readonly times?: number; readonly now?: true };
 
 /** A share in percent as a face writes it: ½ for 50, ¾ for 75, ⅓ for 33 (an exact third, rules.ts `shareFloor`); a share with no fraction of its own, in percent. */
 export function shareMark(pct: number): string {
@@ -965,6 +1002,7 @@ export function shareMark(pct: number): string {
 /** What a face's number chip writes between its glyph and the `per` it counts: "3×", "½×", "1/4". */
 export function chipNumber(x: CardNumber): string {
   if (x.n === null) return "";
+  if (x.times !== undefined) return `${x.n}×${x.times}`;
   if (x.as === "share") return `${shareMark(x.n)}×`;
   if (x.as === "every") return `1/${x.n}`;
   return x.scaled === true ? `${x.n}×` : String(x.n);
@@ -979,14 +1017,18 @@ export function betOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, 
 
 /**
  * Which of the cage's picks a card in hand makes when played (T3-noise-count (3)): Last One In runs a loose thing in now,
- * A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own. The cage's view says which thing
- * each would take (`CageView.picks`), and the thing's line marks it while such a card is held or pointed at.
+ * A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, Cage Match sets the
+ * hardest pushers in it on each other. The cage's view says which things each would take (`CageView.picks`), and the thing's line marks it while such a card is held or pointed at (cage.tsx
+ * `picksOn`).
  */
-export function pickOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): "runNow" | "lockOne" | null {
+export function pickOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): CardPick | null {
   const face = faceDef(o, c);
   if (face === null) return null;
-  const evs = cageOps(face.effect).map((x) => x.ev);
-  return evs.includes("lockOne") ? "lockOne" : evs.includes("runNow") ? "runNow" : null;
+  const ops = cageOps(face.effect);
+  const run = ops.find((x) => x.ev === "runNow");
+  const fight = ops.find((x) => x.ev === "brawl" || x.ev === "brawlOn");
+  if (fight !== undefined) return fight.ev as CardPick;
+  return ops.some((x) => x.ev === "lockOne") ? "lockOne" : run === undefined ? null : run.n > 1 ? "runTwo" : "runNow";
 }
 
 /**

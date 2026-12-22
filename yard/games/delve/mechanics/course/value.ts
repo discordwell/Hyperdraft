@@ -28,7 +28,7 @@ import { isPoolOp, poolWorth } from "./ops/index.ts";
 import { revealed } from "./ops/lights.ts";
 import { statusAtLeaf } from "./ops/status.ts";
 import { courseTuning } from "./tuning.ts";
-import { magnitudeAt, sizeAt } from "./tiers.ts";
+import { magnitudeAt, sizeAt, stepsAt } from "./tiers.ts";
 
 /** The leaf's price of one point of a foe's health, in Wren's (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`). */
 export const FOE_HP = 0.6;
@@ -243,10 +243,9 @@ export type Reading = {
   readonly fold: Built | null;
 };
 
-/** The blocks a word reaches from where a thing stands (2.4): next is the block after its last, if the course has one. */
+/** The blocks a word reaches from where a thing stands (2.4; work.ts `reach`): next is the block after its last, block 1 from beside the course, if the course has one. */
 function reached(where: "next" | "right", thing: Built, len: number): number {
-  if (thing.at < 0) return 0;
-  const after = Math.max(0, len - (thing.at + thing.width));
+  const after = Math.max(0, len - Math.max(0, thing.at + thing.width));
   return where === "next" ? Math.min(1, after) : after;
 }
 
@@ -307,7 +306,7 @@ function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
     case "guard":
       return Math.min(sizeAt(t, op.size, thing.tier), b.threat);
     case "tier":
-      return FOE_HP * op.n * b.step * reached(op.at, thing, c.len);
+      return FOE_HP * stepsAt(op.n, thing.tier) * b.step * reached(op.at, thing, c.len);
     case "twice":
       return FOE_HP * b.m * reached(op.at, thing, c.len);
     // Temper's worth is its term (below): what it lifts depends on the edges a Work lays, not on its number.
@@ -316,7 +315,7 @@ function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
     case "foldMend":
       return foldYields(r, thing) ? foldYield(r, thing, op) : 0;
     case "loose":
-      return op.n * b.ore;
+      return stepsAt(op.n, thing.tier) * b.ore;
     // Priced once for whatever lights, foe by foe (`lightWorth`).
     case "light":
     case "oreHits":
@@ -424,7 +423,7 @@ function packWorth(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   const run = runOre(es);
   const metal = t.seamMetal[placeIndex(c.place)]!;
   const forge = t.forgeOre[Math.max(0, t.seamMetal.findIndex((x) => x >= metal))] ?? t.forgeOre.at(-1)!;
-  return orePrice * (run.ore + run.free * forge);
+  return orePrice * (run.ore + (run.free + (c.freeRaise === true ? 1 : 0)) * forge);
 }
 
 /** The pool's terms (`LODE_TERM`'s note): read whether or not anything stands. `orePrice` is the leaf's price of an ore. */
@@ -600,7 +599,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   // reaches, at one Work. It reads no foe's health, so a hit never lowers it.
   let place = 0;
   for (const thing of c.built)
-    if (onCourse(thing)) for (const op of data(thing.card).ops) if (op.op === "tier") place += FOE_HP * op.n * b.step * reached(op.at, thing, c.len);
+    if (onCourse(thing)) for (const op of data(thing.card).ops) if (op.op === "tier") place += FOE_HP * stepsAt(op.n, thing.tier) * b.step * reached(op.at, thing, c.len);
 
   // The health the walls hold past what their own tier builds them with, outside the cap.
   const held = c.built.reduce((a, w) => {

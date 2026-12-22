@@ -18,5 +18,5 @@ export const STARTER_KINDS = {
   chisel: { name: "Chisel", width: 1, type: "attack", rarity: "starter", course: { kind: "edge", ops: [{ op: "hit", who: "farthest", size: s(1) }, { op: "tier", at: "next", n: 1 }] } },
   brace: { name: "Brace", width: 1, type: "skill", rarity: "starter", course: { kind: "move", ops: [{ op: "guard", size: s(1, 1) }] } },
   wall: { name: "Drystone Wall", width: 1, type: "skill", rarity: "starter", course: { kind: "stands", arch: "mason", feeds: "wall", ops: [], wall: { health: s(2), mend: s(1) } } },
-  lamp: { name: "Lampstone", width: 1, type: "skill", rarity: "starter", course: { kind: "stands", arch: "lamplight", beside: true, ops: [{ op: "light" }] } },
+  lamp: { name: "Lampstone", width: 1, type: "skill", rarity: "starter", course: { kind: "stands", arch: "lamplight", beside: true, ops: [{ op: "light" }], onBuild: [{ op: "status", who: "front", status: "blinded", stacks: [0, 0, 1, 2, 3] }] } },
 } as const satisfies Record<string, Kind>;
