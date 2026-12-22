@@ -136,7 +136,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   barsByPush: { makes: [T.bars], reads: [T.push] },
   drawByHeads: { reads: [T.guest] },
   barsByClasses: BARS,
-  drawByDrawn: NONE,
   // The thing runs in now, at its nerve: no panic.
   runNow: { makes: [T.fright, T.push] },
   shutNow: NONE,
@@ -211,13 +210,27 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   scareLooseByUsed: scare(T.used),
   giveAll: { makes: [T.used] },
   giveaway: { later: [T.fright], reads: [T.used] },
+  scareByTurns: SCARE,
+  scareFirst: SCARE,
+  scareByDrawn: SCARE,
+  barsNext: { later: [T.bars] },
+  barsAfter: { later: [T.bars] },
+  keepBlock: { reads: [T.block] },
+  blockByPlays: { makes: [T.block] },
+  barsByPlays: BARS,
+  trade: NONE,
+  drawTraded: NONE,
+  box: NONE,
+  hypeByLeft: { later: [T.hype] },
+  creepByQuiet: CREEP,
 };
 
 const cage = cageTuning(game);
 const dare = dareTuning(game);
 
-/** Core's ops that ask the player a choice before the card goes on: put a card back, use one up from the hand, look at the pile. */
-const CHOICES: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry"]);
+/** The words, core's and the cage's, that ask the player a choice before the card goes on: put a card back, use one up from the hand, look at the pile, discard some, put one in the box. */
+const CHOICES: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry", "trade", "box"]);
+const asksOf = (o: { readonly op: string; readonly ev?: string }): boolean => CHOICES.has(o.op === "mech" ? (o.ev ?? "") : o.op);
 
 /** When a card makes a term: in its play before any choice it asks, after that choice (the act's end, its own use-up), or later in the fight (a power). */
 type When = "play" | "after a choice" | "later";
@@ -228,7 +241,7 @@ function cardSays(def: CardDef, tier: number): { readonly made: ReadonlyMap<Term
   const reads: TermId[] = [];
   if (def.type === "junk") return { made, reads };
   const face = tier > 0 ? def.upgraded : def.base;
-  const asks = face.effect.some((o) => CHOICES.has((o as { readonly op: string }).op));
+  const asks = face.effect.some(asksOf);
   const end: When = asks ? "after a choice" : "play";
   const rank: Readonly<Record<When, number>> = { play: 0, "after a choice": 1, later: 2 };
   const make = (term: TermId, when: When) => {
@@ -239,7 +252,7 @@ function cardSays(def: CardDef, tier: number): { readonly made: ReadonlyMap<Term
   const cleared: TermId[] = [];
   for (const o of face.effect) {
     const op = o as { readonly op: string; readonly id?: string; readonly ev?: string; readonly n?: number };
-    if (CHOICES.has(op.op)) now = "after a choice";
+    if (asksOf(op)) now = "after a choice";
     if (op.op === "block") make(T.block, now);
     if (op.op === "exhaustFromHand") make(T.used, "after a choice");
     if (op.op !== "mech") continue;

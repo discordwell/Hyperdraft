@@ -24,8 +24,8 @@ import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 
 /** The parts of A3 r1's author round (results/A3/r1/p1/contract.md, "The split"), as a word's or a trophy's builder names them. */
-export type Part = "P-rules" | "P-marks" | "P-show" | "P-volume" | "P-dread" | "P-crowd" | "P-build" | "P-giveaway" | "P-dares" | "P-trophies";
-export const PARTS: readonly Part[] = ["P-rules", "P-marks", "P-show", "P-volume", "P-dread", "P-crowd", "P-build", "P-giveaway", "P-dares", "P-trophies"];
+export type Part = "P-rules" | "P-marks" | "P-show" | "P-volume" | "P-dread" | "P-crowd" | "P-build" | "P-giveaway" | "P-dares" | "P-trophies" | "P-turn";
+export const PARTS: readonly Part[] = ["P-rules", "P-marks", "P-show", "P-volume", "P-dread", "P-crowd", "P-build", "P-giveaway", "P-dares", "P-trophies", "P-turn"];
 
 /** Who builds each family of words. */
 export const FAMILY_PART: Readonly<Record<FamilyId, Part>> = {
@@ -36,6 +36,7 @@ export const FAMILY_PART: Readonly<Record<FamilyId, Part>> = {
   crowd: "P-crowd",
   build: "P-build",
   giveaway: "P-giveaway",
+  turn: "P-turn",
 };
 
 /** A family's id: a word family, or the trophies' (P-trophies) and the dares' cage side (P-dares), which build no word. */
@@ -105,6 +106,9 @@ export type WordAct = {
 /** A word's amount said with its noun ("6 bars"), as words.ts says the probe's. */
 export type Quantity = (noun: (n: number) => string) => string;
 
+/** The word before a word on its card, and the sentence the card says so far for it. */
+export type Joined = { readonly ev: string; readonly text: string };
+
 // ---- the points of the cage's rules ----------------------------------------------------------------------------------
 
 /** What every point is given: the state, a port (the card's where there is one), the rules' context and the kit. */
@@ -139,12 +143,12 @@ export type Points = {
   readonly hush?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number }) => number;
   /** A card's noise has landed (before the run-in): Whistle, Speaker Stack, Mic Drop's calm. `landed` is the Loud as it landed, `big` whether it is the big noise's size. */
   readonly afterNoise?: (p: PointCtx & { readonly card: CardInfo | null; readonly loud: number; readonly landed: number; readonly big: boolean }) => void;
-  /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). */
-  readonly played?: (p: PointCtx & { readonly card: CardInfo | null }) => void;
+  /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). `landed`: its Loud as it landed, 0 for a card that made no noise. */
+  readonly played?: (p: PointCtx & { readonly card: CardInfo | null; readonly landed: number }) => void;
   /** A card is aimed at a loose thing (after Megaphone's Fright): Jittery, The Seeker's Lamp, Prop Box. */
   readonly aim?: (p: PointCtx & { readonly th: ThingView }) => void;
-  /** Fright landed on a thing (its nerve and panic written): On Camera. `n` what landed. */
-  readonly frightened?: (p: PointCtx & { readonly th: ThingView; readonly n: number }) => void;
+  /** Fright landed on a thing (its nerve and panic written): On Camera. `n` what landed. `creeped`: Creeped Out landed it with his first card, which is no card's own Fright. */
+  readonly frightened?: (p: PointCtx & { readonly th: ThingView; readonly n: number; readonly creeped?: true }) => void;
   /**
    * Everybody Back In's echo of a thing that ran in has landed `n` on every loose thing (rules.ts `runIn`, after that
    * Fright, before the next pass): Name Tags (a thing that runs in on another's echo; P-crowd's report).
@@ -203,6 +207,8 @@ export type Family = {
   readonly apply: (ev: PoolCardEv, w: WordAct) => void;
   /** A word's clause on a card, lower case, as words.ts `clauseOf` says the probe's: an aimed word of `who`. */
   readonly text: (ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said) => string;
+  /** A word said in one sentence with the word before it on the card (words.ts `cageCardText`), or null where it is said alone. */
+  readonly joins?: (ev: PoolCardEv, k: number, q: Quantity, last: Joined, said: Said) => string | null;
   /** A word's worth in one play, in health, on the fight a card meets (value.ts `opWorth`, `CardFight`). */
   readonly worth: (ev: PoolCardEv, n: number, k: CardFight) => number;
   /** What each of its words that grows grows with (scales.ts). */

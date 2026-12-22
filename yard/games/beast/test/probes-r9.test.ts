@@ -138,10 +138,11 @@ describe("T5 r9: the defects this round's lookers found", () => {
   });
 
   // Looker-rules 7 (LN253, LN141): a quiet Block card costs only its place; in the bare starter Take Cover at 9 led Jump
-  // Scare by +8.5 points of runs won and Lean on It at 5 and 4 by +7.5. Priced at 8, and 4 and 4, each reads level.
+  // Scare by +8.5 points of runs won and Lean on It at 5 and 4 by +7.5. Priced at 8, and 4 and 4, each read level. The
+  // cards round (2026-12-22) gave both a job of their own: Block that stays, and a count of the turn's cards.
   it("R7: Take Cover and Lean on It are priced at what a plain scare's place buys", () => {
-    expect(words("take_cover")).toBe("Gain 8 Block. Quiet.");
-    expect(words("lean_on_it")).toBe("Gain 4 Block. Put up 4 bars. Quiet.");
+    expect(words("take_cover")).toBe("Gain 7 Block, and Block you have left stays for your next turn. Quiet.");
+    expect(words("lean_on_it")).toBe("Gain 1 Block and put up 1 bar for each card you have played this turn, this one too. Quiet.");
   });
 
   // Looker-screen S1: with a hold and a burst on the control, Incoming read the burst ("15, 10 after Block") and did not

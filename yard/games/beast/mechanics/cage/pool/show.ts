@@ -18,8 +18,8 @@ export const SHOW_KINDS = {
   // floor is the Hype it makes).
   turn_it_up: { name: "Turn It Up", group: "show", route: "show", role: "reader", aimed: false, rarity: "common", base: face(1, c("hype", 3), c("drawByHype", 4)), upgraded: face(1, c("hype", up(3)), c("drawByHype", 4)) },
   hype_man: { name: "Hype Man", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(3, c("hype", 5)), upgraded: face(3, c("hype", up(5))) },
-  // A3 r1 (synthesis 5.4, d1 117): Hype 3 and Block 5, quiet, so the maker that guards is worth its place.
-  wait_for_it: { name: "Wait For It", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(0, c("hype", 3), block(5)), upgraded: face(0, c("hype", 5), block(5)) },
+  // 2026-12-22 (the cards round, 2a): it pays him for the cards he did not play.
+  wait_for_it: { name: "Wait For It", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(0, c("hype", 2), c("hypeByLeft", 2)), upgraded: face(0, c("hype", 2), c("hypeByLeft", 3)) },
   // A3 r1 (synthesis 5.4, d1 118, d2 190): a maker that pays now, aimed.
   shout_out: { name: "Shout-Out", group: "show", route: "show", role: "maker", aimed: true, rarity: "common", base: face(1, c("scare", 5), c("hype", 2)), upgraded: face(1, c("scare", 8), c("hype", 2)) },
   // A3 r1 (synthesis 5.4, d1 119; the fixer's F1): On Camera's maker, aimed. Each copy adds one On Camera to its thing.

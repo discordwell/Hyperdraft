@@ -8,7 +8,7 @@
 // `behind`, `drawByBars`: "your bars". `scareByPush`, `barsByPush`: "the push in the cage". `drawByHeads`: "heads in
 // the cage" (A3 r1, synthesis 9.2: a Special Guest counts more than one). `barsByClasses`: "classes in the cage".
 // `hypeByPanic`, `barsByCalm`, `drawByCalm`: "panic in the cage" (a calm's pay is counted by the panic it takes off).
-// `scareByStatuses`: "statuses on it". `doubleFright`: "its Fright". `drawByDrawn`: "cards drawn this turn". Every other
+// `scareByStatuses`: "statuses on it". `doubleFright`: "its Fright". Every other
 // word: none.
 
 import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
@@ -41,7 +41,6 @@ export const GROWS_WITH: Readonly<Record<string, ScalesCount>> = {
   drawByCalm: "panic in the cage",
   scareByStatuses: "statuses on it",
   doubleFright: "its Fright",
-  drawByDrawn: "cards drawn this turn",
 };
 
 /** The counts a card grows with, each once, in `SCALES_COUNTS`'s order; none for a card that grows with nothing. */

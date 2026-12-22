@@ -261,8 +261,6 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return `draw ${draws} for each head in the cage`;
     case "barsByClasses":
       return `put up ${q(barsNoun)} for each different class in the cage`;
-    case "drawByDrawn":
-      return `draw ${draws}, and 1 more for each card a card has drawn you this turn`;
     case "runNow":
       return "of the loose things at half their nerve or more, the one with the most nerve runs into the cage now";
     case "shutNow":
@@ -415,6 +413,12 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
     if (more !== undefined && last !== undefined && last.ev === more.floor) {
       last.text = `${last.text}, and ${times === 1 ? q(() => "") : k * times} more ${more.each}`;
       last.ev = op.ev;
+      continue;
+    }
+    const joined = last === undefined ? null : (familyOf(op.ev)?.joins?.(op.ev as never, k, q, last, said) ?? null);
+    if (joined !== null) {
+      last!.text = joined;
+      last!.ev = op.ev;
       continue;
     }
     // A3 r2 (page.look-alike): Going Live's floor of Hype and the big noise as Hype, one clause, so a card that stays in
