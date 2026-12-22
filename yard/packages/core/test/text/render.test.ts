@@ -359,7 +359,7 @@ describe("a junk card that says what it is for", () => {
     const g = makeGame();
     const junk = Object.values(g.content.cards).find((c) => c.type === "junk");
     if (junk === undefined) throw new Error("the fixture has no junk card");
-    const said = (words: Words): string => cardText({ game: { ...g, words } as typeof g, combat: null }, { ...junk, id: "other" } as CardDef, false);
+    const said = (words: Partial<Words>): string => cardText({ game: { ...g, words } as typeof g, combat: null }, { ...junk, id: "other" } as CardDef, false);
     expect(said({ unplayed: "Can't be played." })).toBe(`Can't be played. ${said({})}`);
   });
 
