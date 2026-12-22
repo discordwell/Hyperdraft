@@ -241,7 +241,7 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
     diverged = await compare(page, client, s, 0, "the start");
     run: while (diverged === null && n < CAP) {
       for (const key of player.next(s)) {
-        if (!e.legal(e.observe(s)).some((l) => l.key === key)) throw new Error(`the player made ${key} at action ${n + 1}, which the engine does not offer there`);
+        if (!e.step(s, key).ok) throw new Error(`the player made ${key} at action ${n + 1}, which the engine does not take there`);
         const before = await revisionOf(page);
         try {
           const made = await perform(page, key);
