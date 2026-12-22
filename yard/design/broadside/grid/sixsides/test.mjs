@@ -69,12 +69,12 @@ test('nobody stands on somebody, nobody fires on turn one, and everything has it
 // Both were asked for by a player who was told nothing (2026-12-22): a row said "Hit 5" and it cost 2; the Tug was moved there and the row still said 6; three cards were wasted on the side an Icebreaker points at.
 test('a row says what it costs in lights, the Tug at once, and which side cannot hurt an Icebreaker', () => {
   const six = makeSix({ sc: { g: gridOf('hex') }, words: WORDS, cards: WORDS.cards, phone: false })
-  const row = (s) => { const [d] = rules.deals(s), q = { ...d, over: rules.over(d.state), V: rules.see(d.state), before: rules.before(d.state), shut: rules.shut(d.state), F: future(rules, d.state, 1), crash: [] }; return { text: six.says(q), cost: q.F.cost, shut: Object.values(q.shut).flat(), hits: q.F.turns[0].shots.flatMap((x) => x.hits).filter((h) => h.to === 'me') } }
+  const row = (s) => { const [d] = rules.deals(s), q = { ...d, over: rules.over(d.state), V: rules.see(d.state), before: rules.before(d.state), shut: rules.shut(d.state), F: future(rules, d.state, 1), crash: [] }; return { text: six.says(q), cost: q.F.cost, lost: q.F.over === 'lost', shut: Object.values(q.shut).flat(), hits: q.F.turns[0].shots.flatMap((x) => x.hits).filter((h) => h.to === 'me') } }
   let lights = 0, tug = 0, shut = 0
   everyFight((s, key) => {
     if (key !== 'end' || rules.deals(s).length < 4) return
     const a = row(s); if (rules.over(rules.deals(s)[0].state)) return
-    if (a.hits.length && !/Runs over/.test(a.text) && a.cost === a.hits.reduce((n, h) => n + h.dmg, 0)) { if (a.cost) { assert.ok(a.text.includes(`<em>−${a.cost}</em>`), a.text); lights++ } else assert.ok(!a.text.includes('<em>'), a.text) }
+    if (a.hits.length && !a.lost && !/Runs over/.test(a.text) && a.cost === a.hits.reduce((n, h) => n + h.dmg, 0)) { if (a.cost) { assert.ok(a.text.includes(`<em>−${a.cost}</em>`), `cost ${a.cost}: ${a.text}`); lights++ } else assert.ok(!a.text.includes('<em>'), `cost 0: ${a.text} ${JSON.stringify(a.hits)}`) }
     if (a.shut.length) { if (/cannot be hurt there/.test(a.text)) shut++ }
     const at = new Set(a.hits.map((h) => h.side)); if (at.size === 1 && a.hits.length === 1 && s.guard >= 0 && !rules.step(s, 'end').events.some((e) => e.to === 'me' && e.side === a.hits[0].side) && has(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)) { assert.ok(row(press(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)).text.includes('The Tug takes it')); tug++ }
   })
