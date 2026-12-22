@@ -72,7 +72,7 @@ function smokers(es: EncSim, s: FallState): readonly number[] {
   return out;
 }
 /** Food burned this fight: the practised Black Smoker's count. */
-const BURNED = "burned";
+export const BURNED = "burned";
 
 /** Burns up to `n` food; the hunter takes the tuning's `vent` for each. With no food it is no Vent. Returns the food burned. */
 export function vent(es: EncSim, s: FallState, n: number, cause: Cause): number {

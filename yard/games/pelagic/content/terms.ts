@@ -213,6 +213,7 @@ export function termsOf(g: Game): GameTerms {
     ], "sink spent"),
     row(TERM.leave, "Leaves", "term", ["leaves your floor", "leaves(?= and joins)", "go(?:es)? back to your hand", "back to your hand"], "It sinks, goes back to your hand, or is gone for a moment and joins again.", [
       "A follower that leaves your floor loses what it has grown, unless its card says it keeps it.",
+      "One that leaves and joins again as your turn ends still does what you told it to.",
     ], "leave grow"),
     // The hunt's words stand first, so that "Grows 1" and "Grown" with their capitals are the hunt's.
     row(TERM.grown, "Grown", "status", ["Grown"], MARK_SAID.grown, ["Grown on a kin is +1/+1 for each food it ate."], "hunt-eats grows"),

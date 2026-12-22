@@ -397,11 +397,11 @@ export const HEAT: Cards = {
     name: "Black Smoker", rarity: "rare", step: 5, builds: ["vent"],
     cost: cost(2, "heat"),
     plain: {
-      text: "For the rest of the fight, each food you Vent deals 1 more than the one before it this turn.",
+      text: "For the rest of the fight, each food you Vent deals 1 more for each food you Vented before it this turn.",
       rule: ["keep: smoker=1"],
     },
     practised: {
-      text: "For the rest of the fight, each food you Vent deals 1 more than the one before it this fight.",
+      text: "For the rest of the fight, each food you Vent deals 1 more for each food you Vented before it this fight.",
       rule: ["keep: smoker=2"],
     },
   }),

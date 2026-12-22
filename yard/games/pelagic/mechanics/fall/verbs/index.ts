@@ -24,7 +24,7 @@ import { fallTuning } from "../tuning.ts";
 import { costOf, dearest, draw, handOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
 import { drop, grow, gulp, vent } from "./food.ts";
 import { gain, lay, unlay } from "./ground.ts";
-import { SAVES, board, cheaper, comeBack, copy, fuse, join, lift, rejoin, sink, spit, swallow, turnKin } from "./join.ts";
+import { SAVES, SUNK, board, cheaper, comeBack, copy, fuse, join, lift, rejoin, sink, spit, swallow, turnKin } from "./join.ts";
 import { cash, dazzle, doubleSting, numb, sting } from "./mark.ts";
 import type { Hit } from "./strike.ts";
 import { double, hit, hurt, pump, strikeNow } from "./strike.ts";
@@ -231,7 +231,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (uid !== null) raise(c, uid, quick);
   }),
   raise_sunk: v("quick", 0, (c, quick) => {
-    raiseEach(c, sunkCards(c).filter((uid) => (c.s.ledger.timesjoined[String(uid)] ?? 0) > 0), quick);
+    raiseEach(c, sunkCards(c).filter((uid) => c.s.flags[`${SUNK}${uid}`] === 1), quick);
   }),
   raise_small: v("most quick", 1, (c, most, quick) => {
     raiseEach(c, sunkCards(c).filter((uid) => costOf(c.es, uid) <= Number(most)), quick, (f) => (c.s.flags[`${RAISED}${f.id}`] = 1));
