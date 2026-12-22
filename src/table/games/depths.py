@@ -166,7 +166,7 @@ def tell(board: dict[str, Any]) -> str:
         orders = ", ".join(value(cards.get(i, {}).get("name", "?")) for i in side["standing"] if isinstance(i, str)) if isinstance(side.get("standing"), list) else ""
         return (f"{who}: Flagship {value(side['hull'])}/{value(side['hull_max'])}, {_count(side['torpedoes'], 'Torpedo')} "
                 f"(+{value(side['torpedoes_a_turn'])} a turn), {value(side['sonar'])} Sonar (+{value(side['sonar_a_turn'])}), "
-                f"{value(side['hand_size'])} cards in hand, {value(side['library'])} to draw"
+                f"{value(side['hand_size'])} card{'' if side['hand_size'] == 1 else 's'} in hand, {value(side['library'])} to draw"
                 + (f"; standing orders: {orders}" if orders else ""))
 
     def there(side: dict[str, Any], depth: Any, mine: bool) -> list[str]:
