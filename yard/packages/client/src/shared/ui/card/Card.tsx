@@ -486,7 +486,7 @@ export function Card(props: CardProps) {
       {!junk &&
         (props.onSpend === undefined ? (
           <div className="enc-band" style={{ height: band }}>
-            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} size={narrow ? 18 : 20} />}
+            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} struck={f.struck} size={narrow ? 18 : 20} />}
           </div>
         ) : (
           <button
@@ -500,7 +500,7 @@ export function Card(props: CardProps) {
             }}
             style={{ height: band }}
           >
-            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} size={narrow ? 18 : 20} />}
+            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} struck={f.struck} size={narrow ? 18 : 20} />}
             <span className="enc-band-say" aria-hidden="true" style={{ display: "inline-flex", ...({ "--cut": "var(--band)" } as object) }}>
               <Sym name="spend" size={narrow ? 15 : 17} />
             </span>

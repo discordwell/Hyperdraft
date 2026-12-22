@@ -31,6 +31,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     es.log.open("caseStep", o.def.name);
     es.log.emit({ e: "stepFilled", step: key, optional: true });
     resolveAtOnce(es, o.def.reward, { src: "optional", step: key });
+    if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, mechState(es, caseModule), key));
     fireAtOnce(es, { on: "playerStepFilled", optional: true });
     // Rule 139 at once, as for a step: an optional's reward may swap an action (Act 3's Talk Dot down, Harrow Endures).
     if (es.enc.outcome === null) refreshSwappedIntents(es);

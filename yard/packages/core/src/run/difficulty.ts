@@ -17,10 +17,13 @@ export function symbolsWay(goals: StepGoals): SymbolsGoal | null {
   return null;
 }
 
-/** The index of the step whose symbol way asks for the most symbols, the earliest on a tie (caseSteps' order); -1 if none. */
+/**
+ * The index of the step whose symbol way asks for the most symbols, the earliest on a tie (caseSteps' order); -1 if none.
+ * One that asks for a single symbol is a single thing (a knock on a door), and is never the one that asks more.
+ */
 export function largestSymbolStep(steps: readonly CaseStepDef[]): number {
   let best = -1;
-  let bestCount = 0;
+  let bestCount = 1;
   steps.forEach((step, i) => {
     const way = symbolsWay(step.goals);
     if (way !== null && way.count > bestCount) {
