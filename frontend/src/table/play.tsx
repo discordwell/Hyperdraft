@@ -10,6 +10,7 @@
  * One move at a time: what is clicked while the last one is on its way has its turn after it.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Here, NOT_YET, POINTER, type Grip, type Look, type Note, type Play, type Preview } from './here';
 import type { GameModule } from './module';
 import { PRESS_MS, dataset, useReading } from './reading';
@@ -21,6 +22,7 @@ import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnl
 /** px a thing let go beside what it can be aimed at still finds it: a fingertip, or the gap between two units. */
 const NEAR = { finger: 34, mouse: 14 };
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
+const STILL = 22; // px apart two touches still are one place
 const SLACK = 7; // px a finger or mouse may wander in a tap
 /** px a thing must have come from where it was taken up before letting go of it means anything. */
 const AWAY = { hand: 40, table: 20 };
@@ -81,6 +83,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [inHand, setInHand] = useState(true); // what is held comes from the hand
   const [gathered, setGathered] = useState<ReadonlySet<string>>(NONE); // the cards marked for `game.gathers`
   const markedAt = useRef(0); // when it was, or what is held was taken up
+  const shownAt = useRef<{ spot: Spot; x: number; y: number } | null>(null); // where a finger last aimed what is held
   const askedAt = useRef(0); // when the board that asks this came up
   const refused = useRef<Spot | null>(null); // the thing or place under the pointer that what is held cannot go to
   const taken = useRef<{ x: number; y: number } | null>(null); // where it was taken up, until it has been put somewhere
@@ -478,7 +481,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
       note(no, thing(id!));
       return;
     }
-    const spot = !kept ? spotAt(x, y, touch) : s.asked.spots.has(thing(id!)) ? thing(id!) : null;
+    // What it shows may push the row along: a second touch where the first was means what that one aimed at, not what has slid there.
+    const was = touch && s.hold && shownAt.current?.spot === s.aim ? shownAt.current : null;
+    const again = was && s.asked.spots.has(was.spot) && Math.hypot(x - was.x, y - was.y) < STILL ? was.spot : null;
+    const spot = again ?? (!kept ? spotAt(x, y, touch) : s.asked.spots.has(thing(id!)) ? thing(id!) : null);
     if (spot !== null) {
       // What is held is given to what is touched (a finger is shown first). Where nothing is held, the first only points it out.
       const shown = s.hold ? s.aim : s.mark, same = (one: Move[] = [], other: Move[] = []) => one.length === 1 && other.length === 1 && one[0] === other[0];
@@ -488,6 +494,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (marks || asks || (second && (s.hold || at - markedAt.current > TWICE_MS))) give(spot);
       else if (s.hold || at > askedAt.current) { // one on its way before the question was seen is no answer to it
         setAim(spot);
+        shownAt.current = { spot, x, y };
         if (s.hold) return;
         setMark(spot);
         markedAt.current = at;
@@ -534,6 +541,23 @@ export function PlayProvider({ game, table, children, strip, over }: {
   useEffect(() => {
     if (!mount) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    /** The long press that opened a card's sheet, and what it put down for that. */
+    let opened: { press: Press; before: typeof live.current } | null = null;
+    /** On a slow page a finger that was up or away in time is heard of only after the sheet has opened: then it was no long press. */
+    const belated = (e: PointerEvent) => {
+      if (!opened || e.timeStamp - opened.press.at >= PRESS_MS) return;
+      const { press, before } = opened;
+      opened = null;
+      pressed.current = press;
+      flushSync(() => {
+        setLooking(null);
+        if (before.board !== live.current.board) return;
+        setHold(before.hold);
+        setBy(before.by);
+        setAim(before.aim);
+        setMark(before.mark);
+      });
+    };
     const usable = (id: string | null) =>
       id !== null && live.current.table.yours && !live.current.sent
       && live.current.moves.some((m) => m.source === id && m.why_not === null);
@@ -556,6 +580,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       setLooking(null);
       if (target.closest('button, a, input, select, [data-own-touch]')) return;
       acting.current = e.pointerId;
+      opened = null;
       const id = dataset(target, 'thing');
       const press: Press = pressed.current = { id, target, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(target, 'hand') !== null, at: e.timeStamp, way: { from: id, points: [{ x: e.clientX, y: e.clientY }] } };
       // A touch keeps its element until it ends; the element under it is asked for by point instead.
@@ -567,6 +592,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         timer = setTimeout(() => requestAnimationFrame(() => {
           if (id === null || pressed.current !== press || press.pulled) return;
           pressed.current = null;
+          opened = { press, before: live.current };
           drop();
           look(id, true);
         }), PRESS_MS);
@@ -619,6 +645,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (another(e)) return;
       const touch = e.pointerType !== 'mouse';
       pointer.current = { x: e.clientX, y: e.clientY, touch };
+      if (opened && Math.hypot(e.clientX - opened.press.x, e.clientY - opened.press.y) > SLACK) belated(e);
       const s = live.current;
       pull(e.clientX, e.clientY);
       if (live.current.by !== null && !s.ways && !s.sent && (live.current.by === 'drag' || !touch)) {
@@ -637,6 +664,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const up = (e: PointerEvent) => {
       if (another(e)) return;
       clearTimeout(timer);
+      belated(e);
       const was = pressed.current;
       pressed.current = null;
       acting.current = null;
