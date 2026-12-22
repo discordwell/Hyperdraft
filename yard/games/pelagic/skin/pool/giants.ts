@@ -2,26 +2,53 @@
 import * as T from 'three'
 import { p } from '../palette.ts'
 import type { Rig } from '../poses.ts'
-import { eye, type Joint, type Knot, type XY } from '../sculpt.ts'
+import { eye, type Joint, type Knot, type V, type XY } from '../sculpt.ts'
 import type { Made } from './make.ts'
 
 const { sin, cos, PI, max, min, sqrt } = Math
-const ease = T.MathUtils.smoothstep
+const { lerp, smoothstep: ease } = T.MathUtils
 /** A shade between two of the palette's colours. */
 const blend = (a: string, b: string, t: number) => '#' + new T.Color(a).lerp(new T.Color(b), t).getHexString()
 /** A fin's outline drawn as one soft curve through its points. */
 const soft = (points: XY[]) => new T.CatmullRomCurve3(points.map(([x, y]) => new T.Vector3(x, y, 0)), true)
   .getPoints(points.length * 2).slice(0, -1).map((v): XY => [v.x, v.y])
 
-/** Lay a chain of lengths end to end from a point, each at its own turn: the first is at the head. */
-function lay(chain: readonly Joint[], step: number, x: number, y: number, turn: (u: number, i: number) => number) {
-  chain.forEach((part, i) => {
-    const a = turn(i / (chain.length - 1), i)
-    part.position.set(x, y, -i * .15)
-    part.rotation.z = a
-    x -= step * cos(a)
-    y -= step * sin(a)
-  })
+/** A part in one skin, laid anew in each frame: `to` says where a point goes from its place in the drawing. */
+function supple(j: Joint) {
+  let drawn: ArrayLike<number> = [], laid = false
+  return (to: (x: number, y: number, z: number) => V) => {
+    const mesh = j.children.find(child => child instanceof T.Mesh)
+    if (!mesh) {
+      // The flat drawing has no mesh. It is laid once, at rest.
+      if (!laid) j.deform(to)
+      laid = true
+      return
+    }
+    const place = mesh.geometry.getAttribute('position')
+    if (!drawn.length) {
+      drawn = place.array.slice()
+      mesh.traverse(it => { it.frustumCulled = false })
+    }
+    for (let i = 0; i < place.count; i++) place.setXYZ(i, ...to(drawn[3 * i]!, drawn[3 * i + 1]!, drawn[3 * i + 2]!))
+    place.needsUpdate = true
+    mesh.geometry.computeVertexNormals()
+  }
+}
+
+/** The line a long body lies on: from (x, y) back, `long` in all, turned at each `u` of the way as `turn` says. The body is drawn straight, from 0 to -long. */
+function line(long: number, taut: number, x: number, y: number, turn: (u: number) => number) {
+  const n = 60, step = long / n, at = [{ x, y, a: turn(0) }]
+  for (let i = 1; i <= n; i++) {
+    const a = turn((i - .5) / n)
+    x -= step * taut * cos(a)
+    y -= step * taut * sin(a)
+    at.push({ x, y, a: turn(i / n) })
+  }
+  return (px: number, py: number, pz: number): V => {
+    const s = min(n, max(0, -px / step)), i = min(n - 1, Math.floor(s)), k = s - i, from = at[i]!, to = at[i + 1]!
+    const a = lerp(from.a, to.a, k), over = (px + s * step) * taut
+    return [lerp(from.x, to.x, k) + over * cos(a) - py * sin(a), lerp(from.y, to.y, k) + over * sin(a) + py * cos(a), pz]
+  }
 }
 
 // A thin fish over the meal it has just had. The stomach is glass: the meal is curled up in it, and still turns over.
@@ -96,12 +123,12 @@ function oceanSunfish({ body, moves }: Rig) {
   const moon = p.belly, shade = p.lilac, web = p.dusk
   const rudder = body.joint(-33)
   // Seven round scallops, one after another down the hem.
-  const hem: XY[] = [[7, 33]]
+  const hem: XY[] = [[1, 27]]
   for (let i = 0; i <= 28; i++) {
     const a = 1.12 - i * .08, r = 1.5 + 4.6 * Math.abs(sin(i * PI / 4))
     hem.push([2 - (11 + r) * cos(a), (31 + r * .8) * sin(a)])
   }
-  rudder.fin(web, [...hem, [7, -33]], 0, 3)
+  rudder.fin(web, [...hem, [1, -27]], 0, 3)
   for (let i = -3; i <= 3; i++) rudder.tube(shade, [[0, i * 7.4, 2, 1.6], [-14.6 + i * i * .7, i * 9.2, 2, .4]], 0, undefined, 1)
   const [high, low] = [1, -1].map(s => {
     const fin = body.joint(-20, 30 * s)
@@ -143,16 +170,22 @@ function oceanSunfish({ body, moves }: Rig) {
 
 // A ribbon of silver that hangs in the water with its head at the top.
 function giantOarfish({ body, moves }: Rig) {
-  const coat = '#becad5', under = p.opal, count = 20, step = 9.6
-  const ribbon = Array.from({ length: count }, (_, i) => {
-    const part = body.joint(), u = i / (count - 1), h = 8.6 + 1.6 * sin(PI * min(1, u * 2)) - 5.4 * u ** 1.8, back = step + 1.4
-    part.fin(p.red, [[2, h * .5], [4, h + 5.4 - 2 * u], [-step * .5, h + 6.6 - 2.4 * u], [-back - 3.4, h + 5.2 - 2 * u], [-back, h * .5]], -1, 1)
-    // Its rounded front end closes the wedge that opens on the outside of a bend.
-    part.tube(coat, [[5, 0, 0, h * .74, h * .3], [0, 0, 0, h, h * .42], [-back, 0, 0, h * .97, h * .4]], 0, under, 2)
-    part.oval(p.dusk, -step * .5, h * (i % 2 ? .34 : -.2), h * .38, 1.5, 3 - 1.6 * u, 1, i % 2 ? .5 : -.5)
-    if (i === count - 1) part.oval(p.rose, -back, 0, 0, 1.6, h, h * .4)
-    return part
-  })
+  const coat = '#becad5', under = blend(coat, p.opal, .5), long = 206, cut = .8
+  const high = (u: number) => (8.8 + 1.6 * sin(PI * min(1, u * 2))) * (1 - u ** 2.6) ** .8
+  // One smooth skin to the cut, and the end of the tail beyond it, that it can drop.
+  const [ribbon, end] = [[0, cut], [cut, 1]].map(([from, to]) => {
+    const part = body.joint(), n = Math.round((to! - from!) * 44)
+    const us = Array.from({ length: n + 1 }, (_, i) => lerp(from!, to!, i / n))
+    const fin = us.map((u): Knot => { const h = high(u), up = 4 * (1 - u ** 4); return [-u * long, h + up * .55, -.6, max(.1, up), .9] })
+    part.tube(p.red, [[-from! * long + 2, high(from!), -.6, 2, .9], ...fin], 1, undefined, 2)
+    part.tube(coat, [[-from! * long + (from ? 1 : 5), 0, 0, high(from!) * .8, high(from!) * .3], ...us.map((u): Knot => [-u * long, 0, 0, max(.1, high(u)), max(.1, high(u) * .42)])], 0, under, 2)
+    part.oval(p.rose, -cut * long + (from ? .6 : -.6), 0, -.6, 1.2, high(cut) * .92, high(cut) * .32)
+    for (let u = from! + .03, i = 0; u < min(to!, .95); u += .05, i++) {
+      const h = high(u)
+      part.oval(p.dusk, -u * long, h * (i % 2 ? .34 : -.2), h * .38, 1.5, 3 - 1.8 * u, 1, i % 2 ? .5 : -.5)
+    }
+    return supple(part)
+  }) as [ReturnType<typeof supple>, ReturnType<typeof supple>]
   const head = body.joint()
   head.tube(coat, [[-6, 0, 0, 8.8, 4.4], [2, .4, 0, 10.4, 6], [10, .4, 0, 9.6, 6], [17, -1, 0, 6.6, 5], [21, -2, 0, 3.8, 3.4], [22, -2, 0, .1]], 0, under, 5)
   eye(head, 9, 2.4, 5, 5.4, p.iris)
@@ -182,19 +215,14 @@ function giantOarfish({ body, moves }: Rig) {
     // It rears, then throws itself out like a lance, the crest standing straight up and both oars flung ahead.
     const x = 20 + 30 * strike - 12 * coil - 6 * recoil, y = 44 - 22 * strike + 8 * coil
     const lie = (u: number) => (2.8 * ease(u, -.05, .32) - 2.9 * ease(u, .42, .82)) * (1 - .72 * strike) + .5 * coil * (1 - u)
+      - (.3 + .3 * coil - .12 * strike) * (1 - ease(u, 0, .12))
       + .16 * sin(u * 8 - t * 1.7 * live) * (.4 + u) + recoil * .7 * sin(u * 9) - 1.2 * sink * ease(u, 0, .4)
-    const taut = 1 - .25 * strike
-    lay(ribbon, step * taut, x, y, lie)
-    for (const part of ribbon) part.scale.x = taut
+    const at = line(long, 1 - .25 * strike, x, y, lie)
+    ribbon(at)
     // Struck, it drops the end of its tail, and lives.
-    ribbon.forEach((part, i) => {
-      const gone = i - (count - 4)
-      if (gone < 0) return
-      part.position.x -= 15 * recoil
-      part.position.y -= (13 + gone * 1.5) * recoil
-    })
+    end((px, py, pz) => { const [ex, ey] = at(px, py, pz); return [ex - 15 * recoil, ey - 14 * recoil, pz] })
     head.position.set(x, y, .4)
-    head.rotation.z = lie(0) - .3 - .3 * coil + .12 * strike
+    head.rotation.z = lie(0)
     mouth.position.x = 17 + 6 * strike
     crest.forEach((ray, i) => {
       ray.rotation.z = .06 * sin(t * 1.7 - i * .9) * live + (i - 1) * .18 * strike + .35 * coil + (1.1 - .15 * i) * recoil + .4 * sink
@@ -223,11 +251,12 @@ function greenlandShark({ body, moves }: Rig) {
   paddle.fin(web, soft([[7, 2], [-5, 1], [-15, -6], [-18, -14], [-11, -16], [-1, -11], [7, -4]]), 0, 2.4)
   for (let i = 0; i < 5; i++) body.tube(p.scale, [[17 - i * 3.4, 6, 20.6, .1], [15.4 - i * 3.4, -1, 22, 1.4], [17 - i * 3.4, -9, 20.8, .1]], 0, undefined, 2)
   const skull = body.joint(28, 0), jaw = body.joint(19, -11)
-  skull.oval(p.wine, 2, -5, 0, 17, 9, 11)
-  jaw.oval(p.wine, 6, .4, 0, 15, 4, 12, 0, 0, p.rose)
+  skull.tube(p.wine, [[-10, -8, 0, 5, 13], [6, -8, 0, 5.4, 14], [18, -6.4, 0, 4.4, 11.6], [27, -4, 0, 3, 8], [31, -2, 0, .1]], 0, p.rose)
+  jaw.tube(p.wine, [[-12, -1, 0, 5, 12], [8, -1, 0, 4.8, 13], [19, -1, 0, 3.7, 9.4], [26, 0, 0, .1]], 0, p.rose)
   skull.tube(coat, [[-14, 2, 0, 20, 19], [-6, 4, 0, 19.4, 21], [6, 5.4, 0, 18, 20.4], [17, 5.4, 0, 15.6, 18.4], [26, 4.6, 0, 12, 14.6], [32, 3.6, 0, 7.6, 9.6], [35, 3, 0, 3.6, 5], [36, 2.8, 0, .1]], 4, coat, 6)
   jaw.tube(coat, [[-14, -2, 0, 9, 16], [-3, -4, 0, 9.4, 18], [10, -4.4, 0, 7.4, 16], [20, -3, 0, 5, 11.4], [27, -.8, 0, 2.6, 6], [29, 0, 0, .1]], 4, pale, 5)
   for (let i = 0; i < 6; i++) jaw.fin(p.foam, [[i * 3.4 + 5, 1], [i * 3.4 + 6.2, 7], [i * 3.4 + 8.2, .6]], 9 - i * .7, .8)
+  for (let i = 0; i < 6; i++) skull.fin(p.foam, [[i * 3.4 + 9, i * .7 - 8], [i * 3.4 + 9.8, i * .7 - 12.6], [i * 3.4 + 11.6, i * .7 - 8]], 12.4 - i * .8, .8)
   eye(skull, 15, 7, 17, 5, p.cream)
   // The guest that hangs from the eye of nearly every one of them.
   const guest = skull.joint(12, 5, 20.2)
@@ -270,21 +299,25 @@ function megamouth({ body, moves }: Rig) {
   const gills = body.joint()
   for (let i = 0; i < 5; i++) gills.tube(p.plum, [[4 - i * 3.4, 8, 20 - i * 1, .1], [2 - i * 3.4, 0, 22.6 - i * 1.1, 1.2], [4 - i * 3.4, -8, 20.4 - i * 1, .1]], 0, undefined, 2)
   eye(body, 0, 11, 21.4, 6, p.iris)
-  // The mouth is one round thing that opens, purses and is thrown forward. Its own face looks past us, to the right.
-  const mouth = body.joint(33, -1, 13)
+  // The mouth lies in the blunt front of the head, and that face looks past us, to the right.
+  const mouth = body.joint(33, -1, 13), hole = mouth.joint(0, 0, 5.4), lips = mouth.joint()
   mouth.rotation.y = 1.02
-  const ring = (rx: number, ry: number, r: number, from: number, to: number, z = 0, end = .72): Knot[] => Array.from({ length: 9 }, (_, i) => {
-    const a = from + (to - from) * i / 8
-    return [rx * cos(a), ry * sin(a), z, r * (end + (1 - end) * sin(PI * i / 8))]
-  })
-  mouth.tube(coat, [[-3, 0, -26, 20], [-1, 0, -12, 24], [0, 0, 0, 25]], 0, p.pearl, 3)
-  mouth.oval(p.wine, 0, 0, 0, 23, 23, 3)
-  mouth.oval(p.plum, 0, 2, 2, 16, 16, 2.4)
-  mouth.oval(p.pupil, 0, 4, 3.4, 10, 10, 1.6, 0, 1)
-  mouth.oval(p.rose, 0, -13, 3, 12, 6.4, 3.4, 0, 0, p.pink)
-  mouth.tube(coat, ring(24, 25, 7, -.6, PI + .6, -1, .2), 0, coat, 2)
-    mouth.tube(p.pearl, ring(23, 23.4, 6.4, PI - .5, 2 * PI + .5, 0, .2), 0, p.lilac, 2)
-  mouth.tube(lip, ring(21.4, 21, 5, -.7, PI + .7, 3.4, .1), 1, undefined, 2)
+  mouth.tube(coat, [[-3, 0, -26, 20], [-1, 0, -12, 24], [0, 0, -3, 25]], 0, p.pearl, 3)
+  mouth.oval(coat, 0, 0, -4, 25, 25, 9, 0, 0, p.pearl)
+  hole.oval(p.wine, 0, 0, 0, 22, 22, 1.4)
+  hole.oval(p.plum, 0, 2, 1, 16, 16, 1)
+  hole.oval(p.pupil, 0, 3.4, 2.2, 11, 11, .8, 0, 1)
+  hole.oval(p.rose, 0, -13, 2, 12, 6.4, 2, 0, 0, p.pink)
+  // Two lips and the lit band inside the upper one, drawn wide open. They close to a line, as thick as before.
+  const lipped = (color: string, w: number, r: number, from: number, to: number, z: number, thin: number, finish = 0, belly?: string) =>
+    lips.tube(color, Array.from({ length: 13 }, (_, i): Knot => {
+      const a = lerp(from, to, i / 12)
+      return [w * cos(a), w * sin(a), z, r * lerp(thin, 1, sin(PI * i / 12))]
+    }), finish, belly, 2)
+  lipped(coat, 24.4, 7, -.3, PI + .3, 3, .3)
+  lipped(p.pearl, 23.4, 6.4, PI - .3, 2 * PI + .3, 3.4, .3, 0, p.lilac)
+  lipped(lip, 21.4, 4.8, -.3, PI + .3, 6, .2, 1)
+  const purse = supple(lips)
   // What it draws in: a few lit motes, gone at rest.
   const motes = Array.from({ length: 6 }, (_, i) => {
     const mote = mouth.joint()
@@ -293,9 +326,13 @@ function megamouth({ body, moves }: Rig) {
   })
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
     const live = 1 - sink
-    const wide = max(.16, .8 + .07 * breath + .42 * strike - .66 * coil - .46 * recoil - .3 * sink)
-    mouth.scale.set(1 + .16 * strike - .1 * coil + .06 * recoil, wide, 1)
-    mouth.position.set(33 + 11 * strike - 3 * coil - 4 * recoil, -1 - 5 * strike + 1.5 * sin(t * 1.1) * live, 13 + 5 * strike)
+    // At rest it is all but shut. To feed it throws the whole ring open and forward.
+    const open = max(.06, .19 + .05 * breath + .87 * strike - .12 * coil - .13 * recoil - .1 * sink)
+    purse((x, y, z) => [x, y - 20.4 * (1 - open) * y / Math.hypot(x, y), z])
+    hole.scale.set(1 - .1 * (1 - open), open, 1)
+    mouth.scale.setScalar(1 + .24 * strike - .06 * recoil)
+    mouth.rotation.y = 1.02 - .3 * strike
+    mouth.position.set(33 + 8 * strike - 3 * coil - 4 * recoil, -1 - 3 * strike + 1.5 * sin(t * 1.1) * live, 13 + 5 * strike)
     for (const { mote, a, far } of motes) {
       const on = ease(strike, .1, .4), d = far * (1 - .6 * strike)
       mote.position.set(cos(a) * d * .6, sin(a) * d * .6, 6 + d * on)
@@ -356,7 +393,7 @@ function sixgill({ body, moves }: Rig) {
     skull.rotation.z = -.05 + .5 * strike - .05 * coil
     jaw.rotation.z = -.05 - .03 * breath - .6 * strike - .2 * sink
     paddle.rotation.z = .08 * sway(0) - .5 * strike + .4 * coil + .5 * recoil
-    gills.forEach((gill, i) => { gill.scale.x = 1 + .5 * sin(t * 1.7 - i * .5) * live + strike })
+    gills.forEach((gill, i) => { gill.scale.x = 1 + .4 * sin(t * 1.7 - i * .5) * live * (1 - strike); gill.position.x = 29 - i * 4.4 - 4 * strike })
     body.rotation.x += 2.3 * sink
     body.rotation.y += .16
     body.rotation.z += -.05 - .3 * coil + .52 * strike - .2 * recoil
@@ -367,27 +404,25 @@ function sixgill({ body, moves }: Rig) {
 
 // It fishes with its own tail: the light at the tip hangs before the jaws, over its back.
 function whiptailGulper({ body, moves }: Rig) {
-  const coat = p.cloak, dark = p.wine, count = 22, step = 10.2
-  const whip = Array.from({ length: count }, (_, i) => {
-    const part = body.joint(), u = i / (count - 1), r = 1.3 + 5.2 * (1 - u) ** 1.5
-    part.tube(coat, [[1.4, 0, 0, max(2, r), r * .84], [-step - 1.4, 0, 0, r * .92, r * .78]], 0, p.rose, 2)
-    if (i % 2) part.oval(p.foam, -step * .5, 0, r * .82, 1.5, 1, .8, 0, 1)
-    return part
-  })
+  const coat = p.cloak, dark = p.wine, long = 224
+  const tail = body.joint(), thick = (u: number) => 1.3 + 5.4 * (1 - u) ** 1.5
+  tail.tube(coat, Array.from({ length: 49 }, (_, i): Knot => { const u = i / 48, r = thick(u); return [-u * long, 0, 0, r, r * .86] }), 0, p.rose, 2)
+  for (let u = .07; u < .95; u += .09) tail.oval(p.foam, -u * long, 0, thick(u) * .82, 1.6, 1.1, .8, 0, 1)
+  const whip = supple(tail)
   const lamp = body.joint()
   lamp.oval(p.lure, 0, 0, 0, 7, 8.4, 6, 0, 1)
   lamp.oval('#ffe5f4', .6, .8, 5, 3.6, 4.4, 1.8, 0, 1)
   for (let i = 0; i < 3; i++) lamp.tube(p.lure, [[0, -4, 0, 1.6], [(i - 1) * 3.4, -9, 0, 1.2], [(i - 1) * 5, -14 + Math.abs(i - 1) * 2, 0, .1]], 1, undefined, 2)
   // The stomach, full of the last one.
-  body.tube(coat, [[-34, 4, 0, 6, 5], [-24, 3, 0, 9, 8], [-10, 1, 0, 11, 10], [4, 1, 0, 11, 10], [12, 1, 0, 10, 9]], 0, p.rose, 5)
+  body.tube(coat, [[-34, 4, 0, 6, 5], [-24, 3, 0, 9, 8], [-10, 1, 0, 11, 10], [4, 1, 0, 11, 10], [11, .4, 0, 9.4, 9], [17, 0, 0, 6.4, 7], [20, 0, 0, .1]], 0, p.rose, 5)
   const sac = body.joint(-10, 0)
   sac.oval(blend(coat, p.rose, .6), -1, -9, 0, 27, 16, 15, -.06, 0, p.pink)
   for (let i = -1; i <= 1; i++) sac.tube(p.pink, [[i * 11 - 1, 0, 12, .2], [i * 13, -9, 15 - i * i * 1.6, 1.1], [i * 11, -19, 11, .2]], 0, undefined, 3)
   const upper = body.joint(6, 4), lower = body.joint(6, -2)
   upper.fin('#36253e', [[-6, -3], [0, 4], [48, 7], [30, -5], [8, -10]], 0, 3)
   lower.fin('#36253e', [[-6, 3], [44, 0], [24, 8], [6, 12]], 0, 3)
-  upper.tube(coat, [[-10, 0, 0, 8, 8], [0, 2, 0, 9, 8.6], [16, 6, 0, 7.4, 7.4], [34, 8, 0, 5, 6], [47, 6, 0, 3, 4], [52, 3, 0, .2]], 0, dark, 5)
-  lower.tube(coat, [[-10, 0, 0, 8, 8], [2, -3, 0, 7, 8], [20, -6, 0, 5, 7], [38, -3, 0, 3.6, 5], [50, 4, 0, .2]], 0, p.rose, 5)
+  upper.tube(coat, [[-17, -2, 0, 2, 2], [-10, -1, 0, 7, 7], [0, 2, 0, 9, 8.6], [16, 6, 0, 7.4, 7.4], [34, 8, 0, 5, 6], [47, 6, 0, 3, 4], [52, 3, 0, .2]], 0, dark, 5)
+  lower.tube(coat, [[-15, 1, 0, 2, 2], [-9, 0, 0, 7, 7], [2, -3, 0, 7, 8], [20, -6, 0, 5, 7], [38, -3, 0, 3.6, 5], [50, 4, 0, .2]], 0, p.rose, 5)
   eye(upper, 34, 11, 4.6, 4.4, p.iris)
   for (let i = 0; i < 5; i++) {
     const x = 14 + i * 7.4, h = [7, 9, 10, 9, 11][i]!
@@ -396,21 +431,20 @@ function whiptailGulper({ body, moves }: Rig) {
   }
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
     const live = 1 - sink
-    const round = (5.4 + .08 * breath + .35 * coil + .7 * recoil) * (1 - .8 * strike)
-    const lie = (u: number) => .5 - round * (.4 * ease(u, -.1, .24) + .26 * ease(u, .16, .55) + .34 * ease(u, .74, 1.05)) + .1 * sin(u * 7 - t * 1.9 * live) * (1 + 2 * strike) - .5 * recoil * u
-    // Drawn tight as it cracks.
-    const taut = 1 - .4 * strike, tip = whip[count - 1]!
-    lay(whip, step * taut, -32, 4, lie)
-    for (const part of whip) part.scale.x = taut
-    const a = tip.rotation.z
-    lamp.position.set(tip.position.x - (step * taut + 3) * cos(a), tip.position.y - (step * taut + 3) * sin(a), 3)
-    lamp.rotation.z = a + PI / 2
+    const round = 5.4 + .08 * breath + .35 * coil + .7 * recoil
+    const lie = (u: number) => .5 - round * (.4 * ease(u, -.1, .24) + .26 * ease(u, .16, .55) + .34 * ease(u, .74, 1.05)) * (1 - strike)
+      - strike * (.6 + 2 * ease(u, 0, .4) + 4.9 * (max(0, u - .35) / .65) ** 1.5) + .1 * sin(u * 7 - t * 1.9 * live) - .5 * recoil * u
+    const at = line(long, 1 - .25 * strike, -30, 4, lie), [lx, ly] = at(-long - 3, 0, 0)
+    whip(at)
+    lamp.position.set(lx, ly, 3)
+    lamp.rotation.z = lie(1) + PI / 2
     lamp.scale.setScalar((1 + .14 * sin(t * 3.2) + .3 * coil) * (1 - .45 * recoil) * (1 - .7 * sink))
     // The jaws hang open round the light, and clap shut as it is snatched away.
     const gape = max(.02, .5 + .05 * breath + .3 * coil - .5 * strike - .32 * recoil + .1 * sink)
     upper.rotation.z = gape * .85
     lower.rotation.z = -gape
-    sac.scale.set(1 + .03 * breath + .16 * strike, 1 - .03 * breath + .2 * strike - .16 * coil - .2 * recoil, 1 + .1 * strike)
+    for (const jaw of [upper, lower]) jaw.scale.setScalar(1 + .18 * strike)
+    sac.scale.set(1 + .03 * breath + .08 * strike, 1 - .03 * breath + .2 * strike - .16 * coil - .2 * recoil, 1 + .1 * strike)
     sac.rotation.z = .05 * sin(t * 1.4) * live + .2 * recoil
     body.position.x += 16 * strike - 60 * leave
     body.rotation.y += .12
