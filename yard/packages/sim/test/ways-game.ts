@@ -110,6 +110,7 @@ export function smithy(o: SmithyOptions = {}): Mechanic<Smithy> {
         told(s, payload);
         if (payload === "stoke") {
           es.enc.player.energy--;
+          es.log.emit({ e: "energy", delta: -1, after: es.enc.player.energy });
           s.heat++;
           return;
         }
@@ -165,10 +166,12 @@ const fight = (key: string, tier: CaseDef["tier"], ...who: EnemyDef[]): CaseDef 
   id: caseId(key), name: key, tier, enemies: who.map((e) => ({ enemy: e.id, cast: null, ownStep: null })),
   beats: [{ steps: [{ key: stepKey("end"), name: "End", goals: [{ goal: "defeat", enemy: who[0]!.id }], onFill: [], startProgress: [], at: 0.2, pose: "boot" }] }],
 });
-/** The made-up fights: one rat, two rats, and an ogre with a rat. */
+const passed: CaseDef = { ...fight("smithy_passed", "normal", RAT), beats: [{ steps: [{ key: stepKey("end"), name: "End", goals: [{ goal: "symbols", accepts: ["boot"], count: 9 }], onFill: [], startProgress: [], at: 0.2, pose: "boot" }] }] };
+/** The made-up fights: one rat, two rats, an ogre with a rat, and a rat whose fall passes a case that asks for something else (rule 181). */
 export const ONE = caseId("smithy_one");
 export const TWO = caseId("smithy_two");
 export const BIG = caseId("smithy_big");
+export const PASSED = caseId("smithy_passed");
 
 /** The game: the map's fixture pack with these cards, foes and this module. */
 export function smithyGame(o: SmithyOptions = {}): Game {
@@ -177,7 +180,7 @@ export function smithyGame(o: SmithyOptions = {}): Game {
     ...stubMap.content,
     cards: indexById(CARDS),
     enemies: indexById([RAT, OGRE]),
-    cases: { ...cases, ...indexById([fight(ONE, "normal", RAT), fight(TWO, "normal", RAT, RAT), fight(BIG, "normal", OGRE, RAT)]) },
+    cases: { ...cases, ...indexById([fight(ONE, "normal", RAT), fight(TWO, "normal", RAT, RAT), fight(BIG, "normal", OGRE, RAT), passed]) },
     starterDeck: [SWING, SWING, SWING, SWING, GUARD, GUARD, GUARD, CALL, CALL, JAB],
     hardJunk: id("junk"),
   };
