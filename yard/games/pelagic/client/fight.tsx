@@ -696,6 +696,8 @@ export function Fight(props: Props) {
   const endName = (t?.end.name ?? "End turn").toUpperCase();
   /** A card over Maren is as big as the place she holds up for it. */
   const slot = armSlot(fall.ink.takes, u, 0);
+  /** A guest over one of hers that can carry it: it is seen on its back already, so the card is out of its way. */
+  const boards = aiming?.view?.aboard.some((id) => DROP.follower(id) === aiming.over) === true;
   const armSize = { w: slot.w * u.k, h: slot.h * u.k };
   const handFace = (uid: number) => {
     const h = hands.hand.find((x) => x.uid === uid);
@@ -872,7 +874,7 @@ export function Fight(props: Props) {
       <MoreCards side="left" n={outside.left} rect={l.hand} />
       <MoreCards side="right" n={outside.right} rect={l.hand} />
       {phone && peeked !== null && aiming?.dragged !== true && <Peek card={peeked.card} at={{ x: 4, y: l.bandTop - peekSize.h - 4 }} size={peekSize} why={t !== null && !spending && choice === null && !peeked.card.playable ? sentence(peeked.card.why) : undefined} onPut={aim === peeked.card.uid ? () => send({ kind: "local", msg: { t: "drop" } }) : undefined} />}
-      <DragLayer faceOf={handFace} brief={phone} sizeAt={() => (inks && aiming !== null && colourAt(aiming.over) !== undefined ? armSize : null)} clear={() => aiming !== null && aiming.over !== null && aiming.over !== DROP.stage && !(inks && colourAt(aiming.over) !== undefined)} />
+      <DragLayer faceOf={handFace} brief={phone} sizeAt={() => (inks && aiming !== null && colourAt(aiming.over) !== undefined ? armSize : null)} clear={() => (boards ? 0 : aiming !== null && aiming.over !== null && aiming.over !== DROP.stage && !(inks && colourAt(aiming.over) !== undefined))} />
       <Said l={l} k={u.k} phone={phone} width={box.size.w} />
     </div>
   );

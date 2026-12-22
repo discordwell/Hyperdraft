@@ -7,14 +7,14 @@ import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
 import type { Motion } from "../../skin/poses.ts";
 import { FIG } from "../shape.tsx";
-import type { Fish } from "./board.ts";
+import type { Board, Fish } from "./board.ts";
 import type { Figure } from "./cast.ts";
 import { drawFlat } from "./cast.ts";
 import type { Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth, swimway } from "./measure.ts";
 import { IN_INK, blinded, eyeOn, flash, ghost, out, pooled, scald, veil } from "./cloud.ts";
 import type { Deed, G } from "./skin-paint.ts";
-import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, shut, sign, stillWater, sting, strand, tentacle, threads } from "./skin-paint.ts";
+import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, shut, sign, stillWater, sting, stingers, strand, tentacle, threads } from "./skin-paint.ts";
 import type { Actor, Rope, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { paintBoarding, paintPale } from "./pale.ts";
@@ -305,6 +305,9 @@ function cast(g: G, s: Scene, r: Rope): void {
   if (!r.on) noose(g, r.tip.x, r.tip.y, 5, 12, 0.3, r.w * 0.7, true, kind);
 }
 
+/** How much Sting there is on a creature of the board, as it will next take it. */
+const stungOn = (b: Board, id: FigureId): number => (b.fish.find((f) => f.fig === id) ?? b.kin.find((k) => k.fig === id) ?? (b.hunter?.fig === id ? b.hunter : undefined))?.stings?.n ?? 0;
+
 export function paintOver(g: G, s: Scene, act: Act): void {
   const { m, board: b, clock, mood } = s;
   for (const l of s.lanes.values()) {
@@ -331,6 +334,8 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     if (a.fade < 0.1) continue;
     const kin = b.kin.find((k) => k.fig === a.id);
     if (a.fresh > 0.02) bubble(g, a.x, a.y, Math.max(a.w, a.h) * 0.56 * (0.9 + 0.1 * a.fresh), clock, clamp(a.fresh));
+    const stings = a.on === null && a.hangs === null && !a.gone ? stungOn(b, a.id) : 0;
+    if (stings > 0) stingers(g, a.x, a.y, a.w, a.h, a.rot, stings, clock + a.seed, clamp(a.fade) * (1 - 0.5 * clamp(a.dead)));
     if (kin?.dazzled === true && !a.gone) dazzle(g, a.x + a.f * a.w * 0.2, a.y - a.h * 0.42, 34, clock, 1);
     // A doomed creature's eye is crossed out; a tapped one's is shut.
     const gone = clamp(a.dead * 1.15) * clamp(a.fade);

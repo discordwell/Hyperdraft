@@ -696,7 +696,7 @@ export class Scene {
         this.owed += n;
         this.after(this.calm ? 0 : 0.5, () => {
           this.owed -= n;
-          this.shed(a.x, a.y, n);
+          this.shed(a.x, Math.min(a.y, m.food.y - 34), n);
         });
         return;
       case "drop": {
@@ -1042,7 +1042,7 @@ export class Scene {
     a.lift = 0;
     // While the turn plays the board is the one that was promised, and knows of no place for it yet.
     if (!this.board.fish.some((f) => f.fig === a.id)) {
-      const others = [...this.actors.values()].filter((q) => q.side === "hers" && q.on === null && q !== a && !q.gone && !this.past.dead.has(q.id) && q.id !== FIG.hero);
+      const others = [...this.actors.values()].filter((q) => q.side === "hers" && q.on === null && q !== a && q.hangs === null && !q.gone && !this.past.dead.has(q.id) && q.id !== FIG.hero);
       const p = berth(placesOfSix(this.spots, [...others, a].map((q) => ({ id: ofFish(q.id)! }))).get(ofFish(a.id)!), this.m);
       a.goal = { ...still(p.x, p.y), s: 0.88, w: 6, z: 1 };
     }

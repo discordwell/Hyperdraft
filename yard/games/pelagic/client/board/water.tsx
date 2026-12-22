@@ -45,7 +45,7 @@ import type { Pin } from "./pins.ts";
 import { plateH, restPins } from "./pins.ts";
 import { small as smaller } from "./saddle.ts";
 import type { LaneWay, Rest } from "./stand.ts";
-import { buttonAt, byHunter, fishSize, ghostsAt, guardSpot, hunterSize, hunterTag, kinSize, lies, restOf, roomy } from "./stand.ts";
+import { buttonAt, byHunter, fishSize, ghostsAt, guardSpot, hunterSize, hunterTag, kinSize, lies, restOf, roomy, statusesOn } from "./stand.ts";
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
 export const useHeld = (): Held | null => useSyncExternalStore(live.subscribe, live.held, () => null);
@@ -106,6 +106,8 @@ function Plate(props: { readonly fig: string; readonly p: { readonly power: numb
     </span>
   );
 }
+
+const stungNow = (e: { readonly statuses: Statuses }): number => (e.statuses as Readonly<Record<string, number | undefined>>)["stung"] ?? 0;
 
 /** What a creature comes to, beside what it is: "2/3 → 4/5". */
 const Then = (props: { readonly p: { readonly power: number; readonly toughness: number } }) => (
@@ -183,6 +185,25 @@ function Held(props: { readonly fig: string; readonly statuses: Readonly<Record<
     </>
   );
 }
+
+/**
+ * What its Sting takes from a creature, on the creature: a drop of it at the corner of its numbers, with the number that
+ * will be lost (the plate's own count is of what stands on it now). One that sinks of it wears it in the colour of the dying.
+ */
+function StungMark(props: { readonly fig: string; readonly n: number; readonly sinks: boolean; readonly hers: boolean; readonly size: number; readonly at?: CSSProperties }) {
+  if (props.n <= 0) return null;
+  const { size } = props;
+  const look: CSSProperties = props.sinks ? PLATE.dying : { background: props.hers ? LOSS : "var(--game-hunt)", color: "var(--ink)", borderColor: "var(--ink)" };
+  return (
+    <span data-status-of={props.fig} data-status="stung" data-sinks={props.sinks ? "" : undefined} className="display" style={{ ...PILL, gap: 1, height: Math.round(size * 1.3), padding: `0 ${Math.round(size * 0.34)}px 0 ${Math.round(size * 0.2)}px`, borderWidth: 2, borderStyle: "solid", borderRadius: `${size}px ${size}px ${size}px ${Math.round(size * 0.2)}px`, fontSize: size, ...look, ...props.at }}>
+      <Glyph name="stung" size={Math.round(size * 1.05)} />−{props.n}
+    </span>
+  );
+}
+/** Where that hangs on a creature's plate: over its corner, on the body, so the plate stays as wide as its numbers. */
+const corner = (size: number): CSSProperties => ({ position: "absolute", left: `calc(100% - ${Math.round(size * 1.6)}px)`, bottom: "calc(100% - 3px)", zIndex: 1 });
+/** The same in words. `turn`: whose turn it is taken at. */
+const stungLine = (s: { readonly n: number; readonly sinks: boolean } | null, turn: string): string => (s === null ? "" : `Its Sting takes ${s.n} as ${turn} starts${s.sinks ? ", and it sinks" : ""}.`);
 
 function HeldChip(props: { readonly fig: string; readonly chip: StatusChip; readonly size: number }) {
   const { chip: c, size } = props;
@@ -441,7 +462,8 @@ export function Water(props: Props) {
           <Plate fig={x.fig} p={x.plate} then={x.then} hers={false} size={size} doomed={x.dies !== null} fields={{ power: VALUE.kinPower(x.uid), toughness: valueField.hp(x.fig) }}>
             {x.eats !== null && x.dies === null && <WillEat eats={x.eats} size={size} short={phone} />}
             {math && !b.playing && x.dies === null && x.takes > 0 && <Note side="right"><Tag size={small} tone="hunt" field={VALUE.foeLoses(x.uid)}>−{x.takes}</Tag></Note>}
-            <Held fig={x.fig} statuses={{ ...x.foe.statuses, grown: 0 }} size={Math.round(size * 0.8)} />
+            <Held fig={x.fig} statuses={{ ...x.foe.statuses, grown: 0, stung: 0 }} size={Math.round(size * 0.8)} />
+            <StungMark fig={x.fig} n={x.stings?.n ?? (x.dies === null ? stungNow(x.foe) : 0)} sinks={x.stings?.sinks === true} hers={false} size={small} at={corner(small)} />
           </Plate>
         </Pinned>
       ))}
@@ -451,7 +473,7 @@ export function Water(props: Props) {
             {!b.playing && (math || heldId === f.id) && <FishNote f={f} board={b} size={small} />}
             {f.view.young !== null && <Young need={f.view.young} ate={f.ate} size={Math.round(size * 0.46)} />}
             {f.view.strikes > 1 && f.order.kind === "s" && f.dies === null && <span data-strikes={f.view.strikes} style={{ marginLeft: 4, display: "inline-flex", alignItems: "center", gap: 1, fontSize: Math.round(size * 0.86) }}><Glyph name="strike" size={Math.round(size * 0.8)} />×{f.view.strikes}</span>}
-            <Held fig={f.fig} statuses={{ stung: f.view.stung }} size={Math.round(size * 0.8)} />
+            <StungMark fig={f.fig} n={f.stings?.n ?? (f.dies === null ? f.view.stung : 0)} sinks={f.stings?.sinks === true} hers size={small} at={corner(small)} />
             {f.doubt && <span style={{ marginLeft: 3, display: "inline-flex" }}><Doubt size={size * 0.8} /></span>}
           </Plate>
         </Pinned>
@@ -609,7 +631,7 @@ function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own 
     if (named) props.onPoint?.(on);
   };
   const aboard = f.riders.filter((g) => !g.pale).map((g) => g.name);
-  const line = [bodyLine(f.view), aboard.length === 0 ? "" : `It carries ${aboard.join(", ").replace(/, ([^,]*)$/, " and $1")}.`, f.fresh ? "It joined this turn, so it may not strike or eat." : "", props.line].filter((x) => x !== "").join(" ");
+  const line = [bodyLine(f.view), stungLine(f.stings, "your next turn"), aboard.length === 0 ? "" : `It carries ${aboard.join(", ").replace(/, ([^,]*)$/, " and $1")}.`, f.fresh ? "It joined this turn, so it may not strike or eat." : "", props.line].filter((x) => x !== "").join(" ");
   const tip = besides(useTip({ title: f.name, line }, { page: followerPage(f.view.kind) }), {
     onPointerDown: (e) => {
       if (press === null) return props.onDown(e);
@@ -719,7 +741,7 @@ function KinAnchor(props: AnchorProps & { readonly kin: Kin; readonly name: (id:
   const said = (id: string): string => ` ${statusLine(id)}`;
   const next = x.does === "hidden" ? " Its next move is hidden." : x.foe.intent === null ? "" : ` Next: ${x.foe.intent.text}.`;
   const line = withLine(
-    `A kin, ${bodyLine(x.view)} ${x.view.threads > 0 ? `Threads: ${termShort(TERM.threads)} ` : ""}${kinLine({ ...x.view, blocks: x.holds === null ? null : { striker: x.holds.fish, why: x.holds.why } }, props.name)}${x.dazzled ? said("dazzled") : ""}${next}`,
+    `A kin, ${bodyLine(x.view)} ${x.view.threads > 0 ? `Threads: ${termShort(TERM.threads)} ` : ""}${kinLine({ ...x.view, blocks: x.holds === null ? null : { striker: x.holds.fish, why: x.holds.why } }, props.name)}${x.dazzled ? said("dazzled") : ""}${x.stings === null ? "" : ` ${stungLine(x.stings, "the hunt's turn")}`}${next}`,
     after === null ? null : [reachLine(after, x.uid, (id) => props.name(id)), foeLine(after, x.uid, false)].filter((q) => q !== null).join(" ") || null,
   ) + eatLine(x.eats, b.hunter?.uid ?? null);
   // One that lies turned is as wide as it was high: what lights it round a held card, and takes the press, stands as it
@@ -889,7 +911,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   );
   return (
     <>
-      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={h.after} most={h.max} hers={false} doubt={false} marks={statusChips(h.foe.statuses).length} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={h.foe.statuses} size={Math.round(size * 0.7)} /></Life>
+      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, bottom: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", left: kx, top: u.hunterBar.y * u.k + size * 0.95, transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         {v !== null && <Stages v={v} eats={h.eats} size={letter(u, 16, 11.5)} />}
         {!u.phone && intents}

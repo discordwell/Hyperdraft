@@ -292,8 +292,8 @@ export function hunterTag(b: Pick<Board, "hunter" | "lanes">, m: Measure): numbe
 /** Where the hunter's strikes leave it, across the water. */
 const throwsFrom = (m: Measure, hunter: Size): number => m.hunter.x - Math.min(176, hunter.w * 0.48);
 
-/** How many statuses stand on a life. */
-export const statusesOn = (e: { readonly statuses: object }): number => Object.values(e.statuses).filter((n) => typeof n === "number" && n > 0).length;
+/** How many statuses stand on a foe's life: its Sting hangs off the end of it instead (water.tsx `StungMark`). */
+export const statusesOn = (e: { readonly statuses: object }): number => Object.entries(e.statuses).filter(([id, n]) => id !== "stung" && typeof n === "number" && n > 0).length;
 
 /** Where the `j`th of `n` guards stands in a lane, the first to be met nearest the foe. */
 export function guardSpot(l: LaneWay, j: number, n: number, m: Measure): Pt & { readonly s: number; readonly rot: number } {
