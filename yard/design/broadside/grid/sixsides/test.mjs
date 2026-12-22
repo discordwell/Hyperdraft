@@ -267,7 +267,7 @@ test('the last page names the shot that took most, and it did take that', () => 
     if (key !== 'end') return
     const before = [...rules.see(s).foes, ...rules.see(s).small]; all.push(...taken(to.events, before, s.turn))
     if (rules.over(to.state) !== 'lost' || rules.see(to.state).me.hull > 0) return
-    const line = worst(all, WORDS.kinds, (n) => `${n} lights`), most = Math.max(...all.map((w) => w.dmg)); assert.match(line, /^The worst was in turn \d+: (an?|she ran over an?) [A-Z]/, line); assert.ok(line.includes(`cost ${most} lights`), line); said[line.includes('ran over')] = line
+    const line = worst(all, WORDS.kinds, (n) => `${n} lights`), most = Math.max(...all.map((w) => w.dmg)); assert.match(line, /^The worst was in turn \d+: (an?|she ran over an?) [A-Z]/, line); assert.match(line, new RegExp(` for ${most}[.,]`)); said[line.includes('ran over')] = line
   })
   assert.ok(said.true && said.false, JSON.stringify(said))
 })
