@@ -12,7 +12,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import type { Lantern } from "../../mechanics/wick.ts";
 import { art } from "../art.tsx";
-import { HIGH, Mark, Place, wideOf } from "./place.tsx";
+import { HIGH, Mark, Place, paint, wideOf } from "./place.tsx";
 import type { Point } from "./skin/chart.ts";
 import { PLACES, chartArt } from "./skin/chart.ts";
 import { night, roadStyle, shadowText, warm } from "./skin/look.ts";
@@ -126,6 +126,14 @@ export function Chart(props: Props): ReactNode {
     const t = setTimeout(props.onLit, props.moving ? SWEEP_MS : 700);
     return () => clearTimeout(t);
   }, [lit]);
+
+  // What waits at the stops in reach is painted while the player looks at the chart.
+  const near = map.next.flatMap(id => { const s = map.stops.find(stop => stop.id === id)!; return ["cove", "shop", "wreck"].includes(s.kind) ? [s.kind] : s.kind === "dark" ? [road.dark[id]] : []; }).filter(id => id !== undefined).join();
+  useEffect(() => {
+    if (near === "") return;
+    const t = setTimeout(() => near.split(",").forEach(id => void paint([id, act])), 500);
+    return () => clearTimeout(t);
+  }, [near, act]);
 
   const at = map.at === null ? START(k) : spots[map.at]!;
   const pip = sailing === null ? at : spots[sailing]!;

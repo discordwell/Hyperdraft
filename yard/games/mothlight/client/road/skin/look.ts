@@ -13,6 +13,8 @@ export const shadowText = `0 1px 2px ${night(0.95)}, 0 0 14px ${night(0.9)}`;
 export const glow = (r: number, a = 0.8): string => `drop-shadow(0 0 ${r}px ${warm(a)})`;
 
 export const roadStyle = `
+.road-picture,.road-picture canvas{position:absolute;inset:0;width:100%;height:100%}
+.road-picture canvas{object-fit:cover;object-position:0 50%;animation:road-in .3s both}
 .road-stop{position:absolute;padding:0;border:0;background:none;min-width:0;min-height:0;display:grid;place-items:center;color:inherit;transform:translate(-50%,-50%);transition:opacity .25s,filter .25s,transform .18s}
 .road-stop:disabled{opacity:1}
 .road-stop[data-open]{cursor:pointer}

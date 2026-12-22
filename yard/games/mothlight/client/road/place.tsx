@@ -2,6 +2,7 @@
 // the size it was drawn at (898 high, as wide as the window's shape asks) and scales as one.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
@@ -10,17 +11,52 @@ import { picture } from "./skin/pictures/index.ts";
 import { ROAD } from "./skin/look.ts";
 
 export const HIGH = 898;
-const urls = new Map<string, string>();
-const urlOf = (id: string, act: number): string => { const key = `${id}-${act}`, known = urls.get(key) ?? svgUrl(picture(id, act as 1 | 2 | 3)); urls.set(key, known); return known; };
+/** Which picture, and the act whose night it is. */
+export type Picture = readonly [string, number];
+/** The last few pictures, each painted once into pixels: a page laid over the picture itself would wait on its clouds and
+ * its water, piece by piece, each time it is drawn. */
+const painted = new Map<string, Promise<HTMLCanvasElement>>();
+const KEPT = 5;
+/** Paints a picture, or finds it painted; the chart asks for the next stops' before they are sailed to. */
+export function paint([id, act]: Picture): Promise<HTMLCanvasElement> {
+  const key = `${id}-${act}`;
+  const known = painted.get(key) ?? new Promise<HTMLCanvasElement>(done => {
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(Math.min(2592, Math.max(1200, innerWidth * devicePixelRatio)));
+      canvas.height = Math.round((canvas.width * image.naturalHeight) / image.naturalWidth);
+      // `willReadFrequently` keeps the painting off the graphics card, where Chrome lost whole layers of the larger pictures.
+      canvas.getContext("2d", { willReadFrequently: true })!.drawImage(image, 0, 0, canvas.width, canvas.height);
+      done(canvas);
+    };
+    image.src = svgUrl(picture(id, act as 1 | 2 | 3));
+  });
+  painted.delete(key);
+  painted.set(key, known);
+  if (painted.size > KEPT) painted.delete(painted.keys().next().value!);
+  return known;
+}
+
+function Painted({ of }: { readonly of: Picture }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [id, act] = of;
+  useLayoutEffect(() => {
+    let gone = false;
+    void paint([id, act]).then(canvas => { if (!gone) ref.current?.replaceChildren(canvas); });
+    return () => { gone = true; };
+  }, [id, act]);
+  return <div ref={ref} className="road-picture" aria-hidden="true" />;
+}
 
 export const wideOf = (box: DesignBox, bar = BAR_H): number => (HIGH * box.size.w) / (box.size.h - bar);
 
-export function Place(props: { readonly box: DesignBox; readonly region: string; /** What is painted there, and the act whose night it is. */ readonly picture?: readonly [string, number]; readonly shade?: string; /** A page with no run bar over it stands in the whole window. */ readonly bare?: true; readonly children: ReactNode }) {
+export function Place(props: { readonly box: DesignBox; readonly region: string; readonly picture?: Picture; readonly shade?: string; /** A page with no run bar over it stands in the whole window. */ readonly bare?: true; readonly children: ReactNode }) {
   const bar = props.bare === true ? 0 : BAR_H;
   const scale = (props.box.size.h - bar) / HIGH;
   return (
     <div data-region={props.region} style={{ ...ROAD, position: "absolute", left: 0, right: 0, top: bar, bottom: 0, overflow: "hidden", background: "var(--chart-sea)", color: "var(--pale)", textAlign: "left" }}>
-      {props.picture !== undefined && <img src={urlOf(...props.picture)} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "0 50%" }} />}
+      {props.picture !== undefined && <Painted of={props.picture} />}
       {props.shade !== undefined && <div style={{ position: "absolute", inset: 0, background: props.shade, pointerEvents: "none" }} />}
       <div style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box, bar), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>
     </div>

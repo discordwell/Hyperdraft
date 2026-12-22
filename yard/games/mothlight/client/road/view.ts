@@ -4,7 +4,7 @@
 import type { CardFaceView, CardId, CaseId, Game, GameState, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, caseAt, enemyDef, offerView, relicView, stopAt } from "../../../../packages/core/src/index.ts";
 import type { AnswerView as Answers, Passed, Told } from "../../mechanics/road.ts";
-import { answersAt, carriedWords, choiceHere, lightRow, reachOf, roadOf, sees, wayOf } from "../../mechanics/road.ts";
+import { answersAt, carriedWords, choiceAt, choiceHere, lightRow, reachOf, roadOf, sees, wayOf } from "../../mechanics/road.ts";
 import { lanternOf } from "../../mechanics/wick.ts";
 
 /** An answer's line with the card or the relic it names, whole, so the page can show it. */
@@ -20,6 +20,8 @@ export type RoadView = {
   readonly choice: ChoiceView | null;
   /** Who waits at each fight the run knows of, by stop: always the beacon's, the others by the lantern's light. */
   readonly foes: Readonly<Record<string, readonly string[]>>;
+  /** The choice at each dark stop the lantern has shown, by stop. */
+  readonly dark: Readonly<Record<string, string>>;
   /** The acts gone through and the one under way. */
   readonly way: readonly WayView[];
   readonly best: number;
@@ -56,6 +58,7 @@ export function roadView(game: Game, state: GameState): RoadView {
       })) })),
     },
     foes: Object.fromEntries(known.map(stop => [stop.id, names(game, caseAt(map!, stop)!)])),
+    dark: Object.fromEntries((map?.stops ?? []).flatMap(stop => { const choice = stop.kind === "dark" && sees(game, run, r, stop) ? choiceAt(run, stop) : null; return choice === null ? [] : [[stop.id, choice.id]]; })),
     way: wayView(game, run), best: roadOf(run).best,
     lostTo: state.screen.screen === "over" && run.hp <= 0 && last !== null ? { foes: names(game, last.case), at: game.content.cases[last.case]?.name ?? "" } : null,
   };
