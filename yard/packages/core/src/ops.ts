@@ -183,7 +183,7 @@ export type ApplyStatusOp = {
   readonly target: SelOf<"chosen" | "allEnemies" | "subject" | "player" | "self" | "named">;
 };
 /** Bluff; Everybody Freeze with allEnemies (V17). The only replacement intent is Hesitate (rule 57); the Scene is untouched (rule 49). */
-export type ChangeIntentOp = { readonly op: "changeIntent"; readonly target: SelOf<"chosen" | "allEnemies">; readonly to: "hesitate" };
+export type ChangeIntentOp = { readonly op: "changeIntent"; readonly target: SelOf<"chosen" | "allEnemies" | "named">; readonly to: "hesitate" };
 /** Rule 38. `on: "optional"` (V15) puts the wilds on the open optional step instead; default "case". */
 export type FillOp = { readonly op: "fill"; readonly n: Amount; readonly on?: "case" | "optional" };
 /** Rule 24: a change lasts for this turn unless it says otherwise. */
@@ -364,7 +364,7 @@ const INTENT = [
 export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
-    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "mech", "if",
+    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "mech", "addJunk", "if",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
   favor: ["damage", "block", "draw", "scry", "gainEnergy", "applyStatus", "changeIntent", "fill", "delay", "heal", "takeAway", "getOut", "anySymbol", "if"],

@@ -4,7 +4,7 @@ import type { ActDef, EndingSlot, Line } from "@yard/core";
 import { panel } from "../panel.ts";
 import { RAGMAN_PAYING, WORD_OUT } from "./flags.ts";
 import { A1_MIDPOINT, act1EliteLeads, act1PoolLeads } from "./leads.ts";
-import { fightLeads } from "./fights/index.ts";
+import { fightBosses, fightLeads } from "./fights/index.ts";
 import { act1BossDef, act1ColdOpens } from "./spine.ts";
 import { streetLeads } from "./street.ts";
 
@@ -31,6 +31,7 @@ export const act1Def: ActDef = {
   coldOpens: act1ColdOpens,
   boss: act1BossDef,
   midpoint: A1_MIDPOINT,
+  others: { bosses: fightBosses },
   elites: [...act1EliteLeads, ...fightLeads("elite")],
   pool: [...act1PoolLeads, ...fightLeads("pool")],
   street: [firstStreet.id, ...otherStreet.map((l) => l.id)],

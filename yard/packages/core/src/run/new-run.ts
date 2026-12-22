@@ -69,7 +69,7 @@ export type RunSetup = {
 
 /** When a card leaves the deck on its own: Junk says so (rules 9, 145), every other card stays. */
 function lifetimeOf(def: CardDef): CardLifetime {
-  if (def.type !== "junk" || def.leaves === "never") return "run";
+  if (def.type !== "junk" || def.leaves === "never" || def.leaves === "shop") return "run";
   return def.leaves;
 }
 

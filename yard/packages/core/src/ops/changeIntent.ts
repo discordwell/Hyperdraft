@@ -5,6 +5,7 @@
 import type { EnemyUid } from "../ids.ts";
 import type { EncSim, OpModule } from "../rules.ts";
 import { selectEnemies } from "../engine/interpreter.ts";
+import { namedPhrase } from "../text/grammar.ts";
 
 /**
  * Rule 56: the enemy's shown intent becomes Hesitate, its pattern cursor untouched: it loses its next move. A verb a
@@ -22,7 +23,8 @@ export const changeIntent: OpModule<"changeIntent"> = {
   execute(op, ctx, es) {
     for (const uid of selectEnemies(es, op.target, ctx)) hesitate(es, uid);
   },
-  text(op) {
-    return op.target.sel === "allEnemies" ? "change every enemy's intent to Hesitate" : "change an enemy's intent to Hesitate";
+  text(op, tc) {
+    const whose = op.target.sel === "allEnemies" ? "every enemy" : op.target.sel === "named" ? namedPhrase(tc, op.target, "every") : "an enemy";
+    return `change ${whose}'s intent to Hesitate`;
   },
 };

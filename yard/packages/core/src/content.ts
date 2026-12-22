@@ -108,14 +108,17 @@ export type HabitCardDef = CardCommon & {
 /**
  * Rule 9: Junk cannot be played or spent, shows no symbols, and says when it
  * leaves your deck. It has no upgrade, so it has no faces.
- * `encounter` = Bruise; `act` = Chalked Palm (rule 145); `never` = Hangover (rule 135, never removable).
+ * `encounter` = Bruise; `act` = Chalked Palm (rule 145); `never` = Hangover (rule 135, never removable); `shop` = Signed
+ * Statement: yours until the shop takes it out.
  */
 export type JunkCardDef = {
   readonly type: "junk";
   readonly id: CardId;
   readonly name: string;
   readonly rarity: "special";
-  readonly leaves: "encounter" | "act" | "never";
+  readonly leaves: "encounter" | "act" | "never" | "shop";
+  /** Each one in your deck at the last boss makes his largest symbol step ask this many more (run/difficulty.ts). */
+  readonly lastBossAsks?: number;
   /**
    * What the card is for, in a sentence a person would say ("The hard setting deals you this: a dead card in every
    * hand you draw it."), said on its face after its rule (ask beast T7-junk-words: the hard setting's junk said only
@@ -253,8 +256,11 @@ export type EnemyDef = {
   readonly shares?: true;
   /** Not yours to hit: no card aims at him, and a hit or a status on every enemy passes him by. A trait of his says why. */
   readonly untouchable?: true;
-  /** As each of your turns starts, and while he stands, he puts one of these in your hand, `more.n` from turn `more.from` on (engine/deals.ts). A trait of his says so. */
-  readonly deals?: { readonly card: CardId; readonly more?: { readonly from: number; readonly n: number } };
+  /**
+   * As each of your turns starts, and while he stands, he puts one of these in your hand, `more.n` from turn `more.from`
+   * on; with `beside`, only on the turns he shows one of those moves (engine/deals.ts). A trait of his says so.
+   */
+  readonly deals?: { readonly card: CardId; readonly more?: { readonly from: number; readonly n: number }; readonly beside?: readonly ActionId[] };
   /** He keeps `enemy` in front of him: your hits on him land on that one, while he has no `unless` on him (a trait says so). */
   readonly behind?: { readonly enemy: EnemyId; readonly unless: StatusId };
 };

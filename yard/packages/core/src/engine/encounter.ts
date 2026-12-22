@@ -380,7 +380,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
     if (def.type === "habit") {
       piles.habits.push(uid);
       es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "habits", index: piles.habits.length - 1 });
-    } else if (face !== null && (face.keywords.includes("exhaust") || usedUpAsPlayed(es, uid))) {
+    } else if (face !== null && (face.keywords.includes("exhaust") || face.held !== undefined || usedUpAsPlayed(es, uid))) {
       piles.exhausted.push(uid);
       es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "exhausted", index: piles.exhausted.length - 1 });
     } else {

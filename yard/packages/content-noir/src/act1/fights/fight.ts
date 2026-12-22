@@ -22,6 +22,9 @@ export type Fight = {
   readonly comes: Omit<LeadStory, "lead">;
 };
 
+/** A boss: he comes on the act's last day by himself, so no lead brings him (ActDef `others.bosses`). */
+export type BossFight = Omit<Fight, "lead" | "card" | "comes">;
+
 export const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
 /** The calendar adds health, not people: from day 7 everybody in a new ordinary case has a quarter more. */

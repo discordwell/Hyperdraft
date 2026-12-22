@@ -1,0 +1,79 @@
+// Captain Royce (fights.md 3): Act 1's other boss, the captain Augie testified against, in the night court he walked out
+// of. Every other turn he offers a pen or a beating: signing costs nothing tonight, and the paper stays in the deck and is
+// read out at the last boss (content JunkCardDef `lastBossAsks`).
+
+import { cardId, caseId, enemyId } from "@yard/core";
+import type { ActionDef, Effect } from "@yard/core";
+import { LAST_WAVE_TURN, action, always, apply, attack, cycle, defeat, face, fleeAll, says, self, step, symbols, together, wave } from "../../dsl.ts";
+import { DOT } from "../../act2/people.ts";
+import type { BossFight } from "./fight.ts";
+import { slot } from "./fight.ts";
+
+const ROYCE = enemyId("captain_royce");
+const PATROLMAN = enemyId("royces_patrolman");
+const SIGN_IT = cardId("sign_it");
+const STATEMENT = cardId("signed_statement");
+const CASE = caseId("captain_royce");
+
+const BLEED = 24;
+const TESTIMONY = 3;
+
+const blackjack = [attack(13)] as const;
+const bleed = [attack(BLEED)] as const;
+/** From turn 6 he has stopped asking nicely: 2 Grit with every swing. */
+const angrier = apply("grit", 2, self);
+const signs: readonly [ActionDef, ActionDef] = [action("sign_or_bleed", "Sign or Bleed", bleed, "club"), action("sign_or_bleed_louder", "Sign or Bleed", [...bleed, angrier], "club")];
+
+/** He does not swing this turn, and the paper is in the deck for good. */
+const signed: Effect = [{ op: "changeIntent", target: { sel: "named", enemy: ROYCE }, to: "hesitate" }, { op: "addJunk", card: STATEMENT, to: "discard" }];
+
+export const royce: BossFight = {
+  enemies: [
+    {
+      // 209 on Hard.
+      id: ROYCE, name: "Captain Royce", acts: [1], role: "boss", hp: 190, triggers: [],
+      deals: { card: SIGN_IT, beside: signs.map((a) => a.id) },
+      traits: [{ id: "hands_you_cards", name: "A Good Pen", says: `He puts Sign It in your hand on the turns he shows ${BLEED}.` }],
+      pattern: cycle(
+        [action("blackjack", "Blackjack", blackjack, "club"), signs[0], action("blackjack_again", "Blackjack", blackjack, "club"), signs[0]],
+        [action("blackjack_louder", "Blackjack", [...blackjack, angrier], "club"), signs[1]],
+      ),
+    },
+    { id: PATROLMAN, name: "Patrolman", acts: [1], role: "minion", hp: 24, triggers: [], pattern: always("nightstick", "Nightstick", [attack(8)], "club") },
+  ],
+  cards: [
+    {
+      id: SIGN_IT, name: "Sign It", rarity: "special", archetype: "neutral", type: "skill", symbols: ["book"],
+      base: face(0, signed, [], []),
+      upgraded: face(0, signed, [], []),
+    },
+    { type: "junk", id: STATEMENT, name: "Signed Statement", rarity: "special", leaves: "shop", lastBossAsks: 1 },
+  ],
+  case: {
+    id: CASE, name: "Captain Royce", act: 1, tier: "boss", street: false,
+    mech: says("Play Sign It, and he puts the stick down. What you sign stays in your deck, and it's read out at the end.", "Sign It: no swing, and a paper to keep", { rule: { id: "signed", paper: STATEMENT } }),
+    place: { plate: "bg/case/night_court", mirror: false, ways: [] },
+    opening: { who: { by: "enemy", enemy: ROYCE }, says: "Sit down, Augie. You signed for me every Friday." },
+    people: [{ who: DOT, at: 0.9 }],
+    enemies: [slot(ROYCE), slot(PATROLMAN)],
+    waves: [wave([slot(PATROLMAN)], LAST_WAVE_TURN.boss)],
+    scene: { name: "The Fourth Precinct", pattern: null },
+    beats: [
+      together(
+        step("the_captains_drawer", "The captain's drawer", [symbols(3, "lens", "book")], { at: 0.3, pose: "lens", onFill: [fleeAll(PATROLMAN)] }),
+        step("the_keys_to_the_cells", "The keys to the cells", [symbols(3, "key", "boot")], { at: 0.2, pose: "key" }),
+      ),
+      together(
+        step("read_him_his_testimony", "Read him his testimony", [symbols(3, "book", "lips")], { at: 0.26, pose: "book", onFill: [apply("exposed", TESTIMONY, { sel: "named", enemy: ROYCE })] }),
+        step("defeat_captain_royce", "Defeat Captain Royce", [defeat(ROYCE)], { at: 0.36, pose: "boot" }),
+      ),
+    ],
+    optional: null, rival: null, onClose: [], followUps: [],
+  },
+  where: { district: "flats", spot: [0.26, 0.6] },
+  close: {
+    speaker: "bust/augie", head: "bust/flatfoot",
+    cracked: ["He'd shot Fenn at supper and put the book in with the lost property. \"The Hill staked him,\" he said. \"Her paper went back up.\" Dot walked out on her own feet. I took the book."],
+    knows: [],
+  },
+};

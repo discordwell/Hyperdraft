@@ -5,7 +5,7 @@ import type { CaseId } from "../ids.ts";
 import type { CaseDef, CaseStepDef, EnemyDef, Growth, LeadDef, StepGoals, SymbolsGoal, WaveTurn } from "../content.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
-import { caseDef } from "../engine/lookup.ts";
+import { cardDef, caseDef } from "../engine/lookup.ts";
 import { caseSteps } from "../query.ts";
 import type { Bps } from "../math.ts";
 import { mulBps, mulBpsCeil } from "../math.ts";
@@ -54,20 +54,29 @@ export function shiftedTurn(turn: WaveTurn, by: number): WaveTurn {
  * The case as played: every wave's turn 1 earlier on Hard (134) and 1 earlier
  * when soured (148), moved by Fork 6's `waveOffset`, never before turn 2; and
  * the largest symbol step +1 on Hard in Acts 2 and 3 (136) and when soured
- * (148), the two adding up. "Largest" ties go to the earliest step.
+ * (148), and at the last boss by what the deck's papers say (readOut), all adding up. "Largest" ties go to the earliest
+ * step.
  */
 export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured: boolean): CaseDef {
   const def = caseDef(game.content, caseId);
   const { economy, tuning } = game.content;
   const later = (tuning.waveOffset ?? 0) - (run.difficulty === "hard" ? economy.hard.waveEarlier : 0) - (soured ? 1 : 0);
   const moved = later === 0 ? def : { ...def, waves: def.waves.map((w) => ({ ...w, turn: shiftedTurn(w.turn, later) })) };
-  const extra = (run.difficulty === "hard" && run.act >= 2 ? economy.hard.largestStepExtra : 0) + (soured ? 1 : 0);
+  const extra = (run.difficulty === "hard" && run.act >= 2 ? economy.hard.largestStepExtra : 0) + (soured ? 1 : 0) + (def.tier === "boss" && run.act === game.content.acts[game.content.acts.length - 1]!.act ? readOut(game, run) : 0);
   // A case with no step (X4b) has no step to grow.
   if (extra === 0 || moved.beats.length === 0) return moved;
   const largest = caseSteps(moved)[largestSymbolStep(caseSteps(moved))]?.key;
   const grown = (step: CaseStepDef): CaseStepDef => (step.key === largest ? withExtraSymbols(step, extra) : step);
   const [first, ...rest] = moved.beats.map((b) => ({ ...b, steps: [grown(b.steps[0]), ...b.steps.slice(1).map(grown)] as const }));
   return { ...moved, beats: [first!, ...rest] };
+}
+
+/** What the papers still in the deck make the last boss's largest step ask on top (content `JunkCardDef.lastBossAsks`). */
+export function readOut(game: Game, run: RunState): number {
+  return Object.values(run.deck).reduce((n, c) => {
+    const def = cardDef(game.content, c.card);
+    return n + (def.type === "junk" ? (def.lastBossAsks ?? 0) : 0);
+  }, 0);
 }
 
 /**

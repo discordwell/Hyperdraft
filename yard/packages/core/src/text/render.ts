@@ -20,7 +20,7 @@
 // other "Name: what it does", an enemy's arrival included ("Call the Boys:
 // 1 Goon arrives", section 6.4).
 
-import type { ActionDef, CardDef, CardFace, RelicDef } from "../content.ts";
+import type { ActionDef, CardDef, CardFace, JunkCardDef, RelicDef } from "../content.ts";
 import type { ApplyStatusOp, Condition, Effect, EconomyField, Op, OpKind, Passives, Trigger, StaticMod } from "../ops.ts";
 import type { TextCtx } from "../rules.ts";
 import { countedOnAll, doubles, statusGroupText } from "../ops/applyStatus.ts";
@@ -51,7 +51,8 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
     // the content says the purpose of says it after its rule (JunkCardDef.says).
     const w = wordsOf(tc.game);
     const rule = def.id === tc.game.content.hardJunk && w.hardJunk !== undefined ? w.hardJunk : junkText(def.leaves, w);
-    return def.says === undefined ? rule : `${rule} ${def.says}`;
+    const asks = def.lastBossAsks === undefined ? "" : ` At the last boss, his biggest step asks ${def.lastBossAsks} more.`;
+    return `${rule}${asks}${def.says === undefined ? "" : ` ${def.says}`}`;
   }
   const face = upgraded ? def.upgraded : def.base;
   const parts: string[] = [];
@@ -65,7 +66,7 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
   return parts.filter((p) => p !== "").join(" ");
 }
 
-function junkText(leaves: "encounter" | "act" | "never", w: Words): string {
+function junkText(leaves: JunkCardDef["leaves"], w: Words): string {
   switch (leaves) {
     case "encounter":
       return `Leaves your deck when the ${encounterWord(w)} ends.`;
@@ -73,6 +74,8 @@ function junkText(leaves: "encounter" | "act" | "never", w: Words): string {
       return `Leaves your deck when ${w.bossBeaten}.`;
     case "never":
       return "Can never be removed.";
+    case "shop":
+      return `Stays in your deck until the ${w.dayOffAction.fence} takes it out.`;
   }
 }
 

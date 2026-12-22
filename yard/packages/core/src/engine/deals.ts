@@ -23,7 +23,7 @@ export function dealtOn(deals: NonNullable<EnemyDef["deals"]>, turn: number): nu
 export function runDeals(es: EncSim): void {
   for (const e of es.enc.enemies) {
     const deals = enemyDef(es.game.content, e.enemy).deals;
-    if (deals === undefined) continue;
+    if (deals === undefined || (deals.beside !== undefined && (e.intent === null || !deals.beside.includes(e.intent.action)))) continue;
     for (let i = dealtOn(deals, es.enc.turn); i > 0; i--) toHandOrDiscard(es, lend(es, deals.card));
   }
 }

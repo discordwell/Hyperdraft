@@ -39,6 +39,7 @@ export const act1Look: ActLook = {
     the_ice_house: s("narrows", "cellar", "chute", "the ice house on Front Street, among the blocks"),
     cuffed_to_the_witness: s("flats", "street", null, "the back stairs of the county jail, going down"),
     dips_on_the_trolley_act1: s("flats", "street", "trolley", "a crowded trolley stop in the Flats"),
+    captain_royce: s("flats", "room", "bench", "the Fourth Precinct at two in the morning: the bench, the rail and the cells behind"),
   },
   names: {
     "Leon Hatch": "leon",
@@ -69,7 +70,7 @@ export const act1Look: ActLook = {
     "the lifter": null,
     "the motorman's friend": null,
   },
-  paintedAs: { mr_plumb: "professor", mr_osgood: "butler", victor: "goon", arne_skog: "peacoat" },
+  paintedAs: { mr_plumb: "professor", mr_osgood: "butler", victor: "goon", arne_skog: "peacoat", captain_royce: "flatfoot", royces_patrolman: "yard_bull" },
   standsAs: { colonel_bixby: "debtor", sid_pomeroy: "bookkeeper" },
   wears: {},
   facesAs: { colonel_bixby: "motorman", sid_pomeroy: "super" },

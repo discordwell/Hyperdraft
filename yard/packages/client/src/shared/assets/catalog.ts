@@ -86,7 +86,11 @@ export const ART_OF: Readonly<Record<string, string>> = Object.assign({}, ...loo
  * A boss's pose painted under another pose's name (Her Mark 4c, C10): Ashworth was painted as an elite, his first blow
  * `char.ashworth.attack`; as the boss (and his Reflection, drawn on him) that painting is his `attack1`.
  */
-const POSE_FILE: Readonly<Record<string, Readonly<Record<string, string>>>> = { ashworth: { attack1: "attack" } };
+const POSE_FILE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  ashworth: { attack1: "attack" },
+  // Captain Royce, a boss in the Flatfoot's paintings, which are an ordinary man's.
+  flatfoot: { attack1: "attack", attack2: "attack", defeat: "hit" },
+};
 
 /** A painted figure's id in the finals' manifest (`characters`), for an enemy painted under another id. */
 export const artIdOf = (id: string): string => ART_OF[id] ?? id;
