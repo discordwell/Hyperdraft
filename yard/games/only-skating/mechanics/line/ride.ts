@@ -14,14 +14,15 @@
 // stops them, in the codex arm they pass it (`lineBeforeBlock`).
 
 import type { CardUid, EncSim, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
-import { addBlock, dealHit, emitMech, gainGold, hesitate } from "../../../../packages/core/src/index.ts";
+import { addBlock, dealHit, defOf, emitMech, enemyByUid, enemyDef, gainGold, hesitate, toHabits } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
+import { godOf } from "../debt/bailiff.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
 import type { LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
-import { addPoints, fire, loseHealth, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
+import { addPoints, fire, hurtable, loseHealth, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { FOE_STATUS, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE } from "./landing.ts";
@@ -144,10 +145,30 @@ export function wipeOut(es: EncSim, s: LineState, now = false): void {
   fire(es, s, "wipeOut", { now });
 }
 
+/** What her parts do before the first turn of a fight: one of her Styles is out already, whichever the shuffle brought soonest; then she falls off Loose Trucks. */
+function fightOpens(es: EncSim, s: LineState): void {
+  if (holds(es, "pro_model")) {
+    const { window, unseen } = es.enc.piles;
+    const style = [...window, ...unseen].find((uid) => defOf(es.game, es.run, uid).type === "habit");
+    if (style !== undefined) {
+      toHabits(es, style);
+      partDid(es, "pro_model", 1);
+    }
+  }
+  if (holds(es, "loose_trucks")) wipeOut(es, s);
+}
+
+/** Whether all her Block stays as her turn starts: under Last Rail or Scab Over (promise 13). */
+const keepsAll = (s: LineState): boolean => s.riding === "lastRail" || s.keepBlock;
+
 /** Her turn's start: after a ride, spend a Grip or wipe out (promise 8), then decay (promise 10); the turn's counts reset; Foresight's Grip; Wire Pads' and Toe Caps' Block; the foes' turn-start rules (`foes.ts` `foesAtTurnStart`). */
 export function lineTurnStart(es: EncSim, s: LineState): void {
   const t = lineTuning(es.game);
   s.wipedOut = false;
+  // Her Block is what the turn's start has left of it.
+  if (es.enc.turn > 1 && !keepsAll(s) && holds(es, "unbending_plate")) partDid(es, "unbending_plate", es.enc.player.block);
+  if (es.enc.turn === 1) fightOpens(es, s);
+  if (es.enc.outcome !== null) return;
   if (s.rode) {
     // Their turn took health while the line rode: 1 Grip covers the whole turn, or she wipes out.
     const takes = rideTakes(es, s);
@@ -199,8 +220,25 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   fire(es, s, "turn");
 }
 
-/** Before Block: the codex arm's closing-in hit (and what Dead Hang held) passes Block (promise 53); a foe's `loot` hit takes coin (`foes.ts` `foesBeforeBlock`). Notes her health, so `afterHit` knows whether the hit got through. */
+/** The foe a Bailiff of hers hits in her place under the Crossed Ledger: of those standing who are no Bailiff of hers, the one with the most health; null where he hits her. */
+export function ledgerSends(es: EncSim, from: EnemyUid): EnemyUid | null {
+  if (!holds(es, "crossed_ledger")) return null;
+  const hers = (uid: EnemyUid): boolean => {
+    const e = enemyByUid(es, uid);
+    return e !== null && godOf(enemyDef(es.game.content, e.enemy)) !== null;
+  };
+  if (!hers(from)) return null;
+  const others = es.enc.enemies.filter((e) => e.hp > 0 && !hers(e.uid)).sort((a, b) => hurtable(es, b.uid) - hurtable(es, a.uid));
+  return others[0]?.uid ?? null;
+}
+
+/** Before Block: a Bailiff's hit under the Crossed Ledger is another foe's; the codex arm's closing-in hit (and what Dead Hang held) passes Block (promise 53); a foe's `loot` hit takes coin (`foes.ts` `foesBeforeBlock`). Notes her health, so `afterHit` knows whether the hit got through. */
 export function lineBeforeBlock(es: EncSim, s: LineState, hit: IncomingHit): HitAnswer {
+  const sent = hit.source.src === "enemy" ? ledgerSends(es, hit.source.enemy) : null;
+  if (sent !== null) {
+    partDid(es, "crossed_ledger", hit.amount);
+    return { pass: Math.min(hit.amount, hurtable(es, sent) + (enemyByUid(es, sent)?.block ?? 0)), block: true, to: sent };
+  }
   hpBefore.set(es.enc, es.run.hp);
   const passes = ownHit(hit) && lineTuning(es.game).bargain === "codex";
   const answer: HitAnswer = { pass: s.bailed ? 0 : hit.amount, block: !passes };
@@ -251,7 +289,9 @@ export const lineShortOf = {
 /** Cargo Shorts: the whole hand stays as her turn ends. */
 export const lineKeepsHand = (es: EncSim): readonly CardUid[] => (holds(es, "cargo_shorts") ? es.enc.piles.hand.map((h) => h.uid) : []);
 
-/** Block kept through her next turn's start: all of it under Last Rail or Scab Over (promise 13). */
+/** Block kept through her next turn's start: all of it (`keepsAll`), or the Unbending Plate's share, rounded up. */
 export function lineKeepsBlock(es: EncSim, s: LineState): number {
-  return s.riding === "lastRail" || s.keepBlock ? es.enc.player.block : 0;
+  const { block } = es.enc.player;
+  if (keepsAll(s)) return block;
+  return holds(es, "unbending_plate") ? Math.ceil(block * lineTuning(es.game).parts.plateKeeps) : 0;
 }

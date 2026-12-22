@@ -931,7 +931,7 @@ function upgradePeek(game: Game, def: CardDef, tier: number, held?: readonly str
 }
 
 function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, tier: number, symbols: readonly CardSymbol[]): CardView {
-  return { uid, ...faceViewOf(tc, def, tier, symbols) };
+  return { uid, ...faceViewOf(tc.now === undefined ? tc : { ...tc, now: { ...tc.now, card: uid } }, def, tier, symbols) };
 }
 
 /** A card on a page of the run's, not in the hand: what a count of the run's reads (rules.ts `CardNow`), with the fight under way where there is one. */

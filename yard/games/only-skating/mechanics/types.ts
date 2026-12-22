@@ -363,10 +363,14 @@ export type LineState = {
   sponsored: boolean;
   /** The bar the landing that won the fight had, which Long Ride Home keeps; null until then. */
   wonWith: Bar | null;
+  /** The points the Notched Deck has given each card for good (`LineRun`). */
+  notches: Notches;
 };
 
-/** What the line keeps in the run between fights: the bar Long Ride Home starts the next one with. */
-export type LineRun = { readonly bar: Bar };
+/** What the line keeps in the run between fights: the bar Long Ride Home starts the next one with, and the points the Notched Deck has given each card for good, by uid. */
+export type LineRun = { readonly bar: Bar | null; readonly notches: Notches };
+/** Points a card has for good past the printed ones, by its uid. */
+export type Notches = Readonly<Record<string, number>>;
 
 /** One item of what a landing deals, as the Land button shows it, item by item (2.3, promise 3): "17 × 1.5 + 6". */
 export type LandingItem = {
@@ -396,6 +400,8 @@ export type Landing = {
   readonly deals: number;
   readonly trickPoints: number;
   readonly plainPoints: number;
+  /** What it has left once the last foe of the fight falls (Hat on the Ground's coin); 0 for one that leaves the fight on. */
+  readonly spare: number;
   /** The multiplier on trick points: spin's figure and the additions for each trick and for the kinds (LN665, LN666). */
   readonly times: number;
   /** What `times` is made of, beside the 1 it starts at. */
@@ -619,6 +625,10 @@ export type LineView = {
   readonly counter: string | null;
   /** The symbols the counter draws as outlines. */
   readonly missing: BarRead;
+  /** The points each of her cards has for good past the printed ones. */
+  readonly notches: Notches;
+  /** Each Bailiff who hits another foe in her place (the Crossed Ledger), and who he hits. */
+  readonly sent: readonly { readonly from: number; readonly to: number }[];
 };
 
 /** The gods as a screen reads them (`observe`'s `mech.debt`, and the board's carried line). Eight places, two an act. */
@@ -713,6 +723,18 @@ export type LineTuning = {
     readonly heavyFewer: number;
     /** Kicker: what the rest of a landing is multiplied by each time it carries on. */
     readonly kicker: number;
+    /** Loose Trucks: the energy more every turn. */
+    readonly looseEnergy: number;
+    /** Two-Tone Deck: what a bar of exactly two kinds adds to the multiplier past what two kinds add for anybody. */
+    readonly twoTone: number;
+    /** Notched Deck: the points a landing that fells a foe gives its last trick, for good. */
+    readonly notch: number;
+    /** Hat on the Ground: how much of what a winning landing had to spare makes one coin. */
+    readonly hatPer: number;
+    /** Unbending Plate: the share of her Block that stays as her turn starts. */
+    readonly plateKeeps: number;
+    /** All-Nighter: the cards a Rest fixes. */
+    readonly allNighter: number;
   };
 };
 

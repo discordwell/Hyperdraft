@@ -12,8 +12,8 @@ import type { PartKey } from "../../content/keys.ts";
 import { PART_KEYS, part } from "../../content/keys.ts";
 import type { Clause, Kind, LineTuning } from "../types.ts";
 import { KINDS, LINE, LINE_EV } from "../types.ts";
-import { clauseWords, countSaid } from "./effects.ts";
-import { KIND_WORD, numberWord, shareWord } from "./say.ts";
+import { clauseWords, countSaid, shareOf } from "./effects.ts";
+import { KIND_WORD, figure, numberWord, shareWord } from "./say.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** A usual fight and its prices in her health, from which a row says what a part is worth a fight (value.ts fills it in). */
@@ -69,6 +69,12 @@ const BALD: readonly Clause[] = [{ on: "gripSpent", do: [{ act: "draw", n: 1 }] 
 
 /** A fall is a place to hide. */
 const SWELLBOW: readonly Clause[] = [{ on: "wipeOut", do: [{ act: "block", n: 10 }] }];
+
+/** The order of a long turn. */
+const TWIN_TAIL: readonly Clause[] = [{ on: "third", do: [{ act: "twice", n: 1 }] }];
+
+/** The lap starts the mix. */
+const WORN_IN: readonly Clause[] = [{ on: "shuffle", do: [{ act: "fill", n: 1 }] }];
 
 export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   bell_metal_bearings: {
@@ -344,6 +350,77 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     did: plus,
     worth: (w) => 0.4 * w.landings * 8 * w.foe,
     reads: ["land"],
+  },
+
+  // ---- ways to change the whole run ---------------------------------------------------------------------------------------
+  loose_trucks: {
+    says: (p) => `${p.looseEnergy} more energy every turn. Each fight starts with a wipe-out.`,
+    did: (n) => `+${n} energy`,
+    // The first turn's goes on the fall, with its health.
+    worth: (w, p, t) => (w.turns - 1) * p.looseEnergy * w.energy - t.wipeOut.hp,
+    makes: ["energy", "wipe-out"],
+  },
+  twin_tail: {
+    says: (_p, t) => fxSays(TWIN_TAIL, t),
+    did: () => "Twice",
+    // A third trick on two turns in five, more once she drafts for it.
+    worth: (w) => 0.5 * w.turns * (6 * w.times * w.foe + w.symbol("spin")),
+    reads: ["trick"],
+    fx: TWIN_TAIL,
+  },
+  pro_model: {
+    says: () => "Each fight starts with one of your Styles in play.",
+    did: () => "Out already",
+    worth: (w) => w.energy + w.card,
+  },
+  crossed_ledger: {
+    says: () => "Your Bailiffs hit the other foes, not you, while any stand.",
+    did: (n) => `${n} to them`,
+    worth: (w) => 0.4 * w.hits,
+    reads: ["debt"],
+  },
+  worn_in_deck: {
+    says: (_p, t) => fxSays(WORN_IN, t),
+    did: () => "One of each",
+    // About one lap a fight, onto a bar with two kinds missing: the symbols and the step the kinds make.
+    worth: (w) => 2 * w.symbol("spin") + 0.5 * w.line * w.foe,
+    makes: ["bar"],
+    fx: WORN_IN,
+  },
+  two_tone_deck: {
+    says: (p, t) => `A bar of exactly two kinds adds ${figure(t.adds.kinds[2] + p.twoTone)} to the multiplier, not ${figure(t.adds.kinds[2])}.`,
+    did: (n) => `+${figure(n)} to the multiplier`,
+    worth: (w, p) => 0.5 * w.landings * w.line * p.twoTone * w.foe,
+    reads: ["bar", "land"],
+  },
+  notched_deck: {
+    says: (p) => `The last trick of a landing that fells a foe has ${p.notch} more point${p.notch === 1 ? "" : "s"}, for good.`,
+    did: (n) => `+${n}, for good`,
+    // A foe or two a fight, on a few cards, over the fights still to come.
+    worth: (w, p) => 3 * p.notch * w.times * w.foe,
+    reads: ["land", "trick"],
+  },
+  hat_on_the_ground: {
+    says: (p) => `Fights pay no coin. The landing that wins one pays 1 coin for every ${p.hatPer} it had to spare.`,
+    did: (n) => `+${n} coin`,
+    worth: () => 0.5,
+    reads: ["coin", "land"],
+  },
+  unbending_plate: {
+    says: (p) => `At the start of your turn you lose only ${shareOf(1 - p.plateKeeps, "your Block")}.`,
+    did: (n) => `${n} Block stays`,
+    worth: (w, p) => (w.turns - 1) * 4 * p.plateKeeps * w.block,
+    reads: ["block"],
+  },
+  bolt_cutters: {
+    says: () => "On the map, you can go to any stop on the next row.",
+    did: () => "Any stop",
+    worth: (w) => 0.7 * w.card,
+  },
+  all_nighter: {
+    says: (p) => `At a Rest you fix ${numberWord(p.allNighter)} card${p.allNighter === 1 ? "" : "s"}. You can't sleep there any more.`,
+    did: (n) => `${n} fixed`,
+    worth: (w) => 0.4 * w.card,
   },
 };
 

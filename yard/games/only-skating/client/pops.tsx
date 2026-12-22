@@ -10,7 +10,8 @@ import { game } from "../content/index.ts";
 import type { PartKey } from "../content/keys.ts";
 import { fewestKind } from "../mechanics/line/data.ts";
 import { PART_ROWS, partKey } from "../mechanics/line/parts.ts";
-import { KIND_WORD } from "../mechanics/line/say.ts";
+import { KIND_WORD, numberWord } from "../mechanics/line/say.ts";
+import type { LineView } from "../mechanics/types.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
 import { ART } from "./shape.tsx";
 
@@ -87,6 +88,32 @@ export function PartNote(props: { readonly part: PartKey; readonly relics: Obser
       <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: held.text }} size={size} />
       <b style={{ fontSize: props.phone === true ? 13 : 18 }}>{props.says ?? held.text}</b>
     </div>
+  );
+}
+
+/** What her parts change about fixing: the copies come along, and a Rest is good for more than one card. */
+export function FixNotes(props: { readonly o: Observation; readonly phone?: boolean }) {
+  const { run, screen } = props.o;
+  if (screen.view !== "study") return null;
+  const note = { relics: run.relics, phone: props.phone === true };
+  const atRest = run.map?.stops.find((s) => s.id === run.map?.at)?.kind === "rest";
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 24px" }}>
+      <PartNote part="stencil" {...note} />
+      {atRest && <PartNote part="all_nighter" says={screen.back === true ? `Fix ${numberWord(screen.left)} cards.` : `Fix ${numberWord(screen.left)} more.`} {...note} />}
+    </div>
+  );
+}
+
+/** Beside a Bailiff's intent under the Crossed Ledger: whose his hits are now. */
+export function SentMark(props: { readonly line: LineView; readonly foe: number; readonly name: (uid: number) => string; readonly relics: Observation["run"]["relics"]; readonly at: { readonly x: number; readonly y: number }; readonly size: number }) {
+  const to = props.line.sent.find((x) => x.from === props.foe)?.to;
+  const held = props.relics.find((r) => r.relic === ("crossed_ledger" satisfies PartKey as string));
+  if (to === undefined || held === undefined) return null;
+  return (
+    <span data-sent={to} style={{ position: "absolute", left: props.at.x, top: props.at.y - props.size, zIndex: "var(--z-live)" }}>
+      <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: `He hits ${props.name(to)}, not you.` }} size={props.size} />
+    </span>
   );
 }
 

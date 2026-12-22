@@ -7,11 +7,17 @@
 import type { EncSim, Game, RunState } from "../../../packages/core/src/index.ts";
 import type { SettleIn } from "./feats.ts";
 import { debtTuning } from "./debt/tuning.ts";
-import type { Arm, BailiffOn, BarRead, Blessing, BlessingId, Debt, DebtRun, DebtState, LineState, Seen } from "./types.ts";
+import type { Arm, BailiffOn, BarRead, Blessing, BlessingId, Debt, DebtRun, DebtState, LineRun, LineState, Notches, Seen } from "./types.ts";
 import { DEBT, LINE } from "./types.ts";
 
 /** The line's state in this fight, or null before its `init` (between fights). */
 export const lineOf = (es: EncSim): LineState | null => (es.enc.mech?.[LINE] as unknown as LineState | undefined) ?? null;
+
+/** What the line keeps in the run, or null where it keeps nothing. */
+export const lineRunOf = (run: RunState): LineRun | null => (run.mech?.[LINE] as unknown as LineRun | null | undefined) ?? null;
+
+/** The points each card of the run has for good (`Notches`): the fight's own count in one, the run's off it. */
+export const notchesOf = (run: RunState, fight: EncSim | null = null): Notches => (fight === null ? null : lineOf(fight))?.notches ?? lineRunOf(run)?.notches ?? {};
 
 /** The debt's state in this fight, or null before its `init`. */
 export const debtOf = (es: EncSim): DebtState | null => (es.enc.mech?.[DEBT] as unknown as DebtState | undefined) ?? null;

@@ -131,6 +131,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   const amount = computeHit(base, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   const e = enemyOrNull(es, target);
   const answer = e === null && amount > 0 ? runBeforeBlock(es, { amount, attack, flags, source }) : { pass: amount, block: true };
+  if (answer.to !== undefined) return dealHit(es, source, null, { unit: "enemy", uid: answer.to }, answer.pass, false, flags);
   const passed = answer.pass;
   const block = e === null ? es.enc.player.block : e.block;
   const absorbed = answer.block ? Math.min(block, passed) : 0;

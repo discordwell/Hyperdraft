@@ -10,7 +10,7 @@ import { lineTuning } from "./tuning.ts";
 /** The spot of a fight whose case names none (the check names it): a floor, the plainest ground, of spin. */
 const NO_SPOT: CaseLine = { spot: "floor", kinds: ["spin"] };
 
-/** The line as a fight opens: empty but for a bar the run kept (`keepBar`), the closing-in count at 0 (as if she had just landed), the spot from the case, Slate Tape's Grip. */
+/** The line as a fight opens: empty but for a bar the run kept (`keepLine`), the closing-in count at 0 (as if she had just landed), the spot from the case, Slate Tape's Grip. */
 export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
   const t = lineTuning(es.game);
   const kase = caseLineOf(es.game, es.enc.caseId) ?? NO_SPOT;
@@ -19,7 +19,7 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     cards: [],
     trickPoints: 0,
     plainPoints: 0,
-    bar: kept === null ? emptyBar() : { ...kept.bar },
+    bar: kept?.bar == null ? emptyBar() : { ...kept.bar },
     grip: es.run.relics.includes(part("slate_tape")) ? t.parts.slateTape : 0,
     closing: 0,
     held: 0,
@@ -62,13 +62,15 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     bailed: false,
     sponsored: false,
     wonWith: null,
+    notches: kept?.notches ?? {},
   };
 }
 
-/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with. */
-export function keepBar(es: EncSim, s: LineState | null): LineRun | null {
-  if (s === null || es.enc.outcome !== "victory" || !es.run.relics.includes(part("long_ride_home"))) return null;
-  return { bar: { ...(s.wonWith ?? s.bar) } };
+/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with; and the Notched Deck's points. Null for nothing. */
+export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null): LineRun | null {
+  const notches = s?.notches ?? before?.notches ?? {};
+  const bar = s !== null && es.enc.outcome === "victory" && es.run.relics.includes(part("long_ride_home")) ? { ...(s.wonWith ?? s.bar) } : null;
+  return bar === null && Object.keys(notches).length === 0 ? null : { bar, notches };
 }
 
 /**

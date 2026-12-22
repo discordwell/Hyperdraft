@@ -423,12 +423,19 @@ function countZones(n: KindCount, rows: number): readonly { readonly from: numbe
 /** The stops of a row, left to right. */
 export const rowOf = (map: Pick<MapState, "stops">, row: number): MapStop[] => map.stops.filter((s) => s.row === row).sort((a, b) => a.col - b.col);
 
-/** The stops the player may go to from where it stands: the first row's before any, else the paths on from its stop. */
-export function nextStops(map: Pick<MapState, "stops" | "at">): MapStop[] {
+/** The stops the player may go to from where it stands: the first row's before any, else the paths on from its stop, or with `any` the whole of the next row. */
+export function nextStops(map: Pick<MapState, "stops" | "at">, any = false): MapStop[] {
   if (map.at === null) return rowOf(map, 0);
   const here = map.stops.find((s) => s.id === map.at);
-  return here === undefined ? [] : here.to.map((id) => map.stops.find((s) => s.id === id)!);
+  if (here === undefined) return [];
+  return any ? rowOf(map, here.row + 1) : here.to.map((id) => map.stops.find((s) => s.id === id)!);
 }
+
+/** Whether a relic opens the whole of the next row (`Economy` "anyStop"). */
+const anyStop = (game: Game, run: RunState): boolean => economyValue(game, run, "anyStop") > 0;
+
+/** The stops this run may go to now (`nextStops`, with what its relics open); none for a run with no map. */
+export const openStops = (game: Game, run: RunState): MapStop[] => (run.map === undefined ? [] : nextStops(run.map, anyStop(game, run)));
 
 /** How the map's routes go: how many there are, the fewest forks and kind forks one meets. A route is a way from the start to the last fight. */
 export function routeMeasure(map: Pick<MapState, "stops">): { readonly routes: number; readonly forks: number; readonly kindForks: number } {
@@ -584,7 +591,13 @@ export function choosingAt(game: Game, run: RunState): readonly EitherDoes[] | n
   const here = stopAt(map);
   if (here === null || here.kind === LAST_STOP) return null;
   const d = rules.kinds[here.kind]?.does;
-  return d?.does === "either" && run.day === here.row + 1 ? d.of : null;
+  return d?.does === "either" && run.day === here.row + 1 ? eitherOf(game, run, d.of) : null;
+}
+
+/** What a stop of one thing or another offers this run: a relic that keeps it from resting (`Economy` "noRest") takes the rest out, where the stop has anything else. */
+function eitherOf(game: Game, run: RunState, of: readonly EitherDoes[]): readonly EitherDoes[] {
+  const left = economyValue(game, run, "noRest") > 0 ? of.filter((x) => x !== "rest") : of;
+  return left.length > 0 ? left : of;
 }
 
 /** A prize stop that pays nothing: no gold, no relic, no card (content `StopDoes` prize). It is an event stop (`eventAt`). */
@@ -630,7 +643,7 @@ export function settleEvent(sim: Sim): boolean {
 export function travelActions(game: Game, state: GameState): Action[] {
   const map = state.run.map;
   if (!onMap(game) || map === undefined || choosingAt(game, state.run) !== null || eventAt(game, state.run) !== null) return [];
-  return nextStops(map).map((s) => ({ t: "travel", stop: s.id }));
+  return openStops(game, state.run).map((s) => ({ t: "travel", stop: s.id }));
 }
 
 /**
@@ -740,7 +753,7 @@ export function travel(sim: Sim, stop: StopId): void {
   const map = run.map;
   const rules = mapRulesOf(game);
   if (map === undefined || rules === null) throw new Error("the run has no map");
-  const s = nextStops(map).find((x) => x.id === stop);
+  const s = openStops(game, run).find((x) => x.id === stop);
   if (s === undefined) throw new Error(`no path to ${stop}`);
   map.at = s.id;
   map.taken.push(s.id);
@@ -980,7 +993,7 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
     case "event":
       return { says: d.does.says };
     case "either":
-      return { says: [...d.does.of.map((x) => doesSays(game, run, x)), ...(d.does.acts === undefined ? [] : [d.does.acts])].join(", or ") };
+      return { says: [...eitherOf(game, run, d.does.of).map((x) => doesSays(game, run, x)), ...(d.does.acts === undefined ? [] : [d.does.acts])].join(", or ") };
     case "mech": {
       // What its module says such a stop holds (HubActs.says), and, until it is reached, what it offers now.
       const says = stopSays(game, run, d.does.id, d.does.act);
@@ -1002,7 +1015,11 @@ function doesSays(game: Game, run: RunState, does: EitherDoes): string {
 }
 
 /** Every stop the player can still reach from where it stands, by the map's paths (ask beast T5-unknown-passed). */
-function reachable(map: Pick<MapState, "stops" | "at">): Set<StopId> {
+function reachable(map: Pick<MapState, "stops" | "at">, any: boolean): Set<StopId> {
+  if (any) {
+    const from = stopAt(map)?.row ?? -1;
+    return new Set(map.stops.filter((s) => s.row > from).map((s) => s.id));
+  }
   const byId = new Map(map.stops.map((s) => [s.id, s]));
   const seen = new Set<StopId>();
   const todo = [...nextStops(map)];
@@ -1018,6 +1035,15 @@ function reachable(map: Pick<MapState, "stops" | "at">): Set<StopId> {
   return seen;
 }
 
+/** The map's paths, with the ways walked and the ways open now that no path makes (a relic that opens the whole row). */
+function pathsOf(map: MapState, next: readonly StopId[]): (readonly [StopId, StopId])[] {
+  const made = map.stops.flatMap((s) => s.to.map((t) => [s.id, t] as const));
+  const known = new Set(made.map(([a, b]) => `${a}>${b}`));
+  const walked = map.taken.slice(1).map((b, i) => [map.taken[i]!, b] as const);
+  const open = map.at === null ? [] : next.map((b) => [map.at!, b] as const);
+  return [...made, ...[...walked, ...open].filter(([a, b]) => !known.has(`${a}>${b}`))];
+}
+
 /** The run's map as the player sees it, or null for a run with none. */
 export function mapView(game: Game, run: RunState): MapView | null {
   const map = run.map;
@@ -1025,7 +1051,9 @@ export function mapView(game: Game, run: RunState): MapView | null {
   if (map === undefined || rules === null) return null;
   const taken = new Set(map.taken);
   const passed = new Set(map.passed);
-  const ahead = reachable(map);
+  const any = anyStop(game, run);
+  const ahead = reachable(map, any);
+  const next = choosingAt(game, run) !== null || eventAt(game, run) !== null ? [] : openStops(game, run).map((s) => s.id);
   const kinds: Record<StopKind, string> = {};
   let hidden = 0;
   const stops = map.stops.map((s): MapStopView => {
@@ -1051,10 +1079,10 @@ export function mapView(game: Game, run: RunState): MapView | null {
   });
   return {
     stops,
-    paths: map.stops.flatMap((s) => s.to.map((t) => [s.id, t] as const)),
+    paths: pathsOf(map, next),
     kinds,
     at: map.at,
-    next: choosingAt(game, run) !== null || eventAt(game, run) !== null ? [] : nextStops(map).map((s) => s.id),
+    next,
     rows: rules.rows,
     hidden,
     ...(scenes.length === 0 ? {} : { scenes }),

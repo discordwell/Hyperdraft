@@ -19,7 +19,7 @@
 
 import type { ActionCardDef, Amount, CardDef, CardFace, CardNow, CardOpTextAt, Game, MechRule, Op, RelicDef } from "../../../../packages/core/src/index.ts";
 import { andList, capitalize, effectText, wordsOf } from "../../../../packages/core/src/index.ts";
-import { lineOf } from "../state.ts";
+import { lineOf, notchesOf } from "../state.ts";
 import type { Arm, CardAct, CardLine, Clause, Do, LineTuning, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE } from "../types.ts";
 import { spinTimes } from "./bar.ts";
@@ -126,7 +126,7 @@ export function lineCardText(game: Game, card: CardDef, tier: number, held?: rea
   // Razor Tail's plain cards say that they Snap, as a card that Snaps by itself does.
   const snaps = line !== null && isPlain(line, tier) && held?.includes("razor_tail") === true;
   // The ground she skates it on is known only in a fight.
-  const her = line === null ? null : lineHeld(game, line, tier, held ?? [], now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null));
+  const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight) }, now?.card);
   const d = her !== null ? her.d : does === null ? null : { ...does, symbols: [{}, {}] as const };
   // The Best Trick Medal changes what the words mean, so it changes the words.
   const words = d === null ? null : dataWords(game, card, d, tier, held, snaps, her?.more);

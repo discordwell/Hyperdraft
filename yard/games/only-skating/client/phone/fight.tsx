@@ -34,7 +34,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
 import { AIMED_LOOK, OWN_LAYER, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, playAt, playsOf, saidLines, openingLines, spokenLines, stageDropLook } from "../fight.tsx";
-import { PartPops } from "../pops.tsx";
+import { PartPops, SentMark } from "../pops.tsx";
 import { LandingCount } from "../sum.tsx";
 import { LINE_UID, LandMark, SkateMark, Sticker, landRect, landings, lineFace, offWords, skateEnd } from "../line.tsx";
 import { herOf, holdsPart, stampOf } from "../fight.tsx";
@@ -308,6 +308,7 @@ export function PhoneFight(props: Props) {
             <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} />}
             <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={PHONE.u} style={{ position: "absolute", left: intentX(f, intentOf(e, enc)?.chips.length ?? 0), top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            {mech !== null && <SentMark line={mech.line} foe={uid} name={name} relics={o.run.relics} at={{ x: f.plate.x, y: f.intent.y }} size={24} />}
             <FootStack rect={f.plate} box={box} ring={end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} rect={phoneLandRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} phone />}>
               <Plate plate={aimed} name={name(uid)} u={PHONE.u} actionKey={k} style={{ ...OWN_LAYER, ...(ringed ? AIMED_LOOK : {}), minHeight: f.plate.h }} />
             </FootStack>

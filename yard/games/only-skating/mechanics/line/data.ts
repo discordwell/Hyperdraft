@@ -3,10 +3,11 @@
 // by its name. The rest of the module reads content only through these functions; a definition is never changed in
 // place, so a card's data is parsed once per definition and the search's many landings read it cheaply.
 
-import type { CardDef, CardFace, CardId, CaseId, EnemyId, Game, Json, MechFault, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardFace, CardId, CaseId, EnemyId, Game, Json, MechFault, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { parties } from "../../bible/story.ts";
 import { part } from "../../content/keys.ts";
-import type { Bar, CardFx, CardLine, CaseLine, FoeLine, Kind, SpotShape } from "../types.ts";
+import { debtRunOf } from "../state.ts";
+import type { Bar, CardFx, CardLine, CaseLine, FoeLine, Kind, Notches, SpotShape } from "../types.ts";
 import { CARD_ACTS, HABIT_KEYS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
 import { POOL } from "./cards.ts";
 import { ACTS, COUNTS, IFS, MOMENTS, PURSES } from "./effects.ts";
@@ -127,6 +128,13 @@ export function lineOffersCard(game: Game, run: RunState, card: CardId): boolean
   return kindOf(game.content.cards[card]!) !== fewestKind(deck);
 }
 
+/** Whether a part would do anything for this run: Pro Model needs a Style to have out, and the Crossed Ledger a debt to turn on somebody. */
+export function lineOffersRelic(game: Game, run: RunState, relic: RelicId): boolean {
+  if (relic === part("pro_model")) return Object.values(run.deck).some((c) => game.content.cards[c.card]?.type === "habit");
+  if (relic === part("crossed_ledger")) return (debtRunOf(run)?.owed.length ?? 0) > 0;
+  return true;
+}
+
 /** Why a foe's line data does not parse, or null. */
 function foeLineProblem(raw: Json | undefined): string | null {
   if (!isObj(raw)) return "its line data is not an object";
@@ -174,10 +182,17 @@ export function isPlain(d: CardLine, tier: number): boolean {
   return barSize(symbolsAt(d, tier)) === 0;
 }
 
-/** What a line card is with the parts she holds, on the ground she is on (`spot` the first kind it favours, null off a fight): a plain card is a trick of that kind under Locals Only, and a trick has more points under Heavy Wheels (`more`). Its words and its icons both read it. */
-export function lineHeld(game: Game, d: CardLine, tier: number, held: readonly string[], spot: Kind | null): { readonly d: CardLine; readonly more: number } {
-  const local = spot !== null && isPlain(d, tier) && held.includes("locals_only") ? { ...d, kind: spot, symbols: [{ [spot]: 1 }, { [spot]: 1 }] as const } : d;
-  return { d: local, more: !isPlain(local, tier) && held.includes("heavy_wheels") ? lineTuning(game).parts.heavyPoints : 0 };
+/** What changes a card of hers: the parts she holds, the first kind the ground she is on favours (null off a fight), and the points each of her cards has for good. */
+export type Her = { readonly relics: readonly string[]; readonly spot: Kind | null; readonly notches: Notches };
+/** Nobody's: a card as it is printed. */
+export const PRINTED: Her = { relics: [], spot: null, notches: {} };
+
+/** What a line card is in her hands (`uid` where it is one of her own): a plain card is a trick of the spot's kind under Locals Only, and a trick has more points under Heavy Wheels and for each notch of its own (`more`). Its words and its icons both read it. */
+export function lineHeld(game: Game, d: CardLine, tier: number, her: Her, uid?: number): { readonly d: CardLine; readonly more: number } {
+  const { spot, relics } = her;
+  const local = spot !== null && isPlain(d, tier) && relics.includes("locals_only") ? { ...d, kind: spot, symbols: [{ [spot]: 1 }, { [spot]: 1 }] as const } : d;
+  if (isPlain(local, tier)) return { d: local, more: 0 };
+  return { d: local, more: (relics.includes("heavy_wheels") ? lineTuning(game).parts.heavyPoints : 0) + (uid === undefined ? 0 : (her.notches[uid] ?? 0)) };
 }
 
 /** A card's points at a tier, as its data says them. */

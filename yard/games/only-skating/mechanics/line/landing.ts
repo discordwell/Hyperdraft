@@ -199,6 +199,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
     seven20,
     items,
     fells: carry.fells,
+    spare: carry.spare,
     heldLands: carry.endsFight ? 0 : s.held,
   };
 }
@@ -263,8 +264,8 @@ export function standsAt(es: EncSim, uid: EnemyUid, deals: number): number {
   return Math.max(floor, e.hp - through);
 }
 
-/** The foes a landing of `deals` on `at` fells, in order, and whether it ends the fight: every foe falls and no wave is left to come. Reads, never writes. */
-function reckon(es: EncSim, at: EnemyUid, deals: number): { readonly fells: EnemyUid[]; readonly endsFight: boolean } {
+/** The foes a landing of `deals` on `at` fells, in order, whether it ends the fight (every foe falls and no wave is left to come), and what it had left once it had. Reads, never writes. */
+function reckon(es: EncSim, at: EnemyUid, deals: number): { readonly fells: EnemyUid[]; readonly endsFight: boolean; readonly spare: number } {
   const fells: EnemyUid[] = [];
   let left = deals;
   for (const uid of carryOrder(es, at)) {
@@ -275,7 +276,7 @@ function reckon(es: EncSim, at: EnemyUid, deals: number): { readonly fells: Enem
     if (isVelvet(es, uid)) break;
   }
   const endsFight = es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && es.enc.waves.every((w) => w.came > 0);
-  return { fells, endsFight };
+  return { fells, endsFight, spare: endsFight ? left : 0 };
 }
 
 /**
@@ -352,11 +353,12 @@ export function dealAll(es: EncSim, s: LineState): Landing {
   const each = es.enc.enemies.filter((e) => e.hp > 0).map((e) => ({ uid: e.uid, landing: landingOf(es, s, e.uid) }));
   if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
   const fells: EnemyUid[] = [];
+  let spare = 0;
   for (const { uid, landing } of each) {
     if (es.enc.outcome !== null) break;
     if (enemyByUid(es, uid) === null) continue;
-    hitWith(es, s, uid, landing.deals);
+    spare = hitWith(es, s, uid, landing.deals);
     if (enemyByUid(es, uid) === null) fells.push(uid);
   }
-  return { ...each[0]!.landing, fells, heldLands: es.enc.outcome === null ? s.held : 0 };
+  return { ...each[0]!.landing, fells, spare: es.enc.outcome === "victory" ? spare : 0, heldLands: es.enc.outcome === null ? s.held : 0 };
 }

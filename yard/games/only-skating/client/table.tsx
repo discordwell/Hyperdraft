@@ -28,7 +28,7 @@ import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT, GOD_TRICK_OF, type ManagementView } from "../mechanics/types.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { cardLineOf, kindOf } from "../mechanics/line/data.ts";
-import type { Her } from "../mechanics/line/glance.ts";
+import type { Her } from "../mechanics/line/data.ts";
 import { glanceOf } from "../mechanics/line/glance.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { debtMeans, godName, owedWords } from "./offer.tsx";
@@ -610,10 +610,10 @@ export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
  * on the first row what it puts on the line, as the line's own sticker of it reads; under it its Block, its cards and
  * its energy, and "…" where there is more to it than these say.
  */
-export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier">, her?: Her): readonly (readonly CardMark[])[] {
+export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier">, her?: Her, uid?: number): readonly (readonly CardMark[])[] {
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
   if (def === undefined) return [[{ glyph: cardGlyph(c) }]];
-  const g = glanceOf(game, def, c.tier, her);
+  const g = glanceOf(game, def, c.tier, her, uid);
   const kinds = g.line?.symbols ?? [];
   const icons: CardMark[] = kinds.length > 0 ? kinds.map((k) => ({ glyph: kindGlyph(k) })) : g.line !== null ? [{ glyph: "plain" }] : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
   const line = [...icons, ...(g.line !== null && g.line.points > 0 ? [{ text: `+${g.line.points}` }] : [])];
@@ -648,7 +648,7 @@ export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?:
     rarity: c.rarity,
     art: look.cardArt(c.card as string),
     glyph: cardGlyph(c),
-    marks: cardMarks(c, her),
+    marks: cardMarks(c, her, uid),
     cost: c.cost,
     upgraded: plus > 0,
   } satisfies CardFace;

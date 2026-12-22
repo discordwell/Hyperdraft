@@ -23,8 +23,8 @@ export type PartSpec = {
   readonly name: string;
   readonly rarity: Exclude<RelicRarity, "fence">;
   readonly from?: PartFrom;
-  /** A rule of the run it switches on. */
-  readonly run?: EconomyField;
+  /** The rules of the run it switches on, each with the number it sets. */
+  readonly run?: Partial<Readonly<Record<EconomyField, number>>>;
   /** What it adds to her most health as she gets it, or takes from it. */
   readonly most?: number;
 };
@@ -51,14 +51,14 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   strongbox: { name: "The Strongbox", rarity: "boss", from: { fight: "a1-boss" } },
   wood_chipper: { name: "Wood Chipper", rarity: "rare", from: "run" },
   provosts_whistle: { name: "The Provost's Whistle", rarity: "common", from: { fight: "a1-example" } },
-  shopping_cart: { name: "Shopping Cart", rarity: "uncommon", from: "shop", run: "wholeOffer" },
+  shopping_cart: { name: "Shopping Cart", rarity: "uncommon", from: "shop", run: { wholeOffer: 1 } },
   bail_money: { name: "Bail Money", rarity: "uncommon", from: "shop" },
-  stencil: { name: "Stencil", rarity: "common", from: "shop", run: "fixCopies" },
+  stencil: { name: "Stencil", rarity: "common", from: "shop", run: { fixCopies: 1 } },
   locals_only: { name: "Locals Only", rarity: "common", from: "run" },
   long_ride_home: { name: "Long Ride Home", rarity: "rare", from: "run" },
   cargo_shorts: { name: "Cargo Shorts", rarity: "boss" },
   blood_tape: { name: "Blood Tape", rarity: "boss" },
-  dumpster_key: { name: "Dumpster Key", rarity: "uncommon", from: "run", run: "passRemoves" },
+  dumpster_key: { name: "Dumpster Key", rarity: "uncommon", from: "run", run: { passRemoves: 1 } },
   sponsors_sticker: { name: "Sponsor's Sticker", rarity: "uncommon", from: "shop" },
   knee_pads: { name: "Knee Pads", rarity: "common" },
   double_set: { name: "Double Set", rarity: "boss" },
@@ -74,6 +74,17 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   no_skating_sign: { name: "No Skating Sign", rarity: "common", from: { fight: "a1-under-last" } },
   heavy_wheels: { name: "Heavy Wheels", rarity: "common", from: "run" },
   kicker: { name: "Kicker", rarity: "common" },
+  loose_trucks: { name: "Loose Trucks", rarity: "boss" },
+  twin_tail: { name: "Twin Tail", rarity: "boss" },
+  pro_model: { name: "Pro Model", rarity: "rare" },
+  crossed_ledger: { name: "Crossed Ledger", rarity: "rare", from: { fight: "a3-oath" } },
+  worn_in_deck: { name: "Worn-In Deck", rarity: "rare", from: "run" },
+  two_tone_deck: { name: "Two-Tone Deck", rarity: "rare" },
+  notched_deck: { name: "Notched Deck", rarity: "rare", from: { fight: "a2-hunt" } },
+  hat_on_the_ground: { name: "Hat on the Ground", rarity: "rare", from: "shop", run: { noFightGold: 1 } },
+  unbending_plate: { name: "Unbending Plate", rarity: "rare", from: { fight: "a1-orders" } },
+  bolt_cutters: { name: "Bolt Cutters", rarity: "uncommon", run: { anyStop: 1 } },
+  all_nighter: { name: "All-Nighter", rarity: "uncommon", run: { noRest: 1, studyUpgrades: LINE_TUNING.parts.allNighter } },
 };
 
 /** Where a part comes from, as core reads it; undefined for one dealt anywhere, and for a shop's, whose rarity says it. */
@@ -92,7 +103,7 @@ export function partDefOf(key: PartKey): RelicDef {
     id: part(key),
     name: p.name,
     rarity: p.from === "shop" ? "fence" : p.rarity,
-    passives: { triggers: [], statics: p.run === undefined ? [] : [{ mod: "economy", field: p.run, set: 1 }] },
+    passives: { triggers: [], statics: Object.entries(p.run ?? {}).map(([field, set]) => ({ mod: "economy" as const, field: field as EconomyField, set })) },
     ...(place === undefined ? {} : { place }),
     ...(p.most === undefined ? {} : { maxHp: p.most }),
   };

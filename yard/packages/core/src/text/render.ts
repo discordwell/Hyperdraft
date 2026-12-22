@@ -31,7 +31,7 @@ import type { Sym } from "../symbols.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
-import { blockWord, defeatedWord, encounterWord, wordsOf } from "./words.ts";
+import { blockWord, defeatedWord, encounterWord, moneyWord, wordsOf } from "./words.ts";
 import { kitHolds } from "../run/kit.ts";
 import { walkMove } from "../engine/walk.ts";
 
@@ -82,7 +82,8 @@ function junkText(leaves: "encounter" | "act" | "never", w: Words): string {
  */
 export function cardTextAt(tc: TextCtx, def: CardDef, tier: number, body?: readonly string[]): string {
   const es = tc.combat?.es;
-  const now = tc.now ?? (es === undefined ? undefined : { run: es.run, fight: es, inHand: null });
+  const own = tc.combat?.ctx.source;
+  const now = tc.now ?? (es === undefined ? undefined : { run: es.run, fight: es, inHand: null, ...(own?.src === "card" ? { card: own.card } : {}) });
   return mechCardText(tc.game, def, tier, tc.relics ?? es?.run.relics, now) ?? cardText(tc, def, tier > 0, body);
 }
 
@@ -505,6 +506,10 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
       return "When you pass a card reward, take a card out of your deck.";
     case "noRest":
       return "You cannot rest.";
+    case "noFightGold":
+      return `Fights pay no ${moneyWord(w)}.`;
+    case "anyStop":
+      return "On the map, you can go to any stop on the next row.";
     case "leadLifespan":
       return `Leads stay open ${plural(Math.abs(delta), "day", "days")} ${delta < 0 ? "shorter" : "longer"}.`;
     case "offDutyPerAct":

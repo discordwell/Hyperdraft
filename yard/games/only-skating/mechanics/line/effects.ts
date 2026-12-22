@@ -225,7 +225,7 @@ type ActRow = {
   readonly reads?: readonly string[];
   /** Its words are the whole of it, with nothing of when before them ("This stays in the line when you land."). */
   readonly bare?: true;
-  /** The third trick of a turn may be said to do it: "Every third trick you play in a turn lands the line." */
+  /** A turn's first or third trick may be said to do it: "Every third trick you play in a turn lands the line." */
   readonly tricks?: true;
   /** A sentence its clause ends with. */
   readonly then?: string;
@@ -258,7 +258,7 @@ function putMore(at: At, add: BarRead): boolean {
 }
 
 /** What a foe can lose now: all its health, but Velvet's stops at her floor whatever hurts her (promise 30). */
-function hurtable(es: EncSim, uid: EnemyUid): number {
+export function hurtable(es: EncSim, uid: EnemyUid): number {
   const e = enemyByUid(es, uid);
   return e === null ? 0 : isVelvet(es, uid) ? Math.max(0, e.hp - lineTuning(es.game).velvetFloor) : e.hp;
 }
@@ -405,9 +405,10 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       const t = lastBefore({ es: at.es, s: at.s, mine: null });
       return t !== null && doAgain(at.es, at.s, t);
     },
-    say: () => "happens twice",
+    say: () => "happen twice",
     worth: (_n, p) => 6 * p.point + p.symbol("spin"),
     terms: ["trick", "bar", "line"],
+    tricks: true,
   },
   scry: {
     apply: (at, n) => (at.ops.push({ op: "scry", n }), true),
@@ -792,13 +793,18 @@ export function spinsCounted(es: EncSim, s: LineState, bar: BarRead): number {
   return Math.max(0, own - spinsLost(es));
 }
 
-/** What cards in the line and in play add to the multiplier with this bar, each as its own part of the sum (`bar.ts` `timesParts`). */
+/** Whether a bar earns the Two-Tone Deck's: exactly two kinds on it. */
+export const twoToned = (es: EncSim, bar: BarRead): boolean => holds(es, "two_tone_deck") && kindsOn(bar).length === 2;
+
+/** What cards in the line and in play, and her parts, add to the multiplier with this bar, each as its own part of the sum (`bar.ts` `timesParts`). */
 export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number): readonly TimesPart[] {
   const more: readonly TimesPart[] = [
     { what: "spin", n: spins, adds: standing(es, s, "pastTwo") * Math.max(0, spins - 2) },
     { what: "grip", n: s.grip, adds: standing(es, s, "gripTimes") * s.grip },
     { what: "flips", n: bar.flip, adds: standing(es, s, "flipTimes") * bar.flip },
     { what: "cards", n: s.mult, adds: s.mult },
+    // Two-Tone Deck's goes with what the kinds add for anybody.
+    { what: "kinds", n: 2, adds: twoToned(es, bar) ? lineTuning(es.game).parts.twoTone : 0 },
   ];
   // Training Wheels' limit is on the whole of it, so it comes last.
   const t = lineTuning(es.game);
@@ -868,7 +874,7 @@ function doWords(d: Do, c: Clause, arm: Arm): string {
 /** A clause as a sentence: "Ride: gain 4 Block.", "When a foe hits you, it takes 2 for each grind on the bar." */
 export function clauseWords(c: Clause, style: boolean, arm: Arm): string {
   const bare = c.do.every((d) => ACTS[d.act].bare === true);
-  const does = c.on === "third" && c.do.every((d) => ACTS[d.act].tricks === true);
+  const does = (c.on === "third" || c.on === "first") && c.do.every((d) => ACTS[d.act].tricks === true);
   const moment = style ? MOMENTS[c.on].style : MOMENTS[c.on].trick;
   const lead = bare ? "" : does ? moment.replace(/, $/, " ") : moment;
   const spend = c.spend === undefined ? "" : c.spend === "all" ? `${purseOf(c).all}${c.do[0]?.act === "points" ? ", " : " to "}` : purseOf(c).some(c.spend);

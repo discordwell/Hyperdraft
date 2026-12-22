@@ -32,7 +32,7 @@ import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
 import { ON_BOARD, applyHub, hubOffers, settingOffers, settleRun, stopActHere, stopOffers } from "../mechanic.ts";
-import { choosingAt, dayScenes, ensureMap, mapRulesOf, markActed, nextStops, onMap, playSceneAct, rowScenes, settleEvent, stopAt, travel, travelActions, waitsAt } from "./map.ts";
+import { choosingAt, dayScenes, ensureMap, mapRulesOf, markActed, onMap, openStops, playSceneAct, rowScenes, settleEvent, stopAt, travel, travelActions, waitsAt } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 import { actKeepsKit, startKit, topUpKit, topUpPieces } from "./kit.ts";
 
@@ -87,7 +87,7 @@ export function startDay(sim: Sim): void {
     const map = ensureMap(sim);
     if (scenes.length > 0) map.scenes = scenes.map((x) => x.scene);
     for (const x of rowScenes(mapRulesOf(game)!, run.act, run.day - 1)) playSceneAct(sim, x);
-    const next = nextStops(map);
+    const next = openStops(game, run);
     sim.log.close();
     state.screen = { screen: "board" };
     // WORDS.md rule 8, no screen with one choice: a stop with one way on, and nothing else to do before it, goes straight
@@ -145,7 +145,7 @@ function goOnFromBoard(sim: Sim): void {
   const ways = travelActions(game, state);
   const way = ways.length === 1 ? ways[0]! : null;
   if (way === null || way.t !== "travel") return;
-  const stop = state.run.map === undefined ? undefined : nextStops(state.run.map).find((s) => s.id === way.stop);
+  const stop = openStops(game, state.run).find((s) => s.id === way.stop);
   if (stop !== undefined && !waitsAt(game, state.run, stop)) travel(sim, way.stop);
 }
 

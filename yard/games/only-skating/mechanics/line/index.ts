@@ -2,7 +2,7 @@
 // member at the place the order of play calls it (X4-contract "The order of play"), wired to the unit file that builds
 // it. The T4 architect wrote this member map (round 4, 2026-12-20); the integrator changes it. No `forecast` (the buttons
 // are priced by `observe` from `forecastTurn`) and no `grow` (a turn's cards are played before its end), `run` only for the bar Long Ride Home
-// keeps, no `secondWay` (a fight is won by clearing the room), no `cleared`, no `atZero` (Velvet's
+// keeps and the points the Notched Deck gives, no `secondWay` (a fight is won by clearing the room), no `cleared`, no `atZero` (Velvet's
 // floor is the landing's own rule).
 
 import type { Mechanic } from "../../../../packages/core/src/index.ts";
@@ -12,13 +12,13 @@ import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDr
 import { lineDeckWorth } from "./deck.ts";
 import { fire } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
-import { lineCheck, lineOffersCard } from "./data.ts";
+import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
 import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
 import { lineAfterHit, lineBeforeBlock, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
-import { initLine, keepBar } from "./state.ts";
+import { initLine, keepLine } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
 import { lineCardText, lineRelicText, lineRules, rulesAt } from "./words.ts";
@@ -38,7 +38,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   rulesAt: (game) => rulesAt(lineTuning(game)),
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
   init: (es, run) => initLine(es, run),
-  run: { init: () => null, close: (es, s) => keepBar(es, s) },
+  run: { init: () => null, close: (es, s, kept) => keepLine(es, s, kept) },
   hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), shuffled: (es, s) => fire(es, s, "shuffle", { now: true }), turnEnd: lineTurnEnd },
   canPlay: lineCanPlay,
   costs: lineCosts,
@@ -49,6 +49,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   keepsHand: lineKeepsHand,
   amountNow: lineAmountNow,
   offersCard: lineOffersCard,
+  offersRelic: lineOffersRelic,
   relicWorth: lineRelicWorth,
   deckWorth: lineDeckWorth,
   habitWorth: lineHabitWorth,

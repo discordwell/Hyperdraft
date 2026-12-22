@@ -213,6 +213,17 @@ export const PART_KEYS = [
   "no_skating_sign",
   "heavy_wheels",
   "kicker",
+  "loose_trucks",
+  "twin_tail",
+  "pro_model",
+  "crossed_ledger",
+  "worn_in_deck",
+  "two_tone_deck",
+  "notched_deck",
+  "hat_on_the_ground",
+  "unbending_plate",
+  "bolt_cutters",
+  "all_nighter",
 ] as const;
 export type PartKey = (typeof PART_KEYS)[number];
 export const part = (k: PartKey): RelicId => relicId(k);

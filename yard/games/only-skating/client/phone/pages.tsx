@@ -30,7 +30,7 @@ import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { MapKey, ZineMap, keyFaces, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
 import { GodsAnswer, Offer, WalkOn, deckTricks, godsAnswer, godsLine, offerParts } from "../offer.tsx";
-import { OfferNotes, PartNote } from "../pops.tsx";
+import { FixNotes, OfferNotes, PartNote } from "../pops.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, PLATE, VALUE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
@@ -306,7 +306,14 @@ function PhoneRun(props: Props) {
   const r = columnRoom(props);
   return (
     <Page {...props} region="run" map={false}>
-      {o !== null && map !== undefined && <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} />}
+      {o !== null && map !== undefined && (
+        <div style={{ position: "relative" }}>
+          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} />
+          <div style={{ position: "absolute", left: 6, top: 4 }}>
+            <PartNote part="bolt_cutters" relics={o.run.relics} phone />
+          </div>
+        </div>
+      )}
     </Page>
   );
 }
@@ -358,6 +365,7 @@ function PhoneRest(props: Props) {
   const size = Math.round(Math.max(PHONE.tap * 2, Math.min(160, r.h - PHONE.gap, (r.w - PHONE.gap * 3) / 2)));
   return (
     <Page {...props} region="rest" behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h} region="rest" />}>
+      <PartNote part="all_nighter" relics={o.run.relics} phone />
       <div className="row" style={{ gap: PHONE.gap * 2, justifyContent: "center", flexWrap: "nowrap", flexShrink: 0 }}>
         {rest !== undefined && (
           <Choice k={rest.key} glyph="rest" word={names?.rest ?? "Rest"} size={size} tip={{ title: heal > 0 ? `Rest: heal ${heal}` : "Rest", line: heal > 0 ? `Sleep here and get ${heal} health back.` : "You are at full health: a rest heals nothing." }} claim={heal > 0 ? saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [rest.key] }) : {}}>
@@ -482,7 +490,7 @@ function PhoneFix(props: Props) {
           </ActionButton>
         )}
       </div>
-      {o !== null && <PartNote part="stencil" relics={o.run.relics} phone />}
+      {o !== null && <FixNotes o={o} phone />}
       <Offered zone={ZONE.fix} size={size} take="Tap to make it better." cards={cards.map((c) => ({ face: c, key: up(c.uid), uid: c.uid }))} />
     </Page>
   );

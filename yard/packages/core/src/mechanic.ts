@@ -86,8 +86,11 @@ export type FoeRules<S = Json> = {
 /** One hit on the player at the step before Block (ask T3-contract 1). `flags` are the words on the attack (`batter`). */
 export type IncomingHit = { readonly amount: number; readonly attack: boolean; readonly flags: readonly string[]; readonly source: EffectSource };
 
-/** What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past Block. */
-export type HitAnswer = { readonly pass: number; readonly block: boolean };
+/**
+ * What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past
+ * Block. `to`: the whole hit lands on that foe and never on the hero, so no step after it is asked and no `afterHit` hears it.
+ */
+export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly to?: EnemyUid };
 
 /** One way to play a card of the hand: the foe it is aimed at, and the module's own text for the rest ("" for nothing). */
 export type PlayWay = { readonly target: EnemyUid | null; readonly how: string };
@@ -1178,6 +1181,7 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
     const step = m.beforeBlock;
     if (step === undefined || pass <= 0) continue;
     const a = guarded(es, m, "beforeBlock", () => step(es, mechState(es, m), { ...hit, amount: pass }));
+    if (a.to !== undefined) return { pass: Math.max(0, Math.min(pass, a.pass)), block, to: a.to };
     pass = Math.max(0, Math.min(pass, a.pass));
     block &&= a.block;
   }
