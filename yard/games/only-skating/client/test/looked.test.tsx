@@ -280,7 +280,7 @@ describe("the debt's price", () => {
       expect(shown.length, id).toBeGreaterThan(0);
       for (const g of shown) {
         const tag = unescape(g.tag);
-        expect(tag.split("Until then his Bailiff comes").length - 1, `${id} ${g.value}'s tooltip`).toBe(1);
+        expect((/data-tip-line="([^"]*)"/.exec(tag)?.[1] ?? "").split("Until then his Bailiff comes").length - 1, `${id} ${g.value}'s tooltip: ${tag}`).toBe(1);
         const at = m.indexOf(g.tag);
         const inner = m.slice(at + g.tag.length, m.indexOf("</button>", at));
         const rest = words(inner);
@@ -289,7 +289,7 @@ describe("the debt's price", () => {
       }
     }
     expect(termsOf(game)["debt"]).toContain("Bailiff");
-    expect(debtChip({ arm, places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null }], letGo: 0, seen: [], line: null })!.tip).toContain(means);
+    expect(debtChip({ arm, places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "Land 4 spins in one line." }], letGo: 0, seen: [], line: null })!.tip).toContain(means);
   });
 });
 
