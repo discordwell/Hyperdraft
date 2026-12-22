@@ -90,6 +90,7 @@ def _moon_queen(g, me, m, t):
             g.ember(me, card, g.pick(at))
 
 
-minion(M, "moon_queen", "The Moon Queen", 8, 6, 6,
-       "When played: Every card in your hearth does its Ember again, at random enemies.",
-       "kamigawa/the_wandering_emperor_cloud_sovereign", play=_moon_queen)
+minion(M, "moon_queen", "The Moon Queen", 9, 6, 6,
+       "Costs 1 less for each Ember in your hearth. When played: They all happen again, at random enemies.",
+       "kamigawa/the_wandering_emperor_cloud_sovereign", play=_moon_queen,
+       price=lambda g, me, card: len(stones(g, me, lambda c: c.d.ember is not None)))
