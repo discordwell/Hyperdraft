@@ -31,7 +31,7 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { BAR_H, RunBar, placeNow } from "./bar.tsx";
-import { OfferNotes, PartNote } from "./pops.tsx";
+import { FixNotes, OfferNotes, PartNote } from "./pops.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
@@ -228,6 +228,11 @@ function Run(props: Props) {
       <Bar {...props} map={false} />
       <div data-region="run" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }}>
         {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} />}
+        {o !== null && (
+          <div style={{ position: "absolute", left: 16, top: 12 }}>
+            <PartNote part="bolt_cutters" relics={o.run.relics} />
+          </div>
+        )}
       </div>
       <BandOffer {...props} o={o} />
     </>
@@ -281,6 +286,7 @@ function RestStop(props: Props) {
             {door.name}
           </Choice>
         )}
+        <PartNote part="all_nighter" relics={o.run.relics} />
         {rest !== undefined && (
           <Choice k={rest.key} glyph="rest" word={names?.rest ?? "Rest"} tip={{ title: heal > 0 ? `Rest: heal ${heal}` : "Rest", line: heal > 0 ? `Sleep here and get ${heal} health back.` : "You are at full health: a rest heals nothing." }} claim={heal > 0 ? saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [rest.key] }) : {}}>
             <span data-value-of={VALUE.restHeal}>+{heal}</span>
@@ -617,7 +623,7 @@ function Fix(props: Props) {
         find={(name) => fixCloser(m, name)}
         page={(look) => (
           <Body region="study" rect={r}>
-            {study !== null && <PartNote part="stencil" relics={o!.run.relics} />}
+            {study !== null && <FixNotes o={o!} />}
             {study !== null && <Offered zone={ZONE.fix} size={fit.size} width={fit.width} onLook={look} cards={study.upgrades.map((c) => ({ face: c, key: fixKey(m, c.uid), uid: c.uid, at: fixName(c.uid), tip: fixWords(o!.run.deck.find((d) => d.uid === c.uid) ?? null, c) }))} />}
             {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
             <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />

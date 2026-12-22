@@ -236,6 +236,9 @@ export function zoneOf(enc: EncounterState, uid: CardUid): Zone {
   return "deck";
 }
 
+/** A card that stays in play goes there from wherever it is, unplayed (a relic that has one out as a fight opens). */
+export const toHabits = (es: EncSim, uid: CardUid): void => move(es, uid, "habits", () => es.enc.piles.habits.push(uid) - 1);
+
 /** Runs the trigger frames a draw pushed onto its own stack. */
 function runHooks(hooks: EncSim): void {
   if (hooks.stack.length === 0) return;
