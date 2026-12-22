@@ -42,7 +42,7 @@ describe("the table a player drafts by when it names none", () => {
       const game = await loadGame(gameRefOf(manifestOf(id)));
       const own = join(GAMES, id, OWN_TABLE);
       const table = tableFor(game);
-      expect(foreignTo(game, table), id).toBeNull();
+      expect(foreignTo(game, table, own), id).toBeNull();
       if (table !== RUN_TABLE) expect(table, id).toEqual(existsSync(own) ? loadTable(own) : prior);
       read[id] = table !== RUN_TABLE;
     }
