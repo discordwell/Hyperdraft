@@ -199,6 +199,16 @@ export function rowsOf(bare: string, j: Job): KitRow[] {
   return rows.filter((r) => starts.has(r.start ?? "") && r.salt < j.salts && r.player.includes(cardsOf(j)));
 }
 
+/** Runs of a job's file that were given up and have no row. */
+function lostOf(bare: string, rows: string): number {
+  const file = join(bare, "rows", `${rows}.jsonl`);
+  if (!existsSync(`${file}.bad`)) return 0;
+  const key = (r: Pick<KitRow, "player" | "seed" | "salt">): string => [r.player, r.seed, r.salt].join("|");
+  const there = new Set(rowsIn(file).map(key));
+  const lines = readFileSync(`${file}.bad`, "utf8").split("\n").filter((l) => l !== "");
+  return new Set(lines.map((l) => key(JSON.parse(l) as KitRow)).filter((k) => !there.has(k))).size;
+}
+
 const wanted = (bare: string, j: Job): number => (j.what === "drawn" ? FIND.runs : startsAt(bare, j.starts).length * j.salts);
 
 /** Whether a job has runs to play yet, or its table to make. */
@@ -298,7 +308,7 @@ async function main(): Promise<void> {
   await playAll(bare, mine(plan.jobs), workers, until);
   const cannot = join(bare, "cannot.json");
   const done = doneOf(bare, plan.jobs);
-  const { short, more } = page({ ...read, players, plan, rows: new Map(plan.jobs.map((j) => [`${j.rows}|${j.starts}`, rowsOf(bare, j)])), cannot: existsSync(cannot) ? readJson(cannot) : {}, done });
+  const { short, more } = page({ ...read, players, plan, rows: new Map(plan.jobs.map((j) => [`${j.rows}|${j.starts}`, rowsOf(bare, j)])), cannot: existsSync(cannot) ? readJson(cannot) : {}, lost: Object.fromEntries([...new Set(plan.jobs.map((j) => j.rows))].flatMap((r) => (lostOf(bare, r) === 0 ? [] : [[r, lostOf(bare, r)]]))), done });
   put(join(out, "EXAM.md"), short);
   put(join(out, "more.md"), more);
   console.log(`${short}\n${told(done)}. The page is ${join(out, "EXAM.md")}, the numbers behind it ${join(out, "more.md")}`);

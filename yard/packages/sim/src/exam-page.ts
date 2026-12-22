@@ -23,6 +23,8 @@ export type Exam = {
   readonly rows: ReadonlyMap<string, readonly KitRow[]>;
   /** By a job's rows, why its build cannot play it. */
   readonly cannot: Readonly<Record<string, string>>;
+  /** By a job's rows, how many of its runs were given up as too long or failed. */
+  readonly lost: Readonly<Record<string, number>>;
   readonly done: { readonly played: number; readonly of: number };
 };
 
@@ -124,7 +126,7 @@ function finds(s: Search, random: Found): string {
 function deckLine(p: Part): string {
   const ran = p.searches.filter((s) => s.found.runs > 0);
   if (ran.length === 0) return "The deck: not looked for yet.";
-  const its = ran.map((s) => `${called(s.player)} won with one like it in ${s.found.likeWon} of ${s.found.runs} runs and held one in ${s.found.like} (${finds(s, p.random)})`);
+  const its = ran.map((s) => `${called(s.player)} won ${s.found.won} of ${s.found.runs}, ${s.found.likeWon} of them with one like it, and held one in ${s.found.like} (${finds(s, p.random)})`);
   const t = tells(p.set, p.random);
   const proof = t === null ? "" : ` Drawn at random the cards made one in ${p.random.like} of ${p.random.runs}, pressed on the player in ${p.set.like} of ${p.set.runs}${t.yes ? "" : ": so here the measure says NOTHING"}.`;
   const met = p.builds.flatMap((b) => passedOver(b.decks, b.arm(armOf(p.wins[0]!.player)))).filter((c) => c.offered >= 10 && c.took / c.offered < 0.1);
@@ -164,6 +166,8 @@ export function page(x: Exam): { readonly short: string; readonly more: string }
   }
   if (not.length > 0) lines.push(`- Not played yet: ${not.map((p) => `${p.name} (${p.runs.filter((r) => r.won).length} of ${p.runs.length})`).join("; ")}.`);
   lines.push("", `Left out: ${x.short.length + x.none} runs of under ${PLAYED} actions${x.unread === 0 ? "" : `, ${x.unread} that no player can be set to`}. A run the person left counts as not won. Percentages are 95% intervals. "Like it": it took a third or more of the deck by what its cards did late in the person's run, and stands nearer to all its offers allowed than to blind picking.`);
+  const lost = Object.values(x.lost).reduce((s, n) => s + n, 0);
+  if (lost > 0) lines.push(`${plural(lost, "run")} went on too long or failed and are in no count; more.md says whose.`);
   if (lines.filter((l) => l !== "").length > LINES) lines.push("", "(longer than it should be: name fewer games)");
   return { short: `${lines.join("\n")}\n`, more: moreOf(x, parts) };
 }
@@ -182,7 +186,7 @@ function moreOf(x: Exam, parts: readonly Part[]): string {
       out.push("", `### ${b.name}: the decks the person won with`, "");
       b.decks.forEach((d, i) => out.push(`${i + 1}. ${[...d.cards].map(([id, c]) => `${name(id)}${c.copies > 1 ? ` x${c.copies}` : ""} ${pc(c.weight)}`).join(", ")}`));
       const arms = [...x.players.map(armOf), "random", "set", "drawn"];
-      out.push("", "| cards by | runs | won | like it | won with one | could have been | took of the nearest deck | blind | most |", "|---|---|---|---|---|---|---|---|---|");
+      out.push("", "| cards by | runs | won | given up | like it | won with one | could have been | took of the nearest deck | blind | most |", "|---|---|---|---|---|---|---|---|---|---|");
       for (const arm of arms) {
         const rows = b.arm(arm);
         if (rows.length === 0) {
@@ -192,7 +196,7 @@ function moreOf(x: Exam, parts: readonly Part[]): string {
         const f = foundOf(b.decks, rows);
         const best = rows.map((r) => b.decks.map((d) => likeness(d, r.cards)).sort((a, c) => c.held - a.held)[0]!);
         const mean = (of: (l: (typeof best)[number]) => number): string => pc(best.reduce((s, l) => s + of(l), 0) / best.length);
-        out.push(`| ${arm} | ${f.runs} | ${f.won} | ${f.like} | ${f.likeWon} | ${f.could} | ${mean((l) => l.held)} | ${mean((l) => l.blind)} | ${mean((l) => l.most)} |`);
+        out.push(`| ${arm} | ${f.runs} | ${f.won} | ${x.lost[`${b.name}.${arm}`] ?? 0} | ${f.like} | ${f.likeWon} | ${f.could} | ${mean((l) => l.held)} | ${mean((l) => l.blind)} | ${mean((l) => l.most)} |`);
       }
       const met = (rows: readonly KitRow[]): ReadonlyMap<string, CardMet> => new Map(passedOver(b.decks, rows).map((c) => [c.id, c]));
       const [plain, random] = [met(b.arm(armOf(x.players[0]!))), met([...b.arm("random"), ...b.arm("drawn")])];

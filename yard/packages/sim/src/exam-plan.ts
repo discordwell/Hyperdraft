@@ -101,23 +101,23 @@ export function planOf(sat: readonly Sat[], { players, deckRuns }: Asked): Plan 
       const drawn = job("drawn", "own", { what: "drawn", cards: table, draft });
       const tabled = players.includes(TOLD) && (i === 0 || runs.length >= TABLE);
       const asked = players.filter((p) => p !== TOLD || tabled).map((p) => ({ p, more: p === TOLD ? { cards: table } : { player: p } }));
-      // Every start once by every player that needs no table, before any start twice.
-      for (const { p, more } of asked) if (p !== TOLD) first.push(job(armOf(p), "own", { ...more, salts: 1 }));
-      for (const { p, more } of asked) if (p !== TOLD) then.push(job(armOf(p), "own", more));
-      if (tabled) then.push(drawn, job(TOLD, "own", { cards: table }));
-      if (decks.length === 0) continue;
+      const plain = asked.filter(({ p }) => p !== TOLD);
       const its = rivals(runs, decks);
-      decks.forEach((deck, i) => {
+      const sets = decks.map((deck, i) => {
         const list = listOf(deck, its, content);
         const file = `c-${short(JSON.stringify(list))}.json`;
-        const on = `set${i}`;
         // Dealt round the starts: no list says which start it came from, and all together the starts are the other arms'.
-        starts[`${build}.${on}`] = all.filter((_, j) => j % decks.length === i);
+        starts[`${build}.set${i}`] = all.filter((_, j) => j % decks.length === i);
         cards[file] = list;
-        then.push(job("set", on, { cards: file }));
+        return job("set", `set${i}`, { cards: file });
       });
-      then.push(...both("random", { draft }));
-      for (const { p, more } of asked) if (fill.length > 0) then.push(job(armOf(p), "fill", more));
+      const random = decks.length === 0 ? [] : both("random", { draft });
+      const once = (jobs: readonly Job[]): Job[] => jobs.map((j) => ({ ...j, salts: 1 }));
+      // Every start once before any start twice: a game that is stopped half way has a little of everything.
+      first.push(...once(plain.map(({ p, more }) => job(armOf(p), "own", more))));
+      then.push(...once([...sets, ...random]), ...plain.map(({ p, more }) => job(armOf(p), "own", more)));
+      if (tabled) then.push(drawn, job(TOLD, "own", { cards: table }));
+      then.push(...sets, ...random, ...(fill.length === 0 ? [] : asked.map(({ p, more }) => job(armOf(p), "fill", more))));
     }
     jobs.push(...first, ...then);
   }
