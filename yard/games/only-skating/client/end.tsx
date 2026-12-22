@@ -25,7 +25,7 @@ import type { EndingKey, Shape, SkateObs } from "./shape.tsx";
 import { mechOf } from "./shape.tsx";
 import { scenePictureKey } from "./slice.tsx";
 
-/** The run's biggest landing: what it dealt, and the foe it was landed on. */
+/** The run's biggest landing: what it dealt, and the foe it is told by: the most of a foe it felled, or the one it was landed on. */
 export type Best = { readonly deals: number; readonly on: string };
 /** The boss she fell to: what it had left, of its most; `held` for Velvet at 1, whose holder never came out; `line`, what the line she still held would have dealt it. */
 export type Left = { readonly name: string; readonly hp: number; readonly of: number; readonly held: boolean; readonly line: number };
@@ -41,14 +41,17 @@ const flat = (xs: readonly (GameEvent | Block<GameEvent>)[]): GameEvent[] => xs.
 export function bestOf(step: Step, was: Best | null): Best | null {
   const b = step.before.screen;
   if (b.view !== "encounter") return was;
-  const name = (uid: number): string => b.enemies.find((e) => (e.uid as number) === uid)?.name ?? "";
+  const told = (l: { readonly fells: readonly number[] }, foe: number): string => {
+    const felled = b.enemies.filter((e) => l.fells.includes(e.uid as number)).sort((x, y) => y.maxHp - x.maxHp)[0];
+    return (felled ?? b.enemies.find((e) => (e.uid as number) === foe))?.name ?? "";
+  };
   const m = /^endTurn:land:(\d+)$/.exec(step.key as string);
   const ended = m === null ? undefined : mechOf(step.before)?.line.lands.find((l) => l.foe === Number(m[1]));
   const own = flat(step.shown).flatMap((e) => {
     const landing = cardLanding(e)?.landing;
-    return landing === undefined || e.e !== "mech" ? [] : [{ deals: landing.deals, on: name((e.about?.foe as number | undefined) ?? 0) }];
+    return landing === undefined || e.e !== "mech" ? [] : [{ deals: landing.deals, on: told(landing, (e.about?.foe as number | undefined) ?? 0) }];
   });
-  const all = [...(ended === undefined ? [] : [{ deals: ended.landing.deals, on: name(ended.foe) }]), ...own];
+  const all = [...(ended === undefined ? [] : [{ deals: ended.landing.deals, on: told(ended.landing, ended.foe) }]), ...own];
   return all.reduce<Best | null>((best, x) => (x.deals > (best?.deals ?? 0) ? x : best), was);
 }
 
@@ -113,7 +116,7 @@ function writeDone(ids: readonly string[]): void {
 export type WonRun = { readonly ending: EndingKey | null; readonly hard: boolean; readonly blessings: number; readonly cards: number; readonly best: number };
 /** The things to do that a run does not have to: each with whether a won run did it, in the order they are asked. */
 export const DARES: readonly { readonly id: string; readonly says: string; readonly did: (r: WonRun) => boolean }[] = [
-  { id: "free", says: "skate with Velvet.", did: (r) => r.ending === "a4-free" },
+  { id: "free", says: "skate with Velvet instead of landing on her.", did: (r) => r.ending === "a4-free" },
   { id: "hard", says: "win on Hard.", did: (r) => r.hard },
   { id: "clean", says: "win with no blessing.", did: (r) => r.blessings === 0 },
   { id: "thousand", says: "land 1,000 at once.", did: (r) => r.best >= 1000 },

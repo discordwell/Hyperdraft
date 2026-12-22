@@ -215,6 +215,7 @@ describe("an intent's how (ui-v2 D2, 2026-12-04): the screen draws the weapon on
     expect(actions.filter(([n, a]) => scenes.has(n) && opsIn(a.effect).some((op) => op.op === "damage" && op.target.sel === "named")).map(([n]) => n)).toEqual([
       "Sluice Gate Nine's Scene: Rising",
       "Sluice Gate Nine's Scene: Draining",
+      "Both Sides of the Street's Scene: Comes On",
     ]);
   });
 });

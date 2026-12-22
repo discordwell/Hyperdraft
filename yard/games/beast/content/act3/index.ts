@@ -166,7 +166,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // is one too many.
   { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN }], people: [RUTH_BEHIND] },
   // One hand long: three asleep on what the gate took off people.
-  { key: "a3_kept", scene: "a3-kept", kind: "odd", oneHand: "lost", things: ["crawler", "kennel_dog", "fence_walker"], people: [RUTH_BEHIND] },
+  { key: "a3_kept", scene: "a3-kept", kind: "odd", oneHand: "lost", things: ["crawler", "kennel_dog", "gate_guard"], people: [RUTH_BEHIND] },
 
   // Row 4. Two arms up out of the drain and a crawler between them, then one more crawler up the grate. 2026-12-22: no arm
   // with that one, for the Floodlights' reason: over six turns and 38 health, with the arms' rule or without it. With no
@@ -192,8 +192,8 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_pole", scene: "a3-pole", kind: "fight", things: ["pole", "big_moth"], people: [RUTH_BEHIND] },
 
   // Row 7. Hard, after the middle (A4 r3, LN703): SCP-035 on the gatehouse desk; its opener puts it on a guard, then on
-  // another, each called in once.
-  { key: "a3_mask", scene: "a3-mask", kind: "hard", things: ["scp_035"], calls: ["gate_guard", "gate_guard"], people: [RUTH_BEHIND] },
+  // another, and on a third since 2026-12-22, each called in once.
+  { key: "a3_mask", scene: "a3-mask", kind: "hard", things: ["scp_035"], calls: ["gate_guard", "gate_guard", "gate_guard"], people: [RUTH_BEHIND] },
 
   // Row 8. Hard, the last (A4 r3, LN703: SCP-682 late, never in Act 1): SCP-682 out by the kennels, two crawlers with it.
   { key: "a3_reptile", scene: "a3-reptile", kind: "hard", things: ["scp_682", "crawler", "crawler"], hitFirst: 2, people: [RUTH_BEHIND] },
@@ -353,8 +353,11 @@ const FLAGS: readonly FlagDef[] = [
     const what = foeName(p.things[0]);
     return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it waits for you with the Doorman.` };
   }),
-  { id: WON, name: "SCP-3125, out of everybody's mind", meaning: "you went into SCP-3125's room after the Doorman and lasted until the proof went out." },
-  { id: KEPT, name: "A spider entity, in a cell", meaning: "a spider entity was shut in a cell before the rest faded out of this world." },
+  // 2026-12-22, a reader of the wiki: these two stand on its open page of what a run remembers, under Act 1, since no case
+  // of an act sets them (the kit's flags page), and they told the whole of what waits behind the Doorman. So their words say
+  // only that the ending reads them.
+  { id: WON, name: "How the run ended", meaning: "the run ended another way than most, and its ending says how." },
+  { id: KEPT, name: "Who was in a cell at the end", meaning: "somebody was still in a cell as the run ended, and its ending says who." },
 ];
 
 // ---- the plan's rows -------------------------------------------------------------------------------------------------

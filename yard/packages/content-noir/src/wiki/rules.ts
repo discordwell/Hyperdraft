@@ -182,7 +182,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   106: "An act has 12 days, and on each day you do exactly one thing.",
   107: "Act 1's day 1 is its cold open, a fixed case, one of four (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, where the Ashworth House takes the form for the kit (rule 193).",
   108: "On every other day to day 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
-  109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. One that the days left no longer have room for is lost: the page shows only those that can still be taken, and says when going out on a lead would lose one.",
+  109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. One that the days left have no room for is lost: the page shows only those that can still be taken, and says when going out on a lead would lose one.",
   110: "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the shop** (buy cards and relics, or have a card removed). Looking at one first costs nothing.",
   111: "If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.",
   112: "Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it can be followed, what happens if it goes cold, and a red pencil ring if its case holds an elite.",
@@ -220,8 +220,8 @@ export const playerRules: Readonly<Record<number, string>> = {
   133: "On Hard, you heal 3 HP after a case and 90% of your missing HP between acts, rounded down.",
   134: "On Hard, every wave's turn comes 1 turn earlier, never before turn 2.",
   135: "On Hard, your starting deck holds Hangover, a Junk card that can never be removed.",
-  136: "On Hard, in Acts 2 and 3 the largest symbol step of every case asks for 1 more symbol, counting a two-way step's symbol way and taking the earliest on a tie.",
-  137: "On Hard, elites and bosses have 10% more HP, rounded up.",
+  136: "On Hard, in Acts 2 and 3 most steps ask for more symbols, hard cases and long steps the most. A step that asks for 1 symbol asks for 1 on Hard too.",
+  137: "On Hard, elites and bosses have 10% more HP in Act 1, rounded up. In Acts 2 and 3 they have more than that and hit harder, and most ordinary people do too; each one's page gives his numbers on Hard.",
 
   // Steps, names and leads
   138: "A step may have an **on-fill** effect, which happens the moment the step fills and before your remaining symbols move on: named enemies flee, enemies arrive, the next wave comes in (rule 176), a later step is Rewritten, or an action in a pattern is swapped (rule 139).",
@@ -234,7 +234,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   145: "A Junk card that leaves at the end of the act stays in your deck through every case until the act's boss case closes. A case's second and later copies of it are temporary.",
   146: "A case may show one of its enemies under a person's name and portrait: always the same person, or one rolled from a list among those met in cases you have closed this run, else a fallback. An enemy that arrives later has no such name unless its arrival gives one. The name never changes what the enemy does, and a roll never gives a person this case has already shown, standing, defeated or fled.",
   147: "A **split lead** shows one text and two routes, each with its own case and its own hint symbol by rule 113.",
-  148: "The harder version of a soured lead is its case with every wave's turn 1 earlier, never before turn 2, and its largest symbol step (as rule 136 picks it) asking for 1 more symbol, on top of any Hard changes.",
+  148: "The harder version of a soured lead is its case with every wave's turn 1 earlier, never before turn 2, and its largest symbol step asking for 1 more symbol (the earliest on a tie; a two-way step counts by its symbols), on top of any Hard changes.",
   149: "Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered. It is a street lead when none is left or when the lead drawn names a case already on the board.",
   150: "Your **profile** records how many runs you have finished and how far each got. It chooses only the Room 9 scene, Act 1's cold-open variant (one you have not seen first) and Strand's warning. It never changes what a seed deals; a seeded replay names the variant it plays.",
   161: "Without a profile, Act 1's cold-open variant is chosen by the run's seed.",

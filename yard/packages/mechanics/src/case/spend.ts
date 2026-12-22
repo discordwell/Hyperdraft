@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, StepState, Payroll, Sym, Tuning } from "@yard/core";
-import { callWave, defeatEnemy, effectiveSymbols, faceOf, hasStatic, inSymbolOrder, lying, mechState, openSteps, provoke, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
+import { callWave, defeatEnemy, effectiveSymbols, faceOf, firstSeen, hasStatic, inSymbolOrder, lying, mechState, noteSpent, openSteps, provoke, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacement, planPlacementDetail, spareTake, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
@@ -136,7 +136,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const all = inSymbolOrder(perCard.flat());
   if (block) log.emit({ e: "spent", cards, symbols: all });
   for (const c of spent) putAway(es, c.uid);
-  if (block) enc.spent = (enc.spent ?? 0) + cards.length;
+  noteSpent(es, cards);
 
   // Step 3.
   const hunch = hunchWilds(perCard, hunchRule(es), staticTotal(es, "hunchBonus"));
@@ -167,9 +167,15 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
     const text = faceOf(es.game, es.run, c.uid)?.spent ?? [];
     runAtOnce(es, text, { source: { src: "card", card: c.uid, attack: false }, target: null, subject: { subj: "card", uid: c.uid }, paired: c.paired });
     fireAtOnce(es, { on: "cardSpent", card: c.uid, paired: c.paired, shows: shows.get(c.uid) ?? [] });
+    fireFirsts(es, shows.get(c.uid) ?? []);
   }
   if (block) log.close();
   return all;
+}
+
+/** The symbols a spent card shows that somebody in play has waited for (the `symbolSpent` hook), once for each. */
+function fireFirsts(es: EncSim, shows: readonly CardSymbol[]): void {
+  for (const waited of firstSeen(es, shows)) fireAtOnce(es, { on: "symbolSpent" }, waited);
 }
 
 /**
@@ -183,11 +189,13 @@ export function pitchNow(es: EncSim, uid: CardUid): void {
   es.log.open("spend", "spend");
   es.log.emit({ e: "spent", cards: [uid], symbols: inSymbolOrder([...shows]) });
   putAway(es, uid);
+  es.enc.turnState.spentNow = [...(es.enc.turnState.spentNow ?? []), uid];
   const symbols = shows.filter((s): s is Sym => s !== "wild");
   if (shows.length > 0) placePool(es, { symbols, wilds: shows.length - symbols.length }, false);
   if (es.enc.outcome === null) {
     runAtOnce(es, faceOf(es.game, es.run, uid)?.spent ?? [], { source: { src: "card", card: uid, attack: false }, target: null, subject: { subj: "card", uid }, paired: held.paired });
     fireAtOnce(es, { on: "cardSpent", card: uid, paired: held.paired, shows });
+    fireFirsts(es, shows);
   }
   es.log.close();
 }
@@ -275,7 +283,7 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
       putOnOptional(es, plan.optional);
       continue;
     }
-    let filledOne = false;
+    let again = false;
     for (const p of plan.steps) {
       // The plan reaches the next beat only past fills, after which it is planned again.
       const s = openSteps(es.enc.progress).find((x) => x.key === p.key);
@@ -286,9 +294,12 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
       const worth = n > 0 ? countsFor(es, pays, n) : n;
       const had = s.placed;
       // Nothing happens after the symbol that closes the case (rule 39), so what the case has no use for goes before it.
-      if (closes(es, s, worth)) {
+      // That can change the case (the wheel, grabbed, may leave nobody driving), so the rest is planned again.
+      if (closes(es, s, worth) && takeSize(plan.optional) > 0) {
         rest = without(rest, plan.optional);
         putOnOptional(es, plan.optional);
+        again = true;
+        break;
       }
       s.placed = pays === undefined ? s.placed + worth : Math.min(stepSize(s.def) ?? 0, s.placed + worth);
       placed += n;
@@ -302,11 +313,11 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
       settle(es);
       // A payroll takes one symbol at a time: the next may be worth more, or less.
       if (s.filled || es.enc.outcome !== null || (pays !== undefined && n > 0)) {
-        filledOne = true;
+        again = true;
         break;
       }
     }
-    if (!filledOne) break;
+    if (!again) break;
   }
   if (placed > 0) es.enc.turnState.placed = true;
   // Fork 4's draft A substitution (tuning.substitution): every n symbols the case could not use become 1 wild

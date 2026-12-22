@@ -10,7 +10,7 @@ const REACH = 2;
 export const vents: Foe = {
   says: () => "Only your first two cards a turn reach it: then it's up in the vent, and the rest miss.",
   more: [
-    "Any card counts as one of the two, whatever it does, so play your two best scares first and your bars after.",
+    "Any card counts as one of the two, whatever it does.",
     "The rest miss it whole: their Fright, their Loud, and whatever else they would do to it. They still do what they do to you and your cage.",
     "It's the same in the cage, so there your third card's noise gives it no panic.",
     "Fright that no card gives still lands on it, as Creeped Out's does.",

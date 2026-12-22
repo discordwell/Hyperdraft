@@ -35,8 +35,9 @@ import { InPlay } from "../../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
+import { Chipper, feedOf } from "../chipper.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
-import { AIMED_LOOK, OWN_LAYER, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, playAt, playsOf, saidLines, openingLines, stageDropLook, wholeLine } from "../fight.tsx";
+import { AIMED_LOOK, FEED_LINE, OWN_LAYER, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, playAt, playsOf, saidLines, openingLines, stageDropLook, wholeLine } from "../fight.tsx";
 import { PartPops, SentMark } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
@@ -138,6 +139,9 @@ function draggedFromHand(): number | null {
   return d !== null && d.from === ZONE.hand ? d.uid : null;
 }
 
+/** The drop a card dragged now is over, or null. */
+const dragOver = (): string | null => drags.get()?.over ?? null;
+
 /** Whether the line is being dragged now (LN503: every foe it can land on is ringed while it is). */
 function draggingLine(): boolean {
   const d = drags.get();
@@ -180,10 +184,10 @@ function AimAt(props: { readonly card: string; readonly foe: string; readonly ac
 
 /**
  * What a finger's tap on a hand card does: picks it up, or puts it back where it is held already; null for a card nothing
- * plays now. A tap never spends a card (the owner, 2026-12-12, BRIEF 5.99): the next one, on the foe or the stage, does.
+ * plays now and the Wood Chipper would not take (`feeds`). A tap never spends a card (the owner, 2026-12-12, BRIEF 5.99): the next one, on the foe or the stage, does.
  */
-export function tapPick(plays: readonly { readonly key: ActionKey; readonly target: number | null }[], aim: number | null, uid: number): { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | null {
-  if (plays.length === 0) return null;
+export function tapPick(plays: readonly { readonly key: ActionKey; readonly target: number | null }[], aim: number | null, uid: number, feeds = false): { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | null {
+  if (plays.length === 0 && !feeds) return null;
   return aim === uid ? { t: "drop" } : { t: "aim", card: uid };
 }
 
@@ -191,12 +195,12 @@ export function tapPick(plays: readonly { readonly key: ActionKey; readonly targ
 export const TAP_LINE = { play: "Tap it, then tap the stage. Or drag it up there.", up: "Now tap the stage to play it, or tap the card again to put it back.", aim: "Tap it, then tap the one it's for. Or drag it onto them.", aimed: "Now tap the one it's for, or tap the card again to put it back.", never: "Nothing plays it. It only takes a place in your hand.", not: "It can't be played now.", pick: "Tap it to pick it." } as const;
 
 /** One card of the phone's hand: the control its plays ask for, its face inside it. */
-function HandControl(props: { readonly card: HandCard; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[]; readonly chosen: ActionKey | null; readonly choosing: boolean; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly children: ReactNode }) {
+function HandControl(props: { readonly card: HandCard; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[]; readonly feeds: boolean; readonly chosen: ActionKey | null; readonly choosing: boolean; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly children: ReactNode }) {
   const h = props.card;
   const fan = { "data-fan": "hand" };
   const free = props.plays.find((p) => p.target === null) ?? null;
   const never = h.type === "junk";
-  const how = props.choosing ? TAP_LINE.pick : free !== null ? (props.aimed ? TAP_LINE.up : TAP_LINE.play) : props.plays.length > 0 ? (props.aimed ? TAP_LINE.aimed : TAP_LINE.aim) : never ? TAP_LINE.never : TAP_LINE.not;
+  const how = props.choosing ? TAP_LINE.pick : free !== null ? (props.aimed ? TAP_LINE.up : TAP_LINE.play) : props.plays.length > 0 ? (props.aimed ? TAP_LINE.aimed : TAP_LINE.aim) : props.feeds ? FEED_LINE : never ? TAP_LINE.never : TAP_LINE.not;
   const tip = useTip({ title: h.name, line: h.text === "" ? how : `${h.text} ${how}` });
   if (props.choosing)
     return (
@@ -205,7 +209,7 @@ function HandControl(props: { readonly card: HandCard; readonly plays: readonly 
       </ActionButton>
     );
   // A card that cannot be played now is no control: a tap opens its words, as a disabled button's never would on a phone.
-  if (props.plays.length === 0)
+  if (props.plays.length === 0 && !props.feeds)
     return (
       <span {...tip} {...fan} role="img" aria-label={h.name} style={{ ...props.style, display: "block" }}>
         {props.children}
@@ -274,6 +278,7 @@ export function PhoneFight(props: Props) {
   const [pressed, setPressed] = useState<number | null>(null);
   const dragged = useSyncExternalStore(drags.subscribe, draggedFromHand, draggedFromHand);
   const lineHeld = useSyncExternalStore(drags.subscribe, draggingLine, draggingLine);
+  const over = useSyncExternalStore(drags.subscribe, dragOver, dragOver);
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = phoneLayoutFor(m, box);
@@ -285,6 +290,7 @@ export function PhoneFight(props: Props) {
   const foes = standing(laid, v);
   const mech = mechOf(o);
   const crowd = mech?.line.crowd ?? null;
+  const chipper = mech?.line.chipper ?? null;
   const opening = openingLines(enc, mech?.line ?? null);
   const name = (uid: number): string => laid.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
   const act = (key: ActionKey) => send({ kind: "act", key });
@@ -305,7 +311,7 @@ export function PhoneFight(props: Props) {
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
   const pick = (uid: number) => {
-    const msg = tapPick(playsOf(m.legal, uid), aim, uid);
+    const msg = tapPick(playsOf(m.legal, uid), aim, uid, feedOf(m.legal, uid) !== null);
     if (msg !== null) send({ kind: "local", msg });
   };
   const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
@@ -316,6 +322,11 @@ export function PhoneFight(props: Props) {
       card: designRect(e.currentTarget),
       blocked,
       onDrop: (card, target) => {
+        if (target === DROP.chipper) {
+          const feed = feedOf(m.legal, card);
+          if (feed !== null) act(feed);
+          return feed === null ? "none" : "taken";
+        }
         const plays = playsOf(m.legal, card);
         const key = playAt(plays, target);
         if (key !== null) {
@@ -380,6 +391,7 @@ export function PhoneFight(props: Props) {
       {(m.said != null || (m.greeted !== true && opening.length > 0)) && (
         <SaidBeside lines={m.said != null ? saidLines(m.said, mech) : opening} l={l} box={box} attrs={m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" }} />
       )}
+      {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} touch />}
       {crowd !== null && dealt && <CrowdSign crowd={crowd} phone style={{ left: besideHer(l).x, bottom: box.size.h - l.hero.plate.y + 3 }} />}
       {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} phone />}
       {crowd !== null && dealt && (
@@ -405,20 +417,21 @@ export function PhoneFight(props: Props) {
             const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
+            const feeds = choice === null && feedOf(m.legal, h.uid) !== null;
             const says = stampOf(h, mech, holdsPart(o, "locals_only"));
             // A small card's room is its own signs': the Inspector's stamp goes without its word, for the cost says it.
             const stamp = says?.glyph === "stamped" ? { ...says, says: null } : says;
             const drawn = faceOf(h, h.uid, herOf(o, mech));
             const face = (
               <>
-                <Card spine face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice === null ? costSays(drawn, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
+                <Card spine face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice === null ? costSays(drawn, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
                 {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.58)} />}
               </>
             );
             const off = () => setPressed((p) => (p === h.uid ? null : p));
             return (
               <div key={h.uid} style={place} onPointerDown={() => setPressed(h.uid)} onPointerUp={off} onPointerCancel={off} onPointerLeave={off}>
-                <HandControl card={h} plays={plays} chosen={chosen} choosing={choice !== null} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style}>
+                <HandControl card={h} plays={plays} feeds={feeds} chosen={chosen} choosing={choice !== null} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style}>
                   {face}
                 </HandControl>
               </div>

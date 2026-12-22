@@ -353,7 +353,7 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
     expect(closing).toBeGreaterThan(5);
     // A spend that brings someone in who acts: the case the old screen missed.
     expect(arrivals).toBeGreaterThan(0);
-  }, 300_000);
+  });
 });
 
 /** The cellar with a card of the hand just played that asks something, on the first turn somebody there swings. */

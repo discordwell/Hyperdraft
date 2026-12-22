@@ -11,13 +11,10 @@ import { NOISE_TUNING, noiseNumber } from "../../mechanics/noise/tuning.ts";
 import { countGlyph } from "./counts.tsx";
 import { sizeAt } from "../../mechanics/course/tiers.ts";
 import type { Lines } from "./line.tsx";
-import { g } from "./line.tsx";
-
-/** The next block, as the course's own lines mark it (table.tsx `NEXT`). */
-const NEXT = "→";
+import { REACH, g } from "./line.tsx";
 
 export const NOISE_LINES: Lines<"repeat" | "noise" | "hush" | "braceDoor"> = {
-  repeat: (op, _tier, _t, counted) => `${g("twice")}+${counted === undefined ? `1×${g(countGlyph(op.count))}` : op.climb === true ? climbed(counted) : counted} ${NEXT}`,
+  repeat: (op, _tier, _t, counted) => `${g("twice")}+${counted === undefined ? `1×${g(countGlyph(op.count))}` : op.climb === true ? climbed(counted) : counted} ${REACH[op.at]}`,
   noise: (op) => `+${noiseNumber((op.n * NOISE_TUNING.ring) / NOISE_TUNING.unit)}${g("noise")}`,
   hush: (op) => `−${op.n}${g("noise")}`,
   braceDoor: (op, tier, t) => `${g("guard")}${sizeAt(t, op.size, tier)}×${g("fight")}${g("arrive")}`,

@@ -40,6 +40,8 @@ export type CardFace = {
    * pitched. An empty one is a card that will not keep. Absent: it is discarded with the rest of the hand.
    */
   readonly held?: Effect;
+  /** Whenever a step of the case fills, it comes back to your hand from your discard pile, and costs nothing (HandCard.free). */
+  readonly returns?: "stepFilled";
   /** Pitched, it is used up as it is when played, so it never comes round again: something handed over, or thrown. */
   readonly once?: true;
   /** What the face shows at its foot, where that is not the card's own `symbols` (an upgrade that gives it one more). */
@@ -219,7 +221,7 @@ export type ActionDef = {
 };
 
 /** `hit`: you hit him; `anyHit`: you hit anybody; `reach`: you put a symbol on one of these steps. */
-export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: NonEmpty<StepKey> }; readonly to: ActionId };
+export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: NonEmpty<StepKey> }; readonly to: ActionId; /** For `anyHit`: whom you may hit and he won't mind. */ readonly but?: NonEmpty<EnemyId> };
 
 /**
  * The price of an action not being done: one card with this symbol (or a wild) pitched at him, which uses one of the
@@ -1291,11 +1293,13 @@ export type StopPay = { readonly gold?: Gold; readonly card?: "normal" | "elite"
 /** What a stop of one thing or another offers (`StopDoes` either): a rest, a study or a shop, each as its own stop's. */
 export type EitherDoes = "rest" | "study" | "fence";
 
-/** A thing a prize stop may hold beside others unlike it: a card at the rarity named, work on the deck, or gold. */
+/** A thing a prize stop may hold, or a case pay (`RewardGrant` oneOf), beside others unlike it: a card at the rarity named, work on the deck, gold, a common relic, or an exhibit and the favor that goes with it. */
 export type PrizeThing =
   | { readonly gives: "card"; readonly rarity: "rare" }
   | { readonly gives: "deck"; readonly does: DeckWork; readonly n: number }
-  | { readonly gives: "gold"; readonly n: number };
+  | { readonly gives: "gold"; readonly n: number }
+  | { readonly gives: "relic" }
+  | { readonly gives: "exhibit"; readonly flag: FlagId; readonly owes?: FavorId };
 
 /**
  * A prize stop's card, one or the other, and either may be skipped:
@@ -1378,13 +1382,15 @@ export type MapRules = {
    */
   readonly follows?: Readonly<Record<CaseId, CaseId>>;
   /**
-   * A kind some of whose stops hold a room from a list of their own (the Beast, 2026-12-22: about half its Unknown rooms
-   * are one hand long). A stop of it dealt as the player enters holds one of `rooms` with the chance `bps`, by the run's
-   * own roll for that stop, and else a case of the rest of the kind's pool. Each room is a list, one case for each act
-   * it may stand in, and a run meets a room at most once, whichever act's; with none left to meet, the rest of the pool.
-   * Every case of a room stands in the kind's pool too. Absent: the pool alone.
+   * A kind some of whose stops hold a room from a list of their own (the Beast, 2026-12-22: most of its Unknown rooms are
+   * one hand long). A stop of it dealt as the player enters holds one of `rooms` with the chance `bps`, by the run's own
+   * roll for that stop, and else a case of the rest of the kind's pool. Each room is a list, one case for each act it may
+   * stand in: a run meets each room once before any comes again in a later act, and each case once at most; with none left
+   * to meet in the act, the rest of the pool. `apart`: no two stops of the kind in a row hold a case of the rest while a
+   * listed room is left, across the acts too, and the run's first holds a listed one. Every case of a room stands in the
+   * kind's pool too. Absent: the pool alone.
    */
-  readonly some?: Readonly<Record<StopKind, { readonly bps: Bps; readonly rooms: readonly (readonly CaseId[])[] }>>;
+  readonly some?: Readonly<Record<StopKind, { readonly bps: Bps; readonly rooms: readonly (readonly CaseId[])[]; readonly apart?: true }>>;
   /**
    * How many stops of a kind an act's map holds, by kind (harness unit HR-A; ask beast T3-map-rules (3): three hard
    * rooms a floor, each reachable by more than one way). The generator places the kind to meet it where the spacing lets

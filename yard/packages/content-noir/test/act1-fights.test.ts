@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
 import { SCHEMA, cardUid, caseDef, caseId, coming, contentHash, createLog, effectiveCase, enemyDef, enemyId, enemyMaxHp, endTurnPlan, initialRun, leadId, legalActions, observe, progressSteps, publicSample, seed, spendPayload, startEncounter } from "@yard/core";
 import { noir } from "../src/index.ts";
+import { flat } from "./verify-4a/enemy-sim.ts";
 import { act, edit, enc, end, play, setHand, start } from "./verify/helpers.ts";
 
 const DUCKS = Array<string>(12).fill("duck");
@@ -647,6 +648,18 @@ describe("Taken for a Ride", () => {
     expect(see(down).optional).toBeNull();
     const next = end(noir, down, []);
     expect([next.run.hp, health(next)]).toEqual([70 - 18, health(down).map((h) => h - 18)]);
+  });
+
+  it("grabbed with the symbol before the last word to the driver, it puts nothing on what he has left", () => {
+    const s = edit(ready(at("taken_for_a_ride", Array<string>(12).fill("mark"))), (x) => {
+      const p = enc(x).progress;
+      p.beats[0]!.steps[0]!.placed = 4;
+      p.optional!.placed = p.optional!.def.goal.count - 1;
+      for (const e of enc(x).enemies) e.hp = 5;
+    });
+    const r = act(noir, s, { t: "endTurn", payload: spendPayload([cardUid(uidOf(s, "mark"))], false) });
+    const talk = flat(r.events).flatMap((e) => ((e.e === "placed" || e.e === "stepFilled") && e.step === "talk_the_driver_round" ? [e.e] : []));
+    expect([r.state.run.lastEncounter?.result, talk]).toEqual(["victory", ["stepFilled"]]);
   });
 
   it("and what the car does to you is in what the page says you lose", () => {
