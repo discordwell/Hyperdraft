@@ -1,6 +1,6 @@
-// Every relic choice can be left where the game says so (asks delve G2-keepsake-leave, beast T5-trophy-leave; content
-// `leaveRelics` "any"): an elite's and a boss's relic choice list `leaveRelic` beside each relic, and leaving takes none.
-// Absent, only a prize stop's choice can be left, as the first game plays.
+// Every relic offered can be left, in every game: a hard fight's and a boss's choice list `leaveRelic` beside each relic,
+// and leaving takes none. The owner, 2026-12-22, of gifts with drawbacks: "it would be nice to be able to avoid taking them
+// if we desire". It was a line of content a game had to ask for, and three of six had not.
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState, RelicId } from "../../src/index.ts";
@@ -8,36 +8,27 @@ import { cloneState, legalActions, newRun, relicPool, rngKeys, rollRelics, seed,
 import { noir } from "../../../content-noir/src/index.ts";
 
 const game = noir as unknown as Game;
-const any: Game = { ...game, content: { ...game.content, leaveRelics: "any" } };
 
 /** A run standing on a reward page whose open choice is `choice` of two relics. */
-function offered(g: Game, choice: "eliteRelic" | "bossRelic"): GameState {
-  const s = cloneState(newRun(g, { seed: seed(2), difficulty: "regular" }));
-  const options = Object.keys(g.content.relics).slice(0, 2) as RelicId[];
+function offered(choice: "eliteRelic" | "bossRelic"): GameState {
+  const s = cloneState(newRun(game, { seed: seed(2), difficulty: "regular" }));
+  const options = Object.keys(game.content.relics).slice(0, 2) as RelicId[];
   return { ...s, screen: { screen: "reward", queue: [{ choice, options }], later: [], followUps: [], bossClosed: false } };
 }
 
 describe("a relic choice", () => {
-  for (const choice of ["eliteRelic", "bossRelic"] as const) {
-    it(`of a ${choice === "eliteRelic" ? "harder fight" : "boss"} can be left, taking none, where the game says every one can`, () => {
-      const s = offered(any, choice);
-      expect(legalActions(any, s).map((l) => l.action.t)).toContain("leaveRelic");
-      const r = step(any, s, { t: "leaveRelic" });
-      expect(r.ok && r.state.run.relics).toEqual(s.run.relics);
-    });
-
-    it(`of a ${choice === "eliteRelic" ? "harder fight" : "boss"} cannot be left in the first game's play`, () => {
-      const s = offered(game, choice);
-      expect(legalActions(game, s).map((l) => l.action.t)).not.toContain("leaveRelic");
-      expect(step(game, s, { t: "leaveRelic" }).ok).toBe(false);
-    });
-  }
+  it.each([["a hard fight", "eliteRelic"], ["a boss", "bossRelic"]] as const)("of %s can be left, taking none", (_, choice) => {
+    const s = offered(choice);
+    expect(legalActions(game, s).map((l) => l.action.t)).toEqual(expect.arrayContaining(["takeRelic", "leaveRelic"]));
+    const r = step(game, s, { t: "leaveRelic" });
+    expect(r.ok && r.state.run.relics).toEqual(s.run.relics);
+  });
 });
 
 // Regression (from play, 2026-12-22): a run was offered, after its second boss, the relic it had passed over after its
 // first, with others of the bosses' still unseen. `Economy.leftLast` draws what was left last.
 describe("a relic offered and left", () => {
-  const last: Game = { ...any, content: { ...any.content, economy: { ...any.content.economy, leftLast: true } } };
+  const last: Game = { ...game, content: { ...game.content, economy: { ...game.content.economy, leftLast: true } } };
   const bosses = Object.values(game.content.relics).filter((r) => r.rarity === "boss").map((r) => r.id);
   const key = rngKeys.bossRelics(2);
   const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -79,8 +70,8 @@ describe("a relic offered and left", () => {
   it("is drawn as any other in a game that does not say so, and with nothing left the draw is the same in both", () => {
     const left = bosses.slice(0, 3);
     const offers = SEEDS.map((n) => {
-      const { options, before } = next(any, n, left);
-      expect(options, `seed ${n}`).toEqual(drawnAsEver(any, before));
+      const { options, before } = next(game, n, left);
+      expect(options, `seed ${n}`).toEqual(drawnAsEver(game, before));
       const none = next(last, n, []);
       expect(none.options, `seed ${n}`).toEqual(drawnAsEver(last, none.before));
       return options;

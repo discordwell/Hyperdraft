@@ -2,9 +2,9 @@
 probe regular 1: over act 1 day 12 actions 403 text 10be05d151350a34af54b487 chars 1098547
 probe hard 2: over act 1 day 12 actions 358 text e32fc3dfb277cffaab03f5db chars 933077
 probe regular 3: over act 1 day 8 actions 327 text 3e5e61c15cfa46506930067e chars 922968
-herd regular 1: over act 1 day 6 actions 236 text fbbf64221233a20e637111fc chars 494585
-herd hard 2: over act 1 day 6 actions 166 text 66ce470321fd0d8b7ad064e6 chars 334661
-herd regular 3: over act 1 day 6 actions 256 text f7f7c284c86bc4b9737137dc chars 519674
-first regular 13: over act 3 day 12 actions 1583 text 69adadf6f135f725bd0c3633 chars 10171269
-first hard 14: over act 3 day 12 actions 2068 text 7476c8f9b4a12c359ba40fe8 chars 12423621
-first hard 20: over act 3 day 12 actions 1489 text 62157613021976033a7d79a1 chars 7568844
+herd regular 1: over act 1 day 6 actions 236 text c2db1a88f4997470444e7801 chars 494545
+herd hard 2: over act 1 day 6 actions 166 text 07342aa6f17b6d58a88acfe6 chars 334765
+herd regular 3: over act 1 day 6 actions 256 text 17d110be0cb91f3a9823a0d3 chars 519680
+first regular 13: over act 3 day 12 actions 1862 text 7c819fd3f19ae119839e97a8 chars 10347032
+first hard 14: over act 3 day 12 actions 2453 text 74534588865e328a18e1ae75 chars 14848868
+first hard 20: over act 3 day 12 actions 1662 text eeb972040d8ff9ccf9cfde41 chars 8713238

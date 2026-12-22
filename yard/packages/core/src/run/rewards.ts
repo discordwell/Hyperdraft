@@ -770,18 +770,16 @@ export function rewardActions(game: Game, state: GameState): Action[] {
       : head.choice === "thing"
         ? head.options.map((_, at): Action => ({ t: "takeThing", at }))
         : head.options.map((relic): Action => ({ t: "takeRelic", relic }));
-  if (mayLeave(game, head.choice)) out.push({ t: "leaveRelic" });
+  if (mayLeave(head.choice)) out.push({ t: "leaveRelic" });
   for (const h of hubOffers(game, state.run, hubAtOf(state) ?? undefined)) out.push(h.action);
   return out;
 }
 
 /**
- * Whether a relic choice may be left with none taken: a prize stop's always; an elite's and a boss's where the content
- * says every relic choice can be left (`leaveRelics` "any"; asks delve G2-keepsake-leave, beast T5-trophy-leave).
+ * Whether a choice may be left with none taken by `leaveRelic`: every relic choice, in every game. The owner, 2026-12-22,
+ * of gifts with drawbacks: "it would be nice to be able to avoid taking them if we desire".
  */
-function mayLeave(game: Game, choice: RewardChoice["choice"]): boolean {
-  return choice === "prizeRelic" || (choice !== "card" && choice !== "thing" && game.content.leaveRelics === "any");
-}
+const mayLeave = (choice: RewardChoice["choice"]): boolean => choice !== "card" && choice !== "thing";
 
 /**
  * What passing `choice` pays as the run stands (content `Economy.passPays`): the health she gains now, none when whole,
@@ -854,7 +852,7 @@ export function rewardAction(sim: Sim, action: Action): void {
       const out = economyValue(sim.game, sim.state.run, "passRemoves");
       if (out > 0) screen.later = [{ choice: "deck", does: "remove", n: out }, ...screen.later];
     }
-  } else if (!(mayLeave(sim.game, head.choice) && action.t === "leaveRelic")) {
+  } else if (!(mayLeave(head.choice) && action.t === "leaveRelic")) {
     throw new Error(`${action.t} does not answer a ${head.choice} choice`);
   }
   screen.queue.shift();
