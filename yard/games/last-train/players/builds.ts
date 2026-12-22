@@ -61,7 +61,7 @@ export const SETS: Readonly<Record<string, BuildSet>> = {
       "berth": { deck: HOPPER, flatcars: 8, fittings: ["ash_pan"], berth: "ash_hopper" },
       "whistle": { deck: HOPPER, flatcars: 8, fittings: ["bigger_whistle"] },
       "neither": { deck: HOPPER, flatcars: 8 },
-      "firebox, berth": { deck: FIREBOX, flatcars: 8, fittings: ["bigger_whistle"], berth: "steam_hammer" },
+      "firebox berth": { deck: FIREBOX, flatcars: 8, fittings: ["bigger_whistle"], berth: "steam_hammer" },
       "firebox": { deck: FIREBOX, flatcars: 8 },
     },
   },
@@ -72,15 +72,20 @@ export const SETS: Readonly<Record<string, BuildSet>> = {
       "berth and whistle": { deck: HOPPER_BEST, flatcars: 8, fittings: ["bigger_whistle", "brass_bell"], berth: "ash_hopper" },
       "berth": { deck: HOPPER_BEST, flatcars: 8, fittings: ["brass_bell"], berth: "ash_hopper" },
       "whistle": { deck: HOPPER_BEST, flatcars: 8, fittings: ["bigger_whistle", "brass_bell"] },
-      "firebox, both": { deck: FIREBOX_BEST, flatcars: 8, fittings: ["bigger_whistle", "brass_bell"], berth: "steam_hammer" },
-      "firebox, whistle": { deck: FIREBOX_BEST, flatcars: 8, fittings: ["bigger_whistle", "brass_bell"] },
+      "firebox both": { deck: FIREBOX_BEST, flatcars: 8, fittings: ["bigger_whistle", "brass_bell"], berth: "steam_hammer" },
+      "firebox whistle": { deck: FIREBOX_BEST, flatcars: 8, fittings: ["bigger_whistle", "brass_bell"] },
     },
   },
-  // A boiler of commons and what lets it off: two Well Done, two Steam Hammers or two Firebox Blasts.
+  // A boiler of commons and what lets it off: two of a spender, and one beside a Steam Hammer.
   boiler: {
     fights: ["a1_hangman", "a2_gang", "a2_committee", "a2_repo"],
     hp: 72,
-    builds: Object.fromEntries((["well_done", "steam_hammer", "firebox_blast", "headbutt"] as const).map((k) => [k, { deck: [...times(4, "headbutt"), ...times(4, "brace"), "coal_shovel+", "coal_shovel", "bellows", "hot_box", "runaway_boiler", k, k], flatcars: 5 }])),
+    builds: Object.fromEntries(
+      ([["well_done", "well_done"], ["steam_hammer", "steam_hammer"], ["firebox_blast", "firebox_blast"], ["steam_hammer", "well_done"], ["steam_hammer", "scalding_jet"], ["steam_hammer", "rivet_gun"]] as const).map((two) => [
+        two.join(" "),
+        { deck: [...times(4, "headbutt"), ...times(4, "brace"), "coal_shovel+", "coal_shovel", "bellows", "hot_box", "runaway_boiler", ...two], flatcars: 5 },
+      ]),
+    ),
   },
   // Each kind of deck as it stands at the end of Act 1, at the Hangman and in the act's other hard fights.
   act1: { fights: ["a1_gate", "a1_rustlers", "a1_inspector", "a1_hangman"], hp: 64, builds: kindsAt({ picks: 6, better: 1, gone: 0, flatcars: 4, fittings: 1 }) },
