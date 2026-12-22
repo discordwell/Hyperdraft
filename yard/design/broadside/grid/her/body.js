@@ -37,9 +37,9 @@ export const SIDE = (() => { // the line of her deck, starboard from the stern t
   o[n][1] = 0; const g = loop([...o, ...o.slice(0, n).reverse().map(([x, z]) => [x, -z])]); g.half = n; return g })()
 const notStern = (i) => i !== SIDE.n - 1, onSide = (i, o) => { const k = Math.floor(i), t = i - k, a = SIDE.out(k, o), b = SIDE.out(k + 1, o); return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)] }
 export const FALLS = [3.5, 11.5, 19.5, 27.5, 36.5].map((i, k) => ({ i, w: 34 + (k * 13) % 30 }))
-/** where her guns are, from the bow: n groups of three to a side, three in the bow and three over the engines. { side, k, x, y, z, a: which way it looks } */
+/** where her guns are, from the bow: n groups of three to a side, a group to a cell of the board, three in the bow and three over the engines. { side, k, x, y, z, a: which way it looks } */
 export function gunsAt(n = 5) {
-  const list = [], from = -2760, to = 2180, m = n * 3, gap = 0.34, step = (to - from) / (m + (n - 1) * gap); for (const s of [1, -1]) for (let i = 0; i < m; i++) { const x = to - step * (i + 0.5 + Math.floor(i / 3) * gap), d = (half(x - 5) - half(x + 5)) / 10, a = Math.atan2(1, d), o = out(GUN_Y) + 4, l = Math.hypot(1, d); list.push({ side: s > 0 ? 'starboard' : 'port', k: i, group: Math.floor(i / 3), x: x + d / l * o, y: GUN_Y, z: s * (half(x) + o / l), a: s * a, w: step }) }
+  const list = [], to = n * 500 - 51, m = n * 3, gap = 0.34, step = 1000 / (3 + gap); for (const s of [1, -1]) for (let i = 0; i < m; i++) { const x = to - step * (i + 0.5 + Math.floor(i / 3) * gap), d = (half(x - 5) - half(x + 5)) / 10, a = Math.atan2(1, d), o = out(GUN_Y) + 4, l = Math.hypot(1, d); list.push({ side: s > 0 ? 'starboard' : 'port', k: i, group: Math.floor(i / 3), x: x + d / l * o, y: GUN_Y, z: s * (half(x) + o / l), a: s * a, w: step }) }
   for (let i = 0; i < 3; i++) { const z = (i - 1) * 420, x = 1300 + (STEM - 1300) * Math.pow(1 - Math.pow(Math.abs(z) / HALF, 2.3), 1 / 2.3) + out(GUN_Y) + 2; list.push({ side: 'bow', k: i, group: i, x, y: GUN_Y, z, a: Math.sign(z) * 0.10, w: 380 }) } for (let i = 0; i < 3; i++) list.push({ side: 'stern', k: i, group: i, x: -STEM - out(GUN_Y + 130) - 3, y: GUN_Y + 130, z: (i - 1) * 520, a: Math.PI, w: 380 }); return list
 }
 
@@ -139,5 +139,5 @@ function pushers(tugs) {
 }
 /** her body, in metres: a group to be scaled by a twentieth. guns: how many groups of three to a side */
 export function body({ small = false, guns = 5 } = {}) {
-  const g = new T.Group(), f = new Built(), at = gunsAt(guns), p = piers(at); hull(f); land(f); const d = districts(f, small); g.add(pushers(d.boxes), mesh(f.bake(), surface('solid')), mesh(p.bake(), surface('solid')), doors(at, BORE), rows(d.houses), trees(d.trees), points(d.lamps), falls()); if (d.boxes.length) g.add(boxes(d.boxes)); g.guns = at; return g
+  const g = new T.Group(), f = new Built(), at = gunsAt(guns), p = piers(at); hull(f); land(f); const d = districts(f, small); g.add(pushers(d.boxes), mesh(f.bake(), surface('solid')), mesh(p.bake(), surface('solid')), doors(at, BORE), rows(d.houses), trees(d.trees), points(d.lamps), falls()); if (d.boxes.length) g.add(boxes(d.boxes)); g.guns = at; g.falls = FALLS.flatMap(({ i }) => { const [x, z] = onSide(i, out(QUAY) + 110); return [1, -1].map((s) => ({ s, x, y: QUAY - 30, z: s * z })) }); return g
 }
