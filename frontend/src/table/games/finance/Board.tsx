@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { BoardProps } from '../../module';
 import { Choice, Controls, Pile, Place, Stat, usePlay } from '../../kit';
 import { fetchAll, picture } from './art';
-import { Blows, Throws } from './Blows';
+import { Blows, Dues, Joins, Throws } from './Blows';
 import { Face } from './Face';
 import { Grave, Hand, Opening } from './Hand';
 import { layoutOf, spots } from './layout';
@@ -166,6 +166,8 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
       {picks.length > 0 && <div className="fi-ask"><Choice moves={picks} title={board.ask?.words}>{(m) => <span data-look={m.source ?? undefined}><Face id={m.source!} card={board.cards[m.source!]} size="large" /></span>}</Choice></div>}
       <Blows />
       <Throws />
+      <Joins />
+      <Dues stood={stood} />
       {sprung && <div className="fi-sprung"><Face id="" card={sprung} size="large" /></div>}
     </div>
   );

@@ -212,7 +212,7 @@ _order("Buyout", 4, "Take one of their Traders. It gets Debt equal to its cost."
 def _merger(f, me, aims):
     a, b = f.find(aims[0]), f.find(aims[1])
     f.seats[b.seat].floor.remove(b)
-    f.tell("leave", id=b.id, to="discard", debt=0)
+    f.tell("leave", id=b.id, to="discard", debt=0, into=a.id)
     if not b.id.startswith("t"):
         f.seats[b.owner].discard.append((b.id, b.card))
     a.attack += b.attack
