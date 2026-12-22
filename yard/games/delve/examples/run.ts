@@ -132,7 +132,7 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
       { act: { do: "hub", id: COURSE, payload: swingPayload("well", 10) } },
       expect({ check: "carried", id: NOISE, at: "count", is: 40 }, { check: "hp", is: 70 }),
       { act: { do: "hub", id: COURSE, payload: outPayload("well") } },
-      expect({ check: "carried", id: NOISE, at: "count", is: 70 }, { check: "hp", is: 62 }),
+      expect({ check: "carried", id: NOISE, at: "count", is: 70 }, { check: "hp", is: 60 }),
     ],
   },
   {
