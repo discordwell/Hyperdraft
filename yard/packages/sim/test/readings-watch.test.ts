@@ -116,6 +116,24 @@ describe("the watch over hosted builds", () => {
     expect(["aaa1", "aaa2", "aaa3", "never hosted"].map(before)).toEqual([null, "aaa1", "aaa2", "aaa3"]);
   });
 
+  it("goes by the build a page's title names, where a person wrote it over the facts of an earlier reading", async () => {
+    const o = made();
+    const [first, second, third] = [1, 2, 3].map((n) => {
+      change(o, "main", { "yard/games/reef/cards.ts": `${n}\n` });
+      const commit = run(o.remote, "rev-parse", "main");
+      release(o, "reef", commit);
+      return commit;
+    }) as [string, string, string];
+    const page = (commit: string): Record<string, string> => ({ [`${READINGS}/reef.md`]: `# Reef: the build of today, 18:21 (${commit.slice(0, 9)}), read by 18:24\n\n- By hand.\n` });
+    change(o, "yard-trunk", { [`${READINGS}/reef.json`]: JSON.stringify({ commit: first }), ...page(third) });
+    expect(await look(o.w)).toBe(false);
+    // Of the build before it: this one is still to be read, and what is handed over is that page and not an older one.
+    change(o, "yard-trunk", page(second));
+    expect(await look(o.w)).toBe(true);
+    expect(o.reads).toEqual([`reef ${third}`]);
+    expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toMatchObject({ words: page(second)[`${READINGS}/reef.md`] });
+  });
+
   it("reads only the newest of a game's builds, and first the game that moved last", async () => {
     const o = made();
     release(o, "reef", "aaa1");

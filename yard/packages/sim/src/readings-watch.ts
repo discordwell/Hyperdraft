@@ -10,7 +10,7 @@ import { dirname, join, resolve } from "node:path";
 import type { GitRun } from "../../../harness/run/lanes.ts";
 import { git, gitTry, sha } from "../../../harness/run/lanes.ts";
 import type { Judged } from "./reading.ts";
-import { standsFor, unreadOf } from "./reading-words.ts";
+import { standsFor, titled, unreadOf } from "./reading-words.ts";
 
 export const READINGS = "yard/playtests/readings";
 
@@ -158,11 +158,17 @@ const shown = (w: Watch, at: string, file: string): string | null => {
 
 const stands = (commit: string): string => `- ${standsFor(commit)}`;
 
+/** The build a page was read on, by its title where that names one, else by the facts beside it. Null: neither names a build. */
+export function readOn(repo: string, remote: string, page: { readonly words: string | null; readonly facts: string | null }): string | null {
+  const named = titled(page.words ?? "");
+  return (named === null ? null : brought(repo, remote, named)) ?? json<{ commit?: string }>(page.facts ?? "")?.commit ?? null;
+}
+
 /** The build a game's page on the trunk was read on, and whether it tells of this one: read on it, or said to stand for it, or that the runs of this one were too few. */
 function pageFor(w: Watch, h: Hosted): { readonly commit: string | null; readonly tells: boolean } {
-  const commit = json<{ commit?: string }>(shown(w, trunk(w), `${h.game}.json`) ?? "")?.commit ?? null;
-  const words = (): string => shown(w, trunk(w), `${h.game}.md`) ?? "";
-  return { commit, tells: commit === h.commit || (commit !== null && [stands(h.commit), `- ${unreadOf(h.commit)}`].some((l) => words().includes(l))) };
+  const words = shown(w, trunk(w), `${h.game}.md`);
+  const commit = readOn(w.repo, w.remote, { words, facts: shown(w, trunk(w), `${h.game}.json`) });
+  return { commit, tells: commit === h.commit || (commit !== null && [stands(h.commit), `- ${unreadOf(h.commit)}`].some((l) => (words ?? "").includes(l))) };
 }
 
 /** The facts of the game's last page that is of another build than this, as a file for the reader with the page's words beside it; null where there is none. */
@@ -170,14 +176,14 @@ export function lastFacts(w: Watch, h: Hosted): string | null {
   // Of both files: a line may have been put on the page after its facts were written.
   for (const at of git(w.repo, ["log", "-20", "--format=%H", trunk(w), "--", `${READINGS}/${h.game}.json`, `${READINGS}/${h.game}.md`]).split("\n").filter((l) => l !== "")) {
     const text = shown(w, at, `${h.game}.json`);
-    const commit = json<{ commit?: string }>(text ?? "")?.commit;
-    if (text === null || commit === undefined || commit === h.commit) continue;
+    const its = shown(w, at, `${h.game}.md`);
+    const commit = readOn(w.repo, w.remote, { words: its, facts: text });
+    if (text === null || commit === null || commit === h.commit) continue;
     const file = join(w.state, "last", `${h.game}.json`);
     const words = file.replace(/\.json$/, ".md");
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);
     rmSync(words, { force: true });
-    const its = shown(w, at, `${h.game}.md`);
     if (its !== null) writeFileSync(words, its);
     return file;
   }

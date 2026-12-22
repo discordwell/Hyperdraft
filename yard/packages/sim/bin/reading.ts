@@ -33,7 +33,7 @@ import type { Ask, Chunk, Design } from "../src/reading-plan.ts";
 import { SHAPE, deckKinds, design, fitting, flagsOf, next } from "../src/reading-plan.ts";
 import { asThisKit, bySeed, joined } from "../src/reading-since.ts";
 import { filed, page } from "../src/reading-words.ts";
-import { brought, hostedEarlier, judgedOtherwise } from "../src/readings-watch.ts";
+import { brought, hostedEarlier, judgedOtherwise, readOn } from "../src/readings-watch.ts";
 import { SEED_POOLS } from "../src/seeds.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
@@ -89,7 +89,8 @@ const last = readJson<Facts>("last.json") ?? (existsSync(lastFile) ? (JSON.parse
 const lastWords = existsSync(file("last.md")) ? readFileSync(file("last.md"), "utf8") : last !== null && !existsSync(file("last.json")) && existsSync(words(lastFile)) ? readFileSync(words(lastFile), "utf8") : null;
 /** The builds hosted before this one. The page before is of the last of them, but where builds came faster than they were read: then what its reader wants told is what changed since that page. */
 const earlier = hostedEarlier(REPO, HOSTED, game, commit);
-const beforeAsked = whose?.before ?? args.get("before") ?? (last !== null && earlier.includes(last.commit) ? last.commit : earlier[0]) ?? "none";
+const lastRead = readOn(REPO, "origin", { words: lastWords, facts: JSON.stringify(last) });
+const beforeAsked = whose?.before ?? args.get("before") ?? (lastRead !== null && earlier.includes(lastRead) ? lastRead : earlier[0]) ?? "none";
 // The runs of it that are there already were of the one they were begun with, whatever has been hosted since.
 if (!beforeAsked.startsWith(args.get("before") ?? "")) console.error(`the rows there were begun beside ${beforeAsked.slice(0, 9)}, so the page says what changed since that one`);
 const before = beforeAsked === "none" ? null : brought(REPO, "origin", beforeAsked);

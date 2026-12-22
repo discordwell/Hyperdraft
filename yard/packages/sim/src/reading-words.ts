@@ -474,6 +474,9 @@ export function lines(f: Facts): string[] {
 
 const title = (f: Facts): string => `# ${f.title}: the build of ${dayOf(f.built)} (${short(f.commit)}), read on ${dayOf(f.read)}`;
 
+/** The build a page's title names, in short, or null. A page a person wrote may have the facts of an earlier reading beside it, so the words say what was read. */
+export const titled = (words: string): string | null => /^# .*\(([0-9a-f]{7,40})\)/.exec(words)?.[1] ?? null;
+
 /** The line a page gets for each later build that has the rules of the one it was read on. */
 export const standsFor = (commit: string): string => `The build ${short(commit)}, hosted after it, has the same rules, so this page stands for it: only what is seen or heard changed.`;
 const STANDS = /^The build \S+, hosted after it, has the same rules/;
