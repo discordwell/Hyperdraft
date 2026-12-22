@@ -10,16 +10,20 @@ export function newLedger(): Ledger {
   return { turn: noTurn(), last: noTurn(), fight: { inks: 0, inkcards: 0, mysunk: 0, allsunk: 0, fries: 0, sourcessunk: 0 }, timesjoined: {}, used: {}, spent: [] };
 }
 
-/** The mark of a line that did something as its follower joined: kept a turn longer, for "do again what they did last turn". */
+/** The mark of a line that did something as its follower joined, for "do again what they did last turn". */
 export const DID = "did ";
-export const DID_LAST = "last ";
+/** The mark of a card whose follower sank, by its uid, with how big it was, for "the biggest follower to sink last round". */
+export const SANK = "sank ";
+/** Marks kept a turn longer than the rest of the turn's, and what then stands before them. */
+const KEPT: readonly string[] = [DID, SANK];
+export const LAST = "last ";
 
 /** Her turn starts: this turn's counts become the last turn's. */
 export function turnOver(l: Ledger): void {
   l.last = l.turn;
   l.turn = noTurn();
   const used: Record<string, number> = {};
-  for (const [k, n] of Object.entries(l.used)) if (k.startsWith(DID)) used[DID_LAST + k.slice(DID.length)] = n;
+  for (const [k, n] of Object.entries(l.used)) if (KEPT.some((mark) => k.startsWith(mark))) used[LAST + k] = n;
   l.used = used;
 }
 

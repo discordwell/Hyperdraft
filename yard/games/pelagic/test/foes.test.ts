@@ -9,7 +9,7 @@ import { shownStrikes } from "../mechanics/fall/block.ts";
 import { foesCheck } from "../mechanics/fall/foes.ts";
 import { endTurn, fallIn, fightOf, read } from "./helpers/fight.ts";
 import type { Stage, TestHunt } from "./helpers/hunt.ts";
-import { eat, foeAt, follower, rake, stage, standing, strike, toldIn, wait, withHunt } from "./helpers/hunt.ts";
+import { eat, foeAt, follower, rake, stage, standing, strike, toldIn, wait, withCards, withHunt } from "./helpers/hunt.ts";
 
 const at = (h: TestHunt, o: Stage = {}): readonly [Game, GameState] => {
   const g = withHunt(game, h);
@@ -55,6 +55,24 @@ describe("the hunter", () => {
     const after = endTurn(g, s, "1:g>h").state;
     expect([standing(g, after), s.run.hp - after.run.hp]).toEqual([[2], 6]);
     expect(s.run.hp - endTurn(g, s, "2:g>h").state.run.hp).toBe(0);
+  });
+
+  it("a Rake is a hit and no strike: what says it is hit answers it, and what says it is struck does not", () => {
+    const cards = withCards(game, { hits: { power: 0, toughness: 9, rule: ["struck: hit(it,1)"] } });
+    const g = withHunt(cards, { turns: [[wait], [rake(1)]] });
+    // "What strikes one of your guards is Stung 1."
+    const after = endTurn(g, stage(g, { floor: [body(0, 9, { key: "hits" }), body(7, 9)], keepsakes: ["loose_spine"] })).state;
+    expect([foeAt(g, after, 0)!.hp, fallIn(g, after).foes[String(foeAt(g, after, 0)!.uid)]?.stung ?? 0]).toEqual([199, 0]);
+  });
+
+  it("a kin Dazzled in the hunt's turn before it has acted does nothing in it", () => {
+    const bright = withCards(game, { bright: { power: 0, toughness: 1, rule: ["sinks: dazzle(kins)"] } });
+    const g = withHunt(bright, { turns: [[wait], [strike(2, "heavy")]], kin: { biter: { power: 5, toughness: 9, moves: [[strike(5)], [eat(2)]] } }, comes: { 2: ["biter"] } });
+    const s = stage(g, { floor: [body(0, 1, { key: "bright" })] });
+    const after = endTurn(g, s, "1:g>h").state;
+    expect([standing(g, after), s.run.hp - after.run.hp]).toEqual([[], 0]);
+    // What it was about to do it does next.
+    expect(amounts(g, after)).toContain(5);
   });
 
   it("a dark hunter's strikes show no number until a follower with Glow stands", () => {

@@ -132,9 +132,10 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   const e = enemyOrNull(es, target);
   const answer = e === null && amount > 0 ? runBeforeBlock(es, { amount, attack, flags, source }) : { pass: amount, block: true };
   const passed = answer.pass;
+  const dealt = answer.amount ?? amount;
   const block = e === null ? es.enc.player.block : e.block;
   const absorbed = answer.block ? Math.min(block, passed) : 0;
-  es.log.emit(passed === amount ? { e: "hit", target, amount, attack, absorbed } : { e: "hit", target, amount, attack, absorbed, taken: amount - passed });
+  if (dealt > 0 || amount === 0) es.log.emit(passed === dealt ? { e: "hit", target, amount: dealt, attack, absorbed } : { e: "hit", target, amount: dealt, attack, absorbed, taken: dealt - passed });
   if (absorbed > 0) {
     if (e === null) es.enc.player.block -= absorbed;
     else e.block -= absorbed;

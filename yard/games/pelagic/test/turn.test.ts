@@ -2,11 +2,14 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
+import { observe } from "../../../packages/core/src/index.ts";
+import { actionNames, parseCommand } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import { shownStrikes } from "../mechanics/fall/block.ts";
 import { endTurn, fallIn, read } from "./helpers/fight.ts";
 import type { Stage, TestCard, TestHunt } from "./helpers/hunt.ts";
 import { eat, foeAt, follower, grow, stage, standing, strike, wait, withCards, withHunt } from "./helpers/hunt.ts";
+import { Water } from "./helpers/water.ts";
 
 const at = (h: TestHunt, o: Stage, cards: Readonly<Record<string, TestCard>> = {}): readonly [Game, GameState] => {
   const g = withCards(withHunt(game, h), cards);
@@ -49,5 +52,26 @@ describe("her turn's start", () => {
     // Free again: it blocks, and its strike comes.
     const next = endTurn(g, after, "1:s").state;
     expect([foeAt(g, next, 0)!.hp, standing(g, next), after.run.hp - next.run.hp]).toEqual([198, [], 3]);
+  });
+});
+
+describe("her hand", () => {
+  it("stays whole from turn to turn, a card that nothing plays with it, until it is over its limit", () => {
+    const w = new Water({ hand: ["silt", "nip"] }).end();
+    expect(w.hand).toEqual(expect.arrayContaining(["nip", "silt"]));
+    const full = new Water({ hand: ["silt", ...(Array(8).fill("nip") as string[])] }).end();
+    // Nine at the turn's end: the newest is given up, and she draws two.
+    expect([full.spent, full.hand.includes("silt"), full.hand.length]).toEqual([["nip"], true, 10]);
+  });
+  it("keeps what rises as the turn ends before the cards she held, unless she names it to go", () => {
+    const at = (): Water => new Water({ floor: ["nautilus"], hand: Array(8).fill("nip") as string[], deck: Array(4).fill("krill") as string[] });
+    const w = at().end([["nautilus", "r"]]);
+    expect([w.hand.includes("nautilus"), w.spent]).toEqual([true, ["nip"]]);
+    const named = at();
+    const obs = observe(named.game, named.state);
+    const typed = parseCommand("End turn: Nautilus 100 rises; give up Nautilus 100", actionNames(obs), obs, named.game);
+    if (!typed.ok) throw new Error(typed.error);
+    named.take(typed.legal.action);
+    expect([named.hand.includes("nautilus"), named.spent]).toEqual([false, ["nautilus"]]);
   });
 });

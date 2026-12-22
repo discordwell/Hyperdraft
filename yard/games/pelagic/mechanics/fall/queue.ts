@@ -1,7 +1,7 @@
 // One thing at a time (rules 3). Whatever happens is finished before the next thing it set off begins. Those that wait
 // for it answer in this order: tricks she holds, followers in the order they joined (guests with their host), keepsakes;
 // then cards whose line listens from a pile ("spent", "anywhere"). "For each" is counted as the line starts, and a line
-// happens at most LINE_MOST times a turn. The dead sink between events: a follower or a kin with no toughness left, once
+// happens at most LINE_MOST times a turn, on every body that bears it together, so a chain of copies ends too. The dead sink between events: a follower or a kin with no toughness left, once
 // the event that did it is finished.
 //
 // A verb does its thing at once and calls `happen` for what others may hear. `oneThing` wraps whatever she or the game
@@ -21,11 +21,11 @@ import { allMine, byId, causeOf, floorStatic, hostOf, isFoe, isFollower, isKin, 
 import { DID, countFight, countTurn } from "./ledger.ts";
 import type { Bearer, Body, CardLine, CardRef } from "./lines.ts";
 import { Ctx } from "./lines.ts";
-import { playAside } from "./play.ts";
+import { namedNow, playAside } from "./play.ts";
 import { fedOnce } from "./run.ts";
 import { saidOf } from "./say.ts";
 import { comeIn, opens } from "./state.ts";
-import { lies, takeLooks } from "./verbs/card.ts";
+import { lies, spentOf, takeLooks } from "./verbs/card.ts";
 import { lift, sink, sinkKin, whoMakesRoom } from "./verbs/join.ts";
 
 /** What she named as she let a card go, for the lines that read it (`aim`, `aims`, `picked`). */
@@ -47,6 +47,7 @@ type Waiting = {
   readonly sub: Body | null;
   readonly foe: EnemyState | null;
   readonly blocked: boolean;
+  readonly raked: boolean;
   readonly named: Named | null;
   /** The event is about the bearer itself, so it answers though it is gone. */
   readonly own: boolean;
@@ -58,24 +59,34 @@ type Waiting = {
  * set aside whose wait is over; as it ends, those that stay no longer.
  */
 type Item = Waiting | "room" | "dead" | "aside" | "until";
-type Queue = { busy: boolean; items: Item[]; head: number };
+/** `steps`: how much has happened since she or the game last started something. */
+type Queue = { busy: boolean; items: Item[]; head: number; steps: number; deep: number };
 
 const queues = new WeakMap<FallState, Queue>();
 function queueOf(s: FallState): Queue {
   let q = queues.get(s);
-  if (q === undefined) queues.set(s, (q = { busy: false, items: [], head: 0 }));
+  if (q === undefined) queues.set(s, (q = { busy: false, items: [], head: 0, steps: 0, deep: 0 }));
   return q;
 }
 
-/** Past this a chain is no chain of the game's: every line stops at LINE_MOST, so only a fault gets here. */
-const STEPS_MOST = 50_000;
+/**
+ * Every line stops at LINE_MOST, so every chain ends; but lines enough that each set off all the others end late. Past
+ * this many steps, or this deep in one another, nothing more answers what she or the game has started: that is told, the
+ * dead sink, the floor makes room, and what she played stands. No card of the pool's comes near it.
+ */
+const STEPS_MOST = 100_000;
+const DEEP_MOST = 200;
+const tooLong = (q: Queue): boolean => q.steps > STEPS_MOST || q.deep > DEEP_MOST;
 
-/** Tells the log something that has happened, with who it is about, what set it off, and the sentence for it. Costs nothing while the log is off. */
+/**
+ * Tells the log something that has happened, with who it is about, what set it off, and the sentence for it. Costs nothing
+ * while the log is off. Who makes room is sure, though cards were drawn first: no card in her hand is on the floor.
+ */
 export function tell(es: EncSim, s: FallState, ev: FallEv, n: number, own: ToldOf): void {
   if (!es.log.enabled) return;
   const f = own.who !== undefined && "f" in own.who ? own.who.f : undefined;
   const foe = own.foe !== undefined && "e" in own.foe ? own.foe.e : own.who !== undefined && "e" in own.who ? own.who.e : undefined;
-  emitMech(es, FALL, ev, n, () => saidOf(es, s, { ev, n, ...own }) ?? undefined, { ...(f === undefined ? {} : { block: f }), ...(foe === undefined ? {} : { foe: foe as EnemyUid }), own });
+  emitMech(es, FALL, ev, n, () => saidOf(es, s, { ev, n, ...own }) ?? undefined, { ...(f === undefined ? {} : { block: f }), ...(foe === undefined ? {} : { foe: foe as EnemyUid }), ...(ev === FALL_EV.room ? { sure: true } : {}), own });
 }
 
 /** Events that are about a creature: a line's WHOM says whose. The rest are about her turn, and everyone who waits hears them. */
@@ -163,7 +174,7 @@ function gather(es: EncSim, s: FallState, ev: Ev, x: Told, into: Item[]): void {
     for (const line of lines) {
       // "From wherever it is" is the floor too.
       if ((line.where !== where && !(where === "floor" && line.where === "anywhere")) || !hears(es, s, line, f, ev.what, body)) continue;
-      into.push({ line, me, cause, n: ev.n, it, sub, foe, blocked: ev.blocked === true, named: body !== null && me === body ? (x.named ?? null) : null, from: ev.cause, own: f !== null && body !== null && isFollower(body) && (f === body || topOf(s, f) === topOf(s, body)) });
+      into.push({ line, me, cause, n: ev.n, it, sub, foe, blocked: ev.blocked === true, raked: ev.raked === true, named: body !== null && me === body ? (x.named ?? null) : null, from: ev.cause, own: f !== null && body !== null && isFollower(body) && (f === body || topOf(s, f) === topOf(s, body)) });
     }
   };
   for (const k of s.kept) add(keptWords(es, k).on[what], "keep", k, null, { by: "card", key: k.key, id: k.card });
@@ -179,19 +190,19 @@ function gather(es: EncSim, s: FallState, ev: Ev, x: Told, into: Item[]): void {
   }
   if (own !== null) add(wordsNow(es, own).on[what], "floor", own, own, causeOf(own));
   for (const w of keepsakeWords(es.game, es.run)) add(w.on[what], "floor", null, null, { by: "keepsake", key: w.key });
-  if (FROM_PILES.has(ev.what)) fromPiles(es, ev.what, (uid, words, spent, held) => {
+  if (FROM_PILES.has(ev.what)) fromPiles(es, s, ev.what, (uid, words, spent, held) => {
     const cause: Cause = { by: "card", key: words.key, id: uid };
     const me: CardRef = { uid };
     for (const line of words.on[what] ?? []) {
       // A card in her hand hears a follower come back beside it ("in your hand too"), but for the one that came.
       const there = line.where === "anywhere" || (line.where === "spent" && spent) || (line.where === "floor" && held && ev.what === "lifted" && line.whom === "yours" && (body as Follower | null)?.card !== uid);
-      if (there && hears(es, s, line, null, ev.what, body)) into.push({ line, me, cause, n: ev.n, it, sub, foe, blocked: false, named: null, from: ev.cause, own: false });
+      if (there && hears(es, s, line, null, ev.what, body)) into.push({ line, me, cause, n: ev.n, it, sub, foe, blocked: false, raked: false, named: null, from: ev.cause, own: false });
     }
   });
 }
 type CardOn = ReturnType<typeof wordsOf>["on"];
 
-function fromPiles(es: EncSim, what: What, each: (uid: number, words: ReturnType<typeof wordsOf>, spent: boolean, held: boolean) => void): void {
+function fromPiles(es: EncSim, s: FallState, what: What, each: (uid: number, words: ReturnType<typeof wordsOf>, spent: boolean, held: boolean) => void): void {
   const { piles } = es.enc;
   const look = (uid: number, spent: boolean, held: boolean): void => {
     const inst = es.run.deck[uid as never] as { readonly card: string; readonly tier: number } | undefined;
@@ -199,7 +210,7 @@ function fromPiles(es: EncSim, what: What, each: (uid: number, words: ReturnType
     const words = wordsOf(es.game, inst.card, inst.tier);
     if (words.on[what] !== undefined) each(uid, words, spent, held);
   };
-  for (const u of piles.discard) look(u, true, false);
+  for (const u of spentOf(es, s)) look(u, true, false);
   for (const h of piles.hand) look(h.uid, false, true);
   if (what === "lifted") return;
   for (const u of piles.window) look(u, false, false);
@@ -234,23 +245,26 @@ export const atOnce = (es: EncSim, s: FallState, ev: Ev, x: Told = {}): void => 
 export function oneThing(es: EncSim, s: FallState, run: () => void): void {
   const q = queueOf(s);
   const { busy, items, head } = q;
-  Object.assign(q, { busy: true, items: [], head: 0 });
+  Object.assign(q, { busy: true, items: [], head: 0, steps: busy ? q.steps : 0, deep: q.deep + 1 });
   try {
     run();
-    let steps = 0;
     do {
       while (q.head < q.items.length && es.enc.outcome === null) {
-        if ((steps += 1) > STEPS_MOST) throw new Error("the queue does not end");
+        q.steps += 1;
         const item = q.items[q.head++]!;
         if (item === "dead") sinkTheDead(es, s);
         else if (item === "room") sinkForRoom(es, s);
         else if (item === "aside") playAside(es, s);
         else if (item === "until") stayNoLonger(es, s);
-        else begin(es, s, item);
+        else if (!tooLong(q)) begin(es, s, item);
+        else if (s.flags[ENOUGH] === undefined) {
+          s.flags[ENOUGH] = 1;
+          tell(es, s, FALL_EV.most, 0, { cause: { by: "rule", key: "most" } });
+        }
       }
     } while (es.enc.outcome === null && (sinkTheDead(es, s) || (!busy && ((s.flags[ENDED] === 1 && takeLooks(es, s)) || (s.kitWaiting.length > 0 && comeIn(es, s))))));
   } finally {
-    Object.assign(q, { busy, items, head });
+    Object.assign(q, { busy, items, head, deep: q.deep - 1 });
   }
 }
 
@@ -261,8 +275,8 @@ export function oneThing(es: EncSim, s: FallState, run: () => void): void {
 export const ENDED = "turn.ending";
 
 /** Whether a card still lies where its line listens. */
-function listens(es: EncSim, line: CardLine, uid: number): boolean {
-  const at = lies(es, uid);
+function listens(es: EncSim, s: FallState, line: CardLine, uid: number): boolean {
+  const at = lies(es, uid, s);
   return line.where === "anywhere" ? at !== "floor" : at === (line.where === "spent" ? "spent" : "hand");
 }
 
@@ -270,10 +284,12 @@ function listens(es: EncSim, line: CardLine, uid: number): boolean {
 export const SAME = "turn.same ";
 /** The id by which a line knows a body with no card: one that joins again has a new id, and is the same one still. */
 export const firstId = (s: FallState, f: Follower): number => s.flags[`${SAME}${f.id}`] ?? f.id;
-const bearerId = (s: FallState, me: Bearer | null): string => (me === null ? "" : isFollower(me) ? (me.card === null ? `f${firstId(s, me)}` : `c${me.card}`) : "uid" in me ? `c${me.uid}` : `k${me.card}`);
+/** Who bears a line, or strikes: a card by its number, a body with none by its first id. */
+export const bearerId = (s: FallState, me: Bearer | null): string => (me === null ? "" : isFollower(me) ? (me.card === null ? `f${firstId(s, me)}` : `c${me.card}`) : "uid" in me ? `c${me.uid}` : `k${me.card}`);
 const bodyId = (s: FallState, x: Body | CardRef | null): string => (x === null ? "" : isFoe(x) ? `e${x.uid}` : bearerId(s, x));
-/** A line's place in the ledger, by the card or body that bears it: one that sinks and joins again is the same one. */
-export const usedKey = (s: FallState, line: CardLine, me: Bearer | null): string => `${line.id}@${bearerId(s, me)}`;
+
+/** The flag of a turn in which a chain was cut short. */
+const ENOUGH = "turn.enough";
 
 /** The first thing a follower does as it joins, or as it sinks, in a turn. */
 const FIRST = { joins: "first joins", sinks: "first sinks" } as const;
@@ -283,7 +299,7 @@ export const THRICE = "thrice";
 function begin(es: EncSim, s: FallState, w: Waiting): void {
   const { line, me } = w;
   if (me !== null && !w.own) {
-    if (isFollower(me) ? !stands(s, me) : "uid" in me ? !listens(es, line, me.uid) : !s.kept.includes(me)) return;
+    if (isFollower(me) ? !stands(s, me) : "uid" in me ? !listens(es, s, line, me.uid) : !s.kept.includes(me)) return;
   }
   const c = new Ctx(es, s, w.cause);
   c.me = me;
@@ -292,19 +308,28 @@ function begin(es: EncSim, s: FallState, w: Waiting): void {
   c.foe = w.foe;
   c.n = w.n;
   c.blocked = w.blocked;
-  if (w.named !== null) [c.aim, c.aims, c.picked] = [w.named.aim, w.named.aims, w.named.picked];
+  c.raked = w.raked;
+  const names = (): void => {
+    if (w.named !== null) [c.aim, c.aims, c.picked] = namedNow(es, s, w.named);
+  };
+  names();
   if (line.cond !== null && !line.cond(c)) return;
   const { used, spent } = s.ledger;
-  const key = usedKey(s, line, me);
+  // One that sinks and joins again is the same one, so what it did once it has done; how often a line happened is the line's.
+  const key = `${line.id}@${bearerId(s, me)}`;
   const once = line.once === "each" ? `${key}/${bodyId(s, w.it)}` : key;
   if (line.once === "oncefight") {
     if (spent.includes(key)) return;
     spent.push(key);
   } else if (line.once !== null && (used[once] ?? 0) > 0) return;
-  const n = (used[key] ?? 0) + 1;
-  if (n > LINE_MOST) return;
-  used[key] = n;
-  if (once !== key) used[once] = 1;
+  const so = used[line.id] ?? 0;
+  if (so >= LINE_MOST) {
+    if (so === LINE_MOST) tell(es, s, FALL_EV.most, so, { cause: w.cause, ...(me !== null && isFollower(me) ? { who: { f: me.id } } : {}) });
+    used[line.id] = LINE_MOST + 1;
+    return;
+  }
+  used[line.id] = so + 1;
+  if (line.once !== null) used[once] = 1;
   let times = 1;
   if (line.whom === "me" && me !== null && isFollower(me) && (line.when === "joins" || line.when === "sinks")) {
     if (line.when === "joins" && owns(es.run, "follow_the_light")) used[`${DID}${line.id}@${me.id}`] = 1;
@@ -317,7 +342,10 @@ function begin(es: EncSim, s: FallState, w: Waiting): void {
   }
   feeds(es, w);
   tell(es, s, FALL_EV.sounds, 0, { cause: w.cause, ...(me !== null && isFollower(me) ? { who: { f: me.id } } : {}) });
-  for (let i = 0; i < times && es.enc.outcome === null; i++) line.run!(c);
+  for (let i = 0; i < times && es.enc.outcome === null; i++) {
+    if (i > 0) names();
+    line.run!(c);
+  }
   // One that found nothing to do is not spent (Bit of Amber).
   if (!c.did && line.once === "oncefight") spent.splice(spent.indexOf(key), 1);
 }

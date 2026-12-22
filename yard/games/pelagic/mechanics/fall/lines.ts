@@ -46,6 +46,8 @@ export class Ctx {
   picked = 0;
   n = 0;
   blocked = false;
+  /** The hit it hears was a Rake, and no strike. */
+  raked = false;
   /** The counts read as the line started, and the line's own names. */
   pre: unknown[] = [];
   vars: unknown[] = [];

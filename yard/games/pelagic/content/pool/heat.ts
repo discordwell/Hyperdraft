@@ -168,11 +168,11 @@ export const HEAT: Cards = {
     cost: cost(0, "heat"), body: [0, 2], keywords: ["Guest"],
     plain: {
       text: "Guest. What strikes its host is Stung 2.",
-      rule: ["struck host: sting(it,2)"],
+      rule: ["struck host if not raked: sting(it,2)"],
     },
     practised: {
       text: "Guest. What strikes its host is Stung as much as it dealt, at least 2.",
-      rule: ["struck host: sting(it,max(2,n))"],
+      rule: ["struck host if not raked: sting(it,max(2,n))"],
     },
     fact: "Carrier crabs hold one on their backs with their last pair of legs.",
   }),
