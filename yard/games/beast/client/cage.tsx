@@ -51,7 +51,7 @@ import { glyphs } from "./glyphs.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
 import { ENDS_UNDER, countedWhy } from "./table.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
-import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
+import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, pastGoes, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
@@ -329,7 +329,7 @@ export const asksOf = (x: CageThing | null): string => (x === null ? "" : asksTe
 export const frightLine = (x: CageThing): string => `${asksOf(x)}${frightStands(x)}`;
 
 function frightStands(x: CageThing): string {
-  if (x.waits === true && x.fright >= x.nerve) return `Fright ${x.fright} of ${x.nerve}: it's waiting, and can't run into the cage yet. More Fright now is panic.`;
+  if (x.waits === true && x.fright >= x.nerve) return `Fright ${x.fright} of ${x.nerve}: it's waiting, and can't run into the cage yet. More Fright now is ${pastGoes(x) === "lost" ? "lost" : "panic"}.`;
   if (x.panic > 0) return `Fright ${x.fright} of ${x.nerve}: ${x.panic} past its nerve. ${says("panic")}`;
   if (x.inCage) return `Fright ${x.fright} of ${x.nerve}: it is in your cage. ${says("fright")}`;
   return `Fright ${x.fright} of ${x.nerve}. ${says("fright")}`;
@@ -496,7 +496,9 @@ function BreakTarget({ x, compact }: { readonly x: CageThing; readonly compact: 
   const fig = thingFigure(x.uid);
   const left = x.nerve - x.fright;
   const title = `${left} more Fright to break`;
-  const line = `At exactly ${x.nerve} Fright it runs into your cage without panic. Each point past that adds one to its push.`;
+  const past = pastGoes(x);
+  const line =
+    past === "lost" ? `At ${x.nerve} Fright its nerve is gone. Fright past that is lost.` : `At exactly ${x.nerve} Fright it runs into your cage without panic. Each point past that ${past === "rolls" ? "rolls on to the next thing" : "adds one to its push"}.`;
   const tip = useTip({ title, line });
   return (
     <span {...tip} role="img" aria-label={`${title}. ${line}`} className="display" style={{ display: "inline-flex", alignItems: "center", marginLeft: "auto", gap: compact ? 1 : 2, background: "var(--game-ink-tile-light)", padding: compact ? "1px 3px 1px 1px" : "1px 5px 1px 2px", borderRadius: 10, fontSize: compact ? 14 : 16, lineHeight: 1, fontWeight: 700 }}>
@@ -531,7 +533,7 @@ export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming 
   }
   // Its push alone moves: Cage Match, a thing worn out (2026-12-22).
   if (pv.fright === x.fright) return pv.push === x.push ? null : { mark: "push", title: `Pushes with ${pv.push}`, line: `After this card it pushes on the bars with ${pv.push}, not ${x.push}.` };
-  if (pv.fright >= x.nerve) return { mark: "fright", title: `${pv.fright} Fright`, line: "It's at its nerve, and waits outside your cage. More Fright on it is panic." };
+  if (pv.fright >= x.nerve) return { mark: "fright", title: `${pv.fright} Fright`, line: `It's at its nerve, and waits outside your cage. More Fright on it is ${pastGoes(x) === "lost" ? "lost" : "panic"}.` };
   return { mark: "fright", title: `${pv.fright} Fright`, line: `After this card it needs ${x.nerve - pv.fright} more Fright to break.` };
 }
 

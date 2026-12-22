@@ -27,3 +27,13 @@ describe("turn one of Act 1's rooms", () => {
     expect(breaks(key)).toBe(false);
   });
 });
+
+// Regression (the players' runs, 2026-12-22): both guards of Act 2's last guard post shot on turn one, for 14. A third of
+// the real decks had no play that lost less than 7 there, and seven runs that came in with 15 health or less ended in it.
+describe("turn one of the Control Room", () => {
+  it("leaves a play that loses no more than one Duck stops, a held door's price counted", () => {
+    const p = ROOMS.find((x) => x.key === "a2_late")!;
+    const least = Array.from({ length: OPENINGS }, (_, nth) => leastLoss(game, openingOf(game, p, nth, "hard"), NODES, "counted", 5).loss);
+    expect(least.filter((x) => x > 5)).toEqual([]);
+  });
+});
