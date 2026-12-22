@@ -773,7 +773,7 @@ export function rowMarksScale(width: number, c: Pick<FightLayout["course"], "blo
 }
 
 /** What the Work as laid makes of the card on a block, as a chip over it: an edge it is this Work alone, the tiers it gives every edge after it. */
-type MarkNote = { readonly glyph: GlyphName; readonly n?: number; readonly lead?: string; readonly title: string; readonly line: string; /** A foe's sign says it in its block's own list already. */ readonly signed?: true };
+type MarkNote = { readonly glyph: GlyphName; readonly n?: number; readonly lead?: string; readonly title: string; readonly line: string; /** A foe's sign says it in its block's own list already. Its lead goes before its glyph: then a bite here. */ readonly signed?: true };
 const NO_NOTES: readonly MarkNote[] = [];
 const NO_CRAWLERS: ReadonlyMap<number, boolean> = new Map();
 
@@ -1215,7 +1215,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
             {why !== undefined && <IdleChip idle={why} data={dataOf(why.uid)} phone={phone} />}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}
             {(notes.get(at) ?? NO_NOTES).map((x) => (
-              <Chip key={x.glyph} glyph={x.glyph} n={x.n ?? null} dashed u={0.7} tip={x} {...(x.lead === undefined ? {} : { lead: <span aria-hidden="true">{x.lead}</span> })} />
+              <Chip key={x.glyph} glyph={x.glyph} n={x.n ?? null} dashed u={0.7} tip={x} {...(x.lead === undefined ? {} : { lead: <span aria-hidden="true" {...(x.signed === true ? { style: { order: -1 } } : {})}>{x.lead}</span> })} />
             ))}
             {loosed?.at === at && <Chip glyph="seam" lead={<span aria-hidden="true">+</span>} n={loosed.n} tip={looseWords(loosed.name, loosed.n)} />}
             {/* The health a wall laid now stands with, where the Work builds and mends it (T7 r5 fixer, 2026-12-09, looker-rules 6). */}
