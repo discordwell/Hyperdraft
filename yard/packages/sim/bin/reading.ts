@@ -11,7 +11,7 @@
 //   --last FILE     the facts of the build read before this one (default: DIR/ID.json as it was, if of another build)
 
 import { spawn } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Game } from "@yard/core";
@@ -20,8 +20,8 @@ import { git } from "../../../harness/run/lanes.ts";
 import { capacity } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
 import { readRows } from "../src/kit-row.ts";
-import type { Facts, Failed, Played, Who } from "../src/reading.ts";
-import { factsOf } from "../src/reading.ts";
+import type { Facts, Failed, Pilot, Played, Who } from "../src/reading.ts";
+import { HANGS, factsOf, pilotOf, usualSeconds } from "../src/reading.ts";
 import type { Chunk, DeckKind, Design } from "../src/reading-plan.ts";
 import { deckKinds, design, flagsOf, next } from "../src/reading-plan.ts";
 import { page } from "../src/reading-words.ts";
@@ -52,7 +52,11 @@ if (!(minutes >= 0) || !(workers >= 1)) throw new Error("--minutes and --workers
 mkdirSync(rowsDir, { recursive: true });
 
 // Started by another command (readings-watch.ts), it ends with it: a reading left behind would play beside the next.
-if (process.send !== undefined) process.on("disconnect", () => process.exit(1));
+if (process.send !== undefined) {
+  process.on("disconnect", () => process.exit(1));
+  // Listening for that alone would keep this process up for ever.
+  process.channel?.unref();
+}
 
 // ---- the build -----------------------------------------------------------------------------------------------------
 
@@ -106,6 +110,7 @@ if (whose === null) writeWhole(file("of.json"), JSON.stringify({ game, commit })
 else if (!tree && (whose.game !== game || whose.commit !== commit)) throw new Error(`${need("rows")} holds rows of ${whose.game} ${whose.commit.slice(0, 9)}: give this build a folder of its own`);
 
 const given: Chunk[] = jsonLines<Chunk>("given.jsonl");
+let pilot: Pilot | null = readJson<Pilot>("pilot.json");
 let settled: Design | null = readJson<Design>("design.json");
 const refused = new Map<Who, string>(readJson<[Who, string][]>("refused.json") ?? []);
 
@@ -140,33 +145,39 @@ const left = given.filter((c) => !whole(c));
 function take(): Chunk | null {
   if (left.length > 0) return left.shift()!;
   const whos = (["strongest", "habits"] as const).filter((w) => !refused.has(w));
-  const ask = () => next({ whos, kinds: plainOnly ? [] : kinds, given, played: allPlayed(), design: settled, gone: spent() / limit });
+  const ask = () => next({ whos, kinds: plainOnly ? [] : kinds, given, played: allPlayed(), pilot, design: settled, gone: spent() / limit });
   let c = ask();
+  if (c === "pilot") {
+    pilot = pilotOf(allPlayed());
+    writeWhole(file("pilot.json"), JSON.stringify(pilot));
+    c = ask();
+  }
   if (c === "design") {
-    settled = plainOnly ? { who: whos[0]!, cards: [], size: 1 } : design({ whos, played: allPlayed() });
+    settled = plainOnly ? { who: whos[0]!, cards: [], size: 1 } : design({ whos, played: allPlayed(), pilot });
     writeWhole(file("design.json"), JSON.stringify(settled));
     c = ask();
   }
-  if (c === null || c === "design" || (plainOnly && c.arm.arm !== "plain")) return null;
+  if (c === null || typeof c === "string" || (plainOnly && c.arm.arm !== "plain")) return null;
   given.push(c);
   appendFileSync(file("given.jsonl"), `${JSON.stringify(c)}\n`);
   return c;
 }
 
-/** Minutes after which a run counts as endless: twenty times what one takes. */
-function patience(): number {
-  const s = allPlayed().map((p) => p.row.seconds);
-  return s.length === 0 ? 10 : Math.max(3, Math.min(15, Math.ceil((20 * s.reduce((a, b) => a + b, 0)) / s.length / 60)));
+/** Minutes after which a run is given up: long enough to say that it hangs, where that is not too long to wait. */
+function patience(c: Chunk): number {
+  const usual = usualSeconds(allPlayed(), c.arm);
+  return usual === null ? 10 : Math.max(3, Math.min(10, Math.ceil((HANGS * usual) / 60)));
 }
 
 const children = new Set<ReturnType<typeof spawn>>();
 atEnd(() => children.forEach((c) => c.kill("SIGTERM")));
-let longest = 20_000;
+/** What the longest chunk took, for judging whether another still fits: a guess until one is done. */
+let longest = Math.min(20_000, limit / 4);
 
 function run(c: Chunk): Promise<void> {
   const from = Date.now();
   const which = tree ? ["--tree"] : ["--commit", commit];
-  const child = spawn(process.execPath, [RUNNER, "--game", game, ...which, ...flagsOf(c.arm, kinds), "--seeds", c.seeds, "--from", String(c.from), "--runs", String(c.runs), "--workers", "1", "--limit", String(patience()), "--out", file(`${c.file}.jsonl`)], {
+  const child = spawn(process.execPath, [RUNNER, "--game", game, ...which, ...flagsOf(c.arm, kinds), "--seeds", c.seeds, "--from", String(c.from), "--runs", String(c.runs), "--workers", "1", "--limit", String(patience(c)), "--out", file(`${c.file}.jsonl`)], {
     cwd: YARD,
     stdio: ["ignore", "ignore", "pipe"],
     env: { ...process.env, YARD_LOCK_SLOTS: String(Math.max(workers, capacity())) },
@@ -182,7 +193,11 @@ function run(c: Chunk): Promise<void> {
       if (signal === null && code !== null) longest = Math.max(longest, Date.now() - from);
       writeWhole(file("spent.json"), JSON.stringify({ ms: spent() }));
       const cannot = /^this build cannot play it: (.*)/m.exec(said)?.[1];
-      if (cannot !== undefined && c.arm.arm === "plain") {
+      if (cannot !== undefined && c.arm.quick) {
+        pilot = { quick: false, runs: 0, strongestAlone: 0, quickAlone: 0, times: 0 };
+        writeWhole(file("pilot.json"), JSON.stringify(pilot));
+        console.error(`${c.file}: no quick player on this build: ${cannot}`);
+      } else if (cannot !== undefined && c.arm.arm === "plain") {
         refused.set(c.arm.who, cannot);
         writeWhole(file("refused.json"), JSON.stringify([...refused]));
       } else if (cannot !== undefined) {
@@ -223,6 +238,13 @@ if (limit > spent()) await play();
 
 // ---- writing -------------------------------------------------------------------------------------------------------
 
+if (allPlayed().length + allFailed().length + refused.size === 0) {
+  // The machine was full, or the time too short. That is not a reading, and the next try has the whole time again.
+  rmSync(file("spent.json"), { force: true });
+  console.error("no run was played in the time: nothing is written");
+  process.exit(1);
+}
+
 const factsFile = join(to, `${game}.json`);
 const lastFile = args.get("last") ?? factsFile;
 const before = existsSync(lastFile) ? (JSON.parse(readFileSync(lastFile, "utf8")) as Facts) : null;
@@ -236,6 +258,7 @@ const facts = factsOf({
   played: allPlayed(),
   failed: allFailed(),
   refused: [...refused].map(([who, why]) => ({ who, why })),
+  pilot,
   unmarked: decks?.unmarked ?? null,
   cardName,
 });

@@ -6,7 +6,7 @@
 
 import type { CardDef, Game } from "@yard/core";
 import type { KitRow } from "./kit-row.ts";
-import type { Arm, Played, Who } from "./reading.ts";
+import type { Arm, Pilot, Played, Who } from "./reading.ts";
 import { came, candidates, hints } from "./reading.ts";
 import { linesOf } from "./run-policy.ts";
 
@@ -15,8 +15,14 @@ export type Chunk = { readonly file: string; readonly arm: Arm; readonly seeds: 
 
 /** How a reading's time is shared, and where each part has enough. */
 export const SHAPE = {
+  /**
+   * The strongest player and its quick form are tried on this many seeds; by this share of the time the choice between
+   * them is made on what there is.
+   */
+  trial: 16,
+  trialUntil: 0.25,
   /** The share of the time by which the plain runs are done, and the drawn ones; the rest is the set runs'. */
-  plainUntil: 0.3,
+  plainUntil: 0.35,
   drawnUntil: 0.55,
   /** Runs enough: 200 leave 7 in 100 either way. */
   plainEach: 200,
@@ -117,26 +123,27 @@ export type Ask = {
   /** Every chunk handed out so far, finished or not. */
   readonly given: readonly Chunk[];
   readonly played: readonly Played[];
+  /** The choice between the strongest player and its quick form (reading.ts `pilotOf`), once it is made. */
+  readonly pilot: Pilot | null;
   readonly design: Design | null;
   /** The share of the time that is gone. */
   readonly gone: number;
 };
 
 /** The player whose wins are nearest half its runs: where nearly all are won, or nearly none, a card's doing hardly shows. */
-export function nearestHalf(whos: readonly Who[], played: readonly Played[]): Who {
+export function nearestHalf(whos: readonly Who[], played: readonly Played[], quick: boolean): Who {
   const off = (w: Who): number => {
-    const c = came(played.filter((p) => p.arm.arm === "plain" && p.arm.who === w).map((p) => p.row));
+    const c = came(played.filter((p) => p.arm.arm === "plain" && p.arm.who === w && p.arm.quick === quick).map((p) => p.row));
     return c.runs === 0 ? 1 : Math.abs(c.won / c.runs - 0.5);
   };
   return [...whos].sort((a, b) => off(a) - off(b))[0]!;
 }
 
-export function design(a: Pick<Ask, "whos" | "played">): Design {
+export function design(a: Pick<Ask, "whos" | "played" | "pilot">): Design {
   const { best, worst } = candidates(hints(a.played), SHAPE.each);
-  return { who: drawnBy(a), cards: [...best, ...worst], size: chunkSize(a.played.filter((p) => p.arm.arm === "drawn").map((p) => p.row)) };
+  const drawn = a.played.filter((p) => p.arm.arm === "drawn");
+  return { who: drawn[0]?.arm.who ?? nearestHalf(a.whos, a.played, a.pilot?.quick ?? false), cards: [...best, ...worst], size: chunkSize(drawn.map((p) => p.row)) };
 }
-
-const drawnBy = (a: Pick<Ask, "whos" | "played">): Who => a.played.find((p) => p.arm.arm === "drawn")?.arm.who ?? nearestHalf(a.whos, a.played);
 
 /** Runs that take about `chunkSeconds` together, by what the runs so far took; one, where none is known. */
 function chunkSize(rows: readonly KitRow[]): number {
@@ -145,22 +152,39 @@ function chunkSize(rows: readonly KitRow[]): number {
   return Math.max(1, Math.min(SHAPE.chunkRuns, Math.round(SHAPE.chunkSeconds / Math.max(0.01, each))));
 }
 
-/** The next runs to play; "design" where the set runs are due and nothing says yet what they try; null where all is played. */
-export function next(a: Ask): Chunk | "design" | null {
-  const of = (arm: Arm["arm"], who?: Who): Chunk[] => a.given.filter((c) => c.arm.arm === arm && (who === undefined || c.arm.who === who));
+/**
+ * The next runs to play. "pilot" and "design": the choice of the player, or what the set runs try, is due and nobody has
+ * made it. Null: all is played.
+ */
+export function next(a: Ask): Chunk | "pilot" | "design" | null {
+  if (a.whos.length === 0) return null;
+  const given = (arm: Arm["arm"], who?: Who, quick?: boolean): Chunk[] => a.given.filter((c) => c.arm.arm === arm && (who === undefined || c.arm.who === who) && (quick === undefined || c.arm.quick === quick));
   const count = (cs: readonly Chunk[]): number => cs.reduce((s, c) => s + c.runs, 0);
-  const rows = (arm: Arm["arm"]): KitRow[] => a.played.filter((p) => p.arm.arm === arm).map((p) => p.row);
+  const rows = (arm: Arm["arm"], who?: Who, quick?: boolean): KitRow[] => a.played.filter((p) => p.arm.arm === arm && (who === undefined || p.arm.who === who) && (quick === undefined || p.arm.quick === quick)).map((p) => p.row);
+  const plainRuns = (who: Who, quick: boolean, most: number): Chunk => {
+    const from = count(given("plain", who, quick));
+    return { file: `plain-${who}${quick ? "-quick" : ""}-${from}`, arm: { arm: "plain", who, quick }, seeds: "confirm", from, runs: Math.max(1, Math.min(most - from, chunkSize(rows("plain", who, quick)))) };
+  };
+  const least = <T>(xs: readonly T[], size: (x: T) => number): T => [...xs].sort((x, y) => size(x) - size(y))[0]!;
 
-  const behind = [...a.whos].sort((x, y) => count(of("plain", x)) - count(of("plain", y)))[0];
-  if (behind === undefined) return null;
-  const plain = count(of("plain", behind));
-  if (a.design === null && of("drawn").length === 0 && plain < SHAPE.plainEach && (a.gone < SHAPE.plainUntil || plain === 0))
-    return { file: `plain-${behind}-${plain}`, arm: { arm: "plain", who: behind }, seeds: "confirm", from: plain, runs: Math.min(SHAPE.plainEach - plain, chunkSize(rows("plain"))) };
+  if (a.pilot === null) {
+    // Once enough of the slow ones are out, the processors that wait for them play quick ones, which will be of use if kept.
+    const quick = count(given("plain", "strongest", false)) >= SHAPE.trial || least([false, true], (q) => count(given("plain", "strongest", q)));
+    const tried = Math.min(rows("plain", "strongest", false).length, rows("plain", "strongest", true).length);
+    if (a.whos.includes("strongest") && tried < SHAPE.trial && a.gone < SHAPE.trialUntil) return plainRuns("strongest", quick, Infinity);
+    return "pilot";
+  }
+  const { quick } = a.pilot;
 
-  const drawn = count(of("drawn"));
+  const behind = least(a.whos, (w) => count(given("plain", w, quick)));
+  const plain = count(given("plain", behind, quick));
+  if (a.design === null && given("drawn").length === 0 && plain < SHAPE.plainEach && (a.gone < SHAPE.plainUntil || plain === 0)) return plainRuns(behind, quick, SHAPE.plainEach);
+
+  const drawn = count(given("drawn"));
   if (a.design === null && drawn < SHAPE.drawn && (a.gone < SHAPE.drawnUntil || drawn === 0)) {
-    const who = of("drawn")[0]?.arm.who ?? nearestHalf(a.whos, a.played);
-    return { file: `drawn-${drawn}`, arm: { arm: "drawn", who, take: SHAPE.take }, seeds: "dev", from: drawn, runs: Math.min(SHAPE.drawn - drawn, chunkSize(rows("drawn").length > 0 ? rows("drawn") : rows("plain"))) };
+    const who = given("drawn")[0]?.arm.who ?? nearestHalf(a.whos, a.played, quick);
+    const like = rows("drawn").length > 0 ? rows("drawn") : rows("plain", who, quick);
+    return { file: `drawn-${drawn}`, arm: { arm: "drawn", who, quick, take: SHAPE.take }, seeds: "dev", from: drawn, runs: Math.min(SHAPE.drawn - drawn, chunkSize(like)) };
   }
 
   if (a.design === null) return "design";
@@ -168,24 +192,28 @@ export function next(a: Ask): Chunk | "design" | null {
   if (cards.length === 0 && a.kinds.length === 0) return null;
   // Every deck on the same seeds before any goes on to new ones; its own choice of deck beside them, where cards are tried.
   const decks: (string | null)[] = [...a.kinds.map((k) => k.name), ...(cards.length > 0 || a.kinds.length === 0 ? [null] : [])];
-  const set = of("set").length;
+  const set = given("set").length;
   if (set * size >= SHAPE.set) return null;
   const [deck, block] = [set % decks.length, Math.floor(set / decks.length)];
   const table = mixes(cards);
-  return { file: `set-${set}`, arm: { arm: "set", who, deck: decks[deck]!, ...table[(block + deck) % table.length]! }, seeds: "confirm", from: SHAPE.setFrom + block * size, runs: size };
+  return { file: `set-${set}`, arm: { arm: "set", who, quick, deck: decks[deck]!, ...table[(block + deck) % table.length]! }, seeds: "confirm", from: SHAPE.setFrom + block * size, runs: size };
 }
 
 // ---- how the runner is asked ---------------------------------------------------------------------------------------
+
+/** What makes a player its quick form: its own search in a fight, and no playing ahead between fights. */
+const QUICK = ["--bot", "t2"] as const;
 
 /**
  * The runner's flags for an arm (bin/play-build.ts). The habits pass over some rewards by themselves; where a card is
  * drawn or set, that would stand in for the draw, so there the player keeps only the habits that leave rewards alone.
  */
 export function flagsOf(arm: Arm, kinds: readonly DeckKind[]): string[] {
-  if (arm.arm === "plain") return ["--player", arm.who];
+  const player = (name: string, ...more: string[]): string[] => ["--player", [name, ...(arm.quick ? QUICK : []), ...more].join(" ")];
+  if (arm.arm === "plain") return player(arm.who);
   const habits = arm.who === "habits" ? ["--habits", "bold"] : [];
-  if (arm.arm === "drawn") return ["--player", "strongest", ...habits, "--draft", `random:${arm.take}`];
+  if (arm.arm === "drawn") return [...player("strongest"), ...habits, "--draft", `random:${arm.take}`];
   const its = kinds.find((k) => k.name === arm.deck)?.cards ?? [];
   const prefer = [...new Set([...arm.always, ...its])].filter((c) => !arm.never.includes(c));
-  return ["--player", ["strongest", ...prefer.map((c) => `--prefer ${c}`), ...arm.never.map((c) => `--omit ${c}`)].join(" "), ...habits];
+  return [...player("strongest", ...prefer.map((c) => `--prefer ${c}`), ...arm.never.map((c) => `--omit ${c}`)), ...habits];
 }

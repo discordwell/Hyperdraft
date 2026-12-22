@@ -3,7 +3,7 @@
 // says so or is left out, and no line says again what another has said.
 
 import type { Broken, Came, Cards, Count, Decks, End, Facts, Held, Measure, PlayerFacts, Who } from "./reading.ts";
-import { fisher, holm, room, sureOf } from "./reading.ts";
+import { HANGS, fisher, holm, room, sureOf } from "./reading.ts";
 
 /** The most lines a page has. */
 export const MOST_LINES = 10;
@@ -17,7 +17,7 @@ export function dayOf(iso: string): string {
 }
 
 const short = (commit: string): string => commit.slice(0, 9);
-const list = (xs: readonly string[]): string => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)!}`);
+const list = (xs: readonly string[], last = "and"): string => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ${last} ${xs.at(-1)!}`);
 const capital = (s: string): string => s.slice(0, 1).toUpperCase() + s.slice(1);
 const runs = (n: number): string => (n === 1 ? "1 run" : `${n} runs`);
 const share = (c: Count): string => `${c.won} of ${c.runs}`;
@@ -60,6 +60,7 @@ function brokenLine(b: Broken): string {
   const seed = b.seed === null ? "" : ` Seed ${b.seed} shows it.`;
   if (b.how === "refused") return `BROKEN: ${PLAYER[b.who]} cannot play this build at all: ${b.why}.`;
   if (b.how === "endless") return `BROKEN: ${runs(b.runs)} never ended${where}.${seed}`;
+  if (b.how === "hung") return `PERHAPS BROKEN: ${runs(b.runs)} ${b.runs === 1 ? "was" : "were"} still going after ${b.why}, over ${HANGS} times what most take: a fight with no end, or a very slow one.${seed}`;
   return `BROKEN: ${runs(b.runs)} stopped with an error${where}: ${b.why}.${seed}`;
 }
 
@@ -73,12 +74,19 @@ const sum = (cs: readonly Came[]): Came => {
 
 const played = (who: Who): string => (who === "strongest" ? "" : ", played with a person's habits");
 
+/** The fewest runs of each kind of deck, and of each side of a card, that are worth a word. */
+const ENOUGH = { deck: 12, card: 4 } as const;
+const enoughDecks = (d: Decks | null): d is Decks => d !== null && d.tried.length > 1 && d.tried.every((t) => t.runs >= ENOUGH.deck);
+const enoughCards = (c: Cards | null): Cards | null => {
+  const tried = (c?.tried ?? []).filter((x) => Math.min(x.always.runs, x.never.runs) >= ENOUGH.card);
+  return c === null || tried.length === 0 ? null : { ...c, tried };
+};
+
 function deckLines(d: Decks): string[] {
-  const missing = d.unmarked.length === 0 ? "" : ` No card's data says it is ${list(d.unmarked)}, so ${d.unmarked.length === 1 ? "that deck was" : "those decks were"} not tried.`;
+  const missing = d.unmarked.length === 0 ? "" : ` No card's data says it is ${list(d.unmarked, "or")}, so ${d.unmarked.length === 1 ? "that deck was" : "those decks were"} not tried.`;
   const each = d.tried.map((t) => `${t.name} ${cameTo(d.by, t)}`).join(", ");
   const all = sum(d.tried);
   if (d.by === "none") return [`Every kind of deck wins${played(d.who)}: ${each}. Which cards it goes for hardly matters.${missing}`];
-  if (d.tried.length === 1) return [`Runs that went for ${d.tried[0]!.name} came to ${cameTo(d.by, all)}.${missing}`];
   const [first, last] = [d.tried[0]!, d.tried.at(-1)!];
   const [best, worst] = [sureOf(d.best), sureOf(d.worst)];
   const none = all.won === 0 ? " None of them won a run." : "";
@@ -99,7 +107,7 @@ function heldLine(h: Held): string {
 }
 
 function cardLines(c: Cards): string[] {
-  if (c.by === "none" || c.tried.length === 0) return [];
+  if (c.by === "none") return [];
   const told = (x: Cards["tried"][number]): string => `runs that met it came to ${cameTo(c.by, x.always)} when they always took it and ${cameTo(c.by, x.never)} when they never did`;
   const better = c.tried.filter((x) => sureOf(x.p) !== "close" && ahead(c.by, x) > 0);
   const worse = c.tried.filter((x) => sureOf(x.p) !== "close" && ahead(c.by, x) < 0).reverse();
@@ -142,32 +150,39 @@ export function changes(now: Facts, last: Facts): string {
   const [is, wasDeck] = [deck(now.decks), deck(last.decks)];
   const said = [...sure(wins, 2), ...sure(fights, 1), ...(is !== null && wasDeck !== null && is !== wasDeck ? [`the best deck was ${wasDeck}`] : [])];
   const mended = last.broken.length > 0 && now.broken.length === 0 ? ["the runs that broke no longer do"] : [];
-  const other = now.kit === last.kit ? "" : " The test players have changed since too, so some of it may be them.";
+  const other = now.kit === last.kit && (now.pilot?.quick ?? false) === (last.pilot?.quick ?? false) ? "" : " The test players have changed since too, so some of it may be them.";
   const since = `Since the last build read (${short(last.commit)}, of ${dayOf(last.built)}): `;
   if (both.length === 0) return `${since}no player played both, so nothing can be compared.`;
   if (said.length + mended.length === 0) return `${since}nothing moved enough to call. ${both.map(({ p, was }) => `${capital(PLAYER[p.who])} won ${share(p)} runs, and ${share(was)} then`).join("; ")}.`;
   return `${since}${[...said, ...mended].join("; ")}.${said.length === 0 ? "" : other}`;
 }
 
+/** What the players left out to be quick, and what that did on the runs played both ways. */
+const quickly = (p: Facts["pilot"]): string => (p?.quick ? ` To fit more runs in, the players do not play ahead between fights: on ${runs(p.runs)} tried both ways that lost ${p.strongestAlone} and won ${p.quickAlone} more.` : "");
+
 /** How the page was read, and what its two words mean. */
 function howLine(f: Facts, last: Facts | null): string {
-  const other = f.players.some((p) => p.who === "habits") ? `; the player with habits is the strongest one made to choose as people do (it improves cards rather than rest, takes the hard fight and every gift)` : "";
-  const first = last === null ? " No build of this game was read before this one." : "";
-  return `How: ${runs(f.runs)} on Hard in ${f.minutes} minutes, by test players that see only what a player sees${other}. "Sure": luck alone does as much less than once in 1000; "likely": less than once in 20.${first}`;
+  const habits = f.players.some((p) => p.who === "habits") ? " The player with habits is the strongest one made to choose as people do: it improves cards rather than rest, and takes the hard fight and every gift." : "";
+  const given = f.givenUp === 0 ? "" : ` ${capital(runs(f.givenUp))} took too long to play and ${f.givenUp === 1 ? "was" : "were"} given up.`;
+  return `How: ${runs(f.runs)} on Hard, ${f.minutes} ${f.minutes === 1 ? "minute" : "minutes"} of play.${given}${quickly(f.pilot)}${habits} "Sure" is something luck does less than once in 1000, "likely" less than once in 20.${last === null ? " This is the first reading of this game." : ""}`;
 }
 
 export function lines(f: Facts, last: Facts | null): string[] {
   const broken = f.broken.slice(0, 2).map(brokenLine);
   if (f.runs === 0) return [...broken, "No run of this build came to an end, so there is nothing else to say about it."];
   const strongest = f.players.find((p) => p.who === "strongest");
-  const body = [
+  const cards = enoughCards(f.cards);
+  const decks = enoughDecks(f.decks) ? deckLines(f.decks) : f.held === null ? [] : [heldLine(f.held)];
+  const few = f.decks !== null && decks.length === 0 && cards === null ? ["There was no time for enough runs to compare kinds of deck, or single cards."] : [];
+  return [
+    ...broken,
     ...f.players.map((p) => playerLine(p, p.who === "strongest" ? undefined : strongest)),
-    ...(f.decks === null ? (f.held === null ? [] : [heldLine(f.held)]) : deckLines(f.decks)),
-    ...(f.cards === null ? [] : cardLines(f.cards)),
+    ...decks,
+    ...(cards === null ? [] : cardLines(cards)),
+    ...few,
     ...(last === null ? [] : [changes(f, last)]),
     howLine(f, last),
-  ];
-  return [...broken, ...body].slice(0, MOST_LINES);
+  ].slice(0, MOST_LINES);
 }
 
 export function page(f: Facts, last: Facts | null): string {
