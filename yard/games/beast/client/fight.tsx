@@ -49,7 +49,7 @@ import { eatsPorridge, holdsWholeDeck } from "../mechanics/cage/deals.ts";
 import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
-import { STORY_URLS, lensSmudgeSvg, look, onLens, warmPictures } from "./art.tsx";
+import { lensSmudgeSvg, look, onLens } from "./art.tsx";
 import { CageCounts, CagePlate, Count, DareChips, Ends, ThingLine, breakPreview, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, WARN } from "./cage.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK, TIMELINE_H } from "./dress.tsx";
@@ -307,6 +307,16 @@ export function daresAt(l: Pick<FightLayout, "heroPlate" | "dares">, statuses: n
 /** A drawing made in code (art.tsx `look`), as markup in a box: the open cage, a shut cell, his camera. */
 export function DrawnBox(props: { readonly svg: string; readonly w: number; readonly h: number; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>> }) {
   return <span {...props.attrs} aria-hidden="true" style={{ display: "inline-block", width: props.w, height: props.h, lineHeight: 0, flex: "none", pointerEvents: "none", ...props.style }} dangerouslySetInnerHTML={{ __html: props.svg }} />;
+}
+
+/** His camera on the floor, and in a line what it is and that no rule reads it. */
+function Camera(props: { readonly r: Rect }) {
+  const tip = useTip({ title: "Your camera", line: "It films you for your video. It does nothing in the fight." }, { focusable: false });
+  return (
+    <div {...tip} role="img" aria-label="Your camera" style={{ ...at(props.r) }}>
+      <DrawnBox svg={look.camera({ w: props.r.w, h: props.r.h })} w={props.r.w} h={props.r.h} attrs={{ "data-camera": "" }} />
+    </div>
+  );
 }
 
 /**
@@ -1736,8 +1746,6 @@ export function HeroAfter(props: { readonly preview: PlayPreview; readonly block
 
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
-  // The story's painted pictures, decoded while the fight plays: an act's close stands whole at the last shut.
-  useEffect(() => void warmPictures(STORY_URLS), []);
   const [pointed, setPeek] = useState<number | null>(null);
   const peek = livePeek(pointed, presentedHand(m)?.hand ?? []);
   useEffect(() => {
@@ -1895,7 +1903,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* SCP-3125 on his lens, from the control room on: a picture, never a control (`lensSpot`). */}
       {lens !== null && <DrawnBox svg={lensSmudgeSvg({ w: lens.w, h: lens.h })} w={lens.w} h={lens.h} attrs={{ "data-lens-smudge": "" }} style={{ position: "absolute", left: lens.x, top: lens.y }} />}
       {/* His camera set down on the floor, pointed at him: the fight is his video (LN18, LN26). A picture, never a control. */}
-      {l.camera.w > 24 && <DrawnBox svg={look.camera({ w: l.camera.w, h: l.camera.h })} w={l.camera.w} h={l.camera.h} attrs={{ "data-camera": "" }} style={{ position: "absolute", left: l.camera.x, top: l.camera.y }} />}
+      {l.camera.w > 24 && <Camera r={l.camera} />}
       {/* The fallen's hovers first, so a fighter's own hover stays on top where the two meet (LN205). */}
       <FallenSpots fallen={fallenOf(m)} placed={l.fallen} />
       <FigureTip box={figureBox(hero, "")} id={HERO} title={freeAim === null ? "The Beast" : `Play ${freeAim.name}`} line={freeAim === null ? "You. Get every one of them back in a cage." : "Click to play it."} actionKey={freeAim?.key ?? null} />

@@ -971,13 +971,13 @@ export function blockRows(block: BeastObs["block"], h: number): readonly Listed[
  * finger's size), which lists every cell. Regression (the beast-phone verifier, r1): on a phone it stood over the lines'
  * column and "You won the run!", its heading wrapped over its cells, and its heading, cells and "+3" were 28 to 40 px.
  */
-export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly style: CSSProperties | undefined }) {
+export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect }) {
   const r = props.rect;
   const h = Math.min(PHONE_BLOCK.h, r.h - 2 * PHONE_BLOCK.pad);
   const tip = useTip(listedWords(LOCKED_UP, blockRows(props.block, h), "ending-block"), { acts: false });
   const right = r.x + Math.round(r.w * SCENE_PICTURE) - PHONE_BLOCK.pad;
   return (
-    <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", left: right - PHONE_BLOCK.w, top: r.y + PHONE_BLOCK.pad, width: PHONE_BLOCK.w, ...props.style }}>
+    <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", left: right - PHONE_BLOCK.w, top: r.y + PHONE_BLOCK.pad, width: PHONE_BLOCK.w }}>
       <div style={{ pointerEvents: "none" }}>
         <BlockCard block={props.block} w={PHONE_BLOCK.w} h={h} />
       </div>
