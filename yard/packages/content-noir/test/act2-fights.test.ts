@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { cardUid, caseId, effectiveCase, foldEvents, observe, projectView, step } from "@yard/core";
+import { cardUid, caseId, effectiveCase, endTurnPlan, foldEvents, observe, projectView, spendPayload, step } from "@yard/core";
 import { accepted, act, caseShape, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
 
 const byEndTurn = (s: GameState): string => (view(s).mech!["case"] as { says: { short: string } }).says.short;
@@ -382,6 +382,14 @@ describe("Both Sides of the Street", () => {
     const u = end(noir, hit);
     expect([u.run.hp, who(u)["Stan Novak"]]).toEqual([hit.run.hp - 14, who(hit)["Stan Novak"]]);
     expect(shows(u)[2]).toBe("axe_handle_stan_novak");
+  });
+
+  it("shows the swing a man is about to take, not the one he turns to after it", () => {
+    const t = edit(end(noir, s), (x) => void (enc(x).enemies[1]!.hp = 1));
+    const crane = endTurnPlan(noir, t, spendPayload([], false))!.actors[3]!;
+    expect([crane.intent!.name, crane.hits]).toEqual(["Axe Handle", 0]);
+    const u = end(noir, t);
+    expect([u.run.hp, who(u)["Big Joe Kral"], shows(u)[2]]).toEqual([t.run.hp, undefined, "comes_for_you"]);
   });
 
   it("closes the line up as men fall, and is over with the police off the street and nobody left to come", () => {
