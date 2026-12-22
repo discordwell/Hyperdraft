@@ -140,6 +140,8 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   air: "flee",
   wakes: "stage.hunts",
   swallowed: "hunt.eats",
+  // The one it lets go is heard as it joins.
+  frees: "silent",
   sword: "hit.heavy",
   mouth: "hunt.eats",
   "light-out": "stage.frenzy",

@@ -144,10 +144,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "a1-first-threads": { name: "Jelly", health: 20, how: "reach",
     turns: [[grow(1)], [light(2), light(2)], [heavy(6)], [light(3, "sting"), light(2), light(2)], [heavy(6), light(2), light(2)], [light(3, "sting"), light(2)], [heavy(6)]],
     frenzy: [[light(4), heavy(6)]] },
-  // Guards early: it comes alone and fast.
-  "a1-first-fangs": { name: "Lancetfish", health: 22,
-    turns: [[grow(1)], [light(3), light(2)], [heavy(7)], [light(4), light(2), light(2)], [heavy(7), light(2), light(2)], [light(4), light(2)], [heavy(7), light(2)]],
-    frenzy: [[light(4), heavy(7)]] },
+  // Who is to go down its throat, and who is to strike it out again: one big bite a turn, which any body stops.
+  "a1-first-fangs": { name: "Lancetfish", health: 24,
+    own: { word: "keeps", each: 6, says: "It swallows whole what it sinks, and every 6 damage frees one." },
+    turns: [[grow(1)], [heavy(4)], [heavy(6), light(2)], [heavy(5), light(3)], [heavy(7), light(3)], [heavy(6), light(3), light(2)], [heavy(8), light(3)]],
+    frenzy: [[light(4), heavy(8)]] },
   // Strike before you guard: what she takes off it is a strike that never comes. (Nothing grows on turn 1.)
   "a1-barracudinas": { name: "Barracudinas", health: 24,
     own: { word: "fewer", each: 4, says: "It strikes once for every 4 health left, or part of 4." },
@@ -165,7 +166,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(1)], [light(2)], [light(3)], [light(3), light(2)], [light(3), light(2)], [light(4), light(2)]],
     frenzy: [[light(4), heavy(5)]] },
   // Everyone out one turn, everyone home the next. (Nothing grows on turn 1.)
-  "a1-mackerel": { name: "Snake Mackerel", health: 24,
+  "a1-mackerel": { name: "Snake Mackerel", health: 28,
     own: { word: "told", says: "Every other turn it dives, and nothing strikes you." },
     turns: [[rest("Dive")], [light(4), light(3)], [rest("Dive")], [heavy(8), light(3), light(3), light(2)], [rest("Dive")], [heavy(9), light(4), light(3), light(2)], [rest("Dive")]],
     frenzy: [[heavy(9), light(4), light(4), light(3)], [rest("Dive")]] },
@@ -175,6 +176,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(4, "sting"), heavy(8)]] },
   // Eat the food before it does.
   "a1-shark": { name: "Blue Shark", health: 36,
+    own: { word: "told", says: "It eats 2 food on turn 4, and strikes harder for each." },
     turns: [[grow(1)], [light(4), light(2)], [heavy(7)], [eat(2), light(3), light(2), light(2)], [heavy(8), light(2), light(2)], [light(5), light(2), light(2)], [heavy(8)], [light(5), light(2)]],
     frenzy: [[light(5), heavy(7)]] },
   // An answer to a full pack.
