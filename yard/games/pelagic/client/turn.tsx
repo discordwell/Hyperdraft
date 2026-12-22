@@ -12,7 +12,7 @@
 // Every refusal is the module's own words: its `problem` for the payload with that one change (mechanics/fall/payload.ts).
 
 import type { EncSim, EnemyUid, Game, GameEvent, GameState, MechEvent, Observation, TurnForecast } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, forecastTurn, gameForRun, payloadsOf, planOf } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, forecastTurn, gameForRun, payloadsOf, planOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { shownStrikes } from "../mechanics/fall/block.ts";
@@ -21,6 +21,7 @@ import { theHunter } from "../mechanics/fall/floor.ts";
 import { handExtra } from "../mechanics/fall/hand.ts";
 import { byJoined, keywordN, kinBlocks } from "../mechanics/fall/round.ts";
 import { inkGiven, nextCut } from "../mechanics/ink/bill.ts";
+import { survivors } from "../mechanics/fall/turn.ts";
 import { fallOf, inkOf } from "../mechanics/state.ts";
 import type { Follower, KinBlock, Order, StrikeRef } from "../mechanics/types.ts";
 import { COLOURS, FALL, FALL_EV, payloadText } from "../mechanics/types.ts";
@@ -263,11 +264,11 @@ export type Ears = {
 /** A foe's hits on Maren in the hunt's turn, before the guards and past them, by the foe whose they were (core `TurnForecast.bySource`). */
 export type BySource = readonly { readonly actor: EnemyUid | null; readonly hits: number; readonly pastBlock: number }[];
 
-/** The figures as a moment of the run holds them: each follower's damage, each foe's health, the fall. */
-type Held = { readonly followers: ReadonlyMap<number, number>; readonly foes: ReadonlyMap<number, number>; readonly fall: number };
+/** The figures as a moment of the run holds them: each follower's damage and what it has eaten, each foe's health, the fall. */
+type Held = { readonly followers: ReadonlyMap<number, number>; readonly ate: ReadonlyMap<number, number>; readonly foes: ReadonlyMap<number, number>; readonly fall: number };
 function heldAt(es: EncSim): Held {
   const s = fallOf(es);
-  return { followers: new Map((s?.followers ?? []).map((f) => [f.id, f.damage])), foes: new Map(es.enc.enemies.map((e) => [e.uid as number, e.hp])), fall: s?.fall ?? 0 };
+  return { followers: new Map((s?.followers ?? []).map((f) => [f.id, f.damage])), ate: new Map((s?.followers ?? []).map((f) => [f.id, f.bites])), foes: new Map(es.enc.enemies.map((e) => [e.uid as number, e.hp])), fall: s?.fall ?? 0 };
 }
 
 /**
@@ -280,6 +281,8 @@ function heldAt(es: EncSim): Held {
  *   bill the turn leaves owed, which lands as her next turn starts and never takes her below 1 (mechanics/ink/fight.ts);
  * - a striker's strike as it lands, by the hits of the turn's end: a kin's block names its striker, and the next hit on
  *   that kin is the striker's; a striker's hit on the hunter comes just before the fall's `strike` event naming it;
+ * - what the followers that lived do as her next turn starts (mechanics/fall/turn.ts `survivors`), run on a copy: a card
+ *   that says Survive eats or vents then, whatever she draws;
  * - what each eats (the fall's `eat` and `gulp`; the hunt's `hunt-eats`), each guard and what it takes (`guard`), and
  *   the foes killed (core's `defeated`).
  */
@@ -288,6 +291,7 @@ export function afterOf(now: EncSim, hpNow: number, run: (ears: Ears) => BySourc
   const hunter = theHunter(now) as number | null;
   let between: Held | null = null;
   let after: Held | null = null;
+  let survived: Held | null = null;
   let owed = 0;
   const strike = new Map<number, { readonly n: number; readonly at: number | "h" }>();
   const eats = new Map<number, number>();
@@ -330,22 +334,31 @@ export function afterOf(now: EncSim, hpNow: number, run: (ears: Ears) => BySourc
     after: (at) => {
       after = heldAt(at);
       owed = inkOf(at)?.owed?.health ?? 0;
+      const next = encSim({ game: at.game, state: cloneState(at.state), log: createLog(false) });
+      const fs = next.enc.outcome === null ? fallOf(next) : null;
+      if (fs !== null) survivors(next, fs);
+      survived = heldAt(next);
     },
   });
   const end: Held = between ?? after ?? start;
   const last: Held = after ?? end;
+  const then: Held = survived ?? last;
   const followers: Record<number, FollowerAfter> = {};
   for (const [id, damage] of start.followers) {
     const dies = !end.followers.has(id) ? "end" : !last.followers.has(id) ? "hunt" : null;
     const took = last.followers.get(id) ?? end.followers.get(id) ?? damage;
-    followers[id] = { strike: strike.get(id) ?? null, eats: eats.get(id) ?? 0, takes: Math.max(0, took - damage), dies, doubt: false };
+    followers[id] = { strike: strike.get(id) ?? null, eats: (eats.get(id) ?? 0) + Math.max(0, (then.ate.get(id) ?? 0) - (last.ate.get(id) ?? 0)), takes: Math.max(0, took - damage), dies, doubt: false };
   }
   const foes: Record<number, FoeAfter> = {};
-  for (const uid of start.foes.keys()) foes[uid] = { loses: loses.get(uid) ?? 0, hp: last.foes.get(uid) ?? 0, dies: killed.get(uid) ?? null, eats: foeEats.get(uid) ?? 0 };
+  for (const uid of start.foes.keys()) {
+    const vented = Math.max(0, (last.foes.get(uid) ?? 0) - (then.foes.get(uid) ?? 0));
+    const fell = vented > 0 && uid === hunter && !then.foes.has(uid) ? "hunt" : null;
+    foes[uid] = { loses: (loses.get(uid) ?? 0) + (uid === hunter ? vented : 0), hp: uid === hunter ? (then.foes.get(uid) ?? 0) : (last.foes.get(uid) ?? 0), dies: killed.get(uid) ?? fell, eats: foeEats.get(uid) ?? 0 };
+  }
   const hunt: HuntStrike[] = bySource.flatMap((x) => (x.actor === null ? [] : [{ foe: x.actor as number, hits: x.hits, reaches: x.pastBlock, guards: guards.get(x.actor as number) ?? [] }]));
   for (const [foe, gs] of guards) if (!hunt.some((x) => x.foe === foe)) hunt.push({ foe, hits: 0, reaches: 0, guards: gs });
   const left = Math.max(0, hpNow + hp);
-  return { followers, foes, hp: left === 0 ? 0 : Math.max(1, left - owed), fall: last.fall, hunt };
+  return { followers, foes, hp: left === 0 ? 0 : Math.max(1, left - owed), fall: then.fall, hunt };
 }
 
 /** The button's key: the fall's act between fights (mechanics/fall/gang.ts), offered while the deck's basics differ from its answer. */

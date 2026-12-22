@@ -127,7 +127,7 @@ export function foeLine(a: After, uid: number, hunter: boolean): string | null {
   const end = falls(a);
   if (f.dies === "end") return "If you end the turn now, it dies as the turn ends.";
   if (end) return null;
-  if (f.dies === "hunt") return "If you end the turn now, it dies in its own turn, on your guards.";
+  if (f.dies === "hunt") return "If you end the turn now, it dies before your next turn.";
   const parts = [f.loses > 0 ? (hunter ? `loses ${f.loses}, to ${f.hp}` : `loses ${f.loses}`) : null, f.eats > 0 ? `eats ${f.eats} from the fall and gets +${f.eats}/+${f.eats}` : null].filter((x) => x !== null);
   return parts.length === 0 ? null : `If you end the turn now, it ${parts.join(" and ")}.${hunter ? "" : " A kin's wounds wear off as your next turn starts."}`;
 }
@@ -146,7 +146,7 @@ export function heroLine(a: After, hpNow: number, bill: number): string {
   return `If you end the turn now, you start your next turn at ${a.hp} health${bill > 0 ? `, the ink's ${bill} paid` : ""}.${doubt === null ? "" : ` ${doubt}`}`;
 }
 
-/** The fall's mark: what is left in it as the hunt's turn ends. */
+/** The fall's mark: what is left in it as her next turn starts. */
 export function fallMarks(a: After, now: number): AfterMark[] {
   if (falls(a) || (a.fall === now && !a.hidden)) return [];
   return a.fall === now ? [GUESS] : [{ key: "after", tone: "after", text: `→${a.fall}`, field: VALUE.fallAfter, doubt: a.hidden }];
@@ -155,7 +155,7 @@ export function fallMarks(a: After, now: number): AfterMark[] {
 /** The fall's numbers in words, for its tooltip; null where END TURN leaves it as it is. */
 export function fallLine(a: After, now: number): string | null {
   if (falls(a) || (a.fall === now && !a.hidden)) return null;
-  return `If you end the turn now, ${a.fall} is left in it after the hunt's turn${a.hidden ? ", or more if a dark strike kills" : ""}.`;
+  return `If you end the turn now, ${a.fall} is left in it as your next turn starts${a.hidden ? ", or more if a dark strike kills" : ""}.`;
 }
 
 /** A foe's strikes' mark on its plate: what of them reaches Maren's health in the hunt's turn (0 where the guards stop all). */

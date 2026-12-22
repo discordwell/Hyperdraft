@@ -22,6 +22,7 @@ import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/p
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { handExtra } from "../mechanics/fall/hand.ts";
+import { fallTierWord } from "../mechanics/fall/words.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { FallPayload, Order, StrikeRef } from "../mechanics/types.ts";
 import { payloadText } from "../mechanics/types.ts";
@@ -214,7 +215,8 @@ function nameOf(o: PgObs, key: ActionKey): string {
   if (k !== null) return clientName(o, k);
   const setting = o.gang?.settings.find((x) => (x.key as string) === key);
   if (setting !== undefined) return setting.name;
-  return spokenName(o, key);
+  // A plain card is named by its name alone, as its face is (cards.tsx `faceOf`): "Play Nip", not "Play Nip (plain)".
+  return spokenName(o, key).replaceAll(` (${fallTierWord(0)})`, "");
 }
 
 /** The lines a client step says: a change of the draft, never a ring or the spend step opened or left. */

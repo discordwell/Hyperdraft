@@ -20,16 +20,26 @@ import { FRY } from "../../content/keys.ts";
 import { byJoined, eatNow, emitFall, fireOwn, isKin, keepsake, keepsakeN } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 
+/**
+ * What each follower that lived through the hunt's turn does as her next turn starts (Survive), in the order they
+ * joined. Apart from the rest of the start, so the page can run it on the forecast's copy before End turn (client
+ * turn.tsx `afterOf`): what the turn ends with is known then, whatever she draws.
+ */
+export function survivors(es: EncSim, s: FallState): void {
+  for (const f of byJoined(s.followers)) {
+    if (f.eatsIfLives > 0) eatNow(es, s, f, f.eatsIfLives + gulpMore(es), FALL_EV.gulp);
+    f.eatsIfLives = 0;
+    fireOwn(es, s, f, "survives");
+    if (es.enc.outcome !== null) return;
+  }
+}
+
 export function fallTurnStart(es: EncSim, s: FallState): void {
   sinkNow(es, s);
   if (es.enc.outcome !== null) return;
 
-  for (const f of byJoined(s.followers)) {
-    if (f.eatsIfLives > 0) eatNow(es, s, f, f.eatsIfLives + gulpMore(es), FALL_EV.gulp);
-    f.eatsIfLives = 0;
-    if (es.enc.turn > 1) fireOwn(es, s, f, "survives");
-    if (es.enc.outcome !== null) return;
-  }
+  if (es.enc.turn > 1) survivors(es, s);
+  if (es.enc.outcome !== null) return;
 
   setAway(es, s, false);
   s.awayDraws = 0;

@@ -22,6 +22,7 @@ import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { fallKeepsakes } from "../../mechanics/fall/data.ts";
+import { triggersOf } from "../../mechanics/fall/cardop.ts";
 import { keywordOf, theHunter } from "../../mechanics/fall/floor.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -72,6 +73,11 @@ const KEYWORDS: ReadonlyMap<Keyword["kw"], string> = (() => {
   return out;
 })();
 
+/** Two followers that do something as they survive the hunt's turn (Survive), read from the pack. */
+const SURVIVORS: readonly string[] = Object.entries(game.content.cards)
+  .filter(([, c]) => (c as { readonly mech?: { readonly fall?: { readonly faces?: readonly { readonly triggers?: readonly { readonly when: string }[] }[] } } }).mech?.fall?.faces?.[0]?.triggers?.some((t) => t.when === "survives") === true)
+  .map(([id]) => id);
+
 /** Every keepsake the pool gives. */
 const KEEPSAKES: readonly RelicId[] = Object.keys(game.content.relics) as RelicId[];
 
@@ -80,7 +86,7 @@ function holding(seed: number, relic: RelicId): PgState {
   const s = start(seed);
   const inner: GameState = cloneState(s.inner);
   giveRelic({ game: played(inner), state: inner, log: createLog(false) }, relic);
-  for (const card of KEYWORDS.values()) createCard(inner.run, card as never, 0, "run", "start");
+  for (const card of [...KEYWORDS.values(), ...SURVIVORS]) createCard(inner.run, card as never, 0, "run", "start");
   return engine.pack!.enter!(inner);
 }
 
@@ -164,7 +170,7 @@ describe("the numbers on the board before END TURN", () => {
     let falls = 0;
     const kwMet = new Set<string>();
     const keptMet = new Set<string>();
-    const seen = { strikes: 0, blocked: 0, eats: 0, takes: 0, followerDies: 0, foeDies: 0, guards: 0, reaches: 0 };
+    const seen = { strikes: 0, blocked: 0, eats: 0, takes: 0, followerDies: 0, foeDies: 0, guards: 0, reaches: 0, survives: 0 };
     for (const s of turns) {
       const es = quiet(s.inner);
       for (const d of draftsAt(s)) {
@@ -186,6 +192,17 @@ describe("the numbers on the board before END TURN", () => {
           // Maren's health as her next turn starts, the ink's bill in it. Regression (the undo check, 2026-12-21): the
           // board said 75 beside an ink that billed 2, and she opened her next turn at 73.
           expect(truth.after.hp, payloadText(d)).toBe(next.run.hp);
+          // The hunter's health, the fall and what each follower has eaten as her next turn starts, Survive's in them.
+          // Regression (the undo check, 2026-12-21): the Tripod Fish's meal as the next turn opens was shown nowhere.
+          const now = fallOf(quiet(next))!;
+          const hunter = theHunter(quiet(s.inner)) as number;
+          expect(truth.after.foes[hunter]?.hp, payloadText(d)).toBe(next.screen.screen === "encounter" ? next.screen.enc.enemies.find((e) => (e.uid as number) === hunter)?.hp : null);
+          if (!fallKeepsakes(es.game, es.run).some((k) => k.k === "twoColours")) expect(truth.after.fall, payloadText(d)).toBe(now.fall);
+          for (const f of fallOf(es)?.followers ?? []) {
+            const later = now.followers.find((x) => x.id === f.id);
+            if (later !== undefined) expect(later.bites - f.bites, `${payloadText(d)}: follower ${f.id} ate`).toBe(truth.after.followers[f.id]!.eats);
+            if (later !== undefined && triggersOf(es, f, "survives").length > 0) seen.survives++;
+          }
         }
         // The preview, held to the turn where it says it can be known.
         if (shown.hidden) {

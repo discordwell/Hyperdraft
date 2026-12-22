@@ -153,7 +153,7 @@ export type After = {
   readonly foes: Readonly<Record<number, FoeAfter>>;
   /** Maren's health as her next turn starts: after the hunt's turn, and with the ink's bill paid (never below 1 by the bill). 0: she falls. */
   readonly hp: number;
-  /** The fall as the hunt's turn leaves it. */
+  /** The fall as her next turn starts: after the hunt's turn and what her followers that lived through it eat or vent (Survive). */
   readonly fall: number;
   /** Each foe that strikes at Maren in the hunt's turn, in the order they act. */
   readonly hunt: readonly HuntStrike[];
@@ -168,7 +168,7 @@ export type After = {
 export type FollowerAfter = {
   /** Its strike as it lands, everything that changes it counted (what it eats first, Shoal and the rest): on the kin that blocks it (its uid) or the hunter (`h`). Null: it strikes nothing. */
   readonly strike: { readonly n: number; readonly at: number | "h" } | null;
-  /** What it eats at the turn's end, its Gulp's included. */
+  /** What it eats, its Gulp's included: at the turn's end, and as her next turn starts where it says Survive. */
   readonly eats: number;
   /** The damage it takes: from a kin that blocks it, and guarding in the hunt's turn. */
   readonly takes: number;
@@ -179,7 +179,7 @@ export type FollowerAfter = {
 };
 
 export type FoeAfter = {
-  /** The health it loses, in both parts. */
+  /** The health it loses in both parts, and the hunter's to a Vent as her next turn starts (Survive). */
   readonly loses: number;
   /** Its health as the hunt's turn leaves it (0 when it dies; a kin's wounds wear off as her next turn starts). */
   readonly hp: number;
