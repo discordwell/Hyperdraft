@@ -35,7 +35,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     news: { said: 'A rival that knows when to hit.', at: '2026-12-22T08:50:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Searches and attacks read clear.', at: '2026-12-22T08:33:00Z' } },
+    news: { said: 'Every attack strikes its own way.', at: '2026-12-22T09:00:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'Real light: no torch, no safety.', at: '2026-12-22T08:20:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
@@ -49,7 +49,7 @@ export const CARD_GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'A machine hall with a crane.', at: '2026-12-22T07:40:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Balloons on Wall Street.', at: '2026-12-22T07:00:00Z' } },
+    news: { said: 'Hard now thinks several turns on.', at: '2026-12-22T09:05:00Z' } },
 ];
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box
