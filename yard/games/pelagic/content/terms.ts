@@ -22,7 +22,7 @@ import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { cardOf, faceAt, foeOf, keepsakeOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
-import { grownWords, mostSaid, numberWord, sourcesDealt, turnOneHand } from "../mechanics/fall/words.ts";
+import { EAT_GONE, eatShown, grownWords, mostSaid, numberWord, sourcesDealt, turnOneHand } from "../mechanics/fall/words.ts";
 import { cutFor } from "../mechanics/ink/bill.ts";
 import { billTakesOne } from "../mechanics/ink/fight.ts";
 import { risingSaid } from "../mechanics/ink/observe.ts";
@@ -397,11 +397,13 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.strikeIntent, "Strike N", "symbol", ["Strike [0-9]+", "Strike"], "The hunter or this kin strikes Maren for N in the hunt's turn; a guard may stand before it.", ["A Strike hits Maren in the hunt's turn unless a guard stands before it.", "A Strike that its guards do not stop hits Maren.", "A kin's Strike taps it, so it cannot block in your next turn."], [f("guard"), f("unguarded"), f("tapped")]),
     row(TERM.waitIntent, "Wait", "symbol", ["Wait", "Waits"], "This kin stays back in the hunt's turn, so it is untapped in your next turn and can block.", ["A kin that shows Wait does nothing in the hunt's turn.", "A kin's Wait leaves it untapped, so it can block in your next turn."], [f("tapped"), f("untap")]),
     row(TERM.eatIntent, "Eat N", "symbol", ["Eat [0-9]+", "Eat", "Eats"], `In the hunt's turn it eats up to N from the fall: a kin grows +1/+1 for each food, ${hunterBite}.`, [
+      eatShown("A foe"),
+      EAT_GONE,
       "An Eat takes from the fall in the hunt's turn, after you eat.",
       "An Eat by a kin grows that kin +1/+1 for each food.",
-      "A kin's Eat taps it, so it cannot block in your next turn.",
+      "A kin's Eat taps it, food or none, so it cannot block in your next turn.",
       t.hunterFeed.form === "heals" ? `An Eat by the hunter heals it ${t.hunterFeed.heal} for each food.` : "An Eat by the hunter grows its strikes 1 for each food.",
-    ], [f("hunt-eats"), f("hunter-feeds"), f("tapped")]),
+    ], [f("hunt-eats"), f("hunt-eat-shown"), f("hunt-eat-gone"), f("hunter-feeds"), f("tapped")]),
     row(TERM.eat, "eat", "term", ["eat", "eats", "eating", "eaters?", "ate"], `This follower taps and eats up to ${t.eat} from the fall as the round resolves, before anything dies this round; eaters eat in the order they joined.`, [
       `An eater taps and takes up to ${t.eat} from the fall.`,
       "Eaters eat in the order they joined, before anything dies that round.",

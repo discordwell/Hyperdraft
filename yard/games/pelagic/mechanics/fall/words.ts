@@ -421,6 +421,14 @@ export function deckSaid(t: FallTuning): string {
   return t.draw.form === "sure" ? `${brings}, and you never start one without a source, or without a follower or a trick, while one is still here.` : `${brings}.`;
 }
 
+/**
+ * When a foe shows an Eat, and what comes of one with the food gone (foes.ts `drawHunt`, `huntEats`): the rules' line, the
+ * Eat's page and the tooltip on a foe's Eat (the owner, 2026-12-22: "explain how the mechanic where the enemy decides when
+ * it's going to try to eat works so I even know how food dropping would work").
+ */
+export const eatShown = (who: "A foe" | "It"): string => `${who} shows an Eat only if there is food in the fall as your turn starts; if there is none, it shows the move after.`;
+export const EAT_GONE = "If the fall is empty when a foe goes to Eat, it eats nothing and makes no other move.";
+
 /** The rule lines the wiki and the text game print, as the tuning plays them: one rule a line, each a sentence or two. */
 export function fallRules(t: FallTuning): readonly MechRule[] {
   const seven = t.opening === "seven";
@@ -492,6 +500,8 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("at-glow", "An At glow strike lands only while the floor glows."),
     rule("wears", "Damage on followers and kin wears off before your next turn, and the hunter's wounds stay."),
     rule("hunt-eats", "The hunt eats after you, and a kin grows +1/+1 for each food it eats."),
+    rule("hunt-eat-shown", eatShown("A foe")),
+    rule("hunt-eat-gone", EAT_GONE),
     rule(
       "hunter-feeds",
       t.hunterFeed.form === "heals" ? `The hunter heals ${t.hunterFeed.heal} for each food it eats.` : "The hunter's strikes grow 1 for each food it eats, and nothing heals in a fight.",

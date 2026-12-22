@@ -21,6 +21,7 @@ import { TERM, terms } from "../content/terms.ts";
 import { foeOf } from "../mechanics/fall/data.ts";
 import type { KinView } from "../mechanics/fall/observe.ts";
 import { bodyWord, plateOf } from "../mechanics/fall/observe.ts";
+import { EAT_GONE, eatShown } from "../mechanics/fall/words.ts";
 import { fitRow, widthAt } from "../skin/theatre.ts";
 import { figureOf } from "./art.tsx";
 import { BAR_H, barHeight } from "./bar.tsx";
@@ -533,7 +534,7 @@ function chipsOf(p: PartView, i: IntentView): IntentChip[] {
       return [strike, ...(p.hits > 1 ? [{ glyph: "twice", n: null, times: 1, tip: p.hits === 2 ? termShort(TERM.twice) : `It strikes ${p.hits} times.` }] : []), ...marks];
     }
     case "mech":
-      if (p.ev === "eat") return [{ glyph: "eat", n: p.n, times: 1, tip: said(p.text) }];
+      if (p.ev === "eat") return [{ glyph: "eat", n: p.n, times: 1, tip: `${said(p.text)} ${eatShown("It")} ${EAT_GONE}` }];
       if (p.ev === "grow") return [{ glyph: "grow", n: p.n, times: 1, tip: said(p.text) }];
       // A kin that waits has her followers' own mark for a wait (one mark a thing, LN2088), its line the term's.
       if (p.ev === "wait") return [{ glyph: "wait", n: null, times: 1, tip: termShort(TERM.waitIntent) }];
