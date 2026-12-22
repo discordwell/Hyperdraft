@@ -5,7 +5,7 @@
 import type { ActNo, CardDef, CardInstance, CardUid, EncSim, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
   LAST_STOP, applyStatus, bossCase, byItemRoll, caseDef, choosingAt, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
-  raiseMostHealth, raiseTier, relicPool, removableAt, rngKeys, rowOf, seed, shuffled, stopAt, topTier,
+  raiseMostHealth, raiseTier, relicDef, relicId, relicPool, removableAt, rngKeys, rowOf, seed, shuffled, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
 import { brineCards } from "../content/cards/brine.ts";
@@ -313,10 +313,14 @@ export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
   const offers = answersAt(game, run, r, stop, choice).flatMap((view, i) => {
     if (view.not !== null) return [];
     const { does } = comesTo(game, run, r, stop, choice.answers[i]!);
+    // A wreck's two relics are taken in the same words, so each is named.
+    const alike = choice.answers.filter(answer => answer.says === view.says).length > 1;
+    const relic = alike ? view.lines.find(line => line.relic !== undefined)?.relic : undefined;
+    const called = `${choice.name}: ${view.says}${relic === undefined ? "" : `, ${relicDef(game.content, relicId(relic)).name}`}`;
     const say = (cost: boolean): string => view.lines.filter(line => line.cost === cost).map(line => line.text).join(", ") || "nothing";
     const offer = (card: CardInstance | null) => ({
       worth: does.reduce((sum, change) => sum + worth(game, run, r, stop, change, card), 0),
-      offer: { payload: payloadOf(view.id, card?.uid), name: `${choice.name}: ${view.says}${card === null ? "" : ` (burn ${game.content.cards[card.card]!.name}${card.tier > 0 ? "+" : ""})`}`, price: say(true), gives: say(false), forced: true as const },
+      offer: { payload: payloadOf(view.id, card?.uid), name: `${called}${card === null ? "" : ` (burn ${game.content.cards[card.card]!.name}${card.tier > 0 ? "+" : ""})`}`, price: say(true), gives: say(false), forced: true as const },
     });
     return view.burns === null ? [offer(null)] : view.burns.map(uid => offer(run.deck[uid]!));
   });
