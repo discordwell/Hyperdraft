@@ -9,13 +9,14 @@
 // play: whole runs of the way on the seeds, one row a run in DIR/NAME.runs.jsonl, with the state each act after the first
 //   began in. score: every such state scored by trials and the route chain, one row a state in DIR/NAME.PILOT.jsonl; it
 //   reads the states and never a run's end. read: wins of each way, its scores, and every pair of ways, wins against
-//   scores. price: what the game's dead card and each card of its reward pool cost the way's decks to add, in health a
-//   fight, act by act (src/card-price.ts), on the first N decks of each act: a fresh run's deck in act 1, the kept states
-//   after it; --cards: on so many cards of the pool; rows in DIR/NAME.PILOT.prices.jsonl.
-//   With scores of both pilots there, read sets the two side by side.
-// A row that is there is not made again, so a stopped command goes on where it was; a file is written by one command at a
-//   time, and a row that is in it twice counts once. Rows of two commits, two players or two numbers of samples are never
-//   read together: every command refuses them. --minutes M (play, score, price): stops when the time is up, and says how much of what was asked was made.
+//   scores, a pair told apart by an exact paired test; where both pilots scored, the two side by side. price: what the
+//   game's dead card and each card of its reward pool cost the way's decks to add, in health a fight, act by act
+//   (src/card-price.ts), on the first N decks of each act: a fresh run's deck in act 1, the kept states after it;
+//   --cards: on so many cards of the pool; rows in DIR/NAME.PILOT.prices.jsonl.
+// A row that is there is not made again, so a stopped command goes on where it was. One command at a time writes a file,
+//   and a row that is in it twice counts once. Scores by two commits, two players or two numbers of samples are never
+//   read together, nor are runs of two commits: every command refuses such a folder.
+// --minutes M (play, score, price): stops when the time is up, and says how much of what was asked was made.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
