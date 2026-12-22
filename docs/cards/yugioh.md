@@ -44,3 +44,5 @@ The first match is Warriors against Goat Control.
 ## Where it lives
 
 `src/engine/yugioh_core.py` the rules, `src/cards/yugioh/core_cards.py` the cards, `core_decks.py` the decks, `src/ai/yugioh/` the port and the bot, `src/table/games/yugioh.py` the board. `tests/test_yugioh_core_cards.py` plays every card the decks hold and checks what it did.
+
+The page is `frontend/src/table/games/yugioh/`: `layout.ts` is the court's camera (desk and phone), `Slab.tsx` what stands on it, `Field.tsx` the rows and where things are put, `Asked.tsx` the question and the cards to pick from, `Fight.tsx` the two numbers, `Blow.tsx` and `Shards.tsx` what each monster and card does when it strikes or breaks. `src/wiki/yugioh.py` is the wiki; `terms.json` (the words explained on a card) is made from its glossary, and `tests/table/test_yugioh_rules.py` plays what the wiki says.

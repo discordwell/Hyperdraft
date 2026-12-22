@@ -14,7 +14,7 @@ from src.engine.minecraft_core import (
 )
 
 KEYWORDS = {
-    "worker": ("Worker", "Mines the ground of its lane instead of striking. Folk work only where it is lit."),
+    "worker": ("Worker", "Mines the ground of its lane instead of striking."),
     "quick": ("Quick", "May act the turn it comes."),
     "ranged": ("Ranged", "Takes no hit back when it strikes."),
     "reach": ("Reach", "Can guard against flying mobs."),
@@ -25,6 +25,13 @@ KEYWORDS = {
     "burns": ("Burns", "Destroyed at daybreak if it stands in the light."),
     "glows": ("Glows", "Lights its square and the squares beside it at night."),
     "bed": ("Bed", f"When you would fall, you wake here at {HEALTH} health instead. You lose your gear, and the Bed is used up."),
+}
+# What a text means by the words above that it uses of something else than the card itself. The others are everyday words in
+# a text: what "burns the first thing" does not have Burns.
+SPOKEN = {
+    "Worker": "A mob that can mine the ground of its lane instead of striking.",
+    "Oil": f"At {C.OIL} oil a player is compleated and loses, Bed or no Bed.",
+    "Bed": KEYWORDS["bed"][1],
 }
 
 
@@ -389,7 +396,7 @@ def _taint(w: World, m: Piece) -> None:
 
 
 # A worker they would rather not kill.
-_add("Compleated Villager", MONSTER, "1w", 1, 2, "", "Works in the dark. When it is destroyed, the other player gets {n} oil.", n=1,
+_add("Compleated Villager", MONSTER, "1w", 1, 2, "", "Works in light or dark. When it is destroyed, the other player gets {n} oil.", n=1,
      work="1s", gone=_taint)
 # Small until the oil is in, then it finishes.
 _add("Compleated Steve", MONSTER, "1w1s", 2, 3, "oil", "+1 attack for every {n} oil the other player has.", n=2,

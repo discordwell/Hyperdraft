@@ -2580,6 +2580,9 @@ class GameSession:
         self.replay_frames.append(frame)
 
 
+SESSIONS_MOST = 100  # old matches in memory, half a megabyte each before the first card is played
+
+
 class SessionManager:
     """
     Manages all active game sessions.
@@ -2608,8 +2611,19 @@ class SessionManager:
                 ai_difficulty=ai_difficulty
             )
 
+            self._make_room()
             self.sessions[session_id] = session
             return session
+
+    def _make_room(self) -> None:
+        """Keep fewer than ``SESSIONS_MOST``: the oldest that nobody is playing goes first, then the oldest of all.
+        Games in the bot room are the room's to count and to forget."""
+        ours = [s for s in self.sessions.values() if s.home is None]
+        ours.sort(key=lambda s: s.is_started and not s.is_finished)
+        for session in ours[:max(0, len(ours) - SESSIONS_MOST + 1)]:
+            del self.sessions[session.id]
+            if session.is_started and not session.is_finished:
+                session.finish_match()  # its game loop ends, and lets go of it
 
     def get_session(self, session_id: str) -> Optional[GameSession]:
         """Get a session by ID."""

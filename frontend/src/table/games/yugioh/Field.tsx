@@ -56,7 +56,7 @@ export function useBlock(): (id: string) => Block | null {
   };
 }
 
-const NOBODY = [null, null, null, null, null];
+export const NOBODY = [null, null, null, null, null];
 
 /** How far the attacker goes from its place, in pixels, to stand before what it attacks. */
 export function reach(court: ReturnType<typeof useCourt>, from: Block, to: Block | null, side: Side): [number, number] {

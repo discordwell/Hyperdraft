@@ -3,11 +3,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { pic, usePlay } from '../../kit';
 import { PACES, readPace } from '../../memory';
 import { beatMs } from '../../useTable';
-import { END, HAUNT, acted, draw, stageOf, strikeOf, type Spot, type Strike } from './strikes';
+import { END, HAUNT, acted, draw, stageOf, still, strikeOf, type Spot, type Strike } from './strikes';
 import { Back, COLOURS, CONDITIONS, Coin, ConditionSign, Glyph } from './signs';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
-const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
 const LASTS = 1150;
@@ -21,7 +20,9 @@ export function Fx() {
   useLayoutEffect(() => {
     if (!coming || !beat) return;
     const key = `${coming.n}.${beats.length}`;
-    const ms = beatMs(PACES[readPace()], coming.beats.length) * (beat.lasts ?? 1);
+    const one = beatMs(PACES[readPace()], coming.beats.length);
+    const seen = beat as unknown as PkBeat;
+    const ms = one * ((seen.kind === 'strike' && strikeOf(seen.name, seen.type).runs) || (beat.lasts ?? 1));
     setOn((was) => (was.some((x) => x.key === key) ? was : [...was, { key, beat: beat as unknown as PkBeat, ms }]));
     const timer = setTimeout(() => {
       timers.current.delete(timer);
@@ -78,7 +79,8 @@ function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number
   const canvas = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const by = beat.by ? el(`thing:${beat.by}`) : null;
-    const at = (beat.at ?? []).map((id) => el(`thing:${id}`)).filter((e): e is HTMLElement => !!e);
+    const aims = beat.at?.length ? beat.at : [strike.over ? (board.you.active === beat.by || board.you.bench.includes(beat.by!) ? board.foe : board.you).active : beat.by];
+    const at = aims.map((id) => el(`thing:${id}`)).filter((e): e is HTMLElement => !!e);
     const c = canvas.current?.getContext?.('2d');
     if (!by || !at.length || !c || still() || typeof by.animate !== 'function') return;
     const spots = [by, ...at].map((e): Spot => { const r = e.getBoundingClientRect(); return { ...mid(r), w: r.width, h: r.height }; });
@@ -88,8 +90,8 @@ function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number
     const over = () => { by.style.zIndex = under; };
     by.animate(acted(strike.body, a, all[0]), { duration: ms * END }).finished.then(over, over);
     if (strike.bench) { // the ones behind it join in, one after another
-      const side = board.you.active === beat.by ? board.you : board.foe;
-      side.bench.forEach((id, i) => el(`thing:${id}`)?.animate(
+      const side = [board.you, board.foe].find((s) => s.active === beat.by || s.bench.includes(beat.by!)) ?? board.foe;
+      side.bench.forEach((id, i) => id !== beat.by && el(`thing:${id}`)?.animate(
         [{ transform: 'none' }, { transform: 'translateY(-22%) rotate(-3deg)' }, { transform: 'none' }], { duration: ms * 0.42, delay: i * ms * 0.13, easing: 'ease-in-out' }));
     }
     const stage = stageOf(a, all, window.innerWidth, window.innerHeight);

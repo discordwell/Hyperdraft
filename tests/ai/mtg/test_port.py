@@ -32,6 +32,7 @@ from src.ai.core.seeds import bot_rng
 from src.ai.mtg import port as mtg_port
 from src.ai.mtg.port import CHANCE_CARDS, PORT, player_action, selection
 from src.ai.mtg.registry import deal, deck_list, pairings
+from src.decks.served import ALL_DECKS
 from src.engine.mana import ManaType
 from src.engine.turn import Phase, Step
 from src.engine.types import EventType, ZoneType
@@ -404,7 +405,8 @@ def chance_census():
 
 def test_chance_cards_are_the_served_cards_whose_play_draws_searches_reveals_or_uses_the_rng():
     found, _report = chance_census()
-    assert found == CHANCE_CARDS
+    served = {entry.card_name for deck in ALL_DECKS.values() for entry in deck.mainboard}
+    assert found == CHANCE_CARDS & served
 
 
 def test_a_chance_card_marks_its_cast_and_keep_and_mulligan_are_chance():

@@ -57,6 +57,15 @@ describe('the match as the client holds it', () => {
     expect([result.current.step?.n, result.current.yours, result.current.moves.length]).toEqual([2, true, 1]);
   });
 
+  it('does not wait again for a step of theirs that says the same as the one before and shows nothing', async () => {
+    const choice = { label: 'Chooses a card', source: null, placement: 'top' };
+    answers = [page([step(0, null)], 'foe'), page([step(1, 'foe', choice), step(2, 'foe', choice), step(3, 'foe', choice)], 'you')];
+    const { result } = renderHook(() => useTable('x', 1000));
+    await later(0);
+    await later(1000);
+    expect([result.current.step?.n, result.current.yours]).toEqual([3, true]);
+  });
+
   it('shows the beats of a step one after another, the person\'s own too, and only then its board', async () => {
     answers = [page([step(0, null)], 'you'), page([step(1, 'you', { beats: [{ kind: 'hit', words: 'Hit' }, { kind: 'fall', words: 'Falls' }] })], 'you')];
     const { result } = renderHook(() => useTable('x', 1000));
@@ -176,13 +185,34 @@ describe('the match as the client holds it', () => {
     expect([why, result.current.yours]).toEqual(['Needs 3 mana', true]);
   });
 
-  it('asks again until the server answers, also when it was the person\'s move', async () => {
-    answers = [page([step(0, null)], 'you'), 'down', 'down', page([], 'you', { last: 0 })];
+  // A lost move counted as made: the card stayed at the pointer, and the next click anywhere played it (2026-12-22).
+  it('sends a move the line has lost again until it is answered, and it is under way until then', async () => {
+    answers = [page([step(0, null)], 'you'), 'down', { status: 503, detail: 'starting' }];
     const { result } = renderHook(() => useTable('x'));
     await later(0);
-    await act(async () => { await result.current.act('m'); });
-    expect(result.current.offline).toBe(true);
+    const done = vi.fn();
+    act(() => void result.current.act('m').then(done));
+    await later(100);
+    expect([result.current.offline, result.current.busy, result.current.yours]).toEqual([true, true, false]);
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      asked.push(url.replace('/api/table/x', '') + (init?.method === 'POST' ? ` ${init.body as string}` : ''));
+      return Promise.resolve(new Response(JSON.stringify(init?.method === 'POST' ? page([step(1, 'you')], 'you') : page([], 'you', { last: 0 }))));
+    });
+    expect(done).not.toHaveBeenCalled();
     await later(4000);
+    expect(done.mock.calls).toEqual([[null]]);
+    expect([result.current.offline, result.current.yours, result.current.step?.n]).toEqual([false, true, 1]);
+    expect(new Set(asked.filter((a) => a.startsWith('/move')))).toEqual(new Set(['/move {"move":"m","at":0}']));
+  });
+
+  it('says so when the server cannot make a move, and lets the person go on', async () => {
+    answers = [page([step(0, null)], 'you'), { status: 500, detail: '' }, page([], 'you', { last: 0 })];
+    const { result } = renderHook(() => useTable('x'));
+    await later(0);
+    let why: string | null = null;
+    await act(async () => { why = await result.current.act('m'); });
+    expect(why).toBeTruthy();
+    await later(2000);
     expect([result.current.offline, result.current.yours]).toEqual([false, true]);
   });
 

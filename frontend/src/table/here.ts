@@ -26,6 +26,7 @@ export interface Look {
 
 /** Where a note stands that is about what the pointer just did. */
 export const POINTER = 'pointer';
+export const NOT_YET = 'Your last move is not over yet';
 
 export interface Note {
   words: string;

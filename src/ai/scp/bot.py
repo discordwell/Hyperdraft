@@ -4,7 +4,7 @@ the move that ends best on average.
 It never sees what a person in its seat could not: every try runs in a world dealt from its own view (``port.redeal``),
 and in it the quick player judges a face-down card by what the other side can see. So a lie is laid when it works on
 somebody who can doubt it. All moves meet the same worlds, and the weaker half drops out after each round.
-Regular looks at fewer worlds and not as far.
+Regular looks no further than the end of its own turn; Hard sees their answer too, and its own next turn.
 """
 from __future__ import annotations
 
@@ -22,11 +22,10 @@ from src.engine.scp_core import GUARDS, Site
 class Budget:
     tries: int  # plays of the next turns, over all moves
     ahead: int  # turns played out after this one
-    keep: float = 0.0  # chance to take the quick player's move instead of looking
-    seconds: float = 1.5  # at the table no move takes longer
+    seconds: float = 3.0  # at the table no move takes longer
 
 
-LEVELS = {"regular": Budget(40, 1, .12), "hard": Budget(700, 2)}
+LEVELS = {"regular": Budget(120, 0, 1.0), "hard": Budget(4000, 2)}
 MOST_STEPS = 220
 
 
@@ -87,17 +86,16 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget,
     left = choices(s)
     if len(left) == 1:
         return left[0], [(0.5, left[0])]
-    if budget.keep and r.random() < budget.keep:
-        m = quick.pick(s, r)
-        return m, [(0.5, m)]
     sums = {m: 0.0 for m in left}
     tries = {m: 0 for m in left}
     rounds = max(1, len(left).bit_length() - 1)
     each = max(1, budget.tries // rounds)
     until = s.turn + 1 + budget.ahead
     order = left[:]
-    late = clock() + budget.seconds if clock else 0.0
+    start, done = clock() if clock else 0.0, 0
     while True:
+        done += 1
+        late = start + budget.seconds * min(1.0, done / rounds)  # each round has its share, so the close ones get time too
         for _ in range(max(2, each // len(order))):
             if clock and clock() > late and tries[order[0]]:
                 break

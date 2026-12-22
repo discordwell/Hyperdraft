@@ -17,7 +17,6 @@ import { YGOPickBar } from './YGOPickBar';
 import { useHandCard } from '../../hooks/useHandCard';
 import { useCardZone } from '../../hooks/useCardZone';
 import { useCardZoneStore, type CardIntent } from '../../stores/cardZoneStore';
-import type { YgoCards, YgoOptionCard, YgoTargetPick } from '../../hooks/useYGOGame';
 import { useDropChoiceStore } from '../../stores/dropChoiceStore';
 import ZoneHighlight from '../cards/ZoneHighlight';
 import { cardSummon, handStagger, modalBackdrop, modalContent, gameOverOverlay } from '../../utils/ygoAnimations';
@@ -52,6 +51,22 @@ import { BattlefieldEventLayer } from './shared/DamageFloater';
 import { useBattlefieldEvents } from '../../hooks/useBattlefieldEvents';
 import type { CardData, PlayerData, GameState } from '../../types';
 import { DRAFT } from '../../routes';
+
+/** One declaration of a card: what it takes, how many, and the ids it takes now. */
+interface YgoTargetPick {
+  what: string;
+  count: number;
+  ids: string[];
+}
+
+/** A card the server names in an activation's options, as the viewer may see it. */
+interface YgoOptionCard {
+  id: string;
+  name: string;
+}
+
+/** What each of the viewer's cards asks them to pick (`mode_state.ygo_cards`, `modes/ygo.py`). */
+type YgoCards = Record<string, { tributes?: number; targets?: YgoTargetPick[]; options?: YgoOptionCard[][]; effect?: boolean }>;
 
 const PHASE_LABELS: Record<string, string> = {
   DRAW: 'Draw',
