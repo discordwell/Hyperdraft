@@ -68,3 +68,5 @@
 .tag.waits{font-size:18px;background:#101c30;color:#e3ecfa;border:2px dashed #9fb2d2;border-radius:5px;padding:1px 6px}.tag.waits i{font-size:13px;margin:0 5px 0 0}.phone .tag.waits{font-size:13px;border-width:1px;padding:0 3px}.phone .tag.waits i{font-size:10px;margin-right:3px}
 .tag.waits.name{padding:2px 5px}.tag.waits.name i{font-size:14px;margin:0 2px}
 .phone .tag.waits.name{padding:0 2px}.phone .tag.waits.name i{font-size:10px;margin:0 1px}.phone .tag.waits.name.odd{margin-top:-15px}
+/* on a phone the menu stands on one screen: names at the left, New fight always in sight */
+.phone .box.menu{width:min(780px,96vw);grid-template-columns:auto 1fr;gap:6px 14px;align-items:center}.phone .box.menu h2{display:none}.phone .box.menu h3{margin:0}.phone .box.menu .about{grid-column:2}.phone .box.menu .last{grid-column:1/-1;position:sticky;bottom:-12px;margin:2px -18px -12px;padding:8px 18px 12px;background:#141e2f;border-top:1px solid #33435f}
