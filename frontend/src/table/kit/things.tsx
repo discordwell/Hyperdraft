@@ -2,9 +2,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { NOT_YET, usePlay } from '../here';
 import type { Move } from '../types';
-import { endMoveOf, endWordOf, marksOnly, thing } from './acting';
+import { endMoveOf, endWordOf, marksOnly, stopOf, thing } from './acting';
 import { UNKNOWN, valueAt, type Value } from './compare';
-import { Skull, Question, Back } from './icons';
+import { Skull, Question, Back, Tick } from './icons';
 
 type Html = Omit<HTMLAttributes<HTMLElement>, 'id' | 'children'>;
 
@@ -24,7 +24,7 @@ export function Thing({ id, children, ghost = false, label, className = '', ...r
   const standing = ghost ? null : play.standing(id);
   const fate = ghost ? null : preview?.fate(id) ?? null;
   const doing = table.beat ?? table.coming;
-  const live = standing !== null, gathered = !ghost && play.gathered.has(id);
+  const live = standing !== null, gathered = !ghost && play.gathered.has(id), chosen = !ghost && !!hold?.picked.includes(thing(id));
   return (
     <div
       {...rest}
@@ -33,7 +33,7 @@ export function Thing({ id, children, ghost = false, label, className = '', ...r
       data-thing={id}
       data-ghost={ghost ? '' : undefined}
       data-can={standing ?? undefined}
-      data-aimed={aim === thing(id) ? '' : undefined}
+      data-aimed={chosen || aim === thing(id) ? '' : undefined}
       data-held={hold?.source === id ? (play.ways ? 'tap' : play.by ?? '') : undefined}
       data-fate={fate?.kind}
       data-gathered={gathered ? '' : undefined}
@@ -48,6 +48,7 @@ export function Thing({ id, children, ghost = false, label, className = '', ...r
     >
       {children}
       {gathered && <span className="t-gathered"><Back /></span>}
+      {chosen && <span className="t-chosen"><Tick /></span>}
       {fate?.kind === 'dies' && <span className="t-fate" data-kind="dies"><Skull /></span>}
       {fate?.kind === 'perhaps' && <span className="t-fate" data-kind="perhaps"><Question /></span>}
       {fate && (fate.kind === 'moves' || fate.kind === 'leaves') && hold?.source !== id && preview?.move.source !== id
@@ -254,7 +255,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   const count = useRef(0); // how many are marked; while they go, one after another, how many there were
   if (!waits && !queued) count.current = gathered.size;
   const swaps = !!hold && table.moves.some((m) => m.kind === game.gathers?.kind && m.source === hold.source); // pulled out, it goes by itself: "Put back" would say the opposite
-  const stop = hold?.picked.length && !sent && asked.whole.length === 1 && !asked.spots.has('table') ? asked.whole[0] : null;
+  const stop = sent ? null : stopOf(hold, asked);
   /** Who hurries the other side along must not end the turn that comes, nor let an attack through, by one press too many. */
   const calm = (e: MouseEvent<HTMLElement>) => {
     const on = (e.target as Element).closest<HTMLElement>('.t-end');
