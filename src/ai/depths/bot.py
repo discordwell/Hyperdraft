@@ -39,7 +39,7 @@ class Bot:
         sea = game.sea
         if decision.kind == "block":
             self.plan = []
-            return port.action(sea, self.thinker.answer(sea))
+            return port.action(sea, self.thinker.answer(sea, self._late()))
         if not self.plan or self.plan[0] not in C.moves(sea):
             self.plan = self.thinker.turn(sea, self._late())
         move = self.plan.pop(0)
