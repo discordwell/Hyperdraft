@@ -219,14 +219,16 @@ function draw(animal: Animal, act: Act, fighting: boolean, held: Held, id: strin
   return { w: w + 2*edge, h: h + 2*edge, x, y, scale, body: drawing, shadow }
 }
 
+/** A short name for a long text, the same every time. */
+const short = (text: string) => [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(36)
 const cache = new Map<string, ReturnType<typeof draw>>()
 export function profile(id: Animal, act: Act, fighting = false, held: Held = {}) {
-  const posture = Object.keys(held).length ? JSON.stringify(held).replace(/[^a-z0-9]/g, '') : ''
+  const posture = Object.keys(held).length ? JSON.stringify(held) : ''
   const key = id + act + (fighting ? '-fight' : '') + posture
   let drawing = cache.get(key)
   if (!drawing) {
     // Two postures of one animal can stand in one picture, so the names inside them differ.
-    drawing = draw(id, act, fighting, held, id + posture)
+    drawing = draw(id, act, fighting, held, posture ? id + '-' + short(posture) : id)
     cache.set(key, drawing)
   }
   return drawing

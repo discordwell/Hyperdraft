@@ -129,7 +129,7 @@ export function trail(points: readonly At[], n: number) {
   })
 }
 /** Whether something that swims this way would lie on its back, so that it is drawn the other way about. */
-export const over = (angle: number) => Math.abs(((angle+180)%360+360)%360-180) > 90
+const over = (angle: number) => Math.abs(((angle+180)%360+360)%360-180) > 90
 /** `art` by its id, nose along `angle` and never belly up. */
 export const swim = (id: string, x: number, y: number, k: number, angle: number, a = 1) =>
   over(angle) ? use(id,x,y,k,angle-180,true,a) : use(id,x,y,k,angle,false,a)
