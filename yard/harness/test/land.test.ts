@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import { testDir } from "../../packages/tmp/src/test.ts";
-import type { Ask, Checked } from "../run/land-check.ts";
+import { type Ask, type Checked, finishedIn } from "../run/land-check.ts";
 import { type Landing, land, saysWord } from "../run/land.ts";
 
 const GREEN: Checked = { stops: [], loud: [], advice: [], notRun: [], picture: null, unanswered: null };
@@ -85,4 +85,13 @@ it("moves nothing for a red check or a private word, and says where", async () =
   expect(h.said.at(-1)).toContain("yard/games/one/cards.ts line 2");
   expect([h.on("yard/games/one/rules.ts"), h.head(), h.status()]).toEqual(["old\n", head, before]);
   expect(["a barge", "BARGE_2", "the bargeman", "embarge"].map((l) => saysWord(l, "barge"))).toEqual([true, true, false, false]);
+});
+
+it("knows which test files a stopped run had finished", () => {
+  const out = " \u2713 |game| games/one/test/a.test.ts (12 tests) 69ms\n   \u2713 a whole run on the map (3)\n \u276f |game| games/one/test/b.test.ts (3 tests | 1 failed) 17ms\n \u2713 test/c.test.tsx (1 test) 9ms\n";
+  expect(finishedIn(out)).toEqual([
+    { file: "games/one/test/a.test.ts", tests: 12, failed: 0 },
+    { file: "games/one/test/b.test.ts", tests: 3, failed: 1 },
+    { file: "test/c.test.tsx", tests: 1, failed: 0 },
+  ]);
 });

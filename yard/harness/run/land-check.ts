@@ -71,6 +71,14 @@ export const worstFirst = (logged: readonly string[]): readonly string[] => {
   return [...new Set(logged)].sort((a, b) => rank(a) - rank(b));
 };
 
+/** The test files a run that was stopped had finished, by the lines vitest prints as each ends. */
+export function finishedIn(out: string): readonly { readonly file: string; readonly tests: number; readonly failed: number }[] {
+  return out.split("\n").flatMap((l) => {
+    const m = /^ *\S (?:\|[^|]+\| )?(\S+\.test\.tsx?) \((\d+) tests?(?: \| (\d+) failed)?/.exec(l);
+    return m === null ? [] : [{ file: m[1]!, tests: Number(m[2]), failed: Number(m[3] ?? 0) }];
+  });
+}
+
 /** Every test file and test config under a folder, from yard/. */
 function testsUnder(dir: string): { readonly files: readonly string[]; readonly configs: readonly string[] } {
   const all = readdirSync(join(YARD, dir), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => relative(YARD, join(e.parentPath, e.name))).filter((f) => !f.includes("node_modules/"));
@@ -163,8 +171,8 @@ async function check(a: Ask): Promise<Checked> {
     if (existsSync(listed)) for (const f of JSON.parse(readFileSync(listed, "utf8")) as readonly { readonly file: string; readonly projectName: string }[]) inProject.set(f.projectName, [...(inProject.get(f.projectName) ?? []), relative(YARD, f.file)]);
     const slow = (name: string): boolean => /soak/.test(name);
     const suites = [
-      ...(FAST.some((p) => inProject.has(p)) ? [{ name: FAST.filter((p) => inProject.has(p)).join(" and "), args: [...FAST.filter((p) => inProject.has(p)).flatMap((p) => ["--project", p]), "--tags-filter", "!sweep", `games/${a.game}/`] }] : []),
-      ...configs.filter((c) => !slow(c)).map((c) => ({ name: c, args: ["--config", c] })),
+      ...(FAST.some((p) => inProject.has(p)) ? [{ name: FAST.filter((p) => inProject.has(p)).join(" and "), root: "", files: FAST.flatMap((p) => inProject.get(p) ?? []), args: [...FAST.filter((p) => inProject.has(p)).flatMap((p) => ["--project", p]), "--tags-filter", "!sweep", `games/${a.game}/`] }] : []),
+      ...configs.filter((c) => !slow(c)).map((c) => ({ name: c, root: dirname(c), files: files.filter((f) => f.startsWith(`${dirname(c)}/`)), args: ["--config", c] })),
     ];
     for (const [name, of] of inProject) if (!FAST.includes(name)) notRun.push(`${name} (${of.length} file${of.length === 1 ? "" : "s"})`);
     for (const c of configs.filter(slow)) notRun.push(c);
@@ -173,11 +181,18 @@ async function check(a: Ask): Promise<Checked> {
     let bad = 0;
     for (const [n, s] of suites.entries()) {
       const out = join(scratch, `tests-${n}.json`);
-      const t = theTests.signal.aborted ? null : await run("tests", "nice", ["-n", "10", bin("vitest"), "run", ...s.args, "--passWithNoTests", `--maxWorkers=${TEST_WORKERS}`, "--reporter=json", `--outputFile=${out}`], PART_MS, theTests.signal);
+      const t = theTests.signal.aborted ? null : await run("tests", "nice", ["-n", "5", bin("vitest"), "run", ...s.args, "--passWithNoTests", `--maxWorkers=${TEST_WORKERS}`, "--reporter=default", "--reporter=json", `--outputFile=${out}`], PART_MS, theTests.signal);
       if (t === null || t.hung || !existsSync(out)) {
-        notRun.push(t !== null && !t.hung ? `${s.name}, which did not start: ${lines(`${t.out}\n${t.err}`).slice(-1).join("")}` : `${s.name}, ${t === null ? "not begun" : "not finished"} when the rest was done`);
-        // What a config of its own would have run is not known: none of its files is called lost.
-        for (const f of files) if (s.args[0] === "--config" && f.startsWith(`${dirname(s.args[1]!)}/`)) met.add(f);
+        const done = finishedIn(t?.out ?? "").map((f) => ({ ...f, file: join(s.root, f.file) }));
+        for (const f of done) {
+          good += f.tests - f.failed;
+          bad += f.failed;
+          if (f.failed > 0) advice.push(`red test, yard/${f.file}: ${f.failed} of ${f.tests}`);
+        }
+        const left = s.files.filter((f) => !done.some((d) => d.file === f));
+        // Which of these a config of its own takes in is not known: none is called lost.
+        for (const f of s.files) met.add(f);
+        if (left.length > 0) notRun.push(`${s.name}, ${t !== null && !t.hung ? `which did not start: ${lines(`${t.out}\n${t.err}`).slice(-1).join("")}` : `${left.length} of ${s.files.length} files not finished when the rest was done: ${some(left)}`}`);
         continue;
       }
       const r = JSON.parse(readFileSync(out, "utf8")) as { readonly testResults: readonly { readonly name: string; readonly status: string; readonly message?: string; readonly assertionResults: readonly { readonly status: string; readonly fullName: string; readonly failureMessages?: readonly string[] | null }[] }[] };
