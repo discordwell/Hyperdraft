@@ -511,7 +511,8 @@ def _strike(game: Any, creatures: list[str], first: bool) -> None:
     """One combat damage step, told with who struck whom and how hard."""
     dealt = run_sync(game.combat_manager._deal_combat_damage(creatures, is_first_strike=first))
     if dealt:
-        _happened("damage", first=first, strikes=[[e.payload["source"], e.payload["target"], e.payload["amount"]] for e in dealt])
+        _happened("damage", first=first, sent=[a.attacker_id for a in game.combat_manager.combat_state.attackers],
+                  strikes=[[e.payload["source"], e.payload["target"], e.payload["amount"]] for e in dealt])
 
 
 def _to_divide(game: Any) -> Optional[str]:

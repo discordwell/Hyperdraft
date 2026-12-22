@@ -51,6 +51,8 @@ export interface Card {
   under?: { name: string; art: string }[];
   ability_used?: boolean;
   ability_silenced?: boolean;
+  /** Confused: what it does to itself instead, on tails. */
+  hurts_itself_on_tails?: number;
   /** Knocked Out by the move that is being shown. */
   fallen?: boolean;
   [key: string]: unknown;

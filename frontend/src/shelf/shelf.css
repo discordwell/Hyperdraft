@@ -43,7 +43,7 @@
 .shelf-head a::after { content: " →"; color: var(--ink-3); }
 .shelf-head a:hover { color: var(--sodium); }
 
-.shelf-cards { padding-top: 34px; }
+.shelf-cards:not(:first-child) { padding-top: 34px; }
 
 /* Two halves a row, then thirds (Shelf.tsx, `halves`). */
 .shelf-big {
@@ -66,11 +66,19 @@
 
 .shelf-small {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   gap: 18px;
 }
 
-.shelf-small[data-many] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.shelf-older { margin: 18px 0 0; }
+.shelf-older a,
+.shelf-list a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
+.shelf-older a { font: 400 15px/2.4 var(--font-sans); }
+.shelf-older a:hover,
+.shelf-list a:hover { color: var(--ink); }
+
+.shelf-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.shelf-list a { font: 400 26px/1.7 var(--font-serif); }
 
 .shelf-box {
   display: grid;
@@ -98,6 +106,9 @@
   object-position: 50% 0;
   transition: transform .5s cubic-bezier(.2, .7, .2, 1);
 }
+
+.shelf-small .shelf-picture { position: relative; }
+.shelf-picture .t-record { position: absolute; bottom: 0; left: 0; padding: 7px 11px; background: var(--paper-2); color: var(--ink); font: 500 13px/1 var(--font-sans); }
 
 .shelf-box:hover .shelf-picture img { transform: scale(1.025); }
 
@@ -188,13 +199,13 @@
 .shelf button:focus-visible { outline: 3px solid var(--plasma); outline-offset: 2px; }
 
 @media (max-width: 1180px) {
-  .shelf-small, .shelf-small[data-many] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shelf-small { grid-template-columns: repeat(var(--fewer), minmax(0, 1fr)); }
 }
 
 @media (max-width: 900px) {
   .shelf-big .shelf-box,
   .shelf-big .shelf-half { grid-column: span 3; }
-  .shelf-small, .shelf-small[data-many] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shelf-small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 700px) {
@@ -220,6 +231,7 @@
   .shelf-small .shelf-ways { padding: 0; }
   .shelf-small .shelf-play { min-height: 44px; }
   .shelf-small .shelf-plate { font-size: 24px; }
+  .shelf-picture .t-record { padding: 5px 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

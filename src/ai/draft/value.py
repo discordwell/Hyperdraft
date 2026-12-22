@@ -67,7 +67,7 @@ def permanent_value(g: D.Game, o: D.Obj, v: D.Seen | None) -> float:
         if o.marks and "stays tapped" in o.marks:
             out -= 0.4
     if o.att is not None and o.card.aura is not None:
-        out = 0.3 if o.card.name != "Claustrophobia" else 0.0
+        out = TABLE.get(o.card.name, 0.3) if o.card.makes != "holds" else 0.0
     return out
 
 
