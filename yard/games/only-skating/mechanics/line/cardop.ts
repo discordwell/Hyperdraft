@@ -67,7 +67,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   const kind = kindHere(es, s, d, tier);
   const stale = trick && ((kind !== null && kind === staleKind(es, s)) || hushedNow(es, s));
   let points = Math.max(0, n);
-  const nose = trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose") ? t.parts.shrineNose : 0;
+  const nose = trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose") ? t.parts.shrineNose * (faceOf(es.game, es.run, uid)?.cost ?? 0) : 0;
   const cracked = trick && holds(es, "cracked_deck") ? t.parts.crackedDeck * blessingsCounted(es) : 0;
   const heavy = trick && holds(es, "heavy_wheels") ? t.parts.heavyPoints : 0;
   // What the Notched Deck has cut into it is its own by now.
@@ -223,7 +223,7 @@ export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardF
 }
 
 /**
- * The turn's draw: what a clause outside her turn owes it, Night Wheels' card and Wings' cards after a ride. The codex arm's locked tricks are held out first, so
+ * The turn's draw: what a clause outside her turn owes it, Night Wheels' cards and Wings' cards after a ride. The codex arm's locked tricks are held out first, so
  * no draw or shuffle brings one back. "After a ride" is `rode` (the turn just ended rode), never the closing-in count:
  * the same turns, but the count's job is the hit (T5 r7, content.counts-explained found it changing the hand).
  */

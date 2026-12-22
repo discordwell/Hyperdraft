@@ -743,7 +743,7 @@ type MomentRow = { readonly trick: string; readonly style: string; readonly perP
 export const MOMENTS: Readonly<Record<Moment, MomentRow>> = {
   play: { trick: "", style: "", perPlay: 1, perFight: 1, terms: [] },
   ride: { trick: "Ride: ", style: "When you ride on, ", perPlay: 0.7, perFight: 1.5, terms: ["ride"] },
-  firstRide: { trick: "", style: "The first time you ride on in a fight, ", perPlay: 0, perFight: 0.8, terms: ["ride"] },
+  secondRide: { trick: "", style: "When a line rides on a second time, ", perPlay: 0, perFight: 0.5, terms: ["ride", "line"] },
   land: { trick: "Land: ", style: "When you land, ", perPlay: 0.7, perFight: 1.5, terms: ["land"] },
   hurt: { trick: "While this is in the line, ", style: "When you lose health, ", perPlay: 0.7, perFight: 2, terms: [] },
   hit: { trick: "While this is in the line, when a foe hits you, ", style: "When a foe hits you, ", perPlay: 1, perFight: 4, terms: [] },
@@ -1029,10 +1029,10 @@ function doWords(d: Do, c: Clause, arm: Arm): string {
   // What went, in one amount: "Every foe loses that much health", "gain that much coin".
   const much = d.every === undefined && ((d.per === "spent" && c.purse === "block") || (d.per === "lost" && d.act === "coin"));
   const said = much ? THAT_MUCH : perSaid(d, arm, c.purse);
-  // One for each health lost is said as one amount: "gain that much Block".
-  if (d.per === "lost" && d.n === 1 && d.every === undefined) {
+  // One or two for each health lost is said as one amount: "gain that much Block", "gain twice that much Block".
+  if (d.per === "lost" && d.n <= 2 && d.every === undefined) {
     const one = ACTS[d.act].say(1, "", d, on, next);
-    if (one.startsWith("gain 1 ")) return one.replace("1", THAT_MUCH);
+    if (one.startsWith("gain 1 ")) return one.replace("1", d.n === 2 ? `twice ${THAT_MUCH}` : THAT_MUCH);
   }
   if (!much && (COUNTS[d.per].noun !== true || d.every !== undefined)) return ACTS[d.act].say(d.n, ` ${said}`, d, on, next);
   const what = shareOf(d.n, said);

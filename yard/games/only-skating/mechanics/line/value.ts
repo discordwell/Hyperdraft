@@ -20,7 +20,7 @@
 //
 // `relicWorth`: what a part is worth a fight, from its own numbers and a usual fight of the probe pack (`A_FIGHT`). A3 and T5 measure the fight; these are the draft's.
 
-import type { CardId, CardUid, EncSim, EnemyUid, Game, RelicId } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, DeckCard, EncSim, EnemyUid, Game, RelicId } from "../../../../packages/core/src/index.ts";
 import { caseDef, defOf, enemyDef, enemyMaxHp, faceOf } from "../../../../packages/core/src/index.ts";
 import type { Bar, BarRead, Kind, LineState, LineTuning, Moment } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
@@ -31,6 +31,7 @@ import { lineOf } from "../state.ts";
 import type { Prices } from "./effects.ts";
 import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
 import { lineDeckWorth } from "./deck.ts";
+import { heldOf } from "./fit.ts";
 import { landingOf } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
@@ -359,9 +360,21 @@ export function lineHabitWorth(es: EncSim, card: CardUid): number {
 /** A fight of the probe pack as the parts price themselves by it (`parts.ts` `PartRow.worth`), everything in her health. */
 const usualFight = (t: LineTuning): UsualFight => ({ ...A_FIGHT, times: usualTimes(t), foe: FOE_HP, block: BLOCK_HP, card: CARD_HP, energy: CARD_HP, grip: gripHp(t), symbol: (k) => symbolWorth(t, k) * FOE_HP });
 
-/** What a part the line reads is worth a fight, in health (core `relicWorth`); 0 for any other relic. */
-export function lineRelicWorth(game: Game, relic: RelicId): number {
+/**
+ * What a part the line reads is worth a fight, in health (core `relicWorth`); 0 for any other relic. Its row says what it
+ * is worth to a usual deck. To the deck she holds it is worth as much more or less as that deck has more or fewer of the
+ * cards it works with than a usual one does (`fit.ts`), and at the most `MOST_FIT` times.
+ */
+export function lineRelicWorth(game: Game, relic: RelicId, deck?: readonly DeckCard[]): number {
   const key = partKey(relic);
   const t = lineTuning(game);
-  return key === null ? 0 : PART_ROWS[key].worth(usualFight(t), t.parts, t);
+  if (key === null) return 0;
+  const row = PART_ROWS[key];
+  const held = deck === undefined ? null : heldOf(deck);
+  const usual = row.worth(usualFight(t), t.parts, t, held);
+  if (held === null || row.works === undefined || held.size === 0) return usual;
+  const share = held.cards.filter((c) => row.works!(c, held)).length / held.size;
+  return usual * Math.min(MOST_FIT, share / (row.wants ?? USUAL_FIT));
 }
+const USUAL_FIT = 0.3;
+const MOST_FIT = 2.5;

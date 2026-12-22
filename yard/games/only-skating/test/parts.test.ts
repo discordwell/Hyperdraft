@@ -11,8 +11,9 @@ import { game } from "../content/index.ts";
 import { lineWonValue } from "../mechanics/line/value.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { FightOpts } from "./helpers/fight.ts";
-import { fewestKind, kindOf, lineOffersRelic } from "../mechanics/line/data.ts";
-import { lineSuits } from "../mechanics/line/fit.ts";
+import { kindOf, lineOffersRelic, mostKind } from "../mechanics/line/data.ts";
+import { fitOf, heldBy, lineSuits } from "../mechanics/line/fit.ts";
+import { LINE_TUNING, lineTuning } from "../mechanics/line/tuning.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
 import type { DebtRun, Landing, LineState, LineView } from "../mechanics/types.ts";
 import { barSize } from "../mechanics/types.ts";
@@ -22,6 +23,8 @@ import { act, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, play, rea
 import { plantHand } from "./helpers/fixture.ts";
 
 const RAIL = "a1-first-boots";
+/** The parts' numbers, which their words read too. */
+const P = LINE_TUNING.parts;
 const DECK = ["ollie", "ollie", "ollie", "kickflip", "five_forty", "fifty_fifty", "brace", "brace"];
 
 /** A fight with these parts and this hand. */
@@ -68,13 +71,13 @@ describe("the parts at work", () => {
     expect(seen(r.events)).toContainEqual(["razor_tail", 1]);
   });
 
-  it("The Strongbox: a landing deals 1 more for each 5 coin", () => {
+  it("The Strongbox: a landing deals 1 more for each so many coin", () => {
     const land = (parts: readonly PartKey[], gold: number): number => {
       const s = edit(game, at(parts, ["ollie"], { gold }), (es) => void (es.enc.enemies[0]!.hp = 500));
       const p = play(game, s, one(s, "ollie")).state;
       return 500 - read(game, endTurn(game, p, `land:${firstFoe(p)}`).state).enc.enemies[0]!.hp;
     };
-    expect(land(["strongbox"], 64)).toBe(land([], 64) + 12);
+    expect(land(["strongbox"], 64)).toBe(land([], 64) + Math.floor(64 / P.strongboxPer));
   });
 
   it("Wood Chipper: the first card of a fight is gone from the deck once it is won, and no other", () => {
@@ -100,25 +103,34 @@ describe("the parts at work", () => {
     expect(after("white_knuckles")).toBeLessThan(0);
   });
 
-  it("The Provost's Whistle: the foes lose their turn on the first ride, and only then", () => {
-    const s = edit(game, at(["provosts_whistle"], []), (es) => void (es.enc.enemies[0]!.hp = 500));
-    const once = endTurn(game, s, "ride");
-    const lost = (a: GameState, b: GameState): number => a.run.hp - b.run.hp;
-    const closing = 2;
-    expect(lost(s, once.state)).toBeLessThanOrEqual(closing);
-    expect(seen(once.events).map(([k]) => k)).toEqual(["provosts_whistle"]);
-    expect(seen(endTurn(game, once.state, "ride").events)).toEqual([]);
+  it("The Provost's Whistle: the foes lose their turn as a line rides on a second time, and only then", () => {
+    const s = edit(game, at(["provosts_whistle"], ["ollie"], { hp: 900 }), (es) => es.enc.enemies.forEach((e) => (e.hp = 500)));
+    let on = play(game, s, one(s, "ollie")).state;
+    const heard: string[][] = [];
+    const lost: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      on = edit(game, on, (es) => void ((es.enc.player.block = 0), ((es.enc.mech!["line"] as unknown as LineState).grip = 9)));
+      const closing = lineView(on).closing.next;
+      const r = endTurn(game, on, "ride");
+      heard.push(seen(r.events).map(([k]) => k));
+      lost.push(on.run.hp - r.state.run.hp - closing);
+      on = r.state;
+    }
+    expect(heard).toEqual([[], ["provosts_whistle"], []]);
+    expect(lost[1]).toBe(0);
+    // An empty line rides on past nobody.
+    expect(seen(endTurn(game, endTurn(game, s, "ride").state, "ride").events)).toEqual([]);
   });
 
-  it("Bail Money: at 0 health it pays 75 coin and she stays at 1; short of 75 she is out", () => {
+  it("Bail Money: at 0 health it takes all her coin and she has a health for every three; with none to pay she is out", () => {
     const hurt = (gold: number): GameState => {
       let s = edit(game, at(["bail_money"], [], { gold, hp: 1 }), (es) => void (es.enc.enemies[0]!.hp = 500));
       for (let i = 0; i < 12 && s.screen.screen === "encounter" && s.run.gold === gold; i++) s = endTurn(game, s, "ride").state;
       return s;
     };
     const kept = hurt(75);
-    expect([kept.screen.screen, kept.run.gold]).toEqual(["encounter", 0]);
-    expect(hurt(74).screen.screen).toBe("over");
+    expect([kept.screen.screen, kept.run.gold, kept.run.hp]).toEqual(["encounter", 0, 75 / P.bailPer]);
+    expect(hurt(P.bailPer - 1).screen.screen).toBe("over");
   });
 
   it("Locals Only: a plain card is a trick of the kind the spot favours first, and says so", () => {
@@ -142,24 +154,24 @@ describe("the parts at work", () => {
     expect(lineIn(game, nextFight(game, s, fight(RAIL))).bar).toEqual(bar);
   });
 
-  it("Cargo Shorts: the hand stays, and she draws 2 fewer", () => {
+  it("Cargo Shorts: the hand stays, and she draws a card fewer", () => {
     const s = at(["cargo_shorts"], ["ollie", "brace"]);
     const r = endTurn(game, s, "ride");
     const hand = read(game, r.state).enc.piles.hand.map((h) => Number(h.uid));
     expect(hand).toEqual(expect.arrayContaining([one(s, "ollie"), one(s, "brace")]));
-    expect(hand.length).toBe(2 + 5 - 2);
+    expect(hand.length).toBe(2 + 5 - P.cargoFewer);
     expect(seen(r.events)).toContainEqual(["cargo_shorts", 2]);
   });
 
-  it("Blood Tape: a card she is short for is paid with 4 health an energy, never her last", () => {
+  it("Blood Tape: a card she is short for is paid with health for each energy, never her last", () => {
     const s = edit(game, at(["blood_tape", "knee_pads"], ["five_forty"], { hp: 20 }), (es) => void (es.enc.player.energy = 1));
     const cost = 2;
     const r = play(game, s, one(s, "five_forty"));
-    expect([r.state.run.hp, read(game, r.state).enc.player.energy]).toEqual([20 - 4 * (cost - 1), 0]);
-    // Knee Pads hears it: what it took is hers as Block.
-    expect(read(game, r.state).enc.player.block).toBeGreaterThanOrEqual(4);
-    expect(seen(r.events)).toEqual(expect.arrayContaining([["blood_tape", 4], ["knee_pads", 4]]));
-    const last = edit(game, s, (es) => void (es.run.hp = 4));
+    expect([r.state.run.hp, read(game, r.state).enc.player.energy]).toEqual([20 - P.bloodPer * (cost - 1), 0]);
+    // Knee Pads hears it: what it took is hers twice over as Block.
+    expect(read(game, r.state).enc.player.block).toBeGreaterThanOrEqual(2 * P.bloodPer);
+    expect(seen(r.events)).toEqual(expect.arrayContaining([["blood_tape", P.bloodPer], ["knee_pads", 2 * P.bloodPer]]));
+    const last = edit(game, s, (es) => void (es.run.hp = P.bloodPer));
     expect(legalActions(game, last).some((a) => a.action.t === "play")).toBe(false);
   });
 
@@ -176,14 +188,14 @@ describe("the parts at work", () => {
     expect(Object.keys(s.run.deck).length).toBe(before - 1);
   });
 
-  it("The Sponsor's Sticker: 15 coin for an energy every turn; short of 15 it takes none and gives none", () => {
+  it("The Sponsor's Sticker: coin for energy every turn; short of the coin it takes none and gives none", () => {
     const turns = (gold: number): readonly number[] => {
       const s = fightOf(game, fight(RAIL), DECK, { gold, parts: ["sponsors_sticker"] });
       const next = endTurn(game, s, "ride").state;
       return [s.run.gold, read(game, s).enc.player.energy, read(game, next).enc.player.energy];
     };
-    expect(turns(40)).toEqual([25, 4, 4]);
-    expect(turns(14)).toEqual([14, 3, 3]);
+    expect(turns(40)).toEqual([40 - P.stickerCoin, 3 + P.stickerEnergy, 3 + P.stickerEnergy]);
+    expect(turns(P.stickerCoin - 1)).toEqual([P.stickerCoin - 1, 3, 3]);
   });
 
   it("Double Set: the first landing of a turn leaves it going on, the second ends it, and they do not close in on such a turn", () => {
@@ -200,13 +212,18 @@ describe("the parts at work", () => {
     expect(read(game, endTurn(game, again, `land:${firstFoe(again)}`).state).enc.turn).toBe(2);
   });
 
-  it("Bolts: the last trick stays in the line as she lands, a plain card after it does not", () => {
+  it("Bolts: the last trick stays in the line with twice its points as she lands, a plain card after it does not", () => {
     let s = edit(game, at(["bolts"], ["kickflip", "fifty_fifty", "ollie"]), (es) => es.enc.enemies.forEach((e) => (e.hp = 500)));
     for (const k of ["kickflip", "fifty_fifty", "ollie"]) s = play(game, s, one(s, k)).state;
+    const { points } = lineIn(game, s).cards[1]!;
     const r = endTurn(game, s, `land:${firstFoe(s)}`);
-    expect(lineIn(game, r.state).cards.map((c) => c.key)).toEqual(["fifty_fifty"]);
+    expect(lineIn(game, r.state).cards.map((c) => [c.key, c.points])).toEqual([["fifty_fifty", P.boltsTimes * points]]);
+    expect(lineIn(game, r.state).trickPoints).toBe(P.boltsTimes * points);
+    // Landed again with nothing put to it, it is worth twice as much again.
+    const again = endTurn(game, r.state, `land:${firstFoe(r.state)}`);
+    expect(lineIn(game, again.state).trickPoints).toBe(P.boltsTimes ** 2 * points);
     expect(lineIn(game, r.state).bar).toEqual({ spin: 0, grind: 1, hands: 0, flip: 0 });
-    expect(seen(r.events)).toContainEqual(["bolts", 1]);
+    expect(seen(r.events)).toContainEqual(["bolts", P.boltsTimes * points]);
   });
 
   it("Training Wheels: she never wipes out, and a landing is multiplied by 4 at most", () => {
@@ -222,7 +239,7 @@ describe("the parts at work", () => {
     expect(rides.flatMap((r) => seen(r.events)).map(([k]) => k)).toContain("training_wheels");
   });
 
-  it("The Cleaver: the first landing of a fight deals nothing more, the second 10, the third 20", () => {
+  it("The Cleaver: the first landing of a fight deals nothing more, the second what it says, the third twice that", () => {
     const dealt = (parts: readonly PartKey[]): number[] => {
       let s = edit(game, at(parts, ["ollie", "ollie", "ollie"], { hp: 900 }), (es) => es.enc.enemies.forEach((e) => (e.hp = 500)));
       const out: number[] = [];
@@ -237,7 +254,7 @@ describe("the parts at work", () => {
       return out;
     };
     const [without, held] = [dealt([]), dealt(["cleaver"])];
-    expect(held.map((n, i) => n - without[i]!)).toEqual([0, 10, 20]);
+    expect(held.map((n, i) => n - without[i]!)).toEqual([0, P.cleaver, 2 * P.cleaver]);
   });
 
   it("Grip Tape Halo: three spins land as a 720, and the bar itself holds three", () => {
@@ -253,7 +270,7 @@ describe("the parts at work", () => {
     expect(seen(endTurn(game, s, `land:${firstFoe(s)}`).events)).toContainEqual(["grip_tape_halo", 1]);
   });
 
-  it("Bald Grip Tape: a ride nobody hurt her on takes a Grip and draws a card, and with no Grip nothing", () => {
+  it("Bald Grip Tape: a ride nobody hurt her on takes a Grip and draws two cards, and with no Grip nothing", () => {
     const ride = (grip: number): { readonly grip: number; readonly hand: number; readonly falls: number } => {
       const s = edit(game, at(["bald_grip_tape"], ["ollie"]), (es) => {
         (es.enc.mech!["line"] as unknown as LineState).grip = grip;
@@ -264,14 +281,14 @@ describe("the parts at work", () => {
     };
     const [none, two] = [ride(0), ride(2)];
     expect([none.grip, two.grip, none.falls]).toEqual([0, 1, 0]);
-    expect(two.hand).toBe(none.hand + 1);
+    expect(two.hand).toBe(none.hand + 2);
   });
 
-  it("Bald Grip Tape: a Grip spent in the middle of her turn draws its card at once", () => {
+  it("Bald Grip Tape: a Grip spent in the middle of her turn draws its cards at once", () => {
     const s = edit(game, at(["bald_grip_tape"], ["white_knuckles"], {}, RAIL, [...DECK, "white_knuckles"]), (es) => void ((es.enc.mech!["line"] as unknown as LineState).grip = 1));
     const held = read(game, s).enc.piles.hand.length;
     const r = play(game, s, one(s, "white_knuckles"));
-    expect(seen(r.events)).toContainEqual(["bald_grip_tape", 1]);
+    expect(seen(r.events)).toContainEqual(["bald_grip_tape", 2]);
     expect(read(game, r.state).enc.piles.hand.length).toBeGreaterThanOrEqual(held);
   });
 
@@ -287,40 +304,70 @@ describe("the parts at work", () => {
     expect(after(["best_trick_medal"])[2]).toBe(40);
   });
 
-  it("Pit Pass: every foe takes twice the hit they close in with, and none where nobody closes in", () => {
+  it("Best Trick Medal: her biggest trick counts twice as she lands, times and all, and the page says so before", () => {
+    const land = (parts: readonly PartKey[]): readonly [number, number, number] => {
+      let s = edit(game, at(parts, ["five_forty", "kickflip"]), (es) => void ((es.enc.player.energy = 9), es.enc.enemies.forEach((e) => (e.hp = 900))));
+      for (const k of ["five_forty", "kickflip"]) s = play(game, s, one(s, k)).state;
+      const said = landing(s);
+      return [said.deals, said.times, Math.max(...lineIn(game, s).cards.map((c) => c.points))];
+    };
+    const [[plain, times, best], [medal]] = [land([]), land(["best_trick_medal"])];
+    expect(medal - plain).toBe(Math.floor(best * times));
+  });
+
+  it("Wire Pads: a turn ended with no Block is given some before they move, and a turn with any is not", () => {
+    const after = (block: number): readonly (readonly [string, number])[] => {
+      const s = edit(game, at(["wire_pads"], []), (es) => void (es.enc.player.block = block));
+      return seen(endTurn(game, s, "ride").events);
+    };
+    expect(after(0)).toContainEqual(["wire_pads", P.wirePads]);
+    expect(after(3).map(([k]) => k)).not.toContain("wire_pads");
+  });
+
+  it("Toe Caps and Slate Tape: what they give goes by the deck she has, and the offer says the same number", () => {
+    for (const [k, deck] of [["toe_caps", DECK], ["slate_tape", [...DECK, "nose_grab", "nose_grab", "nose_grab", "stalefish"]]] as const) {
+      const s = fightOf(game, fight(RAIL), deck, { parts: [k] });
+      const now = fitOf(part(k), heldBy(s.run), lineTuning(game))!.now!;
+      const { player } = read(game, s).enc;
+      expect(k === "toe_caps" ? `+${player.block} Block` : `+${lineIn(game, s).grip} Grip`).toBe(now);
+      expect(k === "toe_caps" ? player.block : lineIn(game, s).grip).toBe(k === "toe_caps" ? P.toeCaps - deck.length : 1);
+    }
+  });
+
+  it("Pit Pass: every foe takes four times the hit they close in with, and none where nobody closes in", () => {
     const s = edit(game, at(["pit_pass"], ["ollie"]), (es) => es.enc.enemies.forEach((e) => ((e.hp = 100), (e.block = 0))));
     const next = lineView(s).closing.next;
     expect(next).toBeGreaterThan(0);
     const r = endTurn(game, s, "ride");
-    expect(seen(r.events)).toContainEqual(["pit_pass", 2 * next]);
-    for (const e of read(game, r.state).enc.enemies) expect(e.hp).toBeLessThanOrEqual(100 - 2 * next);
+    expect(seen(r.events)).toContainEqual(["pit_pass", P.pitTimes * next]);
+    for (const e of read(game, r.state).enc.enemies) expect(e.hp).toBeLessThanOrEqual(100 - P.pitTimes * next);
   });
 
-  it("Swellbow: a wipe-out leaves her 10 Block to start the turn with", () => {
+  it("Swellbow: a wipe-out leaves her 20 Block to start the turn with", () => {
     const s = edit(game, at(["swellbow"], ["ollie"], { hp: 60 }), (es) => void (es.enc.player.block = 0));
     const r = endTurn(game, play(game, s, one(s, "ollie")).state, "ride");
     expect(flat(r.events as never).some((e) => e.e === "mech" && e.ev === "wipedOut")).toBe(true);
-    expect(read(game, r.state).enc.player.block).toBe(10);
+    expect(read(game, r.state).enc.player.block).toBe(20);
   });
 
-  it("No Skating Sign: no reward and no shop offers the kind she holds fewest of", () => {
+  it("No Skating Sign: no reward and no shop offers a kind but the one she holds most of", () => {
     const run = { ...at([], []).run, relics: [part("no_skating_sign")] };
     const held = Object.values(run.deck).map((c) => game.content.cards[c.card]!);
-    const least = fewestKind(held);
-    for (let visit = 0; visit < 12; visit++) for (const c of rollFenceStock(game, { ...run, fenceVisits: visit }).cards) expect(kindOf(game.content.cards[c.offer.card]!)).not.toBe(least);
+    const most = mostKind(held);
+    for (let visit = 0; visit < 12; visit++) for (const c of rollFenceStock(game, { ...run, fenceVisits: visit }).cards) expect([most, null]).toContain(kindOf(game.content.cards[c.offer.card]!));
   });
 
-  it("Heavy Wheels: a trick adds 3 more than it says without them, says so on its face, and she draws one card fewer", () => {
+  it("Heavy Wheels: a trick adds more than it says without them, says so on its face, and she draws one card fewer", () => {
     const [light, heavy] = [at([], ["kickflip"]), at(["heavy_wheels"], ["kickflip"])];
     const points = (s: GameState): number => lineIn(game, play(game, s, one(s, "kickflip")).state).trickPoints;
-    expect(points(heavy)).toBe(points(light) + 3);
+    expect(points(heavy)).toBe(points(light) + P.heavyPoints);
     const text = (s: GameState): string => (combatOf(s).hand.find((c) => c.uid === one(s, "kickflip"))!).text;
     expect(text(heavy)).toContain(`+${points(heavy)} to the line`);
     const hand = (s: GameState): number => read(game, endTurn(game, s, "ride").state).enc.piles.hand.length;
     expect(hand(heavy)).toBe(hand(light) - 1);
   });
 
-  it("Kicker: what goes on past a foe she fells is doubled, and the button says so before", () => {
+  it("Kicker: what goes on past a foe she fells is three times what it was, and the button says so before", () => {
     const land = (parts: readonly PartKey[]): readonly [number, number] => {
       let s = edit(game, at(parts, ["ollie", "ollie"]), (es) => es.enc.enemies.forEach((e, i) => ((e.hp = i === 0 ? 1 : 500), (e.block = 0))));
       for (let i = 0; i < 2; i++) s = play(game, s, one(s, "ollie")).state;
@@ -329,7 +376,7 @@ describe("the parts at work", () => {
     };
     const [on, took] = land(["kicker"]);
     expect(land([])[1]).toBe(on);
-    expect(took).toBe(2 * on);
+    expect(took).toBe(P.kicker * on);
   });
 
   it("Thin Soles: 25 of her most health goes as she gets it, and she draws two more every turn", () => {
@@ -360,7 +407,7 @@ describe("the parts at work", () => {
     expect(Object.keys(after.run.deck)).toHaveLength(Object.keys(s.run.deck).length + head.options.length);
   });
 
-  it("Sawdust: each symbol the bar loses adds 5 to the line, its own card or not", () => {
+  it("Sawdust: each symbol the bar loses adds 8 to the line, its own card or not", () => {
     const rode = (parts: readonly PartKey[]): readonly [number, number, number] => {
       let s = edit(game, at(parts, ["five_forty", "kickflip"]), (es) => void ((es.enc.player.energy = 9), (es.enc.player.block = 99)));
       for (const k of ["five_forty", "kickflip"]) s = play(game, s, one(s, k)).state;
@@ -369,7 +416,7 @@ describe("the parts at work", () => {
     };
     const [none, dust] = [rode([]), rode(["sawdust"])];
     expect(none[0]).toBeGreaterThan(0);
-    expect(dust).toEqual([none[0], none[1] + 5 * none[0], none[0]]);
+    expect(dust).toEqual([none[0], none[1] + 8 * none[0], none[0]]);
   });
 
   it("Loose Trucks: she falls before the first turn, which has its usual energy, and has one more every turn after", () => {
@@ -398,12 +445,11 @@ describe("the parts at work", () => {
     expect(after(["twin_tail"], 4).shown).toBe(1);
   });
 
-  it("Pro Model: a Style of hers is out before the first turn, and her hand is as full as ever", () => {
-    const deck = [...DECK, "early_grab"];
+  it("Pro Model: her Styles are out before the first turn, and her hand is as full as ever", () => {
     const style = Object.values(game.content.cards).find((c) => c.type === "habit")!.id as string;
-    const s = fightOf(game, fight(RAIL), [...deck.slice(0, -1), style], { parts: ["pro_model"] });
+    const s = fightOf(game, fight(RAIL), [...DECK, style, style], { parts: ["pro_model"] });
     const { piles } = read(game, s).enc;
-    expect(piles.habits.map((u) => s.run.deck[u]!.card as string)).toEqual([style]);
+    expect(piles.habits.map((u) => s.run.deck[u]!.card as string)).toEqual([style, style]);
     expect(piles.hand).toHaveLength(read(game, fightOf(game, fight(RAIL), DECK)).enc.piles.hand.length);
   });
 
@@ -421,14 +467,14 @@ describe("the parts at work", () => {
     expect(lineView(alone).sent).toEqual([]);
   });
 
-  it("Worn-In Deck: a reshuffle of the draw pile puts one of each kind on the bar, held or not", () => {
+  it("Worn-In Deck: a reshuffle of the draw pile puts two of each kind on the bar, held or not", () => {
     const s = edit(game, at(["worn_in_deck"], ["ollie"]), (es) => {
       es.enc.piles.discard.push(...es.enc.piles.window, ...es.enc.piles.unseen);
       es.enc.piles.window = [];
       es.enc.piles.unseen = [];
     });
     const r = endTurn(game, s, "ride");
-    expect(seen(r.events)).toContainEqual(["worn_in_deck", 4]);
+    expect(seen(r.events)).toContainEqual(["worn_in_deck", 8]);
   });
 
   it("Two-Tone Deck: two kinds on the bar add as much more as it says, one or three add what they did", () => {
@@ -439,7 +485,7 @@ describe("the parts at work", () => {
     };
     const more = (...keys: readonly string[]): number => times(["two_tone_deck"], keys) - times([], keys);
     expect(more("ollie", "ollie")).toBe(0);
-    expect(more("five_forty", "kickflip")).toBe(1);
+    expect(more("five_forty", "kickflip")).toBe(P.twoTone);
     expect(more("five_forty", "kickflip", "fifty_fifty")).toBe(0);
   });
 
@@ -479,7 +525,7 @@ describe("the parts at work", () => {
     expect(won([])[0].run.gold).toBeGreaterThan(0);
   });
 
-  it("Unbending Plate: half her Block, rounded up, is there at the start of her next turn", () => {
+  it("Unbending Plate: all the Block they left her is there at the start of her next turn", () => {
     const s = edit(game, at(["unbending_plate"], []), (es) => {
       es.enc.enemies.forEach((e) => (e.hp = 100));
       es.enc.player.block = 61;
@@ -489,7 +535,8 @@ describe("the parts at work", () => {
     expect(read(game, r.state).enc.player.block).toBe(left);
     const lost = lineView(s).closing.next;
     expect(left).toBeGreaterThan(0);
-    expect(left).toBeLessThanOrEqual(Math.ceil((61 - lost) / 2));
+    expect(left).toBeLessThanOrEqual(61 - lost);
+    expect(left).toBeGreaterThan((61 - lost) / 2);
   });
 
   it("Bolt Cutters: every stop of the next row is a way on, drawn as one", () => {
@@ -532,7 +579,7 @@ describe("where the parts come from", () => {
       const sold = shopOf(n);
       expect(sold).toHaveLength(3);
       expect(sold.filter((r) => listed("shop").includes(r)), `seed ${n}`).toHaveLength(1);
-      for (const r of sold) expect([...listed("gone"), ...PART_KEYS.filter((k) => typeof PARTS[k].from === "object" && k !== "organ_trucks").map(part)]).not.toContain(r);
+      for (const r of sold) expect(PART_KEYS.filter((k) => typeof PARTS[k].from === "object" && k !== "organ_trucks").map(part)).not.toContain(r);
     }
   });
 
@@ -570,7 +617,7 @@ describe("where the parts come from", () => {
   it("a part that only does something beside something else is not offered without it", () => {
     const run = (deck: readonly string[], debt?: FightOpts["debt"]): RunState => fightOf(game, fight(RAIL), deck, debt === undefined ? {} : { debt }).run;
     const [bare, all] = [run(DECK), run([...DECK, "hangtime", "backspin"], owing)];
-    for (const k of ["pro_model", "crossed_ledger", "cracked_deck", "gods_wheels", "best_trick_medal"] as const) {
+    for (const k of ["pro_model", "crossed_ledger", "cracked_deck", "gods_wheels"] as const) {
       expect(lineOffersRelic(game, bare, part(k)), k).toBe(false);
       expect(lineOffersRelic(game, all, part(k)), k).toBe(true);
     }
@@ -578,7 +625,6 @@ describe("where the parts come from", () => {
 
   it("the parts a run starts from are the run list's", () => {
     for (const r of RUN_PARTS) expect(PARTS[r as unknown as PartKey].from).toBe("run");
-    expect(relicId("wire_pads") as string).toBe(listed("gone")[0]);
     expect(game.content.cases[fight("a1-example") as CaseId]?.tier).toBe("elite");
   });
 });

@@ -124,9 +124,9 @@ export const CARD_ACTS: readonly CardAct[] = ["windUp", "scabOver", "deathGrip"]
  * - `wipeOut`: she wiped out, from a ride or a card, a fall that cost her nothing too;
  * - `shuffle`: her discard pile became her draw pile (never the shuffle that opens a fight), once a turn: a deck small enough
  *   to be shuffled by every card she draws would do it without end;
- * - `firstRide`: the first ride of a fight, just before its `ride`.
+ * - `secondRide`: a line rides on for the second time, just before its `ride`.
  */
-export type Moment = "shed" | "end" | "wipeOut" | "shuffle" | "play" | "ride" | "firstRide" | "land" | "hurt" | "hit" | "turn" | "gripSpent" | "third" | "first" | "seven20" | "fell" | "blockGained" | "while" | "held";
+export type Moment = "shed" | "end" | "wipeOut" | "shuffle" | "play" | "ride" | "secondRide" | "land" | "hurt" | "hit" | "turn" | "gripSpent" | "third" | "first" | "seven20" | "fell" | "blockGained" | "while" | "held";
 
 /** What a clause may count (`line/effects.ts` `COUNTS`): a reader's counts, and these, which count the card's own print too. */
 export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tricksThisTurn" | "tricksInLine" | "before" | "lost" | "spent" | "gained" | "landings" | "onBar" | "flips" | "inHand" | "foes" | "moreFoes" | "foesHit" | "coming" | "spins" | "styles";
@@ -724,17 +724,23 @@ export type LineTuning = {
   /** The board parts' numbers (6.3), by what each does. */
   readonly parts: {
     readonly bellMetal: number;
-    readonly slateTape: number;
+    /** Slate Tape: the Hands cards of her deck each Grip takes. */
+    readonly slatePer: number;
     readonly organTrucks: number;
     readonly wheelsShare: number;
     readonly crackedDeck: number;
+    /** Wire Pads: the Block a turn ended with none is given. */
     readonly wirePads: number;
+    /** Shrine Nose: what the first trick of a turn adds for each energy it costs. */
     readonly shrineNose: number;
     readonly brassKicktail: number;
+    /** Toe Caps: the deck's size each card short of which is a Block a turn. */
     readonly toeCaps: number;
     readonly nightWheels: number;
     readonly marbleBearings: number;
+    /** Patchwork Deck: the Block for landing three kinds, and all four. */
     readonly patchworkDeck: number;
+    readonly patchworkFour: number;
     readonly trenchWheels: number;
     /** The codex arm's Dark God's Wheels: energy more on each fight's first turn. */
     readonly codexWheels: number;
@@ -743,9 +749,8 @@ export type LineTuning = {
     /** The Strongbox: what each landing deals more, for each so many coin. */
     readonly strongbox: number;
     readonly strongboxPer: number;
-    /** Bail Money: the coin it takes, and the health she stays at. */
-    readonly bailCoin: number;
-    readonly bailHealth: number;
+    /** Bail Money: the coin each health she stays at takes. */
+    readonly bailPer: number;
     /** Cargo Shorts: the cards fewer she draws each turn. */
     readonly cargoFewer: number;
     /** Blood Tape: the health each energy she is short of takes. */
@@ -753,6 +758,8 @@ export type LineTuning = {
     /** The Sponsor's Sticker: the coin a fight takes, and the energy it gives every turn of it. */
     readonly stickerCoin: number;
     readonly stickerEnergy: number;
+    /** Bolts: what the trick that stays has its points multiplied by. */
+    readonly boltsTimes: number;
     /** Training Wheels: the most a landing is multiplied by. */
     readonly timesMost: number;
     /** The Cleaver: what each landing of a fight deals more than the one before it. */
@@ -777,8 +784,6 @@ export type LineTuning = {
     readonly notch: number;
     /** Hat on the Ground: how much of what a winning landing had to spare makes one coin. */
     readonly hatPer: number;
-    /** Unbending Plate: the share of her Block that stays as her turn starts. */
-    readonly plateKeeps: number;
     /** All-Nighter: the cards a Rest fixes. */
     readonly allNighter: number;
   };
