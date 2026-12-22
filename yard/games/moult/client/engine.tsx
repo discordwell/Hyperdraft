@@ -14,6 +14,8 @@ import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../.
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
 import { MOULT } from "../mechanics/kinds.ts";
+import type { EventAt } from "../mechanics/road.ts";
+import { eventAt } from "../mechanics/road.ts";
 import { MOULT_KEY } from "./stage/keys.ts";
 
 /** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
@@ -119,7 +121,7 @@ export type Count = { readonly id: string; readonly name: string; readonly says:
  * the health of every foe, by action key and foe. `counts`: every count the game's modules declare. `climb`: the fight
  * after a moult now.
  */
-export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null };
+export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null; /** The event the run stands at (event.tsx). */ readonly event?: EventAt | null };
 
 /** The fight as it would stand if she moulted now, played on a copy: every foe's new intent and what is then coming. Null when she cannot, or when it would show a card not yet hers to know. */
 function climbOf(state: GameState): EncounterView | null {
@@ -169,7 +171,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state), counts: countsOf(state), climb: climbOf(state) }) as Observation,
+  observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state), counts: countsOf(state), climb: climbOf(state), event: eventAt(played(state), state) }) as Observation,
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for
   // cards with symbols; the scaffold's cards have none, so a spend changes nothing, and the template draws no control
   // for it (every action offered has its control: packages/shell/gfx/run.ts). A game whose cards spend draws it.

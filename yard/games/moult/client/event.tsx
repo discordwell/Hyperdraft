@@ -1,88 +1,102 @@
 // A stop where something happens and nobody fights: what is there, then each choice as a tile with what it takes and what
-// it gives, and the way out, which is free. The events are the game's own data (packages/mechanics/src/events); this page
-// draws whichever one the run stands at.
+// it gives, and the way out, which is free. What the page draws is `EventAt` (mechanics/road.ts), worked out by the
+// engine for the run as it stands (engine.tsx `observe`), so a tile says what the choice will do.
 
 import type { ReactNode } from "react";
-import { cardId, relicId, relicText } from "../../../packages/core/src/index.ts";
-import type { EventAt, EventChoice, EventCost, EventGain } from "../../../packages/mechanics/src/index.ts";
-import { eventAt } from "../../../packages/mechanics/src/index.ts";
+import { cardId, favorId, relicText } from "../../../packages/core/src/index.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { game } from "../content/index.ts";
-import type { Model } from "./engine.tsx";
-import { cardFace } from "./pack.tsx";
+import { PEOPLE } from "../content/people.ts";
+import type { ChoiceAt, EventAt, Told } from "../mechanics/road.ts";
+import type { Model, Tried } from "./engine.tsx";
+import { cardFace, upgradesOf } from "./pack.tsx";
 
 /** The event the page stands at, or null on any other page. */
-export function eventOf(m: Pick<Model, "obs" | "shown">): EventAt | null {
-  const screen = (m.shown ?? m.obs)?.screen;
-  return screen?.view === "board" ? eventAt(game, screen.hub) : null;
-}
+export const eventOf = (m: Pick<Model, "obs" | "shown">): EventAt | null => ((m.shown ?? m.obs) as Tried | null)?.event ?? null;
 
 type Size = { readonly tile: number; readonly card: { readonly w: number; readonly h: number }; readonly picture: number };
-const DESK: Size = { tile: 400, card: { w: 130, h: 181 }, picture: 96 };
+const DESK: Size = { tile: 400, card: { w: 130, h: 181 }, picture: 84 };
 const PHONE: Size = { tile: 330, card: { w: 76, h: 106 }, picture: 48 };
 
-/** One thing of a trade: a number by its glyph, a card by its face, a relic by its picture with what it does. */
-function Thing(props: { readonly of: EventCost | EventGain; readonly size: Size }) {
+/** The glyph a thing of a trade goes by: its own word's where the game draws one. */
+const GLYPH: Readonly<Record<Told["glyph"], string>> = {
+  health: "health", most: "health", gold: "gold", shell: "guard", holds: "guard", limb: "limb", might: "grit", cast: "cast",
+  cracked: "exposed", leaking: "bleeding", upgrade: "upgrade", remove: "goes", card: "deck", relic: "relic", jar: "relic",
+};
+
+/** One thing of a trade: a card by its face, a relic or a jar with what it does, anything else by its glyph; and in words. */
+function Thing(props: { readonly of: Told; readonly size: Size }) {
   const { of, size } = props;
-  if ("health" in of || "gold" in of) {
-    const [glyph, n] = "health" in of ? (["health", of.health] as const) : (["gold", of.gold] as const);
-    return <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-title)" }}><Glyph name={glyph} size={34} />{n}</span>;
-  }
-  if ("relic" in of) {
-    const r = game.content.relics[relicId(of.relic)];
-    if (r === undefined) return null;
+  const words = <span data-words="rules" style={{ fontSize: "var(--fs-md)", lineHeight: 1.3, textAlign: "left" }}>{of.text}</span>;
+  if (of.card !== undefined) {
+    const plain = cardFace(of.card.id);
+    const face = plain !== null && of.card.tier > 0 ? (upgradesOf(plain)?.[0] ?? plain) : plain;
     return (
-      <span className="col" style={{ alignItems: "center", gap: 6 }}>
-        <span aria-hidden="true" style={{ width: size.picture, height: size.picture, flex: "none" }}><Art artKey={`relic/${r.id}`} w={size.picture} h={size.picture} fit="contain" /></span>
-        <span className="display">{r.name}</span>
-        <span data-words="rules" style={{ fontSize: "var(--fs-md)", lineHeight: 1.3 }}>{relicText({ game, combat: null }, r)}</span>
+      <span className="row" style={{ gap: 12, alignItems: "center", flexWrap: "nowrap" }}>
+        {face !== null && <Card face={face} w={size.card.w} h={size.card.h} zone="event" tips kindWord={false} />}
+        {words}
       </span>
     );
   }
-  const face = cardFace(cardId("card" in of ? of.card : of.curse));
-  return face === null ? null : <Card face={face} w={size.card.w} h={size.card.h} zone="event" tips kindWord={false} />;
+  const relic = of.relic === undefined ? undefined : game.content.relics[of.relic];
+  const jar = of.jar === undefined ? undefined : game.content.favors?.[favorId(of.jar)];
+  if (relic !== undefined || jar !== undefined) {
+    const does = relic !== undefined ? relicText({ game, combat: null }, relic) : cardFace(cardId(`jar_${of.jar}`))?.text;
+    return (
+      <span className="row" style={{ gap: 12, alignItems: "center", flexWrap: "nowrap", textAlign: "left" }}>
+        {relic !== undefined && <span aria-hidden="true" style={{ width: size.picture, height: size.picture, flex: "none" }}><Art artKey={`relic/${relic.id}`} w={size.picture} h={size.picture} fit="contain" /></span>}
+        <span className="col" style={{ gap: 4, alignItems: "flex-start" }}>
+          <span className="display">{relic?.name ?? jar?.name}</span>
+          <span data-words="rules" style={{ fontSize: "var(--fs-md)", lineHeight: 1.3 }}>{does}</span>
+        </span>
+      </span>
+    );
+  }
+  return <span className="row" style={{ gap: 10, alignItems: "center", flexWrap: "nowrap" }}><Glyph name={GLYPH[of.glyph]} size={26} />{words}</span>;
 }
 
-/** One side of a trade, under its word. */
-function Side(props: { readonly word: string; readonly of: readonly (EventCost | EventGain)[]; readonly size: Size }) {
+/** One side of a trade, under its word; nothing at all where there is nothing on it. */
+function Side(props: { readonly word: string; readonly of: readonly Told[]; readonly size: Size }) {
+  if (props.of.length === 0) return null;
   return (
-    <span className="col" style={{ flex: 1, alignItems: "center", gap: 10, minWidth: 0 }}>
-      <span style={{ opacity: 0.8 }}>{props.word}</span>
-      <span className="row" style={{ flex: 1, gap: 10, alignItems: "center", justifyContent: "center" }}>
-        {props.of.map((x) => <Thing key={JSON.stringify(x)} of={x} size={props.size} />)}
-      </span>
+    <span className="col" style={{ alignItems: "stretch", gap: 8, minWidth: 0 }}>
+      <span style={{ opacity: 0.7, textAlign: "left", fontSize: "var(--fs-md)" }}>{props.word}</span>
+      {props.of.map((x) => <Thing key={x.text} of={x} size={props.size} />)}
     </span>
   );
 }
 
-function Choice(props: { readonly choice: EventChoice; readonly actionKey: string | null; readonly size: Size }) {
+function Choice(props: { readonly choice: ChoiceAt; readonly size: Size }) {
   const { choice, size } = props;
   return (
-    <ActionButton actionKey={props.actionKey} reason="You can't pay for it, or you have it already." style={{ width: size.tile, display: "flex", flexDirection: "column", alignItems: "stretch", gap: 14, padding: 16, minHeight: 0, textTransform: "none", whiteSpace: "normal", ...(props.actionKey === null ? { opacity: 0.45 } : {}) }}>
+    <ActionButton actionKey={choice.key} reason={choice.not ?? undefined} style={{ width: size.tile, display: "flex", flexDirection: "column", alignItems: "stretch", gap: 14, padding: 16, minHeight: 0, textTransform: "none", whiteSpace: "normal", ...(choice.key === null ? { opacity: 0.45 } : {}) }}>
       <span className="display" style={{ fontSize: "var(--fs-lg)" }}>{choice.label}</span>
-      <span className="row" style={{ flex: 1, alignItems: "stretch", flexWrap: "nowrap", gap: 8 }}>
-        <Side word={choice.pays.some((p) => "curse" in p) ? "You take on" : "You give"} of={choice.pays} size={size} />
-        <span aria-hidden="true" style={{ alignSelf: "stretch", borderLeft: "var(--stroke-hair) solid var(--line)" }} />
-        <Side word="You get" of={choice.gets} size={size} />
-      </span>
+      <Side word="Costs" of={choice.pays} size={size} />
+      <Side word="Gets you" of={choice.gets} size={size} />
     </ActionButton>
   );
 }
 
 /** The event's page under the bar. `heading` is the pages' own, so its name stands as theirs do. */
 export function EventPage(props: { readonly at: EventAt; readonly phone: boolean; readonly heading: (name: string, says: ReactNode) => ReactNode }) {
-  const { def, keys, leave } = props.at;
+  const { name, says, who, choices, leave } = props.at;
   const size = props.phone ? PHONE : DESK;
+  const person = who === null ? null : PEOPLE[who];
   return (
     <>
-      {props.heading(def.name, <span data-words="story">{def.says}</span>)}
+      {props.heading(name, (
+        <span className="col" style={{ gap: 6, alignItems: "center" }}>
+          {person !== null && <span>{person.name}. {person.trade}.</span>}
+          <span data-words="story" style={{ display: "block", maxWidth: 760, lineHeight: 1.45 }}>{says}</span>
+        </span>
+      ))}
       <div data-region="choices" className="row" style={{ gap: 18, justifyContent: "center", alignItems: "stretch" }}>
-        {def.choices.map((c, i) => <Choice key={c.label} choice={c} actionKey={keys[i] ?? null} size={size} />)}
+        {choices.map((c) => <Choice key={c.label} choice={c} size={size} />)}
       </div>
-      <ActionButton actionKey={leave} moveOn="leave">{def.leave}</ActionButton>
+      <ActionButton actionKey={leave.key} moveOn="leave">{leave.label}</ActionButton>
     </>
   );
 }
