@@ -104,11 +104,12 @@ export function WaterStage(props: StageProps) {
       const q = s.calm ? 0 : s.mood.quake;
       const dx = q * Math.sin(s.clock * 71) * 7;
       const dy = q * Math.cos(s.clock * 63) * 5;
-      for (const [pencil, paint] of [[g, paintUnder], [o, paintOver]] as const) {
+      for (const [pencil, paint, more] of [[g, paintUnder, "under"], [o, paintOver, "over"]] as const) {
         pencil.setTransform(1, 0, 0, 1, 0, 0);
         pencil.clearRect(0, 0, c2.width, c2.height);
         pencil.setTransform(k, 0, 0, k, dx * k, dy * k);
         paint(pencil, s, act);
+        live.painter?.[more](pencil, s, act);
       }
       const list = order(s);
       animals.draw(list.filter((a) => !inInk(a)).map((a) => figureOfActor(a, s)), s.m);

@@ -41,7 +41,9 @@ import { Water, useHeld, useMath } from "./board/water.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { faceOf, printedFaceOf } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
-import { dropOn, keyOver, markedOf, namesOf, solePlay, taken, waysOf } from "./play.ts";
+import { armsOut, colourAt, dropOn, giveInk, keyOver, markedOf, namesOf, solePlay, taken, takes, waysOf } from "./play.ts";
+import { Ink, inkPainter } from "./ink.tsx";
+import { armSlot } from "./board/ink/painter.ts";
 import { SpentRow } from "./spent.tsx";
 import { orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
@@ -86,14 +88,15 @@ function draggedFromHand(): number | null {
 
 /**
  * What a card let go at `p` would be let go on: a thing it can name before any other there (a fish may swim before the
- * foe it is for), else what is on top. Null over the hand, where it goes back. Read off the page as it stands: what a
+ * foe it is for), then Maren, who takes it as ink, else what is on top. Null over the hand, where it goes back. Read off the page as it stands: what a
  * lifted card opens (the spent pile's row, its ways in) was not there as the drag began.
  */
 function dropAt(p: Point, names: readonly string[]): string | null {
   const hand = designRect(document.querySelector(`[data-zone="${ZONE.hand}"]`));
   if (p.x >= hand.x && p.x <= hand.x + hand.w && p.y >= hand.y && p.y <= hand.y + hand.h) return null;
   const all = targetsOnPage();
-  return dropUnder(all.filter((x) => names.includes(x.name)), p.x, p.y, SEAM) ?? dropUnder(all, p.x, p.y, SEAM);
+  const under = (of: (name: string) => boolean): string | null => dropUnder(all.filter((x) => of(x.name)), p.x, p.y, SEAM);
+  return under((x) => names.includes(x)) ?? under((x) => colourAt(x) !== undefined) ?? under(() => true);
 }
 
 /** The drop under the drag now, read once for each move of it: a page read again and again as it draws is slow. */
@@ -396,7 +399,7 @@ function goesTo(asks: Ask | null, aimed: boolean): string {
  */
 function CardButton(props: { readonly card: HandCard; readonly asks: Ask | null; readonly can: boolean; readonly lifts: boolean; readonly one: ActionKey | null; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
   const { card, can, lifts, one, aimed } = props;
-  const tip = useTip({ title: card.name, line: can ? goesTo(props.asks, aimed) : (card.why ?? "It can't be played now.") }, { page: THING.card(card.card), anchor: overPeek, acts: true });
+  const tip = useTip({ title: card.name, line: can ? goesTo(props.asks, aimed) : `${card.why ?? "It can't be played now."}${lifts ? " Maren can take it as ink." : ""}` }, { page: THING.card(card.card), anchor: overPeek, acts: true });
   // `aim`: a card that goes at a thing, picked up by a press and then that pressed (the shell's own gesture specs read it).
   const control = can && props.asks !== null ? { control: "aim" } : {};
   if (one !== null)
@@ -528,7 +531,9 @@ function useAim(m: Model): Aim | null {
     };
   }, [picked, names.join()]);
   const over = dragged !== null ? dragOver : picked ? hover : null;
-  const key = t === null || view === null ? null : keyOver(t, view, was, over);
+  const colour = colourAt(over);
+  const given = view === null || colour === undefined ? null : giveInk(mechOf(m.obs)!.fall, view, m.local.arms, colour);
+  const key = t === null || view === null ? null : given === null ? keyOver(t, view, was, over) : given.do === "act" ? given.key : null;
   useLayoutEffect(() => live.hold(key === null ? null : { t: "key", key }), [key]);
   return uid === null ? null : { uid, dragged: dragged !== null, was, view, names, over, key };
 }
@@ -581,7 +586,21 @@ export function Fight(props: Props) {
   const letGo = (uid: number, drop: string | null, from: Point | null): "taken" | "none" => {
     const view = viewOf(uid);
     const was = m.local.hand?.card === uid ? m.local.hand : null;
-    const d = t === null || view === null || drop === null ? null : dropOn(t, view, was, drop);
+    const colour = colourAt(drop);
+    if (t !== null && view !== null && colour !== undefined) {
+      const g = giveInk(fall, view, m.local.arms, colour);
+      if (g.do === "arms") {
+        send({ kind: "local", msg: { t: "arms", arms: g.arms } });
+        return "taken";
+      }
+      if (g.do === "act" && takes(t, g.key)) {
+        inkPainter.go();
+        send({ kind: "act", key: g.key });
+        return "taken";
+      }
+      if (from !== null) live.say(fall.ink.done ? "She has inked this turn" : `This ink takes ${fall.ink.takes} cards`, "page", { x: from.x, y: from.y - 40 });
+    }
+    const d = t === null || view === null || drop === null || colour !== undefined ? null : dropOn(t, view, was, drop);
     if (d?.do === "act") {
       enters(from);
       send({ kind: "act", key: d.key });
@@ -591,6 +610,9 @@ export function Fight(props: Props) {
       send({ kind: "local", msg: { t: "hand", held: d.held } });
       return "taken";
     }
+    // Let go on the water it says why it is no play; over the hand it is only put back.
+    const c = cardOfHand(uid);
+    if (drop !== null && colour === undefined && c !== null && !c.playable && from !== null) live.say(sentence(c.why), "page", { x: from.x, y: from.y - 40 });
     if (was !== null) send({ kind: "local", msg: { t: "drop" } });
     return "none";
   };
@@ -648,13 +670,17 @@ export function Fight(props: Props) {
   const choice = pending !== null && pending.choice !== "scryPlace" ? pending : null;
 
   // ---- the hand
+  // What stands in Maren's arms has left the row.
+  const row = hands.hand.filter((x) => !m.local.arms.some((a) => a.card === x.uid));
+  /** Whether Maren takes a card as ink now: then a card no play takes can be lifted too. */
+  const inks = t !== null && armsOut(fall, m.local.arms.length) > 0;
   // An empty place at its end for each follower told to rise: what stands in it is the water's to draw.
   const rising = t?.draft.orders.filter((x) => x.kind === "r").length ?? 0;
-  const slots = slotsOf(box, l, hands.hand.length + rising);
+  const slots = slotsOf(box, l, row.length + rising);
   const peekUid = peek ?? aim;
-  const peekAt = peekUid === null ? -1 : hands.hand.findIndex((x) => x.uid === peekUid);
+  const peekAt = peekUid === null ? -1 : row.findIndex((x) => x.uid === peekUid);
   // A card laid too small for its words shows its whole face when it is pointed at or picked.
-  const peeked = peekAt < 0 || slots[peekAt]?.less !== true ? null : { card: hands.hand[peekAt]!, slot: slots[peekAt]! };
+  const peeked = peekAt < 0 || slots[peekAt]?.less !== true ? null : { card: row[peekAt]!, slot: slots[peekAt]! };
   const peekSize = phone ? phonePeek(l) : z.card;
   const handEnd = slots.length === 0 ? 0 : slots[slots.length - 1]!.x + slots[slots.length - 1]!.w;
   const handScrolls = handEnd > l.hand.w + 1;
@@ -663,6 +689,9 @@ export function Fight(props: Props) {
   const done = m.legal.find((x) => packOf(x)?.t === "doneChoosing")?.key ?? null;
   const end = board.playing ? null : (legalKey(t?.end.key) ?? endTurnKey(m.legal));
   const endName = (t?.end.name ?? "End turn").toUpperCase();
+  /** A card over Maren is as big as the place she holds up for it. */
+  const slot = armSlot(fall.ink.takes, u, 0);
+  const armSize = { w: slot.w * u.k, h: slot.h * u.k };
   const handFace = (uid: number) => {
     const h = hands.hand.find((x) => x.uid === uid);
     if (h !== undefined) return faceOf(h, h.uid);
@@ -698,7 +727,8 @@ export function Fight(props: Props) {
       {/* The water takes a card dropped on no foe: a play with no target. */}
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
       {/* Where letting the held card go on the open water is a play, the water's edge is lit to say so. */}
-      {onWater && <div data-region="water-asks" aria-hidden="true" style={{ ...at(l.stage), zIndex: 1, pointerEvents: "none", boxShadow: "inset 0 0 0 4px var(--game-glow), inset 0 0 70px var(--game-lit)" }} />}
+      {onWater && colourAt(aiming?.over ?? null) === undefined && <div data-region="water-asks" aria-hidden="true" style={{ ...at(l.stage), zIndex: 1, pointerEvents: "none", boxShadow: "inset 0 0 0 4px var(--game-glow), inset 0 0 70px var(--game-lit)" }} />}
+      <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={t === null || spending || aiming?.view == null ? null : { view: aiming.view, over: aiming.over }} onPress={aiming?.dragged === true ? null : press} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} />
       {goes !== null && aim !== null && <WaterButton name={aimName} line={onWater ? `Press the water to play ${aimName}, or press the card again to put it back.` : `Press what ${aimName} is for, or press the card again to put it back.`} rect={l.stage} onPress={() => press(DROP.stage)} />}
       {/* While a look waits, its panel stands over the water: what lies under it takes no press (inert) until she picks. */}
       <div inert={looking || (goes !== null && aim !== null && !inWater)} style={{ display: "contents" }}>
@@ -757,7 +787,7 @@ export function Fight(props: Props) {
           phone's hand too long for a finger's step on each card scrolls along. */}
       <div data-zone={ZONE.hand} onScroll={(e) => setScrolled(e.currentTarget.scrollLeft)} style={{ ...at(l.hand), isolation: "isolate", ...(handScrolls ? { overflowX: "auto", overflowY: "hidden" } : {}) }}>
         {slots.map((r, i) => {
-          const h = hands.hand[i];
+          const h = row[i];
           // An empty slot draws nothing, the cards keeping their places.
           if (h === undefined) return null;
           const place = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, zIndex: i + 1 } as const;
@@ -776,7 +806,8 @@ export function Fight(props: Props) {
           // What no play takes now is shaded, and says why when it is pressed or pulled at; while END TURN plays, that is
           // every card, and those she can play light up as her turn starts.
           const idle = free && !can;
-          const face = <Card face={faceOf(h, h.uid)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice !== null ? chosen !== null : spending ? spendKey !== null : h.playable} kindWord={false} tips={!r.brief} selected={aim === h.uid || spent || markedNow} brief={r.brief ? true : r.less ? "cut" : false} onPointerDown={asked ? undefined : can ? dragCard(h.uid) : idle ? refuse(h) : undefined} />;
+          const lifts = can || (idle && inks && view !== null);
+          const face = <Card face={faceOf(h, h.uid)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice !== null ? chosen !== null : spending ? spendKey !== null : h.playable} kindWord={false} tips={!r.brief} selected={aim === h.uid || spent || markedNow} brief={r.brief ? true : r.less ? "cut" : false} onPointerDown={asked ? undefined : lifts ? dragCard(h.uid) : idle ? refuse(h) : undefined} />;
           const one = can && !asked ? solePlay(t, view, true) : null;
           const control = spending ? (
             <ActionButton actionKey={spendKey} control={CONTROL.spend(h.uid)} style={style} attrs={spent ? { ...fan, "data-selected": "true" } : fan}>
@@ -791,7 +822,7 @@ export function Fight(props: Props) {
               {face}
             </UiButton>
           ) : (
-            <CardButton card={h} asks={view?.asks ?? null} can={can} lifts={can} one={one} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style} attrs={fan}>
+            <CardButton card={h} asks={view?.asks ?? null} can={can} lifts={lifts} one={one} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style} attrs={fan}>
               {face}
             </CardButton>
           );
@@ -801,6 +832,7 @@ export function Fight(props: Props) {
             <div
               key={h.uid}
               data-slot={h.uid}
+              {...(asked ? { "data-drop": DROP.card(h.uid) } : {})}
               style={place}
               {...(says === null ? {} : saysAttrs(says))}
               onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(h.uid)}
@@ -834,7 +866,7 @@ export function Fight(props: Props) {
       <MoreCards side="left" n={outside.left} rect={l.hand} />
       <MoreCards side="right" n={outside.right} rect={l.hand} />
       {phone && peeked !== null && aiming?.dragged !== true && <Peek card={peeked.card} at={{ x: 4, y: l.bandTop - peekSize.h - 4 }} size={peekSize} why={t !== null && !spending && choice === null && !peeked.card.playable ? sentence(peeked.card.why) : undefined} onPut={aim === peeked.card.uid ? () => send({ kind: "local", msg: { t: "drop" } }) : undefined} />}
-      <DragLayer faceOf={handFace} brief={phone} clear={() => aiming !== null && aiming.over !== null && aiming.over !== DROP.stage} />
+      <DragLayer faceOf={handFace} brief={phone} sizeAt={() => (inks && aiming !== null && colourAt(aiming.over) !== undefined ? armSize : null)} clear={() => aiming !== null && aiming.over !== null && aiming.over !== DROP.stage && !(inks && colourAt(aiming.over) !== undefined)} />
       <Said l={l} k={u.k} phone={phone} width={box.size.w} />
     </div>
   );
