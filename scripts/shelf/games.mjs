@@ -23,5 +23,6 @@ export const RECIPES = {
   kindling: { seed: 5, decks: { deck: 'tent', foe_deck: 'orchard' }, pick: 'turn4' },
   clankers: { seed: 5, decks: { deck: 'forge', foe_deck: 'mirth' } },
   scp: { seed: 11, decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], unready: '.scp-light:not([data-lit])' },
+  yugioh: { seed: 5, decks: { deck: 'dragon', foe_deck: 'monarch' }, turns: [3, 4, 5, 6, 7], pick: 'turn5' },
   minecraft: { pick: 'turn4', unready: '.mc:not([data-ready])' },
 };

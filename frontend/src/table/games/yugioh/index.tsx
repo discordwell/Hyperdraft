@@ -89,7 +89,7 @@ export default defineGame<DuelBoard>({
   DeckFace: DeckStone,
   terms,
   about,
-  reminder: 'They see what your face-down cards let pass',
+  reminder: (board) => (board.you.backs.some((id) => id !== null && !board.cards[id]?.up) ? 'They see what your face-down cards let pass' : null),
   intro: [
     { title: 'Your face-down cards answer', text: 'Drag a card into the small row to lay it face-down. When they attack or summon, it asks you: now, or not yet? Once it lets something pass, they may guess what it waits for.', picture: <AnswerScreen /> },
     { title: 'The higher number stands', text: 'Drag a monster onto what it should attack. The weaker one breaks, and its side loses the difference. Summon one monster a turn; the strongest cost you others.', picture: <StrengthScreen /> },
