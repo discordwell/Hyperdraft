@@ -28,12 +28,12 @@ export function useTaught(): { readonly told: readonly Lesson[]; readonly tell: 
   const store = useStore();
   const [told, setTold] = useState(() => readTaught(store.deviceStore(), store.game.ns));
   const tell = (l: Lesson): void => {
-    if (told.includes(l)) return;
-    const now = [...told, l];
-    setTold(now);
+    setTold((had) => (had.includes(l) ? had : [...had, l]));
     if (store.sessionMode() !== "run") return;
     try {
-      store.deviceStore()?.setItem(keyOf(store.game.ns), JSON.stringify(now));
+      const kept = store.deviceStore();
+      const had = readTaught(kept, store.game.ns);
+      if (!had.includes(l)) kept?.setItem(keyOf(store.game.ns), JSON.stringify([...had, l]));
     } catch {
       // A store that is blocked keeps it for this fight only.
     }

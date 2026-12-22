@@ -712,7 +712,7 @@ export function Fight(props: Props) {
   const over = useSyncExternalStore(drags.subscribe, overOf, overOf);
   const present = useContext(PresenceContext);
   const taught = useTaught();
-  const lessonNow = useRef<Lesson | null>(null);
+  const stood = useRef<readonly { readonly turn: number; readonly lessons: readonly Lesson[] }[]>([]);
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = layoutOfModel(m, box, aspectOf);
@@ -721,9 +721,13 @@ export function Fight(props: Props) {
   // The train's own parts wait, as a figure's plate does, until the train stands in its place (a fight opens with the
   // camera drawing back to it: rail/scenery.ts).
   const trainIn = arrivedStyle(useArrived(FIG.engine));
-  // A lesson said through a turn is told.
+  // A lesson that still stood as its turn was ended is told; one a play took away before (the energy spent) comes again.
   const turnNow = m.view?.inner.encounter?.turn ?? null;
-  useEffect(() => () => void (lessonNow.current !== null && taught.tell(lessonNow.current)), [turnNow]);
+  useEffect(() => {
+    for (const s of stood.current) if (turnNow !== null && s.turn < turnNow) s.lessons.forEach(taught.tell);
+    stood.current = stood.current.filter((s) => s.turn === turnNow);
+  }, [turnNow]);
+  useEffect(() => () => stood.current.forEach((s) => s.lessons.forEach(taught.tell)), []);
   if (o === null || enc === null || l === null || held === null) return null;
   const phone = isPhoneLayout(l) ? l : null;
   const v = m.view?.inner.encounter ?? null;
@@ -852,8 +856,10 @@ export function Fight(props: Props) {
   const lever = phone === null ? leverPlace(box.size) : phone.phone.lever;
   // What stands on the ground that a lesson's line may not cover.
   const drawn: readonly Rect[] = [l.hero.plate, l.hero.box, l.heat, l.drag, ...l.foes.flatMap((f) => [f.plate, intentRect(f.intent)]), ...l.cars.map((c) => c.chip), ...(captionAt === null ? [] : [captionAt]), ...(comes.length === 0 ? [] : [{ ...comesAt, h: comesHeight(comes.length) }])];
-  const lesson = m.ending !== undefined || choice !== null || !onNewestTurn(m) || taught.off ? null : lessonOf({ told: taught.told, l, phone, lever: ends.highball === null ? null : lever, box: box.size, aims: [...aims.keys()], drawn, handTo: phone === null ? l.hand.x + Math.max(0, ...slots.slice(0, held.hand.length).map((x) => x.x + x.w)) : null });
-  lessonNow.current = lesson?.lesson ?? null;
+  // The sight's line waits for a carriage that hits: until then a press on a foe changes no number.
+  const hits = fight?.end?.cars.some((w) => w.deals.length > 0) === true;
+  const lessons = m.ending !== undefined || choice !== null || !onNewestTurn(m) || taught.off ? [] : lessonsOf({ told: taught.told, l, phone, lever: ends.highball === null ? null : lever, box: box.size, aims: hits ? [...aims.keys()] : [], drawn, handTo: phone === null ? l.hand.x + Math.max(0, ...slots.slice(0, held.hand.length).map((x) => x.x + x.w)) : null });
+  if (turnNow !== null && m.ending === undefined && onNewestTurn(m)) stood.current = [...stood.current.filter((s) => s.turn !== turnNow), { turn: turnNow, lessons: lessons.map((x) => x.lesson) }];
   return (
     // No drag selects the page's text (T7 r1 p1, first-timer 18: a drag from the gap between two hand cards did).
     <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
@@ -1085,8 +1091,8 @@ export function Fight(props: Props) {
           onRest={(notch, on) => resting({ on: "lever", notch, turn: enc.turn })(on)}
         />
       )}
-      {lesson !== null && <Ticket lesson={lesson.lesson} line={lesson.line} rect={lesson.rect} points={lesson.points} {...(phone === null ? {} : { px: 13 })} />}
-      {lesson === null && phone === null && taught.told.includes("lever") && choice === null && lever.hub.x - 201 * lever.k - (l.hand.x + Math.max(0, ...slots.slice(0, held.hand.length).map((x) => x.x + x.w))) >= REMINDER.w + 2 * REMINDER.gap && <Reminder right={box.size.w - (lever.hub.x - 201 * lever.k) + REMINDER.gap} bottom={34} />}
+      {lessons.map((x) => <Ticket key={x.lesson} {...x} {...(phone === null ? {} : { px: 13 })} />)}
+      {lessons.length === 0 && phone === null && taught.told.includes("lever") && choice === null && lever.hub.x - 201 * lever.k - (l.hand.x + Math.max(0, ...slots.slice(0, held.hand.length).map((x) => x.x + x.w))) >= REMINDER.w + 2 * REMINDER.gap && <Reminder right={box.size.w - (lever.hub.x - 201 * lever.k) + REMINDER.gap} bottom={34} />}
       {phone === null && now !== null && <NowBlock gained={now.block.gained} plate={l.hero.plate} />}
       {comes.length > 0 && phone === null && <Comes rows={comes} rect={comesAt} />}
       <WorkLines lines={lines} w={box.size.w} h={box.size.h} />
@@ -1161,27 +1167,32 @@ function Reminder(props: { readonly right: number; readonly bottom: number }) {
   );
 }
 
+type LessonAt = { readonly lesson: Lesson; readonly line: string; readonly rect: Rect; readonly points: Points };
+
 /**
- * The one lesson the page says now and where its line stands, or null: the lever's while Highball can be paid, beside its
- * grip where the hand leaves the room, else over its rim; the sight's while there is another foe to set it on, by that
- * foe, clear of what is drawn round it.
+ * The lessons the page says now and where their lines stand: the lever's while Highball can be paid, beside its grip
+ * where the hand leaves the room, else over its rim; the sight's while there is another foe to set it on, by that foe,
+ * clear of what is drawn round it. A phone has the room for one at a time.
  */
-function lessonOf(p: { readonly told: readonly Lesson[]; readonly l: TrainLayout; readonly phone: PhoneTrainLayout | null; readonly lever: LeverPlace | null; readonly box: { readonly w: number; readonly h: number }; readonly aims: readonly number[]; readonly drawn: readonly Rect[]; readonly handTo: number | null }): { readonly lesson: Lesson; readonly line: string; readonly rect: Rect; readonly points: Points } | null {
+function lessonsOf(p: { readonly told: readonly Lesson[]; readonly l: TrainLayout; readonly phone: PhoneTrainLayout | null; readonly lever: LeverPlace | null; readonly box: { readonly w: number; readonly h: number }; readonly aims: readonly number[]; readonly drawn: readonly Rect[]; readonly handTo: number | null }): readonly LessonAt[] {
   const px = p.phone === null ? 15 : 13;
   /** The height a line takes in a ticket `w` wide. */
   const tall = (text: string, w: number): number => Math.ceil(text.length / Math.floor((w - 24) / (px * 0.52))) * px * 1.28 + 18;
+  const out: LessonAt[] = [];
   if (p.lever !== null && !p.told.includes("lever")) {
     const at = leverRect(p.lever);
     const w = p.phone === null ? 186 : 150;
     const h = tall(LEVER_LESSON, w);
-    const beside: Rect | null = p.handTo !== null && at.x - 14 - w >= p.handTo + 8 ? { x: at.x - 14 - w, y: p.box.h - 24 - h, w, h } : null;
-    if (beside !== null) return { lesson: "lever", line: LEVER_LESSON, rect: beside, points: { side: "right", at: h - 30 } };
-    const rim = leverRim(p.lever);
-    const wide = Math.min(w + 40, p.box.w - rim.x + 34);
-    const tallNow = tall(LEVER_LESSON, wide);
-    return { lesson: "lever", line: LEVER_LESSON, rect: { x: p.box.w - 10 - wide, y: rim.y - 14 - tallNow, w: wide, h: tallNow }, points: { side: "down", at: wide - 64 } };
+    if (p.handTo !== null && at.x - 14 - w >= p.handTo + 8) out.push({ lesson: "lever", line: LEVER_LESSON, rect: { x: at.x - 14 - w, y: p.box.h - 24 - h, w, h }, points: { side: "right", at: h - 30 } });
+    else {
+      const rim = leverRim(p.lever);
+      const wide = Math.min(w + 40, p.box.w - rim.x + 34);
+      const high = tall(LEVER_LESSON, wide);
+      out.push({ lesson: "lever", line: LEVER_LESSON, rect: { x: p.box.w - 10 - wide, y: rim.y - 14 - high, w: wide, h: high }, points: { side: "down", at: wide - 64 } });
+    }
+    if (p.phone !== null) return out;
   }
-  if (p.told.includes("sight")) return null;
+  if (p.told.includes("sight")) return out;
   const line = p.phone === null ? SIGHT_LESSON.mouse : SIGHT_LESSON.touch;
   const w = p.phone === null ? 168 : 140;
   const h = tall(line, w);
@@ -1194,10 +1205,10 @@ function lessonOf(p: { readonly told: readonly Lesson[]; readonly l: TrainLayout
       { rect: { x: f.box.x - w - 12, y, w, h }, points: { side: "right", at: h / 2 - 8 } as Points },
       { rect: { x: f.box.x + f.box.w + 12, y, w, h }, points: { side: "left", at: h / 2 - 8 } as Points },
       { rect: { x: f.feet.x - w / 2, y: f.intent.y - INTENT.h - 14 - h, w, h }, points: { side: "down", at: w / 2 - 8 } as Points },
-    ], [...p.drawn, ...others, ...(p.lever === null ? [] : [leverRect(p.lever)])], p.box);
-    if (found !== null) return { lesson: "sight", line, ...found };
+    ], [...p.drawn, ...others, ...out.map((x) => x.rect), ...(p.lever === null ? [] : [leverRect(p.lever)])], p.box);
+    if (found !== null) return [...out, { lesson: "sight", line, ...found }];
   }
-  return null;
+  return out;
 }
 
 /** The play a card let go on a drop would make, or null: a phone's open ground plays a card at its one foe (phone/band.tsx `phoneDrop`). */
