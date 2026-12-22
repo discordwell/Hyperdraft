@@ -14,12 +14,12 @@ The world is [`bible.md`](bible.md); twelve stops in full words are [`first-stop
 
 ## The three roads
 
-| | The Harbor | The Dark | The Last Mile |
+| | The Harbor | The Cracks | The Last Mile |
 |---|---|---|---|
 | What it is | The way out through a country that lived on her | Nine hundred years without a lamp | Water the escort has swept every morning since |
-| Abreast, and rows before the lamp | 3, 9 | 4, 9 | 2, 6 |
+| Abreast, and rows before the wall | 3, 9 | 4, 9 | 2, 6 |
 | What is its own | Everybody knows her, so everything on the chart is certain | Some marks say only "a light". Two in three are somebody who hails her, one in three is false and a fight in which they go first | They keep a timetable: the shortest road, no wrecks, no lights in doubt. Every order learned here is already drilled |
-| Her lights on Hard (Regular) | 12 (16) | 16 (20) | 20 (24) |
+| Her districts on Hard (Regular) | 12 (16) | 16 (20) | 20 (24) |
 | Fires, and places for machines | 1, three places | 4, five | 8, seven |
 | At its end | The Harbormaster at the chain | The Decoy, a sun of mirrors | The Prompt, who was on time |
 | And then | The first lamp | The second, seen by people who trade in false ones | The last. Twelve fires, 24 lights, the road stands |
@@ -55,8 +55,8 @@ The three are not the same length, because the last is a mile. A run is 30 stops
 | **Fight** | **chooses** one order of three, or none | Two of the three come from the trade of those she beat, one from another trade. Goodwill: 1 for each light still lit. One light is mended (Regular: 2) | They are picked up and move in, and they teach what they know |
 | **Hard fight** | **is given** | The machine on its deck, and the one order its captain knows best: seldom (70 in 100) or old, to take or to leave. Goodwill: 2 for each light | The machine is hers and was carried off long ago. It stood there in plain sight. The captain comes with it |
 | **Hail** | **answers** | Somebody asks. Up to four answers, prices and gains written out, one of them payable with nothing. In one of them the small ship on the chart comes along. Some promise something, and a later stop keeps it | Whoever hails her sits in a boat. An order can be learned; a boat makes up its own mind |
-| **Wreck** | **finds** | One thing, unseen: an old order 45 in 100, a machine 25, lamp oil 30 (3 lights). Keep it or leave it. To look further in she sends lights over: 2 for a second thing, 3 for a third | A wreck gives what it had, and it is dark in there |
-| **Quiet water** | **spends** three watches | Mend 2 lights: one watch. Answer a petition: one. Drill an order: two | Nothing is ever free at once, but a day is long |
+| **Wreck** | **finds** | One thing, unseen: an old order 45 in 100, a machine 25, spares 30 (3 districts). Keep it or leave it. To look further in she sends lights over: 2 for a second thing, 3 for a third | A wreck gives what it had, and it is dark in there |
+| **Quiet water** | **spends** three watches | Mend 2 districts: one watch. Answer a petition: one. Drill an order: two | Nothing is ever free at once, but a day is long |
 | **The Works** | **buys** | Three machines (40 or 60 goodwill), the page that lies open (30), an order struck out of the book (20, and 10 more each time). No orders for sale | It is aboard. Somebody lives in every machine, and goodwill is what they will still let you do |
 | **Lamp** | **is given**, then **chooses** | Given: half of her dark lights come back, 4 lights more than she ever had, two more places for machines, goodwill as for a hard fight. Then one of three halls, each with a price | Morning mends. There is fire for one hall tonight |
 

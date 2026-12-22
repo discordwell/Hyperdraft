@@ -18,8 +18,8 @@ test(`the chart keeps every rule of the table on ${SEEDS} seeds`, () => {
       for (const [kind, n] of Object.entries(R.holds)) assert.equal(all.filter((s) => s.kind === kind).length, n, `${at}: ${kind}`)
       assert.deepEqual(c.rows.at(-1).map((s) => s.kind), R.last, at)
       if (R.first) assert.ok(c.rows[0].every((s) => s.kind === R.first && s.soft), at)
-      assert.equal(all.filter((s) => s.true === false).length, R.falseLights, `${at}: false lights`)
-      assert.equal(all.filter((s) => s.mark === 'light').length, R.falseLights ? R.holds.hail : 0, `${at}: only the Dark hides what a mark is`)
+      assert.equal(all.filter((s) => s.true === false).length, R.falseFlags, `${at}: false flags`)
+      assert.equal(all.filter((s) => s.mark === 'flag').length, R.falseFlags ? R.holds.hail : 0, `${at}: only the Cracks hide what a mark is`)
       c.rows.forEach((row, r) => { if (r + 1 < R.hardFrom) assert.ok(row.every((s) => s.kind !== 'hard'), `${at}: a hard fight in row ${r + 1}`); assert.ok(row.filter((s) => s.kind === 'hard').length <= 1, `${at}: two hard fights abreast`) })
       const pages = c.rows.flat().filter((s) => s.kind === 'works').map((s) => s.page); assert.equal(new Set(pages).size, pages.length, `${at}: a page lies open twice`); assert.ok(pages.every((p) => R.pages.includes(p)), at)
       machines.push(...all.map((s) => s.machine).filter(Boolean)); assert.equal(new Set(machines).size, machines.length, `${at}: a machine comes twice in a run`)
@@ -56,11 +56,11 @@ test('the document tells what the table says', () => {
     assert.equal(told, R.holds[kind] + more, `${kind} on ${R.name}`)
   })
   T.ROADS.forEach((R, i) => assert.equal(row('Abreast, and rows')[i], `${R.abreast}, ${R.rows}`))
-  T.LIGHTS.hard.forEach((n, i) => assert.ok(row('Her lights on Hard')[i].startsWith(`${n} (${T.LIGHTS.regular[i]})`)))
+  T.DISTRICTS.hard.forEach((n, i) => assert.ok(row('Her districts on Hard')[i].startsWith(`${n} (${T.DISTRICTS.regular[i]})`)))
   const { WORKS: W, QUIET: Q, WRECK: K, POOLS: P, HARD: H } = T, odds = T.FIGHT.offer.draws[0].odds
   for (const line of [
     `Three machines (${W.price.small} or ${W.price.great} goodwill), the page that lies open (${W.page}), an order struck out of the book (${W.strike}, and ${W.more} more each time)`,
-    `an old order ${K.odds.old} in 100, a machine ${K.odds.machine}, lamp oil ${K.odds.oil} (${K.oil} lights)`, `${K.looks[1]} for a second thing, ${K.looks[2]} for a third`, `Mend ${Q.mend.lights} lights: one watch`,
+    `an old order ${K.odds.old} in 100, a machine ${K.odds.machine}, spares ${K.odds.spares} (${K.spares} districts)`, `${K.looks[1]} for a second thing, ${K.looks[2]} for a third`, `Mend ${Q.mend.districts} districts: one watch`,
     `${odds.plain}, ${odds.seldom} and ${odds.old} in 100`, `${P.order.plain + P.order.seldom + P.order.old} orders (${P.order.plain} plain, ${P.order.seldom} seldom, ${P.order.old} old`,
     `${P.ship} small ships, ${P.machine.small + P.machine.great} machines, ${P.page} pages, ${P.hall} halls`, `seldom (${H.captain.draws[0].odds.seldom} in 100) or old`, `${T.START.goodwill} goodwill`,
   ]) assert.ok(doc.includes(line), `run.md does not say "${line}"`)
@@ -81,11 +81,11 @@ test('every stop has its words, a choice that costs nothing, and its prices as t
     assert.ok(doc.includes(`*Gives: ${T.told([{}, kept.gives]).gives}*`), `${id} is not kept in words`)
   }
 })
-test('a run ends, and its lights add up', () => {
+test('a run ends, and its districts add up', () => {
   for (const manner of Object.keys(T.STAND_IN.manners)) for (let seed = 0; seed < 40; seed++) {
-    const r = sail(seed, manner), back = Object.entries(r.log).filter(([k]) => k.startsWith('lights: ')).reduce((a, [, n]) => a + n, 0)
-    assert.ok(r.end === 'home' ? r.lights > 0 : r.lights === 0, `${manner} ${seed}: ${r.end} with ${r.lights}`)
-    assert.equal(T.LIGHTS.hard[0] + back + Math.min(r.road, 2) * T.LAMP.lights - (r.log['lights lost'] ?? 0) - (r.log['lights sent'] ?? 0), r.lights, `${manner} ${seed}`)
-    assert.ok(r.lights <= r.max && r.machines.length <= T.ROADS.at(-1).places)
+    const r = sail(seed, manner), back = Object.entries(r.log).filter(([k]) => k.startsWith('districts: ')).reduce((a, [, n]) => a + n, 0)
+    assert.ok(r.end === 'home' ? r.districts > 0 : r.districts === 0, `${manner} ${seed}: ${r.end} with ${r.districts}`)
+    assert.equal(T.DISTRICTS.hard[0] + back + Math.min(r.road, 2) * T.WALL.districts - (r.log['districts lost'] ?? 0) - (r.log['districts sent'] ?? 0), r.districts, `${manner} ${seed}`)
+    assert.ok(r.districts <= r.max && r.machines.length <= T.ROADS.at(-1).places)
   }
 })

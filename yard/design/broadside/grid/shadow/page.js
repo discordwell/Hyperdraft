@@ -94,7 +94,7 @@ const SIDES = ['up', 'down', 'east', 'west']
 function apart(t) {
   const box = (e) => e.getBoundingClientRect(), over = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
   const mid = t.scene.px(t.scene.flat(t.seen.me.at), t.scene.UP)[1], still = [], up = (b) => (b.top + b.bottom) / 2 < mid
-  for (const e of t.root.querySelectorAll('.tag.chip')) { e.style.translate = ''; const b = box(e), q = still.find((c) => over(b, c)); if (q) e.style.translate = `0 ${(up(b) ? q.top - b.bottom - 2 : q.bottom - b.top + 2).toFixed(0)}px`; still.push(box(e)) } // two long ones on neighboring bays stand one under the other
+  for (const e of t.root.querySelectorAll('.tag.chip')) { e.style.translate = ''; const b = box(e), q = still.find((c) => over(b, c) && Math.min(b.right, c.right) - Math.max(b.left, c.left) > 8); if (q) e.style.translate = `0 ${(up(b) ? q.top - b.bottom - 2 : q.bottom - b.top + 2).toFixed(0)}px`; still.push(box(e)) } // two long ones on neighboring bays stand one under the other; two that only touch stay in their row
   for (const e of t.root.querySelectorAll('.tag:is(.hit,.ns)')) e.style.translate = ''
   for (const e of t.root.querySelectorAll('.tag.fullside')) { e.style.translate = ''; const b = box(e), q = still.find((c) => over(b, c)); if (q) e.style.translate = `${(q.left - b.right - 4).toFixed(0)}px 0` } // beside the bays, not on them
   // What she loses gives way to nothing: on a bay with somebody at her rail the chip stands on her deck, and the number moves inward from it (a fresh player, 2026-12-22: a -4 under the label of a Tug)
@@ -130,7 +130,7 @@ function bay(t, me, c, v, hits = []) {
 /** Where a foe's words stand: away from her rail, where the marks of her bays are. */
 const outer = (t, q) => { const { me } = t.seen, [a, b] = me.facing, dx = q.at[0] - me.at[0], dy = q.at[1] - me.at[1], ahead = dx * a + dy * b, abeam = dy * a - dx * b; return Math.abs(ahead) < 4.5 ? (abeam < 0 ? 'up' : 'down') : ahead < 0 ? 'west' : 'east' }
 const astern = (me, [x, y]) => (x - me.at[0]) * me.facing[0] + (y - me.at[1]) * me.facing[1] < 0
-const gives = (e) => `${e.lights} ${e.lights === 1 ? 'light' : 'lights'}`
+const gives = (e) => `${e.lights} ${e.lights === 1 ? 'district' : 'districts'}`
 /** Where the next shot of a Chaser lands that is not this turn's, as things stand: at her stern, or at her side when the wheel is over by then. (A fresh player, 2026-12-22: it took 3 in every fight, "that was a tax", and nothing showed that a turn would leave it astern.) */
 function next2(future, q) {
   const { turns } = coming(rules, rules.afloat(future.state), 3), i = turns.findIndex((x, k) => (k || !q.aims) && x.shots.some((s) => s.by === q.id)); if (i < 1) return null
@@ -198,7 +198,7 @@ function fires(t, v) {
 /** The one bold thing that is left when she is going down (a fresh player, 2026-12-22: "slowly drowning"). */
 function out(v, wins) {
   const b = root.querySelector('[data-key="dark"]'); if (!b) return
-  b.className = b.disabled || wins ? 'fire' : 'fire good'; b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: `Lights out<small>${b.disabled && !v.me.dark ? 'once a fight' : wins ? 'This turn wins without it' : `${v.me.hull > 1 ? '1 is left. ' : ''}No foe fires, the wheel answers at once`}</small>` }), b.querySelector('kbd'))
+  b.className = b.disabled || wins ? 'fire' : 'fire good'; b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: `Darken Ship<small>${b.disabled && !v.me.dark ? 'once a fight' : wins ? 'This turn wins without it' : `${v.me.hull > 1 ? '1 is left. ' : ''}No foe fires, the wheel answers at once`}</small>` }), b.querySelector('kbd'))
 }
 
 // ---------------------------------------------------------------- while a turn plays

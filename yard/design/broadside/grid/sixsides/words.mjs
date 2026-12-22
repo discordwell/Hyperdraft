@@ -3,10 +3,10 @@ import N from '../names/sixsides.json' with { type: 'json' }
 const cards = (n) => `${n} ${n === 1 ? 'card' : 'cards'}`, TONE = { charge: '#a4632f', shutter: '#4f7f63', alarmBell: '#a8483c', volunteers: '#8a4f7d', duet: '#6a58a6', drill: '#2f7580', winch: '#7a6a3a', scattershot: '#b0472a', torpedo: '#a4492f', longSwing: '#35708f', safeSwing: '#6a58a6', returnFire: '#8a4f7d', spotter: '#3f6fa8', beacon: '#3f6fa8', fighters: '#3f6fa8', tug: '#3f6fa8' }
 const SHORT = { shutter: 'Shutter', alarmBell: 'Bell', volunteers: 'Vol', duet: 'Duet', drill: 'Drill', longSwing: 'Long', safeSwing: 'Safe', scattershot: 'Scatter' }
 export const WORDS = {
-  title: N.title, hull: 'lights', hullOne: 'light', first: N.first, last: N.last, offer: N.offer, calm: 'Nobody fires on turn one.', turn: N.turn, about: { first: 'Charges, and three plain cards: Shutter, Scattershot, Safe Swing.', ...Object.fromEntries(['back', 'two', 'crowd'].map((id, i) => [id, N.decks[i].text])) },
-  hard: { regular: 'She has 16 lights, and heavy ships come from anywhere.', hard: 'She has 12 lights. More heavy ships come, and you are told from where.' },
+  title: N.title, hull: 'districts', hullOne: 'district', first: N.first, last: N.last, offer: N.offer, calm: 'Nobody fires on turn one.', turn: N.turn, about: { first: 'Charges, and three plain cards: Shutter, Scattershot, Safe Swing.', ...Object.fromEntries(['back', 'two', 'crowd'].map((id, i) => [id, N.decks[i].text])) },
+  hard: { regular: 'She has 16 districts, and heavy ships come from anywhere.', hard: 'She has 12 districts. More heavy ships come, and you are told from where.' },
   clock: (n) => (n === 1 ? 'The last turn to win' : `${n} turns left to win`), // "Watch: 6 turns to go" never said what happens at none (a player, 2026-12-22)
-  dread: ([turn, n]) => `Give no order, and turn ${turn} alone costs ${n} lights.`,
+  dread: ([turn, n]) => `Give no order, and turn ${turn} alone costs ${n} districts.`,
   gate: 'safe: it points at that side', guard: 'the Tug takes it', guards: (n) => `the Tug takes ${n}`, crash: 'She runs something over',
   /** On the card that a hit takes, before End turn (a player laid a Charge beside an old Shutter and lost it, 2026-12-22). */
   takes: (n, fires) => `${n > 1 ? `${n} ` : ''}${fires ? 'hit before firing' : 'hit first'}`,
@@ -14,7 +14,7 @@ export const WORDS = {
   hit: (h) => (h.to === 'me' ? (h.guard ? 'the Tug takes it' : [h.dmg && `−${h.dmg}`, h.who && /^(bow|stern)$/.test(h.side) && '<i>double</i>', h.out ? `<i>${cards(h.out)} out</i>` : h.stopped && '<i>held</i>'].filter(Boolean).join(' ')) : h.dmg ? '' : h.gate ? '<i>safe: it points at that side</i>' : h.of ? `<i>${h.stopped} of ${h.of}</i>` : ''),
   ends: {
     won: ['They are wrecked', 'Their people are in the lifeboats, and you pick them up.'],
-    dark: ['Her lights are out', 'She stops, and the ships that fought her bring her home.'],
+    dark: ['Her last district is lost', 'She stops, and the ships that fought her bring her home.'],
     late: ['The watch is over', 'Those that are left go home, and there is no reward.'],
   },
   decks: { first: 'First deck', ...Object.fromEntries(['back', 'two', 'crowd'].map((id, i) => [id, N.decks[i].name])) },

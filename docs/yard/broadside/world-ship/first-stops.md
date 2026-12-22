@@ -7,7 +7,7 @@ Prices and gains stand in `STOPS` and `PROMISES` of [`run/table.mjs`](../../../.
 
 | Promise | Made at | Kept |
 |---|---|---|
-| A light for the Harbor | 5, The Chain | 6, before anything else is said |
+| Boilers for the Harbor | 5, The Chain | 6, before anything else is said |
 | The six | 2, Six Behind One | 10 |
 | Those who followed | 6, Leave a Light On | 10 |
 | The crate | 8, The Crate | 12 |
@@ -58,7 +58,7 @@ A yard is cut into the quay, and over it, on four cranes, hangs one of her guns.
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
 | **Pay what he asks** | 30 goodwill. | A part. | The breaker counts it, and then he takes a corner and helps to carry. |
-| **Let Teo try it once, where it hangs** | 2 lights. | One card drilled, and you say which. | Teo: "It's still in tune. Two streets have no glass. I've told them why." |
+| **Let Teo try it once, where it hangs** | 2 districts. | One card drilled, and you say which. | Teo: "It's still in tune. Two streets have no glass. I've told them why." |
 | **Take on the breaker's boy, who flies through it** | The next fight: one more of them, already astern. | Fighters come along. | Kit: "He does it in forty seconds with his eyes shut. His father's coming after us." |
 | **Leave it hanging** | Nothing. | 8 goodwill. | Teo: "Then the swallows can stay." Pipe Street had been afraid you would ask it to pay. |
 
@@ -78,7 +78,7 @@ A grain ship and a ferry lie across the harbor mouth with their bows locked. The
 |---|---|---|---|
 | **Say it was the grain ship** | The next fight: one more of them, already astern. | 25 goodwill. | The ferry gives three cheers. The grain ship has brothers in the harbor, and they have cast off. |
 | **Say it was us** | A petition. | A small ship comes along. | The ferry wants that in writing. The grain ship's mate rows over. "Nobody up there ever spoke to us before," he says, and asks if there is a place aboard. |
-| **Say nothing, and lie still until they are done** | Nothing. | 1 light back. | By evening they have worked loose, and nobody is hurt. Una has used the day. |
+| **Say nothing, and lie still until they are done** | Nothing. | 1 district back. | By evening they have worked loose, and nobody is hurt. Una has used the day. |
 
 ## 5. The Chain
 
@@ -92,7 +92,7 @@ A chain lies across the way out. There is a house on the middle link, with a gar
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
-| **Send a light back to them** | 2 lights. | A promise, kept in the Dark. | Sabine: "Kiln End and the Nurseries have said they'll sit in the dark. The lamps are going over now." |
+| **Send a light back to them** | 2 districts. | A promise, kept in the Cracks. | Sabine: "Kiln End and the Nurseries have said they'll sit in the dark. The lamps are going over now." |
 | **Ask her what she would do** | This fight: they go first. | A rare card. | "I'd have asked us first." Then she tells you what else, and it is good advice. The boats use the time. |
 | **Go on** | Nothing. | Nothing. | At the house, somebody takes in the washing. |
 
@@ -102,7 +102,7 @@ A chain lies across the way out. There is a house on the middle link, with a gar
 >
 > **The Harbormaster,** an hour later, from far behind: "We can see it from here."
 
-## 6. Leave a Light On
+## 6. The Lane Behind
 
 *The first stop of the Dark.*
 
@@ -117,10 +117,10 @@ Behind you the lamp is the size of a coin held out at arm's length. Ahead there 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
 | **Leave the stern lit all night** | The next fight: one more of them, already astern. | A promise, kept on the Last Mile. | Sabine: "West Ferry will sleep with the lights on. Everybody out here can see us now." |
-| **Send Kit back with a lamp to lead them** | 1 light. | A rare card. | Kit: "They were arguing about which end of you was the front. One of them used to be a pilot." |
+| **Send Kit back with a lamp to lead them** | 1 district. | A rare card. | Kit: "They were arguing about which end of you was the front. One of them used to be a pilot." |
 | **Lights out at ten** | Nothing. | Nothing. | In the morning there is nobody behind you. Kit saw them back as far as the lamp. |
 
-## 7. The Boat That Circles
+## 7. By Hand
 
 *A light in the Dark, and a true one. A small ship.*
 
@@ -151,11 +151,11 @@ A fast boat with no lamp is alongside before anybody has seen it come, near enou
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
 | **Take it along, shut** | A place in the deck: the crate, which does nothing until it is handed over. | A promise, kept on the Last Mile. | Una: "It's on the main stair. People walk around it." |
-| **Open it** | 2 lights. | 25 goodwill. | Matches, enough for every stove aboard. Somebody struck one to see. Cooper's Lock and Fifth Water are sitting in the dark until the smoke has gone. |
+| **Open it** | 2 districts. | 25 goodwill. | Matches, enough for every stove aboard. Somebody struck one to see. Cooper's Lock and Fifth Water are sitting in the dark until the smoke has gone. |
 | **Ask the boatman to bring it himself** | The next fight: they go first. | Fighters come along. | He whistles for his friends. Everybody else out there can hear it too. |
 | **Hand it back** | Nothing. | Nothing. | "That's all right. We'll ask the next one." |
 
-## 9. The Decoy
+## 9. The Press
 
 *The last stop of the Dark, before its last fight.*
 
@@ -167,7 +167,7 @@ There is a sun ahead, and you didn't light it. It has the right color and gives 
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
-| **Put out the windows they can see** | 2 lights. | One of them fewer in the last fight. | The mirrors go black. One boat thinks the day's work is done, and goes home. |
+| **Put out the windows they can see** | 2 districts. | One of them fewer in the last fight. | The mirrors go black. One boat thinks the day's work is done, and goes home. |
 | **Signal: the one behind us is real, come and look** | This fight: they go first. | A part. | Nobody answers. Afterward they send over their best mirror. Una turns it round, and it has one of our numbers on the back. |
 | **Go on** | Nothing. | Nothing. | They keep the count. Nobody on the ropes looks up. |
 
@@ -179,7 +179,7 @@ There is a sun ahead, and you didn't light it. It has the right color and gives 
 
 *The first stop of the Last Mile.*
 
-**If you let the six cross:** six tugs come up from astern, and none of them is small. The last still carries its own lamp. "You turned for us. It took us a year to catch you up." *Gives: A Tug comes along. 3 lights back.*
+**If you let the six cross:** six tugs come up from astern, and none of them is small. The last still carries its own lamp. "You turned for us. It took us a year to catch you up." *Gives: A Tug comes along. 3 districts back.*
 
 **If you left the stern lit:** the thirty boats are four hundred now. They came by the lamps, and they have a school with them. "We found this in a wreck. It's addressed to you." *Gives: An old card.*
 
@@ -189,7 +189,7 @@ The way is swept here, and the dead lamps have been polished. There is a mooring
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
-| **Tie up for the night** | The next fight: she starts stopped, and the wheel answers a turn later. | 4 lights back. | Una: "The line fits. They kept our measurements." |
+| **Tie up for the night** | The next fight: she starts stopped, and the wheel answers a turn later. | 4 districts back. | Una: "The line fits. They kept our measurements." |
 | **Sign for it** | A petition. | 30 goodwill. | Sabine: "I've read out that we were expected. People are standing in the street." The clerk leaves the bill. |
 | **Go by slowly, so that they can see her** | Nothing. | 10 goodwill. | The clerk stands up in his boat until all of her has gone by. By then it is dark, and people aboard are still at the rails. |
 
@@ -203,7 +203,7 @@ An old ship lies across the road with every lamp lit and her engines cold. You c
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
-| **Send Keepers over after dark, and say nothing** | 2 lights. | A promise, kept on the Last Mile. | Una: "It was a washer. Forty of us went over with lamps. Nobody saw us. They'd left out soup." |
+| **Send Keepers over after dark, and say nothing** | 2 districts. | A promise, kept on the Last Mile. | Una: "It was a washer. Forty of us went over with lamps. Nobody saw us. They'd left out soup." |
 | **Send a line, and wish them a loud good evening** | A petition. | A Tug comes along. | They protest, in writing. The boat that brings it asks if it can stay. |
 | **Look the other way** | Nothing. | Nothing. | Kit: "She's moving. They're rowing her. They've got everybody rowing." |
 
@@ -211,7 +211,7 @@ An old ship lies across the road with every lamp lit and her engines cold. You c
 
 *The last stop of the Last Mile, before the last fight.*
 
-**If you have the crate:** the captain of the Prompt signs for it and opens it on the spot. It is full of matches. There is a note, "In case", and under it all the names of those who handed it on. She reads every one. *Gives: 4 lights back.*
+**If you have the crate:** the captain of the Prompt signs for it and opens it on the spot. It is full of matches. There is a note, "In case", and under it all the names of those who handed it on. She reads every one. *Gives: 4 districts back.*
 
 **If Keepers went over in the night:** one of the seven puts out its lamps and stays where it is. Its captain has been told, and will never say so. *Gives: One of them fewer in the last fight.*
 
