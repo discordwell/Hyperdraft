@@ -1530,7 +1530,7 @@ The last two rows are short: too few fights to set a number by. Of four blind ru
 
 ### At the door
 
-**Built** 2026-12-22 (core run/door.ts; who comes, content-noir `door.ts`). Money used to meet a player only on a day off, and there the desk is the better place, so a run ended with 400 to 600 gold nobody had missed. Now, on a morning no caller sits in the chair, somebody stands at the office door with one thing under his coat, today only, at half as much again as the shop asks. He stands in the door's pane with his price on a tag. A press opens what he has, a second buys it. He costs no day and waits for no answer. Nobody comes twice in an act, and nobody comes with a thing you have no use for (no doctor for a healthy man, no upgrade for a finished deck).
+**Built** 2026-12-22 (core run/door.ts; who comes, content-noir `door.ts`). Money used to meet a player only on a day off, and there the desk is the better place, so a run ended with 400 to 600 gold nobody had missed. Now, on a morning no caller sits in the chair, somebody stands at the office door with one thing under his coat, today only, at half as much again as the shop asks. He stands in the door's pane, and on a tag under him is the thing itself, small, with its price. A press opens what he has, a second buys it. He costs no day and waits for no answer. Nobody comes twice in an act, and nobody comes with a thing you have no use for (no doctor for a healthy man, no upgrade for a finished deck).
 
 | Who | What | Gold |
 |---|---|---|

@@ -18,7 +18,7 @@ import { later } from "./ops/delay.ts";
 import { standingOr } from "./engine/later.ts";
 import type { CardOffer, Choice, DealtJob, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
 import { cardsTaken } from "./state.ts";
-import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
+import type { CardDef, CaseDef, DoorDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef, touchable } from "./engine/lookup.ts";
 import { inFrontOf } from "./engine/damage.ts";
@@ -651,7 +651,7 @@ export type ReadyView = {
   readonly who: { readonly name: string; readonly health: number; readonly tomorrow: number };
 };
 
-export type DoorView = { readonly name: string; readonly by: string; readonly says: string; readonly price: number; /** What he sells, in words. */ readonly gets: string; readonly key: string | null; readonly card?: CardFaceView; readonly relic?: ReturnType<typeof relicView> };
+export type DoorView = { readonly name: string; readonly by: string; readonly says: string; readonly price: number; /** What he sells, in words. */ readonly gets: string; readonly key: string | null; readonly card?: CardFaceView; readonly relic?: ReturnType<typeof relicView>; /** What he sells as a picture, where it is neither. */ readonly shows?: DoorDef["shows"] };
 
 export type BoardView = {
   readonly view: "board";
@@ -1915,6 +1915,7 @@ function doorView(game: Game, state: GameState): Pick<BoardView, "door"> {
       name: who.name, by: who.by, says: who.says, price, gets: giftWords(game, run, gift), key: act === undefined ? null : actionKey(act),
       ...("card" in gift ? { card: offerView(game, { card: gift.card, tier: gift.up === true ? topTier(game) : 0 }, wilds, run) } : {}),
       ...("relic" in gift ? { relic: relicView(game, gift.relic) } : {}),
+      ...(who.shows === undefined ? {} : { shows: who.shows }),
     },
   };
 }
