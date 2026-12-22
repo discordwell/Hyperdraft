@@ -14,14 +14,36 @@ import { clamp } from "./layout.ts";
 export function plateOf(laid: Laid, name: string): { readonly px: number; readonly y: number; readonly h: number; readonly lines: readonly string[] } {
   const px = laid.phone ? 14 : Math.max(18, 27 * (laid.w / 1696));
   const room = laid.rows.at(-2)! - 14 * laid.u - laid.rim;
-  const words = name.split(" ");
-  const half = (i: number): number => Math.max(words.slice(0, i).join(" ").length, words.slice(i).join(" ").length);
-  const at = words.length < 2 || name.length * px * LETTER + px * 1.2 <= room ? 0 : words.map((_, i) => i).slice(1).sort((a, b) => half(a) - half(b))[0]!;
-  const lines = at === 0 ? [name] : [words.slice(0, at).join(" "), words.slice(at).join(" ")];
+  const lines = name.length * px * LETTER + px * 1.2 <= room ? [name] : inTwo(name);
   return { px, y: laid.at[laid.end]!.y + 14 * laid.u, h: px * (0.4 + 1.1 * lines.length), lines };
 }
 /** A capital's width in the bold display face with its tracking, for its size: a wide one, of a machine without the face. */
 const LETTER = 0.74;
+
+/** A name's words in one line, or in two as near one length as they go. */
+function inTwo(name: string): readonly string[] {
+  const words = name.split(" ");
+  if (words.length < 2) return [name];
+  const lines = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
+  const longest = (x: readonly string[]): number => Math.max(...x.map((l) => l.length));
+  return lines.sort((a, b) => longest(a) - longest(b))[0]!;
+}
+
+/** The slip with a stop's own name on it: under its track or over its picture, in one line or two, where it hides the least of the stops round it. */
+export function slipOf(laid: Laid, id: string, name: string, others: readonly string[]): Rect & { readonly px: number; readonly lines: readonly string[] } {
+  const { u, phone, w: W, h: H, rim } = laid;
+  const p = laid.at[id]!;
+  const px = phone ? 12 : 14;
+  const pictures = others.filter((x) => x !== id).map((x) => laid.at[x]!).map((q) => ({ x: q.x - 38 * u, y: q.y - 66 * u, w: 76 * u, h: 76 * u }));
+  const slips = [[name], inTwo(name)].flatMap((lines) => {
+    const size = { w: Math.max(...lines.map((l) => l.length)) * px * 0.72 + 14, h: lines.length * px * 1.25 + 3 };
+    const x = clamp(p.x - size.w / 2, rim, W - rim - size.w);
+    return [p.y + 9 * u, p.y - 54 * u - size.h].map((y) => ({ x, y, ...size, px, lines }));
+  });
+  const shared = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const hides = (s: Rect): number => pictures.reduce((n, q) => n + shared(s, q), 0) + (s.y < rim || s.y + s.h > H - rim ? s.w * s.h : 0);
+  return slips.reduce((best, s) => (hides(s) < hides(best) - 4 ? s : best));
+}
 
 /** The press on a stop: a round one over its picture, larger where she can go now; the last stop's, over who waits there and his `name`. */
 export function pressBox(laid: Laid, id: string, open: boolean, name: string): Rect {

@@ -31,7 +31,7 @@ import type { Laid, Place, Pt, StopState, Stood, Turn, Way, Ways } from "./layou
 import { RUN, YARD, alongWay, chartKey, clamp, hash, keyTo, layOut, ownWays, plotted, standing, takenOf, waysTo } from "./layout.ts";
 import { Land } from "./land.tsx";
 import { Engine, StopPicture } from "./pictures.tsx";
-import { boardBox, plateOf, pressBox } from "./press.ts";
+import { boardBox, plateOf, pressBox, slipOf } from "./press.ts";
 
 /** What a stop says (chart.tsx `stopSaid`): its tooltip, what a screen reader calls it, and a name of its own drawn under it. */
 export type StopSaid = { readonly tip: TipWords; readonly label: string; readonly page?: string | null; readonly name?: string };
@@ -102,6 +102,7 @@ export function Sheet(props: SheetProps) {
     </g>
   );
   const stops = [...map.stops].filter((s) => s.id !== laid.end).sort((a, b) => at[a.id]!.y - at[b.id]!.y);
+  const drawn = stops.map((s) => s.id);
   const ground = (y: number): string => land.ground[clamp(Math.floor(((y - h * 0.115) / (h * 0.885)) * 5), 0, 4)]!;
   const her = runTo === null ? restsAt(laid, stood.here) : null;
   const plate = plateOf(laid, props.boss.name);
@@ -166,7 +167,7 @@ export function Sheet(props: SheetProps) {
       })}
       {stops.map((s) => {
         const name = props.said(s.id, stood.of[s.id]!, false).name;
-        return name === undefined ? null : <NameOf key={s.id} id={s.id} name={name} laid={laid} />;
+        return name === undefined ? null : <NameOf key={s.id} id={s.id} name={name} laid={laid} stops={drawn} />;
       })}
       <div style={{ position: "absolute", left: rim + (phone ? 4 : 8), bottom: rim + (phone ? 4 : 6), width: laid.bossW + (phone ? 20 : 34), maxHeight: h - rim - 12 - plate.y - plate.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 6 }}>{props.foot}</div>
       {props.board !== null && her !== null && <Board laid={laid} her={her} size={props.board}>{props.board.node}</Board>}
@@ -359,13 +360,18 @@ function Stop(props: {
   return <div {...attrs} {...rests} role="img" aria-label={said.label} style={style} />;
 }
 
-/** The name of a stop that has one of its own (an Unknown she has been told of), on a slip under its track. */
-function NameOf(props: { readonly id: string; readonly name: string; readonly laid: Laid }) {
-  const { laid } = props;
-  const p = laid.at[props.id]!;
+/** The name of a stop that has one of its own (an Unknown she has been told of), on a slip by it. */
+function NameOf(props: { readonly id: string; readonly name: string; readonly laid: Laid; readonly stops: readonly string[] }) {
+  const { px, lines, ...box } = slipOf(props.laid, props.id, props.name, props.stops);
   return (
-    <span data-known={props.id} aria-hidden="true" className="display" style={{ position: "absolute", left: p.x, top: p.y + 9 * laid.u, transform: "translateX(-50%)", padding: "0 6px", borderRadius: 4, border: `1.5px solid ${INK.plum}`, background: INK.bone, color: INK.plum, fontSize: laid.phone ? 12 : 14, lineHeight: 1.35, whiteSpace: "nowrap", pointerEvents: "none" }}>
-      {props.name}
+    <span data-known={props.id} aria-hidden="true" style={{ ...placed(box), display: "flex", justifyContent: "center", alignItems: "center", pointerEvents: "none" }}>
+      <span className="display" style={{ padding: "0 6px", borderRadius: 4, border: `1.5px solid ${INK.plum}`, background: INK.bone, color: INK.plum, fontSize: px, lineHeight: 1.25, textAlign: "center", whiteSpace: "nowrap" }}>
+        {lines.map((x) => (
+          <span key={x} style={{ display: "block" }}>
+            {x}
+          </span>
+        ))}
+      </span>
     </span>
   );
 }

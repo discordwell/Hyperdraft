@@ -178,13 +178,23 @@ describe("what a stop says", () => {
     const s = between({ act: 2, seed: 23 });
     for (const told of [false, true]) {
       if (told) s.run.mech = { ...s.run.mech, [TRAIN]: { ...(s.run.mech![TRAIN] as object), riders: ["ezra"] } } as never;
-      const { markup, model } = redraw(storeOn(s), WINDOWS[0], "desk");
-      const unknown = mapOn(model).stops.filter((x) => x.kind === UNKNOWN_STOP);
-      expect(unknown.length).toBeGreaterThan(1);
-      for (const x of unknown) {
-        expect(x.name !== undefined, x.id).toBe(told);
-        expect(tagsWith(markup, { "data-known": x.id })).toHaveLength(told ? 1 : 0);
-        if (told) expect(attr(tagsWith(markup, { "data-stop": x.id })[0]!, "aria-label")).toContain(`Unknown, ${x.name!.replace(/'/g, "&#x27;")}`);
+      for (const size of WINDOWS) {
+        const { markup, model } = redraw(storeOn(s), size, size.form);
+        const { stops } = mapOn(model);
+        const unknown = stops.filter((x) => x.kind === UNKNOWN_STOP);
+        expect(unknown.length).toBeGreaterThan(1);
+        for (const x of unknown) {
+          expect(x.name !== undefined, x.id).toBe(told);
+          const slips = tagsWith(markup, { "data-known": x.id });
+          expect(slips).toHaveLength(told ? 1 : 0);
+          if (!told) continue;
+          expect(attr(tagsWith(markup, { "data-stop": x.id })[0]!, "aria-label")).toContain(`Unknown, ${x.name!.replace(/'/g, "&#x27;")}`);
+          // Its slip hides the middle of no stop.
+          for (const y of stops) {
+            const r = boxOf(tagsWith(markup, { "data-stop": y.id })[0]!);
+            expect(holds(boxOf(slips[0]!), r.x + r.w / 2, r.y + r.h / 2), `${size.w} by ${size.h}: ${x.name} over ${y.id}`).toBe(false);
+          }
+        }
       }
     }
   });
