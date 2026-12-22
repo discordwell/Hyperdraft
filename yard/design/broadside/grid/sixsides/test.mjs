@@ -113,10 +113,13 @@ const side1 = (kind, cards, parts = []) => {
   }
 }
 const wrecked = (events, id = 'f1') => events.some((e) => e.t === 'gone' && e.id === id && e.why === 'destroyed')
-test('Gun Drill: this turn, and no other, she fires before they do', () => {
-  const s = { ...side1('chaser', [['charge'], ['charge']]), hand: ['drill'] }, ready = press(press(s, 'fire:1'), 'play:drill#1:go'), { state, events } = rules.step(ready, 'end')
+test('Gun Drill: this turn, and no other, a full side fires before they do; one that is not full fires after them', () => {
+  const s = { ...side1('chaser', [['charge'], ['charge'], ['charge']]), hand: ['drill'] }, ready = press(press(s, 'fire:1'), 'play:drill#1:go'), { state, events } = rules.step(ready, 'end')
   assert.equal(ready.left, s.left - 1); assert.equal(rules.see(ready).me.now, 'drill'); assert.ok(wrecked(events)); assert.ok(!events.some((e) => e.t === 'shot')); assert.ok(!rules.see(state).me.now)
   const { events: late } = rules.step(press(s, 'fire:1'), 'end'); assert.ok(late.some((e) => e.t === 'shot')); assert.ok(!wrecked(late))
+  // a side of two is no full side: with nothing else loaded the Drill cannot be played, and with another side full this one still fires after them
+  const two = { ...side1('chaser', [['charge'], ['charge']]), hand: ['drill'] }, full = Array.from({ length: 3 }, () => ({ id: 'charge', fresh: false })); assert.ok(!has(two, 'play:drill#1:go')); assert.equal(rules.refuses(two, 'drill#1').length, 19); assert.equal(rules.refuses(s, 'drill#1').length, 0)
+  const said = rules.step(press(press({ ...two, side: two.side.map((c, i) => (i === 4 ? full : c)) }, 'fire:1'), 'play:drill#1:go'), 'end').events; assert.ok(said.some((e) => e.t === 'shot'))
 })
 test('Duet counts 3 beside another card that fires, and alone nothing', () => {
   const brings = (...cards) => rules.see(side1('chaser', cards)).me.sides[1].brings
@@ -189,7 +192,7 @@ test('a row says what it costs in lights, the Tug at once, and which side cannot
     if (key !== 'end' || rules.deals(s).length < 4) return
     if (rules.over(rules.deals(s)[0].state)) return; const a = row(s)
     if (a.hits.length && !a.lost && !/Runs over/.test(a.text) && a.cost === a.hits.reduce((n, h) => n + h.dmg, 0)) { if (a.cost) { assert.ok(a.text.includes(`<em>−${a.cost}</em>`), `cost ${a.cost}: ${a.text}`); lights++ } else assert.ok(!a.text.includes('<em>'), `cost 0: ${a.text} ${JSON.stringify(a.hits)}`) }
-    if (a.shut.length) { if (/cannot be hurt there/.test(a.text)) shut++ }
+    if (a.shut.length) { if (/safe: it points there/.test(a.text)) shut++ }
     const at = new Set(a.hits.map((h) => h.side)); if (at.size === 1 && a.hits.length === 1 && s.guard >= 0 && !rules.step(s, 'end').events.some((e) => e.to === 'me' && e.side === a.hits[0].side) && has(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)) { const moved = press(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`); if (rules.over(rules.step(moved, 'end').state)) return; assert.ok(row(moved).text.match(/[Tt]he Tug takes (it|\d)/)); tug++ }
   })
   assert.ok(lights > 10 && tug > 5 && shut > 5, `${lights} ${tug} ${shut}`)

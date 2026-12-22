@@ -53,8 +53,8 @@ THREE, whole voyages after a first fight that is won, with this card or part and
 | Card, taken twice | Come home, of 100 | Used | Part | Come home, of 100 | Used |
 |---|---|---|---|---|---|
 | none | 63 | | none | 58 | |
-| Gun Drill | 88 | 1.2 | Slipway | 77 | 2.2 |
-| Beacon | 75 | 1.3 | Second Crew | 67 | 2.7 |
+| Beacon | 75 | 1.3 | Slipway | 77 | 2.2 |
+| Gun Drill (96 voyages; none was 66) | 74 | 0.9 | Second Crew | 67 | 2.7 |
 | Duet | 73 | 1.1 | Iron Bow | 65 | 1.1 |
 | Long Swing | 73 | 1.3 | Set Her Over | 63 | 1.1 |
 | Return Fire | 71 | 1.1 | | | |
@@ -75,6 +75,7 @@ Each was counted on 2026-12-22 with 48 voyages or 48 fights a deck, so 7 of 100 
 | A Beacon that burns two turns, or three | 71 and 77 of 100 voyages, where none was 44. It burns one |
 | The first Beacon, which called the small ones and did not keep them from shooting | 35 of 100, where none was 44 |
 | Scattershot in the offers | 35 of 100, where none was 44, and used 0.7 times a fight. Two are in the first deck. If it counts every foe on the board, 65 of 100 come home with the first deck alone |
+| Gun Drill that lets every side fire first | With 48 boards: 88 of 100, where none was 63. In any deck it was the best card. Now it asks for a side with three cards that fire |
 | Long Swing that also costs no lights | 73 of 100, where none was 44 |
 | Alarm Bell that counts nothing when it rings | 38 of 100, where none was 44 |
 | Stand: once a fight she stands still | 33 of 100, and no part at all is 31. The Slipway has its place |
