@@ -9,7 +9,7 @@
 // test/hero-acts.test.ts holds every card of the pack to a row of its own, and no two rows alike.
 
 import type { FlyName } from "./flies.ts";
-import { MOTIONS, type MotionName } from "./motions.ts";
+import { MOTIONS, type Lets, type MotionName } from "./motions.ts";
 import type { PropName } from "./props.ts";
 
 /**
@@ -29,13 +29,15 @@ export type CardAct = {
   readonly stand?: Stand;
   /** What flies, where it is not what the motion lets fly. */
   readonly fly?: FlyName;
+  /** What becomes of what he holds on the blow, where it is not what the motion does with it. */
+  readonly lets?: Lets;
 };
 
 /** How long a whole act runs, and how far in its blow lands, the moment the card's first effect shows (ms at Normal). */
-export const ACT_MS = 700;
-export const ACT_LEAD = 350;
+export const ACT_MS = 640;
+export const ACT_LEAD = 320;
 /** How long he chases what ran in, home behind it. */
-export const CHASE_MS = 900;
+export const CHASE_MS = 640;
 
 /** A card's own act, by its key (mechanics/cage/pool). */
 export const ACTS: Readonly<Record<string, CardAct>> = {
@@ -115,7 +117,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   ringing_ears: { motion: "bang", hand: "hand_bell", stand: "end", fly: "rings" },
   speaker_stack: { motion: "bars", hand: "speaker_stack", size: 1.1, fly: "rings" },
   eleven: { motion: "lights", hand: "dial", size: 1.2, fly: "rings" },
-  mic_drop: { motion: "dare", hand: "mic", stand: "end", fly: "bang" },
+  mic_drop: { motion: "dare", hand: "mic", size: 1.7, stand: "end", fly: "bang", lets: "drops" },
 
   // ---- the Dread
   under_bed: { motion: "tiptoe", hand: "bed_sheet" },
@@ -146,7 +148,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   domino: { motion: "bars", hand: "domino", stand: "behind", fly: "bang" },
   pile_in: { motion: "wave", hand: "flags", stand: "cage", fly: "none" },
   conga_line: { motion: "dance", hand: "maracas", stand: "end", fly: "notes" },
-  packed_house: { motion: "slam", hand: "full_sign", fly: "bang" },
+  packed_house: { motion: "slam", hand: "full_sign", stand: "door", fly: "bang" },
   help_me_out: { motion: "gift", hand: "toolbox", stand: "cage", fly: "none" },
 
   // ---- the build
@@ -188,7 +190,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   dinner_gong: { motion: "bang", hand: "gong", size: 1.2, stand: "end", fly: "rings" },
 
   // ---- Hard's junk: his video is stuck
-  buffering: { motion: "wave", hand: "spinner", fly: "none" },
+  buffering: { motion: "hush", hand: "spinner" },
 };
 
 /** What a group's cards share, for a card with no row yet: a new card stands in with it until it has its own. */

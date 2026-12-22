@@ -15,7 +15,7 @@
 // ask that the hosted ask refused or answered thinly, or that its page answered wrongly (the same day).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { acts, actsNamed, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, manyHits, numberWord, readMakes, removal, restHeals, share, skipPays } from "./pack.ts";
+import { acts, actsNamed, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, manyHits, numberWord, readMakes, removal, restHeals, share } from "./pack.ts";
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
 const SOME_FRIGHT = 10;
@@ -279,8 +279,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "skip-pays",
       q: "What do I get for skipping a card?",
-      a: `Skipping the cards a fight offers pays ${skipPays.gold} prize money, and up to ${skipPays.health} health if you have lost any. The button says what it pays before you press it.`,
-      also: ["What happens if I skip the cards?", "Why did I get health for skipping?", "What does SKIP FOR mean?", "What do I get if I take no card?", "Why would I skip a card?"],
+      a: "Skipping pays nothing, and your deck stays as it is. Skip when none of the cards helps it: a card you don't want still takes a place in your hand.",
+      also: ["What happens if I skip the cards?", "What do I get if I take no card?", "Do I get anything for skipping?", "Why would I skip a card?", "Should I skip a card?"],
     },
   ],
   "t:cornered": [

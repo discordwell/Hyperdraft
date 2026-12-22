@@ -18,12 +18,14 @@ export type Plan = {
   /** The ore it digs off the face, 0 for a card that digs none now, and the ore's metal. */
   readonly digs: number;
   readonly metal: string | null;
+  /** It does nothing yet: its work comes once the whole row has fired, in an act of its own. */
+  readonly sets?: boolean;
   /** Which of its fires in a row this is, from 1. */
   readonly nth: number;
   /** It stood on the course before this Work: it is tended, not built again. */
   readonly stood: boolean;
   /** The card that acts next in this Work, or null after the last. */
-  readonly then: { readonly card: string; readonly spot: Spot; readonly digs: boolean; readonly on: FigureId | null } | null;
+  readonly then: { readonly card: string; readonly spot: Spot; readonly digs: boolean; readonly sets?: boolean; readonly on: FigureId | null } | null;
 };
 
 export type ActBeat = Extract<Beat, { readonly beat: "pose" }> & { readonly plan: Plan };

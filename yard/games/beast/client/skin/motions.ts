@@ -63,6 +63,9 @@ export type Moment = {
 };
 export type Loose = { -readonly [K in keyof Stance]: Stance[K] extends Spot ? [number, number, number] : number };
 
+/** What he holds leaves his hand on the blow: thrown to where he aims, left standing where the blow put it, or let fall. */
+export type Lets = "throws" | "leaves" | "drops";
+
 export type Motion = {
   /** How he goes: at a run, in one leap, on tiptoe. */
   readonly go: "run" | "leap" | "creep";
@@ -73,8 +76,7 @@ export type Motion = {
   readonly hold: Stance;
   /** The hand what he holds is in: his near one, his far one, or both, or it is worn on his head. */
   readonly grip: "near" | "far" | "both" | "head";
-  /** What he holds leaves his hand: thrown to where he aims, or left standing where the blow put it. */
-  readonly lets?: "throws" | "leaves";
+  readonly lets?: Lets;
   /** Whether he passes in front of the row (his kindnesses) and not behind it. */
   readonly front?: boolean;
   readonly more?: (s: Loose, m: Moment) => void;
@@ -99,16 +101,16 @@ export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
   shout: {
     go: "run", stand: "end", fly: "voice", grip: "near",
     wind: st({ yaw: 0.7, lean: 0.34, bow: -0.16, nod: -0.3, jaw: 0.2, crouch: 0.25, near: [22, 26, 34], far: [-40, 4, -8], stepNear: 0.25, held: [0, 0, 0.35] }),
-    hit: st({ yaw: 0.95, lean: -0.22, bow: 0.26, nod: 0.04, jaw: 1, eyes: 0.5, near: [18, 20, 44], far: [-44, 10, -14], curl: 0.8, stepNear: 0.5, stepFar: -0.45, wide: 0.2, held: [0, 0, 0] }),
-    hold: st({ yaw: 0.95, lean: -0.16, bow: 0.22, jaw: 0.9, eyes: 0.6, near: [18, 21, 44], far: [-44, 6, -14], curl: 0.8, stepNear: 0.45, stepFar: -0.4, wide: 0.2, held: [0, 0, 0.03] }),
+    hit: st({ yaw: 0.95, lean: -0.22, bow: 0.2, nod: -0.04, jaw: 1, eyes: 0.5, near: [18, 29, 44], far: [-44, 10, -14], curl: 0.8, stepNear: 0.5, stepFar: -0.45, wide: 0.2, held: [0, 0, 0] }),
+    hold: st({ yaw: 0.95, lean: -0.16, bow: 0.22, jaw: 0.9, eyes: 0.6, near: [18, 29, 44], far: [-44, 6, -14], curl: 0.8, stepNear: 0.45, stepFar: -0.4, wide: 0.2, held: [0, 0, 0.03] }),
     more: (s, m) => { if (m.o > 0 && m.o < 0.5) { s.lean += 0.02 * sin(m.o * 150); s.held[2] += 0.05 * sin(m.o * 170); } },
   },
   // Both arms over his head, side to side, jumping: everybody can see him.
   wave: {
     go: "leap", stand: "home", fly: "stars", grip: "near",
     wind: st({ yaw: 0.3, crouch: 0.8, bow: 0.2, jaw: 0.3, near: [40, -22, 14], far: [-40, -22, 14] }),
-    hit: st({ yaw: 0.25, crouch: -0.3, up: 0.16, jaw: 0.9, eyes: 1.15, nod: -0.16, near: [36, 48, 10], far: [-36, 48, 10], curl: 0, stepNear: 0.2, stepFar: 0.2, wide: 0.5, held: [0, 0, -0.3] }),
-    hold: st({ yaw: 0.25, jaw: 0.8, nod: -0.08, near: [36, 47, 10], far: [-36, 47, 10], curl: 0, wide: 0.25, held: [0, 0, 0] }),
+    hit: st({ yaw: 0.25, crouch: -0.3, up: 0.12, jaw: 0.9, eyes: 1.15, nod: -0.16, near: [38, 40, 14], far: [-38, 40, 14], curl: 0, stepNear: 0.2, stepFar: 0.2, wide: 0.5, held: [0, 0, -0.3] }),
+    hold: st({ yaw: 0.25, jaw: 0.8, nod: -0.08, near: [38, 40, 14], far: [-38, 40, 14], curl: 0, wide: 0.25, held: [0, 0, 0] }),
     more: (s, m) => {
       const w = m.o > 0 ? sin(m.o * PI * 5) * max(0, 1 - 1.3 * m.o) : 0;
       s.lean += 0.24 * w; s.near[0] += 10 * w; s.far[0] += 10 * w; s.held[2] -= 0.5 * w; s.up += 0.05 * abs(w);
@@ -132,7 +134,7 @@ export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
   bars: {
     go: "run", stand: "cage", fly: "sparks", grip: "both", lets: "leaves",
     wind: st({ yaw: 0.5, lean: 0.42, bow: -0.1, crouch: -0.12, nod: -0.2, jaw: 0.2, near: [8, 42, 28], far: [-26, 38, 22], stepNear: 0.5, liftNear: 7, held: [0, 0, 0.6] }),
-    hit: st({ yaw: 0.85, lean: -0.42, bow: 0.3, crouch: 0.5, nod: 0.24, jaw: 0.9, eyes: 0.4, near: [38, 4, 32], far: [20, -10, 44], stepNear: 0.55, stepFar: -0.6, wide: 0.2, held: [0, 0, 0] }),
+    hit: st({ yaw: 0.85, lean: -0.42, bow: 0.3, crouch: 0.5, nod: 0.24, jaw: 0.9, eyes: 0.4, near: [42, 10, 32], far: [24, -4, 44], stepNear: 0.55, stepFar: -0.6, wide: 0.2, held: [0, 0, 0] }),
     hold: st({ yaw: 0.7, lean: 0.06, crouch: 0.05, jaw: 0.4, near: [26, -20, 34], far: [-26, -16, 30], stepFar: -0.2, held: [0, 0, 0] }),
     more: (s, m) => { if (m.o > 0.3 && m.o < 0.62) { const w = abs(sin((m.o - 0.3) * PI * 6.2)); s.near[0] -= 14 * w; s.far[0] += 14 * w; } },
   },
@@ -148,14 +150,14 @@ export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
   selfie: {
     go: "run", stand: "front", fly: "flash", grip: "far", front: true,
     wind: st({ yaw: -0.15, lean: 0.05, crouch: 0.1, jaw: 0.2, eyes: 0.8, near: [34, 0, 24], far: [-34, 20, 34], held: [0, 0.5, 0] }),
-    hit: st({ yaw: -0.3, lean: -0.26, tilt: -0.3, jaw: 0.75, eyes: 1.25, near: [32, 42, 26], far: [-50, 38, 26], curl: 0, stepNear: 0.1, liftFar: 9, stepFar: -0.4, wide: 0.1, held: [0, 0.75, 0.1] }),
-    hold: st({ yaw: -0.2, lean: -0.16, tilt: 0.26, jaw: 0.5, eyes: 1.1, near: [30, 40, 28], far: [-44, 30, 32], curl: 0, held: [0, 0.6, 0.05] }),
+    hit: st({ yaw: -0.3, lean: -0.26, tilt: -0.3, jaw: 0.75, eyes: 1.25, near: [32, 42, 26], far: [-42, 36, 30], curl: 0, stepNear: 0.1, liftFar: 9, stepFar: -0.4, wide: 0.1, held: [0, 0.75, 0.1] }),
+    hold: st({ yaw: -0.2, lean: -0.16, tilt: 0.26, jaw: 0.5, eyes: 1.1, near: [30, 40, 28], far: [-38, 30, 34], curl: 0, held: [0, 0.6, 0.05] }),
   },
   // Up behind it on his toes, a finger out, and one tap on the shoulder.
   tiptoe: {
     go: "creep", stand: "behind", fly: "tap", grip: "near",
     wind: st({ yaw: 0.7, lean: 0.12, crouch: 0.35, bow: 0.2, nod: -0.06, jaw: 0, eyes: 1.2, near: [22, 26, 36], far: [-22, 24, 34], curl: 1, liftFar: 8, stepFar: 0.3, held: [0, 0, 0.5] }),
-    hit: st({ yaw: 0.9, lean: -0.34, crouch: 0.1, bow: 0.2, nod: 0.1, jaw: 0.35, eyes: 1.35, near: [36, 22, 34], far: [-16, 20, 40], curl: 0.2, stepFar: -0.7, liftFar: 8, held: [0, 0, -0.35] }),
+    hit: st({ yaw: 0.9, lean: -0.34, crouch: 0.1, bow: 0.2, nod: 0.1, jaw: 0.35, eyes: 1.35, near: [14, 28, 42], far: [-16, 18, 40], curl: 0.2, stepFar: -0.7, liftFar: 8, held: [0, 0, -0.6] }),
     hold: st({ yaw: 0.6, lean: 0.14, bow: 0.1, nod: 0.06, jaw: 0, eyes: 0.45, near: [12, 18, 40], far: [-10, 17, 42], curl: 0.9, liftNear: 5, held: [0, 0, 0.6] }),
   },
   // Bent to the work, one hand steady on it, and it spits.
@@ -192,7 +194,7 @@ export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
   // As high as he goes, and down with both feet.
   stomp: {
     go: "leap", stand: "end", fly: "dust", grip: "head",
-    wind: st({ yaw: 0.4, up: 0.75, crouch: -0.2, jaw: 0.7, eyes: 1.3, near: [38, 46, 8], far: [-38, 46, 4], stepNear: 0.8, stepFar: 0.8, liftNear: 8, liftFar: 8 }),
+    wind: st({ yaw: 0.4, up: 0.3, crouch: -0.2, jaw: 0.7, eyes: 1.3, near: [38, 46, 8], far: [-38, 46, 4], stepNear: 0.8, stepFar: 0.8, liftNear: 8, liftFar: 8 }),
     hit: st({ yaw: 0.4, crouch: 1.1, bow: 0.24, jaw: 0.5, eyes: 0.4, near: [44, -8, 14], far: [-44, -8, 10], wide: 0.7 }),
     hold: st({ yaw: 0.45, crouch: 0.2, jaw: 0.8, near: [42, 14, 20], far: [-42, 16, 14], wide: 0.5 }),
     more: (s, m) => { if (m.o > 0 && m.o < 0.4) s.up += 0.06 * abs(sin(m.o * PI * 5)) * (1 - 2.4 * m.o); },

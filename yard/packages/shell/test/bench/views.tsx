@@ -23,7 +23,7 @@ export function asTemplate(m: Model): TModel {
 
 /**
  * A page on the box's form (game.ts `DesignBox.form`): the bench's phone page where it has one (phone/pages.tsx), else
- * the template's, which fits a phone's box as it is (the ending, the deck's drawer).
+ * the template's, which fits a phone's box as it is (the deck's drawer). It gives no ending: the shell draws its own there.
  */
 const formed =
   (T: ComponentType<ViewProps<TShape>>, P: ComponentType<ViewProps<TShape>> = T) =>
@@ -53,7 +53,6 @@ export const views: Views<Shape> = {
   reward: formed(template.reward, PhoneReward),
   rest: template.rest === null ? null : formed(template.rest, PhoneRest),
   services: Object.fromEntries(Object.entries(template.services).map(([k, v]) => [k, k === "fence" ? FormFence : formed(v, PHONE_SERVICES[k])])),
-  ending: formed(template.ending),
   drawers: Object.fromEntries(Object.entries(template.drawers).map(([k, v]) => [k, formed(v, PHONE_DRAWERS[k])])),
   route: (m, shell) => template.route(asTemplate(m), shell),
   over: () => null,

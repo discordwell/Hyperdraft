@@ -2,10 +2,11 @@
 // site's build of a game with tracks is tested for real with no network (harness/test/shelf-build.test.ts). No sound of
 // its own: the report's rules for a whole table are tested on made-up ones (tools/audio/report.test.ts).
 
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import type { AudioTable, Bed } from "../../../tools/audio/report.ts";
 
-const bed = (id: string): Bed => ({ id, file: id, title: id, author: "The bench", licence: "CC0", evidence: "https://example.org/bench", source: `https://example.org/${id}.ogg`, sha256: "0".repeat(64), bus: "music", seconds: 1 });
+const bed = (id: string): Bed => ({ id, file: id, title: id, author: "The bench", licence: "CC0", evidence: "https://example.org/bench", source: `https://example.org/${id}.ogg`, sha256: createHash("sha256").update(id).digest("hex"), bus: "music", seconds: 1 });
 
 export const audio: AudioTable = {
   cues: {},

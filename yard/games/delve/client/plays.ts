@@ -9,6 +9,7 @@ import type { Block, FigureId, Log } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { cardData, cardWidth } from "../mechanics/course/data.ts";
+import { startsFire } from "../mechanics/course/forecast.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import type { ActBeat, Plan, Spot } from "./plan.ts";
@@ -21,7 +22,8 @@ import { courseOf } from "./table.tsx";
 type At = { readonly view: DelveView; readonly obs: DelveObs | null; readonly before?: DelveObs | null };
 type Mech = Extract<DelveEvent, { readonly e: "mech" }>;
 
-const isCourse = (e: DelveEvent, ev: string): e is Mech => e.e === "mech" && e.by === COURSE && e.ev === ev;
+const isMech = (e: DelveEvent): e is Mech => e.e === "mech" && e.by === COURSE;
+const isCourse = (e: DelveEvent, ev: string): e is Mech => isMech(e) && e.ev === ev;
 const flat = (x: DelveEvent | Block<DelveEvent>): DelveEvent[] => (isBlock(x) ? x.children.flatMap(flat) : [x]);
 
 /** The way in to an act, in ms at Normal: from the card's beat to its blow, or to its work done. */
@@ -43,11 +45,11 @@ const LEAST = 140;
 /** How much of its way in an act keeps in a Work that fires `n` things. */
 export const paceOf = (n: number): number => (n <= 3 ? 1 : n >= 10 ? .5 : [.9, .8, .72, .65, .6, .55][n-4]!);
 
-/** The things a list of a Work's events fires, each with what it does: the events up to the next. */
+/** The things a list of a Work's events fires, or has do their work after it, each with what it does: the events up to the next. */
 function firesOf(list: Log<DelveEvent>): { readonly fired: Mech; readonly does: readonly DelveEvent[] }[] {
   const out: { fired: Mech; does: DelveEvent[] }[] = [];
   for (const x of list) {
-    if (!isBlock(x) && isCourse(x, "fired")) out.push({ fired: x, does: [] });
+    if (!isBlock(x) && isMech(x) && startsFire(x.ev)) out.push({ fired: x, does: [] });
     else out.at(-1)?.does.push(...flat(x));
   }
   return out;
@@ -92,31 +94,34 @@ function metalOf(at: At): string | null {
   return name === undefined ? null : METAL[name];
 }
 
-/** The pose beat of a `fired` event of the Work whose events are `list`, or null where nobody knows its card. */
+/** Whether a card's fire only sets it going: what it does comes after this Work (the op's `after`). */
+const setsOf = (fired: Mech, card: string): boolean => fired.ev === "fired" && (cardData(game, card)?.ops ?? []).some((op) => "after" in op && op.after === true);
+
+/** The pose beat of a `fired` or an `acted` event of the Work whose events are `list`, or null where nobody knows its card. */
 export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | null {
   const fires = firesOf(list);
   const i = fires.findIndex((f) => f.fired === fired);
   const card = cardOf(fired.about?.card, at);
   if (i < 0 || card === null) return null;
   const { does } = fires[i]!;
-  const spot = spotOf(fired, card), digs = digsOf(does), blows = blowsOf(does);
-  const move = moveOf(card, digs > 0);
+  const spot = spotOf(fired, card), digs = digsOf(does), blows = blowsOf(does), sets = setsOf(fired, card);
+  const move = moveOf(card, digs > 0, sets);
   let on = onOf(does);
   if (on.length === 0 && move.stand === "foe") {
     const front = at.view.inner.encounter?.enemies.find((e) => e.hp > 0);
     if (front !== undefined) on = [foeFigure(front.uid)];
   }
   let nth = 1;
-  while (fires[i-nth]?.fired.about?.card === fired.about?.card) nth++;
+  while (fires[i-nth]?.fired.about?.card === fired.about?.card && fires[i-nth]?.fired.ev === fired.ev) nth++;
   const built = fires.slice(0, i+1).some((f) => f.does.some((e) => isCourse(e, "built") && e.about?.card === fired.about?.card));
   const type = move.pieces.some((p) => p.of === "wall" || p.of === "cairn" || p.of === "prop" || p.of === "glow") && move.stand === "block";
   const stood = spot === null || (type && !built && at.view.row.every((l) => l.uid !== (fired.about?.card as unknown as number)));
   const next = fires[i+1], then = next === undefined ? null : cardOf(next.fired.about?.card, at);
   const plan: Plan = {
-    spot, on, blows, digs, nth, stood,
+    spot, on, blows, digs, sets, nth, stood,
     metal: metalOf(at),
     lead: Math.max(LEAST, Math.round(paceOf(fires.length) * (nth > 1 ? LEAD.again : stood ? LEAD.tended : move.stand === "foe" || move.stand === "face" ? (i > 0 ? LEAD.chained : LEAD.far) : LEAD.block))),
-    then: next === undefined || then === null ? null : { card: then, spot: spotOf(next.fired, then), digs: digsOf(next.does) > 0, on: onOf(next.does)[0] ?? null },
+    then: next === undefined || then === null ? null : { card: then, spot: spotOf(next.fired, then), digs: digsOf(next.does) > 0, sets: setsOf(next.fired, then), on: onOf(next.does)[0] ?? null },
   };
   return { beat: "pose", who: HERO, pose: card, as: "idle", plan };
 }

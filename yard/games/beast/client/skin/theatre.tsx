@@ -41,7 +41,7 @@ export function inFight(key: string) {
   const { size, right } = IN_A_FIGHT;
   return {
     root,
-    plays,
+    ...(plays === undefined ? {} : { plays }),
     // His acts are worked out in his own heights from where he stands, so what the stage says is put into those, and back.
     animate: (time: number, attack: number, hit: number, act: Act | null = null, room?: Room): readonly [number, number] => {
       const to = act?.to ?? null;
