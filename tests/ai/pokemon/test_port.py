@@ -220,7 +220,7 @@ def test_harm_is_seen_to_come_from_the_attack_that_does_it():
 
 
 def test_a_card_that_trips_over_its_targets_has_an_empty_list_of_them(monkeypatch):
-    """It had a tuple, which the compiled core refuses: the match broke at every move from then on."""
+    """It had a tuple, which the compiled core refuses: with such a card in hand a move was taken back."""
     monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
 
     def broken(g, me, m=None):
