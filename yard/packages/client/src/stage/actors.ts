@@ -15,7 +15,7 @@
 import { ColorMatrixFilter, Container, Graphics, MeshPlane, Sprite, Texture } from "pixi.js";
 import { artManifest, catalogRow, leftFacing, morePoses, morePoseUrl, personEntry, resolveAsset } from "../shared/assets/resolve.ts";
 import { ahead } from "../shared/assets/ahead.ts";
-import { artIdOf } from "../shared/assets/catalog.ts";
+import { artIdOf, enemyFile } from "../shared/assets/catalog.ts";
 import { shapeAt } from "../shared/assets/shapes.ts";
 import type { ManifestPerson } from "../shared/assets/catalog.ts";
 import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
@@ -153,10 +153,11 @@ export function posesOf(id: string, role: string): readonly string[] {
 
 /** The file of a figure's painting in `pose`, without its ending. */
 export function paintingFile(id: string, role: string, pose: string): string {
-  if (role !== "person") return `char.${artIdOf(id)}.${pose}`;
+  if (role !== "person") return enemyFile(id, pose);
+  const row = catalogRow(`person/${id}`);
   // Someone who stands by with no painting of his own (Benny at the Gilded Bell) is the man he fights as, at rest.
-  const as = personEntry(id) === undefined ? catalogRow(`person/${id}`)?.parent : null;
-  return (as != null ? catalogRow(as)?.file : undefined) ?? `person.${id}`;
+  const as = row === null || row.parent === null || personEntry(id) !== undefined ? null : catalogRow(row.parent);
+  return as?.file ?? row?.file ?? `person.${id}`;
 }
 
 const INK = pixiColor(skin.color.ink);
