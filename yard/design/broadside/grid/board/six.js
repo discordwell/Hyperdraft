@@ -20,12 +20,13 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
 
   /** The eighteen places on her deck, drawn on her, so that they go and turn with her. loads: [{ side, cells, on, fires }] as `see` gives them. */
   function slots(me, loads, { lost = {}, hits = {}, hot = null, open = null, over = null, quiet = false } = {}) {
-    const p = sc.deck, y = sc.UP + 0.6; p.clear()
+    // A side that fires before they do has nothing left to be hit.
+    const p = sc.deck, y = sc.UP + 0.6, out = (s) => (me.early && s.fires ? 0 : lost[s.side] ?? 0); p.clear()
     loads.forEach((s, i) => {
-      const here = me.sides[i].cells.map((c) => sc.g.spin(sub(c, me.at), -me.face)), ready = s.on.filter((c) => !c.fresh && !c.mute).length, full = ready >= here.length && !me.single, can = open?.has(s.side), aim = over === s.side
+      const here = me.sides[i].cells.map((c) => sc.g.spin(sub(c, me.at), -me.face)), ready = s.on.filter((c) => !c.fresh && !c.mute).length, full = ready >= here.length, can = open?.has(s.side), aim = over === s.side
       // A side that is told to fire has room again: what is laid there now lies over what will be gone.
       for (let k = 0; k < Math.max(here.length, s.on.length); k++) {
-        const c = here[k % here.length], more = k >= here.length, q = s.on[k], gone = q && k >= s.on.length - (lost[s.side] ?? 0), tone = q ? cards[q.id]?.tone ?? GOLD : null, at = sc.poly(c, 0.84), ring = (w, color, a, of = at, dash = 0) => { for (let j = 0; j < of.length; j++) p.line([of[j], of[(j + 1) % of.length]], w, color, a, { y: y + 0.4, dash }) }
+        const c = here[k % here.length], more = k >= here.length, q = s.on[k], gone = q && k >= s.on.length - out(s), tone = q ? cards[q.id]?.tone ?? GOLD : null, at = sc.poly(c, 0.84), ring = (w, color, a, of = at, dash = 0) => { for (let j = 0; j < of.length; j++) p.line([of[j], of[(j + 1) % of.length]], w, color, a, { y: y + 0.4, dash }) }
         if (!q) { if (can) p.poly(at, '#0b111c', 0.42, y); ring(1.5, WHITE, can ? 0.9 : 0.3) }
         else if (q.fresh) { if (!more) p.poly(at, '#0b111c', 0.55, y); p.poly(sc.poly(c, 0.5), tone, 0.95, y + 0.2); ring(2.4, '#9fb2d2', 1, more ? sc.poly(c, 0.5) : at, 7) }
         else { const lit = s.fires ? WHITE : full ? GOLD : YOU; p.poly(at, lit, s.fires ? 0.5 : 0.2, y); ring(3, lit, 1); p.poly(sc.poly(c, 0.52), tone, 0.9, y + 0.2) }
@@ -36,16 +37,16 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     p.done(); if (quiet) return
     // Which card a hit takes, on that card: the newest, and before she fires. And while a card is held, where it would be that one.
     if (words.takes) loads.forEach((s, i) => {
-      const cells = me.sides[i].cells, n = s.on.length, out = Math.min(n, lost[s.side] ?? 0)
+      const cells = me.sides[i].cells, n = s.on.length, gone = Math.min(n, out(s))
       // towards the middle of her: outside stands what hits
       const inward = (e, c) => { const [a, b] = sc.g.dirs[(((me.face - i) % 6) + 6) % 6], [x, y] = sc.px(sc.flat(c)), [u, v] = sc.px(sc.flat([c[0] - a, c[1] - b])), n = Math.hypot(u - x, v - y) || 1; e.style.margin = `${((v - y) / n * (phone ? 17 : 28)).toFixed(0)}px 0 0 ${((u - x) / n * (phone ? 32 : 56)).toFixed(0)}px` }
-      const c = cells[out ? (n - 1) % cells.length : Math.min(n, cells.length - 1)]
-      if (out) inward(tag(sc.flat(c), sc.UP, words.takes(out, s.fires && s.on.slice(n - out).some((q) => !q.fresh && !q.mute)), 'takes'), c)
+      const c = cells[gone ? (n - 1) % cells.length : Math.min(n, cells.length - 1)]
+      if (gone) inward(tag(sc.flat(c), sc.UP, words.takes(gone, s.fires && s.on.slice(n - gone).some((q) => !q.fresh && !q.mute)), 'takes'), c)
       else if (hits[s.side] && open?.has(s.side)) inward(tag(sc.flat(c), sc.UP, words.takes(0), 'takes would'), c)
     })
     me.sides.forEach((s, i) => {
       // They fire first, so what a side brings is what is left on it then.
-      const on = loads[i].on, all = on.slice(0, Math.max(0, on.length - (lost[s.side] ?? 0))).filter((c) => !c.fresh && !c.mute), left = all.length, full = left === s.cells.length && !me.single
+      const on = loads[i].on, all = on.slice(0, Math.max(0, on.length - out(s))).filter((c) => !c.fresh && !c.mute), left = all.length, full = left === s.cells.length
       if (left > 0) tag(mid(s.cells.slice(0, Math.min(3, on.indexOf(all.at(-1)) + 1))), sc.UP, `${all.reduce((n, c) => n + (c.n ?? 1), 0) * (full ? 2 : 1)}${full ? '<i>full, double</i>' : ''}`, `brings${loads[i].fires ? ' fires' : ''}`)
       // Gold counts now, dark and dashed counts from next turn, as in Full Side. What a named card will count is only known then.
       on.forEach((c, k) => { const w = cards[c.id], at = s.cells[k % s.cells.length]; if (c.fresh) tag(sc.flat(at), sc.UP, w?.short ? `<i>${esc(w.short)}</i>${c.left ?? ''}` : c.n ?? 1, `waits${w?.short ? ' name' : ''}${k % 2 ? ' odd' : ''}`); else if (w?.short) tag(sc.flat(at), sc.UP, `${esc(w.short)}${c.left ? ` ${c.left}` : ''}`, `fresh name${c.fresh ? '' : ' low'}`) })
@@ -81,7 +82,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
           const path = t.paths.get(b.id), to = ends.get(b.id), color = b.mine ? YOU : THEM; if (!path || path.length < 2) continue
           const pts = path.map(sc.flat), a = pts.at(-2), z = pts.at(-1); low.line(pts, 2, color, 0.65 * one(b.id), { dash: 9 }); if (to) low.tip(z, Math.atan2(z[1] - a[1], z[0] - a[0]), 13, color, 0.9 * one(b.id))
         }
-        const next = ends.get('me'), f = sc.face(next.face), [x, z] = sc.flat(next.at); outline(low, next.cells, WHITE, 0.85, { w: 2.6, wash: 0.05 }); low.tip([x + Math.cos(f) * sc.S * 3.4, z + Math.sin(f) * sc.S * 3.4], f, 26, WHITE, 0.95)
+        const next = ends.get('me'), f = sc.face(next.face), [x, z] = sc.flat(next.at); outline(low, next.cells, WHITE, 0.85, { w: 2.6, wash: 0.05, but: own /* not along the side she has there now: on her hull it is a zigzag */ }); low.tip([x + Math.cos(f) * sc.S * 3.4, z + Math.sin(f) * sc.S * 3.4], f, 26, WHITE, 0.95)
         tag([x + Math.cos(f) * sc.S * 4.3, z + Math.sin(f) * sc.S * 4.3], 0, 'next turn', 'when')
       }
     }
@@ -118,7 +119,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     const at = [...new Set(hits.filter((h) => !h.guard).map((h) => h.side))], aims = new Set(hits.map((h) => h.by)), list = d.V.foes.map((b) => ({ b, on: d.before[b.id] ?? [] })).sort((p, q) => q.on.length - p.on.length || q.b.hull - p.b.hull)
     const who = ({ b, on }) => { const no = d.shut?.[b.id] ?? [], can = on.filter((n) => !no.includes(n)); return `<li class="${can.length > 1 ? 'two' : on.length ? '' : 'none'}"><b>${b.hull}</b>${name(b.kind)}<span>${can.length ? beside(can) : no.length ? 'cannot be hurt there' : 'before no side'}</span></li>` }
     // a swing that costs nothing: who lies under it and has not hit her
-    const all = (d.wheel === null ? d.F?.turns[0].events : d.events) ?? [], free = all.filter((e) => e.t === 'hit' && e.by === 'hull' && !all.some((h) => h.to === 'me' && h.who && h.by === e.to)).map((e) => (d.wheel === null ? d.V : D?.[0]?.V)?.foes.find((b) => b.id === e.to)).filter(Boolean)
+    const all = (d.wheel === null ? t?.events : d.events) ?? [], free = all.filter((e) => e.t === 'hit' && e.by === 'hull' && !all.some((h) => h.to === 'me' && h.who && h.by === e.to)).map((e) => (d.wheel === null ? d.V : D?.[0]?.V)?.foes.find((b) => b.id === e.to)).filter(Boolean)
     // what goes back to those that fired it
     const sent = t?.events.filter((e) => e.t === 'hit' && e.by === 'returnFire') ?? [], falls = sent.filter((e) => e.dmg).length
     const cost = (l) => { const n = l.reduce((q, h) => q + h.dmg, 0); return n ? `<em>−${n}</em>` : '<i>held</i>' }, bare = hits.filter((h) => !h.guard), n = sum(bare)
@@ -132,8 +133,11 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
   const beside = (on) => (on.length === 2 && on.every((n) => n.includes(' ')) && on[0].split(' ')[0] === on[1].split(' ')[0] ? `<u data-side="${on.join()}">${on[0].split(' ')[0]}, both sides</u>` : on.map(side).join(' + '))
   /** most: so many lines, and how many more there are. */
   function says(d, most = 99, D = null) {
-    if (d.over) return `<li class="end">${d.over === 'won' ? 'The fight is won' : words.lost ?? 'She is lost'}</li>`
-    const f = facts(d, D), all = most === 99 ? [...f.first, ...f.rest] : f.first, more = f.first.length - most
+    if (d.over === 'won') return '<li class="end">The fight is won</li>'
+    // When she stops before the turn after, whatever the wheel does, that is said once, in the row of the turn she stops in; the three rows go on showing who would stand where (the lead, 2026-12-22).
+    const f = facts(d, D), ends = D?.length > 1 && D.slice(1).every((q) => q.over === 'lost')
+    if (d.over ? d.wheel === null || !ends : ends && d.wheel === null) f.first.unshift(`<li class="end">${d.over ? words.lost ?? 'She is lost' : words.stops ?? 'As things stand, she is lost then'}</li>`)
+    const all = most === 99 ? [...f.first, ...f.rest] : f.first, more = f.first.length - most
     return all.slice(0, most).join('') + (more > 0 ? `<li class="none">and ${more} more</li>` : '') || '<li class="none">Nobody before her sides</li>'
   }
   const NAMES = { null: 'Next turn', '-1': 'Port', 0: 'Ahead', 1: 'Starboard' }

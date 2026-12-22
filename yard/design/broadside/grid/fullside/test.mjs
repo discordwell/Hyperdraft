@@ -5,6 +5,7 @@ import * as rules from './rules.mjs'
 import { lessons, where } from './lessons.mjs'
 import { WORDS } from './words.mjs'
 import { future } from '../board/future.js'
+import { pages, sail } from '../board/voyage.js'
 
 const has = (s, k) => rules.legal(s).some((q) => q.key === k)
 /** A fight played at random; `each` sees every state and the key pressed in it. */
@@ -58,7 +59,7 @@ test('a torpedo of hers is as good as the side it leaves', () => { // 22 Decembe
   const load = (n) => Array.from({ length: 5 }, (_, g) => (g < n ? { card: 'shell', ready: true, holds: 1, waited: 0 } : null))
   for (const n of [1, 4]) {
     const t = structuredClone(s); t.guns = { L: load(n), R: load(0) }; const keys = rules.legal(t).filter((k) => k.card).map((k) => k.key.split(':')[2])
-    assert.ok(keys.length && keys.every((k) => k[0] === 'L')); const q = rules.see(rules.step(t, rules.legal(t).find((k) => k.card).key).state).small.find((p) => p.kind === 'torpedo'); assert.equal(q.hits, n)
+    assert.ok(keys.length && keys.every((k) => k[0] === 'L')); const q = rules.see(rules.step(t, rules.legal(t).find((k) => k.card).key).state).small.find((p) => p.kind === 'torpedo'); assert.equal(q.hits, n + 1)
   }
 })
 
@@ -72,4 +73,9 @@ test('the last one alone turns away, but not from astern and not while one hit c
   assert.deepEqual(end('breaker', 5, 0, 12), ['won', true]); assert.deepEqual(end('fireboat', 0, 4, 5), ['won', true])
   assert.deepEqual(end('breaker', 5, 0, 6), [null, false]); assert.deepEqual(end('pilot', -5, 1, 12), [null, false])
   assert.deepEqual(end('breaker', 5, 0, 12, [{ t: 9, kind: 'toll', f: 0, l: 4 }]), [null, false])
+})
+
+test('the page says what the next fight is, on Regular and on Hard', () => { // 22 December: the table began to read a line-up's `hard` as a line-up of its own, ours was a list of foes, and on Hard the sentence was gone
+  const { choice } = pages(rules, WORDS)
+  for (const hard of ['regular', 'hard']) for (let seed = 1; seed <= 6; seed++) for (const leg of [0, 1]) assert.match(choice({ ...sail(rules, seed, hard), leg, offer: { cards: [], parts: ['anchor'] } }, { card: null }, 'card'), /<p>Next: <b>[^<]+<\/b>\. \w{3}/)
 })

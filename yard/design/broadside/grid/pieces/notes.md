@@ -23,7 +23,7 @@
 - Whoever sees them measures her by them. With wings, floats and jets they were "small winged fighters, fifteen meters", and she was 120 m. Since 2026-12-22 they are ships four to seven hundred meters long: seven times as long as wide, a deck house no larger than a real one, windows as small as hers, lamps along the rail, a lane of dark water behind. Now people say "liners, ferries, freighters", 60 to 350 m.
 - What made them small again, one by one: a bridge a fifth as high as the hull is long, two large lamps, a wake with a pattern in it (a chain), water that falls to both sides (a squid). A mast lamp a hundred meters wide too.
 - The outlines are jobs: a toll gate's striped bar laid along the deck and out over the bow, a knife with its house in three steps, twenty-one bays of boxes, a white spoon bow that throws ice, water cannons on one side, a ship open down the middle with a torpedo in it, two rows of mines on rails, a needle.
-- Theirs is cold light and hers is warm. White and blue for the working ships, mint for the Chaser, violet for whoever brings torpedoes and mines. The warning's red and her gold are on nobody.
+- Theirs is cold light and hers is warm. White and blue for the working ships, mint for the Chaser, violet for the Torpedo Boat and lime for the Minelayer and its mines: two violet ones were taken for one kind. The warning's red and her gold are on nobody.
 - Every hull is drawn twice, the second a little wider and black, so that it stands off the light it lies in.
 - The first Chaser had three points and a green fire, and looked like a fighter from a film. Now it is a boat.
 - A hulk has no light at all and lies in a hole of black water: it is in the way, and nobody.
@@ -40,3 +40,6 @@
 - A torpedo that found three of her cards was never shown to strike: the acts looked three events ahead for its end. board/test.mjs keeps it.
 - What a shot from beyond her costs is written below its number, because above it stands the ship that fires.
 - For stills: the scene's `tick` says when the picture moved, and whoever calls it by hand has to place the labels again. Crooked labels in a still of Six Sides were only that.
+- What she goes over is not only cut: the ice breaks round it in a star of cracks, a slow swell goes out from there, wreckage comes up in her lane and two lifeboat lamps stay behind. The star closes in nine seconds. She still does not notice.
+- The star is one mark of the ice (`CRACK` in hulls.js). Its seed is rounded in the shader: a number handed from corner to corner is not quite the same at every pixel, and a hash of it made dirt instead of cracks.
+- Behind her pipes a foe was gone, and only his number said he was there. Now he is drawn once more where something is in front of him, as a pale flat shape. Asked how many foes there are on a page shrunk to a quarter, strangers said 8, 6 and 6 of six before, and 6, 6 and 6 with this and the cells (2026-12-22).

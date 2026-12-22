@@ -19,7 +19,7 @@ export function bank(sheets, lies = {}) {
     fragmentShader: /* glsl */`varying float vK; varying vec3 vL, vW; ${GLSL} ${more}
       float thick(vec2 p){ p -= uDrift.xy; return texture2D(uSoft, p/560.0 + 0.21).r*0.58 + texture2D(uSoft, p/230.0 + 0.6).g*0.42; } // finer than what throws the shadows: she is among them
       void main(){ vec2 at = vW.xz + vK*vec2(7.0, 10.0); float torn = mix(uTorn.y, uTorn.x, smoothstep(-34.0, 34.0, vL.z)), fine = texture2D(uSoft, (vW.xz - uDrift.xy*1.7)/64.0 + vK*0.07).g - 0.5;
-        float edge = smoothstep(1.0, 20.0, ${wide} - abs(vL.z)), stays = ${stays}, n = thick(at) + stays + fine*0.24, d = smoothstep(0.0, 0.20, n - mix(0.56, 0.82, vK) - 0.55*torn)*edge; if(d < 0.004) discard;
+        float edge = smoothstep(1.0, 20.0, ${wide} - abs(vL.z))*smoothstep(0.0, 26.0, min(vL.x - ${a.toFixed(1)}, ${b.toFixed(1)} - vL.x)), stays = ${stays}, n = thick(at) + stays + fine*0.24, d = smoothstep(0.0, 0.20, n - mix(0.56, 0.82, vK) - 0.55*torn)*edge; if(d < 0.004) discard;
         float lee = thick(at + normalize(uSun.xz)*13.0) + stays, sunlit = clamp(0.34 + (n - lee)*2.4, 0.0, 1.0)*mix(0.35, 1.0, vK);
         vec3 c = mix(vec3(0.19, 0.25, 0.50), vec3(0.98, 0.80, 0.76), sunlit) + vec3(1.0, 0.56, 0.24)*0.16*(1.0 - vK)*${under}; // the evening on its back, her streets under its belly
         gl_FragColor = vec4(finish(c), (1.0 - pow(1.0 - 0.80*d, 3.0/SHEETS))*(1.0 - uClose)); }` }))

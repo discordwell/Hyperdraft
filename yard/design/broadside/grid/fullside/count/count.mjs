@@ -9,7 +9,7 @@ import { cpus } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import * as C from '../core.mjs'
 import * as R from '../rules.mjs'
-import { PLAYERS } from './minds.mjs'
+import { PLAYERS, dice } from './minds.mjs'
 
 export function deckOf(spec) {
   const [cards, parts] = spec.split('@'), [, name, rest] = cards.match(/^(\w+)(.*)$/), deck = [...R.DECKS[name]]
@@ -18,7 +18,7 @@ export function deckOf(spec) {
 }
 /** One fight to its end, or to turn 30: { won, open: it was not over by then, turns, wheel: in how many turns the wheel was put over, end: the state it ended in }. */
 export function play(s, who) {
-  let turns = 0, wheel = 0
+  let turns = 0, wheel = 0; dice(s)
   while (!s.over && turns++ < 30) { const t = PLAYERS[who](s); if ((t.helm && !s.helm) || t.now) wheel++; delete t.did; delete t.log; C.listen(null); C.end(t); s = t }
   return { won: s.over === 'won', open: !s.over, turns, wheel, end: s }
 }

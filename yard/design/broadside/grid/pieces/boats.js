@@ -3,7 +3,7 @@
 import * as T from 'three'
 import { Light } from './light.js'
 import { sound } from './sound.js'
-import { BOATS, body, chips, clamp, COLD, FLOE, ice, LANE, LEAD, lerp, PLOUGH, POOL, rnd, SHADE, SIZE, smooth, sunAt, WAKE, WARM } from './hulls.js'
+import { BOATS, body, chips, clamp, COLD, CRACK, FLOE, ice, LANE, LEAD, lerp, PLOUGH, POOL, rnd, SHADE, SIZE, smooth, sunAt, WAKE, WARM } from './hulls.js'
 
 /** what the rules of the toys call them -> which ship that is */
 export const OF = { toll: 'toll', tollBoat: 'toll', pilot: 'chaser', chaser: 'chaser', breaker: 'freighter', freighter: 'freighter', laden: 'freighter', icebreaker: 'icebreaker', fireboat: 'fireboat', torpedoer: 'torpedoboat', torpedoBoat: 'torpedoboat', minelayer: 'minelayer', mine: 'mine', torpedo: 'torpedo', barge: 'tug', tug: 'tug', tugs: 'tug', ferry: 'ferry', depot: 'depot', bombers: 'bombers', hulk: 'hulk' }
@@ -12,7 +12,7 @@ export const has = (kind) => kind in BOATS
 export const FLY = 0.55, NEXT = 0.34
 
 const S = 50, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), quick = (q) => { q = clamp(q); return 1 - (1 - q) ** 3 }, bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI)), tint = new Map(), rgb = (c) => { if (!tint.has(c)) tint.set(c, new T.Color(c)); const q = tint.get(c); return [q.r, q.g, q.b] }
-const all = new Set(); let light, sea, bits, space, size = 1, shine = 1, clock = 0, shots = [], left = [], halves = [], her = null, look = V()
+const all = new Set(); let light, sea, bits, space, size = 1, shine = 1, clock = 0, shots = [], left = [], halves = [], broken = [], her = null, look = V()
 
 /** On a phone a cell is less than half as wide, so there they are drawn larger than they are, and in more light */
 export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.4 : 1); shine = phone ? 1.6 : 1; light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); sea = ice(); bits = chips(400); space.scene.add(sea, bits, light) }
@@ -69,6 +69,7 @@ const DO = {
       const [u, v] = local(her, o.x, o.z), lies = turn + her.rotation.y, c = Math.abs(Math.cos(lies)), n = Math.abs(Math.sin(lies)), b = flank(u - (p.it.long * c + p.it.wide * n) * p.k * 0.4), r = (p.it.long * n + p.it.wide * c) * p.k * 0.42, near = b >= 0 && Math.abs(v) < b + r; if (!near && !p.force) return
       p.act.over = true; if (p.kind === 'mine' || p.kind === 'torpedo') return prick(at(p, 0, 4, 0), p.it.light, 1.3); sound('tap', p)
       const two = u > 60 && Math.abs(v) < 40 // her stem cuts it, and a piece goes down each side of her; her flank only rolls it over
+      broken.push({ x: o.x, z: o.z, t0: clock, size: ((p.it.dead ? 90 : 125) + p.it.long * p.k * 1.6) * (shine > 1 ? 0.5 : 1), seed: p.seed, boats: p.it.dead ? [] : (two ? [1, -1] : [Math.sign(v) || 1]).flatMap((q) => [0, 1].map((i) => ({ s: q, u: u - 14 - 22 * i, out: 26 + 9 * rnd(i, p.seed), late: 0.5 + 0.35 * i }))) })
       for (const q of two ? [1, -1] : [Math.sign(v) || 1]) halve(p, o, q, two)
     } }
   },
@@ -98,9 +99,16 @@ function drift(e) {
 function halve(p, o, s, cut) {
   const g = body(p.kind); g.dress({ uCut: cut ? s : 0, uDark: p.it.dead ? 1 : 0, uSnow: p.it.dead ? 1 : 0 }); g.rotation.order = 'YXZ'; g.scale.setScalar(p.k); space.scene.add(g); const c = Math.cos(o.turn), n = Math.sin(o.turn), m = cut ? s * p.it.long * p.k * 0.2 : 0
   const lamp = (p.it.lamps.find(([x]) => !cut || Math.sign(x) === s) ?? p.it.lamps[0])
-  halves.push({ g, s, cut, k: p.k, it: p.it, seed: p.seed + s, x: o.x, z: o.z, turn: o.turn, mid: [c * m, n * m], t0: clock, lamp, chips: Array.from({ length: 5 }, (_, i) => ({ u: (rnd(i, s) - 0.5) * 22, v: rnd(i, s + 2) * 9, s: 1.4 + 2 * rnd(i, 4), r: rnd(i, 7) * 6 })) })
+  halves.push({ g, s, cut, k: p.k, it: p.it, seed: p.seed + s, x: o.x, z: o.z, turn: o.turn, mid: [c * m, n * m], t0: clock, lamp, chips: Array.from({ length: shine > 1 ? 5 : 16 }, (_, i) => ({ u: (rnd(i, s) - 0.5) * (22 + i * 3), v: rnd(i, s + 2) * (9 + i), s: 1.4 + 2 * rnd(i, 4) * (i < 5 ? 1 : 0.7), r: rnd(i, 7) * 6 })) })
 }
-const SINK = 1.5
+const SINK = 1.5, HEAL = 9
+/** She has noticed nothing; the sea has. Where it lay the ice breaks in a star and a long swell goes out, and the lamps of the lifeboats are left behind her: they are picked up when it is over */
+function closing(e) {
+  const t = clock - e.t0; if (t > HEAL) return false; for (const p of all) if (!p.act && p.visible && !p.over && !p.it.still && Math.hypot(p.position.x - e.x, p.position.z - e.z) < 3) return false // taken back: it stands there again
+  mark(e.x, e.z, e.size, e.size, e.seed, CRACK, t / HEAL, e.seed, '#a9c4e6', 1)
+  if (her) for (const b of e.boats) { b.at ??= (() => { const w = her.localToWorld(V(b.u, 0, b.s * (Math.max(0, flank(clamp(b.u, -177, 173))) + b.out))); return [w.x, w.z] })(); const a = -her.rotation.y + b.s * Math.PI / 2, far = 10 * (1 - Math.exp(-t * 0.5)), on = smooth(b.late, b.late + 0.5, t) * (1 - smooth(HEAL - 2, HEAL, t)) * (0.85 + 0.15 * Math.sin(t * 3 + b.u)); b.a ??= a; const w = V(b.at[0] + Math.cos(b.a) * far, 2, b.at[1] + Math.sin(b.a) * far); mark(w.x, w.z, 9 * size, 8 * size, 0, POOL, 0, 0, COLD.ice, 0.55 * on); light.glow(w, 2.4 * size, COLD.lamp, on) }
+  return true
+}
 function roll(e) {
   const t = clock - e.t0; if (!her || t > 6) { e.g.removeFromParent(); return false }
   let [u, v] = local(her, e.x, e.z); const b = Math.max(0, flank(clamp(u, -177, 173))), far = local(her, look.x, look.z)[1] * e.s < 0 ? 36 * smooth(0, 0.6, t) : 0 /* behind her pipes nobody would see it */, out = Math.max(Math.abs(v), b + e.it.wide * e.k * 0.55 + 2 + far), q = clamp(t / SINK), w = her.localToWorld(V(u, 0, e.s * out)); v = e.s * out
@@ -117,13 +125,16 @@ const pricks = [], prick = (w, l, k = 1) => pricks.push({ w, l, k, t0: clock })
 export function frame(camera, seconds, she = null) {
   const dt = clamp(seconds - clock, 0, 0.1); clock = seconds; her = she; look = camera.position; sunAt(V().copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); sea.k = 0; bits.count = 0
   for (const p of all) { step(p); if (p.parent) lie(p, dt) }
-  shots = shots.filter(fly); left = left.filter(drift); halves = halves.filter(roll); for (let i = pricks.length; i--;) if (!pricked(pricks[i])) pricks.splice(i, 1)
+  shots = shots.filter(fly); left = left.filter(drift); halves = halves.filter(roll); broken = broken.filter(closing); for (let i = pricks.length; i--;) if (!pricked(pricks[i])) pricks.splice(i, 1)
   light.end(seconds); sea.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
 }
 const mark = (x, z, l, w, a, kind, more, seed, c, k) => { if (k > 0.004) sea.put([x, z, l, w], [a, kind, more, seed], [...rgb(c), k]) }
+/** whether her pipes can stand before it: it lies on the far side of her, and near */
+const hidden = ({ x, z }) => { const [u, v] = local(her, x, z), far = Math.sign(local(her, look.x, look.z)[1]); return Math.abs(u) < 230 && v * far < 0 && Math.abs(v) < 230 }
 /** its lamps and its drives, and what it does to the ice */
 function lie(p, dt) {
   const { it } = p, l = it.light; p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); const L0 = p.act ? p.lit : null, warm = L0 ? L0.tone.map((q) => q * L0.k * 2.4) : p.warm ? [p.warm, p.warm * 0.7, p.warm * 0.34] : [0, 0, 0]; for (const g of p.slug ? [p.hull, p.slug] : [p.hull]) g.dress({ uDark: p.dark, uGone: p.gone, uWarm: warm }); if (!p.visible) return
+  if (p.hull.through) p.hull.through.visible = !!her && !p.under && hidden(p.position)
   const a = -p.rotation.y, c = Math.cos(a), n = Math.sin(a), { x, z } = p.position, on = 1 - p.dark, { k } = p, back = (d) => [x + c * d * k, z + n * d * k]
   if (L0) { mark(x, z, 46 * k, 36 * k, L0.a, POOL, 0, 0, L0.tone[0] > 0.9 ? WARM.ice : COLD.ice, 1.3 * L0.k); const r = 40 * k; mark(x + Math.cos(L0.a) * r, z + Math.sin(L0.a) * r, r, it.wide * 0.42 * k, L0.a + Math.PI, SHADE, 0, 0, l.ice, 0.9 * L0.k * (1 - p.gone)) }
   if (it.dead) return mark(x, z, it.long * 0.80 * k, it.wide * 1.7 * k, a, FLOE, 0, p.seed, '#8fa9cc', 0.62)
