@@ -134,28 +134,6 @@ describe("a card's words, read from its acts", () => {
     expect(ownerWordsMissed(planted)).toEqual(['coal_shovel at tier 0 reads "Gain 3 Heat."', 'coal_shovel at tier 1 reads "Gain 5 Heat."']);
   });
 
-  it("reads each way a card can act: a Played face on the last pass, a Coupled one on this pass, and the nine of `first`", () => {
-    const want: Readonly<Partial<Record<CardKey, string>>> = {
-      double_shift: "Play: Activate your back carriage. Couple: Activate the preceding carriage again.",
-      dead_mans_switch: "Play: Destroy your back carriage. Every other carriage activates. Couple: When this carriage is destroyed, activate every other carriage.",
-      runaway_boiler: "Play or couple: Double your Heat. Take 1 damage for every 5 Heat remaining at end of turn.",
-      coupling_rod: "Play: Swap your front and back carriages and activate both. Couple: Swap two carriages. Activate both.",
-      bellows: "Play: Gain 2 Heat, and as much as your train made in the last pass. Couple: Generate 2 Heat, and 4 more if the carriage ahead made Heat this pass.",
-      flywheel: "Play: Deal 4 damage, and 4 more for each repeat this turn. Couple: Deal 3 damage for each repeat this turn.",
-      armour_plate: "Play: Gain 6 Block, and 6 more for each carriage a foe is going for. Couple: Gain 2 Block, and 3 more for each carriage a foe is going for.",
-      well_done: "Play: Deal 15 damage. If it fells the foe, gain 2 energy and draw a card. Couple: If you have 12 Heat or more, spend it all and deal 4 damage for each.",
-      trip_hammer: "Play: Deal 6 damage, twice if a carriage has repeated this turn. Couple: Deal 4 damage. The first card you play each turn activates this carriage again.",
-      kitchen_car: "Play: Deal 4 damage for each card you've played this turn. Couple: Whenever you play a card, deal 3 damage.",
-      ash_blanket: "Play: Gain 7 Block, and 5 more for each Cinder in your hand. Couple: Whenever a Cinder burns, gain 6 Block.",
-      cow_tipping: "Play: Deal damage equal to your Block. Couple: Deal damage equal to half of your Block.",
-      powder_car: "Play: Deal 6 damage to every foe. Couple: When this carriage is destroyed, deal 15 damage to every foe.",
-      kerosene: "Play: Set your two back carriages alight. Couple for 1: Set the carriage ahead alight.",
-      cowhand: "Play: Deal 7 damage. Put a cow aboard your front carriage. Couple: Deal 2 damage. Then a cow climbs aboard this carriage.",
-      buckshot: "Play: Deal 2 damage five times. Couple: Deal 1 damage three times.",
-    };
-    for (const [k, w] of Object.entries(want)) expect([k, textAt(k as CardKey, 0)]).toEqual([k, w]);
-  });
-
   it("the Cinder: it can't be played, lays for the lay floor as a dead carriage, and burns for the ash's number; on fork F2's other arm it stays", () => {
     expect(cardTextAt({ game, combat: null }, game.content.cards[CINDER]!, 0)).toBe("Can't be played. In your hand as your turn ends, it burns up and costs you 2 health, or 1 with Asbestos Gloves. Lay it for 1 as a dead carriage. Gone when the fight ends.");
     const hot = withPath(withPath(game, "tuning.mech.ash.burn", 3), "tuning.mech.train.layFloor", 2);

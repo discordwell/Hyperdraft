@@ -4,12 +4,13 @@
 // `mechanic.contract` reads it beside the two modules, `mechanic.scales-said` reads `scalesSaid` against every card's
 // words, and `engine.promise-examples` reads `promises`.
 //
-// Counts are what the plan itself promises and the pack's sizes (content/keys.ts), which
-// test/plan.test.ts holds equal to the pack. The game's pool, fittings and encounters are A3's and A4's to write here
-// when they write them. The harness's content plan is the target `content.counts` in `yard/harness/targets.ts`, and no
-// number of a target is copied here.
+// Counts are what the plan itself promises and the pack's sizes, read off the rows (content/keys.ts), so that a new card,
+// foe, fight or fitting is a row and no number here. The harness's content plan is the target `content.counts` in
+// `yard/harness/targets.ts`, and no number of a target is copied here.
 
 import type { Plan } from "../../../harness/checks/types.ts";
+import { CARDS, CARD_KEYS, FIGHT_KEYS, FITTING_KEYS, FOE_KEYS } from "../content/keys.ts";
+import { dataScales } from "../mechanics/train/scales.ts";
 import { SCALE_COUNTS } from "../mechanics/types.ts";
 import { story } from "./story.ts";
 
@@ -90,17 +91,16 @@ export const plan: Plan = {
     bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
     archetypes: 4,
     routes: 4,
-    // Every card the train's `scales` gives a count (test/scales.test.ts lists them).
-    scalers: 21,
+    // Every card the train's `scales` gives a count.
+    scalers: CARD_KEYS.filter((k) => dataScales({ key: k, ...CARDS[k] }).length > 0).length,
     growth: 4,
     promises: PROMISES.length,
     forks: 12,
-    // The pack (content/keys.ts): 39 kinds and the Cinder; 17 foes; 14 fights on the chart and the Slag Run, opened by
-    // itself; 15 fittings, 13 of them given.
-    cards: 40,
-    enemies: 17,
-    encounters: 15,
-    relics: 15,
+    // The pack (content/keys.ts), whatever its size: the kinds and the Cinder, the foes, the fights, and the fittings.
+    cards: CARD_KEYS.length + 1,
+    enemies: FOE_KEYS.length,
+    encounters: FIGHT_KEYS.length,
+    relics: FITTING_KEYS.length,
   },
   mechanics: { defining: "train", risk: "ash" },
   // Section 7: four systems that multiply.

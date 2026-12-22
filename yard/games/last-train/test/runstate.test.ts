@@ -318,7 +318,12 @@ describe("fork F6: the hook's cards after the fight", () => {
   });
 
   it("is the module's close: the run's train is what `run.close` returns", () => {
-    expect(train.run?.close).toBe(trainRunClose);
+    const s = fightOf("first", SECTION_9);
+    const es = read(s);
+    const st = es.enc.mech!["train"] as unknown as TrainState;
+    es.enc.outcome = "victory";
+    const close = (f: NonNullable<NonNullable<typeof train.run>["close"]>): unknown => f({ ...structuredClone({ enc: es.enc, run: es.run }), game: es.game, log: es.log, closed: true } as never, structuredClone(st) as never, trainRunOf(s) as never);
+    expect(close(train.run!.close!)).toEqual(close(trainRunClose as never));
     expect(train.hub).toBe(trainHub);
   });
 });

@@ -1,6 +1,7 @@
-// What each train card grows with: the train's `scales`, read against the card's own words by the plan's `scalesSaid`
-// (the gate's `mechanic.scales-said`). The cards are the game's 39 kinds and the Cinder as `cards.ts` makes them, on the scaffold's chassis, with the real `train`
-// (its `cardText` and `scales`) and the `ash`. Each break runs the same example on a planted copy and is shown caught.
+// What the train's cards grow with: the train's `scales`, read against each card's own words by the plan's `scalesSaid`
+// (the gate's `mechanic.scales-said`). The cards are the game's kinds and the Cinder as `cards.ts` makes them, on the
+// scaffold's chassis, with the real `train` (its `cardText` and `scales`) and the `ash`. Each break runs the same example
+// on a planted copy and is shown caught. What a card grows with is written in its build's own test (test/cards/).
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -45,32 +46,6 @@ function wordsGame(defining: Mechanic = train as unknown as Mechanic): Game {
   const tuning = { ...scaffold.content.tuning, mech: { train: TRAIN_TUNING, ash: ASH_TUNING } };
   return { ...scaffold, content: { ...scaffold.content, cards, relics: indexById(RELICS), tuning }, rules: { ...scaffold.rules, mechanics: { defining, risk: ash as unknown as Mechanic } } } as Game;
 }
-
-/** What grows, and with what, in `SCALE_COUNTS`' order; every other kind grows with nothing. */
-const C = SCALE_COUNTS;
-const GROWS: Readonly<Partial<Record<CardKey, readonly ScaleCount[]>>> = {
-  steam_hammer: [C.heat],
-  runaway_boiler: [C.heat],
-  firebox_blast: [C.heat],
-  well_done: [C.heat],
-  bellows: [C.heatAhead, C.heatMade],
-  hot_box: [C.heatMade],
-  flywheel: [C.repeats],
-  whistle_stop: [C.drawnPast],
-  armour_plate: [C.named],
-  ash_hopper: [C.cinders],
-  spark_shower: [C.cinders],
-  ash_blanket: [C.cinders],
-  ram: [C.block],
-  cow_tipping: [C.block],
-  kitchen_car: [C.cardsPlayed],
-  trip_hammer: [C.cardsPlayed],
-  salvage_crew: [C.hits],
-  dining_car: [C.drawn],
-  rivet_gun: [C.laid],
-  cowcatcher: [C.cows],
-  cowhand: [C.cows],
-};
 
 /** A kind's data as `cards.ts` gives it. */
 const dataOfKind = (k: CardKey): CardData => ({ key: k, paint: KINDS[k].paint, played: KINDS[k].played, coupled: KINDS[k].coupled });
@@ -123,16 +98,11 @@ function forkGames(base: Game): { readonly arm: string; readonly game: Game }[] 
 }
 
 describe("scales: what each train card grows with (12.6)", () => {
-  it("the 39 kinds' data: each scaler states its counts, every other kind nothing, and the plan counts them", () => {
-    expect(CARD_KEYS).toHaveLength(39);
-    for (const k of CARD_KEYS) expect([k, dataScales(dataOfKind(k))]).toEqual([k, GROWS[k] ?? []]);
-    expect(CARD_KEYS.filter((k) => dataScales(dataOfKind(k)).length > 0)).toHaveLength(plan.counts["scalers"]!);
-  });
-
-  it("the train states it through the card's own data: trainScales on each card agrees with its kind's data", () => {
+  it("the train states it through the card's own data, and the plan counts the cards that grow", () => {
     const g = wordsGame();
-    for (const k of CARD_KEYS) expect([k, trainScales(g, g.content.cards[card(k)]!)]).toEqual([k, GROWS[k] ?? []]);
+    for (const k of CARD_KEYS) expect([k, trainScales(g, g.content.cards[card(k)]!)]).toEqual([k, dataScales(dataOfKind(k))]);
     expect(train.scales?.(g, g.content.cards[card("flywheel")]!)).toEqual([SCALE_COUNTS.repeats]);
+    expect(CARD_KEYS.filter((k) => dataScales(dataOfKind(k)).length > 0)).toHaveLength(plan.counts["scalers"]!);
   });
 
   it("every count it names has the plan's words, and no count is \"turns\"", () => {
@@ -146,12 +116,12 @@ describe("scales: what each train card grows with (12.6)", () => {
     expect(dataScales(coupledHammer)).toEqual([]);
   });
 
-  it("every scaler's words say its count at both tiers, and no other kind's words say any count", () => {
+  it("a card's words say each count it grows with at both tiers, and no other", () => {
     const g = wordsGame();
     for (const k of CARD_KEYS) {
       const words = wordsAt(g, g.content.cards[card(k)]!);
       expect(words).toHaveLength(2);
-      words.forEach((text, tier) => expect([k, tier, text, saidIn(text)]).toEqual([k, tier, text, GROWS[k] ?? []]));
+      words.forEach((text, tier) => expect([k, tier, text, saidIn(text)]).toEqual([k, tier, text, dataScales(dataOfKind(k))]));
     }
   });
 
@@ -180,13 +150,13 @@ describe("scales: what each train card grows with (12.6)", () => {
     for (const c of Object.values(scaffold.content.cards)) expect([c.name, trainScales(g, c)]).toEqual([c.name, []]);
   });
 
-  it("the gate's checks, mechanic.scales and mechanic.scales-said, pass on the 39 kinds", async () => {
+  it("the gate's checks, mechanic.scales and mechanic.scales-said, pass on every kind", async () => {
     const g = wordsGame();
     const stated = await scalesCheck.run(g, ctx);
     expect([stated.state, stated.faults ?? []]).toEqual(["pass", []]);
     const v = await saidCheck.run(g, ctx);
     expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
-    expect(v.examined).toBe(39);
+    expect(v.examined).toBe(CARD_KEYS.length);
   });
 });
 

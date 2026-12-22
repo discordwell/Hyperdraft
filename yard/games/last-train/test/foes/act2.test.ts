@@ -1,0 +1,30 @@
+// The foes and fights of Act 2, the Steerworks: every foe's numbers written out for each difficulty (Hard's are the
+// design's, Regular's 15% less health and 1 less on each hit), so a number that drifts in content/foes/act2.ts fails here
+// by name, how each fight with two of a kind opens, and the Company Town's models.
+
+import { describe, expect, it } from "vitest";
+import type { Difficulty } from "../../../../packages/core/src/index.ts";
+import { ACT2_FOES } from "../../content/foes/act2.ts";
+import { foeData, opened, opens, shown, theFoes, turnOn } from "../helpers/pack.ts";
+
+describe("Act 2's foes", () => {
+  theFoes(ACT2_FOES, {
+    rail_gang: { at: "ahead", hard: ["116", "drag 1, hit 9", "hit 13, +1"], regular: ["99", "drag 1, hit 8", "hit 12, +1"] },
+    committee_man: { at: "alongside", hard: ["50", "car:front 10, +1", "hit 9, +1"], regular: ["43", "car:front 9, +1", "hit 8, +1"] },
+    repo_man: { at: "aboard", hard: ["76", "board:third, +1", "again", "car:mine 12, +1", "hit 12, +1"], regular: ["65", "board:third, +1", "again", "car:mine 11, +1", "hit 11, +1"] },
+    slag_ladle: { at: "ahead", hard: ["60", "light:hardest, hit 7", "hit 14, +1", "light:front, hit 9"], regular: ["51", "light:hardest, hit 6", "hit 13, +1", "light:front, hit 8"] },
+    company_town: { at: "alongside", hard: ["220", "town 8"], regular: ["187", "town 7"] },
+    town_model: { at: "ahead", hard: ["23", "hit 6", "car:rear 6"], regular: ["20", "hit 5", "car:rear 5"] },
+  });
+
+  it("starts the two on the committee a move apart; one Ladle goes for the carriage that hit hardest, the other for the front one", () => {
+    expect(opens("a2_committee")).toEqual(["Move to Strike", "Point of Udder"]);
+    expect(opens("a2_slag")).toEqual(["Pour on the Best", "Pour on the Front"]);
+  });
+
+  it("builds the Company Town's models at the difficulty's health, each bigger than the last, and they stand in the train's way", () => {
+    const models = (difficulty: Difficulty): number[] => shown(turnOn(turnOn(opened("a2_town", difficulty)))).map((x) => x[0]).slice(1);
+    expect([models("hard"), models("regular")]).toEqual([[23, 29], [20, 25]]);
+    expect([foeData("town_model").inWay, foeData("company_town").inWay]).toEqual([true, undefined]);
+  });
+});
