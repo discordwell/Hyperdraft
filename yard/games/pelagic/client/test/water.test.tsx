@@ -392,7 +392,7 @@ describe("where everyone stands", () => {
     // round it for a card in the hand lay flat across it.
     let strikes = 0;
     for (const s of withKin.filter((_, i) => i % 6 === 0)) {
-      const inner = structuredClone(s.inner) as unknown as { screen: { enc: { mech: { fall: { foes: Record<string, { tapped: boolean }> } }; enemies: { uid: number; enemy: string }[] } } };
+      const inner = structuredClone(s.inner) as unknown as { screen: { enc: { mech: { fall: { foes: Record<string, object> } }; enemies: { uid: number; enemy: string }[] } } };
       for (const e of inner.screen.enc.enemies) if (e.enemy.startsWith("kin")) inner.screen.enc.mech.fall.foes[e.uid] = { growth: 0, blocked: false, stung: 0, dazzled: 0, ...inner.screen.enc.mech.fall.foes[e.uid], tapped: true };
       const q = { ...s, inner: inner as unknown as PgState["inner"] };
       const store = storeOf(q);
