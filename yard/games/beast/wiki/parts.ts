@@ -80,7 +80,8 @@ function firstHit(game: Game, id: string): number {
 }
 
 /** A room one hand long: who is in the cage already, who wakes, and who hits him and for how much (mechanics/cage/one-hand.ts). What it pays is `oneHandPays`. */
-function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0 }: OneHand): OwnPart {
+function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0, rungs }: OneHand): OwnPart {
+  const byPush = rungs.some((r) => typeof r.at === "object");
   const names = c.enemies.map((s) => thingSaid(game, s.enemy));
   const outside = c.enemies.slice(inside);
   return {
@@ -91,8 +92,10 @@ function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0 }: OneHand): Own
         : `You play one hand, and the room is over. ${cap(and(names.slice(0, inside)))} are in your cage already, with ${bars === 0 ? "just the bars that hold them" : `the bars that hold them and ${numberWord(bars)} more`}. ${cap(and(names.slice(inside)))} are asleep outside.`,
       "A card of yours that frightens a thing wakes it, and noise doesn't.",
       `As the door shuts, the hardest of those awake outside your cage hits you once: ${and(outside.map((s) => `${thingSaid(game, s.enemy)} for ${firstHit(game, s.enemy)}`))}.`,
-      ...(inside === 0 ? [] : ["Noise makes those in your cage push harder, as in any fight. If the cage bursts, everything in it hits you once, and you win nothing."]),
+      ...(byPush ? ["Everything in your cage pushes, and your noise makes it push harder. Here that is what wins the prizes, so long as your bars hold."] : inside === 0 ? [] : ["Noise makes those in your cage push harder, as in any fight."]),
+      ...(byPush || inside > 0 ? ["If the cage bursts, everything in it hits you once, and you win nothing."] : []),
       inside === 0 ? "Leave them all asleep, and you walk on and lose nothing." : "Frighten nothing, and you walk on and lose nothing.",
+      ...(rungs.some((r) => r.pays.pays === "copy") ? ["The card you play last is the one you get a second of. It stands beside the thing that sleeps on it before the door shuts, and you can still leave it."] : []),
     ],
   };
 }

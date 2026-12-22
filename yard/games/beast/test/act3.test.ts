@@ -24,8 +24,10 @@ import { game } from "../content/index.ts";
 import { HARD, LOOSE } from "../content/fights.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
 import { FREE_CARDS } from "../mechanics/cage/bag-words.ts";
+import { FIELD_BLOCK, LOST_THERE } from "../mechanics/cage/room-words.ts";
 import { cageCheck, caseDataOf, queueOf } from "../mechanics/cage/data.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
+import type { CageView } from "../mechanics/cage/words.ts";
 import { CAGE_RULES } from "../mechanics/cage/words.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -609,6 +611,12 @@ describe("SCP-3125's room", () => {
     return shutAndEnd(s, [CHAIN.part]);
   }
   const count = (s: GameState, enemy: string) => board(s).filter((e) => e === enemy).length;
+  /** The first of the spiders loose in the cage at its nerve behind bars enough, no Block up, and the turn ended. */
+  function shutFirst(s: GameState): { readonly state: GameState; readonly events: readonly GameEvent[] } {
+    const c = structuredClone(cageThese(s, [board(s).indexOf(CHAIN.spider)]));
+    sim(c).enc.player.block = 0;
+    return actTold(c, "endTurn:press");
+  }
 
   // A4 r3 (the integrator, 2026-12-21; LN698, cage/field.ts): the part's antimemetic field, strength 1: while it stands,
   // every card played takes a random card from the hand once it is done; shut in, its field goes with it, and the
@@ -659,6 +667,63 @@ describe("SCP-3125's room", () => {
       expect(count(s, CHAIN.spider), `T${t}`).toBe(t - 2);
       expect(count(s, CHAIN.portal), `T${t}`).toBe(t === 7 ? 0 : 1);
     }
+  });
+
+  // Regression (2026-12-22): over 20 doors of players' winning runs with 30 health or more, a careful player came through
+  // the room at 1: the part's hits ended 15 of them behind a hand its own field had emptied.
+  it("gives 5 Block for each card the part's field takes, and none for a card played with nothing left to take", () => {
+    let s = structuredClone(actTold(toTheDoor(), "endTurn:enter").state);
+    const block = (x: GameState): number => sim(x).enc.player.block;
+    const paid: number[] = [];
+    while (sim(s).enc.piles.hand.length > 0) {
+      const l = legalActions(joined, s).find((x) => x.action.t === "play");
+      if (l === undefined) throw new Error("no play offered");
+      sim(s).enc.player.block = 0;
+      const r = actTold(s, l.key as string);
+      const taken = said(r.events).filter((x) => x.ev === "field").length;
+      const blocks = r.events.flatMap((e) => (e.e === "block" && e.unit.unit === "player" ? [e.delta] : []));
+      expect(blocks.filter((n) => n === FIELD_BLOCK).length).toBeGreaterThanOrEqual(taken);
+      expect(block(r.state)).toBeGreaterThanOrEqual(5 * taken);
+      paid.push(taken);
+      s = structuredClone(r.state);
+    }
+    expect(paid.length).toBeGreaterThan(1);
+    expect(paid.at(-1)).toBe(0);
+    expect(paid.slice(0, -1).every((n) => n === 1)).toBe(true);
+  });
+
+  // Regression (2026-12-22): left loose, the spiders hit together, for 25, 55, 90 and 130, and no hand answered it.
+  it("lets only the first spider in reach him, the others waiting in sight and counting up, and the next one steps up as it goes in", () => {
+    let s = toTheScript().state;
+    s = actTold(cageThese(s, []), "endTurn:press").state;
+    s = actTold(cageThese(s, []), "endTurn:press").state;
+    const waits = (x: GameState): (number | undefined)[] => {
+      const screen = observe(joined, x).screen;
+      const cage = screen.view === "encounter" ? (screen.mech![CAGE] as unknown as CageView) : null;
+      return (cage?.things ?? []).flatMap((th) => th.marks.filter((m) => m.id === "behind").map((m) => m.n));
+    };
+    const took: number[] = [];
+    const seen: (number | undefined)[][] = [];
+    for (const t of FIGHT_TURNS) {
+      expect(count(s, CHAIN.spider)).toBe(t === 7 ? 4 : t - 2);
+      seen.push(waits(s));
+      const c = structuredClone(s);
+      c.run.hp = c.run.maxHp;
+      sim(c).enc.player.block = 0;
+      // The first is shut in as T6 ends, before anything hits: the one behind it steps up there and then.
+      const r = t === 6 ? shutFirst(c) : actTold(c, "endTurn:press");
+      took.push(c.run.maxHp - r.state.run.hp);
+      s = r.state;
+    }
+    expect(took).toEqual([0, 25, 30, 30, 35]);
+    expect(seen).toEqual([[], [], [25], [30, 25], [30, 25]]);
+  });
+
+  it("says before he goes in what a loss there costs, in the same words on the door and on GO IN", () => {
+    const says = joined.content.enemies[CHAIN.door as never]!.traits!.map((t) => t.says).join(" ");
+    expect(says).toContain(LOST_THERE);
+    const s = toTheDoor();
+    expect(renderObservation(observe(joined, s))).toContain(LOST_THERE);
   });
 
   // Regression (LN715): T8 is a free turn; every spider still out says Derealizing, hits nothing, and vanishes as T8 ends
