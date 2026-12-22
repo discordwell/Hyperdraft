@@ -124,8 +124,11 @@ export function actsOf(el: Element, acts?: boolean): boolean {
   const said = acts ?? (el.getAttribute(TIP_ACTS) === null ? undefined : el.getAttribute(TIP_ACTS) === "true");
   if (said !== undefined) return said;
   if (!el.matches(ACTING)) return false;
-  return !((el as HTMLButtonElement).disabled === true || el.getAttribute("aria-disabled") === "true");
+  return !refuses(el);
 }
+
+/** Whether an anchor is a control that does nothing now (disabled): its words say why. */
+const refuses = (el: Element): boolean => (el as Partial<HTMLButtonElement>).disabled === true || el.getAttribute?.("aria-disabled") === "true";
 
 /** The attribute an anchor carries where it says whether it acts (`useTip`'s `acts`); none where it leaves it to its kind. */
 const TIP_ACTS = "data-tip-acts";
@@ -577,7 +580,10 @@ export class Tips {
   /**
    * A press: a mouse's closes what is open and what waits to open, until the mouse moves again. Regression (ask
    * T7-tip-press, the second game's slice, 2026-12-11): Work's tooltip stayed open through the whole replay of a Work
-   * pressed with a still mouse, over the foes' statuses and the forecast, after 56 of 66 Works at 1024 by 768.
+   * pressed with a still mouse, over the foes' statuses and the forecast, after 56 of 66 Works at 1024 by 768. On a
+   * control that does nothing now, whose words say why (a card that costs more energy than is left), they stay open, or
+   * open at once: the press asked. Regression (the kit's look at a train game, 2026-12-22): a click on such a card took
+   * its words away and did nothing else.
    */
   pressed(e: PointerAt & Partial<TouchAt>): void {
     // Every press starts with its tap free to open words (`holdOnly` takes that from it).
@@ -589,8 +595,13 @@ export class Tips {
     }
     this.last = { x: e.clientX, y: e.clientY };
     this.disarm();
+    const on = this.innermost();
+    if (on !== undefined && refuses(on.el) && !this.hushed) {
+      if (this.open === null) this.show(on.id, on.words(), on.anchor(), false, on.el);
+      return;
+    }
     if (this.open !== null && !this.open.pinned) this.clear();
-    this.waiting = this.innermost()?.id ?? null;
+    this.waiting = on?.id ?? null;
   }
   /**
    * While a replay plays (`on`), nothing opens and what is open closes; after it, the anchor under the mouse opens on the
