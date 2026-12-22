@@ -18,6 +18,9 @@ import { lastOpenDay } from "./leads.ts";
 import { upgradable } from "./off-duty.ts";
 import { gainGold, nearestRarity, openGifts, relicPool, rewardCards, rollRarity } from "./rewards.ts";
 
+/** About what a relic does for a run, beside a common card's 48 (run/callers.ts giftWorth): a test player's reckoning. */
+const RELIC = { common: 100, uncommon: 140, rare: 170 } as const;
+
 /** What he has and what he wants for it. */
 type Offer = { readonly gift: CallerGift; readonly price: number };
 
@@ -46,7 +49,7 @@ function relicFor(game: Game, run: RunState): Offer | null {
   const relic = drawFrom(run.seed, rngKeys.door(run.act, run.day), ROLL.relic, relicPool(game, run, ["common", "uncommon", "rare"]), (r) => r);
   if (relic === undefined) return null;
   const rarity = relicDef(game.content, relic).rarity as "common" | "uncommon" | "rare";
-  return { gift: { relic, worth: 54 }, price: game.content.economy.relicPrice[rarity] };
+  return { gift: { relic, worth: RELIC[rarity] }, price: game.content.economy.relicPrice[rarity] };
 }
 
 /** Whether what he has is any use this morning: nobody sells a night's work on a deck with nothing left to better. */
@@ -107,11 +110,14 @@ export function sellsWords(game: Game, d: DoorDef): { readonly sells: string; re
 
 export const doorAct = (d: DoorDef): string => `door:${d.id}`;
 
+/** The common card a case pays anyway (run/callers.ts giftWorth). */
+const A_CASE_PAYS = 48;
+
 /**
- * About what buying is worth to a test player, in gold: what it brings, less the price at what gold is worth to somebody
- * with that much of it. Money he would never otherwise spend is worth little; the last of it is worth all it says.
+ * About what buying is worth to a test player: he pays for what does more for the deck than the card tonight's case will
+ * bring him, whatever the price, since money still in the pocket when the act closes has done nothing.
  */
-const worthBuying = (game: Game, run: RunState, gift: CallerGift, price: number): number => giftWorth(game, run, gift) - Math.floor((price * price) / Math.max(1, run.gold)) - Math.floor(price / 5);
+const worthBuying = (game: Game, run: RunState, gift: CallerGift): number => giftWorth(game, run, gift) - A_CASE_PAYS;
 
 /** Whoever comes to the office of a morning: a caller, who is answered before anything else, or somebody at the door, who is not. */
 export const officeHub: HubActs = {
@@ -119,7 +125,7 @@ export const officeHub: HubActs = {
     const called = callersHub.menu(game, run, r, at);
     const o = called.length > 0 || (at !== undefined && at.screen !== "board") ? null : atDoor(game, run);
     if (o === null || run.gold < o.price) return called;
-    return [{ payload: doorAct(o.who), name: `Buy from ${o.who.name}`, price: `${o.price} gold`, gives: giftWords(game, run, o.gift), leave: { worth: worthBuying(game, run, o.gift, o.price) } }];
+    return [{ payload: doorAct(o.who), name: `Buy from ${o.who.name}`, price: `${o.price} gold`, gives: giftWords(game, run, o.gift), leave: { worth: worthBuying(game, run, o.gift) } }];
   },
   apply: (sim, r, payload) => {
     const run = sim.state.run;

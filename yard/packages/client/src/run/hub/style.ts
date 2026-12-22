@@ -226,6 +226,8 @@ export const HUB_CSS = `
 
 /* The pencil notes that teach once (§8). */
 .margin-note { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; font-family: var(--font-type); font-size: var(--fs-sm); color: var(--ink); background: var(--paper); border: 2px dashed var(--ink); padding: 4px 10px; transform: rotate(-2deg); white-space: nowrap; }
+/* While a lead's card is turned up over the map, a note about another pin would be read as about that card. */
+body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 /* On a phone's small map a long note on one line, 375 px wide, had no clear place and stood on THE OFFICE (2026-12-20). */
 [data-form="phone"] .margin-note[data-long="true"] { white-space: normal; width: max-content; max-width: 232px; line-height: 1.25; }
 .margin-arrow { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; overflow: visible; }
@@ -250,7 +252,10 @@ export const HUB_CSS = `
 .caller-face img { object-position: 50% 100% !important; }
 .door-tag { --cut: var(--paper); position: absolute; display: flex; align-items: center; gap: 8px; padding: 5px; min-width: 0; min-height: 0; border: var(--stroke-hair) solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); transform: rotate(-2deg); box-shadow: 0 4px 8px color-mix(in srgb, var(--ink) 60%, transparent); }
 .door-tag:hover, .door-tag:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
-.door-tag-face { display: block; height: 100%; aspect-ratio: 1; flex: none; overflow: hidden; border-radius: 2px; }
+.door-thing { position: relative; display: block; height: 100%; aspect-ratio: 1.05; flex: none; }
+.door-thing > img { display: block; width: 100%; height: 100%; border-radius: 2px; }
+.door-thing-sign { position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; padding: 3px; border-radius: 5px; background: var(--ink); color: var(--paper); --cut: var(--ink); }
+.door-good .door-thing { height: 190px; aspect-ratio: 1.5; }
 .door-tag-price { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1; }
 .door-tag[data-short] .door-tag-price { color: var(--mark); }
 .at-the-door { left: 50%; top: 50%; transform: translate(-50%, -50%); flex-direction: row; align-items: center; gap: 36px; padding: 24px 30px; max-width: calc(100% - 24px); }
@@ -268,9 +273,12 @@ export const HUB_CSS = `
 [data-form="phone"] .at-the-door-good { gap: 10px; }
 [data-form="phone"] .door-good { padding: 4px 0; }
 [data-form="phone"] .door-good .emblem { width: 64px; height: 64px; }
-/* A phone's door is narrow: his face is in its pane, so the tag is the price alone. */
-[data-form="phone"] .door-tag { min-height: 44px; min-width: 88px; }
-[data-form="phone"] .door-tag-face { display: none; }
+/* A phone's door is narrow: the price stands under the thing. */
+[data-form="phone"] .door-tag { min-height: 74px; min-width: 88px; flex-direction: column; gap: 2px; padding: 4px; }
+[data-form="phone"] .door-tag .door-thing { height: auto; width: 100%; flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
+[data-form="phone"] .door-tag .door-thing-sign { right: -2px; bottom: -2px; padding: 1px; }
+[data-form="phone"] .door-tag-price { flex: none; font-size: var(--fs-lg); }
+[data-form="phone"] .door-good .door-thing { height: 96px; }
 [data-form="phone"] .caller { inset: 44px 0 0; gap: 20px; padding: 10px 16px; align-items: flex-start; }
 [data-form="phone"] .caller-who { flex: 0 0 200px; gap: 6px; }
 [data-form="phone"] .caller-face { width: 96px; height: 96px; }
