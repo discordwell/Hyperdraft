@@ -26,7 +26,7 @@ const check: Check = {
   rows: ["L53", "L131"],
   level: "reference",
   cls: "band",
-  holds: { stage: false, why: "a balance measure; tuning takes it" },
+  side: { is: "advice", why: "a balance measure; tuning takes it" },
   stages: ["A6", "F3"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   target: "hard.beatable",

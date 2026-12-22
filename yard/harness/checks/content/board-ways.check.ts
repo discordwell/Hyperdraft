@@ -24,7 +24,7 @@ const check: Check = {
   rows: [ROW],
   level: "engine",
   cls: "gate",
-  holds: { stage: false, why: "a harder fight not offered; a way on remains" },
+  side: { is: "advice", why: "a harder fight not offered; a way on remains" },
   stages: ["T4", "T5", "A1", "A4", "F1", "F6"],
   plants: ["content.harder-never-beside"],
   needs: "A harder fight the content has is offered on a board of the run beside a plain way. A day or a stretch with one way on is fine (LN379).",

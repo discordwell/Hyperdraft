@@ -118,8 +118,10 @@ and the front door read the same file.
    `docs/yard` at it, `pnpm install`, and run that commit's own `pnpm -s shelf:build --game <id> --out <out>/<id>` with
    `VITE_YARD_COMMIT` set (fixes D1). `shelf:build` is new and lives in the yard workspace, so a game's build steps
    travel with the game. It refuses a manifest with no client, and writes the page, `save-format.json`, the wiki, the
-   audio, the cover and `entry.json`.
-2. The music check as today (`yard-beds-built.mjs`).
+   audio, the cover and `entry.json`. The audio is every track the game's table names (`games/<id>/audio/table.ts`),
+   made before the client from downloads kept once in `YARD_AUDIO_CACHE`. A track that cannot be made is said on lines
+   that start with `!!`, and the build goes on (2026-12-22: two games were hosted silent and the build said nothing).
+2. The first game's own client has its music checked as today (`yard-beds-built.mjs`).
 3. `games.json` from the entries, the pins and the dates. The build fails on two games with one id or one save key, an
    id in another game's `formerly`, or a `runlogFormat` the service does not read. The save key rule keeps D3 from
    reaching a visitor.
