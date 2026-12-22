@@ -106,6 +106,8 @@ describe("what the foes have on the course", () => {
   it("slides what the Mason pushes, throws down what falls off, and takes away what is carried off", () => {
     const done = doneTo([{ foe: 7, kind: "throws", on: { card: 5 } }, { foe: 7, kind: "pushes", on: { card: 4 } }, { foe: 7, kind: "takes", on: { card: 3 } }]);
     expect(goesBy(done, 4, 60)?.transform).toBe("translateX(60px)");
+    // Regression (2026-12-22, seen on the page): a wall pushed onto the next block was drawn behind that block's stone until the turn was over.
+    expect(goesBy(done, 4, 60)?.zIndex).toBeGreaterThan(0);
     expect([5, 3].map((uid) => goesBy(done, uid, 60)?.opacity)).toEqual([0, 0]);
     expect(goesBy(done, 6, 60)).toBeNull();
     // What a rock rolls into jolts, and goes where the rock throws it down.
