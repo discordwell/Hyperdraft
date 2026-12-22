@@ -20,6 +20,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -42,7 +43,7 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { rulesAt } from "../mechanics/train/words.ts";
 import type { Rest } from "./ahead.tsx";
 import { COMES, CarriageWork, Comes, Sight, WorkLines, comesHeight, comesOf, countAfter, neverActs, shownAhead, workLine, workOf } from "./ahead.tsx";
-import { aspectOf, figureMask, hasOwnCar } from "./art.tsx";
+import { aspectOf, hasOwnCar } from "./art.tsx";
 import { BAR_LAYER, FITTING } from "./chart.tsx";
 import { INTENT, NUMBER, SLOT, captionRoom, crateRect } from "./layout.tsx";
 import { GroundCount, HeldRings, PhoneBandGround, PhoneChoice, PhoneDone, PhoneEndTurn, PhoneHand, PhoneHighball, PhoneSheet, heldDrops, phoneDrop, useDragged } from "./phone/band.tsx";
@@ -539,16 +540,9 @@ function CarLoad(props: { readonly flatcar: number; readonly card: TrainCard; re
   );
 }
 
-/**
- * A car that sits out this pass, veiled on the train as well as on its chip. Regression (T7 r1 p1, looker-screen 6,
- * first-timer 7): with Drag 2 both coupled cars sat out and only their chips dimmed, so by eye the train ran whole. The
- * veil is cut to the car's own picture (`figureMask`), a box only for a car drawn as a stand-in. Regression (G1 r2,
- * art.outline): a box over the car darkened its ground with it, and a car sitting out on Act 3's pale canyon rim lost
- * its edge (median difference 9.7 to 19.2, against 21.5), as did the boarder's feet on its car.
- */
-function SitsOut(props: { readonly flatcar: number; readonly rect: Rect; readonly art: string }) {
-  const mask = figureMask(props.art, props.rect);
-  return <span data-sits-out={props.flatcar} data-veil={mask === null ? "box" : "car"} aria-hidden="true" style={{ ...at(props.rect), pointerEvents: "none", zIndex: 1, borderRadius: mask === null ? 4 : 0, background: "var(--ink)", opacity: 0.55, ...mask }} />;
+/** Marks a car that sits out this pass; the stage draws the car itself in the dark (scene.tsx `figuresOf`). */
+function SitsOut(props: { readonly flatcar: number; readonly rect: Rect }) {
+  return <span data-sits-out={props.flatcar} aria-hidden="true" style={{ ...at(props.rect), pointerEvents: "none" }} />;
 }
 
 /** The mark on a foe the turn fells, stamped on the foe itself: who will be gone is seen before any number is read. */
@@ -582,12 +576,12 @@ function Then(props: { readonly of: string; readonly text: string }) {
 }
 
 /** A count the train keeps on its vehicle: the engine's Heat, the caboose's Drag. */
-function TrainCount(props: { readonly glyph: string; readonly n: number; readonly valueOf: string; readonly rect: Rect; readonly title: string; readonly line: string; readonly ink: string; readonly after?: string | null }) {
+function TrainCount(props: { readonly glyph: string; readonly n: number; readonly valueOf: string; readonly rect: Rect; readonly title: string; readonly line: string; readonly ink: string; readonly after?: string | null; readonly style?: CSSProperties }) {
   const then = props.after ?? null;
   const tip = useTip({ title: `${props.title} ${props.n}`, line: then === null ? props.line : `${props.line} After this turn: ${then === "?" ? "it depends on what you draw." : `${then}.`}` }, { focusable: false });
   const wide = then === null ? 0 : 10 + 9 * then.length;
   return (
-    <span {...tip} role="img" aria-label={`${props.title} ${props.n}`} className="plate display" style={{ ...at({ ...props.rect, x: props.rect.x - wide / 2, w: props.rect.w + wide }), display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 13, fontSize: "var(--fs-md)", zIndex: "var(--z-live)" }}>
+    <span {...tip} role="img" aria-label={`${props.title} ${props.n}`} className="plate display" style={{ ...props.style, ...at({ ...props.rect, x: props.rect.x - wide / 2, w: props.rect.w + wide }), display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 13, fontSize: "var(--fs-md)", zIndex: "var(--z-live)" }}>
       <Glyph name={props.glyph} size={18} style={{ color: props.ink }} />
       <span data-value-of={props.valueOf}>{props.n}</span>
       {then !== null && <Then of={props.valueOf} text={then} />}
@@ -706,6 +700,9 @@ export function Fight(props: Props) {
   const enc = encounterOf(o);
   const l = layoutOfModel(m, box, aspectOf);
   const held = presentedHand(m);
+  // The train's own parts wait, as a figure's plate does, until the train stands in its place (a fight opens with the
+  // camera drawing back to it: rail/scenery.ts).
+  const trainIn = arrivedStyle(useArrived(FIG.engine));
   if (o === null || enc === null || l === null || held === null) return null;
   const phone = isPhoneLayout(l) ? l : null;
   const v = m.view?.inner.encounter ?? null;
@@ -863,11 +860,11 @@ export function Fight(props: Props) {
         // A card marked over a coupled one stands over its chip, its number clear of the chip under it.
         const raised = f.coupled !== null && f.marked !== null ? { ...spot.chip, y: Math.max(l.bar.h + 2, spot.chip.y - spot.chip.h - NUMBER.over - 4) } : spot.chip;
         return (
-          <div key={f.flatcar}>
+          <div key={f.flatcar} style={trainIn}>
             {/* On a phone a finger's size at least about its middle: ten flatcars at 750 by 340 stood 43.5 wide, 43 tall at 712 by 300 (last-train-phone verify r1). */}
             {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} rect={phone === null ? spot.drop : pressed(spot.drop)} lit={pointed.has(f.flatcar)} />}
             {f.coupled !== null && f.coupled.kind !== null && !hasOwnCar(f.coupled.kind) && <CarLoad flatcar={f.flatcar} card={f.coupled} car={spot.box} />}
-            {f.coupled !== null && f.coupled.sits !== null && <SitsOut flatcar={f.flatcar} rect={spot.box} art={spot.art} />}
+            {f.coupled !== null && f.coupled.sits !== null && <SitsOut flatcar={f.flatcar} rect={spot.box} />}
             {f.coupled !== null && <CoupledChip f={f} card={f.coupled} rect={spot.chip} boarder={boarders.get(f.flatcar) ?? null} work={turn === null ? "" : workLine(turn.cars, f.coupled.uid, nameOfFoe)} held={f.marked === null ? heldBy(f) : null} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
             {f.coupled === null && f.marked === null && lostNow.get(f.flatcar) !== undefined && <LostCar lost={lostNow.get(f.flatcar)!} card={cardName(lostNow.get(f.flatcar)!.card)} onHook={hook.includes(cardName(lostNow.get(f.flatcar)!.card))} rect={spot.chip} />}
             {f.marked !== null && <MarkedChip f={f} card={f.marked} rect={raised} work={turn === null ? "" : workLine(turn.cars, f.marked.uid, nameOfFoe)} held={heldBy(f)} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
@@ -879,7 +876,7 @@ export function Fight(props: Props) {
         const spot = l.cars[x.flatcar - 1];
         return spot === undefined ? null : <LayHere key={x.flatcar} name={aimedName} uid={aim!} flatcar={x.flatcar} actionKey={x.key} rect={spot.drop} over={phone !== null} onRest={(on) => setPointedLay((n) => (on ? x.flatcar : n === x.flatcar ? null : n))} />;
       })}
-      {fight !== null && v !== null && <TrainCount glyph="heat" n={v.turn === 0 ? 0 : fight.train.heat} valueOf={VALUE.heat} rect={l.heat} after={turn === null ? null : countAfter(fight.train.heat, turn.heat)} ink="var(--game-heat)" title="Heat" line="The firebox's heat. Some carriages make it, and some spend it to hit harder." />}
+      {fight !== null && v !== null && <TrainCount glyph="heat" n={v.turn === 0 ? 0 : fight.train.heat} valueOf={VALUE.heat} rect={l.heat} style={trainIn} after={turn === null ? null : countAfter(fight.train.heat, turn.heat)} ink="var(--game-heat)" title="Heat" line="The firebox's heat. Some carriages make it, and some spend it to hit harder." />}
       {/* A picked card's foes, each a press that plays it there (on a phone its plate too: HELD_AT_RULE). */}
       {aim !== null &&
         drops.flatMap((d) => {
@@ -887,7 +884,7 @@ export function Fight(props: Props) {
           return p === undefined ? [] : [<AimAt key={d.name} card={aimedName} foe={foes.get(p.target!)?.name ?? "the foe"} actionKey={p.key} rect={d.rect} over={phone !== null} />];
         })}
       {phone !== null && aim !== null && aimPlays.some((x) => x.target !== null) && <style>{HELD_AT_RULE}</style>}
-      {fight !== null && v !== null && (fight.train.drag > 0 || (turn !== null && turn.drag > 0)) && <TrainCount glyph="drag" n={fight.train.drag} valueOf={VALUE.drag} rect={l.drag} after={turn === null ? null : countAfter(fight.train.drag, { n: turn.drag, sure: !turn.daisy.unseen })} ink="var(--game-drag)" title="Drag" line={DRAG_LINE} />}
+      {fight !== null && v !== null && (fight.train.drag > 0 || (turn !== null && turn.drag > 0)) && <TrainCount glyph="drag" n={fight.train.drag} valueOf={VALUE.drag} rect={l.drag} style={trainIn} after={turn === null ? null : countAfter(fight.train.drag, { n: turn.drag, sure: !turn.daisy.unseen })} ink="var(--game-drag)" title="Drag" line={DRAG_LINE} />}
       {phone !== null && (
         <PhoneParts
           l={phone}
@@ -924,7 +921,9 @@ export function Fight(props: Props) {
         />
       )}
       {phone === null && (
-      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--game-band)", borderTop: "var(--stroke-hair) solid var(--line)" }}>
+      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0 }}>
+        {/* The band's ground, out to the window's sides under the land (StageTable.bleeds). */}
+        <div aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: -(props.box.bleed?.left ?? 0), right: -(props.box.bleed?.right ?? 0), background: "var(--game-band)", borderTop: "var(--stroke-hair) solid var(--line)" }} />
         <div className="col" style={{ position: "absolute", left: 14, top: 14, gap: 10 }}>
           <Gauge n={energy} full={enc.energyPerTurn} />
           <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>

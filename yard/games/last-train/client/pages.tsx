@@ -25,6 +25,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
+import { STRIP } from "./strip.tsx";
 import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, bible, deckRow } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
@@ -321,6 +322,27 @@ function Haul(props: { readonly won: Won; readonly o: Observation }) {
 }
 
 /** After a fight: a card of three, or the fittings a hard fight or a boss pays, and a Berth's card where one waits. */
+/**
+ * How tall the strip is where the train goes on running over the reward (strip.tsx; the stage's, scene.tsx): none with a
+ * Berth's cards or its card set under it.
+ */
+export function rewardStrip(m: Props["model"]): number {
+  return berthOf(m).length > 0 || m.berthed !== undefined ? 0 : STRIP.high;
+}
+
+/** The page's own ground from `top` down, out to the window's sides; `ends`: and beside the bar over it. */
+function UnderStrip(props: { readonly box: Props["box"]; readonly top: number; readonly ends?: true }) {
+  const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
+  const ground: CSSProperties = { position: "absolute", bottom: 0, background: "var(--ground)" };
+  return (
+    <>
+      <div aria-hidden="true" style={{ ...ground, left: -left, right: -right, top: props.top }} />
+      {props.ends === true && <div aria-hidden="true" style={{ ...ground, left: -left, width: left, top: 0 }} />}
+      {props.ends === true && <div aria-hidden="true" style={{ ...ground, right: -right, width: right, top: 0 }} />}
+    </>
+  );
+}
+
 export function Reward(props: Props) {
   const m = props.model;
   const o = pageObs(m)?.inner;
@@ -334,9 +356,11 @@ export function Reward(props: Props) {
   const room = berth.length > 0 ? lay.h : m.berthed !== undefined ? BERTH_SET_H : 0;
   const card = rewardCard(props.box, room);
   const won = m.won ?? null;
+  const strip = props.box.form === "phone" ? 0 : rewardStrip(m);
   return (
     <>
-    <Page {...props} region="reward" style={{ bottom: room }}>
+    {strip > 0 && <UnderStrip box={props.box} top={BAR_H + strip} />}
+    <Page {...props} region="reward" style={{ bottom: room, ...(strip > 0 ? { top: BAR_H + strip } : {}) }}>
       {won !== null && <Haul won={won} o={o} />}
       {choice.choice === "card" ? (
         <div className="row" data-zone={ZONE.reward} style={{ justifyContent: "center", gap: 18, flexWrap: "nowrap" }}>
@@ -859,7 +883,13 @@ export function SeamOver(props: Props) {
   // On a phone the game's own panel (phone/scene.tsx): the picture beside words a finger scrolls, CONTINUE under them.
   if (props.box.form === "phone") return <PhoneScenePanel rect={phoneSeamPanel(props.box.size)} pictures={pictures} n={n} level={levelOf(m.shell.settings.motion)} onGo={onGo} />;
   const rect = { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
-  return <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} />;
+  return (
+    <>
+      {/* The land goes by to the window's sides: under a picture and its words it is covered, or it runs past them on both. */}
+      <UnderStrip box={props.box} top={BAR_H} ends />
+      <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} />
+    </>
+  );
 }
 
 /**

@@ -127,6 +127,8 @@ export type LtObs = {
    * `berthCards`), so the run bar can say which card rides it. Absent: none.
    */
   readonly berths?: readonly Berthed[];
+  /** The flatcars the next fight starts with (runstate.ts `fightFlatcars`): the train the map's strip draws. */
+  readonly flatcars?: number;
   /** The carriages of the run's train (the train module's run state), for the page the run ends on. Absent: not known. */
   readonly carriages?: number;
 };
@@ -313,6 +315,8 @@ export const ART = {
   engine: "engine",
   caboose: "car_caboose",
   empty: "car_empty",
+  /** A bare flatcar as the desk's train draws it: short and low, room for a card (layout.tsx `BARE`). */
+  flat: "car_flat",
   car: (kind: string): string => `car_${kind}`,
   foe: (kind: string): string => `enemy/${kind}`,
 } as const;

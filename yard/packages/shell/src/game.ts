@@ -12,6 +12,7 @@ import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapF
 import type { Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
+import type { SceneryMaker } from "./stage/scenery.ts";
 
 export type { FigureFacts, Form, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
@@ -319,6 +320,11 @@ export type DesignBox = {
    * at its wide (`FORMS.phone`), so `between()` works in either.
    */
   readonly form?: Form;
+  /**
+   * How far the window reaches past the box at its sides, in design px, for a game whose stage is drawn out to them
+   * (`StageTable.bleeds`). Absent: the box is all there is.
+   */
+  readonly bleed?: { readonly left: number; readonly right: number };
 };
 
 export type ViewProps<G extends GameShape> = { readonly box: DesignBox; readonly model: ModelOf<G>; readonly send: Send<G> };
@@ -388,8 +394,8 @@ export type Views<G extends GameShape> = {
   waits?(model: ModelOf<G>, at: Waiting): boolean;
   /** The figures (art keys) the pages just ahead may stand on their stage: their pictures are loaded now. Absent: none. */
   soon?(model: ModelOf<G>): readonly string[];
-  /** What the stage stands now, or null for a page with no stage. */
-  stage(model: ModelOf<G>, box: DesignBox): StageScene | null;
+  /** What the stage stands now on `page` (the fight unless `StageTable.pages` names more), or null for a page with no stage. */
+  stage(model: ModelOf<G>, box: DesignBox, page?: PageKind): StageScene | null;
   /** A key the game takes; true when taken. The shell's own keys come first: Space skips, Escape cancels, Ctrl+Z undoes. */
   keys(e: KeyboardEvent, model: ModelOf<G>, send: Send<G>): boolean;
 };
@@ -573,7 +579,12 @@ export type Beat =
   /** The picture changes: a dip to dark while the stage is set again. */
   | { readonly beat: "cut" }
   /** The game's own moment, with no motion of the shell's: time for its view to show something. */
-  | { readonly beat: "hold"; readonly ms: number };
+  | { readonly beat: "hold"; readonly ms: number }
+  /**
+   * A moment for the game's own drawing on the stage (`StageTable.scenery`): a train's run starting, its highball. The
+   * shell moves nothing for it. `ms` holds the next cue that long (absent: it starts with this one).
+   */
+  | { readonly beat: "scenery"; readonly cue: string; readonly who?: FigureId; readonly n?: number; readonly ms?: number };
 
 export type BeatKind = Beat["beat"];
 
@@ -612,6 +623,8 @@ export type StageFigure = {
   readonly kind: "fighter" | "bystander" | "waiting" | "down";
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   readonly dark: boolean;
+  /** How bright a fighter is drawn, 1 (absent) as its picture is: less for one out of the turn's work (a car that sits out). */
+  readonly value?: number;
   /**
    * The figure it stands on (a cow on an engine's footplate, a foe on a car's roof; ask last-train T6-train-stage), its
    * feet where it stands on it at rest: every move its carrier makes carries it, its own moves on top. It never walks
@@ -647,6 +660,13 @@ export type StageScene = {
    * brackets round each where it stands, on every stage and its fallback (stage/marks.tsx). Absent: none.
    */
   readonly marked?: readonly FigureId[];
+  /** What the game's own drawing on the stage reads of the scene (`StageTable.scenery`): a train's heat, its act. */
+  readonly scenery?: Readonly<Record<string, string | number>>;
+  /**
+   * The page covers the stage whole: it is kept as it stands and draws nothing until a scene is shown again (a game
+   * whose stage stands on more pages than the fight, `StageTable.pages`, on one that has no room for it).
+   */
+  readonly hidden?: true;
 };
 
 /** How a figure takes a hit: a flash toward the skin's stage flash, or none. */
@@ -657,15 +677,17 @@ export type HitLook = "flash" | "none";
  * none, it crumples in its hit pose) and stays on the stage in it, in colour, for the rest of the fight, and the scene
  * names it from then on as `down`. `slides`: it is left behind, sliding off the stage's right edge in the pose it was in,
  * as a train runs on past a beaten foe or an uncoupled car (ask last-train T6-train-stage); the row closes up as the
- * scene lays it again.
+ * scene lays it again. `tumbles`: the same, thrown off its feet first, over in an arc and down on the ground nearer the
+ * eye, as an engine throws off what stands on its line.
  */
-export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays" | "slides";
+export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays" | "slides" | "tumbles";
 
 /**
  * How a figure comes into the fight: walking in strides, or `slides`, on from its side's edge with no step (a car
- * coupled on, a vehicle drawing up; ask last-train T6-train-stage).
+ * coupled on, a vehicle drawing up; ask last-train T6-train-stage), or `stands`, in its place from the first frame (a
+ * train the fight finds already running). One that does not walk in rolls to a new place too, with no step.
  */
-export type EnterLook = "walks" | "slides";
+export type EnterLook = "walks" | "slides" | "stands";
 
 /** A drawing made in code: SVG markup for a box of the given size. The stage rasterizes it; the fallback shows it. */
 export type Drawn = (size: Size) => string;
@@ -687,9 +709,40 @@ export type StageTable = {
   readonly renderer?: Theatre;
   /** The poses an art key has, its idle first. */
   poses(art: string): readonly string[];
-  looks(art: string): { readonly hit: HitLook; readonly defeat: DefeatLook; readonly enters?: EnterLook };
+  looks(art: string): {
+    readonly hit: HitLook;
+    readonly defeat: DefeatLook;
+    readonly enters?: EnterLook;
+    /** No shadow and no light of the shell's under it: a vehicle on a rail, whose ground the game draws. */
+    readonly floor?: false;
+    /**
+     * It leaps at one who stands on higher ground (a dog on the grass at a car on its rail; ask last-train
+     * T6-train-stage): its blow carries it up to its victim, and it drops back as it recoils. Absent: it strikes along
+     * the ground it stands on.
+     */
+    readonly leaps?: true;
+  };
   /** A backdrop by key: a picture from the art table, or a drawing made in code (blocks, ground, a room dug out). */
-  backdrop(key: string): { readonly picture: string } | { readonly drawn: Drawn };
+  backdrop(key: string): {
+    readonly picture: string;
+    /**
+     * The row of the picture, a share of its height, that stands on the same row of the stage however the picture is
+     * cropped to cover it (the rail a train stands on). Absent: the picture stands on the stage's foot.
+     */
+    readonly holds?: number;
+  } | { readonly drawn: Drawn };
+  /**
+   * The game's own drawing on the 2D stage, round the figures the shell stands (stage/scenery.ts): the land a train runs
+   * through, its wheels, its smoke. Loaded with the stage; the backdrop stands until it draws, and wherever it cannot.
+   */
+  readonly scenery?: () => Promise<SceneryMaker>;
+  /** The stage is drawn past the design box to the window's sides, where the window is wider than the box (`DesignBox.bleed`). */
+  readonly bleeds?: true;
+  /**
+   * The pages the stage stands on (`Views.stage` is asked for a scene on each), one stage across all of them, so what
+   * moves on it goes on moving from page to page. Absent: the fight alone.
+   */
+  readonly pages?: readonly PageKind[];
   /** The light under whoever acts: a glow, two rings of flat ink, or none. */
   readonly pool: "glow" | "rings" | null;
   /**
@@ -722,6 +775,8 @@ export type StageProps = {
   readonly scale: number;
   /** The design box's form (layout/screens.ts): the canvas's resolution is capped by it (stage/resolution.ts); absent, desk. */
   readonly form?: Form;
+  /** How far past the scene's sides the stage is drawn, in design px (`DesignBox.bleed`). Absent: no further. */
+  readonly bleed?: { readonly left: number; readonly right: number };
   /** A frozen page: idles held at rest, so a picture is the same whenever it is taken. */
   readonly frozen: boolean;
   /** A step held at its moment of action on a frozen page (page.ts MOMENT_TAG): its moves play on the held clock. */

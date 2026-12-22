@@ -239,6 +239,8 @@ export class ActorView {
    */
   private keyline: Container | null = null;
   private rim: Container | null = null;
+  /** What the game's scenery draws on the drawing (stage/scenery.ts `dress`), over it and moving with it, or null. */
+  private over: Container | null = null;
   /** The split defeat's two tinted copies. */
   private split: Container | null = null;
   private readonly arts = new Map<string, PoseArt>();
@@ -351,7 +353,7 @@ export class ActorView {
       this.body.anchor.set(art.feetX / art.width, art.bottom / art.height);
     }
     this.body.visible = true;
-    this.floor.visible = true;
+    this.floor.visible = r.looks.floor !== false && r.rides === null;
     const back = this.returning(s, art, k);
     this.root.position.set(s.x + back.dx, s.y);
     this.root.rotation = s.rotation;
@@ -383,7 +385,7 @@ export class ActorView {
     const lean = Math.max(-1, Math.min(1, -this.root.skew.x / SHADOW_LEAN));
     const widen = 1 + SHADOW_WIDEN * Math.abs(lean);
     this.shadow.alpha = 1 - s.drain * 0.5;
-    this.shadow.position.set(s.x + Math.sign(lean) * shadowW * (widen - 1), s.ground);
+    this.shadow.position.set(s.x + (s.under ?? 0) + Math.sign(lean) * shadowW * (widen - 1), s.ground);
     this.shadow.scale.set((shadowW * widen) / UNIT, Math.max(3, shadowW * 0.12) / UNIT);
     this.drawPool(pool, s, shadowW, r.height);
   }
@@ -575,6 +577,32 @@ export class ActorView {
       sp.alpha = 0.8 * (1 - split * 0.5);
       sp.position.set(i === 0 ? -off : off, -off * 0.15);
     });
+  }
+
+  /**
+   * The layer the game's scenery draws on this figure's drawing (stage/scenery.ts `dress`), laid over the drawing as it
+   * is drawn this frame, in the drawing's own px from its corner, in its tint and its flash; and what is drawn under it.
+   * Null until the drawing has loaded.
+   */
+  dress(): { readonly pose: PoseArt; readonly layer: Container } | null {
+    const art = this.shown;
+    if (art === null || !this.body.visible) return null;
+    this.over ??= this.fig.addChild(new Container());
+    this.over.pivot.set(art.feetX, art.bottom);
+    this.over.scale.copyFrom(this.body.scale);
+    this.over.tint = this.body.tint;
+    const filters = this.body.filters ?? [];
+    if ((this.over.filters ?? []).length !== filters.length || (this.over.filters ?? [])[0] !== filters[0]) this.over.filters = [...filters];
+    return { pose: art, layer: this.over };
+  }
+
+  /**
+   * The scenery's layer has the whole figure in it this frame (`Scenery.dress`): its own drawing is left out, however it
+   * was drawn, and the line round it with it.
+   */
+  bare(): void {
+    this.body.renderable = false;
+    for (const c of [this.mesh, this.keyline, this.rim]) if (c !== null) c.visible = false;
   }
 
   /** Whether a fallen figure is drawn draining now: its body masked to the part still standing. */

@@ -27,6 +27,7 @@ import type { CardData, Paint } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Aspect } from "./shape.tsx";
 import { ART } from "./shape.tsx";
+import { gaitOf } from "./rail/ride.ts";
 import { SIZES } from "./sizes.tsx";
 import type { Act } from "./skin.tsx";
 import { DRAW, NIGHT, PAINT } from "./skin.tsx";
@@ -41,6 +42,12 @@ import { DRAW, NIGHT, PAINT } from "./skin.tsx";
 const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
 );
+
+/**
+ * The bare flatcar cut short (art/gear.py, from the painted one): the running gear's own picture, beside the finals and
+ * not one of them. Undefined in a build without it: the painted flatcar stands in its place, squeezed to its length.
+ */
+const FLAT_CAR = Object.values(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/gear/flatcar.webp", { eager: true, query: "?url", import: "default" }))[0];
 
 /** The finals this client serves, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
@@ -73,6 +80,7 @@ export function figureId(key: string): string | null {
  */
 export function paintedId(key: string): string | null {
   const id = figureId(key);
+  if (id === ART.flat) return FLAT_CAR === undefined ? ART.empty : id;
   if (id === null || !id.startsWith("car_") || FINALS[`char.${id}.idle`] !== undefined) return id;
   return CARD_KINDS.has(id.slice("car_".length)) && FINALS[`char.${ART.empty}.idle`] !== undefined ? ART.empty : id;
 }
@@ -88,6 +96,7 @@ export const hasOwnCar = (kind: string): boolean => FINALS[`char.car_${kind}.idl
 export function figureUrl(key: string, pose: string): string | null {
   const id = paintedId(key);
   if (id === null) return null;
+  if (id === ART.flat) return FLAT_CAR ?? null;
   const own = FINALS[`char.${id}.${pose}`];
   if (own !== undefined) return own;
   const idle = FINALS[`char.${id}.idle`];
@@ -95,25 +104,8 @@ export function figureUrl(key: string, pose: string): string | null {
   return CARD_KINDS.has(pose) ? (FINALS[`char.${id}.attack`] ?? idle) : idle;
 }
 
-/**
- * A veil cut to a figure's own idle picture, standing in `box` as the stage stands it (its idle's alpha box spans the
- * box): the CSS mask that darkens the figure's pixels and leaves its ground as it is. Null for a figure with no final
- * (its stand-in), which the caller veils whole.
- */
-export function figureMask(key: string, box: { readonly w: number; readonly h: number }): Readonly<Record<string, string>> | null {
-  const id = paintedId(key);
-  const url = figureUrl(key, "idle");
-  const s = id === null ? undefined : SIZES[`char.${id}.idle`];
-  if (url === null || s === undefined) return null;
-  const [l, t, r, b] = s.box;
-  if (r <= l || b <= t) return null;
-  const kx = box.w / (r - l);
-  const ky = box.h / (b - t);
-  const size = `${n(s.w * kx)}px ${n(s.h * ky)}px`;
-  const at = `${n(-l * kx)}px ${n(-t * ky)}px`;
-  const image = `url("${url}")`;
-  return { maskImage: image, WebkitMaskImage: image, maskSize: size, WebkitMaskSize: size, maskPosition: at, WebkitMaskPosition: at, maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" };
-}
+/** The rail's row in every act's painted place, as a share of its height (packet section 3). */
+export const RAIL_ROW = 0.39;
 
 /** The poses the style paints, in the order the stage reads them, idle first (style/poses.json `painted`, then a boss's contact). */
 const POSES = ["idle", "attack", "hit", "contact"] as const;
@@ -196,7 +188,7 @@ const cabooseBody = (): string => {
 function vehicleOf(id: string): Vehicle | null {
   if (id === "engine" || id.startsWith("engine_")) return "engine";
   if (id === ART.caboose) return "caboose";
-  if (id === ART.empty) return "empty";
+  if (id === ART.empty || id === ART.flat) return "empty";
   return id.startsWith("car_") ? "car" : null;
 }
 
@@ -469,17 +461,29 @@ export const stage: StageTable = {
   // ./skin/theatre.tsx) once the commit that holds it is named and merged. Until then no renderer: the 2D stage and the
   // painted poses below are the fallback every screen check reads, and stay so after it lands.
   // Every pose the style painted for the figure, idle first; a stand-in leans its one drawing as idle, attack and hit.
-  poses: (key) => (figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => FINALS[`char.${paintedId(key)!}.${p}`] !== undefined)),
-  // A struck figure flashes toward white fire, never red (packet section 7); a beaten foe fades as it is left behind.
-  looks: () => ({ hit: "flash", defeat: "fade" }),
-  // The act's place, read through the art table by its key (its stand-in included).
-  backdrop: (key) => ({ picture: key }),
-  pool: "glow",
+  poses: (key) => (paintedId(key) === ART.flat ? ["idle"] : figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => FINALS[`char.${paintedId(key)!}.${p}`] !== undefined)),
+  // A struck figure flashes toward white fire, never red (packet section 7). The train is there already, running, and
+  // never walks; a foe draws up beside it, and beaten it is left behind, a man off his feet (the owner's pitch, BRIEF 5.37).
+  looks: (key) => ({ hit: "flash", defeat: ["legs", "trolley"].includes(gaitOf(key) ?? "") ? "tumbles" : "slides", ...(["paws", "legs", "trolley"].includes(gaitOf(key) ?? "") ? { leaps: true as const } : {}), ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
+  // The act's place, read through the art table by its key (its stand-in included), its rail on the stage's rail.
+  backdrop: (key) => ({ picture: key, holds: RAIL_ROW }),
+  // The land going by, the wheels and rods, the smoke and the sway (rail/scenery.ts), drawn out to the window's sides,
+  // on one stage across the title, the run and its fights: "tearing through the underworld ... connecting rods pumping"
+  // (the owner, 2026-12-13, BRIEF 5.37; built 2026-12-21).
+  scenery: () => import("./rail/scenery.ts").then((m) => m.makeScenery),
+  bleeds: true,
+  pages: ["title", "newRun", "run", "fight", "reward", "rest", "service", "ending"],
+  // No light under a foe: a flat oval on ground that goes by read as a sticker on it.
+  pool: null,
 };
+
+/** The bare flatcar's alpha box (gear/flatcar.webp). */
+const FLAT_BOX = { w: 1144, h: 255 } as const;
 
 /** A figure's idle box in its own pixels: the measured final's alpha box, or null for a figure with none. */
 function idleBox(key: string): { readonly w: number; readonly h: number } | null {
   const id = paintedId(key);
+  if (id === ART.flat) return FLAT_BOX;
   const s = id === null ? undefined : SIZES[`char.${id}.idle`];
   if (s === undefined) return null;
   const [l, t, r, b] = s.box;
