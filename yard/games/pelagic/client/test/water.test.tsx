@@ -109,6 +109,9 @@ const crowds = withKin.filter((_, i) => i % Math.ceil(withKin.length / 7) === 0)
 /** Turns against a hunter whose strike is dark: its next move hidden, and the turn read by the engine as such. */
 const dark = turns.filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly intentHidden?: boolean }[] }).enemies?.some((e) => e.intentHidden === true) === true && mechOf(engine.observe(s))!.fall.followers.length > 0);
 
+/** A kin of the sim's, for a board that has none. */
+const spare = boardOf(modelOf(withKin[0]!))!.kin[0]!;
+
 /** Every fish given an order, by turns among those it may take. */
 function spread(s: PgState, by: number): PgState {
   let q = s;
@@ -261,16 +264,25 @@ describe("a fish held where it may not act", () => {
     for (const why of ["new", "empty", "guards the dark"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
   });
 
-  it("says it on the page as it is let go", () => {
+  it("says it on the page as it is let go, and takes no other order on its way there", () => {
+    // Regression (2026-12-22, the same day's play): carried over a kin's strike to a place that refuses it, it was told so,
+    // and let go it stood guard against the kin's.
     const s = turns.find((q) => mechOf(engine.observe(q))!.fall.followers.some((f) => f.isNew && !f.ready))!;
-    const { b, u } = at(modelOf(s));
-    live.show(b, u, () => false);
+    const { b: real, u } = at(modelOf(s));
+    const kin = { ref: 77, foe: 77, fig: "e77", amount: 2, times: 1, flags: [], comes: true, lands: 2, reaches: 2, guards: [], hidden: false, tapped: false } as unknown as Board["lanes"][number];
+    const b: Board = { ...real, kin: [{ ...(real.kin[0] ?? spare), uid: 77, fig: "e77", does: "strike", tapped: false, holds: null } as Board["kin"][number]], lanes: [kin] };
+    const may = (_: number, o: OrderChoice): boolean => o.kind === "g" && o.guards === 77;
+    live.show(b, u, may);
     live.scene!.settle();
+    const way = live.scene!.lanes.get(77)!.way.way;
     const f = b.fish.find((x) => x.fresh)!;
     live.take(f.id, null, { touch: false, stuck: false });
+    live.carry(along(way, way.len * 0.4));
+    expect(live.held()).toEqual({ t: "fish", follower: f.id, order: { kind: "g", guards: 77 } });
+    // The page draws the turn as it would stand with the fish there.
+    live.show({ ...b, fish: b.fish.map((x) => (x.id === f.id ? { ...x, order: { kind: "g", guards: 77 } } : x)) }, u, may);
     live.carry({ x: u.zone.cx, y: u.zone.cy });
     expect(live.said()).toBeNull();
-    // It is let go into no other order: not the last place it passed over on its way.
     expect(live.drop()?.order).toEqual(f.order);
     expect(live.said()?.text).toBe(REFUSED.new);
     live.leave();
