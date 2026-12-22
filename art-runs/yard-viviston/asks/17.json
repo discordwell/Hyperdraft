@@ -1,6 +1,6 @@
 [
  {
-  "out": "../in/log/sister.png",
+  "out": "../in/scene/sister.png",
   "size": "1536x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp",
@@ -9,7 +9,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. She, the living ship in the first reference picture, is a hundred and fifty metres long: whale-like, mauve-grey and rose skin, pale ribs, human arms, plain freight containers held in her open ribs. Close to her flank floats Maud, the long chain of many different arms of the second reference picture. She holds on to two pale ribs with four of her hands and points at us with three. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/usher.png",
+  "out": "../in/scene/usher.png",
   "size": "1536x1024",
   "refs": [
    "../in/dress/still.png",
@@ -18,7 +18,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. Adrift and alone: one single cell broken out of a ship of the people in the first reference picture: a slit between a few black velvet vanes on a lump of white frost, tied to nothing but a long slack dark line. Folded up in the cell, much too long for it, is one very long, ribbon-like body of silver-grey translucent pleated tissue with a dull orange inner warmth. No face. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/knocking.png",
+  "out": "../in/scene/knocking.png",
   "size": "1536x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp"
@@ -26,7 +26,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. Close view into the open ribs of the living ship of the reference picture: pale bone, rose skin, and between them one plain, dented, sun-bleached freight container, shut. Two of her grown human hands hold it very gently, one with the fingertips laid flat on its wall as if listening. A thin line of warm light shows at the edge of its door. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/asleep.png",
+  "out": "../in/scene/asleep.png",
   "size": "1536x1024",
   "refs": [
    "../in/craft/picket.png",
@@ -35,7 +35,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. The craft of the first reference picture, but slack: every line hanging loose in weightless curves, nothing drawn, its spindle cold. In its middle, where the lines cross, one small being of its people sleeps: a soft knot of dark wet line as large as a child, loosely tied into itself, one end trailing. No face. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/rentedArm.png",
+  "out": "../in/scene/rentedArm.png",
   "size": "1536x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp"
@@ -43,7 +43,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. She, the living ship in the first reference picture, is a hundred and fifty metres long: whale-like, mauve-grey and rose skin, pale ribs, human arms, plain freight containers held in her open ribs. In the foreground, his back half turned to us, a man whose whole body has been grown for measuring: a narrow, four-metre-long trunk with six long, slim, many-jointed arms and very fine fingertips, in thin worn grey working film, a flat black slate in one hand, floats beside her enormous flank. Four of her big human arms hang in front of him in a row, held out politely to be looked at. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/ticking.png",
+  "out": "../in/scene/ticking.png",
   "size": "1536x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp",
@@ -52,7 +52,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. Close view of her mauve-grey skin: deep in it, up to its last knot, sticks a slender bone-pale spindle wound thick with dark line, amber heat between the windings, a few fine lines still creeping round it. The skin has closed round it in a clean pale ring. Beside it two of her hands rest, palms down, waiting. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/vote.png",
+  "out": "../in/scene/vote.png",
   "size": "1536x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp"
@@ -60,7 +60,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. Inside her: a very long living passage like the inside of a great artery, ribbed with pale bone, rose and wine-dark walls, folding away into the distance. Along it at regular distances sit soft lights of living tissue. The nearer half of them glows warm gold, the farther half is dark. Nobody is there. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/afloat.png",
+  "out": "../in/scene/afloat.png",
   "size": "1536x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp",
@@ -69,7 +69,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. One of her large human hands, reaching in from the left, one finger held out. Round that finger, wound tight in dozens of neat turns, a single small being of the people in the second reference picture: a knot of thin dark wet line with a few loose ends drifting, a dull amber warmth in the knot. Behind them only black sky and the thin bright edge of the planet's ring. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/tableLaid.png",
+  "out": "../in/scene/tableLaid.png",
   "size": "1536x1024",
   "refs": [
    "../in/dress/drawn.png"
@@ -77,7 +77,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. A whole craft of the people in the reference picture, undamaged and still faintly amber-warm, and every knot in it untied: the bone-pale spars float a little apart, parallel, and hundreds of loose lines have been laid neatly side by side, combed straight, all their ends level. Nobody is there. Far away behind it, very small, a city in orbit like a branching coral with a few hundred points of warm light. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/dinner.png",
+  "out": "../in/scene/dinner.png",
   "size": "1536x1024",
   "refs": [
    "../in/dress/poured.png",
@@ -86,7 +86,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. Very close to an enormous hull of the people in the first reference picture, black-brown volcanic glass with flow lines. In it one round pore the width of an arm is open, and at the bottom of it is a deep steady red glow. One long human finger, mauve-grey, of the living ship in the second reference picture, is put into the pore up to the second joint. The red light falls on the skin of the hand. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/fairExchange.png",
+  "out": "../in/scene/fairExchange.png",
   "size": "1536x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp"
@@ -94,7 +94,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. Another living ship of the same kind as in the reference picture, but another: leaner, older, darker, her sides fallen in between the ribs, more than half of her grey, frosted and cold, only the middle still rosy and warm. She falls past us the other way, far too few arms, one of them raised. The great pale ringed planet behind her. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/directions.png",
+  "out": "../in/scene/directions.png",
   "size": "1536x1024",
   "refs": [
    "../in/dress/drawn.png",
@@ -103,7 +103,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. A tiny, badly made hull of black volcanic glass and bone-pale spars tied together with line, much too small for what is in it: in its open side ten very young beings crowd close together, half of them small soft knots of dark line, half of them smooth warm drops of dark glass with a red glow inside. No faces. All of them lean the same way, looking out towards a far-off point of warm light. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/school.png",
+  "out": "../in/scene/school.png",
   "size": "1536x1024",
   "refs": [
    "../in/dress/still.png"
@@ -111,7 +111,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. One single, wide, thin, curved black vane of the people in the reference picture, seen from a little above, frost on its spine. Along its bright edge, in one neat row, sit thirty small, upright, folded, ribbon-like young beings of silver-grey translucent pleated tissue, each with a faint warm orange line inside; at the end of the row one taller, darker and colder one. No faces. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/register.png",
+  "out": "../in/scene/register.png",
   "size": "1536x1024",
   "refs": [
    "../in/dress/still.png"
@@ -119,7 +119,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. One single, wide, thin, curved black vane of the people in the reference picture, seen from a little above, frost on its spine. Its long bright edge is empty, with thirty small clean marks in the frost in one neat row. At the far end one single tall, narrow, folded, ribbon-like being of silver-grey translucent tissue, alone, turned towards far-off warm lights. No face. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/pilot.png",
+  "out": "../in/scene/pilot.png",
   "size": "1536x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp"
@@ -127,7 +127,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. Seen from between two of her huge human fingers, which are out of focus in front: a good way off, small against the dark side of the ringed planet, one little soft-skinned hull of living seal-grey hide the size of a car, and in its open top the careful face of a man of fifty, grown into it, with two very long, thin hands on its rim, keeping his distance. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/wages.png",
+  "out": "../in/scene/wages.png",
   "size": "1536x1024",
   "refs": [
    "../in/dress/still.png"
@@ -135,7 +135,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. A bare, flat, frost-white plate of hull in black space. On it, in thirty perfectly straight rows, stand nine hundred small identical blocks of clear blue-white ice, each with a deep shadow. Among them, alone, one very tall, narrow, folded, ribbon-like being of silver-grey translucent tissue with a dull orange line of inner warmth, waiting. No face. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/eastSide.png",
+  "out": "../in/scene/eastSide.png",
   "size": "1536x1024",
   "refs": [
    "../in/whole/adeyemi.png"
@@ -143,7 +143,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. Mrs. Adeyemi, the woman of the reference picture, very small at the end of a long dark loading platform of pale living bone, under one single warm lamp of living tissue; the great fan of fine rose-brown branches on her back is spread wide, every small ear and small pair of lips on it turned outwards. Behind her the quarters of an orbital city like branching coral, most of them dark, one with a few warm lights. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/toTheRing.png",
+  "out": "../in/scene/toTheRing.png",
   "size": "1536x1024",
   "refs": [
    "../in/craft/usualChannels.png",
@@ -152,7 +152,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. The craft of the first reference picture, a web across the whole sky, torn from top to bottom right through the middle: long broken bundles of thin dark line drift slowly open to both sides like a curtain, spars turning, a few last amber glints. Through the gap one sees the bright rings of the planet, and tiny in the gap, from behind, the living ship of the second reference picture, going through. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/toTheRoads.png",
+  "out": "../in/scene/toTheRoads.png",
   "size": "1536x1024",
   "refs": [
    "../in/craft/properDistance.png",
@@ -161,7 +161,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. A fresh break in black volcanic glass, a kilometre high: a clean, curved, mirror-smooth surface. In it, from end to end, dim and dark, one sees the reflection of the living ship of the second reference picture, whale-like, with many human arms, some holding on to the edge of the glass. Dull red deep in the glass. It is the first time she sees herself. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/lastMeeting.png",
+  "out": "../in/scene/lastMeeting.png",
   "size": "1536x1024",
   "refs": [
    "../in/craft/everythingInItsPlace.png",
@@ -170,7 +170,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. The vast craft of the first reference picture, thousands of thin black vanes round a spine of frost, lying right across the whole width of the picture in front of a dark orbital city like branching coral with only a few warm lights left. The ship is black and cold from end to end except for one single slit, white-hot. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/provostHands.png",
+  "out": "../in/scene/provostHands.png",
   "size": "1536x1024",
   "refs": [
    "../in/whole/provost.png",
@@ -179,7 +179,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. The great black-vaned ship has come open down one side. In the opening, all of him in one place for the first time, the being of the first reference picture: thirty metres of silver-grey translucent pleated tissue, folded down on himself, exhausted and upright, a dull orange warmth all through him, and the last frost blowing off him in the sunlight. In front of him, from below, one large open human hand is held out, mauve-grey, palm up. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/wonLit.png",
+  "out": "../in/scene/wonLit.png",
   "size": "1536x1024",
   "refs": [
    "../in/whole/adeyemi.png",
@@ -188,7 +188,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. A long berth of pale living bone at the edge of an orbital city like branching coral, every quarter of the city full of thousands of warm golden lights, soft lamps of living tissue all along the berth. On it, very small, stands the small branching woman of the first reference picture with a slate, looking up; above her hangs the enormous scarred, gentle front of the living ship of the second reference picture, some of her hands already on the berth. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/wonDark.png",
+  "out": "../in/scene/wonDark.png",
   "size": "1536x1024",
   "refs": [
    "../in/whole/adeyemi.png",
@@ -197,7 +197,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. The same kind of long berth of pale living bone at the edge of an orbital city like branching coral, every quarter of it black. Only the thin cold light of the planet's edge. Far down the berth one single small warm light, held up by the small branching woman of the first reference picture, coming nearer. In front, half in the dark, the big hands of the living ship of the second reference picture feel their way along the berth. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/lostInTheLanes.png",
+  "out": "../in/scene/lostInTheLanes.png",
   "size": "1536x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp",
@@ -206,7 +206,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. Forty small, round, soft escape pods of rosy translucent living membrane, each about two metres wide, drifting close together in sunlight. In each one a person in a crumpled heat blanket of thin silver foil, some of them looking down in wonder at their own knees. From the right long, thin, slack dark lines of the people in the second reference picture come in and have been laid very gently round the nearest pods. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/lostInTheRing.png",
+  "out": "../in/scene/lostInTheRing.png",
   "size": "1536x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp"
@@ -214,7 +214,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. Dozens and dozens of small, round, soft escape pods of rosy translucent living membrane drifting in the dark side of the planet's ring among blocks of ice, each one lit warm from inside like a paper lantern by the one or two people sitting in it, wrapped in thin silver heat blankets, all of them talking. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/lostInTheRoads.png",
+  "out": "../in/scene/lostInTheRoads.png",
   "size": "1536x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp"
@@ -222,7 +222,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. Forty small, round, soft escape pods of rosy translucent living membrane in one long, straight line, one behind the other, each with a person or two in it seen from behind, falling towards an orbital city like branching coral far ahead, some of whose quarters still show warm golden lights. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/maudBack.png",
+  "out": "../in/scene/maudBack.png",
   "size": "1536x1024",
   "refs": [
    "../in/whole/maud.png",
@@ -231,7 +231,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. Maud, the long chain of many different arms of the first reference picture, with one arm fewer than there, has laid herself in one easy loop round a pale rib of the living ship of the second reference picture, one hand holding a small worn grey travelling bag, the others folded, waiting, not at all impatient. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/wilfWrites.png",
+  "out": "../in/scene/wilfWrites.png",
   "size": "1536x1024",
   "refs": [
    "../in/whole/wilf.png"
@@ -239,7 +239,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. A single small old picture card floats in the open, weightless, turning, in the light of the sun, held at its edge between two enormous, careful human fingertips of mauve-grey skin. On the card a photograph of a plain green hill under a cloudy sky on a planet, no text. Behind it black space, out of focus. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/wilfBack.png",
+  "out": "../in/scene/wilfBack.png",
   "size": "1536x1024",
   "refs": [
    "../in/whole/wilf.png",
@@ -248,7 +248,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. The smallest escape pod there could be: a round, rosy, translucent membrane hardly larger than the man in it, a stocky, bald, brown-skinned man of fifty in a very good, plain, dark, heavy coat of a later century, sitting upright with his hands on his knees, looking a little embarrassed. It drifts just behind the great radiator fins of the living ship of the second reference picture. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/usherAgain.png",
+  "out": "../in/scene/usherAgain.png",
   "size": "1536x1024",
   "refs": [
    "../in/dress/still.png",
@@ -257,7 +257,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. Adrift: one cell off a ship of the people in the first reference picture, but the frost has gone off it, most of its black vanes have been folded away or lie loose beside it, and a warm orange light comes from the slit. In it, no longer folded up small but leaning out at ease, one very long, ribbon-like body of silver-grey translucent pleated tissue. No face. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/usherLast.png",
+  "out": "../in/scene/usherLast.png",
   "size": "1536x1024",
   "refs": [
    "../in/dress/still.png",
@@ -266,7 +266,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. No ship and no cell: one very long, ribbon-like body of silver-grey translucent pleated tissue, glowing softly orange from inside, falls freely through black space with a crumpled heat blanket of thin silver foil wrapped round its upper third, on its way towards the far-off warm lights of an orbital city. It has half turned to let us go by. No face. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/supperPaid.png",
+  "out": "../in/scene/supperPaid.png",
   "size": "1536x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp"
@@ -274,7 +274,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. The inside of a plain freight container, empty and swept very clean, sunlight falling in through the open door in one hard white slab. A blanket folded square. On the floor a lump of black volcanic slag as a paperweight on a folded scrap of paper. A thin, neatly healed vein of rosy living tissue comes in through a hole in the wall. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/blanketBack.png",
+  "out": "../in/scene/blanketBack.png",
   "size": "1536x1024",
   "refs": [
    "../in/craft/picket.png",
@@ -283,7 +283,7 @@
   "prompt": "A real photograph, not an illustration: medium-hard science fiction, sober, quiet, a frame from a great film. In hard vacuum round a pale blue-grey ringed gas giant, far from the sun: one small hard white sun, one side sharply lit and the other black, no haze, no fog, no clouds, no nebula, few stars, no light but the sun's, the planet's and what is hot. Enormous depth of fine detail, real skin, real materials. The craft of the first reference picture, far from anywhere, with a dozen crumpled heat blankets of thin silver foil wound in among its thin dark lines, carefully, all round the middle, where one small soft knot of dark wet line sits with a warm amber glow in it. No face. No text, no writing, no frame. No sea, no boats, no windows on anything, no space helmets, no uniforms with badges, no weapons held in hands, no robots, no insects, no crabs, no shells, no claws, no gore, nothing comic."
  },
  {
-  "out": "../in/log/armBack.png",
+  "out": "../in/scene/armBack.png",
   "size": "1536x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp"
