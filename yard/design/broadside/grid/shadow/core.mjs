@@ -81,7 +81,7 @@ function draw(s, n) { for (let i = 0; i < n; i++) { if (!s.deck.length) { s.deck
 /** foes: [the turn at whose end it comes (0: there from the start), kind, x, y, face]. The seed moves each a little along its edge. */
 export function newFight(seed, foes, { deck, lights = RULES.lights }) {
   const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, x: 4, y: 0, face: 0, lights, lightsMax: lights, orders: RULES.orders, helm: null, fire: 0, steam: 0, bays: Array(6).fill(null), tugs: Array(6).fill(null),
-    hand: [], deck: [], pile: [], foes: [], boats: [], torps: [], late: [], wake: [], next: 1, over: null }
+    hand: [], deck: [], pile: [], foes: [], boats: [], torps: [], late: [], wake: [], warned: 0, next: 1, over: null }
   for (let i = 0; i < 5; i++) rnd(s)
   s.y = (H >> 1) - 2 + Math.floor(rnd(s) * 4)
   for (const [t, kind, x, y, face] of foes) {
@@ -178,6 +178,7 @@ export function end(s) {
   s.steam = s.fire === 2 ? 1 : 0; s.fire = 0; s.orders = RULES.orders; s.turn++
   for (const c of s.bays) if (c) c.waited++
   s.pile.push(...s.hand.map((c) => c.id)); s.hand = []; draw(s, RULES.hand); settle(s)
+  if (!s.warned && !s.steam && s.foes.some((f) => f.aims && inWake(s, f))) s.warned = s.turn // the first turn on which her wake matters
   return s
 }
 function won(s) { if (!s.over && !s.foes.length && !s.late.length) s.over = 'won' }

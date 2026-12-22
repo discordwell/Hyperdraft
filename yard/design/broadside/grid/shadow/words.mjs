@@ -5,8 +5,8 @@ const RED = '#a4492f', GREEN = '#4f7f63', BLUE = '#3f6fa8', GOLD = '#9a7424', VI
 const card = (id, tone, more = {}) => { const { name, text, goes } = given.cards[id]; return { name, text, goes, tone, ...more } }
 const foe = (id, more = {}) => { const { name, text, piece } = given.foes[id]; return { name, text, piece, ...more } }
 
-export const LESSONS = given.lessons ?? []
-export const WHERE = given.where ?? { paragraphs: [] }
+export const LESSONS = given.lessons
+export const WHERE = given.where.paragraphs
 export const FIGHTS = Object.fromEntries(given.lineups.map((l) => [l.id, l]))
 export const NOTES = given.notes
 export const WORDS = {
