@@ -112,7 +112,7 @@ export function playRow(row: string, runSeed: number, bot: Bot = botOf(row)): Ru
       open = null;
     }
   }
-  const deck = Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => `${c.card}${c.upgraded ? "+" : ""}`);
+  const deck = Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => `${c.card}${c.tier > 0 ? "+" : ""}`);
   return { row, seed: runSeed, won, act: state.run.act, fights, deck, parts: [...state.run.relics], gold: state.run.gold, secs: (Date.now() - t0) / 1000 };
 }
 

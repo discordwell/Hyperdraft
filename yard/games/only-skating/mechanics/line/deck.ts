@@ -12,13 +12,14 @@
 
 import type { CardDef, CardId, DeckCard, Game } from "../../../../packages/core/src/index.ts";
 import { opsIn } from "../../../../packages/core/src/index.ts";
-import type { ActKey, Bar, BarRead, CardLine, Clause, CountKey, Kind, LineTuning, Moment } from "../types.ts";
+import type { ActKey, Bar, BarRead, CardLine, Clause, CountKey, Do, Kind, LineTuning, Moment } from "../types.ts";
 import { KINDS, barSize, emptyBar } from "../types.ts";
 import { spinTimes } from "./bar.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
 import type { Prices } from "./effects.ts";
 import { OWN, READS } from "./deck-fit.ts";
 import { fxWorth } from "./effects.ts";
+import { COIN_HP } from "./value.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** How a turn on paper reads as a turn played: each is a share or a size, fitted all at once. */
@@ -144,10 +145,10 @@ export function turnOf(game: Game, deck: readonly DeckCard[], r: Reads = READS):
   const symbol = (k: Kind): number => (points * (meanTimes(t, { ...bar, [k]: bar[k] + 1 }) - times)) / lasts + (k === "hands" ? r.grip * aPlay : 0);
   const worthOf = Object.fromEntries(KINDS.map((k) => [k, symbol(k)])) as Record<Kind, number>;
   const hurting: Prices = {
-    point: times, block: 0, grip: r.grip * aPlay, draw: r.draw * aPlay, energy: r.energy * aPlay, health: 0, symbol: (k) => worthOf[k], wipeOut: 0, blockHeld: 0, windUp: worthOf.spin,
+    point: times, block: 0, grip: r.grip * aPlay, draw: r.draw * aPlay, energy: r.energy * aPlay, health: 0, symbol: (k) => worthOf[k], wipeOut: 0, blockHeld: 0, windUp: worthOf.spin, coin: 0,
   };
-  const guarding: Prices = { point: 0, block: 1, grip: 0, draw: 0, energy: 0, health: 0, symbol: () => 0, wipeOut: 4, blockHeld: 0.5 * block, windUp: 0 };
-  const paying: Prices = { point: 0, block: 0, grip: 0, draw: 0, energy: 0, health: -1, symbol: () => 0, wipeOut: 0, blockHeld: 0, windUp: 0 };
+  const guarding: Prices = { point: 0, block: 1, grip: 0, draw: 0, energy: 0, health: 0, symbol: () => 0, wipeOut: 4, blockHeld: 0.5 * block, windUp: 0, coin: 0 };
+  const paying: Prices = { point: 0, block: 0, grip: 0, draw: 0, energy: 0, health: -1, symbol: () => 0, wipeOut: -t.wipeOut.hp / 2, blockHeld: 0, windUp: 0, coin: -COIN_HP };
   const count = (k: CountKey): number | undefined => {
     switch (k) {
       case "otherSpins": return 0.5 * bar.spin;
@@ -187,17 +188,21 @@ export function turnOf(game: Game, deck: readonly DeckCard[], r: Reads = READS):
       default: return undefined;
     }
   };
+  /** One more of the deck's usual trick in a landing. */
+  const aTrick = (): number => (tricks <= 0 ? 0 : (each((f) => f.trick) / Math.max(1, tricks)) * times + KINDS.reduce((a, k) => a + (each((f) => f.print[k]) / Math.max(1, tricks)) * worthOf[k], 0));
   /** What is so while its card is there adds to the landing by what this deck has of it. */
-  const so = (act: ActKey, x: number): number | undefined => {
+  const so = (act: ActKey, x: number, d: Do): number | undefined => {
     switch (act) {
       case "pastTwo": return x * points * past(bar.spin, 2);
       case "gripTimes": return x * points * grip;
       case "flipTimes": return x * points * bar.flip;
       case "allSpin": return points * Math.max(0, meanTimes(t, { ...bar, spin: barSize(bar) }) - meanTimes(t, bar));
-      case "keepSpins": return points * (meanTimes(t, { ...bar, spin: 2 * bar.spin }) - times);
+      // What stays is on the next bar too: every spin, or one trick of the line's mean, or two.
+      case "stays": return d.keeps === "spins" ? points * (meanTimes(t, { ...bar, spin: 2 * bar.spin }) - times) : (d.keeps === "pair" ? 2 : 1) * aTrick();
+      case "mult": return x * points;
       case "hang": return x * 4 * r.rides * times;
       case "freeGrind": return Math.min(1, each((f) => (f.print.grind > 0 && f.cost > 0 ? 1 : 0))) * hurting.energy * lasts;
-      case "again": case "twice": return tricks <= 0 ? 0 : (each((f) => f.trick) / Math.max(1, tricks)) * times + KINDS.reduce((a, k) => a + (each((f) => f.print[k]) / Math.max(1, tricks)) * worthOf[k], 0);
+      case "again": case "twice": return aTrick();
       case "double": return points * (meanTimes(t, { spin: 2 * bar.spin, grind: 2 * bar.grind, hands: 2 * bar.hands, flip: 2 * bar.flip }) - times);
       case "turn": return points * (meanTimes(t, { ...bar, flip: 0, spin: bar.spin + bar.flip }) - times);
       case "put": return 0;
@@ -207,7 +212,7 @@ export function turnOf(game: Game, deck: readonly DeckCard[], r: Reads = READS):
   };
   // What `so` prices is all damage, but Hangtime's, which also keeps the closing-in hit off her.
   const none = (act: ActKey): number | undefined => (!SO.has(act) ? undefined : 0);
-  const keeps = (act: ActKey): number | undefined => (act === "hang" ? 4 * r.rides : none(act));
+  const keeps = (act: ActKey): number | undefined => (act === "hang" ? 4 * r.rides : act === "wipe" ? 0 : none(act));
   const said = (f: Face, p: Prices): number => (f.fx.length === 0 ? 0 : fxWorth(f.fx, f.style, p, { count, comes, act: p === hurting ? so : p === guarding ? keeps : none }));
   const reader = (f: Face, pays: "points" | "block", tier: 0 | 1 = 0): number => (f.line?.reader === undefined || f.line.reader.pays !== pays ? 0 : f.line.reader.per[tier] * (count(f.line.reader.count) ?? 1));
   const by = (p: Prices): number => cards.reduce((a, f, j) => a + often[j]! * r.says * said(f, p), 0) + styles.reduce((a, f) => a + inPlay * r.style * said(f, p), 0);
@@ -216,7 +221,7 @@ export function turnOf(game: Game, deck: readonly DeckCard[], r: Reads = READS):
 }
 
 /** The acts a turn prices by the deck's own landing (`turnOf`), not by the registry's row. */
-const SO: ReadonlySet<ActKey> = new Set(["pastTwo", "gripTimes", "flipTimes", "allSpin", "keepSpins", "hang", "freeGrind", "again", "twice", "double", "turn", "put", "cheaper"]);
+const SO: ReadonlySet<ActKey> = new Set(["pastTwo", "gripTimes", "flipTimes", "allSpin", "stays", "mult", "hang", "freeGrind", "again", "twice", "double", "turn", "put", "cheaper"]);
 
 /** A card's cost as a turn pays it, less what its own words take off by the usual count of landings. */
 const costOf = (f: Face): number => Math.max(0, f.cost - f.fx.reduce((a, c) => a + (c.on === "held" ? c.do.reduce((b, d) => b + (d.act === "cheaper" ? d.n * (d.per === undefined ? 1 : 1.2) : 0), 0) : 0), 0));

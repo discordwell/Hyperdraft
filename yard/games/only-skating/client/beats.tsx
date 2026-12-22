@@ -47,7 +47,7 @@ import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/typ
 import { SEEN_LINE } from "./fight.tsx";
 import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
-import { forceOf, landedIn, landedOn, landingOn, playbackOf } from "./playback.ts";
+import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbackOf } from "./playback.ts";
 import { DIE, RISE, isBelow } from "./skin/below/names.ts";
 import { FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { weightOf as sceneWeight } from "./table.tsx";
@@ -245,12 +245,16 @@ const joinsLine = (block: Block<GameEvent>, card: number): boolean => flat(block
 /** She does the trick of this name, for as long as that trick takes. */
 const move = (name: string, as: string): Beat => ({ beat: "pose", who: HERO, pose: name, as, ms: trickFor(name).ms });
 
-/** Her pose for a card, then her attack at the foes it hits in its play. */
+/**
+ * Her pose for a card, then her attack at the foes it hits in its play. A card that lands the line does its trick with the
+ * rest of the line as the landing is played back (`landingBeats`); one that is no trick is watched first.
+ */
 function playBeats(block: Block<GameEvent>, at: At): readonly Beat[] {
   const card = playedCard(block, at);
   const moved = flat(block).find((e): e is Of<"cardMoved"> => e.e === "cardMoved" && e.from === "hand");
   const trick = moved !== undefined && joinsLine(block, moved.card);
   const pose = card === null ? ({ beat: "pose", who: HERO, pose: AS.card } as const) : move(cardSlug(card), trick ? AS.trick : AS.card);
+  if (block.children.some((x) => !isBlock(x) && cardLanding(x) !== null)) return trick ? [] : [pose, hold("ms" in pose ? pose.ms * 0.8 : HOLD.line, at.level)];
   const hits = flat(block).filter(isFoeHit).map((e) => FIG.foe(e.target.uid));
   if (hits.length === 0) return [pose];
   return [pose, { beat: "attack", who: HERO, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: HERO_WEIGHT }];
@@ -291,15 +295,16 @@ function lastCardSlug(at: At): string | null {
 }
 
 /**
- * A landing, at its turn end's start (the block holds the line's `landed`, wherever the landing's hits stand in it): the
+ * A landing, at its turn end's start (the block holds the line's `landed`, wherever the landing's hits stand in it), or at
+ * a card's own `landed` in the middle of a turn; `entries`, what the log says of it: the
  * line again, trick by trick (playback.ts), then the blow, one attack at every foe its hits reach, named foe first: a 720
  * where the bar holds its spins. A press while the line plays goes straight to the blow. With no landing shown to play
  * back, her pose is the 720 or the line's last card.
  */
-function landingBeats(block: Block<GameEvent>, landed: Mech, at: At): readonly Beat[] {
-  const hits = block.children.filter((x): x is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => !isBlock(x) && isFoeHit(x)).map((e) => FIG.foe(e.target.uid));
+function landingBeats(entries: readonly (GameEvent | Block<GameEvent>)[], landed: Mech, at: At): readonly Beat[] {
+  const hits = entries.filter((x): x is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => !isBlock(x) && isFoeHit(x)).map((e) => FIG.foe(e.target.uid));
   const blow: readonly Beat[] = hits.length === 0 ? [] : [{ beat: "attack", who: HERO, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: HERO_WEIGHT }];
-  const landing = landingOn(at.before, landedOn(block));
+  const landing = cardLanding(landed)?.landing ?? landingOn(at.before, landedOn(entries));
   if (landing !== null && landing.tally.length > 0) {
     const p = playbackOf(landing, at.level);
     const wind = p.hit - p.sum;
@@ -431,10 +436,13 @@ function lootOf(cue: EventCue, at: At): readonly Beat[] {
 
 /** How hard a landing's hit shakes the stage: the foe it was landed on takes the whole landing's, one it carries on to its own part's. Undefined for any other hit. */
 function landedForce(e: Of<"hit">, cue: EventCue, at: At): number | undefined {
-  const block = cue.within.at(-1);
-  if (block === undefined || !isFoeHit(e) || landedIn(block) === null) return undefined;
-  const first = block.children.find((x) => !isBlock(x) && isFoeHit(x));
-  return forceOf(first === e ? (landingOn(at.before, landedOn(block))?.deals ?? e.amount) : e.amount);
+  const { list, i } = placeOf(cue);
+  const of = landingAt(list, i);
+  if (of === null || !isFoeHit(e)) return undefined;
+  const own = cardLanding(of.landed);
+  if (own !== null) return forceOf(own.all ? e.amount : own.landing.deals);
+  const first = of.entries.find((x) => !isBlock(x) && isFoeHit(x));
+  return forceOf(first === e ? (landingOn(at.before, landedOn(of.entries))?.deals ?? e.amount) : e.amount);
 }
 
 /** A hit: a knock and a number. Its `amount` is what reached health, and it is `blocked` when Block took all of it. */
@@ -527,12 +535,17 @@ function debtBeats(e: Mech, at: At): readonly Beat[] {
  * straight into the blow, whatever was logged between them.
  */
 function eventBeats(cue: EventCue, at: At): readonly Beat[] {
-  const block = cue.within.at(-1);
-  if (block === undefined || landedIn(block) === null) return ownBeats(cue, at);
   const { list, i } = placeOf(cue);
-  const blow = list.findIndex((x) => !isBlock(x) && isFoeHit(x));
+  const of = landingAt(list, i);
+  const block = cue.within.at(-1);
+  if (of === null) return block !== undefined && landedIn(block) !== null ? [] : ownBeats(cue, at);
+  const own = cardLanding(of.landed);
+  // At a turn's end the whole block is the landing's, what comes before its `landed` too.
+  const from = own === null ? 0 : of.from + 1;
+  if (own !== null && i === of.from) return landingBeats(of.entries, of.landed, at);
+  const blow = list.findIndex((x, j) => j >= of.from && !isBlock(x) && isFoeHit(x));
   if (i < blow) return [];
-  const before = i === blow ? list.slice(0, i).flatMap((x) => (isBlock(x) ? [] : ownBeats({ ...cue, event: x }, at))) : [];
+  const before = i === blow ? list.slice(from, i).flatMap((x) => (isBlock(x) ? [] : ownBeats({ ...cue, event: x }, at))) : [];
   return [...ownBeats(cue, at), ...before];
 }
 
@@ -590,7 +603,7 @@ export const cues: CueTable<Shape> = {
     if (cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
     if (cue.block.block === "endTurn") {
       const landed = landedIn(cue.block);
-      return landed === null ? [] : landingBeats(cue.block, landed, at);
+      return landed === null ? [] : landingBeats(cue.block.children, landed, at);
     }
     return [];
   },

@@ -251,8 +251,9 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const hit = wiped ? takes - atStart : takes;
   const health = s.cards.length === 0 ? `they close in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
   const energy = c.energy === null ? "" : `, and ${c.energy} energy next turn`;
-  // A wipe-out that costs nothing (Death Grip's first) is said so; one that costs says its health and her energy next turn.
-  const grip = wiped ? (wipe.n > 0 ? ` and wipe out: ${atStart} more${energy}` : " and wipe out, at no cost this time") : spent > 0 ? ` and spend ${spent} Grip` : "";
+  // A wipe-out that costs nothing (Handplant's first) is said so; one that costs says its health and her energy next turn.
+  const free = !s.deathGrip.spent && after.deathGrip.spent;
+  const grip = wiped ? (free ? " and wipe out, at no cost this time" : wipe.n > 0 ? ` and wipe out: ${atStart} more${energy}` : ` and wipe out${energy}`) : spent > 0 ? ` and spend ${spent} Grip` : "";
   words.push(`Ride on: ${health}${grip}.`);
   if (taken > 0) words.push(`Their turn takes ${taken} Grip.`);
   if (lost.length > 0) words.push(`The line loses ${andList(lost.map((x) => cardName(es, x.uid)))}.`);

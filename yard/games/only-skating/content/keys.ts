@@ -123,6 +123,19 @@ export const CARD_KEYS = [
   "pay_them_back",
   "long_way_round",
   "lean_on_it",
+  // The pool: the ways to win no kind owns.
+  "show_off",
+  "tough_crowd",
+  "come_at_me",
+  "hospital_flip",
+  "drop_in",
+  "slam_section",
+  "energy_drink",
+  "put_money_on_it",
+  "let_it_ride",
+  "hung_up",
+  "stomp",
+  "cannonball",
 ] as const;
 export type CardKey = (typeof CARD_KEYS)[number];
 export const card = (k: CardKey): CardId => cardId(k);
