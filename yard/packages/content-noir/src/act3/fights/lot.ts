@@ -56,8 +56,8 @@ export const lotThirtyOne: Fight = {
     find: { kind: "book", name: "The Trust's books", picture: "piece/page_one" },
   },
   enemies: [
-    bidder(VAN_ALST, "Mrs. Van Alst", (raises, swings) => [raises, swings], action("with_the_opera_glasses", "With the Opera Glasses", [attack(14)], "club")),
-    bidder(THORNE, "Mr. Thorne", (raises, swings) => [swings, raises], action("with_the_paddle", "With the Paddle", [attack(14)], "club")),
+    bidder(VAN_ALST, "Mrs. Van Alst", (raises, swings) => [raises, swings], action("with_the_opera_glasses", "With the Opera Glasses", [attack(17)], "club")),
+    bidder(THORNE, "Mr. Thorne", (raises, swings) => [swings, raises], action("with_the_paddle", "With the Paddle", [attack(17)], "club")),
   ],
   people: [{ id: PRYCE, name: "Mr. Pryce" }],
   leads: [

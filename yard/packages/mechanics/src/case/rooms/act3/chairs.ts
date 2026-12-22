@@ -12,8 +12,9 @@ import type { RoomRule } from "../rule.ts";
 type Numbers = { readonly towel: EnemyId; readonly dozes: ActionId; readonly five: readonly EnemyId[]; readonly he: EnemyId; readonly find: StepKey; readonly judge: EnemyId; readonly silences: Sym };
 const numbers = (es: EncSim): Numbers => roomOf(es).rule as unknown as Numbers;
 
-/** The chair each of them sits in, from the left. */
+/** The chair each of them sits in, from the left. Kept once the first turn begins: what you bring can find him before it does. */
 type Chairs = { readonly [uid: string]: number };
+const chairs = (es: EncSim, s: Json): Chairs => (s as Chairs | null) ?? Object.fromEntries(towels(es).map((uid, i) => [uid, i]));
 
 /**
  * Who sits in a chair: worked out when a towel comes off and kept nowhere, so a test player's guess at the seed is a
@@ -36,16 +37,15 @@ export const chairsRule: RoomRule = {
   hooks: {
     turnStart: (es) => {
       if (es.enc.turn !== 1) return;
-      const all = towels(es);
-      keep(es, Object.fromEntries(all.map((uid, i) => [uid, i])));
+      keep(es, chairs(es, null));
       // A towel can be lifted from the first turn on.
-      for (const uid of all) rouse(es, uid, numbers(es).dozes);
+      for (const uid of towels(es)) rouse(es, uid, numbers(es).dozes);
     },
   },
   symbolsOf: (es, _s, _card, shows) => (judged(es) ? shows.filter((x) => x !== numbers(es).silences) : shows),
   foes: {
     answered: (es, s, foe) => {
-      const who = under(es, (s as Chairs)[foe]!);
+      const who = under(es, chairs(es, s)[foe]!);
       lift(es, foe, who);
       if (who === numbers(es).he) didDeed(es, 1);
     },
@@ -54,7 +54,8 @@ export const chairsRule: RoomRule = {
     if (step !== numbers(es).find) return;
     // The screen's own look ahead does not know the chair.
     if (es.run.ahead === true) return foundOutLater(es, "case");
-    const his = towels(es).find((uid) => under(es, (s as Chairs)[uid]!) === numbers(es).he);
+    const sat = chairs(es, s);
+    const his = towels(es).find((uid) => under(es, sat[uid]!) === numbers(es).he);
     if (his !== undefined) lift(es, his, numbers(es).he);
     // The rest have heard enough, and go home in their sheets.
     defeatEnemies(es, towels(es), "fled");

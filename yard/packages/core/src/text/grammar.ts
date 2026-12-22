@@ -10,7 +10,7 @@ import { CLASSIC_STATUSES, statusNameIn, statusTableOf } from "../statuses.ts";
 import type { EnemyId } from "../ids.ts";
 import { enemyDef } from "../engine/lookup.ts";
 import { evalAmount, selectUnits } from "../engine/interpreter.ts";
-import { blockWord, encounterWord, wordsOf } from "./words.ts";
+import { blockWord, encounterWord, pluralOf, wordsOf } from "./words.ts";
 
 /** "1 card", "2 cards". */
 export function plural(n: number, one: string, many: string): string {
@@ -26,6 +26,9 @@ function joinList(items: readonly string[], conj: string): string {
 export function andList(items: readonly string[]): string {
   return joinList(items, "and");
 }
+
+/** An amount counted off the enemies, right after "to all enemies": the second time they are "them". */
+export const EACH_ENEMY = new RegExp("for each enemy(?! )");
 
 /** "a", "a or b", "a, b or c". */
 export function orList(items: readonly string[]): string {
@@ -101,10 +104,10 @@ export function enemyName(tc: TextCtx, id: EnemyId): string {
   return name.startsWith("The ") ? name.slice("The ".length) : name;
 }
 
-/** "Goon" -> "Goons", "Dead Man" -> "Dead Men". */
+/** "Goon" -> "Goons", "Dead Man" -> "Dead Men", "Window Dummy" -> "Window Dummies". */
 export function enemyNames(tc: TextCtx, id: EnemyId): string {
   const name = enemyName(tc, id);
-  return name.endsWith("Man") || name.endsWith("man") ? `${name.slice(0, -2)}en` : `${name}s`;
+  return name.endsWith("Man") || name.endsWith("man") ? `${name.slice(0, -2)}en` : pluralOf(name);
 }
 
 /** Whether an enemy reads by name alone: an elite, a boss, or anyone whose name is his own. */
@@ -173,6 +176,28 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     }
     case "filledSteps":
       return "filled step";
+    case "stepsLeft":
+      return "step still to fill";
+    case "symbolsOnCase":
+      return "symbol on the case";
+    case "drinksThisEncounter":
+      return `Drink card you've played this ${encounterWord(wordsOf(tc.game))}`;
+    case "dealt":
+      return c.over === true ? "damage left over" : "damage dealt";
+    case "onEnemies":
+      return `${gameStatusName(tc.game, c.status)} on any enemy`;
+    case "quiet":
+      return "enemy not about to attack";
+    case "blows":
+      return "hit coming at you";
+    case "blow":
+      return "damage it is about to do";
+    case "tookFromYou":
+      return "health it took";
+    case "met":
+      return `enemy you've met this ${encounterWord(wordsOf(tc.game))}`;
+    case "inHand":
+      return "other card in your hand";
     case "deed":
       return "point of it";
     case "meterFilled":
@@ -206,7 +231,7 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     case "held":
       return "card you're still holding";
     case "exhausted":
-      return `card Exhausted this ${encounterWord(wordsOf(tc.game))}`;
+      return `card Exhausted this ${c.in === "turn" ? "turn" : encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
       return `card you have scried this ${encounterWord(wordsOf(tc.game))}`;
     case "spentThisEncounter":
@@ -239,6 +264,28 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
     }
     case "filledSteps":
       return "the number of filled steps";
+    case "stepsLeft":
+      return "the number of steps still to fill";
+    case "symbolsOnCase":
+      return "the number of symbols on the case";
+    case "drinksThisEncounter":
+      return `the number of Drink cards you've played this ${encounterWord(wordsOf(tc.game))}`;
+    case "dealt":
+      return c.over === true ? "what was left over" : "the damage dealt";
+    case "onEnemies":
+      return `all the ${gameStatusName(tc.game, c.status)} on enemies`;
+    case "quiet":
+      return "the number of enemies not about to attack";
+    case "blows":
+      return "the number of hits coming at you";
+    case "blow":
+      return "what the target is about to do to you";
+    case "tookFromYou":
+      return "the health it took";
+    case "met":
+      return `the number of enemies you've met this ${encounterWord(wordsOf(tc.game))}`;
+    case "inHand":
+      return "the number of other cards in your hand";
     case "deed":
       return "what it came to";
     case "meterFilled":
@@ -272,7 +319,7 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
     case "held":
       return "the number of cards you're still holding";
     case "exhausted":
-      return `the number of cards Exhausted this ${encounterWord(wordsOf(tc.game))}`;
+      return `the number of cards Exhausted this ${c.in === "turn" ? "turn" : encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
       return `the number of cards you have scried this ${encounterWord(wordsOf(tc.game))}`;
     case "spentThisEncounter":
@@ -320,7 +367,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if ${c.target.sel === "subject" || c.target.sel === "self" ? "it" : "the target"} has ${n} ${more} ${name}`;
     }
     case "enemies":
-      return `if there are ${n} ${more} enemies`;
+      return !atLeast && n === 1 ? "if there is only one enemy" : `if there are ${n} ${more} enemies`;
     case "beaten":
       return c.only === "down" && !atLeast && n === 0 ? "if you've put nobody down" : `if you've beaten ${n} ${more} men here`;
     case "litWindows":
@@ -343,7 +390,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "held":
       return `if you're still holding ${n} ${more} cards`;
     case "exhausted":
-      return `if ${n} ${more} cards are Exhausted this ${encounterWord(wordsOf(tc.game))}`;
+      return `if ${n} ${more} cards are Exhausted this ${c.in === "turn" ? "turn" : encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
       return `if you have scried ${n} ${more} cards this ${encounterWord(wordsOf(tc.game))}`;
     case "spentThisEncounter":
@@ -352,6 +399,28 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if your spend limit is ${n} ${less}`;
     case "filledSteps":
       return `if ${n} ${more} steps are filled`;
+    case "stepsLeft":
+      return !atLeast && n === 1 ? "if only 1 step is still to fill" : `if ${n} ${more} steps are still to fill`;
+    case "symbolsOnCase":
+      return `if ${n} ${more} symbols are on the case`;
+    case "drinksThisEncounter":
+      return `if you've played ${n} ${more} Drink cards this ${encounterWord(wordsOf(tc.game))}`;
+    case "dealt":
+      return `if ${n} ${less} damage was ${c.over === true ? "left over" : "dealt"}`;
+    case "onEnemies":
+      return `if enemies have ${n} ${more} ${gameStatusName(tc.game, c.status)} between them`;
+    case "quiet":
+      return `if ${n} ${more} enemies are not about to attack`;
+    case "blows":
+      return `if ${n} ${more} hits are coming at you`;
+    case "blow":
+      return `if it is about to do ${n} ${more} damage to you`;
+    case "tookFromYou":
+      return `if it took ${n} ${less} health`;
+    case "met":
+      return `if you've met ${n} ${more} enemies this ${encounterWord(wordsOf(tc.game))}`;
+    case "inHand":
+      return `if you hold ${n} ${more} other cards`;
     case "deed":
       return `if it came to ${n} ${more}`;
     case "meterFilled":
@@ -401,7 +470,7 @@ export function besideAmount(tc: TextCtx, amount: Amount): string {
 }
 
 /** What is a height and not things you count off: Grit, Block, Drunk, energy. */
-const HEIGHTS: ReadonlySet<Count["count"]> = new Set(["statusStacks", "block", "drunk", "energy", "spendLimit", "topCost", "deed", "meterFilled", "mech"]);
+const HEIGHTS: ReadonlySet<Count["count"]> = new Set(["statusStacks", "block", "drunk", "energy", "spendLimit", "topCost", "deed", "meterFilled", "dealt", "blow", "tookFromYou", "onEnemies", "mech"]);
 
 /** Whether an amount is said as "equal to" its count. Things are counted off one by one, as you would aloud: "draw 1 card for each enemy about to attack". */
 const equals = ({ base, per, of }: Exclude<Amount, number>): boolean => base === 0 && per === 1 && HEIGHTS.has(of.count);
@@ -419,7 +488,7 @@ export function shownAmount(tc: TextCtx, amount: Amount): number | null {
   const combat = tc.combat;
   if (combat === null || combat.countsUnknown === true) return null;
   const of = amount.of;
-  if ((of.count === "differentStatusesOn" || of.count === "statusStacks") && selectUnits(combat.es, of.target, combat.ctx).length === 0) return null;
+  if ((of.count === "differentStatusesOn" || of.count === "statusStacks" || of.count === "blow") && selectUnits(combat.es, of.target, combat.ctx).length === 0) return null;
   return evalAmount(combat.es, amount, combat.ctx);
 }
 
@@ -447,7 +516,7 @@ export function quantity(
   tc: TextCtx,
   amount: Amount,
   noun: (n: number) => string,
-  opts: { readonly fix?: (n: number) => number; readonly after?: string } = {},
+  opts: { readonly fix?: (n: number) => number; readonly after?: string; /** What it counts out is things too: "1 card for each Drunk you have". */ readonly things?: true } = {},
 ): string {
   const after = opts.after ?? "";
   const known = (shown: number) => {
@@ -460,7 +529,7 @@ export function quantity(
   const shown = shownAmount(tc, amount);
   if (shown !== null && (shown !== 0 || (opts.fix !== undefined && opts.fix(0) !== 0))) return words(known(shown), besideAmount(tc, amount));
   const { base, per, of } = amount;
-  if (equals(amount)) return words(noun(2), after, "equal to", equalPhrase(tc, of));
+  if (equals(amount) && opts.things !== true) return words(noun(2), after, "equal to", equalPhrase(tc, of));
   if (base === 0) return words(`${per}`, noun(per), after, "for each", eachPhrase(tc, of));
   const more = per < 0 ? `minus ${-per}` : `plus ${per}`;
   return `${words(`${base}`, noun(base), after)}, ${more} for each ${eachPhrase(tc, of)}`;

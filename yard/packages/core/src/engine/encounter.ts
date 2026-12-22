@@ -1,8 +1,8 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
-import type { FallenFoe, PlayedTo } from "../mechanic.ts";
-import { aimedTo, initEncMech, mechAimable, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
-import type { ActionId, CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
+import type { FallenFoe, MechanicId, PlayedTo } from "../mechanic.ts";
+import { aimedTo, initEncMech, mechAct, mechAimable, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
+import type { ActionId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, EnemyDef, Mark, PatternSwap } from "../content.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
@@ -19,7 +19,7 @@ import { noStatuses, statusTableOf } from "../statuses.ts";
 import { caseDef, defOf, enemyByUid, enemyDef, encSim, faceOf, momentOf, touchable } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
 import { closeCase } from "../run/rewards.ts";
-import { formDrawPile, removeFromHand, toDiscard, toDrawTop, toExhausted, toHandOrDiscard, usedUpAsPlayed, turnUp } from "./zones.ts";
+import { formDrawPile, removeFromHand, toDiscard, toDrawTop, toExhausted, toHandOrDiscard, usedUpAsPlayed, turnUp, noteExhausted } from "./zones.ts";
 import { runEffect, drive, runPushed } from "./interpreter.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
 import { markMargin } from "./forks.ts";
@@ -263,7 +263,7 @@ export function canPlayCard(es: EncSim, uid: CardUid): boolean {
 export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const { enc } = es;
   if (enc.outcome !== null || enc.phase !== "player") return "it is not your turn";
-  if (enc.pending !== null) return enc.pending.choice.choice === "scryPlace" ? "finish the scry first" : "finish the choice on the screen first";
+  if (enc.pending !== null) return enc.pending.choice.choice !== "scryPlace" ? "finish the choice on the screen first" : enc.pending.choice.take === undefined ? "finish the scry first" : "take one of the cards you look at first";
   // Rule 160: turnState.played counts plays whose text has finished, and no play can start while another is unfinished.
   const limit = es.game.content.economy.playsPerTurn.limit;
   const cite = (rule: number) => ruleCited(wordsOf(es.game), `rule ${rule}`);
@@ -372,8 +372,10 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   removeFromHand(es, uid);
   changeEnergy(es, -spent);
   if (health !== null) payShort(es, health);
-  const marked = enc.turnState.nextPlayHasBoth;
+  const marked = enc.turnState.nextPlayHasBoth || enc.turnState.allBoth === true;
   enc.turnState.nextPlayHasBoth = false;
+  delete enc.turnState.dealt;
+  delete enc.turnState.over;
   if (face.keywords.includes("both") || marked) {
     enc.turnState.bothPlayed.push(uid);
     if (paired) enc.turnState.bothPaired.push(uid);
@@ -382,6 +384,17 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target: target === null ? null : aimedTo(es, uid, target), ...(how === undefined ? {} : { how }), subject: null, paired };
   runCardPlayed(es, uid, next);
   return { face, cost, ctx: misses ? { ...ctx, misses: true } : ctx };
+}
+
+/**
+ * A module's act in the player's turn (mechanic.ts Acts), as `step` and a player's search both make it: the module does
+ * it, the fight settles, and what it pushed runs to its end or to the choice it asks for.
+ */
+export function actInTurn(es: EncSim, id: MechanicId, payload: string): void {
+  es.enc.turnState.acts = (es.enc.turnState.acts ?? 0) + 1;
+  mechAct(es, id, payload);
+  settle(es);
+  drive(es);
 }
 
 /** Sends the card whose play is finishing where the module says (mechanic.ts `playedTo`). */
@@ -415,7 +428,9 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   }
   const def = defOf(es.game, es.run, uid);
   const face = faceOf(es.game, es.run, uid);
-  const to = mechPlayedTo(es, uid);
+  const comes = es.enc.turnState.comesBack;
+  delete es.enc.turnState.comesBack;
+  const to = mechPlayedTo(es, uid) ?? (comes === undefined || usedUpAsPlayed(es, uid) ? null : comes === "hand" ? "hand" : "top");
   if (to !== null) landAt(es, uid, to);
   else {
     piles.resolving = null;
@@ -425,6 +440,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
     } else if (face !== null && (face.keywords.includes("exhaust") || face.held !== undefined || usedUpAsPlayed(es, uid))) {
       piles.exhausted.push(uid);
       es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "exhausted", index: piles.exhausted.length - 1 });
+      noteExhausted(es);
       runCardExhausted(es, uid);
     } else {
       piles.discard.push(uid);
@@ -437,7 +453,10 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   const back = piles.hand.some((h) => h.uid === uid) || piles.window.includes(uid);
   if (es.game.content.tuning.playedStaysOut === true && !back) (es.enc.turnState.out ??= []).push(uid);
   const drink = face !== null && hasOp(face.effect, "drink");
-  if (drink) es.enc.turnState.drinksPlayed += 1;
+  if (drink) {
+    es.enc.turnState.drinksPlayed += 1;
+    es.enc.drinks = (es.enc.drinks ?? 0) + 1;
+  }
   if (def.type === "attack") es.enc.turnState.attacksPlayed = (es.enc.turnState.attacksPlayed ?? 0) + 1;
   // Pushed in reverse, so the miss's triggers run first, then the drink's.
   if (ctx.paired) fireHook(es, { on: "pairedPlayed", card: uid });

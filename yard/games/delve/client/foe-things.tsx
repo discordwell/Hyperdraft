@@ -3,12 +3,12 @@
 // (`CourseView.foes`, `blocks[].stone`); while a turn is replayed, what the foe has done so far moves it (table.tsx `stillDone`).
 // They take no press and say nothing: the signs do (signs.tsx).
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
-import type { CourseView } from "./shape.tsx";
+import type { CourseView, WallsHit } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import { foeThing, shield, type FoeThing } from "./skin/foe-things.ts";
@@ -79,9 +79,9 @@ function stonesNow(course: Pick<CourseView, "blocks">, signs: readonly FoeSign[]
 }
 
 /** What the foes have done so far to her things and her blocks: how far the Mason has pushed each thing, what is taken or eaten or stuck in one of them, what is thrown down, and the blocks carried off. */
-export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number>; /** What a rock rolls into: it jolts as the rock gets there. */ readonly rolledAt: ReadonlySet<number>; /** What a Root Gnawer has brought down. */ readonly gnawn: ReadonlySet<number>; /** The blocks frozen for her next turn. */ readonly frozen: ReadonlySet<number> };
+export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number>; /** What a rock rolls into: it jolts as the rock gets there. */ readonly rolledAt: ReadonlySet<number>; /** What a Root Gnawer has brought down. */ readonly gnawn: ReadonlySet<number>; /** The blocks frozen for her next turn. */ readonly frozen: ReadonlySet<number>; /** Her walls a blow has landed on, each cracked or down. */ readonly walls: WallsHit };
 
-export function doneTo(signs: readonly FoeSign[]): DoneTo {
+export function doneTo(signs: readonly FoeSign[], walls: WallsHit = {}): DoneTo {
   const pushed = new Map<number, number>(), gone = new Set<number>(), thrown = new Set<number>(), blocks = new Set<number>(), rolledAt = new Set<number>(), gnawn = new Set<number>(), frozen = new Set<number>();
   for (const { kind, on } of signs) {
     if (kind === "pushes" && "card" in on) pushed.set(on.card, (pushed.get(on.card) ?? 0) + 1);
@@ -94,12 +94,13 @@ export function doneTo(signs: readonly FoeSign[]): DoneTo {
     if ("light" in on) gone.add(on.light);
     if ("block" in on) blocks.add(on.block);
   }
-  return { pushed, gone, thrown, blocks, rolledAt, gnawn, frozen };
+  return { pushed, gone, thrown, blocks, rolledAt, gnawn, frozen, walls };
 }
 
 /** How a thing or a block goes as it is pushed along, thrown down or carried off, over the shell's own time for a small move; at once with motion off. */
 export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-ore{from{transform:none;opacity:1}70%{opacity:1}}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}@keyframes delve-opens{0%{opacity:0;transform:scaleX(.1)}30%{opacity:1}}@keyframes delve-gnawn{0%{transform:none;opacity:1}14%{transform:rotate(-7deg)}28%{transform:rotate(6deg)}42%{transform:rotate(-5deg)}85%{opacity:1}}@keyframes delve-creeps{from{clip-path:inset(-20% -20% -20% 100%)}}@keyframes delve-loose{from{transform:translate(0,-90%) scale(.6)}}`;
-export const movedBy = (px: number): CSSProperties => (px === 0 ? {} : { transform: `translateX(${px}px)`, animation: "delve-moved var(--t-slow) ease-in-out" });
+// Over the blocks it goes onto: those come after its own on the page, and a wall the Mason pushed went behind the next stone (2026-12-22, seen on the page).
+export const movedBy = (px: number): CSSProperties => (px === 0 ? {} : { transform: `translateX(${px}px)`, animation: "delve-moved var(--t-slow) ease-in-out", zIndex: 1 });
 export const GONE: CSSProperties = { opacity: 0, animation: "delve-gone var(--t-slow) ease-in" };
 /** Off its block to the right and down, the way the Mason's push and a thrown thing both go. */
 const THROWN: CSSProperties = { opacity: 0, transform: "translate(72%, 120%) rotate(24deg)", animation: "delve-thrown var(--t-slow) ease-in" };
@@ -115,10 +116,32 @@ export const LEAVES: CSSProperties = { opacity: 0, transform: "translate(180%, -
 export const goesBy = (done: DoneTo, uid: number, step: number): CSSProperties | null =>
   done.thrown.has(uid) ? THROWN : done.gnawn.has(uid) ? GNAWN : done.gone.has(uid) ? GONE : done.pushed.has(uid) ? movedBy(done.pushed.get(uid)! * step) : done.rolledAt.has(uid) ? JOLTED : null;
 
-/** The blocks a Shield-bearer's shield is over, from where the turn found it to where he has turned it; null before he has set it, and for any other foe. */
+/** Where a blow has split a wall, over its three courses of stone. */
+const SPLIT = "M52 6L43 24L55 36L38 55L50 68L41 92M55 36L70 45M38 55L22 62";
+/**
+ * A wall as the foes' blows leave it (2026-12-22, as asked: "What he does to a wall must be seen on the wall (it cracks or
+ * falls there), not only read"): it jolts and splits as one lands, and goes down in a heap where it stood as one breaks
+ * it. Inside what its block does (`goesBy`), so a wall the Mason has pushed is struck where it stands now.
+ */
+export function WallStruck(props: { readonly how: "cracks" | "falls" | undefined; readonly children: ReactNode }) {
+  const { how, children } = props;
+  if (how === undefined) return children;
+  return (
+    <div data-wall-struck={how} style={{ position: "absolute", inset: 0, ...(how === "falls" ? GNAWN : JOLTED) }}>
+      {children}
+      <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: "absolute", left: 0, bottom: 0, width: "100%", height: "72%", pointerEvents: "none" }}>
+        <path d={SPLIT} fill="none" stroke={INK.coal} strokeWidth={5} strokeLinejoin="bevel" />
+        <path d={SPLIT} fill="none" stroke={INK.hit} strokeWidth={1.6} strokeLinejoin="bevel" />
+      </svg>
+    </div>
+  );
+}
+
+/** The blocks a Shield-bearer's shield is over, from where the turn found it to where he has set it; null while he has it down, and for any other foe. */
 export function shieldAt(f: CourseView["foes"][number], signs: readonly FoeSign[]): { readonly from: number; readonly to: number } | null {
   if (f.ask !== "bearer") return null;
-  const on = signs.findLast((s) => s.foe === f.uid && s.kind === "turns")?.on;
+  const did = signs.findLast((s) => s.foe === f.uid && (s.kind === "turns" || s.kind === "lowers")), on = did?.on;
+  if (did?.kind === "lowers") return null;
   if (on !== undefined && "block" in on) return { from: on.block, to: on.to ?? on.block };
   return f.from === undefined || f.to === undefined ? null : { from: f.from, to: f.to };
 }
