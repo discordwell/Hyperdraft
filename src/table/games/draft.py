@@ -66,6 +66,8 @@ def _said(game: DraftGame, a: Action, reader: int) -> str:
         return ""
     if a.id.startswith("go:"):
         return a.label
+    if a.kind == "choose" and isinstance(option := read(a.id)[1], tuple) and option[0] == "scry":
+        return f"Scry: {len(option[1])} on top, {len(option[2])} on the bottom"
     if a.kind == "choose" and any(t in g.obj and not view.visible(g, t, reader) for t in a.targets):
         return "Chooses a card"
     return Words(g, reader).move(read(a.id))

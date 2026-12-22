@@ -16,7 +16,7 @@ from src.ai.yugioh import judge, sense, win
 from src.ai.yugioh.port import SEATS, move_id
 from src.ai.yugioh.win import alike
 from src.engine import yugioh_core as Y
-from src.engine.yugioh_core import SET, Duel, Move
+from src.engine.yugioh_core import Duel, Move
 
 
 CARD = 0.1  # what one card more is worth of a match
@@ -139,8 +139,10 @@ def shown(d: Duel, cid: str) -> bool:
 
 def idle(d: Duel, move: Move) -> bool:
     """A move that comes to nothing: a monster of 0 ATK attacks nobody, or stands up only to be hit; or a sorcerer banishes
-    a sheep of his own."""
+    a sheep of his own. Sinister Serpent is never worse in the hand."""
     verb, cid, picks = move
+    if verb == "pick":
+        return not picks and d.ask.about[1] == "take back"
     if verb == "use" and picks and d.name.get(picks[0]) == "Sheep Token":
         return d.side(picks[0]) == d.side(cid) and d.card(cid).call is not None
     if verb not in ("attack", "turn") or picks:
@@ -161,7 +163,6 @@ def play_on(world: Duel, seat: int, move: Move, luck: int, ahead: int, taught: b
 
 HARD = Mind(tries=300, sees=2000)  # more change nothing: 1200 tries against 150 won 49 of 100
 REGULAR = Mind(tries=16, ahead=1, worlds=2, first=12.0, taught=False, unwary=True)  # sees to the end of the turn, no further
-SHORT = Mind(tries=60, sees=2000)  # for the later moves of a line that ``best_lines`` tells
 CEILING = {HARD: 3.0, REGULAR: 1.0}  # seconds, when a person waits
 
 
@@ -188,24 +189,3 @@ class Bot:
             if was_on:
                 gc.enable()
         return next(a for a in listed if a.id == chosen)
-
-
-def best_lines(world: Any, seat: int, rng: random.Random, port: GamePort, out_of_time: Callable[[], bool],
-               count: int = 3) -> list[tuple[Action, ...]]:
-    """The best few ways to go on from here for ``seat``, each until it turns something up or another side is to move.
-    ``world`` is a deal of what the seat cannot see."""
-    lines: list[tuple[Action, ...]] = []
-    firsts = choices(world.duel, seat, rng, HARD, out_of_time)[:count]
-    for first in firsts:
-        n = world.copied()
-        line: list[Action] = []
-        move: Optional[Move] = first
-        while move is not None and len(line) < 20:
-            action = next(a for a in port.legal(n, port.decision(n)) if a.id == move_id(move))
-            line.append(action)
-            port.apply(n, action)
-            d = port.decision(n)
-            going_on = d is not None and d.seat == SEATS[seat] and not action.chance and not out_of_time()
-            move = think(n.duel, seat, rng, SHORT) if going_on else None
-        lines.append(tuple(line))
-    return lines

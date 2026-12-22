@@ -39,7 +39,7 @@ ADDRESS = "/mcp"
 CALL_S = 50.0  # one call, whatever it waits for: an app gives up on a tool that says nothing for a minute
 WAIT_S = 45.0  # of it for the other side
 THINK_S = 10.0  # when it asks
-GLANCE_S = 4.0  # with every turn
+GLANCE_S = 4.0  # with every turn, or as many times that as its game asks for (``TableGame.glance``)
 LEAST_S = 1.5  # less than this is no time to think
 NO_TIME = "No lines could be weighed for you in the time this call had: ask `think`."
 #: Where the lines a guest names are looked at: forty moves take seconds, and must not hold up the matches of others.
@@ -154,11 +154,16 @@ async def _thought(chair: Seat, seconds: float, until: float, own: Sequence[Line
     return work.result() if work.done() and work.exception() is None else NO_TIME
 
 
+def _glance(chair: Seat) -> float:
+    return GLANCE_S * chair.match.rules.glance(chair.match.game, chair.seat)
+
+
 async def _second_look(seated: table.Seated, chair: Seat, moves: Sequence[str], until: float) -> None:
     """Ask once, instead of playing it, about a line that wins much less often than the best we know. One that nobody has
     weighed is weighed first: most of what a small model loses it loses by lines of its own. All of that has a few seconds,
     however many others ask at once: then the line is played unweighed."""
-    match, until = seated.match, min(until - LEAST_S, time.monotonic() + 2 * GLANCE_S)
+    match, glance = seated.match, _glance(chair)
+    until = min(until - LEAST_S, time.monotonic() + 2 * glance)
     if chair.warned == len(match.log) or not chair.worth_thinking():
         return
     try:
@@ -167,7 +172,7 @@ async def _second_look(seated: table.Seated, chair: Seat, moves: Sequence[str], 
     except Late:
         return
     if line and known(chair, line) is None:
-        await _thought(chair, GLANCE_S, until, [line])
+        await _thought(chair, glance, until, [line])
     if line and (words := doubt(chair, line)):
         chair.warned = len(match.log)
         raise Asked(words)
@@ -186,7 +191,7 @@ async def _told(seated: At, chair: Place, until: float) -> str:
     said = await asyncio.to_thread(chair.report)
     if not chair.mine or not chair.worth_thinking():
         return said
-    return f"{said}\n\n{await _thought(chair, GLANCE_S, until)}"
+    return f"{said}\n\n{await _thought(chair, _glance(chair), until)}"
 
 
 def _made(played: Sequence[str], stopped: Optional[str]) -> str:
@@ -211,7 +216,7 @@ async def _their_turn(seated: At, chair: Place, until: float) -> str:
             played, stopped = await asyncio.to_thread(chair.answered)
             await seated.save()
             await seated.go_on()
-        said += [_made(played, stopped)] if played or stopped else []
+        said += [_made(played, stopped)] if played else [f"Stopped: {stopped}."] if stopped else []
 
 
 @server.tool(annotations=READS, structured_output=False, meta=READY)

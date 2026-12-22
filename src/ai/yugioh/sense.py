@@ -690,6 +690,9 @@ def _pick(d: Duel, me: int, about: tuple, move: Move) -> float:
         return 0.35 if d.card(p).answers else 0.0
     if what == "steal":
         return 1.0 if p == "hand" else 0.1
+    if what.startswith("pay "):  # Messenger of Peace: whom it holds back
+        held = [sum(Y.attack_of(d, m) for m in d.up(s) if m.pos == ATK and Y.attack_of(d, m) >= 1500) for s in (me, 1 - me)]
+        return 0.4 + (held[1] - held[0]) / 2500
     return 1.0
 
 

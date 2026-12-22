@@ -13,6 +13,7 @@ from typing import Any, Iterable, Optional
 
 from src.ai.core.port import Action
 from src.ai.mtg import port as P
+from src.engine.rooms import called, cast_as
 from src.engine.spree import get_chosen_spree_modes, get_spree_modes, is_spree_card
 from src.engine.types import ZoneType
 
@@ -53,7 +54,7 @@ class Words:
             return "a card"
         if not self.sees(ident):
             return obj.name if obj.zone in (ZoneType.HAND, ZoneType.LIBRARY) else "a face-down card"
-        like, name = self._like(obj), obj.name.removesuffix(" Token")
+        like, name = self._like(obj), called(obj).removesuffix(" Token")
         return name if len(like) < 2 or ident not in like else f"{name} ({like.index(ident) + 1} of {len(like)})"
 
     def name(self, ident: str) -> str:
@@ -81,7 +82,7 @@ class Words:
         mine = (obj.owner if obj.zone in (ZoneType.HAND, ZoneType.GRAVEYARD) else obj.controller) == self.reader
         place = {ZoneType.GRAVEYARD: " in the graveyard", ZoneType.EXILE: " in exile", ZoneType.HAND: " in hand",
                  ZoneType.LIBRARY: " in the library"}.get(obj.zone, "")
-        return f"{'your' if mine else 'their'} {self.card(ident)}{place}"
+        return f"{'your' if mine else 'their'} {self.card(ident).removeprefix('The ')}{place}"
 
     def option(self, option: Any) -> str:
         """One option of an open choice, which its chooser may see."""
@@ -115,6 +116,8 @@ class Words:
         obj = self.state.objects.get(a.source or "")
         if obj is not None and self.sees(a.source):
             label = label.replace(obj.name, self.card(a.source), 1)
+            if "|ab:hand:door" in a.id:
+                label += self.card(a.source).removeprefix(obj.name)
         if a.targets:
             head, colon, does = label.partition(": ")
             label = f"{head} on {self.all(a.targets)}{colon}{does}"
@@ -201,13 +204,16 @@ def item_text(game: Any, item: Any) -> str:
     """What a waiting spell or ability does: the card's words, or the one line of them that is this ability."""
     obj = game.state.objects.get(P._source_of(item))
     text = (getattr(getattr(obj, "card_def", None), "text", None) or "") if obj is not None else ""
-    if getattr(item, "card_id", None):
+    if getattr(item, "card_id", None) and "half" not in item.additional_data:
+        door = cast_as(obj) if obj is not None else None
+        if door is not None:
+            return door.text
         picked = get_chosen_spree_modes(game.state, item.card_id)
         return "\n".join(mode_texts(game, item.card_id, tuple(picked))) if picked else text
     said = (getattr(item, "additional_data", None) or {}).get("text")
     if said:
         return said
-    lines = [line for line in text.split("\n") if _TRIGGER.search(line)]
+    lines = [line for line in text.split("\n") if _TRIGGER.search(line) and not line.startswith("Ward")]
     named = getattr(item, "description", "")
     if named.startswith("Ward"):
         return f"{named}, or what aimed at it is countered."

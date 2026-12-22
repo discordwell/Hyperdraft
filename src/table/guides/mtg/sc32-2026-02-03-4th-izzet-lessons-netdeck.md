@@ -23,6 +23,7 @@ Two or three lands with blue and red, and two plays for one or two mana. Stormch
 
 ## Traps
 
+- The Monument's 3 life go past every blocker: count them before the attack. Two Otters, Tersa and a card discarded to her are 8.
 - Restless Cottage takes a card from your graveyard each time it attacks, Keen-Eyed Curator for a mana: count your Lessons again before Technique.
 - Firebending Lesson and Combustion Technique hit creatures only.
 
