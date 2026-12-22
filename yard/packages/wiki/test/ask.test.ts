@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Mechanic } from "@yard/core";
+import type { EnemyDef, Mechanic } from "@yard/core";
 import { readManifest } from "../../core/node/manifest.ts";
 import { askFor, packGame, writeAsk } from "../bin/ask.ts";
 import { wikiFrom } from "../bin/which-game.ts";
@@ -148,9 +148,9 @@ describe("the ask file of a game the shell draws", () => {
     // of foes from the act's first stop.
     it("tells what a foe comes back as only once it has stood: no page or line before that names it", async () => {
       const { game } = await three();
-      const { eel, whale } = Object.fromEntries(Object.values(game.content.enemies).map((d) => [d.name.toLowerCase(), d]));
+      const [eel, whale] = ["Eel", "Whale"].map((name) => Object.values(game.content.enemies as Readonly<Record<string, EnemyDef>>).find((d) => d.name === name)!);
       const traits = [{ id: "bites", name: "Bites", says: "It bites." }, { id: "back", name: "Comes back", says: "When it falls, the Kraken." }];
-      const enemies = { ...game.content.enemies, [eel!.id]: { ...eel!, traits }, kraken: { ...eel!, id: "kraken" as typeof eel.id, name: "Kraken" } };
+      const enemies = { ...game.content.enemies, [eel!.id]: { ...eel!, traits }, kraken: { ...eel!, id: "kraken" as EnemyDef["id"], name: "Kraken" } };
       const f = shellAskFile({ ...game, content: { ...game.content, enemies } }, "stub", stub.title, terms, { foldsFrom: 2, comesBack: { trait: "back", as: { [eel!.id]: ["kraken"] } } });
       expect(f.later!.map((p) => p.id)).toEqual(["e:eel", `e:${whale!.id}`]);
       expect(JSON.stringify([f.pages, f.later])).not.toMatch(/Kraken|kraken|Comes back/);
