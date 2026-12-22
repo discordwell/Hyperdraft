@@ -12,8 +12,8 @@ const OLD_SAVE = "In an older saved fight, instead: ";
 export const CALLED: Readonly<Record<string, string>> = {
   // mechanics/course/foes/household.ts: he shows it on every turn his pick lies on the course.
   household_4: "While his pick lies on your course, instead: ",
-  // mechanics/course/foes/gnawer.ts `moveFor`
-  gnawer_3: "Once the dark has drawn in, until a foe is nearer to falling, instead: ",
+  // mechanics/course/foes/gnawer.ts `moveFor`: said right after its `puts`, which ends "until the dark has drawn in."
+  gnawer_3: "Once it has, until a foe is nearer to falling, instead: ",
   delver_3: OLD_SAVE,
   shell_1: OLD_SAVE,
   foreman_1: OLD_SAVE,
