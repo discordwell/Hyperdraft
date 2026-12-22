@@ -268,8 +268,8 @@ function sentences(ops: readonly CourseOp[], tier: number, t: CourseTuning, say:
 }
 
 /** What a card does at a tier, with nothing of where it stands or of its width: what the page says of a thing beside the course. */
-export function doesText(data: CourseCardData, tier: number, t: CourseTuning): string {
-  const say: Say = { spike: data.kind === "spike", grows: data.spike?.grows ?? 0, beside: goesBeside(data, t), edges: "card that hits", starter: STONE, tier, own: tier, t, n: (s) => amountAt(t, s, tier, tier), ring: ONE_NOISE.ring };
+export function doesText(data: CourseCardData, tier: number, t: CourseTuning, own: Tier = tier): string {
+  const say: Say = { spike: data.kind === "spike", grows: data.spike?.grows ?? 0, beside: goesBeside(data, t), edges: "card that hits", starter: STONE, tier, own, t, n: (s) => amountAt(t, s, tier, own), ring: ONE_NOISE.ring };
   return sentences(data.ops, tier, t, say).map((x) => `${x}.`).join(" ");
 }
 
@@ -450,6 +450,13 @@ function fieldText(data: CourseCardData, tier: number, t: CourseTuning, say: Say
 
 /** Whether a card's numbers change with the tier it fires at, its own metal the same: a card lifted a tier says other words. */
 export const tiered = (data: CourseCardData, t: CourseTuning): boolean => courseText(data, 1, t, undefined, undefined, undefined, undefined, 0) !== courseText(data, 0, t);
+
+/** How much of a card of the metal `own` the row changes by firing it at `tier`: each of its numbers, some of them (its counts go by its metal), or none. */
+export type Grows = "all" | "some" | "none";
+export function growsTo(data: CourseCardData, own: Tier, tier: Tier, t: CourseTuning): Grows {
+  const said = courseText(data, tier, t, undefined, undefined, undefined, undefined, own);
+  return said === courseText(data, own, t) ? "none" : said === courseText(data, tier, t) ? "all" : "some";
+}
 
 /** Whether a raise from `tier` changes the card's words, and so one of its numbers: the forge makes no other. */
 export const raiseTells = (data: CourseCardData, tier: number, t: CourseTuning): boolean => courseText(data, tier + 1, t) !== courseText(data, tier, t);
@@ -835,8 +842,8 @@ export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: n
  */
 export type BlockView = {
   readonly at: number;
-  /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. 2026-12-22: `dark`, its light is with a foe. 2026-12-22: `edgesUp`, the tiers Keld's Mark has given the edges, on its stone; `of`, the cards a Counting Stones counts to. 2026-12-22: `under`, it lies under a foe's shield. */
-  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly dark?: true; readonly under?: true; readonly edgesUp?: number; readonly of?: number } | null;
+  /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. 2026-12-22: `dark`, its light is with a foe. 2026-12-22: `edgesUp`, the tiers Keld's Mark has given the edges, on its stone; `of`, the cards a Counting Stones counts to; `lift`, the tiers above its metal a thing that adds to every dig stands at. 2026-12-22: `under`, it lies under a foe's shield. */
+  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly dark?: true; readonly under?: true; readonly edgesUp?: number; readonly of?: number; readonly lift?: number } | null;
   readonly free: boolean;
   readonly rime: boolean;
   /** 2026-12-22: the foe that holds it shut this turn, by name (foes/index.ts `shutBy`: the King's Miner's pick lies on it). */
@@ -858,7 +865,7 @@ export type CourseView = {
    * Room after the Work each is set), with a spike's number and what it grows by, as on a block; `lights` the lights a
    * thing is whose count grows (Glowworm Jar).
    */
-  readonly beside: readonly { readonly uid: number; readonly name: string; readonly n: number; readonly grows: number; readonly lights?: number }[];
+  readonly beside: readonly { readonly uid: number; readonly name: string; readonly n: number; readonly grows: number; readonly lights?: number; readonly lift?: number }[];
   readonly seam: { readonly metal: number; readonly ore: number; readonly start: number };
   readonly dug: number;
   readonly loose: number;

@@ -45,7 +45,7 @@ import type { FireCtx, HitGives, Placed, Slot, StrikeOpts, WorkCtx, WorkScratch 
 import { QUIET_POOL_PORT } from "./ops/family.ts";
 import { firePool, isPoolOp, liftHit, liftsHits, rideFall, rideHit, ridesFall } from "./ops/index.ts";
 import { falls, gain as gainHealth } from "./ops/walls.ts";
-import { idleAt, magnitudeAt, sizeAt, standingTier, stepsAt } from "./tiers.ts";
+import { idleAt, liftAfter, magnitudeAt, sizeAt, standingTier, stepsAt } from "./tiers.ts";
 
 /** Whether a built thing holds block `x`. A thing beside the course (`at` -1, `width` 0) holds none. */
 const holds = (b: Built, x: number): boolean => b.at >= 0 && b.at <= x && x < b.at + b.width;
@@ -575,8 +575,9 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     }
     const self = s.built;
     if (self !== null) {
-      if (tier === self.tier) delete self.lift;
-      else self.lift = tier - self.tier;
+      const lift = liftAfter(s.data, self, tier);
+      if (lift === 0) delete self.lift;
+      else self.lift = lift;
     }
     const fx = at(self, fresh);
     if (s.data.spike !== undefined && self !== null) {
