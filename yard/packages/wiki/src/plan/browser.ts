@@ -101,7 +101,11 @@ function start(root: HTMLElement): void {
         head.className = "pl-bar-head";
         const b = document.createElement("b");
         b.textContent = said(seen ? end.seen : end.free);
-        head.append(`${plan.acts[act]!.name} `, b);
+        const name = document.createElement("span");
+        // A short act's column has room for its number alone.
+        name.textContent = w.length < 4 ? plan.acts[act]!.name.split(":")[0]! : plan.acts[act]!.name;
+        head.title = plan.acts[act]!.name;
+        head.append(name, b);
         const ol = document.createElement("ol");
         ol.append(
           ...w.map((s, i) => {

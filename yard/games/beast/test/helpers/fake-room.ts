@@ -274,7 +274,7 @@ export function playKind(room: Room, k: KindKey, target: number | null = null, a
   const kind = KINDS[k] as import("../../mechanics/cage/cards.ts").Kind;
   const face = kind[tier];
   const t = kind.aimed ? target : null;
-  room.playing.card = { uid: 0, kind: k, usedUp: kind.usedUp === true && face.again !== true, aimed: kind.aimed };
+  room.playing.card = { uid: 0, kind: k, usedUp: kind.usedUp === true && face.again !== true, aimed: kind.aimed, words: (face.ops as readonly KindOp[]).flatMap((o) => ("cage" in o ? [o.cage] : [])) };
   try {
     if (kind.aimed) apply(room.s, room.port, "aimed", 0, t, room.ctx);
     for (const o of face.ops as readonly KindOp[]) {
@@ -298,7 +298,7 @@ export type TestFace = { readonly aimed?: boolean; readonly usedUp?: boolean; re
 export function playFace(room: Room, f: TestFace, target: number | null = null, apply: ApplyFn = applyCardEv): void {
   const aimed = f.aimed === true;
   const t = aimed ? target : null;
-  room.playing.card = { uid: 0, kind: "test", usedUp: f.usedUp === true, aimed };
+  room.playing.card = { uid: 0, kind: "test", usedUp: f.usedUp === true, aimed, words: (f.ops ?? []).map(([ev]) => ev) };
   try {
     if (aimed) apply(room.s, room.port, "aimed", 0, t, room.ctx);
     for (const [ev, n] of f.ops ?? []) apply(room.s, room.port, ev, n, t, room.ctx);
