@@ -2,7 +2,7 @@
 
 Burn more cards than anyone. Pay in blood, win in fire.
 
-You are the fastest: nearly all your matches are over within seven turns each, one way or the other.
+You are the fastest: nine in ten of your matches are over within seven turns each, one way or the other.
 
 Early, burn and burn: every stone is mana now. Your largest minions get cheap there, or wait for Lord Under the Fire.
 
@@ -12,9 +12,9 @@ Late, Lord Under the Fire calls up to three minions out of your hearth at once: 
 
 ## What to keep
 
-Pyre Tender and Midnight Rite. Put Pit Lord back (12 fewer matches won in 100): 4 life on turn three is too dear.
+Feed the Fire and Pyre Tender (7 more matches won in 100 each).
 
-Burn Grinning Goblin first: the Imp comes and the 2 damage does not. Not Lantern Goblin, and not Burning Mare.
+Pit Lord is better burned first than played on turn three, when his 4 life are too dear.
 
 ## Lines
 

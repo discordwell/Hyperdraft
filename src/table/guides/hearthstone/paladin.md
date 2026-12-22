@@ -10,7 +10,7 @@ Late, The Field Marshal in play makes every new Retainer attack minions at once,
 
 ## What to keep
 
-Banner Bearer, and Lord of the Castle to burn on turn one (14 more matches won in 100): from the hearth he makes your power call two. Put Golden Oath, Sworn Brothers, Muster and Break of Day back: they want a side that stands, and cost 6 to 12 in 100 in the first hand.
+Banner Bearer, and Lord of the Castle to burn on turn one (14 more matches won in 100): from the hearth he makes your power call two. Put Muster, Golden Oath and Break of Day back: they want a side that stands, and cost 6 to 10 in 100 in the first hand.
 
 ## Lines
 

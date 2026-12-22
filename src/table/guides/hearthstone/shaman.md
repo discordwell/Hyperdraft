@@ -10,9 +10,7 @@ Late, Tide Dragon costs 1 less for each stone dimmed for next turn, has Shield, 
 
 ## What to keep
 
-Five Stars, Eye of the Storm, Smoke Drinker. Put Frog Song back (14 fewer matches won in 100), and Black Storm and Four Winds: in the first turns there is nothing worth them.
-
-Burn Five Stars or Eye of the Storm first. Red Sky Dragon is a poor first burn, Tide Walker the worst.
+Eye of the Storm, to burn first, then Wind Singer and Thunderbolt. Put Black Storm (9 fewer matches won in 100), Stone Elder, Five Stars and Tide Walker back: in the first turns there is nothing worth them.
 
 ## Lines
 
