@@ -11,6 +11,7 @@ import type { DesignBox, Intent, IntentChip, Rect, StageFigure, StageScene, Stat
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
+import type { HandView } from "../mechanics/fall/observe.ts";
 import { EAT_GONE, eatShown } from "../mechanics/fall/words.ts";
 import { figureOf } from "../skin/roster.ts";
 import { BAR_H, barHeight } from "./bar.tsx";
@@ -231,6 +232,19 @@ export function presentedHand(m: Pick<Model, "obs" | "shown" | "view">): { reado
   });
   if (v === null || v.turn === 0) return { hand, draw: null, discard: null };
   return { hand, draw: v.unseen.length + v.window.length, discard: v.discard.length };
+}
+
+/**
+ * What the page knows of a card of her hand: its body, its cost, what it may name. One that came back while a step still
+ * plays is not in the hand the page shows yet, and is what it is once the step is over. Regression (2026-12-22): a follower
+ * let go over the hand lay there for a moment at its old price.
+ */
+export function handViewOf(m: Pick<Model, "obs" | "shown">, card: number): HandView | null {
+  for (const o of [pageObs(m), m.obs]) {
+    const view = (o === null ? null : mechOf(o))?.fall.hand.find((x) => x.card === card);
+    if (view !== undefined) return view;
+  }
+  return null;
 }
 
 // ---- the stage ----------------------------------------------------------------------------------------------------------

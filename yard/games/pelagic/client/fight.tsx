@@ -54,7 +54,7 @@ import { Ways } from "./ways.tsx";
 import type { Colour, FallView, FightLayout, GlyphName, HandHeld, Model, Msg, OrderChoice, PgFace, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
-import { TERM, encounterOf, layoutFor, presentedHand, sizesOf, slotsOf, termShort } from "./table.tsx";
+import { TERM, encounterOf, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf, termShort } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -608,7 +608,7 @@ export function Fight(props: Props) {
   const spending = t?.spend?.open === true;
   /** The card picked up by a press, waiting for what it goes to. */
   const aim = m.local.hand?.card ?? null;
-  const viewOf = (uid: number): HandView | null => fall.hand.find((x) => x.card === uid) ?? null;
+  const viewOf = (uid: number): HandView | null => handViewOf(m, uid);
   const cardOfHand = (uid: number): HandCard | null => hands.hand.find((x) => x.uid === uid) ?? null;
   const aimName = aim === null ? "" : (cardOfHand(aim)?.name ?? "the card");
   const lit = new Set(aiming?.names ?? []);
