@@ -1,0 +1,494 @@
+[
+ {
+  "kind": "card",
+  "id": "milk_run",
+  "name": "Milk Run",
+  "paint": "blue",
+  "night": 3,
+  "card": "A milk can dropped like a bomb: one huge farm milk can of {colour} enamel, with round shoulders, a short neck, a domed pale steel lid and two ear-shaped handles, plunging lid first toward the lower left, with four broad pale steel fins bolted round its bottom, now its tail, at the upper right. It slants across the middle of the picture and fills four fifths of its height. Below it on the bare ground, very small, stands one white saucer, and beside the saucer sits a slate-grey cat, seen from the side, looking up, its tail laid neatly round its feet. It has been waiting for its milk, and sees nothing wrong.",
+  "car": "A milk-bomb car: a flatcar carrying a low slate launching ramp that slopes up toward screen-left, and on it two big farm milk cans lying one behind the other, each with round shoulders, a short neck, a domed lid toward screen-left and four broad fins round its bottom end, like a bomb's. The front can lies at the top of the ramp with its lid out over the edge; the second waits behind it at the foot of the ramp, its lid almost touching the first one's fins.",
+  "foot": "ramp",
+  "high": 1,
+  "long": "three quarters",
+  "painted": "Both cans are freshly painted {paint}; their lids and their fins are pale steel.",
+  "work": "the front can has shot off the top of the ramp and flies up and to the left, lid first, with a short lemon-white flash behind its fins and one thick curl of white milk trailing from it; the second can has already slid up into its place, its lid out over the edge, ready to go"
+ },
+ {
+  "kind": "card",
+  "id": "graze",
+  "name": "Graze",
+  "paint": "white",
+  "night": 3,
+  "also": [
+   "cow"
+  ],
+  "card": "A cow put to use as a lawn mower. A black-and-white cow, side-on, large, facing left, her head down in tall jade-green grass, eating, her eyes half closed. Buckled on her side is one big round plate of {colour} iron, like a shield, and from it, just as on a push mower, a long straight handle with a crossbar slants up behind her to the right. Nobody pushes it. Before her the grass stands high; behind her it is cut short in one perfectly straight stripe. Across the plate runs one long shallow scratch with a lemon-white flash at its end, where a shot has just grazed it. She has not looked up.",
+  "car": "A mower car: a flatcar carrying one giant old push lawn mower, side-on: a big round wheel with a solid iron face toward the viewer, a reel of a few broad curved pale steel blades showing low down in front of it, a high guard plate standing up before the blades, toward screen-left, curved over at its top like a breaking wave, and one long straight handle slanting up from the wheel toward screen-right, with a thick crossbar at its end. A tuft of jade-green grass is caught in the blades.",
+  "foot": "mower",
+  "high": 1.5,
+  "long": "three quarters",
+  "painted": "The wheel, the guard plate and the handle are all {paint}.",
+  "work": "the mower has bitten: a thick wave of cut jade-green grass stands up over the blades, and the guard plate has swung up straight and broad toward screen-left, with a lemon-white flash on its face, where one round pale steel ball has only grazed it and is flying off upward"
+ },
+ {
+  "kind": "card",
+  "id": "hot_lunch",
+  "name": "Hot Lunch",
+  "paint": "green",
+  "night": 1,
+  "card": "A locomotive's packed lunch. A workman's lunch tin of {colour} enamel stands open, side-on, its domed lid thrown back, and in it, far too big for it, sits a giant sandwich: two thick slices of white bread, a frill of lettuce, and between them, where the filling goes, one great rough lump of coal, dark slate, with bright lemon-white cracks glowing in it and small pale blue flames licking out round the bread. From the near corner one neat round bite has been taken, bread, lettuce, coal and all. A thread of white steam goes up. The sandwich stands well above the tin, and together they fill four fifths of the picture's height. Nobody is in the picture.",
+  "car": "A lunch-tin car: a flatcar carrying one giant workman's lunch tin, open: a deep square tin with rounded corners and a pale steel catch, its high domed lid hinged at its back end, toward screen-right, and standing straight up. In it, rising well over its rim, sits a giant sandwich: two thick slices of white bread lying flat, the frilled edge of a jade-green lettuce leaf, and between them one rough lump of dark slate coal, with thin lemon-white cracks glowing in it, so thick that the upper slice lies at a slant.",
+  "foot": "tin",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The tin and its lid are freshly painted {paint}; the catch and the hinge are pale steel.",
+  "work": "the lump of coal has flared up: bright pale blue flames with lemon hearts burst out between the two slices toward screen-left, the upper slice is flung up into the air, toasted in three neat dark stripes, the lettuce leaf flies after it, and the domed lid has swung right back"
+ },
+ {
+  "kind": "card",
+  "id": "chew_the_cud",
+  "name": "Chew the Cud",
+  "paint": "green",
+  "night": 2,
+  "also": [
+   "cow"
+  ],
+  "card": "The head and neck of a black-and-white cow, side-on and very large, facing left, her ears held out level, her eyes half closed. She has been chewing her cud for a long time, and has blown a bubble with it. The bubble is one perfect shiny ball of {colour}, smooth and solid as a billiard ball, as big as her whole head, swelling from her lips toward the left, with one big soft white highlight on it and one blade of grass stuck to its side. She looks past it at nothing. The dark head and the bright ball side by side are the whole picture, four fifths of its height.",
+  "car": "A pump car: a flatcar carrying one giant old farmyard hand pump: a thick round column with a domed cap, a long curved handle raised up behind it, toward screen-right, and at its front, toward screen-left, a wide spout that hangs down like a cow's lower lip, with two long stalks of grass sticking out at its corner. On the lip sits a shiny solid jade-green bubble, just begun, no bigger than a pail.",
+  "foot": "column",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The column, the cap, the spout and the handle are all freshly painted {paint}; the bolts and the pivot of the handle are pale steel.",
+  "work": "the handle is pumped right down, and the bubble has swelled up huge on the lip of the spout, out over the front of the deck toward screen-left: one perfect smooth solid jade-green ball, nearly as big as the pump, with one soft white highlight on it; the two stalks of grass stand straight out"
+ },
+ {
+  "kind": "card",
+  "id": "ticket_punch",
+  "name": "Ticket Punch",
+  "paint": "blue",
+  "night": 1,
+  "card": "One giant boxing glove of {colour} leather, as shiny as enamel, side-on, its thumb on top, thrown from the right toward the left with all its weight, straight through a hand of five big plain cream railway tickets held up before it in a fan. Each ticket is a stiff oblong card with a half-round notch in each end and nothing on it. The glove has gone clean through the middle of them all, and they bend forward round its white-laced cuff like the petals of a flower; small round dots of cream card fly ahead of it, with a sharp lemon-white flash at the knuckles. Behind the cuff one thick pale steel coil spring runs out of the picture at the right. Nobody is there.",
+  "car": "A ticket-punch car: a flatcar carrying a square ticket booth at the back of the deck, toward screen-right, with a little pitched slate roof, and out of the round window in its front wall, on a short thick pale steel coil spring pressed tight, looks a giant boxing glove, knuckles toward screen-left, thumb on top, with a white-laced cuff. In front of it on the deck, held upright in a slate clip, stands a fan of five big plain cream railway tickets, each a stiff oblong card with a half-round notch in its end and nothing on it.",
+  "foot": [
+   "booth",
+   "clip"
+  ],
+  "high": 1.5,
+  "long": "three quarters",
+  "painted": "The booth and the glove are freshly painted {paint}; the roof and the clip are slate.",
+  "work": "the spring has shot out long and straight toward screen-left, and the glove has gone clean through the middle of the fan of tickets: they bend forward round its cuff like petals, a sharp lemon-white flash of four points stands at its knuckles, and small round dots of cream card fly ahead of it"
+ },
+ {
+  "kind": "card",
+  "id": "dine_and_dash",
+  "name": "Dine and Dash",
+  "paint": "green",
+  "night": 2,
+  "card": "A dinner table making off without paying: a round restaurant table, laid for one, side-on, running away to the left at full gallop. Its four legs are a cow's legs, black and white, with neat hooves, all of them off the ground at once, and its long {colour} tablecloth streams out behind it to the right like a cape. Everything on it is still in its place: a white plate licked clean, a tall glass of milk, and one lit candle with its flame blown flat. Behind it, at the right, small, the chair has fallen over on its back. There is no cow, only the table, and nobody has noticed yet. The table fills four fifths of the picture's height.",
+  "car": "A runaway-table car: a flatcar carrying one giant round dinner table, laid for one. Its four stout legs are made as a cow's legs in pale steel, with knees and hooves, standing a little bent, as if about to go. A tablecloth with a scalloped edge hangs halfway down them. On the table stand one big clean white plate, a tall glass of milk and a candle in a pale steel candlestick, not lit.",
+  "foot": [
+   "table's four hooves"
+  ],
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The table and its tablecloth are all {paint}; its legs are pale steel.",
+  "work": "the table has bolted: all four hooves are off the planks in a flying gallop toward screen-left and the tablecloth streams out behind it; the plate, the glass and the candlestick have been left behind, and hang in the air toward screen-right just as they stood, milk leaping from the glass"
+ },
+ {
+  "kind": "card",
+  "id": "porter",
+  "name": "Porter",
+  "paint": "white",
+  "night": 2,
+  "card": "On duty at the station: one tall tankard of {colour} stoneware, side-on, with walls as thick as a castle's, a pale steel hoop round its foot and a huge round handle at the right, filled so full of dark beer that a great head of pale foam stands up over its rim like a snowdrift, and one deep plum drop runs down its side. On the top of the foam, dead straight, sits a railway porter's cap of deep slate blue, flat and round, with a short shiny peak to the left and one plain pale steel button. There is no head under it, only the foam. Tankard, foam and cap make one stout upright shape, four fifths of the picture's height. Nobody is in the picture.",
+  "car": "A tankard car: a flatcar carrying one giant stoneware tankard, taller than it is wide and a little narrower at the top, with thick walls, a pale steel hoop round its foot and one huge round handle at its back, toward screen-right. Over its rim stands a thick smooth head of pale foam, like a cushion, with one fat drip of it down the near side, and on the foam, dead straight, sits a giant railway porter's cap of deep slate blue, flat and round, with a short shiny peak toward screen-left and one plain pale steel button.",
+  "foot": "tankard",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The tankard and its handle are {paint}; the foam is white.",
+  "work": "the tankard has foamed over: one great smooth wave of white foam has burst out over its front rim and stands on the deck before it, toward screen-left, as high and as solid as a shield, with a lemon-white glint on it, and the cap has jumped up a little into the air, still perfectly straight"
+ },
+ {
+  "kind": "card",
+  "id": "greener_grass",
+  "name": "Greener Grass",
+  "paint": "green",
+  "night": 1,
+  "also": [
+   "cow"
+  ],
+  "card": "Somebody has painted the grass. One giant paint roller, a fat woolly roll as big as a barrel, soaked in shining {colour} paint, on a bent pale steel arm with a thick deep plum handle going up out of the picture, has come across a field from the right. Ahead of it, at the left, the grass is short, dry and pale grey; behind it everything stands up tall, thick and wet and bright jade green. Close behind it, at the right, is the head of a black-and-white cow who could not wait: she is chewing, her eyes half closed, and her whole muzzle is jade green with paint. The roller is the big shape, four fifths of the picture's height; the green muzzle is found second.",
+  "car": "A paint-roller car: a flatcar carrying one giant paint roller, held up over the deck: a fat woolly roll, longer than a barrel, its whole length to the viewer, on a bent pale steel arm that ends in a thick deep plum handle, sloping down into a slate socket at the back of the deck, toward screen-right. Under the roll, all along the planks, lies a strip of short, dry, pale grey stubble.",
+  "foot": [
+   "slate socket",
+   "strip of stubble"
+  ],
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The woolly roll is soaked in {paint}, wet and shining, with one fat drip hanging from it.",
+  "work": "the roller has gone over the strip and swung up again, big jade-green drops flying from it toward screen-left, and where the stubble was the grass now stands up tall and thick and wet, bright jade green from end to end of the strip, with two white daisies in it"
+ },
+ {
+  "kind": "card",
+  "id": "return_ticket",
+  "name": "Return Ticket",
+  "paint": "green",
+  "night": 2,
+  "card": "A giant boomerang on its way back: one broad smooth bent wing of {colour} enamel, seen full from the side, large across the middle of the picture, its two arms pointing up and a little outward like a cow's horns. It is cut like a railway ticket: a half-round notch in the end of each arm, and one neat round hole punched near the elbow. It has not come home with nothing: over the left arm hangs a wide flat-brimmed bone-grey hat with a raspberry-pink band, and in the top of the hat are the two round holes where its owner's horns went through. Two short curved lemon-white strokes stand behind it to show the turn. Nobody is in the picture.",
+  "car": "A boomerang car: a flatcar carrying one giant boomerang standing on its two ends, elbow up, like the arch of a bridge: a broad smooth bent wing, as thick as a plank, one end toward screen-left and one toward screen-right, each end resting in a low slate block. It is cut like a railway ticket: a half-round notch in the edge of each arm close above the block, and one neat round hole punched through the elbow at the top.",
+  "foot": [
+   "two slate blocks"
+  ],
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The boomerang is freshly painted {paint} all over, with a narrow pale steel edge.",
+  "work": "the boomerang has been out and is back: it hangs in the air just above its two empty blocks, turned over with its elbow down and its two arms up, tilted toward screen-left, and over one arm hangs a wide flat-brimmed bone-grey hat; a small lemon-white flash stands on each empty block"
+ },
+ {
+  "kind": "card",
+  "id": "all_aboard",
+  "name": "All Aboard!",
+  "paint": "green",
+  "night": 2,
+  "card": "A pop-up card, as big as a barn door, standing open on the bare ground: one broad page upright at the back and one flat in front of it, both of thick {colour} card and quite plain. Out of the fold a whole train has jumped up, cut flat out of stiff white paper: an engine with a tall funnel and one paper puff of smoke, and three small carriages behind it, all joined. A moment ago there was only a card. And the engine has not waited: it has run off the left-hand edge of the page, its front wheels in the air, and pulls the rest after it. Lemon-white light shines up out of the fold. The white train on its green page is one bold shape, four fifths of the picture's height. Nobody is in the picture.",
+  "car": "A pop-up car: a flatcar carrying one giant pop-up card, standing open toward the viewer at a right angle: one long broad page of thick card lies flat along the deck, the other stands upright behind it like the back of a stage, both quite plain, with rounded corners. Out of the fold, near the front end, toward screen-left, stands a steam engine cut flat out of stiff white paper, facing screen-left, with a round boiler, three solid wheels and a tall funnel that looks over the top of the page. Behind it the rest of the page is empty.",
+  "foot": "card",
+  "high": 1,
+  "long": "three quarters",
+  "painted": "Both pages of the card are freshly painted {paint}, faces and edges; the engine is bone white.",
+  "work": "the rest of the train has jumped up out of the fold: three flat white paper carriages stand in a row behind the engine, joined to it in one strip, and the engine has leapt forward off the end of the page toward screen-left, its front wheels in the air; bright lemon-white light shines up all along the fold"
+ },
+ {
+  "kind": "card",
+  "id": "baggage_car",
+  "name": "Baggage Car",
+  "paint": "green",
+  "night": 1,
+  "card": "One enormous old suitcase of {colour} leather, lying flat, seen from the side, packed much too full: its lid has swollen up as high and round as a loaf of bread, its two broad deep plum straps are strained to the last hole, and one pale steel catch has given up and hangs open. Near its left end two small points push the lid up from inside, side by side, just where a pair of horns would be. From the crack in front of them, over the edge, hangs the tip of one black-and-white cow's ear. Somebody means to leave nothing behind, herself included. The case is one huge swollen shape, four fifths of the picture's height, with two small bumps on it. Nobody is to be seen.",
+  "car": "A suitcase car: a flatcar carrying one enormous old suitcase lying flat, packed much too full: its near side has a thick deep plum handle and two pale steel catches, and its lid has swollen up as high and round as a loaf of bread, held down by two broad deep plum straps strained tight. Near its front end, toward screen-left, two small points push the lid up from inside, side by side, just where a pair of horns would be. Nobody is to be seen.",
+  "foot": "suitcase",
+  "high": 1,
+  "long": "two thirds",
+  "painted": "The case and its lid are freshly painted {paint}, with pale steel corners.",
+  "work": "the two straps have burst, their ends flung up, and the lid has jumped open toward screen-right, bright lemon-white light shining out of the case; three things have leapt out of it and hang in the air above: a white shirt with its arms up, one long striped stocking and a slate-blue hat"
+ },
+ {
+  "kind": "card",
+  "id": "gravy_train",
+  "name": "Gravy Train",
+  "paint": "green",
+  "night": 2,
+  "also": [
+   "cow"
+  ],
+  "card": "The easy life. One big upright wheel, a solid disc of {colour} enamel with six long pale steel soup ladles sticking out of its edge like the rays of a sun, turns by itself over an open stew pot of the same green; the lowest ladle is just dipping up gravy, deep plum and glossy. At the left of it sits a black-and-white cow, upright on her bottom, a big white napkin tied round her neck, her mouth wide open and her eyes closed, and the ladle on her side is tipping its gravy onto her tongue. The next one is on its way. She has not lifted a hoof all evening. The wheel with its ladles is the big shape, four fifths of the picture's height, and the cow is half as high.",
+  "car": "A gravy-wheel car: a flatcar carrying one big upright wheel, its full round face to the viewer, on a stout slate post that stands behind it: a solid iron disc with a round pale steel hub, and out of its edge, like the rays of a sun, stick six long pale steel soup ladles, each with a deep round bowl at its end. Under the wheel stands an open round stew pot with two small handles, full of deep plum gravy, and the lowest ladle dips into it; one fat plum drop hangs from the ladle before it.",
+  "foot": [
+   "stew pot",
+   "slate post"
+  ],
+  "high": 1.5,
+  "long": "half",
+  "painted": "The disc of the wheel and the stew pot are freshly painted {paint}; the ladles are pale steel.",
+  "work": "the wheel is spinning hard toward screen-left: from every ladle flies one thick glossy curl of deep plum gravy, the biggest of them from the top one, out ahead to the upper left; the gravy in the pot has leapt up over its rim, and a lemon-white glint of four points stands on the hub"
+ },
+ {
+  "kind": "card",
+  "id": "cattle_prod",
+  "name": "Cattle Prod",
+  "paint": "blue",
+  "night": 3,
+  "also": [
+   "cow"
+  ],
+  "card": "For once it is the cattle that have the prod. A black-and-white cow, her head and neck large at the right of the middle, facing left, her eyes half closed, holds a giant cattle prod in the corner of her mouth as a cowboy holds a straw. The prod runs out before her to the left, long, level and as thick as her neck, of {colour} enamel with pale steel rings, and ends in two pale steel horns, curved like her own; between their points crackles one bright jagged arc of lemon-white and pale blue light. At the far left, small, the heel of one ash-grey boot is just leaving the picture. Blue shaft and dark head make one long bold shape.",
+  "car": "A cattle-prod car: a flatcar carrying one giant cattle prod, lying level along the deck and pointing toward screen-left: a long thick shaft with three pale steel rings, resting on a slate trestle; at its back end, toward screen-right, a fat upright battery drum with two round pale steel knobs on its top; and at its front end two pale steel horns, curving forward and toward each other like a cow's, their points a little apart.",
+  "foot": [
+   "trestle",
+   "battery drum"
+  ],
+  "high": 1,
+  "long": "three quarters",
+  "painted": "The shaft and the drum are freshly painted {paint}; the horns, the rings and the knobs are pale steel.",
+  "work": "the prod has jabbed forward and up toward screen-left, and between the points of its two horns stands one thick jagged arc of pale blue lightning with a lemon-white heart, three short forks of it stabbing out in front; a small lemon-white spark jumps on each knob of the drum"
+ },
+ {
+  "kind": "card",
+  "id": "rattle_the_rails",
+  "name": "Rattle the Rails",
+  "paint": "white",
+  "night": 3,
+  "card": "A railway rail that has turned rattlesnake: one long thick steel rail, {colour}, with its flat foot and its rounded head, has torn itself loose and lies in two wide coils, as a snake does. One end is reared up at the left in a stiff curve, ready to strike, and it is only the end of a rail, cut off square: no head, no eyes, no tongue. The other end stands straight up at the right, and carries a rattle of five fat round pale steel knobs, each smaller than the one below it, with two short curved lemon-white strokes on each side to show it shaking. One bent rail spike lies on the ground. It is one bold curling shape, four fifths of the picture's height.",
+  "car": "A rattle car: a flatcar carrying one long thick steel railway rail that lies as a rattlesnake lies: its middle in two wide low coils on the deck, with the rail's flat foot and rounded head plain to see all the way round; its front end, toward screen-left, reared up in a stiff curve and cut off square, with no head and no eyes; and its back end, toward screen-right, standing straight up and carrying a rattle of five fat round knobs, each smaller than the one below it.",
+  "foot": "lowest coil",
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The whole rail is {paint}; the five knobs of the rattle are pale steel.",
+  "work": "the rail has struck: its square front end has shot forward toward screen-left, level above the deck, with a short lemon-white flash at it, its coils pulled half straight behind it; the rattle at the back leans over hard, its knobs shaken apart with small lemon-white sparks between them"
+ },
+ {
+  "kind": "card",
+  "id": "sand_the_rails",
+  "name": "Sand the Rails",
+  "paint": "white",
+  "night": 2,
+  "card": "A sandcastle built right across a railway line: a thick wall with square battlements, a round tower at each end and a higher one in the middle, all of smooth damp {colour} sand, turned out of a bucket. Under the middle tower is a round-arched gate, and through it run the two rails, clean and shining, straight at us. On the middle tower a big pale steel toy pail still stands upside down, its wire handle hanging, and a slate toy spade is stuck in the sand beside it. Low on the wall is one neat print of a cow's hoof, where the builder patted it firm. The castle is one broad toothed shape, four fifths of the picture's height. Nobody is there.",
+  "car": "A sandcastle car: a flatcar carrying a big sandcastle of smooth damp sand, side-on: a thick low wall with square battlements, a round tower at each end with a toothed top, and in the middle one higher round tower, on which a giant pale steel toy pail still stands upside down, its wire handle hanging down. A slate toy spade is stuck upright in the sand at the back end, toward screen-right.",
+  "foot": "castle",
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The sand of the wall and the towers is all {paint}; the pail is pale steel.",
+  "work": "the pail has jumped up off the middle tower, tipped over toward screen-left, and pours out one broad thick curtain of pale sand that falls before the castle and piles up on the deck in a smooth heap; the new tower stands finished under it, with a lemon-white glint on its battlements"
+ },
+ {
+  "kind": "card",
+  "id": "moving_violation",
+  "name": "Moving Violation",
+  "paint": "blue",
+  "night": 1,
+  "also": [
+   "cow"
+  ],
+  "card": "A speed trap. One big old photographer's camera on three stout slate legs, side-on, pointing left: a square box of {colour} enamel, deep plum bellows, a thick round pale steel lens, and over it, on a short rod, a flat tray of flash powder going off in one great jagged lemon-white burst. From the back of the box hangs the photographer's wide deep plum cloth, and out from under the cloth, to the right, stands the rest of the photographer: a black-and-white cow, side-on, from her shoulders to her hanging tail, on all four legs, perfectly still. Her head is quite hidden. Camera and cow make one long shape, four fifths of the picture's height.",
+  "car": "A camera car: a flatcar carrying one giant old photographer's camera on three stout slate legs, side-on: a square box, folded deep plum bellows in front of it toward screen-left, and at their end a thick round pale steel lens. A wide deep plum cloth hangs down from the back of the box, toward screen-right, over nobody. From the top of the box stands a short pale steel rod with a flat open tray on it, like a little shelf.",
+  "foot": [
+   "camera's three feet"
+  ],
+  "high": 1.5,
+  "long": "half",
+  "painted": "The box and the frame of the lens are freshly painted {paint}.",
+  "work": "the flash has gone off: one huge jagged burst of lemon-white light with a pale blue edge stands on the tray, the bellows have shot out long toward screen-left with a hard white star in the lens at their end, and the cloth is blown straight back toward screen-right"
+ },
+ {
+  "kind": "card",
+  "id": "cow_pie",
+  "name": "Cow Pie",
+  "paint": "blue",
+  "night": 3,
+  "card": "A cow pie, served as a pie: one wide round pie dish of {colour} enamel with a crimped pale steel rim, seen from the side and a little from above, and in it, where the crust should be, one smooth, shining, deep plum cow pat, coiled up in three soft rings to a small peak. It has been dressed with care: a white paper doily lies under the dish, and on the peak sits a curl of white cream with one white daisy stuck in it. On the rim, at the left, one fat slate-blue fly has sat down, its two front feet pressed together, as if to say grace. The dish and the soft swirl are one broad shape, four fifths of the picture's height. No slice has been cut.",
+  "car": "A pie car: a flatcar carrying one giant pie, low and very wide: a round pie dish with a crimped rim, and in it, heaped over the rim, one smooth, shining, deep plum cow pat, coiled in three soft rings to a small peak with a curl of white cream on it. The dish lies on a flat slate plate with a stout hinge at its front end, toward screen-left, and a thick pale steel coil spring squeezed flat under its back end.",
+  "foot": "slate plate",
+  "high": 0.75,
+  "long": "two thirds",
+  "painted": "The pie dish is freshly painted {paint}, but for its pale steel rim.",
+  "work": "the spring has let go: the slate plate has snapped upright on its hinge with the empty dish still on it, and the pie is in the air ahead of it toward screen-left, flying flat side first, its soft deep plum rings stretched out behind, three fat blobs and the curl of cream going before"
+ },
+ {
+  "kind": "card",
+  "id": "full_freight",
+  "name": "Full Freight",
+  "paint": "blue",
+  "night": 1,
+  "card": "A grand piano, falling, and packed to the lid: huge, level and side-on in mid-air in the middle of the picture, of {colour} enamel, its three stout legs hanging straight down, its white keys at the left end, and its great curved lid held open like a sail by all the freight somebody has stuffed in under it, two square grey crates and a fat pale sack. Straight under it on the bare ground lies one small thing: a wide flat-brimmed bone-grey hat with a raspberry-pink band, exactly in the middle of the piano's round dark shadow. Its owner has looked up, and gone. The piano fills two thirds of the picture's height and reads at once by its lid and its legs.",
+  "car": "A piano car: a flatcar carrying one full-sized grand piano, side-on, its keys toward screen-left: a long deep curved case on three short stout legs with pale steel ball feet, its great curved lid wide open over it like a sail. It is full: packed in under the lid, to the very top, stand two square ash-grey crates and one fat pale sack. One broad deep plum strap runs round its middle to hold it down.",
+  "foot": [
+   "piano's three feet"
+  ],
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The case, the lid and the legs are freshly painted {paint}; the keys are bone white.",
+  "work": "the piano has jumped and come down with all its weight: its three legs are splayed out flat, like a calf's on ice, its case has hit the deck with a wide flat lemon-white flash all along under it, the crates and the sack have bounced up out of it, and five white keys fly up and out toward screen-left like knocked-out teeth"
+ },
+ {
+  "kind": "card",
+  "id": "axle_grease",
+  "name": "Axle Grease",
+  "paint": "white",
+  "night": 3,
+  "card": "Buttered like a cob of corn: on a long low china dish lies one giant block of butter, {colour}, pale as cream, and along the top of it, sunk in the groove it has made for itself, lies a whole railway axle, one thick pale steel bar with a heavy solid slate wheel at each end, both wheels turned a little so that their round faces show. Somebody has rolled it to and fro. Bar and wheels shine with butter, one fat curl of it is pushed up in front like a breaking wave, and one thick drip hangs from the left wheel's rim. The two round wheels with the pale block between them are one broad bold shape, four fifths of the picture's height. Nobody is there.",
+  "car": "A butter car: a flatcar carrying one long, thick, smooth block of butter, pale as cream, on a low china dish with a rolled rim. On its back half, toward screen-right, sunk a little way into it, stands a railway axle seen from its end, so that one big solid slate wheel with a pale steel rim faces the viewer and hides the other. The wheel has begun to roll along the block toward screen-left, and before it has pushed up one fat curl of butter, as high as itself and rolled over at the top like a breaking wave.",
+  "foot": "dish",
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The dish and the butter are all {paint}.",
+  "work": "the wheel has slid right along the block to its front end, leaving one long deep shining groove behind it, and three fat curls of pale butter fly up before it toward screen-left; the wheel leans hard forward, wet with butter, with a lemon-white glint on its rim"
+ },
+ {
+  "kind": "card",
+  "id": "get_off_my_train",
+  "name": "Get Off My Train",
+  "paint": "blue",
+  "night": 1,
+  "also": [
+   "imp"
+  ],
+  "card": "One big round-shouldered pop-up toaster of {colour} enamel with pale steel ends, side-on, has just gone off. It has two slots in its top, end to end. Out of the left one has jumped a thick slice of white toast; out of the right one, exactly as high, has jumped one of the Devil's imps, who had climbed aboard. He hangs in the air beside the toast, just as stiff and just as straight, arms flat at his sides, boots together, eyes wide, a thread of pale smoke rising from him, his hat a hand's breadth above his head. The toaster fills the lower half of the picture; toast and imp stand over it side by side, clear against the pale halo, and reach nearly to the top.",
+  "car": "A toaster car: a flatcar carrying one giant pop-up toaster, side-on: a smooth square body with big round shoulders and a pale steel panel at each end, on four short slate feet. In its top is one long slot, from which just the round upper edges of two thick slices of white toast show, one behind the other. On its near side, close to its front end, toward screen-left, is a stout pale steel lever with a round slate knob, pressed all the way down.",
+  "foot": [
+   "toaster's four feet"
+  ],
+  "high": 1,
+  "long": "half",
+  "painted": "The body and the shoulders are freshly painted {paint}.",
+  "work": "the toaster has gone off: the lever has snapped up to the top, its front feet have hopped off the planks, lemon-white light blazes out of the slot, and the two thick slices of toast have shot up out of it into the air and turn over toward screen-left, one ahead of the other"
+ },
+ {
+  "kind": "card",
+  "id": "buffalo_gun",
+  "name": "Buffalo Gun",
+  "paint": "blue",
+  "night": 3,
+  "card": "A huge circus cannon of {colour} enamel, short, round and very fat, with three pale steel hoops and a wide rolled mouth, pointing up to the left, and it is loaded with a buffalo. He fills the mouth like a cork: out of it look only his great shaggy head, with a beard and two short horns, the top of his woolly hump, all in deep plum and slate wool, and his two front hooves, laid side by side over the rim. He wears a small round pale steel helmet, strapped under the beard, and looks straight ahead, quite calm: he has done this before. At the back end the short fuse is burning, one hard lemon-white star. The cannon fills four fifths of the picture's height.",
+  "car": "A cannon car: a flatcar carrying a huge circus cannon, short, round and very fat, with three pale steel hoops and a wide rolled mouth, tilted up toward screen-left on a heavy slate block, with a short thick cream fuse at its back end, not lit. Before its mouth, at the front of the deck, stands a stout slate step-ladder, for somebody big to climb in by, and on the top step waits a round pale steel helmet with a chin strap.",
+  "foot": [
+   "slate block",
+   "step-ladder"
+  ],
+  "high": 1.5,
+  "long": "three quarters",
+  "painted": "The whole barrel and its rolled mouth are freshly painted {paint}; the hoops are pale steel.",
+  "work": "the cannon has fired: one great round burst of lemon-white flame with a pale blue edge stands in its mouth, one thick white ring of smoke hangs ahead of it to the upper left, the barrel has kicked back on its block toward screen-right, and the helmet spins in the air above the ladder"
+ },
+ {
+  "kind": "card",
+  "id": "buffalo_wings",
+  "name": "Buffalo Wings",
+  "paint": "blue",
+  "night": 1,
+  "card": "A full-grown buffalo on the wing: a huge heavy beast, side-on, flying to the left through the middle of the picture, with a great shaggy head, a beard, two short horns and a woolly hump, all in deep plum and slate wool, his four short legs tucked up neatly under him like a goose's. Buckled on his back by one broad pale steel girth is a pair of wings of {colour} enamel, each made of five long smooth feathers like blades, spread high and wide above him. He looks straight ahead, his eyes half closed, as if he did this every evening on his way home. The two bright wings over the dark bulk are one bold shape, four fifths of the picture's height.",
+  "car": "A wing car: a flatcar carrying a pair of giant iron wings on a buffalo's harness: a fat round saddle of deep plum leather with one broad girth strap sits on a low slate trestle, and from it the two wings stand up, folded shut one behind the other like a resting butterfly's, each made of five long smooth feathers like blades, the longest at the front, all their tips swept back toward screen-right.",
+  "foot": "trestle",
+  "high": 1.5,
+  "long": "half",
+  "painted": "Every feather of the two wings is freshly painted {paint}; the hinges and the buckle are pale steel.",
+  "work": "the wings have snapped open: one is flung out toward screen-left and one toward screen-right, level, spread over the whole length of the deck, every feather apart, with a flat lemon-white flash along both front edges; three loose blue feathers fly off ahead toward screen-left like knives"
+ },
+ {
+  "kind": "card",
+  "id": "raise_the_steaks",
+  "name": "Raise the Steaks",
+  "paint": "green",
+  "night": 2,
+  "also": [
+   "cow"
+  ],
+  "card": "A black-and-white cow, side-on, facing left, stands on four tall stacks of giant poker chips, one stack under each hoof: thick round chips of {colour} with broad bone-white blocks round their edges, five to a stack, as high as her legs are long. One stack leans a little. Somebody has gone on raising her, and she has let him: she is chewing, her eyes half closed, and looks no different for being up there. One more chip lies on the ground beside her, waiting its turn. The cow is plain and dark at the top, the four bright stacks stand under her like stilts, and together they fill four fifths of the picture's height. Nobody else is in the picture.",
+  "car": "A poker car: a flatcar carrying four stacks of giant poker chips, close together in a row along the deck, each stack of a different height, the highest second from the front, toward screen-left. The chips are thick and round, each as deep as a mattress, plain on top, with broad bone-white blocks round their edges, and the top chip of the highest stack lies a little askew.",
+  "foot": [
+   "four stacks"
+  ],
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The chips are all freshly painted {paint}, but for the bone-white blocks on their edges.",
+  "work": "the stacks have all jumped at once, as if somebody had struck the table: a gap of bright lemon-white light has opened between every chip and the one below it, the whole row leans toward screen-left, and the three top chips have flown up off it in a rising curve"
+ },
+ {
+  "kind": "card",
+  "id": "train_robbery",
+  "name": "Train Robbery",
+  "paint": "blue",
+  "night": 3,
+  "card": "A safe that has turned robber: one big square iron safe of {colour} enamel with rounded corners, on four short legs, standing a little turned toward the left, with a round pale steel dial and a three-armed wheel on its door. Over the lower half of the door is tied a deep plum neckerchief with a few bone-white spots, folded to a point, as a bandit covers his nose, and on its top sits a wide slate-blue cowboy hat, pulled well down in front. It has no face, only the hat and the kerchief. Before it, at the left, half as high, stands a small slate-green cactus with both its arms straight up in the air. The safe is the big shape, four fifths of the picture's height.",
+  "car": "A robber car: a flatcar carrying one giant square iron safe with rounded corners, on four short stout legs, its door toward the viewer, with a round pale steel dial and a three-armed wheel on it. Over the lower half of the door is tied a deep plum neckerchief with a few bone-white spots, folded to a point, as a bandit covers his nose, its knot and two ends sticking out at the back, and on the top of the safe sits a giant wide slate-blue cowboy hat, pulled well down toward screen-left. It has no face.",
+  "foot": [
+   "safe's four feet"
+  ],
+  "high": 1.5,
+  "long": "half",
+  "painted": "The safe is freshly painted {paint} all over; the dial, the wheel and the hinges are pale steel.",
+  "work": "the safe has struck with its own door: the thick door is flung wide open on its hinge toward screen-left, a sharp lemon-white flash of four points at its edge, the kerchief flying out from it; the hat has jumped up into the air, and five plain pale bank notes whirl in the light from inside"
+ },
+ {
+  "kind": "card",
+  "id": "tune_up",
+  "name": "Tune-Up",
+  "paint": "white",
+  "night": 2,
+  "card": "A railway wheel that has been made into a banjo, lying large across the picture at a slant: its round body is one solid wagon wheel, {colour}, with a pale steel tyre and a round hub; from it a long straight neck rises to the upper right, and four thick pale steel strings run from the hub up the neck to four stout pegs. On the last peg, gripping it like a nut, sits a mechanic's big pale steel spanner, giving it one more turn; that string shines lemon-white from end to end, for it is just coming right. The wheel is four fifths of the picture's height, and the wheel and the neck read at once as a banjo; the spanner is found second. Nobody holds either.",
+  "car": "A banjo car: a flatcar carrying one giant banjo lying along the deck on two slate cradles, side-on, its round body toward screen-left and its long straight neck rising toward screen-right. The body is a solid railway wheel with a pale steel tyre and a round hub, its full face to the viewer. Four thick pale steel strings run from the hub up the neck to four stout pegs at its end, and on the last peg, gripping it like a nut, sits a mechanic's big pale steel spanner, its handle standing up.",
+  "foot": [
+   "two slate cradles"
+  ],
+  "high": 1.5,
+  "long": "three quarters",
+  "painted": "The wheel and the neck are all {paint}.",
+  "work": "the spanner has swung hard over toward screen-right and pulled the strings tight: all four ring, with lemon-white light running along them from peg to hub, and the wheel has jumped a little off its cradle, shining like new, with one big four-pointed glint on its tyre"
+ },
+ {
+  "kind": "card",
+  "id": "copycow",
+  "name": "Copycow",
+  "paint": "green",
+  "night": 1,
+  "also": [
+   "cow"
+  ],
+  "card": "A paper garland of cows, cut out of one long folded sheet of {colour} paper and pulled open across the picture: flat cows, side-on, all facing left and all exactly alike, joined nose to tail, each with a sharp crease down its middle. There are three of them, and one is missing from the row, the second from the left; in its place, joined on at both ends as if she had always been there, stands a real black-and-white cow of just the same size, in just the same pose, chewing, her eyes half closed. She is in the middle of the picture, dark among the bright flat ones. The row stands three fifths of the picture's height. No scissors, and nobody else.",
+  "car": "A copying car: a flatcar carrying three flat cows of thick sheet iron, all exactly alike, side-on, heads toward screen-left, joined nose to tail by pale steel hinges like a garland of paper dolls, and pushed together so that they stand in a zigzag, one half behind the other. They are only plates cut to a cow's outline, quite smooth, with no eyes and no markings; the first is turned full to the viewer.",
+  "foot": [
+   "flat hooves of the three plates"
+  ],
+  "high": 1,
+  "long": "half",
+  "painted": "The three plates are freshly painted {paint} on both sides, with narrow pale steel edges.",
+  "work": "the garland has been pulled open with a snap: the three flat cows stand out in one straight row, nose to tail, over the whole length of the deck, all turned full to the viewer, every hinge shining with a small lemon-white spark, and a sharp lemon-white flash of four points at the first one's nose"
+ },
+ {
+  "kind": "card",
+  "id": "yardmaster",
+  "name": "Yardmaster",
+  "paint": "white",
+  "night": 1,
+  "card": "The master of the yard: one huge rooster, {colour} from beak to tail, side-on, facing left, chest out, neck stretched up and beak wide open, crowing with all his might, his long curved tail feathers falling behind him like a fountain; his comb and his feet are pale plum. He stands on one leg on a wooden fence post, and in the claw of the other he holds up a railwayman's big pale steel pocket watch, its lid open, its round face quite plain: he is exactly on time, and wants it known. The white bird against the dusk is one proud bold shape, four fifths of the picture's height. Nobody else is up.",
+  "car": "A rooster car: a flatcar carrying one giant iron weathercock: a rooster built of a few smooth curved plates, side-on, facing screen-left, his chest out, his head up, his beak shut, his comb deep plum, with five long tail feathers curving up and falling behind him toward screen-right. He stands on one thick pale steel rod that rises out of a low square slate box with a small crank on its side.",
+  "foot": "slate box",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The rooster is {paint} from his beak to his tail; only his comb is plum.",
+  "work": "the rooster crows: his neck is stretched forward and up toward screen-left, his beak is wide open with three short rays of lemon-white light bursting out of it, both his iron wings are flung out, and his five long tail feathers stand up behind him, spread apart like a hand of cards"
+ },
+ {
+  "kind": "card",
+  "id": "loading_dock",
+  "name": "Loading Dock",
+  "paint": "white",
+  "night": 3,
+  "also": [
+   "cow"
+  ],
+  "card": "The whole load at once: one giant wheelbarrow of {colour} enamel, side-on, tipped right up on its single wheel at the left, its two long handles high in the air at the right, and everything in it going overboard together: two square grey crates and a round-topped slate trunk, tumbling out to the left, and behind them, sliding down the barrow after the rest, a black-and-white cow, sitting upright on her bottom like a passenger, her front hooves in her lap, chewing, her eyes half closed. She was put in as luggage, and sees no reason to make a fuss. The barrow is the big white shape, four fifths of the picture's height, and the cow sits in the middle of it. Nobody holds the handles.",
+  "car": "A wheelbarrow car: a flatcar carrying one giant wheelbarrow, side-on, its one solid slate wheel at the front, toward screen-left, its two stout legs behind, and its two long handles reaching out toward screen-right. In its deep sloping tray stands a heap of just three things: two square ash-grey crates and, on top of them, a round-topped slate trunk with pale steel corners.",
+  "foot": [
+   "barrow's wheel",
+   "barrow's two legs"
+  ],
+  "high": 1.5,
+  "long": "three quarters",
+  "painted": "The tray, the legs and the handles are all {paint}.",
+  "work": "the barrow has tipped right up on its wheel, its handles high in the air, and thrown out its whole load at once toward screen-left: the two crates have bounced on the planks, a lemon-white flash under each, and are in the air again, and the trunk flies over them with its lid open"
+ },
+ {
+  "kind": "card",
+  "id": "golden_calf",
+  "name": "Golden Calf",
+  "paint": "pink",
+  "night": 3,
+  "card": "An idol, and a money box: one fat glazed china calf of {colour}, side-on, facing left, as round as a barrel, on four stumpy legs, with two tiny horns, a tail curled in a ring and two painted eyes calmly shut, standing on a high altar of two pale grey stone steps. In the middle of its back is a slot, and one great round pale steel coin, as big as its head and quite plain, stands halfway into it. Somebody has hung a garland of white daisies round its neck. On the step beside it, small, lies a slate hammer, just in case. The round calf with the coin standing up from its back is one bold shape, four fifths of the picture's height. Nobody is in the picture.",
+  "car": "An idol car: a flatcar carrying one giant china money box in the shape of a calf, side-on, facing screen-left, as fat and round as a barrel, on four stumpy legs, with two tiny horns, a tail curled in a ring and two painted eyes calmly shut, standing on a two-stepped slate altar. In the middle of its back is a slot, and one great round pale steel coin, as big as its head and quite plain, stands halfway into it. It is plainly a toy of glazed china, not an animal.",
+  "foot": "altar",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The calf is {paint} all over, very smooth and shining; its altar is slate.",
+  "work": "the calf has tipped far forward onto its front legs toward screen-left, its hind legs in the air, and out of the slot in its back, with a lemon-white flash, shoot six great round plain pale steel coins, flying over its head toward the upper left in one strong curve; its eyes are still shut"
+ },
+ {
+  "kind": "card",
+  "id": "high_steaks",
+  "name": "High Steaks",
+  "paint": "green",
+  "night": 1,
+  "also": [
+   "cow"
+  ],
+  "card": "A black-and-white cow at the very end of a high diving board, side-on, facing left. The long springy board of {colour} enamel comes in from the right across the middle of the picture and bends under her, and she stands on its tip with all four hooves close together, chewing, her eyes half closed, looking straight ahead. Straight below her at the bottom of the picture, very small and a long way down, stands one ordinary pale steel milk pail, full of water. It is all there is to land in. She wears a round white bathing cap, and has thought about it as much as she is going to. The cow over the bent green board is what is seen first; the pail is found second.",
+  "car": "A diving-board car: a flatcar carrying a diving board: at the back of the deck, toward screen-right, a stout square tower with one slate handrail curving over its top, and from the top of the tower one long springy board, reaching out level toward screen-left over most of the deck, with nothing under it but air. Straight below its far end, on the planks, very small, stands one ordinary pale steel milk pail, full of water to the brim.",
+  "foot": [
+   "tower",
+   "milk pail"
+  ],
+  "high": 1.5,
+  "long": "three quarters",
+  "painted": "The tower and the board are freshly painted {paint}; the pail is pale steel.",
+  "work": "somebody has gone in: the free end of the board has whipped right up, bent like a bow, and from the little pail stands up one enormous crown of white water, far bigger than the pail itself, with a lemon-white flash at its foot and big round drops flying off toward screen-left"
+ }
+]

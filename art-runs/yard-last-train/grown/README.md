@@ -11,20 +11,36 @@ Every card, foe, fitting and rider that has no picture yet, as lists for the pai
 
 ## Painting them
 
-`roads` comes first: the six cards a whole run is built round, 18 pictures.
+395 pictures in 13 sets, wanted in this order. Run a set's first list, look, then its second.
+
+| Lists | First, second | What is in them |
+|---|---|---|
+| `roads` | 12, 6 | The six cards a whole run is built round |
+| `want-01` | 14, 7 | A rare for each of the seven builds: Meltdown, Double-Header, All Aboard!, Ashes to Ashes, Holy Cow, Ghost Car, Herd Instinct |
+| `want-02` | 14, 7 | The other seven: Perpetual Mootion, Baggage Car, Gravy Train, Till the Cows Come Home, Cowlossus, Rolling Blaze, Mad Cow |
+| `want-03` | 11, 22 | The hard fights' foes, the Brand Inspector first, and the Devil aboard |
+| `want-04` | 26, 13 | The four rares for any train, nine uncommon cards |
+| `want-05`, `want-06` | 26, 13 each | The other 26 uncommon cards |
+| `want-07`, `want-08` | 26, 13 each | The 26 common cards |
+| `want-09` | 10, 20 | The Heeler of the first fight, the other foes of Act 1, the first of Act 2 |
+| `want-10` | 11, 22 | The other foes of Acts 2 and 3 |
+| `want-11` | 23 | Fittings, common and uncommon |
+| `want-12` | 21 | Fittings, rare and a boss's, then the nine riders |
+
+`want.json` holds the order. After a change to a row, `python3 kit.py want` writes them all again. A list by family (`python3 kit.py heat`) is only a check on a row file: delete it afterwards, or a picture is asked for twice.
 
     git lfs pull --include "art-runs/yard-last-train/raw/night-line/**"     the pictures the prompts are given
     python3 yard/tools/art/codex_image.py batch art-runs/yard-last-train/grown/roads.jobs-1.json
     python3 yard/tools/art/codex_image.py batch art-runs/yard-last-train/grown/roads.jobs-2.json
 
-Everything goes to `raw/` here. The second list is painted from the first one's pictures, so look at those before it runs. A card must read at 124 by 61 px, cut from its middle. A carriage must have the bare flatcar's six wheels on one line with nothing below them, and at work it is the same flatcar in the same place. A pink machine must be pale, as strawberry milk is: the Devil's raspberry is the same hue, only darker. To paint a picture again, delete it and run its list again; one that was painted from it goes with it.
+Everything goes to `raw/` here. The second list is painted from the first one's pictures, so look at those before it runs. A card must read at 124 by 61 px, cut from its middle. A carriage must have the bare flatcar's six wheels on one line with nothing below them, and at work it is the same flatcar in the same place. The Brand Inspector, the Heeler and Model T-Bone have pictures under their names already, copies of the Brand Hand, the Hound and Model One; these are their own, and replace them. A pink machine must be pale, as strawberry milk is: the Devil's raspberry is the same hue, only darker. To paint a picture again, delete it and run its list again; one that was painted from it goes with it.
 
 ## Into the game
 
 The steps of [`../first/README.md`](../first/README.md), "Into the game", hold, with these differences:
 
 - The pictures are cut out with `--from ../art-runs/yard-last-train/grown/raw`.
-- In `art/tables.ts` a carriage is a line of `enamelled`: its machine is the row's `car`, the sentence on its height and `painted`, its last argument is `work`. The paints are called azure (blue), bone (white), ash (black), lemon, jade and pink there. A card's line in `CARD_WORDS` is the row's `card` with what stands behind it; a foe is a row of `art.cast`, as `slag_ladle` is; a fitting is `relic.<id>`.
+- In `art/tables.ts` a carriage is a line of `enamelled`: its machine is the row's `car`, the sentence on its height and `painted`, its last argument is `work`. The paints are called azure (blue), bone (white), ash (black), lemon, jade and pink there. A card's line in `CARD_WORDS` is the row's `card` with what stands behind it; a foe is a row of `art.cast`, as `slag_ladle` is; a fitting is `relic.<id>`. `brand_inspector`, `heeler` and `town_model` have no row there yet, since their pictures were copies: give them one, and measure all three again.
 - A rider is one picture, `char.<id>.idle`, like Buck's.
 
 ## Writing a row
@@ -34,7 +50,7 @@ The steps of [`../first/README.md`](../first/README.md), "Into the game", hold, 
 | Kind | Its parts | Gives |
 |---|---|---|
 | `card` | `paint`, `night`, `card`, `car`, `foot`, `high`, `long`, `painted`, `work`; if wanted `behind`, `also` | `card.<id>`, `char.car_<id>.idle`, `char.car_<id>.attack` |
-| `foe` | `like`, `who`, `look`, `parts`, `idle`, `attack`, `hit`; if wanted `wide`, `unlike` | `char.<id>.idle`, `.attack`, `.hit` |
+| `foe` | `like`, `who`, `look`, `parts`, `idle`, `attack`, `hit`; if wanted `wide`, `unlike`, `again` | `char.<id>.idle`, `.attack`, `.hit` |
 | `rider` | `like`, `who`, `look`, `idle`; if wanted `wide`, `unlike` | `char.<id>.idle` |
 | `icon` | `object` | `relic.<id>` |
 
@@ -48,7 +64,7 @@ A card:
 
 A foe:
 
-- `like`: `machine`, `train` (side-on, on the line), `imp` (and any person), `horseman`, `animal`: which kept picture it is painted beside, how it is framed and which way it faces. A rider may be a `cow` too. `unlike`: what the kept one has and this one has not ("with no boiler and no arms").
+- `like`: `machine`, `train` (side-on, on the line), `imp` (and any person), `horseman`, `animal`: which kept picture it is painted beside, how it is framed and which way it faces. A rider may be a `cow` too. `cows` is several of them in one figure, and may be a foe; each can look her own way, so the pose must say which. `devil` is the Devil himself, painted from his own picture. `unlike`: what the kept one has and this one has not ("with no boiler and no arms").
 - `who` follows its name: "Slag Ladle, one of the works' own machines". `look` is its shape, then its colours; `{raspberry}` in it, at the end of a sentence or between commas, is the Devil's mark, which every foe wears. `parts`: what must stay the same in every pose, with commas.
 - `attack` goes on from "the contact frame of", `hit` from "struck from screen-left:". Which way it faces is added. `wide`: true if it is wider than tall.
 

@@ -1,0 +1,15 @@
+{
+ "roads": ["crankshaft", "round_trip", "slingshot", "iron_hide", "udder_destruction", "calving_season"],
+ "want-01": ["meltdown", "double_header", "all_aboard", "ashes_to_ashes", "holy_cow", "ghost_car", "herd_instinct"],
+ "want-02": ["perpetual_mootion", "baggage_car", "gravy_train", "till_the_cows_come_home", "cowlossus", "rolling_blaze", "mad_cow"],
+ "want-03": ["brand_inspector", "ramrod", "milk_train", "model_two", "auditor", "turntable", "trestle_foreman", "sawyer", "hangmans_widow", "her_hook", "devil_aboard"],
+ "want-04": ["yardmaster", "loading_dock", "golden_calf", "high_steaks", "condenser", "governor", "ticket_punch", "burnt_ends", "beef_up", "emergency_brake", "wrecking_crane", "barn_dance", "nobody_left_behind"],
+ "want-05": ["slow_roast", "overtime", "dine_and_dash", "return_ticket", "smoke_signals", "barbed_wire", "pressure_cooker", "spare_parts", "insurance_job", "round_up", "stampede", "buffalo_gun", "copycow"],
+ "want-06": ["steam_whistle", "friction", "chew_the_cud", "porter", "greener_grass", "fire_drill", "circle_the_wagons", "scrap_heap", "sacred_cow", "buffalo_wings", "raise_the_steaks", "train_robbery", "tune_up"],
+ "want-07": ["handful_of_coal", "branding_iron", "ratchet", "milk_run", "hot_lunch", "slag_shot", "hot_hooves", "bull_bar", "straw_cow", "cattle_car", "stock_pen", "cattle_prod", "get_off_my_train"],
+ "want-08": ["steam_curtain", "switchback", "graze", "shake_the_grate", "buffer_stop", "loose_coupling", "hay_wagon", "rattle_the_rails", "sand_the_rails", "moving_violation", "cow_pie", "full_freight", "axle_grease"],
+ "want-09": ["heeler", "fence_rider", "cow_tipper", "notice_imp", "gandy_dancer", "rodeo_clown", "bronc_rider", "chair", "wire_stringer", "fence"],
+ "want-10": ["bailiff", "tuba", "drum", "cold_front", "town_model", "night_rider", "night_herd", "vulture", "mail_engine", "gun_car", "mail_van"],
+ "want-11": ["coal_scuttle", "loose_screw", "dinner_triangle", "fire_bucket", "nose_ring", "crash_helmet", "salt_lick", "sand_dome", "hay_bale", "turnstile", "ticket_roll", "cab_lantern", "calf_bell", "steam_dome", "time_clock", "clinkers_cap", "shock_absorber", "horn_caps", "salvage_hook", "iron_couplings", "old_flatcar", "cow_magnet", "grease_gun"],
+ "want-12": ["superheater", "mailbag", "fireproof_paint", "open_gate", "fourth_stomach", "first_class_berth", "straight_through_firebox", "company_time", "gravity_yard", "devils_own_coal", "express_ticket", "herd_bull", "mabel", "old_milkers", "cow_on_the_line", "night_shift", "ezra", "nell", "lookout", "lamplighter", "top_pen"]
+}

@@ -1,0 +1,276 @@
+[
+ {
+  "kind": "card",
+  "id": "bull_bar",
+  "name": "Bull Bar",
+  "paint": "white",
+  "night": 1,
+  "card": "The swing doors of a saloon, shut, seen from the front and large: two tall shutters of {colour} enamel with a few broad solid slats, side by side between two thick slate posts. Somebody is standing right behind them who fills the whole doorway: over the top of the doors stick up only two enormous curved pale horns, spread wider than the posts, and two black ears held out sideways, and under the doors show four black hooves, planted. No face is to be seen. High at the left a wide bone-grey hat with a raspberry-pink band still spins through the air: its owner has just been thrown out. Doors and horns make one bold shape, four fifths of the picture's height.",
+  "car": "A saloon car: a flatcar carrying the swing doors of a saloon, turned a little toward the viewer: two thick slate posts with round pale steel knobs on top, and between them two tall shutters on big pale steel hinges, shut, each of three broad solid slats. From the top of each door one huge curved pale steel horn sweeps up and outward, past its post, so that the two shut doors together carry the spread horns of a bull.",
+  "foot": [
+   "two posts"
+  ],
+  "high": 1.5,
+  "long": "half",
+  "painted": "Both doors are freshly painted {paint}; the posts are slate and the horns pale steel.",
+  "work": "both doors have burst open: they are flung out toward screen-left on their hinges, one behind the other, and the horn of the front one points straight ahead with a sharp lemon-white flash of four points at its tip; the two posts lean after them, and the doorway between them stands empty"
+ },
+ {
+  "kind": "card",
+  "id": "buffer_stop",
+  "name": "Buffer Stop",
+  "paint": "white",
+  "night": 2,
+  "card": "A buffer stop at the end of a railway line, seen from the front, large: a low thick frame of slate beams, and on it, in place of the two buffers, two enormous round cushions of {colour} leather, plump and smooth, side by side and touching, with one big black patch running over both of them. Between them hangs a cow's tail with a black tuft. It is the very picture of a large cow from behind who has sat down here and means to stay. A slate cannonball has just bounced off the left cushion and hangs in the air at the upper left, and the tail has flicked up at it, as at a fly. The two cushions make one broad shape, four fifths of the picture's height.",
+  "car": "A buffer car: a flatcar carrying a railway buffer stop, turned a little toward the viewer: a thick frame of slate beams with a long sloping foot behind it, toward screen-right, and on its front, in place of the two buffers, two enormous round leather cushions, plump and smooth, side by side and touching, each with a thick piped edge, and one big dark slate patch running over both. Between them, from the top beam, hangs a cow's tail of pale cord with a dark tuft. It looks like a large cow from behind, sitting down.",
+  "foot": "frame",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The two cushions are {paint}, but for the slate patch.",
+  "work": "something has run into it: both cushions are squashed nearly flat against their beams and bulge out all round, the frame rocks back toward screen-right, the tail has flown straight up in the air with its tuft spread, and one short lemon-white flash of four points stands just in front of the cushions"
+ },
+ {
+  "kind": "card",
+  "id": "pressure_cooker",
+  "name": "Pressure Cooker",
+  "paint": "white",
+  "night": 3,
+  "card": "A knight's great iron helmet, without one dent in it, in use as a cooking pot: a tall round bucket of a helmet in {colour} enamel with one narrow dark eye slit, and somebody has riveted two big round pale steel pot handles to its sides. It stands on a small round slate stove in a ring of pale blue flames. A flat pale steel lid is held down on top of it by one thick crossbar with a big wing screw, and past the lid's edge whistles a hard white jet of steam; a second, softer puff comes out of the eye slit. The helmet is empty, and it has begun to bulge. It is one solid shape, four fifths of the picture's height. Nobody is in the picture.",
+  "car": "A cooker car: a flatcar carrying a knight's great helmet made into a cooking pot: on a low round slate stove, in a ring of small pale blue flames, stands a tall round bucket-shaped iron helmet with one narrow dark eye slit and a few pale steel rivets. Two big round pale steel pot handles are riveted to its sides, and a flat pale steel lid is held down on its top by one thick crossbar with a tall wing screw in the middle, like a butterfly. The helmet is empty.",
+  "foot": "stove",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The helmet is freshly painted {paint}.",
+  "work": "the pot has blown its lid: the lid, crossbar and all, is flung high in the air on one thick solid column of white steam with a lemon-white heart, bright lemon-white light blazes out of the eye slit, the helmet bulges, and the pale blue flames under it have shot up all round it as high as its handles"
+ },
+ {
+  "kind": "card",
+  "id": "beef_up",
+  "name": "Beef Up",
+  "paint": "white",
+  "night": 1,
+  "also": [
+   "cow"
+  ],
+  "card": "A strongman's barbell, enormous, side-on, and its two weights are blocks of salt such as cows are given to lick: two great square blocks, {colour}, with rounded corners, one at each end of a thick pale steel bar that bends under them. The bar lies along the back of one very small calf, black and white, side-on, facing left, on four short legs, with a little white towel over her shoulders. She is no taller than one of the blocks. She stretches her neck out low under the bar and licks the block in front of her nose, her eyes half closed: that is why she does it. The two white blocks and the bar make one bold shape across the picture, with the calf dark in the middle.",
+  "car": "A strongman's car: a flatcar carrying one enormous barbell, lying lengthwise: two great square blocks of white salt with rounded corners, one toward each end of the deck, joined by one short thick pale steel bar that runs through the middle of both. The block toward screen-left has a smooth round hollow in its top front corner, where it has been licked. Under the middle of the bar, between the blocks, crouches a low slate lifting jack with two thick pale steel arms folded up, its two grips closed on the bar, and over the bar hangs a small white towel.",
+  "foot": [
+   "two blocks",
+   "lifting jack"
+  ],
+  "high": 1,
+  "long": "three quarters",
+  "painted": "The two blocks are all {paint}, with soft pale grey only in the licked hollow.",
+  "work": "the jack has straightened its two arms and pressed the whole barbell high up over the deck: both blocks are up in the air, the bar bends down at its ends under their weight, a lemon-white glint of four points flashes on each block, and the towel flies out behind toward screen-right"
+ },
+ {
+  "kind": "card",
+  "id": "barbed_wire",
+  "name": "Barbed Wire",
+  "paint": "white",
+  "night": 3,
+  "card": "Somebody's knitting: one huge round ball, large in the middle of the picture, and it is not wool but barbed wire. The wire is {colour} and as thick as a rope, and goes round the ball in a few broad crossing bands; about seven big pale steel barbs stand out from it on all sides, each a sharp star of four points. Two long slate knitting needles with round knobs are stuck into it from above, crossed, and from them hangs what is finished so far: one small mitten, neatly knitted in the same barbed wire, with a white bow at its cuff. The ball with its thorns and its two needles is one bold shape, four fifths of the picture's height. Nobody is in the picture.",
+  "car": "A knitting car: a flatcar carrying one giant ball of barbed wire, rolled up like a ball of wool and sitting in a shallow round slate bowl: the smooth wire is as thick as a rope and goes round the ball in a few broad crossing bands, and about seven big pale steel barbs with sharp points stand out from it on all sides like thorns. Two long slate knitting needles with round pale steel knobs are stuck into it from above, crossed, and from one of them one half-finished mitten hangs down the near side.",
+  "foot": "bowl",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The wire of the ball and the mitten are all {paint}.",
+  "work": "the ball has bristled like a hedgehog: its barbs have shot out to three times their length, long sharp pale steel spikes on all sides, with a lemon-white flash of four points at the tip of the one toward screen-left; the two needles have jumped up out of the ball, and a wide bone-grey hat hangs spiked on the foremost barb"
+ },
+ {
+  "kind": "card",
+  "id": "circle_the_wagons",
+  "name": "Circle the Wagons",
+  "paint": "white",
+  "night": 2,
+  "also": [
+   "cow"
+  ],
+  "card": "One covered wagon, so long that it goes all the way round in a ring, seen from the side and a little from above: its {colour} canvas, plump over a row of thick hoops, curves away to the left and to the right and joins up at the back like a great white ring cake, on small slate wheels. In front, in the one gap, stands the cow who pulls it, black and white, side-on, facing left, in a plum collar. She has brought it round so far that her nose now touches the tailboard of a wagon, and she waits for it to move on, chewing, her eyes half closed. It is her own. The white ring and the dark cow in the middle of it fill four fifths of the picture's height.",
+  "car": "A wagon car: a flatcar carrying one covered wagon bent round into a closed ring, like a great ring cake, tipped a little toward the viewer so that the round hollow in its middle shows: its canvas is stretched over thick hoops and stands in plump ribs all the way round, and four small spoked slate wheels carry it on the near side. In the middle of the near side its front end has met its own back end, the little slate driver's bench pressed against the tailboard. Out of the hollow rises the tip of a small pale blue camp fire.",
+  "foot": [
+   "four small wheels"
+  ],
+  "high": 1,
+  "long": "three quarters",
+  "painted": "The canvas and the tailboard are all {paint}, with soft pale grey only between the ribs.",
+  "work": "the ring has shut itself up: the canvas has risen on its hoops and drawn together over the hollow like a purse pulled tight, one high round white dumpling of a dome with deep ribs running up to a knot at its top, lemon-white light bright in the knot from the fire inside, and two lemon-white glints on its front"
+ },
+ {
+  "kind": "card",
+  "id": "emergency_brake",
+  "name": "Emergency Brake",
+  "paint": "white",
+  "night": 1,
+  "card": "A ship's anchor, huge and {colour}, far from any sea: it has come down in the dry ground of the prairie and holds, leaning a little to the right, one arm dug deep in, with a few big clods and lemon-white sparks thrown up round it. Its thick shank rises to a straight crossbar and a big pale steel ring, and its two arms curve out and up to sharp points, just like the horns of a bull. From the ring one thick cream rope runs, tight as a bar, out of the picture at the left. On the crossbar sits one small sea gull, white and grey, its feathers still blown forward by the stop, and looks about for the water. The anchor is one bold shape, four fifths of the picture's height.",
+  "car": "An anchor car: a flatcar carrying one giant ship's anchor, standing upright in a heavy slate block: a thick straight shank, near its top a straight crossbar with a round knob at each end, a big pale steel ring through its head, and at its foot two great arms that curve out and up to both sides and end in sharp points, like the spread horns of a bull. A thick cream rope is knotted to the ring and hangs down in one loose loop on the side toward screen-right.",
+  "foot": "block",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The whole anchor, shank, crossbar and arms, is freshly painted {paint}; only its ring is pale steel.",
+  "work": "the anchor has bitten: it has tipped far over toward screen-left out of its block, and the sharp point of its front arm stands hard on the deck in a broad fan of lemon-white sparks as high as its crossbar; its other arm is high in the air and the rope flies out above it. The deck under it stays whole"
+ },
+ {
+  "kind": "card",
+  "id": "holy_cow",
+  "name": "Holy Cow",
+  "paint": "white",
+  "night": 3,
+  "card": "One huge wedge of cow's cheese, {colour}, standing large in the middle of the picture, its thin end to the left and its tall back to the right, with five round holes of different sizes that go right through it. Over its highest corner stands a halo, a plain ring of lemon-white light, a little crooked, held up by one bent wire, as an angel wears it in a school play, and round its thick end hangs a pale steel cow's bell on a plum strap. A slate cannonball has gone in at one hole and come out at another, has touched nothing, and sails away at the right. Not a crumb is out of place. The wedge and its halo are four fifths of the picture's height. Nobody is in the picture.",
+  "car": "A cheese car: a flatcar carrying one huge wedge of cheese on a low round slate board: its thin end points toward screen-left, its tall flat back stands toward screen-right, and in its smooth near side are five round holes of different sizes, the largest as wide as one of the car's wheels. Round its thick end goes a broad plum leather strap with a big pale steel cow's bell on the near side. From its highest corner rises one bent pale steel wire, and on the wire, a little crooked, sits a plain lemon-white ring: a halo, as an angel wears it in a school play.",
+  "foot": "board",
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The cheese is all {paint}, with soft pale grey only inside its holes.",
+  "work": "a small miracle: broad short beams of bright lemon-white light stream out of all five holes at once, the halo has flown up off its wire and shines over the cheese as a ring twice as wide, the bell is flung out on its strap, and the whole wedge has risen on its thick end with its thin end pointing up to the left"
+ },
+ {
+  "kind": "card",
+  "id": "cowlossus",
+  "name": "Cowlossus",
+  "paint": "white",
+  "night": 2,
+  "also": [
+   "cow"
+  ],
+  "card": "The giant stone head of a cow, like an idol on a lonely island, standing in the plain up to its neck: one tall narrow block of {colour} stone, turned to the left, with a heavy straight brow, a very long flat muzzle, small tight lips and two thick short horns, one with its tip knocked off. Three shallow round dents in its brow show how often it has been hit, and it looks perfectly bored. At its foot stands a real cow, black and white, side-on, no higher than its lips, and rubs her neck on the corner of its chin, her eyes shut: at last, something that stays where it is. The stone head is the one great shape, four fifths of the picture's height.",
+  "car": "A statue car: a flatcar carrying the giant stone head of a cow, like an idol on a lonely island: one tall narrow block of smooth stone, looking straight ahead toward screen-left, with a heavy straight brow, half-shut eyes deep in its shadow, a very long flat muzzle, two wide nostrils and small tight lips; two long ears are carved flat along its sides, and on top stand two thick short horns, the front one with its tip broken off. It is perfectly bored. Its neck stands in a low square slate base with four big pale steel bolts.",
+  "foot": "base",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The whole head, horns and all, is {paint}, with soft pale grey only in its hollows.",
+  "work": "it has been hit, and that is all: a slate cannonball has broken in two on its brow with one big lemon-white flash of four points, the two halves fly off up and to the left, and one small chip of white stone jumps from a horn. The head stands exactly as before, just as straight and just as bored"
+ },
+ {
+  "kind": "card",
+  "id": "straw_cow",
+  "name": "Straw Cow",
+  "paint": "white",
+  "night": 1,
+  "card": "A cow made of straw by somebody who had only been told about cows, side-on, facing left, large: for a body one big square bale sewn up in {colour} sacking, with three dark slate patches, tufts of pale cream straw at its seams, on four broomsticks. Its head is a small stuffed sack with two buttons for eyes and the pale steel handlebars of a bicycle for horns; its tail is a broom, standing up, bristles in the air; and for an udder it has a blown-up white rubber glove, fingers down. Three big slate arrows are stuck in its side, and it does not mind them at all. The square body and the broom are one plain shape, four fifths of the picture's height.",
+  "car": "A dummy car: a flatcar carrying a cow made of straw by somebody who had only been told about cows: for a body one big square bale sewn up in sacking, with two dark slate patches and tufts of pale cream straw at its seams, on four short thick broomsticks set in a long slate footboard. Toward screen-left is its head, a small stuffed sack with two buttons for eyes and a bicycle's pale steel handlebars for horns; at the back its tail is a broom, standing up, bristles in the air; and under its belly hangs a blown-up white rubber glove, fingers down.",
+  "foot": "footboard",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The sacking of the body and the head is all {paint}, but for the patches.",
+  "work": "it has taken the hit, all of it: a big slate cannonball has gone into the bale up to its middle and stays there, the sacking bulging round it, one fat burst of pale cream straw flies up out of the top seam, the handlebars are knocked crooked, and the rubber glove has blown up to twice its size, its fingers spread"
+ },
+ {
+  "kind": "card",
+  "id": "loose_coupling",
+  "name": "Loose Coupling",
+  "paint": "white",
+  "night": 2,
+  "card": "A wedding cake, tall and grand, and it is coming apart: three round tiers of smooth {colour} icing, each with a plain scalloped edge, and down the middle, from top to bottom, one wide dark crack; its two halves have begun to lean away from each other. On the top, one on each half, stand the happy couple in white sugar, big enough to be known at once: at the left a little cow in a short veil, at the right a little bull in a tall slate hat. They have turned their backs on each other, noses in the air, and neither looks sorry. The split cake is one bold shape, four fifths of the picture's height with the two on top. Nobody else is in the picture.",
+  "car": "A wedding car: a flatcar carrying a tall wedding cake on a low round slate cake stand: three round tiers of smooth thick icing, each smaller than the one below it, each with a plain scalloped edge, and one thin dark crack down the front of all three. On the top stand two little figures of sugar with a gap between them, their backs turned on each other: toward screen-left a cow in a short veil, toward screen-right a bull in a tall slate hat.",
+  "foot": "cake stand",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The cake and its two figures are all {paint}, with soft pale grey only under the scalloped edges.",
+  "work": "it is off: the cake has split along its crack from top to bottom and its two halves fall away from each other, one toward each end of the deck, bright lemon-white light in the gap between them; the sugar cow leaps off to screen-left, her veil flying, and the sugar bull to screen-right, his tall hat in the air above him"
+ },
+ {
+  "kind": "card",
+  "id": "insurance_job",
+  "name": "Insurance Job",
+  "paint": "green",
+  "night": 2,
+  "also": [
+   "cow"
+  ],
+  "card": "A tall, costly and very ugly vase, glazed {colour}, with a fat belly, a thin neck and two big curled handles, on a pale stone plinth much too small for it, and it is just tipping over to the right. The cow at its left, black and white, side-on, facing left, has given it a push with her hind end. She looks the other way, up at the sky, with wide innocent eyes, as if she had heard a bird. The vase has been through this before: two old cracks run across its belly, neatly glued, with one strip of white sticking plaster. The vase is as tall as the cow, leans out clear against the sky, and is seen first; together they fill four fifths of the picture's height.",
+  "car": "A vase car: a flatcar carrying one tall, costly and very ugly vase on a square pale stone plinth much too small for it: a fat round belly, a thin neck with a wide mouth, and two big handles at its sides, curled like a ram's horns. It has been broken before: two old cracks run across its belly, neatly glued, with one strip of white sticking plaster over the longer one. On the deck beside the plinth, toward screen-right, a slate dustpan and a little brush are laid out ready.",
+  "foot": [
+   "stone plinth",
+   "dustpan"
+  ],
+  "high": 1.5,
+  "long": "half",
+  "painted": "The vase, handles and all, is freshly glazed {paint}; the plinth is pale grey.",
+  "work": "what a pity: the vase has gone over toward screen-left and burst into six big curved pieces that fly up and outward, one curled handle still whole among them, with a bright lemon-white star in their middle, and out of it two fat plain white envelopes leap up into the air; the plinth and the dustpan stand where they stood"
+ },
+ {
+  "kind": "card",
+  "id": "scrap_heap",
+  "name": "Scrap Heap",
+  "paint": "blue",
+  "night": 1,
+  "card": "A drum kit, and every piece of it is a wreck. In the middle, its flat face full to us, stands the great round end of a dented boiler, {colour}, for the bass drum; on top of it stand two battered buckets of the same blue, upside down, and at each side, on a crooked pipe, a bent spoked railway wheel hangs aslant for a cymbal. Behind it all sits the drummer, a black-and-white cow, upright, her head and shoulders over the buckets, with half a broken plank in each front hoof for a drumstick. One has just hit the left-hand wheel, with a lemon-white flash. She is chewing, her eyes half closed. The blue disc with a pale wheel on each side is one wide shape, four fifths of the picture's height.",
+  "car": "A drum-kit car: a flatcar carrying a drum kit made of wrecked railway iron, turned full to the viewer: in the middle, on its edge, the great round end of a dented boiler with a pale steel rim, for the bass drum; on top of it two battered buckets, upside down, with two halves of a broken plank laid across them for drumsticks; and at each side a crooked iron pipe standing in a slate block, with one bent spoked railway wheel hung aslant on its top for a cymbal. Nobody sits at it.",
+  "foot": [
+   "boiler end",
+   "two slate blocks"
+  ],
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The whole round face of the boiler end and both buckets are freshly painted {paint}; the wheels are pale steel, the pipes slate.",
+  "work": "somebody has hit everything at once: both halves of the plank have come down on the buckets and jump up again, the boiler's round face bulges out with a ring of lemon-white light round its rim, both wheels are flung right over on their pipes, and a sharp lemon-white flash of four points stands on the front one",
+  "also": [
+   "cow"
+  ]
+ },
+ {
+  "kind": "card",
+  "id": "wrecking_crane",
+  "name": "Wrecking Crane",
+  "paint": "blue",
+  "night": 3,
+  "card": "A crane that is a crane: a giant wading bird of iron, side-on, facing left, with a smooth egg-shaped body of {colour} enamel and a short tail of three plates. It stands on one long straight pale steel leg, the other tucked up under it, and its long blue neck rises and bends over forward like the arm of a crane, to a small round head with one rivet for an eye and a long pale steel beak. From the beak, on a short steel rod, hangs a dark slate wrecking ball, almost as big as its body. Under the ball lies what is left of a small carriage, two planks and a wheel, and the bird looks down at it as at a worm. The bird is one bold shape, four fifths of the picture's height.",
+  "car": "A crane car: a flatcar carrying a crane that is a crane: a giant wading bird of iron, facing screen-left, on one short straight pale steel leg in a round slate turntable, its other leg folded up under it. Its body is smooth and egg-shaped, with a short tail of three plates; its long neck, a crane's arm in two pieces, goes up and bends over forward to a small round head with one rivet for an eye and a long straight pale steel beak. From the beak, on a short thick steel rod, hangs a big round dark slate wrecking ball, clear of the deck.",
+  "foot": "turntable",
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The body, the tail, the neck and the head are freshly painted {paint}; the legs and the beak are pale steel.",
+  "work": "the bird has pecked: its neck has swung down and forward and smashed the wrecking ball down on the front end of the deck toward screen-left, with a wide lemon-white flash under it; two loose planks and one small wheel fly up; its body is tipped forward, its tail in the air and its folded leg kicked out behind"
+ },
+ {
+  "kind": "card",
+  "id": "spare_parts",
+  "name": "Spare Parts",
+  "paint": "white",
+  "night": 2,
+  "also": [
+   "cow"
+  ],
+  "card": "One huge metal toolbox, {colour}, seen from the front and standing open: its trays have folded out to both sides in steps, like a pair of spread wings, with a thick pale steel handle behind them. In each tray lies one spare thing, large and plain: a slate wheel, a pale steel coupling hook, a cow's bell, a coiled rope. In the deep box in the middle, where the biggest spare is kept, sits a calf, black and white, packed in neatly up to her chest, her ears out sideways and her two front hooves on the edge. She is the spare cow, and she looks straight out, patiently, in case she is needed. The toolbox and the calf's head are one broad shape, four fifths of the picture's height.",
+  "car": "A toolbox car: a flatcar carrying one huge metal toolbox, standing open: a deep square box below, and over it four long shallow trays folded out in steps on short pale steel arms, two toward screen-left and two toward screen-right, each step higher and further out, like a pair of spread wings, with a thick pale steel carrying handle standing up between them. In the trays lie, one in each and sticking well up over the edge, a slate wheel, a pale steel coupling hook, a pale steel cow's bell and a cow's tail of cream rope, coiled.",
+  "foot": "box",
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The box and its trays are all {paint}, inside as well.",
+  "work": "all four trays have sprung wide open and the parts have leapt out and put themselves together in the air above the box: the wheel for a body, the hook in front of it like a pair of horns, the bell hanging under the hook and the rope tail flying out behind, very nearly a cow, with lemon-white light shining up out of the box"
+ },
+ {
+  "kind": "card",
+  "id": "ghost_car",
+  "name": "Ghost Car",
+  "paint": "white",
+  "night": 1,
+  "card": "A small old railway car dressed up as a ghost: somebody has thrown one big {colour} bed sheet over the whole of it. It comes rolling toward the left, seen from the side and a little from the front, large: the sheet is lifted to a peak by the stovepipe under it, falls in a few wide folds and ends in a ragged hem, and under the hem show four small slate wheels, a hand's breadth off the ground. Two round holes are cut in its front, and the car's two lamps shine out through them, lemon-white. The sheet has been mended three times, with three big pale grey patches, and one wooden clothes peg is still on it. It is one plain white shape, four fifths of the picture's height.",
+  "car": "A ghost car: a flatcar carrying a small old railway car with one big bed sheet thrown over the whole of it, like a child dressed up as a ghost: the sheet is lifted to a peak by the stovepipe under it, falls in a few wide folds over the car's square ends and stops in a ragged hem, and under the hem show its four small slate wheels. Near its front end, toward screen-left, two round holes are cut in the sheet side by side, with two round pale lemon lamps looking out. Three big square patches are sewn on it, and one wooden clothes peg is still clipped to its top.",
+  "foot": [
+   "four small wheels"
+  ],
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The sheet is all {paint}, its three patches a soft pale grey.",
+  "work": "boo: the sheet has flown up and spread wide on both sides like two lifted arms, its ragged hem high in the air, lemon-white light blazing out of its two holes, and pale blue light pours out from under it, where there is no car at all: only the four small wheels stand on the deck, with nothing on them"
+ },
+ {
+  "kind": "card",
+  "id": "rolling_blaze",
+  "name": "Rolling Blaze",
+  "paint": "black",
+  "night": 3,
+  "card": "A long thick carpet of {colour}, being rolled out for somebody very grand, and it burns as it goes. The huge tight roll, its round end turned to the viewer so that it shows one bold spiral with a deep plum edge, is rolling toward the left; behind it, to the right, the carpet already lies out flat and dead straight, and along its edge stands a neat row of six pale blue flames with lemon hearts, all of one height, like the lamps along the front of a stage. Not a crease is in it. The roll is four fifths of the picture's height, a clear pale spiral against the dark, with a few lemon-white sparks going up. Nobody has come yet, and nobody is in the picture.",
+  "car": "A carpet car: a flatcar carrying one huge rolled-up carpet, lying across the deck so that its round end faces the viewer: one thick tight bold spiral with a thin deep plum edge between its turns. Its loose end lies out flat on the planks behind it, toward screen-right, and ends in a fringe of five small pale blue flames, burning low, like tassels. One slate wedge is pushed under the front of the roll, toward screen-left, to keep it from starting.",
+  "foot": [
+   "roll",
+   "slate wedge"
+  ],
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The carpet is all {paint}, but for its thin plum edge.",
+  "work": "the wedge is knocked away and the carpet rolls out: the roll, now half as big, races along at the front end of the deck, toward screen-left, and behind it the carpet lies out flat over the whole deck, with a row of six tall pale blue flames with lemon hearts standing up along it, the tallest close behind the roll"
+ }
+]

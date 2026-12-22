@@ -1,0 +1,312 @@
+[
+ {
+  "kind": "card",
+  "id": "slag_shot",
+  "name": "Slag Shot",
+  "paint": "black",
+  "night": 3,
+  "card": "A saloon spittoon as big as a calf, side-on, and this one spits back. It is {colour} enamel all over: a squat round belly, a short narrow neck, and a very wide rim curled out flat like the brim of a hat. It has reared up on the edge of its foot and tipped hard over toward the left, and out of its wide mouth flies one great gob of molten slag, smooth and lemon-white with a pale blue edge, a thick drip trailing after it. Off the near side of the rim dribbles one small rough lump of dark slate clinker with lemon-white cracks glowing in it. The tipped pot and the flying gob make one bold shape, four fifths of the picture's height. Nobody is in the picture.",
+  "car": "A spittoon car: a flatcar carrying one giant saloon spittoon, standing upright in a shallow slate ring: a squat round belly on a broad foot, a short narrow neck, and a very wide rim curled out flat all round like the brim of a hat, more than twice as wide as the neck. Lemon-white light comes up out of its mouth, and one thick drop of pale slag has run over the rim on the near side and hangs there.",
+  "foot": "ring",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The spittoon is freshly painted {paint}, belly, neck and rim; one band round its foot is pale steel.",
+  "work": "the spittoon has reared up on the front edge of its foot, tipped hard over toward screen-left, and spits: one great smooth gob of lemon-white slag with a pale blue edge flies out of its mouth to the left, a thick drip trailing after it, and one small lump of dark clinker with glowing cracks drops off the rim"
+ },
+ {
+  "kind": "card",
+  "id": "hot_hooves",
+  "name": "Hot Hooves",
+  "paint": "blue",
+  "night": 1,
+  "also": [
+   "cow"
+  ],
+  "card": "A black-and-white cow on a hot tin roof, side-on, facing left. The roof is broad and steep, of big ribbed sheets of {colour} tin, its level ridge running across the lower half of the picture, with a short slate chimney at its right-hand end, pale blue light in its mouth. She stands along the ridge on three legs and holds up the fourth, a front one, giving the hoof a small polite shake. The tin glows lemon-white under each hoof, and a thin thread of white smoke goes up from each. Her face has not changed: she chews, her eyes half closed. The cow stands clear against the sky over the bright roof, and the two fill four fifths of the picture's height.",
+  "car": "A hot roof car: a flatcar carrying the tin roof of a house and no house: one steep roof of big ribbed tin sheets set straight down on the planks, much wider at its eaves than at its level ridge, its broad near slope turned to the viewer, and at its back end, toward screen-right, a short square slate chimney with a little pointed cap. Up the near slope go four big cloven hoofprints, pressed into the tin and glowing lemon-white, where somebody heavy has walked up it.",
+  "foot": "roof",
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The tin sheets of the roof are all freshly painted {paint}; the ridge is pale steel.",
+  "work": "the front edge of the roof has bounced up off the planks with lemon-white light bursting out all along under its eaves, the four hoofprints blaze, the chimney's cap is blown up into the air, and out of the chimney three hot cinders, dark lumps with lemon-white cracks, fly up and over toward screen-left"
+ },
+ {
+  "kind": "card",
+  "id": "shake_the_grate",
+  "name": "Shake the Grate",
+  "paint": "black",
+  "night": 2,
+  "card": "A giant box cheese grater being shaken: a tall four-sided box of {colour} enamel, a little narrower at the top, with a thick pale steel handle arched over it. It hangs tilted in the air, with no hand on it, and two short curved lemon-white strokes stand off its side. Six big round holes with raised pale steel lips stand in two rows on its broad front face, and lemon-white light shines out of them. What tumbles out of its open bottom is hot cinders: five rough lumps of dark slate clinker with lemon-white cracks glowing in them, falling onto a small white dinner plate below. The tilted grater is the one large shape, four fifths of the picture's height with its plate. Nobody is in the picture.",
+  "car": "A grater car: a flatcar carrying one giant box cheese grater: a tall four-sided box of sheet iron, a little narrower at the top than at the foot, with a thick pale steel handle arched over its top. On its broad near side stand six big round holes in two rows, each with a raised pale steel lip, and the lemon-white light of hot cinders shines out of them. On the planks in front of it, toward screen-left, a clean white dinner plate is laid, empty.",
+  "foot": [
+   "grater",
+   "plate"
+  ],
+  "high": 1.5,
+  "long": "half",
+  "painted": "All the sides of the grater are freshly painted {paint}; the plate is bone white.",
+  "work": "the grater has hopped up off the planks and tilted over toward screen-left, its handle flung to one side, lemon-white light blazing out of its holes, and from its open bottom five hot cinders tumble out, rough lumps of dark slate clinker with bright lemon-white cracks, the first of them bouncing off the white plate"
+ },
+ {
+  "kind": "card",
+  "id": "smoke_signals",
+  "name": "Smoke Signals",
+  "paint": "green",
+  "night": 1,
+  "card": "An enormous bent tobacco pipe, side-on, {colour} enamel: its deep round bowl at the left with a wide pale steel rim, its thick stem curving away to the right and up in one lazy swan's neck to a deep plum mouthpiece. In the bowl sits one hot cinder, a rough lump of dark clinker glowing lemon-white. Out of the bowl go three fat puffs of white smoke, one after another, up and away to the right over the stem, and every puff has come out as a small plump cow, standing side-on on four short legs. The first is quite clear, and the last is just beginning to come apart. The pipe with its three white cows is one bold shape, four fifths of the picture's height. Nobody is smoking it.",
+  "car": "A pipe car: a flatcar carrying one giant bent tobacco pipe, side-on, lying in a low slate cradle: its deep round bowl stands at the front, toward screen-left, with a wide pale steel rim and the glowing lemon-white top of one hot cinder just showing over it, and its thick stem runs from the foot of the bowl toward screen-right and curves up in one lazy swan's neck to a deep plum mouthpiece, a little higher than the bowl.",
+  "foot": "cradle",
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The bowl and the stem are freshly painted {paint}.",
+  "work": "the pipe has rocked back in its cradle, its bowl tipped up and the cinder in it blazing lemon-white, and in the air over it three fat solid puffs of white smoke with clean round edges go up from the bowl toward screen-right, one after another, each puff in the shape of a small plump cow standing side-on"
+ },
+ {
+  "kind": "card",
+  "id": "burnt_ends",
+  "name": "Burnt Ends",
+  "paint": "black",
+  "night": 2,
+  "also": [
+   "cows"
+  ],
+  "card": "Two cows warming their behinds at a stove. In the middle stands a fat pot-bellied iron stove, {colour}, its round belly glowing lemon-white behind a small barred door, a thick slate stovepipe going straight up from it. Close on each side of it stands a large cow with her back to it, side-on: the black-and-white one at the left, facing left, and the dun one at the right, facing right. Both chew, their eyes half closed with comfort. The tuft of each tail has caught and burns with one neat pale blue flame, like a candle, and neither of them has noticed. Two broad cows back to back with the stove between them: one wide bold shape, four fifths of the picture's height.",
+  "car": "A stove car: a flatcar carrying one very fat pot-bellied iron stove: a big round belly, narrow at the foot and at the neck, on short curved pale steel legs that stand on a flat slate hearth plate, a small square barred door in its near side with pale blue flames and lemon hearts behind the bars, a wide round pale steel lid on top like a flat hat, and out of the lid a short thick slate stovepipe with a little round cowl.",
+  "foot": "hearth plate",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The whole belly, neck and foot of the stove are freshly painted {paint}.",
+  "work": "the stove has swallowed one cinder too much: its belly swells and glows lemon-white, its small door is flung open and a broad tongue of pale blue flame with a lemon heart leaps out of it toward screen-left, the wide lid hops up on the heat, and the stovepipe has jumped off it and hangs crooked in the air, cowl and all"
+ },
+ {
+  "kind": "card",
+  "id": "fire_drill",
+  "name": "Fire Drill",
+  "paint": "white",
+  "night": 3,
+  "card": "A giant soda siphon, such as stands on a saloon's bar, on duty as a fireman: a fat round-shouldered bottle of {colour} enamel with a pale steel head, a curved spout to the left and a long lever behind, and on its head, a little crooked, a slate fireman's helmet with a long brim at the back. It is practising. The lever is down, and out of the spout one thick jet of pale blue soda water shoots in an arc to the left, and comes down with all its might on one very small round cake with white icing and a single birthday candle, whose lemon-white flame is just bending over. The siphon is the one big shape, four fifths of the picture's height; the cake is found second. Nobody is in the picture.",
+  "car": "A siphon car: a flatcar carrying one giant soda siphon, such as stands on a saloon's bar, upright toward the back of the deck: a fat round-shouldered iron bottle with a pale steel head, a short curved spout pointing toward screen-left and a long lever behind, and on its head, a little crooked, a slate fireman's helmet with a long brim at the back. At the front end of the deck, all by itself, stands one very small round cake with white icing and a single lit candle, its flame lemon-white.",
+  "foot": [
+   "siphon",
+   "small cake"
+  ],
+  "high": 1.5,
+  "long": "three quarters",
+  "painted": "The bottle is freshly painted {paint} from its foot to its neck.",
+  "work": "the lever is slammed down and the helmet hops up off the siphon's head; one thick jet of pale blue soda water shoots out of the spout toward screen-left and strikes the little cake: its candle is out, one small curl of white smoke over it, and water and white icing splash up round it"
+ },
+ {
+  "kind": "card",
+  "id": "ashes_to_ashes",
+  "name": "Ashes to Ashes",
+  "paint": "black",
+  "night": 3,
+  "card": "The phoenix, and she is a hen. A fat farmyard hen, {colour} all over with a deep plum comb and a pale beak, sits side-on, facing left, on a low round nest of pale grey twigs, broad, fluffed out and comfortable, her eyes half closed. Where a hen has tail feathers she has a great fan of fire, five tall curling tongues of pale blue flame with lemon hearts, and it does not trouble her. Under the edge of her breast, in the place of eggs, lie three hot cinders, rough lumps of dark slate clinker with bright lemon-white cracks glowing in them. The round hen and her burning tail make one bold shape, four fifths of the picture's height. Nobody else is in the picture.",
+  "car": "A broody hen car: a flatcar carrying a giant covered dish of the old kind, a hen on her nest: the lid of the dish is a fat hen of smooth painted iron, sitting side-on, facing screen-left, with a deep plum comb, a short pale steel beak and a small blunt upright tail; the dish under her is a low round nest of pale steel. Over the nest's edge, in the place of eggs, show the tops of three hot cinders, dark slate lumps with lemon-white cracks.",
+  "foot": "nest",
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The whole body of the hen, head, wings and tail, is freshly painted {paint}.",
+  "work": "the iron hen has sprung up off her nest like a lid, tipped forward with her beak thrust out toward screen-left, and her tail is one great fan of tall pale blue flames with lemon hearts; under her the three cinders blaze lemon-white in the open nest and pale blue fire bursts out over its edge on both sides"
+ },
+ {
+  "kind": "card",
+  "id": "till_the_cows_come_home",
+  "name": "Till the Cows Come Home",
+  "paint": "black",
+  "night": 2,
+  "also": [
+   "cow"
+  ],
+  "card": "A black-and-white cow in a rocking chair, side-on, facing left. She came home long ago and is rocking still. She sits upright in it like a grandmother on a porch, her front hooves on its arms, her hind legs stretched out before her, chewing, her eyes half closed. The chair is big, {colour} all over, with a high back of three broad slats standing up behind her head and two long curved runners, and it is at the very end of its swing, thrown far back. It has rocked so long that its runners have caught fire: low pale blue flames with lemon hearts run along both of them from end to end. The cow and her leaning chair make one bold shape, four fifths of the picture's height.",
+  "car": "A rocking-chair car: a flatcar carrying one giant rocking chair, side-on, facing screen-left, with nobody in it: a high back of three broad slats with a round knob at each corner, two stout arms, a deep seat with a flat white cushion that is worn hollow in the middle, and two long curved runners, much longer than the chair and turned up at both ends, their lower edges scorched dark slate.",
+  "foot": [
+   "rocking chair's two runners"
+  ],
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The whole chair, back, arms, seat and runners, is freshly painted {paint}; the cushion is bone white.",
+  "work": "the chair has rocked as far forward as it will go, up on the front tips of its runners, its high back leaning over toward screen-left and the back tips of its runners high in the air; low pale blue flames with lemon hearts run all along both runners, and the white cushion has flown up off the seat"
+ },
+ {
+  "kind": "card",
+  "id": "cattle_car",
+  "name": "Cattle Car",
+  "paint": "pink",
+  "night": 2,
+  "also": [
+   "cows"
+  ],
+  "card": "The elevator of a grand hotel, seen straight from the front, its two doors just slid apart: a broad round-topped cabin of {colour} enamel with a thick pale steel frame round the opening and a small pale steel bell on its very top. It is full. Three big cows stand in it shoulder to shoulder, from wall to wall, all facing us: one black and white, one dun, one grey. They look straight ahead, over our heads, with the patient faces of everybody in every elevator, and do not look at each other. The three calm faces in the one pink arch are the whole picture, four fifths of its height.",
+  "car": "An elevator car: a flatcar carrying the elevator of a grand hotel, turned full to the viewer: one broad iron cabin with a round top, two smooth sliding doors in it, shut, a thick pale steel frame round them, over the doors a plain blank half-round dial with one pale steel hand, and on the very top of the roof a small pale steel bell. There are no windows in it.",
+  "foot": "cabin",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The cabin, its round top and its two doors are all freshly painted {paint}.",
+  "work": "the elevator has come: its two doors have shot apart to the sides, bright lemon-white light pours out of the empty cabin, the bell on top is flung over to one side, ringing, the hand of the dial has swung hard over toward screen-left, and the whole cabin has hopped a little way up off the planks"
+ },
+ {
+  "kind": "card",
+  "id": "stock_pen",
+  "name": "Stock Pen",
+  "paint": "white",
+  "night": 1,
+  "also": [
+   "cow"
+  ],
+  "card": "One farm gate on a wide bare prairie, and no fence at all: two stout posts, and between them five broad level bars with one long slanting brace, all {colour}, shut fast with a pale steel latch. To the left of it and to the right of it there is nothing but open grass. Behind the gate, exactly in the middle, stands a large black-and-white cow, facing us, her head and shoulders over the top bar and her chin laid on it, chewing, her eyes half closed: she is waiting, quite patiently, until somebody comes and opens it. The white gate and her dark head above it make one plain bold shape, four fifths of the picture's height, with empty land on both sides.",
+  "car": "A stock-pen car: a flatcar carrying one farm gate and no fence: two stout square posts with round pale steel caps, and hung between them a broad gate of five level bars with one long slanting brace. It is old and sags on its hinges: its front end, toward screen-left, where the latch is, has sunk down till the lowest bar lies on the planks, so that the whole gate hangs crooked between its upright posts.",
+  "foot": [
+   "two gateposts"
+  ],
+  "high": 1,
+  "long": "two thirds",
+  "painted": "The gate and both its posts are all {paint}; the hinges and the latch are pale steel.",
+  "work": "the gate is shut: it has snapped up level and square between its posts, its five bars straight and tight as a wall, the latch slammed home with a sharp lemon-white flash of four points, the round caps jumped up off both posts, and one splinter of white wood flying off toward screen-left"
+ },
+ {
+  "kind": "card",
+  "id": "hay_wagon",
+  "name": "Hay Wagon",
+  "paint": "pink",
+  "night": 3,
+  "also": [
+   "cow"
+  ],
+  "card": "A farm wagon with a load of hay, side-on: a long wagon with deep sides of {colour} boards, on two stout wheels of the same pink, and heaped on it one smooth loaf of pale greenish hay that hangs over at both ends. Out of the hay at the left comes the calm head of a black-and-white cow, chewing a wisp of it, her eyes half closed. And out of the hay at the right, much too far away, come the round rump, the hanging tail and the two hind legs, down to the ground, of a black-and-white cow. It is two cows, or it is one very long one. The load of hay with a head at one end and a tail at the other is the whole picture, four fifths of its height.",
+  "car": "A hay car: a flatcar carrying a farm wagon with a load of hay: a long wagon with deep sides of broad boards, on low stout wheels, and heaped on it one smooth loaf of pale greenish hay, as high again as its sides and longer than it, hanging over at both ends like a thatched roof. Out of the front end of the load, toward screen-left, one neat round bite has been eaten, just as wide as a cow's head.",
+  "foot": [
+   "wagon's four wheels"
+  ],
+  "high": 1.5,
+  "long": "three quarters",
+  "painted": "The wagon's boards and its wheels are freshly painted {paint}; the hay is pale, cool and a little green.",
+  "work": "the whole load of hay has bounced up off the wagon in one piece and leans out over its front end toward screen-left like a wall, big soft tufts of pale hay flying up all round its edge, bright lemon-white light in the gap under it, and the wagon's front wheels lifted a little off the planks"
+ },
+ {
+  "kind": "card",
+  "id": "round_up",
+  "name": "Round Up",
+  "paint": "pink",
+  "night": 3,
+  "also": [
+   "cows"
+  ],
+  "card": "Three big cows tied up in one bunch, as one ties up firewood. They stand packed flank to flank in the middle of the picture, one black and white, one dun, one grey, and a giant's lasso of smooth {colour} rope, as thick as a cow's leg, goes three times round all of them at the middle, pulled tight, with one fat round knot in front; its end runs off to the right, out of the picture. Their sides bulge a little over the rope, their heads lean out above it to the left, to the middle and to the right, and all three are perfectly calm. The dun one has some of the rope in her mouth and is chewing it. The one big bunch with its pink band fills four fifths of the picture's height.",
+  "car": "A lasso car: a flatcar carrying a giant's lasso: a neat round coil of very thick smooth rope lies flat on the deck, three turns one on top of the other, and out of the middle of it the end of the rope rises straight up, stiff, with nobody holding it, and opens in the air into one big round loop, wider than the coil, standing upright and turned full to the viewer, closed at the bottom by a pale steel ring. Inside the loop there is nothing.",
+  "foot": "coil",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The whole rope, coil and loop, is {paint}.",
+  "work": "the lasso is thrown: the loop has flown out level toward screen-left over the front of the deck, at the end of its stretched rope, and has snapped shut into one small tight ring, a sharp lemon-white flash of four points where it closed; behind it the coil has jumped up off the planks and springs apart in three wide turns"
+ },
+ {
+  "kind": "card",
+  "id": "stampede",
+  "name": "Stampede",
+  "paint": "pink",
+  "night": 2,
+  "also": [
+   "cows"
+  ],
+  "card": "A stampede, on a toboggan. One long smooth toboggan, {colour}, its front end curled up high and over like a wave, shoots down a steep slope from the upper right to the lower left, and on it, one close behind the other, sit three big cows: the black-and-white one in front, then the dun one, then the grey. They go terribly fast: their ears and their tails stand straight out behind them, and two broad wings of white dust fly up on both sides of the curl. They are in no hurry at all: all three sit upright, chewing, their eyes half closed. The pink curl and the three cows behind it make one bold slanting shape, four fifths of the picture's height.",
+  "car": "A toboggan car: a flatcar carrying one long toboggan, lying level on two low slate blocks: a smooth flat broad board from end to end, its front end, toward screen-left, curled up high and over like a wave, its back end held down by one big pale steel hook that stands on the deck behind it. Three fat round white cushions lie on it, one behind the other.",
+  "foot": [
+   "two blocks",
+   "hook"
+  ],
+  "high": 1.5,
+  "long": "three quarters",
+  "painted": "The toboggan is freshly painted {paint} from its curl to its back end; the cushions are bone white.",
+  "work": "the hook has let go: the toboggan has leapt off its blocks and dives steeply toward screen-left, its nose low over the front of the deck behind a broad lemon-white burst, its back end flung up high, and the three white cushions bounce up off it into the air, one behind the other"
+ },
+ {
+  "kind": "card",
+  "id": "barn_dance",
+  "name": "Barn Dance",
+  "paint": "pink",
+  "night": 3,
+  "also": [
+   "cow"
+  ],
+  "card": "A barn, dancing. It is a plain small barn with walls of {colour} boards and a high bent roof of slate, and it has got up on four short stout pale steel legs with cow's hooves: two stand on the ground, and two are flung out to the left in a high kick. The whole barn leans back to the right with the swing of it. Its one big door has flown open, and lemon-white lantern light and a few wisps of hay fly out. From the small square hatch straight above the door a black-and-white cow looks out, her chin on the sill, chewing, her eyes half closed, as on any other evening. The leaning barn with its kicking legs is one bold shape, four fifths of the picture's height.",
+  "car": "A barn car: a flatcar carrying one small barn that stands on legs of its own: smooth board walls, a high bent roof of slate that hangs well over them, one big door in the middle of its near side, shut, and straight above the door one small square hatch with lemon-white light in it. Under its floor it has four short stout pale steel legs that end in cow's hooves, all four set square on the planks.",
+  "foot": [
+   "four hooves"
+  ],
+  "high": 1.5,
+  "long": "half",
+  "painted": "The barn's walls and its door are freshly painted {paint}.",
+  "work": "the barn dances: it has swung far over on its two back hooves and flings its two front hooves up toward screen-left in a high kick, its big door has flown open with bright lemon-white light pouring out, a few wisps of pale hay fly up, and its bent roof has hopped up off the walls at one end"
+ },
+ {
+  "kind": "card",
+  "id": "sacred_cow",
+  "name": "Sacred Cow",
+  "paint": "white",
+  "night": 1,
+  "also": [
+   "cow"
+  ],
+  "card": "An ordinary cow, shown as a museum shows its finest piece. On a low broad fluted column lies one enormous plump cushion with a heavy tassel at each corner, both {colour}, and on the cushion lies a large black-and-white cow, side-on, facing left, her legs folded neatly under her, chewing, her eyes half closed, one long stalk of grass hanging from the corner of her mouth. There is nothing special about her. Before the column one thick deep plum rope hangs in a single low curve between two short pale steel posts, so that nobody comes too near. The cow sunk in her great white cushion is one wide soft shape, and with the column it fills four fifths of the picture's height.",
+  "car": "A cushion car: a flatcar carrying one enormous plump cushion on a low broad fluted column, with nothing on it: the cushion is fat and square, much wider than the column, with a thick round cord along its edge and a heavy pale steel tassel hanging from each corner, and its top is pressed in, in the middle, where somebody large has been lying.",
+  "foot": "column",
+  "high": 1,
+  "long": "two thirds",
+  "painted": "The cushion and the column are all {paint}, with soft pale grey only in the folds and the flutes.",
+  "work": "the cushion has swelled up in one moment to twice its height, round and tight as a full sail, still sitting on its column, its four tassels flung straight out from its corners, and on its front, toward screen-left, stands one big bright lemon-white star of four points where a blow has bounced off it"
+ },
+ {
+  "kind": "card",
+  "id": "nobody_left_behind",
+  "name": "Nobody Left Behind",
+  "paint": "pink",
+  "night": 2,
+  "also": [
+   "cows"
+  ],
+  "card": "A ship's lifeboat on dry land, side-on: a deep round-sided rowing boat of {colour} planks, drawn up to a point at both ends, standing on bare prairie with no water anywhere. In the front of it, at the left, sits the black-and-white cow, upright, looking calmly ahead, a white lifebelt round her neck. Over the near side, at the right, the last one is just coming aboard, head first, so that all there is to see of her is one broad dun behind, turned to us, a hanging tail and two hind hooves clear off the ground. The boat with a head at one end and a behind at the other is one bold shape, four fifths of the picture's height.",
+  "car": "A lifeboat car: a flatcar carrying a ship's lifeboat: a deep round-sided rowing boat of a few broad planks, drawn up to a high point at both ends, propped level in two low slate cradles, with one white lifebelt hung on the middle of its near side and one long pale steel oar standing up in it, leaning back toward screen-right. Nobody sits in it.",
+  "foot": [
+   "two cradles"
+  ],
+  "high": 1,
+  "long": "three quarters",
+  "painted": "All the planks of the boat are freshly painted {paint}; the lifebelt is bone white.",
+  "work": "the boat rears: its front end has gone up high toward screen-left, clear of its cradle, its back end is down in the other one, the oar has swung out level behind it, and the white lifebelt has been thrown, and spins in the air ahead of the boat with one short lemon-white flash at its edge"
+ },
+ {
+  "kind": "card",
+  "id": "herd_instinct",
+  "name": "Herd Instinct",
+  "paint": "pink",
+  "night": 3,
+  "also": [
+   "cow"
+  ],
+  "card": "One cow, and she is everywhere. A great dressing mirror stands open to us, three tall round-topped wings side by side in thick frames of {colour} enamel, the middle one the tallest. In front of it, at the bottom edge of the picture, is the cow who looks into it: only the back of her black-and-white head and her two wide ears. And in all three glasses at once is her face, large, turned to us, chewing, her eyes half closed: the same black-and-white face three times, each filling its own pink arch. The three arches with the three calm faces are one broad shape, four fifths of the picture's height.",
+  "car": "A mirror car: a flatcar carrying a giant dressing mirror, turned full to the viewer: three tall round-topped wings side by side in thick frames, the middle one the tallest, the two others hinged to it and folded a little forward, all on one low broad base. The three glasses are plain pale blue-grey, each with two slanting white glints, and nothing is to be seen in them.",
+  "foot": "base",
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The three frames and the base are freshly painted {paint}; the hinges are pale steel.",
+  "work": "the two outer wings have swung wide open, one toward screen-left and one toward screen-right, and all three glasses flash at once, the same bright lemon-white from edge to edge, one sharp star of four points standing in the middle of each; the whole mirror has bounced a little way up off the planks"
+ },
+ {
+  "kind": "card",
+  "id": "mad_cow",
+  "name": "Mad Cow",
+  "paint": "blue",
+  "night": 1,
+  "also": [
+   "cow"
+  ],
+  "card": "A mechanical bull doing its worst: a stout barrel of {colour} enamel with pale steel bands, two big curved bone-white horns at its front end, a short cream rope for a tail, and one thick pale steel piston under it. It is a barrel, and has no face. It bucks so hard that it stands almost on its horns, its back end flung up to the right, lemon-white sparks bursting from the joint. And along its back, on her belly, lies a black-and-white cow, limp and comfortable, her four legs hanging down on both sides, her cheek between the horns, chewing, her eyes almost shut. She likes it here. The steep blue barrel and the cow draped over it are one bold slanting shape, four fifths of the picture's height.",
+  "car": "A mechanical bull car: a flatcar carrying a rodeo machine: one stout barrel lying level and lengthwise, with two pale steel bands, two big curved bone-white horns standing up from its front end, toward screen-left, and a short tail of thick cream rope at its back end, held up in the air on one thick pale steel piston that rises from a low round slate base. It is a barrel with horns on it, and has no face.",
+  "foot": "base",
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The barrel is freshly painted {paint} from end to end.",
+  "work": "the bull bucks: the barrel has pitched down hard on its piston, its two horns thrust low toward screen-left with a sharp lemon-white flash of four points at their tips, its back end flung up high, the rope tail standing straight up in the air, and lemon-white sparks bursting from the joint under it"
+ }
+]

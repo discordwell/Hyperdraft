@@ -73,9 +73,10 @@ HORSEMAN_FRAME = (
 OBJECT_FRAME = "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view."
 
 
-def sprite_frame(wide):
+def sprite_frame(wide, group=False):
+    who = "one close group and nobody else. The whole group in frame" if group else "one figure only. Full body in frame"
     return (
-        "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas "
+        f"One full-body 2D game character sprite, {who}, top to bottom, centred, filling about 70% of the canvas "
         f"{'width' if wide else 'height'}, with clear margins."
     )
 
@@ -216,6 +217,21 @@ KINDS = {
         "beside": "The reference image is three cows of the same herd. Paint one more of that herd, alone, in the same painted style, with the same weight of line and the same exact profile; this one's build, coat and gear are quite different, as described below",
         "facing": "; exact profile facing screen-left, nothing under the hooves",
     },
+    # Several cows in one figure. Each may look her own way, so the row's pose says which.
+    "cows": {
+        "ref": "char.herd.idle.png",
+        "group": True,
+        "beside": "The reference image is three cows of a herd. Paint other cows of that herd, as one new group, in the same painted style, with the same weight of line and the same exact profile; how many there are, how they stand, their builds and their gear are quite different, as described below",
+        "again": "The reference image is this same group of cows. Paint the same cows again, matching their shapes, {parts}, coats and every marking exactly, at the same scale, now in the pose below.",
+        "facing": "; exact profile, nothing under the hooves",
+    },
+    # The one man who is painted already: every picture of him is of the same man, not of another beside him.
+    "devil": {
+        "ref": "char.villain.idle.png",
+        "beside": "The reference image is a full-length figure of this gentleman, in his shirtsleeves. Paint the same man, matching his face, moustache, hat, horns, waistcoat, colours and proportions exactly, now in a new long dark frock coat and in the pose described below, without the book he holds there",
+        "again": "The reference image is a full-length figure of this gentleman. Paint the same man, matching the face, {parts}, colours and proportions exactly, now in the pose below.",
+        "facing": "; three-quarter view facing screen-left",
+    },
 }
 RASPBERRY = "deep raspberry pink, a cool bluish pink and never scarlet"
 
@@ -265,7 +281,7 @@ def faults(row, tracked):
         if f in known and row[f] not in choice:
             out.append(f'{f} is "{row[f]}", not one of {", ".join(map(str, choice))}')
     if kind == "foe" and row["like"] == "cow":
-        out.append("a cow is nobody's foe: she is a rider")
+        out.append("one cow is nobody's foe: she is a rider (the Devil's own, driven in a herd, are `cows`)")
     if out:
         return out
     for f, s in words_of(row):
@@ -370,7 +386,7 @@ def carriage_pictures(row):
 
 def figure_pictures(row):
     kind = KINDS[row["like"]]
-    frame = VEHICLE_FRAME if row["like"] == "train" else HORSEMAN_FRAME if row["like"] == "horseman" else sprite_frame(row.get("wide", False))
+    frame = VEHICLE_FRAME if row["like"] == "train" else HORSEMAN_FRAME if row["like"] == "horseman" else sprite_frame(row.get("wide", False), kind.get("group", False))
     who = f"{row['name']}, {row['who']}. {end(filled(row, row['look']))}"
     line = f"From {WORLD}: {who}" if row["like"] in ("train", "horseman") else f"A character from {WORLD}: {who}"
     name = f"char.{row['id']}"
