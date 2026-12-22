@@ -6,8 +6,9 @@
 import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
-import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
-import { handRow } from "../../../packages/shell/src/ui/hand.ts";
+import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
+import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
+import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
 import { spokenText } from "./pack.tsx";
 
@@ -25,21 +26,29 @@ export type Layout = {
   /** Where the hand's band starts. */
   readonly bandTop: number;
   readonly hand: Rect;
-  /**
-   * The table's card slots for a hand of `n`, inside `hand` (at least SLOTS, so the table stands the same each turn):
-   * side by side while they fit, else fanned, each card but the last drawn by its spine (the shell's ui/hand.ts).
-   */
-  slots(n: number): readonly HandSlot[];
+  /** Everywhere a card may be let go over the table: from the bar down to the hand's band, the plates among it. */
+  readonly ground: Rect;
   readonly figures: readonly Placed[];
 };
 
 /** Where the band's piles end and its right column (UNDO and END TURN, fight.tsx) begins, from the right edge. */
 export const HAND_X = 150;
-export const END_COLUMN = 236;
+export const END_COLUMN = 256;
 
-/** The slots the table always shows, and a slot's size: a card's. */
-export const SLOTS = 5;
-export const SLOT = { w: 120, h: 170, gap: 10 } as const;
+/** A card's size in the hand, and the least width its rules are read at; narrower, it is its name and its marks. */
+export const HAND_LAY: HandLay = { h: 186, w: 156, whole: 140 };
+
+/** What a card gives, as its words say it, for a hand too large for the words. */
+const MARKS: readonly MarkRule[] = [
+  { find: /deal (\d+) damage/i, glyph: "hit" },
+  { find: /gain (\d+) Block/i, glyph: "guard" },
+  { find: /draw (\d+) card/i, glyph: "draw" },
+  { find: /gain (\d+) energy/i, glyph: "energy" },
+  { find: /(\d+) Grit/, glyph: "grit" },
+  { find: /(\d+) Exposed/, glyph: "exposed" },
+  { find: /(\d+) Shaken/, glyph: "shaken" },
+  { find: /(\d+) Bleeding/, glyph: "bleeding" },
+];
 
 const PLATE_W = 230;
 /** Between two enemies' plates, and between the last and the box's edge. */
@@ -80,7 +89,7 @@ export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { r
     stage,
     bandTop,
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
-    slots: (count) => handRow(count, w - HAND_X - END_COLUMN, SLOT, SLOT.gap, 1),
+    ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), first + i * (plateW + GAP), Math.min(280, stage.h * 0.72), plateW))],
   };
 }
@@ -91,14 +100,14 @@ export function encounterOf(o: Observation | null): EncounterView | null {
 }
 
 /** A card in the hand as the page draws it: its face, and whether it can be played now. */
-export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean };
+type HandFace = CardFaceView & { readonly uid: number; readonly playable: boolean };
 
 /**
  * The hand and its piles as the replay has folded them (the presented view): a card leaves the hand when its discard
  * folds and a drawn card comes in when its draw folds, as the first game's client draws them. A card is faced from the
  * newest observation, else the page's, else the deck; it can be played only as the newest observation says.
  */
-export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null } | null {
+export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandFace[]; readonly draw: number | null; readonly discard: number | null } | null {
   const page = encounterOf(m.shown ?? m.obs);
   if (page === null) return null;
   const newest = encounterOf(m.obs);
@@ -215,10 +224,12 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean): 
  */
 export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0): CardFace {
   const { word, plus } = c.tierMark;
+  const text = spokenText(c.card, plus > 0 ? 1 : 0, c.text);
   return {
     uid,
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
-    text: spokenText(c.card, plus > 0 ? 1 : 0, c.text),
+    text,
+    marks: marksOf(text, MARKS),
     kind: c.type,
     rarity: c.rarity,
     art: null,
