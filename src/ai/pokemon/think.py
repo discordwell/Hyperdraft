@@ -72,6 +72,45 @@ def throwing(g: Game, listed: list[Move]) -> list[Move]:
     return [least]
 
 
+def machine_works(g: Game, me: int, m: Mon, card: C.Card) -> bool:
+    """Whether ``m`` can attack with a Technical Machine this turn, which is all it is there for: it goes at the end of it."""
+    s = g.seats[me]
+    if C.why_still(g, me, m) or (m is not s.active and s.retreated):
+        return False
+    if lack("".join(g.letters(m)), card.attacks[0].cost) > (0 if s.attached else 1):
+        return False
+    unseen = {g.cards[c].evolves_from for c in s.deck + s.prizes}
+    return any(g.face(x).name in unseen for x in (s.bench if m is s.active else s.mons()) if x is not m)
+
+
+def stands(g: Game, me: int) -> tuple:
+    """Everything a card played by ``me`` can have changed, but what lies in the discard pile."""
+    return (sorted(g.seats[me].hand), len(g.seats[1 - me].hand), g.stadium, len(g.seats[me].deck),
+            [[(m.id, mon_key(g, m)) for m in s.mons()] + [s.boost] for s in g.seats])
+
+
+def comes_to(g: Game, me: int, move: Move, policy: Policy, rng: random.Random, looks: int = 4) -> tuple[bool, float]:
+    """Whether a card that is played now does anything at all, and how often an attack follows it in this turn."""
+    does, attacks = False, 0
+    for _ in range(looks):
+        world = fork_for_seat(g, SEATS[me], PORT, random.Random(rng.getrandbits(64)))
+        was = stands(world, me)
+        was[0].remove(move[1])
+        C.make(world, move)
+        settled = False
+        while not world.over and world.turn == g.turn:
+            if world.asked is None and not settled:
+                settled, does = True, does or stands(world, me) != was
+            moves = options(world)
+            made = moves[0] if len(moves) == 1 else policy.best(world, C.mover(world), moves)
+            if made[0] == "attack":
+                attacks += 1
+                break
+            C.make(world, made)
+        does = does or not settled
+    return does, attacks / looks
+
+
 def idle(g: Game, me: int, move: Move) -> bool:
     """A move the rules allow and that does nothing as things stand."""
     s, foe = g.seats[me], g.seats[1 - me].active
@@ -84,6 +123,8 @@ def idle(g: Game, me: int, move: Move) -> bool:
         stores, spare = Stores(g, me), 0 if s.attached else 1
         return not any(might(g, me, m, foe, known(g, m).have, spare, stores) for m in s.mons()) and not damage_now(
             g, 1 - me, foe, s.active, known(g, foe).have, 1)
+    if move[0] == "play" and len(move) > 2 and g.cards[move[1]].kind == C.TOOL and g.cards[move[1]].attacks:
+        return not machine_works(g, me, g.mon(move[2]), g.cards[move[1]])
     harder = move[0] == "play" and g.cards[move[1]].name == "Black Belt's Training" or move == ("pick", "harder")
     return harder and foe is not None and "ex" not in g.face(foe).tags
 

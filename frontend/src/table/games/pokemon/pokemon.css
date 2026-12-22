@@ -125,6 +125,9 @@
 .pk-power b { display: inline-block; margin-bottom: calc(3 * var(--u)); padding: calc(1 * var(--u)) calc(11 * var(--u)); border-radius: calc(4 * var(--u)) calc(11 * var(--u)) calc(4 * var(--u)) calc(11 * var(--u)); background: linear-gradient(100deg, #b81d24, #e4463a); color: #fff; font-size: calc(17 * var(--u)); font-weight: 700; line-height: 1.3; }
 .pk-power[data-off]:not([data-doing]) { opacity: .5; filter: grayscale(.8); }
 .pk-power[data-can=use]:not([data-off]) { background: #fff; cursor: pointer; box-shadow: 0 0 0 calc(3 * var(--u)) var(--t-can), 0 3px 9px rgb(10 20 40 / .35); }
+.pk-power[role=button] { touch-action: none; outline-offset: 2px; }
+.pk-power[role=button][data-aimed] { box-shadow: 0 0 0 calc(4 * var(--u)) var(--t-aim), 0 4px 16px rgb(10 20 40 / .5); }
+.pk-use ~ .t-end { display: none; } /* it stands in its place */
 .pk-power[data-doing] { background: #fff; box-shadow: 0 0 0 calc(4 * var(--u)) var(--t-aim); }
 .pk-strike { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: center; gap: calc(2 * var(--u)) calc(9 * var(--u)); min-height: calc(48 * var(--u)); padding: calc(4 * var(--u)) calc(11 * var(--u)) calc(5 * var(--u)) calc(8 * var(--u)); border-radius: calc(11 * var(--u)); background: #fff; box-shadow: 0 1px 4px rgb(10 20 40 / .28); outline-offset: 2px; }
 .pk-cost { display: flex; flex-wrap: wrap; gap: calc(5 * var(--u)) calc(5 * var(--u)); max-width: calc(84 * var(--u)); padding: 0 calc(2 * var(--u)); }
@@ -301,6 +304,7 @@
 .pk-shown > div > * { width: 190px; min-width: 0; flex: 0 1 190px; box-shadow: 0 12px 30px rgb(20 35 60 / .5); }
 .pk-shown small { padding: 4px 18px; border-radius: 20px; background: var(--edge); color: #fff; font-size: 18px; font-weight: 700; }
 .pk-shown[data-kind=discard] img { filter: saturate(.6); }
+.pk-shown[data-kind=look] { animation-duration: 2.55s; } /* nothing else shows what they were: time to read them (Fx.tsx) */
 
 /* ---- the frame, in this game's clothes */
 [data-game=pokemon] .t-announce-card { left: 50%; top: 45%; width: min(250px, 40vw); translate: -50% -54%; }
