@@ -763,7 +763,7 @@ export function script(variant: string | null = null): { readonly frames: readon
       s = press(s, choiceOf(o, route));
     }
     if (s.screen.screen !== "over" && s.run.act === 1) throw new Missed("the run did not end Act 1");
-    if (s.screen.screen === "over") pushEnding(s);
+    // A run lost here has cells of its own: the lost ending's frame is the one with none (`endingLost`).
     return { played, boss };
   };
   // Framed from the first of `PLAN_SEEDS` whose run plays every scene of the plan. A run that falls short, or stops on a

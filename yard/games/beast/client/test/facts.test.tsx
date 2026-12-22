@@ -399,7 +399,7 @@ describe("the facts", () => {
       const t = facts.truth(o);
       expect(wanted(o).filter((k) => typeof t[k] !== "number"), f.id).toEqual([]);
       // Every field it names is one the contract names (shape.tsx VALUE and the plates').
-      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left)|(fright|fright-left|nerve|panic|push|out):e\d+|(takes|lets|breaks):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days):\d+)$/);
+      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|box|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left)|(fright|fright-left|nerve|panic|push|out):e\d+|(takes|lets|breaks):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days):\d+)$/);
     }
   });
 
@@ -439,7 +439,8 @@ describe("the facts", () => {
     expect(fightOf("fight-choice").discard.length).toBeGreaterThan(0);
     const t = facts.truth(o);
     expect([t[VALUE.played], t[VALUE.discard]]).toEqual([undefined, undefined]);
-    expect(Object.values(facts.where!(o)).filter((x) => x !== "hand" && x !== "loose" && x !== "cage")).toEqual([]);
+    // The one card placed is the Duck given away, which is used up.
+    expect(Object.values(facts.where!(o)).filter((x) => x !== "hand" && x !== "loose" && x !== "cage")).toEqual(["exhausted"]);
     const pick = engine.legal(o).find((l) => l.action.t === "chooseCard")!;
     const r = engine.step(f.save as BeastState, pick.key);
     if (!r.ok) throw new Error(r.reason);
