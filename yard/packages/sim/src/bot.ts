@@ -209,7 +209,7 @@ export function flat(entries: readonly LogEntry[]): GameEvent[] {
 
 export class InvariantError extends Error {}
 
-/** Every card of the deck in one zone of the fight and no card in two, but for those that sit it out (mechanic.ts `sitsOut`). Whoever owes you one is a card on the rack for the fight, and none of the deck (core engine/favors.ts). */
+/** Every card of the deck in one zone of the fight and no card in two, but for those that sit it out (mechanic.ts `sitsOut`). Whoever owes you one is a card on the rack for the fight, and none of the deck, also while he is asked what he shows you (core engine/favors.ts). */
 function census(game: Game, state: GameState): string | null {
   if (state.screen.screen !== "encounter") return null;
   const { piles, pending } = state.screen.enc;
@@ -228,7 +228,7 @@ function census(game: Game, state: GameState): string | null {
   const home = mechSitsOut(game, state.run);
   const deck = Object.values(state.run.deck).filter((c) => c.lifetime !== "favor").map((c) => c.uid).filter((uid) => !home.has(uid) || placed.includes(uid));
   const a = deck.sort((x, y) => x - y).join(",");
-  const b = [...placed].sort((x, y) => x - y).join(",");
+  const b = placed.filter((uid) => state.run.deck[uid]?.lifetime !== "favor").sort((x, y) => x - y).join(",");
   return a === b ? null : `card census: deck [${a}] zones [${b}]`;
 }
 
