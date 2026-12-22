@@ -50,7 +50,7 @@ import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { STORY_URLS, lensSmudgeSvg, look, onLens, warmPictures } from "./art.tsx";
-import { CageCounts, CagePlate, Count, DareChips, Ends, ThingLine, breakPreview, endKeyStale, endKeyTaken, picksOn, playNow, WARN } from "./cage.tsx";
+import { CageCounts, CagePlate, Count, DareChips, Ends, ThingLine, breakPreview, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, WARN } from "./cage.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK, TIMELINE_H } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
@@ -63,7 +63,7 @@ import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, caughtByEvery, chipNumber, comingOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, caughtByEvery, chipNumber, comingOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, holdsPrize, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, signAfter, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
 import { NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneFight } from "./phone/play.tsx";
@@ -550,6 +550,13 @@ export function forfeitLanded(o: Pick<BeastObs, "owed">, dare: Pick<DareView, "m
   if (matTook) return { n, line: n === 0 ? `${what} landed as this fight began, and the Stunt Mat took it.` : `${what} landed as this fight began. The Stunt Mat took the first, and the rest cost ${n} health.` };
   return { n, line: `${what} landed as this fight began: ${n} health.` };
 }
+
+/**
+ * The forfeits still owed as a fight's page is drawn: those of the last fight until this one's first turn begins, when
+ * they land (`forfeitLanded` tells it then), and none after. Regression (the first player, shot 0110s, 2026-12-22): a
+ * forfeit of 7 paid on turn 1 kept its mark by his health all fight, "7 health lands at this fight's first turn".
+ */
+export const owedStill = (o: Pick<BeastObs, "owed">, turn: number): readonly number[] => (turn >= 1 ? [] : (o.owed ?? []));
 
 export function ForfeitNote(props: { readonly landed: { readonly n: number; readonly line: string } | null; readonly style?: CSSProperties }) {
   const tip = useTip({ title: "Forfeit paid", line: props.landed?.line ?? "" });
@@ -1210,7 +1217,7 @@ function AimRing(props: { readonly figure: FigureId; readonly box: Rect; readonl
  * control of its own: he and the cage carry the play for a key.
  */
 export function RoomLit(props: { readonly rect: Rect; readonly over: boolean; readonly onClick?: () => void }) {
-  return <div data-room-lit={String(props.over)} aria-hidden="true" onClick={props.onClick} style={{ ...at(props.rect), boxSizing: "border-box", border: `var(--stroke) ${props.over ? "solid" : "dashed"} var(--focus)`, boxShadow: `inset 0 0 ${props.over ? 90 : 56}px color-mix(in srgb, var(--focus) ${props.over ? 60 : 38}%, transparent)`, borderRadius: "var(--radius)" }} />;
+  return <div data-room-lit={String(props.over)} aria-hidden="true" onClick={props.onClick} style={{ ...at(props.rect), boxSizing: "border-box", border: `var(--stroke) ${props.over ? "solid" : "dashed"} var(--focus)`, background: `color-mix(in srgb, var(--focus) ${props.over ? 14 : 7}%, transparent)`, boxShadow: `inset 0 0 ${props.over ? 120 : 90}px color-mix(in srgb, var(--focus) ${props.over ? 70 : 55}%, transparent)`, borderRadius: "var(--radius)" }} />;
 }
 
 /** Whether a click in the room plays the card held: every click there but one a control of its own takes. */
@@ -1670,7 +1677,7 @@ export function HeroAfter(props: { readonly preview: PlayPreview; readonly block
   const shown = parts.filter((p) => p.then !== p.now);
   // One over the other, clear of the Hype and the turn's chips, which stand in a row to their left.
   return shown.map(({ glyph, then }, i) => (
-    <span key={glyph} data-preview-of={HERO} data-preview-what={glyph} className="display" style={{ position: "absolute", left: plate.x + plate.w - 70, top: plate.y - 30 - 24 * (shown.length - 1 - i), display: "inline-flex", alignItems: "center", gap: 3, zIndex: "var(--z-live)" }}>
+    <span key={glyph} data-preview-of={HERO} data-preview-what={glyph} data-tip-clear="" className="display" style={{ position: "absolute", left: plate.x + plate.w - 70, top: plate.y - 30 - 24 * (shown.length - 1 - i), display: "inline-flex", alignItems: "center", gap: 3, zIndex: "var(--z-live)" }}>
       <Glyph name={glyph} size={18} />
       <Ghost n={then} />
     </span>
@@ -1860,6 +1867,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} id={t.figure} {...pageOf(e.enemy as string)} actionKey={key} onOver={over(t.uid)} title={e.name} line={line} />;
       })}
       <Plate plate={heroModel} name="You" rect={l.heroPlate} />
+      <div data-tip-clear="" aria-hidden="true" style={{ ...at(l.heroPlate), pointerEvents: "none" }} />
       {(m.rest !== null || landed !== null) && (
         <div style={{ ...at(l.notes), display: "flex", alignItems: "flex-end", gap: 8, zIndex: "var(--z-live)", pointerEvents: "none" }}>
           <span style={{ pointerEvents: "auto", display: "inline-flex", gap: 8 }}>
@@ -1873,7 +1881,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           another cut draws its page before the fight's start folds in). */}
       <CardBox cards={held.box} spot={boxSpot(l, false)} o={o} />
       {dealt && cage !== null && <CageCounts cage={cage} chalk={shownTurn?.chalk ?? 0} box={countsBeside(l.counts, boxSpot(l, false), held.box.length)} preview={preview} held={pageObs(m)?.hype} />}
-      {dealt && dare !== null && <DareChips dare={dare} owed={o.owed ?? []} box={daresAt(l, heroModel.statuses.length, dare.open.length + dare.due.length + (o.owed ?? []).length)} told={m.told?.dares ?? []} />}
+      {dealt && dare !== null && <DareChips dare={dare} owed={owedStill(o, v?.turn ?? enc.turn)} box={daresAt(l, heroModel.statuses.length, dare.open.length + dare.due.length + owedStill(o, v?.turn ?? enc.turn).length)} told={m.told?.dares ?? []} />}
       {/* Each shut thing down in its cell; the open cage over what stands in it, bars in front (2.4; packet 9). */}
       {l.cells.map((cell) => {
         const enemies = cell.map((f) => enemyOf(l.things.find((t) => t.figure === f)?.uid ?? -1));
@@ -1892,6 +1900,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         if (t === undefined || s === undefined || rect === undefined) return null;
         const shown = enemyShown(e, v);
         const caught = t.stand === "cage" && caughtByEvery(shownTurn, uid);
+        // A card held that changes its next move shows the sign it would have: SCP-173's crossed out, SCP-096's higher.
+        const sign = signAfter(shown, aimedAt(uid)?.move, holdsPrize(x));
         // The card held's play on this thing: a click on its plate plays it, as a click on its figure does.
         const plateKey = t.stand === "loose" ? (aimKeys.find((k) => k.target === uid)?.key ?? null) : null;
         // The button takes the hover over the whole plate. Its tip describes this target even before the pointer moves.
@@ -1904,7 +1914,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, pointerEvents: "none" }} />}
             {/* The thing as drawn takes a card dropped on it too, however wide it reaches (the Rat Swarm's heap). */}
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ ...at(figureBox(s, e.enemy as string, played)), pointerEvents: "none" }} />}
-            {t.stand !== "cage" && <IntentRow figure={t.figure} intent={intentOf(shown, caught, played, cage?.waiting)} u={1} style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />}
+            {/* Its own hover keeps off its sign (`data-tip-clear`), which a card held changes as he points at it. */}
+            {t.stand !== "cage" && (
+              <div data-tip-clear="" style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
+                <IntentRow figure={t.figure} intent={intentOf(sign.enemy, caught, played, cage?.waiting, sign.prized)} u={1} style={sign.style} />
+              </div>
+            )}
             {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} play={play} />}
             {t.stand === "loose" && goesTo.includes(uid) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} over={dragOver === uid || (drag === null && overThing === uid)} />}
           </div>
@@ -1915,7 +1930,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}
         rows={l.things.flatMap((t) => {
           const e = t.stand === "cage" ? things.find((x) => (x.uid as unknown as number) === t.uid) : undefined;
-          return e === undefined ? [] : [{ figure: t.figure, intent: intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played, cage?.waiting) }];
+          return e === undefined ? [] : [{ figure: t.figure, intent: intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played, cage?.waiting, holdsPrize(lineOf(cage, t.uid))) }];
         })}
       />
       {said.length > 0 && <Captions {...captionsAt(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
@@ -2056,7 +2071,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           )}
         </>
       ) : (
-        dealt && shownTurn !== null && <Ends ends={endsNow(shownTurn, m.legal)} box={l.ends} send={send} disabled={false} />
+        dealt && shownTurn !== null && <Ends ends={endsNow(shownTurn, m.legal)} free={freeNow(held.hand, toPlay)} box={l.ends} send={send} disabled={false} />
       )}
       <UndoButton style={{ ...at({ x: l.undo.x + (l.undo.w - 48) / 2, y: l.undo.y, w: 48, h: 40 }), padding: 0, minHeight: 0 }} />
       <DragLayer

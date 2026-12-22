@@ -101,11 +101,12 @@ export function openNow(es: EncSim, d: DareState): readonly OpenDare[] {
 }
 
 /** A won dare pays its prize money now, twice under Double or Nothing; the chassis tells the money on its own line (T5 r4, S26). */
-function pay(es: EncSim, x: OpenDare): void {
+function pay(es: EncSim, d: DareState, x: OpenDare): void {
   const twice = has(es, "double");
   const n = x.pays * payTimes(es.run.relics);
   emit(es, "won", n, x.card, twice ? () => "Dare won, and Double or Nothing pays it twice." : undefined);
   gainGold(es, n);
+  d.paid = (d.paid ?? 0) + n;
 }
 
 /** Whether this fight is the run's last: the last act's boss, whose close wins the run, so no fight comes after it (core rule 102). */
@@ -124,7 +125,7 @@ function settle(es: EncSim, d: DareState, clearing: boolean): void {
   const left: OpenDare[] = [];
   for (const x of d.open) {
     const v = judge(x, marks);
-    if (v === "won") pay(es, x);
+    if (v === "won") pay(es, d, x);
     else if (v === "lost" || clearing) {
       emit(es, clearing ? (lastFight(es) ? "last" : "owed") : "lost", x.forfeit, x.card);
       d.due.push(x.forfeit);
@@ -503,9 +504,9 @@ export const dare: Mechanic = {
       const owed = [...d.due, ...d.open.map((x) => x.forfeit)];
       if (es.enc.outcome === "victory" && lastFight(es)) {
         landLast(es, d, owed);
-        return { owed: [] } satisfies DareRun;
+        return { owed: [], ...(d.paid === undefined ? {} : { paid: d.paid }) } satisfies DareRun;
       }
-      return { owed } satisfies DareRun;
+      return { owed, ...(d.paid === undefined ? {} : { paid: d.paid }) } satisfies DareRun;
     },
     // In a fight the run's debt has moved into the fight (it lands at the first turn's start), so the run line says
     // nothing of it there (ask T4-owed-line); the fight's own lines say what is due.

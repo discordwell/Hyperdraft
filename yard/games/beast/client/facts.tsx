@@ -37,7 +37,7 @@ import { KINDS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { playsLeft } from "./fight.tsx";
-import { hypeDrawn, statusesShown } from "./cage.tsx";
+import { freeNow, hypeDrawn, statusesShown } from "./cage.tsx";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, ruthHeld } from "./acts.ts";
@@ -48,7 +48,7 @@ import { openRaised } from "./raised.tsx";
 import { seamAt, seamPictures } from "./seam.ts";
 import type { BeastObs, BeastState, CageView, Composed, DareView, GlyphName, History, KeptPlan, Msg, SceneShown, Shape } from "./shape.tsx";
 import { COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
-import { endingPagesOf } from "./views.tsx";
+import { endingPagesOf, paidAll } from "./views.tsx";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
 
@@ -160,6 +160,8 @@ export const facts: FactsTable<Shape> = {
     if (o.screen.view === "board") Object.assign(t, { [VALUE.cells]: o.block.length, "rest-heal": o.screen.restHeals });
     if (o.paid !== undefined) t[VALUE.paid] = o.paid.pay;
     if (o.paid?.tier !== undefined) t[VALUE.paidTier] = o.paid.tier.n;
+    if (o.paid !== undefined) Object.assign(t, { [VALUE.paidAll]: paidAll(o.paid), [VALUE.paidMore]: paidAll(o.paid) - o.paid.pay });
+    o.paid?.extra?.forEach((x, i) => (t[VALUE.paidExtra(i)] = Math.abs(x.n)));
     const e = fightOf(o);
     if (e === null) return t;
     // The draw pile (the cards put back on top, core's window, and the unseen ones), the cards out this turn (in the
@@ -167,8 +169,8 @@ export const facts: FactsTable<Shape> = {
     // (in the observation's exhausted pile, named by `standing`). The cards out are the turn's (`CageTurn.played`), which is null while the hand
     // waits on a choice: then which of the discard pile are out cannot be told, and neither count is given.
     const boxed = e.standing?.length ?? 0;
-    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - boxed, [VALUE.box]: boxed });
     const toPlay = playsLeft(gameAt(o), e);
+    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - boxed, [VALUE.box]: boxed, [VALUE.free]: freeNow(e.hand, toPlay) });
     if (toPlay !== null) t[VALUE.playsLeft] = toPlay.left;
     if (o.turn !== null) {
       const out = outNow(o);

@@ -47,6 +47,7 @@ import { CAGE } from "../mechanics/types.ts";
 import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
+import { countedWhy } from "./table.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageView, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, GlyphName, PlayPreview, ThingAfter, ThingLineProps } from "./shape.tsx";
 import { CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
 
@@ -403,13 +404,13 @@ export function statusesShown(statuses: Readonly<Record<string, number>>, thing:
   return thing !== null && thing.out > 0 ? { ...held, [CORNERED]: thing.out } : held;
 }
 
-/** A status's words from the game's table: its name, and its note without the name it opens with. */
-export function statusWords(id: string, n: number): TipWords {
+/** A status's words from the game's table: its name, and its note without the name it opens with; `why`, what raises it. */
+export function statusWords(id: string, n: number, why: string | null = null): TipWords {
   const def = (game.statuses ?? []).find((d) => d.id === id);
   const name = def?.name ?? id;
   const note = def?.note ?? "";
   const line = cap(note.replace(new RegExp(`^${name}:\\s*`), ""));
-  return { title: id === COUNTED ? `${name} ${n}` : name, line: line === "" ? name : `${line}.` };
+  return { title: id === COUNTED ? `${name} ${n}` : name, line: `${line === "" ? name : `${line}.`}${id === COUNTED && why !== null ? ` ${why}` : ""}` };
 }
 
 /** At zero the target doubles as the nerve, so the number stays at the same end of the bar all fight. */
@@ -538,7 +539,7 @@ function NerveBar({ thing: x, preview }: ThingPreview) {
           aria-hidden="true"
           data-panic-run={fig}
           data-preview={after !== panic ? "" : undefined}
-          style={{ width: overW, height: 12, marginLeft: -2, borderRadius: "0 6px 6px 0", overflow: "hidden", flex: "none", border: `1.5px ${calming ? "dashed" : "solid"} var(--plate-frame)`, borderLeft: "none" }}
+          style={{ width: overW, height: 12, marginLeft: -2, borderRadius: "0 6px 6px 0", overflow: "hidden", flex: "none", borderWidth: "1.5px 1.5px 1.5px 0", borderStyle: calming ? "dashed" : "solid", borderColor: "var(--plate-frame)" }}
         >
           <span style={{ display: "block", width: `${100 * after / over}%`, height: "100%", background: "repeating-linear-gradient(135deg, var(--hp-fright) 0 4px, var(--hp-trough) 4px 7px)" }} />
         </span>
@@ -604,7 +605,7 @@ export function ThingLine(props: ThingLineProps) {
           <Count key={m.id} glyph={FAMILY_GLYPH[m.id]} chip size={chipSize} n={m.n} ghost={m.ghost} attrs={{ "data-mark": m.id, "data-mark-of": fig, ...(m.n === null ? { "data-preview": "" } : {}) }} tip={m.tip} />
         ))}
         {statuses.map(([id, n]) => (
-          <Count key={id} glyph={STATUS_GLYPH[id]!} chip size={chipSize} n={game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n} attrs={{ "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }} tip={statusWords(id, n)} />
+          <Count key={id} glyph={STATUS_GLYPH[id]!} chip size={chipSize} n={game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n} attrs={{ "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }} tip={statusWords(id, n, countedWhy(props.enemy?.enemy))} />
         ))}
         {props.pick !== null && <Count glyph="pick" tone="his" size={chipSize} n={null} attrs={{ "data-pick": props.pick, "data-pick-of": fig }} tip={pickWords(props.pick)} />}
       </span>
@@ -777,9 +778,11 @@ export const underShown = (o: EndOffer): boolean => o.payload === "hold" || o.do
  * What an end does, under its control, on a pill of its own, so the two ends' rows read as two and never as one line.
  * Regression (T7 r10 p1, looker-screen 5, 2026-12-15): under HOLD DOOR and END TURN the rows stood side by side as
  * "✚−12 ✷4+? ▥1 ✷10+?", and which numbers were whose was not plain.
- */
-/**
- * What an end of the turn forecasts, under its control. The counts with no figure of their own (this, the cage's plate,
+ *
+ * Its chips never leave the control's own column: a long row breaks in two. Regression (the first player, shot 0102,
+ * 2026-12-22): END TURN's row was wider than its column, and its "2 get out" stood under HOLD DOOR.
+ *
+ * The counts with no figure of their own (this, the cage's plate,
  * the counts and dares by his plate) wait for him to stand in his place, as a figure's plate waits for its figure.
  * Regression (G2 r1 p1, the first-timer, 2026-12-17): the cage's plate, the Hype chip and END TURN's "✸12" stood on the
  * page for about 600 ms before he and the things walked in.
@@ -788,8 +791,10 @@ function EndUnder(props: { readonly o: EndOffer; readonly children: ReactNode })
   const arrived = useArrived(HERO);
   const shown = underShown(props.o);
   return (
-    <span data-end-under={props.o.payload} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, height: UNDER_H, boxSizing: "border-box", ...(shown ? { padding: "0 6px", borderRadius: UNDER_H / 2, border: "var(--stroke-hair) solid var(--chip-frame)" } : {}), ...arrivedStyle(arrived) }}>
-      {props.children}
+    <span style={{ width: "100%", height: UNDER_H, display: "flex", alignItems: "flex-start", justifyContent: "center", flex: "none" }}>
+      <span data-end-under={props.o.payload} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 6, rowGap: 1, maxWidth: "100%", minHeight: 24, boxSizing: "border-box", ...(shown ? { padding: "0 4px", borderRadius: 12, border: "var(--stroke-hair) solid color-mix(in srgb, var(--chip) 40%, transparent)" } : {}), ...arrivedStyle(arrived) }}>
+        {props.children}
+      </span>
     </span>
   );
 }
@@ -802,7 +807,8 @@ export const HOLD_WORDS = "HOLD DOOR";
 export const GO_IN_WORDS = "GO IN";
 
 const LABEL_H = 28;
-const UNDER_H = 26;
+/** Room under an end for two rows of its chips: a long forecast takes a second row and stays in its own column (`EndUnder`). */
+const UNDER_H = 44;
 const GAP = 6;
 
 const LABEL: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: LABEL_H, padding: "0 8px", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: LABEL_H / 2, fontSize: "var(--fs-lg)", flex: "none" };
@@ -879,12 +885,12 @@ export function Ends(props: EndsProps) {
   const holdOff = hold === null ? (cage?.door.holdOff ?? null) : null;
   const b = props.box;
   if (press === null && hold === null && enter === null) return null;
-  const discW = hold === null && enter === null ? b.w : Math.round((b.w - GAP) * 0.52);
+  const discW = hold === null && enter === null ? b.w : Math.round((b.w - GAP) * 0.54);
   const holdW = b.w - discW - GAP;
   const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - UNDER_H - 2 * GAP));
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
-      {press !== null && <EndTurnDisc o={press} w={discW} disc={disc} held={held} holdOff={holdOff} disabled={props.disabled} />}
+      {press !== null && <EndTurnDisc o={press} free={props.free} w={discW} disc={disc} held={held} holdOff={holdOff} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
       {enter !== null && <GoIn o={enter} w={holdW} h={disc + LABEL_H + GAP} disabled={props.disabled} />}
     </div>
@@ -908,12 +914,34 @@ function GoIn(props: { readonly o: EndOffer; readonly w: number; readonly h: num
   );
 }
 
+/**
+ * The cards of a hand he can play now. None where the run's deal says how many a turn (fight.tsx `playsLeft`): that count
+ * stands in the draw pile's place, and "your whole hand, every turn" is untrue there.
+ */
+export const freeNow = (hand: readonly { readonly playable: boolean }[], toPlay: { readonly left: number } | null = null): number => (toPlay !== null ? 0 : hand.filter((h) => h.playable).length);
+
+/**
+ * The cards he can still play, over END TURN: every card is free, and nothing on the page said so.
+ * 2026-12-22 (the owner, BRIEF 5.99): "a short reminder stays by the button". Gone with the last card he can play.
+ * `inControl`: drawn small inside a phone's END TURN, whose own hold is read there; "narrow" beside its disc.
+ */
+export function FreeCards(props: { readonly n: number; readonly inControl?: "wide" | "narrow" }) {
+  const tip = useTip({ title: "Every card is free", line: "You can play your whole hand, every turn." });
+  if (props.n === 0) return null;
+  return (
+    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(props.n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: 16, lineHeight: 1.25 } : { fontSize: 11, lineHeight: 1 }), whiteSpace: "nowrap", flex: "none" }}>
+      <span data-value-of={VALUE.free}>{props.n}</span> {props.inControl === "narrow" ? "" : props.n === 1 ? "CARD " : "CARDS "}FREE
+    </span>
+  );
+}
+
 // The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
-function EndTurnDisc(props: { readonly o: EndOffer; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly holdOff: number | null; readonly disabled: boolean }) {
+function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly holdOff: number | null; readonly disabled: boolean }) {
   const o = props.o;
   const tip = useTip({ title: o.name, line: endLine(o, props.held, props.holdOff), key: PRESS_KEY });
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
+      <FreeCards n={props.free} />
       <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
         <DiscFace size={props.disc} mark="next" />
         <span className="display" style={LABEL}>
@@ -936,7 +964,7 @@ function HoldDoor(props: { readonly o: EndOffer; readonly w: number; readonly h:
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <ActionButton actionKey={props.disabled ? null : o.key} moveOn="hold-door" control={CONTROL.holdDoor} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
         <Glyph name="hold" size={icon} />
-        <span className="display" style={{ ...LABEL, fontSize: "var(--fs-md)", padding: "0 6px" }}>
+        <span className="display" style={{ ...LABEL, fontSize: "var(--fs-md)", padding: "0 3px" }}>
           {HOLD_WORDS}
         </span>
       </ActionButton>

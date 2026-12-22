@@ -28,7 +28,7 @@
 
 import type { CardFace, CardUid, EncSim, EnemyUid, Game, Json, Mechanic } from "../../../../packages/core/src/index.ts";
 import { CLEARED_MOST, addEnemy, arrivalOrigin, caseDef, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
-import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, RuleCtx, StepOwed } from "../types.ts";
+import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, RuleCtx, StepOwed } from "../types.ts";
 import { BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
@@ -316,6 +316,7 @@ export const cage: Mechanic = {
       // A3 r1: the families' `close` (Donation Box), won or lost; what it returns is paid on a win.
       const more = s !== null && acts("close") ? at.close({ es, s: cageOf(s), ctx: ruleCtx(es), won }) : 0;
       let owed: StepOwed | undefined;
+      const extra: PaidExtra[] = [];
       if (won) {
         const mixed = trophiesOf(es).mixed_bag;
         const doubled = (c: Cell): boolean => mixed && new Set(c.classes).size >= 2;
@@ -327,13 +328,17 @@ export const cage: Mechanic = {
         if (pay + more > 0) gainGold(es, pay + more);
         // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, met and paid now, or owed to the reward
         // page in place of the prize money just paid (steps.ts).
-        if (s !== null) owed = closeStep(es, cageOf(s), pay + more);
+        const step = s === null ? null : closeStep(es, cageOf(s), pay + more);
+        owed = step?.owed;
+        if (more > 0) extra.push({ from: "trophy", n: more });
+        if (step !== null && step.money > 0) extra.push({ from: "step", n: step.money });
       }
       // A step owed by an earlier fight is gone with its reward page.
       const better = s === null ? blockOf(r).better : cageOf(s).better;
       return {
         cells: [...blockOf(r).cells, ...cells],
         ...(owed === undefined ? {} : { owed }),
+        ...(extra.length === 0 ? {} : { extra }),
         ...playedStill(es),
         ...((better ?? 0) > 0 ? { better: better! } : {}),
       } satisfies CageRun;

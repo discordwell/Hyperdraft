@@ -62,6 +62,7 @@ import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
 import { byFlags, doorsNote, moreAhead } from "./behind.ts";
+import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, closing, speakerName } from "./dress.tsx";
 import { CHALK, TAG_ABOVE } from "./skin.tsx";
 import { DECK_LINE, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
@@ -762,9 +763,15 @@ export const hatchNanH = (roomH: number): number => Math.max(0, Math.min(72, Mat
 /** A tier that pays on top of the cells: its label on the reward page, and its name in a sentence (the map's word for the Hard room's kind). */
 export const TIER_SAID = { elite: { label: "Hard fight", said: "Hard fight" }, boss: { label: "Boss", said: "boss" } } as const;
 
-/** The pay's title: what the cells paid, and what the fight's tier paid on top. */
+/** All a won fight brought: what its purse gained from the fight's start. */
+export const paidAll = (p: Paid): number => p.pay + (p.tier?.n ?? 0) + (p.extra ?? []).reduce((n, x) => n + x.n, 0);
+
+/** The pay's title: all of it, and each part by what paid it. */
 export function paidTitle(p: Paid): string {
-  return p.tier === undefined ? `${p.pay} prize money for your cells` : `${p.pay + p.tier.n} prize money: ${p.pay} for your cells and ${p.tier.n} for the ${TIER_SAID[p.tier.of].said}`;
+  const gave = (p.extra ?? []).filter((x) => x.n < 0);
+  const parts = [`${p.pay} for your cells`, ...(p.tier === undefined ? [] : [`${p.tier.n} for the ${TIER_SAID[p.tier.of].said}`]), ...(p.extra ?? []).filter((x) => x.n >= 0).map((x) => `${x.n} for ${x.name}`)];
+  const back = gave.map((x) => `, less ${-x.n} you gave for ${x.name}`).join("");
+  return parts.length === 1 && back === "" ? `${p.pay} prize money for your cells` : `${paidAll(p)} prize money: ${namesOf(parts)}${back}`;
 }
 
 /**
@@ -787,8 +794,12 @@ export function paidLine(p: Paid): string {
 export function CellsPaid(props: { readonly paid: Paid }) {
   const p = props.paid;
   const tip = useTip({ title: paidTitle(p), line: paidLine(p) }, { focusable: false });
+  const parts = [
+    ...(p.tier === undefined ? [] : [{ name: TIER_SAID[p.tier.of].label as string, n: p.tier.n, field: VALUE.paidTier as string, attrs: { "data-paid-tier": p.tier.of } as Readonly<Record<string, string>> }]),
+    ...(p.extra ?? []).map((x, i) => ({ name: x.name, n: x.n, field: VALUE.paidExtra(i), attrs: { "data-paid-extra": x.name } })),
+  ];
   return (
-    <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 12, fontSize: "var(--fs-lg)" }}>
+    <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ flex: "none", display: "inline-flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 12, fontSize: "var(--fs-lg)" }}>
       {p.cells.map((c, i) => (
         <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
           {i > 0 && <span style={{ marginRight: 8 }}>+</span>}
@@ -799,20 +810,19 @@ export function CellsPaid(props: { readonly paid: Paid }) {
           </span>
         </span>
       ))}
+      {parts.map((x, i) => (
+        <span key={`p${i}`} {...x.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <span style={{ marginRight: 6 }}>{x.n < 0 ? "−" : "+"}</span>
+          <span style={{ fontSize: "var(--fs-md)" }}>{x.name}</span>
+          <span data-value-of={x.field}>{Math.abs(x.n)}</span>
+        </span>
+      ))}
       <span>=</span>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK }}>
         <Glyph name="prize" size={22} />
         <span>+</span>
-        <span data-value-of={VALUE.paid}>{p.pay}</span>
+        <span data-value-of={parts.length === 0 ? VALUE.paid : VALUE.paidAll}>{paidAll(p)}</span>
       </span>
-      {p.tier !== undefined && (
-        <span data-paid-tier={p.tier.of} style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK }}>
-          <span style={{ marginRight: 4 }}>{TIER_SAID[p.tier.of].label}</span>
-          <Glyph name="prize" size={22} />
-          <span>+</span>
-          <span data-value-of={VALUE.paidTier}>{p.tier.n}</span>
-        </span>
-      )}
     </div>
   );
 }
