@@ -108,11 +108,10 @@ export type Piece = {
 /** Ruth, behind him at the picture's left: she walks with him through the yard (story 7.3). */
 const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
 
-/** The ways the later waves come in by: a floodlight pole, the street lights outside the gate, the kennel run, the drain grate, the gatehouse door, the gate itself. */
+/** The ways the later waves come in by: a floodlight pole, the street lights outside the gate, the kennel run, the gatehouse door, the gate itself. */
 const POLE_TOP: Way = { id: wayId("pole_top"), at: { x: 0.85, lift: 0.3 } };
 const STREET_LIGHTS: Way = { id: wayId("street_lights"), at: { x: 0.85, lift: 0.3 } };
 const RUN: Way = { id: wayId("kennel_run"), at: 0.9 };
-const GRATE: Way = { id: wayId("grate"), at: 0.8 };
 const GATEHOUSE_DOOR: Way = { id: wayId("gatehouse_door"), at: 0.9 };
 const QUEUE: Way = { id: wayId("queue"), at: 0.95 };
 
@@ -134,13 +133,15 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // Row 2: the Radio Room (an Unknown room): a guard at the set, and something in the static, hiding.
   { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["gate_guard", "crawler"], hides: ["crawler"], people: [RUTH_BEHIND] },
 
-  // Row 3. Three car-sized moths at the lights, a fourth off the top of the pole.
-  { key: "a3_floodlights", scene: "a3-floodlights", kind: "fight", things: ["big_moth", "big_moth", "big_moth"], then: [{ things: ["big_moth"], via: POLE_TOP }], people: [RUTH_BEHIND] },
+  // Row 3. Three car-sized moths at the lights. 2026-12-22: no fourth off the pole. With it the room ran near six turns and
+  // took 39 health of 70 from a player who read their rule; its second wave did that, not the moths' question.
+  { key: "a3_floodlights", scene: "a3-floodlights", kind: "fight", things: ["big_moth", "big_moth", "big_moth"], people: [RUTH_BEHIND] },
   // The tracking dogs: three out, two more down the run. He counts them back in, and there is one too many.
   { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN }], people: [RUTH_BEHIND] },
 
-  // Row 4. Two arms up out of the drain and a crawler between them, then one of each up the grate.
-  { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["storm_arm", "crawler", "storm_arm"], then: [{ things: ["storm_arm", "crawler"], via: GRATE }], people: [RUTH_BEHIND] },
+  // Row 4. Two arms up out of the drain and a crawler between them. 2026-12-22: no arm and crawler after them, for the
+  // Floodlights' reason: over six turns and 38 health, with the arms' rule or without it.
+  { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["storm_arm", "crawler", "storm_arm"], people: [RUTH_BEHIND] },
   // The last guards with a dog between them, one more out of the gatehouse door.
   { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "fight", things: ["gate_guard", "kennel_dog", "gate_guard"], then: [{ things: ["gate_guard"], via: GATEHOUSE_DOOR }], people: [RUTH_BEHIND] },
   // Hard, the one before the middle room (A4 r3, LN703, LN729, LN730: the bible's row 4, one row before the middle's 5):
