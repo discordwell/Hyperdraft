@@ -350,7 +350,7 @@ Front Street, among the blocks · plate `case/rats_in_the_coal_cellar_act1`, the
 A man is frozen in block nineteen. His watch says ten past three.
 
 - **Says:** "Block stays from turn to turn. Theirs too."
-- **Who:** Arne Skog, foreman, 34. Even turns, from T2, he stacks: 5 Block on everybody in there, himself too. Odd turns the tongs, 9. A Goon now, another on T3.
+- **Who:** Arne Skog, foreman, 34. Even turns, from T2, he stacks: 5 Block on everybody in there, himself too. Odd turns the tongs, 9. A Goon now, another on T2.
 - **Asks:** *Which block he's in*, lens or book 4. *Get the tongs under it*, boot or key 4.
 - **Pays:** 12 to 20 gold and a card.
 - **Breaks:** keeping Block for the turn they swing. Here a Duck on turn 1 is still there on turn 4.
@@ -377,7 +377,7 @@ The back stairs of the county jail, going down · plate `district/flats`
 *Every card you play drags the next one along.*
 
 - **Says:** "You're cuffed. Play a card, and the card on its right is pitched with it. You can't pitch any other way."
-- **Who:** Sid Pomeroy, bookkeeper, on the other end of the cuffs. Two Goons, a Mugger on T3.
+- **Who:** Sid Pomeroy, bookkeeper, on the other end of the cuffs. Two Goons, a Mugger on T2.
 - **Asks:** *Down the back stairs*, boot or key 4. *Where he threw the key*, lens or lips 3: the cuffs come off, and you pitch as you always do.
 - **Pays:** 12 to 18 gold and a card. Get him down the stairs and he signs what he knows: an exhibit.
 - **Breaks:** playing the hand in any old order. A one-card turn pitches one card, and the last card in the row drags nothing.
@@ -1679,8 +1679,8 @@ Every fight lands whole: its people with bodies, its room, its words, its Says l
 ### Part one: Act 1, and the shared parts 1 to 7
 
 1. The seam (done).
-2. Nobody swings on turn 1, gold in ranges, a quarter more on the old hits. **Two Undertakers** and **Three Minutes with Victor**, which need nothing else.
-3. Room rules, with the two smallest that show what they are for: **The Ice House**, then **Cuffed to the Witness**.
+2. Nobody swings on turn 1, gold in ranges, a quarter more on the old hits. **Two Undertakers** and **Three Minutes with Victor**, which need nothing else (done).
+3. Room rules, with the two smallest that show what they are for: **The Ice House**, then **Cuffed to the Witness** (done: `mechanics/src/case/rooms/rule.ts`).
 4. **Captain Royce**, and **The Eleventh Day of the Dance**. Royce's pen comes into your hand the way Benny Lusk's Bourbon does today (`addCard`); the paper that stays in your deck is one small new thing. With these two, two runs of Act 1 in a row can share no landmark.
 5. The second move, with **The Dolan Brothers**, **Ma Mulcahy's Table**, **Box Forty-One** and **Nobody Touches Him**. Acts 2 and 3 are waiting for this one.
 6. Takes a card, with **Fingers Farrow**. Act 3 is waiting for it.
