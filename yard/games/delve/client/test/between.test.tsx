@@ -290,7 +290,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       const open = pageOf(store);
       for (const p of picks) expect(open, p.key).toContain(`data-action-key="${html(p.key)}"`);
       expect(open).toContain(`data-control="${CONTROL.nightBack}"`);
-      expect(open.includes(`data-night-raised="${picks[0]!.to?.tier}"`)).toBe(work === "sit");
+      expect(open.includes(`data-pane-tier="${picks[0]!.to?.tier}"`)).toBe(work === "sit");
       const shut = slice.cancel!({ ...slice.init(), night: work });
       expect(shut?.night).toBeNull();
     }

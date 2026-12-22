@@ -28,6 +28,7 @@ import { WaysOn } from "./grid.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
 import type { DelveObs, Model, Msg, NightWork, Shape } from "./shape.tsx";
 import { CONTROL, HERO, VALUE } from "./shape.tsx";
+import { cardFrame } from "./skin.tsx";
 import { RestYard } from "./skin/theatre.tsx";
 import { faceFor, faceOf } from "./table.tsx";
 import type { Faced } from "./table.tsx";
@@ -97,7 +98,7 @@ export const LIST_LINE: Readonly<Record<NightWork, string>> = { sit: "Pick the c
 
 /** A listed card's tooltip: what a press does to it. */
 export const pickWords = ({ card: c, to }: NightCard): { readonly title: string; readonly line: string } =>
-  to !== null ? { title: `Raise ${c.name} to ${metalName(to.tier)}`, line: "Keld works on it all night, for nothing." } : { title: `Burn ${c.name}`, line: "It's out of your deck for the rest of the run." };
+  to !== null ? { title: `Raise ${c.name} to ${metalName(to.tier)}`, line: "It takes her all night and costs you nothing." } : { title: `Burn ${c.name}`, line: "It's out of your deck for the rest of the run." };
 
 /** What a night spent on a card did, once it is done. */
 export const spentWords = (work: NightWork, c: CardView): string => (work === "sit" ? `Keld raised ${c.name} to ${metalName(c.tier)}.` : `You burned ${c.name}.`);
@@ -207,12 +208,13 @@ export function NightPick(props: { readonly pick: NightCard; readonly work: Nigh
   const names = useSnap().shell.settings.labels;
   const words = pickWords(pick);
   const tip = useTip(words);
-  const f = (props.raised === true && pick.to !== null ? nextFace(c, uid, props.o.inner, pick.to) : null) ?? faceOf(c, uid, props.o.inner);
+  const to = props.raised === true ? pick.to : null;
+  const f = (to === null ? null : nextFace(c, uid, props.o.inner, to)) ?? faceOf(c, uid, props.o.inner);
   const layout = size.w === SMALL.w ? smallLayout(names) : size;
   const leaves = work === "burn" ? saysAttrs({ what: "leaves", of: `card:${uid}`, n: null, on: [pick.key as string] }) : {};
   return (
-    <span data-night-card={String(uid)} style={{ position: "relative", display: "block", flex: "none" }} {...leaves}>
-      <Peekable card={c} uid={uid} o={props.o.inner} w={size.w} h={size.h} face={CARD} note={pick.to === null ? words : { title: words.title, line: `${words.line} It will read: ${pick.to.text}` }}>
+    <span data-night-card={String(uid)} style={{ position: "relative", display: "block", flex: "none", ...cardFrame(to?.tier ?? c.tier) }} {...leaves}>
+      <Peekable card={c} uid={uid} o={props.o.inner} w={size.w} h={size.h} face={CARD} frame={false} note={pick.to === null ? words : { title: words.title, line: `${words.line} It will read: ${pick.to.text}` }}>
         <ActionButton actionKey={pick.key} tip={tip} style={CARD_BUTTON}>
           <SmallCard layout={layout} size={size}>
             <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={work} tips kindWord={false} />
@@ -342,10 +344,14 @@ export function listCols(n: number, w: number, pane: number): number {
   return Math.max(1, Math.ceil(n / Math.ceil(n / fit)));
 }
 
-/** One of the pane's faces. */
-function PaneFace(props: { readonly faced: Faced }) {
+/** One of the pane's faces, in the frame of its metal, as the forge's peek draws a raised card. */
+function PaneFace(props: { readonly faced: Faced; readonly tier: number }) {
   const names = useSnap().shell.settings.labels;
-  return <Card face={faceFor(props.faced.face, names)} w={CARD.w} h={CARD.h} zone="peek" tips kindWord={false} />;
+  return (
+    <span data-pane-tier={String(props.tier)} style={{ display: "block", ...cardFrame(props.tier) }}>
+      <Card face={faceFor(props.faced.face, names)} w={CARD.w} h={CARD.h} zone="peek" tips kindWord={false} />
+    </span>
+  );
 }
 
 /**
@@ -379,15 +385,13 @@ function NightList(props: { readonly work: NightWork; readonly picks: readonly N
           </div>
           <div data-night-pane={String(uid)} className="col" style={{ width: pane, flex: "none", alignItems: "center", gap: 12 }}>
             <div className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "center" }}>
-              <PaneFace faced={now} />
+              <PaneFace faced={now} tier={at.card.tier} />
               {next !== null && (
                 <>
                   <span aria-hidden="true" className="display" style={{ width: 24, textAlign: "center", fontSize: "var(--fs-xl)" }}>
                     →
                   </span>
-                  <span data-night-raised={String(at.to!.tier)}>
-                    <PaneFace faced={next} />
-                  </span>
+                  <PaneFace faced={next} tier={at.to!.tier} />
                 </>
               )}
             </div>
