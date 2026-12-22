@@ -27,7 +27,7 @@ describe("a Rewrite in Her Mark's words (4d item 3)", () => {
   it("the Ball's Serve the papers: the way out by its name, and what it turns into", () => {
     const [s] = firstTurns("the_civic_improvement_ball", 1);
     const serve = screen(noir, s!).beats.flatMap((b) => b.steps).find((x) => x.name === "Serve the papers")!;
-    expect(serve.onFill).toBe('When it fills, the next wave comes in and "Out the side door" turns into "Back away from the mirror" (4 of book).');
+    expect(serve.onFill).toBe('When it fills, the next wave comes in and "Out the side door" turns into "Back away from the mirror" (3 of book).');
   });
 
   it("a rival's result keeps the step's name and says what it asks now (Sluice Gate Nine)", () => {

@@ -1,7 +1,7 @@
 // The three coasts: which foes meet you together, and where. No foe is in more than a third of a coast's fights, and
 // each pair is picked so that one makes the other harder.
 
-import type { ActDef, ActNo, CaseDef, CaseId, EnemyId, LeadDef } from "../../../packages/core/src/index.ts";
+import type { ActDef, ActNo, BossDef, CaseDef, CaseId, EnemyId, LeadDef } from "../../../packages/core/src/index.ts";
 import { caseId, leadId } from "../../../packages/core/src/index.ts";
 import { cast, enemies } from "./foes.ts";
 
@@ -45,9 +45,9 @@ function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
   }
   const all = (kind: Kind) => list.filter((f) => f.kind === kind).map((f) => cases.get(f)!) as [CaseId, ...CaseId[]];
   const asLeads = (kind: Kind) => all(kind).map((id) => leadId(id)) as [LeadDef["id"], ...LeadDef["id"][]];
-  const [last, ...others] = all("boss");
+  const [first, ...others] = all("boss").map((fallback): BossDef => ({ variants: [], fallback }));
   return {
-    act, name, coldOpens: all("open"), boss: { variants: [], fallback: last, ...(others.length === 0 ? {} : { others }) },
+    act, name, coldOpens: all("open"), boss: first!, ...(others.length === 0 ? {} : { others: { bosses: others } }),
     midpoint: asLeads("midpoint")[0], elites: asLeads("elite"), pool: asLeads("pool"), street: asLeads("street"),
   };
 }

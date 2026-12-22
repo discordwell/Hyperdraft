@@ -12,7 +12,7 @@
 // relics.
 
 import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, HubOffer, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
-import { LAST_STOP, SYMBOLS, bossCases, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
+import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -1454,7 +1454,7 @@ function passedCost(game: Game, act: number, kind: string, rates: PlayRates): nu
   const pool = kindPools(game, act as ActNo, rules).get(kind) ?? [];
   const a = game.content.acts.find((x) => x.act === act);
   if (pool.length === 0 || a === undefined) return 0;
-  const bosses = bossCases(a.boss).flatMap((c) => (game.content.cases[c] === undefined ? [] : [game.content.cases[c]!]));
+  const bosses = [a.boss.fallback, ...a.boss.variants.map((v) => v.case)].flatMap((c) => (game.content.cases[c] === undefined ? [] : [game.content.cases[c]!]));
   const adds = (flag: string): number =>
     Math.max(0, ...bosses.map((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].filter((slot) => slot.ifFlag === flag).reduce((t, slot) => t + enemyCost(game, slot.enemy, rates), 0)));
   return pool.reduce((t, c) => t + (rules.passed![c] === undefined ? 0 : adds(rules.passed![c]!)), 0) / pool.length;

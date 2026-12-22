@@ -20,6 +20,7 @@ import type { SkateGameTuning } from "../mechanics/types.ts";
 import { act1 } from "./act1.ts";
 import { act2 } from "./act2.ts";
 import { act3 } from "./act3.ts";
+import { DECK_KINDS } from "./deck-kinds.ts";
 import { bailiffDefs } from "./gods.ts";
 import { INTRO } from "./intro.ts";
 import type { CardKey } from "./keys.ts";
@@ -217,4 +218,4 @@ const words: Partial<Words> = {
 const held = (m: unknown): Mechanic => m as Mechanic;
 
 /** The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the line and the debt. */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(line), risk: held(debt) } }, statuses: STATUSES, words };
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(line), risk: held(debt) } }, statuses: STATUSES, words, deckKinds: DECK_KINDS };

@@ -56,8 +56,7 @@ export function bossCase(game: Game, run: RunState): CaseId {
   const topUp = topUpPieces(game, run);
   const read = topUp.length === 0 ? run : { ...run, kit: [...(run.kit ?? []), ...topUp] };
   const variant = boss.variants.find((v) => v.when.every((c) => runCondition(read, c)));
-  if (variant !== undefined) return variant.case;
-  return boss.others === undefined ? boss.fallback : [boss.fallback, ...boss.others][rollIndex(run, rngKeys.boss(run.act), boss.others.length + 1)]!;
+  return variant === undefined ? boss.fallback : variant.case;
 }
 
 /**

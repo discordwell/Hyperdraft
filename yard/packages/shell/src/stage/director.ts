@@ -218,7 +218,9 @@ type Spot = { readonly x: number; readonly y: number; readonly tall: number };
 type Move = {
   readonly name: string;
   readonly t0: number;
-  /** When it is home again, or when another move or a hit cut it. */
+  /** When it is home again by itself. How far through it is is reckoned to this, so a cut to come never hurries it. */
+  end: number;
+  /** When it stops: at its `end`, or before it where another move or a hit cuts it. */
   t1: number;
   /** Its time is its beat's own (`ms`): it runs evenly, whatever it strikes. */
   readonly even: boolean;
@@ -1181,7 +1183,10 @@ export class Director {
     r.homing = t + walk;
     // The move it struck in is home when it is.
     const move = this.moveAt(r, t - 1);
-    if (move !== undefined && !move.even) move.t1 = r.homing;
+    if (move !== undefined && !move.even) {
+      move.end = r.homing;
+      move.t1 = move.cut ? Math.min(move.t1, r.homing) : r.homing;
+    }
     this.home(r, t, ms);
   }
 
@@ -1691,12 +1696,12 @@ export class Director {
     const plays = this.env.plays?.(who, name) ?? false;
     const mine = blows.filter((b) => b.t >= t);
     const last = mine.at(-1);
-    let t1 = t + (ms ?? MOVE_MS);
+    let end = t + (ms ?? MOVE_MS);
     if (ms === null && last !== undefined) {
       const far = Math.abs((this.rigs.get(last.who)?.slot.final() ?? r.slot.final()) - r.slot.final());
-      t1 = last.t + last.dur + (this.reduced ? 0 : plays === "goes" ? Math.max(beat.back, walkMs(far, this.width)) : beat.ret);
+      end = last.t + last.dur + (this.reduced ? 0 : plays === "goes" ? Math.max(beat.back, walkMs(far, this.width)) : beat.ret);
     }
-    r.acts = [...r.acts, { name, t0: t, t1, even: ms !== null, plays, cut: false, aim, blows: mine, spots: new Map() }];
+    r.acts = [...r.acts, { name, t0: t, end, t1: end, even: ms !== null, plays, cut: false, aim, blows: mine, spots: new Map() }];
     if (plays !== "goes" || this.reduced) return;
     // The move carries it from here: what the stage had it doing comes to rest before the first blow lands.
     if (r.strikes > 0) r.carried = true;
@@ -1769,10 +1774,10 @@ export class Director {
     if (this.reduced) return 0.5;
     const first = a.blows[0];
     const last = a.blows.at(-1);
-    if (a.even || first === undefined || last === undefined) return (t - a.t0) / Math.max(1, a.t1 - a.t0);
+    if (a.even || first === undefined || last === undefined) return (t - a.t0) / Math.max(1, a.end - a.t0);
     if (t < first.t) return (0.5 * (t - a.t0)) / (first.t - a.t0);
     const back = last.t + last.pause;
-    return t < back ? 0.5 : 0.5 + (0.5 * (t - back)) / Math.max(1, a.t1 - back);
+    return t < back ? 0.5 : 0.5 + (0.5 * (t - back)) / Math.max(1, a.end - back);
   }
 
   /** Whom a move strikes next, from the figure's own place (`Act.to`): on the way from the `last` it struck to the one `coming`. */
