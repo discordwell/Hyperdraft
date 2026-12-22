@@ -84,12 +84,13 @@ function Line({ from, to, follow = false, sure = false, good = false, quiet = fa
   const path = useRef<SVGPathElement>(null);
   const head = useRef<SVGCircleElement>(null);
   const out = useRef<SVGPathElement>(null);
+  const line = useRef<SVGGElement>(null);
   const mask = useId();
   const ends = useRef({ from, to });
   ends.current = { from, to };
   useEffect(() => {
     let frame = 0;
-    let was = '';
+    let was: string | null = null, lay = '';
     const draw = () => {
       const a0 = ends.current.from();
       const b0 = ends.current.to();
@@ -109,24 +110,30 @@ function Line({ from, to, follow = false, sure = false, good = false, quiet = fa
         const w = Math.min(11, 4 + far / 90);
         const nx = -uy * w;
         const ny = ux * w;
-        path.current?.setAttribute('d',
-          `M${s.x} ${s.y}Q${c.x + nx} ${c.y + ny} ${b.x} ${b.y}Q${c.x - nx} ${c.y - ny} ${s.x} ${s.y}Z`);
-        head.current?.setAttribute('cx', String(b.x));
-        head.current?.setAttribute('cy', String(b.y));
+        const d = `M${s.x} ${s.y}Q${c.x + nx} ${c.y + ny} ${b.x} ${b.y}Q${c.x - nx} ${c.y - ny} ${s.x} ${s.y}Z`;
+        if (d !== lay) { // set again, even to the same, it is painted again
+          path.current?.setAttribute('d', lay = d);
+          head.current?.setAttribute('cx', String(b.x));
+          head.current?.setAttribute('cy', String(b.y));
+        }
         // What a move would do is read while it is aimed: the line leaves out every forecast it would lie over.
         const holes = [...document.querySelectorAll('.t-then, .t-fate')].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
         const cut = holes.map((r) => `M${r.left - 3} ${r.top - 3}h${r.width + 6}v${r.height + 6}h${-r.width - 6}z`).join('');
-        if (cut !== was) out.current?.setAttribute('d', was = cut);
+        if (cut !== was) {
+          out.current?.setAttribute('d', was = cut);
+          if (cut) line.current?.setAttribute('mask', `url(#${mask})`); // a mask as large as the page is dear: only while there is something to leave out
+          else line.current?.removeAttribute('mask');
+        }
       }
       frame = requestAnimationFrame(draw);
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [follow, pointer]);
+  }, [follow, pointer, mask]);
   return (
     <svg ref={own} className="t-line" data-sure={sure ? '' : undefined} data-good={good ? '' : undefined} data-quiet={quiet ? '' : undefined} aria-hidden>
       <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%"><rect width="100%" height="100%" fill="#fff" /><path ref={out} data-cut="" /></mask>
-      <g mask={`url(#${mask})`}><path ref={path} /><circle ref={head} r={sure ? 9 : 5} /></g>
+      <g ref={line}><path ref={path} /><circle ref={head} r={sure ? 9 : 5} /></g>
     </svg>
   );
 }

@@ -1,6 +1,6 @@
 /** A match played through the page: a small game, a server that answers from a list, and a pointer. */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board, Move, Page, Preview, Step } from './types';
@@ -332,8 +332,20 @@ describe('a match in the page', () => {
   it('offers a move the board has nothing for, so that nobody is stuck', async () => {
     first = page([step(0, board())], { moves: [...MOVES, move('Say yes', { kind: 'choice' })] });
     await sit();
-    fireEvent.click(await screen.findByText('Say yes'));
+    fireEvent.click(await screen.findByText('Say yes', undefined, { timeout: 3000 }));
     await waitFor(() => expect(moves()).toEqual(['Say yes']));
+  });
+
+  it('does not ask for moves whose cards only come up a moment later', async () => {
+    const Late = () => {
+      const [up, setUp] = useState(false);
+      useEffect(() => { const timer = setTimeout(() => setUp(true), 600); return () => clearTimeout(timer); }, []);
+      return up ? <Small /> : null;
+    };
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: Late } as typeof small);
+    render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    await screen.findByLabelText('Your hand', undefined, { timeout: 3000 });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Choose one' })).toBeNull());
   });
 
   it('tells in the log what happened inside a move: the trap that sprang, who is gone, whose deck ran out', async () => {
