@@ -104,15 +104,15 @@ describe("Pelagic's pack", () => {
       if (!r.ok) throw new Error(r.rejected.reason);
       return renderObservation(observe(game, r.state)).split("\n").filter((l) => /^ {2}\S.* #\d+ /.test(l));
     };
-    const names = ["Whisk", "Rockfish", "Nip", "Drift Source"];
-    const holds = (h: readonly string[]) => names.every((name) => h.some((l) => l.startsWith(`  ${name} (plain) #`)));
+    const names = ["Whisk", "Wreckfish", "Nip", "Drift Source"];
+    const holds = (h: readonly string[]) => names.every((name) => h.some((l) => l.startsWith(`  ${name} #`)));
     const hand = Array.from({ length: 40 }, (_, i) => handOf(i + 3)).find(holds) ?? [];
     expect(hand.length).toBeGreaterThan(0);
-    const said = (name: string) => hand.find((l) => l.startsWith(`  ${name} (plain) #`));
+    const said = (name: string) => hand.find((l) => l.startsWith(`  ${name} #`));
     expect(said("Whisk")).toMatch(/ #\d+ \(1 Glow, 1\/2 follower\): When he joins, look at /);
-    expect(said("Rockfish")).toMatch(/ #\d+ \(2 mana, 2\/2 follower\): A foe that hits it takes 1\./);
+    expect(said("Wreckfish")).toMatch(/ #\d+ \(4 mana, or 1 young; 4\/4 follower\): /);
     expect(said("Nip")).toMatch(/ #\d+ \(1 mana, trick\): 2 damage to a foe\./);
-    expect(said("Drift Source")).toMatch(/ #\d+ \(source\): Drift\./);
+    expect(said("Drift Source")).toMatch(/ #\d+ \(source\): Gives 1 Drift mana each turn\./);
   });
 
   it.each([

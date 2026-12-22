@@ -169,7 +169,7 @@ export const DRIFT: Cards = {
       ask: one("spent", "follower(it)"),
     },
     practised: {
-      text: "Take a follower back from your spent pile, and another for each follower that sank this turn.",
+      text: "Take a follower back from your spent pile, and the dearest one left there for each follower that sank this turn.",
       rule: ["cast: regain(aim); regain_more(sunk)"],
       ask: one("spent", "follower(it)"),
     },

@@ -103,8 +103,8 @@ export const GOLD: Cards = {
       rule: ["joins: draw(timesjoined(me))"],
     },
     practised: {
-      text: "Rise. When any follower joins that has joined before in this fight, draw a card for each time it has.",
-      rule: ["joins yours if timesjoined(it)>1: draw(timesjoined(it)-1)"],
+      text: "Rise. When it joins, draw a card for each time it has joined this fight. When any other follower joins again, draw a card.",
+      rule: ["joins: draw(timesjoined(me))", "joins other if timesjoined(it)>1: draw(1)"],
     },
     fact: "Comes up every night, in a shell it has been building for twenty years.",
   }),
@@ -141,11 +141,11 @@ export const GOLD: Cards = {
     name: "Salp", animal: "salp", rarity: "uncommon", step: 2, builds: ["shoal", "rise", "gulp"],
     cost: cost(0, "glow", "drift"), body: [1, 1],
     plain: {
-      text: "When it joins, if you have room, it may eat 1 food: another Salp joins.",
+      text: "When it joins, if there is food and room, it eats 1 and another Salp joins.",
       rule: ["joins if food>0 and room>0: gulp(me,1); copyjoin(me,0)"],
     },
     practised: {
-      text: "When it joins, if you have room, it may eat 1 food: another Salp joins, as grown as this one.",
+      text: "When it joins, if there is food and room, it eats 1 and another Salp joins, as grown as this one.",
       rule: ["joins if food>0 and room>0: gulp(me,1); copyjoin(me,1)"],
     },
     fact: "Buds off chains of hundreds of itself when food is thick.",

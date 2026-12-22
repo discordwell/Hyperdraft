@@ -28,7 +28,7 @@ export const NONE: Cards = {
       ask: anyOf("hand"),
     },
     practised: {
-      text: "Put any number of cards from your hand in the spent pile. Draw as many, and one more for each trick you have played this turn.",
+      text: "Put any number of cards from your hand in the spent pile. Draw as many, and one more for each trick you have played this turn, this one too.",
       rule: ["cast: k=spend(picked); draw(k+tricks)"],
       ask: anyOf("hand"),
     },
@@ -53,9 +53,9 @@ export const NONE: Cards = {
     name: "Jet Away", rarity: "common", step: 2, builds: ["rise", "ink"],
     cost: cost(1),
     plain: {
-      text: "Take a follower back to your hand. The next strike at Maren misses.",
-      rule: ["cast: lift(aim); miss(1)"],
-      ask: one("mine"),
+      text: "You may take a follower back to your hand. The next strike at Maren misses.",
+      rule: ["cast if aim: lift(aim)", "cast: miss(1)"],
+      ask: maybe("mine"),
     },
     practised: {
       text: "Take any number of followers back to your hand. For each, one strike at Maren misses.",

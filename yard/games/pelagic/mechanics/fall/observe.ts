@@ -676,15 +676,5 @@ export function fallTell(ev: MechEvent, words: Words): string {
   }
 }
 
-// ---- a card's number now -------------------------------------------------------------------------------------------------------
-
-/** The first count a card reads, as it stands now, or null where it reads none. */
-export function fallAmountNow(es: EncSim, s: FallState, card: CardUid): number | null {
-  const inst = es.run.deck[card];
-  const fc = inst === undefined ? null : cardOf(es.game, inst.card);
-  if (inst === undefined || fc === null) return null;
-  return nowOf(es, s, countsRead(es.game, faceAt(fc, inst.tier).rule), Number(card), null)[0]?.n ?? null;
-}
-
 /** The cause of a loss in words ("the hunt"). */
 export const FALL_CAUSE = "the hunt";
