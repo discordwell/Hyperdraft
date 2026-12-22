@@ -12,7 +12,7 @@ import type { CardDef, CardFace, RelicDef } from "./content.ts";
 import type { Amount } from "./ops.ts";
 import type { CardId, CardUid, EnemyUid, RelicId } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
-import type { EffectSource, EncounterState, RunState } from "./state.ts";
+import type { EffectSource, EncounterState, ModuleWord, RunState } from "./state.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
 
@@ -200,6 +200,9 @@ export type MechRule = { readonly id: string; readonly text: string };
  */
 export type CardOpTextAt = { readonly game: Game; readonly held: readonly string[] };
 
+/** How a screen and the text game say a module's choice of cards from the hand: taking one, before its name, and stopping. */
+export type HandChoiceWords = { readonly pick: string; readonly done: string };
+
 /** A fault a module's `check` finds in the game's content. */
 export type MechFault = { readonly code: string; readonly path: string; readonly message: string };
 
@@ -316,6 +319,17 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly cardOp?: {
     readonly apply: (es: EncSim, s: S, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null }) => void;
     readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt) => string;
+  };
+  /**
+   * Choices of cards from the hand that its cards' words ask for (choose.ts `beginModuleChoice`; beast, 2026-12-22):
+   * core's one pause for up to n cards of the hand, on every screen, for every player and for undo, where the module
+   * says what becomes of each card. `take` moves a chosen card out of the hand; `words` say the choice ("discard",
+   * "discard no more"); `pick` is the test players' answer: the next card to choose, or null to stop.
+   */
+  readonly handChoice?: {
+    readonly take: (es: EncSim, s: S, ev: string, card: CardUid) => void;
+    readonly words: (ev: string) => HandChoiceWords;
+    readonly pick: (es: EncSim, s: S, ev: string) => CardUid | null;
   };
   /**
    * Whether an enemy whose health runs out is defeated (ask T3-zero-say; the defining module's only): absent, it is, as
@@ -923,6 +937,28 @@ export function mechCardOp(es: EncSim, op: { readonly id: MechanicId; readonly e
 /** The module's words for a card's `mech` operation, a clause, its amount said by `said`; `held`, the relics the run holds where the words are read for a run. */
 export function mechCardOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, said: (noun: (n: number) => string) => string, held?: readonly string[]): string {
   return cardOpOf(game, op.id).op.text(op.ev, op.n, said, { game, held: held ?? [] });
+}
+
+/** The module whose word asked for cards of the hand, with its `handChoice`; throws for one that takes none. */
+function handChoiceOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly choice: NonNullable<Mechanic["handChoice"]> } {
+  const m = modulesOf(game).find((x) => x.id === id);
+  if (m?.handChoice === undefined) throw new Error(`no module ${id} takes cards chosen from the hand`);
+  return { m, choice: m.handChoice };
+}
+
+/** A card chosen from the hand for a module's word: the module moves it out of the hand (choose.ts `chooseCard`). */
+export function mechTakeChosen(es: EncSim, by: ModuleWord, card: CardUid): void {
+  const { m, choice } = handChoiceOf(es.game, by.id);
+  guarded(es, m, "handChoice", () => choice.take(es, mechState(es, m), by.ev, card));
+}
+
+/** How the module says its choice (`HandChoiceWords`). */
+export const mechChoiceWords = (game: Game, by: ModuleWord): HandChoiceWords => handChoiceOf(game, by.id).choice.words(by.ev);
+
+/** The test players' next card for a module's choice, or null to stop (sim turn-search.ts `handChoice`). */
+export function mechChoicePick(es: EncSim, by: ModuleWord): CardUid | null {
+  const { m, choice } = handChoiceOf(es.game, by.id);
+  return guarded(es, m, "handChoice", () => choice.pick(es, mechState(es, m), by.ev));
 }
 
 /** The words of an attack's hit words (`hitWords`), each from the first module that words it, in the flags' order; a word none words is left out. */
