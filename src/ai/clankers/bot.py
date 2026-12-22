@@ -119,7 +119,7 @@ def worth(s: C.State, me: int, w: Weights) -> float:
             n += robot_worth(r, p - r.turn if p > r.turn else 0, w)
         for m in seat.machines:
             n += w.machine * m.card.cost
-        n += 1.0 * (seat.saved + seat.bonus)
+        n += seat.bonus
         total += n if i == me else -n
     if s.yard:
         best = sorted((piece_worth(p.card, w) for p in s.yard), reverse=True)[:4]
@@ -327,6 +327,8 @@ class Bot:
         kind = C.to_move(s)[1]
         if kind == "block":
             return self._block(s)
+        if kind == "mulligan":
+            return self._opening(s)
         while self.plan:
             m = parse(self.plan.pop(0))
             if m in legal:
@@ -373,6 +375,15 @@ class Bot:
             if len(left) == 1 or until is not None and self.clock() > until:
                 break
         return some[max(left, key=lambda k: won[k])]
+
+    def _opening(self, s: C.State) -> C.Move:
+        """Keep what the first three turns can pay for, and two dearer cards at most."""
+        cards = sorted(C.in_hand(s, self.me), key=lambda x: x[1].cost)
+        early = [c for _, c in cards if c.cost <= 3]
+        robots = sum(c.kind == C.CHASSIS for c in early)
+        dear = [x for x, c in cards if c.cost > 3]
+        back = dear[2:] if robots else [x for x, c in cards if c.kind != C.CHASSIS or c.cost > 3][1:]
+        return ("back under", back[-1]) if back else ("keep",)
 
     # ------------------------------------------------------------ blocks
     def _block(self, s: C.State) -> C.Move:
@@ -461,7 +472,10 @@ class Bot:
             lines = self._beam(root, lv.beam, lv.depth)
         lines.sort(key=lambda x: -x.score)
         found: list[tuple[float, list[str]]] = []
-        for line in lines[:lv.ends]:
+        some = lines[:lv.ends]
+        if not root.asks and all(x.moves for x in some):  # attack first and spend it all afterwards
+            some.append(next(x for x in lines if not x.moves))
+        for line in some:
             s = line.s
             if s.phase == "over":
                 found.append((worth(s, me, self.w), list(line.moves)))

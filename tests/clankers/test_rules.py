@@ -9,10 +9,17 @@ from src.ai.clankers.port import HAND, PORT, ClankersGame, deal_hidden, position
 from src.engine import clankers_core as C
 
 
+def begun(seed: int, first: str, second: str) -> C.State:
+    s = C.new_game(seed, first, second)
+    C.do(s, ("keep",))
+    C.do(s, ("keep",))
+    return s
+
+
 @pytest.fixture
 def s() -> C.State:
     """A match in the first seat's third turn, with nothing on either floor and nobody holding a card."""
-    s = C.new_game(1, "forge", "bulwark")
+    s = begun(1, "forge", "bulwark")
     for seat in s.seats:
         seat.hand.clear()
     s.turn, s.active = 5, 0
@@ -47,6 +54,18 @@ def attack(s: C.State, robot: C.Robot, blocker: C.Robot | None = None) -> None:
 
 def names(pieces) -> list[str]:
     return [p.card.name for p in pieces]
+
+
+def test_cards_put_back_before_the_first_turn_are_drawn_anew_once():
+    s = C.new_game(1, "forge", "bulwark")
+    first, second = s.seats[0].hand[:2]
+    C.do(s, ("back under", first))
+    C.do(s, ("back under", second))
+    C.do(s, ("keep",))
+    assert len(s.seats[0].hand) == C.HAND and not {first, second} & set(s.seats[0].hand)
+    assert C.to_move(s) == (1, "mulligan")
+    C.do(s, ("keep",))
+    assert C.to_move(s) == (0, "main") and s.turn == 1
 
 
 def test_a_robot_rests_the_turn_it_is_built_and_a_part_works_at_once(s):
@@ -221,7 +240,7 @@ def test_a_heavy_assembly_takes_over_a_robots_parts_in_their_order(s):
 
 
 def test_each_program_makes_the_next_one_cheaper_for_ethos_and_a_loop_engine_runs_an_old_one_again():
-    s = C.new_game(2, "ethos", "forge")
+    s = begun(2, "ethos", "forge")
     s.seats[0].hand.clear()
     s.seats[0].compute = 9
     engine, target = stand(s, 0, "Loop Engine"), stand(s, 1, "Heavy Assembly", "Tungsten Carapace")

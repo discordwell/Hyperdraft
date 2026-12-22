@@ -6,6 +6,8 @@ The rules live in `src/engine/clankers_core.py`, the cards and decks in `src/car
 
 ## The rules
 
+**Before the first turn** each side may put any cards of its hand back under its deck, once, and draws as many.
+
 **Your turn.** Your robots are ready again. You get your compute: 2 on your first turn, one more each turn, up to 10. The second player gets one more on each of its first two turns. You draw until you hold six cards. Then, in any order and as long as the compute lasts: build, weld, run programs, set up machines, use what your robots can do, and attack once. Compute you do not spend is gone.
 
 **Building.** A chassis becomes a robot. It rests the turn it is built: it cannot attack until your next turn, but it can block.

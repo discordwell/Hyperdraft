@@ -86,7 +86,7 @@ CARDS = (
     chassis("Bastion Frame", 3, 1, 9, 4, "It blocks even when it is exhausted.", on={"always_blocks": True}),
     chassis("Containment Sergeant", 3, 1, 7, 2, "Each time a part comes off any robot, their workshop loses 1.",
             on={"part_off": lambda s, i, r, p, gone: C.hurt(s, 1 - i, 1, "Containment Sergeant")}),
-    chassis("Mortar Lieutenant", 4, 2, 7, 2, "",
+    chassis("Mortar Lieutenant", 4, 4, 7, 2, "",
             acts=(C.Act("Exhaust it: it hits a robot of theirs with all its power, and nothing hits back", _fire, exhaust=True, targets=their_robots),)),
     chassis("Vault Chassis", 4, 1, 10, 3, "Every hit on it is 1 smaller.", hard=1),
     chassis("Sentinel Crane", 5, 2, 10, 4, "At the start of your turn, weld a part from the yard for nothing.",

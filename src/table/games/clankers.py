@@ -115,7 +115,7 @@ class Clankers(TableGame):
             return {
                 "id": SEATS[i], "core": core, "workshop": max(0, x.life), "workshop_when_whole": C.WORKSHOP,
                 "turns_begun": own_turns, "compute": x.compute if s.active == i else 0,
-                "compute_next_turn": C.compute_on(coming) + x.bonus + x.saved,
+                "compute_next_turn": C.compute_on(coming) + x.bonus,
                 "hand": [in_hand(c, i) for c in x.hand if own or c in x.known], "hand_size": len(x.hand),
                 "library": len(x.lib), "robots": [robot(r, i, n) for r, n in zip(x.floor, C.powers(s, i))],
                 "machines": [m.id for m in x.machines], "programs_run": list(x.spent),
@@ -128,6 +128,7 @@ class Clankers(TableGame):
         return {
             "turn": s.turn, "active": side_of[s.active], "to_move": None if who is None else side_of[who[0]],
             "phase": "over" if who is None else "question" if who[1] == "choice" else "blocks" if who[1] == "block" else
+                     "mulligan" if who[1] == "mulligan" else
                      "attacking" if s.sent else "attacked" if s.fought else "building",
             "overtime": {"from_turn": C.OVERTIME, "turns_until": max(0, C.OVERTIME - s.turn),
                          "next_loss": C.overtime(s.turn + 1)},
@@ -260,7 +261,8 @@ def _told(board: dict[str, Any]) -> str:
     you, foe = board["you"], board["foe"]
     active = you if board["active"] == "you" else foe
     whose = "Your" if board["active"] == "you" else "Their"
-    out = [f"{whose} turn {val(active['turns_begun'])}, {val(active['compute'])} compute left. " + {
+    out = ["Before the first turn: each side may put cards back under its deck, and then draws as many."] if board["phase"] == "mulligan" else [
+        f"{whose} turn {val(active['turns_begun'])}, {val(active['compute'])} compute left. " + {
         "building": f"{'You have' if active is you else 'They have'} not attacked yet this turn.",
         "attacked": f"{'You have' if active is you else 'They have'} attacked this turn.",
         "attacking": "Robots are being sent to attack.", "blocks": "The attack waits for the blocks.",

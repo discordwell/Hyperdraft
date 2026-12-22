@@ -3,6 +3,8 @@
 Two workshops build robots and send them at each other. A robot is a chassis with parts welded on it, one over
 the other: ``Robot.parts`` is in weld order, so the last one is the outermost.
 
+Before the first turn each side may put cards of its hand back under its deck, once, and draws as many.
+
 A turn. Your robots are ready again, your compute is filled (one more each turn of the match, up to ten) and your
 hand is filled to six. Then, in any order: build a chassis, weld a part from your hand or from the yard onto a robot
 of yours with a free mount, run a program, set up a machine, use what your robots can do, and once a turn attack.
@@ -194,7 +196,7 @@ class Robot:
 
 class Seat:
     __slots__ = ("core", "life", "compute", "hand", "lib", "spent", "floor", "machines", "programs", "built", "welded",
-                 "saved", "bonus", "known")
+                 "bonus", "known")
 
     def __init__(self, core: Card):
         self.core, self.life, self.compute = core, WORKSHOP, 0
@@ -204,7 +206,6 @@ class Seat:
         self.floor: list[Robot] = []
         self.machines: list[Piece] = []
         self.programs = self.built = self.welded = 0  # this turn's
-        self.saved = 0  # compute kept over
         self.bonus = 0  # more compute at the start of the next turn
         self.known: frozenset[str] = frozenset()  # cards in this hand the other side has seen
 
@@ -213,7 +214,7 @@ class Seat:
         s.core, s.life, s.compute = self.core, self.life, self.compute
         s.hand, s.lib, s.spent = self.hand[:], self.lib[:], self.spent[:]
         s.floor, s.machines = [r.copy() for r in self.floor], [m.copy() for m in self.machines]
-        s.programs, s.built, s.welded, s.saved, s.bonus = self.programs, self.built, self.welded, self.saved, self.bonus
+        s.programs, s.built, s.welded, s.bonus = self.programs, self.built, self.welded, self.bonus
         s.known = self.known
         return s
 
@@ -226,7 +227,7 @@ class State:
         self.seats: list[Seat] = []
         self.names: dict[str, Card] = {}  # what each dealt card is; shared by copies until a redeal
         self.yard: list[Piece] = []
-        self.turn, self.active, self.phase = 0, 0, "main"  # main, block, over
+        self.turn, self.active, self.phase = 0, 0, "mulligan"  # mulligan, main, block, ending, over
         self.sent: list[str] = []  # robots sent to attack, in lane order
         self.blocks: dict[str, str] = {}  # attacker -> blocker
         self.fought = False
@@ -281,8 +282,8 @@ def new_game(seed: int, first: str, second: str) -> State:
             s.names[seat.lib[-1]] = card(name)
         rng.shuffle(seat.lib)
         s.seats.append(seat)
+    draw(s, 0, HAND)
     draw(s, 1, HAND)
-    start_turn(s)
     return s
 
 
@@ -740,8 +741,8 @@ def start_turn(s: State) -> None:
             p.used = False
     for m in seat.machines:
         m.used = False
-    seat.compute = compute_on(s.turn) + seat.bonus + seat.saved
-    seat.bonus = seat.saved = seat.programs = seat.built = seat.welded = 0
+    seat.compute = compute_on(s.turn) + seat.bonus
+    seat.bonus = seat.programs = seat.built = seat.welded = 0
     note(s, "turn", seat=SEATS[i], turn=s.turn)
     if s.turn >= OVERTIME:
         hurt(s, i, overtime(s.turn), "overtime")
@@ -776,12 +777,12 @@ Move = tuple
 
 
 def to_move(s: State) -> Optional[tuple[int, str]]:
-    """The seat that must choose and what it is asked: "main", "block" or "choice"."""
+    """The seat that must choose and what it is asked: "mulligan", "main", "block" or "choice"."""
     if s.phase == "over":
         return None
     if s.asks:
         return s.asks[0].seat, "choice"
-    return (1 - s.active, "block") if s.phase == "block" else (s.active, "main")
+    return (1 - s.active, "block") if s.phase == "block" else (s.active, "mulligan" if s.phase == "mulligan" else "main")
 
 
 def in_hand(s: State, i: int) -> list[tuple[str, Card]]:
@@ -804,6 +805,8 @@ def moves(s: State) -> list[Move]:
     if kind == "choice":
         q = s.asks[0]
         return [("pick", o) for o, _ in ASKS[q.key].options(s, q)]
+    if kind == "mulligan":
+        return [("back under", x) for x in seat.hand] + [("keep",)]
     if kind == "block":
         out: list[Move] = []
         free = [b for b in seat.floor if b.id not in s.blocks.values()]
@@ -964,6 +967,16 @@ def do(s: State, m: Move) -> None:
         s.blocks[m[2]] = m[1]
     elif kind == "hold":
         hold(s)
+    elif kind == "back under":
+        seat.hand.remove(m[1])
+        seat.lib.insert(0, m[1])
+    elif kind == "keep":
+        draw(s, i, HAND - len(seat.hand))
+        if i == 0:
+            s.active = 1
+        else:
+            s.phase = "main"
+            start_turn(s)
     elif kind == "pick":
         q = s.asks.pop(0)
         ASKS[q.key].do(s, q, m[1])
@@ -1094,6 +1107,11 @@ def label(s: State, m: Move) -> str:
         return f"Block their {named(s, m[2])} with {named(s, m[1])}"
     if kind == "hold":
         return "Fight it out with these blocks" if s.blocks else "Block nothing"
+    if kind == "back under":
+        return f"Put {_copy(s, i, m[1])} back under the deck"
+    if kind == "keep":
+        n = HAND - len(s.seats[i].hand)
+        return f"Keep the rest and draw {n}" if n else "Keep this hand"
     if kind == "pick":
         q = s.asks[0]
         return dict(ASKS[q.key].options(s, q))[m[1]]

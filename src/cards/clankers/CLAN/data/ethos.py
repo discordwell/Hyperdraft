@@ -93,9 +93,9 @@ CARDS = (
             on={"program": _this_turn(2)}),
     chassis("Containment Scribe", 3, 1, 6, 2, "Each time you run a program, their workshop loses 2.",
             on={"program": lambda s, i, r, p, card: C.hurt(s, 1 - i, 2, "Containment Scribe")}),
-    chassis("Loop Engine", 4, 2, 8, 2, "", acts=(
+    chassis("Loop Engine", 4, 3, 8, 2, "", acts=(
         C.Act("Run a program again that you ran before in this match", _once_more, targets=_old_programs, price=_old_price),)),
-    chassis("Recursive Sentinel", 5, 2, 10, 3, "The first program you run each turn runs twice.", on={"twice": True}),
+    chassis("Recursive Sentinel", 5, 4, 10, 3, "The first program you run each turn runs twice.", on={"twice": True}),
     chassis("Endurance Frame", 9, 5, 12, 3, "Costs 1 less for each program you have run this match.",
             on={"price": lambda s, i: -len(s.seats[i].spent)}),
     # weapons
@@ -111,8 +111,6 @@ CARDS = (
     armour("Soft-Cycle Ridge", 2, 0, 6, "When it comes off, draw a card.",
            on={"comes_off": lambda s, i, r, p, by: C.draw(s, i, 1)}),
     gadget("Logic Buffer", 2, 0, 4, "The first hit on its robot each turn does nothing.", on={"ignores_first": True}),
-    gadget("Cooldown Harness", 1, 0, 3, "You keep up to 3 unused compute for your next turn.",
-           on={"end": lambda s, i, r, p: setattr(s.seats[i], "saved", min(3, s.seats[i].compute))}),
     # programs
     program("Heuristic Loop", 1, "Draw a card. If it is your third program this turn, or later, draw 3.", _loop),
     program("Reroute Power", 1, "A robot of yours is ready, has +2 power, and may attack this turn.", _may_attack,
@@ -131,7 +129,7 @@ DECKS = (
         *["Heuristic Sentry"] * 2, *["Bulwark Frame"] * 3, *["Subroutine Core"] * 3, *["Containment Scribe"] * 2,
         *["Loop Engine"] * 2, *["Recursive Sentinel"] * 2, *["Endurance Frame"] * 2, "Decoder Spike",
         *["Logic Lance"] * 2, *["Heuristic Lance"] * 3, *["Cipher Rotor"] * 2, "Containment Lattice",
-        "Containment Lattice", *["Soft-Cycle Ridge"] * 1, *["Logic Buffer"] * 2, "Cooldown Harness",
-        *["Heuristic Loop"] * 2, *["Reroute Power"] * 1, *["Scrap Salvo"] * 2, "Diagnostic Sweep",
+        "Containment Lattice", *["Soft-Cycle Ridge"] * 1, "Logic Buffer",
+        *["Heuristic Loop"] * 2, *["Reroute Power"] * 2, *["Scrap Salvo"] * 3, "Diagnostic Sweep",
         *["Garbage Collector"] * 2, *["Subroutine Cascade"] * 2)),
 )

@@ -91,7 +91,7 @@ CARDS = (
             on={"build": lambda s, i, r, p: C.draw(s, i, 1) if len(s.seats[i].floor) > 1 else None}),
     chassis("Linked Crawler", 2, 0, 2, 1, "+1 power for each other robot of yours.",
             on={"power": lambda s, i, r, p: len(s.seats[i].floor) - 1}),
-    chassis("Magenta Buzzer", 2, 2, 1, 1, "Only a robot with no parts can block it.",
+    chassis("Magenta Buzzer", 2, 3, 1, 1, "Only a robot with no parts can block it.",
             on={"dodges": lambda s, a, b: bool(b.parts)}),
     chassis("Affection-Bot", 2, 1, 4, 2, "When a part is welded on it, draw a card.",
             on={"welded_here": lambda s, i, r, p, new: C.draw(s, i, 1)}),
@@ -112,7 +112,7 @@ CARDS = (
            on={"weld": _climbed}),
     # programs and machines
     program("Joybomb", 2, "Break a robot of yours. Your other robots have +2 power this turn.", _joybomb, my_robots),
-    program("Swarm Surge", 4, "Your robots are ready again, and you may attack again this turn.", _all_ready),
+    program("Swarm Surge", 3, "Your robots are ready again, and you may attack again this turn.", _all_ready),
     machine("Mass-Production Line", 3, "At the start of your turn, build a Tinkerling, with a part from the yard on it if "
             "you like.", start=_line),
 )
