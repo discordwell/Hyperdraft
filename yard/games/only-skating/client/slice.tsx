@@ -20,7 +20,7 @@ import type { Arm } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../mechanics/types.ts";
 import { blessingOf } from "./offer.tsx";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
-import type { Answer, EndingKey, Local, Said, SeamPicture, Shape, SkateObs } from "./shape.tsx";
+import type { Answer, Beaten, EndingKey, Local, Said, SeamPicture, Shape, SkateObs } from "./shape.tsx";
 import { ART, FIG, placeOfFight, readHub } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, said: null, answer: null, seam: null };
@@ -200,6 +200,20 @@ export function wonOf(step: { readonly before: Pick<SkateObsLike, "screen" | "ru
 }
 
 /**
+ * Who a fight won was, where it was a boss, and the parts it gave unasked (`Beaten`). Regression (2026-12-22): a boss won
+ * like any trooper, "Fight won" and the coin, and the part it gave went into the bar with no word on the screen.
+ */
+export function beatenOf(step: { readonly before: { readonly screen: { readonly view: string; readonly case?: { readonly id: unknown } }; readonly run: { readonly relics: readonly { readonly relic: unknown }[] } }; readonly after: { readonly screen: { readonly view: string }; readonly run: { readonly relics: readonly { readonly relic: unknown }[] } } }, local: Pick<Local, "beaten">): Beaten | null {
+  if (step.after.screen.view !== "reward") return null;
+  if (step.before.screen.view !== "encounter") return paysFight(step.before.screen) && paysFight(step.after.screen) && local.beaten?.boss != null ? { ...local.beaten, gave: [] } : null;
+  const fight = game.content.cases[step.before.screen.case?.id as keyof typeof game.content.cases];
+  const enemy = fight?.tier === "boss" ? fight.enemies.find((e) => game.content.enemies[e.enemy]?.role === "boss")?.enemy : undefined;
+  const had = new Set(step.before.run.relics.map((r) => r.relic));
+  const gave = step.after.run.relics.flatMap((r) => (had.has(r.relic) ? [] : [String(r.relic)]));
+  return enemy === undefined && gave.length === 0 ? null : { boss: enemy === undefined ? null : { enemy: String(enemy), name: game.content.enemies[enemy]!.name }, gave };
+}
+
+/**
  * Whether a page is a fight's pay: a reward page of cards or of a hard fight's or a boss's part. A Stash's parts and the
  * run's first pick are no fight's pay, though they are reward pages too. T7 r6 (looker-screen 6): a run that went from
  * a fight's cards straight into a Stash headed the Stash "Fight won +15", the fight's coin said again over parts it did
@@ -271,7 +285,7 @@ const NO_POPS: readonly PartPop[] = [];
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, answer: i.local.answer, seam: i.local.seam ?? null, won: i.local.won ?? null, cut: i.local.cut ?? null, told: i.local.told ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, answer: i.local.answer, seam: i.local.seam ?? null, won: i.local.won ?? null, cut: i.local.cut ?? null, beaten: i.local.beaten ?? null, told: i.local.told ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -301,7 +315,7 @@ export const slice: Slice<Shape> = {
     const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : healedBefore(step.shown);
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
     const { won, cut } = wonOf(step, local);
-    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, answer: answerOf(step.action, step.key as string, step.before.gods?.arm), seam: seamOf(step.shown), won, cut, told: toldOf(step, local), ending: endingOf(step) };
+    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, answer: answerOf(step.action, step.key as string, step.before.gods?.arm), seam: seamOf(step.shown), won, cut, beaten: beatenOf(step, local), told: toldOf(step, local), ending: endingOf(step) };
   },
   onCue: (d, local) => {
     // The golden hand has the stage to itself: what is said over it, and the landing's sum, step aside until it is gone.

@@ -33,7 +33,7 @@ import { OfferNotes, PartNote } from "../pops.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, PLATE, VALUE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { FightWon, PlaceBehind, ToldLine, fixCloser, fixName, lossLine, overPictures } from "../views.tsx";
+import { FightWon, Gave, PlaceBehind, gaveOf, ToldLine, fixCloser, fixName, lossLine, overPictures } from "../views.tsx";
 import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { PartForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
@@ -403,6 +403,8 @@ function HomeBehind(props: Props) {
 const PART_PICTURE = 0.32;
 const PART_FRAME = 26;
 const PART_LEAST = 44;
+/** The row of what a win gave unasked (views.tsx `Gave`). */
+const GAVE_H = 56;
 
 function PhoneReward(props: Props) {
   const m = props.model;
@@ -417,7 +419,8 @@ function PhoneReward(props: Props) {
   // Every reward page a fight pays (a hard fight's part, then its card), with the cut a debt left unpaid took (T7 r5 p1).
   const won = !home && m.won != null;
   // Her closing line under it, where the fight has one (`ToldLine`; T7 r6, first-timer 2).
-  const top = won ? 32 + PHONE.gap + (m.told != null ? 30 + PHONE.gap : 0) : 0;
+  const gave = home ? [] : gaveOf(m);
+  const top = (won ? (m.beaten?.boss == null ? 32 : 42) + PHONE.gap + (m.told != null ? 30 + PHONE.gap : 0) : 0) + (gave.length > 0 ? GAVE_H + PHONE.gap : 0);
   // Two parts or fewer side by side where the column is wide; else one under another, the column scrolling.
   const across = relics.length > 0 && relics.length * Math.min(phoneOfferWidth(relics.length), 240) + (relics.length - 1) * PHONE.gap <= r.w;
   const relicW = across ? Math.floor((r.w - (relics.length - 1) * PHONE.gap) / relics.length) : r.w;
@@ -426,7 +429,8 @@ function PhoneReward(props: Props) {
   const partW = across ? relicW : Math.min(relicW, Math.round(Math.max(PART_LEAST, tile) / PART_PICTURE));
   return (
     <Page {...props} region="reward" behind={home ? <HomeBehind {...props} /> : <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
-      {won && <FightWon coin={m.won!} cut={m.cut ?? null} phone />}
+      {won && <FightWon coin={m.won!} cut={m.cut ?? null} boss={m.beaten?.boss ?? null} phone />}
+      {gave.length > 0 && <Gave parts={gave} from={m.beaten?.boss?.name ?? null} phone />}
       {won && m.told != null && <ToldLine text={m.told} />}
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} all={choice.all === true} phone />}
       {choice?.choice === "card" && <Offered zone={ZONE.reward} size={fewCards({ w: r.w, h: r.h - top }, choice.options.length)} take="Tap to take it into your deck." cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}

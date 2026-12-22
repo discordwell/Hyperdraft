@@ -27,7 +27,7 @@ const at = (id: string): number => tutorial.findIndex((t) => t.id === id);
 describe("the first fight's guide", () => {
   /** Her first turn with these cards played: the step the guide is at once it is spent, and the fight then. */
   const firstTurn = (cards: readonly CardKey[]): { readonly id: string | null; readonly s: GameState } => {
-    let s = plantHand(fightOf(game, fight(NEWCOMER), STARTER), [...cards, "brace", "brace"]);
+    let s = plantHand(fightOf(game, fight(NEWCOMER), STARTER), [...cards, "brace", "brace"], 3);
     expect(idAt(0, seenOf(s, null))).toBe("trick");
     for (const k of cards) s = play(game, s, inHand(game, s, k)[0]!).state;
     return { id: idAt(at("stack"), seenOf(s, "play")), s };

@@ -178,6 +178,12 @@ export type Answer = { readonly t: "taken"; readonly god: Kind } | { readonly t:
 export type SeamPicture = { readonly picture: string | null; readonly lines: readonly { readonly by: string | null; readonly text: string }[] };
 
 /**
+ * What a fight won says beside its coin, on the reward pages it pays: the boss it was, by its enemy id and its name, and
+ * the parts the win gave with nothing asked, by their ids, on the first of the pages.
+ */
+export type Beaten = { readonly boss: { readonly enemy: string; readonly name: string } | null; readonly gave: readonly string[] };
+
+/**
  * `aim`: a card picked up by a click, waiting for its foe (Pressure Flip, Carve). `rest`: a Rest just taken, what it
  * healed, shown on its own page until the next step. `scene`: the pictures of the scenes the run plays now that the
  * player has gone on from (views.tsx `over`). `said`: the gods' moment said over the stage now, until the light moves
@@ -190,7 +196,7 @@ export type SeamPicture = { readonly picture: string | null; readonly lines: rea
  * that did, the last few. `greeted`: the golden
  * hand is on the stage (line/hand.ts), and nothing is said over it.
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly beaten?: Beaten | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -217,6 +223,7 @@ export type Model = {
   readonly seam?: readonly SeamPicture[] | null;
   readonly won?: number | null;
   readonly cut?: number | null;
+  readonly beaten?: Beaten | null;
   /** What she says as a fight she won closes (the case's `told`), on its reward pages as the coin is. */
   readonly told?: string | null;
   readonly ending?: EndingKey | null;
