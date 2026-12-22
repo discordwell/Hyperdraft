@@ -26,7 +26,7 @@ export const CARDS = {
   trap: { count: () => 0, bites: 5 },
   barge: { ship: 1 }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1 },
 }
-/** Seven Charges, two Shutters, and three that each ask something: Held Breath waits, Double Charge is for the wheel, Fighters are spent. (The lead, 2026-12-22: "a first deck that a card player would call a deck".) */
+/** Seven Charges, two Shutters, and three that each ask something: Held Breath waits, Hard Over is for the wheel, Fighters are spent. (The lead, 2026-12-22: "a first deck that a card player would call a deck".) */
 export const START = [...Array(7).fill('shell'), 'shutter', 'shutter', 'breath', 'double', 'fighters']
 export const GUNS = [0, 1, 2, 3, 4], other = { L: 'R', R: 'L' }, OUT = { L: -1, R: 1 }
 
