@@ -311,7 +311,7 @@ function init(es: EncSim): Json {
  */
 function paid(c: CourseState, t: CourseTuning): number {
   const seam = t.seamPays === "by-ore" || (c.seam.ore === 0 && c.seam.start > 0) ? c.dug : 0;
-  return seam + c.loose + (c.extra ?? 0);
+  return Math.max(0, seam + c.loose + (c.extra ?? 0) - (c.burnt ?? 0));
 }
 
 /**
@@ -412,6 +412,7 @@ function observe(es: EncSim, s: Json): Json {
     dug: c.dug,
     loose: c.loose,
     extra: c.extra ?? 0,
+    burnt: c.burnt ?? 0,
     lost: c.lost ?? 0,
     wallsLost: c.wallsLost ?? 0,
     // A3 r1 (LN167 R5): the ore beyond the seam's own, Burst the Vein's count.
