@@ -17,6 +17,12 @@ export const morningsOf = (actNo: ActNo, lead: LeadId) => (who: string, more: Pa
   Object.assign(run, { act: actNo, day: list.find((c) => c.id === who)!.on?.day ?? 3, hp: 40, gold: 300, relics: [], kit: [], leads: [{ lead, lastDay: 11, soured: false }], called: list.filter((c) => c.id !== who && c.on !== undefined).map((c) => ({ id: c.id, way: "", act: actNo, day: 1 })) }, more);
   return { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
 };
+/** The first card of the deck made CLEAR; its uid. */
+export function firstClear(s: GameState): number {
+  const c = Object.values(s.run.deck)[0]!;
+  s.run.deck[c.uid] = { ...c, card: CLEAR };
+  return c.uid;
+}
 /** That answer given, that action taken: the one whose key ends so. */
 export function act(s: GameState, key: string, game = noir): GameState {
   const a = legalActions(game, s).find((l) => l.key.endsWith(key));
