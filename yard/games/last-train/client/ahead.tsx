@@ -9,14 +9,15 @@
 // control away. Every number here is the engine's own end of the turn played on a copy; the page adds none.
 
 import { Fragment } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { ActionKey, PlateModel, Point, Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
 import type { Lever } from "../mechanics/types.ts";
-import type { FightObs, Lay, Model, TurnAhead } from "./shape.tsx";
+import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
+import type { FightObs, Lay, Model, TrainLayout, TurnAhead } from "./shape.tsx";
 import type { Badge } from "./table.tsx";
 import { pageObs } from "./shape.tsx";
 
@@ -244,8 +245,8 @@ export function comesOf(a: TurnAhead, foe: (uid: number) => string): readonly Co
 /** The working's table: the most it is wide (the longest name whole: "The Hangman Express"), its row's height, and its height for `n` rows. */
 export const COMES = { w: 400, row: 24, pad: 8 } as const;
 /** About how wide it stands for these rows: its longest name, and its four columns. */
-export const comesWidth = (rows: readonly ComesRow[]): number => Math.min(COMES.w, Math.max(90, ...rows.map((r) => r.from.length * 8.4)) + 34 * 3 + Math.max(64, ...rows.map((r) => 42 * r.cars.length)) + 4 * 6 + 22);
-export const comesHeight = (rows: number): number => (rows === 0 ? 0 : COMES.row * (rows + 1) + 2 * COMES.pad);
+const comesWidth = (rows: readonly ComesRow[]): number => Math.min(COMES.w, Math.max(90, ...rows.map((r) => r.from.length * 8.4)) + 34 * 3 + Math.max(64, ...rows.map((r) => 42 * r.cars.length)) + 4 * 6 + 22);
+const comesHeight = (rows: number): number => (rows === 0 ? 0 : COMES.row * (rows + 1) + 2 * COMES.pad);
 
 /** What the carriages took of a hit between them. */
 const tookOf = (r: ComesRow): number => r.cars.reduce((n, c) => n + c.n, 0);
@@ -255,19 +256,96 @@ const together = (cars: readonly Taken[]): Taken[] => [...new Set(cars.map((c) =
 
 /** The most rows drawn; the rest are summed in a last one. */
 export const COMES_MOST = 6;
-export const comesFit = (rows: readonly ComesRow[]): readonly ComesRow[] =>
-  rows.length <= COMES_MOST ? rows : [...rows.slice(0, COMES_MOST - 1), rows.slice(COMES_MOST - 1).reduce((s, r) => ({ from: "The rest", glyph: "hit", amount: s.amount + r.amount, blocked: s.blocked + r.blocked, cars: together([...s.cars, ...r.cars]), reached: s.reached + r.reached }))];
+export const comesFit = (rows: readonly ComesRow[], most = COMES_MOST): readonly ComesRow[] =>
+  rows.length <= most ? rows : [...rows.slice(0, most - 1), rows.slice(most - 1).reduce((s, r) => ({ from: "The rest", glyph: "hit", amount: s.amount + r.amount, blocked: s.blocked + r.blocked, cars: together([...s.cars, ...r.cars]), reached: s.reached + r.reached }))];
+
+/** A row on one line, for the sky: its parts that are nothing are left out. `px` its type; `gap` between two parts, `apart` between two rows, `line` its height. */
+export const STRIP = { px: 14, gap: 8, apart: 22, line: 21, pad: 2 } as const;
+/** About how wide a row stands so: its name, its hit, and what Block, each carriage and she take. */
+const stripWidth = (r: ComesRow): number => {
+  const n = (x: number): number => STRIP.gap + 18 + String(x).length * 8.2;
+  return r.from.length * 7.4 + n(r.amount) + (r.blocked > 0 ? n(r.blocked) : 0) + r.cars.reduce((w, c) => w + STRIP.gap + 22 + String(c.n).length * 8.2, 0) + n(r.reached);
+};
+/** The rows on lines no wider than `w`. */
+function stripLines(rows: readonly ComesRow[], w: number): readonly (readonly ComesRow[])[] {
+  const lines: ComesRow[][] = [[]];
+  let x = 0;
+  for (const r of rows) {
+    const rw = stripWidth(r);
+    if (x > 0 && x + STRIP.apart + rw > w) {
+      lines.push([]);
+      x = 0;
+    }
+    lines.at(-1)!.push(r);
+    x += (x > 0 ? STRIP.apart : 0) + rw;
+  }
+  return lines;
+}
+
+/** Where the working stands, and how: its table's rows, or its rows on lines (`strip`). */
+export type ComesPlace = { readonly rect: Rect; readonly rows: readonly ComesRow[]; readonly strip: readonly (readonly ComesRow[])[] | null };
+
+/**
+ * Where what comes at Daisy stands on a desk: its table in the clear ground or sky nearest her plate's foot; where none
+ * holds it, its rows on a line or two in the sky, which three foes on the ground leave open. Regression (played,
+ * 2026-12-22): with the Company Town and its two models on the ground, the table lay over the middle one.
+ */
+export function comesPlace(l: TrainLayout, of: readonly ComesRow[]): ComesPlace | null {
+  const rows = comesFit(of);
+  if (rows.length === 0) return null;
+  const taken = groundTaken(l);
+  const near = { x: l.hero.plate.x, y: l.hero.plate.y + l.hero.plate.h + 8 };
+  const table = clearPlace(l, taken, { w: comesWidth(rows), h: comesHeight(rows.length) }, near, 8);
+  if (table !== null) return { rect: table, rows, strip: null };
+  const wide = l.stage.w - 2 * EDGE - 20;
+  let first: ComesPlace | null = null;
+  // Fewer rows, the rest summed, where the sky is too low for all.
+  for (let most = COMES_MOST; most > 2; most--)
+    for (const share of [1, 0.75, 0.5]) {
+      const kept = comesFit(of, most);
+      const strip = stripLines(kept, wide * share);
+      const size = { w: 20 + Math.max(...strip.map((line) => line.reduce((x, r, i) => x + (i > 0 ? STRIP.apart : 0) + stripWidth(r), 0))), h: strip.length * STRIP.line + 2 * STRIP.pad };
+      const rect = clearPlace(l, taken, size, { x: near.x, y: 0 }, 2);
+      first ??= { rect: { x: EDGE, y: l.bar.y + l.bar.h + 2, ...size }, rows: kept, strip };
+      if (rect !== null) return { rect, rows: kept, strip };
+    }
+  return first;
+}
 
 /**
  * What comes at Daisy, hit by hit: the hit, what her Block takes of it first, what each carriage it reaches takes, and what
  * is left for her.
  */
-export function Comes(props: { readonly rows: readonly ComesRow[]; readonly rect: { readonly x: number; readonly y: number; readonly w: number } }) {
-  const rows = comesFit(props.rows);
-  if (rows.length === 0) return null;
+export function Comes(props: { readonly place: ComesPlace }) {
+  const { rect, rows, strip } = props.place;
+  const box: CSSProperties = { position: "absolute", left: rect.x, top: rect.y, width: "max-content", boxSizing: "border-box", borderRadius: 6, zIndex: "var(--z-live)" };
+  if (strip === null)
+    return (
+      <div data-region="comes" className="plate" style={{ ...box, maxWidth: COMES.w, padding: `${COMES.pad}px 10px` }}>
+        <ComesTable rows={rows} least={90} row={COMES.row} px={16} />
+      </div>
+    );
+  const part = (glyph: string, title: string, n: number, bold = false): ReactNode => (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 3, ...(bold ? { fontWeight: 700 } : {}) }}>
+      <Glyph name={glyph} size={STRIP.px} title={title} />
+      {n}
+    </span>
+  );
   return (
-    <div data-region="comes" className="plate" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: "max-content", maxWidth: COMES.w, padding: `${COMES.pad}px 10px`, boxSizing: "border-box", borderRadius: 6, zIndex: "var(--z-live)" }}>
-      <ComesTable rows={rows} least={90} row={COMES.row} px={16} />
+    <div data-region="comes" className="plate" role="table" aria-label="What comes at Daisy this turn" style={{ ...box, padding: `${STRIP.pad}px 10px`, fontSize: STRIP.px, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+      {strip.map((line, i) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: STRIP.apart, height: STRIP.line }}>
+          {line.map((r, k) => (
+            <span key={k} role="row" style={{ display: "inline-flex", alignItems: "center", gap: STRIP.gap }}>
+              <span>{r.from}</span>
+              {part("hit", "The hit", r.amount)}
+              {r.blocked > 0 && part("guard", "Block takes", r.blocked)}
+              {r.cars.map((c) => <span key={c.flatcar} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><CarNumber n={c.flatcar} px={STRIP.px} />{c.n}</span>)}
+              {part("health", "Daisy takes", r.reached, true)}
+            </span>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }

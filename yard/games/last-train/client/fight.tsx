@@ -49,7 +49,7 @@ import { rulesAt } from "../mechanics/train/rulebook.ts";
 import type { Act } from "../mechanics/types.ts";
 import type { ComesRow, Held as HeldOver, Rest } from "./ahead.tsx";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
-import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, badgeWide, burntLine, chipsAt, comesHeight, comesOf, comesWidth, countAfter, cowsLine, goneAt, goneLine, neverActs, shownAhead, sightX, workLine, workOf } from "./ahead.tsx";
+import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, badgeWide, burntLine, chipsAt, comesOf, comesPlace, countAfter, cowsLine, goneAt, goneLine, neverActs, shownAhead, sightX, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar } from "./art.tsx";
 import { BAR_LAYER, FITTING } from "./chart.tsx";
 import { over as sceneOver } from "./pages.tsx";
@@ -796,15 +796,8 @@ export function Fight(props: Props) {
   const answer = v?.turn === 1 ? answerOf(caseId) : [];
   // A phone has room for one of them at a time: the boss's line while the train waits on it, then what is said back.
   const opening = m.saying !== undefined ? [m.saying] : v === null || sceneOver(m) !== null || v.turn > 1 || !v.enemies.some((e) => stands(e.uid as number)) ? [] : phone !== null && answer.length > 0 ? answer : [...openingOf(caseId, met), ...answer];
-  // Under her plate, and left of it as far as keeps it off the first foe right of her, never over one left of her; where
-  // that has no room, past the last foe, if the ground has.
-  const onGround = l.foes.filter((f) => f.place.at !== "aboard");
-  const comesFrom = Math.max(16, ...onGround.filter((f) => f.feet.x < l.hero.plate.x).map((f) => f.box.x + f.box.w + 8));
-  const comesTo = Math.min(...onGround.filter((f) => f.feet.x >= l.hero.plate.x).map((f) => f.box.x));
-  const comesW = comesWidth(comes);
-  const comesPast = Math.max(16, ...onGround.map((f) => f.box.x + f.box.w + 8));
-  const comesAt = { x: comesTo - 8 - comesW < comesFrom && comesPast + comesW <= l.stage.w - 16 ? comesPast : Math.max(comesFrom, Math.min(l.hero.plate.x, comesTo - 8 - comesW)), y: l.hero.plate.y + l.hero.plate.h + 8, w: comesW };
-  const room: (Rect & { readonly px?: number; readonly lines?: readonly Said[] }) | null = opening.length === 0 ? null : phone !== null ? phoneCaptionRoom(phone, opening, o.inner.run.relics.length) : captionRoom(l, comes.length === 0 ? [] : [{ ...comesAt, h: comesHeight(comes.length) }]);
+  const working = phone === null ? comesPlace(l, comes) : null;
+  const room: (Rect & { readonly px?: number; readonly lines?: readonly Said[] }) | null = opening.length === 0 ? null : phone !== null ? phoneCaptionRoom(phone, opening, o.inner.run.relics.length) : captionRoom(l, working === null ? [] : [working.rect]);
   // What a foe says as it falls stays where it began to be said. Regression (a player's run, 2026-12-22): the Devil's last
   // line jumped across the screen as he left it, his place no longer being kept clear.
   if (m.saying === undefined) sayingAt.current = null;
@@ -830,7 +823,7 @@ export function Fight(props: Props) {
   // words lay over the last card's name and UNDO's edge.
   const besideLever: readonly Rect[] = phone !== null ? [] : [{ ...row, x: handFrom, w: Math.max(0, handTo - handFrom) }, { ...undoPlace(lever), w: 44, h: 40 }];
   // What stands on the ground that a lesson's line may not cover.
-  const drawn: readonly Rect[] = [l.hero.plate, l.hero.box, l.heat, l.drag, ...l.foes.flatMap((f) => [f.plate, intentRect(f.intent)]), ...l.cars.map((c) => c.chip), ...(captionAt === null ? [] : [captionAt]), ...(comes.length === 0 ? [] : [{ ...comesAt, h: comesHeight(comes.length) }])];
+  const drawn: readonly Rect[] = [l.hero.plate, l.hero.box, l.heat, l.drag, ...l.foes.flatMap((f) => [f.plate, intentRect(f.intent)]), ...l.cars.map((c) => c.chip), ...(captionAt === null ? [] : [captionAt]), ...(working === null ? [] : [working.rect])];
   // The sight's line waits for a carriage that hits: until then a press on a foe changes no number.
   const hits = fight?.end?.cars.some((w) => w.deals.length > 0) === true;
   const lessons = m.ending !== undefined || choice !== null || !onNewestTurn(m) || taught.off ? [] : lessonsOf({ told: taught.told, l, phone, lever: ends.highball === null ? null : lever, box: box.size, aims: hits ? [...aims.keys()] : [], drawn, handTo: phone === null ? handTo : null });
@@ -1007,7 +1000,7 @@ export function Fight(props: Props) {
       {lessons.map((x) => <Ticket key={x.lesson} {...x} {...(phone === null ? {} : { px: 13 })} />)}
       {lessons.length === 0 && phone === null && taught.told.includes("lever") && choice === null && lever.hub.x - 201 * lever.k - handTo >= REMINDER.w + 2 * REMINDER.gap && <Reminder right={box.size.w - (lever.hub.x - 201 * lever.k) + REMINDER.gap} bottom={34} />}
       {phone === null && now !== null && <NowBlock gained={now.block.gained} plate={l.hero.plate} />}
-      {comes.length > 0 && phone === null && <Comes rows={comes} rect={comesAt} />}
+      {working !== null && <Comes place={working} />}
       <WorkLines lines={lines} w={box.size.w} h={box.size.h} />
       <LaidGhost
         face={(uid) => {

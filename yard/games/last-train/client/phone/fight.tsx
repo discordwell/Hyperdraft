@@ -719,6 +719,8 @@ export type CardSheet = {
   readonly close: Rect;
   /** The way to the card's wiki page, beside the close mark: the sheet is too low for it to stand under. */
   readonly page: Rect;
+  /** UNDO, which the sheet covers in the bar: beside the page's mark. */
+  readonly undo: Rect;
 };
 
 /**
@@ -731,9 +733,10 @@ export function phoneCardSheet(room: Rect): CardSheet {
   const face: Rect = { x: room.x + SIDE, y: room.y + SHEET_PAD, w: Math.floor(faceH / FACE_RATIO), h: faceH };
   const close: Rect = { x: room.x + room.w - SIDE - TAP, y: room.y + SHEET_PAD, w: TAP, h: TAP };
   const page: Rect = { ...close, x: close.x - GAP - TAP };
+  const undo: Rect = { ...close, x: page.x - GAP - TAP };
   const wx = face.x + face.w + 2 * GAP;
-  const words: Rect = { x: wx, y: room.y + SHEET_PAD, w: page.x - GAP - wx, h: faceH };
-  return { box: room, face, words, close, page };
+  const words: Rect = { x: wx, y: room.y + SHEET_PAD, w: undo.x - GAP - wx, h: faceH };
+  return { box: room, face, words, close, page, undo };
 }
 
 /**

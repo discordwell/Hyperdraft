@@ -398,6 +398,10 @@ describe("the hand on a phone", () => {
       const sheet = phoneCardSheet(l.phone.sheet);
       expect(least(sheet.close)).toBeGreaterThanOrEqual(TAP);
       expect(inside(sheet.box, size)).toBe(true);
+      // UNDO stands in it, for the sheet covers the bar's (PhoneSheet).
+      expect(least(sheet.undo)).toBeGreaterThanOrEqual(TAP);
+      expect(sheet.undo.x).toBeGreaterThanOrEqual(sheet.words.x + sheet.words.w);
+      expect(sheet.undo.x + sheet.undo.w).toBeLessThanOrEqual(sheet.page.x);
       for (const face of faceTexts()) {
         const px = sheetHolds(sheet.words, face.title, face.text);
         if (px === null) throw new Error(`${size.w}x${size.h}: ${face.title}'s words do not stand whole in the sheet: ${face.text}`);

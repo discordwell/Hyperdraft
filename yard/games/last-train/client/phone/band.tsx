@@ -17,6 +17,7 @@ import type { HandCard as Held } from "../../../../packages/shell/src/ui/hand/pl
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { ComesRow } from "../ahead.tsx";
 import { ComesTable, comesFit } from "../ahead.tsx";
 import type { NotchFace } from "../lever.tsx";
@@ -102,7 +103,8 @@ export const SHEET_CLOSE = { title: "Close", line: "Put the card back in your ha
  * or more beside it, and at the top right, where a right thumb reaches, the way to its wiki page and the close mark.
  * Picked up (`held`), it says what to do next, and the card's places are ringed under the sheet; shown only, it says why
  * it can go nowhere now (`why`, the words its hover says: wiki.tsx `refusal`). Regression (the wiki's check, 2026-12-22): it said "can't go
- * anywhere now" and not what the card lacked.
+ * anywhere now" and not what the card lacked. UNDO stands in it, for it covers the bar's. Regression (played, 2026-12-22):
+ * with a card picked up, the last play could not be taken back.
  */
 export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard; readonly held: boolean; readonly why: string | null; readonly close: () => void }) {
   const closeTip = useTip(SHEET_CLOSE);
@@ -150,6 +152,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
         ×
       </button>
       <CardPage face={faceOf(card)} style={rel(s.page)} />
+      <UndoButton style={{ ...rel(s.undo), minWidth: TAP, minHeight: TAP, padding: 0 }} />
     </div>
   );
 }
