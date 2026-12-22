@@ -106,7 +106,7 @@ export const PLAYERS = {
   run: by((c) => { const a = C.course(c); return (c.dealt - c.taken) * 0.7 + 2 * Math.min(...c.foes.map((f) => Math.abs(a.x - f.x) + Math.abs(a.y - f.y)), 99) }),
 }
 
-for (const who of ['once', 'shot', 'twice']) PLAYERS[`${who}+`] = turns(PLAYERS[who])
+for (const who of ['once', 'shot', 'twice', 'three']) PLAYERS[`${who}+`] = turns(PLAYERS[who])
 
 // ------------------------------------------------ jobs: { who, seeds: [first, how many], and a fight { lineup, deck, parts, left } or a voyage { own } }
 const play = (who, s, seen = null) => { while (!s.over && s.turn <= 40) { const p = PLAYERS[who](s); C.listen(seen); s = go(s, p); C.listen(null); seen?.push({ t: 'tick', big: [...s.foes, ...s.late].filter((f) => FOES[f.kind].worth > 12).length, all: s.foes.length + s.late.length }) } return s }
@@ -115,7 +115,7 @@ const DOES = {
   roll: (e) => e.t === 'gun' && e.full, breath: (e, n) => n > 1, hands: (e, n) => n > 1, echo: (e, n) => n > 1, escort: (e, n) => n > 2,
   hook: (e, n, next) => e.t === 'gun' && next.some((q) => q.is === 'held'), gust: (e, n, next) => e.t === 'gun' && next.some((q) => q.by === 'gust' || q.t === 'crash'),
   winch: (e) => e.t === 'use' && e.id === 'winch', deep: (e) => e.t === 'gone' && e.held?.length, torpedo: (e) => e.t === 'hit' && e.by === 'torpedo' && e.to !== 'me', tug: (e) => e.t === 'hit' && e.of === 'tug',
-  telegraph: (e) => e.t === 'order' && e.is === 'given' && e.what === 'speed', bowTugs: (e) => e.t === 'order' && e.tugs, breech: (e) => e.t === 'gun' && e.bay % 3 === 1, grapnels: (e, n, next) => e.t === 'gun' && e.bay % 3 === 1 && next.some((q) => q.is === 'held'),
+  telegraph: (e) => e.t === 'order' && e.is === 'given' && e.what === 'speed', bowTugs: (e) => e.t === 'order' && e.tugs, breech: (e) => e.t === 'gun' && e.bay % 3 === 1, grapnels: (e, n, next) => e.t === 'gun' && next.some((q) => q.is === 'held'),
 }
 const till = (list) => { const i = list.findIndex((q) => q.t === 'gun'); return i < 0 ? list : list.slice(0, i) }
 const does = (what, seen, parts) => { const mine = CARDS[what]?.count ? (e) => e.t === 'gun' && e.card === what : () => true; return seen.filter((e, i) => mine(e) && DOES[what](e, e.t === 'gun' ? (e.shot - (e.bay % 3 === 1 && parts.includes('breech') ? PARTS.breech.more : 0)) / (e.full ? 2 : 1) : 0, till(seen.slice(i + 1, i + 9)))).length }
@@ -164,7 +164,7 @@ async function count(jobs, cores, set) {
   return out
 }
 
-if (!isMainThread) parentPort.on('message', (j) => { for (const [kind, k, v] of j.set) (kind === 'rules' ? RULES : PARTS[kind] ?? FOES[kind])[k] = v; parentPort.postMessage({ id: j.id, t: JOBS[j.cards ? 'uses' : j.own ? 'voyage' : 'fight'](j) }) })
+if (!isMainThread) parentPort.on('message', (j) => { for (const [kind, k, v] of j.set) (kind === 'rules' ? RULES : kind === 'voyage' ? R.VOYAGE : PARTS[kind] ?? FOES[kind])[k] = v; parentPort.postMessage({ id: j.id, t: JOBS[j.cards ? 'uses' : j.own ? 'voyage' : 'fight'](j) }) })
 else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   /** The first deck and what was chosen for one plan. `own`: what that plan takes on a voyage, best first. */
   const PLANS = {

@@ -158,7 +158,7 @@ function fires(t, v) {
 /** The one bold thing that is left when she is going down (a fresh player, 2026-12-22: "slowly drowning"). */
 function out(v) {
   const b = root.querySelector('[data-key="dark"]'); if (!b) return
-  b.className = b.disabled ? 'fire' : 'fire good'; b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: `Lights out<small>${b.disabled && !v.me.dark ? 'once a fight' : `${v.me.hull > 1 ? '1 is left. ' : ''}No foe fires or moves, the wheel answers at once`}</small>` }), b.querySelector('kbd'))
+  b.className = b.disabled ? 'fire' : 'fire good'; b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: `Lights out<small>${b.disabled && !v.me.dark ? 'once a fight' : `${v.me.hull > 1 ? '1 is left. ' : ''}No foe fires, the wheel answers at once`}</small>` }), b.querySelector('kbd'))
 }
 
 // ---------------------------------------------------------------- while a turn plays
