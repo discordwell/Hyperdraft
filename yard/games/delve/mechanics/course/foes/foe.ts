@@ -49,6 +49,8 @@ export type FoeCtx = {
   readonly strikeWall: (uid: number) => void;
   /** It falls now, whatever health it has left. */
   readonly fall: () => void;
+  /** As it falls it goes over onto another foe, and says so: one hit of all the health it came in with, no status in it, the other's Guard first. */
+  readonly topple: (onto: FoeRef) => void;
   /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
   readonly stone: (block: number) => boolean;
 };

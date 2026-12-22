@@ -8,7 +8,7 @@ import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { COLD_TO, COMES_UP, CRACKS_ON, GETS_UP, GOES_UNDER, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP } from "../foe-looks.ts";
-import { planOf, rowOf, runOf, spotsOf, yardOf } from "../plan.ts";
+import { ontoOf, planOf, rowOf, runOf, spotsOf, yardOf } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import type { Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
@@ -188,7 +188,7 @@ export class FightStage {
       if (b.beat === "own" && (b.move === GOES_UNDER || b.move === COMES_UP)) this.digs(b.who, b.move === COMES_UP, t, dur);
       if (b.beat === "own" && b.move === COLD_TO && b.n !== undefined) this.breathe(b.who, b.n, t, dur);
       const run = runOf(b);
-      if (b.beat === "own" && run !== null) this.falls(b.who, b.move, run, t, b.n === undefined ? t+dur : t+dur+RETURN_MS+b.n, b.n === undefined);
+      if (b.beat === "own" && run !== null) this.falls(b.who, b.move, run, t, b.n === undefined ? t+dur : t+dur+RETURN_MS+b.n, b.n === undefined, ontoOf(b));
       if (b.beat === "own" && b.move === SPILLS) this.spill(b.who, b.n ?? 0, t, dur);
       if (b.beat === "own" && b.move === STONE_FROM && b.n !== undefined) this.fling(b.who, b.n, t, dur);
       if (b.beat === "own" && b.move === CRACKS_ON && b.n !== undefined) this.runOn(b.who, foeFigure(b.n), t, dur);
@@ -331,11 +331,11 @@ export class FightStage {
     if (rig !== undefined && x !== undefined) this.flung.push({ x, from: rowOf(this.scene), to: this.placeOf(rig)-rig.height*figureAspect(rig.art)*.12, y: rig.feetY-rig.height*.5, t0: t, t1: t+ms, gone: t+ms+SCATTERS });
   }
 
-  /** `who` is felled, by the blow that lands at `t` or, `down`, by then, and what it does as it falls lands on Wren at `lands`. One that lies there for a Mender only falls. */
-  private falls(who: string, move: string, run: readonly number[], t: number, lands: number, down: boolean) {
-    const { director } = this.driver, rig = director.rigs.get(who), spots = spotsOf(this.scene), begun = this.lasts.get(who);
+  /** `who` is felled, by the blow that lands at `t` or, `down`, by then, and what it does as it falls lands at `lands`, on Wren or on the foe `onto`. One that lies there for a Mender only falls. */
+  private falls(who: string, move: string, run: readonly number[], t: number, lands: number, down: boolean, onto: string | null) {
+    const { director } = this.driver, under = onto === null ? undefined : director.rigs.get(onto), rig = director.rigs.get(who), spots = spotsOf(this.scene), begun = this.lasts.get(who);
     if (begun !== undefined) this.lasts.set(who, { ...begun, lands });
-    else if (rig !== undefined && rig.looks.defeat !== "stays") this.lasts.set(who, { move, art: rig.art, height: rig.height, x: rig.slot.at(t)+this.foes.off(rig.who, t).x, y: rig.feetY, t0: down ? t : t+STRUCK, lands, run: run.flatMap(n => spots[n] ?? []) });
+    else if (rig !== undefined && rig.looks.defeat !== "stays") this.lasts.set(who, { move, art: rig.art, height: rig.height, x: rig.slot.at(t)+this.foes.off(rig.who, t).x, y: rig.feetY, t0: down ? t : t+STRUCK, lands, run: run.flatMap(n => spots[n] ?? []), ...(under === undefined ? {} : { onto: { x: under.slot.final(), y: under.feetY, tall: under.height } }) });
     if (down && rig !== undefined) director.defeat(rig.who, "fall", t);
   }
 
@@ -422,7 +422,7 @@ export class FightStage {
     const by = new Map(last.map(rig => [rig.who, drawn(rig)]));
     const figures = order.map(r => by.get(r.who)!);
     if (!reduced && hero !== undefined) {
-      const her: Her = { x: acting ? actor.x(now) : samples.get(hero)!.x, y: hero.feetY, tall: hero.height };
+      const wren: Her = { x: acting ? actor.x(now) : samples.get(hero)!.x, y: hero.feetY, tall: hero.height };
       for (const [who, l] of this.lasts) {
         if (now < l.t0) continue;
         if (now >= overAt(l)) {
@@ -430,7 +430,7 @@ export class FightStage {
           if (!director.rigs.has(who)) this.lasts.delete(who);
           continue;
         }
-        const f = fallingAt(l, her, now);
+        const her = l.onto ?? wren, f = fallingAt(l, her, now);
         this.blow(stamp, f.art, { height: l.height, under: f.under }, f.empty ? "empty" : "idle", f.body, f.x, f.y, unit, now < l.lands ? 0 : -2, f.alpha, l.y);
         const eel = swimmingAt(view, l, her, now);
         if (eel !== null) this.blow(stamp, eel.art, { height: l.height, under: eel.under }, "idle", eel.body, eel.x, eel.y, unit, 0, 1, eel.y);

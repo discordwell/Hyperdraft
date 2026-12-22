@@ -17,6 +17,7 @@ import type { ActionKey, CardFace, DesignBox, FigureId, Intent, IntentChip, Plat
 import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" with { type: "json" };
 import { game } from "../content/index.ts";
 import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
+import { KING } from "../content/act3/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
@@ -1151,8 +1152,9 @@ export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
   return d === null || foe === undefined ? [] : [{ glyph: "closing", n: d.turns, tip: { title: "The dark draws in", line: `${drawsWords(d)} Take ${foe.more} more health off this one and it stops.` } }];
 }
 
-/** The Lake Serpent's coils, as its health bar is cut into them. */
-export const cutOf = (f: CourseView["foes"][number] | undefined): { readonly part?: number } => (f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : {});
+/** The Lake Serpent's coils, or the King's notches, as the health bar is cut at them. */
+export const cutOf = (f: CourseView["foes"][number] | undefined, max: number): { readonly part?: number } =>
+  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : {};
 
 /** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
 export type Reaching = { readonly name: string; readonly whole: boolean };

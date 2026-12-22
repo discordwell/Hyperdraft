@@ -640,8 +640,8 @@ export type FoeSign = {
     | "hands" | "gives"
     /** It strikes past this one wall of hers, from under it. */
     | "past"
-    /** As it falls: it drops on her, or its last shock runs along the blocks. */
-    | "drops" | "runs";
+    /** As it falls: it drops on her, its last shock runs along the blocks, or he goes over onto the foe behind him. */
+    | "drops" | "runs" | "topples";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */

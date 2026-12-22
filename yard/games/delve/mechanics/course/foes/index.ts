@@ -220,6 +220,11 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
       c.fallen = (c.fallen ?? 0) + 1;
       loseHp(es, { unit: "enemy", uid: e.uid }, e.hp, by.source);
     },
+    topple: (onto) => {
+      if (e === null || enemyByUid(es, onto as EnemyUid) === null) return;
+      sign("topples", { foe: onto }, e.maxHp);
+      dealHit(es, by.source, null, { unit: "enemy", uid: onto as EnemyUid }, e.maxHp, false);
+    },
     lands: (amount) => (amount !== undefined ? lands(amount) : blows().reduce((sum, b) => sum + lands(b.amount) * b.times, 0)),
     rise: e?.statuses[RISE] ?? 0,
     show: (name) => {

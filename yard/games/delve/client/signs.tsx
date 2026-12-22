@@ -184,6 +184,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   stretch: { as: "range", glyph: "bolt", title: "Shock", rank: 55, blow: true },
   runs: { as: "range", glyph: "bolt", title: "Last shock", rank: 56, blow: true },
   drops: { as: "tag", glyph: "crawler", title: "Drops as it falls", rank: 57, blow: true },
+  // On the King, a number for each Miner this Work fells.
+  topples: { as: "tag", glyph: "topples", title: "Falls onto him", rank: 43, good: true, blow: true },
 };
 
 /** A card that breaks a stone and does nothing else. */
