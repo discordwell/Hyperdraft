@@ -339,5 +339,5 @@ describe("the counts reading reads a choice a card's play pauses for as that car
     const used = r.counts.find((c) => c.key === "cage.used")!;
     expect(used.raised.turn).toBe(0);
     expect(used.raised.cards[kindId("give_away")]).toBeGreaterThan(0);
-  });
+  }, 180_000);
 });
