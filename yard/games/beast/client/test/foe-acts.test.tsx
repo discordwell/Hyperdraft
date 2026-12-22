@@ -161,8 +161,9 @@ describe("how a thing stands while its rule holds it so", () => {
     const key = "enemy/beast_a3_gate_two";
     const [goes, built] = [makeCast(stanced(key, "opens")), makeCast(stanced(key, "winds"))];
     at(goes, 1);
-    at(built, 1);
     const last = at(goes, 3);
+    // Both begin to stand so at 3 seconds, as the shake of it goes by the time since.
+    at(built, 3);
     expect(goes.becomes!(stanced(key, "winds"))).toBe(true);
     expect(far(at(goes, 3), last)).toBeLessThan(0.02);
     expect(far(at(goes, 5), last)).toBeGreaterThan(0.1);
