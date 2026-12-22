@@ -8,10 +8,10 @@
 //   %cast    one of the rule's own counts (kinds.ts `CountOf`) as the card is played, in brackets and in the hand alone
 //   #1.0     the first thing inside the second (a condition, a line, a repeat); #1!0 the first of its other branch
 //   #t0.0    the first thing its first trigger does
-//   {a|b}    a on a page, b in the hand (nothing, where b is not there): what a number that is live already has in it
+//   {a|b}    b in the hand once she has Might (nothing, where b is not there), since the number then has it in it; else a
 
-import type { Amount, CardDef, CardFace, CardNow, DelayedEffect, Effect, EffectCtx, EncSim, EnemyUid, Game, Op } from "../../../packages/core/src/index.ts";
-import { computeHit, defOf, evalAmount, evalCount, hitFactors, hitOn, mechHitBonus, partsInHand, statusTableOf, statusesOf, touchable } from "../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardFace, CardNow, DelayedEffect, Effect, EffectCtx, EncSim, EnemyUid, Game, GameState, Op } from "../../../packages/core/src/index.ts";
+import { computeHit, defOf, evalAmount, evalCount, hitFactors, hitOn, legalActions, mechHitBonus, observe, partsInHand, statusTableOf, statusesOf, step, touchable } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
 import { asPaid, nextAttack, shellPrice, worse } from "./moult.ts";
@@ -28,13 +28,14 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
   if (data === undefined) return null;
   const printed = side === 1 ? card.upgraded : card.base;
   const face = game.rules.mechanics.defining.face?.({ relics: held ?? now?.run.relics ?? [] } as never, card.id, printed) ?? printed;
-  const fight = now?.fight != null && now.inHand !== null ? asPaid(now.fight, now.inHand) : null;
+  // What it would say one better is a page's words.
+  const fight = now?.fight != null && now.inHand !== null && now.fight.run.deck[now.inHand]?.tier === tier ? asPaid(now.fight, now.inHand) : null;
   const parts = fight === null ? null : partsInHand(fight, now!.inHand!);
   const at = (k: number): Now | null => {
     const c = parts === null || face.effect.length === 0 ? null : parts(Math.min(k, face.effect.length - 1)).combat;
     return c == null ? null : { es: c.es, ctx: c.ctx, unknown: c.countsUnknown === true };
   };
-  const said = data.says[side].replace(/\{([^|}]*)(?:\|([^}]*))?\}/g, (_all, page: string, hand: string | undefined) => (fight === null ? page : (hand ?? "")));
+  const said = data.says[side].replace(/\{([^|}]*)(?:\|([^}]*))?\}/g, (_all, page: string, hand: string | undefined) => (fight === null || fight.enc.player.statuses.grit === 0 ? page : (hand ?? "")));
   const words = said.replace(PLACE, (_all, how: string | undefined, of: string, path: string, count: string | undefined) => {
     if (count !== undefined) {
       const start = at(0);
@@ -147,3 +148,48 @@ function clause(op: Op, card: string): string {
   return op.op === "mech" ? op.ev : op.op;
 }
 const and = (parts: readonly string[]): string => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)!}`);
+
+// ---- what changes in a sentence, for the page to colour -------------------------------------------------------------
+
+/** A piece of a card's sentence; a number that is not what it was says which way it went. */
+export type Said = { readonly text: string; readonly is: "more" | "less" | null };
+
+/** The sentence `now` in pieces, its numbers against those of `was`: the card as printed, or as it stands. */
+export function said(was: string, now: string): readonly Said[] {
+  const cut = (x: string): string[] => x.split(/(\d+)/);
+  const words = (x: string): string[] => x.split(/(\d+|[^\w\s]|\s+)/).filter((w) => w.trim() !== "");
+  const from = words(was), to = words(now), number = (w: string): boolean => /^\d+$/.test(w);
+  const same = (a: string, b: string): boolean => a === b || (number(a) && number(b));
+  // The longest run of words both sentences have, any number standing for any other.
+  const long = Array.from({ length: from.length + 1 }, () => new Array<number>(to.length + 1).fill(0));
+  for (let i = from.length - 1; i >= 0; i--) for (let j = to.length - 1; j >= 0; j--) long[i]![j] = same(from[i]!, to[j]!) ? long[i + 1]![j + 1]! + 1 : Math.max(long[i + 1]![j]!, long[i]![j + 1]!);
+  const went: Said["is"][] = [];
+  for (let i = 0, j = 0; j < to.length; ) {
+    const pair = i < from.length && same(from[i]!, to[j]!);
+    if (!pair && i < from.length && long[i + 1]![j]! >= long[i]![j + 1]!) { i++; continue; }
+    if (number(to[j]!)) went.push(!pair || Number(to[j]) === Number(from[i]) ? null : Number(to[j]) > Number(from[i]) ? "more" : "less");
+    if (pair) i++;
+    j++;
+  }
+  return cut(now).filter((x) => x !== "").map((text) => ({ text, is: number(text) ? went.shift()! : null }));
+}
+
+/** A card of the hand after a moult: its sentence then, the pieces of it against what it says now, and its cost. */
+export type AfterMoult = { readonly text: string; readonly said: readonly Said[]; readonly cost: number | null };
+/**
+ * The hand as it would be if she moulted now, by card: the rules make the moult on a copy, relics and cards in play and
+ * Crab's Eyes included, and `state` is not touched. Null where she cannot. Only cards she holds now: one that the moult
+ * would draw or bring back is not hers to see yet.
+ */
+export function handAfterMoult(game: Game, state: GameState): Readonly<Record<number, AfterMoult>> | null {
+  if (state.screen.screen !== "encounter") return null;
+  const act = legalActions(game, state).find(({ action }) => action.t === "mech" && action.id === MOULT && action.payload === "moult");
+  const done = act === undefined ? null : step(game, state, act.action);
+  if (done === null || !done.ok) return null;
+  const now = observe(game, state).screen, then = observe(game, done.state).screen;
+  if (now.view !== "encounter" || then.view !== "encounter") return null;
+  return Object.fromEntries(now.hand.flatMap((was) => {
+    const card = then.hand.find((c) => c.uid === was.uid);
+    return card === undefined ? [] : [[was.uid, { text: card.text, said: said(was.text, card.text), cost: card.cost }] as const];
+  }));
+}

@@ -14,6 +14,7 @@ export const cards: CardDef[] = [...blowCards, ...shellCards, ...moultCards, ...
 export type Way = "long" | "quick" | "butter" | "short" | "suits";
 export const leans: Readonly<Record<string, readonly Way[]>> = {
   crusher: ["long"], eyes: ["quick"], cut: [], plate: [],
+  bigger: ["long"], legs: ["butter"], paper: ["quick"], twogrew: ["short", "quick"], set: ["butter"], tomorrow: ["quick"], slab: [], over: ["butter"], miss: ["short", "suits"], mend: [], rivet: ["long"], shutin: ["suits"],
   pickin: [], behind: ["long"], busy: ["quick", "butter"], front: ["butter"], room: ["butter", "quick"], scab: ["butter", "long"], pay: ["long"], letthem: ["long"], halfway: ["long"], already: ["quick"], skin: ["quick", "long"], skinoff: ["quick"], drop: ["butter"], tryon: ["suits"],
   same: ["long"], stick: ["butter"], stool: ["quick"], rap: ["quick", "butter"], takedoor: ["long"], pad: ["long"], tight: ["long"], chin: ["butter"], count: ["butter"], better: ["short"], fifth: ["short"], clout: ["suits"], drag: ["suits"],
   joint: [], nut: [], dead: [], show: [], grip: ["butter"], comeon: ["butter"], notyet: ["long"], backout: ["long"], door: ["quick", "butter"],

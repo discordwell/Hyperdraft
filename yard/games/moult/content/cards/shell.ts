@@ -1,7 +1,7 @@
 // The cards that put Shell on, take it off, or do something with what she wears or has had knocked off her.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { card, cracked, does, draw, each, hit, just, lasts, next, nextTurns, on, own, rule, scale, shell, some, someHit, spend, sweep, worn } from "./kit.ts";
+import { card, cracked, does, draw, each, hit, just, lasts, might, next, nextTurns, on, own, rule, scale, shell, some, someHit, spend, sweep, turnStart, worn } from "./kit.ts";
 
 export const shellCards: CardDef[] = [
   card("plate", "Plate", "starter", 1, (up) => (up ? [each(scale(own("soft"), 1), shell(6))] : [shell(6)]), ["Gain #0 Shell.", "Gain #0.0 Shell, twice if you are Soft."]),
@@ -26,4 +26,6 @@ export const shellCards: CardDef[] = [
   lasts("letthem", "Let Them Do It", "uncommon", 1, () => [], (up) => [rule("broken", up ? 3 : 5)], ["Shell they break gives you the Might, 1 for every 5. Moulting gives you none.", "Shell they break gives you the Might, 1 for every 3. Moulting gives you none."]),
   lasts("isthat", "Is That It?", "uncommon", 2, () => [], (up) => [on("shrugged", up ? [does("hitBack", 4), does("hitBack", 4)] : [does("hitBack", 4)])], ["When a foe's hit costs you no health, hit back for #t0.0.", "When a foe's hit costs you no health, hit back twice for #t0.0."]),
   lasts("barely", "Barely Felt It", "rare", 3, () => [], (up) => [rule("barely", up ? 2 : 1)], ["Hits no bigger than your Might do nothing to you.", "Hits no bigger than your Might do nothing to you, and land on whoever threw them."]),
+  lasts("bigger", "Made for a Bigger Woman", "rare", 2, () => [does("boundless")], (up) => [rule("dear", 3), ...(up ? [rule("per", 3)] : [])], ["Your shell holds any amount. Moulting costs 3 energy.", "Your shell holds any amount. Moulting costs 3 energy and gives 1 Might for every 3 Shell."]),
+  lasts("rivet", "Rivet It Shut", "rare", 2, () => [], (up) => [rule("riveted"), turnStart([might(just(own(up ? "wornSixes" : "wornTens")))])], ["You cannot moult any more. As each turn starts, gain 1 Might for every 10 Shell you are wearing.", "You cannot moult any more. As each turn starts, gain 1 Might for every 6 Shell you are wearing."]),
 ];

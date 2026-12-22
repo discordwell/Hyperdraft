@@ -1,7 +1,7 @@
 // The cards that make her moult, wait for her to moult, or count what she has shed.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { atLeast, card, does, draw, hit, just, lasts, on, own, scale, some, someHit, sweep } from "./kit.ts";
+import { atLeast, card, does, draw, hit, just, lasts, on, own, rule, scale, some, someHit, sweep } from "./kit.ts";
 
 export const moultCards: CardDef[] = [
   card("eyes", "Crab's Eyes", "starter", 1, (up) => [does(up ? "eyesHalf" : "eyes", 12)], ["The next time you moult, gain #0 Shell straight after.", "The next time you moult, gain half of what you shed straight after, and #0 at least."]),
@@ -18,4 +18,6 @@ export const moultCards: CardDef[] = [
   lasts("spall", "Spall", "uncommon", 1, () => [], (up) => [on("moulted", [sweep(7, up ? 2 : 1)])], ["When you moult, deal #t0.0 damage to every foe.", "When you moult, deal #t0.0 damage to every foe, twice."]),
   card("lot", "The Lot", "rare", 3, (up) => [up ? sweep(just(own("shedFight"))) : hit(just(own("shedFight")))], ["Deal damage equal to all the Shell you have shed this fight%0.", "Deal every foe damage equal to all the Shell you have shed this fight%0."], someHit(own("shedFight"), "You have shed no Shell this fight.")),
   lasts("cant", "Can't Keep a Thing On", "rare", 2, () => [], (up) => [on("shell", [does("moultAgain", up ? 3 : 5)])], ["Whenever you gain Shell, moult, for nothing.", "Whenever you gain Shell, moult, for nothing, at 1 Might for every #t0.0 Shell."]),
+  lasts("paper", "Papershell", "rare", 1, () => [], (up) => [rule("often"), rule("thins", 5), ...(up ? [rule("firstFree")] : [])], ["Moult as often as you can pay for it. Each moult takes 5 off what your shell holds, instead of adding 5.", "Moult as often as you can pay for it, the first each turn for nothing. Each moult takes 5 off what your shell holds, instead of adding 5."]),
+  card("tomorrow", "Feel It Tomorrow", "rare", 2, (up) => [does("tomorrow", up ? 2 : 1)], ["Damage to your health this turn waits until your next turn ends. Moult before then and it stays in the old shell.", "Damage to your health this turn waits until your next turn ends. Moult before then and every foe takes it instead."]),
 ];
