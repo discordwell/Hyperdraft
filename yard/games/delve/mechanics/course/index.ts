@@ -25,7 +25,7 @@ import { countedCard, edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
-import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
+import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, putsOf, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { passesOn, takesAdrift } from "./passon.ts";
 import { cardName, coursePort, emitAbout, foeName, strikeFromBehind } from "./port.ts";
@@ -797,6 +797,10 @@ export const course: Mechanic = {
   tierWord: tierName,
   // A4 r3 (2026-12-19; LN469, LN480): the event the run stands at, else the forge (events.ts).
   hub: courseHub,
+  foePuts: (game, enemy) => {
+    const put = putsOf(enemy);
+    return put == null ? null : { move: moveIdOf(game, enemy, put.move), says: put.says };
+  },
   foes: {
     ...FOE_RULES,
     attack: foeAttack,

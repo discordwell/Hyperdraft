@@ -52,6 +52,7 @@ import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Place } from "../mechanics/types.ts";
 import { PLACES } from "../mechanics/types.ts";
 import { exampleStyle, exampleWords } from "./examples.ts";
+import { READINGS } from "./readings.ts";
 import { STOPS, pct, said } from "./run.ts";
 
 /** The rule sections by the player's words: the course's rules, and the noise's. */
@@ -323,7 +324,7 @@ export const wikiData: PackWikiData = {
       // looker-first-timer F4: Hard's junk card, as the run shows it before the first choice.
       `You start with a deck of ${said(STARTER)} cards${FIRST?.draw === undefined ? "" : `, and choose ${FIRST.partners === undefined ? `one more from ${said(FIRST.draw)}` : `two more from ${said(FIRST.draw)} pairs`}`}.${RUBBLE === undefined ? "" : ` On Hard the deck also holds a ${RUBBLE}, which is never laid.`} Each turn you draw a hand, lay cards, then end your turn.`,
       // looker-first-timer F1: a fight's own later foes still come after the room is cleared.
-      "Foes show what they will do before they act, unless the dark hides it. On Hard most foes hit harder and have more health; each foe's page says how much. Some fights bring more of their own foes on a later turn, or as soon as the room is cleared; each fight's page says when. Guard is this game's Block: it stops hits until your next turn starts.",
+      "Foes show what they will do before they act, unless the dark hides it. On Hard most foes hit harder and have more health; each foe's page says how much, and a hit it gives no number on Hard is the same there. Some fights bring more of their own foes on a later turn, or as soon as the room is cleared; each fight's page says when. Guard is this game's Block: it stops hits until your next turn starts.",
       // looker-first-timer F5: the heal after each fight.
       `After a fight you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard), and take a card from ${OFFER === undefined ? "those offered" : said(OFFER)} or skip it. Three acts, each ending in a boss. Lose all your health and the run is over.`,
       "Each act is a map of stops: Fights, Hard fights, Events, Rests, and the Trader, who trades cards with you and sells keepsakes for gold. Keepsakes are this game's relics.",
@@ -408,15 +409,16 @@ export const wikiData: PackWikiData = {
   exampleStyle,
   own: {
     manual,
+    readings: READINGS,
     caseParts: fightParts,
     enemyParts: foeParts,
     runParts: runParts(),
     stops: STOPS,
     // W1 r1 p1 (looker-screen 3; LN672): the title is drawn as written, "Delve!", not in the display face's capitals.
     titleAsWritten: true,
-    // W1 r1 p1 (looker-rules F14): the kit's pieces by the game's word for whom they are taken from (client views.tsx
-    // "the King's keepers"), not the engine's flags.
+    // W1 r1 p1 (looker-rules F14): the kit's pieces by whom they are taken from, not the engine's flags. 2026-12-22: the
+    // title stands in the open, and the King is told behind a press.
     // W1 r1 p1 (looker-rules F20, LN370): no story pages, so the page is who you meet, not "the people of the story".
-    lines: { flags: "Taken from the King's keepers", people: "Who you meet on the way.", examples: "Fights played move by move, every random result stated, each showing a few of the rules." },
+    lines: { flags: "Taken from the keepers", people: "Who you meet on the way.", examples: "Fights played move by move, every random result stated, each showing a few of the rules." },
   },
 };
