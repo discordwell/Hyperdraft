@@ -312,7 +312,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Dig on, if you dare",
-        text: `After a fight won, but not the act's boss's, the face stands open. Dig on takes ${COURSE.digOnOre[0]} more ore from it on the meadow, ${COURSE.digOnOre[1]} in the caves and ${COURSE.digOnOre[2]} in the Old Country, and what the noise wakes goes on ahead to wait with the act's boss. You can do it ${COURSE.digOnMost} times after a fight. Where one waits already, that one grows instead: each dig gives it ${(COURSE.digOnLevels * NOISE.hpPerLevel) / 100}% of the health it began with, and makes each of its hits ${COURSE.digOnLevels * NOISE.hitPerLevel} harder.`,
+        text: `After a fight won, but not the act's boss's, the face stands open, and you may dig on for more ore. What wakes waits with the act's boss. Where one waits already it grows instead: each dig gives it ${(COURSE.digOnLevels * NOISE.hpPerLevel) / 100}% of the health it began with, and makes each of its hits ${COURSE.digOnLevels * NOISE.hitPerLevel} harder.`,
         rules: rules("course.dig-on"),
       },
       {
@@ -322,7 +322,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Noise brings more",
-        text: `Each ore dug and each ring makes noise. Each time the fight's noise comes to a multiple of ${NOISE.mark}, the dark hears you: a tell shows at the start of the next turn, and something comes in a turn or two after, stronger at each noise level. When the room is cleared, what the noise woke and has not come in goes on ahead and waits with the act's boss.`,
+        text: `Each ore dug and each ring makes noise. Each time the fight's noise comes to a multiple of ${NOISE.mark}, the dark hears you: a tell shows at the start of the next turn, and something comes in a turn or two after, stronger at each noise level.`,
         rules: rules("noise.heard", "noise.mark", "noise.bill", "noise.level", "noise.won", "noise.waits"),
       },
       {
