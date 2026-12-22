@@ -45,6 +45,8 @@ export type EncounterStart = {
   readonly street: { readonly act: ActNo; readonly day: number } | null;
   /** The kind of lead that brings you there (run/jobs.ts). */
   readonly job?: DealtJob | undefined;
+  /** It takes no day (content `CallerGift` tonight). */
+  readonly tonight?: true;
 };
 
 /**
@@ -147,6 +149,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     tier: def.tier,
     soured: start.soured,
     ...(start.job === undefined ? {} : { job: start.job }),
+    ...(start.tonight === undefined ? {} : { tonight: start.tonight }),
     turn: 0,
     phase: "player",
     outcome: null,

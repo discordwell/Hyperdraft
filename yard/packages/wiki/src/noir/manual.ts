@@ -80,6 +80,13 @@ function jobsBlocks(model: Model): ManualBlock[] {
   ];
 }
 
+/** Who calls at the office of a morning. His answers, their prices and what comes of them stand on the screen he comes on. */
+function callersBlocks(model: Model): ManualBlock[] {
+  const { days, list } = model.game.content.callers ?? { days: [], list: [] };
+  const names = list.filter((c) => c.on === undefined && c.act === 1).map((c) => c.name);
+  return [{ kind: "p", text: `On the mornings of days ${days.join(" and ")} of Act 1 somebody is in the office: two of ${names.length}, those your last run met coming last. You answer before you pick a lead, and it takes no day. Some answers come back in a later act.` }];
+}
+
 /** Her Mark's manual, from the model. */
 export function noirManual(model: Model): Manual {
   const eco = model.game.content.economy;
@@ -145,6 +152,8 @@ export function noirManual(model: Model): Manual {
         rules("days"),
         { kind: "h3", text: "Kinds of lead" },
         ...jobsBlocks(model),
+        { kind: "h3", text: "Who calls at the office" },
+        ...callersBlocks(model),
         { kind: "h3", text: "Rewards, the shop and upgrades" },
         rules("rewards"),
         { kind: "h3", text: "Difficulty" },

@@ -670,6 +670,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // The game's word for a relic (ask beast T7-relic-word: "Relic: The Biscuit Tin." where the game says trophy).
         lines.push(within.includes("encounterEnd") ? `${capital(relicWord(w))}, drawn at random: ${n.relic(e.relic)}.` : `${capital(relicWord(w))}: ${n.relic(e.relic)}.`);
         break;
+      case "relicWorn":
+        lines.push(`${n.relic(e.relic)} is used up.`);
+        break;
       case "cardGained": {
         const leaves = e.lifetime === "run" ? "" : ` (it leaves at the end of the ${e.lifetime})`;
         joined.set(e.card, { at: lines.length, by, leaves });

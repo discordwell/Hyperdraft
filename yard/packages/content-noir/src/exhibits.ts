@@ -1,4 +1,4 @@
-// The exhibits a lead stamped Evidence turns up (jobs.ts), held for the last act like the ones the cases give: each
+// The exhibits no case gives: the ones a lead stamped Evidence turns up (jobs.ts) and a caller's, held for the last act like the ones the cases give: each
 // starts a symbol of what you serve on Ashworth (act3/spine.ts BALL_EXHIBITS).
 
 import type { FlagDef, FlagId } from "@yard/core";
@@ -8,8 +8,11 @@ export const DOCS_CARBONS = flagId("docs_carbons");
 export const TUESDAYS_MAP = flagId("tuesdays_map");
 export const DEAD_MANS_RECEIPT = flagId("dead_mans_receipt");
 export const KIND_EXHIBITS: readonly FlagId[] = [DOCS_CARBONS, TUESDAYS_MAP, DEAD_MANS_RECEIPT];
+/** What Feld the cobbler gives who pays for three pairs (act1/callers.ts). */
+export const FELDS_NAMES = flagId("felds_names");
 export const exhibitFlags: readonly FlagDef[] = [
+  { id: FELDS_NAMES, name: "Feld's names", meaning: "You have the names of forty people who never came back for their shoes." },
   { id: DOCS_CARBONS, name: "Doc's carbon copies", meaning: "You have Doc's copies of nine death certificates, signed the day before." },
-  { id: TUESDAYS_MAP, name: "Old Tuesday's chalk map", meaning: "You have Old Tuesday's map of every chalked door in Harrow." },
+  { id: TUESDAYS_MAP, name: "a map of the chalked doors", meaning: "You have a map of every door in Harrow with a chalk mark on it." },
   { id: DEAD_MANS_RECEIPT, name: "a dead man's receipt", meaning: "You have the receipt out of a dead man's pocket." },
 ];
