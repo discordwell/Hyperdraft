@@ -79,7 +79,8 @@ import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "./shape.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
-import { CLERKS_IN, CutStamp, OVER_IT, StaysNote, TypedKey, WishMark, clerksIn, cutOf, endsHeld, landsOn, missedBy, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
+import { OwnDoor, doorsHeld } from "./own-door.tsx";
+import { CLERKS_IN, CutStamp, OVER_IT, StaysNote, OneTooMany, TypedKey, WishMark, clerksIn, cutOf, endsHeld, isOneTooMany, landsOn, missedBy, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
 import { CHALK, Loud, TAG_ABOVE, TAG_OVER } from "./skin.tsx";
 import { slamOf } from "./skin/foe-bodies.ts";
 import { chapterAct } from "./seam.ts";
@@ -735,6 +736,20 @@ export function narrowChipsSmall(numbers: readonly CardNumber[], loud: number | 
   const chips = numbers.map((x) => 28 + chipNumber(x).length * 10 + (x.per !== undefined ? 15 : 0));
   if (loud !== null) chips.push(loud <= 0 ? 26 : 30 + digits(loud) * 11);
   return chips.reduce((a, c) => a + c, 0) + NARROW_CHIP_GAP * Math.max(0, chips.length - 1) > w - 4;
+}
+
+/**
+ * The numbers a card shows in a machine's booth, `w` wide: all of them, or where they would stand over its name, none, and
+ * its Loud alone. Regression (played under One More Crisp, 2026-12-22): The Unboxing's three chips covered half its name.
+ */
+export function boothNumbers(title: string, numbers: readonly CardNumber[], loud: number | null, w: number): readonly CardNumber[] {
+  const wide = [...numbers.map((x) => 24 + chipNumber(x).length * 8 + (x.per !== undefined ? 13 : 0)), ...(loud === null ? [] : [26 + String(loud).length * 8])];
+  let [rows, left] = [0, 0];
+  for (const c of wide) {
+    if (c > left) [rows, left] = [rows + 1, w - 4];
+    left -= c + 2;
+  }
+  return rows + (title.length * 7 > w ? 2 : 1) <= 3 ? numbers : [];
 }
 
 /** The gap between a narrow face's chips. */
@@ -2116,6 +2131,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // What the turn's end does by the things' rules, and which bars count at its door: as it stands, or with the card held.
   const signsNow = shownTurn?.signs ?? [];
   const ends = endsHeld(heldPlays, signsNow);
+  // What the turn's end does to the Doorman by his own doors, drawn on him (own-door.tsx; 2026-12-22).
+  const doors = doorsHeld(heldPlays, shownTurn?.doors ?? null);
+  const doorsNew = JSON.stringify(doors) !== JSON.stringify(shownTurn?.doors ?? null);
   const clerksCaught = clerksIn(cage, heldPlays);
   const barsAt = cage === null ? null : (preview ?? cage);
   const barsThen = barsAt === null ? { bars: 0, then: false } : { bars: barsAt.bars, ...(barsAt.counted === undefined ? {} : { counted: barsAt.counted }), then: preview !== null && (cage?.counted === undefined || preview.bars - (preview.counted?.bars ?? 0) !== cage.bars - cage.counted.bars) };
@@ -2221,14 +2239,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const w = booth?.w ?? Math.round(OUT_CARD.w * 1.3);
     const h = Math.round((w * OUT_CARD.h) / OUT_CARD.w);
     const face = faceOf(c, uid, then);
-    return { name: c.name, w, h, drawn: booth === undefined ? <Card face={face} w={w} h={h} zone="net" kindWord={false} spine /> : w < WORDLESS_UNDER ? <PictureCard face={face} w={w} h={h} /> : <NarrowCard face={face} numbers={cardNumbers(then, c)} w={w} h={h} playable selected={false} zone="booth" /> };
+    return { name: c.name, w, h, drawn: booth === undefined ? <Card face={face} w={w} h={h} zone="net" kindWord={false} spine /> : w < WORDLESS_UNDER ? <PictureCard face={face} w={w} h={h} /> : <NarrowCard face={face} numbers={boothNumbers(c.name, cardNumbers(then, c), face.loud ?? null, w)} w={w} h={h} playable selected={false} zone="booth" /> };
   };
   // A door shut pays: its price is counted out one thing at a time, and more tune in with each (the coordinator, 2026-12-22).
   const tally: Tally | null = shutNow === null || shutNow.prices.length === 0 ? null : { prices: shutNow.prices, counted, big: slamOf(shutNow.heads) };
   const barObs: BeastObs = shutNow === null ? o : { ...o, inCells: o.inCells + (tally === null ? shutNow.heads : Math.round((shutNow.heads * counted) / tally.prices.length)) };
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
-    return <PhoneFight bits={{ m, room, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, barsThen, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, total, played, theatre, refusal, say, lens, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo }} />;
+    return <PhoneFight bits={{ m, room, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, total, played, theatre, refusal, say, lens, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo }} />;
   // The door that wins the fight is shutting on what stands in the cage.
   const shutting = l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid));
   return (
@@ -2345,12 +2363,13 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 <IntentRow figure={t.figure} intent={idleSign(room, uid, preview?.oneHand, aimedAt(uid)?.move) ?? withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.lost), shownTurn, uid, preview)} u={1} style={sign.style} />
               </div>
             )}
-            {thing !== null && <ThingLine thing={thing} onBody={wornBy(thing, { in3D: theatre })} turn={v?.turn ?? enc.turn} enemy={shown} box={rect} held={lifted !== null} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
+            {thing !== null && <ThingLine thing={thing} onBody={wornBy(thing, { in3D: theatre })} turn={v?.turn ?? enc.turn} enemy={shown} box={rect} held={lifted !== null} preview={aimedAt(uid)} gives={doors?.on === uid ? doors.gives : 0} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
             {t.stand === "loose" && goesTo.includes(uid) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} over={uid === (landsOn(preview)?.to ?? (drag === null ? overThing : dragOver))} />}
           </div>
         );
       })}
       <Signs things={signed} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} ends={ends} endsNow={signsNow} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} made={m.told?.made} pile={l.piles.discard} still={levelOf(m.shell.settings.motion) === "off"} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
+      {doors !== null && signed.filter((t) => t.x.uid === doors.on).map((t) => <OwnDoor key="own-door" doors={doors} faint={doorsNew} him={t.box} tips={lifted === null} />)}
       <CagedIntents
         cage={l.cage}
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}
@@ -2397,6 +2416,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const own = cardSays(shownTurn, sureOf(plays.map((k) => nowTurn?.previews[k.key] ?? null)), () => h.name);
             const does = cut === null ? `${spared ? CLERKS_IN : ""} ${own}`.trim() || null : `${signText(cut, (u) => things.find((x) => (x.uid as unknown as number) === u)?.name ?? "It", () => h.name)} ${own}`.trim();
             const wish = wishOf(sureOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null)), h.uid);
+            const tooMany = isOneTooMany(plays.map((k) => nowTurn?.previews[k.key] ?? null));
             const narrowCard = r.w < SLOT.w && !r.spine;
             const whole = faceOf(h, h.uid, o);
             const down = plays.length > 0 ? startCardDrag(h.uid) : undefined;
@@ -2488,6 +2508,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 </RaisedFace>
                 {cage?.better?.includes(h.uid) === true && <BetterMark name={h.name} />}
                 {wish !== null && <WishMark wish={wish} name={h.name} />}
+                {tooMany && wish === null && <OneTooMany name={h.name} />}
                 {types?.card === h.uid && <TypedKey n={types.n} times={types.times} size={r.spine ? 28 : 44} style={{ left: r.spine ? 0 : 6, top: r.spine ? r.h * 0.5 : r.h * 0.51 - 46 }} />}
                 {keeper !== null && keeps.includes(h.uid) && <StaysNote by={keeper} w={r.spine ? r.inSight : r.w} size={28} />}
                 {wasCut !== undefined ? (

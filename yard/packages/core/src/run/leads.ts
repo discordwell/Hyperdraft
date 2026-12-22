@@ -350,7 +350,7 @@ function lastDayOf(game: Game, run: RunState, lead: LeadDef, day: number): numbe
  * open is never later than that. A lifespan that runs past it ends there, and
  * the lead goes cold as the next day starts (rule 115), with its line.
  */
-function lastOpenDay(game: Game, run: RunState, day: number): number {
+export function lastOpenDay(game: Game, run: RunState, day: number): number {
   return Math.min(day, lastFreeDay(game, run));
 }
 

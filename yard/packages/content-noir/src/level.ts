@@ -20,12 +20,12 @@ type Who = "ordinary" | "hard" | "boss";
 
 export const LEVEL: Readonly<Record<2 | 3, Readonly<Record<Who, Level>>>> = {
   2: {
-    ordinary: { hp: 1, hit: 1, asks: 1.1 },
+    ordinary: { hp: 1, hit: 1.5, asks: 1.35 },
     hard: { hp: 1.2, hit: 1.1, asks: 1.2 },
     boss: { hp: 1.15, hit: 1.2, asks: 1.15 },
   },
   3: {
-    ordinary: { hp: 1.1, hit: 1, asks: 1.2 },
+    ordinary: { hp: 1.1, hit: 1.4, asks: 1.35 },
     hard: { hp: 1.4, hit: 1.15, asks: 1.25 },
     boss: { hp: 1.3, hit: 1.15, asks: 1.15 },
   },
@@ -54,11 +54,13 @@ export const MEN: Readonly<Record<string, Partial<Pick<Level, "hp" | "hit">> & {
   // His health is traded for yours.
   man_in_the_glass: { hp: 1 },
   // What they gather up as they go, or who comes to them, does the rest.
-  soldier_dace: { hp: 1.1, hit: 1, meanwhile: 0 }, lonnie_pike: { hp: 1.1, hit: 1 }, mayor_hale_special: { hp: 1.1, hit: 1.15 }, amos_crale: { hp: 1 },
+  soldier_dace: { hp: 1.1, hit: 1, meanwhile: 0 }, lonnie_pike: { hp: 1.3, hit: 1.25 }, mayor_hale_special: { hp: 1.1, hit: 1.15 }, amos_crale: { hp: 1.3 },
+  // Beaten, he ends his case, and a strong deck needs no more than that: they stand longer, and what they do lands.
+  ezra_lott: { hp: 1.9 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 1.6, hit: 1.4 },
   // She takes your health herself; her men need not.
   orderly: { hp: 1, hit: 1 },
   // Alone at the end, or slow to start: a deck has time for them.
-  benny_lusk: { hp: 1.5, hit: 1.3 }, gus: { hp: 1.4, hit: 1.35 }, mayor_hale: { hp: 1.25, hit: 1.25 }, graves: { hit: 1.3 },
+  benny_lusk: { hp: 1.5, hit: 1.2 }, gus: { hp: 1.4, hit: 1.2 }, mayor_hale: { hp: 1.25, hit: 1.25 }, graves: { hit: 1.3 },
   // The windows mend him, so more health is only more turns: he is sharper instead, and so is the man at the top of the Incline.
   ashworth_in_court: { hp: 1.1, hit: 1.5 }, ashworth_at_the_top: { hit: 1.4 },
 };
@@ -132,10 +134,10 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   // Full rooms: a turn more in them costs a third of your health.
   rosa_hears_things: { asks: 1 }, the_breakwater_light: { asks: 1, grows: from(10000, 15000) }, knock_three_times: { asks: 1.1 }, nobody_move: { asks: 1.15 },
   down_number_nine: { asks: 1, grows: from(8000, 12000) }, on_the_book: { asks: 1.1, grows: from(10000, 16000) }, the_wire_chief: { asks: 1.15 },
-  the_leagues_free_clinic: { asks: 1 }, forty_men_at_the_pay_window: { asks: 1 }, the_undertaker: { asks: 1.1 },
+  crates_off_the_molly_b: { asks: 1.1 }, the_leagues_free_clinic: { asks: 1 }, forty_men_at_the_pay_window: { asks: 1 }, the_undertaker: { asks: 1.1 },
   // A strong deck is through these before anybody has swung twice.
   coffee_on_the_picket_line_act2: { grows: from(15000, 23000) },
-  the_powder_shed: { asks: 1.25 }, one_of_each: { asks: 1.4 }, the_funhouse: { asks: 1.5, grows: from(13000, 18000) }, around_the_block: { asks: 1.4 }, the_croupier: { asks: 1.4 },
+  the_powder_shed: { asks: 1.1 }, one_of_each: { asks: 1.1 }, the_funhouse: { asks: 1.5, grows: from(13000, 18000) }, around_the_block: { asks: 1.4 }, the_croupier: { asks: 1.4 },
   // Five witnesses are turns enough; five sleepers of three symbols each are not.
   pruitt_against_the_ashworth_trust: { asks: 1.15 }, the_midnight_incline: { asks: 1.3 },
   // The last fight before each boss comes by itself, to whoever is left: it takes little, so that the boss is met with a hand to play.

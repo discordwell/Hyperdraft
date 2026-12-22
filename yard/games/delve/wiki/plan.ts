@@ -1,6 +1,6 @@
 // What a run of Delve! is planned from beside its pack (packages/wiki/src/plan/core.ts `OwnPlan`): the ore in a fight's
 // seam and what Keld raises a card for, what a Rest's raise reaches, what an Event may be, and of each act what its dark
-// does, what digging on gives and costs, and who stands in each of its fights. The words and the numbers are the course's
+// does, what digging on gives and costs, and what its keepers' fights give. The words and the numbers are the course's
 // own (mechanics/course), the events' (content/events.ts) and the foes' (foes.ts).
 
 import type { CardId, CaseTier } from "../../../packages/core/src/index.ts";
@@ -17,7 +17,7 @@ import { courseTuning } from "../mechanics/course/tuning.ts";
 import { tierName } from "../mechanics/course/words.ts";
 import type { CourseRun } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
-import { fightsOf, foesNaming, inLastAct, nightThings } from "./foes.ts";
+import { KEEPERS, foesNaming, inLastAct, nightThings } from "./foes.ts";
 import { DARK, eventLine } from "./index.ts";
 import { said } from "./run.ts";
 
@@ -45,9 +45,8 @@ const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 const listed = (xs: readonly string[]): string => (xs.length < 2 ? xs.join("") : joined(xs));
 
 /**
- * What an act does to a deck (2026-12-22, a reader who planned two runs from the page): its dark, digging on, and who
- * stands in each of its fights with their health, which was seventeen pages for Act 1. What stands on the press of the
- * first two is the fact itself, since no surprise is in it; the last act keeps its dark and its foes shut.
+ * What an act does to a deck (2026-12-22, a reader who planned two runs from the page): its dark, and digging on. What
+ * stands on the press is the fact itself, since no surprise is in it; the last act keeps its dark shut.
  */
 function actSays(act: number): readonly Hidden[] {
   const last = act === LAST, night = nightThings(act);
@@ -61,7 +60,6 @@ function actSays(act: number): readonly Hidden[] {
     return foes.length === 0 ? [] : [`${{ cracks: "Cracks", light: "A light", wall: "A wall", ore: "Ore" }[k]}: ${listed(foes)}.`];
   });
   return [
-    { title: last ? "Each fight's foes, their health, and what is won from a keeper" : "Each fight's foes and their health", lines: [], named: fightsOf(act) },
     last ? { title: "What the dark does here", lines: [dark, ...things] } : { title: `The dark here: ${lower(dark)}`, lines: things },
     {
       title: `Dig on after a fight won: ${t.digOnOre[act - 1]} ore a dig, at most ${said(t.digOnMost)} times.`,
@@ -138,6 +136,7 @@ export const own: OwnPlan = {
     },
   },
   hidden: Object.fromEntries(ACTS.map((act) => [act, actSays(act)])),
+  fights: KEEPERS,
   // By then he holds ore of the last seams, so what a forge does with it is still offered (course/offers.ts).
   late: (run) => ({ ...run, mech: { ...run.mech, [COURSE]: { ore: { [metal(LAST)]: 1 } } satisfies CourseRun } }),
   taken: "What an Event gives is not counted.",

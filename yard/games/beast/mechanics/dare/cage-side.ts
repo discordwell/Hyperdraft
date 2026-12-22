@@ -3,8 +3,7 @@
 // trophies' cage halves are a family of the cage's: Poker Chip's bars for each dare taken (the `dared` point, which the
 // dare card's own `dared` operation reaches), Prize Budget's card for each prize that takes a move (`prized`), and the bars
 // the last fight's won dares put up as this one starts (`init`; Last to Leave's better face, 2026-12-22). Their
-// forfeit and pay halves (Stunt Mat, Double or Nothing, Prize Budget's price) are the dare's own, in
-// mechanics/dare/index.ts.
+// forfeit halves (Stunt Mat, Prize Budget's price) are the dare's own, in mechanics/dare/index.ts.
 //
 // A point is given no game, so the two numbers it acts on are stated here, and the trophies' words read the same
 // numbers (TT-0.3: a trophy worded from the data its rule reads). Prize Budget's price is the dare's tuning's

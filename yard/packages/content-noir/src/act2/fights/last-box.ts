@@ -31,7 +31,7 @@ const people: readonly EnemyDef[] = [
     id: HOYT, name: "Perley Hoyt", acts: [2], role: "hostage", hp: 40, named: true, triggers: [], untouchable: true,
     traits: [{ id: "not_yours_to_hit", name: "Not yours to hit", says: "He's seventy-one, and it's an honest job." }],
     pattern: cycle([], [
-      stoppedBy({ symbol: "lips" }, action("his_nightstick", "His Nightstick", [attack(30)], "club")),
+      stoppedBy({ symbol: "lips" }, action("his_nightstick", "His Nightstick", [attack(20)], "club")),
       action("goes_on_his_rounds", "Goes On His Rounds", [{ op: "flee", target: self }]),
     ]),
   },
@@ -41,7 +41,7 @@ export const lastBox: Fight = {
   kase: {
     id: LAST_BOX, name: "The Old Man's Last Box", act: 2, tier: "normal", street: false,
     mech: says("The box opens all in one turn. Fall short and the pins drop, but Jimmy holds one more each time.", "All in one turn", { rule: { id: "pins", step: BOX } }),
-    place: { plate: "bg/case/sorkins_vault", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_old_mans_last_box", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: JIMMY }, says: "Shh. She's telling me about herself." },
     people: [],
     enemies: [slot(JIMMY)],

@@ -12,12 +12,15 @@ export const climber: Foe = {
     "Cracks are no hit.",
     `The first two ${CLIMBS} as the fight opens, whether you hit them or not. Their arms reach you from the next turn on.`,
   ],
+  puts: { move: "Scratch", says: "It Scratches in a turn when anything of yours has hit it." },
   turns: true,
   // One hit as it climbed in owes it nothing: each of her turns starts with its arm out.
   readies: (x) => {
     if (x.move !== CLIMBS) x.show("Grab");
   },
   landed: (x) => {
+    // The turn it was hit in, which nothing else of the fight keeps: the wiki's check reads it (wiki/readings.ts).
+    x.me.own = { hit: x.es.enc.turn };
     if (x.move !== CLIMBS) x.show("Scratch");
   },
 };

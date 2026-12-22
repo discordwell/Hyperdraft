@@ -4464,7 +4464,7 @@
   "name": "Flat Bar",
   "kind": "keepsake",
   "rarity": "boss",
-  "text": "Every card costs 1.",
+  "text": "Whatever a card costs, you pay 1.",
   "job": "Dear cards are cheap and free cards are not. The whole draft turns over.",
   "enables": [
    "energy"
@@ -5193,7 +5193,7 @@
   "name": "Hat on the Ground",
   "kind": "keepsake",
   "rarity": "rare",
-  "text": "Fights pay no coin. The landing that wins one pays 10, and 10 more for each time it could have won the whole fight.",
+  "text": "Fights pay no coin. The landing that wins one pays 60, and 10 more for each time it could have won the whole fight.",
   "job": "Showing off is the wage.",
   "enables": [
    "coin"

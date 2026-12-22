@@ -30,9 +30,9 @@ import { tutorial } from "../wiki.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { DRAWER, DROP, FRAME, HERO, ZONE } from "../shape.tsx";
 import { LINE_GAP, PEEK_LINE, cellAt, chipHeight, layoutOfModel } from "../table.tsx";
-import { INTENT_PRESS_TOP, PHONE_CHIP_U, isPhone, noteHolds, phoneCardSheet, phoneHandSlots } from "../phone/fight.tsx";
+import { INTENT_PRESS_TOP, PHONE_CHIP_U, isPhone, noteHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots } from "../phone/fight.tsx";
 import { AFTER_OVER, AFTER_TITLE, RIM_TITLE } from "../fight.tsx";
-import { BESIDE_TITLE, MARKS_LEAST, PHONE_MARKS_LEAST } from "../course.tsx";
+import { BESIDE_TITLE, MARKS_LEAST, PHONE_MARKS_LEAST, rowMarksWidth } from "../course.tsx";
 import { PHONE_BAR_CSS } from "../phone/bar.tsx";
 import { PHONE_MARKS_CSS, anchorOf, marksAnchor, phoneMarksScales } from "../phone/course.tsx";
 import type { MarksRow } from "../phone/course.tsx";
@@ -930,6 +930,20 @@ describe("the marks over the course at the phone's floor (delve-merge, the phone
       expect(k.get(3)!.side).toBe("right");
       if (k.get(3)!.scale > MARKS_LEAST) expect(ends(3, w, k.get(3)!).l - ends(2, 34, k.get(2)!).r, `w ${w}`).toBeGreaterThanOrEqual(4);
     }
+  });
+
+  // Regression (2026-12-22, the last fight at 750 by 340): over the first block "1", the sign of a second fire and "×2"
+  // stood wider than the block at the least scale, and the next block's 17 lay over the 2.
+  it("ends the mark of a card that fires twice before the next block's, whatever the course's length", () => {
+    const next = rowMarksWidth(undefined, null, null, null, null, [{ glyph: "hit", n: 17, title: "", line: "" }], [], true);
+    for (const s of PHONES)
+      for (let len = 3; len <= 12; len++) {
+        const c = phoneFightLayout({ size: s }, [1, 2], 0, len, 0).course;
+        const w = rowMarksWidth({ tier: 1, times: 2, uid: 1 }, null, null, null, null, [], [], true);
+        const k = phoneMarksScales([{ at: 0, w }, { at: 1, w: next }], c, len, PHONE_MARKS_LEAST, MARKS_LEAST, 0);
+        const from = c.block + c.gap + c.block / 2 - (next * k.get(1)!.scale) / 2;
+        expect(w * k.get(0)!.scale, `${at(s)}, ${len} blocks`).toBeLessThanOrEqual(from);
+      }
   });
 
   // Regression (2026-12-20, screen.phone-fits at the kit's four phones): example-2's last row, a fire twice and the face's

@@ -941,6 +941,8 @@ export type FoeState = {
   lostBy?: "watched" | "fell";
   /** The steps it has come nearer to him in this fight, for where it stands. */
   steps?: number;
+  /** The cards in its memory, of the three it holds (cage/foes/scp_079.ts). */
+  memory?: number;
   /** Its rule is done for this fight, and its hover says so (cage/foes `spent`). */
   spent?: true;
   /** What it alone reads, never shown. */
@@ -982,6 +984,7 @@ export const ACT_KINDS = [
   "tomorrow",
   "swells",
   "copies",
+  "overflows",
   "refines",
   "doubles",
   "wrecks",
@@ -1174,7 +1177,7 @@ export type TrophyKey = BuiltTrophyKey | PoolTrophyKey;
 /** Every trophy key the modules may read: a key the run holds no relic of reads as not held. */
 export const TROPHY_KEYS: readonly TrophyKey[] = [...BUILT_TROPHY_KEYS, ...POOL_TROPHY_KEYS];
 /** The trophies the dare reads; every other is the cage's (Crowd Pleaser's Hype is the cage's to give, 13.3). Prize Budget's forfeit is the dare's. */
-export const DARE_TROPHIES: readonly TrophyKey[] = ["stunt_mat", "double", "prize_budget"];
+export const DARE_TROPHIES: readonly TrophyKey[] = ["stunt_mat", "prize_budget"];
 
 /** The content's tuning with the modules' numbers under `mech` (core's `Tuning` has no `mech` field). */
 export type BeastTuning = Tuning & { readonly mech: { readonly cage: CageTuning; readonly dare: DareTuning } };

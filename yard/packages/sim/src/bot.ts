@@ -315,6 +315,8 @@ function outOfBeat(before: GameState, events: readonly LogEntry[]): string | nul
   const open = (): { key: string; filled: boolean }[] => beats.find((b) => b.some((s) => !s.filled)) ?? [];
   for (const e of flat(events)) {
     if (e.e === "encounterStarted") beats = e.beats.map((b) => b.steps.map((s) => ({ key: s.key as string, filled: s.filled })));
+    // What nobody answered in time is over as the next beat opens.
+    if (e.e === "beatOpened") for (const x of beats.flat()) if (e.over?.some((k) => k === x.key) === true) x.filled = true;
     if ((e.e !== "placed" && e.e !== "stepFilled") || e.optional) continue;
     const s = open().find((x) => x.key === e.step && !x.filled);
     if (s === undefined) return `${e.e} on ${e.step}, which is not a step of the open beat`;

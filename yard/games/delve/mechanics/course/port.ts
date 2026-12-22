@@ -6,6 +6,7 @@ import { addBlock, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFacto
 import type { About, CourseEvent, CourseState, Dealt, FoeHit, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
+import { cameLate } from "./foes/arrive.ts";
 import { foesInWork, getsIn, saysSnap, snapsPast } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn } from "./names.ts";
@@ -116,6 +117,7 @@ export function coursePort(es: EncSim): WorkPort {
       const e = enemyByUid(es, foe as EnemyUid);
       return e !== null && isNight(es.game, e.enemy);
     },
+    arrived: () => cameLate(es),
     snaps: (foe) => {
       const e = enemyByUid(es, foe as EnemyUid);
       return e === null ? 0 : snapsOf(es.game, e.enemy);
