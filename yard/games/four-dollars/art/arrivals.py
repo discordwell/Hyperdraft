@@ -85,7 +85,8 @@ def open_(jobs, weights):
         if j["wipe"] is not None:
             im = im.convert("RGBA")
             keep = Image.new("L", im.size, 255)
-            ImageDraw.Draw(keep).polygon([tuple(p) for p in j["wipe"]], fill=0)
+            for piece in j["wipe"]:
+                ImageDraw.Draw(keep).polygon([tuple(p) for p in piece], fill=0)
             im.putalpha(ImageChops.multiply(im.getchannel("A"), keep))
         im, body, pieces, dropped = clean(im)
         im.save(j["raw"], compress_level=1)
