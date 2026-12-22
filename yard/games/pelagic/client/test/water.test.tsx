@@ -190,7 +190,8 @@ describe("a fish let go", () => {
         expect(press(String(i + 1), m)).toEqual({ kind: "local", msg: { t: "pick", follower: f.id } });
         const picked: Model = { ...m, local: { ...m.local, pick: f.id } };
         for (const [letter_, kind] of [["a", "s"], ["w", "w"], ["e", "e"], ["r", "r"], ["g", "g"]] as const) {
-          const ways = t.choices[f.id]!.filter((c) => c.order.kind === kind && c.key !== null);
+          // One that may strike or eat and still guard keeps what it does as a guard is put to it.
+          const ways = t.choices[f.id]!.filter((c) => c.key !== null && (c.order.kind === kind || (kind === "g" && c.order.guards !== undefined)));
           const got = press(letter_, picked);
           if (ways.length === 0) expect(got).toBeNull();
           else {
@@ -208,7 +209,8 @@ describe("a fish let go", () => {
           const r = engine.step(q, key as never);
           if (r.ok) q = r.state;
         }
-        expect([...seen].sort()).toEqual([...guards].sort());
+        const strikeOf = (key: string): string => key.split(">")[1]!;
+        expect([...seen].map(strikeOf).sort()).toEqual(guards.map(strikeOf).sort());
       });
     }
     expect(given).toBeGreaterThan(40);

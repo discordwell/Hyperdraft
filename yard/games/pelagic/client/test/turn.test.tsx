@@ -85,7 +85,10 @@ describe("the outcome before END TURN", () => {
       const r = go(s, t.end.key);
       const hers = fallOnly(within(r.log, "endTurn"));
       const all = fallOnly(within(r.log, "endTurn", "enemyTurn"));
-      expect(t.outcome.told.map((x) => ({ ev: x.ev as string, n: x.n }))).toEqual(all);
+      // Where the turn's end itself draws, which card nobody has seen is then given up at the hand's limit is not known.
+      const hand = new Set(mechOf(engine.observe(s))!.fall.hand.map((h) => h.card));
+      const seen = (x: { readonly ev: string; readonly n: number }) => (x.ev === FALL_EV.spend && !hand.has(x.n) ? { ev: x.ev, n: null } : { ev: x.ev, n: x.n });
+      expect(t.outcome.told.map(seen)).toEqual(all.map(seen));
       if (t.outcome.hunt !== null) expect(t.outcome.hunt).toBe(hers.length);
       expect(t.outcome.huntEats).toBe(all.reduce((m, e) => (e.ev === FALL_EV.huntEats ? m + e.n : m), 0));
       n++;
