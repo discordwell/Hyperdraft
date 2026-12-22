@@ -191,22 +191,31 @@ class Clankers(TableGame):
     # ── what an AI at the table asks of our search ──────────────────────────
 
     def lines(self, game: ClankersGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
-        world = fork_for_seat(game, seat, PORT, random.Random(seed))
-        bot, out = Bot(seat, GUIDE, random.Random(seed)), []
-        bot.clock = time.monotonic  # it stops looking when Hard would
-        for line in bot.lines(world.state, 6):
-            then, moves = world.copied(), []
-            for m in line:
-                d = HAND.decision(then)  # of two cards alike the bots' port lists one, and a line may use both
-                move = next((a for a in HAND.legal(then, d) if a.id == m and not a.disabled_reason), None) if d and d.seat == seat else None
-                if move is None:
-                    break
-                moves.append(move)
-                if move.chance or not HAND.apply(then, move).ok:
-                    break
-            if moves and tuple(moves) not in out:
-                out.append(tuple(moves))
-        return out
+        world, bot = self._advised(game, seat, seed)
+        return list(dict.fromkeys(line for x in bot.lines(world.state, 6) if (line := self._spelled(world, seat, x))))
+
+    def sure(self, game: ClankersGame, seat: str, seed: int) -> Optional[tuple[Action, ...]]:
+        world, bot = self._advised(game, seat, seed)
+        return self._spelled(world, seat, bot.sure(world.state)) or None
+
+    def _advised(self, game: ClankersGame, seat: str, seed: int) -> tuple[ClankersGame, Bot]:
+        """A deal of what ``seat`` cannot see, and the bot that looks at it, for no longer than Hard would."""
+        bot = Bot(seat, GUIDE, random.Random(seed))
+        bot.clock = time.monotonic
+        return fork_for_seat(game, seat, PORT, random.Random(seed)), bot
+
+    def _spelled(self, world: ClankersGame, seat: str, line: Sequence[str]) -> tuple[Action, ...]:
+        """A line of the bot's in the moves of the person's port, up to the first that turns something up."""
+        then, moves = world.copied(), []
+        for m in line:
+            d = HAND.decision(then)  # of two cards alike the bots' port lists one, and a line may use both
+            move = next((a for a in HAND.legal(then, d) if a.id == m and not a.disabled_reason), None) if d and d.seat == seat else None
+            if move is None:
+                break
+            moves.append(move)
+            if move.chance or not HAND.apply(then, move).ok:
+                break
+        return tuple(moves)
 
     def play_out(self, game: ClankersGame, seat: str, seed: int) -> float:
         """The chance of ``seat`` once a quick player has gone on for both for some turns. To the end of the match it told the

@@ -2,13 +2,12 @@
 from __future__ import annotations
 
 import random
-
-import pytest
+from dataclasses import replace
 
 from src.ai.clankers.bot import HARD, Bot
 from src.ai.clankers.port import HAND, PORT, SEATS, ClankersGame, new_game
 from src.engine import clankers_core as C
-from src.table import telling
+from src.table import telling, thinking
 from src.table.game import Setup
 from src.table.games.clankers import GAME, Clankers
 from src.table.guest import Guest, Seat
@@ -103,20 +102,8 @@ def test_a_poor_opening_hand_is_not_told_as_good_as_a_new_one():
     assert won[0] > won[1] + 0.1
 
 
-def turn_by_first_lines(s: C.State, game: ClankersGame) -> None:
-    """The turn of the seat to move, by the first line it is offered each time; Hard chooses the other side's blocks."""
-    turn, me = s.turn, s.active
-    other = Bot(SEATS[1 - me], HARD, random.Random(1))
-    while s.phase != "over" and s.turn == turn:
-        if C.to_move(s)[0] != me:
-            C.do(s, other.move(s))
-            continue
-        for move in GAME.lines(game, SEATS[me], "", 1.0, 1)[0]:
-            assert HAND.apply(game, move).ok
-
-
-def test_a_sure_win_is_the_only_line_told():
-    """It stood among others, and a quick player who did not see it through could put another one first."""
+def test_a_sure_win_is_told_as_one():
+    """Played on by a quick player who did not see it through, the line that wins read "WINS 0%" (2026-12-22)."""
     s = floor(7, "mirth", "forge")
     s.seats[0].compute, s.seats[0].life, s.seats[1].life = 5, 14, 27
     stand(s, 0, "Sparkbot", "Joybuzzer"), stand(s, 0, "Linked Crawler", "Joybuzzer")
@@ -126,9 +113,22 @@ def test_a_sure_win_is_the_only_line_told():
     stand(s, 1, "Salvager-7")
     for name in ("Affection Module", "Hum-Swarm Alpha", "Joybomb", "Mass-Production Line", "Whirring Initiate", "Affection-Bot"):
         give(s, 0, name)
-    game = ClankersGame(s)
-    assert len(GAME.lines(game, "p1", "mirth", 1.0, 1)) == 1
-    turn_by_first_lines(s, game)
+    match = Match("1" * 16, Setup("clankers", ("mirth", "forge"), 1, "regular", 1, {}, 0))
+    match.game.state = s
+    match.now = replace(match.now, moves=HAND.legal(match.game, HAND.decision(match.game)), mover="p1")
+    chair = Seat(match, Guest("CODE-2345"))
+    told = thinking.think(chair, 2.0)
+    assert "1. WINS THIS TURN whatever they hold or do" in told and "\n2." not in told
+    end = tuple(m for m in match.legal("p1") if m.kind == "end")
+    thinking.think(chair, 2.0, [end])
+    assert "one that wins this turn whatever they do" in thinking.doubt(chair, end)
+    other = Bot("p2", HARD, random.Random(1))
+    while s.phase != "over" and s.turn == 7:
+        if C.to_move(s)[0] == 1:
+            C.do(s, other.move(s))
+        else:
+            for move in GAME.sure(match.game, "p1", 1):
+                assert HAND.apply(match.game, move).ok
     assert s.winner == 0
 
 
