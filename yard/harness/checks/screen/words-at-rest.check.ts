@@ -12,7 +12,7 @@ const check: Check = {
   rows: ["L60"],
   level: "data",
   cls: "advisory",
-  holds: { stage: false, why: "a list of words at rest" },
+  side: { is: "advice", why: "a list of words at rest" },
   // Not F5: the words lane makes no frames, and the join and the integration read the screens at one head.
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   target: "screen.words-at-rest-other",
