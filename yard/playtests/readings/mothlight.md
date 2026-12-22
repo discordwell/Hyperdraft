@@ -1,11 +1,9 @@
-# Mothlight: the build of 22 December 2026, 16:28 (20b89db8b), read by 16:58
+# Mothlight: the build of 22 December 2026, 18:04 (526f95166), read by 18:30
 
-- **On Hard the strongest test player won 23 of 60 runs, so 27 to 51 in 100.** From the same sixty starts it won 49 on the build before the seas were made rougher. Hard asks something again.
-- **Act 1 is as gentle as it was:** nobody of the sixty was lost in it, and of a hundred ordinary fights 81 cost no health. The Buoy King takes 2 of about 62 health and ended none of 60.
-- **Acts 2 and 3 are where it bites:** an ordinary fight there costs about 6 health (2 and 3 before). 9 runs ended in Act 2 and 28 in Act 3.
-- **Runs end on the way to the last fight, not in it:** The Wake ended 6 of the 20 that met it, Noon Hole 5 of 22, Last Pier 4 of 18, The Trench 3 of 8. The two last bosses ended 2 of 25 between them.
-- **The dearest fight is All the Stops, at the end of Act 2:** 13 health and 7 turns, and it ended 3 of 31.
-- **Many fights are still over before the foe has moved:** 27, 17 and 24 of a hundred in Acts 1, 2 and 3.
-- Decks that won most often had Candle Stub, High Water, Dead Calm or Mooring Line in them (11 of 17, 10 of 16, 13 of 21, 11 of 18). That is few runs, so a hint and no more.
-- **One dead end:** in one run the player burned every card that strikes, and All the Stops then went on for a hundred turns with nobody able to win or lose. A person who burns the whole deck can get there too.
-- How: sixty runs on Hard by a test player that sees only what a player sees, in its quick form. The player with a person's habits, Regular and kinds of deck were not played on this build.
+- **On Hard the strongest test player won 10 of 30 runs, so 19 to 51 in 100.** From the same thirty starts it won 10 on the build of 16:28 too: as hard as it was. The lost runs ended in Act 2 (5) and Act 3 (15).
+- **Act 1 is gentle still:** nobody of the thirty was lost in it, and of a hundred ordinary fights 83 cost no health. An ordinary fight of Acts 2 and 3 costs 5 to 6, and half of them cost nothing.
+- **What is new, foes that feed on the dark, can be felt in Act 2.** Going in with the lantern dark, an ordinary fight there costs 6 health and with it lit 5; a hard fight 9 and 5; the boss 17 and 4 (12 fights and 7). In Act 3 the ordinary fights cost the same either way, 6.
+- **Corrected at 18:52: the lantern looked idle because of the test player's own choice.** In half of the thirty runs it took the Dark Lantern at the start (one more energy, never lit) and won 3 of those 15; with any other lantern it won 7 of 15. With another lantern it ends 26 of 40 fights lit, and in the other 14 no order of plays would have. What an earlier version of this page said about seven dark fights in ten was that choice, not the game. A replay with the Dark Lantern left out is running.
+- **The last boss is back in the fight:** Call Them Home ended 3 of the 9 runs that met it, for 20 health, and The Light That Walks 2 of 6.
+- Runs end most often in Moon Pools (3 of 14), Noon Hole (3 of 11) and at Call Them Home (3 of 9), all in Act 3.
+- How: sixty runs on Hard, thirty of them with the lantern taken out, by a test player that sees only what a player sees, in its quick form; dark and lit are from 22 of the thirty. The player with a person's habits, Regular and kinds of deck were not played on this build.

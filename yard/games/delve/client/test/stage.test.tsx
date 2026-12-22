@@ -81,6 +81,28 @@ describe("the ring of Standing Stones as it turns", () => {
     const apart = (s: typeof seen) => hits(s, (who) => who !== HERO).map((t, _, all) => t - all[0]!);
     expect(apart(seen)).toEqual(apart(still));
   });
+
+  // Regression (2026-12-22, seen in the film): the plate of the one struck went behind the others' for a sixth of a second,
+  // and the number of its blow stayed over the Stone that had turned in at its place, unhurt.
+  it("passes the plate of the one struck under the others', and says where it has gone from its blow", () => {
+    const f = foeFight(RING, row, { lit: true, len: 4 });
+    let passed = 0, went = 0;
+    played(lay(f), (stage) => {
+      const { rigs } = stage.driver.director, off = stage.carried();
+      const plates = f.foes.map((uid) => ({ x: rigs.get(foeFigure(uid))!.slot.final() + (off.get(foeFigure(uid))?.x ?? 0), under: off.get(foeFigure(uid))?.under ?? 0 }));
+      for (const [i, a] of plates.entries()) for (const b of plates.slice(i + 1)) {
+        // A desk's plate is some 220 px wide: nearer than this, one would hide what the other says.
+        if (Math.abs(a.x - b.x) > 160) continue;
+        passed++;
+        expect(Math.abs(a.under - b.under)).toBeGreaterThan(0.9);
+      }
+      const struck = [...off.values()].filter((c) => c.struck);
+      expect(struck.length).toBeLessThan(2);
+      for (const c of struck) went = Math.max(went, c.went);
+    });
+    expect(passed).toBeGreaterThan(5);
+    expect(went).toBeGreaterThan(400);
+  });
 });
 
 describe("the Great Digger as it comes up", () => {
@@ -96,5 +118,23 @@ describe("the Great Digger as it comes up", () => {
     expect(seen.some((c) => c.beats.some((b) => b.beat === "own" && b.move === COMES_UP))).toBe(true);
     expect(gap).toBeGreaterThanOrEqual(0);
     expect(gap).toBeLessThan(400);
+  });
+});
+
+describe("the marks of a foe that is felled and has one last thing to do", () => {
+  // Regression (2026-12-22, seen in the film): a Crawler was up its thread and an Eel in the water while its plate and its
+  // intent stood over the place each had left.
+  it.each([["crawler", [null, null, null, "pick"]], ["eel", [null, "brace", "brace", "pick"]], ["watch", ["pick", null, null, null, "brace"]]] as const)("fall with a %s, and none stands over the place it left", (key, laid) => {
+    const f = foeFight([{ key, hp: 2 }, { key: "stone" }], laid, { hard: true, lit: true, len: 5 }), who = foeFigure(f.foes[0]!);
+    let felled: number | null = null, whole = 0, gone = 0;
+    played(lay(f), (stage, t) => {
+      const left = stage.leaving().get(who);
+      expect(stage.leaving().size, "nobody else's").toBeLessThan(2);
+      if (left === undefined) return void (felled === null ? whole++ : expect(stage.driver.director.rigs.has(who), `at ${t - felled} ms`).toBe(false));
+      felled ??= t;
+      if (t - felled >= 200) expect(left, `at ${t - felled} ms`).toBe(1), gone++;
+    });
+    expect(whole).toBeGreaterThan(20);
+    expect(gone).toBeGreaterThan(20);
   });
 });

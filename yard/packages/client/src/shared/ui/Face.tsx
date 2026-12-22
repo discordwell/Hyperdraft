@@ -11,7 +11,8 @@ import { usePicturesWait } from "../app/people-first.ts";
 import { HEADS, PERSON_FACE_FIGURE, PERSON_HEADS, faceFigure } from "../assets/heads.ts";
 import { artManifest, castsFigures, catalogRow, isReal, resolveAsset, undrawn } from "../assets/resolve.ts";
 import { artIdOf, hasOwnFace } from "../assets/catalog.ts";
-import { pictureIn } from "../assets/small-copy.ts";
+import { FACE_SIDE } from "../assets/carried.ts";
+import { faceCopyOf, pictureIn } from "../assets/small-copy.ts";
 import { Art } from "./Art.tsx";
 import { Sym } from "./Sym.tsx";
 
@@ -41,6 +42,9 @@ export function EnemyFace(props: { readonly enemy: string; readonly act: number;
         <Sym name="hat" size={props.size * 0.7} />
       </span>
     );
+  const cut = 2 * props.size * (typeof devicePixelRatio === "number" ? devicePixelRatio : 1) > FACE_SIDE ? null : faceCopyOf(r.url);
+  if (cut !== null)
+    return <span data-face={props.enemy} aria-hidden="true" style={{ ...disc(props.size, ring), backgroundImage: `url(${cut})`, backgroundRepeat: "no-repeat", backgroundSize: `${2 * props.size}px`, backgroundPosition: "center", ...props.style }} />;
   const [cw, ch] = art.canvas;
   const [hx, hy, hr] = HEADS[kind] ?? art.head ?? [art.anchor / cw, 0.11, 0.08];
   const k = props.size / (2 * hr * ch);

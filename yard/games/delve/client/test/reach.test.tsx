@@ -64,8 +64,8 @@ const walls = (s: DelveState) => (courseOf(engine.observe(s))?.blocks ?? []).fla
 
 describe("a foe whose hits pass walls", () => {
   it("the Lamp-thief's Snatch takes health and leaves every wall whole, and its plate says so before it does and the walls while it stands", () => {
-    // It opens on its Snatch as the walls go up.
-    const laid = layAll(fight("delve_fight_306", ["wall", "wall", "brace", "pick", "pick"]), "wall");
+    // It slips in first, past a Work with nothing laid, and shows its Snatch as the walls go up.
+    const laid = layAll(press(fight("delve_fight_306", ["wall", "wall", "brace", "pick", "pick"]), KEY.work), "wall");
     if (laid.inner.screen.screen !== "encounter") throw new Error("no fight");
     const next = laid.inner.screen.enc.enemies[0]!.intent?.action;
     expect(thief.pattern.actions.find((a) => a.id === next)?.name).toBe("Snatch");
@@ -86,7 +86,8 @@ describe("a foe whose hits pass walls", () => {
   });
 
   it("while a card on the course holds such hits to the walls, the badge makes no exception and the mark says so", () => {
-    const stood = press(layAll(fight("delve_fight_306", ["wall", "getbehind", "getbehind", "getbehind", "getbehind"]), "wall"), KEY.work);
+    // Built on turn two, past the blow he slips in with, which would break it.
+    const stood = press(layAll(press(fight("delve_fight_306", ["wall", "getbehind", "getbehind", "getbehind", "getbehind"]), KEY.work), "wall"), KEY.work);
     expect(walls(stood)).toHaveLength(1);
     const s = layAll(stood, "getbehind");
     expect(pastWalls(engine.observe(s))).toBeNull();

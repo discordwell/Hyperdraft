@@ -28,7 +28,7 @@ const keep = (s: GameState): GameState => { const c = enc(s).pending?.choice; re
 describe("a card that comes back", () => {
   it("Jab goes back to the hand as often as you can pay for it, and is thrown away with the hand", () => {
     const s = play(noir, play(noir, bar(up("jab")), 1, 1), 1, 1);
-    expect([him(s).hp, me(s).energy, hand(s).includes(1), enc(s).turnState.played]).toEqual([88, 7, true, 2]);
+    expect([him(s).hp, me(s).energy, hand(s).includes(1), enc(s).turnState.played]).toEqual([84, 7, true, 2]);
     expect(enc(end(noir, s)).piles.hand.some((h) => h.uid === 1)).toBe(false);
   });
   it("Spit on Your Hands, pitched, is the first card of the next hand", () => {
@@ -77,8 +77,8 @@ describe("what a card counts", () => {
   });
   it("Haymaker's leftover goes to the room, and nothing does while he stands", () => {
     const s = edit(bar(up("haymaker")), (x) => void (enc(x).enemies[0]!.hp = 5));
-    expect(hp(play(noir, s, 1, 1))).toEqual([90]);
-    expect(hp(play(noir, bar(up("haymaker")), 1, 1))).toEqual([85, 100]);
+    expect(hp(play(noir, s, 1, 1))).toEqual([87]);
+    expect(hp(play(noir, bar(up("haymaker")), 1, 1))).toEqual([82, 100]);
   });
   it("Telegraphed blocks the blow he shows, and Sleeve Card counts every hit coming", () => {
     const s = bar(up("telegraphed"), up("sleeve_card"));

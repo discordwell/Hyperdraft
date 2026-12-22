@@ -53,7 +53,7 @@ export const onTheBook: Fight = {
     beats: [
       together(
         step("the_flour", "Mrs. Sabo's flour", [symbols(4, "key", "boot", "lips")], { at: 0.3, pose: "lips" }),
-        step("the_big_book", "The big book", [symbols(5, "book", "lens")], { at: 0.4, pose: "book", subject: { thing: "the big ledger on the counter", at: 0.54 } }),
+        step("the_big_book", "The big book", [symbols(5, "book", "lens")], { at: 0.38, pose: "book", subject: { thing: "the big ledger on the counter", at: 0.54 } }),
       ),
     ],
     optional: null,

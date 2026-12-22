@@ -4,7 +4,7 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, moneyWord, playerEvents, relicWord, ruleCited, statusKit, statusNameIn, statusSaid } from "@yard/core";
+import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, moneyWord, playerEvents, relicWord, statusKit, statusNameIn, statusSaid } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
@@ -355,15 +355,16 @@ function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: str
 }
 
 /**
- * The hits, marks, arrivals, deaths and healings a module tells itself, by their place in the step. A module that hands the whole of its event on
- * (core `MechAbout.own`: who, by what, how much) says what it did to a foe, or what a foe did, right after the chassis did
- * it: "Nip: the hunter takes 2." The chassis's own line for the same is then not said beside it.
+ * The hits, marks, arrivals, deaths and healings a module tells itself, by their place in the step. An event that says it
+ * does (core `MechAbout.retells`) tells what the module did to a foe, or what a foe did, right after the chassis did it:
+ * "Nip: the hunter takes 2." The chassis's own line for the same is then not said beside it. Every other event tells
+ * something else (2026-12-22: Delve's "Risen Stone drops Chisel." took "Risen Stone is defeated." out of the log).
  */
 function toldByModule(events: readonly GameEvent[]): ReadonlySet<number> {
   const out = new Set<number>();
   let since = 0;
   for (const [i, e] of events.entries()) {
-    if (e.e !== "mech" || e.about?.own === undefined) continue;
+    if (e.e !== "mech" || e.about?.retells !== true) continue;
     // Health the module gave back, and says why: "Sailor's Ledger: you heal 1, to 51."
     const healed = events[i - 1];
     if (healed?.e === "hp" && healed.cause === "heal" && healed.unit.unit === "player" && healed.delta === e.n && e.told?.includes(` ${e.n}`) === true) out.add(i - 1);
@@ -389,6 +390,8 @@ function toldByModule(events: readonly GameEvent[]): ReadonlySet<number> {
 function lossLine(e: Extract<GameEvent, { e: "hp" }>, n: Names, overTime: string, w: Words): string {
   const lose = e.unit.unit === "player" ? "lose" : "loses";
   const health = lostWord(w, e.unit.unit === "player");
+  // One that takes its own (a Risen Stone splits) loses it to nobody.
+  if (e.by?.src === "enemy" && e.unit.unit === "enemy" && e.by.enemy === e.unit.uid) return `${n.unit(e.unit)} ${lose} ${-e.delta} ${health}.`;
   const by = e.by === undefined ? null : e.by.src === "card" || e.by.src === "habit" ? n.card(e.by.card) : e.by.src === "relic" ? n.relic(e.by.relic) : e.by.src === "enemy" ? n.enemy(e.by.enemy) : null;
   if (by !== null) return `${n.unit(e.unit)} ${lose} ${-e.delta} ${health} to ${by}.`;
   return overTime === "" ? `${n.unit(e.unit)} ${lose} ${-e.delta} ${health}.` : `${n.unit(e.unit)} ${lose} ${-e.delta} to ${overTime}.`;
@@ -651,17 +654,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // could not tell whether a card's Fill had happened.
         lines.push(`${inSpend ? "" : heldOut ? "Held: " : "Fill: "}${e.n} on ${n.step(e.step)} (${e.after}).`);
         break;
-      case "symbolsLost": {
+      case "symbolsLost":
         lines.push(lostLine(e.n, inSpend ? pool : heldOut ? "held" : "fill"));
-        // Rule 42, said where it bites: the open optional step would have taken one, had it gone first (the look,
-        // 2026-12-12: the cufflink's and the notebook's pay went in closing spends with no word).
-        const opt = before.screen.view === "encounter" ? before.screen.optional : null;
-        const takes = (opt?.goals ?? []).flatMap((g) => (g.goal === "symbols" ? g.accepts : []));
-        if (inSpend && opt !== null && opt !== undefined && !opt.filled && (e.wilds > 0 || e.symbols.some((x) => takes.includes(x)))) {
-          lines.push(`${n.step(opt.key)} takes symbols only when it goes first${ruleCited(w, "rule 42")}.`);
-        }
         break;
-      }
       case "held":
         // Rule 28: what no open step took, held for a later step; taken out again as a beat opens, where its placings follow.
         if (e.added > 0) lines.push(`${e.added} held for a later step (${heldText(e.symbols, e.wilds)} in all).`);

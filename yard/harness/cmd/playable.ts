@@ -14,6 +14,7 @@ import { parseArgs } from "node:util";
 import { ManifestError, readManifest } from "../../packages/core/node/manifest.ts";
 import { MACHINE_EXIT } from "../../loops/steps.ts";
 import { UNPLAYABLE } from "../checks/types.ts";
+import { unusedAdvice } from "../met/advice.ts";
 import { playable, writePlayable } from "../run/playable.ts";
 import { ownAdvice } from "../run/own.ts";
 import { commitOf } from "../run/verdict.ts";
@@ -39,12 +40,15 @@ export async function main(argv: readonly string[]): Promise<number> {
     return 2;
   }
   const changed = values.changed !== undefined && existsSync(values.changed) ? readFileSync(values.changed, "utf8").split("\n").filter(Boolean) : [];
+  const unused = unusedAdvice(manifest);
   const p = await playable({ manifest, changed, commit: commitOf(YARD), cards: values.cards, say: (l) => console.log(`  ${l}`) });
   if (values.out !== undefined) writePlayable(values.out, p);
   for (const f of p.findings) console.log(`  ${UNPLAYABLE[f.kind]}: ${f.where}: ${f.what}\n    see it: ${f.again}`);
   for (const a of p.advice) console.log(`  advice: ${a.path}: ${a.message}`);
   const own = ownAdvice(p.game);
   if (own !== null) console.log(`  advice: ${own}`);
+  const lines = await unused(3000);
+  if (lines !== null) console.log(`  advice: ${lines}`);
   const verdict = p.findings.length > 0 ? "NOT PLAYABLE" : p.machine !== null ? `not answered (${p.machine})` : "playable";
   console.log(`${verdict}: ${p.game} at ${p.commit}${uncommitted(p.game) ? " and what is not committed in its folder," : ""} in ${p.seconds} s: ${p.said}`);
   return p.findings.length > 0 ? 1 : p.machine !== null ? MACHINE_EXIT : 0;
