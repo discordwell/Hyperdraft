@@ -74,3 +74,23 @@ test("a driver that aims at where your drive ends is hit double, and no other", 
   expect([...fight.aims(off)]).toEqual([]);
   expect(harm(act(near, "end").events, "f0", "small")).toBe(2 * harm(act(off, "end").events, "f0", "small"));
 });
+
+test("the examiner's item pays when it is done, once, and not after its last turn", () => {
+  const far = road([{ kind: "milk", x: -9, y: -3, plan: { len: 0, turn: 0 } }, { kind: "paper", x: 2, y: -1.4, h: 90, open: 0, plan: { len: 0, turn: 0 } }]);
+  const item = { x: 5, y: 0, h: 0, last: 1, pay: [{ v: "gold", n: 20 }], worth: 7, done: "open" } as const;
+  const asks = {
+    spot: { ...item, kind: "spot" }, cones: { ...item, kind: "cones", x: 4.5 }, line: { ...item, kind: "line", x: 5.6 },
+    pass: { ...item, kind: "pass", who: "f1", driver: "paper", side: "port" },
+  } as const;
+  const gold = (s: Fight): number => s.earned.reduce((n, u) => n + (u.v === "gold" ? (u["n"] as number) : 0), 0);
+  for (const [kind, it] of Object.entries(asks)) {
+    const on = act({ ...far, item: it }, "sail:5:0", "end").state;
+    expect([kind, on.item.done, gold(on)]).toEqual([kind, "yes", 20]);
+    expect(gold(act({ ...on, me: far.me }, "end").state), kind).toBe(20);
+    // Turned hard away from all of them.
+    const off = act({ ...far, item: it, foes: far.foes.map((f) => (f.id === "f1" ? { ...f, y: -5 } : f)) }, "sail:5:65", "end").state;
+    expect([kind, off.item.done, gold(off)]).toEqual([kind, "no", 0]);
+  }
+  // Over the line is not at it.
+  expect(act({ ...far, item: { ...asks.line, x: 4.6 } }, "sail:5:0", "end").state.item.done).toBe("no");
+});

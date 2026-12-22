@@ -2,7 +2,7 @@
 
 import type { EVENTS } from "./events.ts";
 import type { Moment } from "./numbers.ts";
-import type { DriverWords, FightWords } from "../fight/index.ts";
+import type { DriverWords, FightWords, ItemWords } from "../fight/index.ts";
 import { K } from "../fight/numbers.ts";
 import type { RunWords } from "../rules/run-verbs.ts";
 import type { Phrases } from "../rules/verbs.ts";
@@ -105,6 +105,15 @@ export const DRIVER_WORDS: DriverWords = {
   straight: () => "Never turns",
   heavy: () => "Nothing shoves it",
   left: () => "Is left behind when the ship in front is wrecked",
+};
+
+/** The item on Gloria's clipboard, one a fight. */
+export const ITEM_WORDS: ItemWords = {
+  spot: () => "End a turn in the parking spot",
+  cones: () => "Drive between the two cones",
+  line: () => "End a turn at the white line, and don't cross it",
+  pass: (who, left) => `Pass the ${who} door to door, with your ${left ? "left" : "right"} side`,
+  by: (turn) => `By turn ${turn}`,
 };
 
 // ---------------------------------------------------------------------------

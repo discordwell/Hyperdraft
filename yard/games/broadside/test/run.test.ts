@@ -214,7 +214,7 @@ describe("a shop", () => {
     let next = 0;
     wander(1, (x) => {
       const p = pageOf(x);
-      if (x.path.length > after.path.length && "at" in p && p.at === "shop" && p.removal) return void (next = p.removal.price), "stop";
+      if ((x.act > after.act || x.path.length > after.path.length) && "at" in p && p.at === "shop" && p.removal) return void (next = p.removal.price), "stop";
       return undefined;
     }, "win", press(after, "leave"));
     expect(next).toBeGreaterThan(page.removal.price);
@@ -271,8 +271,10 @@ describe("events", () => {
         }
         const won = /Win a/.test(said) ? s.tally.goldEarned - before.tally.goldEarned - n(/Gain (\d+) gold/) : 0;
         expect(s.gold - before.gold, said).toBe(n(/Gain (\d+) gold/) - n(/Pay (\d+) gold/) + won);
-        expect(s.hullMax - before.hullMax, said).toBe(0 - n(/Lose (\d+) max hull/));
-        expect(s.hull - before.hull, said).toBe(Math.min(30, n(/Mend (\d+) hull/)) - n(/Lose (\d+) hull/));
+        // A hard fight's own artifact may be the one that strengthens the hull.
+        const keel = s.artifacts.some((a) => a.id === "keel") ? 10 : 0;
+        expect(s.hullMax - before.hullMax, said).toBe(keel - n(/Lose (\d+) max hull/));
+        expect(s.hull - before.hull, said).toBe(keel + Math.min(30, n(/Mend (\d+) hull/)) - n(/Lose (\d+) hull/));
         const [ask] = s.asks;
         const asks = /artifact/.test(said) ? { ask: "offer", cards: null } : /Take one/.test(said) ? { ask: "offer", artifacts: null } : /(Remove|Upgrade|Copy)/.test(said) ? { ask: "pick" } : undefined;
         if (asks) expect(ask, said).toMatchObject(asks);
@@ -304,7 +306,7 @@ describe("artifacts", () => {
   const holding = (s: RunState, id: string): RunState => ({ ...s, artifacts: [{ id, counts: {} }] });
 
   test("act when their moment comes, and bend the numbers the pages show", () => {
-    const fight = find((s) => s.place.at === "fight" && s.asks.length === 0 && s.hull <= 60 && (s.place as { rank: string }).rank === "fight");
+    const fight = find((s) => s.place.at === "fight" && s.asks.length === 0 && s.hullMax - s.hull >= 10 && (s.place as { rank: string }).rank === "fight");
     expect(press(holding(fight, "surgeon"), "f:win").hull - fight.hull).toBe(4);
 
     const shop = find((_, page) => "at" in page && page.at === "shop");

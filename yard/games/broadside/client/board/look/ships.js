@@ -58,8 +58,9 @@ export class Ship extends T.Group {
   }
   /** other horns than the ones she was built with. side: -1 left, 1 right, 0 the front */
   refit(list, kind) { for (const m of new Set(this.guns.map((g) => g.m))) m.parent.remove(m); this.guns = []; this.count = { left: 0, right: 0, front: 0 }; this.addGuns(this.sway, list, kind); return this }
-  setGun(G, recoil, heat) {
-    const M = new T.Matrix4().compose(G.p.clone().add(X(0, 0, -0.42 * recoil * G.s).applyQuaternion(G.q)), G.q, X(G.s, G.s, G.s))
+  /** out: 0 folded against the hull, 1 as she carries it */
+  setGun(G, recoil, heat, out = 1) {
+    const M = new T.Matrix4().compose(G.p.clone().add(X(0, 0, -0.42 * recoil * G.s).applyQuaternion(G.q)), G.q, X(G.s, G.s, G.s).multiplyScalar(0.42 + 0.58 * out))
     G.m.setMatrixAt(G.i, M); G.m.instanceMatrix.needsUpdate = true; G.m.state.setX(G.i, 1 - clamp(heat)); G.m.state.needsUpdate = true
   }
   find(side, i) { return this.guns.find((g) => g.side === side && g.n === i) }
@@ -557,4 +558,4 @@ export function fleet(list) {
     s.C.lamps.forEach((l, j) => { const L = new T.Matrix4().compose(X(...l.p), new T.Quaternion().setFromUnitVectors(fwd, X(...l.dir).normalize()), X(l.r, l.r, l.r)).premultiply(M), n = s.n * s.C.lamps.length + j, [a, b] = LAMP[l.kind], k = q[l.kind] ?? 0; s.k.setMatrixAt(n, L); s.k.setColorAt(n, c.setRGB(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k))) }); s.k.instanceMatrix.needsUpdate = s.k.instanceColor.needsUpdate = true }
   list.forEach((_, i) => G.set(i)); return G
 }
-export const ALL = { student, tailgater, sundayDriver, bigRig, courier, camper, schoolBus, wideLoad, gloria }
+export const ALL = { student, tailgater, sundayDriver, bigRig, courier, camper, schoolBus, wideLoad, gloria, paperBoy, milkTruck }
