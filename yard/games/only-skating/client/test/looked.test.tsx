@@ -367,7 +367,8 @@ describe("the pages between fights", () => {
       const t = PART_TILE[form];
       const text = Math.min(t.most, (room - 2 * 14) / 3) - 2 * t.pad - t.art - t.gap - price;
       for (const r of Object.values(game.content.relics as Readonly<Record<string, { readonly name: string }>>)) {
-        const longest = Math.max(...r.name.split(/\s+/).map((x) => x.length));
+        // A line may break after a hyphen.
+        const longest = Math.max(...r.name.split(/\s+|(?<=-)/).map((x) => x.length));
         expect(longest * em * t.name, `${form}: ${r.name}`).toBeLessThanOrEqual(text);
       }
     }
