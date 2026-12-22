@@ -70,6 +70,17 @@ describe("the chance of having met a thing, by hand", () => {
     near(along(p, "card:rare0").free, [0, 0.75, 0.75]);
   });
 
+  it("a thing weighs more once he has taken one of the set it leans on, and a set that is only sold turns nothing", () => {
+    const [mine, hot, ...rest] = things("card", "common", 4);
+    const holds = [{ id: mine!.id, leans: { once: "hot", weight: 3 } }, { id: hot!.id }, ...rest.map((t) => ({ id: t.id }))];
+    const one: Offer = { how: "choose", draws: [{ pool: "all" }] };
+    const p = plan({ things: [mine!, hot!, ...rest], sets: { hot: [hot!.id] }, pools: { all: { holds } }, stops: [{ id: "fight", name: "Fight", as: "fight", offers: [one] }, { id: "shop", name: "Shop", as: "shop", offers: [{ ...one, how: "buy" }] }], acts: [act(["fight", "fight"])] });
+    // It first, or the hot one and then three in six, or either of the two others and then one in four.
+    near(along(p, mine!.id).free, [1 / 4, 1 / 4 + (1 / 4) * (3 / 6) + (2 / 4) * (1 / 4)]);
+    near(along({ ...p, acts: [act(["shop", "fight"])] }, mine!.id).free, [0, 1 / 4]);
+    expect(planFaults({ ...p, sets: {} }).join()).toMatch(/leans on hot in the pool all, which is no set/);
+  });
+
   it("a thing he has does not come again", () => {
     const relics = things("relic", "common", 5);
     const given = plan({ things: relics, pools: { all: all(relics, { leaves: "owned" }) }, stops: [{ id: "hard", name: "Hard fight", as: "hard", offers: [{ how: "given", draws: [{ pool: "all" }] }] }], acts: [act(["hard", "hard", "hard"])] });
@@ -148,8 +159,9 @@ function dealt(p: RunPlan): Deal {
         const of = left.filter((h) => things.get(h.id)!.rarity === rarity);
         if (of.length > 0) left = of;
       }
-      let at = roll() * left.reduce((a, h) => a + (h.weight ?? 1), 0);
-      const got = left.find((h) => (at -= h.weight ?? 1) < 0)!.id;
+      const weighs = (h: Pool["holds"][number]): number => (h.leans !== undefined && p.sets![h.leans.once]!.some((x) => had.has(x)) ? h.leans.weight : (h.weight ?? 1));
+      let at = roll() * left.reduce((a, h) => a + weighs(h), 0);
+      const got = left.find((h) => (at -= weighs(h)) < 0)!.id;
       if (d.luck !== undefined) {
         const l = p.luck![d.luck]!;
         const rarity = things.get(got)!.rarity!;
@@ -198,8 +210,9 @@ describe("the chance of having met a thing, against runs rolled out of the same 
   const full = plan({
     things: [...cards, ...relics],
     luck: { rare: { raises: "rare", from: "common", start: -5, adds: { common: 1 } } },
+    sets: { hot: [cards[3]!.id, cards[16]!.id, cards[25]!.id] },
     pools: {
-      cards: { holds: cards.map((c, i) => ({ id: c.id, ...(i % 7 === 0 ? { weight: 3 } : {}), ...(i % 5 === 1 ? { acts: [2] } : {}) })) },
+      cards: { holds: cards.map((c, i) => ({ id: c.id, ...(i % 7 === 0 ? { weight: 3 } : {}), ...(i % 5 === 1 ? { acts: [2] } : {}), ...(i % 4 === 2 ? { leans: { once: "hot", weight: 4 } } : {}) })) },
       found: all(relics.slice(0, 15), { leaves: "owned" }),
       sold: all(relics, { leaves: "owned" }),
     },
