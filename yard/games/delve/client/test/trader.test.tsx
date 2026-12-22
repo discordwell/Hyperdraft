@@ -458,8 +458,9 @@ function sceneAt(w: number, h: number) {
 
 describe("her place behind her stall (ADDENDUM-13 item 3)", () => {
   const base = frame(FRAME.trader);
-  // The door and its lamp, and what her handcart was drawn in: inks the night, the bluffs and the yard never use.
-  const PIECES = [INK.lamp, INK.wine, INK.brass, INK.iron, INK.wood, INK.ash, INK.mantleDeep, INK.mist].map((ink) => new Set(ramp(ink)));
+  // The door and its lamp, and what her handcart was drawn in: inks the night, the bluffs and the yard never use. Her cart's
+  // hood was mist, as the night's small stars are, so mist is not among them.
+  const PIECES = [INK.lamp, INK.wine, INK.brass, INK.iron, INK.wood, INK.ash, INK.mantleDeep].map((ink) => new Set(ramp(ink)));
 
   it("draws her page over her scene, at every size", () => {
     for (const [w, h] of SIZES) {
