@@ -10,10 +10,10 @@
 export const playerRules: Readonly<Record<number, string>> = {
   // Symbols and cards
   1: "There are five symbols: boot, lens, lips, key and book, always listed in that order.",
-  2: "A wild counts as any one of the five symbols on a step or for a pair. It adds no kind for Hunch or Theory.",
+  2: "A wild counts as any one of the five symbols on a step, for a pair, and where a text says \"a boot card\" or the like. It adds no kind for Hunch or Theory.",
   3: "Every card shows 0 to 3 symbols; most show 1 or 2.",
   4: "Every card is an Attack, a Skill, a Habit or Junk.",
-  5: "A Habit stays in play after you play it until the encounter ends, and its text applies the whole time.",
+  5: "A Habit is in play from the moment you play it until the encounter ends, and its text applies the whole time: what it does as you play it can set off its own \"Whenever\".",
   6: "**Exhaust:** after you play this card, or when an effect Exhausts it from your hand, it leaves your deck until the encounter ends.",
   7: "**Both:** when you play this card, its symbols are also spent at the end of the turn, and it does not count toward your spend limit.",
   8: "**Pocket:** if this card is in your hand at the end of your turn and you did not spend it, it stays in your hand, ahead of the cards you draw next, and stays Paired if it was.",
@@ -37,7 +37,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   160: "You can play at most 30 cards in one turn.",
   162: "Effects that happen next turn are shown until they happen.",
   164: "\"Cards you played this turn\" never counts the card that reads it.",
-  173: "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk.",
+  173: "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk. A scry a relic gives for a card you play is the last step of that card's text, so it comes before them.",
 
   // Spending
   22: "At the end of your turn you may spend cards from your hand, up to your spend limit.",
@@ -106,7 +106,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   67: "Damage that hits several times works out each hit separately. Damage aimed at several enemies hits each of them, left to right, before its next hit.",
   68: "An effect does its parts one at a time, in the order written. A part on several targets works on the targets on the board as that part starts, one at a time from left to right.",
   69: "After each hit, the game checks whether you are at 0 HP, then removes defeated enemies and fills any Defeat step they complete, then checks for victory, then whether the room is cleared (rule 180).",
-  70: "If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it.",
+  70: "If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it, but the rest of the damage of a card that targeted it hits the leftmost enemy instead. \"The target\" still means the enemy that died.",
   71: "A card that targets an enemy can be played only while an enemy is on the board. A card without a target can always be played.",
   72: "**Block** absorbs damage and is removed when its owner's turn starts (for an enemy, when it acts). Yours lasts through turn 1 (rule 13).",
   73: "**Grit** adds 1 damage per stack to each hit of its owner's attacks, and lasts until the encounter ends.",
