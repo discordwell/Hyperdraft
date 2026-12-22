@@ -1,0 +1,78 @@
+import type { Step } from '../../types';
+import { defineGame } from '../../module';
+import { slug } from '../../kit/Inspect';
+import { beat } from './beat';
+import { Board } from './Board';
+import { Face } from './Face';
+import { DeckFace, DoorHall, HitScreen, WeldScreen } from './Screens';
+import TERMS from './terms.json';
+import { shopOf, type Clankers, type Robot } from './types';
+import './clankers.css';
+
+const KINDS = { core: 'AI', chassis: 'Chassis', weapon: 'Weapon', armour: 'Armour', gadget: 'Gadget', program: 'Program', machine: 'Machine' };
+
+function tell(step: Step<Clankers>, before: Clankers) {
+  const named = (id: string | null | undefined) => {
+    const card = id ? before.cards[id] ?? step.board.cards[id] : undefined;
+    return (card as Robot | undefined)?.called ?? card?.name ?? 'a card';
+  };
+  const at = step.targets[0], card = named(step.source);
+  switch (step.kind) {
+    case 'build': return `builds ${card}`;
+    case 'weld': return `welds ${card} on ${named(at)}`;
+    case 'yard': return `welds ${card} from the yard on ${named(at)}`;
+    case 'run': return `runs ${card}${at ? ` on ${named(at)}` : ''}`;
+    case 'set up': return `sets up ${card}`;
+    case 'climb': return `has ${card} climb onto ${named(at)}`;
+    case 'down': return `has ${card} climb down`;
+    case 'act': return `uses ${card}${at ? ` on ${named(at)}` : ''}`;
+    case 'send': return `sends ${card} to attack`;
+    case 'send_all': return 'sends every ready robot to attack';
+    case 'back': return `calls ${card} back`;
+    case 'fight': return 'attacks';
+    case 'block': return `puts ${card} in the way of ${named(at)}`;
+    case 'hold': return before.attack?.lanes.some((l) => l.blocker) ? 'stands in the way' : 'lets them through';
+    case 'back under': return `puts ${card === 'a card' ? card : before.you.hand.includes(step.source ?? '') ? card : 'a card'} back under the deck`;
+    case 'keep': return 'keeps the rest';
+    case 'pick': return at ? `chooses ${named(at)}` : 'chooses nothing';
+    case 'end': return 'ends the turn';
+    default: return step.label;
+  }
+}
+
+export default defineGame<Clankers>({
+  id: 'clankers',
+  name: 'Clankers',
+  line: 'Build robots, gun by gun. What you weld on last is shot off first.',
+  theme: {
+    '--t-ground': '#e9e4d2', '--t-ink': '#2a2624', '--t-panel': '#f7f1df', '--t-panel-ink': '#2a2624', '--t-accent': '#1f6346',
+    '--t-accent-ink': '#fff6de', '--t-can': '#1f6346', '--t-aim': '#cf3f1f', '--t-good': '#1f6b48', '--t-bad': '#b3300f', '--t-radius': '8px',
+    '--t-font': "'Barlow Semi Condensed', 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', ui-sans-serif, system-ui, sans-serif",
+    '--t-display': "'Barlow Semi Condensed', 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', ui-sans-serif, system-ui, sans-serif",
+  },
+  fonts: 'https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap',
+  Board,
+  Face,
+  Picture: DoorHall,
+  DeckFace,
+  terms: TERMS,
+  about: (card) => ({
+    text: card.text,
+    line: [KINDS[card.kind], card.drone && 'drone', card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : null, (card.takes_mounts ?? 1) > 1 ? `takes ${card.takes_mounts} mounts` : null].filter(Boolean).join(' · '),
+    wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-${slug(card.name)}`,
+  }),
+  intro: [
+    { title: 'Weld on more, and it hits harder', text: 'Drag a gun onto a robot: it works at once. But what you weld on last is outermost, and a hit takes it off first.', picture: <WeldScreen /> },
+    { title: 'What is left of a hit goes on', text: 'It breaks what stands in the way and flies on into the workshop. Bring theirs from 40 to 0. What comes off lies in the yard, for whoever takes it first.', picture: <HitScreen /> },
+  ],
+  tell,
+  beat,
+  emptyDeck: 'An empty deck costs you nothing: you only stop drawing.',
+  banner: (board) => (board.phase === 'mulligan' ? null : board.phase === 'blocks' ? 'They attack' : 'Your turn'),
+  turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${board.turn}`),
+  endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
+  endWord: (move, board) => ({
+    fight: 'Attack', keep: 'Keep these', end: 'End turn', hold: board.attack?.lanes.some((l) => l.blocker) ? 'Fight it out' : 'Let them through',
+  })[move.kind] ?? move.label,
+  dies: (from, to) => /robots/.test(from) && to === null,
+});
