@@ -39,14 +39,18 @@ The player with 12 dropped what pays two turns later. It said that Volunteers is
 
 Counted 2026-12-22 with 48 boards.
 
-| Player | Come home | First fight | Second | Third |
+| Player | Come home, of 100 | First fight | Second | Third |
 |---|---|---|---|---|
-| THREE | 68 of 100 (Give It Back 22 of 33, All on One Side 23 of 34, The Crowd 23 of 33) | 95 won, 9.3 lights left | 84, 7.1 left | 85, 6.5 left |
-| NEXT | 31 of 100 | 78, 8.3 left | 53, 7.3 left | 76, 5.5 left |
-| NOW | none of 100 | 2 | 0 | |
+| THREE | 53 (Give It Back 16 of 33, All on One Side 22, The Crowd 14) | 95 won, 9.2 lights left | 81, 6.8 left | 68, 5.3 left |
+| NEXT | 22 | 78, 8.2 left | 49, 6.3 left | 58, 3.6 left |
+| NOW | none | 2 | 0 | |
 
-The bar: THREE 50 to 55, NEXT under 20, NOW none, and 6 to 9 lights left after a fight that is won. So Hard is too easy, and the second and the third fight are being made to ask for more foresight. The Freighter already does: THREE wins 77 of 100 there and NEXT 36.
-Of 395 fights that were won, 5 were won without the wheel.
+By fight, THREE and NEXT: the first 95 and 78, Morning Tolls 86 and 65, The Freighter 76 and 37, Close Behind 68 and 58 (only who came so far). None of the 359 fights that were won was won without the wheel.
+
+The bar: THREE 50 to 55, NEXT under 20, NOW none, and 6 to 9 lights left after a fight that is won. The gap between the two matters more than the height. A test player who read the page lost The Freighter by one light and called it fair, so it stays as it is.
+Until the evening of 2026-12-22 it was 68 and 31. What changed it: Morning Tolls has three Freighters and no Icebreaker, and Close Behind a second Freighter and one Chaser fewer. A Freighter needs a full side, and that is two turns of orders. More small ones did not part the two players.
+
+What follows was counted with the fights before that change, so read each number beside its "none".
 
 THREE, whole voyages after a first fight that is won, with this card or part and nothing else (48 each, give or take 7). "Used" is how often it does what its own words say in the very next fight.
 

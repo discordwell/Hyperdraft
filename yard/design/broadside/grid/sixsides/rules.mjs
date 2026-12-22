@@ -42,18 +42,19 @@ export const KINDS = {
 }
 // foes: [kind, the turn it comes, and from which of her sides if that is fixed: 0 dead ahead, 1 off the port bow, and so on round her]. hard: who comes on Hard instead.
 // On Hard the heavy ships come from set sides, for the wheel answers only what is aimed ahead of time, and small ones choose their side after she has swung. Each fight asks something else (the lead, 2026-12-22):
-// the first, turn out of the line between two; Morning Tolls, everything heavy is before her, from three sides in turn; The Freighter, three in one row on one side; Close Behind, one on each flank, and the side it points at cannot hurt an Icebreaker.
+// the first, turn out of the line between two; Morning Tolls, three that need a full side, each before another of them; The Freighter, three in one row on one side; Close Behind, one on each flank, and the side it points at cannot hurt an Icebreaker, and then the same again with Freighters.
+// A Freighter needs a side that is full, which is two turns of orders. That is what parts who plans from who does not (counted 2026-12-22).
 // How often they are won, and by whom: README.md; `node sixsides/count/count.mjs voyages` counts it again.
 export const LINEUPS = [
   { id: 'first', name: 'The first fight', about: 'Two Toll Boats, a Chaser, and a Freighter after them.', soft: true, foes: [['tollBoat', 0], ['chaser', 0], ['tollBoat', 2], ['freighter', 2]],
     // The two do not come together: whoever orders nothing to the wheel for two turns can still win it, and nobody can without it.
     hard: { about: 'Three Toll Boats, a Chaser, and two Icebreakers: one from dead ahead, then one from dead astern.', foes: [['tollBoat', 0], ['chaser', 0], ['icebreaker', 1, 0], ['tollBoat', 1], ['icebreaker', 2, 3], ['tollBoat', 3]] } },
   { id: 'rush', name: 'Morning Tolls', about: 'Five Toll Boats, two Torpedo Boats, an Icebreaker.', foes: [['tollBoat', 0], ['tollBoat', 0], ['torpedoBoat', 0], ['tollBoat', 1], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 3], ['tollBoat', 3]],
-    hard: { about: 'Four Toll Boats. A Freighter from dead ahead, then an Icebreaker off the port bow, then a Freighter off the starboard bow.', foes: [['tollBoat', 0], ['tollBoat', 0], ['freighter', 1, 0], ['tollBoat', 1], ['icebreaker', 2, 1], ['tollBoat', 2], ['freighter', 3, 5]] } },
+    hard: { about: 'Four Toll Boats. Three Freighters, one after another: from dead ahead, off the port bow, off the starboard bow.', foes: [['tollBoat', 0], ['tollBoat', 0], ['freighter', 1, 0], ['tollBoat', 1], ['freighter', 2, 1], ['tollBoat', 2], ['freighter', 3, 5]] } },
   { id: 'wide', name: 'The Freighter', about: 'A Freighter, an Icebreaker, three Toll Boats, a Torpedo Boat.', foes: [['freighter', 0], ['tollBoat', 0], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 2], ['tollBoat', 2]],
     hard: { about: 'Three Freighters, one after another, all off the starboard stern. And two Toll Boats.', foes: [['tollBoat', 0], ['freighter', 0, 4], ['freighter', 1, 4], ['tollBoat', 2], ['freighter', 2, 4]] } },
   { id: 'close', name: 'Close Behind', about: 'Three Chasers, a Minelayer, an Icebreaker, a Torpedo Boat.', foes: [['chaser', 0], ['minelayer', 0], ['icebreaker', 1], ['chaser', 2], ['torpedoBoat', 3], ['chaser', 3]],
-    hard: { about: 'Two Chasers. Two Icebreakers at once, off the port bow and off the starboard stern, and then a Freighter off the port bow.', foes: [['chaser', 0], ['icebreaker', 1, 1], ['icebreaker', 1, 4], ['chaser', 1], ['freighter', 3, 1]] } },
+    hard: { about: 'A Chaser. Two Icebreakers at once, off the port bow and off the starboard stern, and then a Freighter on each of those two sides.', foes: [['chaser', 0], ['icebreaker', 1, 1], ['icebreaker', 1, 4], ['freighter', 2, 4], ['freighter', 3, 1]] } },
 ]
 // holds: hits it takes before it is out, from the turn after it is laid; new, it takes one as any card does (who looks at this turn only won 45 of 100 hard fights with the first deck, and with this 34; who plans, 81 and 75). mute: it does not fire, and stays when its side does. now: it works when it is played and lies on no side; boat: and is gone for the fight. wheel: it goes to the wheel only; ahead: and may also hold her course.
 export const CARDS = {

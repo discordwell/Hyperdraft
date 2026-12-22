@@ -221,7 +221,7 @@ test('every foe the Fighters cannot go to says why, and no other', () => {
 })
 test('every foe in the lane of a Scattershot is hit for the number that stood on the side, also the one behind a wreck', () => {
   let more = 0
-  for (const { id } of rules.LINEUPS) for (let seed = 1; seed <= 25; seed++) {
+  for (const { id } of rules.LINEUPS) for (let seed = 1; seed <= 40; seed++) {
     let s = rules.start(seed, id, 'hard', 'crowd')
     while (!rules.over(s)) {
       s.side = s.side.map((_, i) => (i % 3 ? [{ id: 'scattershot', fresh: false }] : [])); for (const n of [1, 2, 4, 5]) s = press(s, `fire:${n}`)
