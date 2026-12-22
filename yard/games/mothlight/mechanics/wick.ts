@@ -11,15 +11,17 @@ import {
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
 import { WICK } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
+import { DECK_KINDS, kindsIn } from "../content/deck-kinds.ts";
 import { deckWorth, leftStanding, relicInDeck, turnsLeft } from "./worth.ts";
 import type { Road, Waiting } from "./road.ts";
 import { carriedWords, closeFight, drawBy, energyBy, hub, openFight, sees, waitingIn } from "./road.ts";
 
 /**
  * `spark`: Flame for ending a turn on energy that counts as 1. `carry`: Flame the next fight starts with for each light;
- * 0 switches the carried flame off, to measure what it is worth.
+ * 0 switches the carried flame off, to measure what it is worth. `lean`: how much likelier a card of the deck's own kind
+ * is to stand first on a page, once the deck is wholly of that kind.
  */
-export const WICK_TUNING = { spark: 2, carry: 2 };
+export const WICK_TUNING = { spark: 2, carry: 2, lean: 8 };
 export const wickRule = "End your turn with exactly 1 energy to gain 2 Flame: +2 damage per hit for this fight.";
 export const carryRule = "Win a fight with exactly 1 energy left and your lantern stays lit: start the next one with 2 Flame, and 2 more for each win like it in a row. Miss once and it goes out.";
 const options = () => [""];
@@ -416,6 +418,12 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   },
   offersCard: (game, run, card) => heldRule(game, run, "neverLit") === null || dataOf(game.content.cards[card]!)?.light !== true,
   offersRelic: (game, run, relic) => heldRule(game, run, "neverLit") === null || (relicDef(game.content, relic).mech as { readonly [WICK]?: { readonly light?: true } } | undefined)?.[WICK]?.light !== true,
+  // The first card of a page leans to what the deck is becoming, so a kind's second and third piece come in time.
+  offerWeight: (game, run, card, { place }) => {
+    if (place > 0) return 1;
+    const held = kindsIn(Object.values(run.deck));
+    return 1 + Math.round(tuned(game).lean * Math.max(0, ...DECK_KINDS.map((k, i) => (k.cards.includes(card) ? held[i]! : 0))));
+  },
   offerTier: (game, run, r, tier) => (r !== null && r.lit > 0 && heldRule(game, run, "reading") !== null ? Math.max(tier, 1) : tier),
   face: lensed,
   deckWorth, relicInDeck, turnsLeft,

@@ -116,6 +116,7 @@ const { offersCard: _card, offersRelic: _relic, ...everyLantern } = game.rules.m
 const lit: Game = { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining: everyLantern } } };
 
 export const own: OwnPlan = {
+  page: () => ({ note: "The first card leans to the kind your deck holds most of." }),
   from: { moth_firefly: "Other cards put it in your hand, for the fight." },
   stops: {
     wreck: { instead: true, gives: [`Or ${wreckGold} ${money} in place of a relic.`], offers: [{ how: "choose", draws: [{ pool: "found", times: 2 }] }] },

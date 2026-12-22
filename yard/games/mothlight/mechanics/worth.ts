@@ -1,12 +1,10 @@
 // What the players that measure the game make of a deck and of a turn that has ended. Nothing a person sees reads it.
 
 import type { Amount, CardId, CardInstance, DeckCard, Effect, EncSim, Game, RelicId } from "../../../packages/core/src/index.ts";
-import { DECK_KINDS } from "../content/deck-kinds.ts";
+import { DECK_KINDS, kindsIn } from "../content/deck-kinds.ts";
 import { healthToCome } from "./foes.ts";
 import { CARDS, RELICS } from "./measured.ts";
 
-/** This many cards of a kind make a deck of that kind, and a card of it is worth what it is worth there. */
-const PLAN = 5;
 /** What another copy of a card is worth beside the one before it; of a Power, whose rule is often in play already. */
 const AGAIN = 0.8;
 const POWER_AGAIN = 0.4;
@@ -19,8 +17,6 @@ const BESIDE: Readonly<Record<string, number>> = { fee: 1.5, stone: 0.8, reading
 const short = (id: string): string => id.slice("moth_".length);
 
 /** How much of each kind a deck is, from 0 to 1. */
-const kindsIn = (deck: readonly DeckCard[]): number[] => DECK_KINDS.map((k) => Math.min(1, deck.filter((c) => k.cards.includes(c.card)).length / PLAN));
-
 /** The health a fight a deck's cards are worth to it, as players/worth.ts measured them: between a deck of no plan and one of a card's kind. */
 export function deckWorth(game: Game, deck: readonly DeckCard[]): number {
   const kinds = kindsIn(deck);

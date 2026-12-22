@@ -4,8 +4,9 @@
 //   node games/mothlight/players/worth.ts [--samples 8] [--workers 8] [--only pilot,storm]
 //
 // Seven decks, one with no plan and one for each kind, go through every fight of Act 2 with the searching player. Then
-// each goes again with two more copies of a card (one of a Power), or with a relic. The gain is the health the fights
-// cost less, for one copy, the mean of ordinary fights, elites and keepers. `--only` measures those and keeps the rest.
+// each goes again with two more copies of a card (one of a Power), or with a relic. The gain is the health a fight costs
+// less, for one copy, over the fights of an act as a run meets them. `--only` measures those and keeps the rest; `--rows`
+// writes every fight's loss to a file.
 
 import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -21,6 +22,8 @@ import * as before from "../mechanics/measured.ts";
 const HEALTH = 160;
 const ACT = 2;
 const TIERS = ["normal", "elite", "boss"] as const;
+/** About how many fights of each a run has in an act. */
+const MET = { normal: 5, elite: 2, boss: 1 } as const;
 /** What each deck adds to the starting one: cards, a starting card upgraded (^), a lantern (@). */
 const DECKS: Readonly<Record<string, string>> = {
   none: "^beam trim boat salt flare diver @kite",
@@ -104,10 +107,12 @@ if (part !== null) {
   shard(k!, n!);
 } else {
   const rows = await measure();
+  const to = flag("rows");
+  if (to !== null) writeFileSync(to, rows.map((r) => `${JSON.stringify(r)}\n`).join(""));
   const lost = new Map<string, number>();
   for (const { name } of decks()) {
     const mine = rows.filter((r) => r.deck === name);
-    lost.set(name, TIERS.reduce((n, t) => { const at = mine.filter((r) => r.tier === t); return n + at.reduce((m, r) => m + r.lost, 0) / at.length; }, 0) / TIERS.length);
+    lost.set(name, TIERS.reduce((n, t) => { const at = mine.filter((r) => r.tier === t); return n + (MET[t] * at.reduce((m, r) => m + r.lost, 0)) / at.length; }, 0) / TIERS.reduce((n, t) => n + MET[t], 0));
   }
   const gain = (plan: string, what: string, n: number): number => Math.round((10 * (lost.get(plan)! - lost.get(`${plan}.${what}`)!)) / n) / 10;
   const CARDS: Record<string, readonly number[]> = only === null ? {} : { ...before.CARDS };
