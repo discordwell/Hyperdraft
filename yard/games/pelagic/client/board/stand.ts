@@ -94,7 +94,7 @@ export function berth(i: number | undefined, m: Measure): Pt {
 }
 
 /** Where one that makes room for a seventh goes down: beside the heap. */
-export const edgeAt = (m: Measure, i = 0): Pt => ({ x: m.food.x - 150 - i * 74, y: m.y(604) });
+export const edgeAt = (m: Measure, i = 0): Pt => ({ x: m.food.x - 150 - i * 104, y: m.y(604) });
 
 /** Where a fish stands whose Act waits for what it names: over the button it was let go on. */
 export function actsAt(m: Measure): Pt {
