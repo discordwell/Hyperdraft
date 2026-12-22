@@ -78,7 +78,7 @@ export type Does =
   /** She moults as their turn ends, and what they knocked off her this turn counts n times. `halfMoult`: that moult. */
   | "halfway" | "halfMoult"
   /** This turn the other foes hit this one and not her; and this one hits them. */
-  | "front" | "frontBoth"
+  | "inFront" | "inFrontBoth"
   /** What was left of a blow after a kill goes into the next foe, n times over, and on. */
   | "spill"
   /** Twice what the foe is about to hit for. */
@@ -135,8 +135,8 @@ export type CountOf =
   | "aimCracks" | "metNow" | "metEver" | "aimEights"
   /** 1 for every 3 Shell in the cast. Cards played this turn before this one; 1 where this is the first. What this card adds to its 3 and her Might by having been played this turn: twice as much each time. */
   | "castThirds" | "before" | "opens" | "rapped"
-  /** Cards stuffed in by the card being played. 1 for every 10 Shell she wears, or for every 6. Her health. Foes on the board. */
-  | "stuffed" | "wornTens" | "wornSixes" | "health"
+  /** Cards stuffed in by the card being played. The room left in a shell that has an end. 1 for every 10 Shell she wears, or for every 6. Her health. Foes on the board. */
+  | "stuffed" | "space" | "wornTens" | "wornSixes" | "health"
   /** The Might a moult gives now, half of her Shell shed for it, at 1 for every 5 or for every 3. */
   | "mightAtThree" | "halfAtFive" | "halfAtThree"
   /** The number that came with what just happened: Shell shed, Shell gained, health lost. */
@@ -191,7 +191,7 @@ export type Rule =
   /** A moult with limbs lost grows one more back; every one as two. */
   | "spareLimb" | "twoLimbs"
   /** She gains no more Shell. No hit takes more than n health off her. */
-  | "bare" | "most"
+  | "noShell" | "most"
   /** Cards she has no energy for cost n Shell for each she lacks (n), and that Shell gives Might as shed Shell does. */
   | "pays" | "paysShed"
   /** Cracked wears off nobody; each past the first makes a hit a quarter bigger again. */
@@ -206,9 +206,9 @@ export type Need = { readonly is: Condition | readonly Condition[]; readonly why
 export type Side = {
   readonly less?: Less;
   readonly needs?: Need;
-  /** It takes a limb, so she must have one to spare; it makes her moult, so nothing may stop her. */
+  /** It takes a limb, so she must have one to spare; it makes her moult, so nothing may stop her (out of her skin, where she needs no Shell for it). */
   readonly limb?: true;
-  readonly moults?: true;
+  readonly moults?: true | "skin";
   /** When she moults it comes back to her hand from the discard pile. */
   readonly returns?: true;
   /** It can be aimed only at a foe about to hit her. */

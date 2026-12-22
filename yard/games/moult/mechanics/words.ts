@@ -14,10 +14,10 @@ import type { Amount, CardDef, CardFace, CardNow, DelayedEffect, Effect, EffectC
 import { computeHit, defOf, evalAmount, evalCount, hitFactors, hitOn, mechHitBonus, partsInHand, statusTableOf, statusesOf, touchable } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
-import { nextAttack, worse } from "./moult.ts";
+import { asPaid, nextAttack, shellPrice, worse } from "./moult.ts";
 
 /** The fight as a place's words begin, and what is played there. */
-type Now = { readonly es: EncSim; readonly ctx: EffectCtx };
+type Now = { readonly es: EncSim; readonly ctx: EffectCtx; /** What came before in the card waits for its foe to be chosen. */ readonly unknown: boolean };
 
 const PLACE = /([#=%*])(t?)(\d+(?:[.!]\d+)*)|%([a-z]\w*)/gi;
 
@@ -28,11 +28,11 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
   if (data === undefined) return null;
   const printed = side === 1 ? card.upgraded : card.base;
   const face = game.rules.mechanics.defining.face?.({ relics: held ?? now?.run.relics ?? [] } as never, card.id, printed) ?? printed;
-  const fight = now?.fight != null && now.inHand !== null ? now.fight : null;
+  const fight = now?.fight != null && now.inHand !== null ? asPaid(now.fight, now.inHand) : null;
   const parts = fight === null ? null : partsInHand(fight, now!.inHand!);
   const at = (k: number): Now | null => {
     const c = parts === null || face.effect.length === 0 ? null : parts(Math.min(k, face.effect.length - 1)).combat;
-    return c == null ? null : { es: c.es, ctx: c.ctx };
+    return c == null ? null : { es: c.es, ctx: c.ctx, unknown: c.countsUnknown === true };
   };
   const said = data.says[side].replace(/\{([^|}]*)(?:\|([^}]*))?\}/g, (_all, page: string, hand: string | undefined) => (fight === null ? page : (hand ?? "")));
   const words = said.replace(PLACE, (_all, how: string | undefined, of: string, path: string, count: string | undefined) => {
@@ -44,7 +44,8 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
     const op = opAt(of === "t" ? "triggers" : face.effect, steps, card, side);
     return fill(how as "#" | "=" | "%" | "*", op, of === "" ? at(Number(steps[0])) : null);
   });
-  return [has(face, "pocket") ? "Stays." : "", words, fight !== null && card.type === "attack" ? twice(fight) : "", has(face, "exhaust") ? "Gone once played." : ""].filter((w) => w !== "").join(" ");
+  const shell = fight === null ? 0 : shellPrice(now!.fight!, now!.inHand!);
+  return [has(face, "unplayable") ? "Can't be played." : "", has(face, "pocket") ? "Stays." : "", words, shell > 0 ? `Costs ${shell} Shell.` : "", fight !== null && card.type === "attack" ? twice(fight) : "", has(face, "exhaust") ? "Gone once played." : ""].filter((w) => w !== "").join(" ");
 }
 const has = (face: CardFace, word: CardFace["keywords"][number]): boolean => face.keywords.includes(word);
 
@@ -78,6 +79,7 @@ const amountOf = (op: Op): Amount => (op.op === "damage" || op.op === "block" ? 
 const byMight = (a: Amount): boolean => typeof a !== "number" && a.of.count === "mech" && a.of.of === ("might" satisfies CountOf);
 
 function fill(how: "#" | "=" | "%" | "*", op: Op, now: Now | null): string {
+  if (now?.unknown === true && (how === "*" || how === "%")) return "";
   if (how === "*") {
     const n = now === null || op.op !== "damage" ? null : same(op, now, (foe) => evalAmount(now.es, op.times, { ...now.ctx, target: foe }));
     return n === null ? "" : ` (${n} ${n === 1 ? "hit" : "hits"})`;

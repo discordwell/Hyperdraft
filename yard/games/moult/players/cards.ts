@@ -98,7 +98,7 @@ const playIt = (state: GameState, id: string) => {
 };
 const LATER = ["moult", "wears", "hits", "hits", "end", "end"];
 /** What is done after a card that the usual rest would hide. */
-const AFTER: Readonly<Record<string, readonly string[]>> = { grip: ["end", "end", "hits", "end"], holdit: ["end", "end"], nail: ["end", "end"], elbow: ["end", "hits"], rivets: ["wears", "plate", "end"], isthat: ["wears", "plate", "end"], holding: ["arm", "end", "end"], teneral: ["hits", "hits", "end"], takedoor: ["end", "end"], stick: ["end", "end"], stool: ["end"], rap: ["again", "again", "end", "again"], chin: ["end", "end"], count: ["end", "end"], better: ["end", "end"], fifth: ["arm", "end", "moult", "end"], drag: ["end"], tight: ["hits", "moult", "hits"] };
+const AFTER: Readonly<Record<string, readonly string[]>> = { grip: ["end", "end", "hits", "end"], holdit: ["end", "end"], nail: ["end", "end"], elbow: ["end", "hits"], rivets: ["wears", "plate", "end"], isthat: ["wears", "plate", "end"], holding: ["arm", "end", "end"], teneral: ["hits", "hits", "end"], takedoor: ["end", "end"], busy: ["wears", "end"], front: ["end"], scab: ["end", "end"], letthem: ["end", "moult"], halfway: ["end", "hits"], drop: ["end"], skinoff: ["moult", "hits"], already: [], pay: ["hits", "hits"], stick: ["end", "end"], stool: ["end"], rap: ["again", "again", "end", "again"], chin: ["end", "end"], count: ["end", "end"], better: ["end", "end"], fifth: ["arm", "end", "moult", "end"], drag: ["end"], tight: ["hits", "moult", "hits"] };
 function later(from: GameState, id: string, steps: readonly string[]): Figures[] {
   let state = from;
   return steps.map((s) => {

@@ -1,7 +1,7 @@
 // The cards that hit, and the ones that make her or a foe hit harder or softer.
 
 import type { CardDef, Count } from "../../../../packages/core/src/index.ts";
-import { card, comesBack, cracked, does, draw, hit, just, leaking, might, next, numb, own, scale, shell, some } from "./kit.ts";
+import { card, comesBack, cracked, does, draw, hit, just, lasts, leaking, might, next, numb, on, own, scale, shell, some } from "./kit.ts";
 
 const each: Count = { count: "enemies" };
 
@@ -16,6 +16,9 @@ export const blowCards: CardDef[] = [
   card("comeon", "Come On, Then", "common", 0, (up) => [does("smell"), draw(just(up ? own("hitsComing") : each))], ["Every foe goes for you this turn. Draw a card for each.", "Every foe goes for you this turn. Draw a card for each hit that is coming%1."]),
   card("notyet", "Not Yet", "common", 0, (up) => [...(up ? [shell(just({ count: "inHand" }, 3))] : []), does("endTurn")], ["End your turn. Keep your hand and your energy.", "End your turn. Keep your hand and your energy, and gain 3 Shell for each card you keep%0."]),
   card("backout", "Put My Back Out", "uncommon", 1, (up) => [hit(scale(own("might"), 7, 4)), does(up ? "mightHalf" : "mightGone")], ["Deal #0 damage.{ Might counts five times, and then you lose it all.| You lose all your Might.}", "Deal #0 damage.{ Might counts five times, and then you lose half of it.| You lose half your Might.}"]),
+  card("pickin", "Get the Pick In", "uncommon", 1, (up) => [cracked(up ? 2 : 1), hit(4, just(own("aimCracks")))], "He is Cracked #0. Then deal #1 damage for each Cracked on him, each its own hit*1."),
+  card("behind", "And the One Behind Him", "uncommon", 2, (up) => [hit(16), does("spill", up ? 2 : 1)], ["Deal #0 damage. What is left after a kill goes into the next foe.", "Deal #0 damage. What is left after a kill goes into the next foe, doubled."]),
+  lasts("busy", "Busy With the Left", "uncommon", 2, () => [], (up) => [on("skill", [does(up ? "jabAll" : "jab", 1)])], ["Every card you play that is not an attack also hits a foe for #t0.0 damage.", "Every card you play that is not an attack also hits every foe for #t0.0 damage."]),
   card("door", "Too Big for the Door", "rare", 2, (up) => [might(just(own("might"), up ? 2 : 1)), does("holdsAtMost", 10)], ["Double your Might. Your shell holds #1 at most from now on.", "Triple your Might. Your shell holds #1 at most from now on."], some(own("might"), "You have no Might.")),
   card("same", "Same Place Again", "common", 1, (up) => [hit(scale(own(up ? "metEver" : "metNow"), 5))], ["Deal =0 damage, and 3 more for each time you have already hit him this turn%0.", "Deal =0 damage, and 3 more for each time you have already hit him this turn, and 2 more for each time this fight%0."]),
   card("stick", "Stick Him and Wait", "common", 1, (up) => [hit(3), leaking(2), does(up ? "waitsTwice" : "waits", 3, true)], ["Deal #0 damage. He is Leaking #1, or 5 if you play no other attack this turn.", "Deal #0 damage. He is Leaking #1. If you play no other attack this turn he is Leaking 5, and then all his Leaking doubles."]),

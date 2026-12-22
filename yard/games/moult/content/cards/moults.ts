@@ -1,7 +1,7 @@
 // The cards that make her moult, wait for her to moult, or count what she has shed.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { atLeast, card, does, draw, hit, just, lasts, on, own, scale, someHit, sweep } from "./kit.ts";
+import { atLeast, card, does, draw, hit, just, lasts, on, own, scale, some, someHit, sweep } from "./kit.ts";
 
 export const moultCards: CardDef[] = [
   card("eyes", "Crab's Eyes", "starter", 1, (up) => [does(up ? "eyesHalf" : "eyes", 12)], ["The next time you moult, gain #0 Shell straight after.", "The next time you moult, gain half of what you shed straight after, and #0 at least."]),
@@ -9,6 +9,10 @@ export const moultCards: CardDef[] = [
   card("first", "Small Claw First", "common", 0, (up) => [hit(3, up ? scale(own("moultsNow"), 1) : 1)], ["Deal #0 damage. When you moult, this comes back to your hand.", "Deal #0 damage, and again for each moult this turn*0. When you moult, this comes back to your hand."], { returns: true }),
   card("swing", "Come Out Swinging", "common", 1, (up) => [sweep(5, up ? scale(own("moultsNow"), 1, 2) : scale(own("moulted"), 1))], ["Deal #0 damage to every foe. If you moulted this turn, do it again.", "Deal #0 damage to every foe, and twice more for each moult this turn*0."]),
   card("split", "Split the Back", "uncommon", 0, (up) => [up ? does("moultAt", 3) : does("moult")], ["Moult.", "Moult, at 1 Might for every #0 Shell%mightAtThree."], { moults: true }),
+  card("halfway", "Halfway Out", "uncommon", 2, (up) => [does("halfway", up ? 2 : 1)], ["When their turn ends, moult. The Shell they knocked off you this turn counts.", "When their turn ends, moult. The Shell they knocked off you this turn counts twice."]),
+  card("already", "Already Split", "uncommon", 0, () => [], ["While this is in your hand you can moult as often as you like.", "While this is in your hand you can moult as often as you like. Every moult after the first in a turn gives twice the Might."], { unplayable: true, splits: (up) => (up ? 2 : 1) }),
+  card("skin", "Skin and All", "uncommon", 0, (up) => [does("skin", up ? 30 : 10)], ["Moult, but shed 10 health and keep your Shell.", "Moult, but shed 10 health and keep your Shell. The health counts as 30 Shell."], { moults: "skin", ...some(own("health"), "You have not 10 health to spare.", 11) }),
+  lasts("skinoff", "It Comes Off With the Skin", "uncommon", 1, () => [], (up) => [on("moulted", [does("shedMarks", up ? 2 : 1)])], ["When you moult, whatever is Cracked, Numb or Leaking on you goes onto every foe.", "When you moult, whatever is Cracked, Numb or Leaking on you goes onto every foe, doubled."]),
   card("half", "Back Half First", "uncommon", 1, (up) => [does("shedHalf", up ? 3 : 5)], ["Shed half your Shell for Might%halfAtFive. Nobody smells it.", "Shed half your Shell, at 1 Might for every #0%halfAtThree. Nobody smells it."], { needs: (up) => ({ is: atLeast(own(up ? "halfAtThree" : "halfAtFive"), 1), why: "Half your Shell is not enough for 1 Might." }) }),
   card("holdit", "Leave Him Holding It", "uncommon", 2, (up) => [does("decoy", up ? 2 : 1)], ["The next time you are hit, moult first. The hit lands on the empty shell.", "The next time you are hit, moult first. The hit lands on the empty shell, and the shell falls on him for all that was in it."]),
   lasts("spall", "Spall", "uncommon", 1, () => [], (up) => [on("moulted", [sweep(7, up ? 2 : 1)])], ["When you moult, deal #t0.0 damage to every foe.", "When you moult, deal #t0.0 damage to every foe, twice."]),

@@ -4,7 +4,7 @@
 
 import type { ActionId, CardDef, CardFace, CardUid, Effect, EffectCtx, EncSim, EnemyDef, EnemyUid, Game, Json, Mechanic, Op, Subject, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  actionDef, addBlock, applyStatus, canPlayCard, changeEnergy, changeStacks, dealHit, defOf, drive, emitMech, endTurn, enemyByUid, enemyDef, evalAmount, evalCondition, evalCount, faceOf, fireHook, hesitate, isFavor, loseBlock, loseHp,
+  actionDef, activeTriggers, addBlock, applyStatus, canPlayCard, changeEnergy, changeStacks, cloneState, createLog, dealHit, defOf, drive, emitMech, encSim, endTurn, enemyByUid, enemyDef, evalAmount, evalCondition, evalCount, faceOf, fireHook, hesitate, isFavor, loseBlock, loseHp,
   needsTarget, opsIn, playCard, playCost, pushEffect, resume, runEffect, runFoeActed, runFoeActs, showMove, staticsOf, targetsOf, toExhausted, toHandOrDiscard, touchable, useUpAsPlayed,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
@@ -441,7 +441,7 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   better: (_es, s, n) => void (s.better += n),
   betterAll: (_es, s) => void (s.better = ANY),
   overfill(es, s, n) {
-    if (holdsRule(es, "bare")) return;
+    if (holdsRule(es, "noShell")) return;
     s.pastFull = true;
     addBlock(es, PLAYER, n, SELF.source);
     s.pastFull = false;
@@ -457,8 +457,8 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   countsTimes: (_es, s, n) => void s.counts.push({ more: 0, times: n }),
   halfway: (_es, s, n) => void s.halfway.push(n),
   halfMoult(es, s, n) { if (whyStuck(es, s, es.enc.player.block + n) === null) moult(es, s, TUNING.per, { more: n }); },
-  front(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null) s.front = { foe, both: false }; },
-  frontBoth(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null) s.front = { foe, both: true }; },
+  inFront(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null) s.front = { foe, both: false }; },
+  inFrontBoth(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null) s.front = { foe, both: true }; },
   spill(es, _s, n, ctx) {
     // Each kill passes on what it did not need, to the next in the line.
     let from = ctx.target;
@@ -580,6 +580,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   opens: (es) => (es.enc.turnState.played === 0 ? 1 : 0),
   rapped: (es, s, ctx) => (3 + es.enc.player.statuses.grit) * (2 ** (s.raps[cardOf(ctx) ?? -1] ?? 0) - 1),
   stuffed: (_es, s) => s.stuffed,
+  space: (es, s) => (holdsNow(s) === ANY ? 0 : Math.max(0, holdsNow(s) - es.enc.player.block)),
   wornTens: (es) => Math.floor(es.enc.player.block / 10),
   wornSixes: (es) => Math.floor(es.enc.player.block / 6),
   health: (es) => es.run.hp,
@@ -596,6 +597,9 @@ const sideOf = (es: EncSim, card: CardUid): Side => {
   if (def.type === "junk") return {};
   return (def.mech?.[MOULT] as unknown as CardData | undefined)?.sides[es.run.deck[card]!.tier > 0 ? 1 : 0] ?? {};
 };
+/** A card that puts Shell on and does nothing else. */
+const onlyShell = (effect: Effect): boolean => effect.length > 0 && effect.every((op) => op.op === "block" || (op.op === "repeat" && onlyShell(op.effect)));
+const answered = (es: EncSim, ev: Happened): boolean => activeTriggers(es).some(({ trigger: t }) => t.on === "mech" && t.id === MOULT && t.ev === ev);
 const cardCtx = (card: CardUid): EffectCtx => ({ source: { src: "card", card, attack: false }, target: null, subject: null, paired: false });
 const met = (es: EncSim, need: Need, card: CardUid): boolean => ("cond" in need.is ? [need.is] : need.is).some((is) => evalCondition(es, is, cardCtx(card)));
 
@@ -654,6 +658,13 @@ function paid(es: EncSim, s: Fight, card: CardUid, cost: number): void {
   s.shedFight += took;
   const might = worth(es, took);
   if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...SELF, source: { src: "case" } });
+}
+/** The fight with a card's Shell already taken, for the words of a card that is paid for so. */
+export function asPaid(es: EncSim, card: CardUid): EncSim {
+  if (shellPrice(es, card) === 0) return es;
+  const now = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
+  paid(now, fightOf(now)!, card, now.enc.player.energy);
+  return now;
 }
 /** A hit on a foe whose cracks do not mend: a quarter bigger again for each past the first. */
 export function worse(es: EncSim, foe: EnemyUid, hit: number): number {
@@ -745,7 +756,11 @@ const mechanic: Mechanic<Fight & Json> = {
     const { needs, limb, moults } = sideOf(es, card);
     if (s.tight > 0 && es.run.hp <= s.tight && defOf(es.game, es.run, card).type === "attack") return `An attack costs you ${s.tight} health.`;
     if (limb === true && limbsOf(s) <= 1) return "You have no limb to spare.";
-    const stuck = moults === true ? whyStuck(es, s) : null;
+    if (onlyShell(faceOf(es.game, es.run, card)!.effect) && !answered(es, "over") && !answered(es, "skill")) {
+      if (holdsRule(es, "noShell")) return "You gain no more Shell.";
+      if (es.enc.player.block - shellPrice(es, card) >= holdsNow(s)) return "Your shell is full.";
+    }
+    const stuck = moults === undefined ? null : moults === "skin" ? whyStuck(es, s, 1) : whyStuck(es, s);
     return stuck ?? (needs === undefined || met(es, needs, card) ? null : needs.why);
   },
   cardText: cardWords,
@@ -900,7 +915,7 @@ const mechanic: Mechanic<Fight & Json> = {
       Object.assign(s, { carry: 0, early: { more: 0, times: 1 } });
     },
     blockComing(es, s, n) {
-      if (holdsRule(es, "bare")) return 0;
+      if (holdsRule(es, "noShell")) return 0;
       if (s.pastFull) return n;
       const room = Math.max(0, holdsNow(s) - es.enc.player.block);
       if (n > room) later(es, s, "over", n - room);

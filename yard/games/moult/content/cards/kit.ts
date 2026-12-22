@@ -69,8 +69,12 @@ type More = {
   readonly needs?: (up: number) => Need | null;
   /** It takes a limb; it makes her moult; it comes back to her hand when she moults (mechanics/kinds.ts `Side`). */
   readonly limb?: true;
-  readonly moults?: true;
+  readonly moults?: true | "skin";
   readonly returns?: true;
+  /** Aimed only at a foe about to hit her; while it is in her hand she can moult again and again. */
+  readonly atBlow?: true;
+  readonly splits?: (up: number) => 1 | 2;
+  readonly unplayable?: true;
   readonly type?: "attack" | "skill";
 };
 type Says = string | readonly [string, string];
@@ -80,8 +84,8 @@ const costOf = (cost: number | ((up: number) => number), up: number): number => 
 const side = (more: More, up: number): Side => {
   const less = more.less?.(up) ?? null;
   const needs = more.needs?.(up) ?? null;
-  const { limb, moults, returns } = more;
-  return { ...(less === null ? {} : { less }), ...(needs === null ? {} : { needs }), ...(limb && { limb }), ...(moults && { moults }), ...(returns && { returns }) };
+  const { limb, moults, returns, atBlow, splits } = more;
+  return { ...(less === null ? {} : { less }), ...(needs === null ? {} : { needs }), ...(limb && { limb }), ...(moults && { moults }), ...(returns && { returns }), ...(atBlow && { atBlow }), ...(splits && { splits: splits(up) }) };
 };
 
 export function card(key: string, name: string, rarity: ActionCardDef["rarity"], cost: number | ((up: number) => number), effects: (up: number) => Op[], says: Says, more: More = {}): ActionCardDef {
@@ -90,6 +94,7 @@ export function card(key: string, name: string, rarity: ActionCardDef["rarity"],
     const has = (it: More["stays"]): boolean => (typeof it === "function" ? it(up) : it === true);
     if (has(more.stays)) keywords.push("pocket");
     if (has(more.gone)) keywords.push("exhaust");
+    if (more.unplayable === true) keywords.push("unplayable");
     return { cost: costOf(cost, up), keywords, effect: effects(up) };
   };
   const base = face(0);
