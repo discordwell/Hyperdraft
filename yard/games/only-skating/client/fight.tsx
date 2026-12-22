@@ -550,7 +550,7 @@ export function Fight(props: Props) {
           <Captions lines={[saidLine(m.said, mech)]} />
         </div>
       )}
-      {m.said == null && spokenLines(enc.stage.line).length > 0 && (
+      {m.said == null && m.greeted !== true && spokenLines(enc.stage.line).length > 0 && (
         <div data-spoken="" style={{ ...at(saidUnder(saidRect(l, box), held.inPlay.length)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Captions lines={spokenLines(enc.stage.line)} />
         </div>
@@ -577,13 +577,8 @@ export function Fight(props: Props) {
             const stamp = stampOf(h, mech);
             const face = (
               <>
-<<<<<<< HEAD
-                <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
-                {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.36)} />}
-=======
                 <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
-                {isStale(h, mech) && <StaleStamp left={4} top={Math.round(r.h * 0.36)} />}
->>>>>>> origin/skate/main
+                {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.36)} />}
               </>
             );
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).

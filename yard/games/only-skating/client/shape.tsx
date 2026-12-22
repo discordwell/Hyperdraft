@@ -180,9 +180,10 @@ export type SeamPicture = { readonly picture: string | null; readonly lines: rea
  * from the last: core keeps a seam in the step's log alone. `won`: the coin the fight the step won paid, said on its
  * reward pages (a hard fight's part and then its card) until a step leaves them. `cut`: the most health the gods took
  * as that fight was won, for each debt left unpaid (the debt's `debt.cut`), said with it. `fired`: the card that did
- * something last in the step replayed (the line's `fired`), for its plaque or its chip to light.
+ * something last in the step replayed (the line's `fired`), for its plaque or its chip to light. `greeted`: the golden
+ * hand is on the stage (line/hand.ts), and nothing is said over it.
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly greeted?: boolean };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -212,6 +213,7 @@ export type Model = {
   /** What she says as a fight she won closes (the case's `told`), on its reward pages as the coin is. */
   readonly told?: string | null;
   readonly ending?: EndingKey | null;
+  readonly greeted?: boolean;
   /** The card that did something last in the step replayed (`Local.fired`). */
   readonly fired?: Fired | null;
   readonly shell: ShellState;

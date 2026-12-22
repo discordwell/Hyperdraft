@@ -318,7 +318,7 @@ export function PhoneFight(props: Props) {
       {mech !== null && <PhoneLine line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} unit={0.62} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
-      {(m.said != null || spokenLines(enc.stage.line).length > 0) && (
+      {(m.said != null || (m.greeted !== true && spokenLines(enc.stage.line).length > 0)) && (
         <div {...(m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" })} style={{ ...at(saidUnder({ x: l.line.x, y: l.line.y + l.line.h + PHONE.gap, w: Math.min(box.size.w - 2 * PHONE.edge, Math.max(l.line.w, box.size.w * 0.5)), h: 1 }, held.inPlay.length)), display: "flex", justifyContent: "flex-start", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}
           <Captions lines={m.said != null ? [saidLine(m.said, mech)] : spokenLines(enc.stage.line)} />
@@ -345,13 +345,8 @@ export function PhoneFight(props: Props) {
             const stamp = stampOf(h, mech);
             const face = (
               <>
-<<<<<<< HEAD
-                <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine inSight={nameInSight(r, h.name)} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
-                {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.58)} />}
-=======
                 <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
-                {isStale(h, mech) && <StaleStamp left={4} top={Math.round(r.h * 0.58)} />}
->>>>>>> origin/skate/main
+                {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.58)} />}
               </>
             );
             const off = () => setPressed((p) => (p === h.uid ? null : p));
