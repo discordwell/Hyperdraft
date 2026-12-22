@@ -239,7 +239,7 @@ function shoot(s, { p, z, hits, torpedo }) {
 const shotOf = (p) => FOES[p.kind].shot
 
 /** Behind a Freighter that comes on, in one of its three rows: there Toll Boats and Torpedo Boats of its side wait until it is gone, and hold their fire. So her shots have a row worth waiting for.
- *  Not in the design. Counted 2026-12-22 in Behind each other: a shot goes through two foes in 17 of 24 fights with One Great Side (6 of 12 before), in 11 of 24 with Hold Her Steady (2 of 12), in 3 of 24 with the boats. */
+ *  Not in the design. Counted 2026-12-22 in Behind each other: a shot goes through two foes in 17 of 24 fights with One Great Side (6 of 12 before), in 11 of 24 with Give It Back (2 of 12), in 3 of 24 with the boats. */
 function lee(s, p) {
   for (const b of foes(s)) if (b.kind === 'breaker' && beside(zone(b)) && ring(b) > NEAR && zone(b) === zone(p)) {
     const l = Math.sign(b.l) * ring(b), rows = [0, 1, -1].map((f) => [f, l]).filter(([f, k]) => !s.pieces.some((q) => q !== p && q !== b && q.to && q.to[0] === f && q.to[1] === k)).sort((x, y) => Math.abs(x[0] - p.f) - Math.abs(y[0] - p.f))
