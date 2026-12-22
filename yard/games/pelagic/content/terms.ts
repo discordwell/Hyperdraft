@@ -26,96 +26,10 @@ import { FALL } from "../mechanics/types.ts";
 import { cardQuestions } from "../wiki/cards.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { DECK_CARDS, game } from "./index.ts";
-import { STATUS } from "./keys.ts";
 import { MARK_SAID } from "./statuses.ts";
+import { TERM } from "./term-ids.ts";
 
-/** Every term's id: its page's address. A mark's is its status's. */
-export const TERM = {
-  // the table
-  creature: "creature",
-  follower: "follower",
-  kin: "kin",
-  hunter: "hunter",
-  foe: "foe",
-  body: "power-and-toughness",
-  size: "size",
-  floor: "floor",
-  fry: "fry",
-  pup: "pup",
-  ghost: "ghost",
-  copy: "copy",
-  // what happens
-  join: "join",
-  sink: "sink",
-  leave: "leave",
-  grows: "grows",
-  // food
-  fall: "the-fall",
-  drop: "drop",
-  eat: "eat",
-  gulp: "gulp",
-  vent: "vent",
-  // orders
-  strike: "strike",
-  guard: "guard",
-  rise: "rise",
-  act: "act",
-  wait: "wait",
-  block: "block",
-  // how a creature stands
-  fresh: "new",
-  tapped: "tapped",
-  quick: "quick",
-  young: "young",
-  guest: "guest",
-  shoal: "shoal",
-  through: "through",
-  shell: "shell",
-  // marks
-  stung: STATUS.stung,
-  dazzled: STATUS.dazzled,
-  grown: STATUS.grown,
-  // the hunt
-  strikeIntent: "strike-intent",
-  eatIntent: "eat-intent",
-  waitIntent: "wait-intent",
-  grow: "grow",
-  call: "call",
-  stages: "stages",
-  beckon: "beckon",
-  gape: "gape",
-  rake: "rakes",
-  threads: "threads",
-  dark: "dark",
-  glowing: "glowing",
-  // cards
-  trick: "trick",
-  held: "held",
-  source: "source",
-  stones: "mana-stones",
-  mana: "mana",
-  glow: "glow",
-  drift: "drift",
-  heat: "heat",
-  ink: "ink",
-  spent: "spent-pile",
-  draw: "the-draw",
-  look: "look",
-  handLimit: "hand-limit",
-  round: "round",
-  practised: "practised",
-  // between fights
-  catch: "catch",
-  keepsake: "keepsake",
-  cleaners: "the-cleaners",
-  deeds: "deeds",
-  fight: "fight",
-  hard: "hard-fight",
-  rest: "rest",
-  treasure: "treasure",
-  unknown: "unknown",
-  kit: "kit",
-} as const;
+export { TERM };
 
 // ---- what makes and reads each word, from the data --------------------------------------------------------------------------
 

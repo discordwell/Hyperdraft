@@ -10,7 +10,7 @@ import { game } from "../../content/index.ts";
 import type { ActView, EatView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
 import { plateOf } from "../../mechanics/fall/observe.ts";
 import type { BlockWhy } from "../../mechanics/types.ts";
-import { figureOf } from "../art.tsx";
+import { figureOf } from "../../skin/roster.ts";
 import type { FollowerView, Held, KinView, Model, OrderChoice, Outcome, PgObs, StrikeAhead, StrikePart, StrikeRef, TurnView } from "../shape.tsx";
 import { FIG, mechOf } from "../shape.tsx";
 import { foesInOrder, isBoss, isHunter } from "../table.tsx";
