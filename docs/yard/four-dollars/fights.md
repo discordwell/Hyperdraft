@@ -20,7 +20,7 @@ The design the game is built from: every fight, lead and event, what the engine 
 
 ## 1. What playing it showed
 
-Measured on Hard over five whole runs of a test player, 471 turns. Each cell is a poor turn, a middling one, a good one.
+Measured on Hard over five whole runs of a quick test player, 471 turns. Each cell is a poor turn, a middling one, a good one.
 
 | A turn is worth | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
@@ -45,7 +45,7 @@ So **the asks stay the same size in every act** (about 6 to 9 in an ordinary cas
 6. **An Act 3 elite who goes down before his steps are filled gets up the same way.** Once they are filled he stays down.
 7. **"Asks more" goes.** The people who make a step ask for more (Butler, Bouncer, Bookkeeper, Usher) trouble the thinker and never the fighter. Each gets a swing you can answer instead (section 6).
 8. **The calendar adds health, not people.** In a new fight everybody has a quarter more from day 7. An extra man would break the counts below.
-9. **An ordinary case costs a strong player about 5 health in Act 1, 8 in Act 2 and 10 in Act 3,** or one thing that lasts. Today it is 2 in every act. Act 1 stays the gentle act: what it charges, it charges for things you chose to reach for.
+9. **An ordinary case costs a strong player about 5 health in Act 1, 8 in Act 2 and 10 in Act 3,** or one thing that lasts. Today it is 2 in every act. The numbers in the new fights are first numbers, set against section 1's table: none of these fights has been built or run. Act 1 stays the gentle act: what it charges, it charges for things you chose to reach for.
 10. **The next run is dealt what the last one did not meet.** Openings, midpoints, bosses, elites, ordinary cases and events are each a pile, and what you met goes to the bottom of it. This is worth more than any ten fights.
 11. **The map shows the act's midpoint and boss from its first day,** by name and face, so you can draft toward them.
 12. **No fight is forced after a boss.** The game already opens Acts 2 and 3 on the board. Two of the three leads that day are openings, joined by a line: follow one and the other is gone.
@@ -1234,7 +1234,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 
 | Fight | Its line | The change |
 |---|---|---|
-| Night Court | *The lookout is up in the gallery.* | The Nightbird is out of reach until *June's story* fills. I dropped her on T1 and the case was over |
+| Night Court | *The lookout is up in the gallery.* | The Nightbird is out of reach until *June's story* fills. Today she goes down on T1, and the case is over |
 | Down in the Wine Cellar | *One candle.* | Four rats and a Goon, and nobody else. The candle goes out as T4 starts, and every rat bites twice from then on |
 | The Ashworth Study | *The butler only wants the bell.* | He never swings. Every second turn he reaches for it, *answer: key*, or a Goon comes |
 | The Packard on Pier Nine | *The tide's coming in.* | *The crates* loses 1 at the end of any turn you don't pitch to it |
