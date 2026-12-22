@@ -99,7 +99,7 @@ export function makeCast(key: string, close = false): Figure {
   let hero: Hero | null = null;
   let goes: Goes | null = null;
   // Shut while it sleeps (asked for 2026-12-22; `STANCES.sleeps`). The card that wakes it snaps them open on the frame it
-  // lands, wide with fright for a second before they are its own again.
+  // lands, wide with fright until he is off it and the flash of the hit is gone, or nobody sees it.
   const lids: Kit['lids'] = (open, shut) => {
     let slept = false, woke: number | null = null;
     shut.name = 'shut';
@@ -110,7 +110,7 @@ export function makeCast(key: string, close = false): Figure {
       slept = sleeps;
       open.visible = !sleeps;
       shut.visible = sleeps;
-      const wide = woke === null || sleeps ? 0 : 1 - THREE.MathUtils.smoothstep(time - woke, .7, 1.1);
+      const wide = woke === null || sleeps ? 0 : 1 - THREE.MathUtils.smoothstep(time - woke, 1.5, 2);
       open.scale.set(1 + .16 * wide, 1 + .42 * wide, 1);
     });
   };
