@@ -90,9 +90,10 @@ function hitsWhenLaid(k: KindKey, i: number): boolean {
 /**
  * The pictures a card wears that no face line holds, each for what its cards do: a digger's seam and a Mattock's head,
  * the Sledge's block, a hit on the farthest foe, the Dazzle's flash, a wall knocked down or turned to stone, a light, a
- * thing that stands, a spike, the Fold, Light the Room, ore shaken loose, and the two pictures item 3 drew.
+ * thing that stands, a spike, the Fold, Light the Room, ore shaken loose, the two pictures item 3 drew, a blade on its stone
+ * and a board's grain.
  */
-const PICTURES: ReadonlySet<string> = new Set(["seam", "mattock", "sledge", "far", "dazzle", "topple", "stone", "lamp", "stands", "spike", "fold", "light-room", "ore", "wall", "spread", "reveal"]);
+const PICTURES: ReadonlySet<string> = new Set(["seam", "mattock", "sledge", "far", "dazzle", "topple", "stone", "lamp", "stands", "spike", "fold", "light-room", "ore", "wall", "spread", "reveal", "hone", "grain"]);
 
 describe("a card's symbol is what it does (ADDENDUM 10 item 3)", () => {
   it("Staggered Stones wears the wall it feeds and Counting Stones what stands, not the hit's mark", () => {

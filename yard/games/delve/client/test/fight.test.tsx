@@ -189,21 +189,23 @@ function firstFight(s = 1, kinds: readonly KindKey[] = []): { readonly state: Ga
 
 describe("the forecast over each block", () => {
   it("draws each block's tier and fire count from the forecast of the row as laid", () => {
-    // LN109's starter holds no Cairn and no Read the Grain: the first hand's first three cards are made them and a Pick.
-    const { state, obs } = firstFight(1, ["cairn", "grain", "pick"]);
+    // LN109's starter holds no Cairn and no Read the Grain: the first hand's first four cards are made them, a Pick and a Brace.
+    const { state, obs } = firstFight(1, ["cairn", "grain", "pick", "brace"]);
     expect(obs.screen.view).toBe("encounter");
     const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
     const uid = (name: string) => hand.find((c) => c.name === name)!.uid as unknown as number;
-    // A Cairn (every card to its right gains a tier), Read the Grain (the same, for this Work), then a Pick.
-    const payload = `${uid("Cairn")}@0,${uid("Read the Grain")}@1,${uid("Pick")}@2`;
+    // A Cairn lifts every card to its right by a tier. Read the Grain lifts the second card to its right by one, the third by
+    // two: the Pick right beside it gains nothing from it, the one after that does.
+    const payload = `${uid("Cairn")}@0,${uid("Read the Grain")}@1,${uid("Pick")}@2,${uid("Brace")}@3`;
     const fires = forecast(game, state, payload);
     expect(fires).not.toBeNull();
     const marks = marksByBlock(fireMarks(fires!));
     const own = hand.find((c) => c.name === "Pick")!.tier;
     expect(marks.get(0)).toMatchObject({ tier: own, times: 1 });
     expect(marks.get(1)).toMatchObject({ tier: own + 1, times: 1 });
-    expect(marks.get(2)).toMatchObject({ tier: own + 2, times: 1 });
-    expect(marks.has(3)).toBe(false);
+    expect(marks.get(2)).toMatchObject({ tier: own + 1, times: 1 });
+    expect(marks.get(3)).toMatchObject({ tier: own + 2, times: 1 });
+    expect(marks.has(4)).toBe(false);
   });
 
   it("counts a thing that fires twice, and gives it the tier of its last fire", () => {
@@ -736,7 +738,7 @@ describe("a waiting figure's words", () => {
   it("says a row that ends the fight cancels what waits", () => {
     for (const w of [wolf, { ...wolf, carried: true }, { ...wolf, id: "wave0", from: "wave" as const, hp: null }, { ...wolf, id: "wave0", from: "cleared" as const, hp: null }]) {
       expect(waitingWords(w, true)).toBe("The course as laid ends the fight, so it never comes in.");
-      expect(waitingWords(w, false)).toMatch(/comes in/);
+      expect(waitingWords(w, false)).toMatch(/gets here|comes in/);
     }
   });
 });

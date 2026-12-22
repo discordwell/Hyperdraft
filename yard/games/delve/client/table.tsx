@@ -1538,6 +1538,8 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (has("reveal")) return "reveal";
   // Set the Foot raises the next card at the higher metals only; its job is what counts as a Cairn (2026-12-22).
   if (data.footing !== undefined) return "cairn";
+  if (has("tierKeep")) return "hone";
+  if (has("climb")) return "grain";
   if (has("tier")) return "tier";
   if (has("guard")) return "guard";
   // Three cards that hit wore one pick-head on the forge's tiles (G2 r2, looker-first-timer F6's kin): a hit on every

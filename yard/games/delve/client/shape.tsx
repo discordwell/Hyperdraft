@@ -695,7 +695,7 @@ export const GLYPHS = [
   "light-room", "cairn", "edge",
   // a card's own picture where it has none: a hit on the farthest foe, a wall knocked down (never a foe's intent glyph,
   // whose name says what a foe's hit does to you)
-  "far", "topple",
+  "far", "topple", "hone", "grain",
   // between fights; round 9: a way on shut by rock (B5.27-run-page), and a relic a fight pays; A1 r2 (2026-12-12,
   // LN162): the act's boss on its map
   "fight", "elite", "on", "forge", "card", "shut", "relic", "boss",
