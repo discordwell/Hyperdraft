@@ -15,7 +15,7 @@ import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import { WICK_TUNING } from "../mechanics/wick.ts";
 
-const { carry } = WICK_TUNING;
+const { carry, more } = WICK_TUNING;
 const { energy } = game.content.economy;
 const card = (key: string): string => game.content.cards[cardKey(key)]!.name;
 const cost = (key: string): number => { const d = game.content.cards[cardKey(key)]!; return d.type === "junk" ? 0 : d.base.cost; };
@@ -62,7 +62,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "flame-bleed", q: "Does Flame make Bleeding do more?", a: "No. 4 Bleeding takes 4 health, and neither Flame nor Exposed changes that.", also: ["does Flame work with Bleeding", "does Flame add to Bleeding", "does Exposed make Bleeding do more", "does Exposed work with Bleeding"] },
     { id: "flame-next", q: "Does Flame I gain later add to damage already set for next turn?", a: "Yes. What counts is the Flame you have when the damage lands, so the wick's Flame this turn is in it.", also: ["does Flame add to next turn's damage", "does Flame count for damage next turn", `does Flame work with ${card("ripples")}`] },
     { id: "flame-own", q: `Does the Flame ${card("pilot")} gives add to its own hit?`, a: "No. A card does what it says in order, and the hit comes first.", also: ["does a card use the Flame it gives"] },
-    { id: "flame-gone", q: "What happens to my Flame after the fight?", a: `It lasts for the whole fight and is gone after it. The next one starts with ${carry} Flame for each light in your lantern.`, also: ["how long does Flame last", "does Flame wear off", "do I keep my Flame after a fight", "does Flame carry over to the next fight", "what happens to my Flame when I win"] },
+    { id: "flame-gone", q: "What happens to my Flame after the fight?", a: `It lasts for the whole fight and is gone after it. The next one starts with ${carry} Flame if your lantern is lit, and ${more} more for each light after the first.`, also: ["how long does Flame last", "does Flame wear off", "do I keep my Flame after a fight", "does Flame carry over to the next fight", "what happens to my Flame when I win"] },
   ],
   "t:block": [
     { id: "block-own", q: `Does ${card("jetty")} count the Block it gives?`, a: `Yes. The Block comes first, so with none before it you have ${n("jetty")}, and it deals ${n("jetty")}.`, also: ["does a card count the Block it gives itself"] },

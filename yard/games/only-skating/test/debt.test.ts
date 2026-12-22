@@ -17,6 +17,7 @@ import { debt } from "../mechanics/debt/index.ts";
 import { debtCarried } from "../mechanics/debt/run.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { BlessingId, DebtRun, DebtState, Kind } from "../mechanics/types.ts";
+import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import { DEBT } from "../mechanics/types.ts";
 import { act, debtIn, endTurn, fightOf, inHand, mechEvents, play, read } from "./helpers/fight.ts";
 import { FIXTURE_STATUSES, FOE, FX, fixture, plantHand, withContent, withTuning } from "./helpers/fixture.ts";
@@ -44,7 +45,7 @@ const owed =
   });
 
 /** The fixture with no closing-in hit, so a turn she does not land shows the foes' hits alone. */
-const quiet: Game = withTuning({ closing: { first: 0, times: 2 } });
+const quiet: Game = withTuning({ closing: { ...LINE_TUNING.closing, first: 0 } });
 
 /** The game with the debt's members changed (a planted copy); its own getters stay lazy. */
 function withDebt(change: Partial<Mechanic<DebtState, DebtRun>>, g: Game = fixture): Game {

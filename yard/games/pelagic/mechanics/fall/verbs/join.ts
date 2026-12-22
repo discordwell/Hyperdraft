@@ -10,10 +10,11 @@ import { fallRunOf } from "../../state.ts";
 import type { Cause, FallState, Follower, Off } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { hasSunk } from "../block.ts";
-import { cardByUid, faceAt, foeOf, holds, owns, wordsOf } from "../data.ts";
+import { cardByUid, faceAt, foeOf, holds, owns, wholeCost, wordsOf } from "../data.ts";
 import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeStatic, keptStatic, kinPower, lastOf, ownStatic, sizeOf, stands, topOf, wordsNow, youngNeeds } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
-import { SANK } from "../ledger.ts";
+import { ROSE, SANK } from "../ledger.ts";
+import { costNow } from "../mana.ts";
 import { floorNow } from "../own.ts";
 import type { Named } from "../queue.ts";
 import { ENDED, SAME, firstId, happen, makeRoom, oneThing, tell } from "../queue.ts";
@@ -57,7 +58,7 @@ export type JoinOpts = {
 function newBody(id: number, key: string, tier: number, card: number | null, power: number, toughness: number): Follower {
   return {
     id, card, key, tier, joined: 0, power, toughness, growth: 0, damage: 0, pump: { power: 0, toughness: 0 }, isNew: true, tapped: false, quick: false, stood: 0, stung: 0, young: null,
-    guests: [], held: [], num: 0, more: 0, clear: false, wake: false, until: null, rise: false,
+    guests: [], held: [], num: 0, more: 0, clear: false, wake: false, until: null,
   };
 }
 
@@ -269,6 +270,18 @@ export function lift(es: EncSim, s: FallState, who: Follower, cause: Cause, off?
   swimOn(es, s, f, guests, cause);
   return true;
 }
+/** Marks a card that has risen this turn, by its uid: by its own Rise it goes once a turn. */
+export const ROSE_NOW = "turn.rose ";
+/** It rises: back to her hand, and its card costs less from then on. */
+export function rise(es: EncSim, s: FallState, who: Follower, cause: Cause): void {
+  const f = topOf(s, who);
+  if (f.card === null || !stands(s, f) || es.enc.outcome !== null) return;
+  const memo = (s.memo[String(f.card)] ??= {});
+  memo.rose = (memo.rose ?? 0) + 1;
+  if (fallTuning(es.game).likes.rise !== 0) s.flags[ROSE] = (s.flags[ROSE] ?? 0) + 1;
+  tell(es, s, FALL_EV.rise, wholeCost(costNow(es, s, f.card)), { who: { f: f.id }, cause });
+  lift(es, s, f, cause);
+}
 function goes(es: EncSim, s: FallState, f: Follower, cause: Cause): void {
   const who = { f: f.id };
   const was = lastOf(es, s, f);
@@ -372,7 +385,6 @@ function aboard(s: FallState, host: Follower, f: Follower): void {
   host.more += f.more;
   host.clear ||= f.clear;
   host.wake ||= f.wake;
-  host.rise ||= f.rise;
   Object.assign(f, { guests: [], damage: 0, stung: 0, more: 0 });
 }
 /** Several become one: one place, all their bodies, all they do. */

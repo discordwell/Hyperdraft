@@ -67,6 +67,10 @@ export const isLight = (d: CourseCardData): boolean => d.ops.some((op) => op.op 
  */
 export const isWall = (d: CourseCardData): boolean => d.feeds === "wall" || d.wall !== undefined;
 
+/** The free blocks next to a thing on the course: none, one or two. */
+export const freeBeside = (c: CourseState, w: Built): number =>
+  [w.at - 1, w.at + w.width].filter((b) => b >= 0 && b < c.len && !c.built.some((x) => x.at >= 0 && x.at <= b && b < x.at + x.width)).length;
+
 /** Whether a card is a wall the Fold counts and Topple throws down: every wall but a Fold. */
 export const isOtherWall = (d: CourseCardData): boolean => isWall(d) && !d.ops.some((op) => op.op === "foldMend");
 
@@ -401,7 +405,7 @@ export function tierPerTiers(op: Settled<OpOf<"tierPer">>, k: number): number {
 export const guardRiseOf = (op: OpOf<"guardRise">, m: number, k: number): number => m * (op.base + rise(k));
 
 /** The blocks a word reaches from a thing standing, at the leaf: next is the block after its last, if any; from beside the course, next none and right every block. */
-function reachedAtLeaf(at: "next" | "right", thing: Built, len: number): number {
+export function reachedAtLeaf(at: "next" | "right", thing: Built, len: number): number {
   // The integrator (2026-12-12; P-lamplight's join 4): from beside the course "right" reaches every block (work.ts `reach`).
   if (thing.at < 0) return at === "right" ? len : 0;
   const after = Math.max(0, len - (thing.at + thing.width));

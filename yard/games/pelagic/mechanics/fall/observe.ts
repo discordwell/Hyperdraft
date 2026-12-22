@@ -13,16 +13,16 @@ import { COLOUR_WORD, COLOURS, FALL_EV, parsePayload } from "../types.ts";
 import { actText, howText } from "../how.ts";
 import { ahead } from "./ahead.ts";
 import { kinBlocks, shownStrikes } from "./block.ts";
-import { cardOf, caseOf, faceAt, foeOf, idOf } from "./data.ts";
+import { cardOf, caseOf, faceAt, foeOf, idOf, wholeCost } from "./data.ts";
 import { canBlock, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { fallIntentHidden, risesAt } from "./foes.ts";
 import type { OwnCount } from "./own.ts";
 import { floorNow, ownShown } from "./own.ts";
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
-import { costFree, costNow, manaNow, nextFree } from "./mana.ts";
+import { costFree, costNow, eachRise, manaNow, nextFree } from "./mana.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
-import { cloudsOf, fallActs, fallPlays, inkTakes } from "./play.ts";
+import { cloudsOf, fallActs, fallPlays, inkTakes, riseProblem } from "./play.ts";
 import type { Count } from "./scales.ts";
 import { countsRead } from "./scales.ts";
 import { deedDone, fightDeeds } from "./run.ts";
@@ -90,6 +90,9 @@ export type GuestView = Creature & { readonly body: Body };
 /** Its Act: what it does in a word or two, whether it can now, why not, and at what. */
 export type ActView = { readonly does: string | null; readonly can: boolean; readonly why: string | null; readonly asks: Ask | null; readonly aims: Aims };
 
+/** Its Rise: whether it can go up now, why not, and what its card costs then. */
+export type RiseView = { readonly can: boolean; readonly why: string | null; readonly costs: number };
+
 /** One follower as the screen draws it, its guests' bodies in its numbers. `order` is the order proposed for it, or null. */
 export type FollowerView = Creature & {
   readonly printed: Body;
@@ -112,6 +115,7 @@ export type FollowerView = Creature & {
   /** It may strike, eat or Act now. */
   readonly ready: boolean;
   readonly act: ActView | null;
+  readonly rise: RiseView | null;
   readonly guests: readonly GuestView[];
   readonly order: OrderKind | null;
   /** The shown strike it stands against: the hunter's (`h`, `h2`) or a kin's uid. */
@@ -348,6 +352,13 @@ function actView(es: EncSim, s: FallState, f: Follower): ActView | null {
   return { does: actWord(face), can, why: can ? null : plain, asks: asks ?? null, aims };
 }
 
+/** Its Rise, where it has the word and a card to go up as. */
+function riseView(es: EncSim, s: FallState, f: Follower): RiseView | null {
+  if (f.card === null || !has(es, s, f, "rise")) return null;
+  const why = riseProblem(es, s, f.id);
+  return { can: why === null, why, costs: Math.max(0, wholeCost(costNow(es, s, f.card)) - eachRise(es, s)) };
+}
+
 const KEYWORDS: readonly KeywordName[] = ["shoal", "through", "quick", "rise", "guest"];
 
 function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: number, orders: readonly Order[]): FollowerView {
@@ -373,6 +384,7 @@ function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: 
     tapped: f.tapped,
     ready: ready(es, s, f),
     act: actView(es, s, f),
+    rise: riseView(es, s, f),
     guests: f.guests.map((g) => ({ ...creature(es, s, g), body: { power: g.power + g.growth, toughness: g.toughness + g.growth } })),
     order: o?.kind ?? null,
     guards: o?.guards ?? null,
@@ -573,7 +585,7 @@ export function fallObserve(es: EncSim, s: FallState): Json {
 
 // ---- the text game's lines ---------------------------------------------------------------------------------------------------
 
-const ORDER_WORD: Readonly<Record<OrderKind, string>> = { s: "strikes", g: "guards", e: "eats", r: "rises", w: "waits" };
+const ORDER_WORD: Readonly<Record<OrderKind, string>> = { s: "strikes", g: "guards", e: "eats", w: "waits" };
 
 /** "2 Glow, 1 Heat", "1 Glow or Drift", "1 of any colour", or "none". */
 function manaWords(v: FallView): string {
@@ -601,8 +613,9 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   if (f.counts.length > 0) marks.push(countWords(f.counts));
   if (f.holds.length > 0) marks.push(`holds ${andList(f.holds)}`);
   if (f.tapped) marks.push("tapped");
-  else if (f.isNew && !f.ready) marks.push("new: can guard, not strike, eat or act");
+  else if (f.isNew && !f.ready) marks.push(`new: can guard, not strike, eat${f.rise === null ? " or act" : ", act or rise"}`);
   if (f.act !== null && (f.act.can || f.ready)) marks.push(f.act.can ? "can act" : "cannot act now");
+  if (f.rise !== null && (f.rise.can || f.ready)) marks.push(f.rise.can ? `can rise, to cost ${f.rise.costs === 0 ? "nothing" : `${f.rise.costs} mana`}` : "cannot rise again this turn");
   if (f.order !== null && f.order !== "w") marks.push(`${ORDER_WORD[f.order]}${f.guards === null ? "" : `${f.order === "g" ? "" : " and guards"} ${strikes.find((x) => x.ref === f.guards)?.says ?? "a strike"}`}`);
   return [
     `  ${f.name} ${f.id}, ${bodyWord(f.plate)}${marks.length === 0 ? "" : ` (${marks.join("; ")})`}${f.text === "" ? "" : `: ${f.text}`}`,

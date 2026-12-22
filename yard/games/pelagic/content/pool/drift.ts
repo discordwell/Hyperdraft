@@ -92,13 +92,13 @@ export const DRIFT: Cards = {
 
   "feather-star": follower({
     name: "Feather Star", animal: "feather star", rarity: "common", step: 2, builds: ["rise", "bones"],
-    cost: cost(1, "drift"), body: [1, 3],
+    cost: cost(1, "drift"), body: [1, 3], keywords: ["Rise"],
     plain: {
-      text: "When it joins, look at the top three cards of your deck. Take one; the others go in your spent pile.",
+      text: "Rise. When it joins, look at the top three cards of your deck. Take one; the others go in your spent pile.",
       rule: ["joins: look(3,spend=1)"],
     },
     practised: {
-      text: "When it joins, look at the top three cards of your deck. Take one; the others go in your spent pile, and it grows 1 for each follower among them.",
+      text: "Rise. When it joins, look at the top three cards of your deck. Take one; the others go in your spent pile, and it grows 1 for each follower among them.",
       rule: ["joins: look(3,spend=1,grow=1)"],
     },
     fact: "Walks on its toes, and swims by beating its arms.",

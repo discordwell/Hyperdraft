@@ -1,5 +1,5 @@
-// What a fish does where it is let go, by a real mouse at 1728 by 934 on floors made for it: dragged down to the hand it is
-// told to rise, by a drag and by a press; let go on the seabed's second button it Acts at once, and one whose Act names
+// What a fish does where it is let go, by a real mouse at 1728 by 934 on floors made for it: dragged down to the hand it
+// rises at once, by a drag and by a press, and is cast again for less; let go on the seabed's second button it Acts at once, and one whose Act names
 // something waits for a press on it; and the water as it stands on a full floor, against a hunter that eats and one that
 // rises again. On a page served by `pnpm yard play --game pelagic --live --port 5301`, from yard/:
 //   node games/pelagic/client/test/water.browser.ts [--url http://127.0.0.1:5301/] [--shots DIR] [--only rise] [--phone]
@@ -11,6 +11,7 @@ import type { Page } from "@playwright/test";
 import { launch } from "../../../../packages/shell/gfx/browser.ts";
 import { still } from "../../../../packages/shell/gfx/drive.ts";
 import type { ShellHooks } from "../../../../packages/shell/src/page.ts";
+import { sel } from "../../../../packages/shell/src/page.ts";
 import type { Given } from "../../test/helpers/water.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { PgObs, PgState } from "../shape.tsx";
@@ -66,35 +67,39 @@ const press = async (p: At): Promise<void> => {
 };
 const floorOf = async (): Promise<string[]> => ((await seen()).screen as unknown as { mech: { fall: { followers: { kind: string }[] } } }).mech.fall.followers.map((f) => f.kind);
 
+/** A follower by its card's key, and a card of the hand by its name. */
+const idNamed = async (kind: string): Promise<number> => ((await seen()).screen as unknown as { mech: { fall: { followers: { id: number; kind: string }[] } } }).mech.fall.followers.find((f) => f.kind === kind)!.id;
+const cardAt = async (name: string): Promise<At> => middle(sel.card(((await seen()).screen as unknown as { mech: { fall: { hand: { card: number; name: string }[] } } }).mech.fall.hand.find((h) => h.name === name)!.card));
+
 const HAND = ["krill", "nip", "scraps", "wreckfish"];
 const SCENES: Readonly<Record<string, () => Promise<void>>> = {
   rise: async () => {
-    await open({ hunt: "a1-first-stragglers", floor: ["lanternfish", "rockfish", "glass-shrimp"], hand: HAND, food: 2 });
+    await open({ hunt: "a1-first-stragglers", floor: ["nautilus", "rockfish", "glass-shrimp"], hand: HAND, food: 2 });
     await see("rise-0-rest");
     await carry(await fishAt(100), await middle('[data-zone="hand"]'));
     await see("rise-1-held");
     await letGo();
-    wants("a drag to the hand tells it to rise", await orderIn(100), "r");
-    await see("rise-2-told");
+    wants("a drag to the hand has it rise at once", (await floorOf()).includes("nautilus"), false);
+    await see("rise-2-up");
     await press(await fishAt(102));
     const at = await middle('[data-region="rise-here"]');
     await page.mouse.move(at.x, at.y, { steps: 6 });
     await see("rise-3-picked");
     await press(at);
-    wants("a press on it and a press on the hand tells it to rise", await orderIn(102), "r");
+    wants("a press on it and a press on the hand does too", (await floorOf()).includes("glass_shrimp"), false);
     await carry(await fishAt(101), await middle('[data-zone="hand"]'));
     await letGo();
-    wants("one that may not rise does not", await orderIn(101), "w");
+    wants("one with no Rise does not", (await floorOf()).includes("rockfish"), true);
     await see("rise-4-two");
-    // Out of the hand's place again, and then the turn's end brings the other up.
-    await carry(await fishAt(102), await middle('[data-drop="place:s"]'));
+    // Cast again, for less, it is new: over the hand it is told why it stays.
+    await carry(await cardAt("Nautilus"), await middle('[data-drop="place:s"]'));
     await letGo();
-    wants("it is taken out of there again", await orderIn(102), "s");
-    await press(await middle('[data-control="end-turn"]'));
-    await page.waitForTimeout(400);
-    await still(page);
-    wants("the one told to is back in her hand", (await floorOf()).includes("lanternfish"), false);
-    await see("rise-5-next");
+    wants("its card is cast again", (await floorOf()).includes("nautilus"), true);
+    await see("rise-5-again");
+    await carry(await fishAt(await idNamed("nautilus")), await middle('[data-zone="hand"]'));
+    await letGo();
+    wants("a new one does not rise", (await floorOf()).includes("nautilus"), true);
+    await see("rise-6-refused");
   },
   act: async () => {
     await open({ hunt: "a1-first-stragglers", floor: ["splitting-star", "sea-spider", "krill", "wreckfish"], hand: HAND, food: 3 });

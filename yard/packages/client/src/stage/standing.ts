@@ -347,8 +347,8 @@ export type Shown = {
   /** His value as the 2D stage tints it (display values), 1 as painted. */
   readonly value: number;
   readonly alpha: number;
-  /** The foot of the pole he stands on top of, on the canvas. */
-  readonly pole?: { readonly x: number; readonly y: number } | null;
+  /** The foot of the pole he stands on top of, on the canvas, and whether his painting has the top of it. */
+  readonly pole?: { readonly x: number; readonly y: number; readonly topped: boolean } | null;
   /** How lit his rim is while he waits, 0 for none, and its colour. */
   readonly rim: number;
   readonly rimColor: THREE.Color;
@@ -576,7 +576,7 @@ export class Standing {
     this.figure.renderOrder = 10 + rank;
     this.shadow.matrix.set(kx, Math.sin(s.lean + s.turn) * ky * 0.4, 0, x, 0, ky, 0, (cy - s.ground) * unit, 0, 0, 1, -8, 0, 0, 0, 1);
     this.shadow.renderOrder = 1;
-    if (pole !== null) this.raise((pole.x - cx) * unit, (cy - pole.y) * unit, x, (cy - s.y) * unit, z - 0.05, tall * ky, o);
+    if (pole !== null) this.raise((pole.x - cx) * unit, (cy - pole.y) * unit, x, (cy - s.y) * unit, z - 0.05, tall * ky, pole.topped, o);
     // The dark under him is as wide as his stance, and thins as a hop lifts him.
     const floor = (cy - s.ground) * unit;
     const wide = Math.max(0.3, Math.min(0.62 * tall, s.art.right - s.art.left) * kx, 0.7 * tall * fallen * kx);
@@ -604,8 +604,11 @@ export class Standing {
     this.pool.material.uniforms["uAlpha"]!.value = 0.3 * o.lamp * o.alpha;
   }
 
-  /** Stands him on a pole from (`px`, `py`) up to his feet at (`x`, `y`), `tall` his height, all in the scene's units. */
-  private raise(px: number, py: number, x: number, y: number, z: number, tall: number, o: Shown): void {
+  /**
+   * Stands him on a pole from (`px`, `py`) up to his feet at (`x`, `y`), `tall` his height, all in the scene's units. One whose
+   * painting has his board and the pole's top (`topped`) gets the rest of the pole only, as thick as it is painted.
+   */
+  private raise(px: number, py: number, x: number, y: number, z: number, tall: number, topped: boolean, o: Shown): void {
     if (this.mast === null) {
       this.mast = new THREE.Group();
       const steel = new THREE.MeshStandardMaterial({ color: 0xcfc6b2, roughness: 0.45, metalness: 0.1, transparent: true });
@@ -618,7 +621,9 @@ export class Standing {
     this.mast.position.set(px, py, z);
     this.mast.rotation.z = -Math.atan2(x - px, y - py);
     shaft.position.y = long / 2;
-    shaft.scale.set(0.028 * tall, long, 0.028 * tall);
+    const thick = (topped ? 0.036 : 0.028) * tall;
+    shaft.scale.set(thick, long, thick);
+    seat.visible = !topped;
     // Seen a little from under, so the board he stands on has an edge.
     seat.position.y = long - 0.022 * tall;
     seat.scale.set(0.24 * tall, 0.045 * tall, 0.1 * tall);

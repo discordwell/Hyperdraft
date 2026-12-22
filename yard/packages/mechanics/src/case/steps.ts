@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
-import { caseDef, drive, fireHook, lifeLeaves, lying, lyingLeave, mechState, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging } from "@yard/core";
+import { caseDef, comeBackOnStep, drive, fireHook, lifeLeaves, lying, lyingLeave, mechState, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging } from "@yard/core";
 import type { HookEvent } from "@yard/core";
 import { stepComplete, stepDone } from "./progress.ts";
 import { placeHeld } from "./spend.ts";
@@ -68,6 +68,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     fireAtOnce(es, { on: "anyStepFilled" }, (source) => source.src !== "enemy" || stood.has(source.enemy));
     lyingLeave(es, "anyStepFilled");
     // V26: the player's reactions come after the enemies' (rule 140).
+    comeBackOnStep(es);
     fireAtOnce(es, { on: "playerStepFilled", optional: false });
     if (es.enc.outcome === null) refreshSwappedIntents(es);
   }

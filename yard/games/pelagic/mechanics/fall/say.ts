@@ -77,6 +77,7 @@ export function actWords(es: EncSim, s: FallState, payload: string): string {
   if (isRefused(a)) return payload;
   if (a.act === "stones") return `stones: ${andList(a.colours.map((c) => COLOUR_WORD[c]))}`;
   if (a.act === "ink") return `ink with ${andList(a.cards.map((c) => `${cardSaid(es, c.card)}${c.colour === undefined ? "" : ` (${COLOUR_WORD[c.colour]})`}`))}`;
+  if (a.act === "rise") return `${followerSaid(es, s, a.follower)} rises`;
   const at = [...(a.target === null ? [] : [`on ${foeSaid(es, a.target)}`]), thingsSaid(es, s, a.things)].filter((x) => x !== "");
   return `${followerSaid(es, s, a.follower)} acts${at.length === 0 ? "" : ` ${at.join(" ")}`}`;
 }
@@ -208,6 +209,13 @@ export function readAct(typed: string, at: TypedAt): string | Refused | null {
     return actText({ act: "ink", cards });
   }
 
+  const up = /^(.+) rises?$/i.exec(said);
+  if (up !== null && !/^end\b/i.test(said)) {
+    const named = scan(up[1]!, at);
+    if (isRefused(named)) return named;
+    const [who] = named;
+    return who?.t === "thing" && who.thing.t === "f" ? actText({ act: "rise", follower: who.thing.id }) : { refused: "one of your followers rises: \"Lanternfish 3 rises\"" };
+  }
   if (!/\bacts?\b/i.test(said)) return null;
   const named = scan(said, at);
   if (isRefused(named)) return named;
@@ -393,7 +401,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.reaches:
       return `${foeOfTold(es, t, who)}'s strike reaches you for ${n}`;
     case FALL_EV.rise:
-      return `${who} rises to your hand`;
+      return `${who} rises to your hand, and costs ${n === 0 ? "nothing" : `${n} mana`} now`;
     case FALL_EV.huntEats:
       return `${foeOfTold(es, t, who)} eats ${n}${now === null ? "" : ` and is ${now}`}`;
     case FALL_EV.huntGrows:
@@ -439,8 +447,6 @@ function givenSaid(es: EncSim, s: FallState, gives: Exclude<Gives, "run">, who: 
       return `${who} strikes ${n === 1 ? "once" : `${n} times`} more this turn`;
     case "guards":
       return `${who === "" ? "your followers" : who} can strike and still guard this turn`;
-    case "rise":
-      return `${who} has Rise this turn`;
     case "allrise":
       return `${andList(s.followers.filter((f) => has(es, s, f, "rise")).map((f) => followerSaid(es, s, f.id)))} can rise now`;
     case "next":

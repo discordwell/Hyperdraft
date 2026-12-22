@@ -9,7 +9,7 @@ Each asks for something that would be wrong in an ordinary hunt. Twelve do it by
 | Act | Hunt | On the plate | Its rule | What it asks | Word |
 |---|---|---|---|---|---|
 | 1, plain | I Counted Six | Barracudinas | It strikes once for every 4 health it has left. | strike before you guard, and in fours | A |
-| 1, plain | It Eats Anything | Tiger Shark | When it has eaten 7 food, it swims away and you win. | whose food is it | B |
+| 1, plain | It Eats Anything | Tiger Shark | When it has eaten 9 food, it swims away and you win. | whose food is it | B |
 | 1, plain | From Above | Gannets | none: its kin and turns | guard with whoever can bite | none |
 | 1, plain | From Underneath | Snake Mackerel | Every other turn it dives, and nothing strikes you. | everyone out, then everyone in | none |
 | 1, hard | Mind the Tail | Thresher | When its tail is up, it hits every follower that struck. | few and thick strikers when the tail is up | F |
@@ -41,6 +41,8 @@ Five of the nineteen have a page in `bible/story.ts` already, under a plainer ti
 
 ## Act 1, the Blue
 
+**As built** (2026-12-22, `content/foes.ts`, which is what holds). Every hunt of the act now strikes hardest on turns 4 and 5 and frenzies on turn 8, a hard one on turn 9, so the turns below were written again after they were played; "in the tries" is of the designers' first numbers. What changed beside the numbers: the Barracudinas and the Mackerel do nothing at all on turn 1; the Tiger wants 9 food, not 7, since a full floor fed it off for nothing, and never strikes three times, since each food makes every one of its strikes stronger; the Mackerel dives on turns 1, 3, 5 and 7, so that its sentence is true from the first turn, and comes up with two strikes and then with four.
+
 ### I Counted Six (`a1-barracudinas`, plain)
 
 **Barracudinas**, health 24, family teeth. **It strikes once for every 4 health it has left.**
@@ -59,7 +61,7 @@ Barracudinas are needle-thin silver fish that hover upright in the dark water an
 
 ### It Eats Anything (`a1-tiger`, plain)
 
-**Tiger Shark**, health 34, family teeth. **When it has eaten 7 food, it swims away and you win.**
+**Tiger Shark**, health 34, family teeth. **When it has eaten 9 food, it swims away and you win.**
 
 Tiger sharks have been opened and found to hold number plates, pieces of tyre, and once a chicken coop with the feathers still in it. What a tiger shark cannot digest it throws up again.
 
@@ -68,9 +70,9 @@ Tiger sharks have been opened and found to hold number plates, pieces of tyre, a
 - **Frenzy.** From turn 7: eat(2), light(3), heavy(6); grows 1.
 - **What it asks.** She chooses whose the food is: feed it and it is gone sooner but strikes harder, or starve it and fight. As with any hunter, each food it eats makes its later strikes 1 stronger. Fed: turn 2 it eats 2 and its 4 lands; turn 3 it eats 1 and its 8 stops at Bosun, who sinks and leaves 3 food; turn 4 it eats 2 and strikes for 7 and 6; on turn 5 it has had 5, so 2 food left lying sends it off before its 12 lands, hardly scratched. Starved, the starter takes seven turns to sink it. It needs a floor that can spare food, so it stands from stop 4 on.
 - **Who shines.** Lifts Bones, whose dead feed it, and Scraps and Wreckfish; lifts Gulp and Vent the other way, by clearing the fall. Hard for a thin fast deck with neither the food nor the strikes for 34 health.
-- **What is seen.** It circles over the heap with its mouth open, and its belly fills in seven steps: a number plate, a boot and a tyre push out its skin. At seven it rolls over, coughs up the tyre and swims off upward, its strike never made.
-- **Figure.** A blunt square head, a thick grey body with dark stripes down the side, a slow swinging tail. idle: circles, jaw a little open. coil: nose down to the food. strike: the whole head comes forward, mouth wide. The belly is a part of its own that swells in seven steps, and from the fourth a round tyre and a square number plate show through the skin, so that the count is read from the outline. Leaving: rolls once, lets the tyre go, swims up and out.
-- **Engine.** Word B, the hunter goes away and the hunt is won: asked after each of its Eats, before the strikes of the same turn. What it has eaten is counted and shown, 5 of 7.
+- **What is seen.** It circles over the heap with its mouth open, and its belly fills in nine steps: a tyre, a number plate and a boot push out its skin. At nine it rolls over, coughs up the tyre and swims off upward, its strike never made.
+- **Figure.** A blunt square head, a thick grey body with dark stripes down the side, a slow swinging tail. idle: circles, jaw a little open. coil: nose down to the food. strike: the whole head comes forward, mouth wide. The belly is a part of its own that swells in nine steps, and from the fifth a round tyre and a square number plate show through the skin, so that the count is read from the outline. Leaving: rolls once, lets the tyre go, swims up and out.
+- **Engine.** Word B, the hunter goes away and the hunt is won: asked after each of its Eats, before the strikes of the same turn. What it has eaten is counted and shown, 5 of 9.
 - **In the tries.** Cost 6.6, 7.0 turns.
 
 ### From Above (`a1-gannets`, plain)
@@ -79,7 +81,7 @@ Tiger sharks have been opened and found to hold number plates, pieces of tyre, a
 
 Gannets drop into the sea from as high as a ten-storey house, at up to a hundred kilometres an hour, and swim down after the fish. They have air bags under the skin of the face and chest for the blow, and no nostrils on the outside.
 
-- **Kin.** One Gannet on each of turns 2, 3, 4 and 5. New kind, Gannet: 3/1, family teeth, its round is strike, strike. It never waits, so it never blocks.
+- **Kin.** One Gannet on each of turns 2, 3, 4 and 5. New kind, Gannet: 3/1, family teeth, its round is strike, strike. (As built it blocks as any kin does: a bird in the way of a striker meets it, and its own strike never comes.)
 - **Turns.** grow(1) / light(1) / light(2) / light(2) / light(2), light(2) / light(3), light(2)
 - **Frenzy.** From turn 7: light(3), light(2), heavy(4); grows 1.
 - **What it asks.** She guards with whoever has a bite, however small, or lets the birds through and races, since nothing ever blocks her. Turn 4: the flock strikes for 3 and a Gannet for 3. A ghost stops the bird, and it goes up to come again. A young Wreckfish, 1/1, stops it, sinks and takes the bird with it: 3 a turn that she never sees again. It is simple enough for the first stop.

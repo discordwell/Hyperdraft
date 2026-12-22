@@ -152,7 +152,8 @@ export const own: OwnPlan = {
     boss: deeds("boss"),
     [STOP.unknown]: {
       gives: ["Two or three ways on, each with its price. You take one."],
-      hidden: game.content.acts.map(({ act }) => ({ title: `What an Unknown may be in Act ${act}`, lines: unknownPool(act).map((p) => unknownLine(act, p)) })),
+      // Dealt from the act's pool in the map's own order (mechanics/fall/gang.ts `unknownOrder`), so each is as likely as the next.
+      hidden: game.content.acts.map(({ act }) => ({ title: `What an Unknown may be in Act ${act}, 1 in ${unknownPool(act).length} each`, lines: unknownPool(act).map((p) => unknownLine(act, p)) })),
     },
   },
   taken: "What an Unknown gives is not counted.",

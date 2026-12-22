@@ -93,7 +93,7 @@ for (const c of Object.values(noir.content.cases))
   for (const e of [c.enemies, ...c.waves.map((w) => w.enemies)].flat()) {
     const him = e.cast?.cast === "fixed" ? CAST_AS[e.cast.name] : undefined;
     for (const who of [...(him === undefined ? [] : [him]), ...namesOf(e.enemy)])
-      if (who !== namesOf(e.enemy)[0] && isReal(`char/${who}/idle`)) others.set(e.enemy, (others.get(e.enemy) ?? new Set()).add(who));
+      if (who !== namesOf(e.enemy)[0] && isReal(`own/${who}`)) others.set(e.enemy, (others.get(e.enemy) ?? new Set()).add(who));
   }
 
 copyFileSync(join(client, "scripts/wiki-paint.js"), join(wiki, "assets/paint.js"));
@@ -104,7 +104,11 @@ for (const page of htmlFiles(wiki)) {
   if (!html.includes("data-art=")) continue;
   const up = `${relative(dirname(page), dist).split("\\").join("/")}/`;
   const filled = html
-    .replace(/(<span class="pic pic-figure[^"]*">)<img data-art="char\/(\w+)\/idle"([^>]*>)<\/span>/g, (all, frame: string, id: string, rest: string) => all + [...(others.get(id) ?? [])].map((who) => `${frame}<img data-art="char/${who}/idle"${rest}</span>`).join(""))
+    .replace(/(<span class="pic pic-figure[^"]*">)<img data-art="char\/(\w+)\/idle"([^>]*>)<\/span>/g, (all, frame: string, id: string, rest: string) => {
+      const more = [...(others.get(id) ?? [])].map((who) => `${frame}<img data-art="own/${who}"${rest}</span>`);
+      // In the one picture's place: under each other beside the facts, and beside each other on a phone.
+      return more.length === 0 ? all : `<span style="display:grid;gap:12px;align-content:start;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">${all}${more.join("")}</span>`;
+    })
     .replace(/<img data-art="([^"]+)"/g, (all, key: string) => {
       const file = fileOf(key);
       if (file === null) return all;

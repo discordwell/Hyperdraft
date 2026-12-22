@@ -26,12 +26,11 @@ import { cardOf } from "../mechanics/fall/data.ts";
 import type { FallState } from "../mechanics/types.ts";
 import { COLOURS, FALL } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
-import { stingTaken } from "./board/board.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { Composed, PgObs, PgState, Shape } from "./shape.tsx";
-import { COMPOSED, DEPTH_OF_ACT, FIG, VALUE, ZONE, composeTag, draftOf, mechOf } from "./shape.tsx";
+import { COMPOSED, DEPTH_OF_ACT, FIG, VALUE, ZONE, composeTag, draftOf, mechOf, stingTaken } from "./shape.tsx";
 import { orderOf, sameOrder } from "./turn.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------
@@ -542,12 +541,12 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         const aimed = legal.flatMap((l) => { const a = packOf(l); return a?.t === "play" && a.target !== null ? [a.card as number] : []; });
         const many = aimed.find((c) => aimed.filter((x) => x === c).length > 1);
         if (many !== undefined) push("fight-aim", at, [`hand:${many}`]);
-        // The rules of 2026-12-22, each the first time the walk could use it: an ink and an Act done, a fish told to
-        // rise, a floor with no place left, a strike in the dark; and the most crowded turn of all.
+        // The rules of 2026-12-22, each the first time the walk could use it: an ink and an Act done, a fish that
+        // rose, a floor with no place left, a strike in the dark; and the most crowded turn of all.
         const done = (what: string): PgState | null => go(at, legal.find((l) => l.key.startsWith(`mech:${FALL}:${what}:`))?.key);
         if (!has("fight-ink")) push("fight-ink", done("ink"));
         if (!has("fight-act")) push("fight-act", done("act"));
-        if (!has("fight-rise")) push("fight-rise", go(at, Object.values(t.choices).flat().find((w) => w.order.kind === "r")?.key));
+        if (!has("fight-rise")) push("fight-rise", done("rise"));
         const fall = mechOf(o)!.fall;
         if (fall.followers.length >= fall.floor) push("fight-full", at);
         if (fall.strikes.some((x) => x.n === null)) push("fight-dark", at);
@@ -626,7 +625,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     const limit = mechOf(engine.observe(fight))?.fall.handLimit ?? 0;
     const over = enter(withHand(fight.inner, limit + 2));
     push("fight-spend", go(over, engine.observe(over).turn?.end.key));
-    // An Act done and a fish told to rise, where the walk had none to do it; and two guests on one of hers.
+    // An Act done and a fish that rose, where the walk had none to do it; and two guests on one of hers.
     const pack = out.find((f) => f.id === "fight-followers")?.save as PgState | undefined;
     if (pack !== undefined) {
       for (const kind of has("fight-act") ? [] : ACTING) {
@@ -635,7 +634,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         if (has("fight-act")) break;
       }
       const awake = enter(withFirst(pack.inner, RISING[0]!));
-      push("fight-rise", go(awake, Object.values(engine.observe(awake).turn?.choices ?? {}).flat().find((w) => w.order.kind === "r")?.key));
+      if (!has("fight-rise")) push("fight-rise", go(awake, engine.legal(engine.observe(awake)).find((l) => l.key.startsWith(`mech:${FALL}:rise:`))?.key));
       push("fight-guests", withGuests(pack, GUESTS.slice(0, 2)));
     }
   }

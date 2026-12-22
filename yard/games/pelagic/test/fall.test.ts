@@ -204,6 +204,15 @@ describe("mana", () => {
     expect(costNow(w.es, w.s, uid)).toEqual({ generic: 4, pips: {} });
     expect(w.cast("wreckfish", { young: true }).paid).toBe(1);
   });
+  it("a cost of two colours that has lost one of them is paid with any mana", () => {
+    // By hand, 2026-12-22: a Glass Shrimp that rose asked for the one Drift she had spent, with Glow to spare.
+    const w = at({ floor: ["glass-shrimp", "nautilus"] });
+    const uids = ["glass-shrimp", "nautilus"].map((k) => w.follower(k).card!);
+    const costs = () => uids.map((uid) => costNow(w.es, w.s, uid));
+    expect(costs()).toEqual([{ generic: 0, pips: { glow: 1, drift: 1 } }, { generic: 1, pips: { glow: 1, drift: 1 } }]);
+    w.rise("glass-shrimp").rise("nautilus");
+    expect(costs()).toEqual([{ generic: 1, pips: {} }, { generic: 0, pips: { glow: 1, drift: 1 } }]);
+  });
 });
 
 describe("the ink", () => {
