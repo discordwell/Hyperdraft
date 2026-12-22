@@ -3,7 +3,7 @@
 //   node packages/client/scripts/person-fight.ts <out folder> mugger [runner ...]
 //
 //   fight-<id>.png       the first case he fights in, at rest: he is there from the start, comes with a later wave, or is called
-//   fight-<id>-blow.png  the moment his blow lands on the detective, or his own move where he strikes nobody
+//   fight-<id>-blow.png  only with BLOW=yes, for it takes minutes: the moment his blow lands, or his own move where he strikes nobody
 //
 // SIZE=844x390 draws another window. The client must have been built (pnpm client:build --game four-dollars).
 
@@ -70,6 +70,7 @@ try {
       await page.waitForTimeout(1200);
       await page.screenshot({ path: join(out, `fight-${id}.png`) });
       console.log(join(out, `fight-${id}.png`), c);
+      if (process.env["BLOW"] !== "yes") break;
       // Turn after turn until he makes his move.
       for (let turn = 0, struck = false; turn < 4 && !struck; turn++) {
         const key = await endTurn();
