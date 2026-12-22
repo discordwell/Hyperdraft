@@ -12,6 +12,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   stepsOver: ({ on }) => `${on} steps over the bars as the door shuts.`,
   cuts: ({ who, on, n }) => `${who} cuts you for ${n}: ${on} is out of order.`,
   types: ({ who, on, n }) => `${who} types ${on}, and its noise lands again: Loud ${n}.`,
+  barks: ({ on, n }) => `The barking makes ${on} ${n} louder.`,
   takes: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "card" : "cards"} of yours.`,
   givesBack: ({ who, n }) => `You get ${n} ${n === 1 ? "card" : "cards"} back from ${who}.`,
 };

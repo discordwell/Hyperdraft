@@ -916,6 +916,7 @@ export type OutKind = (typeof OUT_KINDS)[number];
 export const ACT_KINDS = [
   "cuts",
   "types",
+  "barks",
   "takes",
   "givesBack",
 ] as const;

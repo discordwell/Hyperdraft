@@ -5,13 +5,14 @@
 // act reads it (rules.ts `applyCardEv`); test/now.test.ts holds every card's number to what playing it gives.
 
 import type { CardFace, CardNow, EncSim, Op } from "../../../../packages/core/src/index.ts";
-import { partsNow } from "../../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, partsNow } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, PoolCardEv } from "../types.ts";
 import { CAGE } from "../types.ts";
 import type { PointCtx, WordNow } from "./ops/family.ts";
+import { foes } from "./foes/index.ts";
 import { acts, at, familyOf } from "./ops/index.ts";
 import { pointOf } from "./point.ts";
-import { panicIn, shareFloor } from "./rules.ts";
+import { applyCardEv, panicIn, shareFloor } from "./rules.ts";
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
@@ -64,8 +65,26 @@ const stateOf = (es: EncSim): CageState | null => (es.enc.mech?.[CAGE] as unknow
 
 /** A clause of a card's face: its last operation by its place on the face, and the floor's before it where one clause says both. */
 export type ClauseAt = { readonly op: number; readonly floor: number | null };
-/** The number a clause's count makes now: the operation that counts, the floor's said with it, and the whole both would give. */
-export type AmountNow = ClauseAt & { readonly n: number };
+/**
+ * The number a clause's count makes now: the operation that counts, the floor's said with it, and the whole both would
+ * give. `louder`: it is the Loud the card lands with, all that lifts it counted, and this much of it is what the things on
+ * the board add before anything doubles it (cage/foes; 2026-12-22).
+ */
+export type AmountNow = ClauseAt & { readonly n: number; readonly louder?: number };
+
+/** The Loud a card's noise lands with, made on a copy of the fight as its `loud` starts, where a thing on the board makes it louder; null where none does, and where it makes no sound. */
+function louderNow(es: EncSim, uid: number, printed: number): Pick<AmountNow, "n" | "louder"> | null {
+  const copy = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
+  const s = stateOf(copy);
+  if (s?.foes === undefined) return null;
+  const { port, ctx } = pointOf(copy, s, uid as never);
+  const louder = foes.at.loud!({ s, ctx, card: port.card(), n: 1 }) - 1;
+  if (louder <= 0) return null;
+  delete s.sound;
+  applyCardEv(s, port, "loud", printed, null, ctx);
+  const landed = (s.sound as CageState["sound"])?.landed;
+  return landed === undefined ? null : { n: landed, louder };
+}
 
 /** What a floor gives by itself: a cage word's number, or core's Block. */
 const floorOf = (op: Op | undefined): number => (op === undefined ? 0 : op.op === "block" && typeof op.amount === "number" ? op.amount : op.op === "mech" && typeof op.n === "number" ? op.n : 0);
@@ -84,6 +103,8 @@ export function amountsNow(face: CardFace, now: CardNow): (c: ClauseAt) => Amoun
   return ({ op: i, floor }) => {
     const op = face.effect[i];
     if (op === undefined || op.op !== "mech" || op.id !== CAGE || typeof op.n !== "number") return null;
+    const louder = op.ev !== "loud" || parts === null || inHand === null ? null : louderNow(parts(i), inHand, op.n);
+    if (louder !== null) return { op: i, floor: null, ...louder };
     const own = COUNTS[op.ev as CageCardEv];
     const family = familyOf(op.ev)?.now;
     if (own === undefined && family === undefined) return null;
