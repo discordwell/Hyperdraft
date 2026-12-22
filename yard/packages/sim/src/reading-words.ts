@@ -168,6 +168,9 @@ const ahead = (by: Measure, x: { readonly always: Came; readonly never: Came }):
 
 const NTH = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 
+/** Health a fight costs more or less that is worth a word: a surer thing can still be too small to matter. */
+const FELT = 2;
+
 /** How many things one player's line of what changed names. */
 const NAMED = 3;
 
@@ -192,7 +195,7 @@ export function changes(now: Facts, was: Before): string[] {
     const costs = p.costs.flatMap((c): Moved[] => {
       const then = q.costs.find((x) => x.act === c.act && x.nth === c.nth);
       const enough = (x: Cost | undefined): x is Cost => x !== undefined && x.runs >= FEW;
-      return enough(c) && enough(then) && NTH[c.nth - 1] !== undefined ? [{ who: p.who, kind: "cost", act: c.act, text: `loses ${Math.round(c.mean)} health in the ${NTH[c.nth - 1]} fight of Act ${c.act}, against ${Math.round(then.mean)}`, p: costApart(c, then) }] : [];
+      return enough(c) && enough(then) && Math.abs(c.mean - then.mean) >= FELT && NTH[c.nth - 1] !== undefined ? [{ who: p.who, kind: "cost", act: c.act, text: `loses ${Math.round(c.mean)} health in the ${NTH[c.nth - 1]} fight of Act ${c.act}, against ${Math.round(then.mean)}`, p: costApart(c, then) }] : [];
     });
     const ends = [...new Map([...p.ends, ...q.ends].filter((e) => e.name !== "").map((e) => [`${e.act} ${e.case}`, e])).values()].map((e): Moved => {
       const [a, b] = [lostAt(p, e), lostAt(q, e)];

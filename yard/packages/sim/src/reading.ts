@@ -408,7 +408,7 @@ export function heldFacts(who: Who, all: readonly KitRow[], nameOf: (id: string)
 
 // ---- what choosing cards is worth ----------------------------------------------------------------------------------
 
-/** Runs of each side before the player's picks are set beside random ones. */
+/** Runs of each side before the player's picks are set beside random ones, and runs before a card nobody chose is spoken of. */
 const PICKED = 40;
 
 export function picksOf(played: readonly Played[], quick: boolean): Picks | null {
@@ -436,7 +436,7 @@ export function blindOf(played: readonly Played[], paid: boolean): Blinds | null
   });
   const rewards = new Map([...groupBy(runs.flatMap((r) => r.at), (x) => x.act)].map(([act, xs]) => [act, xs.length]));
   const acts = [...rewards].filter(([, n]) => n >= BLIND.rewards).map(([act]) => act).sort((a, b) => a - b);
-  if (acts.length === 0) return null;
+  if (acts.length === 0 || runs.length < PICKED) return null;
   const more = (of: typeof runs): Map<number, number> => {
     const cells = new Map<number, [number, number, number, number]>();
     for (const r of of)

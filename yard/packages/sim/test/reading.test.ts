@@ -242,6 +242,11 @@ describe("what the last change did", () => {
     expect(l[1]).toMatch(/^The strongest test player won 50 of 100/);
   });
 
+  it("says nothing of a change nobody would feel, however sure it is", () => {
+    const light = (ps: readonly Played[], cost: number): Played[] => ps.map((p) => ({ ...p, row: { ...p.row, fights: [{ ...lostTo(1, 0).fights[0]!, hpIn: 60, hpOut: 60 - cost, won: true }, ...p.row.fights] } }));
+    expect(lines(read([...light(plain("strongest", 50, 50), 1), ...then(light(plain("strongest", 50, 50), 0))], { before: THEN }))[0]).toMatch(/^Nothing moved enough to call/);
+  });
+
   it("the build before is played on the seeds of this one, by both players, and none of its runs is counted as this one's", () => {
     const w: World = { base: 0, habits: 0, rewards: 13, seconds: 1, cards: [{ id: "a", worth: 0 }, { id: "b", worth: 0 }] };
     const { played, given } = readWorld({ ...w, before: { ...w, base: -9 } }, 1500, seeds(5));
@@ -268,12 +273,12 @@ describe("what the last change did", () => {
 
 describe("what choosing cards is worth", () => {
   /** Runs whose card at each of ten rewards was a roll; a taken one adds `worth` fights won, in the act it was taken in. */
-  const rolled = (n: number, worth: readonly number[], won = 0): Played[] =>
+  const rolled = (n: number, worth: readonly number[], won = 0, luck = 2): Played[] =>
     Array.from({ length: n }, (_, i) => {
       const cards = Array.from({ length: 10 }, (_x, k) => ({ act: k < 5 ? 1 : 2, from: "reward" as const, offered: ["a", "b", "c"], took: unit(mix(i, k, 77)) < 0.75 ? "a" : null }));
       const more = cards.reduce((s, c) => s + (c.took === null ? 0 : worth[c.act - 1]!), 0);
       const f = lostTo(2, 2).fights[0]!;
-      const fights = Array.from({ length: Math.round(8 + more + 2 * unit(mix(i, 5))) }, () => ({ ...f, won: true }));
+      const fights = Array.from({ length: Math.round(8 + more + luck * unit(mix(i, 5))) }, () => ({ ...f, won: true }));
       return { arm: { arm: "drawn", who: "strongest", quick: false, take: 0.75 }, row: { ...(i < won ? row() : lostTo(2, 2)), seed: i, cards, fights } };
     });
 
@@ -282,7 +287,8 @@ describe("what choosing cards is worth", () => {
     expect(line([1, -1], 300)).toMatch(/^A card nobody chose helps in Act 1 \((0\.[89]\d?|1(\.[01]\d?)?) fights won a run more than passing, sure\) and costs in Act 2 \((0\.[89]\d?|1(\.[01]\d?)?) fights won a run fewer than passing, sure\), in 300 runs where/);
     expect(line([0, 0], 300)).toMatch(/^Adding a card nobody chose costs nothing: in 300 runs where taking a random card or passing was a roll, it changed the fights won by 0\.\d a run at most, in any act\. So passing saves the deck nothing here\.$/);
     expect(line([0, 0], 300, { paid: true })).toContain("Passing pays something in this build, and that is counted in.");
-    expect(line([0, 0], 12)).toMatch(/too close to call/);
+    expect(lines(read(rolled(45, [0, 0], 0, 12))).join("\n")).toContain("Whether a card nobody chose costs the deck anything is too close to call, in 45 runs");
+    expect(line([0, 0], 20)).toBeUndefined();
   });
 
   it("the player's own picks beside random ones, by the same player only", () => {
