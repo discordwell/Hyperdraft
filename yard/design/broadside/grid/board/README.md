@@ -32,4 +32,4 @@ Everything in `../players/README.md`, and of that:
 Keys: 1 to 9 lift a card, arrows choose its place, Enter plays it. A, D wheel. W ahead. Q, E sides. Enter ends the turn. Z undoes. Space shows the end. M sound. Escape menu.
 A click on a card only lifts it. For the look, change `scene.js` or `dress` of `../pieces`; nothing else draws.
 
-`mountTable` returns `{ begin(state), press(key), undo(), skip(), state, busy }`, so that a lesson can set up a position and watch what is done. `options`: `state`, `seed`, `grid`, `refresher(table)`.
+`mountTable` returns `{ begin(state, grid), press(key), undo(), skip(), state, busy }`, so that a lesson can set up a position and watch what is done. `options`: `state`, `seed`, `grid`, `refresher(table)`.

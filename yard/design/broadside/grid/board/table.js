@@ -23,7 +23,8 @@ export function mountTable(root, toy, words = {}, options = {}) {
   let film = 0, busy = false, hull = 0, drag = null, lifted = null, focus = null, peek = null, loud = false, heard = false, said = 0
 
   // ------------------------------------------------ the fight
-  function begin(state = null) {
+  function begin(state = null, grid = choice.grid) {
+    choice.grid = grid
     if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
     S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false
     V = rules.see(S); const [w, h] = V.size ?? [14, 10]; sc.field(rules.GRID, w, h); layout(); refresh(); sc.settle(bodies(V)); draw()
@@ -32,9 +33,10 @@ export function mountTable(root, toy, words = {}, options = {}) {
   function refresh() {
     V = rules.see(S); legal = rules.over(S) ? [] : rules.legal(S); F = rules.over(S) ? null : future(rules, S); now = rules.over(S) ? {} : sides(rules, S); peek = null
     for (const k of legal) if (!k.card && k.kind !== 'end' && k.kind !== 'take' && !standing.some((q) => q.key === k.key)) standing.push(k)
+    standing.sort((a, b) => ORDER.indexOf(hot(a)) - ORDER.indexOf(hot(b)))
     sc.parts?.((V.me.parts ?? []).filter((q) => q.piece))
     if (!busy) hull = V.me.hull
-    dress()
+    if (!busy || !rules.over(S)) dress() // how a fight ends is not told before it is seen
   }
   function press(key) {
     const a = legal.find((k) => k.key === key); if (!a) return
@@ -53,7 +55,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
     last = last.then(() => (live() ? sc.run(acts(events, before), land, live) : null)).then(() => { if (!live()) return; if (end || !busy) finish(end) })
     return last
   }
-  function finish(end) { if (end) busy = false; if (busy) return; sc.settle(bodies(V)); hull = V.me.hull; gauge(); draw(); if (end && rules.over(S)) result() }
+  function finish(end) { if (end) busy = false; if (busy) return; sc.settle(bodies(V)); hull = V.me.hull; if (rules.over(S)) dress(); gauge(); draw(); if (end && rules.over(S)) result() }
   /** One press shows the end of whatever is happening. */
   function skip() { if (!busy) return false; film++; last = Promise.resolve(); busy = false; tags.querySelectorAll('.fly').forEach((e) => e.remove()); finish(true); return true }
   function undo() { const p = past.pop(); if (!p) return; S = p.S; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V)); draw() }
@@ -100,7 +102,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
       }
       for (const h of a.bumps) if (h.to === 'me' && h.cell) add(lands, h.cell, { ...h, k: 1 })
       for (const { c, all } of nos.values()) tag(sc.flat(c), hers(c) ? sc.UP : 4, all.map((q) => `<span class="n${q.mine ? ' mine' : ''}${q.k < 1 ? ' dim' : ''}">${q.n}</span>`).join(''), 'ns')
-      for (const { c, all } of lands.values()) { const d = all.reduce((n, h) => n + h.dmg, 0), k = Math.max(...all.map((h) => h.k)); tag(sc.flat(c), sc.UP + (nos.has(String(c)) ? 34 : 6), d ? `−${d}` : `${all.reduce((n, h) => n + (h.stopped ?? 0), 0)} held`, `hit${d ? '' : ' held'}${k < 1 ? ' dim' : ''}`) }
+      for (const { c, all } of lands.values()) { const d = all.reduce((n, h) => n + h.dmg, 0), k = Math.max(...all.map((h) => h.k)); tag(sc.flat(c), hers(c) ? sc.UP : 4, d ? `−${d}` : `${all.reduce((n, h) => n + (h.stopped ?? 0), 0)} held`, `hit${d ? '' : ' held'}${nos.has(String(c)) ? ' above' : ''}${k < 1 ? ' dim' : ''}`) }
       // where everybody goes, and after that where they may
       for (const [id, q] of start) {
         if (id === 'me') continue
@@ -124,8 +126,8 @@ export function mountTable(root, toy, words = {}, options = {}) {
     for (const l of shot.lines) for (const c of l.cells) sc.low.poly(sc.poly(c, 0.96), GOLD, k, 0.35)
     if (!side) return
     outline(sc.low, shot.lines.flatMap((l) => l.cells), GOLD, 0.34, { w: 1.6, dash: 6 })
-    const cells = shot.lines.map((l) => l.cells[Math.min(1, l.cells.length - 1)]).filter(Boolean), found = new Set(shot.hits.map((h) => h.to)).size
-    if (cells.length) tag(mid(cells), 0, `${esc(side)} side${found ? ` hits ${found}` : ' hits nobody'}`, `would${found ? '' : ' none'}`)
+    const cells = shot.lines.map((l) => l.cells.at(-1)).filter(Boolean), found = new Set(shot.hits.map((h) => h.to)).size, sunk = shot.sunk
+    if (cells.length) tag(mid(cells), 0, `${esc(side)} side${found ? ` hits ${found}${sunk ? sunk === found ? ', sinks all' : `, sinks ${sunk}` : ''}` : ' hits nobody'}`, `would${found ? '' : ' none'}`)
   }
 
   // ------------------------------------------------ the places a card can go
@@ -157,7 +159,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   // ------------------------------------------------ the words around it
   const name = (k) => (k.card ? cards[V.hand.find((c) => c.uid === k.card)?.id]?.name : null) ?? k.text
   function gauge() { const h = Math.max(0, hull), b = top.querySelector('.tb-hull'); if (!b) return; b.style.setProperty('--k', h / V.me.hullMax); b.querySelector('b').textContent = h }
-  const HOT = { wheel: { '-1': 'A', 1: 'D' }, side: { port: 'Q', starboard: 'E' } }
+  const ORDER = ['A', 'D', 'W', 'Q', 'E', ''], HOT = { wheel: { '-1': 'A', 1: 'D' }, side: { port: 'Q', starboard: 'E' } }
   const hot = (k) => (k.to?.wheel ? HOT.wheel[k.to.wheel] : k.to?.side && k.kind === 'fire' ? HOT.side[k.to.side] : /ahead/i.test(k.text) ? 'W' : '')
   function dress() {
     top.innerHTML = `<button data-do="menu">Menu</button><div class="tb-hull"><i></i><b>${V.me.hull}</b><small>of ${V.me.hullMax} hull</small></div><span class="tb-turn">Turn ${V.turn}</span>`; gauge()
