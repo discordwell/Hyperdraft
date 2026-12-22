@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { acts } from './acts.js'
 import { bodies, future, sides } from './future.js'
+import { taken } from './worst.js'
 import { make } from '../sample/rules.mjs'
 
 const pick = (n) => { let a = n; return (list) => { a = (Math.imul(a, 1103515245) + 12345) >>> 0; return list[(a >>> 8) % list.length] } }
@@ -78,4 +79,13 @@ test('no mark on the board shares its class with something that is laid out else
     assert.ok(marks.size > 5, 'the marks were found')
     assert.deepEqual([...marks].filter((c) => alone.has(c)), [], `${toy}: named twice`)
   }
+})
+test('the last hit costs no more lights than she had', () => { // 22 December: 'it cost 4 lights' when she had 3
+  const before = [{ id: 'me', kind: 'her', hull: 3 }, { id: 'f1', kind: 'freighter' }], hit = { t: 'hit', by: 'f1', to: 'me', dmg: 2 }
+  assert.deepEqual(taken([hit, hit], before, 9).map((w) => w.dmg), [3])
+})
+test('who only turns where it lies is drawn with no way to go', () => { // 22 December: a ship held fast by a Hook had an arrow
+  const at = [4, 4], seen = { turn: 1, me: { at: [0, 0], cells: [[0, 0]], hull: 5 }, foes: [{ id: 'f1', kind: 'x', at, cells: [at] }] }
+  const rules = { see: () => seen, over: () => null, legal: () => [{ key: 'end', kind: 'end' }], step: (s) => ({ state: s, events: [{ t: 'turn', id: 'f1', at, face: 1, by: 1 }] }), guess: (s) => s }
+  assert.equal(future(rules, {}).turns[0].paths.get('f1'), undefined)
 })
