@@ -62,7 +62,7 @@ type Build = {
 function partsOf(x: Exam): Part[] {
   const key = (s: Sat): string => `${s.game}|${s.difficulty}|${s.acts}`;
   const shorts = groupBy(x.short, key);
-  const groups = [...groupBy(x.sat, key)];
+  const groups = [...groupBy(x.sat, key)].sort(([, a], [, b]) => b.length - a.length);
   return groups.map(([k, runs]): Part => {
     const { game, difficulty, acts } = runs[0]!;
     const others = groups.some(([o]) => o !== k && o.startsWith(`${game}|${difficulty}|`));
@@ -115,20 +115,29 @@ function winsLine(p: Part): string {
 /** Runs enough to say of a deck that a player never wins with it, or no oftener than chance has it. */
 const LOOKED = 20;
 
-/** Whether a player wins with decks like the person's, in a few words. */
-function finds(s: Search, random: Found): string {
-  if (s.found.runs < LOOKED) return "too few runs yet";
-  if (s.found.likeWon === 0) return "NEVER";
-  if (random.runs < LOOKED) return "drawn cards still to play";
-  return s.p < 0.05 && s.found.like / s.found.runs > random.like / random.runs ? "it finds it" : "no oftener than drawn cards hold one";
+const FINDS = {
+  few: "too few runs yet",
+  never: "it NEVER wins with one",
+  bare: "no drawn cards to set it beside yet",
+  finds: "it finds it",
+  chance: "no oftener than drawn cards hold one",
+} as const;
+
+/** Whether a player wins with decks like the person's, and holds them oftener than chance would. */
+function finds(s: Search, random: Found): keyof typeof FINDS {
+  if (s.found.runs < LOOKED) return "few";
+  if (s.found.likeWon === 0) return "never";
+  if (random.runs < LOOKED) return "bare";
+  return s.p < 0.05 && s.found.like / s.found.runs > random.like / random.runs ? "finds" : "chance";
 }
 
 function deckLine(p: Part): string {
   const ran = p.searches.filter((s) => s.found.runs > 0);
   if (ran.length === 0) return "The deck: not looked for yet.";
-  const its = ran.map((s) => `${called(s.player)} won ${s.found.won} of ${s.found.runs}, ${s.found.likeWon} of them with one like it, and held one in ${s.found.like} (${finds(s, p.random)})`);
+  const its = ran.map((s) => `${called(s.player)} won ${s.found.won} of ${s.found.runs}, ${s.found.likeWon} of them with one like it, and held one in ${s.found.like} (${FINDS[finds(s, p.random)]})`);
   const t = tells(p.set, p.random);
-  const proof = t === null ? "" : ` Drawn at random the cards made one in ${p.random.like} of ${p.random.runs}, pressed on the player in ${p.set.like} of ${p.set.runs}${t.yes ? "" : ": so here the measure says NOTHING"}.`;
+  const looked = p.random.runs >= LOOKED && p.set.runs >= LOOKED;
+  const proof = t === null ? "" : ` Drawn at random the cards made one in ${p.random.like} of ${p.random.runs}, pressed on the player in ${p.set.like} of ${p.set.runs}${t.yes || !looked ? "" : ": so here the measure says NOTHING"}.`;
   const met = p.builds.flatMap((b) => passedOver(b.decks, b.arm(armOf(p.wins[0]!.player)))).filter((c) => c.offered >= 10 && c.took / c.offered < 0.1);
   const over = met.length === 0 ? "" : ` Of its best cards the first passes over ${met.slice(0, 3).map((c) => `${p.called(c.id)} (took ${c.took} of ${c.offered})`).join(", ")}.`;
   return `The deck: ${its.join("; ")}.${proof}${over}`;
@@ -137,10 +146,20 @@ function deckLine(p: Part): string {
 /** Said where the first player falls short of the person, or does not find the deck. */
 function whyLine(p: Part): string | null {
   const [w, s] = [p.why, p.searches[0]!];
-  if (w === null || w.set.runs < LOOKED || (p.wins[0]!.wins.verdict === "passed" && finds(s, p.random) === "it finds it")) return null;
+  if (w === null || w.set.runs < LOOKED || (p.wins[0]!.wins.verdict === "passed" && finds(s, p.random) === "finds")) return null;
   const nums = `with the person's cards pressed on it it won ${w.set.won} of ${w.set.runs}, choosing for itself ${w.plain.won} of ${w.plain.runs} from the same starts`;
   const said = { choosing: "its CHOOSING is at fault, it can play the deck and does not find it", playing: "its PLAYING is at fault, it loses with that deck too", unclear: "the person's cards win it neither clearly more nor clearly less" }[w.fault];
   return `Why: ${nums}: ${said}.`;
+}
+
+/** The first player's answers to both questions, game by game, before any number. */
+function inShort(parts: readonly Part[]): string {
+  const list = (ps: readonly Part[]): string => ps.map((p) => p.name).join("; ");
+  const say = (all: readonly (readonly [string, readonly Part[]])[]): string => all.filter(([, ps]) => ps.length > 0).map(([what, ps]) => `${what}: ${list(ps)}`).join(". ");
+  const wins = (v: Wins["verdict"]): Part[] => parts.filter((p) => p.wins[0]!.wins.verdict === v);
+  const looked = parts.filter((p) => p.builds.some((b) => b.decks.length > 0));
+  const deck = (...is: (keyof typeof FINDS)[]): Part[] => looked.filter((p) => is.includes(finds(p.searches[0]!, p.random)));
+  return `**In short, for ${called(parts[0]!.wins[0]!.player)}.** Does it win as often? ${say([["PASSED", wins("passed")], ["FAILED", wins("failed")], ["Not settled", wins("open")], ["Too few runs of a person to say", wins("too few")]])}. Does it win with a deck like theirs? ${say([["Yes", deck("finds")], ["NEVER", deck("never")], ["No oftener than chance", deck("chance")], ["Still being played", deck("few", "bare")]])}.`;
 }
 
 /** The page has room for this many lines. */
@@ -156,6 +175,7 @@ export function page(x: Exam): { readonly short: string; readonly more: string }
     "",
     `It asks two things wherever a person has played: does the player win at least as often from the same starts on the same build, and does it win with a deck like the ones the person won with. ${x.done.played} of the ${x.done.of} runs it wants are played.`,
     "",
+    ...(has.length === 0 ? [] : [`- ${inShort(has)}`]),
     ...together.map(({ player, w }) => `- **All games together, ${called(player)}:** ${w.player.won} of ${w.player.runs} (each start counted once ${rate(w.player)}) against the person's ${w.person.won} of ${w.person.runs} (${rate(w.person)}): ${points(w.more.rate)} points (${points(w.more.low)} to ${points(w.more.high)})${w.unplayed === 0 ? "" : `; ${w.unplayed} of the person's ${x.sat.length} starts are still to play`}.`),
   ];
   for (const p of has) {

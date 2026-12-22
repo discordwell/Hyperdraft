@@ -206,7 +206,7 @@ describe("the page", () => {
   it("says of a player that loses and never holds the deck that its choosing is at fault, where the deck wins in its hands", () => {
     const { short, more } = of(played((arm) => arm === "set"));
     expect(short).toContain("**A Made-up Game, Hard: FAILED.** The person won 4 of 8. The strongest player 0 of 32 ");
-    expect(short).toContain("won 0 of 40, 0 of them with one like it, and held one in 0 (NEVER)");
+    expect(short).toContain("won 0 of 40, 0 of them with one like it, and held one in 0 (it NEVER wins with one)");
     expect(short).toContain("CHOOSING is at fault, it can play the deck and does not find it.");
     expect(short).toContain("the first passes over The Big One (took 0 of 80)");
     expect(more).toContain("| The Big One | 100% | 0 of 80 |");
