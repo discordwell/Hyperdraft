@@ -34,7 +34,6 @@ import { RainLayer } from "./rain.ts";
 import type { MotionLevel } from "./rig.ts";
 import { sample } from "./rig.ts";
 import { street } from "./cinema.ts";
-import { settingOf } from "../assets/settings.ts";
 import type { StageScene } from "./scene.ts";
 
 export type StageDeps = {
@@ -520,15 +519,13 @@ export class StageApp {
     const rowK = d.fitRow(end, t);
     this.rowK = rowK;
     this.deps.onRowFit?.(end);
-    if (this.cinema === undefined && this.deps.street) this.cinema = street(this.deps.street, scene.plateKey);
+    if (this.cinema === undefined && this.deps.street) this.cinema = street(this.deps.street);
     const city = this.cinema;
     const seconds = idles && level !== "off" ? now / 1000 : 0;
     if (city) {
       city.size(1, this.deps.form?.() ?? "desk");
-      const setting = settingOf(scene.caseId, scene.act);
       const source = this.plate.texture.source.resource;
-      const usePlate = setting.place !== "street" && setting.place !== "district";
-      city.plate(usePlate && source instanceof HTMLCanvasElement ? source : null,
+      city.plate(source instanceof HTMLCanvasElement ? source : null,
         this.plate.x / scene.width, this.plate.y / scene.height,
         this.plate.scale.x * this.plate.texture.width / scene.width, this.plate.height / scene.height);
       this.plate.visible = false;
