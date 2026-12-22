@@ -69,9 +69,9 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   ],
   // Roads only a deal's first morning lays out (deals/; 2026-12-22).
   edgeonedge: [
-    { card: "hammer", says: "The Hammer hits twice, once more for each edge you lay." },
-    { card: "crowbar", says: "Every extra fire of the Crowbar runs on to the next foe." },
-    { card: "drawedge", says: "Any card fires again and again once it is an edge." },
+    { card: "hammer", says: "Lay the Hammer beside it, and an edge in your hand swings too." },
+    { card: "crowbar", says: "The widest goes first, so a Crowbar with no room in the row still strikes." },
+    { card: "sledge", says: "A Sledge is two edges, so two of your hand strike after it." },
   ],
   doubleshift: [
     { card: "hail", says: "Twice at every foe, and then twice more." },
