@@ -101,7 +101,7 @@ const RELICS: readonly RelicDef[] = FITTING_KEYS.map((k) => ({ ...relicOf(k), na
 // ---- the game ------------------------------------------------------------------------------------------------------
 
 /** The pack's numbers. */
-const tuning: TrainGameTuning = { ...base.tuning, topTier: 1, starterTier: 0, mech: { train: TRAIN_TUNING, ash: ASH_TUNING } };
+const tuning: TrainGameTuning = { ...base.tuning, topTier: 1, starterTier: 0, shakenBps: 7500, mech: { train: TRAIN_TUNING, ash: ASH_TUNING } };
 
 const content: Content = {
   ...base,
