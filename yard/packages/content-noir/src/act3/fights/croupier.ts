@@ -19,7 +19,6 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 
 const people: readonly EnemyDef[] = [
   {
-    // 165 on Hard.
     id: ORR, name: "Valentine Orr", named: true, acts: [3], role: "elite", hp: 150, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([], [
       action("comes_up_red", "Red: You Pay", [attack(topCost(AN_ENERGY))], "hook"),
@@ -41,7 +40,6 @@ export const croupier: Fight = {
     faceUp: 1,
     beats: [
       together(
-        // 5 on Hard.
         step("the_wheel", "The wheel", [symbols(4, "lens", "key")], { at: 0.2, pose: "lens" }),
         step("the_house_book", "The house book", [symbols(4, "lips", "book")], { at: 0.28, pose: "book" }),
         step("defeat_orr", "Defeat Valentine Orr", [defeat(ORR)], { at: 0.36, pose: "boot", names: ORR }),

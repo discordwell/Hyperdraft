@@ -801,7 +801,7 @@ export const terms: GameTerms = {
       page: [
         `Leads go cold a day sooner. Each act has ${eco.hard.elites} elites, and you must follow the first.`,
         `Elites and bosses have ${HARD_HP} more HP, and waves come a turn sooner.`,
-        `In Acts 2 and 3 the biggest step of every case asks for ${eco.hard.largestStepExtra} more symbol.`,
+        "In Acts 2 and 3 everybody has more health and hits harder, and every step asks for more symbols.",
         `You heal ${eco.healAfterCase.hard} after a case instead of ${eco.healAfterCase.regular}, and ${HARD_BETWEEN} of what you have lost between acts.`,
         "A Hangover starts in your deck.",
         "It pays the same.",

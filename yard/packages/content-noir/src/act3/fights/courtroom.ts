@@ -32,7 +32,6 @@ const objectsLouder = stoppedBy({ symbol: "book" }, action("objects_louder", "Ob
 
 const people: readonly EnemyDef[] = [
   {
-    // 311 on Hard.
     id: ASHWORTH, name: "Corwin Ashworth", named: true, acts: [3], role: "boss", hp: 282, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([cross, objects], [crossLouder, objectsLouder]),
   },
@@ -75,7 +74,6 @@ export const courtroom: Fight = {
     beats: [
       together(first!, ...rest),
       together(
-        // 5 on Hard.
         step("what_i_signed", "Swear yourself", [symbols(4, "lips", "book")], { at: 0.34, pose: "lips" }),
         step("defeat_ashworth_in_court", "Defeat Corwin Ashworth", [defeat(ASHWORTH)], { at: 0.36, pose: "boot" }),
       ),

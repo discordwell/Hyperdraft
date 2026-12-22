@@ -3,7 +3,6 @@
 
 import type { Condition, EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
-import { GROWS } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { MRS_SABO_PERSON } from "../../act2/people.ts";
 import { action, always, attack, cycle, defeat, fleeAll, says, step, summon, symbols, together } from "../../dsl.ts";
@@ -29,7 +28,6 @@ export const wrongHusband: Fight = {
   kase: {
     id: CASE, name: "The Wrong Husband", act: 3, tier: "normal", street: false,
     mech: says("What lands on one lands on both. Drop them both, and Mrs. Sabo is a widow.", "One's hurt is both's"),
-    grows: GROWS,
     place: { plate: "bg/case/rosa_hears_things", mirror: true, ways: [] },
     opening: { who: { by: "person", person: MRS_SABO_PERSON }, says: "They both take sugar. They both know my mother's name." },
     people: [{ who: MRS_SABO_PERSON, at: { x: 0.06, lift: 0.05 } }],
@@ -37,7 +35,6 @@ export const wrongHusband: Fight = {
     waves: [],
     scene: { name: "Supper at the Sabos'", pattern: null },
     beats: [
-      // One symbol more on the first on Hard.
       together(
         step("what_only_he_would_know", "Ask what only he would know", [symbols(3, "lens", "lips")], { at: 0.32, pose: "lips" }),
         step("the_window_behind_him", "Look at the window behind him", [symbols(3, "lens", "book")], { at: 0.24, pose: "look" }),

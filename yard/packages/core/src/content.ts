@@ -302,7 +302,8 @@ export type SceneDef = {
 // ---------------------------------------------------------------------------
 // Cases (rules 30-45, 60-62, 138-142, 183)
 
-export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number };
+/** `hardCount`: what it asks on Hard, where that is another number; a step in play holds the one that counts, as `count` (run/difficulty.ts asked). */
+export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number; readonly hardCount?: number };
 /**
  * Rule 35: an enemy of one type, or the one enemy shown under a fixed cast
  * name (rule 146), as the Water Tower's fence names the gate bull, one Yard
@@ -1006,7 +1007,7 @@ export type Economy = {
     readonly eliteBossHp: Bps; // 11000 (rule 137)
     readonly elites: number; // 3 (rule 132)
     readonly firstEliteBy: number; // day 10 (rule 132)
-    readonly largestStepExtra: number; // +1 in acts 2 and 3 (rule 136)
+    readonly largestStepExtra: number; // in acts 2 and 3; a step can also carry its own `hardCount`
     readonly waveEarlier: number; // 1 (rule 134)
   };
 };
