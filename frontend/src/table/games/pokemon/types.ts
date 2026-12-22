@@ -131,4 +131,6 @@ export interface PkBeat {
   prizes?: number;
   arts?: string[];
   names?: string[];
+  /** Of cards off the top of the deck: none of them could be taken. */
+  missed?: boolean;
 }

@@ -35,7 +35,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     news: { said: 'Hard takes the win it holds.', at: '2026-12-22T14:55:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Every attack strikes its own way.', at: '2026-12-22T09:00:00Z' } },
+    news: { said: 'Abilities wait for a second tap.', at: '2026-12-22T15:45:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'Torches can be struck out.', at: '2026-12-22T14:52:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,

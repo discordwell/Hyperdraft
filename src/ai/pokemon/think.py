@@ -90,8 +90,10 @@ def stands(g: Game, me: int) -> tuple:
 
 
 def comes_to(g: Game, me: int, move: Move, policy: Policy, rng: random.Random, looks: int = 4) -> tuple[bool, float]:
-    """Whether a card that is played now does anything at all, and how often an attack follows it in this turn."""
+    """Whether a card that is played now does anything at all, and how often an attack follows it in this turn: for a
+    Technical Machine, its own."""
     does, attacks = False, 0
+    machine = [a.name for a in g.cards[move[1]].attacks]
     for _ in range(looks):
         world = fork_for_seat(g, SEATS[me], PORT, random.Random(rng.getrandbits(64)))
         was = stands(world, me)
@@ -104,7 +106,7 @@ def comes_to(g: Game, me: int, move: Move, policy: Policy, rng: random.Random, l
             moves = options(world)
             made = moves[0] if len(moves) == 1 else policy.best(world, C.mover(world), moves)
             if made[0] == "attack":
-                attacks += 1
+                attacks += not machine or world.attacks(world.seats[me].active)[int(made[1])].name in machine
                 break
             C.make(world, made)
         does = does or not settled

@@ -61,6 +61,27 @@ def test_a_match_of_bots_ends(deck):
         assert PORT.apply(g, match.bots[d.seat].decide(g, d, PORT)).ok
 
 
+@pytest.mark.parametrize("hand, mine, theirs, turn_no, never", [
+    # The Technical Machine goes at the end of the turn, and on the first one nobody attacks (2026-12-22).
+    (("Technical Machine: Evolution", "Fire Energy"), ["Charmander", "Charmander"], ["Dreepy"], 1, "Technical Machine: Evolution"),
+    (("Buddy-Buddy Poffin",), ["Pidgeot ex", "Charmander"], ["Dreepy"], 5, "Buddy-Buddy Poffin"),  # nothing in the deck fits
+])
+def test_regular_spends_no_card_for_nothing(hand, mine, theirs, turn_no, never):
+    deck = ("Fire Energy", "Charizard ex") * 6 if never == "Buddy-Buddy Poffin" else ("Charmeleon", "Fire Energy") * 6
+    g = position(mine, theirs, hand=hand, deck=deck, turn=turn_no)
+    made = turn(g, "regular")
+    assert never not in [g.cards[m[1]].name for m in made if m[0] == "play"], made
+
+
+def test_regular_attacks_with_the_technical_machine_it_plays():
+    g = position([("Pidgey", "", 0), "Charmander", "Charmander"], ["Dreepy"], hand=("Technical Machine: Evolution", "Fire Energy"),
+                 deck=("Charmeleon", "Fire Energy") * 6)
+    made = turn(g, "regular")
+    if "Technical Machine: Evolution" in [g.cards[m[1]].name for m in made if m[0] == "play"]:
+        assert "attack" in [m[0] for m in made]
+        assert sum(g.face(m).name == "Charmeleon" for m in g.seats[0].mons()) == 2
+
+
 def test_a_dealt_match_is_played_out_from_any_point():
     match = registry.build_match(6, "Dragapult", "Gardevoir", registry.BOTS["regular"](1, ""), registry.BOTS["regular"](2, ""))
     g = match.game

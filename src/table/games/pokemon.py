@@ -105,7 +105,7 @@ class Pokemon(TableGame):
         return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]])) for key in LINES]
 
     def first_match(self) -> tuple[str, str]:
-        return "Charizard", "Dragapult"
+        return "Miraidon", "Gardevoir"
 
     def printed(self) -> dict[str, Any]:
         return CARDS
@@ -152,6 +152,7 @@ class Pokemon(TableGame):
                 if beat.get("seat") != "you" or after.asked is not None and after.asked.look:
                     continue  # they lie before you while you choose
                 beat["arts"] = [picture(after.cards[c]) for c in b["private"]]
+                beat["missed"] = not any(x["do"] in ("find", "attach", "draw") for x in after.beats)
             elif what in CARDS_MOVED:
                 shown = b.get("private") if beat["seat"] == "you" else None
                 shown = shown or b.get("cards")
