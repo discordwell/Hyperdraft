@@ -1527,6 +1527,9 @@ const PART_3: readonly CatalogRow[] = [
   {"key":"close/sluice_gate","kind":"hub","contentId":"close/sluice_gate","file":"close.sluice_gate","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/split_pea","kind":"hub","contentId":"close/split_pea","file":"close.split_pea","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/stewards_report","kind":"hub","contentId":"close/stewards_report","file":"close.stewards_report","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+];
+
+const PART_3: readonly CatalogRow[] = [
   {"key":"close/stop_press","kind":"hub","contentId":"close/stop_press","file":"close.stop_press","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/stop_press.fire_unanswered","kind":"hub","contentId":"close/stop_press.fire_unanswered","file":"close.stop_press.fire_unanswered","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/study","kind":"hub","contentId":"close/study","file":"close.study","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
