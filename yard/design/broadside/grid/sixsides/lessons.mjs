@@ -6,7 +6,7 @@ import { KINDS, start } from './rules.mjs'
 export function board({ on = [], foes = [], hand = 1, left = 1, guard = -1, ...more } = {}) {
   const cards = (n) => Array(n).fill('charge')
   return { ...start(1, 'first'), turn: 2, helm: 0, wheel: 0, left, hull: 12, side: Array.from({ length: 6 }, (_, i) => cards(on[i] ?? 0).map((id) => ({ id, fresh: false }))), fires: 0, guard, fighter: 0,
-    foes: foes.map(([kind, q, r, h = 0, wait = 1], i) => ({ id: `f${i + 1}`, kind, q, r, h, wait: KINDS[kind].still ? 99 : wait, aim: wait <= 0 && KINDS[kind].hit > 0 })), torps: [], due: [], next: 50, hand: cards(hand), draw: [], spent: [], ...more }
+    foes: foes.map(([kind, q, r, h = 0, wait = 1], i) => ({ id: `f${i + 1}`, kind, q, r, h, wait: KINDS[kind].still ? 99 : wait, aim: wait <= 0 && KINDS[kind].hit > 0 })), torps: [], due: [{ kind: 'freighter', turn: 99, way: 0, off: 0, far: 7 }] /* somebody is always still to come, or the last ones would run out of the lesson */, next: 50, hand: cards(hand), draw: [], spent: [], ...more }
 }
 const to = (what) => (k) => k.startsWith(`${what}:`), is = (key) => (k) => k === key, lay = (i, n = 1) => `lay:charge#${n}:${i}`, swing = (w) => `wheel:charge#1:${w}`
 const hulks = { on: [0, 1, 1, 0, 3, 3], foes: [['icebreaker', -6, 5, 0, 6], ['hulk', 8, 0], ['hulk', 7, -4]] }

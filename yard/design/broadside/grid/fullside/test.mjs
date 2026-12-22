@@ -6,7 +6,7 @@ import { inLane, name } from './core.mjs'
 import { lessons, where } from './lessons.mjs'
 import { WORDS } from './words.mjs'
 import { future } from '../board/future.js'
-import { pages, sail } from '../board/voyage.js'
+import { beaten, pages, sail, take } from '../board/voyage.js'
 
 const has = (s, k) => rules.legal(s).some((q) => q.key === k)
 /** A fight played at random; `each` sees every state and the key pressed in it. */
@@ -79,6 +79,13 @@ test('the last one alone turns away, but not from astern and not while one hit c
   assert.deepEqual(end('breaker', 5, 0, 12, [{ t: 9, kind: 'toll', f: 0, l: 4 }]), [null, false])
 })
 
+test('an offer has a card of every plan and none that she has taken', () => { // the same card twice, four of one kind, won 35 of 100 last fights, another card of its plan 62 (count/table.mjs, 2026-12-22)
+  for (let seed = 1; seed <= 60; seed++) {
+    const won = rules.start(1, 'quay'), one = beaten(rules, sail(rules, seed), won), card = one.offer.cards[seed % 3], two = beaten(rules, take(one, card), won)
+    for (const v of [one, two]) for (const plan of rules.VOYAGE.cards) assert.equal(v.offer.cards.filter((c) => plan.includes(c)).length, 1)
+    assert.ok(!two.offer.cards.includes(card))
+  }
+})
 test('the page says what the next fight is, on Regular and on Hard', () => { // 22 December: the table began to read a line-up's `hard` as a line-up of its own, ours was a list of foes, and on Hard the sentence was gone
   const { choice } = pages(rules, WORDS)
   for (const hard of ['regular', 'hard']) for (let seed = 1; seed <= 6; seed++) for (const leg of [0, 1]) assert.match(choice({ ...sail(rules, seed, hard), leg, offer: { cards: [], parts: ['anchor'] } }, { card: null }, 'card'), /<p>Next: <b>[^<]+<\/b>\. [A-Z]\w* \w/)

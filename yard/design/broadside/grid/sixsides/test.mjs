@@ -9,7 +9,7 @@ import { makeSix } from '../board/six.js'
 import { gridOf } from '../board/cells.js'
 import { acts } from '../board/acts.js'
 import { taken, worst } from '../board/worst.js'
-import { beaten, fight, sail, take } from '../board/voyage.js'
+import { beaten, fight, many, sail, take } from '../board/voyage.js'
 
 const has = (s, k) => rules.legal(s).some((q) => q.key === k), press = (s, k) => (assert.ok(has(s, k), k), rules.step(s, k).state), foes = (s) => rules.see(s).foes.length
 /** A fight played at random; `each` sees every state, the key pressed in it and what came of it. */
@@ -67,10 +67,10 @@ test('Return Fire answers a torpedo too: it goes back to the boat that sent it',
   }
   assert.ok(struck > 20)
 })
-test('the last two small ones shoot once more and run, and nobody else does', () => {
-  // Turns 5 to 9 of a fight were a chase of one Torpedo Boat and one Toll Boat (a player who was told nothing, 2026-12-22).
+test('when less than one Freighter is left they shoot once more and run, and nobody else does', () => {
+  // Turns 5 to 9 of a fight were a chase of one Torpedo Boat and one Toll Boat, and in another of an Icebreaker and a Toll Boat (two players who were told nothing, 2026-12-22).
   const s = rules.start(1, 'close'), at = (kinds, due = []) => ({ ...s, due, foes: kinds.map((kind, i) => ({ id: `f${i}`, kind, q: -4 - i, r: 6, h: 1, wait: 1, aim: false })) }), end = (q) => rules.step(q, 'end').state
-  for (const kinds of [['chaser'], ['chaser', 'torpedoBoat']]) {
+  for (const kinds of [['chaser'], ['chaser', 'torpedoBoat'], ['icebreaker', 'tollBoat'], ['tollBoat', 'tollBoat', 'tollBoat']]) {
     const next = end(at(kinds)); assert.equal(rules.over(next), null); assert.ok(rules.see(next).last)
     const shot = rules.step(next, 'end'); assert.equal(rules.over(shot.state), 'won'); assert.ok(shot.events.some((e) => e.t === 'shot') === next.foes.some((f) => f.aim))
   }
@@ -100,8 +100,8 @@ test('what is new waits: a Shutter takes one hit in the turn it is laid and thre
     }
   }
   assert.ok(fresh > 10 && set > 10, `${fresh} ${set}`); assert.equal(sent, 0, 'a Shutter does not fire, so there is nobody to help')
-  const s = rules.start(3, 'rush', 'hard'); let n = 0
-  for (let q = s; !rules.over(q) && n < 5; q = rules.step(q, 'end').state) for (const { key, to } of rules.legal(q).filter((k) => k.kind === 'send')) { assert.ok(rules.see(q).foes.find((f) => f.id === to.id).hull > 1); const { foes: left } = rules.step(q, key).state; assert.ok(left.some((f) => f.id === to.id)); n++ }
+  let n = 0
+  for (let seed = 1; seed <= 6; seed++) for (let q = rules.start(seed, 'rush', 'hard'); !rules.over(q) && n < 30; q = rules.step(q, 'end').state) for (const { key, to } of rules.legal(q).filter((k) => k.kind === 'send')) { assert.ok(rules.see(q).foes.find((f) => f.id === to.id).hull > 1); const { foes: left } = rules.step(q, key).state; assert.ok(left.some((f) => f.id === to.id)); n++ }
   assert.ok(n)
 })
 // One foe before her port bow with its shot ready, and what lies on that side: [id, fresh].
@@ -143,15 +143,15 @@ test('Long Swing: she turns two sides where the wheel turns her one, and that on
     assert.equal(state.h, (calm.h - w * by + 6) % 6); assert.equal(rules.step(state, 'end').state.h, state.h); assert.equal(acts(events, [{ id: 'me', at: [0, 0] }]).filter((a) => a.do === 'turn' && a.id === 'me').length, 1)
   }
 })
-test('Beacon: this turn, and no other, foes of size 1 and 2 do not shoot, and they go to it; a bigger one takes no notice', () => {
-  for (const kind of ['tollBoat', 'chaser']) {
+test('Beacon: this turn, and no other, foes of size 1 to 3 do not shoot, and they go to it; a Freighter takes no notice', () => {
+  for (const kind of ['tollBoat', 'chaser', 'icebreaker']) {
     const s = { ...side1(kind, [['charge']]), hand: ['beacon'] }, places = rules.legal(s).filter((k) => k.key.startsWith('play:beacon')); assert.ok(places.length)
     for (const { key, to } of places) {
       const lit = press(s, key), { state, events } = rules.step(lit, 'end'), far = (f) => (Math.abs(f.q - to.cell[0]) + Math.abs(f.r - to.cell[1]) + Math.abs(f.q + f.r - to.cell[0] - to.cell[1])) / 2, f = (q) => q.foes.find((x) => x.id === 'f1')
-      assert.ok(!f(lit).aim); assert.ok(!events.some((e) => e.t === 'shot')); assert.equal(state.hull, s.hull); assert.equal(state.lure, null); if (f(state)) assert.ok(far(f(state)) <= far(f(s)), key)
+      assert.ok(!f(lit).aim); assert.ok(!events.some((e) => e.t === 'shot')); assert.equal(state.hull, s.hull); assert.equal(state.lure, null); if (f(state) && kind !== 'icebreaker' /* straight on first, and then one side round */) assert.ok(far(f(state)) <= far(f(s)), key)
     }
   }
-  const s = { ...side1('icebreaker', [['charge']]), hand: ['beacon'] }; assert.ok(rules.step(press(s, rules.legal(s).find((k) => k.key.startsWith('play:beacon')).key), 'end').events.some((e) => e.t === 'shot'))
+  const s = { ...side1('freighter', [['charge']]), hand: ['beacon'] }; assert.ok(rules.step(press(s, rules.legal(s).find((k) => k.key.startsWith('play:beacon')).key), 'end').events.some((e) => e.t === 'shot'))
 })
 test('Slipway: two turns after the Tug is lost another one lies at the stern, and only with that part', () => {
   const guarded = { ...side1('tollBoat', []), guard: 1 }
@@ -160,20 +160,33 @@ test('Slipway: two turns after the Tug is lost another one lies at the stern, an
     s = rules.step(s, 'end').state; assert.equal(s.guard, parts.length ? 3 : -1); assert.equal(rules.see(s).small.some((p) => p.id === 'guard'), !!parts.length)
   }
 })
-test('an offer on a voyage holds one card of each plan; what is taken comes twice, and is in the next first hand', () => {
+test('an offer on a voyage holds one card of each plan and none that lay in an offer before, taken or left; what is taken is in the next first hand, as often as the offer says', () => {
   const count = (list, id) => list.filter((c) => c === id).length
   for (let seed = 1; seed <= 30; seed++) {
-    let v = sail(rules, seed)
+    let v = sail(rules, seed); const lay = []
     for (const leg of [0, 1]) {
-      const b = beaten(rules, { ...v, leg }, rules.start(1)), { cards } = b.offer, card = cards[seed % 3]; assert.equal(cards.length, 3); for (const plan of rules.VOYAGE.cards) assert.equal(cards.filter((c) => plan.includes(c)).length, 1)
-      const next = take(b, card, null); assert.deepEqual(next.deck, [...v.deck, card, card])
-      const s = fight(rules, next); assert.ok(count(s.hand, card) >= 2); assert.equal(s.hand.length, 4); assert.deepEqual([...s.hand, ...s.draw].sort(), [...next.deck].sort())
+      const b = beaten(rules, { ...v, leg }, rules.start(1)), { cards } = b.offer, card = cards[seed % 3], n = many(rules.VOYAGE.copies, card); assert.ok(!cards.some((c) => lay.includes(c))); lay.push(...cards); assert.equal(cards.length, 3); for (const plan of rules.VOYAGE.cards) assert.equal(cards.filter((c) => plan.includes(c)).length, 1)
+      const next = take(b, card, null); assert.deepEqual(next.deck, [...v.deck, ...Array(n).fill(card)])
+      const s = fight(rules, next); assert.ok(count(s.hand, card) >= n); assert.equal(s.hand.length, 4); assert.deepEqual([...s.hand, ...s.draw].sort(), [...next.deck].sort())
       assert.deepEqual(take(b, null, null).deck, v.deck); v = next
     }
   }
 })
 test('what End turn says it costs is what it costs, and looking changes nothing', () => {
   everyFight((s, key, to) => { const was = JSON.stringify(s), f = future(rules, s); rules.deals(s); assert.equal(JSON.stringify(s), was); if (key === 'end') assert.equal(f.cost, rules.see(s).me.hull - rules.see(to.state).me.hull) })
+})
+// Half the lights of a voyage went to Hulks: "I saw them announced, but every other course looked worse" (a player, 2026-12-22).
+test('one of the three courses is always free of Hulks', () => {
+  let shut = 0, n = 7
+  for (let seed = 1; seed <= 100; seed++) {
+    let s = { ...rules.start(seed), hull: 99, due: [{ kind: 'freighter', turn: 99, way: 0, off: 0, far: 7 }] }; s.foes = s.foes.filter((f) => f.kind === 'hulk')
+    while (!rules.over(s)) {
+      const D = rowsOf(rules, s), told = new Set(D[0].F?.turns[0].bumps.map((h) => h.by)); if (D.length < 4 || !D[1].F) break
+      const on = D.slice(1).map((d) => d.crash.some((h) => !told.has(h.by)) || d.F.turns[0].bumps.length > 0); assert.ok(!on.every(Boolean), `seed ${seed}, turn ${s.turn}`); if (on.filter(Boolean).length === 2) shut++
+      const w = rules.legal(s).filter((k) => /^wheel/.test(k.key)); n = n * 48271 % 2147483647; if (n % 3) s = press(s, w[n % w.length].key); s = rules.step(s, 'end').state
+    }
+  }
+  assert.ok(shut > 20, `${shut}`)
 })
 test('nobody stands on somebody, nobody fires on turn one, and everything has its word', () => {
   everyFight((s, key, to) => {
@@ -203,12 +216,24 @@ test('the rows tell the same hits when she is about to be lost, and the first of
   let now = 0, next = 0, one = 0
   everyFight((s) => {
     const rich = rowsOf(rules, { ...s, hull: 99 }), poor = rowsOf(rules, { ...s, hull: 1 }), said = poor.map((d) => six.says(d, 99, poor)); assert.equal(poor.length, rich.length)
-    said.forEach((t, i) => assert.equal(t.replace(END, ''), six.says(rich[i], 99, rich)))
+    const bare = (t) => t.replace(/<li class="end">[^<]*<\/li>/g, '').replace('<li class="none">If she lives:</li>', ''); said.forEach((t, i) => assert.equal(bare(t), bare(six.says(rich[i], 99, rich))))
     const lost = poor.map((d) => d.over === 'lost' && d.V.me.hull === 0), told = said.map((t) => t.match(END)?.length ?? 0)
     if (lost[0]) { assert.match(said[0], /She is lost this turn/); now++ } else if (lost.length > 1 && lost.slice(1).every(Boolean)) { assert.match(said[0], /she is lost next turn/); next++ } else if (lost.some(Boolean)) one++
     assert.deepEqual(told, lost[0] || lost.length > 1 && lost.slice(1).every(Boolean) ? told.map((_, i) => +!i) : lost.map(Number))
   })
   assert.ok(now > 20 && next > 20 && one > 5, `${now} ${next} ${one}`)
+})
+// "The fight is won" with a Toll Boat in sight and no order given; and a Hulk that cost 1 in one row and 4 in another (a player, 2026-12-22).
+test('a row that wins because the last ones run says so, and what she runs over says why it costs what it costs', () => {
+  const six = makeSix({ sc: { g: gridOf('hex') }, words: WORDS, cards: WORDS.cards, phone: false }), told = (s) => six.says(rowsOf(rules, s)[0]); let twice = 0, out = 0
+  const boat = side1('tollBoat', [['charge'], ['charge']]), one = { ...boat, foes: boat.foes.slice(0, 1) }; assert.match(told({ ...one, last: true }), /The last ones run: the fight is won/); assert.match(told(press(one, 'fire:1')), />The fight is won</)
+  everyFight((s) => {
+    const D = rowsOf(rules, s); for (const d of D) {
+      const said = six.says(d, 99, D), run = [...d.crash, ...(d.F?.turns[0].bumps ?? [])].filter((h) => h.to === 'me' && h.who && h.who !== 'torpedo'); if (run.length !== 1 || !/Runs over an? [^<]*<(em|i)>/.test(said)) continue
+      if (/^(bow|stern)$/.test(run[0].side)) { assert.ok(said.includes(`double at the ${run[0].side}`), said); twice++ } if (run[0].out) { assert.ok(said.includes(`${run[0].out} card`), said); out++ }
+    }
+  })
+  assert.ok(twice > 20 && out > 20, `${twice} ${out}`)
 })
 test('every foe the Fighters cannot go to says why, and no other', () => {
   const why = new Set(); let to = 0

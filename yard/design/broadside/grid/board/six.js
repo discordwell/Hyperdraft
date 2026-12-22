@@ -126,8 +126,10 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     // what goes back to those that fired it
     const sent = t?.events.filter((e) => e.t === 'hit' && e.by === 'returnFire') ?? [], falls = sent.filter((e) => e.dmg).length
     const cost = (l) => { const n = l.reduce((q, h) => q + h.dmg, 0); return n ? `<em>−${n}</em>` : '<i>held</i>' }, bare = hits.filter((h) => !h.guard), n = sum(bare)
+    // why the same thing costs 1 in one row and 4 in another (a player, 2026-12-22)
+    const price = (l) => { const twice = [...new Set(l.map((h) => h.side).filter((n) => /^(bow|stern)$/.test(n)))], out = l.reduce((q, h) => q + (h.out ?? 0), 0), all = [...twice.map((n) => `double at the ${n}`), out && `${out} ${out === 1 ? 'card' : 'cards'} out`].filter(Boolean); return all.length ? `<span>${all.join(', ')}</span>` : '' }
     return { run, hits, aims, falls, harm: [...run, ...hits].reduce((q, h) => q + h.dmg, 0), first: [
-      ...(run.length ? [`<li class="bad">Runs over ${run.length > 1 ? `${run.length} things` : one(run[0].who)}${cost(run)}</li>`] : []),
+      ...(run.length ? [`<li class="bad">Runs over ${run.length > 1 ? `${run.length} things` : one(run[0].who)}${cost(run)}${price(run)}</li>`] : []),
       ...(free.length ? [`<li class="two"><div>Runs over ${free.length > 1 ? `${free.length} foes` : one(free[0].kind)}, free</div></li>`] : []),
       ...(hits.length ? [`<li class="bad${sent.length ? ' sent' : ''}"><div>${bare.length ? `${n} ${n === 1 ? 'hit' : 'hits'} on ${at.length > 2 ? `${at.length} sides` : beside(at)}` : words.guard[0].toUpperCase() + words.guard.slice(1)}</div>${bare.length ? cost(bare) : ''}${sent.length ? `<span>${falls ? `wrecks ${falls}` : 'sent back'}</span>` : bare.length && bare.length < hits.length ? `<span>${esc(words.guards?.(sum(hits.filter((h) => h.guard))) ?? words.guard)}</span>` : ''}</li>`] : []),
       ...list.filter((q) => q.on.length).map(who)], rest: list.filter((q) => !q.on.length).map(who) }
@@ -141,17 +143,17 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
   const dark = (d) => d.over === 'lost' && d.V.me.hull <= 0, doomed = (D, is = dark) => D?.length > 1 && D.slice(1).every(is)
   /** most: so many lines, and how many more there are. */
   function says(d, most = 99, D = null) {
-    if (d.over === 'won') return '<li class="end">The fight is won</li>'
+    if (d.over === 'won') return `<li class="end">${d.events.some((e) => e.t === 'gone' && e.why === 'left') ? 'The last ones run: the fight is won' : 'The fight is won'}</li>`
     // When she is lost whatever the wheel does, that is said once and straight, in the first row; the three below go on showing what comes if she lives (the lead, 2026-12-22: "she stops then" took a player two turns to read).
     const f = facts(d, D), all3 = doomed(D, (q) => q.over === 'lost'), end = dark(d.over ? d : D?.[1] ?? d) ? 'She is lost' : 'The watch ends'
-    if (d.over ? d.wheel === null || !all3 : all3 && d.wheel === null) f.first.unshift(`<li class="end">${d.wheel !== null ? end : d.over ? `${end} this turn` : `As things stand, ${end[0].toLowerCase()}${end.slice(1)} next turn`}</li>`)
+    if (d.over ? d.wheel === null || !all3 : all3 && d.wheel === null) f.first.unshift(`<li class="end">${d.wheel !== null ? end : d.over ? `${end} this turn` : `As things stand, ${end[0].toLowerCase()}${end.slice(1)} next turn`}</li>`, ...(d.over && d.wheel === null && dark(d) && d.F ? ['<li class="none">If she lives:</li>'] : []))
     const all = most === 99 ? [...f.first, ...f.rest] : f.first, more = f.first.length - most
     return all.slice(0, most).join('') + (more > 0 ? `<li class="none">and ${more} more</li>` : '') || '<li class="none">Nobody before her sides</li>'
   }
   const NAMES = { null: 'Next turn', '-1': 'Port', 0: 'Ahead', 1: 'Starboard' }
   /** What comes for certain is told whole without pointing at it: next turn, and the future the wheel is set for now. The two others keep to two lines until they are looked at. */
   function rows(D, { chosen, can, gaze, helm, card }) {
-    const small = (d, D) => { const { harm } = facts(d, D), lost = d.wheel === null ? dark(d) || doomed(D) : dark(d) && !doomed(D); return harm || lost ? `<em>${[harm && `−${harm}`, lost && 'lost'].filter(Boolean).join(' ')}</em>` : '' }
+    const small = (d, D) => { const { harm } = facts(d, D), lost = d.wheel === null ? dark(d) || doomed(D) : dark(d) && !doomed(D); return harm || lost ? `<em>${[harm && !(lost && d.over && d.wheel === null) && `−${harm}`, lost && 'lost'].filter(Boolean).join(' ')}</em>` : '' }
     const row = (d, i) => `<div class="deal${d.wheel === null ? ' next' : ''}${chosen === d.wheel ? ' on' : ''}${gaze === i ? ' seen' : ''}" data-deal="${i}" ${d.wheel !== null ? `data-wheel="${d.wheel}"` : ''}><h4>${d.wheel === -1 ? '◄ ' : ''}${NAMES[d.wheel]}${d.wheel === 1 ? ' ►' : ''}${d.wheel !== null && chosen === d.wheel && (d.wheel || card) ? `<span>${card ? esc(card) : 'ordered'}</span>` : ''}${d.wheel === null && helm ? `<span>${esc(helm)}</span>` : ''}${phone ? small(d, D) : ''}</h4>${glyph(d)}${phone ? '' : `<ul>${says(d, d.wheel === null || chosen === d.wheel ? 98 : 2, D)}</ul><ul class="all">${says(d, 99, D)}</ul>`}</div>`
     return `<section class="deals">${phone ? '' : '<h3>Who will stand before her sides</h3>'}${D.slice(0, 1).map(row).join('')}${D.length > 1 ? `<h3>${phone ? (doomed(D) ? 'If she lives' : 'The turn after') : doomed(D) ? 'If she lives, the turn after' : 'The turn after: a card to the wheel turns her'}</h3>${D.slice(1).map((d, i) => row(d, i + 1)).join('')}${can ? '' : ''}` : ''}</section>`
   }
