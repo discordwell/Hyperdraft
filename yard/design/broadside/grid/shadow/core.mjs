@@ -42,6 +42,7 @@ export const CARDS = { // Anchor, Fighters and Bombers go out once a fight: what
   hook: { count: () => 1, holds: 2, itself: 1 }, // it waits for no Fire, and there is no steam after it: laid with the wheel put over, she comes down next turn on whoever it holds. As a gun that holds what it does not break it held somebody in 15 of 100 fights (22 December)
   shutter: { takes: 2 },
   deep: { holds: 1 }, // while it stands on a bay: when she crushes a foe, nobody moves next turn; for two turns two of them won 80 of the last fights and not 43 (22 December) (the lead, 2026-12-22: a card that makes the crushing bigger and not safer)
+  petition: { now: 1, idle: 1 }, // it does nothing but lie in a hand, in steam too: somebody aboard has written (../../run/README.md)
   anchor: { now: 1 }, winch: { now: 1, pulls: 2, holds: 2 }, // done at once, and no bay holds them
   tug: { ship: 1, free: 1, holds: 1 }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 },
 }
@@ -153,7 +154,7 @@ function hitHer(s, x, y, way, n, by, { clears = 0, through = 0, ice = 0 } = {}) 
 // ---------------------------------------------------------------- her orders
 export const isShip = (id) => !!CARDS[id].ship
 /** What a card is this turn: in steam no bay takes one, and whatever is no small ship goes out as a Tug. */
-export const asNow = (s, id) => (s.steam && RULES.tugs && !isShip(id) ? 'tug' : id)
+export const asNow = (s, id) => (s.steam && RULES.tugs && !isShip(id) && !CARDS[id].idle ? 'tug' : id)
 /** Where the small ship of a bay starts, or its torpedo: beside the bay's foremost gun but one. */
 export const berth = (s, b) => cell(s, ROWS[b % 3][b % 3 === 1 ? 1 : 0], b < 3 ? -2 : 2)
 export const openBay = (s, b) => !s.bays[b] && !s.steam

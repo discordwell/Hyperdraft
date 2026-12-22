@@ -32,7 +32,7 @@ From `yard/design/broadside/`:
 - `node --test grid/<folder>/test.mjs` runs the tests of a folder: orders, rules, board, lesson, players, fullside, sixsides, shadow.
 - `node _bench/hand.mjs open|shot|click|drag|key|eval|errors|close <session> ...` is a hand on a page. It draws in software, a few pictures a second.
 - `node grid/players/table.mjs grid/<toy>/proof.mjs` (Her Shadow: `grid/shadow/rules.mjs`) is the table of the test players: THREE looks three turns ahead, HIDE, TAIL, PARK and RUN are the dull ones, NOW looks at this turn only.
-- `node grid/pieces/dawn.check.mjs <toy>` and `<toy>#look` hold the two films: nothing of the table on the stage, and a changed window breaks nothing.
+- `node grid/pieces/dawn.check.mjs <toy>` and `<toy>#look` hold the two films: nothing of the table on the stage, a changed window breaks nothing, and every shader compiles (the ice under the first lamp was missing for three hours, and nothing said so).
 - On a merge, a conflict in a built `index.html` means nothing: take either and build again.
 
 Shared by all three: `board/` (the table, the scene, the voyage, the refresher), `rules/`, `orders/`, `players/`, `pieces/` (small ships, crowd, the two films), `organ/` and `her/` (the two ships), `names/`.
@@ -64,8 +64,14 @@ Shared by all three: `board/` (the table, the scene, the voyage, the refresher),
 - Cards carry a picture (`board/faces.js`, `pieces/cards.js`): each is a window onto its deed, drawn from the pieces of the board and not from files. They come in one by one in the first seconds. Full Side has all of them, the other two only what they share with it.
 - `board/view.check.mjs` fails now and then on a busy machine, each time with another pair: labels are set apart only when the picture rests. It advises and holds nothing back.
 - The board drew 224 thousand triangles for an afternoon, for her town was of true houses there; now 155, and a picture costs less than on the morning of 22 December (measured in software only, not on the owner's card since).
-- Speed, measured once on the owner's own screen at double density: the board and a turn take the card 4 of 17 milliseconds, so there is room for much more of her. In the first lamp, from the first light on, the card says 40 and single pictures take 50: something there is heavy.
+- Speed, measured once on the owner's own screen at double density: the board and a turn take the card 4 of 17 milliseconds, so there is room for much more of her. In the first lamp, from the first light on, the card said 40 and single pictures took 50: her shadow was painted twice a second there. That is mended and not measured on the card again.
 - How large she looks, asked blind of people who had never seen her (three each, 2026-12-22): the instrument 3000 m at full sharpness, 2000 to 3000 from an arm's length, 1200 to 2000 on a page shrunk to less than half; the asleep ship 3000 to 4000, 2000 to 2500, 2400 to 3000. In the morning the instrument was 800, 600 to 800 and 600. Two things did it: a city with towers and small lit windows, and foes that are long ships and no longer look like small propeller planes. In Six Sides the camera now comes as near as the foes allow (she takes 31 to 41 % of the desk page, 22 before) and strangers say 1200 to 1500 m, 600 to 1000 before; `node board/view.check.mjs` proves on the page that every foe's number stays on its free part. The foes are still taken for shorter than they are.
+
+## The run around the fights (since 22 December, 22:15)
+
+- `world-ship/run.md` is the design, and it is decided: three roads, a chart that is dealt and wholly known, a wheel that answers one stop late on it too, lights as pay, one kind of stop for each thing that grows. `world-ship/first-stops.md` has twelve stops in full words. Every number stands in `yard/design/broadside/run/table.mjs`; the wiki's plan page will read the same table.
+- The Harbor, the first road, is being built around the three toys on the branch `broadside/the-road`: `run/road.mjs` (the rules, plain JSON), `run/README.md` (what a toy brings, `ROAD`), `board/road.js` (the pages). Full Side fills it first. A fresh player won its three fights on Hard with 1 of 12 lights and wanted to sail again, so its Hard is left alone.
+- `run.md` stands above the old `run.md` of the closed game, which only the numbers of Spire are still read from.
 
 ## What comes next
 

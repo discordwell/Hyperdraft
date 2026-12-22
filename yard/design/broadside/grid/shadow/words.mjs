@@ -10,7 +10,7 @@ export const WHERE = given.where.paragraphs
 export const FIGHTS = Object.fromEntries(given.lineups.map((l) => [l.id, l]))
 export const NOTES = given.notes
 export const WORDS = {
-  title: given.title, when: ['This turn', 'Next turn', 'The turn after'], hull: 'lights', hullOne: 'light', first: given.first, offer: given.offer, turn: given.turn,
+  title: given.title, when: ['This turn', 'Next turn', 'The turn after'], hull: 'districts', hullOne: 'district', first: given.first, offer: given.offer, turn: given.turn,
   decks: Object.fromEntries(given.decks.map((d) => [d.id, d.name])), about: Object.fromEntries(given.decks.map((d) => [d.id, d.text])),
   cards: {
     charge: card('charge', RED), double: card('doubleCharge', RED, { short: 'Double' }), breath: card('heldBreath', RED, { short: 'Breath' }), hands: card('allHands', GOLD, { short: 'Hands' }),
@@ -18,6 +18,7 @@ export const WORDS = {
     echo: card('echo', GOLD), gust: card('gust', VIOLET), hook: card('hook', VIOLET), shutter: card('shutter', GREEN), deep: card('deepNote', VIOLET, { short: 'Deep' }),
     anchor: card('anchor', GOLD), winch: card('winch', VIOLET),
     tug: card('tug', BLUE), fighters: card('fighters', BLUE), bombers: card('bombers', BLUE), torpedo: card('torpedo', BLUE),
+    petition: { name: 'Petition', text: 'Does nothing. Somebody aboard has written to you.', goes: 'It lies in your hand', tone: '#66708a' }, // it comes on the road: ../../run/README.md
   },
   parts: given.parts,
   kinds: {

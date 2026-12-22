@@ -1,4 +1,4 @@
-// Why she stopped, in one line: the shot that took most of her lights, who fired it, at which side and when.
+// Why she stopped, in one line: the shot that took most from her, who fired it, at which side and when.
 
 /** What one END took from her. before: the bodies as they stood when it was pressed. dmg: how hard it hit, as the board had said it (a fresh player, 2026-12-22: the board said 6 and the last page 3). had: what she had left when it came, if that was less (another one: the page said 4 when she had 3). */
 export function taken(events, before, turn) {

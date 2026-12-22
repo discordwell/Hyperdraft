@@ -34,10 +34,13 @@ async function hand(name, size, touch) {
   await press(...card); await press(...place); assert.equal(await loaded(), 1); await picture('laid')
   await page.locator('.tb-right [data-do=undo]').click(); assert.equal(await loaded(), 0)
 
+  // The number on a card is its key: it lifts the card and puts it down again. (22 December: for two hours the keys did nothing.)
+  if (!touch) { await page.keyboard.press('2'); assert.equal(await page.locator('.card.up kbd').innerText(), '2'); await page.keyboard.press('2'); assert.equal(await page.locator('.card.up').count(), 0) }
+
   // A gun that has fired takes no card this turn: it says so, and the card goes nowhere else.
   await page.evaluate((s) => window.table.begin(s), board([['fireboat', 0, -4, 2]], { port: { 2: 'shell', 3: 'shell' }, hand: ['shell'] })); await page.locator('.tb-left [data-key="fire:port"]').click(); await page.waitForTimeout(100)
   const fired = await page.evaluate(() => { const t = window.table, g = t.seen.me.loads.find((q) => q.open).cell, c = document.querySelector('.card').getBoundingClientRect(); return { card: [c.x + c.width / 2, c.y + 20], gun: t.scene.px(t.scene.flat(g), t.scene.UP) } })
-  await press(...fired.card); await press(...fired.gun); await page.getByText('open until next turn').waitFor({ timeout: 3000 }); assert.equal(await loaded(), 0)
+  await press(...fired.card); await press(...fired.gun); await page.getByText('Has fired').waitFor({ timeout: 3000 }); assert.equal(await loaded(), 0)
 
   // While she swings nothing is drawn of her guns, even with the pointer on an order; then they stand where she lies. (22 December: they stood there in the other direction.)
   if (!touch) {

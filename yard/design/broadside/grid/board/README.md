@@ -14,7 +14,7 @@ Everything in `../players/README.md`, and of that:
 
 | | |
 |---|---|
-| `legal` | `{ key, kind, text, card, to }`. `card` is the uid of the card it plays. `to` says where it goes: `{ cell: [x, y] }`, `{ own: [x, y] }` a cell of hers or a list of them, `{ side: 'port' }`, `{ wheel: -1 or 1 }`, `{ id: 'f2' }` a ship, or nothing: anywhere on the board. A key without a card is a standing order and gets a button (`hot`: its letter on the keyboard), which stays in its place when it is not legal. `kind: 'fire'` with a side is a full side fired now; `kind: 'take'` opens a choice |
+| `legal` | `{ key, kind, text, card, to }`. `card` is the uid of the card it plays. `to` says where it goes: `{ cell: [x, y] }`, `{ own: [x, y] }` a cell of hers or a list of them, `{ side: 'port' }`, `{ wheel: -1 or 1 }`, `{ id: 'f2' }` a ship, or nothing: anywhere on the board. With `of` beside `cell` (`{ cell, of: 'f2' }`) the foe is chosen first and then where it goes: the foe is pressed or the card dropped on it, only its own spaces stay lit, and an arrow says from where to where. A key without a card is a standing order and gets a button (`hot`: its letter on the keyboard), which stays in its place when it is not legal. `kind: 'fire'` with a side is a full side fired now; `kind: 'take'` opens a choice |
 | `see` | every body also carries `at`, `face`, `n`: use `B.body(piece)`. `size`, `crew: [left, all]`, `hand: [{ uid, id }]`, `piles: { draw, spent }`, `me.on: [{ cell, id, n }]` for what lies in her cells, `big` on a body: so many times its size, `me.parts: [{ on: [ahead, across], piece }]` for what is bolted to her deck, `falls` for what is on its way to her (below) |
 | events | the kernel's, and `{ t: 'shot', id, cells, at }` from a foe that fires: its whole line, and where it landed, or null. Say it when it hits nobody too. `{ t: 'draw' }` when a card is drawn within the turn: what was seen cannot be undone |
 | orders | `give(s, { what: 'wheel', by, text }, ...)`. `text` is what stands under Next turn. `what` finds the words her people answer with in `../orders/orders.json` |
@@ -106,7 +106,7 @@ steeply it looks down (0.9 without it). While she swings nothing is previewed (`
 |---|---|
 | `fights` | one entry for each fight: the id of a line-up, or a list of ids of which the voyage's seed picks one. The first is played with the starting deck |
 | `cards` | the ids that can be offered. After each fight but the last, three of them lie there, and None beside them. |
-| `parts` | `[{ id, moves }]`. Before the last fight three lie there, and one has to be taken. One of the three is always a part with `moves: true`, a new way to move |
+| `parts` | `[{ id, moves }]`. Before the last fight three lie there, and None beside them: what carries a drawback can be refused (the owner, 2026-12-22). One of the three is always a part with `moves: true`, a new way to move |
 | `mends` | how many lights come back between two fights (0 without it), or `{ regular, hard }` |
 | `copies` | optional: how many come with a card, for all alike or `{ any: 2, drill: 1 }`, and the card says it ("One of it"). What was taken is handed to `start` as `taken`; `words.offer` is the line over the cards |
 | `fresh` | optional: a card that has lain in an offer does not come again, whether she took it or left it. With `copies` the same card twice is four of one kind; in Full Side it won 35 of 100 last fights, another card of its plan 62, a wrong one 37. A player of Six Sides was offered twice what they had left lying. A pool needs as many cards as there are offers |

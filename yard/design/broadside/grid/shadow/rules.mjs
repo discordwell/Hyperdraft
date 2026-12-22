@@ -27,15 +27,32 @@ export const VOYAGE = {
   cards: [['roll', 'hands', 'breath', 'echo'], ['deep', 'winch'], ['escort', 'tug']], copies: 2, fresh: 1, // no card lies there twice: the second offer was the same three as the first (a fresh player, 2026-12-22)
   parts: [{ id: 'telegraph', moves: true }, { id: 'bowTugs', moves: true }, { id: 'breech' }, { id: 'grapnels' }],
 }
+/** What the road she sails takes from this toy: ../../run/README.md. The lighter fights are the first three of each longer one. */
+const lighter = (id, name, about) => { FOES_OF[`${id}.few`] = FOES_OF[id].slice(0, 3); return { id: `${id}.few`, name, about } }
+export const ROAD = {
+  trades: ['A Full Side', 'Small Ships', 'Under Her'],
+  cards: { hands: [0, 'plain'], breath: [0, 'plain'], roll: [0, 'seldom'], echo: [0, 'seldom'], tug: [1, 'plain'], escort: [1, 'seldom'], winch: [2, 'plain'], deep: [2, 'seldom'] },
+  drilled: {},
+  ships: { tug: 'tug', fighters: 'fighters', third: 'bombers' },
+  parts: { breech: 'small', telegraph: 'small', grapnels: 'great' },
+  ways: ['bowTugs', 'telegraph'],
+  lineups: [lighter('ferries', 'A Chain Ferry', 'A Chain Ferry, a Freighter, a Chaser.'), lighter('depot', 'A Depot Ship', 'A Depot Ship that never moves, a Freighter, a Chaser.')],
+  fights: { first: ['morning'], trades: [['depot.few', 'morning'], ['morning'], ['ferries.few', 'morning']] },
+  hard: [{ id: 'ferries', part: 'breech' }, { id: 'depot', part: 'grapnels' }],
+  last: ['convoy', 'last'],
+  next: ['tailed'],
+}
+/** A harder start: one Chaser more, already astern. */
+const TAIL = [0, 'chaser', -7, 4, 0]
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const LIGHTS = { hard: RULES.lights, regular: 18 }, BAYS = ['port bow', 'port middle', 'port stern', 'starboard bow', 'starboard middle', 'starboard stern']
 
 /** Where each part stands on her: [ahead, across], and the piece that stands there. */
 const STANDS = { telegraph: [-2, 0, 'thruster'], bowTugs: [3, 0, 'claw'], breech: [0, 0, 'twin'], grapnels: [0, 0, 'anchor'] }
-/** deck: one of DECKS, or on a voyage what she has by now: { deck, parts, lights: what is left of them }. */
+/** deck: one of DECKS, or on a voyage or a road what she has by now: { deck, parts, lights: what is left of them, of: how many there are, next: the harder starts }. */
 export function start(seed, lineup, difficulty = 'hard', deck = 'first') {
-  const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck, lights = LIGHTS[difficulty]
-  return newFight(seed, FOES_OF[lineup], { deck: has.deck, parts: has.parts ?? [], lights, left: has.lights ?? lights, taken: has.taken })
+  const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck, lights = has.of ?? LIGHTS[difficulty], foes = [...FOES_OF[lineup], ...(has.next?.includes('tailed') ? [TAIL] : [])]
+  return newFight(seed, foes, { deck: has.deck, parts: has.parts ?? [], lights, left: has.lights ?? lights, taken: has.taken })
 }
 export const over = (s) => s.over
 export const now = (s) => ({ ...clone(s), delay: 1 })
@@ -69,7 +86,7 @@ export function legal(s) {
   if (canPull(s)) keys.push({ key: 'tugs:-1', kind: 'helm', text: 'Tugs to port', hot: 'Q', to: { wheel: -1 } }, { key: 'tugs:1', kind: 'helm', text: 'Tugs to starboard', hot: 'E', to: { wheel: 1 } })
   for (const by of [1, -1]) if (canRing(s, by)) keys.push({ key: `ring:${by}`, kind: 'helm', hot: by > 0 ? 'W' : 'S', text: `${by > 0 ? 'Faster' : 'Slower'}: ${s.speed + by} ahead` })
   if (s.orders && canFire(s)) keys.push({ key: 'fire', kind: 'fire', text: 'Fire', hot: 'F' })
-  if (canHide(s)) keys.push({ key: 'dark', kind: 'helm', text: 'Lights out', hot: 'L' })
+  if (canHide(s)) keys.push({ key: 'dark', kind: 'helm', text: 'Darken Ship', hot: 'L' })
   const g = grid(s)
   for (const c of s.hand.filter((q) => s.orders >= costs(asNow(s, q.id), q.id))) {
     const id = asNow(s, c.id), add = (k, to, where) => keys.push({ key: `card:${c.uid}:${k}`, kind: 'card', text: NAMES[id], card: c.uid, to, undo: `${NAMES[c.id]}${id === c.id ? '' : ' as a Tug'}, ${where}` })

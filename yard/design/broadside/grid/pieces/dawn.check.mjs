@@ -47,6 +47,7 @@ const halves = {
 let wrong = 0
 for (const said of toys) for (const half of said.includes('#') ? [said.split('#')[1]] : Object.keys(halves)) {
   const [toy, ship] = said.split('#')[0].split('?'), page = await browser.newPage({ viewport: { width: 640, height: 360 } }), errors = [], name = `${said.split('#')[0]}#${half}`; page.setDefaultTimeout(50000); page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text().match(/ERROR: .*/)?.[0] ?? m.text().slice(0, 200))) // a shader that does not compile throws nothing, and what it paints is only missing (the ice under the first lamp, 2026-12-22)
   try { const n = await halves[half](page, `${pathToFileURL(join(here, '..', toy, 'index.html'))}${ship ? `?${ship}` : ''}`); assert.deepEqual(errors, []); console.log(`${name}: holds, ${n} things drawn`) } catch (e) { wrong++; console.log(`${name}: ${e.message}`) }
   await page.close()
 }

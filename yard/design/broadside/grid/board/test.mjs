@@ -102,3 +102,12 @@ test('and when nothing goes on there, the picture stays, until somebody stirs', 
   const p = pulse(), a = beats(p, 1000, 10); let t = a.t, drawn = 0; for (const end = t + 60000; t < end;) { const on = p.steps(t, false).length > 0; drawn += on; t += on ? 1000 : 16 } assert.ok(drawn > 5 && drawn < 18, `${drawn} pictures in a minute of quiet`)
   while (p.steps(t, false).length) t += 1000; p.stir(); assert.deepEqual(p.steps(t + 3000, true), [0.1]) // and what he begins is seen from its beginning
 })
+// "What carries a drawback can be refused, wherever it comes from." (The owner, by way of the lead, 2026-12-22.)
+test('on a voyage a part can be refused as a card can, in every toy', async () => {
+  const { fight, pages, sail, take } = await import('./voyage.js')
+  for (const toy of ['sixsides', 'fullside', 'shadow']) {
+    const rules = await import(`../${toy}/rules.mjs`), { WORDS } = await import(`../${toy}/words.mjs`), v = { ...sail(rules, 3), leg: 1, lights: 9, back: 2, of: 12, offer: { cards: rules.VOYAGE.cards.flat().slice(0, 3), parts: rules.VOYAGE.parts.slice(0, 3).map((p) => p.id), copies: rules.VOYAGE.copies ?? 1 } }
+    for (const step of ['card', 'part']) { const page = pages(rules, WORDS).choice(v, { [step]: null }, step); assert.ok(page.includes(`data-pick="${step}:"`) && page.includes('Take none'), `${toy} ${step}`); assert.ok(!/\blights?\b/i.test(page), toy) }
+    const next = take(v, null, null); assert.deepEqual(next.parts, []); assert.equal(rules.over(fight(rules, next)), null)
+  }
+})
