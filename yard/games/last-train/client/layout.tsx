@@ -79,9 +79,10 @@ export const HERO_HOLD = 24;
  * stand taller: `tall` times a foe's height at most, tried down to 1 where the width is short; the track never so high that
  * the engine at the train's largest leaves less than `sky` of the height over it; their feet at most `sunk` px behind their
  * plates for the sake of that. `lead`: how far the train stands back from the window's left, a share of the width, so they
- * are ahead of it. `gap`: between two of them; `step`: the least between two middles, however crowded the ground.
+ * are ahead of it. `gap`: between two of them; `step`: the least between two middles, however crowded the ground. `plate`:
+ * Daisy's plate's height there, its two rows and no more, for it hangs over the arms of those either side of it.
  */
-export const NEAR = { tall: [1.25, 1.18, 1.11, 1.05, 1], sky: 0.05, sunk: 20, lead: 0.05, gap: 20, step: 40 } as const;
+export const NEAR = { tall: [1.25, 1.18, 1.11, 1.05, 1], sky: 0.05, sunk: 20, lead: 0.05, gap: 20, step: 40, plate: 62 } as const;
 /** The most flatcars a train runs (Long Siding, LN290). */
 export const FLATCARS_MOST = 10;
 
@@ -207,13 +208,15 @@ const MODELS = trainTuning(game).townModels;
 
 /**
  * The fight's foes with the places kept for those still to come on the line ahead, each `gone` until it comes: the Company
- * Town builds its models there, and nothing moves when one comes on.
+ * Town builds its models there, and nothing moves when one comes on. They come on from the left, so the first
+ * has the place furthest in and the next none to go through.
  */
 export function withComing(foes: LayoutInput["foes"]): LayoutInput["foes"] {
   const model = foes.map((f) => foeData(f.kind)?.town?.model as string | undefined).find((m) => m !== undefined);
   if (model === undefined) return foes;
-  const missing = Math.max(0, MODELS - foes.filter((f) => f.place.at === "ahead").length);
-  return [...foes, ...Array.from({ length: missing }, (_, i) => ({ uid: -1 - i, kind: model, place: { at: "ahead" } as const, gone: true as const }))];
+  const built = foes.filter((f) => f.place.at === "ahead").reverse();
+  const missing = Math.max(0, MODELS - built.length);
+  return [...Array.from({ length: missing }, (_, i) => ({ uid: -1 - i, kind: model, place: { at: "ahead" } as const, gone: true as const })), ...built, ...foes.filter((f) => f.place.at !== "ahead")];
 }
 
 const bottomOf = (r: Rect): number => r.y + r.h;
@@ -430,7 +433,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     HI,
     PLATE_GAP,
   );
-  const heroPlate: Rect = { x: row[0]!.x, y: rowY, w: row[0]!.w, h: PLATE.h };
+  const heroPlate: Rect = { x: row[0]!.x, y: rowY, w: row[0]!.w, h: ahead === null ? PLATE.h : NEAR.plate };
   const rowPlate = new Map(rowFoes.map((f, i) => [f.uid, { x: row[i + 1]!.x, y: rowY, w: row[i + 1]!.w, h: PLATE.h } satisfies Rect]));
   const rowChip = new Map(boardedCars.map((n, i) => {
     const r = row[1 + rowFoes.length + i]!;

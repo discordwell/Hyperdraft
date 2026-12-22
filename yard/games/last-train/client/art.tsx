@@ -378,17 +378,18 @@ export function standInKind(key: string): StandInKind {
 // ---- the tables ---------------------------------------------------------------------------------------------------
 
 /**
- * The foes painted facing left who stand ahead of the train, at the ground's left (layout.tsx `NEAR`): drawn left for
- * right they face the train they stop. Regression (2026-12-22): the Yard Bull swung with his back to it.
+ * Which way the foes who stand ahead of the train are painted facing: each is drawn facing Daisy from where it stands
+ * (layout.tsx `NEAR`), left for right where that is the other way. Regression (2026-12-22): the Yard Bull swung with his
+ * back to the train, and a Slag Ladle poured away from it.
  */
-const PAINTED_AWAY: ReadonlySet<string> = new Set(["yard_bull", "rail_gang", "tie_burner"]);
+const PAINTED: Readonly<Record<string, "left" | "right">> = { yard_bull: "left", rail_gang: "left", tie_burner: "left", town_model: "left", slag_ladle: "right" };
 
 export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
   painted: (key) => figureSheet(paintedId(key) ?? "", "idle"),
-  mirrored: (key) => PAINTED_AWAY.has(figureId(key) ?? ""),
+  paintedFacing: (key) => PAINTED[figureId(key) ?? ""] ?? null,
   standIn: (key) => {
     const char = /^char\/([a-z0-9_]+)\/[a-z0-9_]+$/.exec(key);
     const id = char !== null ? char[1]! : figureId(key);
@@ -418,7 +419,9 @@ export const stage: StageTable = {
   poses: (key) => (paintedId(key) === ART.flat ? ["idle"] : figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => poseOf(paintedId(key)!, p) === p)),
   // A struck figure flashes toward white fire, never red (packet section 7). The train is there already, running, and
   // never walks; a foe draws up beside it, and beaten it is left behind, a man off his feet (the owner's pitch, BRIEF 5.37).
-  looks: (key) => ({ hit: "flash", defeat: ["legs", "trolley"].includes(gaitOf(key) ?? "") ? "tumbles" : "slides", ...(["paws", "legs", "trolley"].includes(gaitOf(key) ?? "") ? { leaps: true as const } : {}), ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
+  // To strike the train a dog or a man leaps up at it, and a machine drives up against it. Regression (a player's look,
+  // 2026-12-22): ladles, models, the Hangman and his crane struck the bare ground under it.
+  looks: (key) => ({ hit: "flash", defeat: ["legs", "trolley"].includes(gaitOf(key) ?? "") ? "tumbles" : "slides", ...(["paws", "legs", "trolley"].includes(gaitOf(key) ?? "") ? { leaps: true as const } : gaitOf(key) === "wheels" ? { leaps: "swerves" as const } : {}), ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
   // The act's place, read through the art table by its key (its stand-in included), its rail on the stage's rail.
   backdrop: (key) => ({ picture: key, holds: RAIL_ROW }),
   // The land going by, the wheels and rods, the smoke and the sway (rail/scenery.ts), drawn out to the window's sides,

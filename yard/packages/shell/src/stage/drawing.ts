@@ -4,6 +4,7 @@
 // load pixi: it would come before the title (test/first-script.test.ts).
 
 import { askFor, hasLanded } from "../art/coming.ts";
+import type { ArtTable, StageFigure } from "../game.ts";
 
 /** Where a figure sits in its drawing, in the drawing's pixels. */
 export type Measured = {
@@ -26,6 +27,12 @@ export type Measured = {
 /** The box a stand-in is drawn for: a figure about twice as tall as it is wide. */
 export const STAND_IN_BOX = { w: 240, h: 480 } as const;
 
+/** Whether a figure's pictures are drawn left for right: the scene has it face the other way than it is painted (game.ts `ArtTable.paintedFacing`). */
+export function turnsAbout(art: Pick<ArtTable, "paintedFacing">, key: string, faces: StageFigure["faces"] | undefined): boolean {
+  const painted = art.paintedFacing?.(key) ?? null;
+  return painted !== null && faces !== undefined && painted !== faces;
+}
+
 /** A drawing made in code as an image's address. */
 export function svgUrl(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -33,7 +40,7 @@ export function svgUrl(svg: string): string {
 
 /**
  * An image as a canvas: a drawing made in code (an SVG) is rasterized at `k` times its size so its alpha survives the
- * upload. `mirrored`: left for right (game.ts `ArtTable.mirrored`), so all that is measured on it is as it is drawn.
+ * upload. `mirrored`: left for right (`turnsAbout`), so all that is measured on it is as it is drawn.
  */
 export function raster(url: string, k = url.startsWith("data:image/svg") ? 2 : 1, mirrored = false): Promise<HTMLCanvasElement> {
   return new Promise((resolve, reject) => {

@@ -867,9 +867,10 @@ export type StageTable = {
     /**
      * It leaps at one who stands on higher ground (a dog on the grass at a car on its rail; ask last-train
      * T6-train-stage): its blow carries it up to its victim, and it drops back as it recoils. Absent: it strikes along
-     * the ground it stands on.
+     * the ground it stands on. `swerves`: one on wheels, which runs up to its victim's line first and along it, its shadow
+     * under it, and back to its own the same way: past whoever stands on its line, never through them.
      */
-    readonly leaps?: true;
+    readonly leaps?: true | "swerves";
   };
   /** A backdrop by key: a picture from the art table, or a drawing made in code (blocks, ground, a room dug out). */
   backdrop(key: string): {
@@ -1165,8 +1166,8 @@ export type ArtTable = {
   readonly hero?: string;
   /** A figure's idle as it was painted: the sheet's size and the painted part on it (left, top, right, bottom). Absent, or null, the shell shows the sheet whole (ui/Foe.tsx). */
   painted?(art: string): Painted | null;
-  /** Whether a figure's pictures are painted facing away from the side this game stands it on: the stage then draws them left for right. Absent: as painted. */
-  mirrored?(art: string): boolean;
+  /** Which way a figure's pictures are painted facing: the stage draws them left for right where the scene has it face the other way (`StageFigure.faces`). Absent, or null: as painted, whichever way it faces. */
+  paintedFacing?(art: string): "left" | "right" | null;
 };
 
 export type Painted = { readonly w: number; readonly h: number; readonly box: readonly [number, number, number, number] };

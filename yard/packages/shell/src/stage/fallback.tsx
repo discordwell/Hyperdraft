@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { useComing } from "../art/use-coming.ts";
 import type { ArtTable, StageFigure, StageScene, StageTable } from "../game.ts";
 import type { Measured } from "./drawing.ts";
-import { STAND_IN_BOX, measure, raster, svgUrl } from "./drawing.ts";
+import { STAND_IN_BOX, measure, raster, svgUrl, turnsAbout } from "./drawing.ts";
 import type { StageTokens } from "./light.ts";
 import { DARK_K, POOL_ALPHA, SHADOW_ALPHA, TURNED, VALUE } from "./light.ts";
 import { backdropSource, underBackdrop } from "./place.ts";
@@ -81,7 +81,7 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   const rest = f.kind === "down" && poses.includes("defeat") ? "defeat" : (poses[0] ?? "idle");
   const standIn = props.art.standIn(f.art)(STAND_IN_BOX);
   const own = { rest: props.art.figure(f.art, rest), idle: props.art.figure(f.art, poses[0] ?? "idle") };
-  const about = props.art.mirrored?.(f.art) === true;
+  const about = turnsAbout(props.art, f.art, f.faces);
   const ink = { standIn: useInk(svgUrl(standIn)), rest: useInk(own.rest ?? svgUrl(standIn), about && own.rest !== null), idle: useInk(own.idle ?? svgUrl(standIn), about && own.idle !== null) };
   // Its stand-in stands in its place until its pictures are here and measured (markup made outside a browser never measures).
   const picture = typeof Image === "undefined" || (ink.rest !== null && ink.idle !== null) ? own.rest : null;

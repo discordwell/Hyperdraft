@@ -569,6 +569,25 @@ describe("a foe felled this fight", () => {
   });
 });
 
+// Regression (a player's look, 2026-12-22): the Town's second model came on from the left through the first, and stood with
+// its back to Daisy.
+describe("the Town's models on the line ahead", () => {
+  it("stand the first built furthest in, the next to its left, each facing Daisy", async () => {
+    const { facesOf } = await import("../scene.tsx");
+    const town = { uid: 1, kind: "company_town", place: { at: "alongside" } as FoePlace };
+    const model = (uid: number) => ({ uid, kind: "town_model", place: { at: "ahead" } as FoePlace });
+    for (const { name, box } of boxes) {
+      const spot = (foes: Parameters<typeof trainLayout>[1]["foes"], uid: number) => trainLayout(box, { flatcars: 3, cars: {}, foes }, aspectOf).foes.find((f) => f.uid === uid)!;
+      const alone = spot([town, model(2)], 2).feet.x;
+      expect(spot([town, model(2), model(3)], 2).feet.x, `${name}: the first keeps its place`).toBeCloseTo(alone, 1);
+      expect(spot([town, model(2), model(3)], 3).feet.x, `${name}: the second comes up on its left`).toBeLessThan(alone);
+    }
+    expect(facesOf({ place: { at: "ahead" }, feet: { x: 100, y: 0 } }, 300)).toBe("right");
+    expect(facesOf({ place: { at: "ahead" }, feet: { x: 500, y: 0 } }, 300)).toBe("left");
+    expect(facesOf({ place: { at: "alongside" }, feet: { x: 100, y: 0 } }, 300)).toBe("left");
+  });
+});
+
 // T7 r2 looker-screen 3: every foe alongside wore its intent across its face or chest, at every size.
 describe("a foe alongside's intent", () => {
   it("never stands on the top half of its own figure, at every size", () => {
