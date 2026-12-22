@@ -5,14 +5,14 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Game, GameState, LegalAction, MapRules, Mechanic, RunState, Sim } from "@yard/core";
+import type { Game, GameState, HubOffer, LegalAction, MapRules, Mechanic, RunState, Sim } from "@yard/core";
 import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Bot, Decision } from "../src/index.ts";
 import { RUN_DEFAULTS, makeBot, newStats, parseFlags, playMeasuredRun, publicModel, splitFlags } from "../src/index.ts";
 import { RunRecord } from "../src/kit-record.ts";
 import type { RunPart } from "../src/kit-record.ts";
 import type { PlayedRow, Start } from "../src/kit-play.ts";
-import { CannotPlay, playAll } from "../src/kit-runner.ts";
+import { CannotPlay, WorkersDied, nameOf, playAll } from "../src/kit-runner.ts";
 import { KIT, kitHash, layKit } from "../src/kit.ts";
 import { MENDS, mendBuild, withRestKeys } from "../src/kit-mend.ts";
 import { testDir } from "../../tmp/src/test.ts";
@@ -148,7 +148,8 @@ describe("a run read into a row", () => {
     expect(all.every((f) => f.open.includes("elite") && f.open.length > 1 && f.hard === (f.took === "elite"))).toBe(true);
   });
 
-  it("says a gift once with what was taken of it, though it stands on two screens running", () => {
+  /** The stub's map with a module that offers `offers` before the first way on; taking one ends the offer. */
+  const giving = (offers: readonly HubOffer[]): Game => {
     const gift = {
       id: "gift",
       role: "risk",
@@ -160,15 +161,20 @@ describe("a run read into a row", () => {
       hooks: {},
       run: { init: () => 0, close: (_es: unknown, _s: unknown, r: number) => r },
       hub: {
-        menu: (_g: Game, _run: RunState, r: number | null) => (r === 0 ? [{ payload: "purse", name: "A Purse", price: "1 health" }] : []),
-        apply: (sim: Sim) => {
-          sim.state.run.gold += 30;
+        menu: (_g: Game, _run: RunState, r: number | null) => (r === 0 ? offers : []),
+        apply: (sim: Sim, _r: number | null, payload: string) => {
+          if (payload === "purse") sim.state.run.gold += 30;
           return 1;
         },
         leave: {},
       },
     } as unknown as Mechanic;
-    const game = { ...stubMap, rules: { ...stubMap.rules, mechanics: { ...stubMap.rules.mechanics, risk: gift } } } as Game;
+    return { ...stubMap, rules: { ...stubMap.rules, mechanics: { ...stubMap.rules.mechanics, risk: gift } } } as Game;
+  };
+  const PURSE = { payload: "purse", name: "A Purse", price: "1 health" };
+
+  it("says a gift once with what was taken of it, though it stands on two screens running", () => {
+    const game = giving([PURSE]);
     // Left before the first fight; after it seen beside the fight's cards, and taken on the board that follows them.
     const at: string[] = [];
     const part = played(game, newRun(game, { seed: seed(3), difficulty: "regular" }), greedy(game), (s, legal, d) => {
@@ -180,6 +186,14 @@ describe("a run read into a row", () => {
     expect(at).toEqual(["board", "reward", "board"]);
     const seen = { act: 1, offered: ["gift:purse"], names: ["A Purse"] };
     expect(part.gifts).toEqual([{ ...seen, took: [] }, { ...seen, took: ["gift:purse"] }]);
+  });
+
+  it("says an offer the player walked away from as one of which nothing was taken", () => {
+    const game = giving([{ ...PURSE, gives: "30 gold." }, { payload: "walk", name: "Walk on", price: "nothing" }]);
+    const answered = (act: string) => played(game, newRun(game, { seed: seed(3), difficulty: "regular" }), greedy(game), (_s, legal, d) => legal.find((l) => l.key === `mech:gift:${act}`)?.key ?? d.key).gifts;
+    const seen = { act: 1, offered: ["gift:purse"], names: ["A Purse"] };
+    expect(answered("walk")).toEqual([{ ...seen, took: [] }]);
+    expect(answered("purse")).toEqual([{ ...seen, took: ["gift:purse"] }]);
   });
 });
 
@@ -194,12 +208,20 @@ describe("many runs", () => {
     else process.env["YARD_LOCK_DIR"] = lock;
   });
 
-  /** A kit whose worker plays nothing: what it does with a run is told by the run's seed. */
+  /** A kit whose worker plays nothing: what it does with a run is told by the run's seed, and how it loads by the player's name. */
   const kit = testDir("yard-kit-fake-");
   writeFileSync(
     join(kit, "kit-worker.ts"),
-    `process.on("disconnect", () => process.exit(0));
+    `import { appendFileSync, readFileSync } from "node:fs";
+process.on("disconnect", () => process.exit(0));
 process.on("message", (m: any) => {
+  if (m.t === "ask" && m.ask.player === "broken") process.exit(1);
+  if (m.t === "ask" && m.ask.player.startsWith("killed")) {
+    // "killed 2 3": the second and the third process to load are killed before they have.
+    const file = import.meta.dirname + "/" + m.ask.player;
+    appendFileSync(file, "x");
+    if (m.ask.player === "killed" || m.ask.player.split(" ").includes(String(readFileSync(file, "utf8").length))) process.kill(process.pid, "SIGKILL");
+  }
   if (m.t === "ask") return void process.send!(m.ask.player === "none" ? { t: "cannot", why: "it has no such player" } : { t: "ready", plays: "x" });
   if (m.start.seed === 2) return void process.send!({ t: "bad", id: m.id, why: "it threw" });
   if (m.start.seed === 3) { console.error("out of memory"); process.exit(7); }
@@ -209,7 +231,8 @@ process.on("message", (m: any) => {
 `,
   );
   const ask = (player: string) => ({ game: "x", pack: { module: "x", export: "x" }, player, laid: {} });
-  const starts = (n: number): Start[] => Array.from({ length: n }, (_, i) => ({ seed: i + 1, difficulty: "hard", salt: 0 }));
+  const seeds = (...xs: number[]): Start[] => xs.map((seed) => ({ seed, difficulty: "hard", salt: 0 }));
+  const starts = (n: number): Start[] => seeds(...Array.from({ length: n }, (_, i) => i + 1));
 
   it("one that throws, one whose process dies and one that never ends are each said with why, and every other run is played", async () => {
     const rows: number[] = [];
@@ -227,5 +250,42 @@ process.on("message", (m: any) => {
     await expect(playAll({ yard: kit, kit, ask: ask("none"), starts: starts(5), workers: 2, limitMs: 60_000, onRow: () => {}, onBad: () => {} })).rejects.toThrow(CannotPlay);
     expect(Date.now() - t).toBeLessThan(30_000);
     expect(existsSync(kit)).toBe(true);
+    await expect(playAll({ yard: kit, kit, ask: ask("broken"), starts: starts(5), workers: 2, limitMs: 60_000, onRow: () => {}, onBad: () => {} })).rejects.toThrow(CannotPlay);
   }, 60_000);
+
+  it("a worker killed while it loads is started again, and the build is not blamed; a machine that kills each one ends it", async () => {
+    const rows: number[] = [];
+    const bad: number[] = [];
+    const o = { yard: kit, kit, workers: 1, limitMs: 60_000, onRow: (r: PlayedRow) => void rows.push(r.seed), onBad: (s: Start) => void bad.push(s.seed) };
+    // The first process dies in the run of seed 3; the two after it before they have loaded.
+    expect(await playAll({ ...o, ask: ask("killed 2 3"), starts: seeds(1, 3, 5, 6) })).toBe(null);
+    expect([rows, bad]).toEqual([[1, 5, 6], [3]]);
+    // Killed before any had loaded: no more the build's doing.
+    rows.length = 0;
+    expect(await playAll({ ...o, ask: ask("killed 1"), starts: seeds(1, 5) })).toBe(null);
+    expect(rows).toEqual([1, 5]);
+    await expect(playAll({ ...o, ask: ask("killed"), starts: seeds(1, 5) })).rejects.toThrow(WorkersDied);
+  }, 60_000);
+
+  it("ends when its time is up: the rows so far stand, the runs under way are given up and not called bad, and no other starts", async () => {
+    const rows: number[] = [];
+    const bad: number[] = [];
+    const end = await playAll({ yard: kit, kit, ask: ask("some"), starts: seeds(5, 4, 4, 6, 7), workers: 2, limitMs: 60_000, forMs: 4000, onRow: (r) => void rows.push(r.seed), onBad: (s) => void bad.push(s.seed) });
+    expect([end, rows, bad]).toEqual([{ givenUp: 2 }, [5], []]);
+  }, 60_000);
+});
+
+describe("a player's name", () => {
+  it("says all that is laid on it, a file by what it holds: with other numbers in it, it is another player", () => {
+    const dir = testDir("yard-kit-name-");
+    const [one, two, copy] = ["one", "two", "copy"].map((f) => join(dir, f)) as [string, string, string];
+    writeFileSync(one, "1");
+    writeFileSync(two, "2");
+    writeFileSync(copy, "1");
+    const by = (routeNumbers: string): string => nameOf({ player: "strongest", laid: { habits: "bold", route: "priced", routeNumbers, draft: "none" } });
+    expect(by(one)).toMatch(/^strongest --habits bold --route priced --route-numbers [0-9a-f]{8} --draft none$/);
+    expect(by(two)).not.toBe(by(one));
+    expect(by(copy)).toBe(by(one));
+    expect(nameOf({ player: " strongest  --omit jab", laid: {} })).toBe("strongest --omit jab");
+  });
 });
