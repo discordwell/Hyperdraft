@@ -26,12 +26,11 @@ import { cardOf } from "../mechanics/fall/data.ts";
 import type { FallState } from "../mechanics/types.ts";
 import { COLOURS, FALL } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
-import { stingTaken } from "./board/board.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { Composed, PgObs, PgState, Shape } from "./shape.tsx";
-import { COMPOSED, DEPTH_OF_ACT, FIG, VALUE, ZONE, composeTag, draftOf, mechOf } from "./shape.tsx";
+import { COMPOSED, DEPTH_OF_ACT, FIG, VALUE, ZONE, composeTag, draftOf, mechOf, stingTaken } from "./shape.tsx";
 import { orderOf, sameOrder } from "./turn.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------

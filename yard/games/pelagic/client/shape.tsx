@@ -25,7 +25,7 @@ import type { Body, EatView, FallView, FollowerView, KinView, PlateNumbers } fro
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
 import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
-import { parsePayload, payloadText } from "../mechanics/types.ts";
+import { FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
 
 export type { Body, CardKind, Colour, EatView, FallPayload, FallView, StrikePart, FollowerView, KinBlock, KinView, ManaCost, OrderKind, PlayWay, StrikerAhead, StrikeRef, Thing, Told };
 
@@ -667,3 +667,6 @@ export type FightLayout = {
 //   "phone"]`), `INTRO`, `DRESS`, `CREDITS`, `WORDS` (every string a control or a page says at rest, in one table).
 
 export type { CardFaceView, DesignBox };
+
+/** What its Sting takes from this foe in a run of the turn's end, or null where it does not come to that. */
+export const stingTaken = (told: readonly Told[], foe: number): number | null => told.find((t) => t.ev === FALL_EV.stung && t.who !== undefined && "e" in t.who && t.who.e === foe)?.n ?? null;
