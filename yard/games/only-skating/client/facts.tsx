@@ -882,9 +882,12 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("seized", s);
   });
   moment("Sand", () => {
+    // He comes down once his people are off the floor.
     let s = withHealth(at("a3_boss"), TOUGH);
+    const his = (x: S): boolean => encOf(x)?.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss") === true;
+    for (let i = 0; i < 8 && inFight(s) && !his(s); i++) s = turn(worn(s));
     for (let i = 0; i < 4 && inFight(s) && mechIn(s).line.marks.sand === 0; i++) s = turn(s);
-    if (!inFight(s) || mechIn(s).line.marks.sand === 0) throw new Missed("no sand thrown in four turns");
+    if (!inFight(s) || mechIn(s).line.marks.sand === 0) throw new Missed("no sand thrown in his first four turns");
     push("sand", asDrawn(build(s, 2)));
   });
 
