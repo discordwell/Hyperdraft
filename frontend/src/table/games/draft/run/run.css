@@ -120,6 +120,7 @@
 .dr-over-heads .dr-bust { grid-area: bust; width: 84px; height: 108px; } .dr-over-heads b { grid-area: name; align-self: end; font-weight: 600; } .dr-over-heads button > span:not(.dr-bust) { grid-area: colours; align-self: start; display: flex; gap: 3px; font-size: 17px; } .dr-over-heads strong { grid-area: record; font: 700 27px/1 var(--t-font); }
 
 @media (max-width: 700px) {
+  .t-strip[data-said] .dr-wiki { display: none; }
   .dr h1 { font-size: 21px; }
   .dr-pick-in, .dr-pick-in[data-few] { grid-template-rows: 70px minmax(0, 1fr) 278px; }
   .dr-pack { margin: 0; align-content: start; justify-items: stretch; }
