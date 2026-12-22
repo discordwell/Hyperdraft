@@ -101,17 +101,22 @@ describe("what a foe holds or does on the stage", () => {
     expect(does({ ask: "climber" }, { reaches: true })).toBe("grab");
     expect(does({ ask: "climber" })).toBeNull();
     expect(does({ ask: "foreman", n: 3 })).toBe("calls-3");
-    expect(does({ ask: "thief", n: 3 }, { done: [sign("gives")] })).toBe("sack-2");
+    expect(does({ ask: "thief", n: 3 }, { done: [sign("shakes")] })).toBe("sack-2");
     expect(does({ ask: "thief", n: 3 }, { done: [sign("takes")] })).toBe("sack-4");
     expect(does({ ask: "crawler", at: 3 })).toBe("hangs");
     expect(does({ ask: undefined })).toBeNull();
   });
 
-  it("loads a Hall Miner with the card and the block he carries, and with what the King takes for him as he takes it", () => {
+  it("puts what the King takes in his own arms until his next turn, and then in the Hall Miner's he hands it to", () => {
+    const king = (kind: FoeSign["kind"], on: FoeSign["on"]): FoeSign => ({ foe: 9, kind, on });
+    const fist = { uid: 9, ask: "stowe", holds: [4], n: 1 }, done = [king("hands", { foe: 7 }), king("takes", { card: 3 })];
     expect([{ holds: [4] }, { n: 1 }, { holds: [4], n: 1 }, {}].map((x) => does({ ask: "hallminer", ...x }))).toEqual(["laden-card", "laden-block", "laden", null]);
-    const took: FoeSign = { foe: 9, kind: "takes", on: { card: 3 } }, handed = (foe: number): FoeSign => ({ foe: 9, kind: "hands", on: { foe } });
-    expect(does({ ask: "hallminer" }, { done: [took, handed(7)] })).toBe("laden-card");
-    expect(does({ ask: "hallminer" }, { done: [took, handed(8)] })).toBeNull();
+    expect(does(fist)).toBe("laden");
+    expect(does(fist, { done: done.slice(0, 1) })).toBeNull();
+    expect(does(fist, { done })).toBe("laden-card");
+    expect(does(fist, { done: [king("gives", { card: 4 })] })).toBeNull();
+    expect(does({ ask: "hallminer" }, { done, fist })).toBe("laden");
+    expect(does({ uid: 8, ask: "hallminer" }, { done, fist })).toBeNull();
   });
 
   it("ends the coil a card can reach where the next one starts", () => {
@@ -168,7 +173,7 @@ describe("what a foe holds or does on the stage", () => {
   });
 
   it("changes a figure's picture and neither its size nor its poses", () => {
-    for (const key of ["shell+shut", "hornblower+horn", "climber+grab", "crawler+hangs", "foreman+calls-4", "thief+sack-3", "hallminer+laden", "hallminer+laden-card", "hallminer+laden-block", "hungry+reach"]) {
+    for (const key of ["shell+shut", "hornblower+horn", "climber+grab", "crawler+hangs", "foreman+calls-4", "thief+sack-3", "hallminer+laden", "hallminer+laden-card", "hallminer+laden-block", "stowe+laden", "stowe+laden-card", "stowe+laden-block", "hungry+reach"]) {
       const art = `enemy/delve_${key}`;
       expect(figureAspect(art), key).toBe(figureAspect(plain(art)));
       expect(tallOf(art), key).toBe(tallOf(plain(art)));

@@ -2,7 +2,7 @@
 // rule for each price. A position is worth less for what a foe has taken, and worth it again when the foe gives it back.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EncSim, GameState } from "../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyState, GameState } from "../../../packages/core/src/index.ts";
 import { THIEF } from "../content/act3/foes.ts";
 import { game } from "../content/index.ts";
 import { dataFn } from "../mechanics/course/data.ts";
@@ -98,5 +98,40 @@ describe("what a foe holds, at the leaf", () => {
     };
     expect(costs(400)).toBeGreaterThan(0);
     expect(costs(400)).toBeCloseTo(costs(10), 9);
+  });
+
+  it("a foe a Mender can get up costs its health again until he has got it up once, the same whether it stands at 1 health or lies", () => {
+    const yard = (miner: number | "fallen", spent: boolean) => {
+      const f = foeFight([{ key: "household" }, { key: "tender" }], ["chisel"], { hard: true });
+      return worth(
+        edit(
+          f.s,
+          (es, c) => {
+            const [m, mender] = es.enc.enemies as [EnemyState, EnemyState];
+            const was = { ...m, hp: 0 };
+            if (miner === "fallen") es.enc.enemies.shift();
+            else m.hp = miner;
+            const own = { lying: miner === "fallen" && !spent ? [{ was, behind: [mender.uid] }] : [], raised: spent ? [m.uid] : [] };
+            c.foes = { [mender.uid]: { ask: "tender", own: own as never } };
+          },
+          game,
+        ),
+      );
+    };
+    expect(yard("fallen", false)).toBeCloseTo(yard(1, false), 9);
+    expect(yard(1, true)).toBeGreaterThan(yard(1, false));
+  });
+
+  it("what stands under the Mason is worth the Works it has before the end: more on block 1 than on the last, where no other foe makes a difference between them", () => {
+    const stands = (foe: string, at: number, thing: "cairn" | "wall") => {
+      const row: Row = [...Array.from({ length: at }, () => null), { stands: { kind: thing, tier: 3, ...(thing === "wall" ? { health: 30 } : {}) } }];
+      return worth(foeFight([{ key: foe }], row, { hard: true, len: 6 }).s);
+    };
+    const lost = (foe: string, thing: "cairn" | "wall", at: number) => stands(foe, 0, thing) - stands(foe, at, thing);
+    expect(lost("bearer", "wall", 5)).toBe(0);
+    expect(lost("maren", "wall", 3)).toBeGreaterThan(0);
+    expect(lost("maren", "wall", 5)).toBeGreaterThan(lost("maren", "wall", 3));
+    // A Cairn raises the card after it besides, wherever the foe is.
+    expect(lost("maren", "cairn", 4)).toBeGreaterThan(lost("bearer", "cairn", 4));
   });
 });

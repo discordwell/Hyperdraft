@@ -119,13 +119,13 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "tier-stacks",
     title: "One roots-metal Pick gains no tier and the other gains three, past roots-metal, and in the next Work both fire at their own tier",
     teaches: [],
-    // Lamp-eaters: one stands at a time, so every hit lands on it.
+    // Two Lamp-eaters stand: the Picks strike the first, the Chisel the one behind it.
     setup: fight(17, [card("Grain", "grain"), card("PickA", "pick", 4), card("Chisel", "chisel"), card("PickB", "pick", 4)], { enemies: { Eater: 1 } }),
     script: [
       // Read the Grain lifts the Chisel a tier and PickB two; the Chisel lifts PickB once more. 24, 8 and 60: past
       // roots-metal each tier adds 12, as the step into it did (promise 4: a later gained tier adds no less than the first).
       work("{Grain}@0,{PickA}@1,{Chisel}@2,{PickB}@3"),
-      { expect: [events("fired:1@0/Grain", "fired:4@1/PickA", "fired:2@2/Chisel", "fired:7@3/PickB"), { check: "enemyHp", enemy: "Eater", is: 46 }] },
+      { expect: [events("fired:1@0/Grain", "fired:4@1/PickA", "fired:2@2/Chisel", "fired:7@3/PickB"), { check: "enemyHp", enemy: "Eater", is: 54 }] },
       work("{PickA}@0,{PickB}@1"),
       {
         expect: [
@@ -274,26 +274,26 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "guard-first",
     title: "Each hit meets Guard first, then the wall nearer the foes, then Wren, while a reach passes the walls and a batter strikes them twice as hard",
     teaches: [],
-    // The Lamp-thief: Snatch (a reach of 9, three times), Cosh (a batter of 22), then Slip Away (a blow of 8).
+    // The Lamp-thief: Snatch (a reach of 8, once for each of the three lights in his sack), Cosh (a batter of 22), then Slip Away (a blow of 8).
     setup: fight(306, [card("WallA", "wall"), card("WallB", "wall"), card("BraceA", "brace")], { enemies: { Thief: 1 } }),
     script: [
-      // The Snatch's three reaches of 9: Guard 6 meets the first, and all pass the walls, which keep 10 each.
+      // The Snatch's three reaches of 8: Guard 6 meets the first, and all pass the walls, which keep 10 each.
       work("{WallA}@0,{WallB}@1,{BraceA}@2"),
-      { expect: [{ check: "hp", is: 49 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 10)] },
+      { expect: [{ check: "hp", is: 52 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 10)] },
       // The walls mend to 15. The Cosh of 22, and no Guard: it batters WallB's 15 and WallA's 15 down at twice the strike
       // (8 of it each), and 6 land on Wren.
       work(""),
       {
         expect: [
           events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "walled:15@1/WallB", "broke:1@1/WallB", "walled:15@0/WallA", "broke:1@0/WallA"),
-          { check: "hp", is: 43 },
+          { check: "hp", is: 46 },
           seen("blocks.0.stands", null),
           seen("blocks.1.stands", null),
         ],
       },
       // The walls built again. The blow of 8 as he slips away: Guard 6, then 2 on WallB.
       work("{WallA}@0,{WallB}@1,{BraceA}@2"),
-      { expect: [{ check: "hp", is: 43 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 8)] },
+      { expect: [{ check: "hp", is: 46 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 8)] },
     ],
   },
 

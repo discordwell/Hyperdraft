@@ -4,7 +4,7 @@
 
 import type { EffectCtx, EncSim, EnemyState, EnemyUid, FoeRules, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
 import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, runEffect, showAction, statusTableOf } from "../../../../../packages/core/src/index.ts";
-import type { AtBlock, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied } from "../../types.ts";
+import type { AtBlock, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
 import { workNoise } from "../../noise/index.ts";
@@ -321,10 +321,44 @@ export function getsIn(es: EncSim, c: CourseState, foe: FoeRef, hit: FoeHit): nu
   return ask.line("front", hit.block, hit.block + hit.width - 1).includes(foe) ? ask.lets(foe, hit) : 0;
 }
 
-/** The Work has ended: every foe with a move to make reads the row, the noise and the tally. */
-export function foesCount(es: EncSim, c: CourseState, laid: readonly LaidCard[], heard: readonly MechEvent[], tally: readonly Tallied[]): void {
+/** The Cracks a card laid on a foe this Work, or the health it made them take at once (`now`: Split the Stone). */
+type Cracked = { readonly foe: FoeRef; readonly card: number; readonly n: number; readonly now?: true };
+
+/** The Work's port, listening for what each card does by Cracks: they are no hit, so the tally does not hear them (2026-12-22, the critic's ruling: a deck of Cracks is asked too). */
+export function hearsCracks(es: EncSim, port: WorkPort): { readonly port: WorkPort; readonly cracked: readonly Cracked[] } {
+  const cracked: Cracked[] = [];
+  return {
+    cracked,
+    port: {
+      ...port,
+      status: (unit, status, n, card) => {
+        port.status(unit, status, n, card);
+        if (status === "cracks" && unit !== "wren") cracked.push({ foe: unit, card, n });
+      },
+      lose: (foe, n, card) => {
+        cracked.push({ foe, card, n: Math.min(n, enemyByUid(es, foe as EnemyUid)?.hp ?? 0), now: true });
+        port.lose(foe, n, card);
+      },
+    },
+  };
+}
+
+/** The harm of Cracks for the tally, each from its card's own block: a point laid this Work takes 1 health as the foe's turn starts, and nothing past its last. */
+function crackHarm(es: EncSim, c: CourseState, laid: readonly LaidCard[], cracked: readonly Cracked[]): Tallied[] {
+  const left = new Map(es.enc.enemies.map((e) => [e.uid as number, e.hp]));
+  return cracked.flatMap(({ foe, card, n, now }) => {
+    const health = now === true ? n : Math.min(n, left.get(foe) ?? 0);
+    if (now !== true) left.set(foe, (left.get(foe) ?? 0) - health);
+    const at = laid.find((l) => l.uid === card) ?? c.built.find((b) => b.uid === card);
+    return health <= 0 ? [] : [{ foe, card, block: at?.at ?? -1, width: Math.max(1, at?.width ?? 1), health, guard: 0 }];
+  });
+}
+
+/** The Work has ended: every foe with a move to make reads the row, the noise and the tally, the harm of its Cracks in it. */
+export function foesCount(es: EncSim, c: CourseState, laid: readonly LaidCard[], heard: readonly MechEvent[], hits: readonly Tallied[], cracked: readonly Cracked[]): void {
   const t = noiseTuning(es.game);
   const dug = new Set(heard.flatMap((ev) => (ev.by === COURSE && oreWonBy(ev.ev, ev.n) > 0 ? [ev.about?.card as number | undefined] : [])));
+  const tally = [...hits, ...crackHarm(es, c, laid, cracked)];
   const done = { laid: laid.map((l) => ({ uid: l.uid, at: l.at, width: l.width, dug: dug.has(l.uid) })), noise: Math.max(0, workNoise(es, t, heard).units / t.unit), tally };
   each(es, c, "counted", (hook, x) => (x.move === null ? undefined : hook(x, done)));
 }
@@ -337,6 +371,9 @@ export function foesOwn(es: EncSim, c: CourseState): { readonly blows: number; r
   each(es, c, "raises", (hook, x) => void raises.push({ by: enemyByUid(es, x.foe as EnemyUid)!, health: hook(x) }));
   return { blows, raises };
 }
+
+/** Whether a foe that stands pushes the course along each turn. A foe that has fallen has left `c.foes`. */
+export const foesPush = (c: CourseState): boolean => Object.values(c.foes ?? {}).some((me) => FOES[me.ask]?.pushes === true);
 
 /** The blocks a foe holds shut now: no card may be laid there. */
 export function shutBlocks(c: CourseState): ReadonlySet<number> {

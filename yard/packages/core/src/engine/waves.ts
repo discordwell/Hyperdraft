@@ -188,7 +188,12 @@ export function wayOf(enc: EncounterState): EncounterWay | null {
 function bringIn(es: EncSim, i: number, why: WaveWhy): void {
   const w = es.enc.waves[i];
   const def = caseDef(es.game.content, es.enc.caseId).waves[i];
-  if (w === undefined || def === undefined) throw new Error(`no wave ${i}`);
+  if (w === undefined) throw new Error(`no wave ${i}`);
+  // A fight saved with a wave its case has since lost: nobody is left to come (delve's two Lamp-eaters, 2026-12-22).
+  if (def === undefined) {
+    w.came += 1;
+    return;
+  }
   const times = w.came;
   // Rule 179 (ruling 24): a told wave brings the slots fixed as its tell showed; any other, those its flags let in now.
   const slots = new Set(waveSlotsAt(es, i));

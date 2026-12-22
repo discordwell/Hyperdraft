@@ -6,11 +6,17 @@ import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseView } from "./shape.tsx";
 
 type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "at" | "n" | "holds">;
+type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
-export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean };
+export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
 
 /** How many lights the sack shows; past them it is full. */
 const SACK = 6;
+
+const hasCard = (h: Held | undefined): boolean => (h?.holds?.length ?? 0) > 0;
+const hasBlock = (h: Held | undefined): boolean => (h?.n ?? 0) > 0;
+/** What of hers he has in his arms: her card, its block, or both. */
+const arms = (card: boolean, block: boolean): string | null => (card && block ? "laden" : card ? "laden-card" : block ? "laden-block" : null);
 
 /** What this foe does now, or null where it stands as ever. */
 export function doingOf(f: Asking | undefined, told: Told): string | null {
@@ -24,13 +30,17 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "crawler": return f.at === undefined ? null : "hangs";
     case "foreman": return f.n === undefined || f.n < 1 || f.n > 5 ? null : `calls-${f.n}`;
     case "hungry": return said(told.will, "eats") > 0 && said(told.done, "eats") === 0 ? "reach" : null;
-    case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "gives") + said(told.done, "takes")))}`;
+    // Those he came with are no card of hers, so the sack is counted by its number.
+    case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "shakes") + said(told.done, "takes")))}`;
+    // What the King takes lies in his own hand until his next turn; then a Hall Miner has it, or she has it back.
+    case "stowe": {
+      const opened = said(told.done, "hands") + said(told.done, "gives") > 0;
+      const took = (on: "card" | "block"): boolean => told.done.some((s) => s.foe === f.uid && s.kind === "takes" && on in s.on);
+      return arms((!opened && hasCard(f)) || took("card"), (!opened && hasBlock(f)) || took("block"));
+    }
     case "hallminer": {
-      // What the King has taken in the turn being replayed goes to the one he hands it to.
       const handed = told.done.some((s) => s.kind === "hands" && "foe" in s.on && s.on.foe === f.uid);
-      const took = (on: "card" | "block"): boolean => handed && told.done.some((s) => s.kind === "takes" && on in s.on);
-      const card = (f.holds?.length ?? 0) > 0 || took("card"), block = (f.n ?? 0) > 0 || took("block");
-      return card && block ? "laden" : card ? "laden-card" : block ? "laden-block" : null;
+      return arms(hasCard(f) || (handed && hasCard(told.fist)), hasBlock(f) || (handed && hasBlock(told.fist)));
     }
     default: return null;
   }

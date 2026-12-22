@@ -40,4 +40,11 @@ describe("Horn-blower", () => {
   it("calls nobody when he has lost his move", () => {
     expect(turn([{ ...HORN, stilled: true }], QUIET)).toEqual([0, ["hornblower"]]);
   });
+
+  it("his two fights lie on a seam a metal softer than their act's, so a stone Pick is heard there and its Work calls nobody", () => {
+    const [stair, hall] = ["delve_a2_horn", "delve_fight_302"].map((id) => (game.content.cases[id as never]!.mech as unknown as { course: { seam: { metal: 2 | 3; ore: number } } }).course.seam);
+    expect([stair!.metal, hall!.metal]).toEqual([2, 3]);
+    const f = foeFight([HORN], [null, null, null, null, "pick"], { hard: true, before: (_es, c) => void (c.seam = { ...stair!, start: stair!.ore }) });
+    expect(asShown(f).signs).toEqual([]);
+  });
 });
