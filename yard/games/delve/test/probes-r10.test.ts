@@ -44,7 +44,7 @@ describe("R4: each road's count has no top, and its words say what comes past th
   // A3 r1 (LN159): said in the 40 words a card holds, "and more after".
   it("Drive Home's, Raise the Fold's and Temper's words each go on past their last number", () => {
     for (const k of ["drive", "fold"] as const) for (const tier of [0, 1, 3]) expect([k, tier, words(k, tier)]).toEqual([k, tier, expect.stringContaining("and more after")]);
-    expect(words("fold")).toContain("5 more with two other walls, 15 with three, 30 with four, and more after.");
+    expect(words("fold")).toContain("gives it 5, 15 with two others, 30 with three, and more after.");
     // A4 r2 (2026-12-18; LN456): Temper's steps are flat, 2 for each edge, so "for each edge" has no top to go past.
     for (const tier of [0, 1, 3]) expect([tier, words("temper", tier)]).toEqual([tier, expect.stringContaining("gains 2 tiers for each edge there")]);
   });
@@ -53,8 +53,8 @@ describe("R4: each road's count has no top, and its words say what comes past th
 describe("F3: the Fold's words say it is not one of the walls it counts", () => {
   it("the Fold's count is of the other walls, not counting itself", () => {
     // A1 (ask T7-card-words-long): "not counting this one" said as "other". A3 r1 (the true-text judge's T4): the counted
-    // word is "wall", every card that feeds it.
-    expect(words("fold")).toContain("gain 5 more with two other walls");
+    // word is "wall", every card that feeds it; 2026-12-22: "a wall ... two others", in the 40 words a card holds.
+    expect(words("fold")).toContain("gives it 5, 15 with two others");
   });
 });
 

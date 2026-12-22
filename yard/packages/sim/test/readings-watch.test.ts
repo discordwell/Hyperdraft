@@ -6,8 +6,12 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { tempDir } from "../../tmp/src/index.ts";
+import type { Facts } from "../src/reading.ts";
+import { factsOf } from "../src/reading.ts";
+import { filed } from "../src/reading-words.ts";
 import type { Hosted, Watch } from "../src/readings-watch.ts";
-import { READINGS, brought, checked, due, fetched, hostedBefore, look, ready } from "../src/readings-watch.ts";
+import { READINGS, brought, checked, due, fetched, hostedBefore, judgedOtherwise, look, overtaken, ready, sameRules } from "../src/readings-watch.ts";
+import { lostTo } from "./reading-world.ts";
 
 /** Nobody's own git settings: the watch's own git calls read them from the environment. */
 const MADE_UP = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t", GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
@@ -45,10 +49,10 @@ const onTrunk = (o: World, file: string): string => run(o.remote, "show", `yard-
 /** What a reading leaves: a page and facts that name the build. */
 const pageOf = (h: Hosted, to: string, last: string | null): void => {
   writeFileSync(join(to, `${h.game}.md`), `# ${h.game} ${h.commit}\n`);
-  writeFileSync(join(to, `${h.game}.json`), JSON.stringify({ commit: h.commit, before: h.before, last: last === null ? null : (JSON.parse(readFileSync(last, "utf8")) as { commit: string }).commit }));
+  writeFileSync(join(to, `${h.game}.json`), JSON.stringify({ commit: h.commit, before: h.before, last: last === null ? null : (JSON.parse(readFileSync(last, "utf8")) as { commit: string }).commit, words: last === null ? null : readFileSync(last.replace(/json$/, "md"), "utf8") }));
 };
 
-function made(reader?: (o: World, h: Hosted) => void): World {
+function made(reader?: (o: World, h: Hosted) => void, leaves: typeof pageOf = pageOf): World {
   const root = tempDir("readings-watch-");
   const [remote, repo, other] = ["remote.git", "repo", "other"].map((d) => join(root, d)) as [string, string, string];
   run(root, "init", "-q", "--bare", "-b", "main", remote);
@@ -63,10 +67,12 @@ function made(reader?: (o: World, h: Hosted) => void): World {
     ...{ remote, other, log, reads, time, branches: new Set(["main", "yard-trunk"]) },
     w: checked({
       ...{ repo, worktree: join(root, "readings"), state: join(root, "state"), remote: "origin", main: "main", trunk: "yard-trunk" },
-      read: async (h, to, last) => {
+      read: async (h, to, last, newer) => {
         reads.push(`${h.game} ${h.commit}`);
         reader?.(o, h);
-        pageOf(h, to, last);
+        if (newer()) return "overtaken";
+        leaves(h, to, last);
+        return "read";
       },
       say: (l) => void log.push(l),
       now: () => time.now,
@@ -86,11 +92,11 @@ describe("the watch over hosted builds", () => {
     expect(o.reads).toEqual(["reef aaa1"]);
     release(o, "reef", "aaa2");
     await look(o.w);
-    // The build read before is handed to the next reading.
-    expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toEqual({ commit: "aaa2", before: "aaa1", last: "aaa1" });
+    // The page of the build read before is handed to the next reading, facts and words.
+    expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toEqual({ commit: "aaa2", before: "aaa1", last: "aaa1", words: "# reef aaa1\n" });
   });
 
-  it("names the build hosted just before, and hands over its facts only if it was that one that was read", async () => {
+  it("names the build hosted just before, and hands over the page there is, though builds between went unread", async () => {
     const o = made();
     release(o, "reef", "aaa1");
     await look(o.w);
@@ -99,7 +105,7 @@ describe("the watch over hosted builds", () => {
     change(o, "main", { "yard/games/reef/release.json": JSON.stringify({ commit: "aaa2", note: "n" }) });
     release(o, "reef", "aaa3");
     await look(o.w);
-    expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toEqual({ commit: "aaa3", before: "aaa2", last: null });
+    expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toMatchObject({ commit: "aaa3", before: "aaa2", last: "aaa1" });
   });
 
   it("the build before one is the one hosted before it, however many have been hosted since", () => {
@@ -179,6 +185,99 @@ describe("the watch over hosted builds", () => {
     await look(o.w);
     expect(o.log.join("\n")).not.toContain("FAILED");
     expect(onTrunk(o, `${READINGS}/reef.md`)).toBe("# reef aaa1");
+  });
+
+  /** A build of a game on its own branch, these files changed, and its release. */
+  const built = (o: World, files: Readonly<Record<string, string>>): string => {
+    change(o, "reef/main", files);
+    const commit = run(o.remote, "rev-parse", "reef/main");
+    release(o, "reef", commit);
+    return commit;
+  };
+
+  it("a build with the rules of the one its page was read on is not played: the page says it stands for it, once", async () => {
+    const o = made();
+    const first = built(o, { "yard/games/reef/content/cards.ts": "1\n", "yard/games/reef/client/skin.css": "a\n" });
+    await look(o.w);
+    const second = built(o, { "yard/games/reef/client/skin.css": "b\n" });
+    expect(await look(o.w)).toBe(true);
+    const page = `# reef ${first}\n- The build ${second.slice(0, 9)}, hosted after it, has the same rules, so this page stands for it: only what is seen or heard changed.`;
+    expect(onTrunk(o, `${READINGS}/reef.md`)).toBe(page);
+    expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toMatchObject({ commit: first });
+    expect(await look(o.w)).toBe(false);
+    expect(o.reads).toHaveLength(1);
+    // The next that plays otherwise is read, beside the page that stood.
+    built(o, { "yard/games/reef/content/cards.ts": "2\n" });
+    await look(o.w);
+    expect(o.reads).toHaveLength(2);
+    expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toMatchObject({ last: first, before: second, words: `${page}\n` });
+  });
+
+  it("a reading too short to say anything leaves the page on the trunk, with a line for its build, and is not begun again", async () => {
+    const plays = new Map<string, number>();
+    const o: World = made(undefined, (h, to, last) => {
+      const played = Array.from({ length: plays.get(h.commit)! }, (_, seed) => ({ arm: { arm: "plain", who: "strongest", quick: false } as const, row: { ...lostTo(2, 2), seed, deck: [h.commit] } }));
+      const facts = factsOf({ ...{ game: h.game, title: "Reef", commit: h.commit, built: "2026-12-20", read: "2026-12-22", minutes: 9, played, failed: [], refused: [], pilot: null, before: null, paid: false, kinds: [], stated: true }, cardName: (id) => id });
+      const its = filed(facts, last === null ? null : (JSON.parse(readFileSync(last, "utf8")) as Facts), last === null ? null : readFileSync(last.replace(/json$/, "md"), "utf8"));
+      writeFileSync(join(to, `${h.game}.md`), its.text);
+      writeFileSync(join(to, `${h.game}.json`), JSON.stringify(its.facts));
+    });
+    const next_ = async (n: number): Promise<{ readonly commit: string; readonly page: string; readonly on: string }> => {
+      const commit = built(o, { "yard/games/reef/content/cards.ts": `${plays.size}\n` });
+      plays.set(commit, n);
+      while (await look(o.w));
+      return { commit, page: onTrunk(o, `${READINGS}/reef.md`), on: (JSON.parse(onTrunk(o, `${READINGS}/reef.json`)) as Facts).commit };
+    };
+    const [full, thin] = [await next_(60), await next_(9)];
+    expect(thin.on).toBe(full.commit);
+    expect(thin.page).toBe(full.page.replace("\n\n- ", `\n\n- The build ${thin.commit.slice(0, 9)}, hosted after this one, is not read: there was time for 9 runs only, too few to say anything of it. So this page stays.\n- `));
+    expect(o.log.at(-1)).toContain(`${thin.commit.slice(0, 9)} had too few runs: the page there is stays`);
+    expect(o.reads).toHaveLength(2);
+    const third = await next_(30);
+    expect(third.on).toBe(third.commit);
+    expect(third.page).not.toContain("is not read");
+  });
+
+  it("a build is left for a newer one with other rules, which is read at once; one that only looks otherwise lets it finish", async () => {
+    const o: World = made((world) => {
+      if (world.reads.length === 1) built(world, { "yard/games/reef/client/skin.css": "b\n" });
+      if (world.reads.length === 2) built(world, { "yard/games/reef/content/cards.ts": "3\n" });
+    });
+    const first = built(o, { "yard/games/reef/content/cards.ts": "1\n" });
+    await look(o.w);
+    expect(onTrunk(o, `${READINGS}/reef.md`)).toBe(`# reef ${first}`);
+    while (await look(o.w));
+    expect(o.reads).toHaveLength(1);
+    const second = built(o, { "yard/games/reef/content/cards.ts": "2\n" });
+    while (await look(o.w));
+    const third = run(o.remote, "rev-parse", "reef/main");
+    expect(o.reads.slice(1)).toEqual([`reef ${second}`, `reef ${third}`]);
+    expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toMatchObject({ commit: third, before: second, last: first });
+    expect(o.log.join("\n")).not.toContain("FAILED");
+    expect(overtaken(o.w, { game: "reef", commit: third, before: second, moved: 0 })).toBe(false);
+  });
+
+  it("tells a change of the rules from one that is only seen, heard, told or tested, wherever the game keeps its cards", () => {
+    const o = made();
+    const own = "yard/games/reef";
+    const start = built(o, { [`${own}/game.json`]: JSON.stringify({ pack: { module: "yard/packages/content-sea/src/index.ts" } }), "yard/packages/content-sea/src/cards.ts": "1\n", "yard/packages/core/src/run.ts": "1\n", "yard/packages/sim/src/policy.ts": "1\n" });
+    const differs = (files: Readonly<Record<string, string>>): boolean => {
+      const [a, b] = [run(o.remote, "rev-parse", "reef/main"), built(o, files)];
+      expect(brought(o.w.repo, "origin", b)).toBe(b);
+      return !sameRules(o.w.repo, "reef", a, b);
+    };
+    const seen = [`${own}/client/app.ts`, `${own}/art/a.png`, `${own}/audio/b.ts`, `${own}/bible/story.ts`, `${own}/test/c.ts`, `${own}/release.json`, `${own}/make.mjs`, `${own}/content/cards.test.ts`, `${own}/content/notes.md`, "yard/packages/core/src/text/en.ts", "yard/packages/core/src/view.ts", "yard/packages/content-sea/src/wiki/w.ts", "yard/packages/sim/src/kit-row.ts", "yard/packages/sim/src/reading-words.ts", "yard/packages/client/src/x.ts"];
+    for (const f of seen) expect([f, differs({ [f]: "2\n" })]).toEqual([f, false]);
+    const rules = [`${own}/content/cards.ts`, `${own}/value.ts`, `${own}/players/run-policy.json`, `${own}/content/client/x.ts`, "yard/packages/content-sea/src/cards.ts", "yard/packages/core/src/run.ts", "yard/packages/sim/src/policy.ts", "yard/packages/mechanics/src/m.ts"];
+    for (const f of rules) expect([f, differs({ [f]: "2\n" })]).toEqual([f, true]);
+    expect(sameRules(o.w.repo, "reef", start, "1".repeat(40))).toBe(false);
+    // Of those, the ones by which a test player judges a move.
+    const judged = rules.concat(seen).flatMap((f) => {
+      const [a, b] = [run(o.remote, "rev-parse", "reef/main"), built(o, { [f]: `3 ${f}\n` })];
+      brought(o.w.repo, "origin", b);
+      return judgedOtherwise(o.w.repo, "reef", a, b).map((what) => [what, f]);
+    });
+    expect(judged).toEqual([["value", `${own}/value.ts`], ["player", "yard/packages/sim/src/policy.ts"]]);
   });
 
   it("brings in a build that stands on a branch nobody fetched", () => {

@@ -28,7 +28,7 @@ import type { TurnEnd } from "./turn-end.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import type { WickView } from "../mechanics/wick.ts";
-import { wickOf } from "../mechanics/wick.ts";
+import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
 import { LanternItem, LanternStake, numbers } from "./lantern.tsx";
 import { whyNot } from "./wiki.tsx";
 import { Loss, outcomeOf } from "./outcome.tsx";
@@ -111,16 +111,18 @@ export function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly
 
 function EndTurn({ o, enc, action, dress }: { readonly o: Shape["obs"]; readonly enc: EncounterView; readonly action: ActionKey | null; readonly dress: Dress | null }) {
   const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0, candle: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
-  const ones = wickOf(enc)?.ones ?? [1];
+  const rule = wickOf(enc);
+  const ones = rule?.ones ?? [1];
+  const flame = rule?.spark ?? WICK_TUNING.spark;
   const wick = ones.includes(enc.energy);
-  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick ? "The wick lights. Gain 2 Flame." : `End with exactly ${numbers(ones)} energy for 2 Flame.`}` });
+  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick ? `The wick lights. Gain ${flame} Flame.` : `End with exactly ${numbers(ones)} energy for ${flame} Flame.`}` });
   return (
     <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
       <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
         {dress?.endTurn}
         <span>END TURN</span>
         <small data-region="turn-cost" style={{ fontSize: 17 }}>{cost.short}</small>
-        {dress?.endTurn === undefined && <small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? "Wick lit • +2 Flame" : `${numbers(ones)} energy → +2 Flame`}</small>}
+        {dress?.endTurn === undefined && <small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? `Wick lit • +${flame} Flame` : `${numbers(ones)} energy → +${flame} Flame`}</small>}
       </span>
     </ActionButton>
   );
@@ -153,7 +155,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
   const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
-  const l = layoutOf(box, enemies.map((e) => e.uid), framedOf(dress, box, o));
+  const l = layoutOf(box, enemies, framedOf(dress, box, o));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   // What the card in hand would do: where it is held now; or, picked up or read, what it does with no foe to choose, and

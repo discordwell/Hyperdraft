@@ -69,7 +69,7 @@ it("keeps the Power in play on a plaque of its own, and the queued energy visibl
   const plaque = `data-in-play="${power.card}" data-card-uid="${power.uid}" data-card-zone="habits"`;
   expect(html).toContain(plaque);
   // In the card's own words: a count's words here were the engine's ("When catch, burnTop and gain energy equal to burnt").
-  expect(html).toContain(`aria-label="${cardLabel(power)}, in play: ${power.text}"`);
+  expect(html).toContain(`aria-label="${cardLabel(power)}, in play: ${power.text.replace(" Gain 3 Flame now.", "")}"`);
   expect(html).toMatch(/data-tip="Next turn" data-tip-line="[^"]*energy/);
   const next = endTurn(state);
   expect(next.html).toContain(plaque);
@@ -107,7 +107,7 @@ it("forecasts Anchor Light's extra Block before the attack, then lights the Wick
   expect(html).toContain("No attack gets past your Block.");
   const next = endTurn(state);
   expect(next.obs.run.hp).toBe(state.run.hp);
-  expect(next.enc.statuses.grit).toBe(2);
+  expect(next.enc.statuses.grit).toBe(enc.statuses.grit + 2);
 });
 
 it("shows Shadow's destination with the count of its intent", () => {

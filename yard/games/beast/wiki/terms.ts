@@ -549,7 +549,7 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.push}`]: ["how strong", "strength"],
   [`t:${T.hold}`]: ["pay health"],
   [`t:${T.loud}`]: ["noise", "noisy"],
-  [`t:${T.intent}`]: ["do next", "next move", "next attack", "going to do", "will do", "about to do", "sign over", "over a monster", "over its head"],
+  [`t:${T.intent}`]: ["do next", "next move", "next attack", "going to do", "will do", "about to do", "sign over", "over a monster", "over its head", "hourglass", "winds up", "winding up"],
   [`t:${T.hiding}`]: ["question mark", "hidden"],
   [`t:${T.cell}`]: ["views", "viewers", "watching", "eye number", "subscribers"],
   [`t:${T.map}`]: ["red circle", "red circles", "red ring", "elite", "elites", "acts", "floors", "crate"],
@@ -805,9 +805,10 @@ export const terms: GameTerms = {
         "A thing's intent shows what it does on its next move.",
         "A hider's intent shows from the moment a card is aimed at it.",
         // The signs the client draws and no page named (client/glyphs.tsx `cut`, `lost`); the hit, the door and the question mark are its questions'.
+        "An hourglass is a thing winding up: it hits nobody this turn, and the number beside the hourglass is what it hits for next turn, or the turn after next where its sign says so.",
         "The other signs over a thing: two bars with a cross between them cut that many of your bars, and a spiky mark with a line through it is a move lost.",
       ],
-      rules: ["cage.hider"],
+      rules: ["cage.hider", "cage.winds"],
     }),
     row({
       id: T.cls,
@@ -1055,8 +1056,8 @@ export const terms: GameTerms = {
       name: "Shop",
       kind: "term",
       forms: ["Shop", "shop"],
-      short: "Nan's hatch: buy cards and trophies, or pay to take a card out of your deck.",
-      page: ["The Shop sells cards and trophies for prize money.", "The Shop takes a card out of your deck for prize money, and the price rises each time."],
+      short: "Nan's hatch: buy a tray of two things, or pay to take a card out of your deck.",
+      page: ["The Shop sells trays for prize money, two things on each: a trophy or one of Nan's own cards, and a card with it. You buy a tray whole or not at all.", "The Shop takes a card out of your deck for prize money, and the price rises each time."],
       rules: [],
     }),
     // The run round the fights: the map's signs, trophies, the two settings and a room's bonus. Nothing here names the last

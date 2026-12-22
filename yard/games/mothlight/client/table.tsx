@@ -59,7 +59,11 @@ export const BAR_H = 36;
 /** The run bar's height: on a phone, a thumb's. */
 export const barOf = (box: DesignBox): number => (box.form === "phone" ? Math.ceil(44 / Math.min(1, box.scale)) : BAR_H);
 
-export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
+/** How much bigger than the rest a foe stands: keepers tower, the old anchor is a giant for an ordinary foe, and a Bellows is no Sprat. */
+const GROWN: Readonly<Record<string, number>> = { moth_3_weight: 1.2, moth_1_puff: 1.25 };
+const stature = (def: string): number => GROWN[def] ?? { boss: 1.4, heavy: 1.15, medium: 1, small: 1 }[weightOf(def)];
+
+export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid" | "enemy">[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
   const { w: W, h: H } = box.size;
   const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
   const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
@@ -79,7 +83,7 @@ export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { r
   const to = win.x + w - EDGE;
   const plateW = Math.min(PLATE_W, (to - from - GAP * (n - 1)) / n);
   const spacing = (to - from) / n;
-  const foeHeight = Math.min(280, stage.h * 0.72, spacing * 0.67);
+  const foeHeight = (def: string) => { const k = stature(def); return Math.min(280 * k, stage.h * Math.min(0.8, 0.72 * k), spacing * 0.67 * k); };
   return {
     bar,
     window: win,
@@ -88,7 +92,7 @@ export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { r
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     inPlay: { x: win.x + EDGE, y: win.y + EDGE, w: from - win.x - 2 * EDGE },
-    figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), from + (i + 0.5) * spacing, foeHeight, plateW))],
+    figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((e, i) => place(enemyId(e.uid), from + (i + 0.5) * spacing, foeHeight(e.enemy), plateW))],
   };
 }
 
@@ -151,7 +155,7 @@ export const statusHelp = {
   Exposed: "Takes 50% more damage from attacks. More stacks extend the effect.",
   Shaken: "Attacks deal a third less damage. More stacks extend the effect.",
   Bleeding: "Loses 1 health per stack at turn start, then sheds 1 stack. Ignores Block.",
-  Hesitate: "The enemy skips its next move.",
+  Hesitate: "It loses its next move.",
 };
 
 export function statusChips(s: Statuses): StatusChip[] {

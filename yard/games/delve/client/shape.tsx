@@ -17,8 +17,7 @@
 // (LN108), the composed screens of the voxel places, and the intro's three pictures (`INTRO_PANELS`).
 //
 // G2 (the G2 architect, 2026-12-12; run/results/G2/r1/p0/architect.md) grows the slice to the whole screen list
-// (bible/screens.json): the fixtures a frame stands on before the content exists (`FixtureId`, fixtures.ts), the local
-// state of a card's peek, the first-time hints and the credits (`Local`, `Msg`), the run's
+// (bible/screens.json): the local state of a card's peek, the first-time hints and the credits (`Local`, `Msg`), the run's
 // counts (`RunCounts`), the drawers by name (`DRAWER`), the new frames (`FRAME`, parity.ts), their controls, values and
 // glyphs, and the rest's picture (`HOUSE_ART`).
 
@@ -27,7 +26,8 @@ import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellSta
 import type { Counted, Fire, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeName } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
-import type { NoiseView } from "../mechanics/noise/index.ts";
+import type { DigOn } from "../mechanics/course/digon.ts";
+import type { ArrivalView, NoiseView } from "../mechanics/noise/index.ts";
 import type { FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
 import type { EventPage } from "./event.ts";
 
@@ -39,26 +39,10 @@ export type { CourseView, Fire, Laid, NoiseView, OreByMetal, Place };
  * The whole state: the pack's (core's `GameState`) and the row laid this turn, sorted by block. A card laid is still in
  * the pack's hand until the Work; the row is empty off a fight and after every step that is not a lay or a lift.
  */
-export type DelveState = { readonly inner: GameState; readonly row: readonly Laid[]; readonly fixture?: FixtureId; readonly took?: DelveTook };
+export type DelveState = { readonly inner: GameState; readonly row: readonly Laid[]; readonly took?: DelveTook };
 
 /** G2 r2: on a lost run's ending, the foe whose hit took Wren's last health (engine.tsx `tookOf`). */
 export type DelveTook = { readonly name: string; readonly enemy: string };
-
-/**
- * G2 (the architect, 2026-12-12): the screens are built on fixtures before the content exists (harness/stages/G2.md;
- * G4.wire.md: "the screens built on fixtures"). A fixture is content a scripted frame stands in for until the pack holds
- * it, by its id (fixtures.ts `FIXTURES`): the engine observes and steps a state that names one against the pack with
- * that content added (fixtures.ts `fixtureGame`), and against the pack alone otherwise. No state the engine makes
- * (`newRun`, `step` from a state with none) names one, so a played or recorded run never meets a fixture; a step from a
- * state that names one keeps it, so a frame's control can be pressed.
- *
- * - `keepsakes`: the keepsakes the story carries (story 6.3; mechanic synthesis 7.1, A3's to write), as relics whose
- *   words are their `says`: the bar's keepsakes, a harder fight's keepsake, a boss's one of three, a cache in the ground.
- *
- * A4 (2026-12-18): the `piece` fixture is gone; the pack's own fights open on their pieces' lines.
- */
-export const FIXTURE_IDS = ["keepsakes"] as const;
-export type FixtureId = (typeof FIXTURE_IDS)[number];
 
 /**
  * What a player does. In a fight waiting on its row: lay a hand card on a block, lift a laid card back to the hand, or
@@ -98,6 +82,18 @@ export const ROW_BLOCK = "row";
 
 // ---- what a player may see (engine.tsx `observe`, built by turn.tsx) ---------------------------------------------------
 
+/** Who waits with the act's boss, the boss's name as his fight says it, and the foe he is. */
+export type AtBoss = { readonly boss: string; readonly foe: string; readonly who: ArrivalView };
+/** Who waits in the next fight (2026-12-22; an event that is dug woke him), and the stops of the map that fight may be. */
+export type AtNext = { readonly who: ArrivalView; readonly stops: readonly string[] };
+
+/**
+ * The face open after a fight won (2026-12-22, dig on; mechanics/course/digon.ts): the ore a press takes and its metal, how
+ * often she has dug on here and still may, who goes ahead for it (`wait`), and who would then wait with the act's boss
+ * (`boss`), beside him who waits now.
+ */
+export type OpenFace = Pick<DigOn, "ore" | "metal" | "wait" | "more" | "made" | "left"> & Pick<AtBoss, "boss" | "foe">;
+
 export type DelveObs = {
   /** The pack's observation, untouched: the run, the screen, the pack's own legal actions. */
   readonly inner: Observation;
@@ -121,6 +117,12 @@ export type DelveObs = {
    * paid none (LN117 (1), 2026-12-11, the maintainer).
    */
   readonly paid?: OrePay | null;
+  /** Between fights: who waits with the act's boss (2026-12-22; mechanics/noise/waits.ts); absent while nobody does, and in a fight. */
+  readonly atBoss?: AtBoss;
+  /** Between fights: who waits in the next fight (2026-12-22), and the stops of the map it may be; absent while nobody does, and in a fight. */
+  readonly atNext?: AtNext;
+  /** On the page after a fight won, never a boss's: the face she may dig on in, open or dug out; absent on every other page. */
+  readonly face?: OpenFace;
   /**
    * On a lost run's ending: the fight Wren fell in, by the pack's own record of the run's last fight (core
    * `RunState.lastEncounter`), and the kind of the map's stop she fell at; absent on every other page.
@@ -295,17 +297,17 @@ export type Beside = {
  * What a card that reads a count reads in the Work as laid, by its op (mechanics/types.ts CourseOp; asks T4-drive-op,
  * T4-road-ops, T5-fold-chip): the count, what it gives at that count, and whether the Work counts it (one Fold and one
  * Temper count, the larger; of two alike, the one to the left). Read off the forecast's own Work and the module's own
- * functions (course/standing.ts `driveTimes`, `foldSteps`, `temperTiers`), never a copy of their rules.
+ * functions (course/standing.ts `driveTimes`, `foldGives`, `temperTiers`), never a copy of their rules.
  *
  * - `hitStanding` (Drive Home): `count` Cairns standing as it fires; it hits `times` of its size.
- * - `foldMend` (Raise the Fold): `count` other walls standing (standing.ts `foldCounted`); every wall mends `steps` times the Fold's own more.
+ * - `foldMend` (Raise the Fold): `count` other walls standing (standing.ts `foldCounted`); a card laid next to a wall gives it `gives` times the Fold's own size.
  * - `edgeTier` (Temper): `count` edges it counts laid this Work; every edge laid fires `tiers` higher.
  * - `countLaid` (Counting Stones): `count` cards counted once the Work is done, since the last that fired more; every
  *   `of`th fires `times` times.
  */
 export type Scale =
   | { readonly op: "hitStanding"; readonly count: number; readonly times: number }
-  | { readonly op: "foldMend"; readonly count: number; readonly steps: number; readonly counts: boolean }
+  | { readonly op: "foldMend"; readonly count: number; readonly gives: number; readonly counts: boolean }
   | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly counts: boolean }
   | { readonly op: "countLaid"; readonly count: number; readonly of: number; readonly times: number };
 
@@ -422,6 +424,8 @@ export type DelveView = {
   readonly signs?: readonly Happened[];
   /** The last turn whose Work is over, the foes' part of it still to come. */
   readonly worked?: number;
+  /** The ore that has left the seam in the last turn that took any, dug by a card or by a foe, less what a card put back, so the seam's count goes down as it happens (2026-12-22). Absent: none has. */
+  readonly seam?: { readonly turn: number; readonly n: number };
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };
 };
@@ -457,6 +461,8 @@ export type Local = {
    * on its choice (`CONTROL.sit`, `CONTROL.burn`), closed by its Back, Escape or any step, with the night still to spend.
    */
   readonly night?: NightWork | null;
+  /** The card picked from Keld's list while it is open (its uid), its raise beside it to press (2026-12-22). Absent: none. */
+  readonly nightPick?: number | null;
   /**
    * G2: the card whose next tier is shown on its peek (peek.tsx), by the uid the page draws it under: opened by a
    * right-click or a long press on the card (L118, the owner: "when I right-click on a card, I should be able to see the
@@ -483,7 +489,11 @@ export type Local = {
    * `TAKE_OUT.open`), shut by Back, Escape, a press outside or any step. Absent: shut.
    */
   readonly removing?: boolean;
+  /** What is pressed at the trader's to trade (2026-12-22, stall.tsx): a card of the pack, one of hers, or both, which stand side by side to be agreed to. Absent: nothing. */
+  readonly picked?: TradePick | null;
 };
+/** A card of the pack by its uid, and one of hers by its id. */
+export type TradePick = { readonly mine: number | null; readonly hers: string | null };
 /**
  * The title over a fight's stage as it opens: the act and its place when the step began an act ("Act two", "The
  * Salt"), or a boss's name; `n` counts openings, so each shows once.
@@ -499,8 +509,11 @@ export type Gained = { readonly gold: number; readonly ore: readonly { readonly 
 export type Raised = { readonly uid: number; readonly tier: number; readonly offers: number; readonly at?: number };
 /** The nights at the bunk that take a card: up with Keld, or by the fire (content/map.ts `bunk`; mechanics/course/bunk.ts). */
 export type NightWork = "sit" | "burn";
-/** A night spent on a card: raised (its uid, and the tier it stands at now), or burned (the card as the deck held it). */
-export type Spent = { readonly on: "sit"; readonly uid: number; readonly tier: number } | { readonly on: "burn"; readonly card: CardView };
+/**
+ * A night spent on a card: raised (its uid, and the tier it stands at now), or burned (the card as the deck held it); and
+ * how many tiles the forge held before it (`tiles`), the room the forge keeps on the page after, so it stays where it stood.
+ */
+export type Spent = { readonly tiles: number } & ({ readonly on: "sit"; readonly uid: number; readonly tier: number } | { readonly on: "burn"; readonly card: CardView });
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
@@ -510,8 +523,10 @@ export type Msg =
   | { readonly t: "credits" }
   // The deck opened at the trader's to take a card out, or shut with nothing taken.
   | { readonly t: "removing"; readonly open: boolean }
-  // The bunk's list opened for one of its nights, or shut with the night still to spend.
-  | { readonly t: "night"; readonly open: NightWork | null };
+  // A card pressed at the trader's to trade, or let go.
+  | { readonly t: "picked"; readonly pick: TradePick | null }
+  // The bunk's list opened for one of its nights, or shut with the night still to spend; `pick`, a card of Keld's picked.
+  | { readonly t: "night"; readonly open: NightWork | null; readonly pick?: number };
 
 /**
  * G2: a first-time hint (screens.json, First-time hints: "Hints inside the first night's fight and the first dig. Each
@@ -571,6 +586,7 @@ export type Model = {
   /** As `Local`'s; absent: none, and shut. */
   readonly spent?: Spent | null;
   readonly night?: NightWork | null;
+  readonly nightPick?: number | null;
   /** G2: as `Local`'s; absent: none. */
   readonly peek?: number | null;
   readonly hintsDone?: readonly HintId[];
@@ -578,6 +594,7 @@ export type Model = {
   /** G2 r1 p1: as `Local`'s; absent: none. */
   readonly removed?: CardView | null;
   readonly removing?: boolean;
+  readonly picked?: TradePick | null;
   readonly shell: ShellState;
 };
 
@@ -600,6 +617,12 @@ export type Shape = {
 /** The stage's figures: Wren, each foe by its EnemyUid, and an arrival the noise has told, waiting past the light. */
 export const HERO: FigureId = "hero";
 export const foeFigure = (uid: number): FigureId => `e${uid}`;
+/**
+ * Wren as the one struck while she is out in her row (2026-12-22, the coordinator: "the Den Mother's "-4" rises from Wren,
+ * where she stands"): the shell writes a blow's number over the struck figure's plate, or where a zone of its name lies
+ * (packages/shell/src/stage/fx/fx.ts), and skin/theatre.tsx keeps this one's on her. The stage takes it for HERO.
+ */
+export const HERO_OUT: FigureId = "hero-out";
 /** `k` is the arrival's index in the noise's `told`, from 0 (facts.tsx and table.tsx read it so). */
 export const toldFigure = (k: number): FigureId => `told${k}`;
 
@@ -701,7 +724,7 @@ export const GLYPHS = [
   // the run bar and piles
   "health", "gold", "ore", "deck", "draw", "discard", "exhausted",
   // intents and a hit's words (core PartView `flags`, course types.ts HitFlag)
-  "hit", "guard", "rise", "ravenous", "reach", "batter", "stretch", "rime", "snap", "arrive", "flee", "act", "unread", "waits",
+  "hit", "guard", "rise", "ravenous", "reach", "batter", "stretch", "snap", "arrive", "flee", "act", "unread", "waits",
   // the statuses: the pool's Cracks, and the chassis's four (exposed and shaken are the pool's Undermined and Blinded;
   // grit and bleeding for a scripted frame only)
   "cracks", "grit", "exposed", "shaken", "bleeding",
@@ -716,7 +739,7 @@ export const GLYPHS = [
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
   // what a foe will do to a thing of Wren's, drawn on it (signs.tsx, 2026-12-22): each a flat shape in one ink
-  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "horn",
+  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "horn", "rolls", "broken",
   // round 9 (2026-12-11): Light the Room, never the Lampstone's lamp (LN108: a player tells the light that grows from
   // the light that only lights); what the roads count (a Cairn standing, an edge laid; a wall is `wall`)
   "light-room", "cairn", "edge",
@@ -782,6 +805,10 @@ export const FRAME = {
    * It took the place of the reward whose choice went straight into the boss, a page the run no longer comes to.
    */
   bossWay: "boss-way",
+  /** 2026-12-22 (dig on; mechanics/noise/waits.ts): one waits with the act's boss, on a reward, on the act's map and as his fight opens. */
+  rewardWaits: "reward-waits",
+  bossWaits: "boss-waits",
+  fightWaits: "fight-waits",
   rewardActEnd: "reward-act-end",
   namesFaces: "names-faces",
   opening: "opening",
@@ -803,8 +830,8 @@ export const FRAME = {
   seam: "seam",
   // G2 (the architect, 2026-12-12): a frame that opens each screen of the screen list (bible/screens.json) that no frame
   // opened before (parity.ts `PARITY` names the frames of every line marked ours or changed; test/screens.test.tsx holds
-  // each to the script). Those on a fixture say so in their state (`DelveState.fixture`).
-  /** The run bar holding everything it can: gold, every metal of ore, keepsakes (fixture), the act and its row. */
+  // each to the script).
+  /** The run bar holding everything it can: gold, every metal of ore, more keepsakes than it draws, the act and its row. */
   barFull: "bar-full",
   /** Act 3's run bar with the kit's pieces the keepers gave (content/kit.ts), and the keystone. */
   barKit: "bar-kit",
@@ -818,13 +845,13 @@ export const FRAME = {
   deckPeek: "deck-peek",
   fightPeek: "fight-peek",
   rewardPeek: "reward-peek",
-  /** A harder fight's reward offering a keepsake beside its card (fixture `keepsakes`). */
+  /** A harder fight's reward offering a keepsake before its card. */
   rewardKeepsake: "reward-keepsake",
-  /** After a boss: one of three keepsakes, or none (fixture `keepsakes`). */
+  /** After a boss: one of three keepsakes. */
   bossKeepsakes: "boss-keepsakes",
   /** An event once its choice is taken: what it did, and Go on (A4 r3; screens.json Treasure, where the prize stop was). */
   cache: "cache",
-  /** A pool piece's fight under its opening line (fixtures.ts `PIECE`; screens.json Event). */
+  /** A pool piece's fight under its opening line (facts.tsx `PIECE`; screens.json Event). */
   piece: "piece-opening",
   /** Every raise the forge holds, those the ore does not reach greyed with what is missing (screens.json Crafting table). */
   forgeAll: "forge-all",
@@ -923,7 +950,6 @@ export type Look = {
 // grid.tsx      `layerOf: (m: Model) => RunLayer<string>`, the act's map (`ActMap`) and the section under it
 // views.tsx     `views: Views<Shape>`
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`
-// fixtures.ts   `FIXTURES`, `fixtureGame`, `withFixture` (G2: content a frame stands in for until the pack holds it)
 // parity.ts     `PARITY` (G2: the frames that open each line of bible/screens.json marked ours or changed)
 // stats.tsx     `Stats: View<Shape>` (the statistics drawer), `runCounts` (G2)
 // peek.tsx      `Peekable`, `nextFace` (G2: a card's next tier on its peek, wherever a card is drawn)

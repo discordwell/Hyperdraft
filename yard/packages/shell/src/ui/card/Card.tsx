@@ -90,6 +90,8 @@ export type CardProps = {
   readonly textLeast?: number | undefined;
   /** The size its name is kept at or over, on a row of its own under the cost where it is too long beside it (name.ts `phoneNameSteps`). */
   readonly nameLeast?: number | undefined;
+  /** The most its picture's window is tall, in px of the page's design, for a game that draws marks of its own under it; too low for the face's glyph, none. */
+  readonly windowMost?: number | undefined;
   /** Told once the face is fitted and its words stand whole in it at no size (`fitText`): whoever draws it to be read draws it larger. */
   readonly onCut?: (() => void) | undefined;
 };
@@ -251,10 +253,19 @@ function LegacyKeyword(props: { readonly text: string; readonly keyword: Keyword
 
 /**
  * A title's words: as they are, or at a step of whole words (name.ts `NameStep.syllables`), each word on its line whole,
- * one wider than the line broken at a syllable with a hyphen and nowhere else.
+ * one wider than the line broken at a syllable with a hyphen and nowhere else. `plus`: an upgraded title's "+", on its
+ * last word, never on a line of its own. Regression (a player's runs, 2026-12-22): beside the name's box it stood off
+ * by itself, level with neither of two lines, and after a word of syllables it stood alone on the next.
  */
-function TitleWords(props: { readonly title: string; readonly step: NameStep }) {
-  if (props.step.syllables !== true) return <>{props.title}</>;
+function TitleWords(props: { readonly title: string; readonly step: NameStep; readonly plus: boolean }) {
+  const plus = props.plus ? <span data-plus="true">{"\u2060+"}</span> : null;
+  if (props.step.syllables !== true)
+    return (
+      <>
+        {props.title}
+        {plus}
+      </>
+    );
   const words = props.title.split(/(\s+)/);
   return (
     <>
@@ -264,6 +275,7 @@ function TitleWords(props: { readonly title: string; readonly step: NameStep }) 
         ) : (
           <span key={i} style={{ display: "inline-block", maxWidth: "100%" }}>
             {syllables(w)}
+            {i === words.length - 1 && plus}
           </span>
         ),
       )}
@@ -557,6 +569,12 @@ export const NARROW_UNDER = 136;
  */
 const PLUS_CLEAR = "0 3px 2px";
 
+/** What a face keeps round its parts. */
+const padOf = (w: number): number => (w < NARROW_UNDER ? 5 : 7);
+
+/** How tall the picture's window of a face `w` by `h` is, uncut: what a game that lays marks of its own under it reckons with (`CardProps.windowMost`). */
+export const windowWhole = (w: number, h: number): number => windowHeight(w - 2 * padOf(w), h, padOf(w), 0);
+
 /** A card's sentence as a popout says it: each glyph by its name. */
 const saidText = (text: string, glyphs: Readonly<Record<string, { readonly title: string }>>): string => text.replace(/\{glyph:([^}]+)\}/g, (_, g: string) => glyphs[g]?.title ?? g);
 
@@ -667,7 +685,7 @@ export function Card(props: CardProps) {
   const slots = store.skin.card;
   const { w, h } = props;
   const narrow = w < NARROW_UNDER;
-  const pad = narrow ? 5 : 7;
+  const pad = padOf(w);
   // A picture alone grows into the room under the words (a glyph is drawn no larger), and on no face with no words of its
   // own: a game that blanks them draws its own marks there.
   const grows = f.art !== null && f.text.trim() !== "";
@@ -733,7 +751,9 @@ export function Card(props: CardProps) {
   const nameStep = names[now.name]!;
   const textSize = sizes[now.text] ?? under[now.text - sizes.length] ?? sizes[sizes.length - 1]!;
   const artW = w - 2 * pad;
-  const artH = now.tall > 0 ? tallWindow(artW, h, pad, now.tall) : windowHeight(artW, h, pad, now.art, windowLeast);
+  const fitted = now.tall > 0 ? tallWindow(artW, h, pad, now.tall) : windowHeight(artW, h, pad, now.art, windowLeast);
+  const most = props.windowMost ?? fitted;
+  const artH = fitted <= most ? fitted : most < windowLeast ? 0 : most;
   // A card's picture is twice as wide as tall, a painting or its stand-in, and a taller window cuts its sides: a stand-in
   // drawn at the window's own shape was stretched to it where its game draws one on a grid of fixed cells.
   const pictureW = Math.max(artW, 2 * artH);
@@ -791,14 +811,11 @@ export function Card(props: CardProps) {
       </svg>
       {rarityMark}
       <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + pad, display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
-        <div className="card-bar" style={{ display: "flex", alignItems: "center", gap: 5, ...(ownRow ? { flexWrap: "wrap", rowGap: 2 } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots) : 4, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
+        <div className="card-bar" style={{ display: "flex", alignItems: "center", gap: 5, ...(ownRow ? { flexWrap: "wrap", rowGap: 2 } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
           {cost}
           <span className="display" style={{ flex: 1, minWidth: 0, ...(ownRow ? { flexBasis: "100%" } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
             <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>
-              <TitleWords title={f.title} step={nameStep} />
-              {/* On a name of two lines the "+" stands on its last word. Regression (a player's run,
-                  2026-12-22): beside the name's box it stood off by itself, level with neither line. */}
-              {f.upgraded && nameStep.wrap && <span data-plus="true">+</span>}
+              <TitleWords title={f.title} step={nameStep} plus={f.upgraded && nameStep.wrap} />
             </span>
             {f.upgraded && !nameStep.wrap && (
               <span data-plus="true" style={{ flex: "none" }}>

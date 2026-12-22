@@ -113,9 +113,9 @@ const handFive: ModuleExample = {
     // Hello, Everybody! frightens every loose thing 2, and its Loud 2 lands on both.
     play("Hello"),
     expect(hand(), left("G1", 3), left("G2", 3), shown("bars", 6), { check: "block", is: 5 }),
-    // The cage is empty, so its bars stay; each guard's Baton hits 6, 12 into 5 Block.
+    // The cage is empty, so its bars stay; both guards wind up.
     end(),
-    expect({ check: "turn", is: 2 }, hand("Surprise3", "Bars2", "Duck2", "Surprise4", "Bars3"), { check: "hp", is: 63 }, shown("bars", 6)),
+    expect({ check: "turn", is: 2 }, hand("Surprise3", "Bars2", "Duck2", "Surprise4", "Bars3"), { check: "hp", is: 70 }, shown("bars", 6)),
   ],
 };
 
@@ -288,13 +288,13 @@ const hypeHolds: ModuleExample = {
     expect(left("G1", 8), left("G2", 13), shown("hype", 2 * WAIT)),
     play("Duck1"),
     play("Bars1"),
-    // Two Batons, 12 into 5 Block. No card is left in his hand, so Wait For It adds nothing as the turn ends.
+    // Both guards wind up. No card is left in his hand, so Wait For It adds nothing as the turn ends.
     end(),
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 63 }, shown("hype", 2 * WAIT)),
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, shown("hype", 2 * WAIT)),
     play("Duck2"),
-    // Two nets, 18 into 5 Block. Nothing has run in, so nobody cuts a bar.
+    // Two blows of 15, 30 into 5 Block. Nothing has run in, so nobody cuts a bar.
     end(),
-    expect({ check: "turn", is: 3 }, { check: "hp", is: 50 }, shown("bars", 6), shown("hype", 2 * WAIT)),
+    expect({ check: "turn", is: 3 }, { check: "hp", is: 45 }, shown("bars", 6), shown("hype", 2 * WAIT)),
   ],
 };
 
@@ -304,22 +304,22 @@ const megaphoneTurn: ModuleExample = {
   teaches: [],
   // A3 r1: Megaphone draws a card (its floor, the fixer's F2), Bars1; the discard's shuffle into the next hand stated.
   setup: room("guards", [W(1), W(2), card("Megaphone", "megaphone"), S(1), D(1), B(1), S(2), D(2), B(2), S(3)], { G1: 1, G2: 2 }, {
-    shuffles: [order("Wait1", "Wait2", "Megaphone", "Surprise1", "Duck1", "Bars1", "Surprise2", "Duck2", "Bars2", "Surprise3"), order("Bars1", "Wait1", "Wait2", "Megaphone", "Surprise1", "Duck1")],
+    shuffles: [order("Wait1", "Wait2", "Megaphone", "Surprise1", "Duck1", "Bars1", "Surprise2", "Duck2", "Bars2", "Surprise3"), order("Bars1", "Wait1", "Wait2", "Megaphone", "Surprise1")],
   }),
   script: [
     play("Wait1"),
     play("Wait2"),
     // Its Loud lands on both guards.
     play("Megaphone"),
-    expect(shown("turn", ["each card you aim at a thing frightens it by your Hype too", `as your turn ends, gain ${2 * WAIT_LEFT} Hype for each card left in your hand`]), left("G1", 14 - loudOf("megaphone")), left("G2", 14 - loudOf("megaphone"))),
+    expect(shown("turn", ["each card you aim at a thing frightens it by your Hype too", `as your turn ends, gain ${2 * WAIT_LEFT} Hype for each card left in your hand, and next turn they come back, besides your five`]), left("G1", 14 - loudOf("megaphone")), left("G2", 14 - loudOf("megaphone"))),
     // Its Hype, then Surprise!'s 5, then its Loud 1.
     play("Surprise1", "G1"),
     expect(left("G1", 14 - loudOf("megaphone") - 2 * WAIT - 6), left("G2", 13 - loudOf("megaphone")), said(`megaphoneHit:${2 * WAIT}/Surprise1`)),
     play("Bars1"),
     expect(left("G1", 14 - loudOf("megaphone") - 2 * WAIT - 6), left("G2", 13 - loudOf("megaphone")), shown("bars", 6)),
-    // Duck is left in his hand: each Wait For It pays for it as the turn ends.
+    // Duck is left in his hand: each Wait For It pays for it as the turn ends, and it comes back beside the next five.
     end(),
-    expect({ check: "turn", is: 2 }, shown("turn", []), shown("hype", 2 * WAIT + 2 * WAIT_LEFT), pile("exhausted"), hand("Surprise2", "Duck2", "Bars2", "Surprise3", "Bars1")),
+    expect({ check: "turn", is: 2 }, shown("turn", []), shown("hype", 2 * WAIT + 2 * WAIT_LEFT), pile("exhausted"), hand("Duck1", "Surprise2", "Duck2", "Bars2", "Surprise3", "Bars1")),
     // No Megaphone this turn: Surprise! is 5 and its Loud 1.
     play("Surprise3", "G2"),
     expect(left("G2", 13 - loudOf("megaphone") - 6), left("G1", Math.max(0, 14 - loudOf("megaphone") - 2 * WAIT - 6 - 1))),
@@ -500,11 +500,26 @@ const hiderFound: ModuleExample = {
     play("Surprise1", "M1"),
     expect(left("C", 7), { check: "intent", actor: "C", is: "none" }),
     play("Selfie", "C"),
-    expect(said("found:0/Selfie"), left("C", 3), { check: "intent", actor: "C", is: "Roll Into 3" }),
+    expect(said("found:0/Selfie"), left("C", 3), { check: "intent", actor: "C", is: "Roll Back: winds up, and hits for 5 next turn" }),
     play("Duck1"),
     end(),
-    // A3 r1 (B6): Selfie's Starstruck lasts until the rack is caged, so its next move is a quarter softer too.
-    expect({ check: "turn", is: 2 }, { check: "intent", actor: "C", is: "Swivel 3" }),
+    // A3 r1 (B6): Selfie's Starstruck lasts until the rack is caged, so its next move is a quarter softer.
+    expect({ check: "turn", is: 2 }, { check: "intent", actor: "C", is: "Roll Into 3" }),
+  ],
+};
+
+const windsUp: ModuleExample = {
+  id: "winds-up",
+  title: "Of three moths one hits on turn one and two wind up for 10 each: that turn they hit nobody, and the next they hit for the 10 they said",
+  teaches: [],
+  setup: room("moths", [D(1), B(1), D(2), B(2), D(3), S(1), S(2), S(3), S(4), B(3)], { M1: 1, M2: 2, M3: 3 }),
+  script: [
+    expect({ check: "intent", actor: "M1", is: "Batter 4" }, { check: "intent", actor: "M2", is: "Circle the Light: winds up, and hits for 10 next turn" }, { check: "incoming", is: 4 }),
+    end(),
+    expect({ check: "hp", is: 66 }, { check: "intent", actor: "M1", is: "Dive at the Light 6" }, { check: "intent", actor: "M2", is: "Drop from the Ceiling 10" }, { check: "incoming", is: 26 }),
+    end(),
+    // From here each keeps its own order.
+    expect({ check: "hp", is: 40 }, { check: "intent", actor: "M1", is: "Batter 4" }, { check: "intent", actor: "M2", is: "Batter 4" }),
   ],
 };
 
@@ -542,8 +557,8 @@ const stillWatched: ModuleExample = {
     expect(said("watched:0/Surprise1"), left("S", 20)),
     play("Duck1"),
     end(),
-    // Its move is gone; each moth's Batter, 8 into 5 Block.
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 67 }, { check: "intent", actor: "S", is: "Snap 14" }),
+    // Its move is gone; one moth's Batter goes into 5 Block, and the other winds up.
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, { check: "intent", actor: "S", is: "Snap 14" }),
   ],
 };
 
@@ -635,7 +650,7 @@ const slipsOut: ModuleExample = {
     // Its nerve is 16 and its push 6: 5 panic makes that 11, and 18 bars hold it with 7 to spare.
     expect(shown("things.0.panic", 5), shown("push", 11), shown("bars", 18), shown("door.press", "shut")),
     end(),
-    expect(shown("cells", 0), shown("bars", 0), shown("things.0.inCage", false), shown("things.0.panic", 0), shown("things.0.out", 0), left("C1", 8), { check: "hp", is: 49 }),
+    expect(shown("cells", 0), shown("bars", 0), shown("things.0.inCage", false), shown("things.0.panic", 0), shown("things.0.out", 0), left("C1", 8), { check: "hp", is: 65 }),
   ],
 };
 
@@ -744,6 +759,7 @@ export const CARD_EXAMPLES: readonly ModuleExample[] = [
   hundredEmpty,
   lastOneIn,
   hiderFound,
+  windsUp,
   countPrize,
   stillWatched,
   shyFaced,

@@ -7,19 +7,24 @@
 // (S16: `fall`, `bites`, `guards`) are read where a wall fires and where a foe's hit meets it (work.ts, index.ts).
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
+import { LIFT } from "../../mechanics/course/tiers.ts";
 
 const s = (m: number, plus = 0) => ({ m, plus });
 /** The small numbers, D: 2 at stone. */
 const d = (n: number) => ({ m: 0, plus: 0, d: n });
 
 export const MASON_KINDS = {
-  // T3 rounds 5 and 6 (LN71): it counts the drystone walls standing, from the second, and grows by nothing. The mason's
-  // road's scaler. Its numbers stay until its decks are measured (LN140).
+  // The mason's road's scaler: it counts the other walls standing, from the second, and grows by nothing. 2026-12-22: the
+  // hand lifts the walls, a card laid next to one at a time, so a course of walls with nothing laid hits for nothing and
+  // the price of the walls' blows is the blocks kept free between them.
   fold: {
     name: "Raise the Fold", width: 1, type: "skill", rarity: "rare",
     course: { kind: "spike", arch: "mason", ops: [{ op: "foldMend", who: "front", count: "wall", from: 2 }], wall: { health: s(2), mend: s(1) }, spike: { grows: 0, ring: "ring" } },
   },
-  topple: { name: "Topple", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "topple", who: "front", more: s(1) }] } },
+  // The road's payoff with no Fold (2026-12-22: each wall thrown hits for the health of them all,
+  // where one hit dealt their sum): three walls of 15 are three hits of 45, and nothing stands after it. A raise has the
+  // last wall hit once more. Its own M first, so it is a card with no wall to throw.
+  topple: { name: "Topple", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "topple", who: "front", again: LIFT }] } },
   // A low wall that is never lost: at no health it lies flat on its block and stands again when it next fires (S16).
   turf: {
     name: "Turf Wall", width: 1, type: "skill", rarity: "common",
@@ -30,7 +35,7 @@ export const MASON_KINDS = {
     name: "Gate Hurdle", width: 1, type: "skill", rarity: "uncommon",
     course: { kind: "stands", arch: "mason", feeds: "wall", ops: [], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } },
   },
-  // The big wall: Wren gains Guard equal to each health it gains, so under the Fold it hits and guards for one mend
+  // The big wall: Wren gains Guard equal to each health it gains, so under the Fold it hits and guards for what a card gives it
   // (S16 `guards`; LN141 asks it measured as carefully as a scaler).
   rampart: {
     name: "Rampart", width: 1, type: "skill", rarity: "rare",

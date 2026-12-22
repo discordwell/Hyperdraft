@@ -20,9 +20,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { game } from "../content/index.ts";
 import type { Shape } from "./engine.tsx";
 import { LanternStand } from "./lantern.tsx";
 import { paintShore, spotsOf } from "./skin/shore.ts";
@@ -44,7 +44,7 @@ export const unitOf = (box: Box): number => Math.min(box.size.h / 900, box.size.
 function beaconLit(o: Observation | null): boolean {
   if (o === null) return false;
   if (o.screen.view === "over") return o.screen.result === "won";
-  return o.screen.view === "reward" && (o.screen.choice?.choice === "bossRelic" || o.run.day >= game.content.economy.daysPerAct);
+  return o.screen.view === "reward" && (o.screen.choice?.choice === "bossRelic" || o.run.map?.stops.find((s) => s.id === o.run.map!.at)?.kind === LAST_STOP);
 }
 
 export type ShoreProps = Pick<ViewProps<Shape>, "box" | "model"> & {

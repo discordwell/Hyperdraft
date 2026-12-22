@@ -236,17 +236,9 @@ describe("P-neutral: the real port's row and run verbs (over core)", () => {
 
 // ---- the course reads the row's marks where the foes act (mechanics/course/index.ts, part P-rules's) -----------------
 //
-// They hold two cards' words true through the course module as a whole: Sand the Blocks and Get Behind the Wall.
+// Get Behind the Wall's words, held true through the course module as a whole. Sand the Blocks's are in foe-thaw.test.ts.
 
 describe("P-neutral: the course reads the row's marks where the foes act", () => {
-  it("Sand the Blocks: the foes' rime in the turn after it freezes no block (index.ts `rime` reads saltedNow; the regression for a thaw that did nothing)", () => {
-    const s = dealt("thaw", ["salt", ...FILL], ["salt"]);
-    const salt = inHand(s, "salt")[0]!;
-    const salted = work(s, `${salt}@0`).state;
-    const plain = work(s, "").state;
-    expect([courseIn(plain).rime.n > 0, courseIn(salted).rime.n]).toEqual([true, 0]);
-  });
-
   it("Get Behind the Wall: a hit that reaches past walls meets a wall standing (index.ts `beforeBlock` reads behindWalls)", () => {
     const deck: KindKey[] = ["getbehind", "wall", ...FILL];
     const start = dealt("salt", deck, ["getbehind"]);

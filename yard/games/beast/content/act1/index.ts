@@ -45,7 +45,7 @@ import type { CaseData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { ThingKey } from "../keys.ts";
 import { PREFIX, THING_KEYS, thingId } from "../keys.ts";
-import { THINGS } from "../things.ts";
+import { THINGS, hitOf, waitIds, windUpIds } from "../things.ts";
 import type { ActOneThingKey } from "./things.ts";
 import { ACT_ONE_ENEMIES, ACT_ONE_THINGS, actOneThingId } from "./things.ts";
 import { ACT_ONE_STEPS, cageStep } from "./steps.ts";
@@ -102,6 +102,8 @@ export type Piece = {
   readonly then?: { readonly things: NonEmpty<Foe>; readonly via: Way };
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly Foe[];
+  /** What winds up in it after the first strikes a turn after it, so that no two blows land at once (`slotsOf`). */
+  readonly inTurn?: true;
   /** The things its things call in, in order (`mech.cage.calls`: a move says the nth, and each comes once). */
   readonly calls?: readonly Foe[];
   /** Who stands in the picture and is never in the fight. */
@@ -190,8 +192,9 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The thing in the old wing, alone at its bars.
   { key: "years", scene: "a1-years", kind: "odd", things: ["old_wing"], people: [RUTH_BEHIND] },
   // The last guard post, by Cell Nine: what moved into the Grey Man's empty cell. In order: the hands, then the swarm out
-  // of the wall behind them (2026-12-22: the three at once hit for 21 on the first turn, whatever he did).
-  { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hands", "hands"], then: { things: ["rats"], via: CELL_WALL }, people: [RUTH_BEHIND] },
+  // of the wall behind them (2026-12-22: the three at once hit for 21 on the first turn, whatever he did; and the two
+  // hands' wound-up blows landed together on the second, 26 to 38, so each strikes on a turn of its own).
+  { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hands", "hands"], inTurn: true, then: { things: ["rats"], via: CELL_WALL }, people: [RUTH_BEHIND] },
   // The stair: the Grey Man at the end of the block, alone; Ruth behind him. 2026-12-22: two hall moths stood with him, so
   // the room asked three things at once (the crowd, his count, his field), and it cost more health than any other of the
   // act. On the boards a careful player on Hard brings to his door, 76% won with the moths and 96% without, for 37 and 26
@@ -221,6 +224,44 @@ function marksOf(p: Piece): readonly string[] | null {
   return [two > 1 ? `${foeName(lead)}, twice` : foeName(lead)];
 }
 
+/**
+ * How much of a room may hit on turn one (2026-12-22): one thing, for what a Duck's Block stops, and in a Hard fight or
+ * the boss's two, for no more than twice that. What is over it opens on winding up (content/things.ts `windUpOf`).
+ */
+const TURN_ONE: Readonly<Record<CaseTier, { readonly things: number; readonly hits: number }>> = {
+  normal: { things: 1, hits: 5 },
+  elite: { things: 2, hits: 10 },
+  boss: { things: 2, hits: 10 },
+};
+
+/** What a thing hits for on the turn it opens, by its own order. */
+const opensFor = (k: Foe): number => hitOf(isKept(k) ? THINGS[k].moves[0]! : (ACT_ONE_THINGS[k].opener ?? ACT_ONE_THINGS[k].moves)[0]!);
+const windsUp = (k: Foe): boolean => (isKept(k) ? THINGS[k] : ACT_ONE_THINGS[k]).winds !== undefined;
+
+/**
+ * The first wave's slots, front to back: a thing hits on turn one while the room's share of it lasts, and else winds up.
+ * One that hides waits a turn and then keeps its own order, since the bigger blow would come from where nobody looks. A
+ * later wave's things show their move a turn ahead as they come in, so they open on their own.
+ */
+function slotsOf(p: Piece): EnemySlot[] {
+  // The probe's two rooms are measured as they are, and no map deals them.
+  const { things, hits } = p.kind === "probe" ? { things: Infinity, hits: Infinity } : TURN_ONE[TIER[p.kind]];
+  const now = { things: 0, hits: 0, wound: 0 };
+  return p.things.map((k): EnemySlot => {
+    const slot: EnemySlot = { enemy: foeId(k), cast: null, ownStep: null };
+    const n = opensFor(k);
+    const hides = p.hides?.includes(k) === true;
+    if (n === 0 || (!hides && now.things < things && now.hits + n <= hits)) {
+      if (n > 0) now.things += 1;
+      now.hits += n;
+      return slot;
+    }
+    if (!windsUp(k)) throw new Error(`content/act1: ${p.key} has ${k} hit on turn one past what a room may, and it has no way to wind up`);
+    now.wound += 1;
+    return { ...slot, opensWith: hides ? waitIds(k) : windUpIds(k, p.inTurn === true && now.wound > 1) };
+  });
+}
+
 function caseOf(p: Piece): CaseDef {
   const s = sceneOf(p.scene);
   const id = pieceCaseId(p);
@@ -247,7 +288,7 @@ function caseOf(p: Piece): CaseDef {
     place: { plate: `bg/case/${id}`, mirror: false, ways: p.then === undefined ? [] : [p.then.via] },
     opening: opening === null ? null : { who: HERO, says: opening },
     people: p.people ?? [],
-    enemies: p.things.map(slot),
+    enemies: slotsOf(p),
     waves: p.then === undefined ? [] : [{ enemies: [slot(p.then.things[0]), ...p.then.things.slice(1).map(slot)], turn: null, via: p.then.via.id }],
     scene: { name: s.title, pattern: null },
     beats: [],
