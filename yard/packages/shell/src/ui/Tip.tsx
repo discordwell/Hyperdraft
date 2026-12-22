@@ -1033,7 +1033,8 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   // Next to the anchor where the box has the room; then past what is kept clear, the nearest; then against the box's edge.
   const fits = (y: number): boolean => inY(y) === y;
   const rows = ys.filter(fits);
-  const pastRows = clear.flatMap((c) => [c.y - GAP - tip.h, c.y + c.h + GAP]).filter(fits);
+  // Past a part is farther than the anchor's own rows: a row between them lies over the anchor's neighbours (the hand).
+  const pastRows = clear.flatMap((c) => [c.y - GAP - tip.h, c.y + c.h + GAP]).filter((y) => fits(y) && (y < above || y > below));
   const pastCols = clear.flatMap((c) => [c.x + c.w + GAP, c.x - GAP - tip.w]);
   const past = open([...rows, ...pastRows], [...xs, ...pastCols]).filter((at) => away(at) <= ASIDE);
   return open(rows, xs)[0] ?? past.sort((a, b) => away(a) - away(b))[0] ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? first;
