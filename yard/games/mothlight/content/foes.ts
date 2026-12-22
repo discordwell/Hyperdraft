@@ -11,7 +11,7 @@ export const enemies: EnemyDef[] = [];
 
 type Role = "regular" | "elite" | "boss";
 /** How much harder the foes of an act hit, and how much more they stand, than they were first written: a foe that stands must be felt, and one hand must not settle a hard fight. */
-const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.15 }, 2: { regular: 1.2, elite: 1.2, boss: 1.2 }, 3: { regular: 1.3, elite: 1.3, boss: 1.3 } };
+const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.4 }, 2: { regular: 1.1, elite: 1.2, boss: 1.2 }, 3: { regular: 1.15, elite: 1.25, boss: 1.3 } };
 const STOUTER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.25 }, 2: { regular: 1, elite: 1.15, boss: 1.1 }, 3: { regular: 1, elite: 1.15, boss: 1.1 } };
 const hit = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 const block = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });

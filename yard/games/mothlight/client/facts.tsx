@@ -198,6 +198,16 @@ function choiceFrames(g: Game, push: (id: string, s: GameState) => void) {
   push("fight-hesitate", play(fightWith(["hush", "fold", "beam", "wake", "dust", "soot"]), "play:1:e1"));
 }
 
+/** A cove as someone hurt comes to it, with gold for its bed and without. The walk below meets one only where its cards lead it. */
+function coveFrames(g: Game, push: (id: string, s: GameState) => void) {
+  const s = after(g, newRun(g, { seed: seed(1), difficulty: "hard" }), { t: "leaveRelic" })!;
+  const map = s.run.map!;
+  const cove = map.stops.find((x) => x.kind === "cove")!;
+  for (const [id, gold] of [["cove", 200], ["cove-poor", 20]] as const) {
+    push(id, { ...s, run: { ...s.run, hp: 30, gold, day: cove.row + 1, map: { ...map, at: cove.id, taken: [cove.id] } } });
+  }
+}
+
 function scripted(variant: string | null = null): readonly FrameRecord[] {
   const g = under(variant);
   const out: FrameRecord[] = [
@@ -297,6 +307,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     const first = out.find((f) => f.id === "fight")?.save;
     if (first !== undefined && first !== null) push("fight-deal", stateUnder(game, first as GameState, deal.tuning, "hard"));
   }
+  coveFrames(g, push);
   choiceFrames(g, push);
   const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const c of cases) {

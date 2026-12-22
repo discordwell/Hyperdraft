@@ -35,7 +35,7 @@ export const wingCards: CardDef[] = [
   card("swarm", "Moth Swarm", "uncommon", 0, (up) => [does("firefly", just(plays)), ...(up ? [does("brighter", 2)] : [])],
     ["Put a Firefly in your hand for each card you played this turn.",
     "Put a Firefly in your hand for each card you played this turn. Your Fireflies do #1 more damage this fight."], { burns: true }),
-  card("echo", "Echo Chamber", "rare", 1, (up) => [(up ? sweep : hit)(9, just(plays))],
+  card("echo", "Echo Chamber", "rare", 2, (up) => [(up ? sweep : hit)(9, just(plays))],
     "Deal $0."),
   habit("chorus", "Dawn Chorus", "rare", 1, () => [draw(2)], (up) => [on("drew", [sweep(up ? scale(heat, 9) : 9)])],
     ["Draw $0. Each card you draw after the first 5 in a turn deals $t0.0.",
