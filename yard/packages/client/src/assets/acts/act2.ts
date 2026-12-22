@@ -65,5 +65,6 @@ export const act2Look: ActLook = {
     pale_crawler_act2: "pale_crawler",
   },
   standsAs: { benny: "benny_lusk", trapped_sandhog: "sandhog" },
+  facesAs: { inspector: "ostrow" },
   voices: [],
 };

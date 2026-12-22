@@ -106,7 +106,7 @@ export const POSE_OF: { readonly [F in (typeof ALT_FIGURES)[number]]: string } =
 export const WAITING_FIGURES: Readonly<Record<string, { readonly figure: string; readonly facing: "left" | "right" }>> = { "the Forty-First": { figure: "forty_first", facing: "left" } };
 
 /** A speaker whose bust is painted under another name (art-acts: the inspector's portrait is `bust.ostrow`). */
-export const BUST_OF: Readonly<Record<string, string>> = { inspector: "ostrow" };
+export const BUST_OF: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.facesAs));
 
 /**
  * The figures a cast enemy is drawn as (art top-up 3, 2026-12-05): each a character of its own in the finals' manifest,

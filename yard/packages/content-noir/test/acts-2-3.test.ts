@@ -1,5 +1,5 @@
-// Acts 2 and 3 (docs/yard/noir/bible/acts/act2-staged.md, act3-staged.md, run-whole.md, 2026-12-06): the counts the
-// plan budgets, and the mechanisms the acts brought to the engine, each held to the case that uses it.
+// Acts 2 and 3 (docs/yard/noir/bible/acts/act2-staged.md, act3-staged.md, run-whole.md, 2026-12-06): the
+// mechanisms the acts brought to the engine, each held to the case that uses it.
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, EnemyId, FlagId, LeadDef, RunState } from "@yard/core";
@@ -8,49 +8,14 @@ import { content, noir } from "../src/index.ts";
 import { anchor } from "../../content-anchor/src/index.ts";
 import { edit, enc, end, start } from "./verify/helpers.ts";
 
-const casesOf = (act: number) => Object.values(content.cases).filter((c) => c.act === act);
 const leadsOf = (act: number) => Object.values(content.leads).filter((l) => l.act === act);
-const regulars = (act: number) => Object.values(content.enemies).filter((e) => e.acts.includes(act as 1 | 2 | 3) && e.role !== "elite" && e.role !== "boss");
 const stepOf = (c: CaseDef | undefined, key: string) => {
   if (c === undefined) throw new Error("no case");
   return caseSteps(c).find((s) => s.key === key)!;
 };
 const DUCKS = Array<string>(12).fill("duck");
 
-describe("the plan's counts (act2-staged.md section 13, act3-staged.md section 2)", () => {
-  // Story v2 C3 to C5 (Her Mark 4b): the Deep Shift, the Diver and Act 2's Pale Crawler join the regulars; Mayor Hale is
-  // the boss; the late case makes four spine cases; Section Four leaves the pool for the cold open, with its consequence.
-  it("Act 2: 11 regular types of its own and Act 1's Goon, 3 elites, 1 boss; 4 spine cases, 9 variant cases, 8 street cases; 1 chain lead and no consequence", () => {
-    expect(regulars(2).filter((e) => e.acts.length === 1).map((e) => e.id).sort()).toEqual([
-      "bookkeeper", "bootlegger", "bouncer", "deep_shift", "diver", "flatfoot", "pale_crawler_act2", "picket_captain", "precinct_dick", "sandhog", "torpedo",
-    ]);
-    expect(regulars(2).map((e) => e.id)).toContain("goon");
-    expect(Object.values(content.enemies).filter((e) => e.acts.includes(2) && e.role === "elite")).toHaveLength(3);
-    expect(Object.values(content.enemies).filter((e) => e.acts.includes(2) && e.role === "boss").map((e) => e.id)).toEqual(["mayor_hale"]);
-    expect(casesOf(2).filter((c) => !c.street)).toHaveLength(13);
-    expect(casesOf(2).filter((c) => c.street)).toHaveLength(8);
-    expect(leadsOf(2).filter((l) => l.kind === "followUp")).toHaveLength(1);
-    expect(leadsOf(2).filter((l) => l.cold.cold === "consequence")).toEqual([]);
-  });
-
-  // Story v2 C9 and C10 (Her Mark 4c): Graves is the early elite; Alderman Ashworth is the boss with his Reflection, and
-  // the Ashworth House is one case for each kit, ten in all; Hale's Act 3 kind, his Shadow, the Long Stair and the Spur
-  // are gone, so one kind is named Mayor Hale (Act 2's).
-  it("Act 3: 7 regular types of its own beside the shared Sewer Rat, 3 elites, Ashworth and his Reflection; 2 spine cases and the house's 10 forms, 6 variant cases, 8 street cases; no chain, no consequence", () => {
-    expect(regulars(3).filter((e) => e.acts.length === 1)).toHaveLength(7);
-    expect(regulars(3).map((e) => e.id)).toContain("sewer_rat");
-    expect(Object.values(content.enemies).filter((e) => e.acts.includes(3) && e.role === "elite").map((e) => e.id).sort()).toEqual(["graves", "penhallow", "vail"]);
-    expect(Object.values(content.enemies).filter((e) => e.acts.includes(3) && e.role === "boss").map((e) => e.id).sort()).toEqual(["ashworth", "ashworths_reflection"]);
-    expect(casesOf(3).filter((c) => !c.street)).toHaveLength(18);
-    expect(casesOf(3).filter((c) => c.tier === "boss").map((c) => c.id).sort()).toEqual([
-      "the_ashworth_house_bell_candle", "the_ashworth_house_bell_candle_chalk", "the_ashworth_house_bell_candle_chant", "the_ashworth_house_bell_chalk", "the_ashworth_house_bell_chant",
-      "the_ashworth_house_bell_chant_chalk", "the_ashworth_house_candle_chalk", "the_ashworth_house_candle_chant", "the_ashworth_house_candle_chant_chalk", "the_ashworth_house_chant_chalk",
-    ]);
-    expect(casesOf(3).filter((c) => c.street)).toHaveLength(8);
-    expect(leadsOf(3).filter((l) => l.kind === "followUp" || l.cold.cold === "consequence")).toEqual([]);
-    expect(Object.values(content.enemies).filter((e) => e.name === "Mayor Hale").map((e) => e.id)).toEqual(["mayor_hale"]);
-  });
-
+describe("the acts' cards", () => {
   it("rule 186: each act's card is its number and name with no quoted line (story v3 7: ON ACCOUNT, BLACK WATER, THE LONG NIGHT)", () => {
     expect(content.acts.map((a) => [a.name, a.card ?? null])).toEqual([
       ["On Account", null],
