@@ -502,9 +502,10 @@ def open_mana(game: Any, eye: Eye) -> float:
 class Score:
     """A combat's ``Outcome`` in this file's currency: zero-sum and monotone, as the solvers' pruning needs.
     ``strikes_back``: whether it looks on to what the other side's next attack does to whoever attacks now;
-    ``thin``: what each blocker costs that it cannot do without in that attack."""
+    ``thin``: what each blocker costs that it cannot do without in that attack; ``lost``: only a lost match scores less."""
     strikes_back: bool = True
     thin: float = 2.0
+    lost: float = -WIN / 2
 
     def __call__(self, outcome: Any, seat: str) -> float:
         snapshot = outcome.snapshot
