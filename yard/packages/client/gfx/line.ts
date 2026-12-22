@@ -9,19 +9,20 @@
 // asks the line for.
 //
 // `--wait`: seconds the title is looked at before NEW RUN. The scene is whole when the stage shows the place's own
-// painting (`place`: when the page first shows it, before its stage has come), every figure it stands is drawn in his own body, and every picture on the page has come. The server gzips what the site's
-// proxy gzips (caddy.conf) and nothing else, and says of keeping a file what the site's server says
+// painting (`place`: when the page first shows it, before its stage has come), every figure it
+// stands is drawn in his own body, and every picture on the page has come. The server sends scripts, style sheets and JSON
+// pressed with brotli as the site's build presses them (frontend/press.mjs on main), gzips what else the site's proxy gzips
+// (caddy.conf), and says of keeping a file what the site's server says
 // (src/server/cache_headers.py on main). `--mbit 0` holds the line to nothing: what is left is the machine's own
 // time. `--list` prints every file in the order it was asked for. `--no-fight` stops at the scene, and reads the page as a
 // player's comes, without the test hooks' code.
 
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
-import { mkdirSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import type { Server } from "node:http";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { gzipSync } from "node:zlib";
+import { brotliCompressSync, gzipSync } from "node:zlib";
 import { chromium } from "@playwright/test";
 
 const { values: opt, positionals } = parseArgs({
@@ -48,7 +49,11 @@ const TYPES: Readonly<Record<string, string>> = { ".html": "text/html", ".js": "
 const TEXT = new Set([".html", ".js", ".css", ".json", ".webmanifest", ".svg"]);
 const packed = new Map<string, Buffer>();
 
+/** What the site's build presses with brotli: done before the first page asks, or its waiting would be read as the line's. */
+const PRESSED = /\.(js|css|svg|json|wasm)$/;
+
 function site(port: number): Promise<Server> {
+  for (const f of readdirSync(root, { recursive: true, encoding: "utf8" })) if (PRESSED.test(f)) packed.set(join(root, f), brotliCompressSync(readFileSync(join(root, f))));
   const s = createServer((q, r) => {
     const rel = decodeURIComponent(new URL(q.url ?? "/", "http://x").pathname).replace(/^\/game\//, "") || "index.html";
     const file = normalize(join(root, rel));
@@ -60,9 +65,10 @@ function site(port: number): Promise<Server> {
     const head = { "content-type": TYPES[ext] ?? "application/octet-stream", etag, "cache-control": keep };
     if (q.headers["if-none-match"] === etag) return void r.writeHead(304, { etag, "cache-control": keep }).end();
     if (TEXT.has(ext)) {
+      const br = PRESSED.test(file);
       let b = packed.get(file);
       if (b === undefined) packed.set(file, (b = gzipSync(readFileSync(file))));
-      return void r.writeHead(200, { ...head, "content-encoding": "gzip", "content-length": b.length }).end(b);
+      return void r.writeHead(200, { ...head, "content-encoding": br ? "br" : "gzip", "content-length": b.length }).end(b);
     }
     const size = statSync(file).size;
     const range = /^bytes=(\d+)-(\d*)$/.exec(q.headers.range ?? "");
