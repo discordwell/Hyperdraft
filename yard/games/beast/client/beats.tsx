@@ -33,8 +33,8 @@
 import type { CardDef, CardUid, EnemyDef, GameEvent, HowDone, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Swing, WayOut, Weight } from "../../../packages/shell/src/game.ts";
 import { readMs } from "../../../packages/shell/src/stage/timing.ts";
-import { CORNERED, BAG, COUNTED, trophyId } from "../content/keys.ts";
-import { cardDataOf } from "../mechanics/cage/data.ts";
+import { CORNERED, BAG, COUNTED } from "../content/keys.ts";
+import { loudSaid } from "../mechanics/cage/words.ts";
 import type { CageEvent } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
@@ -285,19 +285,15 @@ function faceOf(play: Block<BeastEvent>, at: At): { readonly card: string; reado
 }
 
 /**
- * A card's Loud number as written on it (its `mech.cage` data, the `n` of its last operation), none under Indoor Voice
- * for a Loud 1 (3.1). Louder!, Make Some Noise! and The Bullhorn change what lands; the volley's own landings say it
- * (`loudVolley`), and this is read only where a volley has one landing to read.
+ * A card's Loud number as its words say it under the run's trophies (words.ts `loudSaid`). Louder! and Make Some Noise!
+ * change what lands; the volley's own landings say it (`loudVolley`), and this is read only where a volley has one
+ * landing to read.
  */
 function loudWritten(play: Block<BeastEvent>, at: At): number {
   const face = faceOf(play, at);
   const g = gameAt(at.before ?? at.obs ?? null);
   const def = face === null ? undefined : (g.content.cards as Readonly<Record<string, CardDef | undefined>>)[face.card as string];
-  const data = def === undefined ? null : cardDataOf(g, def);
-  if (face === null || data === null) return 0;
-  const n = face.tier > 0 ? data.loud.upgraded : data.loud.base;
-  const run = at.before?.run ?? at.obs?.run;
-  return n === 1 && run?.relics.some((r) => r.relic === trophyId("indoor")) === true ? 0 : n;
+  return face === null || def === undefined ? 0 : (loudSaid(g, def, face.tier, (at.before?.run ?? at.obs?.run)?.relics.map((r) => r.relic as string)) ?? 0);
 }
 
 /**

@@ -23,7 +23,7 @@
 // surplus, The Padded Cage lets every burst out at three quarters of the nerve, The Stick of Chalk grows with the heads
 // past the first, and Mixed Bag pays once more for each class past the first (index.ts).
 
-import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
+import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, CardInfo, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
@@ -144,10 +144,24 @@ export function holdPrice(s: CageState, port: CagePort, ctx: RuleCtx): number {
   return acts("holdPrice") ? at.holdPrice({ s, ctx, short: bars }, price) : price;
 }
 
-/** Whether `hold` is a payload now: the cage short, the door held under the tuning, and the price leaves him alive (2.6, promise 6). */
-export function canHold(s: CageState, port: CagePort, ctx: RuleCtx): boolean {
-  return ctx.t.door === "held" && short(s, port, ctx) > 0 && holdPrice(s, port, ctx) < port.health();
+/** Why the door cannot be held (`holdRefused`). */
+export type HoldRefused = "no-held-door" | "not-short" | "keeps-nobody" | "would-end-run";
+
+/**
+ * Why `hold` is not a payload now, or null where it is: the door is not held under the tuning, the cage is not short,
+ * everything in it would get out as the held door shuts (cage/foes `slips`), or the price would end the run (2.6, promise
+ * 6). `mid`: a card holds it, in the middle of his turn. Regression (a fresh player, 2026-12-22): HOLD DOOR stood there at
+ * 18 health over a Fence Walker that steps over so low a wall all the same, so it cost the health and kept nobody in.
+ */
+export function holdRefused(s: CageState, port: CagePort, ctx: RuleCtx, mid = false): HoldRefused | null {
+  if (ctx.t.door !== "held") return "no-held-door";
+  if (short(s, port, ctx) === 0) return "not-short";
+  if (slipping(s, port, ctx, { held: true, mid, own: null }).length >= s.inCage.length) return "keeps-nobody";
+  return holdPrice(s, port, ctx) < port.health() ? null : "would-end-run";
 }
+
+/** Whether `hold` is a payload now (`holdRefused`). */
+export const canHold = (s: CageState, port: CagePort, ctx: RuleCtx, mid = false): boolean => holdRefused(s, port, ctx, mid) === null;
 
 /**
  * The share, in percent, of the bars a door did not need that it leaves standing: all of them under `cellBars: "needed"`
@@ -361,6 +375,23 @@ function runIn(s: CageState, port: CagePort, ctx: RuleCtx): void {
 }
 
 /**
+ * A card's Loud as it would land with this cage, for the noise and for the number on its face (now.ts; 2026-12-22: under
+ * Second Camera the horn said one number and the words another): `lift`, The Bullhorn's part of it; `silent`, one Indoor
+ * Voice keeps from landing. `printed`: its printed number, or the one its own count makes.
+ */
+export function loudOf(s: CageState, ctx: RuleCtx, card: CardInfo | null, printed: number): { readonly loud: number; readonly lift: number; readonly bigPrinted: boolean; readonly silent: boolean } {
+  // The families' `loud` point first (A3 r1: Up to Eleven, Quiet on Set!, Superfan), on the card this port is made for.
+  const n = acts("loud") ? at.loud({ s, ctx, card }, printed) : printed;
+  // A3 r2 (judge-true-text TT-1): The Bullhorn reads the Loud as printed, as its words and the comment below say; it read
+  // the Loud the families had lifted (Up to Eleven's), so a Hello, Everybody! after Up to Eleven was lifted too. Its
+  // price, an aimed card after a big one this turn, counts the big cards as printed alike.
+  const bigPrinted = printed >= ctx.t.bigLoud;
+  const lift = !ctx.r.bullhorn ? 0 : (bigPrinted ? ctx.t.bullhorn : 0) + (card?.aimed === true && s.bigPlayed > 0 ? CAGE_POOL.bullhornAimed : 0);
+  const loud = n + lift;
+  return { loud, lift, bigPrinted, silent: loud === 1 && ctx.r.indoor === true };
+}
+
+/**
  * A card's Loud number, as it lands (2.3, 3.1, 8.2; A3 r1). The families' `loud` point first (Up to Eleven, Quiet on
  * Set!, Superfan), which sets the card's Loud as printed. The Bullhorn (B14, no first): a card of the big noise's size
  * as printed is Loud `bullhorn` more, and a card aimed after a big card this turn `bullhornAimed` more. Indoor Voice: a
@@ -378,20 +409,13 @@ function runIn(s: CageState, port: CagePort, ctx: RuleCtx): void {
  * itself reads the Loud as printed, so it lifts only a card a deck drafts as big. Returns the Loud as it landed.
  */
 function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): number {
-  // The families' `loud` point first (A3 r1: Up to Eleven, Quiet on Set!, Superfan), on the card this port is made for.
   const card = port.card();
-  const n = acts("loud") ? at.loud({ s, ctx, card }, printed) : printed;
-  // A3 r2 (judge-true-text TT-1): The Bullhorn reads the Loud as printed, as its words and the comment above say; it read
-  // the Loud the families had lifted (Up to Eleven's), so a Hello, Everybody! after Up to Eleven was lifted too. Its
-  // price, an aimed card after a big one this turn, counts the big cards as printed alike.
-  const bigPrinted = printed >= ctx.t.bigLoud;
-  const lift = !ctx.r.bullhorn ? 0 : (bigPrinted ? ctx.t.bullhorn : 0) + (card?.aimed === true && s.bigPlayed > 0 ? CAGE_POOL.bullhornAimed : 0);
+  const { loud, lift, bigPrinted, silent } = loudOf(s, ctx, card, printed);
   if (bigPrinted) s.bigPlayed += 1;
-  const loud = n + lift;
   if (loud <= 0) return 0;
   // A trophy that changes a number says so where it changes it (T5 r7, looker-screen S3).
   if (lift > 0) port.emit("bullhorn", loud);
-  if (loud === 1 && ctx.r.indoor) {
+  if (silent) {
     port.emit("indoor", 0);
     return 0;
   }
@@ -1113,8 +1137,8 @@ function prize(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void {
  * What runs in as the turn ends runs in before the bars are counted (cage/foes), so nothing is in the cage over the
  * things' turn (promise 9).
  *
- * `hold` where it is not a payload (`canHold` false: the door not held under the tuning, or a price that would end the
- * run) is `press`: the module's `problem` refuses it first, and the rules never take the run for it.
+ * `hold` where it is not a payload (`holdRefused`) is `press`: the module's `problem` refuses it first, and the rules
+ * never take the run for it.
  */
 export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ctx: RuleCtx): EndResult {
   if (acts("turnEnd")) at.turnEnd({ ...pointCtx(s, port, ctx), payload });

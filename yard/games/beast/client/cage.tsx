@@ -742,22 +742,33 @@ export const RUN_ENDS = "That takes all your health, and the run ends.";
  * reason was read from the Padlock alone, so with Measure Twice it named the Padlock for every spare bar left, and it
  * said the cell took only what it needed of bars Folding Chairs put up.
  */
-export function cellBarsLine(o: Pick<EndOffer, "barsLeft" | "cellBars">, padlock = false): string {
+export function cellBarsLine(o: Pick<EndOffer, "barsLeft" | "cellBars">, padlock = false, it: "cell" | "door" = "cell"): string {
   const { spare, kept, taken } = o.cellBars;
   const cell =
     kept <= 0
-      ? "The cell takes every bar"
+      ? `The ${it} takes every bar`
       : kept > spare
-        ? `The cell takes only ${taken} ${bars(taken)}`
+        ? `The ${it} takes only ${taken} ${bars(taken)}`
         : kept === spare
-          ? "The cell takes only the bars it needs"
+          ? `The ${it} takes only the bars it needs`
           : padlock
-            ? `${TROPHIES.padlock.name} leaves half the bars the cell did not need`
-            : `The cell leaves ${kept} of the ${spare} bars it did not need`;
+            ? `${TROPHIES.padlock.name} leaves half the bars the ${it} did not need`
+            : `The ${it} leaves ${kept} of the ${spare} bars it did not need`;
   if (o.barsLeft <= 0) return `${cell}, and a new cage stands empty.`;
   const up = o.barsLeft - kept;
   const more = up > 0 ? `, and ${up} ${up === 1 ? "bar goes" : "bars go"} up as the door shuts` : "";
   return `${cell}${more}, so ${o.barsLeft} ${o.barsLeft === 1 ? "bar stays" : "bars stay"} up, and a new cage stands empty.`;
+}
+
+/**
+ * What a door that shuts does: on whom, and what it takes of the bars. One that everything in the cage gets out of
+ * (mechanics/cage/foes `slips`) shuts on nobody, and there is no cell. Regression (a fresh player, 2026-12-22): "The door
+ * shuts on zero: one cell, out of the fight" stood on a door that kept nobody in.
+ */
+export function shutSays(o: Pick<EndOffer, "caught" | "clears" | "barsLeft" | "cellBars">, padlock = false): { readonly title: string; readonly line: string } {
+  if (o.clears) return { title: "The last of them", line: "The door shuts on the last of them, and the fight is won." };
+  if (o.caught.length === 0) return { title: "The door shuts on nobody", line: `Everything in the cage gets out again. ${cellBarsLine(o, padlock, "door")}` };
+  return { title: `The door shuts on ${numberWord(o.caught.length)}`, line: `One cell, out of the fight. ${cellBarsLine(o, padlock)}` };
 }
 
 const healthList = (ns: readonly number[]): string => (ns.length === 1 ? `${ns[0]} health` : `${ns.slice(0, -1).join(", ")} and ${ns[ns.length - 1]} health`);
@@ -779,15 +790,16 @@ const NO_DOOR_TROPHIES: DoorTrophies = { padded: false, padlock: false };
 /**
  * What an end does, in sentences, for its control's hover: the door, its price, who it shuts in or lets out, the hits
  * after it and the dares it judges. `held`: The Padded Cage (a burst lets things out nearer their nerve) and The Old
- * Padlock (a door leaves half the bars it did not need), as the view has them.
+ * Padlock (a door leaves half the bars it did not need), as the view has them. `noHold`: why the door is not his to hold
+ * (`heldOffLine`), said last on a press.
  */
-export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, holdOff: number | null = null): string {
+export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, noHold: string | null = null): string {
   const out: string[] = [];
   if (o.payload === "hold") out.push(`You lean on the door yourself and lose ${o.takes} health, which Block does not stop.`);
   if (o.does === "none") out.push(o.hits.bars > 0 ? "Nothing is in your cage, so no door takes its bars." : "Nothing is in your cage, so its bars stay up.");
   else if (o.does === "shut") {
-    const n = numberWord(o.caught.length);
-    out.push(o.clears ? `The door shuts on the last of them, and the fight is won.` : `The door shuts on ${n}: one cell, out of the fight. ${cellBarsLine(o, held.padlock)}`);
+    const { title, line } = shutSays(o, held.padlock);
+    out.push(o.clears ? line : `${title}. ${line}`);
   } else {
     out.push(`The bars are short, so ${burstClause(o.out.length, held.padded, held.waned)}.`);
   }
@@ -795,16 +807,20 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, hold
   if (breaks !== "") out.push(breaks);
   if (!o.clears) out.push(hitsLine(o.hits, "Then they", o.endsRun));
   out.push(...dareSaid(o.dare));
-  if (o.payload === "press" && holdOff !== null) out.push(heldOffLine(holdOff));
+  if (o.payload === "press" && noHold !== null) out.push(noHold);
   return out.join(" ");
 }
 
 /**
- * Why HOLD DOOR is not beside the next-video disc while the bars are short: holding would cost the last of his health (the
- * door's `holdOff`, T5 r7 F5), said in the next-video disc's tooltip. Regression (T7 r11, left open, mended G2 r1, 2026-12-17):
- * with 4 health and a hold that costs 4, HOLD DOOR was gone and nothing on the page said why.
+ * Why HOLD DOOR is not beside the next-video disc while the bars are short, said in the disc's tooltip: holding would cost
+ * the last of his health (the door's `holdOff`, T5 r7 F5), or keep nobody in (`keepsNobody`, 2026-12-22). Null where the
+ * door can be held, or there is nothing to hold. Regression (T7 r11, left open, mended G2 r1, 2026-12-17): with 4 health
+ * and a hold that costs 4, HOLD DOOR was gone and nothing on the page said why.
  */
-export const heldOffLine = (price: number): string => `You can't hold the door: it would cost ${price} health, the last of yours.`;
+export function heldOffLine(door: Pick<CageView["door"], "holdOff" | "keepsNobody">): string | null {
+  if (door.keepsNobody === true) return "You can't hold the door: nobody would stay in.";
+  return door.holdOff === null ? null : `You can't hold the door: it would cost ${door.holdOff} health, the last of yours.`;
+}
 
 /**
  * Each thing an end shuts in or lets out leaves where it is (page.ts `Says`), on the end's own key: the sweep holds it to
@@ -875,7 +891,7 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
     );
   return (
     <Claimed claims={claims}>
-      <Count glyph="shut" tone="his" size={15} n={null} attrs={{ "data-door-does": "shut" }} tip={{ title: o.clears ? "The last of them" : `The door shuts on ${numberWord(o.caught.length)}`, line: o.clears ? "The door shuts on the last of them, and the fight is won." : `One cell, out of the fight. ${cellBarsLine(o, props.held.padlock)}` }} />
+      <Count glyph="shut" tone={o.clears || o.caught.length > 0 ? "his" : "warn"} size={15} n={null} attrs={{ "data-door-does": "shut" }} tip={shutSays(o, props.held.padlock)} />
       {breaks}
     </Claimed>
   );
@@ -989,8 +1005,8 @@ export function Ends(props: EndsProps) {
   const cage = (useSnap().obs as BeastObs | null)?.turn?.cage ?? null;
   const gate = useEndGate();
   const held: DoorTrophies = { padded: cage?.padded === true, padlock: cage?.padlock === true, waned: cage === null ? null : wanedSaid(cage) };
-  // A short cage's hold not offered because it would end the run: the next-video disc says why (`heldOffLine`).
-  const holdOff = hold === null ? (cage?.door.holdOff ?? null) : null;
+  // A short cage's hold not offered: the next-video disc says why.
+  const noHold = cage === null ? null : heldOffLine(cage.door);
   const b = props.box;
   if (press === null && hold === null && enter === null) return null;
   const discW = hold === null && enter === null ? b.w : Math.round((b.w - GAP) * 0.54);
@@ -998,7 +1014,7 @@ export function Ends(props: EndsProps) {
   const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - ENDS_UNDER - 2 * GAP));
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
-      {press !== null && <EndTurnDisc o={press} free={props.free} w={discW} disc={disc} held={held} holdOff={holdOff} room={cage?.oneHand} disabled={props.disabled} />}
+      {press !== null && <EndTurnDisc o={press} free={props.free} w={discW} disc={disc} held={held} noHold={noHold} room={cage?.oneHand} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
       {enter !== null && <GoIn o={enter} w={holdW} h={disc + LABEL_H + GAP} disabled={props.disabled} />}
     </div>
@@ -1064,9 +1080,9 @@ export function NextUp(props: { readonly next: NonNullable<CageView["next"]>; re
 }
 
 // The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
-function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly holdOff: number | null; readonly room: CageView["oneHand"]; readonly disabled: boolean }) {
+function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly room: CageView["oneHand"]; readonly disabled: boolean }) {
   const o = props.o;
-  const tip = useTip({ title: o.name, line: endLine(o, props.held, props.holdOff), key: PRESS_KEY });
+  const tip = useTip({ title: o.name, line: endLine(o, props.held, props.noHold), key: PRESS_KEY });
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <Leaving room={props.room} />
