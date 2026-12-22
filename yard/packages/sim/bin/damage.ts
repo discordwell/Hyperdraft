@@ -4,11 +4,12 @@
 //
 //   pnpm sim:damage runs --skill expert --hard --runs 300 --out runs.json
 //       Whole runs with the census: survival, act damage, days off, elites, what Study upgraded, Spit on Your Hands
-//       played and spent, the fight table by tier and case, and the builds the runs left (kept in the JSON).
+//       played and spent, reward variety, the fight table by tier and case, and the builds the runs left (kept in the JSON).
 //       --values FILE (a card's value by id, as JSON) adds the luck table: the runs split by the first three rewards.
 //   pnpm sim:damage ab A.json B.json
 //       Two `runs --out` files on the same seeds (an override arm against its base), paired by seed: survival, act
 //       damage, and per tier HP lost, turns, the best turn, damage a turn and the turn the largest enemy fell.
+//       Reward variety is reported separately for each arm on the shared seeds.
 //   pnpm sim:damage luck runs.json --arms card-arms.json   (or --values FILE)
 //       The luck table of a `runs --out` file: its runs split into quartiles by their first three rewards, each card
 //       valued by its forced in-and-out arms (bin/card-arms.ts, the HP the act ends on taken against never taken).
@@ -25,12 +26,15 @@ import { dirname, resolve } from "node:path";
 import type { CaseId } from "@yard/core";
 import type { Build, BuildFight, CardArmsFile, CensusRun } from "../src/index.ts";
 import { abLines, byBuildLines, chunk, describeSpec, fightTableLines, inOutValues, loadGame, luckLines, parseFlags, runJobs, runLines, seedsOf } from "../src/index.ts";
+import { rewardLines } from "../src/reward-variety.ts";
 
 const [mode, ...argv] = process.argv.slice(2);
 if (mode === "ab") {
   // Two `runs --out` files on the same seeds, paired by seed.
   const read = (p: string): CensusRun[] => (JSON.parse(readFileSync(resolve(p), "utf8")) as { runs: CensusRun[] }).runs;
-  for (const l of abLines(read(argv[0]!), read(argv[1]!))) console.log(l);
+  const a = read(argv[0]!);
+  const b = read(argv[1]!);
+  for (const l of [...abLines(a, b), ...rewardLines(a, b)]) console.log(l);
   process.exit(0);
 }
 if (mode === "luck") {
@@ -93,6 +97,7 @@ if (mode === "runs") {
   const runs: CensusRun[] = res.flatMap((r) => r ?? []);
   console.log(`${describeSpec({ ...flags })} on ${flags.pool}[${flags.from}..${flags.from + seeds.length})`);
   for (const l of runLines(runs)) console.log(l);
+  for (const l of rewardLines(runs)) console.log(l);
   console.log("");
   for (const l of fightTableLines(runs.flatMap((r) => r.fights))) console.log(l);
   if (valuesFile !== null) {
