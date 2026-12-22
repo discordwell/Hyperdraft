@@ -4,8 +4,8 @@
 //   node packages/sim/bin/reading.ts --game ID [--commit SHA | --tree] [--minutes 35] [--workers W] --rows DIR --to DIR [--last FILE.json]
 //
 //   --commit SHA    the build (default: the one origin/main hosts); --tree: this checkout as it stands
-//   --minutes M     the time it plays for, all told (default 35). 0: read the rows that are there and play nothing
-//   --workers W     runs at once (default: the machine's worker slots)
+//   --minutes M     the time it plays for, all told, from its first worker slot (default 35). 0: read the rows that are there and play nothing
+//   --workers W     runs at once, at most (default: the machine's worker slots): fewer while other jobs want theirs
 //   --rows DIR      where the rows go. A reading stopped half way goes on from them, with the time it had left
 //   --to DIR        writes DIR/ID.md, the page, and DIR/ID.json, its facts
 //   --last FILE     the facts of the build read before this one (default: DIR/ID.json as it was, if of another build)
@@ -17,7 +17,8 @@ import { pathToFileURL } from "node:url";
 import type { Game } from "@yard/core";
 import { keptBuild } from "../../../harness/run/build-cache.ts";
 import { git } from "../../../harness/run/lanes.ts";
-import { capacity } from "../../lock/src/index.ts";
+import type { Lease } from "../../lock/src/index.ts";
+import { capacity, lease } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
 import { readRows } from "../src/kit-row.ts";
 import type { Facts, Failed, Pilot, Played, Who } from "../src/reading.ts";
@@ -133,8 +134,9 @@ const whole = (c: Chunk): boolean => {
 
 const limit = minutes * 60_000;
 const spentBefore = readJson<{ ms: number }>("spent.json")?.ms ?? 0;
-const began = Date.now();
-const spent = (): number => spentBefore + (Date.now() - began);
+/** When it held its first worker slot: waiting for one is no part of its time. */
+let began: number | null = null;
+const spent = (): number => spentBefore + (began === null ? 0 : Date.now() - began);
 
 const kinds: readonly DeckKind[] = decks?.kinds ?? [];
 /** This build's sim cannot set a player's cards: only the plain runs are played. */
@@ -174,13 +176,13 @@ atEnd(() => children.forEach((c) => c.kill("SIGTERM")));
 /** What the longest chunk took, for judging whether another still fits: a guess until one is done. */
 let longest = Math.min(20_000, limit / 4);
 
-function run(c: Chunk): Promise<void> {
+function run(c: Chunk, slots: Lease): Promise<void> {
   const from = Date.now();
   const which = tree ? ["--tree"] : ["--commit", commit];
   const child = spawn(process.execPath, [RUNNER, "--game", game, ...which, ...flagsOf(c.arm, kinds), "--seeds", c.seeds, "--from", String(c.from), "--runs", String(c.runs), "--workers", "1", "--limit", String(patience(c)), "--out", file(`${c.file}.jsonl`)], {
     cwd: YARD,
     stdio: ["ignore", "ignore", "pipe"],
-    env: { ...process.env, YARD_LOCK_SLOTS: String(Math.max(workers, capacity())) },
+    env: { ...process.env, ...slots.env },
   });
   children.add(child);
   let said = "";
@@ -210,28 +212,53 @@ function run(c: Chunk): Promise<void> {
 }
 
 let stopping = false;
+/**
+ * Plays chunks on as many worker slots as the machine gives it, up to `workers`, and gives back one it holds above its
+ * share as a chunk ends. It holds them as one job from first to last: asking anew for each chunk, it stood behind every
+ * other job each time and played nothing on a full machine.
+ */
 async function play(): Promise<void> {
+  process.env["YARD_LOCK_SLOTS"] = String(Math.max(workers, capacity()));
+  let wake = (): void => {};
+  const slots = lease(workers, { what: "reading", onGrant: () => wake() });
+  const tooLong = setTimeout(() => slots.release(), limit);
+  try {
+    await slots.ready();
+  } catch {
+    return;
+  } finally {
+    clearTimeout(tooLong);
+  }
+  began = Date.now();
   const running = new Set<Promise<void>>();
   const clock = setTimeout(() => {
     stopping = true;
     children.forEach((c) => c.kill("SIGTERM"));
+    wake();
   }, Math.max(0, limit - spent()));
-  const told = setInterval(() => console.error(`${Math.round(spent() / 60_000)} min: ${allPlayed().length} runs, ${allFailed().length} failed, at ${given.at(-1)?.file ?? "nothing"}`), 60_000);
+  const told = setInterval(() => console.error(`${Math.round(spent() / 60_000)} min: ${allPlayed().length} runs, ${allFailed().length} failed, ${running.size} at once, at ${given.at(-1)?.file ?? "nothing"}`), 60_000);
   try {
-    for (;;) {
+    for (let over = false; ; ) {
       // The last runs are given the time to end: runs cut by the clock would be the long ones, and those are mostly won.
-      while (running.size < workers && !stopping && limit - spent() > 1.5 * longest) {
-        const c = take();
-        if (c === null) break;
-        const p: Promise<void> = run(c).finally(() => running.delete(p));
-        running.add(p);
+      while (!over && running.size < slots.held) {
+        const c = stopping || limit - spent() <= 1.5 * longest ? null : take();
+        if (c === null) over = true;
+        else {
+          const p: Promise<void> = run(c, slots).finally(() => {
+            running.delete(p);
+            if (slots.excess > 0 && slots.held > 1) slots.give(1);
+          });
+          running.add(p);
+        }
       }
-      if (running.size === 0) return;
-      await Promise.race(running);
+      if (over && running.size === 0) return;
+      if (over) slots.setWant(running.size);
+      await Promise.race([...running, new Promise<void>((ok) => (wake = ok))]);
     }
   } finally {
     clearTimeout(clock);
     clearInterval(told);
+    slots.release();
   }
 }
 if (limit > spent()) await play();

@@ -93,7 +93,10 @@ function running(pid: number): boolean {
   }
 }
 
-/** Plays and writes one reading, in a process that ends with this one. One that runs past its time by a third is stopped. */
+/**
+ * Plays and writes one reading, in a process that ends with this one. It may wait for the machine's worker slots as long
+ * as it may play; one that is not done a third of its time after that is stopped.
+ */
 function read(h: Hosted, dir: string, last: string | null): Promise<void> {
   const flags = ["--game", h.game, "--commit", h.commit, "--minutes", String(minutes), "--workers", String(workers), "--rows", join(state, "rows", `${h.game}-${h.commit.slice(0, 12)}`), "--to", dir, ...(last === null ? [] : ["--last", last])];
   const child = spawn(process.execPath, [join(YARD, "packages/sim/bin/reading.ts"), ...flags], { cwd: YARD, stdio: ["ignore", "ignore", "pipe", "ipc"] });
@@ -103,7 +106,7 @@ function read(h: Hosted, dir: string, last: string | null): Promise<void> {
     appendFileSync(join(state, "reading.log"), b);
   });
   return new Promise((done, fail) => {
-    const late = setTimeout(() => child.kill("SIGTERM"), (minutes * 4 * 60_000) / 3 + 120_000);
+    const late = setTimeout(() => child.kill("SIGTERM"), (minutes * 7 * 60_000) / 3 + 120_000);
     child.on("error", fail);
     child.on("close", (code, signal) => {
       clearTimeout(late);
