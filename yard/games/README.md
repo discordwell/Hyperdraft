@@ -60,7 +60,7 @@ help them:
 |---|---|
 | `pnpm yard play --game X --live` | serves it, shows each save, and says a type error over the page |
 | `pnpm yard playable --game X` | plays it through in under a minute: sixty runs of the rules and one in a browser. Before every link |
-| `node loops/page-speed.ts --game X` | after `pnpm client:build --game X`: the wait from the press on Hard until the page moves freely, and the milliseconds of a frame, its draw calls and triangles, where the run begins and in a fight. On a machine with a graphics card |
+| `node loops/page-speed.ts --game X` | after `pnpm client:build --game X`: the wait from the press on Hard until the page moves freely, and the milliseconds of a frame, its draw calls and triangles, where the run begins and in a fight; with `--act 3`, a fight of act 3 at its fullest, and as it moves from its start to its end. On a machine with a graphics card |
 | `pnpm play --game X` | the same game in the terminal, for reading what a fight really says |
 | `pnpm sim:runs --game X --skill expert --runs 60` | how often it is won, how long it runs, where runs end |
 | `pnpm client:build --game X`, then `pnpm gfx:hand --game X` | takes up the cards of every kind of hand in a browser and says which do not answer. It reads the last build |

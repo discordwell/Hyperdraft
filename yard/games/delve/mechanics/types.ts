@@ -456,6 +456,8 @@ export type CourseCaseData = {
   readonly place: Place;
   readonly seam?: { readonly metal: Tier; readonly ore: number };
   readonly litWhen?: string;
+  /** 2026-12-22: where the fight's Crawlers start, if not over block 4 and block 2: over the last block (course/foes/crawler.ts). */
+  readonly over?: "last";
 };
 
 /** `mech.noise` on a case: the kind the place sends when the noise wakes something (6.2). */
@@ -472,9 +474,10 @@ export type CourseFoeData = { readonly night: boolean; readonly snaps?: number }
  * An enemy's hit words, carried on its `attack` operation's `flags` (X4 ask 1): `batter` strikes walls twice as hard,
  * `reach` passes walls, `rime` or `rime:N` freezes the N rightmost free blocks through Wren's next turn (1 when no N).
  * A rime with no hit is its own operation, `{ op: "mech", id: "course", ev: "rime", n }` (the course's `enemyOp`), and
- * both are read.
+ * both are read. `stretch` (2026-12-22) is the Lake Eel's: its number is for each block of her row's longest unbroken
+ * stretch (course/foes/eel.ts).
  */
-export type HitFlag = "batter" | "reach" | "rime" | `rime:${number}`;
+export type HitFlag = "batter" | "reach" | "stretch" | "rime" | `rime:${number}`;
 
 // ---- the course's state ----------------------------------------------------------------------------------------------
 
@@ -511,7 +514,12 @@ export type Built = {
    * a card counts is one the screen shows). Absent: none.
    */
   lamp?: true;
+  /** 2026-12-22: its light is with a foe (course/foes): a thing that is more than a light, as a Waymark is, stands on and is no light until then. Absent: it burns. */
+  dark?: true;
 };
+
+/** 2026-12-22: a light a foe holds: the thing itself, or null for the light of a thing that stays where it stands. */
+export type HeldLight = { readonly uid: number; readonly thing: Built | null };
 
 /** `enc.mech.course`: the course in one fight. */
 export type CourseState = {
@@ -550,6 +558,14 @@ export type CourseState = {
   fallen?: number;
   /** S45 (2026-12-22): the first raise at the forge after this fight costs no ore (Keld's Commission): the close owes it (forge.ts `withFree`). Absent: no. */
   freeRaise?: true;
+  /** 2026-12-22 (the Lamp-eater): the lights in the order they were set, the newest last, by uid. Absent: none set since it was kept. */
+  lightsSet?: readonly number[];
+  /** 2026-12-22: what each foe that asks a question of its own holds, by its uid (course/foes). Absent: no such foe. */
+  foes?: { [uid: string]: FoeState };
+  /** 2026-12-22: the blocks a fallen Hall Miner gave back, which join the course as Wren's next turn starts (course/foes/holds.ts). Absent: none. */
+  back?: number;
+  /** 2026-12-22: the blocks a foe left a stone on, each with that foe's uid; it outlasts the foe (course/foes/stones.ts). Absent: none. */
+  stones?: { [block: string]: number };
   /** A3 r1 S15: tiers a card keeps for the rest of the fight, by its uid (Hone, Set Aside). Absent: none. Written by families `edges` and `row`. */
   kept?: { [uid: string]: number };
   /** 2026-12-22: tiers a card gains each time it fires for the rest of the fight, by its uid (Hone). Absent: none. Written by family `edges`. */
@@ -584,6 +600,90 @@ export type CourseState = {
   stood?: readonly StoodFoe[];
   /** The King's cards laid this fight (deals.ts `layLent`), by uid: they leave the deck once it is won. Absent: none. */
   lent?: readonly number[];
+};
+
+/**
+ * What a foe will do, or does, to something of Wren's (2026-12-22, the foes' round). It is said once, as the foe does
+ * it: the event `sign` carries it whole, the log words it, and the page draws it before Work from the same event on the
+ * copy of the turn (forecast.ts `Preview.signs`, `FoesTurn.signs`).
+ */
+export type FoeSign = {
+  /** Who does it. */
+  readonly foe: number;
+  readonly kind:
+    | "frost" | "stone" | "breaks" | "lamp" | "spear" | "bite" | "pick" | "stops" | "cap" | "sticks"
+    | "throws" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns"
+    /** What he took goes to the foe who will carry it; what a foe held is hers again (a card, a light, or the block of the foe it is said of). */
+    | "hands" | "gives";
+  /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
+  readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
+  /** The number that will happen. */
+  readonly n?: number;
+};
+
+/**
+ * What a foe that asks a question of its own holds in the fight (course/foes), one shape for all, and what the page sees
+ * of it before Work (`CourseView.foes`, all but `own`). Blocks are from 0.
+ */
+export type FoeState = {
+  /** Its key: whose question it is. */
+  readonly ask: string;
+  /** The block it is over, lights or has marked now, and the one it moves to. */
+  at?: number;
+  next?: number;
+  /** A run of blocks. */
+  from?: number;
+  to?: number;
+  /** The cards, lights or blocks it has taken. */
+  holds?: readonly number[];
+  /** It hangs over its block `at` and stands in no line: only what is under it, or a hit on every foe, finds it. */
+  hangs?: true;
+  /** The number on it. */
+  n?: number;
+  /** The foes that lie fallen for it, by uid, the next to get up first. */
+  lying?: readonly number[];
+  /** It carries a lamp, one of the lights lit while it stands (ops/counts.ts `lightsLit`). */
+  lamp?: true;
+  /** What it alone reads, never shown. */
+  own?: { readonly [key: string]: Json };
+};
+
+/** A block of the course as the Work comes to it or leaves it. */
+export type AtBlock = {
+  readonly block: number;
+  /** The card or thing whose first block this is, by its uid, and its blocks; null and 1 on an empty block or under a wide card. */
+  readonly card: number | null;
+  readonly width: number;
+  readonly laid: boolean;
+  /** The tiers what lies to the left gives this block, and those an edge in it gains beside (Temper's, Keld's Mark's). */
+  readonly gain: number;
+  readonly edge: number;
+  /** How many times what is laid here fires, as the Work has it so far. */
+  readonly times: number;
+};
+
+/** One hit of Wren's on a foe: the card or thing that makes it, its first block (-1 beside the course, `FROM_HAND` from the hand) and how many it lies on. */
+export type FoeHit = { readonly card: number; readonly block: number; readonly width: number; readonly laid: boolean; readonly edge: boolean; readonly amount: number };
+
+/** What a hit took from a foe, for the tally: the health it had to lose, and the Guard struck off (by Break Guard too, which is no hit). */
+export type Tallied = { readonly foe: FoeRef; readonly card: number; readonly block: number; readonly width: number; readonly health: number; readonly guard: number };
+
+/** The foes' part of a Work, which asks the foes (course/foes). A port without it is a Work with no foe that asks anything. */
+export type FoesInWork = {
+  /** The foes a hit from blocks `from` to `to` can find, front to back; `who` is the end it looks from. */
+  readonly line: (who: "front" | "farthest", from: number, to: number) => readonly FoeRef[];
+  readonly before: (at: AtBlock) => void;
+  readonly fired: (at: AtBlock) => void;
+  /** A card laid on a stone, or on several, has broken them; `spent`, it digs none and does not fire. */
+  readonly broke: (stones: readonly { readonly block: number; readonly foe: FoeRef }[], card: number, spent: boolean) => void;
+  readonly lets: (foe: FoeRef, hit: FoeHit) => number;
+  /** The most the hit may land for, the foe's statuses and its Guard in it. */
+  readonly most: (foe: FoeRef, hit: FoeHit) => number;
+  readonly landed: (foe: FoeRef, hit: FoeHit, dealt: Dealt) => void;
+  /** A card took Guard off a foe with no hit (Break Guard). */
+  readonly stripped: (foe: FoeRef, by: { readonly card: number; readonly block: number; readonly width: number }, guard: number) => void;
+  /** What the Work's hits have taken so far. */
+  readonly tally: readonly Tallied[];
 };
 
 /** A foe as it stood, by what its body is made from: its uid, its enemy id and its full health. */
@@ -755,8 +855,8 @@ export type BasePort = {
   readonly snaps: (foe: FoeRef) => number;
   /** The foe snaps back at Wren for `amount`: a hit of its own, through her Guard (core `dealHit` from the enemy). */
   readonly snap: (foe: FoeRef, amount: number) => void;
-  /** A card's hit on a foe (core `dealHit`, an attack), and what it dealt; null for a hit not made. */
-  readonly hit: (card: number, foe: FoeRef, amount: number) => Dealt | null;
+  /** A card's hit on a foe (core `dealHit`, an attack), landing for no more than `most`, and what it dealt; null for a hit not made. */
+  readonly hit: (card: number, foe: FoeRef, amount: number, most?: number) => Dealt | null;
   /** Wren gains Guard (core `addBlock`). */
   readonly guard: (amount: number) => void;
   /**
@@ -797,10 +897,12 @@ export type BasePort = {
    * port without it carries no hit on.
    */
   readonly toFell?: (foe: FoeRef) => number;
+  /** The foes that ask a question of their own (course/foes). Absent: none does. */
+  readonly foesAsk?: FoesInWork;
 };
 
-/** What a card's hit dealt: `amount` with Rise and the foe's statuses in it, before Guard; `lost`, the health it took. */
-export type Dealt = { readonly amount: number; readonly lost: number };
+/** What a card's hit dealt: `amount` with Rise and the foe's statuses in it, before Guard; `lost`, the health it took; `guard`, the Guard it struck off. */
+export type Dealt = { readonly amount: number; readonly lost: number; readonly guard?: number };
 
 /** What a course event is about, for its words: a card (a uid) and the block it is in (from 0), or a foe. */
 export type About = { readonly card?: number; readonly block?: number; readonly foe?: FoeRef };
@@ -875,6 +977,8 @@ export const COURSE_EVENTS = {
   lamped: "walls beside a Lamp Niche hold a light while they stand (n: the walls; about: the card that lit them)",
   again: "after the Work everything standing fires once more (n: the things that fire)",
   hushed: "the fight's noise fell (n: the noise)",
+  // 2026-12-22, the foes' round.
+  sign: "a foe did what its own rule does to something of Wren's (n: the number of it, or 1; about: the foe and the card or block, `own` the whole of it, `FoeSign`)",
   raised: "a card gained a tier for the rest of the run (n: the tiers; about: that card)",
   returned: "the King's cards laid this fight went back to him as it was won (n: how many)",
   landed: "a foe that fell joined the deck as a wall (n: its health; about: its card, and the block it lies on where one was free)",
@@ -1076,6 +1180,8 @@ export type NoiseTuning = {
   readonly wonFight: "cancels" | "comes";
   /** Works in a row that bring no foe nearer to falling before the dark draws in (rule noise.draws-in). */
   readonly drawsInAfter: number;
+  /** The most foes the noise has in a fight at once, standing or on their way: at that many a mark wakes nothing. */
+  readonly mostAtOnce: number;
 };
 
 /**
