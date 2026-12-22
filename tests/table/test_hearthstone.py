@@ -9,8 +9,9 @@ import pytest
 
 from src.ai.hearthstone.bot import Bot
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, deal, move_id
+from src.ai.hearthstone.win import Eyes
 from src.cards.hearth.decks import CLASSES
-from src.engine.hearthstone_core import CARDS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, SHIELD, TAUNT, Card, Minion, Move, Stone
+from src.engine.hearthstone_core import CARDS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, SHIELD, TAUNT, Card, Game, Minion, Move, Stone
 from src.table.game import Dealt, Setup
 from src.table.games.hearthstone import GAME, Hearthstone
 from src.table.match import Match
@@ -467,6 +468,78 @@ def test_a_bot_strikes_with_its_weapon_when_nothing_is_in_the_way(level):
     while game.core.active == me:
         make(game, move_id(bot.move(game.core)))
     assert game.core.sides[foe].life == 28
+
+
+def hards_turn(game: Hearth, seed: int) -> tuple[Game, Game]:
+    """Hard plays the turn of a copy: the game as the turn ends, and just before."""
+    g = game.core.clone()
+    bot, turn, before = Bot(g.active, "hard", random.Random(seed)), g.turn, g
+    while not g.over and g.turn == turn:
+        before = g.clone()
+        g.do(bot.move(g))
+    return g, before
+
+
+def dies(g: Game) -> bool:
+    """Whether what lies open kills the side to move if it ends its turn here."""
+    eyes = Eyes(g)
+    return eyes.dies(eyes.world, 4000)
+
+
+def test_hard_takes_the_win_on_the_table():
+    """22 life and nothing in the way: the five strike for 17, the Dagger for 1, and Red Cut deals 4 after another card. Hard struck
+    first and had no other card left for Red Cut; in 161 of its own matches it missed two sure wins in five (2026-12-22)."""
+    game, me, foe = table("Rogue", "Priest")
+    s, f = game.core.sides
+    s.life, s.mana, f.life, game.core.turn = 27, 4, 22, 16
+    for key in ("night_smuggler", "throat_cutter", "ashborn_falconer", "grandmaster", "ashborn_falconer"):
+        stand(game, me, key)
+    s.weapon, s.blade = game.core.make("dagger"), [1, 1]
+    hold(game, me, "red_cut", "lantern_goblin")
+    lay(game, me, "first_strike", "lone_shadow", "red_cut", "strike_force", "smoke_bomb", "twin_knives")
+    stand(game, foe, "smoke_drinker")
+    lay(game, foe, "temple_guardian", "whisper", "call_back", "last_rites")
+    assert all(hards_turn(game, seed)[0].winner == me for seed in range(4))
+    told = GAME.sure(game, "p1", 5.0, 1)
+    for move in told:
+        assert HAND.apply(game, move).ok
+    assert game.core.winner == me, "a visiting AI is told the same win"
+
+
+def test_hard_ends_no_turn_open_to_a_win_in_plain_sight():
+    """The Hunter's five strike for 11, and the Spirit Steed in its hearth brings 5 more, enough for 16 life: the Stone Breaker can melt it.
+    Hard melted a sprung trap (its own match, 2026-12-22)."""
+    game, me, foe = table("Rogue", "Hunter")
+    s, f = game.core.sides
+    s.life, s.mana, f.life, game.core.turn = 16, 5, 3, 13
+    hold(game, me, "roof_runner", "twin_knives")
+    lay(game, me, "night_smuggler", "ashborn_falconer", "ashborn_falconer", "stone_breaker")
+    for key in ("pack_leader", "trapper", "hearth_keeper", "hound"):
+        stand(game, foe, key)
+    lay(game, foe, "jaws", "spirit_steed", "ashborn_falconer", "pack_mother")
+    lay(game, foe, "powder_keg", "ambush", down=True)
+    assert dies(game.core)
+    for seed in range(3):
+        _, before = hards_turn(game, seed)
+        assert not dies(before)
+
+
+def test_a_sure_win_counts_on_nothing_hidden():
+    """The dragon's 7 are enough, but not where the stone that lies face down may be a Snare; nor does a card still to be drawn count."""
+    game, me, foe = table("Mage", "Hunter")
+    game.core.sides[foe].life, game.core.sides[me].mana = 7, 2
+    stand(game, me, "red_sky_dragon")
+    assert Eyes(game.core).winning(2000)
+    for trap in ("snare", "ambush"):
+        look = game.copied()
+        lay(look, foe, trap, down=True)
+        assert Eyes(look.core).winning(2000) is None
+    game.core.sides[foe].life, game.core.sides[me].mana = 13, 5
+    hold(game, me, "lantern_goblin")
+    game.core.sides[me].deck[-1] = Card(9002, "falling_star")
+    assert Eyes(game.core).winning(2000) is None
+    hold(game, me, "falling_star")
+    assert Eyes(game.core).winning(2000)
 
 
 def test_a_turn_begins_with_the_mana_the_board_told_when_the_deck_is_empty():
