@@ -31,7 +31,7 @@ export const roadStyle = `
 .road-quiet:hover,.road-quiet:focus-visible{border-color:${CHART.warm};color:${CHART.warm};outline:none}
 .road-main{background:${CHART.warm};color:${CHART.sea};border:0;border-radius:999px;padding:0 42px;min-height:62px;font-size:26px;line-height:1;text-transform:none;letter-spacing:0;box-shadow:0 0 34px ${warm(0.35)};transition:background .14s}
 .road-main:hover,.road-main:focus-visible{background:${CHART.pale};outline:none}
-.road-pick{position:absolute;isolation:isolate;padding:0;border:0;background:none;min-width:0;min-height:0;color:inherit;text-transform:none;letter-spacing:0;text-align:center}
+.road-pick{position:absolute;padding:0;border:0;background:none;min-width:0;min-height:0;color:inherit;text-transform:none;letter-spacing:0;text-align:center}
 .road-pick:disabled{opacity:1;background:none;border:0;box-shadow:none}
 .road-pick .road-thing{transition:transform .18s,filter .18s}
 .road-pick:hover:not(:disabled) .road-thing,.road-pick:focus-visible .road-thing{transform:translateY(-8px);filter:drop-shadow(0 0 20px ${warm(0.55)})}

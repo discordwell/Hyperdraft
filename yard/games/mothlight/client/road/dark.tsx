@@ -43,24 +43,26 @@ function AnswerRow({ answer, ask }: { readonly answer: AnswerView; readonly ask:
   /** One thing to carry away is named by what it is. */
   const found = answer.lines.length === 1 ? relic : undefined;
   const says = found === undefined ? answer.says : `Take ${found.name}`;
+  /** An answer that cannot be given is faint, but not the words that say why. */
+  const faint = answer.not === null ? 1 : 0.5;
   const body = <span style={{ display: "grid", gridTemplateColumns: card !== undefined ? "1fr 168px" : relic !== undefined ? "1fr 92px" : "1fr", gap: 16, alignItems: "center" }}>
     <span style={{ display: "grid", gap: 6 }}>
-      <strong className="display" style={{ fontSize: 25, lineHeight: 1.1, fontWeight: 600 }}>{says}</strong>
-      {found !== undefined ? <span style={{ fontSize: 19, lineHeight: 1.32 }}><RulesText text={found.text} size={16} tips /></span> : answer.lines.map(l => <Line key={l.text} line={l} />)}
-      {answer.not !== null && <em style={{ fontSize: 17, color: "var(--danger)" }}>{answer.not}.</em>}
+      <strong className="display" style={{ fontSize: 25, lineHeight: 1.1, fontWeight: 600, opacity: faint }}>{says}</strong>
+      {found !== undefined ? <span style={{ fontSize: 19, lineHeight: 1.32, opacity: faint }}><RulesText text={found.text} size={16} tips /></span> : answer.lines.map(l => <Line key={l.text} line={l} faint={faint} />)}
+      {answer.not !== null && <em style={{ fontSize: 17, color: "var(--pale)" }}>{answer.not}.</em>}
     </span>
     {relic !== undefined && <RelicPicture relic={relic.relic} size={92} />}
-    {card !== undefined && <span style={{ margin: "-4px 0" }}><Card face={faceOf(card, 0)} w={168} h={235} zone="shown" tips /></span>}
+    {card !== undefined && <span style={{ margin: "-4px 0", opacity: faint }}><Card face={faceOf(card, 0)} w={168} h={235} zone="shown" tips /></span>}
   </span>;
   if (answer.burns !== null && answer.not === null) return <button type="button" className="road-answer" data-control={`ask-${answer.id}`} onClick={ask}>{body}</button>;
-  return <ActionButton actionKey={answer.not === null ? keyOf(answer.id) : null} className="road-answer" control={`answer-${answer.id}`} tip={null} moveOn="answer">{body}</ActionButton>;
+  return <ActionButton actionKey={answer.not === null ? keyOf(answer.id) : null} className="road-answer" style={answer.not === null ? undefined : { opacity: 1, background: night(0.5) }} control={`answer-${answer.id}`} tip={null} moveOn="answer">{body}</ActionButton>;
 }
 
-function Line({ line }: { readonly line: LineView }) {
+function Line({ line, faint }: { readonly line: LineView; readonly faint: number }) {
   const more = line.icon === "soot" ? "A card you can neither play nor remove." : line.relic?.text;
   const ink: CSSProperties = { color: line.cost ? "var(--danger)" : "var(--pale)" };
   return (
-    <span style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 10, fontSize: 19, lineHeight: 1.32, alignItems: "start" }}>
+    <span style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 10, fontSize: 19, lineHeight: 1.32, alignItems: "start", opacity: faint }}>
       <span style={{ ...ink, paddingTop: 2 }}><Glyph name={GLYPH[line.icon]} size={20} /></span>
       <span style={ink}><RulesText text={line.text} size={16} tips />{more !== undefined && <span style={{ display: "block", fontSize: 16, color: "var(--soft)" }}><RulesText text={more} size={14} tips /></span>}</span>
     </span>

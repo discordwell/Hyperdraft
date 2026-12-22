@@ -230,7 +230,7 @@ export function Study(props: PageProps) {
   const o = pageObs(props.model);
   const { legal } = props.model;
   if (o === null || o.screen.view !== "study") return <Shore {...props} region="study" />;
-  const { left, upgrades } = o.screen;
+  const { left, upgrades, back } = o.screen;
   const now = new Map(o.run.deck.map((c) => [c.uid, c]));
   const cards = pilesOf(upgrades).map(({ card: c, uids }): Dealt => {
     const was = now.get(c.uid);
@@ -248,7 +248,7 @@ export function Study(props: PageProps) {
         .filter((l) => l.action.t !== "upgrade")
         .map((l) => (
           <OnButton key={l.key} k={l.key} moveOn="done">
-            Done
+            {back === true ? "Back" : "Done"}
           </OnButton>
         ))}
     >

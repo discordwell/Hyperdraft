@@ -68,6 +68,13 @@ function onFrom(map: MapView, from: readonly string[]): Set<string> {
   return seen;
 }
 
+/** Every stop ahead on a way through this one: what leads to it from here, and what it leads to. */
+function through(map: MapView, ahead: ReadonlySet<string>, id: string): Set<string> {
+  const on = onFrom(map, [id]), row = map.stops.find(s => s.id === id)!.row;
+  for (const s of [...map.stops].sort((a, b) => b.row - a.row)) if (s.row < row && ahead.has(s.id) && map.paths.some(([a, b]) => a === s.id && on.has(b))) on.add(s.id);
+  return on;
+}
+
 /** The stop the mouse points at. Pointing starts with its first move: a chart that opens under a mouse at rest is pointed at nowhere, though the browser says the mouse has come over a stop. */
 export const pointedAt = (e: Pick<MouseEvent, "movementX" | "movementY" | "target">, was: string | null): string | null =>
   e.movementX === 0 && e.movementY === 0 ? was : (e.target as Element).closest<HTMLElement>("[data-stop]")?.dataset["stop"] ?? null;
@@ -142,7 +149,7 @@ export function Chart(props: Props): ReactNode {
   const pip = sailing === null ? at : spots[sailing]!;
   const ahead = onFrom(map, map.next.length > 0 ? map.next : map.at === null ? [] : [map.at]);
   const taken = map.stops.filter(s => s.been === "taken").map(s => s.id);
-  const way = over === null || !ahead.has(over) ? null : onFrom(map, [over]);
+  const way = over === null || !ahead.has(over) ? null : through(map, ahead, over);
   const reach = road.reach === 0 ? 190 : (road.reach * (LAST_X - FIRST_X) * k) / 8 + 84;
   /** The lantern's own warm light stays near Pip; how far it shows is the sea clearing around it. */
   const pool = 170 + Math.min(4, road.reach) * 34;
@@ -159,12 +166,12 @@ export function Chart(props: Props): ReactNode {
           {map.stops.filter(s => s.row === 0).map(s => {
             const gone = taken.includes(s.id);
             const faint = map.at !== null && !gone;
-            return faint ? null : <Course key={s.id} d={course(START(k), spots[s.id]!, 14, 36)} gone={gone} on={over === s.id} dim={way !== null && over !== s.id} />;
+            return faint ? null : <Course key={s.id} d={course(START(k), spots[s.id]!, 14, 36)} gone={gone} on={way?.has(s.id) === true} dim={way !== null && !way.has(s.id)} />;
           })}
           {map.paths.map(([a, b]) => {
             const i = taken.indexOf(a), gone = i >= 0 && taken[i + 1] === b;
             const live = (a === map.at && map.next.includes(b)) || ahead.has(a);
-            const on = way !== null && ((way.has(a) && way.has(b)) || (b === over && a === map.at));
+            const on = way !== null && way.has(b) && (way.has(a) || a === map.at);
             return <Course key={`${a}>${b}`} path={`${a}>${b}`} d={course(spots[a]!, spots[b]!, gone ? 24 : 36, b === map.stops.at(-1)!.id ? 30 : gone ? 24 : 38)} gone={gone} on={on} dim={!live || (way !== null && !on)} />;
           })}
         </svg>
