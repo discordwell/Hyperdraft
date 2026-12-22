@@ -20,6 +20,7 @@ import { hallminer } from "./hallminer.ts";
 import { hound } from "./hound.ts";
 import { household } from "./household.ts";
 import { hungry } from "./hungry.ts";
+import { shell } from "./shell.ts";
 import { bare } from "./stones.ts";
 import { stowe } from "./stowe.ts";
 import { thief } from "./thief.ts";
@@ -35,6 +36,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   hound,
   household,
   hungry,
+  shell,
   stowe,
   thief,
   watch,
