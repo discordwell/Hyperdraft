@@ -101,7 +101,7 @@ const still = (name: string): Move => ({ name, how: null, hit: 0, times: 1 });
 const mends = (name: string, how: HowDone, hit: number, mend: number): Move => ({ name, how, hit, times: 1, mend });
 
 /** What SCP-079 takes off the cage at each move (`cut`): under a third of the starter's bars (section 9). Draft (A6). */
-export const OLD_AI_CUTS = 4;
+export const OLD_AI_CUTS = 3;
 /**
  * What SCP-682 mends of the Fright on it at each move: a fifth of what the starter lands on one thing (28). Draft (A6):
  * at 10 the frames' player, at full health, lost its room in six turns (client/test/facts.test.tsx, a3-late unseen).
@@ -119,7 +119,7 @@ export const ACT_THREE_FIELDS: Readonly<Partial<Record<ActThreeThingKey, number>
  * The big turn a drawing deck lands on an Act 3 Hard room (A4 r3, the fixer, 2026-12-21; LN746, from the balance paper's
  * section for the builders of the new bosses, run/notes/balance-paper-2026-12-21.md): the owner's engine decks landed
  * 157 to 432 Fright on their big turns at the front gate and shut an Act 3 Hard room in 1 to 3 turns. Each Hard room's
- * SCP still stands after a turn of this much Fright: its nerve is past it, so not even a turn that lands all of it on
+ * SCP still stands on Hard after a turn of this much Fright: its nerve is past it, so not even a turn that lands all of it on
  * that one thing runs it in. Rough numbers: the Hard tuning stage sizes them against the drawing player (LN747).
  */
 export const ELITE_TURN = 250;
@@ -164,20 +164,24 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // biggest as the last. A4 r3, the fixer (2026-12-21; LN746, `ELITE_TURN`): sized past a drawing deck's big turn, no
   // longer at the nerve of the van, the tall thing and the fog they replaced (SCP-079 50/19, SCP-035 50/19, SCP-682
   // 58/22 before): 255/30, 260/34 and 270/38.
-  // SCP-079: "Out." Each move takes 4 bars off the cage as it works the lock: 7, 10, then 15.
+  // 2026-12-22, the Hard tuning: 228/30, 230/34 and 240/38 (251, 253 and 264 on Hard, just past that turn), and SCP-079
+  // and SCP-035 hit softer (7, 10, 15 and 4 bars; 5, 5, 10, 7 twice before). SCP-682's hits are kept: it is the biggest.
+  // 68 arrivals at the three (act2/things.ts says how they are read): 69% won to 75%, 20 health lost to 16; with 35
+  // health or more at the door, all 38.
+  // SCP-079: "Out." Each move takes 3 bars off the cage as it works the lock: 6, 9, then 13.
   scp_079: {
-    name: "SCP-079", role: "elite", nerve: 255, push: 30, cls: "euclid",
-    moves: [move("Out.", "club", 7, 1, { ev: "cut", n: OLD_AI_CUTS }), move("Override the Lock", "club", 10, 1, { ev: "cut", n: OLD_AI_CUTS }), move("Slam Every Door", "club", 15, 1, { ev: "cut", n: OLD_AI_CUTS })],
+    name: "SCP-079", role: "elite", nerve: 228, push: 30, cls: "euclid",
+    moves: [move("Out.", "club", 6, 1, { ev: "cut", n: OLD_AI_CUTS }), move("Override the Lock", "club", 9, 1, { ev: "cut", n: OLD_AI_CUTS }), move("Slam Every Door", "club", 13, 1, { ev: "cut", n: OLD_AI_CUTS })],
   },
   // SCP-035: its opener puts it on a guard, then on another (the case's calls, each once); then it talks, and corrodes.
   scp_035: {
-    name: "SCP-035", role: "elite", nerve: 260, push: 34, cls: "keter",
-    opener: [move("Put Me On", "reach", 5, 1, { ev: "call", n: 0 }), move("Another Face", "reach", 5, 1, { ev: "call", n: 1 })],
-    moves: [move("Speak Softly", "reach", 10), move("Corrode", "reach", 7, 2)],
+    name: "SCP-035", role: "elite", nerve: 230, push: 34, cls: "keter",
+    opener: [move("Put Me On", "reach", 4, 1, { ev: "call", n: 0 }), move("Another Face", "reach", 4, 1, { ev: "call", n: 1 })],
+    moves: [move("Speak Softly", "reach", 8), move("Corrode", "reach", 6, 2)],
   },
   // SCP-682: it adapts, and comes back: each move mends some of the Fright on it (6, 10, then 16), its mending the price.
   scp_682: {
-    name: "SCP-682", role: "elite", nerve: 270, push: 38, cls: "keter",
+    name: "SCP-682", role: "elite", nerve: 240, push: 38, cls: "keter",
     moves: [mends("Adapt", "bite", 6, REPTILE_MENDS), mends("Hard to Destroy", "bite", 10, REPTILE_MENDS), mends("Hatred", "bite", 16, REPTILE_MENDS)],
   },
   // A4 r3 (LN696): the Doorman alone, at the last boss's size it stood at (SCP-3125's 116/39), a little under: 8, 6 twice,
