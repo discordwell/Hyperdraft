@@ -78,7 +78,9 @@ def _record(match_id: str, folder: Optional[Path] = None) -> Optional[dict[str, 
 
 
 def _setup(record: dict[str, Any]) -> Setup:
-    return Setup(**{**record["setup"], "decks": tuple(record["setup"]["decks"])})
+    """The setup as it was: JSON has made lists of the pairs in it, one for each seat, and a compiled core takes no list."""
+    pairs = lambda held: {name: tuple(value) if isinstance(value, list) else value for name, value in held.items()}
+    return Setup(**{**pairs(record["setup"]), "options": pairs(record["setup"]["options"])})
 
 
 def setup_of(match_id: str, folder: Optional[Path] = None) -> Optional[Setup]:

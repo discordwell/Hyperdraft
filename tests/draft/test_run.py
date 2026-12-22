@@ -59,7 +59,10 @@ def test_a_run_goes_on_after_a_restart_and_ends_with_a_record(client):
     for n, won in enumerate((True, False, True)):
         page = client.post(f"{run}/play").json()
         assert page["phase"] == "play" and client.post(f"{run}/play").json()["match"] == page["match"]
+        dealt = client.portal.call(table._at, page["match"]).match.setup
         restart()
+        # Its prizes came back from the disk as a list, and the compiled rules would not deal with that (2026-12-22).
+        assert store.setup_of(page["match"]) == dealt
         match = client.get(f"/api/table/{page['match']}").json()
         assert match["run"] == page["id"] and match["level"] == "regular"
         seated = client.portal.call(table._at, page["match"])
