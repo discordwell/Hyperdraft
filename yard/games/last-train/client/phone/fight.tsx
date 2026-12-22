@@ -518,8 +518,8 @@ export const PHONE_CAPTION = { least: 200, most: 420, high: 2 * lineH(13) + 8, g
 /** Where the opening line stands on a phone, the size its words are drawn at there, and its breaths as they are drawn there. */
 export type CaptionRoom = Rect & { readonly px: number; readonly lines: readonly Said[] };
 
-/** What stands on the bar at a phone's left (the money, the day) and right (the deck, the rules, the settings), and what each fitting held adds. */
-const BAR_PARTS = { left: 2 * TAP + 40, right: 4 * TAP, fitting: TAP + 4 } as const;
+/** What stands on the bar at a phone's left (the money, the day) and right (the deck with its count, the rules, the settings; DETAILS and UNDO give a line their room), and what each fitting held adds. */
+const BAR_PARTS = { left: 2 * TAP + 40, right: 4 * TAP + 16, fitting: TAP + 4 } as const;
 
 /** One speaker's breaths as one line: a phone has the height for one bubble a speaker where the desk has it for each breath. */
 export function oneBreath(lines: readonly Said[]): readonly Said[] {
@@ -548,7 +548,7 @@ export function captionNeed(lines: readonly Said[], w: number, px: number = PHON
  * stretch clear of every figure, plate, intent and count reaching into it; first down to the band (beside the piles),
  * else above the piles; PHONE_CAPTION.most wide, else the whole stretch; its words at 14 px, else 12; the first that
  * holds every breath of `lines` (`captionNeed`), else one bubble a speaker. Where none does (two foes alongside take the
- * ground), that stands on the bar between the day and UNDO (`fittings` held stand there too), else over the engine, under the bar.
+ * ground), that stands on the bar between the day and the deck (`fittings` held stand there too), else over the engine, under the bar.
  * Regression (a player's run, 2026-12-22): where the ground had no room the line was not said at all, and the first
  * fight's is the one that says which carriage the dogs go for. And (played, 2026-12-22) under the plates by their first
  * line alone, the line said lay over the foot of Daisy's once the turn's own number stood in her second.
