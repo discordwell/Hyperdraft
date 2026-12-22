@@ -18,6 +18,7 @@ import type { ActionKey, Legal, Rect, Route, View, ViewProps, Views } from "../.
 import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -680,6 +681,9 @@ function Ending(props: Props) {
   );
 }
 
+/** The ending's one press to the next run, won or lost; ui/Again.tsx says the difficulty after it. */
+export const AGAIN_WORDS = "Drop in again";
+
 /** The ending page's own words: won or lost, the ending's name, the act's loss line, and the way to the title. */
 function EndingWords(props: Props & { readonly won: boolean; readonly named: string | null; readonly ending: EndingKey | null; readonly said: { readonly by: string; readonly text: string } | null; readonly act: number }) {
   const { won, named, ending, said, act } = props;
@@ -697,9 +701,13 @@ function EndingWords(props: Props & { readonly won: boolean; readonly named: str
           <Captions lines={[{ by: said.by, text: said.text }]} words="story" />
         </div>
       )}
-      <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ position: "relative" }}>
-        TITLE
-      </TipButton>
+      <div className="row" style={{ position: "relative", gap: props.box.form === "phone" ? 10 : 16, justifyContent: "center" }}>
+        <AgainButton label={AGAIN_WORDS} difficulty={pageObs(props.model)?.run.difficulty ?? "hard"} send={props.send} />
+        <ChooseButton send={props.send} />
+        <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={QUIET}>
+          TITLE
+        </TipButton>
+      </div>
     </>
   );
 }

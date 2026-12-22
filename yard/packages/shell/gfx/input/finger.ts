@@ -112,10 +112,18 @@ function pointerFinger(page: Page): Finger {
   };
 }
 
-/** A tap: pressed and lifted where it was pressed. */
+/** How long a tap's finger is down, in ms. */
+const TAP_MS = 40;
+
+/**
+ * A tap: pressed and lifted where it was pressed. The finger lifts whether or not the page has heard it land, as a hand's
+ * does. Until 2026-12-22 it waited for that, so on a page busy drawing the tap was a hold as long as the page was busy
+ * (one in four of tip.touch.spec.ts's second skips on a loaded machine).
+ */
 export async function tap(f: Finger, p: Point): Promise<void> {
-  await f.down(p);
-  await f.up();
+  const landed = f.down(p);
+  await new Promise((r) => setTimeout(r, TAP_MS));
+  await Promise.all([landed, f.up()]);
 }
 
 /** A hold: pressed, held past the tooltip's press (TIP_PRESS_MS, 400 ms) and lifted. */

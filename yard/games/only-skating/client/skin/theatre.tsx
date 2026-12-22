@@ -1,9 +1,12 @@
 import { Box3, Group } from 'three';
-import { makeTitle, type Cinema } from '../../../../packages/shell/src/cinema/scene.tsx';
+import { makeTitle, type Cast, type Cinema } from '../../../../packages/shell/src/cinema/scene.tsx';
 import { makeStage } from '../../../../packages/shell/src/cinema/stage.tsx';
-import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
+import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
 import { isParty } from './parties.ts';
 import { makeCast } from './cast.ts';
+import { marksOf } from './marks.ts';
+import { plays, trickFor } from './plays.ts';
+import { ROLL, TALL, betweenStances, stanceOf, type Stance } from './tricks.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 
@@ -21,7 +24,39 @@ function fightCast(key: string, mode: Step, rank: number) {
   root.add(rig.root);
   rig.root.scale.setScalar(scale);
   rig.root.position.y = FEET_DROP - .53 / DRAWN_SHARE - idle.min.y * scale;
-  return { ...rig, root };
+  return heroGodsOf(key) ? { ...rig, root, plays, ...skating(rig, scale) } : { ...rig, root };
+}
+
+/** How much of a trick goes by, and how long she takes after one cut short, before nothing is left of the pose she was in. */
+const INTO = .11, CUT_SHORT = .22;
+
+/**
+ * Scuff on the stage: rolling, or in the middle of the trick a beat named. A trick begins from however she was drawn
+ * last, so one played on top of another goes on from it, and one cut short comes down.
+ */
+function skating(rig: ReturnType<typeof makeCast>, scale: number): Pick<Cast, 'animate'> {
+  const marks = marksOf(rig.root), size = scale/TALL;
+  let last: { stance: Stance; time: number } | null = null, from: Stance = ROLL, began = Number.NaN;
+  return {
+    animate(time, attack, hit, act) {
+      let stance: Stance | null = null;
+      if (act) {
+        if (act.began !== began) { began = act.began; from = last?.stance ?? ROLL; }
+        const own = stanceOf(trickFor(act.name), act.at);
+        stance = act.at < INTO ? betweenStances(from, own, act.at/INTO) : own;
+        last = { stance, time };
+      } else if (last) {
+        const since = (time-last.time)/CUT_SHORT;
+        if (hit === 0 && since >= 0 && since < 1 && time > 0) stance = betweenStances(last.stance, ROLL, since*since*(3-2*since));
+        else last = null;
+      }
+      rig.pose('roll', time, attack, hit, stance);
+      if (!stance) { marks.clear(); return; }
+      // Sparks fly by the trick's own clock where the page's stands still.
+      marks.draw(stance, time || (act?.at ?? 0));
+      return [stance.at[0]*size, stance.at[1]*size];
+    },
+  };
 }
 
 function cinema(mode: Step): Cinema & { step: Step } {

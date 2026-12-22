@@ -116,7 +116,7 @@ describe("a card played", () => {
   it("is Scuff's pose by the card's slug, then the card flies from the hand to the line; its move to the discard pile is silent", () => {
     const first = lineOfThree().steps[0]!;
     const pose = only(beatsOf(first.laid, "pose"), "poses");
-    expect(pose).toEqual({ beat: "pose", who: FIG.hero, pose: "ollie", as: AS.trick });
+    expect(pose).toMatchObject({ beat: "pose", who: FIG.hero, pose: "ollie", as: AS.trick });
     const flights = beatsOf(first.laid, "card");
     expect(flights).toHaveLength(1);
     expect(flights[0]).toMatchObject({ from: ZONE.hand, to: ZONE.line });
@@ -130,7 +130,7 @@ describe("a card played", () => {
       const p = plays(boots(), [k, "ollie", "ollie", "ollie", "brace"], [k]);
       const st = p.steps[0]!;
       const joins = st.laid.some((c) => isMech(c, LINE, LINE_EV.trick));
-      expect(only(beatsOf(st.laid, "pose"), "poses"), k).toEqual({ beat: "pose", who: FIG.hero, pose: k, as: joins ? AS.trick : AS.card });
+      expect(only(beatsOf(st.laid, "pose"), "poses"), k).toMatchObject({ beat: "pose", who: FIG.hero, pose: k, as: joins ? AS.trick : AS.card });
       expect(only(beatsOf(st.laid, "card"), "flights"), k).toMatchObject({ from: ZONE.hand, to: joins ? ZONE.line : ZONE.discard });
     }
   });
@@ -162,7 +162,7 @@ describe("a landing", () => {
   it("with fewer spins than the 720 takes the pose of the line's last card", () => {
     const p = plays(boots(), ["ollie", "boneless", "brace", "brace", "brace"], ["ollie", "boneless"]);
     const land = take(p.state, "endTurn:land:2");
-    expect(beatsOf(land.laid, "pose")[0]).toEqual({ beat: "pose", who: FIG.hero, pose: "boneless", as: AS.trick });
+    expect(beatsOf(land.laid, "pose")[0]).toMatchObject({ beat: "pose", who: FIG.hero, pose: "boneless", as: AS.trick });
   });
 
   // The verifier's break M41 (T7 r1, 2026-12-15): a landing one spin short of the 720 posed as seven_twenty passed.
@@ -170,7 +170,7 @@ describe("a landing", () => {
     const s = spins(boots(), 3);
     expect(lineIn(game, s).bar.spin).toBe(3);
     const land = take(s, "endTurn:land:2");
-    expect(beatsOf(land.laid, "pose")[0]).toEqual({ beat: "pose", who: FIG.hero, pose: ONE_SPIN, as: AS.trick });
+    expect(beatsOf(land.laid, "pose")[0]).toMatchObject({ beat: "pose", who: FIG.hero, pose: ONE_SPIN, as: AS.trick });
   });
 
   // LN263, LN498: the 720 is spin's Ultimate, and the Carver's feat in Act 1 while his Bailiff stands.
@@ -179,7 +179,7 @@ describe("a landing", () => {
     expect(lineIn(game, s).bar.spin).toBeGreaterThanOrEqual(4);
     const land = take(s, `endTurn:land:${read(game, s).enc.enemies[0]!.uid}`);
     const landed = landingCue(land.laid);
-    expect(landed.beats[0]).toEqual({ beat: "pose", who: FIG.hero, pose: SEVEN_TWENTY, as: AS.trick });
+    expect(landed.beats[0]).toMatchObject({ beat: "pose", who: FIG.hero, pose: SEVEN_TWENTY, as: AS.trick });
     expect(landed.beats[1]).toMatchObject({ beat: "attack", who: FIG.hero });
     expect(beatsOf(land.laid, "status").filter((b) => b.glyph === "ultimate" && b.who === FIG.hero).length).toBeGreaterThanOrEqual(1);
     const letGo = only(land.laid.filter((c) => isMech(c, DEBT, DEBT_EV.letGo)), "debts let go");

@@ -9,10 +9,11 @@ import { game } from "../content/index.ts";
 import { EVENTS, EVENT_SAYS, betOf, givesOf, walksOn } from "../content/events.ts";
 import type { Change, EventChoice, EventDef } from "../content/events.ts";
 import { BENCH } from "../content/map.ts";
-import { GO_ON, choicePayload, eventHere, getsWords, metOf } from "../mechanics/course/events.ts";
+import { GO_ON, choicePayload, eventHere, getsWords, isTrap, metOf, priceWords } from "../mechanics/course/events.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { CourseRun } from "../mechanics/types.ts";
+import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { flat } from "./helpers/course-fixture.ts";
 import { intoFirstFight } from "./helpers/first-fight.ts";
 
@@ -266,5 +267,33 @@ describe("each choice does what its words say", () => {
     poor.run.gold = 10;
     expect(eventHere(game, poor.run, poor.run.mech?.[COURSE] ?? null)).toBeNull();
     expect(mechKeys(poor).some((k) => k.includes(":event:"))).toBe(false);
+  });
+});
+
+// The sim's bold player (packages/sim/src/habits.ts) takes every gift with a catch, which the course names (core `HubActs.trap`).
+describe("the gifts with a catch", () => {
+  it("are the choices whose own words take health, or may, for something else: no trade in gold, ore or cards, and no Walk on", () => {
+    const run = initialRun(game, { seed: seed(1), difficulty: "regular" });
+    const said = EVENTS.map((e) => e.choices.map((c) => priceWords(game, run, c).includes("health") || /lose [0-9]+ health/.test(getsWords(game, run, c))));
+    expect(EVENTS.map((e) => e.choices.map((_, i) => isTrap(choicePayload(e, i))))).toEqual(said);
+    expect(said.flat().filter(Boolean).length).toBeGreaterThan(5);
+    for (const other of [GO_ON, "raise:3", "event:nowhere:0"]) expect(isTrap(other)).toBe(false);
+  });
+
+  it("are taken by the bold player at every event that offers one, where the player under it walks on when hurt", () => {
+    const bold = makeBot(game, { bot: "greedy", habits: "bold" });
+    const plain = makeBot(game, { bot: "greedy" });
+    let offered = 0;
+    let walked = 0;
+    for (const x of eventStops(30)) {
+      const s = act(before(x.n, x.act, x.stop, x.map, { hp: 12 }), `travel:${x.stop.id}`).state;
+      const gifts = mechKeys(s).filter((k) => isTrap(k.slice(keyOf("").length)));
+      if (gifts.length === 0) continue;
+      offered++;
+      expect(gifts).toContain(bold.decide(observe(game, s), publicModel(game, s)).key);
+      if (!gifts.includes(plain.decide(observe(game, s), publicModel(game, s)).key)) walked++;
+    }
+    expect(offered).toBeGreaterThan(10);
+    expect(walked).toBeGreaterThan(0);
   });
 });
