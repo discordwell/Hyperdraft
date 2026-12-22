@@ -53,13 +53,13 @@ export const FOES3: readonly Foe[] = [
   // The critic goes after the order of her tricks: on her next turn one of the same kind as the one before it scores
   // nothing. The answer is a hand of two kinds, played in turns, or a landing before he has his say.
   {
-    key: "critic", name: "Critic", hp: 36, data: { party: "troupe", habit: { does: "long", n: 6, hits: 3 } },
-    cycle: [move("Seen It", "reach", [hit(6), onLine("heckle")]), move("Two Stars", "knife", [hit(5, { times: 2 })]), move("Sharpen His Pen", null, [block(10)])],
+    key: "critic", name: "Critic", hp: 42, data: { party: "troupe", habit: { does: "long", n: 6, hits: 3 } },
+    cycle: [move("Seen It", "reach", [hit(7), onLine("heckle")]), move("Two Stars", "knife", [hit(6, { times: 2 })]), move("Sharpen His Pen", null, [block(10)])],
   },
   // The framer goes after her best trick: he takes it off a riding line, and it scores only if she lands on him.
   {
-    key: "framer", name: "Picture Framer", hp: 38, data: { party: "keepers" },
-    cycle: [move("Frame It", "reach", [hit(8), onLine("frame")]), move("Hang It Up", "club", [hit(11)]), move("Straighten It", "club", [hit(5), block(8)])],
+    key: "framer", name: "Picture Framer", hp: 44, data: { party: "keepers" },
+    cycle: [move("Frame It", "reach", [hit(9), onLine("frame")]), move("Hang It Up", "club", [hit(13)]), move("Straighten It", "club", [hit(5), block(8)])],
   },
   // sim `oathless`: 110 health (T5 fixer); the offer (Sign Here into her hand), the great swing of 18 and 3 more each
   // time (T5 r2, LN180), the backswing of 14; every hit 3 more for each debt she owes.
@@ -116,7 +116,7 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-lost": ["deep_trooper", "deep_trooper", "deep_trooper"],
   "a3-famous": ["deep_attendant", "seer"],
   // The carts first, over the edge after her; the lord waits on the coping until they are off his floor.
-  "a3-boss": ["deep_attendant", "deep_attendant", "deep_attendant"],
+  "a3-boss": ["deep_attendant", "deep_attendant"],
 };
 
 /** Who steps in once a plain fight's room is cleared, as in Act 2 (content/act2.ts `WAVES2`). */
@@ -155,7 +155,7 @@ const LATER3: Readonly<Record<string, readonly Later[]>> = {
   "a3-oath": [{ foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }],
   // The guests are out, the gallery's own come for her, and then whoever has it to write up.
   "a3-private": [{ foes: ["deep_attendant", "deep_attendant", "deep_attendant"] }, { foes: ["critic", "framer", "critic"], opensOn: AT_THEIR_WORST }],
-  // His Attendants with the carts, his guests, and then himself, with what he came down to say.
+  // Two Attendants with the carts, his guests, and then himself, with what he came down to say.
   "a3-boss": [{ foes: ["critic", "framer", "critic"] }, { foes: ["lord"], opensOn: AT_THEIR_WORST }],
 };
 

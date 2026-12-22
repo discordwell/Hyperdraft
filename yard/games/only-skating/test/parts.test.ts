@@ -542,7 +542,8 @@ describe("the parts at work", () => {
   });
 
   it("Crossed Ledger: a Bailiff's hit lands on the other foe with the most health, not on her, and the page says on whom before", () => {
-    const s = edit(game, at(["crossed_ledger"], [], { debt: owing }), (es) => es.enc.enemies.forEach((e) => ((e.hp = 200), (e.block = 0))));
+    // A Bailiff who opened the fight takes aim on its first turn, so this is one who swings.
+    const s = edit(game, at(["crossed_ledger"], [], { debt: owing }), (es) => es.enc.enemies.forEach((e) => ((e.hp = 200), (e.block = 0), (e.justIn = false))));
     const { enemies } = read(game, s).enc;
     const bailiff = enemies.find((e) => godOf(game.content.enemies[e.enemy]) !== null)!;
     const { sent } = lineView(s);
