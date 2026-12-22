@@ -14,7 +14,7 @@ import { SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { figure, titleSky } from "../art.tsx";
+import { art, titleSky } from "../art.tsx";
 import { Harbour } from "../crossing.tsx";
 import type { Shape } from "../engine.tsx";
 import { Shore, unitOf } from "../shore.tsx";
@@ -111,7 +111,7 @@ export function NewRun(props: Props) {
     >
       <div className="setting-out">
         <div className="pip" aria-hidden="true">
-          <img src={figure("hero", "idle") ?? undefined} alt="" draggable={false} />
+          <img src={art.picture("panel/pip")} alt="" draggable={false} />
         </div>
         <div className="setting-how">
           <div className="ways" role="radiogroup" aria-label="Difficulty">

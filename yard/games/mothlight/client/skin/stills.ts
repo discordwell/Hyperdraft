@@ -2,10 +2,13 @@
 // export-panels.mjs` draws them to client/pictures/ and cover.webp, which is what is shown; draw them again when the
 // night or its figures change.
 
+import * as THREE from "three";
+import { mover } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeFray } from "./fray.ts";
 import type { Lights, Stand } from "./show.ts";
 import { WARM, makeShow } from "./show.ts";
 import type { Pen } from "./pen.ts";
+import { makePip } from "./pip.ts";
 import { tint } from "./pen.ts";
 
 const stand = (id: string, art: string, x: number, y: number, size: number, more: Partial<Stand> = {}): Stand => ({ id, art, x, y, size, sx: 1, sy: 1, turn: 0, attack: 0, hit: 0, alpha: 1, act: null, away: 0, sunk: 0, ...more });
@@ -49,9 +52,43 @@ const STILLS: Readonly<Record<string, Still>> = {
     stands: [stand("hero", "hero", 2, -0.05, 2.7)],
   },
 };
-export const stills = Object.keys(STILLS);
+export const stills = [...Object.keys(STILLS), "pip"];
+
+/** Pip alone, on nothing, for the pages that are not the sea: lit by the moon behind and the lantern. */
+function drawPip(canvas: HTMLCanvasElement) {
+  const { clientWidth: w, clientHeight: h } = canvas, scene = new THREE.Scene(), high = 0.62, wide = (high * w) / h;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(w, h, false);
+  const camera = new THREE.OrthographicCamera(-wide, wide, high, -high, 0.01, 50);
+  camera.position.z = 10;
+  const pip = makePip(), moves = mover(pip), lamp = new THREE.Vector3();
+  scene.add(moves.bob);
+  pip.light(1);
+  moves.animate(4, 0, 0, null, 0);
+  scene.updateMatrixWorld(true);
+  pip.lamp.getWorldPosition(lamp);
+  const moon = new THREE.DirectionalLight("#bcd6ff", 3.4), lantern = new THREE.PointLight("#ffb75a", 5, 3, 0.5);
+  moon.position.set(-1.6, 5, -5);
+  lantern.position.set(lamp.x, lamp.y + 0.05, 0.6);
+  scene.add(moon, new THREE.HemisphereLight("#9fc4ff", "#1c2a4c", 0.8), lantern);
+  renderer.render(scene, camera);
+  const flat = document.createElement("canvas"), pen = flat.getContext("2d")!;
+  [flat.width, flat.height] = [w, h];
+  const x = (w * (1 + lamp.x / wide)) / 2, y = (h * (1 - lamp.y / high)) / 2, halo = pen.createRadialGradient(x, y, 0, x, y, h * 0.24);
+  halo.addColorStop(0, "rgb(255 190 96 / 0.55)");
+  halo.addColorStop(0.4, "rgb(255 150 50 / 0.15)");
+  halo.addColorStop(1, "rgb(255 130 40 / 0)");
+  pen.fillStyle = halo;
+  pen.fillRect(0, 0, w, h);
+  pen.drawImage(canvas, 0, 0);
+  pen.globalCompositeOperation = "lighter";
+  pen.globalAlpha = 0.5;
+  pen.fillRect(0, 0, w, h);
+  return flat.toDataURL("image/webp", 0.86);
+}
 
 export function drawStill(id: string, canvas: HTMLCanvasElement) {
+  if (id === "pip") return drawPip(canvas);
   const s = STILLS[id]!, show = makeShow(canvas, s.act, s.beacons, s.unlit), fray = makeFray();
   show.size(1, "desk");
   const once = () => show.draw(s.stands, s.ground, { ...LIGHTS, ...s.lights }, (pen, spots, sky) => { s.over?.(pen); fray.draw(235, pen, spots, sky); });

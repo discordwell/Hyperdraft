@@ -1,4 +1,4 @@
-// Draws the pictures a run opens on (client/skin/stills.ts) to client/pictures/, and the cover to cover.webp.
+// Draws the pictures a run opens on (client/skin/stills.ts) to client/pictures/ and the cover to cover.webp, with Pip alone for the pages.
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "../../packages/shell/node_modules/@playwright/test/index.mjs";
@@ -18,7 +18,7 @@ try {
   for (const id of await page.evaluate(() => Stills.stills)) {
     const url = await page.evaluate((key) => {
       const canvas = document.body.appendChild(document.createElement("canvas"));
-      canvas.style.cssText = `position:absolute;inset:0;width:${key === "cover" ? "1440px;height:900px" : "1600px;height:900px"}`;
+      canvas.style.cssText = `position:absolute;inset:0;width:${{ cover: "1440px", pip: "1080px" }[key] ?? "1600px"};height:900px`;
       const drawn = Stills.drawStill(key, canvas);
       canvas.remove();
       return drawn;
