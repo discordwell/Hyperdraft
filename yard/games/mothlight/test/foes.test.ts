@@ -65,7 +65,7 @@ const hps = (state: GameState): number[] => foes(state).map((e) => e.hp);
 const names = (state: GameState): string[] => foes(state).map((e) => e.name);
 /** Each foe's marks by name, with their numbers. */
 const marks = (state: GameState, i = 0): Record<string, number | null> =>
-  Object.fromEntries(((page(state).mech as { foes: FoesView }).foes.foes[foes(state)[i]!.uid] ?? []).map((m) => [m.id, m.n]));
+  Object.fromEntries(((page(state).mech as { foes: FoesView }).foes.foes[foes(state)[i]!.uid] ?? []).filter((m) => m.id !== "next").map((m) => [m.id, m.n]));
 /** What a foe's move would take from someone with no Block: the number on its plate. */
 const shown = (e: EnemyView): number => (e.intent?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0);
 /** Ends the turn, and holds the fight to the numbers it showed. */
@@ -395,7 +395,8 @@ describe("what comes of felling it", () => {
   it("the Mourner burns for each that falls beside it, and the Precentor's choir leaves with him", () => {
     const wake = fight("3_wake", ["flash", ...FILL], { foes: [190, 5], lit: 1 });
     expect(foes(play(wake, "play:1:e2"))[0]!.statuses["grit"]).toBe(4);
-    expect(play(fight("2_stalls", ["flash", ...FILL], { foes: [5] }), "play:1:e1").screen.screen).not.toBe("encounter");
+    const choir = fight("2_stalls", ["flash", ...FILL], { foes: [5] }), there = foes(choir).map((e) => e.uid);
+    expect(foes(play(choir, "play:1:e1")).filter((e) => there.includes(e.uid))).toEqual([]);
   });
 });
 
@@ -473,4 +474,49 @@ it("no foe stands in more than a third of a coast's fights", () => {
     for (const f of fights) for (const e of new Set(f.enemies.map((x) => x.enemy as string))) often.set(e, (often.get(e) ?? 0) + 1);
     for (const [e, n] of often) expect(n * 3, e).toBeLessThanOrEqual(fights.length);
   }
+});
+
+describe("a second wave", () => {
+  const plate = (state: GameState, i = 0): Record<string, string> =>
+    Object.fromEntries(((page(state).mech as { foes: FoesView }).foes.foes[foes(state)[i]!.uid] ?? []).map((m) => [m.id, m.says]));
+  const down = (state: GameState): GameState => { for (const e of foesOf(state)) e.hp = 1; return state; };
+
+  // Three first players of three felled the foes that stood alone before those had moved (2026-12-22).
+  it("comes once the first has fallen, as its plate said, unhurt until your next turn, and in an ordinary fight makes no move before it", () => {
+    const s = down(fight("2_shore", Array.from({ length: 10 }, () => "flash")));
+    expect(plate(s)["next"]).toMatch(/^When it falls, the Wax Acolyte \(\d+ health\) comes\. Nothing hurts/);
+    const after = play(s, "play:1:e1");
+    expect(names(after)).toEqual(["Wax Acolyte"]);
+    expect(plate(s)["next"]).toContain(`(${foes(after)[0]!.maxHp} health)`);
+    expect(hps(play(after, "play:2:e2", "play:3:e2"))).toEqual(hps(after));
+    const next = play(after, "endTurn:");
+    expect(next.run.hp).toBe(after.run.hp);
+    expect(plate(next)["next"]).toBeUndefined();
+    expect(hps(play(next, "play:6:e2"))[0]).toBeLessThan(hps(next)[0]!);
+  });
+
+  it("strikes at once in a hard fight, and says so before", () => {
+    const s = down(fight("2_deep", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
+    expect(plate(s)["next"]).toMatch(/^When it falls, the Choir Gull \(\d+ health\) comes, and strikes at once\./);
+    const after = play(s, "play:1:e1");
+    expect(names(after)).toEqual(["Choir Gull"]);
+    expect(end(after).run.hp).toBeLessThan(after.run.hp);
+  });
+
+  it("comes though those before it left with the one who led them", () => {
+    const s = down(fight("2_stalls", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
+    expect(plate(s)["next"]).toMatch(/^When the last of these falls, 3 more Choristers \(\d+ health each\) come, and strike at once\./);
+    const after = play(s, "play:1:e1");
+    expect(names(after)).toEqual(["Chorister", "Chorister", "Chorister"]);
+    expect(plate(after)["rising"]).toContain("Nothing hurts it");
+  });
+
+  it("comes with Flame while your lantern is dark, as those before it did", () => {
+    const flame = (lit: number): number[] => {
+      const s = down(fight("2_mast", ["flash", "flash", "flash", "flash", "flash", ...FILL], { lit }));
+      return [s, play(s, "play:1:e1")].map((x) => foes(x)[0]!.statuses["grit"] ?? 0);
+    };
+    expect(flame(0)).toEqual([5, 5]);
+    expect(flame(2)).toEqual([0, 0]);
+  });
 });

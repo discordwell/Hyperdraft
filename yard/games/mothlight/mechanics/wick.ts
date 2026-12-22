@@ -100,6 +100,8 @@ export type Fight = {
   set: boolean;
   raft: number;
   hold: boolean;
+  /** The Black Candle has doubled a card this turn. */
+  candled: boolean;
   wave: number;
   twice: number;
   stayed: Record<string, number>;
@@ -246,7 +248,6 @@ const foes = (es: EncSim): EnemyUid[] => es.enc.enemies.map((e) => e.uid);
 const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: EffectCtx) => void } = {
   catch: (es, s, n) => catches(es, s, n),
   spend(es, s, n) {
-    if (s.play.again) return;
     const spent = s.play.spent = Math.max(0, es.enc.player.energy - n);
     if (spent > 0) emitMech(es, WICK, "spent", spent, () => `Spent ${spent} energy.`);
     changeEnergy(es, -spent);
@@ -310,10 +311,12 @@ function give(es: EncSim, to: readonly EnemyUid[], ctx: EffectCtx): void {
 /** The end of a card's words: where it happens twice, they begin again, on the same foe or the one with the most health. */
 function again(es: EncSim, s: Fight, ctx: EffectCtx): void {
   const p = s.play;
-  const free = p.third || (p.landed && holds(es, "candle"));
+  // What spends all but 1 has nothing left to spend a second time, so the candle waits for a card that has.
+  const candle = p.landed && p.spent === 0 && !s.candled && holds(es, "candle"), free = p.third || candle;
   if (ctx.source.src !== "card" || p.again || !(free || p.twins)) return;
   // Twin Stars waits for a card that would not happen twice without it.
   if (!free) s.twice -= 1;
+  if (candle) s.candled = true;
   const { card } = ctx.source;
   const def = defOf(es.game, es.run, card);
   Object.assign(p, { again: true, marked: [], dealt: {}, burnt: 0, burntCost: 0, out: 0, dropped: 0 });
@@ -459,7 +462,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   id: WICK, role: "defining", secondWay: false, writes: ["statuses"], tuning: {},
   rules: [{ id: "wick.spark", text: wickRule }, { id: "wick.carry", text: carryRule }, { id: "wick.dark", text: darkRule }, { id: "wick.beacon", text: beaconRule }, { id: "wick.unarmed", text: unarmedRule }], check: () => [],
   init: (es, run) => ({
-    lit: run?.lit ?? 0, waiting: waitingIn(es, run), cover: 0, deck: Object.values(es.run.deck).filter((c) => c.lifetime !== "encounter").length, brighter: 0, watched: 0, set: false, raft: 0, hold: false, wave: 0, twice: 0,
+    lit: run?.lit ?? 0, waiting: waitingIn(es, run), cover: 0, deck: Object.values(es.run.deck).filter((c) => c.lifetime !== "encounter").length, brighter: 0, watched: 0, set: false, raft: 0, hold: false, candled: false, wave: 0, twice: 0,
     stayed: {}, plays: 0, lastPlays: 99, caught: 0, drawn: 0, free: 0, struck: { hit: false, hurt: false }, play: noPlay(), burning: [], queue: [], reacting: false, now: null,
   }) as unknown as Fight & Json,
   hub, sees,
@@ -575,7 +578,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       const { turn, piles } = es.enc;
       s.stayed = Object.fromEntries(piles.hand.map((h) => [h.uid, (s.stayed[h.uid] ?? 0) + 1]));
       if (!rules(es, "third").includes(1)) s.plays = 0;
-      Object.assign(s, { caught: 0, drawn: 0, free: 0, wave: 0, twice: 0, hold: false, set: false, raft: Math.max(0, s.raft - 1), play: noPlay() });
+      Object.assign(s, { caught: 0, drawn: 0, free: 0, wave: 0, twice: 0, hold: false, candled: false, set: false, raft: Math.max(0, s.raft - 1), play: noPlay() });
       if (turn !== 1) return;
       openFight(es, s.waiting);
       const flame = flameOf(s.lit, es.game);

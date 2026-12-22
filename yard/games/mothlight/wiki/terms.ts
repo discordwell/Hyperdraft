@@ -679,6 +679,7 @@ export const terms: GameTerms = {
         `Twice is the most, however many things ask for it. ${card("twins")} waits for a card that wouldn't happen twice without it.`,
         "The second time goes to the same foe. If that one has fallen, it goes to the foe with the most health.",
         "“With 1 energy left” is read again the second time.",
+        `A card that spends your energy, as ${card("pour")} does, has none left to spend the second time.`,
         "A Power that happens twice is in play twice for this fight.",
         `These do it: ${makers(T.twice)}.`,
       ],
