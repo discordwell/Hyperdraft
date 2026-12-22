@@ -116,6 +116,11 @@ function gulp(t: number): FoePose {
   return { tip: -0.2 * swell(t, 0, 150, L) + 0.12 * swell(t, 200, L, 460), attack: trip(t, 40, 180, L, 440), tall: 1 + 0.16 * swell(t, 0, 180, L) - 0.18 * swell(t, L - 40, 420, 700), wide: 1 + 0.3 * swell(t, L - 60, 420, 700) };
 }
 
+/** The move of a thing whose nerve is gone: it runs into the cage as its kind of body does (foe-bodies.ts `runs`), for as long as the stage takes it there. */
+export const FLEES = "flees";
+/** As long as the longest way there takes (packages/shell/src/stage/director.ts `walkMs`), and until it stands still. */
+export const FLEES_MS = 1160;
+
 /** The move of a thing that another's act touches: it starts back as that lands, and shakes it off. */
 export const ANSWERS = "answers";
 const answers: FoeAct = {

@@ -23,7 +23,7 @@ describe("a figure that answers a blow with its own body", () => {
   });
 
   it("is told how long ago, which way and how hard, and only while it lasts", () => {
-    const told = (amount: number, t: number) => { const d = stage("own"); d.hit(E(0), amount, false, null, 1000, 200); return d.struckBy(d.rigs.get(E(0))!, t); };
+    const told = (amount: number, t: number) => { const d = stage("own"); d.hit(E(0), amount, false, null, 1000, 200); return d.toldOf(d.rigs.get(E(0))!, t)?.struck ?? null; };
     expect(told(8, 1080)).toEqual({ ms: 80, toward: 1, hard: 0.5, flash: true });
     expect(told(4, 1080)!.hard).toBeLessThan(told(12, 1080)!.hard);
     expect([told(8, 999), told(8, 1900)]).toEqual([null, null]);
@@ -32,10 +32,22 @@ describe("a figure that answers a blow with its own body", () => {
   it("does not flash as one of a wave, each at its own moment, nor as a fourth blow in a second", () => {
     const d = stage("own", 5);
     for (let i = 0; i < 3; i++) d.beat({ beat: "hit", who: E(i), amount: 3, blocked: false, by: null, after: 60 * i }, 1000, 200);
-    const flash = (i: number, t: number) => d.struckBy(d.rigs.get(E(i))!, t)?.flash ?? null;
+    const flash = (i: number, t: number) => d.toldOf(d.rigs.get(E(i))!, t)?.struck?.flash ?? null;
     expect([flash(1, 1050), flash(2, 1050)]).toEqual([null, null]);
     expect([0, 1, 2].map((i) => flash(i, 1130))).toEqual([false, false, false]);
     const blows = [0, 1, 2, 3].map((i) => { d.hit(E(i), 8, false, null, 3000 + 100 * i, 100); return flash(i, 3000 + 100 * i); });
     expect(blows).toEqual([true, true, true, false]);
+  });
+
+  it("is told of the way it is on, and that it has just come to the end of it", () => {
+    const d = stage("own");
+    const at = (x: number, t: number) => d.place(scene([{ id: "e0", x, weight: "small" }]), t);
+    at(300, 1000);
+    const told = (t: number) => d.toldOf(d.rigs.get(E(0))!, t)?.walked ?? null;
+    const { of } = told(1100)!;
+    expect(told(1100)).toEqual({ ms: 100, of });
+    expect(d.rigs.get(E(0))!.slot.at(1000 + of)).toBe(300);
+    expect(told(1000 + of + 200)).toEqual({ ms: of + 200, of });
+    expect(told(1000 + of + 900)).toBeNull();
   });
 });

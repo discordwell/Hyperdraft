@@ -7,9 +7,9 @@ import { look } from "../art.tsx";
 import { shutOn } from "../fight.tsx";
 import { castKind, makeCast } from "../skin/cast.ts";
 import type { FoePose } from "../skin/foe-pose.ts";
-import { READY, shutAs, stanced } from "../skin/foe-acts.ts";
+import { FLEES, READY, shutAs, stanced } from "../skin/foe-acts.ts";
 import type { BodyKind } from "../skin/foe-bodies.ts";
-import { BODIES, FLINCH, NEXT_DOWN, bodyKind, flinchOf } from "../skin/foe-bodies.ts";
+import { BODIES, FLINCH, NEXT_DOWN, SETTLES, bodyKind, flinchOf } from "../skin/foe-bodies.ts";
 import { engine } from "../engine.tsx";
 import type { BeastState } from "../shape.tsx";
 
@@ -26,7 +26,7 @@ describe("the kinds of body", () => {
 });
 
 describe("taking a blow", () => {
-  const at = (k: BodyKind, ms: number, hard = 0.4): Required<FoePose> => ({ attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0, hit: 0, ...flinchOf(k, ms, hard) });
+  const at = (k: BodyKind, ms: number, hard = 0.4): Required<FoePose> => ({ attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0, hit: 0, flees: 0, ...flinchOf(k, ms, hard) });
   /** How far its body is from how it stands: its place, its lean and its shape, in its own heights and radians. */
   const off = (p: Required<FoePose>): number => Math.abs(p.across) + Math.abs(p.up) + Math.abs(p.tip) + Math.abs(p.tall - 1) + Math.abs(p.wide - 1);
 
@@ -48,11 +48,36 @@ describe("taking a blow", () => {
   });
 
   it("goes the way it was struck over however it stood, and stone does not go", () => {
-    const x = (key: string, toward: 1 | -1): number => { const f = makeCast(key); f.root.position.set(0, 0, 0); f.animate(1, 0, 0.6, null, { ms: 80, toward, hard: 0.4, flash: false }); return f.root.position.x; };
+    const x = (key: string, toward: 1 | -1): number => { const f = makeCast(key); f.root.position.set(0, 0, 0); f.animate(1, 0, 0.6, null, { struck: { ms: 80, toward, hard: 0.4, flash: false }, walked: null }); return f.root.position.x; };
     expect(x("enemy/beast_guard", 1)).toBeGreaterThan(0.1);
     expect(x("enemy/beast_guard", -1)).toBeLessThan(-0.1);
     expect(kindOf("scp_173")).toBe("stone");
     expect(Math.abs(x(look.figureArt(thingId("scp_173")), 1))).toBeLessThan(0.05);
+  });
+});
+
+describe("running into the cage", () => {
+  const OF = 600;
+  const at = (k: BodyKind, t: number): Required<FoePose> => ({ attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0, hit: 0, flees: 0, ...BODIES[k].runs(t, OF) });
+  const way = (p: Required<FoePose>): string => [p.up, p.tip, p.tall, p.wide, p.spin].map((x) => x.toFixed(2)).join(" ");
+
+  it("each kind of body goes in its own way, frightened to the end, up against the bars, and stands still soon after", () => {
+    expect(new Set(KINDS.map((k) => [130, 270, 410].map((t) => way(at(k, t))).join("|"))).size).toBe(KINDS.length);
+    for (const k of KINDS) {
+      expect(new Set([130, 200, 270, 340, 405].map((t) => way(at(k, t)))).size, k).toBe(5);
+      for (const t of [80, 300, OF]) expect(at(k, t).eyes, k).toBeGreaterThan(1.5);
+      expect(way(at(k, OF + 60)), k).not.toBe(way(at(k, OF + SETTLES)));
+      const p = at(k, OF + SETTLES);
+      expect([p.attack, p.across, p.up, Math.sin(p.spin / 2), p.tip, p.tall - 1, p.wide - 1, p.eyes - 1].every((x) => Math.abs(x) < 1e-6), k).toBe(true);
+    }
+  });
+
+  it("runs as the stage takes it there, and only in fright: one the row moves along stands as it did", () => {
+    const f = makeCast("enemy/beast_guard");
+    const up = (name: string | null, ms: number): number => { f.root.position.set(0, 0, 0); f.animate(1, 0, 0, name === null ? null : { name, began: 1, at: 0.1, to: null, blows: { landed: 0, of: 0, next: 0 } }, { struck: null, walked: { ms, of: OF } }); return f.root.position.y; };
+    expect(up(FLEES, 180)).toBeGreaterThan(0.03);
+    expect(up(null, 180)).toBe(0);
+    expect(up(FLEES, OF + SETTLES)).toBe(0);
   });
 });
 

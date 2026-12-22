@@ -188,6 +188,16 @@ export type Struck = {
   /** Whether it may flash: one of a wave does not, nor a fourth blow in a second. */
   readonly flash: boolean;
 };
+/** The way a figure is on along the stage to a new place, or has just come to the end of, for the same. */
+export type Walked = {
+  /** Since it set off, in stage ms, and how long the way takes. */
+  readonly ms: number;
+  readonly of: number;
+};
+/** What the stage tells a figure whose look answers with its own body (cinema/scene.tsx `Cast`). */
+export type Told = { readonly struck: Struck | null; readonly walked: Walked | null };
+/** How long it is told of a way it has come to the end of. */
+const WALKED_MS = 400;
 /** How long the stage tells a figure of a blow, how big a blow is the hardest, and what each class makes of the same one. */
 const STRUCK = { ms: 600, most: 16, takes: { small: 1, medium: 1, heavy: 0.5, boss: 0.3 } } as const;
 /** A move of a figure's own at a moment, as its `pose` beat named it (game.ts Beat "pose"). */
@@ -358,6 +368,8 @@ export type Rig = {
   took: { readonly t: number; readonly amount: number; readonly blocked: boolean; readonly by: FigureId | null; readonly hs: number } | null;
   /** The last blow it answers with its own body, from when (`struckBy`). */
   struck: (Omit<Struck, "ms"> & { readonly t0: number }) | null;
+  /** The last way it went along the stage (`walkedBy`). */
+  walked: { readonly t0: number; readonly of: number } | null;
   /**
    * Its attack's wind-up still to come: from when, to the blow, and the earliest its raise pose may show. A reaction
    * before the blow (a status, a guard) plays first and the wind-up is laid again after it, so neither erases the
@@ -491,6 +503,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     chain: { by: null, n: 0, until: Number.NEGATIVE_INFINITY },
     took: null,
     struck: null,
+    walked: null,
     coil: null,
     born: Number.NaN,
     fall: null,
@@ -768,10 +781,14 @@ export class Director {
       else {
         const at = Math.max(t, r.walk?.t1 ?? t, this.outUntil(r), this.exitsEnd());
         const ms = Math.max(beat.slide, walkMs(shift, this.width));
-        const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
-        r.slot.to(at, ms, x, strides(steps));
-        this.stride(r, at, ms, steps);
-        const way = Math.sign(x - r.slot.at(at)) * r.side;
+        r.walked = { t0: at, of: ms };
+        // One that goes in a move of its own takes its own steps.
+        const own = r.looks.hit === "own" && this.moveAt(r, t) !== undefined;
+        const steps = own ? 1 : Math.max(1, Math.round(ms / this.strideMs(r)));
+        r.slot.to(at, ms, x, own ? ease.inOut : strides(steps));
+        if (own) r.walk = { t0: at, t1: at + ms, period: ms, amp: 0 };
+        else this.stride(r, at, ms, steps);
+        const way = own ? 0 : Math.sign(x - r.slot.at(at)) * r.side;
         const b = CLASS[r.weight].bob;
         if (b.lean > 0 && way !== 0 && ms > 240) r.tilt.to(at, 120, way * this.lv(b.lean), ease.out).to(at + ms - 120, 160, 0, ease.out);
       }
@@ -908,6 +925,7 @@ export class Director {
       r.slot.to(at, ms, x, ease.inOut);
       r.dy.set(t, r.feetY + r.dy.at(t) - y).to(at, ms, 0, ease.inOut);
       r.grow.set(t, (r.height * r.grow.at(t)) / Math.max(1, f.height)).to(at, ms, 1, ease.inOut);
+      r.walked = down ? null : { t0: t, of: ms };
       if (!down) r.walk = { t0: t, t1: t + ms, period: beat.walkBobPeriod, amp: beat.walkBob * this.scale() };
     } else if (moved) {
       if (swap === null) r.slot.place(x);
@@ -1508,11 +1526,13 @@ export class Director {
     return true;
   }
 
-  /** The blow a figure answers with its own body at `t`, or null. */
-  struckBy(r: Rig, t: number): Struck | null {
-    if (r.struck === null || this.reduced) return null;
-    const { t0, ...blow } = r.struck, ms = t - t0;
-    return ms < 0 || ms > STRUCK.ms ? null : { ms, ...blow };
+  /** What a figure that answers with its own body is told at `t`, or null. */
+  toldOf(r: Rig, t: number): Told | null {
+    if (this.reduced || r.looks.hit !== "own") return null;
+    const { struck: s, walked: w } = r;
+    const struck = s === null || t < s.t0 || t > s.t0 + STRUCK.ms ? null : { ms: t - s.t0, toward: s.toward, hard: s.hard, flash: s.flash };
+    const walked = w === null || t < w.t0 || t > w.t0 + w.of + WALKED_MS ? null : { ms: t - w.t0, of: w.of };
+    return struck === null && walked === null ? null : { struck, walked };
   }
 
   /**

@@ -23,6 +23,7 @@ import { BOSSES_LATER } from "../acts.ts";
 import type { BeastEvent, BeastObs, CageTurn, CageView, DareView, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
 import { ACT_LEAD, CHASE, DOOR, staying } from "../skin/acts.ts";
+import { FLEES } from "../skin/foe-acts.ts";
 
 const STATUSES = statusTableOf(game);
 const fold = (v: View, e: BeastEvent): View => foldEvents(v, [{ block: "play", label: "", children: [e as GameEvent] }], STATUSES);
@@ -195,7 +196,7 @@ describe("beast's cue table on the cage", () => {
     for (const [i, ms] of after.slice(1).entries()) expect([ms - after[i]! >= 40, ms - after[i]! <= 80]).toEqual([true, true]);
   });
 
-  it("runs a thing into the cage after the card's beats: its afraid pose and its stamp (a real second Surprise!)", () => {
+  it("runs a thing into the cage after the card's beats: its flight and its stamp (a real second Surprise!)", () => {
     const f = coldOpen();
     const thing = f.weakest;
     f.act("Surprise!", thing);
@@ -204,7 +205,7 @@ describe("beast's cue table on the cage", () => {
     const ran = cageCue(laid, "ran");
     // He waited by it for that, and runs home behind it.
     expect(beatsOf(all(laid, "attack")[0]!.c, "pose")).toMatchObject([{ who: HERO, pose: staying("beast_surprise") }]);
-    expect(beatsOf(ran, "pose")).toMatchObject([{ who: HERO, pose: CHASE }, { who: thingFigure(thing), pose: "hit" }]);
+    expect(beatsOf(ran, "pose")).toMatchObject([{ who: HERO, pose: CHASE }, { who: thingFigure(thing), pose: FLEES, as: "hit" }]);
     expect(beatsOf(ran, "status")).toEqual([{ beat: "status", who: thingFigure(thing), glyph: "runs", delta: 1 }]);
     // Every pop and his attack come before it; only the card's last flight (none: it stays out) may follow.
     const fright = laid.filter((c) => c.beats.some((b) => b.beat === "hit" || b.beat === "attack"));

@@ -13,10 +13,10 @@ import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
 import { actGoes, buildHero, type Hero, type Room } from './hero.ts';
-import type { Act, Struck } from '../../../../packages/shell/src/stage/director.ts';
+import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
 import type { Stance } from './foe-acts.ts';
-import { foeActOf, isShut, middleOf, standing, unstanced } from './foe-acts.ts';
-import { bodyKind, flinchOf } from './foe-bodies.ts';
+import { FLEES, foeActOf, isShut, middleOf, standing, unstanced } from './foe-acts.ts';
+import { BODIES, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
@@ -59,7 +59,7 @@ export function castKind(key: string): string | null {
  */
 export type Figure = {
   readonly root: THREE.Group;
-  readonly animate: (time: number, attack: number, hit: number, act?: Act | null, struck?: Struck | null, room?: Room) => void | readonly [across: number, up: number];
+  readonly animate: (time: number, attack: number, hit: number, act?: Act | null, told?: Told | null, room?: Room) => void | readonly [across: number, up: number];
   readonly plays?: (name: string) => boolean | 'goes';
   /** Stands another way without being built again: the shell asks as its key changes (cinema/scene.tsx `Cast`). */
   readonly becomes?: (key: string) => boolean;
@@ -86,7 +86,7 @@ export function makeCast(key: string, close = false): Figure {
   };
   // How far it is into a blow: whichever way it stood, it strikes out of that, and goes back to it.
   let blow = 0;
-  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, pale: 0 };
+  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, pale: 0 };
   let last = 0;
   let measured = false;
   // Where the rig stands in the root, set once it is built and measured.
@@ -321,10 +321,14 @@ export function makeCast(key: string, close = false): Figure {
     body.box(pool, 10, 6, 14, 8, 2, 1);
     const head = joint(body, 0, 23, 3);
     head.box(skin, 0, 0, 0, 28, 26, 25);
-    head.ball(slate, 0, 12, 0, 19, 14, 17);
-    head.ring(navy, 0, 10, 0, 18, 2, PI / 2);
-    head.box(0x66afb9, 0, 14, 14, 32, 9, 5);
-    head.box(pool, -7, 15, 17, 13, 1.5, 1, .1);
+    // Running, he has his cap in his hand, and his hair on end.
+    const cap = joint(body, 0, 23, 3);
+    cap.ball(slate, 0, 12, 0, 19, 14, 17);
+    cap.ring(navy, 0, 10, 0, 18, 2, PI / 2);
+    cap.box(0x66afb9, 0, 14, 14, 32, 9, 5);
+    cap.box(pool, -7, 15, 17, 13, 1.5, 1, .1);
+    const hair = joint(head, 0, 10, 0);
+    for (let lock = -3; lock <= 3; lock++) hair.cord(ink, 1.7, [lock * 3.6, -3, 0], [lock * 4.4, 5, 0], [lock * 5.6, 13 - Math.abs(lock) * 1.5, 0]);
     head.ball(skin, 0, -2, 13, 3.8, 3.3, 4);
     head.ball(ink, 0, -9, 12, 4, 1.4, 1);
     eyes(head, 3, 12, 6, 3.7, true);
@@ -345,6 +349,12 @@ export function makeCast(key: string, close = false): Figure {
       head.rotation.z = -.07 * sin(time * 2) * (1 - back) - .35 * hit + .12 * back + .2 * down;
       head.rotation.x = .38 * down;
       head.position.y = 23 - 3 * down;
+      const { flees } = mood;
+      hair.visible = flees > .05;
+      hair.scale.y = .3 + .7 * flees;
+      net.rotation.z -= 1.5 * flees;
+      cap.position.set(-32 * flees, head.position.y + (17 + 5 * sin(time * 34)) * flees, 3 + 14 * flees);
+      cap.rotation.set(head.rotation.x, 0, head.rotation.z * (1 - flees) + (.7 + .3 * sin(time * 34)) * flees);
     });
     for (const side of sides) {
       head.ball(navy, side * 16, 6, 1, 4, 7, 6);
@@ -352,14 +362,19 @@ export function makeCast(key: string, close = false): Figure {
       body.ball(slate, side * 19, 5, 0, 8, 11, 10);
       body.box(steel, side * 18, 14, 1, 11, 4, 15);
       const grip = side * 12;
-      net.ball(skin, grip, -grip, 0, 6.7);
-      for (let finger = -1; finger <= 1; finger++) net.ball(skin, grip + finger * 3, -grip, 5, 1.7, 4, 2, .37);
+      const palm = joint(body, grip, -grip);
+      palm.ball(skin, 0, 0, 0, 6.7);
+      for (let finger = -1; finger <= 1; finger++) palm.ball(skin, finger * 3, 0, 5, 1.7, 4, 2, .37);
       const sleeve = joint(body, side * 19, 6, 1);
       sleeve.cord(slate, 5.8, [0, 0, 0], [0, -6, 12], [0, 0, 24]);
       sleeve.ball(navy, 0, -2, 22, 6.3, 6.3, 2.4);
-      const forward = new THREE.Vector3(0, 0, 1), target = new THREE.Vector3();
+      const forward = new THREE.Vector3(0, 0, 1), target = new THREE.Vector3(), brim = new THREE.Vector3();
       motions.push(() => {
-        target.set(grip, -grip, 0).applyQuaternion(net.quaternion).add(net.position).sub(sleeve.position);
+        target.set(grip, -grip, 0).applyQuaternion(net.quaternion).add(net.position);
+        if (side < 0) target.lerp(brim.copy(cap.position).setY(cap.position.y + 6), mood.flees);
+        palm.position.copy(target);
+        palm.quaternion.copy(net.quaternion);
+        target.sub(sleeve.position);
         sleeve.scale.z = target.length() / 24;
         sleeve.quaternion.setFromUnitVectors(forward, target.normalize());
       });
@@ -487,7 +502,8 @@ export function makeCast(key: string, close = false): Figure {
   // A hard shadow on the floor under one that leaves it: the stage's own is a soft one, lost on a dark floor.
   const under = goes === null ? null : new THREE.Mesh(new THREE.CircleGeometry(.5, 40).scale(1.05, .2, 1), new THREE.MeshBasicMaterial({ color: 0x03050d, transparent: true, opacity: 0, depthWrite: false }));
   if (under !== null) root.add(under.translateY(-.49).translateZ(-.5));
-  const animate: Figure['animate'] = (time, attack, power, act = null, struck = null, room) => {
+  const animate: Figure['animate'] = (time, attack, power, act = null, told = null, room) => {
+    const struck = told?.struck ?? null, walked = told?.walked ?? null;
     // What a thing's own rule has it do, its limbs its own blow's and its body wherever the act takes it.
     const own = hero === null && act !== null ? foeActOf(act.name) : null;
     if (time !== 0) for (const [so, way] of ways) {
@@ -497,7 +513,8 @@ export function makeCast(key: string, close = false): Figure {
     const stood = own !== null && act !== null ? own.at(act.at * own.ms, act.to) : !measured ? null : standing([...ways].map(([so, way]) => ({ so, on: way.on, into: into(way, time), ms: time === 0 ? 1000 : (time - way.since! + .35 * way.from) * 1000 })), attack, its);
     // What a blow does to its body, over how it stood; in an act of its own only its limbs are thrown.
     const flinch = hero !== null || struck === null ? null : flinchOf(its, struck.ms, struck.hard);
-    const pose = flinch === null || struck === null || own !== null ? stood : both(stood ?? { attack }, flinch, struck.toward);
+    const thrown = flinch === null || struck === null || own !== null ? stood : both(stood ?? { attack }, flinch, struck.toward);
+    const pose = act?.name !== FLEES || walked === null || walked.ms >= walked.of + SETTLES ? thrown : both(thrown ?? { attack }, BODIES[its].runs(walked.ms, walked.of), 1);
     const hit = struck === null || hero !== null ? power : flinch?.hit ?? 0;
     // One that plays an act of its own is not leaned into the shell's blow as well (hero.ts).
     const leant = own !== null ? min(1, pose?.attack ?? 0) : hero?.plays(act) === true ? 0 : pose?.attack ?? attack;
@@ -505,6 +522,7 @@ export function makeCast(key: string, close = false): Figure {
     last = time;
     mood.eyes = pose?.eyes ?? 1;
     mood.down = pose?.down ?? 0;
+    mood.flees = pose?.flees ?? 0;
     mood.pale = struck === null || struck.flash ? paled(power, hero !== null) : 0;
     charge.value = Math.max(0, leant);
     pallor.value = mood.pale;
@@ -551,7 +569,7 @@ export function makeCast(key: string, close = false): Figure {
     }
     return true;
   };
-  return { root, animate, becomes, plays: hero === null ? (name) => (foeActOf(name) === null ? false : "goes") : actGoes };
+  return { root, animate, becomes, plays: hero === null ? (name) => (name === FLEES ? true : foeActOf(name) === null ? false : "goes") : actGoes };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------

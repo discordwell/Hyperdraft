@@ -138,6 +138,8 @@ export type Mood = {
   readonly eyes: number;
   /** How far down it is behind a door, 0 to 1: what hangs, folds or drops then. */
   readonly down: number;
+  /** How far it is in flight into the cage, 0 to 1: what it lets go of, or holds on to. */
+  readonly flees: number;
   /** How far a blow has it as white as paper, 0 to 1, for a figure with a coat of its own (`gloss`). */
   readonly pale: number;
 };
