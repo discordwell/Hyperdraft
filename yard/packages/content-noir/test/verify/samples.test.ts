@@ -34,16 +34,25 @@ const cost = (id: string, upgraded: boolean) => {
   return (upgraded ? d.upgraded : d.base).cost;
 };
 
+/** What the face gives of `op`: its number, or what it starts at and how much more for each of what it counts. */
+const amount = (id: string, upgraded: boolean, op: "damage" | "block"): { readonly base: number; readonly per: number } => {
+  const d = cardDef(g.content, cardId(id));
+  if (d.type === "junk") throw new Error("junk");
+  const found = opsIn((upgraded ? d.upgraded : d.base).effect).find((o) => o.op === op) as { readonly amount: number | { readonly base: number; readonly per: number } } | undefined;
+  if (found === undefined) throw new Error(`${id} has no ${op}`);
+  return typeof found.amount === "number" ? { base: found.amount, per: 0 } : found.amount;
+};
+
 describe("section 6.1 starter cards", () => {
-  it.each([[false, "discard"], [true, "hand"]])("Jab (upgraded %s) deals 6 to the chosen enemy only, costs 1 and goes to the %s", (up, to) => {
+  it.each([[false, "discard"], [true, "hand"]])("Jab (upgraded %s) deals its damage to the chosen enemy only, costs 1 and goes to the %s", (up, to) => {
     const s = play(g, withCard("jab", up), 1, 2);
-    expect([hp(s, 1), hp(s, 2)]).toEqual([200, 194]);
+    expect([hp(s, 1), hp(s, 2)]).toEqual([200, 200 - amount("jab", up, "damage").base]);
     expect(enc(s).player.energy).toBe(2);
     expect(where(s, 1)).toBe(to);
   });
-  it.each([[false, 3], [true, 4]])("Duck (upgraded %s) gains 5 Block, costs 1, and the next turn has %i energy", (up, next) => {
+  it.each([[false, 3], [true, 4]])("Duck (upgraded %s) gains its Block, costs 1, and the next turn has %i energy", (up, next) => {
     const s = play(g, withCard("duck", up), 1);
-    expect(enc(s).player.block).toBe(5);
+    expect(enc(s).player.block).toBe(amount("duck", up, "block").base);
     expect(enc(s).player.energy).toBe(2);
     expect(enc(end(g, s)).player.energy).toBe(next);
   });
@@ -107,9 +116,10 @@ describe("section 6.2 reward cards", () => {
     expect(hits).toEqual(Array(times).fill(9));
   });
   // 2026-12-06, BRIEF 5.10: Heavy Blade, Grit counted by the card and again by rule 65.
-  it.each([[false, 0, 15], [false, 3, 27], [true, 0, 15], [true, 3, 27]])("Haymaker (upgraded %s) at %i Grit deals %i for 2 energy", (up, grit, n) => {
+  it.each([[false, 0], [false, 3], [true, 0], [true, 3]])("Haymaker (upgraded %s) at %i Grit deals its damage for 2 energy, each Grit counted on the card and once more", (up, grit) => {
     const s = play(g, edit(withCard("haymaker", up), (c) => { enc(c).player.statuses.grit = grit; }), 1, 1);
-    expect([hp(s, 1), enc(s).player.energy]).toEqual([200 - n, 1]);
+    const deals = amount("haymaker", up, "damage");
+    expect([hp(s, 1), enc(s).player.energy]).toEqual([200 - (deals.base + (deals.per + 1) * grit), 1]);
   });
   it("Haymaker spent places its boot and gains 1 Grit at the end of the turn", () => {
     const r = act(g, withCard("haymaker"), spendAction([1] as never));

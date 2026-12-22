@@ -96,7 +96,7 @@ export const rngKeys = {
   /** Who stands in one of an act's places, where the content lists several (run/deal.ts): "opens", "boss", "midpoint", "late", "elites"; or the order its callers come in, "callers". */
   deal: (act: ActNo, place: string) => key(`deal/a${act}/${place}`),
   /** What a caller's answer gives (content `Callers`), by the caller. */
-  caller: (id: string, what: "cards" | "relics" | "favor") => key(`caller/${id}/${what}`),
+  caller: (id: string, what: "cards" | "relics" | "favor" | "cut") => key(`caller/${id}/${what}`),
   /** Rule 161: Act 1's cold-open variant when no profile chooses it. */
   coldOpen: () => key("coldOpen"),
   /** Rules 166, 167: whether the Attack card at `place` (from 0) in rule 13's draw of `turn` misses. */
@@ -108,6 +108,8 @@ export const rngKeys = {
    * one at random): the encounter, its turn, and the card's place among the cards played that turn, from 1.
    */
   handPick: (enc: EncounterKey, turn: number, place: number) => key(`handPick/${enc}/${turn}/${place}`),
+  /** Who stands where of the people whose places are dealt with the fight (content `EnemySlot.dealt`). */
+  places: (enc: EncounterKey) => key(`places/${enc}`),
   /** The order something a room calls out comes in, `round` by round (mechanics case/rooms: the Starlight's band). */
   calls: (enc: EncounterKey, round: number) => key(`calls/${enc}/${round}`),
   /** A public sample's order of the unseen draw pile (engine/public-sample.ts), never a roll of the game itself. */

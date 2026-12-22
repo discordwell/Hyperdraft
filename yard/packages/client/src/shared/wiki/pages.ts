@@ -12,7 +12,7 @@ import { openPages, subscribePages as subscribeReached, termPages } from "../../
 import type { AskFile, AskPage } from "../../../../wiki/src/registry.ts";
 import { foeMoves, wikiVoice } from "../../../../wiki/src/said.ts";
 import { setTipPages } from "../ui/Tip.tsx";
-import { GAME_TERMS, termNamed, termPage, termsIn } from "./terms.ts";
+import { GAME_TERMS, onTerms, termNamed, termPage, termsIn } from "./terms.ts";
 
 type Def<K extends "cards" | "relics" | "enemies"> = (typeof noir.content)[K][keyof (typeof noir.content)[K]];
 const defOf = <K extends "cards" | "relics" | "enemies">(kind: K, id: string): Def<K> | undefined => (noir.content[kind] as Readonly<Record<string, Def<K>>>)[id];
@@ -47,8 +47,9 @@ export function setPagesFile(file: AskFile | null): void {
   emit();
 }
 
-// A later act reached, or a page opened before its act.
+// A later act reached, or a page opened before its act; and the game's words come.
 subscribeReached(emit);
+onTerms(emit);
 
 /** Reads the wiki's file if it is not read yet; a read lost on the way is asked again the next time. */
 export function wantPages(): void {
