@@ -46,6 +46,13 @@ describe("a card taken", () => {
     expect(runOf(s).home).toEqual([uidOf(s, "nip")]);
   });
 
+  it("sends home what she started with before what she chose, however seldom she has cast that", () => {
+    const chosen = taking(g, start, ["strawberry-squid", "lanternfish", "glass-shrimp"]);
+    const s = taking(g, cast(chosen, { "strawberry-squid": 0, grouper: 0, scraps: 2 }), ["punch"]);
+    expect(down(g, s)).toEqual(expect.arrayContaining([id("strawberry-squid"), id("grouper"), id("punch")]));
+    expect(runOf(s).home).toContain(uidOf(s, "scraps"));
+  });
+
   it("says which card stays at home for it", () => {
     const at = offered(cast(start, { scraps: 1 }), ["lanternfish"], ["lanternfish"]);
     const r = step(g, at, legalAction(g, at, `takeCard:${id("lanternfish")}`)!.action, { events: true });
