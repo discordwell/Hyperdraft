@@ -25,14 +25,14 @@
 // - The Thing up the Flagpole: a hundred arms round the top of the pole, shaking (dread-6, afraid of him: LN19).
 // - The Thing from the Bottom: the biggest and oldest thing in the Site, caught on the road (the bible's `runner`).
 // - SCP-079, Old AI (A4 r3, LN703, LN729): the Site's old computer in the gatehouse cupboard, the Hard room before the
-//   middle. It is known for wanting out of every system it is put in: each of its moves works the cage's lock and takes
-//   bars off it (`cut`, within the starter's bars: section 9). Euclid.
+//   middle. It is known for wanting out of every system it is put in: its hits break the cage's bars before they reach
+//   him (mechanics/cage/foes/scp_079.ts). Euclid.
 // - SCP-035, Possessive Mask (A4 r3, LN703): a white mask with a slow black tear, and a mouth that talks. Whoever puts it
 //   on is its next host: its opener puts it on a guard, then another (`call`, each once a fight). Keter. It speaks (the
 //   bible's `dread-5`).
 // - SCP-682, Hard-to-Destroy Reptile (A4 r3, LN703: "you're probably not taking on 682 in Act 1!"): the last Hard room,
-//   late in the last act. It is known for coming back from anything: every move mends some of the Fright on it, under
-//   half of what the starter lands on one thing in a turn (section 9). Keter.
+//   late in the last act. It is known for coming back from anything: hurt enough in a turn, it grows back in place of its
+//   bite (mechanics/cage/foes/scp_682.ts). Keter.
 // - The Doorman (A4 r3, LN696, LN709): Act 3's boss, in the Porter's place, a tall formal hotel doorman in livery with
 //   his keys and a door of his own. Alone at first, and each move he makes swings back on him where none of it gets past
 //   his Block (`swing`). Shut in, he unlocks his own cell the turn after and changes: his second form, the Doorman
@@ -64,6 +64,7 @@ import { PREFIX } from "../keys.ts";
 import { hitOf, waitIds } from "../things.ts";
 import { CARDS } from "../pool/skeleton.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
+import { GROWS } from "../../mechanics/cage/foes/scp_682.ts";
 import { FREE_CARDS, bagTrait } from "../../mechanics/cage/bag-words.ts";
 import { LAST_TURN_SHOWN, PORTAL_SAYS, SPINNER } from "./script.ts";
 
@@ -113,16 +114,8 @@ const swing = (n: number): Move["cage"] => ({ ev: "swing", n });
 const move = (name: string, how: HowDone, hit: number, times = 1, cage?: Move["cage"]): Move => (cage === undefined ? { name, how, hit, times } : { name, how, hit, times, cage });
 /** A move that hits nothing and says nothing to the cage: a figure's turn that stands aside. */
 const still = (name: string): Move => ({ name, how: null, hit: 0, times: 1 });
-/** A move that hits, then mends n of its own nerve (core `mend` on itself: Fright gone). */
-const mends = (name: string, how: HowDone, hit: number, mend: number): Move => ({ name, how, hit, times: 1, mend });
-
-/** What SCP-079 takes off the cage at each move (`cut`): under a third of the starter's bars (section 9). Draft (A6). */
-export const OLD_AI_CUTS = 3;
-/**
- * What SCP-682 mends of the Fright on it at each move: a fifth of what the starter lands on one thing (28). Draft (A6):
- * at 10 the frames' player, at full health, lost its room in six turns (client/test/facts.test.tsx, a3-late unseen).
- */
-export const REPTILE_MENDS = 5;
+/** A move that hits nothing and mends n of its own nerve (core `mend` on itself: Fright gone). */
+const mends = (name: string, mend: number): Move => ({ name, how: null, hit: 0, times: 1, mend });
 
 /**
  * The antimemetic field's strength by kind (LN698, LN701; the integrator builds the one rule with two strengths, LN741):
@@ -175,7 +168,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // A nip of 5, once, then 5 twice and 11 in turn. What it asks is in mechanics/cage/foes/kennel_dog.ts (2026-12-22).
   // 2026-12-22: the nip is new. Three dogs opened the act on 30 hits where the Loading Dock opens on 21, and the owner has
   // said "Taking unavoidable T1 damage feels bad"; now it is 15, and the two that run in at the Kennels nip first too.
-  // 2026-12-22, later: at Loose Dogs only the first nips on turn one, and the other two growl (`Piece.oneFirst`): 5 there in
+  // 2026-12-22, later: at Loose Dogs only the first nips on turn one, and the other two growl (`Piece.hitFirst`): 5 there in
   // all, and 8 health a room where it was 10 (39 Hard fights at 40 health, a cheap search).
   // 2026-12-22: push 6 (8 before). Three dogs' barking is panic on those in the cage, so a loud first turn was paid for at the
   // door, 36 to 50 health at a time: Loose Dogs cost 20 and costs 15 (9 fights, a cheap search).
@@ -210,10 +203,10 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // hits softer (7, 10, 15 and 4 bars before): 27 arrivals (act2/things.ts says how they are read), 70% won to 81%, 22
   // health lost to 17. The other two keep their hits. Softer ones on SCP-035 saved 2 health and no run (22 arrivals);
   // SCP-682's a quarter harder took its wins from 11 of 13 arrivals to 7.
-  // SCP-079: "Out." Each move takes 3 bars off the cage as it works the lock: 6, 9, then 13.
+  // SCP-079: "Out." 5, 9, then 13, off the bars first. 2026-12-22: 6 at first, and 3 bars gone with each move whatever stood.
   scp_079: {
     name: "SCP-079", role: "elite", nerve: 228, push: 30, cls: "euclid",
-    moves: [move("Out.", "club", 6, 1, { ev: "cut", n: OLD_AI_CUTS }), move("Override the Lock", "club", 9, 1, { ev: "cut", n: OLD_AI_CUTS }), move("Slam Every Door", "club", 13, 1, { ev: "cut", n: OLD_AI_CUTS })],
+    moves: [move("Out.", "club", 5), move("Override the Lock", "club", 9), move("Slam Every Door", "club", 13)],
   },
   // SCP-035: its opener puts it on a guard, then on another (the case's calls, each once); then it talks, and corrodes.
   scp_035: {
@@ -221,10 +214,11 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     opener: [move("Put Me On", "reach", 5, 1, { ev: "call", n: 0 }), move("Another Face", "reach", 5, 1, { ev: "call", n: 1 })],
     moves: [move("Speak Softly", "reach", 10), move("Corrode", "reach", 7, 2)],
   },
-  // SCP-682: it adapts, and comes back: each move mends some of the Fright on it (6, 10, then 16), its mending the price.
+  // SCP-682: 5, 10, then 16, or it grows back in place of any of them. 2026-12-22: 6 at first, and 5 mended with each move,
+  // which he could do nothing about.
   scp_682: {
     name: "SCP-682", role: "elite", nerve: 240, push: 38, cls: "keter",
-    moves: [mends("Adapt", "bite", 6, REPTILE_MENDS), mends("Hard to Destroy", "bite", 10, REPTILE_MENDS), mends("Hatred", "bite", 16, REPTILE_MENDS)],
+    moves: [move("Adapt", "bite", 5), move("Hard to Destroy", "bite", 10), move("Hatred", "bite", 16)], besides: [mends(GROWS.move, GROWS.back)],
   },
   // A4 r3 (LN696): the Doorman alone: 8, 6 twice, then 16, and nothing called; since 2026-12-22 that is with three cards
   // over (`FREE_CARDS`).
@@ -306,7 +300,7 @@ function effectOf(m: Move): Op[] {
 
 const isActThree = (key: string): key is ActThreeThingKey => Object.hasOwn(ACT_THREE_THINGS, key);
 
-/** What a room has a thing open with where it waits a turn (content/act3 `Piece.oneFirst`), for `ActThreeThing.waits`. */
+/** What a room has a thing open with where it waits a turn (content/act3 `Piece.hitFirst`), for `ActThreeThing.waits`. */
 export function actThreeWaits(key: string): readonly ActionDef["id"][] {
   if (!isActThree(key) || ACT_THREE_THINGS[key].waits === undefined) throw new Error(`content/act3: ${key} has no turn it waits`);
   return waitIds(`a3_${key}`);

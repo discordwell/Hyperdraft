@@ -103,20 +103,23 @@ export function burstClause(n: number, padded: boolean): string {
 }
 
 const barsStay = (n: number): string => `${n} ${n === 1 ? "bar stays" : "bars stay"} up`;
+const barsAfter = (n: number): string => (n > 0 ? `, and ${barsStay(n)}` : ", every bar the cage had");
 
 /**
  * What a burst's things break getting out, before the things' turn, as the press would play it (A4 r3; LN704, LN717,
  * LN719: the preview shows the bars that will break and equals the fight): each hit of a thing that got out breaks a
  * bar for each point first, and the bars past its hits stay up. "Getting out, its hits break 6 bars, and 2 bars stay
- * up." Empty for an end that is not a burst, or a burst with no bars standing.
+ * up." So does each hit of a thing whose rule says it, whatever the door does ("SCP-079's hits break 5 bars first";
+ * 2026-12-22). Empty where no hit breaks a bar.
  */
 export function breaksLine(o: Pick<EndOffer, "does" | "out" | "hits" | "barsLeft">): string {
-  if (o.does !== "burst") return "";
   const n = o.hits.bars;
+  const others = o.hits.breakers.map((name) => `${name}'s`).join(" and ");
+  // A shut door's `barsLeft` are those it leaves, before the things' turn.
+  if (o.does !== "burst") return n === 0 ? "" : `${others} hits break ${n} ${n === 1 ? "bar" : "bars"} first, one for each point${barsAfter(o.does === "shut" ? o.barsLeft - n : o.barsLeft)}.`;
   const one = o.out.length === 1;
   if (n === 0) return o.barsLeft > 0 ? `${one ? "It makes" : "They make"} no hit on the way out, so the ${barsStay(o.barsLeft)}.` : "";
-  const stay = o.barsLeft > 0 ? `, and ${barsStay(o.barsLeft)}` : ", every bar the cage had";
-  return `Getting out, ${one ? "its" : "their"} hits break ${n} ${n === 1 ? "bar" : "bars"} first, one for each point${stay}.`;
+  return `Getting out, ${one ? "its" : "their"} hits${others === "" ? "" : ` and ${others}`} break ${n} ${n === 1 ? "bar" : "bars"} first, one for each point${barsAfter(o.barsLeft)}.`;
 }
 
 /** The card a pick mark names, by the cage word it carries: Last One In (`runNow`), A Hundred Days (`lockOne`), Cage Match (`brawl`), There, There (`soothe`). */
@@ -771,15 +774,15 @@ const NO_DOOR_TROPHIES: DoorTrophies = { padded: false, padlock: false };
 export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, holdOff: number | null = null): string {
   const out: string[] = [];
   if (o.payload === "hold") out.push(`You lean on the door yourself and lose ${o.takes} health, which Block does not stop.`);
-  if (o.does === "none") out.push("Nothing is in your cage, so its bars stay up.");
+  if (o.does === "none") out.push(o.hits.bars > 0 ? "Nothing is in your cage, so no door takes its bars." : "Nothing is in your cage, so its bars stay up.");
   else if (o.does === "shut") {
     const n = numberWord(o.caught.length);
     out.push(o.clears ? `The door shuts on the last of them, and the fight is won.` : `The door shuts on ${n}: one cell, out of the fight. ${cellBarsLine(o, held.padlock)}`);
   } else {
     out.push(`The bars are short, so ${burstClause(o.out.length, held.padded)}.`);
-    const breaks = breaksLine(o);
-    if (breaks !== "") out.push(breaks);
   }
+  const breaks = o.clears ? "" : breaksLine(o);
+  if (breaks !== "") out.push(breaks);
   if (!o.clears) out.push(hitsLine(o.hits, "Then they", o.endsRun));
   out.push(...dareSaid(o.dare));
   if (o.payload === "press" && holdOff !== null) out.push(heldOffLine(holdOff));
@@ -843,19 +846,27 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
   const o = props.o;
   // Bars put up with nothing in the cage wait for his next turn, said where he ends this one. Regression (the first
   // player, shot 0085, 2026-12-22): six bars stood again on his next turn, and nothing had told him.
-  if (o.does === "none") return o.barsLeft === 0 ? null : <Count glyph="bars" size={15} n={o.barsLeft} field={VALUE.stays(o.payload)} attrs={{ "data-bars-stay": "" }} tip={{ title: `${barsStay(o.barsLeft)}`, line: `Nothing is in your cage, so no door takes them. They still stand on your next turn${o.hits.unknown ? ", unless a move you cannot see cuts them" : ""}.` }} />;
+  // A4 r3 (LN719): the bars that will break, beside what the door does, so the cut is on the screen before the press.
+  const breaks = o.hits.bars === 0 ? null : <Count glyph="bars" tone="warn" size={15} prefix="−" n={o.hits.bars} field={VALUE.breaks(o.payload)} attrs={{ "data-door-breaks": String(o.hits.bars) }} tip={{ title: `${o.hits.bars} ${o.hits.bars === 1 ? "bar breaks" : "bars break"}`, line: breaksLine(o) }} />;
+  if (o.does === "none")
+    return (
+      <>
+        {o.barsLeft > 0 && <Count glyph="bars" size={15} n={o.barsLeft} field={VALUE.stays(o.payload)} attrs={{ "data-bars-stay": "" }} tip={{ title: `${barsStay(o.barsLeft)}`, line: `Nothing is in your cage, so no door takes them. They still stand on your next turn${o.hits.unknown ? ", unless a move you cannot see cuts them" : ""}.` }} />}
+        {breaks}
+      </>
+    );
   const claims = endClaims(o);
   if (o.does === "burst")
     return (
       <Claimed claims={claims}>
         <Count glyph="burst" tone="warn" size={15} n={o.out.length} field={VALUE.lets(o.payload)} attrs={{ "data-door-does": "burst" }} tip={{ title: `${cap(numberWord(o.out.length))} ${o.out.length === 1 ? "gets" : "get"} out`, line: `The bars are short, so ${burstClause(o.out.length, props.held.padded)}. ${breaksLine(o)}`.trim() }} />
-        {/* A4 r3 (LN719): the bars that will break, beside who gets out, so the cut is on the screen before the press. */}
-        {o.hits.bars > 0 && <Count glyph="bars" tone="warn" size={15} prefix="−" n={o.hits.bars} field={VALUE.breaks(o.payload)} attrs={{ "data-door-breaks": String(o.hits.bars) }} tip={{ title: `${o.hits.bars} ${o.hits.bars === 1 ? "bar breaks" : "bars break"}`, line: breaksLine(o) }} />}
+        {breaks}
       </Claimed>
     );
   return (
     <Claimed claims={claims}>
       <Count glyph="shut" tone="his" size={15} n={null} attrs={{ "data-door-does": "shut" }} tip={{ title: o.clears ? "The last of them" : `The door shuts on ${numberWord(o.caught.length)}`, line: o.clears ? "The door shuts on the last of them, and the fight is won." : `One cell, out of the fight. ${cellBarsLine(o, props.held.padlock)}` }} />
+      {breaks}
     </Claimed>
   );
 }
