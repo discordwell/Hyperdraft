@@ -43,18 +43,28 @@ function read(art: PoseArt): Outline {
 export class Outlines {
   private readonly art: ArtTable;
   private readonly known = new Map<string, Outline | null>();
+  private readonly asked = new Map<string, Promise<void>>();
 
   constructor(art: ArtTable) {
     this.art = art;
   }
 
   of(key: string, pose = "idle"): Outline | null {
+    const o = this.known.get(`${key}|${pose}`);
+    if (o === undefined) void this.load(key, pose);
+    return o ?? null;
+  }
+
+  /** Once a drawing's outline is in: a stage whose motion is off draws again for it. */
+  load(key: string, pose = "idle"): Promise<void> {
     const id = `${key}|${pose}`;
-    const was = this.known.get(id);
-    if (was !== undefined) return was;
-    this.known.set(id, null);
-    void loadPose(this.art, key, pose).then((p) => void (p !== null && this.known.set(id, read(p))));
-    return null;
+    let p = this.asked.get(id);
+    if (p === undefined) {
+      this.known.set(id, null);
+      p = loadPose(this.art, key, pose).then((a) => void (a !== null && this.known.set(id, read(a))));
+      this.asked.set(id, p);
+    }
+    return p;
   }
 }
 

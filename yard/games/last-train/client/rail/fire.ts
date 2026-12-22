@@ -52,6 +52,9 @@ type Fire = {
   readonly over: Flames;
   readonly deck: Flames;
   scorch: Scorch | null;
+  /** How much of its light is on its own drawing this frame, and how it flickers. */
+  lit: number;
+  flicker: number;
 };
 
 /** A carriage's load cut in pieces that fly apart: one mesh, its points moved each frame. */
@@ -232,7 +235,7 @@ export class Fires {
   private catches(l: Load, since: number): Fire {
     const behind = new Container();
     this.strips.addChild(behind);
-    return { card: l.card, who: l.who, left: l.alight, own: seed(l.card * 53 + 7), since, hot: l.alight <= 1 ? 1 : 0, art: "", place: { x: 0, y: 0, turn: 0, k: 0 }, behind, over: new Flames(this.kit), deck: new Flames(this.kit), scorch: null };
+    return { card: l.card, who: l.who, left: l.alight, own: seed(l.card * 53 + 7), since, hot: l.alight <= 1 ? 1 : 0, art: "", place: { x: 0, y: 0, turn: 0, k: 0 }, behind, over: new Flames(this.kit), deck: new Flames(this.kit), scorch: null, lit: 0, flicker: 1 };
   }
 
   private out(f: Fire): void {
@@ -280,6 +283,7 @@ export class Fires {
       if (o === null || shown === null) return;
       f.scorch ??= new Scorch(this.kit, shown.art.texture);
       f.scorch.on(under, this.kit.bed(shown).sheet, shown.art.texture, foot.x, foot.y);
+      f.scorch.set(shown, f.lit, f.hot * 0.98, 0, f.own, f.flicker);
       f.deck.on(over, this.kit.bed(o).deck, foot.x, foot.y);
       return;
     }
@@ -353,7 +357,8 @@ export class Fires {
     f.over.on(f.behind, this.kit.bed(o).over);
     f.over.set(t + own * 31, own, on, hot, long * (0.2 + 0.12 * hot + 0.16 * gasp) * low, lean, 1.5, 0.08, 0);
     f.deck.set(t * 1.13 + own * 17 + 4, own + 0.43, on, hot, long * (0.1 + 0.06 * hot) * low, lean * 1.1, 1.9, 0.05, 0.9);
-    f.scorch?.set(o, (0.5 + 0.32 * hot + 0.9 * gasp) * smooth(c * 2), hot * 0.98, 0, own, flicker);
+    f.lit = (0.5 + 0.32 * hot + 0.9 * gasp) * smooth(c * 2);
+    f.flicker = flicker;
     const w = long * k;
     light.shine(s.x + 0.12 * w, 0.3 * w, (0.62 + 0.36 * hot + 0.8 * gasp) * on * flicker, 0.62 * w);
     const top = s.y - k * (Math.max(...o.tops) * 0.8);

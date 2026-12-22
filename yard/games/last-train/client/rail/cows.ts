@@ -237,6 +237,8 @@ export class Cows {
   /** Behind the train: in the cab and the tender, and looking over a load. Over it: whoever is in the air. */
   readonly back = new Container();
   readonly front = new Container();
+  /** Once their painting is in and cut. */
+  readonly ready: Promise<void>;
   private readonly outlines: Outlines;
   private readonly herds = new Map<number, Herd>();
   /** Thrown up, and told of no place to land yet. */
@@ -252,7 +254,7 @@ export class Cows {
     const sheet = (): CowSheet | null => this.sheet;
     this.behind = new Drove(40, sheet);
     this.above = new Drove(48, sheet);
-    void loadPose(art, "herd", "idle").then((p) => {
+    this.ready = loadPose(art, "herd", "idle").then((p) => {
       if (p !== null && !this.gone) this.sheet = cowSheet(p.texture.source.resource as HTMLCanvasElement);
     });
   }

@@ -138,7 +138,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         opening = { at: travel.clock, zoom: Math.min(OPEN.nearest, Math.max(OPEN.least, 1 / k)), ms: OPEN.ms + OPEN.car * running.flatcars };
         travel.open(2.3);
       }
-      return land.place(running.act as 1 | 2 | 3);
+      // What they stand on, and the herd's painting: a still stage draws once these are in.
+      const wanted = aboard.loads.length > 0 || aboard.cab > 0 ? [cows.ready, ...s.figures.filter((x) => place(x.id) !== null).map((x) => outlines.load(x.art))] : [];
+      return [...land.place(running.act as 1 | 2 | 3), ...wanted];
     },
     covers: () => land.ready(),
     beat(b: Beat) {
