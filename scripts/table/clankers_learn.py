@@ -95,7 +95,7 @@ def opened(job: tuple[int, Numbers]) -> Opened:
     return decks, dealt, play_out(s, (judge, judge), seed)
 
 
-def fitted(rows: Sequence[tuple[dict[str, float], float]], hold: float = 4.0, against: float = 50.0) -> Numbers:
+def fitted(rows: Sequence[tuple[dict[str, float], float]], hold: float = 4.0, against: float = 120.0) -> Numbers:
     """The straight line through the rows, held towards nothing; what a card is worth against one deck is held harder."""
     names = sorted({n for row, _ in rows for n in row})
     at = {n: k for k, n in enumerate(names)}

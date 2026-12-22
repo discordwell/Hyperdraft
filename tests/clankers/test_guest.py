@@ -152,3 +152,16 @@ def test_no_line_told_leaves_the_other_side_its_win():
             C.do(then, bots[C.to_move(then)[0]].move(then))
         C.do(then, ("end",))
         assert then.phase != "over", [m.label for m in line]
+
+
+def test_what_a_guest_is_told_to_keep_hangs_on_the_deck_across():
+    """A Workshop Sprinkler wins the match against Mirth's crowd and does nothing against a wall."""
+    kept = {}
+    for foe in ("mirth", "bulwark"):
+        s = C.new_game(3, "bulwark", foe)
+        s.seats[0].hand.clear()
+        for name in ("Bastion Frame", "Workshop Sprinkler", "Coolant Cradle", "Bunker Cradle", "Sentinel Crane", "Burnout Protocol"):
+            give(s, 0, name)
+        line = GAME.lines(ClankersGame(s), "p1", "bulwark", 1.0, 1)[0]
+        kept[foe] = not any("Workshop Sprinkler" in m.label for m in line)
+    assert kept == {"mirth": True, "bulwark": False}
