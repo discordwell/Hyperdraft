@@ -24,14 +24,14 @@ export const knockThreeTimes: Fight = {
   kase: {
     id: KNOCK, name: "Knock Three Times", act: 2, tier: "normal", street: false,
     mech: says(`One knock a turn, and the door won't say which. Each symbol you spend is a try. A wrong one is crossed off, and he hits ${NOISE} harder.`, "One knock a turn", { rule: { id: "knocks", enemy: DOORMAN, more: NOISE } }),
-    place: { plate: "bg/case/two_drunks_swinging_act1", mirror: false, ways: [] },
+    place: { plate: "bg/case/knock_three_times", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: DOORMAN }, says: "Everybody who belongs here knows it, pal." },
     people: [],
     enemies: [slot(DOORMAN)],
     // Whoever comes out next is the rule's (mechanics case/rooms/act2/knocks.ts), and only three knocks open the door.
     waves: [], shut: true,
     scene: { name: "The Owl's Alley", pattern: null },
-    beats: inOrder(knock("the_first_knock", "One", 0.2), knock("the_second_knock", "Two", 0.24), knock("the_third_knock", "Three", 0.28)),
+    beats: inOrder(knock("the_first_knock", "One", 0.34), knock("the_second_knock", "Two", 0.38), knock("the_third_knock", "Three", 0.42)),
     optional: null, rival: null, onClose: [{ op: "heal", amount: 6 }], followUps: [],
   },
   enemies: people,

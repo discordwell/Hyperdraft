@@ -90,7 +90,7 @@ export function runKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
     case "reward":
       if (digit !== null) return focusNth("[data-region=options] button[data-action-key]", digit);
       if (k === "n" || k === "N") {
-        const key = keyOf(obs, "skipCard");
+        const key = keyOf(obs, "skipCard") ?? keyOf(obs, "leaveRelic");
         if (key !== null) store.press(key);
         return true;
       }

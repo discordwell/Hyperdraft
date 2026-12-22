@@ -4074,7 +4074,27 @@
    }
   },
   "bg/case/ashworths_mirrors": {
-   "raining": false
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.4115,
+      0.101
+     ],
+     [
+      0.596,
+      0.101
+     ],
+     [
+      0.596,
+      0.43
+     ],
+     [
+      0.4115,
+      0.43
+     ]
+    ]
+   }
   },
   "bg/case/bennys_envelope": {
    "raining": false,
@@ -5473,20 +5493,20 @@
    "ways": {
     "yard_office": [
      [
-      0.8,
-      0.343
+      0.905,
+      0.234
      ],
      [
-      0.822,
-      0.343
+      0.938,
+      0.234
      ],
      [
-      0.822,
-      0.4
+      0.938,
+      0.331
      ],
      [
-      0.8,
-      0.4
+      0.905,
+      0.331
      ]
     ]
    }
@@ -5518,75 +5538,7 @@
    "raining": false
   },
   "bg/case/the_man_in_the_rain": {
-   "raining": false,
-   "ways": {
-    "arch": [
-     [
-      0.597,
-      0.84
-     ],
-     [
-      0.597,
-      0.38
-     ],
-     [
-      0.605,
-      0.355
-     ],
-     [
-      0.615,
-      0.335
-     ],
-     [
-      0.63,
-      0.31
-     ],
-     [
-      0.65,
-      0.29
-     ],
-     [
-      0.67,
-      0.275
-     ],
-     [
-      0.7,
-      0.25
-     ],
-     [
-      0.75,
-      0.225
-     ],
-     [
-      0.8,
-      0.205
-     ],
-     [
-      0.84,
-      0.2
-     ],
-     [
-      0.88,
-      0.204
-     ],
-     [
-      0.92,
-      0.21
-     ],
-     [
-      0.96,
-      0.222
-     ],
-     [
-      1,
-      0.236
-     ],
-     [
-      1,
-      0.84
-     ]
-    ]
-   }
+   "raining": true
   },
   "bg/case/the_paddy_wagon_act1": {
    "raining": true,
@@ -6886,6 +6838,39 @@
    "raining": false
   },
   "bg/case/yes_or_no": {
+   "raining": false
+  },
+  "bg/case/bread_over_the_wall": {
+   "raining": false
+  },
+  "bg/case/knock_three_times": {
+   "raining": false
+  },
+  "bg/case/the_judges_private_bottle": {
+   "raining": false
+  },
+  "bg/case/the_old_mans_last_box": {
+   "raining": false
+  },
+  "bg/case/around_the_block": {
+   "raining": false
+  },
+  "bg/case/nobody_move": {
+   "raining": false
+  },
+  "bg/case/the_long_drift": {
+   "raining": false
+  },
+  "bg/case/the_other_detective": {
+   "raining": false
+  },
+  "bg/case/walk_tuesday_home": {
+   "raining": false
+  },
+  "bg/case/dead_letter_office": {
+   "raining": false
+  },
+  "bg/case/the_toll_on_hill_road": {
    "raining": false
   }
  },
