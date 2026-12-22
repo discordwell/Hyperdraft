@@ -4,8 +4,8 @@
 - Read both hands; played today's hand at 1728 by 934 (mouse) and 844 by 390 (finger): 11 kinds of card, ink of 1, 2 and 3 cards, a card too dear, 11 cards held.
 - Merged pelagic/screen d6a5925b9 (the taller cards).
 - This list written before any code.
-- Built and pushed (pelagic/onehand). How each line came out: SAME where it says SAME. 9 to 12, 33, 45, 46 and 47 do as before through a round-about of ours (named under `harness:`). 5, 26 and 54 to 56 as written there. 51: since the hand of 10fa68d9c a card dragged onto the water answers too. 24: not slower (see the report).
-- Merged pelagic/screen again (the story's pictures, six hunts, the hand's drop that answers).
+- Built and pushed (pelagic/onehand). How each line came out: SAME where it says SAME. 9 to 12, 33, 45, 46 and 47 do as before through a round-about of ours (named under `harness:`). 5, 26 and 54 to 56 as written there; 47 the fish keep the number keys. 51: since the hand of 10fa68d9c a card dragged onto the water answers too. 24: not slower (see the report).
+- Merged pelagic/screen four more times, last at b5f3ea8ec; a fish that may rise has its room at the row's end as there. Desk cards are drawn without the 14 px least, so each keeps its picture as before.
 
 ## What our hand does today, line by line
 SAME = the shared hand does it the same. OTHER = it does it otherwise (which is better, and why). CANNOT = see the `harness:` lines.

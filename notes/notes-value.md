@@ -236,3 +236,11 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
   - Angler's Mate 0G 0/1 "Guest. When its host strikes, a fry joins." / "... joins and strikes with it."
   - Pearlfish 0D 1/1 "Guest. When its host leaves or sinks, this keeps all the host had grown." / "... and moves into your biggest other follower."
 - New words of a rule: event `guards` (a follower told to guard, once the strikers have struck, whether or not a strike meets it), static `ward_grows`.
+
+## 23:08 The starter alone on 2871a0047, whole (value-tables/26-starter-alone.txt)
+- 30 Hard runs, places 240 to 269: Act 1 won 30 of 30; 21 came to Auntie Glim, 5 won (24%); 9 ended before her (How Much Bigger? 4 of 4 meetings); 3 came to Carmine, 1 won: place 246 (seed 1001746) won the whole run with the starter and eleven keepsakes. With 80 health or more at Glim 4 of 8, with less 1 of 13. Ordinary fights 5.0 / 12.6 / 16.3 health by act.
+- Regular, 3 runs (the rest ended by me, the worker goes): 1 won.
+- The lead leaves Glim as she is (drafted decks pay 27 to her).
+- The run of tries.ts needs lifts.ts beside it in /tmp on the worker.
+- Pearlfish's third idea (the lead's): "Whenever its host grows, this grows as much." Rule `grows host if it==host: grow(me,n)`; the condition is needed: a guest's own growth is the creature's, and it would hear itself without end.
+- Queue: now30, now30b (fa97a8f35, w2 and w3, the cards' measure); soft30a.. (ac9b985da, softer Carmine, Broadbill's third strike 2, keepsakes may be left), same places.

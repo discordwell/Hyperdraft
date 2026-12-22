@@ -1,0 +1,41 @@
+['2871a0047'] hard 30 runs, places 240 to 269 | won 1
+Act 1: 30 runs came; 172 fights before the boss, 0 ended a run; ordinary 5.0 health (164), hard 13.0 (8). Broadbill: 30 came, 30 won, 7.9 turns, brought 79 health, cost 20 (won fights 20)
+Act 2: 30 runs came; 171 fights before the boss, 9 ended a run; ordinary 12.6 health (156), hard 34.3 (15). Auntie Glim: 21 came, 5 won, 9.1 turns, brought 60 health, cost 56 (won fights 59)
+Act 3: 5 runs came; 20 fights before the boss, 2 ended a run; ordinary 16.3 health (18), hard 38.5 (2). Carmine: 3 came, 1 won, 15.0 turns, brought 67 health, cost 65 (won fights 73)
+  to Glim with 0 to 39: 5, won 0
+  to Glim with 40 to 59: 6, won 1
+  to Glim with 60 to 79: 2, won 0
+  to Glim with 80 to more: 8, won 4
+  act 2 Auntie Glim                       21 met, cost  56.3, ended 16
+  act 2 How Much Bigger?                   4 met, cost  51.8, ended 4
+  act 2 Fangtooth                          4 met, cost  34.5, ended 0
+  act 2 A Red Light                        1 met, cost  26.0, ended 0
+  act 2 The Long Arms                      6 met, cost  24.0, ended 1
+  act 2 A Sea Serpent                     21 met, cost  15.6, ended 0
+  act 2 A Little Lamp                     22 met, cost  14.7, ended 2
+  act 2 Round Holes                       24 met, cost  14.2, ended 0
+  act 2 One Long Run                      24 met, cost  14.0, ended 0
+  act 2 Cold Squid                        19 met, cost  14.0, ended 1
+  act 2 Don't Wake It                     24 met, cost   8.9, ended 0
+  act 2 Teeth That Don't Fit              22 met, cost   6.9, ended 1
+  act 3 Carmine                            3 met, cost  65.0, ended 2
+  act 3 Long Legs                          1 met, cost  57.0, ended 0
+  act 3 Something in the Mud               3 met, cost  35.3, ended 1
+  act 3 Hagfish                            2 met, cost  34.5, ended 0
+  act 3 Eleven Arms                        1 met, cost  20.0, ended 0
+  act 3 Frozen Squid                       5 met, cost  10.8, ended 0
+  act 3 Shell and Legs                     3 met, cost  10.7, ended 1
+  act 3 They're Not Waving                 2 met, cost   9.5, ended 0
+  act 3 They Can Smell It                  1 met, cost   7.0, ended 0
+  act 3 It's Carrying Something            2 met, cost   3.0, ended 0
+
+['2871a0047'] regular 3 runs, places 240 to 243 | won 1
+Act 1: 3 runs came; 17 fights before the boss, 0 ended a run; ordinary 0.1 health (16), hard 3.0 (1). Broadbill: 3 came, 3 won, 8.3 turns, brought 80 health, cost 12 (won fights 12)
+Act 2: 3 runs came; 15 fights before the boss, 0 ended a run; ordinary 9.7 health (15), hard 0.0 (0). Auntie Glim: 3 came, 3 won, 9.0 turns, brought 80 health, cost 67 (won fights 67)
+Act 3: 3 runs came; 16 fights before the boss, 1 ended a run; ordinary 11.6 health (14), hard 23.5 (2). Carmine: 2 came, 1 won, 12.5 turns, brought 62 health, cost 56 (won fights 69)
+  to Glim with 0 to 39: 0, won 0
+  to Glim with 40 to 59: 0, won 0
+  to Glim with 60 to 79: 0, won 0
+  to Glim with 80 to more: 3, won 3
+  act 2 Auntie Glim                        3 met, cost  66.7, ended 0
+30 runs of ['2871a0047'] | cards that came in: none | runs with one: 0
