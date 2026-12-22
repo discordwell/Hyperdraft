@@ -121,8 +121,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("bathtub_gin"), name: "Bathtub Gin", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["wild"],
-    base: face(0, [gainEnergy(3), drink(2)], ["exhaust"]),
-    upgraded: face(0, [gainEnergy(3), drink(2)]),
+    base: spentFace(0, [gainEnergy(3), drink(2)], [apply("shaken", 2, allEnemies)], ["exhaust"]),
+    upgraded: spentFace(0, [gainEnergy(3), drink(2)], [apply("shaken", 2, allEnemies)]),
   },
   {
     id: cardId("sacramental_wine"), name: "Sacramental Wine", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["book"],
@@ -188,8 +188,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("snap_judgment"), name: "Snap Judgment", rarity: "rare", archetype: "neutral", type: "skill", symbols: ["lens"],
-    base: face(1, [gainEnergy(per({ count: "playedThisTurn" }))], ["exhaust"]),
-    upgraded: face(0, [gainEnergy(per({ count: "playedThisTurn" }))], ["exhaust"]),
+    base: face(1, [fill(per({ count: "playedThisTurn" }))], ["exhaust"]),
+    upgraded: face(0, [fill(per({ count: "playedThisTurn" }))], ["exhaust"]),
   },
   {
     id: cardId("old_partner"), name: "Old Partner", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["lips", "key"],
@@ -204,15 +204,13 @@ export const neutralCards: readonly CardDef[] = [
   // 2026-12-19, the owner: "I'd like you to try doubling the number of cards!" The doubled pool's 8 drinks (U11).
   {
     id: cardId("red_eye"), name: "Red Eye", rarity: "common", archetype: "drink", type: "skill", symbols: ["lens"],
-    // The Drunk is read before its own Drink; upgraded, the energy waits behind a window of 4, which a second drink or a
-    // scry reaches.
-    base: face(0, [scry(per(drunk, 1, 2)), drink()]),
-    upgraded: face(0, [scry(per(drunk, 1, 2)), when(atLeast({ count: "windowSize" }, 4), gainEnergy(1)), drink()]),
+    base: face(0, [apply("exposed", 1, player), draw(2), drink()]),
+    upgraded: face(0, [apply("exposed", 1, player), draw(3), drink()]),
   },
   {
     id: cardId("gin_rickey"), name: "Gin Rickey", rarity: "common", archetype: "drink", type: "skill", symbols: ["lips"],
-    base: face(0, [apply("bleeding", 3), drink()]),
-    upgraded: face(0, [apply("bleeding", 3, allEnemies), drink()]),
+    base: face(0, [apply("bleeding", per(drunk, 1, 2)), drink()]),
+    upgraded: face(0, [apply("bleeding", per(drunk, 2, 2)), drink()]),
   },
   {
     id: cardId("hot_toddy"), name: "Hot Toddy", rarity: "common", archetype: "drink", type: "skill", symbols: ["wild"],

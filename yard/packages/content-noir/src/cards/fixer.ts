@@ -66,13 +66,13 @@ export const fixerCards: readonly CardDef[] = [
   },
   {
     id: cardId("grease_palm"), name: "Grease Palm", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
-    base: face(1, [{ op: "spendLimit", delta: 1, lasts: "turn" }, draw(1)]),
-    upgraded: face(1, [{ op: "spendLimit", delta: 1, lasts: "turn" }, draw(2)]),
+    base: { ...face(1, [draw(2)]), spent: nextTurn(raise) },
+    upgraded: { ...face(1, [draw(3)]), spent: nextTurn(raise) },
   },
   {
     id: cardId("ace_in_the_hole"), name: "Ace in the Hole", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
-    base: face(0, [ifPaired([draw(2)])], ["pocket"]),
-    upgraded: face(0, [ifPaired([draw(3)])], ["pocket"]),
+    base: face(0, [draw({ base: 0, per: 1, of: paired })], ["pocket"]),
+    upgraded: face(0, [draw({ base: 1, per: 1, of: paired })], ["pocket"]),
   },
   {
     id: cardId("inside_job"), name: "Inside Job", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["book"],
