@@ -115,7 +115,7 @@ export function Near({ s, onFlame, away }: { s: Site; onFlame: (at: { x: number;
       {(!guards || s.phone) && <Deck s={s} />}
       <div className="scp-hand" style={s.phone ? spot(8, 670, { width: unit(374) }) : spot(708, 664, { width: unit(694) })}><Hand fan={s.phone ? 4 : 7} /></div>
       {!away && (
-        <div className="scp-controls" style={s.phone ? box([212, 616, 386, 664]) : guards ? box([1424, 796, 1716, 872]) : box([1508, 796, 1716, 872])}>
+        <div className="scp-controls" style={s.phone ? box([228, 616, 386, 664]) : guards ? box([1424, 796, 1716, 872]) : box([1508, 796, 1716, 872])}>
           <Controls />
           <Reminder />
         </div>
