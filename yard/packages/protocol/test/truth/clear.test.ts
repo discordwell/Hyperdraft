@@ -71,7 +71,8 @@ function check(s: GameState, at: string, bad: string[], seen: Map<string, number
     const r = step(noir, s, l.action);
     if (!r.ok) continue;
     const events = flat(r.events);
-    const fell = events.findIndex((e) => e.e === "defeated" && e.enemy === lone);
+    // Who leaves as a step fills (the Ashworth House's guests) was not felled.
+    const fell = events.findIndex((e) => e.e === "defeated" && e.enemy === lone && e.how !== "fled");
     if (fell === -1) continue;
     // What the fall did, up to the card's next hit: a card's later hits move on to whoever came in (rule 70, LN447), and
     // what they do then is the aim preview's own play to read (client), as a fill after the blow is. A hit the kill's
