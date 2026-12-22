@@ -247,6 +247,12 @@ function mustFall(es: EncSim, n: NoiseFight): readonly EnemyState[] {
 /** The Rise every foe gains as a turn starts after `still` Works in a row that brought none nearer to falling (`drawsIn`). */
 export const drawnRise = (t: NoiseTuningAll, still: number): number => (still < t.drawsInAfter ? 0 : 2 ** Math.min(30, still - t.drawsInAfter));
 
+/** Whether the dark has drawn in on the fight (`drawsIn`): this turn started with Rise for every foe. */
+export function drawnIn(es: EncSim): boolean {
+  const n = fightOf(es);
+  return n !== null && drawnRise(noiseTuning(es.game), n.still ?? 0) > 0;
+}
+
 /**
  * Rope and Bell (noise@arrivalFelled): the ore of the place's metal a won fight pays for the foes the noise woke, each
  * felled (a fight is won only when none stands). The noise writes no ore (it is the course's run state, L62): the

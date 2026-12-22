@@ -136,7 +136,9 @@ describe("the damage preview is the fight (LN446, LN457)", () => {
     const cases = Object.values(game.content.cases).filter((c) => c.act === 1);
     for (let i = 0; i < deck.length; i += 3) sweep(t, id, [...deck.slice(i), ...deck].slice(0, 8), 1, [], cases[i % cases.length]!.id, 7000 + i, dealt);
     expect(t.wrong.slice(0, 12), `${t.wrong.length} wrong in ${t.rows} rows`).toEqual([]);
-    expect(t.hitRows).toBeGreaterThan(5);
+    // Under Stop Hitting Yourself no Work hits anything: what goes back does so in the foes' turn (test/deal-rules.test.ts).
+    if (id === "stop-hitting-yourself") expect(t.hitRows).toBe(0);
+    else expect(t.hitRows).toBeGreaterThan(5);
   });
 
   // The instance the owner names (LN445): an edge the smith's cards fire more than once. Before the mend its face showed
