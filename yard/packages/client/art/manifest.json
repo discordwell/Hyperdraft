@@ -1011,6 +1011,19 @@
     0.0751
    ]
   },
+  "gray_spats": {
+   "height": 0.4537,
+   "canvas": [
+    906,
+    943
+   ],
+   "baseline": 939,
+   "anchor": 470,
+   "facing": "left",
+   "poses": [
+    "towel"
+   ]
+  },
   "great_magnus": {
    "height": 0.5458,
    "canvas": [

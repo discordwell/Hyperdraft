@@ -46,9 +46,7 @@ import { Foreground, inkOf, Standing, standsAt } from "./standing.ts";
 import { ahead } from "../shared/assets/ahead.ts";
 import { loadRelief } from "./relief.ts";
 import { bodyState, isMade, loadBody, loadFolds } from "./body.ts";
-import { hasBody } from "./made.ts";
 import { keepsShape } from "./noir-cast.ts";
-import { artIdOf } from "../shared/assets/catalog.ts";
 import { SHADE } from "./figure-shade.ts";
 import type { StageScene } from "./scene.ts";
 
@@ -727,7 +725,7 @@ export class StageApp {
 
   /** Whether he is a body of his own (body.ts) in the 3D fight: a fighter who has one, or someone who only stands by or waits and has one. */
   private solid(r: Rig): boolean {
-    return this.cinema != null && (r.kind === "fighter" ? hasBody(artIdOf(r.id)) && !keepsShape(r.id) : isMade(paintingFile(r.id, r.role, "idle")));
+    return this.cinema != null && isMade(paintingFile(r.id, r.role, "idle")) && !(r.kind === "fighter" && keepsShape(r.id));
   }
 
   /** What the stage shows now, for the test hooks (`window.__yardStage` under ?hooks=1). */

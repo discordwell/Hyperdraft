@@ -236,6 +236,7 @@ char.francis.idle.webp -filter -diff -merge
 char.gil_haskett.idle.webp -filter -diff -merge
 char.gray_glove_1.idle.webp -filter -diff -merge
 char.gray_glove_2.idle.webp -filter -diff -merge
+char.gray_spats.towel.webp -filter -diff -merge
 char.great_magnus.idle.webp -filter -diff -merge
 char.guy_merrill.idle.webp -filter -diff -merge
 char.hale_1889.attack1.webp -filter -diff -merge
