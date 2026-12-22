@@ -579,7 +579,7 @@ describe("the foes that take something", () => {
     const laid = lay(game, s, hand[0]!, 3);
     expect(intent(game, laid).parts[0]).toMatchObject({ part: "hit", hits: 1, perHit: 6 });
     const { said, state } = endsAsSaid(game, laid);
-    expect(said.acts[0]!.hits).toEqual([{ amount: 6, blocked: 0, car: null, reached: 6 }]);
+    expect(said.acts[0]!.hits).toEqual([{ amount: 6, none: 0, blocked: 0, cars: [], reached: 6 }]);
     // His Strength counts once.
     expect(intent(game, state).parts[0]).toMatchObject({ hits: 1, perHit: 7 });
   });

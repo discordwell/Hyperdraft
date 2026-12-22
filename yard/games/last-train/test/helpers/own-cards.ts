@@ -2,11 +2,11 @@
 // a fight that starts with the cards where the test wants them. For a word that no card of the game says yet, and for a
 // rule read alone.
 
-import type { CardDef, CardUid, Content, Game, GameState, Json, RelicDef } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardUid, Content, Game, GameState, RelicDef } from "../../../../packages/core/src/index.ts";
 import { createCard, gainPlace, observe } from "../../../../packages/core/src/index.ts";
 import type { CardKey, FittingKey } from "../../content/keys.ts";
-import { CINDER, card, fitting } from "../../content/keys.ts";
-import { cardData } from "../../mechanics/train/data.ts";
+import { CARDS, CINDER, card, fitting } from "../../content/keys.ts";
+import { cardOf } from "../../mechanics/train/cards.ts";
 import type { Act, ByTier, CardData, Rule } from "../../mechanics/types.ts";
 import { TRAIN, at } from "../../mechanics/types.ts";
 import type { FightKey } from "./train-fixture.ts";
@@ -17,18 +17,22 @@ export type Sides = { readonly cost?: number; readonly played?: readonly Act[]; 
 
 const both = (acts: readonly Act[]): ByTier<readonly Act[]> => [acts, acts];
 
-function ownCardDef(def: CardDef, o: Sides): CardDef {
-  if (def.type === "junk") throw new Error(`${def.id} has no sides to change`);
-  const d = cardData(def)!;
-  const data: CardData = { ...d, ...(o.played === undefined ? {} : { played: both(o.played) }), ...(o.coupled === undefined ? {} : { coupled: both(o.coupled) }), ...(o.paint === undefined ? {} : { paint: o.paint }) };
-  const cost = o.cost === undefined ? {} : { cost: o.cost };
-  return { ...def, base: { ...def.base, ...cost }, upgraded: { ...def.upgraded, ...cost }, mech: { [TRAIN]: data as unknown as Json } } as CardDef;
+/** A kind of the game with other sides, made as the game makes its own: aimed where its Play side is. */
+function ownCardDef(key: CardKey, o: Sides): CardDef {
+  const row = CARDS[key];
+  return cardOf(key, {
+    ...row,
+    ...(o.cost === undefined ? {} : { cost: [o.cost, o.cost] }),
+    ...(o.played === undefined ? {} : { played: both(o.played) }),
+    ...(o.coupled === undefined ? {} : { coupled: both(o.coupled) }),
+    ...(o.paint === undefined ? {} : { paint: o.paint }),
+  });
 }
 
 /** The game with these kinds' sides and these fittings' rules in place of its own. */
 export function gameWith(cards: Readonly<Partial<Record<CardKey, Sides>>>, fittings: Readonly<Partial<Record<FittingKey, readonly Rule[]>>> = {}, game: Game = fixture): Game {
   return withContent((c: Content): Content => {
-    const changed = Object.entries(cards).map(([k, o]) => [card(k as CardKey), ownCardDef(c.cards[card(k as CardKey)]!, o)]);
+    const changed = Object.entries(cards).map(([k, o]) => [card(k as CardKey), ownCardDef(k as CardKey, o)]);
     const bolted = Object.entries(fittings).map(([k, rules]) => {
       const def = c.relics[fitting(k as FittingKey)]!;
       return [def.id, { ...def, mech: { rules } as unknown as NonNullable<RelicDef["mech"]> } satisfies RelicDef];

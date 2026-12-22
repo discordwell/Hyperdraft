@@ -90,12 +90,12 @@ function heatOf(k: Kind): Pick<ActionCardDef, "onlyMakes" | "spends"> {
   return acts.every(makesHeat) ? { onlyMakes: "heat" } : {};
 }
 
-/** The card definition of a kind: both chassis faces, and its train data. */
-export function cardDefOf(key: CardKey): ActionCardDef {
-  const { name, rarity, cost: _cost, ...data } = CARDS[key];
-  const k = KINDS[key];
+/** The card definition a row makes: both chassis faces, and its train data. */
+export function cardOf(key: string, row: CardRow): ActionCardDef {
+  const { name, rarity, cost: _cost, ...data } = row;
+  const k = kindOf(row);
   return {
-    id: card(key),
+    id: card(key as CardKey),
     name,
     rarity,
     archetype: rarity === "starter" ? "starter" : "neutral",
@@ -107,6 +107,9 @@ export function cardDefOf(key: CardKey): ActionCardDef {
     mech: { [TRAIN]: { key, ...data } satisfies CardData },
   } as ActionCardDef;
 }
+
+/** The card definition of a kind of the game. */
+export const cardDefOf = (key: CardKey): ActionCardDef => cardOf(key, CARDS[key]);
 
 /** The Cinder (3.6): junk, gone when the fight ends. Its words are the train's (words.ts). */
 export const CINDER_DEF: JunkCardDef = {

@@ -32,7 +32,7 @@ export function forEach(c: Count, w: Saying): string {
   const each = typeof row.each === "string" ? row.each : row.each[w.face];
   if (c.every !== undefined) return `for every ${c.every} ${row.many ?? `${each}s`}${c.up === true ? ", rounded up" : ""}`;
   if (each === "") return "for each";
-  return each.startsWith("other ") ? `for every ${each}` : `for each ${each}`;
+  return each.startsWith("other carriage") ? `for every ${each}` : `for each ${each}`;
 }
 
 /**

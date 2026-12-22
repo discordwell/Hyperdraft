@@ -128,7 +128,7 @@ describe("the Devil, aboard, kicks the carriage he stands on loose and walks up 
     }, game);
     expect(intent(game, s)).toContain("throws the brake for 40 damage");
     expect(intent(game, strong)).toContain("throws the brake for 46 damage");
-    expect(seen(game, strong).enemies[0]!.intent!.parts).toMatchObject([{ part: "mech", ev: "kick", n: 46 }]);
+    expect(seen(game, strong).enemies[0]!.intent!.parts).toMatchObject([{ part: "hit", hits: 1, perHit: 46 }]);
     const { state } = endsAsSaid(game, strong);
     expect(health(s) - health(state)).toBe(36);
   });
