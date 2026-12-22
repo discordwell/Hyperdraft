@@ -67,6 +67,9 @@ export type ActTwoFoe = {
 
 // ---- the act's foes ------------------------------------------------------------------------------------------------
 
+/** The Foreman's blow at her walls, which two of his ids name (below). */
+const DRIVE = move("Drive", "club", batter([14, 22]));
+
 export const FOES_TWO = {
   // 2026-12-22 (the foes' round): every other turn it asks where the row breaks (course/foes/eel.ts). Its moves keep
   // their places, so a saved fight's intent is still one of its moves: the Shock stands where its Lash did.
@@ -112,13 +115,16 @@ export const FOES_TWO = {
   // (course/foes/climber.ts).
   climber: { name: "Ravine Climber", hp: [42, 48], night: true, role: "regular", moves: [move("Grab", "reach", reach([15, 24])), move("Scratch", "bite", hit([8, 12]))], order: [0] },
   // New, 2026-12-18 (A4, story 7.2, The Mason's Foreman: "with a hammer as big as you are"). The act's second harder
-  // fight (story 12: its pool fights are A4's to build). He hefts his hammer first (Guard and a raise that lands on the
-  // next blow), drives it into a wall, sweeps it twice, and bellows for the watch.
+  // fight (story 12: its pool fights are A4's to build). He drives his hammer into a wall, sweeps it over them, and
+  // bellows for the watch.
   foreman: {
     // A4 r1 (the integrator): "Foreman", as the act's other harder foe is "Lake Serpent", so his fight's name, The
     // Foreman, is not his own again on its lead (LN27 (2): a lead's text repeated its title).
-    name: "Foreman", hp: 150, night: false, role: "elite",
-    moves: [move("Heft the Hammer", null, guard(10), rise(3)), move("Drive", "club", batter(18)), move("Sweep", "club", hit(9, 2)), move("Bellow", null, call("watch"))],
+    name: "Foreman", hp: [188, 249], night: false, role: "elite",
+    // 2026-12-22 (the foes' round): the cards she lays say how often each of the three lands (course/foes/foreman.ts). The
+    // first place was his Heft, so a fight saved as he hefted goes on with his Drive.
+    moves: [DRIVE, DRIVE, move("Sweep", "reach", reach([9, 14])), move("Bellow", "club", hit([9, 14]), rise([2, 3]), call("watch", 1))],
+    order: [1, 2, 3],
   },
 } as const satisfies Record<string, ActTwoFoe>;
 

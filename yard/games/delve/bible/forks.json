@@ -243,13 +243,7 @@
             "enemies.delve_watch.pattern.actions.0.hardEffect.0.amount": 19,
             "enemies.delve_watch.pattern.actions.1.effect.0.amount": 7,
             "enemies.delve_watch.pattern.actions.1.hardEffect.0.amount": 11,
-            "enemies.delve_watch.hardBaseHp": 60,
-            "enemies.delve_foreman.hp": 150,
-            "enemies.delve_foreman.pattern.actions.1.effect.0.amount": 18,
-            "enemies.delve_foreman.pattern.actions.1.hardEffect.0.amount": 29,
-            "enemies.delve_foreman.pattern.actions.2.effect.0.amount": 9,
-            "enemies.delve_foreman.pattern.actions.2.hardEffect.0.amount": 14,
-            "enemies.delve_foreman.hardBaseHp": 180
+            "enemies.delve_watch.hardBaseHp": 60
           }
         }
       ],

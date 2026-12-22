@@ -71,11 +71,6 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   shell: { hits: 1.6, health: 1.15, moves: { "Close Up": { rise: 3 } } },
   crawler: { hits: 1.6, health: 1.15 },
   watch: { hits: 1.6, health: 1.15, moves: { "Hold the Stair": { rise: 2 } } },
-  // His Drive breaks walls and his Sweep comes over them, so neither a row of walls nor Guard alone holds him: at 1.55
-  // with a plain Sweep he ended 0 of 43 runs that met him.
-  foreman: { hits: 1.6, health: 1.2, rise: 3, moves: { Sweep: { reach: true } } },
-  // First written at 1.45, 1.12 and 3, where he ended 25% of the 150 confirm runs that met him and the act more runs
-  // than the third.
 
   // ---- act three. Its dark hides every foe's next move until a light stands, so no blow takes more than about half of
   // Wren's 70 health past her walls (2026-12-22, a rule asked for; test/hard.test.ts holds it). As first grown, the King's
