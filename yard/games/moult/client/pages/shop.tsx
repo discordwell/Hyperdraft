@@ -73,7 +73,7 @@ export function Shop(props: Props) {
           </div>
           <div className="m-counter">
             <OpenDeck price={shop.removalPrice} can={can} used={shop.removalUsed} ends={ends} onOpen={() => setTaking(true)} />
-            {leave !== undefined && <Way k={leave.key} on="leave" main>Leave</Way>}
+            {leave !== undefined && <div className="m-foot"><Way k={leave.key} on="leave" main>Leave</Way></div>}
           </div>
         </Page>
       </div>

@@ -64,7 +64,7 @@ export function Study(props: Props) {
   const room = roomOf(box);
   return (
     <Page {...props} region="study" picture="page/rest-1" className="m-offer">
-      <div className="m-top"><Heading line="Each one as it would be. What is new on it is underlined.">{left === 1 ? "Upgrade a card" : `Upgrade ${left} cards`}</Heading></div>
+      <div className="m-top"><Heading line="Each one as it would be. What is new on it is green.">{left === 1 ? "Upgrade a card" : `Upgrade ${left} cards`}</Heading></div>
       <Deal
         zone="study"
         fit={fitCards(cards.length, { w: room.w - (phone ? 24 : 160 * u), h: room.h - (phone ? 100 : 250 * u) }, phone ? 12 : 28 * u, 1.5 * (phone ? 1 : u), phone ? 0.7 : 0.94 * u)}

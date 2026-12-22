@@ -35,7 +35,7 @@ const CARD = `
 .card { isolation: isolate; }
 .card > svg:first-child { display: none; }
 .card::before, .card::after { content: ""; position: absolute; inset: 0; background-size: 100% 100%; pointer-events: none; }
-.card::before { z-index: -2; transform: translate(3.2%, 2.8%); background-image: ${sheet(`<path d="${CARD_SHAPE}" fill="${INK.cast}"/>`)}; }
+.card::before { z-index: -2; transform: translate(3.2%, 2.8%); background-image: ${sheet(`<path d="${CARD_SHAPE}" fill="${INK.iron}" fill-opacity=".27"/>`)}; }
 .card::after { z-index: -1; }
 ${plates}
 .card[data-selected="true"] { outline: none; }
@@ -43,6 +43,7 @@ ${plates}
 .card .card-bar { min-height: 17.5%; padding: 5px 2px 0 0 !important; align-items: center !important; gap: 5px !important; color: ${INK.flake}; }
 .card[data-card-kind="attack"] .card-bar { color: ${INK.iron}; }
 .card .card-bar .display { font-weight: 600; letter-spacing: 0; }
+.m-face .card-bar > .display:not(.card-cost) { transform: scale(1.32); transform-origin: 0 58%; margin-right: 19%; }
 .card .card-cost { background: none; border: none; color: inherit; font-size: 32px !important; font-weight: 700; line-height: .8; box-shadow: none; }
 .card .card-cost[style*="width: 22px"] { font-size: 25px !important; }
 .card .card-cost[data-playable="false"] { background: none; border: none; color: inherit; opacity: .5; }
@@ -61,12 +62,12 @@ ${plates}
 const PAGE = `
 :root:root { --radius: 2px; --radius-card: 0px; --track-display: 0em; --stroke-hair: 1.5px; }
 h1, h2, h3, .display { text-transform: none; font-weight: 600; letter-spacing: 0; }
-button { text-transform: none; font-weight: 600; letter-spacing: 0; box-shadow: 3px 3px 0 var(--shadow); }
+button { text-transform: none; font-weight: 600; letter-spacing: 0; box-shadow: 3px 3px 0 ${INK.fall}; }
 button:has([data-card]), button[data-stop] { box-shadow: none; }
-button:active:not(:disabled) { translate: 2px 2px; box-shadow: 1px 1px 0 var(--shadow); }
+button:active:not(:disabled) { translate: 2px 2px; box-shadow: 1px 1px 0 ${INK.fall}; }
 button[data-selected="true"] { background: var(--game-lobster); color: var(--game-flake); outline: none; }
 .tip, .tip * { text-transform: none; }
-.tip { box-shadow: 4px 4px 0 var(--shadow); }
+.tip { box-shadow: 4px 4px 0 ${INK.fall}; }
 `;
 
 /** The whole of it, for a page's own `<style>` or the document's. */

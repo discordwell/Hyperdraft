@@ -37,6 +37,9 @@ function opGlyph(op: Op): string | null {
   }
 }
 
+/** What a card is about by its own words, for one whose rule is the game's: the first of these it names. */
+const NAMES = [["limb", "limb"], ["moult", "moult"], ["Shell", "guard"], ["Might", "grit"], ["energy", "energy"], ["raw", "draw"]] as const;
+
 /**
  * The symbol in a card's picture window until the card has its picture: the first thing it does that has one. It is read
  * as what the card does, so a shield stands only on a card that gives Block.
@@ -48,7 +51,7 @@ export function glyphOf(id: string, tier: number): string {
   if (def.type === "attack") return "hit";
   const side = tier > 0 ? "upgraded" : "base";
   const does = [...def[side].effect, ...(def.type === "habit" ? def[side].passives.triggers.flatMap((t) => t.effect) : [])];
-  return does.map(opGlyph).find((g) => g !== null && g !== "act") ?? "act";
+  return does.map(opGlyph).find((g) => g !== null && g !== "act") ?? NAMES.find(([word]) => cardTextAt({ game, combat: null }, def, tier).includes(word))?.[1] ?? "act";
 }
 
 /** The key of a card's picture, or null until it is painted: then the face draws its glyph. */

@@ -20,6 +20,8 @@ export const INK = {
   iron: "#17222b",
   /** What a thing's shadow falls as, and an empty trough. */
   cast: "#b4c0c2",
+  /** The same shadow where it may fall on a picture. */
+  fall: "rgb(23 34 43 / .27)",
   hollow: "#d2dad8",
   /** Exact lines. */
   line: "#7f93a0",
