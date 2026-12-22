@@ -390,12 +390,6 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (!isFollower(b)) return;
     for (const e of x === "kins" ? [...kinOf(c.es)] : isFoe(x) && isKin(c.es, x) ? [x] : []) if (e.hp > 0) strikeNow(c.es, c.s, b, c.cause, { at: e.uid, unhurt: true });
   }),
-  // Her biggest, and each that has grown.
-  fight_grown: v("kin", 1, (c, x) => {
-    if (!isFoe(x) || !isKin(c.es, x)) return;
-    const big = biggest(c.es, c.s);
-    for (const f of c.s.followers.filter((o) => o === big || growthOf(c.s, o) > 0)) if (x.hp > 0) strikeNow(c.es, c.s, f, c.cause, { at: x.uid, unhurt: true });
-  }),
   morestrike: v("b n", 2, (c, b, n) => {
     if (!isFollower(b)) return;
     topOf(c.s, b).more += whole(n);
