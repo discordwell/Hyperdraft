@@ -4,7 +4,7 @@
 // Everything here is told what to draw and keeps nothing.
 
 import type { Measure, Pt } from "../../client/board/measure.ts";
-import { TAU, clamp, lerp, smooth } from "../../client/board/measure.ts";
+import { TAU, lerp, smooth } from "../../client/board/measure.ts";
 
 type G = CanvasRenderingContext2D;
 
@@ -27,7 +27,7 @@ export function slotsAt(n: number, m: Measure): readonly Slot[] {
   const mid = m.maren.x + (n === 1 ? 46 : 14);
   return Array.from({ length: n }, (_, i) => {
     const d = i - (n - 1) / 2;
-    return { x: Math.max(w / 2 + 10, mid - ((n - 1) * step) / 2 + 0) + i * step, y: y + Math.abs(d) * Math.abs(d) * (m.phone ? 5 : 9), w, h, s, rot: d * 0.05, side: d < 0 ? -1 : 1 };
+    return { x: Math.max(w / 2 + 10, mid - ((n - 1) * step) / 2) + i * step, y: y + d * d * (m.phone ? 5 : 9), w, h, s, rot: d * 0.05, side: d < 0 ? -1 : 1 };
   });
 }
 
@@ -258,5 +258,3 @@ export function near(at: Pt, m: Measure, n: number, more: number, wide = 0): boo
   const b = m.maren.y + 128 + more;
   return at.x > l && at.x < r && at.y > t && at.y < b;
 }
-
-export const eased = (from: number, to: number, x: number): number => clamp((x - from) / (to - from));

@@ -7,6 +7,7 @@ import { eyeAt, sizeOf } from "../../client/board/size.ts";
 import { drawFlat } from "../../client/board/cast.ts";
 import type { Measure, Pt } from "../../client/board/measure.ts";
 import { TAU, clamp, lerp, smooth } from "../../client/board/measure.ts";
+import { crossed } from "../../client/board/skin-paint.ts";
 import { marks } from "../../skin/marks.ts";
 import type { Act } from "../../skin/palette.ts";
 
@@ -234,6 +235,8 @@ export function scald(g: G, at: Pt, w: number, h: number, clock: number, alpha: 
   g.restore();
 }
 
+/** Where her eyes are in her outline, from its middle, and how big: her lids hide them from `eyeAt`. */
+const EYES = [[0.037, -0.167, 0.064], [0.207, -0.184, 0.05]] as const;
 let shape: HTMLCanvasElement | null = null;
 const PAD = 46;
 /** Her own outline in ink, lit at its edge: made once, when the drawing it is cut from has come. */
@@ -289,7 +292,7 @@ export function ghost(g: G, act: Act, o: { readonly x: number; readonly y: numbe
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4 + clock * 0.5;
     const d = o.w * (0.3 + 0.28 * dice(i, 31)) + o.w * 1.1 * (1 - born) * (0.5 + dice(i, 32));
-    puff(g, i % 3 === 0 ? "172,140,226" : DARK, i, o.x + Math.cos(a) * d, o.y + o.h * 0.12 + Math.sin(a) * d * 0.6, o.w * (0.2 + 0.14 * dice(i, 33)) * (1.6 - 0.6 * born), a, alpha * (0.5 + 0.3 * (1 - born)));
+    puff(g, i % 3 === 0 ? "196,170,240" : "96,70,142", i, o.x + Math.cos(a) * d, o.y + o.h * 0.12 + Math.sin(a) * d * 0.6, o.w * (0.34 + 0.18 * dice(i, 33)) * (1.5 - 0.5 * born), a, alpha * (0.42 + 0.4 * (1 - born)));
   }
   if (c !== null) {
     g.translate(o.x, o.y);
@@ -304,14 +307,23 @@ export function ghost(g: G, act: Act, o: { readonly x: number; readonly y: numbe
       const dx = (3 + 9 * (1 - born) * 3) * u * u * Math.sin(u * 8 - clock * 2.6);
       g.drawImage(c, 0, i * sh, c.width, sh + 1, (-c.width / 2 + dx) * k, (-c.height / 2 + i * sh) * k, c.width * k, (sh + 1) * k);
     }
-    const e = eyeAt("maren");
-    if (e !== null && pale < 0.4) for (const [x, y, r] of [[e.x, e.y, 1], [e.x + 0.142, e.y - 0.012, 0.8]] as const) {
-      g.globalAlpha = alpha * born * (0.86 + 0.14 * Math.sin(clock * 2.2));
-      g.fillStyle = "#f6edff";
+    for (const [x, y, r] of EYES) {
+      // Two lights in it, and the slit her own have.
+      const [ex, ey, q] = [x * o.w, y * o.h, r * o.h];
+      g.globalAlpha = alpha * born * (1 - pale);
+      g.fillStyle = "#fffbe6";
+      g.strokeStyle = "#3f2a63";
+      g.lineWidth = 2.2;
       g.beginPath();
-      g.ellipse(x * o.w, y * o.h, e.r * o.h * 1.25 * r, e.r * o.h * 0.9 * r, 0, 0, TAU);
+      g.ellipse(ex, ey, q, q * 0.78, 0, 0, TAU);
       g.fill();
+      g.stroke();
+      g.beginPath();
+      g.moveTo(ex - q * 0.6, ey);
+      g.lineTo(ex + q * 0.6, ey);
+      g.stroke();
     }
+    if (pale > 0.05) crossed(g, EYES[0][0] * o.w, EYES[0][1] * o.h, 0.075 * o.h, pale * alpha);
   }
   g.restore();
 }

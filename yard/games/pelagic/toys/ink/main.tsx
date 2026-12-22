@@ -33,8 +33,8 @@ const REACHED = 0.62;
 const AFTER = 1.35;
 
 type InHand = { readonly uid: number; readonly slot: number; readonly as: readonly Colour[] };
-type ArmNow = { up: number; upV: number; hold: number; low: number; fill: number; cols: readonly string[]; lean: { x: number; y: number }; pts: Pt[] };
-const arm = (): ArmNow => ({ up: 0, upV: 0, hold: 0, low: 1, fill: 0, cols: [], lean: { x: 0, y: 0 }, pts: [] });
+type ArmNow = { up: number; upV: number; hold: number; low: number; dusk: number; /** Until it first shows. */ late: number; fill: number; cols: readonly string[]; lean: { x: number; y: number }; pts: Pt[] };
+const arm = (late = 0): ArmNow => ({ up: 0, upV: 0, hold: 0, low: 1, dusk: 0, late, fill: 0, cols: [], lean: { x: 0, y: 0 }, pts: [] });
 
 /** What is on the water now: it follows what is meant to be there, a frame at a time. */
 const now = {
@@ -81,7 +81,7 @@ function over(t: Table<Ink>, card: Held, at: Pt): Way<Ink> | undefined {
   const all = slotsAt(n, m);
   const mine = f.x.arms.find((a) => a.card.uid === card.uid);
   const far = (i: number): number => Math.abs(all[i]!.x - at.x) - (i === (was?.slot ?? mine?.slot) ? 26 : 0);
-  const slot = wild ? (mine?.slot ?? free(f, card.uid)[0]!) : [...free(f, card.uid)].sort((a, b) => far(a) - far(b))[0]!;
+  const slot = [...free(f, card.uid)].sort((a, b) => far(a) - far(b))[0]!;
   const marks = orbsAt(n, m);
   const off = (c: Colour): number => Math.abs(marks.find((x) => x.c === c)!.x - at.x) - (c === was?.as[0] ? 16 : 0);
   const as = gives(card, [...COLOURS].sort((a, b) => off(a) - off(b))[0]!);
@@ -118,18 +118,23 @@ function tick(t: Table<Ink>, s: Scene, dt: number): void {
 
   // ---- the arms
   const n = going ? now.pour!.n : need(f);
-  while (now.arms.length < n) now.arms.push(arm());
+  // The one more that the next ink takes comes up after the others, to be seen.
+  while (now.arms.length < n) now.arms.push(arm(now.did === null ? 0 : 0.55));
   if (!going) now.arms.length = n;
   const slots = slotsAt(n, m);
   const lifted = t.held !== null && !f.x.inked;
   now.arms.forEach((a, i) => {
     const has = cards.find((c) => c.slot === i);
-    const up = going ? (since < DRAWN ? 1 : 0) : has !== undefined ? 1 : f.x.inked ? 0 : lifted ? 1 : cards.length > 0 ? 0.72 : 0;
+    const up = going ? 0 : has !== undefined ? 1 : f.x.inked ? 0 : lifted ? 1 : cards.length > 0 ? 0.72 : 0;
     // It overshoots a little, as an arm thrown up does.
     a.upV += (68 * (up - a.up) - 12.5 * a.upV) * dt;
     a.up += a.upV * dt;
+    // It takes its card in with it.
+    if (since < DRAWN) Object.assign(a, { up: 1 - 0.82 * (since / DRAWN) ** 2, upV: 0 });
+    a.late = Math.max(0, a.late - dt);
+    a.dusk = ease(a.dusk, f.x.inked && !going ? 1 : 0, 5, dt);
     a.hold = ease(a.hold, has !== undefined && !(going && since > DRAWN) ? 1 : 0, has !== undefined ? 17 : 12, dt);
-    a.low = ease(a.low, f.x.inked && !going ? 0.62 : going ? 1 : 0, 3.4, dt);
+    a.low = ease(a.low, going || a.late > 0 ? 1 : f.x.inked ? 0.5 : 0, going ? 14 : 4.2, dt);
     a.fill = ease(a.fill, has !== undefined ? 1 : 0, has !== undefined ? 5.5 : 14, dt);
     if (has !== undefined) a.cols = has.as.map((c) => IN_INK[c]);
     const h = t.held;
@@ -202,9 +207,9 @@ function stir(t: Table<Ink>, s: Scene, a: Actor, id: number): void {
     return;
   }
   const u = (t.clock - (t.did?.at ?? 0) - 2.1) % 3.4;
-  const k = u < 0 ? 0 : Math.sin(Math.PI * smooth(0, 2, u)) ** 1.3 * 0.34;
-  const to = { x: l.way.gx, y: a.goal.y };
-  a.play = { x: lerp(a.goal.x, to.x, k), y: lerp(a.goal.y, l.way.way.pts[l.way.way.pts.length - 1]!.y, k), s: lerp(0.88, 1, k * 2) };
+  const k = u < 0 ? 0 : Math.sin(Math.PI * smooth(0, 2, u)) ** 1.3 * (s.m.phone ? 0.2 : 0.34);
+  s.touched = s.clock;
+  a.play = { x: lerp(a.goal.x, l.way.gx, k), y: lerp(a.goal.y, l.way.way.pts[l.way.way.pts.length - 1]!.y, k), s: lerp(0.88, 1, k * 2) };
 }
 
 /** How far the card that an arm has taken still follows the hand; a card of no colour goes to the mark it is held to. */
@@ -215,7 +220,8 @@ function pulled(t: Table<Ink>, slot: Slot, n: number): Pt {
     const o = orbsAt(n, t.measure!).find((x) => x.c === mine.as[0])!;
     return { x: o.x - slot.x, y: Math.max(0, (h.at.y - slot.y) * 0.08) };
   }
-  return { x: clamp((h.at.x - slot.x) * 0.16, -24, 24), y: clamp((h.at.y - slot.y) * 0.12, -10, 30) };
+  const side = n === 1 ? 24 : 7;
+  return { x: clamp((h.at.x - slot.x) * 0.16, -side, side), y: clamp((h.at.y - slot.y) * 0.12, -10, 30) };
 }
 
 function poseOf(t: Table<Ink>, uid: number): Pose | null {
@@ -227,11 +233,11 @@ function poseOf(t: Table<Ink>, uid: number): Pose | null {
   const a = now.arms[c.slot];
   if (slot === undefined || a === undefined) return null;
   if (now.pour !== null) {
-    // Drawn in: down its own arm and into her.
+    // Drawn in, with the end of its arm, and into her.
     const u = clamp((t.clock - now.pour.at) / DRAWN);
-    const q = a.pts[Math.round(lerp(26, 3, u * u))] ?? slot;
-    const at = { x: lerp(slot.x, q.x, smooth(0, 0.35, u)), y: lerp(slot.y, q.y, smooth(0, 0.35, u)) };
-    return { ...at, s: slot.s * lerp(1, 0.16, u), rot: slot.rot + slot.side * u * 0.7, alpha: 1 - smooth(0.72, 1, u) };
+    const q = a.pts[FRONT] ?? slot;
+    const k = u * u;
+    return { x: lerp(slot.x, lerp(q.x, m.maren.x, k), smooth(0, 0.6, u)), y: lerp(slot.y, lerp(q.y, m.maren.y, k), smooth(0, 0.6, u)), s: slot.s * lerp(1, 0.18, k), rot: slot.rot + slot.side * u * 0.5, alpha: 1 - smooth(0.5, 0.85, u) };
   }
   return { x: slot.x + a.lean.x, y: slot.y + a.lean.y, s: slot.s, rot: slot.rot };
 }
@@ -248,7 +254,7 @@ function under(g: G, s: Scene, t: Table<Ink>): void {
     const slot = slotsAt(now.arms.length, m)[i];
     if (slot === undefined || a.pts.length === 0) return;
     // The part of it that is round its card is painted over the card (`front`).
-    limb(g, a.pts, { up: clamp(a.up), clock, side: slot.side, dusk: t.fight.x.inked ? 1 : 0, tint: tintOf(a), ...(a.hold > 0.5 ? { to: FRONT + 1 } : {}) });
+    limb(g, a.pts, { up: clamp(a.up), clock, side: slot.side, dusk: a.dusk, tint: tintOf(a), ...(a.hold > 0.5 ? { to: FRONT + 1 } : {}) });
   });
   for (const x of s.board.fish) if (x.view.kind === "ghost" && x.order.kind === "w" && s.hand?.id !== x.id) shade(g, s, x.fig);
   // One that is only meant yet: where it would stand.
@@ -284,7 +290,7 @@ function over_(g: G, s: Scene, t: Table<Ink>): void {
     scald(g, a, a.w * (x.big ? 0.6 : 0.92), a.h * (x.big ? 0.7 : 1), clock, now.show.heat * (x.big ? 0.62 : 1));
     // Only meant yet, so its number is a faint one; promised, the page's own tag says it (base/numbers.tsx).
     const p = pins?.get(x.big ? "" : `plate:${x.fig}`) ?? (x.big ? { x: m.hunterBar.x + 60, y: m.hunterBar.y - 8 } : undefined);
-    if (p !== undefined && now.show.heat < 0.7 && t.held?.way?.key.startsWith("pour:") !== true && now.pour === null) faint(g, `−${(x.big ? 1 : 3) * now.count.heat}`, { x: p.x, y: p.y - (m.phone ? 48 : 32) }, m.phone ? 34 : 23, now.show.heat * 1.9);
+    if (p !== undefined && now.show.heat < 0.7 && t.held?.way?.key.startsWith("pour:") !== true && now.pour === null) faint(g, `−${(x.big ? 1 : 3) * now.count.heat}`, m.phone && !x.big ? { x: p.x - 82, y: p.y } : { x: p.x, y: p.y - (m.phone ? 48 : 32) }, m.phone ? 34 : 23, now.show.heat * 1.9);
   }
   if (now.pour !== null) {
     const cols = [...new Set(now.pour.cards.flatMap((c) => c.as))];
@@ -311,7 +317,7 @@ function front(g: G, s: Scene, t: Table<Ink>): void {
     const card = x.arms.find((a) => a.card.uid === c.uid)?.card;
     const slot = slots[c.slot];
     if (card === undefined || slot === undefined || !colourless(card) || t.held?.card.uid === c.uid || now.pour !== null) continue;
-    orb(g, c.as[0]!, { x: slot.x, y: slot.y - slot.h / 2 + 2 }, m.phone ? 14 / m.k : 19, 0.3, 1);
+    orb(g, c.as[0]!, { x: slot.x + slot.w * 0.42, y: slot.y - slot.h * 0.46 }, m.phone ? 12 / m.k : 18, 0.3, 1);
   }
   if (now.orbs > 0.02) for (const o of orbsAt(n, m)) orb(g, o.c, { x: o.x, y: o.y - 5 * Math.sin(clock * 2 + o.x) }, o.r * lerp(0.4, 1, now.orbs), now.orb[o.c], now.orbs);
 }

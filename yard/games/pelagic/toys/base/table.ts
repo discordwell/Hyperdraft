@@ -273,6 +273,8 @@ export class Table<X = unknown> {
     this.clock += d;
     const p = this.playing;
     const s = live.scene;
+    // No fish stirs to be noticed while a card is in the hand (client/board/scene.ts `nudge`).
+    if (s !== null && this.held !== null) s.touched = s.clock;
     if (p === null || s === null) return d;
     const at = this.clock - p.since;
     while (p.cues.length > 0 && p.cues[0]!.at <= at) p.cues.shift()!.run(s);

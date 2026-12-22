@@ -187,7 +187,7 @@ export function Numbers(props: { readonly table: Table; readonly view: View; rea
       {[...b.kin, ...b.fish].map((x) => (
         <Pinned key={x.fig} name={`plate:${x.fig}`} at={pins.get(`plate:${x.fig}`)} k={k} style={{ zIndex: 3 }}>
           <Plate fig={x.fig} p={x.plate} hers={"order" in x} size={size} doomed={x.dies !== null}>
-            {(hits.get(x.fig) ?? 0) > 0 && !b.playing && <span style={{ position: "absolute", left: "50%", bottom: "calc(100% - 3px)", transform: "translateX(-50%)" }}><Tag size={small} tone="hunt">−{hits.get(x.fig)}</Tag></span>}
+            {(hits.get(x.fig) ?? 0) > 0 && !b.playing && <span style={{ position: "absolute", ...(u.phone ? { right: "calc(100% - 5px)", top: "50%", transform: "translateY(-50%)" } : { left: "50%", bottom: "calc(100% - 3px)", transform: "translateX(-50%)" }) }}><Tag size={small} tone="hunt">−{hits.get(x.fig)}</Tag></span>}
           </Plate>
         </Pinned>
       ))}
