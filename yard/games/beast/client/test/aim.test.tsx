@@ -23,6 +23,7 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { TAKES_CLICKS } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { dropUnder, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
@@ -425,6 +426,22 @@ describe("a click or a tap never spends a card", () => {
       expect([lit.x, lit.y, lit.w, lit.y + lit.h]).toEqual([l.stage.x, l.stage.y, l.stage.w, l.bandTop]);
       press(held, spot, MOUSE);
       expect([spot, t.acts()]).toEqual([spot, [`play:${card}`]]);
+    }
+  });
+
+  // Regression (the fresh player, 2026-12-22): with Hello, Everybody! picked up, a click on a thing opened the thing's
+  // page in the wiki and played nothing. The shell leaves every click in a part so marked to that part (ui/Tip.tsx).
+  it("the whole room, whatever stands in it, takes the click only while a card that goes anywhere in it is held", () => {
+    const takes = (markup: string, spot: string): boolean => pathTo(markup, spot)!.some((t) => t.includes(` ${TAKES_CLICKS}=`));
+    const s = twoThings();
+    for (const [k, whole] of [["hello", true], ["surprise", false]] as const) {
+      const t = table(s);
+      const spots = [`[data-figure-tip="${HERO}"]`, ...thingsOf(s, "moth").flatMap((uid) => [`[data-figure-tip="${thingFigure(uid)}"]`, `[data-plate-of="${thingFigure(uid)}"]`])];
+      const rest = t.draw();
+      for (const spot of spots) expect([k, spot, takes(rest, spot)]).toEqual([k, spot, false]);
+      press(rest, handCard(cardIn(s, k)), MOUSE);
+      const held = t.draw();
+      for (const spot of spots) expect([k, spot, takes(held, spot)]).toEqual([k, spot, whole]);
     }
   });
 
