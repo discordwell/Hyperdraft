@@ -261,9 +261,12 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
   const opens: readonly CaseId[] = game.content.acts.find((a) => a.act === act)?.coldOpens ?? [];
   const firstRun = game.content.acts.find((a) => a.act === act)?.firstRun;
   const opening = (pool: readonly CaseId[]) => pool.length > 0 && pool.every((c) => opens.includes(c)) && (pool.includes(run.coldOpen) || run.coldOpen === firstRun);
+  // What the player's last run met comes after the rest of its pool (deal.ts), so two runs in a row meet other fights.
+  const last = new Set(run.deal?.last ?? []);
   const orders = new Map(
     [...pools].map(([k, pool]) => {
-      const order = shuffled(run.seed, rngKeys.mapCases(act, k), pool);
+      const dealt = shuffled(run.seed, rngKeys.mapCases(act, k), pool);
+      const order = [...dealt.filter((c) => !last.has(c)), ...dealt.filter((c) => last.has(c))];
       return [k, opening(pool) ? [run.coldOpen, ...order.filter((c) => c !== run.coldOpen)] : order];
     }),
   );

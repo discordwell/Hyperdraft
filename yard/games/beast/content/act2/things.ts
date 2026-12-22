@@ -111,9 +111,9 @@ export const BIG_TURN = { fright: 190, bars: 60, elite: 150 } as const;
 export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // The guards with nets: a shot of the net gun, then a swing of the bolt cutters. 7, 10. The net is in mechanics/cage/foes/security.ts.
   security: { name: "Office Security", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Net Gun", "gun", 7), hit("Bolt Cutters", "club", 10)], waits: "Load the Net Gun" },
-  // The clerks hiding in drawers and at their desks: two paper cuts, then the stapler. 6, 6. What each asks is in
-  // mechanics/cage/foes/clerk.ts (2026-12-22).
-  clerk: { name: "Clerk", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Paper Cut", "knife", 3, 2), hit("Throw the Stapler", "club", 6)] },
+  // The clerks hiding in drawers and at their desks: two paper cuts, then the stapler. 4, 4, for he cuts for each card left
+  // over as well (mechanics/cage/foes/clerk.ts; 2026-12-22: it was 6, 6).
+  clerk: { name: "Clerk", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Paper Cut", "knife", 2, 2), hit("Throw the Stapler", "club", 4)] },
   // A typewriter typing by itself: three keys, then the carriage. 6, 8. It types his loudest card (cage/foes/typewriter.ts).
   typewriter: { name: "Typewriter", role: "regular", nerve: 12, push: 5, cls: "safe", moves: [hit("Clatter", "club", 2, 3), hit("Carriage Return", "club", 8)] },
   // Lab Two's rats, the size of cats. 6, 8. What each asks is in mechanics/cage/foes/lab_rat.ts (2026-12-22).

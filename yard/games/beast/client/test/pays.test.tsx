@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState, LegalAction } from "../../../../packages/core/src/index.ts";
-import { step } from "../../../../packages/core/src/index.ts";
+import { cloneState, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -17,7 +17,7 @@ import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { kindId } from "../../mechanics/cage/cards.ts";
+import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
@@ -120,6 +120,53 @@ describe("what the cage pays", () => {
     }
     expect(guests, "plays that make a guest of what is in the cage or runs in").toBeGreaterThan(2);
   });
+
+  // The class of the regression above: whatever a card does to what the door will pay, the price ringed before the play is
+  // the price lit after it. Every card of the pool and its better face, on each thing it can go to, with the cage empty,
+  // with all but nothing left to frighten, and with one thing in it; and under the trophies that count heads and classes.
+  it("rings before the play what it lights after it, for every card, on each thing it can go to", () => {
+    const read = (markup: string, mark: string): string =>
+      [...markup.replace(/<title>[^<]*<\/title>/g, "").matchAll(/<span data-rung="(\d+)"([^>]*)>(.*?)(?=<span data-rung|<\/div>)/g)].filter((x) => x[2]!.includes(mark)).map((x) => `${x[1]} pays ${x[3]!.replace(/<[^>]*>/g, "")}`).join();
+    const wrong: string[] = [];
+    let moved = 0;
+    for (const trophies of [[], ["collector_shelf", "mixed_bag"]] as const)
+      for (const kind of Object.keys(KINDS) as KindKey[])
+        for (const upgraded of [false, true]) {
+          const s0 = encounterState(game, { caseId: pieceCaseId({ key: "chairs" }), difficulty: "regular", soured: false, deck: [kind, "surprise", "put_up_bars"].map((k, i) => ({ card: kindId(k as KindKey), upgraded: upgraded && i === 0 })), relics: trophies.map(trophyId), flags: [], hp: 70 }, 3);
+          const all = s0.screen.screen === "encounter" ? [...s0.screen.enc.piles.hand.map((x) => x.uid), ...s0.screen.enc.piles.unseen] : [];
+          const mine = all.find((u) => s0.run.deck[u]!.card === kindId(kind) && s0.run.deck[u]!.tier === (upgraded ? 1 : 0))!;
+          const scare = all.find((u) => u !== mine && s0.run.deck[u]!.card === kindId("surprise"))!;
+          const holding = (s: GameState, hand: readonly number[], left: number | null): GameState => {
+            const next = cloneState(s);
+            if (next.screen.screen !== "encounter") return next;
+            const { enc } = next.screen;
+            enc.piles.hand = hand.map((uid) => ({ uid: uid as typeof mine, paired: false }));
+            enc.piles.unseen = all.filter((u) => !hand.includes(u as unknown as number));
+            if (left !== null) for (const e of enc.enemies) if (e.hp > left) e.hp = left;
+            return next;
+          };
+          const near = holding(s0, [scare as unknown as number], 3);
+          const run = seen(near).legal.find((l) => l.action.t === "play");
+          const one = run === undefined ? null : after(near, run);
+          for (const s of [holding(s0, [mine as unknown as number], null), holding(s0, [mine as unknown as number], 2), ...(one === null || one.screen.screen !== "encounter" ? [] : [holding(one, [mine as unknown as number], null)])]) {
+            const o = seen(s);
+            for (const l of o.legal) {
+              if (l.action.t !== "play") continue;
+              const next = after(s, l);
+              const then = next.screen.screen === "encounter" ? seen(next).turn : null;
+              const preview = o.turn!.previews[l.key as string];
+              if (then === null || preview === undefined) continue;
+              const before = tag(pays(o), preview);
+              const lit = read(tag(then.cage.pays), "data-lit");
+              if (lit !== read(tag(pays(o)), "data-lit")) moved++;
+              const ringed = read(before, "data-preview") || read(before, "data-lit");
+              if (ringed !== lit) wrong.push(`${kind}${upgraded ? "+" : ""} ${trophies.join()} ${l.key}: ringed ${ringed || "none"}, lit ${lit || "none"}`);
+            }
+          }
+        }
+    expect(wrong).toEqual([]);
+    expect(moved).toBeGreaterThan(100);
+  }, 540_000);
 
   it("gives the least and the most where it hangs on which thing runs in", () => {
     const p = pays(seen(start("chairs", 1, ["mixed_bag"])));

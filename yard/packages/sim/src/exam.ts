@@ -253,6 +253,9 @@ export const sumOf = (xs: readonly Found[]): Found =>
 export type Apart = {
   /** The share of the first less that of the second, each start counted once. */
   readonly more: number;
+  /** Where that would lie on starts like these, 95 times of a hundred. It says something only where enough starts differ. */
+  readonly low: number;
+  readonly high: number;
   /** The chance that luck alone sets them so far apart. */
   readonly p: number;
   readonly starts: number;
@@ -285,13 +288,15 @@ export function apart(a: Found, b: Found, what: "won" | "like"): Apart {
     return y === undefined ? [] : [x[what] / x.runs - y[what] / y.runs];
   });
   const differ = by.filter((d) => d !== 0).length;
-  if (differ === 0) return { more: 0, p: 1, starts: by.length, differ, says: "few" };
+  if (differ === 0) return { more: 0, low: 0, high: 0, p: 1, starts: by.length, differ, says: "few" };
   const sum = by.reduce((s, d) => s + d, 0);
+  const more = sum / by.length;
+  const off = 1.96 * Math.sqrt(by.reduce((s, d) => s + (d - more) ** 2, 0) / Math.max(1, by.length - 1) / by.length);
   const far = Math.abs(sum) - 1e-9;
   let as = 0;
   for (let i = 0; i < FLIPS; i++) if (Math.abs(by.reduce((s, d, k) => s + (unit(mix(i, k)) < 0.5 ? -d : d), 0)) >= far) as++;
   const p = (as + 1) / (FLIPS + 1);
-  return { more: sum / by.length, p, starts: by.length, differ, says: differ < DIFFER ? "few" : p >= CLEAR ? "alike" : sum > 0 ? "more" : "less" };
+  return { more, low: Math.max(-1, more - off), high: Math.min(1, more + off), p, starts: by.length, differ, says: differ < DIFFER ? "few" : p >= CLEAR ? "alike" : sum > 0 ? "more" : "less" };
 }
 
 /**
