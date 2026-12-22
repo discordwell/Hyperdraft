@@ -43,6 +43,9 @@ export type Observation = {
   readonly rules: Rules;
   /** What the next fight will begin with, and what the last boss will. */
   readonly begins: readonly Begin[];
+  readonly story: RunState["story"];
+  /** What was chosen at the roadside, for the last pages. */
+  readonly chosen: RunState["chosen"];
   readonly chart: { readonly stops: readonly SeenStop[]; readonly at: string | null; readonly boss: string };
   readonly page: Page;
   readonly legal: readonly Act[];
@@ -53,7 +56,7 @@ export function observe(book: Book, s: RunState, legal: readonly Act[]): Observa
   const rules = rulesOf(book, s);
   return {
     difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, hull: s.hull, hullMax: s.hullMax, gold: s.gold,
-    deck: s.deck, artifacts: s.artifacts, rules, begins: s.begins, legal, tally: s.tally,
+    deck: s.deck, artifacts: s.artifacts, rules, begins: s.begins, story: s.story, chosen: s.chosen, legal, tally: s.tally,
     chart: { stops: seenStops(book, s, rules, legal), at: s.path.at(-1) ?? null, boss: s.boss },
     page: pageOf(book, s, rules, legal),
   };
