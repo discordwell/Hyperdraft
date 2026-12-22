@@ -82,7 +82,8 @@ const shown = (h: string): string =>
     .replace(/<\/?(?:a|span|b|strong|em|svg|use)\b[^>]*>/g, "")
     .replace(/<[^>]*>/g, " ")
     .replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ");
+    .replace(/\s+/g, " ")
+    .replaceAll("&quot;", '"');
 /** A section of a page: from its heading to the next. */
 const section = (h: string, title: string): string => {
   const at = h.indexOf(`<h2>${title}</h2>`);
