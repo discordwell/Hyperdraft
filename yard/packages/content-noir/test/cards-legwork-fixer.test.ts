@@ -76,17 +76,14 @@ const designed: Record<string, readonly [string, string]> = {
   police_whistle: ["Scry 2. If your window holds 2 or more cards, apply 2 Exposed to all enemies.", "Scry 2. Apply 2 Exposed to all enemies. If your window holds 2 or more cards, apply 2 Shaken to all enemies."],
   plant_a_tail: ["Scry 2. Next turn, draw 2 cards.", "Scry 2. Next turn, draw 2 cards. Spent: next turn, draw 1 card."],
   casing_the_joint: ["At the end of your turn, deal 3 damage to all enemies for each card in your window.", "Scry 3. At the end of your turn, deal 3 damage to all enemies for each card in your window."],
-  every_move_he_makes: ["Whenever you scry, apply 1 Exposed to all enemies.", "Apply 2 Exposed to all enemies. Whenever you scry, apply 1 Exposed to all enemies."],
   legman: ["The front card of your window may be one of the cards you spend.", "Scry 1. The front card of your window may be one of the cards you spend. Whenever you scry, scry 1 more."],
   second_look: ["Scry 2. Scry 2.", "Scry 2. Scry 2. Scry 2."],
   read_his_moves: ["Scry 3. If your window holds 3 or more cards, change an enemy's intent to Hesitate. Exhaust.", "Scry 3. If your window holds 3 or more cards, change an enemy's intent to Hesitate and apply 3 Shaken. Exhaust."],
   same_time_tomorrow: ["At the end of your turn, the cards left in your hand go on top of your draw pile instead of to your discard pile.", "At the end of your turn, the cards left in your hand go on top of your draw pile instead of to your discard pile. Draw 1 more card each turn."],
   palm_a_card: ["Put 2 cards from your hand on top of your draw pile. Draw 3 cards.", "Put 2 cards from your hand on top of your draw pile. Draw 3 cards. Paired: gain 1 energy."],
-  pass_the_hat: ["Gain 6 Block. Paired: your spend limit is 1 higher this turn.", "Gain 6 Block. Your spend limit is 1 higher this turn. Paired: gain 1 energy."],
   two_fingers: ["Gain 1 energy. Paired: gain 2 energy and draw 1 card instead. Drink.", "Gain 1 energy. Paired: gain 2 energy and draw 1 card instead. Drink. Spent: next turn, gain 1 energy."],
   blackjack: ["Pocket. Deal 5 damage. Paired: deal 5 damage 3 times instead.", "Pocket. Deal 5 damage. Paired: deal 5 damage 4 times instead."],
   connections: ["Whenever a card you draw becomes Paired, deal 3 damage to all enemies.", "Draw 1 more card each turn. Whenever a card you draw becomes Paired, deal 3 damage to all enemies."],
-  kickback: ["At the start of your turn, if 2 or more cards in your hand are Paired, gain 1 energy and draw 1 card.", "At the start of your turn, if 2 or more cards in your hand are Paired, gain 2 energy and draw 1 card."],
   cut_me_in: ["Whenever you spend a Paired card, deal 6 damage to all enemies.", "Deal 6 damage to all enemies. Whenever you spend a Paired card, deal 6 damage to all enemies."],
   hush_money: ["Gain 9 Block. Paired: change an enemy's intent to Hesitate. Exhaust.", "Gain 9 Block. Paired: change an enemy's intent to Hesitate and apply 2 Exposed. Exhaust."],
   spare_no_expense: ["Deal 3 damage once for each energy you have.", "Deal 3 damage once, plus once for each energy you have."],
@@ -380,13 +377,6 @@ describe("Legwork, the doubled pool", () => {
     expect([hp(s, 1), hp(s, 2)]).toEqual([200 - dmg, 200 - dmg]);
   });
 
-  it.each([[false, 0, 1], [true, 2, 3]])("Every Move He Makes (upgraded %s): %i Exposed on every enemy as it lands, then 1 more for each scry", (up, first, after) => {
-    let s = play(g, withCard("every_move_he_makes", up), 1);
-    expect([where(s, 1), statusOn(s, 1, "exposed"), statusOn(s, 2, "exposed")]).toEqual(["habits", first, first]);
-    s = scryAllBack(play(g, s, 3)); // Snoop
-    expect([statusOn(s, 1, "exposed"), statusOn(s, 2, "exposed")]).toEqual([after, after]);
-  });
-
   it("Legman: the window's front card may be one of the two cards spent, and no other window card; the limit stays 2", () => {
     const before = withWindow(withCard("legman"), 2); // the window is [6, 7]
     expect(spendsOf(before).some((sp) => sp.includes(6))).toBe(false);
@@ -468,17 +458,6 @@ describe("Fixer, the doubled pool", () => {
   });
 
   it.each([
-    [false, false, 2, 2],
-    [false, true, 3, 2],
-    [true, false, 3, 2],
-    [true, true, 3, 3],
-  ])("Pass the Hat (upgraded %s, Paired %s) gains 6 Block, sets a spend limit of %i this turn and leaves %i energy", (up, isPaired, limit, energy) => {
-    const s = play(g, paired("pass_the_hat", up, isPaired), 1);
-    expect([p(s).block, widestSpend(s), p(s).energy]).toEqual([6, limit, energy]);
-    expect(widestSpend(end(g, s))).toBe(2);
-  });
-
-  it.each([
     [false, false, 4, 4],
     [false, true, 5, 5],
     [true, false, 4, 4],
@@ -524,15 +503,6 @@ describe("Fixer, the doubled pool", () => {
     // No pair drawn, no damage.
     const none = end(g, play(g, withCard("connections", up), 1));
     expect([hp(none, 1), hp(none, 2)]).toEqual([200, 200]);
-  });
-
-  it.each([[false, 4], [true, 5]])("Kickback (upgraded %s): a turn that starts with 2 Paired cards in the hand gains energy (%i) and draws 1", (up, energy) => {
-    let s = play(g, withCard("kickback", up, PAIR_NEXT), 1);
-    expect([where(s, 1), p(s).energy]).toEqual(["habits", 2]);
-    s = end(g, s);
-    expect([p(s).energy, hand(s)]).toEqual([energy, [6, 7, 8, 9, 10, 11]]);
-    const none = end(g, play(g, withCard("kickback", up), 1));
-    expect([p(none).energy, hand(none).length]).toEqual([3, 5]);
   });
 
   it.each([[false, 0], [true, 6]])("Cut Me In (upgraded %s): %i to every enemy as it lands; each Paired card spent deals 6 to every enemy", (up, first) => {

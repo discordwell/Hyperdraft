@@ -15,7 +15,7 @@ import { runHeld } from "./held.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
-import { mechDraw, mechKeptBlock, runAfterDraw, runTurnEnd, runTurnStart } from "../mechanic.ts";
+import { mechDraw, mechKeptBlock, mechSpendLimit, runAfterDraw, runTurnEnd, runTurnStart } from "../mechanic.ts";
 
 /**
  * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk read for
@@ -45,7 +45,7 @@ export function startPlayerTurn(es: EncSim): void {
   // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1; a module may keep some
   // through every turn's start (`keepsBlock`).
   if (player.block > 0 && enc.turn > 1) {
-    const kept = Math.min(player.block, mechKeptBlock(es));
+    const kept = hasStatic(es, "blockStays") ? player.block : Math.min(player.block, mechKeptBlock(es));
     const removed = player.block - kept;
     if (removed > 0) {
       player.block = kept;
@@ -155,7 +155,7 @@ export function energyCarryCap(es: EncSim): number {
 export function spendLimit(es: EncSim): number {
   const limit = es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta + es.enc.encounterSpendDelta + staticTotal(es, "spendLimitAlways");
   // A card pitched at an enemy is one of the turn's spends (answer.ts), the last one included.
-  return Math.max(1, limit) - (es.enc.turnState.answered ?? 0);
+  return mechSpendLimit(es, Math.max(1, limit) - (es.enc.turnState.answered ?? 0));
 }
 
 /**

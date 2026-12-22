@@ -180,8 +180,14 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return "enemy on the board";
     case "beaten":
       return "man you've beaten here";
+    case "litWindows":
+      return "lit window";
     case "aboutToAttack":
       return "enemy about to attack";
+    case "comingIn":
+      return "enemy coming in next turn";
+    case "turn":
+      return `turn of this ${encounterWord(wordsOf(tc.game))}`;
     case "energy":
       return "energy you have";
     case "playedThisTurn":
@@ -192,6 +198,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return `card Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
       return `card you have scried this ${encounterWord(wordsOf(tc.game))}`;
+    case "spentThisEncounter":
+      return `card you have spent this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return "point of your spend limit";
     case "block":
@@ -224,8 +232,14 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return "the number of enemies on the board";
     case "beaten":
       return "the number of men you've beaten here";
+    case "litWindows":
+      return "the number of lit windows";
     case "aboutToAttack":
       return "the number of enemies about to attack";
+    case "comingIn":
+      return "the number of enemies coming in next turn";
+    case "turn":
+      return `the number of turns this ${encounterWord(wordsOf(tc.game))} has taken`;
     case "energy":
       return "your energy";
     case "playedThisTurn":
@@ -236,6 +250,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return `the number of cards Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
       return `the number of cards you have scried this ${encounterWord(wordsOf(tc.game))}`;
+    case "spentThisEncounter":
+      return `the number of cards you have spent this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return "your spend limit";
     case "block":
@@ -257,6 +273,10 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if your window holds ${n} ${more} cards`;
     case "drunk":
       return `if your Drunk is ${n} ${less}`;
+    case "comingIn":
+      return `if ${n} ${more} enemies are coming in next turn`;
+    case "turn":
+      return `if it is turn ${n} ${atLeast ? "or later" : "or sooner"}`;
     case "energy":
       return `if you have ${n} ${less} energy`;
     case "block":
@@ -274,6 +294,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if ${n} ${more} enemies are on the board`;
     case "beaten":
       return `if you've beaten ${n} ${more} men here`;
+    case "litWindows":
+      return `if ${n} ${more} windows are lit`;
     case "aboutToAttack":
       return atLeast && n === 1 ? "if an enemy is about to attack" : !atLeast && n === 0 ? "if no enemy is about to attack" : `if ${n} ${more} enemies are about to attack`;
     case "enemiesNamed":
@@ -286,6 +308,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if ${n} ${more} cards are Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
       return `if you have scried ${n} ${more} cards this ${encounterWord(wordsOf(tc.game))}`;
+    case "spentThisEncounter":
+      return `if you have spent ${n} ${more} cards this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return `if your spend limit is ${n} ${less}`;
     case "filledSteps":

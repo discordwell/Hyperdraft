@@ -32,12 +32,14 @@ const nextTurn = (...effect: Op[]): Op => ({ op: "delay", effect });
 // 2026-12-06, BRIEF 5.10 (the owner: "Why not just let Mean Drunk scale indefinitely? ... games are meant to feel like
 // you're breaking the game a little bit"): no cap kept only for safety. Grit ends with the encounter (rule 97), so
 // growing it farms nothing; Mean Drunk's old stop at 4 Grit (ruling 13) is gone, and each drink still pays its bill.
+/** Before he knows you are there: only as the first card of a turn. */
+const opener = (...effect: Effect): Op => ({ op: "if", cond: { cond: "compare", of: { count: "playedThisTurn" }, atMost: 0 }, then: effect, else: [] });
 const meanDrunk: Trigger = { on: "drinkPlayed", when: null, effect: [gainGrit(2)] };
 // 2026-12-06, BRIEF 5.10 ("Each of the five decks gets at least one power that spikes, on Demon Form's shape"): Bad
 // Temper is the Bruiser's Demon Form, a temper that gets worse every round. Its old trigger (Grit when an enemy put a
 // status on you, stopping at 5) fired in 1 fight of 4,800 (tune-damage-census).
 const badTemper = (n: number): Trigger => ({ on: "turnStart", when: null, effect: [gainGrit(n)] });
-const backAlley: Trigger = { on: "enemyDefeated", when: null, effect: [gainEnergy(1), draw(1)] };
+const backAlley = (times: number): Trigger => ({ on: "enemyAttacked", when: null, effect: [damage(8, { times, target: { sel: "subject" } })] });
 
 // The doubled pool's Bruiser triggers. Hothead is the deck's second power: Bad Temper pays for Grit held, this for
 // each time Grit arrives (form F4 prints "Whenever you gain Grit"; form F5 lets its own 2 Grit deal its 6).
@@ -127,16 +129,14 @@ export const bruiserCards: readonly CardDef[] = [
   },
   {
     id: cardId("back_alley_rules"), name: "Back Alley Rules", rarity: "rare", archetype: "bruiser", type: "habit", symbols: ["book"],
-    base: habit(1, backAlley),
-    upgraded: habit(0, backAlley),
+    base: habit(1, backAlley(1)),
+    upgraded: habit(1, backAlley(2)),
   },
   // 2026-12-19, the owner: "I'd like you to try doubling the number of cards!" The Bruiser's 13 of the doubled pool.
   {
     id: cardId("kidney_punch"), name: "Kidney Punch", rarity: "common", archetype: "bruiser", type: "attack", symbols: ["boot", "lens"],
-    // The gate reads the enemy first chosen (rule 70's re-aim keeps "the target"); upgraded, the Exposed lands last, for
-    // the next hit, so the gate stays a gate.
-    base: face(1, [damage(2, { times: 3 }), { op: "if", cond: atLeast(exposedOnTarget, 1), then: [damage(2, { times: 3 })], else: [] }]),
-    upgraded: face(1, [damage(2, { times: 3 }), { op: "if", cond: atLeast(exposedOnTarget, 1), then: [damage(2, { times: 3 })], else: [] }, apply("exposed", 1)]),
+    base: face(1, [damage(6), opener(damage(6))]),
+    upgraded: face(1, [damage(8), opener(damage(8))]),
   },
   {
     id: cardId("stare_down"), name: "Stare Down", rarity: "common", archetype: "bruiser", type: "skill", symbols: ["boot", "lips"],

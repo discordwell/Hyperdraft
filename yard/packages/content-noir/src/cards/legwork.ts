@@ -28,7 +28,8 @@ const ifWindowShows = (n: number, ...then: Effect): Effect => [{ op: "if", cond:
 const nextTurn = (...effect: Effect): Effect => [{ op: "delay", effect }];
 const onScry = (...effect: Effect): Passives => ({ triggers: [{ on: "scried", when: null, effect }], statics: [] });
 const keepAnEyeOut = (n: number): Passives => ({ triggers: [{ on: "turnStart", when: null, effect: [block(perAttacker(n))] }], statics: [] });
-const everyMoveHeMakes = onScry(apply("exposed", 1, allEnemies));
+/** You were watching as he came for you. */
+const everyMoveHeMakes = (...effect: Effect): Passives => ({ triggers: [{ on: "enemyAttacked", when: null, effect }], statics: [] });
 const casingTheJoint: Passives = { triggers: [{ on: "turnEnd", when: null, effect: [damage({ base: 0, per: 3, of: window }, { target: allEnemies })] }], statics: [] };
 const scried: Count = { count: "scriedThisEncounter" };
 const shakenEnough: Condition = { cond: "compare", of: { count: "statusStacks", status: "shaken", target: chosen }, atLeast: 4 };
@@ -100,8 +101,8 @@ export const legworkCards: readonly CardDef[] = [
   },
   {
     id: cardId("case_board"), name: "Case Board", rarity: "rare", archetype: "legwork", type: "habit", symbols: ["lens", "book"],
-    base: habit(1, caseBoard(draw(1))),
-    upgraded: habit(1, caseBoard(gainEnergy(1), draw(1))),
+    base: habit(1, caseBoard(gainEnergy(1), draw(1))),
+    upgraded: habit(1, caseBoard(gainEnergy(1), draw(2))),
   },
   // The doubled pool (plan 2026-12-19, section 4, Legwork): 13 more, in the plan's order.
   {
@@ -121,7 +122,7 @@ export const legworkCards: readonly CardDef[] = [
   },
   {
     id: cardId("tail_him"), name: "Tail Him", rarity: "common", archetype: "legwork", type: "attack", symbols: ["boot", "lens"],
-    base: face(1, [damage(7), ifQuiet([draw(2)])]),
+    base: face(1, [damage(7), ifQuiet([draw(1)])]),
     upgraded: face(1, [damage(11), ifQuiet([draw(2)])]),
   },
   {
@@ -132,8 +133,8 @@ export const legworkCards: readonly CardDef[] = [
   },
   {
     id: cardId("every_move_he_makes"), name: "Every Move He Makes", rarity: "uncommon", archetype: "legwork", type: "habit", symbols: ["lens"],
-    base: habit(1, everyMoveHeMakes),
-    upgraded: habit(1, everyMoveHeMakes, [apply("exposed", 2, allEnemies)]),
+    base: habit(1, everyMoveHeMakes(apply("exposed", 2, { sel: "subject" }))),
+    upgraded: habit(1, everyMoveHeMakes(apply("exposed", 2, { sel: "subject" }), apply("bleeding", 4, { sel: "subject" }))),
   },
   {
     // V34a, built and unused until now: a spend from the window raises no limit (T3 does not count it). The upgrade's

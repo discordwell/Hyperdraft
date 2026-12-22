@@ -312,7 +312,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
       })}
       {/* On the phone the last man's plate stands over END TURN: the rule and the pay go under the bar, over the heads. */}
       {layout.phone === true && (
-        <div data-region="clip-rule" className="enc-rule" style={{ left: layout.runBar.x - 24, top: layout.runBar.y + layout.runBar.h - 6 }}>
+        <div data-region="clip-rule" className="enc-rule" style={{ left: layout.band.x + layout.band.w + 4, top: layout.runBar.y + layout.runBar.h - 6 }}>
           {rule}
         </div>
       )}

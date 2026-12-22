@@ -14,8 +14,8 @@ const hand = (s: GameState): number => enc(s).piles.hand.length;
 describe("about to attack", () => {
   it("counts who swings this turn, and not a man made to Hesitate or one just in", () => {
     const s = bar("bluff", "sleeve_card");
-    expect(enc(play(noir, s, 2)).player.block).toBe(12);
-    expect(enc(play(noir, play(noir, s, 1, 1), 2)).player.block).toBe(6);
+    expect(enc(play(noir, s, 2)).player.block).toBe(10);
+    expect(enc(play(noir, play(noir, s, 1, 1), 2)).player.block).toBe(5);
     const justIn = edit(s, (x) => { for (const e of enc(x).enemies) e.justIn = true; });
     expect(enc(play(noir, justIn, 2)).player.block).toBe(0);
   });
@@ -24,7 +24,7 @@ describe("about to attack", () => {
     const s = bar("bluff", "tail_him");
     expect(hand(play(noir, s, 2, 1))).toBe(4);
     const quiet = play(noir, s, 1, 1);
-    expect(hand(play(noir, quiet, 2, 1))).toBe(5);
+    expect(hand(play(noir, quiet, 2, 1))).toBe(4);
     expect(hand(play(noir, quiet, 2, 2))).toBe(3);
   });
 
@@ -76,5 +76,113 @@ describe("what a card's words and its pitch do for each other", () => {
   it("Grease Palm pitched gives next turn a third pitch", () => {
     const limit = (x: GameState): number => { const o = observe(noir, x).screen; return o.view === "encounter" ? o.spendLimit : -1; };
     expect(limit(end(noir, bar("grease_palm"), [1])) - limit(end(noir, bar("grease_palm"), []))).toBe(1);
+  });
+});
+
+describe("rules bent", () => {
+  const steps = (s: GameState): number => { const o = observe(noir, s).screen; return o.view === "encounter" ? o.beats.flatMap((b) => b.steps).reduce((n, x) => n + x.placed, 0) : 0; };
+  const habit = (id: string): GameState => play(noir, bar(id), 1);
+
+  it("Back Alley Rules hits back once for each man who attacked, and not a man who Hesitated", () => {
+    const t = end(noir, habit("back_alley_rules"));
+    const s = habit("back_alley_rules");
+    expect([hp(s, 1) - hp(t, 1), hp(s, 2) - hp(t, 2)]).toEqual([8, 8]);
+    const calmed = end(noir, play(noir, energy(play(noir, bar("back_alley_rules", "bluff"), 1), 3), 2, 1));
+    expect([hp(s, 1) - hp(calmed, 1), hp(s, 2) - hp(calmed, 2)]).toEqual([0, 8]);
+  });
+
+  it("Back Alley Rules can win the fight in their turn", () => {
+    const s = edit(habit("back_alley_rules"), (x) => { for (const e of enc(x).enemies) e.hp = 8; });
+    const over = end(noir, s);
+    expect(over.screen.screen === "encounter" ? enc(over).enemies.filter((e) => e.uid <= 2) : []).toEqual([]);
+  });
+
+  it("Every Move He Makes leaves whoever swung open to you next turn", () => {
+    expect(enc(end(noir, habit("every_move_he_makes"))).enemies.slice(0, 2).map((e) => e.statuses.exposed)).toEqual([2, 2]);
+  });
+
+  it("Night Shift keeps what Block is left, for one pitch less a turn", () => {
+    const s = edit(habit("night_shift"), (x) => void (enc(x).player.block = 60));
+    expect(enc(end(noir, s)).player.block).toBe(60 - (s.run.hp - end(noir, habit("night_shift")).run.hp));
+    const o = observe(noir, s).screen;
+    expect(o.view === "encounter" && o.spendLimit).toBe(1);
+  });
+
+  it("Double Shift does the next card twice for one price, and only that one", () => {
+    const s = energy(bar("double_shift", "duck", "duck"), 5);
+    const once = play(noir, play(noir, s, 1), 2);
+    expect([enc(once).player.block, enc(once).player.energy]).toEqual([10, 3]);
+    expect(enc(play(noir, once, 3)).player.block).toBe(15);
+  });
+
+  it("Rumor Mill puts on the other man what the first one has, and leaves his Grit to him", () => {
+    const s = edit(bar("rumor_mill"), (x) => { enc(x).enemies[0]!.statuses.bleeding = 5; enc(x).enemies[0]!.statuses.grit = 3; });
+    const t = play(noir, s, 1, 1);
+    expect(enc(t).enemies.map((e) => [e.statuses.exposed, e.statuses.shaken, e.statuses.bleeding, e.statuses.grit])).toEqual([[1, 1, 5, 3], [1, 1, 5, 0]]);
+  });
+
+  it("Deduce is a Hunch: a wild on the case, and what waits on a Hunch happens", () => {
+    const s = play(noir, energy(bar("method", "deduce"), 5), 1);
+    const t = play(noir, s, 2);
+    expect(steps(t) - steps(s)).toBe(1);
+    expect(enc(t).player.statuses.grit).toBe(3);
+  });
+
+  it("Settle the Score counts every card pitched so far", () => {
+    const s = setHand(bar("settle_the_score", "duck", "duck"), [2, 3]);
+    const next = setHand(end(noir, s, [2, 3]), [1]);
+    expect(enc(play(noir, next, 1, 1)).enemies[0]!.statuses.bleeding).toBe(2);
+  });
+
+  it("Three-Card Monte makes the whole hand Paired", () => {
+    expect(enc(play(noir, bar("three_card_monte"), 1)).piles.hand.every((h) => h.paired)).toBe(true);
+  });
+
+  it("Mutual Friend turns a man's blow on the others, with his Grit and their Exposed, and you take none of it", () => {
+    const s = edit(bar("mutual_friend"), (x) => { const [a, b] = enc(x).enemies; a!.statuses.grit = 3; b!.statuses.exposed = 1; b!.hp = 60; });
+    const t = play(noir, s, 1, 1);
+    const alone = edit(s, (x) => { enc(x).enemies[1]!.intent!.hesitate = true; enc(x).player.statuses.exposed = 3; });
+    expect(60 - hp(t, 2)).toBe(alone.run.hp - end(noir, alone).run.hp);
+    expect([hp(t, 1), enc(t).enemies[0]!.intent?.hesitate]).toEqual([hp(s, 1), true]);
+    const jab = play(noir, bar("bluff", "mutual_friend"), 1, 1);
+    expect(hp(play(noir, jab, 2, 1), 2)).toBe(hp(jab, 2));
+  });
+
+  it("Double Cross hits hardest a man who has been talked out of it", () => {
+    const s = edit(bar("double_cross", "bluff"), (x) => void (enc(x).enemies[0]!.hp = 60));
+    expect([hp(play(noir, s, 1, 1), 1), hp(play(noir, play(noir, s, 2, 1), 1, 1), 1)]).toEqual([53, 44]);
+  });
+
+  it("Kidney Punch lands twice as the first card of a turn", () => {
+    const s = edit(bar("kidney_punch", "duck"), (x) => void (enc(x).enemies[0]!.hp = 60));
+    expect([hp(play(noir, s, 1, 1), 1), hp(play(noir, play(noir, s, 2), 1, 1), 1)]).toEqual([48, 54]);
+  });
+
+  it("Kickback pays next turn for each Paired card played", () => {
+    const s = edit(habit("kickback"), (x) => { for (const h of enc(x).piles.hand) h.paired = true; });
+    const [a, b] = enc(s).piles.hand.map((h) => h.uid as number);
+    expect(enc(end(noir, play(noir, play(noir, energy(s, 5), a!, 1), b!, 1))).player.energy).toBe(5);
+  });
+
+  it("Knock Down, Drag Out hits once for each turn gone by", () => {
+    const s = edit(bar("knock_down_drag_out"), (x) => { enc(x).enemies[0]!.hp = 90; enc(x).turn = 6; });
+    expect(hp(play(noir, s, 1, 1), 1)).toBe(60);
+  });
+
+  it("Cross-Reference draws until the hand shows 4 symbols, and not at all when it does", () => {
+    const deck = ["cross_reference", "duck", "duck", "duck", "duck", "snoop", "duck", "sweet_talk", "jab", "jab", "jab", "jab"];
+    const s = setHand(start(noir, { case: "last_call_at_the_gilded_bell", deck }), [1, 2]);
+    const o = observe(noir, play(noir, s, 1)).screen;
+    const shown = o.view === "encounter" ? new Set(o.hand.flatMap((c) => c.symbols)) : new Set();
+    expect([...shown].sort()).toEqual(["boot", "key", "lens", "lips"]);
+    const full = setHand(start(noir, { case: "last_call_at_the_gilded_bell", deck }), [1, 2, 6, 8, 9]);
+    expect(hand(play(noir, full, 1))).toBe(4);
+  });
+
+  it("Morning Edition draws one more for each man coming in next turn", () => {
+    const s = setHand(bar("morning_edition"), [1]);
+    const none = edit(s, (x) => { for (const w of enc(x).waves) w.due = enc(x).turn + 3; });
+    const due = edit(none, (x) => { const w = enc(x).waves.find((y) => y.came === 0)!; w.due = enc(x).turn + 1; w.brings = [0, 1]; });
+    expect([hand(play(noir, none, 1)), hand(play(noir, due, 1))]).toEqual([1, 3]);
   });
 });

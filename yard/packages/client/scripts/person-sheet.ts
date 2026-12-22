@@ -8,6 +8,8 @@
 //                  and a stride of his walk where his legs are cut (film-<id>-2.png and on, eight rows to a sheet)
 //   turn-<id>.png  him as far round as the fight ever turns him
 //
+// Someone who only stands by (`person.<id>`) has one sheet: the painting, his body at two moments, and turned.
+//
 // ONLY=film- draws only the sheets whose names begin so. The client must have been built once, for the art in public/art.
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -40,6 +42,7 @@ page.on("console", (m) => m.type() === "error" && console.log("console:", m.text
 await page.goto(`${url}sheet`);
 await page.waitForFunction(() => document.title === "ready", null, { timeout: 120_000 });
 for (const id of ids) {
+  const still = id.startsWith("person.");
   const poses = artManifest()?.characters[id]?.poses ?? ["idle", "attack", "hit"];
   const attack = poses.find((p) => /^(attack1?|boot)$/.test(p)) ?? "idle";
   const hurt = poses.find((p) => /^(hit|hurt)$/.test(p)) ?? "idle";
@@ -50,7 +53,7 @@ for (const id of ids) {
   const walk: Shot[] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75].map((stride) => ({ pose: "idle", since: 9, stride: stride + 1 }));
   const film = [walk, ...poses.filter((p) => p !== "idle").flatMap((pose) => (pose === "defeat" ? [into(pose)] : [into(pose), home(pose)]))];
   const films = Array.from({ length: Math.ceil(film.length / 8) }, (_, i) => film.slice(i * 8, i * 8 + 8));
-  const sheets: Record<string, readonly [Shot[][], Cells]> = {
+  const sheets: Record<string, readonly [Shot[][], Cells]> = still ? { [id]: [[[{ pose: "idle", since: 0, paint: true }, { pose: "idle", since: 9 }, { pose: "idle", since: 9, now: 1.9 }, { pose: "idle", since: 9, turn: -0.3 }, { pose: "idle", since: 9, turn: 0.3 }]], { high: 900, wide: 420 }] } : {
     [id]: [[three.map((pose) => ({ pose, since: 0, paint: true })), [{ pose: "idle", since: 9, now: 1.9 }, { pose: attack, since: 0.45 }, { pose: hurt, since: 0.5 }]], { high: 700, wide: 560 }],
     ...Object.fromEntries(films.map((rows, i) => [`film-${id}${i === 0 ? "" : `-${i + 1}`}`, [rows, { high: 440, wide: 300 }]] as const)),
     [`turn-${id}`]: [three.map((pose) => [-0.32, -0.16, 0, 0.16, 0.32].map((turn) => ({ pose, since: 9, turn }))), { high: 560, wide: 380 }],

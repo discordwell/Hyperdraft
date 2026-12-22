@@ -36,7 +36,7 @@ export const ifPaired = (then: Effect, otherwise: Effect = []): Op => ({ op: "if
 /** "If the target is about to attack, ..." */
 export const ifAttacking = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: true }, then, else: otherwise });
 /** "If the target is not about to attack, ..." */
-export const ifQuiet = (then: Effect): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: false }, then, else: [] });
+export const ifQuiet = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: false }, then, else: otherwise });
 /** `base`, plus `n` for each enemy about to attack. */
 export const perAttacker = (n: number, base = 0): Amount => ({ base, per: n, of: { count: "aboutToAttack" } });
 
@@ -83,7 +83,7 @@ export function mechanicalPose(goals: StepGoals): AugiePose {
   return way === undefined ? "boot" : way.accepts[0];
 }
 
-export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece" | "payroll">> = {}): CaseStepDef {
+export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece" | "payroll" | "life">> = {}): CaseStepDef {
   return {
     key: stepKey(key),
     name,
@@ -100,6 +100,7 @@ export function step(key: string, name: string, goals: StepGoals, extra: Partial
     ...(extra.startFrom === undefined ? {} : { startFrom: extra.startFrom }),
     ...(extra.piece === undefined ? {} : { piece: extra.piece }),
     ...(extra.payroll === undefined ? {} : { payroll: extra.payroll }),
+    ...(extra.life === undefined ? {} : { life: extra.life }),
   };
 }
 
@@ -108,7 +109,10 @@ export function ownPlate(id: CaseId): Place {
   return { plate: `bg/case/${id}`, mirror: false, ways: [] };
 }
 
-/** A fight's odd rule: its line, said before the first card, and the short form that stays by END TURN (mechanics case/rooms/rule.ts `Says`). */
+/**
+ * A fight's odd rule: its line, said before the first card, and the short form that stays by END TURN; `gold` makes money
+ * a symbol there, and `rule` names the room rule it is played by, with the rule's numbers (mechanics case/rooms/rule.ts `CaseRoom`).
+ */
 export function says(line: string, short: string, room: Omit<CaseRoom, "says"> = {}): MechData {
   return { case: { says: { line, short }, ...room } };
 }

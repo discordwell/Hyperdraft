@@ -189,7 +189,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       case "block":
         // A named target (the Diver's Stand Between gives Mayor Hale the Block wherever the Diver stands: ruling 10) wears
         // that one's face, so the chip says whose Block it is.
-        out.push({ ...plain("self", String(p.amount), { title: `${i.name} · Block ${p.amount}`, line: p.to === "self" ? `Gains ${p.amount} Block. ${words("shield", { n: p.amount }).line}` : p.to === "named" ? `Gives ${p.name} ${p.amount} Block.` : `Gives the enemy on its left ${p.amount} Block.` }), faces: p.to === "named" ? [p.enemy] : [] });
+        out.push({ ...plain("self", p.to === "all" ? `${p.amount} each` : String(p.amount), { title: `${i.name} · Block ${p.amount}`, line: p.to === "self" ? `Gains ${p.amount} Block. ${words("shield", { n: p.amount }).line}` : p.to === "all" ? `Gives everybody on their side ${p.amount} Block, himself too.` : p.to === "named" ? `Gives ${p.name} ${p.amount} Block.` : `Gives the enemy on its left ${p.amount} Block.` }), faces: p.to === "named" ? [p.enemy] : [] });
         break;
       case "status": {
         const name = STATUS_NAME[p.status];
@@ -259,6 +259,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         break;
       case "reward":
         out.push(plain("case", p.grant.grant === "gold" ? `+${p.grant.amount}` : null, { title: i.name, line: p.grant.grant === "gold" ? words("coin", { n: p.grant.amount }).title : `${p.says}.` }));
+        break;
+      case "mend":
+        out.push({ ...plain("self", `+${p.amount}`, { title: `${i.name} · mends ${p.amount}`, line: p.who === "self" ? `Gets back ${p.amount} health.` : `Gives ${p.name} back ${p.amount} health.` }), faces: p.who === "self" ? [] : [p.who] });
         break;
       case "heal":
         out.push(plain("case", `+${p.amount}`, { title: `${i.name} · Heal ${p.amount}`, line: `Heals ${p.amount}.` }));

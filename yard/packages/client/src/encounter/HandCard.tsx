@@ -81,7 +81,7 @@ function ChooseButton(props: { readonly actionKey: string | null; readonly choic
   );
 }
 
-export function HandCard(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; readonly shownW?: number }) {
+export function HandCard(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; readonly shownW?: number; /** Playing it pitches the card after it. */ readonly pulls?: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const fx = fxOf(store);
@@ -140,6 +140,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
       data-hand-uid={uid}
       data-staged="false"
       data-selected={selected ? "true" : undefined}
+      data-pulls={props.pulls === true ? (dragging || selected ? "now" : "true") : undefined}
       data-guide={marks?.card === uid ? "play" : marks?.spend.includes(uid) === true ? "spend" : undefined}
       style={at(r, { zIndex: selected || dragging ? "var(--z-preview)" : 2 + index })}
     >

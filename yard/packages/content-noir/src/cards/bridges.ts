@@ -8,7 +8,7 @@
 
 import type { CardDef, Condition, Count, Effect, HabitFace, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, draw, face, fill, gainEnergy, ifAttacking, ifPaired, player, scry } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, face, fill, gainEnergy, ifAttacking, ifPaired, ifQuiet, player, scry } from "../dsl.ts";
 
 // 2026-12-06, BRIEF 5.10 (narrow conditions): 3, which Snoop's own Scry 3 opens, not 4; the window's size is 2 on extra
 // loose (the file's head).
@@ -43,8 +43,9 @@ export const bridgeCards: readonly CardDef[] = [
   },
   {
     id: cardId("double_cross"), name: "Double Cross", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "key"],
-    base: face(1, [damage(8), ifPaired([damage(8)])]),
-    upgraded: face(1, [damage(11), ifPaired([damage(11)])]),
+    // The handshake, then the sap: a man who Hesitates is not about to attack, so what stops him sets this up.
+    base: face(1, [ifQuiet([damage(16)], [damage(7)])]),
+    upgraded: face(1, [ifQuiet([damage(24)], [damage(11)])]),
   },
   {
     id: cardId("theory"), name: "Theory", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "book"],
@@ -76,8 +77,8 @@ export const bridgeCards: readonly CardDef[] = [
   },
   {
     id: cardId("rumor_mill"), name: "Rumor Mill", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lips", "book"],
-    base: face(2, [apply("shaken", 2, allEnemies), apply("exposed", 2, allEnemies)]),
-    upgraded: face(1, [apply("shaken", 2, allEnemies), apply("exposed", 2, allEnemies)]),
+    base: face(1, [apply("exposed", 1), apply("shaken", 1), { op: "spread" }]),
+    upgraded: face(1, [apply("exposed", 1), apply("shaken", 1), apply("bleeding", 4), { op: "spread" }]),
   },
   {
     id: cardId("filing_system"), name: "Filing System", rarity: "uncommon", archetype: "bridge", type: "habit", symbols: ["key", "book"],
@@ -123,10 +124,9 @@ export const bridgeCards: readonly CardDef[] = [
     upgraded: face(1, [scry(5), apply("shaken", { base: 0, per: 1, of: windowSymbols }, allEnemies)]),
   },
   {
-    // The doubled pool's review (2026-12-20): renamed from Shell Game, the name of a street case (The Shell Game).
     id: cardId("three_card_monte"), name: "Three-Card Monte", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lips", "key"],
-    base: face(1, [apply("bleeding", 3), ifPaired([apply("bleeding", 3, allEnemies)])]),
-    upgraded: face(1, [apply("bleeding", 3), ifPaired([apply("bleeding", 3, allEnemies), apply("exposed", 1, allEnemies)])]),
+    base: face(1, [draw(1), { op: "setPaired", all: true }]),
+    upgraded: face(0, [draw(1), { op: "setPaired", all: true }]),
   },
   {
     id: cardId("get_it_in_writing"), name: "Get It in Writing", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lips", "book"],

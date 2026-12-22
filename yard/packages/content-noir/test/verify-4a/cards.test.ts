@@ -295,11 +295,6 @@ describe("cards with part 4 vocabulary", () => {
     expect(energy(s)).toBe(4);
     expect(exhausted(s)).toEqual(expect.arrayContaining([1, 2, 3]));
   });
-  it("Clear Your Head after Double Shift, Exhausting none: 1 energy", () => {
-    let s = play(play(begin("v4_post", ["double_shift", "clear_your_head"]), 1), 2);
-    s = done(s);
-    expect(energy(s)).toBe(2);
-  });
 
   // "Take 2 boxes off the rival's meter. Draw 2 cards."
   it("Beat Him to It: meter 2 to 0 and draws 2", () => {
@@ -402,12 +397,6 @@ describe("cards from the random third", () => {
     expect([energy(s), windowOf(s).length, drunk(s)]).toEqual([4, 2, 1]);
     s = end(s);
     expect(drunk(s)).toBe(0);
-  });
-  it("Double Cross Paired hits twice (16), unpaired once (8)", () => {
-    const s = begin("v4_post", ["f_key", "double_cross"]);
-    expect(paired(s)).toContain(2);
-    expect(hp(play(s, 2, 1), 1)).toBe(184);
-    expect(hp(play(begin("v4_post", ["double_cross"]), 1, 1), 1)).toBe(192);
   });
   it("Every Angle: 5 on a clean target, 10 on a Shaken one (Sweet Talk)", () => {
     expect(hp(play(begin("v4_post", ["every_angle"]), 1, 1), 1)).toBe(195);

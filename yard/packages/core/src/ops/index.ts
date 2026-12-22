@@ -5,6 +5,7 @@ import type { CoreOps } from "../rules.ts";
 import { damage } from "./damage.ts";
 import { block } from "./block.ts";
 import { draw } from "./draw.ts";
+import { drawUntil } from "./drawUntil.ts";
 import { scry } from "./scry.ts";
 import { gainEnergy } from "./gainEnergy.ts";
 import { applyStatus } from "./applyStatus.ts";
@@ -31,6 +32,9 @@ import { delay } from "./delay.ts";
 import { topdeck } from "./topdeck.ts";
 import { exhaustFromHand } from "./exhaustFromHand.ts";
 import { giveBoth } from "./giveBoth.ts";
+import { turnAround } from "./turnAround.ts";
+import { twice } from "./twice.ts";
+import { spread } from "./spread.ts";
 import { mech } from "./mech.ts";
 
 export const coreOps: CoreOps = {
@@ -63,5 +67,9 @@ export const coreOps: CoreOps = {
   topdeck,
   exhaustFromHand,
   giveBoth,
+  twice,
+  spread,
+  turnAround,
+  drawUntil,
   mech,
 };

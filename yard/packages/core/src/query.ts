@@ -92,3 +92,10 @@ export function openBeatIndex(beats: readonly { readonly steps: readonly { reado
 export function openSteps(progress: CaseProgress): StepState[] {
   return progress.beats[openBeatIndex(progress.beats)]?.steps.filter((s) => !s.filled) ?? [];
 }
+
+/** Each of a case's windows (CaseDef.windows), in its order: true while it is lit, until its step fills. */
+export function windowsLit(def: CaseDef, progress: { readonly beats: readonly { readonly steps: readonly { readonly key: string; readonly filled: boolean }[] }[] }): readonly boolean[] {
+  if (def.windows === undefined) return [];
+  const filled = new Set(progress.beats.flatMap((b) => b.steps.filter((s) => s.filled).map((s) => s.key)));
+  return def.windows.map((key) => !filled.has(key));
+}
