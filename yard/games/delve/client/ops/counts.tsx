@@ -4,7 +4,7 @@
 // counts, as Drive Home's line does.
 
 import { guardRiseOf, tierPerTiers } from "../../mechanics/course/ops/counts.ts";
-import { sizeAt } from "../../mechanics/course/tiers.ts";
+import { sizeAt, stepsAt } from "../../mechanics/course/tiers.ts";
 import type { Count, CourseCardData, FeedKind } from "../../mechanics/types.ts";
 import type { GlyphName } from "../shape.tsx";
 import type { Lines } from "./line.tsx";
@@ -28,7 +28,7 @@ export const COUNTS_LINES: Lines<"tierPer" | "countDouble" | "guardPer" | "guard
   },
   // Mirror Stone: each light counts twice.
   countDouble: (op) => `${g(countGlyph(op.count))}×2`,
-  // Brace the Door "{guard}5×{fight}"; laid, the Guard it gives.
+  // Brace the Door "{guard}5×{fight}", Dowsing "{guard}2×{seam}"; laid, the Guard it gives.
   guardPer: (op, tier, t, counted) => {
     const m = sizeAt(t, op.size, tier);
     return counted === undefined ? `${g("guard")}${m}×${g(countGlyph(op.count))}` : `${g("guard")}${m * counted}`;
@@ -50,6 +50,8 @@ export function countGlyph(count: Count): GlyphName {
     case "oreDug":
     case "oreBeyond":
       return "ore";
+    case "oreLeft":
+      return "seam";
     case "own":
       return "spike";
     case "cairn":
@@ -64,10 +66,13 @@ export function countGlyph(count: Count): GlyphName {
       return "noise";
     case "foes":
       return "fight";
+    case "dark":
+      return "dark";
     case "statuses":
     case "cracksFront":
       return "front";
     case "kinds":
+    case "hand":
       return "card";
   }
 }
@@ -77,9 +82,12 @@ export function countGlyph(count: Count): GlyphName {
  * ops (the integrator joins it; ops/counts.ts `fieldWords` says the same): Waymark "{cairn}", Heaped Cairn "{cairn}×2",
  * Set the Foot "{cairn}→→" (a Cairn for the cards to its right). A wall wears its own mark. Empty for a card with none.
  */
-export function fieldLine(d: CourseCardData): string {
+export function fieldLine(d: CourseCardData, own: number): string {
   const parts: string[] = [];
-  if (d.feeds !== undefined && d.wall === undefined) parts.push(`${g(countGlyph(d.feeds))}${(d.feedsAs ?? 1) === 1 ? "" : `×${d.feedsAs}`}`);
+  const as = stepsAt(d.feedsAs ?? 1, own);
+  if (d.feeds !== undefined && d.wall === undefined) parts.push(`${g(countGlyph(d.feeds))}${as === 1 ? "" : `×${as}`}`);
+  // 2026-12-22 (Sledge): an edge that counts as more than one.
+  if (d.edgesAs !== undefined) parts.push(`${g("edge")}×${d.edgesAs}`);
   if (d.footing !== undefined) parts.push(`${g(countGlyph(d.footing satisfies FeedKind))}${RIGHT}`);
   return parts.join(" ");
 }

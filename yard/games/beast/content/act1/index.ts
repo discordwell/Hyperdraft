@@ -169,8 +169,11 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "years", scene: "a1-years", kind: "odd", things: ["old_wing"], people: [RUTH_BEHIND] },
   // The last guard post, by Cell Nine: what moved into the Grey Man's empty cell.
   { key: "cell_nine", scene: "a1-late", kind: "post", things: ["rats", "hands", "hands"], people: [RUTH_BEHIND] },
-  // The stair: the Grey Man at the end of the block, the moths hiding in the light; Ruth behind him.
-  { key: "boss", scene: "a1-boss", kind: "boss", things: ["grey", "moth", "moth"], people: [RUTH_BEHIND] },
+  // The stair: the Grey Man at the end of the block, alone; Ruth behind him. 2026-12-22: two hall moths stood with him, so
+  // the room asked three things at once (the crowd, his count, his field), and it cost more health than any other of the
+  // act. On the boards a careful player on Hard brings to his door, 76% won with the moths and 96% without, for 37 and 26
+  // health. His field is the room's question now.
+  { key: "boss", scene: "a1-boss", kind: "boss", things: ["grey"], people: [RUTH_BEHIND] },
 ];
 
 /** The kinds whose pieces the run comes to by a row's scene: its way in is said there, not in the room. */
@@ -260,7 +263,7 @@ const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.fromEntries(HARD.map((c) 
 const FLAGS: readonly FlagDef[] = ACT_ONE_PIECES.filter((p) => p.kind === "hard").map((p) => {
   const id = LOOSE[pieceCaseId(p)]!;
   const what = foeName(p.things[0]);
-  return { id, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it has gone on ahead of you to the front gate.` };
+  return { id, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it waits for you with the Doorman.` };
 });
 
 // ---- the plan's rows --------------------------------------------------------------------------------------------------

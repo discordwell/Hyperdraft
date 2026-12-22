@@ -7,9 +7,11 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import { askFor, packGame, writeAsk } from "../bin/ask.ts";
+import { wikiFrom } from "../bin/which-game.ts";
 import type { AskFile } from "../src/ask.ts";
 import { askBuild, shellAskFile, spoilerFoe, wikiAskFile } from "../src/ask.ts";
 import { OTHER_WORDS } from "../src/registry.ts";
+import { moveDoes } from "../src/said.ts";
 import { terms } from "../../../harness/scaffold/wiki/terms.ts";
 import { loadSource } from "../src/game.ts";
 import { testDir } from "../../tmp/src/test.ts";
@@ -71,13 +73,64 @@ describe("the ask file of a game the shell draws", () => {
   it("says each foe's move once, names a rule that makes a term as a rule, says no line twice and leaves out a status nobody meets", async () => {
     const m = readManifest("stub");
     const f = (await askFor(m))!;
-    expect(f.pages.find((p) => p.id === "e:scaffold_dummy")!.text).toBe("Health 30.\nSwing 6\nBrace: 3 damage and gains 4 Block");
+    expect(f.pages.find((p) => p.id === "e:scaffold_dummy")!.text).toBe("Health 30.\nIts moves go in order: Swing, then Brace, then round again.\nSwing: 6 damage.\nBrace: 3 damage and gains 4 Block.");
     const pack = await packGame(m);
     const block = { ...terms.terms[0]!, page: [terms.terms[0]!.short, terms.terms[0]!.short, "A hit takes Block before health."], makes: [...terms.terms[0]!.makes, { kind: "rule" as const, id: "case.spend" }] };
     const g = shellAskFile(pack, "stub", m.title, { ...terms, terms: [block, ...terms.terms.slice(1)] });
     const text = g.pages.find((p) => p.id === "t:block")!.text.split("\n");
     expect(text).toEqual([block.short, "A hit takes Block before health.", "Makes it: Scaffold Guard, Scaffold Brace, Scaffold Dummy.", "Made by the rule Spend."]);
     expect(g.pages.filter((p) => p.kind === "term").map((p) => p.id)).toEqual(["t:block", "t:drunk"]);
+  });
+
+  // Regression (2026-12-22): the Beast's Grey Man has a card discarded for every second one played, which his hover and the
+  // hosted page said; his page in the game and the ask file, which the ask box answers from, gave his moves alone.
+  it("says a foe's own rules after its moves", async () => {
+    const m = readManifest("stub");
+    const pack = await packGame(m);
+    const [id, dummy] = Object.entries(pack.content.enemies)[0]!;
+    const field = { id: "field", name: "Antimemetic field", says: "Every second card you play discards another" };
+    const g = { ...pack, content: { ...pack.content, enemies: { ...pack.content.enemies, [id]: { ...dummy, traits: [field] } } } };
+    const page = shellAskFile(g, "stub", m.title, terms).pages.find((p) => p.id === `e:${id}`)!;
+    expect(page.text.split("\n").at(-1)).toBe("Antimemetic field: Every second card you play discards another.");
+  });
+
+  // Regression (2026-12-22): what a game's wiki data says of a foe (how hard a thing pushes in the cage, where a foe of
+  // Last Train stands) was on its hosted page alone. Read off the data, so a game may say it in other words tomorrow.
+  it.each(["beast", "delve"])("says what the wiki data of %s has on each foe, as its hosted page does", async (id) => {
+    const m = readManifest(id);
+    const parts = (await wikiFrom(m, "the ask file's test")).game.source().own.enemyParts!;
+    const foes = (await askFor(m))!.pages.filter((p) => p.kind === "foe");
+    const own = foes.map((p) => ({ said: p.text.split("\n"), lines: parts(p.id.slice(2)).flatMap((x) => x.lines) }));
+    expect(own.some((f) => f.lines.length > 0)).toBe(true);
+    expect(own.flatMap((f) => f.lines.filter((l) => !f.said.includes(l)))).toEqual([]);
+  });
+
+  // Regression (2026-12-22): "Batter 4" and "Reload" stood on a page as they do on a foe's plate, a figure with no word
+  // for it and a move with no word at all.
+  it("says a plain hit as damage, and a move that does nothing as that", () => {
+    expect([["Bite", "Bite 8"], ["Tear", "Tear 4x2"], ["Swarm", "Swarm 3x4"], ["Batter", "Batter 14 (twice as hard on a wall)"], ["Howl", "Howl: gains 2 Rise"], ["Reload", "Reload"]].map(([name, text]) => moveDoes(name!, text!))).toEqual([
+      "8 damage",
+      "4 damage twice",
+      "3 damage 4 times",
+      "14 damage (twice as hard on a wall)",
+      "gains 2 Rise",
+      "does nothing",
+    ]);
+  });
+
+  // Regression (2026-12-22): a foe's move "Duck Away" linked the card Duck, and "Swing at the Cab" would link a term cab.
+  it("links no card and no term whose word stands inside the name of a foe's move", async () => {
+    const m = readManifest("stub");
+    const pack = await packGame(m);
+    const [id, dummy] = Object.entries(pack.content.enemies)[0]!;
+    const [guardId, guard] = Object.entries(pack.content.cards).find(([, c]) => c.name === "Scaffold Guard")!;
+    const [first, ...rest] = dummy.pattern.actions;
+    const actions = [{ ...first!, name: "Duck Behind Cover" }, ...rest];
+    const g = { ...pack, content: { ...pack.content, cards: { ...pack.content.cards, [guardId]: { ...guard, name: "Duck" } }, enemies: { ...pack.content.enemies, [id]: { ...dummy, pattern: { ...dummy.pattern, actions } } } } };
+    const cover = { id: "cover", name: "Cover", kind: "keyword" as const, short: "A word.", page: ["A word."], rules: [], makes: [], reads: [] };
+    const page = shellAskFile(g, "stub", m.title, { ...terms, terms: [cover, ...terms.terms] }).pages.find((p) => p.id === `e:${id}`)!;
+    expect(page.text).toContain("Duck Behind Cover: 6 damage.");
+    expect(page.links).toEqual(["t:block"]);
   });
 
   // The wiki-data verifier of 2026-12-19: a page that named a card holding a term's word linked the term too ("Behind the

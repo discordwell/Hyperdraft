@@ -6,9 +6,9 @@
 // standard error over runs, so a candidate is read against the players in
 // the players' own units.
 
-import type { Action, CaseTier, FenceCard, FenceStock, Game } from "@yard/core";
+import type { Action, CaseTier, FenceCard, FenceStock, Game, PassPay } from "@yard/core";
 import { cardsForSale } from "@yard/core";
-import type { BoardInput, Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
+import type { BoardInput, Features, PickOption, RunPolicy, RunWeights } from "./policy.ts";
 import { CARD_FEATURES, SIGNS, boardFeatures, dot, printedShares, rewardFeatures } from "./policy.ts";
 import type { FightRunRow } from "./fight-log.ts";
 
@@ -41,8 +41,10 @@ export type CardPick = {
   /** The tier of the case that paid it, or null when no fight came before it. */
   readonly after: string | null;
   readonly deck: readonly (readonly [string, boolean])[];
-  readonly options: readonly (readonly [string, boolean])[];
+  readonly options: readonly PickOption[];
   readonly pick: number | null;
+  /** What passing it paid (core `passPay`) and the most health the run could have; absent where a pass paid nothing. */
+  readonly pass?: { readonly pay: PassPay; readonly maxHp: number };
 };
 
 /** A card on sale at a Fence visit: card id, upgraded, price, and "second" for a card on the second shelf (LN538). */
@@ -223,9 +225,10 @@ export function profileOf(runs: readonly PlayerRun[], named: Readonly<Record<str
 /** A choice as the run policy scores it: one feature vector per option and the option picked. */
 export type PickRow = { readonly xs: readonly Features[]; readonly chosen: number };
 
-export function pickRows(game: Game, runs: readonly PlayerRun[], rates: PlayRates): PickRow[] {
+/** Each card reward of `runs` as policy `p` scores it (in the deck where its table reads the deck): one feature vector per option and the one taken. */
+export function pickRows(game: Game, runs: readonly PlayerRun[], p: Pick<RunPolicy, "rates" | "readsDeck">): PickRow[] {
   return runs.flatMap((r) =>
-    r.picks.map((p) => ({ xs: rewardFeatures(game, p.deck, p.day, p.options, rates), chosen: p.pick ?? p.options.length })),
+    r.picks.map((pick) => ({ xs: rewardFeatures(game, pick.deck, pick.day, pick.options, p, pick.pass), chosen: pick.pick ?? pick.options.length })),
   );
 }
 
@@ -452,11 +455,13 @@ export function takeRates(runs: readonly PlayerRun[]): Map<string, { offered: nu
   const m = new Map<string, { offered: number; taken: number }>();
   for (const r of runs)
     for (const p of r.picks)
-      p.options.forEach(([c], i) => {
-        const s = m.get(c) ?? { offered: 0, taken: 0 };
-        s.offered++;
-        if (p.pick === i) s.taken++;
-        m.set(c, s);
+      p.options.forEach(([card, , partner], i) => {
+        for (const c of partner === undefined ? [card] : [card, partner]) {
+          const s = m.get(c) ?? { offered: 0, taken: 0 };
+          s.offered++;
+          if (p.pick === i) s.taken++;
+          m.set(c, s);
+        }
       });
   return m;
 }

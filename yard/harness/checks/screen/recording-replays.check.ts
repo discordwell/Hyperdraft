@@ -44,7 +44,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
-  holds: { stage: true, for: "run-ends", why: "a browser run that cannot reach an ending", only: ["screen.whole-run"] },
+  side: { is: "unplayable", codes: { "screen.whole-run": "no-end", "screen.whole-stuck": "stuck" }, why: "a browser run that crashed, got stuck or reached no ending" },
   stages: ["J1", "F6"],
   plants: ["screen.whole-diverged", "screen.whole-replay-off", "screen.whole-blind", "screen.whole-held-short", "screen.whole-no-ending"],
   reads: ["whole"],
@@ -65,7 +65,8 @@ const check: Check = {
     for (const r of record.runs)
       for (const f of runFaults(r, held)) {
         const at = `${r.difficulty}@${r.size}`;
-        if (f.kind === "diverged") fault("screen.whole-diverged", at, f.text, "make the page show and take what the engine holds and offers");
+        if (f.kind === "stuck") fault("screen.whole-stuck", at, f.text, "give the page a gesture that takes every action the engine offers");
+        else if (f.kind === "diverged") fault("screen.whole-diverged", at, f.text, "make the page show and take what the engine holds and offers");
         else if (f.kind === "replay") fault("screen.whole-replay", at, f.text, "record every action the page takes, as the engine took it");
         else if (f.kind === "acts") fault("screen.whole-acts", at, f.text, `pnpm full --game ${ctx.gameId}${stageArg} --seed N with a seed whose run finishes the held acts, or a player that does`);
         else fault("screen.whole-run", at, f.text, null);

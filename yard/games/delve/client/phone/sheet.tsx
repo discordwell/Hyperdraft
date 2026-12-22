@@ -1,7 +1,7 @@
 // A card read on a phone (the YARD kit, delve stage 2, 2026-12-19): the desk shows a card's words in its tooltip and its
 // raised face beside it on a right-click; a phone has no hover and no room beside a card, so a card a finger picks or
 // holds opens its sheet: its face, its words beside it at 13 px, its face one tier up, and the close mark at the top
-// right, where a right thumb reaches. A tap on the raised face reads its words; a tap on the face reads the card's
+// right, where a right thumb reaches, the way to its wiki page under it. A tap on the raised face reads its words; a tap on the face reads the card's
 // again; a tap on the sheet's ground or the close mark shuts it.
 
 import type { CSSProperties } from "react";
@@ -13,12 +13,13 @@ import type { Tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { CardPage } from "../../../../packages/shell/src/ui/card/page.tsx";
 import { tierName } from "../../mechanics/course/words.ts";
 import { cardFrame } from "../skin.tsx";
 import type { Faced } from "../table.tsx";
 import { faceFor, withoutPeek } from "../table.tsx";
-import { SHEET_RULES_PX, SHEET_TITLE_PX, phoneCardSheet, sheetHolds } from "./fight.tsx";
-import { TAP, TEXT_LEAST } from "./rect.tsx";
+import { SHEET_RULES_PX, SHEET_TITLE_PX, noteHolds, phoneCardSheet, sheetHolds } from "./fight.tsx";
+import { RULES_LEAST, TAP, TEXT_LEAST } from "./rect.tsx";
 
 /**
  * The room a card's sheet stands in on this page: the fight's `phone.sheet` (over the stage, the course and the hand
@@ -105,9 +106,9 @@ export function PhoneSheet(props: SheetProps) {
       <div data-sheet-face="" data-tip-clear="" aria-pressed={!up} onClick={() => setUp(false)} style={{ ...rel(s.face), borderRadius: "var(--radius-card)", ...cardFrame(props.tier), outline: up ? "none" : "var(--stroke) solid var(--focus)", outlineOffset: 2 }}>
         <Card face={faceFor(props.faced.face, names)} w={s.face.w} h={s.face.h} zone="sheet" kindWord={false} />
       </div>
-      {props.note !== undefined && s.note !== null && <SheetNoteWords note={props.note} style={rel(s.note)} />}
+      {props.note !== undefined && s.note !== null && <SheetNoteWords note={props.note} px={noteHolds(s.note, props.note.title, props.note.line) ?? RULES_LEAST} style={rel(s.note)} />}
       <div data-sheet-words="" style={{ ...rel(s.words), overflowY: "auto", color: "var(--paper)" }}>
-        {props.note !== undefined && s.note === null && <SheetNoteWords note={props.note} />}
+        {props.note !== undefined && s.note === null && <SheetNoteWords note={props.note} px={SHEET_RULES_PX} />}
         <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
           {shown.said.title}
         </div>
@@ -128,18 +129,19 @@ export function PhoneSheet(props: SheetProps) {
       <button ref={closeEl} type="button" {...closeTip} data-control="sheet-close" aria-label={SHEET_CLOSE.title} onClick={props.close} style={{ ...rel(s.close), minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
         ×
       </button>
+      <CardPage face={props.faced.face} style={rel(s.page)} />
     </div>
   );
 }
 
-/** A sheet's note: the held thing's title and its line, the line at the rules' size. */
-function SheetNoteWords(props: { readonly note: SheetNote; readonly style?: CSSProperties }) {
+/** A sheet's note: the held thing's title and its line, the line at `px`. */
+function SheetNoteWords(props: { readonly note: SheetNote; readonly px: number; readonly style?: CSSProperties }) {
   return (
     <div data-sheet-note="" style={{ ...props.style, overflowY: "auto", color: "var(--paper)", ...(props.style === undefined ? { marginBottom: 6 } : {}) }}>
       <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
         {props.note.title}
       </div>
-      <div style={{ fontSize: SHEET_RULES_PX, lineHeight: 1.32 }}><Words text={props.note.line} /></div>
+      <div style={{ fontSize: props.px, lineHeight: 1.32 }}><Words text={props.note.line} /></div>
     </div>
   );
 }

@@ -31,7 +31,7 @@ function packFace(g: Game, def: CardDef, tier: number, held: readonly string[]):
   const t = courseTuning(g);
   const w = def.type === "junk" ? 1 : data?.kind === "spike" ? t.spikeWidth : def.base.cost;
   const shown = tier + (data === null ? 0 : faceTiers(held, def.id));
-  return { uid: 0, id: def.id, tier, title: def.name, text: faceLine(data, shown, w, t), kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false };
+  return { uid: 0, id: def.id, tier, title: def.name, text: faceLine(data, shown, w, t, undefined, undefined, tier), kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false };
 }
 
 /** A card's face by its pack id at the starter's tier, as an offer draws it: the wiki's page `c:<id>`. */
@@ -77,6 +77,13 @@ export function why(m: Model): WhyState | null {
 const GUIDE_AT: Readonly<Record<HintId, string>> = { lay: '[data-block="0"]', work: `[data-control="${CONTROL.work}"]`, dig: "[data-seam-row]" };
 
 /**
+ * What the guide's words keep off: the bar over the page, every figure, its plate and marks, the line spoken over the
+ * field, and the course. The first one lay over Wren's own marks (the owner's fresh player, 2026-12-22), and on a phone
+ * over her line.
+ */
+const GUIDE_CLEAR = "[data-region=run-bar], [data-figure-tip], [data-plate-of], [data-marks-of], [data-stage-line] > *, [data-block]";
+
+/**
  * The first fight's guide (the YARD kit's design 2.5), from the first-time hints (hints.tsx `HINTS`): lay a card, press
  * Work, dig the seam. Each step shows at the hint's own moment (`hintNow`: the run's first fight, the step's moment, not
  * done on this device) and is done by the player's own act (`hintsAfter` over the step they took), never by a Next. A
@@ -88,6 +95,7 @@ export const tutorial: readonly TutorialStep<Shape>[] = (["lay", "work", "dig"] 
   id,
   says: (s: TutorialSeen<Shape>) => sayFor(s.input, hintNow(s.model, s.again)?.words ?? ""),
   at: GUIDE_AT[id],
+  clear: GUIDE_CLEAR,
   when: (s: TutorialSeen<Shape>) => hintNow(s.model, s.again)?.id === id,
   done: (s: TutorialSeen<Shape>) => (!s.again && (s.model.hintsDone ?? []).includes(id)) || (s.step !== null && hintsAfter(s.step, []).includes(id)),
 }));

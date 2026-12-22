@@ -27,5 +27,47 @@ export const SEEDS: readonly Seed[] = [
  */
 export const OPENING: readonly KindKey[] = [...SEEDS.flatMap((s) => s.cards), "lightroom", "burst", "featherplug"];
 
+/** A card that feeds a scaler, and what the two do together, which the page says under the pair. */
+export type Partner = { readonly card: KindKey; readonly says: string };
+
+/**
+ * What each of `OPENING` comes with: one of its three, drawn by the run on a key of the scaler's own, and taken with it.
+ * 2026-12-22: an offer should make a player think "Okay I might be able to try and draft this kind of deck" (the
+ * maintainer, docs/yard/BRIEF.md 5.95). A scaler alone read as a big number with nothing under it, and four of the six
+ * won no more than passing it did (Hard, 40 runs each).
+ */
+export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = {
+  drive: [
+    { card: "heaped", says: "Heaped Cairn counts as two, so Drive Home hits four times." },
+    { card: "waymark", says: "The Waymark lights the room, and Drive Home hits twice." },
+    { card: "cairn", says: "One Cairn standing makes it two blows, and two make it four." },
+  ],
+  fold: [
+    { card: "turf", says: "A wall that gets up again, and hits for what it gains." },
+    { card: "hurdle", says: "Foes that hit it are Blinded, and your walls hit back." },
+    { card: "raisecourse", says: "Every wall gains health at once, and hits for all of it." },
+  ],
+  temper: [
+    { card: "hatchet", says: "Temper lifts the Hatchet, and it fires again when it fells." },
+    { card: "drawedge", says: "Temper lifts edges. Lay your best after Draw the Edge." },
+    { card: "adze", says: "An edge more for Temper, and the foe it hits is Undermined." },
+  ],
+  lightroom: [
+    { card: "glowworm", says: "With the jar lit too, every card you lay after them gains." },
+    { card: "ineyes", says: "Every light you lay makes both of these stronger." },
+    { card: "dazzle", says: "Light the Room, then Dazzle every foe in it." },
+  ],
+  burst: [
+    { card: "auger", says: "The more the Auger digs, the harder the vein bursts." },
+    { card: "follow", says: "Dig from any block, and all of that ore feeds the burst." },
+    { card: "muffle", says: "Dig without a sound, then let the vein burst." },
+  ],
+  featherplug: [
+    { card: "wedge", says: "Drive the Wedge in first, then double every Crack." },
+    { card: "drill", says: "Drill at the face to crack every foe, then double it all." },
+    { card: "scoring", says: "Start the Cracks with the iron, then double them." },
+  ],
+};
+
 /** How many of `OPENING` the first morning lays out (core `FirstChoice.draw`). */
 export const OPENING_DRAW = 3;

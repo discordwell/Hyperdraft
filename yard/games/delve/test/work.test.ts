@@ -114,21 +114,24 @@ function promise3(m: Course): void {
 function promise4(m: Course): void {
   const r = rulesOf("salt");
   const t = COURSE_TUNING;
-  // Read the Grain, then a Chisel fired twice: a roots-metal Pick fires three tiers past the top.
+  // Read the Grain (two tiers for the third card to its right), then a Chisel fired twice: a roots-metal Pick fires four
+  // tiers past the top.
   const c = plain("salt");
   const f = fakeFight();
   m.work(c, [lay(1, "grain", 0), lay(2, "swing", 1), lay(3, "chisel", 2), lay(4, "pick", 3, ROOTS)], f.port, r);
-  expect(callsOf(f.calls, "fired").find((x) => x.card === 4)!.tier).toBe(ROOTS + 3);
-  expect(hitsBy(f.calls, 4)).toEqual([M(ROOTS + 3)]);
-  expect(M(ROOTS + 3)).toBe(t.magnitude[ROOTS]! + 3 * t.magnitudePast);
+  expect(callsOf(f.calls, "fired").find((x) => x.card === 4)!.tier).toBe(ROOTS + 4);
+  expect(hitsBy(f.calls, 4)).toEqual([M(ROOTS + 4)]);
+  expect(M(ROOTS + 4)).toBe(t.magnitude[ROOTS]! + 4 * t.magnitudePast);
   // At the next Work it fires at its own tier.
   const next = fakeFight();
   m.work(c, [lay(4, "pick", 3, ROOTS)], next.port, r);
   expect(hitsBy(next.calls, 4)).toEqual([M(ROOTS)]);
-  // A Hone fired twice stacks the same way: Read the Grain and two fires of the Hone.
+  // The tiers a honed card gains as it fires last the fight, past the top too (2026-12-22): two fires of a Hone, two a fire.
+  const honed = plain("salt");
   const hone = fakeFight();
-  m.work(plain("salt"), [lay(1, "grain", 0), lay(2, "swing", 1), lay(5, "hone", 2), lay(4, "pick", 3, ROOTS)], hone.port, r);
-  expect(hitsBy(hone.calls, 4)).toEqual([M(ROOTS + 3)]);
+  m.work(honed, [lay(1, "swing", 0), lay(5, "hone", 1), lay(4, "pick", 2, ROOTS)], hone.port, r);
+  m.work(honed, [lay(4, "pick", 2, ROOTS)], hone.port, r);
+  expect(hitsBy(hone.calls, 4)).toEqual([M(ROOTS), M(ROOTS + 2)]);
 }
 
 /**
@@ -329,11 +332,10 @@ function promise22(m: Course): void {
   expect(eventsOf(one.calls, "rang")).toEqual([1]);
   expect(hitsBy(one.calls, 1)).toEqual([3, 3]);
   expect([c.loose, c.dug, c.seam.ore]).toEqual([1, 0, c.seam.start]);
-  // A Muffle to its left quiets its ore: no ring.
+  // A Muffle to its left does not quiet it (2026-12-22): ore shaken loose is no dig.
   const muffled = fakeFight([{}, {}]);
   m.work(c, [lay(2, "muffle", 0)], muffled.port, r);
-  expect(eventsOf(muffled.calls, "rang")).toEqual([]);
-  expect(eventsOf(muffled.calls, "quiet")).toEqual([1]);
+  expect([eventsOf(muffled.calls, "rang"), eventsOf(muffled.calls, "quiet")]).toEqual([[1], []]);
   // Burst the Vein counts its ore (A3 r1, LN167 R5: loose ore is ore beyond the seam's own, which it reads at its own
   // size a count, P-lode's); the seam's own dug ore does not move.
   const burst = fakeFight([{}, {}]);
@@ -687,7 +689,7 @@ describe("the Work's promises", () => {
   it("promise 12: the growing spikes read forty after forty Works; the Fold's step at Work 40 is its step at Work 2; Temper beside stone edges lifts nothing and does not ring", () => promise12(real));
   it("promise 18: a spike that is a wall lies flat, keeps its block and stands again at its next fire; Topple to its right throws down a drystone wall and frees its block", () => promise18(real));
   it("promise 19: no card digs while a wall stands on the last block; a prop moves the face past it", () => promise19(real));
-  it("promise 22: Struck Lode's ore is ore dug, not the seam's; its ring is that ore; a Muffle quiets it", () => promise22(real));
+  it("promise 22: Struck Lode's ore is ore dug, not the seam's; its ring is that ore; a Muffle does not quiet it", () => promise22(real));
   it("promise 25: Drive Home makes 1 + c(c+1)/2 separate hits for the c Cairns standing as it fires (A3 r1, bold B2); nothing else adds, and Temper does not raise it", () => promise25(real));
   it("promise 28: while the Fold stands every wall mends (w-1)w/2 times its M more and strikes for it; a wall built under it strikes at once; two Folds' steps add (A3 r1 cap 5)", () => promise28(real));
   it("promise 29: Temper stands on its block and lifts the edges to its right by 1, 3, 6, from the Work it is set (temperSet whole, as decided: A3 r1, bold B1); two Tempers' lifts add", () => promise29(real, "whole"));
@@ -776,7 +778,7 @@ describe("the Work's rules beside the promises", () => {
   it("litTier: a hit on a lit foe fires that many tiers higher (fork fell-light)", () => {
     const f = fakeFight([{}, {}]);
     real.work(plain("fell"), [lay(1, "sledge", 0)], f.port, rulesOf("fell", { litTier: 1 }));
-    const sledge = (tier: number): number => 2 * M(tier) + 2;
+    const sledge = (tier: number): number => 3 * M(tier);
     expect(hitsBy(f.calls, 1)).toEqual([sledge(BLUESILVER), sledge(STONE)]);
   });
 
@@ -910,7 +912,8 @@ describe("the roads' switches each change the Work (forks mason-blow and temper-
       real.work(c, [lay(5, "topple", 4)], f.port, r);
       return hitsBy(f.calls, 5);
     };
-    expect([thrown(0), thrown(1)]).toEqual([[90], [90 * 4]]);
+    // Topple's own M more (2026-12-22), once: 5 at stone.
+    expect([thrown(0), thrown(1)]).toEqual([[90 + M(STONE)], [90 * 4 + M(STONE)]]);
   });
 
   it("temperPer 3 (three-a-step, round 6's step) and 1 (LN167 R1's arm 2): Temper's steps are 3, 9, 18 and 1, 3, 6", () => {
@@ -955,7 +958,7 @@ describe("the roads' switches each change the Work (forks mason-blow and temper-
 
 describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   it("break: a card whose next reaches left, caught by promise 1's order example", async () => {
-    const m = await planted(["return end + 1 < len ? [end + 1] : [];", "return end - 1 >= 0 ? [end - 1] : [];"]);
+    const m = await planted(["return first < len ? [first] : [];", "return end - 1 >= 0 ? [end - 1] : [];"]);
     expect(() => promise1(m)).toThrow(/expected/);
   });
 
@@ -980,7 +983,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   it("break: Temper counting a counted edge to its left in the Work it is set, caught by the left-untouched example", async () => {
-    const m = await planted(["(self.at < 0 || l.at > end) && counts(l)", "counts(l)"]);
+    const m = await planted(["return temperTiers(t, countedEdges(x, end), set);", "return temperTiers(t, countedEdges(x), set);"]);
     expect(() => leftUntouched(m)).toThrow(/the counted edges to Temper's right: expected/);
   });
 
@@ -999,7 +1002,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   it("break: Drive Home counting the fires before it (the rule before T3 round 3), caught by promise 25 behind two Picks", async () => {
     const m = await planted(
       ["  const builtNow: Built[] = [];\n", "  const builtNow: Built[] = [];\n  let fires = 0;\n"],
-      ["      fire(s, b, tier);\n", "      fire(s, b, tier);\n      fires++;\n"],
+      ["      fire(s, b, tier, k);\n", "      fire(s, b, tier, k);\n      fires++;\n"],
       [DRIVE, "const times = 1 + fires;"],
     );
     expect(() => promise25(m)).toThrow(/behind two Picks: expected/);
@@ -1032,7 +1035,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   it("break: Drive Home raised by Temper (an edge, as before T3 round 4), caught by promise 25 and promise 29", async () => {
-    const m = await planted(['(s.data.kind === "edge" ? edgeTiers(b) : 0)', '(s.data.kind !== "stands" ? edgeTiers(b) : 0)']);
+    const m = await planted(["(x.edges[b]! > 0 ? edgeTiers(b) : 0)", '(s.data.kind !== "stands" ? edgeTiers(b) : 0)']);
     expect(() => promise25(m)).toThrow(/Drive Home's tier beside Temper: expected/);
     expect(() => promise29(m, "fewer")).toThrow(/fewer: Drive Home is not lifted: expected/);
   });
@@ -1088,16 +1091,16 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   // Promise 29's and promise 12's breaks for Temper (16.3; T3 rounds 5 and 6; LN92 (4)).
-  // A4 r2 (LN456): the bar is read in one place, ops/edges.ts `countedEdge`, which work.ts calls as `counts`.
-  const COUNTS = "const counts = (l: LaidCard): boolean => countedEdge(x, l);";
+  // A4 r2 (LN456): the bar is read in one place, ops/edges.ts `countedEdges`.
+  const COUNTS = "return temperTiers(t, countedEdges(x, end), set);";
 
   it("break: a Temper that counts stone edges, caught by promise 29", async () => {
-    const m = await planted([COUNTS, 'const counts = (l: LaidCard): boolean => l.data.kind === "edge";']);
+    const m = await planted([COUNTS, "return temperTiers(t, x.edges.filter((edges, at) => at > end && edges > 0).length, set);"]);
     expect(() => promise29(m, "fewer")).toThrow(/a stone Pick and a stone Chisel count for nothing: expected/);
   });
 
   it("break: a Temper that counts Chisels at any tier (draft-4's), caught by promise 29", async () => {
-    const m = await planted([COUNTS, 'const counts = (l: LaidCard): boolean => countedEdge(x, l) || (l.data.kind === "edge" && l.data.ops.some((op) => op.op === "tier"));']);
+    const m = await planted([COUNTS, 'return temperTiers(t, countedEdges(x, end) + row.filter((l) => l.at > end && l.tier === r.starterTier && l.data.kind === "edge" && l.data.ops.some((op) => op.op === "tier")).length, set);']);
     expect(() => promise29(m, "fewer")).toThrow(/a stone Pick and a stone Chisel count for nothing: expected/);
   });
 
@@ -1123,7 +1126,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   it("break: a Temper that lifts nothing in the Work it is set while temperSet is fewer (the wait made a rule; LN74), caught by promise 29", async () => {
-    const m = await planted(["return temperTiers(t, k, set);", "return set ? 0 : temperTiers(t, k, set);"]);
+    const m = await planted(["return temperTiers(t, countedEdges(x, end), set);", "return set ? 0 : temperTiers(t, countedEdges(x, end), set);"]);
     expect(() => promise29(m, "fewer")).toThrow(/fewer: the Work it is set: expected/);
   });
 
@@ -1134,7 +1137,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   it("each planted copy is the real module with its one line put back: every example passes on an unchanged copy", async () => {
-    const m = await planted(["return end + 1 < len ? [end + 1] : [];", "return end + 1 < len ? [end + 1] : [];"]);
+    const m = await planted(["return first < len ? [first] : [];", "return first < len ? [first] : [];"]);
     for (const example of [promise1, promise3, promise4, promise5, promise7, promise12, promise18, promise19, promise22, promise25, promise28, promise32, muffledDig, toppleLeft, leftUntouched]) example(m);
     for (const set of ["fewer", "waits", "whole"] as const) promise29(m, set);
   });

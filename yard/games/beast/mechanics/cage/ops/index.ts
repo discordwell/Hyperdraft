@@ -9,6 +9,7 @@ import type { CagePort, CageState, FamStates, PoolCardEv, RuleCtx, ScalesCount, 
 import { POOL_CARD_EVS } from "../../types.ts";
 import { dares } from "../../dare/cage-side.ts";
 import { trophies } from "../trophies.ts";
+import { aims } from "./aims.ts";
 import { build } from "./build.ts";
 import { crowd } from "./crowd.ts";
 import { dread } from "./dread.ts";
@@ -16,6 +17,7 @@ import type { Family, FoldCtx, PointCtx, Points, TrophyRule } from "./family.ts"
 import { giveaway } from "./giveaway.ts";
 import { marks } from "./marks.ts";
 import { show } from "./show.ts";
+import { turn } from "./turn.ts";
 import { volume } from "./volume.ts";
 
 // The registry is read when it is first used, never as it loads: a family imports it (famOf, at, acts), so where a reader
@@ -24,10 +26,10 @@ import { volume } from "./volume.ts";
 let all: readonly Family[] | undefined;
 let byWord: ReadonlyMap<string, Family> | undefined;
 
-/** Every family, in the order the cage calls their points: the word families, then the trophies, then the dares' cage side. */
+/** Every family, in the order the cage calls their points: the word families (the turn's first, for the Block it keeps), then the trophies, then the dares' cage side. */
 export function families(): readonly Family[] {
   if (all !== undefined) return all;
-  const got = [marks, show, volume, dread, crowd, build, giveaway, trophies, dares];
+  const got = [turn, marks, show, volume, dread, crowd, build, giveaway, aims, trophies, dares];
   if (got.some((f) => f === undefined)) throw new Error("the pool's registry was read while a family was still loading: a family reads it only inside a function (ops/family.ts)");
   return (all = got);
 }
@@ -79,6 +81,7 @@ export const at = {
   afterNoise: run("afterNoise"),
   played: run("played"),
   aim: run("aim"),
+  again: run("again"),
   frightened: run("frightened"),
   ran: run("ran"),
   door: run("door"),
@@ -139,7 +142,7 @@ export function trophyRule(k: TrophyKey): (TrophyRule & { readonly by: Family })
 export const poolRelicText = (game: Game, k: TrophyKey): string | null => trophyRule(k)?.text(game) ?? null;
 
 /** Why a card carrying pool word `ev` cannot be played now (its family's `refuse`), or null where it can. */
-export function poolRefusal(ev: string, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx }): string | null {
+export function poolRefusal(ev: string, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx; readonly n: number }): string | null {
   const f = familyOf(ev);
   return f?.refuse === undefined ? null : f.refuse(ev as PoolCardEv, p);
 }

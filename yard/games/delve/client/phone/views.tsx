@@ -8,7 +8,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { FenceView, RelicId } from "../../../../packages/core/src/index.ts";
 import { cardsForSale } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Rect, Size, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../../packages/shell/src/page.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -22,21 +22,26 @@ import { PLACE_NAMES } from "../../content/fights.ts";
 import { TopBar, kitDoes } from "../bar.tsx";
 import { KIT_FLAGS } from "../../content/kit.ts";
 import { RunSection, WaysOn, placeOfAct } from "../grid.tsx";
+import { OfferedPair } from "../pair.tsx";
 import { Peekable } from "../peek.tsx";
-import type { DelveObs, Model, Shape } from "../shape.tsx";
-import { CONTROL, HOUSE_ART, VALUE, keepsakeArt } from "../shape.tsx";
+import type { DelveObs, Model, NightWork, Shape } from "../shape.tsx";
+import { CONTROL, VALUE, keepsakeArt } from "../shape.tsx";
+import { RestYard } from "../skin/theatre.tsx";
+import { NIGHT_LINE, NightChoice, NightPick, SHUT_NIGHT, sleptWords, spentCard, spentWords } from "../bunk.tsx";
+import type { NightCard } from "../bunk.tsx";
 import { KIT_RING, RUN } from "../skin.tsx";
 import { pageObs, playedGame } from "../table.tsx";
 import { HOSTS, choiceLine } from "../views.tsx";
 import type { Host } from "../views.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
 import type { EventChoiceView } from "../event.ts";
-import { Backdrop, Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, OPEN_REMOVAL, RUN_LINE, SHUT_REMOVAL, STOCK_INK, SoldMark, TradeCard, WarePrice, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, removalLine, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, sleptWords, stockLine, traderLine, wonGoldWords } from "../views.tsx";
+import { Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, OPEN_REMOVAL, RUN_LINE, SHUT_REMOVAL, STOCK_INK, SoldMark, TradeCard, WarePrice, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, removalLine, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, traderLine, wonGoldWords } from "../views.tsx";
 import type { RemovalStock, Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
+import { GAP } from "./fight.tsx";
 import { BAR_H, TAP } from "./rect.tsx";
 import type { WareAt } from "./pages.tsx";
-import { CHOICE, choiceH, KEEPSAKE_PIC, phoneEventLayout, phoneRemovalLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, REMOVAL_TAB } from "./pages.tsx";
+import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneRemovalLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, REMOVAL_TAB } from "./pages.tsx";
 import { acrossCentres, PhoneMap } from "./map.tsx";
 
 type Props = ViewProps<Shape>;
@@ -122,21 +127,84 @@ export function PhoneRun(props: Props) {
   );
 }
 
-/** The rest's page on a phone: the house, what the bunk gave back, the ways on, the forge in the column. */
+/** A night's list's line on a phone, where no pointer passes over a card: Keld's cards are drawn as she would make them, and a hold reads both. */
+const PHONE_LIST_LINE = { sit: "Each card as Keld would make it. Tap the one she raises.", burn: "Tap the card you burn." } as const;
+
+/** A night's cards on a phone (bunk.tsx `NightList`), in one row over the page: a tap spends the night on a card, Back shuts it unspent. */
+function PhoneNightList(props: { readonly work: NightWork; readonly picks: readonly NightCard[]; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"] }) {
+  const l = phoneNightLayout(props.size, { cards: props.picks.length });
+  const backTip = useTip({ title: "Back", line: "The night is still yours to spend." });
+  return (
+    <div data-region="night-list" style={{ ...at(rectOf(l, "night list")!), zIndex: 2, background: "var(--paper)", color: "var(--on-paper)" }}>
+      <h2 className="display" style={{ ...at(shift(rectOf(l, "heading")!, rectOf(l, "night list")!)), margin: 0, fontSize: 14, lineHeight: 1.2, display: "flex", alignItems: "center" }}>
+        {PHONE_LIST_LINE[props.work]}
+      </h2>
+      <UiButton control={CONTROL.nightBack} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_NIGHT })} style={{ ...at(shift(rectOf(l, "back")!, rectOf(l, "night list")!)), minHeight: TAP }}>
+        Back
+      </UiButton>
+      <div data-zone={props.work} style={{ ...at(shift(rectOf(l, "row")!, rectOf(l, "night list")!)), display: "flex", gap: 12, alignItems: "flex-start", justifyContent: l.scrolls ? "flex-start" : "center", padding: "6px 0", boxSizing: "border-box", overflowX: "auto", overflowY: "hidden" }}>
+        {props.picks.map((p) => (
+          <NightPick key={p.key} pick={p} work={props.work} o={props.o} size={l.face} raised={props.work === "sit"} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The bunk's page on a phone (bunk.tsx `Rest`): its night's choices, or what the night did and the ways on; the forge in the column. */
 export function PhoneRest(props: Props) {
   const m = props.model;
   const o = pageObs(m);
-  const { layer, stops, tiles, rest } = runParts(m);
+  const { layer, stops, tiles, rest, nights } = runParts(m);
   if (o === null) return <PhonePage {...props} region="rest">{null}</PhonePage>;
   const size = props.box.size;
-  const l = phoneRestLayout(size, { ways: Object.keys(stops).length, tiles: tiles.length, leftover: rest.length });
+  const l = phoneRestLayout(size, { choosing: nights !== null, ways: Object.keys(stops).length, tiles: tiles.length, leftover: rest.length });
+  const yard = (
+    <div style={{ position: "absolute", left: 0, top: BAR_H, width: size.w, height: size.h - BAR_H, overflow: "hidden", isolation: "isolate" }}>
+      <RestYard left={0.1} right={0.3} />
+    </div>
+  );
+  const beside = (
+    <>
+      <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
+      <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
+    </>
+  );
+  if (nights !== null) {
+    const work = m.night ?? null;
+    const picks = work === null ? [] : nights.cards[work];
+    return (
+      <PhonePage {...props} region="rest">
+        <div inert={picks.length > 0} aria-hidden={picks.length > 0 ? true : undefined} style={{ position: "absolute", inset: 0 }}>
+          {yard}
+          <h2 className="display" style={{ ...at(rectOf(l, "line")!), ...SLAB, margin: 0, fontSize: 16, lineHeight: 1.2, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            {NIGHT_LINE}
+          </h2>
+          {(["sleep", "sit", "burn"] as const).map((on) => {
+            const r = rectOf(l, on)!;
+            return (
+              <div key={on} style={at(r)}>
+                <NightChoice on={on} nights={nights} o={o} size={r} pic={Math.min(NIGHT_CHOICE.pic, Math.round(r.h * 0.4))} px={{ title: `${NIGHT_CHOICE.title}px`, line: `${NIGHT_CHOICE.line}px` }} style={{ borderRadius: 8 }} send={props.send} />
+              </div>
+            );
+          })}
+          {beside}
+        </div>
+        {work !== null && picks.length > 0 && <PhoneNightList work={work} picks={picks} o={o} size={size} send={props.send} />}
+      </PhonePage>
+    );
+  }
   const slept = rectOf(l, "slept")!;
   const on = rectOf(l, "ways on")!;
+  const spent = spentCard(m, o);
   return (
     <PhonePage {...props} region="rest">
-      <div style={{ position: "absolute", left: 0, top: BAR_H, width: size.w, height: size.h - BAR_H, overflow: "hidden" }}>
-        <Backdrop artKey={HOUSE_ART} box={props.box} />
-      </div>
+      {yard}
+      {spent !== null && (
+        <p data-night-done={spent.on} className="display" style={{ ...at({ ...slept, w: on.x + on.w / 2 > slept.x ? 2 * (on.x + on.w / 2 - slept.x) : slept.w }), ...SLAB, margin: 0, padding: "0 10px", fontSize: 14, lineHeight: 1.2, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
+          {spentWords(spent.on, spent.card)}
+        </p>
+      )}
       {m.rested > 0 && (
         <div style={{ ...at(slept), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <Gain glyph="house" n={m.rested} size={24} font="20px" says={{ title: "The bunk", line: sleptWords(m.rested) }} attrs={{ "data-slept": String(m.rested) }} />
@@ -147,8 +215,7 @@ export function PhoneRest(props: Props) {
           <WaysOn map={layer.map} open={stops} />
         </div>
       )}
-      <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
-      <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
+      {beside}
     </PhonePage>
   );
 }
@@ -196,7 +263,7 @@ export function PhoneKitTaken(props: { readonly flag: string }) {
 export function PhoneReward(props: Props) {
   const m = props.model;
   const o = pageObs(m);
-  const { cards, relics, skip, leave, tiles, rest } = rewardParts(m);
+  const { cards, relics, skip, leave, forge, tiles, rest } = rewardParts(m);
   const skipTip = useTip({ title: "Skip", line: "Take no card. Your deck stays as it is." });
   const leaveTip = useTip({ title: "Skip", line: relics.length === 1 ? "Leave it where it is." : "Take none of them." });
   if (o === null) return <PhonePage {...props} region="reward">{null}</PhonePage>;
@@ -220,25 +287,30 @@ export function PhoneReward(props: Props) {
   ];
   const ways = skip ?? leave;
   const relicText = relics.reduce((a, r) => Math.max(a, `${r.name} — ${r.text}`.length), 0);
-  const l = phoneRewardLayout(size, { kind, cards: cards.length, relics: relics.length, gains: gains.length, next: next !== null, skip: ways !== null, tiles: tiles.length, leftover: rest.length, relicChars: relicText, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length });
+  const pairs = cards.some((c) => c.partner !== null);
+  // The first morning's pairs take the forge's room while no raise is open to her, as the desk's opening does.
+  const forged = pairs ? forge.length > 0 : kind !== "opening" || tiles.length > 0;
+  const l = phoneRewardLayout(size, { kind, cards: cards.length, relics: relics.length, gains: gains.length, next: next !== null, skip: ways !== null, tiles: forged ? tiles.length : 0, leftover: rest.length, relicChars: relicText, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length, pairs });
+  // The first morning's row (pages.tsx `morningLayout`): the heading, the next fight and the two lines share its height.
+  const morning = pairs && rectOf(l, "skip")?.y === rectOf(l, "heading")?.y;
   const heading = rewardHeading(kind, o.inner);
   const head = rectOf(l, "heading")!;
   const offer = rectOf(l, "offer");
   return (
     <PhonePage {...props} region="reward">
       {heading !== null && (
-        <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ ...at(head), margin: 0, fontSize: 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
+        <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ ...at(head), margin: 0, fontSize: pairs ? 15 : 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
           {heading}
           {kind === "fight" && cards.length > 0 ? ` ${TAKE_LINE}` : null}
         </h2>
       )}
       {next !== null && (
         <div style={{ ...at(rectOf(l, "next")!), display: "flex", alignItems: "center", fontSize: 13, overflow: "hidden" }}>
-          <NextFight next={next} />
+          <NextFight next={next} {...(morning ? { px: 13 } : {})} />
         </div>
       )}
       {kind === "opening" && (
-        <div data-opening-lines="" style={{ ...at(rectOf(l, "opening lines")!), fontSize: 13, lineHeight: 1.3, overflowY: "auto" }}>
+        <div data-opening-lines="" style={{ ...at(rectOf(l, "opening lines")!), fontSize: morning ? PAIRS_LINES_PX : 13, lineHeight: morning ? 1.2 : 1.3, overflowY: "auto" }}>
           <span data-words="story">{OPENING_STORY}</span>{" "}
           <span data-words="rules">
             <Words text={OPENING_RULE} />
@@ -255,7 +327,16 @@ export function PhoneReward(props: Props) {
       })}
       {cards.length > 0 && offer !== null && (
         <div data-zone="reward" data-glide="" style={{ ...at(offer), overflowX: l.cardsScroll ? "auto" : "visible", overflowY: "hidden" }}>
-          {cards.map((c, i) => {
+          {cards.map(({ partner, ...c }, i) => {
+            if (l.pair !== null && partner !== null) {
+              const { w, h } = l.pair.size;
+              const first = rectOf(l, "pair 1")!;
+              return (
+                <div key={c.uid} style={{ position: "absolute", left: first.x - offer.x + i * (w + GAP), top: first.y - offer.y, width: w, height: h }}>
+                  <OfferedPair pair={{ ...c, partner }} o={o.inner} box={l.pair} />
+                </div>
+              );
+            }
             const r = rectOf(l, `card ${i + 1}`) ?? { x: offer.x + i * (l.face.w + 8), y: offer.y, w: l.face.w, h: l.face.h };
             return (
               <div key={c.uid} style={{ position: "absolute", left: r.x - offer.x, top: r.y - offer.y, width: l.face.w, height: l.face.h }}>
@@ -271,7 +352,7 @@ export function PhoneReward(props: Props) {
         const take = rectOf(l, `take ${i + 1}`);
         return pic === null || words === null || take === null ? null : <RelicRow key={r.relic} relic={r.relic} name={r.name} text={r.text} k={r.key} pic={pic} words={words} take={take} />;
       })}
-      {(kind !== "opening" || tiles.length > 0) && <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />}
+      {forged && <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />}
       {ways !== null && rectOf(l, "skip") !== null && (
         <ActionButton actionKey={ways} moveOn="skip" tip={skip !== null ? skipTip : leaveTip} style={{ ...at(rectOf(l, "skip")!), minHeight: TAP }}>
           Skip

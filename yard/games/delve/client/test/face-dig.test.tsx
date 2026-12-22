@@ -30,8 +30,8 @@ const flat = (l: readonly LogEntry[]): GameEvent[] => l.flatMap((x) => ("block" 
 const kinds = (Object.keys(KINDS) as KindKey[]).filter((k) => game.content.cards[kindId(k)] !== undefined);
 /** Every card that digs. */
 const DIGGERS: readonly KindKey[] = kinds.filter((k) => (KINDS[k].course as CourseCardData).digs !== undefined);
-/** What may stand to the face card's left: nothing, a card that adds ore, digs the seam out, fires it twice, or digs first. */
-const LEADS: readonly (readonly KindKey[])[] = [[], ["dowsing"], ["gad"], ["swing"], ["follow", "pick"]];
+/** What may stand to the face card's left: nothing, a card that adds ore, has it dig more, digs the seam out, fires it twice, or digs first. */
+const LEADS: readonly (readonly KindKey[])[] = [[], ["claimcairn"], ["prospector"], ["gad"], ["swing"], ["follow", "pick"]];
 const STAMP = keepsakeId("stamp");
 
 /** The meadow's first fight, its course long enough for every lead and digger. */

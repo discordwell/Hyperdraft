@@ -14,6 +14,7 @@ import { createCard, drawFrom, gainGold, gainPlace, giveRelic, healRun, offerTie
 import type { Change, EventChoice, EventDef, Outcome } from "../../content/events.ts";
 import { EVENTS, EVENT_BY_ID, betOf, givesOf, walksOn } from "../../content/events.ts";
 import type { CourseRun, EventMet } from "../types.ts";
+import { NIGHT_ACT, bunkApply, bunkMenu } from "./bunk.ts";
 import { forgeApply, forgeMenu, oreOf, withFree } from "./forge.ts";
 import { kindId } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
@@ -243,6 +244,18 @@ export function eventMenu(game: Game, run: RunState, r: Json | null, at?: HubAt)
     });
 }
 
+/**
+ * Whether an event's act is a gift with a catch (core `HubActs.trap`): a choice that costs health, or whose gamble may,
+ * and that gives something or may. A price in gold, ore or a card of the deck is a trade, and Walk on gives nothing.
+ */
+export function isTrap(payload: string): boolean {
+  const m = /^event:([a-z]+):([0-9]+)$/.exec(payload);
+  const c = m === null ? undefined : EVENT_BY_ID.get(m[1]!)?.choices[Number(m[2])];
+  if (c === undefined) return false;
+  const hurts = (x: Change): boolean => x.k === "hp" && x.n < 0;
+  return [...c.pays, ...getsOf(c)].some(hurts) && getsOf(c).some((x) => !hurts(x));
+}
+
 /** Makes one change to the run; returns the course's run state as it then stands. `k` counts the cards made, for their rolls. */
 function change(sim: Sim, r: Json | null, here: EventHere, c: Change, k: { n: number }): Json | null {
   const run = sim.state.run;
@@ -341,12 +354,17 @@ export function saidAt(here: EventHere): string | null {
 
 /**
  * The course's acts between fights: the event the run stands at, while it waits on a choice or a Go on, else Keld's
- * forge (forge.ts), so the forge is open again once the event is done.
+ * forge (forge.ts), so the forge is open again once the event is done; and before the forge's raises, the bunk's nights
+ * while it waits on one (bunk.ts).
  */
 export const courseHub: HubActs = {
   menu: (game, run, r, at) => {
     const given = eventMenu(game, run, r, at);
-    return given.length > 0 ? given : forgeMenu(game, run, r);
+    return given.length > 0 ? given : [...bunkMenu(game, run), ...forgeMenu(game, run, r)];
   },
-  apply: (sim, r, payload) => (payload.startsWith("event:") ? eventApply(sim, r, payload) : forgeApply(sim, r, payload)),
+  apply: (sim, r, payload) => {
+    if (payload.startsWith("event:")) return eventApply(sim, r, payload);
+    return NIGHT_ACT.test(payload) ? bunkApply(sim, r, payload) : forgeApply(sim, r, payload);
+  },
+  trap: (_game, payload) => isTrap(payload),
 };

@@ -38,7 +38,8 @@ test("a wide card's words are no smaller than a one-block card's beside it", asy
       await page.evaluate(() => (window as unknown as Win).__yard.settled());
       const faces = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>("[data-card-uid]")]
-          .filter((c) => c.offsetWidth > 0 && c.closest("[data-drag-ghost], [data-drag-back]") === null)
+          // A card drawn small (a chip, a name tab) says no words of its text.
+          .filter((c) => c.offsetWidth > 0 && c.closest("[data-drag-ghost], [data-drag-back]") === null && c.querySelector(".card-text") !== null)
           .map((c) => {
             const t = c.querySelector<HTMLElement>(".card-text")!;
             const r = t.getBoundingClientRect();

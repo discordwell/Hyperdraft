@@ -31,7 +31,7 @@ import { ART, CONTROL } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { cardNumbers } from "../table.tsx";
 import { bareMarks, packMarks } from "../fight.tsx";
-import { OPEN_TAKE_OUT, STUDY_WORDS_LEAST, heldTip, WON_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, viewsOf } from "../views.tsx";
+import { OPEN_TAKE_OUT, STUDY_WORDS_LEAST, heldTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, viewsOf } from "../views.tsx";
 
 vi.mock("../raised.tsx", () => ({
   raisedOf: (c: CardFaceView, uid: number) =>
@@ -257,7 +257,8 @@ describe("the ending (screens.json 'Death and victory')", () => {
     const first = draw(o, 0);
     expect(first).toContain("Everybody, this is SCP-3125.");
     expect(first).toContain('data-control="ending-continue"');
-    expect(first).not.toContain('data-control="next-video"');
+    // The story's pictures come first: the next video waits on the end card.
+    expect(first).not.toContain('data-control="again"');
   });
 
   // The ending is a page of its own, so screen.dress holds each line over its picture to CAPTION_WORDS;
@@ -300,7 +301,9 @@ describe("the ending (screens.json 'Death and victory')", () => {
     // lines; it stands in that band, once.
     expect(card.slice(card.indexOf("data-scene-lines="))).toMatch(new RegExp(`^[^]*?data-caption[^>]*>[^]*?>${WON_WORDS}<`));
     expect(card.split(WON_WORDS).length - 1).toBe(1);
-    expect(card).toMatch(new RegExp(`data-tip="${ENDING_TIPS.video.title}" data-tip-line="${ENDING_TIPS.video.line}"[^>]*data-control="next-video"[^>]*>NEXT VIDEO<`));
+    expect(card).toMatch(new RegExp(`data-tip="${AGAIN_WORDS.won}"[^>]*data-control="again"[^>]*>${AGAIN_WORDS.won}, on Regular<`));
+    expect(card).toContain('data-control="choose-run"');
+    expect(card).toContain(`data-tip="${ENDING_TIPS.title.title}" data-tip-line="${ENDING_TIPS.title.line}"`);
     expect(card).toContain(`data-control="${CONTROL.toTitle}"`);
     expect(card).not.toContain('data-control="ending-continue"');
     // His block, each cell behind its door with its days, as the facts give them; no score.
@@ -315,7 +318,11 @@ describe("the ending (screens.json 'Death and victory')", () => {
     expect(endingPagesOf(lost).some((p) => p.card === true)).toBe(false);
     const last = draw(lost, 1);
     expect(count(last, "data-block-cell=")).toBe(BLOCK.length);
-    expect(last).not.toContain('data-control="next-video"');
+    // The next run is one press from either page, on the difficulty just lost on (2026-12-22).
+    for (const n of [0, 1]) {
+      const hard = draw({ ...lost, run: { ...lost.run, difficulty: "hard" } } as BeastObs, n);
+      expect(hard).toMatch(new RegExp(`data-control="again"[^>]*>${AGAIN_WORDS.lost}, on Hard<`));
+    }
     expect(last).not.toContain(WON_WORDS);
     expect(draw(over("lost", [], []), 0)).not.toContain("ending-block");
   });
@@ -326,7 +333,8 @@ describe("the ending (screens.json 'Death and victory')", () => {
     const rooms = Object.keys(passed).slice(0, 2);
     const run = (f: readonly string[]) => ({ run: { ...obsOf(PAGES.get("card")!).run, flags: f as never } });
     const names = rooms.map((c) => game.content.enemies[game.content.cases[c as never]!.enemies[0]!.enemy]!.name);
-    expect(caughtAtGate(game, run(rooms.map((c) => passed[c as never]!)))).toEqual(names);
+    // The last walked past is the first in, as the Doorman's queue has them (mechanics/cage/data.ts `queueOf`).
+    expect(caughtAtGate(game, run(rooms.map((c) => passed[c as never]!)))).toEqual(names.toReversed());
     expect(caughtAtGate(game, run([]))).toEqual([]);
     // A game whose last fight reads no walked-past room: none caught.
     const last = game.content.acts.at(-1)!.boss.fallback;

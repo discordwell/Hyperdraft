@@ -8,13 +8,13 @@
 //
 // The front gate (A4 r3, the act-three author, 2026-12-21; LN696, LN697, LN699, LN711; mechanics/cage/gate.ts). The
 // Doorman, in the Porter's place, is the act's boss and the first fight is him alone. Shut in, he unlocks his own cell
-// and changes: his second form calls in things of the yard and lets through what the run walked past (the queue: every
+// and changes: his second form lets in what the run walked past, then two things of the yard (the queue: every
 // Hard room of the run walked past, in all three acts, sends its thing ahead to the gate, each act's `passed` flag;
 // `mech.cage.queue`). Shut him in again and it is over for good. Then the door of SCP-3125's room stands open, and the
 // turn's end is the choice: walk away, a whole ending, or go in, to SCP-3125's part and the owner's script (the
 // terminal, the portal, five spider entities, the close). Both are wins of this one case; the act's ending reads the
-// script's flag (`WON`) and whether a spider is in a cell (`KEPT`). How hard his second form is grows with the Hard rooms
-// walked past, and taking a Hard room is how a run makes its gate smaller.
+// script's flag (`WON`) and whether a spider is in a cell (`KEPT`). Who comes in with his second form is what the run
+// walked past; what that costs, mechanics/cage/index.ts `queueAt`.
 //
 // Staging. A fight has no steps: it is won by caging the last thing (promise 11), so its stages are its waves. The Beast
 // stands at the left facing right, the open cage before him; the things stand at his right facing him, the first listed
@@ -172,8 +172,8 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
     people: [RUTH_BEHIND],
   },
 
-  // Row 12: the front gate. The Doorman alone (LN696); his second form calls a guard and a walker, and lets the queue
-  // through; then the door of SCP-3125's room (`GATE_CHAIN`; mechanics/cage/gate.ts).
+  // Row 12: the front gate. The Doorman alone (LN696); his second form lets the queue through, a guard and a walker of
+  // the yard at its end; then the door of SCP-3125's room (`GATE_CHAIN`; mechanics/cage/gate.ts).
   { key: "a3_gate", scene: "a3-boss", kind: "boss", things: ["gate_one"], calls: ["gate_guard", "fence_walker"], people: [RUTH_BEHIND] },
 ];
 
@@ -203,6 +203,14 @@ function nonEmpty<T>(xs: readonly T[], what: string): NonEmpty<T> {
 /** The script's flags (mechanics/cage/gate.ts): it was survived; a spider entity is in a cell as it ends (LN715). */
 const WON = flagId(`${PREFIX}a3_script_won`);
 const KEPT = flagId(`${PREFIX}a3_spider_kept`);
+
+/**
+ * Three quarters of its nerve is gone from each thing the run walked past, as the Doorman lets it in (the coordinator,
+ * 2026-12-22; mechanics/types.ts `CaseData.waited`). At half, SCP-035 and SCP-682 came in at 125 or more and were not
+ * shut in: the plain player won 22% of 18 arrivals on Hard, 39% with nothing walked past. At three quarters, 28% of 40
+ * against 38%, and a thing at 63 is worth shutting in for what it takes off the Doorman.
+ */
+const WAITED = 75;
 
 /**
  * The gate holds the run's queue (mechanics/types.ts `CaseData.queue`), which the Doorman's second form lets through,
@@ -257,7 +265,7 @@ function caseOf(p: Piece): CaseDef {
     ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
-    ...(p.kind === "boss" ? { queue: true as const, gate: GATE_CHAIN } : {}),
+    ...(p.kind === "boss" ? { queue: true as const, waited: WAITED, gate: GATE_CHAIN } : {}),
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);
@@ -306,7 +314,7 @@ const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.fromEntries(HARD.map((c) 
 const FLAGS: readonly FlagDef[] = [
   ...ACT_THREE_PIECES.filter((p) => p.kind === "hard").map((p) => {
     const what = foeName(p.things[0]);
-    return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it has gone on ahead of you to the front gate.` };
+    return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it waits for you with the Doorman.` };
   }),
   { id: WON, name: "SCP-3125, out of everybody's mind", meaning: "you went into SCP-3125's room after the Doorman and lasted until the proof went out." },
   { id: KEPT, name: "A spider entity, in a cell", meaning: "a spider entity was shut in a cell before the rest faded out of this world." },

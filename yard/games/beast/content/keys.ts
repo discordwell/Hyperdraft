@@ -26,9 +26,9 @@ export const thingId = (k: ThingKey): EnemyId => enemyId(`${PREFIX}${k}`);
  * `content/fights.ts` among Act 1's other pieces: three hall moths (the cold open *Hall Moths*); two night guards (*Two
  * Guards*); two drain hands and a moth (*The Drain*); two chairs and a night guard (*Two Chairs*); a rat swarm and a
  * moth (*The Drains*); the eyes and a moth (*A Thousand Eyes*, hard); the Hall Monitor and a guard (*The Hall
- * Monitor*, hard); the Grey Man and two moths (the boss). The forks unit's populations read these eight. Since A4 r3
- * the two Hard fights are the probe's own, kept for the forks unit and the tests that play them, and no map deals them:
- * Act 1's Hard rooms are famous SCPs (LN703; content/act1/index.ts, kind `probe`).
+ * Monitor*, hard); the Grey Man (the boss), who stood with two moths until 2026-12-22. The forks unit's populations read
+ * these eight. Since A4 r3 the two Hard fights are the probe's own, kept for the forks unit and the tests that play them,
+ * and no map deals them: Act 1's Hard rooms are famous SCPs (LN703; content/act1/index.ts, kind `probe`).
  */
 export const FIGHT_KEYS = ["moths", "guards", "drain", "chairs", "drains", "eyes", "monitor", "boss"] as const;
 export type FightKey = (typeof FIGHT_KEYS)[number];

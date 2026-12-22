@@ -2,7 +2,7 @@
 //
 //   --game ID                   the game, by its manifest yard/games/ID/game.json (default four-dollars)
 //   --skill expert|mid|newcomer|careless|greedy   a named skill from SKILLS below, spelled out in place (later flags win)
-//   --bot random|greedy|t2|c3|p4   the bot (default t2; p4 is T2 with the lookahead run policy)
+//   --bot random|greedy|t2|c3|p4|rs   the bot (default t2; p4 is T2 with the lookahead run policy; rs is T2 with the route by the route chain on trials)
 //   --runs N                    runs (default 100)
 //   --seeds dev|confirm|frozen  the seed pool (default dev); --from K starts K seeds in
 //   --variant NAME              play the game under its variant (loose, extra-loose; BRIEF 5.11; core variant.ts), before any override
@@ -12,11 +12,17 @@
 //   --relic id                  hold the relic from the run's start, repeatable
 //   --card id                   add the card to the starting deck, repeatable
 //   --archetype boot|lens|lips|key|book   archetype-forced
+//   --line LINE|even            a line arm: the line's cards first (run weights home, off; neutral for a card of no line;
+//                               defaults in run-policy.ts LINE_WEIGHTS),
+//                               or the deck's lines kept even (even); the game's lines (Her Mark: bruiser, legwork,
+//                               grifter, fixer, scholar). Not with --archetype
 //   --omit id / --prefer id     never / always take a card or relic, repeatable
 //   --upgrade-first x           Study upgrades these first: a card id or a card type (attack), repeatable
 //   --fallible EPS              pick among plans within EPS of the best (keyed roll)
 //   --run-temp T                on card rewards and board days, take an option with probability proportional to exp(score / T) (keyed roll; 0 takes the best)
 //   --route random              on a map (core run/map.ts), go on along a path at random, everything else as the bot would (route-gain.ts)
+//   --habits bold               a strong person's habits on top of the player the other flags name (habits.ts): at a rest it makes
+//                               cards better, it takes a hard fight over an easier way, it takes every gift with a catch
 //   --salt N                    the salt of the fallible and run-spread rolls (default 17), so one seed plays many ways
 //   --beam N --max-nodes N --samples N   T2's search numbers
 //   --exact-scry 0|1            answer a scry by trying every answer of up to 7 cards (Fork 10's alternative)
@@ -32,6 +38,7 @@
 //   --policy PATH|NAME          play by this run policy table (one `pnpm sim:fit` wrote, or a name in policy/: prior) in place of policy/run-policy.json
 //   --la-samples N --la-horizon N --la-boss 0|1 --la-beam N --la-nodes N --la-chance N   P4's lookahead numbers (and the fit's rollouts')
 //   --la-kinds card,relic,board,fence,hub   the run decisions P4 makes by lookahead (default all; hub: a module's act between fights)
+//   --rs-samples N --rs-gain-samples N --rs-relics N --rs-cache 0|1   the run search's numbers (run-search.ts RunSearchParams)
 //   --hard                      Hard difficulty
 //   --workers N                 threads (default: the fast cores less 4, pool.ts defaultWorkers; 0 runs on this thread)
 //   --task-size N               seeds per task (default: about four tasks a worker, at most 100)
@@ -49,6 +56,8 @@ import type { PoolName } from "./seeds.ts";
 import { isPoolName } from "./seeds.ts";
 import { defaultWorkers } from "./pool.ts";
 import { BENCH } from "./bench.ts";
+import type { HabitsName } from "./habits.ts";
+import { HABITS, isHabits } from "./habits.ts";
 import { resolve } from "node:path";
 import type { DraftSpec } from "./drafter.ts";
 import type { RunKind } from "./lookahead.ts";
@@ -77,7 +86,7 @@ export type RunFlags = Config & {
   readonly skill: SkillName | null;
 };
 
-const BOTS: readonly BotKind[] = ["random", "greedy", "t2", "c3", "p4", "first"];
+const BOTS: readonly BotKind[] = ["random", "greedy", "t2", "c3", "p4", "first", "rs"];
 
 /**
  * The named skills every sim command reads with `--skill`, so a new
@@ -160,9 +169,11 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   const prefer: string[] = [];
   const upgradeFirst: string[] = [];
   let archetype: BotSpec["archetype"];
+  let line: string | undefined;
   let fallible: BotSpec["fallible"];
   let runTemp: number | undefined;
   let route: "random" | undefined;
+  let habits: HabitsName | undefined;
   let salt = 17;
   let draft: DraftSpec | undefined;
   const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number; probes?: boolean; distinct?: boolean; maxSteps?: number } = {};
@@ -172,6 +183,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   const runW: Record<string, number> = {};
   let policy: string | undefined;
   const la: { samples?: number; horizon?: number; boss?: boolean; rollout?: { beam?: number; maxNodes?: number; chanceSamples?: number }; kinds?: RunKind[] } = {};
+  const rs: { samples?: number; gainSamples?: number; relics?: number; cache?: boolean } = {};
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i]!;
     const next = (): string => {
@@ -239,6 +251,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         archetype = v;
         break;
       }
+      case "--line":
+        line = next();
+        break;
       case "--omit":
         omit.push(next());
         break;
@@ -261,6 +276,12 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         const v = next();
         if (v !== "random") throw new Error("--route takes random");
         route = v;
+        break;
+      }
+      case "--habits": {
+        const v = next();
+        if (!isHabits(v)) throw new Error(`--habits takes ${Object.keys(HABITS).join(", ")}`);
+        habits = v;
         break;
       }
       case "--salt":
@@ -348,6 +369,18 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         la.kinds = kinds as RunKind[];
         break;
       }
+      case "--rs-samples":
+        rs.samples = Math.max(1, int(flag, next()));
+        break;
+      case "--rs-gain-samples":
+        rs.gainSamples = Math.max(1, int(flag, next()));
+        break;
+      case "--rs-relics":
+        rs.relics = int(flag, next());
+        break;
+      case "--rs-cache":
+        rs.cache = int(flag, next()) !== 0;
+        break;
       case "--hard":
         difficulty = "hard";
         break;
@@ -373,15 +406,18 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         throw new Error(`unknown flag ${flag}`);
     }
   }
+  if (line !== undefined && archetype !== undefined) throw new Error("--line and --archetype each set the arm a run drafts by: give one");
   const spec: BotSpec = {
     bot,
     ...(archetype === undefined ? {} : { archetype }),
+    ...(line === undefined ? {} : { line }),
     ...(omit.length === 0 ? {} : { omit }),
     ...(prefer.length === 0 ? {} : { prefer }),
     ...(upgradeFirst.length === 0 ? {} : { upgradeFirst }),
     ...(fallible === undefined ? {} : { fallible: { ...fallible, salt } }),
     ...(runTemp === undefined || runTemp === 0 ? {} : { spread: { temp: runTemp, salt } }),
     ...(route === undefined ? {} : { route: { salt } }),
+    ...(habits === undefined ? {} : { habits }),
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
     ...(rollouts === undefined ? {} : { rollouts }),
     ...(bossC3 === undefined ? {} : { bossC3 }),
@@ -389,6 +425,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(Object.keys(runW).length === 0 ? {} : { run: runW }),
     ...(policy === undefined ? {} : { policy }),
     ...(Object.keys(la).length === 0 ? {} : { lookahead: la }),
+    ...(Object.keys(rs).length === 0 ? {} : { runSearch: rs }),
     ...(draft === undefined ? {} : { draft: draft.kind === "random" ? { ...draft, salt } : draft }),
   };
   const game = manifestOf(gameId ?? DEFAULT_GAME);
@@ -448,12 +485,14 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   if (c.skill !== undefined && c.skill !== null) parts.push(`${c.skill}:`);
   parts.push(s.bot);
   if (s.archetype !== undefined) parts.push(`archetype=${s.archetype}`);
+  if (s.line !== undefined) parts.push(`line=${s.line}`);
   if (s.omit !== undefined) parts.push(`omit=${s.omit.join(",")}`);
   if (s.prefer !== undefined) parts.push(`prefer=${s.prefer.join(",")}`);
   if (s.upgradeFirst !== undefined) parts.push(`upgrade-first=${s.upgradeFirst.join(",")}`);
   if (s.fallible !== undefined) parts.push(`fallible=${s.fallible.epsilon}`);
   if (s.spread !== undefined) parts.push(`run-temp=${s.spread.temp}`);
   if (s.route !== undefined) parts.push("route=random");
+  if (s.habits !== undefined) parts.push(`habits=${s.habits}`);
   if (s.draft !== undefined) parts.push(`draft=${s.draft.kind === "random" ? `random:${s.draft.take}` : s.draft.kind}`);
   const salt = s.fallible?.salt ?? s.spread?.salt;
   if (salt !== undefined && salt !== 17) parts.push(`salt=${salt}`);
@@ -464,6 +503,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   for (const [k, v] of Object.entries(s.run ?? {})) parts.push(`run.${k}=${v}`);
   if (s.policy !== undefined) parts.push(`policy=${s.policy}`);
   if (s.lookahead !== undefined) parts.push(`lookahead=${JSON.stringify(s.lookahead)}`);
+  if (s.runSearch !== undefined) parts.push(`rs=${JSON.stringify(s.runSearch)}`);
   if (c.overrides.named !== undefined) parts.push(`tuning=${c.overrides.named}`);
   for (const t of c.overrides.tuning) parts.push(`tuning.${t.path.join(".")}=${JSON.stringify(t.value)}`);
   for (const t of c.overrides.content) parts.push(`${t.path.join(".")}=${JSON.stringify(t.value)}`);

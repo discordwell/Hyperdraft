@@ -8,7 +8,7 @@ import { applyCardEv, emptyCage } from "../../mechanics/cage/rules.ts";
 import { CAGE_TUNING } from "../../mechanics/cage/tuning.ts";
 import { KINDS } from "../../mechanics/cage/cards.ts";
 import type { KindKey, KindOp } from "../../mechanics/cage/cards.ts";
-import type { CageEvent, CagePort, CageState, CageTuning, RuleCtx, ThingClass, ThingView, TrophyKey, Trophies } from "../../mechanics/types.ts";
+import type { CageEvent, CagePort, CageState, CageTuning, RuleCtx, Tally, ThingClass, ThingView, TrophyKey, Trophies } from "../../mechanics/types.ts";
 import { TROPHY_KEYS, key } from "../../mechanics/types.ts";
 
 /** A thing as a test writes it. `fright` may run past `nerve`: the rest is its panic. `hit` is its shown hit. */
@@ -20,6 +20,10 @@ export type ThingSpec = {
   readonly cls?: ThingClass;
   readonly hides?: boolean;
   readonly counts?: number;
+  /** SCP-173's and SCP-096's rules (types.ts `ThingData`). */
+  readonly still?: true;
+  readonly shy?: number;
+  readonly tally?: Tally;
   readonly hit?: number;
   readonly times?: number;
 };
@@ -34,6 +38,9 @@ export type FakeThing = {
   readonly cls: ThingClass;
   readonly hides: boolean;
   readonly counts: number;
+  readonly still: boolean;
+  readonly shy: number;
+  readonly tally: Tally | undefined;
   /** Its shown hit: a test changes it to stand for a new intent. */
   hit: number;
   readonly times: number;
@@ -76,6 +83,8 @@ export type Room = {
   readonly said: (ev: CageEvent) => Emitted[];
   /** The card being played now (`playKind` sets it), which the port names as its card. */
   readonly playing: { card: import("../../mechanics/types.ts").CardInfo | null };
+  /** Whether the card being played is the turn's first (`CagePort.firstCard`): a test that plays one sets it. */
+  readonly turn: { first: boolean };
 };
 
 /** The draft tuning: `CAGE_TUNING`, with a test's changes over it. */
@@ -114,7 +123,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     if (fright > sp.nerve) s.panic[key(uid)] = fright - sp.nerve;
     return {
       uid, enemy: sp.enemy ?? `thing${uid}`, nerve: sp.nerve, left: sp.nerve - Math.min(fright, sp.nerve), push: sp.push,
-      cls: sp.cls ?? "safe", hides: sp.hides ?? false, counts: sp.counts ?? 0, hit: sp.hit ?? 0, times: sp.times ?? 1,
+      cls: sp.cls ?? "safe", hides: sp.hides ?? false, counts: sp.counts ?? 0, still: sp.still ?? false, shy: sp.shy ?? 0, tally: sp.tally, hit: sp.hit ?? 0, times: sp.times ?? 1,
       cornered: 0, count: 0, star: false, stars: 0, hesitating: false,
     };
   });
@@ -122,6 +131,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
   const board = [...all];
   // The card `playKind` is playing now, as the real port is made for one card (A3 r1: The Bullhorn reads whether it is aimed).
   const playing: { card: import("../../mechanics/types.ts").CardInfo | null } = { card: null };
+  const turn = { first: false };
   const caged: number[][] = [];
   const atCage: Room["atCage"] = [];
   const events: Emitted[] = [];
@@ -142,7 +152,8 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
   };
   const view = (x: FakeThing): ThingView => ({
     uid: x.uid, enemy: x.enemy, nerve: x.nerve, left: x.left, push: x.push, cls: x.cls, hides: x.hides, counts: x.counts,
-    hit: x.hit, times: x.times, star: x.star, stars: x.stars,
+    hit: x.hit, times: x.times, blow: x.hesitating ? 0 : hits(x.uid) * x.times, bonus: x.cornered + x.count, star: x.star, stars: x.stars,
+    ...(x.still ? { still: true as const } : {}), ...(x.shy > 0 ? { shy: x.shy } : {}), ...(x.tally === undefined ? {} : { tally: x.tally }),
   });
   const port: CagePort = {
     things: () => board.map(view),
@@ -183,6 +194,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       const got = Math.max(0, Math.min(n, hero.pile));
       hero.pile -= got;
       hero.hand += got;
+      s.drawn += got;
       return got;
     },
     block: (n: number) => {
@@ -198,6 +210,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     },
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => playing.card ?? opts.card ?? null,
+    firstCard: () => turn.first,
     loseNerveFrom: (uid: number, n: number) => port.loseNerve(uid, n),
     setStars: (uid: number, n: number) => {
       const x = onBoard(uid);
@@ -217,6 +230,9 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     },
     usedUp: () => hero.used,
     handSize: () => hero.hand,
+    useUpCard: () => {
+      if (playing.card !== null) playing.card = { ...playing.card, usedUp: true };
+    },
     useUpHand: () => {
       const n = hero.hand;
       hero.used += n;
@@ -229,6 +245,13 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       hero.used += got;
       return got;
     },
+    // He answers at once: as many as he may.
+    askHand: (_ev, n: number) => {
+      hero.hand -= Math.min(n, hero.hand);
+    },
+    fromBox: (uids) => {
+      hero.hand += uids.length;
+    },
   };
   const hits = (uid: number): number => {
     const x = thing(uid);
@@ -236,7 +259,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     const d = x.hit + x.cornered + x.count;
     return x.star ? Math.floor(d * 0.75) : d;
   };
-  return { s, port, ctx: opts.ctx ?? ctxOf(), hero, board, caged, atCage, events, thing, fright, hits, said: (ev) => events.filter((e) => e.ev === ev), playing };
+  return { s, port, ctx: opts.ctx ?? ctxOf(), hero, board, caged, atCage, events, thing, fright, hits, said: (ev) => events.filter((e) => e.ev === ev), playing, turn };
 }
 
 /** The rules' card-word act, or a planted copy of it. */
@@ -251,7 +274,7 @@ export function playKind(room: Room, k: KindKey, target: number | null = null, a
   const kind = KINDS[k] as import("../../mechanics/cage/cards.ts").Kind;
   const face = kind[tier];
   const t = kind.aimed ? target : null;
-  room.playing.card = { uid: 0, kind: k, usedUp: kind.usedUp === true, aimed: kind.aimed };
+  room.playing.card = { uid: 0, kind: k, usedUp: kind.usedUp === true && face.again !== true, aimed: kind.aimed };
   try {
     if (kind.aimed) apply(room.s, room.port, "aimed", 0, t, room.ctx);
     for (const o of face.ops as readonly KindOp[]) {

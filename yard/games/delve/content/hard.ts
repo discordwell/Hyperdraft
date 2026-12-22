@@ -21,8 +21,8 @@ export type MoveGain = {
   readonly reach?: true;
   /** Each of its hits, times this, in place of its foe's own `hits`. */
   readonly hits?: number;
-  /** Its one hit lands as two: this much past walls, then this much at them. */
-  readonly splits?: { readonly past: number; readonly at: number };
+  /** Each of its hits that passes walls already, times this, in place of `hits`. */
+  readonly past?: number;
 };
 
 export type Growth = {
@@ -45,11 +45,10 @@ export type Growth = {
  * named here is as Regular has it.
  */
 const GROWS: Partial<Record<FoeKey, Growth>> = {
-  // ---- act one: its plain foes are the first fights', and stay kind to a starter deck; its two harder fights and its boss
-  // grow. First written at 1.17, 1.2 and 1.2, where the act ended 15.0% of 200 confirm runs, under its share of about 20.
-  thaw: { hits: 1.28 },
-  ringstone: { hits: 1.32, health: 1.1 },
-  tor: { hits: 1.32, rise: 1 },
+  // ---- act one: as Regular has it, every foe of it (the owner, 2026-12-10: "Act One being a pushover when you know what
+  // you're doing ... I think the balance there, at least, is fine"; asked for again on 2026-12-22). The Ice Cave, the
+  // Standing Stones and the Great Tor stood here at 1.28, 1.32 and 1.32 from commit 0d6caf663, only because the reference
+  // player died there in 15% of its runs: with his habits 16 of 55 runs then ended in act one, and 5 of 31 without the rows.
 
   // ---- act two: a strong deck lost no health in three plain fights of four, or to either harder foe. A foe whose turn
   // was only its Guard now rises as it holds, so a fight a player draws out gets worse and not safer (LN563: Muffle with
@@ -71,8 +70,8 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   // ---- act three. Its dark hides every foe's next move until a light stands, so no blow takes more than about half of
   // Wren's 70 health past her walls (2026-12-22, a rule asked for; test/hard.test.ts holds it). As first grown, the King's
   // Great Blow took 67 past them on his second turn, the Lamp-thief's Snatch 42 on its first and the Lamp-eater's Grasp
-  // 38: a loss nobody could explain. The Great Blow now lands as two, 29 past walls and 40 at them on that turn, and what
-  // these foes gave up they have in the hits that walls and Guard answer.
+  // 38: a loss nobody could explain. Half of the Great Blow now meets the walls (act3/foes.ts): 29 past them and 40 at them
+  // on that turn. What these foes gave up they have in the hits that walls and Guard answer.
   household: { hits: 1.5, health: 1.12, moves: { "Close Ranks": { rise: 2 } } },
   hornblower: { hits: 1.5, health: 1.12 },
   tender: { hits: 1.5, health: 1.12 },
@@ -82,14 +81,14 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   tender2: { hits: 1.5, health: 1.12, rise: 2 },
   thief: { hits: 1.8, health: 1.2, moves: { Snatch: { hits: 1 } } },
   bearer: { hits: 1.5, health: 1.12 },
-  stowe: { hits: 1.4, rise: 2, moves: { "Call the Rows": { hits: 1.28 }, "The Great Blow": { splits: { past: 23, at: 34 } } } },
+  stowe: { hits: 1.4, rise: 2, moves: { "Call the Rows": { hits: 1.28 }, "The Great Blow": { hits: 1.55, past: 1.05 } } },
 };
 
 function grown(ops: readonly Op[], g: Growth, gain: MoveGain): Op[] {
-  return ops.flatMap((op): Op | Op[] => {
+  return ops.map((op): Op => {
     if (op.op === "attack" && typeof op.amount === "number") {
-      if (gain.splits !== undefined) return [{ op: "attack", amount: gain.splits.past, times: 1, flags: ["reach"] }, { op: "attack", amount: gain.splits.at, times: 1 }];
-      const hit = { ...op, amount: Math.round(op.amount * (gain.hits ?? g.hits)) };
+      const times = (op.flags?.includes("reach") === true ? gain.past : undefined) ?? gain.hits ?? g.hits;
+      const hit = { ...op, amount: Math.round(op.amount * times) };
       return gain.reach === true ? { ...hit, flags: [...(op.flags ?? []), "reach"] } : hit;
     }
     if (op.op === "applyStatus" && op.status === RISE && op.target.sel === "self" && typeof op.stacks === "number") return { ...op, stacks: op.stacks + (g.rise ?? 0) };

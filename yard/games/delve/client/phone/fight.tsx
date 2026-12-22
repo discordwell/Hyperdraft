@@ -518,6 +518,8 @@ export type CardSheet = {
   readonly peek: Rect;
   /** Shuts the sheet (and lets go of an aimed card). */
   readonly close: Rect;
+  /** The way to the card's wiki page, under the close mark. */
+  readonly page: Rect;
   /**
    * Under the face, across the sheet: the words of the thing held when it is more than its card (a forge's tile: what
    * the raise costs and what the card will read), or null where the room under the face holds no title and one line.
@@ -538,11 +540,12 @@ export function phoneCardSheet(room: Rect): CardSheet {
   const face = readFace(room);
   const top = room.y + SHEET_PAD;
   const close: Rect = { x: room.x + room.w - SIDE - TAP, y: top, w: TAP, h: TAP };
+  const page: Rect = { ...close, y: close.y + TAP + GAP };
   const peek: Rect = { x: close.x - GAP - face.w, y: top, w: face.w, h: face.h };
   const f: Rect = { x: room.x + SIDE, y: top, w: face.w, h: face.h };
   const words: Rect = { x: f.x + f.w + 2 * GAP, y: top, w: peek.x - 2 * GAP - (f.x + f.w + 2 * GAP), h: face.h };
   const under: Rect = { x: f.x, y: top + face.h + GAP, w: close.x + close.w - f.x, h: room.y + room.h - SHEET_PAD - (top + face.h + GAP) };
-  return { box: room, face: f, words, rulesPx: SHEET_RULES_PX, peek, close, note: under.h >= SHEET_NOTE_LEAST ? under : null };
+  return { box: room, face: f, words, rulesPx: SHEET_RULES_PX, peek, close, page, note: under.h >= SHEET_NOTE_LEAST ? under : null };
 }
 
 /**
@@ -557,6 +560,16 @@ export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: str
     if (body.fits && title.lines * lineH(SHEET_TITLE_PX) + lineH(TEXT_LEAST) + 4 + body.lines * lineH(px) <= words.h) return px;
   }
   return null;
+}
+
+/** The px a sheet's note sets its line at under its title, 13 or the rules' least, or null where neither holds it whole. */
+export function noteHolds(note: Pick<Rect, "w" | "h">, name: string, text: string): number | null {
+  const title = wrap(name, SHEET_TITLE_PX, note.w, "display");
+  const holds = (px: number): boolean => {
+    const body = wrap(text, px, note.w);
+    return title.fits && body.fits && title.lines * lineH(SHEET_TITLE_PX) + body.lines * lineH(px) <= note.h;
+  };
+  return [SHEET_RULES_PX, RULES_LEAST].find(holds) ?? null;
 }
 
 /** Whether a fight's layout is a phone's (`fightLayout` on a phone's box). */

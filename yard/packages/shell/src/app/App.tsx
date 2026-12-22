@@ -38,6 +38,7 @@ import { BoxContext } from "./box.ts";
 import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
 import { routeKey } from "./keys.ts";
+import { Ending } from "./Ending.tsx";
 import { NewRun } from "./NewRun.tsx";
 import { Title } from "./Title.tsx";
 import { IntroPanel } from "./Intro.tsx";
@@ -53,11 +54,12 @@ tips.setWiki((page) => wiki.open(page));
 
 /**
  * The design box for the window, laid out in the frame the window changes (viewport.ts; BRIEF 5.13): the game's first
- * form that fits the window inside the device's insets (layout/screens.ts `boxOf`; a game that names none, the desk's).
+ * form that fits the window inside the device's insets (layout/screens.ts `boxOf`; a game that names none, the desk's),
+ * as wide as the window for a game that asks (`GameClient.fillsWindow`).
  */
-function useBox(forms: readonly Form[]): BoxResult {
+function useBox(forms: readonly Form[], fills: boolean): BoxResult {
   const v = useViewport();
-  return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets), [v.w, v.h, v.insets, forms]);
+  return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets, fills), [v.w, v.h, v.insets, forms, fills]);
 }
 
 /** Why no box fits now (layout/screens.ts `BoxResult`). */
@@ -132,6 +134,8 @@ function viewOf<G extends GameShape>(views: Views<G>, route: Route): View<G> {
       return views.services[route.service] ?? views.run;
     case "rest":
       return views.rest ?? views.run;
+    case "ending":
+      return views.ending ?? Ending;
     default:
       return views[route.view];
   }
@@ -256,7 +260,7 @@ export function App() {
   const snap = useSnap();
   const { Stage } = useParts();
   const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
-  const fit = useBox(store.game.forms ?? DESK_ONLY);
+  const fit = useBox(store.game.forms ?? DESK_ONLY, store.game.fillsWindow === true);
   if (fit.ok) lastBox.set(store, fit.box);
   const { box: f, ask } = framing(fit, lastBox.get(store) ?? null, fingerCanTouch());
   // Keys go nowhere while the window asks: the page under the ask is out of sight.
@@ -380,6 +384,7 @@ export function App() {
       ref={box}
       data-region="app"
       data-form={f.form ?? "desk"}
+      data-fills={store.game.fillsWindow === true ? "true" : undefined}
       inert={ask !== null}
       aria-hidden={ask !== null ? true : undefined}
       style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}

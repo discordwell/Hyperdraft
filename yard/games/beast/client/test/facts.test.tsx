@@ -279,12 +279,12 @@ describe("the screen list's frames beyond Act 1", () => {
   });
 
   // A4 r3 (2026-12-21, LN696): the gate's fight opens on the Doorman alone; the two walked past wait in line behind him.
-  it("walk Act 3 to the front gate, fight the Doorman with the two things walked past in its queue, and end on Day One and the end card", () => {
+  it("walk Act 3 to the front gate, fight the Doorman with the two things walked past first behind his doors, and end on Day One and the end card", () => {
     const plan = obsOf(FRAME.runAct3);
     expect([plan.run.act, plan.screen.view, seamAt(plan)]).toEqual([3, "board", null]);
     const gate = fightOf(FRAME.gate);
     expect(gate.enemies.map((e) => e.enemy)).toEqual([BOSSES_LATER.enemies.doorman]);
-    expect(((stateOf(FRAME.gate).screen as { enc: { mech: Record<string, { waiting?: string[] }> } }).enc.mech[CAGE]!.waiting ?? []).length).toBe(2);
+    expect(((stateOf(FRAME.gate).screen as { enc: { mech: Record<string, { waiting?: string[] }> } }).enc.mech[CAGE]!.waiting ?? []).length).toBe(4);
     const won = obsOf(FRAME.dayOne);
     expect(won.screen.view === "over" && won.screen.result).toBe("won");
     expect(won.screen.view === "over" ? won.screen.ending.length : 0).toBeGreaterThan(0);
@@ -399,7 +399,7 @@ describe("the facts", () => {
       const t = facts.truth(o);
       expect(wanted(o).filter((k) => typeof t[k] !== "number"), f.id).toEqual([]);
       // Every field it names is one the contract names (shape.tsx VALUE and the plates').
-      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left)|(fright|fright-left|nerve|panic|push|out):e\d+|(takes|lets|breaks):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days):\d+)$/);
+      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|box|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left|cage-panic|next-draw)|(fright|fright-left|nerve|panic|push|out):e\d+|(takes|lets|breaks):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days):\d+)$/);
     }
   });
 
@@ -431,7 +431,7 @@ describe("the facts", () => {
   });
 
   // Regression (the frames unit, T7 r10, 2026-12-15): while the hand waits on a choice the turn is null, so a card played
-  // before Read Me the Rules was counted in the discard pile, and each pick of the choice moved it to played: the
+  // before the card that asks was counted in the discard pile, and each pick of the choice moved it to played: the
   // generated sweep read every pick as a change of the piles that no claim named.
   it("give neither the cards out nor the discard pile while the hand waits on a choice, and the pick changes neither", () => {
     const f = byId("fight-choice");
@@ -439,7 +439,8 @@ describe("the facts", () => {
     expect(fightOf("fight-choice").discard.length).toBeGreaterThan(0);
     const t = facts.truth(o);
     expect([t[VALUE.played], t[VALUE.discard]]).toEqual([undefined, undefined]);
-    expect(Object.values(facts.where!(o)).filter((x) => x !== "hand" && x !== "loose" && x !== "cage")).toEqual([]);
+    // The one card placed is the Duck given away, which is used up.
+    expect(Object.values(facts.where!(o)).filter((x) => x !== "hand" && x !== "loose" && x !== "cage")).toEqual(["exhausted"]);
     const pick = engine.legal(o).find((l) => l.action.t === "chooseCard")!;
     const r = engine.step(f.save as BeastState, pick.key);
     if (!r.ok) throw new Error(r.reason);
@@ -471,8 +472,7 @@ describe("the facts", () => {
     const w = facts.where!(obsOf("example-1-laid"));
     const e = fightOf("example-1-laid");
     for (const c of e.hand) expect(w[WHERE.card(c.uid as number)]).toBe("hand");
-    // A4 r3 (LN701): the Grey Man's field throws a card of the first hand to the discard pile at every second card, so
-    // its five are each played or discarded, and the played are the turn's.
+    // The first hand's five are each in hand, played or discarded, and the played are the turn's.
     const played = Object.values(w).filter((x) => x === "played");
     expect(played).toHaveLength(obsOf("example-1-laid").turn!.played.length);
     expect(played.length + Object.values(w).filter((x) => x === "discard").length + e.hand.length).toBe(5);
@@ -525,9 +525,9 @@ describe("the facts", () => {
     expect(facts.figures!(obsOf("reward"))).toEqual([]);
   });
 
-  it("name the pending choice only where the engine waits on one: Read Me the Rules' card back on top, and Sneak Peek's look", () => {
+  it("name the pending choice only where the engine waits on one: Give It Away's card back on top, Cardboard Box's card, and Sneak Peek's look", () => {
     const pending = saved.filter((f) => facts.pending(engine.observe(f.save as BeastState)) !== null).map((f) => f.id);
-    expect(pending).toEqual(["fight-choice", "fight-look"]);
+    expect(pending).toEqual(["fight-choice", "fight-box", "fight-look"]);
     expect(facts.pending(obsOf("fight-choice"))).toBe("topdeck");
     expect(facts.pending(obsOf("fight-look"))).toBe("scryPlace");
   });

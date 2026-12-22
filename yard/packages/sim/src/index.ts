@@ -8,6 +8,7 @@
 export * from "./bot.ts";
 export * from "./coverage.ts";
 export * from "./model.ts";
+export * from "./honest-sample.ts";
 export * from "./eval.ts";
 export * from "./turn-search.ts";
 export * from "./policy.ts";
@@ -61,6 +62,7 @@ export * from "./fight-ends.ts";
 export * from "./fight-ends-read.ts";
 export * from "./fight-ends-recorded.ts";
 export * from "./first-timer.ts";
+export * from "./habits.ts";
 export * from "./counts.ts";
 export * from "./wait.ts";
 export * from "./share.ts";

@@ -5,10 +5,10 @@
 // line that tells how a game's run works is the game's own (own.ts), and a
 // fight, health and a card that stays in play are named by its words table.
 
-import type { EnemyDef } from "@yard/core";
-import { andList, caseSlots, hasEnergyPool, pluralOf, relicWord, wordsOf } from "@yard/core";
+import type { CardId, EnemyDef } from "@yard/core";
+import { andList, caseSlots, hasEnergyPool, orList, pluralOf, relicWord, wordsOf } from "@yard/core";
 import type { Part, Sentence } from "../behaviour.ts";
-import { plainSentence } from "../behaviour.ts";
+import { plainSentence, traitLines } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts } from "../cases.ts";
 import { hasSteps, healthSaid, kitKinds, onMap, roleSaid, tierSaid } from "../cases.ts";
 import type { CheckResult } from "../checks.ts";
@@ -103,10 +103,10 @@ function partsOf(model: Model, from: string, parts: readonly OwnPart[]): string 
   return parts.map((p) => `\n<h2>${esc(p.title)}</h2>\n${p.lines.map((l) => `<p>${rich(l, ro(model, from))}</p>`).join("")}`).join("");
 }
 
-/** A foe's traits as a part of its page, each its name and what it says, as its hover in a fight has them; none for a foe with none. */
+/** A foe's traits as a part of its page; none for a foe with none. */
 function traitsPart(d: EnemyDef): readonly OwnPart[] {
-  const traits = d.traits ?? [];
-  return traits.length === 0 ? [] : [{ title: "Traits", lines: traits.map((t) => `${t.name}: ${t.says}${/[.!?]$/.test(t.says) ? "" : "."}`) }];
+  const lines = traitLines(d);
+  return lines.length === 0 ? [] : [{ title: "Traits", lines }];
 }
 
 /** A foe's health as the game names it, as a heading: "HP", or the game's word with a capital (cases.ts `healthSaid`). */
@@ -342,16 +342,25 @@ export const STARTER_PATH = "starter.html";
 
 /**
  * The cards a run's first choice offers (content `FirstChoice`), as the starter deck's page says them: when it comes, how
- * many it offers, and which cards it offers them from; none for a game whose run opens on no choice of cards.
+ * many it offers, which cards it offers them from, and the partners each may come with; none for a game whose run opens
+ * on no choice of cards.
  */
 function firstChoiceLine(model: Model): string[] {
   const first = model.game.content.firstChoice;
-  const names = (first?.cards ?? []).flatMap((id) => model.game.content.cards[id]?.name ?? []);
+  const nameOf = (id: CardId): string[] => [model.game.content.cards[id]?.name ?? []].flat();
+  const cards = first?.cards ?? [];
+  const names = cards.flatMap(nameOf);
   if (first === undefined || names.length === 0) return [];
   const fight = wordsOf(model.game).fight;
   const when = first.at === "start" ? `Before the first ${fight}` : `After the first ${fight} is won`;
   const offered = first.draw === undefined || first.draw >= names.length ? "these cards" : `${first.draw} of these cards`;
-  return [`${when}, you are offered ${offered} and may add one to your deck: ${andList(names)}.`];
+  const line = `${when}, you are offered ${offered} and may add one to your deck: ${andList(names)}.`;
+  const pairs = cards.flatMap((id) => {
+    const partners = (first.partners?.[id] ?? []).flatMap((p) => nameOf(p.card));
+    return partners.length === 0 ? [] : [`${nameOf(id).join("")} with ${orList(partners)}`];
+  });
+  if (pairs.length === 0) return [line];
+  return [line, `Each comes with a partner, and you add both: ${pairs.join("; ")}.`];
 }
 
 /**
@@ -410,7 +419,7 @@ export function cardPage(model: Model, c: CardFacts): string {
   const kin = d.type === "junk" ? model.cards.filter((x) => x.def.type === "junk" && x !== c) : model.cards.filter((x) => x.def.type !== "junk" && (one ? x.def.rarity === d.rarity : x.def.archetype === d.archetype) && x !== c);
   const views = model.examples.filter((v) => v.played.has(d.id) && v.act !== SPOILER_ACT);
   const body = `<div class="hero">
-<div class="card-pair">${cardFace(model, from, c, false, false)}${upgradeShows(c) ? cardFace(model, from, c, true, false) : ""}</div>
+<div class="card-pair${upgradeShows(c) ? "" : " card-one"}">${cardFace(model, from, c, false, false)}${upgradeShows(c) ? cardFace(model, from, c, true, false) : ""}</div>
 <div class="hero-side"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${c.tiers === null ? "" : `
 <h2>Tiers</h2>${tiersList(model, from, c.tiers)}`}
 ${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div>
@@ -944,13 +953,18 @@ function home(model: Model, credited: boolean): string {
   const pick = <T,>(xs: readonly T[], n: number) => xs.filter((_, i) => i % Math.max(1, Math.floor(xs.length / n)) === 0).slice(0, n);
   const act1 = model.enemies.filter((e) => e.def.acts.includes(1));
   const rare = model.cards.filter((c) => c.def.rarity === "rare" || c.def.rarity === "uncommon");
+  // A row of the glyphs the game draws by these names; a game that shares one name with them has no row.
+  const glyphRow = (names: readonly string[]) => {
+    const drawn = names.filter((g) => model.art.glyphs[g] !== undefined);
+    return `<span class="tile-glyphs">${drawn.length < 2 ? "" : drawn.map((g) => glyph(g)).join("")}</span>`;
+  };
   const tiles: (readonly [string, string, string, string])[] = [
     ["cards/index.html", "Cards", "Compare cards and upgrades", pics(pick(rare, 4).map((c) => c.art), "pic-thumb")],
     ...(model.game.content.starterDeck.length === 0 ? [] : [[STARTER_PATH, "Starter deck", "See the cards every run starts with", pics([...new Set(model.game.content.starterDeck)].slice(0, 4).map((id) => model.cards.find((c) => c.def.id === id)?.art ?? `card/${id}`), "pic-thumb")] as const]),
     ["enemies/index.html", "Enemies", "Check health and possible moves", pics(pick(act1, 4).map((e) => e.art), "pic-thumb pic-figure")],
     ["relics/index.html", Relics(model), "Look up effects and rarities", pics(pick(model.relics, 4).map((r) => r.art), "pic-thumb pic-relic")],
     ["glossary.html", "Glossary", "Decode keywords, statuses and icons", `<span class="tile-glyphs">${model.terms.filter((t) => t.glyph !== undefined).slice(0, 8).map((t) => glyph(t.glyph!)).join("")}</span>`],
-    ["rules/index.html", "Rules", "Check timing and rule numbers", `<span class="tile-glyphs">${["chevron", "or", "ko", "folder", "arrive", "spend", "eye", "link"].filter((g) => model.art.glyphs[g] !== undefined).map((g) => glyph(g)).join("")}</span>`],
+    ["rules/index.html", "Rules", "Check timing and rule numbers", glyphRow(["chevron", "or", "ko", "folder", "arrive", "spend", "eye", "link"])],
     ...(model.people.length === 0 ? [] : [["people.html", "People", "Find who appears where", pics(pick(model.people.filter((p) => p.act === 1 && p.art?.kind === "portrait"), 4).map((p) => p.art!.art), "pic-thumb pic-bust")] as const]),
     ["cases/index.html", Fights(model), "Preview enemies and rewards by act", pics(fightPictures(model, pick), "pic-thumb")],
     ["manual.html", "Manual", "Read the full guide or download it", ""],

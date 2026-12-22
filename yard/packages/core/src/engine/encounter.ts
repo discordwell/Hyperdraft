@@ -16,9 +16,9 @@ import { noStatuses, statusTableOf } from "../statuses.ts";
 import { caseDef, defOf, enemyDef, encSim, faceOf, momentOf } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
 import { closeCase } from "../run/rewards.ts";
-import { formDrawPile, removeFromHand } from "./zones.ts";
+import { formDrawPile, removeFromHand, usedUpAsPlayed } from "./zones.ts";
 import { runEffect, drive, runPushed } from "./interpreter.ts";
-import { fireHook } from "./triggers.ts";
+import { fireHook, staticTotal } from "./triggers.ts";
 import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
 import { startPlayerTurn } from "./turn.ts";
@@ -260,7 +260,19 @@ export function needsTarget(face: CardFace): boolean {
  */
 export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null): void {
   const { face, ctx } = startCardPlay(es, uid, target);
-  runEffect(es, face.effect, ctx, { done: "cardPlayed", card: uid });
+  runEffect(es, playedEffect(es, face), ctx, { done: "cardPlayed", card: uid });
+}
+
+/**
+ * The effect a card is played with: its face's, and for a Drink card (one with a Drink operation, rule 173) while a
+ * relic's `drinkScries` is held (form F6), a scry of their total as the play's last step. The Drunk is added by then,
+ * the card is still being played while the player answers, and what watches for the card comes after (rule 173). The
+ * card's own text does not change: the relic's says it. The hand's copy of a play plays this too (text/hand.ts).
+ */
+export function playedEffect(es: EncSim, face: CardFace): Effect {
+  if (!hasOp(face.effect, "drink")) return face.effect;
+  const n = staticTotal(es, "drinkScries");
+  return n > 0 ? [...face.effect, { op: "scry", n }] : face.effect;
 }
 
 /**
@@ -315,7 +327,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   if (def.type === "habit") {
     piles.habits.push(uid);
     es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "habits", index: piles.habits.length - 1 });
-  } else if (face !== null && face.keywords.includes("exhaust")) {
+  } else if (face !== null && (face.keywords.includes("exhaust") || usedUpAsPlayed(es, uid))) {
     piles.exhausted.push(uid);
     es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "exhausted", index: piles.exhausted.length - 1 });
   } else {

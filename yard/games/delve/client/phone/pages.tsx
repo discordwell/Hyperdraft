@@ -10,7 +10,8 @@
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Face, Page, Part } from "./rect.tsx";
-import { GAP, phoneCardSheet, phoneHandSlots, READ_FACE_LEAST, READ_FACE_MOST } from "./fight.tsx";
+import type { PairBox } from "../pair.tsx";
+import { GAP, phoneCardSheet, phoneHandSlots, READ_FACE_LEAST, READ_FACE_MOST, SHEET_FACE_LEAST } from "./fight.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 
 // ---- the run bar -------------------------------------------------------------------------------------------------
@@ -128,6 +129,7 @@ export function sheetParts(s: ReturnType<typeof phoneCardSheet>, layer: number):
     part("words", "words", s.words, { in: "sheet", layer, px: s.rulesPx, rules: true }),
     part("peek", "control", s.peek, { in: "sheet", layer }),
     part("close", "control", s.close, { in: "sheet", layer }),
+    part("page", "control", s.page, { in: "sheet", layer, px: 14 }),
     ...(s.note === null ? [] : [part("note", "words", s.note, { in: "sheet", layer, px: s.rulesPx, rules: true })]),
   ];
 }
@@ -236,15 +238,29 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly ma
 /** A way on from the rest: its stop and its kind's word under it. */
 export const WAY = { w: 76, h: 76 } as const;
 
-/** The rest's page: the house behind, what the bunk gave back, the ways on from it, the forge in the column. */
-export function phoneRestLayout(size: Size, need: { readonly ways: number; readonly tiles: number; readonly leftover: number }): Page & { readonly forgeScrolls: boolean } {
+/** The bunk's choices on a phone: their names' type, the picture over each, and the gap between two. */
+export const NIGHT_CHOICE = { title: 16, line: 13, pic: 92, gap: 8 } as const;
+
+/**
+ * The rest's page: the house behind, what the night did, the ways on from it, the forge in the column. While the night is
+ * still to spend (`choosing`; 2026-12-22), its line and its three choices side by side stand in their place.
+ */
+export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean; readonly ways: number; readonly tiles: number; readonly leftover: number }): Page & { readonly forgeScrolls: boolean } {
   const col = column(size);
   const ways = wayParts(col, Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`));
   const forge = forgeParts(over(col, ways), need.tiles);
   const c = content(size, true);
+  const house = part("house", "picture", { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H }, { layer: -1 });
+  if (need.choosing === true) {
+    const head: Rect = { x: c.x, y: c.y, w: c.w, h: lineH(16) + 8 };
+    const top = head.y + head.h + GAP;
+    const w = Math.floor((c.w - 2 * NIGHT_CHOICE.gap) / 3);
+    const choice = (name: string, i: number): Part => part(name, "control", { x: c.x + i * (w + NIGHT_CHOICE.gap), y: top, w, h: c.y + c.h - top }, { px: NIGHT_CHOICE.line });
+    return { size, parts: [house, ...forge.parts, ...ways.parts, part("line", "words", head, { px: 16 }), ...["sleep", "sit", "burn"].map(choice)], forgeScrolls: forge.scrolls };
+  }
   const slab = { w: need.ways * WAY.w + (need.ways - 1) * 12 + 20, h: WAY.h + 16 };
   const on: Rect = { x: Math.round(c.x + (c.w - slab.w) / 2), y: c.y + c.h - slab.h, w: slab.w, h: slab.h };
-  const parts: Part[] = [part("house", "picture", { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H }, { layer: -1 }), ...forge.parts, ...ways.parts, part("slept", "explain", { x: c.x, y: c.y, w: 112, h: TAP }, { px: 20 }), part("ways on", "area", on)];
+  const parts: Part[] = [house, ...forge.parts, ...ways.parts, part("slept", "explain", { x: c.x, y: c.y, w: 112, h: TAP }, { px: 20 }), part("ways on", "area", on)];
   for (let i = 0; i < need.ways; i++) parts.push(part(`way ${i + 1}`, "control", { x: on.x + 10 + i * (WAY.w + 12), y: on.y + 8, w: WAY.w, h: WAY.h }, { in: "ways on", px: 12 }));
   return { size, parts, forgeScrolls: forge.scrolls };
 }
@@ -265,11 +281,35 @@ export type RewardNeeds = {
   readonly relicChars: number;
   /** The opening's two lines, in letters. */
   readonly openingChars: number;
+  /** Each card comes with its partner (pair.tsx): the row is of pairs. */
+  readonly pairs?: boolean;
 };
 
 /** A keepsake offered: its picture, and the control that takes it ("Take" at 14 px). */
 export const RELIC_PIC = 44;
 export const TAKE_W = 72;
+
+/** The row over the first morning's pairs: its heading in two lines, the next fight's line in two, and Skip at its end. */
+export const PAIRS_ROW = { head: 176, next: 104, skip: 72 } as const;
+/** The first morning's lines in that row: three lines at this size stand in a finger's height. */
+export const PAIRS_LINES_PX = 12;
+/** A pair's slab: the room round its cards, its line in two lines at its size, and the least its two cards are wide. */
+const SLAB = { pad: 5, says: 12, saysH: 30, least: 2 * SHEET_FACE_LEAST } as const;
+
+/** Where a pair's parts stand on a slab `w` by at most `h`: the big card a little over half, its partner a step lower. */
+function phonePair(w: number, h: number): PairBox {
+  const inner = w - 2 * SLAB.pad;
+  const front = Math.round(inner * 0.54);
+  const faceH = Math.min(READ_FACE_MOST.h, Math.round(front * 1.5), h - 2 * SLAB.pad - SLAB.saysH - 3);
+  const step = Math.round(faceH * 0.1);
+  return {
+    size: { w, h: 2 * SLAB.pad + faceH + 3 + SLAB.saysH },
+    front: { x: SLAB.pad, y: SLAB.pad, w: front, h: faceH },
+    behind: { x: SLAB.pad + front, y: SLAB.pad + step, w: inner - front, h: faceH - step },
+    says: { x: SLAB.pad, y: SLAB.pad + faceH + 3, w: inner, h: SLAB.saysH },
+    px: SLAB.says,
+  };
+}
 
 /** The reward's heading's width beside the next fight's line ("Take a card." at 18 px, and room). */
 export const REWARD_HEAD_W = 170;
@@ -282,8 +322,13 @@ export const GAIN = { w: 50, h: TAP } as const;
  * a row each), and in the column what the fight gave, the forge and Skip. On the run's opening reward, where the forge
  * holds nothing, the column holds the opening's two lines instead. The cards keep the read face's least width (136); a
  * row of four too wide for the room scrolls (`cardsScroll`).
+ *
+ * The first morning's three pairs (2026-12-22) take the page's whole width: six cards do not stand beside the column. Its
+ * two lines, the next fight and Skip stand in the heading's row; with a raise to offer or a leftover action, which the
+ * first morning has neither of, the column stays and the pairs scroll.
  */
-export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { readonly face: { readonly w: number; readonly h: number }; readonly cardsScroll: boolean; readonly relicsScroll: boolean; readonly forgeScrolls: boolean } {
+export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { readonly face: { readonly w: number; readonly h: number }; readonly pair: PairBox | null; readonly cardsScroll: boolean; readonly relicsScroll: boolean; readonly forgeScrolls: boolean } {
+  if (need.pairs === true && need.tiles === 0 && need.leftover === 0) return morningLayout(size, need);
   const col = column(size);
   const ways = wayParts(col, [...Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`), ...(need.skip ? ["skip"] : [])]);
   const parts: Part[] = [...ways.parts];
@@ -320,7 +365,12 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
   let face = { w: 0, h: 0 };
   let cardsScroll = false;
   let relicsScroll = false;
-  if (need.cards > 0) {
+  let pair: PairBox | null = null;
+  if (need.pairs === true) {
+    const row = pairParts(room, need.cards);
+    parts.push(...row.parts);
+    ({ pair, scrolls: cardsScroll } = row);
+  } else if (need.cards > 0) {
     const h = Math.min(READ_FACE_MOST.h, room.h);
     const w = Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor(h / 1.4), Math.floor((room.w - (need.cards - 1) * GAP) / need.cards)));
     face = { w, h: Math.round(w * 1.4) };
@@ -349,7 +399,43 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
       parts.push(part(`take ${i + 1}`, "control", { x: room.x + room.w - TAKE_W, y: ry + (rowH - TAP) / 2, w: TAKE_W, h: TAP }, { in: "offer", px: 14 }));
     }
   }
-  return { size, parts, face, cardsScroll, relicsScroll, forgeScrolls };
+  return { size, parts, face, pair, cardsScroll, relicsScroll, forgeScrolls };
+}
+
+/** A row of `n` pairs across `room`, scrolling where two readable faces a pair do not fit it, and their parts. */
+function pairParts(room: Rect, n: number): { readonly parts: Part[]; readonly pair: PairBox; readonly scrolls: boolean } {
+  const w = Math.max(SLAB.least + 2 * SLAB.pad, Math.min(2 * READ_FACE_MOST.w, Math.floor((room.w - (n - 1) * GAP) / n)));
+  const pair = phonePair(w, room.h);
+  const span = n * w + (n - 1) * GAP;
+  const scrolls = span > room.w + 0.5;
+  const x0 = scrolls ? room.x : Math.round(room.x + (room.w - span) / 2);
+  const y = Math.round(room.y + (room.h - pair.size.h) / 2);
+  const parts: Part[] = [part("offer", "area", room)];
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * (w + GAP);
+    if (x + w > room.x + room.w + 0.5) continue;
+    const on = (r: Rect): Rect => ({ x: x + r.x, y: y + r.y, w: r.w, h: r.h });
+    const name = `pair ${i + 1}`;
+    parts.push(part(name, "area", { x, y, ...pair.size }, { in: "offer" }), part(`card ${i + 1}`, "control", on(pair.front), { in: name }), part(`partner ${i + 1}`, "control", on(pair.behind), { in: name }), part(`says ${i + 1}`, "words", on(pair.says), { in: name, px: pair.px, rules: true }));
+  }
+  return { parts, pair, scrolls };
+}
+
+/** The first morning's page: one row over the pairs, which take the page's whole width. */
+function morningLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneRewardLayout> {
+  const c = content(size, false);
+  const parts: Part[] = [part("heading", "words", { x: c.x, y: c.y, w: PAIRS_ROW.head, h: TAP }, { px: 15 })];
+  let x = c.x + PAIRS_ROW.head + GAP;
+  if (need.next) {
+    parts.push(part("next", "explain", { x, y: c.y, w: PAIRS_ROW.next, h: TAP }, { px: 13 }));
+    x += PAIRS_ROW.next + GAP;
+  }
+  const end = c.x + c.w - (need.skip ? PAIRS_ROW.skip + GAP : 0);
+  parts.push(part("opening lines", "words", { x, y: c.y, w: end - x, h: TAP }, { px: PAIRS_LINES_PX }));
+  if (need.skip) parts.push(part("skip", "control", { x: end + GAP, y: c.y, w: PAIRS_ROW.skip, h: TAP }, { px: 14 }));
+  const y = c.y + TAP + GAP;
+  const row = pairParts({ x: c.x, y, w: c.w, h: c.y + c.h - y }, need.cards);
+  return { size, parts: [...parts, ...row.parts], face: { w: row.pair.front.w, h: row.pair.front.h }, pair: row.pair, cardsScroll: row.scrolls, relicsScroll: false, forgeScrolls: false };
 }
 
 // ---- an event ---------------------------------------------------------------------------------------------------------
@@ -537,6 +623,27 @@ export function phoneRemovalLayout(size: Size, need: { readonly cards: number })
   for (let i = 0; i < Math.min(need.cards, cols * fit); i++)
     parts.push(part(`card ${i + 1}`, "control", { x: list.x + (i % cols) * (tab.w + GAP), y: list.y + Math.floor(i / cols) * (tab.h + GAP), w: tab.w, h: tab.h }, { in: "deck", px: 13 }));
   return { size, parts, cols, tab, scrolls: rows > fit };
+}
+
+/**
+ * A night's list on a phone (2026-12-22; views.tsx `PhoneRest`): what to do and Back across the top, as her removal's, and
+ * under them the cards in one row, each at the read face or as tall as the room lets it be, scrolling where they are wider.
+ */
+export function phoneNightLayout(size: Size, need: { readonly cards: number }): Page & { readonly face: Size; readonly scrolls: boolean } {
+  const room: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
+  const head = TAP + 8;
+  const row: Rect = { x: SIDE, y: room.y + head + 4, w: room.w - 2 * SIDE, h: room.y + room.h - FOOT - (room.y + head + 4) };
+  const h = Math.min(READ_FACE_MOST.h, row.h - 16);
+  const face: Size = { w: Math.min(READ_FACE_MOST.w, Math.floor(h / 1.4)), h };
+  const parts: Part[] = [
+    part("night list", "area", room),
+    part("heading", "words", { x: SIDE, y: room.y + 4, w: room.w - 2 * SIDE - REMOVAL_BACK_W - GAP, h: TAP }, { in: "night list", px: 14 }),
+    part("back", "control", { x: room.w - SIDE - REMOVAL_BACK_W, y: room.y + 4, w: REMOVAL_BACK_W, h: TAP }, { in: "night list", px: 14 }),
+    part("row", "area", row, { in: "night list" }),
+  ];
+  const fit = Math.floor((row.w + 12) / (face.w + 12));
+  for (let i = 0; i < Math.min(need.cards, fit); i++) parts.push(part(`card ${i + 1}`, "control", { x: row.x + i * (face.w + 12), y: row.y + 6, w: face.w, h: face.h }, { in: "row", px: 13 }));
+  return { size, parts, face, scrolls: need.cards > fit };
 }
 
 /** A card of the deck in her removal's list on a phone: its name in a finger's tab; a hold reads it, a tap takes it out. */

@@ -6,7 +6,7 @@
 // - On Camera (`onCamera n` on its thing, `onCameraLoose n` on every loose thing; the fixer's F1): each adds n On Camera
 //   to a thing. The first time a card's Fright or Loud reaches a thing On Camera, that card gives him 1 Hype for each On
 //   Camera on it, at once, so a reader later in the same card reads it. Once a card: a card that reaches it twice pays
-//   once. Only a card's Fright pays (a port made for a card); a door that shuts on the thing ends it.
+//   once, and each hit of a card that hits more than once is a card aimed at it (`again`). Only a card's Fright pays (a port made for a card); a door that shuts on the thing ends it.
 // - `stream n` (Live Stream, a power): at each turn's start, n Hype for each On Camera on a loose thing.
 // - `hypeByNoise n` (Going Live): Hype equal to n percent of the big noise this turn, rounded down.
 // - `hypeBlock n` (The Front Row, a power; B10): at each turn's start, all his Hype is spent and he gains n Block for each
@@ -37,8 +37,9 @@ import { makersOf } from "../../../content/statuses.ts";
 import { SHOW_KINDS } from "../pool/show.ts";
 import { BAR, BLOCK, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
+import { wouldSpend } from "../now.ts";
 import type { Said, Who } from "../words.ts";
-import type { Family, Points, Quantity, TrophyRule, WordAct } from "./family.ts";
+import type { Family, Points, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
 import { famOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.show`). */
@@ -74,6 +75,8 @@ export const COMMENTARY = { name: "Running Commentary", draw: 1, loud: 2 } as co
 
 /** On Camera's rule, as a card and the thing's chip say it. */
 export const ON_CAMERA_RULE = "each card whose Fright or Loud reaches it gives you 1 Hype for each On Camera on it";
+/** What n On Camera do on one thing, for its own chip's hover. */
+export const onCameraNow = (n: number): string => `Each card whose Fright or Loud reaches it gives you ${n} Hype.`;
 
 /** A thing's On Camera, for the page's chip (0: none). */
 export const onCameraOf = (s: CageState, uid: number): number => peek(s)?.cam[key(uid)] ?? 0;
@@ -95,6 +98,8 @@ function shareOf(n: number, noun: string): string {
       return `three quarters of ${noun}`;
     case 100:
       return noun;
+    case 150:
+      return `one and a half times ${noun}`;
     case 200:
       return `twice ${noun}`;
     default:
@@ -172,7 +177,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
 
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
   const num = q(() => "");
-  const times = k === 1 ? "" : ` ${num} times`;
+  const times = k === 1 ? "" : k === 2 ? " twice" : ` ${num} times`;
   switch (ev) {
     case "onCamera":
       return `put ${who} On Camera${times}: ${ON_CAMERA_RULE}`;
@@ -218,6 +223,21 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   }
 }
 
+/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  if (fight === null) return null;
+  switch (ev) {
+    case "blockByHype":
+      return n * fight.kit.hype();
+    case "hypeByNoise":
+      return share(fight.s.noise, n);
+    case "premiere":
+      return n * wouldSpend(fight);
+    default:
+      return null;
+  }
+}
+
 // ---- the worth -------------------------------------------------------------------------------------------------------
 
 /**
@@ -244,7 +264,7 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     case "stream":
       return hype(n * F.turnsAfter);
     case "hypeByNoise":
-      return hype(share(k.noise, n));
+      return hype((k.noise * n) / 100);
     // The Hype a reader meets, as Block each turn left, up to a turn's hits.
     case "hypeBlock":
       return BLOCK * Math.min(k.hype * n, F.hits) * F.turnsAfter;
@@ -316,6 +336,11 @@ const at: Points = {
   loud: ({ s, n }) => {
     const st = peek(s);
     return st === undefined ? n : n + st.liftFan + st.liftPrice;
+  },
+  // Each hit of a card that hits more than once counts as a card aimed at its thing, so On Camera pays for each.
+  again: ({ s, th }) => {
+    const st = peek(s);
+    if (st !== undefined) st.paid = st.paid.filter((u) => u !== th.uid);
   },
   frightened: ({ s, port, ctx, th, n }) => {
     if (n <= 0) return;
@@ -431,6 +456,7 @@ export const show: Family = {
   apply,
   text,
   worth,
+  now,
   grows: GROWS,
   line,
   counts,

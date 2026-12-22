@@ -197,7 +197,7 @@ const STOPS: readonly OwnStop[] = [
     said: ["Hard fights"],
   },
   { id: "event", name: "Event", line: "Something you come across: each choice there costs you something, or is a gamble, and you may always walk on.", said: ["Events"] },
-  { id: "rest", name: "Rest", line: `It heals ${Math.floor((ECO.maxHp * ECO.restHeal) / 10000)} health, no more than you are missing.`, said: ["Rests"] },
+  { id: "rest", name: "Rest", line: `One night at home, spent one way: sleep and heal ${Math.floor((ECO.maxHp * ECO.restHeal) / 10000)} health, no more than you are missing; or sit up with Keld, who raises any one card a tier for no ore, as high as her forge goes in that act; or burn a card, out of your deck for good.`, said: ["Rests"] },
   { id: "trader", name: "Trader", line: "The Trader sells cards and keepsakes for gold, and takes a card out of your deck for gold.", said: ["the Trader"] },
 ];
 
@@ -282,7 +282,7 @@ export const wikiData: PackWikiData = {
     lede: "Delve! is a roguelike deckbuilder. You play Wren, and you lay your cards on a row of blocks, the course, which fires from left to right when you end your turn.",
     standard: [
       // looker-first-timer F4: Hard's junk card, as the run shows it before the first choice.
-      `You start with a deck of ${said(STARTER)} cards${FIRST?.draw === undefined ? "" : `, and choose one more from ${said(FIRST.draw)}`}.${RUBBLE === undefined ? "" : ` On Hard the deck also holds a ${RUBBLE}, which is never laid.`} Each turn you draw a hand, lay cards, then end your turn.`,
+      `You start with a deck of ${said(STARTER)} cards${FIRST?.draw === undefined ? "" : `, and choose ${FIRST.partners === undefined ? `one more from ${said(FIRST.draw)}` : `two more from ${said(FIRST.draw)} pairs`}`}.${RUBBLE === undefined ? "" : ` On Hard the deck also holds a ${RUBBLE}, which is never laid.`} Each turn you draw a hand, lay cards, then end your turn.`,
       // looker-first-timer F1: a fight's own later foes still come after the room is cleared.
       "Foes show what they will do before they act, unless the dark hides it. On Hard most foes hit harder and have more health; each foe's page says how much. Some fights bring more of their own foes on a later turn, or as soon as the room is cleared; each fight's page says when. Guard is this game's Block: it stops hits until your next turn starts.",
       // looker-first-timer F5: the heal after each fight.

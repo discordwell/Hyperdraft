@@ -12,7 +12,7 @@ const check: Check = {
   rows: ["L74", "L140"],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a drawn state against the engine's; the game plays" },
+  side: { is: "advice", why: "a drawn state against the engine's; the game plays" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.truth-status-dropped", "screen.truth-intent-off", "screen.truth-dead-control", "screen.v2-truth-status-dropped", "screen.v2-truth-intent-off", "screen.v2-truth-dead-control"],
   reads: ["facts"],

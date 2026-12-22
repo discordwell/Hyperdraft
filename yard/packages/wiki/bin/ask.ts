@@ -16,6 +16,7 @@ import type { AskFile } from "../src/ask.ts";
 import { shellAskFile, wikiAskFile } from "../src/ask.ts";
 import type { WikiGame } from "../src/build.ts";
 import { loadTerms } from "../src/load-terms.ts";
+import type { PackWikiData } from "../src/pack.ts";
 
 /** The game's pack's `Game`, as its manifest names it. */
 export async function packGame(m: Manifest): Promise<Game> {
@@ -25,18 +26,21 @@ export async function packGame(m: Manifest): Promise<Game> {
   return game;
 }
 
+/** What the game's wiki module exports (`which-game.ts`): its data beside its pack, or the first game's whole wiki; `{}` for a game with none. */
+const wikiModule = async (m: Manifest): Promise<{ readonly wikiGame?: WikiGame; readonly wikiData?: PackWikiData }> => (m.wiki === undefined ? {} : await import(pathToFileURL(pathIn(m, m.wiki)).href));
+
 /** The game's ask file: its pack's own (`ask`), else from its terms, else from its static wiki's glossary, else none. `terms` reads another terms file (a draft's). */
 export async function askFor(m: Manifest, terms?: string): Promise<AskFile | null> {
   const given = await loadTerms(m, terms);
+  const { wikiGame, wikiData } = await wikiModule(m);
   if (given !== null) {
     // A game with rules of its own (no core content to read) writes the file's pages itself: its pack exports `ask`.
     const { ask } = (await import(packUrl(m))) as { readonly ask?: AskFile };
-    return ask ?? shellAskFile(await packGame(m), m.id, m.title, given);
+    if (ask !== undefined) return ask;
+    const parts = wikiData?.own?.enemyParts;
+    return shellAskFile(await packGame(m), m.id, m.title, given, parts === undefined ? undefined : (id) => parts(id).flatMap((p) => p.lines));
   }
-  if (m.wiki === undefined) return null;
-  const mod = (await import(pathToFileURL(pathIn(m, m.wiki)).href)) as { readonly wikiGame?: WikiGame };
-  if (mod.wikiGame === undefined) return null;
-  return wikiAskFile(mod.wikiGame.source(), m.id, m.title);
+  return wikiGame === undefined ? null : wikiAskFile(wikiGame.source(), m.id, m.title);
 }
 
 /** Writes `<dir>/wiki/ask.json` for the game; its path, or null for a game with no file. */
