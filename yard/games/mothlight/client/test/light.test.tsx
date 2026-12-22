@@ -10,7 +10,7 @@ import { guardCards } from "../../content/cards/guard.ts";
 import client from "../index.tsx";
 import type { Shape } from "../engine.tsx";
 import { blowOf, blowOfDef, foeBlow } from "../skin/blows.ts";
-import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, moodOf, reachOf } from "../skin/light.ts";
+import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, givenAt, moodOf, reachOf } from "../skin/light.ts";
 import { PAINT, answerToLight } from "../skin/dusk.ts";
 import { makeFoe } from "../skin/foes.ts";
 import { OWNS } from "../skin/rares.ts";
@@ -153,10 +153,20 @@ it("ends a fight in the light, before the page turns: the wick kept or spent, an
   expect(end("1_shore", 2).pose).toBe("lantern:kept");
   expect(end("1_shore", 2).stands).toBeGreaterThanOrEqual(AFTER_MS);
   expect(end("1_shore", 3)).toMatchObject({ pose: "lantern:out" });
-  expect(end("1_beacon", 3)).toMatchObject({ pose: "sky:beacon" });
-  expect(end("1_beacon", 3).stands).toBeGreaterThanOrEqual(BEACON.all);
+  // On 1 energy, or the Buoy King gets up again.
+  // The beacon takes the light this win lit.
+  expect(end("1_beacon", 2)).toMatchObject({ pose: "sky:beacon:given" });
+  expect(end("1_beacon", 2).stands).toBeGreaterThanOrEqual(BEACON.all);
   // Motion off waits for no movement, but the lit beacon stands to be seen.
-  expect(end("1_beacon", 3, "off").stands).toBeGreaterThanOrEqual(700);
+  expect(end("1_beacon", 2, "off").stands).toBeGreaterThanOrEqual(700);
+});
+
+it("a beacon's lamp takes when the last of the lantern's lights has come up to it", () => {
+  for (const lights of [1, 3, 14]) for (let i = 0; i < lights; i++) {
+    expect(givenAt(0, i, lights)).toBe(0);
+    expect(givenAt(BEACON.beam, i, lights)).toBe(1);
+  }
+  expect(givenAt(BEACON.beam - 100, 13, 14)).toBeLessThan(1);
 });
 
 it("draws less of the sea only on a machine that misses frames by drawing it", () => {

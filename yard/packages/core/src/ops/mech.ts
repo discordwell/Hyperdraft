@@ -5,7 +5,9 @@
 // operation with a `target` does nothing once its enemy is gone (rule 70).
 // Text: the module's words for it ("rimes 1 block", "put up 3 bars"): a card's in the player's voice, an enemy's in its.
 
+import type { EnemyUid } from "../ids.ts";
 import type { Game, OpModule } from "../rules.ts";
+import type { EffectSource } from "../state.ts";
 import { mechCardOp, mechCardOpText, mechEnemyOp, mechEnemyOpText, mechOwnOp, mechOwnOpText, modulesOf } from "../mechanic.ts";
 import { evalAmount, selectEnemies } from "../engine/interpreter.ts";
 import { quantity, voiceOf } from "../text/grammar.ts";
@@ -22,10 +24,12 @@ export const mech: OpModule<"mech"> = {
   text(op, tc) {
     const own = mechOwnOpText(tc.game, op);
     if (own !== null) return own;
-    if (voiceOf(tc) === "it" || !takesCards(tc.game, op.id)) return mechEnemyOpText(tc.game, op, tc.combat);
+    if (voiceOf(tc) === "it" || !takesCards(tc.game, op.id)) return mechEnemyOpText(tc.game, op, tc.combat === null ? undefined : { es: tc.combat.es, by: foeOf(tc.combat.ctx.source) });
     return mechCardOpText(tc.game, op, (noun) => quantity(tc, op.n, noun), tc.relics ?? tc.combat?.es.run.relics);
   },
 };
+
+const foeOf = (source: EffectSource): EnemyUid | null => (source.src === "enemy" ? source.enemy : null);
 
 /** Whether the module a mech operation names takes a card's operation (`cardOp`). */
 const takesCards = (game: Game, id: string): boolean => modulesOf(game).some((m) => m.id === id && m.cardOp !== undefined);

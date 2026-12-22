@@ -36,5 +36,13 @@ export const act2Bodies: Readonly<Record<string, Body>> = {
   ore_car_man: { like: "deep_shift" },
   breakwater_bootlegger: { like: "bootlegger", cut: [0x4d5a3a, 0xb9b07a, 1.2, "knit", 0.14] },
   breakwater_torpedo: { like: "torpedo" },
+  // The Wire Chief: a thin man who has not been up the stairs in a while. Yes or No: counsel for the company, and the county's men.
+  cyril_voss: { like: "bookkeeper", cut: [0x3f5a56, 0xb7d3c4, 0.84, "shade", 0.18] },
+  alden_rooke: { like: "professor", cut: [0x2c2a3c, 0xd9c79a, 1.16, "", -0.03] },
+  court_deputy: { like: "flatfoot" },
+  // Knock Three Times: the man on the Owl's step. The Old Man's Last Box: a watchman with his lamp.
+  the_owls_doorman: { like: "bouncer" },
+  perley_hoyt: { like: "lamplighter" },
+  jimmy_zelenko: { like: "debtor", cut: [0x6b5b45, 0xd8c7a0, 0.9, "cap", 0.22] },
   captain_nye: { like: "yard_bull", cut: [0x24405a, 0xe8d9a8, 1.14, "police", 0.06] },
 };

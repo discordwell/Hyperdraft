@@ -144,6 +144,23 @@ describe("the walls' and stones' marks before Work", () => {
     expect(stood).not.toContain("Drystone Wall has 0 health");
   });
 
+  it("each wall a Rob the Walls takes from says before Work what it is left with and what the hit takes, and the press leaves it so", () => {
+    // 5 mends to 10 and is left with the 5 it has now, so its number alone would say nothing.
+    const { s, hand } = bear(["behindwall"], [["wall", 0, 20], ["wall", 1, 5]], 0, 500);
+    const laid = act(s, KEY.lay(hand[0]!, 2));
+    const page = render(laid);
+    expect(page).toContain("Drystone Wall has 13 health. The hit takes 12 from it.");
+    expect(page).toContain("Drystone Wall has 5 health. The hit takes 5 from it.");
+    const { walls, foes } = engine.observe(laid).turn!.after;
+    expect(walls.map((w) => [w.at, w.health, w.robbed])).toEqual([[0, 13, 12], [1, 5, 5]]);
+    expect(foes[0]!.hp).toBe(500 - 5 - 12 - 5);
+    const worked = act(laid, KEY.work);
+    expect(foe(worked).hp).toBe(foes[0]!.hp);
+    const stands = ((engine.observe(worked).inner.screen as EncounterView).mech![COURSE] as unknown as { blocks: readonly { at: number; stands: { health: number } | null }[] }).blocks;
+    expect(walls.map((w) => stands.find((b) => b.at === w.at)?.stands?.health ?? 0)).toEqual(walls.map((w) => w.left));
+    expect(render(s)).not.toContain("The hit takes");
+  });
+
   it("the front foe's tag says what the Guard left hits it for after Get Behind the Wall, and not without it", () => {
     const { s, hand } = bear(["getbehind", "brace"], [["wall", 5, 90]]);
     const laid = act(s, KEY.lay(hand[0]!, 0));

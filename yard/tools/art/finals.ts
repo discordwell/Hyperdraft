@@ -193,8 +193,11 @@ export type CharacterLayout = {
   readonly poses: ReadonlyMap<string, Placement>;
 };
 
-/** One character's poses on one canvas, scaled so the idle figure is `idlePx` tall. */
-export function layoutCharacter(idlePx: number, poses: ReadonlyMap<string, Figure>): CharacterLayout {
+/** The least room a character's canvas has: left of the feet's middle and right of it, above their baseline and below it. */
+export type Room = { readonly left: number; readonly right: number; readonly above: number; readonly below: number };
+
+/** One character's poses on one canvas, scaled so the idle figure is `idlePx` tall; `least` is room the canvas has whatever the poses need. */
+export function layoutCharacter(idlePx: number, poses: ReadonlyMap<string, Figure>, least: Room = { left: 0, right: 0, above: 0, below: 0 }): CharacterLayout {
   const idle = poses.get("idle");
   if (idle === undefined) throw new Error("no idle pose to take the scale from");
   if ((idle.drawn ?? 1) !== 1) throw new Error("the idle sets the scale; it cannot be drawn at another");
@@ -207,10 +210,11 @@ export function layoutCharacter(idlePx: number, poses: ReadonlyMap<string, Figur
     const stand = Math.min(h, Math.max(1, Math.round((f.box[3] - (f.lift ?? 0) - f.box[1]) * s)));
     return { pose, box: f.box, w, h, feet, stand };
   });
-  const anchor = PAD + Math.max(...placed.map((p) => p.feet));
-  const baseline = PAD + Math.max(...placed.map((p) => p.stand));
-  const below = Math.max(...placed.map((p) => p.h - p.stand));
-  const canvas: Size = [anchor + Math.max(...placed.map((p) => p.w - p.feet)) + PAD, baseline + below + PAD];
+  const anchor = Math.max(least.left, PAD + Math.max(...placed.map((p) => p.feet)));
+  const baseline = Math.max(least.above, PAD + Math.max(...placed.map((p) => p.stand)));
+  const right = Math.max(least.right, Math.max(...placed.map((p) => p.w - p.feet)) + PAD);
+  const below = Math.max(least.below, Math.max(...placed.map((p) => p.h - p.stand)) + PAD);
+  const canvas: Size = [anchor + right, baseline + below];
   return {
     scale,
     canvas,
@@ -434,6 +438,8 @@ export function makeFinals(o: {
    * renders, where the model is the truth of a figure's size (tools/art/built/build.ts).
    */
   readonly heights?: Readonly<Record<string, Height>>;
+  /** The least room of a character's canvas by content id and its idle's height in pixels (arrivals: one that later poses fit into). */
+  readonly room?: (id: string, idlePx: number) => Room;
   /** The middle of a figure's feet in its raw picture, by row key, over the one measured from its alpha: the built route's, from the model. */
   readonly feet?: Readonly<Record<string, number>>;
 }): Report {
@@ -521,7 +527,8 @@ export function makeFinals(o: {
         warnings.push(`${id}: no idle pose, so no scale; its ${list.length} poses are left out`);
         continue;
       }
-      const lay = layoutCharacter(h.share * heroHeight * SPRITE_PX_PER_UNIT, figures);
+      const idlePx = h.share * heroHeight * SPRITE_PX_PER_UNIT;
+      const lay = layoutCharacter(idlePx, figures, o.room?.(id, idlePx));
       // An enemy painted under this figure's id (the table's aliases) gets the same files under its own name.
       const enemies = Object.keys(aliases).filter((e) => aliases[e] === id);
       for (const r of list) {

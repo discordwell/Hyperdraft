@@ -36,8 +36,8 @@
 // - The Doorman (A4 r3, LN696, LN709): Act 3's boss, in the Porter's place, a tall formal hotel doorman in livery with
 //   his keys and a door of his own. Alone at first, and each move he makes swings back on him where none of it gets past
 //   his Block (`swing`). Shut in, he unlocks his own cell the turn after and changes: his second form, the Doorman
-//   Unlocked, is bigger, hits harder, counts by two, and lets things in, one at a time, the first as his third turn ends
-//   and never on the turn of his three hits: what the run walked past, then a guard and a walker of the yard
+//   Unlocked, is bigger, hits harder, counts by two, and lets things in, one at a time, every other turn from his second,
+//   a turn he hits nobody on: what the run walked past, then a guard and a walker of the yard
 //   (mechanics/cage/index.ts `open`). "All are one in me": what he let in is part of him, so shutting one of them in
 //   frightens him (`allOne`), and his nerve is in three parts, one a turn at most to his cards (`parts`). Shut that one in
 //   and it is over for good (mechanics/cage/gate.ts).
@@ -78,9 +78,10 @@ export const actThreeThingId = (k: ActThreeThingKey): EnemyId => enemyId(`${PREF
 
 /**
  * One move: its name, how it hits (none for a move that hits nothing), its hit and how many times, the cage's word it
- * also says, if any, and the Fright it mends on itself, if any.
+ * also says, if any, the Fright it mends on itself, if any, and with how many things out it still lets the first of the
+ * gate's line in, if it lets one in.
  */
-type Move = { readonly name: string; readonly how: HowDone | null; readonly hit: number; readonly times: number; readonly cage?: { readonly ev: CageEnemyEv; readonly n: number }; readonly mend?: number };
+type Move = { readonly name: string; readonly how: HowDone | null; readonly hit: number; readonly times: number; readonly cage?: { readonly ev: CageEnemyEv; readonly n: number }; readonly mend?: number; readonly lets?: number };
 
 /** A thing as content/things.ts writes the eight: nerve, push, class, its opener and moves in order, whether it hides, its count. */
 export type ActThreeThing = {
@@ -104,6 +105,8 @@ export type ActThreeThing = {
   readonly parts?: number;
   /** The cards it lets in free before it makes each one more of the deck a harder hit (mechanics/types.ts `ThingData.bag`). */
   readonly bag?: number;
+  /** Each burst lets it out with half as much nerve left as the burst before (mechanics/types.ts `ThingData.wanes`). */
+  readonly wanes?: true;
   /** It stands aside: no thing of the fight (mechanics/types.ts `ThingData.aside`). */
   readonly aside?: true;
   readonly traits?: readonly { readonly name: string; readonly says: string }[];
@@ -137,17 +140,28 @@ export const ELITE_TURN = 250;
 
 /**
  * What answering the Doorman pays (the Hard tuning, 2026-12-22): the Fright of his door swinging back on him where his
- * Block takes the whole move, and of each thing he let in that is shut in, short of running him in either way. The same for
+ * Block takes the whole move, and of each thing he let in that is shut in, which stops short of running him in. The same for
  * every deck, so a deck of five cards a turn has a road through his nerve and a drawing deck gains little by it.
+ * 2026-12-22, later: 65 a swing (45 before), so the fight is shorter with his nerve as it was. In 44 Hard fights at real
+ * doors with 45 health or more, 35 won (33 at 45 Fright), in 8.3 turns (9.1). Then a swing that takes the last of his nerve
+ * shuts him in: in 63 of those fights he stood at 1 nerve on 35 turns, each asking for one more scare and nothing else.
  */
-export const DOOR_SWINGS = 45;
+export const DOOR_SWINGS = 65;
 export const ALL_ONE = 75;
 /** His second form's nerve in three: "Past, present, future, all are one in me" (LN696). */
 const DOORMAN_PARTS = 3;
-/** The first in his line comes in, while fewer than three things are out (the row a fight's screen lays). */
-const LETS_IN: Move["cage"] = { ev: "open", n: 3 };
-const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 1, 3);
-const EVERY_DOOR = move("Every Door at Once", "reach", 11, 1, swing(DOOR_SWINGS));
+/**
+ * What a burst does to him, in either form (2026-12-22; the coordinator: "each time he is out of a cage again he is worse,
+ * for good" and "what comes back is less each time"). A deck with few bars ran him in, burst the cage and met him at half
+ * his nerve again, for as long as it liked. Cornered is every thing's; the nerve is his own (`ThingData.wanes`).
+ */
+const OUT_AGAIN = { name: "Out Again", says: "Each time your cage bursts, he gets out with half as much nerve left as the time before, and his hits land half again as hard for each time he has got out." };
+/** The things out at which his door lets nobody more in: the row a fight's screen lays. */
+const OUT_MOST = 3;
+/** The turn his little door stands open: the first in his line comes in, while fewer than three things are out, and he hits nobody, his next hit over his head. */
+const doorOpen = (name: string, next: Move): Move => ({ ...windsFor(name, next), lets: OUT_MOST });
+const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 14, 1, swing(DOOR_SWINGS));
+const EVERY_DOOR = move("Every Door at Once", "reach", 16, 1, swing(DOOR_SWINGS));
 const STAB_DOWN = move("Stab Down", "club", 14);
 const ROLL_OVER = move("Roll Over", "reach", 5, 3);
 
@@ -233,15 +247,17 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     name: "SCP-682", role: "elite", nerve: 240, push: 38, cls: "keter",
     moves: [move("Adapt", "bite", 5), move("Hard to Destroy", "bite", 10), move("Hatred", "bite", 16)], besides: [mends(GROWS.move, GROWS.back)],
   },
-  // A4 r3 (LN696): the Doorman alone: 8, 6 twice, then 16, and nothing called; since 2026-12-22 that is with three cards
+  // A4 r3 (LN696): the Doorman alone: 8, 6 twice, then 16, and nothing called; since 2026-12-22 8, 9 and 16 is with three cards
   // over (`FREE_CARDS`).
   // 2026-12-22, the Hard tuning: 245/40, the most nerve in his act (105/35 before, under half of SCP-682's), and each move
   // swings back on him where it is blocked, which teaches what his second form asks for. Later that day 190, with his second
   // form's 210 (see there).
+  // 2026-12-22, later: Mind the Door is one hit of 6 (two of 3 before), so the bag lands on it once. With 31 to 33 cards no
+  // play kept the loss to 8 in 5 of the 9 turns it came. Every move of both his forms is one hit now.
   gate_one: {
-    name: "The Doorman", role: "boss", nerve: 190, push: 40, cls: "keter", bag: FREE_CARDS,
-    moves: [move("After You", "club", 5, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 3, 2, swing(DOOR_SWINGS)), move("Closing Time", "club", 13, 1, swing(DOOR_SWINGS))],
-    traits: [bagTrait(FREE_CARDS), HUNDRED_DAYS_ON.gate_one],
+    name: "The Doorman", role: "boss", nerve: 190, push: 40, cls: "keter", bag: FREE_CARDS, wanes: true,
+    moves: [move("After You", "club", 5, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 6, 1, swing(DOOR_SWINGS)), move("Closing Time", "club", 13, 1, swing(DOOR_SWINGS))],
+    traits: [bagTrait(FREE_CARDS), OUT_AGAIN, HUNDRED_DAYS_ON.gate_one],
   },
   // His second form (LN696: more health, more dangerous, summons): counting by two, and letting in what the run walked
   // past, then a guard and a walker of the yard (the case's `calls`).
@@ -257,14 +273,25 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // 42 in all, which no Block held, and 8 of 31 lost fights ended there. After the opening he goes round between letting
   // one in and the one hit that swings back on him where it is blocked. His count still makes each of them harder.
   // Ring for Service swings back on him too, as every move of his first form does: no more fights won and none fewer (33).
+  // 2026-12-22, later: a turn his door stands open and a turn he hits, turn about. In 75 Hard fights at real doors no play
+  // kept the loss to 8 in 39% of his three hits, 47% of Every Door at Once and 33% of All Doors Open, none of them said
+  // before its own turn, and 35 of the 45 lost fights ended on a turn past saving. Now he hits nobody on the turn he lets
+  // one in, and what his next hit comes to, his count and the bag in it, is over his head for that whole turn; and Past,
+  // Present, Future is one hit of 9 (three of 1 before), since the bag and his count landed on each of the three.
+  // 2026-12-22, later (the coordinator, on the test players' 32 fights there, 6 of them ended by Every Door at Once with a
+  // guest's own hit beside it: "he must not get any easier", and shorter, "each turn different"): he and what he let in take
+  // turns (`takeTurns`). That alone took a third of the fight's sting out, so his hits are 14 and 16 (9 and 11 before), what
+  // he let in counts as high as he does, and Ring for Service lets the first in, so the turn between is theirs from the start.
   gate_two: {
-    name: "The Doorman Unlocked", role: "boss", nerve: 210, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS, bag: FREE_CARDS,
-    opener: [move("Ring for Service", "reach", 5, 1, swing(DOOR_SWINGS)), PAST_PRESENT_FUTURE, move("Key to Every Lock", "reach", 5, 1, LETS_IN), EVERY_DOOR],
-    moves: [move("All Doors Open", "reach", 7, 1, LETS_IN), EVERY_DOOR],
+    name: "The Doorman Unlocked", role: "boss", nerve: 210, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS, bag: FREE_CARDS, wanes: true,
+    opener: [{ ...move("Ring for Service", "reach", 5, 1, swing(DOOR_SWINGS)), lets: OUT_MOST }, doorOpen("Key to Every Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
+    moves: [doorOpen("All Doors Open", EVERY_DOOR), EVERY_DOOR],
     traits: [
       { name: "All Are One", says: `Shut in anything he let in, and he takes ${ALL_ONE} Fright, short of running him in.` },
+      { name: "One at a Time", says: "On a turn he hits, what he let in makes no move. On the turn between, it does, and it counts as high as he does: each of its hits lands harder by his count." },
       { name: "Three Parts", says: "Your cards take at most one part of his nerve a turn." },
       bagTrait(FREE_CARDS),
+      OUT_AGAIN,
       HUNDRED_DAYS_ON.gate_two,
     ],
   },
@@ -307,8 +334,9 @@ function effectOf(m: Move): Op[] {
   // A move that lands says how; one of 0 is sized by its thing's own rule (the Extra Dog's, mechanics/cage/foes).
   const hit: Op[] = m.how !== null ? [{ op: "attack", amount: m.hit, times: m.times }] : [];
   const word: Op[] = m.cage === undefined ? [] : [{ op: "mech", id: CAGE, ev: m.cage.ev, n: m.cage.n } as Op];
+  const open: Op[] = m.lets === undefined ? [] : [{ op: "mech", id: CAGE, ev: "open" satisfies CageEnemyEv, n: m.lets } as Op];
   const mend: Op[] = m.mend === undefined ? [] : [{ op: "mend", amount: m.mend, target: { sel: "self" } } as Op];
-  return [...hit, ...word, ...mend];
+  return [...hit, ...word, ...open, ...mend];
 }
 
 const isActThree = (key: string): key is ActThreeThingKey => Object.hasOwn(ACT_THREE_THINGS, key);
@@ -344,6 +372,7 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     ...(t.allOne === undefined ? {} : { allOne: t.allOne }),
     ...(t.parts === undefined ? {} : { parts: t.parts }),
     ...(t.bag === undefined ? {} : { bag: t.bag }),
+    ...(t.wanes === undefined ? {} : { wanes: t.wanes }),
     ...(t.aside === true ? { aside: true as const } : {}),
     ...(ACT_THREE_FIELDS[key] === undefined ? {} : { field: ACT_THREE_FIELDS[key] }),
   };

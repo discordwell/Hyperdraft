@@ -81,9 +81,12 @@ const thirdChair: Build = kit => {
   kit.move((time, attack, hit) => {
     const rock = sin(time * 2.1) * .12;
     seat.rotation.y = sin(time * 2.3) * .24 + attack * 1.62 - hit * 1.08;
-    seat.rotation.z = rock + attack * .28 - hit * .4;
+    // Before a blow it is up off its base, square to him.
+    const up = kit.stands('tilts', time);
+    seat.rotation.y *= 1 - up;
+    seat.rotation.z = rock * (1 - up) + attack * .28 - hit * .4 - .14 * up;
     seat.position.x = -3.5 * attack + 2.5 * hit;
-    seat.position.y = -13 + sin(time * 3) * .7 + attack * 2.8 - hit * 1.4;
+    seat.position.y = -13 + sin(time * 3) * .7 + attack * 2.8 - hit * 1.4 + 9 * up;
     seat.rotation.x = attack * .08;
     back.rotation.z = .06 + attack * .18 - hit * .22;
     back.rotation.y = sin(time * 2.3) * .04 + attack * .12;
@@ -249,7 +252,7 @@ const tapper: Build = kit => {
     slab.rotation.z = .015 * sin(time * 1.3) + .14 * attack - .08 * hit;
     cracks.position.z = 6 + attack * 1.5;
     cracks.scale.x = 1 + attack * .52;
-    knuckles.position.z = 7 + tap * 2.2 + attack * 12 - hit * 4;
+    knuckles.position.z = 7 + tap * 2.2 * (1 - kit.stands('tilts', time)) + attack * 12 - hit * 4;
     knuckles.scale.x = 1 + attack * .1;
     knuckles.scale.y = (1 + attack * .08) * (1 - .9 * hit);
     knuckles.scale.z = 1 + attack * .2;
@@ -323,17 +326,20 @@ const gold: Build = kit => {
     head.rotation.z = tremble + .07 * sin(time * 1.3) + attack * .08 + hit * .24;
     face.scale.y = 1 - .9 * hit;
     face.position.z = attack * 1.2;
-    hardFace.scale.setScalar(attack);
+    // Before a grab its hands are up and back, and its face is hard already.
+    const up = kit.stands('cocks', time);
+    head.position.y += 5 * up;
+    hardFace.scale.setScalar(Math.max(attack, up));
     flakes.position.x = sin(time * 2.4) * .6;
     flakes.position.y = sin(time * 3.7) * 1.1 + attack * 2;
     flakes.rotation.z = .08 * sin(time * 4.1);
     for (const { arm, palm, side } of arms) {
       const high = side < 0;
       arm.position.x = side * 11 - attack * 8 + hit * side * 2;
-      arm.position.y = 8 + attack * (high ? 12 : 2) - hit * 5;
+      arm.position.y = 8 + attack * (high ? 12 : 2) - hit * 5 + 12 * up;
       arm.position.z = 10 + attack * (high ? 2 : 14) + hit * 2;
       const reachTilt = high ? .95 : 1.35;
-      arm.rotation.z = side * (.12 + .04 * sin(time * 2 + side)) + attack * reachTilt + hit * side * .35;
+      arm.rotation.z = side * (.12 + .04 * sin(time * 2 + side)) + attack * reachTilt + hit * side * .35 - side * .75 * up;
       palm.rotation.z = -side * .8 - attack * reachTilt + hit * side * .2;
       palm.rotation.x = attack * .35 + hit * .7;
     }

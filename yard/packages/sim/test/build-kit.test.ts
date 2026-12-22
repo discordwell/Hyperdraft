@@ -38,13 +38,19 @@ describe("the kit's files", () => {
   it("and the mends take from the engine only names that every build has, but for one they look for first", () => {
     // Read off every hosted build and every kept one, 2026-12-22. A name to add: see that the oldest build played has it,
     // or read it off `import * as core` and test it before use. One a build lacks keeps the whole build from loading.
-    const sure = ["SYMBOLS", "cloneState", "endTurnThroughEnemyTurn", "enemyDef", "legalAction", "loseHp", "mechValue", "modulesOf", "observe", "payloadsOf", "progressSteps", "rollCardOffer", "startPlayerTurn"];
+    const sure = ["SYMBOLS", "cloneState", "endTurnThroughEnemyTurn", "enemyDef", "legalAction", "loseHp", "observe", "progressSteps", "rollCardOffer", "startPlayerTurn"];
+    const only: Readonly<Record<string, readonly string[]>> = {
+      // The clock runs only in a build whose search reads its modules' payloads, and such a build has both of these.
+      "clock.ts": ["mechValue", "payloadsOf"],
+      // This one is loaded only where a route is laid. Six of 105 kept builds lack some of these: they play all but a route.
+      "route-chain.ts": ["LAST_STOP", "UNKNOWN_STOP", "actionKey", "caseDef", "kindPools", "leadDef", "mulBps"],
+    };
     for (const f of [...KIT, ...MENDS.slice(1)]) {
       const code = readFileSync(join(SRC, f), "utf8").replace(/^\s*(\/\/|\*|\/\*).*$/gm, "");
       const named = [...code.matchAll(/^import \{([^}]*)\} from "@yard\/core";/gm)].flatMap((m) => m[1]!.split(",").map((n) => n.trim()));
       // A kit file reads its own optional names off the module and looks first; a mend's are in the search's inner loop.
-      const read = (KIT as readonly string[]).includes(f) ? [] : [...code.replace(/\(core as \{.*$/gm, "").matchAll(/(?<!typeof )\bcore\.(\w+)/g)].map((m) => m[1]!);
-      expect([f, [...named, ...read].filter((n) => !sure.includes(n))]).toEqual([f, []]);
+      const read = (KIT as readonly string[]).includes(f) ? [] : [...code.replace(/\bcore as (?:\{|Partial<).*$/gm, "").matchAll(/(?<!typeof )\bcore\.(\w+)/g)].map((m) => m[1]!);
+      expect([f, [...named, ...read].filter((n) => !sure.includes(n) && !only[f]?.includes(n))]).toEqual([f, []]);
     }
   });
 
@@ -132,6 +138,16 @@ describe("the mend of a build's search", () => {
     expect(text(withClock(older))).toContain("return underTheWin(v, ");
     for (const was of ["readonly dues: ", "v + lastingValue(es)", "  return underTheWin(v, "]) expect(withClock(untimed.eval.replace(was, "x"))).toEqual({ why: "its leaf is not written as the mend expects" });
     expect(withClockAtRoot(untimed.search.replace("ctx ?? rootContext(", "ctx ?? known("))).toEqual({ why: "its searchTurn is not written as the mend expects" });
+    expect(withClockAtRoot(untimed.search.replaceAll("payloadsOf", "spendOf"))).toEqual({ why: "its engine ends a turn another way" });
+  });
+
+  it("brings files that import only what comes with them or what every build has", () => {
+    // Else the build it is laid in cannot be played at all (2026-12-22: rest-key.ts took a word from moves.ts, new that day).
+    const everyBuild = ["eval.ts", "model.ts", "policy.ts", "run-policy.ts"];
+    for (const f of MENDS.filter((m) => m !== "kit-mend.ts")) {
+      const from = [...readFileSync(join(SRC, f), "utf8").matchAll(/ from "\.\/([^"]+)"/g)].map((m) => m[1]!);
+      expect(from.filter((x) => !(MENDS as readonly string[]).includes(x) && !everyBuild.includes(x)), f).toEqual([]);
+    }
   });
 
   it("is made in the build's copy whole or not at all, and made again by a newer checkout", () => {
@@ -194,6 +210,10 @@ describe("a run read into a row", () => {
       const last = row.fights.at(-1)!;
       expect(row.end).toEqual(row.result === "lost" ? { case: last.case, name: last.name, tier: last.tier, hpIn: last.hpIn, maxHp: last.maxHp } : null);
       expect(row.fights.every((f) => f.won === f.hpOut > 0 && f.turns >= 1 && f.hpIn <= f.maxHp)).toBe(true);
+      // What the health went to adds up to what the fight cost, and the run holds at its last fight the cards it had by then.
+      expect(row.fights.map((f) => f.hpIn - f.health!.hits - f.health!.pastBlock + f.health!.healed)).toEqual(row.fights.map((f) => f.hpOut));
+      expect(row.fights.every((f) => f.held!.deck.length > 0 && f.held!.gold >= 0)).toBe(true);
+      expect(row.fights.map((f) => f.held!.relics.length)).toEqual(row.fights.map((f) => f.held!.relics.length).sort((x, y) => x - y));
     }
     expect(seen.size).toBeGreaterThan(0);
   });

@@ -27,9 +27,9 @@ export const ACT_DISTRICT: Readonly<Record<number, DistrictId>> = { 1: "flats", 
 
 /**
  * `district`: the case is played on its district plate. `street`, `pier` and
- * `roof` are outdoors; `room`, `cellar` and `loft` are indoors.
+ * `roof` are outdoors; `room`, `cellar` and `loft` are indoors; `box` is the inside of one (box.ts).
  */
-export type Place = "district" | "street" | "pier" | "roof" | "room" | "cellar" | "loft";
+export type Place = "district" | "street" | "pier" | "roof" | "room" | "cellar" | "loft" | "box";
 
 /** One thing in the room that says which room it is. */
 export type Dress = "bed" | "bench" | "bar" | "hearth" | "crates" | "slab" | "fire" | "shelves" | "desk" | "racks" | "school" | "chute" | "cage" | "vault" | "truck" | "cart" | "trolley" | "wagon" | "stand";

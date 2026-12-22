@@ -8,3 +8,6 @@ import { LATER } from "../shared/theme/later.ts";
 // 22:55). Ashworth's Reflection (Her Mark 4c, the split's ruling 12) is Ashworth's own poses drawn toward the glass's
 // silver, half the way, so his face and coat still read through it: the man and his reflection side by side.
 export const SHADE: Readonly<Record<string, { readonly color: string; readonly k: number }>> = { ashworths_reflection: { color: LATER.silver, k: 0.5 } };
+
+/** A waiting figure's rim, in the design box's pixels: thin, as ui-v2 D12 draws it. */
+export const RIM_PX = 1.6;

@@ -22,7 +22,7 @@ import { cardData } from "../mechanics/course/data.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
 import { tierPerTiers } from "../mechanics/course/ops/counts.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
-import { cardText, tierName, timesWord } from "../mechanics/course/words.ts";
+import { cardText, doesText, tierName, timesWord } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { KEEP, faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
@@ -38,6 +38,7 @@ import { foePage } from "./things.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { honedLine } from "./ops/edges.tsx";
 import { poolLine } from "./ops/index.tsx";
+import { THEN } from "./ops/line.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
 import { GUARD_LINE, HERO, KEY, foeFigure, toldFigure } from "./shape.tsx";
@@ -1105,6 +1106,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   if (f.ask === "ringstone" && f.front && ring > 1) out.push({ glyph: "turned", n: null, tip: { title: "The ring turns", line: "Strike it, and it goes to the back of the ring. The next Stone faces you." } });
   if (f.ask === "stone") out.push({ glyph: "stuck", n: f.n ?? 0, tip: { title: `${f.n ?? 0} of 3 cards stuck`, line: "The first card you lay that strikes it each Work sticks in it. The third splits it." } });
   if (f.ask === "maren" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, tip: { title: `${f.n} ore dug since his last Break`, line: `Each takes ${ORE_OFF_BREAK} off his next Break, so it will be ${ORE_OFF_BREAK * f.n!} less.` } });
+  if (f.ask === "household" && f.mines === "next") out.push({ glyph: "foe-pick", n: null, tip: { title: "Next turn he digs under a wall", line: "His pick will lie under your thickest wall, and that wall won't meet it. Guard laid before it will, and so will another wall." } });
   if (f.ask === "noonman" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, tip: { title: `Carries ${f.n} of your ore`, line: "Each makes its hits 2 harder. Fell it, and the ore is yours." } });
   // 2026-12-22, as asked: the number he asks now stands on his sack, so it is read without words.
   if (f.ask === "thief" && f.asks !== undefined && (f.n ?? 0) > 0) out.push({ glyph: "loosed", n: f.asks, tip: { title: `One card for ${f.asks} shakes a light loose`, line: `The first card each Work to take ${f.asks} from him shakes a light out of his sack.` } });
@@ -1141,11 +1143,13 @@ export function reachingMoves(o: Observation, enemy: string): readonly Reaching[
   const g = playedGame(o);
   const p = g.content.enemies[enemy as keyof typeof g.content.enemies]?.pattern;
   if (p === undefined) return [];
-  return p.actions.flatMap((a) => {
+  const moves = p.actions.flatMap((a) => {
     const hits = attacksIn(actionDef(p, a.id, o.run.difficulty).effect);
     const past = hits.filter((h) => h.flags?.includes("reach") === true).length;
     return past === 0 ? [] : [{ name: a.name.replace(/^The /, ""), whole: past === hits.length }];
   });
+  // The King's first Stand in the Dark is a move of its own, for the shield that takes its blow: a name is said once.
+  return moves.filter((m, i) => moves.findIndex((x) => x.name === m.name) === i);
 }
 
 const attacksIn = (ops: readonly Op[]): readonly Extract<Op, { op: "attack" }>[] => ops.flatMap((op) => (op.op === "attack" ? [op] : op.op === "if" ? [...attacksIn(op.then), ...attacksIn(op.else ?? [])] : []));
@@ -1544,7 +1548,7 @@ function runs(each: readonly string[]): string[] {
 }
 
 /** The ops whose whole work is Guard as they fire: a laid card shows the Guard they give in one number. */
-const GIVES_GUARD: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["guard", "guardPer", "guardRise", "guardFrom", "guardIfDigs"]);
+const GIVES_GUARD: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["guard", "guardPer", "guardRise", "guardIfDigs"]);
 
 /** What a laid card reads of each count in the Work as laid (`CourseTurn.counted`), how many hits Drive Home makes and how many of its size the Fold gives (their `Scale`s). */
 export type LaidCounts = Counted & { readonly times?: number; readonly gives?: number };
@@ -1625,6 +1629,7 @@ function withRise(op: CourseOp, rise: number): CourseOp {
     case "hitPerStatuses":
     case "cairnfall":
     case "stone":
+    case "robWalls":
     case "hitBack":
       return { ...op, size: up(op.size) };
     case "spendOre":
@@ -1645,7 +1650,7 @@ const hitsWithRise = (op: CourseOp): boolean => COUNTED_HITS.has(op.op) || withR
 const riseOf = (o: Observation): number => (o.screen.view === "encounter" ? (o.screen.statuses[RISE] ?? 0) : 0);
 
 /** The ops whose line draws a hit that is another card's (Brittle Ground, Quarryman's Bar, Wedge, Scoring Iron, Bright as Day): the hits a card deals never take their place. */
-const OTHERS_HITS: ReadonlySet<CourseOp["op"]> = new Set(["statusOnHits", "statusLifts", "statusByNext", "fireHand"]);
+const OTHERS_HITS: ReadonlySet<CourseOp["op"]> = new Set(["statusOnHits", "statusLifts", "statusByNext", "fireHand", "edgesFromHand"]);
 
 /**
  * A card's line of glyphs: its width as blocks, its tier, what it builds (a cairn for a card that stands, looker-rules
@@ -1715,7 +1720,7 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   if (data.kind === "spike" && data.spike !== undefined && data.spike.ring !== "ore") parts.push(opLine({ op: "noise", n: 1 }, tier, t));
   if (data.digs !== undefined) parts.push(`${g("seam")}${data.digs * digAt(t, tier)}`);
   if (data.usedUp === true) parts.push(g("exhausted"));
-  return parts.map(held).join(" ");
+  return parts.flatMap((p) => p.split(THEN)).map(held).join(" ");
 }
 
 /**
@@ -1781,7 +1786,7 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   // The cards of the hand wear the mark they put on what they change (2026-12-22): laid, a card shows a phone its sign
   // alone, and Crust of Bread and Clear the Rubble wore the spike, Set Aside and Bright as Day a plain card.
   if (has("keep")) return "kept";
-  if (has("fireHand")) return "fires";
+  if (has("fireHand") || has("edgesFromHand")) return "fires";
   if (has("exhaustJunk")) return "exhausted";
   if (has("mend") && has("hitPer")) return "health";
   if (data.kind === "spike" || has("edgeTier") || has("hitPer")) return "spike";
@@ -1807,7 +1812,7 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
 }
 
 /** The ops whose fire hits a foe (core's hit, which a foe's Guard takes first), as `spendOre` does with the ops it pays for. */
-const STRIKE_OPS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "cairnfall"]);
+const STRIKE_OPS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "robWalls", "cairnfall"]);
 const strikesFoes = (op: CourseOp): boolean => STRIKE_OPS.has(op.op) || (op.op === "spendOre" && op.then.some(strikesFoes));
 
 /**
@@ -2194,7 +2199,7 @@ export function movesLine(m: MovesView | undefined, sayNext = true): string | nu
  * is done, the newest page's of the same fight, so a thing the Work moves beside the course stands there as it lands
  * (ask T4-beside), not only once the step settles.
  */
-export function besideShown(m: Pick<Model, "obs" | "shown" | "view">): readonly (CourseView["beside"][number] & { readonly card: string | null })[] {
+export function besideShown(m: Pick<Model, "obs" | "shown" | "view">): readonly (CourseView["beside"][number] & { readonly card: string | null; readonly tier: number })[] {
   const o = pageObs(m);
   if (o === null) return [];
   const fired = m.view?.fired ?? 0;
@@ -2214,11 +2219,14 @@ export function besideShown(m: Pick<Model, "obs" | "shown" | "view">): readonly 
     return b === undefined ? [] : [b];
   });
   const items = [...here.flatMap((b) => next.find((x) => x.uid === b.uid) ?? taken.find((x) => x.uid === b.uid) ?? []), ...[...next, ...taken].filter((b) => !here.some((x) => x.uid === b.uid))];
-  return items.map((b) => ({ ...b, card: newest.inner.run.deck.find((c) => (c.uid as unknown as number) === b.uid)?.card ?? null }));
+  return items.map((b) => {
+    const held = newest.inner.run.deck.find((c) => (c.uid as unknown as number) === b.uid);
+    return { ...b, card: held?.card ?? null, tier: held?.tier ?? 1 };
+  });
 }
 
-/** A thing beside the course as the page reads it: its look, its number when it grows, and its count when it reads one. */
-export type BesideShown = { readonly uid: number; readonly name: string; readonly card: string | null; readonly look: BuiltLook; readonly n: number | null; readonly scale: Scale | null; readonly fires: number };
+/** A thing beside the course as the page reads it: its look, its number when it grows, its count when it reads one, and what its card says it does. */
+export type BesideShown = { readonly uid: number; readonly name: string; readonly card: string | null; readonly look: BuiltLook; readonly n: number | null; readonly scale: Scale | null; readonly fires: number; readonly does: string };
 
 /** Each thing beside the course on a page, with what the turn's forecast says of it (`CourseTurn.beside`, `scales`). */
 export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly BesideShown[] {
@@ -2229,13 +2237,13 @@ export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Bes
   return besideShown(m).map((b) => {
     const said: Beside | undefined = turn?.beside.find((x) => x.uid === b.uid);
     const data = b.card === null ? null : cardData(played, b.card);
-    return { uid: b.uid, name: b.name, card: b.card, look: lookOfData(data), n: b.grows > 0 ? (said?.n ?? b.n) : (b.lights ?? null), scale: turn?.scales[b.uid] ?? null, fires: said?.fires.length ?? 0 };
+    return { uid: b.uid, name: b.name, card: b.card, look: lookOfData(data), n: b.grows > 0 ? (said?.n ?? b.n) : (b.lights ?? null), scale: turn?.scales[b.uid] ?? null, fires: said?.fires.length ?? 0, does: data === null ? "" : doesText(data, b.tier, courseTuning(played)) };
   });
 }
 
 /**
  * A card that stands, as the look draws it by its course data: a wall (Raise the Fold is one), Temper, Struck Lode,
- * Light the Room, a Lampstone, any other spike, or another thing (the Cairn, a prop). Each of the built things a player
+ * Fault Line, Light the Room, a Lampstone, any other spike, or another thing (the Cairn, a prop). Each of the built things a player
  * meets differs at a glance, and the light that grows is never the Lampstone (LN108).
  */
 export function lookOfData(data: CourseCardData | null): BuiltLook {
@@ -2245,6 +2253,7 @@ export function lookOfData(data: CourseCardData | null): BuiltLook {
   if (data.wall !== undefined) return "wall";
   if (has("edgeTier")) return "temper";
   if (has("loose") || has("oreHits")) return "lode";
+  if (has("carryStatus")) return "fault";
   if (readsLights(data)) return "light-room";
   if (has("light")) return "lamp";
   return data.kind === "spike" ? "spike" : "stands";
@@ -2385,7 +2394,7 @@ export function laidWalls(o: DelveObs): ReadonlyMap<number, Outcome["walls"][num
     const fires = turn.fires.filter((f) => f.uid === l.uid);
     const after = turn.after.walls.find((w) => w.at === l.at);
     if (card === undefined || wall === undefined || fires.length === 0 || after === undefined) continue;
-    if (after.back > 0 || after.health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: card.name, ...after });
+    if (after.back > 0 || after.robbed !== undefined || after.health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: card.name, ...after });
   }
   return out;
 }

@@ -2,11 +2,12 @@
 // Unit: run layer (Her Mark 4c, R4).
 
 import type { ActDef, CaseDef, Content, FindDef, PieceKind, StepDef } from "../content.ts";
-import type { FlagId } from "../ids.ts";
+import type { CaseId, FlagId } from "../ids.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { KitPiece, RunState, StartSource } from "../state.ts";
 import type { Sym } from "../symbols.ts";
 import { cardDef, deckCards } from "../engine/lookup.ts";
+import { faceSymbols } from "../query.ts";
 import { runCondition } from "./flags.ts";
 import { dealtAct } from "./deal.ts";
 
@@ -51,6 +52,9 @@ export function kitHolds(kit: readonly KitPiece[] | undefined, kind: PieceKind):
   return (kit ?? []).some((p) => p.kind === kind);
 }
 
+/** What a piece comes from: a case, or an answer to somebody at the office (content `CallerGift` piece). */
+type Finds = Pick<CaseDef, "tier" | "find"> & { readonly id: CaseId | "caller" };
+
 /**
  * Rule 190's deal, pure: what closing `def` would do to `kit`. An elite case's piece always goes in (rule 191): it
  * replaces the piece of its kind, or, in a kit of three pieces besides the book, the oldest that did not come from an
@@ -59,7 +63,7 @@ export function kitHolds(kit: readonly KitPiece[] | undefined, kind: PieceKind):
  */
 export function dealFind(
   kit: readonly KitPiece[],
-  def: Pick<CaseDef, "id" | "tier" | "find">,
+  def: Finds,
 ): { readonly piece: KitPiece; readonly replaced: KitPiece | null } | { readonly refused: FindDef; readonly gold: number } | null {
   const find = def.find;
   if (find === undefined) return null;
@@ -145,8 +149,7 @@ function deckSymbols(game: Game, run: RunState): Map<Sym, number> {
   const out = new Map<Sym, number>();
   for (const c of deckCards(run)) {
     const def = cardDef(game.content, c.card);
-    if (def.type === "junk") continue;
-    for (const s of def.symbols) if (s !== "wild") out.set(s, (out.get(s) ?? 0) + 1);
+    for (const s of faceSymbols(def, c.tier)) if (s !== "wild") out.set(s, (out.get(s) ?? 0) + 1);
   }
   return out;
 }
@@ -182,7 +185,7 @@ export function dealOnClose(sim: Sim, def: CaseDef, gainGold: (sim: Sim, delta: 
 }
 
 /** Rule 190's deal for one find: the case's own, or one a step or a person paid (`RewardGrant` piece). */
-export function dealFindOf(sim: Sim, def: Pick<CaseDef, "id" | "tier" | "find">, gainGold: (sim: Sim, delta: number) => void): void {
+export function dealFindOf(sim: Sim, def: Finds, gainGold: (sim: Sim, delta: number) => void): void {
   const run = sim.state.run;
   if (!actKeepsKit(sim.game, run)) return;
   const deal = dealFind(run.kit ?? [], def);

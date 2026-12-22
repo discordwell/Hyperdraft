@@ -43,6 +43,8 @@ import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, actThreeFirst, actThreeThingId, ac
 import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
+import type { OneHandRoom } from "../one-hand.ts";
+import { oneHandData } from "../one-hand.ts";
 
 // ---- the things and the people ---------------------------------------------------------------------------------------
 
@@ -111,6 +113,8 @@ export type Piece = {
   readonly then?: readonly { readonly things: NonEmpty<Foe>; readonly via: Way }[];
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly Foe[];
+  /** The room is one hand long, and which of the two it is (content/one-hand.ts). */
+  readonly oneHand?: OneHandRoom;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
   /** The things its boss or elite calls in, each once a fight (mechanics/types.ts `CaseData.calls`). */
@@ -153,12 +157,16 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], twoOnTwo: true, people: [RUTH_BEHIND] },
   // Row 2: the Radio Room (an Unknown room): a guard at the set, and something in the static, hiding.
   { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["gate_guard", "crawler"], hides: ["crawler"], people: [RUTH_BEHIND] },
+  // Row 2, one hand long (content/one-hand.ts): four asleep by the kennels' bowls.
+  { key: "a3_bowls", scene: "a3-bowls", kind: "odd", oneHand: "feeding", things: ["crawler", "kennel_dog", "storm_arm", "fence_walker"], people: [RUTH_BEHIND] },
 
   // Row 3. Two car-sized moths at the lights, then one more off the pole (`LIGHTER`: three at once before).
   { key: "a3_floodlights", scene: "a3-floodlights", kind: "fight", things: ["big_moth", "big_moth"], then: [{ things: ["big_moth"], via: POLE_TOP }], people: [RUTH_BEHIND] },
   // The tracking dogs: two out, two more down the run (`LIGHTER`: three and two before). He counts them back in, and there
   // is one too many.
   { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN }], people: [RUTH_BEHIND] },
+  // One hand long: three asleep on what the gate took off people.
+  { key: "a3_kept", scene: "a3-kept", kind: "odd", oneHand: "lost", things: ["crawler", "kennel_dog", "fence_walker"], people: [RUTH_BEHIND] },
 
   // Row 4. Two arms up out of the drain and a crawler between them, then one more crawler up the grate. 2026-12-22: no arm
   // with that one, for the Floodlights' reason: over six turns and 38 health, with the arms' rule or without it. With no
@@ -290,6 +298,7 @@ function caseOf(p: Piece): CaseDef {
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_THREE_STEPS.find((x) => x.piece === p.key);
   const own: CaseData = {
+    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId))),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),

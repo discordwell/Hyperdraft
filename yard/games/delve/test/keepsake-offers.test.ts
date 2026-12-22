@@ -5,7 +5,10 @@
 import { describe, expect, it } from "vitest";
 import type { GameState, MapStop, RelicRarity, RunState } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, cloneState, makeMap, newRun, relicPool, seed } from "../../../packages/core/src/index.ts";
+import { DIGS } from "../content/digs.ts";
+import type { DigKey } from "../content/digs.ts";
 import { game } from "../content/index.ts";
+import { digAt, swingWorths } from "../mechanics/course/digsite.ts";
 import { KEEPSAKE_WORDS, keepsakeId } from "../mechanics/course/keepsakes.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { canAct } from "../mechanics/course/offers.ts";
@@ -91,6 +94,41 @@ describe("a keepsake is offered while what it does can still come", () => {
         expect(relicPool(game, run, ANY).length, `act ${act}, stop ${s.id}`).toBeGreaterThanOrEqual(20);
       }
       if (act < 3) for (const run of runsAt(act, atBoss)) expect(relicPool(game, run, ["boss"]).length).toBeGreaterThanOrEqual(6);
+    }
+  });
+});
+
+// Regression (2026-12-22): each offer read every keepsake's words against every card's name, and a dug event read the
+// whole pool of keepsakes again for every way of digging it weighed, so dealing a run took twelve times as long. Counted
+// in work, never by a clock: how often anything lists the game's cards, and its keepsakes.
+describe("what a keepsake asks of a run is worked out once", () => {
+  type Lists = { cards: number; relics: number };
+  /** The game, counting each time something goes through all its cards or all its keepsakes. */
+  function counted(): { readonly game: typeof game; readonly lists: Lists } {
+    const lists: Lists = { cards: 0, relics: 0 };
+    const listed = <T extends object>(all: T, what: keyof Lists): T => new Proxy(all, { ownKeys: (t) => (lists[what]++, Reflect.ownKeys(t)) });
+    return { game: { ...game, content: { ...game.content, cards: listed(game.content.cards, "cards"), relics: listed(game.content.relics, "relics") } }, lists };
+  }
+
+  it("offers after the first go through the game's cards no more", () => {
+    const { game: g, lists } = counted();
+    const runs = ([1, 2, 3] as const).flatMap((act) => runsAt(act, hard));
+    const first = relicPool(g, runs[0]!, ANY);
+    expect(first).toEqual(relicPool(game, runs[0]!, ANY));
+    expect(lists.cards, "the first offer reads them").toBeGreaterThan(0);
+    lists.cards = 0;
+    for (const run of runs) relicPool(g, run, ANY);
+    expect(lists).toEqual({ cards: 0, relics: 1 + runs.length });
+  });
+
+  it("a dug event looks for a keepsake once for each block that holds one, however many ways of digging it weighs", () => {
+    const run = runsAt(1, hard)[0]!;
+    for (const [key, def] of Object.entries(DIGS)) {
+      const d = digAt(run, seed(3), "stop", key as DigKey, []);
+      const chests = [...d.site.finds.values()].filter((f) => f.gives.k === "keepsake").length;
+      const { game: g, lists } = counted();
+      swingWorths(g, run, d);
+      expect(lists.relics, `${key}, ${def.faces.length} faces`).toBeLessThanOrEqual(chests);
     }
   });
 });

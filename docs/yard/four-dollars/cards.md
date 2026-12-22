@@ -20,9 +20,11 @@ Two runs on Hard with the mouse, then every card read beside every other:
 - **A price.** More for the energy, and something you will miss: The Hard Way, Burned Bridges, Red Eye, Stool Pigeon.
 - **A rule bent.** Double Shift does the next card twice, Mutual Friend sends a blow to somebody else, Night Shift keeps your Block, Deduce is a Hunch, Three-Card Monte pairs the hand.
 
-Left alone: the cards that already had a job, and a few plain ones for Act 1 (Walk It Off, Brass Tacks, Fire Escape, Flurry).
+Left alone: the cards that already had a job, and a few plain ones for Act 1 (Brass Tacks, Flurry). What a day of study does to each card is in [`upgrades.md`](upgrades.md), and with it the five that got another job since.
 
 ## What changed
+
+In your hand a number that is counted keeps its rule beside it: "Deal 5 damage (once for each turn of this encounter)."
 
 The number in brackets is the cost, where it moved. The upgrade raises what the card counts by, adds a line, or lowers the cost.
 
@@ -110,4 +112,4 @@ Twenty-four deals can't tell a gain of two or three runs from luck. What they do
 | Cards that are only numbers | 18 | 15 |
 | Upgrades that are only a bigger number (of 209) | 81 | 87 |
 
-The last row is the next piece of work.
+The last row was the next piece of work: it is 4 now ([`upgrades.md`](upgrades.md)).

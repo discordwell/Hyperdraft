@@ -13,7 +13,8 @@ import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { act, flat } from "./helpers/cage-fixture.ts";
 
-const DEALT = ACT_ONE_PIECES.filter((p) => p.kind !== "probe");
+// What stands in a room one hand long is asleep, and hits nobody (test/one-hand.test.ts).
+const DEALT = ACT_ONE_PIECES.filter((p) => p.kind !== "probe" && p.oneHand === undefined);
 
 const enter = (key: string, difficulty: Difficulty): GameState =>
   encounterState(game, { caseId: pieceCaseId({ key }), difficulty, soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);

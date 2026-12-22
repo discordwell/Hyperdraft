@@ -39,6 +39,6 @@ export const theTune: RoomRule = {
   observe: (_es, s) => s,
   narrate: (now) => {
     const { tune, next } = now as TuneNow;
-    return [`The band plays ${tune}: a card that shows it shows it twice this turn. Next ${next[0]}, then ${next[1]}. A card you neither play nor pitch stays in your hand.`];
+    return [`The band plays ${tune}: a card that shows it shows it twice this turn. Next ${next[0]}, then ${next[1]}. A card you neither play nor spend stays in your hand.`];
   },
 };

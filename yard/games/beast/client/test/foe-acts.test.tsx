@@ -4,7 +4,7 @@
 
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { foldEvents, legalAction, observe, playerEvents, playerView, statusTableOf, step } from "../../../../packages/core/src/index.ts";
+import { cloneState, createLog, foldEvents, legalAction, newRun, observe, playerEvents, playerView, seed, startEncounter, statusTableOf, step } from "../../../../packages/core/src/index.ts";
 import type { EventBlock, GameEvent } from "../../../../packages/core/src/index.ts";
 import type { Log, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
@@ -15,10 +15,12 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { cueTiming } from "../../../../packages/shell/src/stage/timing.ts";
 import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
+import { ONE_HAND } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
+import { FOES, keyOf } from "../../mechanics/cage/foes/index.ts";
 import type { SignKind } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
-import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
+import { foeFight, playIn, press } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
 import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
@@ -26,7 +28,7 @@ import client from "../index.tsx";
 import { castKind, makeCast } from "../skin/cast.ts";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
-import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, READY, STANCES, foeActOf, stanced, standing, unstanced } from "../skin/foe-acts.ts";
+import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, READY, STANCES, foeActOf, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import { sceneOf } from "../table.tsx";
 
@@ -68,7 +70,7 @@ describe("a thing's own acts", () => {
   });
 
   it("go to him where the rule hits him, and come home", () => {
-    for (const name of ["rams", "cuts"]) {
+    for (const name of ["rams"]) {
       const [x] = stands(name, FOE_LEAD);
       expect(x! < -2.8 && x! > -4, `${name} ${x}`).toBe(true);
     }
@@ -90,34 +92,46 @@ describe("a blow on him", () => {
 describe("how a thing stands while its rule holds it so", () => {
   const box = boxFor({ w: 1728, h: 934 });
   if (!box.ok) throw new Error("no box");
-  const modelOf = (f: FoeFight) => {
+  const modelOf = (f: Pick<FoeFight, "s">) => {
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.loadFixture(f.s as Shape["state"]);
     store.settleNow();
     return store.getSnapshot().model;
   };
-  const drawn = (f: FoeFight, m = modelOf(f)) => {
+  const drawn = (f: Pick<FoeFight, "s" | "things">, m = modelOf(f)) => {
     const { figures } = sceneOf(m, box.box)!;
     return f.things.map((uid) => figures.find((x) => x.id === thingFigure(uid))!);
   };
   const BEFORE_A_BLOW = new Set<Stance>(Object.values(READY).flatMap((x) => (typeof x === "string" ? [x] : Object.values(x))));
   /** How each thing stands by its rule, and how it stands before a blow of its own. */
-  const stance = (f: FoeFight) => drawn(f).map((x) => unstanced(x.art)[1].find((so) => !BEFORE_A_BLOW.has(so)) ?? null);
-  const ready = (f: FoeFight, m = modelOf(f)) => drawn(f, m).map((x) => unstanced(x.art)[1].find((so) => BEFORE_A_BLOW.has(so)) ?? null);
+  const stance = (f: Pick<FoeFight, "s" | "things">, m = modelOf(f)) => drawn(f, m).map((x) => unstanced(x.art)[1].find((so) => !BEFORE_A_BLOW.has(so)) ?? null);
+  const ready = (f: Pick<FoeFight, "s" | "things">, m = modelOf(f)) => drawn(f, m).map((x) => unstanced(x.art)[1].find((so) => BEFORE_A_BLOW.has(so)) ?? null);
 
   it("is what the fight says of it now", () => {
     expect(stance(foeFight(["patient", { key: "patient", in: true }], ["duck"]))).toEqual([null, "lies"]);
-    expect(stance(foeFight(["big_moth", "clerk"], ["duck"]))).toEqual([null, null]);
-    expect(stance(foeFight(["big_moth", { key: "clerk", in: true }], ["duck"]))).toEqual(["leans", null]);
-    const h = foeFight(["head", "clerk"], ["surprise", "duck"]);
+    expect(stance(foeFight(["big_moth", "monitor"], ["duck"]))).toEqual([null, null]);
+    expect(stance(foeFight(["big_moth", { key: "monitor", in: true }], ["duck"]))).toEqual(["leans", null]);
+    const h = foeFight(["head", "monitor"], ["surprise", "duck"]);
     expect([h, playIn(h, 0, 1), playIn(playIn(h, 0, 1), 1)].map((g) => stance(g)[0])).toEqual([null, "order", null]);
-    const v = foeFight(["vents", "clerk"], ["surprise", "duck"]);
+    const v = foeFight(["vents", "monitor"], ["surprise", "duck"]);
     expect([v, playIn(v, 1), playIn(playIn(v, 1), 0, 1)].map((g) => stance(g)[0])).toEqual([null, null, "hides"]);
-    expect(stance(foeFight(["hands", "clerk"], ["duck"]))).toEqual(["holds", null]);
-    expect(stance(foeFight(["clerk", "hands"], ["duck"]))).toEqual([null, null]);
-    expect(stance(foeFight([{ key: "bear", in: true }, { key: "clerk", in: true }], ["duck"]))).toEqual(["hugs", null]);
-    expect(stance(foeFight([{ key: "bear", in: true }, "clerk"], ["duck"]))).toEqual([null, null]);
+    expect(stance(foeFight(["hands", "monitor"], ["duck"]))).toEqual(["holds", null]);
+    expect(stance(foeFight(["monitor", "hands"], ["duck"]))).toEqual([null, null]);
+    expect(stance(foeFight([{ key: "bear", in: true }, { key: "monitor", in: true }], ["duck"]))).toEqual(["hugs", null]);
+    expect(stance(foeFight([{ key: "bear", in: true }, "monitor"], ["duck"]))).toEqual([null, null]);
+    // The Clerk's stapler goes while there is a card left to cut for.
+    const desk = foeFight(["clerk"], ["duck"]);
+    expect([desk, playIn(desk, 0)].map((g) => stance(g)[0])).toEqual(["snaps", null]);
+    // The Wrong Copy has him in its eye while he holds a card he can aim at another.
+    const mirror = foeFight(["copy", "scp_914"], ["surprise", "duck"]);
+    expect([mirror, playIn(mirror, 0, 1), foeFight(["copy"], ["surprise"])].map((g) => stance(g)[0])).toEqual(["apes", null, null]);
+    // The swarm climbs the bars once one more card is more than they hold.
+    const heap = foeFight([{ key: "rats", in: true }, "monitor"], ["duck", "duck"], { bars: 6 });
+    expect([heap, playIn(heap, 0), playIn(playIn(heap, 0), 1)].map((g) => stance(g)[0])).toEqual([null, null, "strains"]);
+    expect(stance(foeFight(["rats", { key: "monitor", in: true }], ["duck"]))).toEqual([null, null]);
+    const statue = foeFight(["scp_173", "clerk"], ["surprise", "duck"], { bars: 0 });
+    expect([statue, playIn(statue, 0, 0), playIn(playIn(statue, 0, 0), 1)].map((g) => stance(g)[0])).toEqual([null, "watched", null]);
     const dial = foeFight(["scp_914"], ["surprise"]);
     expect([stance(dial), stance(playIn(dial, 0, 0))]).toEqual([["ajar"], ["gapes"]]);
   });
@@ -157,21 +171,92 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(ready(f, { ...m, told: toldAfter(coming, { cue: hit, beats: [] }) })).toEqual([null, "cocks", null]);
   });
 
+  it("has a way to stand ready for every blow of every common thing", () => {
+    const missing = Object.entries(game.content.enemies).flatMap(([id, x]) => {
+      const key = keyOf(id);
+      if (!(key in FOES) || key.startsWith("scp_")) return [];
+      return x.pattern.actions.filter((a) => a.effect.some((e) => e.op === "attack") && readyFor(key, a.name) === null).map((a) => `${key} ${a.name}`);
+    });
+    expect(missing).toEqual([]);
+  });
+
   it("draws a blow out of the way it stood ready, and never out of a third way", () => {
     for (const so of BEFORE_A_BLOW) {
-      expect(standing([{ so, on: true, into: 1, ms: 1000 }], 1), so).toEqual(standing([], 1) ?? { attack: 1, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1 });
+      expect(standing([{ so, on: true, into: 1, ms: 1000 }], 1), so).toEqual({ attack: 1, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0 });
     }
   });
 
-  it("is as big as the push its rule has given it", () => {
-    const f = foeFight([{ key: "rats", in: true }, "clerk"], ["duck", "duck"], { bars: 14, hard: true });
+  // Asked for 2026-12-22: what slept in a room one hand long glared at him.
+  describe("asleep in a room one hand long", () => {
+    /** The room as he walks in, and its things front to back. */
+    const roomOf = (id: (typeof ONE_HAND)[number][number]): Pick<FoeFight, "s" | "things"> & { readonly keys: readonly string[] } => {
+      const s = cloneState(newRun(game, { seed: seed(1), difficulty: "hard" }));
+      const first = s.run.map!.stops.find((x) => x.row === 0)!;
+      s.run.map!.at = first.id;
+      s.run.map!.taken.push(first.id);
+      s.run.act = game.content.cases[id]!.act;
+      startEncounter({ game, state: s, log: createLog(false) }, { caseId: id, soured: false, street: { act: s.run.act, day: 1 } });
+      if (s.screen.screen !== "encounter") throw new Error("no room");
+      const { enemies } = s.screen.enc;
+      return { s, things: enemies.map((e) => e.uid as unknown as number), keys: enemies.map((e) => keyOf(e.enemy)) };
+    };
+    const rooms = ONE_HAND.flat().map((id) => [id as string, roomOf(id)] as const);
+
+    it.each(rooms)("%s: each sleeps, none stands ready, and the one a card frightens is up on that beat", (_, f) => {
+      const m = modelOf(f), all = f.things.map(() => "sleeps");
+      expect([stance(f, m), ready(f, m)]).toEqual([all, all.map(() => null)]);
+      const enc = m.view!.encounter!;
+      const lands = { ...m, view: { ...m.view!, encounter: { ...enc, enemies: enc.enemies.map((e, i) => (i === 0 ? { ...e, hp: e.hp - 1 } : e)) } } };
+      expect(stance(f, lands).map((so) => so === "sleeps")).toEqual(all.map((_, i) => i > 0));
+      expect(ready(f, lands)).toEqual(all.map(() => null));
+    });
+
+    it("has every eye shut, and open again on the frame it wakes", () => {
+      const shut = (f: ReturnType<typeof makeCast>, time: number): readonly boolean[] => {
+        f.animate(time, 0, 0);
+        const out: boolean[] = [];
+        f.root.traverse((x) => void (x.name === "shut" && out.push(x.visible)));
+        return out;
+      };
+      const EYELESS = ["hands", "tapper", "quiet", "typewriter", "storm_arm"];
+      for (const [id, room] of rooms) {
+        const arts = drawn(room).map((x) => unstanced(x.art)[0]);
+        for (const [i, key] of room.keys.entries()) {
+          const f = makeCast(stanced(arts[i]!, "sleeps"));
+          const asleep = shut(f, 1);
+          expect([asleep.length > 0, asleep.every(Boolean)], `${id} ${key}`).toEqual([!EYELESS.includes(key), true]);
+          f.becomes!(arts[i]!);
+          expect(shut(f, 1.016).some(Boolean), `${id} ${key} awake`).toBe(false);
+        }
+      }
+    });
+  });
+
+  it("is a step nearer to him for each move SCP-173 has made", () => {
+    const f = foeFight(["scp_173"], ["surprise", "duck"]);
+    const [there, moved, held] = [f, press(f).after, press(playIn(f, 0, 0)).after].map((g) => drawn(g)[0]!.feet.x);
+    expect([moved! < there!, held]).toEqual([true, there]);
+  });
+
+  it.each([true, undefined])("is as big as the push his cards have given it, in the cage or out of it", (inside) => {
+    const f = foeFight([inside ? { key: "rats", in: true } : "rats", "clerk"], ["duck", "duck"], { bars: 14, hard: true });
     const [one, two] = [playIn(f, 0), playIn(playIn(f, 0), 1)];
     const [h0, h1, h2] = [f, one, two].map((g) => drawn(g)[0]!.height);
     expect([h1! > h0!, h2! > h1!]).toEqual([true, true]);
   });
 
+  // Asked for 2026-12-22: a clear step for each card copied, seen from the front and behind the bars; three at most.
+  it.each([true, undefined])("the Wrong Copy is a tenth taller for each card it has copied, up to three (in the cage: %s)", (inside) => {
+    const f = foeFight([inside ? { key: "copy", in: true } : "copy", "scp_914"], ["surprise", "surprise", "surprise", "surprise"], { bars: 14 });
+    const after = [0, 1, 2, 3].reduce<FoeFight[]>((fs, i) => [...fs, playIn(fs.at(-1)!, i, 1)], [f]);
+    const tall = after.map((g) => drawn(g)[0]!.height);
+    for (const i of [1, 2, 3]) expect(tall[i]! / tall[i - 1]!, `${i}`).toBeGreaterThan(1.05);
+    expect(tall[4]).toBe(tall[3]);
+  });
+
   it("starts where the figure stood, and is the figure's own in every other way", () => {
-    for (const name of Object.keys(STANCES) as Stance[]) {
+    // One built behind a shut door is down from the first (foe-bodies.test.tsx).
+    for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so))) {
       const [plain, held] = ["enemy/beast_a2_patient", stanced("enemy/beast_a2_patient", name)].map((key) => makeCast(key));
       expect(held!.root.position.toArray(), name).toEqual(plain!.root.position.toArray());
       held!.animate(8, 0, 0);
@@ -264,11 +349,15 @@ describe("the rules as they are played", () => {
     expect(acts(cuesOf(f, "endTurn:press", "off"), "rams")).toEqual([]);
   });
 
-  it("send the Clerk to him for a card out of order, and for none in order", () => {
-    const f = foeFight(["clerk", "monitor"], ["surprise", "duck", "surprise"], { bars: 14 });
-    const g = playIn(f, 0, 1);
-    expect(acts(cuesOf(g, playKey(g, 1)), "cuts")).toEqual([{ who: thingFigure(f.things[0]!), at: [HERO], answers: [], waits: true }]);
-    expect(acts(cuesOf(g, playKey(g, 2, 1)), "cuts")).toEqual([]);
+  it("have the Clerk stamp once for all the cards left in his hand, loose or in the cage, and then he is hit", () => {
+    for (const clerk of ["clerk", { key: "clerk", in: true }] as const) {
+      const f = foeFight([clerk, "monitor"], ["surprise", "duck", "surprise"], { bars: 14, hard: true });
+      const laid = cuesOf(f, "endTurn:press");
+      expect(acts(laid, "cuts")).toEqual([{ who: thingFigure(f.things[0]!), at: [], answers: [], waits: true }]);
+      const cut = laid.findIndex((c) => c.beats.some((b) => b.beat === "pose" && b.pose === "cuts"));
+      expect(laid.slice(cut + 1).find((c) => c.beats.some((b) => b.beat === "hit"))?.beats.find((b) => b.beat === "hit")).toMatchObject({ who: HERO, amount: 6 });
+    }
+    expect(acts(cuesOf(foeFight(["clerk", "monitor"], []), "endTurn:press"), "cuts")).toEqual([]);
   });
 
   it("have the Typewriter type before its noise lands", () => {
