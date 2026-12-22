@@ -1,5 +1,5 @@
 // The Lamp-thief (2026-12-22): after his move he takes the light that counts for most into his sack, and his Snatch
-// strikes once for each light in it. A card that takes enough from him in one Work shakes one loose; when he falls the
+// strikes once for each light in it. The first card to take enough from him in a Work shakes one loose; when he falls the
 // whole sack is hers.
 
 import type { Json } from "../../../../../packages/core/src/index.ts";
@@ -46,23 +46,22 @@ function loseOne(x: FoeCtx): void {
 }
 
 export const thief: Foe = {
-  says: (hard) => `He takes your brightest light each turn. A card that does ${THIEF.shakes[hard ? 1 : 0]} or more shakes one loose.`,
+  says: (hard) => `He takes your brightest light each turn. The first card each Work to do ${THIEF.shakes[hard ? 1 : 0]} shakes one loose.`,
   more: [
     `His sack holds ${THIEF.opens} lights as he comes in. His Snatch strikes past your walls once for each light in it, ${THIEF.most} times at most, and not at all with an empty sack.`,
     "He makes his move first. Then he takes the light that counts as most lights, on the course or beside it, and of two alike the one you set last. With no light of yours lit he only makes his move.",
-    `One card, or one thing that stands, that takes ${THIEF.shakes[1]} health and Guard from him in one Work (${THIEF.shakes[0]} on Regular) shakes one light out, however often it fires. The one he took last falls first. It stands beside your course, lit at once.`,
+    `The first card, or thing that stands, whose hits take ${THIEF.shakes[1]} health and Guard from him in a Work (${THIEF.shakes[0]} on Regular) shakes one light out. One a Work, however many do as much. The one he took last falls first. It stands beside your course, lit at once.`,
     "A light that is part of a wall goes dark while he has it, and burns again on that wall. The light a fight is lit by he cannot take.",
     "When he falls, every light in his sack is yours for the rest of the fight.",
   ],
   seen: ["Snatch"],
   has: ({ n = 0 }) => (n === 0 ? "His sack is empty." : `His sack holds ${n} ${n === 1 ? "light" : "lights"}.`),
   enters: ({ me }) => pack(me, Array.from({ length: THIEF.opens }, () => null)),
-  readies: ({ me }) => void (me.own = { ...me.own, shook: [] }),
+  readies: ({ me }) => void (me.own = { ...me.own, shook: false }),
   landed: (x, { card }, _dealt, tally) => {
     const { me, foe, hard } = x;
-    const shook = (me.own?.["shook"] ?? []) as readonly number[];
-    if (sackOf(me).length === 0 || shook.includes(card) || harmOf(tally, card, foe) < THIEF.shakes[hard ? 1 : 0]) return;
-    me.own = { ...me.own, shook: [...shook, card] };
+    if (me.own?.["shook"] === true || sackOf(me).length === 0 || harmOf(tally, card, foe) < THIEF.shakes[hard ? 1 : 0]) return;
+    me.own = { ...me.own, shook: true };
     x.sign("shakes", { card });
     loseOne(x);
   },

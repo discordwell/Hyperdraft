@@ -1,5 +1,5 @@
-// The Lamp-thief (mechanics/course/foes/thief.ts; 2026-12-22): "He takes your brightest light each turn. A card that does
-// 40 or more shakes one loose." Each turn is played as it was shown (`asShown`).
+// The Lamp-thief (mechanics/course/foes/thief.ts; 2026-12-22): "He takes your brightest light each turn. The first card
+// each Work to do 40 shakes one loose." Each turn is played as it was shown (`asShown`).
 
 import { describe, expect, it } from "vitest";
 import type { CourseState } from "../mechanics/types.ts";
@@ -23,7 +23,7 @@ const signs = (f: FoeFight) => asShown(f).signs.map((s) => [s.kind, s.on]);
 const holding = (n: number) => (es: EncSim, c: CourseState): void => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { n, own: { sack: Array.from({ length: n }, () => null) } });
 
 describe("the Lamp-thief takes the brightest light each turn", () => {
-  it.each([[false, 380, [24, 22, 8]], [true, 500, [27, 36, 14]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
+  it.each([[false, 570, [24, 22, 8]], [true, 750, [27, 36, 14]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
     expect(read(fight([], { hard }).s, game).enc.enemies[0]!.hp).toBe(hp);
     expect(["Snatch", "Cosh", "Slip Away"].map((move) => asShown(fight(["lamp"], { hard, move, before: (_es, c) => void Object.assign(c, { litAlways: true }) })).lost)).toEqual(blows);
   });
@@ -47,7 +47,7 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
     expect(signs(fight(["lamp"], { foes: [{ key: "thief", stilled: true }] })), "no move").toEqual([]);
   });
 
-  it("one card that takes 40 from him, 30 on Regular, shakes one light out at once, however many hits it is, and many small cards none", () => {
+  it("one card that takes 40 from him, 30 on Regular, shakes one light out at once, one a Work, and many small cards none", () => {
     const f = fight([{ kind: "mattock", tier: 4 }]);
     const turn = asShown(f);
     // It falls out in the Work, so his Snatch strikes twice; he takes it again after.
@@ -57,6 +57,7 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
     const pick36: Row = [{ kind: "pick", tier: 5 }];
     expect([shaken(pick36), shaken(pick36, false)]).toEqual([0, 1]);
     expect(shaken([{ kind: "hail", tier: 4 }]), "24 twice").toBe(1);
+    expect(shaken([{ kind: "mattock", tier: 4 }, { kind: "mattock", tier: 4 }]), "the first of two").toBe(1);
     expect(shaken(Array.from({ length: 5 }, () => ({ kind: "pick", tier: 4 }) as const)), "24 five times").toBe(0);
     expect(asShown(fight([{ kind: "mattock", tier: 4 }], { before: holding(0) })).signs, "an empty sack").toEqual([]);
   });
@@ -85,10 +86,10 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
   });
 
   // The design's own fight against him (its fight 20), turn 1.
-  it("Chisel and Hail each do 40, so two lights fall out of the sack in one Work", () => {
+  it("Chisel and Hail each do 40, and the Chisel, the first, shakes one light out", () => {
     const f = fight([{ kind: "moonstone", tier: 2 }, { kind: "lightroom", tier: 2 }, { kind: "chisel", tier: 2 }, { kind: "hail", tier: 2 }, { kind: "wall", tier: 2 }, { kind: "brace", tier: 2 }]);
     const turn = asShown(f);
-    expect(turn.signs.filter((x) => x.kind === "shakes").map((x) => x.on)).toEqual([{ card: uid(f, 2) }, { card: uid(f, 3) }]);
-    expect([turn.hits.reduce((a, [, n]) => a + n, 0), sack(turn.next, f)]).toEqual([252, 2]);
+    expect(turn.signs.filter((x) => x.kind === "shakes").map((x) => x.on)).toEqual([{ card: uid(f, 2) }]);
+    expect([turn.hits.reduce((a, [, n]) => a + n, 0), sack(turn.next, f)]).toEqual([252, 3]);
   });
 });

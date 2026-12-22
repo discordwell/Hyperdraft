@@ -74,14 +74,16 @@ describe("what a foe holds or does on the stage", () => {
     expect(does({ ask: "climber" }, { reaches: true })).toBe("grab");
     expect(does({ ask: "climber" })).toBeNull();
     expect(does({ ask: "foreman", n: 3 })).toBe("calls-3");
-    expect(does({ ask: "thief", holds: [1, 2, 3] }, { done: [sign("shakes")] })).toBe("sack-2");
+    expect(does({ ask: "thief", n: 3 }, { done: [sign("shakes")] })).toBe("sack-2");
     expect(does({ ask: "hallminer", holds: [4] })).toBe("laden");
+    // The King holds what he took until he hands it on, and then has the next.
+    expect([does({ ask: "stowe" }), does({ ask: "stowe", n: 1 }), does({ ask: "stowe", holds: [4], n: 1 }, { done: [sign("hands")] }), does({ ask: "stowe" }, { done: [sign("takes")] })]).toEqual([null, "laden", null, "laden"]);
     expect(does({ ask: "crawler", at: 3 })).toBe("hangs");
     expect(does({ ask: undefined })).toBeNull();
   });
 
   it("changes a figure's picture and neither its size nor its poses", () => {
-    for (const key of ["shell+shut", "hornblower+horn", "climber+grab", "crawler+hangs", "foreman+calls-4", "thief+sack-3", "hallminer+laden", "hungry+reach"]) {
+    for (const key of ["shell+shut", "hornblower+horn", "climber+grab", "crawler+hangs", "foreman+calls-4", "thief+sack-3", "hallminer+laden", "stowe+laden", "hungry+reach"]) {
       const art = `enemy/delve_${key}`;
       expect(figureAspect(art), key).toBe(figureAspect(plain(art)));
       expect(tallOf(art), key).toBe(tallOf(plain(art)));

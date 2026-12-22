@@ -92,7 +92,8 @@ type Foe = {
 
 /** The King's numbers, named so his tests read them. */
 export const KING = {
-  hp: [750, 1000],
+  // 2026-12-22, the critic's start for a King who always takes: at 1000 so he won 14 fights of 24, at 850 12.
+  hp: [640, 850],
   /** One Hall Miner comes when none has empty arms, while fewer than this many stand, unless the kit holds the horn (story 7.4). */
   rankCap: 4,
   /** The Hall Miners standing in front of him as his fight opens. */
@@ -146,13 +147,15 @@ const FOES = {
   // one a call, while fewer than two stand; otherwise he jabs. Struck down, the calling stops.
   hornblower: {
     // 2026-12-22 (the foes' round): the noise of her Work says which of the two he makes (mechanics/course/foes/hornblower.ts).
-    name: "Horn-blower", hp: [70, 78], role: "regular", acts: [2, 3],
+    // His health is the Hod-carrier's, not the design's 70 / 78: behind a Watch and a Miner of 100, a deck of stone and
+    // bluesilver won 2 of 8 on the stair with 78 and 4 of 8 with 50, where it won 6 of 6 at the Ravine and the Scaffold.
+    name: "Horn-blower", hp: [50, 57], role: "regular", acts: [2, 3],
     moves: [move("Sound the Horn", null, call("household", 2))], asides: [move("Jab", "club", hit([8, 12]))],
   },
   // An elite (story a3.thief): he takes her lights, and his Snatch strikes past walls once for each in his sack
   // (2026-12-22, the foes' design; mechanics/course/foes/thief.ts, which counts the blows: three as he comes in).
   thief: {
-    name: "Lamp-thief", hp: [380, 500], role: "elite",
+    name: "Lamp-thief", hp: [570, 750], role: "elite",
     moves: [move("Snatch", "reach", reach(THIEF.snatch, THIEF.opens)), move("Cosh", "club", batter([22, 36])), move("Slip Away", "fist", hit([8, 14]), guard(30))],
   },
   // An elite (story a3.bearer): his shield covers half the course (2026-12-22, the foes' design; mechanics/course/foes/bearer.ts).

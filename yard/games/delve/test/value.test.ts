@@ -261,8 +261,8 @@ function theReadsTrace(game: Game = READ): GameState {
   const deck = [...TRACE_STARTER.map((k) => ({ card: kindId(k), upgraded: true, tier: tiers[k] ?? 1 })), { card: game.content.hardJunk, upgraded: false, tier: 0 }];
   const s = cloneState(encounterState(game, { caseId: fightId(18), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 1000024));
   const wall = sizeAt(courseTuning(game), KINDS.wall.course.wall.health, 4);
-  // The foes asked nothing of the row then: no pick lies on it and nobody gets up again.
-  return edit(position(s, game, [{ k: "wall", health: wall }, { k: "cairn" }], ["drive", "grain", "chisel", "swing"], "discard"), (_es, c) => void delete c.foes, game);
+  // No foe had a rule of its own then: the Mender has got nobody up (2026-12-22).
+  return edit(position(s, game, [{ k: "wall", health: wall }, { k: "cairn" }], ["drive", "grain", "chisel", "swing"], "discard"), (_es, c) => void (c.foes = {}), game);
 }
 
 /** Worn foes for the trace: the Mender, then each of the King's folk. */

@@ -51,6 +51,8 @@ export type Act3Fight = {
   readonly then?: readonly Act3Key[];
   /** The keeper's thing it gives as it closes (story 7.4), said on its map stop before it is chosen. */
   readonly gives?: Piece;
+  /** Its seam where it is not the Old Country's plain one (tuning seamMetal and seamOre). */
+  readonly seam?: CourseCaseData["seam"];
 };
 
 export const ACT3_FIGHTS: readonly Act3Fight[] = [
@@ -69,8 +71,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // Two Miners in front of a Mender, in the menders' yard: fell one a turn and he gets one up a turn. Their bucket is the
   // King's mend.
   { n: 18, slot: "pool", kind: "normal", name: "The Menders' Yard", scene: "a3.yard", foes: ["household", "household", "tender"], gives: "dew" },
-  // A weak caller behind a strong foe (B5.13-weak-caller): a Miner in front, the Horn-blower behind him calling more.
-  { n: 302, slot: "pool", kind: "normal", name: "The Horn Hall", scene: "a3.horns", foes: ["household", "hornblower"], gives: "song" },
+  // A weak caller behind a strong foe (B5.13-weak-caller): a Miner in front, the Horn-blower behind him calling more. Its
+  // seam is a metal softer than the act's, as in act two, so more of her Picks can answer him (2026-12-22).
+  { n: 302, slot: "pool", kind: "normal", name: "The Horn Hall", scene: "a3.horns", foes: ["household", "hornblower"], gives: "song", seam: { metal: 3, ore: 10 } },
   // The fountain's guard, in order: a Miner and a Lamp-eater, then two Miners more.
   { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "hungry"], then: ["household", "household"] },
   // Three Stone Hounds together: many small bites.
@@ -132,7 +135,7 @@ function openingOf(f: Act3Fight): Line {
 function caseOf(f: Act3Fight): CaseDef {
   const id = act3FightId(f.n);
   // The sack's stolen light shows every foe in the King's fight (kit.ts `KIT_FLAGS`; the course's `litWhen`).
-  const course: CourseCaseData = f.kind === "boss" ? { place: "hall", litWhen: KIT.colour } : { place: "hall" };
+  const course: CourseCaseData = { place: "hall", ...(f.kind === "boss" ? { litWhen: KIT.colour } : {}), ...(f.seam === undefined ? {} : { seam: f.seam }) };
   const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain) };
   const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: null }];
   return {

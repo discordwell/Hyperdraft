@@ -1,6 +1,6 @@
-// What the King takes and a Hall Miner carries (the foes' rule 3, 2026-12-22): a card, and a block of the course. Until
-// the one who carries them falls they are out of the fight. Then the card is in her hand and the block at the right end
-// of the course as her next turn starts. A held card waits in the exhausted pile, as a thing that stands does.
+// What the King takes and a Hall Miner carries (the foes' rule 3, 2026-12-22): a card, and a block of the course. While
+// one of them has them they are out of the fight. When he lets go, or the one who carries them falls, the card is in her
+// hand and the block at the right end of the course as her next turn starts. A held card waits in the exhausted pile, as a thing that stands does.
 
 import type { CardUid, EncSim } from "../../../../../packages/core/src/index.ts";
 import { emitMech, toDiscard, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
@@ -12,7 +12,7 @@ import type { FoeCtx } from "./foe.ts";
 /** The course never goes below this many blocks: he takes the card and leaves the block. */
 const LEAST = 3;
 
-/** Whether a Hall Miner carries nothing: `holds` is the card in his arms, `n` the blocks. */
+/** Whether the King or a Hall Miner holds nothing: `holds` is the card, `n` the blocks. */
 export const armsEmpty = (me: FoeState | undefined): boolean => (me?.holds ?? []).length === 0 && (me?.n ?? 0) === 0;
 
 /**
@@ -49,7 +49,16 @@ function closeUp(c: CourseState, at: number): void {
   if (c.stones !== undefined) c.stones = shut(c.stones);
 }
 
-/** What he carried is hers again as her next turn starts: the card beside that turn's whole draw, the block by `blocksBack`. */
+/** What the King or a Hall Miner has, as his hover says it; null with nothing. */
+export function heldSaid(me: FoeState, thing: (uid: number) => string, does: "holds" | "carries"): string | null {
+  const has = [...(me.holds ?? []).map(thing), ...((me.n ?? 0) > 0 ? ["a block of your course"] : [])];
+  return has.length === 0 ? null : `He ${does} ${has.join(" and ")}.`;
+}
+
+/** The length her draw counts: the course's, and the blocks taken from it, or a stolen block would cost her a card nobody told her of. */
+export const drawLength = (c: CourseState): number => c.len + Object.values(c.foes ?? {}).reduce((n, me) => n + (me.ask === "stowe" || me.ask === "hallminer" ? (me.n ?? 0) : 0), 0);
+
+/** What he had is hers again as her next turn starts: the card beside that turn's whole draw, the block by `blocksBack`. */
 export function giveBack({ es, c, me, foe, sign }: FoeCtx): void {
   for (const uid of me.holds ?? []) {
     toDiscard(es, uid as CardUid);
