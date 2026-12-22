@@ -12,6 +12,7 @@ import { UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
+import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { HandCard } from "../table.tsx";
 import { faceOf } from "../table.tsx";
 import { marksOf } from "./marks.ts";
@@ -67,16 +68,19 @@ function Rest({ card, width, live }: { readonly card: HandCard; readonly width: 
   const marks = marksOf(card.text), said = marks.map((m) => m.n).join();
   // Two numbers one over the other leave the name two lines, or they would stand under the cost.
   const stacked = width < 66 && marks.length > 1;
-  const [thin, setThin] = useState("");
-  const broken = thin === set;
+  const [thin, setThin] = useState({ set: "", broken: false });
+  const broken = thin.set === set && thin.broken;
+  // Broken, it took more lines than stand here (Strike a Mat-ch): it stays whole, however narrow.
+  const whole = stacked && words.length > 1 || thin.set === set && !thin.broken;
   useLayoutEffect(() => {
     const el = name.current;
     if (el === null) return;
     el.style.transform = "";
     const press = room / el.scrollWidth;
-    if (press < NARROWEST && !broken && !(stacked && words.length > 1)) setThin(set);
+    if (press < NARROWEST && !broken && !whole) setThin({ set, broken: true });
+    else if (broken && el.scrollHeight > el.clientHeight + 2) setThin({ set, broken: false });
     else if (press < 1) el.style.transform = `scaleX(${press})`;
-  }, [set, room, broken, stacked, words.length]);
+  }, [set, room, broken, whole]);
   const numbers = useRef<HTMLSpanElement>(null);
   // A number is pressed narrower until all of it is in sight: 10×23 cut by the next card would read 10×2.
   useLayoutEffect(() => {
@@ -119,8 +123,9 @@ export function HandCardButton(props: {
   readonly onDrag: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
 }) {
   const { card, slot: r } = props;
+  // However long it is held, the face opens no words of its own: let go, the card is lifted, and the large one says them all.
   return (
-    <div className="ph-slot" data-tip-through="" data-lifted={props.lifted ? "" : undefined} style={{ left: r.x, top: r.y, width: r.w, height: r.h, zIndex: props.z }}>
+    <div className="ph-slot" onPointerDown={(e) => tips.touchCancel(e)} data-tip-through="" data-lifted={props.lifted ? "" : undefined} style={{ left: r.x, top: r.y, width: r.w, height: r.h, zIndex: props.z }}>
       <UiButton control="aim" label={card.name} selected={props.lifted} onClick={props.onPick} attrs={{ "data-fan": "hand" }} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0 }}>
         <Card face={restFace(card)} w={r.w} h={r.h} zone="hand" playable={props.live} kindWord={false} selected={props.lifted} spine says={props.says} onPointerDown={props.onDrag} />
       </UiButton>

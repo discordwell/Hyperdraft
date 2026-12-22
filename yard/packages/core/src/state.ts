@@ -5,8 +5,8 @@
 // `step` clones the state once and mutates the clone (tech-core rec 6), so the
 // fields below are mutable; a returned state is never mutated again.
 
-import type { ActionId, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, FavorId, FlagId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
-import type { ActNo, CaseTier, Difficulty, FindDef, OptionalStepDef, PieceKind, StepDef, StopKind } from "./content.ts";
+import type { ActionId, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, FavorId, FlagId, JobId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
+import type { ActNo, CaseTier, Difficulty, FindDef, OptionalStepDef, PieceKind, PrizeThing, StepDef, StopKind } from "./content.ts";
 import type { ActorRef, Condition, DeckWork, Effect, RewardGrant, Trigger } from "./ops.ts";
 import type { EncounterWay, TriggerSource } from "./events.ts";
 import type { Statuses } from "./statuses.ts";
@@ -85,7 +85,14 @@ export type OpenLead = {
    * Absent on every other lead, so a save from before the tip reads the same.
    */
   readonly tip?: true;
+  /** The kind of lead it came as (run/jobs.ts); absent where its case lists none, and in a save from before the kinds. */
+  readonly job?: DealtJob;
+  /** The other lead it is joined to: follow either and the other goes cold (an act's two openings). */
+  joined?: LeadId;
 };
+
+/** A kind of lead as it was dealt: the day it came, and which of the kind's things in kind it promises. */
+export type DealtJob = { readonly id: JobId; readonly since: number; readonly inKind?: number };
 
 export type EncounterResult = {
   readonly case: CaseId;
@@ -100,10 +107,10 @@ export type EncounterResult = {
 export type ActLog = { followed: number; lastOffDuty: number };
 
 /** Rules 189-192: a piece in the kit: what content named it, where it came from, and whether an elite gave it (rule 191). */
-export type KitPiece = FindDef & { readonly from: CaseId | "carried" | "topUp"; readonly elite: boolean };
+export type KitPiece = FindDef & { readonly from: CaseId | "carried" | "topUp" | "caller"; readonly elite: boolean };
 
 /** Who stands in one act's places this run, by the content's own ids (a boss by its fallback case); a place not named is as the act lists it. */
-export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[] };
+export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[]; /** Who may call at the office, in the order they come (content `Callers`). */ readonly callers?: readonly string[] };
 
 /** The run's deal (run/deal.ts): its places by act, and the cases the player's last run met, whose leads are drawn last. */
 export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces>>>; readonly last: readonly CaseId[] };
@@ -111,6 +118,8 @@ export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces
 export type RunState = {
   readonly seed: Seed;
   readonly forced: Partial<Record<RngKey, ForcedRoll>>;
+  /** Only on a copy the screen plays forward (engine/public-sample.ts redrawPiles): what a rule hides must stay unanswered there. */
+  readonly ahead?: true;
   readonly difficulty: Difficulty;
   /** The named tuning the run plays under (tunings.ts, BRIEF 5.11), chosen as it starts; absent: the game's default. */
   readonly tuning?: TuningName;
@@ -143,8 +152,18 @@ export type RunState = {
    * has none, reads the same and the save's schema stays.
    */
   tip?: LeadId;
+  /** Whose man stands in this act's boss fight for an errand you ran (content `JobDef.sends`). */
+  sent?: { readonly act: ActNo; readonly enemy: EnemyId };
+  /** Who called at the office, what you answered and when, in order (content `Callers`); absent until somebody has. */
+  called?: readonly { readonly id: string; readonly way: string; readonly act: ActNo; readonly day: number }[];
+  /** How many fights each relic that wears out has been through (content `RelicDef.fights`); absent until one has. */
+  worn?: Readonly<Record<RelicId, number>>;
+  /** The cards and relics offered to this run and left, in order, in a game with somebody who sells them back (content `CallerGift` leftBehind). */
+  leftBehind?: { readonly cards: readonly CardId[]; readonly relics: readonly RelicId[] };
   /** Rules 122, 146: cases closed this run, in order. */
   closed: CaseId[];
+  /** How many ordinary cases of this run ended with everybody on the floor and a step still open. Absent: none. */
+  byFists?: number;
   /** Rule 109. */
   offDutyLeft: number;
   /**
@@ -195,6 +214,8 @@ export type MapStop = {
   readonly to: readonly StopId[];
   /** It stands on a side road (content `MapRules.detours`), right of its row's other stops. */
   readonly detour?: true;
+  /** What the side road holds, at its last stop (content `Detour.holds`): winning there pays it too. */
+  readonly holds?: RelicId;
 };
 
 export type MapState = {
@@ -235,7 +256,7 @@ export type MapState = {
  * 168), each absent otherwise; both go when the card leaves the hand or the
  * turn ends (rule 171). Not statuses (rule 78).
  */
-export type HandCard = { readonly uid: CardUid; paired: boolean; miss?: true; dead?: true };
+export type HandCard = { readonly uid: CardUid; paired: boolean; miss?: true; dead?: true; /** It came back from whoever held it (engine/taken.ts): it costs nothing, and stays in the hand until it is used. */ free?: true };
 
 /**
  * Card zones. The draw pile is `window` followed by `unseen`, top first, so the
@@ -344,8 +365,12 @@ export type StepState = {
   def: StepDef;
   /** Symbols placed on its symbol goal (rule 34). */
   placed: number;
-  /** Nothing more is asked of it: it is filled, or lost. */
+  /** Nothing more is asked of it: it is filled, or lost, or passed over. */
   filled: boolean;
+  /** Its deed (content DeedGoal): how often it is done, and what the last came to (the blow's damage, the health he was left with). Absent until it is. */
+  deeds?: { readonly times: number; readonly last: number };
+  /** Another step of its beat was enough (BeatDef `any`), so it was passed over; absent otherwise. */
+  over?: true;
   /** Somebody's life (StepDef `life`) that his health fell past before their step was filled; absent otherwise. */
   lost?: true;
   /** Rules 141, 193: what gave it its start as the encounter started, in order, each once; absent when nothing did. */
@@ -366,7 +391,7 @@ export type MeterState = {
 };
 
 /** Rule 183: one beat of the case as it now stands, its steps in the case's order. */
-export type BeatState = { readonly steps: StepState[] };
+export type BeatState = { readonly steps: StepState[]; /** Any one of them closes it (BeatDef `any`). */ readonly any?: true };
 
 /** Rules 30, 183: the open beat is the first whose steps have not all filled, so it is derived, not stored (query.ts openSteps). */
 export type CaseProgress = {
@@ -452,6 +477,18 @@ export type TurnState = {
   acts?: number;
   /** V16: the next card played this turn has Both. */
   nextPlayHasBoth: boolean;
+  /** Every card played this turn has Both, each card drawn is Paired, and the hand is not discarded as the turn ends, your Block not taken off as the next starts (the `thisTurn` operation). Absent while not so. */
+  allBoth?: true;
+  drawsPaired?: true;
+  handStays?: true;
+  blockStays?: true;
+  /** Where the card being played goes as its play finishes (the `comeBack` operation). Absent: where it goes by itself. */
+  comesBack?: "hand" | "drawTop";
+  /** The damage the card being played has dealt (or the last one played), and how much of it was left over from what it felled. Absent for none. */
+  dealt?: number;
+  over?: number;
+  /** Cards Exhausted this turn. Absent for none. */
+  exhausted?: number;
   /** The next card played this turn happens twice (the `twice` operation). Absent while none is to. */
   nextPlayTwice?: true;
   /** V15: while rule 21 steps 2 and 3 run, a Fill's wilds wait here to be placed with the turn's symbols; null otherwise. */
@@ -585,6 +622,10 @@ export type EncounterState = {
   readonly tier: CaseTier;
   /** Rules 118, 148: the harder version of a soured lead, which pays no card. */
   readonly soured: boolean;
+  /** The kind of lead that brought you here; it says what the case pays. */
+  readonly job?: DealtJob;
+  /** The last card you played or pitched: the one that closed the case, once it has. */
+  closer?: CardUid;
   /** Rule 12. */
   turn: number;
   phase: "player" | "enemy";
@@ -594,6 +635,10 @@ export type EncounterState = {
   piles: Piles;
   /** Rule 46: the row, left to right. */
   enemies: EnemyState[];
+  /** Drink cards whose play has finished this encounter. Absent for none. */
+  drinks?: number;
+  /** The health the attack just made on you took; absent outside the hook that reads it. */
+  tookFromYou?: number;
   /** Those lying where they fell, who will get up (engine/down.ts); absent until somebody has. */
   down?: DownState[];
   /** The favors still to be thrown in this fight, and the card each is thrown as (engine/favors.ts); absent when nobody owes you one. */
@@ -602,14 +647,18 @@ export type EncounterState = {
   unpaid?: true;
   /** Relics somebody here has tagged (ops.ts TagOp), in the order tagged: off for this fight. Absent: none. */
   tagged?: RelicId[];
+  /** Cards of yours that somebody holds, in the order taken (engine/taken.ts): in no pile until they come back. Absent until one is. */
+  taken?: { readonly card: CardUid; readonly by: EnemyUid; /** He took it to keep: it leaves the deck as the case closes. */ readonly keeps?: true }[];
   /** Cuffs closed on you (ops.ts CuffOp); the second ends the fight. Absent: none. */
   cuffs?: number;
+  /** It takes no day: the morning it began on goes on after it (content `CallerGift` tonight). */
+  tonight?: true;
   /** The fight cost you a day: you wake with so much more health. */
   lostDay?: { heals: number };
   /** Every enemy's origin in the order they arrived, the defeated included: an enemy's uid is its place here, from 1. */
   arrived: EnemyOrigin[];
   /** Rule 35: every enemy defeated so far (rule 58: a fled one included), in order, so a Defeat step fills on a kill made before it became current. */
-  defeated: { readonly enemy: EnemyId; readonly cast: string | null; readonly caged?: EnemyUid }[];
+  defeated: { readonly enemy: EnemyId; readonly cast: string | null; readonly caged?: EnemyUid; /** He walked out on his own feet. */ readonly left?: true }[];
   scene: SceneState;
   /** Rules 176-182: the case's later waves, in the case's order. */
   waves: WaveState[];
@@ -623,6 +672,10 @@ export type EncounterState = {
   noRelic?: true;
   /** Gold paid in this encounter, to an enemy (engine/answer.ts) or onto the case. Absent while none is. */
   goldPaid?: number;
+  /** The cards of the deck this fight is played without (content CaseDef.dealt). Absent where all are in it. */
+  undealt?: readonly CardUid[];
+  /** Symbols bought with your own health in this fight: each costs more than the one before it. */
+  pints?: number;
   /** How often each enemy has been paid off this encounter (engine/answer.ts), by uid, for a price that grows. Absent while none has. */
   paidOff?: Readonly<Record<EnemyUid, number>>;
   /** Cards spent so far, for the `spentThisEncounter` count. Absent while none is. */
@@ -666,7 +719,12 @@ export type RewardChoice =
   | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[] }
   | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] }
   /** A prize stop's relics (content `StopDoes` prize): one may be taken, or the choice left (`leaveRelic`). */
-  | { readonly choice: "prizeRelic"; readonly options: readonly RelicId[]; readonly opening?: true };
+  | { readonly choice: "prizeRelic"; readonly options: readonly RelicId[]; readonly opening?: true }
+  /** The things a prize stop holds (content `StopDoes` prize `oneOf`), one of which is taken (`takeThing`). */
+  | { readonly choice: "thing"; readonly options: readonly ThingOffer[] };
+
+/** A thing a prize stop holds (content `PrizeThing`), its card dealt. */
+export type ThingOffer = Exclude<PrizeThing, { gives: "card" }> | { readonly gives: "card"; readonly card: CardOffer };
 
 /**
  * A choice still to come after closing a case, rolled only when it comes up,
@@ -678,11 +736,15 @@ export type RewardRoll =
    * `joins`: the case's own card reward, joined to this take as one choice (rule 100; run/economy.ts offerSlots).
    * `cards`: how many the defining module gave the fight's own card reward (mechanic.ts `Mechanic.offer`), before relics.
    */
-  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number; readonly cards?: number }
+  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number; readonly cards?: number; /** So many of them come made better, whatever their own roll said. */ readonly upgraded?: number }
   /** `of`: the fight that pays it, whose own relic is always among them (content `RelicPlace`). */
   | { readonly choice: "eliteRelic"; readonly key: RngKey; readonly more?: number; readonly of?: CaseId }
   | { readonly choice: "bossRelic"; readonly key: RngKey; readonly of?: CaseId }
-  | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number }
+  /** `of`: these and no others, the ones held already left out. */
+  | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number; readonly of?: readonly RelicId[] }
+  /** What the side road held (`MapStop.holds`): this one, to take or leave. */
+  | { readonly choice: "roadRelic"; readonly relic: RelicId }
+  | { readonly choice: "thing"; readonly key: RngKey; readonly shows: number; readonly of: readonly PrizeThing[] }
   /** One of these by name (`RewardGrant` relicOf), those he holds by then left out: no roll. */
   | { readonly choice: "relicOf"; readonly relics: readonly RelicId[] }
   /**
@@ -690,9 +752,9 @@ export type RewardRoll =
    * roll of each card's tier under `Economy.offerTierByAct` (A4 r2 fixer, 2026-12-19; the second game's LN439); a roll
    * saved before it has none, and its cards arrive at the found tier.
    */
-  | { readonly choice: "prizeCards"; readonly cards: readonly CardId[]; readonly key?: RngKey }
+  | { readonly choice: "prizeCards"; readonly cards: readonly CardId[]; readonly key?: RngKey; /** They all come at this tier, whatever their own roll says. */ readonly tier?: number }
   /** Work on the deck a case paid (`RewardGrant` deck), done on the study screen, which comes back to these choices. */
-  | { readonly choice: "deck"; readonly does: DeckWork; readonly n: number }
+  | { readonly choice: "deck"; readonly does: DeckWork; readonly n: number; /** Only these cards. */ readonly of?: readonly CardUid[] }
   /** Somebody owes you one; past the rack's room, which one goes is picked on the study screen. */
   | { readonly choice: "favor"; readonly favor: FavorId }
   /** The run's own first choice (content `FirstChoice`), its cards or its relics, as the data lists them: no roll. */
@@ -731,6 +793,10 @@ export type Screen =
       readonly bossClosed: boolean;
       /** The run's first choice before its first fight (content `FirstChoice` at "start"): once made, day 1 starts. */
       readonly opening?: true;
+      /** What somebody gave you at the office, no fight's pay: once chosen, the same morning goes on. */
+      readonly stays?: true;
+      /** The pay of a fight that took no day (content `CallerGift` tonight): the same morning goes on. */
+      readonly tonight?: true;
     }
   | { readonly screen: "fence"; stock: FenceStock }
   /**
@@ -742,7 +808,7 @@ export type Screen =
    * `does`: what each pick does to a card in place of Study's upgrade, or "letGo": which of those who owe you one goes,
    * the rack being full. `then`: work a case paid, not a day off; done, the case's other choices come.
    */
-  | { readonly screen: "study"; left: number; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly then?: Extract<Screen, { screen: "reward" }> }
+  | { readonly screen: "study"; left: number; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly of?: readonly CardUid[]; readonly then?: Extract<Screen, { screen: "reward" }> }
   | { readonly screen: "over"; readonly result: "won" | "lost" };
 
 export type ScreenKind = Screen["screen"];

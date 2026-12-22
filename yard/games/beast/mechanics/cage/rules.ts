@@ -273,6 +273,8 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
   const met = meets(s, port, ctx, th, fright, own);
   const n = met - (fits - lands);
   if (n <= 0) return;
+  // What a card itself frightens wakes in a room one hand long; its noise wakes nothing (one-hand.ts).
+  if (own && how.most === undefined && s.oneHand !== undefined && !s.oneHand.woken.includes(uid)) s.oneHand.woken.push(uid);
   const took = th.left > 0 && lands > 0 ? port.loseNerve(uid, lands) : 0;
   const past = lands - took;
   const by = how.by ?? [];
@@ -307,6 +309,17 @@ export function frightenShort(s: CageState, port: CagePort, ctx: RuleCtx, uid: n
   const lands = th === undefined || inCage(s, uid) ? 0 : Math.max(0, Math.min(n, th.left - 1));
   frighten(s, port, ctx, uid, lands, { whole: true });
   return lands;
+}
+
+/**
+ * A loose thing's own door shuts on it (the Doorman's, swung back on him; 2026-12-22): the last of its nerve is gone, and
+ * it is in a cell of its own whatever the bars, as A Hundred Days shuts one. Returns the Fright that landed.
+ */
+export function shutByItsDoor(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): number {
+  const left = viewOf(port, uid)?.left ?? 0;
+  frighten(s, port, ctx, uid, left, { whole: true });
+  door(s, port, [uid], { held: false, mid: true, own: 1 }, ctx);
+  return left;
 }
 
 /** Frighten every loose thing n (`stray`: as `frighten`). */
@@ -446,7 +459,8 @@ function forget(s: CageState, uids: readonly number[]): void {
   }
 }
 
-type DoorHow = { readonly held: boolean; readonly mid: boolean; readonly hundred: boolean };
+/** How a door shuts: held, in the middle of a turn, and `own`: null where it shuts on the whole cage, else on one in a cell of its own whatever the bars, with that many days on its door. */
+type DoorHow = { readonly held: boolean; readonly mid: boolean; readonly own: number | null };
 
 /** How often a thing gets out of the cage by a thing's rule in one fight, so that no fight goes round for ever. */
 export const OUT_MOST = 2;
@@ -502,7 +516,7 @@ function openCell(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
  * here. A Hundred Days holds the thing it takes.
  */
 export const slipping = (s: CageState, port: CagePort, ctx: RuleCtx, how: DoorHow): readonly { readonly uid: number; readonly kind: OutKind }[] =>
-  s.foes === undefined || how.hundred ? [] : foesSlip(pointCtx(s, port, ctx), { bars: s.bars, push: cagePush(s, port, ctx), held: how.held, mid: how.mid }).filter((x) => !wornOut(s, x.uid));
+  s.foes === undefined || how.own !== null ? [] : foesSlip(pointCtx(s, port, ctx), { bars: s.bars, push: cagePush(s, port, ctx), held: how.held, mid: how.mid }).filter((x) => !wornOut(s, x.uid));
 
 /**
  * A door shuts on `who` (every thing in the cage, or A Hundred Days' one): its mark first, then the bars the cell takes,
@@ -526,7 +540,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   const heads = views.reduce((n, th) => n + headsOf(s, th, ctx), 0);
   const before = s.bars;
   // Every door but A Hundred Days' shuts on the whole cage, so its push is the cage's.
-  const push = how.hundred ? 0 : cagePush(s, port, ctx);
+  const push = how.own !== null ? 0 : cagePush(s, port, ctx);
   const panic = panicIn(s);
   for (const { uid, kind } of slipped) getOut(s, port, ctx, uid, { foe: uid, kind });
   if (who.length === 0) {
@@ -534,12 +548,12 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
     if (before > s.bars) port.emit("taken", before - s.bars);
     return null;
   }
-  const mark: TurnMark = { kind: "door", heads, held: how.held, mid: how.mid, ...(how.held || how.hundred ? {} : { spare: before - push }), ...(panic > 0 ? { panic } : {}) };
+  const mark: TurnMark = { kind: "door", heads, held: how.held, mid: how.mid, ...(how.held || how.own !== null ? {} : { spare: before - push }), ...(panic > 0 ? { panic } : {}) };
   s.marks.push(mark);
-  if (!how.hundred) {
+  if (how.own === null) {
     s.bars = barsLeftBy(s, ctx, how, push, before);
   }
-  const cell: Cell = { heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.hundred };
+  const cell: Cell = { heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred };
   s.cells.push(cell);
   forget(s, who);
   if (s.opened !== undefined) s.opened = s.opened.filter((uid) => !who.includes(uid));
@@ -547,11 +561,11 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   // thing closes the fight inside `cage` (G3, LN248).
   const one = views[0];
   // Its line says the days it is shut in for (T5 r9, looker-first-timer F2: it said 1, so the days showed nowhere).
-  if (how.hundred && one !== undefined) port.emit("locked", ctx.t.hundred, one.uid);
+  if (how.own !== null && one !== undefined) port.emit("locked", how.own, one.uid);
   else port.emit("shut", views.length);
   // The cell takes its bars, said where it takes them (T5 r7, looker-first-timer F1: the bars were gone with no line).
   if (before > s.bars) port.emit("taken", before - s.bars);
-  if (!how.hundred && s.powers.scaffold > 0) addBars(s, port, ctx, doorBars(s));
+  if (how.own === null && s.powers.scaffold > 0) addBars(s, port, ctx, doorBars(s));
   // The Hard tuning (2026-12-22): what the Doorman Unlocked let in is part of him, so each one shut in frightens him. Those
   // loose are read before the chassis cages anyone: the Doorman's own first cell brings his second form in.
   const ones = loose(s, port).filter((th) => th.allOne !== undefined);
@@ -597,7 +611,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   s.breaking = out.map((th) => th.uid);
   s.escaped = (s.escaped ?? 0) + out.length;
   for (const th of out) {
-    const fright = burstFright(th.nerve, ctx.t, ctx.r.padded);
+    const fright = burstFright(th.nerve, ctx.t, ctx.r.padded, th.wanes === true ? (s.cornered[key(th.uid)] ?? 0) : 0);
     port.restoreNerve(th.uid, th.nerve - fright);
     delete s.panic[key(th.uid)];
     const times = (s.cornered[key(th.uid)] ?? 0) + 1;
@@ -802,7 +816,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     getOut: (uid, by) => getOut(s, port, ctx, uid, by),
     openCell: () => openCell(s, port, ctx),
     noise: (n) => landNoise(s, port, ctx, { ...n, stray: true }),
-    door: (who, how) => door(s, port, who, { held: how.held, mid: how.mid, hundred: false }, ctx),
+    door: (who, how) => door(s, port, who, { held: how.held, mid: how.mid, own: null }, ctx),
     aimAgain: (uid) => {
       const th = loose(s, port).find((x) => x.uid === uid);
       if (th === undefined) return;
@@ -832,11 +846,6 @@ export function find(s: CageState, port: CagePort, aim: ThingView): void {
  */
 function aimAt(s: CageState, port: CagePort, ctx: RuleCtx, aim: ThingView): void {
   find(s, port, aim);
-  // A4 r3 (the act-one author, LN703, LN716): it must not be looked at (SCP-096). It is no prize: no bait reads it.
-  if ((aim.shy ?? 0) > 0) {
-    port.count(aim.uid, aim.shy ?? 0);
-    port.emit("faced", aim.shy ?? 0, aim.uid);
-  }
   // Megaphone names itself where its Fright lands, before the chassis names the card (T5 r9, looker-screen S5). B4:
   // its copies this turn stack, each his Hype more.
   const hype = hypeRead(s, ctx);
@@ -1055,12 +1064,12 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       // a line says the door stays open (T5 r8, looker-screen S5).
       if (s.inCage.length === 0) return idle(port, "shutEmpty");
       if (short(s, port, ctx) > 0) return idle(port, "shutShort");
-      door(s, port, [...s.inCage], { held: false, mid: true, hundred: false }, ctx);
+      door(s, port, [...s.inCage], { held: false, mid: true, own: null }, ctx);
       return;
     case "lockOne": {
       // A Hundred Days (section 5, LN249): the hardest pusher in the cage, a cell of its own, the bars left standing.
       const uid = pickLock(s, port, ctx);
-      if (uid !== null) door(s, port, [uid], { held: false, mid: true, hundred: true }, ctx);
+      if (uid !== null) door(s, port, [uid], { held: false, mid: true, own: ctx.t.hundred }, ctx);
       return;
     }
     case "dared":
@@ -1080,8 +1089,8 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
 /** A thing loses its next move for good, one that only his look held back too (cage/foes/scp_173.ts); false when it had none to lose. */
 function takeMove(s: CageState, port: CagePort, uid: number): boolean {
   const me = s.foes?.[uid];
-  if (me?.watched !== true) return port.hesitate(uid);
-  delete me.watched;
+  if (me?.lostBy !== "watched") return port.hesitate(uid);
+  delete me.lostBy;
   return true;
 }
 
@@ -1125,7 +1134,7 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
   if (who.length === 0) return { mark: null, shut: [], out: [], paid: 0 };
   /** Those of the cage the door shut in: what it did not is loose again on the board. */
   const shutIn = (): readonly number[] => who.filter((uid) => viewOf(port, uid) === undefined);
-  if (short(s, port, ctx) === 0) return { mark: door(s, port, who, { held: false, mid: false, hundred: false }, ctx), shut: shutIn(), out: [], paid: 0 };
+  if (short(s, port, ctx) === 0) return { mark: door(s, port, who, { held: false, mid: false, own: null }, ctx), shut: shutIn(), out: [], paid: 0 };
   if (payload === "hold" && canHold(s, port, ctx)) {
     // The hold first, then the health it costs, told once by the chassis's line (T5 r7, looker-screen S4: the price was
     // told twice, the loss before the hold).
@@ -1134,7 +1143,7 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
     if (ctx.r.spare_key) port.emit("spareKey", ctx.t.spareKey);
     port.emit("held", paid);
     port.hurt(paid);
-    const mark = door(s, port, who, { held: true, mid: false, hundred: false }, ctx);
+    const mark = door(s, port, who, { held: true, mid: false, own: null }, ctx);
     if (acts("held")) at.held({ ...pointCtx(s, port, ctx), paid });
     return { mark, shut: shutIn(), out: [], paid };
   }

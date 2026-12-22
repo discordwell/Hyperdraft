@@ -15,7 +15,7 @@ export const scp173: Foe = {
     "Take its move with a prize and it stays taken, whatever you play next.",
     "It only stands there on turn one, and it comes a step nearer each time it moves.",
   ],
-  starts: (x) => void delete x.me.watched,
+  starts: (x) => void delete x.me.lostBy,
   at: {
     aim: (x, { mine }) => {
       if (mine) x.me.own = { aimed: 1 };
@@ -24,11 +24,11 @@ export const scp173: Foe = {
   done: (x) => {
     const looks = x.me.own?.["aimed"] === 1;
     delete x.me.own;
-    if (!looks && x.me.watched === true) {
-      delete x.me.watched;
+    if (!looks && x.me.lostBy === "watched") {
+      delete x.me.lostBy;
       x.port.resume(x.uid);
     } else if (looks && x.move !== null && x.move !== STANDS && x.port.hesitate(x.uid)) {
-      x.me.watched = true;
+      x.me.lostBy = "watched";
       x.port.emit("watched", 0, x.uid);
     }
   },

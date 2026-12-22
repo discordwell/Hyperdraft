@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
-import { BLESSINGS_OF } from "../../mechanics/types.ts";
+import { BLESSINGS } from "../../mechanics/types.ts";
 import type { SpotShape } from "../shape.tsx";
 import { ART, END, GLYPHS, HUB, KINDS, PARTY_FACES, PLACES, PLATE, SET, TERM, foeOfFigure, FIG, godGlyph, heroArt, heroGodsOf, kindGlyph, partyOfMark, placeOfFight, readEnd, readHub, ultimatesOn } from "../shape.tsx";
 import { PARK } from "../../content/park.ts";
@@ -21,11 +21,9 @@ describe("the client's contract", () => {
     expect(readEnd(END.skate(7))).toEqual({ t: "skate", foe: 7 });
     expect(readEnd("endTurn:")).toBeNull();
     expect(readEnd("play:3")).toBeNull();
-    for (const id of [...BLESSINGS_OF.session, ...BLESSINGS_OF.codex]) expect(readHub(HUB.take(id))).toEqual({ t: "take", id });
+    for (const id of BLESSINGS) expect(readHub(HUB.take(id))).toEqual({ t: "take", id });
     expect(readHub(HUB.walk)).toEqual({ t: "walk" });
-    // Another act of theirs (handing back at a Rest) is theirs, drawn by the hub's own words; no other key is.
-    expect(readHub("mech:debt:back:1")).toEqual({ t: "other" });
-    expect(readHub("mech:debt:take:speed")).toEqual({ t: "other" });
+    expect(readHub("mech:debt:take:speed")).toBeNull();
     expect(readHub("mech:line:x")).toBeNull();
     expect(foeOfFigure(FIG.foe(12))).toBe(12);
     expect(foeOfFigure(FIG.hero)).toBeNull();

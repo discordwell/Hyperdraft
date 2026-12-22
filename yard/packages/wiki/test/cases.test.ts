@@ -107,7 +107,10 @@ describe("on-fill sentences", () => {
     ]));
     for (const c of withOnFill) {
       const screen = renderObservation(observe(noir, encounterState(noir, { caseId: c.def.id, difficulty: "regular", soured: false, deck, relics: [], flags: openingFlags(noir, c.def), hp: 70 }, 7))).split("\n");
-      for (const s of c.steps) if (s.onFill !== null) expect(screen.find((l) => l.includes(`${s.name}: ${s.text}`)), c.def.id).toMatch(new RegExp(`\\. ${s.onFill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
+      // The Tin Derby deals its horses' symbols, so the page can't name them and the screen does. The page says a step's
+      // size on both settings ("3 (4 on Hard)") and the screen the one being played.
+      const line = (s: (typeof c.steps)[number]) => (l: string) => l.includes(`${s.name}: ${s.text.replace(/the symbol it is dealt.*$/, "").replace(/ \(\d+ on Hard\)/g, "")}`);
+      for (const s of c.steps) if (s.onFill !== null) expect(screen.find(line(s)), c.def.id).toMatch(new RegExp(`\\. ${s.onFill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
     }
   });
 });
@@ -118,6 +121,7 @@ describe("case facts", () => {
   it("name every lead that reaches the case, and its route", () => {
     expect(ashworth.reachedBy).toEqual([
       "“Mr. Ashworth's Letter”, a follow-up lead, which joins the board when you close Down in the Wine Cellar, by its route “The Ashworth Study” (the other route closes, rule 147): open 2 days on Regular, and if it goes cold: The butler burns the letter.",
+      "Its lead can come as Quiet Job or Evidence, which says what it pays, risks and changes (the manual, “Kinds of lead”).",
     ]);
   });
 });
@@ -126,7 +130,7 @@ describe("the late case's page (rule 107; Her Mark 4b, R2)", () => {
   it("says it is reached as Act 2's late case on day 11, and by no lead", () => {
     const late = noir.content.acts.find((a) => a.act === 2)?.lateCase;
     expect(late).toBeDefined();
-    expect(caseFacts(noir).find((c) => c.def.id === late)!.reachedBy).toEqual(["Act 2's late case, on day 11 (rule 107)."]);
+    expect(caseFacts(noir).find((c) => c.def.id === late)!.reachedBy).toEqual(["Act 2's late case, on day 11 (rule 107), one of 2: the one you have not met first."]);
   });
 });
 

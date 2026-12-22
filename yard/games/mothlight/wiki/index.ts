@@ -9,7 +9,7 @@
 
 import type { ComesBack, PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { game } from "../content/index.ts";
-import { WICK_TUNING, flameOf } from "../mechanics/wick.ts";
+import { WICK_TUNING, darkRule, flameOf } from "../mechanics/wick.ts";
 import type { Trait } from "../mechanics/foes.ts";
 import { enemyParts } from "./foes.ts";
 
@@ -38,8 +38,8 @@ const differ: PackWikiData["differ"] = {
     },
     {
       title: "Your lantern remembers how you won",
-      text: `Win with exactly 1 energy left and a light is lit in your lantern. The next fight starts with ${flameOf(1)} Flame for each light. Win any other way and they all go out.`,
-      rules: ["wick.carry"],
+      text: `Win with exactly 1 energy left and a light is lit in your lantern. The next fight starts with ${flameOf(1)} Flame, and ${WICK_TUNING.more} more for each light after the first. Win any other way and they all go out. ${darkRule}`,
+      rules: ["wick.carry", "wick.dark"],
     },
     {
       title: "Cards burn",

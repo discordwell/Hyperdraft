@@ -10,6 +10,7 @@ import { STOP } from "../../content/keys.ts";
 import client from "../index.tsx";
 import type { PgState } from "../shape.tsx";
 import { PRACTISE, PRACTISE_WORDS, practiceEnds } from "../practise.tsx";
+import { SHOP_WORDS, buyEnds } from "../shop.tsx";
 
 /** The client's state holding a pack's state (the engine's `pack.enter`: the draft proposed). */
 function enter(s: GameState): PgState {
@@ -52,6 +53,33 @@ function leaves(s: GameState, key: string): boolean {
   if (!r.ok) throw new Error("the practice was refused");
   return r.state.screen.screen !== "fence";
 }
+
+describe("a buy that ends the cleaners' visit", () => {
+  // Regression (the player of 2026-12-22): the shop shut with no word on the last thing the catch would buy.
+  it("is said under its price exactly where the engine's step ends the visit", () => {
+    const met = new Set<boolean>();
+    for (const n of [1, 4]) {
+      const base = atShop(n);
+      const f = fenceOf(base);
+      const practice = client.engine.observe(enter(base)).deck!.practice;
+      const dear = [...f.cards, ...f.relics].map((x) => x.price);
+      for (const gold of new Set([Math.min(...dear), Math.max(...dear), Math.max(...dear) + practice])) {
+        const s = withGold(base, gold);
+        const o = client.engine.observe(enter(s));
+        const sold = fenceOf(s);
+        const buys = [...sold.cards.map((x) => ({ x, key: `buyCard:${x.card.card}` })), ...sold.relics.map((x) => ({ x, key: `buyRelic:${x.relic}` }))].filter(({ x }) => x.price <= gold);
+        for (const { x, key } of buys) {
+          const said = buyEnds({ ...o, screen: sold }, x);
+          expect(said, `${key} at ${gold} catch`).toBe(leaves(s, key));
+          met.add(said);
+        }
+        expect(page(s).includes("data-buy-ends"), `at ${gold} catch`).toBe(buys.some(({ x }) => buyEnds({ ...o, screen: sold }, x)));
+      }
+    }
+    expect(met.size).toBe(2);
+    expect(SHOP_WORDS.ends).toBe(PRACTISE_WORDS.ends);
+  });
+});
 
 describe("a practice that ends the cleaners' visit", () => {
   it("is said exactly where the engine's step ends the visit", () => {

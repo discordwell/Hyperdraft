@@ -1,10 +1,13 @@
 // Where the build's paintings come from. In a checkout with the art run they are the art folder's own files. The site
 // builds the game from a copy of yard/ alone (scripts/roguelike/build-yard.sh on main), with no art folder, so
 // `art/paintings.json` names every painting by its content (the SHA-256 Git LFS knows it by) and it is looked for, in
-// this order: what an earlier build fetched, the LFS store of the checkout the build's caches lie in, the art server
-// (`.lfsconfig`; it reads to anyone). `art/manifest.json` is the art folder's own, beside it.
+// this order: `art/plain/`, what an earlier build fetched, the LFS store of the checkout the build's caches lie in, the art
+// server (`.lfsconfig`; it reads to anyone). A painting that went into git as a plain file
+// (games/four-dollars/art/arrivals.ts) is on no art server, and that copy lies in no git: `art/plain/<content>.webp` is the
+// same file a second time, where the copy has it (git keeps the two once). `art/manifest.json` is the art folder's own,
+// beside it.
 //
-// Both files are written by sync-art.ts whenever it reads the folder `paintings.json` names. To draw the game from
+// All three are written by sync-art.ts whenever it reads the folder `paintings.json` names. To draw the game from
 // another folder, change `folder` there and run `pnpm client:art`.
 
 import { execFileSync } from "node:child_process";
@@ -23,6 +26,12 @@ export type Named = readonly [sha: string, bytes: number];
 export type Paintings = { readonly folder: string; readonly files: Readonly<Record<string, Named>> };
 
 export const sha = (b: Buffer | string): string => createHash("sha256").update(b).digest("hex");
+
+/** The files of an art folder that are in git themselves and not through LFS, as its own .gitattributes lists them. */
+export function plainFiles(folder: string): ReadonlySet<string> {
+  const f = join(folder, ".gitattributes");
+  return new Set(existsSync(f) ? readFileSync(f, "utf8").split("\n").flatMap((l) => /^(\S+) -filter\b/.exec(l)?.[1] ?? []) : []);
+}
 
 /** What a Git LFS pointer stands for, or null for a file that is the thing itself. */
 export function pointerOf(b: Buffer): Named | null {
@@ -49,6 +58,9 @@ function lfsStore(dir: string): string | null {
   }
 }
 
+/** What a painting of `art/plain/` is called there. */
+export const plainName = (id: string): string => `${id}.webp`;
+
 async function patiently<T>(what: () => Promise<T>): Promise<T> {
   for (let i = 0; ; i++) {
     try {
@@ -64,15 +76,21 @@ async function patiently<T>(what: () => Promise<T>): Promise<T> {
  * Where each painting's file is on this machine, by its content, fetching what is on none of its shelves. `missing` is
  * what could not be had.
  */
-export async function paintingsByContent(named: readonly Named[], cache: string): Promise<{ readonly at: ReadonlyMap<string, string>; readonly missing: readonly string[]; readonly fetched: number }> {
+export async function paintingsByContent(named: readonly Named[], cache: string, plain: string): Promise<{ readonly at: ReadonlyMap<string, string>; readonly missing: readonly string[]; readonly fetched: number }> {
   const kept = join(cache, "paintings");
   mkdirSync(kept, { recursive: true });
   const store = lfsStore(cache);
   const at = new Map<string, string>();
   const away: Named[] = [];
+  const keep = (id: string, bytes: Buffer): void => {
+    const part = join(kept, `.${id}.${process.pid}`);
+    writeFileSync(part, bytes);
+    renameSync(part, join(kept, id));
+    at.set(id, join(kept, id));
+  };
   for (const n of new Map(named.map((x) => [x[0], x])).values()) {
     const [id] = n;
-    const here = [join(kept, id), ...(store === null ? [] : [join(store, id.slice(0, 2), id.slice(2, 4), id)])].find((f) => existsSync(f));
+    const here = [join(plain, plainName(id)), join(kept, id), ...(store === null ? [] : [join(store, id.slice(0, 2), id.slice(2, 4), id)])].find((f) => existsSync(f));
     if (here === undefined) away.push(n);
     else at.set(id, here);
   }
@@ -104,17 +122,13 @@ export async function paintingsByContent(named: readonly Named[], cache: string)
       while (next < line.length) {
         const { id, href } = line[next++]!;
         try {
-          const bytes = await patiently(async () => {
+          keep(id, await patiently(async () => {
             const r = await fetch(href, { signal: AbortSignal.timeout(120_000) });
             if (!r.ok) throw new Error(`${r.status}`);
             const b = Buffer.from(await r.arrayBuffer());
             if (sha(b) !== id) throw new Error("not the painting asked for");
             return b;
-          });
-          const part = join(kept, `.${id}.${process.pid}`);
-          writeFileSync(part, bytes);
-          renameSync(part, join(kept, id));
-          at.set(id, join(kept, id));
+          }));
         } catch {
           missing.push(id);
         }

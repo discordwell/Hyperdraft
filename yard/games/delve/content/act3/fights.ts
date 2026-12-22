@@ -68,7 +68,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // Two Lamp-eaters together, both past every wall, so one light does not quiet both (2026-12-22, the foes' critic: in
   // order, one light a turn bought the whole fight and nobody lost any health in it). Together they strike half as hard
   // (mechanics/course/foes/hungry.ts).
-  { n: 17, slot: "cold-open", kind: "normal", name: "Lamp-eaters", scene: "a3.open.eaters", foes: ["hungry", "hungry"] },
+  // 2026-12-22 (the first turn): the second sits turn one out. Both at once were 28 on Hard with nothing laid, past
+  // every wall.
+  { n: 17, slot: "cold-open", kind: "normal", name: "Lamp-eaters", scene: "a3.open.eaters", foes: ["hungry", "hungry"], turnOne: { 1: "waits" } },
   // The middle: one of the King's Miners comes for the keystone, and the moment he is felled a Stone Hound and a Mender,
   // who gets the Hound up again (2026-12-22, over whole runs on Hard: with a second Miner beside the Mender this ordinary
   // fight took the strongest player 22 health and ended 7 runs of 38, with nobody beside him 13 and none; asked for at 17).
@@ -81,13 +83,16 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   { n: 18, slot: "pool", kind: "normal", name: "The Menders' Yard", scene: "a3.yard", foes: ["household", "household", "tender"], turnOne: { 1: { opensOn: actionId("household_3") } }, gives: "dew" },
   // A weak caller behind a strong foe (B5.13-weak-caller): a Miner in front, the Horn-blower behind him calling more. Its
   // seam is a metal softer than the act's, as in act two, so more of her Picks can answer him (2026-12-22).
-  { n: 302, slot: "pool", kind: "normal", name: "The Horn Hall", scene: "a3.horns", foes: ["household", "hornblower"], gives: "song", seam: { metal: 3, ore: 10 } },
+  // 2026-12-22 (the first turn): he calls or Jabs from turn two. The Miner's pick beside a Jab was 30 on Hard, three
+  // quarters of what the room cost.
+  { n: 302, slot: "pool", kind: "normal", name: "The Horn Hall", scene: "a3.horns", foes: ["household", "hornblower"], turnOne: { 1: "waits" }, gives: "song", seam: { metal: 3, ore: 10 } },
   // The fountain's guard, in order: a Miner and the Toll-taker behind him (2026-12-22: the good card played answers the
-  // one, the good card left in the hand pays the other), then a Miner and a Lamp-eater. On Hard, from 58 health, over
-  // 24 fights with six decks: 17.3 health lost and one fight; a Miner and a Lamp-eater, then two Miners, took 22.0 and two.
+  // one, the good card left in the hand pays the other), then a Lamp-eater alone. A second Miner came in with it until
+  // the first dug under her wall (mechanics/course/foes/household.ts): over 70 Hard fights with the decks players had
+  // at the Keystone, 11.4 health lost before he dug, 15.5 with both, 11.9 without the second.
   // 2026-12-22 (the first turn): he raises his cudgel on turn one, and takes his card, and strikes with it from turn two.
   // With the Miner's pick it was 42 on Hard with nothing laid.
-  { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "toll"], turnOne: { 1: { opensWith: [actionId("toll_4")] } }, then: ["household", "hungry"] },
+  { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "toll"], turnOne: { 1: { opensWith: [actionId("toll_4")] } }, then: ["hungry"] },
   // Three Stone Hounds together: many small bites.
   // 2026-12-22 (the first turn): the first bites on turn one and the two behind it growl. All three bites were 48 on
   // Hard with nothing laid.
@@ -97,7 +102,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   { n: 305, slot: "late", kind: "normal", name: "The King's Gate", scene: "a3.late", foes: ["household", "tender"], then: ["household", "hornblower"] },
   // The elites, each with a keeper's thing behind it.
   // The Lamp-thief alone: its sack lights the King's fight.
-  { n: 306, slot: "pool", kind: "elite", name: "The Lamp-thief", scene: "a3.thief", foes: ["thief"], gives: "colour" },
+  // 2026-12-22 (the first turn): he slips in first, and his Snatch comes on turn two. At once it was 36 past every wall on
+  // Hard, and in 8 first hands of 40 nothing she could lay stopped all of it.
+  { n: 306, slot: "pool", kind: "elite", name: "The Lamp-thief", scene: "a3.thief", foes: ["thief"], turnOne: { 0: { opensWith: [actionId("thief_4")] } }, gives: "colour" },
   // The Shield-bearer in front of his elder Mender, who gets him up whole if he falls alone (2026-12-22, the foes' design).
   { n: 19, slot: "pool", kind: "elite", name: "The Shield-bearer", scene: "a3.bearer", foes: ["bearer", "tender2"], gives: "warmth" },
   // The boss: his rank of Hall Miners in front of him.

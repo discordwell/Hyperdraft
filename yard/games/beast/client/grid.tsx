@@ -35,7 +35,7 @@
 
 import type { CSSProperties } from "react";
 import { useState, useSyncExternalStore } from "react";
-import type { Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
+import type { CaseId, Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, caseSlots, goldText, mulBps } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
@@ -127,28 +127,29 @@ function payWords(p: Pays | undefined): string[] {
   return [...(p.relic ? ["a trophy"] : []), ...(p.card ? ["a card"] : []), ...(p.gold > 0 ? [`${goldText(p.goldRange ?? p.gold)} prize money`] : [])];
 }
 
-/** How many things stand in a fight of a kind's rooms, fewest and most, by its cases' slots (a slot read only by a flag left out). */
-function headsOf(g: Game, d: StopKindDef): { readonly least: number; readonly most: number } | null {
+/** How many things stand in a fight of a kind's rooms, those of `but` left out, fewest and most, by its cases' slots (a slot read only by a flag left out). */
+function headsOf(g: Game, d: StopKindDef, but: readonly CaseId[] = []): { readonly least: number; readonly most: number } | null {
   if (d.does.does !== "fight" || d.does.cases === undefined) return null;
-  const heads = d.does.cases.flatMap((id) => {
+  const heads = d.does.cases.filter((id) => !but.includes(id)).flatMap((id) => {
     const c = g.content.cases[id];
     return c === undefined ? [] : [caseSlots(c).filter((s) => s.ifFlag === undefined).length];
   });
   return heads.length === 0 ? null : { least: Math.min(...heads), most: Math.max(...heads) };
 }
 
-/** What an Unknown room may hold, said before it is reached (M9): a fight, how many things are in it, and when he finds out. */
+/** What an Unknown room may hold, said before it is reached (M9): one hand for a prize, where the plan has such rooms, or a fight and how many things are in it; and when he finds out. */
 export function unknownSays(g: Game = game): string {
   const hidden = Object.values(g.content.map?.kinds ?? {}).filter((d) => d.hidden === true);
+  const oneHand = Object.values(g.content.map?.some ?? {}).flatMap((x) => x.rooms.flat());
   const sizes = hidden.flatMap((d) => {
-    const h = headsOf(g, d);
+    const h = headsOf(g, d, oneHand);
     return h === null ? [] : [h];
   });
   if (sizes.length === 0 || sizes.length < hidden.length) return "you find out what's in it when you get there";
   const least = Math.min(...sizes.map((s) => s.least));
   const most = Math.max(...sizes.map((s) => s.most));
   const many = least === most ? word(least) : `${word(least)} or ${word(most)}`;
-  return `a fight with ${many} ${most === 1 ? "thing" : "things"} in it; you find out which when you get there`;
+  return `${oneHand.length === 0 ? "" : "one hand to win something with, or "}a fight with ${many} ${most === 1 ? "thing" : "things"} in it; you find out which when you get there`;
 }
 
 /**

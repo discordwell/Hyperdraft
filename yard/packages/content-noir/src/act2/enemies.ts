@@ -63,6 +63,9 @@ const shove = action("shove", "Shove", [attack(9)], "fist");
 // First pass (acts-build, 2026-12-06): the regulars at about 0.87 of section 7's HP (Bootlegger 26, Torpedo 22, Sandhog
 // 30, Picket Captain 24, Flatfoot 20, Precinct Dick 24, Bouncer 34, Bookkeeper 18). At section 7's, Act 2 cost the
 // expert 90 HP over its fights against Act 1's 47, and Act 3 only 66: each act should cost more than the last.
+/** Benny's, every other turn: with one in three a deck that blocks sat out eight turns with him and paid nothing. */
+const pistolWhip = action("pistol_whip", "Pistol-Whip", [attack(18), apply("shaken", 2, player)], "club");
+
 export const act2Enemies: readonly EnemyDef[] = [
   // Grows: 1 Grit every other turn, and the Drunk he pours (rule 143), read at your next turn's start (rule 165).
   { id: BOOTLEGGER, name: "Bootlegger", acts: [2], role: "bruiser", hp: 26, pattern: cycle([], [bottle, stackCrates]), triggers: [] },
@@ -115,14 +118,15 @@ export const act2Elites: readonly EnemyDef[] = [
     pattern: cycle([], [pour, action("trowel", "Trowel", [attack(10, 2)], "knife"), pour, action("hod", "Bricks", [attack(20)], "club")]),
     triggers: [],
   },
-  // Grows: 2 Grit every third turn. His opener is a drink that helps you now and bills you next turn (rule 144).
+  // Grows: 2 Grit every fourth turn. His opener is a drink that helps you now and bills you next turn (rule 144).
   {
     id: BENNY_LUSK, name: "Benny Lusk", acts: [2], role: "elite", hp: 84,
     pattern: cycle([action("have_a_drink_augie", "Pours a Drink", [{ op: "addCard", card: BOURBON, upgraded: false, temporary: true }])], [
-      action("pistol_whip", "Pistol-Whip", [attack(18), apply("shaken", 2, player)], "club"),
+      pistolWhip,
+      action("count_the_envelope", "Count the Envelope", [gainBlock(12), apply("grit", 2, self)]),
+      pistolWhip,
       // 2026-12-07, the join (the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Flatfoot, was 2.
       action("call_it_in", "Call It In", [summon(FLATFOOT, 1, 1)]),
-      action("count_the_envelope", "Count the Envelope", [gainBlock(12), apply("grit", 2, self)]),
     ]),
     triggers: [],
   },
