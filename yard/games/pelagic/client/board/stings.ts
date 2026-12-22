@@ -74,7 +74,7 @@ function others(b: Board, m: Measure, rest: Rest): readonly Box[] {
     ...(b.hunter === null ? [] : [life(m.hunterBar, false, b.hunter.after !== b.hunter.hp, statusesOn(b.hunter.foe)), stagesAt(m, hangs(b.hunter))]),
     ...[ruleAt(b, m)].filter((x) => x !== null),
     ...[...rest.ways.values()].filter((w) => byHunter(w.lane.ref)).map((w): Box => {
-      const p = along(w.way, hunterTag(b, m));
+      const p = along(w.way, hunterTag(b, m, w.lane));
       const wide = (px * (m.phone ? 2.4 : 1.16 * (2 + w.lane.flags.length))) / 2;
       return { l: p.x * m.k - wide, r: p.x * m.k + wide, t: p.y * m.k - px * 0.8, b: p.y * m.k + px * 0.8 };
     }),

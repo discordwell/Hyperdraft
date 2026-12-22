@@ -154,13 +154,15 @@ function Young(props: { readonly need: number; readonly ate: number; readonly si
 const Goes = (props: { readonly size: number }) => <span data-goes="in" style={{ marginLeft: 4, display: "inline-flex", color: "var(--game-hunt)" }}><Glyph name="swallow" size={Math.round(props.size * 1.05)} /></span>;
 
 /** How much more health her light lasts, and what this turn leaves of that; "out" where it puts it out (the lead, 2026-12-22: "6 to go" belongs on her light, and a strike that puts it out says so before END TURN). */
-function LampNumber(props: { readonly own: Own; readonly playing: boolean; readonly size: number }) {
+function LampNumber(props: { readonly own: Own; /** What she has lost of it in the turn that plays, as far as it is told. */ readonly lost: number; readonly playing: boolean; readonly size: number }) {
   const { own, size } = props;
+  const n = own.count!.n - props.lost;
+  if (n <= 0) return null;
   const out = own.turns && !props.playing;
   return (
     <Tag size={size} tone={out ? "loss" : "plain"} attrs={{ "data-lamp": out ? "out" : "" }}>
       <Glyph name="lamp" size={Math.round(size * 1.1)} />
-      <span data-own-count="">{own.count!.n}</span>
+      <span data-own-count="">{n}</span>
       {out ? <span>→ out</span> : <>{own.then !== null && !props.playing && <span style={{ color: LOSS }}>→ <span data-own-then="">{own.then}</span></span>}<span style={{ fontWeight: 650, opacity: 0.85 }}>to go</span></>}
     </Tag>
   );
@@ -527,7 +529,7 @@ export function Water(props: Props) {
       {b.hunter?.own?.count?.what === "toughness" && <Pinned name="belly" at={pin("belly")} k={k} style={{ zIndex: 3 }}><Tag size={size} tone="hunt"><span>{b.hunter.own.count.n}</span>{b.hunter.own.then !== null && <span>→ {b.hunter.own.then}</span>}<span style={{ fontWeight: 650, opacity: 0.8 }}>/ {b.hunter.own.count.of}</span></Tag></Pinned>}
 
       {/* How much more health puts her light out, by the light; and whom he will eat, and how much harder that has him strike. */}
-      {b.hunter?.own?.count?.what === "health to go" && <Pinned name="lamp" at={pin("lamp")} k={k} style={{ zIndex: 3 }}><span style={{ display: "inline-flex", transform: "translateX(-50%)" }}><LampNumber own={b.hunter.own} playing={b.playing} size={size} /></span></Pinned>}
+      {b.hunter?.own?.count?.what === "health to go" && <Pinned name="lamp" at={pin("lamp")} k={k} style={{ zIndex: 3 }}><span style={{ display: "inline-flex", transform: "translateX(-50%)" }}><LampNumber own={b.hunter.own} lost={Math.max(0, b.hunter.foe.hp - b.hunter.hp)} playing={b.playing} size={size} /></span></Pinned>}
       {!b.playing && b.hunter?.fate?.word === "smallest" && b.hunter.fate.meals.map((x) => (
         <Pinned key={x.who} name={`meal:${x.who}`} at={pin(`meal:${x.who}`)} k={k} style={{ zIndex: 4 }}>
           <Tag size={small} tone="strike" attrs={{ "data-meal-of": x.who }}><Glyph name="strike" size={Math.round(small * 0.9)} />+{x.n}</Tag>
@@ -952,7 +954,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
   const flags = lane.flags.flatMap((f) => FLAG[f.split(":")[0]!] ?? []);
   const line = lane.hidden ? "Its strike is dark: how hard it comes, and what it does, cannot be read." : [(after === null ? null : reachLine(after, lane.ref, props.name)) ?? strikeSaid(lane.amount), ...flags.map(flagSaid)].join(" ");
   const tip = useTip({ title: lane.hidden ? "A dark strike" : "Strike", line }, { page: THING.term(lane.hidden ? TERM.dark : TERM.strikeIntent) });
-  const from = along(w.way, byHunter(lane.ref) ? hunterTag(b, props.u) : 34);
+  const from = along(w.way, byHunter(lane.ref) ? hunterTag(b, props.u, lane) : 34);
   const end = along(w.way, w.way.len - 46);
   const says = byHunter(lane.ref) || lane.hidden || flags.length > 0 || (kin !== undefined && kin.view.now.power !== lane.amount);
   const stop: CSSProperties = { position: "absolute", left: 0, top: 0, pointerEvents: "auto", zIndex: 4 };

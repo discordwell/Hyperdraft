@@ -72,8 +72,9 @@ export function homes(b: Pick<Board, "kin" | "hunter">, m: Measure, more: readon
   const deep = n > 3 || (n > 1 && strikes.some((k) => k.tapped));
   // Two that have grown tall stand as far apart as they are high, with the numbers of the upper one between them.
   const tall = Math.max(0, ...strikes.filter(waves).map((k) => kinSize(k).h * grown(k.growth) + 34));
-  const pitch = n < 2 ? 0 : Math.min(Math.max(92, tall), 216 / (n - 1));
-  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : under ? 82 : 176) : deep && under ? -46 : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
+  // So do those that hang asleep yet, whose numbers are at their tails.
+  const pitch = n < 2 ? 0 : Math.min(Math.max(strikes.some((k) => k.tapped) ? 108 : 92, tall), 216 / (n - 1));
+  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : under ? 14 : 176) : deep && under ? -100 : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
   // Eaters along the seabed, a second row over the first past three of them, its place under who strikes taken last.
   const eat = m.phone ? 208 : 178;
   eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i < 3 ? i * eat : ((i + 1) % 3) * eat + 40), y: y(i < 3 ? 604 : 494) }));
@@ -419,7 +420,9 @@ export function laneWays(b: Pick<Board, "lanes" | "hunter">, at: ReadonlyMap<num
 }
 
 /** How far along its lane the hunter's strike says what it is: clear of his life, which a small screen writes wider toward it. */
-export function hunterTag(b: Pick<Board, "hunter" | "lanes">, m: Measure): number {
+export function hunterTag(b: Pick<Board, "hunter" | "lanes">, m: Measure, of: Pick<Lane, "flags"> | null = null): number {
+  // One that starts from the point of a sword, out before all of him, says it there.
+  if (of?.flags.includes("sword") === true) return ((letter(m, 20, 13) * (m.phone ? 2.4 : 1.16 * (2 + of.flags.length))) / 2 + 6) / m.k;
   const first = m.phone ? 104 : 46;
   if (b.hunter === null) return first;
   const box = lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: statusesOn(b.hunter.foe) });

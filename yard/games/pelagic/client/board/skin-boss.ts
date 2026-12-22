@@ -138,8 +138,10 @@ function lampLight(g: G, s: Scene, H: Actor): void {
   const { m, boss, clock } = s;
   const lit = clamp((H.count?.n ?? 0) / 5) * (1 - boss.dark);
   const out = clamp(boss.dark);
+  // The plan puts it out: it gives next to nothing as she looks at that.
+  const goes = lit > 0.02 && (H.count?.then ?? 1) < 0.1;
   // The less it gives, the darker it is round it.
-  const dim = lerp(0.34 * (1 - lit), 0.84, out);
+  const dim = lerp(goes ? 0.46 : 0.34 * (1 - lit), 0.84, out);
   if (dim > 0.01) {
     g.fillStyle = BOSS.black(dim);
     g.fillRect(-20, -20, m.W + 40, m.H + 40);
@@ -148,11 +150,11 @@ function lampLight(g: G, s: Scene, H: Actor): void {
   const flare = Math.max(0, 1 - (clock - boss.flare) / 0.32) * (clock >= boss.flare ? 1 : 0);
   const on = Math.max(lit > 0.02 ? 0.24 + 0.76 * lit : 0, flare * 1.5);
   if (on < 0.02) return;
-  const goes = (H.count?.then ?? 1) < 0.5 && !s.calm ? 0.62 + 0.38 * Math.sin(clock * 19) * Math.sin(clock * 7.3) : 1;
+  const gives = !goes ? 1 : s.calm ? 0.2 : 0.2 + 0.16 * Math.max(0, Math.sin(clock * 19) * Math.sin(clock * 7.3));
   const R = (150 + 330 * on) * (s.calm ? 1 : 1 + 0.025 * Math.sin(clock * 2.1));
   const f = g.createRadialGradient(at.x, at.y, 4, at.x, at.y, R);
-  f.addColorStop(0, BOSS.lamp(0.72 * Math.min(1, on) * goes));
-  f.addColorStop(0.3, BOSS.lamp(0.3 * Math.min(1, on) * goes));
+  f.addColorStop(0, BOSS.lamp(0.72 * Math.min(1, on) * gives));
+  f.addColorStop(0.3, BOSS.lamp(0.3 * Math.min(1, on) * gives));
   f.addColorStop(1, BOSS.lamp(0));
   g.save();
   g.globalCompositeOperation = "lighter";

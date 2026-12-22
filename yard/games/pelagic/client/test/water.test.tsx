@@ -484,7 +484,7 @@ describe("where everyone stands", () => {
         else if (b.hunter?.own != null && b.kin.length > 0) expect(folds(b, u) || atTheTop(b.hunter)).toBe(true);
         // Each of the hunter's strikes: the second's number stood on its life (Pelagic's screen, 2026-12-22). With its marks a
         // strike's number is wider still, for which a small phone has no room beside a sixth kin that waits.
-        for (const [ref, l] of rest.ways) if (typeof ref === "string") add(`the hunter's strike ${ref}`, along(l.way, hunterTag(marked, u)), px * (form === "phone" ? 2.4 : 1.16 * (2 + l.lane.flags.length)), px * 1.6);
+        for (const [ref, l] of rest.ways) if (typeof ref === "string") add(`the hunter's strike ${ref}`, along(l.way, hunterTag(marked, u, l.lane)), px * (form === "phone" ? 2.4 : 1.16 * (2 + l.lane.flags.length)), px * 1.6);
         read += rects.length;
         for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
           const a = rects[i]!;

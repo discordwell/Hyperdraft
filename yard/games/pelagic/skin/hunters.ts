@@ -203,12 +203,12 @@ export function glim({ body, moves }: Rig, fighting = false) {
     gape(m)
     fin.rotation.z = breath * .21 - strike * .68
     tail.rotation.z = -.14 * breath + .44 * strike + .57 * leave
-    lit.visible = left > .02
+    // It burns, less and less of it; where the plan puts it out it is dark already, and only spits now and then.
+    const spits = will < .02 && left > .02
+    lit.visible = left > .02 && (!spits || Math.sin(t * 17) * Math.sin(t * 5.3) > .62)
     out.visible = fighting && !lit.visible
     ember.visible = !lit.visible && fighting && Math.sin(t * 5) > .3
-    // It burns, less and less of it; where the plan puts it out it gutters.
-    const gutter = will < .02 && left > .02 ? .72 + .28 * Math.sin(t * 17) * Math.sin(t * 5.3) : 1
-    lit.scale.setScalar((fighting ? (.55 + 1.25 * left) * gutter : 1) + .08 * breath - .69 * leave)
+    lit.scale.setScalar((!fighting ? 1 : spits ? .62 : .55 + 1.25 * left) + .08 * breath - .69 * leave)
     body.position.y -= leave * 49
   })
 }
