@@ -19,7 +19,7 @@ export interface Places {
   /** Where the painting of the empty land lies that stands there first. */
   painted: Box;
   square(who: Who, q: number): P3;
-  /** The `i`th of `n` mobs of a side in a lane; the last stands nearest the middle. */
+  /** The `i`th of `n` of a side in a lane; the last stands nearest the middle. */
   mob(who: Who, lane: number, i: number, n: number): P3;
   /** Where a mob's numbers stand: on a wide screen all in one line along the front of the lane, on a tall one at its own feet (null). */
   line(lane: number): number | null;
@@ -43,14 +43,17 @@ export interface Places {
 const side = (who: Who): 0 | 1 => (who === 'you' ? 0 : 1);
 
 const DESK = {
-  mobs: [[[38, 0.56]], [[28, 0.6], [43, 0.6]], [[26, 0.62], [35.5, 0.32], [45, 0.62]], [[23.5, 0.3], [31.5, 0.66], [39.5, 0.3], [47.5, 0.66]]],
+  mobs: [[[38, 0.56]], [[28, 0.6], [43, 0.6]], [[26, 0.62], [35.5, 0.32], [45, 0.62]], [[23.5, 0.3], [31.5, 0.66], [39.5, 0.3], [47.5, 0.66]], [[20, 0.3], [27.5, 0.66], [35, 0.3], [42, 0.66]]],
   yaw: [52, -52],
   size: { you: 1.24, folk: 1, built: 1, tall: 1, node: 0.84 },
 };
 const PHONE = {
-  mobs: [[[25, 0.5]], [[25, 0.25], [25, 0.76]], [[17, 0.5], [28, 0.24], [28, 0.77]], [[18, 0.26], [18, 0.75], [29, 0.25], [29, 0.75]]],
+  mobs: [
+    [[29, 0.5]], [[28, 0.25], [28, 0.76]], [[17, 0.5], [30, 0.24], [30, 0.77]], [[17, 0.26], [17, 0.75], [30, 0.25], [30, 0.75]],
+    [[13, 0.6], [22, 0.26], [22, 0.75], [32, 0.25], [32, 0.75]],
+  ],
   yaw: [-42, -96],
-  size: { you: 1, folk: 0.8, built: 0.7, tall: 0.74, node: 0.56 },
+  size: { you: 0.86, folk: 0.76, built: 0.7, tall: 0.74, node: 0.56 },
 };
 
 const hull = (points: [number, number][]): Box => {
@@ -80,7 +83,7 @@ export function placesOf(w: number, h: number): Places {
   const phone = isPhone(w);
   const L = layoutOf(phone);
   const cam = phone
-    ? camera({ target: L.at(L.cx, L.floor + 6, L.z[1] + L.W[1] / 2), yaw: -90, pitch: 42.5, dist: 26, px: unit(w, h), cx: w / 2, cy: h * MIDDLE, w, h })
+    ? camera({ target: L.at(L.cx, L.floor + 6, L.z[1] + L.W[1] / 2), yaw: -90, pitch: 50, dist: 26, px: unit(w, h), cx: w / 2, cy: h * MIDDLE, w, h })
     : (() => {
       const o = { target: L.at(L.w / 2, L.floor + 20, L.back + 33), pitch: 27, dist: 25, px: unit(w, h), cx: w / 2, cy: 0, w, h };
       const foot: P3 = [L.w / 2 / U, -L.floor / U, (L.d - L.back - 3) / U];
@@ -102,17 +105,18 @@ export function placesOf(w: number, h: number): Places {
     w, h, phone, L, cam, size: set.size, painted: paintedBox(w, h),
     square: (who, q) => L.square(side(who), q),
     mob: (who, lane, i, n) => {
-      const [x, v] = set.mobs[Math.min(4, Math.max(1, n)) - 1][Math.min(i, 3, n - 1)];
+      const row = set.mobs[Math.min(set.mobs.length, Math.max(1, n)) - 1];
+      const [x, v] = row[Math.min(i, row.length - 1)];
       return L.spot(lane, along(who, x), v);
     },
     line: (lane) => (phone ? null : cam.project(L.spot(lane, 0.5, [1, 1, 0.68][lane]))[1]),
     node: (who, lane) => (phone ? L.spot(lane, along(who, who === 'you' ? 7 : 6), lane === 1 ? 0.13 : 0.2) : L.spot(lane, along(who, 15), 0.24)),
-    home: (who) => (phone ? L.spot(1, along(who, 8), 0.62) : L.spot(1, along(who, 6), 0.78)),
-    out: (who, lane, mines) => (phone ? L.spot(lane, along(who, mines ? 11 : 35), mines ? 0.72 : 0.5) : L.spot(lane, along(who, mines ? 6 : 50), 0.8)),
+    home: (who) => (phone ? L.spot(1, along(who, 4), 0.62) : L.spot(1, along(who, 2), 0.8)),
+    out: (who, lane, mines) => (phone ? L.spot(lane, along(who, mines ? 13 : 29), mines ? 0.62 : 0.5) : L.spot(lane, along(who, mines ? 12 : 51), 0.8)),
     torch: (lane) => L.spot(lane, 0.5 - 4.5 / L.lane, 0.1),
     sun: (station) => {
       const k = (station % 4) / 3;
-      return phone ? { x: w * (0.17 + 0.3 * k), y: 34 - Math.sin(k * Math.PI) * 8, r: 15 } : { x: w * (0.36 + 0.28 * k), y: 72 - Math.sin(k * Math.PI) * 24, r: 34 };
+      return phone ? { x: 24 + 74 * k, y: 26 - Math.sin(k * Math.PI) * 6, r: 13 } : { x: w * (0.36 + 0.28 * k), y: 72 - Math.sin(k * Math.PI) * 24, r: 34 };
     },
     yaw: (who) => set.yaw[side(who)],
     squareBox: (who, q) => {

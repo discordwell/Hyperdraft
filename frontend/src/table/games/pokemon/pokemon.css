@@ -245,7 +245,7 @@
 .pk-pay { display: flex; gap: 6px; }
 .pk-pay .pk-bead { --size: 34px; }
 
-.pk-spread { --card: 172; position: absolute; left: 50%; top: calc(384 * var(--u)); z-index: 25; translate: -50% -50%; min-width: calc(700 * var(--u)); max-width: calc(1290 * var(--u)); max-height: calc(650 * var(--u)); display: flex; flex-direction: column; border-radius: calc(26 * var(--u)); background: rgb(246 250 251 / .97); box-shadow: 0 18px 60px rgb(20 35 60 / .5); animation: t-rise .2s; }
+.pk-spread { --card: 172; position: absolute; left: 50%; top: calc(384 * var(--u)); z-index: 25; translate: -50% -50%; width: max-content; min-width: calc(700 * var(--u)); max-width: min(calc(1290 * var(--u)), 96vw); max-height: calc(650 * var(--u)); display: flex; flex-direction: column; border-radius: calc(26 * var(--u)); background: rgb(246 250 251 / .97); box-shadow: 0 18px 60px rgb(20 35 60 / .5); animation: t-rise .2s; }
 .pk-spread[data-n=few] { --card: 236; }
 .pk-spread[data-n=many] { --card: 148; }
 .pk-spread[data-n=all] { --card: 118; }

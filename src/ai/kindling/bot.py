@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
+from itertools import combinations
 from typing import Any, Callable, Collection, Optional
 
 from src.ai.core.port import Action, Decision, GamePort
@@ -17,6 +18,7 @@ from src.engine.kindling_core import Move, State
 LONGEST = 30  # moves of one turn
 KEEP = (0.0, 0.15, 0.4)  # how much of the hand a made-up turn holds back
 BEST = 3  # the lines that are looked at again
+EAGER = 0.02  # what a blow counts beyond what it leads to: where little speaks against it, it is struck
 Line = tuple[Move, ...]
 
 
@@ -69,6 +71,8 @@ class Bot:
     def tidied(self, st: State, line: Line) -> Line:
         """The line without a move it is no worse without: a made-up turn may hold one that does nothing."""
         lines = [line] + [line[:i] + line[i + 1:] for i, m in enumerate(line[:-1]) if m.kind in ("play", "power", "step", "feed")]
+        there_and_back = combinations([i for i, m in enumerate(line[:-1]) if m.kind in ("power", "step")], 2)
+        lines += [line[:i] + line[i + 1:j] + line[j + 1:] for i, j in there_and_back]
         who, seeds = C.to_move(st)[0], [self.rng.getrandbits(32) for _ in range(self.effort.tidy)]
         fared = [sum(self._fares(st, who, x, seed) for seed in seeds) for x in lines]
         best = max(range(len(lines)), key=lambda i: (fared[i], i))
@@ -142,13 +146,21 @@ class Bot:
         return [(lines[i], fared[i] / deals) for i in alive] + out
 
     def _fares(self, st: State, who: int, line: Line, seed: int) -> float:
-        world, rng = st.copy(), bot_rng(seed)
+        world, rng, struck = st.copy(), bot_rng(seed), 0.0
         redeal(world, who, rng)
         for move in line:
             if move not in C.moves(world):
                 return -1.0
+            if move.kind == "attack" and _strikes(world, who, move):
+                struck = EAGER
             C.do(world, move)
-        return play_on(world, who, rng, self.effort.ahead)
+        return play_on(world, who, rng, self.effort.ahead) + struck
+
+
+def _strikes(st: State, who: int, attack: Move) -> bool:
+    """Whether it does any damage, or puts a candle out."""
+    front = st.sides[who].front
+    return front is not None and C.force(st, who, front, front.form.attacks[attack.n]) > 0
 
 
 def _next_card(st: State, who: int) -> str:

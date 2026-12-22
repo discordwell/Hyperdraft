@@ -21,7 +21,7 @@ from src.ai.cat_house.port import SEATS, action, covered
 from src.ai.core.port import Action, Decision, GamePort
 from src.engine import cat_house as E
 
-LOOKS = 2600  # Hard's looks at one decision
+LOOKS = 10000  # Hard's looks at one decision
 CEILING_S = 2.0  # and the wall clock's say, when the table gives the bot one
 MIN_LOOKS = 300
 CURIOSITY = 0.6
