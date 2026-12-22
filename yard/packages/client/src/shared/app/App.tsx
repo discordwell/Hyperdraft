@@ -37,6 +37,7 @@ import { Reward } from "../../run/Reward.tsx";
 import { Room9 } from "../../run/Room9.tsx";
 import { Study } from "../../run/Study.tsx";
 import { Title } from "../../run/Title.tsx";
+import { Upright } from "../../run/Upright.tsx";
 import { hubKey, runKey } from "../../run/keys.ts";
 import { GuidedEnd } from "../../run/teach/GuidedEnd.tsx";
 import { BUILD_COMMIT, pageTitle, variantShown } from "../../run/variant.ts";
@@ -75,11 +76,18 @@ export const ASK_WORDS: Readonly<Record<Ask, string>> = {
 /**
  * The ask (`[data-region=turn]` to turn the phone; `[data-region=landscape]` for a window too small), laid out as the
  * desk's always was. Over a page (`over`) it stands above it on the page's ground: the page under it is still drawn,
- * out of sight, inert. Alone (a first load that never fitted) it is the desk's ask as it was.
+ * out of sight, inert. Alone (a first load that never fitted) it is the desk's ask as it was. A phone held upright gets
+ * a page of the game round its ask (run/Upright.tsx).
  */
 export function AskLayer(props: { readonly ask: Ask; readonly over: boolean }) {
+  if (props.ask === "turn")
+    return (
+      <div data-region="turn" data-ask="turn" style={{ position: "absolute", inset: 0, overflow: "hidden", zIndex: 1, background: "var(--ink)", color: "var(--paper)" }}>
+        <Upright words={ASK_WORDS.turn} />
+      </div>
+    );
   return (
-    <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} role="alert" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16, ...(props.over ? { zIndex: 1, background: "var(--ground)", color: "var(--paper)" } : {}) }}>
+    <div data-region="landscape" data-ask={props.ask} role="alert" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16, ...(props.over ? { zIndex: 1, background: "var(--ground)", color: "var(--paper)" } : {}) }}>
       {ASK_WORDS[props.ask]}
     </div>
   );
