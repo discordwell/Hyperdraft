@@ -483,7 +483,11 @@ describe("what a dark strike will take", () => {
       const c = cs.find((x) => x.order.kind === "g" && x.key !== null && lanes.some((l) => l.ref === x.order.guards));
       const r = c === undefined ? null : engine.step(s, c.key!);
       if (r === null || !r.ok) continue;
-      const f = engine.observe(r.state).turn!.outcome!.after.followers[Number(id)]!;
+      const o = engine.observe(r.state).turn!.outcome!;
+      // A fight won before the hunt's turn has no dark strike left to fear.
+      if (o.hunt === null) continue;
+      expect(o.after.hidden, `follower ${id}: something is dark`).toBe(true);
+      const f = o.after.followers[Number(id)]!;
       if (f.dies === null) expect(f.doubt, `follower ${id}`).toBe(true);
       guards++;
     }
