@@ -4,7 +4,7 @@ import { Place, Thing, usePlay } from '../../kit';
 import { blowOf } from './Blow';
 import { hollow, laid, flat, type Block } from './layout';
 import { Sign } from './signs';
-import { Breaks, Chip, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useSolid } from './Slab';
+import { Breaks, Chip, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useSolid, useStopped } from './Slab';
 import type { Card, DuelBoard, Side } from './types';
 
 /** An attack that is being looked at, asked about or carried out. */
@@ -232,6 +232,14 @@ function Acts() {
   );
 }
 
+/** Said over your monsters that will not attack any more once what you hold is played. */
+function Stops() {
+  const court = useCourt(), blockOf = useBlock(), blocks = useStopped().flatMap((id) => blockOf(id) ?? []);
+  if (!blocks.length) return null;
+  const tops = blocks.map((b) => flat(court, b, b.h)), xs = tops.flatMap((q) => [q[0][0], q[1][0]]);
+  return <span className="yg-says yg-stops" style={{ left: (Math.min(...xs) + Math.max(...xs)) / 2, top: Math.min(...tops.map((q) => q[0][1])) }}>Ends the battle</span>;
+}
+
 /** Cards that hold a monster: a cord on the floor between the two. */
 function Cords({ block }: { block: (id: string) => Block | null }) {
   const court = useCourt(), { board } = usePlay<DuelBoard>();
@@ -277,6 +285,7 @@ export function Field({ risen }: { risen: readonly string[] }) {
       {stands('foe')}
       {lies('foe')}
       <Acts />
+      <Stops />
       {/* What has two ways to go has a place for each; a trap has all of your rows, and nothing else: elsewhere it goes back. */}
       <div className="yg-around" data-place={monster ? 'set' : undefined}><Place name={pads ? undefined : 'set'} exact className="yg-lane" style={mine.backs} label="Your set cards">
         <div className="yg-home" style={{ left: -mine.backs.left, top: -mine.backs.top }}>{pads?.row === 'backs' && inHand && <PadsOf pads={pads} card={inHand} />}{lies('you')}</div>

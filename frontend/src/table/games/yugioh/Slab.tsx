@@ -1,6 +1,7 @@
 /** The blocks everything is made of: a top with a picture, the sides one sees, and two shadows, for noon and for dusk. */
 import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
 import { Painting, Stat, usePlay } from '../../kit';
+import { openTo } from '../../kit/acting';
 import { courtOf, solid, type Block, type Court, type Solid } from './layout';
 import { Crack, MOMENTS, Sign, Spiral, inOrder, type SignName } from './signs';
 import type { Card, DuelBoard } from './types';
@@ -35,14 +36,23 @@ export function Chip({ children, tone, solid: full, className = '', title }: { c
   return <span className={`yg-chip ${className}`} data-tone={tone} data-solid={full ? '' : undefined} title={title}>{children}</span>;
 }
 
+/** Your monsters that could still attack and will not once the card in your hand is played: it ends the battle. */
+export function useStopped(): string[] {
+  const { board, hold, aimed, table } = usePlay<DuelBoard>();
+  if (!board.ends_battle?.length) return [];
+  const may = aimed ? [aimed] : hold ? openTo(table.moves, hold) : [];
+  if (!may.length || !may.every((m) => board.ends_battle!.includes(m.id))) return [];
+  return board.you.monsters.filter((id): id is string => id !== null && id !== may[0].source && board.cards[id].ready === true);
+}
+
 /** The number a monster stands by: with a blade while it stands to strike, solid red while it still can this turn; with a shield while it guards. */
 export function Strength({ id, card }: { id: string; card: Card }) {
-  const atk = card.stands === 'atk';
+  const atk = card.stands === 'atk', stopped = useStopped().includes(id);
   const now = atk ? card.atk : card.def, printed = card.printed?.[atk ? 0 : 1];
   const way = typeof now === 'number' && printed !== undefined && now !== printed ? (now > printed ? 'up' : 'down') : null;
   return (
-    <Chip tone={atk ? 'attack' : 'guard'} solid={atk && card.ready} className="yg-strength">
-      <Sign name={atk ? 'blade' : 'shield'} />
+    <Chip tone={atk ? 'attack' : 'guard'} solid={atk && card.ready && !stopped} className="yg-strength">
+      <Sign name={stopped ? 'no' : atk ? 'blade' : 'shield'} />
       {card.hidden ? <b>?</b> : <Stat of={`${id}.${atk ? 'atk' : 'def'}`} label={atk ? 'ATK' : 'DEF'} />}
       {way && <Sign name={way} className="yg-way" data-way={way} />}
     </Chip>
