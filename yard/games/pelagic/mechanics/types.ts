@@ -314,6 +314,10 @@ export type FallFoe = {
  * - `ring`: each turn after the first closes one of her places, down to `least`.
  * - `told`: its turns say it themselves (a dive, a tail), and the fall does nothing more.
  * - `sleeps`: it does nothing until something hurts it, or until turn `until`; then come its `turns` waking turns, round and round.
+ * - `cap`: each hit on it takes `most` of its health at the most.
+ * - `tires`: its strikes are weaker each turn, as its turns are written.
+ * - `holds`: its turns swallow her biggest; once what it holds comes to `at` toughness it floats away, and that is a hunt won.
+ * - `barrels`: each of hers that it sinks stands with it as a kin, `kin`, while there is room.
  * - `smells`: each of its strikes is 1 stronger for each food in the fall as the hunt's turn begins.
  * - `arms`: it strikes once more, for `each`, for every follower that struck this turn, `most` times at the most.
  * - `buried`: no strike of hers finds it, and a guard hits it back as it would a kin.
@@ -331,16 +335,20 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "ribbons"; readonly of: number }
   | { readonly word: "breath"; readonly at: number }
   | { readonly word: "sleeps"; readonly until: number; readonly turns: number }
+  | { readonly word: "cap"; readonly most: number }
+  | { readonly word: "tires" }
+  | { readonly word: "holds"; readonly at: number }
+  | { readonly word: "barrels"; readonly kin: string }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "smells", "arms", "buried", "ribbons", "breath"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "smells", "arms", "buried", "ribbons", "breath"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
- * is a hunter's quiet turn; `tail` hits each follower that struck this turn, a hit and no strike as a Rake is; `air`: it
- * goes up to breathe, and the hunt is won.
+ * is a hunter's quiet turn; `tail` hits each follower that struck this turn, a hit and no strike as a Rake is; `swallow`
+ * takes her biggest follower whole; `air`: it goes up to breathe, and the hunt is won.
  */
-export type FoeEv = "eat" | "grow" | "wait" | "rake" | "rest" | "tail" | "air";
-export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait", "rake", "rest", "tail", "air"];
+export type FoeEv = "eat" | "grow" | "wait" | "rake" | "rest" | "tail" | "swallow" | "air";
+export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait", "rake", "rest", "tail", "swallow", "air"];
 /** The words on a foe's strike. `light` and `heavy` say its weight; a heavy one stops at a guard unless it says `through`. */
 export type HitFlag = "light" | "heavy" | "through" | "beckon" | "gape" | "sting";
 export const HIT_FLAGS: readonly HitFlag[] = ["light", "heavy", "through", "beckon", "gape", "sting"];
@@ -436,15 +444,16 @@ export const FALL_EV = {
   rests: "rests", // the hunter has a quiet turn; about.foe
   // the hunter's own rule (`OwnRule`)
   fewer: "fewer", // it has health for fewer strikes than it showed; n: how many are left
-  away: "away", // it swims away, and the hunt is won; n: the food it has eaten
+  away: "away", // it swims away, and the hunt is won; n: what its rule counted, food eaten or toughness held
   ring: "ring", // its ring closes one of her places; n: how many are left
+  swallowed: "swallowed", // the hunter swallows one of hers whole: about.foe; n: its toughness; `was` in own
   smells: "smells", // as the hunt's turn begins it smells the fall; n: the food, and how much stronger each of its strikes is this turn
   arms: "arms", // as the hunt's turn begins, a strike more for each that struck; n: how many
   unfound: "unfound", // a strike of hers does not find it; n: 0; `who` struck, about.foe
   air: "air", // it goes up to breathe, and the hunt is won; n: the turn
   wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on
   stage: "stage", // the hunter's stage begins; n: 1 circles, 2 hunts, 3 frenzies
-  arrives: "arrives", // kin that the case said would come; n: 1; about.foe
+  arrives: "arrives", // kin that the case said would come, or one of hers that the hunter sank and has turned: about.foe is the follower then, and `was` it; n: 1
   second: "second", // Carmine's second body rises; n: its health
   flee: "flee", // the kin flee as the hunter falls; n: how many
   deed: "deed", // a deed of the fight was done, as it is won; n: its place among the fight's deeds, from 0

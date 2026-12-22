@@ -42,9 +42,14 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a2-first-teeth": "A thin fish whose teeth do not fit in its mouth.",
   "a2-first-cold": "Squid of Carmine's pack, cold and tired, who were told to keep going.",
   "a2-seal": "A big grey seal that dives to a kilometre and sleeps on the way down. It has a black bladder on its nose, and blows it up when it is woken.",
+  "a2-oarfish": "A silver ribbon of a fish, longer than a boat, with a red crest. Whoever sees one at the top of the water says it was a sea serpent.",
+  "a2-cookies": "Small sharks with a green light under them, who take one round bite out of whatever is bigger and are gone.",
+  "a2-blackfish": "A short-finned pilot whale. It runs down squid at the bottom of its breath, faster than anything else down there, and not for long.",
   "a2-fangtooth": "A small fish. For its size nothing in the sea has bigger teeth.",
   "a2-red": "It hunts by a red light that hardly anything down here can see. If you can see it, it has already seen you.",
   "a2-giant": "A giant squid with an eye bigger than Bosun. She leaves you alone if you keep your lights low, and nobody did.",
+  "a2-swallower": "A thin black fish with a stomach that hangs under it like a sack. It can hold a fish ten times its own weight.",
+  "a2-phronima": "A small clear shrimp with claws and enormous eyes. It hollows out other animals and sails about in what is left.",
   "boss-2": "An anglerfish as big as the mouth of the canyon she sits in. Carmine promised her every fish that follows Maren.",
   "a3-first-slime": "Hagfish tied in a knot, in a cloud of their own slime.",
   "a3-first-shells": "A woodlouse of the sea bed, as long as a cat. It can live for years on one meal.",
@@ -67,6 +72,8 @@ const KIN_WHO: Readonly<Record<Kin, string>> = {
   "kin-drawn": "A small fish that came to a bigger one's light and stayed.",
   "kin-hagfish": "It smells the dead from far off, and ties itself in a knot to pull off a bite.",
   "kin-isopod": "It walks the sea bed on fourteen legs and rolls up in its shell when it is touched.",
+  "kin-cookie": "A shark as long as a sausage. Its bite is as round as a biscuit.",
+  "kin-barrel": "An empty body as clear as glass, with a Pram Bug's young inside. She pushes it about like a pram.",
   "kin-waver": "A small crab that waves its arms to feed what grows on them. With every wave they are bigger.",
   "kin-sponge": "It is alive, and does nothing. The crab holds it in front of whatever comes.",
   "kin-gannet": "One bird of the flock. It drops in beak first, and is up and gone again in one breath.",
@@ -105,6 +112,7 @@ function turnSaid(turn: Turn, grown: number, o: { readonly each: number | null; 
   if (o.each !== null) return `${strikes.map(one).join(" and ")} for every ${o.each} health it has left`;
   return and([...others, ...(alike ? [`${numberWord(strikes.length)} ${first.kind} strikes for ${first.n} each`] : strikes.map(one))]);
 }
+const swallows = (turn: Turn): boolean => turn.some((m) => m.does === "swallow");
 const eaten = (turn: Turn): number => turn.reduce((n, m) => n + (m.does === "eat" ? m.n : 0), 0);
 
 /** What lands on each turn, with what its strikes have grown by then counted: a line a turn, then its frenzy. */
@@ -114,7 +122,7 @@ function turnLines(key: FightKey): string[] {
   const grows = h.grows ?? 1;
   const from = h.turns.length + 1;
   const each = h.own?.word === "fewer" ? h.own.each : null;
-  const eats = (t: Turn): string => (eaten(t) === 0 ? "" : `It eats up to ${eaten(t)} food, and then `);
+  const eats = (t: Turn): string => (swallows(t) ? "It swallows your biggest follower, and then " : eaten(t) === 0 ? "" : `It eats up to ${eaten(t)} food, and then `);
   const sleep = h.own?.word === "sleeps" && h.awake !== undefined ? { until: h.own.until, awake: h.awake } : null;
   // One that sleeps, left alone: it wakes by itself.
   const as = (t: Turn, turn: number): Turn => (sleep === null || turn < sleep.until ? t : sleep.awake[(turn - sleep.until) % sleep.awake.length]!);
@@ -124,7 +132,7 @@ function turnLines(key: FightKey): string[] {
   const all = ragesThrough(given(HUNTERS, key));
   const begins = `From turn ${from} it frenzies${all ? ", and all its strikes have Through" : ""}.`;
   const raging = (i: number): string => turnSaid(h.frenzy[i]!, start + i * grows, { each, allThrough: all });
-  const meal = eaten(h.frenzy[0]) === 0 ? "it makes" : `it eats up to ${eaten(h.frenzy[0])} food, and makes`;
+  const meal = swallows(h.frenzy[0]) ? "it swallows your biggest follower, and makes" : eaten(h.frenzy[0]) === 0 ? "it makes" : `it eats up to ${eaten(h.frenzy[0])} food, and makes`;
   const frenzy =
     h.own?.word === "breath"
       ? `${begins} Turn ${from} is ${raging(0)}, turn ${from + 1} is ${raging(1)}, ${more} every turn, and then it goes up for air and you win.`

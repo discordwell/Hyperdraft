@@ -35,19 +35,13 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   if (own === null) return null;
   // One that counts nothing shows whether it does this turn what it says it will: it is under, its tail is up.
   const wears = own.figure ?? (rests(foe) || partOf(foe.intent, "tail") !== null ? 1 : 0);
-  if (own.count === null) return { ...own, then: null, wears, will: wears };
-  const { n, of, what } = own.count;
-  // With the key in the hand let go; then all the engine tells of the turn's end, the hunt's turn and what starts the next.
-  let then = key?.fall.hunter?.own?.count?.n ?? n;
-  for (const t of out?.told ?? []) {
-    if (t.ev === FALL_EV.fewer || t.ev === FALL_EV.smells) then = t.n;
-    else if (t.ev === FALL_EV.huntEats && what === "food" && of !== null && t.who !== undefined && "e" in t.who && t.who.e === (foe.uid as number)) then += t.n;
-  }
-  if (what === "places" && out?.ring != null) then = out.ring.places;
-  // It may take more than it needs: the count is full at its number.
-  then = Math.min(then, of ?? then);
-  // A ring drawn in by a place more has a place fewer in it; everything else is worn as it is counted.
-  return { ...own, then: then === n ? null : then, wears, will: what === "places" ? wears + n - then : wears + then - n };
+  // By the end of the plan; with a key in the hand and no plan, as that is let go. A ring closes on one place more after it.
+  const end = out?.own ?? key?.fall.hunter?.own ?? null;
+  const ring = out?.ring ?? null;
+  const full = own.count !== null && own.count.of !== null && leavesBy(out);
+  const { n } = own.count ?? { n: 0 };
+  const then = ring?.places ?? (full ? own.count!.of! : (end?.count?.n ?? n));
+  return { ...own, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full ? wears + then - n : (end?.figure ?? wears) };
 }
 
 /** The tail of a hunter that shows it, and whom it will hit. */

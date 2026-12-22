@@ -36,7 +36,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "vent-empty", q: "Does a Vent with no food still set off what waits for a Vent?", a: "No. With no food it is no Vent at all.", also: ["Does venting zero count?"] },
     { id: "vent-or-eat", q: "Who gets the food first, a follower told to eat or a Vent as the turn ends?", a: "The follower. Everything told to eat has eaten before anything that happens as your turn ends.", also: ["Can Ventworm burn the food before my followers eat it?"] },
   ],
-  "t:drop": [{ id: "dead-dropped", q: "Does the food my dead leave count as food I dropped?", a: "Yes. A card that counts the food you dropped this turn counts what your followers left when they sank.", also: ["Does sinking count as dropping?"] }],
   // ---- what happens to a follower
   "t:join": [
     { id: "join-back", q: "Does a follower that comes back do what it does as it joins again?", a: "Yes. Cast again, brought back or made to leave and join, it does it every time.", also: ["Does it trigger again when I replay it?"] },
