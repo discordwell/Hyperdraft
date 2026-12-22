@@ -68,7 +68,7 @@ export function tell(rules, l) {
   const cells = looks.flatMap((v) => [v.me, ...v.foes, ...(v.small ?? [])].flatMap((b) => b.cells)), xs = cells.map((c) => c[0]), ys = cells.map((c) => c[1]);
   const box = [Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1];
   return [
-    `${l.mistake}   turn ${seen.turn}, hull ${seen.me.hull} of ${seen.me.hullMax}; foes ${seen.foes.map((f) => `${f.id} ${f.kind} ${f.hull}`).join(', ')}${seen.me.orders.length ? `; under way: ${seen.me.orders.map((o) => `${o.text} in ${o.in}`).join(', ')}` : ''}`,
+    `${l.mistake}   turn ${seen.turn}, hull ${seen.me.hull} of ${seen.me.hullMax}; foes ${seen.foes.map((f) => `${f.id} ${f.kind} ${f.hull}`).join(', ')}${seen.me.orders?.length ? `; under way: ${seen.me.orders.map((o) => `${o.text} in ${o.in}`).join(', ')}` : ''}`,
     `  solved by ${JSON.stringify(l.done)} in ${l.ends} turn${l.ends > 1 ? 's' : ''}${l.words ? `: "${l.words}"` : ''}`,
     `  right  ${text(l.line)}: ${got(p[0].after.at(-1))}`,
     `  habit  ${text(wrong)}: ${got(p[1].after.at(-1))}`,
@@ -97,7 +97,7 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
     })));
     const sum = (k) => parts.reduce((n, p) => n + p[k], 0), found = parts.flatMap((p) => p.found);
     console.log(`${o.toy}: ${sum('positions')} positions in ${((Date.now() - t0) / 1000).toFixed(0)} s, ${sum('clear')} with one move far better than all others where a habit goes wrong; THREE was asked about ${sum('asked')} and agreed on ${found.length}`);
-    for (const m of DULL) { const list = found.filter((l) => l.mistake === m).sort((a, b) => b.score - a.score); console.log(`  ${m.padEnd(5)} ${list.length ? `${list.length} to choose from, the best ${list[0].score.toFixed(0)}` : 'nothing: this habit is not punished clearly in this toy'}`); }
+    for (const m of DULL) { const list = found.filter((l) => l.mistake === m).sort((a, b) => b.score - a.score); console.log(`  ${m.padEnd(5)} ${list.length ? `${list.length} to choose from, the best ${list[0].score.toFixed(0)}` : `nothing in ${sum('positions')} positions: look longer (--seconds 90), or this toy does not punish the habit clearly`}`); }
     // What a person has worded stays, as long as it holds.
     const old = o.out && existsSync(o.out) ? JSON.parse(readFileSync(o.out, 'utf8')).filter((l) => l.words && faults(rules, l).length === 0) : [];
     const fresh = choose(found.filter((l) => !old.some((x) => x.mistake === l.mistake)));

@@ -50,7 +50,7 @@ export function playOut(rules, state, key, ends) {
 }
 
 /** What a lesson asks for, from its own numbers. It stands under the words. */
-export const asks = ({ sunk, dealt, taken }) => [sunk && `Destroy ${sunk}.`, dealt && `Do ${dealt} damage.`, taken !== undefined && (taken ? `Lose ${taken} hull at most.` : 'Lose no hull.')].filter(Boolean).join(' ');
+export const asks = ({ sunk, dealt, taken }) => [sunk && `Destroy ${sunk === 1 ? 'one foe' : `${sunk} foes`}.`, dealt && `Do ${dealt} damage.`, taken !== undefined && (taken ? `Lose ${taken} hull at most.` : 'Lose no hull.')].filter(Boolean).join(' ');
 
 export const meets = (done, got) => got.sunk >= (done.sunk ?? 0) && got.dealt >= (done.dealt ?? 0) && got.taken <= (done.taken ?? Infinity);
 

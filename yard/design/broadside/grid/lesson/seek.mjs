@@ -17,17 +17,17 @@ function gain(seen, got) {
   return (100 * got.dealt) / theirs + (20 * got.sunk) / seen.foes.length - (100 * got.taken) / seen.me.hullMax;
 }
 
-/** The fewest words for what only this one did: one thing if one is enough, else two. */
-function told(mine, others) {
-  const say = [{ sunk: mine.sunk }, { taken: mine.taken }, { dealt: mine.dealt }, { sunk: mine.sunk, taken: mine.taken }, { dealt: mine.dealt, taken: mine.taken }];
-  for (const d of say) {
-    if (d.sunk === 0 || d.dealt === 0 || others.some((o) => !o.lost && meets(d, o.got))) continue;
-    // Half-way to the next best, so that it is no hair's breadth.
-    if (d.taken !== undefined) d.taken = Math.floor((d.taken + Math.min(...others.filter((o) => meets({ ...d, taken: Infinity }, o.got)).map((o) => o.got.taken), d.taken + 6)) / 2 - 0.01);
-    if (d.dealt !== undefined) d.dealt = Math.ceil((d.dealt + Math.max(0, ...others.filter((o) => meets({ ...d, dealt: 0 }, o.got)).map((o) => o.got.dealt))) / 2 + 0.01);
-    if (d.taken !== undefined) d.taken = Math.max(d.taken, mine.taken);
-    if (d.dealt !== undefined) d.dealt = Math.min(d.dealt, mine.dealt);
-    return d;
+/**
+ * What only this move did, as few things as will tell it from the others, one if one is enough. Every other move misses it by a gap that
+ * can be seen: a tenth of her hull more taken, or two thirds of the damage. The line is drawn half-way into that gap.
+ */
+function told(mine, others, whole) {
+  const wide = { sunk: mine.sunk, dealt: mine.dealt / 1.5, taken: mine.taken + whole / 10 };
+  const line = { sunk: mine.sunk, dealt: Math.ceil(mine.dealt / 1.2), taken: Math.floor(mine.taken + whole / 20) };
+  for (const what of [['sunk'], ['taken'], ['dealt'], ['sunk', 'taken'], ['dealt', 'taken']]) {
+    const only = (from) => Object.fromEntries(what.map((k) => [k, from[k]]));
+    if (only(mine).sunk === 0 || only(mine).dealt === 0 || others.some((o) => !o.lost && meets(only(wide), o.got))) continue;
+    return only(line);
   }
   return null;
 }
@@ -65,7 +65,7 @@ export function lessonIn(rules, state) {
   for (let i = 0; i < ENDS; i++) {
     const row = at(i);
     if (row[0].key !== last[0].key || row[0].v - row[1].v < FAR) continue;
-    const done = told(row[0].got, row.slice(1));
+    const done = told(row[0].got, row.slice(1), seen.me.hullMax);
     if (!done) continue;
     const wrong = {}, right = played.find((p) => p.key === row[0].key);
     for (const who of DULL) { const k = habit(rules, who, state, played, right, i + 1); if (k) wrong[who] = k; }

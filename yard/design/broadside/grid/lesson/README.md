@@ -40,12 +40,14 @@ It plays cheap fights and looks at the beginning of every turn. A position is a 
 - one move leaves her better off than every other by 15 in a hundred of a hull or more, on the board and within three turns, and still does after three;
 - a dull player moves otherwise, gets what its habit is after (of all moves it is hit least, moves least, ends farthest away, ends nearest to the stern; `NOW`: it would have been as good
   had it happened at once), and loses by it;
+- what tells it from the others can be seen: a foe gone, a tenth of her hull more kept, or half as much damage again;
 - there are at most six foes and small ships, and she has two fifths of her hull;
 - it is no accident: with the hidden things dealt eight times again the move solves it and the habit does not;
 - THREE, who looks three turns ahead, makes that move too, so that no lesson teaches something that is wrong a little later.
 
 The rest are ranked: how clear it is, how many habits go wrong in it, few pieces, few orders under way, an order to the helm before a shot, one thing to reach and not two.
-When a mistake finds nothing, that is news about the toy: the habit is not punished clearly in it.
+When a mistake finds nothing in some thousand positions, that is news about the toy: the habit is not punished clearly in it. A toy slower than
+10,000 steps a second shows fewer positions; give it `--seconds 90`.
 
 ## On a page
 

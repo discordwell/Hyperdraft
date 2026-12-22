@@ -22,7 +22,8 @@ for (const [name, rules, fights] of [['squares', make('square'), 12], ['hexes', 
       const solve = moves(rules, l.state).filter((a) => answer(rules, l, a.key).solved).map((a) => a.key);
       assert.deepEqual(solve, [l.line]);
       const seen = rules.see(l.state), at = (key) => { const p = playOut(rules, l.state, key, l.ends), v = rules.see(p.frames.at(-1).state); return { taken: p.after.at(-1).taken, near: Math.min(...v.foes.map((f) => gap(rules.GRID, v.me.cells, f.cells))), moved: far(middle(rules.GRID, seen.me.cells), middle(rules.GRID, v.me.cells)) }; };
-      const right = at(l.line);
+      const right = at(l.line), whole = seen.me.hullMax;
+      if (Object.keys(l.done).join() === 'taken') for (const a of moves(rules, l.state)) if (a.key !== l.line) assert.ok(playOut(rules, l.state, a.key, l.ends).lost || at(a.key).taken > right.taken + whole / 10, 'every other move costs visibly more, or loses her');
       for (const [who, key] of Object.entries(l.wrong)) {
         const its = at(key);
         if (who === 'HIDE') assert.ok(its.taken < right.taken, 'whoever hides is hit less');

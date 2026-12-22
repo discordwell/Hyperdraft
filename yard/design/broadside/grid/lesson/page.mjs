@@ -41,7 +41,7 @@ export function refresher(at, { rules, lessons, draw: paint = draw, leave = () =
     if (c.phase === 'over') { at.replaceChildren(); return leave({ skipped: c.skipped }); }
     const l = lessons[c.at];
     words.textContent = l.words || 'One move.';
-    const under = rules.see(l.state).me.orders.map((o) => `${o.text}, ${o.in === 1 ? 'this turn' : o.in === 2 ? 'next turn' : `in ${o.in} turns`}`);
+    const under = (rules.see(l.state).me.orders ?? []).map((o) => `${o.text}, ${o.in === 1 ? 'this turn' : o.in === 2 ? 'next turn' : `in ${o.in} turns`}`);
     ask.textContent = `${asks(l.done)} One order, then ${l.ends === 1 ? 'a turn passes' : `${l.ends} turns pass`}.${under.length ? ` Already under way: ${under.join('; ')}.` : ''}`;
     top.replaceChildren(el('span', '', `${c.at + 1} of ${lessons.length}`), button('Skip', 'skip', 'skip'));
     row.replaceChildren(...(c.phase === 'solved' ? [button(c.at + 1 < lessons.length ? 'Next' : 'To the fight', 'next', 'next')]
