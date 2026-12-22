@@ -1,14 +1,14 @@
 {
- "commit": "10499c734b3569e3bcfd185cdf96e849c598e44c",
+ "commit": "841732087541c2b71fd408e647697dd515e6cb6f",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-22T21:55:14Z",
+ "moved": "2026-12-22T22:00:15Z",
  "news": {
-  "said": "Get Lottie out of the fire",
-  "at": "2026-12-22T21:55:14Z"
+  "said": "The door shows what's for sale",
+  "at": "2026-12-22T22:00:15Z"
  }
 }
