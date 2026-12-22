@@ -170,7 +170,7 @@ export function ice() {
         float sun = mix(1.0, getShadowMask(), uCast)*(0.55 + 0.45*shade(vP));
         vec3 al = vec3(0.30, 0.44, 0.72)*light, col = al*(vec3(1.0, 0.82, 0.74)*0.082*sun*(1.0 - 0.75*uHush) + vec3(0.030, 0.052, 0.098)*(1.0 - 0.30*uHush)); col *= 1.0 + crack*0.10;
         // her lamps on the ice beside her, the one at her bow and the light that goes round from it
-        vec3 warm = vec3(1.0, 0.58, 0.24); float o0 = max(off, 0.0), rows = uFine > 0.5 ? 0.30 + 1.15*soft(vec2(q.x*0.42, o0*0.05))*(0.5 + soft(vec2(q.x*0.09, o0*0.02 + 7.0))) : 1.0; // not one lamp but the windows of a hundred streets, each drawn out on the ice
+        vec3 warm = vec3(1.0, 0.58, 0.24); float o0 = max(off, 0.0), rows = 1.0; if(uFine > 0.5 && o0 < 70.0) rows = 0.30 + 1.15*soft(vec2(q.x*0.42, o0*0.05))*(0.5 + soft(vec2(q.x*0.09, o0*0.02 + 7.0))); // not one lamp but the windows of a hundred streets, each drawn out on the ice
         col += warm*light*uOn*(0.36*exp(-o0/(uFine > 0.5 ? 10.0 : 13.0))*rows + 0.05*exp(-o0/46.0))*windows(q.xz);
         vec2 l = q.xz - vec2(${(HALF - 4).toFixed(1)}, 0.0); float d = length(l), w = 1.0 - cos(atan(l.y, l.x) - uBeam.x); col += vec3(1.0, 0.62, 0.30)*light*uOn*uBeam.y*(0.42/(1.0 + d*d*0.0016) + 0.17*(exp(-w*170.0) + 0.35*exp(-w*36.0))*smoothstep(6.0, 60.0, d)*exp(-d/170.0));
         col += vec3(0.34, 0.44, 0.66)*uRun*0.10*exp(-pow(q.z/(34.0 + max(0.0, -q.x - 172.0)*0.10), 2.0))*smoothstep(-160.0, -200.0, q.x)*exp((q.x + 172.0)/260.0)*(0.7 + 0.6*soft(p*0.12));
