@@ -38,6 +38,8 @@ export type Kind = {
   readonly shuts?: true;
   /** A part that is left behind when what tows it is wrecked. */
   readonly load?: true;
+  /** It takes a card from you when it touches you, and is off with it to the nearest edge of the road. */
+  readonly takes?: true;
   /** It hits nobody: what it runs into it shoves along for the rest of its drive. So much each space costs you that is left when you can go no farther. */
   readonly plow?: number;
   /** Wrecked, it blows up when whoever is driving has stopped, and hits everything within so far of it. */
@@ -73,6 +75,8 @@ export type Foe = {
   halted?: number;
   /** How often you have passed it. */
   met?: number;
+  /** The card it has taken from you. */
+  has?: string;
   /** Towed on this side, while you drive. */
   towed?: Side;
 };
@@ -160,7 +164,7 @@ export type Fight = {
 export type Ev = {
   readonly t:
     | "sail" | "pass" | "ram" | "hit" | "dies" | "burn" | "drill" | "push" | "crash" | "boom" | "mine" | "mute" | "hook" | "towed" | "stop" | "smoked" | "miss"
-    | "bow" | "wake" | "hurt" | "yields" | "draw" | "cover" | "test" | "spin" | "leaves";
+    | "bow" | "wake" | "hurt" | "yields" | "draw" | "cover" | "test" | "spin" | "leaves" | "takes" | "gives";
   readonly at?: number;
   readonly act?: number;
   readonly by?: string;

@@ -59,6 +59,8 @@ The Freeway and the Coast Road (branch `broadside/roads`)
 - Weaver ends just before you, on the lane or on the line, and its only gun is its back. What it does to you is the turn after: 4 spaces and no more, with a phone driver in the next lane.
 - Snowplow does no harm. It shoves whatever is in its way for the rest of its drive, by the rule every shove goes by, so what you stand before is the danger. It goes first in a line-up, for the others honk at where it leaves you.
 - Tanker blows up when the one who drives has stopped, not when it is wrecked: with way left you are out of its circle by then. It hits everybody alike, so it is the player's to use. It leaves no wreck.
+- Repo Man takes a card that stays in the side it touches, or the last one discarded, or one in hand, so what it will take is known and shown. From then on it is harmless, slow and in a hurry: the driver you would leave alone is the one you want.
+- The eight line-ups, a question each: Speed Dial, when do I cross; After You, what do I steer the other one into; Brake Check, where do I stand when I can hardly move; Snow in July, what am I standing before; No Smoking, when do I wreck it and where am I then; Special Delivery, who is brought to whom; Thirty Days Late, how far do I go after a card; Boxed In, which of three sides do I open.
 - `players/fair.ts` counts the seeds in which a first turn hurts whatever free course is driven. It has to say 0. (`tail` and `picketThree`, older line-ups, say 10 of 40.)
 - A new driver is one property that the rules read. No rule knows a driver's name.
 

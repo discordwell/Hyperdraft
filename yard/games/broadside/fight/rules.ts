@@ -249,6 +249,10 @@ export function rulesOf(book: FightBook) {
     s.wrecks++;
     ev.push({ t: "dies", to: f.id, x: f.x, y: f.y, ...(e.at === undefined ? {} : { at: e.at }), ...(e.by === undefined ? {} : { by: e.by }), ...(e.act === undefined ? {} : { act: e.act }) });
     // One that was driven into is in pieces; any other wreck stays where it is, on a road where they do.
+    if (f.has !== undefined) {
+      s.draw.push(f.has);
+      ev.push({ ...e, t: "gives", to: f.id, card: f.has });
+    }
     if (kindOf(f).blows) lit.push(f);
     else if (book.acts[s.act - 1]?.wrecks && e.card !== "ram" && !f.towed && !kindOf(f).chain) s.blocks.push({ id: f.id, kind: f.kind, r: kindOf(f).r * 0.9, x: f.x, y: f.y, h: f.h });
     if (f.burn > 0 && rule(s, "spark") > 0) {
@@ -301,6 +305,14 @@ export function rulesOf(book: FightBook) {
       honk(s, side, foe, { gap, reach: 99, close: gap <= K.CLOSE, run: 0, count: 0, helm: 0, bx: s.me.x, by: s.me.y, h: s.me.h * RAD }, ev, { ...(e.at === undefined ? {} : { at: e.at }), ...(e.act === undefined ? {} : { act: e.act }), by: "me", answer: 1 });
     }
     unload(s, side);
+  }
+  /** A card goes from you onto a driver's hook: one that stays in the side it touched, or the last one you were done with, or one in your hand. */
+  function take(s: Fight, f: Foe, ev: Ev[], e: Stamp): void {
+    const side = s.ports[sideOf(s.me.x, s.me.y, s.me.h, f.x, f.y)];
+    const uid = side.length > 0 ? side.shift()!.c : (s.gone.pop() ?? s.hand.pop());
+    if (uid === undefined) return;
+    f.has = uid;
+    ev.push({ ...e, t: "takes", to: f.id, card: uid });
   }
   const discard = (s: Fight, uid: string): void => void (kitOf(s, uid).once ? s.out : s.gone).push(uid);
 
@@ -901,7 +913,11 @@ export function rulesOf(book: FightBook) {
       const e = (step: number): Stamp => ({ at: r3(step / b.n), by: f.id, side: u.side as Side, act });
       if (u.side === "touch") {
         if (blind(k)) continue;
-        for (let i = 1; i <= last; i++) if (Math.hypot(b.x[i]! - s.me.x, b.y[i]! - s.me.y) < k.r + K.BODY) { hurtMe(s, hit, b.x[i - 1]!, b.y[i - 1]!, ev, e(i), f); break; }
+        for (let i = 1; i <= last; i++) if (Math.hypot(b.x[i]! - s.me.x, b.y[i]! - s.me.y) < k.r + K.BODY) {
+          hurtMe(s, hit, b.x[i - 1]!, b.y[i - 1]!, ev, e(i), f);
+          if (k.takes && f.hp > 0) take(s, f, ev, e(i));
+          break;
+        }
         for (const o of others) for (let i = 1; i <= last && o.hp > 0; i++) if (Math.hypot(b.x[i]! - o.x, b.y[i]! - o.y) < k.r + kindOf(o).r) { hurtFoe(s, o, hit * blame, ev, e(i)); break; }
         continue;
       }
@@ -948,6 +964,12 @@ export function rulesOf(book: FightBook) {
       if (Math.hypot(x - s.me.x, y - s.me.y) <= 1.3) continue;
       s.mines.push({ x, y, hit: bite(s, { hit: k.mines }), by: f.id });
       ev.push({ t: "mine", x, y, by: f.id, at: share, act });
+    }
+    if (f.has !== undefined && rim(f.x, f.y) > 0.9) {
+      s.foes = s.foes.filter((o) => o !== f);
+      s.out.push(f.has);
+      ev.push({ t: "leaves", to: f.id, at: 1, act, card: f.has, done: true });
+      return;
     }
     // Off one end of the road, and in at the other; the last one left has no reason to come back.
     if (k.lanes && last === b.n && rim(f.x, f.y) > 0.99) {

@@ -200,6 +200,7 @@ export const DRIVER_WORDS: DriverWords = {
   left: () => "Is left behind when the ship in front is wrecked",
   lanes: () => "Keeps to the lanes. Where the road ends it drives off, and comes in again at the other end, unless it is the last one left",
   blows: (reach, hit) => `Wrecked, it blows up as soon as whoever is driving has stopped, and hits everything within ${reach} for ${hit}, drivers too`,
+  takes: (hit) => `Touches you for ${hit}, and hooks a card: one that stays in that side, or the last one you discarded, or one in your hand. Then it makes for the edge of the road, and there it is gone with your card for this fight. Wreck it before that, and the card is the next you draw`,
   plows: (hit) => `Hits nobody. What is in its way it shoves along for the rest of its drive, ships, wrecks and you. You lose ${hit} for each space left when you can be shoved no farther`,
   copies: (most) => `Drives the way you drive: as far, up to ${most}, and with the same bend. It looks only at you, and what gets in its way it crashes into. That takes ${K.CRASH} off both for each space it had left`,
   on: (hit) => `Never looks up. It goes straight on and crashes into the first thing in its lane, for ${hit}. It takes ${K.CRASH} for each space it had left`,

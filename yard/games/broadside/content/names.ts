@@ -43,12 +43,12 @@ export const EVENT_NAMES: Record<keyof typeof EVENTS, string> = {
 };
 
 export const FOE_NAMES: Record<keyof typeof FOES, string> = {
-  courier: "Courier", paper: "Paper Boy", sunday: "Sunday Driver", milk: "Milk Truck", tailgater: "Tailgater", camper: "Camper", phone: "On the Phone", hog: "Lane Hog", weaver: "Weaver", plow: "Snowplow", tanker: "Tanker", rig: "Big Rig", load: "Trailer", bus: "School Bus", trailer: "Back Seats",
+  courier: "Courier", paper: "Paper Boy", sunday: "Sunday Driver", milk: "Milk Truck", tailgater: "Tailgater", camper: "Camper", phone: "On the Phone", hog: "Lane Hog", weaver: "Weaver", plow: "Snowplow", tanker: "Tanker", repo: "Repo Man", rig: "Big Rig", load: "Trailer", bus: "School Bus", trailer: "Back Seats",
 };
 
 export const GROUP_NAMES: Record<keyof typeof GROUPS, string> = {
   gate: "Two Couriers", sunday: "Sunday Traffic", round: "The Milk Round", brakes: "Brake Check", pair: "Family Outing", wide: "Wide Turn", picket: "The Morning Rush", tail: "Too Close Behind", jam: "The Jam", bossOne: "The School Bus",
-  dial: "Speed Dial", after: "After You", check: "Brake Check", snow: "Snow in July", smoke: "No Smoking", special: "Special Delivery", pairTwo: "Long Weekend", picketTwo: "Gridlock", tailTwo: "Fast Lane", bossTwo: "Wide Load",
+  dial: "Speed Dial", after: "After You", check: "Brake Check", snow: "Snow in July", smoke: "No Smoking", special: "Special Delivery", late: "Thirty Days Late", boxed: "Boxed In", picketTwo: "Gridlock", tailTwo: "Fast Lane", bossTwo: "Wide Load",
   gateThree: "The Chauffeurs", roundThree: "Cream Delivery", pairThree: "Private Party", picketThree: "The Motorcade", tailThree: "The Escort", bossThree: "Gloria",
 };
 
