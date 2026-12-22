@@ -1,0 +1,536 @@
+"""A quick player for both sides of SCP: rules of thumb over what its seat may know, about 40 microseconds a move.
+
+The searching bot (``bot.py``) plays turns out with it, on both sides, so it must be sensible and must not peek: at a
+face-down card it sees only what the other side sees. Its numbers (``GUARD``, ``THIEF``) were found by letting the two
+sides improve against each other (``scripts/scp/tune.py``). The unit is an action.
+"""
+from __future__ import annotations
+
+import math
+from typing import Any, Optional
+
+from src.engine.scp_core import (ALARM, CREW, DOOR, DOORS_EACH, GUARDS, MONSTER, OFFICE, SHOT, TARGET, THIEVES, TRAP,
+                                 WALL, Site)
+
+GUARD = dict(money=0.45, bank=5.0, lie=0.45, liecell=3.4, moncell=3.8, wide=0.5, lieheat=1.5, monheat=1.8, heatrand=1.0,
+             doors=2.6, stack=1.1, office=0.5, close=1.0, bluffclose=0.7, keep=2.0, bare=0.8)
+THIEF = dict(money=0.45, card=0.9, risk=3.0, point=1.7, deny=1.6, bank=5.0, hand=4.5, office=1.6, unknown=0.9,
+             b0=0.3, bheat=0.25, bnight=0.3, bdoor=0.25, bmoved=0.8, bpool=0.6, bias=0.0)
+
+
+# ------------------------------------------------------------------ what the thieves make of a laid card
+def pool(s: Site) -> tuple[float, float, float]:
+    """Of the guards' cards the thieves have not seen: the share that are monsters, their mean worth, their mean need."""
+    n = m = w = need = 0
+    cards, seen = s.cards, s.seen
+    for zone in (s.deck[GUARDS], s.hand[GUARDS], [c.card for c in s.cells if c.card >= 0]):
+        for c in zone:
+            if c not in seen:
+                n += 1
+                card = cards[c]
+                if card.kind == MONSTER:
+                    m += 1
+                    w += card.worth
+                    need += card.need
+    if not m:
+        return 0.0, 2.0, 3.0
+    return m / n, w / m, need / m
+
+
+def belief(s: Site, place: int, p: dict, share: float) -> float:
+    """The chance, to the thieves, that a monster lies in ``place``."""
+    cell = s.cells[place]
+    if cell.card in s.seen:
+        return 1.0 if s.cards[cell.card].kind == MONSTER else 0.0
+    if share <= 0:
+        return 0.0
+    if share >= 1:
+        return 1.0
+    z = (p["b0"] + p["bheat"] * (cell.heat - 2) + p["bnight"] * ((s.turn - cell.laid) // 2 - 1) + p["bdoor"] * (len(cell.doors) - 1)
+         + (p["bmoved"] if cell.moved == s.turn - 1 else 0.0) + p["bpool"] * math.log(share / (1 - share)))
+    return 1 / (1 + math.exp(-z)) if z > -30 else 0.0
+
+
+def _urgent(s: Site, side: int) -> float:
+    """How much more a point is worth to ``side`` as it nears its target."""
+    left = TARGET[side] - s.score[side]
+    return 2.2 if left <= 2 else 1.4 if left <= 4 else 1.0
+
+
+def way_cost(s: Site, door: int, place: int, p: dict, chance: float) -> tuple[float, Optional[tuple], int, int]:
+    """The thieves' cheapest way past a closed door: (cost, move, money, cards); cost 99 when there is none."""
+    purse = s.money[THIEVES] + (s.run.purse if s.run is not None else 0)
+    best: tuple[float, Optional[tuple], int, int] = (99.0, None, 0, 0)
+    for c in s.breakers(door):
+        n = s.toll(door, c, place)
+        if n <= purse:
+            k = n * p["money"]
+            if s.cards[c].key == "venn":
+                k -= 0.8
+            if k < best[0]:
+                best = (k, ("break", c), n, 0)
+    kind = s.cards[door].door
+    hand = len(s.hand[THIEVES])
+    if kind != WALL:
+        n = s.bite(door, place)
+        if kind == SHOT:
+            k = n * p["card"] + (p["risk"] * (n - hand + 1) if n >= hand else 0) + (60 if n > hand else 0)
+            if s.cards[door].key == "team":
+                k += 2
+            if k < best[0]:
+                best = (k, ("take",), 0, n)
+        else:
+            k = n * p["card"] * (1 - chance) + .3 * n
+            if k < best[0]:
+                best = (k, ("take",), 0, 0)
+    for c in s.table[THIEVES]:
+        f = s.cards[c].on.get("way")
+        if f is not None and f(s, c, door, place):
+            key, n = s.cards[c].key, 0
+            if key == "redline":
+                n = 2 if kind == WALL else 1
+                k = n * p["card"] * .7 + (p["risk"] * (n - hand + 1) if n >= hand else 0) + (60 if n > hand else 0)
+            else:
+                k = 1.6 if key == "borrowedlock" else 1.0
+            if k < best[0]:
+                best = (k, ("way", c), 0, n)
+    return best
+
+
+def inside(s: Site, place: int, p: dict, chance: float, worth: float, cards: int = 0, heat: int = 0, called: bool = False) -> float:
+    """What opening the last door is worth to the thieves, ``cards`` lost and ``heat`` added on the way."""
+    hand = len(s.hand[THIEVES]) - cards
+    if place == OFFICE:
+        share = worth_office(s, chance)
+        lose = heat * p["card"] + (40 if heat > hand else 0)
+        return p["office"] * share * 2 - (1 - share) * lose
+    cell = s.cells[place]
+    n = 0 if called else s.lie_burns(-1, cell.heat + heat)
+    lose = n * p["card"] + (p["risk"] * (n - hand + 1) if n >= hand else 0) + (22 if n > hand else 0)
+    near = min(1.0, (cell.heat + heat + 1) / 3)
+    if cell.card in s.seen:
+        worth = s.worth(cell.card, THIEVES) if s.cards[cell.card].kind == MONSTER else worth
+    win = worth * p["point"] * _urgent(s, THIEVES) + near * worth * p["deny"] * _urgent(s, GUARDS)
+    if s.score[THIEVES] + worth >= TARGET[THIEVES]:
+        win += 12
+    return chance * win + (1 - chance) * (.4 * cell.heat - lose + (cell.heat * p["money"] if called else 0))
+
+
+def worth_office(s: Site, share: float) -> float:
+    hand = s.hand[GUARDS]
+    if s.watch[THIEVES]:
+        return sum(s.cards[c].kind == MONSTER for c in hand) / len(hand) if hand else 0.0
+    return share if hand else 0.0
+
+
+def break_in_value(s: Site, place: int, p: dict, pooled: tuple[float, float, float], called: bool = False, dark: bool = False,
+                   skip: int = -1) -> float:
+    """What a break-in into ``place`` is worth, its action not counted."""
+    share, worth, _need = pooled
+    chance = share if place == OFFICE else belief(s, place, p, share)
+    cost = 0.0
+    money = cards = 0
+    ok = 1.0
+    purse = s.money[THIEVES]
+    doors = s.cells[place].doors
+    funds = s.money[GUARDS]
+    walls = any(WALL in s.cards[c].breaks for c in s.table[THIEVES])
+    for i, d in enumerate(doors):
+        if len(doors) - 1 - i == skip:
+            continue
+        if d in s.shut:
+            k, _m, n, burn = way_cost(s, d, place, p, chance)
+            if k >= 60:
+                return -9.0
+            cost += k
+            money += n
+            cards += burn
+            if money > purse:
+                return -9.0
+        elif not dark and funds > 0:
+            q = min(1.0, funds / 3) * p["unknown"]
+            cost += .9 * q
+            if not walls:
+                ok *= 1 - .4 * q
+    v = inside(s, place, p, chance, worth, cards, 0, called) - cost
+    return v * ok - (1 - ok) * 1.0
+
+
+# ------------------------------------------------------------------ the thieves' turn
+def _gear_value(s: Site, c: int) -> float:
+    key = s.cards[c].key
+    if any(s.cards[x].key == key for x in s.table[THIEVES]) and key != "borrowedlock":
+        return 0.4 if key in ("halokey", "van", "briefcase", "safehouse") else -1
+    late = max(0.0, 1 - s.turn / 30)
+    return {"halokey": 3.0, "van": 2.8, "briefcase": 3.4, "borrowedlock": 2.0, "safehouse": 2.8, "redstring": 2.6,
+            "chapel": 2.4, "motorcade": 1.8}[key] * (.5 + .7 * late)
+
+
+def _crew_value(s: Site, c: int) -> float:
+    have = {b for x in s.table[THIEVES] for b in s.cards[x].breaks}
+    new = [b for b in s.cards[c].breaks if b not in have]
+    if s.cards[c].key == "king":
+        return 1.5
+    if not new:
+        better = any(b in s.cards[c].breaks and s.cards[x].power + 2 <= s.cards[c].power
+                     for x in s.table[THIEVES] for b in s.cards[x].breaks)
+        return 1.0 if better else -1.0
+    up = {s.cards[d].door for cell in s.cells for d in cell.doors if d in s.shut}
+    return 3.0 + .8 * len(new) + (1.0 if any(b in up for b in new) else 0.0) + (.6 if WALL in new else 0.0)
+
+
+def thieves_main(s: Site, r: Any, p: dict) -> tuple:
+    cards, money, hand = s.cards, s.money[THIEVES], s.hand[THIEVES]
+    acts = s.acts
+    if acts <= 0 and "free runs" not in s.once and not any("use" in cards[c].on for c in s.table[THIEVES]):
+        return ("end",)
+    pooled = pool(s)
+    rnd = r.random
+    best, pick = 0.05, ("end",)
+    laid = s.laid()
+    runs = {}
+
+    def offer(v: float, m: tuple) -> None:
+        nonlocal best, pick
+        v += rnd() * .5
+        if v > best:
+            best, pick = v, m
+
+    for place in laid + [OFFICE]:
+        if s.run_refusal(place) is None:
+            v = runs[place] = break_in_value(s, place, p, pooled) + p["bias"]
+            if acts >= s.run_cost(place):
+                offer(v + 1 - s.run_cost(place), ("run", place))
+    if acts > 0:
+        offer(1.0 + (1.0 if money < p["bank"] else 0) - .12 * money, ("gain",))
+        offer(.9 + .55 * (p["hand"] - len(hand)), ("draw",))
+    for c in hand:
+        card = cards[c]
+        if acts <= 0 or card.cost > money:
+            continue
+        key, kind = card.key, card.kind
+        cost = card.cost * p["money"]
+        if kind == CREW:
+            offer(_crew_value(s, c) - cost * .6, ("play", c))
+        elif kind == "gear":
+            offer(_gear_value(s, c) - cost * .6, ("play", c))
+        elif key == "sprint":
+            offer(2.6 + .5 * (p["hand"] - len(hand)), ("play", c))
+        elif key == "bell":
+            offer(1.6 + .5 * (p["hand"] - len(hand)), ("play", c))
+        elif key == "press":
+            offer(2.0 + .8 * len(s.won[THIEVES]) + (1 if money < p["bank"] else 0) - .12 * money, ("play", c))
+        elif key == "injury":
+            offer(1.6 + (1 if money < p["bank"] else 0) - .12 * money, ("play", c))
+        elif key == "god":
+            offer(-.5, ("play", c))
+        elif key == "shepherd":
+            if len(s.gone[THIEVES]) >= 2:
+                offer(2.2 + .3 * (p["hand"] - len(hand)), ("play", c))
+        elif key == "embassy":
+            if len({b for x in s.table[THIEVES] for b in cards[x].breaks}) < 3 and any(cards[x].kind == CREW for x in s.deck[THIEVES]):
+                offer(2.8, ("play", c))
+        elif key == "photograph":
+            for place in laid:
+                if s.cells[place].card not in s.seen:
+                    offer(2.0 + .5 * s.cells[place].heat, ("play", c, place))
+        elif key == "oracle":
+            for place in laid:
+                v = break_in_value(s, place, p, pooled, called=True)
+                if v > runs.get(place, 0) + .8:
+                    offer(v, ("play", c, place))
+        elif key == "blackout":
+            for place in runs:
+                closed = sum(d in s.shut for d in s.cells[place].doors)
+                if len(s.cells[place].doors) - closed >= 1 and s.money[GUARDS] > 0:
+                    offer(break_in_value(s, place, p, pooled, dark=True) - cost, ("play", c, place))
+        elif key == "sideways":
+            for place in runs:
+                doors = s.cells[place].doors
+                worst, at = 0.0, -1
+                for i, d in enumerate(doors):
+                    k = min(6.0, way_cost(s, d, place, p, .5)[0]) if d in s.shut else (.9 if s.money[GUARDS] else 0)
+                    if k > worst:
+                        worst, at = k, len(doors) - 1 - i
+                if at >= 0 and worst > 1.2:
+                    offer(break_in_value(s, place, p, pooled, skip=at) - cost, ("play", c, (place, at)))
+        elif key == "coldtrail":
+            for place in laid:
+                if s.cells[place].heat:
+                    offer(.55 * s.cells[place].heat - cost + (1.0 if s.cells[place].heat >= 2 else 0), ("play", c, place))
+        elif key == "fire":
+            for place in range(len(s.cells)):
+                for d in s.cells[place].doors:
+                    if d in s.shut and cards[d].key != "front":
+                        offer(1.0 + .35 * s.strength(d, place) + (.6 if place in laid else 0) - cost, ("play", c, (place, d)))
+        elif key == "riot":
+            offer(.42 * min(4, s.money[GUARDS]) + .6 - cost, ("play", c))
+        elif key == "picket":
+            offer(1.7, ("play", c))
+        elif key == "stampede":
+            good = sorted((v for v in runs.values() if v > 0), reverse=True)
+            if len(good) >= 2 and "free runs" not in s.once:
+                offer(sum(good[:3]) * .5 + .4 * len(good), ("play", c))
+    for c in s.table[THIEVES]:
+        if "use" in cards[c].on and c not in s.once and money >= cards[c].on.get("use_cost", 0):
+            hidden = [q for q in laid if s.cells[q].card not in s.seen]
+            if hidden:
+                offer(2.4, ("use", c, max(hidden, key=lambda q: s.cells[q].heat + rnd())))
+    return pick
+
+
+def thieves_door(s: Site, r: Any, p: dict) -> tuple:
+    run = s.run
+    door = run.path[run.at]
+    pooled = pool(s)
+    chance = pooled[0] if run.place == OFFICE else belief(s, run.place, p, pooled[0])
+    cost, move, _money, burn = way_cost(s, door, run.place, p, chance)
+    rest = 0.0
+    for d in run.path[run.at + 1:]:
+        if d in s.shut:
+            rest += min(8.0, way_cost(s, d, run.place, p, chance)[0])
+    if move is None:
+        return ("back",) if not run.trapped else s.moves()[0]
+    if run.trapped:
+        return move
+    v = inside(s, run.place, p, chance, pooled[1], burn, run.heat, run.called) - cost - rest + .8
+    return move if v > 0 else ("back",)
+
+
+def thieves_last(s: Site, r: Any, p: dict) -> tuple:
+    run = s.run
+    pooled = pool(s)
+    chance = pooled[0] if run.place == OFFICE else belief(s, run.place, p, pooled[0])
+    return ("open",) if inside(s, run.place, p, chance, pooled[1], 0, run.heat, run.called) + .3 > 0 else ("back",)
+
+
+# ------------------------------------------------------------------ the guards' turn
+def _site(s: Site, place: int) -> float:
+    """How well a place is guarded, to the guards' eye."""
+    v = 0.0
+    for d in s.cells[place].doors:
+        v += 1.0 + .12 * s.strength(d, place) + (.4 if d in s.shut else 0)
+    return v
+
+
+def guards_main(s: Site, r: Any, p: dict) -> tuple:
+    cards, money, hand, acts = s.cards, s.money[GUARDS], s.hand[GUARDS], s.acts
+    cells = s.cells
+    free_heat = s.heat_cost() == 0
+    if acts <= 0 and not free_heat and s.lay_cost():
+        return ("end",)
+    rnd = r.random
+    laid = s.laid()
+    ready = None
+    for q in laid:
+        x = cells[q].card
+        if cards[x].kind == MONSTER and cells[q].laid < s.turn:
+            short = max(0, s.need(x, q) - cells[q].heat)
+            if short == 0:
+                if acts > 0:
+                    return ("lock", q)
+            elif short + 1 - free_heat <= acts:
+                w = s.worth(x, GUARDS) - .1 * short
+                if ready is None or w > ready[0]:
+                    ready = (w, q)
+    if ready is not None:
+        return ("heat", ready[1])
+    best, pick = 0.05, ("end",)
+
+    def offer(v: float, m: tuple) -> None:
+        nonlocal best, pick
+        v += rnd() * .7
+        if v > best:
+            best, pick = v, m
+
+    monsters = [c for c in hand if cards[c].kind == MONSTER]
+    if acts > 0:
+        offer(1.0 + (1.2 if money < p["bank"] else 0) - .12 * money, ("gain",))
+        offer(1.3 + .3 * (4 - len(hand)), ("draw",))
+    # what to lay, and where
+    empty = [q for q in range(1, len(cells)) if cells[q].card < 0]
+    if empty and acts >= s.lay_cost():
+        spot = max(empty, key=lambda q: _site(s, q) + rnd() * .6)
+        guard = _site(s, spot)
+        full = len(laid)
+        bonus = 1 - s.lay_cost()
+        for c in monsters:
+            card = cards[c]
+            offer(p["moncell"] - p["wide"] * full + .35 * min(guard, 4) - p["bare"] * (guard < 1) * card.worth * .5
+                  - .15 * card.need + bonus, ("lay", c, spot))
+        if rnd() < p["lie"]:
+            lies = [c for c in hand if cards[c].kind != MONSTER]
+            if lies:
+                c = max(lies, key=lambda x: (3 if cards[x].kind == TRAP else 0) + rnd() * 2 - (1.5 if cards[x].cost else 0))
+                offer(p["liecell"] - p["wide"] * full + (.6 if cards[c].kind == TRAP else 0) + bonus, ("lay", c, spot))
+    # doors
+    if acts > 0:
+        doors = [c for c in hand if cards[c].door]
+        if doors:
+            spots = []
+            for q in range(len(cells)):
+                n = len(cells[q].doors)
+                if n < DOORS_EACH:
+                    x = cells[q].card
+                    want = p["doors"] - p["stack"] * n
+                    if q == OFFICE:
+                        want += p["office"] * len(monsters) - 1.0
+                    elif x >= 0:
+                        want += 1.2 if cards[x].kind == MONSTER else .5
+                    spots.append((want, q))
+            if spots:
+                want, q = max(spots, key=lambda t: t[0] + rnd() * .5)
+                offer(want, ("door", max(doors, key=lambda d: cards[d].strength * .3 + rnd() * 2 - max(0, cards[d].cost - money)), q))
+    # heat
+    if acts > 0 or free_heat:
+        for q in laid:
+            x = cells[q].card
+            real = cards[x].kind == MONSTER
+            level = (p["monheat"] if real else p["lieheat"]) + (rnd() - .5) * 2 * p["heatrand"]
+            if real:
+                level = min(level, s.need(x, q))
+            if cells[q].heat < level or (free_heat and (not real or cells[q].heat < s.need(x, q))):
+                offer(2.7 - .2 * cells[q].heat + (2 if free_heat else 0), ("heat", q))
+    # the other cards
+    if acts > 0:
+        for c in hand:
+            card = cards[c]
+            key, kind = card.key, card.kind
+            if card.cost > money or kind in (MONSTER, DOOR, TRAP):
+                continue
+            cost = card.cost * p["money"] * .6
+            if kind == "post":
+                if any(cards[x].key == key for x in s.table[GUARDS]) and key not in ("budget", "auditor", "anchor"):
+                    continue
+                late = max(0.0, 1 - s.turn / 30)
+                offer({"budget": 3.6, "archivist": 2.2, "theatre": 2.4, "anchor": 2.6, "intake": 3.4, "auditor": 2.4,
+                       "janitor": 2.2, "annex": 3.0}[key] * (.5 + .7 * late) - cost, ("play", c))
+            elif key == "coverstory":
+                offer(3.2 + (1 if money < p["bank"] else 0) - .15 * money, ("play", c))
+            elif key == "deepwell":
+                offer(1.9 + (1.0 if not monsters else 0), ("play", c))
+            elif key == "directive":
+                offer(2.6 if acts <= 2 else 1.0, ("play", c))
+            elif key == "bonfire":
+                offer(2.0 if not monsters and len(hand) >= 3 else -1, ("play", c))
+            elif key == "broadcast":
+                n = 1 + min(2, s.flags.get("runs", 0))
+                offer(.9 * n - cost + (30 if n > len(s.hand[THIEVES]) else 0) + (1 if len(s.hand[THIEVES]) <= 3 else 0), ("play", c))
+            elif key == "drill":
+                for q in laid:
+                    x = cells[q].card
+                    real = cards[x].kind == MONSTER
+                    lack = s.need(x, q) - cells[q].heat if real else 0
+                    v = 1.2 + .7 * min(3, lack) if real else 1.0 + (.8 if cells[q].heat <= 1 else 0)
+                    if real and cells[q].laid < s.turn and lack <= 3 and acts >= 2:
+                        v += 4
+                    offer(v - cost, ("play", c, q))
+            elif key == "lockdown":
+                for q in range(len(cells)):
+                    price = sum(cards[d].cost + .5 for d in cells[q].doors if d not in s.shut)
+                    if price and (q == OFFICE or cells[q].card >= 0):
+                        offer(price * .8 + (.8 if q and cards[cells[q].card].kind == MONSTER else 0) - cost, ("play", c, q))
+            elif key == "rotation":
+                for a in laid:
+                    for b in laid:
+                        if a < b:
+                            offer(_rotation(s, a, b), ("play", c, (a, b)))
+            elif key == "relocation":
+                for q in laid:
+                    x = cells[q].card
+                    if cards[x].kind != MONSTER:
+                        offer(.3 + .75 * cells[q].heat + (.8 if money < p["bank"] else 0), ("play", c, q))
+            elif key == "rewrite":
+                if empty and s.won[THIEVES]:
+                    spot = max(empty, key=lambda q: _site(s, q))
+                    x = max(s.won[THIEVES], key=lambda y: s.plus.get(y, 1))
+                    offer(1.6 * s.plus.get(x, 1) + .5 * min(3, _site(s, spot)) - cost, ("play", c, (x, spot)))
+        for c in s.table[GUARDS]:
+            if cards[c].key == "archivist" and c not in s.once:
+                for q in laid:
+                    x = cells[q].card
+                    if cards[x].kind != MONSTER and cells[q].heat >= 2:
+                        for m in monsters:
+                            offer(2.0 + .5 * min(cells[q].heat, s.need(m)) + .4 * cards[m].worth, ("use", c, (q, m)))
+    return pick
+
+
+def _rotation(s: Site, a: int, b: int) -> float:
+    """What it is worth to let the cards in two cells change places."""
+    def now(q: int, x: int, laid: int) -> float:
+        if s.cards[x].kind != MONSTER:
+            return .25 * s.cells[q].heat
+        lack = s.need(x) - s.cells[q].heat
+        w = s.cards[x].worth
+        return w * (3.0 if lack <= 0 and laid < s.turn else 1.4 - .35 * max(0, lack)) + .3 * _site(s, q)
+    A, B = s.cells[a], s.cells[b]
+    return now(a, B.card, B.laid) + now(b, A.card, A.laid) - now(a, A.card, A.laid) - now(b, B.card, B.laid)
+
+
+def guards_close(s: Site, r: Any, p: dict) -> tuple:
+    run = s.run
+    place, door = run.place, run.path[run.at]
+    x = s.cells[place].card if place != OFFICE else -1
+    price = s.price(door, place)
+    real = x >= 0 and s.cards[x].kind == MONSTER
+    if place == OFFICE:
+        stake = 1.6 * sum(s.cards[c].worth for c in s.hand[GUARDS] if s.cards[c].kind == MONSTER) / max(1, len(s.hand[GUARDS]))
+    elif real:
+        stake = 1.8 * s.worth(x, THIEVES) * _urgent(s, THIEVES)
+    else:
+        stake = p["bluffclose"]
+    cost, _m, _n, _b = way_cost(s, door, place, THIEF, .5)
+    stops = cost >= 60 or cost > 4
+    v = (stake + 1.2 if stops else min(cost, 3.0) * .8 + .35 * stake) + .8
+    left = s.money[GUARDS] - price
+    v -= price * p["money"] + (.4 if left < p["keep"] and not real else 0)
+    return ("close",) if v * p["close"] + (r.random() - .5) * .8 > 0 else ("leave",)
+
+
+# ------------------------------------------------------------------ every other question
+def _keep_value(s: Site, c: int) -> float:
+    card = s.cards[c]
+    if card.side == GUARDS:
+        return {MONSTER: 3.0 + card.worth * .3, DOOR: 2.0, TRAP: 1.6, "post": 1.8, "order": 1.9}[card.kind]
+    if card.kind == CREW:
+        return 1.0 + _crew_value(s, c)
+    if card.kind == "gear":
+        return 1.0 + _gear_value(s, c)
+    return {"god": .2, "bell": 1.6, "injury": 1.5, "sprint": 2.8, "press": 2.4, "photograph": 2.0, "oracle": 2.2,
+            "blackout": 2.4, "sideways": 2.4}.get(card.key, 1.9)
+
+
+def answer(s: Site, r: Any, p: dict) -> tuple:
+    seat, kind, c, options = s.asks[-1]
+    if kind in ("find", "back"):
+        def v(x: Any) -> float:
+            if isinstance(x, tuple):
+                return -1.0 if x[0] == "stop" else _keep_value(s, x[0])
+            return _keep_value(s, x)
+        return ("pick", max(options, key=lambda x: v(x) + r.random() * .4))
+    if kind == "crew":
+        return ("pick", max(options, key=lambda x: s.cards[x].power + len(s.cards[x].breaks) + s.cards[x].cost + r.random() * .3))
+    if kind == "trade":
+        lies = [x for x in options if x >= 0 and s.cards[x].kind != MONSTER]
+        if not lies:
+            return ("pick", -1)
+        return ("pick", max(lies, key=lambda x: (3 if s.cards[x].kind == TRAP else 0) - _keep_value(s, x) + r.random()))
+    if kind == "heat":
+        return ("pick", max(options, key=lambda o: (3 if s.cards[s.cells[o[0]].card].kind == MONSTER else 0) + r.random()))
+    return ("pick", options[int(r.random() * len(options))])
+
+
+def pick(s: Site, r: Any, guard: dict = GUARD, thief: dict = THIEF) -> tuple:
+    """The quick player's move for the seat to decide."""
+    seat, kind = s.to_move()
+    if kind == "main":
+        return guards_main(s, r, guard) if seat == GUARDS else thieves_main(s, r, thief)
+    if kind == "close":
+        return guards_close(s, r, guard)
+    if kind == "door":
+        return thieves_door(s, r, thief)
+    if kind == "last":
+        return thieves_last(s, r, thief)
+    if kind == "drop":
+        return ("drop", min(s.hand[seat], key=lambda c: _keep_value(s, c) + r.random() * .2))
+    return answer(s, r, guard if seat == GUARDS else thief)
