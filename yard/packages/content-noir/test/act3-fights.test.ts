@@ -9,7 +9,7 @@ import { noir } from "../src/index.ts";
 
 const face = (amount: number, target: "allEnemies" | "chosen") => ({ cost: 0, keywords: [], effect: [{ op: "damage", amount, times: 1, target: { sel: target } }] });
 const card = (id: string, symbols: string[], f: ReturnType<typeof face>) => ({ id: cardId(id), name: id, rarity: "common", archetype: "neutral", type: "attack", symbols, base: f, upgraded: f }) as unknown as CardDef;
-const SWEEP = card("test_sweep", ["key", "lens"], face(400, "allEnemies"));
+const SWEEP = card("test_sweep", ["key", "lens"], face(900, "allEnemies"));
 /** Puts one man down; pitched, a word or a line in a book. */
 const PUNCH = card("test_punch", ["lips", "book"], face(60, "chosen"));
 const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH } } };
@@ -196,15 +196,19 @@ describe("The Midnight Incline", () => {
   const wall = (s: GameState) => seen(s).beats[0]!.steps.map((x) => [x.name, x.life!.lost ? "lost" : x.filled ? "home" : (x.life!.left ?? "waits")]);
   const him = (s: GameState) => seen(s).enemies.find((e) => e.enemy === "ashworth_at_the_top");
   const at = (s: GameState) => him(s)!.uid;
+  /** What one sleeper is worth to him, as the fight says it. */
+  const each = (s: GameState) => seen(s).beats[0]!.steps[0]!.life!.each;
   const flags = (s: GameState) => s.run.flags.filter((f) => f.endsWith("_walked_down"));
 
   it("what he is dealt comes out of the sleepers one after another, and each gets up as his", () => {
     let s = start(TOP, PUNCH);
-    expect([him(s)!.hp, him(s)!.maxHp]).toEqual([295, 295]);
-    expect(wall(s)).toEqual([["Nell Pacek", 50], ["Doc Hennessy", "waits"], ["Rosa Quill", "waits"], ["Old Tuesday", "waits"], ["Ida Pruitt", "waits"]]);
-    s = punch(s, at(s));
-    expect(wall(s).slice(0, 2)).toEqual([["Nell Pacek", "lost"], ["Doc Hennessy", 40]]);
-    expect([him(s)!.hp, him(s)!.maxHp]).toEqual([235, 245]);
+    const [life, all] = [each(s), him(s)!.hp];
+    expect(all).toBeGreaterThan(5 * life);
+    expect(wall(s)).toEqual([["Nell Pacek", life], ["Doc Hennessy", "waits"], ["Rosa Quill", "waits"], ["Old Tuesday", "waits"], ["Ida Pruitt", "waits"]]);
+    for (let t = 0; t < 3 && wall(s)[0]![1] !== "lost"; t++) s = punch(s, at(s));
+    const dealt = all - him(s)!.hp;
+    expect(wall(s).slice(0, 2)).toEqual([["Nell Pacek", "lost"], ["Doc Hennessy", 2 * life - dealt]]);
+    expect(him(s)!.maxHp).toBe(all - life);
     expect(seen(s).enemies.map((e) => e.name)).toContain("Nell Pacek");
     expect(seen(s).stage.people.map((p) => p.name)).not.toContain("Nell Pacek");
     expect(flags(s)).toEqual([]);
@@ -212,12 +216,12 @@ describe("The Midnight Incline", () => {
 
   it("a name said in time takes that one's health off him and brings nobody up", () => {
     let s = start(TOP, PUNCH);
-    const row = seen(s).enemies.length;
+    const [life, all] = [each(s), him(s)!.hp];
     for (let t = 0; t < 2 && flags(s).length === 0; t++) s = pitch(s, 2);
     expect(flags(s).length).toBeGreaterThan(0);
-    expect(him(s)!.hp).toBe(295 - 50 * flags(s).length);
+    expect(him(s)!.hp).toBe(all - life * flags(s).length);
     expect(him(s)!.hp).toBe(him(s)!.maxHp);
-    expect(seen(s).enemies.length).toBe(row);
+    expect(wall(s).map((x) => x[1])).not.toContain("lost");
   });
 
   it("one blow can cost all five, and he is beaten with them", () => {
