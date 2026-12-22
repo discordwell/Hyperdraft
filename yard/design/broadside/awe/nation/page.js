@@ -84,7 +84,7 @@ scene.add(new T.Points(dustGeo, new T.PointsMaterial({ color: '#b8d4bd', size: 0
 const shipRoot = new T.Group(), shipVisual = new T.Group()
 shipRoot.add(shipVisual); scene.add(shipRoot)
 const windows = [], windowAnchors = []
-const ports = [], portFlashes = []
+const ports = [], portFlashes = [], blastRays = []
 
 const hullPoints = [[-3, -104], [-12, -91], [-15, -62], [-15, 61], [-12, 83], [0, 105], [12, 83], [15, 61], [15, -62], [12, -91], [3, -104]]
 prism(shipVisual, hullPoints, -7, 2.6, hullMat)
@@ -138,7 +138,10 @@ for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
   ports.push({ side, z, slit })
   const flash = new T.Mesh(new T.SphereGeometry(2.6, 10, 6), fireMat)
   flash.scale.set(1.7, 0.55, 0.55); flash.position.set(side * 17.5, 10.2, z); flash.visible = false; shipVisual.add(flash)
-  portFlashes.push({ side, z, flash })
+  const ray = line([new T.Vector3(side * 15.2, 10.2, z), new T.Vector3(side * 31, 10.2, z)], new T.LineBasicMaterial({ color: '#d5f5db', transparent: true, opacity: 0.84, blending: T.AdditiveBlending }))
+  ray.visible = false; shipVisual.add(ray)
+  portFlashes.push({ side, z, flash, ray })
+  blastRays.push(ray)
 }
 
 // Windows on the city-side walls and upper floors, a single instanced mesh.
@@ -172,6 +175,11 @@ const scoutWake = new T.Mesh(new T.PlaneGeometry(2.6, 13), new T.MeshBasicMateri
 scoutWake.rotation.x = -Math.PI / 2; scoutWake.position.z = -5.2; scout.add(scoutWake)
 const scoutShot = line([new T.Vector3(), new T.Vector3()], new T.LineBasicMaterial({ color: '#d4f4d7', transparent: true, opacity: 0.86, blending: T.AdditiveBlending }))
 scoutShot.visible = false; scene.add(scoutShot)
+const blastDustGeo = new T.BufferGeometry(), blastDustPos = []
+for (let i = 0; i < 96; i++) blastDustPos.push(15 + rand() * 31, 2 + rand() * 13, -88 + rand() * 176)
+blastDustGeo.setAttribute('position', new T.Float32BufferAttribute(blastDustPos, 3))
+const blastDust = new T.Points(blastDustGeo, new T.PointsMaterial({ color: '#c8e8cd', size: 1.5, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }))
+shipVisual.add(blastDust)
 const debris = new T.Group(); debris.visible = false; scene.add(debris)
 for (let i = 0; i < 9; i++) { const d = box(debris, 0.35 + rand() * 0.8, 0.25 + rand() * 0.4, 0.4 + rand() * 1.2, 0, 0, 0, fireMat); d.userData.a = rand() * Math.PI * 2; d.userData.r = 1 + rand() * 5; d.userData.v = 0.5 + rand() }
 
@@ -258,8 +266,22 @@ function animateScene(t) {
   }
   debris.position.set(30, 0, 108); debris.rotation.y = t * 0.4
   debris.children.forEach((d) => { d.position.set(Math.cos(d.userData.a + t) * d.userData.r, 1 + Math.sin(t * d.userData.v) * 0.6, Math.sin(d.userData.a + t) * d.userData.r) })
-  portFlashes.forEach((f, i) => { f.flash.visible = false; if (active?.type === 'fire' && active.start <= t && t < active.end && f.side === 1) { const local = (t - active.start) / (active.end - active.start), at = i % 6 / 8.8; if (local > at && local < at + 0.19) { f.flash.visible = true; const key = active.id + ':' + i; if (!lastGun.has(key)) { lastGun.add(key); gunSound(i) } } } })
+  let broadsideDust = 0
+  portFlashes.forEach((f, i) => {
+    f.flash.visible = false; f.ray.visible = false
+    if (active?.type === 'fire' && active.start <= t && t < active.end && f.side === 1) {
+      const local = (t - active.start) / (active.end - active.start), at = (i - 6) / 8.8
+      if (local > at && local < at + 0.19) {
+        const pulse = 1 - Math.abs(local - (at + 0.08)) / 0.08
+        f.flash.visible = true; f.flash.scale.set(1.7 + pulse * 1.1, 0.55 + pulse * 0.35, 0.55 + pulse * 0.35)
+        f.ray.visible = true; f.ray.material.opacity = 0.34 + pulse * 0.6
+        broadsideDust = Math.max(broadsideDust, pulse)
+        const key = active.id + ':' + i; if (!lastGun.has(key)) { lastGun.add(key); gunSound(i - 6) }
+      }
+    }
+  })
   const fire = active?.type === 'fire' ? Math.max(0, 1 - ((t - active.start) / (active.end - active.start)) * 1.35) : 0
+  blastDust.material.opacity = broadsideDust * 0.28
   dawn.material.opacity = 0.07 + fire * 0.18
   windowMat.emissiveIntensity = 1.5 - fire * 0.8
   windowMat.needsUpdate = true
