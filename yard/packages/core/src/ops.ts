@@ -27,6 +27,8 @@ export type Count =
   | { readonly count: "differentSymbols"; readonly in: "otherCards" | "hand" | "window" }
   /** V1: the energy you have now. */
   | { readonly count: "energy" }
+  /** The player's current Block, including earlier operations on this card. */
+  | { readonly count: "block" }
   /**
    * V2: cards whose play has finished this turn (encounter.finishCardPlay); the
    * card reading it never counts itself. A card that missed counts (rule 170).
@@ -102,9 +104,10 @@ export type Condition =
   | { readonly cond: "statusesOnEnemies"; readonly statuses: NonEmpty<StatusId> }
   /** The case has a rival meter that has not filled. */
   | { readonly cond: "hasMeter" }
-  /** V8: the count, read as the `if` is reached, is at least or at most the number. The turn number stays with `turnIs`. */
+  /** V8: compare the count as the `if` is reached. The turn number stays with `turnIs`. */
   | { readonly cond: "compare"; readonly of: Count; readonly atLeast: number }
   | { readonly cond: "compare"; readonly of: Count; readonly atMost: number }
+  | { readonly cond: "compare"; readonly of: Count; readonly exactly: number }
   /** V9: an earlier operation of this effect took the chosen target off the board (rules 58, 70). */
   | { readonly cond: "targetDefeated" }
   /**

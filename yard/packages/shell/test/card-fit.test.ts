@@ -6,7 +6,7 @@
 // browser: gfx/input/fill.spec.ts and gfx/input/names.spec.ts.
 
 import { describe, expect, it } from "vitest";
-import { WORDS_PAST_FIT, wordsFit, wordsPast } from "../src/ui/card/Card.tsx";
+import { WORDS_PAST_FIT, fitText, wordsFit, wordsPast } from "../src/ui/card/Card.tsx";
 
 type Rect = { left: number; right: number; top: number; bottom: number; width: number; height: number };
 const rect = (left: number, top: number, width: number, height: number): Rect => ({ left, top, width, height, right: left + width, bottom: top + height });
@@ -23,6 +23,22 @@ function text(box: Rect, lines: readonly Rect[], whole: { scrollHeight: number; 
 const WHOLE = { scrollHeight: 50, clientHeight: 50, scrollWidth: 100, clientWidth: 100, offsetHeight: 50 };
 
 describe("a card face's words against their box", () => {
+  it("settles on the same fit from a full or hidden picture window", () => {
+    // Feeding Frenzy+ in Mothlight's 96 × 134 Study grid alternated each render.
+    // A sliver of art fits only if its six-pixel margin is mistakenly left off.
+    const pic = { style: { height: "40px", marginBottom: "6px" } } as HTMLElement;
+    const t = text(rect(0, 0, 100, 100), [], { ...WHOLE, scrollHeight: 88 });
+    Object.defineProperties(t, {
+      style: { value: { fontSize: "11px", lineHeight: "1.15" } },
+      clientHeight: { get: () => 100 - parseFloat(pic.style.height) - parseFloat(pic.style.marginBottom) },
+    });
+    for (const [height, marginBottom] of [["40px", "6px"], ["0px", "0px"]] as const) {
+      Object.assign(pic.style, { height, marginBottom });
+      expect(fitText(t, pic, step => 40 - step * 10)).toMatchObject({ art: 4, fits: true });
+      expect(pic.style).toEqual({ height, marginBottom });
+    }
+  });
+
   it("do not fit when a line box stands 0.83 CSS px past, though the whole numbers agree", () => {
     const t = text(rect(0, 0, 100, 50), [rect(0, 0, 90, 13), rect(0, 37.83, 80, 13)], WHOLE);
     expect(wordsPast(t)).toBeCloseTo(0.83, 2);

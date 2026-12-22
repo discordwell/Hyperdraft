@@ -91,7 +91,9 @@ function countKey(c: Count): string {
     case "differentSymbols":
       return `differentSymbols.${c.in}`;
     case "statusStacks":
-      return "statusStacks";
+      // Keep the aggregate key as a fallback for older fitted tables, while
+      // allowing deckPolicy to distinguish player Grit from enemy marks.
+      return `statusStacks.${c.status}.${c.target.sel}`;
     case "playedThisTurn":
       return c.only === "drink" ? "playedThisTurn.drink" : "playedThisTurn";
     default:
@@ -101,11 +103,13 @@ function countKey(c: Count): string {
 
 /** A count's mean where a card is played (rates.counts), or 1 when the census never saw it. */
 export function countMean(c: Count, rates: PlayRates): number {
-  return rates.counts[countKey(c)] ?? 1;
+  return rates.counts[countKey(c)] ?? rates.counts[c.count] ?? 1;
 }
 
-function amountOf(a: Amount, rates: PlayRates): number {
-  return typeof a === "number" ? a : a.base + a.per * countMean(a.of, rates);
+function amountOf(a: Amount, rates: PlayRates, localBlock = 0): number {
+  if (typeof a === "number") return a;
+  const count = a.of.count === "block" ? countMean(a.of, rates) + localBlock : countMean(a.of, rates);
+  return a.base + a.per * count;
 }
 
 const logistic = (z: number): number => 1 / (1 + Math.exp(-z));
@@ -132,6 +136,11 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
       return 0.4 ** c.statuses.length;
     case "compare": {
       const m = countMean(c.of, rates);
+      if ("exactly" in c) {
+        // The census stores a mean, not the distribution. A narrow logistic
+        // difference made deliberate one-energy and opener cards look dead.
+        return Math.max(0.1, Math.exp(-Math.abs(m - c.exactly) / 1.25));
+      }
       // A smooth step around the threshold: the mean is a mean, so a threshold at it holds about half the time.
       return "atLeast" in c ? logistic((m - c.atLeast + 0.5) * 1.5) : logistic((c.atMost - m + 0.5) * 1.5);
     }
@@ -141,20 +150,29 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
 const SELF = new Set(["player", "self"]);
 
 /** Adds what `effect` does, times `mult`, to `x`. */
-export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x: Features): void {
+export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x: Features, localBlock = 0, localGrit = 0): void {
   const enemies = rates.counts["enemies"] ?? 1.5;
+  // Grit is a per-hit bonus in Mothlight. The deck policy supplies a
+  // projected player stack count when a deck contains Grit sources.
+  const grit = (rates.counts["statusStacks.grit.player"] ?? 0) + localGrit;
   for (const op of effect) {
     switch (op.op) {
       case "damage": {
-        const hits = typeof op.times === "number" ? op.times : amountOf(op.times, rates);
-        const n = amountOf(op.amount, rates) * hits * mult;
+        const hits = typeof op.times === "number" ? op.times : amountOf(op.times, rates, localBlock);
+        const n = (amountOf(op.amount, rates, localBlock) + grit) * hits * mult;
         if (op.target.sel === "player") add(x, "selfDmg", n);
         else add(x, "dmg", op.target.sel === "allEnemies" ? n * enemies : n);
         break;
       }
-      case "block":
-        add(x, "block", amountOf(op.amount, rates) * mult);
+      case "block": {
+        const n = amountOf(op.amount, rates, localBlock) * mult;
+        add(x, "block", n);
+        // Several Mothlight cards turn the Block they just made into a hit.
+        // Carry this within one card without pretending every Block card in
+        // the deck was already played.
+        localBlock += n;
         break;
+      }
       case "draw":
         add(x, "draw", amountOf(op.n, rates) * mult);
         break;
@@ -171,10 +189,13 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         add(x, "drink", op.n * mult);
         break;
       case "applyStatus": {
-        const stacks = amountOf(op.stacks, rates);
+        const stacks = amountOf(op.stacks, rates, localBlock);
         const n = stacks * mult;
         const targets = op.target.sel === "allEnemies" ? enemies : 1;
-        if (SELF.has(op.target.sel)) add(x, op.status === "grit" ? "grit" : "selfDebuff", n);
+        if (SELF.has(op.target.sel)) {
+          add(x, op.status === "grit" ? "grit" : "selfDebuff", n);
+          if (op.status === "grit") localGrit += n;
+        }
         // Bleeding on an enemy is damage: n stacks tick n, n-1, ... 1 (rule 77). As a "debuff" beside Exposed and Shaken
         // its weight fitted to 0 and the expert took The Long Con on 0 of 57 offers (tune-cards, 2026-12-06).
         else if (op.status === "bleeding") add(x, "dmg", ((stacks * (stacks + 1)) / 2) * mult * targets);
@@ -182,7 +203,11 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         break;
       }
       case "gainGrit":
-        add(x, "grit", amountOf(op.n, rates) * mult);
+        {
+          const n = amountOf(op.n, rates) * mult;
+          add(x, "grit", n);
+          localGrit += n;
+        }
         break;
       case "changeIntent":
         add(x, "intent", (op.target.sel === "allEnemies" ? enemies : 1) * mult);
@@ -203,12 +228,12 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         break;
       case "if": {
         const p = condShare(op.cond, rates);
-        effectFeatures(op.then, mult * p, rates, x);
-        effectFeatures(op.else, mult * (1 - p), rates, x);
+        effectFeatures(op.then, mult * p, rates, x, localBlock, localGrit);
+        effectFeatures(op.else, mult * (1 - p), rates, x, localBlock, localGrit);
         break;
       }
       case "delay":
-        effectFeatures(op.effect, mult * DELAY_SHARE, rates, x);
+        effectFeatures(op.effect, mult * DELAY_SHARE, rates, x, localBlock);
         break;
       case "setPaired":
         // Guess: a card made Paired is worth about a fifth of an unnamed effect (its Paired: text, rule 94, fires only on some cards).

@@ -197,6 +197,7 @@ export const TEXT_SIZES = [16, 15, 14, 13, 12, 11] as const;
 export const ART_STEPS = [1, 0.75, 0.5, 0.25, 0] as const;
 /** The text's line box, with the picture window whole and once it gives the text its height. */
 const LINE = { whole: 1.22, cut: 1.15 } as const;
+const windowMargin = (height: number) => height === 0 ? 0 : 6;
 
 type Fit = { readonly name: number; readonly text: number; readonly art: number; readonly names: NamesOnFace };
 
@@ -257,12 +258,16 @@ export function wordsPast(text: HTMLElement): number {
  * with the window cut to each step in turn (`fits` false when none fits). Measured on the drawn elements by trying each size on them and put back, so
  * a face takes one more render however many sizes it tries.
  */
-function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number): Pick<Fit, "text" | "art"> & { readonly fits: boolean } {
-  const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height };
+export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number): Pick<Fit, "text" | "art"> & { readonly fits: boolean } {
+  const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height, margin: pic.style.marginBottom };
   const last = TEXT_SIZES.length - 1;
   try {
     for (let art = 0; art < ART_STEPS.length; art++) {
-      pic.style.height = `${windowAt(art)}px`;
+      // Measure the candidate window's own margin. Using the previous render's
+      // margin can make the fit alternate forever between a sliver and no art.
+      const height = windowAt(art);
+      pic.style.height = `${height}px`;
+      pic.style.marginBottom = `${windowMargin(height)}px`;
       text.style.lineHeight = String(art > 0 ? LINE.cut : LINE.whole);
       for (let i = art === 0 ? 0 : last; i <= last; i++) {
         text.style.fontSize = `${TEXT_SIZES[i]}px`;
@@ -274,6 +279,7 @@ function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) =
     text.style.fontSize = was.size;
     text.style.lineHeight = was.line;
     pic.style.height = was.h;
+    pic.style.marginBottom = was.margin;
   }
 }
 
@@ -386,7 +392,7 @@ export function Card(props: CardProps) {
             )}
           </span>
         </div>
-        <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: artH === 0 ? 0 : 6, overflow: "hidden", borderRadius: 2, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
+        <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: windowMargin(artH), overflow: "hidden", borderRadius: 2, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
           {/* A window cut too short for its glyph draws none, never a glyph cut by its edge (ask T7-names-width). */}
           {f.art !== null ? <Art artKey={f.art} w={artW} h={Math.round(artW / 2)} /> : f.glyph !== null && artH - 6 >= GLYPH_LEAST && <Glyph name={f.glyph} size={Math.min(artH - 6, 48)} />}
           {props.kindWord !== false && (

@@ -161,6 +161,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.enemies.length;
     case "energy":
       return enc.player.energy;
+    case "block":
+      return enc.player.block;
     case "playedThisTurn":
       return c.only === "drink" ? enc.turnState.drinksPlayed : enc.turnState.played;
     case "pairedInHand":
@@ -190,6 +192,7 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     }
     case "compare": {
       const n = evalCount(es, cond.of, ctx);
+      if ("exactly" in cond) return n === cond.exactly;
       return "atLeast" in cond ? n >= cond.atLeast : n <= cond.atMost;
     }
     case "targetDefeated":

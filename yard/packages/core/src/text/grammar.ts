@@ -9,6 +9,7 @@ import { CLASSIC_STATUSES, statusNameIn, statusTableOf } from "../statuses.ts";
 import type { EnemyId } from "../ids.ts";
 import { enemyDef } from "../engine/lookup.ts";
 import { evalAmount, selectUnits } from "../engine/interpreter.ts";
+import { blockWord, wordsOf } from "./words.ts";
 
 /** "1 card", "2 cards". */
 export function plural(n: number, one: string, many: string): string {
@@ -176,6 +177,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return "enemy on the board";
     case "energy":
       return "energy you have";
+    case "block":
+      return `${blockWord(wordsOf(tc.game))} you have`;
     case "playedThisTurn":
       return c.only === "drink" ? "Drink card you played this turn" : "card you played this turn";
     case "pairedInHand":
@@ -214,6 +217,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return "the number of enemies on the board";
     case "energy":
       return "your energy";
+    case "block":
+      return `your ${blockWord(wordsOf(tc.game))}`;
     case "playedThisTurn":
       return c.only === "drink" ? "the number of Drink cards you played this turn" : "the number of cards you played this turn";
     case "pairedInHand":
@@ -243,6 +248,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if your Drunk is ${n} ${less}`;
     case "energy":
       return `if you have ${n} ${less} energy`;
+    case "block":
+      return `if you have ${n} ${less} ${blockWord(wordsOf(tc.game))}`;
     case "playedThisTurn":
       // V2's drink filter (2026-12-03, Breath Mints): "if you played no Drink card this turn".
       if (c.only === "drink") return !atLeast && n === 0 ? "if you played no Drink card this turn" : `if you played ${n} ${more} Drink cards this turn`;
