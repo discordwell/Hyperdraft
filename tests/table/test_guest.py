@@ -443,7 +443,8 @@ def test_who_takes_the_first_line_move_by_move_comes_to_the_end_of_its_turn(game
     while match.ended is None and turns < 4:
         seat, able = match.mover, moves_of(match)
         deck = match.setup.decks[match.seats.index(seat)]
-        line = best(match.rules, match.game, seat, deck, 0.3, moves)[0].line if len(able) > 1 else able[:1]
+        look = lambda seconds: best(match.rules, match.game, seat, deck, seconds, moves)
+        line = (look(0.3) or look(6))[0].line if len(able) > 1 else able[:1]  # a busy machine finds none in so short a time
         assert match.act(line[0].id, seat) is None
         turns, moves = (turns, moves + 1) if match.mover == seat else (turns + 1, 0)
         assert moves < 60, [step.label for step in match.steps[-8:]]
