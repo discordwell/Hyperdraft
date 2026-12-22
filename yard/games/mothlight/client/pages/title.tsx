@@ -125,7 +125,7 @@ export function NewRun(props: Props) {
           <img src={art.picture("panel/pip") ?? undefined} alt="" draggable={false} />
         </div>
         <div className="setting-how">
-          <div className="ways" role="radiogroup" aria-label="Difficulty">
+          <div data-tip-clear="" className="ways" role="radiogroup" aria-label="Difficulty">
             {ways.map((d) => (
               <Way key={d.v} {...d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} setting={`difficulty-${d.v}`} />
             ))}
