@@ -153,7 +153,7 @@ export function Stats(props: ViewProps<Shape>): ReactNode {
   const o = props.model.shown ?? props.model.obs;
   if (o === null) return null;
   return (
-    <div data-stats="" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 340px))", gap: "14px 40px", marginTop: 16, paddingLeft: 4 }}>
+    <div data-stats="" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "14px 28px", marginTop: 16, paddingLeft: 4 }}>
       {statLines(o).map((l) => (
         <StatLine key={l.id} line={l} />
       ))}
