@@ -360,12 +360,12 @@ export const GOLD: Cards = {
     name: "The Night Rise", rarity: "rare", step: 5, builds: ["rise", "shoal"],
     cost: cost(2, "glow", "drift"),
     plain: {
-      text: "For the rest of the fight, all followers have Rise, join Quick, and cost 1 less each time they join.",
+      text: "For the rest of the fight, all followers have Rise and join Quick.",
       rule: ["keep: nightrise=1"],
     },
     practised: {
-      text: "For the rest of the fight, all followers have Rise, join Quick, and cost 2 less each time they join.",
-      rule: ["keep: nightrise=2"],
+      text: "For the rest of the fight, all followers have Rise, join Quick, and cost 2 less each time they rise.",
+      rule: ["keep: nightrise=1", "keep: risesoff=1"],
     },
     fact: "The biggest migration on Earth happens every night.",
   }),

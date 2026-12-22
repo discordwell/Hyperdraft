@@ -34,7 +34,7 @@ const laden = (_es: EncSim, c: CourseState): void => void Object.values(c.foes!)
 
 describe("the King takes the card that hurt most, and its block", () => {
   // His opening Call the Rows, the first by that name, has no blow (2026-12-22).
-  it.each([[false, 800, [0, 38, 10, 26], 80, 14], [true, 2210, [0, 48, 14, 38], 171, 20]] as const)("on Hard %s: %i health and blows of %j; his Hall Miners %i and %i", (hard, hp, blows, minerHp, strike) => {
+  it.each([[false, 980, [0, 38, 10, 26], 80, 14], [true, 2706, [0, 48, 14, 38], 171, 20]] as const)("on Hard %s: %i health and blows of %j; his Hall Miners %i and %i", (hard, hp, blows, minerHp, strike) => {
     const f = fight([], { hard });
     expect(read(f.s, game).enc.enemies.map((e) => e.hp)).toEqual([minerHp, minerHp, hp]);
     expect(["Call the Rows", "The Great Blow", "Stand in the Dark", "Blow"].map((move) => asShown(fight([], { hard, foes: [{ ...KING, move }] })).lost)).toEqual(blows);

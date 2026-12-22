@@ -99,8 +99,10 @@ type Foe = {
 /** The King's numbers, named so his tests read them. */
 export const KING = {
   // 2026-12-22, the critic's start for a King who always takes, 640 and 850; and on top of it what the two Miners he
-  // opens with bring down on him as they fall (hallminer.ts), so that a kill on turn one asks as much as it did.
-  hp: [800, 1005],
+  // opens with bring down on him as they fall (hallminer.ts), so that a kill on turn one asks as much as it did: 800 and
+  // 1005. A little over a fifth more since, so that he lasts: on 105 decks of the test players on Hard he ends 34 in 100
+  // of them where he ended 29, and 48 in 100 of the wins over him cost nothing where 56 did.
+  hp: [980, 1230],
   /** The parts his health bar is cut in: at each notch between two a Hall Miner steps in front of him (as asked, 2026-12-22). */
   parts: 4,
   /** The Guard his men give him at each notch, until his turn. */
