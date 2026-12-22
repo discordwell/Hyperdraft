@@ -170,8 +170,8 @@ export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "scp_312
 export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>> = {
   // Drain Hands' build (10/4; 3x2, 7): 4 twice, then 9.
   kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 17, push: 7, cls: "euclid", moves: [move("Snap", "bite", 4, 2), move("Lunge", "bite", 9)] },
-  // Office Chair's (8/3; 5, 5), wider: 6, then a grab at each ankle.
-  crawler: { name: "Shutter Crawler", role: "regular", nerve: 14, push: 5, cls: "safe", moves: [move("Squeeze Under", "reach", 6), move("Grab an Ankle", "reach", 4, 2)] },
+  // 7, then a grab at each ankle. What it asks is in mechanics/cage/foes/crawler.ts (2026-12-22).
+  crawler: { name: "Shutter Crawler", role: "regular", nerve: 16, push: 6, cls: "safe", moves: [move("Squeeze Under", "reach", 7), move("Grab an Ankle", "reach", 4, 2)] },
   // Night Guard's (14/5; 6, 9) without the cut: a step over, then a stab down from the top of the fence.
   fence_walker: { name: "Fence Walker", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [move("Step Over", "club", 8), move("Stab Down", "club", 12)] },
   // Hall Moth's (8/4; 4, 6), a car's size (12/5): 5, then 9.
