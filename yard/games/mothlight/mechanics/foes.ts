@@ -353,8 +353,13 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mark(t, t.count, `When it falls, ${t.count} ${t.name}s are left (${healthOf(es, t.into)} health each). Two that stand when your next turn ends join again.`);
       case "joins": {
         // Two that came in this turn have the next to be parted in.
-        const two = others(es, e).length > 0;
-        return two ? mark(t, null, e.justIn ? says(t).replace("your turn", "your next turn") : says(t)) : [];
+        if (others(es, e).length === 0) return [];
+        if (e.justIn) return mark(t, null, says(t).replace("your turn", "your next turn"));
+        // Each one's own move is shown as 0, since it is gone by then: the blow that does come is told here.
+        const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
+        join(at);
+        const whole = at.enc.enemies.find((x) => x.enemy === t.into && enemyByUid(es, x.uid) === null);
+        return whole === undefined ? [] : mark(t, null, `${says(t)} It uses ${moveText(at, whole, whole.intent!.action)}.`);
       }
       case "splits":
         return mark(t, Math.floor(e.maxHp / 2));
