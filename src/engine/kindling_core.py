@@ -13,7 +13,7 @@ A turn: draw two cards (the first turn of the match draws one). Then, in any ord
   never in the deck: whatever its lights allow, it can become. Damage and lights stay;
 - play **charms**, set a **place** (one lies there for both sides), use a power that says "once a turn";
 - **step back**, once a turn: the front changes places with one on the bench and leaves a light for each size above small;
-- **attack** with the front. An attack asks for a number of lights and does not use them up. It ends the turn. The side
+- **attack** with the front. An attack asks for a number of lights (a small creature's for none) and does not use them up. It ends the turn. The side
   that begins cannot attack in its first turn.
 
 A creature with no health left falls: one, two or three of its side's candles go out, for a small, grown or vast one, its

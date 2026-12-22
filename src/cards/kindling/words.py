@@ -159,7 +159,7 @@ def attack_more(a: Attack) -> str:
 def text(card: Card) -> str:
     """All of a card in words: its powers and what its attacks do, or what the charm or place does."""
     if card.kind == KIN:
-        parts = [f"{a.name} ({a.cost} {'light' if a.cost == 1 else 'lights'}): "
+        parts = [f"{a.name} ({'free' if not a.cost else f'{a.cost} lights' if a.cost > 1 else '1 light'}): "
                  + (f"{a.hit} damage. " if isinstance(a.hit, int) and a.hit and a.times == 1 else f"{a.hit} damage, " if isinstance(a.hit, int) and a.hit else "")
                  + attack_more(a) for a in card.attacks]
         return " ".join([power(p) for p in card.powers] + [p.strip() for p in parts])

@@ -13,7 +13,7 @@ Each side has forty cards, one creature **in front** and up to four on the **ben
 - **Grow.** A creature that holds the lights a larger form asks for can become it. The larger forms are never drawn: they are always there, for whoever has the lights. Most small ones have two ways to grow, and most grown ones two more. A creature grows once a turn, and not in the turn it was laid. It keeps its lights and its damage.
 - Play **charms**, and set a **place**, which holds for both sides until another is set.
 - **Step back**, once a turn: the one in front changes places with one on the bench. A small one goes free, a grown one leaves a light behind, a vast one two.
-- **Attack** with the one in front. An attack asks for a number of lights, of any kind, and uses none up. It ends the turn.
+- **Attack** with the one in front. The attack of a small creature is free; a larger one's asks for a number of lights, of any kind, and uses none up. An attack ends the turn.
 
 Whoever begins draws one card in the first turn and cannot attack in it.
 
@@ -23,7 +23,7 @@ Whoever begins draws one card in the first turn and cannot attack in it.
 
 ## What a turn asks of you
 
-Which card can I do without? Everything in the hand is a card to play or a light to give, never both. Who gets it: the one in front, so that it can strike now, or one on the bench that grows into the answer to what stands over there? Which form? Who stands in front when their turn comes: something that will live, or something small enough to lose? And who eats the ghost?
+Which card can I do without? Everything in the hand is a card to play or a light to give, never both. Who gets it: the one in front, so that it can strike now or grow where it stands, or one on the bench that grows into the answer to what stands over there? Which form? Who stands in front when their turn comes: something that will live, or something small enough to lose? And who eats the ghost?
 
 ## The six decks
 

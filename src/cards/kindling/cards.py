@@ -89,7 +89,7 @@ def place(id: str, name: str, light: str, *powers: Power, art: str, line="") -> 
 
 # ── Dragonets: ember and rain ────────────────────────────────────────────────
 _of("Dragonets", "claw")
-small("sizzle", "Sizzle", E, 3, hit("Spit", 1, 2), art=_r("nivlet"),
+small("sizzle", "Sizzle", E, 3, hit("Spit", 0, 2), art=_r("nivlet"),
       powers=[on("fed", Do("hurt", 1, "foe"))])
 grown("skyfork", "Skyfork", (E, E), ("sizzle",), 7, hit("Forked Lightning", 2, 4, Do("hurt", 2, "target"), aim="foe bench"),
       art=_r("crackling_drake"))
@@ -102,9 +102,9 @@ vast("monsoon", "Monsoon Wyrm", (E, E, R, R), ("skyfork", "stormchaser"), 11, hi
 
 # ── The workbench: rain and ember ────────────────────────────────────────────
 _of("Workbench", "drift")
-small("bookdrop", "Bookdrop", R, 4, hit("Splash", 1, 2), art=_r("mercurial_mageling"),
+small("bookdrop", "Bookdrop", R, 4, hit("Splash", 0, 2), art=_r("mercurial_mageling"),
       powers=[once(Do("tuck", 0, "target"), Do("draw", 1), aim=("hand",))])
-small("windup", "Windup", E, 4, hit("Unwind", 1, Per(1, "lights")), art=_r("meklet"))
+small("windup", "Windup", E, 4, hit("Unwind", 0, Per(1, "lights")), art=_r("meklet"))
 grown("cogbubble", "Cogbubble", (R, ANY), ("bookdrop", "windup"), 7, hit("Steam", 2, 3, Do("burn", 1, "foe")),
       art=_r("steamcore_weird"), powers=[once(Do("give", 1, "second"), aim=("mine lit", "mine too"))])
 vast("clockwright", "The Clockwright", (E, R, R, ANY), ("cogbubble",), 11, hit("Rewind", 4, 7, Do("regain", 0, "target"), aim="pile"),
@@ -114,7 +114,7 @@ vast("glasswater", "Lady Glasswater", (R, R, R, ANY), ("cogbubble",), 12, hit("W
 
 # ── The orchard: leaf and sun ────────────────────────────────────────────────
 _of("Orchard", "sap")
-small("twiglet", "Twiglet", L, 6, hit("Poke", 1, 2), art=_r("trostling"),
+small("twiglet", "Twiglet", L, 6, hit("Poke", 0, 2), art=_r("trostling"),
       powers=[on("dawn", Do("light", 1, "self", L, "unlit"))])
 grown("twinbough", "Twinbough", (L, S), ("twiglet",), 10, hit("Shake the Tree", 2, Per(1, "bench", 2)),
       art=_r("trostavia"), powers=[on("dawn", Do("heal", 1, "mine"))])
@@ -127,7 +127,7 @@ vast("grandroot", "Grandroot", (L, L, L, ANY), ("twinbough", "leaffall"), 18, hi
 
 # ── The reading room: sun and leaf ───────────────────────────────────────────
 _of("Reading Room", "hide")
-small("quillkit", "Quillkit", S, 5, hit("Scratch", 1, 2), art=_r("isperilet"),
+small("quillkit", "Quillkit", S, 5, hit("Scratch", 0, 2), art=_r("isperilet"),
       powers=[on("grown up", Do("draw", 2))])
 grown("gatepaw", "Gatepaw", (S, S), ("quillkit",), 9, hit("Pounce", 2, 4), art=_r("isperatra"),
       powers=[always("all hide", 1)])
@@ -138,7 +138,7 @@ vast("nightreader", "Nightreader", (L, S, S, ANY), ("gatepaw",), 14, hit("Read A
 
 # ── The fen: leaf and moon ───────────────────────────────────────────────────
 _of("Fen", "moss")
-small("mossling", "Mossling", L, 5, hit("Sticky Hands", 1, 2), art=_r("jarlet"), powers=[always("leaves lights")])
+small("mossling", "Mossling", L, 5, hit("Sticky Hands", 0, 2), art=_r("jarlet"), powers=[always("leaves lights")])
 grown("fenwarden", "Fenwarden", (L, M), ("mossling",), 9, hit("Old Names", 2, Per(1, "ghosts", 4)), art=_r("jaradite"),
       powers=[on("grown", Do("draw", 1))])
 grown("rustguard", "Rustguard", (M, M), ("mossling",), 10, hit("Shield Bash", 2, 5), art=_r("erstwhile_trooper"),
@@ -150,8 +150,8 @@ vast("mirewyrm", "Mirewyrm", (L, L, L, ANY), ("fenwarden", "rustguard"), 15, hit
 
 # ── Crawlers: moon and leaf ──────────────────────────────────────────────────
 _of("Crawlers", "sting")
-small("eightlet", "Eightlet", M, 4, hit("Web", 1, 1, Do("hold", 0, "foe")), art=_r("izolet"))
-small("munch", "Munch", L, 5, hit("Nibble", 1, 2), art=_r("drudge_beetle"), powers=[on("fed", Do("heal", 3))])
+small("eightlet", "Eightlet", M, 4, hit("Web", 0, 1, Do("hold", 0, "foe")), art=_r("izolet"))
+small("munch", "Munch", L, 5, hit("Nibble", 0, 2), art=_r("drudge_beetle"), powers=[on("fed", Do("heal", 3))])
 grown("drainsting", "Drainsting", (M, M), ("eightlet", "munch"), 8, hit("Sting", 2, 3, Do("burn", 2, "foe")),
       art=_r("sluiceway_scorpion"), powers=[always("sting", 2)])
 grown("webmother", "Webmother", (L, M), ("eightlet", "munch"), 9, hit("Hundred Legs", 2, Per(1, "small", 4)),
@@ -161,7 +161,7 @@ vast("carrion", "The Carrion Priest", (M, M, M, ANY), ("drainsting", "webmother"
 
 # ── Night flyers: moon and rain ──────────────────────────────────────────────
 _of("Night Flyers", "fang")
-small("flitter", "Flitter", M, 4, hit("Nip", 1, 2), art=_r("mirklet"), powers=[always("free step")])
+small("flitter", "Flitter", M, 4, hit("Nip", 0, 2), art=_r("mirklet"), powers=[always("free step")])
 grown("moonwing", "Moonwing", (M, M), ("flitter",), 8, hit("Hit and Run", 2, 5, Do("swap", 0, "target"), aim="bench"),
       art=_r("duskmantle_seer"))
 grown("coinfang", "Coinfang", (R, M), ("flitter",), 9, hit("Collect", 2, 4, Do("draw", 1)), art=_r("tithe_drinker"))
@@ -170,8 +170,8 @@ vast("hush", "Count Hush", (M, M, M, ANY), ("moonwing", "coinfang"), 13, hit("Hu
 
 # ── Hoods: rain and moon ─────────────────────────────────────────────────────
 _of("Hoods", "knack")
-small("snitch", "Snitch", M, 4, hit("Pickpocket", 1, 2, Do("steal", 0, "foe")), art=_r("dimir_cutpurse"))
-small("capelet", "Capelet", R, 5, hit("Boo", 1, 2), art=_r("lazlet"), powers=[once(Do("swap", 0, "target"), aim=("bench",))])
+small("snitch", "Snitch", M, 4, hit("Pickpocket", 0, 2, Do("steal", 0, "foe")), art=_r("dimir_cutpurse"))
+small("capelet", "Capelet", R, 5, hit("Boo", 0, 2), art=_r("lazlet"), powers=[once(Do("swap", 0, "target"), aim=("bench",))])
 grown("maskling", "Maskling", (R, M), ("snitch", "capelet"), 9, hit("Borrowed Face", 2, MIRROR), art=_r("lazander"))
 grown("dreamthief", "Dreamthief", (R, R), ("snitch", "capelet"), 8, hit("Doze", 2, 4), art=_r("notion_thief"),
       powers=[once(Do("eat ghost"), aim=("any ghost",))])
@@ -180,8 +180,8 @@ vast("nobody", "Nobody", (R, M, M, ANY), ("maskling", "dreamthief"), 13, hit("Fo
 
 # ── The tent: ember and moon ─────────────────────────────────────────────────
 _of("Tent", "spite")
-small("rattle", "Rattle", E, 4, hit("Shake", 1, 1, Do("harder", 2, when="one fell")), art=_r("rakdomling"))
-small("cackle", "Cackle", E, 3, hit("Shriek", 1, 2), art=_r("rakdos_cackler"), powers=[on("fall", Do("hurt", 2, "foe"))])
+small("rattle", "Rattle", E, 4, hit("Shake", 0, 1, Do("harder", 2, when="one fell")), art=_r("rakdomling"))
+small("cackle", "Cackle", E, 3, hit("Shriek", 0, 2), art=_r("rakdos_cackler"), powers=[on("fall", Do("hurt", 2, "foe"))])
 grown("ringmistress", "Ringmistress", (E, E), ("rattle", "cackle"), 7, hit("Whip", 2, 4), art=_r("rakdomore"),
       powers=[always("small claws", 2)])
 grown("jack", "Jack of Knives", (E, M), ("rattle", "cackle"), 7, hit("Punchline", 2, 6, Do("home")), art=_r("spike_jester"))
@@ -192,7 +192,7 @@ vast("finale", "Grand Finale", (E, E, M, M), ("ringmistress", "jack"), 12, hit("
 
 # ── The red table: moon and ember ────────────────────────────────────────────
 _of("Red Table", "grudge")
-small("sip", "Sip", M, 4, hit("Sip", 1, 1, Do("harder", 2, when="foe hurt")), art=_r("bloodlet"))
+small("sip", "Sip", M, 4, hit("Sip", 0, 1, Do("harder", 2, when="foe hurt")), art=_r("bloodlet"))
 grown("redeye", "Redeye", (M, M), ("sip",), 8, hit("Cornered", 2, Per(1, "hurt", 3)), art=_r("hand_of_cruelty"))
 grown("chainhound", "Chainhound", (E, M), ("sip",), 8, hit("Lunge", 1, 4, Do("unlight", 1)), art=_r("hellhole_flailer"))
 vast("crimson", "The Crimson Host", (E, M, M, ANY), ("redeye", "chainhound"), 12, hit("Toast", 4, 6, Do("drain")),
@@ -200,37 +200,37 @@ vast("crimson", "The Crimson Host", (E, M, M, ANY), ("redeye", "chainhound"), 12
 
 # ── Chicks: ember and sun ────────────────────────────────────────────────────
 _of("Chicks", "swoop")
-small("downy", "Downy", S, 4, hit("Peck", 1, 2), art=_r("aurelet"), powers=[on("came", Do("heal", 1, "mine"))])
-small("emberchick", "Emberchick", E, 3, hit("Flare", 1, 2), art=_r("feathlet"), powers=[always("comes home")])
+small("downy", "Downy", S, 4, hit("Peck", 0, 2), art=_r("aurelet"), powers=[on("came", Do("heal", 1, "mine"))])
+small("emberchick", "Emberchick", E, 3, hit("Flare", 0, 2), art=_r("feathlet"), powers=[always("comes home")])
 grown("helmbeak", "Helmbeak", (E, S), ("downy", "emberchick"), 7, hit("Charge", 2, 3, Do("harder", 2, when="just came")),
       art=_r("aurelin"))
 grown("sunplume", "Sunplume", (E, E), ("downy", "emberchick"), 7, hit("Fan the Fire", 2, 4), art=_k("birds_of_paradise"),
       powers=[always("all free step")])
-vast("twinblade", "Twinblade", (E, E, S, S), ("helmbeak", "sunplume"), 12, hit("Both Blades", 4, 3, times=2),
+vast("twinblade", "Twinblade", (E, E, S, S), ("helmbeak", "sunplume"), 11, hit("Both Blades", 4, 3, times=2),
      art=_r("aurelia_the_warleader_ex"), powers=[on("came", Do("hurt", 3, "foe"))])
 vast("highsun", "Highsun", (S, S, S, ANY), ("helmbeak", "sunplume"), 12, hit("High Noon", 4, 7), art=_r("razia_boros_archangel"),
      powers=[on("grown", Do("relight", 1))])
 
 # ── Loners: they never grow ──────────────────────────────────────────────────
 _of("Loners", "glow")
-small("sparkwright", "Sparkwright", E, 5, hit("Zap", 1, 1), art=_r("goblin_electromancer"),
+small("sparkwright", "Sparkwright", E, 5, hit("Zap", 0, 1), art=_r("goblin_electromancer"),
       powers=[on("charm", Do("hurt", 1, "foe"))])
-small("prismweasel", "Prism Weasel", R, 4, hit("Rainbow", 2, Per(2, "kinds")), art=_r("beamsplitter_mage"))
-small("indexowl", "Index Owl", R, 4, hit("Peck", 1, 1), art=_r("augury_owl"), aim=(), powers=[on("laid", Do("seek", 3))])
-small("lamplighter", "Lamplighter", S, 4, hit("Lantern", 1, 2), art=_r("selesnya_evangel"), aim=("other",),
+small("prismweasel", "Prism Weasel", R, 4, hit("Rainbow", 1, Per(2, "kinds")), art=_r("beamsplitter_mage"))
+small("indexowl", "Index Owl", R, 4, hit("Peck", 0, 1), art=_r("augury_owl"), aim=(), powers=[on("laid", Do("seek", 3))])
+small("lamplighter", "Lamplighter", S, 4, hit("Lantern", 0, 2), art=_r("selesnya_evangel"), aim=("other",),
       powers=[on("laid", Do("light", 1, "target", S))])
-small("acornguard", "Acornguard", L, 6, hit("Thorn Spear", 1, 2), art=_r("saproling_sentinel"),
+small("acornguard", "Acornguard", L, 6, hit("Thorn Spear", 0, 2), art=_r("saproling_sentinel"),
       powers=[always("bench safe")])
-small("petal", "Petal", L, 3, hit("Pollen", 1, 1), art=_r("emmlet"), powers=[on("fed", Do("heal", 4, "front"))])
-small("alleyreaper", "Alley Reaper", M, 4, hit("Collect the Hurt", 1, 0, Do("hurt", 3, "target"), aim="foe hurt"),
+small("petal", "Petal", L, 3, hit("Pollen", 0, 1), art=_r("emmlet"), powers=[on("fed", Do("heal", 4, "front"))])
+small("alleyreaper", "Alley Reaper", M, 4, hit("Collect the Hurt", 0, 0, Do("hurt", 3, "target"), aim="foe hurt"),
       art=_r("slum_reaper"))
-small("candle_eater", "Candle Eater", M, 5, hit("Snuff", 1, Per(1, "foe out", 1)), art=_r("dinrova_horror"))
-small("gryphon", "Gryphon Rider", S, 5, hit("Dive", 1, 1), art=_r("skyknight_vanguard"),
+small("candle_eater", "Candle Eater", M, 5, hit("Snuff", 0, Per(1, "foe out", 1)), art=_r("dinrova_horror"))
+small("gryphon", "Gryphon Rider", S, 4, hit("Dive", 0, 1), art=_r("skyknight_vanguard"),
       powers=[on("came", Do("hurt", 2, "foe"))])
-small("musketeer", "Musketeer", E, 4, hit("Riposte", 1, 2), art=_r("fencing_ace"), powers=[always("sting", 2)])
-small("halberds", "Three Halberds", S, 6, hit("Together", 1, Per(1, "small")), art=_r("wojek_halberdiers"))
+small("musketeer", "Musketeer", E, 4, hit("Riposte", 0, 2), art=_r("fencing_ace"), powers=[always("sting", 2)])
+small("halberds", "Three Halberds", S, 5, hit("Together", 0, Per(1, "small")), art=_r("wojek_halberdiers"))
 small("doorstone", "Doorstone", S, 9, art=_r("doorkeeper"), powers=[always("rooted"), on("dawn", Do("draw", 1, when="front"))])
-small("greenwolf", "Greenwolf", L, 5, hit("Bring It Down", 1, 2, Do("harder", 2, when="foe bigger")), art=_r("watchwolf"))
+small("greenwolf", "Greenwolf", L, 5, hit("Bring It Down", 0, 2, Do("harder", 2, when="foe bigger")), art=_r("watchwolf"))
 
 # ── Charms ───────────────────────────────────────────────────────────────────
 charm("bellows", "Bellows", E, Do("feeds", 2), art=_r("atarka_pup"))
