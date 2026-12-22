@@ -26,6 +26,7 @@ import { KIT_RING } from "./skin.tsx";
 import { depthWords, keepersHeld, runCounts } from "./stats.tsx";
 import { playedGame } from "./table.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { STILL_CSS } from "./card.tsx";
 import { PHONE_BAR_CSS, PhoneKeepsakes, PhoneKit, PhoneOre } from "./phone/bar.tsx";
 import { phoneBar } from "./phone/pages.tsx";
 
@@ -273,6 +274,7 @@ export function TopBar(props: TopBarProps): ReactNode {
           ) : (
             ore.map((x) => <Ore key={x.metal} metal={x.metal} n={x.n} dug={x.dug} />)
           )}
+          <style>{STILL_CSS}</style>
           {phone && <style>{PHONE_BAR_CSS}</style>}
           <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck, ${deck} cards`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: DRAWER.deck })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />
           {/* `valueOf` named: left out, the props' type reads Object's own valueOf and fails. */}

@@ -82,6 +82,12 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   delve_pick: { digs: true },
   delve_mattock: { digs: true, mid: 5, high: 35 },
   delve_brace: { pose: { tz: 45 } },
+  // The whole swing, and both picks of a double one.
+  delve_swing: { at: .4, high: 34, foot: 2, mid: 10 },
+  delve_doubleshift: { at: .5, high: 36, foot: 3, mid: 4, pose: { hx: 15, hy: 24, ta: 20, gx: 16, gy: 14 } },
+  delve_faultline: { high: 40, foot: -3, mid: 16, after: 260 },
+  delve_capstone: { high: 44, foot: 1, mid: 14 },
+  delve_lightroom: { high: 38, foot: 8, mid: 6, big: 1.3, most: 2.2, pose: { hx: 14, hy: 34, gx: 12, gy: 33, look: 40 } },
   delve_foot: { job: "cairn", back: 20, mid: 11 },
   // Each wall by how it is laid.
   delve_rampart: { laid: "merlons", foot: 2, high: 38, pose: { y: 6 } },
@@ -89,7 +95,7 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   delve_rebuild: { laid: "broken", pose: { y: 1 } },
   delve_staggered: { laid: "stair" },
   delve_buttress: { laid: "shored", pose: { y: 1 } },
-  delve_behindwall: { pose: { y: -4 } },
+  delve_behindwall: { rows: 4, pose: { y: -5 } },
   delve_hurdle: { job: "guard" },
   delve_standing: { job: "guard" },
   delve_gatepost: { job: "guard" },
@@ -100,7 +106,7 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   delve_landslide: { foe: 40, job: "hit", after: 210 },
   delve_cavein: { foe: 28, job: "hit", stand: "block", after: 30, high: 38, foot: 3 },
   delve_penin: { foe: 32, stand: "block", back: 26 },
-  delve_salt: { job: "help", foe: 0, at: .5, mid: 7, pose: { hx: 13, hy: 20, ta: 110 } },
+  delve_salt: { job: "help", foe: 0, at: .5, mid: 7, high: 34, foot: 2, pose: { hx: 15, hy: 18, ta: 130 } },
   // What she sets it to, and what she sets to it.
   delve_dowsing: { after: 330, pose: { hx: 16, hy: 14, ta: 50 } },
   delve_findgrain: { pose: { hx: 13, hy: 24, ta: 30 } },
@@ -153,6 +159,9 @@ function take(card: string, cell: number): Taken {
   return { actor, shot, job: jobOf(card), body, item: move.lead, t: CONTACT+(shot.after ?? 40), foe: stand === "foe" ? "struck" : own.foe !== 0 && (own.foe !== undefined || act.motion === "throw") ? "stands" : null, near };
 }
 
+/** The narrowest window a shot is set for, as wide as this many times its height. */
+const WIDE = 1.9;
+
 /** The picture of `card`, `w` by `h` cells, a part at each step, so that whoever draws it can stop between them (stills.ts). */
 export function* still(card: string, w: number, h: number): Generator<void, HTMLCanvasElement> {
   const canvas = document.createElement("canvas");
@@ -169,7 +178,9 @@ export function* still(card: string, w: number, h: number): Generator<void, HTML
     yield* lying(foe, w, h, stamp);
     return canvas;
   }
-  const { high = 28, foot = 4, mid = 10 } = take(card, 1).shot, k = h/high, s = take(card, k);
+  const { high: near = 28, foot = 4, mid = 10 } = take(card, 1).shot;
+  // A window narrower than a card's own, as a phone's block is: from farther back, so that what she holds stays in it.
+  const high = near*Math.min(1.4, Math.max(1, WIDE*h/w)), k = h/high, s = take(card, k);
   const x = Math.round(w/2-mid*k), floor = h+Math.round(foot*k), move = s.actor.played[0]!.move;
   const head = headOf(s.body, 0), lamp = s.job === "light" ? { x: x+(head.x+3)*k, y: floor-(head.y+(s.shot.big ?? 1)*6)*k } : null;
   yield;

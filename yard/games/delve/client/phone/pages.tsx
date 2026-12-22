@@ -147,7 +147,7 @@ export function sheetParts(s: ReturnType<typeof phoneCardSheet>, layer: number):
 
 /** The right column's width: a forge tile and the slab's room round it. */
 export const COL_W = 156;
-/** A forge tile on a phone (views.tsx `TILE` is 150 by 60): the card's name, the tier it rises to, the ore it costs. */
+/** A forge tile on a phone (views.tsx `PHONE_TILE`): the card's picture, its name, the tier it rises to, the ore it costs. */
 export const TILE = { w: 140, h: 52 } as const;
 /** The forge's head: its line ("Raise a card with ore.") in two lines at 12 px. */
 export const FORGE_HEAD = 2 * lineH(12) + 4;
