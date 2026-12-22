@@ -17,7 +17,6 @@ const foes: readonly EnemyDef[] = Object.values(game.content.enemies);
 const MET: Readonly<Record<string, string>> = {
   climber: "a2_ravine",
   crawler: "fight_10",
-  gnawer: "fight_2",
   hornblower: "a2_horn",
   hungry: "fight_17",
 };
