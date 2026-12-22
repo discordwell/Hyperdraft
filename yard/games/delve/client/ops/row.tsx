@@ -34,10 +34,10 @@ function thenLine(op: CourseOp, tier: number, t: CourseTuning): string {
 export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "drawPer" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "guardStays" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk"> = {
   // Everything standing fires once more once the Work is done.
   again: (op) => `${AFTER}${g("stands")}${g("work")}${(op.up ?? 0) === 0 ? "" : ` ${g("tier")}+${op.up}`}`,
-  // An empty block, then the card past it fires again for each.
-  acrossGap: (op) => `${g("idle")}${NEXT}${g("twice")}×${g("idle")}${lift(op.up)}`,
-  // None, one, two and three tiers for the cards to the right in turn, and more on the last.
-  climb: (op) => `${g("tier")}+0/1/2/3 ${NEXT}${NEXT}${op.last === 0 ? "" : ` ${g("tier")}+${op.last}${LAST}`}`,
+  // It fires again for each empty block.
+  acrossGap: (op) => `${g("twice")}×${g("idle")}${lift(op.up)}`,
+  // None, one and two tiers for the cards to the right in turn, and so on; and more on the last.
+  climb: (op) => `${g("tier")}+0/1/2${NEXT}${NEXT}${op.last === 0 ? "" : ` ${g("tier")}+${op.last}${LAST}`}`,
   // An empty block gives the card laid there next turn its tiers.
   sand: (op) => `${g("idle")}${AFTER}${g("tier")}+${op.n}`,
   // The cards of the hand hit, one a light, once the Work is done.

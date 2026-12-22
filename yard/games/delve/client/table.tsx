@@ -1385,7 +1385,8 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   for (const op of data.ops) {
     const line = opLine(op, tier, t, counted, own);
     if (line === "") continue;
-    if (hits === null || !line.includes(g("hit"))) parts.push(line);
+    // The hits of the cards Bright as Day fires from the hand are theirs, not its own: laid, its line stays as it is.
+    if (hits === null || op.op === "fireHand" || !line.includes(g("hit"))) parts.push(line);
     else if (!shown) {
       shown = true;
       if (hits !== "") parts.push(hits);

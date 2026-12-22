@@ -268,7 +268,7 @@ function countsOf(game: Game, inner: GameState, f: Forecast, fires: readonly Fir
 /** What a run of the Work does with the cards left in the hand (`LeftInHand`): its fires from the hand, and the cards the course keeps there after it. */
 function leftOf(game: Game, inner: GameState, f: Preview | null): LeftInHand {
   const screen = f?.after.screen;
-  if (f === null || screen?.screen !== "encounter") return { stay: [], fires: [] };
+  if (f === null || screen?.screen !== "encounter") return { stay: [], fires: [], gone: [] };
   const fires = new Map<number, { readonly uid: number; readonly tier: number; readonly times: number }>();
   for (const x of f.fires) if (x.at === FROM_HAND && x.after !== true) fires.set(x.uid, { uid: x.uid, tier: x.tier, times: x.times });
   const read = (state: GameState) => courseOf(encSim({ game, state, log: createLog(false) }));
@@ -276,11 +276,13 @@ function leftOf(game: Game, inner: GameState, f: Preview | null): LeftInHand {
   const kept = (c: typeof was, uid: number): number => c.kept?.[String(uid)] ?? 0;
   // A Work that ends the fight leaves no next turn to stay for.
   const stay = screen.enc.outcome === null ? handStays(now) : [];
-  return { stay: stay.map((uid) => ({ uid, up: kept(now, uid) - kept(was, uid) })), fires: [...fires.values()] };
+  const hand = inner.screen.screen === "encounter" ? inner.screen.enc.piles.hand : [];
+  const gone = hand.filter((h) => screen.enc.piles.exhausted.includes(h.uid) && game.content.cards[inner.run.deck[h.uid]!.card]?.type === "junk");
+  return { stay: stay.map((uid) => ({ uid, up: kept(now, uid) - kept(was, uid) })), fires: [...fires.values()], gone: gone.map((h) => h.uid) };
 }
 
 /** The ops of a card that acts on the cards left in the hand. */
-const ON_HAND: ReadonlySet<CourseOp["op"]> = new Set(["keep", "fireHand"]);
+const ON_HAND: ReadonlySet<CourseOp["op"]> = new Set(["keep", "fireHand", "exhaustJunk"]);
 
 /** `leftOf` with each hand card that acts on the hand laid too, on the first block that takes it, by its uid. */
 function leftIfOf(game: Game, inner: GameState, row: readonly Laid[], spots: Readonly<Record<number, readonly Spot[]>>): Record<number, LeftInHand> {

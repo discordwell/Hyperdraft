@@ -852,7 +852,7 @@ function HandCard(props: { readonly faced: Faced; readonly chips: readonly LeftC
       style={handCardBox(props.r, props.z, props.aimed || props.firing, over, props.full)}
     >
       {props.chips.length > 0 && (
-        <span className="row" style={{ position: "absolute", left: 2, top: -13, gap: 3, zIndex: 1, pointerEvents: "none" }}>
+        <span className="row" style={{ position: "absolute", left: 2, top: -17, gap: 3, zIndex: 1, pointerEvents: "none" }}>
           <LeftChips chips={props.chips} u={0.8} />
         </span>
       )}

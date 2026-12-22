@@ -107,7 +107,7 @@ describe("a card in the hand", () => {
         const deck = keys.slice(i, i + 5).map((k) => ({ card: kindId(k), upgraded: tier > 0, tier }));
         const s = encounterState(pack, { caseId: fightId(1), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 1);
         const at = observe(pack, s).screen;
-        if (at.screen !== "encounter") throw new Error("no fight");
+        if (!("hand" in at)) throw new Error("no fight");
         expect(at.hand.length).toBeGreaterThan(0);
         for (const c of at.hand) expect([c.card, c.text]).toEqual([c.card, cardText(pack, pack.content.cards[c.card]!, tier)]);
       }

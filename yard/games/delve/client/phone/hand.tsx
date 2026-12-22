@@ -87,7 +87,7 @@ function Tab(props: { readonly item: HandItem; readonly r: Rect; readonly px: nu
         {item.faced.face.title}
       </span>
       {item.chips.length > 0 && (
-        <span style={{ position: "absolute", right: 1, bottom: 1, display: "flex", gap: 2, pointerEvents: "none" }}>
+        <span style={{ position: "absolute", right: 1, top: 0, display: "flex", gap: 2, pointerEvents: "none" }}>
           <LeftChips chips={item.chips} u={0.6} />
         </span>
       )}

@@ -22,6 +22,8 @@ import client from "../index.tsx";
 import { idleWords } from "../course.tsx";
 import { handChips, leftShown, nth } from "../left.tsx";
 import { KINDS } from "../../mechanics/course/kinds.ts";
+import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
+import { faceLine } from "../table.tsx";
 import type { CourseTurn, DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 
@@ -32,19 +34,19 @@ function render(state: DelveState, box: keyof typeof BOXES = "desk", aim: number
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
   if (aim !== null) store.send({ kind: "local", msg: { t: "aim", card: aim } });
-  const b = boxFor(BOXES[box]);
+  const b = boxFor(BOXES[box], box);
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }
 
 /** The meadow's first fight, its hand made `kinds`, left to right, and the row laid as `[place in the hand, block]`. */
-function dealt(kinds: readonly KindKey[], lays: readonly (readonly [number, number])[], relics: readonly string[] = []): { readonly s: DelveState; readonly uids: readonly number[] } {
+function dealt(kinds: readonly (KindKey | "rubble")[], lays: readonly (readonly [number, number])[], relics: readonly string[] = []): { readonly s: DelveState; readonly uids: readonly number[] } {
   const inner = encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false })), relics: relics as RelicId[], flags: [], hp: 70 }, 3);
   if (inner.screen.screen !== "encounter") throw new Error("no fight");
   const uids = inner.screen.enc.piles.hand.map((h) => h.uid as unknown as number);
   if (uids.length < kinds.length) throw new Error(`a hand of ${uids.length}`);
   const deck = { ...inner.run.deck } as Record<number, (typeof inner.run.deck)[keyof typeof inner.run.deck]>;
-  uids.forEach((uid, i) => (deck[uid] = { ...deck[uid]!, card: kindId(kinds[i] ?? "brace") }));
+  uids.forEach((uid, i) => (deck[uid] = { ...deck[uid]!, card: kinds[i] === "rubble" ? game.content.hardJunk : kindId((kinds[i] as KindKey | undefined) ?? "brace") }));
   let s: DelveState = { inner: { ...inner, run: { ...inner.run, deck: deck as typeof inner.run.deck } }, row: [] };
   for (const [i, at] of lays) {
     const r = engine.step(s, KEY.lay(uids[i]!, at));
@@ -70,7 +72,7 @@ describe("the cards left in the hand", () => {
   it("Set Aside laid: the cards that will stay wear it, with the tier they gain, at the desk and on a phone, and they stay", () => {
     const { s, uids } = dealt(["aside", "brace", "pick", "wall", "pick", "brace"], [[0, 0], [1, 1]]);
     const stays = [uids[2]!, uids[3]!];
-    expect(turnOf(s).left).toEqual({ stay: stays.map((uid) => ({ uid, up: 1 })), fires: [] });
+    expect(turnOf(s).left).toEqual({ stay: stays.map((uid) => ({ uid, up: 1 })), fires: [], gone: [] });
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(uids.slice(2).map((u) => marks(page, u).length)).toEqual([1, 1, 0, 0]);
@@ -105,8 +107,22 @@ describe("the cards left in the hand", () => {
     expect(marks(render(s), uids[1]!)).toEqual([]);
   });
 
+  it("Clear the Rubble laid: every Rubble in the hand is marked as leaving the fight, and it leaves", () => {
+    const { s, uids } = dealt(["clear", "rubble", "pick", "rubble"], [[0, 0]]);
+    expect([1, 2, 3].map((i) => marks(render(s), uids[i]!))).toEqual([1, 0, 1].map((n) => (n === 0 ? [] : ["exhausted: Leaves the fight. This Work takes it out of the fight."])));
+    const r = engine.step(s, KEY.work);
+    if (!r.ok || r.state.inner.screen.screen !== "encounter") throw new Error("the fight ended");
+    expect(r.state.inner.screen.enc.piles.exhausted).toEqual(expect.arrayContaining([uids[1], uids[3]]));
+  });
+
+  it("Bright as Day says what it does on its block as in the hand: the hits it brings are other cards' own", () => {
+    const line = (dealt?: []) => faceLine(KINDS.noon.course, 1, 1, COURSE_TUNING, undefined, dealt);
+    expect(line([])).toBe(line());
+    expect(line()).toContain("{glyph:lamp}");
+  });
+
   it("a card both kept and thrown wears both, its throw first; the order is said as a person says it", () => {
-    expect(handChips({ stay: [{ uid: 7, up: 2 }], fires: [{ uid: 7, tier: 2, times: 2 }] }, 7).map((c) => [c.glyph, c.mark])).toEqual([["lamp", "1st"], ["waits", "+2"]]);
+    expect(handChips({ stay: [{ uid: 7, up: 2 }], fires: [{ uid: 7, tier: 2, times: 2 }], gone: [] }, 7).map((c) => [c.glyph, c.mark])).toEqual([["lamp", "1st"], ["waits", "+2"]]);
     expect([1, 2, 3, 4, 11, 12, 21].map(nth)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "21st"]);
   });
 });

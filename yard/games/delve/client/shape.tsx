@@ -283,11 +283,13 @@ export type Scale =
 /**
  * What a Work does with the cards left in the hand (2026-12-22: the hand shows it), read off the forecast's own Work: the
  * cards that stay there for next turn (Set Aside, Salt Pouch) with the tiers each gains for the fight, and the cards that
- * fire from the hand (Bright as Day), in the order they fire, each at its last fire's tier with how many times it fires.
+ * fire from the hand (Bright as Day), in the order they fire, each at its last fire's tier with how many times it fires;
+ * and the Rubble that leaves the fight (Clear the Rubble).
  */
 export type LeftInHand = {
   readonly stay: readonly { readonly uid: number; readonly up: number }[];
   readonly fires: readonly { readonly uid: number; readonly tier: number; readonly times: number }[];
+  readonly gone: readonly number[];
 };
 
 /** One turn of the course, as the fight's page reads it. Everything here is a function of the state and the row. */
