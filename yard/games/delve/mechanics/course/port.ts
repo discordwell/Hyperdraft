@@ -6,7 +6,7 @@ import { addBlock, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFacto
 import type { About, CourseEvent, CourseState, Dealt, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
-import { foesInWork } from "./foes/index.ts";
+import { foesInWork, getsIn } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
@@ -201,6 +201,6 @@ export function strikeFromBehind(es: EncSim, c: CourseState): void {
   for (const h of behindHits(c)) {
     const front = frontOf(es);
     if (front === null || es.enc.outcome !== null) return;
-    coursePort(es).hit(h.card, front, h.amount);
+    coursePort(es).hit(h.card, front, getsIn(es, c, front, { card: h.card, block: -1, width: 1, laid: false, edge: false, amount: h.amount }));
   }
 }

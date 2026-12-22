@@ -119,7 +119,7 @@ function take(x: FireCtx, got: number, along: boolean): void {
   port.emit(quietHere(x) ? "quiet" : "dug", got, { card: x.s.uid, block: x.b });
   for (const cart of c.built) for (const op of x.r.data(cart.card).ops) if (op.op === "oreExtra") packOre(x, stepsAt(op.n, cart.tier) * got, cart.at < 0 ? { card: cart.uid } : { card: cart.uid, block: cart.at });
   for (const lode of [...c.built])
-    for (const op of x.r.data(lode.card).ops) if (op.op === "oreHits") x.strike(lode.uid, x.foes(op.who), () => op.per * got, { block: lode.at });
+    for (const op of x.r.data(lode.card).ops) if (op.op === "oreHits") x.strike(lode.uid, x.foes(op.who, lode), () => op.per * got, { block: lode.at });
 }
 
 /**

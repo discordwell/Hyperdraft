@@ -40,7 +40,7 @@ import { countOf, isLight, isLit, isOtherWall, isWall, onCourse } from "./ops/co
 import { lightSet } from "./ops/lights.ts";
 import { dig, digsHere, faceOps, isDigger, oreBeyondOf, shakeLoose } from "./ops/dig.ts";
 import { countedEdges, edgeAt, edgesOn, honeAfter, keptTiers } from "./ops/edges.ts";
-import type { FireCtx, HitGives, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
+import type { FireCtx, HitGives, Placed, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
 import { QUIET_POOL_PORT } from "./ops/family.ts";
 import { firePool, isPoolOp, liftHit, liftsHits, rideFall, rideHit, ridesFall } from "./ops/index.ts";
 import { falls, gain as gainHealth } from "./ops/walls.ts";
@@ -169,13 +169,16 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** The cards laid this Work: a snap answers their hits, not what stood before it (rule course.snaps, T5 r3). */
   const laidNow = new Set(row.map((l) => l.uid));
   /** The Work's scratch as the pool's families read and write it (ops/family.ts `WorkScratch`). */
-  const w: WorkScratch = { picks: () => shutBlocks(c), gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, sandOn: new Set(), again: [], builtNow, laidNow };
+  const w: WorkScratch = { picks: () => shutBlocks(c), gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, sandOn: new Set(), again: [], builtNow, laidNow, stopped: new Set() };
   /** What each fire does after this Work, in the order they fired (ops/family.ts `FireCtx.later`). */
   const later: { readonly at: number; readonly card: number; readonly tier: Tier; readonly times: number; readonly act: () => void }[] = [];
   /** The most a Temper that fired this Work lifts the edges by: a Temper that lifts no higher changes nothing. */
   let temperBest = 0;
 
   const lineFrom = (who: "front" | "farthest", b: number, end: number): readonly FoeRef[] => port.foesAsk?.line(who, b, end) ?? port.foes();
+  const frontFrom = (b: number, end: number): FoeRef | undefined => lineFrom("front", b, end)[0];
+  /** The blocks a thing that stands strikes from. */
+  const from = (by: Placed | undefined): readonly [number, number] => (by === undefined || by.at < 0 ? [-1, -1] : [by.at, by.at + by.width - 1]);
   const litFoe = (foe: FoeRef, all: readonly FoeRef[]): boolean => lit(c, r.data) || (r.place === "fell" && all[0] === foe);
   /** The foes `who` names. A hit from blocks `b` to `end` finds the front and the farthest of the line it can reach from there (2026-12-22, course/foes; -1 beside the course). */
   const foesOf = (who: Who, b = -1, end = b): FoeRef[] => {
@@ -227,7 +230,12 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     const hit = { card, block: opts.block ?? -1, width: slots[opts.block ?? -1]?.width ?? 1, laid: laidNow.has(card), edge: opts.edge === true, amount: lift };
     // A foe may stop a hit (2026-12-22, course/foes): a stopped hit does nothing, and nothing rides on it.
     const n = port.foesAsk?.lets(f, hit) ?? lift;
-    if (n <= 0) return null;
+    if (n <= 0) {
+      w.stopped.add(f);
+      return null;
+    }
+    w.stopped.delete(f);
+    if (opts.spends !== undefined) port.strip(f, opts.spends);
     // A3 r1 (ops/family.ts `onHit`, `onFall`): what a falling foe held, read only while a rider of a fall stands.
     const held = c.built.some((t) => r.data(t.card).ops.some(ridesFall)) ? heldBy(f) : null;
     const dealt = port.hit(card, f, n);
@@ -275,7 +283,8 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     w,
     slots,
     edges: edgesOn(slots),
-    foes: (who) => foesOf(who),
+    foes: (who, by) => foesOf(who, ...from(by)),
+    front: (by) => frontFrom(...from(by)),
     strike: (card, foes, amount, opts) => strike(card, foes, amount, opts),
     sized,
     reach: (at, end) => reach(at, end, c.len),
@@ -291,9 +300,10 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** What the pool's riders standing add to a hit before it lands (ops/family.ts `liftsHit`). */
   const lifted = (card: number, f: FoeRef, opts: StrikeOpts): number => {
     let more = 0;
+    const held: WorkPort = opts.spends === undefined ? port : { ...port, stacks: (u, st) => (st === opts.spends ? 0 : port.stacks(u, st)) };
     for (const thing of c.built) {
       const data = r.data(thing.card);
-      for (const op of data.ops) if (liftsHits(op)) more += liftHit(op, { ...x, thing, data }, { card, block: opts.block ?? -1, edge: opts.edge === true, foe: f });
+      for (const op of data.ops) if (liftsHits(op)) more += liftHit(op, { ...x, port: held, thing, data }, { card, block: opts.block ?? -1, edge: opts.edge === true, foe: f });
     }
     return more;
   };
@@ -426,7 +436,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
         });
       if (fold !== null && isOtherWall(r.data(w.card)) && t.foldFresh !== "none") {
         const strikes = sizeAt(t, wall.mend, tier) + (t.foldFresh === "whole" ? fold.more : 0);
-        strike(w.uid, foesOf(spreadAt(w.at, fold.who), w.at), () => strikes, { block: w.at });
+        strike(w.uid, foesOf(spreadAt(w.at, fold.who), ...from(w)), () => strikes, { block: w.at });
       }
       return;
     }
@@ -437,7 +447,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       port.emit("stood", w.health, { card: w.uid, block: w.at });
     } else port.emit("mended", mend, { card: w.uid, block: w.at });
     if (wall.guards === true && mend > 0) port.guard(mend);
-    if (fold !== null) strike(w.uid, foesOf(spreadAt(w.at, fold.who), w.at), () => mend, { block: w.at });
+    if (fold !== null) strike(w.uid, foesOf(spreadAt(w.at, fold.who), ...from(w)), () => mend, { block: w.at });
   };
 
   /**
@@ -498,12 +508,15 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** One fire of the slot in block `b` at `tier`, its `times`th this Work; `b` is -1 for a thing beside the course, `FROM_HAND` for a card of the hand. */
   const fire = (s: Slot, b: number, tier: Tier, times: number): void => {
     const end = b === FROM_HAND ? FROM_HAND : b + s.width - 1;
+    w.stopped.clear();
     /** This fire as the pool's families see it (ops/family.ts `FireCtx`); a block after Cast the Light strikes every foe. */
+    const front = (by?: Placed): FoeRef | undefined => (by === undefined ? frontFrom(b, end) : x.front(by));
     const at = (built: Built | null, fresh: boolean): FireCtx => ({
       ...x,
-      foes: (who) => foesOf(b >= 0 && w.spread[b] === true ? "every" : who, b, end),
+      foes: (who, by) => foesOf(b >= 0 && w.spread[b] === true ? "every" : who, ...(by === undefined ? ([b, end] as const) : from(by))),
+      front,
       count: (count, self) => {
-        const n = x.count(count, self);
+        const n = countOf({ ...x, front }, count, self);
         port.counts?.(s.uid, count, n);
         return n;
       },
@@ -513,7 +526,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       tier,
       self: built,
       fresh,
-      hit: (foes, amount, stoned) => strike(s.uid, foes, amount, { stoned: stoned === true, block: b, edge: edgeAt(x, s, b) }),
+      hit: (foes, amount, how) => strike(s.uid, foes, amount, { ...how, block: b, edge: edgeAt(x, s, b) }),
       reach: (where, from) => (b === FROM_HAND ? [] : x.reach(where, from)),
       later: (act) => void later.push({ at: b, card: s.uid, tier, times, act }),
       fireFromHand,
@@ -629,7 +642,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
           for (const f of fx.foes(op.who)) {
             if (!port.foes().includes(f)) continue;
             if (port.stone(f)) port.emit("stoned", 1, { foe: f });
-            fx.hit([f], hit, true);
+            fx.hit([f], hit, { stoned: true });
           }
           break;
         }

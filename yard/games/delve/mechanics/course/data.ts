@@ -365,9 +365,10 @@ export function laidCards(es: EncSim, row: readonly Laid[], t: CourseTuning): La
   });
 }
 
-/** The front foe: the first standing enemy (2.8), or null for an empty room. */
+/** The front foe: the first that stands in the line (2.8), or null for an empty line. One that hangs over a block stands in none (2026-12-22, types.ts `FoeState.hangs`). */
 export function frontOf(es: EncSim): EnemyUid | null {
-  return es.enc.enemies[0]?.uid ?? null;
+  const foes = (es.enc.mech?.[COURSE] as unknown as CourseState | undefined)?.foes;
+  return es.enc.enemies.find((e) => foes?.[e.uid]?.hangs !== true)?.uid ?? null;
 }
 
 // ---- the check ----------------------------------------------------------------------------------------------------
