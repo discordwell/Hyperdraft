@@ -378,8 +378,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const beneath = useCallback((x: number, y: number): boolean => {
     const { hold: held, inHand: ofHand, by: grip } = live.current;
     if (!held?.source || !ofHand || grip === 'drag') return false;
-    const card = el(thing(held.source))?.getBoundingClientRect(), hand = el('hand')?.getBoundingClientRect();
-    if (!card || !hand || y < card.top || y >= hand.top) return false;
+    const card = el(thing(held.source))?.getBoundingClientRect(); // where the hand begins is not asked: a board that draws its own does not say
+    if (!card || y < card.top) return false;
     const from = taken.current?.x ?? card.left, half = card.width / 2;
     return x >= Math.min(card.left, from - half) && x <= Math.max(card.right, from + half);
   }, [el]);
