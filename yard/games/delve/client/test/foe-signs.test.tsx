@@ -89,3 +89,20 @@ describe("the Lamp-eater on the page", () => {
     }
   });
 });
+
+describe("the Mender on the page", () => {
+  const FOES: readonly FoePut[] = [{ key: "household", hp: 1 }, { key: "tender", move: "Hammer" }];
+
+  it("wears from the first turn that he gets the fallen up, and the Miner the row will fell wears that he will be up again", () => {
+    const [idle, fells] = [laid(FOES, [null]), laid(FOES, ["pick"])];
+    for (const box of ["desk", "phone"] as const) {
+      const [before, after] = [render(idle, box), render(fells, box)];
+      for (const page of [before, after]) {
+        expect(page, box).toContain("Each turn he gets a fallen foe up again, as good as new, once each, and strikes as well.");
+        expect(page, box).toContain("Fell another foe while he stands, and on his turn it gets up again, as good as new.");
+      }
+      const onMiner = (page: string) => /data-head-of="[^"]*"[^>]*>.*?data-sign="raises"/s.test(page);
+      expect([onMiner(before), onMiner(after)], box).toEqual([false, box === "desk"]);
+    }
+  });
+});

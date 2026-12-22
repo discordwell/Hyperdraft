@@ -131,6 +131,37 @@ export function asShown(f: FoeFight, payload = f.payload): ReturnType<typeof pre
   return turn;
 }
 
+/** The same fight a turn on, with the hand the example gives that turn: cards of the deck that do not stand, made the row's. `null` for a block left empty or not free. */
+export function nextTurn(f: FoeFight, s0: GameState, row: readonly (Thing | null)[]): FoeFight {
+  const uids: (CardUid | null)[] = [];
+  const pairs: string[] = [];
+  const s = edit(
+    s0,
+    (es, c) => {
+      const up = new Set(c.built.map((b) => b.uid as CardUid));
+      const free = (Object.keys(es.run.deck).map(Number) as CardUid[]).filter((uid) => !up.has(uid)).sort((a, b) => a - b);
+      let at = 0;
+      for (const t of row) {
+        const uid = t === null ? null : free.shift()!;
+        uids.push(uid);
+        if (t !== null && uid !== null) {
+          const tier = typeof t === "string" ? 1 : (t.tier ?? 1);
+          es.run.deck[uid] = { ...es.run.deck[uid]!, card: kindId(kindOf(t)), tier };
+          pairs.push(`${uid}@${at}`);
+        }
+        at += t === null ? 1 : KINDS[kindOf(t)].width;
+      }
+      const p = es.enc.piles;
+      p.window = [];
+      p.discard = [];
+      p.hand = uids.flatMap((uid) => (uid === null ? [] : [{ uid, paired: false }]));
+      p.unseen = free;
+    },
+    f.game,
+  );
+  return { ...f, s, payload: pairs.join(","), uids };
+}
+
 /** The move a foe's head shows with the row laid, as the page draws it. */
 export const headOf = (f: FoeFight, foe = f.foes[0]!, payload = f.payload) => endTurnPlan(f.game, f.s, payload)!.actors.find((a) => (a.uid as number | null) === foe)!.intent;
 

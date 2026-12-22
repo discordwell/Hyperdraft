@@ -514,6 +514,7 @@ const HALL_DARK: ModuleExample = {
 
 // light.order, promise 27: the dark hides the Mender's next move, never the order of its moves. Unread, it opens on its
 // first (Tend: 20 Guard and 3 Rise), then its second (Hammer, 17 and its Rise); a light then shows the third as its next.
+// The King's Miner in front of him (2026-12-22) strikes each Work with his pick, for 12.
 const MOVES_ORDER: ModuleExample = {
   id: "moves-order",
   title: "The dark hides a foe's next move, never the order of its moves: an unread Mender opens on its first move and goes on in order",
@@ -524,7 +525,7 @@ const MOVES_ORDER: ModuleExample = {
     deck: [card("Lamp", "lamp"), ...braces(7)],
     shuffles: [["BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "BraceF", "BraceG", "Lamp"], ["Lamp", "BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "BraceF", "BraceG"]],
     picks: [],
-    enemies: { M: 1 },
+    enemies: { M: 2 },
   },
   script: [
     { expect: [{ check: "intent", actor: "M", is: "none" }] },
@@ -532,7 +533,7 @@ const MOVES_ORDER: ModuleExample = {
     { afterEnemyTurn: [{ check: "enemyBlock", enemy: "M", is: 20 }, { check: "status", unit: "M", status: RISE, is: 3 }] },
     { expect: [{ check: "intent", actor: "M", is: "none" }] },
     { act: { do: "endTurn", payload: "{Lamp}@0" } },
-    { afterEnemyTurn: [{ check: "hp", is: 50 }] },
+    { afterEnemyTurn: [{ check: "hp", is: 26 }] },
     { expect: [{ check: "intent", actor: "M", is: "Tongs 11x3" }] },
   ],
 };

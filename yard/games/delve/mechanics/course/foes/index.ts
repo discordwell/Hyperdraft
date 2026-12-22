@@ -23,6 +23,7 @@ import { hungry } from "./hungry.ts";
 import { shell } from "./shell.ts";
 import { bare } from "./stones.ts";
 import { stowe } from "./stowe.ts";
+import { tender } from "./tender.ts";
 import { thief } from "./thief.ts";
 import { watch } from "./watch.ts";
 import { signText } from "./words.ts";
@@ -38,6 +39,8 @@ export const FOES: { readonly [key: string]: Foe } = {
   hungry,
   shell,
   stowe,
+  tender,
+  tender2: tender,
   thief,
   watch,
 };
