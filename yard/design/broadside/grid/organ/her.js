@@ -16,6 +16,7 @@ export { hear } from './voice.js'
 export const SEA = ICE + 0.5
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), WARM = '#ffb45e', COLD = '#a8c4f0', HOT = '#ffc98a', S = 50
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }, bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI))
+const UP = V(0, 1, 0)
 let phone = false, floor, space, light, air, clock = 0, she = null
 
 /** a low sun, a blue hour, and a floor of ice under the cells */
@@ -130,7 +131,7 @@ export function near(p, k) {
 // ---------------------------------------------------------------- one picture
 export function frame(camera, seconds) {
   const dt = clamp(seconds - clock, 0, 0.1), m = camera.matrixWorld.elements, { sun, scene } = space; clock = seconds; U.uT.value = seconds; U.uOn.value = she ? 1 : 0
-  U.uSun.value.copy(sun.position).sub(sun.target.position).normalize(); U.uEye.value.set(sun.target.position.x, sun.target.position.z, Math.atan2(m[2], m[0]), sun.shadow.camera.right); light.begin()
+  U.uSun.value.copy(sun.position).sub(sun.target.position).normalize(); U.uEye.value.set(sun.target.position.x, sun.target.position.z, Math.atan2(m[2], m[0]), sun.shadow.camera.right); [[0.42, 0.45, 0.79], [0.42, 0.50, 0.76]].forEach((v, i) => U.uRim.value[i].set(...v).applyAxisAngle(UP, -U.uEye.value.z).normalize()); light.begin()
   for (const q of scene.children) {
     if (q.isMesh && q.receiveShadow && q.position.y < -10) q.position.set(U.uEye.value.x, q.position.y, U.uEye.value.y) // the ice is there wherever she goes
     // What is small casts no shadow of the sun: on the ice it would be larger and darker than the ship itself. A faint breath under it is enough.
