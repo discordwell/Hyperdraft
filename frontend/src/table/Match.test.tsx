@@ -8,7 +8,7 @@ import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
 import { markIntro } from './memory';
 import { recordOf } from './record';
-import { Controls, Hand, Place, Stat, Thing, usePlay } from './kit';
+import { Controls, Hand, MoveButton, Place, Stat, Thing, usePlay } from './kit';
 
 vi.mock('./module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
 
@@ -333,6 +333,25 @@ describe('a match in the page', () => {
     expect(moves()).toEqual([]);
     tap(imp);
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
+  // The preview of an Ability took the attack's button off the card, and that forgot the first tap on the Ability: tapping
+  // it never did it (2026-12-22).
+  it('a button that a preview takes away does not forget the one that is tapped', async () => {
+    const [roar, bite] = [move('roar', { kind: 'power' }), move('bite', { kind: 'attack' })];
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Two() {
+      const { preview: shown } = usePlay();
+      return <><Small /><MoveButton move={roar} twice>Roar</MoveButton>{!shown && <MoveButton move={bite}>Bite</MoveButton>}</>;
+    } });
+    first = page([step(0, board())], { moves: [...MOVES, roar, bite] });
+    await sit();
+    await act(() => new Promise((done) => { setTimeout(done, 320); })); // a button does not answer the click that brought it up
+    const tap = () => { const el = screen.getByText(/Roar/); point('pointerdown', el, 5, 5, 'touch'); point('pointerup', el, 5, 5, 'touch'); fireEvent.click(el, { detail: 1 }); };
+    tap();
+    await waitFor(() => expect(screen.queryByText('Bite')).toBeNull());
+    expect(screen.getByText('Tap again')).toBeInTheDocument();
+    tap();
+    await waitFor(() => expect(moves()).toEqual(['roar']));
   });
 
   it('plays from the keyboard: Enter picks up, Enter on the target does it, Escape puts back', async () => {
