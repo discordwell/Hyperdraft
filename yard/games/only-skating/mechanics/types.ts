@@ -806,7 +806,8 @@ export type LineTuning = {
     readonly twoTone: number;
     /** Notched Deck: the points a landing that fells a foe gives its last trick, for good. */
     readonly notch: number;
-    /** Hat on the Ground: the coin for a landing that wins a fight, and as much again for each time it could have won the whole of it. */
+    /** Hat on the Ground: the coin for the landing that wins a fight, and what each time it could have won the whole of it adds. */
+    readonly hatWin: number;
     readonly hatPer: number;
     /** Wood Chipper: the copies that come out for the card that goes in. */
     readonly chips: number;

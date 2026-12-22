@@ -34,7 +34,7 @@ import { BriefFace, LOW } from "./Brief.tsx";
 import type { Marked } from "./rarity.tsx";
 import { RARITY_WORDS, RarityCorner, marked, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 import type { NameStep } from "./name.ts";
-import { nameBox, nameSteps, phoneNameSteps, syllables } from "./name.ts";
+import { nameBox, nameHeight, nameSteps, phoneNameSteps, syllables } from "./name.ts";
 import { installCardCss } from "./style.ts";
 
 installCardCss();
@@ -784,10 +784,13 @@ export function Card(props: CardProps) {
   const band = slots?.band === undefined ? 0 : narrow ? 26 : 30;
   const disc = narrow ? 22 : 26;
   // A spine's marks stand under its name or its cost, and on a phone, where they leave the width, beside its picture.
-  const underName = pad + (named === null ? disc : Math.max(disc, 32)) + 2;
+  const nameStep = names[now.name]!;
+  // The title on a row of its own under the cost (name.ts `phoneNameSteps`): the whole width, clear of the rarity mark
+  // above it. With no cost the title has the row to itself already.
+  const ownRow = nameStep.own === true && (slots?.cost !== undefined || f.cost !== null);
+  const underName = pad + (named === null ? disc : ownRow ? disc + 2 + nameHeight(nameStep, words ? 2 : 1) : Math.max(disc, 32)) + 2;
   const lay = phone && given !== null && f.art !== null ? spineLay(given, marksIn - 2 * pad, h - underName - pad) : null;
   const picture = lay === null ? 0 : lay.picture + SPINE_PICTURE.gap;
-  const nameStep = names[now.name]!;
   const textSize = sizeAt(now.text);
   const artW = w - 2 * pad;
   const fitted = now.tall > 0 ? tallWindow(artW, h, pad, now.tall) : windowHeight(artW, h, pad, now.art, windowLeast);
@@ -816,9 +819,6 @@ export function Card(props: CardProps) {
         {f.cost}
       </span>
     );
-  // The title on a row of its own under the cost (name.ts `phoneNameSteps`): the whole width, clear of the rarity mark
-  // above it. With no cost the title has the row to itself already.
-  const ownRow = nameStep.own === true && cost !== null;
   return (
     <div
       className="card"

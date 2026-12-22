@@ -612,7 +612,7 @@ describe("the parts at work", () => {
     };
     for (const [times, over] of [[0.4, 0], [1, 1], [25.5, 25]] as const) {
       const { run, fired, words } = won(["hat_on_the_ground"], times);
-      const coin = P.hatPer * (1 + over);
+      const coin = P.hatWin + P.hatPer * over;
       expect(run.gold, `${times} times`).toBe(coin);
       expect(fired).toContainEqual(["hat_on_the_ground", coin]);
       expect(words).toContain(`${coin} coin in the hat.`);
@@ -620,9 +620,9 @@ describe("the parts at work", () => {
     // Without it the fight pays, and an offer of it says what that landing would have been worth.
     const { run } = won([], 25.5);
     expect(run.gold).toBeGreaterThan(0);
-    expect(run.gold).toBeLessThan(P.hatPer * 26);
+    expect(run.gold).toBeLessThan(P.hatPer * 25);
     const says = (of: typeof run) => fitOf(part("hat_on_the_ground"), heldBy(of), lineTuning(game))!.now;
-    expect(says(run)).toBe(`Last fight: +${P.hatPer * 26} coin`);
+    expect(says(run)).toBe(`Last fight: +${P.hatWin + P.hatPer * 25} coin`);
     expect(says(at([], []).run)).toBeNull();
   });
 

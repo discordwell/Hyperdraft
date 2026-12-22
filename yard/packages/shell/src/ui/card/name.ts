@@ -58,6 +58,9 @@ export function phoneNameSteps(narrow: boolean, words: boolean, least: number): 
   return [...steps.slice(0, -2), ...whole, ...own(whole), ...own(broken)];
 }
 
+/** How tall a title of so many lines stands at a step. */
+export const nameHeight = (step: NameStep, lines: number): number => Math.ceil(lines * NAME_LINE * step.px + 2 * NAME_INK * step.px);
+
 /**
  * The title's own box at a step: room for its letters' ink, at most two lines of it, three at the last steps.
  * No step breaks a word anywhere: a word breaks only at a syllable `syllables` marks.
@@ -73,7 +76,7 @@ export function nameBox(step: NameStep): CSSProperties {
     paddingTop: room,
     paddingBottom: room,
     // The box is border-box (theme/css.ts): the lines and the room.
-    maxHeight: lines * NAME_LINE * step.px + 2 * room,
+    maxHeight: nameHeight(step, lines),
     overflowWrap: "normal",
     hyphens: "manual",
     // One alignment whatever its line count: a title of two lines was centred by a button round the card and one of one
