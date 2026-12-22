@@ -32,6 +32,7 @@ def player(rules: Any, seat: str, deck: str, ask: argparse.Namespace, seed: int,
         port = rules.port
         able = [a for a in port.legal(game, port.decision(game)) if not a.disabled_reason]
         if len(able) == 1:
+            queue.clear()  # or a planned "end" left over would end the next turn before it began
             return able[0]
         while queue:
             wanted = queue.pop(0)
