@@ -1,0 +1,5 @@
+# steps: step 3's 42 cards made ready (branch pelagic/steps, ~/wt/steps)
+- 12:09 started. Base a78cd6a2e.
+- 12:20 round-shown: NOT a fight that differs. `[true, true, false, true]` is the last line, "enough was seen": 875 strikes for the 1000 it wants (more tricks in the random decks). 300 fights, 2899 END TURNs, all as shown. Playing thousands more to be sure.
+- 12:15 6000 more fights, 55,653 END TURNs, none differs (told to the lead). Mend: the test's floor for strikes, and compare what is told before the first draw too.
+- 12:22 probed by hand (/tmp/steps/p.ts). Faults: Jet+ under Same Again counts the play twice (7, then 5; should be 6, then 4); two Coffinfish hold 3, not 6 (floorStatic is a max; `lays`, `ink_less` the same class); Gobble / Hot Plume stop at 99; Cough It Up leaves a Lanternfish's growth in s.memo (back 3/3, not 2/2); Marine Snow+ gives the gulp to a Tube Worm that cannot eat; Carry Stones with one source laid gives one more lay, not two. To judge: Brittle Star+ under Through, Bait Ball for eaters, Mantis Shrimp (needs guests: step 4).

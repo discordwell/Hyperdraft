@@ -62,3 +62,13 @@
 ## 11:55
 - 48d5004ee (n9): 5 of 24 (value-tables/10-bold-runs-4.txt): Act 1 4 fell, Act 2 6 of 20, Act 3 9 of 14. Prices a fight were near the targets, so an act's sum must be nearer 50 to 55 than 62. Cost follows the turns: plain fights of Acts 2 and 3 cost 4 in 5 turns, 7 in 6, 13 in 7; hard ones 8 in 6, 14 in 7, 28 in 8.
 - Running: n10.txt (5 to 10% less health in Acts 2 and 3, softer frenzy, Carmine 165 + 95), /tmp/bold5-read.txt, due about 12:12. pelagic/main 07d0ee45f is merged in.
+
+## 12:11
+- 3ed2065d0 (n10, pelagic/main merged): 9 of 24, sent to the lead as the first build's state; stop tuning wins. Table 11-bold-runs-5.txt.
+- Running in one chain on the worker: /tmp/strong5-read.txt, fresh5-read.txt (bold, --from 24, seeds never tuned on), bones5-read.txt, rise5-read.txt (bold with --prefer of the cards whose first build is Bones or Rise, /tmp/builds.ts, copied to value-tools).
+- Next: run-decks.json anew from bold5 and fresh5; keepsakes in Acts 2 and 3; those under 2; Coelacanth, Bone Worm, Grenadier. Open: plain fights that cost nothing, 22 to 34%.
+
+## 12:23
+- The lead: 3ed2065d0 is in the first build (pelagic/main adfd14cc4). Bones and Rise leaning are the players' lead's now. Next: plain fights that cost nothing (22, 34, 33%) under 20% with each act's sum and the wins as they are. Then the sha with the held-out seeds' number (fresh5) beside it. The second build (42 cards, collection, a pass heals 4) only when the lead says the branches are merged.
+- value-tools/byturn.ts: health lost by turn of each hunt. On the heavy turns (3 and 5) almost nothing came: the heavy one is stopped whole and the light 2 beside it does nothing against a guard. n11.txt: the light one beside a heavy strike 4 or 5, turn 2 a little harder, 3 to 5% less health, softer frenzy. bold6 = 24 runs on it.
+- Worker queue: strong5, fresh5 (on 5274ef2b9), bold6 (n11). Then /tmp/ks.sh (keepsakes and cards on the new run-decks.json).
