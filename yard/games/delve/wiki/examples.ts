@@ -140,6 +140,10 @@ function noiseShown(path: string, is: Json, m: ExampleMoment): string | null {
     }
     case "of":
       return `The dark hears you at every ${String(is)} noise.`;
+    case "marks":
+      return is === 0 ? "The dark has not heard you yet." : `The dark has heard you ${is === 1 ? "once" : is === 2 ? "twice" : `${String(is)} times`}.`;
+    case "wakesAt":
+      return `What sleeps by the seam wakes the ${["", "first", "second", "third", "fourth", "fifth"][Number(is)]} time the dark hears you.`;
     case "level":
       return `The noise level is ${String(is)}.`;
     case "carried":

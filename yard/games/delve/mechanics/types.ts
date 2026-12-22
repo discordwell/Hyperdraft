@@ -1249,6 +1249,8 @@ export type NoiseTuning = {
   readonly ring: number;
   /** Noise to a mark (2.10). */
   readonly mark: number;
+  /** The mark of a fight that wakes who sleeps by the seam, by act, the first act's first; each before it stirs him (2026-12-22). */
+  readonly wakesAt: readonly number[];
   /** Noise of the act's count to a level (fork F10). */
   readonly actStep: number;
   /** The health a kind comes in at on Hard, at its first level, where that is not its own there (content/foes.ts): by the kind's id. */

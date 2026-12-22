@@ -244,7 +244,7 @@ export type KeepsakeSkeleton = {
 // prettier-ignore
 /** Every keepsake of the decided pool (synthesis 9): 17 common, 16 uncommon, 9 rare, 11 boss (A3 r2 fixer: Frost Wedge), 2 at Tansy's counter. */
 export const KEEPSAKE_POOL = {
-  feltboots: { name: "Felt Boots", part: "P-noise", rarity: "common", hook: "noise@mark", risk: true, decided: "the first time the dark hears you each fight, nothing wakes (a cost softened once a fight, B13)" },
+  feltboots: { name: "Felt Boots", part: "P-noise", rarity: "common", hook: "noise@mark", risk: true, decided: "one mark more in each fight before anything wakes (a cost softened once a fight, B13; 2026-12-22: it was that the fight's first mark wakes nothing, and in the later acts that one only stirs)" },
   crock: { name: "Bread Crock", part: "P-keepsakes", rarity: "common", hook: "core:caseClosed", decided: "mend 4 as each fight closes" },
   vest: { name: "Sheepskin Vest", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", decided: "Guard 10 as each fight opens" },
   hardhat: { name: "Hard Hat", part: "P-keepsakes", rarity: "common", hook: "course@foeHit", decided: "an unlit foe's hits deal 3 less and meet Guard (2026-12-22: in every act; it was the meadow's alone, then took Ravenous off the caves' night things too)" },
