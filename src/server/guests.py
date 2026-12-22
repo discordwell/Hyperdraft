@@ -189,16 +189,29 @@ async def _told(seated: At, chair: Place, until: float) -> str:
     return f"{said}\n\n{await _thought(chair, GLANCE_S, until)}"
 
 
+def _made(played: Sequence[str], stopped: Optional[str]) -> str:
+    return ("You: " + "; ".join(played) + "." if played else "Nothing was played.") + (f" Stopped: {stopped}." if stopped else "")
+
+
 async def _their_turn(seated: At, chair: Place, until: float) -> str:
-    """Hold until it is the guest's move, then tell it."""
+    """Hold until it is the guest's move, then tell it. A line that waited for their answer to one of its moves goes on
+    after it, as long as nothing came of that but what was foreseen."""
     if isinstance(chair, Chair):
         return await _told(seated, chair, until)
-    ready = lambda: seated.now.mover == chair.seat or seated.now.ended is not None
-    await seated.until(ready, min(WAIT_S, until - time.monotonic()))
-    chair.guest.heard_now()
-    if ready():
-        return await _told(seated, chair, until)
-    return "They are still at it. Call `wait` again."
+    said, ready = [], lambda: seated.now.mover == chair.seat or seated.now.ended is not None
+    while True:
+        await seated.until(ready, min(WAIT_S, until - time.monotonic()))
+        chair.guest.heard_now()
+        if not ready():
+            chair.rest = []
+            return "\n\n".join([*said, "They are still at it. Call `wait` again."])
+        if not chair.rest:
+            return "\n\n".join([*said, await _told(seated, chair, until)])
+        async with seated.lock:
+            played, stopped = await asyncio.to_thread(chair.answered)
+            await seated.save()
+            await seated.go_on()
+        said += [_made(played, stopped)] if played or stopped else []
 
 
 @server.tool(annotations=READS, structured_output=False, meta=READY)
@@ -340,7 +353,7 @@ async def play(
         played, stopped = await asyncio.to_thread(chair.make, moves)
         await seated.save()
         await seated.go_on()
-        return ("You: " + "; ".join(played) + "." if played else "Nothing was played.") + (f" Stopped: {stopped}." if stopped else "")
+        return _made(played, stopped)
     return await _at_the_table(code, do, then=_their_turn)
 
 

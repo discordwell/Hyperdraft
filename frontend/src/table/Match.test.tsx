@@ -729,11 +729,11 @@ describe('a match in the page', () => {
       expect(moves()).toEqual([]);
     });
 
-    // Iono shows a hand of other cards, the row closes up, and a second quick touch beside the card that had slid away played it (2026-12-22).
+    // Iono shows a hand of other cards, the row closes up, and a second quick touch beside the card that had slid away played it
+    // (2026-12-22). Pokemon, Cats and Clankers draw their own hand, so nothing here says where that is.
     it('a second tap where the lifted card was a moment ago puts it back, though it has slid aside', async () => {
       await sit();
       const card = screen.getByLabelText('Rock');
-      screen.getByLabelText('Your hand').getBoundingClientRect = () => new DOMRect(0, 250, 390, 100);
       press(card, 'touch', 240, 300);
       card.getBoundingClientRect = () => new DOMRect(100, 60, 110, 150);
       press(table(), 'touch', 240, 90);
