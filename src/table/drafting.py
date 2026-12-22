@@ -150,7 +150,7 @@ class Chair:
         return [f"take {n}" for n in names], None
 
     def _keep(self, word: str) -> list[str]:
-        if word.lower() in ("none", "nothing"):
+        if word.strip("[]\"'` ").lower() in ("none", "nothing"):
             self.drafting.take(None)
             return ["take no card"]
         name = found(word, self.drafting.beaten())
@@ -165,7 +165,7 @@ class Chair:
         deck = drafting.run.deck
         spells, lands, set_by_hand = list(deck["spells"]), dict(deck["lands"]), False
         for word in said:
-            what, _, of = word.partition(":")
+            what, _, of = word.strip("[]\"'` ").partition(":")
             what, of = what.strip().lower(), of.strip()
             if what == "begin":
                 self.ready = True
@@ -198,7 +198,7 @@ class Chair:
         """What the deck would look like with these cards of the pack."""
         if self.drafting.phase != "pick":
             return "`play` your changes: the deck is only dealt when you say \"begin\"."
-        names = [n for word in moves if (n := found(str(word), self.drafting.pod.pack))]
+        names = [n for word in moves[:60] if (n := found(str(word), self.drafting.pod.pack))]
         spells, lands, worth = best_deck([*self.drafting.pool, *names])
         return f"With {', '.join(names) or 'none of them'} the best deck so far: {laid({'spells': spells, 'lands': lands})}"
 
@@ -223,7 +223,7 @@ def eyes(drafting: Drafting) -> Drafter:
 
 def found(word: str, names: Sequence[str]) -> Optional[str]:
     """The card meant, by its name or by a part of it that fits only one."""
-    want = word.strip().strip("\"'`").lower().removeprefix("take:").removeprefix("take ").strip()
+    want = word.strip("[]\"'` ").lower().removeprefix("take:").removeprefix("take ").strip()
     if same := next((n for n in names if n.lower() == want), None):
         return same
     near = sorted({n for n in names if want and want in n.lower()})
@@ -235,7 +235,7 @@ def land_counts(words: str) -> dict[str, int]:
     out: dict[str, int] = {}
     for word in words.replace(",", " ").split():
         colour, n = word[:1].upper(), word[1:].strip("=: ")
-        if colour not in BASICS or not n.isdecimal() or int(n) > 40:
+        if colour not in BASICS or len(n) > 2 or not n.isdecimal() or int(n) > 40:
             return {}
         out[colour] = int(n)
     return out

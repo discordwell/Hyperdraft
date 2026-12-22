@@ -53,8 +53,8 @@ class Guest:
         return time.time() - self.heard < HERE_S
 
     def shown(self) -> dict[str, Any]:
-        """What its person's page is told."""
-        return {"code": self.code, "name": self.name, "here": self.here, "said": self.said}
+        """What its person's page is told. The code is for whoever brings the AI: once it sits, a link to watch opens nothing."""
+        return {"code": None if self.name else self.code, "name": self.name, "here": self.here, "said": self.said}
 
     def kept(self) -> dict[str, Any]:
         return {"code": self.code, "name": self.name, "notes": self.notes, "read": self.read}

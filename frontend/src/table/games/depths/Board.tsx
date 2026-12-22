@@ -237,8 +237,8 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     if (beat && beat !== told.current.beat) {
       const flag = (who: 'you' | 'foe') => board[who].flagship;
       if (beat.kind === 'fire') s.fire(beat.from!, beat.to!);
-      else if (beat.kind === 'run') s.run(beat.from!, beat.to!);
-      else if (beat.kind === 'guard') s.guard(beat.from!, beat.to!, !!beat.back);
+      else if (beat.kind === 'run') s.run(beat.from!, beat.to!, table.beatMs);
+      else if (beat.kind === 'guard') s.guard(beat.from!, beat.to!, !!beat.back, table.beatMs);
       else if (beat.kind === 'strike') s.strike(beat.how!, beat.sources!, beat.hits!, beat.whose!);
       else if (beat.kind === 'mend') s.mend(beat.to!);
       else if (beat.kind === 'hurt') s.hit(beat.to!, beat.n ?? 1);

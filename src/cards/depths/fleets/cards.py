@@ -130,17 +130,6 @@ SATURATION_STRIKE = _order("Saturation Strike", 0, 1, "This turn nobody can guar
 WOLFPACK_DOCTRINE = _standing("Wolfpack Doctrine", 3, 0, "All your boats have +1 power for each shot your side has already fired this "
                               "turn, on top of Pack.", keys="all pack", art="pack_mind_officer", worth=2.0)
 
-
-def _hear(sea, me):
-    for boat in sea.of(1 - me):
-        if boat.depth == sea.flagship(me).depth and not sea.seen(boat):
-            sea.find(boat)
-
-
-HYDROPHONE_WATCH = _standing("Hydrophone Watch", 1, 0, "At the start of your turn, find every dark boat at your Flagship's depth.",
-                             keys="hears", art="hydrophone_operator", worth=1.5, on={"start": _hear},
-                             idle=lambda sea, me: "It is in force already" if sea.standing(me, "hears") else "")
-
 # ---------------------------------------------------------------- Silent Hunter: wait in the dark, strike, be gone
 def _listen(sea, post, boat):
     if boat.fresh:
@@ -249,7 +238,9 @@ def _scan(sea, boat):
 RECON_DRONE = _boat("Recon Drone", 1, 1, 1, "At the start of your turn, it finds the shallowest dark boat at the Surface or Periscope.",
                     floor=SURFACE, keys="drone, homing, aircraft", art="recon_drone", on={"start": _scan}, worth=1.5)
 ESCORT_FRIGATE = _boat("Escort Frigate", 2, 1, 5, floor=SURFACE, keys="tether, homing", art="escort_frigate", worth=1.0)
-PATROL_BOMBER = _boat("Patrol Bomber", 2, 3, 1, floor=SURFACE, keys="homing, aircraft", art="patrol_bomber")
+PATROL_BOMBER = _boat("Patrol Bomber", 2, 3, 1, "When it fires, the enemy loses {n} Sonar.", n=1, floor=SURFACE,
+                      keys="homing, aircraft", art="patrol_bomber", worth=0.5,
+                      on={"fire": lambda sea, boat, target, n: sea.gain(_foe(boat), sonar=-n)})
 LIGHT_CARRIER = _boat("Light Carrier", 3, 1, 5, "At the start of your turn, launch a Drone.", floor=SURFACE,
                       art="light_carrier_shoho", on={"start": lambda sea, boat: _drones(sea, boat.side, 1)}, worth=3.0)
 HUNTER_KILLER = _boat("Hunter-Killer", 4, 4, 5, "When you find a boat, it takes {n} damage.", n=2, floor=SURFACE,
@@ -351,12 +342,12 @@ RESUPPLY_RUN = _order("Resupply Run", 0, 2, "Gain {n} Torpedoes and draw a card.
 
 def _pattern(sea, me, depth, n):
     for boat in sea.of(1 - me):
-        if boat.depth == depth and not sea.seen(boat):
+        if boat.depth == depth:
             sea.hurt(boat, n, "Charge Pattern")
 
 
-CHARGE_PATTERN = _order("Charge Pattern", 2, 1, "{n} damage to every dark enemy boat at one depth.", _pattern,
-                        n=3, art="pressure_wave", aim="dark depth")
+CHARGE_PATTERN = _order("Charge Pattern", 2, 1, "{n} damage to every enemy boat at one depth below the Surface, seen or not.", _pattern,
+                        n=3, art="pressure_wave", aim="enemy depth below")
 
 
 def _implode(sea, me, target):

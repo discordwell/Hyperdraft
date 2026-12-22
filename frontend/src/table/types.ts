@@ -91,9 +91,14 @@ export type Level = 'regular' | 'hard';
 export const LEVEL_WORDS: Readonly<Record<Level, string>> = { regular: 'Regular', hard: 'Hard' };
 
 /** The seat of an AI from outside. `code` lets it in; `name` is null until it has sat down. */
-export interface Guest {
+export interface Guest extends Visitor {
   side: Who;
-  code: string;
+}
+
+/** A person's own AI in a seat of theirs, at a match or at a draft. */
+export interface Visitor {
+  /** What opens the seat; told until somebody sits in it. */
+  code: string | null;
   name: string | null;
   /** Heard from in the last two minutes. */
   here: boolean;

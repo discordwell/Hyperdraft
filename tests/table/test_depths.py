@@ -286,26 +286,6 @@ def test_crush_depth_doctrine_dives_without_sonar():
     assert (s.sides[0].sonar, s.flagship(1).left) == (0, hull - 1)
 
 
-def test_charge_pattern_strikes_only_what_you_cannot_see():
-    s = sea({}, {"Bathyscaphe": DEEP, "Deep Lurker": DEEP, "Shadow Vector": MID}, hand=("Charge Pattern",))
-    s.find(s.boats["Bathyscaphe"])
-    s.find(s.boats["Shadow Vector"])
-    s.find(s.flagship(1))
-    assert [m.targets for m in C.moves(s) if m.source == "Charge Pattern"] == [(DEEP,)]
-    C.do(s, Move("play", "Charge Pattern", (DEEP,)))
-    assert "Deep Lurker" not in s.boats and s.boats["Bathyscaphe"].damage == 0
-
-
-def test_a_hydrophone_watch_finds_what_lies_beside_the_flagship_each_turn():
-    s = sea({}, {"Deep Lurker": MID, "Triton": DEEP}, hand=("Hydrophone Watch",))
-    C.do(s, Move("play", "Hydrophone Watch"))
-    s.shift = -1  # no light down here
-    assert not s.seen(s.boats["Deep Lurker"])
-    for _ in range(2):
-        C.do(s, Move("end"))
-    assert s.flagship(0).depth == MID and [s.seen(s.boats[n]) for n in ("Deep Lurker", "Triton")] == [True, False]
-
-
 def test_the_wolf_admiral_loads_the_pack_and_fires_with_it():
     s = sea({"Hammerhead": MID}, {"Triton": MID}, hand=("Wolf Admiral",))
     s.find(s.boats["Triton"])
@@ -323,6 +303,16 @@ def test_aurora_is_paid_a_torpedo_for_a_drone_and_for_nothing_else():
     for name in ("Drone", "Patrol Bomber"):
         s.sink(s.put(0, CARDS[name], SURFACE, name))
     assert (s.sides[0].torpedoes, s.sides[0].sonar) == (1, 0)
+
+
+def test_a_patrol_bomber_costs_the_enemy_sonar_whenever_it_fires():
+    s = sea({"Patrol Bomber": SURFACE}, {"Triton": SURFACE})
+    for left in (1, 0):
+        s.sides[1].sonar, s.boats["Patrol Bomber"].loaded = left, True
+        C.do(s, Move("fire", "Patrol Bomber", ("Triton",)))
+        if s.shot is not None:
+            C.do(s, Move("let"))
+        assert s.sides[1].sonar == 0
 
 
 def test_every_wolfpack_doctrine_counts():
@@ -405,8 +395,8 @@ def test_damage_is_seen_to_come_from_somewhere():
     s.find(s.boats["Bathyscaphe"])
     for boat in s.of(1):
         boat.loaded = False
-    beats = _seen_of(s.copy(), "play:Charge Pattern:3")  # the Bathyscaphe is seen, so it is spared
-    assert [e["kind"] for e in beats] == ["strike", "hurt", "hurt"]
+    beats = _seen_of(s.copy(), "play:Charge Pattern:3")
+    assert [e["kind"] for e in beats] == ["strike", "hurt", "hurt", "hurt"]
     assert beats[0]["sources"] == [] and beats[0]["targets"] == [e["target"] for e in beats[1:]]
     d = sea({"Drone": SURFACE, "Hammerhead": MID}, {"Shadow Vector": SURFACE}, hand=("Ditching Run",))
     assert _seen_of(d, "play:Ditching Run:Drone:Shadow Vector")[0]["sources"] == ["Drone"]
