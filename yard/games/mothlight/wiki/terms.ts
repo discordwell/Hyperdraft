@@ -524,7 +524,7 @@ export const terms: GameTerms = {
       name: "loses its next move",
       kind: "keyword",
       forms: ["loses its next move", "[Nn]o foe moves(?: this turn)?", "Hesitates?"],
-      short: "It loses its next move.",
+      short: "It does nothing on its next turn.",
       page: [
         "The move over its head is lost, not put off: next turn it shows the one after it.",
         "It still bleeds, and its Block still clears.",

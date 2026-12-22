@@ -202,7 +202,7 @@ A run offers three of the six. Twin Flint asks for nothing. Each of the others a
 | **Twin Flint** `flint` | On turn 1, gain 1 energy and draw 2 cards. | A strong first turn | all six |  |
 | **Storm Lantern** `storm` | When you end your turn with 1 energy, gain 5 Block. | The energy you keep protects you | the Wick, the Tide |  |
 | **Hot Coals** `coal` | Once a card has burned in a fight, gain 1 more energy each turn. | Burn early | the Ash |  |
-| **Dark Lantern** `dark` | Gain 1 more energy each turn. Your lantern never stays lit. | A deck whose blows do not need Flame | the Brine, the Wall | 1 |
+| **Dark Lantern** `dark` | Gain 1 more energy and draw 1 more card each turn. Your lantern never stays lit. | A deck whose blows do not need Flame | the Brine, the Wall | 1 |
 | **Oil Jar** `jar` | Energy you do not spend stays for your next turn. | Save for one great turn | the Tide |  |
 | **Paper Lantern** `paper` | The fourth card you play each turn gives 1 energy. | Cheap cards, many of them | the Wings | 12 |
 
