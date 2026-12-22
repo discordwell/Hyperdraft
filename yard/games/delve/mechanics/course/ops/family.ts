@@ -314,7 +314,6 @@ export const QUIET_POOL_PORT: PoolPort = {
   reachToWalls: () => undefined,
   marks: () => 0,
   hush: () => undefined,
-  called: () => ({ n: 0, fresh: 0 }),
   holdBack: () => undefined,
   arrived: () => [],
 };

@@ -6,7 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, ROLLS_INTO, STOPPED, TAKES_TOLL } from "../foe-looks.ts";
+import { COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, ROLLS_INTO, STOPPED, TAKES_TOLL, WAKES_UP } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -74,6 +74,9 @@ const BLOWS = {
   /** Its mattock comes out first, over its head; then it shakes the earth off, and stands. */
   erupt: { keys: [[0,STILL],[.02,{arm:172,wrist:-70,tilt:2}],[.31,{arm:168,wrist:-80,tilt:9}],[.38,{tilt:-9}],[.44,{tilt:7}],[.5,{arm:60,tilt:-4,wrist:-120}],[.62,STILL],[1,STILL]] },
 
+  /** Its head comes out first, and it is up with its mouth open; then it shakes the earth off. */
+  rouse: { keys: [[0,STILL],[.02,{nod:22,low:3}],[.34,{nod:26,low:2,jaw:2}],[.56,{nod:-6,low:0,up:3,tilt:10,reach:-3,jaw:7,arm:70},out],[.68,{up:0,low:2,nod:12,jaw:2,tilt:-4,arm:20}],[.76,{nod:-12}],[.84,{nod:10,low:1}],[1,STILL]] },
+
   /** Its head goes back as it draws breath, and down and out as it blows, from one side to the other. */
   breathe: { keys: [[0,STILL],[.34,{tilt:5,nod:13,reach:3,rise:0,jaw:1},out],[.5,{tilt:-9,nod:-16,reach:-5,rise:-1,low:1,jaw:5},fall],[.62,{nod:-24}],[.74,{nod:-10}],[.84,{nod:-20,jaw:5,tilt:-8,reach:-5}],[1,STILL]] },
 
@@ -112,6 +115,7 @@ export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; reado
   [GNAWS]: { blow: "gnaw", held: .64, short: 1.2, stays: .84 },
   [GOES_UNDER]: { blow: "burrow", held: 1 },
   [COMES_UP]: { blow: "erupt", held: .5, there: true, stays: .96 },
+  [WAKES_UP]: { blow: "rouse", held: 1 },
   [FREEZES]: { blow: "breathe", held: .8 },
   [DIGS_SEAM]: { blow: "dig", held: .66, short: .55 },
 };

@@ -9,7 +9,7 @@ import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts
 import { stage as table } from "../art.tsx";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { COMES_UP, ROUNDS } from "../foe-looks.ts";
+import { COMES_UP, ROUNDS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
@@ -118,6 +118,31 @@ describe("the Great Digger as it comes up", () => {
     expect(seen.some((c) => c.beats.some((b) => b.beat === "own" && b.move === COMES_UP))).toBe(true);
     expect(gap).toBeGreaterThanOrEqual(0);
     expect(gap).toBeLessThan(400);
+  });
+});
+
+describe("the one the noise wakes", () => {
+  // 2026-12-22: it sleeps in the rock by the seam, so it comes up out of the ground at the front, and never walks in.
+  it("comes up at the front as the Work that woke it ends, and its plate stands once it is out", () => {
+    const f = foeFight([{ key: "stone" }], ["brace", "brace", "mattock"], { meadow: true, sleeps: true });
+    const r = engine.step(lay(f), KEY.work);
+    if (!r.ok || r.state.inner.screen.screen !== "encounter") throw new Error("the fight goes on");
+    const [woken, stone] = r.state.inner.screen.enc.enemies.map((e) => foeFigure(e.uid as unknown as number));
+    expect(stone).toBe(foeFigure(f.foes[0]!));
+    let walked = 0, bare = 0;
+    const plates: boolean[] = [];
+    const { seen } = played(lay(f), (stage) => {
+      const now = stage.driver.time.now(), rig = stage.driver.director.rigs.get(woken!);
+      if (rig === undefined) return;
+      walked = Math.max(walked, Math.abs(rig.slot.at(now) - rig.slot.final()));
+      if (stage.comesUp(woken!)) bare++;
+      plates.push(stage.present().includes(woken!));
+    });
+    expect(seen.flatMap((c) => c.beats).filter((b) => (b.beat === "own" && b.move === WAKES_UP) || b.beat === "arrive")).toEqual([expect.objectContaining({ beat: "own", who: woken })]);
+    expect(walked).toBe(0);
+    expect(bare).toBeGreaterThan(20);
+    expect(plates[0]).toBe(false);
+    expect(plates.at(-1)).toBe(true);
   });
 });
 

@@ -28,8 +28,8 @@ import { signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
-import { COURSE, NOISE } from "../mechanics/types.ts";
-import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
+import { COURSE } from "../mechanics/types.ts";
+import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, WAKES_UP } from "./foe-looks.ts";
 import type { LastBeat } from "./plan.ts";
 import { herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
@@ -67,8 +67,6 @@ const HOLD = {
   packed: 160,
   /** A spike rings. */
   ring: 160,
-  /** Something stirs past the light. */
-  told: 300,
   /** A foe moves, takes or lays down something on her course (2026-12-22). */
   moves: 340,
   /** A Mender gets a fallen foe up (2026-12-22). */
@@ -122,6 +120,13 @@ const flat = (x: DelveEvent | Block<DelveEvent>): DelveEvent[] => (isBlock(x) ? 
 function placeOf(cue: EventCue): { readonly list: Log<DelveEvent>; readonly i: number } {
   const list = cue.within.at(-1)?.children ?? [cue.event];
   return { list, i: list.indexOf(cue.event) };
+}
+
+/** Whether the foe a cue brings in is who the noise of the Work just done woke: the noise says it as he comes in (one who waited comes in as a turn starts). */
+function wokenHere(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue);
+  const said = list.slice(i + 1).find((x) => !isBlock(x) && (x.e === "arrived" || isMech(x, "noise", "arrived")));
+  return said !== undefined && !isBlock(said) && said.e === "mech" && !cue.within.some((b) => b.block === "turnStart");
 }
 
 /** The events after a cue's event in its block, up to the next block of the course that fires. */
@@ -447,7 +452,6 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
 }
 
 function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
-  if (e.by === NOISE) return e.ev === "told" ? [{ beat: "hold", ms: HOLD.told }] : [];
   if (e.by !== COURSE) return [];
   switch (e.ev) {
     case "fired":
@@ -553,6 +557,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "arrived":
       // One a Mender got up stands up where it lay (skin/stage.ts); one called in walks in, though it too has its place in the line.
       if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }];
+      // Who a Work's noise woke sleeps in the rock and comes up at the front; who waited walks in, as a turn starts.
+      if (wokenHere(cue)) return [{ beat: "own", move: WAKES_UP, who: foeFigure(e.enemy), ms: HOLD.comesUp }];
       return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right" }];
     case "defeated": {
       const { list, i } = placeOf(cue), last = "level" in at && at.level === "off" ? null : lastActOf(list.slice(i + 1).flatMap(flat), e.enemy as unknown as number);

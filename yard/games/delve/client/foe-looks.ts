@@ -90,6 +90,8 @@ export const DIGS_SEAM = "digs-seam";
 /** The Great Digger's own moves: into the ground at its own place, once it has struck; and up through the block `n` it cracked, before it strikes. */
 export const GOES_UNDER = "goes-under";
 export const COMES_UP = "comes-up";
+/** Who the noise woke comes up out of the ground at the front (beats.tsx, skin/stage.ts). */
+export const WAKES_UP = "wakes-up";
 /** A Root Gnawer's own move where something of hers has stood longest: to that thing (its block `n`), its teeth in it, and it worries it until it comes down. */
 export const GNAWS = "gnaws";
 /** The Thaw's own move as its turn starts: it draws breath and blows cold down over the course; and the cold on its way to one block, the beat's `n`. */

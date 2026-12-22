@@ -20,6 +20,7 @@ import { LIFT, digAt, magnitudeAt, stepsAt } from "../../mechanics/course/tiers.
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { cardText } from "../../mechanics/course/words.ts";
 import type { CourseState, NoiseState, Told } from "../../mechanics/types.ts";
+import type { NoiseView } from "../../mechanics/noise/index.ts";
 import { COURSE, NOISE } from "../../mechanics/types.ts";
 import { FOE, courseIn, edit, fixture, flat, foeId, raise, read, work } from "../helpers/course-fixture.ts";
 
@@ -152,7 +153,7 @@ describe("the faces at stone", () => {
     ["niche", "The walls beside it hold a light for as long as they stand, and each gains 5 health for each light lit. Width 1."],
     ["digin", "Guard 2, then your Guard doubles. Width 1."],
     ["counterweight", "Guard 5. Hit the front foe for as much Guard as you have, and that Guard is spent. Width 1."],
-    ["door", "Guard 5 for each foe standing and each your noise has called. What it called comes a turn later, but only once. Width 1."],
+    ["door", "Guard 5 for each foe standing. What your noise woke comes in a turn later, but only once. Width 1."],
   ] as const)("%s", (key, face) => {
     expect(words(key)).toBe(face);
     for (const t of TIERS) expect(words(key, t).split(/\s+/).length, `${key} at ${t}`).toBeLessThanOrEqual(40);
@@ -567,7 +568,7 @@ describe("Guard: Dig In and Counterweight", () => {
 
 describe("Brace the Door", () => {
   const noiseOf = (s: GameState): NoiseState => read(s, pack).enc.mech![NOISE] as unknown as NoiseState;
-  /** A fight of the pack with things already told, each due in two turns. */
+  /** A fight of the pack with this many the noise woke before, each due next turn. */
   const told = (n: number, extra: Partial<Told> = {}): Fight => ({
     game: pack,
     before: (es) => {
@@ -576,12 +577,12 @@ describe("Brace the Door", () => {
       ns.told = Array.from({ length: n }, () => ({ kind, level: 1, due: es.enc.turn + 1, ...extra }));
     },
   });
-  it("Guard M for each foe standing and each thing told", () => {
+  it("Guard M for each foe standing", () => {
     const foes = press([], { game: pack }).hurt.length;
-    for (const n of [0, 1, 2]) expect(by((t) => press([["door", 0, { tier: t }]], told(n)), (b) => b.guard)).toEqual(each((t) => M(t) * (foes + n)));
+    expect(by((t) => press([["door", 0, { tier: t }]], told(1)), (b) => b.guard)).toEqual(each((t) => M(t) * foes));
   });
-  it("what is told comes a turn later, and a second one changes nothing", () => {
-    /** Turns until the first thing told is in, a Door laid as `lay` says on each. */
+  it("one on his way comes a turn later, and a second one changes nothing", () => {
+    /** Turns until he is in, a Door laid as `lay` says on each. */
     const turns = (doors: number): number => {
       const { s, uids } = set(Array.from({ length: doors }, (_, i): Put => ["door", i]), { ...told(1) });
       let at = s;
@@ -606,11 +607,9 @@ describe("Brace the Door", () => {
     };
     expect([turns(1) - turns(0), turns(2) - turns(0)]).toEqual([1, 1]);
   });
-  it("the page's soonest and latest turn move with it", () => {
-    const view = (s: GameState): readonly { readonly soonest: number; readonly latest: number }[] => (pack.rules.mechanics!.risk!.observe!(read(s, pack), read(s, pack).enc.mech![NOISE] as never) as unknown as { told: { soonest: number; latest: number }[] }).told;
-    const plain = view(press([], told(1)).worked)[0]!;
-    const held = view(press([["door", 0]], told(1)).worked)[0]!;
-    expect([held.soonest - plain.soonest, held.latest - plain.latest]).toEqual([1, 1]);
+  it("the turn the page gives moves with it", () => {
+    const turns = (s: GameState): number => (pack.rules.mechanics!.risk!.observe!(read(s, pack), read(s, pack).enc.mech![NOISE] as never) as unknown as NoiseView).told[0]!.turns;
+    expect(turns(press([["door", 0]], told(1)).worked) - turns(press([], told(1)).worked)).toBe(1);
   });
 });
 

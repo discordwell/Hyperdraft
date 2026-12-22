@@ -32,6 +32,7 @@ import { drawsWords, oneOf } from "../mechanics/noise/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeSign, Size as OpSize, WaitRoom, WallData, Where, Who } from "../mechanics/types.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { figure } from "./skin/cast.ts";
+import { DEN, denW } from "./skin/den.ts";
 import { figureAspect, look } from "./art.tsx";
 import { LIES, doingArt, doingOf } from "./foe-looks.ts";
 import { foePage } from "./things.tsx";
@@ -147,6 +148,8 @@ export type FightLayout = {
    * `besideSlots` places each thing in it.
    */
   readonly beside: Rect;
+  /** The hollow in the rock past the course's last block, where who the noise wakes next sleeps (course.tsx `Den`). No width: a phone's course that leaves no room for it. */
+  readonly den: Rect;
   /** Work, at the course's far end. */
   readonly work: Rect;
   readonly hand: Rect;
@@ -291,7 +294,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const workW = Math.round(lerp(124, 150, fx));
   const workGap = 14;
   const span = cap > 0 ? cap : Math.max(COURSE_SPAN, len);
-  const fit = (W - 2 * EDGE - BESIDE_W - 8 - workW - workGap - (span - 1) * BLOCK_GAP) / span;
+  const fit = (W - 2 * EDGE - BESIDE_W - 8 - workW - workGap - span * BLOCK_GAP) / (span + DEN.w / DEN.h);
   const block = Math.floor(Math.min(fit, lerp(96, 112, fy)));
   const marks = 26;
   const cell = Math.round(block * 1.3);
@@ -299,7 +302,8 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const course: CourseBox = { x: EDGE + BESIDE_W + 8, y: courseTop, block, gap: BLOCK_GAP, marks, cell };
   const n = Math.max(1, cap > 0 ? Math.min(len, cap) : len);
   const end = courseEnd(course, n);
-  const work: Rect = { x: end + workGap, y: course.y + marks + Math.round((cell - 64) / 2), w: workW, h: 64 };
+  const den: Rect = { x: end + BLOCK_GAP, y: course.y + marks + cell - block, w: denW(block), h: block };
+  const work: Rect = { x: den.x + den.w + workGap, y: course.y + marks + Math.round((cell - 64) / 2), w: workW, h: 64 };
   const beside: Rect = { x: EDGE, y: course.y, w: BESIDE_W, h: marks + cell };
   // The plates under the feet, and the stage above them. With Names on each plate is taller by the names' line, so the
   // marks and their names stay inside it (T7 r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4: "Snaps back"
@@ -393,6 +397,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     rim,
     course,
     beside,
+    den,
     work,
     hand,
     card,
@@ -615,15 +620,12 @@ export type Waiting = {
    */
   readonly hp: number;
   readonly rise: number;
-  /** The noise's own words for when it comes in, or a wave's: at the end of the foes' turn. */
-  readonly soonest: number;
-  readonly latest: number;
-  /** A wave the fight's tell says comes in at this turn's end; a wave that comes in once the room is cleared; an arrival the noise told. */
+  /** The turns until one the noise woke comes in; 0 for a wave's. */
+  readonly turns: number;
+  /** A wave the fight's tell says comes in at this turn's end; a wave that comes in once the room is cleared; one the noise woke before. */
   readonly from: "wave" | "cleared" | "noise";
   /** The room it waited in: with the act's boss, whom it steps in front of, or this one (noise/waits.ts). Null: it did not. */
   readonly waited: WaitRoom | null;
-  /** An arrival told by the act's noise carried into the fight, not by this fight's own (its level is the one the fight opened at). */
-  readonly carried: boolean;
 };
 
 /**
@@ -692,12 +694,8 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
   const enc = encounterOf(o?.inner ?? null);
   if (o === null || enc === null) return [];
   const coming = wavesComing(enc);
-  const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, soonest: 0, latest: 0, from: coming.when, waited: null, carried: false }));
-  // The act's noise carried in tells one arrival at the fight's first turn, at the level the fight opened at; one this
-  // fight's own noise woke comes a mark or more above it (noise/index.ts `levelOf`; T7 r5 fixer, 2026-12-09,
-  // looker-rules 5: the Great Tor's own dig told a second wolf, and both chips said the earlier fights' noise sent it).
-  const noise = noiseOf(o);
-  const told: Waiting[] = (noise?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, soonest: t.soonest, latest: t.latest, from: "noise", waited: t.waited ?? null, carried: t.waited === undefined && noise !== null && noise.carried > 0 && t.level === noise.carried }));
+  const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, turns: 0, from: coming.when, waited: null }));
+  const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, turns: t.turns, from: "noise", waited: t.waited ?? null }));
   const all = [...waves, ...told];
   // Each foe the replay brought in that the page did not hold takes the first waiting figure of its kind with it.
   const v = m.view?.inner.encounter ?? null;
@@ -716,30 +714,49 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
  * walks in never moves one already standing (T7 integrator, 2026-12-09: laid out by the foes standing, the first wolf
  * stood alone at the middle, then slid aside when the second came, while its plate already stood at its last place:
  * gfx:input's start spec). The places are counted for every foe the fight will stand at once as far as the page knows:
- * the written foes and waves, and each foe standing or waiting past the light, so an arrival takes a place kept for it.
+ * the written foes and waves, and each foe standing or waiting past the light, so an arrival takes a place kept for it;
+ * but one that comes in front moves the others back as he does (`comesInFront`).
  */
 export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { readonly shell?: Model["shell"] }, box: Pick<DesignBox, "size" | "form">): FightLayout {
   const o = pageObs(m);
   const enc = encounterOf(o?.inner ?? null);
-  const foes = placedFoes(m);
+  const late = comesInFront(m);
+  const foes = placedFoes(m).filter((e) => !late.has(e.uid));
   const waiting = waitingOf(m);
   // What waits on the page presented, less each foe the replay brings in from it: so while a Work plays, every foe keeps
-  // the place it stood in at rest, and an arrival this Work's noise tells takes its room once the page comes to rest
-  // with it. Regression (G2 r2, looker-screen 2): read off the newest page, which during a replay is the Work's end, an
-  // arrival the Work's own noise told made the foes jump to a smaller line-up at the press of Work, their plates, statuses
-  // and intents blinking out, before the replay came to the tell.
+  // the place it stood in at rest. Regression (G2 r2, looker-screen 2): read off the newest page, which during a replay is
+  // the Work's end, an arrival the Work's own noise told made the foes jump to a smaller line-up at the press of Work,
+  // their plates, statuses and intents blinking out, before the replay came to the tell.
   const told = (noiseOf(o)?.told.length ?? 0) + (enc === null ? 0 : wavesComing(enc).arrivals.reduce((n, a) => n + a.count, 0));
-  const ahead = Math.max(0, told - (rosterOf(m).length - (enc?.enemies.length ?? 0)));
+  const ahead = Math.max(0, told - (rosterOf(m).length - (enc?.enemies.length ?? 0) - late.size));
   const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)) };
   const group = foes.length + ahead;
   const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
   return fightLayout(box, foes.map((e) => e.uid), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
 }
 
-/** The most foes a fight stands at once as written: the room's foes and every wave it brings in. */
+/**
+ * Who the newest page has in front of a foe of the page's, and the replay has not brought in yet: who the noise woke, who
+ * waited with the boss, one a foe calls. The others make room for him as he comes in, and not at the press of Work.
+ */
+function comesInFront(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<number> {
+  const uids = (e: EncounterView | null): readonly number[] => (e?.enemies ?? []).map((x) => x.uid as unknown as number);
+  const held = new Set(uids(encounterOf(pageObs(m)?.inner ?? null)));
+  const inView = new Set((m.view?.inner.encounter?.enemies ?? []).map((x) => x.uid as unknown as number));
+  const line = rosterOf(m).length === held.size ? [] : uids(encounterOf(m.obs?.inner ?? null));
+  return new Set(line.filter((uid, i) => !held.has(uid) && !inView.has(uid) && line.slice(i + 1).some((x) => held.has(x))));
+}
+
+/**
+ * The most foes a fight stands at once as written: the room's foes and every wave it brings in; and in a fight of one or
+ * two, who sleeps by the seam, so that none shrinks as he comes up. A larger fight keeps its foes as large as they stand
+ * until then (the King's line needs the room his rank leaves it).
+ */
 export function packOf(o: DelveObs, enc: EncounterView): number {
   const c = playedGame(o.inner).content.cases[enc.case.id];
-  return c === undefined ? 0 : c.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0);
+  if (c === undefined) return 0;
+  const written = c.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0);
+  return Math.max(written, Math.min(COMMON_PACK, written + 1));
 }
 
 /** The most blocks a course holds, as the run's tuning says (8.1); 0 for no top (A3 r1 cap 1). */
@@ -2367,25 +2384,29 @@ export function firingAt(m: Pick<Model, "obs" | "shown" | "view">): number | nul
   return discarded ? null : ((wall?.turn === enc.turn ? wall.at : null) ?? o.turn?.fires[fired - 1]?.at ?? null);
 }
 
-/** What a Work's noise wakes; `ahead`, the boss it goes on to wait with, where that Work ends the fight first. */
-export type Wakes = NonNullable<NoiseView["owed"]> & { readonly ahead: string | null };
+/**
+ * Who a Work's noise wakes; `ahead`, the boss he goes on to wait with, where that Work ends the fight first; `held`, a braced
+ * door keeps him out until the next turn starts.
+ */
+export type Wakes = NonNullable<NoiseView["next"]> & { readonly ahead: string | null; readonly held: boolean };
 
 /**
- * What the Work as laid wakes past the light, or null where it wakes nothing. A Work that ends the fight wakes it for the
- * act's boss (2026-12-22, noise/waits.ts), and for nobody in the boss's own fight (T7 r5 fixer, 2026-12-09, looker-rules
- * 1: a winning row's rim and face said "It comes in a turn or two", and the Work said it never came).
+ * Who the Work as laid wakes, or null where it wakes nobody. A Work that ends the fight wakes him for the act's boss
+ * (2026-12-22, noise/waits.ts), and for nobody in the boss's own fight (T7 r5 fixer, 2026-12-09, looker-rules 1: a winning
+ * row's rim and face said "It comes in a turn or two", and the Work said it never came).
  */
 export function wakesOf(after: Pick<Outcome, "won" | "noise"> | null | undefined): Wakes | null {
-  const owed = after?.noise?.owed ?? null;
-  const ahead = after?.won === true ? (after.noise?.ahead ?? null) : null;
-  return owed === null || (after?.won === true && ahead === null) ? null : { ...owed, ahead };
+  const n = after?.noise ?? null;
+  const woke = n?.woke ?? null;
+  if (n === null || woke === null || (after!.won && n.ahead === null)) return null;
+  return { ...woke, ahead: after!.won ? n.ahead : null, held: !after!.won && n.owed !== null };
 }
 
-/** What the noise of the course as laid wakes, as its chip says it, at the rim and on the seam's face. */
-export const wakeWords = (w: { readonly name: string; readonly hp: number; readonly ahead?: string | null }): { readonly title: string; readonly line: string } => ({
-  title: "This Work wakes something",
+/** What the Work as laid wakes, in words, over who is waking. */
+export const wakeWords = (w: Pick<Wakes, "name" | "hp" | "ahead" | "held">): { readonly title: string; readonly line: string } => ({
+  title: "This Work wakes it",
   // "One of the King's Folk", never "a King's Folk" (noise/index.ts `oneOf`; ask T4-pack-names).
-  line: `Its noise wakes ${oneOf(w.name)} (${w.hp} health) past the light. ${w.ahead == null ? "It comes in a turn or two." : `The fight is won first, so it goes on ahead and waits with ${w.ahead}.`}`,
+  line: `${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so it goes on ahead and waits with ${w.ahead}.` : w.held ? "is awake, and your door holds it until next turn. It strikes the turn after." : "comes in as the Work ends, and strikes next turn."}`,
 });
 
 /** The card laid on the seam's face that will stand there and cover it, or null (synthesis 2.9, promise 19). */
