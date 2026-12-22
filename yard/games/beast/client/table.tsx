@@ -26,6 +26,7 @@ import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import { game } from "../content/index.ts";
 import { COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
+import { keyOf } from "../mechanics/cage/foes/index.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
@@ -647,6 +648,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const enemyOf = new Map(placesOf(m).map((x) => [thingFigure(x.uid), x.enemy] as const));
     const hero = l.stands.get(HERO)!;
     const g = gameAt(o);
+    // The Extra Dog sits as long as it will (its sign, mechanics/cage/foes/extra_dog.ts), and is on its feet once it will not.
+    const turn = turnShown(m);
+    const gotUp = (uid: number, enemy: string): boolean => keyOf(enemy) === "extra_dog" && turn !== null && !turn.signs.some((x) => x.kind === "sits" && x.foe === uid);
     const figures: StageFigure[] = [{ id: HERO, art: "hero", faces: "right", feet: local(hero.feet), height: hero.height, weight: "medium", kind: "fighter", dark: false }];
     // Only the things the presented view holds stand as fighters; the shut stay down in their cells.
     const loose = new Set(standing(m).map((e) => thingFigure(e.uid as unknown as number)));
@@ -661,7 +665,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         const prop: StageFigure = { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: "medium", kind: "bystander", dark: false };
         if (enemy === "beast_a3_portal") figures.splice(1, 0, prop);
         else figures.push(prop);
-      } else if (loose.has(t.figure)) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "fighter", dark: false });
+      } else if (loose.has(t.figure)) figures.push({ id: t.figure, art: t.stand === "loose" && gotUp(t.uid, enemy) ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height * (t.stand === "loose" && gotUp(t.uid, enemy) ? 1.25 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false });
     }
     figures.push(...fallenFigures(fallenOf(m), l));
     const aside = sceneAsideOf(g, enc.case.id as string);
