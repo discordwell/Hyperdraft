@@ -87,7 +87,11 @@ function check(change: Change, was: GameState, is: GameState, burned: number | n
     case "allGold": return expect(b.gold).toBe(0);
     case "health": return expect(b.hp).toBe(change.n === "all" ? b.maxHp : Math.min(b.maxHp, a.hp + change.n));
     case "mostHealth": return expect(b.maxHp - a.maxHp).toBe(change.n);
-    case "lantern": return expect(lanternOf(b).lit - lanternOf(a).lit).toBe(change.n);
+    case "lantern": {
+      expect(lanternOf(b).lit).toBe(Math.max(1, lanternOf(a).lit));
+      const more = roadOf(b).omens.slice(roadOf(a).omens.length).reduce((n, omen) => n + (omen.you?.flame ?? 0), 0);
+      return expect(flameOf(lanternOf(b).lit) + more).toBe(flameOf(lanternOf(a).lit + change.n));
+    }
     case "lanternOut": expect(lanternOf(b).lit).toBe(0); return change.goldEach === undefined ? undefined : expect(b.gold - a.gold).toBe(change.goldEach * lanternOf(a).lit);
     case "card": { const got = Object.values(b.deck).find(c => a.deck[c.uid] === undefined && c.card !== cardKey("soot"))!; expect(game.content.cards[got.card]!.rarity).toBe(change.rarity); return expect(got.tier).toBe(change.better ? 1 : 0); }
     case "relic": return expect(b.relics.length - a.relics.length).toBe(1);

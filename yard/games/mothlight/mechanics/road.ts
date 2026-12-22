@@ -240,7 +240,7 @@ function worth(game: Game, run: RunState, r: Json | null, stop: MapStop, change:
     case "allGold": return -run.gold / 5;
     case "health": return change.n === "all" ? (run.maxHp - run.hp) * thin : change.n < 0 ? change.n * thin : Math.min(change.n, run.maxHp - run.hp) * thin;
     case "mostHealth": return change.n * 1.1;
-    case "lantern": return kept(lit + change.n) - kept(lit);
+    case "lantern": return lit === 0 ? kept(1) + 3 * (change.n - 1) : 3 * change.n;
     case "lanternOut": return -kept(lit) + (change.goldEach ?? 0) * lit / 5;
     case "card": return change.rarity === "rare" ? 13 : change.better === true ? 11 : 7;
     case "relic": return 18;
@@ -297,7 +297,12 @@ function give(sim: Sim, r: Lantern, stop: MapStop, name: string, change: Change,
       if (change.n < 0) lowerMostHealth(sim, -change.n);
       else raiseMostHealth(sim, change.n);
       return r;
-    case "lantern": return lanternTo(r, r.lit + change.n);
+    case "lantern": {
+      // Its first fight in a row is the light itself; what is over burns in the next fight alone, or one answer would pay in every fight of a long streak.
+      const next = r.lit === 0 ? lanternTo(r, 1) : r;
+      const flame = flameOf(change.n - (next.lit - r.lit), game);
+      return flame === 0 ? next : { ...next, road: { ...roadIn(next), omens: [...roadIn(next).omens, { fights: 1, you: { flame }, from: name, act: run.act }] } };
+    }
     case "lanternOut":
       if (change.goldEach !== undefined) gainGold(sim, change.goldEach * r.lit);
       return lanternTo(r, 0);
@@ -393,7 +398,7 @@ export function carriedWords(r: Json | null): string[] {
   return roadIn(r).omens.map(({ fights, foes = {}, you = {} }) => {
     const parts = [
       foes.bleeding === undefined ? null : `foes start with ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes start with ${foes.flame} Flame`,
-      you.flame === undefined ? null : `you start with ${you.flame} Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
+      you.flame === undefined ? null : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
       you.draw === undefined ? null : `${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`,
     ].filter(x => x !== null);
     return `${fights === "beacon" ? "at the beacon" : fights === 1 ? "next fight" : `next ${fights} fights`}: ${parts.join(", ")}`;
