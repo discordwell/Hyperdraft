@@ -6,8 +6,9 @@
 //   joined   `ours` merged with the branch as the remote has it now; `ours` itself where the remote has nothing newer
 //
 // `joined` goes to the remote by a plain push, and the checkout's own branch moves to `ours`. So no file of the checkout is
-// ever written, and what others have open in it, in the index too, stands as before. What the remote had that the checkout
-// has not is in `joined`, and comes here by whoever merges it next.
+// ever written, and what others have open in it stands as before. In the index only the files that landed change, and not
+// one that somebody staged meanwhile. What the remote had that the checkout has not is in `joined`, and comes here by
+// whoever merges it next.
 //
 // The folder is kept between landings, one a checkout, in ~/.cache/yard/land: only the files that changed are written in
 // it, and its node_modules stay.
@@ -16,13 +17,12 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { alive } from "../../packages/lock/src/folder.ts";
 import { atEnd } from "../../packages/tmp/src/index.ts";
-import type { Ask, Checked, Much, Stop } from "./land-check.ts";
-import { under } from "./land-check.ts";
+import { type Ask, type Checked, type Much, type Red, type Stop, compileAgain, redIn, under } from "./land-asks.ts";
 import { GIT_ENV, git, gitTry, indexBusy, isAncestor, refuseNever, sha } from "./lanes.ts";
-import { type PushOut, defaultRenew, fetchTrunk, pushTrunk, renewToken } from "./push.ts";
+import { type PushOut, defaultRenew, fetchTrunk, pushTrunk, renewToken, runTimed } from "./push.ts";
 import { installIn, lackingIn, partsOf, snapshot } from "./site-copy.ts";
 
 const REMOTE = "origin";
@@ -32,6 +32,10 @@ const TRIES = 5;
 /** A lock this old is of a landing that is gone, whatever process has its number now. */
 const LOCK_MS = 60 * 60_000;
 const NAMED = 6;
+/** What lands is named whole up to so many files of a kind, and then by its folders. */
+const LISTED = 40;
+/** The longest a compile of one project on the branch as it is may take. */
+const COMPILE_MS = 5 * 60_000;
 
 export type Landing = {
   readonly root: string;
@@ -48,12 +52,33 @@ export type Landing = {
   /** Where the folders of the checks are; and what checks one. A test gives its own. */
   readonly under?: string;
   readonly check?: (dir: string, ask: Ask) => Promise<Checked>;
+  readonly compile?: (dir: string, project: string) => Promise<readonly Red[]>;
 };
 export type Landed = { readonly landed: string | null; /** Why not, in a line; null where it landed or there was nothing to land. */ readonly why: string | null };
 
 const names = (out: string): readonly string[] => out.split("\0").filter(Boolean);
 const some = (all: readonly string[]): string => `${all.slice(0, NAMED).join(", ")}${all.length > NAMED ? ` and ${all.length - NAMED} more` : ""}`;
 const short = (commit: string): string => commit.slice(0, 10);
+
+/** The files `from` and `to` differ in, a line for each kind of change, each named from `own` where it is in there. */
+export function listOf(root: string, own: string, from: string, to: string, only?: ReadonlySet<string>): readonly string[] {
+  const of = new Map<string, string[]>([["new", []], ["changed", []], ["renamed", []], ["gone", []]]);
+  const here = (f: string): string => (f.startsWith(`${own}/`) ? f.slice(own.length + 1) : f);
+  const raw = names(git(root, ["diff-tree", "-r", "-z", "-M", "--name-status", from, to]));
+  for (let i = 0; i < raw.length; ) {
+    const kind = raw[i++]!;
+    const file = raw[i++]!;
+    const now = kind.startsWith("R") ? raw[i++]! : file;
+    if (only !== undefined && !only.has(now)) continue;
+    of.get(kind === "A" ? "new" : kind === "D" ? "gone" : now !== file ? "renamed" : "changed")!.push(now === file ? here(file) : `${here(file)} -> ${here(now)}`);
+  }
+  const folders = (all: readonly string[]): string => {
+    const n = new Map<string, number>();
+    for (const f of all) n.set(dirname(f), (n.get(dirname(f)) ?? 0) + 1);
+    return [...n].map(([d, k]) => `${d}/ (${k})`).join(", ");
+  };
+  return [...of].flatMap(([kind, all]) => (all.length === 0 ? [] : [`${kind}: ${all.length > LISTED ? `${all.length} files in ${folders(all)}` : all.join(", ")}`]));
+}
 
 /** A path as it was typed, from the repository's root: from there, from yard/, or from one of `beside`. Throws where there is none, on disk or in HEAD. */
 export function pathOf(root: string, typed: string, beside: readonly string[] = []): string {
@@ -205,22 +230,47 @@ async function checkIn(root: string, dir: string, ask: Ask, say: (line: string) 
   return JSON.parse(readFileSync(answer, "utf8")) as Checked;
 }
 
-/** Whose a file is: the folder it is in, whether it lands, and which commit it is from where it is not from the disk here. */
-function whose(root: string, l: Landing, commit: string, paths: readonly string[], hold: readonly string[], ours: ReadonlySet<string>, file: string): string {
+/** Whose a file is: the folder it is in, and which commit it is from where it is not from the disk here. */
+function whose(root: string, l: Landing, commit: string, hold: readonly string[], taken: readonly string[], changed: readonly string[], file: string): string {
   const folder = file.split("/").slice(0, -1).join("/").replace(`yard/games/${l.game}`, l.game);
-  const held = under(file, hold) ? ", which is held" : under(file, paths) ? "" : ", outside what lands";
-  if (ours.has(file)) return `in ${folder}${held}, as it stands here`;
+  if (taken.includes(file)) return `in ${folder}, as it stands here`;
   const by = gitTry(root, ["log", "-1", "--format=%h \"%s\"", commit, "--", file]).out.trim();
-  return `in ${folder}${held}${by === "" ? "" : `, last changed by ${by}`}`;
+  // A commit made here before goes with the push, so what it breaks is broken for everybody.
+  const how = changed.includes(file) ? ", which goes with it: " : under(file, hold) ? ", which is held: last changed by " : ": last changed by ";
+  return `in ${folder}${by === "" ? "" : `${how}${by}`}`;
 }
 
-/** Sets the checkout's index for the files `from` and `to` differ in to what `to` has, and moves HEAD to it. False: HEAD was not at `from`. */
-function moveHere(root: string, from: string, to: string, message: string): boolean {
+type Index = ReadonlyMap<string, string>;
+/** The checkout's index: each file's mode and blob. */
+const indexOf = (root: string): Index =>
+  new Map(names(git(root, ["ls-files", "-s", "-z"])).map((l) => {
+    const [, mode, blob, file] = /^(\d+) (\S+) \d\t([\s\S]*)$/.exec(l)!;
+    return [file!, `${mode} ${blob}`];
+  }));
+
+/**
+ * Sets the checkout's index for the files `from` and `to` differ in to what `to` has, and moves HEAD to it. False: HEAD was
+ * not at `from`. `was`: the index as the snapshot was taken. What somebody staged since then is newer than what lands and
+ * stays staged. What was staged before is older than the file the landing took, and a plain commit of it would take back
+ * what landed: it gives way, and `say` tells where its text is.
+ */
+function moveHere(root: string, from: string, to: string, message: string, was: Index, say: (line: string) => void): boolean {
   const raw = names(git(root, ["diff-tree", "-r", "-z", "--no-renames", "--no-abbrev", from, to]));
+  const now = indexOf(root);
   const entries: string[] = [];
+  const told: string[] = [];
   for (let i = 0; i + 1 < raw.length; i += 2) {
-    const [, mode, , blob] = raw[i]!.slice(1).split(" ");
-    entries.push(`${mode === "000000" ? "0" : mode} ${blob}\t${raw[i + 1]}\0`);
+    const [had, mode, before, blob] = raw[i]!.slice(1).split(" ");
+    const file = raw[i + 1]!;
+    const staged = now.get(file);
+    if (staged !== undefined && staged !== `${had} ${before}` && staged !== `${mode} ${blob}`) {
+      if (staged !== was.get(file)) {
+        told.push(`${file} was staged anew during the check: that stays staged, and did not land`);
+        continue;
+      }
+      told.push(`${file} had another version staged, older than the file that landed: it is no longer staged, and \`git show ${staged.split(" ")[1]!.slice(0, 12)}\` has it`);
+    }
+    entries.push(`${mode === "000000" ? "0" : mode} ${blob}\t${file}\0`);
   }
   if (sha(root, "HEAD") !== from) return false;
   const args = ["update-index", "-z", "--index-info"];
@@ -230,16 +280,18 @@ function moveHere(root: string, from: string, to: string, message: string): bool
     if (r.status === 0) break;
     if (!indexBusy(r.stderr) || Date.now() > until) throw new Error(`git update-index: ${r.stderr.trim()}`);
   }
-  return gitTry(root, ["update-ref", "-m", `land: ${message.split("\n")[0]}`, "HEAD", to, from]).code === 0;
+  if (gitTry(root, ["update-ref", "-m", `land: ${message.split("\n")[0]}`, "HEAD", to, from]).code !== 0) return false;
+  for (const t of told) say(t);
+  return true;
 }
 
 /** Moves the checkout's own branch, which was at `head`, to `ours`. Why it could not, or null. */
-function follow(l: Landing, head: string, ours: string): string | null {
+function follow(l: Landing, head: string, ours: string, was: Index): string | null {
   try {
     for (let at = head; ; at = sha(l.root, "HEAD")!) {
       const next = at === head ? { commit: ours } : joinOf(l.root, at, ours, `Merge the landing of ${l.game}: ${l.message}`);
       if ("conflict" in next) return `a commit made during the check changes the same lines (${some(next.conflict)})`;
-      if (moveHere(l.root, at, next.commit, l.message)) return null;
+      if (moveHere(l.root, at, next.commit, l.message, was, l.say)) return null;
     }
   } catch (e) {
     return e instanceof Error ? e.message : String(e);
@@ -272,6 +324,8 @@ async function landing(l: Landing, dir: string): Promise<Landed> {
   const hold = l.hold.map((p) => pathOf(root, p, [own]));
   for (const h of hold) if (!under(h, paths)) return no(`--hold ${h} is in nothing that lands`);
   const outside = (files: readonly string[]): readonly string[] => files.filter((f) => !under(f, paths));
+  /** What is open in the checkout now. */
+  const open = (): readonly string[] => names(gitTry(root, ["status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", "yard", ...paths]).out).map((f) => f.slice(3));
 
   // The newest of the branch, as the remote has it: null where it has none of that name.
   const newest = async (): Promise<string | null> => {
@@ -283,6 +337,7 @@ async function landing(l: Landing, dir: string): Promise<Landed> {
   let theirs = await newest();
 
   const head = sha(root, "HEAD")!;
+  const index = indexOf(root);
   const tree = snapshot(root, paths, { on: head, hold });
   const ours = tree === git(root, ["rev-parse", `${head}^{tree}`]).trim() ? head : git(root, ["commit-tree", tree, "-p", head, "-m", l.message]).trim();
   const taken = names(git(root, ["diff-tree", "-r", "-z", "--name-only", "--no-renames", head, ours]));
@@ -305,22 +360,51 @@ async function landing(l: Landing, dir: string): Promise<Landed> {
   let joined = joinedOf();
   if ("conflict" in joined) return clash(joined.conflict);
 
-  const changedBy = (commit: string): readonly string[] => (theirs === null ? taken : names(git(root, ["diff-tree", "-r", "-z", "--name-only", "--no-renames", theirs, commit])));
-  const look = async (commit: string, much: Much): Promise<Checked> => {
+  /** The branch without this landing. One that is new begins where the remote's others end. */
+  const base = (): string | null => theirs ?? (names(git(root, ["rev-list", "--boundary", ours, "--not", `--remotes=${REMOTE}`]).replaceAll("\n", "\0")).find((c) => c.startsWith("-"))?.slice(1) ?? null);
+  const changedBy = (commit: string): readonly string[] => ((b) => (b === null ? taken : names(git(root, ["diff-tree", "-r", "-z", "--name-only", "--no-renames", b, commit]))))(base());
+  const place = (commit: string): void => {
+    const pin = gitTry(root, ["show", `${commit}:${own}/release.json`]);
+    placeAt(root, commit, dir, partsOf(pin.code === 0 ? pin.out : null));
+  };
+  const check = async (commit: string, much: Much, known: readonly Red[]): Promise<Checked> => {
     const site = join(dir, "site");
     const pictures = join(dir, "pictures");
     // A check sees no page but its own. Pictures are each of one commit, and the last few stay for whoever looks later.
     if (much !== "types") rmSync(site, { recursive: true, force: true });
     for (const old of existsSync(pictures) ? readdirSync(pictures).map((f) => join(pictures, f)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs).slice(5) : []) rmSync(old);
-    const pin = gitTry(root, ["show", `${commit}:${own}/release.json`]);
-    placeAt(root, commit, dir, partsOf(pin.code === 0 ? pin.out : null));
-    const ask: Ask = { game: l.game, much, commit, paths, hold, changed: changedBy(commit), site, picture: join(pictures, `${l.game}-${short(commit)}.png`) };
+    place(commit);
+    const ask: Ask = { game: l.game, much, commit, paths, hold, changed: changedBy(commit), known, site, picture: join(pictures, `${l.game}-${short(commit)}.png`) };
     return l.check === undefined ? checkIn(root, dir, ask, say) : l.check(join(dir, "tree"), ask);
   };
-  const tell = (s: Stop, commit: string): string => `${s.file === null ? "" : `${s.file} `}${s.what}${s.file === null ? "" : `\n    ${whose(root, l, commit, paths, hold, new Set(taken), s.file)}`}${s.again === null ? "" : `\n    see it: ${s.again}`}`;
+  /** The check. What it finds red in files that do not land is held against the branch without this landing, in the same folder: only what was green there stops it. */
+  const look = async (commit: string, much: Much): Promise<Checked> => {
+    const c = await check(commit, much, []);
+    const without = base();
+    if (c.stops.length > 0 || c.elsewhere.length === 0 || without === null) return c;
+    const projects = [...new Set(c.elsewhere.map((x) => x.project))];
+    say(`${some(c.elsewhere.map((x) => x.file))} ${c.elsewhere.length === 1 ? "does" : "do"} not compile and ${c.elsewhere.length === 1 ? "does" : "do"} not land: is ${to} red there without this?`);
+    place(without);
+    if (l.check === undefined) install(root, dir);
+    const yard = join(dir, "tree/yard");
+    const compile = l.compile ?? (async (_, p) => ((r) => redIn(p, r.code === 0, r.out))(await runTimed(join(yard, "node_modules/.bin/tsc"), ["-p", p, "--pretty", "false"], yard, COMPILE_MS)));
+    const known: Red[] = [];
+    for (const p of projects) known.push(...(await compile(join(dir, "tree"), p)));
+    const mine = c.elsewhere.filter((x) => !known.some((k) => k.file === x.file && k.what === x.what));
+    if (mine.length > 0) return { ...c, stops: mine.map((x) => ({ file: x.file, what: `${x.what}\n    it compiles without this landing`, again: compileAgain(x.project) })) };
+    say("  it is: the check goes on");
+    return check(commit, much, known);
+  };
+  const tell = (s: Stop, commit: string): string => `${s.file === null ? "" : `${s.file} `}${s.what}${s.file === null ? "" : `\n    ${whose(root, l, commit, hold, taken, changedBy(commit), s.file)}`}${s.again === null ? "" : `\n    see it: ${s.again}`}`;
+  const tellAll = (all: readonly Stop[], commit: string): string => `${all.slice(0, NAMED).map((s) => tell(s, commit)).join("\n  ")}${all.length > NAMED ? `\n  and ${all.length - NAMED} more: ${[...new Set(all.slice(NAMED).map((s) => s.file ?? s.what))].slice(0, LISTED).join(", ")}` : ""}`;
 
   say(`${l.game} to ${to}: ${taken.length === 0 ? "what is committed here" : `${taken.length} file${taken.length === 1 ? "" : "s"} as ${taken.length === 1 ? "it stands" : "they stand"} now (${short(ours)})`}${joined.commit === ours ? "" : `, joined with the newest ${REMOTE}/${to} (${short(theirs!)})`}`);
-  if (before.length > 0) say(`  with it ${before.length === 1 ? "goes a commit" : `go ${before.length} commits`} made here before: ${some(before)}`);
+  for (const x of listOf(root, own, head, ours)) say(`  ${x}`);
+  if (before.length > 0) {
+    say(`  with it ${before.length === 1 ? "goes a commit" : `go ${before.length} commits`} made here before: ${some(before)}`);
+    const since = base();
+    if (since !== null) for (const x of listOf(root, own, since, joined.commit, new Set(changedBy(joined.commit).filter((f) => !taken.includes(f))))) say(`    ${x}`);
+  }
   if (l.words === null) say("  no list of private words: nothing was looked for");
   const checked = await look(joined.commit, l.quick ? "quick" : "all");
 
@@ -331,9 +415,11 @@ async function landing(l: Landing, dir: string): Promise<Landed> {
   for (const x of checked.advice) say(`advice: ${x}`);
   const lacking = lackingIn(root, l.game);
   if (lacking.length > 0) say(`advice: git ignores files of the game, so nobody else gets them: ${some(lacking)}`);
-  const open = outside(names(gitTry(root, ["status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", "yard"]).out).map((f) => f.slice(3)));
-  if (open.length > 0) say(`${checked.stops.length > 0 ? "changed here and not landed, in case it needs one (--path)" : "left open here"}: ${some(open)}`);
-  if (checked.stops.length > 0) return no(`${checked.stops.length === 1 ? "one thing stops it" : `${checked.stops.length} things stop it`}\n  ${checked.stops.map((s) => tell(s, (joined as { commit: string }).commit)).join("\n  ")}`);
+  if (checked.stops.length > 0) {
+    const beside = [...outside(open()), ...hold];
+    if (beside.length > 0) say(`changed or held here and not landed, in case it needs one (--path): ${some(beside)}`);
+    return no(`${checked.stops.length === 1 ? "one thing stops it" : `${checked.stops.length} things stop it`}\n  ${tellAll(checked.stops, joined.commit)}`);
+  }
 
   if (inStore(root, changedBy(joined.commit))) {
     const r = await renewToken(defaultRenew(root, REMOTE), root, GIT_S);
@@ -350,12 +436,18 @@ async function landing(l: Landing, dir: string): Promise<Landed> {
     if (joined.commit === was) return no(`it was checked, and ${REMOTE} takes no push to ${to}: ${p.message}`);
     say(`${to} moved during the check: joined with ${short(theirs!)}, and the types once more`);
     const again = await look(joined.commit, "types");
-    if (again.stops.length > 0) return no(`joined with what came to ${to} during the check it does not compile\n  ${again.stops.map((s) => tell(s, (joined as { commit: string }).commit)).join("\n  ")}`);
+    if (again.stops.length > 0) return no(`joined with what came to ${to} during the check it does not compile\n  ${tellAll(again.stops, joined.commit)}`);
   }
 
   // Here only the branch and the index entries of the files that landed change. Somebody may have committed meanwhile.
-  const left = follow(l, head, ours);
+  const left = follow(l, head, ours, index);
   if (left !== null) say(`!! ${to} has it, and ${on === "" ? "HEAD" : on} here does not: ${left}. \`git merge ${REMOTE}/${to}\` brings it`);
+  const still = open();
+  const inside = still.filter((f) => under(f, paths));
+  const [held, wroteOn] = [inside.filter((f) => under(f, hold)), inside.filter((f) => !under(f, hold))];
+  if (held.length > 0) say(`held, and as ${to} has it there: ${some(held)}`);
+  if (wroteOn.length > 0) say(`changed since the snapshot, and not landed yet: ${some(wroteOn)}`);
+  if (still.length > inside.length) say(`left open here: ${some(outside(still))}`);
   const lag = Number(git(root, ["rev-list", "--count", "--no-merges", joined.commit, "--not", "HEAD"]).trim());
   const s = Math.round((Date.now() - began) / 1000);
   say(`LANDED ${short(joined.commit)} on ${to} at ${new Date().toISOString().slice(11, 16)} UTC, in ${s >= 60 ? `${Math.floor(s / 60)} min ` : ""}${s % 60} s${l.quick ? " (--quick: nobody has played it)" : ""}`);

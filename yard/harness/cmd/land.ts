@@ -14,8 +14,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { ManifestError, readManifest } from "../../packages/core/node/manifest.ts";
-import { land, wordsIn } from "../run/land.ts";
 
 export const about = '--game <id> -m "<message>" [--path <more>] [--hold <path>] [--to <branch>] [--quick]: checks a snapshot of the game out of a checkout many hands write in, and only then moves the branch';
 
@@ -28,6 +26,14 @@ export async function main(argv: readonly string[]): Promise<number> {
   });
   const no = (why: string): number => (console.error(`yard land: ${why}`), 2);
   if (v.game === undefined || (v.message ?? "").trim() === "") return no(`usage: pnpm yard land ${about.split(":")[0]}`);
+  // Loaded here and not above: it runs out of the checkout that others write in, and one of its own files may be half written.
+  const loaded = await Promise.all([import("../../packages/core/node/manifest.ts"), import("../run/land.ts")]).catch((x: unknown) => {
+    const at = /file:\/\/\S*?\/(yard\/\S+?):(\d+)/.exec(x instanceof Error ? (x.stack ?? "") : "");
+    console.log(`NOT LANDED, nothing moved: \`yard land\` itself does not load${at === null ? "" : `, for ${at[1]} line ${at[2]}: somebody may be in the middle of it`}. ${x instanceof Error ? x.message : String(x)}`);
+    return null;
+  });
+  if (loaded === null) return 1;
+  const [{ ManifestError, readManifest }, { land, wordsIn }] = loaded;
   try {
     const list = v.private ?? (existsSync(WORDS) ? WORDS : null);
     if (list !== null && !existsSync(list)) return no(`there is no list ${list}`);

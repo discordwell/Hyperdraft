@@ -29,7 +29,7 @@ const good: Required<Script> = {
   walk: (a) => json(a, { said: "60 of 60 runs to an end at real health", findings: [] }),
   build: () => timed(),
   pages: (a) => json(a, { pages: 10, kinds: 3, failed: [], threw: null } satisfies FirstPages),
-  run: (a) => json(a, { game: "stub", seed: 1, said: "a run played in a browser: won in 9 actions", finding: null, logged: [] } satisfies PageRun),
+  run: (a) => json(a, { game: "stub", seed: 1, said: "a run played in a browser: won in 9 actions", finding: null, logged: [], notes: [] } satisfies PageRun),
   touch: (a) => json(a, { game: "stub", said: "3 of 3 cards used once", lines: [], seconds: 2, laps: {} } satisfies Touched),
 };
 
@@ -70,7 +70,7 @@ describe("whether a game can be played through", () => {
     expect((await ask({ walk: (a, n) => json(a, { said: "walked", findings: n === 1 ? [crash] : [] }) })).findings).toEqual([]);
     expect((await ask({ build: (_a, n) => timed({ code: n === 1 ? 1 : 0, err: "killed" }) })).findings).toEqual([]);
     const stuck = { kind: "stuck", where: "the fight page", what: "no way on" } as const;
-    const run = (finding: PageRun["finding"]): PageRun => ({ game: "stub", seed: 4, said: "played", finding, logged: [] });
+    const run = (finding: PageRun["finding"]): PageRun => ({ game: "stub", seed: 4, said: "played", finding, logged: [], notes: [] });
     expect((await ask({ run: (a, n) => json(a, run(n === 1 ? stuck : null)) })).findings).toEqual([]);
   });
 
@@ -109,7 +109,7 @@ describe("whether a game can be played through", () => {
 
   it("is no for a page that would not take what it offers, with the seed; what the page logged and got past is advice", async () => {
     const finding = { kind: "refused", where: "the fight page, after 3 actions", what: "the page offers end and does not take it" } as const;
-    const p = await ask({ run: (a) => json(a, { game: "stub", seed: 7, said: "not finished in 3 actions", finding, logged: ["a warning\nat x"] }, 1) });
+    const p = await ask({ run: (a) => json(a, { game: "stub", seed: 7, said: "not finished in 3 actions", finding, logged: ["a warning\nat x"], notes: [] }, 1) });
     expect(p.findings).toEqual([{ ...finding, again: "pnpm client:build --game stub && node loops/page-run.ts --game stub --seed 7" }]);
     expect(p.advice.map((f) => f.message)).toEqual(["a warning"]);
   });

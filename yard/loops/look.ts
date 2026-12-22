@@ -33,6 +33,7 @@ import { serve } from "../packages/shell/gfx/serve.ts";
 import type { Point, TouchPage } from "../packages/shell/gfx/touch-page.ts";
 import { graphicsOf } from "./client.ts";
 import { type Moment, Runs, type Walked, readFound, runsOf } from "./moments.ts";
+import { PageDied } from "./page-up.ts";
 import { needClient } from "./steps.ts";
 import { CACHE, type Frame, baseTier, cardNamed, drawsSlowly, fightsOf, framesOf, hasEnergy, landed, loadSave, openPage, plainFight, poolOf, withCards } from "./touch-state.ts";
 import { type Page, type Win, kindOf } from "./whole.ts";
@@ -314,7 +315,12 @@ export async function main(argv: readonly string[]): Promise<number> {
   if (v.hold) return await hold({ game: v.game!, at: v.at ?? null, tree: v.tree ?? null }), await new Promise<number>(() => undefined);
   const orders = positionals[0] === "-" ? readFileSync(0, "utf8").split("\n").filter((l) => l.trim() !== "") : ordersIn(positionals);
   if (v.once && v.game !== undefined) {
-    const held = await open({ game: v.game, at: v.at ?? null, tree: v.tree ?? null });
+    const held = await open({ game: v.game, at: v.at ?? null, tree: v.tree ?? null }).catch((x: unknown) => {
+      if (!(x instanceof PageDied)) throw x;
+      console.log(`not done: the page throws as it loads and never comes up\npage error: ${x.message}`);
+      return null;
+    });
+    if (held === null) return 1;
     try {
       for (const line of orders) console.log(await held.order(line));
       return 0;

@@ -15,7 +15,6 @@ import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { readManifest } from "../../packages/core/node/manifest.ts";
-import { buildClient } from "../../packages/shell/bin/build.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 /** `site`: the folder of the site's build, or null where only the tree itself builds, and then `why`. */
@@ -132,7 +131,7 @@ async function main(argv: readonly string[]): Promise<number> {
   } catch (e) {
     const why = e instanceof Error ? e.message : String(e);
     try {
-      await buildClient(m, { quiet: true });
+      await (await import("../../packages/shell/bin/build.ts")).buildClient(m, { quiet: true });
     } catch (x) {
       console.error(x instanceof Error ? x.message : String(x));
       return 1;

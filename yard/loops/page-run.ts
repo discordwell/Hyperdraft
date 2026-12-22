@@ -13,11 +13,11 @@
 // to begin (`data-control="new-regular"`), and an action whose gesture its page does not name (a drag on a canvas) is
 // taken through the page's own hook: the page still has to draw what comes of it, and says at the end how many there were.
 //
-//   node loops/page-run.ts --game ID [--seed N] [--out FILE] [--plant refused-action|panel]
+//   node loops/page-run.ts --game ID [--seed N] [--out FILE] [--plant refused-action|panel|undo]
 //
 // The first act of a turn that can be taken back is: UNDO pressed, the page as it was before the act, the act made again.
-// A page may stand still after that and after nothing else: one that draws its fight itself is asked for it once more, on
-// pages beside the run's (undo-holds.ts).
+// A page may stand still after that and after nothing else, until something changes: whether its turn still ends is asked
+// on pages beside the run's (undo-holds.ts).
 //
 // The client must be built. It takes the machine's browser slot and a free port. Exits 0 (played), 1 (a finding), or
 // MACHINE_EXIT when no browser could be started, or it went away in the middle of the run.
@@ -43,6 +43,7 @@ import { ownGame } from "./own-walk.ts";
 import { enginePlayer } from "./player.ts";
 import { openRunStore } from "./run-store.ts";
 import { MACHINE_EXIT, loopGame, needClient } from "./steps.ts";
+import { PageDied } from "./page-up.ts";
 import { UNDO, undoHolds } from "./undo-holds.ts";
 import { readWiki } from "./wiki-open.ts";
 import { type Browser, type Client, type Win, kindOf, pastPanels, plantRefusedAction, revisionOf, sizeOf, startRun } from "./whole.ts";
@@ -65,7 +66,7 @@ const NAMED = 5;
 
 export type PageKind = "crash" | "refused" | "stuck" | "no-end";
 export type PageFinding = { readonly kind: PageKind; readonly where: string; readonly what: string };
-export type PageRun = { readonly game: string; readonly seed: number; readonly said: string; readonly finding: PageFinding | null; readonly logged: readonly string[] };
+export type PageRun = { readonly game: string; readonly seed: number; readonly said: string; readonly finding: PageFinding | null; /** What the page did otherwise than it should and got past. */ readonly logged: readonly string[]; /** What this look at it could not see, and where it left a picture. */ readonly notes: readonly string[] };
 
 /** One seed on the engine alone, to its end or CAP actions; `fights`: how many it passed. */
 function alone(e: E, pick: Pick, inFight: (s: S) => boolean, seed: number): { readonly ended: boolean; readonly fights: number; readonly actions: number } {
@@ -132,11 +133,24 @@ function plantPanel(): void {
   seen.observe(document, { attributes: true, childList: true, subtree: true });
 }
 
+/** After UNDO nothing ends the turn until another act is made: neither END TURN's button nor a key (HOLD FAST, 2026-12-22). */
+function plantUndoDead(): void {
+  let dead = false;
+  const hear = (e: Event): void => {
+    const on = e.target instanceof Element ? e.target.closest("[data-control]")?.getAttribute("data-control") : null;
+    if (e.type === "pointerdown" && on !== "undo" && on !== "end-turn") dead = false;
+    if (dead && (e instanceof KeyboardEvent || on === "end-turn")) e.stopImmediatePropagation(), e.preventDefault();
+    if (e.type === "click" && on === "undo") dead = true;
+  };
+  for (const kind of ["keydown", "pointerdown", "mousedown", "click"]) addEventListener(kind, hear, true);
+}
+const PLANTS: Readonly<Record<string, () => void>> = { "refused-action": plantRefusedAction, panel: plantPanel, undo: plantUndoDead };
+
 /**
  * Plays the run in the page. `newPick` starts the player afresh, so it plays as it played on the engine alone. `absent`
  * gathers the files the page asked for in vain: it goes on without a picture its build does not carry, and says nothing.
  */
-async function play(browser: Browser, url: string, client: Client, seed: number, newPick: () => Pick, plant: string | null, own: boolean, flat: boolean, absent: Set<string>): Promise<Played> {
+async function play(browser: Browser, url: string, client: Client, seed: number, newPick: () => Pick, plant: (() => void) | null, own: boolean, flat: boolean, absent: Set<string>): Promise<Played> {
   const e = client.engine;
   const ctx = await browser.newContext({ viewport: sizeOf(SIZE) });
   ctx.setDefaultTimeout(WAIT_MS);
@@ -144,9 +158,9 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   const kept = await openRunStore();
   await page.route("**/runlog", async (route) => route.fulfill({ status: await kept.take(route.request().postData()) }));
   if (flat) await page.addInitScript(no3d);
-  if (plant === "refused-action") await page.addInitScript(plantRefusedAction);
-  if (plant === "panel") await page.addInitScript(plantPanel);
-  const logged: string[] = flat ? ["played with no 3D drawn: this machine has no graphics card, so the look of it was not tried"] : [];
+  if (plant !== null) await page.addInitScript(plant);
+  const logged: string[] = [];
+  const notes: string[] = flat ? ["played with no 3D drawn: this machine has no graphics card, so the look of it was not tried"] : [];
   page.on("response", (r) => {
     const { pathname } = new URL(r.url());
     if (r.status() >= 400 && !pathname.endsWith("/runlog")) absent.add(decodeURIComponent(pathname));
@@ -165,9 +179,9 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     await heard().catch(() => undefined);
     const where = `the ${await kindOf(page).catch(() => "blank")} page, after ${n} action${n === 1 ? "" : "s"}`;
     const picture = join(tmpdir(), `page-run-${client.id}-${seed}.png`);
-    await page.screenshot({ path: picture, timeout: 10_000 }).then(() => logged.push(`the page as it stood then: ${picture}`), () => undefined);
+    await page.screenshot({ path: picture, timeout: 10_000 }).then(() => notes.push(`the page as it stood then: ${picture}`), () => undefined);
     const [error] = said;
-    return { n, hooked, result: null, logged, finding: error !== undefined && kind !== "no-end" ? { kind: "crash", where, what: `${what}; the page said: ${error.split("\n")[0]}` } : { kind, where, what } };
+    return { n, hooked, result: null, logged, notes, finding: error !== undefined && kind !== "no-end" ? { kind: "crash", where, what: `${what}; the page said: ${error.split("\n")[0]}` } : { kind, where, what } };
   };
   const words = (x: unknown): string => (x instanceof Error ? x.message.split("\n")[0]! : String(x));
   try {
@@ -176,7 +190,9 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       // played takes fifty frames.
       await startRun(page, url, { seed, difficulty: "regular", resting: true });
     } catch (x) {
-      return await found("stuck", `the page did not start a run: ${words(x)}`);
+      if (!(x instanceof PageDied)) return await found("stuck", `the page did not start a run: ${words(x)}`);
+      logged.push(`page error: ${words(x)}`);
+      return await found("crash", `the page throws as it loads and never comes up: ${words(x)}`);
     }
     let s: S = e.newRun({ seed, difficulty: "regular", variant: null }, e.profiles.fresh);
     const pick = newPick();
@@ -265,7 +281,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         n++;
         last = key;
         await heard();
-        if ((await kindOf(page)) === "ending") return { n, hooked, result: "over", logged, finding: null };
+        if ((await kindOf(page)) === "ending") return { n, hooked, result: "over", logged, notes, finding: null };
         continue;
       }
       let turn: readonly ActionKey[];
@@ -310,7 +326,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
           if (k !== "ending") return await found("stuck", `the run ${ended} and no ending is drawn`);
           const wrong = await kept.judge(client, s);
           if (wrong !== null) logged.push(wrong);
-          return { n, hooked, undone, result: ended, logged, kept: wrong === null, finding: null };
+          return { n, hooked, undone, result: ended, logged, notes, kept: wrong === null, finding: null };
         }
         if (open && (await canUndo())) {
           const { wrong, stops } = await takeBack(key, before);
@@ -326,7 +342,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         if (key !== chosen) break; // off the player's plan: it plans again from here
       }
     }
-    return { n, hooked, result: null, logged, finding: null };
+    return { n, hooked, undone, result: null, logged, notes, finding: null };
   } catch (x) {
     return await found("stuck", words(x));
   } finally {
@@ -335,7 +351,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   }
 }
 /** How the run went in the page: its actions, how it ended, what the page logged, and what stopped it. */
-type Played = { readonly n: number; /** Of those, the ones taken through the page's hook. */ readonly hooked: number; /** How many acts were taken back and made again. */ readonly undone?: number; readonly result: string | null; readonly logged: readonly string[]; readonly finding: PageFinding | null; /** Whether its record was taken by the site's store and played again. */ readonly kept?: boolean };
+type Played = { readonly n: number; /** Of those, the ones taken through the page's hook. */ readonly hooked: number; /** How many acts were taken back and made again. */ readonly undone?: number; readonly result: string | null; readonly logged: readonly string[]; readonly notes: readonly string[]; readonly finding: PageFinding | null; /** Whether its record was taken by the site's store and played again. */ readonly kept?: boolean };
 
 async function main(argv: readonly string[]): Promise<number> {
   const m = loopGame(argv);
@@ -352,14 +368,17 @@ async function main(argv: readonly string[]): Promise<number> {
     }
     console.log(`page-run ${m.id}: ${r.said}${r.finding === null ? "" : `\n  ${r.finding.kind}: ${r.finding.where}: ${r.finding.what}`}`);
     for (const l of r.logged) console.log(`  logged: ${l}`);
+    for (const l of r.notes) console.log(`  ${l}`);
     return r.finding === null ? 0 : 1;
   };
   const given = flag("--seed") === undefined ? null : Number(flag("--seed"));
-  if (c.kind !== "shell") return write({ game: m.id, seed: 0, said: "its client is an app of its own, not drawn by the shell: its build is read and its page is not played", finding: null, logged: [] });
+  if (c.kind !== "shell") return write({ game: m.id, seed: 0, said: "its client is an app of its own, not drawn by the shell: its build is read and its page is not played", finding: null, logged: [], notes: [] });
   const dist = flag("--site") ?? graphicsOf(m, c).dist;
   if (!existsSync(join(dist, "index.html"))) throw new Error(`no build of ${m.id} at ${dist}: pnpm client:build --game ${m.id} first`);
-  const crash = (what: string): number => write({ game: m.id, seed: given ?? 0, said: "no run was played in the page", finding: { kind: "crash", where: "the client's engine, with no page", what }, logged: [] });
+  const crash = (what: string): number => write({ game: m.id, seed: given ?? 0, said: "no run was played in the page", finding: { kind: "crash", where: "the client's engine, with no page", what }, logged: [], notes: [] });
   const own = m.rules === "own";
+  const plant = flag("--plant") === undefined ? null : PLANTS[flag("--plant")!];
+  if (plant === undefined) throw new Error(`no plant is called ${flag("--plant")}: ${Object.keys(PLANTS).join(", ")}`);
   let client: Client;
   let run: ReturnType<typeof chooseRun>;
   try {
@@ -386,8 +405,8 @@ async function main(argv: readonly string[]): Promise<number> {
         const absent = new Set<string>();
         const flat = await drawsSlowly(browser);
         const [p, undo] = await Promise.all([
-          play(browser, server.url, client, run.seed, run.newPick, flag("--plant") ?? null, own, flat, absent),
-          own ? undoHolds(browser, server.url, client.engine, run, { flat, size: sizeOf(SIZE), waitMs: WAIT_MS }) : null,
+          play(browser, server.url, client, run.seed, run.newPick, plant, own, flat, absent),
+          undoHolds(browser, server.url, client.engine, run, { flat, size: sizeOf(SIZE), waitMs: WAIT_MS, plant }),
         ]);
         if (!browser.isConnected()) {
           console.error(`page-run: the browser itself went away after ${p.n} actions of the run (${p.finding?.what ?? "no word why"}): the page was not judged`);
@@ -396,7 +415,7 @@ async function main(argv: readonly string[]): Promise<number> {
         const wiki = existsSync(join(dist, "wiki/index.html")) ? await readWiki(browser, `${server.url}wiki/`) : null;
         const vain = [...absent].sort();
         const missing = vain.length === 0 ? [] : [`${vain.length} file${vain.length === 1 ? "" : "s"} the page asked for ${vain.length === 1 ? "is" : "are"} not in its build: ${vain.slice(0, NAMED).join(", ")}${vain.length > NAMED ? " and more" : ""}`];
-        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said}${p.hooked === 0 ? "" : `; ${p.hooked} of them by the page's hook, its page naming no control for them`})${p.undone ? `, ${p.undone} act${p.undone === 1 ? "" : "s"} taken back and made again` : ""}${p.kept === true ? ", its record taken by the site's store and played again from it" : ""}${wiki === null ? "" : `, ${wiki.pages} pages of its wiki opened`}${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding ?? (undo?.stuck === true ? { kind: "stuck", where: "a fight's page", what: undo.said } : null), logged: [...p.logged, ...(undo === null || undo.stuck ? [] : [undo.said]), ...missing, ...(wiki?.faults ?? [])] });
+        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said}${p.hooked === 0 ? "" : `; ${p.hooked} of them by the page's hook, its page naming no control for them`})${p.undone ? `, ${p.undone} act${p.undone === 1 ? "" : "s"} taken back and made again` : ""}${undo.is === "holds" ? `, and ${undo.said}` : ""}${p.kept === true ? ", its record taken by the site's store and played again from it" : ""}${wiki === null ? "" : `, ${wiki.pages} pages of its wiki opened`}${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding ?? (undo.is === "stuck" ? { kind: "stuck", where: "a fight's page", what: undo.said } : null), logged: [...p.logged, ...(undo.is === "stuck" && p.finding !== null ? [undo.said] : []), ...missing, ...(wiki?.faults ?? [])], notes: [...p.notes, ...(undo.is === "not tried" && p.finding === null ? [undo.said] : [])] });
       } finally {
         await browser.close();
       }

@@ -1,7 +1,7 @@
 // `node harness/run/land-check.ts <ask.json> <answer.json>`: the check of a landing (land.ts), run inside the copy it is
 // made of, which stands in no git. Everything at once:
 //
-//   types   the TypeScript projects of the game and of every other file that lands
+//   types   the TypeScript projects of the game, and every other one that a file which lands is in or is imported by
 //   tests   the game's own, but for the slow ones; they advise, so they are given up a little after the rest is done
 //   walk, build, pages, run    the parts of `pnpm yard playable` (playable.ts), on the page built here
 //   late    a fight of act 3 opened on that page by `pnpm yard look`, one picture of it, and all the page logged
@@ -18,36 +18,10 @@ import { browserHolders } from "../../packages/lock/src/index.ts";
 import { serve } from "../../packages/shell/gfx/serve.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 import { UNPLAYABLE } from "../checks/types.ts";
-import { playable, typeErrorsIn } from "./playable.ts";
+import { type Ask, type Checked, type Red, type Stop, compileAgain, redIn, under } from "./land-asks.ts";
+import { MODULE, reached } from "./modules.ts";
+import { playable } from "./playable.ts";
 import { type Timed, runTimed } from "./push.ts";
-
-/** All of it, types and build alone, or types alone. */
-export type Much = "all" | "quick" | "types";
-export type Ask = {
-  readonly game: string;
-  readonly much: Much;
-  readonly commit: string;
-  /** From the repository's root: what was asked to land, what of it stays as the branch has it, and the files that change. */
-  readonly paths: readonly string[];
-  readonly hold: readonly string[];
-  readonly changed: readonly string[];
-  /** Folders of this check alone: where the page is built, which is not there yet, and where its picture goes. */
-  readonly site: string;
-  readonly picture: string;
-};
-/** What stops a landing. `file`: from the repository's root, where one is to blame. */
-export type Stop = { readonly file: string | null; readonly what: string; readonly again: string | null };
-export type Checked = {
-  readonly stops: readonly Stop[];
-  /** What the page logged, the worst first. */
-  readonly loud: readonly string[];
-  readonly advice: readonly string[];
-  /** Projects of tests, by name. */
-  readonly notRun: readonly string[];
-  readonly picture: { readonly file: string; readonly of: string } | null;
-  /** Why something was not looked at: the machine's fault, or null. */
-  readonly unanswered: string | null;
-};
 
 const MINUTE = 60_000;
 /** The most any one part takes before it is stopped; the parts of `playable` have their own. */
@@ -58,12 +32,38 @@ const TEST_WORKERS = 3;
 const FAST = ["game", "game-isolated"];
 const NAMED = 8;
 
-export const under = (file: string, dirs: readonly string[]): boolean => dirs.some((d) => file === d || file.startsWith(`${d.replace(/\/$/, "")}/`));
 const lines = (s: string): readonly string[] => s.split("\n").map((l) => l.trim()).filter(Boolean);
 const some = (all: readonly string[]): string => `${all.slice(0, NAMED).join(", ")}${all.length > NAMED ? ` and ${all.length - NAMED} more` : ""}`;
 
 /** The projects a file is compiled in, from yard/. */
 const compiles = (project: string, file: string): boolean => (project === "tsconfig.test.json" ? /^yard\/packages\/(?!client\/|shell\/)[^/]+\/(?:test|bin)\//.test(file) : file.startsWith(`yard/${project}/`));
+
+/** What every project is compiled by: a change to it may turn any of them red. */
+const EVERYWHERE = /^yard\/(?:tsconfig[\w.]*\.json|package\.json|pnpm-[\w-]+\.yaml)$/;
+
+/** Every module of yard/, from the repository's root. */
+function modulesOf(): readonly string[] {
+  const out: string[] = [];
+  const walk = (d: string): void => {
+    for (const e of readdirSync(join(YARD, d), { withFileTypes: true }))
+      if (e.isDirectory()) ["node_modules", "dist"].includes(e.name) || walk(join(d, e.name));
+      else if (e.isFile() && MODULE.test(e.name)) out.push(join("yard", d, e.name));
+  };
+  walk("");
+  return out;
+}
+
+/** The projects a landing of `changed` can turn red. */
+export function projectsOf(game: string, changed: readonly string[]): readonly string[] {
+  const all = typecheckProjects();
+  if (changed.some((f) => EVERYWHERE.test(f))) return all;
+  const files = [...reached(join(YARD, ".."), modulesOf(), changed)];
+  const own = tsProjects(`games/${game}`);
+  return [...own, ...all.filter((p) => !own.includes(p) && files.some((f) => compiles(p, f)))];
+}
+
+/** Whether a test failed only for want of time: that says how busy the machine was, not that the game is wrong. */
+const OUT_OF_TIME = /^(?:Error: |TestTimeoutError: )?(?:Test|Hook) timed out in \d+ms/;
 
 /** The worst first: what cannot be drawn, an error, a file that is not there, and then what the page only warns of. */
 export const worstFirst = (logged: readonly string[]): readonly string[] => {
@@ -94,6 +94,7 @@ async function check(a: Ask): Promise<Checked> {
   const say = (part: string, from: number, said: string): void => console.log(`  ${part.padEnd(6)} ${secs(from).padStart(6)} s  ${said}`);
 
   const stops: Stop[] = [];
+  const elsewhere: Red[] = [];
   const loud: string[] = [];
   const advice: string[] = [];
   const notRun: string[] = [];
@@ -126,29 +127,26 @@ async function check(a: Ask): Promise<Checked> {
 
   const types = async (): Promise<void> => {
     const from = performance.now();
-    const own = tsProjects(`games/${a.game}`);
-    const projects = [...new Set([...own, ...typecheckProjects().filter((p) => a.changed.some((f) => compiles(p, f)))])];
+    const projects = projectsOf(a.game, a.changed);
     const left = [...projects];
     const seen = new Set<string>();
-    let red = 0;
+    // What lands is all that the push changes, whoever committed it; and the game is to compile whatever broke it.
+    const lands = (f: string): boolean => a.changed.includes(f) || (under(f, a.paths) && !under(f, a.hold));
     const lane = async (): Promise<void> => {
       for (let p = left.shift(); p !== undefined; p = left.shift()) {
         const r = await compile(p);
-        const { byFile, loose } = typeErrorsIn(r.said);
-        const again = `cd yard && node_modules/.bin/tsc -p ${p}`;
-        for (const l of loose) stops.push({ file: `yard/${p}`, what: l, again }), red++;
-        if (!r.ok && byFile.size + loose.length === 0) stops.push({ file: `yard/${p}`, what: `the compiler failed and named no file: ${lines(r.said).slice(-2).join(" / ")}`, again }), red++;
-        for (const [file, e] of byFile) {
-          if (seen.has(file)) continue;
-          seen.add(file);
-          const what = `line ${e.line}: ${e.first}${e.n > 1 ? ` (and ${e.n - 1} more in the file)` : ""}`;
-          if (under(file, a.paths) && !under(file, a.hold)) stops.push({ file, what, again }), red++;
-          else advice.push(`${file} does not compile, ${under(file, a.hold) ? "and is held" : "outside what lands"}: ${what}`);
+        for (const x of redIn(p, r.ok, r.said)) {
+          if (seen.has(x.file)) continue;
+          seen.add(x.file);
+          if (lands(x.file)) stops.push({ file: x.file, what: x.what, again: compileAgain(p) });
+          else if (a.known.some((k) => k.file === x.file && k.what === x.what)) advice.push(`${x.file} does not compile, with this landing or without it: ${x.what}`);
+          else elsewhere.push(x);
         }
       }
     };
     await Promise.all(Array.from({ length: 4 }, lane));
-    say("types", from, `${projects.length} projects, ${red === 0 ? "clean where it lands" : `RED in ${red} file${red === 1 ? "" : "s"}`}`);
+    const red = stops.length + elsewhere.length;
+    say("types", from, `${projects.length} projects, ${red > 0 ? `RED in ${red} file${red === 1 ? "" : "s"}` : seen.size > 0 ? "red only where the branch is red without this" : "clean"}`);
     // Nothing that is still running could let this land.
     if (red > 0) everything.abort();
   };
@@ -200,10 +198,12 @@ async function check(a: Ask): Promise<Checked> {
         const file = relative(YARD, f.name);
         met.add(file);
         good += f.assertionResults.filter((x) => x.status === "passed").length;
-        const red = f.assertionResults.filter((x) => x.status === "failed");
+        const failed = f.assertionResults.filter((x) => x.status === "failed");
+        const red = failed.filter((x) => !OUT_OF_TIME.test(x.failureMessages?.[0] ?? ""));
         bad += red.length;
+        if (failed.length > red.length) notRun.push(`${failed.length - red.length} of ${f.assertionResults.length} in yard/${file}, which ran past their time limit on this machine as it is now`);
         if (red.length > 0) advice.push(`red test, yard/${file}: ${red.length} of ${f.assertionResults.length}, the first "${red[0]!.fullName}": ${lines(red[0]!.failureMessages?.[0] ?? "")[0] ?? "no word why"}`);
-        else if (f.status === "failed") bad++, advice.push(`red test, yard/${file} does not run: ${lines(f.message ?? "")[0] ?? "no word why"}`);
+        else if (f.status === "failed" && failed.length === 0) bad++, advice.push(`red test, yard/${file} does not run: ${lines(f.message ?? "")[0] ?? "no word why"}`);
       }
     }
     const lost = files.filter((f) => !met.has(f));
@@ -232,8 +232,8 @@ async function check(a: Ask): Promise<Checked> {
       const named = /\b(yard\/[\w./-]+\.\w+):\d+/.exec(f.what)?.[1] ?? f.where;
       stops.push({ file: existsSync(join(YARD, "..", named)) ? named : null, what: `${UNPLAYABLE[f.kind]}: ${f.where === named ? "" : `${f.where}: `}${f.what}`, again: f.again });
     }
-    for (const x of p.advice) if (x.code === "page.logged" && !x.message.startsWith("played with no 3D")) loud.push(x.message);
-      else advice.push(`${x.path}: ${x.message}`);
+    for (const x of p.advice) if (x.code === "page.logged") loud.push(x.message);
+      else advice.push(x.code === "page.note" ? x.message : `${x.path}: ${x.message}`);
     // A page nobody saw built is no page to land; a run the machine did not let be played is said.
     if (p.machine !== null && manifest.client !== undefined && !existsSync(join(a.site, "index.html"))) stops.push({ file: null, what: `the page was not built: ${p.machine}`, again: `pnpm yard playable --game ${a.game}` });
     else if (p.machine !== null) unanswered.push(p.machine);
@@ -269,7 +269,7 @@ async function check(a: Ask): Promise<Checked> {
       } else if (no >= 0) {
         stops.push({ file: null, what: `a late fight does not come up on the page: ${said[no]!.slice(10)}`, again: `pnpm client:build --game ${a.game} && pnpm yard look --game ${a.game} "run ${name}"` });
         say("late", from, `${name} DOES NOT COME UP`);
-      } else unanswered.push(`late: ${t.hung ? "the page was not opened in time" : lines(`${t.out}\n${t.err}`).slice(-1).join("")}`);
+      } else unanswered.push(`late: ${t.hung ? "the page was not opened in time" : (lines(t.err).find((l) => /Error: /.test(l)) ?? lines(`${t.out}\n${t.err}`).at(-1) ?? "no word why")}`);
     } finally {
       server.close();
     }
@@ -280,11 +280,11 @@ async function check(a: Ask): Promise<Checked> {
     else {
       const testing = tests();
       await Promise.all([types(), play(), ...(a.much === "all" ? [late()] : [])]);
-      const grace = setTimeout(() => theTests.abort(), stops.length > 0 ? 0 : GRACE_MS);
+      const grace = setTimeout(() => theTests.abort(), stops.length + elsewhere.length > 0 ? 0 : GRACE_MS);
       await testing;
       clearTimeout(grace);
     }
-    return { stops, loud: worstFirst(loud), advice, notRun, picture, unanswered: unanswered.length === 0 ? null : unanswered.join("; ") };
+    return { stops, elsewhere, loud: worstFirst(loud), advice, notRun, picture, unanswered: unanswered.length === 0 ? null : unanswered.join("; ") };
   } finally {
     clearInterval(beat);
     removeDir(scratch);

@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Manifest } from "../packages/core/node/manifest.ts";
 import { type TouchPage, touchPage } from "../packages/shell/gfx/touch-page.ts";
 import { drawsSlowly, no3d } from "./no-3d.ts";
+import { openUp } from "./page-up.ts";
 import type { Browser, Page, Win } from "./whole.ts";
 
 export type Frame = { readonly id: string; readonly tags: readonly string[]; readonly save: unknown };
@@ -158,9 +159,7 @@ export async function openPage(browser: Browser, url: string, o: { readonly held
   await page.addInitScript(touchPage);
   if (o.plant) await page.addInitScript(o.plant);
   if (o.flat) await page.addInitScript(no3d);
-  await page.goto(`${url.replace(/[^/]*$/, "")}index.html?hooks=1${o.held ? "&frozen=1" : ""}`);
-  await page.waitForFunction(() => "__yard" in window, null, { timeout: 60_000 });
-  await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  await openUp(page, `${url.replace(/[^/]*$/, "")}index.html?hooks=1${o.held ? "&frozen=1" : ""}`, 60_000);
   return page;
 }
 export { drawsSlowly };

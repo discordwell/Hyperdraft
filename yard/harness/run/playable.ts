@@ -35,6 +35,7 @@ import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 import { LIMITS } from "../targets.ts";
 import type { FirstPages } from "./first-pages.ts";
 import type { Fault } from "./guard.ts";
+import { typeErrorsIn } from "./land-asks.ts";
 import { MODULE, moduleGraph } from "./modules.ts";
 import { type Timed, runTimed } from "./push.ts";
 import type { SiteBuilt } from "./site-copy.ts";
@@ -90,29 +91,6 @@ export const isTest = (path: string): boolean => /(?:^|\/)(?:test|tests|fixtures
 export function runsOf(m: Manifest): ReadonlySet<string> {
   const client = m.client;
   return moduleGraph(m.root, [m.pack.module, ...(client !== undefined && MODULE.test(client) ? [client] : [])]).files;
-}
-
-const TS_ERROR = /^(\S.*?)\((\d+),(\d+)\): (error TS\d+: .*)$/;
-
-/**
- * What a compile said: each file with errors, from the repository's root, by its first line and its first error; and what
- * it says of no file (its config, a missing one). `out`: the compiler's own output, its paths from yard/.
- */
-export function typeErrorsIn(out: string): { readonly byFile: ReadonlyMap<string, { readonly line: number; readonly first: string; readonly n: number }>; readonly loose: readonly string[] } {
-  const byFile = new Map<string, { line: number; first: string; n: number }>();
-  const loose: string[] = [];
-  for (const l of out.split("\n")) {
-    const m = TS_ERROR.exec(l);
-    if (m === null) {
-      if (/^error TS\d+: /.test(l)) loose.push(l.trim());
-      continue;
-    }
-    const file = join("yard", m[1]!);
-    const had = byFile.get(file);
-    if (had === undefined) byFile.set(file, { line: Number(m[2]), first: m[4]!, n: 1 });
-    else had.n++;
-  }
-  return { byFile, loose };
 }
 
 /**
@@ -243,7 +221,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     return {
       findings: r.finding === null ? [] : [{ ...r.finding, again: `pnpm client:build --game ${m.id} && node loops/page-run.ts --game ${m.id} --seed ${r.seed}` }],
       said: r.said,
-      advice: [...new Set(r.logged)].map((l) => ({ code: "page.logged", path: m.client!, message: l.split("\n")[0]! })),
+      advice: [["page.logged", r.logged], ["page.note", r.notes]].flatMap(([code, said]) => [...new Set(said)].map((l) => ({ code: code as string, path: m.client!, message: l.split("\n")[0]! }))),
     };
   };
 
@@ -293,9 +271,21 @@ export async function playable(i: PlayableInput): Promise<Playable> {
   try {
     const drawn = m.client !== undefined;
     const shell = drawn && MODULE.test(m.client!);
-    // Side by side first, each asked once; what needs a second asking is asked after, alone.
     const asks = (name: PartName): boolean => i.parts?.includes(name) !== false;
-    const first = await Promise.all([asks("types") ? types() : nothing(), asks("walk") ? walk() : nothing(), !asks("build") ? nothing() : drawn ? build() : nothing("the text game: it names no client yet")]);
+    /** Says a part's answer, once: a run of minutes is watched. */
+    const told = new Set<PartName>();
+    const tell = (name: PartName, out: PartOut): PartOut => {
+      if (!told.has(name) && (asks(name) || name === "touch")) say(`${name} (${(took.get(name) ?? 0).toFixed(1)} s): ${"machine" in out ? `not answered: ${plain(out.machine)}` : out.findings.length === 0 ? (out.said ?? "nothing found") : `${out.findings.length} finding${out.findings.length === 1 ? "" : "s"}`}`);
+      told.add(name);
+      return out;
+    };
+    /** Says it already where it is not asked again. */
+    const early = async (name: PartName, part: Promise<PartOut>): Promise<PartOut> => {
+      const out = await part;
+      return "machine" in out || out.findings.length > 0 ? out : tell(name, out);
+    };
+    // Side by side first, each asked once; what needs a second asking is asked after, alone.
+    const first = await Promise.all([asks("types") ? types() : nothing(), asks("walk") ? early("walk", walk()) : nothing(), !asks("build") ? nothing() : drawn ? early("build", build()) : nothing("the text game: it names no client yet")]);
     /** The part, whose first answer is in already. */
     const asked = (one: PartOut, part: () => Promise<PartOut>): (() => Promise<PartOut>) => {
       let given = false;
@@ -319,7 +309,8 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     ];
     const built = outs[2]!.out;
     if (shell && !("machine" in built) && built.findings.length === 0) {
-      const [drew, ran, used] = await Promise.all([own || !asks("pages") ? null : pages(), asks("run") ? browser() : null, own || i.cards !== true ? null : touch()]);
+      for (const o of outs.slice(1)) tell(o.name, o.out);
+      const [drew, ran, used] = await Promise.all([own || !asks("pages") ? null : early("pages", pages()), asks("run") ? early("run", browser()) : null, own || i.cards !== true ? null : early("touch", touch())]);
       if (drew !== null) outs.push({ name: "pages", out: await twice("pages", asked(drew, pages)) });
       if (ran !== null) outs.push({ name: "run", out: await twice("run", asked(ran, browser), (f) => browser(Number(/--seed (\d+)$/.exec(f.again)?.[1] ?? 1))) });
       if (used !== null) outs.push({ name: "touch", out: await twice("touch", asked(used, touch), (f) => touch([...f.again.matchAll(/--card "([^"]+)"/g)].map((c) => c[1]!))) });
@@ -333,7 +324,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     }
     const answered = outs.flatMap((o) => ("machine" in o.out ? [] : [o.out]));
     const stopped = outs.flatMap((o) => ("machine" in o.out ? [`${o.name}: ${plain(o.out.machine)}`] : []));
-    for (const o of outs) if (asks(o.name) || o.name === "touch") say(`${o.name} (${(took.get(o.name) ?? 0).toFixed(1)} s): ${"machine" in o.out ? `not answered: ${plain(o.out.machine)}` : o.out.findings.length === 0 ? (o.out.said ?? "nothing found") : `${o.out.findings.length} finding${o.out.findings.length === 1 ? "" : "s"}`}`);
+    for (const o of outs) tell(o.name, o.out);
     return {
       game: m.id,
       commit: i.commit,
