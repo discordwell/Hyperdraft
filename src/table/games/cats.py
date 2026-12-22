@@ -95,12 +95,13 @@ class Cats(TableGame):
         def house(side: int) -> dict[str, Any]:
             t, head, who = h.totals[side], h.heads[side], WHO[side != me]
             hand = h.hand[side] if side == me else [c for c in h.hand[side] if h.seen[me] >> c & 1]
-            cards[f"{who}_head"] = {"name": head.name, "kind": "head", "key": head.key, "text": head.text,
+            says = head.text if side == me else head.theirs
+            cards[f"{who}_head"] = {"name": head.name, "kind": "head", "key": head.key, "text": says,
                                     "short": head.short, "flavor": head.flavor}
             for place, text in zip(E.PLACES, _says(h, side)):
                 cards[f"{who}_{place}"] = {"name": f"{'Your' if side == me else 'Their'} {place}", "kind": "place",
                                            "key": place, "text": text}
-            return {"head": {"key": head.key, "name": head.name, "text": head.text},
+            return {"head": {"key": head.key, "name": head.name, "text": says},
                     "hand": [show(c) for c in hand], "hand_size": len(h.hand[side]), "library": len(h.library[side]),
                     **{E.PLACES[p]: [show(c) for c in h.lie[side][p]] for p in range(3)},
                     "counts": {E.PLACES[p]: t[p] for p in range(3)},

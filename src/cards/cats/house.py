@@ -71,7 +71,7 @@ class ShowsTheDoor(Power):
 class HerCouch(Power):
     each = 2
     text = f"While she is on the couch, every cat on it is worth {each} points."
-    short = f"On the couch: {each} points a cat there"
+    short = f"Her couch: {each} points a cat"
     adds = Adds(on=COUCH, couch_each=each)
 
 
@@ -421,38 +421,44 @@ CATS: dict[str, Cat] = {c.key: c for c in (
 class Karen(Head):
     couch_gives = 2
     text = f"Each cat on your couch makes the others {couch_gives} better, not 1."
-    short = f"Your couch cats give {couch_gives}, not 1"
+    theirs = f"Each cat on their couch makes the others {couch_gives} better, not 1."
+    short = f"Couch cats give {couch_gives}, not 1"
 
 
 class Reginald(Head):
     keeps = SUNBEAM
     text = "Nothing goes wrong in the sunbeam: your cats lie down in yours even when they lose."
-    short = "Your losers stay in your sunbeam"
+    theirs = "Nothing goes wrong in the sunbeam: their cats lie down in theirs even when they lose."
+    short = "Losers keep the sunbeam"
 
 
 class MayhemTheThird(Head):
     room = 3
     text = f"Your bowl holds {BOWL_HOLDS + room}."
-    short = f"Your bowl holds {BOWL_HOLDS + room}"
+    theirs = f"Their bowl holds {BOWL_HOLDS + room}."
+    short = f"The bowl holds {BOWL_HOLDS + room}"
 
 
 class Gary(Head):
     eyes = True
     text = "You always see their hand."
-    short = "You see their hand"
+    theirs = "They always see your hand."
+    short = "Sees the other hand"
 
 
 class Greg(Head):
     hits_back = True
     after_loss = 2
     text = f"After you lose a trick you lead the next, and that cat is {after_loss} better."
-    short = f"Lose: lead next, {after_loss} better"
+    theirs = f"After they lose a trick they lead the next, and that cat is {after_loss} better."
+    short = f"Loses: leads next, {after_loss} better"
 
 
 class Zoomies(Head):
     their_sun = -1
     text = f"Nobody naps: their sunbeam is worth {SUN_POINTS + their_sun} a cat."
-    short = f"Their sunbeam pays {SUN_POINTS + their_sun}"
+    theirs = f"Nobody naps: your sunbeam is worth {SUN_POINTS + their_sun} a cat."
+    short = f"The other sunbeam pays {SUN_POINTS + their_sun}"
 
 
 HEADS: dict[str, Head] = {h.key: h for h in (

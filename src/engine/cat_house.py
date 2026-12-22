@@ -137,6 +137,7 @@ class Head:
     """The cat at the head of a house: one rule, always on for its side."""
 
     text: str = ""
+    theirs: str = ""  # the same, told to the other side
     short: str = ""
     room = 0  # the bowl holds this many more
     couch_gives = 1  # how much better each cat on the couch makes the others

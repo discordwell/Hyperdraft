@@ -12,8 +12,9 @@ interface Order { key: string; job: Job; done: (out: Baked | null) => void }
 
 const ready = new Map<string, Baked | null>();
 const asked = new Map<string, Promise<Baked | null>>();
-const soon: Order[] = []; // somebody looks at the place where it goes
-const later: Order[] = []; // what will be wanted
+/** What is painted first: what the eye goes to, the rest of what is on the screen, and what will be wanted. */
+export const FIRST = 0, SHOWN = 1, LATER = 2;
+const queues: Order[][] = [[], [], []];
 const idle: Worker[] = [];
 let hands = 0, count = 0;
 
@@ -23,10 +24,10 @@ function hire(): Worker {
 }
 
 function next() {
-  while (soon.length || later.length) {
+  for (let queue; (queue = queues.find((q) => q.length)); ) {
     const worker = idle.pop() ?? (hands < HANDS ? hire() : undefined);
     if (!worker) return;
-    const { key, job, done } = (soon.shift() ?? later.shift())!, n = ++count;
+    const { key, job, done } = queue.shift()!, n = ++count;
     const end = (out: Baked | null) => {
       worker.onmessage = worker.onerror = null;
       ready.set(key, out);
@@ -42,16 +43,18 @@ function next() {
 
 const keyOf = (job: Job): string => JSON.stringify(job);
 
-/** The picture, or null when it could not be painted. `idly`: nobody waits for it, so it comes after what is waited for. */
-export function bake(job: Job, idly = false): Promise<Baked | null> {
+/** The picture, or null when it could not be painted. */
+export function bake(job: Job, rank: number = SHOWN): Promise<Baked | null> {
   const key = keyOf(job), there = asked.get(key);
   if (there) {
-    const at = idly ? -1 : later.findIndex((o) => o.key === key);
-    if (at >= 0) soon.push(...later.splice(at, 1));
+    for (const lower of queues.slice(rank + 1)) {
+      const at = lower.findIndex((o) => o.key === key);
+      if (at >= 0) queues[rank].push(...lower.splice(at, 1));
+    }
     return there;
   }
   const made = away ? new Promise<Baked | null>((done) => {
-    (idly ? later : soon).push({ key, job, done });
+    queues[rank].push({ key, job, done });
     next();
   }) : import('./paint/jobs').then(({ paint }) => {
     ready.set(key, paint(job));
@@ -61,20 +64,21 @@ export function bake(job: Job, idly = false): Promise<Baked | null> {
   return made;
 }
 
-/** The picture as soon as there is one; until then the last one that was asked for here. */
-export function useBaked(job: Job | null): Baked | null {
-  const key = job && keyOf(job);
-  const [shown, show] = useState<Baked | null>(() => (key ? ready.get(key) ?? null : null));
+/** A picture with the order it was painted by. */
+export interface Hung<J extends Job = Job> { job: J; out: Baked }
+
+/** The picture as soon as there is one; until then the last one that hung here, with its own order. */
+export function useBaked<J extends Job>(job: J, rank?: number): Hung<J> | null {
+  const key = keyOf(job);
+  const [hung, hang] = useState<Hung<J> | null>(null);
+  const there = ready.get(key);
   useEffect(() => {
-    if (!job || !key) return;
     let live = true;
-    const there = ready.get(key);
-    if (there) show(there);
-    else void bake(job).then((out) => live && out && show(out));
+    void bake(job, rank).then((out) => live && out && hang({ job, out }));
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return (key && ready.get(key)) || shown;
+  return there ? { job, out: there } : hung;
 }

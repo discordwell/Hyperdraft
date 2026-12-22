@@ -1,6 +1,6 @@
 /** Painted things on the page: a sheet, a sign, a number, and a cat put together from its sheets so that it can move. */
 import { memo, useLayoutEffect, useRef, type CSSProperties } from 'react';
-import { useBaked, type Job } from './bake';
+import { FIRST, useBaked, type Job } from './bake';
 import { HEADBOX, frameOf, type Mood } from './paint/cat';
 import type { PoseName } from './paint/poses';
 import { SIGN_BOX, type Sign } from './paint/signs';
@@ -30,11 +30,11 @@ const at = ([x, y, w, h]: Box, u: number): CSSProperties => ({ left: x * u, top:
 /** One of the small painted things, its origin where `style` puts the element. */
 export function Drawing({ name, u, n, className = '', style }: { name: Sign; u: number; n?: number; className?: string; style?: CSSProperties }) {
   const baked = useBaked({ what: 'sign', name, px: pxFor(u), ...(n === undefined ? {} : { n }) });
-  return <span className={`cats-at ${className}`} style={style}><Sheet of={baked?.body} style={at(SIGN_BOX[name], u)} /></span>;
+  return <span className={`cats-at ${className}`} style={style}><Sheet of={baked?.out.body} style={at(SIGN_BOX[name], u)} /></span>;
 }
 
-export function Painted({ job, className, style }: { job: Job; className?: string; style?: CSSProperties }) {
-  return <Sheet of={useBaked(job)?.body} className={className} style={style} />;
+export function Painted({ job, rank, className, style }: { job: Job; rank?: number; className?: string; style?: CSSProperties }) {
+  return <Sheet of={useBaked(job, rank)?.out.body} className={className} style={style} />;
 }
 
 export interface CatProps {
@@ -53,10 +53,13 @@ export interface CatProps {
 
 const seed = (k: string) => [...k].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 3);
 
+/** The picture a cat needs, to have it painted before it is wanted. */
+export const catJob = (k: string, pose: PoseName, u: number, mood: Mood = 'up') => ({ what: 'cat', key: k, pose, mood, px: pxFor(u) }) as const;
+
 /** A cat, its feet where `style` puts the element. */
 export const Cat = memo(function Cat({ k, pose, mood = 'up', u, flip = false, live = 1, className = '', style }: CatProps) {
-  const baked = useBaked({ what: 'cat', key: k, pose, mood, px: pxFor(u) });
-  const f = frameOf(k, pose, mood), z = u * f.size;
+  const hung = useBaked(catJob(k, pose, u, mood), live === 2 ? FIRST : undefined), baked = hung?.out;
+  const f = hung ? frameOf(hung.job.key, hung.job.pose, hung.job.mood) : frameOf(k, pose, mood), z = u * f.size;
   const [hx, hy, turn, size] = f.head, [x, y] = f.box, n = seed(k);
   const tail = <Sheet key="tail" of={baked?.tail} className="cats-tail" style={{ ...at(f.box, z), transformOrigin: `${(f.tail.x - x) * z}px ${(f.tail.y - y) * z}px` }} />;
   const body = <Sheet key="body" of={baked?.body} className="cats-body" style={{ ...at(f.box, z), transformOrigin: `${-x * z}px ${-y * z}px` }} />;
@@ -79,12 +82,18 @@ export const Cat = memo(function Cat({ k, pose, mood = 'up', u, flip = false, li
   );
 });
 
+/** The part of the page a cat covers, from its feet: x, y, width, height. */
+export function bodyOf(k: string, pose: PoseName, u: number, flip = false): Box {
+  const f = frameOf(k, pose), z = u * f.size, up = pose === 'sit' ? 26 : 12;
+  const x = (f.box[0] + 14) * z, w = (f.box[2] - 28) * z;
+  return [flip ? -x - w : x, (f.box[1] - up + 8) * z, w, (-f.box[1] + up - 4) * z];
+}
+
 /** Where the collar tag of a cat hangs, in pixels from its feet; a cat that lies has it at its chest. */
 export function tagAt(k: string, pose: PoseName, u: number): [number, number] {
   const f = frameOf(k, pose), z = u * f.size;
   return f.tag ? [f.tag[0] * z, f.tag[1] * z] : [f.head[0] * z, (f.head[1] + 34) * z];
 }
-export const heightOf = (k: string, u: number) => 118 * u * frameOf(k, 'sit').size;
 
 // ---- numbers, as the brush writes them
 const LINES: Record<string, [number, string]> = {
