@@ -89,3 +89,10 @@
 - first48 (3ed2065d0's hunts, 48 fresh seeds): 13 won, 27% (value-tables/14). n13 on the old base: 9 of the first 22 fresh seeds (15). d3d614280 = pelagic/screen 3fb2b9cb6 (collection, a pass heals 4, 41 cards) + n13: sent for the second link.
 - value-tools/part.sh <name> <first seed place>: a set under way read in the order of its seeds (a place k is seed 1000003 + 7k), so that short lost runs do not weigh more.
 - Runs on d3d614280: ease3 (places 120 to 167), bones14 and rise14 (168 to 191).
+
+## 14:06, a mistake and its mend
+- first48 and ease2 were NOT the hunts I named: both were 8ad7d57d5 (a killed run left cal.ts in w2's checkout, and my uncommitted changes then did not go on). The tables 14 and 15 are of 8ad7d57d5: 22 of 70 fresh runs won. Told to the lead.
+- What stands on fresh seeds: d3d614280 8 of 24 (table 16; Act 1 1 fell, Act 2 10 of 23, Act 3 5 of 13); 8ad7d57d5 3 of 24 on places 24 to 47 (31% over 70).
+- Now value-tools/runs.sh plays only a clean COMMIT, refuses otherwise, and names it in its table's first line; readruns.py and part.sh refuse a log of another build. value-on-worker.sh (single fights with what is uncommitted) puts the checkout back first and refuses when the hunts there are not those here. drop.sh takes my own sets off w2.
+- The bot under a pass that pays 4 and 15: takes 2 cards a run and passes 13 (5 and 12 before). passzero (--run take=-4.5, as if the pass paid nothing) and takemore (--run take=4) on the seeds of ease3, d3d614280.
+- Steps' lane: notes-steps.md, /tmp/steps/drafts.ts (random decks of a build, a ridge over the cards): use it with --build bones,rise. Vent is theirs.

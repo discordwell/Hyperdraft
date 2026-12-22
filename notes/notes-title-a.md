@@ -8,3 +8,5 @@
 - 13:21 Coordinator: this title is kept. Asked to merge pelagic/screen (0af3fb45e), keep first-script.test.ts, say the slow-line answer time, last look at 1728x934, 1024x768, phone, commit, push, report. No more polish.
 - 13:34 Merged screen, joined by coordinator at 3fb2b9cb6. NEW ASK: Maren stays on the NEW RUN page (REGULAR/HARD): same water, no cut, choices+START+BACK where the title's buttons are; optional Views part in shell; she looks at the pointed one, HARD wakes a colour. Due 14:05. Then report. Still to report: slow-line numbers (background job bo789n3zy).
 - 13:47 Committed and pushed: new-run page with Maren (one component for title and newRun). Left: tests after the merge, slow line numbers, report.
+- 14:05 Done and pushed: 57b9e6015 on pelagic/title-a (new-run page with her in it; pelagic/screen as of 13:47 merged). My server on 5322 is stopped.
+  Wishes left: make her in slices (building her holds the page once, ~0.25 s on this loaded machine); a true frame rate on a machine with a graphics card; seen moving by a person.
