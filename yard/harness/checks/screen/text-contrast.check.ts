@@ -41,7 +41,7 @@ const check: Check = {
   rows: ["L100"],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "faint words; they read" },
+  side: { is: "advice", why: "faint words; they read" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.text-faint"],
   reads: ["facts"],
