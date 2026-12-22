@@ -29,3 +29,13 @@
 - Six tugs of sixty metres were six grains. One of three hundred, warm, with two lines on her, is a tug.
 - No rings: the light under each ship says where it stands. Numbers stay as large as they were and moved to the corner of the cell, off the wake.
 - A new fight kept a ship by its number, and the Fire Boat was drawn as the Chaser that had the number before it. `put` in scene.js asks for the kind too.
+
+## Their shot and their end (2026-12-22)
+
+- To her a hit is a pinprick: a white point where it lands, half as wide as a cell, and then the district is dark. The dark says what it cost.
+- A side: the ship is there, turns gold, comes apart from the end that was hit, and plates drift on the black water with the two cold lamps of its lifeboats. Nobody has to be dead for a ship to be gone.
+- What she runs over is cut at her stem or rolled down her side. She does not flash, sway or slow. Half a second after it is touched it is behind her, and a hole in the ice stays.
+- On the side away from the eye her pipes hide the water, so what is left there is pushed further out until it shows. Her tug lies there on longer lines for the same reason.
+- A torpedo that found three of her cards was never shown to strike: the acts looked three events ahead for its end. board/test.mjs keeps it.
+- What a shot from beyond her costs is written below its number, because above it stands the ship that fires.
+- For stills: the scene's `tick` says when the picture moved, and whoever calls it by hand has to place the labels again. Crooked labels in a still of Six Sides were only that.

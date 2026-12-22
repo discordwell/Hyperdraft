@@ -63,7 +63,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
       for (const h of t.bumps) if (h.to === 'me' && h.cell) tag(sc.flat(h.cell), 12, `✕ <b>${hit(h)}</b>`, 'hit')
       if (!still) {
         const lights = new Map(); for (const s of t.shots) for (const h of s.hits) if (h.to === 'me' && (h.dmg || h.guard)) lights.set(h.side, { dmg: (lights.get(h.side)?.dmg ?? 0) + h.dmg, guard: h.guard || lights.get(h.side)?.guard })
-        for (const [side, h] of lights) { const s = me.sides.find((q) => q.side === side); tag(sc.flat(s.cells[1]), sc.UP + (h.dmg ? 0 : 34), h.dmg ? `−${h.dmg}` : words.guard ?? 'held', `hit${h.dmg ? '' : ' held'}`) }
+        for (const [side, h] of lights) { const s = me.sides.find((q) => q.side === side); const tug = !h.dmg && sc.where('guard'); tag(tug || sc.flat(s.cells[1]), tug ? 6 : sc.UP, h.dmg ? `−${h.dmg}` : words.guard ?? 'held', `hit${h.dmg ? '' : ' held'}${tug ? ' tug' : ''}`) }
         // where everybody goes, and where she will be
         for (const b of [...foes, ...V.small]) {
           const path = t.paths.get(b.id), to = ends.get(b.id), color = b.mine ? YOU : THEM; if (!path || path.length < 2) continue
