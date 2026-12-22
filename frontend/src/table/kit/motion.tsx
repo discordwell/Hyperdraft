@@ -34,10 +34,11 @@ export function copyOf(el: HTMLElement): HTMLElement {
   return copy;
 }
 
+const GROWS = 1.25; // how large `t-float` in kit.css gets on its way
 /** Words that float over the board, moved until they are wholly in the window. */
 export function within(el: HTMLElement | null): void {
   if (!el) return;
-  const half = el.offsetWidth / 2 + 8;
+  const half = el.offsetWidth * GROWS / 2 + 8;
   const x = parseFloat(el.style.left);
   el.style.left = `${Math.max(half, Math.min(window.innerWidth - half, x))}px`;
 }

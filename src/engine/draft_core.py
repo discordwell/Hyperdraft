@@ -317,14 +317,15 @@ class Item:
 
 
 class Ask:
-    """The question the game waits on. ``resume`` is (the position before, what ran, the answers so far)."""
+    """The question the game waits on. ``resume`` is (the position before, what ran, the answers so far). ``none`` says
+    what choosing nothing does, where that is something of its own."""
 
-    __slots__ = ("seat", "kind", "options", "prompt", "source", "resume", "window", "logged")
+    __slots__ = ("seat", "kind", "options", "prompt", "source", "resume", "window", "logged", "none")
 
     def __init__(self, seat: int, kind: str, options: tuple = (), prompt: str = "", source: Optional[str] = None,
-                 resume: Any = None, window: str = ""):
+                 resume: Any = None, window: str = "", none: str = ""):
         self.seat, self.kind, self.options, self.prompt, self.source = seat, kind, options, prompt, source
-        self.resume, self.window, self.logged = resume, window, 0
+        self.resume, self.window, self.logged, self.none = resume, window, 0, none
 
 
 @_ordinary
@@ -1433,7 +1434,7 @@ def _picked(g: Game, ask: Ask, option: Any) -> None:
 
 def _run(g: Game, what: tuple, answers: tuple, snap: Optional[Game] = None) -> None:
     """Resolve an item or announce a move. A question on the way leaves the position half-done and ``g.ask`` set."""
-    kind, thing = what[0], what[1]
+    kind, thing, begun = what[0], what[1], len(g.log or ())
     if snap is None and _asks(g, what):
         snap = clone(g)
     try:
@@ -1448,7 +1449,8 @@ def _run(g: Game, what: tuple, answers: tuple, snap: Optional[Game] = None) -> N
         g.ask.logged = len(g.log) if g.log is not None else 0
     else:
         if kind == "resolve":
-            tell(g, "resolve", thing.src, by=thing.ctl, spell=thing.kind == "spell", at=tuple(t[0] for t in thing.tg if t is not None))
+            tell(g, "resolve", thing.src, by=thing.ctl, spell=thing.kind == "spell", at=tuple(t[0] for t in thing.tg if t is not None),
+                 name=thing.card.name, thrown=tuple(n[1:] for n in (g.log or ())[begun:] if n[0] == "discard"))
         else:
             tell(g, kind, thing[1], by=what[2])
 
@@ -1695,13 +1697,15 @@ def _place_trigger(g: Game) -> None:
                 return
             else:
                 g.pending.insert(0, it)
-                g.ask = Ask(it.ctl, "target", tuple(options), it.specs[n].label, it.src, window="trigger")
+                none = it.specs[n].optional
+                g.ask = Ask(it.ctl, "target", tuple(options), it.specs[n].label, it.src, window="trigger",
+                            none=none if isinstance(none, str) else "")
                 return
         it = it.replace(tg=_stamped(g, it.tg))
     it = it.replace(id=new_id(g, "s"))
     g.stack.append(it)
     note(g, "trigger", it.src, it.label)
-    tell(g, "trigger", it.src, by=it.ctl, item=it.id)
+    tell(g, "trigger", it.src, by=it.ctl, item=it.id, name=it.card.name)
     _aimed(g, it)
 
 

@@ -408,6 +408,33 @@ describe('a match in the page', () => {
     await waitFor(() => expect(sent.some((s) => s.path.endsWith('/preview') && s.body.move === 'end')).toBe(true));
   });
 
+  // Pressing "Next" to hurry the other side along went on into the turn that came: it ended with nothing played, and an
+  // attack was let through (2026-12-22).
+  it('who goes on pressing where "Next" stood does not end the turn that comes; after a pause the button does what it says', async () => {
+    const foe = (n: number) => step(n, board({ turn: n }), { by: 'foe', kind: 'play', source: 'imp' });
+    first = page([step(0, board()), foe(1), foe(2)]);
+    render(
+      <MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>,
+    );
+    const press = () => fireEvent.click(document.querySelector('.t-end')!, { detail: 1 });
+    const pause = (ms: number) => act(async () => { await new Promise((ok) => setTimeout(ok, ms)); });
+    await screen.findByText('Next');
+    for (let i = 0; i < 12 && !screen.queryByText('End turn'); i++) {
+      press();
+      await pause(60);
+    }
+    expect(screen.getByText('End turn')).toBeInTheDocument();
+    for (let i = 0; i < 3; i++) {
+      await pause(450);
+      press();
+    }
+    expect(moves()).toEqual([]);
+    expect(screen.getByRole('status').textContent).toBe('Your move now');
+    await pause(950);
+    press();
+    await waitFor(() => expect(moves()).toEqual(['end']));
+  });
+
   // The preview of an Ability took the attack's button off the card, and that forgot the first tap on the Ability: tapping
   // it never did it (2026-12-22).
   it('a button that a preview takes away does not forget the one that is tapped', async () => {

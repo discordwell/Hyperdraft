@@ -13,7 +13,7 @@ Two duelists, 8000 life points each, five decks of 40 cards from the years aroun
 - **Silence says nothing.** The other side is never told whether you had a card to answer with. Our bot sees no hidden card: it deals the hidden ones anew each time it thinks, and goes by what your cards let pass.
 - A card that says "1 monster" asks which one.
 
-**The bots.** Regular takes every face-down card for nothing and attacks into it, and answers at the first chance that does any good. Hard weighs what a face-down card may be, and saves an answer for something worse.
+**The bots.** Regular sees to the end of the turn it is in, takes every face-down card for nothing and attacks into it, and answers at the first chance that does any good. Hard looks three turns on, weighs what a face-down card may be, names it when it is fairly sure, and saves an answer for something worse. What a position is worth and what a hidden card is likely to be were learned from its own matches; when cards or decks change, `scripts/table/duel_learn.py` learns them again.
 
 ## What a turn asks of you
 

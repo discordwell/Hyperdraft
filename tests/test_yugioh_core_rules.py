@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 
 import pytest
 
@@ -131,6 +132,8 @@ def test_a_look_ahead_shows_the_attack_through():
     d = match.game.duel = Scene(mine=["Luster Dragon"], theirs=["Sangan", "Kuriboh/set"], their_backs=["Trade-In"],
                                 their_deck=["Mirror Force"], plain=False).d
     assert d.ask.seat == 0
+    hand = match.rules.hand
+    match.now = replace(match.now, moves=tuple(hand.legal(match.game, hand.decision(match.game))))
     seen = match.preview("attack:Luster Dragon:their Sangan")
     assert not seen["sure"] and seen["board"]["foe"]["life"] == 7100
     seen = match.preview("attack:Luster Dragon:their Kuriboh")
