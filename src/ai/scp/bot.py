@@ -46,8 +46,8 @@ from __future__ import annotations
 import random
 from typing import Any, Callable
 
-from src.ai.core.budget import HARD, REGULAR, Budget
-from src.ai.core.fork import fork_for_seat, fork_world
+from src.ai.core.budget import HARD_CEILING_S, Budget, tiers
+from src.ai.core.fork import Mold, fork_for_seat
 from src.ai.core.planner import WIN, PlannerBot, PortError
 from src.ai.core.port import Action, Decision, GamePort
 from src.ai.scp.features import Evaluation
@@ -61,10 +61,8 @@ TIERS = ("regular", "hard")
 # SCP's own budgets (PLAN §1.4: a port unit sets them from its measured costs); how each was set is in
 # the module docstring's "Budgets".
 BUDGETS = {
-    scp.FOUNDATION: {"regular": Budget(search_nodes=12, beam=2, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
-                     "hard": Budget(search_nodes=24, beam=3, worlds=3, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s)},
-    scp.INSURGENCY: {"regular": Budget(search_nodes=8, beam=2, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
-                     "hard": Budget(search_nodes=16, beam=3, worlds=3, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s)},
+    scp.FOUNDATION: tiers(Budget(search_nodes=24, beam=3, worlds=3, replay_lines=3, wall_ceiling_s=HARD_CEILING_S)),
+    scp.INSURGENCY: tiers(Budget(search_nodes=16, beam=3, worlds=3, replay_lines=3, wall_ceiling_s=HARD_CEILING_S)),
 }
 EVALUATION = Evaluation.load()
 INSURGENCY_EVALUATION = InsurgencyEvaluation.load()
@@ -167,9 +165,9 @@ def _run_value(node: Any, seat: str, port: GamePort, leaf: Score = _foundation_l
     d = port.decision(node)
     if d is None or d.kind not in RUN_STOPS:
         return leaf(node, seat)
-    values = []
+    values, mold = [], Mold(node)
     for action in _enabled(port, node, d):
-        child = fork_world(node)
+        child = mold.cast()
         result = port.apply(child, action)
         if not result.ok:
             raise PortError(f"{action.id} was listed as enabled and apply refused it: {result.reason}")
@@ -180,15 +178,16 @@ def _run_value(node: Any, seat: str, port: GamePort, leaf: Score = _foundation_l
 def _solve(worlds: list[Any], decision: Decision, port: GamePort, leaf: Score) -> Action:
     """The option with the best mean ``_run_value`` over ``worlds``; ties to the earlier option in ``legal`` order."""
     best, best_value = None, None
+    molds = [Mold(world) for world in worlds]
     for action in _enabled(port, worlds[0], decision):
         total = 0.0
-        for world in worlds:
-            child = fork_world(world)
+        for mold in molds:
+            child = mold.cast()
             result = port.apply(child, action)
             if not result.ok:
                 raise PortError(f"{action.id} was listed as enabled and apply refused it: {result.reason}")
             total += _run_value(child, decision.seat, port, leaf)
-        value = total / len(worlds)
+        value = total / len(molds)
         if best_value is None or value > best_value:
             best, best_value = action, value
     if best is None:
@@ -199,7 +198,7 @@ def _solve(worlds: list[Any], decision: Decision, port: GamePort, leaf: Score) -
 def run_solver(world: Any, decision: Decision, port: GamePort) -> Action:
     """The Foundation's rez or neutralize answer, by an exact minimax over the run's remaining stops.
 
-    Each option is played out on ``fork_world`` copies of the dealt world: the Foundation's stops take
+    Each option is played out on copies of the dealt world: the Foundation's stops take
     its best option, the runner's break stops its worst, and a run that is over is scored by the
     evaluation minus the threat. Ties go to the earlier option in ``legal`` order.
     """

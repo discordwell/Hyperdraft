@@ -37,17 +37,14 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from src.ai.core.budget import HARD, REGULAR, Budget
+from src.ai.core.budget import HARD_CEILING_S, Budget, tiers
 from src.ai.core.planner import PlannerBot
 from src.ai.core.port import Action, Decision, GamePort
 from src.ai.finance.features import Evaluation, block_answer, card_value, prior
 from src.ai.finance.port import PORT, decode
 
 TIERS = ("regular", "hard")
-BUDGETS = {
-    "regular": Budget(search_nodes=32, beam=3, worlds=3, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
-    "hard": Budget(search_nodes=88, beam=6, worlds=6, replay_lines=4, wall_ceiling_s=HARD.wall_ceiling_s),
-}
+BUDGETS = tiers(Budget(search_nodes=88, beam=6, worlds=6, replay_lines=4, wall_ceiling_s=HARD_CEILING_S))
 EVALUATION = Evaluation.load()
 
 

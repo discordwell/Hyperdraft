@@ -43,8 +43,8 @@ from __future__ import annotations
 import random
 from typing import Any, Optional
 
-from src.ai.core.budget import HARD, REGULAR, Budget
-from src.ai.core.fork import fork_for_seat, fork_world
+from src.ai.core.budget import HARD_CEILING_S, Budget, tiers
+from src.ai.core.fork import Mold, fork_for_seat
 from src.ai.core.planner import PlannerBot, PortError
 from src.ai.core.port import Action, Decision, GamePort
 from src.ai.mtg import combat, plans
@@ -66,11 +66,8 @@ TIERS = ("regular", "hard")
 # options. With ONE_PLY_OPTIONS, a Pass applied without the legal list and the seat's own priority passed in the
 # game as in the search, 4 pairs read every other decision p95 499 ms (run seed 101) and 248 ms (run seed 102),
 # a whole turn p95 2.93 s and 2.30 s (MTG-11's report, "Round 2").
-BUDGETS = {
-    "regular": Budget(search_nodes=18, beam=4, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
-    "hard": Budget(search_nodes=36, beam=5, worlds=3, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s),
-}
-RESPOND_WORLDS = {"regular": 2, "hard": 3}
+BUDGETS = tiers(Budget(search_nodes=36, beam=5, worlds=3, replay_lines=3, wall_ceiling_s=HARD_CEILING_S))
+RESPOND_WORLDS = {"regular": 1, "hard": 3}
 RESPOND_PLAYOUTS = {"regular": 4, "hard": 8}   # options x worlds a response plays out at most (one world at least)
 # A choice met inside a playout (a target always is) is answered one ply deep, a copy per option, only when it
 # has at most this many options. Larger ones (Three Steps Ahead's discard after its draw is one option per card in
@@ -194,10 +191,11 @@ class Bot:
                             for _ in range(n_worlds - 1)]
         end_step = self._their_end_step(world, seat)
         best, best_key = None, None
+        molds = [(w, Mold(w)) for w in worlds]
         for index, option in enumerate(options):
             total = 0.0
-            for w in worlds:
-                child = fork_world(w)
+            for w, mold in molds:
+                child = mold.cast()
                 _apply(real, child, option)
                 self._play_out(real, child, seat, (w.state.turn_number, w.turn_manager.step))
                 total += self._value(real, child, seat)
@@ -243,8 +241,9 @@ class Bot:
             return options[0]
         sign = 1 if d.seat == seat else -1
         best, best_value = options[0], None
+        mold = Mold(game)
         for option in options:
-            child = fork_world(game)
+            child = mold.cast()
             _apply(port, child, option)
             value = sign * self.evaluation(child, seat)
             if best_value is None or value > best_value + 1e-9:

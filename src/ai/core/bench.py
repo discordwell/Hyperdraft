@@ -97,6 +97,7 @@ from typing import TYPE_CHECKING, Any, Callable, Iterator, Mapping, Optional, Se
 from src.ai.core.calibration import (READ_WITH, REFERENCE_CALIBRATION_MS, calibration, cpu_ms, running_versions,
                                      versions_match)
 from src.ai.core.seeds import seed_for
+from src.ai.core.uncollected import uncollected
 
 if TYPE_CHECKING:
     from src.ai.core.port import Action, Decision, GamePort
@@ -251,7 +252,7 @@ def play_port(game: Any, port: GamePort, bots: Mapping[str, Any], caps: Caps, me
         if sum(calls) >= caps.decisions:
             return Played(None, DECISION_CAP, turn(game), tuple(calls))
         seat = seats.index(decision.seat)
-        with meter.call(seat, decision.kind, turn(game)):
+        with meter.call(seat, decision.kind, turn(game)), uncollected():
             action = bots[decision.seat].decide(game, decision, port)
         calls[seat] += 1
         result = port.apply(game, action)

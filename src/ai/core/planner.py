@@ -1,94 +1,48 @@
-"""The one search every new bot runs: a plan for the seat's turn, and a choice at any other decision (PLAN §1.4).
+"""The search every bot shares: a plan for its own turn, and an answer at any other decision.
 
-``plan_turn(game, seat, port, evaluate, budget, rng, *, threat, prior, deadline) -> Plan``
-answers a ``main`` decision:
+``plan_turn`` answers a ``main`` decision.
 
-0. Worlds. If the seat has one enabled action, return it and deal no world.
-   Otherwise draw ``budget.worlds`` seeds from ``rng`` and deal world k with
-   ``fork_for_seat(game, seat, port, bot_rng(seed_k))``. World 1 is the
-   search world. No copy of the true game is ever searched.
-1. Lethal pass. A depth-first search in world 1 over the seat's decisions,
-   children in prior order or else ``legal`` order, of at most
-   ``budget.search_nodes // 4`` copies, that stops at the first child whose
-   ``port.outcome`` names the seat as winner. That line is replayed in every
-   other world. If it wins in all of them it is returned with ``lethal=True``
-   and no beam runs; otherwise it is kept as ``refused_lethal``.
-2. Beam in world 1, with the copies the lethal pass left. Depth by depth, each
-   kept line is expanded in rank order and its children in prior or ``legal``
-   order, one copy each. Lines that reach one position (``state_digest(child,
-   port.facts(child))``) and take the same chance actions in the same order
-   (by ``Action.id``) merge into one; lines whose chance actions differ in
-   order may part in the other worlds, so both stay for the replays to tell
-   apart. Of two lines of one depth that merge, the one
-   that takes its chance actions later is kept: its first chance action later,
-   on a tie its second, and so on, no chance action left counting as latest;
-   on a full tie, the one reached first. A child that reaches the position of
-   a shorter line is dropped, since that line's children carry its actions.
-   Each merge, a child dropped or a line replaced, counts once in ``merged``,
-   and the child cost its copy. A line ends when the game is over or the
-   decision passes to another seat. A position scores ``WIN`` or ``-WIN`` by ``port.outcome`` (0
-   for a draw), else ``evaluate - threat``. The best ``budget.beam`` open lines
-   are kept at each depth. The beam stops when world 1 has used
-   ``budget.search_nodes`` copies, lethal pass included, or no open line is
-   left; the lines still open then are scored where they stand.
-3. Replay. The best ``budget.replay_lines`` lines, ended or open (the refused
-   lethal line aside, whose replays are done), are replayed in every other
-   world: one ``fork_world`` of the world, then the actions in order. A replay
-   stops at an action not among the enabled actions at that world's decision
-   (matched by ``Action.id``), at an action ``apply`` refuses, or where the
-   decision leaves the seat; it scores the position it reached, and each early
-   stop counts in ``replays_ended_early``.
-4. Score and choose. A line's score is its mean over world 1 and the worlds it
-   was replayed in. Only replayed lines are candidates; with one world, the
-   best line in world 1 is the choice. Ties go to the line whose actions come
-   earlier in ``legal`` order, depth by depth. No ordering here compares raw
-   ids or iterates a set: engine ids come from ``uuid4``.
-5. Execute. ``Plan.execute`` is the line up to and including its first
-   ``chance`` action, or the whole line if it has none.
+1. **Guesses.** It deals ``budget.worlds`` guesses at everything hidden from the seat (``fork_for_seat``) and never
+   searches the true game. It searches the first guess and tries its best lines in the others.
+2. **A win now.** Depth first, with a quarter of the copies: the first line that wins. It is played if it wins in every
+   guess.
+3. **The beam.** Move by move it follows the ``budget.beam`` best lines, a copy for each move of each line, until the
+   copies are spent or every line has left the seat's hands. Lines that reach one position (``state_digest``) are one
+   line: the one that turns something hidden up later is kept, so that what is certain is done first. A position is
+   worth ``evaluate - threat``, or ``WIN`` when it is won.
+4. **The second look.** The best ``budget.replay_lines`` lines are played in the other guesses. With ``reply`` copies
+   to spend, the other seat then answers each of them in each guess with a small beam of its own, and what is left
+   after that counts.
+5. **The choice.** The best mean over the guesses; of equals the shorter line, so that a move that gains nothing is
+   not made, and then the order of ``legal``. The line is played up to its first ``chance`` move, and then the seat
+   plans again.
 
-Copies a plan makes, as ``Plan`` counts them: ``worlds`` deals;
-``search_nodes`` copies in world 1, exactly ``budget.search_nodes`` whenever the
-turn has that many children; ``replay_copies``, one per replayed line per other
-world (``budget.replay_lines × (budget.worlds − 1)`` when that many lines
-exist, plus ``budget.worlds − 1`` for a refused lethal line). Copies an
-evaluation makes are its own and not counted.
+``choose`` answers every other decision: a ``solver`` where the game has one, else each option tried in each guess.
 
-``choose(game, decision, port, evaluate, budget, rng, *, threat, solver, deadline) -> Action``
-answers every other kind: with one enabled option it returns it; with a
-``solver`` it returns ``solver(world, decision, port)`` on one dealt world;
-otherwise each enabled option costs one copy, an apply and a score in each of
-``budget.worlds`` worlds, and the best mean wins (ties to the earlier option).
+A position is pickled once however many moves are tried from it, the copies step 2 makes serve step 3, and the last
+move tried from a position takes the position itself.
 
-``PlannerBot(seat, evaluate, budget, rng, *, threat, prior, solvers, turn, clock)``
-answers ``decide(game, decision, port)``, the call ``bench.play_port`` makes.
-It queues a plan's ``execute`` and plans again when the queue is spent or no
-longer fits; the plans of one turn share a cap of twice the plan's copies,
-which a budget under Regular's search nodes never passes (see ``PlannerBot``).
-
-The true game is read only through ``port.decision``, ``port.legal`` at the
-seat's own decision, ``turn(game)`` and ``fork_for_seat``; the planner never
-applies an action to it. ``deadline`` is a zero-argument function that turns
-True once time is up, checked before each copy; only the server passes one,
-and this module reads no clock. A ``WIN`` of 1e9 rather than infinity keeps a
-mean over worlds a number when a line wins in one world and loses in another,
-so an evaluation must stay far below it.
+Nothing here reads a clock: at the table ``PlannerBot`` is given one, and ``deadline`` says when to stop. Nothing
+orders by raw id or walks a set, so the same seed makes the same plan in any process. A ``WIN`` is 1e9 and not
+infinity so that a mean over guesses stays a number: an evaluation must stay far below it.
 """
 from __future__ import annotations
 
-import dataclasses
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Mapping, Optional
 
-from src.ai.core.budget import REGULAR, Budget
-from src.ai.core.fork import fork_for_seat, fork_world, state_digest
+from src.ai.core.budget import Budget
+from src.ai.core.fork import Mold, state_digest, worlds_for_seat
 from src.ai.core.port import Action, Decision, DecisionKind, GamePort
 from src.ai.core.seeds import bot_rng
 
 WIN = 1e9
+SEARCH_SHARE = 0.7  # of the time a plan has: the rest is for its second look
+REPLY_BEAM = 2
 
 Evaluate = Callable[[Any, str], float]
 Prior = Callable[[Any, str, Action], float]
-Deadline = Callable[[], bool]
+Deadline = Callable[[float], bool]  # ``deadline(share)``: is that share of the time gone?
 Solver = Callable[[Any, Decision, GamePort], Action]
 
 
@@ -103,22 +57,32 @@ class Plan:
     line: tuple[Action, ...]
     execute: tuple[Action, ...]
     score: float
-    lethal: bool
-    refused_lethal: Optional[tuple[Action, ...]]
-    search_nodes: int
-    replay_copies: int
-    worlds: int
-    merged: int
-    replays_ended_early: int
+    lethal: bool = False
+    refused_lethal: Optional[tuple[Action, ...]] = None
+    search_nodes: int = 0
+    replay_copies: int = 0
+    reply_nodes: int = 0
+    worlds: int = 0
+    merged: int = 0
+
+
+@dataclass
+class _Node:
+    """A position in a guess: the seat's decision there (None once it has left the seat), its moves, its copies."""
+
+    game: Any
+    decision: Optional[Decision]
+    moves: Optional[list[tuple[int, Action]]] = None  # enabled, in the order they are tried, with their place in legal
+    mold: Optional[Mold] = None
+    made: dict[str, "_Node"] = field(default_factory=dict)
 
 
 @dataclass
 class _Line:
     actions: tuple[Action, ...]
-    key: tuple[int, ...]  # each action's place in ``legal`` order: the tie-break
-    node: Any
+    key: tuple[int, ...]  # each action's place in ``legal`` order
+    node: _Node
     score: float
-    open: bool
 
 
 def _rank(line: _Line) -> tuple[float, tuple[int, ...]]:
@@ -138,129 +102,6 @@ def _until_chance(line: tuple[Action, ...]) -> tuple[Action, ...]:
     return line
 
 
-def _no_threat(game: Any, seat: str) -> float:
-    return 0.0
-
-
-class _Search:
-    """One plan's or choice's copies and counts, over the worlds it dealt for one seat."""
-
-    def __init__(self, port: GamePort, seat: str, evaluate: Evaluate, threat: Optional[Evaluate],
-                 prior: Optional[Prior], deadline: Optional[Deadline]):
-        self.port, self.seat, self.evaluate = port, seat, evaluate
-        self.threat = threat or _no_threat
-        self.prior, self.deadline = prior, deadline
-        self.search_nodes = self.replay_copies = self.worlds = self.merged = self.replays_ended_early = 0
-
-    def out_of_time(self) -> bool:
-        return self.deadline is not None and self.deadline()
-
-    def deal(self, game: Any, n: int, rng: Any) -> list[Any]:
-        seeds = [rng.getrandbits(64) for _ in range(n)]
-        worlds = []
-        for seed in seeds:
-            if self.out_of_time():
-                break
-            worlds.append(fork_for_seat(game, self.seat, self.port, bot_rng(seed)))
-        self.worlds = len(worlds)
-        return worlds
-
-    def own_decision(self, node: Any) -> Optional[Decision]:
-        d = self.port.decision(node)
-        return d if d is not None and d.seat == self.seat else None
-
-    def options(self, node: Any, d: Decision) -> list[tuple[int, Action]]:
-        """The enabled actions with their place in ``legal`` order, in prior order (stable), else in that order."""
-        listed = [(i, a) for i, a in enumerate(self.port.legal(node, d)) if a.disabled_reason is None]
-        if self.prior is not None:
-            listed.sort(key=lambda item: -self.prior(node, self.seat, item[1]))
-        return listed
-
-    def child(self, node: Any, action: Action) -> Any:
-        """One copy in the search world, with ``action`` applied."""
-        self.search_nodes += 1
-        child = fork_world(node)
-        result = self.port.apply(child, action)
-        if not result.ok:
-            raise PortError(f"{action.id} ({action.label}) was listed as enabled and apply refused it: {result.reason}")
-        return child
-
-    def score(self, node: Any) -> float:
-        outcome = self.port.outcome(node)
-        if outcome is not None:
-            return 0.0 if outcome.winner is None else WIN if outcome.winner == self.seat else -WIN
-        return self.evaluate(node, self.seat) - self.threat(node, self.seat)
-
-    def lethal(self, root: Any, cap: int) -> Optional[_Line]:
-        """Depth first over the seat's decisions, at most ``cap`` copies: the first line that wins."""
-        def dfs(node: Any, actions: tuple[Action, ...], key: tuple[int, ...]) -> Optional[_Line]:
-            for index, action in self.options(node, self.own_decision(node)):
-                if self.search_nodes >= cap or self.out_of_time():
-                    return None
-                child = self.child(node, action)
-                line = _Line(actions + (action,), key + (index,), child, WIN, False)
-                outcome = self.port.outcome(child)
-                if outcome is not None:
-                    if outcome.winner == self.seat:
-                        return line
-                    continue
-                if self.own_decision(child) is not None and (found := dfs(child, line.actions, line.key)):
-                    return found
-            return None
-
-        return dfs(root, (), ())
-
-    def beam(self, root: Any, cap: int, width: int) -> list[_Line]:
-        """The lines the beam ended, and those still open when it stopped."""
-        frontier = [_Line((), (), root, 0.0, True)]
-        # Each position's one line, per order of chance actions: lines that take theirs in another order
-        # reach one position here but may part in the other worlds, so they are kept apart for the replays.
-        reached = {(state_digest(root, self.port.facts(root)), ()): frontier[0]}
-        ended: list[_Line] = []
-        while frontier:
-            nxt: list[_Line] = []
-            for n, line in enumerate(frontier):
-                for index, action in self.options(line.node, self.own_decision(line.node)):
-                    if self.search_nodes >= cap or self.out_of_time():
-                        return ended + [kept for kept in frontier[n:] if kept.actions] + nxt
-                    child = self.child(line.node, action)
-                    actions, key = line.actions + (action,), line.key + (index,)
-                    reach = (state_digest(child, self.port.facts(child)), tuple(a.id for a in actions if a.chance))
-                    known = reached.get(reach)
-                    if known is not None:
-                        # A line of this depth is still unexpanded: the one taking its chance actions later
-                        # replaces it. A shorter one's children already carry its actions.
-                        self.merged += 1
-                        if len(known.actions) == len(actions) and _chance_places(actions) > _chance_places(known.actions):
-                            known.actions, known.key, known.node, known.score = actions, key, child, self.score(child)
-                        continue
-                    is_open = self.port.outcome(child) is None and self.own_decision(child) is not None
-                    new = reached[reach] = _Line(actions, key, child, self.score(child), is_open)
-                    (nxt if is_open else ended).append(new)
-            frontier = sorted(nxt, key=_rank)[:width]
-        return ended
-
-    def replay(self, world: Any, actions: tuple[Action, ...]) -> Optional[float]:
-        """The score of ``actions`` played in ``world`` from one copy; None if time ran out first."""
-        if self.out_of_time():
-            return None
-        self.replay_copies += 1
-        node = fork_world(world)
-        for action in actions:
-            d = self.own_decision(node)
-            match = None if d is None else next(
-                (a for a in self.port.legal(node, d) if a.id == action.id and a.disabled_reason is None), None)
-            if match is None or not self.port.apply(node, match).ok:
-                self.replays_ended_early += 1
-                break
-        return self.score(node)
-
-    def plan(self, line: tuple[Action, ...], score: float, *, lethal: bool = False,
-             refused: Optional[tuple[Action, ...]] = None) -> Plan:
-        return Plan(line, _until_chance(line), score, lethal, refused, self.search_nodes, self.replay_copies,
-                    self.worlds, self.merged, self.replays_ended_early)
-
-
 def _enabled(port: GamePort, game: Any, d: Decision) -> list[Action]:
     enabled = [a for a in port.legal(game, d) if a.disabled_reason is None]
     if not enabled:
@@ -268,9 +109,148 @@ def _enabled(port: GamePort, game: Any, d: Decision) -> list[Action]:
     return enabled
 
 
+class _Search:
+    """One seat's looking around in the guesses dealt for it, and what it has spent."""
+
+    def __init__(self, port: GamePort, seat: str, evaluate: Evaluate, threat: Optional[Evaluate] = None,
+                 prior: Optional[Prior] = None, deadline: Optional[Deadline] = None):
+        self.port, self.seat, self.evaluate, self.threat = port, seat, evaluate, threat
+        self.prior, self.deadline = prior, deadline
+        self.search_nodes = self.replay_copies = self.reply_nodes = self.worlds = self.merged = 0
+
+    def out_of_time(self, share: float = 1.0) -> bool:
+        return self.deadline is not None and self.deadline(share)
+
+    def deal(self, game: Any, n: int, rng: Any) -> list[_Node]:
+        seeds = [rng.getrandbits(64) for _ in range(n)]
+        dealt = []
+        if not self.out_of_time():
+            for world in worlds_for_seat(game, self.seat, self.port, map(bot_rng, seeds)):
+                dealt.append(self.node(world))
+                if self.out_of_time(SEARCH_SHARE / 2):
+                    break
+        self.worlds = len(dealt)
+        return dealt
+
+    def node(self, game: Any) -> _Node:
+        d = self.port.decision(game)
+        return _Node(game, d if d is not None and d.seat == self.seat else None)
+
+    def moves(self, node: _Node) -> list[tuple[int, Action]]:
+        if node.moves is None:
+            node.moves = [(i, a) for i, a in enumerate(self.port.legal(node.game, node.decision))
+                          if a.disabled_reason is None]
+            if self.prior is not None:
+                node.moves.sort(key=lambda move: -self.prior(node.game, self.seat, move[1]))
+        return node.moves
+
+    def child(self, node: _Node, action: Action, last: bool = False) -> _Node:
+        """``node`` after ``action``, on a copy; on ``node``'s own game when ``last`` says nobody needs it again."""
+        made = node.made.get(action.id)
+        if made is not None:
+            return made
+        self.search_nodes += 1
+        if last:
+            game = node.game
+        else:
+            node.mold = node.mold or Mold(node.game)
+            game = node.mold.cast()
+        result = self.port.apply(game, action)
+        if not result.ok:
+            raise PortError(f"{action.id} ({action.label}) was listed as enabled and apply refused it: {result.reason}")
+        return self.node(game)
+
+    def score(self, game: Any) -> float:
+        outcome = self.port.outcome(game)
+        if outcome is not None:
+            return 0.0 if outcome.winner is None else WIN if outcome.winner == self.seat else -WIN
+        worth = self.evaluate(game, self.seat)
+        return worth - self.threat(game, self.seat) if self.threat is not None else worth
+
+    def lethal(self, root: _Node, cap: int) -> Optional[_Line]:
+        """Depth first over the seat's decisions, at most ``cap`` copies: the first line that wins."""
+        def follow(node: _Node, actions: tuple[Action, ...], key: tuple[int, ...]) -> Optional[_Line]:
+            for index, action in self.moves(node):
+                if self.search_nodes >= cap or self.out_of_time(SEARCH_SHARE / 2):
+                    return None
+                child = node.made[action.id] = self.child(node, action)
+                line = _Line(actions + (action,), key + (index,), child, WIN)
+                outcome = self.port.outcome(child.game)
+                if outcome is not None:
+                    if outcome.winner == self.seat:
+                        return line
+                elif child.decision is not None and (found := follow(child, line.actions, line.key)):
+                    return found
+            return None
+
+        return follow(root, (), ())
+
+    def beam(self, root: _Node, cap: int, width: int, share: float = SEARCH_SHARE) -> list[_Line]:
+        """The lines the beam ended, and those still open when it stopped."""
+        frontier = [_Line((), (), root, 0.0)]
+        # Each position's one line, per order of chance actions: lines that take theirs in another order
+        # reach one position here but may part in the other guesses, so they are kept apart for the second look.
+        reached = {(self.digest(root), ()): frontier[0]}
+        ended: list[_Line] = []
+        while frontier:
+            nxt: list[_Line] = []
+            for n, line in enumerate(frontier):
+                moves = self.moves(line.node)
+                for place, (index, action) in enumerate(moves):
+                    if self.search_nodes >= cap or self.out_of_time(share):
+                        return ended + [kept for kept in frontier[n:] if kept.actions] + nxt
+                    child = self.child(line.node, action, last=place == len(moves) - 1)
+                    actions, key = line.actions + (action,), line.key + (index,)
+                    reach = (self.digest(child), tuple(a.id for a in actions if a.chance))
+                    known = reached.get(reach)
+                    if known is not None:
+                        # A line of this depth is still unexpanded: the one taking its chance actions later
+                        # replaces it. A shorter one's children already carry its actions.
+                        self.merged += 1
+                        if len(known.actions) == len(actions) and _chance_places(actions) > _chance_places(known.actions):
+                            known.actions, known.key, known.node = actions, key, child
+                        continue
+                    new = reached[reach] = _Line(actions, key, child, self.score(child.game))
+                    (nxt if child.decision is not None else ended).append(new)
+            frontier = sorted(nxt, key=_rank)[:width]
+        return ended
+
+    def digest(self, node: _Node) -> str:
+        return state_digest(node.game, self.port.facts(node.game))
+
+    def replay(self, guess: _Node, actions: tuple[Action, ...]) -> Any:
+        """``guess`` after as much of ``actions`` as can be played there."""
+        self.replay_copies += 1
+        guess.mold = guess.mold or Mold(guess.game)
+        node = self.node(guess.mold.cast())
+        for action in actions:
+            if node.decision is None:
+                break
+            match = next((a for a in self.port.legal(node.game, node.decision)
+                          if a.id == action.id and a.disabled_reason is None), None)
+            if match is None or not self.port.apply(node.game, match).ok:
+                break
+            node = self.node(node.game)
+        return node.game
+
+    def answered(self, game: Any, copies: int, evaluate: Evaluate) -> Any:
+        """``game`` after the best turn a small beam finds for the other seat, by its own ``evaluate``."""
+        d = self.port.decision(game)
+        if d is None or d.seat == self.seat:
+            return game
+        other = _Search(self.port, d.seat, evaluate, None, self.prior, self.deadline)
+        lines = other.beam(other.node(game), copies, REPLY_BEAM, share=1.0)
+        self.reply_nodes += other.search_nodes
+        return min(lines, key=_rank).node.game if lines else game
+
+    def plan(self, line: tuple[Action, ...], score: float, **more: Any) -> Plan:
+        return Plan(line, _until_chance(line), score, search_nodes=self.search_nodes, replay_copies=self.replay_copies,
+                    reply_nodes=self.reply_nodes, worlds=self.worlds, merged=self.merged, **more)
+
+
 def plan_turn(game: Any, seat: str, port: GamePort, evaluate: Evaluate, budget: Budget, rng: Any, *,
-              threat: Optional[Evaluate] = None, prior: Optional[Prior] = None,
-              deadline: Optional[Deadline] = None) -> Plan:
+              threat: Optional[Evaluate] = None, prior: Optional[Prior] = None, reply: int = 0,
+              foe: Optional[Evaluate] = None, deadline: Optional[Deadline] = None) -> Plan:
     """The seat's plan for its turn from here (see the module docstring)."""
     d = port.decision(game)
     if d is None or d.seat != seat:
@@ -279,38 +259,44 @@ def plan_turn(game: Any, seat: str, port: GamePort, evaluate: Evaluate, budget: 
     enabled = _enabled(port, game, d)
     if len(enabled) == 1:
         return s.plan((enabled[0],), 0.0)
-    worlds = s.deal(game, budget.worlds, rng)
-    if not worlds:
+    guesses = s.deal(game, budget.worlds, rng)
+    if not guesses:
         return s.plan((enabled[0],), 0.0)
-    root = worlds[0]
+    root, others = guesses[0], guesses[1:]
+    if reply or others:
+        root.mold = Mold(root.game)  # the beam uses its game up
 
-    scores: dict[tuple[Action, ...], list[float]] = {}
-    keys: dict[tuple[Action, ...], tuple[int, ...]] = {}
     refused = None
     found = s.lethal(root, budget.search_nodes // 4)
     if found is not None:
-        results = [s.replay(world, found.actions) for world in worlds[1:]]
-        if all(r == WIN for r in results):
+        if all(s.score(s.replay(guess, found.actions)) == WIN for guess in others if not s.out_of_time()):
             return s.plan(found.actions, WIN, lethal=True)
         refused = found.actions
-        scores[refused] = [WIN, *(r for r in results if r is not None)]
-        keys[refused] = found.key
 
-    ranked = sorted(s.beam(root, budget.search_nodes, budget.beam), key=_rank)
-    for line in ranked:
-        scores.setdefault(line.actions, [line.score])
-        keys.setdefault(line.actions, line.key)
-    for line in [line for line in ranked if line.actions != refused][:budget.replay_lines]:
-        for world in worlds[1:]:
-            result = s.replay(world, line.actions)
-            if result is not None:
-                scores[line.actions].append(result)
-
-    candidates = [actions for actions, got in scores.items() if len(got) > 1] or list(scores)
-    if not candidates:
-        return s.plan((s.options(root, s.own_decision(root))[0][1],), 0.0, refused=refused)
-    best = min(candidates, key=lambda actions: (-sum(scores[actions]) / len(scores[actions]), keys[actions]))
-    return s.plan(best, sum(scores[best]) / len(scores[best]), refused=refused)
+    lines = {line.actions: line for line in sorted(s.beam(root, budget.search_nodes, budget.beam), key=_rank)}
+    if found is not None:
+        lines.setdefault(refused, found)
+    if not lines:
+        return s.plan((s.moves(root)[0][1],), 0.0, refused_lethal=refused)
+    finalists = list(lines.values())[:budget.replay_lines]
+    if refused is not None and all(line.actions != refused for line in finalists):
+        finalists.append(lines[refused])
+    looked: dict[tuple[Action, ...], list[float]] = {}
+    for guess in ([root] if reply else []) + others:
+        if s.out_of_time():
+            break
+        # A guess counts for every finalist or for none, or a line could win by being looked at in a kind one.
+        got = []
+        for line in finalists:
+            after = s.replay(guess, line.actions)
+            got.append(s.score(s.answered(after, reply, foe or evaluate) if reply else after))
+        for line, score in zip(finalists, got):
+            looked.setdefault(line.actions, [] if reply else [line.score]).append(score)
+    if not looked:
+        looked = {line.actions: [line.score] for line in lines.values()}
+    mean = {actions: sum(got) / len(got) for actions, got in looked.items()}
+    best = min(mean, key=lambda actions: (-round(mean[actions], 9), len(actions), lines[actions].key))
+    return s.plan(best, mean[best], refused_lethal=refused)
 
 
 def choose(game: Any, decision: Decision, port: GamePort, evaluate: Evaluate, budget: Budget, rng: Any, *,
@@ -322,14 +308,14 @@ def choose(game: Any, decision: Decision, port: GamePort, evaluate: Evaluate, bu
         return enabled[0]
     s = _Search(port, decision.seat, evaluate, threat, None, deadline)
     if solver is not None:
-        worlds = s.deal(game, 1, rng)
-        return solver(worlds[0], decision, port) if worlds else enabled[0]
+        guesses = s.deal(game, 1, rng)
+        return solver(guesses[0].game, decision, port) if guesses else enabled[0]
     totals: list[list[float]] = [[] for _ in enabled]
-    for world in s.deal(game, budget.worlds, rng):
-        for scores, action in zip(totals, enabled):
+    for guess in s.deal(game, budget.worlds, rng):
+        for place, (scores, action) in enumerate(zip(totals, enabled)):
             if s.out_of_time():
                 break
-            scores.append(s.score(s.child(world, action)))
+            scores.append(s.score(s.child(guess, action, last=place == len(enabled) - 1).game))
     scored = [(-sum(t) / len(t), i) for i, t in enumerate(totals) if t]
     return enabled[min(scored)[1]] if scored else enabled[0]
 
@@ -338,100 +324,65 @@ def _engine_turn(game: Any) -> int:
     return game.state.turn_number
 
 
-def _copies(budget: Budget) -> int:
-    """N(b): a whole plan's copies, the search world's and the replays'."""
-    return budget.search_nodes + budget.replay_lines * (budget.worlds - 1)
-
-
 class PlannerBot:
-    """A port bot that plans its turns with ``plan_turn`` and answers other decisions with ``choose``.
+    """A bot that plans its turns with ``plan_turn`` and answers other decisions with ``choose``.
 
-    ``record`` holds ``(turn, budget given, Plan)`` for each plan it made. The
-    plans of one turn share a cap of ``2 × N(budget)`` copies, N being a plan's
-    search nodes plus its replays, counted as ``Plan`` counts them (deals and
-    ``choose`` are not). The first plan gets the budget. A re-plan:
+    The first plan of a turn gets the whole ``budget``. The plans after it, one for each thing turned up, share as
+    much again, and none gets less than a quarter: a turn of many draws is not played blind at its end.
 
-    - with the budget's search nodes at least ``REGULAR.search_nodes`` (PLAN
-      §1.4 step 5): what is left of the cap once its replays are set aside,
-      never fewer search nodes than Regular's and never more than the budget's
-      own, so such a turn may pass the cap;
-    - under them, inside the cap: its replays, a refused lethal line's
-      included, are set aside first and its search nodes get the rest, up to
-      the budget's own. When that is not one copy it replays fewer lines, then
-      deals fewer worlds, down to one world and no replays. When even that
-      leaves no copy, the cap is spent: the bot deals and copies nothing more
-      that turn, and plays the rest of its last plan's line while each next
-      action is enabled, then the first enabled action in ``legal`` order
-      (the true game is never read through ``prior``).
-
-    ``clock``, a zero-argument function giving seconds, is for the server only:
-    each plan's and choice's deadline is then ``clock() - start >= budget.wall_ceiling_s``.
+    ``record`` holds ``(turn, budget given, Plan)`` for each plan it made. ``clock``, a function giving seconds, is
+    for the table: a plan then also stops at ``budget.wall_ceiling_s``, a later one at its share of it.
     """
 
     def __init__(self, seat: str, evaluate: Evaluate, budget: Budget, rng: Any, *,
                  threat: Optional[Evaluate] = None, prior: Optional[Prior] = None,
-                 solvers: Optional[Mapping[DecisionKind, Solver]] = None,
-                 turn: Optional[Callable[[Any], int]] = None, clock: Optional[Callable[[], float]] = None):
+                 solvers: Optional[Mapping[DecisionKind, Solver]] = None, reply: int = 0,
+                 foe: Optional[Evaluate] = None, turn: Optional[Callable[[Any], int]] = None,
+                 clock: Optional[Callable[[], float]] = None):
         self.seat, self.evaluate, self.budget, self.rng = seat, evaluate, budget, rng
-        self.threat, self.prior = threat, prior
+        self.threat, self.prior, self.reply, self.foe = threat, prior, reply, foe
         self.solvers = dict(solvers or {})
         self.turn = turn or _engine_turn
         self.clock = clock
         self.record: list[tuple[int, Budget, Plan]] = []
         self._turn: Optional[int] = None
-        self._queue: list[Action] = []  # the last plan's execute, not yet played
-        self._rest: list[Action] = []  # its line after the execute
-        self._plans = self._spent = 0  # this turn's
+        self._queue: list[Action] = []  # what the last plan said to play, not yet played
+        self._spent = 0  # copies this turn's plans have made
 
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
         now = self.turn(game)
         if now != self._turn:
-            self._turn, self._queue, self._rest, self._plans, self._spent = now, [], [], 0, 0
-        enabled = _enabled(port, game, decision)
-        if decision.kind == "main" and not self._queue and self._next_budget() is None:
-            self._queue, self._rest = self._rest, []  # the cap is spent: play on along the last plan's line
+            self._turn, self._queue, self._spent = now, [], 0
         if self._queue:
             queued = self._queue.pop(0)
-            match = next((a for a in enabled if a.id == queued.id), None)
+            match = next((a for a in _enabled(port, game, decision) if a.id == queued.id), None)
             if match is not None:
                 return match
-            self._queue, self._rest = [], []
+            self._queue = []
         if decision.kind != "main":
             return choose(game, decision, port, self.evaluate, self.budget, self.rng, threat=self.threat,
-                          solver=self.solvers.get(decision.kind), deadline=self._deadline())
+                          solver=self.solvers.get(decision.kind), deadline=self._deadline(self.budget))
         budget = self._next_budget()
-        if budget is None:
-            return enabled[0]
-        plan = plan_turn(game, self.seat, port, self.evaluate, budget, self.rng, threat=self.threat,
-                         prior=self.prior, deadline=self._deadline())
+        plan = plan_turn(game, self.seat, port, self.evaluate, budget, self.rng, threat=self.threat, prior=self.prior,
+                         reply=self.reply, foe=self.foe, deadline=self._deadline(budget))
         self.record.append((now, budget, plan))
-        self._plans += 1
-        self._spent += plan.search_nodes + plan.replay_copies
-        first = next((a for a in enabled if a.id == plan.execute[0].id), None)
+        self._spent += plan.search_nodes
+        first = next((a for a in _enabled(port, game, decision) if a.id == plan.execute[0].id), None)
         if first is None:
             raise PortError(f"the planned {plan.execute[0].id} ({plan.execute[0].label}) is not enabled in the game")
-        self._queue, self._rest = list(plan.execute[1:]), list(plan.line[len(plan.execute):])
+        self._queue = list(plan.execute[1:])
         return first
 
-    def _next_budget(self) -> Optional[Budget]:
-        """The budget of this turn's next plan, or None once the turn's cap cannot pay one search copy."""
+    def _next_budget(self) -> Budget:
         b = self.budget
-        if not self._plans:
+        if not self._spent:
             return b
-        left = 2 * _copies(b) - self._spent
-        if b.search_nodes >= REGULAR.search_nodes:
-            search = left - b.replay_lines * (b.worlds - 1)
-            return dataclasses.replace(b, search_nodes=min(b.search_nodes, max(search, REGULAR.search_nodes)))
-        shapes = [(worlds, lines) for worlds in range(b.worlds, 1, -1) for lines in range(b.replay_lines, 0, -1)]
-        for worlds, lines in [*shapes, (1, 0)]:
-            search = left - (lines + 1) * (worlds - 1)  # + 1: a refused lethal line's replays
-            if search >= 1:
-                return dataclasses.replace(b, search_nodes=min(b.search_nodes, search), worlds=worlds,
-                                           replay_lines=lines)
-        return None
+        nodes = max(b.search_nodes // 4, min(b.search_nodes, 2 * b.search_nodes - self._spent), 1)
+        return replace(b, search_nodes=nodes,
+                       wall_ceiling_s=b.wall_ceiling_s * max(1 / 3, nodes / b.search_nodes))
 
-    def _deadline(self) -> Optional[Deadline]:
+    def _deadline(self, budget: Budget) -> Optional[Deadline]:
         if self.clock is None:
             return None
-        clock, start, ceiling = self.clock, self.clock(), self.budget.wall_ceiling_s
-        return lambda: clock() - start >= ceiling
+        clock, start, ceiling = self.clock, self.clock(), budget.wall_ceiling_s
+        return lambda share: clock() - start >= ceiling * share
