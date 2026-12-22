@@ -17,6 +17,9 @@ import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { DEAD_FROM, HARD_BETWEEN, HARD_HP, LAST_FREE, LESS, MISS_FROM, MORE, REST, REST_HP, SOUR_DAYS, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
 import { QUESTIONS } from "./questions.ts";
 
+/** The game's numbered rules, as the pages its terms' `rules` name. */
+export { rules } from "./rules.ts";
+
 const GAME = "four-dollars";
 
 // ---- what makes and reads each term, from the pack's data ---------------------------------------------------------------
@@ -29,7 +32,6 @@ const OP_TERMS: Readonly<Record<string, Says>> = {
   scry: { makes: ["scry", "window"] },
   gainEnergy: { makes: ["energy"] },
   drink: { makes: ["drink", "drunk"] },
-  addDrunk: { makes: ["drunk"] },
   setDrunk: { reads: ["drunk"] },
   changeIntent: { makes: ["hesitate"], reads: ["intent"] },
   fill: { makes: ["fill"] },
@@ -89,6 +91,8 @@ function rolesIn(value: unknown): RoleOf[] {
     const o = v as Record<string, unknown>;
     const word = (k: string): string => (typeof o[k] === "string" ? (o[k] as string) : "");
     say(OP_TERMS[word("op")]);
+    // What takes Drunk away makes none.
+    if (o["op"] === "addDrunk") add((o["n"] as number) < 0 ? "reads" : "makes", ["drunk"]);
     if (o["op"] === "addCard" && o["temporary"] === true) add("makes", ["temporary"]);
     if (o["op"] === "reward" && (o["grant"] as { grant?: string } | undefined)?.grant === "gold") add("makes", ["gold"]);
     read(COUNT_TERMS[word("count")]);
@@ -745,7 +749,8 @@ export const terms: GameTerms = {
       short: "The harder way to play, chosen as you start a run.",
       page: [
         `Leads go cold a day sooner. Each act has ${eco.hard.elites} elites, and you must follow the first.`,
-        `Elites and bosses have ${HARD_HP} more HP, the biggest step of every case asks for ${eco.hard.largestStepExtra} more, and waves come a turn sooner.`,
+        `Elites and bosses have ${HARD_HP} more HP, and waves come a turn sooner.`,
+        `In Acts 2 and 3 the biggest step of every case asks for ${eco.hard.largestStepExtra} more symbol.`,
         `You heal ${eco.healAfterCase.hard} after a case instead of ${eco.healAfterCase.regular}, and ${HARD_BETWEEN} of what you have lost between acts.`,
         "A Hangover starts in your deck.",
         "It pays the same.",

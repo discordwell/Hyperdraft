@@ -3,10 +3,12 @@
 // right terms.
 
 import { describe, expect, it } from "vitest";
+import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { noir, wiki } from "../../../packages/content-noir/src/index.ts";
+import { askFor } from "../../../packages/wiki/bin/ask.ts";
 import { termsShapeFaults } from "../../../packages/wiki/src/load-terms.ts";
-import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
-import { terms } from "../wiki/terms.ts";
+import { compileTerms, findTerms, questionLine } from "../../../packages/wiki/src/registry.ts";
+import { rules, terms } from "../wiki/terms.ts";
 
 const compiled = compileTerms(terms, wiki.title);
 const marked = (text: string): string[] => findTerms(compiled, text).map((h) => h.term.id);
@@ -28,6 +30,9 @@ describe("Harrow's terms", () => {
   it("say no rule by its number, and nothing unread from the pack", () => {
     const lines = terms.terms.flatMap((t) => [t.short, ...t.page]);
     expect(lines.filter((l) => /\brules? \d|undefined|NaN|null/.test(l))).toEqual([]);
+    expect(rules.filter((r) => /\brules? \d|\(order\)|\*|\s\s|\s[.,;]/.test(r.text)).map((r) => `${r.id}: ${r.text}`)).toEqual([]);
+    const ids = new Set(rules.map((r) => r.id));
+    expect(terms.terms.flatMap((t) => t.rules).filter((r) => !ids.has(r))).toEqual([]);
     expect(terms.terms.filter((t) => t.page.length === 0).map((t) => t.id)).toEqual([]);
   });
 
@@ -43,5 +48,22 @@ describe("Harrow's terms", () => {
     expect(marked("Fills 2 more of the red track.")).toEqual(["rival"]);
     // A thing's name takes its words whole.
     expect(marked("Double Shift and Black Coffee")).toEqual([]);
+  });
+
+  it("are the pages of its ask file, with their questions and their numbered rules under a player's title", async () => {
+    const f = (await askFor(readManifest("four-dollars")))!;
+    expect(f.title).toBe("Harrow, 1931");
+    const page = new Map(f.pages.map((p) => [p.id, p]));
+    expect(terms.terms.filter((t) => !page.has(`t:${t.id}`)).map((t) => t.id)).toEqual([]);
+    expect(page.get("u:26")!.title).toBe("Hunch");
+    expect(page.get("t:hunch")!.links).toContain("u:26");
+    expect(page.get("t:drunk")!.makes).toContain("c:needle_beer");
+    // What takes Drunk away reads it.
+    for (const id of ["r:breath_mints", "c:forty_winks"]) {
+      expect(page.get("t:drunk")!.makes).not.toContain(id);
+      expect(page.get("t:drunk")!.reads).toContain(id);
+    }
+    for (const [id, qs] of Object.entries(terms.questions ?? {})) for (const x of qs) expect(page.get(id)!.text, id).toContain(questionLine(x));
+    expect(f.pages.flatMap((p) => [...p.links, ...(p.makes ?? []), ...(p.reads ?? [])].filter((l) => !page.has(l)))).toEqual([]);
   });
 });
