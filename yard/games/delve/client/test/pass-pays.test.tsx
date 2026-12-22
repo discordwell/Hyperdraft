@@ -81,7 +81,7 @@ describe("Skip on a card reward", () => {
   it("says it in words behind its hover, and at full health that it heals when you are hurt too", () => {
     expect(skipWords(null).line).toBe("Take no card. Your deck stays as it is.");
     expect(skipWords({ health: 2, gold: 4 })).toEqual({ title: "Skip", line: "Take no card, and get 2 health and 4 gold. Your deck stays as it is." });
-    expect(skipWords({ health: 0, gold: 4 }).line).toBe(`Take no card, and get 4 gold. Your deck stays as it is. When you are hurt it heals you up to ${pays.health} too.`);
+    expect(skipWords({ health: 0, gold: 4 }).line).toBe(`Take no card, and get 4 gold. Your deck stays as it is. When you are hurt it also heals up to ${pays.health}.`);
   });
 });
 

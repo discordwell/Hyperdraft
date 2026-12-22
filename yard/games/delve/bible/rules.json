@@ -31,7 +31,7 @@
     {
       "id": "course.tier",
       "by": "course",
-      "text": "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top.",
+      "text": "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs. The tiers, the lights and the cards a card gives go by the card's own metal, so a card hands on none of the tiers it was given.",
       "kind": "stacks",
       "examples": [
         "tier-stacks"
@@ -249,7 +249,7 @@
     {
       "id": "noise.heard",
       "by": "noise",
-      "text": "Each ore dug makes one noise, unless a Muffle to its left quiets it. A spike rings one noise each time it fires, so twice when a Swing Through before it fires it twice. A Temper with no edge to lift rings nothing after the Work it was laid in. Struck Lode's ring is the ore it shakes loose, heard as ore is. A card that says it makes noise rings as a spike does.",
+      "text": "Each ore dug makes one noise, unless a Muffle to its left quiets the dig. A spike rings one noise each time it fires, so twice when a Swing Through before it fires it twice. A Temper with no edge to lift rings nothing after the Work it was laid in. Struck Lode's ring is the ore it shakes loose. Ore shaken loose is no dig, so a Muffle does not quiet it. A card that says it makes noise rings as a spike does.",
       "kind": "behaviour",
       "examples": [
         "noise-heard",

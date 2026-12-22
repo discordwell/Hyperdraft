@@ -38,7 +38,7 @@ import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, Offered, TrophyOffered } from "../views.tsx";
 import { ENDS_VISIT, OWN_SHELF, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, OwedItem, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
-import { TO_WIKI, trophyPage } from "../wiki.tsx";
+import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import { TabMarks } from "./marks.tsx";
@@ -178,7 +178,7 @@ function PhoneBonus(props: { readonly b: BonusOffered; readonly r: Rect }) {
   const tip = useTip(bonusTip(props.b));
   return (
     <div data-region="bonus" style={{ ...box(props.r), display: "flex" }}>
-      <ActionButton actionKey={props.b.k} tip={tip} style={{ flex: 1, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, textTransform: "none", whiteSpace: "nowrap", overflow: "hidden" }}>
+      <ActionButton actionKey={props.b.k} tip={tip} attrs={thingAttr("t:bonus")} style={{ flex: 1, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, textTransform: "none", whiteSpace: "nowrap", overflow: "hidden" }}>
         <Glyph name="liked" size={22} title="Bonus" />
         <span className="display" style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis" }}>{props.b.name}</span>
         <span className="small" style={{ fontSize: 11, flex: "none", marginLeft: "auto" }}>{props.b.price}</span>
@@ -223,7 +223,7 @@ function SheetAct(props: { readonly k: ActionKey | null; readonly reason?: strin
 // ---- the run page -------------------------------------------------------------------------------------------------------
 
 /** What the plan's key says, a tap away on a phone. */
-export const KEY_TIP = { title: "Key", line: "What the marks on the plan mean." } as const;
+export const KEY_TIP = { title: "Key", line: "What the signs on the plan mean." } as const;
 
 /**
  * The run page on a phone: the row over the plan (the heal just taken, or what the Rest room offers, one or the other;

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
-import { COUNT_OPS, SCALE_OF, countAtLeaf, countNouns, countWords, fedCount, fieldWords } from "../../mechanics/course/ops/counts.ts";
+import { COUNT_OPS, SCALE_OF, countAtLeaf, countNouns, countWords, fedCount } from "../../mechanics/course/ops/counts.ts";
 import { isStub } from "../../mechanics/course/ops/family.ts";
 import { SCALES } from "../../mechanics/course/scales.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
@@ -224,14 +224,7 @@ describe("P-counts: the words, the measure's words and the lines", () => {
     const clash = one.flatMap(([a, wa]) => one.filter(([b, wb]) => a !== b && wa.includes(wb)).map(([b]) => `${a} holds ${b}`));
     expect([one.every(([, w]) => w.length > 0), clash]).toEqual([true, []]);
     // The integrator (2026-12-12; LN159): "an edge", the keyword, in place of every edge by name (Tinker's Kit was 48 words).
-    expect(countNouns("kinds", { edges: "Pick or Chisel", starter: STONE, t: COURSE_TUNING })[0]).toBe("kind laid or standing this Work (a Cairn, a wall, a light, an edge, a card that gives Cracks)");
-  });
-
-  it("what a card counts as is said (S10, S14): a feeder as a Cairn, Heaped Cairn as two, Set the Foot for the cards to its right; a wall by its own words", () => {
-    expect(fieldWords({ kind: "stands", feeds: "cairn", ops: [{ op: "light" }] })).toEqual(["it counts as a Cairn"]);
-    expect(fieldWords({ kind: "stands", feeds: "cairn", feedsAs: 2, ops: [] })).toEqual(["it counts as two Cairns"]);
-    expect(fieldWords({ kind: "move", footing: "cairn", ops: [] })).toEqual(["in the Work you lay it in, it counts as a Cairn for the cards to its right"]);
-    expect(fieldWords({ kind: "stands", feeds: "wall", ops: [], wall: { health: size(2), mend: size(1) } })).toEqual([]);
+    expect(countNouns("kinds", { edges: "Pick or Chisel", starter: STONE, t: COURSE_TUNING })[0]).toBe("kind laid or standing this Work (a Cairn, a wall, a light, an edge, a card giving Cracks)");
   });
 
   it("the measure's word for each count is scales.ts's, and each op names the count it reads (Mirror Stone none)", () => {

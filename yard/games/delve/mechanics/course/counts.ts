@@ -32,11 +32,12 @@ const whole = (n: number): number => Math.max(0, Math.round(n));
  */
 function throwDownTo(es: EncSim, c: CourseState, kind: FeedKind, n: number): void {
   const data = dataFn(es.game);
+  const weight = (b: Built): number => feedWeight(data(b.card), kind, b.tier);
   // A4 r3 fixer (2026-12-19; LN444, LN468): a wall that holds a Lamp Niche's light is a light lit too; what is taken is
   // its light, which goes dark, and the wall stands (it is no light by its card, so it was never taken and the count
   // stayed above `n`).
-  const lampOnly = (b: Built): boolean => kind === "light" && b.lamp === true && onCourse(b) && feedWeight(data(b.card), kind) === 0;
-  const counted = c.built.filter((b) => lampOnly(b) || (feedWeight(data(b.card), kind) > 0 && (kind === "light" ? b.at < 0 || onCourse(b) : onCourse(b)))).sort((a, b) => b.at - a.at);
+  const lampOnly = (b: Built): boolean => kind === "light" && b.lamp === true && onCourse(b) && weight(b) === 0;
+  const counted = c.built.filter((b) => lampOnly(b) || (weight(b) > 0 && (kind === "light" ? b.at < 0 || onCourse(b) : onCourse(b)))).sort((a, b) => b.at - a.at);
   for (const b of counted) {
     if (fedCount(c, data, kind) <= n) return;
     if (lampOnly(b)) delete (b as { lamp?: true }).lamp;

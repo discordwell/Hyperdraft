@@ -66,7 +66,7 @@ describe("SKIP on a card reward", () => {
 
   it("says it in words behind its hover, and at full health that it heals a hurt man too", () => {
     expect(skipTip({ health: 2, gold: 1 })).toEqual({ title: "Skip", line: "Take no card, and get 2 health and 1 prize money." });
-    expect(skipTip({ health: 0, gold: 1 }).line).toBe(`Take no card, and get 1 prize money. When you are hurt it heals you up to ${pays.health} too.`);
+    expect(skipTip({ health: 0, gold: 1 }).line).toBe(`Take no card, and get 1 prize money. When you are hurt it also heals up to ${pays.health}.`);
   });
 });
 
