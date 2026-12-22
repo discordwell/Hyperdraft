@@ -408,6 +408,8 @@ export type DelveView = {
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };
 };
+/** The turn the view is in, 0 outside a fight. */
+export const turnIn = (v: DelveView): number => v.inner.encounter?.turn ?? 0;
 
 export type Local = {
   /** A hand card picked up by a click, waiting for a block's click; a drag needs none. */
@@ -460,9 +462,8 @@ export type Local = {
    */
   readonly removed?: CardView | null;
   /**
-   * ADDENDUM-12 (2026-12-19; LN539): the trader's deck opened over her page for her removal, by a press on her removal's
-   * offer (`TAKE_OUT.open`, the shell's); closed by its Back, Escape or any step, with nothing taken out and no
-   * gold spent. Absent: shut.
+   * The deck opened at the trader's, to take a card out (LN539): by a press on the take-out tile (the shell's
+   * `TAKE_OUT.open`), shut by Back, Escape, a press outside or any step. Absent: shut.
    */
   readonly removing?: boolean;
 };
@@ -490,7 +491,7 @@ export type Msg =
   // G2: a card's peek opened (its uid) or closed (null); the credits.
   | { readonly t: "peek"; readonly card: number | null }
   | { readonly t: "credits" }
-  // ADDENDUM-12 (LN539): the trader's deck opened for her removal, or shut with nothing taken.
+  // The deck opened at the trader's to take a card out, or shut with nothing taken.
   | { readonly t: "removing"; readonly open: boolean }
   // The bunk's list opened for one of its nights, or shut with the night still to spend.
   | { readonly t: "night"; readonly open: NightWork | null };
@@ -559,7 +560,6 @@ export type Model = {
   readonly credits?: boolean;
   /** G2 r1 p1: as `Local`'s; absent: none. */
   readonly removed?: CardView | null;
-  /** ADDENDUM-12: as `Local`'s; absent: shut. */
   readonly removing?: boolean;
   readonly shell: ShellState;
 };
@@ -604,10 +604,12 @@ export const ZONE = {
    */
   beside: "beside",
   block: (at: number) => `block:${at}`,
+  /** What a foe takes from her hand, by the foe's uid: the Toll-taker's box (2026-12-22), and where he fell with it. */
+  box: (foe: number) => `box:${foe}`,
 } as const;
 
-/** Drop targets (`data-drop`): each block of the course, by its index from 0. */
-export const DROP = { block: (at: number) => `block:${at}` } as const;
+/** Drop targets (`data-drop`): each block of the course, by its index from 0; at the trader's, each card she trades, by its id, and where a card leaves the deck. */
+export const DROP = { block: (at: number) => `block:${at}`, trade: (card: string) => `trade:${card}`, takeOut: "take-out" } as const;
 
 /** Named controls (`data-control`) that take no action key of their own. Every other control carries its action's key. */
 export const CONTROL = {
@@ -619,7 +621,7 @@ export const CONTROL = {
   // G2: the statistics drawer's button on the run bar (stats.tsx); the won ending's way on to the credits.
   stats: "stats",
   credits: "credits",
-  // The bunk's two nights that take a card (2026-12-22), each opening its list over the page, and Keld's list's way back.
+  // The bunk's two nights that take a card (2026-12-22), each opening its list over the page, and the list's way back.
   sit: "sit",
   burn: "burn",
   nightBack: "night-back",
@@ -725,6 +727,8 @@ export const GLYPHS = [
   "spread", "reveal",
   // What a Work does with a card left in the hand (2026-12-22): it stays for next turn, or fires from there
   "kept", "fires",
+  // Tansy's stall (2026-12-22): one card for another, where a ware for gold has its price
+  "trade",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
@@ -770,7 +774,9 @@ export const FRAME = {
   trader: "trader",
   /** G2 r1 p1: the trader once a card is taken out, that card in the removal row's place. */
   traderRemoved: "trader-removed",
-  // ADDENDUM-12 (2026-12-19; LN539): the trader's deck opened over her page for her removal.
+  /** The trader once a card is traded (2026-12-22), hers in the pack and its slot sold. */
+  traderTraded: "trader-traded",
+  /** The deck opened over her stall, to take a card out. */
   traderRemoving: "trader-removing",
   /** The bunk's page while its night is still to spend (2026-12-22): asleep, up with Keld, or with a card on the fire. */
   rest: "rest",

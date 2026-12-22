@@ -3,7 +3,7 @@
 // are its own data (noir/own.ts), and any other game's are written from its words table (pack.ts `ownOf`) until its
 // wiki module states its own.
 
-import type { Game } from "@yard/core";
+import type { EncounterState, EnemyUid, Game } from "@yard/core";
 import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
 import type { Question } from "./registry.ts";
@@ -61,6 +61,17 @@ export function placed(parts: readonly OwnPart[]): { readonly first: readonly Ow
   return { first: parts.filter((p) => p.place === "first"), moves: parts.filter((p) => p.place === "moves"), after: parts.filter((p) => p.place === undefined) };
 }
 
+/** The fight as a foe comes to make its move, as a reader of its sentence sees it: who it is, and the moves it has made so far in it, by name. */
+export type ReadAt = { readonly enc: EncounterState; readonly uid: EnemyUid; readonly made: readonly string[] };
+
+/**
+ * A game's own reading of each sentence that says when a foe's rule puts a move in (core `Mechanic.foePuts`), by the
+ * sentence itself: whether it says that move comes now. It is written from the words, and calls nothing of the rule's, so
+ * the check (simulate.ts "put") holds the one against the other. A sentence that is changed has no reading until somebody
+ * reads it again, and the check says so.
+ */
+export type Readings = Readonly<Record<string, (at: ReadAt) => boolean>>;
+
 export type WikiOwn = {
   /** The manual, from the model: the game's own title, opening and sections. */
   readonly manual: (model: Model) => Manual;
@@ -83,6 +94,8 @@ export type WikiOwn = {
    * module judges, what its cells pay (W1 r1, looker-rules F3: the third game's steps were on no page). None: nothing.
    */
   readonly caseParts?: (caseId: string, game: Game) => readonly OwnPart[];
+  /** Its readings of the sentences that say when a foe's own rule puts a move in. A game with no such foe has none. */
+  readonly readings?: Readings;
   /** What an enemy's page shows from its game's module data, by its id: how hard it pushes, whether it hides (looker-rules F4). */
   readonly enemyParts?: (enemyId: string) => readonly OwnPart[];
   /**

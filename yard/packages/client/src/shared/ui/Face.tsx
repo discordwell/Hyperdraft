@@ -5,11 +5,17 @@
 // the disc holds the hat glyph, so nothing is guessed from a drawing.
 
 import type { CSSProperties } from "react";
+import { useLater } from "../app/later.tsx";
+import { DRAWINGS } from "../app/parts.ts";
 import { HEADS, PERSON_FACE_FIGURE, PERSON_HEADS, faceFigure } from "../assets/heads.ts";
-import { artManifest, castsFigures, catalogRow, isReal, resolveAsset } from "../assets/resolve.ts";
+import { artManifest, castsFigures, catalogRow, isReal, resolveAsset, undrawn } from "../assets/resolve.ts";
 import { artIdOf } from "../assets/catalog.ts";
+import { pictureIn } from "../assets/small-copy.ts";
 import { Art } from "./Art.tsx";
 import { Sym } from "./Sym.tsx";
+
+/** A bust's file where it is drawn `across` CSS pixels wide. */
+const bustIn = (url: string, across: number): string => pictureIn(url, { w: across, h: across }).url;
 
 const disc = (size: number, ring: string): CSSProperties => ({ width: size, height: size, flex: "none", borderRadius: "50%", border: `2px solid ${ring}`, background: "var(--paper)", overflow: "hidden", position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "var(--on-paper)" });
 
@@ -60,7 +66,7 @@ export function KindFace(props: { readonly enemy: string; readonly act: number; 
   const r = resolveAsset(`bust/${props.enemy}`, props.act);
   return (
     <span data-face={props.enemy} data-kind-face="true" aria-hidden="true" style={disc(props.size, props.ring ?? "var(--paper)")}>
-      {r?.url != null ? <img src={r.url} alt="" draggable={false} style={{ position: "absolute", left: "-4%", top: "2%", width: "108%", height: "auto" }} /> : <Sym name="hat" size={props.size * 0.7} />}
+      {r?.url != null ? <img src={bustIn(r.url, 1.08 * props.size)} alt="" draggable={false} style={{ position: "absolute", left: "-4%", top: "2%", width: "108%", height: "auto" }} /> : <Sym name="hat" size={props.size * 0.7} />}
     </span>
   );
 }
@@ -76,6 +82,7 @@ export function PersonFace(props: { readonly person: string; readonly act: numbe
   const figure = PERSON_FACE_FIGURE[props.person] ?? props.person;
   const fig = r?.status === "real" || head === undefined || catalogRow(`person/${figure}`) === null ? null : resolveAsset(`person/${figure}`, props.act);
   const canvas = artManifest()?.people[figure]?.canvas;
+  useLater(DRAWINGS, undrawn(r) && fig?.status !== "real");
   if (fig !== null && fig.status === "real" && fig.url !== null && head !== undefined && canvas !== undefined) {
     const [cw, ch] = canvas;
     const [hx, hy, hr] = head;
@@ -91,7 +98,7 @@ export function PersonFace(props: { readonly person: string; readonly act: numbe
   }
   return (
     <span data-face={props.person} aria-hidden="true" style={{ ...disc(props.size, props.ring ?? "var(--paper)"), ...props.style }}>
-      {r?.url != null ? <img src={r.url} alt="" draggable={false} style={{ position: "absolute", left: "-15%", top: "-6%", width: "130%", height: "auto" }} /> : <Sym name="hat" size={props.size * 0.7} />}
+      {r?.url != null ? <img src={bustIn(r.url, 1.3 * props.size)} alt="" draggable={false} style={{ position: "absolute", left: "-15%", top: "-6%", width: "130%", height: "auto" }} /> : <Sym name="hat" size={props.size * 0.7} />}
     </span>
   );
 }

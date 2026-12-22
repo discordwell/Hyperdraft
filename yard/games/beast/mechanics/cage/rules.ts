@@ -28,7 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesOutside, foesPass, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
@@ -336,7 +336,6 @@ function runIn(s: CageState, port: CagePort, ctx: RuleCtx): void {
     }
     if (!moved) return;
     const ran = caged(s, port).filter((th) => !was.includes(th.uid));
-    if (s.foes !== undefined) foesRanIn(pointCtx(s, port, ctx));
     if (s.powers.echo <= 0) continue;
     for (const r of ran) frightenLoose(s, port, ctx, shareFloor(r.nerve, s.powers.echo), true);
   }
@@ -987,8 +986,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       raiseBars(s, port, s.bars);
       return;
     case "rattle": {
-      // T5 r7 (the dud census, LN85): n% of the bars come down, and every loose thing takes that much Fright, as Behind
-      // the Bars turns n% into Block. It took every bar down for half of them as Fright, so the things its Fright ran in
+      // T5 r7 (the dud census, LN85): n% of the bars come down, and every loose thing takes that much Fright. It took every bar down for half of them as Fright, so the things its Fright ran in
       // met an empty cage and burst out (one for one, it read worse still: -0.45 against -0.18).
       const x = pct(s.bars, n);
       if (x <= 0) return idle(port, "noBars");
@@ -997,14 +995,9 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       frightenLoose(s, port, ctx, x);
       return;
     }
-    case "behind": {
-      const x = pct(s.bars, n);
-      if (x <= 0) return idle(port, "noBars");
-      s.bars -= x;
-      port.emit("barsDown", x);
-      port.block(x);
+    case "blockByBars":
+      port.block(Math.floor(s.bars / n));
       return;
-    }
     case "drawByHype":
       // Turn It Up (T5 r8, LN250): its draw reads the Show's own count, so the route pays for the card it draws.
       // T5 r9 (looker-rules 1, looker-screen S2, looker-first-timer F1): short of n it says so, never that there is none.

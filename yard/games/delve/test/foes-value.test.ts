@@ -87,7 +87,7 @@ describe("what a foe holds, at the leaf", () => {
     const sack = (n: number) => worth(edit(foeFight([{ key: "thief" }], ["chisel"], { hard: true }).s, (es, c) => void (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "thief", n, holds: [] } }), game));
     expect(sack(2) - sack(3)).toBeGreaterThan(THIEF.snatch[1] / 3);
     expect(sack(2) - sack(3)).toBeCloseTo(sack(1) - sack(2), 9);
-    expect(sack(THIEF.most + 1)).toBe(sack(THIEF.most));
+    expect(sack(THIEF.most[1] + 1)).toBe(sack(THIEF.most[1]));
   });
 
   it("a card he carries costs the same however long the fight is, so that her best card does not wait in the hand", () => {
