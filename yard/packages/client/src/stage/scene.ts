@@ -54,8 +54,8 @@ export type StagePerson = {
   readonly height: number;
   readonly clip: readonly Point[] | null;
   readonly face: Point | null;
-  /** The foot of the pole he stands on top of, on the floor behind the fight; absent for one who stands on his feet. */
-  readonly pole?: Point;
+  /** The foot of the pole he stands on top of, on the floor behind the fight, and whether his painting has the top of it; absent for one who stands on his feet. */
+  readonly pole?: Point & { readonly topped: boolean };
 };
 
 /**
@@ -156,6 +156,9 @@ export function leanOf(enc: EncounterView): number {
 /** How tall one up a pole is drawn beside what the picture's distance would make him, so he is seen. */
 const UP_THERE = 1.75;
 
+/** One painted up there, with his board and the top of the pole: how tall that picture is drawn beside what the distance would make it, and how far up it the board is. */
+const PERCH = { tall: 1.5, board: 0.39 };
+
 /** The furthest a pole leans, radians. */
 const LEANS = 0.34;
 
@@ -212,11 +215,12 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
     const share = personShare(drawn ?? p.who);
     const seen = openingAt(p.at);
     if (ON_POLE.has(p.who)) {
-      const top = upstage(p.at, share * UP_THERE);
+      const topped = MADE.has(`person.${p.who}`);
+      const top = upstage(p.at, share * (topped ? PERCH.tall : UP_THERE));
       const foot = upstage(markX(p.at), share).feet;
-      const long = foot.y - top.feet.y;
+      const long = foot.y - top.feet.y - (topped ? PERCH.board * top.height : 0);
       const by = LEANS * (stage.lean ?? 0);
-      return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...top, feet: { x: foot.x - long * Math.sin(by), y: foot.y - long * Math.cos(by) }, pole: foot };
+      return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...top, feet: { x: foot.x - long * Math.sin(by), y: foot.y - long * Math.cos(by) }, pole: { ...foot, topped } };
     }
     return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };
   });
