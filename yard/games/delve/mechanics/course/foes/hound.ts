@@ -7,6 +7,9 @@ import type { Foe, FoeCtx } from "./foe.ts";
 const FIRST: readonly number[] = [2, 3, 4];
 const BROUGHT: readonly number[] = [1, 2, 3, 4, 5];
 
+/** The move it opens on where a fight says so (content/act3/fights.ts `turnOne`), by name: it bites from the turn after. */
+const GROWLS = "Growl";
+
 const bitten = (x: FoeCtx): boolean => x.me.own?.["bit"] === x.es.enc.turn;
 
 export const hound: Foe = {
@@ -15,6 +18,7 @@ export const hound: Foe = {
     "The first to stand has block 3, the next block 4, the next block 5. One the noise brings bites from your next Work, and takes the first block from 2 to 6 that no Hound has.",
     "It bites just before that block fires, with a card on it or none. Your Guard so far meets the bite, then the walls standing by then.",
     "The bite is its move for the turn. Felled or stilled before the Work comes to its block, it does not bite.",
+    `Of three who open a fight, two ${GROWLS} first, and bite from the next turn on.`,
   ],
   seen: true,
   enters: (x) => {
@@ -24,7 +28,7 @@ export const hound: Foe = {
     if (at !== undefined) x.me.at = at;
   },
   before: (x, at) => {
-    if (at.block !== x.me.at) return;
+    if (at.block !== x.me.at || x.move === GROWLS) return;
     x.me.own = { bit: x.es.enc.turn, rise: x.rise };
     x.sign("bite", { block: at.block }, x.lands());
     x.make();

@@ -38,6 +38,15 @@ function takes(s: GameState, key: string): number {
   return Math.max(0, FULL - now.run.hp);
 }
 
+/** The state after a turn with nothing laid. */
+export function bareTurn(s: GameState): GameState {
+  const l = legalAction(game, s, "endTurn:");
+  if (l === null) throw new Error("a turn with nothing laid is not legal");
+  const r = step(game, s, l.action);
+  if (!r.ok) throw new Error("a turn with nothing laid was refused");
+  return r.state;
+}
+
 export type Least = {
   /** The least health a row of the turn costs. */
   readonly lost: number;

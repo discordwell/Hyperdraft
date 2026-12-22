@@ -131,7 +131,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   delve_raisecourse: ["stack", "block", in_("stone", 1.05), null, wall(4)],
   delve_staggered: ["build", "block", in_("stone", 1.1), null, wall(2), along],
   delve_topple: ["topple", "block", null, null, { of: "fall", what: "wall" }, dust],
-  delve_behindwall: ["brace", "block", null, null, wall(3)],
+  delve_behindwall: ["throw", "block", in_("stone", 1.2), null, { of: "throw", item: in_("stone", 1.2), spin: 1 }, wall(3)],
   delve_getbehind: ["brace", "block", in_("shield", 1.1), null, wall(4)],
   delve_penin: ["plant", "foe", in_("hurdle", 1.2), null, { of: "prop", item: in_("hurdle", 1.2) }, dust],
   delve_door: ["brace", "here", in_("door", 1.1), null, dust],
