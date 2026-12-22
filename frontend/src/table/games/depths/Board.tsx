@@ -237,8 +237,8 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     if (beat && beat !== told.current.beat) {
       const flag = (who: 'you' | 'foe') => board[who].flagship;
       if (beat.kind === 'fire') s.fire(beat.from!, beat.to!);
-      else if (beat.kind === 'run') s.run(beat.from!, beat.to!);
-      else if (beat.kind === 'guard') s.guard(beat.from!, beat.to!, !!beat.back);
+      else if (beat.kind === 'run') s.run(beat.from!, beat.to!, table.beatMs);
+      else if (beat.kind === 'guard') s.guard(beat.from!, beat.to!, !!beat.back, table.beatMs);
       else if (beat.kind === 'strike') s.strike(beat.how!, beat.sources!, beat.hits!, beat.whose!);
       else if (beat.kind === 'mend') s.mend(beat.to!);
       else if (beat.kind === 'hurt') s.hit(beat.to!, beat.n ?? 1);
@@ -396,7 +396,7 @@ function Boat({ b, m, stage, then, may, quiet, guards, finds, lensed, usable, lo
     <Thing
       id={id} className="dp-boat" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-flag={card.flagship ? '' : undefined}
       data-quiet={quiet ? '' : undefined} data-lensed={lensed ? '' : undefined} data-spot={spot ? '' : undefined} data-usable={usable ? '' : undefined} data-small={b.k < 0.8 ? '' : undefined}
-      style={{ width: w, height: h, zIndex: usable && table.board?.shot ? 19 : (mine ? 14 : 12) + (changes ? 4 : 0) }} // who can step in lies on top
+      style={{ width: w, height: h, zIndex: usable && table.board?.shot ? 19 : spot ? 18 : (mine ? 14 : 12) + (changes ? 4 : 0) }} // who can step in, or be fired at, lies on top
       label={card.name}
     >
       <span className="dp-tags">

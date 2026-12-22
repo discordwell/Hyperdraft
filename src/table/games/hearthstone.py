@@ -51,7 +51,7 @@ class Hearthstone(TableGame):
         return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
 
     def first_match(self) -> tuple[str, str]:
-        return "Paladin", "Warrior"
+        return "Paladin", "Druid"
 
     def printed(self) -> dict[str, Any]:
         return CARDS

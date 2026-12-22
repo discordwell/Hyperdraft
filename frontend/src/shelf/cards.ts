@@ -22,12 +22,12 @@ export interface CardGame {
 export const CARD_GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'See which trap could spring.', at: '2026-12-22T09:45:00Z' } },
+    news: { said: 'All nine decks can win now.', at: '2026-12-22T14:25:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'Click each card you choose.', at: '2026-12-22T12:27:00Z' } },
+    news: { said: 'The loser’s half unravels.', at: '2026-12-22T12:37:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'You can drag a blocker back.', at: '2026-12-22T10:31:00Z' } },
+    news: { said: 'Far fewer clicks in their turn.', at: '2026-12-22T14:45:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'See when they can finish you.', at: '2026-12-22T10:41:00Z' } },
@@ -42,14 +42,14 @@ export const CARD_GAMES: readonly CardGame[] = [
     news: { said: 'New cats in all six decks.', at: '2026-12-22T09:50:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Jammers stop Drones now.', at: '2026-12-22T11:46:00Z' } },
+    news: { said: 'The four fleets are even now.', at: '2026-12-22T13:22:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'See what the curtain could hide', at: '2026-12-22T11:45:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    news: { said: 'Blows leave holes and smoke.', at: '2026-12-22T09:38:00Z' } },
+    news: { said: 'Seven cards have a new trick.', at: '2026-12-22T13:10:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Nine cards have a better idea.', at: '2026-12-22T11:00:00Z' } },
+    news: { said: 'Ten cards have a better idea.', at: '2026-12-22T13:56:00Z' } },
 ];
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box

@@ -123,7 +123,9 @@ class Boat:
     __slots__ = ("id", "card", "side", "depth", "damage", "found", "known", "loaded", "fresh", "moved", "extra",
                  "since", "contact")
 
-    def __init__(self, id: str, card: Card, side: int, depth: int, contact: int, since: int):
+    def __init__(self, id: str = "", card: Optional[Card] = None, side: int = 0, depth: int = 0, contact: int = 0, since: int = 0):
+        if card is None:  # a copy about to be filled
+            return
         self.id, self.card, self.side, self.depth, self.contact = id, card, side, depth, contact
         self.damage = 0
         self.found = False   # the enemy has found it (it may also be seen because it lies in the light)
@@ -135,7 +137,7 @@ class Boat:
         self.since = since   # the turn it was launched
 
     def copy(self) -> "Boat":
-        new = Boat.__new__(Boat)
+        new = Boat()
         new.id, new.card, new.side, new.depth, new.contact = self.id, self.card, self.side, self.depth, self.contact
         new.damage, new.found, new.known, new.loaded = self.damage, self.found, self.known, self.loaded
         new.fresh, new.moved, new.extra, new.since = self.fresh, self.moved, self.extra, self.since
@@ -158,7 +160,9 @@ class Side:
 
     __slots__ = ("torpedoes", "sonar", "hand", "library", "wreck", "standing", "shots", "unanswerable", "contacts")
 
-    def __init__(self) -> None:
+    def __init__(self, new: bool = True) -> None:
+        if not new:  # a copy about to be filled
+            return
         self.torpedoes = self.sonar = self.shots = self.contacts = 0
         self.unanswerable = False  # this turn, nobody can guard against its shots
         self.hand: list[Held] = []
@@ -167,7 +171,7 @@ class Side:
         self.standing: list[Held] = []
 
     def copy(self) -> "Side":
-        new = Side.__new__(Side)
+        new = Side(False)
         new.torpedoes, new.sonar, new.shots, new.contacts = self.torpedoes, self.sonar, self.shots, self.contacts
         new.unanswerable = self.unanswerable
         new.hand, new.library = self.hand[:], self.library[:]
@@ -178,10 +182,25 @@ class Side:
 class Sea:
     __slots__ = ("sides", "boats", "turn", "active", "shot", "winner", "cause", "light", "shift", "cold",
                  "flares", "tokens", "auras", "lit", "events")
+    sides: list[Side]
+    boats: dict[str, Boat]
+    turn: int
+    active: int
+    shot: Optional[Shot]
+    winner: Optional[int]
+    cause: str
+    light: int
+    shift: int
+    cold: tuple[tuple[int, int], ...]      # (depth, side) of each cold layer
+    flares: tuple[tuple[int, int], ...]    # (depth, whose) of each flare
+    tokens: int
+    auras: tuple[tuple[int, str, Callable[["Sea", "Boat", "Boat"], int]], ...]
+    lit: tuple[tuple[bool, ...], ...]      # for each side, the depths at which its boats are seen
+    events: Optional[list[dict[str, Any]]]
 
     def copy(self) -> "Sea":
         """The same position, to be played on by itself. It records no events."""
-        new = Sea.__new__(Sea)
+        new = Sea()
         new.sides = [self.sides[0].copy(), self.sides[1].copy()]
         new.boats = {i: b.copy() for i, b in self.boats.items()}
         new.turn, new.active, new.shot, new.winner, new.cause = self.turn, self.active, self.shot, self.winner, self.cause
@@ -285,8 +304,8 @@ class Sea:
             return [(a.id, b.id) for a in mine if not a.is_flag for b in theirs if self.seen(b)]
         if aim == "depth":
             return [(d,) for d in DEPTHS]
-        if aim == "enemy depth":
-            return [(d,) for d in DEPTHS if any(b.depth == d for b in theirs)]
+        if aim == "enemy depth below":  # the Surface
+            return [(d,) for d in DEPTHS[1:] if any(b.depth == d for b in theirs)]
         raise ValueError(aim)
 
     # ------------------------------------------------------------------ what happens

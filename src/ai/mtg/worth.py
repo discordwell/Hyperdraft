@@ -283,13 +283,13 @@ def in_play(obj: Any) -> float:
 # Lands and colours
 # ---------------------------------------------------------------------------
 
-_BASIC = {"Plains": "W", "Island": "U", "Swamp": "B", "Mountain": "R", "Forest": "G"}
+BASIC = {"Plains": "W", "Island": "U", "Swamp": "B", "Mountain": "R", "Forest": "G"}
 _FETCHES = frozenset({"Fabled Passage", "Escape Tunnel", "Promising Vein", "Multiversal Passage"})
 
 
 def colours_of(land: Any, in_play: bool = False) -> frozenset[str]:
     """The colours a land makes: its basic land types, the ``{X}`` it adds, any for a land that becomes or fetches one."""
-    colours = {_BASIC[t] for t in land.characteristics.subtypes if t in _BASIC}
+    colours = {BASIC[t] for t in land.characteristics.subtypes if t in BASIC}
     if colours:
         return frozenset(colours)
     if land.name in _FETCHES:
@@ -500,7 +500,7 @@ class Score:
 
 
 SCORE = Score()
-NEAR = Score(strikes_back=False, thin=0.0)
+NEAR = Score(thin=0.0)
 GROWS = "Ouroboroid"        # at its controller's combat, +X/+X in counters on each of their creatures, X its power
 
 

@@ -4,13 +4,13 @@ Spend tomorrow's mana today, and win before tomorrow comes.
 
 Early, be a turn ahead: Fox Spirits, Tide Walker, Thunderbolt. Dim costs little when next turn's hand is cheap.
 
-In the middle, Eye of the Storm keeps your stones from being dimmed at all: with it Black Storm, Stone Elder and Four Winds are simply cheap. Without it, Clear Sky after a turn of large Dims gives the mana back, today's and tomorrow's, and draws a card.
+In the middle, Eye of the Storm in play keeps your stones from being dimmed at all (as a stone it spares one each time): with it Black Storm, Stone Elder and Four Winds are simply cheap. Without it, Clear Sky after a turn of large Dims gives the mana back, today's and tomorrow's, and draws a card.
 
 Late, Tide Dragon costs 1 less for each stone dimmed for next turn, has Shield, and hits twice the turn it arrives. Five Stars gives the mana of all your stones a second time and dims them: a turn of everything you hold, and Tide Dragon for almost nothing at its end.
 
 ## What to keep
 
-Tide Walker, Fox Spirits, Thunderbolt, Wind Singer. Burn a Tide Dragon first.
+Eye of the Storm, to burn first, then Wind Singer and Thunderbolt. Put Black Storm (9 fewer matches won in 100), Stone Elder, Five Stars and Tide Walker back: in the first turns there is nothing worth them.
 
 ## Lines
 
@@ -20,7 +20,7 @@ Tide Walker, Fox Spirits, Thunderbolt, Wind Singer. Burn a Tide Dragon first.
 - Tide Walker, then Five Stars: he grows by one for every stone.
 - Eye of the Storm in play, then Five Stars: the mana twice, and nothing dimmed.
 - Your power costs no mana and dims one: use it when next turn's hand is cheap.
-- Wind Singer makes the four spirits of Four Winds hit.
+- Four Winds burned is a Stone Spirit to hide behind. Wind Singer makes the four spirits hit.
 - Frog Song answers anything, and leaves a Taunt: use it on what cannot be killed, not on what can.
 
 ## Traps

@@ -198,3 +198,22 @@ def test_at_one_life_it_keeps_its_blockers_home():
         while (d := PORT.decision(game)).kind != "attack":
             PORT.apply(game, PORT.legal(game, d)[0])
         assert Bot(me, "hard", random.Random(1)).decide(game, d, PORT).label == "No attack"
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+def test_a_land_that_becomes_any_type_becomes_one_its_deck_uses(level):
+    """Multiversal Passage in black and green: it named Island (2026-12-22), the second of the numbered options, since 1 == True."""
+    game, you, _foe = lay({"hand": ["Multiversal Passage", "Llanowar Elves", "Shoot the Sheriff"], "board": ["Swamp", "Swamp", "Forest", "Forest"],
+                           "library": ["Shoot the Sheriff"] * 10 + ["Llanowar Elves"] * 10}, {})
+    bot = Bot(you, level, random.Random(2))
+    assert PORT.apply(game, next(a for a in PORT.legal(game, PORT.decision(game)) if a.kind == "land")).ok
+    asked = PORT.decision(game)
+    assert asked.kind == "choice"
+    assert bot.decide(game, asked, PORT).label in ("Swamp", "Forest")
+
+
+def test_regular_kills_what_would_kill_it():
+    """At 4 life with removal in hand and the mana for it, facing 5 power: it passed its own turn and died (2026-12-22)."""
+    game, you, _foe = lay({"life": 4, "hand": ["Shoot the Sheriff"], "board": ["Swamp", "Swamp"]}, {"board": ["Fire Elemental"]})
+    decision = PORT.decision(game)
+    assert Bot(you, "regular", random.Random(2)).decide(game, decision, PORT).label.startswith("Cast Shoot the Sheriff")

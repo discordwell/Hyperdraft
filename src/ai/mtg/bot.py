@@ -45,13 +45,16 @@ class Tier:
     aims: int           # targets tried for each thing that has some
     picks: int          # selections tried for each choice
     attack: int         # the attack search's budget (``combat._Work``)
-    far: bool           # whether it looks past this turn: their next attack, what a card goes on doing, an instant kept
+    far: bool           # whether it knows what a card goes on doing (``worth.NOTES``) and what a blocker it needs is worth
+    moments: tuple      # when it thinks of an instant (``_moment``)
     seconds: float      # one decision at most, when the table's clock runs
 
 
 TIERS = {
-    "hard": Tier(nodes=70, width=3, depth=7, aims=3, picks=14, attack=6000, far=True, seconds=4.0),
-    "regular": Tier(nodes=8, width=1, depth=2, aims=1, picks=3, attack=800, far=False, seconds=2.0),
+    "hard": Tier(nodes=70, width=3, depth=7, aims=3, picks=14, attack=6000, far=True,
+                 moments=("theirs", "attacked", "blocked", "end"), seconds=4.0),
+    "regular": Tier(nodes=8, width=1, depth=2, aims=1, picks=3, attack=800, far=False,
+                    moments=("theirs", "attacked", "blocked"), seconds=2.0),
 }
 WORTHWHILE = 0.15       # what one more action must add
 PER_MANA = 1.2          # what a mana put to use this turn is worth
@@ -307,6 +310,10 @@ class Bot:
 
     def _land_rank(self, world: Any, eye: W.Eye, land: Any) -> float:
         """Which land first: the colours the deck lacks, then one that enters tapped while nothing needs the mana."""
+        return self._brings(world, eye, W.colours_of(land)) + (0.05 if "enters tapped" in (land.card_def.text or "") else 0.0)
+
+    def _brings(self, world: Any, eye: W.Eye, colours: Iterable[str]) -> float:
+        """What a land of these colours adds: the more the deck asks for one and the fewer lands make it, the more."""
         makers: dict[str, int] = {}
         state = world.state
         for oid in state.zones["battlefield"].objects:
@@ -314,8 +321,7 @@ class Bot:
             if obj.controller == self.seat:
                 for colour in W.colours_of(obj, True):
                     makers[colour] = makers.get(colour, 0) + 1
-        brings = sum(eye.colours.get(c, 0.0) / (1 + makers.get(c, 0)) for c in W.colours_of(land))
-        return brings + (0.05 if "enters tapped" in (land.card_def.text or "") else 0.0)
+        return sum(eye.colours.get(c, 0.0) / (1 + makers.get(c, 0)) for c in colours)
 
     def _aimed(self, world: Any, actions: list[Action]) -> list[Action]:
         """The variants of one action, the likeliest targets first."""
@@ -372,7 +378,7 @@ class Bot:
         moment = self._moment(game)
         legal = port.legal(game, Decision(self.seat, "respond"))
         passing = next(a for a in legal if a.id == "pass")
-        if moment is None or not (self.tier.far or moment == "theirs"):
+        if moment not in self.tier.moments:
             return passing
         state = game.state
         groups: dict[Any, list[Action]] = {}
@@ -515,7 +521,12 @@ class Bot:
         if obj is None:
             if option in state.players:
                 return 1.0 if option != seat else -1.0
-            return {True: 1.0, "yes": 1.0, "pay": 1.0, False: 0.0, "no": 0.0, "decline": 0.0}.get(option, 0.5)
+            if isinstance(option, bool):    # not looked up beside the numbers other choices offer: 1 == True
+                return float(option)
+            named = next((o.get("text") for o in choice.options if isinstance(o, dict) and P.option_id(o) == option), None)
+            if named in W.BASIC:    # a land becomes this type
+                return self._brings(game, eye, W.BASIC[named])
+            return {"yes": 1.0, "pay": 1.0, "no": 0.0, "decline": 0.0}.get(option, 0.5)
         worth = self._card(game, obj)
         if kind in ("scry", "surveil"):
             return 1.5 - worth          # picked: put away

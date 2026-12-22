@@ -16,5 +16,7 @@ export function beat(raw: Record<string, unknown>, board: PokemonBoard): Beat {
     if (HAND[b.kind]) set[`${b.seat}.hand_size`] = Math.max(0, board[b.seat].hand_size + HAND[b.kind]! * b.n);
     if (b.kind === 'prize') set[`${b.seat}.prizes_left`] = board[b.seat].prizes_left - b.n;
   }
-  return { ...raw, kind: b.kind, set, ...(b.kind === 'strike' && { lasts: still() ? 0.2 : strikeOf(b.name, b.type).lasts, acts: true, down: true }) };
+  // Cards the other side lays open are gone once the next thing begins (`Fx.tsx`): time to know them by.
+  const open = b.seat === 'foe' && !!b.arts?.length && /^(find|recover|discard)$/.test(b.kind);
+  return { ...raw, kind: b.kind, set, ...(open && { lasts: 1.5 }), ...(b.kind === 'strike' && { lasts: still() ? 0.2 : strikeOf(b.name, b.type).lasts, acts: true, down: true }) };
 }
