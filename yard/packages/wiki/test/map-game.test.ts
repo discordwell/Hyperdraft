@@ -14,6 +14,7 @@ import { wikiFrom } from "../bin/which-game.ts";
 import { buildWiki, report } from "../src/build.ts";
 import { describeScene, hasSteps, onMap } from "../src/cases.ts";
 import { checkLinks } from "../src/checks.ts";
+import { slugOf } from "../src/glossary.ts";
 import * as pictures from "../src/pictures.ts";
 import { wikiGame } from "../src/game.ts";
 import { fakePage, rectAt, type FakeEl, type Rect } from "./fake-dom.ts";
@@ -223,6 +224,9 @@ describe("a game's own words", () => {
   it("show the game's parts on fights, things and the manual (looker-rules F9, F10)", () => {
     expect(html("cases/beast-laundry.html")).toContain("<h2>Bonus</h2>");
     expect(shown(section(html("enemies/beast-grey.html"), "In the cage"))).toMatch(/It counts: after each of its moves its count rises by 1/);
+    // Regression (2026-12-21): no page of the wiki showed a foe's traits, so what SCP-3125's part and its spiders do to the
+    // player (the antimemetic field, what A Hundred Days does to them) stood on their hover in a fight alone.
+    for (const e of Object.values(game.content.enemies)) for (const x of e.traits ?? []) expect(shown(section(html(`enemies/${slugOf(e.id)}.html`), "Traits")), `${e.name}: ${x.name}`).toContain(`${x.name}: ${x.says}`);
     const manual = html("manual.html");
     for (const t of ["The map", "The starter deck", "Hard", "Trophies"]) expect(manual, t).toContain(`<h2>${t}</h2>`);
     expect(shown(section(manual, "Hard"))).toContain("of its nerve, rounded up");
