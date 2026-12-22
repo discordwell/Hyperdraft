@@ -592,6 +592,8 @@ export const FORGE_LINE = "Raise a card with ore.";
 
 /** The forge's columns beside the run layer's grid, and under the reward's cards: each fits at 1024 by 768. */
 const FORGE_COLS = { run: 2, reward: 5 } as const;
+/** The height of the forge's own line over its tiles, the gap under it included. */
+const FORGE_HEAD = 38;
 /** The forge's width at a count of columns: its tiles, their gaps and its box's padding. */
 const forgeWidth = (cols: number): number => cols * TILE.w + (cols - 1) * 10 + 4;
 
@@ -679,10 +681,14 @@ export function Page(props: Props & { readonly region: string; readonly body?: C
 /** The narrowest the act's map is drawn beside the forge: under it, the forge keeps one column. */
 const MAP_LEAST = 520;
 
-/** The forge's columns on the run page, and the room it keeps at the page's right: two while the map keeps its least width, else one. */
-export function runForge(room: Size): { readonly cols: number; readonly clear: number } {
+/**
+ * The forge's columns on the run page, the room it keeps at the page's right (two while the map keeps its least width, else
+ * one), and the most its tiles stand tall under its line before they scroll, so its slab never leaves the page.
+ */
+export function runForge(room: Size): { readonly cols: number; readonly clear: number; readonly maxH: number } {
   const clear = (cols: number): number => forgeWidth(cols) + 2 * RUN_SLAB + 2 * PAD;
-  return room.w - clear(FORGE_COLS.run) - PAD >= MAP_LEAST ? { cols: FORGE_COLS.run, clear: clear(FORGE_COLS.run) } : { cols: 1, clear: clear(1) };
+  const cols = room.w - clear(FORGE_COLS.run) - PAD >= MAP_LEAST ? FORGE_COLS.run : 1;
+  return { cols, clear: clear(cols), maxH: room.h - 2 * PAD - 2 * RUN_SLAB - FORGE_HEAD };
 }
 
 /** The padding of the slabs the run page's words and forge stand on over the section. */
@@ -723,7 +729,7 @@ function Run(props: Props) {
       {layer.map !== undefined && <ActMap map={layer.map} open={stops} w={box.w} h={box.h} hero={o.inner.words?.hero ?? "Wren"} ledge={RUN.shut[1]} style={{ position: "absolute", left: box.x, top: box.y }} />}
       <div style={{ position: "absolute", right: PAD, top: 0, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
-          <Forge tiles={tiles} raised={raisedCard(props.model, o)} at={props.model.raised?.at} o={o} cols={f.cols} maxH={room.h - 2 * PAD - 2 * RUN_SLAB} kept={props.model.raised?.offers ?? 0} short={forgeShort(o)} />
+          <Forge tiles={tiles} raised={raisedCard(props.model, o)} at={props.model.raised?.at} o={o} cols={f.cols} maxH={f.maxH} kept={props.model.raised?.offers ?? 0} short={forgeShort(o)} />
         </div>
       </div>
       {rest.length > 0 && (
@@ -1397,16 +1403,18 @@ function RemoveMark(props: { readonly price: number }) {
 export const goneWords = (name: string): { readonly title: string; readonly line: string } => ({ title: `${name} is out`, line: `Tansy took ${name} out of your deck.` });
 
 /** A card just taken out of the deck, drawn small and faded, the removal's glyph over it: the trader's, in the removal row's place, or what `says`. */
-export function GoneCard(props: { readonly card: CardView; readonly o: Observation; readonly says?: { readonly title: string; readonly line: string } }) {
+export function GoneCard(props: { readonly card: CardView; readonly o: Observation; readonly says?: { readonly title: string; readonly line: string }; readonly size?: Size }) {
   const c = props.card;
+  const size = props.size ?? SMALL;
   const f = faceOf(c, c.uid, props.o);
   const names = useSnap().shell.settings.labels;
+  const layout = props.size ?? smallLayout(names);
   const tip = useTip(props.says ?? goneWords(c.name), { focusable: false });
   return (
-    <span {...tip} role="img" aria-label={`${c.name} is out of your deck`} data-removed={String(c.uid)} style={{ position: "relative", display: "block", width: SMALL.w, height: SMALL.h, ...REMOVE_RING }}>
+    <span {...tip} role="img" aria-label={`${c.name} is out of your deck`} data-removed={String(c.uid)} style={{ position: "relative", display: "block", flex: "none", width: size.w, height: size.h, ...REMOVE_RING }}>
       <span style={{ display: "block", opacity: 0.45 }}>
-        <SmallCard layout={smallLayout(names)}>
-          <Card face={faceFor(f.face, names)} w={smallLayout(names).w} h={smallLayout(names).h} zone="removed" kindWord={false} />
+        <SmallCard layout={layout} size={size}>
+          <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone="removed" kindWord={false} />
         </SmallCard>
       </span>
       <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>

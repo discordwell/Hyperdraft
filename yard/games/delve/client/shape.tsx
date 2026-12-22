@@ -474,8 +474,11 @@ export type Gained = { readonly gold: number; readonly ore: readonly { readonly 
 export type Raised = { readonly uid: number; readonly tier: number; readonly offers: number; readonly at?: number };
 /** The nights at the bunk that take a card: up with Keld, or by the fire (content/map.ts `bunk`; mechanics/course/bunk.ts). */
 export type NightWork = "sit" | "burn";
-/** A night spent on a card: raised (its uid, and the tier it stands at now), or burned (the card as the deck held it). */
-export type Spent = { readonly on: "sit"; readonly uid: number; readonly tier: number } | { readonly on: "burn"; readonly card: CardView };
+/**
+ * A night spent on a card: raised (its uid, and the tier it stands at now), or burned (the card as the deck held it); and
+ * how many tiles the forge held before it (`tiles`), the room the forge keeps on the page after, so it stays where it stood.
+ */
+export type Spent = { readonly tiles: number } & ({ readonly on: "sit"; readonly uid: number; readonly tier: number } | { readonly on: "burn"; readonly card: CardView });
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }

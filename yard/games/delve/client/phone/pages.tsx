@@ -241,11 +241,18 @@ export const WAY = { w: 76, h: 76 } as const;
 /** The bunk's choices on a phone: their names' type, the picture over each, and the gap between two. */
 export const NIGHT_CHOICE = { title: 16, line: 13, pic: 92, gap: 8 } as const;
 
+/** How far the tag that counts a listed card hangs under its frame, in px (bunk.tsx `NightPick`; the desk's list keeps the same). */
+export const ALIKE_H = 24;
+
+/** What a night did to a card, on a phone: the slab's room round it and between it and its words, and their width. */
+const NIGHT_DONE = { pad: 8, words: 150 } as const;
+
 /**
  * The rest's page: the house behind, what the night did, the ways on from it, the forge in the column. While the night is
- * still to spend (`choosing`; 2026-12-22), its line and its three choices side by side stand in their place.
+ * still to spend (`choosing`; 2026-12-22), its line and its three choices side by side stand in their place. A night spent
+ * on a card (`spent`) draws the card itself over the ways on, what became of it beside it.
  */
-export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean; readonly ways: number; readonly tiles: number; readonly leftover: number }): Page & { readonly forgeScrolls: boolean } {
+export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean; readonly spent?: boolean; readonly ways: number; readonly tiles: number; readonly leftover: number }): Page & { readonly forgeScrolls: boolean } {
   const col = column(size);
   const ways = wayParts(col, Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`));
   const forge = forgeParts(over(col, ways), need.tiles);
@@ -260,7 +267,16 @@ export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean;
   }
   const slab = { w: need.ways * WAY.w + (need.ways - 1) * 12 + 20, h: WAY.h + 16 };
   const on: Rect = { x: Math.round(c.x + (c.w - slab.w) / 2), y: c.y + c.h - slab.h, w: slab.w, h: slab.h };
-  const parts: Part[] = [house, ...forge.parts, ...ways.parts, part("slept", "explain", { x: c.x, y: c.y, w: 112, h: TAP }, { px: 20 }), part("ways on", "area", on)];
+  const parts: Part[] = [house, ...forge.parts, ...ways.parts, part("ways on", "area", on)];
+  if (need.spent === true) {
+    const h = on.y - GAP - c.y;
+    const card = { h: h - 2 * NIGHT_DONE.pad, w: Math.floor((h - 2 * NIGHT_DONE.pad) / 1.4) };
+    const w = card.w + NIGHT_DONE.words + 3 * NIGHT_DONE.pad;
+    const done: Rect = { x: Math.round(c.x + (c.w - w) / 2), y: c.y, w, h };
+    parts.push(part("done", "area", done));
+    parts.push(part("done card", "explain", { x: done.x + NIGHT_DONE.pad, y: done.y + NIGHT_DONE.pad, ...card }, { in: "done", px: 13 }));
+    parts.push(part("did", "words", { x: done.x + 2 * NIGHT_DONE.pad + card.w, y: done.y + NIGHT_DONE.pad, w: NIGHT_DONE.words, h: card.h }, { in: "done", px: 16 }));
+  } else parts.push(part("slept", "explain", { x: c.x, y: c.y, w: 112, h: TAP }, { px: 20 }));
   for (let i = 0; i < need.ways; i++) parts.push(part(`way ${i + 1}`, "control", { x: on.x + 10 + i * (WAY.w + 12), y: on.y + 8, w: WAY.w, h: WAY.h }, { in: "ways on", px: 12 }));
   return { size, parts, forgeScrolls: forge.scrolls };
 }
@@ -627,13 +643,14 @@ export function phoneRemovalLayout(size: Size, need: { readonly cards: number })
 
 /**
  * A night's list on a phone (2026-12-22; views.tsx `PhoneRest`): what to do and Back across the top, as her removal's, and
- * under them the cards in one row, each at the read face or as tall as the room lets it be, scrolling where they are wider.
+ * under them the cards in one row, each at the read face or as tall as the room lets it be over the tag that counts it
+ * (bunk.tsx `ALIKE_H`), scrolling where they are wider.
  */
 export function phoneNightLayout(size: Size, need: { readonly cards: number }): Page & { readonly face: Size; readonly scrolls: boolean } {
   const room: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
   const head = TAP + 8;
   const row: Rect = { x: SIDE, y: room.y + head + 4, w: room.w - 2 * SIDE, h: room.y + room.h - FOOT - (room.y + head + 4) };
-  const h = Math.min(READ_FACE_MOST.h, row.h - 16);
+  const h = Math.min(READ_FACE_MOST.h, row.h - 6 - ALIKE_H - 2);
   const face: Size = { w: Math.min(READ_FACE_MOST.w, Math.floor(h / 1.4)), h };
   const parts: Part[] = [
     part("night list", "area", room),

@@ -28,6 +28,7 @@ import { WaysOn } from "./grid.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
 import type { DelveObs, Model, Msg, NightWork, Shape } from "./shape.tsx";
 import { CONTROL, HERO, VALUE } from "./shape.tsx";
+import { ALIKE_H } from "./phone/pages.tsx";
 import { cardFrame } from "./skin.tsx";
 import { RestYard } from "./skin/theatre.tsx";
 import { faceFor, faceOf } from "./table.tsx";
@@ -159,7 +160,7 @@ export function NightChoice(props: { readonly on: "sleep" | NightWork; readonly 
           </span>
         )}
       </span>
-      <span className="col" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 8, padding: "6px 14px", textAlign: "center", boxSizing: "border-box", width: "100%" }}>
+      <span className="col" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 8, padding: "6px 8px", textAlign: "center", boxSizing: "border-box", width: "100%" }}>
         <span className="display" style={{ fontSize: props.px.title, lineHeight: 1.1 }}>
           {words.title}
         </span>
@@ -190,11 +191,11 @@ export function NightChoice(props: { readonly on: "sleep" | NightWork; readonly 
   );
 }
 
-/** How many just like it the deck holds, on a listed card's corner; a card there is one of says nothing. */
+/** How many just like it the deck holds, on a tag hung from a listed card's frame, over none of its numbers; a card there is one of says nothing. */
 function Alike(props: { readonly n: number }) {
   if (props.n < 2) return null;
   return (
-    <span className="display" data-alike={String(props.n)} aria-label={`${props.n} in your deck`} style={{ position: "absolute", right: -5, bottom: -5, padding: "1px 7px", borderRadius: 999, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", lineHeight: 1.2, pointerEvents: "none" }}>
+    <span className="display" data-alike={String(props.n)} aria-label={`${props.n} in your deck`} style={{ position: "absolute", left: "50%", top: "calc(100% - 1px)", transform: "translateX(-50%)", padding: "3px 9px 1px", boxSizing: "border-box", height: ALIKE_H - 1, borderRadius: "0 0 9px 9px", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", lineHeight: 1.2, pointerEvents: "none" }}>
       ×{props.n}
     </span>
   );
@@ -231,8 +232,11 @@ export function NightPick(props: { readonly pick: NightCard; readonly work: Nigh
 
 // ---- the desk's page --------------------------------------------------------------------------------------------------
 
-/** The gap between the choices, the most each is wide, and its picture's height, in px. */
-const CHOICE = { gap: 20, w: 300, h: 330, pic: 164 } as const;
+/**
+ * The gap between the choices, the most each is wide, and its picture's height, in px. As wide as they are, the house's
+ * door and lit window stand whole at their left and Keld's forge at their right on a page of the play window's shape.
+ */
+const CHOICE = { gap: 20, w: 272, h: 330, pic: 164 } as const;
 
 /** Where the three choices stand in the room left of the forge: their width, and the first's left edge. */
 export function choicesAt(room: Size, clear: number): { readonly w: number; readonly x: number } {
@@ -280,7 +284,7 @@ export function Rest(props: Props) {
         )}
         <div style={{ position: "absolute", right: PAD, top: 0, bottom: 0, display: "flex", alignItems: "center" }}>
           <div style={ON_SLAB}>
-            <Forge tiles={tiles} raised={raisedCard(m, o)} at={m.raised?.at} o={o} cols={f.cols} maxH={room.h - 2 * PAD - 2 * RUN_SLAB} kept={m.raised?.offers ?? 0} short={forgeShort(o)} />
+            <Forge tiles={tiles} raised={raisedCard(m, o)} at={m.raised?.at} o={o} cols={f.cols} maxH={f.maxH} kept={Math.max(m.raised?.offers ?? 0, m.spent?.tiles ?? 0)} short={forgeShort(o)} />
           </div>
         </div>
         {rest.length > 0 && (
@@ -306,10 +310,22 @@ export function spentCard(m: Model, o: DelveObs): { readonly on: NightWork; read
   return card === undefined ? null : { on: s.on, card };
 }
 
+/** The card a night was spent on, drawn: as Keld made it, or crossed out for the fire. The desk's page and the phone's both draw it. */
+export function SpentFace(props: { readonly spent: { readonly on: NightWork; readonly card: CardView }; readonly o: DelveObs; readonly size: Size }) {
+  const { spent, o, size } = props;
+  const names = useSnap().shell.settings.labels;
+  const uid = spent.card.uid as unknown as number;
+  if (spent.on === "burn") return <GoneCard card={spent.card} o={o.inner} says={{ title: spentWords("burn", spent.card), line: "It's out of your deck for the rest of the run." }} size={size} />;
+  return (
+    <Peekable card={spent.card} uid={uid} o={o.inner} w={size.w} h={size.h}>
+      <Card face={faceFor(faceOf(spent.card, uid, o.inner).face, names)} w={size.w} h={size.h} zone="sit" tips kindWord={false} />
+    </Peekable>
+  );
+}
+
 /** What the night did: the health it gave back, or the card it was spent on with a line that says it. */
 function NightDone(props: { readonly model: Model; readonly o: DelveObs }) {
   const { model: m, o } = props;
-  const names = useSnap().shell.settings.labels;
   const spent = spentCard(m, o);
   if (m.rested > 0)
     return (
@@ -318,19 +334,11 @@ function NightDone(props: { readonly model: Model; readonly o: DelveObs }) {
       </div>
     );
   if (spent === null) return null;
-  const uid = spent.card.uid as unknown as number;
-  const line = spentWords(spent.on, spent.card);
   return (
     <div className="col" data-night-done={spent.on} style={{ ...ON_SLAB, alignItems: "center", gap: 14, padding: "16px 24px" }}>
-      {spent.on === "burn" ? (
-        <GoneCard card={spent.card} o={o.inner} says={{ title: line, line: "It's out of your deck for the rest of the run." }} />
-      ) : (
-        <Peekable card={spent.card} uid={uid} o={o.inner} w={CARD.w} h={CARD.h}>
-          <Card face={faceFor(faceOf(spent.card, uid, o.inner).face, names)} w={CARD.w} h={CARD.h} zone="sit" tips kindWord={false} />
-        </Peekable>
-      )}
+      <SpentFace spent={spent} o={o} size={CARD} />
       <p className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", textAlign: "center", maxWidth: 320 }}>
-        {line}
+        {spentWords(spent.on, spent.card)}
       </p>
     </div>
   );
@@ -380,7 +388,7 @@ function NightList(props: { readonly work: NightWork; readonly picks: readonly N
           {LIST_LINE[work]}
         </h2>
         <div className="row" style={{ gap: LIST.between, flexWrap: "nowrap", alignItems: "center" }}>
-          <div data-zone={work} style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${SMALL.w}px)`, gap: LIST.gap, padding: 8, maxHeight: Math.max(SMALL.h + 16, room.h - 200), overflowY: "auto", overflowX: "hidden" }}>
+          <div data-zone={work} style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${SMALL.w}px)`, columnGap: LIST.gap, rowGap: picks.some((p) => p.alike > 1) ? ALIKE_H + 6 : LIST.gap, padding: `8px 8px ${ALIKE_H + 4}px`, maxHeight: Math.max(SMALL.h + ALIKE_H + 12, room.h - 200), overflowY: "auto", overflowX: "hidden" }}>
             {picks.map((p) => (
               <span key={p.key} onPointerEnter={() => setOver(p.key)} onFocus={() => setOver(p.key)} style={{ display: "block", borderRadius: "var(--radius-card)", outline: p === at ? "3px solid var(--hot)" : undefined, outlineOffset: 2 }}>
                 <NightPick pick={p} work={work} o={o} size={SMALL} tipBy={() => faces.current} />
