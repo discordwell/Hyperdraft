@@ -1,0 +1,195 @@
+// A run read into a row (kit-row.ts) step by step: what each step shows before it is taken, the action, and what came of
+// it. Anything that steps a run can feed it, a player of the kit or a log played again.
+//
+// A kit file (kit.ts).
+
+import * as core from "@yard/core";
+import type { Action, EventBlock, Game, GameEvent, GameState, LegalAction, Observation } from "@yard/core";
+import type { KitFight, KitRow } from "./kit-row.ts";
+
+/** The part of a row the run itself says. */
+export type RunPart = Pick<KitRow, "result" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "deck" | "relics">;
+
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+type Gift = { readonly place: string; readonly act: number; readonly offered: string[]; readonly names: string[]; readonly took: string[] };
+
+const flatten = (blocks: readonly (GameEvent | EventBlock)[]): GameEvent[] => blocks.flatMap((x) => ("block" in x ? flatten(x.children) : [x]));
+
+export class RunRecord {
+  private readonly game: Game;
+  private readonly fights: Mutable<KitFight>[] = [];
+  private fighting = false;
+  /** The cards on offer now follow a fight won, and not a prize or the run's opening choice. */
+  private paid = false;
+  private readonly cards: KitRow["cards"][number][] = [];
+  /** A visit to the shop that has bought no card yet: what was on sale as it began. */
+  private shop: string[] | null = null;
+  private readonly rests: { readonly place: string; readonly rest: KitRow["rests"][number] }[] = [];
+  private readonly forks: KitRow["forks"][number][] = [];
+  private readonly gifts: Gift[] = [];
+
+  constructor(game: Game, start: GameState) {
+    this.game = game;
+    // A run that opens on a fight is in it before its first step.
+    if (start.screen.screen === "encounter") this.open(start.screen.enc.caseId, start.run.hp, start);
+  }
+
+  /** One step: the screen it was taken on, the action, the state after, and the events `step` returned. */
+  step(before: GameState, obs: Observation, action: Action, after: GameState, events: readonly EventBlock[]): void {
+    if (obs.screen.view !== "encounter") this.between(before, obs, action);
+    let hp = before.run.hp;
+    for (const e of flatten(events)) {
+      if (e.e === "hp" && e.unit.unit === "player") hp = e.after;
+      // One step can end a fight and begin the next, so fights are read off the events and never off the screen.
+      else if (e.e === "encounterStarted") this.open(e.case, hp, after.screen.screen === "encounter" && after.screen.enc.caseId === e.case ? after : before);
+      else if (e.e === "turnStarted" && this.fighting) this.fights.at(-1)!.turns = e.turn;
+      else if (e.e === "encounterEnded") this.close(e.result === "victory", hp);
+    }
+  }
+
+  /** The run as it stands in `state`: over, or cut off there. */
+  finish(state: GameState): RunPart {
+    const { run, screen } = state;
+    const last = this.fights.at(-1);
+    if (this.fighting && last !== undefined) last.hpOut = run.hp;
+    const result = screen.screen === "over" ? screen.result : "capped";
+    const died = result === "lost" && last !== undefined && !last.won && last.hpOut === 0 ? last : null;
+    const deck = Object.values(run.deck).filter((c) => (c.lifetime ?? "run") === "run");
+    const start = this.game.content.tuning.starterTier ?? 0;
+    return {
+      result,
+      act: run.act,
+      day: run.day,
+      end: died === null ? null : { case: died.case, name: died.name, tier: died.tier, hpIn: died.hpIn, maxHp: died.maxHp },
+      fights: this.fights,
+      cards: this.shop === null ? this.cards : [...this.cards, { act: run.act, from: "shop", offered: this.shop, took: null }],
+      rests: this.rests.map((r) => r.rest),
+      forks: this.forks,
+      gifts: this.gifts.map(({ act, offered, took, names }) => ({ act, offered, took, names })),
+      deck: deck.map((c) => `${c.card}${tierOf(c) > start ? "+" : ""}`),
+      relics: [...run.relics],
+    };
+  }
+
+  private open(id: string, hp: number, at: GameState): void {
+    const def = this.game.content.cases[id as keyof Game["content"]["cases"]];
+    this.fighting = true;
+    this.fights.push({ act: at.run.act, day: at.run.day, case: id, name: def?.name ?? id, tier: def?.tier ?? "normal", hpIn: hp, hpOut: hp, maxHp: at.run.maxHp, turns: 1, won: false });
+  }
+
+  private close(won: boolean, hp: number): void {
+    const f = this.fights.at(-1);
+    if (f === undefined || !this.fighting) return;
+    f.won = won;
+    f.hpOut = won ? hp : 0;
+    this.fighting = false;
+    this.paid = true;
+  }
+
+  private between(before: GameState, obs: Observation, action: Action): void {
+    const { run, screen } = obs;
+    const { act, hp, maxHp } = run;
+    const place = `${act}/${run.day}/${run.map?.at ?? ""}`;
+    this.gift(before, obs, action, place);
+
+    if (screen.view === "reward" && screen.choice.choice === "card" && (action.t === "takeCard" || action.t === "skipCard")) {
+      const from = this.paid && screen.opening !== true ? "reward" : "other";
+      this.cards.push({ act, from, offered: screen.choice.options.map((o) => o.card), took: action.t === "takeCard" ? action.card : null });
+    }
+    if (screen.view === "board") this.paid = false;
+
+    if (screen.view === "fence") {
+      const onSale = [...screen.cards, ...(screen.secondShelf ?? [])].filter((c) => !c.sold).map((c) => c.card.card as string);
+      if (action.t === "buyCard") {
+        this.cards.push({ act, from: "shop", offered: onSale, took: action.card });
+        this.shop = null;
+      } else if (action.t === "leaveFence") {
+        // `shop` is null too after a buy, so a visit that bought is not also said to have passed.
+        if (this.shop !== null) this.cards.push({ act, from: "shop", offered: this.shop, took: null });
+        this.shop = null;
+      }
+    } else this.shop = null;
+
+    const kindOf = (l: LegalAction): string => wayKind(this.game, obs, l);
+    if (action.t === "offDuty") this.rest(place, { act, hp, maxHp, open: unique(obs.legal.flatMap((l) => (l.action.t === "offDuty" ? [l.action.what] : []))), chose: action.what });
+    if (action.t === "travel") {
+      const does = this.game.content.map?.kinds[kindOf({ key: "" as LegalAction["key"], action })]?.does.does;
+      if (does === "rest" || does === "study" || does === "fence") this.rest(`${act}/${action.stop}`, { act, hp, maxHp, open: [does], chose: does });
+    }
+
+    const ways = obs.legal.filter((l) => WAYS.has(l.action.t));
+    if (WAYS.has(action.t)) {
+      const hard = ways.filter((l) => isHard(this.game, obs, l));
+      const took = ways.find((l) => l.key === core.actionKey(action));
+      if (took !== undefined && hard.length > 0 && hard.length < ways.length) this.forks.push({ act, hp, maxHp, open: unique(ways.map(kindOf)), took: kindOf(took), hard: hard.includes(took) });
+    }
+  }
+
+  /** A stop's rest is what was done there last: a list of cards opened and shut again is no study. */
+  private rest(place: string, rest: KitRow["rests"][number]): void {
+    if (this.rests.at(-1)?.place === place) this.rests.pop();
+    this.rests.push({ place, rest });
+  }
+
+  private gift(before: GameState, obs: Observation, action: Action, place: string): void {
+    const { game } = this;
+    const listed: { id: string; name: string }[] = [];
+    if (obs.screen.view === "reward" && obs.screen.choice.choice === "bossRelic" && obs.legal.some((l) => l.action.t === "leaveRelic"))
+      listed.push(...obs.screen.choice.options.map((r) => ({ id: `relic:${r.relic}`, name: r.name })));
+    const acts = obs.legal.filter((l): l is LegalAction & { action: { t: "mech"; id: string; payload: string } } => l.action.t === "mech");
+    if (acts.length > 0) {
+      const names = new Map(("hub" in obs.screen ? (obs.screen.hub ?? []) : []).map((h) => [h.key as string, h.name]));
+      const mechanics = [game.rules.mechanics.defining, game.rules.mechanics.risk];
+      const hubOf = (id: string) => mechanics.find((m) => m?.id === id)?.hub;
+      const open = ({ action: a }: (typeof acts)[number]): boolean => hubOf(a.id)?.leave !== undefined || hubOf(a.id)?.trap?.(game, a.payload) === true;
+      // A choice the game waits on: nothing but the module's acts can be done, and there is more than one.
+      const waits = acts.length > 1 && acts.length === obs.legal.length;
+      if (waits || acts.some(open)) listed.push(...acts.map((l) => ({ id: `${l.action.id}:${l.action.payload}`, name: names.get(l.key) ?? l.action.payload })));
+    }
+    if (listed.length === 0) return;
+    let g = this.gifts.at(-1);
+    if (g === undefined || g.place !== `${place}/${this.fights.length}`) this.gifts.push((g = { place: `${place}/${this.fights.length}`, act: before.run.act, offered: [], names: [], took: [] }));
+    for (const { id, name } of listed)
+      if (!g.offered.includes(id)) {
+        g.offered.push(id);
+        g.names.push(name);
+      }
+    const took = action.t === "mech" ? `${action.id}:${action.payload}` : action.t === "takeRelic" ? `relic:${action.relic}` : null;
+    if (took !== null && listed.some((x) => x.id === took)) g.took.push(took);
+  }
+}
+
+const unique = (xs: readonly string[]): string[] => [...new Set(xs)];
+
+/** The actions that go on with the day: along a map's paths, or after a lead, off duty or round the beat on a board of them. */
+const WAYS: ReadonlySet<Action["t"]> = new Set<Action["t"]>(["travel", "follow", "offDuty", "walkBeat"]);
+
+/** Whether a way on leads to a hard fight, as the player sees it: a stop hidden on purpose does not say so. */
+function isHard(game: Game, obs: Observation, l: LegalAction): boolean {
+  if (l.action.t === "travel") {
+    const does = game.content.map?.kinds[wayKind(game, obs, l)]?.does;
+    return does?.does === "fight" && does.tier === "elite";
+  }
+  return l.action.t === "follow" && wayKind(game, obs, l) === "elite";
+}
+
+/** What a way on is, by its kind on the map; on a board of leads "elite", "lead", or what a day off does. */
+function wayKind(game: Game, obs: Observation, { action }: LegalAction): string {
+  switch (action.t) {
+    case "travel":
+      return obs.run.map?.stops.find((s) => s.id === action.stop)?.kind ?? "unknown";
+    case "follow": {
+      const lead = obs.screen.view === "board" ? obs.screen.leads.find((l) => l.lead === action.lead) : undefined;
+      // `harder` is said since 2026-12: a build from before has the act's list of leads to hard fights.
+      const listed = game.content.acts.find((a) => a.act === obs.run.act)?.elites.includes(action.lead) === true;
+      return lead?.harder === true || listed ? "elite" : "lead";
+    }
+    case "offDuty":
+      return action.what;
+    default:
+      return action.t;
+  }
+}
+
+/** A card's tier; a build from before cards had tiers says only whether it is upgraded. */
+const tierOf = (c: { readonly tier?: number; readonly upgraded?: boolean }): number => c.tier ?? (c.upgraded === true ? 1 : 0);
