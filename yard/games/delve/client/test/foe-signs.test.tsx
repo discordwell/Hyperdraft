@@ -95,3 +95,19 @@ describe("the harder foes of the caves on the page", () => {
     for (const box of ["desk", "phone"] as const) expect([...render(laid([{ key: "serpent" }], [null]), box).matchAll(/data-hp-cut="(\d+)"/g)].map((m) => Number(m[1])), box).toEqual([40, 80, 120, 160, 200]);
   });
 });
+
+describe("the Lamp-eater on the page", () => {
+  it("its blow on its head turns to a hand as a light is laid, with a hand on that light, and its hover says it eats and does nothing else", () => {
+    const EATER: FoePut = { key: "hungry" };
+    expect(head(laid([EATER], [null]))[0]).toEqual(["hit", 28]);
+    const s = laid([EATER], ["lamp"]);
+    expect(head(s)).toEqual([["claim", null]]);
+    for (const box of ["desk", "phone"] as const) {
+      const page = render(s, box);
+      expect(page, box).toContain('data-sign="eats"');
+      expect(page, box).toContain("Each turn it eats your newest light and does nothing else. With none to eat, it grabs you.");
+      expect(page, box).toContain("This turn it uses Feed instead.");
+      expect(page, box).not.toContain("Next is Reach.");
+    }
+  });
+});

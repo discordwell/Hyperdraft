@@ -22,9 +22,9 @@ describe("the Ball (story v2 C8): Serve the papers, served on Ashworth", () => {
   const serve = (flags: readonly string[]) => enc(start(noir, { case: ball.id, deck: DUCKS, flags: [...flags] })).progress.beats[0]!.steps[0]!;
   const exhibits = (n: number) => BALL_EXHIBITS.slice(0, n);
 
-  it("asks 6 of boot or lips, and starts at 0, 2 and 3 with 0, 2 and 5 exhibits, and 1 more with lapel_lamp (rule 141)", () => {
+  it("asks 5 of boot or lips, and starts at 0, 2 and 3 with 0, 2 and 5 exhibits, and 1 more with lapel_lamp (rule 141)", () => {
     const step = caseSteps(ball).find((s) => s.key === "serve_the_papers")!;
-    expect([step.name, step.goals]).toEqual(["Serve the papers", [{ goal: "symbols", accepts: ["boot", "lips"], count: 6 }]]);
+    expect([step.name, step.goals]).toEqual(["Serve the papers", [{ goal: "symbols", accepts: ["boot", "lips"], count: 5 }]]);
     expect([0, 2, 5].map((n) => serve(exhibits(n)).placed)).toEqual([0, 2, 3]);
     expect([0, 2, 5].map((n) => serve([...exhibits(n), "lapel_lamp"]).placed)).toEqual([1, 3, 4]);
     // All eight exhibits and the pin: still 3 from the group, so 4.
@@ -78,7 +78,7 @@ describe("the Ball (story v2 C8): Serve the papers, served on Ashworth", () => {
 
   it("turns the way out into Back away from the mirror as the papers are served, and brings the glass's wave", () => {
     const serve = ball.beats[0]!.steps[0]!;
-    expect(serve.onFill).toEqual([{ op: "call" }, { op: "rewriteStep", step: { step: "key", key: "out_the_side_door" }, to: { name: "Back away from the mirror", goals: [{ goal: "symbols", accepts: ["book"], count: 4 }], onFill: [], startProgress: [] } }]);
+    expect(serve.onFill).toEqual([{ op: "call" }, { op: "rewriteStep", step: { step: "key", key: "out_the_side_door" }, to: { name: "Back away from the mirror", goals: [{ goal: "symbols", accepts: ["book"], count: 3 }], onFill: [], startProgress: [] } }]);
   });
 });
 

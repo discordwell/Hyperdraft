@@ -4,7 +4,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -14,8 +14,6 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { DesignBox, FrameRecord, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
-import { forgetAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
-import { forgetPages, hasPage } from "../../../../packages/shell/src/wiki/pages.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
@@ -23,7 +21,7 @@ import { terms } from "../../wiki/terms.ts";
 import { spokenLines } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { bossName, stopWords } from "../grid.tsx";
-import client, { readPagesAtStart } from "../index.tsx";
+import client from "../index.tsx";
 import { LINE_LOOK, afterLine, closingWords, tookWords } from "../line.tsx";
 import { vigil } from "../skin.tsx";
 import type { Shape } from "../shape.tsx";
@@ -67,36 +65,6 @@ const pageOf = (id: string, box: DesignBox): string => {
 const tagsWith = (markup: string, attr: string): string[] => [...markup.matchAll(new RegExp(`<[a-zA-Z][^>]*\\s${attr}="[^"]*"[^>]*>`, "g"))].map((m) => m[0]);
 /** The markup from an element's opening tag to the end of the page (what stands inside it and after). */
 const from = (markup: string, attr: string): string => markup.slice(Math.max(0, markup.indexOf(attr)));
-
-// ---- looker-rules 1: a first click on a foe, a part or a card opened nothing before a right click -------------------------
-
-describe("the wiki file at start (looker-rules 1)", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    forgetPages();
-    forgetAskFile();
-  });
-
-  it("is read as the page opens, so a foe's page is known before any explanation is held", async () => {
-    forgetPages();
-    forgetAskFile();
-    const file = { game: "only-skating", pages: [{ id: "e:trooper", kind: "foe", title: "Trooper", text: "A trooper.", links: [] }] };
-    const get = vi.fn(async () => ({ status: 200, ok: true, json: async () => file }));
-    vi.stubGlobal("fetch", get);
-    vi.stubGlobal("document", {});
-    expect(hasPage("e:trooper")).toBe(false);
-    expect(readPagesAtStart("production")).toBe(true);
-    expect(get).toHaveBeenCalledWith("wiki/ask.json", expect.anything());
-    await vi.waitFor(() => expect(hasPage("e:trooper")).toBe(true));
-  });
-
-  it("reads nothing in a test, which serves no file", () => {
-    const get = vi.fn();
-    vi.stubGlobal("fetch", get);
-    expect(readPagesAtStart("test")).toBe(false);
-    expect(get).not.toHaveBeenCalled();
-  });
-});
 
 // ---- looker-rules 2: the secret ending drew one picture under all its lines ------------------------------------------------
 

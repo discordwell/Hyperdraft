@@ -23,7 +23,7 @@ import { sizeOf } from "../table.tsx";
 import { BAR_ITEM, fightBarSlots, phoneBar } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { CAPTION_PX, HUDDLE, LINE, TAB_PAD, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
+import { CAPTION_PX, HUDDLE, LINE, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
 import type { FightNeeds } from "../phone/pages.tsx";
 import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTakeOutLayout, phoneTitleLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
@@ -306,7 +306,7 @@ describe("the fight on a phone", () => {
           expect(least(r), `${at(s)}: tab ${k + 1} of ${n}`).toBeGreaterThanOrEqual(TAP);
           // In the face the tab draws it in: the display face, in capitals. Regression (beast-wiki, 2026-12-20): measured
           // in the body face, "Surprise!" was cut mid-glyph on a tab of a hand of nine at 750 by 340 in Chromium.
-          const name = wrap(names[k]!, tabs.px, r.w - 2 * TAB_PAD, "display");
+          const name = wrap(names[k]!, tabs.px, r.w - TAB_IN, "display");
           expect(name.fits && name.lines <= tabs.lines, `${at(s)}: "${names[k]}" whole on its tab (${r.w} px)`).toBe(true);
           if (k > 0) expect(r.x, `${at(s)}: tab ${k + 1} after tab ${k}`).toBeGreaterThan(tabs.slots[k - 1]!.x + tabs.slots[k - 1]!.w);
         });
@@ -320,6 +320,11 @@ describe("the fight on a phone", () => {
     for (const s of PHONE_SIZES) expect(scrollFrom.get(at(s)) ?? Infinity, at(s)).toBeGreaterThan(5);
     const starter = (["surprise", "put_up_bars", "duck", "hello", "surprise"] as const).map((k) => played.content.cards[kindId(k)]!.name);
     for (const s of SIZES) expect(phoneHandSlots(fightAt(s, 3, PATTERNS[0]!), starter).scrolls, `${at(s)}: a starting hand`).toBe(false);
+    // Regression (2026-12-22): "Duck" broke over two lines at a finger's width, where the tab's border was left out of its need.
+    for (const s of SIZES) {
+      const tabs = phoneHandSlots(fightAt(s, 3, PATTERNS[0]!), [...starter, ...starter]);
+      tabs.slots.forEach((r, k) => expect(wrap([...starter, ...starter][k]!, tabs.px, r.w - TAB_IN, "display").fits, `${at(s)}: "${[...starter, ...starter][k]}" of ten`).toBe(true));
+    }
   });
 });
 

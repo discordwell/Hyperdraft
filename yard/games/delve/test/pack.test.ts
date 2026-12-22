@@ -123,7 +123,7 @@ const NIGHT: readonly FoeKey[] = ["wolf", "stone", "bear", "thaw", "tor", "pebbl
 /** 6.2 as A4 writes it: what each act's noise wakes. The meadow a wolf; the caves an eel at the water and a crawler off the walls; the Old Country a stone hound, and the King's fight his own rank. */
 const WAKES: Readonly<Record<Place, readonly FoeKey[]>> = { fell: ["wolf"], salt: ["eel", "crawler"], hall: ["hound", "hallminer"] };
 /** The foes sized to the question each asks (2026-12-22), no longer the simulation's. */
-const RESIZED: readonly SimKey[] = ["eel", "crawler", "watch", "household", "tender", "tender2", "hungry", "serpent", "maren"];
+const RESIZED: readonly SimKey[] = ["eel", "shell", "crawler", "watch", "household", "tender", "tender2", "hungry", "serpent", "maren"];
 /** Section 3: a card's width; every kind not named is one block wide. */
 const WIDE: Partial<Readonly<Record<KindKey, number>>> = { mattock: 2, sledge: 3 };
 
@@ -291,7 +291,9 @@ describe("the probe pack", () => {
       const unseen = k === "drive" ? " You find Cairns among the rewards." : "";
       // Ask T7-width-opening (A1): the words open on what the card does and end on its width. A3 r1 (the integrator): a
       // thing that counts as a Cairn says so by its own name's measure (words.ts `fieldText`).
-      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges, undefined, undefined, def.name)}${unseen} Width ${KINDS[k].width}.`]);
+      // 2026-12-22: a card with one text at every tier says no forge raises it.
+      const never = new Set(Array.from({ length: topTier(game) + 1 }, (_, tier) => courseText(KINDS[k].course, tier, t))).size === 1 ? " No forge raises it." : "";
+      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges, undefined, undefined, def.name)}${unseen}${never} Width ${KINDS[k].width}.`]);
     }
   });
 

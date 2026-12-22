@@ -8,20 +8,20 @@
 // Names are this world's (story section 12; LN48): none is on research.md's list "Belongs to one game".
 //
 // The King (asks T5-king-idles; LN45, LN54, LN74, B5.24-boss-acts). With the whole kit his opener and his call did
-// nothing and his first hit was his fourth move. Now every one of his turns hits or calls, and Rise each cycle ramps him:
+// nothing and his first hit was his fourth move. Now every one of his turns hits, and Rise each cycle ramps him:
 // - he starts at once: the opener strikes twice, unless the shield-bearer's shield takes it ("his first blow lands on
-//   it", story 7.4), calls a Hall Miner and puts Rise on him;
+//   it", story 7.4), and puts Rise on him;
+// - each turn he takes the card that hurt most and its block, and a Hall Miner carries them off (2026-12-22, the foes'
+//   design; mechanics/course/foes/stowe.ts). One more comes when none has empty arms;
 // - half of the Great Blow passes walls, so a wall laid on the first turn never holds him for good. It was one hit of 48
 //   past them, 52 of Wren's 70 health on his second turn, in a dark that can hide it: a loss nobody could explain
 //   (2026-12-22, a rule asked for: no hidden blow takes more than about half her health past walls; test/hard.test.ts);
 // - each kit piece takes off one part of a turn, never a whole turn: the shield his first blow, the horn how many come
-//   his call (that turn still strikes, and only the rank he opened with stands by him), the bucket his mend, the sack
-//   the dark (the fight's `litWhen`);
+//   (only the rank he opened with stands by him), the bucket his mend, the sack the dark (the fight's `litWhen`);
 // - his rank, the Hall Miners, stand in front of him and give him Guard while they stand, so the row cuts through them
 //   or works round them (LN45 (1): "summon a bunch of dudes in front of him and force you to chomp through them"), and
 //   they leave the moment he falls, so his fight ends with him (ask A3-arrivals-long: "the two boss fights ran on after
-//   the boss fell"; the pack's rule for every boss, content `bossFallEnds`, A4 r1 integrator). One call brings one
-//   (B5.13-summons).
+//   the boss fell"; the pack's rule for every boss, content `bossFallEnds`, A4 r1 integrator).
 //
 // The Old Country's noise wakes Stone Hounds (fights.ts `HALL_SENDS`), a light kind: an arrival grows with the fight's
 // noise level (the noise module's `hpPerLevel` and `hitPerLevel`), so the kind it grows from sets what a long fight meets
@@ -30,6 +30,7 @@
 import type { ActionDef, Difficulty, EnemyDef, EnemyId, EnemySlot, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CourseFoeData } from "../../mechanics/types.ts";
+import { COURSE } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import type { Num } from "../hard.ts";
 import { hardBase, onEither } from "../hard.ts";
@@ -48,6 +49,8 @@ type Part =
   /** Guard on every foe of a kind (core gainBlock `named`): the Hall Miners close ranks round the King. */
   | { readonly k: "guardFor"; readonly n: Num; readonly foe: Act3Key }
   | { readonly k: "rise"; readonly n: Num }
+  /** What a foe's own rule does in its move's place, for the move's words alone (the course's `enemyOp`). */
+  | { readonly k: "own"; readonly ev: "eats" | "raises" }
   /** One foe called in, right in front of its caller, up to `upTo` of its kind standing (core summon; B5.13-summons: one a call). */
   | { readonly k: "call"; readonly foe: Act3Key; readonly upTo: number }
   /** A part one way while the kit holds `piece`, the other way while it does not. */
@@ -89,8 +92,8 @@ type Foe = {
 
 /** The King's numbers, named so his tests read them. */
 export const KING = {
-  hp: 750,
-  /** Each call brings one Hall Miner while fewer than this many stand, unless the kit holds the horn (story 7.4). */
+  hp: [750, 1000],
+  /** One Hall Miner comes when none has empty arms, while fewer than this many stand, unless the kit holds the horn (story 7.4). */
   rankCap: 4,
   /** The Hall Miners standing in front of him as his fight opens. */
   rankAtStart: 2,
@@ -98,8 +101,10 @@ export const KING = {
   mends: 20,
 } as const;
 
-/** The King's call: one Hall Miner, while fewer than his cap stand, unless the kit holds the horn (story 7.4). */
-const kingsCall = (): Part => unless("song", call("hallminer", KING.rankCap));
+const CALL_THE_ROWS = "Call the Rows";
+
+/** The Lamp-thief's sack: the lights in it as he comes in, what his Snatch strikes for each, how many blows at most, and what one card must take from him to shake one loose. */
+export const THIEF = { opens: 3, snatch: [8, 9], most: 4, shakes: [30, 40] } as const;
 
 /** The pick the King's Miner lays on the course: what it strikes for, more a tier, and the most it can be (mechanics/course/foes/household.ts). */
 export const MINERS_PICK = { from: [12, 18], tier: [4, 6], most: [30, 40] } as const satisfies Record<string, Num>;
@@ -129,6 +134,7 @@ const FOES = {
   hungry: {
     name: "Lamp-eater", hp: [138, 155], role: "regular",
     moves: [move("Reach", "reach", reach([22, 28])), move("Grasp", "reach", reach([11, 14], 2))],
+    asides: [move("Feed", null, { k: "own", ev: "eats" })],
   },
   // New. The King's kennels (story a3.hounds), and what the Old Country's noise wakes: a light kind, so a long fight's
   // arrivals grow from a small one. Its bay raises it and still bites.
@@ -143,35 +149,33 @@ const FOES = {
     name: "Horn-blower", hp: [70, 78], role: "regular", acts: [2, 3],
     moves: [move("Sound the Horn", null, call("household", 2))], asides: [move("Jab", "club", hit([8, 12]))],
   },
-  // New, an elite (story a3.thief). It steals past walls: its Snatch reaches through them three times, its Cosh breaks
-  // them, and as it slips behind its own Guard it still strikes.
+  // An elite (story a3.thief): he takes her lights, and his Snatch strikes past walls once for each in his sack
+  // (2026-12-22, the foes' design; mechanics/course/foes/thief.ts, which counts the blows: three as he comes in).
   thief: {
-    name: "Lamp-thief", hp: 420, role: "elite",
-    moves: [move("Snatch", "reach", reach(9, 3)), move("Cosh", "club", batter(22)), move("Slip Away", "fist", hit(8), guard(30), rise(3))],
+    name: "Lamp-thief", hp: [380, 500], role: "elite",
+    moves: [move("Snatch", "reach", reach(THIEF.snatch, THIEF.opens)), move("Cosh", "club", batter([22, 36])), move("Slip Away", "fist", hit([8, 14]), guard(30))],
   },
   // An elite (story a3.bearer): his shield covers half the course (2026-12-22, the foes' design; mechanics/course/foes/bearer.ts).
   bearer: {
     name: "Shield-bearer", hp: [215, 264], role: "elite",
     moves: [move("Set the Shield", "club", hit([10, 15])), move("Bash", "club", batter([20, 30])), move("Shove", "fist", hit([12, 17], 2))],
   },
-  // New: the King's rank. They stand in front of him, close ranks round him (Guard on the King) and strike; they leave
-  // the moment he falls.
+  // The King's rank (2026-12-22, the foes' design; mechanics/course/foes/hallminer.ts). They stand in front of him, carry
+  // what he takes, and leave the moment he falls.
   hallminer: {
-    name: "Hall Miner", hp: 80, role: "regular",
-    moves: [move("Strike", "fist", hit(17)), move("Close Ranks", null, { k: "guardFor", n: 15, foe: "stowe" })],
+    name: "Hall Miner", hp: [80, 90], role: "regular",
+    moves: [move("Strike", "fist", hit([14, 20])), move("Close Ranks", null, { k: "guardFor", n: 15, foe: "stowe" })],
   },
-  // The King. 2026-12-18, A4 (asks T5-king-idles; LN45, LN54, LN74): every turn hits or calls; see the header.
+  // The King. 2026-12-18, A4 (asks T5-king-idles; LN45, LN54, LN74): every turn of his strikes; see the header. What he
+  // takes, and who comes to carry it, is his rule's and no move's (mechanics/course/foes/stowe.ts).
   stowe: {
     name: "The King", hp: KING.hp, role: "boss", mends: KING.mends,
-    opener: move("Call the Rows", "fist", unless("warmth", hit(19, 2)), kingsCall(), rise(4)),
+    opener: move(CALL_THE_ROWS, "fist", unless("warmth", hit([12, 17], 2)), rise([3, 5])),
     moves: [
-      move("The Great Blow", "reach", reach(22), hit(22)),
-      // A first read (the boss reading on the pack with act three laid over it, 24 Hard runs): as a guard, a raise and a
-      // blow at the walls, his third turn was taken whole by walls laid long before (15 of 51 turns only raised, 4 did
-      // nothing), so he strikes past them from the dark, and his double blow breaks walls.
-      move("Stand in the Dark", "reach", reach(12), guard(35), rise(4)),
-      move("Blow", "fist", batter(16, 2)),
-      move("Call a Miner", "reach", kingsCall(), reach(14)),
+      move("The Great Blow", "reach", reach([19, 20]), hit([19, 28])),
+      move("Stand in the Dark", "reach", reach([10, 14]), guard(30), rise([3, 4])),
+      move("Blow", "fist", batter([13, 19], 2)),
+      move(CALL_THE_ROWS, "fist", hit([12, 17], 2), rise([3, 5])),
     ],
   },
 } as const satisfies Record<Act3Key, Foe>;
@@ -201,6 +205,8 @@ function ops(parts: readonly Part[], on: Difficulty): Op[] {
       case "rise":
         // A Rise of nothing is no part: the Miner's Close Ranks raises him on Hard alone.
         return onEither(p.n, on) === 0 ? [] : [{ op: "applyStatus", status: RISE, stacks: onEither(p.n, on), target: { sel: "self" } }];
+      case "own":
+        return [{ op: "mech", id: COURSE, ev: p.ev, n: 1 }];
       case "call":
         return [{ op: "summon", enemy: act3FoeId(p.foe), count: 1, upTo: p.upTo, before: true }];
       case "kit":

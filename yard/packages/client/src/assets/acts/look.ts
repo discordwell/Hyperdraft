@@ -14,6 +14,8 @@ export type ActLook = {
   readonly paintedAs: Readonly<Record<string, string>>;
   /** By person id, the enemy whose painting a bystander stands in where he has none of his own. */
   readonly standsAs: Readonly<Record<string, string>>;
+  /** By person id, whose standing painting (`person.<name>`) a bystander wears until his own is made. */
+  readonly wears: Readonly<Record<string, string>>;
   /** By person id, the painted portrait shown beside his words, where he has none of his own (`bust.<name>`). */
   readonly facesAs: Readonly<Record<string, string>>;
   /** The people who only speak and stand in no picture, by person id. */

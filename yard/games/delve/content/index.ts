@@ -6,7 +6,7 @@
 
 import { DECK_KINDS } from "./deck-kinds.ts";
 import type { CardDef, Content, Economy, Game, JunkCardDef } from "../../../packages/core/src/index.ts";
-import { cardId, indexById } from "../../../packages/core/src/index.ts";
+import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { course } from "../mechanics/course/index.ts";
 // The forecast a text game prints before a row is worked (T5 r3, LN32 (4)): the session reads it from the pack.
@@ -21,11 +21,12 @@ import { noise } from "../mechanics/noise/index.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import type { DelveTuning } from "../mechanics/types.ts";
 import { delveTunings } from "../variants/index.ts";
+import { DEALS } from "../deals/index.ts";
 import { ACT_ONE } from "./act1/index.ts";
 import { ACTS, LEADS } from "./acts.ts";
 import { CASES } from "./fights.ts";
 import { ENEMIES } from "./foes.ts";
-import { ELITE_BOSS_HP } from "./hard.ts";
+import { HARD } from "./hard.ts";
 import { KIT_FLAGS } from "./kit.ts";
 import { MAP } from "./map.ts";
 import { OPENING, OPENING_DRAW, PARTNERS } from "./seeds.ts";
@@ -121,9 +122,7 @@ const economy: Economy = {
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 0,
-  // Hard's elite is followed by day 4, the day before the midpoint must be (core leads.ts firstEliteBy): on day 5 both were
-  // due, and the midpoint was dropped unfought (T5 r1).
-  hard: { leadLifespan: 0, eliteBossHp: ELITE_BOSS_HP, elites: 1, firstEliteBy: 4, largestStepExtra: 0, waveEarlier: 0 },
+  hard: HARD,
 };
 
 /**
@@ -199,7 +198,7 @@ const content: Content = {
     at: "start",
     cards: OPENING.map(kindId),
     draw: OPENING_DRAW,
-    partners: Object.fromEntries(OPENING.map((k) => [kindId(k), (PARTNERS[k] ?? []).map((p) => ({ card: kindId(p.card), says: p.says }))])),
+    partners: Object.fromEntries((Object.keys(PARTNERS) as KindKey[]).map((k) => [kindId(k), PARTNERS[k]!.map((p) => ({ card: kindId(p.card), says: p.says }))])),
   },
   // LN227 (asks G2-narrated-line, G2-piece-narrated): only a line marked narrated is the narrator's, so Wren's own words
   // keep her name. Every act's fight openings mark the narrator's lines (act1/index.ts, act2/fights.ts, act3/fights.ts).
@@ -208,6 +207,13 @@ const content: Content = {
 
 /**
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, delve's two modules,
- * and its variants (variants/: as decided, and each fork T5 kept open).
+ * its variants (variants/: as decided, and each fork T5 kept open) and its deals (deals/).
  */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: course, risk: noise } }, tunings: delveTunings(content), statuses: STATUSES, words, deckKinds: DECK_KINDS };
+export const game: Game = {
+  content,
+  rules: { ...rules, mechanics: { defining: course, risk: noise } },
+  tunings: withDeals(delveTunings(content), DEALS),
+  statuses: STATUSES,
+  words,
+  deckKinds: DECK_KINDS,
+};

@@ -13,7 +13,8 @@
 //    and which backgrounds rain). The folder is YARD_ART_OUT, else
 //    art-runs/yard-noir/final/<style>/; when that is missing or holds no image,
 //    art-runs/yard-noir/final/<style>-standin/ (finals made from a stopped run's
-//    raw images). Nothing is marked for mirroring.
+//    raw images). Nothing is marked for mirroring. Each goes in no larger than it
+//    is ever drawn, and the page's two small tables are made from them (pictures.ts).
 // 4. Writes public/art/<style>/status.json: which files exist, read from disk,
 //    and which finals folder they came from. Files a previous sync copied that
 //    this one did not are removed, so the folder matches its status.
@@ -28,6 +29,7 @@ import { noir } from "@yard/content-noir";
 import type { ArtStatus } from "../src/shared/assets/catalog.ts";
 import { buildCatalog, catalogSource, parseManifest } from "../src/shared/assets/catalog.ts";
 import { skin } from "../src/shared/theme/skin.ts";
+import { lazyPress, placePictures, writeTables } from "./pictures.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const client = resolve(here, "..");
@@ -81,13 +83,21 @@ const listedPoses = (() => {
   return [...drawn].flatMap((id) => (m?.characters[id]?.poses ?? []).map((p) => `char.${id}.${p}`));
 })();
 const wanted = new Set([...rows.map((r) => r.file), ...listedPoses]);
+let pictures = "";
 if (finals !== null) {
+  const found = new Map<string, string>();
   for (const f of readdirSync(finals).sort((a, b) => (a.endsWith(".webp") ? -1 : 0) - (b.endsWith(".webp") ? -1 : 0))) {
     const m = IMAGE.exec(f);
-    if (m === null || !wanted.has(m[1]!) || real[m[1]!] !== undefined) continue;
-    copyFileSync(join(finals, f), join(out, f));
-    real[m[1]!] = f;
+    if (m === null || !wanted.has(m[1]!) || found.has(m[1]!)) continue;
+    found.set(m[1]!, f);
   }
+  const list = [...found].map(([stem, file]) => ({ stem, file }));
+  const { press, close } = lazyPress();
+  const placed = await placePictures(finals, list, out, join(client, "node_modules/.cache/yard-art"), press);
+  const tables = await writeTables(finals, list, join(client, "src/shared/assets"), press);
+  await close();
+  Object.assign(real, placed.files);
+  pictures = `; ${placed.said}${tables === "" ? "" : `; ${tables}`}`;
 }
 const manifestFrom = finals === null ? null : join(finals, "manifest.json");
 const manifestOk = manifestFrom !== null && existsSync(manifestFrom) && parseManifest(JSON.parse(readFileSync(manifestFrom, "utf8"))) !== null;
@@ -103,5 +113,5 @@ const status: ArtStatus = { style, source: finals === null ? null : relative(rep
 writeFileSync(join(out, "status.json"), `${JSON.stringify(status, null, 1)}\n`);
 const counts = { real: Object.keys(real).length, standin: rows.filter((r) => real[r.file] === undefined && r.standin !== null && standins[r.standin] !== undefined).length };
 console.log(
-  `art ${style}: ${rows.length} keys, ${counts.real} real from ${status.source ?? "nowhere"}${manifestOk ? " with its manifest" : ", no manifest"}, ${counts.standin} on stand-ins, ${rows.length - counts.real - counts.standin} drawn${wroteGen ? "; catalog.gen.ts updated" : ""}`,
+  `art ${style}: ${rows.length} keys, ${counts.real} real from ${status.source ?? "nowhere"}${manifestOk ? " with its manifest" : ", no manifest"}, ${counts.standin} on stand-ins, ${rows.length - counts.real - counts.standin} drawn${wroteGen ? "; catalog.gen.ts updated" : ""}${pictures}`,
 );

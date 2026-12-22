@@ -72,8 +72,10 @@ export type Foe = {
   readonly more?: readonly string[];
   /** Her Work changes the move it shows (`FoeCtx.show`), so the page has over its head the one the row as laid will bring. */
   readonly turns?: true;
-  /** Its moves show in the dark too, since each is a mark on her own things. A move that is none of its order's (content `asides`) shows without this. */
-  readonly seen?: true;
+  /** Its moves show in the dark too, all of them or those named: each is a mark on her own things, or counts what was hers. A move that is none of its order's (content `asides`) shows without this. */
+  readonly seen?: true | readonly string[];
+  /** What it has of hers now, in a line on its hover after its question; null with nothing. */
+  readonly has?: (me: FoeState, thing: (uid: number) => string) => string | null;
   /** It comes in: as the fight opens, with a wave, by a call, or got up again. */
   readonly enters?: (x: FoeCtx) => void;
   /** Wren's turn starts, before she draws: the course is as long as it will be and nothing is laid yet. */

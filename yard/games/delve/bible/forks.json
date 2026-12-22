@@ -225,13 +225,7 @@
               4,
               4,
               5
-            ],
-            "enemies.delve_shell.hp": 80,
-            "enemies.delve_shell.pattern.actions.1.effect.0.amount": 17,
-            "enemies.delve_shell.pattern.actions.1.hardEffect.0.amount": 27,
-            "enemies.delve_shell.pattern.actions.2.effect.0.amount": 6,
-            "enemies.delve_shell.pattern.actions.2.hardEffect.0.amount": 10,
-            "enemies.delve_shell.hardBaseHp": 92
+            ]
           }
         }
       ],

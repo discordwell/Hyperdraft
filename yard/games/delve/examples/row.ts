@@ -316,14 +316,14 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "face-too-soft",
     title: "A stone Pick is too soft for the caves' seam and hits instead, and lifted a tier by a Read the Grain, as the second card to its right, it digs",
     teaches: [],
-    // The Shell-Beast: it closes up on its first turn and strikes nothing.
+    // The Shell-Beast: the stone Pick is the first to strike it, so its hit gets in.
     setup: fight(9, [card("PickA", "pick"), card("Grain", "grain"), card("BraceA", "brace")], { enemies: { Shell: 1 } }),
     script: [
       { expect: [seen("blocks.4.face", true), seen("seam.metal", 3), seen("seam.ore", 6)] },
       work("{PickA}@4"),
-      { expect: [events("fired:1@4/PickA"), seen("dug", 0), seen("seam.ore", 6), { check: "enemyHp", enemy: "Shell", is: 95 }] },
+      { expect: [events("fired:1@4/PickA"), seen("dug", 0), seen("seam.ore", 6), { check: "enemyHp", enemy: "Shell", is: 79 }] },
       work("{Grain}@2,{BraceA}@3,{PickA}@4"),
-      { expect: [events("fired:1@2/Grain", "fired:1@3/BraceA", "fired:2@4/PickA", "dug:3@4/PickA"), seen("dug", 3), seen("seam.ore", 3), { check: "enemyHp", enemy: "Shell", is: 95 }] },
+      { expect: [events("fired:1@2/Grain", "fired:1@3/BraceA", "fired:2@4/PickA", "dug:3@4/PickA"), seen("dug", 3), seen("seam.ore", 3), { check: "enemyHp", enemy: "Shell", is: 79 }] },
     ],
   },
 

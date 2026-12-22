@@ -1,13 +1,13 @@
 // The pictures of the events and of the bunk's nights. A card's is a still of its own act (still.ts).
 
-import type { BuiltLook, Place } from "../shape.tsx";
+import type { BuiltLook, FelledLook, Place } from "../shape.tsx";
 import { GROUND, INK as I, tone } from "../skin.tsx";
 import { construction, implement } from "./equipment.ts";
 import { courseStone } from "./rooms.ts";
 import { Model, Raster, cached, noise } from "./voxels.ts";
 import { tool, type Tool } from "./tools.ts";
 
-type ObjectName = Tool | BuiltLook | "ore" | "forge" | "timber" | "chest" | "lantern" | "bunk" | "fire";
+type ObjectName = Tool | Exclude<BuiltLook, FelledLook> | "ore" | "forge" | "timber" | "chest" | "lantern" | "bunk" | "fire";
 type Item = [Place, ObjectName | null, string?, ObjectName?];
 
 /**

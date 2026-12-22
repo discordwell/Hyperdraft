@@ -11,6 +11,7 @@
 // - No term says "worked": the Work is the turn's act and nothing else (LN449).
 
 import type { CardDef, Game, RelicDef } from "../../../packages/core/src/index.ts";
+import { dealsOf } from "../../../packages/core/src/index.ts";
 import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading, Side, Unseen, Way } from "../../../packages/wiki/src/roles.ts";
@@ -71,6 +72,7 @@ export const T = {
   cracks: CRACKS as string,
   undermined: UNDERMINED as string,
   blinded: BLINDED as string,
+  wager: "wager",
 } as const;
 type TermId = (typeof T)[keyof typeof T];
 
@@ -864,7 +866,8 @@ export const terms: GameTerms = {
         "Each raise lifts a card no higher than the metal of the ore it is paid in: 3 bluesilver, 4 lake-iron or 6 roots-metal ore a tier.",
         "Keld's Old Apron, carried, lets a raise go past that metal, at twice the price. Keld's Commission, laid in a fight, makes the next raise cost no ore.",
         "A night spent up with Keld at a Rest raises one card for no ore, as high as the metal of that act's seams.",
-        "A card whose words say it rises two tiers a raise rises both for one raise's price.",
+        "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of that ore.",
+        "A card that has the same numbers at every tier says no forge raises it, and Keld never lists it.",
       ],
       rules: ["course.forge", "course.forge-more"],
     }),
@@ -962,6 +965,17 @@ export const terms: GameTerms = {
       canonical: "gold",
       short: "The run's money. Fights pay it, and the Trader takes it.",
       page: ["Fights pay gold.", MORE_GOLD, "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
+      rules: [],
+    }),
+    // The deals (deals/): each says its own face here, as on every page. Whose wagers they are is not said: the King is
+    // a foe this wiki hides until asked.
+    row({
+      id: T.wager,
+      name: "wager",
+      kind: "term",
+      forms: ["[Ww]agers?"],
+      short: "A deal you can take as you start a run on Hard: a gift with a catch, and both last the whole run.",
+      page: ["Win a run on Hard, and wagers are laid out each time you start one on Hard. You take one or none.", "A wager is a gift with a catch, and both last the whole run.", ...dealsOf(game).map((d) => `${d.name}: ${d.face}`)],
       rules: [],
     }),
     row({

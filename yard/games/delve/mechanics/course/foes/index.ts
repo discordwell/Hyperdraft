@@ -19,28 +19,57 @@ import { crawler } from "./crawler.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { foreman } from "./foreman.ts";
+import { hallminer } from "./hallminer.ts";
 import { hod } from "./hod.ts";
 import { hornblower } from "./hornblower.ts";
 import { hound } from "./hound.ts";
 import { household } from "./household.ts";
+import { hungry } from "./hungry.ts";
 import { maren } from "./maren.ts";
 import { serpent } from "./serpent.ts";
+import { shell } from "./shell.ts";
 import { bare } from "./stones.ts";
+import { stowe } from "./stowe.ts";
+import { thief } from "./thief.ts";
 import { watch } from "./watch.ts";
 import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
-export const FOES: { readonly [key: string]: Foe } = { bearer, climber, crawler, eel, foreman, hod, hornblower, hound, household, maren, serpent, watch };
+export const FOES: { readonly [key: string]: Foe } = {
+  bearer,
+  climber,
+  crawler,
+  eel,
+  foreman,
+  hallminer,
+  hod,
+  hornblower,
+  hound,
+  household,
+  hungry,
+  maren,
+  serpent,
+  shell,
+  stowe,
+  thief,
+  watch,
+};
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
 /** A kind of foe's question in one sentence (foe.ts `says`); null for one that asks none. */
 export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
 
-/** Whether a kind of foe's move is read from her row (foe.ts `blow`, `turns`), so what is over its head changes with every card laid. */
+/** What a foe has of hers now, in a line; null with nothing. */
+export function hasOf(es: EncSim, c: CourseState, uid: FoeRef): string | null {
+  const me = c.foes?.[uid];
+  return me === undefined ? null : (FOES[me.ask]?.has?.(me, (card) => cardName(es, card)) ?? null);
+}
+
+/** Whether a kind of foe's move is read from her row (foe.ts `blow`, `shows`, `turns`), so what is over its head changes with every card laid. */
 export function countsRow(enemy: string): boolean {
   const foe = FOES[keyOf(enemy)];
-  return foe?.blow !== undefined || foe?.turns === true;
+  return foe?.blow !== undefined || foe?.shows !== undefined || foe?.turns === true;
 }
 
 /** A kind of foe's whole rule, as its wiki page says it: its question at each difficulty where the number differs, then the rest. */
@@ -81,7 +110,7 @@ export function seenInDark(es: EncSim, c: CourseState, uid: FoeRef): boolean {
   if (e === null || foe === undefined || e.intent === null) return false;
   const { opener, then } = patternOf(es, e);
   const order = [...opener, ...(then.kind === "cycle" ? then.order : then.options.map((o) => o.action))];
-  return foe.seen === true || !order.includes(e.intent.action);
+  return foe.seen === true || !order.includes(e.intent.action) || foe.seen?.includes(actionDef(patternOf(es, e), e.intent.action).name) === true;
 }
 
 /** Says what a foe does to something of Wren's: the one event of every sign. */

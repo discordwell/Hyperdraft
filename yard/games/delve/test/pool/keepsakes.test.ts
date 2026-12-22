@@ -486,7 +486,8 @@ describe("P-keepsakes: each point read through the course (the caller is the par
       const es = esOf(fightWith(15, keys));
       return es.enc.enemies.map((e) => game.rules.mechanics.defining.intentHidden?.(es, es.enc.mech![COURSE]!, e.uid) ?? false);
     };
-    expect(hidden([]).every((h) => h)).toBe(true);
+    // The Miner in front lays his pick on the course, which no dark hides (2026-12-22, rule light.hall).
+    expect(hidden([])).toEqual([false, true, true]);
     expect(hidden(["pocketmirror"]).some((h) => h)).toBe(false);
   });
 });

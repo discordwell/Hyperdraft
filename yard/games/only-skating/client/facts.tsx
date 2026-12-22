@@ -38,7 +38,7 @@ import { INTRO } from "./intro.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, END, FIG, HUB, VALUE, ZONE, composeTag, godGlyph, mechOf, offerOf, partyOfMark, readEnd, readHub } from "./shape.tsx";
 import { bibleScene, seamFromContent } from "./slice.tsx";
-import { bailiffGod, intentOf } from "./table.tsx";
+import { bailiffGod, intentOf, managementChips } from "./table.tsx";
 
 /** `rest:<n>`: the rest page a rest of n health opens (views.tsx's own page, which the step to it opens). */
 export const RESTED_TAG = "rest";
@@ -147,6 +147,7 @@ export const facts: FactsTable<Shape> = {
       if (m.whistled) marks["whistled"] = 1;
       if (m.marked) marks["marked"] = 1;
       if (m.heckled) marks["heckled"] = 1;
+      for (const c of managementChips(mech.line.management)) marks[c.glyph] = c.n;
     }
     if (o.gods.owed.length > 0) marks["debt"] = o.gods.owed.length;
     const holds = (uid: number, enemy: string): Record<string, number> => {
@@ -184,7 +185,7 @@ export const facts: FactsTable<Shape> = {
 // ---- the frames: how a moment is reached -------------------------------------------------------------------------------
 
 /**
- * A new run's seed. With a new player's profile it opens on the Levy's cold open, Boots on the Stair (three troopers on
+ * A new run's seed. For a player who has started a run before, it opens on the Levy's cold open, Boots on the Stair (three troopers on
  * the stair), with a first hand of a Boneless and four Ollies, so a line of three is the first turn's (`compose:fight`).
  * Its first row of the map offers a Rest, a fight, a Stash and the Shop side by side, and its Act 1 offers a hard fight
  * beside a plain one further on.
@@ -629,7 +630,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     introScreens(INTRO).forEach((_, i) => push(i === 0 ? "intro" : `intro-${i + 1}`, first, [INTRO_TAG, `${INTRO_SCREEN_TAG}:${i + 1}`]));
   });
 
-  // The cold open: the Levy's three troopers on the stair, as a new player's first run opens on them; its deck, its map
+  // The cold open: the Levy's three troopers on the stair, as every run after a player's first may open; its deck, its map
   // and a hand of ten (the hand's cap) drawn over it; a line of three tricks open, a landing marked on each trooper and
   // the sticker saying "Ride on" (`compose:fight`); and the landing held where it lands, at each motion level.
   moment("the cold open", () => {

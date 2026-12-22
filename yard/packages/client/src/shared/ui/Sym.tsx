@@ -194,9 +194,11 @@ export function StatusChip(props: { readonly sym: SymbolName; readonly n: number
 
 /**
  * Rule 188's traits drawn in code (Her Mark 4b, K5): a webbed hand for Amphibious, a diving dress's brass helmet for
- * Diving Dress, each in the 24-unit box a symbol uses; an unknown trait is a ring. No count: a trait never changes.
+ * Diving Dress, an arrow up off the floor for one who gets up again, each in the 24-unit box a symbol uses; an unknown trait is a ring. No count: a trait never changes.
  */
 const TRAIT_GLYPH: Readonly<Record<string, string>> = {
+  // The floor, and an arrow coming up off it: beaten, he gets up again.
+  gets_up: '<path d="M3 19.4 h18 v2.6 h-18 Z"/><path d="M12 1.6 L18.6 9.4 L14.2 9.4 L14.2 16.8 L9.8 16.8 L9.8 9.4 L5.4 9.4 Z"/>',
   // A hand, fingers spread, the webbing between them filled to the second knuckle.
   amphibious:
     '<path d="M6 21.5 C5 18 5.2 15 6 12.5 L3.4 5.6 C3.1 4.7 4.3 4.1 4.9 4.9 L8.3 10.6 L8.6 3 C8.7 2 10.1 2 10.2 3 L11 10 L13.3 2.8 C13.6 1.9 15 2.2 14.9 3.2 L13.9 10.4 L18.2 5.4 C18.9 4.7 20 5.5 19.4 6.3 L16.4 12.6 L20.2 11 C21.1 10.7 21.6 11.9 20.8 12.4 L16.8 15.6 C16.2 18.4 15.6 20.3 15 21.5 Z"/>' +
