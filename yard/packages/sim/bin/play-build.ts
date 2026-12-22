@@ -34,14 +34,14 @@
 //
 // A build is copied out of git once into ~/.yard/builds (YARD_BUILDS names another folder) and kept.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { git, gitTry } from "../../../harness/run/lanes.ts";
 import { keptBuild, treeBuild } from "../../../harness/run/build-cache.ts";
 import { wilson } from "../../../harness/jobs/common.ts";
 import { capacity } from "../../lock/src/index.ts";
-import { atEnd } from "../../tmp/src/index.ts";
+import { Held, holdFile } from "../src/hold-file.ts";
 import type { Ask, Laid, Start } from "../src/kit-play.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows, runKey } from "../src/kit-row.ts";
@@ -195,33 +195,6 @@ function askOf(a: Args, game: string, pack: Ask["pack"], player: string): Ask {
   return { game, pack, player, laid };
 }
 
-/** One command at a time writes a file: a second would play the same runs again. */
-function holdFile(out: string): void {
-  const lock = `${out}.lock`;
-  for (let tries = 0; ; tries++) {
-    try {
-      writeFileSync(lock, String(process.pid), { flag: "wx" });
-      break;
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "EEXIST" || tries > 3) throw e;
-      const pid = Number(readFileSync(lock, "utf8"));
-      if (alive(pid)) throw new Say(`${out} is being written by another command (process ${pid})`);
-      rmSync(lock, { force: true });
-    }
-  }
-  atEnd(() => rmSync(lock, { force: true }));
-}
-
-function alive(pid: number): boolean {
-  if (!Number.isInteger(pid) || pid < 1) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (e) {
-    return (e as NodeJS.ErrnoException).code === "EPERM";
-  }
-}
-
 const percent = (x: number): string => `${Math.round(x)}%`;
 
 /** What a set of rows came to, for the person at the terminal. */
@@ -371,7 +344,7 @@ try {
   else if (a["check"] === true) await check(a);
   else await play(a);
 } catch (e) {
-  if (!(e instanceof Say || e instanceof CannotPlay || e instanceof WorkersDied)) throw e;
+  if (!(e instanceof Say || e instanceof Held || e instanceof CannotPlay || e instanceof WorkersDied)) throw e;
   console.error(e instanceof CannotPlay ? `this build cannot play it: ${e.message}` : e instanceof WorkersDied ? `${e.message}. The machine may be short of memory: run the command again, with fewer --workers.` : e.message);
   process.exitCode = 1;
 }
