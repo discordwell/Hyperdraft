@@ -8,6 +8,8 @@ import { game } from "../content/index.ts";
 import type { PartKey } from "../content/keys.ts";
 import { fight, part } from "../content/keys.ts";
 import { PARTS } from "../content/parts.ts";
+import { noCompany } from "../mechanics/line/company.ts";
+import { lineRunOf } from "../mechanics/state.ts";
 import { barSize } from "../mechanics/types.ts";
 import { act, edit, endTurn, fightOf, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
@@ -91,7 +93,7 @@ describe("who came up with her", () => {
     const idle = goesOn(wins(plantHand(game, fed, ["ollie"]), ["ollie"]));
     expect(barSize(lineIn(game, idle).bar)).toBeGreaterThanOrEqual(3);
     const none = wins(at([], ["ollie"]), ["ollie"]);
-    expect(none.run.mech?.["line"] ?? null).toBeNull();
+    expect(noCompany(lineRunOf(none.run)!.company!)).toBe(true);
   });
 });
 
