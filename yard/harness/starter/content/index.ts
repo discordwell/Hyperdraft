@@ -185,4 +185,4 @@ const own: Mechanic<Cold> = {
   endTurn: { none: () => "", menu: ends, cards: () => [], search: { seeds: ends }, problem: (_, payload) => (payload === "" ? null : "Nothing is spent as a turn ends."), name: () => "end turn" },
 };
 
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: own as unknown as Mechanic } }, statuses, words };
+export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: own as unknown as Mechanic } }, statuses, words };
