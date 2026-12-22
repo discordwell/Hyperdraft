@@ -83,9 +83,9 @@ function readIn(game: Game, head: string, words: string): Count[] {
 
 const once = (cs: readonly Count[]): Count[] => cs.filter((c, i) => cs.findIndex((x) => x.says === c.says) === i);
 
-/** Every count these lines read, in a condition or an amount; `hears`: only the lines whose event this keeps. */
+/** Every count these lines read, in a condition or an amount; `hears`: only the lines whose event this keeps, by its words ("joins", "joins other"). */
 export function countsRead(game: Game, rule: readonly string[], hears: (when: string) => boolean = () => true): readonly Count[] {
-  return once(rule.map(partsOf).filter((p) => hears(p.head.split(" ")[0]!)).flatMap((p) => readIn(game, p.head, `${p.does} ${p.cond}`)));
+  return once(rule.map(partsOf).filter((p) => hears(p.head)).flatMap((p) => readIn(game, p.head, `${p.does} ${p.cond}`)));
 }
 
 /** The module's `scales`: what each count that makes one of its numbers bigger is called, at any tier it has. */
@@ -94,7 +94,7 @@ export function fallScales(game: Game, card: CardDef): readonly string[] {
   if (fc === null) return [];
   const out = new Set<string>();
   for (let tier = 0; tier <= topTier(game); tier++) {
-    const face = faceAt(game, fc, tier);
+    const face = faceAt(fc, tier);
     for (const p of face.rule.map(partsOf)) for (const c of readIn(game, p.head, p.does)) out.add(c.says);
     if (face.keywords.some((k) => k.kw === "shoal")) out.add("other followers that strike this turn");
     if (face.keywords.some((k) => k.kw === "gulp")) out.add("food eaten");

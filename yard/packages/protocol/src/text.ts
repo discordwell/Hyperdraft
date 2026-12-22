@@ -594,7 +594,7 @@ function fence(v: FenceView, w: Words): string[] {
     `${w.dayOffName.fence}:`,
     ...cardsForSale(v).map((c) => card(c.slot, c.shelf === "second" ? ", sold only here" : "")),
     ...v.relics.map((r) => `  ${r.name}, ${r.sold ? "sold" : `${r.price} ${moneyWord(w)}`}: ${r.text}`),
-    `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`,
+    ...(v.noRemoval === true ? [] : [`  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`]),
     // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).
     ...(v.kept === undefined || v.kept.length === 0 ? [] : [`  Never your last ${orList(v.kept)}${w.keptWhy === undefined ? "" : `: ${w.keptWhy}`}.`]),
     // The acts of the modules listed here (core HubActs.atFence; ask T3-button-screens) and their settings.

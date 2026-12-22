@@ -13,10 +13,10 @@ import { cloneState, computeHit, createLog, encSim, enemyByUid, evalAmount, hitF
 import { fallOf } from "../state.ts";
 import type { BlockWhy, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
 import { FALL_EV } from "../types.ts";
-import { FALL_SOURCE, fallIntentHidden, foeCause, foeData, foeState, foeTakes, showMarks, shownAction, tell } from "./foes.ts";
-import { anyStatic, byId, canBlock, has, isKin, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, toughnessOf } from "./floor.ts";
+import { FALL_SOURCE, fallIntentHidden, foeCause, foeData, foeTakes, showMarks, shownAction } from "./foes.ts";
+import { anyStatic, byId, canBlock, causeOf, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { ordersTaken } from "./payload.ts";
-import { happen, oneThing } from "./queue.ts";
+import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { setOut, strikersOf } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 import { sting } from "./verbs/mark.ts";
@@ -30,17 +30,28 @@ export const throughLoss = (t: FallTuning, i: number): number => t.through[Math.
 // ---- a follower's strike -------------------------------------------------------------------------------------------------
 
 /** A part of a strike and where it comes from. */
-export type StrikePart = { readonly by: "power" | "shoal"; readonly n: number };
+export type StrikePart = { readonly by: "power" | "shoal" | "first"; readonly n: number };
+
+/** The flag that keeps her first striker of the turn, by its id. */
+export const FIRST = "turn.first";
+/** What the Bill Chip adds to her first striker of the turn, which it also gives Through; 0 for any other. */
+const firstAdds = (es: EncSim, s: FallState, f: Follower): number => (s.flags[FIRST] === f.id ? keepsakeStatic(es, s, "firststriker") : 0);
+/** Whether its strikes go on past what blocks it. */
+export const goesThrough = (es: EncSim, s: FallState, f: Follower): boolean => has(es, s, f, "through") || firstAdds(es, s, f) > 0;
 
 /** A follower's strike as it stands now, by its parts, `together` followers striking with it counted: its power, then Shoal. */
 export function strikeParts(es: EncSim, s: FallState, f: Follower, together: number): readonly StrikePart[] {
   const shoal = has(es, s, f, "shoal") ? (together - 1) * Math.max(1, anyStatic(es, s, "shoal_each")) : 0;
-  return [{ by: "power", n: powerOf(es, s, f) }, ...(shoal > 0 ? [{ by: "shoal", n: shoal } as const] : [])];
+  const first = firstAdds(es, s, f);
+  return [{ by: "power", n: powerOf(es, s, f) }, ...(shoal > 0 ? [{ by: "shoal", n: shoal } as const] : []), ...(first > 0 ? [{ by: "first", n: first } as const] : [])];
 }
 export const strikePower = (es: EncSim, s: FallState, f: Follower, together: number): number => strikeParts(es, s, f, together).reduce((n, p) => n + p.n, 0);
 
-/** Whether no kin may step in front of it this turn. */
-export const isClear = (es: EncSim, s: FallState, f: Follower): boolean => f.clear || staticOf(es, s, f, "clear") > 0;
+/** Whether no kin may step in front of it, `together` followers striking with it counted. */
+export function isClear(es: EncSim, s: FallState, f: Follower, together: number): boolean {
+  const crowd = keepsakeStatic(es, s, "mass_clear");
+  return f.clear || (crowd > 0 && together >= crowd) || staticOf(es, s, f, "clear") > 0;
+}
 
 // ---- whom the kin block ----------------------------------------------------------------------------------------------------
 
@@ -52,7 +63,7 @@ type Bout = { readonly kills: boolean; readonly lives: boolean; readonly past: n
 function bout(es: EncSim, s: FallState, k: EnemyState, x: Striker): Bout {
   const shell = foeData(es, k)?.shell ?? 0;
   const back = Math.max(0, kinPower(es, s, k) - staticOf(es, s, x.f, "shell"));
-  const through = has(es, s, x.f, "through");
+  const through = goesThrough(es, s, x.f);
   const takes = Math.max(0, x.power - shell);
   let hp = k.hp;
   let left = leftOf(es, s, x.f);
@@ -83,9 +94,11 @@ const LOOKS: readonly { readonly why: BlockWhy; readonly at: (b: Bout) => boolea
 export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[], o: { readonly together?: number; readonly times?: number } = {}): readonly KinBlock[] {
   const kin = kinBySize(es, s).filter((e) => canBlock(s, e));
   if (kin.length === 0) return [];
-  const all = strikers.map((f): Striker => ({ f, power: strikePower(es, s, f, o.together ?? strikers.length), times: o.times ?? strikesOf(es, s, f) }));
-  // The biggest first; of two the same, the one that joined first.
-  const open = all.filter((x) => x.times > 0 && !isClear(es, s, x.f)).sort((a, b) => sizeOf(es, s, b.f) - sizeOf(es, s, a.f) || a.f.joined - b.f.joined);
+  const count = o.together ?? strikers.length;
+  const all = strikers.map((f): Striker => ({ f, power: strikePower(es, s, f, count), times: o.times ?? strikesOf(es, s, f) }));
+  // The biggest first; of two the same, the one that joined first. With Glim's Rod they look at the smallest first.
+  const from = keepsakeStatic(es, s, "kin_small") > 0 ? -1 : 1;
+  const open = all.filter((x) => x.times > 0 && !isClear(es, s, x.f, count)).sort((a, b) => from * (sizeOf(es, s, b.f) - sizeOf(es, s, a.f) || a.f.joined - b.f.joined));
   const pairs: Pair[] = [];
   for (const k of kin) {
     const bouts = open.map((x) => ({ x, b: bout(es, s, k, x) }));
@@ -97,14 +110,14 @@ export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[
       break;
     }
   }
-  return saving(es, s, all, kin, pairs).map(({ k, x, why }) => ({ kin: k.uid as number, striker: x.f.id, why }));
+  return saving(es, s, all.filter((x) => isClear(es, s, x.f, count)), all, kin, pairs).map(({ k, x, why }) => ({ kin: k.uid as number, striker: x.f.id, why }));
 }
 
 /**
  * The blocks as they are where the hunter lives through them, or where no block would save it; else with a kin thrown in
  * front of the hardest striker nobody blocks, and so on until the hunter lives.
  */
-function saving(es: EncSim, s: FallState, all: readonly Striker[], kin: readonly EnemyState[], pairs: readonly Pair[]): readonly Pair[] {
+function saving(es: EncSim, s: FallState, clear: readonly Striker[], all: readonly Striker[], kin: readonly EnemyState[], pairs: readonly Pair[]): readonly Pair[] {
   const uid = theHunter(es);
   const health = uid === null ? 0 : (enemyByUid(es, uid)?.hp ?? 0);
   const whole = (x: Striker): number => x.power * x.times;
@@ -113,7 +126,7 @@ function saving(es: EncSim, s: FallState, all: readonly Striker[], kin: readonly
   let now = pairs;
   const reaches = (): number => all.reduce((n, x) => n + whole(x), 0) - now.reduce((n, p) => n + stops(p.k, p.x), 0);
   while (reaches() >= health) {
-    const x = all.filter((y) => !isClear(es, s, y.f) && now.every((p) => p.x !== y)).sort((a, b) => whole(b) - whole(a) || a.f.joined - b.f.joined)[0];
+    const x = all.filter((y) => !clear.includes(y) && now.every((p) => p.x !== y)).sort((a, b) => whole(b) - whole(a) || a.f.joined - b.f.joined)[0];
     if (x === undefined) return pairs;
     // Each kin by what it would keep here less what it keeps where it stands; of two the same, the smallest kin.
     let best: { readonly k: EnemyState; readonly more: number } | null = null;
@@ -176,7 +189,7 @@ export function shownStrikes(es: EncSim): readonly ShownStrike[] {
   let misses = s.flags["turn.miss"] ?? 0;
   for (const e of es.enc.enemies) {
     const kin = isKin(es, e);
-    const marks = foeState(s, e.uid);
+    const marks = foeRead(s, e.uid);
     const action = shownAction(es, e);
     if (action === null || e.hp <= 0 || e.justIn || e.intent?.hesitate === true || (kin && marks.dazzled > 0)) continue;
     if (fallIntentHidden(es, s, e.uid)) {
@@ -231,6 +244,7 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
   oneThing(es, s, () => {
     tell(es, s, FALL_EV.guard, Math.min(takes, room), { who, foe, cause });
     g.damage += takes;
+    hurtFrom(g, cause);
     if (o.gape) s.flags["gape"] = g.id;
     if (kin) hitsKin(es, s, g, e, back, true);
     if (o.threads > 0) sting(es, s, g, o.threads, cause, foe);
@@ -242,8 +256,9 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
 
 /** A follower's blow lands on a kin: it is told, and heard as a hurt and, where it sinks it, as a kill. */
 export function hitsKin(es: EncSim, s: FallState, f: Follower, kin: EnemyState, n: number, blocked: boolean): void {
-  const cause = { by: "follower", key: f.key, id: f.id } as const;
+  const cause = causeOf(f);
   const own = { who: { f: f.id }, foe: { e: kin.uid }, cause } as const;
+  hurtFrom(kin, cause);
   const lost = foeTakes(es, s, kin.uid, n, FALL_SOURCE);
   if (lost <= 0) return;
   tell(es, s, FALL_EV.blow, lost, own);
@@ -256,7 +271,7 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   if (hit.source.src !== "enemy") return { pass: hit.amount, block: true };
   const e = enemyByUid(es, hit.source.enemy);
   if (e === null) return { pass: 0, block: true };
-  const marks = foeState(s, e.uid);
+  const marks = foeMark(s, e.uid);
   let ref: StrikeRef = e.uid as number;
   let n = hit.amount;
   if (isKin(es, e)) marks.tapped = true;
@@ -290,6 +305,9 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   return { pass: n, block: true };
 }
 
-export function fallAfterHit(es: EncSim, s: FallState): void {
-  if (es.run.hp < s.hpAtHit) s.touched = true;
+export function fallAfterHit(es: EncSim, s: FallState, hit: IncomingHit): void {
+  const lost = s.hpAtHit - es.run.hp;
+  if (lost <= 0) return;
+  s.touched = true;
+  if (hit.source.src === "enemy") tell(es, s, FALL_EV.reaches, lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy) });
 }
