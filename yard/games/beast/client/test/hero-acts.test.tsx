@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
 import { ACTS, CHASE, DOOR, actNamed, goesTo, keyOf } from "../skin/acts.ts";
-import type { Act } from "../skin/hero.ts";
+import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { ROOM } from "../skin/hero.ts";
 import { MOTIONS } from "../skin/motions.ts";
 import { PROP_NAMES } from "../skin/props.ts";
