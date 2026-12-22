@@ -317,7 +317,7 @@ function tigerShark({ body, moves }: Rig) {
   eye(upper, 24, 11, 17.4, 5.2, '#e7e5bd')
   upper.tube(bar, [[42, 5, 13, .3], [40, 3, 15.4, 1.5], [37, 3.4, 16.4, .3]], 0, undefined, 2)
   moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 5 }: Told) => {
-    const live = 1 - sink, slow = t * 1.25, shed = ease(leave, .22, .42), eaten = clamp(n, 0, 7) * (1 - shed)
+    const live = 1 - sink, slow = t * 1.25, shed = ease(leave, .22, .42), eaten = clamp(n, 0, 9) * (1 - shed)
     lie.turn(20, 0, u => .16 * coil * u + .5 * strike * u + 1.15 * recoil * (u - .3) + .4 * sink * u, { yaw: u => (.52 * sin(slow - u * 1.9) + .5 * leave * sin(leave * 22 - u * 3)) * live * u + .3 * recoil * u })
     head.position.set(27 + 22 * strike, 2 * strike, 0)
     head.scale.setScalar(1.1 + .28 * strike)
@@ -330,7 +330,7 @@ function tigerShark({ body, moves }: Rig) {
     paddle.position.set(px, py, 17)
     paddle.rotation.z = .24 + .1 * sin(t * .8) * live - .3 * strike + .5 * recoil + .3 * coil
     // The sack fills a step at a time; each thing in it is there or not, and the skin quakes when it is struck.
-    const quake = 1 + .1 * recoil * sin(t * 16) + .015 * breath, full = eaten / 7
+    const quake = 1 + .1 * recoil * sin(t * 16) + .015 * breath, full = eaten / 9
     const [sx, sy] = lie.at(46, -11 - 17 * full, 0)
     sack.visible = full > .01
     sack.position.set(sx, sy, 0)
@@ -344,9 +344,9 @@ function tigerShark({ body, moves }: Rig) {
       j.scale.setScalar(max(.02, out) * size)
     }
     const h = 27 * sack.scale.y, w = 44 * sack.scale.x
-    put(tyre, 4, -.56 * w, -.4 * h, 15, .2, 1.16)
-    put(plate, 5, .58 * w, -.52 * h, 16, -.42, 1.1)
-    put(boot, 6, .06 * w, -.8 * h, 13, -1.2, .84)
+    put(tyre, 5, -.56 * w, -.4 * h, 15, .2, 1.16)
+    put(plate, 7, .58 * w, -.52 * h, 16, -.42, 1.1)
+    put(boot, 8, .06 * w, -.8 * h, 13, -1.2, .84)
     // It goes round and round over the heap. To leave it rolls over once, lets the tyre go, and swims up and out.
     const ring = t * .55, roll = 2 * PI * ease(leave, 0, .5), up = ease(leave, .4, 1)
     body.rotation.set(.1 + roll, -.3 + .24 * sin(ring) * live * (1 - strike) + .16 * strike, .02 * breath - .62 * coil + .24 * strike + .3 * recoil + .8 * up - .4 * sink)
