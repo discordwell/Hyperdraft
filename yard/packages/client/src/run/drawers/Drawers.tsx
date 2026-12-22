@@ -267,7 +267,7 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["D X K C L", "draw pile, discard, deck, casebook, log"],
   ["Between cases: M F N", "the map, the case file, the notebook"],
   ["Board: 1 to 6, Enter", "focus a lead's FOLLOW, then press it; Left or Right moves between them"],
-  ["R S F", "rest, study, the Fence"],
+  ["R S F", "rest, study, the shop"],
   ["Reward: 1 to 3, Enter; N", "take a card or relic; skip"],
   ["Study: 1 to 9, Enter", "focus an UPGRADE, then press it"],
 ];

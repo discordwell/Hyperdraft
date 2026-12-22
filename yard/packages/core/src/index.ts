@@ -52,11 +52,13 @@ export { coreOps } from "./ops/index.ts";
 export { hesitate } from "./ops/changeIntent.ts";
 export * from "./text/grammar.ts";
 export * from "./text/render.ts";
+export { partsNow } from "./text/hand.ts";
 export * from "./text/words.ts";
 
 export * from "./run/new-run.ts";
 export * from "./run/days.ts";
 export * from "./run/leads.ts";
+export * from "./run/deal.ts";
 export * from "./run/difficulty.ts";
 export * from "./run/rewards.ts";
 export * from "./run/fence.ts";

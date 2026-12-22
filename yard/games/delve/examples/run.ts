@@ -98,7 +98,7 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     // content.kit; promise 17. The King's fight with the menders' bucket in the kit. A4 (2026-12-18): two Hall Miners
-    // stand in front of him, so a stone Sledge, which strikes every foe, reaches him for 12; his first move would have
+    // stand in front of him, so a stone Sledge, which strikes every foe, reaches him for 15; his first move would have
     // his menders patch him for 20.
     id: "kit-bucket",
     title: "With the menders' bucket, the King's menders stop patching him",
@@ -111,7 +111,7 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
     script: [
       expect({ check: "enemyHp", enemy: "King", is: 750 }),
       work("{Sledge}@0,{Brace1}@3,{Brace2}@4,{Brace3}@5"),
-      expect({ check: "enemyHp", enemy: "King", is: 738 }),
+      expect({ check: "enemyHp", enemy: "King", is: 735 }),
     ],
   },
 ];

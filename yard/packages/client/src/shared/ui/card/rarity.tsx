@@ -47,8 +47,8 @@ const GLYPH: { readonly [M in Marked]: string } = {
 
 /** The corner's leg as a share of the card's width, and its least, in px: an uncommon's small, a rare's large. */
 const LEG: { readonly [M in Marked]: { readonly share: number; readonly min: number } } = {
-  uncommon: { share: 0.17, min: 22 },
-  rare: { share: 0.23, min: 28 },
+  uncommon: { share: 0.17, min: 16 },
+  rare: { share: 0.23, min: 22 },
 };
 
 /** The corner's leg on a face `w` wide; `fit`, the largest a rare's may be, scales both down alike (a plaque a line high). */

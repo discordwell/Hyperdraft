@@ -6,16 +6,17 @@
 // forecast-hold, forecast-burst, last-bursts, last-shut, cells-pay. Which rule each plays and which promise each shows is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts, keys.ts `fightId`) through the real `step`, at the pack's numbers:
-// a hall moth's nerve and push are 8 and 4, its moves Batter 4 then Dive at the Light 6; a night guard's are 14 and 5;
-// the thing with a thousand eyes' 29 and 11 (content/things.ts). The cards are the pack's (mechanics/cage/cards.ts):
+// a hall moth's nerve and push are 8 and 4, its moves Batter 4 then Dive at the Light 6; a night guard's are 14 and 5
+// (content/things.ts); Act 1's own things are read from content/act1/things.ts. The cards are the pack's (mechanics/cage/cards.ts):
 // Surprise! frightens its thing 5 and is Loud 1, Put Up Bars puts up 6, Hello, Everybody! frightens every loose thing 2
 // and is Loud 2, Duck is 5 Block. A3 r1: a find's numbers are its pool part's, so an example reads them from the card
-// (`n`, `loudOf`): Steel Bars' bars, Jump Scare's and Found You!'s Fright and Loud, Lights Out's Loud. A deck's order is its first shuffle's, top first, and a turn draws five; a deck that
+// (`n`, `loudOf`): Take Cover's Block, Jump Scare's and Found You!'s Fright and Loud, Lights Out's Loud. A deck's order is its first shuffle's, top first, and a turn draws five; a deck that
 // holds a quiet Block card has one among its first five, so the first hand's rule (promise 13) moves nothing. A cage's
 // state is read as the screen shows it (`observed`, cage/words.ts `CageView`): `things.<n>` in board order, `door` the
 // end of the turn's forecast.
 
 import type { CaseId, DeckEntry, ExampleSetup, Json, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
+import { ACT_ONE_THINGS } from "../content/act1/things.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { fightId } from "../content/keys.ts";
 import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
@@ -28,11 +29,13 @@ const card = (label: string, key: KindKey): DeckEntry => ({ label, card: kindId(
 
 /** A kind's number for a cage word at its base face, or 0 where it has none (A3 r1: the finds' numbers are their parts'). */
 const n = (k: KindKey, word: string): number => ((KINDS[k] as Kind).base.ops.find((o) => "cage" in o && o.cage === word) as { readonly n: number } | undefined)?.n ?? 0;
+/** Take Cover's Block. */
+const COVER = (KINDS.take_cover as Kind).base.ops.reduce((sum, o) => sum + ("block" in o ? o.block : 0), 0);
 /** A kind's Loud at its base face. */
 const loudOf = (k: KindKey): number => (KINDS[k] as Kind).base.loud;
-/** Steel Bars' bars, and the cell of Steel Bars and Put Up Bars. */
-const STEEL = n("steel_bars", "bars");
-const STEEL_AND_BARS = STEEL + 6;
+/** Put Up Bars at its better face, and the cell of it and a plain one: 9 bars and 6. */
+const BIG_BARS: DeckEntry = { label: "BigBars", card: kindId("put_up_bars"), upgraded: true };
+const BIG_AND_PLAIN = 9 + 6;
 /** Jump Scare then Found You! on the Rat Swarm (nerve 19): what lands on it, and on the Hall Moth beside it. */
 const RATS = n("jump_scare", "scare") + n("jump_scare", "scareLoose") + loudOf("jump_scare") + n("found_you", "scare") + loudOf("found_you");
 const BESIDE = n("jump_scare", "scareLoose") + loudOf("jump_scare") + loudOf("found_you");
@@ -45,6 +48,8 @@ function fight(room: CaseId, deck: readonly DeckEntry[], rest: Partial<ExampleSe
 /** The Tenant (one Hall Moth, Moth) and Hall Moths (three, Moth1 to Moth3 in board order). */
 const TENANT = pieceCaseId({ key: "tenant" });
 const MOTHS = fightId("moths");
+/** SCP-1048 and the bear it has built, the two of Bear Hugs. */
+const BUILDER = ACT_ONE_THINGS.scp_1048, LITTLE = ACT_ONE_THINGS.bear;
 const ONE_MOTH = { Moth: 1 };
 const THREE_MOTHS = { Moth1: 1, Moth2: 2, Moth3: 3 };
 
@@ -88,20 +93,21 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // ---- cage.push (promise 4) ---------------------------------------------------------------------------------------
   {
     id: "push-by-class",
-    title: "The Keter thing pushes 11 and the Safe moth 4; in the cage the moth pushes the bars with its own 4",
+    title: `SCP-1048, a Keter thing, pushes ${BUILDER.push}, and its Safe Little Bear ${LITTLE.push}; in the cage the bear pushes the bars with its own ${LITTLE.push}`,
     teaches: [],
-    // A Thousand Eyes: the eyes (Keter) and a Hall Moth (Safe).
-    // A3 r1: four Surprise! on the eyes, so the starter's numbers alone bring the moth to its nerve exactly.
-    setup: fight(fightId("eyes"), [card("Hello", "hello"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("SurpriseD", "surprise")], { enemies: { Eyes: 1, Moth: 2 } }),
+    // Bear Hugs, a Hard room the map deals: SCP-1048 and the bear it has built. Until 2026-12-22 this played A Thousand
+    // Eyes, which no map has dealt since the Hard rooms became the famous ones (LN703).
+    // A3 r1: four Surprise! on the big one, so the starter's numbers alone bring the small one to its nerve exactly.
+    setup: fight(pieceCaseId({ key: "room_1048" }), [card("Hello", "hello"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("SurpriseD", "surprise")], { enemies: { Builder: 1, Bear: 2 } }),
     script: [
-      { expect: [seen("things.0.cls", "keter"), ...thing(0, { push: 11 }), seen("things.1.cls", "safe"), ...thing(1, { push: 4 }), seen("push", 0)] },
-      // 2 and Loud 2 on both, then four Surprise! on the eyes, Loud 1 each: the moth at its nerve exactly, with no panic.
+      { expect: [seen("things.0.cls", "keter"), ...thing(0, { push: BUILDER.push }), seen("things.1.cls", "safe"), ...thing(1, { push: LITTLE.push }), seen("push", 0)] },
+      // 2 and Loud 2 on both, then four Surprise! on SCP-1048, Loud 1 each: the bear at its nerve exactly, with no panic.
       play("Hello"),
-      play("SurpriseA", "Eyes"),
-      play("SurpriseB", "Eyes"),
-      play("SurpriseC", "Eyes"),
-      play("SurpriseD", "Eyes"),
-      { expect: [...thing(1, { fright: 8, panic: 0, push: 4, inCage: true }), ...thing(0, { fright: 4 + 4 * 6, inCage: false }), seen("push", 4)] },
+      play("SurpriseA", "Builder"),
+      play("SurpriseB", "Builder"),
+      play("SurpriseC", "Builder"),
+      play("SurpriseD", "Builder"),
+      { expect: [...thing(1, { fright: LITTLE.nerve, panic: 0, push: LITTLE.push, inCage: true }), ...thing(0, { fright: 4 + 4 * 6, inCage: false }), seen("push", LITTLE.push)] },
     ],
   },
 
@@ -175,9 +181,9 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     id: "door-shuts",
     title: "Bars that cover the push shut the door on both moths in the cage as one cell, which takes every bar; a new, empty cage stands",
     teaches: [],
-    setup: fight(MOTHS, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Hello", "hello"), card("Steel", "steel_bars"), card("BarsA", "put_up_bars")], {
+    setup: fight(MOTHS, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Hello", "hello"), BIG_BARS, card("BarsA", "put_up_bars")], {
       enemies: THREE_MOTHS,
-      shuffles: [["SurpriseA", "SurpriseB", "Hello", "Steel", "BarsA"], ["SurpriseA", "SurpriseB", "Hello", "Steel", "BarsA"]],
+      shuffles: [["SurpriseA", "SurpriseB", "Hello", "BigBars", "BarsA"], ["SurpriseA", "SurpriseB", "Hello", "BigBars", "BarsA"]],
     }),
     script: [
       // Moth1 6, Moth2 1, Moth3 1; then Moth2 6, and Loud 1: 7, 7, 2.
@@ -186,12 +192,12 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       // 2 on each, then Loud 2: Moth1 and Moth2 3 past their nerve, in the cage; Moth3 6.
       play("Hello"),
       { expect: [...thing(0, { panic: 3, push: 7, inCage: true }), ...thing(1, { panic: 3, push: 7, inCage: true }), ...thing(2, { fright: 6, inCage: false }), seen("push", 14)] },
-      play("Steel"),
+      play("BigBars"),
       play("BarsA"),
-      { expect: [seen("bars", STEEL_AND_BARS)] },
+      { expect: [seen("bars", BIG_AND_PLAIN)] },
       end(),
       // One cell of two, which takes every bar, though they pushed 14. Moth3 hits for 4.
-      { expect: [events("shut:2", `taken:${STEEL_AND_BARS}`), { check: "enemies", are: ["Moth3"] }, seen("cells", 1), seen("caged", 2), seen("bars", 0), seen("push", 0), seen("things.0.inCage", false), { check: "hp", is: 66 }] },
+      { expect: [events("shut:2", `taken:${BIG_AND_PLAIN}`), { check: "enemies", are: ["Moth3"] }, seen("cells", 1), seen("caged", 2), seen("bars", 0), seen("push", 0), seen("things.0.inCage", false), { check: "hp", is: 66 }] },
     ],
   },
   {
@@ -225,8 +231,8 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("SurpriseB", "Moth"),
       play("BarsA"),
       // Push 8 over 6 bars: 2 short, 2 health a bar.
-      { expect: [seen("bars", 6), seen("push", 8), door({ heads: 1, short: 2, press: "burst", hold: 4, holdOff: null, takes: 0 }), { check: "block", is: 8 }, can({ do: "endTurn", payload: "hold" }, true)] },
-      // The held door takes 4 past his 8 Block: 56. The moth never got out, so the Tenant's bonus, Stay for tea, heals 7
+      { expect: [seen("bars", 6), seen("push", 8), door({ heads: 1, short: 2, press: "burst", hold: 4, holdOff: null, takes: 0 }), { check: "block", is: COVER }, can({ do: "endTurn", payload: "hold" }, true)] },
+      // The held door takes 4 past his Block: 56. The moth never got out, so the Tenant's bonus, Stay for tea, heals 7
       // as the fight is won (A4 r1): 63.
       end("hold"),
       { expect: [events("held:4", "shut:1", "taken:6", "paid:1", "step:1"), { check: "hp", is: 63 }, { check: "ended", result: "victory" }] },
@@ -252,8 +258,8 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       },
       // The burst: the moth gets out, and its Batter, Cornered, 6, breaks the 6 bars on its way; none of it reaches him.
       end(),
-      { afterEnemyTurn: [{ check: "hp", is: 4 }, { check: "block", is: 8 }] },
-      { expect: [events("burst:1", "breaks:6"), seen("bars", 0), { check: "hp", is: 4 }, { check: "turn", is: 2 }] },
+      { afterEnemyTurn: [{ check: "hp", is: 4 }, { check: "block", is: COVER }] },
+      { expect: [events("burst:1", "breaks:6", `turn:kept:${COVER}`), seen("bars", 0), { check: "hp", is: 4 }, { check: "turn", is: 2 }] },
     ],
   },
 
@@ -276,11 +282,11 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       { expect: [...thing(0, { panic: 6, push: 10, inCage: true }), seen("bars", 6)] },
       end(),
       // Out at 4 of its nerve 8, no panic, out once. Its Batter 4 hit half again as hard, 6, breaks the 6 bars on its way
-      // out (A4 r3; LN704, LN717, LN719): none of it reaches his 8 Block.
-      { afterEnemyTurn: [{ check: "hp", is: 70 }, { check: "block", is: 8 }] },
+      // out (A4 r3; LN704, LN717, LN719): none of it reaches his Block, which Take Cover keeps for the next turn.
+      { afterEnemyTurn: [{ check: "hp", is: 70 }, { check: "block", is: COVER }] },
       {
         expect: [
-          events("burst:1", "breaks:6"),
+          events("burst:1", "breaks:6", `turn:kept:${COVER}`),
           seen("bars", 0),
           ...thing(0, { fright: 4, panic: 0, push: 4, inCage: false, out: 1 }),
           // Its next move, Dive at the Light 6, half again as hard.
@@ -320,26 +326,26 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     title: "A second burst corners the moth again on top of the first: it hits half again as hard after one burst, twice as hard after two",
     teaches: [],
     setup: fight(TENANT, [
-      card("CoverA", "take_cover"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars"), card("Hello", "hello"),
-      card("CoverB", "take_cover"), card("SurpriseC", "surprise"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars"), card("SurpriseD", "surprise"),
+      card("DuckA", "duck"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars"), card("Hello", "hello"),
+      card("DuckB", "duck"), card("SurpriseC", "surprise"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars"), card("SurpriseD", "surprise"),
     ], { enemies: ONE_MOTH }),
     script: [
       // The first burst, as in burst: the Batter 4 lands as 6, on the 6 bars.
-      play("CoverA"),
+      play("DuckA"),
       play("SurpriseA", "Moth"),
       play("SurpriseB", "Moth"),
       play("BarsA"),
       play("Hello"),
       end(),
-      { afterEnemyTurn: [{ check: "block", is: 8 }] },
+      { afterEnemyTurn: [{ check: "block", is: 5 }] },
       { expect: [...thing(0, { out: 1 }), seen("bars", 0), { check: "intent", actor: "Moth", is: "Dive at the Light 9" }] },
       // The second: 5 and Loud 1 on its 4 send it in, 2 past its nerve, with no bars up.
-      play("CoverB"),
+      play("DuckB"),
       play("SurpriseC", "Moth"),
       { expect: [...thing(0, { fright: 10, panic: 2, push: 6, inCage: true }), door({ heads: 1, short: 6, press: "burst", hold: 12, holdOff: null, takes: 0 })] },
       end(),
-      // Out twice: its Dive at the Light 6 lands as 12, with no bar to break, 4 past his 8 Block.
-      { afterEnemyTurn: [{ check: "hp", is: 66 }, { check: "block", is: 0 }] },
+      // Out twice: its Dive at the Light 6 lands as 12, with no bar to break, 7 past his 5 Block.
+      { afterEnemyTurn: [{ check: "hp", is: 63 }, { check: "block", is: 0 }] },
       { expect: [events("burst:1"), ...thing(0, { fright: 4, panic: 0, inCage: false, out: 2 }), { check: "intent", actor: "Moth", is: "Batter 8" }] },
     ],
   },
@@ -351,22 +357,23 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     id: "tenant-burst",
     title: "The Tenant on Hard: 8 bars, the moth frightened 6 past its nerve, the burst leaves it at half its nerve with no panic, its hit breaks 6 of the bars and 2 stay up, and the next turn shuts it in",
     teaches: [],
+    // No Duck in the deck: the first hand's rule would move it up over a card the line plays.
     setup: fight(TENANT, [
-      card("LeanA", "lean_on_it"), card("LeanB", "lean_on_it"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Hello", "hello"),
-      card("BarsA", "put_up_bars"), card("SurpriseC", "surprise"), card("BarsB", "put_up_bars"), card("Duck", "duck"), card("SurpriseD", "surprise"),
+      card("Bars", "put_up_bars"), card("Lean", "lean_on_it"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Hello", "hello"),
+      card("BarsA", "put_up_bars"), card("SurpriseC", "surprise"), card("BarsB", "put_up_bars"), card("SurpriseD", "surprise"), card("SurpriseE", "surprise"),
     ], { enemies: ONE_MOTH, difficulty: "hard" }),
     script: [
-      // 4 bars and 4 Block each.
-      play("LeanA"),
-      play("LeanB"),
+      // 6 bars, then Lean on It as the turn's second card: 2 bars and 2 Block.
+      play("Bars"),
+      play("Lean"),
       play("SurpriseA", "Moth"),
       play("SurpriseB", "Moth"),
       play("Hello"),
       { expect: [seen("bars", 8), ...thing(0, { fright: 14, panic: 6, push: 10, inCage: true }), door({ heads: 1, short: 2, press: "burst", hold: 4, holdOff: null, takes: 0 })] },
       end(),
       // The moth's Batter, Cornered, 6, breaks 6 of the 8 bars (A4 r3; LN717: the 2 past its hit stay up), and none of it
-      // reaches his 8 Block.
-      { afterEnemyTurn: [{ check: "hp", is: 70 }, { check: "block", is: 8 }] },
+      // reaches his 2 Block.
+      { afterEnemyTurn: [{ check: "hp", is: 70 }, { check: "block", is: 2 }] },
       { expect: [events("burst:1", "breaks:6"), seen("bars", 2), ...thing(0, { fright: 4, panic: 0, push: 4, inCage: false, out: 1 })] },
       // Put Up Bars is quiet: 8 bars, and the moth stays at 4.
       play("BarsA"),
@@ -461,8 +468,8 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("BarsA"),
       { expect: [door({ heads: 1, short: 2, press: "burst", hold: 4, holdOff: null, takes: 0 }), can({ do: "endTurn", payload: "hold" }, true), { check: "refused", payload: "hold", is: null }] },
       end("hold"),
-      // 4 for the hold; Moth2's and Moth3's Batters, 8, into his 8 Block.
-      { afterEnemyTurn: [{ check: "hp", is: 66 }, { check: "block", is: 0 }] },
+      // 4 for the hold; Moth2's and Moth3's Batters, 8, into his Block.
+      { afterEnemyTurn: [{ check: "hp", is: 66 - (8 - COVER) }, { check: "block", is: 0 }] },
       { expect: [events("held:4", "shut:1", "taken:6"), seen("cells", 1), seen("bars", 0), { check: "enemies", are: ["Moth2", "Moth3"] }] },
     ],
   },
@@ -470,11 +477,12 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     id: "forecast-burst",
     title: "The screen says the cage bursts and 14 comes, the Cornered moth's 6 among it, and nothing gets past the bars and your Block; pressed, the moth's 6 breaks the 6 bars and your Block takes the rest",
     teaches: [],
-    setup: fight(MOTHS, [card("Cover", "take_cover"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars")], {
+    setup: fight(MOTHS, [card("Duck", "duck"), card("Cover", "take_cover"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars")], {
       enemies: THREE_MOTHS,
-      shuffles: [["Cover", "SurpriseA", "SurpriseB", "BarsA"], ["Cover", "SurpriseA", "SurpriseB", "BarsA"]],
+      shuffles: [["Duck", "Cover", "SurpriseA", "SurpriseB", "BarsA"], ["Duck", "Cover", "SurpriseA", "SurpriseB", "BarsA"]],
     }),
     script: [
+      play("Duck"),
       play("Cover"),
       play("SurpriseA", "Moth1"),
       play("SurpriseB", "Moth1"),
@@ -489,8 +497,8 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
         ],
       },
       end(),
-      { afterEnemyTurn: [{ check: "hp", is: 70 }, { check: "block", is: 0 }] },
-      { expect: [events("burst:1", "breaks:6"), seen("bars", 0), ...thing(0, { fright: 4, panic: 0, inCage: false, out: 1 })] },
+      { afterEnemyTurn: [{ check: "hp", is: 70 }, { check: "block", is: 5 + COVER - 8 }] },
+      { expect: [events("burst:1", "breaks:6", `turn:kept:${5 + COVER - 8}`), seen("bars", 0), ...thing(0, { fright: 4, panic: 0, inCage: false, out: 1 })] },
     ],
   },
 
@@ -510,7 +518,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("BarsA"),
       { expect: [{ check: "enemyHp", enemy: "Moth", is: 0 }, ...thing(0, { inCage: true }), { check: "turn", is: 1 }] },
       end(),
-      { expect: [events("burst:1", "breaks:6"), { check: "turn", is: 2 }, { check: "enemies", are: ["Moth"] }, { check: "enemyHp", enemy: "Moth", is: 4 }] },
+      { expect: [events("burst:1", "breaks:6", `turn:kept:${COVER}`), { check: "turn", is: 2 }, { check: "enemies", are: ["Moth"] }, { check: "enemyHp", enemy: "Moth", is: 4 }] },
     ],
   },
   {
@@ -518,7 +526,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     title: "In Two Guards the door shuts on the first guard and the fight goes on; it is won as the door shuts on the second",
     teaches: [],
     setup: fight(fightId("guards"), [
-      card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Steel", "steel_bars"), card("BarsA", "put_up_bars"),
+      card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), BIG_BARS, card("BarsA", "put_up_bars"),
       card("SurpriseD", "surprise"), card("SurpriseE", "surprise"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars"), card("Hello", "hello"),
     ], { enemies: { Guard1: 1, Guard2: 2 } }),
     script: [
@@ -526,12 +534,12 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("SurpriseA", "Guard1"),
       play("SurpriseB", "Guard1"),
       play("SurpriseC", "Guard1"),
-      play("Steel"),
+      play("BigBars"),
       play("BarsA"),
-      { expect: [...thing(0, { panic: 4, push: 9, inCage: true }), ...thing(1, { fright: 3, inCage: false }), seen("bars", STEEL_AND_BARS)] },
+      { expect: [...thing(0, { panic: 4, push: 9, inCage: true }), ...thing(1, { fright: 3, inCage: false }), seen("bars", BIG_AND_PLAIN)] },
       end(),
       // Guard2's Baton lands; the fight goes on.
-      { expect: [events("shut:1", `taken:${STEEL_AND_BARS}`), { check: "enemies", are: ["Guard2"] }, { check: "turn", is: 2 }, { check: "hp", is: 64 }] },
+      { expect: [events("shut:1", `taken:${BIG_AND_PLAIN}`), { check: "enemies", are: ["Guard2"] }, { check: "turn", is: 2 }, { check: "hp", is: 64 }] },
       // Guard2 3, 9, then the last 5 of its nerve and 1 panic: it pushes 6.
       play("SurpriseD", "Guard2"),
       play("SurpriseE", "Guard2"),
@@ -546,7 +554,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     title: "A cell of two and a cell of one pay 4 and 1 prize money as the fight closes: each the square of its head count",
     teaches: [],
     setup: fight(MOTHS, [
-      card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Hello", "hello"), card("Steel", "steel_bars"), card("BarsA", "put_up_bars"),
+      card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Hello", "hello"), BIG_BARS, card("BarsA", "put_up_bars"),
       card("SurpriseC", "surprise"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars"), card("SurpriseD", "surprise"), card("HelloB", "hello"),
     ], { enemies: THREE_MOTHS }),
     script: [
@@ -554,10 +562,10 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("SurpriseA", "Moth1"),
       play("SurpriseB", "Moth2"),
       play("Hello"),
-      play("Steel"),
+      play("BigBars"),
       play("BarsA"),
       end(),
-      { expect: [events("shut:2", `taken:${STEEL_AND_BARS}`), { check: "gold", is: 0 }] },
+      { expect: [events("shut:2", `taken:${BIG_AND_PLAIN}`), { check: "gold", is: 0 }] },
       // Moth3 at 6: 5 and Loud 1 send it in, 4 past its nerve, pushing 8 against 12 bars.
       play("SurpriseC", "Moth3"),
       play("BarsB"),

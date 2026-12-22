@@ -60,8 +60,9 @@ export type Question = {
 };
 
 /**
- * A game's terms. `names`: the names of its things (cards, trophies, foes, places; `thingNames`), which are no terms: each
- * is found first, whole and as written, and a term's word inside one is not marked ("Behind the Wall" says no wall).
+ * A game's terms. `names`: the names of its things (cards, trophies, foes and their moves, places; `thingNames`), which are
+ * no terms: each is found first, whole and as written, and a term's word inside one is not marked ("Behind the Wall" says
+ * no wall).
  */
 export type GameTerms = {
   readonly game: string;
@@ -80,11 +81,21 @@ export type CompiledTerm = GameTerm & { readonly matchers: readonly RegExp[] };
 export type CompiledTerms = { readonly game: string; readonly terms: readonly CompiledTerm[]; readonly byId: ReadonlyMap<string, CompiledTerm>; readonly names: readonly NameItem[] };
 export type TermHit = Hit<CompiledTerm>;
 
-/** The names of a game's things a term's word may stand inside: its cards', trophies', foes' and places' (core cases'). */
-export function thingNames(game: Pick<Game, "content">): string[] {
-  const c = game.content;
-  return [...Object.values(c.cards), ...Object.values(c.relics), ...Object.values(c.enemies), ...Object.values(c.cases)].map((d) => d.name);
+/** The names of the game's cards, trophies, foes and places (core cases). */
+const named = ({ content: c }: Pick<Game, "content">): string[] => [...Object.values(c.cards), ...Object.values(c.relics), ...Object.values(c.enemies), ...Object.values(c.cases)].map((d) => d.name);
+
+/**
+ * Every foe's moves' names of two words or more, each once, but a name one of the game's things has. Such a move is a
+ * name, never a term's word: "Dig Under" says no dig. A move of one word may be a term itself, so it is read as a term is.
+ */
+export function moveNames(game: Pick<Game, "content">): string[] {
+  const things = new Set(named(game));
+  const moves = Object.values(game.content.enemies).flatMap((e) => e.pattern.actions.map((a) => a.name));
+  return [...new Set(moves)].filter((n) => /\s/.test(n.trim()) && !things.has(n));
 }
+
+/** The names of a game a term's word may stand inside: its things' and its foes' moves' (`moveNames`). */
+export const thingNames = (game: Pick<Game, "content">): string[] => [...named(game), ...moveNames(game)];
 
 /** What makes an id: lower case letters and digits, words joined by one hyphen. */
 export const TERM_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

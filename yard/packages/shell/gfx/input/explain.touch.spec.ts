@@ -1,19 +1,21 @@
 // The explanation grammar by a finger (the kit's GRAMMAR.md, its seven rules; ui/Tip.tsx), on a phone held landscape at
-// 800 by 360, 844 by 390 and 932 by 430: a finger's explanation is held; a tap on a word in it goes one level in, in
+// 750 by 340 (an iPhone in Safari), 800 by 360, 844 by 390 and 932 by 430: a finger's explanation is held; a tap on a word in it goes one level in, in
 // the place of the one before on the phone's form with a way back, and three deep at most; each level's Wiki control
 // opens its page; a tap outside closes the chain and presses nothing; a hold on an offered card shows its upgrades,
-// two or three faces whole with rules text at 12 px, more scrolling inside; no callout and no selection; and a hand
+// two or three faces whole with rules text at 12 px, more scrolling inside; no callout and no selection; a hold on a
+// hand card gives the way to its page and what it becomes, in its explanation or on the game's own sheet; and a hand
 // card is picked up by a tap on a word in its text and played on a foe, by a second tap or a drag (the aim fixture). Nothing
 // stands past the screen or under 44 px. The mouse's: explain.spec.ts.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Finger, Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, finger, hold, opened, revision, tap } from "./finger.ts";
+import { ACT_MS, fightWhere, finger, handOfTabs, hold, opened, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
 const SIZES = [
+  { width: 750, height: 340 },
   { width: 800, height: 360 },
   { width: 844, height: 390 },
   { width: 932, height: 430 },
@@ -45,6 +47,30 @@ const centreOf = async (page: Page, sel: string): Promise<Point> => {
   if (p === null) throw new Error(`nothing on the page is ${sel}`);
   return p;
 };
+
+/**
+ * Whether the deepest explanation's way to the wiki (where it has a page) and its way out can be pressed: as it opens, then
+ * with its words scrolled to their end. `under`: how many px of what comes first its head lies on as it opens (null: no head).
+ */
+const inReach = (page: Page) =>
+  page.evaluate(() => {
+    const e = [...document.querySelectorAll<HTMLElement>("[data-explain]")].at(-1)!;
+    const press = (sel: string): boolean => {
+      const c = e.querySelector(sel);
+      if (c === null) return sel === "[data-tip-wiki]" && !e.hasAttribute("data-explain-page");
+      const r = c.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return hit !== null && c.contains(hit);
+    };
+    const both = () => ({ wiki: press("[data-tip-wiki]"), out: press("[data-tip-close]") });
+    const head = e.querySelector("[data-tip-head]");
+    const under = head === null ? null : Math.max(0, Math.round(head.getBoundingClientRect().bottom - head.nextElementSibling!.getBoundingClientRect().top));
+    const opened = both();
+    e.scrollTop = e.scrollHeight;
+    const scrolled = both();
+    e.scrollTop = 0;
+    return { opened, scrolled, under };
+  });
 
 /** What of the open chain stands past the screen, and which of its controls and words is under 44 px. */
 const reach = (page: Page) =>
@@ -162,6 +188,8 @@ for (const size of SIZES) {
       }
       expect(await page.locator("[data-explain] [data-upgrades]").count()).toBe(1);
       expect(await reach(page)).toEqual([]);
+      // Regression (the kit, 2026-12-22): the way to the card's page lay under the fold, below its upgrades.
+      expect(await inReach(page)).toEqual({ opened: { wiki: true, out: true }, scrolled: { wiki: true, out: true }, under: 0 });
       expect((await strayLines(page)).lines).toEqual([]);
       // No callout, no selection, on the card and on its explanation.
       // (An element's "auto" selection is its parent's, which WebKit reports as "auto": read up to the first that says.)
@@ -209,7 +237,40 @@ for (const size of SIZES) {
       if ((await chain(page)).length > 0) await page.keyboard.press("Escape");
       const now = await revision(page);
       await tap(f, card);
+      // A page that reads the card first stands the act on its sheet, a second tap away.
+      const act = () => page.locator("[data-sheet-act] button").count().then((n) => n > 0);
+      await expect.poll(async () => (await revision(page)) > now || (await act()), { timeout: ACT_MS }).toBe(true);
+      if (await act()) await tapOn(page, f, "[data-sheet-act] button");
       await expect.poll(() => revision(page), { timeout: ACT_MS }).toBeGreaterThan(now);
+    });
+
+    // Regression (LN528, 2026-12-22): a hand card is a name tab on a phone, and held it gave no way to its page; in one
+    // game it said nothing of its better card either.
+    test("a hold on a hand card gives the way to its page and what it becomes", async ({ page, browserName }) => {
+      await opened(page);
+      test.skip((await anyFight(page).catch(() => null)) === null, "no fight is drawn at this size: the game is drawn for the desk alone");
+      const f = await finger(page, browserName);
+      const was = await revision(page);
+      await hold(page, f, await centreOf(page, '[data-card-zone="hand"]'));
+      const WAY = "[data-explain] [data-tip-wiki], [data-region=sheet] [data-control=card-page]";
+      // The game's explanation of the card, or the sheet it reads a held card on.
+      const read = () =>
+        page.evaluate((way) => {
+          const host = document.querySelector("[data-explain], [data-region=sheet]");
+          if (host === null) return null;
+          const c = document.querySelector(way);
+          const r = c?.getBoundingClientRect();
+          const hit = r === undefined ? null : document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return { page: c !== null && hit !== null && c.contains(hit) && Math.min(r!.width, r!.height) >= 44, becomes: document.querySelector("[data-explain] [data-upgrades], [data-region=sheet] [data-region=peek]") !== null };
+        }, WAY);
+      await expect.poll(read).not.toBeNull();
+      test.skip((await page.evaluate(() => fetch("wiki/ask.json").then((r) => r.ok, () => false))) === false, "the build holds no wiki");
+      await expect.poll(read).toEqual({ page: true, becomes: UPGRADES });
+      await tapOn(page, f, WAY);
+      await expect.poll(() => wikiPage(page)).toMatch(/^c:/);
+      await tapOn(page, f, "[data-region=wiki] [data-wiki-close]");
+      await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki]") === null)).toBe(true);
+      expect(await revision(page)).toBe(was);
     });
 
     test("a hand card is picked up by a tap on a word in its text and played on a foe by a second tap, and by a finger's drag", async ({ page, browserName }) => {
@@ -226,7 +287,7 @@ for (const size of SIZES) {
             return { x, y, uid: card.getAttribute("data-card-uid")! };
           }
           return null;
-        }).catch(() => null);
+        }, handOfTabs).catch(() => null);
       const w = await aim();
       test.skip(w === null, "no hand card with a target says a term here (the aim fixture's does)");
       const f = await finger(page, browserName);
@@ -255,3 +316,40 @@ for (const size of SIZES) {
     });
   });
 }
+
+test.describe("a phone held landscape at 750 by 340, every card a page offers", () => {
+  test.use({ viewport: { width: 750, height: 340 } });
+
+  // Regression (LN528, 2026-12-22): every upgrade stood at 96 by 134 on a phone, and the last lines of one game's longer
+  // cards, a third of them, were cut off inside the face with no way to read them.
+  test("a held card's better card is read whole: its words stand inside its face", async ({ page, browserName }) => {
+    test.skip(!UPGRADES, "the stub gives no upgrades");
+    test.setTimeout(180_000);
+    await opened(page);
+    const f = await finger(page, browserName);
+    const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((x) => x.save !== null && x.tags.some((t) => t.startsWith("page:")) && !x.tags.some((t) => /^(moment|drawer|intro|names|scene|staging)/.test(t))).map((x) => x.save));
+    const held = new Set<string>();
+    const cut: string[] = [];
+    for (const save of saves) {
+      await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x), save);
+      await page.evaluate(() => (window as unknown as Win).__yard.settled());
+      for (let i = 0; i < (await page.locator("[data-pick]").count()); i++) {
+        const card = await page.evaluate((n) => {
+          const el = document.querySelectorAll<HTMLElement>("[data-pick]")[n]!;
+          el.scrollIntoView({ block: "center", inline: "center" });
+          const r = (el.querySelector(".card-window") ?? el).getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2, name: `${el.getAttribute("data-card")}${el.getAttribute("data-upgraded") === "true" ? "+" : ""}` };
+        }, i);
+        if (held.has(card.name)) continue;
+        held.add(card.name);
+        await hold(page, f, card);
+        await expect.poll(() => chain(page).then((c) => c.length), { message: card.name }).toBe(1);
+        cut.push(...(await page.evaluate((name) => [...document.querySelectorAll<HTMLElement>('[data-explain] [data-upgrade] [data-words="rules"]')].flatMap((t, n) => (t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1 ? [`${name}, upgrade ${n + 1}: ${t.scrollWidth}x${t.scrollHeight} px of words in ${t.clientWidth}x${t.clientHeight}`] : [])), card.name)));
+        await page.keyboard.press("Escape");
+        await expect.poll(() => chain(page).then((c) => c.length)).toBe(0);
+      }
+    }
+    test.skip(held.size === 0, "no scripted frame offers cards");
+    expect(cut).toEqual([]);
+  });
+});

@@ -19,6 +19,10 @@ export type MoveGain = {
   readonly rise?: number;
   /** Its hits pass walls. */
   readonly reach?: true;
+  /** Each of its hits, times this, in place of its foe's own `hits`. */
+  readonly hits?: number;
+  /** Each of its hits that passes walls already, times this, in place of `hits`. */
+  readonly past?: number;
 };
 
 export type Growth = {
@@ -35,15 +39,16 @@ export type Growth = {
 /**
  * Each foe's growth. Sized on dev[0..300), Hard, the reference player (t2 with games/delve/players/run-policy.json).
  * Confirmed on confirm[800..1000), the same seeds before and after: 129 to 79 of 200 won (64.5% to 39.5% [33.0, 46.4]),
- * the mean fight 4.15 to 4.12 turns. With dev[100..300) it wins 160 of 400, 40.0% [35.3, 44.9], and of the runs that
- * reach each act 21.8%, 27.2% and 29.8% end in it. A foe that is not named here is as Regular has it.
+ * the mean fight 4.15 to 4.12 turns. Then act three's hidden blows were cut down (below) and its hits at the walls grown:
+ * on dev[100..300) and confirm[1000..1200) it wins 166 of 400, 41.5% [36.8, 46.4] (156 on the same seeds before), the
+ * King ends 33 runs (36 before), and of the runs that reach each act 19.0%, 30.9% and 25.9% end in it. A foe that is not
+ * named here is as Regular has it.
  */
 const GROWS: Partial<Record<FoeKey, Growth>> = {
-  // ---- act one: its plain foes are the first fights', and stay kind to a starter deck; its two harder fights and its boss
-  // grow. First written at 1.17, 1.2 and 1.2, where the act ended 15.0% of 200 confirm runs, under its share of about 20.
-  thaw: { hits: 1.28 },
-  ringstone: { hits: 1.32, health: 1.1 },
-  tor: { hits: 1.32, rise: 1 },
+  // ---- act one: as Regular has it, every foe of it (the owner, 2026-12-10: "Act One being a pushover when you know what
+  // you're doing ... I think the balance there, at least, is fine"; asked for again on 2026-12-22). The Ice Cave, the
+  // Standing Stones and the Great Tor stood here at 1.28, 1.32 and 1.32 from commit 0d6caf663, only because the reference
+  // player died there in 15% of its runs: with his habits 16 of 55 runs then ended in act one, and 5 of 31 without the rows.
 
   // ---- act two: a strong deck lost no health in three plain fights of four, or to either harder foe. A foe whose turn
   // was only its Guard now rises as it holds, so a fight a player draws out gets worse and not safer (LN563: Muffle with
@@ -55,30 +60,35 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   hod: { hits: 1.6, health: 1.15 },
   climber: { hits: 1.6, health: 1.15 },
   serpent: { hits: 1.6, health: 1.2, rise: 3 },
-  // His Drive breaks walls and his Sweep comes over them, so neither a row of walls nor Guard alone holds him: at the
-  // same size with a plain Sweep he ended 0 of 43 runs that met him.
+  // His Drive breaks walls and his Sweep comes over them, so neither a row of walls nor Guard alone holds him: at 1.55
+  // with a plain Sweep he ended 0 of 43 runs that met him.
   foreman: { hits: 1.6, health: 1.2, rise: 3, moves: { Sweep: { reach: true } } },
   // First written at 1.45, 1.12 and 3, where he ended 25% of the 150 confirm runs that met him and the act more runs
   // than the third.
   maren: { hits: 1.42, health: 1.1, rise: 2 },
 
-  // ---- act three
+  // ---- act three. Its dark hides every foe's next move until a light stands, so no blow takes more than about half of
+  // Wren's 70 health past her walls (2026-12-22, a rule asked for; test/hard.test.ts holds it). As first grown, the King's
+  // Great Blow took 67 past them on his second turn, the Lamp-thief's Snatch 42 on its first and the Lamp-eater's Grasp
+  // 38: a loss nobody could explain. Half of the Great Blow now meets the walls (act3/foes.ts): 29 past them and 40 at them
+  // on that turn. What these foes gave up they have in the hits that walls and Guard answer.
   household: { hits: 1.5, health: 1.12, moves: { "Close Ranks": { rise: 2 } } },
   hornblower: { hits: 1.5, health: 1.12 },
   tender: { hits: 1.5, health: 1.12 },
-  hungry: { hits: 1.5, health: 1.12 },
+  hungry: { hits: 1.3, health: 1.12 },
   hound: { hits: 1.5, health: 1.12 },
   hallminer: { hits: 1.5, health: 1.12 },
   tender2: { hits: 1.5, health: 1.12, rise: 2 },
-  thief: { hits: 1.5, health: 1.12, rise: 2 },
+  thief: { hits: 1.8, health: 1.2, moves: { Snatch: { hits: 1 } } },
   bearer: { hits: 1.5, health: 1.12 },
-  stowe: { hits: 1.28, rise: 2 },
+  stowe: { hits: 1.4, rise: 2, moves: { "Call the Rows": { hits: 1.28 }, "The Great Blow": { hits: 1.55, past: 1.05 } } },
 };
 
 function grown(ops: readonly Op[], g: Growth, gain: MoveGain): Op[] {
   return ops.map((op): Op => {
     if (op.op === "attack" && typeof op.amount === "number") {
-      const hit = { ...op, amount: Math.round(op.amount * g.hits) };
+      const times = (op.flags?.includes("reach") === true ? gain.past : undefined) ?? gain.hits ?? g.hits;
+      const hit = { ...op, amount: Math.round(op.amount * times) };
       return gain.reach === true ? { ...hit, flags: [...(op.flags ?? []), "reach"] } : hit;
     }
     if (op.op === "applyStatus" && op.status === RISE && op.target.sel === "self" && typeof op.stacks === "number") return { ...op, stacks: op.stacks + (g.rise ?? 0) };

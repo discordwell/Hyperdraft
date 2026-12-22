@@ -34,7 +34,7 @@ import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NI
 import { script } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
-import { AWAY_LINE, LINE_LEAST, afterLine, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, refuser, waitingWords, watchAway } from "../fight.tsx";
+import { AWAY_LINE, LINE_LEAST, afterLine, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, refuser, waitingWords, watchAway } from "../fight.tsx";
 import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { DragStore } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -243,10 +243,11 @@ describe("the forecast over each block", () => {
 });
 
 /** A turn's spots: a one-wide card 1 lays on blocks 0 to 3 but 2 (frozen); a two-wide card 2 lays on 0 to 2. */
-const turnOf = (): Pick<CourseTurn, "spots" | "widths"> => {
+const turnOf = (): Pick<CourseTurn, "spots" | "moves" | "widths"> => {
   const spot = (uid: number, at: number, why: string | null): Spot => (why === null ? { key: KEY.lay(uid, at) } : { why });
   return {
     widths: { 1: 1, 2: 2 },
+    moves: {},
     spots: {
       1: [spot(1, 0, null), spot(1, 1, null), spot(1, 2, "block 3 is frozen"), spot(1, 3, null)],
       2: [spot(2, 0, null), spot(2, 1, null), spot(2, 2, null), spot(2, 3, "Mattock does not fit there")],
@@ -1043,6 +1044,13 @@ describe("a fight's opening", () => {
                 expect(b.x, at).toBeGreaterThanOrEqual(0);
                 expect(b.x + b.w, at).toBeLessThanOrEqual(l.rim.x);
                 expect(b.px, at).toBeGreaterThanOrEqual(18);
+                // With a line at the room's foot it stands at the top, clear of it, or the line waits for it to go
+                // (2026-12-22, 1728 by 934: the first fight's line lay over "Wolves at the Door").
+                if (openingShares(l, o)) {
+                  const over = openingBox(l, o, true);
+                  expect(over.y, at).toBe(openingRoom(l).y);
+                  expect(over.y + over.h + 120, `${at}: the line's room`).toBeLessThanOrEqual(openingRoom(l).y + openingRoom(l).h);
+                }
               }
             }
       // Where it stood: centred near the stage's top, it met the front foe's intent.
@@ -1091,12 +1099,13 @@ describe("a drop and a key", () => {
     const acted: string[] = [];
     const said: [string, number][] = [];
     const drop = dropper(() => turnOf() as CourseTurn, (k) => acted.push(k), (why, at) => said.push([why, at]));
-    expect(drop(1, "block:1")).toBe("taken");
+    const held = (over: string | null) => ({ uid: 1, over, grab: { x: 10 }, w: 100 });
+    expect(drop(held("block:1"))).toBe("taken");
     expect(acted).toEqual([KEY.lay(1, 1)]);
-    expect(drop(1, "block:2")).toBe("none");
+    expect(drop(held("block:2"))).toBe("none");
     expect(said).toEqual([["block 3 is frozen", 2]]);
-    expect(drop(1, "hand")).toBe("none");
-    expect(drop(1, null)).toBe("none");
+    expect(drop(held("hand"))).toBe("none");
+    expect(drop(held(null))).toBe("none");
     expect(acted).toHaveLength(1);
     expect(said).toHaveLength(1);
   });
@@ -1269,7 +1278,7 @@ describe("a card's line of glyphs, op by op", () => {
     twice: { op: "twice", at: "next" },
     widen: { op: "widen", n: 1 },
     muffle: { op: "muffle", at: "right" },
-    topple: { op: "topple", who: "front" },
+    topple: { op: "topple", who: "front", more: { m: 1, plus: 0 } },
     stone: { op: "stone", who: "night", size: one },
     light: { op: "light" },
     edgeTier: { op: "edgeTier", count: "edges" },
@@ -1318,7 +1327,8 @@ describe("a card's line of glyphs, op by op", () => {
     for (const def of Object.values(game.content.cards)) {
       const d = cardData(game, def.id);
       if (d === null) continue;
-      for (const op of d.ops) expect(opLine(op, 1, t), `${def.name} ${op.op}`).toContain("{glyph:");
+      // At salt-iron, where no count of a card's own metal is still nothing or nothing any more (2026-12-22).
+      for (const op of d.ops) expect(opLine(op, 3, t), `${def.name} ${op.op}`).toContain("{glyph:");
     }
   });
 });

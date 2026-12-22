@@ -599,6 +599,12 @@ export type ActDef = {
   readonly name: string;
   /** Rules 107, 150: the profile picks one; a seeded replay names it. */
   readonly coldOpens: NonEmpty<CaseId>;
+  /**
+   * Rule 107: the lead that brings the act's first case to its board. With it the act starts on a choice: day 1 is a
+   * board day with this lead among its three, and day 2 brings a new lead as every later day does. Absent, day 1 starts
+   * the cold open. The owner, 2026-12-06 (BRIEF 5.14): "Right now it thrusts you after each act straight into a battle".
+   */
+  readonly opensOn?: LeadId;
   readonly boss: BossDef;
   /** Rule 120: day 4's new lead. */
   readonly midpoint: LeadId;
@@ -633,6 +639,11 @@ export type ActDef = {
   readonly ending?: readonly EndingSlot[];
   /** Rule 107: the act's late case, fixed on day daysPerAct - 1 (Act 2's Last Rally on day 11). Absent: that day is free. */
   readonly lateCase?: CaseId;
+  /**
+   * Who else may stand in the act's fixed places: a run is dealt one for each (run/deal.ts), and two runs in a row never
+   * the same. Absent, or a place not named: the one above, every run.
+   */
+  readonly others?: { readonly bosses?: readonly BossDef[]; readonly midpoints?: readonly LeadId[]; readonly lateCases?: readonly CaseId[] };
   /**
    * Rule 190: pieces the act's kit starts with, from earlier acts' flags (Act 3's chalk from Act 1); each entry whose
    * conditions all hold puts its piece in as the act starts, the first of a kind only. Absent: none.
@@ -717,6 +728,9 @@ export type FenceDef = {
   readonly odds?: "normal" | "elite";
 };
 
+/** What passing a card pays (`Economy.passPays`): health, never past the most she can have, and money. */
+export type PassPay = { readonly health: number; readonly gold: number };
+
 export type Economy = {
   readonly maxHp: number; // 70 (rule 98)
   readonly startGold: number; // 99 (rule 128)
@@ -738,6 +752,16 @@ export type Economy = {
    * tier states its range one way (`goldRange` throws for both).
    */
   readonly goldSpread?: { readonly normal: number; readonly elite: number; readonly boss: number };
+  /**
+   * What passing a card pays, for a game whose deck is chosen from a collection, where a card taken costs nothing (the
+   * owner, 2026-12-22, BRIEF 5.95: "take a card or you get some little bonus, maybe a little bit of health and some
+   * money"). A game with an ordinary deck leaves it out: there the pass is worth what it saves the deck (BRIEF 5.101:
+   * "Skip is already a meaningful choice in a normal deck builder because adding a card that's kind of mid is a cost").
+   * It is paid as a card choice after a fight or at a prize stop is passed (`skipCard`), each choice on its own, and
+   * never on the run's own first choice (`firstChoice`). Both are flat numbers, so the page says before the press exactly
+   * what the press pays (rewards.ts `passPay`). Absent: passing pays nothing.
+   */
+  readonly passPays?: PassPay;
   readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
   readonly relicPrice: ByRarity<number>; // 150, 250, 300
   readonly removal: { readonly base: number; readonly step: number }; // 75, 25
@@ -954,8 +978,12 @@ export type StopDoes =
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
    * entering it waits on the player's choice of one of `of` before the next row, and the one taken does what a stop of
    * that kind does.
+   *
+   * `acts`: the game's modules have choices of their own there too (delve's bunk, 2026-12-22: sleep, or a night at the
+   * forge), each an act between fights its module lists while the stop waits and marks as one of the stop's choices
+   * (mechanic.ts `HubOffer.instead`). The words are what the map says of them, beside what it says of `of`.
    */
-  | { readonly does: "either"; readonly of: readonly EitherDoes[] };
+  | { readonly does: "either"; readonly of: readonly EitherDoes[]; readonly acts?: string };
 
 /** What a stop of one thing or another offers (`StopDoes` either): a rest, a study or a shop, each as its own stop's. */
 export type EitherDoes = "rest" | "study" | "fence";
@@ -1186,6 +1214,9 @@ export type IntroData = { readonly who: string; readonly doing: string } & (
   | { readonly screens: readonly [IntroScreen, ...IntroScreen[]]; readonly lines?: never }
 );
 
+/** A card that comes with a card of the first choice, and one line a page may say of the two together. */
+export type FirstPartner = { readonly card: CardId; readonly says?: string };
+
 /**
  * The run's own first choice. Each list is a choice of one, the cards' first: a card choice may be skipped and a relic
  * choice left, as a reward's. A card joins at the starter's tier (`Tuning.starterTier`).
@@ -1200,6 +1231,13 @@ export type FirstChoice = {
    * scalers, so every road's scaler can open a run). Absent: every card listed.
    */
   readonly draw?: number;
+  /**
+   * The partners of a card of `cards`, by its id: it is offered with one of them, drawn by the run's key on a stream of
+   * the card's own (rngKeys `firstChoicePartner`), and one take gives both, the partner at the starter's tier too. For an
+   * offer that shows a deck (the owner, 2026-12-22, BRIEF 5.95: "Okay I might be able to try and draft this kind of
+   * deck"). A card not named here, or a choice without this, is offered alone.
+   */
+  readonly partners?: Readonly<Record<CardId, readonly FirstPartner[]>>;
   /**
    * Relics offered of `relics`, drawn by the run's key in their listed order, as `draw` draws the cards (ask beast
    * A3-nan-draw: the opening lists ten trophies and offers three, so no run counts on one). Absent: every relic listed.

@@ -10,10 +10,14 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { AskFile, AskPage, Question } from "../../../wiki/src/registry.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
+import { Art } from "../ui/Art.tsx";
+import { useFoePicture } from "../ui/Foe.tsx";
 import { Card, FACE_ASPECT, NARROW_UNDER } from "../ui/card/Card.tsx";
 import { Words } from "../ui/Words.tsx";
 import type { ModelAnswer } from "./ask.ts";
 import { askFile, askModel, cutQuestion, hostedPage } from "./ask.ts";
+import type { Answered } from "./questions.ts";
+import { questionsLike } from "./questions.ts";
 import type { Answer } from "./search.ts";
 import { answerLinks, answerLocal, termPages } from "./search.ts";
 import { wiki } from "./store.ts";
@@ -29,6 +33,7 @@ export const WIKI_WORDS = {
   reads: "Reads it",
   rests: "Rests on",
   questions: "Questions",
+  like: "Questions like yours",
   see: "See",
   missing: "No page for that here.",
   why: "Why not?",
@@ -66,6 +71,8 @@ function WikiPanel() {
   const given = store.game.words.terms;
   const [file, setFile] = useState<AskFile | null | undefined>(undefined);
   const [answer, setAnswer] = useState<Drawn | null>(null);
+  // The game's own questions nearest to the one asked: they stay under whatever answers it, and under the answer of one chosen.
+  const [like, setLike] = useState<readonly Answered[]>([]);
   const seq = useRef(0);
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -109,6 +116,7 @@ function WikiPanel() {
     const reason = kind === "why" && state.why !== null ? state.why.reason : null;
     const local: Answer = reason !== null ? { answer: reason, pages: [] } : answerLocal(question, file ?? null, terms, given);
     setAnswer({ ...local, from: reason !== null ? "rules" : "wiki", seq: n });
+    setLike(kind === "why" ? [] : questionsLike(question, pages, terms));
     // What a term is, and nothing more, is its own page's to say, and so is the answer to a question of the game's own:
     // the model is not asked (search.ts `meaningAsked`, questions.ts `questionAsked`).
     if (!hostedPage() || local.term !== undefined || local.asked !== undefined) return;
@@ -123,6 +131,8 @@ function WikiPanel() {
       setAnswer(modelDrawn(m, n, reason));
     });
   };
+  /** One of the game's own questions, chosen from those offered: its answer, which no model's then takes the place of. */
+  const choose = (x: Answered) => setAnswer({ answer: x.question.a, pages: [x.page], asked: x.question.q, named: true, from: "wiki", seq: ++seq.current });
   // A refused action's Why: its reason at once, and the model's answer where the page is the site's.
   const whyAsked = useRef(false);
   useEffect(() => {
@@ -162,7 +172,7 @@ function WikiPanel() {
         </div>
         {file != null && <AskBox tap={tap} onAsk={(q) => ask(q)} />}
         <div ref={body} data-wiki-body="" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", fontSize: phone ? 13 : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 }}>
-          {answer !== null && <AnswerView answer={answer} byId={byId} tap={tap} />}
+          {answer !== null && <AnswerView answer={answer} byId={byId} tap={tap} like={like} onChoose={choose} />}
           {page === null ? <WordsIndex pages={pages} tap={tap} /> : <PageView id={page} byId={byId} tap={tap} />}
         </div>
       </div>
@@ -232,7 +242,16 @@ function Links(props: { readonly ids: readonly string[]; readonly byId: Readonly
   );
 }
 
-export function AnswerView(props: { readonly answer: Drawn; readonly byId: ReadonlyMap<string, AskPage>; readonly tap: number }) {
+type AnswerProps = {
+  readonly answer: Drawn;
+  readonly byId: ReadonlyMap<string, AskPage>;
+  readonly tap: number;
+  /** The game's own questions offered under it, and what choosing one does. */
+  readonly like?: readonly Answered[];
+  readonly onChoose?: (x: Answered) => void;
+};
+
+export function AnswerView(props: AnswerProps) {
   const terms = useTerms();
   const store = useStore();
   const title = store.game.words.title;
@@ -261,7 +280,23 @@ export function AnswerView(props: { readonly answer: Drawn; readonly byId: Reado
       {/* Plain text, never markup: an answer can hold what the player typed. */}
       <p style={{ margin: 0, whiteSpace: "pre-line" }}>{props.answer.answer}</p>
       <Links ids={links} byId={props.byId} tap={props.tap} />
+      <Like of={(props.like ?? []).filter((x) => x.question.q !== props.answer.asked)} tap={props.tap} onChoose={props.onChoose} />
     </section>
+  );
+}
+
+/** The game's own questions nearest to the one asked, each a tap from its answer. */
+function Like(props: { readonly of: readonly Answered[]; readonly tap: number; readonly onChoose: ((x: Answered) => void) | undefined }) {
+  if (props.of.length === 0) return null;
+  return (
+    <div data-wiki-like="" style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 4 }}>
+      <h3 style={{ margin: 0, fontSize: "var(--fs-md)" }}>{WIKI_WORDS.like}</h3>
+      {props.of.map((x) => (
+        <button key={x.question.id} type="button" data-wiki-like-one={x.question.id} onClick={() => props.onChoose?.(x)} style={{ minHeight: props.tap, padding: "4px 8px", textAlign: "left", textTransform: "none", lineHeight: 1.3 }}>
+          {x.question.q}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -304,6 +339,43 @@ function Questions(props: { readonly of: readonly Question[]; readonly own: stri
   );
 }
 
+/** The side of a page's picture, in px: a foe's at rest, a trophy's. */
+const PICTURE = { foe: { desk: 132, phone: 112 }, trophy: { desk: 88, phone: 80 } } as const;
+
+/**
+ * What a page is about, drawn beside its name as the game draws it: a card's face, a trophy's picture, a foe at rest (its
+ * figure on a stage built in 3D, `WikiParts.foes`), by the names every shell game's pictures go by (art/names.ts). Nothing
+ * on a word's or a rule's page, nor for a foe with no picture. Regression (the kit, 2026-12-22): the page of a thing
+ * pointed at on the screen was words alone.
+ */
+function PagePicture(props: { readonly page: AskPage }) {
+  const { game } = useStore();
+  const phone = useForm() === "phone";
+  const { kind } = props.page;
+  const id = props.page.id.slice(2);
+  const foe = useFoePicture(kind === "foe" ? id : null);
+  const at: CSSProperties = { float: "right", margin: "0 0 8px 12px" };
+  if (kind === "card") {
+    const face = game.wiki?.cardFace?.(id) ?? null;
+    if (face === null) return null;
+    return (
+      <span data-wiki-picture={props.page.id} style={at}>
+        <Card face={face} w={NARROW_UNDER} h={Math.round(NARROW_UNDER / FACE_ASPECT)} tips={false} kindWord={!phone} />
+      </span>
+    );
+  }
+  if (kind !== "foe" && kind !== "trophy") return null;
+  // A figure still being drawn keeps its place, so the words beside it do not move when it comes (BRIEF 5.13).
+  if (kind === "foe" && foe === null) return null;
+  const side = PICTURE[kind][phone ? "phone" : "desk"];
+  return (
+    <span data-wiki-picture={props.page.id} style={{ ...at, width: side, height: side }}>
+      {kind === "trophy" && <Art artKey={`relic/${id}`} w={side} h={side} fit="contain" />}
+      {foe !== null && foe !== "waiting" && <img src={foe.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />}
+    </span>
+  );
+}
+
 /** A term page's lines that list its makers and readers, as the wiki file writes them. */
 const LISTED = { makes: /^(Makes it: |Made by the rules? )/, reads: /^Reads it: / } as const;
 
@@ -329,6 +401,7 @@ export function PageView(props: { readonly id: string; readonly byId: ReadonlyMa
   ));
   return (
     <article data-wiki-page={p.id} data-wiki-kind={p.kind}>
+      <PagePicture page={p} />
       <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-lg)" }}>{p.title}</h3>
       {p.short !== undefined && (
         <p data-wiki-short="" style={{ margin: "0 0 8px", fontWeight: 700 }}>

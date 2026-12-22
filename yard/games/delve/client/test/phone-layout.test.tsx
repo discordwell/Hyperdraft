@@ -14,13 +14,14 @@ import { cardText, tierName } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { GUARD_LINE, HERO } from "../shape.tsx";
 import { PEEK_LINE, hitRoom, tallOf } from "../table.tsx";
+import { PARTNERS } from "../../content/seeds.ts";
 import { OPENING_RULE, OPENING_STORY, removalLine, traderLine } from "../views.tsx";
 import { AFTER_OVER } from "../fight.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { FOE_PLATE_LEAST, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_PAD } from "../phone/fight.tsx";
 import { EVENTS } from "../../content/events.ts";
-import { DRAWER_TAB, MAP_STOP, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneRemovalLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
+import { DRAWER_TAB, MAP_STOP, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneRemovalLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
 
@@ -54,7 +55,7 @@ const LONGEST = (() => {
       if (t === null) continue;
       const data = cardData(played, c.id);
       const guard = data !== null && data.ops.some((op) => op.op === "guard") ? ` ${GUARD_LINE}` : "";
-      const dug = data !== null && data.ops.some((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond")) ? " So far you have dug 999 ore beyond the seam's own in this fight." : "";
+      const dug = data !== null && (data.wall?.healthPer?.count === "oreDug" || data.ops.some((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond"))) ? " So far you have dug 999 ore beyond the seam's own in this fight." : "";
       const text = `This Work raises it to ${tierName(top)}. ${t}${dug}${guard} ${PEEK_LINE}`;
       if (text.length > worst.text.length) worst = { name: c.name, text };
     }
@@ -70,6 +71,8 @@ const RELIC_TEXT = Object.values(played.content.relics ?? {})
 const RELIC_CHARS = RELIC_TEXT.length;
 
 /** The reward's opening lines, in letters. */
+/** What each of the first morning's pairs says under its cards. */
+const LINES = Object.values(PARTNERS).flatMap((ps) => ps.map((p) => p.says));
 const OPENING_CHARS = OPENING_STORY.length + 1 + OPENING_RULE.length;
 
 // A keepsake's words are read: the pool's are a hundred letters and more (Every Colour of Stone, the Mossy Stone).
@@ -305,6 +308,8 @@ describe("the pages on a phone", () => {
   });
 
   it("keeps the rest's page whole", () => {
+    for (const s of SIZES) for (const leftover of [0, 1]) keep(phoneRestLayout(s, { choosing: true, ways: 0, tiles: 8, leftover }), `rest ${s.w}x${s.h} choosing left ${leftover}`);
+    for (const s of SIZES) for (const cards of [1, 5, 24]) keep(phoneNightLayout(s, { cards }), `night list ${s.w}x${s.h} cards ${cards}`);
     for (const s of SIZES) for (const ways of [1, 2, 3]) for (const leftover of [0, 1]) keep(phoneRestLayout(s, { ways, tiles: 8, leftover }), `the rest, ${ways} ways`);
   });
 
@@ -330,6 +335,28 @@ describe("the pages on a phone", () => {
               }
             }
           }
+  });
+
+  // 2026-12-22 (docs/yard/BRIEF.md 5.95): the first morning lays out three pairs, six cards where the opening held three.
+  it("keeps the first morning's three pairs whole and unscrolled on every phone, each card a finger's size and wide enough to read", () => {
+    for (const s of SIZES)
+      for (const next of [false, true]) {
+        const r = phoneRewardLayout(s, { kind: "opening", cards: 3, relics: 0, gains: 0, next, skip: true, tiles: 0, leftover: 0, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS, pairs: true });
+        keep(r, `the first morning, next ${next}`);
+        expect(r.cardsScroll, at(s)).toBe(false);
+        for (const n of [1, 2, 3]) {
+          const [card, partner] = [`card ${n}`, `partner ${n}`].map((name) => r.parts.find((p) => p.name === name)!.r);
+          expect(partner!.w, `${at(s)} pair ${n}`).toBeGreaterThanOrEqual(96);
+          expect(card!.w, `${at(s)} pair ${n}`).toBeGreaterThan(partner!.w);
+        }
+        const lines = r.parts.find((p) => p.name === "opening lines")!;
+        expect(wrap(`${OPENING_STORY} ${OPENING_RULE}`, lines.px!, lines.r.w).lines, at(s)).toBeLessThanOrEqual(3);
+        for (const says of LINES) expect(wrap(says, 12, r.pair!.says.w).lines, `${at(s)} "${says}"`).toBeLessThanOrEqual(2);
+      }
+  });
+
+  it("keeps the pairs beside the column where a raise or a leftover action needs it, scrolling", () => {
+    for (const s of SIZES) for (const [tiles, leftover] of [[10, 0], [0, 1]] as const) keep(phoneRewardLayout(s, { kind: "opening", cards: 3, relics: 0, gains: 0, next: true, skip: true, tiles, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS, pairs: true }), `the first morning, ${tiles} tiles, ${leftover} leftover`);
   });
 
   it("keeps the trader whole, her wares at the read face's least, a finger's press each", () => {

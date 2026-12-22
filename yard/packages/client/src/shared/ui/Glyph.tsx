@@ -26,9 +26,9 @@ export function Glyph(props: { readonly glyph: GlyphName; readonly size?: number
 }
 
 /** A row of symbol glyphs, each with its name for screen readers. */
-export function Symbols(props: { readonly symbols: readonly CardSymbol[]; readonly size?: number }) {
+export function Symbols(props: { readonly symbols: readonly CardSymbol[]; readonly size?: number; readonly gap?: number }) {
   return (
-    <span className="symbols" style={{ display: "inline-flex", gap: 2 }} aria-label={props.symbols.join(" ")}>
+    <span className="symbols" style={{ display: "inline-flex", gap: props.gap ?? 2 }} aria-label={props.symbols.join(" ")}>
       {props.symbols.map((s, i) => (
         <Glyph key={i} glyph={{ set: "symbol", name: s }} size={props.size ?? 18} title={s} />
       ))}

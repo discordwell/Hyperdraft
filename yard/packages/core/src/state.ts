@@ -101,6 +101,12 @@ export type ActLog = { followed: number; lastOffDuty: number };
 /** Rules 189-192: a piece in the kit: what content named it, where it came from, and whether an elite gave it (rule 191). */
 export type KitPiece = FindDef & { readonly from: CaseId | "carried" | "topUp"; readonly elite: boolean };
 
+/** Who stands in one act's places this run, by the content's own ids (a boss by its fallback case); a place not named is as the act lists it. */
+export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[] };
+
+/** The run's deal (run/deal.ts): its places by act, and the cases the player's last run met, whose leads are drawn last. */
+export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces>>>; readonly last: readonly CaseId[] };
+
 export type RunState = {
   readonly seed: Seed;
   readonly forced: Partial<Record<RngKey, ForcedRoll>>;
@@ -109,6 +115,8 @@ export type RunState = {
   readonly tuning?: TuningName;
   /** Rules 150, 161: Act 1's cold-open variant, chosen by the profile, or without one by a roll on the seed. */
   readonly coldOpen: CaseId;
+  /** What the run was dealt as it started (run/deal.ts); absent where nothing was, and in a run saved before the deal. */
+  readonly deal?: Deal;
   act: ActNo;
   /** 1 to 12 (rule 106). */
   day: number;
@@ -428,6 +436,8 @@ export type TurnState = {
    * discard pile until the turn ends. Absent while the tuning is off.
    */
   out?: CardUid[];
+  /** Cards a module uses up as their play finishes, whatever their face says (zones.ts `useUpAsPlayed`). Absent while none is. */
+  usedUp?: CardUid[];
 };
 
 /** The turn state every player turn starts with (rule 24). */
@@ -507,12 +517,16 @@ export type Frame = {
  * `revealed` of the first card revealed after the scry shuffled the discard
  * pile in (rule 90), or null. V12: `remaining` cards of the hand still to put
  * on top of the draw pile. V13: up to `remaining` more cards of the hand to
- * Exhaust.
+ * Exhaust, or, where a module's word asked (`by`), to hand to that module
+ * (mechanic.ts `handChoice`).
  */
 export type Choice =
   | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null }
   | { readonly choice: "topdeck"; readonly remaining: number }
-  | { readonly choice: "exhaustFromHand"; readonly remaining: number };
+  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord };
+
+/** A module's word that asks for cards of the hand: the module, and the word its card said to it. */
+export type ModuleWord = { readonly id: MechanicId; readonly ev: string };
 
 /** V11: an effect stored to happen at the end of rule 13 on `turn`. */
 export type DelayedEffect = { readonly effect: Effect; readonly source: EffectSource; readonly turn: number };
@@ -577,10 +591,16 @@ export type EncounterState = {
 /** A card offered, at its tier (CardInstance.tier). */
 export type CardOffer = { readonly card: CardId; readonly tier: number };
 
+/** A card of a card choice. `partner`: the card that comes with it (content `FirstChoice.partners`), both in one take. */
+export type RewardOffer = CardOffer & { readonly partner?: CardOffer };
+
+/** The cards one take gives: the card offered, and its partner where it has one. Reads an offer of the state or of the view. */
+export const cardsTaken = <T extends object>(offer: T & { readonly partner?: T }): readonly T[] => (offer.partner === undefined ? [offer] : [offer, offer.partner]);
+
 /** Rule 96 / 101: a choice to make after closing a case, with what it offers. */
 export type RewardChoice =
   /** `take`: an elite's take (rule 100's second card choice, its grant's from the case's close), named on screen. */
-  | { readonly choice: "card"; readonly options: readonly CardOffer[]; readonly take?: true; readonly opening?: true }
+  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true }
   /** Rule 100 (ruling 23): an elite case's relic, chosen of `economy.eliteRelicOffer` drawn as rule 100 draws one. */
   | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[] }
   | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] }

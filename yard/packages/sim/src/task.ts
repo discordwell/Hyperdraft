@@ -25,13 +25,20 @@ import type { OfferRule } from "./offers.ts";
 import { OfferRuleBot } from "./offers.ts";
 import { WatchedBot, widerSpec } from "./player-cause.ts";
 import { FirstTimer } from "./first-timer.ts";
+import type { HabitsName } from "./habits.ts";
+import { HabitBot } from "./habits.ts";
 import type { DraftSpec } from "./drafter.ts";
 import { makeDrafter } from "./drafter.ts";
+import type { RunSearchParams } from "./run-search.ts";
+import { RUN_SEARCH_DEFAULTS, RunSearchBot } from "./run-search.ts";
 import type { RunLogTarget } from "./runlog.ts";
 import { harnessRecorder, writeRunLog } from "./runlog.ts";
 
-/** `first`: the first-time player (first-timer.ts), every card it can play, its turn's end and run as G1's. */
-export type BotKind = "random" | "greedy" | "t2" | "c3" | "p4" | "first";
+/**
+ * `first`: the first-time player (first-timer.ts), every card it can play, its turn's end and run as G1's. `rs`: T2
+ * (with `bossC3` where given) whose route is the route chain's on trials (run-search.ts).
+ */
+export type BotKind = "random" | "greedy" | "t2" | "c3" | "p4" | "first" | "rs";
 
 /** A bot as data. */
 export type BotSpec = {
@@ -62,6 +69,8 @@ export type BotSpec = {
   readonly policy?: string;
   /** P4's lookahead numbers. */
   readonly lookahead?: Partial<LookaheadParams>;
+  /** The run search's numbers (`rs`). */
+  readonly runSearch?: Partial<RunSearchParams>;
   /** On a map, goes on along a path at random (route-gain.ts `RandomRoute`), everything else as the bot would. */
   readonly route?: { readonly salt: number };
   /**
@@ -71,6 +80,8 @@ export type BotSpec = {
    * plays: the first game's at five times the beam took minutes a run).
    */
   readonly watch?: { readonly width: number; readonly margin: number; readonly every?: number };
+  /** A strong person's habits laid on top of the player (habits.ts): at a rest, at a fork with a hard fight, at a gift with a catch. */
+  readonly habits?: HabitsName;
   /** Who takes a card at a reward, in the run policy's place (drafter.ts): none, the first offered, at random, or by a census's lift table. */
   readonly draft?: DraftSpec;
   /** An offer a module lets the player leave: taken every time, or left every time (offers.ts). Absent: the player weighs it. */
@@ -133,6 +144,11 @@ export function botOptions(spec: BotSpec): BotOptions {
 
 export function makeBot(game: Game, spec: BotSpec): Bot {
   if (spec.line !== undefined) checkLine(game, spec.line);
+  // First, so the habits sit on whatever player the rest of the spec makes.
+  if (spec.habits !== undefined) {
+    const { habits, ...own } = spec;
+    return new HabitBot(game, makeBot(game, own), habits);
+  }
   if (spec.offers !== undefined) {
     const { offers, ...own } = spec;
     const o = botOptions(own);
@@ -165,6 +181,8 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
       return new LookaheadBot(game, o, lookaheadParams(spec.lookahead));
     case "first":
       return new FirstTimer(game, new SearchBot(game, o, true));
+    case "rs":
+      return new RunSearchBot(game, withBossSearch(game, o, spec, new SearchBot(game, o)), o, { ...RUN_SEARCH_DEFAULTS, ...spec.runSearch });
   }
 }
 

@@ -206,30 +206,22 @@ describe("a stop with one way on (ADDENDUM 10 item 7)", () => {
     return s;
   };
 
-  it("a bunk that would mend nothing is a stop the player passes by choice, and the boss waits after it", () => {
-    for (const act of ACTS) {
-      const s = leftTrader(act, (max) => max);
-      expect(s.screen.screen, `act ${act}`).toBe("board");
-      const bunk = s.run.map!.stops.find((x) => x.row === 5)!;
-      expect(bunk.kind).toBe("bunk");
-      expect(waysOn(s)).toEqual([{ t: "travel", stop: bunk.id }]);
-      const r = step(game, s, waysOn(s)[0]!);
-      if (!r.ok) throw new Error(r.rejected.reason);
-      expect(r.state.screen.screen, `act ${act}: past the bunk`).toBe("board");
-      expect(r.state.run.hp).toBe(r.state.run.maxHp);
-      expect(waysOn(r.state)).toEqual([{ t: "travel", stop: r.state.run.map!.stops.find((x) => x.kind === LAST_STOP)!.id }]);
-    }
-  });
-
-  it("a bunk that mends is gone through at once, and the map is shown before the boss with the health it gave", () => {
-    for (const act of ACTS) {
-      const s = leftTrader(act, (max) => Math.floor(max / 2));
-      const was = Math.floor(s.run.maxHp / 2);
-      expect(s.screen.screen, `act ${act}`).toBe("board");
-      expect(s.run.hp, `act ${act}`).toBeGreaterThan(was);
-      expect(s.run.map!.taken).toContain(s.run.map!.stops.find((x) => x.row === 5)!.id);
-      expect(waysOn(s)).toEqual([{ t: "travel", stop: s.run.map!.stops.find((x) => x.kind === LAST_STOP)!.id }]);
-    }
+  // 2026-12-22: the bunk is come to at once and waits there on its night (test/bunk.test.ts), at full health too, so a
+  // player never walks through it unseen; the boss still waits on the map after it.
+  it("the bunk after the Trader is come to at once and holds the run there, at any health, and the boss waits after it", () => {
+    for (const act of ACTS)
+      for (const share of [1, 0.5]) {
+        const s = leftTrader(act, (max) => Math.floor(max * share));
+        const at = `act ${act}, health ${s.run.hp} of ${s.run.maxHp}`;
+        expect(s.screen.screen, at).toBe("board");
+        expect(s.run.map!.stops.find((x) => x.id === s.run.map!.at)!.kind, at).toBe("bunk");
+        expect(s.run.hp, at).toBe(Math.floor(s.run.maxHp * share));
+        expect(waysOn(s), at).toEqual([]);
+        const r = step(game, s, { t: "offDuty", what: "rest" });
+        if (!r.ok) throw new Error(r.rejected.reason);
+        expect(r.state.screen.screen, `${at}: past the bunk`).toBe("board");
+        expect(waysOn(r.state), at).toEqual([{ t: "travel", stop: r.state.run.map!.stops.find((x) => x.kind === LAST_STOP)!.id }]);
+      }
   });
 
   it("keeps the one-way hops between other stops: the middle fight is gone to at once", () => {
@@ -295,7 +287,9 @@ describe("promise 31 and the first morning (LN122)", () => {
       const listed = OPENING.map(kindId);
       const offered = choice.choice === "card" ? choice.options.map((o) => o.card) : [];
       expect(offered).toEqual(listed.filter((c) => offered.includes(c)));
-      expect(choice).toEqual({ choice: "card", options: offered.map((card) => ({ card, tier: foundTier(game) })), opening: true });
+      const tier = foundTier(game);
+      const pairs = choice.choice === "card" ? choice.options.map((o) => ({ card: o.card, tier, partner: { card: o.partner!.card, tier } })) : [];
+      expect(choice).toEqual({ choice: "card", options: pairs, opening: true });
       expect(offered).toHaveLength(OPENING_DRAW);
     }
   });

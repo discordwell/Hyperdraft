@@ -263,13 +263,13 @@ describe("act two's Hard rooms and its boss, as the owner named them", () => {
   });
 
   // Regression (A4 r3, the fixer; LN746: "an elite of Act 2 or 3 still stands after a turn of 150 to 250 Fright"): the
-  // engine decks shut an Act 2 Hard room on turn 1 in 5 of 6 meetings, its SCP at 40 to 62 nerve.
-  it("stand each Hard room's SCP past a drawing deck's big turn of Act 2, on both difficulties", () => {
-    for (const difficulty of ["regular", "hard"] as const)
-      for (const p of hard) {
-        const lead = startOf(p, difficulty).find((e) => e.enemy === actTwoThingId(p.things[0]))!;
-        expect([difficulty, p.key, lead.nerve > BIG_TURN.elite]).toEqual([difficulty, p.key, true]);
-      }
+  // engine decks shut an Act 2 Hard room on turn 1 in 5 of 6 meetings, its SCP at 40 to 62 nerve. On Hard only since
+  // 2026-12-22 (the Hard tuning), as O-5.
+  it("stand each Hard room's SCP past a drawing deck's big turn of Act 2 on Hard", () => {
+    for (const p of hard) {
+      const lead = startOf(p, "hard").find((e) => e.enemy === actTwoThingId(p.things[0]))!;
+      expect([p.key, lead.nerve > BIG_TURN.elite]).toEqual([p.key, true]);
+    }
   });
 });
 

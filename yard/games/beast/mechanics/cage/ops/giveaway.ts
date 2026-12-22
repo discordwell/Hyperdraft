@@ -22,11 +22,12 @@ import type { CountDef, EncSim, Game } from "../../../../../packages/core/src/in
 import { blockWord, emitMech, faceOf, toDiscard, toExhausted, wordsOf } from "../../../../../packages/core/src/index.ts";
 import type { CageState, PoolCardEv, RuleCtx } from "../../types.ts";
 import { CAGE, POOL_WORDS } from "../../types.ts";
+import { usedUp } from "../box.ts";
 import { KINDS } from "../cards.ts";
 import type { CardFight } from "../value.ts";
 import { BAR, BLOCK, FOE_HP, moneyWorth } from "../value.ts";
 import type { Said } from "../words.ts";
-import type { Family, PointCtx, TrophyRule, WordAct } from "./family.ts";
+import type { Family, PointCtx, TrophyRule, WordAct, WordNow } from "./family.ts";
 
 /** The family's fight state (`CageState.fam.giveaway`), plain JSON. */
 export type GiveawayState = {
@@ -106,6 +107,13 @@ function apply(ev: PoolCardEv, w: WordAct): void {
   }
 }
 
+/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  return fight !== null && READS_USED.has(ev) ? n * usedOf(fight) : null;
+}
+/** Its words that count the cards used up this fight. */
+const READS_USED: ReadonlySet<PoolCardEv> = new Set(["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed"]);
+
 // ---- hearing a card used up -----------------------------------------------------------------------------------------
 
 /**
@@ -149,7 +157,7 @@ function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null
   if (ctx.r.prize_wheel) {
     const draw = GIVEAWAY_TROPHIES.prize_wheel.draw * now;
     port.emit("giveaway:wheel", draw);
-    port.draw(draw);
+    kit.dig(draw);
   }
 }
 
@@ -157,7 +165,7 @@ function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null
 function close(p: { readonly es: EncSim; readonly s: CageState; readonly ctx: RuleCtx; readonly won: boolean }): number {
   if (!p.won || !p.ctx.r.donation_box) return 0;
   // The last card may close the fight before it reaches the pile: what was heard counts it.
-  const used = Math.max(p.es.enc.piles.exhausted.length, p.s.fam?.giveaway?.heard ?? 0);
+  const used = Math.max(usedUp(p.es).length, p.s.fam?.giveaway?.heard ?? 0);
   const pay = GIVEAWAY_TROPHIES.donation_box.money * used;
   if (pay > 0) emitMech(p.es, CAGE, "giveaway:donation", pay);
   return pay;
@@ -297,15 +305,15 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
  */
 function setUsed(es: EncSim, s: CageState, n: number): void {
   const p = es.enc.piles;
-  const was = p.exhausted.length;
+  const was = usedUp(es).length;
   const to = Math.max(0, Math.round(n));
-  while (p.exhausted.length > to) toDiscard(es, p.exhausted[p.exhausted.length - 1]!);
-  while (p.exhausted.length < to) {
+  while (usedUp(es).length > to) toDiscard(es, usedUp(es).at(-1)!);
+  while (usedUp(es).length < to) {
     const uid = p.discard[p.discard.length - 1] ?? p.unseen[p.unseen.length - 1] ?? p.window[p.window.length - 1];
     if (uid === undefined) break;
     toExhausted(es, uid);
   }
-  const moved = p.exhausted.length - was;
+  const moved = usedUp(es).length - was;
   if (moved !== 0) stateOf(s).heard = Math.max(0, (s.fam?.giveaway?.heard ?? 0) + moved);
 }
 
@@ -315,7 +323,7 @@ function counts(): readonly CountDef[] {
       id: "used",
       name: "Used up",
       on: "fight",
-      read: (es) => es.enc.piles.exhausted.length,
+      read: (es) => usedUp(es).length,
       set: (es, s, n) => setUsed(es, s as unknown as CageState, n),
       // Synthesis 7, the Used up row: the sentence a player would say of it. A4 r2 (content.counts-explained, LN172): it
       // said only that it counts, and play showed what a used-up card does first, which is to stay out of his draws.
@@ -376,6 +384,7 @@ export const giveaway: Family = {
   apply,
   text: (ev, k, q, who, said) => text(ev, k, q, who, said),
   worth,
+  now,
   grows: {
     scareByUsed: "cards used up this fight",
     barsByUsed: "cards used up this fight",

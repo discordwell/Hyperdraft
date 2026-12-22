@@ -3,7 +3,7 @@
 // so a choice never changes how an unrelated roll falls. These builders are the
 // only way to make a key, which keeps the names a closed list (lint 7).
 
-import type { Brand, CaseId, EnemyOrigin, EnemyUid } from "./ids.ts";
+import type { Brand, CardId, CaseId, EnemyOrigin, EnemyUid } from "./ids.ts";
 import type { ActNo } from "./content.ts";
 
 export type RngKey = Brand<string, "RngKey">;
@@ -67,6 +67,8 @@ export const rngKeys = {
   eliteDays: (act: ActNo) => key(`eliteDays/a${act}`),
   /** The run's first choice's cards, drawn from a longer list (content `FirstChoice.draw`; ask delve A3-seeds). */
   firstChoice: () => key("firstChoice"),
+  /** The partner a card of the run's first choice comes with (content `FirstChoice.partners`): a stream a card, apart from every other draw. */
+  firstChoicePartner: (card: CardId) => key(`firstChoice/partner/${card}`),
   /** The run's first choice's relics, drawn from a longer list (content `FirstChoice.drawRelics`; ask beast A3-nan-draw). */
   firstChoiceRelics: () => key("firstChoiceRelics"),
   /** Day 2's opening leads (rule 114). */
@@ -85,6 +87,8 @@ export const rngKeys = {
   coin: (enc: EncounterKey, wave: number) => key(`coin/${enc}/w${wave}`),
   /** Rule 146 for an arrival that names a cast (SummonOp.cast) and for a later wave's enemy (rule 176), by the arrival's origin. */
   arrivalCast: (enc: EncounterKey, origin: EnemyOrigin) => key(`cast/${enc}/arrival/${origin}`),
+  /** Who stands in one of an act's places, where the content lists several (run/deal.ts): "boss", "midpoint", "late", "elites". */
+  deal: (act: ActNo, place: string) => key(`deal/a${act}/${place}`),
   /** Rule 161: Act 1's cold-open variant when no profile chooses it. */
   coldOpen: () => key("coldOpen"),
   /** Rules 166, 167: whether the Attack card at `place` (from 0) in rule 13's draw of `turn` misses. */

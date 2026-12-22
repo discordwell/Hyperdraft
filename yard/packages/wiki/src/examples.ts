@@ -6,7 +6,7 @@
 // sentence is written from a typed check, so the words under an example are
 // exactly what the build verified.
 
-import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, Json, MechAction, MechCheck, ModuleExample, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
+import type { Action, CardDef, CardOffer, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, Json, MechAction, MechCheck, ModuleExample, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
 import { actionKey, actionText as renderAction, andList, buildExampleState, cardLabel, cardUid, cardsForSale, caseDef, caseSteps, enemyUid, examplePayload, observe, payloadOfLabels, runExample, runRunExample, statusName, step, tierMark, withVoice, wordsOf } from "@yard/core";
 import { foeName, narrate } from "@yard/protocol";
 
@@ -215,13 +215,14 @@ function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction |
     case "study":
       return "Go off duty: Study.";
     case "fence":
-      return "Go off duty: visit the Fence.";
+      return "Go off duty: visit the shop.";
     case "walkBeat":
       return "Walk the beat.";
     case "takeCard": {
       const s = before?.screen;
       const offer = s?.screen === "reward" && s.queue[0]?.choice === "card" ? s.queue[0].options[a.at] : undefined;
-      const name = offer === undefined ? "" : ` (${game.content.cards[offer.card]?.name ?? offer.card}${offer.tier > 0 ? "+" : ""})`;
+      const named = (c: CardOffer): string => `${game.content.cards[c.card]?.name ?? c.card}${c.tier > 0 ? "+" : ""}`;
+      const name = offer === undefined ? "" : ` (${named(offer)}${offer.partner === undefined ? "" : `, and ${named(offer.partner)} with it`})`;
       return `Take the ${ordinal(a.at)} card offered${name}.`;
     }
     case "skipCard":
@@ -234,17 +235,17 @@ function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction |
     case "buyCard": {
       const s = before?.screen;
       const slot = s?.screen === "fence" ? cardsForSale(s.stock)[a.at]?.slot : undefined;
-      return `Buy the Fence's ${ordinal(a.at)} card${slot === undefined ? "" : ` (${game.content.cards[slot.offer.card]?.name ?? slot.offer.card}, ${slot.price} gold)`}.`;
+      return `Buy the shop's ${ordinal(a.at)} card${slot === undefined ? "" : ` (${game.content.cards[slot.offer.card]?.name ?? slot.offer.card}, ${slot.price} gold)`}.`;
     }
     case "buyRelic": {
       const s = before?.screen;
       const slot = s?.screen === "fence" ? s.stock.relics[a.at] : undefined;
-      return `Buy the Fence's ${ordinal(a.at)} relic${slot === undefined ? "" : ` (${game.content.relics[slot.relic]?.name ?? slot.relic}, ${slot.price} gold)`}.`;
+      return `Buy the shop's ${ordinal(a.at)} relic${slot === undefined ? "" : ` (${game.content.relics[slot.relic]?.name ?? slot.relic}, ${slot.price} gold)`}.`;
     }
     case "removeCard":
-      return `Pay the Fence to remove ${names(a.card)} from your deck.`;
+      return `Pay the shop to remove ${names(a.card)} from your deck.`;
     case "leaveFence":
-      return "Leave the Fence.";
+      return "Leave the shop.";
     case "upgrade":
       return `Upgrade ${names(a.card)}.`;
     case "finishStudy":
@@ -277,7 +278,7 @@ function canPhrase(game: Game, names: CardNames, a: ExampleAction | RunAction | 
     case "study":
       return "go off duty to Study";
     case "fence":
-      return "go off duty to the Fence";
+      return "go off duty to the shop";
     case "walkBeat":
       return "walk the beat";
     case "takeCard":
@@ -287,13 +288,13 @@ function canPhrase(game: Game, names: CardNames, a: ExampleAction | RunAction | 
     case "takeRelic":
       return `take the ${ordinal(a.at)} relic offered`;
     case "buyCard":
-      return `buy the Fence's ${ordinal(a.at)} card`;
+      return `buy the shop's ${ordinal(a.at)} card`;
     case "buyRelic":
-      return `buy the Fence's ${ordinal(a.at)} relic`;
+      return `buy the shop's ${ordinal(a.at)} relic`;
     case "removeCard":
       return `pay to remove ${names(a.card)}`;
     case "leaveFence":
-      return "leave the Fence";
+      return "leave the shop";
     case "upgrade":
       return `upgrade ${names(a.card)}`;
     case "finishStudy":
@@ -406,7 +407,7 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
         board: "The board is shown.",
         encounter: "A case is being played.",
         reward: "The reward screen is shown.",
-        fence: "You are at the Fence.",
+        fence: "You are at the shop.",
         study: "The Study screen is shown.",
         won: "The run is won.",
         lost: "The run is lost.",
@@ -448,7 +449,7 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
     case "relicOffer":
       return `You are offered ${check.relics} different ${check.rarity} relics.`;
     case "fence":
-      return `The Fence sells ${check.cards} cards (${check.halfPrice} at half price) and ${check.relics} relics, each priced by its rarity, and a removal for ${check.removal} gold.`;
+      return `The shop sells ${check.cards} cards (${check.halfPrice} at half price) and ${check.relics} relics, each priced by its rarity, and a removal for ${check.removal} gold.`;
     case "study":
       return `${check.left} ${check.left === 1 ? "upgrade is" : "upgrades are"} left to make.`;
     case "pity":

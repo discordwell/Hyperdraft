@@ -36,6 +36,7 @@ import type { EncounterModel } from "./model.ts";
 import { at, plateAt } from "./place.ts";
 import { BlockShield, HpBar, HpNumbers, StatusRow, bare } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
+import { raisedPlayOn } from "./targeting.ts";
 import type { ScreenPlan } from "./plan.ts";
 
 type PlatesProps = {
@@ -259,19 +260,6 @@ function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readon
       style={at(props.r, { zIndex: 1, cursor: key !== undefined ? "crosshair" : "pointer" })}
     />
   );
-}
-
-/**
- * On a phone, the play of the raised card on the enemy `uid`, where it has one: a tap on the enemy's plate or figure
- * plays it, so a card that takes a target plays by a tap on the card, then a tap on the enemy (LN503; the guided
- * cellar's beat 2 says "press the card and then the rat"). Regression (unit hermark-phone, verify r1): with the card
- * raised, that tap opened the enemy's panel and the card stayed raised. While aimed, the plates carry their own keys
- * (`aimOf`); on the desk a click on a plate opens its panel, as before.
- */
-export function raisedPlayOn(m: EncounterModel, snap: { readonly selected: number | null; readonly aiming: number | null }, uid: number): string | null {
-  if (m.layout.phone !== true || snap.aiming !== null || snap.selected === null) return null;
-  if (m.hand.find((h) => h.uid === snap.selected)?.staged !== false) return null;
-  return m.playsOf(snap.selected).find((o) => o.target === uid)?.key ?? null;
 }
 
 /** An enemy's tooltip: who, its HP line and, until the profile has pressed one, a click's promise; its pattern under the words (Pattern.tsx). */

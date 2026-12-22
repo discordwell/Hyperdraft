@@ -17,7 +17,7 @@ import { course } from "../../mechanics/course/index.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { lightPort, revealed } from "../../mechanics/course/ops/lights.ts";
-import { magnitudeAt } from "../../mechanics/course/tiers.ts";
+import { LIFT_NEXT, magnitudeAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { courseText } from "../../mechanics/course/words.ts";
 import type { Built, CourseState } from "../../mechanics/types.ts";
@@ -92,7 +92,7 @@ describe("P-lamplight: the lamplight road's cards", () => {
   it("Light the Room is B3 the referee's other way: a spike set beside the course, grows by nothing, rings, and reads the lights from the second (LN167 R2); promise 12", () => {
     const d = KINDS.lightroom.course;
     // A4 r2 (2026-12-18, LN442): it is a light, so its first op lights.
-    expect([d.kind, d.beside, d.spike, d.ops]).toEqual(["spike", true, { grows: 0, ring: "ring" }, [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }]]);
+    expect([d.kind, d.beside, d.spike, d.ops]).toEqual(["spike", true, { grows: 0, ring: "ring" }, [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }, LIFT_NEXT]]);
   });
 
   // Regression (A4 r2, 2026-12-18, LN442 fault 2: "it should, itself, count as a light source"). The A3 r1 fixer had
@@ -155,11 +155,6 @@ describe("P-lamplight: the lamplight road's cards", () => {
     expect(callsOf(alone.f.calls, "hit").map((h) => [h.foe, h.amount])).toEqual([[100, 3 * M()]]);
     const cast = workOnce([lay(1, "cast", 0), lay(2, "ineyes", 1)], { place: "hall", course: hall(lampsBeside(2)), foes: [{ hp: 999 }, { hp: 999 }] });
     expect(callsOf(cast.f.calls, "hit").map((h) => [h.foe, h.amount])).toEqual([[100, 2 * M()], [101, 2 * M()]]);
-  });
-
-  it("Bright as Day blinds every foe 1 for each light (P-quarry's statusPer)", () => {
-    const { f } = workOnce([lay(1, "noon", 0)], { place: "hall", course: hall(lampsBeside(2)), foes: [{}, {}] });
-    expect(callsOf(f.calls, "pool").filter((c) => c.verb === "status").map((c) => c.args.slice(0, 3))).toEqual([[100, "blinded", 2], [101, "blinded", 2]]);
   });
 
   it("Moonstone is a light that keeps its block and blinds the front foe at every Work (P-quarry's status)", () => {
@@ -226,7 +221,8 @@ describe("P-lamplight: the lamplight road's cards", () => {
 
   it("Night Eyes and Cast the Light say what they do, in a person's words (L52, L102)", () => {
     const t = COURSE_TUNING;
-    expect(courseText(KINDS.eyes.course, 1, t)).toBe("For the rest of the fight, every foe's next move shows, even in the dark.");
+    expect(courseText(KINDS.eyes.course, 1, t)).toBe("Every foe's next move shows for the rest of the fight. The next card gains a tier.");
+    expect(courseText(KINDS.eyes.course, 3, t)).toBe("Every foe's next move shows for the rest of the fight. The next card gains a tier, and 2 more for each foe in the dark.");
     expect(courseText(KINDS.cast.course, 1, t)).toBe("Whatever the next card does to a foe, it does to every foe.");
   });
 

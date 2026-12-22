@@ -293,3 +293,6 @@ export function withAlpha(hex: string, a: number): string {
 export function pixiColor(hex: string): number {
   return Number.parseInt(hex.slice(1), 16);
 }
+
+/** Light on a floor, from its middle to its edge, where it is gone: white, so the stage tints it (stage/actors.ts). */
+export const SOFT_LIGHT: readonly (readonly [number, string])[] = [[0, "#FFFFFF"], [0.45, "#FFFFFFD0"], [1, "#FFFFFF00"]];

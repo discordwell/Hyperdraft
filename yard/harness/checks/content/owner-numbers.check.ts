@@ -119,7 +119,7 @@ const check: Check = {
   gameRows: true,
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "an owner's number unmarked; the game plays" },
+  side: { is: "advice", why: "an owner's number unmarked; the game plays" },
   stages: ["A1", "A3", "A4", "F3"],
   plants: ["content.owner-number-unmarked"],
   needs:

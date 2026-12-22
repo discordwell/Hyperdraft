@@ -20,6 +20,7 @@ import type { EncSim } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
 import { mechEnemyOpText } from "./mechanic.ts";
+import { walkMove } from "./engine/walk.ts";
 import { waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
@@ -103,16 +104,18 @@ export type PartsAt = {
   readonly now: EncSim | null;
 };
 
-/** The parts of `effect` as they would come out at `at`. */
+/** The parts of `effect` as they would come out at `at`, a move's each from the state the parts before it leave (rule 68). */
 export function partsOf(at: PartsAt, effect: Effect): PartView[] {
   const out: PartView[] = [];
-  for (const op of effect) {
-    if (op.op === "if") out.push(...partsOf(at, evalCondition(at.es, op.cond, at.ctx) ? op.then : op.else));
+  const walk = walkMove(at.es, at.ctx, effect);
+  effect.forEach((op, i) => {
+    const here = { ...at, es: walk(i) };
+    if (op.op === "if") out.push(...partsOf(here, evalCondition(here.es, op.cond, here.ctx) ? op.then : op.else));
     else {
-      const p = partOf(at, op);
+      const p = partOf(here, op);
       if (p !== null) out.push(p);
     }
-  }
+  });
   return out;
 }
 
@@ -221,7 +224,7 @@ function partOf(at: PartsAt, op: Op): PartView | null {
     case "swapAction":
       return { part: "swap", actor: op.actor.actor === "scene" ? null : op.actor.enemy, from: op.from, to: op.to };
     case "call":
-      return { part: "call", arrivals: nextWave(es) };
+      return { part: "call", arrivals: op.upTo === undefined ? nextWave(es) : wavesUpTo(es, op.upTo) };
     case "setFlag":
       return { part: "flag", flag: op.flag, meaning: es.game.content.flags[op.flag]?.meaning ?? op.flag };
     case "reward":
@@ -321,6 +324,24 @@ function nextWave(es: EncSim): ArrivalView[] {
   const i = es.enc.waves.findIndex((w) => w.came === 0);
   const def = caseDef(es.game.content, es.enc.caseId).waves[i];
   return def === undefined ? [] : waveArrivals(es, waveSlots(es, i), def.upTo, false);
+}
+
+/** Who a call with `upTo` brings in now, wave after wave until `n` stand; with the room full, who is next, 0 of them. */
+function wavesUpTo(es: EncSim, n: number): ArrivalView[] {
+  const waves = caseDef(es.game.content, es.enc.caseId).waves;
+  const coming = es.enc.waves.flatMap((w, i) => (w.came === 0 ? [waveArrivals(es, waveSlots(es, i), waves[i]!.upTo, false)] : []));
+  const out: ArrivalView[] = [];
+  let standing = es.enc.enemies.length;
+  for (const wave of coming) {
+    if (standing >= n) break;
+    for (const a of wave) {
+      const at = out.findIndex((x) => x.enemy === a.enemy);
+      if (at === -1) out.push(a);
+      else out[at] = { ...out[at]!, count: out[at]!.count + a.count };
+      standing += a.count;
+    }
+  }
+  return out.length > 0 ? out : (coming[0] ?? []).map((a) => ({ ...a, count: 0 }));
 }
 
 /**

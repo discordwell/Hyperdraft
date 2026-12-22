@@ -25,6 +25,7 @@ import { Art } from "../shared/ui/Art.tsx";
 import { SetWords } from "./SetWords.tsx";
 import { SET_WORDS, leadWords } from "./set-words.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
+import { Portrait } from "../shared/ui/Face.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact } from "./parts.tsx";
@@ -286,7 +287,7 @@ function Corner(props: { readonly art: string; readonly lead: LeadId; readonly a
   return (
     <span className="lead-corner-at" data-thing={bust ? undefined : "true"}>
       <span className="lead-corner" data-corner={props.art} data-thing={bust ? undefined : "true"} aria-hidden="true" style={size === undefined ? undefined : { aspectRatio: `${size[0]} / ${size[1]}` }}>
-        <Art assetKey={props.art} act={props.act} fit={bust ? "cover" : "contain"} />
+        <Portrait art={props.art} act={props.act} fit={bust ? "cover" : "contain"} />
         {/* A thing's words, as painted blank and set in code (Sal's card, W11): a card, not a blank paper. */}
         {words !== null && <SetWords picture={words} fit="fill" />}
       </span>
@@ -325,7 +326,8 @@ export function LeadCard(props: LeadCardProps) {
   // A lead's own painted card where one exists (W13's `lead/<x>`), else its case's place.
   const own = leadPictures[l.lead];
   const picture = !split && own !== undefined && isReal(own) ? own : null;
-  const corner = words.corner !== null && catalogRow(words.corner) !== null ? words.corner : null;
+  // A person's drawn portrait still says who speaks; a thing that is not painted is a blank shape and says nothing.
+  const corner = words.corner !== null && catalogRow(words.corner) !== null && (words.corner.startsWith("bust/") || isReal(words.corner)) ? words.corner : null;
   return (
     <article
       className="lead"

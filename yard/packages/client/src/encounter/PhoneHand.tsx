@@ -26,6 +26,7 @@ import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import { playControl } from "./targeting.ts";
 import { RAISED, phoneRaisedRects } from "../shared/layout/encounter-phone.ts";
+import { PHONE } from "../shared/layout/phone.ts";
 
 /** The raised face's controls column: wide enough for PLAY ON and a long enemy's name on two lines. */
 const CONTROLS_W = RAISED.controls;
@@ -55,6 +56,21 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
   );
 }
 
+/** A tab's cost disc and the room it takes of its line: on a wide tab, and on a narrow one. */
+const DISC = { wide: 17, narrow: 14 } as const;
+
+/**
+ * A tab's two lines. Wide enough for its name on one line: the cost and the name, the symbols under. Narrower: the cost
+ * and the symbols, the name under in two lines; where its symbols do not fit beside the cost at a size that reads, they
+ * have the lower line to themselves. Regression (the owner's phone): past five cards a tab showed no symbol at all.
+ */
+export function tabLines(w: number, symbols: number): { readonly symbols: "beside" | "under"; readonly size: number } {
+  const fit = (room: number, gap: number) => Math.min(15, Math.floor((room - gap * (symbols - 1)) / Math.max(1, symbols)));
+  if (w >= 84) return { symbols: "under", size: fit(w - 11 - DISC.wide - 3, 2) };
+  const beside = fit(w - 4 - DISC.narrow - 2, 1);
+  return beside >= 11 ? { symbols: "beside", size: beside } : { symbols: "under", size: fit(w - 11, 2) };
+}
+
 /** One card's tab: its cost, its name, its symbols. */
 function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect }) {
   const store = useStore();
@@ -75,8 +91,9 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
   const face = "playable" in raw ? raw : null;
   const playable = face?.playable ?? playControl(m.playsOf(uid)).kind !== "none";
   const bar = BAR[raw.type];
-  // Two lines of name where the tab is narrow; a line of name and a line of symbols where it is wide.
-  const wide = r.w >= 84;
+  const lines = tabLines(r.w, raw.symbols.length);
+  const beside = lines.symbols === "beside";
+  const disc = beside ? DISC.narrow : DISC.wide;
   const name = `${raw.name}${raw.upgraded ? "+" : ""}`;
   if (slot.staged)
     return (
@@ -105,9 +122,9 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
         visibility: dragging ? "hidden" : "visible",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "center",
-        gap: 2,
-        padding: "3px 5px 3px 6px",
+        justifyContent: beside ? "flex-start" : "center",
+        gap: beside ? 1 : 2,
+        padding: beside ? "1px 2px 0" : "3px 5px 3px 6px",
         borderRadius: 6,
         borderTop: `5px solid ${bar.background}`,
         background: "var(--paper)",
@@ -137,16 +154,20 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
         }
       }}
     >
-      <span className="display" data-tab-cost={raw.cost ?? ""} aria-hidden="true" style={{ position: "absolute", left: 5, top: 5, width: 17, height: 17, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: 12, lineHeight: 1 }}>
+      <span className="display" data-tab-cost={raw.cost ?? ""} aria-hidden="true" style={{ position: "absolute", left: beside ? 2 : 5, top: beside ? 1 : 5, width: disc, height: disc, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: beside ? 11 : 12, lineHeight: 1 }}>
         {raw.cost ?? "–"}
       </span>
-      {/* The name's first line starts past the cost; a narrow tab gives it a second line, broken between words. */}
-      <span className="display" data-tab-name={name} style={{ fontSize: wide ? 14 : 13, lineHeight: 1.1, minWidth: 0, overflow: "hidden", textIndent: 20, ...(wide ? { whiteSpace: "nowrap", textOverflow: "ellipsis" } : { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }) }}>
+      {beside && (
+        <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ flex: "none", display: "flex", alignItems: "center", paddingLeft: disc + 2, height: disc + 1 }}>
+          <Symbols symbols={raw.symbols} size={lines.size} gap={1} />
+        </span>
+      )}
+      <span className="display" data-tab-name={name} style={{ lineHeight: 1.05, minWidth: 0, overflow: "hidden", ...(beside ? { fontSize: PHONE.text, paddingLeft: 2, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" } : { fontSize: r.w >= 84 ? 14 : 13, textIndent: disc + 3, whiteSpace: "nowrap", textOverflow: "ellipsis" }) }}>
         {name}
       </span>
-      {wide && (
-        <span aria-hidden="true" style={{ display: "flex", alignItems: "center", paddingLeft: 20, height: 16, color: "var(--ink)" }}>
-          {choosing && pending !== null ? <span className="display" style={{ fontSize: 12 }}>{pending.choice === "topdeck" ? "ON TOP" : "EXHAUST"}</span> : <Symbols symbols={raw.symbols} size={15} />}
+      {!beside && (
+        <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ display: "flex", alignItems: "center", paddingLeft: r.w >= 84 ? disc + 3 : 0, height: 16, color: "var(--ink)" }}>
+          {choosing && pending !== null ? <span className="display" style={{ fontSize: 12 }}>{pending.choice === "topdeck" ? "ON TOP" : "EXHAUST"}</span> : <Symbols symbols={raw.symbols} size={lines.size} />}
         </span>
       )}
       {pending?.choice !== "scryPlace" && (

@@ -1,5 +1,6 @@
 // The hand row (SPEC §5.5, §6.1): core order, a numbered slot per card (the
-// number is its key), up to 5 side by side and overlapping from 6 so 10 fit.
+// number is its key), side by side and narrower as the hand grows, so every
+// card's words read (layout/encounter.ts `handCardRects`).
 // A staged card leaves an empty dashed place (its tooltip says where it went),
 // so no card moves when another is staged; and while the pointer is over the hand, cards
 // keep their places after a play, so the next card never slides under it.

@@ -32,11 +32,12 @@ const whole = (n: number): number => Math.max(0, Math.round(n));
  */
 function throwDownTo(es: EncSim, c: CourseState, kind: FeedKind, n: number): void {
   const data = dataFn(es.game);
+  const weight = (b: Built): number => feedWeight(c, data(b.card), kind, b.tier);
   // A4 r3 fixer (2026-12-19; LN444, LN468): a wall that holds a Lamp Niche's light is a light lit too; what is taken is
   // its light, which goes dark, and the wall stands (it is no light by its card, so it was never taken and the count
   // stayed above `n`).
-  const lampOnly = (b: Built): boolean => kind === "light" && b.lamp === true && onCourse(b) && feedWeight(data(b.card), kind) === 0;
-  const counted = c.built.filter((b) => lampOnly(b) || (feedWeight(data(b.card), kind) > 0 && (kind === "light" ? b.at < 0 || onCourse(b) : onCourse(b)))).sort((a, b) => b.at - a.at);
+  const lampOnly = (b: Built): boolean => kind === "light" && b.lamp === true && onCourse(b) && weight(b) === 0;
+  const counted = c.built.filter((b) => lampOnly(b) || (weight(b) > 0 && (kind === "light" ? b.at < 0 || onCourse(b) : onCourse(b)))).sort((a, b) => b.at - a.at);
   for (const b of counted) {
     if (fedCount(c, data, kind) <= n) return;
     if (lampOnly(b)) delete (b as { lamp?: true }).lamp;
@@ -135,7 +136,7 @@ export function courseCounts(): readonly CountDef[] {
     // A3 r2 fixer (the referee's F14; LN174, LN226): the ore dug beyond the seam's own, which Burst the Vein's tooltip
     // shows and its hits read (LN167 R5), declared beside the ore dug so content.count-twice reads the two apart: the ore
     // dug is the fight's pay, this is Burst the Vein's count. Raised as the Work fires (Follow the Vein, Hammer and Gad,
-    // Dowsing past the seam's own, Mother Lode, loose ore); never taken back. Taken away, a Burst the Vein hits for less.
+    // Mother Lode, loose ore); never taken back. Taken away, a Burst the Vein hits for less.
     {
       id: "beyond",
       name: "ore dug beyond the seam's own",
@@ -146,7 +147,7 @@ export function courseCounts(): readonly CountDef[] {
       },
       // A4 r2 integrator (2026-12-19; the band content.counts-explained): play shows Burst the Vein felling foes with it
       // most, and the sentence said only that it hits.
-      says: "Ore I dig past what the seam held, by Follow the Vein, Hammer and Gad, Dowsing or Mother Lode, fills it; Burst the Vein hits every foe for each, and can fell them.",
+      says: "Ore I dig past what the seam held, by Follow the Vein, Hammer and Gad or Mother Lode, or shake loose, fills it; Burst the Vein hits every foe for each, and for each ore I dig in its own Work, and can fell them.",
       claims: { raisedBy: ["turn"], loweredBy: [], does: [{ move: "out", when: "turn-end" }, { move: "hurts", when: "turn-end" }] },
       mechanic: "lode",
     },

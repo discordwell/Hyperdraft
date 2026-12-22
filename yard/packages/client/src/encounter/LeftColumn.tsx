@@ -37,11 +37,11 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   const { enc, pv, layout } = props.m;
   const u = layout.u;
   // Compact where the column is narrow (1024) or short (1280 by 720's 194 px, as tall as 1024's).
-  const narrow = layout.leftColumn.w < 190 || layout.leftColumn.h < 210;
+  const narrow = layout.leftColumn.w < 130 || layout.leftColumn.h < 210;
   const disc = narrow ? 50 : 62;
-  // The starburst's points reach past the disc's square, into the column's padding. B's mock draws it about 112 px
-  // across at 1440 (VERIFY-client-b: 82 read small beside B's); with the words gone it has the column's width.
-  const burst = layout.leftColumn.w < 190 ? 84 : narrow ? 92 : 112;
+  // The starburst's points reach past the disc's square, into the column's padding. It takes two thirds of the column;
+  // what stands beside it (the energy a card would leave) has the rest.
+  const burst = Math.round(layout.leftColumn.w * 0.66);
   const next = props.after !== null && props.after.energy !== pv.energy ? props.after.energy : null;
   // Rule 13's energy per turn, from the observation: "3/3" is the energy over it.
   const per = enc.energyPerTurn;

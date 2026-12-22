@@ -1,6 +1,6 @@
 // Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's map over the voxel run's
 // section, grid.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward (a
-// card for the deck or a relic, and the forge; the run's first choice is drawn on it too), a rest just taken, an event
+// card for the deck or a relic, and the forge; the run's first choice is drawn on it too), a night at the bunk (bunk.tsx), an event
 // (`EventPage`: its choices, then what came of the one taken), the trader (the core's Fence), the ending, and the deck
 // drawers. The run bar (bar.tsx) is on every page. A card
 // is drawn as the fight draws it (table.tsx `faceOf`: its width as blocks and its tier on the face, its sentence a
@@ -31,6 +31,7 @@ import { Descent, RewardRoom, TraderRoom, minePhoneStyle, mineStyle } from "./sk
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -44,8 +45,10 @@ import { TIER_NAMES } from "../mechanics/types.ts";
 import { look, portraitArt } from "./art.tsx";
 import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
 import { KIT_FLAGS } from "../content/kit.ts";
+import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { ActMap, HARDER, RunSection, Tag, WaysOn, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
+import { ActMap, HARDER, RunSection, Tag, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
+import { OfferedPair, deskPair } from "./pair.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { RUN } from "./skin.tsx";
 import type { DelveObs, GlyphName, Model, Msg, Next, OrePay, RunCounts, Shape } from "./shape.tsx";
@@ -64,11 +67,11 @@ type Props = ViewProps<Shape>;
 
 /** The run bar's height, on every page. */
 export const BAR = 36;
-const PAD = 16;
-const CARD = { w: 152, h: 212 } as const;
+export const PAD = 16;
+export const CARD = { w: 152, h: 212 } as const;
 
 /** The page's observation: the one presented (a step's first, until a cut). */
-const pageObs = (m: Model): DelveObs | null => m.shown ?? m.obs;
+export const pageObs = (m: Model): DelveObs | null => m.shown ?? m.obs;
 
 /**
  * A button that is a card: no frame of its own, and its words set as a card sets them anywhere else, a two-line title
@@ -130,7 +133,8 @@ export function forgeOffers(o: DelveObs | null, legal: readonly Legal<Shape>[]):
   const now = new Map(legal.map((l) => [l.key as string, l.key]));
   return (s.hub ?? []).flatMap((h): ForgeOffer[] => {
     const key = now.get(h.key);
-    if (key === undefined) return [];
+    // A night at the bunk (`instead`) is the bunk's page's to draw (bunk.tsx), never a tile of the forge.
+    if (key === undefined || h.instead === true) return [];
     // The course's payload is `raise:<uid>` and its price "<n> <metal> ore" (course/forge.ts forgeMenu).
     const uid = /raise:(\d+)$/.exec(h.key)?.[1];
     const card = uid === undefined ? null : (o.inner.run.deck.find((c) => c.uid === Number(uid)) ?? null);
@@ -406,10 +410,13 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
   );
 }
 
-/** The forge's words: where ore comes from, and how high it raises a card in the run's act (its place's metal, course tuning `seamMetal`). */
+/** How high the forge raises a card in the run's act: its place's metal, as a tier (course tuning `seamMetal`). */
+export const forgeTop = (o: Observation): number => courseTuning(playedGame(o)).seamMetal[Math.max(1, o.run.act) - 1] ?? 0;
+
+/** The forge's words: where ore comes from, and how high it raises a card here. */
 export function forgeWords(o: Observation): string {
-  const top = courseTuning(playedGame(o)).seamMetal[Math.max(1, o.run.act) - 1];
-  return `Ore comes from the seam you dig in a fight. A raised card stays raised for the rest of the run.${top === undefined ? "" : ` Here the forge raises a card as high as ${metalName(top)}.`}`;
+  const top = forgeTop(o);
+  return `Ore comes from the seam you dig in a fight. A raised card stays raised for the rest of the run.${top === 0 ? "" : ` Here the forge raises a card as high as ${metalName(top)}.`}`;
 }
 
 /**
@@ -539,13 +546,13 @@ export function Gain(props: { readonly glyph: GlyphName; readonly n: number; rea
 }
 
 /** The reward's line for the fight its choice opens at once, with a harder fight's tags where the run page would have marked its way, and the act's end's heal. */
-export function NextFight(props: { readonly next: Next }) {
+export function NextFight(props: { readonly next: Next; readonly px?: number }) {
   const tip = useTip(nextTip(props.next));
   const heal = props.next.heal ?? 0;
   // On a phone the heal's tag says the line's own words and takes no press: the line, a finger's height, takes it (verify-r1).
   const phone = useForm() === "phone";
   return (
-    <span {...tip} data-next-fight="" className="row" style={{ gap: 8, alignItems: "center", justifyContent: "center", fontSize: "var(--fs-md)", lineHeight: `${NEXT_H}px`, textAlign: "center" }}>
+    <span {...tip} data-next-fight="" className="row" style={{ gap: 8, alignItems: "center", justifyContent: "center", fontSize: props.px ?? "var(--fs-md)", lineHeight: props.px === undefined ? `${NEXT_H}px` : 1.3, textAlign: "center" }}>
       <span>{nextWords(props.next)}</span>
       {props.next.boss && props.next.act === null && (
         <Tag glyph="boss" ring="var(--hot)" attrs={{ "data-boss-next": "" }}>
@@ -597,7 +604,8 @@ export function leftOver(legal: readonly Legal<Shape>[], drawn: readonly (Action
 }
 
 /**
- * The run layer's page: the map's stops open now, the forge's offers, and any other legal action, each read from the
+ * The run layer's page: the map's stops open now, the forge's offers, the bunk's nights while one is to spend (null
+ * where none is), and any other legal action, each read from the
  * presented page's own observation, so the page holds still while a step it took plays (its controls are live only at
  * rest).
  */
@@ -607,7 +615,8 @@ export function runParts(m: Model) {
   const layer = layerOf(m);
   const stops = stopsOpen(legal);
   const forge = forgeOffers(o, legal);
-  return { layer, stops, forge, tiles: forgeTiles(o, legal), rest: leftOver(legal, [...Object.values(stops), ...forge.map((f) => f.key)]) };
+  const nights = nightsAt(o);
+  return { layer, stops, forge, nights, tiles: forgeTiles(o, legal), rest: leftOver(legal, [...Object.values(stops), ...forge.map((f) => f.key), ...nightKeys(nights)]) };
 }
 
 /**
@@ -623,7 +632,11 @@ export function rewardParts(m: Model) {
   const inner = legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, a: l.action.action }] : []));
   const take = (card: string) => inner.find((x) => x.a.t === "takeCard" && x.a.card === card)?.key ?? null;
   const keep = (relic: RelicId) => inner.find((x) => x.a.t === "takeRelic" && x.a.relic === relic)?.key ?? null;
-  const cards = choice?.choice === "card" ? choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i })) : [];
+  // A card's partner (pair.tsx) is numbered on from the cards, so each has a peek of its own.
+  const cards =
+    choice?.choice === "card"
+      ? choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i, partner: f.partner === undefined ? null : { face: f.partner, uid: 1000 + choice.options.length + i }, says: f.says ?? "" }))
+      : [];
   const relics = choice !== null && choice !== undefined && choice.choice !== "card" ? choice.options.map((r) => ({ ...r, key: keep(r.relic) })) : [];
   const skip = inner.find((x) => x.a.t === "skipCard")?.key ?? null;
   const leave = inner.find((x) => x.a.t === "leaveRelic")?.key ?? null;
@@ -649,7 +662,7 @@ export function Leftover(props: { readonly legal: readonly Legal<Shape>[] }) {
 // ---- the pages ------------------------------------------------------------------------------------------------
 
 /** A page: the run bar across the top, the body under it. */
-function Page(props: Props & { readonly region: string; readonly body?: CSSProperties; readonly children: ReactNode }) {
+export function Page(props: Props & { readonly region: string; readonly body?: CSSProperties; readonly children: ReactNode }) {
   const { w } = props.box.size;
   // On a phone the run bar stands a finger's height (the shell's PHONE.bar), and the page under it.
   const bar = props.box.form === "phone" ? PHONE.bar : BAR;
@@ -673,14 +686,14 @@ export function runForge(room: Size): { readonly cols: number; readonly clear: n
 }
 
 /** The padding of the slabs the run page's words and forge stand on over the section. */
-const RUN_SLAB = 10;
+export const RUN_SLAB = 10;
 /** The height the place's name keeps over the map. */
 const RUN_HEAD = 52;
 /**
  * The slabs are the section's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
  * 2026-12-11: on the dark panel the forge alone took 9 to 15% of the page out of strong colour).
  */
-const ON_SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 0, padding: RUN_SLAB };
+export const ON_SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 0, padding: RUN_SLAB };
 
 /** Where the act's map stands on the run page: under the place's name, left of the forge, inside the page's padding. */
 export function mapBox(room: Size): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
@@ -769,7 +782,9 @@ function Reward(props: Props) {
   // One keepsake offered is left, not "none of them" (G2 r1 p1, looker-first-timer F7).
   const leaveTip = useTip({ title: "Skip", line: (rewardParts(props.model).relics.length) === 1 ? "Leave it where it is." : "Take none of them." });
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
-  const { h } = props.box.size;
+  const { w, h } = props.box.size;
+  const pairBox = deskPair(w);
+  const cardsH = cards.length === 0 ? 0 : cards.some((c) => c.partner !== null) ? pairBox.size.h : CARD.h;
   // What the forge's rows may take: the page under the bar, less the win's line, the heading, the cards or the relics,
   // the skip, the forge's mark and the gaps.
   const next = o.next ?? null;
@@ -784,7 +799,7 @@ function Reward(props: Props) {
   });
   // The forge stands on every page after a fight won; before the first fight, with nothing to raise, it says nothing.
   const forged = kind !== "opening" || forge.length > 0;
-  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - (o.kit === undefined ? 0 : KIT_TAKEN_H + 16) - 28 - (cards.length > 0 ? CARD.h : 0) - (relics.length > 0 ? RELIC_H : 0) - (skip !== null || leave !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
+  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - (o.kit === undefined ? 0 : KIT_TAKEN_H + 16) - 28 - cardsH - (relics.length > 0 ? RELIC_H : 0) - (skip !== null || leave !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
   const heading = rewardHeading(kind, o.inner);
   return (
     <Page {...props} region="reward" body={{ isolation: "isolate" }}>
@@ -822,9 +837,9 @@ function Reward(props: Props) {
       )}
       {cards.length > 0 && (
         <div className="row" data-zone={ZONE.reward} data-glide="" style={{ position: "relative", justifyContent: "center", gap: 18 }}>
-          {cards.map((c) => (
-            <OfferedCard key={c.uid} face={c.face} uid={c.uid} k={c.key} o={o.inner} />
-          ))}
+          {cards.map(({ partner, ...c }) =>
+            partner === null ? <OfferedCard key={c.uid} face={c.face} uid={c.uid} k={c.key} o={o.inner} /> : <OfferedPair key={c.uid} pair={{ ...c, partner }} o={o.inner} box={pairBox} />,
+          )}
         </div>
       )}
       {/* A relic offered (a boss's, or a harder fight's once one pays it): its picture, name and what it does, the button that takes it, as the client template draws it. */}
@@ -877,6 +892,9 @@ function KitTaken(props: { readonly flag: string }) {
 }
 
 export const ENDING = { won: "Your house is still standing.", lost: "The King’s miners got through." } as const;
+
+/** The ending's one press to the next run, won or lost (ui/Again.tsx says the difficulty after it, 2026-12-22). */
+export const AGAIN_WORDS = "Defend the house again";
 
 /** How the ending draws each of the run's counts (shape.tsx `RunCounts`): its glyph, its name, and what it says of the run. */
 const COUNT_LOOK: { readonly [K in (typeof COUNTS)[number]]: { readonly glyph: GlyphName; readonly title: string; readonly line: (n: number) => string } } = {
@@ -982,20 +1000,31 @@ export const CREDITS = ["Made with Claude.", "Thank you for playing."] as const;
  * G2 (2026-12-12): a lost run names the fight Wren fell in and how deep she got, over the place she fell (screens.json,
  * Death and victory; Death and respawn). A won run shows the run's counts by the house, then the credits, then the
  * title. Its last line is the owner's (2026-12-13, through Codex): "Your house is still standing." or "The King's miners
- * got through.", with no pictures played before it.
+ * got through.", with no pictures played before it. Each page starts the next run in one press (AGAIN_WORDS); the
+ * page that says how hard, the credits and the title stand quieter under it.
  */
 function Ending(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   const store = useStore();
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
-  const tip = useTip({ title: "Back to the title", line: "This run is over. Start a new one from there." });
+  const tip = useTip({ title: "Back to the title", line: "Leave the ending." });
   const creditsTip = useTip({ title: "Credits", line: "Who made the game." });
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
   const toTitle = (
-    <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
+    <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={QUIET} onClick={() => props.send({ kind: "title" })}>
       Back to the title
     </button>
+  );
+  const ways = (more: ReactNode = null) => (
+    <div className="col" style={{ gap: props.box.form === "phone" ? 10 : 14, alignItems: "center" }}>
+      <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} />
+      <div className="row" style={{ gap: 10, justifyContent: "center" }}>
+        <ChooseButton send={props.send} />
+        {more}
+        {toTitle}
+      </div>
+    </div>
   );
   const heading = (words: string, attrs: Readonly<Record<string, string>> = {}) => (
     <h1 {...attrs} className="display" style={{ margin: 0, fontSize: "var(--fs-title)", textAlign: "center", maxWidth: "min(90vw, 960px)" }}>
@@ -1014,7 +1043,7 @@ function Ending(props: Props) {
             {took !== null && <Took took={took} />}
             <Depth o={o} />
           </div>
-          {toTitle}
+          {ways()}
         </div>
       </Page>
     );
@@ -1030,7 +1059,7 @@ function Ending(props: Props) {
               {line}
             </p>
           ))}
-          {toTitle}
+          {ways()}
         </div>
       </Page>
     );
@@ -1040,25 +1069,17 @@ function Ending(props: Props) {
       <div data-ending="won" style={slab}>
         {heading(ENDING.won)}
         <Counts o={o} />
-        <div className="row" style={{ gap: 16, justifyContent: "center" }}>
-          <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
+        {ways(
+          <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" style={QUIET} onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
             Credits
-          </button>
-          {toTitle}
-        </div>
+          </button>,
+        )}
       </div>
     </Page>
   );
 }
 
-/** The drawer's title row and the room kept under the cards' box, in px. */
-const DRAWER_HEAD = 72;
-
-/**
- * The deck drawer: every card the run holds, as the fight draws it (its width and its tier on its face). The cards scroll
- * in a box of their own that ends above the window's foot, so a card scrolled out of view is seen to be in a list that
- * goes on, not cut by the window (T7 integrator, 2026-12-09: screen.clipping on the drawer at every size).
- */
+/** The deck drawer: every card the run holds, as the fight draws it (its width and its tier on its face). */
 function Deck(props: Props) {
   const o = props.model.obs;
   if (o === null) return null;
@@ -1066,14 +1087,14 @@ function Deck(props: Props) {
 }
 
 /**
- * A drawer's cards, two to a row, in a box that scrolls and ends above the window's foot; a line when it holds none. On
- * a phone they scroll in the drawer's own box, whose strip says more is below (the shell's ScrollMore). Regression
- * (delve-wiki, 2026-12-21; chromium at 932 by 430, Names on, the deck opened in a fight): in a box of their own inside
- * the drawer's, the drawer's box never overflowed while a card's words crossed its foot, and ScrollMore's room at the
- * foot flipped every render (React's error 185): the page went blank.
+ * A drawer's cards, two to a row; a line when it holds none. They scroll in the drawer's own box, whose strip says more
+ * is below (the shell's ScrollMore). Regression (delve-wiki, 2026-12-21; chromium at 932 by 430, Names on, the deck
+ * opened in a fight): in a box of their own inside the drawer's, the drawer's box never overflowed while a card's words
+ * crossed its foot, and ScrollMore's room at the foot flipped every render (React's error 185): the page went blank.
+ * On a desk that box of their own cut a card across its middle over an empty band, with nothing to say the list went
+ * on (the owner's fresh player at 1728 by 934, 2026-12-22).
  */
 function CardList(props: { readonly cards: readonly CardView[]; readonly o: Observation; readonly none?: string }) {
-  const phone = useForm() === "phone";
   if (props.cards.length === 0 && props.none !== undefined)
     return (
       <p data-drawer-empty="" className="small" style={{ textAlign: "center", marginTop: 16 }}>
@@ -1081,7 +1102,7 @@ function CardList(props: { readonly cards: readonly CardView[]; readonly o: Obse
       </p>
     );
   return (
-    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${CARD.w}px)`, gap: 8, marginTop: 8, justifyContent: "center", ...(phone ? {} : { maxHeight: `calc(100% - ${DRAWER_HEAD}px)`, overflowY: "auto", overflowX: "hidden" }), paddingBottom: 4 }}>
+    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${CARD.w}px)`, gap: 8, marginTop: 8, justifyContent: "center", paddingBottom: 4 }}>
       {props.cards.map((c) => (
         <DeckCard key={c.uid} card={c} o={props.o} />
       ))}
@@ -1122,56 +1143,8 @@ function DiscardPile(props: Props) {
 
 // ---- a rest, the trader, and what the run plays over a page ------------------------------------------------------
 
-/** What a rest at the bunk gave back, as its mark on the rest's page says it. */
-export const sleptWords = (n: number): string => `You slept in the bunk at home and got back ${n} health.`;
-
-/**
- * A rest just taken (a `travel` to the bunk, which mends and goes on at once), drawn as the house's bunk (G2,
- * 2026-12-12; screens.json, Rest site: "Rest is the house's bunk ... None is a place in the ground"; Sleeping and the
- * night: "the need behind the bed ... is the house's bunk"): the house (`HOUSE_ART`), what the rest gave back, Keld's
- * forge on its slab as on the run page, and the ways on from it, each stop open now a control (grid.tsx `WaysOn`). It
- * draws no map: the shell declares the act's map on the run page alone, and the rest drawn as the run page drew 13
- * stops of a map its page declared none of (screen.map-shows-ahead, `screen.map-undeclared` at every size). A rest that
- * goes straight on into a fight is said on the reward before it (`nextTip`) and on the run bar.
- */
-function Rest(props: Props) {
-  const m = props.model;
-  const o = pageObs(m);
-  const { layer, stops, tiles, rest } = runParts(m);
-  if (o === null) return <Page {...props} region="rest">{null}</Page>;
-  const { w, h } = props.box.size;
-  const room = { w, h: h - BAR };
-  const f = runForge(room);
-  const mid = (room.w - f.clear) / 2;
-  return (
-    <Page {...props} region="rest" body={{ padding: 0 }}>
-      <Backdrop artKey={HOUSE_ART} box={props.box} />
-      <div className="col" style={{ position: "absolute", left: mid, top: PAD, bottom: PAD, transform: "translateX(-50%)", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-        <div style={{ ...ON_SLAB, padding: `6px ${RUN_SLAB * 1.5}px` }}>
-          {m.rested > 0 && <Gain glyph="house" n={m.rested} size={30} font="var(--fs-xl)" says={{ title: "The bunk", line: sleptWords(m.rested) }} attrs={{ "data-slept": String(m.rested) }} />}
-        </div>
-        {layer.map !== undefined && (
-          <div style={{ ...ON_SLAB, padding: `${RUN_SLAB}px ${RUN_SLAB * 2}px` }}>
-            <WaysOn map={layer.map} open={stops} />
-          </div>
-        )}
-      </div>
-      <div style={{ position: "absolute", right: PAD, top: 0, bottom: 0, display: "flex", alignItems: "center" }}>
-        <div style={ON_SLAB}>
-          <Forge tiles={tiles} raised={raisedCard(m, o)} at={m.raised?.at} o={o} cols={f.cols} maxH={room.h - 2 * PAD - 2 * RUN_SLAB} kept={m.raised?.offers ?? 0} short={forgeShort(o)} />
-        </div>
-      </div>
-      {rest.length > 0 && (
-        <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD }}>
-          <Leftover legal={rest} />
-        </div>
-      )}
-    </Page>
-  );
-}
-
 /** A card drawn small, as the trader's deck is: its removal's choice. */
-const SMALL = { w: 96, h: 134 } as const;
+export const SMALL = { w: 96, h: 134 } as const;
 
 /**
  * The size a small card is laid out at before it is drawn at `SMALL`: with Names on, a hand card's at its widest
@@ -1184,7 +1157,7 @@ export function smallLayout(names: boolean): { readonly w: number; readonly h: n
 }
 
 /** A card laid out at `layout` and drawn at `size`: scaled down from its top left, its box the drawn card's. */
-function SmallCard(props: { readonly layout: { readonly w: number; readonly h: number }; readonly size?: { readonly w: number; readonly h: number }; readonly children: ReactNode }) {
+export function SmallCard(props: { readonly layout: { readonly w: number; readonly h: number }; readonly size?: { readonly w: number; readonly h: number }; readonly children: ReactNode }) {
   const size = props.size ?? SMALL;
   if (props.layout.w === size.w) return <>{props.children}</>;
   const k = Math.round((size.w / props.layout.w) * 1000) / 1000;
@@ -1423,12 +1396,12 @@ function RemoveMark(props: { readonly price: number }) {
 /** What the card the trader just took out says. */
 export const goneWords = (name: string): { readonly title: string; readonly line: string } => ({ title: `${name} is out`, line: `Tansy took ${name} out of your deck.` });
 
-/** The card the trader just took out, in the removal row's place: drawn small and faded, the removal's glyph over it. */
-export function GoneCard(props: { readonly card: CardView; readonly o: Observation }) {
+/** A card just taken out of the deck, drawn small and faded, the removal's glyph over it: the trader's, in the removal row's place, or what `says`. */
+export function GoneCard(props: { readonly card: CardView; readonly o: Observation; readonly says?: { readonly title: string; readonly line: string } }) {
   const c = props.card;
   const f = faceOf(c, c.uid, props.o);
   const names = useSnap().shell.settings.labels;
-  const tip = useTip(goneWords(c.name), { focusable: false });
+  const tip = useTip(props.says ?? goneWords(c.name), { focusable: false });
   return (
     <span {...tip} role="img" aria-label={`${c.name} is out of your deck`} data-removed={String(c.uid)} style={{ position: "relative", display: "block", width: SMALL.w, height: SMALL.h, ...REMOVE_RING }}>
       <span style={{ display: "block", opacity: 0.45 }}>
@@ -1772,8 +1745,8 @@ function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: Act
 }
 
 /**
- * Where the model says the page is: the presented observation's screen; the run page is the rest's while a rest just
- * taken stands. The trader is a service of the game's map (content/map.ts `door`), and so is an event the run stands at
+ * Where the model says the page is: the presented observation's screen; the run page is the rest's while a night at the
+ * bunk is still to spend, and while what one did stands (bunk.tsx). The trader is a service of the game's map (content/map.ts `door`), and so is an event the run stands at
  * (A4 r3, 2026-12-19; LN469: content/map.ts `bench`).
  */
 export function route(m: Model): Route {
@@ -1788,7 +1761,7 @@ export function route(m: Model): Route {
     case "over":
       return { view: "ending" };
     default:
-      return m.rested > 0 ? { view: "rest" } : { view: "run" };
+      return atBunk(pageObs(m)) || m.rested > 0 || (m.spent ?? null) !== null ? { view: "rest" } : { view: "run" };
   }
 }
 

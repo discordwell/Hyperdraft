@@ -19,6 +19,7 @@ import { game } from "../content/index.ts";
 import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import type { Count, CourseCardData, CourseOp, FeedKind, OpName, StatusWord, Who } from "../mechanics/types.ts";
+import { QUESTIONS } from "./questions.ts";
 
 const GAME = "delve";
 
@@ -104,8 +105,12 @@ function countTerms(c: Count): TermId[] {
     case "oreDug":
     case "oreBeyond":
       return [T.ore];
+    case "oreLeft":
+      return [T.seam];
     case "marks":
       return [T.mark];
+    case "dark":
+      return [T.dark];
     case "cracksFront":
       return [T.cracks];
     case "statuses":
@@ -113,6 +118,7 @@ function countTerms(c: Count): TermId[] {
     case "kinds":
       return [T.cairn, T.wall, T.light, T.edge];
     case "foes":
+    case "hand":
     case "own":
       return [];
   }
@@ -128,7 +134,7 @@ type OpSays = { readonly [K in OpName]: (op: Extract<CourseOp, { readonly op: K 
 
 /** What each op of the course makes and reads (mechanics/types.ts says what each does). Every op has a row. */
 const OP_SAYS: OpSays = {
-  hit: (o) => ({ reads: whoReads(o.who) }),
+  hit: (o) => ({ reads: [...whoReads(o.who), ...(o.perStatus === undefined ? [] : [statusTerm(o.perStatus.status)])] }),
   hitStanding: (o) => ({ reads: [...countTerms(o.count), ...whoReads(o.who)] }),
   hitPer: (o) => ({ reads: [...countTerms(o.count), ...whoReads(o.who)] }),
   guard: () => ({ makes: [T.guard] }),
@@ -159,9 +165,15 @@ const OP_SAYS: OpSays = {
   },
   hitStatus: (o) => ({ reads: [statusTerm(o.status), ...whoReads(o.who)] }),
   hitPerStatuses: (o) => ({ reads: [...countTerms("statuses"), ...whoReads(o.who)] }),
-  strip: (o) => ({ reads: o.what === "rise" ? [T.rise] : [T.guard] }),
+  strip: (o) => {
+    const reads = o.what === "rise" ? [T.rise] : [T.guard];
+    if (o.gain !== true) return { reads };
+    return o.what === "rise" ? { status: { term: T.rise, on: "you", ways: ["passes"] }, reads } : { makes: [T.guard], reads };
+  },
   hitGuard: () => ({ reads: [T.guard] }),
-  statusOnHits: (o) => ({ status: { term: statusTerm(o.status), on: "foes", ways: ["adds"] }, reads: [statusTerm(o.status), ...(o.by === "edge" ? [T.edge] : [])] }),
+  statusOnHits: (o) => ({ status: { term: statusTerm(o.status), on: "foes", ways: ["adds"] }, reads: [statusTerm(o.status)] }),
+  statusLifts: (o) => ({ reads: [statusTerm(o.status), T.edge] }),
+  statusByNext: (o) => ({ status: { term: statusTerm(o.status), on: "foes", ways: ["puts"] } }),
   carryStatus: (o) => ({ status: { term: statusTerm(o.status), on: "foes", ways: ["passes"] }, reads: [statusTerm(o.status)] }),
   tierPer: (o) => ({ reads: countTerms(o.count) }),
   countDouble: (o) => ({ makes: countTerms(o.count), reads: countTerms(o.count) }),
@@ -169,9 +181,10 @@ const OP_SAYS: OpSays = {
   guardRise: (o) => ({ makes: [T.guard], reads: countTerms(o.count) }),
   cairnfall: (o) => ({ reads: [T.cairn, ...whoReads(o.who)] }),
   liftEdges: () => ({ reads: [T.edge] }),
-  tierKeep: (o) => ({ reads: o.edges === true ? [T.edge] : [] }),
+  tierKeep: () => NONE,
+  edgesKeep: () => ({ reads: [T.edge] }),
   timesPer: (o) => ({ reads: countTerms(o.count) }),
-  twiceIf: () => ({ reads: [T.edge] }),
+  asEdge: () => ({ makes: [T.edge] }),
   mendWalls: () => ({ reads: [T.wall] }),
   guardFrom: () => ({ makes: [T.guard], reads: [T.wall] }),
   unbatter: () => ({ reads: [T.wall, T.batter] }),
@@ -181,15 +194,20 @@ const OP_SAYS: OpSays = {
   reveal: () => ({ reads: [T.dark] }),
   lampWalls: () => ({ makes: [T.light], reads: [T.wall] }),
   faceAt: () => ({ reads: [T.face] }),
+  guardIfDigs: () => ({ makes: [T.guard], reads: [T.dig] }),
   digAll: () => ({ makes: [T.ore, T.noise], reads: [T.seam] }),
   seamAdd: () => ({ reads: [T.seam] }),
+  digMore: () => ({ makes: [T.ore], reads: [T.dig] }),
   oreExtra: () => ({ makes: [T.ore] }),
-  oreTwice: () => ({ makes: [T.ore] }),
+  oreAgain: () => ({ makes: [T.ore] }),
   again: () => NONE,
   acrossGap: () => NONE,
+  climb: () => NONE,
+  sand: () => NONE,
   drawNext: () => NONE,
   drawPer: (o) => ({ reads: countTerms(o.count) }),
   keep: () => NONE,
+  fireHand: () => ({ reads: [T.light] }),
   returnNext: () => NONE,
   hits: (o) => ({ reads: whoReads(o.who) }),
   pull: () => NONE,
@@ -253,8 +271,8 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   feltboots: { reads: [T.mark] },
   crock: NONE,
   vest: { makes: [T.guard] },
-  hardhat: { reads: [T.dark, T.guard] },
-  saltpouch: { reads: [T.rime] },
+  hardhat: { reads: [T.dark, T.guard, T.ravenous] },
+  saltpouch: NONE,
   wedgebag: { status: { term: T.cracks, on: "foes", ways: ["puts"] } },
   gloves: { status: { term: T.rise, on: "you", ways: ["puts"] } },
   strap: { makes: [T.ore, T.noise], reads: [T.dig] },
@@ -399,26 +417,50 @@ const MORE_GOLD = ((ways: readonly string[]) => `To gain more gold, ${ways.lengt
  */
 const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.guard}`]: ["shield", "armor", "armour", "defend", "defence", "defense"],
-  [`t:${T.dark}`]: ["through my shield", "through my guard", "ignored my guard"],
+  [`t:${T.dark}`]: ["through my shield", "through my guard", "ignored my guard", "can't see", "hidden intent", "hidden move"],
   [`t:${T.rise}`]: ["strength", "hit harder", "hits harder", "stronger", "more damage"],
   [`t:${T.undermined}`]: ["vulnerable", "take more damage", "takes more damage"],
   [`t:${T.blinded}`]: ["weak", "weaker", "less damage"],
-  [`t:${T.cracks}`]: ["poison", "bleed", "bleeding"],
+  [`t:${T.cracks}`]: ["poison", "bleed", "bleeding", "damage over time"],
   [`t:${T.width}`]: ["energy", "mana", "cost", "costs"],
   [`t:${T.mend}`]: ["heal", "heals", "healing", "recover", "health back"],
   [`t:${T.usedUp}`]: ["exhaust", "exhausted", "disappear", "disappeared", "vanish"],
   [`t:${T.forge}`]: ["upgrade", "upgrades", "upgraded", "improve"],
   [`t:${T.gold}`]: ["money", "coins", "cash"],
   [`t:${T.keepsake}`]: ["relic", "relics"],
-  [`t:${T.arrival}`]: ["another monster", "another enemy", "new monster", "more monsters", "more enemies"],
-  [`t:${T.snap}`]: ["hit me back", "hits me back", "thorns"],
+  [`t:${T.arrival}`]: ["another monster", "another enemy", "new monster", "more monsters", "more enemies", "reinforcements"],
+  [`t:${T.snap}`]: ["hit me back", "hits me back", "strikes back", "thorns"],
   [`t:${T.rime}`]: ["frozen", "freeze", "ice"],
+  [`t:${T.dig}`]: ["mine", "mines", "mined", "mining"],
+  [`t:${T.noise}`]: ["loud", "sound", "sounds"],
+  [`t:${T.light}`]: ["lantern", "torch", "lamp", "lamps"],
+  [`t:${T.wall}`]: ["barrier", "barricade"],
+  [`t:${T.reach}`]: ["past my walls", "through my walls", "ignored my walls"],
+  [`t:${T.edge}`]: ["weapon", "weapons", "attack card", "attack cards", "pickaxe"],
+  [`t:${T.stays}`]: ["permanent", "permanents", "stay in play", "stays in play"],
+  [`t:${T.fire}`]: ["trigger", "triggers", "activate", "activates", "goes off"],
+  [`t:${T.block}`]: ["slot", "slots"],
+  [`t:${T.work}`]: ["end turn", "end my turn", "end the turn"],
+  // A foe by the short of its name, as a player asks of it.
+  "e:delve_wolf": ["wolf", "wolves"],
+  "e:delve_bear": ["bear"],
+  "e:delve_tor": ["the tor"],
+  "e:delve_dam": ["the mother"],
+  "e:delve_gnawer": ["gnawer"],
+  "e:delve_eel": ["eel"],
+  "e:delve_shell": ["shell beast"],
+  "e:delve_serpent": ["serpent", "snake"],
+  "e:delve_hod": ["hod carrier"],
+  "e:delve_climber": ["climber"],
+  "e:delve_household": ["the miner"],
+  "e:delve_hornblower": ["horn blower", "hornblower"],
 };
 
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
   asks: ASKS,
+  questions: QUESTIONS,
   terms: [
     row({
       id: T.work,
@@ -431,9 +473,10 @@ export const terms: GameTerms = {
         "Each card you laid fires once on its block, and everything built fires too, the thing built in this Work included.",
         "A card fires at its tier, raised by every tier it gained to its left in this Work.",
         "Then the foes act.",
-        "Cards left in your hand go to your discard pile as the turn ends, unless Set Aside keeps them.",
+        "Cards left in your hand go to your discard pile as the turn ends, unless Set Aside or a Salt Pouch keeps them.",
+        "Bright as Day fires attacks from your hand after the Work. Each holds no block, so nothing is next to it, and no foe snaps at it.",
       ],
-      rules: ["course.work-order", "course.tier"],
+      rules: ["course.work-order", "course.tier", "course.hand-stays", "course.hand-fires"],
     }),
     row({
       id: T.course,
@@ -456,8 +499,8 @@ export const terms: GameTerms = {
       // Lower case, and "Block 2" as the narration names one: the genre's Block is Guard (W1 r1 p1, looker-rules F3).
       forms: ["(?:blocks?|Block(?= \\d))"],
       short: "A place on the course. A card takes as many touching free blocks as its width.",
-      page: ["The course is a row of blocks, counted from the left.", "A card takes as many touching free blocks as its width.", "A thing that stands keeps its block for the fight.", "A frozen block takes no card."],
-      rules: ["course.width", "course.stands", "course.full"],
+      page: ["The course is a row of blocks, counted from the left.", "A card takes as many touching free blocks as its width.", "A thing that stands keeps its block for the fight.", "A frozen block takes no card.", "Sand the Blocks sands the blocks you leave empty: next turn the card laid on one gains tiers."],
+      rules: ["course.width", "course.stands", "course.full", "course.sand"],
     }),
     row({
       id: T.width,
@@ -478,6 +521,7 @@ export const terms: GameTerms = {
         "A card's tier is its metal: wood, stone, bluesilver, lake-iron, then roots-metal, each stronger than the last.",
         "The forge raises a card's tier after a fight.",
         "In a Work a card fires at its tier, raised by every tier it gained to its left. A gained tier lasts this Work, stacks, and has no top.",
+        "A lifted card hits, guards and digs for more. The tiers, the lights and the cards a card gives go by its own metal, so only the forge raises those.",
         "A card that fires a tier higher for the rest of the fight keeps that tier until the fight ends.",
       ],
       rules: ["course.tier", "course.forge"],
@@ -563,11 +607,11 @@ export const terms: GameTerms = {
       name: "spike",
       kind: "term",
       forms: ["spikes?"],
-      short: "A card that stands and fires at every Work with no further act, with no top. It rings each time it fires.",
+      short: "A card that stands and fires at every Work with no further act, with no top. It makes noise as it works.",
       page: [
         `The spikes are ${listed(SPIKES)}.`,
         "A spike either adds to its own number each time it fires, or reads a count; never both, and neither has a top.",
-        "It rings, and its noise goes on to the act's count.",
+        "It rings each time it fires, but a Temper with no edge to lift is silent after the Work it was laid in. Its noise goes on to the act's count.",
       ],
       rules: ["course.spike", "noise.heard"],
     }),
@@ -577,7 +621,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["edges?"],
       short: "A tool that hits. The cards that lift edges lift every card whose words start with Edge.",
-      page: ["A card whose words start with Edge is an edge: a tool that hits.", "Temper, the Anvil and some other cards lift or repeat the edges to their right, and say so.", "Temper counts the edges to its right, one laid on the seam's face to dig among them."],
+      page: ["A card whose words start with Edge is an edge: a tool that hits.", "Temper, the Anvil and some other cards lift or repeat the edges to their right, and say so.", "Temper counts the edges to its right, one laid on the seam's face to dig among them.", "Draw the Edge makes the next card an edge for that Work alone, whatever it is."],
       rules: ["course.temper-row", "course.count"],
     }),
     row({
@@ -625,7 +669,7 @@ export const terms: GameTerms = {
       short: "A light lights every foe while it stands. Lights lit is how many stand this fight, on the course or beside it.",
       page: [
         "A card that says it is a light lights every foe while it stands, on its block or beside the course.",
-        "Lights lit counts every light standing in this fight, beside the course too.",
+        "Lights lit counts every light standing in this fight, beside the course too. A card that counts as more than one says so.",
         "A foe no light falls on is in the dark, and what the dark does depends on the place.",
       ],
       rules: ["light.fell", "light.salt", "light.hall", "course.count"],
@@ -640,6 +684,7 @@ export const terms: GameTerms = {
         "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls.",
         "In the caves every unlit night thing is Ravenous: each of its hits deals more.",
         "In the Old Country no foe's intent shows until a light stands.",
+        "While you carry a Hard Hat, hits from the meadow's dark meet your Guard, and no night thing in the caves is Ravenous.",
         "The dark hides the move a foe will make next, never the order of the moves it repeats.",
       ],
       rules: ["light.fell", "light.salt", "light.hall", "light.order"],
@@ -698,8 +743,8 @@ export const terms: GameTerms = {
       // Only a hit's reach: "the Work reaches it" and "the noise reaches 3" are other senses (W1 r1 p1, looker-rules F1,
       // LN450), so a form is the keyword's own phrase.
       forms: ["Reach", "reach(?:es)? past", "(?<=hits? that )reach(?:es)?"],
-      short: "A hit that reaches passes Wren's walls. Her Guard still takes it.",
-      page: ["A hit that reaches passes Wren's walls.", "Her Guard still takes it first.", "To stop it at her walls, lay Get Behind the Wall: until her next turn, hits that reach meet them.", "A foe's move that reaches says so: \"reaches past your walls\"."],
+      short: "A hit that reaches passes Wren's walls. Her Guard still takes it, unless the meadow's dark hides the foe.",
+      page: ["A hit that reaches passes Wren's walls.", "Her Guard still takes it first, unless it comes out of the dark on the meadow: then only her health meets it, until a light stands.", "To stop it at her walls, lay Get Behind the Wall: until her next turn, hits that reach meet them.", "A foe's move that reaches says so: \"reaches past your walls\"."],
       rules: ["course.guard-first"],
     }),
     row({
@@ -784,7 +829,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["digs?", "dug", "digging"],
       short: "A card that digs, laid on the seam's face, takes ore from the seam. Each ore dug makes one noise.",
-      page: ["A card that digs, laid on the seam's face, digs ore in place of the rest of its words.", "Each ore dug makes one noise, unless a Muffle to its left quiets it.", "Ore dug goes to the pack as the fight is won."],
+      page: ["A card that digs, laid on the seam's face, digs ore in place of the rest of its words.", "Each ore dug makes one noise, unless a Muffle to its left quiets it. Ore shaken loose is no dig, and is heard all the same.", "Ore dug goes to the pack as the fight is won."],
       rules: ["course.face", "noise.heard"],
     }),
     row({
@@ -796,6 +841,7 @@ export const terms: GameTerms = {
       page: [
         "Ore goes to the pack as the fight is won. A harder fight pays more, in its place's metal.",
         "The forge spends it to raise your cards.",
+        "A card that spends ore in a fight spends your pack's. Ore dug in the same fight is not there yet.",
         "Ore dug this fight counts the ore dug from the seam and the ore shaken loose.",
         "Ore dug beyond the seam's own counts the ore dug past what the seam held, and the ore a card's words say counts as beyond it.",
       ],
@@ -811,6 +857,7 @@ export const terms: GameTerms = {
         "After each fight won, the forge raises cards one tier at a time while the ore lasts.",
         "Each raise lifts a card no higher than the metal of the ore it is paid in: 3 bluesilver, 4 lake-iron or 6 roots-metal ore a tier.",
         "Keld's Old Apron, carried, lets a raise go past that metal, at twice the price. Keld's Commission, laid in a fight, makes the next raise cost no ore.",
+        "A night spent up with Keld at a Rest raises one card for no ore, as high as the metal of that act's seams.",
         "A card whose words say it rises two tiers a raise rises both for one raise's price.",
       ],
       rules: ["course.forge", "course.forge-more"],
@@ -835,7 +882,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["rings?"],
       short: "A spike or a card's noise. Each ring is one noise.",
-      page: ["A spike rings one noise each time it fires.", "A card that says it makes noise rings as a spike does.", "A ring goes on to the act's count, as dug ore does."],
+      page: ["A spike rings one noise each time it fires, but a Temper with no edge to lift is silent after the Work it was laid in.", "A card that says it makes noise rings as a spike does.", "A ring goes on to the act's count, as dug ore does."],
       rules: ["noise.heard", "noise.act-count"],
     }),
     row({
@@ -928,7 +975,7 @@ export const terms: GameTerms = {
       kind: "status",
       forms: ["Ravenous"],
       short: "In the caves every unlit night thing is Ravenous: each point adds 1 to every hit it makes.",
-      page: ["It lasts while the night thing stands unlit. A light settles it, and it stops being Ravenous.", "No card or keepsake gives it."],
+      page: ["It lasts while the night thing stands unlit. A light settles it, and it stops being Ravenous.", "No card or keepsake gives it, and while you carry a Hard Hat none has it."],
       rules: ["light.salt"],
     }),
     row({

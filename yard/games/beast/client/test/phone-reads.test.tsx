@@ -13,6 +13,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { forgetPages, setPagesFile } from "../../../../packages/shell/src/wiki/pages.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { STARSTRUCK } from "../../content/keys.ts";
 import { engine } from "../engine.tsx";
@@ -113,6 +114,24 @@ describe("a keyword's meaning under a finger", () => {
   });
 });
 
+describe("a card's sheet and the wiki", () => {
+  afterEach(() => forgetPages());
+  // Regression (LN496, 2026-12-22): a card held on a phone opens its sheet, which led to its words' pages and not to its own.
+  it("gives the way to the card's own page under its close mark", () => {
+    const store = framed("fight");
+    const o = engine.observe(record("fight").save as never) as BeastObs;
+    const card = (encounterOf(o)?.hand as unknown as readonly (CardFaceView & { readonly uid: number })[])[0]!;
+    setPagesFile({ v: 1, game: "t", title: "T", build: "", pages: [{ id: `c:${card.card}`, kind: "card", title: card.name, text: "", links: [] }] });
+    const sheet = drawn(store, PHONE, () => createElement(PhoneSheet, { room: { x: 0, y: 0, ...PHONE }, card, uid: card.uid, o, close: () => {} }));
+    const way = tagsWith(sheet, { "data-control": "card-page", "data-wiki-link": `c:${card.card}` });
+    expect(way).toHaveLength(1);
+    const close = tagsWith(sheet, { "data-control": "sheet-close" })[0]!;
+    expect(px(way[0]!, "left")).toBe(px(close, "left"));
+    expect(px(way[0]!, "top")).toBeGreaterThanOrEqual(px(close, "top") + TAP);
+    for (const side of ["width", "height"]) expect(px(way[0]!, side)).toBeGreaterThanOrEqual(TAP);
+  });
+});
+
 describe("a card's marks on its tab", () => {
   /** What each mark in `markup` writes, by its glyph. */
   const marksOf = (markup: string) => [...markup.matchAll(/data-card-number="(\w+)"[^>]*>(.*?)<\/span>(?=<span|<\/span>|$)/g)].map((m) => [m[1], m[2]!.replace(/<[^>]*>/g, "")]);
@@ -170,6 +189,20 @@ describe("the cards out this turn on a phone", () => {
     expect(played).toContain(PILE_TIPS.played.title);
     for (const c of out) expect(played, "the drawer's played cards").toContain(c.name);
     expect(between(markup, `data-pile-section="${ZONE.exhausted}"`, "</section>")).toContain(PILE_TIPS.exhausted.title);
+  });
+});
+
+describe("a card in the Cardboard Box on a phone", () => {
+  it("stands in the box on the floor by him, and is no used-up card in the discard pile's drawer", () => {
+    const store = framed("fight-boxed");
+    const boxed = presentedHand(modelOf(store))!.box;
+    expect(boxed.map((c) => c.name)).toEqual(["Duck"]);
+    for (const size of PHONES) {
+      const markup = drawn(store, size);
+      expect(tagsWith(markup, { "data-card-uid": String(boxed[0]!.uid), "data-card-zone": ZONE.box }).length, `${size.w}x${size.h}`).toBe(1);
+      expect(tagsWith(markup, { "data-value-of": VALUE.box }).length, `${size.w}x${size.h}`).toBe(1);
+    }
+    expect(drawer(store, DRAWER.discard, PHONE)).not.toContain(`data-pile-section="${ZONE.exhausted}"`);
   });
 });
 

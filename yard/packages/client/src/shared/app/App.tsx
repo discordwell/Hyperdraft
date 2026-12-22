@@ -21,7 +21,7 @@ import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { TipLayer } from "../ui/TipLayer.tsx";
 import { EncounterScreen } from "../../encounter/EncounterScreen.tsx";
-import { encounterKey } from "../../encounter/keys.ts";
+import { encounterKey, undoes } from "../../encounter/keys.ts";
 import { Hub } from "../../run/hub/Hub.tsx";
 import { Prologue } from "../../run/hub/Prologue.tsx";
 import { Margin } from "../../run/hub/Margin.tsx";
@@ -194,7 +194,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       // The wiki open over the page has the keys (wiki/Panel.tsx).
       if (asking.current || wiki.isOpen()) return;
-      if (e.repeat || e.metaKey || e.altKey || (e.ctrlKey && e.key !== "z")) return;
+      if (e.repeat || e.altKey || ((e.ctrlKey || e.metaKey) && !undoes(e))) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const s = store.getSnapshot();
       // The run's opening (office-and-city.md §1.2): a key moves to the next beat, Esc goes to the case card.

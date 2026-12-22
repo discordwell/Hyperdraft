@@ -163,10 +163,8 @@ export function District(props: { readonly frame: Frame; readonly district: City
   const d = noirCity.districts[props.district];
   const W = props.frame.size.w;
   const H = props.frame.size.h;
-  const hazed = !noirCity.acts[act].open.includes(props.district);
-  const partial = noirCity.acts[act].partial.some((p) => p.district === props.district);
-  const pins = hazed && !partial ? [] : pinsOf(obs.screen, store.game.content, harrow()).filter((p) => p.district === props.district);
-  const buildings = hazed ? [] : buildingsOf(act).filter((b) => b.id !== "office" && noirCity.buildings[b.id].district === props.district);
+  const pins = pinsOf(obs.screen, store.game.content, harrow()).filter((p) => p.district === props.district);
+  const buildings = buildingsOf(act).filter((b) => b.id !== "office" && noirCity.buildings[b.id].district === props.district);
   const n = pins.length + buildings.length;
   const xs = stationXs(n);
   // The doorways stand on one line a little above the plate's floor line, their tags hung under them; on a phone high
@@ -177,11 +175,11 @@ export function District(props: { readonly frame: Frame; readonly district: City
   const spacing = n > 1 ? (xs[1]! - xs[0]!) * W : W * 0.3;
   const w = Math.min(150, (spacing - 18) / STATION_SPAN, H * 0.2);
   const { arrived } = morning(snap.lastEvents);
-  const quiet = !hazed && n === 0;
+  const quiet = n === 0;
   const open = openLead === null ? null : (obs.screen.leads.find((l) => l.lead === openLead.lead) ?? null);
   return (
-    <div data-region="district" data-hub="district" data-district={props.district} data-hazed={hazed ? "true" : undefined} className="hub">
-      <div className="hub-pic" style={{ inset: 0, filter: hazed ? "brightness(0.45) grayscale(0.4)" : undefined }}>
+    <div data-region="district" data-hub="district" data-district={props.district} data-quiet={quiet ? "true" : undefined} className="hub">
+      <div className="hub-pic" style={{ inset: 0, filter: quiet ? "brightness(0.6)" : undefined }}>
         <Art assetKey={d.plate} act={act} fit="cover" />
       </div>
       <RunBar style={{ height: 36 }} />

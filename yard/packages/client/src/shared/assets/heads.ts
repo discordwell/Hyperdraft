@@ -1,7 +1,7 @@
 // Where each painted figure's face is in its idle canvas: the face disc (shared/ui/Face.tsx) is cut there, and a
 // figure seen through a window stands with its face in the glass (layout/stand.ts standInOpening).
 
-import { artManifest } from "./resolve.ts";
+import { artManifest, catalogRow } from "./resolve.ts";
 import { artIdOf } from "./catalog.ts";
 
 /**
@@ -99,4 +99,16 @@ export function faceOf(id: string): { readonly down: number; readonly across: nu
   if (m === null || c === undefined || h === undefined) return null;
   const tall = c.height * m.spritePxPerUnit;
   return { down: Math.max(0, Math.min(1, (h[1] * c.canvas[1] - (c.baseline - tall)) / tall)), across: (h[0] * c.canvas[0] - c.anchor) / tall };
+}
+
+/**
+ * The figure a portrait is cut from for someone with no bust painted, with the face's place on it (x, y and its disc's
+ * radius, shares of the canvas): the enemy's own idle, or the person's figure; null for one with no measured face.
+ */
+export function faceFigure(who: string): { readonly key: string; readonly kind: "characters" | "people"; readonly id: string; readonly head: readonly [number, number, number] } | null {
+  const own = HEADS[artIdOf(who)];
+  if (own !== undefined && catalogRow(`char/${who}/idle`) !== null) return { key: `char/${who}/idle`, kind: "characters", id: artIdOf(who), head: own };
+  const figure = PERSON_FACE_FIGURE[who] ?? who;
+  const head = PERSON_HEADS[who];
+  return head === undefined || catalogRow(`person/${figure}`) === null ? null : { key: `person/${figure}`, kind: "people", id: figure, head };
 }

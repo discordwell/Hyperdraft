@@ -61,6 +61,13 @@ const GROWS: Readonly<Partial<Record<KindKey, readonly ScalesCount[]>>> = Object
   }),
 );
 
+/** A card with one tier's face on both, so a statement reads that face alone. */
+function faceOnly(card: CardDef, tier: number): CardDef {
+  if (card.type === "junk") return card;
+  const face = tier > 0 ? card.upgraded : card.base;
+  return { ...card, base: face, upgraded: face } as CardDef;
+}
+
 /** A card's words at every tier of the game, as every screen reads them. */
 function wordsAt(g: Game, card: CardDef): string[] {
   return Array.from({ length: topTier(g) + 1 }, (_, tier) => cardTextAt({ game: g, combat: null }, card, tier));
@@ -79,15 +86,16 @@ function saidIn(text: string): ScalesCount[] {
 
 /**
  * Read as the gate reads it: every card that carries a module's data (`moduleData`), its words at each tier against
- * what the game's defining module states for it. One line a tier where the words say a count the statement leaves out,
- * or the statement names a count the words do not say. Empty when they agree.
+ * what the game's defining module states for that tier's face (2026-12-22: Selfie reads Starstruck on its better face
+ * alone). One line a tier where the words say a count the statement leaves out, or the statement names a count the words
+ * do not say. Empty when they agree.
  */
 function disagreements(g: Game): string[] {
   const scales = g.rules.mechanics.defining.scales!;
   const out: string[] = [];
   for (const card of Object.values(g.content.cards).filter(moduleData)) {
-    const states = scales(g, card);
     wordsAt(g, card).forEach((text, tier) => {
+      const states = scales(g, faceOnly(card, tier));
       const heard: readonly string[] = saidIn(text);
       for (const c of heard) if (!states.includes(c)) out.push(`${card.name} at tier ${tier}: says ${c}, states ${states.join(", ") || "nothing"}`);
       for (const c of states) if (!heard.includes(c)) out.push(`${card.name} at tier ${tier}: states ${c}, says ${heard.join(", ") || "nothing"}`);
@@ -99,11 +107,11 @@ function disagreements(g: Game): string[] {
 describe("scales: what each cage card grows with (LN14)", () => {
   // A3 r1 (2026-12-17): the plan now counts the decided pool's scalers, which test/plan.test.ts holds the pack within
   // while A3's authors write it; this test holds the probe's 53 kinds until they do.
-  it("the 53 kinds: the 25 scalers state their counts, every other kind nothing", () => {
+  it("the 53 kinds: the 33 scalers state their counts, every other kind nothing", () => {
     const g = wordsGame();
     expect(KEYS).toHaveLength(53);
     for (const k of KEYS) expect([k, cageScales(g, g.content.cards[kindId(k)]!)]).toEqual([k, GROWS[k] ?? []]);
-    expect(KEYS.filter((k) => cageScales(g, g.content.cards[kindId(k)]!).length > 0)).toHaveLength(25);
+    expect(KEYS.filter((k) => cageScales(g, g.content.cards[kindId(k)]!).length > 0)).toHaveLength(33); // 2026-12-22: the two prizes' better faces, Hello's and Slam the Door's, and three cards that read this turn and hand
   });
 
   it("the cage states it and words it: its `scales` is cageScales, its `cardText` cageCardText, its card words cageOpText", () => {
@@ -117,18 +125,19 @@ describe("scales: what each cage card grows with (LN14)", () => {
     for (const [ev, c] of Object.entries(GROWS_WITH)) expect([ev, SCALES_COUNTS.includes(c)]).toEqual([ev, true]);
   });
 
-  it("every scaler's words say its count at both tiers, and no other kind's words say any count", () => {
+  it("every scaler's words say its count at each tier whose face reads it, and no other kind's words say any count", () => {
     const g = wordsGame();
     for (const k of KEYS) {
-      const words = wordsAt(g, g.content.cards[kindId(k)]!);
+      const card = g.content.cards[kindId(k)]!;
+      const words = wordsAt(g, card);
       expect(words).toHaveLength(2);
-      words.forEach((text, tier) => expect([k, tier, text, saidIn(text)]).toEqual([k, tier, text, GROWS[k] ?? []]));
+      words.forEach((text, tier) => expect([k, tier, text, saidIn(text)]).toEqual([k, tier, text, cageScales(g, faceOnly(card, tier))]));
     }
   });
 
   it("the adders say what they add and never a count: Hype, bars and Fright put on as a number", () => {
     const g = wordsGame();
-    const adders: readonly KindKey[] = ["hype_man", "wait_for_it", "double_dare", "crowd_wild", "put_up_bars", "steel_bars", "surprise"];
+    const adders: readonly KindKey[] = ["hype_man", "double_dare", "crowd_wild", "put_up_bars", "steel_bars", "surprise"];
     for (const k of adders) {
       const words = wordsAt(g, g.content.cards[kindId(k)]!);
       expect([k, words.flatMap(saidIn)]).toEqual([k, []]);
@@ -136,10 +145,11 @@ describe("scales: what each cage card grows with (LN14)", () => {
     }
   });
 
-  it("the phrases an adder could say by accident are said by none: Slam the Door's condition and A Hundred Days' hardest pusher", () => {
+  it("the phrases an adder could say by accident are said by none: Slam the Door's condition at its plain face and A Hundred Days' hardest pusher", () => {
     const g = wordsGame();
     for (const k of ["slam", "hundred_days", "last_one", "duck"] as const) {
-      const words = wordsAt(g, g.content.cards[kindId(k)]!);
+      // Slam the Door's better face grows with the heads it shuts in (2026-12-22).
+      const words = wordsAt(g, g.content.cards[kindId(k)]!).slice(0, k === "slam" ? 1 : 2);
       expect([k, words.flatMap(saidIn)]).toEqual([k, []]);
     }
     expect(wordsAt(g, g.content.cards[kindId("hundred_days")]!)[0]).toMatch(/pushes hardest/);

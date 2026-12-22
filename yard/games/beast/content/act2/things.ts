@@ -13,7 +13,10 @@
 //
 // A4 r3, the fixer (2026-12-21; LN746): O-5 and the three Hard rooms' SCPs are sized past a drawing deck's big turn
 // (`BIG_TURN`), not from Act 1: O-5 200/30, SCP-914 155/20, SCP-049 160/24, SCP-106 170/30. The Hard tuning (2026-12-22)
-// brought O-5 to 175/30 and a count of 1.
+// brought O-5 to 175/30 and a count of 1, SCP-914 to 137/20 and SCP-049 to 140/24, with gentler hits. Read on 208
+// arrivals at the six Hard rooms of Acts 2 and 3 (whole Hard runs of the player whose decks draw little, a room walked
+// past included), it won 75% before and 84% after (8 points more, 4 to 12). With 35 health or more at the door it won 93%
+// and then all 128, for 19 health, where a plain room of these acts costs it 10 to 12.
 //
 // The Hard rooms (A4 r3, the act-two author, 2026-12-21; LN703, the owner: "The elites really should be famous/popular
 // SCPs! ... Obviously these should scale in power"): three entries of the SCP Wiki (credited in bible/story.ts
@@ -42,7 +45,8 @@
 
 import type { ActionDef, EnemyDef, EnemyId, HowDone, NonEmpty, Op } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
-import type { ThingClass, ThingData } from "../../mechanics/types.ts";
+import { tallyTrait } from "../../mechanics/cage/tally-words.ts";
+import type { Tally, ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
 
@@ -76,6 +80,8 @@ type ThingTwo = {
   readonly moves: NonEmpty<Move>;
   readonly hides?: true;
   readonly counts?: number;
+  /** What it counts of his turn while it is loose (mechanics/types.ts `Tally`). */
+  readonly tally?: Tally;
 };
 
 const hit = (name: string, how: HowDone, n: number, times = 1): Move => ({ name, how, hit: n, times });
@@ -90,10 +96,10 @@ const rots = (name: string, how: HowDone, n: number, times: number, bars: number
  * The big first turn a drawing deck lands on Act 2's boss and Hard rooms (A4 r3, the fixer, 2026-12-21; LN746, from the
  * balance paper's section for the builders of the new bosses, run/notes/balance-paper-2026-12-21.md): the owner's two
  * engine decks shut the Director on turn 1 landing 140 and 193 Fright with 49 to 63 bars standing, and shut an Act 2
- * Hard room on turn 1 in 5 of 6 meetings. On Hard, O-5 still stands after a turn of `fright` with `bars` up, and on both
- * difficulties each Hard room's SCP after a turn of `elite`: each one's nerve is past the whole turn's Fright, so not
- * even a turn that lands all of it on that one thing runs it in (a Hundred Days needs it in the cage). Rough numbers:
- * the Hard tuning stage sizes them against the drawing player (LN747).
+ * Hard room on turn 1 in 5 of 6 meetings. On Hard, O-5 still stands after a turn of `fright` with `bars` up, and each
+ * Hard room's SCP after a turn of `elite`: each one's nerve is past the whole turn's Fright, so not even a turn that
+ * lands all of it on that one thing runs it in (a Hundred Days needs it in the cage). Rough numbers: the Hard tuning
+ * stage sizes them against the drawing player (LN747).
  */
 export const BIG_TURN = { fright: 190, bars: 60, elite: 150 } as const;
 
@@ -103,8 +109,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   security: { name: "Office Security", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Net Gun", "gun", 7), cuts("Bolt Cutters", "club", 10, 3)] },
   // The clerks hiding in drawers and at their desks: two paper cuts, then the stapler. 6, 6.
   clerk: { name: "Clerk", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Paper Cut", "knife", 3, 2), hit("Throw the Stapler", "club", 6)] },
-  // A typewriter typing by itself: three keys, then the carriage. 6, 8.
-  typewriter: { name: "Typewriter", role: "regular", nerve: 12, push: 5, cls: "safe", moves: [hit("Clatter", "club", 2, 3), hit("Carriage Return", "club", 8)] },
+  // A typewriter typing by itself: three keys, then the carriage. 6, 8. It types every card he plays (2026-12-22): his
+  // hand of five is free, and a turn that draws more has to shut it in first.
+  typewriter: { name: "Typewriter", role: "regular", nerve: 12, push: 5, cls: "safe", tally: { of: "played", free: 5 }, moves: [hit("Clatter", "club", 2, 3), hit("Carriage Return", "club", 8)] },
   // Lab Two's rats, the size of cats. 6, 8.
   lab_rat: { name: "Lab Rat", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Nip and Nip", "bite", 3, 2), hit("Pounce", "bite", 8)] },
   // Lab Four's small things, terrified of him: a nip, then two in a panic. Four of them a room hit 12, 16.
@@ -125,28 +132,33 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   quiet: { name: "The Quiet Thing", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [mends("Eat the Noise", "reach", 3, 6), hit("Hush", "reach", 10)] },
   // SCP-914 (LN703), the Hard room before the middle: found on 1:1, it puts out a wrong copy of him; then its dial turns
   // one setting a move, Fine, Very Fine, Rough, Coarse and 1:1, round and round. On Coarse it takes the cage apart; on
-  // 1:1 again it rebuilds itself. 0 on the first turn (its copy hits), then 9, 14, 10, 5 and nothing.
+  // 1:1 again it rebuilds itself. 0 on the first turn (its copy hits), then 9, 12, 8, 4 and nothing.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 40/15 to 155/20, the smallest Hard room of the act.
+  // 2026-12-22, the Hard tuning: 155 to 137 (151 on Hard, just past that turn), hits 14, 10 and 5 to 12, 8 and 4.
+  // 50 arrivals: 86% won to 90%, 18 health lost to 17.
   scp_914: {
-    name: "SCP-914", role: "elite", nerve: 155, push: 20, cls: "safe",
+    name: "SCP-914", role: "elite", nerve: 137, push: 20, cls: "safe",
     opener: [calls("1:1", 0)],
-    moves: [hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 14), hit("Rough", "club", 10), cuts("Coarse", "club", 5, 3), { name: "1:1", how: null, hit: 0, times: 1, mend: 8 }],
+    moves: [hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 12), hit("Rough", "club", 8), cuts("Coarse", "club", 4, 3), { name: "1:1", how: null, hit: 0, times: 1, mend: 8 }],
   },
   // A wrong copy of the Beast, out of SCP-914: it has his catchphrase wrong and his prize wrong.
   copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 6, cls: "euclid", moves: [hit("Subscribe and Like!", "fist", 4, 2), hit("Wrong Prize", "fist", 9)] },
   // SCP-049 (LN703): he diagnoses the Pestilence, cures one more of the staff (a call: the cured one gets up as his
-  // patient and joins the fight), then his touch and his bone saw, round and round. 5, nothing, then 15 and 8.
+  // patient and joins the fight), then his touch and his bone saw, round and round. 5, nothing, then 12 and 6.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 46/17 to 160/24.
+  // 2026-12-22, the Hard tuning: 160 to 140 (154 on Hard), hits 15 and 4 twice to 12 and 3 twice.
+  // 43 arrivals: 67% won to 93%, 26 health lost to 20. It was the one that beat a healthy deck.
   scp_049: {
-    name: "SCP-049", role: "elite", nerve: 160, push: 24, cls: "euclid",
+    name: "SCP-049", role: "elite", nerve: 140, push: 24, cls: "euclid",
     opener: [hit("Diagnose", "reach", 5), calls("The Cure", 0)],
-    moves: [hit("His Touch", "reach", 15), hit("Bone Saw", "knife", 4, 2)],
+    moves: [hit("His Touch", "reach", 12), hit("Bone Saw", "knife", 3, 2)],
   },
   // One of the staff SCP-049 has cured, up and walking about: a shamble, then a grab. 5, 8.
   patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 7, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
   // SCP-106 (LN703), alone: every move rots bars off the cage. Out of the wall first, then corrosion, his pocket
   // dimension and the rot, round and round. 7, 8, 14, 9; 2, 3, 2 and 4 bars.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 62/22 to 170/30, the biggest, as he stands alone.
+  // 2026-12-22, the Hard tuning: kept. 47 arrivals: 81% won, and all 26 at 35 health or more, for 19 health.
   scp_106: {
     name: "SCP-106", role: "elite", nerve: 170, push: 30, cls: "keter",
     opener: [rots("Out of the Wall", "reach", 7, 1, 2)],
@@ -194,7 +206,7 @@ export function actTwoThingDef(key: ActTwoThingKey): EnemyDef {
   }));
   const opened = t.opener?.length ?? 0;
   const cycle = actions.slice(opened).map((a) => a.id);
-  const data: ThingData = { push: t.push, cls: t.cls, ...(t.hides === true ? { hides: true as const } : {}), ...(t.counts === undefined ? {} : { counts: t.counts }) };
+  const data: ThingData = { push: t.push, cls: t.cls, ...(t.hides === true ? { hides: true as const } : {}), ...(t.counts === undefined ? {} : { counts: t.counts }), ...(t.tally === undefined ? {} : { tally: t.tally }) };
   return {
     id: actTwoThingId(key),
     name: t.name,
@@ -204,6 +216,7 @@ export function actTwoThingDef(key: ActTwoThingKey): EnemyDef {
     pattern: { actions: nonEmpty(actions, `${key}'s moves`), opener: actions.slice(0, opened).map((a) => a.id), then: { kind: "cycle", order: nonEmpty(cycle, `${key}'s cycle`) }, swaps: [] },
     triggers: [],
     mech: { [CAGE]: data },
+    ...(t.tally === undefined ? {} : { traits: [{ id: `${PREFIX}a2_${key}_tally`, ...tallyTrait(t.tally) }] }),
   };
 }
 

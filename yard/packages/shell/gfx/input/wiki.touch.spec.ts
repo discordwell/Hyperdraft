@@ -9,7 +9,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
-import { ACT_MS, centre, fightWhere, finger, hold, moveOn, opened, openTip, revision, tap } from "./finger.ts";
+import { ACT_MS, centre, fightWhere, finger, handOfTabs, hold, moveOn, opened, openTip, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -39,7 +39,7 @@ const moment = (page: Page) => page.evaluate(() => ({ here: (window as unknown a
 
 async function heldFight(page: Page): Promise<Held> {
   await opened(page);
-  const t = await fightWhere(page, termOnHandCard).catch(() => null);
+  const t = await fightWhere(page, termOnHandCard, handOfTabs).catch(() => null);
   test.skip(t === null, "the game gives no terms, or no hand card says one");
   return t!;
 }
@@ -138,7 +138,7 @@ test.describe("a phone held landscape at 844 by 390, during the foe's turn", () 
   test.use({ viewport: SIZES[0] });
   test("a tap on the Rules control opens the wiki, and the replay is not skipped by it", async ({ page, browserName }) => {
     await opened(page, "hooks=1&motion=light&frozen=1");
-    const t = await fightWhere(page, termOnHandCard).catch(() => null);
+    const t = await fightWhere(page, termOnHandCard, handOfTabs).catch(() => null);
     test.skip(t === null, "the game gives no terms, or no hand card says one");
     await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
     const end = await moveOn(page);

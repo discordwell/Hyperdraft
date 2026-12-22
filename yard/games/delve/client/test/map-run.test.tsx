@@ -15,6 +15,7 @@ import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { restedWords } from "../bar.tsx";
+import { atBunk, nightsAt } from "../bunk.tsx";
 import { engine } from "../engine.tsx";
 import { PRESS_TAG, RUN_SEED, script } from "../facts.tsx";
 import client from "../index.tsx";
@@ -23,7 +24,7 @@ import { FRAME, KEY } from "../shape.tsx";
 import { OPEN_REMOVAL, REMOVE_LINE, TAKE_LINE, removeRowWidth, rewardKind, route, stockLine, traderLine } from "../views.tsx";
 import { firstControl } from "../../../../packages/shell/src/page.ts";
 import { STAGE_LINE_MS } from "../fight.tsx";
-import { LAST_STOP, cardsForSale } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, cardsForSale, facesTaken } from "../../../../packages/core/src/index.ts";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -132,8 +133,11 @@ describe("the run's first choice (LN122, LN123)", () => {
       expect(r.state.inner.screen.screen, l.key).toBe("encounter");
       const taken = l.action.t === "inner" && l.action.action.t === "takeCard" ? l.action.action.card : null;
       const deck = Object.values(r.state.inner.run.deck).map((c) => c.card as string);
-      if (taken !== null) expect(deck, l.key).toContain(taken);
-      expect(deck.length, l.key).toBe(game.content.starterDeck.length + (taken === null ? 0 : 1));
+      // A card is laid out with the partner that feeds it, and one take gives both.
+      const faces = taken === null ? [] : facesTaken(engine.observe(s).inner, taken);
+      if (taken !== null) expect(faces.map((f) => f.card), l.key).toContain(taken);
+      for (const f of faces) expect(deck, l.key).toContain(f.card);
+      expect(deck.length, l.key).toBe(game.content.starterDeck.length + faces.length);
     }
   });
 });
@@ -378,36 +382,40 @@ describe("the stops of the map that are no fight", () => {
   });
 });
 
-/** A run page with a rest open, Wren short of health, and the rest's key; `to` the page the rest goes on to. */
+/** The bunk with its night to spend, Wren short of health, and the sleep's key; `to` the page the night goes on to. */
 type RestAt = { readonly board: DelveState; readonly key: ActionKey; readonly to: string };
 
 /**
- * The first run page a quick player's run meets with a rest open, Wren short of health: as met, the rest goes straight
+ * The first bunk a quick player's run could come to, Wren short of health: as met, a night asleep goes straight
  * on into the act's middle fight (a row of one); with ore for the forge's raise, it comes back to the run page, which
  * the raise keeps open (core run/days.ts `startDay`).
  */
 const RESTS: readonly RestAt[] = (() => {
-  let at: { readonly board: DelveState; readonly key: ActionKey } | null = null;
+  let at: DelveState | null = null;
   walk(
     tough(engine.newRun({ seed: RUN_SEED, difficulty: "regular", variant: null }, engine.profiles.fresh)),
     () => at !== null,
     (_, s) => {
-      const rest = s.inner.screen.screen === "board" ? travels(s).find((t) => t.does === "rest") : undefined;
-      if (rest !== undefined && at === null) at = { board: { ...s, inner: { ...s.inner, run: { ...s.inner.run, hp: s.inner.run.maxHp - 300 } } }, key: rest.key };
+      const rest = s.inner.screen.screen === "board" ? travels(s).find((t) => t.does === "either") : undefined;
+      if (rest === undefined || at !== null) return;
+      const come = engine.step({ ...s, inner: { ...s.inner, run: { ...s.inner.run, hp: s.inner.run.maxHp - 300 } } }, rest.key);
+      if (!come.ok) throw new Error(come.reason);
+      at = come.state;
     },
     2000,
   );
-  const found = at as { readonly board: DelveState; readonly key: ActionKey } | null;
+  const found = at as DelveState | null;
   if (found === null) throw new Error("no rest met");
-  const run = found.board.inner.run;
+  const run = found.inner.run;
+  const key = nightsAt(engine.observe(found))!.sleep;
   const course = (run.mech?.["course"] ?? {}) as { readonly ore?: Readonly<Record<string, number>> };
-  const rich: DelveState = { ...found.board, inner: { ...found.board.inner, run: { ...run, mech: { ...run.mech, course: { ...course, ore: { ...course.ore, "2": 60 } } } } } } as DelveState;
+  const rich: DelveState = { ...found, inner: { ...found.inner, run: { ...run, mech: { ...run.mech, course: { ...course, ore: { ...course.ore, "2": 60 } } } } } } as DelveState;
   const to = (board: DelveState): string => {
-    const r = engine.step(board, found.key);
+    const r = engine.step(board, key);
     if (!r.ok) throw new Error(r.reason);
     return r.state.inner.screen.screen;
   };
-  return [found.board, rich].map((board) => ({ board, key: found.key, to: to(board) }));
+  return [found, rich].map((board) => ({ board, key, to: to(board) }));
 })();
 
 describe("a rest (A1 r2 verifier finding 5)", () => {
@@ -446,7 +454,7 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
         expect(m.opening).toMatchObject({ title: fight.case.name });
       }
       expect(client.views.over(store.getSnapshot().model)).toBeNull();
-      const next = m.legal.find((l) => l.action.t === "lay") ?? m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "travel" && doesAt(m.obs!.inner.run, l.action.action.stop) !== "rest")!;
+      const next = m.legal.find((l) => l.action.t === "lay") ?? m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "travel" && doesAt(m.obs!.inner.run, l.action.action.stop) !== "either")!;
       press(store, next.key);
       expect(store.getSnapshot().model.rested, r.to).toBe(0);
       expect(pageOf(store), r.to).not.toContain("data-rested");
@@ -482,35 +490,27 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
   });
 
   // ADDENDUM 10 item 7 (2026-12-19), from the case played: leaving the Trader went through a bunk at full health and into
-  // the act's boss with no map shown. The boss waits as the one way on (content/map.ts `waits`): a bunk at full health is
-  // a stop the player passes by choice on the run page; a bunk that mends says so on its own page, the boss its way on.
-  it("before the act's boss is passed by choice at full health, and the boss waits after it either way", () => {
+  // the act's boss with no map shown. The bunk holds the run on its own page until its night is spent (2026-12-22), at
+  // full health too, and the boss waits after it as the one way on (content/map.ts `waits`).
+  it("before the act's boss holds the run on its own page at any health, and the boss waits after it", () => {
     const ways = (store: Store<Shape>) => store.obs()!.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "travel" ? [{ key: l.key, stop: l.action.action.stop }] : []));
     const kindOf = (store: Store<Shape>, stop: string) => store.obs()!.inner.run.map?.stops.find((x) => x.id === stop)?.kind;
     const fresh = tough(engine.newRun({ seed: RUN_SEED, difficulty: "regular", variant: null }, engine.profiles.fresh));
-    const bunk = walk(fresh, (s) => s.inner.screen.screen === "board" && travels(s).length === 1 && travels(s)[0]!.does === "rest", () => {}, 2000);
-    const full = storeOf(bunk);
-    expect(route(full.getSnapshot().model)).toEqual({ view: "run" });
-    const [rest] = ways(full);
-    expect(ways(full)).toHaveLength(1);
-    expect(pageOf(full)).toContain(`data-action-key="${html(rest!.key)}"`);
-    press(full, rest!.key);
-    expect(full.getSnapshot().model.rested).toBe(0);
-    expect(route(full.getSnapshot().model)).toEqual({ view: "run" });
-    expect(ways(full)).toHaveLength(1);
-    expect(kindOf(full, ways(full)[0]!.stop)).toBe(LAST_STOP);
-    expect(pageOf(full)).toContain(`data-action-key="${html(ways(full)[0]!.key)}"`);
-    // Short of health, the bunk mends: its page says by how much, and its one way on is the boss.
-    const hurt = storeOf({ ...bunk, inner: { ...bunk.inner, run: { ...bunk.inner.run, hp: bunk.inner.run.maxHp - 300 } } });
-    press(hurt, rest!.key);
-    const m = hurt.getSnapshot().model;
-    expect(m.rested).toBeGreaterThan(0);
-    expect(route(m)).toEqual({ view: "rest" });
-    expect(ways(hurt)).toHaveLength(1);
-    expect(kindOf(hurt, ways(hurt)[0]!.stop)).toBe(LAST_STOP);
-    const page = pageOf(hurt);
-    expect(page).toContain(`data-slept="${m.rested}"`);
-    expect(page).toContain(`data-action-key="${html(ways(hurt)[0]!.key)}"`);
+    const last = (s: DelveState) => s.inner.run.map!.stops.find((x) => x.id === s.inner.run.map!.at)?.row === 5;
+    const bunk = walk(fresh, (s) => atBunk(engine.observe(s)) && last(s), () => {}, 2000);
+    for (const short of [0, 300]) {
+      const store = storeOf({ ...bunk, inner: { ...bunk.inner, run: { ...bunk.inner.run, hp: bunk.inner.run.maxHp - short } } });
+      expect(route(store.getSnapshot().model)).toEqual({ view: "rest" });
+      expect(ways(store)).toEqual([]);
+      press(store, nightsAt(store.obs())!.sleep);
+      const m = store.getSnapshot().model;
+      // A night that gave nothing back leaves nothing to say: the map is shown, the boss its one stop.
+      expect(route(m)).toEqual({ view: short === 0 ? "run" : "rest" });
+      expect(m.rested > 0).toBe(short > 0);
+      expect(ways(store)).toHaveLength(1);
+      expect(kindOf(store, ways(store)[0]!.stop)).toBe(LAST_STOP);
+      expect(pageOf(store)).toContain(`data-action-key="${html(ways(store)[0]!.key)}"`);
+    }
   });
 });
 

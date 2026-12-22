@@ -1,7 +1,7 @@
 # The trace gate (packages/sim/src/trace.ts), recorded by bin/trace.ts --write. Never re-record for a speed-up.
-run expert regular 1063003: lost act 3 day 11 actions 418 b35f91d1f5e92451e1050568
+run expert regular 1063003: lost act 3 day 11 actions 421 c900fe242d804c4c1d994578
 run expert regular 1063010: won act 3 day 12 actions 591 88482749044496ad4564ff48
-run expert regular 1063017: won act 3 day 12 actions 675 69eca7ba03b92c8eb95f856b
+run expert regular 1063017: won act 3 day 12 actions 675 113e63a8fa1fb5bcdf79f452
 run expert regular 1063024: lost act 3 day 8 actions 406 f1b1c6fa1471fdf22b845062
 run expert regular 1063031: won act 3 day 12 actions 659 335ccc2bab7d877b1e334cd4
 run expert regular 1063038: won act 3 day 12 actions 583 395f0ee7a22705ce23dd766f

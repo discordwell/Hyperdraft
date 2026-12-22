@@ -7,9 +7,9 @@ import { describe, expect, it } from "vitest";
 import type { GameTerms } from "../../wiki/src/registry.ts";
 import { OTHER_WORDS } from "../../wiki/src/registry.ts";
 import { parseAskFile } from "../src/wiki/ask.ts";
-import { answerLocal, termPages } from "../src/wiki/search.ts";
+import { answerLinks, answerLocal, termPages } from "../src/wiki/search.ts";
 
-const term = (id: string, title: string, short: string, asks?: string) => ({ id: `t:${id}`, kind: "term", title, short, text: `${short}${asks === undefined ? "" : `\n${OTHER_WORDS}${asks}.`}`, links: [], makes: [], reads: [] });
+const term = (id: string, title: string, short: string, asks?: string) => ({ id: `t:${id}`, kind: "term" as const, title, short, text: `${short}${asks === undefined ? "" : `\n${OTHER_WORDS}${asks}.`}`, links: [], makes: [], reads: [] });
 const FILE = parseAskFile({
   v: 1,
   game: "stub",
@@ -60,5 +60,15 @@ describe("a question in a player's own words", () => {
     const terms: GameTerms = { game: "stub", terms: [{ id: "block", name: "Block", kind: "term", short: "Hits take it before health.", page: [], rules: [], makes: [], reads: [] }], asks: { "t:block": ["shield"] } };
     expect(termPages(terms)[0]!.asks).toEqual(["shield"]);
     expect(answerLocal("how do I get a shield", null, null, terms).pages[0]).toBe("t:block");
+  });
+});
+
+describe("the pages linked under an answer", () => {
+  // Regression (2026-12-22, a phone's ask on calming): "Panic", the rule's page, stood beside "panic", the word's.
+  it("say no name twice: a rule named as a word of the game is gives way to the word's page", () => {
+    const pages = [term("block", "Block", "Hits take it before health."), { id: "u:block", kind: "rule", title: "block", text: "Block goes as your turn starts.", links: [] }, { id: "u:hand", kind: "rule", title: "Hand", text: "You draw five.", links: [] }] as const;
+    const links = (...given: string[]) => answerLinks({ answer: "", pages: given }, pages, null);
+    expect(links("u:block", "t:block", "u:hand")).toEqual(["t:block", "u:hand"]);
+    expect(links("u:block", "u:hand")).toEqual(["u:block", "u:hand"]);
   });
 });

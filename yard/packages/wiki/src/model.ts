@@ -19,6 +19,7 @@ import { compileTerms, slugOf, termsIn } from "./glossary.ts";
 import type { Chip } from "./intents.ts";
 import { actionChips } from "./intents.ts";
 import type { WikiOwn } from "./own.ts";
+import { moveNames } from "./registry.ts";
 import type { NoExample, RuleBook } from "./rules.ts";
 import type { Entity } from "./site/html.ts";
 import { entityMatchers, shadeFilter } from "./site/html.ts";
@@ -125,6 +126,9 @@ export function typeNames(game: Game): Readonly<Record<CardDef["type"], string>>
 }
 
 export const RARITY_ORDER = ["starter", "common", "uncommon", "rare", "special", "boss", "fence"] as const;
+
+/** A relic's rarity as the game says it: one only the shop sells is a shop relic (the content's word for the shop is the older `fence`). */
+export const relicRarity = (rarity: string): string => (rarity === "fence" ? "shop" : rarity);
 
 export function textCtx(game: Game): TextCtx {
   return withVoice({ game, combat: null }, "you");
@@ -296,15 +300,6 @@ export function heldThing(meaning: string): string | null {
   return /^You have (.+?)(?:, and .*)?\.$/.exec(meaning)?.[1] ?? null;
 }
 
-/** Every foe's moves' names of two words or more, each once, but a name a card, relic, enemy or case has. */
-function moveNames(game: Game): string[] {
-  const c = game.content;
-  const things = new Set([...Object.values(c.cards), ...Object.values(c.relics), ...Object.values(c.enemies), ...Object.values(c.cases)].map((x) => x.name));
-  const out = new Set<string>();
-  for (const e of Object.values(c.enemies)) for (const a of e.pattern.actions) if (/\s/.test(a.name.trim()) && !things.has(a.name)) out.add(a.name);
-  return [...out];
-}
-
 export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
   const { game, wiki, art, own } = source;
   const terms = compileTerms(wiki.terms, wiki.title);
@@ -333,8 +328,7 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
     ...cases.filter((c) => cases.filter((x) => x.def.name === c.def.name).length === 1).map((c) => ({ key: `k:${c.slug}`, name: c.def.name, path: `cases/${c.slug}.html`, matchers: entityMatchers(c.def.name, false, true) })),
     // A person named by what they are ("The landlady") is not linked: "the landlady" in a sentence may be anyone's.
     ...people.filter((p) => !/^The [a-z]/.test(p.name)).map((p) => ({ key: `p:${p.slug}`, name: p.name, path: `people.html#${p.slug}`, matchers: [p.name, ...p.also].flatMap((n) => entityMatchers(n, false)) })),
-    // A foe's move of two words or more is a name, never a term's word: "Face In" said no face, and "Dig Under" no dig
-    // (W1 r1 p1, looker-rules F15). A move of one word may be a term itself, so it is read as the text reads it.
+    // A foe's move of two words or more is a name, never a term's word (W1 r1 p1, looker-rules F15: "Face In" said no face).
     ...moveNames(game).map((name) => ({ key: `m:${slugOf(name)}`, name, path: "", matchers: entityMatchers(name, false) })),
     ...flags.flatMap((f) => {
       const held = heldThing(f.meaning);
