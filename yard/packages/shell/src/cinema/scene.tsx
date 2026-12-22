@@ -295,6 +295,13 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     }
     return group;
   }
+  /** The figure standing as `was` stands as `id` from here. */
+  function rename(was:string, id:string) {
+    const figure = cast.get(was);
+    if (!figure || cast.has(id)) return;
+    cast.delete(was);
+    cast.set(id,figure);
+  }
   /** Draws the picture. `jolt`: how far it is pushed in for a blow, 0 to 1. */
   function draw(time:number, jolt=0) {
     const zoom = 1 + .045 * jolt;
@@ -325,7 +332,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const stands = (id:string) => cast.get(id)?.stands ?? [0,0] as const;
   /** The lowest and the highest point of the figure standing as `id`, in its own units, its place's middle 0. */
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
-  return {size,place,plays,stands,body,draw,camera,
+  return {size,place,rename,plays,stands,body,draw,camera,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
