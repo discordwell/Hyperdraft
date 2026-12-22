@@ -17,6 +17,7 @@ import { handToBox, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, holdsWholeDeck } from "./deals.ts";
 import { cageOps, hidersIn, runRow, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
+import { ringAhead } from "./ring.ts";
 import { SIGN, signText } from "./foes/words.ts";
 import { cageSay, thingName } from "./words.ts";
 
@@ -79,14 +80,16 @@ function blowOf(es: EncSim, e: EnemyState, action: ActionDef | undefined, more =
 
 /**
  * What a thing that winds up will hit for as the fight stands: the move its order comes to in `turns` turns, with its count,
- * Cornered and Starstruck in it and what it counts at each turn's start until then; `n`, as its wind-up is written, made
- * harder the same way, where that move hits nobody. Regression (2026-12-22): O-5 wound up for 21 with a count of 4 on her,
- * and hit for 25; the Doorman winds up too, who counts and looks into the bag.
+ * Cornered and Starstruck in it, and what it counts and the keys it turns (ring.ts) at each turn's start until then; `n`, as
+ * its wind-up is written, made harder the same way, where that move hits nobody. Regression (2026-12-22): O-5 wound up for 21
+ * with a count of 4 on her, and hit for 25; the Doorman winds up too, who counts and looks into the bag.
  */
 export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): number {
   const e = es.enc.enemies.find((x) => x.uid === uid);
   if (e === undefined) return n;
-  const counts = (thingDataOf(es.game, e.enemy)?.counts ?? 0) * turns;
+  const d = thingDataOf(es.game, e.enemy);
+  const keys = d?.ring === undefined ? 0 : ringAhead(d.ring, (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.gate, turns);
+  const counts = (d?.counts ?? 0) * turns + keys;
   return comesTo(es, e, turns, counts) || n + stacksOf(e, CORNERED) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts;
 }
 
@@ -121,7 +124,6 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     hides: hiders.has(e.enemy),
     counts: d.counts ?? 0,
     ...(d.allOne === undefined ? {} : { allOne: d.allOne }),
-    ...(d.parts === undefined ? {} : { parts: d.parts }),
     ...(d.wanes === undefined ? {} : { wanes: d.wanes }),
     hit,
     times,

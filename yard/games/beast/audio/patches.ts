@@ -453,6 +453,11 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     for (let i = 0; i < 9; i++) s.modal(i === 0 ? 0 : s.between(0, 0.35), [{ f: s.between(3000, 6500), decay: s.between(0.05, 0.12), amp: s.between(0.4, 1) }]);
   }, 1),
 
+  // A key goes on the Doorman's ring: one small clink, and the ring settling under it.
+  "keys.clink": fx(260, -9, (s) => {
+    for (const [at, f, amp] of [[0, 4200, 1], [0.07, 3500, 0.45]] as const) s.modal(at, [{ f: s.vary(f, 0.04), decay: 0.09, amp }, { f: s.vary(f * 1.52, 0.04), decay: 0.05, amp: amp * 0.5 }]);
+  }, 1),
+
   // ---- Prize money and dares
   // The cells pay: a cash register's drawer and its bell.
   "cash.register": fx(760, -3, (s) => {

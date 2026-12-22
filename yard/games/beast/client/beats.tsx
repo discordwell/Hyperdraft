@@ -598,6 +598,12 @@ function burstBeats(cue: EventCue, at: At): readonly Beat[] {
 /** A number of the cage's: a moment for the page to show it; a change of nothing holds nothing. */
 const numberHold = (ms: number) => (e: Mech, _cue: EventCue, at: At): readonly Beat[] => (e.n === 0 ? [] : [hold(ms, at, e.n)]);
 
+/** A key on the Doorman's ring, hung or turned (mechanics/cage/ring.ts): its stamp on him. */
+const keyOn = (e: Mech, _cue: EventCue, at: At): readonly Beat[] => {
+  const foe = foeOf(e);
+  return foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.keys, at);
+};
+
 /**
  * What each of the cage's public events shows. Every event the module tells is named, so an event it adds is a type
  * error here until the screen says what it means.
@@ -663,16 +669,14 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   entered: (_e, _cue, at) => [hold(HOLD.door, at)],
   script: (_e, _cue, at) => [hold(HOLD.power, at)],
   derealized: (_e, _cue, at) => [hold(HOLD.door, at)],
-  // The Hard tuning (2026-12-22): the Doorman's door swings back on him, and a part of his nerve is gone, each its stamp.
-  // Their Fright pops as it lands, as what a cell gives him does.
+  // The Hard tuning (2026-12-22): the Doorman's door swings back on him, a stamp. Its Fright pops as it lands, as what a
+  // cell gives him does. His keys, as one is hung and as one is turned, each a stamp.
   swung: (e, _cue, at) => {
     const foe = foeOf(e);
     return foe === null ? [] : stampOn(thingFigure(foe), "swing", at);
   },
-  part: (e, _cue, at) => {
-    const foe = foeOf(e);
-    return foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.parts, at);
-  },
+  keyHung: keyOn,
+  keyTurned: keyOn,
   allOne: () => [],
   // The deals' (cage/deals.ts): the cards' own flights show a hand that comes back; a card gone for good holds a moment.
   back: () => [],

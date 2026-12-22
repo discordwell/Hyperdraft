@@ -35,7 +35,7 @@ export const SOUNDS = [
   "door.shut", "door.held", "door.burst", "door.locked", "cell.head",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
-  "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle",
+  "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
   // Prize money and dares
   "cash.register", "cash.double", "coins.in", "coins.out", "dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat",
   // His body
@@ -202,7 +202,9 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   // Fright landing.
   swung: "door.held",
   allOne: null,
-  part: null,
+  // 2026-12-22: a key hung on his ring is one small clink, and one turned is the whole ring.
+  keyHung: "keys.clink",
+  keyTurned: "keys.jingle",
 };
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */

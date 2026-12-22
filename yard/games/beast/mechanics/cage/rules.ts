@@ -30,7 +30,6 @@ import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeBreaks, foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright } from "./tuning.ts";
-import { partLeft, withinPart } from "./parts.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -187,11 +186,10 @@ export const spookedOn = (s: CageState, uid: number): number => s.spooked.reduce
 
 /**
  * Last One In's things (13.5, G2): of the loose things at half their nerve or more, the `n` with the most nerve, the most
- * first, and on a tie the first on the board. A thing whose nerve is in parts and has more left than this turn's is passed
- * over, and so is one that would not run in at its nerve (cage/foes `waits`).
+ * first, and on a tie the first on the board. One that would not run in at its nerve is passed over (cage/foes `waits`).
  */
 export function pickRunners(s: CageState, port: CagePort, n = 1): readonly number[] {
-  const fit = loose(s, port).filter((th) => frightOf(s, th) * 2 >= th.nerve && th.left <= partLeft(s, th) && !foesWait(s, port, th) && !foeMisses(s, th.uid));
+  const fit = loose(s, port).filter((th) => frightOf(s, th) * 2 >= th.nerve && !foesWait(s, port, th) && !foeMisses(s, th.uid));
   // A sort keeps board order on a tie.
   return fit.sort((a, b) => b.nerve - a.nerve).slice(0, Math.max(1, n)).map((th) => th.uid);
 }
@@ -258,20 +256,17 @@ function gave(s: CageState, uid: number, n: number): void {
  * Frighten one thing: the nerve it has left first, through the chassis (the card as its source); the rest is panic. Then
  * the families' `frightened`, with what of it is past the thing's nerve and the card lets go no further (`over`): what a
  * card may send on. What the thing's own rule keeps off is lost (`meets`). `most` is the most of a noise it takes:
- * what is past that is gone, and no card sends it on. A thing whose nerve is in parts takes at most one a turn of his
- * cards' (`whole`: a door's), and what a part keeps off reaches nothing. `stray`: Fright that lands as a card is played
- * and is not its own (the Chalk's, the echo's, a noise typed again). A thing's own rule may send on what would be panic on
- * it (`foesPass`), the same Fright where it lands; `by`: who has sent it on already.
+ * what is past that is gone, and no card sends it on. `whole`: a door's Fright, no card's own. `stray`: Fright that lands
+ * as a card is played and is not its own (the Chalk's, the echo's, a noise typed again). A thing's own rule may send on
+ * what would be panic on it (`foesPass`), the same Fright where it lands; `by`: who has sent it on already.
  */
 function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, fright: number, how: { readonly most?: number; readonly whole?: true; readonly stray?: boolean; readonly by?: readonly number[] } = {}): void {
   const th = fright <= 0 ? undefined : viewOf(port, uid);
   if (th === undefined) return;
   const own = how.stray !== true && how.whole !== true;
   if (own && cardMisses(s, uid)) return;
-  const fits = takes(s, port, ctx, th, Math.min(fright, how.most ?? fright), own);
-  const lands = how.whole ? fits : withinPart(s, port, th, fits);
-  const met = meets(s, port, ctx, th, fright, own);
-  const n = met - (fits - lands);
+  const lands = takes(s, port, ctx, th, Math.min(fright, how.most ?? fright), own);
+  const n = meets(s, port, ctx, th, fright, own);
   if (n <= 0) return;
   // What a card itself frightens wakes in a room one hand long; its noise wakes nothing (one-hand.ts).
   if (own && how.most === undefined && s.oneHand !== undefined && !s.oneHand.woken.includes(uid)) s.oneHand.woken.push(uid);
@@ -284,7 +279,7 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
     s.panic[key(uid)] = (s.panic[key(uid)] ?? 0) + past;
     port.emit("panicked", past, uid);
   }
-  if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: how.most === undefined ? Math.max(0, met - Math.max(fits, th.left)) : 0, by });
+  if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: how.most === undefined ? Math.max(0, n - Math.max(lands, th.left)) : 0, by });
   if (on != null) frighten(s, port, ctx, on, past, { ...(how.stray === undefined ? {} : { stray: how.stray }), by: [...by, uid] });
 }
 
@@ -292,8 +287,7 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
 function toNerve(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void {
   const th = viewOf(port, uid);
   if (th === undefined || th.left <= 0) return;
-  const n = withinPart(s, port, th, th.left);
-  if (n <= 0) return;
+  const n = th.left;
   port.loseNerve(uid, n);
   gave(s, uid, n);
   if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: 0 });
@@ -1175,7 +1169,6 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   // A4 r3 (LN704, LN717): the things' turn after a burst is over, and with it what got out breaking the bars.
   delete s.breaking;
   delete s.through;
-  delete s.given;
   if (turn > 1) {
     for (const th of port.things()) {
       if (th.counts <= 0) continue;

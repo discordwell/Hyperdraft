@@ -236,12 +236,22 @@ export const STANCES = {
   shut: ofItsBody,
   shut_2: ofItsBody,
   shut_3: ofItsBody,
+
+  // ---- each key hung on the Doorman's ring, and each he has turned (2026-12-22; mechanics/cage/ring.ts): doorman.ts draws them, and he stands as he stood.
+  key_1: ofItsBody, key_2: ofItsBody, key_3: ofItsBody, key_4: ofItsBody, key_5: ofItsBody, key_6: ofItsBody, key_7: ofItsBody,
+  lit_1: ofItsBody, lit_2: ofItsBody, lit_3: ofItsBody, lit_4: ofItsBody, lit_5: ofItsBody, lit_6: ofItsBody, lit_7: ofItsBody,
 } as const;
 export type Stance = keyof typeof STANCES;
 const SHUT = ["shut", "shut_2", "shut_3"] as const satisfies readonly Stance[];
 export const isShut = (so: Stance): boolean => (SHUT as readonly Stance[]).includes(so);
 /** How the `k`th thing behind one door stands. */
 export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.length - 1)]!;
+/** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
+export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
+export const isKey = (so: Stance): boolean => /^(key|lit)_\d$/.test(so);
+/** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
+export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
+  ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);
 /**
  * How the Doorman stands before each move of his two forms, by its name (content/act3/things.ts), so his body says what
  * comes next: a bow, his door flapping, his bell, three gloves up, his little door open for whoever comes in, or, before
