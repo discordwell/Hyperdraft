@@ -10,14 +10,17 @@ describe("the Extra Dog", () => {
     const f = foeFight(["extra_dog", "monitor"]);
     const turn = asShown(f);
     const without = asShown(foeFight(["monitor"]));
-    expect([moveOf(f, 0), kinds(turn), turn.lost]).toEqual(["Fetch 0", ["sits"], without.lost]);
+    expect([moveOf(f, 0), kinds(turn), turn.lost]).toEqual(["Sit and Stare 0", ["sits"], without.lost]);
     expect(turn.said).toEqual(["The Extra Dog sits and stares, and does nothing."]);
   });
 
   it.each([[false, 8], [true, 9]] as const)("alone it hits 8 three times, 9 on Hard (hard %s)", (hard, n) => {
-    const f = foeFight(["extra_dog"], [], { hard });
+    const f = foeFight([{ key: "extra_dog", move: "Fetch" }], [], { hard });
     expect(moveOf(f, 0)).toBe(`Fetch ${n}x3`);
-    expect(asShown(f)).toMatchObject({ signs: [], lost: 3 * n });
+    const turn = asShown(f);
+    expect(turn).toMatchObject({ signs: [], lost: 3 * n });
+    // And again the next turn, while nothing has come to sit with it.
+    expect(moveOf(turn.after, 0)).toBe(`Fetch ${n}x3`);
   });
 
   it("the card that would leave it alone shows it getting up, if the door will hold", () => {
@@ -27,7 +30,7 @@ describe("the Extra Dog", () => {
     expect(asShown(f)).toMatchObject({ does: "shut", lost: 24 });
     // The bars will not hold it, so it is loose again before the dog looks round.
     const short = playIn(foeFight(row, ["surprise"], { bars: 12 }), 0, 1);
-    expect(moveOf(short, 0)).toBe("Fetch 0");
+    expect(moveOf(short, 0)).toBe("Sit and Stare 0");
     expect(kinds(asShown(short))).toEqual(["sits"]);
   });
 
