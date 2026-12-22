@@ -102,7 +102,7 @@ def _side(game: Any, pid: str, seat: str, seen: list, shown: Any) -> dict[str, A
 def mana(game: Any, pid: str) -> dict[str, int]:
     """What the untapped sources can make: the most of each colour, and in total."""
     sources = game.mana_system.get_untapped_mana_sources(pid)
-    out = {"total": sum(max((len(o) for o in s.options), default=0) for s in sources)}
+    out = {"total": sum(s.most for s in sources)}
     for kind, n in game.mana_system.get_available_mana(pid).items():
         if n:
             out[kind.value] = n

@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from src.ai.cat_house.port import PORT, cat_id, covered, heard
+from src.ai.cat_house.port import PORT, cat_id, covered, heard, move_of
 from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
 from src.table.game import Setup
@@ -359,3 +359,15 @@ def test_every_board_and_every_look_ahead_can_be_told_in_words():
         if match.legal():
             match.act(rng.choice(match.legal()).id)
     assert unsure
+
+
+@pytest.mark.parametrize("deck", DECKS)
+def test_every_move_offered_has_a_name_of_its_own_and_can_be_made(deck):
+    for seed, other in enumerate(DECKS):
+        a, b = DECKS[deck], DECKS[other]
+        h, rng = E.deal(((a.head, a.cats), (b.head, b.cats)), seed), random.Random(seed)
+        while (d := PORT.decision(h)) is not None:
+            moves = PORT.legal(h, d)
+            assert len({m.id for m in moves}) == len({m.label for m in moves}) == len(moves)
+            assert [move_of(h, m) for m in moves] == E.legal(h)
+            assert PORT.apply(h, rng.choice(moves)).ok

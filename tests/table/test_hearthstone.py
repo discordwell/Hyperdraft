@@ -135,6 +135,55 @@ def test_a_card_that_melts_a_stone_asks_which():
     assert [s.id for s in game.core.sides[me].hearth] == [cheap]
 
 
+def test_a_question_moves_no_card_on_the_board():
+    """The page takes the first place a card is named in for where it stands."""
+    game, me, foe = table("Warrior", "Mage")
+    game.core.sides[me].mana = 5
+    lay(game, me, "old_river", "coal_thrower")
+    before = {id: at for at, id in enumerate_places(GAME.board(game, "p1"))}
+    make(game, f"play:{hold(game, me, 'pour')[0]}:{game.core.sides[foe].hero_id}")
+    board = GAME.board(game, "p1")
+    assert board["ask"]["cards"]
+    after = {id: at for at, id in enumerate_places(board)}
+    assert {id: after[id] for id in before} == before
+
+
+def enumerate_places(board: dict) -> list[tuple[str, str]]:
+    """Every place and the card named there, the last place first."""
+    out = []
+
+    def walk(value, path):
+        if isinstance(value, str) and value in board["cards"]:
+            out.append((path, value))
+        elif isinstance(value, list):
+            for v in value:
+                walk(v, path)
+        elif isinstance(value, dict):
+            for key, v in value.items():
+                if key != "cards" or path:
+                    walk(v, f"{path}.{key}")
+
+    walk(board, "")
+    return out[::-1]
+
+
+def test_a_stone_played_from_the_hearth_is_taken_back_and_played():
+    game, me, foe = table()
+    s = game.core.sides[me]
+    [stone] = lay(game, me, "ember_mountain")
+    lay(game, me, *["old_river"] * 8)
+    s.mana = 9
+    by_steps = game.copied()
+    make(by_steps, f"take:{stone}")
+    straight = [a for a in HAND.legal(game, HAND.decision(game)) if a.id.startswith("back+") and a.source == str(stone)]
+    after = {a.id: a for a in HAND.legal(by_steps, HAND.decision(by_steps)) if a.kind == "play" and a.source == str(stone)
+             and not a.disabled_reason}
+    assert straight and {a.id for a in straight} == {f"back+{id}" for id in after}
+    make(game, straight[0].id)
+    make(by_steps, straight[0].id.removeprefix("back+"))
+    assert HAND.facts(game) == HAND.facts(by_steps)
+
+
 @pytest.mark.parametrize("cls", CLASSES)
 def test_every_move_of_every_deck_can_be_made_and_is_told_apart(cls):
     """Whole matches of any legal moves: no card fails, no two moves read the same, no card is lost or doubled."""

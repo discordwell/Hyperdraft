@@ -41,7 +41,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   const [was] = useState(() => {
     const last = lastPicked(game.id);
     const there = (deck: string) => served.decks.some((d) => d.id === deck);
-    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: last?.level ?? 'regular' };
+    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: last?.level ?? 'hard' };
   });
   const [you, setYou] = useState(was.you);
   const [foe, setFoe] = useState(was.foe);

@@ -8,7 +8,7 @@ The Bedraggled Earl until their bowl stands one below its limit. Princess Mayhem
 
 ## Lines
 
-Lead Hairball for the bowl when they have three there: the smaller number wins, so he goes home with them and all are sick. Lead Eclipse for the sunbeam when they have filled it: it then pays nothing at all.
+Lead Hairball for the bowl when they have three there: the smaller number wins, so he goes home with them and all are sick. The Yowling Stranger, lost the same way, makes all their cats 3 worse. Lead Eclipse for the sunbeam when they have filled it: it then pays nothing at all.
 
 The Landlord pays 1 for each cat on their couch, and nobody can be stopped from sitting down.
 

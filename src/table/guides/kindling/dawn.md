@@ -1,0 +1,29 @@
+## The plan
+
+Change who stands in front every turn. Helmbeak strikes harder in the turn he arrives, Gryphon Rider and Twinblade hurt the enemy just by arriving, Downy heals everybody. Hit, step back, hit with another: their blows land on whoever is freshest.
+
+Two Helmbeaks taking turns carry the middle of the match. Twinblade is the end of it: three on arrival, six more with both blades, and the claws of what she has eaten count twice.
+
+## What to keep
+
+Changing of the Guard: it heals, it costs no light and it leaves your step free, so two arrive in one turn. Temper for Twinblade.
+
+## Lines
+
+Gryphon forward by the guard, then step to Helmbeak: two damage, then five.
+
+Emberchick comes back to your hand when it falls and leaves no ghost for them. Stand it in front whenever you only need a body.
+
+Doorstone in front cannot be pulled away and draws a card a turn, but does not strike. Use it while two are growing behind it.
+
+Highsun lights a candle when you grow into her. When you are at three or fewer, she comes before Twinblade.
+
+## Traps
+
+A grown one leaves a light each time it steps back. Go forward with full lights and back with the ones to spare, or let Sunplume make it free.
+
+Do not feed the front that will step back this turn unless the light finishes a form.
+
+## Against The Red Tent
+
+Sending small ones to arrive costs you candles here: they bite back when they fall. Arrive with seven health or more.

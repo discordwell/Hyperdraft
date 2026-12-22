@@ -54,7 +54,7 @@ def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, 
         return None
     record = json.loads(path.read_text())
     setup = Setup(**{**record["setup"], "decks": tuple(record["setup"]["decks"])})
-    return Match.replay(match_id, setup, record.get("log") or record["moves"]), record.get("guest")
+    return Match.replay(match_id, setup, record["log"] if "log" in record else record["moves"]), record.get("guest")
 
 
 def tidy(now: Optional[float] = None, folder: Optional[Path] = None) -> int:
