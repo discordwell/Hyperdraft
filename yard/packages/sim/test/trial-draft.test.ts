@@ -116,7 +116,7 @@ describe("a foe whose fight the game itself breaks off with an error", () => {
 describe("the trials of a run", () => {
   it("take no more work than their share of the run's own fights, but for the rounds every reward gets", () => {
     const share = 2;
-    const bot = new TrialDraftBot(game, makeBot(game, { bot: "t2" }), BOT_DEFAULTS, { ...TRIAL_DRAFT, least: 1, most: 1000, behind: 99, share });
+    const bot = new TrialDraftBot(game, makeBot(game, { bot: "t2" }), BOT_DEFAULTS, { ...TRIAL_DRAFT, least: 1, most: 1000, behind: 99, share, ahead: 0 });
     const rewards: Tried[] = [];
     bot.onTried = (t) => void rewards.push(t);
     bot.reset();

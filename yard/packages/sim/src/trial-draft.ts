@@ -123,8 +123,10 @@ export type TrialDraftNumbers = {
   readonly most: number;
   /** An option this many standard errors behind the best one, bout for bout, fights no more. */
   readonly behind: number;
-  /** Search steps the trials of a run may take, for each step the player's own fights took so far. */
+  /** The work the trials of a run may take, for each step of the work of the player's own fights. */
   readonly share: number;
+  /** Fights the run is taken to have still before it, at the least, each worth its mean fight so far: a run's first rewards may spend on their account. */
+  readonly ahead: number;
   /** The cards more the deck holds at a fight, by how many acts ahead it is; no foe further ahead than the list is fought. */
   readonly more: readonly number[];
   /** How many of a card on offer the deck is tried with. */
@@ -140,7 +142,8 @@ export const TRIAL_DRAFT: TrialDraftNumbers = {
   least: 4,
   most: 24,
   behind: 1.5,
-  share: 3,
+  share: 6,
+  ahead: 3,
   more: [2, 4, 6],
   copies: 2,
   weigh: { normal: 0, elite: 1, boss: 1.5 },
@@ -227,6 +230,8 @@ export class TrialDraftBot implements Bot {
   private readonly pilot: Pilot;
   private hardness = new Hardness();
   private fought = 0;
+  private fights = 0;
+  private fighting = false;
   private tried = 0;
 
   constructor(game: Game, inner: Bot, o: BotOptions, n: TrialDraftNumbers = TRIAL_DRAFT) {
@@ -244,6 +249,8 @@ export class TrialDraftBot implements Bot {
     this.inner.reset();
     this.hardness = new Hardness();
     this.fought = 0;
+    this.fights = 0;
+    this.fighting = false;
     this.tried = 0;
   }
 
@@ -254,7 +261,10 @@ export class TrialDraftBot implements Bot {
 
   decide(obs: Observation, model: PublicModel): Decision {
     const own = this.inner.decide(obs, model);
-    if (obs.screen.view === "encounter") {
+    const fighting = obs.screen.view === "encounter";
+    if (fighting && !this.fighting) this.fights++;
+    this.fighting = fighting;
+    if (fighting) {
       this.fought += own.steps + LOOK;
       return own;
     }
@@ -273,7 +283,7 @@ export class TrialDraftBot implements Bot {
     const foes = foesAhead(this.game, state.run).filter((f) => f.act - now < this.n.more.length && this.n.weigh[f.tier] > 0);
     const ring = new Ring(this.game, state, this.pilot, key);
     const from = this.counted.work;
-    const may = Math.max(0, this.n.share * this.fought - this.tried);
+    const may = this.n.share * this.fought * (1 + this.n.ahead / Math.max(1, this.fights)) - this.tried;
     const used = new Map<Foe, number>();
     const bouts: Bout[] = [];
     let left = [...rivals];
