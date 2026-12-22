@@ -30,6 +30,7 @@ import { RELICS } from "./relics.ts";
 import { PEOPLE } from "./seams.ts";
 import { ENEMIES, STATUSES } from "./foes.ts";
 import { STARTER, card } from "./keys.ts";
+import { offerWeight } from "./lean.ts";
 import { trainTunings } from "../variants/index.ts";
 
 const CARDS: readonly CardDef[] = [...CARD_DEFS, EAR_TAG];
@@ -134,5 +135,8 @@ const content: Content = {
 /** A module typed on its own state, as the engine holds every module: its state is JSON to the engine (core mechanic.ts). */
 const held = (m: unknown): Mechanic => m as Mechanic;
 
+/** The train, and how this pack's offers lean (lean.ts). */
+const defining = held({ ...train, offerWeight });
+
 /** The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the train and the ash, and its variants (variants/: as decided, and each fork T5 kept open). */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(train), risk: held(ash) } }, tunings: trainTunings(content), statuses: STATUSES, words, deckKinds: DECK_KINDS };
+export const game: Game = { content, rules: { ...rules, mechanics: { defining, risk: held(ash) } }, tunings: trainTunings(content), statuses: STATUSES, words, deckKinds: DECK_KINDS };
