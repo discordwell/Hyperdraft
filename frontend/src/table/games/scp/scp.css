@@ -441,3 +441,4 @@
 .scp[data-phone] .scp-asks p { font-size: calc(13 * var(--u)); }
 .scp[data-phone] .scp-asks b { font-size: calc(14 * var(--u)); }
 @media (prefers-reduced-motion: reduce) { .scp-tear { display: none; } .scp-dive { transition: none; } }
+@media (max-width: 700px) { .scp .t-reminder { display: none; } } /* what has been stolen stands there */

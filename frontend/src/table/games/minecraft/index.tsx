@@ -81,6 +81,8 @@ export default defineGame<McBoard>({
     terms: card.keywords,
     wiki: `card-src-cards-minecraft-world-${slug(card.name)}`,
   }),
+  reminder: 'Monsters come where it is dark and empty',
+  calmDeck: true,
   intro: [
     { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it.', picture: <Day /> },
     { title: 'Then night falls', text: 'Monsters can come onto any square that is dark and empty, inside your base too. Light a torch, or build there.', picture: <Night /> },
