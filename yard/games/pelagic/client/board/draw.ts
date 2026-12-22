@@ -17,9 +17,6 @@ import type { Actor, Rope, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { homes, postOf, width } from "./stand.ts";
 
-/** A hunter's own loss, as its bar is coloured. */
-const FOE_LOSS = "#a6e6d6";
-
 // ---- the animals ---------------------------------------------------------------------------------------------------------
 
 /** An animal's posture now, as its rig takes it (skin/poses.ts `Motion`). */
@@ -407,7 +404,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
         const back = { x: ((q.to.x - q.x) / d) * long, y: ((q.to.y - q.y) / d) * long };
         const heat = g.createLinearGradient(q.x, q.y, q.x - back.x, q.y - back.y);
         heat.addColorStop(0, WATER.hot);
-        heat.addColorStop(1, "rgba(255,179,107,0)");
+        heat.addColorStop(1, WATER.cooled);
         g.globalAlpha = 0.85;
         g.beginPath();
         g.moveTo(q.x + (back.y / 74) * r * 0.8, q.y - (back.x / 74) * r * 0.8);
@@ -439,13 +436,16 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     }
     g.restore();
   }
+  // A dark strike takes no guard: a shield struck through, over the fish held against it.
+  const hand = s.hand === null ? undefined : s.actor(FIG.follower(s.hand.id));
+  if (hand !== undefined && s.hand!.refused === "dark") sign(g, "noguard", hand.x, hand.y - hand.h * 0.5 - 36, 30, 1, clock);
   losses(g, s);
 }
 
 /** What each blow takes, as it lands: over everything. */
 function losses(g: G, s: Scene): void {
   const px = Math.max(34, 22 / s.m.k);
-  for (const d of s.drops) loss(g, d.x, d.y, d.s, px, d.good ? FOE_LOSS : LOSS, d.age / 1.1);
+  for (const d of s.drops) loss(g, d.x, d.y, d.s, px, d.good ? WATER.foeLoss : LOSS, d.age / 1.1);
 }
 
 /** Where a green button of the seabed stands now: it comes up to meet the fish. */

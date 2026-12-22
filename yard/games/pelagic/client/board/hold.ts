@@ -40,12 +40,19 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null): { re
   return may(best.order) ? { order: best.order, side } : null;
 }
 
-/** Whether `p` is over a place the fish may not go, so it shakes its head. */
-export function refused(s: Scene, p: Pt, f: Fish): boolean {
-  if (!f.fresh) return false;
+/** Why a fish may not be put where it is held: it joined this turn; the strike there is dark; there is nothing left to eat. */
+export type Refusal = "new" | "dark" | "empty";
+
+/** Whether `p` is over a place the fish may not go, and why: it shakes its head there, and let go there it is told (live.ts). */
+export function refusedAt(s: Scene, p: Pt, f: Fish): Refusal | null {
   const { m } = s;
   const { x, y } = p;
-  return (x > m.zone.l && y < m.zone.b) || (y > m.bed.t && x > m.bed.l && x < m.bed.r);
+  const bed = y > m.bed.t && x > m.bed.l && x < m.bed.r;
+  if (f.fresh && ((x > m.zone.l && y < m.zone.b) || bed)) return "new";
+  if (bed) return f.order.kind === "e" || f.order.kind === "t" || s.may(f.id, { kind: "e" }) || s.may(f.id, { kind: "t" }) ? null : "empty";
+  if (y < m.zone.b || x < m.maren.x + 96) return null;
+  for (const l of s.lanes.values()) if (l.way.lane.hidden && x < l.way.way.pts[0]!.x + 90 && nearWay(l.way.way, p) < 44) return "dark";
+  return null;
 }
 
 /** Where in the attack zone, or on which side of the food, a fish was let go. */

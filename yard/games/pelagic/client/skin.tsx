@@ -24,18 +24,7 @@ const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * width is about the shell's own disc's, so a face's name keeps its room: at 14 px marks the block was 27 px wide and
  * "Rockfish" was cut on a fanned card's spine at 1024 by 768 and on every phone face (the slice's fixer, 2026-12-20).
  */
-export const COST_MARK = 12;
-
-/**
- * How wide the cost's block stands in a face's name row, in px: none for a card with no cost, else its pearl and amount
- * or two marks a row, and its padding (the page reads it to know whether a name fits beside it, table.tsx `nameInSight`).
- */
-export function costRoom(face: CardFace): number {
-  const head = headOfFace(face);
-  if (!head?.cost || head.kind === "source") return 0;
-  const colours = pipsOf(head.cost);
-  return head.cost.generic > 0 || colours.length > 0 ? 2 * COST_MARK + 4 : 0;
-}
+const COST_MARK = 12;
 
 function cost(face: CardFace) {
   const head = headOfFace(face);
@@ -69,13 +58,15 @@ function rarity(face: CardFace) {
   </span>;
 }
 
-function band(face: CardFace) {
+function band(face: CardFace, small = false) {
   const head = headOfFace(face);
   if (head?.body) {
     const { power, toughness } = head.body;
+    if (small) return <span data-body={`${power}/${toughness}`} className="display" aria-label={`${power} power, ${toughness} toughness`} style={{ background: p.ink, color: p.paper, borderRadius: "0 0 0 5px", padding: "2px 3px 2px 4px", fontSize: 12, fontWeight: 800, lineHeight: 1, letterSpacing: 0, fontVariantNumeric: "tabular-nums" }}>{power}/{toughness}</span>;
     return <BodyNumbers n={asPrinted({ power, toughness })} size={18} />;
   }
-  if (head?.kind !== "source") return null;
+  // A source's picture is its colour already.
+  if (head?.kind !== "source" || small) return null;
   const colours = coloursOf(cardOfFace(face) ?? "");
   return <span aria-label={colours.map(title).join(" or ")} style={{ display: "flex" }}>
     {colours.map((c, i) => mark(c, 21, i))}

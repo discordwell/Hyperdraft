@@ -9,7 +9,7 @@ import type { After } from "./shape.tsx";
 export const falls = (a: After): boolean => a.hp === 0;
 
 /** What may differ from what the marks say, in words, or null: a dark strike. */
-export const doubtLine = (a: After): string | null => (a.hidden ? "A strike of the hunt's is dark, so it may do more than this says." : null);
+export const doubtLine = (a: After): string | null => (a.hidden ? "A dark strike comes too: it may take more." : null);
 
 /** A follower's numbers in words, for its plate's tooltip; null where END TURN does nothing to it. */
 export function followerLine(a: After, id: number, foeName: (uid: number) => string): string | null {
@@ -41,7 +41,7 @@ export function foeLine(a: After, uid: number, hunter: boolean): string | null {
 export function heroLine(a: After, hpNow: number, bill: number): string {
   const doubt = doubtLine(a);
   if (falls(a)) return `If you end the turn now, the hunt's strikes take the last of your health.${doubt === null ? "" : ` ${doubt}`}`;
-  return `If you end the turn now, you start your next turn at ${a.hp} health${bill > 0 ? `, the ink's ${bill} paid` : ""}.${doubt === null ? "" : ` ${doubt}`}`;
+  return `This turn leaves ${a.hp}${bill > 0 ? `, the ink's ${bill} paid` : ""}.${doubt === null ? "" : ` ${doubt}`}`;
 }
 
 /** The fall's numbers in words, for its tooltip; null where END TURN leaves it as it is. */

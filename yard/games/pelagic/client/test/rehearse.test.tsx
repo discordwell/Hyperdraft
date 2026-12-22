@@ -57,9 +57,21 @@ function modelOf(s: PgState): Model {
   store.settleNow();
   return store.getSnapshot().model;
 }
+/** The same turn with every fish that may sent to attack: whom a kin holds is planned now, not carried from the turn before (engine.tsx `safely`). */
+function sent(s: PgState): PgState {
+  let q = s;
+  for (const id of Object.keys(engine.observe(s).turn!.choices).map(Number)) {
+    const c = engine.observe(q).turn?.choices[id]?.find((x) => x.order.kind === "s" && x.key !== null);
+    const r = c === undefined ? null : engine.step(q, c.key!);
+    if (r !== null && r.ok) q = r.state;
+  }
+  return q;
+}
+
 const boards: readonly { readonly b: Board; readonly u: Measure }[] = [playOf(3, "greedy", 420), playOf(8, "greedy", 420), playOf(5, "random", 260)]
   .flat()
   .filter((s) => !s.spending && engine.observe(s).turn !== null)
+  .flatMap((s, i) => (i % 4 === 0 ? [s, sent(s)] : [s]))
   .flatMap((s) => {
     const m = modelOf(s);
     const b = boardOf(m);

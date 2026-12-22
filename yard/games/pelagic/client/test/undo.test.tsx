@@ -28,11 +28,11 @@ import { engine, keptBy } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Kept, PgObs, PgState, Shape } from "../shape.tsx";
-import { KEY, readKey } from "../shape.tsx";
+import { KEY, mechOf, readKey } from "../shape.tsx";
 import { keptAfter } from "../slice.tsx";
 import { orderOf } from "../turn.tsx";
 import { layoutFor } from "../table.tsx";
-import { KEPT_WORDS, undoWords } from "../undo.tsx";
+import { KEPT_WORDS, undoFace, undoWords } from "../undo.tsx";
 
 const GAME = { id: "pelagic", engine, ns: namespaceOf("pelagic") };
 const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
@@ -214,6 +214,26 @@ describe("UNDO and the spend step (the undo check, 2026-12-21)", () => {
       expect((p.obs() as PgObs).turn!.spend!.open).toBe(open);
     }
     expect(p.undoDepth()).toBe(0);
+  });
+
+  it("says on its face whose step goes and, of a fish, what it was sent to do, short enough to stand there whole", () => {
+    // Regression (Pelagic's screen, 2026-12-22): the whole sentence was cut there: "Whisk guards ...", "Rockfish ...".
+    const did = new Set<string>();
+    for (const id of ids) for (const c of t.choices[id]!) {
+      if (c.key === null) continue;
+      const name = engine.name(engine.observe(two), c.key);
+      const face = undoFace(c.key, name);
+      const fish = mechOf(engine.observe(two))!.fall.followers.find((f) => f.id === id)!.name;
+      expect(face.who).toBe(fish);
+      expect(face.did).toBe({ s: "strike", g: "guard", e: "eat", t: "tend", w: "wait" }[c.order.kind]);
+      did.add(face.did!);
+    }
+    expect(did.size).toBeGreaterThan(1);
+    for (const { state: s, key } of fights) if (key.startsWith("play:")) {
+      const face = undoFace(key, engine.name(engine.observe(s), key));
+      const hand = (engine.observe(s).screen as unknown as { hand: { uid: number; name: string }[] }).hand;
+      expect(face).toEqual({ who: hand.find((h) => h.uid === Number(key.split(":")[1]))!.name, did: null });
+    }
   });
 
   it("names what it takes back as the page it was taken on named it: a card by its name, never a key", () => {

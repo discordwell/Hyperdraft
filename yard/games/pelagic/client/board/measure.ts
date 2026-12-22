@@ -68,6 +68,17 @@ const letterOf = (k: number, u: number, px: number): number => Math.max(u * k, p
 /** A size for words and numbers: `u` units, but never under `px` design pixels. */
 export const letter = (m: Measure, u: number, px: number): number => letterOf(m.k, u, px);
 
+/**
+ * How big a life stands, in design pixels: as wide as its numbers and its bar, and wider, toward the open water, by what a
+ * small screen has no room for in that: a promise, what the dark hides, each status.
+ */
+export function lifeBox(m: Measure, o: { readonly moves: boolean; readonly doubt: boolean; readonly marks: number }): { readonly w: number; readonly h: number; readonly more: number } {
+  const size = letter(m, 27, 15);
+  const base = Math.max(Math.round(320 * m.k), Math.round(size * 9.4));
+  const more = Math.max(0, Math.round(size * ((o.moves ? 7.8 : 5.4) + (o.doubt ? 1.5 : 0) + 1.5 * o.marks)) + 24 - base);
+  return { w: base + more, h: Math.round(size * 1.5), more };
+}
+
 /** A place inside the attack zone, from 0 to 1 across and down, and back. */
 export const inZone = (m: Measure, p: Pt): Pt => ({ x: lerp(m.zone.l + 78, m.zone.r - 74, clamp(p.x)), y: lerp(m.zone.t + 50, m.zone.b - 50, clamp(p.y)) });
 export const ofZone = (m: Measure, p: Pt): Pt => ({ x: clamp((p.x - m.zone.l - 78) / (m.zone.r - m.zone.l - 152)), y: clamp((p.y - m.zone.t - 50) / (m.zone.b - m.zone.t - 100)) });
