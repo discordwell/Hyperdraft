@@ -28,10 +28,10 @@
 //     front foe moves the rest on, and each draws its own snap;
 //   - a hit with `overflow` (S38) carries what it dealt past its foe's health on to the foe behind, as one more hit.
 
-import type { About, Built, CourseCardData, CourseOp, CourseState, FeedKind, FoeRef, LaidCard, Size, StatusWord, Tier, WallData, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
-import { STATUS_WORDS } from "../types.ts";
+import type { About, Built, CourseCardData, CourseOp, CourseState, FeedKind, FoeRef, InHand, LaidCard, Size, StatusWord, Tier, WallData, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
+import { FROM_HAND, STATUS_WORDS } from "../types.ts";
 import { foldSteps, goesBeside, temperTiers } from "./standing.ts";
-import { atWorkStart, openFace } from "./keepsakes.ts";
+import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
 import { countOf, isLit, isWall, onCourse, rise } from "./ops/counts.ts";
 import { dig, digsHere, faceOps, shakeLoose } from "./ops/dig.ts";
 import { countedEdge, keptTiers } from "./ops/edges.ts";
@@ -142,15 +142,20 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   const t = r.t;
   const len = c.len;
   const slots = layOut(c, row, port, r);
+  // The sand of the last Work (Sand the Blocks, 2026-12-22): this Work spends all of it, laid on or not.
+  const sand = c.sand ?? {};
+  delete c.sand;
   /** By block, this Work: tiers gained from the left (`tier`), extra fires (`twice`), digs made quiet (`muffle`). */
   const gain = new Array<number>(len).fill(up);
+  // A card laid over sanded blocks gains once, the most of any block it covers.
+  for (const l of row) gain[l.at]! += Math.max(0, ...Array.from({ length: l.width }, (_, i) => sand[String(l.at + i)] ?? 0));
   const extra = new Array<number>(len).fill(0);
   const quiet = new Array<boolean>(len).fill(false);
   const builtNow: Built[] = [];
   /** The cards laid this Work: a snap answers their hits, not what stood before it (rule course.snaps, T5 r3). */
   const laidNow = new Set(row.map((l) => l.uid));
   /** The Work's scratch as the pool's families read and write it (ops/family.ts `WorkScratch`). */
-  const w: WorkScratch = { gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), lampAt: new Array<number | null>(len).fill(null), widen: 0, again: [], builtNow, laidNow };
+  const w: WorkScratch = { gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), lampAt: new Array<number | null>(len).fill(null), widen: 0, sand: 0, again: [], builtNow, laidNow };
   /** What each fire does after this Work, in the order they fired (ops/family.ts `FireCtx.later`). */
   const later: { readonly at: number; readonly card: number; readonly tier: Tier; readonly times: number; readonly act: () => void }[] = [];
   /** The most a Temper that fired this Work lifts the edges by: a Temper that lifts no higher changes nothing. */
@@ -413,9 +418,22 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     if ((rightWord && right.length === 0) || (isTemper(s.data) && !right.some((x) => x.data.kind === "edge"))) port.emit("alone", right.length, { card: s.uid, block: b });
   };
 
-  /** One fire of the slot in block `b` at `tier`, its `times`th this Work; `b` is -1 for a thing beside the course. */
+  /** How many times each card of the hand has fired this Work, by its uid. */
+  const thrown = new Map<number, number>();
+  /** A card of the hand fires (ops/family.ts `FireCtx.fireFromHand`). No snap answers it: it was not laid (rule course.snaps). */
+  const fireFromHand = (h: InHand, up: Tier): void => {
+    const s: Slot = { uid: h.uid, card: h.card, tier: h.tier, width: h.width, data: r.data(h.card), laid: false, built: null };
+    const times = (thrown.get(h.uid) ?? 0) + 1;
+    thrown.set(h.uid, times);
+    const tier = s.tier + up + keptTiers(x, s) + startTiers(x, s, FROM_HAND);
+    port.fired(FROM_HAND, s.uid, tier, times);
+    fire(s, FROM_HAND, tier, times);
+    if (s.data.usedUp === true) port.usedUp(s.uid);
+  };
+
+  /** One fire of the slot in block `b` at `tier`, its `times`th this Work; `b` is -1 for a thing beside the course, `FROM_HAND` for a card of the hand. */
   const fire = (s: Slot, b: number, tier: Tier, times: number): void => {
-    const end = b + s.width - 1;
+    const end = b === FROM_HAND ? FROM_HAND : b + s.width - 1;
     /** This fire as the pool's families see it (ops/family.ts `FireCtx`); a block after Cast the Light strikes every foe. */
     const at = (built: Built | null, fresh: boolean): FireCtx => ({
       ...x,
@@ -427,7 +445,9 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       self: built,
       fresh,
       hit: (foes, amount, stoned) => strike(s.uid, foes, amount, { stoned: stoned === true, block: b, edge: s.data.kind === "edge" }),
+      reach: (where, from) => (b === FROM_HAND ? [] : x.reach(where, from)),
       later: (act) => void later.push({ at: b, card: s.uid, tier, times, act }),
+      fireFromHand,
     });
     // The face's dig (2.9) is family `dig`'s (ops/dig.ts, A3 r1), and a digger's `onFace` ops fire after it (S31: Plug
     // Drill's Cracks), as its ops would.
@@ -504,16 +524,16 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
           port.guard(sizeAt(t, op.size, tier));
           break;
         case "tier":
-          for (const x of reach(op.at, end, len)) gain[x]! += stepsAt(op.n, fx.s.tier);
+          for (const x of fx.reach(op.at, end)) gain[x]! += stepsAt(op.n, fx.s.tier);
           break;
         case "twice":
-          for (const x of reach(op.at, end, len)) extra[x]! += 1;
+          for (const x of fx.reach(op.at, end)) extra[x]! += 1;
           break;
         case "widen":
           w.widen += op.n;
           break;
         case "muffle":
-          for (const x of reach(op.at, end, len)) quiet[x] = true;
+          for (const x of fx.reach(op.at, end)) quiet[x] = true;
           break;
         case "topple":
           topple(fx.s.uid, b, op.who, sizeAt(t, op.more, tier));
@@ -599,7 +619,21 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     b.width = 0;
   }
   c.built.sort((x, y) => x.at - y.at);
+  // Sand the Blocks: each block nothing stood on or was laid on as this Work fired, a thawed one among them.
+  if (w.sand > 0) {
+    const left = emptyBlocks(slots, len);
+    if (left.length > 0) {
+      c.sand = Object.fromEntries(left.map((b) => [String(b), w.sand]));
+      port.emit("sanded", left.length);
+    }
+  }
 };
+
+/** The blocks no slot covers, left to right. */
+export function emptyBlocks(slots: readonly (Slot | null)[], len: number): number[] {
+  const taken = new Set(slots.flatMap((s, at) => (s === null || s === undefined ? [] : Array.from({ length: s.width }, (_, i) => at + i))));
+  return Array.from({ length: len }, (_, b) => b).filter((b) => !taken.has(b));
+}
 
 /**
  * The tier `card` would fire at, laid alone in its block this Work, with what stands firing as it does: a Cairn to its

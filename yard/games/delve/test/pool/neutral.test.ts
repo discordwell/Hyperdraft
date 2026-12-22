@@ -36,17 +36,12 @@ describe("P-neutral: the row's and the run's ops (synthesis 12.2)", () => {
     expect(callsOf(f.calls, "fired").filter((c) => c.card === 1).length).toBe(2);
   });
 
-  it("S33 acrossGap: Leave a Gap has the first card past an empty block fire twice, a tier higher for each empty block", () => {
-    const { f } = workOnce([laid(1, move("gap", { op: "acrossGap" }), 0), laid(2, edge, 2)], { foes: [{ hp: 999 }] });
-    expect(callsOf(f.calls, "fired").filter((c) => c.card === 2).map((c) => c.tier)).toEqual([STONE + 1, STONE + 1]);
-  });
-
-  it("S34 drawNext, drawPer, keep and returnNext reach the hand through the port", () => {
+  it("S34 drawNext, drawPer and returnNext reach the hand through the port", () => {
     const { f } = workOnce(
-      [laid(2, move("wind", { op: "drawNext", n: 2 }), 1), laid(3, move("count", { op: "drawPer", count: "cairn", per: 1 }), 2), laid(4, move("aside", { op: "keep", n: 2 }), 3)],
+      [laid(2, move("wind", { op: "drawNext", n: 2 }), 1), laid(3, move("count", { op: "drawPer", count: "cairn", per: 1 }), 2)],
       { place: "salt", cards: [cairn], course: { built: [built(1, cairn, 0)] } },
     );
-    expect([verbs(f, "drawNext"), verbs(f, "keep")]).toEqual([[[2], [1]], [[2]]]);
+    expect(verbs(f, "drawNext")).toEqual([[2], [1]]);
     const back = workOnce([laid(1, move("barrow", { op: "returnNext", at: "next" }), 0), laid(2, edge, 1)], { foes: [{ hp: 999 }] });
     expect(verbs(back.f, "returnNext")).toEqual([[2]]);
   });
@@ -87,7 +82,7 @@ describe("P-neutral: the row's and the run's ops (synthesis 12.2)", () => {
   });
 
   it("S45 mend and exhaustJunk reach the run through the port, and forgeFree marks the fight, once however often it fires", () => {
-    const { f, c } = workOnce([laid(1, move("commission", { op: "forgeFree" }, { op: "forgeFree" }), 0), laid(2, move("crust", { op: "mend", size: size(2) }), 1), laid(3, move("clear", { op: "exhaustJunk" }), 2)], { place: "salt" });
+    const { f, c } = workOnce([laid(1, move("commission", { op: "forgeFree" }, { op: "forgeFree" }), 0), laid(2, move("crust", { op: "mend", size: size(2) }), 1), laid(3, move("clear", { op: "exhaustJunk" }), 2)], { place: "salt", course: { lost: 99 } });
     expect([c.freeRaise, verbs(f, "mend"), verbs(f, "exhaustJunk").length]).toEqual([true, [[2 * M()]], 1]);
   });
 });
@@ -104,18 +99,6 @@ describe("P-neutral: what each op does at its edges", () => {
     const striker = inline("striker", { kind: "stands", ops: [{ op: "hit", who: "front", size: size(1) }] });
     const { f } = workOnce([laid(3, move("long", { op: "again" }), 2)], { cards: [wall, striker], course: { built: [built(1, wall, 0, { health: 10 }), built(2, striker, 1)] }, foes: [{ hp: 999, snaps: 4 }] });
     expect([eventsOf(f.calls, "mended"), hitsBy(f.calls, 2), callsOf(f.calls, "snap").length]).toEqual([[M(), M()], [M(), M()], 0]);
-  });
-
-  it("Leave a Gap counts every empty block before the card it reaches, and a wide card there counts from its first block", () => {
-    const wide = inline("wide", { kind: "edge", ops: [{ op: "hit", who: "front", size: size(1) }] });
-    const { f } = workOnce([laid(1, move("gap", { op: "acrossGap" }), 0), laid(2, wide, 3, STONE, 2)], { place: "salt", foes: [{ hp: 999 }] });
-    expect(callsOf(f.calls, "fired").filter((c) => c.card === 2).map((c) => c.tier)).toEqual([STONE + 2, STONE + 2]);
-  });
-
-  it("Leave a Gap with a card in the very next block, or nothing past a gap, changes nothing and says so", () => {
-    const next = workOnce([laid(1, move("gap", { op: "acrossGap" }), 0), laid(2, edge, 1)], { foes: [{ hp: 999 }] });
-    const none = workOnce([laid(1, move("gap", { op: "acrossGap" }), 0)]);
-    expect([callsOf(next.f.calls, "fired").filter((c) => c.card === 2).map((c) => c.tier), eventsOf(next.f.calls, "alone"), eventsOf(none.f.calls, "alone")]).toEqual([[STONE], [0], [0]]);
   });
 
   it("Wheelbarrow sends back neither a thing that stands nor a used-up card, and an empty next block is said", () => {
@@ -146,7 +129,7 @@ describe("P-neutral: what each op does at its edges", () => {
   it("Sand the Blocks leaves its mark on the course until Wren's next turn, whether or not anything was frozen", () => {
     const { c } = workOnce([laid(1, move("salt", { op: "thaw" }), 0)]);
     const marked = saltedNow(c);
-    rowTurnStart(c);
+    rowTurnStart(c, 70);
     expect([marked, saltedNow(c), rowMarks(c)]).toEqual([true, false, {}]);
   });
 
@@ -188,24 +171,6 @@ describe("P-neutral: the real port's row and run verbs (over core)", () => {
     const { port, es } = real(s);
     port.drawNext(2);
     expect(es.enc.delayed.map((d) => [d.turn, d.effect])).toEqual([[es.enc.turn + 1, [{ op: "draw", n: 2 }]]]);
-  });
-
-  it("Second Wind laid: next turn's hand is two cards larger than a turn with a Brace in its place", () => {
-    const s = dealt("tor", ["wind", ...FILL], ["wind", "brace"]);
-    const wind = inHand(s, "wind")[0]!;
-    const brace = inHand(s, "brace")[0]!;
-    const withWind = work(s, `${wind}@0`).state;
-    const withBrace = work(s, `${brace}@0`).state;
-    expect(handOf(withWind).length - handOf(withBrace).length).toBe(2);
-  });
-
-  it("Set Aside laid: the first two cards left in the hand are in the next turn's hand beside its whole draw", () => {
-    const s = dealt("tor", ["aside", "pick", "pick", "mattock", ...FILL], ["aside"]);
-    const aside = inHand(s, "aside")[0]!;
-    const firstTwo = handOf(s).filter((u) => u !== aside).slice(0, 2);
-    const next = work(s, `${aside}@0`).state;
-    const plain = work(s, "").state;
-    expect([firstTwo.every((u) => handOf(next).includes(u)), handOf(next).length - handOf(plain).length]).toEqual([true, 2]);
   });
 
   it("Wheelbarrow laid: the card after it is in the next turn's hand, not the discard pile", () => {
@@ -251,7 +216,7 @@ describe("P-neutral: the real port's row and run verbs (over core)", () => {
     port.guardStays();
     port.reachToWalls();
     const marked = [guardKept(c), reachMeetsWalls(c)];
-    rowTurnStart(c);
+    rowTurnStart(c, 70);
     expect([marked, guardKept(c), reachMeetsWalls(c)]).toEqual([[true, true], false, false]);
   });
 
@@ -314,22 +279,15 @@ describe("P-neutral: the neutral cards", () => {
 
   it("each written card's words at stone say what it does: the row's own ops", () => {
     const text = (key: keyof typeof NEUTRAL_KINDS) => cardText(game, game.content.cards[kindId(key as KindKey)]!, 1);
-    expect([text("longshift"), text("gap"), text("barrow"), text("aside"), text("wind"), text("hail"), text("salt"), text("getbehind"), text("commission"), text("crust"), text("clear")]).toEqual([
-      // A3 r2 (bold R11; the true-text C4 and C11): Long Shift is not used up and rings twice; Leave a Gap says it needs the
-      // block to its right empty; what is used up says so first.
+    expect([text("longshift"), text("barrow"), text("hail"), text("getbehind"), text("commission")]).toEqual([
+      // A3 r2 (bold R11; the true-text C11): Long Shift is not used up and rings twice; what is used up says so first.
       "After this Work, everything standing fires once more. It makes 2 noise as it fires. Width 1.",
-      "If the block to its right is empty, the first card past the empty blocks fires twice, a tier higher for each of them. Width 2.",
       // A6 r1 (2026-12-21; LN749): Wheelbarrow also guards for M + 1.
       `After this Work, the next card comes back to your hand next turn instead of going to your discard pile. Guard ${M() + 1}. Width 1.`,
-      "After this Work, the first 2 cards left in your hand stay there for next turn. Width 1.",
-      "Draw 2 cards more next turn. Width 1.",
       // A3 r2 (the sameness judge's M3): Hail of Stones hits every foe twice.
       `Hit every foe for ${M()}, twice. Width 1.`,
-      "Every frozen block thaws, and no block freezes before your next Work. Width 1.",
       "Until your next turn, hits that reach past walls meet your walls. Width 1.",
       "Once it fires, it is gone for the rest of the fight. Guard 5. The first raise at the forge after this fight costs no ore. Width 1.",
-      `Once it fires, it is gone for the rest of the fight. Mend ${2 * M()} health. Width 1.`,
-      "Every Rubble in your hand leaves the fight, and you draw that many more cards next turn. Width 1.",
     ]);
   });
 

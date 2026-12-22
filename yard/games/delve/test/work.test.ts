@@ -114,13 +114,14 @@ function promise3(m: Course): void {
 function promise4(m: Course): void {
   const r = rulesOf("salt");
   const t = COURSE_TUNING;
-  // Read the Grain, then a Chisel fired twice: a roots-metal Pick fires three tiers past the top.
+  // Read the Grain (two tiers for the third card to its right), then a Chisel fired twice: a roots-metal Pick fires four
+  // tiers past the top.
   const c = plain("salt");
   const f = fakeFight();
   m.work(c, [lay(1, "grain", 0), lay(2, "swing", 1), lay(3, "chisel", 2), lay(4, "pick", 3, ROOTS)], f.port, r);
-  expect(callsOf(f.calls, "fired").find((x) => x.card === 4)!.tier).toBe(ROOTS + 3);
-  expect(hitsBy(f.calls, 4)).toEqual([M(ROOTS + 3)]);
-  expect(M(ROOTS + 3)).toBe(t.magnitude[ROOTS]! + 3 * t.magnitudePast);
+  expect(callsOf(f.calls, "fired").find((x) => x.card === 4)!.tier).toBe(ROOTS + 4);
+  expect(hitsBy(f.calls, 4)).toEqual([M(ROOTS + 4)]);
+  expect(M(ROOTS + 4)).toBe(t.magnitude[ROOTS]! + 4 * t.magnitudePast);
   // At the next Work it fires at its own tier.
   const next = fakeFight();
   m.work(c, [lay(4, "pick", 3, ROOTS)], next.port, r);
@@ -128,7 +129,7 @@ function promise4(m: Course): void {
   // A Hone fired twice stacks the same way: Read the Grain and two fires of the Hone.
   const hone = fakeFight();
   m.work(plain("salt"), [lay(1, "grain", 0), lay(2, "swing", 1), lay(5, "hone", 2), lay(4, "pick", 3, ROOTS)], hone.port, r);
-  expect(hitsBy(hone.calls, 4)).toEqual([M(ROOTS + 3)]);
+  expect(hitsBy(hone.calls, 4)).toEqual([M(ROOTS + 4)]);
 }
 
 /**

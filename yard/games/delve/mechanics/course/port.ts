@@ -25,6 +25,12 @@ function byTier(es: EncSim, card: number): boolean {
   return data !== null && tiered(data, courseTuning(es.game));
 }
 
+/** Whether a card counts edges (Temper): its line names them when none is to its right. */
+const countsEdges = (es: EncSim, card: number | undefined): boolean => {
+  const id = card === undefined ? undefined : es.run.deck[card as CardUid]?.card;
+  return id !== undefined && cardData(es.game, id)?.ops.some((op) => op.op === "edgeTier") === true;
+};
+
 /** A foe by the one name it keeps through the fight, as the log, its plate and its hover name it (names.ts). */
 export function foeName(es: EncSim, foe: number): string {
   return namesIn(es.game, es.enc).find((f) => f.uid === foe)?.name ?? `foe ${foe}`;
@@ -39,7 +45,7 @@ export function foeName(es: EncSim, foe: number): string {
 export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About = {}): void {
   const data: MechAbout = {
     ...(about.card === undefined ? {} : { card: about.card as CardUid }),
-    ...(about.block === undefined ? {} : { block: about.block }),
+    ...(about.block === undefined || about.block < 0 ? {} : { block: about.block }),
     ...(about.foe === undefined ? {} : { foe: about.foe as EnemyUid }),
   };
   emitMech(
@@ -50,9 +56,9 @@ export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About =
     () =>
       tellAbout(ev, n, {
         ...(about.card === undefined ? {} : { card: cardName(es, about.card) }),
-        ...(about.block === undefined ? {} : { block: about.block }),
+        ...(data.block === undefined ? {} : { block: data.block }),
         ...(about.foe === undefined ? {} : { foe: foeName(es, about.foe) }),
-        ...(ev === "alone" && n > 0 ? { edges: edgeNames(es.game) } : {}),
+        ...(ev === "alone" && n > 0 && countsEdges(es, about.card) ? { edges: edgeNames(es.game) } : {}),
         ...(ev === "rang" ? { ring: noiseWords(es.game).ring } : {}),
       }),
     Object.keys(data).length === 0 ? undefined : data,
