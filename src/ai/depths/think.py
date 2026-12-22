@@ -156,7 +156,7 @@ def redeal(sea: Sea, seat: int, rng: random.Random) -> None:
         for shape in shapes:
             paid = shape.card.torpedoes, shape.card.sonar
             card = next((c for c in pool if c.kind in (BOAT, MINE) and (c.torpedoes, c.sonar) == paid
-                         and c.floor >= shape.depth >= c.top), None)
+                         and c.floor >= shape.depth >= c.top and not c.shows), None)
             if card is None:
                 break
             pool.remove(card)

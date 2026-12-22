@@ -1,0 +1,222 @@
+"""Depths: each rule played, and what a seat may not know."""
+from __future__ import annotations
+
+import json
+import random
+
+import pytest
+
+from src.ai.depths.port import HAND, PORT, DepthsGame
+from src.ai.depths.think import Effort, Thinker, redeal
+from src.cards.depths.fleets import CARDS, FLEETS
+from src.engine import depths_core as C
+from src.engine.depths_core import CRUSH, DEEP, MID, PERISCOPE, SURFACE, Held, Move
+from src.table.games.depths import board, tell
+
+
+def sea(mine: dict[str, int] = {}, theirs: dict[str, int] = {}, hand: tuple[str, ...] = (), torpedoes=10, sonar=10) -> C.Sea:
+    """Side 0 to move with these boats in the water (card name -> depth), ready to fire, and these cards in hand."""
+    s = C.new_sea((FLEETS["wolfpack"], FLEETS["deep"]), 1)
+    for side, boats in enumerate((mine, theirs)):
+        for name, depth in boats.items():
+            boat = s.put(side, CARDS[name], depth, name)
+            boat.fresh = False
+    s.sides[0].hand = [Held(name, CARDS[name]) for name in hand]
+    s.sides[0].torpedoes, s.sides[0].sonar = torpedoes, sonar
+    s.sides[1].sonar = 0
+    return s
+
+
+def fires(s: C.Sea, source: str) -> set[str]:
+    return {m.targets[0] for m in C.moves(s) if m.kind == "fire" and m.source == source}
+
+
+def test_you_cannot_aim_at_a_dark_shape_until_you_have_looked_and_diving_hides_it_again():
+    s = sea({"Hammerhead": MID}, {"Triton": DEEP})
+    assert fires(s, "Hammerhead") == set()
+    C.do(s, Move("look", targets=("Triton",)))
+    assert s.sides[0].sonar == 10 - DEEP  # one for each depth below the light
+    assert fires(s, "Hammerhead") == {"Triton"}
+    C.do(s, Move("end"))
+    assert s.seen(s.boats["Triton"])
+    s.sides[1].sonar = 1
+    C.do(s, Move("dive", "Triton", depth=CRUSH))
+    assert not s.seen(s.boats["Triton"]) and s.boats["Triton"].known
+
+
+def test_firing_gives_a_boat_away_and_distance_weakens_the_shot():
+    s = sea({"Hammerhead": PERISCOPE}, {"Bathyscaphe": DEEP})
+    s.find(s.boats["Bathyscaphe"])
+    s.boats["Bathyscaphe"].loaded = s.boats["f1"].loaded = False
+    C.do(s, Move("fire", "Hammerhead", ("Bathyscaphe",)))
+    assert s.seen(s.boats["Hammerhead"])
+    assert s.boats["Bathyscaphe"].damage == CARDS["Hammerhead"].power - 2
+    assert not fires(s, "Hammerhead")
+
+
+def test_a_guard_must_lie_where_the_torpedo_passes_and_fires_back():
+    s = sea({"Hammerhead": PERISCOPE}, {"Triton": DEEP, "Pressure Hull Veteran": MID, "Deep Lurker": CRUSH})
+    s.find(s.boats["Triton"])
+    s.boats["f1"].depth = SURFACE
+    C.do(s, Move("fire", "Hammerhead", ("Triton",)))
+    assert C.to_move(s) == 1
+    assert {m.source for m in C.moves(s) if m.kind == "guard"} == {"Triton", "Pressure Hull Veteran"}
+    C.do(s, Move("guard", "Pressure Hull Veteran", ("Hammerhead",)))
+    guard = s.boats["Pressure Hull Veteran"]
+    assert guard.damage == CARDS["Hammerhead"].power - 1 and not guard.loaded and s.seen(guard)
+    assert s.boats["Hammerhead"].damage == CARDS["Pressure Hull Veteran"].power - 1
+    assert not s.boats["Triton"].damage
+
+
+def test_a_silent_shot_must_be_looked_for_before_anybody_can_guard():
+    s = sea({"Stalker": MID}, {"Triton": MID})
+    s.find(s.boats["Triton"])
+    s.sides[1].sonar = 2
+    s.boats["f1"].loaded = False
+    C.do(s, Move("fire", "Stalker", ("Triton",), dark=True))
+    assert not s.seen(s.boats["Stalker"]) and s.sides[0].sonar == 9
+    assert {m.kind for m in C.moves(s)} == {"look", "let"}
+    C.do(s, Move("look", targets=("Stalker",)))
+    assert "guard" in {m.kind for m in C.moves(s)}
+
+
+def test_nobody_is_asked_about_a_silent_shot_they_cannot_pay_to_see():
+    s = sea({"Stalker": MID}, {"Triton": MID})
+    s.find(s.boats["Triton"])
+    C.do(s, Move("fire", "Stalker", ("Triton",), dark=True))
+    assert s.shot is None and s.boats["Triton"].damage == 2
+
+
+def test_a_launched_boat_can_guard_at_once_but_acts_only_from_the_next_turn():
+    s = sea({}, {"Triton": MID}, hand=("Hammerhead",))
+    C.do(s, Move("launch", "Hammerhead", depth=MID))
+    assert not [m for m in C.moves(s) if m.source == "Hammerhead"]
+    C.do(s, Move("end"))
+    s.find(s.boats["f0"])
+    C.do(s, Move("fire", "Triton", ("f0",)))
+    assert Move("guard", "Hammerhead", ("Triton",)) in C.moves(s)
+
+
+def test_the_light_sinks_shows_what_lies_in_it_and_loads_more_torpedoes():
+    s = sea({}, {"Triton": PERISCOPE}, torpedoes=0)
+    assert not s.seen(s.boats["Triton"])
+    while s.round <= C.LIGHT_EVERY:
+        s.sides[0].torpedoes = s.sides[1].torpedoes = 0
+        C.do(s, Move("end"))
+    assert s.light == PERISCOPE and s.seen(s.boats["Triton"])
+    assert s.sides[s.active].torpedoes == C.TORPEDOES + C.DAWN_TORPEDOES
+
+
+def test_a_sunk_flagship_ends_the_match():
+    s = sea({"Triton": MID})
+    s.find(s.boats["f1"])
+    s.boats["f1"].damage = 24
+    s.boats["f1"].loaded = False
+    C.do(s, Move("fire", "Triton", ("f1",)))
+    assert s.winner == 0 and C.moves(s) == [] and PORT.outcome(DepthsGame(s)).winner == "p1"
+
+
+def test_twin_screws_do_what_a_dive_does_twice():
+    s = sea({"Pressure Probe": MID}, hand=("Twin Screws",), torpedoes=2, sonar=2)
+    C.do(s, Move("play", "Twin Screws"))
+    C.do(s, Move("dive", "Pressure Probe", depth=DEEP))
+    assert s.sides[0].torpedoes == 2
+
+
+def test_whisper_below_makes_the_enemy_forget():
+    s = sea({"Triton": MID}, hand=("Whisper Below",))
+    s.find(s.boats["Triton"])
+    C.do(s, Move("play", "Whisper Below", ("Triton",)))
+    boat = s.boats["Triton"]
+    assert (boat.depth, boat.known, s.seen(boat)) == (DEEP, False, False)
+
+
+def _walk(seed: int, moves: int):
+    """Positions of a match between two fleets that move at random."""
+    rng = random.Random(seed)
+    names = list(FLEETS)
+    game = DepthsGame(C.new_sea((FLEETS[names[seed % 4]], FLEETS[names[seed // 4 % 4]]), seed))
+    for _ in range(moves):
+        d = HAND.decision(game)
+        if d is None:
+            return
+        yield game, d
+        listed = [a for a in HAND.legal(game, d) if not a.disabled_reason]
+        ends = [a for a in listed if a.kind != "end"]
+        assert HAND.apply(game, rng.choice(ends if ends and rng.random() < 0.8 else listed)).ok
+
+
+@pytest.mark.parametrize("seed", range(16))
+def test_a_seat_is_told_nothing_it_may_not_know(seed):
+    """The board and the words of a seat are the same when what is hidden from it is dealt again."""
+    for game, _ in _walk(seed, 60):
+        for side, seat in enumerate(("p1", "p2")):
+            other = DepthsGame(game.sea.copy())
+            redeal(other.sea, side, random.Random(seed))
+            assert board(other, seat) == board(game, seat)
+            assert tell(other, seat) == tell(game, seat)
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_a_bot_sees_what_its_seat_sees_and_no_more(seed):
+    """Dealt again from the same dice, two positions that look the same to a seat become the same position."""
+    for game, _ in _walk(seed, 40):
+        for side in (0, 1):
+            one, two = game.sea.copy(), game.sea.copy()
+            redeal(two, side, random.Random(99))
+            redeal(one, side, random.Random(7))
+            redeal(two, side, random.Random(7))
+            assert [b.card.name for b in one.boats.values()] == [b.card.name for b in two.boats.values()]
+            assert [[h.card.name for h in s.hand] for s in one.sides] == [[h.card.name for h in s.hand] for s in two.sides]
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_moves_can_be_told_apart_and_say_no_hidden_name(seed):
+    for game, d in _walk(seed, 80):
+        mine = [a.label for a in HAND.legal(game, d)]
+        assert len(set(mine)) == len(mine)
+        me = 0 if d.seat == "p1" else 1
+        held = {h.id: h.card for h in game.sea.sides[me].hand}
+        for a in PORT.legal(game, d):
+            depth = int(a.placement[-1]) if a.kind == "launch" and a.placement else None
+            if a.source in held and depth is not None and not game.sea.lit[depth]:
+                assert held[a.source].name not in a.label
+
+
+def test_a_move_that_might_meet_a_mine_says_so_whatever_the_shape_is():
+    for theirs in ("Magnetic Mine", "Rubber Decoy"):
+        s = sea({"Hammerhead": PERISCOPE}, {theirs: MID})
+        dive = next(a for a in HAND.legal(DepthsGame(s), HAND.decision(DepthsGame(s))) if a.id == "dive:Hammerhead")
+        assert dive.chance
+
+
+def test_every_card_can_be_played_and_does_something():
+    """Each card in a rich position: it has a move, and the move changes more than what it costs."""
+    for name, card in CARDS.items():
+        if "flagship" in card.keys or "token" in card.keys:
+            continue
+        s = sea({"Triton": CRUSH, "Hammerhead": MID, "Light Carrier": SURFACE}, {"Shadow Vector": MID, "Deep Lurker": DEEP}, hand=(name,),
+                torpedoes=7, sonar=7)
+        s.boats["Hammerhead"].loaded = False
+        s.boats["Hammerhead"].damage = 1
+        s.find(s.boats["Deep Lurker"])
+        s.events = []
+        move = next(m for m in C.moves(s) if m.source == name)
+        C.do(s, move)
+        assert s.events, name
+
+
+def test_the_bot_takes_the_shot_that_wins():
+    s = sea({"Triton": MID, "Wolf Cub": MID})
+    s.boats["f1"].damage = 18
+    s.boats["f1"].loaded = False
+    line = Thinker(0, Effort(4, 4, 2, 6), random.Random(1)).turn(s)
+    for move in line:
+        if s.winner is None:
+            C.do(s, move)
+    assert s.winner == 0
+
+
+def test_the_board_is_plain_data():
+    for game, d in _walk(3, 50):
+        assert json.loads(json.dumps(board(game, d.seat))) == board(game, d.seat)

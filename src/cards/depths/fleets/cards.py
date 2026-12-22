@@ -310,8 +310,8 @@ def _flagship(power: int, hull: int, text: str, *, art: str, keys: str = "", flo
     return _boat(name, 0, power, hull, text, floor=floor, keys="flagship, " + keys, art=art)
 
 
-WOLF_FLAG = _flagship(2, 25, "", name="Flagship Fenris", keys="pack", art="type_vii_veteran")
-SILENT_FLAG = _flagship(2, 25, "", name="Flagship Umbra", keys="silent", art="deep_lurker")
+WOLF_FLAG = _flagship(2, 25, "", name="Flagship Fenris", keys="pack", art="black_sea_veteran")
+SILENT_FLAG = _flagship(2, 25, "", name="Flagship Umbra", keys="silent", art="pressure_hull_veteran")
 CARRIER_FLAG = _flagship(2, 25, "Looking costs you 1 Sonar less.", name="Flagship Aurora", keys="keen", art="bathysphere_veteran")
 DEEP_FLAG = _flagship(2, 25, "", name="Flagship Leviathan", keys="", floor=CRUSH, art="coelacanth_class")
 

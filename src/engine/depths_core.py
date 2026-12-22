@@ -11,8 +11,9 @@ The rules
    ``ROOM`` at each. A card names the depths its boat can reach.
 2. The Flagship is a boat like any other (it fires, dives, guards), and a side that loses it loses the match.
 3. **Seen or dark.** A boat the enemy has not found is a dark shape: its depth and what was paid for it show, not
-   what it is. You may aim only at what you can see. *Looking* at a dark shape costs 1 Sonar for each depth between it
-   and the light, and finds it. A boat that fires or guards gives itself away. A found boat stays seen until it dives.
+   what it is, until it does something only its card does. You may aim only at what you can see. *Looking* at a dark
+   shape costs 1 Sonar for each depth between it and the light, and finds it. A boat that fires or guards gives itself
+   away. A found boat stays seen until it dives.
 4. **Moving.** Each boat may move one depth a turn: rising is free, diving costs 1 Sonar and makes it dark again.
 5. **One torpedo.** A boat holds one torpedo, loaded at the start of its side's turn. It fires it on its own turn or
    uses it to guard on the enemy's. A shot does the boat's power, 1 less for each depth between it and what it hits.
@@ -74,6 +75,11 @@ class Card:
     def __reduce__(self):
         return _card_called, (self.name,)
 
+    @property
+    def shows(self) -> bool:
+        """What it does to the boats around it can be seen, so the enemy always knows what it is, dark or not."""
+        return self.aura is not None or not self.keys.isdisjoint(("jammer", "keen"))
+
 
 def _card_called(name: str) -> Card:
     from src.cards.depths.fleets import card
@@ -100,6 +106,7 @@ class Shot(NamedTuple):
     shooter: str
     target: str
     power: int
+    homing: bool
     dark: bool
 
 
@@ -231,6 +238,11 @@ class Sea:
         power = self.power(boat) if power is None else power
         return max(0, power - (0 if "homing" in boat.card.keys else abs(boat.depth - depth)))
 
+    def shot_reach(self, depth: int) -> int:
+        """The damage the torpedo under way does at ``depth``."""
+        shot = self.shot
+        return max(0, shot.power - (0 if shot.homing else abs(self.boats[shot.shooter].depth - depth)))
+
     def has_room(self, side: int, depth: int) -> bool:
         return sum(1 for b in self.boats.values() if b.side == side and b.depth == depth) < ROOM
 
@@ -277,6 +289,7 @@ class Sea:
         found, finds, dive, rise."""
         effect = boat.card.on.get(moment)
         if effect is not None:
+            boat.known = True  # it did what only this card does
             effect(self, boat, *more)
 
     def draw(self, side: int, n: int = 1) -> None:
@@ -344,7 +357,7 @@ class Sea:
     def hide(self, boat: Boat, forget: bool = False) -> None:
         """Out of sight, unless it lies in the light. ``forget``: the enemy no longer knows which card it is."""
         boat.found = False
-        if forget and not self.lit[boat.depth]:
+        if forget and not self.lit[boat.depth] and not boat.card.shows:
             boat.known = False
 
     def load(self, boat: Boat) -> None:
@@ -363,6 +376,7 @@ class Sea:
         boat = self.boats[id] = Boat(id, card, side, depth, self.sides[side].contacts)
         if card.aura is not None:
             self._gather_auras()
+        boat.known = card.shows
         self.tell("enter", target=id)
         self._arrive(boat)
         return boat
@@ -446,7 +460,7 @@ class Sea:
     def _fire(self, move: Move) -> None:
         shooter, target = self.boats[move.source], self.boats[move.targets[0]]
         side = self.sides[shooter.side]
-        self.shot = Shot(shooter.id, target.id, self.power(shooter), move.dark)
+        self.shot = Shot(shooter.id, target.id, self.power(shooter), shooter.has("homing"), move.dark)
         shooter.loaded = False
         side.shots += 1
         if move.dark:
@@ -466,9 +480,9 @@ class Sea:
 
     def _land(self, guard: Optional[Boat]) -> None:
         """The torpedo hits its target, or the guard that took it and fires back at the same moment."""
-        shot, self.shot = self.shot, None
-        shooter, hit = self.boats[shot.shooter], guard or self.boats[shot.target]
-        damage, back = self.reach(shooter, hit.depth, shot.power), 0
+        shooter, hit = self.boats[self.shot.shooter], guard or self.boats[self.shot.target]
+        damage, back = self.shot_reach(hit.depth), 0
+        self.shot = None
         if guard is not None:
             back = self.reach(guard, shooter.depth)
             guard.found = guard.known = True
