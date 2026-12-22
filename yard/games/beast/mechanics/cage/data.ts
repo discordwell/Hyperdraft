@@ -112,11 +112,11 @@ export function readCase(raw: Json | undefined): CaseData | string {
   };
 }
 
-/** A one-hand room's rungs (types.ts `OneHand`), or why they do not parse: at least one, each reached by how many or by which, all of them the one way, and paying what the cage knows. */
+/** A one-hand room's bars and rungs (types.ts `OneHand`), or why they do not parse: a count of bars, and at least one rung, each reached by how many or by which, all of them the one way, and paying what the cage knows. */
 function readOneHand(raw: Json): OneHand | string {
   if (!isObj(raw)) return "is not a record";
   const rungs = raw["rungs"];
-  if (extra(raw, ["rungs"]) !== null || !Array.isArray(rungs) || rungs.length === 0) return "has something other than a list of rungs";
+  if (extra(raw, ["bars", "rungs"]) !== null || !isCount(raw["bars"]) || !Array.isArray(rungs) || rungs.length === 0) return "has something other than its bars and a list of rungs";
   for (const r of rungs as readonly Json[]) {
     if (!isObj(r) || extra(r, ["at", "pays"]) !== null || !isObj(r["pays"])) return "has a rung with something other than what it asks and what it pays";
     const { at } = r;
