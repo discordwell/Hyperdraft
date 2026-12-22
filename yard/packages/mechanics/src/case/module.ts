@@ -8,6 +8,7 @@ import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStat
 import { endTurnSpend } from "./spend.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import { owe } from "./rival.ts";
+import { sawBlow, sawDown, sawTurn } from "./deeds.ts";
 import { roomRule, ruleOf } from "./rooms/index.ts";
 import { saysOf } from "./rooms/rule.ts";
 import type { CaseRoom, Says } from "./rooms/rule.ts";
@@ -163,7 +164,10 @@ export const caseModule: Mechanic = {
   keepsHand: (es, s) => ruleOf(es)?.keepsHand?.(es, s) ?? [],
   foes: {
     came: (es, s, foe) => ruleOf(es)?.foes?.came?.(es, s, foe),
-    gone: (es, s, foe, was) => ruleOf(es)?.foes?.gone?.(es, s, foe, was),
+    gone: (es, s, foe, was) => {
+      ruleOf(es)?.foes?.gone?.(es, s, foe, was);
+      if (es.enc.phase === "player") sawDown(es, was.was.enemy);
+    },
     move: (es, s, foe, picked) => ruleOf(es)?.foes?.move?.(es, s, foe, picked) ?? picked,
     attack: (es, s, foe, as) => ruleOf(es)?.foes?.attack?.(es, s, foe, as) ?? null,
     acts: (es, s, foe) => ruleOf(es)?.foes?.acts?.(es, s, foe) ?? false,
@@ -173,6 +177,10 @@ export const caseModule: Mechanic = {
     struck: (es, s, foe) => ruleOf(es)?.foes?.struck?.(es, s, foe),
     traits: (es, s, foe) => ruleOf(es)?.foes?.traits?.(es, s, foe) ?? [],
     acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),
+  },
+  afterFoeHit: (es, _s, hit) => {
+    const who = es.enc.enemies.find((e) => e.uid === hit.foe);
+    if (who !== undefined && es.enc.phase === "player") sawBlow(es, who.enemy, hit.amount);
   },
   symbolsOf: (es, s, card, shows) => ruleOf(es)?.symbolsOf?.(es, s, card, shows) ?? shows,
   value: (es, s, runWorth) => ruleOf(es)?.value?.(es, s, runWorth) ?? 0,
@@ -190,6 +198,7 @@ export const caseModule: Mechanic = {
       if (es.enc.outcome !== null) return;
       ruleOf(es)?.pitched?.(es, s, symbols);
       ruleOf(es)?.hooks?.turnEnd?.(es, s, end);
+      sawTurn(es);
     },
   },
   observe: caseView,

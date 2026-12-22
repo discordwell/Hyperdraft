@@ -167,7 +167,9 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return unit === undefined ? 0 : idiv(statusesOf(es, unit)[c.status] ?? 0, c.every ?? 1);
     }
     case "filledSteps":
-      return progressSteps(enc.progress).filter((s) => s.filled).length;
+      return progressSteps(enc.progress).filter((s) => s.filled && s.over !== true).length;
+    case "deed":
+      return progressSteps(enc.progress).find((s) => s.deeds !== undefined)?.deeds?.last ?? 0;
     case "enemiesNamed":
       return enc.enemies.filter((e) => e.enemy === c.enemy).length;
     case "meterFilled":
@@ -184,6 +186,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     }
     case "tagged":
       return enc.tagged?.length ?? 0;
+    case "taken":
+      return enc.taken?.length ?? 0;
     case "aboutToAttack":
       return enc.enemies.filter((e) => aboutToAttack(es, e)).length;
     case "comingIn": {
@@ -248,6 +252,8 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
       const shows = ctx.shows ?? effectiveSymbols(es, ctx.subject.uid);
       return shows.includes(cond.has) || shows.includes("wild");
     }
+    case "stepDone":
+      return progressSteps(es.enc.progress).some((s) => s.key === cond.step && s.filled && s.over !== true);
     case "passed":
       // Rule 181: a case closes with every step filled (cracked) or with one left (passed by fighting); the onClose
       // effect runs as it closes, with the outcome put aside (run/rewards.ts), so the steps say which.

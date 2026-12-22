@@ -30,6 +30,7 @@ import { NO_STEP } from "../stage.ts";
 import { playCost, willMiss } from "./drunk.ts";
 import { checkCleared, initWaves, wayOf } from "./waves.ts";
 import { layDown, lying, staysDown, takeAway } from "./down.ts";
+import { giveBack } from "./taken.ts";
 import { ruleCited, wordsOf } from "../text/words.ts";
 import { kitHolds } from "../run/kit.ts";
 
@@ -485,6 +486,7 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
   const at = es.enc.enemies.findIndex((e) => e.uid === uid);
   if (at === -1) return;
   const [gone] = es.enc.enemies.splice(at, 1);
+  giveBack(es, uid);
   if (how === "killed" && caseDef(es.game.content, es.enc.caseId).spare === gone!.enemy) es.enc.noRelic = true;
   if (how === "killed" && !staysDown(es, gone!)) {
     es.log.emit({ e: "defeated", enemy: uid, how, up: layDown(es, gone!) });

@@ -136,13 +136,14 @@ The trolley barn · plate `case/dips_on_the_trolley_act1`
 
 *He lifts the dearest card you leave lying about.*
 
-- **Says:** "As your turn ends he takes the dearest card you didn't use. Each one he holds makes him hit 1 harder."
-- **Who:** Ned Farrow, "Fingers", 80. T1 he shakes your hand, and lifts. From T2 he hits for 6 twice, 1 more a hit for each card he holds. Deal him 15 in a turn and he drops the last one back into your hand. T3 his nephew, a Pickpocket.
-- **Asks:** *Which car he sleeps in*, boot or key 3. Then *Turn out his pockets*, lens or key 4: every card he holds comes to your hand, free this turn, and he has 2 Exposed. Beat him.
+- **Says:** "As your turn ends he takes the dearest card you didn't use. Each one he holds makes him hit 2 harder."
+- **Who:** Ned Farrow, "Fingers", 82. T1 he shakes your hand, and lifts. From T2 he hits for 5 twice, 2 more a hit for each card he holds; the card he will take is marked in your hand, and his number already counts it. T4 his nephew, a Pickpocket. Junk is beneath him.
+- **Asks:** *Which car he sleeps in*, boot or key 3. Then *Turn out his pockets*, lens or key 4: every card he holds comes to your hand, free, and stays there until you use it, and he has 2 Exposed. Beat him.
 - **Pays:** an elite's prize, and one of the five cards offered is already upgraded. It was somebody else's.
 - **Breaks:** leaving the big card for later.
 - **Best:** leave him a Duck. Or feed him three big ones, empty his pockets, and play all three for nothing. **Wrong:** stop one energy short of the two-cost card.
-- **Cost** 12 · **Needs** takes a card
+- **Cost** 12 · Built
+- **Built** 2026-12-22. On Hard (15 a cell), days 2 to 3, 4 to 7 and 8 to 11: 9, 12 and 21 played blind, 3, 8 and 11 played carefully, in three to six turns; nobody lost. At 6 a blow and 1 more a card it cost a careless player no more than a careful one early. Gone: the last card dropped for 15 damage, one rule too many on one man. The cards that come back could not be "free this turn": the pockets are turned out as the turn ends.
 
 #### 6. The Dolan Brothers
 The cutting floor, Harrow Packing House · plate `case/the_ledger_cage`
@@ -179,7 +180,7 @@ The Kessler yards, gray light · plate `case/chalk_on_the_water_tower`
 
 *A dog won't let anyone near a dead man, and she's right.*
 
-- **Says:** "She bites whoever reaches for him: 9. After turn 1 that's you, when you pitch."
+- **Says:** "She bites whoever reaches for him: 9. This turn that's the bull; from the next, you, if you pitch."
 - **Who:** Duchess, a brindle mastiff, 40. The night watchman, dead. A Gate Bull, 26, and another at the end of T3. In turn a bull reaches for the body, and Duchess bites him for 9 (with her gone he gains 8 Block instead), then swings his club: 12, and 1 Shaken. Duchess only guards. Pitch at either step and she bites you for 9 that turn: it stands small beside what she is doing now.
 - **Asks:** *His coat pocket*, lens or key 4. Then *Carry him home*, boot or key 5. Optional *Talk to her*, lips 3: she lets you near for good. She never lets them.
 - **Pays:** 12 to 16 gold and a card. Carry him home with Duchess still on her feet and she comes too. **Duchess**, a relic: whenever an enemy comes in, she deals 6 to him.
