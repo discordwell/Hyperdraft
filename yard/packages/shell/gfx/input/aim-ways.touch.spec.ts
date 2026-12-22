@@ -49,8 +49,9 @@ async function aimedFight(page: Page): Promise<Aimed> {
 const NEAR = 14;
 
 /**
- * The places the card can be played on, by their centres, each with the rings drawn round it or round a foe's plate
- * under it: the elements whose own line, 2 px or more, stands within `NEAR` of its four edges.
+ * The places the card can be played on, by their centres, each with the rings drawn round it (round each of its parts, or
+ * all of them together: a figure and its plate) or round a foe's plate under it: the elements whose own line, 2 px or
+ * more, stands within `NEAR` of its four edges.
  */
 const places = (page: Page, to: readonly string[]): Promise<(Point & { readonly rings: number })[]> =>
   page.evaluate(
@@ -65,10 +66,13 @@ const places = (page: Page, to: readonly string[]): Promise<(Point & { readonly 
       const round = (a: DOMRect, b: DOMRect) => Math.abs(a.left - b.left) <= near && Math.abs(a.right - b.right) <= near && Math.abs(a.top - b.top) <= near && Math.abs(a.bottom - b.bottom) <= near;
       const plates = [...document.querySelectorAll("[data-plate-of]")].filter((p) => p.getAttribute("data-plate-owner") !== "hero").map((p) => p.getBoundingClientRect());
       return to.flatMap((sel) => {
-        const at = document.querySelector(sel)?.getBoundingClientRect();
+        const parts = [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect());
+        const [at] = parts;
         if (at === undefined) return [];
         const x = at.left + at.width / 2;
-        const boxes = [at, ...plates.filter((p) => x >= p.left && x <= p.right)];
+        const [left, top] = [Math.min(...parts.map((p) => p.left)), Math.min(...parts.map((p) => p.top))];
+        const whole = new DOMRect(left, top, Math.max(...parts.map((p) => p.right)) - left, Math.max(...parts.map((p) => p.bottom)) - top);
+        const boxes = [...parts, whole, ...plates.filter((p) => x >= p.left && x <= p.right)];
         return [{ x, y: at.top + at.height / 2, rings: ringed.filter((g) => boxes.some((b) => round(b, g.r))).reduce((n, g) => n + g.n, 0) }];
       });
     },

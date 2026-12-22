@@ -13,11 +13,12 @@ import { BACK_MS, drags, refit } from "./drag.ts";
 /**
  * `sizeAt`: the size a held card takes over a place that is not its own size (a board's slot smaller than a hand card),
  * so it covers no more than its place; null where it keeps the size it was lifted at. `draw`: the face as it stood in its
- * place, where that is not the shell's whole card.
+ * place, where that is not the shell's whole card. `brief`: the card in the hand is drawn with no words (Card `brief`),
+ * where it is lifted that small. `clear`: over which drops it is seen through, so it never hides what it is about to land on.
  */
-export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => { readonly w: number; readonly h: number } | null; readonly store?: DragStore; readonly draw?: (face: CardFace, w: number, h: number) => ReactNode }) {
+export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => { readonly w: number; readonly h: number } | null; readonly store?: DragStore; readonly draw?: (face: CardFace, w: number, h: number) => ReactNode; readonly brief?: boolean; readonly clear?: (over: string | null) => boolean }) {
   const store = props.store ?? drags;
-  const draw = props.draw ?? ((face, w, h) => <Card face={face} w={w} h={h} kindWord={false} />);
+  const draw = props.draw ?? ((face, w, h) => <Card face={face} w={w} h={h} kindWord={false} brief={props.brief} />);
   const held = useSyncExternalStore(store.subscribe, store.get, store.get);
   const size = held === null ? null : (props.sizeAt?.(held) ?? null);
   const s = held === null || size === null ? held : refit(held, size, held);
@@ -27,7 +28,7 @@ export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | 
   return (
     <>
       {s !== null && face !== null && (
-        <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: s.y - s.grab.y, zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)" }}>
+        <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: s.y - s.grab.y, zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)", opacity: props.clear?.(s.over) === true ? 0.45 : 1, transition: "opacity .12s" }}>
           {draw(face, s.w, s.h)}
         </div>
       )}
