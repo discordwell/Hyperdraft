@@ -1,26 +1,8 @@
 import { matchAPI } from '../services/api';
 import type { DraftGame } from '.';
 
-// Counts of the list the server serves (`/match/decks`, `ALL_DECKS` in src/decks/served.py).
-// tests/test_mtg_deck_census.py computes them and fails when these lines differ.
-const DECKS = 8;
-const MAGIC_SETS = 15;
-
 export const MTG: DraftGame = {
   id: 'mtg',
-  blurb: `Magic with the stack and priority. ${DECKS} decks from ${MAGIC_SETS} Magic sets.`,
-  rack: {
-    subtitle: `${MAGIC_SETS} Magic sets`,
-    stat: `${DECKS} decks`,
-    pickerStats: [
-      { k: String(DECKS), v: 'decks' },
-      { k: String(MAGIC_SETS), v: 'Magic sets' },
-      { k: '20', v: 'life' },
-    ],
-  },
-  rulesSheet: 'mtg',
-  difficulties: ['medium', 'hard'],
-  watchBot: true,
   decks: {
     kind: 'served',
     load: async () => {
@@ -33,89 +15,5 @@ export const MTG: DraftGame = {
         initial: { player: pick('azorius_simulacrum_netdeck'), opponent: pick('mono_red_netdeck') },
       };
     },
-  },
-  // The three LLM and Ultra presets start Magic bot games (the bot-game route's default
-  // mode). They moved here unchanged from Home.tsx; MTG-13 decides them.
-  botPresets: {
-    title: 'Advanced duels',
-    panels: [
-      {
-        eyebrow: 'Ultra mirror',
-        tone: 'sodium',
-        title: 'Heuristic ultra mirror',
-        body:
-          'Heuristic ultra vs itself for balance smoke tests, or Claude Code (via subprocess) piloting one seat against the heuristic ultra.',
-        presets: [
-          {
-            label: 'Ultra vs Ultra',
-            failure: 'Failed to start Ultra vs Ultra',
-            request: ({ playerDeck, opponentDeck }) => ({
-              bot1_deck_id: playerDeck || undefined,
-              bot2_deck_id: opponentDeck || undefined,
-              bot1_brain: 'heuristic',
-              bot2_brain: 'heuristic',
-              bot1_name: 'Ultra Bot A',
-              bot2_name: 'Ultra Bot B',
-              bot1_difficulty: 'ultra',
-              bot2_difficulty: 'ultra',
-              delay_ms: 900,
-              max_replay_frames: 5000,
-            }),
-          },
-          {
-            label: 'Claude vs Ultra',
-            failure: 'Failed to start Claude vs Ultra',
-            request: ({ playerDeck, opponentDeck, text, flags }) => ({
-              bot1_deck_id: playerDeck || undefined,
-              bot2_deck_id: opponentDeck || undefined,
-              bot1_brain: 'claude_code',
-              bot2_brain: 'heuristic',
-              bot1_model: text.claudexModel || undefined,
-              bot1_name: 'Claude',
-              bot2_name: 'Ultra Bot',
-              bot1_difficulty: 'ultra',
-              bot2_difficulty: 'ultra',
-              record_prompts: flags.recordPrompts,
-              delay_ms: 900,
-              max_replay_frames: 5000,
-            }),
-          },
-        ],
-      },
-      {
-        eyebrow: 'LLM duel',
-        tone: 'plasma',
-        title: 'Claude Code vs OpenAI',
-        body:
-          'Per-decision LLM mode. One seat shells out to claude -p (uses local OAuth, no API key); the other needs OPENAI_API_KEY in the container env.',
-        textInputs: [
-          { key: 'claudexModel', label: 'Claudex model', initial: 'claude-opus-4-7' },
-          { key: 'gptModel', label: 'GPT model', initial: 'gpt-5.3' },
-        ],
-        flags: [{ key: 'recordPrompts', label: 'Record prompts in replay' }],
-        presets: [
-          {
-            label: 'Watch Claude vs GPT',
-            failure: 'Failed to start LLM duel',
-            request: ({ playerDeck, opponentDeck, difficulty, text, flags }) => ({
-              bot1_deck_id: playerDeck || undefined,
-              bot2_deck_id: opponentDeck || undefined,
-              bot1_brain: 'claude_code',
-              bot2_brain: 'openai',
-              bot1_model: text.claudexModel || undefined,
-              bot2_model: text.gptModel,
-              bot1_name: 'Claude',
-              bot2_name: 'GPT-5.3',
-              bot1_difficulty: difficulty,
-              bot2_difficulty: difficulty,
-              bot2_temperature: 0.2,
-              record_prompts: flags.recordPrompts,
-              delay_ms: 800,
-              max_replay_frames: 5000,
-            }),
-          },
-        ],
-      },
-    ],
   },
 };

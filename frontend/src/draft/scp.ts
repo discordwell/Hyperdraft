@@ -17,20 +17,6 @@ const DECKS: readonly DeckOption[] = [
 
 export const SCP: DraftGame = {
   id: 'scp',
-  blurb: 'Asymmetric. The Foundation contains anomalies; the Chaos Insurgency breaks them loose.',
-  rack: {
-    subtitle: 'asymmetric · Netrunner-style · fog of war',
-    stat: `2 factions · ${DECKS.length} decks`,
-    pickerStats: [
-      { k: '2', v: 'factions' },
-      { k: String(DECKS.length), v: 'decks' },
-      { k: 'contain', v: 'vs subvert' },
-      { k: 'fog', v: 'of war' },
-    ],
-  },
-  rulesSheet: 'scp',
-  difficulties: ['medium', 'hard'],
-  watchBot: true,
   decks: {
     kind: 'fixed',
     choice: {
