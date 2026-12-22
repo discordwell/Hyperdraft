@@ -9,7 +9,7 @@ export const OPEN = [8, 5.8, 0.76]
 export const FOES_OF = {
   morning: [[0, 'toll', 10, 3, 1], [0, 'freighter', 11, 8, 2], [1, 'chaser', -7, -4, 0]],
   ferries: [[0, 'ferry', 11, 2, 2], [0, 'freighter', 8, 6, 3], [1, 'chaser', -7, -4, 0], [1, 'ferry', 8, 5, 3]],
-  depot: [[0, 'depot', 11, 10, 2], [0, 'freighter', 9, -2, 2], [1, 'chaser', -7, -5, 0], [1, 'freighter', 8, -4, 2]],
+  depot: [[0, 'depot', 13, 10, 2], [0, 'freighter', 9, -2, 2], [1, 'chaser', -7, -5, 0], [1, 'freighter', 8, -4, 2]],
   convoy: [[0, 'laden', 9, 3, 2], [1, 'freighter', 9, -4, 2], [1, 'chaser', -7, -4, 0], [2, 'laden', 9, 3, 2]],
   last: [[0, 'depot', 8, 8, 2], [0, 'laden', 9, -3, 2], [1, 'chaser', -7, 5, 0], [1, 'freighter', 8, -4, 2], [2, 'laden', 9, 3, 2]],
 }
