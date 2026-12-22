@@ -565,7 +565,7 @@ export class ActorView {
 
   /** Whether his standing body does `pose` by its joints: it has no painting of its own. */
   acts(pose: string): boolean {
-    return this.solid && !this.hasArt(pose) && canAct(pose);
+    return this.solid && !this.hasArt(pose) && canAct(pose, bodyOf(paintingFile(this.id, "", "idle")));
   }
 
   /** How far his standing body reaches as it does `pose` by its joints, or null where a painting shows it. */

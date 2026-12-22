@@ -37,9 +37,10 @@ export type Strike = { readonly wound?: Pose; readonly past?: Pose };
 /**
  * A blow, a flinch or a fall that has no painting, made of the body he stands in (cast/<id>.json `acts`, by the pose's name):
  * how he is drawn back through the wind-up, how he stands as it lands, and how far past that he comes before he settles.
- * Every turn is from the painting of his rest.
+ * Every turn is from the painting of his rest. The act `move` is what he does on a turn he strikes nobody (a man claps, a
+ * woman waves), over and back `beats` times a second between `wound` and `lands` for as long as his turn lasts.
  */
-export type Act = { readonly wound?: Pose; readonly lands: Pose; readonly past?: Pose };
+export type Act = { readonly wound?: Pose; readonly lands: Pose; readonly past?: Pose; readonly beats?: number };
 
 /** What a body's file says of it, beside its mesh (bodies.py `build`). */
 type Head = {
@@ -320,8 +321,8 @@ const mirrored = (p: Pose): Pose => Object.fromEntries(Object.entries(p).map(([j
 const BLOWS = /^(attack\d?|contact|boot|force)$/;
 const HURTS = /^(hit|hurt|stagger|defeat)$/;
 
-/** The poses a standing body can do by its joints. */
-export const canAct = (pose: string): boolean => /^(attack\d?|hit|defeat)$/.test(pose);
+/** The poses a standing body can do by its joints; `move` only where he has one of his own (`Act`). */
+export const canAct = (pose: string, body: Body | null = null): boolean => /^(attack\d?|hit|defeat)$/.test(pose) || (pose === "move" && body?.acts["move"] !== undefined);
 
 /** How anyone who faces left strikes, flinches and falls by his joints, where cast/<id>.json has no `acts` of his own for it. */
 const ACTS: Readonly<Record<"attack" | "hit" | "defeat", Act>> = {
@@ -334,6 +335,9 @@ const ACTS: Readonly<Record<"attack" | "hit" | "defeat", Act>> = {
   // He goes over backward, his knees giving under him, and lies on the floor.
   defeat: { lands: { root: { z: -1.34, across: -230, up: 46 }, hips: { up: -70 }, chest: { z: 0.2 }, head: { z: -0.16 }, upA: { z: -0.5 }, loA: { z: -0.3 }, upB: { z: -0.7 }, loB: { z: -0.4 }, coatA: { z: 0.1 }, coatB: { z: 0.1 } } },
 };
+
+/** The same pose with every turn the short way round: an arm that came over his head in a blow goes home straight down. */
+const nearest = (p: Pose): Pose => Object.fromEntries(Object.entries(p).map(([j, t]) => [j, { ...t, z: round(t.z ?? 0) }]));
 
 /** What he does for a pose with no painting: his own, a second blow like his first where he has only one, or anyone's. */
 function actOf(body: Body, pose: string, dir: 1 | -1): Act {
@@ -536,7 +540,10 @@ export function turnsOf(body: Body, m: Move): Pose {
   if (does !== "") {
     // No painting of it: he does it by his joints, from where he stands.
     const act = actOf(body, does, dir);
-    if (does === "defeat") out = sum(sum(rest, act.lands, down(s)), actOf(body, "hit", dir).lands, 1 - Math.min(1, s / 0.12));
+    if (does === "move") {
+      const back = 0.5 + 0.5 * Math.cos(s * 2 * Math.PI * (act.beats ?? 1.5));
+      out = sum(sum(rest, act.wound ?? {}, back * ease(s / 0.15)), act.lands, (1 - back) * ease(s / 0.15));
+    } else if (does === "defeat") out = sum(sum(rest, act.lands, down(s)), actOf(body, "hit", dir).lands, 1 - Math.min(1, s / 0.12));
     else if (does === "hit") {
       const from = m.did === undefined || m.did === "" ? null : actOf(body, m.did, dir).lands;
       out = sum(rest, act.lands, 0.8 + 0.2 * settle(s, 7, 14));
@@ -557,7 +564,7 @@ export function turnsOf(body: Body, m: Move): Pose {
     else out = sum(out, { chest: { y: -dir * back * 1.3 }, head: { y: dir * back * 1.1 }, upA: { z: dir * back * 0.7 }, loA: { z: dir * back * 0.4 } });
     // Out of a blow he comes home from where it left him, his arms a little after his body.
     const left = m.left ?? 1 - ease(s / 0.3);
-    if (m.did !== undefined && m.did !== "" && left > 0) out = sum(out, actOf(body, m.did, dir).lands, m.did === "hit" ? 0.8 * left : left);
+    if (m.did !== undefined && m.did !== "" && left > 0) out = sum(out, nearest(actOf(body, m.did, dir).lands), (m.did === "hit" ? 0.8 : m.did === "move" ? 0.4 : 1) * left);
     if (before !== null && left > 0) out = sum(out, before, (kind === "idle" ? 0.7 : 0.35) * left);
     if (m.stride !== null) out = sum(out, walking(m.stride, dir));
   } else if (blow) {

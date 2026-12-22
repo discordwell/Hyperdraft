@@ -5,6 +5,7 @@
 #   person.sh draft <who ...>   a first cut of each pose, into src/stage/cast/<id>.json
 #   person.sh cuts  <who ...>   pictures of the cuts into $CUTS (/tmp/cuts), and all of them on one sheet, _all.png
 #   person.sh bake  <who ...>   the bodies, into public/bodies, four at a time
+#   person.sh acts  <who ...>   only how they move (`strike`, `acts`, `clasp`, `holds`), into the bodies already baked: at once
 #
 # <who> is an id (every pose that is not cut yet, or every pose that is), char.<id>.<pose>, or person.<id>.
 # WORKSHOP is a folder outside the repo: venv/ (Python), raw/ (relief.py's readings) and models/ (the two SAM files with
@@ -13,7 +14,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 : "${WORKSHOP:?set WORKSHOP to the folder with venv/, raw/ and models/}"
-what=${1:?read, draft, cuts or bake}
+what=${1:?read, draft, cuts, bake or acts}
 shift
 root=$(git -C "$here" rev-parse --show-toplevel)
 art=${ART:-$root/$(sed -n 's/^ *"folder": "\(.*\)",$/\1/p' "$here/../../art/paintings.json")}
@@ -49,5 +50,6 @@ if rows:
 PY
     ;;
   bake) printf '%s\n' "$@" | xargs -P 4 -I{} "$py" bodies.py "$art" "$WORKSHOP/raw" "$WORKSHOP/models" ../../public/bodies {} ;;
-  *) echo "read, draft, cuts or bake" >&2; exit 1 ;;
+  acts) "$py" bodies.py --acts ../../public/bodies "$@" ;;
+  *) echo "read, draft, cuts, bake or acts" >&2; exit 1 ;;
 esac

@@ -1143,7 +1143,8 @@ export class Director {
       r.coil = { from, blow, raise: r.approach > 0 ? t : from, pose: this.strikePose(r, 1) };
       this.windUp(r);
     } else if (!this.reduced) {
-      // Anything else (Block, a buff, a Junk card, a call): a step into the light and a brace.
+      // Anything else (Block, a buff, a Junk card, a call): a step into the light and a brace, or his own move.
+      if (this.env.jointed?.(uid, "move") === true) r.pose.cut(t, "move");
       r.lunge.to(t, beat.windUp, 12 * this.scale(), ease.out);
       r.squash.to(t, beat.windUp, 0.04, ease.out).to(t + beat.windUp, 160, 0, ease.out);
     }
