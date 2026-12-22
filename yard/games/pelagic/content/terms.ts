@@ -312,7 +312,7 @@ export function termsOf(g: Game): GameTerms {
     ], "fall sink hunt-eats"),
     row(TERM.drop, "Drop N food", "term", ["drops?", "dropped"], "N food goes into the heap at once.", ["When you drop food, it is there at once.", "The food you dropped this turn counts what your cards dropped and what your followers left when they sank."], "drop"),
     // An order comes after the hunt's word, so a capitalised "Eat 3" is the hunt's.
-    row(TERM.eatIntent, "Eat N", "symbol", ["Eats? [0-9]+", "Eats?"], "In the hunt's turn it eats up to N food. A kin grows by it, and the hunter's strikes grow by it.", [
+    row(TERM.eatIntent, "Eat N", "symbol", ["Eats? [0-9]+", "Eats?"], "In the hunt's turn it eats up to N food. A kin grows by it at once, and the hunter's strikes from the next round on.", [
       eatShown("A foe"),
       "Without that food a kin skips its Eat and shows its next move, and the hunter strikes without one.",
       "What a foe will do comes in a fixed order, so an Eat comes round again whatever you do.",

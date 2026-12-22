@@ -133,6 +133,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   // ---- the hunt. A Hagfish strikes on turn 2 and eats on turn 3.
   "hunt-eat-when": { says: "fact", plays: [[{ kin: ["kin-hagfish-1"], food: 3 }, (w) => w.end().end(), { food: 2, kin: ["kin-hagfish-1 3/3"], hurt: LIGHT + 2 + HEAVY }], [{ kin: ["kin-hagfish-1"] }, (w) => w.end().end(), { kin: ["kin-hagfish-1 2/2"], hurt: LIGHT + 2 + HEAVY + 2 }]] },
   "hunt-eat-emptied": { says: "fact", plays: [[{ floor: ["goatfish"], kin: ["kin-hagfish-1"], food: 2 }, (w) => w.end().end([["goatfish", "e"]]), { kin: ["kin-hagfish-1 2/2"], hurt: LIGHT + 2 + HEAVY }]] },
+  // The Blue Shark strikes for 5, then 10, then eats up to 3 and strikes for 3, then for 11 with Through.
+  "hunt-eat-strike": { says: "no", plays: [[{ hunt: "a1-shark", food: 3 }, (w) => w.end().end().end(), { food: 0, hurt: 5 + 10 + 3 }], [{ hunt: "a1-shark", food: 3 }, (w) => w.end().end().end().end(), { hurt: 5 + 10 + 3 + 11 + 3 }]] },
   "hunt-eat-dropped": { says: "fact", plays: [[{ hand: ["scraps"], kin: ["kin-hagfish-1"] }, (w) => w.cast("scraps").end(), { food: 2, hurt: LIGHT + 2 }]] },
   "strike-many": { says: "no", plays: [[{ hunt: "boss-1", floor: ["wreckfish"] }, (w) => w.end().end([["wreckfish", "g>h"]]), { hurt: 4 + 4 }]] },
   "beckon-guarded": {
