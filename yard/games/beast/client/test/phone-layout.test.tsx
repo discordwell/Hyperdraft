@@ -25,6 +25,7 @@ import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAPTION_PX, HUDDLE, LINE, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
 import type { FightNeeds } from "../phone/pages.tsx";
+import { bagTrait } from "../../mechanics/cage/bag-words.ts";
 import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTakeOutLayout, phoneTitleLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
@@ -355,6 +356,8 @@ describe("the pages between fights on a phone", () => {
     for (const s of SIZES) {
       for (const cards of [1, 2, 3]) {
         const page = phoneRewardLayout(s, { bar: RUN_BAR, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1 });
+        // The Doorman's sentence on the run's first card, and the bag's longest figures after it (bag.tsx, 2026-12-22).
+        for (const bag of [`The Doorman, your last fight: ${bagTrait(25).says} 10 → 11 of 25 free`, "28 cards, 25 free. Doorman's hits +3 → +4"]) keep(phoneRewardLayout(s, { bar: RUN_BAR, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1, bag }), `the reward, ${cards} cards, with the bag's line`);
         keep(page, `the reward, ${cards} cards`);
         expect(page.cardsScroll, `${at(s)}: ${cards} cards in sight`).toBe(false);
         expect(page.storyScrolls, `${at(s)}: the longest way out whole`).toBe(false);
