@@ -15,7 +15,7 @@
 //   the push of a thing aimed at this fight).
 // - A run-in: Clicker's Block, Foam Finger's Hype, Night-Vision Camera's bars. A door: Hard Hat's Block, Folding Chairs'
 //   bars for each head, and Turnstile's cards for a door in the middle of a turn. A burst: Catch and Release's Hype for
-//   each thing let out. A calm: Laugh Track's Hype. A cut: Gaffer Tape's share. A held door: Late Checkout's price and
+//   each thing let out. A calm: Laugh Track's Hype. A held door: Late Checkout's price and
 //   its Block.
 // - Hype as he gains it: Double or Nothing's twice, once he has enough. Hype as a card reads it: Second Camera's twice.
 //
@@ -127,9 +127,6 @@ const FIGHT = {
   /** Calms a fight with something in the cage (the starter's two Duck), and the panic each takes off: half of 4 (LN743). */
   calms: 1,
   panic: 2,
-  /** A guard's cuts a fight, and the bars each cuts (12.1). */
-  cuts: 0.5,
-  cut: 4,
   /** Doors shut in the middle of a turn a fight (Slam the Door, A Hundred Days). */
   midDoors: 0.3,
   /** Cards of the big noise's size a fight, in a deck that drafts them; the best noise reader's Fright a point on each loose thing (Air Horn). */
@@ -230,10 +227,6 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
   folding_chairs: {
     text: () => `Each door leaves ${barsWord(N.folding_chairs.bars)} standing for each head it shuts on.`,
     worth: () => N.folding_chairs.bars * FIGHT.heads * FIGHT.doors * BAR * FIGHT.later,
-  },
-  gaffer: {
-    text: () => `A thing's cut takes ${shareWord(N.gaffer.cutBps)} the bars it would${noRounding(N.gaffer.cutBps) ? "" : ", rounded down"}.`,
-    worth: () => FIGHT.cuts * (FIGHT.cut - share(FIGHT.cut, N.gaffer.cutBps)) * BAR,
   },
   tally_wall: {
     text: () => `Each fight starts with ${N.tally_wall.block} Block for every ${N.tally_wall.every} things you have shut in this run.`,
@@ -462,7 +455,6 @@ const at: Points = {
     if (!ctx.r.laugh_track || N.laugh_track.per <= 0) return;
     kit.addHype(Math.floor(taken / N.laugh_track.per) * N.laugh_track.hype, "trophies:laugh_track");
   },
-  cut: ({ ctx, n }) => (ctx.r.gaffer ? share(n, N.gaffer.cutBps) : n),
   holdPrice: ({ ctx, short, price }) => (ctx.r.late_checkout && short > 0 ? price + N.late_checkout.price : price),
   held: ({ port, ctx, paid }) => {
     if (!ctx.r.late_checkout || paid <= 0) return;

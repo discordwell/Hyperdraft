@@ -141,8 +141,6 @@ export const TROPHY_NUMBERS = {
   foam_finger: { hype: 2 },
   /** Folding Chairs (the fixer's F1, no cap): bars a door leaves standing for each head it shuts on. */
   folding_chairs: { bars: 2 },
-  /** Gaffer Tape: the share of the bars a thing's cut takes, rounded down. */
-  gaffer: { cutBps: 5000 },
   /**
    * The Tally Wall: Block as each fight starts, `block` for every `every` things shut in this run, counted as Tally Marks
    * counts them (2026-12-22, the cards round; Block and not bars: A3 r2, judge-sameness 5 and LN171).

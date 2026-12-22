@@ -393,8 +393,7 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   velvet_rope: { reads: [T.guest] },
   name_tags: { makes: [T.guest] },
   folding_chairs: BARS,
-  // A thing's cut takes half the bars it would: more stay up.
-  gaffer: BARS,
+  gaffer: { makes: [T.bars], reads: [T.used] },
   tally_wall: { makes: [T.block] },
   prop_box: scare(...MARKS),
   sticky_note: NONE,
@@ -484,6 +483,7 @@ const MOMENTS: readonly { readonly ref: Ref; readonly terms: readonly TermId[]; 
       ["name_tags", [T.guest], "Everybody Back In frightens a thing into the cage"],
       ["must_go", [T.used], "a card is used up"],
       ["gift_bag", [T.block], "a card is used up"],
+      ["gaffer", [T.bars], "a card is used up"],
       ["tally_wall", [T.block], "a fight starts with five things shut in this run"],
       ["late_checkout", [T.block], "a door is held"],
     ] as const

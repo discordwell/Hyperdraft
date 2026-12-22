@@ -301,6 +301,10 @@ const PLAYS: Readonly<Record<string, Play>> = {
     const s = fight(["prize", "duck"], tr);
     return readOf(play(s, "prize", thingsOf(s)[2]!));
   }),
+  "trophy:gaffer": trophy("gaffer", (tr) => {
+    const s = fight(["prize", "duck"], tr);
+    return readOf(play(s, "prize", thingsOf(s)[2]!));
+  }),
   // Late Checkout: a held door, two bars short, gives the Block of the health it cost.
   "trophy:late_checkout": trophy("late_checkout", (tr) => {
     const s = at(fight(["duck", "surprise"], tr), (es, c, [a]) => {

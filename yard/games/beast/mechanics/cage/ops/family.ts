@@ -251,7 +251,7 @@ export type Points = {
   readonly held?: (p: PointCtx & { readonly paid: number }) => void;
   /** The turn ends, before the door (`payload` the end he chose): a hold this turn. */
   readonly turnEnd?: (p: PointCtx & { readonly payload: DoorPayload }) => void;
-  /** The bars a thing's move cuts (`n` as it says): Gaffer Tape, Steel Bars' weld. Returns the bars it cuts. */
+  /** The bars a thing's move cuts (`n` as it says): Steel Bars' weld. Returns the bars it cuts. */
   readonly cut?: (p: FoldCtx & { readonly n: number }) => number;
   /** The cage was calmed, `taken` panic off it: Laugh Track. */
   readonly calmed?: (p: PointCtx & { readonly taken: number }) => void;

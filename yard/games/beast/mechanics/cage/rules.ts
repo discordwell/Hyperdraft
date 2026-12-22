@@ -625,7 +625,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   return mark;
 }
 
-/** A thing cuts n bars, by its move or by its own rule: the families' `cut` first (Gaffer Tape, Steel Bars' weld), and never more than stand. Returns the bars it took. */
+/** A thing cuts n bars, by its move or by its own rule: the families' `cut` first (Steel Bars' weld), and never more than stand. Returns the bars it took. */
 function cutBars(s: CageState, ctx: RuleCtx, n: number): number {
   const cuts = acts("cut") ? at.cut({ s, ctx }, Math.max(0, n)) : Math.max(0, n);
   const took = Math.min(s.bars, Math.max(0, cuts));

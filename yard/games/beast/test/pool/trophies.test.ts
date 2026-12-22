@@ -55,7 +55,7 @@ describe("P-trophies", () => {
 
 const SKELETON_KEYS = Object.keys(TROPHIES) as (keyof typeof TROPHIES)[];
 const relicOf = (k: TrophyKey) => game.content.relics[trophyId(k)];
-/** The twenty-three trophies on the cage's shared counts (A3 r2 adds Feedback Loop, 2026-12-22 The Padded Cage and Double or Nothing): the skeleton gives them to P-trophies, and core's passives act none of them. */
+/** The twenty-two trophies on the cage's shared counts (A3 r2 adds Feedback Loop, 2026-12-22 The Padded Cage and Double or Nothing): the skeleton gives them to P-trophies, and core's passives act none of them. */
 const SHARED = trophiesOf("P-trophies").filter((k) => TROPHY_PASSIVES[k] === undefined);
 const CORE = trophiesOf("P-trophies").filter((k) => TROPHY_PASSIVES[k] !== undefined);
 
@@ -63,7 +63,7 @@ describe("P-trophies: the relics", () => {
   it("holds every trophy key once, and only those (types.ts TROPHY_KEYS, the skeleton's)", () => {
     expect(RELICS.map((r) => r.id)).toEqual(TROPHY_KEYS.map(trophyId));
     expect([...TROPHY_KEYS].sort()).toEqual([...SKELETON_KEYS].sort());
-    expect(SHARED).toHaveLength(23);
+    expect(SHARED).toHaveLength(22);
     expect([...CORE].sort()).toEqual(["clipboard", "reading_glasses", "snack_bag", "sticky_note"]);
   });
 
@@ -347,20 +347,6 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect([r.s.panic, r.s.hype]).toEqual([{}, 5]);
   });
 
-  it("Gaffer Tape: a thing's cut takes half the bars it would, rounded down", () => {
-    const r = room(["gaffer"]);
-    expect(at.cut({ s: r.s, ctx: r.ctx }, 5)).toBe(2);
-    expect(at.cut({ s: r.s, ctx: ctxOf() }, 5)).toBe(5);
-    // In the engine: the fixture's Night Guard cuts 2 bars on its second move, and under Gaffer Tape 1.
-    const barsAfterCut = (held: readonly TrophyKey[]): number => {
-      let s = edit(fightOf("guard", STARTER_DECK, { trophies: held }), (_, c) => void (c.bars = 10));
-      s = endTurn(s, "press").state;
-      s = endTurn(s, "press").state;
-      return cageIn(s).bars;
-    };
-    expect([barsAfterCut([]), barsAfterCut(["gaffer"])]).toEqual([8, 9]);
-  });
-
   it("Late Checkout: a held door costs 2 health more, and gives Block equal to the health it cost", () => {
     const r = room(["late_checkout"], [MOTH], { inside: [1], s: { bars: 1 } });
     endOfTurn(r.s, r.port, "hold", r.ctx);
@@ -394,7 +380,6 @@ describe("P-trophies: words from data, and worth", () => {
 
   it("says a share as the cage says it, and the big card's Loud and The Tally Wall's numbers from the game's own data", () => {
     const word = (k: TrophyKey): string => trophyRule(k)!.text(game);
-    expect(word("gaffer")).toContain("half the bars");
     expect(word("echo_chamber")).toMatch(/^Half the big noise/);
     expect(word("whistle")).toContain(`Loud ${cageTuning(game).bigLoud} or more`);
     expect(word("padded")).toBe(`Each Loud of ${cageTuning(game).bigLoud} or more gives as much Block.`);
