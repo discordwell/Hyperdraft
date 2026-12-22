@@ -65,7 +65,7 @@ export const RUN_WORDS: RunWords = {
   },
   gain: (name) => `${name} comes aboard`,
   fight: (rank) => (rank === "hard" ? "Win a hard fight first" : "Win a fight first"),
-  next: (how) => BEGIN_WORDS[how],
+  next: (how, came) => `${BEGIN_WORDS[how]}${now(came)?.begins === 0 ? ", and that was so already" : ""}`,
   know: (what) => KNOW_WORDS[what],
   promise: () => "We will hear of this again",
   shown: (n) => `A wreck shows ${many(n, "part")} more`,

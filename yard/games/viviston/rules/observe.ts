@@ -228,7 +228,7 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
   });
 }
 
-const CAME_TO_NOTHING: Came = { blood: 0, containers: 0, lights: 0, free: 0, over: 0, people: 0 };
+const CAME_TO_NOTHING: Came = { blood: 0, containers: 0, lights: 0, free: 0, over: 0, people: 0, begins: 0 };
 /**
  * Uses in words, as they will come out on this press and not as they are written: "Take on 1 of 2 containers (one rack is free)".
  * What waits until a fight is won or it is said who goes home says that it hangs on that, unless it is the same whoever goes.

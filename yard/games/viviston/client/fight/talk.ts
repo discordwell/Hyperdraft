@@ -10,6 +10,16 @@ import type { Line, Moment } from "./speak.ts";
 
 export type Speak = (m: Moment) => Line | null;
 
+const LEFT = ["One left.", "Two left.", "Three left."] as const;
+/** The biggest ship broke and the fight goes on: she counts who is left, each time, for it is news and no remark (asked for in these words by the lead, 2026-12-22: a boss broke, its Clerk stayed, and nothing said so). */
+export function counts(m: Pick<Moment, "events" | "before" | "after">): Line | null {
+  const most = Math.max(...m.before.foes.map((f) => f.max)), at = m.events.findLastIndex((e) => e.t === "break" && foeOf(m.before, e.id)?.max === most), left = m.after.foes.filter((f) => f.kind !== "station").length;
+  const says = at < 0 || m.after.over !== null ? undefined : LEFT[left - 1];
+  return says === undefined ? null : { who: "her", says, at };
+}
+/** Whether a line is told even where it can only lie on something. */
+export const news = (says: string): boolean => (LEFT as readonly string[]).includes(says);
+
 /** Seconds it takes to read. */
 export const reads = (text: string): number => 1.5 + 0.055 * text.length;
 

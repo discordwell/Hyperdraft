@@ -174,6 +174,8 @@ export function useTouch(on: boolean): void {
   }, [on]);
 }
 
+/** Whether a tendon goes up from here: its own edge is free, with no word over it, and the place is near enough that it does not lie across her. The part is lit in any case. */
+const reaches = (el: Element, r: DOMRect, x: number): boolean => el.querySelector(".hf-tag") === null && Math.abs(x - (r.left + r.right) / 2) < innerWidth * 0.22;
 /**
  * The tendon from what is pointed at to its place on her. It lies behind everything that is written, and ends where she
  * is seen: `band`, the heights between which that is, in the page's own pixels.
@@ -187,8 +189,6 @@ export function Tendon({ box, band }: { readonly box: DesignBox; readonly band?:
     if (el === null) return;
     let frame = 0;
     const t0 = performance.now();
-    // Over some things stands a word: the tendon leaves above it.
-    const tag = el.querySelector(".hf-tag");
     const draw = (): void => {
       frame = requestAnimationFrame(draw);
       const found = part === null ? null : placeOf(part);
@@ -196,10 +196,10 @@ export function Tendon({ box, band }: { readonly box: DesignBox; readonly band?:
       const [top, bottom] = (band ?? [0, box.size.h]).map((y) => y * box.scale + box.offset.y) as [number, number];
       const edge = (bottom - top) * 0.1;
       const at = found === null || (found.y >= top + edge && found.y <= bottom - edge) ? found : { ...found, x: Math.max(innerWidth * 0.2, Math.min(innerWidth * 0.8, found.x)), y: (top + bottom) / 2 };
-      if (at === null || !el.isConnected) return void [path, shade].forEach((p) => p.current?.setAttribute("d", ""));
       const r = el.getBoundingClientRect();
+      if (at === null || !el.isConnected || (at.y < r.top && !reaches(el, r, at.x))) return void [path, shade].forEach((p) => p.current?.setAttribute("d", ""));
       const grown = Math.min(1, (performance.now() - t0) / 260);
-      const from = [r.left + r.width / 2, at.y < r.top ? (tag === null ? r.top + 7 : tag.getBoundingClientRect().top - 4) : r.bottom - 7] as const;
+      const from = [r.left + r.width / 2, at.y < r.top ? r.top + 7 : r.bottom - 7] as const;
       const to = [from[0] + (at.x - from[0]) * grown, from[1] + (at.y - from[1]) * grown] as const;
       const d = tendon(from, to, Math.max(3.5, innerWidth / 330), at.y < r.top ? -0.17 : 0.1);
       path.current?.setAttribute("d", d);

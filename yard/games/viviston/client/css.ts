@@ -233,7 +233,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-wreck { display: flex; flex-direction: column; align-items: center; gap: 8px; } .hf-wreck h2 { font-size: 20px; text-shadow: 0 1px 8px var(--game-abyss); max-width: 260px; text-align: center; }
 .hf-offers { display: flex; flex-direction: column; align-items: center; gap: 8px; } .hf-offers[inert] { visibility: hidden; } .hf-wreck[data-fate]:not([data-fate="held"]) { opacity: .5; }
 .hf-held { position: relative; display: block; color: #0e1216; filter: drop-shadow(0 0 1px #9fb0bd) drop-shadow(0 6px 8px ${T("abyss", 60)}); }
-.hf-else { gap: 12px; margin-top: 4px; white-space: nowrap; } .hf-else[data-narrow="true"] { flex-direction: column; align-items: center; gap: 5px; } .hf .hf-else .hf-plain { flex-direction: row; gap: 9px; min-height: 40px; font-size: 18px; padding: 2px 18px 4px; } .hf-else .hf-good { font-family: var(--font-body); font-weight: 700; font-size: 15px; }
+.hf-else { gap: 12px; margin-top: 4px; white-space: nowrap; } .hf-else[data-lies="column"] { flex-direction: column; align-items: center; gap: 5px; } .hf .hf-else .hf-plain { flex-direction: row; gap: 9px; min-height: 40px; font-size: 18px; padding: 2px 18px 4px; } .hf-else .hf-good { font-family: var(--font-body); font-weight: 700; font-size: 15px; } .hf .hf-else[data-lies="small"] { gap: 8px; } .hf .hf-else[data-lies="small"] .hf-plain { font-size: 15.5px; gap: 6px; padding: 2px 12px 4px; } .hf-else[data-lies="small"] .hf-good { font-size: 13px; }
 .hf-fated { display: grid; } .hf-fated > * { grid-area: 1 / 1; } .hf-fate { text-align: center; font-family: var(--font-display); font-style: italic; font-size: 20px; }
 
 /* Somebody. */

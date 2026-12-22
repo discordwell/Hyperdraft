@@ -425,6 +425,8 @@ export type Came = {
   readonly over: number;
   /** Somebody comes aboard. */
   readonly people: number;
+  /** The next fight begins otherwise than it would have. The same thing twice counts once. */
+  readonly begins: number;
 };
 export type Did = { readonly use: Use; readonly came: Came };
 

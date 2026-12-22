@@ -184,7 +184,7 @@ export const bootScraper = part({
     strike: (c, a, n, id) => { const f = c.foe(id); if (f) c.hurt(f, scrape(c, a, n, id), a); },
   },
   own: {
-    name: "On the Mat", grip: 10, text: "If the foe breaks, the wreck is in this hand.",
+    name: "On the Mat", grip: 10, text: "But if the foe breaks, the wreck is in this hand.",
     on: { anyBroke: (c, a, _n, what) => { if (what.by === a.id && what.wreck !== null && a.on === null) takes(c, a, what.wreck); } },
   },
   metal: {

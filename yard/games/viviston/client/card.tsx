@@ -79,7 +79,7 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked
   }, [card.id, card.way, w, h]);
   if (wide) {
     const pic = aside(w);
-    const size = asked ?? Math.max(w < 200 ? 10 : 14, Math.min(h * (long > 90 ? 0.098 : 0.112), w * 0.058, 16));
+    const size = asked ?? (letters(face, w, h, 9, Math.max(w < 200 ? 10 : 14, Math.min(h * (long > 90 ? 0.098 : 0.112), w * 0.058, 16))) || 9);
     return (
       <span className="hf-card hf-wide" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size }}>
         <Hide family={face.family} id={card.id} w={w} h={h} pic={{ url, w: w * pic, h }} />
@@ -88,7 +88,7 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked
       </span>
     );
   }
-  const size = asked ?? Math.max(w < 170 ? 9 : 14, w * (long > 120 ? 0.069 : long > 80 ? 0.076 : 0.084));
+  const size = asked ?? (letters(face, w, h, 9, Math.max(w < 170 ? 9 : 14, w * (long > 120 ? 0.069 : long > 80 ? 0.076 : 0.084))) || 9);
   const pic = Math.max(0.24, Math.min(0.62, 1 - (words + size * 0.7) / h - 0.1));
   return (
     <span className="hf-card" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size, "--w": `${w}px` } as CSSProperties}>

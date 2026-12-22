@@ -517,6 +517,24 @@ describe("what an offer says before the press is what comes of it", () => {
     expect(page.choices.find((c) => c.id === "open")?.gain).toBe("Nobody is left to come aboard: take on 2 containers for it.");
     expect(came(met, "choose:open").got.containers).toBe(1);
   });
+  // Player five, 2026-12-22: with one hand fewer to come, the same price was asked again, and nothing said that it costs nothing more.
+  test("a beginning of the next fight that is there already says so, for every choice that brings one", () => {
+    const at = stand(find(isAt("signal")), 1, 5, 0);
+    let seen = 0;
+    for (const [id, signal] of Object.entries(book.signals)) for (const choice of signal.choices) for (const use of [...(choice.price ?? []), ...choice.gain]) {
+      if (use.v !== "next") continue;
+      const words = (begins: RunState["begins"]) => {
+        const page = pageOf({ ...at, begins, place: { at: "signal", id } });
+        const c = "at" in page && page.at === "signal" ? page.choices.find((x) => x.id === choice.id) : undefined;
+        return c?.open ? `${c.price} ${c.gain}` : null;
+      };
+      const [fresh, again] = [words([]), words([use["how"] as RunState["begins"][number]])];
+      if (fresh === null || again === null) continue;
+      seen++;
+      expect([fresh, again].map((w) => w.includes("that was so already")), `${id}, ${choice.id}`).toEqual([false, true]);
+    }
+    expect(seen).toBeGreaterThan(5);
+  });
 });
 
 describe("the content", () => {

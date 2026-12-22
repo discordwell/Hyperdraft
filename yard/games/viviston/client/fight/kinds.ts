@@ -94,7 +94,7 @@ export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: strin
   const y = p.y + (f.kind === "everythingInItsPlace" ? 96 * z : r + 31 * z), px = phone ? 11 : 16 * z;
   if (name === "") return;
   // The hook and her fin are below it. A hand of 8 was put on it, and it went from 6 to 5: how much a hand does is said (player four, 2026-12-22).
-  if (f.kind === "cable") { const over = Math.max(phone ? 40 : 76 * z, p.y - r - 40 * z); write(t, name, p.x, over, px, C.bone, "center", "sans", 400); write(t, `${f.hull} to haul in: 1 a hand, each turn`, p.x, over + 1.25 * px, px, C.lamp, "center", "sans", 400); return; }
+  if (f.kind === "cable") { write(t, `${f.hull} to haul in: 1 a hand, each turn`, p.x, Math.max(phone ? 43 : 76 * z, p.y - r - 34 * z), px, C.lamp, "center", "sans", 400); return; }
   write(t, says, p.x, y, px, f.kind === "station" && lit(f) ? C.lamp : C.bone, "center", "sans", 400);
   if (by !== null) write(t, `Sent by ${by}`, p.x, y + 1.25 * px, px, C.lamp, "center", "sans", 400);
 }

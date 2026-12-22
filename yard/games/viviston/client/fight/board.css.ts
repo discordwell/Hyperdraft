@@ -14,6 +14,7 @@ export const CSS = `
 .hff-note[data-form="phone"] { font-size: 14px; padding: 5px 11px 6px; }
 .hf[data-page="fight"] .hf-says { left: 150px; bottom: auto; top: 66px; max-width: 330px; opacity: .9; }
 .hf[data-form="phone"][data-page="fight"] .hf-says { display: none; }
+.hf[data-page="fight"]:has(#hff[data-hers="true"]) .hf-says { visibility: hidden; }
 .hf[data-page="fight"] .hf-foot { left: auto; right: 30px; bottom: 26px; }
 .hf[data-form="phone"][data-page="fight"] .hf-foot { right: 8px; bottom: 6px; }
 `;

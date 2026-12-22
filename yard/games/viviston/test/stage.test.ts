@@ -6,7 +6,7 @@ import { beside } from "../client/fight/marks.ts";
 import { rules } from "../client/fight/rules.ts";
 import { type Ev, type Fight, type Move, moveOf } from "../client/fight/seam.ts";
 import type { Moment } from "../client/fight/speak.ts";
-import type { Speak } from "../client/fight/talk.ts";
+import { counts, type Speak } from "../client/fight/talk.ts";
 import type { Goes, Living, Shown, Stage } from "../client/fight/stage.ts";
 import { KINDS } from "../content/foes.ts";
 import { does } from "../client/fight/foretell.ts";
@@ -72,7 +72,7 @@ let coming = false;
 /** A board of the page's size, before it is shown anything. */
 function up(w = 1728, h = 934, phone = false): Stage {
   const k = w / 1728;
-  const stage = new Made({ append: () => undefined, replaceChildren: () => undefined, querySelector: () => null } as unknown as HTMLElement, {
+  const stage = new Made({ dataset: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null } as unknown as HTMLElement, {
     rules, calm: true, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: { readonly told: { readonly title: string } } | null) => { card = what?.told.title ?? null; }, city: null, speak: (m: Moment) => speak(m), said, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
     her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4)) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
@@ -716,5 +716,45 @@ test("two containers that are lifted as one are two in the corner and in the bar
   expect(bar?.goes.containers).toBeUndefined();
   const corner = written.find((q) => q.s === "Hers now") as Written;
   expect(written.filter((q) => q.s === "5" && q.x < 140 && Math.abs(q.y - corner.y) < 70)).toHaveLength(1);
+  stage.dispose();
+});
+
+test("when the biggest ship breaks and others stay, she counts them; not when the fight is over", async () => {
+  // Player five's boss broke and its Clerk stayed, and nothing said so (2026-12-22).
+  const ends = (s: ReturnType<typeof board>): ReturnType<typeof counts> => { const it = step(K, s, "end"); return counts({ events: it.events as readonly Ev[], before: s as unknown as Fight, after: it.state as unknown as Fight }); };
+  const row = (foes: readonly { kind: string; hull: number }[]) => board({ hand: ["palm:9"], foes: foes.map((f) => ({ ...f, acts: [] })), on: { a0: "f1" }, turn: 3 });
+  const last = (s: ReturnType<typeof board>, max: number) => { Object.assign(s.foes[0] as object, { max }); return s; };
+  expect(ends(last(row([{ kind: "usualChannels", hull: 3 }, { kind: "clerk", hull: 12 }]), 60))?.says).toBe("One left.");
+  expect(ends(last(row([{ kind: "usualChannels", hull: 3 }, { kind: "clerk", hull: 12 }, { kind: "clerk", hull: 12 }]), 60))?.says).toBe("Two left.");
+  expect(ends(last(row([{ kind: "clerk", hull: 3 }, { kind: "picket", hull: 36 }]), 12))).toBeNull();
+  expect(ends(last(row([{ kind: "picket", hull: 3 }]), 36))).toBeNull();
+});
+
+test("a wreck in one hand does not hang under a ship that another hand holds: no column of numbers", async () => {
+  // Player five read 5, 13, 5 one under another and could not tell whose was whose (2026-12-22).
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const [holds, takes] of [["a1", "a0"], ["a0", "a1"], ["a2", "a0"], ["a1", "a3"]] as const) {
+    const stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot };
+    let s = board({ hand: ["palm:5", "palm:5", "palm:5", "palm:5"], foes: [{ kind: "clerk", hull: 7, pull: 3, acts: [] }], things: [{ kind: "wreck", of: "usualChannels", n: 13, in: holds }], turn: 4 });
+    const id = s.things[0]!.id, look = async (): Promise<void> => { await lies(stage, s); for (let i = 0; i < 6; i++) frame?.(400 + 400 * i); };
+    await look(); s = step(K, s, `grab:${takes}:f1`).state; await look();
+    const [ship, wreck, one, two] = [seen.p("f1"), seen.p(id), seen.p(takes), seen.p(holds)];
+    expect(Math.abs(wreck.x - ship.x), `${w}, ${holds} and ${takes}`).toBeGreaterThan(stage.radius("f1"));
+    expect(Math.abs(one.x - two.x), `${w}, ${holds} and ${takes}`).toBeGreaterThan(phone ? 30 : 80);
+    stage.dispose();
+  }
+});
+
+test("where the page has no board after the last act, whoever speaks still hears that it is over", async () => {
+  // "Two left." was said over a fight that was won (seen 2026-12-22 in the built game).
+  const stage = up(), s = board({ hand: ["palm:9", "palm:9"], foes: [{ kind: "picket", hull: 3, acts: [] }, { kind: "clerk", hull: 3, acts: [] }], on: { a0: "f1", a1: "f2" }, turn: 3 }), it = step(K, s, "end"), heard: (string | null)[] = [];
+  expect(it.state.over).toBe("won");
+  Object.assign(s.foes[0] as object, { max: 60 });
+  await lies(stage, s);
+  speak = (m) => { heard.push(m.after.over); return null; };
+  stage.show({ see: s as unknown as Fight, next: null, played: { n: 1, key: "end", events: it.events as readonly Ev[] }, clock: () => 0, legal: new Set() });
+  frame?.(900); frame?.(5000);
+  speak = () => null;
+  expect(heard).toEqual(["won"]);
+  expect(written.some((q) => / left\.$/.test(q.s))).toBe(false);
   stage.dispose();
 });

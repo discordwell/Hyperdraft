@@ -23,7 +23,7 @@ import { behind, DRAWN, grazes, hooked, lit, longship, moved, near, next, sign, 
 import type { Line } from "./teach.ts";
 import { END, known, learnt, line, stays } from "./teach.ts";
 import type { Line as Spoken } from "./speak.ts";
-import { type Speak, reads, stand, tell as saying } from "./talk.ts";
+import { counts, news, type Speak, reads, stand, tell as saying } from "./talk.ts";
 import { comes } from "./play.ts";
 import { SHE_SAYS, THEY_SAY } from "../../story/said.ts";
 import { PROVOST } from "../../story/seams.ts";
@@ -213,7 +213,9 @@ export class Stage {
       if (s.played.key === "end") this.short = less.length === 0 ? null : { turn: to.turn, n: less.reduce((n, e) => n - (e.n ?? 0), 0), by: [...new Set(less.map((e) => this.o.rules.took(to, String(e.by ?? ""))))].filter((q) => q !== "").join(", ") };
       this.playing = play(s.played.events, this.at());
       this.idle = null;
-      this.hears(s, was.see, to);
+      // When the fight is over the page may have no board after it: then it says at least that.
+      const over = s.played.events.some((e) => e.t === "won") ? "won" : s.played.events.some((e) => e.t === "lost") ? "lost" : null;
+      this.hears(s, was.see, over === null || to.over !== null ? to : { ...to, over });
       if (s.played.key === "end") this.voice({ t: "ends", n: s.played.events.filter((e) => ["wound", "block", "blank", "lob"].includes(e.t)).length });
       this.view = clone(this.playing.ms > 0 ? was.see : s.see);
       if (this.playing.ms === 0) { for (const e of s.played.events) this.voice(e); this.playing = null; }
@@ -246,11 +248,12 @@ export class Stage {
     const at = this.o.her.place(`rib:${i}`);
     return at ?? { x: this.w * (0.715 - 0.108 * i), y: this.h * 0.655, r: 40 * this.k };
   }
-  /** Where a thing in her hand hangs over her back: where no other arm crosses it, so that it can be found and taken up. It stays there while that is as good. */
+  /** Where a thing in her hand hangs over her back: where no other arm crosses it and no hand on a ship is over it, so that it can be found and taken up, and each number is seen to be whose it is (player five read 5, 13, 5 in one column, 2026-12-22). It stays there while that is as good. */
   private berth(v: Fight, id: string, taken: readonly Spot[]): Spot {
     const had = this.berthed.get(id), arms = v.arms.flatMap((a) => { const root = this.roots.get(a.id), on = a.on === null || a.on === id || isWound(a.on) ? undefined : this.pos.get(a.on); return root === undefined || on === undefined ? [] : [[{ x: root, y: this.rib(2).y }, on] as const]; });
+    const grips = v.arms.flatMap((a) => (foeOf(v, a.on) === undefined ? [] : (this.home.get(a.id) ?? [])));
     const all = Array.from({ length: RIBS }, (_, i) => ({ x: this.rib(i).x - 78 * this.k, y: this.bar + 330 * this.k }));
-    const free = (p: Spot): number => Math.min(130 * this.z, ...taken.map((q) => 0.8 * Math.hypot(p.x - q.x, p.y - q.y)), ...arms.map(([a, b]) => off(p, a, b)));
+    const free = (p: Spot): number => Math.min(130 * this.z, ...taken.map((q) => 0.8 * Math.hypot(p.x - q.x, p.y - q.y)), ...arms.map(([a, b]) => off(p, a, b)), ...grips.map((q) => 0.8 * Math.hypot(p.x - q.x, p.y - q.y)));
     let best = had ?? 0;
     if (had !== undefined && this.grab !== null) return all[had] as Spot;
     all.forEach((p, i) => { if (free(p) > free(all[best] as Spot) + 34 * this.z) best = i; });
@@ -903,6 +906,9 @@ export class Stage {
     const eye: Eye = { z, now: this.now, calm: this.o.calm, p: (id) => this.p(id), mark: (f) => this.mark(f), r: (id) => this.radius(id), rib: (n) => this.rib(n), front: (n) => this.frontOf(n) }, quiet = (id: string): number => (about !== null && !about.has(id) ? 0.45 : 1);
     behind(g, standing === v.foes ? v : { ...v, foes: [...standing] }, eye, quiet, this.hulls !== null);
     this.talk(t, v);
+    // The page's own line of hers has the same place: one of the two at a time.
+    const hers = this.line !== null && this.line.line.who === "her" && this.line.from !== null;
+    if (hers !== this.talks) { this.talks = hers; this.host.dataset["hers"] = String(hers); }
     this.places(t, focus);
     for (const f of seen) { t.save(); t.globalAlpha = quiet(f.id); const from = this.sent.get(f.id); 
       // What it scrapes off her is written while it will: not of one that breaks this turn (asked for so by the lead, 2026-12-22).
@@ -1326,7 +1332,7 @@ export class Stage {
     // What stands there is read to its end, unless something new is said.
     if (speak === undefined || said === undefined) return;
     const last = (her: boolean): number | null => this.spoke.findLast((q) => (q.line.who === "her") === her)?.turn ?? null;
-    const line = speak({ key, events, before, after, said, spoke: { her: last(true), them: last(false) } });
+    const line = counts({ events, before, after }) ?? speak({ key, events, before, after, said, spoke: { her: last(true), them: last(false) } });
     if (line === null) return;
     this.line = { line, ms: comes(events, line.at), from: null, at: null };
     this.spoke.push({ n, turn: before.turn, line }); said.add(line.says);
@@ -1338,6 +1344,7 @@ export class Stage {
     for (const q of gone) this.o.said?.delete(q.line.says);
     this.spoke = this.spoke.filter((q) => q.n <= n); this.line = null;
   }
+  private talks = false;
   private talk(t: CanvasRenderingContext2D, v: Fight): void {
     const it = this.line;
     if (it === null) return;
@@ -1347,7 +1354,7 @@ export class Stage {
       if (this.playing !== null && (t0 === null || t0 < it.ms)) return;
       const z = this.z, hands = v.arms.map((a) => ({ ...this.p(a.id), r: (a.on === null ? 62 : 50) * z })), rings = v.foes.map((f) => ({ ...this.p(f.id), r: this.radius(f.id) + 8 * z })), loose = v.things.flatMap((q) => (q.home === null ? [{ ...this.p(q.id), r: 52 * z }] : []));
       const eye: Eye = { z, now: this.now, calm: this.o.calm, p: (id) => this.p(id), mark: (f) => this.mark(f), r: (id) => this.radius(id), rib: (n) => this.rib(n), front: (n) => this.frontOf(n) };
-      it.at = stand(t, v, it.line, eye, [...this.figures(v), ...[...this.incoming.values()].map((p) => ({ ...p, r: 25 * z })), ...hands, ...rings, ...loose, ...this.titles(v.foes), ...this.corners(v)], { top: this.bar, right: this.w, phone: this.phone }, LASTS.has(it.line.says));
+      it.at = stand(t, v, it.line, eye, [...this.figures(v), ...[...this.incoming.values()].map((p) => ({ ...p, r: 25 * z })), ...hands, ...rings, ...loose, ...this.titles(v.foes), ...this.corners(v)], { top: this.bar, right: this.w, phone: this.phone }, LASTS.has(it.line.says) || news(it.line.says));
       it.from = this.now;
       // Nobody has read it: it may be said another time.
       if (it.at === null) { this.spoke = this.spoke.filter((q) => q.line !== it.line); this.o.said?.delete(it.line.says); }

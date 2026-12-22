@@ -8,7 +8,7 @@ import { foeOf, handOf, isWound, thingOf } from "./seam.ts";
 
 const sum = (events: readonly Ev[]): number => events.reduce((n, e) => n + (e.n ?? 0), 0);
 const said = (lines: readonly string[]): string => lines.filter((x) => x !== "").join(" ");
-/** What the rules say when a foe's act is done. An act that is not here is one of the foe's own. */
+/** What the rules say when a foe's act is done. An act that is not here is one of the foe's own, and says its name: a caught Cutter that still scraped seemed to cut as well (player five, 2026-12-22). */
 const DONE: Readonly<Record<string, (e: Ev, f: Foe, a: Act) => boolean>> = {
   shot: (e, f) => e.by === f.id && ["wound", "block", "blank", "unknown"].includes(e.t),
   lob: (e, f) => e.by === f.id && e.t === "lob",
@@ -20,7 +20,7 @@ const DONE: Readonly<Record<string, (e: Ev, f: Foe, a: Act) => boolean>> = {
 /** Whether an act of a foe is done at this end of the turn. One that only gets ready is, unless the foe is held or broken. */
 export function does(f: Foe, a: Act, end: Tried, caught: boolean): boolean {
   if ((a.in ?? 0) > 0 || a.t === "load" || a.t === "none") return !caught && foeOf(end.state, f.id) !== undefined;
-  const done = DONE[a.t] ?? ((e: Ev) => e.by === f.id && e.t === "act");
+  const done = DONE[a.t] ?? ((e: Ev) => e.by === f.id && e.t === "act" && e.act === a.t);
   return end.events.some((e) => done(e, f, a));
 }
 /** `caught`: whether the foe is held now. `goesOn`: whether it still does something then, by its own line. `act`: one act of a foe in the words of the fight. */

@@ -58,13 +58,14 @@ export function drawSea(canvas: HTMLCanvasElement, w: number, h: number, act: nu
     }
   }
   g.putImageData(img, 0, 0);
-  // Soundings.
+  // Soundings; none under the bar and the sentence at the head of the chart.
   g.fillStyle = paper.ink;
   g.textAlign = "center";
   g.font = `italic ${font}px "Averia Serif", serif`;
   const step = font * 7.5;
   for (let y = step * 0.7; y < h; y += step) for (let x = step * 0.6; x < w; x += step) {
     const [px, py] = [x + (r() - 0.5) * step * 0.8, y + (r() - 0.5) * step * 0.8];
+    if (py < font * 9.5) continue;
     g.globalAlpha = 0.34;
     g.fillText(String(Math.round(3 + (Math.max(0, depth(px, py) - 0.2) * 150) ** 1.12)), px, py);
   }

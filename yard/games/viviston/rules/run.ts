@@ -529,13 +529,13 @@ class Work {
     const { s } = this;
     const now = (): Came => ({
       blood: s.blood, containers: s.containers, lights: s.lights, free: freeRacks(s), over: s.asks.filter((a) => a.ask === "room").length,
-      people: s.people.length + s.asks.filter((a) => a.ask === "aboard").length,
+      people: s.people.length + s.asks.filter((a) => a.ask === "aboard").length, begins: s.begins.length,
     });
     for (const use of uses) {
       const was = now();
       this.book.tongue.run(this.hands, [use]);
       const is = now();
-      this.did.push({ use, came: { blood: is.blood - was.blood, containers: is.containers - was.containers, lights: is.lights - was.lights, free: Math.max(0, is.free), over: is.over - was.over, people: is.people - was.people } });
+      this.did.push({ use, came: { blood: is.blood - was.blood, containers: is.containers - was.containers, lights: is.lights - was.lights, free: Math.max(0, is.free), over: is.over - was.over, people: is.people - was.people, begins: is.begins - was.begins } });
     }
   }
 

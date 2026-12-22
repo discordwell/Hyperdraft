@@ -58,7 +58,7 @@ export type RunWords = {
   person(came?: Came | "then"): string;
   gain(name: string): string;
   fight(rank: "fight" | "hard"): string;
-  next(how: Begin): string;
+  next(how: Begin, came?: Came | "then"): string;
   know(what: Known): string;
   promise(id: string): string;
   shown(n: number): string;
@@ -118,7 +118,7 @@ export const runVerbs = (say: RunWords) => ({
   gain: verb<{ readonly id: string }, Hands>({ run: (c, p) => c.gain(p.id), can: (at, p) => !at.people.includes(p.id), words: (p, t) => say.gain(t.name(p.id)), worth: (p, at, t) => t.personWorth(p.id) * (4 - at.act) / 3 }),
   // Worth what such a fight pays, less what it costs her.
   fight: verb<{ readonly rank: "fight" | "hard" }, Hands>({ run: (c, p) => c.fight(p.rank), words: (p) => say.fight(p.rank), worth: (p, at) => (p.rank === "hard" ? 50 : 18) - (p.rank === "hard" ? 24 : 10) * dear(at) ** 2 }),
-  next: verb<{ readonly how: Begin }, Hands>({ run: (c, p) => c.next(p.how), words: (p) => say.next(p.how), worth: (p, at) => BEGIN[p.how] * (BEGIN[p.how] < 0 ? dear(at) : 1) }),
+  next: verb<{ readonly how: Begin }, Hands>({ run: (c, p) => c.next(p.how), words: (p, _, came) => say.next(p.how, came), worth: (p, at) => BEGIN[p.how] * (BEGIN[p.how] < 0 ? dear(at) : 1) }),
   know: verb<{ readonly what: Known }, Hands>({ run: (c, p) => c.know(p.what), idle: (at, p) => !at.knowable.includes(p.what), words: (p) => say.know(p.what), worth: (p) => KNOW[p.what] }),
   promise: verb<{ readonly id: string }, Hands>({ run: (c, p) => c.promise(p.id), idle: (at) => at.act >= at.acts, words: (p) => say.promise(p.id), worth: () => PROMISE }),
 

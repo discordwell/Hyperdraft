@@ -12,33 +12,52 @@ export function fit(n: number, w: number, h: number, tall: number, most: number,
 }
 
 /** What is written on a card. */
-export type Written = { readonly name: string; readonly way: string | null; readonly text: string };
+export type Written = { readonly name: string; readonly way: string | null; readonly text: string; /** The same words in pieces: those that a way has changed are written stronger. */ readonly spans?: readonly { readonly text: string; readonly changed: boolean }[] };
 
 /** A card lower than this for its width lies on its side: the picture left, the words beside it. */
 export const lies = (w: number, h: number): boolean => h < w * 0.84;
 /** How much of a card that lies its picture takes. */
 export const aside = (w: number): number => (w < 240 ? 0.34 : 0.4);
 
-/** The mean width of a letter for its height, a little more than was measured. */
-const LETTER = 0.5;
-/** The lines a sentence takes when `most` letters stand in one; none if a word is longer than that. */
-function lines(says: string, most: number): number {
-  let [n, at] = [1, 0];
-  for (const word of says.split(/ |(?<=-)/)) {
-    if (word.length > most) return Infinity;
-    if (at > 0 && at + 1 + word.length > most) { n++; at = 0; }
-    at += (at > 0 ? 1 : 0) + word.length;
+/** How wide the letters from the space to the tilde are, in hundredths of their height: as the browser measured the game's faces. */
+const WIDE = {
+  plain: [29, 28, 36, 62, 55, 78, 65, 22, 34, 34, 46, 52, 25, 41, 25, 41, 57, 40, 54, 53, 56, 54, 55, 51, 55, 55, 27, 26, 51, 54, 51, 48, 83, 63, 60, 60, 64, 55, 53, 64, 65, 31, 45, 61, 52, 81, 68, 67, 58, 69, 61, 56, 55, 65, 60, 88, 60, 57, 58, 37, 42, 37, 50, 53, 32, 51, 54, 47, 54, 50, 36, 54, 54, 26, 26, 51, 27, 79, 54, 52, 54, 54, 39, 45, 36, 54, 49, 72, 49, 50, 47, 36, 28, 37, 52],
+  strong: [29, 31, 39, 63, 56, 80, 65, 24, 35, 35, 47, 52, 27, 41, 27, 43, 59, 44, 56, 56, 57, 56, 57, 53, 57, 57, 29, 29, 52, 55, 52, 50, 83, 65, 61, 62, 66, 57, 55, 65, 67, 32, 46, 63, 53, 81, 69, 69, 59, 70, 62, 58, 56, 67, 64, 91, 63, 60, 59, 37, 43, 38, 51, 52, 32, 54, 56, 48, 55, 52, 38, 55, 56, 28, 28, 52, 29, 81, 56, 55, 56, 55, 40, 47, 38, 56, 51, 74, 51, 52, 48, 37, 30, 37, 52],
+  name: [25, 32, 42, 61, 56, 81, 72, 25, 36, 36, 50, 56, 29, 43, 28, 44, 59, 45, 55, 54, 56, 53, 55, 53, 55, 55, 30, 31, 55, 57, 54, 47, 87, 72, 65, 67, 73, 62, 58, 71, 78, 39, 42, 73, 60, 94, 76, 75, 64, 78, 70, 56, 65, 74, 72, 101, 71, 69, 62, 36, 44, 36, 54, 54, 36, 54, 59, 49, 59, 51, 39, 55, 62, 34, 32, 61, 33, 90, 63, 56, 60, 58, 46, 45, 39, 61, 56, 81, 56, 56, 49, 39, 32, 39, 56],
+  way: [25, 28, 38, 59, 51, 74, 74, 22, 34, 34, 44, 53, 25, 38, 24, 40, 55, 41, 51, 50, 52, 50, 53, 50, 52, 53, 27, 27, 54, 56, 54, 44, 86, 69, 61, 64, 71, 61, 57, 68, 76, 36, 41, 69, 59, 90, 76, 72, 61, 72, 64, 53, 63, 72, 69, 97, 69, 65, 61, 34, 40, 34, 48, 51, 33, 51, 51, 43, 53, 44, 34, 45, 54, 30, 29, 52, 29, 80, 56, 48, 53, 51, 41, 39, 34, 55, 51, 74, 51, 49, 46, 35, 27, 36, 53],
+} as const satisfies Record<string, readonly number[]>;
+type Script = keyof typeof WIDE;
+type Run = { readonly text: string; readonly in: Script };
+/** The lines these words take in a place `across` times as wide as their letters are high; none if a word is wider than that. */
+function lines(says: readonly Run[], across: number): number {
+  let [n, at, word] = [1, 0, 0];
+  for (const { text, in: script } of says) {
+    for (const c of text) {
+      const wide = (WIDE[script][c.charCodeAt(0) - 32] ?? 60) / 100;
+      if (c !== " ") word += wide;
+      if (word > across) return Infinity;
+      if (c !== " " && c !== "-") continue;
+      if (at > 0 && at + word > across) { n++; at = 0; }
+      at += word + (c === " " ? wide : 0);
+      word = 0;
+    }
   }
-  return n;
+  return at > 0 && at + word > across ? n + 1 : n;
 }
-/** The largest letters in which all of this stands on a card of `w` by `h`; 0 when they would be smaller than `least`. */
-export function letters({ name, way, text }: Written, w: number, h: number, least = 11): number {
-  const [across, down] = lies(w, h) ? [w * (0.95 - aside(w)), h * 0.86] : [w * 0.8, h * 0.64];
-  for (let size = 16; size >= least; size -= 0.5) {
-    const most = across / (size * LETTER);
-    const high = lines(name, most / 1.3) * 1.36 + (way === null ? 0 : lines(way, most / 1.05) * 1.1) + lines(text, most) * 1.24 + 0.9;
+const said = ({ text, spans }: Written): readonly Run[] => (spans ?? [{ text, changed: false }]).map((s) => ({ text: s.text, in: s.changed ? "strong" : "plain" }));
+/** The largest letters in which all of this stands on a card of `w` by `h`, `most` at most; 0 when they would be smaller than `least`. */
+export function letters(card: Written, w: number, h: number, least = 11, most = 16): number {
+  const [across, down] = lies(w, h) ? [w * (0.95 - aside(w)), h * 0.86] : [w * 0.805, h * 0.655];
+  for (let size = most; size >= least; size -= 0.5) {
+    const em = across / size;
+    const high = lines([{ text: card.name, in: "name" }], em / 1.3) * 1.36 + (card.way === null ? 0 : lines([{ text: card.way, in: "way" }], em / 1.04) * 1.09) + lines(said(card), em) * 1.24 + 0.9;
     if (high * size <= down) return size;
   }
+  return 0;
+}
+/** The largest letters for the words of a strip, `w` by `h` for them alone, under a name of one line. */
+export function lettersOf(card: Written, w: number, h: number): number {
+  for (let size = 15; size >= 11; size -= 0.5) if (lines(said(card), w / size) * 1.24 * size <= h) return size;
   return 0;
 }
 

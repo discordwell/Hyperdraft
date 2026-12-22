@@ -20,6 +20,7 @@ import { Does, Grip, Hide, PartCard } from "./card.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { nameOf } from "./engine.ts";
 import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
+import { lettersOf } from "./fit.ts";
 import type { Body, Maybe } from "./her.ts";
 import { cardPart, nextRack, personPart, racksOf } from "./her.ts";
 import type { Stand } from "./her-layer.tsx";
@@ -74,7 +75,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       <footer className="hf-foot">{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />
       <Peeked box={box} />
-      {!isPhone(box) && !["chart", "signal", "home", "room"].includes(at) && <Ways />}
+      {!isPhone(box) && !["chart", "signal", "home", "room"].includes(at) && <Ways box={box} beside={at === "wrecks"} />}
     </div>
   );
 }
@@ -208,20 +209,26 @@ export function Exchange({ obs, room }: { readonly obs: Observation; readonly ro
   return room.overboard ? <span className="hf-swap" data-overboard="true"><Box i={0} size={17} />{ROOM.overboard}</span> : <span className="hf-swap"><i className="hf-rack" data-holds="nothing" />{ROOM.takes(obs.racks.free)}</span>;
 }
 
-/** Both ways the part pointed at can go further, one at each side of the foot: names and words, always in the same place. */
-function Ways() {
-  const { card } = usePoint();
+const WAY = { w: 430, h: 92, gap: 14 } as const;
+/**
+ * Both ways the part pointed at can go further: names and words, one at each side of the foot, always in the same place.
+ * `beside`: together below the part instead, on a page whose foot is free and whose parts stand far apart.
+ */
+function Ways({ box, beside }: { readonly box: DesignBox; readonly beside: boolean }) {
+  const { card, el } = usePoint();
   if (card === null || card.level > 0) return null;
-  return <>{waysOf(card.id).map((c, i) => <Further key={c.way} card={c} side={i === 0 ? "left" : "right"} />)}</>;
+  const both = 2 * WAY.w + WAY.gap;
+  const r = beside && el !== null ? el.getBoundingClientRect() : null;
+  const at = r === null ? null : Math.max(226, Math.min(box.size.w - 34 - both, ((r.left + r.right) / 2 - box.offset.x) / box.scale - both / 2));
+  return <>{waysOf(card.id).map((c, i) => <Further key={c.way} card={c} side={i === 0 ? "left" : "right"} at={at === null ? null : at + i * (WAY.w + WAY.gap)} />)}</>;
 }
-function Further({ card, side }: { readonly card: CardOffer; readonly side: "left" | "right" }) {
+function Further({ card, side, at }: { readonly card: CardOffer; readonly side: "left" | "right"; readonly at: number | null }) {
   const face = faceOf(card);
-  const [w, h] = [430, 92];
+  const { w, h } = WAY;
   const left = face.places > 1 ? 62 + 17 * face.places : 62;
-  // Three lines of it stand there; what is longer is written smaller.
-  const long = face.text.length > ((w - left - 18) / 7) * 3;
+  const size = lettersOf(face, w - left - 20, h - 40) || 11;
   return (
-    <span className="hf-card hf-further" data-family={card.way === "metal" ? "taken" : "grown"} data-side={side} style={{ width: w, height: h, ...(long ? { fontSize: 12.5 } : {}) }}>
+    <span className="hf-card hf-further" data-family={card.way === "metal" ? "taken" : "grown"} data-side={side} style={{ width: w, height: h, ...(at === null ? {} : { left: at, right: "auto" }), fontSize: size }}>
       <Hide family={card.way === "metal" ? "taken" : "grown"} id={`${card.id}/${card.way}`} w={w} h={h} />
       <Grip face={face} size={34} />
       <span className="hf-words" style={{ left }}><b>{face.name}: {face.way}</b><span><Does face={face} /></span></span>

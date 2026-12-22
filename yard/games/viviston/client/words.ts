@@ -114,7 +114,11 @@ export const ROOM = {
 } as const;
 
 export const ABOARD = { hard: "was locked up in there", boss: "was locked up in there", signal: "comes aboard", port: "comes aboard", on: "Welcome aboard" } as const;
-export const ARM = { title: "She grows another arm" } as const;
+export const ARM = {
+  title: "She grows another arm",
+  /** `more`: each of them brings a hand more every turn; those of the second boss have their own rules for that, on their cards. */
+  under: (arms: number, more: boolean): string => { const nth = ["fifth", "sixth", "seventh", "eighth"][arms - 5] ?? `${arms}th`; return more ? `A ${nth} arm, and a hand more each turn. The ${nth} to come sits there, or swaps with any empty one.` : `A ${nth} arm. An empty hand moves into it for nothing, if it fits.`; },
+} as const;
 export const PARTS = { grow: "What shall we grow?", signal: "Take one", none: "None of them" } as const;
 export const FURTHER = {
   title: "What grows further?", ways: "Which way?", own: "Our own way", metal: "The metal's way",
@@ -125,10 +129,10 @@ export const LIFEBOAT = { title: "A lifeboat", yes: "Come aboard", next: "Hear t
 export const PORT = {
   title: "A port", leave: "Cast off",
   // It stands under the trader's name and has no verb: some of them are one ("The Dentist") and some are many ("The Volunteers").
-  wants: (n: number, for_: DealKind): string => `${boxes(n)} for ${{ part: "a part", person: "a passage", surgery: "a day's work", blood: "blood" }[for_]}`,
+  wants: (n: number, for_: DealKind): string => `${boxes(n)} for ${{ part: "a part", person: "a passage", surgery: "an operation", blood: "blood" }[for_]}`,
   /** What came of a deal that is done. */
   done: { part: "Paid. It joined us.", person: "Paid. Came aboard.", surgery: "Paid.", blood: "Paid." } satisfies Readonly<Record<DealKind, string>>,
-  home: { title: "Somebody goes home", wants: "for nothing", done: "Done.", name: "One part leaves", line: "It goes ashore for good. If it had a rack, that is free then. Once.", gone: { name: "One part left", line: "It went ashore for good. Nobody else goes here." } },
+  home: { title: "Somebody goes home", wants: "for nothing", done: "Done.", name: "One part leaves", line: "It goes ashore for good. If it had a rack, that is free then. Once.", gone: { name: "It went home", line: "For good. Nobody else goes here." } },
   surgery: "One part grows further", surgeryIs: "Whichever we say, one of its two ways.", surgeryGone: { name: "One part grew further", line: "It's sore, and rather pleased with itself." },
   blood: (n: number): string => (n > 0 ? `+${n} blood` : "Blood"), bloodIs: (to: number, most: number): string => `That makes ${to} of ${most}.`, bloodFull: (n: number): string => `As much as ${n}, for somebody who lacks it.`, bloodGone: "They gave what they had, and sat down for a bit.",
 } as const;
