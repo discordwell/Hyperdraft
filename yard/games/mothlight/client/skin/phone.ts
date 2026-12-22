@@ -267,9 +267,13 @@ const CSS = `
 .ph-rows li { display: grid; grid-template-columns: 24px 1fr; gap: 6px; align-items: start; }
 [data-form="phone"] .tip { --fs-sm: 14px; --fs-xs: 13px; padding: 8px 12px !important; }
 [data-form="phone"] .tip .display { font-size: 17px !important; }
-/* Three rows or more stand in two columns: low enough to leave the hand and End turn in sight. */
-[data-form="phone"] .tip:has(.ph-rows > :nth-child(3)) { max-width: min(500px, calc(100% - 16px)) !important; }
-[data-form="phone"] .tip .ph-rows:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
+[data-form="phone"] .tip:has(.ph-rows:not([data-listed=""])) { top: 50px !important; max-height: calc(100% - 66px - clamp(92px, 28%, 120px)) !important; }
+[data-form="phone"] .tip:has([data-listed^="pip"]) { left: 6px !important; width: calc(37% - 14px); max-width: none !important; }
+[data-form="phone"] .tip:has([data-listed="pip and more"]) { width: 50%; }
+[data-form="phone"] .tip:has([data-listed="foes"]) { left: calc(37% - 2px) !important; max-width: calc(63% - 6px) !important; }
+/* Many rows stand in two columns, and leave more of the page in sight. */
+[data-form="phone"] .tip:has([data-listed=""] > :nth-child(3)) { max-width: min(500px, calc(100% - 16px)) !important; }
+[data-form="phone"] .tip .ph-rows:not([data-listed^="pip"]):has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
 /* What the card held would take. */
 [data-form="phone"] [data-outcome] { font-size: 18px !important; padding: 1px 8px !important; }
 /* A blow's number, in proportion to a smaller sea. */

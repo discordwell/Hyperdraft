@@ -14,7 +14,7 @@ import { arrivedStyle, useArrived } from "../../../../packages/shell/src/ui/pres
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { habitLine } from "../table.tsx";
-import type { Row } from "./words.tsx";
+import type { Over, Row } from "./words.tsx";
 import { listed } from "./words.tsx";
 
 const BLOCK = { own: "Absorbs damage before you lose health. Clears at the start of your turn.", foe: "Taken off a hit before health." } as const;
@@ -30,10 +30,12 @@ export function rowsOf(p: PlateModel): readonly Row[] {
   return [...intent, ...block, ...p.statuses.map((s) => ({ glyph: s.glyph, name: `${named(s)}.`, line: s.tip }))];
 }
 
-/** What Pip has set to happen: habits in play, and what comes with his next turn. */
+/** What Pip has set to happen: Powers in play, one played twice once and counted, and what comes with his next turn. */
 export function setRows(enc: EncounterView): readonly Row[] {
+  const times = new Map<string, number>();
+  for (const h of enc.habits) times.set(`${cardLabel(h)}\n${habitLine(h)}`, (times.get(`${cardLabel(h)}\n${habitLine(h)}`) ?? 0) + 1);
   return [
-    ...enc.habits.map((h) => ({ glyph: "habit", name: `${cardLabel(h)}.`, line: habitLine(h) })),
+    ...[...times].map(([said, n]) => ({ glyph: "habit", name: `${said.split("\n")[0]}${n > 1 ? ` ×${n}` : ""}.`, line: said.split("\n")[1]! })),
     ...enc.nextTurn.map((line) => ({ glyph: "later", name: "Next turn.", line: line.replace(/^Next turn: /, "") })),
   ];
 }
@@ -86,9 +88,9 @@ export function PhonePlate({ plate: p, name, rect, more }: { readonly plate: Pla
  * The press over a figure. With a card lifted that can go there (`plays`), a tap plays it and a hold says the words; at
  * any other time a tap says them.
  */
-export function Column(props: { readonly figure: string; readonly name: string; readonly line: string; readonly rows: readonly Row[]; readonly rect: Rect; readonly plays: ActionKey | null; readonly ringed: boolean }) {
+export function Column(props: { readonly figure: string; readonly name: string; readonly line: string; readonly rows: readonly Row[]; readonly rect: Rect; readonly plays: ActionKey | null; readonly ringed: boolean; readonly over: Over }) {
   const arrived = useArrived(props.figure);
-  const tip = useTip(listed(props.name, props.line, props.rows), { acts: props.plays !== null, focusable: props.plays !== null });
+  const tip = useTip(listed(props.name, props.rows.length === 0 ? props.line : "", props.rows, props.over), { acts: props.plays !== null, focusable: props.plays !== null });
   if (!arrived) return null;
   const style = { ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none" } as const;
   if (props.plays !== null) return <ActionButton actionKey={props.plays} tip={tip} control="aim-at" attrs={{ "data-column-of": props.figure }} className={props.ringed ? "ph-column ph-ringed" : "ph-column"} style={style}>{null}</ActionButton>;
