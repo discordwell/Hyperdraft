@@ -25,7 +25,7 @@ const marked = dealing([...MAKERS.map((id) => ({ ...plain(id), onlyMakes: "heat"
 const SEEDS = Array.from({ length: 300 }, (_, i) => i + 1);
 function runOn(game: Game, n: number, ...held: CardId[]): RunState {
   const { run } = structuredClone(newRun(game, { seed: seed(n), difficulty: "regular" }));
-  for (const id of held) createCard(run, id, 0, "run", "test");
+  for (const id of held) createCard(run, id, 0, "run", "start");
   return run;
 }
 const reward = (game: Game, n: number, ...held: CardId[]): CardId[] => rollCardOffer(game, runOn(game, n, ...held), rngKeys.offer("use-test" as never), "normal").map((o) => o.card);
