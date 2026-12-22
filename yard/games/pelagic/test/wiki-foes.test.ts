@@ -73,6 +73,28 @@ describe("a hunter's page", () => {
     }
   });
 
+  // A 1/1 guard before the heavy strike of the frenzy's first turn: with Through it takes 2 off it, without it all.
+  it("says whether a guard stops a heavy strike of its frenzy", () => {
+    for (const { key } of FIGHTS) {
+      const frenzy = linesOf(key, "Turn by turn").find((l) => l.includes("frenzies"))!;
+      const from = Number(/From turn (\d+)/.exec(frenzy)![1]);
+      const heavy = /Every turn it makes a light strike for \d+ and a heavy strike for (\d+)( with Through)?, /.exec(frenzy);
+      if (heavy === null) continue;
+      const w = new Alone({ hunt: key });
+      const fry = new Water({ floor: ["fry"] }).s.followers;
+      w.s.fall = 0;
+      for (let turn = 2; turn < from; turn++) {
+        w.s.followers = [];
+        w.end();
+        w.clear();
+      }
+      w.s.followers = fry;
+      w.end([["fry", "g>h2"]]);
+      const through = frenzy.includes("every strike of its has Through") || heavy[2] !== undefined;
+      expect([key, w.hurt]).toEqual([key, told(key, from) - (through ? 2 : Number(heavy[1]))]);
+    }
+  });
+
   it("gives when it eats, how much, and that its strikes are stronger from the next turn on", () => {
     const eaters = FIGHTS.filter(({ key }) => /as turn \d+ starts/.test(linesOf(key, "What it eats").join(" ")));
     expect(eaters.map((f) => f.key)).toEqual(["a1-shark", "a3-first-slime", "a3-unfed", "boss-3"]);

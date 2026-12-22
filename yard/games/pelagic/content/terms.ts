@@ -20,7 +20,7 @@ import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { cardOf, faceAt, foeOf, keepsakeOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { deedSaid } from "../mechanics/fall/say.ts";
-import { DEED_NAME, eatShown, numberWord, stopSaid } from "../mechanics/fall/words.ts";
+import { DEED_NAME, eatShown, frenzyIsThrough, numberWord, stopSaid } from "../mechanics/fall/words.ts";
 import type { FightDeed, KeywordName } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { cardQuestions } from "../wiki/cards.ts";
@@ -334,7 +334,7 @@ export function termsOf(g: Game): GameTerms {
     ], "vent"),
     // ---- orders
     row(TERM.strikeIntent, "Strike N", "symbol", ["Strikes? [0-9]+", "Strike", "Strikes"], "In the hunt's turn it strikes Maren for N. A guard can stand before it.", [
-      "A hunter's light Strike goes on past a guard, and a heavy Strike mostly stops at the first.",
+      `A hunter's light Strike goes on past a guard, and a heavy Strike mostly stops at the first${frenzyIsThrough(g) ? " until the hunter frenzies" : ""}.`,
       "A kin is tapped by its Strike, so it cannot block in your next turn.",
     ], "guard through stages tapped"),
     row(TERM.strike, "Strike", "term", ["strikes?", "striking", "strikers?", "struck"], "It deals its power to the hunter as your turn ends, unless a kin blocks it. It is tapped by it.", [
@@ -387,7 +387,8 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.stages, "Circles, hunts, frenzies", "term", ["circles", "frenz(?:y|ies|ied)"], "The hunter circles on turn 1, hunts from turn 2, and frenzies from the turn on its plate.", [
       "Before its frenzy the hunter's light strikes and heavy ones take turns.",
       "In its frenzy the hunter strikes light and heavy every turn, and each turn stronger.",
-    ], "stages"),
+      ...(frenzyIsThrough(g) ? ["In its frenzy every strike of the hunter's has Through, so no guard stops one whole."] : []),
+    ], `stages${frenzyIsThrough(g) ? " frenzy-through" : ""}`),
     row(TERM.call, "Call", "symbol", ["Calls?"], "The hunter brings more kin. They come as your turn starts.", [`A Call brings none while ${places} kin stand.`], "call arrive floor"),
     row(TERM.beckon, "Beckon", "symbol", ["Beckon"], "Your smallest follower that is not tapped must stand in this strike's way.", ["A Beckon strike pulls your smallest untapped follower, whatever you had put it to do.", "A guard you put before a Beckon strike stands behind the follower it pulled."], "beckon"),
     row(TERM.gape, "Gape", "symbol", ["Gape"], "What this strike sinks leaves no food.", [], "gape"),

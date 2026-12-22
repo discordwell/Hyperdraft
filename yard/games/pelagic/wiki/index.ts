@@ -18,7 +18,7 @@ import { CREDITS } from "../client/credits.ts";
 import { game } from "../content/index.ts";
 import { FALL } from "../mechanics/types.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
-import { fallCardHead, fallCardText, numberWord } from "../mechanics/fall/words.ts";
+import { fallCardHead, fallCardText, frenzyIsThrough, numberWord } from "../mechanics/fall/words.ts";
 import { enemyParts } from "./foes.ts";
 import { cardForms } from "./forms.ts";
 import { oddsOf } from "./odds.ts";
@@ -71,8 +71,8 @@ const HOW_TO_PLAY: NonNullable<PackWikiData["differ"]> = {
     },
     {
       title: "One guard stops a heavy strike",
-      text: "A strike stops at the first guard, however small. One with Through goes on with what the guard's toughness did not take. A hunter's light strikes have Through and its heavy ones mostly do not, so a fry can stop a strike for 14.",
-      rules: rules("guard", "through"),
+      text: `A strike stops at the first guard, however small. One with Through goes on with what the guard's toughness did not take. A hunter's light strikes have Through and its heavy ones mostly do not, so a fry can stop a strike for 14.${frenzyIsThrough(game) ? " Once the hunter frenzies, every strike of its has Through." : ""}`,
+      rules: rules("guard", "through", ...(frenzyIsThrough(game) ? ["frenzy-through"] : [])),
     },
     {
       title: "Any card can be ink",

@@ -2,10 +2,11 @@
 // keepsake's stand on them (content/); here a number a card counts is said beside the words that count it. The rules'
 // numbers are the tuning's.
 
-import type { AmountNow, CardDef, CardUid, EncSim, Game, MechRule, RelicDef } from "../../../../packages/core/src/index.ts";
+import type { AmountNow, CardDef, CardUid, EncSim, EnemyDef, Game, MechRule, RelicDef } from "../../../../packages/core/src/index.ts";
+import { opsIn } from "../../../../packages/core/src/index.ts";
 import type { Face, FallState, FallTuning, FightDeed, ManaCost } from "../types.ts";
 import { COLOURS, COLOUR_WORD, FALL } from "../types.ts";
-import { cardOf, faceAt, keepsakeOf } from "./data.ts";
+import { cardOf, faceAt, foeOf, keepsakeOf } from "./data.ts";
 import { sourcesOf } from "./floor.ts";
 import { deedSaid } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
@@ -144,8 +145,17 @@ export function stopSaid(g: Game) {
   } as const;
 }
 
-/** The rules that need the whole pack and not the fall's tuning alone: the stops, by its economy, and the deeds, by its creatures' names. */
-export const stopRules = (g: Game): readonly MechRule[] => [
+/** Whether every strike a hunter makes in its frenzy goes Through (content/foes.ts names those turns `frenzy_1` and so on). */
+export function ragesThrough(hunter: EnemyDef): boolean {
+  const strikes = hunter.pattern.actions.filter((a) => a.id.startsWith("frenzy_")).flatMap((a) => opsIn(a.effect).filter((op) => op.op === "attack"));
+  return strikes.length > 0 && strikes.every((op) => op.flags?.includes("through") === true);
+}
+/** Whether that is so of every hunter, and so a rule. */
+export const frenzyIsThrough = (g: Game): boolean => Object.values(g.content.enemies).filter((d) => foeOf(g, d.id)?.role === "hunter").every(ragesThrough);
+
+/** The rules that need the whole pack and not the fall's tuning alone: what every hunter does, the stops, by its economy, and the deeds, by its creatures' names. */
+export const packRules = (g: Game): readonly MechRule[] => [
+  ...(frenzyIsThrough(g) ? [rule("frenzy-through", "Once the hunter frenzies, every strike of its has Through.")] : []),
   ...Object.entries(stopSaid(g)).map(([id, text]) => rule(`stop-${id}`, text)),
   rule("deeds", `A fight has deeds beside the win, and each one done pays ${fallTuning(g).deedPays} catch when you win. ${(Object.keys(DEED_NAME) as FightDeed[]).map((d) => deedAsks(g, d)).join(" ")}`),
 ];

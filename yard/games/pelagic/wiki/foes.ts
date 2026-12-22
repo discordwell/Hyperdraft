@@ -5,14 +5,15 @@
 //
 // A page tells of its own act alone, so no line on a foe of an early act names one of a later.
 
+import type { EnemyDef } from "../../../packages/core/src/index.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import type { FightKey, Kin, Turn } from "../content/foes.ts";
-import { EASIER, HUNTER_SPECS, KIN_SPECS, kinKey } from "../content/foes.ts";
+import { EASIER, FOE_DEFS, HUNTER_SPECS, KIN_SPECS, kinKey } from "../content/foes.ts";
 import { FIGHT_SPECS } from "../content/fights.ts";
 import { FIGHTS, KIN, hunterOf } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
-import { numberWord } from "../mechanics/fall/words.ts";
+import { numberWord, ragesThrough } from "../mechanics/fall/words.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const and = (xs: readonly string[]): string => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
@@ -56,15 +57,17 @@ const given = <T>(of: Readonly<Record<string, T | undefined>>, key: string): T =
 };
 const huntOf = (key: FightKey) => given(HUNTER_SPECS, key);
 const kinOf = (key: FightKey) => given(FIGHT_SPECS, key).kin;
+/** Each fight's hunter as the pack fights with it. */
+const HUNTERS: Readonly<Record<string, EnemyDef | undefined>> = Object.fromEntries(FIGHTS.map((f) => [f.key, FOE_DEFS.find((d) => d.id === idOf(hunterOf(f.key)))]));
 
 // ---- a hunter ---------------------------------------------------------------------------------------------------------------
 
 /** What a turn's moves come to on Regular, when the hunter's strikes have grown by `grown`: "a light strike for 5". */
-function turnSaid(turn: Turn, grown: number): string {
+function turnSaid(turn: Turn, grown: number, allThrough = false): string {
   const strikes = turn.flatMap((m) => {
     if (m.does !== "strike") return [];
     const heavy = m.flags.includes("heavy");
-    const more = [...(heavy && m.flags.includes("through") ? ["with Through"] : []), ...(m.flags.includes("beckon") ? ["with Beckon"] : []), ...(m.flags.includes("gape") ? ["with Gape"] : []), ...(m.flags.includes("sting") ? [`that leaves its guard Stung ${FALL_TUNING.threads}`] : [])];
+    const more = [...(heavy && !allThrough && m.flags.includes("through") ? ["with Through"] : []), ...(m.flags.includes("beckon") ? ["with Beckon"] : []), ...(m.flags.includes("gape") ? ["with Gape"] : []), ...(m.flags.includes("sting") ? [`that leaves its guard Stung ${FALL_TUNING.threads}`] : [])];
     return [{ kind: heavy ? "heavy" : "light", n: m.n - EASIER.strike + grown, more: more.join(" and ") }];
   });
   const [first, ...rest] = strikes;
@@ -86,10 +89,12 @@ function turnLines(key: FightKey): string[] {
     return `Turn ${i + 2}. ${eats === "" ? cap(turnSaid(t, start)) : `${eats}${turnSaid(t, start)}`}.`;
   });
   const more = `${grows} stronger`;
+  const all = ragesThrough(given(HUNTERS, key));
+  const begins = `From turn ${from} it frenzies${all ? ", and every strike of its has Through" : ""}.`;
   const frenzy =
     h.frenzy.length === 1
-      ? `From turn ${from} it frenzies. Every turn it makes ${turnSaid(h.frenzy[0], start)}, ${more} with each turn that passes.`
-      : `From turn ${from} it frenzies. Turn ${from} is ${turnSaid(h.frenzy[0], start)}, turn ${from + 1} is ${turnSaid(h.frenzy[1]!, start + grows)}, and so on by turns, ${more} every turn.`;
+      ? `${begins} Every turn it makes ${turnSaid(h.frenzy[0], start, all)}, ${more} with each turn that passes.`
+      : `${begins} Turn ${from} is ${turnSaid(h.frenzy[0], start, all)}, turn ${from + 1} is ${turnSaid(h.frenzy[1]!, start + grows, all)}, and so on by turns, ${more} every turn.`;
   return [`Turn 1. It circles, and Grows ${start}. Nothing strikes and nothing eats.`, ...hunts, frenzy, `On Hard each strike is ${EASIER.strike} stronger.`];
 }
 
