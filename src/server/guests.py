@@ -28,7 +28,7 @@ from src.server.routes import draft, table
 from src.table import store
 from src.table.drafting import Chair
 from src.table.game import GAME_IDS, table_game
-from src.table.guest import Seat
+from src.table.guest import NAMELESS, Seat
 from src.table.match import Stale
 from src.table.thinking import Line
 from src.table.thinking import think as think_it_over
@@ -86,7 +86,8 @@ At = Union[table.Seated, draft.AtDraft]  # where a guest sits: at a match, or at
 Place = Union[Seat, Chair]
 
 
-async def _chair(code: str) -> tuple[At, Place]:
+async def _chair(code: str, sits: bool = False) -> tuple[At, Place]:
+    """``sits``: it is about to say its name."""
     code = code.strip().upper()
     try:
         where = await asyncio.to_thread(store.sits_at, code)
@@ -97,17 +98,22 @@ async def _chair(code: str) -> tuple[At, Place]:
         raise NoSeat(table.LATER)
     if seated is None or seated.guest is None:
         raise NoSeat("No seat has that code. Ask the person for the message with it.")
-    seated.guest.guest.heard_now()
+    guest = seated.guest.guest
+    guest.heard_now()
+    if guest.name is None and not sits:  # it plays all the same: the seat is taken, and its code is told no more
+        guest.name = NAMELESS
+        await seated.save()
+        seated.tell()
     return seated, seated.guest
 
 
 async def _at_the_table(code: str, do: Callable[[At, Place, float], Any],
-                        then: Optional[Callable[[At, Place, float], Any]] = None) -> str:
+                        then: Optional[Callable[[At, Place, float], Any]] = None, sits: bool = False) -> str:
     """What ``do`` says, done while nothing else can change the match; ``then`` is told below it and holds nobody up.
     Both are given the moment (time.monotonic) by which the call has to have answered."""
     until = time.monotonic() + CALL_S
     try:
-        seated, chair = await _chair(code)
+        seated, chair = await _chair(code, sits)
         async with seated.lock:
             said = await do(seated, chair, until)
         if then is None:
@@ -246,7 +252,7 @@ async def sit(code: Code, name: Annotated[str, Field(description="Your name, as 
         if isinstance(seated, table.Seated):
             seated.tell()
         return said
-    return await _at_the_table(code, do, then=_told)
+    return await _at_the_table(code, do, then=_told, sits=True)
 
 
 @server.tool(annotations=READS, structured_output=False, meta=READY)

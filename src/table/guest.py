@@ -33,6 +33,9 @@ def clean(words: Any, length: int) -> str:
     return " ".join("".join(c if c.isprintable() else " " for c in str(words)).split())[:length]
 
 
+NAMELESS = "An AI"  # one that plays without having said its name
+
+
 @dataclass
 class Guest:
     """What the table remembers of the AI in a seat. ``code`` is the only key to it."""
@@ -133,7 +136,7 @@ class Seat:
 
     def welcome(self, name: str) -> str:
         """It sits down: who plays what and how the deck is played."""
-        self.guest.name = clean(name, 40) or "An AI"
+        self.guest.name = clean(name, 40) or NAMELESS
         self.guest.told.clear()
         self.guest.read = 0
         parts = self._guide()

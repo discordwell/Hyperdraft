@@ -304,8 +304,8 @@ class Sea:
             return [(a.id, b.id) for a in mine if not a.is_flag for b in theirs if self.seen(b)]
         if aim == "depth":
             return [(d,) for d in DEPTHS]
-        if aim == "enemy depth":
-            return [(d,) for d in DEPTHS if any(b.depth == d for b in theirs)]
+        if aim == "enemy depth below":  # the Surface
+            return [(d,) for d in DEPTHS[1:] if any(b.depth == d for b in theirs)]
         raise ValueError(aim)
 
     # ------------------------------------------------------------------ what happens

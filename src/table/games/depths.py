@@ -197,7 +197,7 @@ class Depths(TableGame):
         return [Deck(f.id, f.name, f.line, f.art) for f in FLEETS.values()]
 
     def first_match(self) -> tuple[str, str]:
-        return "wolfpack", "silent"
+        return "wolfpack", "carrier"
 
     def printed(self) -> dict[str, Any]:
         return CARDS
