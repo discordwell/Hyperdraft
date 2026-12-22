@@ -230,12 +230,23 @@ function share(fights: readonly { readonly id: string; readonly told: number; re
   }
   return 1 - left / Math.max(1e-9, all);
 }
+/** What `told` has to be multiplied by to come nearest these costs, each fight's own level left free. */
+function sizeOf(fights: readonly { readonly id: string; readonly told: number; readonly lost: number }[]): number {
+  const by = Map.groupBy(fights, (f) => f.id);
+  let xy = 0;
+  let xx = 0;
+  for (const fs of by.values()) {
+    const mt = fs.reduce((n, f) => n + f.told, 0) / fs.length;
+    for (const f of fs) [xy, xx] = [xy + (f.told - mt) * f.lost, xx + (f.told - mt) ** 2];
+  }
+  return Math.max(0, xy / Math.max(1e-9, xx));
+}
 export const foretells = (cases: readonly Case[], r: Reads): number => share(cases.map((c) => ({ id: c.at.id, told: costsHer(game, turnOf(game, c.deck, r), c.at, r), lost: c.lost })));
 const foretellsRows = (rows: readonly Row[], told: (r: Row) => number): number => share(rows.map((r) => ({ id: r.fight, told: told(r), lost: r.lost })));
 
 /** How hard a size, and a card's own share, are held back to where they stood: the more fights speak of one, the less it counts. */
-const OWN_PULL = 100;
-const PULL = 2;
+const OWN_PULL = 400;
+const PULL = 8;
 
 /** Each size moved up and down by a step while the reading foretells more, the step halved when none does. */
 export function fitReads(cases: readonly Case[], from: Reads, say: (r: Reads, score: number) => void, pull = PULL): Reads {
@@ -282,18 +293,25 @@ async function playMany(seconds: number, threads: number, out: string, decks: st
 const FIT = fileURLToPath(new URL("../mechanics/line/deck-fit.ts", import.meta.url));
 const short = (o: Readonly<Record<string, number>>, digits: number): string => `{ ${Object.entries(o).map(([k, v]) => `${k}: ${Number(v.toFixed(digits))}`).join(", ")} }`;
 
-/** Fits the reading of a deck to these rows, then each card's own share of what it leaves, says how well both foretell fights kept out of them, and writes `deck-fit.ts` from all. */
+/** Fits the reading of a deck to these rows, then each card's own share of what it leaves, says how well both foretell fights the fit did not see, and writes `deck-fit.ts` from all. */
 function fitTo(files: readonly string[]): void {
   const rows = readRows(files);
   const fitOn = (rs: readonly Row[]): { reads: Reads; own: Map<string, number> } => {
     const reads = fitReads(casesOf(rs), READS, () => {});
-    return { reads, own: new Map([...shares(rs.map((r) => ({ ...r, lost: r.lost - costOfRow(r, reads) })), OWN_PULL)].map(([k, w]) => [k, w.worth])) };
+    // The shares move from where they stood: all of them by one size first (easier foes make every card count for less),
+    // then each by itself, so a few hundred fights mend them and do not start them again from nothing.
+    const left = rs.map((r) => ({ ...r, lost: r.lost - costOfRow(r, reads) }));
+    const size = sizeOf(left.map((r) => ({ id: r.fight, told: -ownOfRow(r, (c) => OWN[c] ?? 0), lost: r.lost })));
+    const stood = (c: string): number => size * (OWN[c] ?? 0);
+    return { reads, own: new Map([...shares(left.map((r) => ({ ...r, lost: r.lost + ownOfRow(r, stood) })), OWN_PULL)].map(([k, w]) => [k, stood(k) + w.worth])) };
   };
-  const kept = rows.filter((_, i) => i % 5 === 0);
-  const tried = fitOn(rows.filter((_, i) => i % 5 !== 0));
-  const before = foretellsRows(kept, (r) => costOfRow(r, READS) - ownOfRow(r, (c) => OWN[c] ?? 0));
-  const after = foretellsRows(kept, (r) => costOfRow(r, tried.reads) - ownOfRow(r, (c) => tried.own.get(c) ?? 0));
-  console.log(`${rows.length} fights. Of what a deck adds to a fight's cost, on ${kept.length} kept out of the fit: ${(100 * before).toFixed(0)}% foretold as it stood, ${(100 * after).toFixed(0)}% as fitted.`);
+  // Every fight is foretold by a fit that did not see it, a fifth of them at a time.
+  const told = [0, 1, 2, 3, 4].flatMap((fold) => {
+    const tried = fitOn(rows.filter((_, i) => i % 5 !== fold));
+    return rows.filter((_, i) => i % 5 === fold).map((r) => ({ id: r.fight, lost: r.lost, told: costOfRow(r, tried.reads) - ownOfRow(r, (c) => tried.own.get(c) ?? 0) }));
+  });
+  const before = foretellsRows(rows, (r) => costOfRow(r, READS) - ownOfRow(r, (c) => OWN[c] ?? 0));
+  console.log(`${rows.length} fights. Of what a deck adds to a fight's cost, each foretold by a fit that did not see it: ${(100 * before).toFixed(0)}% as it stood, ${(100 * share(told)).toFixed(0)}% as fitted.`);
   const { reads, own } = fitOn(rows);
   writeFileSync(
     FIT,

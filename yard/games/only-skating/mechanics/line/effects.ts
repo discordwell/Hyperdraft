@@ -61,8 +61,6 @@ export type At = {
   readonly now: boolean;
   /** The bar as a clause counts it: at a landing, the one that was landed. */
   readonly bar: BarRead;
-  /** The foes a landing of this clause's own has reached. */
-  readonly hits: { n: number };
   /** Core operations to run once the clause is done: a draw or energy in her own turn. */
   readonly ops: Op[];
 };
@@ -71,7 +69,7 @@ export type At = {
 const inHerTurn = (on: Moment): boolean => on === "play" || on === "third" || on === "first";
 
 /** A card's clause as it would happen now, played, with nothing brought but what `over` says. */
-export const atNow = (es: EncSim, s: LineState, by: By, over: Partial<At> = {}): At => ({ es, s, by, mine: null, on: "play", was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block, lost: 0, spent: 0, gained: 0, foe: null, aim: null, now: true, bar: s.bar, hits: { n: 0 }, ops: [], ...over });
+export const atNow = (es: EncSim, s: LineState, by: By, over: Partial<At> = {}): At => ({ es, s, by, mine: null, on: "play", was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block, lost: 0, spent: 0, gained: 0, foe: null, aim: null, now: true, bar: s.bar, ops: [], ...over });
 
 // ---- the counts ----------------------------------------------------------------------------------------------------------------
 
@@ -166,7 +164,6 @@ export const COUNTS: Readonly<Record<CountKey, CountRow>> = {
   inHand: { said: "for each card left in hand", scale: "cards left in hand", usual: 2.5, terms: [], read: (at) => at.es.enc.piles.hand.filter((h) => h.uid !== at.by).length },
   foes: { said: "for each foe standing", scale: "foes standing", usual: 1.8, terms: [], read: (at) => foesStanding(at.es) },
   moreFoes: { said: "for each foe past the first", scale: "foes standing past the first", usual: 0.8, terms: [], read: (at) => Math.max(0, foesStanding(at.es) - 1) },
-  foesHit: { said: "for each foe it hits", scale: "foes a landing hits", usual: 1.8, terms: ["land"], read: (at) => at.hits.n },
   felled: { said: "the health it started with", noun: true, scale: "health the foe it fells started with", usual: 40, terms: [], read: (at) => at.lost },
   linePoints: { said: "the points in your line", noun: true, scale: "points in the line", usual: 30, terms: ["line"], read: (at) => at.s.trickPoints + at.s.plainPoints },
   coming: { said: "what is coming at you this turn", noun: true, scale: "what is coming at her this turn", usual: 10, terms: [], read: (at) => comingAt(at.es, at.by) },
@@ -599,7 +596,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     terms: ["wipe-out"],
   },
   land: {
-    apply: (at) => (at.on === "third" ? landAfter(at) : (at.hits.n = landMidTurn(at.es, at.s, at.foe ?? at.aim)) > 0),
+    apply: (at) => (at.on === "third" ? landAfter(at) : landMidTurn(at.es, at.s, at.foe ?? at.aim) > 0),
     say: (_n, _by, _d, on) => (on === "third" ? "land the line" : on === "hit" ? "land on it" : "land the line now"),
     then: "Your turn goes on.",
     tricks: true,
@@ -607,7 +604,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     terms: ["land"],
   },
   landAll: {
-    apply: (at) => (at.hits.n = landMidTurn(at.es, at.s, "all")) > 0,
+    apply: (at) => landMidTurn(at.es, at.s, "all") > 0,
     say: () => "land on every foe",
     then: "Your turn goes on.",
     worth: (_n, p) => 1.5 * LANDS_FOR * p.point,
@@ -953,9 +950,9 @@ export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number,
     { what: "kinds", n: 2, adds: twoToned(es, bar) ? lineTuning(es.game).parts.twoTone : 0 },
     ...crowdPart(lineTuning(es.game), s, cards),
   ];
-  // Training Wheels' limit is on the whole of it, so it comes last.
+  // Training Wheels' limit is on the whole of it, so it comes last; each ride on the line lifts it.
   const t = lineTuning(es.game);
-  const most = t.parts.timesMost;
+  const most = t.parts.timesMost + t.parts.timesRide * (s.ridden ?? 0);
   const over = holds(es, "training_wheels") ? timesOf(timesParts(t, t.bargain, bar, spins, spotPays(s, "spin"), more)) - most : 0;
   return over > 0 ? [...more, { what: "most", n: most, adds: -over }] : more;
 }
@@ -1021,9 +1018,9 @@ function doneWords(c: Clause, arm: Arm, does: boolean): string {
       said.push(`${said.pop()}, plus ${figure(d.n)} ${perSaid(d, arm, c.purse)}`);
       continue;
     }
-    // What the bar has just been turned into is counted as it lies there: "turn the bar into grinds and add 1 to the multiplier for each grind".
-    if (flat?.act === "become" && d.per === COUNT_OF[flat.kind!]) {
-      said.push(ACTS[d.act].say(d.n, ` for each ${KIND_WORD[flat.kind!].one}`, d, c.on));
+    // What the bar has just been turned into is counted as it lies there: "turn the bar into grinds, each adding 1 to the multiplier".
+    if (flat?.act === "become" && d.act === "mult" && d.per === COUNT_OF[flat.kind!]) {
+      said.push(`${said.pop()}, each adding ${figure(d.n)} to the multiplier`);
       continue;
     }
     const alone: Do = one ? { act: d.act, n: d.n, ...(d.kind === undefined ? {} : { kind: d.kind }) } : d;
@@ -1094,7 +1091,7 @@ export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, blo
     const grip = s.grip + print.hands;
     const after: LineState = { ...s, bar, grip, tricksThisTurn: s.tricksThisTurn + (kindsOn(print).length > 0 ? 1 : 0) };
     const spent = priceNow(es, after, by, c);
-    const n = spent === null ? 0 : amountOf(d, atNow(es, after, by, { was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block + block, spent, hits: { n: foesStanding(es) } }));
+    const n = spent === null ? 0 : amountOf(d, atNow(es, after, by, { was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block + block, spent }));
     return { n, d, c };
   }
   return null;

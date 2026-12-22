@@ -52,7 +52,7 @@ import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { PartPops, SentMark } from "./pops.tsx";
 import { FallenWords, FoePlate } from "./fallen.tsx";
 import { LandingCount } from "./sum.tsx";
-import { LINE_UID, LandMark, Line, NextIn, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd } from "./line.tsx";
+import { LINE_UID, LandMark, Line, NextIn, SEEN_LINE, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp } from "./line.tsx";
 import { godName } from "./offer.tsx";
@@ -363,9 +363,6 @@ export function lineChips(v: LineView, o: SkateObs): LineChip[] {
 
 /** Who says the gods' moments: the dark gods say their own lines; the rest is the telling's own. */
 export const GODS = "The dark gods";
-
-/** What the gods say when a feat they have seen lets nothing go (LN569; the bible's `gods/seen`). */
-export const SEEN_LINE = bibleWord("gods/seen", "we've seen that.");
 
 /**
  * A moment of the gods as a line said over the stage, in a person's words (T7 r1 p1 fixer, 2026-12-15; the lookers'
