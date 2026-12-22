@@ -24,6 +24,9 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { HERO, KEY } from "../shape.tsx";
+import { rowFace } from "../course.tsx";
+import { standsDo } from "../table.tsx";
+import type { CourseView } from "../../mechanics/course/words.ts";
 
 function render(state: DelveState): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -214,5 +217,42 @@ describe("the walls' and stones' marks before Work", () => {
     expect(render(fresh)).toContain("The foes&#x27; hits break it: Through-Stone comes back to your hand next turn, a tier higher.");
     expect(engine.observe(act(fresh, KEY.work)).inner.screen).toMatchObject({ hand: expect.arrayContaining([expect.objectContaining({ uid: hand[0] })]) });
     expect(render(act(bare, KEY.lay(hand[1]!, 1)))).not.toContain("Turf Wall comes back to your hand");
+  });
+});
+
+// Regression (2026-12-22, a fresh player): Shim laid before Mother Lode, the stairs over it said tier 4 and "The higher the
+// tier, the bigger its numbers", its face stayed at its own metal's count, and the next Work counted by that.
+describe("a card lifted before it stands", () => {
+  const TIER = 3;
+  const mark = (tier: number, more: string) => `This Work fires it once, at tier ${tier} (${tier === 3 ? "lake-iron" : "bluesilver"}). ${more}`;
+  it.each([["motherlode", "×2", "×4", "counts 3 more times"], ["cart", "+1", "+3", "puts 3 more"]] as const)("%s shows the count it is lifted to, and stands at it in the Works after", (key, plain, lifted, says) => {
+    const { s, hand } = bear(["shim", key, "brace"]);
+    const face = (x: DelveState) => rowFace(engine.observe(x), hand[1]!)!.face.text;
+    expect(face(act(s, KEY.lay(hand[1]!, 1)))).toContain(plain);
+    const laid = act(s, KEY.lay(hand[0]!, 0), KEY.lay(hand[1]!, 1));
+    expect(face(laid)).toContain(lifted);
+    expect(render(laid)).toContain(mark(TIER, "The higher the tier, the bigger its numbers."));
+    // The turn after, by its own words, where it stands.
+    const o = engine.observe(act(laid, KEY.work));
+    const course = (o.inner.screen as EncounterView).mech![COURSE] as CourseView;
+    expect([...course.beside, ...course.blocks.flatMap((b) => b.stands ?? [])]).toEqual([expect.objectContaining({ uid: hand[1], lift: TIER - 1 })]);
+    expect(render(act(laid, KEY.work))).toContain(says);
+  });
+
+  it("a card whose numbers go by its own metal says before Work that the tier changes none", () => {
+    const { s, hand } = bear(["shim", "cairn", "topple"]);
+    expect(render(act(s, KEY.lay(hand[0]!, 0), KEY.lay(hand[1]!, 1)))).toContain(mark(TIER, "The tier changes none of its numbers."));
+    expect(render(act(s, KEY.lay(hand[0]!, 0), KEY.lay(hand[2]!, 1)))).toContain(mark(TIER, "Some of its numbers grow with the tier, and the rest stay as they are."));
+  });
+
+  it("what stands lifted says the tier it stands at", () => {
+    const { s, hand } = bear(["shim", "motherlode"]);
+    const o = engine.observe(act(s, KEY.lay(hand[0]!, 0), KEY.lay(hand[1]!, 1), KEY.work)).inner;
+    const card = o.run.deck.find((c) => (c.uid as unknown as number) === hand[1])!;
+    const said = (lift: number | undefined, firesAt: number | null) => standsDo(card, { uid: hand[1]!, tier: 1, ...(lift === undefined ? {} : { lift }) }, o, firesAt);
+    expect(said(2, null)).toMatch(/^It stands at lake-iron\. .*counts 3 more times/);
+    expect(said(2, 2), "a fire below it changes nothing").toBe(said(2, null));
+    expect(said(2, 4)).toMatch(/^This Work raises it to roots-metal\. .*counts 4 more times/);
+    expect(said(undefined, null)).toBe(card.text);
   });
 });

@@ -7,7 +7,7 @@ import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyD
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
-import { workNoise } from "../../noise/index.ts";
+import { drawnIn, workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
 import { dataFn, workRules } from "../data.ts";
 import { oreWonBy } from "../ops/dig.ts";
@@ -81,16 +81,16 @@ export const FOES: { readonly [key: string]: Foe } = {
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
-/** A kind of foe's question in one sentence (foe.ts `says`); null for one that asks none. */
-export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
+/** A kind of foe's question in one sentence (foe.ts `says`), with the number it holds this turn (`n`); null for one that asks none. */
+export const saysOf = (enemy: string, hard: boolean, n?: number): string | null => FOES[keyOf(enemy)]?.says(hard, n) ?? null;
 
 /** Whether a kind of foe's snap goes past any wall (foe.ts `snapsPast`). */
 export const snapsPast = (enemy: string): boolean => FOES[keyOf(enemy)]?.snapsPast === true;
 
-/** What a foe has of hers now, in a line; null with nothing. */
+/** What a foe has of hers now, or does while the dark has drawn in, in a line; null with nothing. */
 export function hasOf(es: EncSim, c: CourseState, uid: FoeRef): string | null {
   const me = c.foes?.[uid];
-  return me === undefined ? null : (FOES[me.ask]?.has?.(me, (card) => cardName(es, card)) ?? null);
+  return me === undefined ? null : (FOES[me.ask]?.has?.(me, (card) => cardName(es, card), drawnIn(es)) ?? null);
 }
 
 /** Whether a kind of foe's move is read from her row (foe.ts `blow`, `shows`, `turns`), so what is over its head changes with every card laid. */
@@ -227,6 +227,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     },
     lands: (amount) => (amount !== undefined ? lands(amount) : blows().reduce((sum, b) => sum + lands(b.amount) * b.times, 0)),
     rise: e?.statuses[RISE] ?? 0,
+    drawn: drawnIn(es),
     show: (name) => {
       if (e !== null) showMove(es, e.uid, moveNamed(es, e, name).id);
     },

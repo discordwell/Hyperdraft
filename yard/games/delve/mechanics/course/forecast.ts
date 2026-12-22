@@ -146,11 +146,12 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
           striking = null;
         }
       },
-      guarded: (n) => {
-        const fire = fires.length - 1;
-        const last = guards.at(-1);
+      guarded: (n, by) => {
+        const fire = by === undefined ? fires.length - 1 : fires.findLastIndex((f) => f.uid === by);
         if (fire < 0 || n <= 0) return;
-        if (last?.fire === fire) last.n += n;
+        // A card that fired twice is owed twice (Brace): each to a fire of its own, the one with the least so far.
+        const given = guards.filter((g) => (by === undefined ? g.fire === fire : g.card === by));
+        if (given.length > 0) given.reduce((a, b) => (b.n < a.n ? b : a)).n += n;
         else guards.push({ card: fires[fire]!.uid, fire, n });
       },
       counts: (card, count, n) => void ((counts[card] ??= {})[count] = n),
