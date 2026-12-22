@@ -1,5 +1,5 @@
-import { animal, at, band, beams, blob, bubbles, burst, coat, eye, falling, fireLight, food, freckles, glow, ground,
-  inked, lilac, line, oval, p, path, ring, scene, sequence, shape, stroke, type Scenes } from './kit.ts'
+import { animal, at, band, beams, blob, bubbles, burst, coat, edge, eye, falling, fireLight, food, freckles, glow,
+  ground, inked, lilac, line, oval, p, path, ring, scene, sequence, shape, stroke, type Scenes } from './kit.ts'
 
 /** The sources: a piece of the sea floor each. windows.ts lays the marks of their colours in the lower right corner. */
 export const places: Scenes = {
@@ -29,9 +29,9 @@ export const places: Scenes = {
       row(290,.5,[170,430,690,950,1210,1470]) + ground(420,'#54845a','#1d4a3a','bank') + row(500,1.02,[330,800,1270])
   })()),
   // Here the shelf stops. Two crumbs find that out.
-  drop_off: () => scene(['#8a7ac0','#4a3c7c','#170f2e'],inked('sparks',() => beams(400,700,5) + path('M700 300Q1000 380 1640 330V820H700Z','#1a1236').replace('/>',' opacity=".55"/>') +
+  drop_off: () => scene(['#8a7ac0','#4a3c7c','#170f2e'],inked('sparks',() => beams(400,700,5) + at(0,56,path('M700 300Q1000 380 1640 330V820H700Z','#1a1236').replace('/>',' opacity=".55"/>') +
     shape('M-40 330Q300 300 760 326Q850 340 800 400L720 440L760 540L650 620L690 720L600 840H-40Z',coat('#7a6aa0','#3a2d5c')) + path('M-40 330Q300 300 760 326Q820 336 806 362Q400 350 -40 392Z','#d9cfee') + stroke('M120 480L300 500L330 620M430 450L560 480L540 640M60 640L180 700',line(),12,.5) +
-    animal('eelpout','sparks',330,220,620,2) + food(790,250,82) + falling(1050,480,96,330,p.pink) + stroke('M900 210Q960 220 990 270',p.foam,16,.8)),'#c9b9f2'),
+    animal('eelpout','sparks',330,220,620,2) + food(790,250,82) + falling(1050,480,96,330,p.pink) + stroke('M900 210Q960 220 990 270',p.foam,16,.8))),lilac),
   // Two warm holes in the cold, and those who live on them.
   hot_seep: () => scene(['#3d5560','#5b6f74','#7d7f7c'],inked('bottom',() => ground(250,'#6f6a72','#3f3a48') + [[430,470,360,150],[1090,400,300,120]].map(([x,y,a,b]) => glow(x!,y!-60,a!*1.5,b!*2.6,'#ffd23a',.9) + shape(ring(x!,y!,a!+44,b!+34),coat('#8a8088','#565062')) + shape(ring(x!,y!,a!,b!),'#ff9d2e') + path(ring(x!,y!+14,a!*.86,b!*.78),'#ffdf4f') + path(ring(x!-20,y!+26,a!*.5,b!*.42),'#fff6b8')).join('') +
     stroke('M250 400q50 -70 0 -140t0 -140t0 -140M430 380q60 -80 0 -160t0 -160t0 -100M610 400q50 -70 0 -140t0 -140t0 -140M960 340q50 -70 0 -140t0 -140t0 -100M1100 330q50 -80 0 -150t0 -150t0 -60M1230 340q50 -70 0 -140t0 -140t0 -100','#ffe98a',22,.75) +
@@ -60,10 +60,14 @@ export const places: Scenes = {
   source_heat: () => scene(['#5a4a5e','#94685a','#e6b04a'],inked('bottom',() => glow(800,480,760,430,'#ffdf4f') + shape('M330 830C480 720 600 600 640 430H960C1000 600 1120 720 1270 830Z',coat('#6d6478','#3f374c')) + shape(ring(800,430,164,46),'#ff9d2e') + oval(800,440,112,26,'#fff6b8') +
     stroke('M690 520L620 720M800 520V760M910 520L980 720','#ff9d2e',18) + ['M360 270Q500 180 640 260T920 260T1240 230','M480 120Q600 50 720 110T960 110T1160 80'].map(d => stroke(d,line(),84) + stroke(d,'#ffe04d',56) + stroke(d,'#fff6b8',18)).join('') + bubbles([560,390,30],[1050,370,36],[1110,460,22],[500,480,20])),fireLight),
   // Ribs as high as a church, with three lamps in it.
-  whale_ribs: () => scene(['#27506b','#3f7f8f','#bfd8c0'],glow(800,560,900,380,'#f3f6d2') + ground(640,'#c9bd9c','#7d7466') + [[.5,'#8fa8a6',0],[.72,'#b9c4b4',0],[1,p.cream,1]].map(([k,c]) => at(800,700,(() => {
-    const side = band([[330,60],[520,-120],[560,-360],[420,-560],[190,-640]],46,14)
-    return shape(side,coat(c as string,'#a89a8c'),12) + `<g transform="scale(-1 1)">${shape(side,coat(c as string,'#a89a8c'),12)}</g>`
-  })(),0,k as number)).join('') + ([[560,330,'#c8f25a'],[800,270,'#cdbcf5'],[1040,330,'#ffe04d']] as const).map(([x,y,c]) => stroke(`M${x} -20V${y-60}`,line(),8) + glow(x,y,170,160,c) + shape(ring(x,y,60),coat(c,'#fcfff5')) + oval(x-18,y-22,16,11,p.foam)).join('') + animal('kit_first','blue',800,640,340),'#dff2f0'),
+  whale_ribs: () => scene(['#1f4560','#3f7f8f','#d8e4c0'],glow(800,520,760,420,'#f8fad8') + ground(640,'#c9bd9c','#7d7466') + (() => {
+    const pair = (k: number, c: string, belly: string) => {
+      const side = shape(band([[250,130],[430,40],[560,-120],[590,-320],[510,-500],[330,-610],[110,-650]],60,26),coat(c,belly),Math.round(edge/k))
+      return at(800,680,side + `<g transform="scale(-1 1)">${side}</g>` + shape('M-110 -700Q0 -740 110 -700L80 -600Q0 -570 -80 -600Z',coat(c,belly),Math.round(edge/k)),0,k)
+    }
+    const lamp = (x: number, y: number, c: string) => glow(x,y,190,180,c) + shape(ring(x,y,66),coat(c,'#fcfff5')) + oval(x-20,y-24,18,12,p.foam)
+    return pair(.5,'#9fb8b0','#7f9a98') + pair(.72,'#c9d0b8','#94a89c') + lamp(620,430,'#c8f25a') + lamp(800,370,'#cdbcf5') + lamp(980,430,'#ffd23a') + pair(1.02,p.cream,'#b8a690')
+  })(),'#dff2f0'),
   // The last of the reef, and one more behind every fan.
   reef_edge: () => scene(['#8fd6a4','#4fa583','#1d5f56'],beams(1000,900,7) + glow(560,240,760,320,'#e8f7b8',.7) + (() => {
     const fan = (x: number, y: number, k: number, c: string, a: number) => at(x,y,stroke('M0 0V-300M0 -60Q-120 -110 -170 -240M0 -60Q120 -110 170 -240M0 -120Q-60 -190 -80 -300M0 -120Q60 -190 80 -300M-90 -130Q-190 -150 -240 -190M90 -130Q190 -150 240 -190',line(),46) + stroke('M0 0V-300M0 -60Q-120 -110 -170 -240M0 -60Q120 -110 170 -240M0 -120Q-60 -190 -80 -300M0 -120Q60 -190 80 -300M-90 -130Q-190 -150 -240 -190M90 -130Q190 -150 240 -190',c,24),a,k)

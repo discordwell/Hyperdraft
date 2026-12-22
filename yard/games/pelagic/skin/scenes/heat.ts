@@ -48,7 +48,7 @@ export const heat: Scenes = {
   scald_them: () => scene(['#ffe27a','#ffc24a','#e88a3c'],inked('bottom',() => {
     const red = animal('pack_squid','bottom',0,0,760).replace(/#coat[a-f0-9]{6}/g,'#coatde3f30').replace(/fill="#[a-f0-9]{6}"/g,m => /#(221b31|fcfff5)/.test(m) ? m : 'fill="#ff9a7a"')
     const steam = (x: number, y: number, k: number) => at(x,y,oval(0,0,130,104,p.foam) + oval(-120,40,90,76,p.foam) + oval(120,46,96,80,p.foam) + oval(20,-80,84,70,p.foam),0,k)
-    return stroke('M160 220q40 -60 0 -120t0 -120M560 130q40 -60 0 -120M1060 150q40 -60 0 -120M1460 230q40 -60 0 -120t0 -120',p.foam,26,.85) + `<defs><g id="done">${red}</g></defs><use href="#done" transform="translate(290 350) rotate(-52)"/><use href="#done" transform="translate(810 340) rotate(-96)"/><use href="#done" transform="translate(1310 350) rotate(-134)"/>` +
+    return stroke('M160 220q40 -60 0 -120t0 -120M560 130q40 -60 0 -120M1060 150q40 -60 0 -120M1460 230q40 -60 0 -120t0 -120',p.foam,26,.85) + `<defs><g id="done">${red}</g></defs><use href="#done" transform="translate(330 250) rotate(-16) scale(.8)"/><use href="#done" transform="translate(1270 230) rotate(14) scale(.8)"/><use href="#done" transform="translate(800 440) rotate(-5) scale(1.08)"/>` +
       steam(120,740,1.2) + steam(560,760,1.3) + steam(1040,760,1.3) + steam(1500,740,1.2)
   }),p.foam),
   // A chimney that has learned to pour.

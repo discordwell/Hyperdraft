@@ -17,7 +17,7 @@ const hex = (c: string) => c.slice(1)
 /** The animals' own enamel (profile.ts `coats`), for what is drawn here: light from the upper left, `belly` at the foot. */
 export const coat = (color: string, belly = '') => `url(#coat${hex(color)}${belly && hex(belly)})`
 /** Light that dies away to nothing at its edge. `scene` lays down the gradient. */
-export const fade = (color: string) => `url(#fade${hex(color)})`
+const fade = (color: string) => `url(#fade${hex(color)})`
 export const glow = (x: number, y: number, w: number, h: number, color: string, a = 1) => oval(x,y,w,h,fade(color),a)
 
 /** The light that stands over the vents, and what is left of it at dusk; `scene` takes one for its shafts. */
@@ -140,20 +140,13 @@ export function freckles(points: readonly At[], r: number, color = flesh.dark, a
   return path(points.map(([x,y],i) => ring(x,y,round(r*(.6+.2*(i%3))),round(r*(.5+.2*(i%2))))).join(''),color)
     .replace('/>',` opacity="${a}"/>`)
 }
-/** Maren's head and mantle, the mantle up and to the left, about 520 wide. Her arms are drawn by whoever needs them. */
-export function mantle(lid = .3) {
-  return shape('M-170 90C-330 20 -350 -280 -110 -330C110 -365 190 -210 172 -90C262 -72 300 30 236 110C170 196 -50 190 -170 90Z',coat(flesh.back,'#c98fb2')) +
-    freckles([[-190,-60],[-220,-160],[-130,-250],[-20,-280],[70,-230],[-110,-150],[-10,-190],[-60,-60],[60,-120],[-140,30]],24) +
-    marenEye(236,-52,44,12,.35) + marenEye(96,-4,62,6,.3)
-}
-
 /** A morsel of what falls, as the fight draws the food: a pale pearl. */
 export const food = (x: number, y: number, r: number, color: string = p.cream) =>
   oval(x,y,r+edge*.55,r+edge*.55,ink) + oval(x,y,r,r,coat(color,'#f3c9d6')) + oval(x-r*.3,y-r*.36,r*.24,r*.18,p.foam)
 /** The same with the water it fell through still drawn out above it. */
 export const falling = (x: number, y: number, r: number, tail: number, color?: string) =>
   path(`M${x-round(r*.8)} ${y}Q${x-round(r*.3)} ${y-round(tail*.6)} ${x} ${y-tail}Q${x+round(r*.3)} ${y-round(tail*.6)} ${x+round(r*.8)} ${y}Z`,p.paper+'70') + food(x,y,r,color)
-export const bubble = (x: number, y: number, r: number) =>
+const bubble = (x: number, y: number, r: number) =>
   path(ring(x,y,r),p.foam+'2e',p.foam,Math.max(4,round(r*.14))) + oval(x-r*.36,y-r*.4,r*.22,r*.15,p.foam)
 export const bubbles = (...all: readonly (readonly [x: number, y: number, r: number])[]) => all.map(b => bubble(...b)).join('')
 
