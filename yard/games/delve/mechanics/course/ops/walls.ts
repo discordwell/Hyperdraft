@@ -11,7 +11,7 @@ import type { EncSim } from "../../../../../packages/core/src/index.ts";
 import { toExhausted } from "../../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseState, Who } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
-import { sizeAt } from "../tiers.ts";
+import { sizeAt, standingTier } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import { onCourse } from "./counts.ts";
 import { is } from "./family.ts";
@@ -83,7 +83,7 @@ export const WALL_OPS: Family<"mendWalls" | "guardFrom" | "unbatter" | "rebuild"
       for (const w of [...x.c.built]) {
         if (!stands(w, x.r.data) || (blocks !== null && !blocks.has(w.at))) continue;
         const own = x.r.data(w.card).wall!.mend;
-        gain(x, w, op.size === "own" ? sizeAt(x.r.t, own, w.tier) : sizeAt(x.r.t, op.size, x.tier));
+        gain(x, w, op.size === "own" ? sizeAt(x.r.t, own, standingTier(w)) : sizeAt(x.r.t, op.size, x.tier));
         if (x.port.over()) return;
       }
     },

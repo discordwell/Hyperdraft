@@ -27,7 +27,7 @@ import { cardName, coursePort, emitAbout } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
 import { goesBeside, temperTiers } from "./standing.ts";
-import { reachesSeam, sizeAt } from "./tiers.ts";
+import { reachesSeam, sizeAt, standingTier } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue, courseWonValue } from "./value.ts";
 import type { BlockView, CourseView } from "./words.ts";
@@ -174,8 +174,8 @@ function strikeWalls(es: EncSim, c: CourseState, amount: number, batter: number,
     w.health -= took;
     pass -= Math.ceil(took / times);
     const wd = data(w.card).wall!;
-    // A3 r1 S16 `bites` (Gate Hurdle): the foe whose hit the wall takes gains the status, sized at the wall's tier.
-    const bites = wd.bites !== undefined && took > 0 ? { status: wd.bites.status, n: sizeAt(t, wd.bites.stacks, w.tier) } : null;
+    // A3 r1 S16 `bites` (Gate Hurdle): the foe whose hit the wall takes gains the status, sized at the tier the wall last fired at.
+    const bites = wd.bites !== undefined && took > 0 ? { status: wd.bites.status, n: sizeAt(t, wd.bites.stacks, standingTier(w)) } : null;
     const fell = w.health > 0 ? null : wallLeaves(data(w.card), t) ? "broke" : "flat";
     if (fell !== null) w.flat = true;
     if (fell === "broke") c.built = c.built.filter((b) => b !== w);
@@ -457,6 +457,7 @@ function observe(es: EncSim, s: Json): Json {
     seam: { ...c.seam },
     dug: c.dug,
     loose: c.loose,
+    extra: c.extra ?? 0,
     lost: c.lost ?? 0,
     // A3 r1 (LN167 R5): the ore beyond the seam's own, Burst the Vein's count.
     beyond: c.beyond ?? 0,
@@ -605,7 +606,7 @@ const RULES: readonly MechRule[] = [
   // A1 (text.rule-sentence, at most 45 words a sentence): its first sentence split in two.
   // 2026-12-21: it counted "the walls standing" straight after "each wall, the Fold among them", so the Fold and one wall
   // read as two and promised a step the Work does not give (standing.ts `foldCounted`: the other walls, no Fold).
-  { id: "course.fold-strike", text: `While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. The Fold counts the other walls standing, never itself or a second Fold. With two of them each wall gains the Fold's own size once, with three 3 times, with four 6 times, and more after; with one, nothing more. Each wall hits the front foe for all it gains. ${FOLD_FRESH[COURSE_TUNING.foldFresh]}${foldCopiesWords(COURSE_TUNING)}` },
+  { id: "course.fold-strike", text: `While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. The Fold counts the other walls standing, never itself or a second Fold. With two of them each wall gains the Fold's own size once, with three 3 times, with four 6 times, and more after; with one, nothing more. The Fold's size is that of the tier it last fired at. Each wall hits the front foe for all it gains. ${FOLD_FRESH[COURSE_TUNING.foldFresh]}${foldCopiesWords(COURSE_TUNING)}` },
   // Round 5 (section 3, promise 29), with LN92 (4) (2026-12-11, the maintainer): in the Work it is set Temper lifts the
   // edges to its right one step fewer, as decided (`temperSet` "fewer"; fork temper-step), and no rule forbids a
   // first-Work kill (LN74). An `exact` rule.

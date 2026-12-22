@@ -387,6 +387,11 @@ export type DelveView = {
    * cleared, ends the count (engine.tsx `fold`).
    */
   readonly fired: number;
+  /**
+   * The ore this fight has won (ops/dig.ts `oreWonOf`), the Work being replayed folded in as each piece of it lands, so
+   * the run bar's count rises then and not after the foes' turn (2026-12-22). Absent: read it off the page.
+   */
+  readonly ore?: number;
 };
 
 export type Local = {
@@ -626,7 +631,7 @@ export const VALUE = {
   discard: "discard",
   /** Ore left in the seam. */
   seam: "seam",
-  /** Ore dug in this fight (the seam's and any shaken loose), paid when it is won: drawn on the run bar while it is more than 0. */
+  /** Ore won in this fight (bar.tsx `dugNow`), paid when it is won: drawn on the run bar while it is more than 0. */
   dug: "dug",
   /** A standing wall's health on block `at`. */
   wall: (at: number) => `wall:${at}`,

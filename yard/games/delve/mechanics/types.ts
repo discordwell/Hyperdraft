@@ -489,6 +489,11 @@ export type Built = {
    */
   n: number;
   /**
+   * 2026-12-22: the tiers above its metal it last fired at (a Cairn's, Night's Bargain's), at which it works until it
+   * fires again (tiers.ts `standingTier`). Absent: none.
+   */
+  lift?: number;
+  /**
    * A4 r3 (2026-12-19, LN468): a wall that holds a light a Lamp Niche gave it. While it stands (on its block, not flat)
    * it is one of the lights lit (ops/counts.ts `lightsLit`), and the course's view shows the light on it (LN450: a mark
    * a card counts is one the screen shows). Absent: none.
@@ -796,6 +801,7 @@ export const COURSE_EVENTS = {
   dug: "seam ore dug, and heard (n: ore)",
   quiet: "ore dug from the seam with a Muffle to its left: no noise (n: ore)",
   rang: "a spike rang (n: 1). Struck Lode's ring is the ore it shook loose falling, which no Muffle quiets",
+  packed: "a card put ore in the pack beside what was dug, paid as the fight is won (n: the ore; about: the card and its block)",
   loosed: "ore shaken loose, said before its ring (n: ore); the noise hears the ring, not this (T5 r8 F4), and there is none while `lodeHeard` is false",
   walled: "a wall took a hit (n: what it took)",
   flat: "a spike that is a wall lay flat (n: 1)",

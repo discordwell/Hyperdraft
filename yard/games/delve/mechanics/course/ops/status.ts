@@ -15,7 +15,7 @@ import { STATUSES, STATUS_ID } from "../../../content/statuses.ts";
 import type { FoeRef, OpOf, StatusUnit, StatusWord, Who } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import { SCALES } from "../scales.ts";
-import { amountAt, sizeAt } from "../tiers.ts";
+import { amountAt, sizeAt, standingTier } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import { SCALE_OF, countAtLeaf, countWords } from "./counts.ts";
 import { is } from "./family.ts";
@@ -298,7 +298,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
       const t = x.thing;
       if (t.at < 0 || hit.block <= t.at + t.width - 1 || !x.port.foes().includes(hit.foe)) return;
       if (op.from !== undefined && x.port.stacks(hit.foe, op.status) < op.from) return;
-      const n = sizeAt(x.r.t, op.stacks, x.w.firedAt[t.at] ?? t.tier);
+      const n = sizeAt(x.r.t, op.stacks, standingTier(t));
       if (n > 0) x.port.status(hit.foe, op.status, n, t.uid);
     },
     words: (op, s) =>
