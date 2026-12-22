@@ -91,7 +91,7 @@ const LIFTERS: Partial<Record<KindKey, Lifter>> = {
   capstone: { standing: CAIRN, next: (t) => 1 + L(t), after: 1 },
   readstones: { standing: CAIRN, next: (t) => 2 + L(t), after: 1 },
   anvil: { row: ["pick", "pick"], next: (t) => 2 + L(t), after: 2 },
-  edgeonedge: { row: ["pick", "brace"], next: L, fires: [2, 1] },
+  edgeonedge: { row: ["pick", "brace"], next: L },
   shim: { next: (t) => [2, 2, 3, 4, 5, 6][t]! },
   muffle: { next: (t) => [1, 1, 2, 3, 4, 5][t]! },
   swing: { next: L, fires: [2, 1] },
