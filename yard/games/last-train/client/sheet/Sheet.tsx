@@ -342,7 +342,8 @@ function Stop(props: {
     },
   };
   const style = { ...placed(props.box), ...CLEAR, borderRadius: props.round ? "50%" : 12 } as const;
-  const attrs: Record<string, string> = { "data-stop": id, "data-stop-kind": props.kind, "data-stop-been": props.been ?? (state === "open" ? "next" : "ahead"), "data-stop-state": state, ...(state === "here" ? { "aria-current": "location" } : {}) };
+  // A tooltip keeps off her and off every stop she can go to: those are what its words are weighed against.
+  const attrs: Record<string, string> = { ...(state === "open" || state === "here" ? { "data-tip-clear": "" } : {}), "data-stop": id, "data-stop-kind": props.kind, "data-stop-been": props.been ?? (state === "open" ? "next" : "ahead"), "data-stop-state": state, ...(state === "here" ? { "aria-current": "location" } : {}) };
   if (props.action !== undefined)
     return (
       <ActionButton actionKey={props.action} tip={rests} label={said.label} control={`stop-${id}`} attrs={attrs} style={style}>
