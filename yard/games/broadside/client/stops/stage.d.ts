@@ -13,4 +13,5 @@ export type SceneAt = {
   dispose(): void;
 };
 export function mountScene(canvas: HTMLCanvasElement, o: { readonly id: string; readonly phone: boolean; readonly still: boolean; readonly act?: string; readonly facts?: Facts; readonly drawn?: () => void }): SceneAt;
-export function takePictures(list: readonly { readonly id: string; readonly canvas: HTMLCanvasElement; readonly w: number; readonly h: number }[], o: { readonly phone: boolean; readonly facts?: Facts }): Mouth[];
+/** Draws each scene once into its canvas, one after the other. Returns what stops it. */
+export function takePictures(list: readonly { readonly id: string; readonly canvas: HTMLCanvasElement; readonly w: number; readonly h: number }[], o: { readonly phone: boolean; readonly facts?: Facts; readonly act?: string; /** Nothing is said in it: the scene fills it to the top. */ readonly whole?: boolean; readonly onTaken?: (i: number, mouth: Mouth) => void }): () => void;

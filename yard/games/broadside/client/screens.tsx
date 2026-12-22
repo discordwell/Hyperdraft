@@ -1,10 +1,9 @@
 // The pages between the fights. Each draws `observe(s).page` and sends the keys that came with it.
 
 import type { CSSProperties, ReactNode } from "react";
-import { CARDS } from "../content/cards.ts";
 import { tongue } from "../content/game.ts";
 import { TITLE } from "../content/names.ts";
-import { BUTTONS, DOCK_PAGE, END_PAGE, END_WORDS, OFFER_WORDS, PICK_WORDS, SEAMS, SHOP_WORDS, TITLE_WORDS } from "../content/words.ts";
+import { BUTTONS, DOCK_PAGE, END_PAGE, END_WORDS, OFFER_WORDS, PICK_WORDS, SHOP_WORDS, TITLE_WORDS } from "../content/words.ts";
 import type { Page as RunPage } from "../rules/observe.ts";
 import type { CardOffer, Difficulty } from "../rules/types.ts";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
@@ -302,22 +301,6 @@ export function DockPage(props: Props) {
             );
           })}
         </div>
-      </div>
-    </Page>
-  );
-}
-
-export function SeamPage(props: Props) {
-  const page = placeOf(props, "seam");
-  const { obs } = props.model;
-  if (page === null || obs === null) return null;
-  const words = SEAMS[obs.act - 1];
-  return (
-    <Page {...props} at="seam" corner={<Go actionKey="on">{actName(obs.act + 1)}</Go>}>
-      <div className="bs-seam">
-        <Picture name="flag" size={isPhone(props.box) ? 70 : 150} style={{ color: ink("gold") }} />
-        <Head under={words?.says}>{words?.title}</Head>
-        {page.mends > 0 && <b className="bs-mend bs-mend-big"><Picture name="hull" size={isPhone(props.box) ? 26 : 38} />+{page.mends}</b>}
       </div>
     </Page>
   );

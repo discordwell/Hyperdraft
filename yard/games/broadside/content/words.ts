@@ -295,12 +295,6 @@ export const EVENT_WORDS: { readonly [E in keyof typeof EVENTS]: StopWords<E> } 
   house: { who: "Jo", says: "She got the good cups out.", choices: { tea: "Sit down and have some tea", cups: "Take the good cups" } },
 };
 
-/** The page between two acts: what ended, and why the next begins. */
-export const SEAMS: readonly { readonly title: string; readonly says: string }[] = [
-  { title: "The freeway", says: "Everybody is already going very fast." },
-  { title: "The coast road", says: "The gate opened at last. Behind it there is no traffic at all." },
-];
-
 export const DOCK_WORDS: Readonly<Record<string, string>> = { repair: "Repair", refit: "Tune up", overhaul: "Overhaul" };
 
 export const END_WORDS = { won: "You passed.", lost: (name: string) => `Towed. It was ${name.replace(/^The /, "the ")}.` } as const;
