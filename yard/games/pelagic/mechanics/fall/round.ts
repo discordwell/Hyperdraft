@@ -181,6 +181,7 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   if (es.enc.outcome !== null) return;
 
   happen(es, s, { what: "ends", who: null, n: 0, cause: ruleCause("ends") });
+  const stood = s.followers.map((f) => f.card);
   for (const f of ordered(s, "r")) {
     if (!fit(es, s, f)) continue;
     tell(es, s, FALL_EV.rise, f.id, { who: { f: f.id }, cause: ruleCause("rise") });
@@ -189,7 +190,7 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   if (es.enc.outcome !== null) return;
 
   loseMana(es, s);
-  spendExtra(es, s, p.spend);
+  spendExtra(es, s, p.spend, es.enc.piles.hand.map((h) => h.uid as number).filter((uid) => stood.includes(uid)));
   guardsSet(es, s);
   huntBegins(es, s);
 }

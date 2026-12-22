@@ -83,7 +83,7 @@ function problemOf(es: EncSim, payload: string): string | null {
     if (o.kind === "e" && s.fall <= 0) return "The fall is empty: there is nothing to eat.";
   }
   if (p.spend.length === 0) return null;
-  const hand = new Set(es.enc.piles.hand.map((h) => h.uid as number));
+  const hand = new Set([...es.enc.piles.hand.map((h) => h.uid as number), ...p.orders.filter((o) => o.kind === "r").map((o) => byId(s, o.follower)!.card!)]);
   const missing = p.spend.find((uid) => !hand.has(uid));
   if (missing !== undefined) return `Card ${missing} is not in your hand to give up.`;
   if (new Set(p.spend).size !== p.spend.length) return "A card is named twice to give up.";
@@ -318,7 +318,12 @@ function nameOf(payload: string, card: (uid: CardUid) => string, fight?: EncSim)
     return `${n === 0 ? all[0]! : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`} ${VERB[o.kind][n]}${guards}`;
   });
   const parts = [orders.length === 0 ? "all wait" : orders.join(", ")];
-  if (p.spend.length > 0) parts.push(`give up ${p.spend.map((u) => card(u as CardUid)).join(", ")}`);
+  // One that rises this turn is named as it stands, on her floor.
+  const given = (uid: number): string => {
+    const f = s?.followers.find((x) => x.card === uid);
+    return f === undefined ? card(uid as CardUid) : who(f.id);
+  };
+  if (p.spend.length > 0) parts.push(`give up ${p.spend.map(given).join(", ")}`);
   return `End turn: ${parts.join("; ")}`;
 }
 
@@ -376,7 +381,8 @@ function readNamed(text: string, card: (named: string) => CardUid | null, at: Sh
     const sp = /^give up (.+)$/i.exec(part);
     if (sp === null) return null;
     for (const named of sp[1]!.split(",").map((x) => x.trim())) {
-      const uid = card(named);
+      const up = readWho(named, at.followers.filter((f) => orders.some((o) => o.follower === f.id && o.kind === "r")), "on your floor");
+      const uid = card(named) ?? at.followers.find((f) => f.id === up)?.card ?? null;
       if (uid === null) return { refused: `"${named}" is not a card in your hand to give up.` };
       spend.push(uid as number);
     }

@@ -41,7 +41,7 @@ A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the 
 4. The strikes land, in the order the strikers joined. One that strikes more than once does so now, one strike after another, and gulps before each. Then it is tapped. What has no toughness left sinks.
 5. All that says "as your turn ends" happens, in the order of step 4 above.
 6. Followers told to rise go back to your hand.
-7. Mana you did not spend is gone. You keep eight cards, seven in Act 3.
+7. Mana you did not spend is gone. You keep eight cards, seven in Act 3. Of more than that you name what goes; else the newest go, and what rises this turn last of all.
 
 **The hunt's turn.**
 1. The kin untap. Each Stung foe takes its Sting, which then falls by 1. If the hunter falls here, you have won.

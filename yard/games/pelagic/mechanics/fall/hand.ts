@@ -27,13 +27,14 @@ export function handLimit(game: Game, run: RunState): number {
 /** How many cards are over the limit now. */
 export const handExtra = (es: EncSim): number => Math.max(0, es.enc.piles.hand.length - handLimit(es.game, es.run));
 
-/** Spends what is over the limit: the cards she named first, then the newest. */
-export function spendExtra(es: EncSim, s: FallState, named: readonly number[]): void {
+/** Spends what is over the limit: the cards she named first, then the newest, and those that `rose` as the turn ended last of all. */
+export function spendExtra(es: EncSim, s: FallState, named: readonly number[], rose: readonly number[]): void {
   const { hand } = es.enc.piles;
   const extra = handExtra(es);
   const held = hand.map((h) => h.uid as number);
   const chosen = named.filter((u) => held.includes(u));
-  for (const uid of [...chosen, ...held.reverse().filter((u) => !chosen.includes(u))].slice(0, extra)) {
+  const rest = held.reverse().filter((u) => !chosen.includes(u));
+  for (const uid of [...chosen, ...rest.filter((u) => !rose.includes(u)), ...rest.filter((u) => rose.includes(u))].slice(0, extra)) {
     moveCard(es, s, uid, "spent");
     tell(es, s, FALL_EV.spend, uid, { who: { c: uid }, cause: { by: "rule", key: "hand" } });
   }
