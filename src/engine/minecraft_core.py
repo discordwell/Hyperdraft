@@ -27,6 +27,8 @@ import random
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Optional
 
+from src.engine import faults
+
 MATERIALS = ("wood", "stone", "iron", "redstone", "diamond")
 LETTERS = "wsird"
 FOREST, HILLS, CAVE = 0, 1, 2
@@ -99,6 +101,9 @@ class Card:
     hears: Optional[Callable] = None   # (w, m, what, **facts) mined, destroyed, spent, dug
     own: Optional[Callable] = None     # (w, m) -> attack it has on top of its own
     lead: Optional[Callable] = None    # (w, m, other) -> attack it gives another mob of its side
+
+    def __post_init__(self) -> None:
+        faults.spare(self, self.name, ask=(), aim=(), own=0, lead=0)
 
     def __reduce__(self):
         return card, (self.name,)

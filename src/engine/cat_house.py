@@ -21,6 +21,8 @@ import random
 from dataclasses import dataclass
 from typing import Any, Iterator, Optional
 
+from src.engine import faults
+
 ROUNDS = 10
 HAND = 5
 COUCH, SUNBEAM, BOWL = 0, 1, 2
@@ -110,6 +112,7 @@ class Cat:
     flavor: str = ""
 
     def __post_init__(self) -> None:
+        self._spare()
         a = self.power.adds
         mine, theirs = [], []
         for place in range(3):
@@ -127,6 +130,13 @@ class Cat:
         object.__setattr__(self, "mine", tuple(mine))
         object.__setattr__(self, "theirs", tuple(theirs))
         _CATS[self.key] = self
+
+    def _spare(self) -> None:
+        """What its power does is skipped when its code trips (``faults``)."""
+        nothing = {"better": 0, "claims": False, "goes": lambda h, t, side, place, won: (side, place), "asks": lambda h, t: [PASS]}
+        for hook in ("better", "claims", "won", "lost", "goes", "brings", "lands", "asks", "chose"):
+            if (fn := getattr(self.power, hook)) is not None:
+                setattr(self.power, hook, faults.skips(fn, self.name, nothing.get(hook)))
 
     def __reduce__(self) -> tuple:
         return _cat, (self.key,)

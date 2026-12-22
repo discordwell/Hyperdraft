@@ -1,8 +1,9 @@
 """A card's words, made from what it does, so that the two cannot differ."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Callable
 
+from src.engine import faults
 from src.engine.kindling_core import ANY, CHARM, KIN, MIRROR, PLACE, SIZES, Attack, Card, Do, Haunt, Per, Power
 
 ALL = 99  # so much heals everything
@@ -52,6 +53,12 @@ _ALWAYS = {
 _PLACE_ALWAYS = {"all hide": "Attacks do {n} less damage.", "small claws": "Small creatures' attacks do {n} more damage."}
 
 
+def _told(words: Callable[..., str]) -> Callable[..., str]:
+    """A card whose words cannot be made shows none: its board is drawn all the same."""
+    return faults.skips(words, lambda thing, *_: getattr(thing, "name", ""), "")
+
+
+@_told
 def lights(xs: tuple[str, ...]) -> str:
     """"2 ember, 1 rain"."""
     parts = [f"{xs.count(x)} {x if x != ANY else 'of any'}" for x in dict.fromkeys(xs)]
@@ -126,6 +133,7 @@ def _sentence(does: tuple[Do, ...], aim: tuple[str, ...]) -> str:
     return text[:1].upper() + text[1:] + "."
 
 
+@_told
 def power(p: Power, of: str = KIN) -> str:
     if p.when == "always":
         table = {**_ALWAYS, **_PLACE_ALWAYS} if of == PLACE else _ALWAYS
@@ -143,6 +151,7 @@ def attack_hit(a: Attack) -> str:
     return f"{said}, {a.times} times" if a.times > 1 else said
 
 
+@_told
 def attack_more(a: Attack) -> str:
     """What an attack does besides its damage."""
     said = []
@@ -156,6 +165,7 @@ def attack_more(a: Attack) -> str:
     return text[:1].upper() + text[1:] + "." if text else ""
 
 
+@_told
 def text(card: Card) -> str:
     """All of a card in words: its powers and what its attacks do, or what the charm or place does."""
     if card.kind == KIN:
@@ -170,9 +180,11 @@ def text(card: Card) -> str:
     return " ".join(power(p, PLACE) for p in card.powers)
 
 
+@_told
 def haunt(h: Haunt) -> str:
     return " ".join(power(p) for p in h.powers)
 
 
+@_told
 def size(card: Card) -> str:
     return SIZES[card.size]
