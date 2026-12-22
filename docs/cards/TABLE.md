@@ -1,0 +1,45 @@
+# The table: one way into every card game
+
+A match is its **setup** (game, two decks, your seat, level, seed) and the **list of moves** taken. Everything else is worked out from those: the board, undo, preview, the opponent's turn, reload, "continue", a replay, a crash report. Nothing waits on a promise, a socket or a clock.
+
+| Piece | Where | Owns |
+|---|---|---|
+| Rules | `src/engine/…` | what is legal and what happens |
+| Port and bots | `src/ai/<game>/` | `decision`, `legal`, `apply`, `redeal`, `outcome`; `BOTS["regular"]`, `BOTS["hard"]` |
+| **Seat at the table** | `src/table/games/<game>.py` | `GAME`, a `TableGame`: its decks, the even first match, the deal, and `board(game, seat)` |
+| Match | `src/table/match.py` | steps, act, preview, undo, faults, replay. No game is named in it |
+| HTTP | `src/server/routes/table.py` | `/api/table`: open, look, move, preview, undo, concede. One answer shape, `Page` |
+| Client | `frontend/src/table/useTable.ts` | the steps held, which one is shown, the pace |
+| Frame and kit | `frontend/src/table/` | everything around and under a board that every game shares |
+| **A game's board** | `frontend/src/table/games/<game>/` | how this game looks and is touched |
+
+The old session code (`src/server/session.py`, `modes/`, `routes/match.py`) still runs matches played by Claude agents and the watch page. Leave it; build nothing on it.
+
+## Rules
+
+1. **One function moves the game: `port.apply`.** Preview runs it on a copy, the bot runs it, the server runs it. A number on the screen that is not from `board()` or a preview is a bug.
+2. **`board()` holds what the seat may see and nothing else.** A hidden card has no name, id-derived picture or type in it; give its count.
+3. **`chance`** on a move means it turns something up. It cannot be taken back, and its preview is made in three deals of what the person cannot see: what they agree on is shown, the rest reads `{"unsure": true}`. Draw that as "?".
+4. **A move is one decision.** Attackers and blockers are placed one at a time and confirmed (`TableGame.hand` is the person's port when it differs from the bots'), so each can be previewed and taken back.
+5. **The table never chooses for the person.** `forced()` may only make a move when there is nothing else to do.
+6. **A card that says "a", "one" or "choose" is a choice** in the moves: a target, a mode, or a decision of its own.
+7. **Everything random comes from the game's generator** (`_get_rng(state)`), and every id from `new_id()`. `tests/table/test_match.py` replays every game to catch a stray.
+8. **A crash in a card is caught, told and taken back**, and that move is not offered again there. In a test it is a failure.
+
+## The board
+
+`board(game, seat)` returns JSON:
+
+```
+{ "turn": 4,
+  "you": { "life": 21, "hand": ["c0000012", …], "minions": […], … },
+  "foe": { "life": 17, "hand_size": 4, … },
+  "cards": { "c0000012": { "name": "Fireball", "cost": 4, "text": "…", "art": "…" }, … },
+  … whatever else this game shows }
+```
+
+Zones are lists of ids; `cards` holds each visible card once, with its numbers as they are now. The client finds what a move changed by comparing two boards by id, so give a card the same id for as long as it is the same card.
+
+## Putting a game on the table
+
+`src/table/games/hearthstone.py` is the pattern (80 lines). `deal_from(registry, setup)` deals through the game's ladder registry. Then `pytest tests/table -k <game>` checks preview, undo, replay and steps against it with nothing more to write.

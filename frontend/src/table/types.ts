@@ -1,0 +1,99 @@
+/** What the server's table says (`src/server/routes/table.py`). One shape, `Page`, answers every request. */
+
+export type Who = 'you' | 'foe';
+
+/** A value in a previewed board that something hidden decides. */
+export interface Unsure {
+  unsure: true;
+}
+export const isUnsure = (v: unknown): v is Unsure => typeof v === 'object' && v !== null && (v as Unsure).unsure === true;
+
+/** Every game's board has the two sides and its cards by id; the rest is the game's own (`src/table/games/<id>.py`). */
+export interface Board {
+  turn: number;
+  you: Record<string, unknown>;
+  foe: Record<string, unknown>;
+  cards: Record<string, { name: string } & Record<string, unknown>>;
+}
+
+export interface Move {
+  id: string;
+  label: string;
+  kind: string;
+  source: string | null;
+  targets: string[];
+  modes: number[];
+  placement: string | null;
+  x: number | null;
+  /** Why it cannot be made now; null when it can. */
+  why_not: string | null;
+  /** It turns something up: it cannot be taken back, and its preview has `Unsure` parts. */
+  chance: boolean;
+  attackers: string[];
+  blocks: [string, string][];
+}
+
+/** Something that happened inside one step, for the client to show in order; the kinds are the game's own. */
+export type Beat = { kind: string } & Record<string, unknown>;
+
+export interface Step<B extends Board = Board> {
+  n: number;
+  by: Who | null;
+  /** The move's kind, or the table's own: `deal`, `undo`, `fault`, `over`. */
+  kind: string;
+  label: string;
+  source: string | null;
+  targets: string[];
+  placement: string | null;
+  board: B;
+  beats: Beat[];
+  undoes: number | null;
+}
+
+export interface Deck {
+  id: string;
+  name: string;
+  line?: string;
+  art?: string | null;
+  side?: string | null;
+}
+
+export type Level = 'regular' | 'hard';
+
+export interface Page<B extends Board = Board> {
+  id: string;
+  game: string;
+  level: Level;
+  decks: Record<Who, Deck>;
+  /** The number of the last step there is; `steps` holds those after the one asked from. */
+  last: number;
+  steps: Step<B>[];
+  turn: Who | null;
+  /** The kind of decision you owe: `main`, `block`, `target`, `choice`, ... */
+  ask: string | null;
+  moves: Move[];
+  undo: { can: boolean; why: string | null };
+  over: { won: boolean | null; cause: string; turns: number } | null;
+  /** Answers to a move or an undo: why it was not done. */
+  refused?: string | null;
+  /** The move was made against an older step; look again. */
+  late?: boolean;
+}
+
+export type Preview<B extends Board = Board> = { ok: true; sure: boolean; board: B } | { ok: false; reason: string };
+
+export interface GameOnTable {
+  id: string;
+  name: string;
+  decks: Deck[];
+  first: Record<Who, string>;
+  levels: Level[];
+}
+
+export interface OpenMatch {
+  game: string;
+  deck?: string;
+  foe_deck?: string;
+  level?: Level;
+  options?: Record<string, unknown>;
+}
