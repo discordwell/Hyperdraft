@@ -368,7 +368,7 @@ function actsLine(f: Fights): string | null {
     const its = Object.keys(SORT).flatMap((tier) => tollOf(f, act, tier) ?? []);
     const each = its.map((t) => {
       const was = then(t, 1);
-      return `${ONE[t.tier]!} ${health(t)}${was === null || health(was) === health(t) ? "" : ` (was ${health(was)})`}`;
+      return `${ONE[t.tier]!} ${health(t)}${was === null || Math.abs(health(was) - health(t)) < FELT ? "" : ` (was ${health(was)})`}`;
     });
     return each.length === 0 ? [] : [`Act ${act} ${each.join(", ")}`];
   });
@@ -382,7 +382,7 @@ function actsLine(f: Fights): string | null {
     const far = was !== null && of(was).some((x, i) => Math.abs(x - of(t)[i]!) >= APART);
     return [`Act ${act} ${of(t).join(" and ")}${far ? ` (was ${of(was).join(" and ")})` : ""}`];
   });
-  const said = [...moved, ...flat, ...(takes.length === 0 ? [] : [`${bold("Health a fight takes:")} ${takes.join("; ")}.`]), ...(soft.length === 0 ? [] : [`Of 100 fights, those that cost nothing and those won by the second turn: ${soft.join("; ")}.`])];
+  const said = [...moved, ...flat, ...(takes.length === 0 ? [] : [`${bold("Health a fight takes")}${f.tolls.some((t) => then(t, 1) !== null) ? " (was, where that is 2 or more apart)" : ""}: ${takes.join("; ")}.`]), ...(soft.length === 0 ? [] : [`Of 100 fights, those that cost nothing and those won by the second turn: ${soft.join("; ")}.`])];
   return said.length === 0 ? null : said.join(" ");
 }
 

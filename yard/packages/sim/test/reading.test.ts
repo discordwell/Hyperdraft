@@ -513,7 +513,7 @@ describe("what the fights take", () => {
     const build = (hard: number): Played[] => all((i) => met(i, [{ act: 1, case: "Rat", takes: 3 + wide(i) }, { act: 1, case: "Ogre", tier: "elite", takes: 10 + wide(i) }, { act: 2, case: "Owl", takes: 6 + wide(i + 1) }, { act: 2, case: "Bear", tier: "elite", takes: hard + wide(i) }]));
     const l = with_(build(27), build(16));
     expect(l[0]).toBe("The fights changed since the build before (999999999), and how often runs are won did not, as far as these runs tell. On the same seeds the strongest test player won 40 of 40 where it had won 40.");
-    expect(l[2]).toBe("Act 2's hard fights (sure) take more than before. Health a fight takes: Act 1 ordinary 3, hard 10; Act 2 ordinary 6, hard 27 (was 16).");
+    expect(l[2]).toBe("Act 2's hard fights (sure) take more than before. Health a fight takes (was, where that is 2 or more apart): Act 1 ordinary 3, hard 10; Act 2 ordinary 6, hard 27 (was 16).");
     expect(l[3]).toBe("The dearest fights: The Bear (Act 2's hard fight) takes 27 health and took 16 before (sure); The Ogre (Act 1's hard fight) takes 10; The Owl (Act 2) takes 6; The Rat (Act 1) takes 3.");
     // With no build before, the same numbers alone, after how hard the build is.
     const alone = with_(build(27), null);
