@@ -1,0 +1,6 @@
+fall10-desk-m2395.jpg fall10-desk-m2262.jpg fall10-desk-m1962.jpg fall10-desk-m1679.jpg fall10-desk-m1412.jpg fall10-desk-m1229.jpg fall10-desk-m1112.jpg fall10-desk-m0662.jpg fall10-desk-m0262.jpg fall10-desk-p0038.jpg fall10-desk-p0288.jpg fall10-desk-p0471.jpg fall10-desk-p0588.jpg fall10-desk-p0738.jpg fall10-desk-p0971.jpg fall10-desk-p1321.jpg fall10-desk-p1755.jpg fall10-desk-p2355.jpg fall10-desk-p2688.jpg
+pictures since let go 167 117 250 500 117 200 217 117 83 50 100 183 50 67 50 100 200 167 83 67 33 33 33 67 33 100 117 100 33 83 100 117 200 100 100 67 367 233 133 117 250 17 83 100 567 583 383 267 267 483 667 283 300 150 583 433 567 50 317 450
+let go to his fall 3387 ms
+his fall to the last page 2643 ms; pictures between 7
+over the hero fell [["stone",7,7],["stone",5,7],["stone",3,7],["stone",1,7],["stone",0,7],["stone",0,7],["stone",0,7]]
+[]

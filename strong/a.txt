@@ -1,0 +1,12 @@
+draft-haiku-9010-b3 SAME | 68% (+-25) and the best one 88% (+-24): Cast Walking Ballist | wanted cast:c25:hand:-:2, act:c25:0:c43, act:c25:0:c52, send:c35, go:attack | best cast:c25:hand:-:2, act:c25:0:c43, act:c25:0:t97, send:c14, send:c35, send:c36, send:t86, g 
+draft-haiku-9010-b3 BEST | 25% (+-3) and the best one 40% (+-3): No blocks    as moves: | wanted guard:c63>c16, go:block | best go:block 
+draft-haiku-9010-b3 BEST | 41% (+-9) and the best one 51% (+-10): Play Swamp; Cast Mort | wanted land:c64, cast:c57:hand:c16, go:end | best land:c64, cast:c79:hand:c16, go:end 
+draft-haiku-9011-aa SAME | 31% (+-5) and the best one 42% (+-5): Smuggler's Copter: Cre | wanted go:block | best act:c27 
+draft-haiku-9011-aa SAME | 55% (+-30) and the best one 74% (+-32): Cast Tragic Slip → t | wanted land:c12, cast:c24:hand:c63, act:c27, pick:c38, send:c15, send:c27, go:attack | best cast:c24:hand:c63, act:c27, pick:c38, send:c15, send:c27, go:attack 
+draft-haiku-9011-aa BEST | 58% (+-8) and the best one 69% (+-9): Play Plains; Cast Jour | wanted land:c47, cast:c44:hand, send:c43, go:attack | best land:c47, cast:c67:hand, pick:c23, go:end 
+draft-haiku-9012-4a OTHER | 43% (+-9) and the best one 55% (+-10): Play Mountain; Cast B | wanted land:c3, cast:c81:hand, send:c37, go:attack | best land:c18, cast:c2:hand | sent land:c18, cast:c2:hand, send:c37, go:attack
+draft-haiku-9012-4a SAME | 63% (+-37) and the best one 74% (+-36): Cast Smuggler's Copt | wanted land:c40, cast:c81:hand, go:end | best cast:c81:hand, go:end 
+draft-haiku-9012-4a OTHER | 26% (+-19) and the best one 48% (+-21): Cast Banefire with X | wanted cast:c36:hand:p2:5, go:end | best cast:c36:hand:p2:5, act:c81, go:end | sent cast:c36:hand:p2:5
+draft-haiku-9013-b1 SAME | 28% (+-5) and the best one 40% (+-5): Cast Thornweald Archer | wanted land:c11, cast:c23:hand, cast:c13:hand, go:end | best cast:c13:hand 
+draft-haiku-9013-b1 BEST | 0% (+-25) and the best one 23% (+-11): Cast Armadillo Cloak  | wanted cast:c9:hand:c28, go:end | best cast:c9:hand:c14, go:end 
+took the best 4 its own again 5 another 2

@@ -1,0 +1,23 @@
+on machine 3
+MEMORY ALERT. At 15:28Z this Boat machine ran out of memory and the kernel killed 7 processes: 1 x python in ~/wt/mtg; and 6 smaller ones. Work of yours among them is not whole, and may have ended with no error: run it again, with fewer at once.
+MEMORY ALERT. This Boat machine is short of memory: 1.1 of 16 GB free at 15:25Z. Most is held by: 9.8 GB: 6 x python in ~/wt/mtg, `python missed.py regular 8 24 270 11`; 1.1 GB: 7 x python in ~/wt/server-look, `python -m pytest -q -n 6 part3`; 0.6 GB: 8 x node in ~/wt/slide/frontend, `node (vitest)`; 0.5 GB: 2 x python3 in ~/wt/shelf, `python3 uvicorn src.server.main:socket_app --host 127.0.0.1 --port 813`; 0.4 GB: 2 x python3 in ~/wt/door, `python3 uvicorn src.server.main:socket_app --host 127.0.0.1 --port 813`. If one of these is yours, run fewer at once or stop what you can do without, and start nothing big until this has passed. If none is yours, carry on. This notice stops when it has passed; you need not check.
+clankers compiled
+depths compiled
+draft compiled
+finance compiled
+hearthstone compiled
+kindling compiled
+minecraft compiled
+pokemon compiled
+yugioh compiled
+46 modules compiled
+hearthstone plays: 1
+yugioh plays: 0
+draft plays: 1
+finance plays: 0
+kindling plays: 1
+minecraft plays: 1
+depths plays: 0
+clankers plays: 0
+pokemon plays: 1
+716 passed, 6 skipped in 80.23s (0:01:20)

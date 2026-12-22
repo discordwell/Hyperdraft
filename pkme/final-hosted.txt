@@ -1,0 +1,33 @@
+on machine 3
+MEMORY ALERT. At 15:28Z this Boat machine ran out of memory and the kernel killed 7 processes: 1 x python in ~/wt/mtg; and 6 smaller ones. Work of yours among them is not whole, and may have ended with no error: run it again, with fewer at once.
+clankers compiled
+depths compiled
+draft compiled
+finance compiled
+hearthstone compiled
+kindling compiled
+minecraft compiled
+pokemon compiled
+yugioh compiled
+46 modules compiled
+hearthstone plays: 1
+yugioh plays: 0
+draft plays: 1
+finance plays: 0
+kindling plays: 1
+minecraft plays: 1
+depths plays: 0
+clankers plays: 0
+pokemon plays: 0
+E           AssertionError: assert 'This card broke. The move was taken back.' is None
+E            +  where 'This card broke. The move was taken back.' = act('pick|b35')
+E            +    where act = <src.table.match.Match object at 0x74f8af460650>.act
+E            +    and   'pick|b35' = Action(id='pick|b35', label='Put Latias ex on the Bench', kind='pick', source=None, targets=('b35',), modes=(), placement=None, x=None, disabled_reason=None, chance=False, attackers=(), blocks=()).id
+ERROR    src.engine.faults:faults.py:92 Nest Ball broke on turn 1 (its effect):
+ERROR    src.engine.faults:faults.py:92 Artazon broke on turn 7 (its effect):
+ERROR    src.engine.faults:faults.py:92 Tandem Unit broke on turn 7 (its effect):
+ERROR    src.engine.faults:faults.py:92 Fezandipiti ex broke on turn 7 (its effect):
+ERROR    src.engine.faults:faults.py:92 Switch broke on turn 1 (its effect):
+ERROR    src.table.match:match.py:577 match 0000000000000000 (Setup(game='pokemon', decks=('Gardevoir', 'Miraidon'), you=1, level='regular', seed=1, options={}, guest=None)) after 6 moves, at pick|b35:
+FAILED tests/table/test_match.py::test_a_card_whose_code_trips_is_skipped_and_the_match_goes_on[pokemon]
+1 failed, 715 passed, 6 skipped in 70.38s (0:01:10)

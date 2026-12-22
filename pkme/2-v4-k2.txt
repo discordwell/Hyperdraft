@@ -1,0 +1,14 @@
+MEMORY ALERT. This Boat machine is short of memory: 1.1 of 16 GB free at 15:26Z. Most is held by: 8.0 GB: 6 x python in ~/wt/mtg, `python missed.py regular 3 24 270 11`; 1.3 GB: 7 x python in /tmp/hosted-YhKt, `python -m pytest -q -n 6 table test_run.py test_matches_outlive.py`; 1.3 GB: 7 x python in ~/wt/server-look, `python -m pytest -q -n 6 part2`; 1.0 GB: 5 x python in ~/wt/strong, `python -m pytest -q -n 3 table server test_run.py`; 0.7 GB: 1 x node in ~/wt/yugioh/frontend, `node tsc --noEmit -p .`. If one of these is yours, run fewer at once or stop what you can do without, and start nothing big until this has passed. If none is yours, carry on. This notice stops when it has passed; you need not check.
+pokemon compiled
+./src/ai/pokemon/think.cpython-312-x86_64-linux-gnu.so
+./src/engine/pokemon_core.cpython-312-x86_64-linux-gnu.so
+## k2: --bot regular --other hard --seconds 150 --procs 7
+             n  won% nopkm% dealt taken prizes theirs turns 1stAtt noAtt/t bare/t could/t TM TMused pull lost  idle   nothing a match
+all         130   28      5   645   813   3.3   4.8   12.8   4.1   0.23   0.01   0.00  0.27  0.27  0.69 0.02  0.09   0.10 Electric Generator 0.08, Bug Catching Set 0.02
+Miraidon     21   38      0   690   670   3.7   4.0   12.0   4.9   0.20   0.02   0.00  0.00  0.00  0.71 0.00  0.05   0.52 Electric Generator 0.52
+Charizard    22   41      0   884   691   3.9   4.7   13.4   3.1   0.26   0.00   0.00  0.59  0.59  0.36 0.00  0.45   0.00 
+Festival     22   32     14   561   675   3.0   4.7   11.7   4.0   0.18   0.02   0.00  0.00  0.00  0.73 0.00  0.00   0.09 Bug Catching Set 0.09
+Dragapult    22   27      9   730   888   3.4   5.0   13.2   4.0   0.23   0.02   0.00  0.45  0.45  0.91 0.00  0.00   0.00 
+Gardevoir    22   14      5   538  1127   2.8   5.4   14.5   3.9   0.25   0.01   0.00  0.55  0.55  1.05 0.05  0.00   0.00 
+Chien-Pao    21   14      0   465   819   3.2   5.3   11.9   4.9   0.30   0.00   0.00  0.00  0.00  0.38 0.05  0.05   0.00 
+low damage (<=60): 6.9 of 100; over by turn 8 and lost: 5.4

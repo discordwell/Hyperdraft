@@ -1,0 +1,34 @@
+MEMORY ALERT. At 15:28Z this Boat machine ran out of memory and the kernel killed 37 processes: 1 x python in ~/wt/mtg; 9 x chrome-headless-shell in ~/wt/pokemon; 16 x chrome-headless; and 11 smaller ones. Work of yours among them is not whole, and may have ended with no error: run it again, with fewer at once.
+end {"capital":40,"fight":null,"bill":null,"left":null} -> came 40 then bill 0 KEPT
+end {"capital":36,"fight":null,"bill":null,"left":null} -> came 36 then bill 0 KEPT
+end {"capital":33,"fight":null,"bill":null,"left":null} -> came 33 then bill 0 KEPT
+end {"capital":23,"fight":null,"bill":null,"left":null} -> came 23 then bill 0 KEPT
+done {"capital":23,"fight":null,"bill":null,"left":null} -> came 23 then bill 0 KEPT
+end {"capital":23,"fight":null,"bill":null,"left":null} -> came 23 then bill 0 KEPT
+done {"capital":23,"fight":-2,"bill":null,"left":21} -> came 21 then bill 0 KEPT
+end {"capital":21,"fight":null,"bill":-4,"left":17} -> came 17 then bill 2 KEPT
+end {"capital":10,"fight":null,"bill":-2,"left":8} -> came 8 then bill 0 KEPT
+end {"capital":1,"fight":null,"bill":null,"left":null} -> came 1 then bill 12 KEPT
+{
+ "game": "finance",
+ "size": "phone",
+ "moves": 56,
+ "over": {
+  "won": false,
+  "cause": "out of Capital",
+  "turns": 17,
+  "broke": false
+ },
+ "pressed": 48,
+ "previews": 38,
+ "preview_ms": {
+  "median": 77,
+  "worst": 101
+ },
+ "wrong": {
+  "could not be made on the board: borrow (Borrow 1 on Vulture)": 2,
+  "could not be made on the board: borrow (Borrow 1 on Night Owl)": 2,
+  "could not be made on the board: borrow (Borrow 1 on Hyena)": 1,
+  "could not be made on the board: borrow (Borrow 1 on Zombie Company)": 4
+ }
+}

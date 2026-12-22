@@ -1,0 +1,15 @@
+MEMORY ALERT. At 15:28Z this Boat machine ran out of memory and the kernel killed 37 processes: 1 x python in ~/wt/mtg; 9 x chrome-headless-shell in ~/wt/pokemon; 16 x chrome-headless; and 11 smaller ones. Work of yours among them is not whole, and may have ended with no error: run it again, with fewer at once.
+phone 60 Dove | bell read: End turn | said:  | made: play,end ENDED 
+phone 400 Dove | bell read: End turn | said:  | made: play,end ENDED 
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForFunction: Timeout 15000ms exceeded.
+    at /tmp/finmend/endclick.mjs:12:95
+    at async file:///tmp/finmend/endclick.mjs:8:1 {
+  log: [],
+  name: 'TimeoutError'
+}
+
+Node.js v24.24.0

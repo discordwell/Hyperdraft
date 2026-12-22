@@ -1,0 +1,25 @@
+rsync: [sender] link_stat "/tmp/pkme/mix50.bin" failed: No such file or directory (2)
+rsync error: some files/attrs were not transferred (see previous errors) (code 23) at main.c(1338) [sender=3.2.7]
+pokemon compiled
+./src/ai/pokemon/think.cpython-312-x86_64-linux-gnu.so
+./src/engine/pokemon_core.cpython-312-x86_64-linux-gnu.so
+## d0: --bot regular:deals=0,policy=~/wt/pokemon/src/ai/pokemon/policy.bin --seconds 50 --procs 7
+             n  won% nopkm% dealt taken prizes theirs turns 1stAtt noAtt/t bare/t could/t TM TMused pull lost  idle   nothing a match
+all          81   32      7   659   806   3.6   4.7   12.4   4.0   0.18   0.01   0.00  0.27  0.25  0.67 0.00  0.11   0.16 Electric Generator 0.14, Bug Catching Set 0.02
+Charizard    12   67      0   971   547   4.3   3.8   13.2   2.7   0.13   0.00   0.00  0.67  0.67  0.67 0.00  0.58   0.00 
+Dragapult    15   27     13   666   820   3.5   4.9   11.3   3.8   0.19   0.01   0.00  0.33  0.27  0.73 0.00  0.00   0.00 
+Festival     14   14     21   419   720   2.1   4.9   10.4   4.0   0.18   0.03   0.00  0.00  0.00  0.36 0.00  0.00   0.14 Bug Catching Set 0.14
+Chien-Pao    12   25      0   598   817   4.4   5.0   12.5   4.8   0.19   0.00   0.00  0.00  0.00  0.33 0.00  0.08   0.00 
+Gardevoir    14   29      7   631  1151   3.5   5.1   14.7   4.0   0.18   0.01   0.00  0.64  0.57  1.07 0.00  0.00   0.00 
+Miraidon     14   36      0   703   745   3.7   4.4   12.4   4.7   0.22   0.01   0.00  0.00  0.00  0.79 0.00  0.07   0.79 Electric Generator 0.79
+low damage (<=60): 9.9 of 100; over by turn 8 and lost: 8.6
+## d1: --bot regular:policy=/tmp/pkme/mix50.bin --seconds 50 --procs 7
+             n  won% nopkm% dealt taken prizes theirs turns 1stAtt noAtt/t bare/t could/t TM TMused pull lost  idle   nothing a match
+all          69    0     28   160   750   0.6   5.0   12.1   8.2   0.62   0.08   0.03  0.23  0.01  0.48 0.22  0.09   0.07 Electric Generator 0.06, Buddy-Buddy Poffin 0.01
+Festival     12    0     42   134   546   0.2   4.5    8.9   7.1   0.50   0.07   0.00  0.00  0.00  0.25 0.00  0.17   0.00 
+Miraidon     11    0     18   200   795   0.7   5.2   13.5   8.9   0.65   0.10   0.06  0.00  0.00  0.73 0.45  0.18   0.36 Electric Generator 0.36
+Dragapult    12    0     42    88   772   0.3   4.8   11.1   7.9   0.63   0.10   0.03  0.17  0.00  0.33 0.17  0.00   0.00 
+Charizard    11    0      0   262   823   0.6   6.0   15.3   8.2   0.64   0.01   0.01  0.64  0.00  0.45 0.18  0.18   0.00 
+Chien-Pao    11    0     18   163   785   0.9   5.3   12.7   9.1   0.67   0.04   0.01  0.00  0.00  0.55 0.27  0.00   0.09 Buddy-Buddy Poffin 0.09
+Gardevoir    12    0     42   123   789   0.5   4.2   11.8   8.0   0.59   0.15   0.03  0.58  0.08  0.58 0.25  0.00   0.00 
+low damage (<=60): 47.8 of 100; over by turn 8 and lost: 20.3

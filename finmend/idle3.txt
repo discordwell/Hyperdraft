@@ -1,0 +1,17 @@
+MEMORY ALERT. This Boat machine is short of memory: 1.2 of 16 GB free at 15:19Z. Most is held by: 8.6 GB: 6 x python in ~/wt/mtg, `python missed.py regular 3 12 150 9`; 0.4 GB: 2 x node in /tmp/ygplay, `node drv.mjs desk 8404 shots`. If one of these is yours, run fewer at once or stop what you can do without, and start nothing big until this has passed. If none is yours, carry on. This notice stops when it has passed; you need not check.
+78 matches 112 s
+Bear Market          copy 1: played   21, changed nothing   6 (29%); of those there 4 turns or more: 5; e.g. [(0, 'Bull Run', 'Bear Raid'), (7, 'Bear Raid', 'Vulture Fund')]
+Bear Market          copy 2: played   12, changed nothing   6 (50%); of those there 4 turns or more: 1; e.g. [(30, 'Bull Run', 'Bear Raid')]
+Compound Interest    copy 1: played   19, changed nothing   2 (11%); of those there 4 turns or more: 0; e.g. []
+Dark Pool            copy 1: played   13, changed nothing   0 (0%); of those there 4 turns or more: 0; e.g. []
+Dark Pool            copy 2: played    4, changed nothing   0 (0%); of those there 4 turns or more: 0; e.g. []
+Estate Sale          copy 1: played   20, changed nothing   0 (0%); of those there 4 turns or more: 0; e.g. []
+Estate Sale          copy 2: played    6, changed nothing   0 (0%); of those there 4 turns or more: 0; e.g. []
+Monopoly             copy 1: played   10, changed nothing   3 (30%); of those there 4 turns or more: 2; e.g. [(8, 'Old Money', 'Quick Money'), (61, 'Bear Raid', 'Old Money')]
+Piggy Bank           copy 1: played   23, changed nothing   6 (26%); of those there 4 turns or more: 4; e.g. [(8, 'Old Money', 'Quick Money'), (31, 'Bear Raid', 'Old Money')]
+Piggy Bank           copy 2: played    6, changed nothing   3 (50%); of those there 4 turns or more: 2; e.g. [(50, 'Old Money', 'Bull Run'), (56, 'Old Money', 'Bear Raid')]
+Ticker               copy 1: played   17, changed nothing   3 (18%); of those there 4 turns or more: 3; e.g. [(4, 'Quick Money', 'The Deep End'), (58, 'Quick Money', 'Vulture Fund')]
+Ticker               copy 2: played   10, changed nothing   4 (40%); of those there 4 turns or more: 1; e.g. [(16, 'Quick Money', 'Bear Raid')]
+Too Big to Fail      copy 1: played   21, changed nothing   4 (19%); of those there 4 turns or more: 4; e.g. [(15, 'Vulture Fund', 'Bull Run'), (18, 'Bull Run', 'Quick Money')]
+Trust Fund           copy 1: played   22, changed nothing   1 (5%); of those there 4 turns or more: 1; e.g. [(74, 'Old Money', 'The Deep End')]
+Trust Fund           copy 2: played    7, changed nothing   0 (0%); of those there 4 turns or more: 0; e.g. []

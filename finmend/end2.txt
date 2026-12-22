@@ -1,0 +1,24 @@
+desk 200 Dove | bell read: End turn | said:  | made: play,end ENDED 
+desk 500 Dove | bell read: End turn | said:  | made: play,end ENDED 
+desk 60 Dove | bell read: End turn | said:  | made: play,end ENDED 
+desk 200 Forced Sale | bell read: End turn | said:  | made: play NOT ENDED 
+desk 500 Forced Sale | bell read: End turn | said:  | made: play NOT ENDED 
+desk 60 Forced Sale | bell read: End turn | said:  | made: play NOT ENDED 
+desk 200 Rate Hike | bell read: End turn | said:  | made: play NOT ENDED 
+desk 500 Rate Hike | bell read: End turn | said:  | made: play NOT ENDED 
+desk 60 Rate Hike | bell read: End turn | said:  | made: play NOT ENDED 
+desk 200 Bailout | bell read: End turn | said:  | made: play NOT ENDED 
+desk 500 Bailout | bell read: End turn | said:  | made: play NOT ENDED 
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForFunction: Timeout 15000ms exceeded.
+    at /tmp/finmend/endclick.mjs:12:95
+    at async file:///tmp/finmend/endclick.mjs:8:1 {
+  log: [],
+  name: 'TimeoutError'
+}
+
+Node.js v24.24.0
+Tue Dec 22 03:23:13 PM UTC 2026

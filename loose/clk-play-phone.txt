@@ -1,0 +1,21 @@
+{
+ "game": "clankers",
+ "size": "phone",
+ "moves": 30,
+ "over": null,
+ "pressed": 32,
+ "previews": 18,
+ "preview_ms": {
+  "median": 97,
+  "worst": 157
+ },
+ "wrong": {
+  "could not be made on the board: back under (Put Foundryman back under the deck)": 1,
+  "could not be made on the board: back under (Put BUZZSAW MK-III back under the deck)": 1,
+  "off the side: ": 4,
+  "could not be made on the board: back under (Put Modular Railgun back under the deck)": 1,
+  "could not be made on the board: back under (Put Heavy Assembly back under the deck)": 2,
+  "could not be made on the board: back under (Put Reactor Shell back under the deck)": 1,
+  "could not be made on the board: back (Call Carbon-Steel Drudge back)": 4
+ }
+}

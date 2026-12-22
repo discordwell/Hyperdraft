@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs'
 writeFileSync('/tmp/finmend/scene', scene)
 const post = async (u, b) => (await fetch(base + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json()
 const { page, shot, problems, close } = await open({ size, delay: 60 })
-const made = await post('/api/table', { game: 'finance', level: 'hard', seed: 7, deck: 'Vulture Fund', foe_deck: 'Bear Raid' }), id = made.id
+const made = await post('/api/table', { game: 'finance', level: 'hard', seed: +(process.argv[4] ?? 8), deck: 'Vulture Fund', foe_deck: 'Bear Raid' }), id = made.id
 if (!id) console.log(JSON.stringify(made).slice(0, 400))
 await page.goto(base + '/draft'); await page.evaluate(() => { localStorage.setItem('hyperdraft:table:intro', '["finance"]') })
 await page.goto(`${base}/play/${id}`); await page.waitForSelector('.fi-trader'); await wait(3500)

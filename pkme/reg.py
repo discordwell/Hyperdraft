@@ -67,6 +67,9 @@ def one(a, b, seed, x, bots):
     return r
 
 def work(ask, k):
+    from src.ai.pokemon import bot as B
+    if 'company' in ask.without: B.company = B.fetched = lambda *a, **k: None
+    if 'waste' in ask.without: B.Bot.wasted = lambda self, g, m: False
     X, Y = L.maker(ask.bot), L.maker(ask.other)
     pairs = [(a, b) for a in L.D.DECKS for b in L.D.DECKS if a != b] if ask.pairs == 'all' else [tuple(p.split(':')) for p in ask.pairs.split(',')]
     random.Random(5).shuffle(pairs)
@@ -98,7 +101,7 @@ def add(files, by=True):
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('out', nargs='*'); p.add_argument('--sum', action='store_true')
     p.add_argument('--bot', default='regular'); p.add_argument('--other', default='hard'); p.add_argument('--pairs', default='all')
-    p.add_argument('--seconds', type=float, default=55); p.add_argument('--procs', type=int, default=6); p.add_argument('--start', type=int, default=0)
+    p.add_argument('--seconds', type=float, default=55); p.add_argument('--procs', type=int, default=6); p.add_argument('--start', type=int, default=0); p.add_argument('--without', default='')
     ask = p.parse_args(ARGV)
     if ask.sum: add(ask.out)
     else:

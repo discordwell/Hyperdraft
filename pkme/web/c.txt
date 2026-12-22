@@ -1,0 +1,18 @@
+MEMORY ALERT. At 15:28Z this Boat machine ran out of memory and the kernel killed 37 processes: 1 x python in ~/wt/mtg; 9 x chrome-headless-shell in ~/wt/pokemon; 16 x chrome-headless; and 11 smaller ones. Work of yours among them is not whole, and may have ended with no error: run it again, with fewer at once.
+MEMORY ALERT. This Boat machine is short of memory: 0.9 of 16 GB free at 15:25Z. Most is held by: 6.3 GB: 6 x python in ~/wt/mtg, `python missed.py regular 9 24 270 11`; 1.3 GB: 30 x chrome-headless-shell in ~/wt/pokemon, `chrome-headless-shell --type=zygote --no-zygote-sandbox --no-sandbox -`; 0.8 GB: 7 x python in ~/wt/finance, `python scene.py`; 0.8 GB: 4 x python3 in ~/wt/door, `python3 uvicorn src.server.main:socket_app --host 127.0.0.1 --port 815`; 0.7 GB: 7 x python in ~/wt/server-look, `python -m pytest -q -n 6 part4`. If one of these is yours, run fewer at once or stop what you can do without, and start nothing big until this has passed. If none is yours, carry on. This notice stops when it has passed; you need not check.
+desk seed 4 turn 5
+desk one press did nothing | big button: [ 'Use Tandem Unit' ]
+desk pressed elsewhere, big button: [ 'End turn\nNo Energy attached yet' ] did undo
+desk pulled at theirs did undo []
+desk seed 4 turn 5
+desk a second press did ability Tandem Unit: put up to 2 Lightning Pokémon on your Bench (1 of 2)
+desk seed 4 turn 5
+desk pulled to the Bench did retreat asks [] []
+phone seed 4 turn 5
+phone one press did nothing | big button: [ 'Use Tandem Unit' ]
+phone pressed elsewhere, big button: [ 'End turn\nSafeguard: no damage from an ex' ] did nothing
+phone pulled at theirs did attack []
+phone seed 4 turn 5
+phone a second press did ability Tandem Unit: put up to 2 Lightning Pokémon on your Bench (1 of 2)
+phone seed 4 turn 5
+phone pulled to the Bench did retreat asks [] []

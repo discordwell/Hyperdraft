@@ -1,0 +1,21 @@
+desk 250 Dove | bell read: End turn | said:  | made: play,end ENDED 
+desk 500 Dove | bell read: End turn | said:  | made: play,end ENDED 
+desk 60 Dove | bell read: End turn | said:  | made: play,end ENDED 
+desk 500 Forced Sale | bell read: End turn | said:  | made: play NOT ENDED 
+desk 250 Forced Sale | bell read: End turn | said:  | made: play,end ENDED 
+desk 60 Forced Sale | bell read: End turn | said:  | made: play,end ENDED 
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForSelector: Target page, context or browser has been closed
+Call log:
+  - waiting for locator('.fi-trader') to be visible
+
+    at /tmp/finmend/endclick.mjs:12:53
+    at async file:///tmp/finmend/endclick.mjs:8:1 {
+  log: [ "  - waiting for locator('.fi-trader') to be visible" ]
+}
+
+Node.js v24.24.0
+Tue Dec 22 03:26:45 PM UTC 2026

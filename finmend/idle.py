@@ -2,13 +2,12 @@
 import sys, random, time, collections
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
-sys.path.insert(0, '.')
+import os; sys.path.insert(0, '/tmp/finmend/snap/' + os.environ['SNAP'])
 from src.engine import finance_core as C
-from src.ai.finance.port import SEATS
 from src.ai.finance.mind import LEVELS, Mind
 from src.cards.finance.floor import DECKS, deck
 TRIES = int(sys.argv[2]) if len(sys.argv) > 2 else 40
-LEVEL = replace(LEVELS['hard'], tries=TRIES, nodes=200, worlds=1)
+LEVEL = replace(LEVELS['hard'], tries=16, nodes=160, worlds=1, ahead=3, lines=6)
 def bare(f, pid):
     g = f.copy()
     for s in g.seats: s.fixtures = [p for p in s.fixtures if p.id != pid]
@@ -41,6 +40,8 @@ if __name__ == '__main__':
     with ProcessPoolExecutor(6) as ex:
         for got, turns, w in ex.map(one, jobs):
             rows += got; n += 1
+            if time.time() - t0 > secs: break
+        ex.shutdown(wait=False, cancel_futures=True)
     print(n, 'matches', round(time.time() - t0), 's')
     by = collections.defaultdict(list)
     for name, nth, came, last, did, _, job in rows: by[name, nth].append((last - came, did, job))

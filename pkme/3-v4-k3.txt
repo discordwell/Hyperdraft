@@ -1,0 +1,15 @@
+MEMORY ALERT. At 15:28Z this Boat machine ran out of memory and the kernel killed 7 processes: 1 x python in ~/wt/mtg; and 6 smaller ones. Work of yours among them is not whole, and may have ended with no error: run it again, with fewer at once.
+MEMORY ALERT. This Boat machine is short of memory: 1.1 of 16 GB free at 15:25Z. Most is held by: 9.8 GB: 6 x python in ~/wt/mtg, `python missed.py regular 8 24 270 11`; 1.1 GB: 7 x python in ~/wt/server-look, `python -m pytest -q -n 6 part3`; 0.6 GB: 8 x node in ~/wt/slide/frontend, `node (vitest)`; 0.5 GB: 2 x python3 in ~/wt/shelf, `python3 uvicorn src.server.main:socket_app --host 127.0.0.1 --port 813`; 0.4 GB: 2 x python3 in ~/wt/door, `python3 uvicorn src.server.main:socket_app --host 127.0.0.1 --port 813`. If one of these is yours, run fewer at once or stop what you can do without, and start nothing big until this has passed. If none is yours, carry on. This notice stops when it has passed; you need not check.
+pokemon compiled
+./src/ai/pokemon/think.cpython-312-x86_64-linux-gnu.so
+./src/engine/pokemon_core.cpython-312-x86_64-linux-gnu.so
+## k3: --bot regular --other hard --seconds 150 --procs 7 --start 40000
+             n  won% nopkm% dealt taken prizes theirs turns 1stAtt noAtt/t bare/t could/t TM TMused pull lost  idle   nothing a match
+all         239   34      3   708   840   3.8   5.0   12.6   3.9   0.18   0.01   0.00  0.31  0.31  0.69 0.03  0.19   0.13 Electric Generator 0.10, Bug Catching Set 0.03
+Festival     40   30     10   662   673   3.4   4.7   11.6   3.6   0.14   0.01   0.00  0.00  0.00  0.30 0.00  0.03   0.15 Bug Catching Set 0.15
+Charizard    39   36      0   879   819   3.8   5.1   13.3   3.8   0.24   0.00   0.00  0.36  0.36  0.72 0.08  0.82   0.00 
+Chien-Pao    38   34      0   635   739   4.2   4.9   11.2   4.0   0.19   0.00   0.00  0.00  0.00  0.34 0.05  0.21   0.00 
+Dragapult    42   43      5   758   840   4.0   4.7   12.0   3.5   0.15   0.03   0.01  0.74  0.74  0.81 0.00  0.05   0.00 
+Miraidon     40   38      0   745   870   3.9   5.0   13.2   4.5   0.19   0.03   0.00  0.00  0.00  1.07 0.00  0.05   0.60 Electric Generator 0.60
+Gardevoir    40   25      2   569  1094   3.4   5.3   14.2   3.8   0.16   0.00   0.00  0.75  0.75  0.88 0.03  0.00   0.00 
+low damage (<=60): 4.6 of 100; over by turn 8 and lost: 4.6

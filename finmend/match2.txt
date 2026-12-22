@@ -1,0 +1,19 @@
+MEMORY ALERT. At 15:28Z this Boat machine ran out of memory and the kernel killed 37 processes: 1 x python in ~/wt/mtg; 9 x chrome-headless-shell in ~/wt/pokemon; 16 x chrome-headless; and 11 smaller ones. Work of yours among them is not whole, and may have ended with no error: run it again, with fewer at once.
+end {"capital":40,"fight":null,"bill":null,"left":null} -> came 40 then bill 0 KEPT
+end {"capital":36,"fight":null,"bill":null,"left":null} -> came 36 then bill 0 KEPT
+done {"capital":36,"fight":null,"bill":null,"left":null} -> came 36 then bill 0 KEPT
+end {"capital":36,"fight":null,"bill":null,"left":null} -> came 36 then bill 0 KEPT
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForSelector: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.t-play') to be visible
+
+    at /tmp/finmend/match.mjs:94:294 {
+  log: [ "  - waiting for locator('.t-play') to be visible" ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.24.0

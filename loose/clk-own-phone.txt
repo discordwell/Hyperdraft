@@ -1,18 +1,8 @@
-node:internal/modules/run_main:107
-    triggerUncaughtException(
-    ^
-
-page.waitForSelector: Timeout 20000ms exceeded.
-Call log:
-  - waiting for locator('.t-play') to be visible
-    - locator resolved to visible <div class="t-play" data-watching="">…</div>
-
-    at ~/lab/clk-mend/hand.mjs:10:51 {
-  log: [
-    "  - waiting for locator('.t-play') to be visible",
-    '    - locator resolved to visible <div class="t-play" data-watching="">…</div>'
-  ],
-  name: 'TimeoutError'
-}
-
-Node.js v24.24.0
+dealt {"last":2,"hand":["Forge Stoke","Foundryman","Smelter Frame","Hammer-On","Heavy Assembly","Anvil Drone"],"moves":"back under,keep","end":"↶ UndoNothing to undo | Keep these","marked":0}
+6 cards
+first {"last":2,"hand":["Forge Stoke","Foundryman","Smelter Frame","Hammer-On","Heavy Assembly","Anvil Drone"],"moves":"back under,keep","end":"↶ UndoNothing to undo | Put back 1","marked":1}
+three {"last":2,"hand":["Forge Stoke","Foundryman","Smelter Frame","Hammer-On","Heavy Assembly","Anvil Drone"],"moves":"back under,keep","end":"↶ UndoNothing to undo | Put back 3","marked":3}
+third taken off {"last":2,"hand":["Forge Stoke","Foundryman","Smelter Frame","Hammer-On","Heavy Assembly","Anvil Drone"],"moves":"back under,keep","end":"↶ UndoNothing to undo | Put back 2","marked":2}
+pressed {"last":3,"hand":["Foundryman","Smelter Frame","Hammer-On","Heavy Assembly","Anvil Drone"],"moves":"back under,keep","end":"↶ Undo | Put back 2","marked":2}
+after {"last":6,"hand":["Foundryman","Smelter Frame","Heavy Assembly","Anvil Drone","Big Swing","Salvager-7"],"moves":"build,end,weld,run","end":"↶ UndoThe other side has moved | End turnWhat you weld on last is hit first","marked":0}
+problems []

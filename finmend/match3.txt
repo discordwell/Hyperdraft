@@ -1,0 +1,10 @@
+MEMORY ALERT. At 15:28Z this Boat machine ran out of memory and the kernel killed 37 processes: 1 x python in ~/wt/mtg; 9 x chrome-headless-shell in ~/wt/pokemon; 16 x chrome-headless; and 11 smaller ones. Work of yours among them is not whole, and may have ended with no error: run it again, with fewer at once.
+end {"capital":40,"fight":null,"bill":null,"left":null} -> came 40 then bill 0 KEPT
+end {"capital":40,"fight":null,"bill":null,"left":null} -> came 40 then bill 0 KEPT
+done {"capital":40,"fight":null,"bill":null,"left":null} -> came 40 then bill 0 KEPT
+end {"capital":40,"fight":null,"bill":null,"left":null} -> came 40 then bill 2 KEPT
+end {"capital":40,"fight":null,"bill":-2,"left":38} -> came 38 then bill 4 KEPT
+end {"capital":34,"fight":null,"bill":null,"left":null} -> came 34 then bill 0 KEPT
+end {"capital":34,"fight":null,"bill":null,"left":null} -> came 34 then bill 0 KEPT
+end {"capital":34,"fight":null,"bill":null,"left":null} -> came 34 then bill 10 KEPT
+end {"capital":25,"fight":null,"bill":null,"left":null} -> came 25 then bill 0 KEPT

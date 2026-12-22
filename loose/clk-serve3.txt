@@ -1,2 +1,2 @@
-✓ built in 37.20s
+✓ built in 30.06s
 left running on worker3, log /tmp/far-clankers.log there

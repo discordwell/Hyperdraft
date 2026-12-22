@@ -97,7 +97,13 @@ def guarded(w):
     cave(w); add(w, 1 - w.me, "Snow Golem", "lane2")
 def cavemob(w):
     cave(w); add(w, w.me, "Phyrexian Walker", "lane2"); add(w, 1 - w.me, "Steve's Helper", "lane2", tired=True)
-SCENES = {9021: full, 9022: cave, 9023: guarded, 9024: cavemob, 9001: crowd, 9002: four, 9003: fog, 9004: fognight, 9005: dark, 9006: blood, 9007: out, 9008: blaze, 9011: three, 9012: fourhand, 9013: fivehand, 9014: tenhand, 9015: both, 9016: both2}
+def fronttorch(w):
+    """A Torch standing on the front forest square of their base, two tired mobs before it, both players out."""
+    me = w.me; foe = 1 - me; w.torch = [True] * 3; w.seats[me].out = 1; w.seats[foe].out = 2; w.seats[me].hp = 3
+    add(w, foe, "Torch", "sq0"); add(w, foe, "Torch", "sq3"); add(w, foe, "Torch", "sq5"); add(w, me, "Wall", "sq1")
+    add(w, foe, "Snow Golem", "lane0", tired=True); add(w, foe, "Alex's Scout", "lane0", tired=True)
+    hand(w, me, "Spider", "Wither", "Pillager Patrol", "TNT Blast", "Enderman", "Phantom", "Blood Moon", "Ravager", "Monster Spawner")
+SCENES = {9025: fronttorch, 9021: full, 9022: cave, 9023: guarded, 9024: cavemob, 9001: crowd, 9002: four, 9003: fog, 9004: fognight, 9005: dark, 9006: blood, 9007: out, 9008: blaze, 9011: three, 9012: fourhand, 9013: fivehand, 9014: tenhand, 9015: both, 9016: both2}
 was = M.Minecraft.deal
 def deal(self, setup):
     d = was(self, setup)
