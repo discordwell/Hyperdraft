@@ -32,6 +32,7 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING
     { id: "train.alight", text: `An alight carriage activates twice in each pass, and the second is a repeat. As your next turn ends it burns up: it is destroyed, and every foe takes ${t.burnUp} damage. Setting it alight again changes nothing.` },
     { id: "train.cows", text: "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple side, every time that number is dealt or gained. When the carriage is destroyed its cows climb onto the next one behind, or else the one ahead. With no carriage left they wait in the cab for the next card you couple." },
     { id: "train.flagged", text: "A Flagged foe takes half again as much damage from every hit, for as many turns as it says. Flagged for 2 turns is this turn and the next." },
+    { id: "train.rattled", text: "A Rattled foe deals a quarter less with every hit, for as many turns as it says. Rattled for 2 turns is this turn and the next." },
     { id: "train.later", text: "Nothing your train gives you is lost. Cards it draws and energy it gives as your turn ends are there as your next turn starts." },
     { id: "train.heat", text: "Heat stays between turns and costs nothing to hold. Heat and Drag are gone when the fight ends." },
     { id: "train.spend", text: "A card that spends Heat, Block or a Cinder you do not have does nothing, unless it says what it does without." },

@@ -224,8 +224,8 @@ describe("the rules, one an entry (LN286's three among them)", () => {
 
   it("the rules of play or lay, the run, the whistle, Heat and the carriage hit are there, and LN286's three", () => {
     const ids = trainRules().map((r) => r.id);
-    // Those of `first`: Wide open, alight, cows aboard, in the way, Flagged, the order of the turn's end, what is given late.
-    for (const id of ["train.wide", "train.alight", "train.cows", "train.in-the-way", "train.flagged", "train.turn-end", "train.later"]) expect(ids).toContain(id);
+    // Those of `first`: Wide open, alight, cows aboard, in the way, Flagged, the order of the turn's end, what is given late. And Rattled.
+    for (const id of ["train.wide", "train.alight", "train.cows", "train.in-the-way", "train.flagged", "train.rattled", "train.turn-end", "train.later"]) expect(ids).toContain(id);
     for (const id of ["train.cars", "train.lay", "train.coupled", "train.run", "train.again", "train.sit-out", "train.whistle", "train.highball", "train.heat", "train.car-hit", "train.end", "train.pick-up-cap", "train.back-car", "train.offer"]) expect(ids).toContain(id);
   });
 

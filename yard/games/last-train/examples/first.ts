@@ -5,6 +5,7 @@
 // - alight-twice (train.alight: twice a pass, then destroyed as the next turn ends, 3 damage to every foe);
 // - cows-climb (train.cows: 1 more on its number for each, and onto the next carriage when theirs is destroyed);
 // - flagged-two (train.flagged: half again as much, this turn and the next);
+// - rattled-two (train.rattled: a quarter less, this turn and the next), which waits for the first card that Rattles;
 // - kept-for-next (train.later: what the train gives as the turn ends is there as the next one starts).
 //
 // Each plays a fight of the pack on Regular through the real `step`, the deck dealt in its listed order, and reads its

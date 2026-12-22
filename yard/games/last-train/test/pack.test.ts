@@ -159,6 +159,23 @@ describe("the probe pack", () => {
     expect([flagged(s), flagged(turnOn(s)), flagged(turnOn(turnOn(s)))]).toEqual([2, 1, 0]);
   });
 
+  // Regression: Rattled had core's own number for it, and took a third off where its words say a quarter.
+  it("takes a quarter off a Rattled foe's hits, on the number over it too, and counts Rattled down a turn at a time", () => {
+    const s = cloneState(opened("a2_gang", "regular"));
+    const es = encSim({ game, state: s, log: createLog(false) });
+    changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RATTLED, 2);
+    const over = (x: GameState): string | undefined => {
+      const { screen } = observe(game, x);
+      return screen.view === "encounter" ? screen.enemies[0]!.intent?.text : undefined;
+    };
+    const rattled = (x: GameState): number => (x.screen.screen === "encounter" ? x.screen.enc.enemies[0]!.statuses[RATTLED] : -1);
+    // The Rail Gang's 8 is 6.
+    expect([over(opened("a2_gang", "regular")), over(s)]).toEqual([expect.stringMatching(/ 8 damage$/), expect.stringMatching(/ 6 damage$/)]);
+    const next = turnOn(s);
+    expect(s.run.hp - next.run.hp).toBe(6);
+    expect([rattled(s), rattled(next), rattled(turnOn(next))]).toEqual([2, 1, 0]);
+  });
+
   it("gives every move that hits its way of hitting, and no other", () => {
     for (const e of Object.values(c.enemies))
       for (const a of e.pattern.actions) expect([e.id, a.name, a.how !== undefined]).toEqual([e.id, a.name, a.effect.some((op) => op.op === "attack")]);
