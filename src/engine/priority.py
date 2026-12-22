@@ -2619,9 +2619,14 @@ class PrioritySystem:
         # for its zone. activated_abilities lists its battlefield abilities
         # there too: Game.create_object runs setup_interceptors in every zone,
         # and a permanent keeps its abilities when it leaves the battlefield.
-        zone_abilities = None if on_battlefield else self._abilities_written_for_zone(obj)
+        # On the battlefield it lists what the card did from the hand, which
+        # it does no more ("{1}{B}, Discard this card: ...").
+        zone_abilities = None if on_battlefield else self._abilities_written_for_zone(obj, obj.zone)
+        left_behind = self._abilities_left_behind(obj) if on_battlefield else None
         for idx, ability in enumerate(getattr(obj.state, "activated_abilities", []) or []):
             if zone_abilities is not None and _ability_identity(ability) not in zone_abilities:
+                continue
+            if left_behind and _ability_identity(ability) in left_behind:
                 continue
             # Apply activated-cost reductions for the legality check. We use
             # x_value=0 here (we don't know the chosen X yet at the legal-
@@ -3054,8 +3059,15 @@ class PrioritySystem:
                 )
         return events
 
-    def _abilities_written_for_zone(self, obj) -> frozenset:
-        """The abilities ``obj`` has in its zone off the battlefield.
+    def _abilities_left_behind(self, obj) -> Optional[frozenset]:
+        """What the card of a permanent does from a hand or a graveyard only."""
+        card = obj.card_def
+        if card is None or not (getattr(card, 'setup_in_hand', None) or getattr(card, 'setup_in_graveyard', None)):
+            return None
+        return self._abilities_written_for_zone(obj, ZoneType.HAND) | self._abilities_written_for_zone(obj, ZoneType.GRAVEYARD)
+
+    def _abilities_written_for_zone(self, obj, zone: ZoneType) -> frozenset:
+        """The abilities ``obj`` has in ``zone``, off the battlefield.
 
         Those are what the zone's setup registers: ``card_def.setup_in_hand``
         (cycling, Adventure, Plot) or ``card_def.setup_in_graveyard``
@@ -3066,18 +3078,18 @@ class PrioritySystem:
         setup_name = {
             ZoneType.HAND: 'setup_in_hand',
             ZoneType.GRAVEYARD: 'setup_in_graveyard',
-        }.get(obj.zone)
+        }.get(zone)
         setup = getattr(obj.card_def, setup_name, None) if setup_name and obj.card_def else None
         if not callable(setup):
             return frozenset()
-        key = (id(obj.card_def), obj.zone)
+        key = (id(obj.card_def), zone)
         if key not in self._zone_abilities:
             import copy
             from .types import GameObject, ObjectState
             scratch_state = GameState()
             scratch = GameObject(  # with the card's own id: a new one would be counted, and tell the other side of the card
                 id=obj.id, name=obj.name, owner=obj.owner, controller=obj.controller,
-                zone=obj.zone, characteristics=copy.deepcopy(obj.card_def.characteristics),
+                zone=zone, characteristics=copy.deepcopy(obj.card_def.characteristics),
                 state=ObjectState(), card_def=obj.card_def, _state_ref=scratch_state,
             )
             setup(scratch, scratch_state)
