@@ -147,7 +147,7 @@ function useStands(l: Layout, fight: Combat | null, mode: 'calm' | 'short' | 'fu
       stands.push({ id: c.id, who, ghost: true, spot: { x: Math.min(row.x1, Math.max(row.x0, x)), y: row.y, k, z: 30 }, count: 1, fights: false });
     }
   }
-  const lanes = fight?.lanes ?? [], b = banners(l, lanes.length);
+  const lanes = fight?.lanes ?? [], b = banners(l, lanes.map((lane) => lane.blockers.length));
   lanes.forEach((lane, i) => {
     const by = fight!.by, foeUp = by === 'foe', short = mode === 'short', { x, w } = b[i];
     const large = sizeOf(card(lane.attacker)), most = short ? l.lane.k * 0.84 : l.lane.k;
@@ -256,12 +256,13 @@ function Shields({ who, l }: { who: Who; l: Layout }) {
     <>
       {kinds.map((k, i) => {
         const c = card(k.id), marks = c?.level ?? Object.values(c?.counters ?? {}).reduce((sum, n) => sum + n, 0), at = l.phone ? { x: 108 + i * (who === 'you' ? shieldStep(n) : size + 6), y: y + (who === 'you' ? 20 : 46) } : { x: x + 44 + (i % across) * (size + 10), y: y + 168 * s + Math.floor(i / across) * (size + 12) };
-        return (
-          <Thing key={k.id} id={k.id} ghost={k.ghost} className="ty-shield" data-tapped={c?.tapped ? '' : undefined} style={{ width: u(size), height: u(size), transform: `translate(${u(at.x)}, ${u(at.y)})` }}>
+        // Those of a kind lie under the first, each to be touched there: a move of one the board does not show is asked for in words.
+        return [...k.ids].reverse().map((id) => (
+          <Thing key={id} id={id} ghost={k.ghost} className="ty-shield" data-tapped={c?.tapped ? '' : undefined} style={{ width: u(size), height: u(size), transform: `translate(${u(at.x)}, ${u(at.y)})` }}>
             {c?.art && <Painting art={drawn(c.art)} width={160} />}
-            {k.ids.length > 1 ? <span className="ty-count">×{k.ids.length}</span> : !!marks && <span className="ty-marks">{marks}</span>}
+            {id === k.id && (k.ids.length > 1 ? <span className="ty-count">×{k.ids.length}</span> : !!marks && <span className="ty-marks">{marks}</span>)}
           </Thing>
-        );
+        ));
       })}
     </>
   );
@@ -272,7 +273,7 @@ function Shields({ who, l }: { who: Who; l: Layout }) {
 /** The banners behind a fight: what gets through stands on each, pointing at whom it hits. */
 function Banners({ l, fight, shown, short }: { l: Layout; fight: Combat; shown: Combat; short: boolean }) {
   const { aim, hold, asked } = usePlay<MagicBoard>();
-  const b = banners(l, fight.lanes.length), top = short ? l.lane.short[0] : l.lane.top, foot = short ? l.lane.short[1] : l.lane.foot;
+  const b = banners(l, fight.lanes.map((lane) => lane.blockers.length)), top = short ? l.lane.short[0] : l.lane.top, foot = short ? l.lane.short[1] : l.lane.foot;
   return (
     <>
       {fight.lanes.map((lane, i) => {
