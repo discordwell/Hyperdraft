@@ -1,7 +1,7 @@
 // A run saved at the lane's pushed head, a87f8dc1b, opens on this build and plays on (ADDENDUM-12 part 5, 2026-12-19).
 // That build's Trader sold three cards and two keepsakes; this one's sells five cards (one at half price), two of her
 // own and three keepsakes (LN538), and its content hash is another, so a save made there opens only through the page's
-// `migrateSave` (engine.tsx RELEASED). Each fixture in fixtures/lane-a87f8dc1b is that build's own save slot, made with
+// `migrateSave`. Each fixture in fixtures/lane-a87f8dc1b is that build's own save slot, made with
 // that commit's code as fixtures/hosted-36ecdf9d0 was (the shell's Store over its delve client, a page's memory storage
 // and run log, a new run on Hard played by the sim's T2 bot, the slot copied out): a fight mid-turn, the map, the Trader
 // with her stock on the shelf, and the Trader under the ring-and-a-half. facts.json is what that build's page showed.
