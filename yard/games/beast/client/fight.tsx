@@ -1986,7 +1986,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // A played card's place stays empty, so the tab of a filed hand goes by the first card still in it.
   const firstHeld = slots.find((_, i) => inSlot[i] !== undefined);
   const peekAt = peekOf(peek, aim, slots, inSlot);
-  const peeked = peekAt < 0 ? null : { card: inSlot[peekAt]!, slot: slots[peekAt]! };
+  const peeked = peekAt < 0 || drag !== null ? null : { card: inSlot[peekAt]!, slot: slots[peekAt]! };
   const liftAt = liftOf(aim, slots, inSlot);
   // A choice from the hand the engine waits on (Give It Away's put-back, Cardboard Box's card): the hand's cards answer it.
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
@@ -2239,7 +2239,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   if (el !== null) cardEls.current.set(h.uid, el);
                   else cardEls.current.delete(h.uid);
                 }}
-                style={down === undefined ? spot : { ...spot, touchAction: "none" }}
+                // A card dragged is under the pointer, so its place stands empty, as in Delve! (a first-time player, 2026-12-22).
+                style={{ ...spot, ...(down === undefined ? {} : { touchAction: "none" }), ...(drag?.uid === h.uid ? { opacity: 0 } : {}) }}
                 {...(takesThing(plays) ? { [TAKES_THING]: "" } : {})}
                 // The whole face is the handle: a press on a mark drawn over the card (its Loud, a spine's numbers) picks it
                 // up too. A press on the card itself is the card's own. Regression (the fresh player, 2026-12-22): a drag
