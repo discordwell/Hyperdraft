@@ -71,6 +71,17 @@ describe("a foe's last act on the page, on Hard", () => {
   });
 });
 
+// Regression (a first player, 2026-12-22): the Crawlers over the blocks covered the figures there.
+describe("a Crawler over a wall", () => {
+  it("hangs in the row of marks on a phone, whose block is all chips, and on the wall itself at a desk", () => {
+    const s = laid([{ key: "crawler" }], [null, null, { stands: "wall" }, { stands: "wall" }]);
+    const rows = (box: "desk" | "phone") => [...render(s, box).matchAll(/<div data-marks-at="(\d+)".*?<\/div>/gs)].filter((m) => m[0].includes('data-foe-thing="crawler"')).map((m) => [m[1], m[0].includes("opacity:0.42")]);
+    expect(rows("phone")).toEqual([["2", true], ["3", false]]);
+    expect(rows("desk")).toEqual([]);
+    for (const box of ["desk", "phone"] as const) expect(render(s, box).split('data-foe-thing="crawler"'), box).toHaveLength(3);
+  });
+});
+
 describe("the Lake Eel on the page", () => {
   const EEL: FoePut = { key: "eel", move: "Shock" };
 

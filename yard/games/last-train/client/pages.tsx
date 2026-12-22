@@ -7,7 +7,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
-import { wordsOf } from "../../../packages/core/src/index.ts";
+import { relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -350,7 +350,7 @@ export function rewardStrip(m: Props["model"]): number {
 export function fittingsOf(m: Model): readonly Found[] | null {
   const screen = pageObs(m)?.inner.screen;
   if (screen?.view !== "reward" || screen.choice.choice === "card") return null;
-  return screen.choice.options.map((r) => ({
+  return relicsOffered(screen.choice).map((r) => ({
     relic: r.relic as unknown as string,
     name: r.name,
     text: r.text,

@@ -65,7 +65,7 @@ describe("grammar", () => {
 
 describe("card text forms", () => {
   it("Both and Pocket come first and Exhaust last", () => {
-    expect(cardText(tc, skill(face(1, [dmg(8)], ["exhaust", "both"])), false)).toBe("Both. Deal 8 damage. Exhaust.");
+    expect(cardText(tc, skill(face(1, [dmg(8)], ["exhaust", "both"])), false)).toBe("Deal 8 damage. Has Both. Exhaust.");
     expect(cardText(tc, skill(face(0, [ifPaired([draw(2)])], ["pocket"])), false)).toBe("Pocket. Paired: draw 2 cards.");
   });
 
@@ -128,8 +128,8 @@ describe("card text forms", () => {
   it("a Habit prints its passives at its own upgrade level", () => {
     const passives = (n: number): Passives => ({ triggers: [{ on: "statusApplied", to: "enemy", when: null, effect: [dmg(n, { target: { sel: "subject" } })] }], statics: [] });
     const def = habit({ ...face(2, []), passives: passives(3) }, { ...face(1, []), passives: passives(4) });
-    expect(cardText(tc, def, false)).toBe("Whenever you apply a status to an enemy, deal 3 damage to it.");
-    expect(upgradeText(tc, def)).toBe("Costs 1. Whenever you apply a status to an enemy, deal 4 damage to it.");
+    expect(cardText(tc, def, false)).toBe("Each time you apply a status to an enemy, deal 3 damage to it.");
+    expect(upgradeText(tc, def)).toBe("Costs 1. Each time you apply a status to an enemy, deal 4 damage to it.");
   });
 
   it("Junk says when it leaves your deck", () => {
@@ -297,7 +297,7 @@ describe("numbers shown in combat come from the state the text is given (observe
     const snapJudgment: Effect = [{ op: "gainEnergy", n: { base: 0, per: 1, of: { count: "playedThisTurn" } } }];
     expect(shown(paperTrail)).toBe("Deal 3 damage for each card in your window.");
     expect(shown(dutchCourage)).toBe("Gain Grit equal to your Drunk.");
-    expect(shown(snapJudgment)).toBe("Gain energy equal to the number of cards you played this turn.");
+    expect(shown(snapJudgment)).toBe("Gain 1 energy for each card you played this turn.");
     es.enc.piles.window = [1, 2].map((n) => n as never);
     es.enc.player.drunk = 2;
     es.enc.turnState.played = 1;

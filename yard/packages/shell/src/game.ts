@@ -308,6 +308,11 @@ export type Slice<G extends GameShape> = {
    * Only the game knows which part of its local state is a pick. On null Escape goes on to end a replay.
    */
   cancel?(local: LocalOf<G>): LocalOf<G> | null;
+  /**
+   * Undo: the local state with the newest thing taken back that a view holds and no step has sent yet (a card laid out
+   * for a play that takes several), or null when there is none and the newest step is what an undo takes back.
+   */
+  undo?(local: LocalOf<G>): LocalOf<G> | null;
   /** The part of the local state a reload keeps, written into the save. */
   readonly kept?: { write(local: LocalOf<G>): unknown; read(raw: unknown): LocalOf<G> | null };
   /**
@@ -572,7 +577,7 @@ export type Replayer<G extends GameShape> = {
    * How long a figure's going runs from its defeat beat until it is gone, in ms at Normal (`kill`: the pause of the blow
    * its fall lands on, or null), as the stage runs it; null with no stage. A cut waits for every going under way.
    */
-  setGoing(going: ((who: FigureId, how: "fall" | "flee", kill: number | null) => number) | null): void;
+  setGoing(going: ((who: FigureId, how: FallHow, kill: number | null) => number) | null): void;
   /**
    * Whether every figure stands where the scene puts it, as the stage runs it; null with no stage. A replay whose cues
    * have all run stays busy until it does, `REST_HOLD_MS` at most (timeline.ts), so the page reports rest only once
@@ -613,6 +618,9 @@ export type Weight = "small" | "medium" | "heavy" | "boss";
 /** How an attack is made. */
 export type Swing = "blow" | "shot" | "throw" | "bite" | "sweep" | "raise";
 
+/** How a figure goes down (Beat "defeat"). */
+export type FallHow = "fall" | "flee" | "down";
+
 export type Beat =
   /** The light moves to who acts now; null: nobody. */
   | { readonly beat: "turn"; readonly who: FigureId | null }
@@ -628,8 +636,10 @@ export type Beat =
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /** A status stamp slams onto the figure and drops to its plate. */
   | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number }
-  | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" }
-  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: "fall" | "flee"; readonly weight: Weight }
+  /** A figure comes in from an edge, or, one that fell, gets up `from` the floor where it lay. */
+  | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor" }
+  /** A figure goes: it falls, or it flees. `down`: it goes over and lies in the dark where it stood, still in the scene, until its `arrive` from the floor gets it up. */
+  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight }
   /**
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
@@ -1122,7 +1132,11 @@ export type ShellTokens = {
 };
 
 export type FontSet = {
-  readonly faces: Readonly<Record<"display" | "body" | "mono", string>>;
+  /**
+   * `card`: the face a card's rules are printed in, wherever the card stands. Absent, they take the letters of what they
+   * stand in, so one card has the display face in a page's button (a hand, a reward) and the body's in a deck's list.
+   */
+  readonly faces: Readonly<Record<"display" | "body" | "mono", string>> & { readonly card?: string };
   /** Every face loaded before the first layout: a layout measured on a fallback face moves when the face lands. */
   load(fonts: FontFaceSet): Promise<void>;
 };

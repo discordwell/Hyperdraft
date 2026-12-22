@@ -8,7 +8,7 @@
 // the hit before it) starts with the cue before it and takes no time, so a hit's number shows on the blow's frame. An
 // attack's cue lasts until its first hit lands, so the stage lands the blow on that frame whatever came between.
 
-import type { Beat, Block, BlowAhead, Clock, Cue, CueTable, Delivered, Engine, EventOf, GameShape, Log, MotionLevel, MotionSetting, ObsOf, Replay, ReplayProgress, Replayer, ReplayerDeps, Settled, Speed, ViewOf } from "../game.ts";
+import type { Beat, Block, BlowAhead, Clock, Cue, CueTable, Delivered, Engine, EventOf, FallHow, GameShape, Log, MotionLevel, MotionSetting, ObsOf, Replay, ReplayProgress, Replayer, ReplayerDeps, Settled, Speed, ViewOf } from "../game.ts";
 import { isBlock } from "../game.ts";
 import { Strikes } from "./beats.ts";
 import { levelOf } from "./level.ts";
@@ -211,7 +211,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
   let id = 0;
   let speed: Speed = "normal";
   let reach: ((who: string, at: string) => number) | null = null;
-  let going: ((who: string, how: "fall" | "flee", kill: number | null) => number) | null = null;
+  let going: ((who: string, how: FallHow, kill: number | null) => number) | null = null;
   let placed: (() => boolean) | null = null;
 
   const motion = (): MotionSetting => deps.motion();

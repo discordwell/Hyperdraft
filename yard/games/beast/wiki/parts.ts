@@ -8,6 +8,8 @@ import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
 import { ruleOf } from "../mechanics/cage/foes/index.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
+import { numberWord, rungPays } from "../mechanics/cage/words.ts";
+import type { Rung } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -52,6 +54,19 @@ function callsIn(game: Game, c: CaseDef): string[] {
   return out.length === 0 || caseDataOf(game, c.id).again === true ? out : [...out, "Each call brings its thing in once a fight."];
 }
 
+/** A room one hand long: what the hand is, and what each of its prizes asks (mechanics/cage/one-hand.ts). */
+function oneHandPart(game: Game, rungs: readonly Rung[]): OwnPart {
+  const pays = ({ pays }: Rung): string => (pays.pays === "trophy" ? (pays.of === 1 ? "a trophy" : `a choice of ${numberWord(pays.of)} trophies`) : pays.pays === "page" ? "one card of yours made better" : rungPays(pays));
+  const asks = rungs.map((r) => (typeof r.at === "number" ? `${numberWord(r.at)} for ${pays(r)}` : `${thingSaid(game, r.at)} for ${pays(r)}`));
+  return {
+    title: "One hand",
+    lines: [
+      "You play one hand, and the room is over. Everything here is asleep and hits you only if it bursts out of your cage. End your turn with the cage empty, and you walk on and lose nothing.",
+      `Shut in ${and(asks)}. You get every prize you reach, and no prize money by the head count.`,
+    ],
+  };
+}
+
 /** A fight's own parts: its bonus step, what its cells pay, who hides there, what its calls bring in, the front gate's queue. */
 export function caseParts(game: Game, caseId: string): OwnPart[] {
   const c = caseOf(game, caseId);
@@ -64,7 +79,9 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
     const how = step.judge.judge === "or-prize" ? `You may take it as the fight is won, in place of the fight's prize money: ${stepPays(game, step.pays)}.` : `Done by the time the fight is won, it pays ${stepPays(game, step.pays)}.`;
     out.push({ title: "Bonus", lines: [`${step.name}: ${step.does}`, how] });
   }
-  if (c.tier !== "boss" || c.act < Math.max(...game.content.acts.map((a) => a.act))) {
+  const { oneHand } = caseDataOf(game, caseId);
+  if (oneHand !== undefined) out.push(oneHandPart(game, oneHand.rungs));
+  else if (c.tier !== "boss" || c.act < Math.max(...game.content.acts.map((a) => a.act))) {
     out.push({ title: "Prize money", lines: ["As the fight is won, each cell pays prize money by the square of its head count."] });
   }
   const room: string[] = [];

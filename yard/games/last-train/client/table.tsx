@@ -20,10 +20,11 @@ import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import { moveDoes } from "../../../packages/wiki/src/said.ts";
 import { hasOwnCar } from "./art.tsx";
 import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
+import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { isPhoneLayout, phoneFoeDrop, phoneTrainLayout } from "./phone/fight.tsx";
 import { daisyAfter, daisyAfterLine, foeAfter, foeAfterLine } from "./ahead.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Made, Model, Paint, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
-import { ART, DROP, FIG, cardKind, layKey, liftKey, pageObs, troubleOf } from "./shape.tsx";
+import { ART, DROP, FIG, cardKind, liftKey, pageObs, troubleOf } from "./shape.tsx";
 
 export const HERO: FigureId = FIG.hero;
 export const enemyId = FIG.foe;
@@ -199,6 +200,37 @@ export function foeDrop(l: Pick<TrainLayout, "cars" | "rail" | "foes">, f: FoeSp
 /** Every drop of the page in the order it is drawn (the last drawn takes a point two share): the stage, the flatcars, the foes. */
 export function dropsOf(l: TrainLayout): readonly { readonly name: string; readonly rect: Rect }[] {
   return [{ name: DROP.stage, rect: stageDrop(l) }, ...l.cars.map((c) => ({ name: DROP.flatcar(c.flatcar), rect: c.drop })), ...l.foes.map((f) => ({ name: DROP.foe(f.uid), rect: isPhoneLayout(l) ? phoneFoeDrop(l, f) : foeDrop(l, f) }))];
+}
+
+/**
+ * The places of the table a hand card can go besides the open ground: each carriage, where only a card let go right on it
+ * or pressed onto it is laid, and each foe. `held`: the card held, by its name and the lays it has; `loaded`: the card on
+ * each carriage that has one, by name. A foe on a carriage the card can't be laid on takes it on the carriage too.
+ * Regression (a player's run, 2026-12-22): three Headbutts dropped on the carriage under the Brand Inspector went back to
+ * the hand with no word why.
+ */
+export function placesOf(l: TrainLayout, held: { readonly name: string; readonly lays: ReturnType<typeof laysOf> }, loaded: ReadonlyMap<number, string>, foeName: (uid: number) => string): readonly Place[] {
+  return dropsOf(l).flatMap((d): readonly Place[] => {
+    const car = l.cars.find((c) => DROP.flatcar(c.flatcar) === d.name);
+    if (car !== undefined) {
+      const on = loaded.get(car.flatcar);
+      const over = held.lays.some((x) => x.flatcar === car.flatcar && x.over === true);
+      const line = over ? `Lay ${held.name} here. It couples on at once, and ${on ?? "its card"} comes back to your hand.` : `Lay ${held.name} here. It couples on when you end the turn.`;
+      return [{ ...d, says: `carriage ${car.flatcar}`, exact: true, line, ...(on === undefined ? {} : { shut: "FULL" }) }];
+    }
+    const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
+    if (foe === undefined) return [];
+    const under = foe.place.at === "aboard" ? foe.place.flatcar : null;
+    const deck = held.lays.some((x) => x.flatcar === under) ? undefined : l.cars.find((c) => c.flatcar === under)?.drop;
+    return [{ name: d.name, says: foeName(foe.uid), rect: deck === undefined ? d.rect : around(d.rect, deck) }];
+  });
+}
+
+/** The box round two. */
+function around(a: Rect, b: Rect): Rect {
+  const x = Math.min(a.x, b.x);
+  const y = Math.min(a.y, b.y);
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
 }
 
 // ---- plates, statuses and intents ---------------------------------------------------------------------------------
@@ -489,12 +521,6 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
   });
 }
 
-/** The lay of a card on a flatcar, where it is legal now. */
-export function layOf(legal: readonly Legal<Shape>[], card: number, flatcar: number): ActionKey | null {
-  const key = layKey({ card, flatcar });
-  return legal.find((l) => l.key === key)?.key ?? null;
-}
-
 /** The flatcars a hand card can be laid on now. */
 export function laysOf(legal: readonly Legal<Shape>[], card: number): readonly { readonly key: ActionKey; readonly flatcar: number; readonly over?: true }[] {
   return legal.flatMap((l) => (l.action.t === "lay" && l.action.card === card ? [{ key: l.key, flatcar: l.action.flatcar, ...(l.action.swing === true ? { over: true as const } : {}) }] : []));
@@ -519,20 +545,12 @@ export function aimsOf(legal: readonly Legal<Shape>[]): ReadonlyMap<number, Acti
   }));
 }
 
-/**
- * What a drop of a hand card means: the lay on that flatcar, the play at that foe, and a play with no target wherever
- * on the stage it is dropped, a foe's place included (as the client template's); null for none. `aboard`: who stands on
- * each flatcar. A carriage a foe stands on takes a play at that foe where it takes no lay. Regression (a player's run,
- * 2026-12-22): three Headbutts dropped on the carriage under the Brand Inspector went back to the hand with no word why.
- */
-export function dropKey(legal: readonly Legal<Shape>[], card: number, target: string | null, aboard: ReadonlyMap<number, number> = new Map()): ActionKey | null {
-  if (target === null) return null;
-  const flat = /^flatcar:([1-9][0-9]*)$/.exec(target);
-  if (flat !== null) {
-    const foe = aboard.get(Number(flat[1]));
-    return layOf(legal, card, Number(flat[1])) ?? (foe === undefined ? null : (playsOf(legal, card).find((p) => p.target === foe)?.key ?? null));
-  }
-  return playsOf(legal, card).find((p) => (p.target === null ? true : DROP.foe(p.target) === target))?.key ?? null;
+/** Every way a hand card can go now: played at its foe or on the open ground, or laid on a flatcar. */
+export function waysOf(legal: readonly Legal<Shape>[], uid: number): readonly Way[] {
+  const plays = playsOf(legal, uid).map((p): Way => ({ key: p.key, at: p.target === null ? DROP.stage : DROP.foe(p.target) }));
+  // The press takes the card out of the hand onto its flatcar.
+  const lays = laysOf(legal, uid).map((x): Way => ({ key: x.key, at: DROP.flatcar(x.flatcar), claims: { what: "leaves", of: `card:${uid}`, n: null, on: [x.key] } }));
+  return [...plays, ...lays];
 }
 
 /** A car's spot by flatcar. */

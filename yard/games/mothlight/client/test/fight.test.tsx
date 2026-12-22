@@ -26,16 +26,23 @@ function endTurn(state: GameState) {
   return { obs, enc: obs.screen, html: renderState(client, result.state, [1024, 768]) };
 }
 
+// Regression (2026-12-22): a stop that asks something first gave two pages the name of their day, and no check of the built page ran.
+it("gives each of its pages a name of its own", () => {
+  const ids = frames.map((f) => f.id);
+  expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+});
+
 it("puts every choice on a button, with Done only when burning is optional", () => {
   for (const id of ["fight-choice", "fight-topdeck"]) {
-    const { html, obs, enc } = fight(id);
+    const { state, html, obs, enc } = fight(id);
     expect(html).toContain('data-words="prompt"');
     expect(html).not.toContain('data-control="end-turn"');
     expect(html.includes('data-control="done-choosing"')).toBe(id === "fight-choice");
     for (const { key } of obs.legal) expect(html).toContain(`data-action-key="${key}"`);
     expect(enc.hand.some(h => h.type === "junk")).toBe(true);
     expect(html).toMatch(/<button [^>]*data-action-key="chooseCard:5"/);
-    expect(html).toContain('data-keyword="Burn"');
+    // Where a card is wide enough for its words, a rule's word on it explains itself.
+    expect(renderState(client, state, [1728, 934])).toContain('data-keyword="Burn"');
   }
 });
 

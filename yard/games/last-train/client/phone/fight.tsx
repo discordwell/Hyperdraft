@@ -21,7 +21,6 @@
 // the box. Pure: no React, no DOM.
 
 import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
-import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import type { LeverPlace } from "../layout.tsx";
 import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, LEVER, NEAR, RIDER, crateRect, isRider, leverPress, leverRows, spread, withComing } from "../layout.tsx";
@@ -482,7 +481,6 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     heat,
     drag: dragCount,
     hand: tabs,
-    slots: (n: number): readonly HandSlot[] => Array.from({ length: n }, (_, i) => ({ x: (i * tabs.w) / Math.max(1, n), y: 0, w: tabs.w / Math.max(1, n), h: tabs.h, spine: false, inSight: 1 })),
     counters: { x: gauge.x, y: pileY, w: pilesEnd - gauge.x, h: groundFoot + GAP + tabH - pileY },
     endColumn: { x: leverAt.x, y: bandY, w: W - leverAt.x, h: tabH },
     form: "phone",

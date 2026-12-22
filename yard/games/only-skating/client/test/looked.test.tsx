@@ -57,7 +57,8 @@ import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, lineData, ow
 import { answerOf, saidAt } from "../slice.tsx";
 import { sceneSpeakers, standIn } from "../standins.tsx";
 import { JUST_IN, WAITS_CHIP, debtChip, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
-import { DISPLAY_EM, PART_TILE, lossLine, partNamePx, viewsOf } from "../views.tsx";
+import { lossLine, viewsOf } from "../views.tsx";
+import { PART_TILE } from "../shop.tsx";
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
@@ -358,15 +359,23 @@ describe("the pages between fights", () => {
   });
 
   // Rules 3, screen 1: PATCHWORK DECK read "PATCHWOR" at the cart.
-  it("set every part's name so its longest word stands whole in its tile", () => {
-    for (const r of Object.values(game.content.relics as Readonly<Record<string, { readonly name: string }>>)) {
-      const longest = Math.max(...r.name.split(/\s+/).map((x) => x.length));
-      expect(longest * DISPLAY_EM * partNamePx(r.name), r.name).toBeLessThanOrEqual(PART_TILE.text);
+  it("set every part's name so its longest word stands whole in its tile, its price beside it", () => {
+    // The widest a capital of the display face runs, in ems with its tracking, in the Arial it falls back to.
+    const em = 0.74;
+    const price = 60;
+    for (const [form, room] of [["desk", 1024 - 32], ["phone", 844 - 100]] as const) {
+      const t = PART_TILE[form];
+      const text = Math.min(t.most, (room - 2 * 14) / 3) - 2 * t.pad - t.art - t.gap - price;
+      for (const r of Object.values(game.content.relics as Readonly<Record<string, { readonly name: string }>>)) {
+        // A line may break after a hyphen.
+        const longest = Math.max(...r.name.split(/\s+|(?<=-)/).map((x) => x.length));
+        expect(longest * em * t.name, `${form}: ${r.name}`).toBeLessThanOrEqual(text);
+      }
     }
     const shop = page(frame("shop"));
     const names = tagsWith(shop, "data-part-name");
     expect(names.length).toBeGreaterThan(0);
-    for (const n of names) expect(n.tag).toMatch(/font-size:\d+px/);
+    for (const n of names) expect(n.tag).toContain(`font-size:${PART_TILE.desk.name}px`);
   });
 
   // First-timer 13: a Stash after a fight on a one-way road read as that fight's reward.

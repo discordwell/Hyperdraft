@@ -81,6 +81,7 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   meterFull: "silent",
   leadArrived: "silent",
   leadGone: "silent",
+  relicWorn: "silent",
 };
 
 const PEAK = skin.audio.effectPeak;

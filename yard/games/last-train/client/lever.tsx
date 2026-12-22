@@ -461,6 +461,8 @@ export type LeverProps = {
   readonly onRead: (notch: Notch | null) => void;
   /** It shows that a press hurries the turn on (taught.tsx `useHurry`): where the player last pressed, in its first words' place. */
   readonly hurry?: boolean;
+  /** A card of the hand is held: the lever stands over the places marked for it, which reach under its rim. */
+  readonly over?: boolean;
 };
 
 export function Lever(props: LeverProps) {
@@ -592,7 +594,7 @@ export function Lever(props: LeverProps) {
     </svg>
   );
   return (
-    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={(e) => (press.current = { x: e.clientX, y: e.clientY })} style={{ position: "absolute", left: 0, top: 0, zIndex: "calc(var(--z-live) - 1)" }}>
+    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={(e) => (press.current = { x: e.clientX, y: e.clientY })} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true ? "+ 2" : "- 1"})` }}>
       <style>{CSS}</style>
       {svg(
         <>

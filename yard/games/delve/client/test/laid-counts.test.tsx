@@ -170,3 +170,18 @@ describe("a laid Raise the Fold", () => {
     expect(faceLine(data, 3, 1, t, { gives: 1 })).not.toMatch(/\+\d+\/\d+/);
   });
 });
+
+// Regression (2026-12-22): Ore Cart there said it "fires as each Work starts", which it does not, and nothing of what it does.
+describe("a thing beside the course says what its card does there", () => {
+  it("Ore Cart and Fault Line", () => {
+    const said = (kind: "cart" | "faultline") => {
+      const x = laid([[kind, 0]]);
+      const r = step(game, x.s, { t: "endTurn", payload: payloadOf(x.row) });
+      if (!r.ok) throw new Error("refused");
+      const o = { inner: observe(game, r.state), row: [], turn: turnOf(game, r.state, []) } as unknown as DelveObs;
+      return besideOf({ obs: o, shown: o, view: null } as never).map((b) => besideWords(b, null).line);
+    };
+    expect(said("cart")).toEqual(["It stands beside the course for the rest of the fight. While it stands, each ore dug from the seam puts one more in your pack. That ore makes no noise and does not count as dug."]);
+    expect(said("faultline")).toEqual(["It stands beside the course for the rest of the fight. When a foe that holds Cracks falls, the front foe gains them, or the next to come if none stands."]);
+  });
+});

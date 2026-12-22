@@ -33,7 +33,8 @@ import { BERTH_FACE, deckRow } from "../chart.tsx";
 import { REWARD_CARD, crateOf, rewardCard, shedRows } from "../pages.tsx";
 import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
-import { HAND_X, SLOT, endColumn, slotOf } from "../layout.tsx";
+import { HAND_LAY, HAND_X, SLOT, endColumn } from "../layout.tsx";
+import { layHand } from "../../../../packages/shell/src/ui/hand/lay.ts";
 
 type Heights = { readonly whole: number; readonly cut: number };
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, "faces.json"), "utf8")) as { readonly widths: readonly number[]; readonly metrics: FaceMetrics; readonly faces: readonly Measured[] };
@@ -102,10 +103,16 @@ const FENCE = game.content.economy.fence;
 /** The deck a run starts with, as the copies of each card: the piles the Cash Cow's pick and the shed draw. */
 const STARTER = Object.values(game.content.starterDeck.reduce<Record<string, number>>((n, c) => ({ ...n, [String(c)]: (n[String(c)] ?? 0) + 1 }), {}));
 
+/** A hand of `n` as the page lays it: a card's size in it. */
+const handFace = (n: number, box: DesignBox): { readonly w: number; readonly h: number } => {
+  const { w, h } = layHand(n, box.size.w - HAND_X - endColumn(box.size), HAND_LAY)[0]!;
+  return { w, h };
+};
+
 /** Each face the client draws a card whole at, on a page drawn in `box`. */
 function sizesAt(box: DesignBox): readonly { readonly where: string; readonly w: number; readonly h: number }[] {
   return [
-    { where: "the hand", ...slotOf(5, box.size.w - HAND_X - endColumn(box.size)) },
+    { where: "the hand", ...handFace(5, box) },
     { where: "the deck drawer", ...drawerFace(box) },
     { where: "the Cash Cow's crate", ...crateOf(box, FENCE.cards, FENCE.relics).card },
     { where: "the reward", ...rewardCard(box, 0) },
@@ -172,9 +179,7 @@ describe("a card's face, at every size the client draws one", () => {
     expect(crateOf(boxOf(1440, 900), FENCE.cards, FENCE.relics).card).toEqual(SHOP_CARD);
     expect(crateOf(boxOf(1728, 934), FENCE.cards, FENCE.relics).card).toEqual(REWARD_CARD);
     expect(sizesAt(boxOf(1440, 900)).find((s) => s.where === "the reward")).toMatchObject(REWARD_CARD);
-    // His window: a hand of up to seven at the wide size, and never one that overlaps where the plain size would not.
-    const room = boxOf(1728, 934).size.w - HAND_X - endColumn(boxOf(1728, 934).size);
-    expect([5, 7, 8, 10].map((n) => slotOf(n, room).w)).toEqual([167, 167, 150, SLOT.w]);
-    expect(slotOf(5, 1440 - HAND_X - endColumn({ w: 1440, h: 900 }))).toEqual({ w: SLOT.w, h: SLOT.h });
+    // His window: a hand of up to seven at the wide size.
+    expect([5, 7].map((n) => handFace(n, boxOf(1728, 934)).w)).toEqual([HAND_LAY.w, HAND_LAY.w]);
   });
 });

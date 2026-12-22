@@ -46,6 +46,53 @@ describe("the text game shows a thing as it is", () => {
 
   it("who makes room is said ahead, whatever the cards drawn before it", () => {
     const w = new Water({ hand: ["krill"], floor: ["fry", "rockfish", "rockfish", "rockfish", "rockfish", "rockfish"], keepsakes: ["cork"], turn: { joined: 3 } });
-    expect(aheadText(w.game, w.state, "play Krill").at(-1)).toBe("  Whatever they are: the floor is full, and Fry 100 makes room.");
+    expect(ahead(w, "play Krill")).toContain("The floor is full, and Fry 100 makes room.");
+  });
+});
+
+/** What "try" says of an order, without its heading. */
+const ahead = (w: Water, order: string): readonly string[] => aheadText(w.game, w.state, order).slice(1).map((l) => l.trim());
+
+// Regression (four who played the rares by hand, 2026-12-22): "try" stopped at the first card drawn or looked at, and the
+// best cards do most of what they do after it.
+describe("what comes past a card nobody has seen is said ahead", () => {
+  it("The Feast's growth, from the follower that sank and not only from who sank for room", () => {
+    const w = new Water({ hand: ["the-feast+", "sinking"], floor: ["rockfish^10", "krill"] }).cast("the-feast+");
+    const said = ahead(w, "play Sinking on Rockfish 100");
+    expect(said).toEqual(expect.arrayContaining(["You draw 6 unseen cards.", "The Feast: Krill 101 grows 12, to 13/13.", "The Feast: Fry 200 grows 12, to 13/13."]));
+  });
+
+  it("the kin a Black Swallower gives back", () => {
+    const w = new Water({ hand: ["black-swallower+", "sinking"], kin: ["kin-squid-1"] }).cast("black-swallower+", { at: "kin-squid-1" });
+    expect(ahead(w, "play Sinking on Black Swallower")).toContainEqual(expect.stringMatching(/^Black Swallower \d+: Squid \d+ joins your floor, 2\/2\.$/));
+  });
+
+  it("every Vent of Down They Go", () => {
+    const w = new Water({ hand: ["down-they-go"], floor: ["rockfish", "krill"] });
+    expect(ahead(w, "play Down They Go on Rockfish 100 and Krill 101").filter((l) => l === "Down They Go: the hunter takes 3.")).toHaveLength(2);
+  });
+
+  it("whoever joins after a follower that looks at cards", () => {
+    const w = new Water({ hand: ["down-they-go", "whale-fall"], floor: ["feather-star", "rockfish", "krill"] });
+    w.cast("down-they-go", { name: ["feather-star", "rockfish", "krill"] });
+    const said = ahead(w, "play Whale Fall").join("\n");
+    for (const who of ["Feather Star", "Rockfish", "Krill"]) expect(said).toMatch(new RegExp(`Whale Fall: ${who} \\d+ joins your floor`));
+  });
+
+  it("the turn's end, after a strike that draws", () => {
+    const w = new Water({ floor: ["rockfish^6", "krill"], keepsakes: ["ambergris"], food: 2 });
+    const said = ahead(w, "end turn: Rockfish 100 strikes, Krill 101 eats");
+    const drew = said.indexOf("You draw 2 unseen cards.");
+    expect([drew > 0, said.slice(drew).some((l) => l.startsWith("The hunter's strike reaches you for"))]).toEqual([true, true]);
+  });
+
+  it("and never what the player could not know: a card's name, or a strike hidden by the dark", () => {
+    const deck = new Water({ hand: ["sinking"], floor: ["rockfish"], deck: ["moray", "grouper", "goatfish"] });
+    expect(ahead(deck, "play Sinking on Rockfish 100").join("\n")).not.toMatch(/Moray|Grouper|Goatfish/);
+    const dark = new Water({ hunt: "a2-first-lamp", floor: ["rockfish"] });
+    const said = ahead(dark, "end turn: Rockfish 100 guards the hunter's strike");
+    expect(said).toContain("A foe whose intent is hidden acts too, and what it does is not told here.");
+    // Little Light, a kin beside it, is no secret.
+    expect(said.join("\n")).not.toMatch(/hunter|Dragonfish|pulls|Rockfish/);
   });
 });

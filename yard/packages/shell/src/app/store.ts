@@ -698,6 +698,12 @@ export class Store<G extends GameShape> {
   undo(): boolean {
     // Nothing is taken back behind the run's introduction: the player has not seen the page (ask T7-intro-keys).
     if (this.introOpen) return false;
+    const held = this.game.slice.undo?.(this.local) ?? null;
+    if (held !== null) {
+      this.local = held;
+      this.emit();
+      return true;
+    }
     const s = this.session;
     const name = s?.undoName() ?? null;
     if (s === null || name === null || !s.undo()) return false;

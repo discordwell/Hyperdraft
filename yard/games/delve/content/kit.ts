@@ -52,7 +52,7 @@ export const KIT_DOES: Readonly<Record<Piece, string>> = {
   dew: "His menders can't patch the King up in his fight.",
   song: "Nobody answers the King's call: no more miners join his fight.",
   colour: "Its stolen light shows every foe in the King's fight, and what each will do.",
-  warmth: "It takes the King's opening blow.",
+  warmth: "It takes the King's first blow.",
 };
 
 /** The piece a flag is, if it is one of the kit's. */

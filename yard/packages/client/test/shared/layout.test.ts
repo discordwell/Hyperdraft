@@ -78,7 +78,8 @@ describe("the encounter layout", () => {
                 const step = hand === 1 ? l.card.w : l.handCards[1]!.x - l.handCards[0]!.x;
                 if (w === 1440 && step < l.handCards[0]!.w) problems.push(`${at}: a card covers another`);
                 if (l.handCards[0]!.w < HAND_CARD_LEAST) problems.push(`${at}: a card ${l.handCards[0]!.w} wide`);
-                if (step < 55) problems.push(`${at}: a card shows ${step} px`);
+                // Where a narrow window lays them on each other, the middle of a card and of its SPEND band is still its own.
+                if (step < l.handCards[0]!.w * 0.6) problems.push(`${at}: a card shows ${step} px`);
                 // Up to six keep a plate readable at a glance; seven to nine take their slots (narrower, never on each other).
                 if (enemies <= 6) for (const p of l.enemyPlates) if (p.w < (w === 1024 ? 80 : 92)) problems.push(`${at}: plate ${p.w} wide`);
                 // Every enemy keeps its chips and plate inside its own slot.

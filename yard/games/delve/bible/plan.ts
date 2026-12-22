@@ -139,8 +139,8 @@ export const plan: Plan = {
   scalesSaid: {
     [SCALES.cairn]: "each Cairn standing on the course",
     [SCALES.wall]: "with more drystone walls on the course",
-    // A4 r2 (LN456): Temper's steps by the edges to its right, and Edge on Edge's fire for each edge laid.
-    [SCALES.edges]: /with one edge\b[^.]*, \d+ with two|for each edge (there|laid|you lay this Work)\b/,
+    // A4 r2 (LN456): Temper's steps by the edges to its right, and Edge on Edge's cards of the hand by the edges side by side.
+    [SCALES.edges]: /with one edge\b[^.]*, \d+ with two|for each edge (there|laid|in an unbroken row|you lay this Work)\b/,
     [SCALES.oreDug]: "for each ore dug this fight",
     [SCALES.toppled]: /each hits for their total health/,
     [SCALES.turns]: /\d+ more each time it fires/,
