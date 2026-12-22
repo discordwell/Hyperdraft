@@ -516,7 +516,7 @@ describe("lint 20, Augie's spots: left of the case's largest row of enemies by h
   // the fifth comes in.
   // tune-summons (2026-12-06): the cellar's drain keeps up to 4 rats, was 6.
   it("reads the largest row a case can hold: the cellar's four rats, Big Sal's four, Her Room's four, the fire's none", () => {
-    expect([WINE_CELLAR, BIG_SAL_OFFICE, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET].map((id) => rowOf(content.cases[id]!))).toEqual([4, 4, 4, 0]);
+    expect([WINE_CELLAR, BIG_SAL_OFFICE, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET].map((id) => rowOf(content.cases[id]!))).toEqual([4, 3, 4, 0]);
   }, 60_000);
 
   it("finds inside it only the spots waiting for the redraw", () => {

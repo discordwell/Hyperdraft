@@ -315,9 +315,9 @@ describe("Sorkin Writes Everything Down (story A1-8)", () => {
 });
 
 describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
-  it("2 Pickpockets start; the Peacoat comes down as wave 2, at the end of enemy turn 1, once", () => {
-    expect(enemiesOf(begin(C.TWELVE_DOLLARS, 1, STARTER))).toEqual(["pickpocket", "pickpocket"]);
-    expect(board(C.TWELVE_DOLLARS, 3)).toEqual([["pickpocket", "pickpocket", "peacoat"], ["pickpocket", "pickpocket", "peacoat"], ["pickpocket", "pickpocket", "peacoat"]]);
+  it("1 Pickpocket starts, before day 9; the Peacoat comes down as wave 2, at the end of enemy turn 1, once", () => {
+    expect(enemiesOf(begin(C.TWELVE_DOLLARS, 1, STARTER))).toEqual(["pickpocket"]);
+    expect(board(C.TWELVE_DOLLARS, 3)).toEqual([["pickpocket", "peacoat"], ["pickpocket", "peacoat"], ["pickpocket", "peacoat"]]);
   });
   // Regression (encounter v2's A1, 2026-12-04): the Survive step that held the Defeat step until the Peacoat came is gone.
   // Rule 35 fills a Defeat step only once its enemy has been defeated, so the crowd filled on turn 1, before he comes, stops there.
@@ -348,9 +348,9 @@ describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
 
 // Encounter v2 6.6, staged by hand (batch B3, 2026-12-04): three lookouts on Cable Street, the Professor up the area steps.
 describe("The School on Cable Street (story A1-11, the Hard elite)", () => {
-  it("three of the pack keep watch; the Professor comes up the area steps as wave 2 on turn 2, once", () => {
-    expect(enemiesOf(begin(C.CABLE_STREET_SCHOOL, 1, STARTER))).toEqual(["pickpocket", "pickpocket", "pickpocket"]);
-    expect(board(C.CABLE_STREET_SCHOOL, 3)).toEqual([0, 1, 2].map(() => ["pickpocket", "pickpocket", "pickpocket", "professor"]));
+  it("before day 5 Stanley keeps watch alone; the Professor comes up the area steps as wave 2 on turn 2, once", () => {
+    expect(enemiesOf(begin(C.CABLE_STREET_SCHOOL, 1, STARTER))).toEqual(["pickpocket"]);
+    expect(board(C.CABLE_STREET_SCHOOL, 3)).toEqual([0, 1, 2].map(() => ["pickpocket", "professor"]));
   });
   // tune-summons (2026-12-06; the owner, BRIEF 5.13: "one guy who was calling two dudes"): up to 1, was 2.
   it("Class Is in Session replaces the last Pickpocket killed before it acts, up to 1", () => {

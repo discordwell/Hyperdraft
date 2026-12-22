@@ -216,6 +216,25 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
   );
 }
 
+/** How ready a hard case is: who is in there today and how hard they start, and what the one it is about has tomorrow if he is left. */
+function Ready(props: { readonly ready: NonNullable<LeadView["ready"]> }) {
+  const { people, blow, who } = props.ready;
+  return (
+    <div className="lead-ready" data-region="lead-ready">
+      <span>Today</span>
+      <Fact sym="hat" n={people} tip={{ title: people === 1 ? "One of them" : `${people} of them`, line: "How many are in there if you go today." }} data={{ "ready-people": people }} />
+      <Fact sym="fist" n={blow} tip={{ title: `First blows: ${blow}`, line: "What their first turn does to you if you go today and stand still for it." }} data={{ "ready-blow": blow }} />
+      <Fact sym="heart" n={who.health} tone="hot" tip={{ title: `${who.name}: ${who.health} health`, line: "What he has if you go today." }} data={{ "ready-health": who.health }} />
+      {who.tomorrow !== who.health && (
+        <>
+          <span>Tomorrow</span>
+          <Fact sym="heart" n={who.tomorrow} tone="hot" tip={{ title: `Tomorrow: ${who.tomorrow}`, line: "He gets readier every day you leave him." }} data={{ "ready-tomorrow": who.tomorrow }} />
+        </>
+      )}
+    </div>
+  );
+}
+
 /** The pin on a lead that came in this morning (the day line's old "New leads: ..."), its words a tooltip. */
 function NewPin() {
   const tip = useTip({ title: "New today", line: "" }, { focusable: false });
@@ -367,6 +386,7 @@ export function LeadCard(props: LeadCardProps) {
             </span>
           )}
         </div>
+        {l.ready !== undefined && <Ready ready={l.ready} />}
         <Facts lead={l} day={obs.run.day} act={act} />
         {go.length > 0 && (
           <div className="lead-go" data-split={split ? "true" : undefined}>

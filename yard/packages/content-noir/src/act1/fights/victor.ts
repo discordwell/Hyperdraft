@@ -3,7 +3,7 @@
 
 import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
 import { action, allEnemies, apply, attack, cycle, defeat, says, self, step, symbols, together } from "../../dsl.ts";
-import { eliteTake } from "../cases.ts";
+import { GETS_READY, eliteTake } from "../cases.ts";
 import type { Fight } from "./fight.ts";
 import { slot } from "./fight.ts";
 
@@ -22,6 +22,8 @@ export const victor: Fight = {
   people: [{ id: BIXBY, name: "Colonel Bixby" }],
   case: {
     id: CASE, name: "Three Minutes with Victor", act: 1, tier: "elite", street: false,
+    // He is a bear on any day: half of him at the least.
+    grows: { ...GETS_READY, healthBps: [5000, 10000] },
     mech: says(`The bear hugs for ${HUG.base}, and twice your Block.`, `Hug: ${HUG.base} + 2 x your Block`),
     place: { plate: "bg/case/the_ragmans_cart_act1", mirror: false, ways: [] },
     opening: { who: { by: "person", person: BIXBY }, says: "He likes you." },

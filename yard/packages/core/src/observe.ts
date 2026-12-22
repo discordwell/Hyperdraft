@@ -4,7 +4,7 @@
 // text. Unit: protocol (U7).
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, PassPay, Place, Rarity, Speaker } from "./content.ts";
+import type { ActNo, AugiePose, CardType, Difficulty, EnemySlot, Facing, Line, Mark, PassPay, Place, Rarity, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { StatusTable, Statuses } from "./statuses.ts";
@@ -14,7 +14,7 @@ import { wordsOf } from "./text/words.ts";
 import type { Action, ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
+import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
@@ -24,6 +24,9 @@ import { favorCard, favorDef, favorsOf } from "./engine/favors.ts";
 import { lying, standingHealth, staysDown } from "./engine/down.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
+import { startEncounter } from "./engine/encounter.ts";
+import { hasFlag } from "./run/flags.ts";
+import { enemyMaxHp } from "./run/difficulty.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, Json } from "./mechanic.ts";
 import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechPlayName, mechRefusal, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
@@ -558,6 +561,18 @@ export type LeadView = {
   readonly find?: KitPieceView;
   /** It leads to a harder fight: the act's elite lead, or a case of the elite tier on any route (BRIEF 5.24). Absent otherwise. */
   readonly harder?: true;
+  /** What waits there today, for a hard case: read off the fight itself as it would start this day. */
+  readonly ready?: ReadyView;
+};
+
+/** How ready a hard case is if it is walked into today, before anyone goes in. */
+export type ReadyView = {
+  /** How many are in the room by the first turn anybody acts. */
+  readonly people: number;
+  /** What that turn does to a man who stands and takes it. */
+  readonly blow: number;
+  /** The one the case is about: his name, his health today, and what it is tomorrow where the day adds to it (content `CaseDef.grows`). */
+  readonly who: { readonly name: string; readonly health: number; readonly tomorrow: number };
 };
 
 export type BoardView = {
@@ -1462,6 +1477,26 @@ function offDutyNotText(game: Game, run: RunState): string | null {
   }
 }
 
+/** `LeadView.ready` for a lead to one hard case: the fight started on a copy of the run, and its first blows read as the fight would show them. */
+function readyView(game: Game, state: GameState, open: OpenLead, def: LeadDef): { readonly ready?: ReadyView } {
+  if (def.target.kind !== "case") return {};
+  const kase = caseDef(game.content, def.target.case);
+  if (kase.tier !== "elite") return {};
+  const copy = cloneState(state);
+  startEncounter({ game, state: copy, log: quietLog }, { caseId: kase.id, soured: open.soured, street: null });
+  if (copy.screen.screen !== "encounter") return {};
+  const es = encSim({ game, state: copy, log: quietLog });
+  const here = es.enc.enemies.length;
+  for (const e of es.enc.enemies) e.justIn = false;
+  const soon = (due: (typeof es.enc.waves)[number]["due"]) => due !== null && (typeof due === "number" ? due : due[0]) <= 2;
+  const there = (s: EnemySlot) => s.ifFlag === undefined || hasFlag(state.run, s.ifFlag);
+  const second = es.enc.waves.reduce((n, w, i) => n + (soon(w.due) ? kase.waves[i]!.enemies.filter(there).length : 0), 0);
+  const about = whoItIsAbout(game, kase.id);
+  if (about === null) return {};
+  const health = (day: number) => enemyMaxHp(game, { ...state.run, day }, game.content.enemies[about.enemy]!, kase);
+  return { ready: { people: here + second, blow: encounterView(es, []).incoming.total, who: { name: about.name, health: health(state.run.day), tomorrow: health(state.run.day + 1) } } };
+}
+
 function screenView(game: Game, state: GameState, legal: readonly LegalAction[], wilds: ReadonlySet<CardSymbol>): ScreenView {
   const run = state.run;
   const screen = state.screen;
@@ -1503,6 +1538,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
             pushedOutNext: info.pushedOutNext,
             ...(open.tip === true ? { tip: true as const } : {}),
             ...leadFind(game, run, def),
+            ...readyView(game, state, open, def),
             ...(def.kind === "elite" || (def.target.kind === "case" ? [def.target.case] : def.target.routes.map((r) => r.case)).some((c) => caseDef(game.content, c).tier === "elite") ? { harder: true as const } : {}),
           };
         }),
