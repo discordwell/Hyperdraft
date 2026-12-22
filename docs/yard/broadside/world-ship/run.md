@@ -113,7 +113,7 @@ It never costs a rule of the fight, a machine or an order: she is weaker for it 
 
 ## The numbers
 
-600 runs in each of three manners on Hard, `node walk.mjs 600`, with a stand-in for the fight; means over those who came to the last lamp. What it pays follows from the table and from how these three choose. How often it is won proves nothing yet: how much a card or a machine cheapens a fight is a guess.
+600 runs in each of three manners on Hard, `node walk.mjs 600`, with a stand-in for the fight; means over those who came to the last lamp. What it pays follows from the table and from how these three choose. How often it is won proves nothing yet: how much a card or a machine cheapens a fight, and how much each road asks, are guesses, set so that the planner wins a third.
 
 | In a run | Careful | Planning | Greedy | Spire |
 |---|---|---|---|---|
@@ -127,7 +127,7 @@ It never costs a rule of the fight, a machine or an order: she is weaker for it 
 | Of 100 runs, past the first, second, third lamp | 80, 47, 15 | 79, 59, 33 | 48, 23, 12 | 9 win, whoever plays |
 
 - **What the picked fight has to be set to, on Hard, for whoever looks three turns ahead:** a fight costs 2 of 12 lights, a hard one 4, a last one 7, and in proportion on the later roads. Counted on the three toys' own voyages (96 of Full Side, 96 of Six Sides, 128 of Her Shadow): their first fights cost 1.7, their second and third 7. So those are last fights. Hard ones, between the two, are still to be made.
-- **What it is for:** whoever takes no hard fight comes past the first road as often as the planner and fails on the last two; whoever takes them all fails on the first.
+- **What to aim at,** and what those guesses were set to show: whoever takes no hard fight comes past the first road as often as the planner and fails on the last two; whoever takes them all fails on the first.
 - **Far from Spire on purpose:** half the fights and half the offers, as a fight here takes four minutes. Goodwill buys one thing at each visit to the Works, seldom two. Half as many machines, since each has a place on her and takes something away.
 
 ## For whoever builds it
