@@ -120,7 +120,7 @@ const paper = (lit: boolean) => drawn((p) => {
   const ball = "M72 42H128C164 58 172 118 128 146H72C28 118 36 58 72 42Z", ribs = "M52 58Q100 68 148 58M40 76Q100 88 160 76M37 96Q100 108 163 96M42 116Q100 128 158 116M56 133Q100 143 144 133";
   return (
     (lit ? p.glow(100, 96, 98, fires.warm.light, 0.6) : "") +
-    p.line("M100 4V34", stuff.rope.light, 5) + p.solid(ball, lit ? coral : { light: coral.base, base: coral.dark, dark: "#5a2342" }, { shade: 12 }) +
+    p.line("M100 4V34", stuff.rope.light, 5) + p.solid(ball, lit ? coral : stuff.coralOut, { shade: 12 }) +
     (lit ? p.inside(ball, p.glow(100, 104, 66, fires.warm.heart, 1) + p.glow(100, 112, 40, fires.warm.heart, 1)) : "") +
     p.inside(ball, p.line(ribs, coral.dark, 4, 0.75) + p.line("M66 40Q48 94 66 148M100 40V148M134 40Q152 94 134 148", coral.dark, 2.5, 0.4)) + (lit ? p.inside(ball, p.at(100, 128, p.flame(0, 0, 44, "warm"))) : "") +
     p.solid(slab(68, 32, 64, 14, 5), wood) + p.solid(slab(70, 142, 60, 13, 5), wood) +
