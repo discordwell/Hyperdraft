@@ -28,7 +28,7 @@ describe("1. Lights", () => {
     expect(won(2, { first: "cover" })).toMatchObject({ lit: 2, last: "kept" });
     expect(won(2, { first: "cover+" })).toMatchObject({ lit: 3, last: "lit" });
     expect(won(1, { relics: ["dark"] })).toMatchObject({ lit: 0 });
-    expect(won(1, { relics: ["star"], lit: 3 })).toMatchObject({ lit: 3, last: "lit" });
+    expect(won(1, { relics: ["star"], lit: 1 })).toMatchObject({ lit: 1, last: "lit" });
   });
 
   it("heals 3 for each light a win puts out, up to most health, and says so before the blow", () => {
@@ -354,9 +354,9 @@ describe("5. Burning", () => {
 describe("6. Costs that change", () => {
   it("shows what a card costs now, never under 0", () => {
     const s = fight(["shellback+", "stream", "hush", "ripples", "fold", ...FILL]);
-    expect([costs(s, "Shellback"), costs(s, "Slipstream"), costs(s, "Hush")]).toEqual([1, 4, 2]);
+    expect([costs(s, "Shellback"), costs(s, "Slipstream"), costs(s, "Hush")]).toEqual([1, 3, 2]);
     const set = play(s, "play:4", "play:5");
-    expect([costs(set, "Shellback"), costs(set, "Slipstream"), costs(set, "Hush")]).toEqual([1, 2, 1]);
+    expect([costs(set, "Shellback"), costs(set, "Slipstream"), costs(set, "Hush")]).toEqual([1, 1, 1]);
     enc(set).player.block = 15;
     expect(costs(set, "Shellback")).toBe(0);
     const low = fight(["low", "sunrise+", "foam+", "fold", "fold"]);
@@ -645,8 +645,8 @@ describe("13. Marks", () => {
       const s = fight(["spines", "buoy", "sparkle", "spines+", ...FILL, ...FILL]);
       Object.assign(enc(s).enemies[0]!.statuses, { grit, exposed });
       const each = Math.floor(nums("spines")[0]! * (exposed ? 1.5 : 1));
-      expect(lost(play(s, "play:1:e1"))).toEqual([each * (1 + exposed)]);
-      expect(lost(play(s, "play:4:e1"))).toEqual([Math.floor(nums("spines+")[0]! * (exposed ? 1.5 : 1)) * (2 + exposed)]);
+      expect(lost(play(s, "play:1:e1"))).toEqual([each * (2 + exposed)]);
+      expect(lost(play(s, "play:4:e1"))).toEqual([Math.floor(nums("spines+")[0]! * (exposed ? 1.5 : 1)) * (3 + exposed)]);
       expect(page(play(s, "play:2:e1")).hand).toHaveLength(4 + 2);
       expect(page(play(s, "play:3:e1")).energy).toBe(3 + 1 + exposed);
     }

@@ -134,7 +134,7 @@ Bleeding does its damage as the foe's turn comes, so you mark early and wait. Ca
 | **Red Buoy** `buoy` | 1 | common | Apply 2 Exposed and 5 Bleeding. Draw a card for each kind of mark on the foe. | Apply 2 Exposed and 5 Bleeding. Draw a card and gain 1 Flame for each kind of mark on the foe. | Cards for different marks |  |  |
 | **Drift Net** `drift` | 1 | common | Gain 9 Block. Move every mark on you to a foe. | Gain 9 Block. Move every mark on you to every foe. | Gives their marks back | the Wall | 13 |
 | **Prism** `prism` | 1 | uncommon | Apply 2 Exposed and 8 Bleeding. Every other foe gains all the marks this one has. | Apply 2 Exposed and 11 Bleeding. Every other foe gains all the marks this one has. | One foe's marks to all |  | 13 |
-| **Urchin Spines** `spines` | 1 | uncommon | Apply 7 Bleeding. Deal damage equal to its Bleeding, once for each kind of mark on it. | Apply 9 Bleeding. Deal damage equal to its Bleeding, and again for each kind of mark on it. | Payoff: Bleeding times marks | the Wick |  |
+| **Urchin Spines** `spines` | 1 | uncommon | Apply 7 Bleeding. Deal damage equal to its Bleeding, and again for each kind of mark on it. | Apply 9 Bleeding. Deal damage equal to its Bleeding, and again for each kind of mark on it. | Payoff: Bleeding times marks | the Wick |  |
 | **Razor Shells** `shells` | 1 | uncommon | Apply 3 Bleeding. Gain Block equal to the foe's Bleeding. | Apply 3 Bleeding. Gain Block equal to the Bleeding on every foe. | Bleeding as Block | the Wall | 11+ |
 | **Feeding Frenzy** `shoal` (Power) | 1 | uncommon | Apply 4 Bleeding to every foe. For each kind of mark a card puts on a foe, deal 14 damage to it. | Apply 4 Bleeding to every foe. For each kind of mark a card puts on a foe, deal it 14 damage plus its Bleeding. | Every mark is a hit |  | 13 |
 | **Nettle Sting** `sting` | 2 | uncommon | Deal 18 damage. Apply Bleeding equal to half the damage done. Burns. | Deal 18 damage to every foe. Apply Bleeding equal to half the damage done. Burns. | One great blow becomes Bleeding | the Wick | 13 |
@@ -185,7 +185,7 @@ You play many cheap cards. Fireflies are plays that cost nothing, and a few card
 | **Low Flight** `swoop` | 1 | common | Deal 12 damage. With 0 energy left, hit again. | Deal 12 damage. With 0 energy left, hit again for each card you played this turn. | Pays you to let go of the last energy | the Wick |  |
 | **Leave the Nest** `nest` | 1 | common | Deal 18 damage. After 4 other cards this turn, gain 2 energy. Burns. | Deal 18 damage. After 4 other cards this turn, hit again and gain 2 energy. Burns. | Energy in the middle of a long turn |  |  |
 | **Kingfisher** `diver` | 1 | common | Deal 16 damage. If it fells the foe, gain 1 energy and draw 2 cards. | Deal 16 damage. If it fells the foe, gain 1 energy, draw 2 cards and take this card back. | Asks whom to finish first |  | small+ |
-| **Slipstream** `stream` | 4 | uncommon | Deal 15 damage twice. Costs 1 less for each card you played this turn. | Deal 15 damage 3 times. Costs 1 less for each card you played this turn. | Payoff: free after a long turn | the Wick | 6 |
+| **Slipstream** `stream` | 3 | uncommon | Deal 15 damage twice. Costs 1 less for each card you played this turn. | Deal 15 damage 3 times. Costs 1 less for each card you played this turn. | Payoff: free after a long turn | the Wick | 6 |
 | **Moth Dance** `dance` (Power) | 1 | uncommon | Put 2 Fireflies in your hand. Whenever you play a card that costs nothing, deal 5 damage to every foe. | Now and each turn, put 2 Fireflies in your hand. Whenever you play a card that costs nothing, deal 5 damage to every foe. | Free cards strike everyone | the Ash | 4, 12 |
 | **Updraft** `updraft` | 0 | uncommon | Lose 1 Flame. Draw 2 cards. | Lose 1 Flame. Draw until you hold 6 cards. | Flame into cards | the Wick | 11+, 14 |
 | **Moth Swarm** `swarm` | 1 | uncommon | Put a Firefly in your hand for each card you played this turn, this one too. Burns. | Put a Firefly in your hand for each card you played this turn, this one too. Your Fireflies do 2 more damage this fight. Burns. | A long turn makes a longer one | the Ash | 4 |
@@ -250,7 +250,7 @@ Coral Crown gives its Flame and asks for nothing. The others give something ever
 
 | Name | Text | What it asks for | Plans | Rules |
 | --- | --- | --- | --- | --- |
-| **North Star** `star` | 1 more energy each turn. Your lantern holds no more than 3 lights. | Energy for the long streak | the Wall, the Brine, the Tide | 1 |
+| **North Star** `star` | 1 more energy each turn. Your lantern holds only 1 light. | Energy, for a lantern that never grows | the Wall, the Brine, the Tide | 1 |
 | **Star Chart** `chart` | Draw 2 more cards each turn. Every fight you win puts a Soot in your deck. | More cards, and more bad ones | the Ash, the Wings | small |
 | **Tide Clock** `clock` | 2 more energy each turn. Draw 1 fewer card each turn. | Dear cards, few of them | the Tide, the Wall |  |
 | **Black Candle** `candle` | The first card each turn that brings you to 1 energy happens twice. Draw 1 fewer card each turn. | Every turn has one right last card | the Wick | 2, 10, 14 |
