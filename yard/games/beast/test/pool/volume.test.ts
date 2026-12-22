@@ -273,8 +273,8 @@ describe("the Volume's words, as the cage renders them", () => {
       "Frighten every loose thing 2. Calm the cage: every loose thing takes one and a half times the panic calmed as Fright. Put up as many bars as a third of the panic calmed. Quiet.",
     ]);
     expect([text("stage_dive", 0), text("stage_dive", 1)]).toEqual([
-      "Frighten a thing 4. Frighten it 3 for each point of big noise this turn. Quiet.",
-      "Frighten a thing 6. Frighten it 4 for each point of big noise this turn. Quiet.",
+      "Frighten a thing 4, and 4 more for each point of big noise this turn, but never past its nerve. Quiet.",
+      "Frighten a thing 4, and 6 more for each point of big noise this turn, but never past its nerve. Quiet.",
     ]);
     expect([text("speaker_stack", 0), text("speaker_stack", 1)]).toEqual([
       "For the rest of the fight, every Loud number of 3 or more also puts up that many bars as it lands. Put up 4 bars. Used up. Loud 2.",

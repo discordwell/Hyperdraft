@@ -8,8 +8,10 @@
 // A Hundred Days' cell of one); Slam the Door on an empty cage or short bars shuts nothing and leaves no mark (LN249).
 // A tight dare (2026-12-22, Double Dare) is won by a door the bars held with its bet to spare or fewer, whatever it shuts
 // on, and lost by any other.
+// A dare on a clean break is won by what clean.ts says.
 
 import type { OpenDare, TurnMark, Verdict } from "../types.ts";
+import { cleanDoor } from "./clean.ts";
 
 /** One dare's verdict by this turn's marks. */
 export function judge(d: OpenDare, marks: readonly TurnMark[]): Verdict {
@@ -17,6 +19,7 @@ export function judge(d: OpenDare, marks: readonly TurnMark[]): Verdict {
   if (mark === undefined) return "open";
   if (mark.kind !== "door") return "lost";
   if (d.tight === true) return mark.spare !== undefined && mark.spare <= d.bet ? "won" : "lost";
+  if (d.clean !== undefined) return cleanDoor(mark) ? "won" : "lost";
   return mark.heads >= d.bet ? "won" : "lost";
 }
 

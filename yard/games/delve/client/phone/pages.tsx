@@ -16,15 +16,15 @@ import type { PhoneFightLayout } from "./fight.tsx";
 
 // ---- the run bar -------------------------------------------------------------------------------------------------
 
-/** What the bar holds at the moment: a rest just taken, the keepsakes held, the keepers' count, the ore's metals. */
-export type BarNeeds = { readonly rested: boolean; readonly keepsakes: number; readonly keepers: boolean; readonly ore: number };
+/** What the bar holds at the moment: a rest just taken, the keepsakes held, the keepers' count, the ore's metals, the run's deal. */
+export type BarNeeds = { readonly rested: boolean; readonly keepsakes: number; readonly keepers: boolean; readonly ore: number; readonly deal: boolean };
 
 /**
  * Each bar item's width on a phone: its glyph (18) and its number at 13 px, a finger wide at least. Health holds
  * "999/999". The keepsakes fold to one chip (the first one's picture and "+N"); a tap lists them all. The ore folds to
  * one chip too (`oreFolded`) when the bar has no room for a chip a metal.
  */
-export const BAR_ITEM = { health: 88, rested: 52, gold: 56, keepsakes: 56, keepers: 56, depth: 56, ore: 48, oreFolded: 64, deck: 56, stats: TAP, settings: TAP } as const;
+export const BAR_ITEM = { health: 88, rested: 52, gold: 56, keepsakes: 56, keepers: 56, deal: TAP, depth: 56, ore: 48, oreFolded: 64, deck: 56, stats: TAP, settings: TAP } as const;
 const BAR_GAP = 4;
 
 /** The run bar on a phone: its items, left and right, as the desk's bar orders them (bar.tsx `TopBar`). */
@@ -34,6 +34,7 @@ export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolde
   left.push(["gold", BAR_ITEM.gold, "explain"]);
   if (need.keepsakes > 0) left.push(["keepsakes", BAR_ITEM.keepsakes, "explain"]);
   if (need.keepers) left.push(["keepers", BAR_ITEM.keepers, "explain"]);
+  if (need.deal) left.push(["deal", BAR_ITEM.deal, "explain"]);
   const right = (fold: boolean): [string, number, Part["kind"]][] => [
     ["depth", BAR_ITEM.depth, "explain"],
     ...(fold ? ([["ore", BAR_ITEM.oreFolded, "explain"]] as [string, number, Part["kind"]][]) : Array.from({ length: need.ore }, (_, i): [string, number, Part["kind"]] => [`ore ${i}`, BAR_ITEM.ore, "explain"])),

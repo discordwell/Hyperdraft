@@ -49,13 +49,13 @@ export const PROMISES = [
   "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
   "There is no energy. A card costs nothing to play; its price is its Loud number, Fright on everything not shut in, in the cage or out, its own target too.",
   "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. In the cage no card can aim at it.",
-  "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage halfway: each thing's panic is halved, rounded down. A calm he finds takes all of it, and pays for what it takes.",
+  "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage halfway: each thing's panic is halved, rounded down. A calm he finds takes all of it from what it calms.",
   "When the bars cover the push, the end of the turn shuts the door on everything in the cage as one cell. The cell takes every bar. An empty cage keeps its bars.",
   "A short cage offers two ends. Held, he loses the door's price in health for each bar short, Block does not stop it, and the door shuts. Holding is not offered when it would end the run.",
   // A4 r3 (the integrator, 2026-12-21; LN704, LN717, LN719): a burst no longer takes the bars; what gets out breaks them.
   "A burst lets everything out at half its nerve with no panic, Cornered once more. On the things' turn each hit of what got out breaks the bars still up first, a bar a point, and only the rest reaches him; bars it does not break stay up. Nothing it lets out can run back in without being frightened again.",
   "A Cornered thing hits half again as hard for each time it got out, until it is caged.",
-  "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize takes a thing's move; a card that gives one is used up, and a boss that counts still counts the move he loses.",
+  "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize or Cut to Black takes a thing's move; a card that takes one is used up, and a boss that counts still counts the move he loses.",
   "What the screen shows before the end of the turn is what the end of the turn does.",
   "The fight is won only when the last thing is shut in.",
   "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn.",
@@ -92,7 +92,8 @@ const SCALES_SAID = {
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:a quarter|three quarters|\d+%) of your bars)\b|\bfor every \d+ bars\b/i,
   // 2026-12-22: Double Dare counts by it, and Cage Match pays the weaker one's push.
   "the push in the cage": /\bthe push in the cage\b|\bfor every \d+ the cage pushes\b|\bthe weaker one's push\b/i,
-  "things in the cage": "for each thing in the cage",
+  "things in the cage": /\bfor each thing in the cage\b(?! with no panic)/i,
+  "things in the cage with no panic": "for each thing in the cage with no panic",
   "classes in the cage": "for each different class in the cage",
   // 2026-12-21 (LN743): what a found calm pays reads the panic it took off.
   "panic in the cage": /\bthe panic in the cage\b|\bpanic calmed\b/i,
@@ -104,7 +105,7 @@ const SCALES_SAID = {
   // A3 r1's contract (2026-12-17; synthesis 12.2, "Reads"): the pool's new counts, in the words the synthesis gives each
   // reader. A part that words its reader otherwise says so in its report, and the integrator moves the words here.
   // A3 r1's integrator (P-dread's report): Contagious copies all of it; the better faces say "three quarters of".
-  "its Creeped Out": /\b(?:double|twice|half|all|one and a half times|three quarters(?: of)?|a third of|a quarter of|three times) its Creeped Out\b/i,
+  "its Creeped Out": /\bfor each Creeped Out on it\b|\b(?:double|twice|half|all|one and a half times|three quarters(?: of)?|a third of|a quarter of|three times) its Creeped Out\b/i,
   "Creeped Out on what is loose": "the Creeped Out on every loose thing",
   "Fright on what is loose": /\b(?:half|three quarters(?: of)?|a third of|a quarter of) its Fright\b/i,
   // 2026-12-22: Slam the Door's better face reads the heads its own door shut in.
@@ -161,18 +162,19 @@ export const WAITING = {
  * common, 55 uncommon, 30 rare; the probe's 49 kept and 72 new. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 80 scalers (2026-12-22: Selfie's better face
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 82 scalers (2026-12-22: Selfie's better face
  * reads Starstruck; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
- * hand; Shout-Out reads marks, Free Samples heads loose, Lose Count what a thing's hits lose, and the two prizes the hit
- * they take away; Hype Man, Like and Subscribe, Encore, Gift Card and Double Dare read a count; Hello, Everybody!'s, Plus
- * One's, Knitted for You's and Slam the Door's better faces read the loose, the guests and the cell; 2026-12-21, LN743:
- * the found calms Hold Still, Quiet on Set!, Bump in the Night and Mic Drop pay by
- * the panic they take off, as Mosh Pit and Reaction Shot did; A3 r2: Thumbnail Face reads Hype, as Block since the
+ * hand; Put Up Bars' better face reads the things in the cage with no panic, Duck's the panic it calms and Under the Bed's
+ * the Creeped Out on its thing; Shout-Out reads marks, Free Samples heads loose, Lose Count what a thing's hits lose, and
+ * the two prizes the hit they take away; Hype Man, Like and Subscribe, Encore, Gift Card and Double Dare read a count;
+ * Hello, Everybody!'s, Plus One's, Knitted for You's and Slam the Door's better faces read the loose, the guests and the
+ * cell; 2026-12-21, LN743: the found calms Hold Still, Quiet on Set! and Mic Drop pay by the panic they take off, as Mosh
+ * Pit and Reaction Shot did; A3 r2: Thumbnail Face reads Hype, as Block since the
  * referee's G3; the probe's 22, Lean In Hard now reading heads, and 33 new cards; the probe's: 8.7's eighteen, Go Viral,
  * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 129, relics: 62, scalers: 80 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 82 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

@@ -83,10 +83,10 @@ const frights = (s: GameState): number[] => read(s).enc.enemies.map((e) => e.max
 function face(k: DareKey, tier: number): { readonly n: number; readonly bet: number; readonly as: DareCardEv; readonly pays: number; readonly loud: number } {
   const f = tier > 0 ? DARE_KINDS[k].upgraded : DARE_KINDS[k].base;
   const ops = f.ops as readonly Readonly<Record<string, number | string>>[];
-  const taken = ops.find((o) => "bet" in o) as unknown as { readonly bet: number; readonly as: DareCardEv };
-  const { bet, as } = taken;
+  const { bet, as } = ops.find((o) => "bet" in o) as unknown as { readonly bet: number; readonly as: DareCardEv };
   const act = ops.find((o) => !("bet" in o) && !(o["cage"] === "dared"))!;
-  return { n: ("n" in act ? act["n"] : Object.values(act)[0]) as number, bet, as, pays: as === "betTight" ? T.tightPays : T.paysPerHead * bet, loud: f.loud };
+  const pays = as === "betTight" ? T.tightPays : as === "betClean" ? T.cleanPays : T.paysPerHead * bet;
+  return { n: ("n" in act ? act["n"] : Object.values(act)[0]) as number, bet, as, pays, loud: f.loud };
 }
 
 // ---- the contract's checks -----------------------------------------------------------------------------------------
@@ -121,10 +121,11 @@ describe("the dares' words (synthesis 5.10, 10; judge-true-text 6): each opens w
     it(`${DARE_KINDS[k].name}`, () => {
       for (const tier of TIERS) {
         const text = cardTextAt({ game: pack, combat: null }, pack.content.cards[kindId(k)]!, tier);
-        const { as, pays } = face(k, tier);
-        expect(text.startsWith(as === "betTight" ? "Dare: next door shuts, not held, with 2 bars to spare or fewer. " : "Dare: next door catches "), text).toBe(true);
-        const ahead = as === "betAhead" ? `, and ${T.aheadBars} bars up as your next fight starts` : "";
-        expect(text, "the stakes before it is played").toContain(`Won: ${pays} prize money${ahead}. Lost: ${T.forfeit} health.`);
+        const { bet, as, pays } = face(k, tier);
+        const door = as === "betTight" ? "shuts, not held, with 2 bars to spare or fewer" : as === "betClean" ? "shuts with no panic in the cage" : "catches ";
+        expect(text.startsWith(`Dare: next door ${door}`), text).toBe(true);
+        const more = as === "betAhead" ? `, and ${T.aheadBars} bars up as your next fight starts` : as === "betClean" && bet > 0 ? `, and ${bet} more for each head past the first` : "";
+        expect(text, "the stakes before it is played").toContain(`Won: ${pays} prize money${more}. Lost: ${T.forfeit} health.`);
         expect(text).toContain("Used up.");
         expect([k, tier, wordCount(text) <= TARGETS["cards.words"].value]).toEqual([k, tier, true]);
       }
@@ -149,7 +150,8 @@ function played(k: DareKey, tier: number, relics: readonly TrophyKey[] = [], at?
  */
 function opened(k: DareKey, tier: number, p: ReturnType<typeof played>, done: GameState = p.after): void {
   const { bet, as, pays } = face(k, tier);
-  expect(dareIn(p.after).open.map((d) => [d.bet, d.forfeit, d.pays, d.tight, d.ahead]), "its dare").toEqual([[bet, T.forfeit, pays, as === "betTight" ? true : undefined, as === "betAhead" ? T.aheadBars : undefined]]);
+  const clean = as === "betClean" ? { perHead: bet } : undefined;
+  expect(dareIn(p.after).open.map((d) => [d.bet, d.forfeit, d.pays, d.tight, d.ahead, d.clean]), "its dare").toEqual([[clean === undefined ? bet : 1, T.forfeit, pays, as === "betTight" ? true : undefined, as === "betAhead" ? T.aheadBars : undefined, clean]]);
   expect(cageIn(p.after).dares - cageIn(p.s).dares, "the cage counts the dare taken").toBe(1);
   expect(read(done).enc.piles.exhausted, "used up").toContain(p.uid);
 }
@@ -282,8 +284,8 @@ describe("Last to Leave's better face: 14 bars more, up as the next fight starts
   };
 
   it("won, it keeps the bars for the next fight, twice as many under Double or Nothing; the plain face keeps none", () => {
-    expect([left(0).run, left(0).ends]).toEqual([{ owed: [] }, ["won:10"]]);
-    expect([left(1).run, left(1).ends]).toEqual([{ owed: [], ahead: T.aheadBars }, ["won:10", `ahead:${T.aheadBars}`]]);
+    expect([left(0).run, left(0).ends]).toEqual([{ owed: [], paid: 10 }, ["won:10"]]);
+    expect([left(1).run, left(1).ends]).toEqual([{ owed: [], ahead: T.aheadBars, paid: 10 }, ["won:10", `ahead:${T.aheadBars}`]]);
     expect(left(1, ["double"]).run.ahead).toBe(2 * T.aheadBars);
   });
 

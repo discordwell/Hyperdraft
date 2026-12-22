@@ -25,6 +25,9 @@
 // forfeit, rounded down, as the dare is taken. So every forfeit the screen shows, books, owes or lands is the one that
 // lands, and nothing is counted once a fight.
 //
+// 2026-12-22: Don't Flinch's dare is on a door with no panic in the cage, not on a head count. What wins it, what it pays
+// and how it is said are clean.ts's; everything else here is every dare's.
+//
 // It states no `cleared` say: a say may only hold a room open by bringing someone in, and the dare brings no one, so
 // the close judges the same dares by the same marks (T3 r5 referee, G3: "its `cleared` say or `run.close`"; T4 r2's
 // verifier, finding 1: the outcome is the same either way, and mechanic.contract's probe cannot clear a room that
@@ -39,8 +42,9 @@ import { caseDef, dealHit, emitMech, gainGold, isLastAct, moneyWord } from "../.
 import { trophyId } from "../../content/keys.ts";
 import type { CardData, DareCardEv, DareRun, DareState, OpenDare, TrophyKey, Verdict } from "../types.ts";
 import { CAGE, DARE, DARE_CARD_EVS, turnMarks } from "../types.ts";
-import { endForecast } from "../cage/words.ts";
+import { endForecast, panicNow } from "../cage/words.ts";
 import { BAR, moneyWorth } from "../cage/value.ts";
+import { CLEAN_DOOR, SHUTS_CLEAN, cleanPaySaid, wonPay } from "./clean.ts";
 import { judge } from "./judge.ts";
 import type { DareNumbers } from "./tuning.ts";
 import { DARE_TUNING, dareTuning } from "./tuning.ts";
@@ -86,7 +90,7 @@ function forfeitAt(t: DareNumbers, open: number, relics: readonly string[]): num
 const isBet = (ev: unknown): ev is DareCardEv => (DARE_CARD_EVS as readonly unknown[]).includes(ev);
 
 /** What a dare taken by one of a card's bets bets on and pays (types.ts `DareCardEv`). */
-function stakeOf(t: DareNumbers, ev: DareCardEv, n: number): Pick<OpenDare, "bet" | "pays" | "tight" | "ahead"> {
+function stakeOf(t: DareNumbers, ev: DareCardEv, n: number): Pick<OpenDare, "bet" | "pays" | "tight" | "ahead" | "clean"> {
   switch (ev) {
     case "bet":
       return { bet: n, pays: t.paysPerHead * n };
@@ -94,12 +98,14 @@ function stakeOf(t: DareNumbers, ev: DareCardEv, n: number): Pick<OpenDare, "bet
       return { bet: n, pays: t.paysPerHead * n, ahead: t.aheadBars };
     case "betTight":
       return { bet: n, pays: t.tightPays, tight: true };
+    case "betClean":
+      return { bet: 1, pays: t.cleanPays, clean: { perHead: n } };
   }
 }
 
 /** What wins a dare, as a card, its line and its event say it: "next door catches two or more". */
-const betsOn = (d: Pick<OpenDare, "bet" | "tight">, door: string, catches: string): string =>
-  d.tight === true ? `${door} shuts, not held, with ${d.bet} ${d.bet === 1 ? "bar" : "bars"} to spare or fewer` : `${door} ${catches} ${headWord(d.bet)} or more`;
+const betsOn = (d: Pick<OpenDare, "bet" | "tight" | "clean">, door: string, catches: string): string =>
+  d.clean !== undefined ? `${door} ${SHUTS_CLEAN}` : d.tight === true ? `${door} shuts, not held, with ${d.bet} ${d.bet === 1 ? "bar" : "bars"} to spare or fewer` : `${door} ${catches} ${headWord(d.bet)} or more`;
 
 /** What a won dare's pay is multiplied by under the relics the run holds: twice under Double or Nothing. */
 const payTimes = (relics: readonly string[]): number => (holds(relics, "double") ? 2 : 1);
@@ -124,9 +130,10 @@ export function openNow(es: EncSim, d: DareState): readonly OpenDare[] {
  */
 function pay(es: EncSim, d: DareState, x: OpenDare): void {
   const twice = has(es, "double");
-  const n = x.pays * payTimes(es.run.relics);
+  const n = wonPay(x, turnMarks(es)) * payTimes(es.run.relics);
   emit(es, "won", n, x.card, twice ? () => "Dare won, and Double or Nothing pays it twice." : undefined);
   gainGold(es, n);
+  d.paid = (d.paid ?? 0) + n;
   if (x.ahead === undefined || lastFight(es)) return;
   const bars = x.ahead * payTimes(es.run.relics);
   d.ahead = (d.ahead ?? 0) + bars;
@@ -191,7 +198,7 @@ function mechOps(id: string, x: unknown, out: { readonly ev: unknown; readonly n
 function tuningFaults(t: DareNumbers): MechFault[] {
   const out: MechFault[] = [];
   const path = "tuning.mech.dare";
-  for (const k of ["forfeit", "step", "budgetPrice"] as const)
+  for (const k of ["forfeit", "step", "budgetPrice", "cleanPays"] as const)
     if (!Number.isInteger(t[k]) || t[k] < 0) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 0 or more` });
   for (const k of ["tightPays", "aheadBars"] as const)
     if (!Number.isInteger(t[k]) || t[k] < 1) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a won dare pays a whole number of 1 or more, or it names no pay` });
@@ -216,7 +223,9 @@ function cardFaults(def: CardDef): MechFault[] {
     if (group !== "dare" && ops.length === 0) continue;
     for (const op of ops) {
       if (!isBet(op.ev)) out.push({ code: "word", path, message: `${def.name} says "${String(op.ev)}" to the dare, which hears only a bet (${DARE_CARD_EVS.join(", ")})` });
-      else if (!Number.isInteger(op.n) || (op.n as number) < 1)
+      else if (op.ev === "betClean") {
+        if (!Number.isInteger(op.n) || (op.n as number) < 0) out.push({ code: "bet", path, message: `${def.name}'s dare pays ${JSON.stringify(op.n)} more for each head: a whole number of 0 or more` });
+      } else if (!Number.isInteger(op.n) || (op.n as number) < 1)
         out.push({ code: "bet", path, message: `${def.name}'s bet is ${JSON.stringify(op.n)}: a dare bets on a whole number of things or of bars to spare, 1 or more` });
     }
     const bets = ops.filter((op) => isBet(op.ev)).length;
@@ -247,7 +256,7 @@ export function dareValue(es: EncSim, d: DareState, runWorth = 1): number {
   const times = payTimes(es.run.relics);
   const bars = (n: number): number => (lastFight(es) ? 0 : n * BAR * runWorth);
   let v = bars(d.ahead ?? 0) - d.due.reduce((a, n) => a + n, 0);
-  for (const x of d.open) v += judge(x, marks) === "won" ? x.pays * times * GOLD_WORTH * runWorth + bars((x.ahead ?? 0) * times) : -x.forfeit;
+  for (const x of d.open) v += judge(x, marks) === "won" ? wonPay(x, marks) * times * GOLD_WORTH * runWorth + bars((x.ahead ?? 0) * times) : -x.forfeit;
   return v;
 }
 
@@ -275,9 +284,9 @@ export function dareRelicWorth(game: Game, relic: RelicId): number {
 /**
  * What one play of a card's bet is worth, in health (core `Mechanic.cardWorth`; T5 r8, looker-rules finding 2): won, its
  * pay at the game's price of prize money (what it buys of a common card, as the cage prices a cell's pay); lost, its
- * forfeit. A door shuts on two or more about half the time (`WON_SHARE`), and each head past two halves that again; the
- * bars a won one puts up in the next fight are bars. 0
- * for a card with no bet; what its cage operations do is the cage's.
+ * forfeit. A door shuts on two or more about half the time (`WON_SHARE`), and each head past two halves that again; a door
+ * shuts with no panic in the cage as often as it shuts on two, and on a head past the first about half those times; the
+ * bars a won one puts up in the next fight are bars. 0 for a card with no bet; what its cage operations do is the cage's.
  */
 export function dareCardWorth(game: Game, card: CardId, upgraded: boolean): number {
   const def = game.content.cards[card];
@@ -287,7 +296,7 @@ export function dareCardWorth(game: Game, card: CardId, upgraded: boolean): numb
     if (!isBet(o.ev) || typeof o.n !== "number") return sum;
     const x = stakeOf(t, o.ev, o.n);
     const won = x.tight === true ? TIGHT_SHARE : WON_SHARE ** Math.max(1, x.bet - 1);
-    return sum + won * (x.pays * moneyWorth(game) + (x.ahead ?? 0) * BAR) - (1 - won) * t.forfeit;
+    return sum + won * ((x.pays + (x.clean?.perHead ?? 0) * WON_SHARE) * moneyWorth(game) + (x.ahead ?? 0) * BAR) - (1 - won) * t.forfeit;
   }, 0);
   return Math.round(v * 10) / 10;
 }
@@ -328,12 +337,18 @@ export const DARE_COUNTS: readonly CountDef[] = [
     // T5 r5 (triage O3): a dare acts where it is judged, as the turn ends, and the engine reads its cost there (sim
     // counts.ts: where the two copies first part); the forfeit it books lands as the next turn starts, as the words say.
     // T5 r7 (LN354; ask T5-count-money): a won dare pays the run its prize money there too, which the sentence says.
-    says: "A dare card opens one. As my turn ends, money if my door shut as it bet, or a forfeit of health that lands next turn. The card is gone for the fight.",
+    says: "A dare card opens one. As my turn ends, money if my door did what I bet it would, or a forfeit of health that lands next turn. The card is gone for the fight.",
     claims: { raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "pays", when: "turn-end" }, { move: "costs", when: "turn-end" }] },
   },
 ];
 
 // ---- what a player sees --------------------------------------------------------------------------------------------
+
+/**
+ * One dare as a player sees it. `clean`: it is on a door with no panic in the cage, not on a number of heads (its `bet` is
+ * the one head any door has), and pays `perHead` more for each head past the first; met, `pays` is the whole of it.
+ */
+export type DareSeen = { readonly bet: number; readonly forfeit: number; readonly pays: number; readonly now: Verdict; readonly end?: DareEnd; readonly tight?: true; readonly ahead?: number; readonly clean?: { readonly perHead: number } };
 
 /**
  * `observe`'s view (13.2): each dare taken and not yet paid or billed, with its bet, its forfeit (the one that lands:
@@ -343,7 +358,7 @@ export const DARE_COUNTS: readonly CountDef[] = [
  * paid; the view's own `ahead` the bars won for the next fight, each absent where there is none.
  */
 export type DareView = {
-  readonly open: readonly { readonly bet: number; readonly forfeit: number; readonly pays: number; readonly now: Verdict; readonly end?: DareEnd; readonly tight?: true; readonly ahead?: number }[];
+  readonly open: readonly DareSeen[];
   readonly due: readonly number[];
   readonly ahead?: number;
   /**
@@ -376,16 +391,16 @@ export type DareView = {
  */
 export type DareEnd = "won" | "lost" | "burst" | "held" | "either" | null;
 
-/** A dare's fate at this turn's end, from the cage's forecast (`endForecast`). */
+/** A dare's fate at this turn's end, from the cage's forecast (`endForecast`) and the panic in it. */
 function dareEnd(es: EncSim, d: OpenDare): DareEnd {
   const f = endForecast(es);
   if (f === null || f.press === "none") return null;
-  const bet = d.bet;
-  if (d.tight === true) return f.press === "shut" ? (f.spare <= bet ? "won" : "lost") : f.hold === null ? "burst" : "either";
-  if (f.press === "shut") return f.heads >= bet ? "won" : "lost";
+  if (d.tight === true) return f.press === "shut" ? (f.spare <= d.bet ? "won" : "lost") : f.hold === null ? "burst" : "either";
+  const met = d.clean === undefined ? f.heads >= d.bet : panicNow(es) === 0;
+  if (f.press === "shut") return met ? "won" : "lost";
   if (f.hold === null) return "burst";
   // T5 r8, looker-screen S1: a held door that shuts on too few loses it too, so the line names both ends.
-  return f.heads >= bet ? "held" : "either";
+  return met ? "held" : "either";
 }
 
 /**
@@ -415,6 +430,13 @@ const END_SAID: Readonly<Record<Exclude<DareEnd, null>, string>> = {
   either: "The turn's end loses it either way: a held door shuts on too few, and a burst loses it too.",
 };
 
+/** What the two ends say of a dare on a clean break, where a door loses it by the panic in the cage. */
+const CLEAN_END_SAID: Partial<typeof END_SAID> = {
+  lost: "The door at this turn's end shuts with panic in the cage, and loses it.",
+  either: "The turn's end loses it either way: a held door shuts with panic in the cage, and a burst loses it too.",
+};
+const endSaid = (d: DareSeen): string => (d.end === undefined || d.end === null ? "" : ` ${(d.clean !== undefined ? CLEAN_END_SAID : d.tight === true ? TIGHT_END_SAID : END_SAID)[d.end] ?? END_SAID[d.end]}`);
+
 /** Where a forfeit lands, as a line ends: "lands at the start of next turn". */
 const LANDS_SAID: Readonly<Record<NonNullable<DareView["lands"]>, string>> = {
   turn: "lands at the start of next turn",
@@ -434,7 +456,7 @@ export function dareNarrate(view: Json, words: Words): readonly string[] {
     const pays = `${d.pays} ${money}${d.ahead === undefined ? "" : `, and ${d.ahead} bars as your next fight starts`}`;
     if (d.now === "won") lines.push(`Dare met: it pays ${pays}${d.ahead === undefined ? "" : ","} as the turn ends.`);
     else if (d.now === "lost") lines.push(`Dare lost: a forfeit of ${d.forfeit} health ${lands}.`);
-    else lines.push(`Dare: ${betsOn(d, "the next door", "shuts on")}. Won, it pays ${pays}. Lost, a forfeit of ${d.forfeit} health.${d.end === undefined || d.end === null ? "" : ` ${(d.tight === true ? TIGHT_END_SAID[d.end] : undefined) ?? END_SAID[d.end]}`}`);
+    else lines.push(`Dare: ${betsOn(d, "the next door", "shuts on")}. Won, it pays ${pays}. Lost, a forfeit of ${d.forfeit} health.${endSaid(d)}`);
   }
   if (v.ahead !== undefined) lines.push(aheadSaid(v.ahead));
   for (const n of v.due) lines.push(`A forfeit of ${n} health ${lands}.`);
@@ -445,7 +467,8 @@ export function dareNarrate(view: Json, words: Words): readonly string[] {
 const aheadSaid = (n: number): string => `${n} bars go up as your next fight starts.`;
 
 const TELLS: Readonly<Record<DareEvent, (n: number) => string>> = {
-  taken: (n) => `Dare: ${betsOn({ bet: n }, "the next door", "shuts on")}.`,
+  // Told with no number where the dare is on a clean break.
+  taken: (n) => (n === 0 ? `Dare: ${CLEAN_DOOR}.` : `Dare: ${betsOn({ bet: n }, "the next door", "shuts on")}.`),
   ahead: aheadSaid,
   // The chassis tells the money on the next line (T5 r4, S26: it was told twice).
   won: () => "Dare won.",
@@ -501,7 +524,7 @@ export function betText(ev: string, n: Amount, said: (noun: (n: number) => strin
   if (typeof n !== "number") return `dare: next door catches ${said((k) => (k === 1 ? "thing" : "things"))} or more. Won: ${t.paysPerHead * times} ${MONEY} a head. ${lost}`;
   const x = stakeOf(t, ev, n);
   const ahead = x.ahead === undefined ? "" : `, and ${x.ahead * times} bars up as your next fight starts`;
-  return `dare: ${betsOn(x, "next door", "catches")}. Won: ${x.pays * times} ${MONEY}${ahead}. ${lost}`;
+  return `dare: ${betsOn(x, "next door", "catches")}. Won: ${cleanPaySaid(x.pays * times, (x.clean?.perHead ?? 0) * times, MONEY)}${ahead}. ${lost}`;
 }
 
 /** The dare's two trophies' words, from the numbers its rule reads (TT-0.3); Prize Budget's are its cage half's (cage-side.ts). */
@@ -521,10 +544,10 @@ const T = DARE_TUNING;
  * `dare.step`'s alone).
  */
 const RULES: readonly MechRule[] = [
-  { id: "dare.bet", text: "A dare card bets on the next door you shut: that it holds a number of things or more, or that the bars hold it with only a few to spare. It is used up when played." },
+  { id: "dare.bet", text: "A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that no panic is in the cage as it shuts. It is used up when played." },
   { id: "dare.door", text: "A dare is judged by the next door that shuts after you take it, held or not, in the middle of a turn or at its end. Of two doors after it in one turn the first judges it, and a door shut before you took it never does. A Hundred Days' door takes no bars, so it never wins a bet on bars to spare." },
   { id: "dare.burst", text: "A burst before its door loses it. A turn that ends with the cage empty judges nothing, and the dare stays open." },
-  { id: "dare.won", text: `Won, a dare pays ${T.paysPerHead} ${MONEY} for each thing it bets on, or ${T.tightPays} for a bet on bars to spare. Some also put ${T.aheadBars} bars up as your next fight starts.` },
+  { id: "dare.won", text: `Won, a dare pays ${T.paysPerHead} ${MONEY} for each thing it bets on, ${T.tightPays} for a bet on bars to spare, or ${T.cleanPays} for a bet on no panic. Some also put ${T.aheadBars} bars up as your next fight starts.` },
   { id: "dare.lost", text: "Lost, its forfeit of health lands on you at the start of the next turn." },
   { id: "dare.step", text: `A dare's forfeit is ${T.forfeit} health, and ${T.step} more for each dare still open when you take it. Nothing refuses a dare.` },
   { id: "dare.cleared", text: "As the room clears, the door that cleared it judges every dare still open. Lost then, its forfeit is owed and lands at the start of your next fight's first turn; in the run's last fight it lands at once, but never takes your last health. Nothing forgives a forfeit." },
@@ -558,9 +581,9 @@ export const dare: Mechanic = {
       const ahead = d.ahead === undefined ? {} : { ahead: d.ahead };
       if (es.enc.outcome === "victory" && lastFight(es)) {
         landLast(es, d, owed);
-        return { owed: [] } satisfies DareRun;
+        return { owed: [], ...(d.paid === undefined ? {} : { paid: d.paid }) } satisfies DareRun;
       }
-      return { owed, ...ahead } satisfies DareRun;
+      return { owed, ...ahead, ...(d.paid === undefined ? {} : { paid: d.paid }) } satisfies DareRun;
     },
     // In a fight the run's debt has moved into the fight (it lands at the first turn's start), so the run line says
     // nothing of it there (ask T4-owed-line); the fight's own lines say what is due.
@@ -599,7 +622,7 @@ export const dare: Mechanic = {
       const t = dareTuning(es.game);
       const x = stakeOf(t, ev, n);
       d.open.push({ ...x, forfeit: forfeitFor(es, openNow(es, d).length), card: at.card, from: turnMarks(es).length });
-      emit(es, "taken", n, at.card, x.tight === true ? () => `Dare: ${betsOn(x, "the next door", "shuts on")}.` : undefined);
+      emit(es, "taken", x.clean === undefined ? n : 0, at.card, x.tight === true ? () => `Dare: ${betsOn(x, "the next door", "shuts on")}.` : undefined);
     },
     text: betText,
   },
@@ -621,7 +644,16 @@ export const dare: Mechanic = {
     const view: DareView = {
       open: d.open.map((x) => {
         const now = judge(x, marks);
-        return { bet: x.bet, forfeit: x.forfeit, pays: x.pays * twice, now, ...(now === "open" ? { end: dareEnd(es, x) } : {}), ...(x.tight === true ? { tight: true as const } : {}), ...(x.ahead === undefined ? {} : { ahead: x.ahead * twice }) };
+        return {
+          bet: x.bet,
+          forfeit: x.forfeit,
+          pays: (now === "won" ? wonPay(x, marks) : x.pays) * twice,
+          now,
+          ...(now === "open" ? { end: dareEnd(es, x) } : {}),
+          ...(x.tight === true ? { tight: true as const } : {}),
+          ...(x.ahead === undefined ? {} : { ahead: x.ahead * twice }),
+          ...(x.clean === undefined ? {} : { clean: { perHead: x.clean.perHead * twice } }),
+        };
       }),
       due: [...d.due],
       ...(d.ahead === undefined ? {} : { ahead: d.ahead }),

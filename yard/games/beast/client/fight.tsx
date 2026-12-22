@@ -45,11 +45,12 @@ import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import { foePage } from "./wiki.tsx";
 import { game } from "../content/index.ts";
+import { eatsPorridge, holdsWholeDeck } from "../mechanics/cage/deals.ts";
 import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { STORY_URLS, lensSmudgeSvg, look, onLens, warmPictures } from "./art.tsx";
-import { CageCounts, CagePlate, Count, DareChips, Ends, ThingLine, breakPreview, endKeyStale, endKeyTaken, picksOn, playNow, WARN } from "./cage.tsx";
+import { CageCounts, CagePlate, Count, DareChips, Ends, ThingLine, breakPreview, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, WARN } from "./cage.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK, TIMELINE_H } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
@@ -62,7 +63,7 @@ import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, caughtByEvery, chipNumber, comingOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, caughtByEvery, chipNumber, comingOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, holdsPrize, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, signAfter, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
 import { NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneFight } from "./phone/play.tsx";
@@ -352,6 +353,15 @@ export const PILE_TIPS = {
   box: { title: "In the box", line: "They come back to your hand as your next turn starts, besides your five." },
 } as const;
 
+/** A pile's words in this run (mechanics/cage/deals.ts): a deal that changes when a pile's cards come back says so here. */
+export function pileTip(pile: keyof typeof PILE_TIPS, g: Game): TipWords {
+  const words = PILE_TIPS[pile];
+  if (pile === "discard" && holdsWholeDeck(g)) return { ...words, line: "What you have played. It comes back once nothing you hold can be played, even if that is in the next fight." };
+  if (pile === "exhausted" && holdsWholeDeck(g)) return { ...words, line: "Cards used up this fight. They start the next one in the discard pile." };
+  if (pile === "exhausted" && eatsPorridge(g)) return { ...words, line: "Cards used up this fight. The ones you played are out of your deck for good." };
+  return words;
+}
+
 /** What a press on a pile that opens says after its words. */
 export const PILE_OPENS = "Click it to see its cards.";
 
@@ -372,16 +382,50 @@ export function PileCount(props: { readonly n: number; readonly field: string; r
   );
 }
 
+/** The cards he can still play this turn, of how many, where his deck is his hand and the pack says how many (`playsPerTurn`); null in any other run. */
+export function playsLeft(g: Game, enc: { readonly plays: { readonly played: number; readonly limit: number } | null } | null): { readonly left: number; readonly limit: number } | null {
+  return enc?.plays == null || !holdsWholeDeck(g) ? null : { left: Math.max(0, enc.plays.limit - enc.plays.played), limit: enc.plays.limit };
+}
+
+/** Its words behind its hover. */
+export const playsLeftTip = (left: number, limit: number): TipWords => ({ title: left === 0 ? "No more cards this turn" : `${left} more ${left === 1 ? "card" : "cards"} this turn`, line: `You can play ${limit} cards a turn, and what you do not play stays in your hand.` });
+
+/** The cards left to play this turn, in the draw pile's place: his whole deck is in his hand, so there is nothing to draw. */
+function PlaysLeft(props: { readonly left: number; readonly limit: number; readonly rect: Rect }) {
+  const words = playsLeftTip(props.left, props.limit);
+  const tip = useSaid(words);
+  return (
+    <span {...tip} data-zone={ZONE.draw} role="img" aria-label={words.title} className="display" style={{ ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: "var(--fs-xl)" }}>
+      <NamedUnder glyph="played" name="To play">
+        <span data-pile-count="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <Glyph name="played" size={26} />
+          <span data-value-of={VALUE.playsLeft}>{props.left}</span>
+        </span>
+      </NamedUnder>
+    </span>
+  );
+}
+
+/** On a hand card that playing now makes better (`CageView.better`): the raised face's glyph on its corner. */
+function BetterMark(props: { readonly name: string }) {
+  const tip = useTip({ title: "Play it and it's made better", line: `${props.name} becomes ${props.name}+ for the rest of the run.` }, { focusable: false });
+  return (
+    <span {...tip} data-better="" role="img" aria-label="Play it and it's made better" style={{ position: "absolute", left: 4, top: -10, display: "inline-flex", alignItems: "center", height: 22, borderRadius: 11, padding: "0 5px", background: CHALK, color: "var(--paper)" }}>
+      <Glyph name="raised" size={18} />
+    </span>
+  );
+}
+
 /**
  * A pile: its glyph and its count, its words a hover; a count not known yet (the fight's first turn has not begun) is left
  * blank. The draw and discard piles open a drawer of their cards while they hold one (`send`). Regression (G2 r1 p1, the
  * looker-rules, 2026-12-17): a click on either did nothing, so what was left to draw or had gone by was never seen.
  */
-function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly n: number | null; readonly rect: Rect; readonly send?: (() => void) | undefined; readonly price?: number | null }) {
+function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: TipWords; readonly n: number | null; readonly rect: Rect; readonly send?: (() => void) | undefined; readonly price?: number | null }) {
   const opens = props.send !== undefined && props.n !== null && props.n > 0 ? props.send : undefined;
   const price = props.price ?? null;
-  const said = props.pile === "draw" ? drawPileLine(price) : PILE_TIPS[props.pile].line;
-  const words = { title: PILE_TIPS[props.pile].title, line: opens === undefined ? said : `${said} ${PILE_OPENS}` };
+  const said = props.pile === "draw" ? drawPileLine(price) : props.words.line;
+  const words = { title: props.words.title, line: opens === undefined ? said : `${said} ${PILE_OPENS}` };
   const tip = useSaid(words);
   const field = VALUE[props.pile];
   const style: CSSProperties = { ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: "var(--fs-xl)", ...(props.pile === "played" || props.pile === "exhausted" ? { opacity: 0.85, fontSize: "var(--fs-lg)" } : {}) };
@@ -535,6 +579,13 @@ export function forfeitLanded(o: Pick<BeastObs, "owed">, dare: Pick<DareView, "m
   if (matTook) return { n, line: n === 0 ? `${what} landed as this fight began, and the Stunt Mat took it.` : `${what} landed as this fight began. The Stunt Mat took the first, and the rest cost ${n} health.` };
   return { n, line: `${what} landed as this fight began: ${n} health.` };
 }
+
+/**
+ * The forfeits still owed as a fight's page is drawn: those of the last fight until this one's first turn begins, when
+ * they land (`forfeitLanded` tells it then), and none after. Regression (the first player, shot 0110s, 2026-12-22): a
+ * forfeit of 7 paid on turn 1 kept its mark by his health all fight, "7 health lands at this fight's first turn".
+ */
+export const owedStill = (o: Pick<BeastObs, "owed">, turn: number): readonly number[] => (turn >= 1 ? [] : (o.owed ?? []));
 
 export function ForfeitNote(props: { readonly landed: { readonly n: number; readonly line: string } | null; readonly style?: CSSProperties }) {
   const tip = useTip({ title: "Forfeit paid", line: props.landed?.line ?? "" });
@@ -1216,7 +1267,7 @@ function AimRing(props: { readonly figure: FigureId; readonly box: Rect; readonl
  * control of its own: he and the cage carry the play for a key.
  */
 export function RoomLit(props: { readonly rect: Rect; readonly over: boolean; readonly onClick?: () => void }) {
-  return <div data-room-lit={String(props.over)} aria-hidden="true" onClick={props.onClick} style={{ ...at(props.rect), boxSizing: "border-box", border: `var(--stroke) ${props.over ? "solid" : "dashed"} var(--focus)`, boxShadow: `inset 0 0 ${props.over ? 90 : 56}px color-mix(in srgb, var(--focus) ${props.over ? 60 : 38}%, transparent)`, borderRadius: "var(--radius)" }} />;
+  return <div data-room-lit={String(props.over)} aria-hidden="true" onClick={props.onClick} style={{ ...at(props.rect), boxSizing: "border-box", border: `var(--stroke) ${props.over ? "solid" : "dashed"} var(--focus)`, background: `color-mix(in srgb, var(--focus) ${props.over ? 14 : 7}%, transparent)`, boxShadow: `inset 0 0 ${props.over ? 120 : 90}px color-mix(in srgb, var(--focus) ${props.over ? 70 : 55}%, transparent)`, borderRadius: "var(--radius)" }} />;
 }
 
 /** Whether a click in the room plays the card held: every click there but one a control of its own takes. */
@@ -1575,15 +1626,20 @@ const REFUSAL_MS = 2600;
  * fight unit, T7 r10, 2026-12-15): the page drew only their count, while the facts place each at "played" and
  * `screen.installed-card-seen` holds every card placed off the chassis's piles to be drawn where it is.
  */
-export function OutCards(props: { readonly cards: readonly HandCard[]; readonly rect: Rect; readonly o: Observation | null }) {
+export function OutCards(props: { readonly cards: readonly HandCard[]; readonly rect: Rect; readonly o: Observation | null; readonly most?: number | null }) {
   const n = props.cards.length;
   const words = PILE_TIPS.played;
   const raise = props.cards.map((c) => raisedOf(c, c.uid, props.o)).find((r) => r !== null) ?? null;
   const tip = useSaid({ title: words.title, line: n === 0 ? words.line : raiseLine(`${props.cards.map((c) => c.name).join(", ")}. ${words.line}`, raise) });
-  const step = n <= 1 ? 0 : Math.min(OUT_CARD.w * 0.5, (props.rect.w - OUT_CARD.w) / (n - 1));
+  // Where the run's deal says how many cards a turn (`playsLeft`), a place for each stands empty until it is played.
+  const places = Math.max(n, props.most ?? 0);
+  const step = places <= 1 ? 0 : Math.min(OUT_CARD.w * 0.5, (props.rect.w - OUT_CARD.w) / (places - 1));
   return (
     <div {...tip} data-zone={ZONE.played} role="img" aria-label={n === 0 ? words.title : `${words.title}: ${n}`} style={{ ...at(props.rect), isolation: "isolate" }}>
-      {n === 0 ? (
+      {Array.from({ length: Math.max(0, (props.most ?? 0) - n) }, (_, i) => (
+        <span key={`left:${i}`} aria-hidden="true" data-play-left="" style={{ position: "absolute", left: Math.round((n + i) * step), top: 0, width: OUT_CARD.w, height: OUT_CARD.h, boxSizing: "border-box", borderRadius: "var(--radius)", border: "var(--stroke-hair) dashed var(--ink)", background: "var(--ground)" }} />
+      ))}
+      {props.most != null && n === 0 ? null : n === 0 ? (
         <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: OUT_CARD.w, height: OUT_CARD.h, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "var(--radius)", border: "var(--stroke-hair) dashed var(--line)", opacity: 0.6 }}>
           <Glyph name="played" size={22} />
         </span>
@@ -1671,7 +1727,7 @@ export function HeroAfter(props: { readonly preview: PlayPreview; readonly block
   const shown = parts.filter((p) => p.then !== p.now);
   // One over the other, clear of the Hype and the turn's chips, which stand in a row to their left.
   return shown.map(({ glyph, then }, i) => (
-    <span key={glyph} data-preview-of={HERO} data-preview-what={glyph} className="display" style={{ position: "absolute", left: plate.x + plate.w - 70, top: plate.y - 30 - 24 * (shown.length - 1 - i), display: "inline-flex", alignItems: "center", gap: 3, zIndex: "var(--z-live)" }}>
+    <span key={glyph} data-preview-of={HERO} data-preview-what={glyph} data-tip-clear="" className="display" style={{ position: "absolute", left: plate.x + plate.w - 70, top: plate.y - 30 - 24 * (shown.length - 1 - i), display: "inline-flex", alignItems: "center", gap: 3, zIndex: "var(--z-live)" }}>
       <Glyph name={glyph} size={18} />
       <Ghost n={then} />
     </span>
@@ -1723,6 +1779,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const dealt = v !== null;
   // The game the run plays: the pack under its tuning (acts.ts `gameAt`).
   const played = gameAt(o);
+  const toPlay = playsLeft(played, enc);
   // The page draws the presented turn; the controls take the newest observation's keys.
   const shownTurn: CageTurn | null = turnShown(m);
   const nowTurn: CageTurn | null = m.obs?.turn ?? null;
@@ -1861,6 +1918,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} id={t.figure} {...pageOf(e.enemy as string)} actionKey={key} onOver={over(t.uid)} title={e.name} line={line} />;
       })}
       <Plate plate={heroModel} name="You" rect={l.heroPlate} />
+      <div data-tip-clear="" aria-hidden="true" style={{ ...at(l.heroPlate), pointerEvents: "none" }} />
       {(m.rest !== null || landed !== null || ahead !== null) && (
         <div style={{ ...at(l.notes), display: "flex", alignItems: "flex-end", gap: 8, zIndex: "var(--z-live)", pointerEvents: "none" }}>
           <span style={{ pointerEvents: "auto", display: "inline-flex", gap: 8 }}>
@@ -1875,7 +1933,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           another cut draws its page before the fight's start folds in). */}
       <CardBox cards={held.box} spot={boxSpot(l, false)} o={o} />
       {dealt && cage !== null && <CageCounts cage={cage} chalk={shownTurn?.chalk ?? 0} box={countsBeside(l.counts, boxSpot(l, false), held.box.length)} preview={preview} held={pageObs(m)?.hype} />}
-      {dealt && dare !== null && <DareChips dare={dare} owed={o.owed ?? []} box={daresAt(l, heroModel.statuses.length, dare.open.length + dare.due.length + (o.owed ?? []).length + (dare.ahead === undefined ? 0 : 1))} told={m.told?.dares ?? []} />}
+      {dealt && dare !== null && <DareChips dare={dare} owed={owedStill(o, v?.turn ?? enc.turn)} box={daresAt(l, heroModel.statuses.length, dare.open.length + dare.due.length + owedStill(o, v?.turn ?? enc.turn).length + (dare.ahead === undefined ? 0 : 1))} told={m.told?.dares ?? []} />}
       {/* Each shut thing down in its cell; the open cage over what stands in it, bars in front (2.4; packet 9). */}
       {l.cells.map((cell) => {
         const enemies = cell.map((f) => enemyOf(l.things.find((t) => t.figure === f)?.uid ?? -1));
@@ -1894,6 +1952,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         if (t === undefined || s === undefined || rect === undefined) return null;
         const shown = enemyShown(e, v);
         const caught = t.stand === "cage" && caughtByEvery(shownTurn, uid);
+        // A card held that changes its next move shows the sign it would have: SCP-173's crossed out, SCP-096's higher.
+        const sign = signAfter(shown, aimedAt(uid)?.move, holdsPrize(x));
         // The card held's play on this thing: a click on its plate plays it, as a click on its figure does.
         const plateKey = t.stand === "loose" ? (aimKeys.find((k) => k.target === uid)?.key ?? null) : null;
         // The button takes the hover over the whole plate. Its tip describes this target even before the pointer moves.
@@ -1906,7 +1966,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, pointerEvents: "none" }} />}
             {/* The thing as drawn takes a card dropped on it too, however wide it reaches (the Rat Swarm's heap). */}
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ ...at(figureBox(s, e.enemy as string, played)), pointerEvents: "none" }} />}
-            {t.stand !== "cage" && <IntentRow figure={t.figure} intent={intentOf(shown, caught, played, cage?.waiting)} u={1} style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />}
+            {/* Its own hover keeps off its sign (`data-tip-clear`), which a card held changes as he points at it. */}
+            {t.stand !== "cage" && (
+              <div data-tip-clear="" style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
+                <IntentRow figure={t.figure} intent={intentOf(sign.enemy, caught, played, cage?.waiting, sign.prized)} u={1} style={sign.style} />
+              </div>
+            )}
             {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} play={play} />}
             {t.stand === "loose" && goesTo.includes(uid) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} over={dragOver === uid || (drag === null && overThing === uid)} />}
           </div>
@@ -1917,7 +1982,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}
         rows={l.things.flatMap((t) => {
           const e = t.stand === "cage" ? things.find((x) => (x.uid as unknown as number) === t.uid) : undefined;
-          return e === undefined ? [] : [{ figure: t.figure, intent: intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played, cage?.waiting) }];
+          return e === undefined ? [] : [{ figure: t.figure, intent: intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played, cage?.waiting, holdsPrize(lineOf(cage, t.uid))) }];
         })}
       />
       {said.length > 0 && <Captions {...captionsAt(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
@@ -2030,6 +2095,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 <RaisedFace card={h} uid={h.uid} o={o} w={r.w} h={r.h} side="above">
                   {control}
                 </RaisedFace>
+                {cage?.better?.includes(h.uid) === true && <BetterMark name={h.name} />}
                 {r.spine && <SpineMarks face={whole} numbers={handNumbers(o, h)} inSight={r.inSight} w={r.w} h={r.h} />}
               </div>
             );
@@ -2038,10 +2104,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         </div>
       </div>
       {/* The piles at the band's left (2.2): drawn from, discarded to, played this turn, used up this fight. */}
-      <Pile pile="draw" n={held.draw} rect={l.piles.draw} send={() => send({ kind: "drawer", open: DRAWER.draw })} price={cage?.nextDraw ?? null} />
-      <Pile pile="discard" n={held.discard} rect={l.piles.discard} send={() => send({ kind: "drawer", open: DRAWER.discard })} />
-      <OutCards cards={held.out} rect={l.piles.played} o={o} />
-      <Pile pile="exhausted" n={held.exhausted} rect={l.exhausted} />
+      {toPlay !== null ? (
+        <PlaysLeft {...toPlay} rect={l.piles.draw} />
+      ) : (
+        <Pile pile="draw" words={pileTip("draw", played)} n={held.draw} rect={l.piles.draw} send={() => send({ kind: "drawer", open: DRAWER.draw })} price={cage?.nextDraw ?? null} />
+      )}
+      <Pile pile="discard" words={pileTip("discard", played)} n={held.discard} rect={l.piles.discard} send={() => send({ kind: "drawer", open: DRAWER.discard })} />
+      <OutCards cards={held.out} rect={l.piles.played} o={o} most={toPlay?.limit ?? null} />
+      <Pile pile="exhausted" words={pileTip("exhausted", played)} n={held.exhausted} rect={l.exhausted} />
       {/* The ends of the turn, or the pending choice in their place: never over the hand, never drawn as the turn's end (L100). */}
       {choice !== null ? (
         <>
@@ -2053,7 +2123,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           )}
         </>
       ) : (
-        dealt && shownTurn !== null && <Ends ends={endsNow(shownTurn, m.legal)} box={l.ends} send={send} disabled={false} />
+        dealt && shownTurn !== null && <Ends ends={endsNow(shownTurn, m.legal)} free={freeNow(held.hand, toPlay)} box={l.ends} send={send} disabled={false} />
       )}
       <UndoButton style={{ ...at({ x: l.undo.x + (l.undo.w - 48) / 2, y: l.undo.y, w: 48, h: 40 }), padding: 0, minHeight: 0 }} />
       <DragLayer

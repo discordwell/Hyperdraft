@@ -19,7 +19,7 @@ import { toExhausted } from "../../../../packages/core/src/index.ts";
 // ---- the noise rule --------------------------------------------------------------------------------------------------
 
 /** The cards that are their noise, or multiply it: the only ones whose better face may be louder. */
-const LOUDER: readonly KindKey[] = ["lights_out", "make_noise", "mic_drop"];
+const LOUDER: readonly KindKey[] = ["lights_out", "mic_drop"];
 const all = Object.entries(KINDS) as unknown as readonly (readonly [KindKey, Kind])[];
 const sameActs = (k: Kind): boolean => JSON.stringify(k.base.ops) === JSON.stringify(k.upgraded.ops);
 
@@ -104,10 +104,9 @@ const ROWS: readonly Row[] = [
   // Its own Jittery answers its next hits: 1, then 1 + 1, then 2 + 1, then 3 + 1.
   { card: "peekaboo", plain: { him: 1 + 2 + 3 }, better: { him: 1 + 2 + 3 + 4 } },
   { card: "shout_out", from: { stars: 2, creep: 3, prized: true }, plain: { him: 5 + 1, hype: 1 + 2 * 3 }, better: { him: 5 + 1, hype: 1 + 3 * 3 } },
-  { card: "trick_or_treat", plain: { him: 2 * 2, creep: 2 }, better: { him: 2 * 2, creep: 3 } },
+  { card: "trick_or_treat", plain: { him: 2 * 2, creep: 2 }, better: { him: 2 * 3, creep: 2 } },
   { card: "slam", from: { caged: [0], bars: 4 }, plain: { him: 4 + 3, cells: 1 }, better: { him: 4 + 2 + 3, cells: 1 } },
   { card: "hundred_days", from: { caged: [5, 3] }, plain: { cells: 1, panic: 3, hand: 0 }, better: { cells: 1, panic: 0, hand: 0 } },
-  { card: "cut_to_black", from: { caged: [0] }, plain: { him: 8 + 1, panic: 1 }, better: { him: 11 + 1, panic: 1 } },
   { card: "final_round", from: { caged: [0], bars: 1 }, plain: { him: 1, cells: 1, health: 70 - 3 * 2 }, better: { him: 1, cells: 1, health: 70 - 3 } },
   // The Show.
   { card: "thumbnail", from: { hype: 5 }, plain: { him: 5 + 1, block: 5, camera: 1, hype: 5 + 1 }, better: { him: 5 + 1, block: 5, camera: 2, hype: 5 + 2 } },
@@ -137,7 +136,6 @@ const ROWS: readonly Row[] = [
   { card: "speaker_stack", then: ["lights_out"], plain: { bars: 4 + 5, him: 2 + 5 }, better: { bars: 4 + 7, him: 2 + 5 } },
   // The Dread.
   { card: "look_behind", plain: { him: 7 + 1 }, better: { him: 7 + 1 } },
-  { card: "overnight", plain: { him: 2, creep: 0 }, better: { him: 2, creep: 2 } },
   { card: "boo", from: { creep: 5 }, plain: { him: 4 + 2 * 5 + 2 }, better: { him: 4 + 3 * 5 + 2 } },
   // The moth holds 4, and 1 more from the card; a scare runs it in, and it copies all of its 5, or one and a half times it.
   { card: "contagious", from: { caged: [0], moth: 6, mothCreep: 4 }, then: ["surprise"], plain: { creep: 1 + 5 }, better: { creep: 1 + 7 } },

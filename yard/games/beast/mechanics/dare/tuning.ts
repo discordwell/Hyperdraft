@@ -14,6 +14,8 @@ export type DareNumbers = DareTuning & {
   readonly tightPays: number;
   /** The bars a won dare that says so puts up as the next fight starts (Last to Leave's better face; 2026-12-22). */
   readonly aheadBars: number;
+  /** What a dare on a clean break pays (clean.ts), before its card's more for each head. */
+  readonly cleanPays: number;
 };
 
 export const DARE_TUNING: DareNumbers = {
@@ -24,6 +26,7 @@ export const DARE_TUNING: DareNumbers = {
   budgetPrice: 2,
   tightPays: 15,
   aheadBars: 14,
+  cleanPays: 10,
 };
 
 /** The dare's tuning in this game: the content's `tuning.mech.dare` over the defaults. */

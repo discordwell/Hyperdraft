@@ -10,10 +10,10 @@
 //   of its Loud, as it landed, as bars. Copies add their percent (the fixer's F4).
 // - `loudUp n` (Up to Eleven): every card played after it this turn is Loud n more, quiet cards too, so they cross the big
 //   line. Its own Loud is not lifted: the lift is armed by its word and starts once its card's Loud step is done.
-// - `loudAsTop` (Encore's better face, 2026-12-22): the card is as loud as the highest Loud number printed on a card he has
+// - `loudAsTop n` (Encore's better face, 2026-12-22): the card is n times as loud as the highest Loud number printed on a card he has
 //   played this turn (`CageState.loudest`), and at least its own printed one. As printed, so one Encore never reads what
 //   another read.
-// - `calmAfter` (Mic Drop, Bump in the Night): the card's Fright and its noise land, the cage's too (promise 2), what they
+// - `calmAfter` (Mic Drop): the card's Fright and its noise land, the cage's too (promise 2), what they
 //   frighten runs in, and then the cage is calmed, so the cage the card leaves holds no panic.
 //
 // The family keeps no count on a fight's screen: the big noise and the panic its readers read are the cage's own counts
@@ -26,7 +26,7 @@ import { CAGE, POOL_WORDS } from "../../types.ts";
 import { CAGE_TUNING } from "../tuning.ts";
 import { BAR, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
-import { panicIn } from "../now.ts";
+import { panicIn } from "../rules.ts";
 import type { Said, Who } from "../words.ts";
 import type { Family, Points, Quantity, WordAct, WordNow } from "./family.ts";
 import { famOf } from "./index.ts";
@@ -97,7 +97,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       vol(w.s).calm += 1;
       return;
     case "loudAsTop":
-      w.s.loudAs = Math.max(w.s.loudAs ?? 0, w.s.loudest ?? 0);
+      w.s.loudAs = Math.max(w.s.loudAs ?? 0, w.n * (w.s.loudest ?? 0));
       return;
     default:
       throw new Error(`the Volume has no word ${String(ev)}`);
@@ -223,7 +223,7 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // A deck built for the big noise plays a card of its size first in half its hands, a Lights Out as often as a smaller
     // one: about a point and a half of Loud over its own.
     case "loudAsTop":
-      return LOUDER_BY * (FOE_HP * LOOSE - BAR * k.caged);
+      return n * LOUDER_BY * (FOE_HP * LOOSE - BAR * k.caged);
     default:
       return 0;
   }

@@ -24,7 +24,7 @@ import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
 import { closing, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
-import { DECK_LINE, MAP_LINE, PILE_TIPS, PRIZE_LINE, RESTED_CHIP } from "../fight.tsx";
+import { DECK_LINE, MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "../acts.ts";
 import { doorsNote } from "../behind.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
@@ -36,7 +36,7 @@ import { cardNumbers, faceOf, pageObs, pileCards, presentedHand } from "../table
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, Offered, TrophyOffered } from "../views.tsx";
-import { ENDS_VISIT, OWN_SHELF, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
+import { ENDS_VISIT, OWN_SHELF, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidAll, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
@@ -453,16 +453,28 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
     </>
   );
   const row = { display: "flex", alignItems: "center", justifyContent: "center", gap: short ? 3 : 5 } as const;
+  // One more part is said by its name; more than one, as one number, their names a tap away.
+  const extra = p.extra ?? [];
+  const more =
+    p.tier !== undefined && extra.length === 0
+      ? { name: TIER_SAID[p.tier.of].label as string, n: p.tier.n, field: VALUE.paidTier as string, attrs: { "data-paid-tier": p.tier.of } as Readonly<Record<string, string>> }
+      : p.tier === undefined && extra.length === 1
+        ? { name: extra[0]!.short ?? extra[0]!.name, n: extra[0]!.n, field: VALUE.paidExtra(0), attrs: { "data-paid-extra": extra[0]!.name } }
+        : extra.length === 0
+          ? null
+          : { name: "And more", n: paidAll(p) - p.pay, field: VALUE.paidMore as string, attrs: { "data-paid-more": "" } };
   return (
-    <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ ...box(props.r), ...SLAB, ...row, ...(p.tier === undefined ? {} : { flexDirection: "column", gap: 0, lineHeight: "18px" }), fontSize: 13, whiteSpace: "nowrap", overflow: "hidden" }}>
-      {p.tier === undefined ? (
+    <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ ...box(props.r), ...SLAB, ...row, ...(more === null ? {} : { flexDirection: "column", gap: 0, lineHeight: "18px" }), fontSize: 13, whiteSpace: "nowrap", overflow: "hidden" }}>
+      {more === null ? (
         cells
       ) : (
         <>
           <span style={row}>{cells}</span>
-          <span data-paid-tier={p.tier.of} style={{ display: "inline-flex", alignItems: "center", gap: 2, maxWidth: "100%", color: CHALK }}>
-            <span style={{ marginRight: 4, overflow: "hidden", textOverflow: "ellipsis" }}>{TIER_SAID[p.tier.of].label}</span>
-            <Glyph name="prize" size={14} />+<span data-value-of={VALUE.paidTier}>{p.tier.n}</span>
+          <span {...more.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 2, maxWidth: "100%", color: CHALK }}>
+            <span style={{ marginRight: 4, overflow: "hidden", textOverflow: "ellipsis" }}>{more.name}</span>
+            <Glyph name="prize" size={14} />
+            {more.n < 0 ? "−" : "+"}
+            <span data-value-of={more.field}>{Math.abs(more.n)}</span>
           </span>
         </>
       )}
@@ -910,7 +922,7 @@ export function PhonePileDrawer(props: { readonly model: Model; readonly pile: "
     <div data-pile-drawer={props.pile} style={{ width: props.w }}>
       {groups.length > 0 ? <PhoneCardTabs cards={groups} o={o} w={props.w} zone={ZONE.deck} /> : empty}
       {out.length > 0 && <PileSection words={PILE_TIPS.played} cards={out} o={o} w={props.w} zone={ZONE.played} />}
-      {used.length > 0 && <PileSection words={PILE_TIPS.exhausted} cards={used} o={o} w={props.w} zone={ZONE.exhausted} />}
+      {used.length > 0 && <PileSection words={pileTip("exhausted", gameAt(o))} cards={used} o={o} w={props.w} zone={ZONE.exhausted} />}
     </div>
   );
 }
