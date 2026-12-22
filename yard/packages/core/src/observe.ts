@@ -4,7 +4,7 @@
 // text. Unit: protocol (U7).
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, PassPay, Place, Rarity, Speaker } from "./content.ts";
+import type { ActNo, AugiePose, CardType, Difficulty, EnemySlot, Facing, Line, Mark, PassPay, Place, Rarity, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { StatusTable, Statuses } from "./statuses.ts";
@@ -14,7 +14,7 @@ import { wordsOf } from "./text/words.ts";
 import type { Action, ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
+import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
@@ -25,6 +25,9 @@ import { favorCard, favorDef, favorsOf } from "./engine/favors.ts";
 import { lying, standingHealth, staysDown } from "./engine/down.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
+import { startEncounter } from "./engine/encounter.ts";
+import { hasFlag } from "./run/flags.ts";
+import { enemyMaxHp } from "./run/difficulty.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, Json } from "./mechanic.ts";
 import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechPlayName, mechRefusal, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
@@ -41,7 +44,7 @@ import type { TurnForecast } from "./engine/forecast.ts";
 import { caseSlots, caseSteps, openBeatIndex, opsIn, progressSteps } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
-import { energyCarryCap, spendLimit } from "./engine/turn.ts";
+import { endTurn, energyCarryCap, spendLimit } from "./engine/turn.ts";
 import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
 import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
@@ -313,6 +316,8 @@ export type MeterView = {
   readonly name: string;
   readonly result: string;
   readonly resultParts: readonly PartView[];
+  /** A page you owe on (content RivalDef `page`), not a race somebody else runs: `result` says what a full one brings. */
+  readonly page?: true;
   readonly by: readonly EnemyId[];
   readonly filled: number;
   readonly size: number;
@@ -538,6 +543,8 @@ export type EncounterView = {
     readonly afterBlock: number;
     /** The same by who deals it (null: the Scene), in the order the hits land, so Block takes from the first. */
     readonly bySource: readonly { readonly actor: EnemyUid | null; readonly total: number; readonly afterBlock: number }[];
+    /** The part of it the cards you still hold do as your turn ends (engine/held.ts), before anyone acts, in hand order. Absent with none. */
+    readonly fromHand?: readonly { readonly card: CardUid; readonly total: number; readonly afterBlock: number }[];
     /** What of it cannot be known, and why (plan.ts): a hidden intent (V34f), a card you have not seen met at the end of your turn, a pick not yet rolled. Empty: the numbers are what lands. */
     readonly unknown: readonly PlanUnknown[];
   };
@@ -571,6 +578,18 @@ export type LeadView = {
   readonly find?: KitPieceView;
   /** It leads to a harder fight: the act's elite lead, or a case of the elite tier on any route (BRIEF 5.24). Absent otherwise. */
   readonly harder?: true;
+  /** What waits there today, for a hard case: read off the fight itself as it would start this day. */
+  readonly ready?: ReadyView;
+};
+
+/** How ready a hard case is if it is walked into today, before anyone goes in. */
+export type ReadyView = {
+  /** How many are in the room by the first turn anybody acts. */
+  readonly people: number;
+  /** What that turn does to a man who stands and takes it. */
+  readonly blow: number;
+  /** The one the case is about: his name, his health today, and what it is tomorrow where the day adds to it (content `CaseDef.grows`). */
+  readonly who: { readonly name: string; readonly health: number; readonly tomorrow: number };
 };
 
 export type BoardView = {
@@ -1413,7 +1432,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         ? null
         : {
             name: kase.rival.name,
-            result: printed(kase.rival.result, { src: "rival" }, "you"),
+            result: kase.rival.page?.says ?? printed(kase.rival.result, { src: "rival" }, "you"),
+            ...(kase.rival.page === undefined ? {} : { page: true as const }),
             resultParts: partsOf({ es, ctx: { source: { src: "rival" }, target: null, subject: null, paired: false }, how: null, now: null }, kase.rival.result),
             by: [...kase.rival.advancedBy],
             filled: meter.filled,
@@ -1441,6 +1461,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       total: fc.hits,
       afterBlock: fc.pastBlock,
       bySource: fc.bySource.map((x) => ({ actor: x.actor, total: x.hits, afterBlock: x.pastBlock })),
+      ...((held) => (held.length === 0 ? {} : { fromHand: held.map((x) => ({ card: x.card, total: x.hits, afterBlock: x.pastBlock })) }))(fc.fromHand.filter((x) => x.hits > 0)),
       unknown: plan.unknown,
     },
   };
@@ -1480,6 +1501,22 @@ function offDutyNotText(game: Game, run: RunState): string | null {
     default:
       return null;
   }
+}
+
+/** `LeadView.ready` for a lead to one hard case: the fight started on a copy of the run and its first turn passed with nothing done, so who is there and what they do is the fight's own. */
+function readyView(game: Game, state: GameState, open: OpenLead, def: LeadDef): { readonly ready?: ReadyView } {
+  if (def.target.kind !== "case") return {};
+  const kase = caseDef(game.content, def.target.case);
+  if (kase.tier !== "elite") return {};
+  const copy = cloneState(state);
+  startEncounter({ game, state: copy, log: quietLog }, { caseId: kase.id, soured: open.soured, street: null });
+  const es = encSim({ game, state: copy, log: quietLog });
+  const blow = () => encounterView(es, []).incoming.total;
+  if (blow() === 0) endTurn(es, "");
+  const about = whoItIsAbout(game, kase.id);
+  if (about === null || copy.screen.screen !== "encounter") return {};
+  const health = (day: number) => enemyMaxHp(game, { ...state.run, day }, game.content.enemies[about.enemy]!, kase);
+  return { ready: { people: es.enc.enemies.length, blow: blow(), who: { name: about.name, health: health(state.run.day), tomorrow: health(state.run.day + 1) } } };
 }
 
 function screenView(game: Game, state: GameState, legal: readonly LegalAction[], wilds: ReadonlySet<CardSymbol>): ScreenView {
@@ -1523,6 +1560,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
             pushedOutNext: info.pushedOutNext,
             ...(open.tip === true ? { tip: true as const } : {}),
             ...leadFind(game, run, def),
+            ...readyView(game, state, open, def),
             ...(def.kind === "elite" || (def.target.kind === "case" ? [def.target.case] : def.target.routes.map((r) => r.case)).some((c) => caseDef(game.content, c).tier === "elite") ? { harder: true as const } : {}),
           };
         }),

@@ -59,9 +59,15 @@ describe("a save of a tuning the game no longer has", () => {
     ]));
   });
 
-  it("is only one of the retired hashes under the tuning that hash was: any other is another build's", () => {
+  it("a run of any other build goes on too, for this game; a game that does not say so takes the listed ones alone", () => {
+    const old = moved(now, "another-build");
+    expect(continueRetired(noir, old)).toEqual(now);
+    const { anyBuild: _any, ...listed } = noir;
+    expect(continueRetired(listed, old)).toBeNull();
     expect(continueRetired(noir, now)).toBeNull();
-    expect(continueRetired(noir, moved(now, "another-build"))).toBeNull();
+  });
+
+  it("is only one of the retired hashes under the tuning that hash was", () => {
     expect(continueRetired(noir, moved(now, "585e444188bcfbd9"))).toBeNull();
     expect(continueRetired(noir, moved(now, "6e7f6337d7459390", "extra-loose"))).toBeNull();
     expect(continueRetired(noir, moved(now, "4212ffca37cc7226", "extra-loose"))).toBeNull();

@@ -2,9 +2,11 @@
 import * as THREE from "three";
 import { noir } from "@yard/content-noir";
 import { light } from "../../shell/src/cinema/scene.tsx";
+import "../src/shared/assets/drawings.ts";
 import { initAssets } from "../src/shared/assets/resolve.ts";
 import type { PoseArt } from "../src/stage/actors.ts";
 import { loadPose, paintingFile } from "../src/stage/actors.ts";
+import { ahead } from "../src/shared/assets/ahead.ts";
 import { loadBody } from "../src/stage/body.ts";
 import { LIGHTS } from "../src/stage/cinema.ts";
 import { Standing } from "../src/stage/standing.ts";
@@ -23,6 +25,8 @@ export type Cells = { readonly high: number; readonly wide: number };
 const TALL = 0.86;
 
 await initAssets(noir.content);
+// No scene stands here for a body to wait for.
+ahead.want([], []);
 
 async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide: least }: Cells): Promise<string> {
   const person = id.startsWith("person.");

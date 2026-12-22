@@ -25,13 +25,15 @@ import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexB
 import { noir as shipped, noirStatuses, noirWords } from "../../src/index.ts";
 
 const { firstInWait: _waits, ...tuning } = shipped.content.tuning;
+/** Everybody with all of his health on any day (content `CaseDef.grows` is act1-fights.test.ts's). */
+const cases = Object.fromEntries(Object.entries(shipped.content.cases).map(([id, { grows: _grows, ...c }]) => [id, c]));
 /**
  * The game with its people acting from turn 1 and each kind of case paying one sum, for the tests that read a card, a
  * rule or a case's staging turn by turn. That nobody swings on turn 1 of the real game is act1-fights.test.ts's.
  */
 export const noir: Game = {
   ...shipped,
-  content: { ...shipped.content, tuning, economy: { ...shipped.content.economy, gold: { normal: 15, elite: 30, boss: 100 } } },
+  content: { ...shipped.content, cases, tuning, economy: { ...shipped.content.economy, gold: { normal: 15, elite: 30, boss: 100 } } },
 };
 
 // ---------------------------------------------------------------------------

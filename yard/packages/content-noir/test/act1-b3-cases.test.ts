@@ -39,8 +39,11 @@ function fell(s: GameState, i = 0): GameState {
 /** Ends the turn spending all of `spend`, the spend limit raised to let them in. */
 const spendAll = (s: GameState, spend: number[]) => end(noir, edit(s, (c) => { enc(c).turnState.spendDelta = spend.length - 2; }), spend);
 
+/** A hard case left until day 9, with everybody in it. */
+const LATE = ["word_out", "ragman_paying"];
+
 describe("Twelve Dollars and a Watch (encounter v2 6.6, the late elite)", () => {
-  const viaduct = (deck: string[]) => start(noir, { case: "twelve_dollars_and_a_watch", deck, coins: [{ wave: 1, later: false }] });
+  const viaduct = (deck: string[]) => start(noir, { case: "twelve_dollars_and_a_watch", flags: LATE, deck, coins: [{ wave: 1, later: false }] });
 
   it("the Peacoat laughs the opening line from the viaduct steps, a waiting figure and no target; the payday crowd's two dips are on the floor", () => {
     const s = viaduct(["jab", ...ducks(9)]);
@@ -89,7 +92,7 @@ describe("Twelve Dollars and a Watch (encounter v2 6.6, the late elite)", () => 
 
 describe("The School on Cable Street (encounter v2 6.6, the Hard elite)", () => {
   const STANLEY = "Stanley Kowalczyk";
-  const cable = (deck: string[]) => start(noir, { case: "the_school_on_cable_street", deck, coins: [{ wave: 1, later: false }] });
+  const cable = (deck: string[]) => start(noir, { case: "the_school_on_cable_street", flags: LATE, deck, coins: [{ wave: 1, later: false }] });
 
   // The words build (BUILD-WORDS W2, 2026-12-09): Stanley says it at the cellar door, never Augie.
   it("Stanley's opening line; three of the pack keep watch on Cable Street, one of them Stanley", () => {
@@ -98,7 +101,7 @@ describe("The School on Cable Street (encounter v2 6.6, the Hard elite)", () => 
     // Mirrored (screen M3): the area steps and the cellar door are at the right, behind the lookouts.
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/district/flats", mirror: true });
     expect(onBoard(s)).toEqual([STANLEY, "pickpocket", "pickpocket"]);
-    expect(beats(s)).toEqual([["open", ["Past the lookouts: 3 of lips or key"]], ["locked", ["Talk Stanley out: Defeat Stanley Kowalczyk, or 3 of lips", "Defeat the Professor: Defeat the Professor"]]]);
+    expect(beats(s)).toEqual([["open", ["Past the lookouts: 3 of lips or key"]], ["locked", ["Talk Stanley out: Defeat Stanley Kowalczyk, or 2 of lips", "Defeat the Professor: Defeat the Professor"]]]);
     expect(augie(s)).toMatchObject({ at: 0.2, pose: "lips" });
   });
 
@@ -113,7 +116,7 @@ describe("The School on Cable Street (encounter v2 6.6, the Hard elite)", () => 
 
   it("past the lookouts the picture changes to the school, and the Professor greets his visitor; the boy and the teacher are open together", () => {
     // Sweet Talk [lips], Shot of Rye [lips], Gumshoe [lens, key]: three of lips or key.
-    const s = spendAll(start(noir, { case: "the_school_on_cable_street", deck: ["sweet_talk", "shot_of_rye", "gumshoe", ...ducks(12)], coins: [{ wave: 1, later: false }] }), [1, 2, 3]);
+    const s = spendAll(start(noir, { case: "the_school_on_cable_street", flags: LATE, deck: ["sweet_talk", "shot_of_rye", "gumshoe", ...ducks(12)], coins: [{ wave: 1, later: false }] }), [1, 2, 3]);
     expect(open(s)).toEqual(["Talk Stanley out", "Defeat the Professor"]);
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/the_school_on_cable_street", mirror: false });
     expect(screen(s).stage.line).toMatchObject({ name: "The Professor", says: "Class, we have a visitor. Pockets, please." });
@@ -122,7 +125,7 @@ describe("The School on Cable Street (encounter v2 6.6, the Hard elite)", () => 
 
   it("talked out, Stanley walks and the other dips stay (rule 146); put down, the talk is over too (ruling 12)", () => {
     // Past the lookouts on turn 1, then three lips on turn 2.
-    let s = spendAll(start(noir, { case: "the_school_on_cable_street", deck: ["sweet_talk", "shot_of_rye", "gumshoe", ...ducks(2), "sweet_talk", "shot_of_rye", "sweet_talk", ...ducks(10)], coins: [{ wave: 1, later: false }] }), [1, 2, 3]);
+    let s = spendAll(start(noir, { case: "the_school_on_cable_street", flags: LATE, deck: ["sweet_talk", "shot_of_rye", "gumshoe", ...ducks(2), "sweet_talk", "shot_of_rye", "sweet_talk", ...ducks(10)], coins: [{ wave: 1, later: false }] }), [1, 2, 3]);
     const r = act(noir, edit(s, (c) => { enc(c).turnState.spendDelta = 1; }), spendAction([6 as never, 7 as never, 8 as never]));
     expect(flatEvents(r.events).filter((e) => e.e === "stepFilled").map((e) => e["step"])).toEqual(["talk_stanley_out"]);
     expect(onBoard(r.state)).not.toContain(STANLEY);

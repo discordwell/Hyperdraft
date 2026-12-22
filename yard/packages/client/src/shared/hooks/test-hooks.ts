@@ -10,6 +10,7 @@ import type { CutsceneId, SeamPhase } from "../app/seam.ts";
 import type { BrowserClock } from "../timeline/clock.ts";
 import type { Speed } from "../timeline/durations.ts";
 import { legalOf } from "../app/legal.ts";
+import { BETWEEN, FIGHT } from "../app/parts.ts";
 import { artBase, artManifest, artStatus, assetErrors } from "../assets/resolve.ts";
 import { fileAt } from "../assets/carried.ts";
 import type { FixtureSpec } from "./fixtures.ts";
@@ -162,7 +163,8 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
 
   const hooks: YardHooks = {
     version: 1,
-    ready: () => ready.then(untilIdle),
+    // Every part of the game is here before a test goes on, so what it opens is drawn at once.
+    ready: () => ready.then(() => Promise.all([FIGHT.load(), BETWEEN.load()])).then(untilIdle),
     load: async (spec, opts = {}) => {
       if ("newRun" in spec) {
         // The page's hooks are a boundary: a difficulty core does not know started a run whose HP read NaN (peek look).

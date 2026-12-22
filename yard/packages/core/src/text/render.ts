@@ -23,7 +23,7 @@
 import type { ActionDef, CardDef, CardFace, RelicDef } from "../content.ts";
 import type { ApplyStatusOp, Condition, Effect, EconomyField, Op, OpKind, Passives, Trigger, StaticMod } from "../ops.ts";
 import type { TextCtx } from "../rules.ts";
-import { doubles, statusGroupText } from "../ops/applyStatus.ts";
+import { countedOnAll, doubles, statusGroupText } from "../ops/applyStatus.ts";
 import { hitWordsText, shownAttack } from "../ops/attack.ts";
 import { andList, capitalize, comparePhrase, equalPhrase, plural, quantity, sentence, shownAmount, gameStatusName, voiceOf, withVoice } from "./grammar.ts";
 import type { StatusKey } from "../statuses.ts";
@@ -59,6 +59,7 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
   if (face.keywords.includes("pocket")) parts.push("Pocket.");
   parts.push(body === undefined ? effectText(tc, face.effect, face) : body.join(" "));
   if (face.spent !== undefined && face.spent.length > 0) parts.push(`Spent: ${clauses(withVoice(tc, "you"), face.spent)}.`);
+  if (face.held !== undefined) parts.push(face.held.length === 0 ? "Gone when your turn ends." : `Still in your hand when your turn ends: ${clauses(withVoice(tc, "you"), face.held)}.`);
   if (def.type === "habit") parts.push(passivesText(tc, (upgraded ? def.upgraded : def.base).passives));
   if (face.keywords.includes("exhaust")) parts.push(`${wordsOf(tc.game).exhaust ?? "Exhaust"}.`);
   return parts.filter((p) => p !== "").join(" ");
@@ -293,7 +294,8 @@ function groups(effect: Effect): Group[] {
   effect.forEach((op, at) => {
     const last = out[out.length - 1];
     if (op.op === "applyStatus") {
-      if (last?.kind === "statuses" && sameJson(last.ops[0]!.target, op.target) && !doubles(op) && !doubles(last.ops[0]!)) {
+      const apart = (o: ApplyStatusOp) => doubles(o) || countedOnAll(o);
+      if (last?.kind === "statuses" && sameJson(last.ops[0]!.target, op.target) && !apart(op) && !apart(last.ops[0]!)) {
         out[out.length - 1] = { ...last, ops: [...last.ops, op] };
       } else {
         out.push({ kind: "statuses", ops: [op], at });

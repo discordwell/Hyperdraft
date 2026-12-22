@@ -157,7 +157,7 @@ export function finishEndedEncounters(sim: Sim): void {
 }
 
 /** The encounter screen's actions: the answers to a pending choice, else plays then spends. */
-/** The plays a player-phase encounter allows (rules 15, 71), in hand order, then the rack's favors, each in target order, then the answers to the enemies' intents (answer.ts): encounterActions without the spends, for a search that expands plays only. */
+/** The plays a player-phase encounter allows (rules 15, 71), in hand order, then the rack's favors, each in target order, then the answers to the enemies' intents (answer.ts) and the acts a module counts as plays: encounterActions without the spends, for a search that expands plays only. */
 export function playActionsOf(es: EncSim): Action[] {
   const out: Action[] = [];
   for (const uid of [...es.enc.piles.hand.map((h) => h.uid), ...(es.enc.rack ?? []).map((r) => r.card)]) {
@@ -175,6 +175,7 @@ export function playActionsOf(es: EncSim): Action[] {
     }
   }
   for (const e of es.enc.enemies) out.push(...answersTo(es, e));
+  out.push(...mechActs(es, "plays"));
   return out;
 }
 
@@ -185,7 +186,7 @@ function encounterActions(es: EncSim): LegalAction[] {
     if (enc.pending.choice.choice === "scryPlace") return scryMenu(enc).map((window) => legal({ t: "scryPlace", window }));
     return handChoiceOptions(enc).map(legal);
   }
-  const out: LegalAction[] = [...playActionsOf(es), ...mechActs(es)].map(legal);
+  const out: LegalAction[] = [...playActionsOf(es), ...mechActs(es, "rest")].map(legal);
   for (const payload of payloadsOf(es.game).menu(es)) out.push(legal({ t: "endTurn", payload }));
   return out;
 }

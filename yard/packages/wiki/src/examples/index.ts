@@ -16,6 +16,7 @@ import { ASHWORTH_STUDY, BIG_SAL_OFFICE, CASE_FILE, DUCK, GUMSHOE, JAB, NINTH_ST
 const CROSS_REFERENCE = cardId("cross_reference");
 const MARK = cardId("mark");
 const KNUCKLE_UP = cardId("knuckle_up");
+const PAYDAY = cardId("payday");
 const BOURBON = cardId("bourbon");
 const BATHTUB_GIN = cardId("bathtub_gin");
 const SMOKING_GUN = cardId("smoking_gun");
@@ -189,10 +190,10 @@ const bleedingAndExhaust: Example = {
   setup: {
     ...regular,
     case: NINTH_STREET,
-    deck: [card("SizeHimUp", MARK), card("KnuckleUp", KNUCKLE_UP), card("Jab", JAB), card("DuckA", DUCK), card("DuckB", DUCK)],
+    deck: [card("SizeHimUp", MARK), card("KnuckleUp", KNUCKLE_UP), card("Payday", PAYDAY), card("DuckA", DUCK), card("DuckB", DUCK)],
     shuffles: [
-      ["SizeHimUp", "KnuckleUp", "Jab", "DuckA", "DuckB"],
-      ["SizeHimUp", "Jab", "DuckA", "DuckB"],
+      ["SizeHimUp", "KnuckleUp", "Payday", "DuckA", "DuckB"],
+      ["SizeHimUp", "KnuckleUp", "DuckA", "DuckB"],
     ],
     picks: [],
     enemies: { Mugger: 1, Pickpocket: 2 },
@@ -200,10 +201,11 @@ const bleedingAndExhaust: Example = {
   script: [
     play("SizeHimUp", "Pickpocket"),
     play("KnuckleUp"),
-    { expect: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 5 }, { check: "status", unit: "player", status: "grit", is: 3 }] },
+    play("Payday"),
+    { expect: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 6 }, { check: "status", unit: "player", status: "grit", is: 3 }] },
     endTurn(),
-    { afterEnemyTurn: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 4 }, { check: "hp", is: 60 }] },
-    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["SizeHimUp", "Jab", "DuckA", "DuckB"] }, { check: "status", unit: "player", status: "grit", is: 3 }] },
+    { afterEnemyTurn: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 5 }, { check: "hp", is: 60 }] },
+    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["SizeHimUp", "KnuckleUp", "DuckA", "DuckB"] }, { check: "status", unit: "player", status: "grit", is: 3 }] },
   ],
 };
 

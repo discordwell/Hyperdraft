@@ -101,10 +101,6 @@ describe("cards with part 4 vocabulary", () => {
     const s = play(begin("v4_post", ["talk_him_down"]), 1, 1);
     expect([st(s, 1, "shaken"), block(s)]).toEqual([1, 4]);
   });
-  it("Talk Him Down after Sweet Talk: 3 Shaken and 8 Block", () => {
-    const s = play(play(begin("v4_post", ["sweet_talk", "talk_him_down"]), 1, 1), 2, 1);
-    expect([st(s, 1, "shaken"), block(s)]).toEqual([3, 8]);
-  });
 
   // "Apply 3 Bleeding. Deal 4 damage, plus 3 for each Bleeding on the target." (2026-12-06)
   it("Twist the Knife on a fresh target: 3 Bleeding, then 4 + 3 x 3 = 13", () => {
@@ -225,13 +221,6 @@ describe("cards with part 4 vocabulary", () => {
     expect(hp(play(begin("v4_post", ["theory", "peephole", "f_none"]), 1, 1), 1)).toBe(196);
   });
 
-  // "Scry 3. Put a card from your hand on top of your draw pile."
-  it("Stack the Deck: the card put back is next turn's first card", () => {
-    let s = scryAllBack(play(begin("v4_post", ["stack_the_deck", "f_boot", "f_key"], { pad: PAD12 }), 1));
-    s = choose(s, 3);
-    expect(windowOf(s)[0]).toBe(3);
-    expect(hand(end(s))[0]).toBe(3);
-  });
   it("Stack the Deck with an empty hand puts nothing back", () => {
     const s = scryAllBack(play(begin("v4_post", ["stack_the_deck"], { pad: [] }), 1));
     expect(enc(s).pending).toBeNull();

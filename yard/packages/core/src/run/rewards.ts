@@ -371,6 +371,7 @@ export function closeCase(es: EncSim): void {
     if (grant.grant === "deck") bonus.push({ choice: "deck", does: grant.does, n: grant.n });
     if (grant.grant === "favor") bonus.push({ choice: "favor", favor: grant.favor });
   });
+  if (way?.owes !== undefined) bonus.push({ choice: "favor", favor: way.owes });
   const more = (of: "relics" | "picks"): number => enc.bonusRewards.reduce((n, g) => n + (g.grant === "more" && g.of === of ? g.n : 0), 0);
   const firstWon = run.closed.length === 0;
   if (!run.closed.includes(def.id)) run.closed.push(def.id);
