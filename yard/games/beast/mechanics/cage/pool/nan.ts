@@ -17,7 +17,7 @@ export const NAN_KINDS = {
   // The Dread and the Show: the room goes cold and the camera loves it.
   lights_low: { name: "Lights Down Low", group: "dread", route: "dread", role: "maker", aimed: false, fenceOnly: true, rarity: "uncommon", base: face(1, c("hype", 2), c("creepLoose", 2)), upgraded: face(1, c("hype", up(2)), c("creepLoose", up(2))) },
   // The Dread and the Crowd: a thing creeped out, and made a Special Guest, so it counts a head more once it runs in.
-  knitted: { name: "Knitted for You", group: "dread", route: "dread", role: "maker", aimed: true, fenceOnly: true, rarity: "uncommon", base: face(1, c("creep", 3), c("guest", 1)), upgraded: face(1, c("creep", up(3)), c("guest", 1)) },
+  knitted: { name: "Knitted for You", group: "dread", route: "dread", role: "maker", aimed: true, fenceOnly: true, rarity: "uncommon", base: face(1, c("creep", 3), c("guest", 1)), upgraded: face(1, c("creep", 3), c("guest", 2)) },
   // The Giveaway and the Volume: two cards used up and two drawn, loud enough to be big noise.
   jumble_sale: { name: "Jumble Sale", group: "giveaway", route: "giveaway", role: "maker", aimed: false, fenceOnly: true, rarity: "rare", base: face(3, giveAway(2), c("draw", 2)), upgraded: face(3, giveAway(2), c("draw", up(2))) },
   // The Volume and the Crowd: everything frightened at once and every thing near its nerve in the cage, once a fight.
