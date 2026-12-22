@@ -433,7 +433,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
         if (b.busy) continue;
         const dies = x.n >= b.toughness;
         const goes = x.through ? Math.max(0, x.n - b.toughness - 1) : 0;
-        const cost = (b.fresh ? 0 : strikeOf(b) * price) + (dies ? b.power * price * rounds * 0.8 + 0.5 * b.toughness - 0.3 * Math.min(3, b.toughness) + (b.deeds === null ? 0 : priceOf2(b.deeds) * rounds * 0.4) : 0) + goes * dear;
+        const cost = (b.fresh ? 0 : strikeOf(b) * price) + (dies ? b.power * price * rounds * 0.8 + 0.5 * b.toughness - 0.3 * Math.min(3, b.toughness) + (b.deeds === null ? 0 : roundWorth(b.deeds) * rounds * 0.4) : 0) + goes * dear;
         if (cost < least) {
           least = cost;
           best = b;
@@ -512,7 +512,8 @@ const small = (power: number, toughness: number): Body => ({ power, toughness, y
 /** What one of hers does to the hunter with a strike of its own; what its words add beside that is in its deeds, for the body it was printed with. */
 const strikeOf = (b: Body): number => b.power + (b.deeds !== null && b.printed > 0 && b.deeds.strikes.hunter >= b.printed ? b.deeds.strikes.hunter * (b.power / b.printed - 1) : 0);
 const prices = new WeakMap<Deeds, number>();
-function priceOf2(d: Deeds): number {
+/** What the words of a follower that stands there are worth a round. */
+function roundWorth(d: Deeds): number {
   let v = prices.get(d);
   if (v === undefined) prices.set(d, (v = Math.max(priceOf(d.strikes), priceOf(d.guards))));
   return v;
