@@ -263,6 +263,20 @@ describe("Act 3's elites", () => {
     expect([asleep(first!.uid), asleep(second!.uid)]).toEqual([false, true]);
   });
 
+  // A bleeding sleeper woke as the enemy turn began and swung with nothing over his head to say so.
+  it("the Quiet House: bleeding wakes nobody", () => {
+    const CUT = card("test_cut", ["boot"], { cost: 0, keywords: [], effect: [{ op: "applyStatus", status: "bleeding", stacks: 3, target: { sel: "allEnemies" } }] } as unknown as ReturnType<typeof face>);
+    (game.content.cards as Record<string, CardDef>)[CUT.id] = CUT;
+    // Just in, nobody bleeds on turn 1.
+    let s = sweep(end(start("the_quiet_house", CUT)));
+    const hp = foe(s, "Sleeper")[0]!.hp;
+    const due = seen(s).incoming.afterBlock;
+    const mine = s.run.hp;
+    s = end(s);
+    expect(foe(s, "Sleeper")[0]!.hp).toBeLessThan(hp);
+    expect(mine - s.run.hp).toBe(due);
+  });
+
   it("the Croupier: on red your next card's cost hits you, on black it is energy next turn", () => {
     let s = end(start("the_croupier", HEAVY));
     expect(seen(s).window.map((c) => c.name)).toEqual(["test_heavy"]);
