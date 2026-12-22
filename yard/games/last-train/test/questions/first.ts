@@ -493,12 +493,12 @@ export const PROOFS: Proofs = {
     shows: `On Flagged Drovers a Headbutt played does ${flags(HEADBUTT)} for ${HEADBUTT}, and a Steam Hammer carriage ${flags(HAMMER)} for ${HAMMER}.`,
     plays: [
       {
-        setup: drovers([c("Sem", "semaphore"), c("Rake", "clinkers_rake"), c("Hammer", "steam_hammer"), c("Card", "headbutt"), ...spare(6)]),
+        setup: drovers([c("Sem", "semaphore"), c("Box", "hot_box"), c("Hammer", "steam_hammer"), c("Card", "headbutt"), ...spare(6)]),
         script: [
           play("Sem", "Drovers"),
           play("Card", "Drovers"),
           now(foeHp("Drovers", DROVERS - flags(HEADBUTT))),
-          play("Rake"),
+          play("Box"),
           end("{Hammer}@1"),
           after(foeHp("Drovers", DROVERS - flags(HEADBUTT) - flags(HAMMER))),
         ],
@@ -616,7 +616,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: drovers([c("Blanket", "ash_blanket"), ...cinders(2), ...spare(2), c("Rake", "clinkers_rake"), ...cinders(1, 3), ...spare(8, 3)]),
-        script: [end("{Blanket}@1"), now(hp(HP - 2 * ash.burn - (blow("drover", 1) - BLANKET_CAR - 2 * BLANKET)), block(BLANKET_CAR)), play("Rake"), now(block(BLANKET_CAR + BLANKET))],
+        script: [end("{Blanket}@1"), now(hp(HP - 2 * ash.burn - (blow("drover", 1) - BLANKET_CAR - 2 * BLANKET)), block(BLANKET_CAR)), play("Rake", "Drovers"), now(block(BLANKET_CAR + BLANKET))],
       },
     ],
   },
