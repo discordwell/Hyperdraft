@@ -60,6 +60,8 @@ import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
+import type { Signed } from "./signs.tsx";
+import { Signs } from "./signs.tsx";
 import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -1163,7 +1165,7 @@ export function figureLine(stand: ThingStand, x: CageThing | null): string {
   // What it asks of him comes first (mechanics/cage/foes; 2026-12-22).
   if (stand === "cage") return `${asksOf(x)}In the cage. No card can aim at it now. When you end the turn, the door shuts on it if the bars hold.`;
   if (x === null) return "Loose.";
-  if (x.waits === true) return `${asksOf(x)}Loose. Fright ${x.fright} of ${x.nerve}. Something keeps it out of the cage for now, whatever its Fright.`;
+  if (x.waits === true) return `${asksOf(x)}Loose. Fright ${x.fright} of ${x.nerve}.${x.keptBy === undefined ? "" : ` It can't run into the cage while ${x.keptBy} is loose.`}`;
   return `${asksOf(x)}Loose. Fright ${x.fright} of ${x.nerve}: at ${x.nerve} it runs into the cage.`;
 }
 
@@ -1909,6 +1911,13 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const ahead = aheadUp(o, v?.turn ?? enc.turn);
   const heroModel = heroPlate(o, enc, v, hp);
   const lens = lensOn(o, played) ? lensSpot(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said) : null;
+  // What the things' own rules do, drawn where it happens (signs.tsx; 2026-12-22).
+  const signed: readonly Signed[] = l.things.flatMap((t) => {
+    const e = things.find((y) => (y.uid as unknown as number) === t.uid);
+    const x = lineOf(cage, t.uid);
+    const s = l.stands.get(t.figure);
+    return e === undefined || x === null || s === undefined || t.stand === "shut" ? [] : [{ x: thingNow(x, enemyShown(e, v)), after: aimedAt(t.uid), box: figureBox(s, e.enemy as string, played), head: s.intent }];
+  });
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
     return <PhoneFight bits={{ m, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, aimedAt, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, total, played, theatre, refusal, say, lens, lit, turnKey, lineOf: (uid) => lineOf(cage, uid) }} />;
@@ -2019,6 +2028,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
+      <Signs things={signed} cage={l.cage} stage={l.stage} preview={preview} />
       <CagedIntents
         cage={l.cage}
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}

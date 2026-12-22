@@ -441,7 +441,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly box: Rect; reado
           )}
           {ghost !== null && <Ghost n={ghost} style={{ fontSize: 11 }} />}
           {pv?.atLeast === true && <span style={{ fontSize: 11 }}>+</span>}
-          {props.box.w >= LEFT_IN_LINE + (x.fright >= 100 ? THIRD_DIGITS : 0) && !x.inCage && ghost === null && (
+          {props.box.w >= LEFT_IN_LINE + (x.fright >= 100 ? THIRD_DIGITS : 0) && !x.inCage && x.fright < x.nerve && ghost === null && (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: "auto", alignSelf: "center", fontSize: 13 }}>
               <Glyph name="target" size={13} />
               <span data-value-of={VALUE.frightLeft(fig)}>{x.nerve - x.fright}</span>
