@@ -840,6 +840,11 @@ export type StageTable = {
   looks(art: string): {
     readonly hit: HitLook;
     readonly defeat: DefeatLook;
+    /**
+     * How long it is left as it fell before it goes (its ink, its fade), in ms at Normal: a figure whose own fall the
+     * game draws is down before it is gone. The replay goes on meanwhile; only a new picture waits for it. Absent, 0.
+     */
+    readonly goesAfter?: number;
     readonly enters?: EnterLook;
     /** No shadow and no light of the shell's under it: a vehicle on a rail, whose ground the game draws. */
     readonly floor?: false;
