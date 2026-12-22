@@ -32,7 +32,7 @@ import { TERM, besideLanes, layoutFor, presentedHand, slotsOf, statusChips, stat
 import { game } from "../../content/index.ts";
 import type { EatView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
 import { BLOCK_WHY, eatSaid } from "../../mechanics/fall/observe.ts";
-import { sameOrder } from "../turn.tsx";
+import { putAt, sameOrder } from "../turn.tsx";
 import { STAGE_WORD } from "../../mechanics/fall/say.ts";
 import { actKeyOn } from "./act.ts";
 import type { Board, Fish, Kin, Lane } from "./board.ts";
@@ -221,6 +221,8 @@ export function Water(props: Props) {
   const pick = b.planning ? m.local.pick : null;
   const may = (fish: number, order: OrderChoice): boolean => (t?.choices[fish] ?? []).some((c) => c.key !== null && sameOrder(c.order, order));
 
+  const put = (fish: number, place: OrderChoice): OrderChoice => (t === null ? place : putAt(t, fish, place));
+
   // Her hand, as a place of the water's: the band under it takes a fish that may rise, and at its end stands an empty place
   // for each told to, with one more while another is held (CLIENT.md 3.5).
   const inHand = live.scene?.hand?.id ?? pick;
@@ -235,7 +237,7 @@ export function Water(props: Props) {
 
   // The scene takes what the page draws, before the browser paints either.
   useLayoutEffect(() => {
-    live.show(b, u, (fish, order) => (latest.current.turn?.choices[fish] ?? []).some((c) => c.key !== null && sameOrder(c.order, order)), m.shell.settings.speed === "instant");
+    live.show(b, u, (fish, order) => (latest.current.turn?.choices[fish] ?? []).some((c) => c.key !== null && sameOrder(c.order, order)), (fish, place) => (latest.current.turn === null ? place : putAt(latest.current.turn, fish, place)), m.shell.settings.speed === "instant");
   });
   useLayoutEffect(() => () => live.leave(), []);
   // A fish picked up by a tap or a key is in the hand until it is put down.
@@ -417,7 +419,7 @@ export function Water(props: Props) {
       {picked !== undefined &&
         placesOf(b, u, ways, rest)
           .filter((q) => may(picked.id, q.order) && !sameOrder(q.order, t?.draft.orders.find((o) => o.follower === picked.id) ?? { kind: "w" }))
-          .map((q) => <PlaceButton key={q.drop} fish={picked} order={q.order} rect={scaled(q.rect, k)} onPlaced={() => props.send({ kind: "local", msg: { t: "pick", follower: null } })} foe={q.order.kind === "g" ? foeName(b.lanes.find((l) => l.ref === q.order.guards)?.foe ?? 0) : null} />)}
+          .map((q) => <PlaceButton key={q.drop} fish={picked} order={q.order} sends={put(picked.id, q.order)} rect={scaled(q.rect, k)} onPlaced={() => props.send({ kind: "local", msg: { t: "pick", follower: null } })} foe={q.order.kind === "g" ? foeName(b.lanes.find((l) => l.ref === q.order.guards)?.foe ?? 0) : null} />)}
 
       {/* What each strike is, at the foe that throws it; what it lands on her, at its end. */}
       {ways.map((w) => (
@@ -483,7 +485,7 @@ export function Water(props: Props) {
     {layout !== null && picked !== undefined && lifts && (
       <>
         <div data-region="rise-here" onPointerMove={(e) => e.pointerType === "mouse" && live.carry(onWater(water.current, e, u))} onPointerDown={placeIt} style={{ position: "absolute", left: layout.hand.x - 6, top: stage.y + stage.h, width: layout.hand.w + 12, bottom: 0, pointerEvents: "auto", cursor: "grabbing", zIndex: 12 }} />
-        {may(picked.id, { kind: "r" }) && picked.view.order !== "r" && <PlaceButton fish={picked} order={{ kind: "r" }} rect={empty[0] ?? layout.hand} foe={null} onPlaced={() => props.send({ kind: "local", msg: { t: "pick", follower: null } })} />}
+        {may(picked.id, { kind: "r" }) && picked.view.order !== "r" && <PlaceButton fish={picked} order={{ kind: "r" }} sends={{ kind: "r" }} rect={empty[0] ?? layout.hand} foe={null} onPlaced={() => props.send({ kind: "local", msg: { t: "pick", follower: null } })} />}
       </>
     )}
     </>
@@ -547,13 +549,13 @@ function placesOf(b: Board, m: Measure, ways: readonly LaneWay[], rest: Rest): {
 }
 
 /** A place named, for the keys and for one who hears the page: Enter puts the fish there; coming to it shows what would happen. */
-function PlaceButton(props: { readonly fish: Fish; readonly order: OrderChoice; readonly rect: Rect; readonly foe: string | null; readonly onPlaced: () => void }) {
+function PlaceButton(props: { readonly fish: Fish; readonly order: OrderChoice; readonly sends: OrderChoice; readonly rect: Rect; readonly foe: string | null; readonly onPlaced: () => void }) {
   const { order } = props;
   const o = ORDER[order.kind];
   const tip = useTip({ title: props.foe === null ? o.word : `${o.word} ${props.foe}`, line: o.line() }, { page: THING.term(o.term) });
   return (
     <span onFocus={() => live.over(order)} style={{ display: "contents" }}>
-      <ActionButton keyboardOnly onPressed={props.onPlaced} actionKey={KEY.order(props.fish.id, order)} control={CONTROL.place(order)} tip={tip} style={{ ...at(props.rect), minWidth: 0, minHeight: 0, padding: 0, background: "transparent", border: "none", borderRadius: 40, pointerEvents: "none", zIndex: 7 }}>
+      <ActionButton keyboardOnly onPressed={props.onPlaced} actionKey={KEY.order(props.fish.id, props.sends)} control={CONTROL.place(order)} tip={tip} style={{ ...at(props.rect), minWidth: 0, minHeight: 0, padding: 0, background: "transparent", border: "none", borderRadius: 40, pointerEvents: "none", zIndex: 7 }}>
         {null}
       </ActionButton>
     </span>

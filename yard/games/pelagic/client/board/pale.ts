@@ -12,7 +12,7 @@ import type { Scene } from "./scene.ts";
 import { sizeOf } from "./size.ts";
 import type { G } from "./skin-paint.ts";
 import { WATER } from "./skin-paint.ts";
-import { fishSize, ghostsAt } from "./stand.ts";
+import { fishSize, ghostsAt, guardSpot } from "./stand.ts";
 
 /** An animal that is not there yet: its own drawing, the water showing through it. */
 export function pale(g: G, x: { readonly art: string; readonly at: Pt; readonly h: number; readonly f: 1 | -1; readonly rot?: number }, act: Act, alpha: number): void {
@@ -75,9 +75,33 @@ export function edgeOf(b: Pick<Board, "comes" | "hunter">, m: Measure): Edge {
   return { turns, kin };
 }
 
+/** One that strikes or eats and guards besides (a Grouper, once she plays a trick) stands at the first, and a line runs from it to the strike it guards. */
+function alsoGuards(g: G, s: Scene): void {
+  for (const f of s.board.fish) {
+    const way = f.order.kind === "g" || f.order.guards === undefined ? undefined : s.lanes.get(f.order.guards)?.way;
+    const a = s.actor(f.fig);
+    if (way === undefined || a === undefined || s.hand?.id === f.id) continue;
+    const to = guardSpot(way, 0, 1, s.m);
+    g.save();
+    g.lineCap = "round";
+    g.setLineDash([2, 13]);
+    g.lineDashOffset = -s.clock * 16;
+    for (const [w, ink] of [[9, C.ink], [5, C.foam]] as const) {
+      g.strokeStyle = ink;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(a.x, a.y);
+      g.quadraticCurveTo((a.x + to.x) / 2, Math.min(a.y, to.y) - 40, to.x, to.y);
+      g.stroke();
+    }
+    g.restore();
+  }
+}
+
 /** Every pale shape there is now. */
 export function paintPale(g: G, s: Scene, act: Act): void {
   const { m, board: b, clock } = s;
+  alsoGuards(g, s);
   const at = ghostsAt(b as Board, s.spots, m);
   for (const x of b.ghosts) {
     const p = at.get(x.id);
