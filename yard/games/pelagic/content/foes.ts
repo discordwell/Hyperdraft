@@ -94,30 +94,31 @@ type HunterSpec = {
 
 /** Each fight's hunter. Above each, what it asks of her deck. */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
-  // ---- Act 1, the Blue
+  // ---- Act 1, the Blue: the frenzy waits until turn 7, a hard hunt's until turn 8. A new player guards more than it
+  // strikes, and lost six tenths of its health in Act 1 to frenzied turns; one who knows ends the hunt before them.
   // Bodies to stop many small strikes.
   "a1-first-stragglers": { name: "Pack Squid", health: 20, how: "reach",
-    turns: [[grow(1)], [light(2), light(2)], [heavy(5)], [light(3), light(2)], [heavy(5), light(2)]],
+    turns: [[grow(1)], [light(2), light(2)], [heavy(5)], [light(3), light(2)], [heavy(5), light(2)], [light(3), light(2)]],
     frenzy: [[light(3), light(2), heavy(5)]] },
   // One strong striker: many small ones are stung.
   "a1-first-threads": { name: "Jelly", health: 20, how: "reach",
-    turns: [[grow(1)], [light(2), light(2)], [light(3, "sting")], [heavy(6)], [light(3, "sting"), light(2)]],
+    turns: [[grow(1)], [light(2), light(2)], [light(3, "sting")], [heavy(6)], [light(3, "sting"), light(2)], [heavy(6)]],
     frenzy: [[light(3), light(2), heavy(6)]] },
   // Guards early: it comes alone and fast.
   "a1-first-fangs": { name: "Lancetfish", health: 22,
-    turns: [[grow(1)], [light(3), light(2)], [heavy(7)], [light(4), light(2)], [heavy(7), light(2)]],
+    turns: [[grow(1)], [light(3), light(2)], [heavy(7)], [light(4), light(2)], [heavy(7), light(2)], [light(4), light(2)]],
     frenzy: [[light(4), light(2), heavy(7)]] },
   // A way past guards that sting.
   "a1-long": { name: "The Long One", health: 34, how: "reach",
-    turns: [[grow(1)], [light(3, "sting"), light(2)], [heavy(7)], [light(4, "sting"), light(2)], [heavy(8), light(2)], [light(4, "sting"), light(2)]],
+    turns: [[grow(1)], [light(3, "sting"), light(2)], [heavy(7)], [light(4, "sting"), light(2)], [heavy(8), light(2)], [light(4, "sting"), light(2)], [heavy(8)]],
     frenzy: [[light(4, "sting"), light(2), heavy(7)]] },
   // Eat the food before it does.
   "a1-shark": { name: "Blue Shark", health: 36,
-    turns: [[grow(1)], [light(4), light(2)], [heavy(7)], [eat(2), light(3), light(2)], [heavy(8)], [light(5), light(2)]],
+    turns: [[grow(1)], [light(4), light(2)], [heavy(7)], [eat(2), light(3), light(2)], [heavy(8)], [light(5), light(2)], [heavy(8)]],
     frenzy: [[light(5), heavy(7)]] },
   // An answer to a full pack.
   "a1-biggest": { name: "Carmine's Biggest", health: 34, how: "reach",
-    turns: [[grow(1)], [light(3), light(2)], [heavy(8)], [light(3), light(2)], [heavy(9), light(2)], [light(4), heavy(5)]],
+    turns: [[grow(1)], [light(3), light(2)], [heavy(8)], [light(3), light(2)], [heavy(9), light(2)], [light(4), heavy(5)], [heavy(9)]],
     frenzy: [[light(4), light(2), heavy(8)]] },
   // Two strikes a turn, so two guards.
   "boss-1": { name: "Broadbill", health: 62,
