@@ -28,6 +28,8 @@ describe("a line that happens twice", () => {
   });
   it("asks for its food and its room each time", () => {
     expect(at({ floor: ["pyrosome"], hand: ["salp"], food: 1 }).cast("salp").floor).toEqual(["pyrosome 1/4", "salp 2/2", "salp 1/1"]);
+    // One that has sunk cannot eat, and the others join all the same: two of its own, and one that the first of them brings.
+    expect(at({ floor: ["salp^2"], hand: ["carve-the-marrow"] }).cast("carve-the-marrow", { name: ["salp"] }).floor).toEqual(["salp 2/2", "salp 1/1", "salp 1/1"]);
   });
 });
 

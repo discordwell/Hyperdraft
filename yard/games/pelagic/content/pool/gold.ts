@@ -142,11 +142,11 @@ export const GOLD: Cards = {
     cost: cost(0, "glow", "drift"), body: [1, 1],
     plain: {
       text: "When it joins, if there is food and room, it eats 1 and another Salp joins.",
-      rule: ["joins if food>0 and room>0: gulp(me,1) and copyjoin(me,0) if room>0 else 0"],
+      rule: ["joins if food>0 and room>0: k=food>0 and room>0; gulp(me,1) if k else 0; copyjoin(me,0) if k else 0"],
     },
     practised: {
       text: "When it joins, if there is food and room, it eats 1 and another Salp joins, as grown as this one.",
-      rule: ["joins if food>0 and room>0: gulp(me,1) and copyjoin(me,1) if room>0 else 0"],
+      rule: ["joins if food>0 and room>0: k=food>0 and room>0; gulp(me,1) if k else 0; copyjoin(me,1) if k else 0"],
     },
     fact: "Buds off chains of hundreds of itself when food is thick.",
   }),
