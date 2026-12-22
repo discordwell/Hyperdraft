@@ -1,24 +1,34 @@
-// A card taken out of the deck, for any game's shop (the owner, 2026-12-19: "card removal (should only show your deck when
-// you click and should allow you to back out)"). The deck laid over the page: a click on a card only picks it, the card
-// then stands large beside what taking it out costs, and only the button under it takes it. Back, or Escape, shuts the
-// deck with nothing taken and nothing paid. The page that opens it keeps it open or shut and puts itself out of reach
-// (`inert`) under it; a game's gesture for the removal names the ways in: `TAKE_OUT.open`, then `TAKE_OUT.pick(uid)`.
+// A card taken out of the deck, for any game's shop, stop or event (the owner, 2026-12-19: "card removal (should only
+// show your deck when you click and should allow you to back out)"). The deck laid over the page: a press on a card only
+// picks it, the card then stands large beside what taking it out costs, and only the button under it takes it. Back,
+// Escape or a press outside shuts the deck with nothing taken and nothing paid. A card that stays in is dim and says why.
+// The page that opens it keeps it open or shut and puts itself out of reach (`inert`) under it; a game's gesture for the
+// removal names the ways in: `TAKE_OUT.open`, then `TAKE_OUT.pick(uid)`.
 
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { useForm } from "../app/box.ts";
-import type { ActionKey, CardFace } from "../game.ts";
+import { useDesignBox, useForm } from "../app/box.ts";
+import type { ActionKey, CardFace, Size } from "../game.ts";
 import { WAY_BACK } from "../page.ts";
 import { PHONE } from "../theme/css.ts";
+import { cardPage } from "../wiki/pages.ts";
 import { ActionButton, UiButton } from "./Button.tsx";
 import { Card } from "./card/Card.tsx";
+import { lastPress, swallowAgain } from "./click.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
 import { useTip } from "./Tip.tsx";
 
 /** The names of the controls (`data-control`): the page's own that opens the deck, a card of it picked, the one that takes it. */
 export const TAKE_OUT = { open: "take-out-open", pick: (uid: number): string => `pick-out:${uid}`, take: "take-out" } as const;
 
-export type TakeOutCard = { readonly uid: number; readonly face: CardFace; /** The removal's key, or null for a card that stays in. */ readonly key: ActionKey | null };
+export type TakeOutCard = {
+  readonly uid: number;
+  readonly face: CardFace;
+  /** The removal's key, or null for a card that stays in. */
+  readonly key: ActionKey | null;
+  /** Why a card with no key stays in: "It's your last attack." */
+  readonly why?: string | null;
+};
 
 export type TakeOutWords = {
   /** Over the deck, before a card is picked: "Which one goes?" */
@@ -27,13 +37,34 @@ export type TakeOutWords = {
   readonly gone: string;
   /** The button that takes it: "Take it out". */
   readonly take: string;
+  /** Under the ask while some card stays in, for a game that says it at rest: "Greyed cards stay in." Each says why on its own. */
+  readonly stays?: string;
 };
 
 const DESK = { side: 260, small: { w: 124, h: 173 }, big: { w: 200, h: 279 }, gap: 12 } as const;
 const HAND = { side: 170, small: { w: 92, h: 128 }, big: { w: 116, h: 162 }, gap: 8 } as const;
+/** What stands under the picked card on a phone: what it means in two lines, the button, the gaps. */
+const HAND_REST = 2 * 18 + PHONE.tap + 3 * 6;
 
-export function TakeOut(props: { readonly cards: readonly TakeOutCard[]; readonly words: TakeOutWords; /** What it costs, drawn on the button that takes it. */ readonly price: ReactNode; readonly zone: string; /** Where it starts, under the page's bar. */ readonly top: number; readonly onBack: () => void }) {
+/** What a press inside lands on: the ask, the deck, the card picked with what stands under it, a control. Anywhere else is outside, and shuts the deck. */
+const INSIDE = "[data-take-out-ask], [data-take-out-deck], [data-take-out-picked], button";
+
+export function TakeOut(props: {
+  readonly cards: readonly TakeOutCard[];
+  readonly words: TakeOutWords;
+  /** What it costs, drawn on the button that takes it. */
+  readonly price: ReactNode;
+  readonly zone: string;
+  /** Where it starts, under the page's bar. */
+  readonly top: number;
+  readonly onBack: () => void;
+  /** Told as the card is taken, for a page that says which one went. */
+  readonly onTaken?: (uid: number) => void;
+  /** A card as the game draws its own, where that is more than the shell's face: `at` the size, in `zone`. */
+  readonly draw?: (card: TakeOutCard, at: Size, zone: string) => ReactNode;
+}) {
   const phone = useForm() === "phone";
+  const box = useDesignBox();
   const at = phone ? HAND : DESK;
   const [picked, setPicked] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -47,38 +78,97 @@ export function TakeOut(props: { readonly cards: readonly TakeOutCard[]; readonl
     addEventListener("keydown", shut);
     return () => removeEventListener("keydown", shut);
   }, [onBack]);
+  // The press that opened the deck may be the first of two quick ones: the second picks no card and shuts nothing.
+  useEffect(() => {
+    const opened = lastPress();
+    if (opened !== null) swallowAgain(opened);
+  }, []);
+  const outside = (e: MouseEvent<HTMLDivElement>) => {
+    if (e.target instanceof Element && e.target.closest(INSIDE) === null) onBack();
+  };
+  // Nor does the second of two that took a card, or shut the deck, press what of the page stood under it.
+  const once = (e: MouseEvent<HTMLElement>) => {
+    if (e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp });
+  };
   const card = props.cards.find((c) => c.uid === picked) ?? null;
-  const back = useTip({ title: "Back", line: "Nothing is taken out and nothing is paid." });
+  const tip = useTip({ title: "Back", line: "Nothing is taken out and nothing is paid." });
+  const draw = props.draw ?? ((c: TakeOutCard, size: Size, zone: string) => <Card face={c.face} w={size.w} h={size.h} zone={zone} selected={zone === props.zone && picked === c.uid} pick tips kindWord={false} />);
+  // On a phone the picked card gives way to what stands under it, on a page a few hundred px tall.
+  const tall = phone && box !== null ? Math.min(HAND.big.h, box.size.h - props.top - 2 * PHONE.edge - HAND_REST) : at.big.h;
+  const big = { w: Math.round((tall * at.big.w) / at.big.h), h: tall };
+  const stays = props.words.stays !== undefined && props.cards.some((c) => c.key === null) ? props.words.stays : null;
+  const ask = (
+    <div className="col" data-take-out-ask="" style={{ flex: phone ? "1 1 0" : "none", minWidth: 0, gap: phone ? 0 : 6, alignItems: phone ? "flex-start" : "center" }}>
+      <h2 className="display" style={{ margin: 0, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.1 }}>
+        {props.words.ask}
+      </h2>
+      {stays !== null && <span style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.25, opacity: 0.8 }}>{stays}</span>}
+    </div>
+  );
+  const back = (
+    <span onClickCapture={once} style={{ display: "inline-flex", flex: "none" }}>
+      <UiButton control={WAY_BACK} tip={tip} onClick={onBack} {...(phone ? { style: { minHeight: PHONE.tap, minWidth: 72 } } : {})}>
+        Back
+      </UiButton>
+    </span>
+  );
   return (
-    <div data-region="take-out" role="dialog" aria-label={props.words.ask} className="row" style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: props.top, zIndex: 3, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap", gap: phone ? 10 : 32, padding: phone ? PHONE.edge : "24px 32px", boxSizing: "border-box", background: "color-mix(in srgb, var(--back) 84%, transparent)", backdropFilter: "blur(16px)", color: "var(--on-back)" }}>
-      <div className="col" style={{ flex: "0 1 auto", minWidth: 0, minHeight: 0, gap: at.gap, alignItems: "center", justifyContent: phone ? "flex-start" : "center" }}>
-        <h2 className="display" style={{ margin: 0, flex: "none", fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.1 }}>
-          {props.words.ask}
-        </h2>
-        <div ref={list} data-region="take-out-deck" className="row" style={{ gap: at.gap, flexWrap: "wrap", justifyContent: "center", maxWidth: 8 * (at.small.w + at.gap), padding: 4, overflowY: "auto", overflowX: "hidden", minHeight: 0 }}>
-          {props.cards.map((c) => (
-            <UiButton key={c.uid} control={TAKE_OUT.pick(c.uid)} label={`Pick ${c.face.title}`} selected={picked === c.uid} disabled={c.key === null} onClick={() => setPicked((p) => (p === c.uid ? null : c.uid))} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", ...(c.key === null ? { opacity: 0.4 } : {}) }}>
-              <Card face={c.face} w={at.small.w} h={at.small.h} zone={props.zone} selected={picked === c.uid} tips kindWord={false} />
-            </UiButton>
-          ))}
+    <div data-region="take-out" role="dialog" aria-label={props.words.ask} className="row" onClick={outside} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: props.top, zIndex: 3, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap", gap: phone ? 10 : 32, padding: phone ? PHONE.edge : "24px 32px", boxSizing: "border-box", background: "color-mix(in srgb, var(--back) 84%, transparent)", backdropFilter: "blur(16px)", color: "var(--on-back)" }}>
+      <div className="col" style={{ flex: phone ? "1 1 0" : "0 1 auto", minWidth: 0, minHeight: 0, gap: at.gap, alignItems: "center", justifyContent: phone ? "flex-start" : "center" }}>
+        {phone ? (
+          // Back stands on the ask's row, so the column beside the deck is the picked card's whole.
+          <div className="row" style={{ alignSelf: "stretch", flex: "none", flexWrap: "nowrap", alignItems: "center", gap: 10 }}>
+            {ask}
+            {back}
+          </div>
+        ) : (
+          ask
+        )}
+        <div data-take-out-deck="" className="col" style={{ flex: "0 1 auto", minHeight: 0, alignItems: "center" }}>
+          <div ref={list} data-region="take-out-deck" className="row" style={{ gap: at.gap, flexWrap: "wrap", justifyContent: "center", maxWidth: 8 * (at.small.w + at.gap), padding: 4, overflowY: "auto", overflowX: "hidden", minHeight: 0 }}>
+            {props.cards.map((c) =>
+              c.key === null ? (
+                <Stays key={c.uid} card={c}>
+                  {draw(c, at.small, props.zone)}
+                </Stays>
+              ) : (
+                <UiButton key={c.uid} control={TAKE_OUT.pick(c.uid)} label={`Pick ${c.face.title}`} selected={picked === c.uid} onClick={() => setPicked((p) => (p === c.uid ? null : c.uid))} style={BARE}>
+                  {draw(c, at.small, props.zone)}
+                </UiButton>
+              ),
+            )}
+          </div>
+          <ScrollMore list={list} name="take-out-deck" />
         </div>
-        <ScrollMore list={list} name="take-out-deck" />
       </div>
-      <div className="col" style={{ flex: `0 0 ${at.side}px`, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)" }}>
+      <div className="col" {...(card === null ? {} : { "data-take-out-picked": "" })} style={{ flex: `0 0 ${at.side}px`, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)" }}>
         {card !== null && card.key !== null && (
           <>
-            <Card face={card.face} w={at.big.w} h={at.big.h} zone={`${props.zone}-picked`} tips kindWord={false} />
-            <span>{props.words.gone}</span>
-            <ActionButton actionKey={card.key} control={TAKE_OUT.take} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(phone ? { fontSize: "var(--fs-md)", padding: "0 14px" } : {}) }}>
-              <span className="display">{props.words.take}</span>
-              {props.price}
-            </ActionButton>
+            {draw(card, big, `${props.zone}-picked`)}
+            <span style={{ textAlign: "center", lineHeight: phone ? "18px" : 1.3 }}>{props.words.gone}</span>
+            <span onClickCapture={once} style={{ display: "inline-flex", maxWidth: "100%" }}>
+              <ActionButton actionKey={card.key} control={TAKE_OUT.take} onPressed={() => props.onTaken?.(card.uid)} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(phone ? { fontSize: "var(--fs-md)", padding: "0 14px", minHeight: PHONE.tap } : {}) }}>
+                <span className="display">{props.words.take}</span>
+                {props.price}
+              </ActionButton>
+            </span>
           </>
         )}
-        <UiButton control={WAY_BACK} tip={back} onClick={onBack}>
-          Back
-        </UiButton>
+        {!phone && back}
       </div>
     </div>
+  );
+}
+
+const BARE = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
+
+/** A card that stays in the deck: dim, no control, and why when it is pointed at or tapped. */
+function Stays(props: { readonly card: TakeOutCard; readonly children: ReactNode }) {
+  const { face, why } = props.card;
+  const tip = useTip({ title: face.title, line: why ?? "It stays in your deck." }, { page: cardPage(face), acts: false });
+  return (
+    <span {...tip} data-stays-in="" style={{ display: "inline-flex", opacity: 0.4 }}>
+      {props.children}
+    </span>
   );
 }
