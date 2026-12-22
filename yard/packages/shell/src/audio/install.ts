@@ -4,9 +4,9 @@
 
 import { pageKindOf } from "../app/App.tsx";
 import type { Store } from "../app/store.ts";
-import type { GameShape } from "../game.ts";
+import type { GameShape, PageKind } from "../game.ts";
 import { playable } from "../game.ts";
-import { bedWanted, soundsOf } from "./pick.ts";
+import { bedsSoon, bedsWanted, soundsOf } from "./pick.ts";
 import type { AudioWorld } from "./player.ts";
 import { AudioPlayer } from "./player.ts";
 
@@ -33,13 +33,10 @@ export const pageShown: Shown = (fn) => {
   return () => document.removeEventListener("visibilitychange", on);
 };
 
-/** The bed the page the store presents wants. */
-function bedNow<G extends GameShape>(store: Store<G>): string | null {
-  const audio = store.game.audio;
-  if (!playable(audio)) return null;
+/** The kind of page the store presents. */
+function pageNow<G extends GameShape>(store: Store<G>): PageKind {
   const s = store.getSnapshot();
-  const route = s.shell.screen === "game" ? store.game.views.route(s.model, s.shell) : { view: "run" as const };
-  return bedWanted(audio, pageKindOf(s.shell, route), s.shell.screen === "game" ? s.obs : null);
+  return pageKindOf(s.shell, s.shell.screen === "game" ? store.game.views.route(s.model, s.shell) : { view: "run" as const });
 }
 
 /**
@@ -60,9 +57,16 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
       player.noteError(`cue ${d.seq}: ${String(e)}`);
     }
   });
+  let on: PageKind | null = null;
   const follow = () => {
-    player.setSettings(store.getSnapshot().shell.settings);
-    player.setBed(bedNow(store));
+    const s = store.getSnapshot();
+    const page = pageNow(store);
+    player.setSettings(s.shell.settings);
+    const obs = s.shell.screen === "game" ? s.obs : null;
+    player.setBeds(bedsWanted(audio, page, obs), bedsSoon(audio, page, obs));
+    const turned = on === null || on === page ? null : (audio.page?.(on, page) ?? null);
+    on = page;
+    if (turned !== null) player.onPage(turned);
   };
   store.subscribe(follow);
   follow();
