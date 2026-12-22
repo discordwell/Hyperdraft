@@ -15,7 +15,7 @@ import type { CourseState, Place } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { besideWords, idleSaid, idleWords, laidWords, rowFace } from "../course.tsx";
 import type { DelveObs, Laid } from "../shape.tsx";
-import { besideOf, faceLine, marksOf } from "../table.tsx";
+import { besideOf, faceLine, faceOf, marksOf } from "../table.tsx";
 import { cardData } from "../../mechanics/course/data.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
@@ -96,6 +96,60 @@ describe("a laid card shows what it counts in the Work as laid", () => {
   });
   it("Look for Flaws shows the Cracks each foe gains", () => {
     expect(laid([["moonstone", 0], ["flaws", 2]]).text(1)).toContain("{glyph:cracks}10");
+  });
+});
+
+// Regression (a fresh player, 2026-12-22): Ambush said 15, in the hand and laid, against two foes that had stood there from
+// the start, and hit nobody. The number on a face is what the card would do now.
+describe("a card that names a kind of foe says what it would do to those there now", () => {
+  /** The face the hand draws of card `i` of the row, taken off the course, with the rest of the row as laid (fight.tsx). */
+  const inHand = (x: ReturnType<typeof laid>, i: number) => {
+    const uid = x.row[i]!.uid, row = x.row.filter((l) => l.uid !== uid), turn = turnOf(game, x.s, row)!;
+    const inner = observe(game, x.s);
+    return faceOf(inner.run.deck.find((c) => (c.uid as unknown as number) === uid)!, uid, inner, turn.widths[uid], undefined, turn.counted[uid]);
+  };
+  const zero = (kind: string): string => `{glyph:hit}0\u00a0{glyph:${kind}}`;
+  /** The fight's front foe is one that came in with a wave. */
+  const late = (_: CourseState, s: GameState) => {
+    if (s.screen.screen === "encounter") Object.assign(s.screen.enc.enemies[0]!, { origin: "w0s0" });
+  };
+  const caves = (c: CourseState) => void Object.assign(c, { place: "salt" });
+
+  it("Ambush with only the foes the fight began with says 0 in the hand and laid, and why; with one that came in, its hit", () => {
+    const none = laid([["ambush", 0]]), hand = inHand(none, 0);
+    expect([none.text(0).includes(zero("arrive")), hand.face.text.includes(zero("arrive"))]).toEqual([true, true]);
+    expect(hand.said.line).toContain("Hit every foe that came in this fight for 15.");
+    expect(hand.said.line).toContain("Every foe here now was here from the start.");
+    expect(none.o.turn!.idle).toEqual([{ at: 0, uid: none.row[0]!.uid, why: "empty" }]);
+    expect(idleWords(none.o.turn!.idle[0]!, KINDS.ambush.course).line).toBe("Every foe here when it fires was here from the start, so it does nothing.");
+    const one = laid([["ambush", 0]], late), held = inHand(one, 0);
+    expect([one.text(0), held.face.text].map((t) => t.includes("{glyph:hit}15\u00a0{glyph:arrive}"))).toEqual([true, true]);
+    expect(one.o.turn!.idle).toEqual([]);
+    expect(held.said.line).not.toContain("from the start");
+  });
+  it("Dazzle in the caves' dark says 0, and its hit once a light is laid to its left; a light to its right lights nobody for it", () => {
+    const dark = laid([["dazzle", 1]], caves);
+    expect([dark.text(0).includes(zero("lit")), inHand(dark, 0).face.text.includes(zero("lit"))]).toEqual([true, true]);
+    expect(idleWords(dark.o.turn!.idle[0]!, KINDS.dazzle.course).line).toBe("No foe is lit when it fires, so it does nothing.");
+    const lit = laid([["lamp", 0], ["dazzle", 1]], caves);
+    expect([lit.text(1).includes("{glyph:hit}0"), inHand(lit, 1).face.text.includes("{glyph:hit}6")]).toEqual([false, true]);
+    expect(lit.o.turn!.idle).toEqual([]);
+    expect(laid([["dazzle", 0], ["lamp", 1]], caves).text(0)).toContain(zero("lit"));
+  });
+  it("on the meadow, where the front foe is lit, Dazzle says its hit with no light", () => {
+    const x = laid([["dazzle", 0]]);
+    expect([x.text(0).includes("{glyph:hit}0"), inHand(x, 0).face.text.includes("{glyph:hit}6")]).toEqual([false, true]);
+  });
+  it("after Cast the Light it strikes every foe, and says so", () => {
+    const x = laid([["cast", 0], ["ambush", 1]]);
+    expect(x.text(1)).not.toContain("{glyph:hit}0");
+    expect(x.o.turn!.idle).toEqual([]);
+  });
+  it("Burnished Mallet's Blinded is 0 with nobody lit, and its hit on the front foe stays", () => {
+    const x = laid([["mallet", 0, 2]], caves);
+    expect(x.text(0)).toMatch(/\{glyph:hit\}[1-9]/);
+    expect(x.text(0)).toContain("{glyph:shaken}0\u00a0{glyph:lit}");
+    expect(x.o.turn!.idle).toEqual([]);
   });
 });
 

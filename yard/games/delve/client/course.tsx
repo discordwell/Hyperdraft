@@ -30,6 +30,7 @@ import { stepsAt } from "../mechanics/course/tiers.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { growsTo, tierName, tiers } from "../mechanics/course/words.ts";
 import type { Grows } from "../mechanics/course/words.ts";
+import { kindNamed } from "../mechanics/course/who.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import type { Count, CourseCardData, CourseOp } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
@@ -38,7 +39,7 @@ import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import { emptyChips, sandWords } from "./left.tsx";
 import { CREEPS, CrawlerMark, FoeThings, GONE, LEAVES, MOVED_CSS, crawlerWidth, doneTo, goesBy, headsOver, movedBy, overStanding, WallStruck, type DoneTo } from "./foe-things.tsx";
 import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
-import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek, encounterOf } from "./table.tsx";
+import { HAND_WIDEST, NOBODY, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek, encounterOf } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -607,7 +608,8 @@ export function idleWords(idle: Idle, data: CourseCardData | null): TipWords {
   if (idle.why === "empty") {
     if (data?.wall?.healthPer?.count === "oreDug") return { title: IDLE_WORDS.empty.title, line: "No ore is dug in this fight yet, so it has no health, and it breaks after this Work." };
     const line = data?.ops.map((x) => ("count" in x ? EMPTY_LINES[x.count] : EMPTY_LINES[x.op])).find((x) => x !== undefined);
-    return { title: IDLE_WORDS.empty.title, line: line ?? IDLE_WORDS.empty.line };
+    const kind = data?.ops.map(kindNamed).find((k) => k !== null) ?? null;
+    return { title: IDLE_WORDS.empty.title, line: line ?? (kind === null ? IDLE_WORDS.empty.line : NOBODY[kind].laid) };
   }
   if (idle.why === "short") {
     const costs = spends(data);

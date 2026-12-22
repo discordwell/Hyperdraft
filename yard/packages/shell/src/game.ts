@@ -376,6 +376,11 @@ export type DealDress = {
     readonly wall: string;
     /** The way on with none: its name, and what it is. */
     readonly none: { readonly title: string; readonly line: string };
+    /**
+     * One line in place of the wall while the player has met none of them and is offered none ("Win on Hard and your next
+     * run can take a wager."). The wall of unknown marks stands there for a game that gives none.
+     */
+    readonly closed?: string;
   };
 };
 

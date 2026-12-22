@@ -6,7 +6,7 @@
 // `everyFoe`). Played here in fights of the pack, through each way a foe comes in.
 
 import { describe, expect, it } from "vitest";
-import type { CardId, EncSim, EnemyId, EnemyState, GameState, Trigger } from "../../../packages/core/src/index.ts";
+import type { CardId, CaseId, EncSim, EnemyId, EnemyState, GameState, Trigger } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, legalAction, loseHp, relicId, runEffect, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
@@ -16,6 +16,10 @@ import { STARTER_DECK } from "../content/pool/skeleton.ts";
 import { BLINDED, CRACKS, RISE, UNDERMINED } from "../content/statuses.ts";
 import type { CourseKeepsake } from "../mechanics/course/keepsakes.ts";
 import { KEEP, KEEPSAKE_WORDS, keepsakeId } from "../mechanics/course/keepsakes.ts";
+import { foeIdTwo } from "../content/act2/foes.ts";
+import { preview } from "../mechanics/course/forecast.ts";
+import { kindId } from "../mechanics/course/kinds.ts";
+import { payloadOf } from "../mechanics/course/row.ts";
 import type { NoiseFight } from "../mechanics/noise/index.ts";
 import { weightOf } from "../mechanics/noise/index.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
@@ -51,6 +55,78 @@ function told(s: GameState): GameState {
   n.told = [{ kind: n.sends, level: 1, due: es.enc.turn + 1 }];
   return c;
 }
+
+// Regression (a fresh player, 2026-12-22): Ambush hits "every foe that came in this fight", and did nothing to a foe of the
+// next wave, of which its own tip and the log say it comes in: only one the noise woke counted.
+describe("Ambush hits every foe that came in this fight, whichever way it came, and none that stood there from the start", () => {
+  const hard = (id: string, seed = 1): GameState => {
+    const s = cloneState(encounterState(game, { caseId: id as CaseId, difficulty: "hard", soured: false, deck: STARTER, relics: [], flags: [], hp: 70 }, seed, createLog(false)));
+    Object.assign(s.run, { hp: 9999, maxHp: 9999 });
+    return s;
+  };
+  /** The foes an Ambush alone in the row hits, by uid, in the run of the turn's end every page and Work shares. */
+  const struck = (s: GameState): number[] => {
+    const c = cloneState(s), uid = esOf(c).enc.piles.hand[0]!.uid;
+    Object.assign(c.run.deck[uid]!, { card: kindId("ambush") });
+    return preview(game, c, payloadOf([{ uid: uid as number, at: 0 }]))!.dealt.filter((d) => d.card === (uid as number)).map((d) => d.foe).sort((a, b) => a - b);
+  };
+  const standing = (s: GameState): number[] => esOf(s).enc.enemies.map((e) => e.uid as number).sort((a, b) => a - b);
+  /** Turns passed until a foe has come in, and those that stood there from the start and stand yet. */
+  const until = (from: GameState, turns: number) => {
+    const first = standing(from);
+    let s = from;
+    for (let i = 0; i < turns && standing(s).every((u) => first.includes(u)); i++) s = pass(s);
+    const now = standing(s);
+    return { s, came: now.filter((u) => !first.includes(u)), stay: now.filter((u) => first.includes(u)) };
+  };
+  const cases = Object.entries(game.content.cases);
+
+  it("none of those the fight began with, in any fight of the pack", () => {
+    for (const [id, c] of cases) if (c.enemies.length > 0) expect(struck(hard(id)), id).toEqual([]);
+  });
+
+  it("a later wave, once the room is cleared", () => {
+    const [id] = cases.find(([, c]) => c.waves.length > 0 && c.waves[0]!.turn == null)!;
+    const s = hard(id), es = esOf(s), first = standing(s);
+    for (const uid of es.enc.enemies.map((e) => e.uid)) loseHp(es, { unit: "enemy", uid }, 9999);
+    const now = standing(s);
+    expect([now.length > 0, now.some((u) => first.includes(u))]).toEqual([true, false]);
+    expect(struck(s)).toEqual(now);
+  });
+
+  it("a later wave whose turn has come, and not the first foes, who still stand", () => {
+    const due = cases.filter(([, c]) => c.waves[0]?.turn != null);
+    expect(due.length).toBeGreaterThan(0);
+    for (const [id] of due) {
+      const { s, came, stay } = until(hard(id), 8);
+      expect([came.length > 0, stay.length > 0], id).toEqual([true, true]);
+      expect(struck(s), id).toEqual(came);
+    }
+  });
+
+  it("the Ravine's second two, who climb out after the Work that felled the first two", () => {
+    const [id] = cases.find(([, c]) => c.enemies.every((e) => e.enemy === foeIdTwo("climber")) && c.enemies.length === 2)!;
+    const s = hard(id), es = esOf(s), first = standing(s);
+    for (const uid of es.enc.enemies.map((e) => e.uid)) loseHp(es, { unit: "enemy", uid }, 9999);
+    const up = standing(s).length > 0 ? s : pass(s), now = standing(up);
+    expect([now.length, now.some((u) => first.includes(u))]).toEqual([2, false]);
+    expect(struck(up)).toEqual(now);
+  });
+
+  it("one another foe calls in, on its own move", () => {
+    const calls = (enemy: string): boolean => JSON.stringify(game.content.enemies[enemy as EnemyId]).includes('"summon"');
+    const [id] = cases.find(([, c]) => c.waves.length === 0 && c.enemies.some((e) => calls(e.enemy)))!;
+    const { s, came, stay } = until(hard(id), 8);
+    expect([came.length > 0, stay.length > 0]).toEqual([true, true]);
+    expect(struck(s)).toEqual(came);
+  });
+
+  it("one the noise woke, out of the rock", () => {
+    const { s, came, stay } = until(told(hard(fightId(5))), 4);
+    expect([came.length, stay.length > 0]).toEqual([1, true]);
+    expect(struck(s)).toEqual(came);
+  });
+});
 
 describe("LN466: what every foe gains as a fight opens reaches a foe that comes in later", () => {
   it("the foes the fight opens with gain each keepsake's gift once", () => {

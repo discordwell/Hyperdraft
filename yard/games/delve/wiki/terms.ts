@@ -914,7 +914,7 @@ export const terms: GameTerms = {
       id: T.arrival,
       name: "arrival",
       kind: "term",
-      forms: ["arrivals?", "came in"],
+      forms: ["arrivals?"],
       short: "A foe the noise woke. It steps in front of the others as the Work that woke it ends.",
       page: [
         "One sleeps in the rock beside each fight's seam. It first acts in the foes' turn of the turn after the Work that woke it.",
