@@ -9,6 +9,7 @@ import type { CardKey } from "../content/keys.ts";
 import { STARTER, card } from "../content/keys.ts";
 import { POOL } from "../mechanics/line/cards.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
+import { lineOf } from "../mechanics/state.ts";
 import type { LineState } from "../mechanics/types.ts";
 import { LINE_EV } from "../mechanics/types.ts";
 import { FOE_STATUS } from "../mechanics/line/foes.ts";
@@ -288,6 +289,13 @@ describe("flip", () => {
     const keys = ["quick_feet", "kickflip", "one_foot", "rail_ride"] as const;
     const s = played(keys);
     expect(read(game, s).enc.piles.hand).toHaveLength(2);
+  });
+  it("Quick Feet has an end: the ninth trick of a turn draws 2, the twelfth nothing, so no small deck plays its turn for ever", () => {
+    const drew = (tricks: number): number => {
+      const s = edit(game, playAll(at(["quick_feet", "kickflip"]), ["quick_feet"]), (es) => void (lineOf(es)!.tricksThisTurn = tricks - 1));
+      return read(game, playAll(s, ["kickflip"])).enc.piles.hand.length;
+    };
+    expect([drew(3), drew(9), drew(12)]).toEqual([2, 2, 0]);
   });
   it("Flip Out: 3 points for each trick played this turn, its own among them", () => {
     expect(line(played(["one_foot", "rail_ride", "flip_out"])).trickPoints).toBe(4 + 9);

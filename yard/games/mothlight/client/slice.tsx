@@ -1,7 +1,7 @@
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import type { Local, Shape } from "./engine.tsx";
 
-const NONE: Local = { paid: null, aim: null, rest: null, lit: null, chart: false, scene: 0 };
+const NONE: Local = { fired: null, paid: null, aim: null, rest: null, lit: null, chart: false, scene: 0 };
 
 export const cancel = (l: Local): Local | null => (l.chart ? { ...l, chart: false } : l.aim === null ? null : { ...l, aim: null });
 
@@ -24,7 +24,7 @@ function paidBy(step: Committed<Shape>, local: Local): Local["paid"] {
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, paid: i.local.paid, lit: i.local.lit, chart: i.local.chart, scene: i.local.scene, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, paid: i.local.paid, fired: i.local.fired, lit: i.local.lit, chart: i.local.chart, scene: i.local.scene, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -44,6 +44,10 @@ export const slice: Slice<Shape> = {
   onStep: (step, local) => {
     const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : null;
     return { ...NONE, paid: paidBy(step, local), rest: healed === null ? null : { heal: healed }, lit: step.after.run.act > step.before.run.act ? step.before : null };
+  },
+  onCue: ({ cue }, local) => {
+    if (cue.t !== "event" || cue.event.e !== "triggered" || cue.event.by.src !== "habit") return local;
+    return { ...local, fired: { uid: cue.event.by.card as number, n: (local.fired?.n ?? 0) + 1 } };
   },
   onSettle: (obs, local) => (local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local : { ...local, aim: null }),
   cancel,

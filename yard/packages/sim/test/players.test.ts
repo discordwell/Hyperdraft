@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { parseSpendPayload } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir } from "./fixtures/first-game.ts";
 import { BOT_DEFAULTS, FightLog, SearchBot, newStats, playMeasuredRun, seedsOf } from "../src/index.ts";
 
 describe("what the fight log books of a player's choices", () => {

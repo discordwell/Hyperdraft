@@ -132,7 +132,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
           <span key={i} style={{ width: 10, height: 10, borderRadius: 5, background: i === at ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
         ))}
       </div>
-      <TipButton buttonRef={go} focusOpens={false} words={at === screens.length - 1 ? INTRO_GO_LAST : INTRO_GO} data-control="intro-continue" data-move-on="intro" onClick={(e) => (e.stopPropagation(), props.onGo())}>
+      <TipButton buttonRef={go} focusOpens={false} words={at === screens.length - 1 ? INTRO_GO_LAST : INTRO_GO} data-control="intro-continue" data-move-on="intro" style={{ flex: "none" }} onClick={(e) => (e.stopPropagation(), props.onGo())}>
         CONTINUE
       </TipButton>
     </>

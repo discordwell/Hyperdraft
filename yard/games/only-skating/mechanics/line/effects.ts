@@ -644,8 +644,8 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       beginModuleChoice(at.es, { id: LINE, ev: LATER_PICK }, n);
       return true;
     },
-    say: (n) => (n === 1 ? "put a card from your hand on top of your draw pile to gain 1 energy" : `put up to ${numberWord(n)} cards from your hand on top of your draw pile to gain 1 energy for each`),
-    worth: (n, p) => 0.7 * n * p.energy,
+    say: (n) => (n === 1 ? `put a card from your hand on top of your draw pile to gain ${LATER_PAYS} energy` : `put up to ${numberWord(n)} cards from your hand on top of your draw pile to gain ${LATER_PAYS} energy for each`),
+    worth: (n, p) => (LATER_PAYS - 0.6) * n * p.energy,
     terms: ["energy"],
   },
   add: {
@@ -764,6 +764,8 @@ export const MOMENTS: Readonly<Record<Moment, MomentRow>> = {
 /** What a clause asks before it does anything: its words, whether it is so, and how often it is. */
 export const IFS: Readonly<Record<IfKey, { readonly said: string; readonly so: (s: LineState) => boolean; readonly often: number }>> = {
   untouched: { said: "if nothing got through to you last turn, ", so: (s) => !s.scratched, often: 0.6 },
+  // What gives cards and energy for tricks played has an end, or a small deck plays its turn for ever.
+  early: { said: "up to the ninth, ", so: (s) => s.tricksThisTurn <= 9, often: 1 },
 };
 
 // ---- the rule: a clause happens ------------------------------------------------------------------------------------------------
@@ -946,14 +948,15 @@ export function spendGrip(es: EncSim, s: LineState, n: number, now = false): voi
   for (let i = 0; i < n; i++) fire(es, s, "gripSpent", { now });
 }
 
-/** The word a card asks her to pick cards of her hand by, to go back on top of the draw pile for an energy each (`later`). */
+/** The word a card asks her to pick cards of her hand by, to go back on top of the draw pile (`later`), and the energy each one pays. */
 const LATER_PICK = "later";
+const LATER_PAYS = 2;
 
 /** The cards she picks for it (core `handChoice`): each goes on top and pays its energy; the test player puts back what it cannot pay for, the dearest first. */
 export const lineHandChoice = {
   take: (es: EncSim, _s: LineState, _ev: string, uid: CardUid): void => {
     toDrawTop(es, uid);
-    spendEnergy(es, -1);
+    spendEnergy(es, -LATER_PAYS);
   },
   words: (): { readonly pick: string; readonly done: string } => ({ pick: "on top", done: "that is all" }),
   pick: (es: EncSim, _s: LineState): CardUid | null => {

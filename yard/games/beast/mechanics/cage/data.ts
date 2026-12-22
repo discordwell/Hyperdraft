@@ -197,7 +197,7 @@ export function queueOf(game: Game, flags: readonly string[]): readonly string[]
 }
 
 /** The enemy ids of a case's room: its first wave's, every written wave's, and what its boss can call in. */
-function roomOf(game: Game, c: CaseDef): readonly string[] {
+export function roomOf(game: Game, c: CaseDef): readonly string[] {
   return [...c.enemies, ...c.waves.flatMap((w) => [...w.enemies])].map((s) => s.enemy as string).concat(caseDataOf(game, c.id).calls ?? []);
 }
 
@@ -215,13 +215,18 @@ export function hidersIn(game: Game, caseId: CaseId | string): ReadonlySet<strin
  * simulated fights (2026-12-20) had about two thirds of a fight's time here, making the same ids again.
  */
 let trophyIds: readonly (readonly [TrophyKey, string])[] | null = null;
+/** The last answer, by the trophies it was of: a search asks for the same ones at every play (2026-12-22). */
+let lastTrophies: { readonly of: string; readonly held: Trophies } | null = null;
 
 /** The trophies the run holds, by key (types.ts `Trophies`; content/keys.ts `trophyId`). */
 export function trophiesOf(es: Pick<EncSim, "run">): Trophies {
+  const of = es.run.relics.join(" ");
+  if (lastTrophies?.of === of) return lastTrophies.held;
   trophyIds ??= TROPHY_KEYS.map((k) => [k, trophyId(k)] as const);
   const held = new Set<string>(es.run.relics);
   const out = {} as Record<TrophyKey, boolean>;
   for (const [k, id] of trophyIds) out[k] = held.has(id);
+  lastTrophies = { of, held: out };
   return out;
 }
 
