@@ -19,8 +19,9 @@ export type Spots = ReadonlyMap<number, Spot>;
 export const fishSize = (f: Pick<Fish, "art">): Size => sizeOf(f.art, "fish");
 export const kinSize = (k: Pick<Kin, "art">): Size => sizeOf(k.art, "kin");
 
+type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art">;
 /** The kin's places below the hunter: strikers to the front, eaters by the seabed, the rest behind, the turned ones along the top. */
-export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> {
+export function homes(kin: readonly Homed[], m: Measure): ReadonlyMap<number, Pt> {
   const at = new Map<number, Pt>();
   const { y, W } = m;
   const strikes = kin.filter((k) => k.does === "strike" || k.does === "hidden");
@@ -45,7 +46,7 @@ export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> 
   ];
   // No closer than their numbers are wide, which a small phone writes large beside them.
   const plate = (letter(m, 20, 13) * 3.1) / m.k;
-  const put = (k: Kin, w: number, first: number): void => {
+  const put = (k: Homed, w: number, first: number): void => {
     const r = rows[first]!.x - w > rows[first]!.to - 34 ? rows[first]! : rows[1 - first]!;
     at.set(k.uid, { x: r.x - w / 2, y: y(r.y) });
     r.x -= w;
@@ -53,6 +54,13 @@ export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> 
   slept.forEach((k) => put(k, Math.max(90, kinSize(k).h + 30, plate), 0));
   idle.forEach((k) => put(k, Math.max(kinSize(k).w + 10, plate), low ? 1 : 0));
   return at;
+}
+
+/** Where each of hers that the plan has stand on the hunt's side comes to stand there, by its id: beside the kin there are, in nobody's way. */
+export function landsAt(b: Pick<Board, "fish" | "kin">, m: Measure): ReadonlyMap<number, Pt> {
+  const over = b.fish.filter((f) => f.goes === "over");
+  const at = homes([...b.kin, ...over.map((f, i): Homed => ({ uid: -1 - i, does: "wait", tapped: false, art: f.art }))], m);
+  return new Map(over.map((f, i) => [f.id, at.get(-1 - i)!]));
 }
 
 // ---- her six places behind Maren ------------------------------------------------------------------------------------------
@@ -277,14 +285,24 @@ export const lies = (k: Pick<Kin, "tapped" | "holds">): boolean => k.tapped && k
 
 // ---- the hunter's own place -------------------------------------------------------------------------------------------------
 
-/** Where a hunter lies whose place is not the open water under its own name: at the top of it, with the sky over it, or, on the turns it dives, under the foot of it. */
-const LIES: Readonly<Record<string, "top" | "dives">> = { gannets: "top", snake_mackerel: "dives" };
+/**
+ * Where a hunter lies whose place is not the open water under its own name: at the top of it, with the sky over it; on the
+ * turns it dives, under the foot of it; or further on, with the way it came behind it.
+ */
+type Lies = "top" | "dives" | "ahead";
+const LIES: Readonly<Record<string, Lies>> = { gannets: "top", snake_mackerel: "dives", blackfish: "ahead" };
 const animal = (art: string): string => subjectOf(art)?.id ?? art;
-const liesOf = (h: Pick<Hunter, "art"> | null): "top" | "dives" | undefined => (h === null ? undefined : LIES[animal(h.art)]);
+const liesOf = (h: Pick<Hunter, "art"> | null): Lies | undefined => (h === null ? undefined : LIES[animal(h.art)]);
 export const atTheTop = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) === "top";
 /** One that dives, on any turn: its blow comes straight up from under it. */
 export const dives = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) === "dives";
 export const isUnder = (h: Pick<Hunter, "art" | "rests"> | null): boolean => h?.rests === true && dives(h);
+/** One that comes in a line, and is seen to by the trail it leaves (skin-own.ts). */
+export const trails = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) === "ahead";
+/** How far on such a one lies. */
+const AHEAD = 128;
+/** Kin that are only the light of their bellies while they are far off (skin-pale.ts), and leave a round hole in whatever they strike. */
+export const bites = (k: { readonly art: string }): boolean => animal(k.art) === "cookiecutter";
 /** Its kin that fall from up there, each down a line of its own, and go back up it. */
 export const falls = (k: { readonly art: string }): boolean => animal(k.art) === "gannet";
 
@@ -292,6 +310,7 @@ export const falls = (k: { readonly art: string }): boolean => animal(k.art) ===
 export function den(b: Pick<Board, "hunter">, m: Measure): Pt {
   const h = b.hunter;
   if (atTheTop(h)) return { x: m.hunter.x, y: hunterSize(b).h * 0.5 - 4 };
+  if (trails(h)) return { x: m.hunter.x - AHEAD, y: m.hunter.y };
   // Only its back is seen there, dark along the foot of the water.
   return isUnder(h) ? { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 } : m.hunter;
 }

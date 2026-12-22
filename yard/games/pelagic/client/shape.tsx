@@ -126,6 +126,9 @@ export type Outcome = {
   readonly ring: RingAhead | null;
   /** The hunter's own rule as it stands when the hunt's turn has ended; null for one with none, or that is gone by then. */
   readonly own: HunterView["own"];
+  /** Whom of hers the hunter swallows, and who of hers sinks and stands on the hunt's side after it, with the body it has there. */
+  readonly swallows: readonly number[];
+  readonly crosses: readonly { readonly follower: number; readonly body: Body }[];
   /** Each foe that shows Eat: how much it gets (0: nothing is left for it by then), and what it becomes. */
   readonly eats: readonly EatView[];
   /** What the hunt's strikes that show take from Maren, all together. */
@@ -606,7 +609,7 @@ export const GLYPHS = [
   // orders (3.1) and the round
   "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies",
   // the hunt's intents and marks (3.2 step 3), and the hunter's three stages
-  "call", "grow", "tail", "swallow", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies",
+  "call", "grow", "tail", "swallow", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies", "wakes",
   // how a creature stands, and her stones
   "new", "tapped", "grown", "stung", "dazzled", "stones",
   // the map's stops, and a Rest's practice

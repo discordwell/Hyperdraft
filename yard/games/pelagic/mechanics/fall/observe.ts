@@ -146,6 +146,8 @@ export type KinView = {
   readonly threads: number;
   /** The striker it will block for the orders shown, and why; null: none. */
   readonly blocks: { readonly striker: number; readonly why: BlockWhy } | null;
+  /** Which of hers it was before it joined the hunt, as a card; null for one that never was. */
+  readonly was: string | null;
 };
 
 /** The hunter: a life total (core's `hp`), its marks and its plate. `stages`: the turn each begins, in order. */
@@ -426,6 +428,7 @@ export function kinViews(es: EncSim, s: FallState, blocks: readonly KinBlock[]):
         shell: foe?.shell ?? 0,
         threads: foe?.threads ?? 0,
         blocks: b === undefined ? null : { striker: b.striker, why: b.why },
+        was: mine.was ?? null,
       };
     });
 }

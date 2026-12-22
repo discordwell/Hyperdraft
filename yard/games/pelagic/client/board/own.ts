@@ -6,6 +6,7 @@
 import type { EnemyView, IntentView } from "../../../../packages/core/src/index.ts";
 import type { HunterView } from "../../mechanics/fall/observe.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
+import { figureOf } from "../../skin/roster.ts";
 import type { Ahead, Outcome } from "../shape.tsx";
 
 type Said = NonNullable<HunterView["own"]>;
@@ -15,6 +16,13 @@ export type Own = {
   readonly count: Said["count"];
   /** What is so at this moment, in words, where the count does not say it. */
   readonly now: string | null;
+  /** The turn it does by itself what it waits to do; null once it has. */
+  readonly until: number | null;
+  /** The plan wakes it: the turn it strikes from. */
+  readonly wakes: number | null;
+  /** Whom of hers it has swallowed, by their figures, and whom the plan adds. */
+  readonly holds: readonly string[];
+  readonly adds: readonly string[];
   /** What the count comes to with the key in the hand and by the end of the plan, where that is another number. */
   readonly then: number | null;
   /** What its body shows (skin/poses.ts `Motion.n`), now and by the plan. */
@@ -41,7 +49,10 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const full = own.count !== null && own.count.of !== null && leavesBy(out);
   const { n } = own.count ?? { n: 0 };
   const then = ring?.places ?? (full ? own.count!.of! : (end?.count?.n ?? n));
-  return { ...own, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full ? wears + then - n : (end?.figure ?? wears) };
+  const wakes = out?.told.find((t) => t.ev === FALL_EV.wakes)?.n ?? null;
+  const holds = own.inside.map((key) => figureOf("follower", key));
+  const adds = (out?.told ?? []).flatMap((t) => (t.ev === FALL_EV.swallowed && t.was !== undefined ? [figureOf("follower", t.was.key)] : []));
+  return { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, wakes, holds, adds, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full ? wears + then - n : wakes !== null ? 1 : (end?.figure ?? wears) };
 }
 
 /** The tail of a hunter that shows it, and whom it will hit. */
