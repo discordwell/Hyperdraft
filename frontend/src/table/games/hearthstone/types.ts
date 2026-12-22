@@ -55,6 +55,8 @@ export interface Side {
   /** How many of its oldest stones the draw as its next turn begins will take, the deck being empty; and what it costs its hero. */
   next_turn_draw_takes: number;
   next_turn_draw_hurts: number;
+  /** What a stone of theirs that lies face down may be. */
+  traps_unseen: { name: string; text: string; left: number }[];
   minions: string[];
   graveyard: string[];
   [key: string]: unknown;

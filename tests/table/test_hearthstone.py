@@ -100,6 +100,8 @@ def test_nothing_of_the_enemys_hidden_cards_reaches_the_player():
     PORT.apply(game, burn)
     seen = [burn.label, GAME.board(game, seat), GAME.beats(before, game, burn, seat), GAME.tell(GAME.board(game, seat)),
             GAME.heard(before, burn)]
+    # Which traps are unseen is no secret (their deck is known); which one lies there is.
+    assert {t["name"]: t["left"] for t in seen[1]["foe"].pop("traps_unseen")}["Jaws"] == 2
     assert "Jaws" not in json.dumps(seen)
     assert str(other) not in GAME.board(game, seat)["cards"]
 

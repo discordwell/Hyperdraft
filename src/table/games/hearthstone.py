@@ -14,7 +14,7 @@ from src.ai.hearthstone.judge import judge
 from src.ai.hearthstone.bot import carried_on, keeps, tried, turns
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, hidden, redeal
 from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, HEARTH_MAX, KEYWORDS, LIFE, MINION, POISON, SHIELD,
-                                         STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, words)
+                                         STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, Side, words)
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
@@ -119,6 +119,8 @@ class Hearthstone(TableGame):
                 "deck": len(s.deck), "next_empty_draw": s.tired + 1,
                 "next_turn_draw_takes": min(short, len(s.hearth)),
                 "next_turn_draw_hurts": sum(range(s.tired + 1, s.tired + 1 + max(0, short - len(s.hearth)))),
+                "traps_unseen": [] if own else [{"name": CARDS[k].name, "text": printed(CARDS[k])["trap"], "left": n}
+                                                for k, n in _traps(s).items()],
                 "minions": [unit(m) for m in s.board], "minions_max": BOARD_MAX,
                 "graveyard": [card(c) for c in s.grave], "played_this_turn": s.played,
             }
@@ -159,8 +161,7 @@ class Hearthstone(TableGame):
         what it does to the one that moves: "dies", "back" to the hand, or the damage it takes; and to the hero."""
         me = SEATS.index(seat)
         foe, moves = game.core.sides[1 - me], HAND.moves(action)
-        left = Counter(c.key for c in (*foe.deck, *(c for c in foe.hand if not c.seen), *(s.card for s in foe.hearth if hidden(s)))
-                       if c.d.is_trap)
+        left = _traps(foe)
 
         lies = next(s.card.id for s in foe.hearth if hidden(s))
 
@@ -177,7 +178,7 @@ class Hearthstone(TableGame):
 
         calm, out = after(None), []
         mover = int(action.source or 0)
-        for key in sorted(left, key=lambda k: CARDS[k].name):
+        for key in left:
             g = after(key)
             if not any(e["what"] == "trap" and e["card"] == lies for e in g.log or []):
                 continue
@@ -351,6 +352,14 @@ class Hearthstone(TableGame):
         if isinstance(ask, dict) and ask.get("by") == "you":
             out.append(f"{say(ask.get('from'))} asks: {say(ask.get('what'))}")
         return "\n".join(out)
+
+
+def _traps(s: Side) -> dict[str, int]:
+    """What the hidden stones of this side may be, with how many of each nobody across the table has seen; none without one."""
+    if not any(hidden(x) for x in s.hearth):
+        return {}
+    unseen = (*s.deck, *(c for c in s.hand if not c.seen), *(x.card for x in s.hearth if hidden(x)))
+    return dict(sorted(Counter(c.key for c in unseen if c.d.is_trap).items(), key=lambda kn: CARDS[kn[0]].name))
 
 
 def _threat(g: Game, seat: int) -> int:

@@ -21,7 +21,7 @@ function shining(side: Side, now: boolean): number {
 
 export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; layout: Layout }) {
   const trough = layout.trough[who];
-  const { zone, card: find, preview, board } = usePlay<Hearthstone>();
+  const { zone, card: find, preview, board, hold, note } = usePlay<Hearthstone>();
   const k = useScale(), now = board.active === who, stones = zone(`${who}.hearth`);
   const later = preview?.board as Hearthstone | undefined, then = later && typeof later[who]?.mana === 'number' ? later[who] : undefined;
   const lit = shining(side, now), stays = then && now ? shining(then, true) : lit;
@@ -31,6 +31,7 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
   const open = who === 'you' && now && board.phase === 'main' && side.burns_left > 0;
   // One card a turn goes in or out: after it, or with it held, no stone has a price.
   const shut = who === 'you' && now && board.ask?.into !== 'hand' && (side.tended || then?.tended === true);
+  const maybe = (id: string) => !hold && note(['A trap, face down. It may be:', ...side.traps_unseen.map((t) => `${t.name}${t.left > 1 ? ` (${t.left} left)` : ''}: ${t.text}`)].join('\n'), `thing:${id}`);
   const inside = (
     <>
       <Lit className="hs-trough-glass" job={troughJob(layout, who, k, side.stones_max)} />
@@ -43,6 +44,7 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
             data-lit={i < lit && i < stays || s.ghost ? '' : undefined} data-spends={i < lit && i >= stays ? '' : undefined}
             data-dim={dark && i >= side.stones - dark ? '' : undefined} data-falls={!now || !falls ? undefined : i >= stones.length - falls ? '' : undefined}
             data-down={down.has(s.id) ? '' : undefined} label={card?.name ?? 'A trap, face down'}
+            {...(card ? {} : { onClick: () => maybe(s.id), onPointerEnter: (e) => e.pointerType === 'mouse' && maybe(s.id), onPointerLeave: (e) => e.pointerType === 'mouse' && !hold && note(null) })}
           >
             {card ? <Pane art={card.art} shape="stone" edge={who === 'you' ? 'warm' : 'cool'} size={trough.bed} />
               : <Lit job={{ what: 'blind', shape: 'stone', edge: 'cool', w: Math.round(bw * k), h: Math.round(bh * k) }} />}

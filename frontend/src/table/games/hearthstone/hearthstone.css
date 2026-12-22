@@ -365,7 +365,7 @@
 .hs[data-phone] .hs-piles[data-who=foe] .t-pile[data-low] .t-pile-count { right: auto; left: 0; }
 
 /* What stands against a hero, at that hero. */
-.hs-threat { position: absolute; z-index: 4; left: calc(-4 * var(--u)); bottom: calc(124 * var(--u)); display: flex; align-items: center; gap: .2em; padding: .2em .5em .16em .34em; font: 700 calc(25 * var(--u)) / 1 var(--t-display); color: #ffe2a0; background: #2b2630; border-radius: .22em; box-shadow: 0 0 0 calc(2 * var(--u)) var(--came), 0 calc(3 * var(--u)) calc(8 * var(--u)) rgb(20 10 10 / .5); }
+.hs-threat { position: absolute; z-index: 4; left: calc(-4 * var(--u)); bottom: calc(144 * var(--u)); display: flex; align-items: center; gap: .2em; padding: .2em .5em .16em .34em; font: 700 calc(25 * var(--u)) / 1 var(--t-display); color: #ffe2a0; background: #2b2630; border-radius: .22em; box-shadow: 0 0 0 calc(2 * var(--u)) var(--came), 0 calc(3 * var(--u)) calc(8 * var(--u)) rgb(20 10 10 / .5); }
 .hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(-4 * var(--u)); }
 .hs-threat[data-change=good] { color: #8ff0b4; }
 .hs-threat[data-change=bad] { color: #ff9d8a; }

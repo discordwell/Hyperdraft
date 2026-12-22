@@ -79,7 +79,7 @@ A fight, a round of wages or a chain of effects is one move with many parts. `Ta
 | `lasts` | How long it stays, against the others: 2 is twice as long. |
 | `down` | The card that was played stands on the board from this beat on, and is no longer held up over it. |
 | `sound` | Which of the nine sounds it makes; null for none. Without it the numbers say (see Sounds). |
-| `says`, `by` | Its line in the log. With `by` ("you" or "foe") the frame puts the name before it: `by: 'foe', says: 'springs the trap Jaws'`. Without `says` the line is made of the names, `words` and numbers. |
+| `says`, `by` | Its line in the log. With `by` ("you" or "foe") the frame puts the name before it: `by: 'foe', says: 'springs the trap Jaws'`. Without `says` the line is made of the names, `words` and numbers; with `''` it has none, because the step's own line tells it. |
 
 If the server's beats have other fields, the module's `beat(raw, board, step)` turns each into these, given the board as the beats before it left it. Without it, only those that already have `targets`, `words` or `set` are shown. **Null leaves one out**: show what a person would want to see happen, not all that did. Put any fields of your own in the beat too: your `Board` can read `table.beat` (the one happening now) and `table.beats` (those so far) and draw more. More than six go faster by themselves. The step's own `board` always comes last and is the truth.
 
