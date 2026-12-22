@@ -4,8 +4,8 @@
 // paid for a thing the run already had on it while an open one did not, so a fight one play from its end was never won.
 
 import { describe, expect, it } from "vitest";
-import type { EncSim, FlagId, Game, GameState, Mechanic } from "@yard/core";
-import { caseId, cloneState, legalAction, observe, playCard, step } from "@yard/core";
+import type { EncSim, EnemyId, FlagId, Game, GameState, Mechanic } from "@yard/core";
+import { addEnemy, caseId, cloneState, legalAction, loseHp, observe, playCard, step } from "@yard/core";
 import type { Bot } from "../src/index.ts";
 import { EVAL_WEIGHTS, T2_DEFAULTS, encounterState, evaluate, makeBot, publicModel, simIn } from "../src/index.ts";
 import { ORDINARY } from "../src/clock.ts";
@@ -13,7 +13,7 @@ import { rootContext } from "../src/turn-search.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
 /** The scaffold with these members laid on its defining module. */
-const ruled = (laid: Pick<Mechanic, "value"> & { readonly hooks: Mechanic["hooks"] }): Game => {
+const ruled = (laid: Pick<Mechanic, "value" | "foeFell"> & { readonly hooks: Mechanic["hooks"] }): Game => {
   const { defining } = scaffold.rules.mechanics;
   return { ...scaffold, rules: { ...scaffold.rules, mechanics: { ...scaffold.rules.mechanics, defining: { ...defining, ...laid, hooks: { ...defining.hooks, ...laid.hooks } } } } } as Game;
 };
@@ -73,6 +73,41 @@ describe("a foe that cannot get past a wall that grows by itself", () => {
       expect(ended!).toBeLessThanOrEqual(ORDINARY + 12);
       expect(hp).toBe(60);
     }
+  });
+});
+
+describe("a boss whose helper is built again bigger each time it falls", () => {
+  // Every card played also takes 8 off the helper, who comes back with 30 more than he had; the boss's fall ends the fight.
+  const [helper] = Object.values(scaffold.content.enemies);
+  const boss = { ...helper!, id: "scaffold_builder" as EnemyId, name: "Scaffold Builder", role: "boss" as const };
+  const plain = ruled({
+    hooks: {
+      turnStart: (es) => void (es.enc.player.block += 200),
+      cardPlayed: (es) => {
+        const stands = es.enc.enemies.find((e) => e.enemy === helper!.id);
+        if (stands !== undefined) loseHp(es, { unit: "enemy", uid: stands.uid }, 8);
+      },
+    },
+    foeFell: (es, _s, e) => void (e.enemy === helper!.id && es.enc.outcome === null && addEnemy(es, e.enemy, { origin: `again${es.enc.arrived.length}` as never, cast: null, ownStep: null, from: null, hp: e.maxHp + 30 })),
+    value: (es) => EVAL_WEIGHTS.enemyHp * foes(es),
+  });
+  const first = plain.content.cases[caseId("scaffold_first")]!;
+  const [beat] = first.beats;
+  const game: Game = {
+    ...plain,
+    content: {
+      ...plain.content,
+      enemies: { ...plain.content.enemies, [boss.id]: boss },
+      cases: { ...plain.content.cases, [first.id]: { ...first, enemies: [boss, helper!].map((e) => ({ ...first.enemies[0]!, enemy: e.id })), beats: [{ steps: [{ ...beat!.steps[0]!, goals: [{ goal: "defeat", enemy: boss.id }] }] }] } },
+    },
+  };
+
+  it("is beaten by hits on him, though the foes on the board have more health after every turn of hits", () => {
+    const { ended, hp } = played(game, fight(game, ORDINARY + 5, 90), 100);
+    // Three Strikes a turn take his 90 in five turns.
+    expect(ended).not.toBeNull();
+    expect(ended!).toBeLessThan(ORDINARY + 5 + 10);
+    expect(hp).toBe(60);
   });
 });
 

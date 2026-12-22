@@ -5,6 +5,13 @@
 // Past an ordinary length each turn owes the end a tenth of what still stands before it, and a leaf pays for what its
 // turn fell short of that, more with every turn. A turn that brings the end nearer by itself (a slow burn) owes nothing,
 // so a player who is right to wait goes on waiting. Before that length nothing here is read.
+//
+// Where one foe's fall alone ends the fight, that foe is all that stands before the end. With his helpers counted too, a
+// boss who builds a bigger helper for each one felled was further from his end after every hit than after none.
+
+import type { EncSim, EnemyUid } from "@yard/core";
+import { enemyDef, loseHp } from "@yard/core";
+import { simOf } from "./model.ts";
 
 /** Turns that are an ordinary length: of the fights won in seven games, 99 of 100 had ended by turn 14. */
 export const ORDINARY = 15;
@@ -18,12 +25,24 @@ const MOST = 400;
 /** Of two turns otherwise worth the same, the one that leaves less to do: what a point left weighs. */
 const TIE = 0.01;
 
-/** A fight past its ordinary length: by how many turns, and what stood before its end as the search began, in health. */
-export type Clock = { readonly late: number; readonly from: number };
+/** A fight past its ordinary length: by how many turns, the foes any one of whose falls ends it, and what stood before its end as the search began, in health. */
+export type Clock = { readonly late: number; readonly last: readonly EnemyUid[]; readonly from: number };
 
-/** The clock of a search that begins on turn `turn`; undefined while the fight has an ordinary length. `left` is asked for only past it. */
-export function clockAt(turn: number, left: () => number): Clock | undefined {
-  return turn > ORDINARY ? { late: turn - ORDINARY, from: left() } : undefined;
+/** The clock of a search that begins at `es`; undefined while the fight has an ordinary length. `left`: what stands before the end, given `last`. */
+export function clockAt(es: EncSim, left: (last: readonly EnemyUid[]) => number): Clock | undefined {
+  if (es.enc.turn <= ORDINARY) return undefined;
+  const last = lastFoes(es);
+  return { late: es.enc.turn - ORDINARY, last, from: left(last) };
+}
+
+/** The foes whose fall alone would win the fight as it stands, each felled on a copy. Health off one of two who share it is no way on. */
+function lastFoes(es: EncSim): EnemyUid[] {
+  const wins = (uid: EnemyUid, hp: number): boolean => {
+    const copy = simOf(es.game, es.state);
+    loseHp(copy, { unit: "enemy", uid }, hp);
+    return copy.enc.outcome === "victory";
+  };
+  return es.enc.enemies.filter((e) => enemyDef(es.game.content, e.enemy).shares !== true && wins(e.uid, e.hp)).map((e) => e.uid);
 }
 
 /** What a leaf with `left` still before the end pays for the time. */

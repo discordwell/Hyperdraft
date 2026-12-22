@@ -799,7 +799,7 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
 export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
   const v = fightValue(es, w, ctx);
   if (es.enc.outcome === "loss" || es.run.hp <= 0) return v;
-  const late = ctx.clock === undefined || es.enc.outcome !== null ? 0 : timeCost(ctx.clock, leftToDo(es, w, ctx));
+  const late = ctx.clock === undefined || es.enc.outcome !== null ? 0 : timeCost(ctx.clock, leftToDo(es, w, ctx, ctx.clock.last));
   return v + lastingValue(es) - late;
 }
 
@@ -830,13 +830,16 @@ function facing(v: number, es: EncSim, w: EvalWeights, ctx: LeafContext, pace: P
 }
 
 /**
- * What still stands between the player and the end of the fight, at the leaf's own prices: the foes faced and the steps
- * not filled. A step only a foe's fall fills is that foe's health and no more; a style's weight on one foe is no part of it.
+ * What still stands between the player and the end of the fight, at the leaf's own prices: the nearest to his fall of `last`
+ * (clock.ts), the foes who alone end it; with none of them on the board, the foes faced and the steps not filled. A step only a foe's fall fills is that foe's health and no more; a style's weight on one foe is no part of it.
  */
-export function leftToDo(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
+export function leftToDo(es: EncSim, w: EvalWeights, ctx: LeafContext, last: Clock["last"]): number {
+  const pace = paceOf(es, w);
+  const alone = es.enc.enemies.filter((e) => last.includes(e.uid)).map((e) => w.enemyHp * (e.hp + e.block * 0.5) - enemyStatusValue(e, w.enemyStatus, pace));
+  if (alone.length > 0) return Math.min(...alone);
   const asked = progressSteps(es.enc.progress).filter((s) => s.filled || s.def.goals.some((g) => g.goal === "symbols"));
   const steps = asked.reduce((n, s) => n + (s.lost === true ? 0.5 : 1), 0);
-  return w.stepFilled * steps - facing(caseValue(es, w), es, w, ctx, paceOf(es, w), []);
+  return w.stepFilled * steps - facing(caseValue(es, w), es, w, ctx, pace, []);
 }
 
 /** What the fight itself is worth at a leaf. */

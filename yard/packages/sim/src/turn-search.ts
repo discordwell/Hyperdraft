@@ -619,7 +619,7 @@ export function habitWorth(game: Game, root: GameState, uid: CardUid, turns: Hab
 export function rootContext(game: Game, root: GameState, params: T2Params, counter: SearchCounter): LeafContext {
   const ctx = knownAtRoot(game, root, params, counter);
   const es = simIn(game, root);
-  const clock = clockAt(es.enc.turn, () => leftToDo(es, params.weights, ctx));
+  const clock = clockAt(es, (last) => leftToDo(es, params.weights, ctx, last));
   return clock === undefined ? ctx : { ...ctx, clock };
 }
 

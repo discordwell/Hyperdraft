@@ -47,10 +47,13 @@ export function withLasting(text: string): Mended {
 /** Where a build's eval.ts reads the foes the player faces: from the first text to where the second begins. */
 const FACED = ["  for (const e of enc.enemies) {\n    const target = named.some(", "  // The player's Bleeding is priced"] as const;
 const FACING = "function facing(v: number, es: EncSim, w: EvalWeights, ctx: LeafContext, pace: Pace, named: readonly DefeatTarget[]): number {\n  const enc = es.enc;\n";
-const LEFT = `export function leftToDo(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
+const LEFT = `export function leftToDo(es: EncSim, w: EvalWeights, ctx: LeafContext, last: Clock["last"]): number {
+  const pace = paceOf(es, w);
+  const alone = es.enc.enemies.filter((e) => last.includes(e.uid)).map((e) => w.enemyHp * (e.hp + e.block * 0.5) - enemyStatusValue(e, w.enemyStatus, pace));
+  if (alone.length > 0) return Math.min(...alone);
   const asked = progressSteps(es.enc.progress).filter((s) => s.filled || s.def.goals.some((g) => g.goal === "symbols"));
   const steps = asked.reduce((n, s) => n + (s.lost === true ? 0.5 : 1), 0);
-  return w.stepFilled * steps - facing(caseValue(es, w), es, w, ctx, paceOf(es, w), []);
+  return w.stepFilled * steps - facing(caseValue(es, w), es, w, ctx, pace, []);
 }
 `;
 
@@ -60,7 +63,7 @@ const CLOCKED = [
   [
     `  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es);\n`,
     `  if (es.enc.outcome === "loss" || es.run.hp <= 0) return v;
-  const late = ctx.clock === undefined || es.enc.outcome !== null ? 0 : timeCost(ctx.clock, leftToDo(es, w, ctx));
+  const late = ctx.clock === undefined || es.enc.outcome !== null ? 0 : timeCost(ctx.clock, leftToDo(es, w, ctx, ctx.clock.last));
   return v + lastingValue(es) - late;\n`,
   ],
 ] as const;
@@ -92,7 +95,7 @@ export function withClockAtRoot(text: string): Mended {
   if (!text.includes(`export ${ROOT}`)) return { why: "its rootContext is not written as the mend expects" };
   const outer = `${ROOT}  const ctx = knownAtRoot(game, root, params, counter);
   const es = simIn(game, root);
-  const clock = clockAt(es.enc.turn, () => leftToDo(es, params.weights, ctx));
+  const clock = clockAt(es, (last) => leftToDo(es, params.weights, ctx, last));
   return clock === undefined ? ctx : { ...ctx, clock };
 }
 `;
