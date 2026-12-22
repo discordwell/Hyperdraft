@@ -7,8 +7,8 @@
 
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
-import { CardShelfPage, ShelfPage } from './shelf/Shelf';
-import { DOOR, DRAFT, ROGUELIKE } from './routes';
+import { CardShelfPage, OlderBoardsPage, ShelfPage } from './shelf/Shelf';
+import { DOOR, DRAFT, OLDER, ROGUELIKE } from './routes';
 
 // Code-split: mode views + heavyweight pages are loaded on-demand
 const GameView = lazy(() => import('./pages/GameView'));
@@ -16,7 +16,6 @@ const HSGameView = lazy(() => import('./pages/HSGameView'));
 const PKMGameView = lazy(() => import('./pages/PKMGameView'));
 const YGOGameView = lazy(() => import('./pages/YGOGameView').then(m => ({ default: m.YGOGameView })));
 const MCGameView = lazy(() => import('./pages/MCGameView'));
-const FinanceGameView = lazy(() => import('./pages/FinanceGameView').then(m => ({ default: m.FinanceGameView })));
 const DepthsGameView = lazy(() => import('./pages/DepthsGameView').then(m => ({ default: m.DepthsGameView })));
 const SCPGameView = lazy(() => import('./pages/SCPGameView').then(m => ({ default: m.SCPGameView })));
 const SpectatorView = lazy(() => import('./pages/SpectatorView'));
@@ -83,6 +82,7 @@ export function App() {
         <Routes>
           <Route path={DOOR} element={<ShelfPage />} />
           <Route path={DRAFT} element={<CardShelfPage />} />
+          <Route path={OLDER} element={<OlderBoardsPage />} />
           <Route path={`${DRAFT}/:game/wiki`} element={<DraftWiki />} />
           <Route path={`${DRAFT}/:game`} element={<CardGameDoor />} />
           <Route path={`${DRAFT}/:game/run/:runId`} element={<CardGameRun />} />
@@ -94,7 +94,6 @@ export function App() {
           <Route path="/game/:matchId/pkm" element={<PKMGameView />} />
           <Route path="/game/:matchId/ygo" element={<YGOGameView />} />
           <Route path="/game/:matchId/mc" element={<MCGameView />} />
-          <Route path="/game/:matchId/fin" element={<FinanceGameView />} />
           <Route path="/game/:matchId/depths" element={<DepthsGameView />} />
           <Route path="/game/:matchId/scp" element={<SCPGameView />} />
           <Route path="/spectate/:gameId" element={<SpectatorView />} />

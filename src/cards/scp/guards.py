@@ -40,10 +40,10 @@ def _saint(s, c, place):
 
 
 def _ocean(s, c, place):
-    if s.money[THIEVES] < 4:
+    if s.money[THIEVES] < 3:
         s.tell("stays", card=c, place=place)
         return True
-    s.gain(THIEVES, -4)
+    s.gain(THIEVES, -3)
 
 
 def _mirror(s, c, place):
@@ -116,7 +116,7 @@ monster("heaven", "Unlicensed Heaven", "core/unlicensed-heaven",
         "Whoever gets it takes up to 2 cards back from their discard pile.", need=3, worth=2,
         _won=_heaven, _answer=_heaven_picks)
 monster("ocean", "The Basement Ocean", "core/basement-ocean",
-        "The thieves must pay 4 to carry it out, or it stays.", need=4, worth=3, _found=_ocean)
+        "The thieves must pay 3 to carry it out, or it stays.", need=4, worth=3, _found=_ocean)
 monster("clockwork", "The Clockwork Saint", "core/clockwork-saint",
         "Needs 1 heat less for each of your turns it has waited in its cell.", need=5, worth=3,
         _need=lambda s, c, place: s.cards[c].need - (max(0, (s.turn - s.cells[place].laid) // 2) if place > 0 else 0))
@@ -373,16 +373,16 @@ def _first_close(s, c, d, p):
 
 
 def _swept(s, c, place, x):
-    s.gain(GUARDS, 4)
+    s.gain(GUARDS, 2)
     s.draw(GUARDS, 1)
 
 
 VELA = boss("vela", "Warden Vela Cross", "kbo/kbo-hero-warden-vela-cross",
             "The first door you close each turn costs 2 less.", _price=_first_close)
 VALE = boss("vale", "Director Ana Vale", "acw/acw-hero-director-ana-vale",
-            "Every lie burns 1 card more.", _stake=lambda s, c: 1)
+            "When the thieves open a lie, gain 2 money.", _lie=lambda s, c, x, heat: s.gain(GUARDS, 2))
 REM = boss("rem", "Captain Nora Rem", "oar/oar-hero-captain-nora-rem",
            "When the thieves break in, every other laid card gets 1 heat.",
            _run=lambda s, c, p: [s.heat(q, 1) for q in s.laid() if q != p])
 SALT = boss("salt", "Chairwoman Inez Salt", "eth/eth-hero-chairwoman-inez-salt",
-            "When a monster is stolen, gain 4 money and draw a card.", _steal=_swept)
+            "When a monster is stolen, gain 2 money and draw a card.", _steal=_swept)

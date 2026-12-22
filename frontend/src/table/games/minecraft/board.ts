@@ -1,0 +1,89 @@
+/** What `src/table/games/minecraft.py` says of a match, as far as the page draws it. */
+import type { Board, Who } from '../../types';
+
+export const STUFFS = ['wood', 'stone', 'iron', 'redstone', 'diamond'] as const;
+export type Stuff = (typeof STUFFS)[number];
+export type Mats = Partial<Record<Stuff, number>>;
+export type Kind = 'folk' | 'monster' | 'block' | 'building' | 'gear' | 'event' | 'player';
+
+export interface McCard {
+  name: string;
+  kind: Kind;
+  /** In a hand, a grave or worn. */
+  cost?: Mats;
+  /** In the world. */
+  side?: Who;
+  attack?: number;
+  health?: number;
+  max_health?: number;
+  lit?: boolean;
+  tired?: boolean;
+  came_this_turn?: boolean;
+  frozen?: boolean;
+  guards?: boolean;
+  hidden?: boolean;
+  inside?: boolean;
+  mines?: Mats | null;
+  lane?: string | null;
+  square?: number;
+  slot?: string | null;
+  keywords: string[];
+  says: string;
+  text: string;
+  [key: string]: unknown;
+}
+
+export interface Ground {
+  depth: number;
+  gives: Mats;
+  gives_deeper: Mats | null;
+  mined: boolean;
+  mobs: string[];
+}
+
+export interface LaneNow {
+  name: string;
+  lit: boolean;
+  torch: boolean;
+  you: Ground;
+  foe: Ground;
+}
+
+export interface Side {
+  id: string;
+  health: number;
+  max_health: number;
+  oil: number;
+  oil_limit: number;
+  materials: Record<Stuff, number>;
+  hand: string[];
+  hand_size: number;
+  library: number;
+  graveyard: string[];
+  gear: Record<'weapon' | 'armor' | 'tool', string | null>;
+  strike: number;
+  armor: number;
+  acted: boolean;
+  /** A lane's name, or "home". */
+  stands: string;
+  bed: string | null;
+  base: { piece: string | null; lit: boolean }[];
+  crafts?: Record<string, Mats>;
+  [key: string]: unknown;
+}
+
+export interface McBoard extends Board {
+  active: Who;
+  clock: { now: 'day' | 'night'; next: string; turns_until_next: number; coming: ('day' | 'night')[]; fog: boolean };
+  lanes: LaneNow[];
+  you: Side;
+  foe: Side;
+  asked: { seat: Who; by: string; options: string[] } | null;
+  cards: Record<string, McCard>;
+}
+
+export const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
+export const MOBS = new Set<Kind>(['folk', 'monster']);
+
+/** A card a preview may leave half said: only one with a name is drawn. */
+export const known = (card: unknown): card is McCard => typeof (card as McCard | undefined)?.name === 'string';
