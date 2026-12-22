@@ -1102,8 +1102,15 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   // Nowhere by the anchor is clear (a phone's short box, a tall explanation): against the box's edge, or along its top while
   // the anchor is still in the same look, before it stands over what is kept clear. Regression (a player's run,
   // 2026-12-22): a finger held on HIGHBALL opened its words over the foes' plates, whose health after a highball is what
-  // the finger was asking.
-  return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? open([GAP], xs).find((at) => away(at) <= 2 * ASIDE) ?? first;
+  // the finger was asking. And where that covers one too, against the box's nearer side, level with the
+  // anchor: a long explanation at 1024 by 768 lay over what the hovered thing would do next, and over the line that
+  // opened the fight (a first-time player, 2026-12-22).
+  const mid = anchor.y + anchor.h / 2;
+  const level = [GAP, room.w - tip.w - GAP]
+    .sort((a, b) => Math.abs(a + tip.w / 2 - anchor.x - anchor.w / 2) - Math.abs(b + tip.w / 2 - anchor.x - anchor.w / 2))
+    .flatMap((x) => [mid - tip.h / 2, ...clear.flatMap((c) => [c.y + c.h + GAP, c.y - GAP - tip.h])].map((y) => ({ x, y })).sort((a, b) => Math.abs(a.y + tip.h / 2 - mid) - Math.abs(b.y + tip.h / 2 - mid)))
+    .find((at) => fits(at.y) && at.y < anchor.y + anchor.h && at.y + tip.h > anchor.y && free(at));
+  return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? open([GAP], xs).find((at) => away(at) <= 2 * ASIDE) ?? level ?? first;
 }
 
 /** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */

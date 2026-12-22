@@ -49,7 +49,7 @@ const PHONE_RUNGS = 3;
  * the ones after the play, the one the cage then comes to dashed. Regression (a first-time player, 2026-12-22): Knitted
  * for You held over the last thing loose dashed the 1 of one thing, and its Special Guest, who counts for two, lit 4.
  */
-export function CagePay(props: { readonly pays: CageView["pays"]; readonly preview: PlayPreview | null; readonly rect: Rect }) {
+export function CagePay(props: { readonly pays: CageView["pays"]; readonly preview: PlayPreview | null; readonly rect: Rect; /** A card is held: its prices are what he weighs, and every tooltip stands clear of them. */ readonly clear?: boolean }) {
   const phone = useForm() === "phone";
   const { at, rungs: now } = props.pays;
   const tip = useTip(payTip(props.pays), { focusable: false });
@@ -64,7 +64,7 @@ export function CagePay(props: { readonly pays: CageView["pays"]; readonly previ
   // Where the drawing hangs it (art.tsx `openCage`): from the middle of the cage's top rail.
   const place: CSSProperties = { left: r.x + r.w * 0.42, top: r.y + Math.max(5, r.h * 0.07) + r.h * (phone ? 0.03 : 0.1), transform: "translateX(-50%)" };
   return (
-    <div {...tip} role="img" aria-label={`${payTip(props.pays).title}. ${payTip(props.pays).line}`} data-cage-pays={String(at)} className="display" style={{ ...TAG, position: "absolute", ...place, gap: phone ? 1 : 3, padding: phone ? "1px 2px" : "2px 5px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
+    <div {...tip} role="img" aria-label={`${payTip(props.pays).title}. ${payTip(props.pays).line}`} data-cage-pays={String(at)} data-tip-clear={props.clear === true ? "" : undefined} className="display" style={{ ...TAG, position: "absolute", ...place, gap: phone ? 1 : 3, padding: phone ? "1px 2px" : "2px 5px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
       <Glyph name="prize" size={phone ? 12 : 18} />
       {shown.map((p, i) => {
         const k = from + i + 1;
