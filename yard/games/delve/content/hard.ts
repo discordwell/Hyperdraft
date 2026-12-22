@@ -68,7 +68,6 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   // ---- act two: a strong deck lost no health in three plain fights of four, or to either harder foe. A foe whose turn
   // was only its Guard now rises as it holds, so a fight a player draws out gets worse and not safer (LN563: Muffle with
   // Shake Loose dug ore for as long as a slow foe let them).
-  eel: { hits: 1.6, health: 1.15 },
   shell: { hits: 1.6, health: 1.15, moves: { "Close Up": { rise: 3 } } },
   crawler: { hits: 1.6, health: 1.15 },
   watch: { hits: 1.6, health: 1.15, moves: { "Hold the Stair": { rise: 2 } } },

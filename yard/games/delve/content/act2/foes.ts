@@ -13,9 +13,12 @@
 // The data is content/foes.ts's shape (a move is its name, how its hits are done, and its parts) so the integrator can
 // join it to that table; `ACT_TWO_ENEMIES` builds it here the way that file does, so the act stands on its own.
 
-import type { ActionDef, ActionId, EnemyDef, EnemyId, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, ActionId, Difficulty, EnemyDef, EnemyId, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
+import { SHOCK } from "../../mechanics/course/foes/eel.ts";
 import type { CourseFoeData, HitFlag } from "../../mechanics/types.ts";
+import type { Num } from "../hard.ts";
+import { hardBase, onEither } from "../hard.ts";
 import { RISE } from "../statuses.ts";
 
 // ---- the parts of a move -----------------------------------------------------------------------------------------
@@ -24,20 +27,20 @@ import { RISE } from "../statuses.ts";
 export type Called = "watch";
 
 type Part =
-  | { readonly k: "hit"; readonly n: number; readonly times: number; readonly flags: readonly HitFlag[] }
-  | { readonly k: "guard"; readonly n: number }
+  | { readonly k: "hit"; readonly n: Num; readonly times: number; readonly flags: readonly HitFlag[] }
+  | { readonly k: "guard"; readonly n: Num }
   /** Guard for every foe of one kind in the room (the hod-carrier shoring up the watch beside him). */
-  | { readonly k: "shore"; readonly foe: Called; readonly n: number }
-  | { readonly k: "rise"; readonly n: number }
+  | { readonly k: "shore"; readonly foe: Called; readonly n: Num }
+  | { readonly k: "rise"; readonly n: Num }
   /** One foe called in, up to `upTo` of its kind standing (null: no top); never two at once (B5.13-summons). */
   | { readonly k: "call"; readonly foe: Called; readonly upTo: number | null };
 
-const hit = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: [] });
-const batter = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: ["batter"] });
-const reach = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: ["reach"] });
-const guard = (n: number): Part => ({ k: "guard", n });
-const shore = (foe: Called, n: number): Part => ({ k: "shore", foe, n });
-const rise = (n: number): Part => ({ k: "rise", n });
+const hit = (n: Num, times = 1, ...flags: HitFlag[]): Part => ({ k: "hit", n, times, flags });
+const batter = (n: Num, times = 1): Part => hit(n, times, "batter");
+const reach = (n: Num, times = 1): Part => hit(n, times, "reach");
+const guard = (n: Num): Part => ({ k: "guard", n });
+const shore = (foe: Called, n: Num): Part => ({ k: "shore", foe, n });
+const rise = (n: Num): Part => ({ k: "rise", n });
 const call = (foe: Called, upTo: number | null = null): Part => ({ k: "call", foe, upTo });
 
 type Move = { readonly name: string; readonly parts: readonly Part[]; readonly how?: HowDone };
@@ -45,8 +48,11 @@ const move = (name: string, how: HowDone | null, ...parts: Part[]): Move => (how
 
 export type ActTwoFoe = {
   readonly name: string;
-  /** Draft-1's health, before the caves' resize. */
-  readonly hp: number;
+  /**
+   * Draft-1's health, before the caves' resize. Two numbers, Regular's and Hard's (2026-12-22, the foes' round): the
+   * foe's every number is as the player meets it, and nothing resizes it or grows it (hard.ts `Num`).
+   */
+  readonly hp: Num;
   /** A night thing: the caves' dark makes it Ravenous while it stands unlit (story 5.3). */
   readonly night: boolean;
   readonly role: "regular" | "elite" | "boss";
@@ -62,8 +68,10 @@ export type ActTwoFoe = {
 // ---- the act's foes ------------------------------------------------------------------------------------------------
 
 export const FOES_TWO = {
+  // 2026-12-22 (the foes' round): every other turn it asks where the row breaks (course/foes/eel.ts). Its moves keep
+  // their places, so a saved fight's intent is still one of its moves: the Shock stands where its Lash did.
+  eel: { name: "Lake Eel", hp: [50, 57], night: true, role: "regular", moves: [move("Bite", "bite", hit([11, 17])), move("Coil", null, guard(10), rise(2)), move("Shock", "water", hit(SHOCK, 1, "stretch"))], order: [2, 0, 2, 1] },
   // Kept as the probe pack built them (content/foes.ts, T3 round 3; story 12).
-  eel: { name: "Lake Eel", hp: 40, night: true, role: "regular", moves: [move("Bite", "bite", hit(10)), move("Coil", null, guard(10), rise(2)), move("Lash", "water", hit(5, 2))], weights: [2, 1, 1] },
   shell: { name: "Coiled Shell-Beast", hp: 80, night: true, role: "regular", moves: [move("Close Up", null, guard(16)), move("Snap", "bite", hit(17)), move("Spines", "bite", hit(6, 3))] },
   crawler: { name: "Crawler", hp: 30, night: true, role: "regular", moves: [move("Bite", "bite", hit(8)), move("Skitter", "bite", hit(4, 3))], weights: [3, 2] },
   watch: { name: "Stair Watch", hp: 52, night: false, role: "regular", moves: [move("Strike", "club", hit(12)), move("Thrust", "reach", reach(7, 2)), move("Hold the Stair", null, guard(12))] },
@@ -134,28 +142,31 @@ export const SIZE_TWO = { hp: 1.25, hit: 1.2 } as const;
 
 /** A foe's size against draft-1's: its health and its hits times these. */
 type Scale = { readonly hp: number; readonly hit: number };
+const AS_MET: Scale = { hp: 1, hit: 1 };
 
-function ops(parts: readonly Part[], size: Scale): Op[] {
-  return parts.map((p): Op => {
+function ops(parts: readonly Part[], size: Scale, on: Difficulty): Op[] {
+  return parts.flatMap((p): Op[] => {
     switch (p.k) {
       case "hit": {
-        const amount = Math.round(p.n * size.hit);
-        return p.flags.length === 0 ? { op: "attack", amount, times: p.times } : { op: "attack", amount, times: p.times, flags: p.flags };
+        const amount = Math.round(onEither(p.n, on) * size.hit);
+        return [p.flags.length === 0 ? { op: "attack", amount, times: p.times } : { op: "attack", amount, times: p.times, flags: p.flags }];
       }
       case "guard":
-        return { op: "gainBlock", amount: p.n, target: { sel: "self" } };
+        return [{ op: "gainBlock", amount: onEither(p.n, on), target: { sel: "self" } }];
       case "shore":
-        return { op: "gainBlock", amount: p.n, target: { sel: "named", enemy: foeIdTwo(p.foe) } };
+        return [{ op: "gainBlock", amount: onEither(p.n, on), target: { sel: "named", enemy: foeIdTwo(p.foe) } }];
       case "rise":
-        return { op: "applyStatus", status: RISE, stacks: p.n, target: { sel: "self" } };
+        // A Rise of nothing is no part: a hold that raises on Hard alone.
+        return onEither(p.n, on) === 0 ? [] : [{ op: "applyStatus", status: RISE, stacks: onEither(p.n, on), target: { sel: "self" } }];
       case "call":
-        return { op: "summon", enemy: foeIdTwo(p.foe), count: 1, upTo: p.upTo };
+        return [{ op: "summon", enemy: foeIdTwo(p.foe), count: 1, upTo: p.upTo }];
     }
   });
 }
 
 function actionOf(key: ActTwoKey, m: Move, i: number, size: Scale): ActionDef {
-  const base = { id: actionId(`${key}_${i}`), name: m.name, effect: ops(m.parts, size) };
+  const [effect, hardEffect] = (["regular", "hard"] as const).map((on) => ops(m.parts, size, on)) as [Op[], Op[]];
+  const base = { id: actionId(`${key}_${i}`), name: m.name, effect, ...(JSON.stringify(hardEffect) === JSON.stringify(effect) ? {} : { hardEffect }) };
   return m.how === undefined ? base : { ...base, how: m.how };
 }
 
@@ -163,8 +174,9 @@ function actionOf(key: ActTwoKey, m: Move, i: number, size: Scale): ActionDef {
  * A foe of the act sized by `size`: the caves' resize as decided (`SIZE_TWO`), or draft-1's where a fork's arm shortens
  * the caves' course (content/foes.ts `sizedFor`).
  */
-export function sizedTwo(key: ActTwoKey, size: Scale = SIZE_TWO): EnemyDef {
+export function sizedTwo(key: ActTwoKey, courseSize: Scale = SIZE_TWO): EnemyDef {
   const f: ActTwoFoe = FOES_TWO[key];
+  const size = typeof f.hp === "number" ? courseSize : AS_MET;
   const actions = f.moves.map((m, i) => actionOf(key, m, i + 1, size));
   const opener = f.opener === undefined ? [] : [actionOf(key, f.opener, 0, size)];
   const ids = (f.order ?? actions.map((_, i) => i)).map((i) => actions[i]!.id) as [ActionId, ...ActionId[]];
@@ -178,7 +190,8 @@ export function sizedTwo(key: ActTwoKey, size: Scale = SIZE_TWO): EnemyDef {
     name: f.name,
     acts: [2],
     role: f.role,
-    hp: Math.round(f.hp * size.hp),
+    hp: Math.round(onEither(f.hp, "regular") * size.hp),
+    ...(typeof f.hp === "number" ? {} : { hardBaseHp: hardBase(f.role, f.hp[1]) }),
     pattern: { actions: [...opener, ...actions] as [ActionDef, ...ActionDef[]], opener: opener.map((a) => a.id), then, swaps: [] },
     triggers: [],
     mech: { course },
