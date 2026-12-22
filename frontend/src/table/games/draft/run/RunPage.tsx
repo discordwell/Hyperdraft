@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { DRAFT, doorOf, playOf } from '../../../../routes';
-import { Connect, drafterWords, Said } from '../../../Guest';
+import { CallBack, Connect, drafterWords, quietWords, Said } from '../../../Guest';
+import { codeOf } from '../../../memory';
 import { BookSign } from '../../../kit/icons';
 import { TableError } from '../../../api';
 import { draft, keep, unkeep, whereOf, type Run } from './api';
@@ -30,6 +31,7 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
   const go = useNavigate();
   const [run, setRun] = useState<Run | null>(null);
   const [coming, setComing] = useState<Run | null>(null);
+  const [calling, setCalling] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
   const [gone, setGone] = useState<string | null>(null);
   const show = useCallback((next: Run) => {
@@ -82,12 +84,15 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
   if (gone) return <main className="dr-gone"><h1>{gone}</h1><Link className="t-button t-main" to={doorOf('draft')}>A new draft</Link></main>;
   if (watch && run.phase === 'play') return <Navigate replace to={playOf(run.matches[run.matches.length - 1].match)} />;
   const guest = run?.guest;
+  const quiet = going && !!guest?.name && !guest.here;
+  const code = quiet ? codeOf(id) : undefined;
   return (
     <>
-      <header className="t-strip">
+      <header className="t-strip" data-said={wrong || quiet ? '' : undefined}>
         <Link className="t-strip-name" to={doorOf('draft')}>Draft</Link>
         <span className="t-strip-turn">{guest?.name && `${guest.name}: `}{run && whereOf(run)}</span>
-        <span className="t-strip-said" role={wrong ? 'alert' : undefined}>{wrong ?? (going && guest?.name && !guest.here ? `${guest.name} has gone quiet. Tell it to go on in its own app.` : null)}</span>
+        <span className="t-strip-said" role={wrong ? 'alert' : undefined}>{wrong ?? (quiet ? quietWords(guest!.name!, !!code) : null)}</span>
+        {code && <button type="button" className="t-button t-main" onClick={() => setCalling(true)}>Call it back</button>}
         {wrong && !run && <button type="button" className="t-button" onClick={look}>Try again</button>}
         <Link className="t-button dr-wiki" to={`${DRAFT}/draft/wiki`} target="_blank">Wiki</Link>
         <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" onClick={onIntro}><BookSign /></button>
@@ -98,6 +103,7 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
             : run.phase === 'over' ? <Over run={run} />
               : <Build run={run} does={does} show={show} />}
       {guest?.name && guest.said && guest.said.at + 1 >= stepsOf(run!) && <Said guest={guest} watch />}
+      {calling && code && <CallBack name={guest!.name!} words={drafterWords(code)} onClose={() => setCalling(false)} />}
       {guest && guest.name === null && <Connect words={drafterWords(guest.code!)} onLeave={() => go(doorOf('draft'))} />}
     </>
   );
