@@ -142,7 +142,7 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
     const enc = sim.enc;
     unknown = blind || enc.pending !== null || enc.outcome !== null || enc.piles.unseen.length < before.unseen || enc.shuffles !== before.shuffles;
   });
-  return (i) => at[i]!;
+  return (i) => ({ ...at[i]!, inHand: true });
 }
 
 /**
