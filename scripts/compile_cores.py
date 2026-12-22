@@ -1,6 +1,6 @@
 """Compile the games' plain-data cores and the players on them with mypyc: the same source, some four times as fast.
 
-    python scripts/compile_cores.py OUT      leaves the compiled modules under OUT, laid out as the source is
+    python scripts/compile_cores.py OUT [GAME...]      leaves the compiled modules under OUT, laid out as the source is
 
 The image is built with them (Dockerfile); where they are missing the same files run as plain Python. Python takes a compiled
 module before the source beside it, so in a tree you edit they would hide what you change.
@@ -19,9 +19,11 @@ ROOT = Path(__file__).resolve().parents[1]
 CORES = {
     "hearthstone": ["src/engine/hearthstone_core.py", "src/ai/hearthstone/bot.py", "src/ai/hearthstone/judge.py",
                     "src/ai/hearthstone/master.py"],
+    "draft": ["src/engine/draft_core.py", *(f"src/ai/draft/{part}.py" for part in ("value", "combat", "judge", "bot", "quick", "player"))],
 }
 #: What mypy says about Optionals and tables of functions; at run time the compiled code checks these as Python does.
-LET_BE = ("operator", "index", "union-attr", "misc", "arg-type", "call-overload", "assignment", "attr-defined")
+LET_BE = ("operator", "index", "union-attr", "misc", "arg-type", "call-overload", "assignment", "attr-defined", "var-annotated",
+          "return-value")
 
 
 def compiled(modules: list[str], out: Path) -> None:
@@ -43,6 +45,6 @@ def compiled(modules: list[str], out: Path) -> None:
 
 
 if __name__ == "__main__":
-    for name, modules in CORES.items():
-        compiled(modules, Path(sys.argv[1]).resolve())
+    for name in sys.argv[2:] or CORES:
+        compiled(CORES[name], Path(sys.argv[1]).resolve())
         print(name, "compiled")

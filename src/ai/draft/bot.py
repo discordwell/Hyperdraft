@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import random
 import time
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 
 from src.ai.draft import combat
 from src.ai.draft.value import DEAD, in_hand, permanent_value, value
@@ -192,7 +192,7 @@ class Mind:
         level = self.level
         start = self.root
         best_line: list[tuple] = [PASS]
-        best = None
+        best: Optional[float] = None
         frontier: list[tuple[float, D.Game, list[tuple]]] = [(0.0, start, [])]
         seen_before: set = set()
         for _ in range(level["depth"]):
