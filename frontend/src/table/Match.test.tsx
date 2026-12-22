@@ -137,7 +137,8 @@ describe('a match in the page', () => {
     const cards = { ...board().cards, cub: { name: 'Cub', health: 2 }, owl: { name: 'Owl' } };
     const all = [
       move('bolt-imp', { source: 'bolt', targets: ['imp'] }), move('rock', { source: 'rock' }), move('owl', { source: 'owl', placement: 'field' }),
-      move('roar', { source: 'cub', kind: 'power' }), move('cub-imp', { source: 'cub', targets: ['imp'] }), move('end', { kind: 'end_turn' }),
+      move('roar', { source: 'cub', kind: 'power' }), move('cub-imp', { source: 'cub', targets: ['imp'] }),
+      move('dig', { source: 'cub', placement: 'field' }), move('end', { kind: 'end_turn' }),
     ];
     const press = (el: Element, type: string, x = 30, y = 200) => { under(el); point('pointerdown', el, x, y, type); point('pointerup', window, x, y, type); };
     const table = () => document.querySelector('.t-board')!;

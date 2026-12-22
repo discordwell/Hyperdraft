@@ -237,14 +237,15 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setAim(how === 'tap' && live.current.questionOf(next).spots.has(TABLE) ? TABLE : null);
   }, []);
 
-  /** A point that is still the held thing's own: over the hand it came from, on itself, or hardly away from where it was taken up. */
-  const athome = useCallback((x: number, y: number): boolean => {
+  /** A point that is still the held thing's own: on itself, or hardly away from where it was taken up. No place is given there. */
+  const onself = useCallback((x: number, y: number): boolean => {
     const { hold: held, inHand: ofHand } = live.current;
-    if (!held) return false;
     const { current: from } = taken;
-    if (from && Math.hypot(x - from.x, y - from.y) < AWAY[ofHand ? 'hand' : 'table']) return true;
-    return within(els.current.get('hand'), x, y) || dataset(document.elementFromPoint(x, y), 'thing') === held.source;
+    if (!held) return false;
+    return (from !== null && Math.hypot(x - from.x, y - from.y) < AWAY[ofHand ? 'hand' : 'table']) || dataset(document.elementFromPoint(x, y), 'thing') === held.source;
   }, []);
+  /** There, or over the hand: only what is lit under the point itself counts in the hand, and let go anywhere else there it is put back. */
+  const athome = useCallback((x: number, y: number): boolean => onself(x, y) || (live.current.hold !== null && within(els.current.get('hand'), x, y)), [onself]);
 
   /** The lit spot under a point; with `near`, the closest one within a fingertip. What is held and aimed at things finds
    * the nearest thing anyway: the gap between two units is no way to miss. */
@@ -252,16 +253,18 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const { asked: q, hold: held } = live.current;
     const top = document.elementFromPoint(x, y);
     if (!top || !mount?.contains(top)) return null;
+    const own = onself(x, y);
     for (let at: HTMLElement | null = top as HTMLElement; at && at !== mount; at = at.parentElement) {
       const { thing: t, place: p, row } = at.dataset ?? {};
-      if (t !== undefined && q.spots.has(thing(t))) return thing(t);
+      if (t !== undefined && q.spots.has(thing(t))) return thing(t); // another thing right beside it is meant
+      if (own) continue;
       if (p !== undefined && q.spots.has(`place:${p}`)) return `place:${p}`;
       if (row !== undefined) {
         const gap = gapAt(at, x);
         if (q.spots.has(`place:${row}${gap}`)) return `place:${row}${gap}`;
       }
     }
-    if (athome(x, y)) return null; // only what is lit under the point itself counts there
+    if (athome(x, y)) return null;
     if (near || (held && hasThings(q))) {
       let best: [number, Spot] | null = null;
       for (const spot of q.spots.keys()) {
@@ -274,7 +277,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (best) return best[1];
     }
     return q.spots.has(TABLE) ? TABLE : null;
-  }, [mount, athome]);
+  }, [mount, onself, athome]);
 
   const tap = useCallback((target: Element | null, x: number, y: number, touch: boolean) => {
     const s = live.current;
