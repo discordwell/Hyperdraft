@@ -16,7 +16,6 @@ import { matchAPI } from '../services/api';
 import { GameViewLayout } from '../components/brand';
 import { LeaveMatchDialog } from '../components/brand/GameViewLayout';
 import { getMode } from '../components/brand/modes';
-import { useDiscoveryStore } from '../stores/discoveryStore';
 import { DRAFT } from '../routes';
 import { CONCEDED_CAUSE, EndScreen, RefusalNote, useConcede, type SubmitAnswer } from '../components/draft';
 import type { GameState } from '../types';
@@ -109,7 +108,6 @@ export function PKMScreen({
 }
 
 export function PKMGameView() {
-  useEffect(() => useDiscoveryStore.getState().markPlayed('pokemon'), []);
   const { matchId } = useParams<{ matchId: string }>();
   const navigate = useNavigate();
   const { gameState, playerId, send, submitChoice, setError } = usePokemonGame();

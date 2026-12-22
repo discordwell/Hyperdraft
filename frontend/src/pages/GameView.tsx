@@ -8,7 +8,6 @@ import { useEffect, useCallback, useState, useMemo } from 'react';
 import { flushSync } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGame } from '../hooks/useGame';
-import { useDiscoveryStore } from '../stores/discoveryStore';
 import { useGameStore } from '../stores/gameStore';
 import { useCardZoneStore } from '../stores/cardZoneStore';
 import { useAltP } from '../hooks/useAltP';
@@ -121,7 +120,6 @@ function gameLogToPipelineEvents(
 }
 
 export function GameView() {
-  useEffect(() => useDiscoveryStore.getState().markPlayed('mtg'), []);
   const { matchId } = useParams<{ matchId: string }>();
   const navigate = useNavigate();
 

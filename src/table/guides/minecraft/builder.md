@@ -16,6 +16,8 @@ Wolf Pack hits for one more for each other mob in its lane: put it where the cro
 
 Crafting Table before you wall up: from then on a stone is a wall of six.
 
+Village Watchtower strikes every evening at whatever stands inside your base: against a deck of monsters it is the best thing to have built by nightfall.
+
 ## Traps
 
 Buildings on the front squares are the first thing their strikes break. Chest and Beacon belong on the back forest and back cave squares, with walls before them.

@@ -23,7 +23,6 @@ import { usePendingChoice } from '../hooks/usePendingChoice';
 import { GameViewLayout, getMode } from '../components/brand';
 import { LeaveMatchDialog } from '../components/brand/GameViewLayout';
 import { CONCEDED_CAUSE, EndScreen, useConcede } from '../components/draft';
-import { useDiscoveryStore } from '../stores/discoveryStore';
 import { DRAFT } from '../routes';
 
 const PHASE_LABELS: Record<string, string> = {
@@ -40,7 +39,6 @@ const PHASE_LABELS: Record<string, string> = {
 };
 
 export function YGOGameView() {
-  useEffect(() => useDiscoveryStore.getState().markPlayed('yugioh'), []);
   const { matchId } = useParams<{ matchId: string }>();
   const navigate = useNavigate();
   const [errorVisible, setErrorVisible] = useState(false);

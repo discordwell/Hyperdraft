@@ -1,5 +1,5 @@
 // `pnpm shelf:build --game <id> --out <dir>` (= `pnpm yard shelf-build`): one game's build for the site's shelf
-// (docs/yard/site/DESIGN.md 3.3). The site's build (scripts/roguelike/build-yard.sh) runs this in a copy of the commit a
+// (docs/yard/site/DESIGN.md 3.3). A publish (scripts/roguelike/publish.sh, build-yard.sh) runs this in a copy of the commit a
 // game's release pin names, so the steps that build a game travel with the game: the site's code names none of them.
 //
 // It builds the game's wiki and its client, copies the client's build to <dir>, its cover beside it, and writes
@@ -29,7 +29,7 @@ export const about = "one game's build for the site's shelf: its client, wiki an
 /** Every difficulty, held to core's type: a new one fails to compile here until the shelf shows it. */
 const DIFFICULTIES = Object.keys({ regular: 0, hard: 0 } satisfies Record<Difficulty, 0>) as Difficulty[];
 
-/** What the shelf lists of one built game, and what the site checks of it (scripts/roguelike/games-json.mjs adds the pin). */
+/** What the shelf lists of one built game, and what the site checks of it (scripts/roguelike/published.py adds the pin). */
 export type ShelfEntry = {
   readonly id: string;
   /** The game a run log's header names: the content's name (core Content.name) for the first game's client, the id for a game the shell draws. */
@@ -49,7 +49,7 @@ export type ShelfEntry = {
   readonly saveKey: string;
   /**
    * What every key the game keeps in the browser starts with (its save, settings, player id, runs and outbox):
-   * localStorage is the whole site's, so the site's build refuses two games with one (scripts/roguelike/games-json.mjs).
+   * localStorage is the whole site's, so a publish refuses two games with one (scripts/roguelike/published.py).
    */
   readonly storage: string;
   /** The run log format the client sends (@yard/protocol RUNLOG_FORMAT). */

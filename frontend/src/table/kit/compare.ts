@@ -22,6 +22,22 @@ export function valueAt(board: Board | null | undefined, path: string): Value {
   return typeof here === 'object' && here !== null ? undefined : (here as Value);
 }
 
+/** The board with other values at some paths. What did not change stays the same object. */
+export function patched<B extends Board>(board: B, set: Readonly<Record<string, unknown>> | undefined): B {
+  if (!set) return board;
+  const put = (here: unknown, keys: string[], value: unknown): unknown => {
+    if (!keys.length) return value;
+    const [key, ...rest] = keys;
+    if (Array.isArray(here)) return here.map((v, i) => (String(i) === key ? put(v, rest, value) : v));
+    const was = typeof here === 'object' && here !== null ? (here as Record<string, unknown>) : {};
+    return { ...was, [key]: put(was[key], rest, value) };
+  };
+  return Object.entries(set).reduce<unknown>((b, [path, value]) => {
+    const keys = path.split('.');
+    return put(b, keys[0] in (b as Board).cards ? ['cards', ...keys] : keys, value);
+  }, board) as B;
+}
+
 export interface Change {
   from: Value;
   to: Value;

@@ -4,7 +4,7 @@
  */
 import { Component } from 'react';
 import { usePlay, type Play } from '../here';
-import type { Step } from '../types';
+import type { Beat, Board, Step } from '../types';
 import { changeAt, diesByDefault, fatesOf } from './compare';
 import { thing } from './acting';
 
@@ -35,13 +35,21 @@ export function copyOf(el: HTMLElement): HTMLElement {
 
 const centre = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
-class Mover extends Component<{ step: Step | null; play: Play }> {
+interface Drawn {
+  step: Step | null;
+  board: Board;
+  beat: Beat | null;
+}
+
+const LUNGES = /attack|strike|fight/i;
+
+class Mover extends Component<Drawn & { play: Play }> {
   private over: HTMLDivElement | null = null;
 
-  getSnapshotBeforeUpdate(prev: { step: Step | null }): Snapshot {
-    const { step, play } = this.props;
-    if (!prev.step || !step || prev.step === step || still()) return null;
-    const fates = fatesOf(prev.step.board, step.board, play.game.dies ?? diesByDefault);
+  getSnapshotBeforeUpdate(prev: Drawn): Snapshot {
+    const { step, board, play } = this.props;
+    if (!prev.step || !step || prev.board === board || still()) return null;
+    const fates = fatesOf(prev.board, board, play.game.dies ?? diesByDefault);
     const stood: Map<string, Stood> = new Map();
     for (const key of play.keys()) {
       const el = play.el(key);
@@ -52,13 +60,17 @@ class Mover extends Component<{ step: Step | null; play: Play }> {
     return stood;
   }
 
-  componentDidUpdate(prev: { step: Step | null }, _state: unknown, stood: Snapshot) {
-    const { step, play } = this.props;
+  componentDidUpdate(prev: Drawn, _state: unknown, stood: Snapshot) {
+    const { step, board: now, beat, play } = this.props;
+    if (beat && beat !== prev.beat && LUNGES.test(beat.kind) && !still()) this.lunge(beat.source, beat.targets?.[0]);
+    if (prev.board === now) return;
     const landed = play.landed.current;
     play.landed.current = null;
     if (!stood || !step || !prev.step) return;
-    const next = step.n === prev.step.n + 1 && step.kind !== 'undo';
+    // It follows from what was on the screen, rather than being gone back or on to.
+    const next = step === prev.step || (step.n === prev.step.n + 1 && step.kind !== 'undo');
     const board = play.el('zone:board')?.getBoundingClientRect();
+    const fates = fatesOf(prev.board, now, play.game.dies ?? diesByDefault);
     const announced = document.querySelector('.t-announce-card')?.getBoundingClientRect();
 
     // Where everything stands now, before any of it is set moving.
@@ -70,7 +82,7 @@ class Mover extends Component<{ step: Step | null; play: Play }> {
       const el = play.el(key)!;
       if (!key.startsWith('thing:') || typeof el.animate !== 'function' || !to.width) continue;
       const id = key.slice(6);
-      const from = landed?.id === id ? landed.rect : stood.get(key)?.rect ?? (next && step.source === id ? announced : undefined);
+      const from = landed?.id === id ? landed.rect : (next && step.source === id && step !== prev.step ? announced : undefined) ?? stood.get(key)?.rect ?? (next ? this.deck(fates.get(id)?.to) : undefined);
       if (from?.width) {
         const a = centre(from);
         const b = centre(to);
@@ -87,21 +99,10 @@ class Mover extends Component<{ step: Step | null; play: Play }> {
     }
     if (!next || !this.over) return;
 
-    // The one that strikes goes at what it strikes.
-    const target = step.targets[0];
-    const source = step.source ? play.el(thing(step.source)) : null;
-    const hit = target ? stands.get(thing(target)) ?? stood.get(thing(target))?.rect : undefined;
-    if (source && hit && /attack|strike|fire|fight/i.test(step.kind) && typeof source.animate === 'function') {
-      const a = centre(stands.get(thing(step.source!))!);
-      const b = centre(hit);
-      source.animate(
-        [{ translate: '0 0' }, { translate: `${(b.x - a.x) * 0.55}px ${(b.y - a.y) * 0.55}px`, offset: 0.4 }, { translate: '0 0' }],
-        { duration: 340, easing: 'ease-in-out', composite: 'add' },
-      );
-    }
+    // The one that strikes goes at what it strikes; if the step had beats, they have shown it.
+    if (step !== prev.step && !prev.beat && LUNGES.test(step.kind)) this.lunge(step.source, step.targets[0], stood);
 
     // What is gone fades where it stood.
-    const fates = fatesOf(prev.step.board, step.board, play.game.dies ?? diesByDefault);
     for (const [key, was] of stood) {
       const fate = fates.get(key.slice(6));
       if (!was.copy || !fate || play.el(key) || !was.rect.width || typeof was.copy.animate !== 'function') continue;
@@ -131,7 +132,7 @@ class Mover extends Component<{ step: Step | null; play: Play }> {
     let nth = 0;
     for (const [key, r] of stands) {
       if (!key.startsWith('stat:')) continue;
-      const change = changeAt(prev.step.board, step.board, key.slice(5));
+      const change = changeAt(prev.board, now, key.slice(5));
       const el = play.el(key)!;
       if (!change?.by || !r.width || (board && r.top > board.bottom)) continue;
       const float = document.createElement('span');
@@ -146,6 +147,28 @@ class Mover extends Component<{ step: Step | null; play: Play }> {
     }
   }
 
+  /** Where a card that is new in a hand was drawn from. */
+  private deck(zone: string | null | undefined): DOMRect | undefined {
+    if (!zone || !/hand/i.test(zone)) return undefined;
+    const side = zone.split('.')[0];
+    return (this.props.play.el(`zone:${side}.library`) ?? this.props.play.el(`zone:${side}.deck`))?.getBoundingClientRect();
+  }
+
+  private lunge(by: string | null | undefined, at: string | undefined, stood?: Snapshot) {
+    const { play } = this.props;
+    if (!by || !at) return;
+    const source = play.el(thing(by));
+    const from = source?.getBoundingClientRect();
+    const hit = play.el(thing(at))?.getBoundingClientRect() ?? stood?.get(thing(at))?.rect;
+    if (!source || !from || !hit || typeof source.animate !== 'function') return;
+    const a = centre(from);
+    const b = centre(hit);
+    source.animate(
+      [{ translate: '0 0' }, { translate: `${(b.x - a.x) * 0.55}px ${(b.y - a.y) * 0.55}px`, offset: 0.4 }, { translate: '0 0' }],
+      { duration: 340, easing: 'ease-in-out', composite: 'add' },
+    );
+  }
+
   render() {
     return <div className="t-moving" aria-hidden ref={(el) => { this.over = el; }} />;
   }
@@ -153,5 +176,5 @@ class Mover extends Component<{ step: Step | null; play: Play }> {
 
 export function Motion() {
   const play = usePlay();
-  return <Mover step={play.table.step} play={play} />;
+  return <Mover step={play.table.step} board={play.board} beat={play.table.beat} play={play} />;
 }

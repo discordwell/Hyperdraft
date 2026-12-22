@@ -16,3 +16,39 @@ A minion cannot attack in the turn it arrives (Rush: it can attack minions; Char
 - Look at the cost of each stone in the enemy's hearth: that is what can come down next turn, and it needs that much of the mana it has left without the stone.
 - Two cards a turn means you seldom run out. Spend removal freely; trade minions when the trade is even.
 - From about your twelfth turn the decks are empty. If the match will get there, stop drawing extra cards.
+
+## Against Mage
+
+Your minions with 1 or 2 health die to what it burns. Sky Dancer and Mirror Twin make every burn hurt: kill them first. Rising Tide costs 6 and takes 4 off everything: from then on keep two minions back. Falling Star is 6 to your face.
+
+## Against Warrior
+
+A hurt minion is a dead one (Finishing Cut costs 1), so finish trades or do not start them. Its big stones are its ammunition: Molten Steel and Anvil Brute deal what the melted card had printed on it. Each melt also takes a mana from it. Last One Standing costs 5 and leaves one minion.
+
+## Against Hunter
+
+Look at its face-down stones before each attack. Attack with your least first: Snare sends the attacker home, Powder Keg hits your whole side when you attack the hero, Ambush answers an attack on a minion. Jaws takes 4 health off the next minion you play, so play a small one first. Keep some life: Hounds and Spirit Steed attack the turn they come.
+
+## Against Paladin
+
+The Retainers are nothing until Banner Bearer, Drill Captain or The Field Marshal is there. Kill Retainers while they are 1/1 and Banner Bearer at once. Its Banner Bearer works from the hearth too, where only a melt reaches it.
+
+## Against Priest
+
+What you burn is its deck as well: Ash Reader copies a stone, Steal the Fire takes one, Speaker for the Ashes calls the best minion in your hearth. Burn your giant late, or take it back before it has 7 mana. Mercy Turned makes its healing hurt you: kill it.
+
+## Against Rogue
+
+Its strong turn needs many cheap cards: count its hand and the stones that cost 0 or 1. Smoke Bomb returns your dearest minion, so two middling ones are better than a large one. Night Smuggler makes every stone 2 cheaper: kill it.
+
+## Against Shaman
+
+Look at `dim_next`: a Shaman that has dimmed three stones does little next turn. That is your turn to spend everything. Kill spirits when it is cheap, for Five Stars gives each of them 3 Attack. Tide Dragon comes for few mana after much dimming and hits twice.
+
+## Against Warlock
+
+It hurts itself: Pit Lord costs it 4 life, Grinning Goblin 2, Dark Bargain 2. Keep pressing and it cannot use its own cards. Everything Burns takes 3 off everyone. The Last Fire deals 2 for each stone it has: with nine stones and 8 mana that is 18, so stay above it.
+
+## Against Druid
+
+It does little in its first three turns: win then, or have it low. Afterwards keep one answer for each giant (they are in its hearth for you to see, with the price they have fallen to). Awaken costs 6 and brings any of them out.
