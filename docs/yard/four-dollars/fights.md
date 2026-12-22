@@ -44,7 +44,7 @@ So **the asks stay the same size in every act** (about 6 to 9 in an ordinary cas
 5. **In Act 3 the League's people get up.** Ushers, Lamplighters, Masked and Faceless Guests, Choristers, Dead Men, and the new ones marked *gets up*. Beaten, one lies where he fell. He is still for your next two turns, then stands again with half his health. Everybody down at once, with nobody left to come, closes the case. A room where all are down stays quiet until the next people's own turn: in Act 3, beating a room brings nobody early. So a beating buys two quiet turns to pitch in, and closing an Act 3 case on fists alone is a feat.
 6. **An Act 3 elite who goes down before his steps are filled gets up the same way.** Once they are filled he stays down.
 7. **"Asks more" goes.** The people who make a step ask for more (Butler, Bouncer, Bookkeeper, Usher) trouble the thinker and never the fighter. Each gets a swing you can answer instead (section 6).
-8. **The calendar adds health, not people.** In a new fight everybody has a quarter more from day 7. Act 2 adds more, and to its old cases too: a quarter more up to day 2, rising to three quarters more from day 9, on top of the health its entries print. An Act 2 elite's own man has his printed health up to day 2 and 80% more from day 9. Without it a deck that had got there beat a full room in two or three turns and lost nothing. An extra man would break the counts below.
+8. **The calendar adds health, not people.** In a new fight everybody has a quarter more from day 7. Act 2 adds more, and to its old cases too: a quarter more up to day 2, rising to twice as much from day 9, on top of the health its entries print. An Act 2 elite's own man has his printed health up to day 2 and twice that from day 9. Without it a deck that had got there beat a full room in two or three turns and lost nothing. An extra man would break the counts below.
 9. **An ordinary case costs a strong player about 5 health in Act 1, 8 in Act 2 and 10 in Act 3,** or one thing that lasts. Today it is 2 in every act. The numbers in the new fights are first numbers, set against section 1's table: none of these fights has been built or run. Act 1 stays the gentle act: what it charges, it charges for things you chose to reach for.
 10. **The next run is dealt what the last one did not meet.** Openings, midpoints, bosses, elites, ordinary cases and events are each a pile, and what you met goes to the bottom of it. This is worth more than any ten fights.
 11. **The map shows the act's midpoint and boss from its first day,** by name and face, so you can draft toward them.
@@ -442,20 +442,22 @@ A stall at Lakeside Park · plate `case/ninth_street_shakedown`, five pennants, 
 
 A strong turn is about 50 damage or 20 Block, and still 2 or 3 symbols. Everybody's swings together come to 14 to 20 a turn from T2.
 
-What the built ones cost, measured 2026-12-22 on Hard on decks a careful player brought here (13 to 31 fights a cell): health lost, played carefully, with the owner's habits, and blind.
+What the built ones cost, measured 2026-12-22 on Hard, on decks a careful player brought here (17 to 31 fights a cell): health lost, played carefully, with the owner's habits, and blind. The people's health rose to 175% by day 9 then; it is twice now (rule 8), because days 8 to 11 cost a careful player 1.5 a case. They cost him 7 since (28 fights).
 
 | Fight | Careful | His habits | Blind | Closed by its steps (careful) |
 |---|---|---|---|---|
-| On the Book | 9, and 30 gold | 10 | 14 | 73% |
-| The Powder Shed | 7 | 7 | 11 | 31% |
-| Going Up | 6 | 8 | 7 | 79% |
-| One of Each | 7 | 9 | 10 | 62% |
-| The Other Detective | 2, and 18 gold | 5 | 5 | 100% |
-| Nobody Move | 8 | 13, one in nine died | not enough fights | 97% |
-| The Mayor's Special | 19, one in five died | 31, one in seven died | 36, one in seven died | 82% |
-| Benny's Envelope, Pour Night, Coyle's Furnace | 4, 8, 19 | 13, 14, 28 | not enough fights | 100% |
+| On the Book | 7, and 36 gold | 9 | 14 | 67% |
+| The Powder Shed | 6 | 7 | 11 | 38% |
+| Going Up | 5 | 7 | 7 | 79% |
+| One of Each | 6 | 7 | 10 | 61% |
+| The Other Detective | 2, and 21 gold | 4 | 5 | 100% |
+| Nobody Move | 8, one in thirty died | 14, one in twelve died | 19 | 97% |
+| Benny's Envelope | 4 | 12 | 17 | 100% |
+| Pour Night | 8 | 14 | 13 | 100% |
+| Coyle's Furnace | 19 | 27 | 34, one in eight died | 100% |
+| The Mayor's Special | 19, one in five died | 28, one in five died | 34, one in five died | 82% |
 
-Coyle's shot went from 18 to 16 after that. Before Act 2's people grew (rule 8) the ordinary ones cost a careful player 2 to 5.
+Coyle was too dear beside the other hard cases: his shot went from 18 to 16 after that, and he grows less than they do. Before Act 2's people grew the ordinary ones cost a careful player 2 to 5.
 
 ### Openings (with Section Four; two of the three are on the board on day 1)
 
@@ -470,7 +472,7 @@ The company store, payday · plate `case/sorkin_writes_everything_down`
 - **Pays:** 14 to 24 gold and a card. (It was to be 6 gold less for each you still owe: one more thing to keep in mind for a sum nobody would play around.) Nell, after: "They still had Tom Pruitt's card. An act of God, 1921, and they've billed his widow ever since." The Ashworth Trust's stamp on every card waits for Act 3, where the Trust is first named.
 - **Rewards:** a hand full of dear cards. It asks how much you dare to owe.
 - **Best:** take two, stop, and take the rest on the turn the book is read. **Wrong:** take it because it is free.
-- **Cost** 9 and 30 gold · **Needs** dealt cards; money; own rule (what you owe)
+- **Cost** 7 and 36 gold · **Needs** dealt cards; money; own rule (what you owe)
 
 #### 26. The Night Exchange
 Harrow Telephone, third floor, nobody to fight · plate `case/the_hill_account`, the switchboard standing in front of the vault
@@ -622,7 +624,7 @@ Behind the Cut · plate `case/pour_night`
 - **Pays:** 14 to 24 gold and a card.
 - **Breaks:** junk in the hand is something to get rid of. This junk is the best attack in the act.
 - **Best:** throw it or pitch it, every turn; from T3, one of each. **Wrong:** 3 energy on your own cards, and 18 to the face just this once.
-- **Cost** 7 · Comes as Walk-in, Cash Up Front, Rush Job · **Needs** dealt cards
+- **Cost** 6 · Comes as Walk-in, Cash Up Front, Rush Job · **Needs** dealt cards
 
 #### 36. The Old Man's Last Box
 The bank that failed, two in the morning · plate `case/sorkins_vault`
@@ -662,7 +664,7 @@ Room 512, the Bellweather Hotel · plate `case/somebodys_been_in_her_room`
 - **Rewards:** gold spent in a fight, and Beat Him to It.
 - **Best:** pay her once, on the turn you would be one short. **Wrong:** pay her every turn, and win nothing.
 - **Later:** pay her twice in all and she remembers. She turns up at the last boss with a box of papers, and one step there starts 2 full.
-- **Cost** 18 gold, 2 health · its own pay · **Needs** answer (with gold)
+- **Cost** 21 gold, 2 health · its own pay · **Needs** answer (with gold)
 
 #### 39. Everybody Sit Down
 The Voorhees drawing room, Crown Hill · plate `case/the_civic_improvement_ball`
@@ -727,7 +729,7 @@ The City Hall elevator · plate `case/the_hill_account`, passing behind the cage
 - **Pays:** 16 to 24 gold, and a card one tier better.
 - **Rewards:** leaving people alone.
 - **Best:** a key for the Bouncer, and ride with the clerk. **Wrong:** clear the car, and go up with a Dick and two Torpedoes.
-- **Cost** 6 · Comes as Walk-in, Quiet Job · Works today
+- **Cost** 5 · Comes as Walk-in, Quiet Job · Works today
 
 #### 44. Bread over the Wall
 The fence at Number Nine, during the sit-down · plate `case/chalk_on_the_water_tower`
@@ -792,7 +794,7 @@ Registration day, the school in the Ninth Ward · plate `case/the_school_on_cabl
 - **Pays:** 14 to 20 gold, and you strike a name of your own: remove a card.
 - **Rewards:** mixed hands, and Hunch.
 - **Best:** two cards that show four symbols between them make a Hunch, and its wild is the fifth. All five through the door on one turn. **Wrong:** chase the Repeaters.
-- **Cost** 7 · Comes as Neighbor's Trouble, Lesson · **Needs** new pay. The rest works today
+- **Cost** 6 · Comes as Neighbor's Trouble, Lesson · **Needs** new pay. The rest works today
 
 #### 49. The Roxy
 The picture house on Lantern Row, the late show · plate `case/union_hall_thursday_night`, mirrored, the screen over the portraits
