@@ -63,7 +63,7 @@ function carrier(side) {
     }, { to: k }); return k })
   put(p, 'yoke', (g) => { g.is(HULL).box(-9.6, -1.1, 0, 2.4, 1.6, 8.4).box(8, -2.1, 0, 0.8, 0.6, 7).is(HOLLOW).box(-9.6, 0.5, 0, 1.6, 0.06, 2) })
   const n = 12; p.inside = put(p, 'fighter', dart, { n, size: 0.5 }); const M = new T.Matrix4(); for (let i = 0; i < n; i++) p.inside.setMatrixAt(i, M.makeScale(1.25, 1.25, 1.25).setPosition(-7 + Math.floor(i / 2) * 2.6, 0.6, i % 2 ? 0.55 : -0.55))
-  p.open = (k) => { p.halves[0].position.z = -2.4 * k; p.halves[1].position.z = 2.4 * k; p.wide = k }; p.jets = [-5.2, -3, 3, 5.2].map((z) => [-13, -0.1, z, 1]); p.lamps = [[-5.4, 8.5, 4.3, 1.2]]; return p
+  p.load = (k) => { p.inside.visible = k > 0.5 }; p.open = (k) => { p.halves[0].position.z = -2.4 * k; p.halves[1].position.z = 2.4 * k; p.wide = k }; p.jets = [-5.2, -3, 3, 5.2].map((z) => [-13, -0.1, z, 1]); p.lamps = [[-5.4, 8.5, 4.3, 1.2]]; return p
 }
 /** two arms and a thumb that close round a thing; k: size */
 const claws = (p, k, at, to = p.sway) => { const c = knot(p, ...at, to), arm = (g, s) => { g.is(HULL).pipe([[0, 0, 0], [1.1, 0, s * 2.6], [3, 0, s * 3.7], [4.9, 0, s * 3.4], [6, 0, s * 2]].map((q) => q.map((v) => v * k)), 0.8 * k, 0.34 * k, 8); g.ball(1.1 * k, 0, s * 2.6 * k, 0.95 * k, 12, 6).ball(4.9 * k, 0, s * 3.4 * k, 0.7 * k, 12, 6); g.prism([[5.6, 2.9], [6.5, 1.9], [5.5, 0.5], [5.3, 1.9]].map(([x, z]) => [x * k, s * z * k]), -0.32 * k, 0.32 * k, { bev: 0.08 * k, both: true }); g.is(BAND).box(3.2 * k, 0.72 * k, s * 3.65 * k, 1.5 * k, 0.12 * k, 0.4 * k) }
@@ -144,7 +144,7 @@ function hangar(side) {
     for (let i = 0; i < 4; i++) { g.is(LAMP).box(-12 + i * 6, 8.3, 0, 1, 0.3, 22) } for (let i = 0; i < 6; i++) g.sides((s) => g.is(LAMP).box(4 + i * 3.4, 0.12, s * 9, 1.2, 0.18, 0.5)); g.is(BAND).box(5.2, 11, 0, 1.2, 0.2, 26); g.is(HULL, 0.85).prism(pad(-19, -13, 5, 1), 11, 14.5, { bev: 0.2 })
   }, { size: 7 })
   p.doors = [-1, 1].map((s) => { const m = put(p, 'door', (g) => { g.is(HULL).box(0, 0, 0, 1.2, 8.6, 13); g.is(HOLLOW); for (const y of [2, 4.2, 6.4]) g.box(0.6, y, 0, 0.12, 0.3, 11.6) }, { at: [6.4, 0, s * 6.6], size: 5 }); m.s = s; return m })
-  p.open = (k) => p.doors.forEach((d) => { d.position.z = d.s * (6.6 + 12.4 * k); d.visible = k < 0.98 }); p.inside = put(p, 'fighter', dart, { n: 9, size: 0.5 }); const M = new T.Matrix4(); for (let i = 0; i < 9; i++) p.inside.setMatrixAt(i, M.makeScale(1.5, 1.5, 1.5).setPosition(-9 + Math.floor(i / 3) * 5, 1, (i % 3 - 1) * 6.4)); return p
+  p.load = (k) => { p.inside.visible = k > 0.5 }; p.open = (k) => p.doors.forEach((d) => { d.position.z = d.s * (6.6 + 12.4 * k); d.visible = k < 0.98 }); p.inside = put(p, 'fighter', dart, { n: 9, size: 0.5 }); const M = new T.Matrix4(); for (let i = 0; i < 9; i++) p.inside.setMatrixAt(i, M.makeScale(1.5, 1.5, 1.5).setPosition(-9 + Math.floor(i / 3) * 5, 1, (i % 3 - 1) * 6.4)); return p
 }
 function claw(side) {
   const p = piece(side); p.part = true

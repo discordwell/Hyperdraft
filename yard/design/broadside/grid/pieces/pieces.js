@@ -13,9 +13,11 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t *
 const quick = (q) => { q = clamp(q); return 1 - (1 - q) ** 3 * (1 + 3 * q) }, slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) } // away at once and long in settling; slow in both
 const SLOW = { fighters: 0.55, torpedo: 0.55, tug: 0.7, tugs: 0.7, rammer: 0.6, corvette: 0.85, tow: 0.9, layer: 0.9, bomber: 1.05, carrier: 1.25, her: 6.5 } // seconds for one cell
 const STILL = new Set([...KNOWN, 'mines']), all = new Set()
-let light, eye = V(), lamps = [], burning = [], clock = 0, tempo = 1
+let light, eye = V(), lamps = [], burning = [], clock = 0, tempo = 1, rush = 0
 
 export function begin(scene) { light = new Light(); scene.add(light); lamps = [0, 1, 2].map(() => { const l = new T.PointLight('#ffffff', 0, 0, 2); scene.add(l); return l }) }
+/** one press shows the end: whatever plays, and whatever waits behind it, is over at the next picture. Every strike is still told */
+export const finish = () => { rush = 3 }
 /** how fast everything goes: 1 as made, 3 for a player in a hurry */
 export const pace = (k) => { tempo = k }
 /** a new piece at its true size. side: 'you' | 'them'; square: how wide a cell is in your scene; mark: a ring on the board, whole for a friend, broken for a foe */
@@ -27,6 +29,11 @@ export function make(kind, { side = 'you', square = CELL, mark = true } = {}) {
 export function pose(p, o = {}) { if (p.at0.sunk && !('sunk' in o)) p.at0.sunk = false; Object.assign(p.at0, o); put(p); return p }
 /** bolt a part on a cell of her deck: col 0 port, 1 middle, 2 starboard; row 0 at the bow. It looks out over its own side */
 export function bolt(ship, p, col, row, turn = [-H, 0, H][col]) { const [x, z] = cellAt(col, row); ship.sway.add(p); p.ship = ship; p.square = ship.square; p.u = 1; p.scale.setScalar(1); return pose(p, { x, z, y: DECK, turn }) }
+/** it goes where the ship goes from now on: a tug that leans on her while she turns. free(p) lets it go again */
+export function ride(p, ship) { p.updateWorldMatrix(true, false); ship.updateWorldMatrix(true, true); const w = ship.sway.worldToLocal(p.getWorldPosition(V())), a = p.at0; p.home0 = p.parent; ship.sway.add(p); p.ship = ship; p.u = 1; return pose(p, { x: w.x, y: w.y, z: w.z, turn: wrap(a.turn - ship.at0.turn) }) }
+export function free(p) { if (!p.home0) return p; p.updateWorldMatrix(true, false); const w = p.getWorldPosition(V()), turn = wrap(p.at0.turn + p.ship.at0.turn); p.home0.add(p); p.home0 = null; p.ship = null; p.u = p.square / CELL; return pose(p, { x: w.x, y: 0, z: w.z, turn, lean: 0 }) }
+/** whatever it was doing is dropped where it stands, and so is what waited behind it; those promises are never kept */
+export function stop(p) { if (p.act?.holds) p.act.holds.held = null; p.act = null; p.queue = Promise.resolve(); return p }
 /** off the board for good */
 export function drop(p) { all.delete(p); p.act = null; p.extra?.removeFromParent(); p.removeFromParent() }
 /** a point of its own, in the world */
@@ -95,21 +102,23 @@ function rest(p) {
   if (p.kind === 'thruster' && p.at0.open) jets(p, p.at0.open); if (p.kind === 'anchor' && p.at0.down > 0.9) hold(p, 1)
   if (p.at0.hurt > 0.3 && !p.part && p.kind !== 'her') for (let i = 0; i < 3; i++) { const q = (clock * 0.8 + i / 3 + p.seed) % 1, a = at(p, -1.5, 0.8, 0.6); light.streak(a.clone().add(V(-q * 7, q * 4, q * 3).multiplyScalar(p.u)), a.clone().add(V(-q * 5, q * 3, q * 2).multiplyScalar(p.u)), 0.3 * p.u, '#ff9d5c', 0.6 * (1 - q) * p.at0.hurt, 0.2) }
 }
-const press = (p, k) => { const u = p.u; for (const [j, [X, , Z]] of (p.spots ?? [[0, 0, 0]]).entries()) { light.glow(at(p, X + 1.55, 0, Z), 1.6 * u, HOT, 0.35 * k); for (const s of [-1, 1]) { const q = (clock * 2.4 + (s > 0 ? 0.5 : 0) + j * 0.37) % 1; light.streak(at(p, X + 1.5, 0, Z + s * 0.8), at(p, X + 1.5 - q * 0.4, 0, Z + s * (1 + q * 2.6)), 0.09 * u, HOT, 0.8 * k * (1 - q)) } } }
+const press = (p, k) => { const u = real(p); for (const [j, [X, , Z]] of (p.spots ?? [[0, 0, 0]]).entries()) { light.glow(at(p, X + 1.55, 0, Z), 1.6 * u, HOT, 0.35 * k); for (const s of [-1, 1]) { const q = (clock * 2.4 + (s > 0 ? 0.5 : 0) + j * 0.37) % 1; light.streak(at(p, X + 1.5, 0, Z + s * 0.8), at(p, X + 1.5 - q * 0.4, 0, Z + s * (1 + q * 2.6)), 0.09 * u, HOT, 0.8 * k * (1 - q)) } } }
 const jets = (p, k) => { const f = ways(p), u = real(p); for (const [i, n] of p.nozzles.entries()) { const m = at(p, ...n), fl = 0.92 + 0.08 * Math.sin(clock * 31 + i * 2); light.streak(m.clone().addScaledVector(f, (8 + 78 * k) * fl * u), m, 5.4 * u, p.color, 0.8 * k, 0.5); light.streak(m.clone().addScaledVector(f, (4 + 34 * k) * fl * u), m, 3 * u, WHITE, 0.7 * k, 0.1); light.glow(m, (9 + 8 * k) * u, p.color, 0.9 * k); burn(m, 0.6 * k, 16 * u, p.color) } }
 const hold = (p, k) => { const m = p.fluke.localToWorld(V(8, 0, 0)), S = p.ship ? p.ship.square : p.square; light.ring(m, S * 0.42 * (0.5 + 0.5 * k), S * 0.014, p.color, 0.9 * k); light.ring(m, S * 0.30 * (0.5 + 0.5 * k), S * 0.006, p.color, 0.5 * k); light.glow(m, S * 0.16, p.color, 0.5 * k) }
 
 // ---------------------------------------------------------------- the motions: each gives { len, f(t), end, strike }
 const ahead = (p, n) => { const f = ways(p), w = p.getWorldPosition(V()); return [w.x + f.x * n * p.square, w.z + f.z * n * p.square] }, world = ([x, z], y = 0) => V(x, y, z)
 const M = {
-  move(p, { to = ahead(p, 1) } = {}) {
-    const a = { ...p.at0 }, dx = to[0] - a.x, dz = to[1] - a.z, n = Math.hypot(dx, dz) / p.square, dh = n > 0.05 ? wrap(Math.atan2(dz, dx) - a.turn) : 0, big = p.kind === 'her', T1 = big ? 1.4 + SLOW.her * n : SLOW[p.kind] * (0.45 + 0.55 * n)
+  /** keep: sideways or backwards, without turning */
+  move(p, { to = ahead(p, 1), keep = false } = {}) {
+    const a = { ...p.at0 }, dx = to[0] - a.x, dz = to[1] - a.z, n = Math.hypot(dx, dz) / p.square, dh = n > 0.05 && !keep ? wrap(Math.atan2(dz, dx) - a.turn) : 0, big = p.kind === 'her', T1 = big ? 1.4 + SLOW.her * n : SLOW[p.kind] * (0.45 + 0.55 * n)
     const way = (t) => { const q = t / T1, s = big ? slowly((t - 1.4) / (T1 - 1.4)) : quick(q); return { x: a.x + dx * s, z: a.z + dz * s, turn: a.turn + dh * (big ? s : smooth(0, 0.35, q)) } }; sound(big ? 'deep' : 'dart', p)
-    return { len: T1 + (big ? 0 : 0.15), end: { x: to[0], z: to[1], turn: wrap(a.turn + dh) }, f: (t) => { const q = t / T1, th = big ? smooth(0, 1.4, t) * (1 - 0.8 * smooth(0.75, 1, q)) : smooth(0, 0.06, q) * (1 - smooth(0.35, 0.8, q)) + 0.1; put(p, { ...way(t), thrust: th, form: bump(clamp(q)) ** 0.5, roll: big ? 0 : -dh * 0.7 * bump(q / 0.4), pitch: big ? 0 : 0.10 * bump(q / 0.3) - 0.08 * bump((q - 0.55) / 0.45) }); if (p.kind === 'fighters') motes(p); else { wake(p, way, t, big ? { long: 5, k: 0.5 } : {}); if (!big && p.kind !== 'torpedo') { const b = bump((q - 0.55) / 0.45), x = METRES[p.kind].long / 50; for (const s of [-1, 1]) puff(p, x, s * 1.2, 0.9, s * 0.5, b, 0.3) } } } }
+    return { len: T1 + (big ? 0 : 0.15), end: { x: to[0], z: to[1], turn: wrap(a.turn + dh) }, f: (t) => { const q = t / T1, th = big ? smooth(0, 1.4, t) * (1 - 0.8 * smooth(0.75, 1, q)) : smooth(0, 0.06, q) * (1 - smooth(0.35, 0.8, q)) + 0.1; put(p, { ...way(t), thrust: keep && big ? 0.1 : th, form: bump(clamp(q)) ** 0.5, roll: big ? 0 : -dh * 0.7 * bump(q / 0.4), pitch: big ? 0 : 0.10 * bump(q / 0.3) - 0.08 * bump((q - 0.55) / 0.45) }); if (p.kind === 'fighters') motes(p); else { wake(p, way, t, big ? { long: 5, k: 0.5 } : {}); if (!big && p.kind !== 'torpedo') { const b = bump((q - 0.55) / 0.45), x = METRES[p.kind].long / 50; for (const s of [-1, 1]) puff(p, x, s * 1.2, 0.9, s * 0.5, b, 0.3) } } } }
   },
-  turn(p, { turn = p.at0.turn + H } = {}) {
-    const a = p.at0.turn, d = wrap(turn - a), big = p.kind === 'her', T1 = big ? 8 : 0.35 + Math.abs(d) * 0.22, x = METRES[p.kind].long / 50, s = Math.sign(d); sound(big ? 'deep' : 'tick', p)
-    return { len: T1 + (big ? 0 : 0.2), end: { turn: wrap(turn) }, f: (t) => { const q = t / T1, e = big ? slowly((t - 1.2) / (T1 - 1.2)) : quick(q) + 0.05 * bump((q - 0.6) / 0.55); put(p, { turn: a + d * e, roll: big ? 0 : -0.45 * s * bump(q), thrust: big ? 0.5 * bump(q) : 0.1, form: bump(clamp(q)) }); if (p.kind === 'fighters') return motes(p); const k = big ? smooth(0, 1.4, t) * (1 - smooth(0.45, 0.6, q)) : bump(q / 0.45), j = big ? 0 : bump((q - 0.5) / 0.4), w = METRES[p.kind].wide / 60, r = big ? 6 : 0.4; puff(p, x * 0.8, -s * w * 0.6, 0, -s * (big ? 9 : 1), k, r); puff(p, -x * 0.8, s * w * 0.6, 0, s * (big ? 9 : 1), k, r); puff(p, x * 0.8, s * w * 0.6, 0, s, j, r) } }
+  /** about: the point in the world it goes round; without one it turns where it is */
+  turn(p, { turn = p.at0.turn + H, about } = {}) {
+    const a = p.at0.turn, d = wrap(turn - a), o = { ...p.at0 }, [bx, bz] = about ?? [o.x, o.z], way = (e) => { const c = Math.cos(d * e), n = Math.sin(d * e), x = o.x - bx, z = o.z - bz; return { x: bx + x * c - z * n, z: bz + x * n + z * c, turn: a + d * e } }, big = p.kind === 'her', T1 = big ? 8 : 0.35 + Math.abs(d) * 0.22, x = METRES[p.kind].long / 50, s = Math.sign(d); sound(big ? 'deep' : 'tick', p)
+    return { len: T1 + (big ? 0 : 0.2), end: { ...way(1), turn: wrap(turn) }, f: (t) => { const q = t / T1, e = big ? slowly((t - 1.2) / (T1 - 1.2)) : quick(q) + 0.05 * bump((q - 0.6) / 0.55); put(p, { ...way(e), roll: big ? 0 : -0.45 * s * bump(q), thrust: big && !about ? 0.5 * bump(q) : 0.1, form: bump(clamp(q)) }); if (p.kind === 'fighters') return motes(p); if (about) return; const k = big ? smooth(0, 1.4, t) * (1 - smooth(0.45, 0.6, q)) : bump(q / 0.45), j = big ? 0 : bump((q - 0.5) / 0.4), w = METRES[p.kind].wide / 60, r = big ? 6 : 0.4; puff(p, x * 0.8, -s * w * 0.6, 0, -s * (big ? 9 : 1), k, r); puff(p, -x * 0.8, s * w * 0.6, 0, s * (big ? 9 : 1), k, r); puff(p, x * 0.8, s * w * 0.6, 0, s, j, r) } }
   },
   /** its own way of hurting along a line of cells. at: where the shots end */
   fire(p, o = {}) {
@@ -211,15 +220,17 @@ function side(p, { side: s = 'right', cells = 3, guns = 56 } = {}) {
 export const motions = (kind) => ({ fighters: ['move', 'fire', 'turn', 'hit', 'sink', 'smash', 'launch', 'land'], corvette: ['move', 'fire', 'open', 'close', 'turn', 'hit', 'sink', 'smash'], bomber: ['move', 'bomb', 'turn', 'hit', 'sink', 'smash', 'launch', 'land'], carrier: ['open', 'close', 'move', 'turn', 'hit', 'sink', 'smash'], tow: ['hook', 'move', 'turn', 'hit', 'sink', 'smash'], rammer: ['ram', 'move', 'turn', 'hit', 'sink', 'smash'], layer: ['lay', 'move', 'turn', 'hit', 'sink', 'smash'], torpedo: ['launch', 'move', 'strike', 'turn', 'hit', 'sink', 'smash'], tug: ['lean', 'move', 'turn', 'hit', 'sink'], tugs: ['lean', 'move', 'turn', 'hit', 'sink', 'smash'], mines: ['sink'], her: ['fire', 'move', 'turn', 'hit'], turret: ['fire', 'aim', 'hit'], twin: ['fire', 'aim', 'hit'], hangar: ['open', 'close', 'hit'], claw: ['hook', 'hit'], plating: ['hit'], thruster: ['thrust', 'hit'], anchor: ['drop', 'haul'] })[kind] ?? []
 /** play a motion. The promise is kept when it is over; what is asked while one plays waits its turn. o.strike is called at the moment it arrives */
 export function play(p, motion, o = {}) { const go = () => new Promise((done) => { const m = M[motion](p, o); p.act = { ...m, t0: null, done, told: false, tell: o.strike } }); return p.queue = p.queue.then(go) }
+/** a carrier or a hangar opens, lets a flight out to a cell, and closes */
+export function send(p, what, { to = ahead(p, 1.5) } = {}) { pose(what, { sunk: true }); return play(p, 'open').then(() => { p.at0.load = 0; const w = at(p, p.part ? 14 : 2, 0, 0); return Promise.all([play(what, 'launch', { from: [w.x, w.z], to, high: p.part ? 1.7 : 0.05 }), play(p, 'close')]) }) }
 function step(p) {
-  const a = p.act; if (!a) return rest(p); a.t0 ??= clock; const t = (clock - a.t0) * tempo; if (!a.told && t >= (a.strike ?? 1e9)) { a.told = true; a.tell?.() } if (a.holds) a.holds.held = p
+  const a = p.act; if (!a) return rest(p); a.t0 ??= clock; const t = rush ? 1e8 : (clock - a.t0) * tempo; if (!a.told && t >= (a.strike ?? 1e9)) { a.told = true; a.tell?.() } if (a.holds) a.holds.held = p
   if (t < a.len) return a.f(t); if (a.holds) { a.holds.held = null; if (a.endPull) Object.assign(a.holds.at0, a.endPull) } p.act = null; Object.assign(p.at0, a.end); rest(p); a.done()
 }
 /** is it in a scene that is drawn at all */
 const shown = (p) => { for (let q = p.parent; q; q = q.parent) { if (!q.visible) return false; if (q.isScene) return true } return false }
 /** everything as it is at this second. Call it before every picture */
 export function frame(camera, seconds) {
-  clock = seconds; eye.setFromMatrixPosition(camera.matrixWorld); light.begin(); burning = []; for (const p of [...all].sort((a, b) => (b.kind === 'her') - (a.kind === 'her'))) if (p.act || shown(p)) step(p)
+  clock = seconds; eye.setFromMatrixPosition(camera.matrixWorld); light.begin(); burning = []; let busy = false; for (const p of [...all].sort((a, b) => (b.kind === 'her') - (a.kind === 'her'))) if (p.act || shown(p)) { if (p.act) busy = true; step(p) } if (rush && !busy) rush--
   for (const p of all) { if (!p.visible || p.at0.sunk && !p.act || !shown(p)) continue; plumes(p); const u = real(p); if (p.dark < 0.5) p.lamps.forEach(([x, y, z, s], i) => light.glow(at(p, x, y, z), s * 1.5 * u, COLOR.lamp, 0.35 + 0.65 * Math.max(0, Math.sin(clock * 2.6 + p.seed * 3 + i * 2)) ** 6)); if (p.mark && !p.act?.end?.sunk) { const w = p.getWorldPosition(V()); light.ring(w, p.square * 0.40, p.square * 0.006, p.color, p.them ? 0.55 : 0.36, p.them) } }
   burning.sort((a, b) => b.power * b.reach - a.power * a.reach); lamps.forEach((l, i) => { const f = burning[i]; l.intensity = f ? f.power * f.reach * f.reach * 5 : 0; if (f) { l.position.copy(f.w); l.position.y += f.reach * 0.3; l.color.set(f.color); l.distance = f.reach * 7 } }); light.end(clock)
 }

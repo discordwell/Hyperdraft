@@ -12,3 +12,5 @@
 - A stranger who was told nothing named the job of seven kinds of nine at 30 pixels and guessed the lengths within a third. What they mixed up was changed: the bomb has horns, the ram a head with flat faces, and one tug became six.
 - A turret is a dome with a slot, as over a great telescope: a box with barrels looked like a model kit and like another company's game.
 - The slice of her side is cut like a cake: 41 decks and three halls on the cut, towers of thirty floors on her roof.
+- What moves her is three manoeuvres of several pieces: eighteen tugs lean on her bow and ride along while she comes round; an anchor holds a cell and she swings about it; six thrusters burn down one side and she goes sideways with her bow where it was.
+- A new order drops the demonstration that was playing on this page; in a game nothing is dropped, `finish()` ends it.
