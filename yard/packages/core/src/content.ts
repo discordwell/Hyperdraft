@@ -1162,10 +1162,12 @@ export type MapRules = {
    * one-way hop between other stops is taken at once either way. "rooms": every stop that is the one way on from a stop
    * the player has stood on this act, so the map is shown before each room after the act's first (beast LN676,
    * 2026-12-20: "the player sees the map before each room"); the act's first stop is still taken as the act opens.
+   * "acted": the one way on that a module's act on the board leaves, so the act ends on the map it was done on (delve,
+   * 2026-12-22: a player's forge raise on the map started the next fight by itself).
    * Absent: every stop with one way on and nothing else to do before it is taken at once (WORDS.md rule 8). (delve
    * ADDENDUM 10 item 7, 2026-12-19.)
    */
-  readonly waits?: readonly ("last" | "idle" | "rooms")[];
+  readonly waits?: readonly ("last" | "idle" | "rooms" | "acted")[];
   /**
    * How an act after the first opens (only-skating T2 round 5, 2026-12-20; B5.14-seams: "instead of going from a force
    * battle to a force battle"). With "fork", a first row every path runs through (`spacing.through[0]`) whose kind deals
@@ -1309,7 +1311,8 @@ export type Content = {
    * A run on a map goes on by its own rule (run/map.ts). The same holds after a step between fights that leaves one way
    * on (asks delve A1-fence-one-choice, G2-fence-one-way, G2-fence-buy): a buy or a removal at the Fence that leaves
    * nothing to pay for leaves it (run/fence.ts), on a map always and on the lead board where this says "on". A
-   * module's act on a map's board that leaves one way travels on (run/days.ts, G2-after-raise).
+   * module's act on a map's board that leaves one way travels on (run/days.ts, G2-after-raise), unless the map's
+   * `waits` says "acted".
    */
   readonly oneWay?: "on";
   /**

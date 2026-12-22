@@ -122,7 +122,7 @@ const SIM_FELL_HITS: Readonly<Record<keyof typeof T3_R4_SIZE, readonly [string, 
 const NIGHT: readonly FoeKey[] = ["wolf", "stone", "bear", "thaw", "tor", "pebble", "ringstone", "dam", "gnawer", "eel", "shell", "crawler", "serpent", "climber"];
 /** 6.2 as A4 writes it: what each act's noise wakes. The meadow a wolf; the caves an eel at the water and a crawler off the walls; the Old Country a stone hound, and the King's fight his own rank. */
 const WAKES: Readonly<Record<Place, readonly FoeKey[]>> = { fell: ["wolf"], salt: ["eel", "crawler"], hall: ["hound", "hallminer"] };
-/** The foes sized to the question each asks (2026-12-22), no longer the simulation's. */
+/** The foes sized to the question each asks (2026-12-22), no longer the simulation's. The King is held to his 640 and 850 by test/foe-king.test.ts. */
 const RESIZED: readonly SimKey[] = ["eel", "shell", "crawler", "watch", "household", "tender", "tender2", "hungry", "serpent", "maren", "stowe"];
 /** Section 3: a card's width; every kind not named is one block wide. */
 const WIDE: Partial<Readonly<Record<KindKey, number>>> = { mattock: 2, sledge: 3 };
@@ -196,7 +196,7 @@ const STORY_FOES: Readonly<Record<FoeKey, string>> = {
   eel: "Lake Eel", shell: "Coiled Shell-Beast", crawler: "Crawler", watch: "Stair Watch", serpent: "Lake Serpent", maren: "The Mason",
   hod: "Hod-carrier", climber: "Ravine Climber", foreman: "Foreman",
   household: "King's Miner", tender: "Mender", tender2: "Mender", hungry: "Lamp-eater", stowe: "The King",
-  hound: "Stone Hound", toll: "Toll-taker", hornblower: "Horn-blower", thief: "Lamp-thief", bearer: "Shield-bearer", hallminer: "Hall Miner",
+  hound: "Stone Hound", hornblower: "Horn-blower", thief: "Lamp-thief", bearer: "Shield-bearer", hallminer: "Hall Miner",
 };
 const STORY_FIGHTS: readonly string[] = [
   "Wolves at the Door", "An Old Tunnel", "The Burrow", `Bear in ${MOUNTAIN}`, "Three Wolves", "The Ice Cave", "The Great Tor",
@@ -266,9 +266,9 @@ describe("the probe pack", () => {
     expect(cards.filter((c) => c.type !== "junk").map((c) => c.id).sort()).toEqual(Object.keys(KINDS).map((k) => kindId(k as keyof typeof KINDS)).sort());
     expect(cards.filter((c) => c.type === "junk")).toHaveLength(1);
     expect(Object.keys(game.content.enemies)).toHaveLength(FOE_KEYS.length);
-    // A4 (2026-12-18): the simulation's seventeen and fourteen new; twenty fights an act in the meadow, fifteen in the
+    // A4 (2026-12-18): the simulation's seventeen and thirteen new; twenty fights an act in the meadow, fifteen in the
     // caves, twelve in the Old Country.
-    expect(FOE_KEYS).toHaveLength(31);
+    expect(FOE_KEYS).toHaveLength(30);
     expect([1, 2, 3].map((act) => Object.values(game.content.cases).filter((c) => c.act === act).length)).toEqual([20, 15, 12]);
     for (let n = 1; n <= 20; n++) expect(game.content.cases[fightId(n)], `fight ${n}`).toBeDefined();
     expect(game.content.starterDeck).toEqual(STARTER.map(kindId));

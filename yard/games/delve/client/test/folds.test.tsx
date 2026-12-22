@@ -1,7 +1,8 @@
 // A step's shown log, folded from the view before it, ends on the new state's view (engine.tsx `differ`) in every fight of
 // the game, on Hard, with mixed cards laid at random and the noise's arrivals coming in. Regression (2026-12-22, a run
 // played through in the browser): a Hall Miner brought into the King's fight stands in front of him, and nothing told his
-// place, so the replay ended with the two the wrong way round (mechanics/course/foes/arrive.ts).
+// place, so the replay ended with the two the wrong way round (mechanics/course/foes/arrive.ts). At each step the page's
+// forecast of the row is asked for too: a Horn-blower whose call the dark hid stopped it (2026-12-22, foes/hornblower.ts).
 
 import { describe, expect, it } from "vitest";
 import type { ActionKey, Log, LogEntry } from "../../../../packages/shell/src/game.ts";
@@ -12,6 +13,7 @@ import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { engine } from "../engine.tsx";
 import type { DelveEvent, DelveState } from "../shape.tsx";
+import { turnOf } from "../turn.tsx";
 
 const events = (log: Log<DelveEvent>): DelveEvent[] => log.flatMap((x: LogEntry<DelveEvent>): DelveEvent[] => ("children" in x ? events(x.children) : [x]));
 const kinds = (Object.keys(KINDS) as KindKey[]).filter((k) => kindId(k) in game.content.cards);
@@ -32,6 +34,8 @@ function played(caseId: (typeof CASES)[number]["id"], seed: number, steps: numbe
     const legal = before.legal.map((l) => l.key);
     const lays = legal.filter((k) => /^lay/.test(k)), work = legal.filter((k) => /^work/.test(k));
     const key: ActionKey = lays.length > 0 && next() < 0.7 ? pick(lays) : (work[0] ?? pick(legal));
+    // What the page shows of the turn before Work, on the row as it lies, in the dark too.
+    turnOf(game, s.inner, s.row, "forecast");
     const r = engine.step(s, key);
     if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
     const shown = events(engine.shown(r.log, before, engine.observe(r.state)));
