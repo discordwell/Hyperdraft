@@ -228,10 +228,24 @@ export function mountTable(root, toy, words = {}, options = {}) {
     const take = legal.filter((k) => k.kind === 'take'); if (take.length) ask(take)
     about()
   }
+  /** With a wheel order under the finger, three short rows: who will stand before which of her sides when it has answered, for port, for straight on and for starboard. (Asked for on 2026-12-22, for toys whose rules
+   *  tell `before` and have no `deals`: both judges had swung a foe from their loaded side round to her bow.) Nothing else is ordered in between. */
+  function wheels() {
+    if (rules.deals || !rules.before || rules.over(S)) return ''
+    const on = phone ? 0 : peek && legal.find((k) => k.key === peek.key)?.to?.wheel, given = phone && V.me.orders.some((o) => o.in === 2) // a finger cannot point: there the row of the order just given stands under it
+    if (!on && !given) return ''
+    const after = (key) => { let s = key ? rules.step(S, key).state : S; const far = Math.max(2, ...rules.see(s).me.orders.map((o) => o.in)); for (let i = 0; i < far && !rules.over(s); i++) s = rules.step(s, 'end').state; return s }
+    const row = (by) => {
+      const s = after(by && legal.find((k) => k.to?.wheel === by)?.key), where = rules.before(s), who = {}; for (const b of rules.see(s).foes) for (const side of where[b.id] ?? []) (who[side] ??= []).push(b)
+      return `<div class="${by === on ? 'on' : ''}">${given ? '' : `<h4>${by ? `To ${by < 0 ? 'port' : 'starboard'}` : 'Straight on'}</h4>`}${rules.over(s) ? `<p class="bare">${rules.over(s) === 'won' ? 'They are beaten by then' : 'She is lost by then'}</p>` : ['port', 'starboard', 'bow', 'stern'].filter((q) => who[q]).map((q) => `<p class="${/bow|stern/.test(q) ? 'bare' : ''}"><i>${q}</i><span>${who[q].map((b) => `${esc(kinds[b.kind]?.name ?? b.kind)} <b>${b.hull}</b>`).join(', ')}</span></p>`).join('') || '<p class="bare">Nobody before her</p>'}</div>`
+    }
+    return given ? `<h3>The turn after</h3><ul class="t1">${V.me.orders.filter((o) => o.in === 2).map((o) => `<li>${esc(o.text)}</li>`).join('')}</ul>${row(0)}` : `<h3>Who stands where the turn after</h3>${[-1, 0, 1].map(row).join('')}`
+  }
   /** What is under way, by the END at which it happens; with an order under the finger, as it would be. */
   function way() {
     const all = (peek?.F.seen ?? V).me.orders, far = Math.max(2, ...all.map((o) => o.in)), row = (n) => all.filter((o) => o.in === n).map((o) => `<li>${esc(o.text)}</li>`).join('') || '<li class="none">nothing</li>'
     const e = left.querySelector('.tb-way'); if (!e) return
+    const turns = wheels(); e.classList.toggle('stands', !!turns); if (turns) { e.innerHTML = turns; return }
     e.innerHTML = Array.from({ length: far }, (_, i) => `<h3>${['Next turn', 'The turn after'][i] ?? `In ${i + 1} turns`}</h3><ul class="t${i}">${row(i + 1)}</ul>`).join('')
   }
   function cost() {
