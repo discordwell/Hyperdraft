@@ -84,10 +84,13 @@ export const OVERLAYS = [
 const PAINTED: Readonly<Record<string, string | readonly string[]>> = Object.assign({}, ...looks.map((l) => l.painted ?? {}));
 /** The name a fight's own room goes by, where it is not the case's id (assets/acts/ `rooms`). */
 const ROOM_OF: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.rooms ?? {}));
-const namesOf = (id: string): readonly string[] => [PAINTED[id] ?? id].flat();
+/** Whose paintings a kind goes by: one person's, or several people's who are one of it in turn. */
+export const namesOf = (id: string): readonly string[] => [PAINTED[id] ?? id].flat();
 const paintingOf = (id: string): string => namesOf(id)[0]!;
 /** The one pose somebody is ever seen in, where it is not his rest: under a towel in a barber's chair (assets/acts/ `keeps`). */
 const KEEPS: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.keeps ?? {}));
+/** Whether somebody is ever seen in one pose, and so in what he sits in: a row of barber's chairs. */
+export const keepsPose = (id: string): boolean => KEEPS[id] !== undefined;
 const { bodies: bodied, faces: faced } = KNOWN;
 
 /** Whether somebody of the new fights is painted, so his face is his own wherever a face is shown. */
@@ -127,7 +130,7 @@ export const artIdOf = (id: string): string => (standsAsHimself(id) ? paintingOf
 /** The painting of an enemy in a pose, without its ending. A boss painted with one blow gives it both times. */
 export function enemyFile(id: string, pose: string): string {
   const art = artIdOf(id);
-  if (KEEPS[id] !== undefined && standsAsHimself(id)) return `char.${art}.${KEEPS[id]}`;
+  if (bodied.has(`char.${art}.${KEEPS[id]}`)) return `char.${art}.${KEEPS[id]}`;
   const blow = /^attack\d$/.test(pose) && !bodied.has(`char.${art}.${pose}`) && bodied.has(`char.${art}.attack`) ? "attack" : undefined;
   return `char.${art}.${POSE_FILE[art]?.[pose] ?? blow ?? pose}`;
 }
@@ -158,6 +161,8 @@ export const SUMMARY_BUSTS = ["strand_statement"] as const;
  * Big Sal's and the pour man's pins asked for `bust/big_sal` and `bust/pour_man`, keys the catalog did not know.
  */
 export const SPEAKER_BUSTS = ["big_sal", "foreman", "fulton_kid", "graves", "harbor_cop", "night_man", "peacoat", "pit_miner", "pour_man", "ragman", "stevedore", "truck_driver", "vail", "yard_man"] as const;
+/** Who stands in the office of a morning with something to offer (content `Callers`) and is met nowhere else. */
+export const CALLER_BUSTS = ["carmine", "irma_krantz", "telegram_boy"] as const;
 /**
  * Full figures the district stations stand beside their doorways (office-and-city.md §3.4, §10.1), with the way each is
  * painted (the finals' manifest `people[<id>].facing`): shown only where painted, the bust otherwise.
@@ -321,7 +326,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
     const own = ownPainting(id);
     if (own !== null) rows.push(row({ key: `own/${id}`, kind: "person", contentId: id, file: own, standin: null, facing: own.startsWith("char.") ? "left" : "right", poseScale: 1, role: null, act: null }));
   }
-  for (const b of [...BUSTS, ...SPEAKERS, ...HUB_BUSTS, ...PLATE_BUSTS, ...SUMMARY_BUSTS, ...SPEAKER_BUSTS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const b of [...BUSTS, ...SPEAKERS, ...HUB_BUSTS, ...PLATE_BUSTS, ...SUMMARY_BUSTS, ...SPEAKER_BUSTS, ...CALLER_BUSTS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   // The faces of the new fights' people, cut from their own paintings or painted.
   const faces = everybody.filter((id) => hasOwnFace(id) && !(BUSTS as readonly string[]).includes(id));
   for (const id of faces) rows.push(row({ key: `bust/${id}`, kind: "bust", contentId: id, file: `bust.${paintingOf(id)}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
