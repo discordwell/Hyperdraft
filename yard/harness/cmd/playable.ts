@@ -1,9 +1,9 @@
 // `pnpm yard playable --game <id> [--changed <file>] [--out <file>]`: whether the game can be played through as this tree
-// holds it (harness/run/playable.ts), the one question that holds a stage's work back. A stage's end runs it in the
-// stage's lane at the merged head; anyone may run it anywhere.
+// holds it (harness/run/playable.ts), the one question that holds a build back. The lines of advice after it hold nothing:
+// what its parts met on the way, and how the game plays (harness/run/play-advice.ts).
 //
-// --changed <file>  the files the stage changed, one a line from the repository's root: a type error in shared code holds
-//                   only the stage that changed it
+// --changed <file>  the files the work changed, one a line from the repository's root: a type error in shared code holds
+//                   only the work that changed it
 // --out <file>      the answer as JSON
 //
 // Exits 0 (it can), 1 (it cannot, and each finding says how to see it again), or 75 (the machine did not let it answer).
@@ -14,12 +14,17 @@ import { parseArgs } from "node:util";
 import { ManifestError, readManifest } from "../../packages/core/node/manifest.ts";
 import { MACHINE_EXIT } from "../../loops/steps.ts";
 import { unusedAdvice } from "../met/advice.ts";
+import { gameRefOf } from "../../packages/sim/src/index.ts";
+import { playAdvice } from "../run/play-advice.ts";
 import { UNPLAYABLE, playable, writePlayable } from "../run/playable.ts";
 import { ownAdvice } from "../run/own.ts";
 import { commitOf } from "../run/lanes.ts";
 import { YARD } from "../../loops/steps.ts";
 
 export const about = "--game <id> [--cards]: whether the game can be played through as this tree holds it; --cards plays each card once too";
+
+/** How long the lines on how it plays are waited for once the parts have answered: they began with them, and read for 25 s. */
+const PATIENCE_MS = 15_000;
 
 /** Whether the game's folder holds something git has not: a new game's is all of it, and the commit alone would name another game. */
 const uncommitted = (game: string): boolean => spawnSync("git", ["status", "--porcelain", "--", `games/${game}`], { cwd: YARD, encoding: "utf8" }).stdout.trim() !== "";
@@ -40,14 +45,17 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   const changed = values.changed !== undefined && existsSync(values.changed) ? readFileSync(values.changed, "utf8").split("\n").filter(Boolean) : [];
   const unused = unusedAdvice(manifest);
+  const plays = playAdvice(manifest, () => gameRefOf(manifest));
   const p = await playable({ manifest, changed, commit: commitOf(YARD), cards: values.cards, say: (l) => console.log(`  ${l}`) });
   if (values.out !== undefined) writePlayable(values.out, p);
   for (const f of p.findings) console.log(`  ${UNPLAYABLE[f.kind]}: ${f.where}: ${f.what}\n    see it: ${f.again}`);
   for (const a of p.advice) console.log(`  advice: ${a.path}: ${a.message}`);
   const own = ownAdvice(p.game);
   if (own !== null) console.log(`  advice: ${own}`);
-  const lines = await unused(3000);
+  const [lines, played] = await Promise.all([unused(3000), plays(PATIENCE_MS)]);
   if (lines !== null) console.log(`  advice: ${lines}`);
+  for (const l of played?.lines ?? []) console.log(`  advice: ${l}`);
+  if (played !== null) console.log(`  how it plays was read from ${played.read}: ${played.lines.length === 0 ? "nothing to say of it" : `${played.lines.length} line${played.lines.length === 1 ? "" : "s"} of advice`}`);
   const verdict = p.findings.length > 0 ? "NOT PLAYABLE" : p.machine !== null ? `not answered (${p.machine})` : "playable";
   console.log(`${verdict}: ${p.game} at ${p.commit}${uncommitted(p.game) ? " and what is not committed in its folder," : ""} in ${p.seconds} s: ${p.said}`);
   return p.findings.length > 0 ? 1 : p.machine !== null ? MACHINE_EXIT : 0;

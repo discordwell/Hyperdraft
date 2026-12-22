@@ -121,7 +121,7 @@ ReferenceError: window is not defined
       { ...at, kind: "duck", how: "offered", fault: "card not drawn", message: "Duck is not drawn" },
     ];
     const p = await ask({ pages: (a) => json(a, { pages: 9, kinds: 2, failed, threw: null }) });
-    expect(p.findings).toEqual([{ kind: "crash", where: "the page with jab laid", what: "it throws: x is undefined", again: "pnpm yard check --check page.every-card-renders --game stub" }]);
+    expect(p.findings).toEqual([{ kind: "crash", where: "the page with jab laid", what: "it throws: x is undefined", again: "cd yard && node harness/run/first-pages.ts --game stub --out /dev/stdout" }]);
     expect(p.advice).toEqual([{ code: "page.card-undrawn", path: "duck offered", message: "Duck is not drawn" }]);
   });
 

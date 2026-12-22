@@ -1,4 +1,4 @@
-// Can this game be played through? The one question that holds a stage's work back (DESIGN 2.6; the owner, 2026-12-21,
+// Can this game be played through? The one question that holds a build back (the owner, 2026-12-21,
 // BRIEF 5.89), answered in about a minute for the tree it stands in: `pnpm yard playable`. Five parts, and a sixth when asked (`--cards`), each a process of its own
 // under a time limit:
 //
@@ -217,7 +217,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
 
   const pages = async (): Promise<PartOut> => {
     rmSync(outFile("pages"), { force: true });
-    const again = `pnpm yard check --check page.every-card-renders --game ${m.id}`;
+    const again = `cd yard && node harness/run/first-pages.ts --game ${m.id} --out /dev/stdout`;
     const t = await run("pages", node, ["harness/run/first-pages.ts", "--game", m.id, "--out", outFile("pages")], limitMs);
     if (t.hung) return { machine: `the first pages were not drawn in ${LIMITS["playable.part-minutes"].value} minutes` };
     const broke = machines(t);
