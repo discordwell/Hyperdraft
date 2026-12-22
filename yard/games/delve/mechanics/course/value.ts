@@ -210,13 +210,15 @@ export function orePrice(game: Game, run: RunState, place: Place, t: CourseTunin
 }
 
 /**
- * What digging on is worth between fights (course/digon.ts), in health: its ore at the price the players weigh ore at (the
- * content's `runWorth` over the leaf's), less what the one who waits for it costs standing at the act's boss.
+ * Health lost at the act's boss for each health he who waits there has. 2026-12-22: eleven decks at the Great Tor's door on
+ * Hard lost 9 more to one of 116 health than to nobody, and 19 to one of 256.
  */
+const WAIT_HP = 0.08;
+
+/** What digging on is worth between fights (course/digon.ts), in health: its ore's, less what the one who waits has more for it. */
 export function digOnWorth(game: Game, run: RunState, d: { readonly ore: number; readonly more: OneMore }): number {
   const place = PLACES[Math.min(Math.max(run.act, 1), PLACES.length) - 1]!;
-  const cost = (a: OneMore["who"]): number => arrivalCost(game, run, a.kind, a.level);
-  return d.ore * orePrice(game, run, place) * (game.content.tuning.runWorth ?? 1) - (cost(d.more.who) - (d.more.was === null ? 0 : cost(d.more.was)));
+  return d.ore * orePrice(game, run, place) - WAIT_HP * (d.more.who.hp - (d.more.was?.hp ?? 0));
 }
 
 /** The ore the pack will be paid for this fight as it stands: all of it by the ore; under "whole" the seam's share dug. */

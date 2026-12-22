@@ -99,18 +99,18 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     // course.dig-on (2026-12-22). Two roots-metal Picks fell the Diggers and no ore is dug. The face stands open, so she digs
-    // on twice: 1 bluesilver ore each time, and a Starving Wolf goes ahead to the Great Tor, then comes 4 levels heavier.
+    // on twice: 1 bluesilver ore each time, and a Starving Wolf goes ahead to the Great Tor, then comes with more health.
     id: "dig-on",
-    title: "Digging on after a fight won: 1 bluesilver ore each time, and the wolf its noise wakes waits with the Great Tor, heavier each time",
+    title: "Digging on after a fight won: 1 bluesilver ore each time, and the wolf its noise wakes waits with the Great Tor, with more health each time",
     teaches: [],
     setup: fight(3, [...cards("Pick", "pick", 2, 1, 4), ...cards("Brace", "brace", 8)], { enemies: { DiggerA: 1, DiggerB: 2 } }),
     script: [
       work("{Pick1}@0,{Pick2}@1"),
       expect({ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore", is: {} }),
       { act: { do: "hub", id: COURSE, payload: DIG_ON } },
-      expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 1 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1 } }),
+      expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 1 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1, more: 20 } }),
       { act: { do: "hub", id: COURSE, payload: DIG_ON } },
-      expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 2 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 5 } }),
+      expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 2 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1, more: 60 } }),
     ],
   },
   {

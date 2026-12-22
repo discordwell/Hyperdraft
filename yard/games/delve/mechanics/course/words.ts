@@ -40,6 +40,9 @@ export const numberWord = (k: number): string => NUMBER_WORDS[k] ?? String(k);
 /** How many times, as a person says it ("twice"). */
 export const timesWord = (k: number): string => (k === 1 ? "once" : k === 2 ? "twice" : `${k} times`);
 
+/** The health a place's digs on give him who waits, one after another at one fight (digon.ts), as the rules say them: "20, 40, then 90". */
+export const digOnHealthWords = (t: Pick<CourseTuning, "digOnHealth">, pi: number): string => ((all) => `${all.slice(0, -1).join(", ")}, then ${all.at(-1)}`)(t.digOnHealth[pi]!);
+
 /** The noise one ring and one dug ore make, in noise (not the tuning's units). */
 export type NoiseWords = { readonly ring: number; readonly ore: number };
 const ONE_NOISE: NoiseWords = { ring: 1, ore: 1 };
