@@ -101,10 +101,13 @@ describe("the hunts", () => {
     if (legalAction(game, s, "endTurn:") === null) s = act(game, s, legalActions(game, s)[0]!.key).state;
     const lost: number[] = [];
     let due = 0;
+    // All that have come: Carmine eats his own.
+    const came = new Set<number>();
     for (let turn = 1; turn <= frenzy + 3 && s.screen.screen === "encounter"; turn++) {
       due += (comes[turn] ?? []).length;
       const enc = read(game, s).enc;
-      expect([turn, enc.turn, enc.enemies.filter((e) => e.enemy !== hunter.id && e.hp > 0).length]).toEqual([turn, turn, due]);
+      for (const e of enc.enemies) if (e.enemy !== hunter.id && e.hp > 0) came.add(e.uid);
+      expect([turn, enc.turn, came.size]).toEqual([turn, turn, due]);
       const next = endTurn(game, s).state;
       lost.push(s.run.hp - next.run.hp);
       s = next;

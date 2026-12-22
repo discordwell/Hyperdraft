@@ -63,7 +63,9 @@ function numbersHold(at: string, s: GameState): void {
   const idle = ahead(game, s, { t: "endTurn", payload: "" })!;
   // A Beckon puts somebody in its way; one that is Dazzled or stung as her turn ends, or that a card dropped then makes miss, strikes for less or not at all.
   if (idle.unknown.draws > 0 || strikes.some((x) => x.hidden === true || x.flags.includes("beckon")) || idle.told.some((t) => t.ev === "dazzle" || t.ev === "missed" || (t.ev === "stung" && t.who !== undefined && "e" in t.who)) || read(game, idle.after).enc.outcome === "victory") return;
-  const lands = strikes.map((x) => x.amount);
+  // Nor does one that Carmine eats first.
+  const eaten = new Set(idle.told.flatMap((t) => (t.ev === "meal" && t.who !== undefined && "e" in t.who ? [t.who.e] : [])));
+  const lands = strikes.flatMap((x) => (typeof x.ref !== "string" && eaten.has(x.ref) ? [] : [x.amount]));
   // What fells her stops at the health she has by then, which a keepsake may have mended as her turn ended.
   if (lands.reduce((a, b) => a + b, 0) >= s.run.hp) return;
   expect([at, idle.told.filter((t) => t.ev === "reaches").map((t) => t.n)]).toEqual([at, lands.filter((n) => n > 0)]);
