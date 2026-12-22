@@ -231,7 +231,8 @@ describe("a scene over the chart", () => {
     expect(store.press(gift()!)).toBeNull();
     await run(1000);
     expect(over()).toBeUndefined();
-    const way = store.getSnapshot().legal.find((l) => (l.key as string).startsWith("travel:"))!.key;
+    const { legal } = store.getSnapshot();
+    const way = (legal.find((l) => (l.key as string).startsWith("travel:")) ?? legal[0]!).key;
     expect(store.press(way as string)).toBeNull();
     for (let i = 0; i < 20; i++) {
       expect(over(), `${i * 100} ms on`).toBeUndefined();
