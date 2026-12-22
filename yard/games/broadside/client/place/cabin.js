@@ -6,7 +6,8 @@ import { Geo, many, rng, lerp, clamp, round, HUE } from '../board/look/kit.js'
 import * as S from '../board/look/ships.js'
 import { film, Paint, lot, streetLamps, gantry, guardRail, cliff, headland } from '../board/look/road.js'
 import { Fx, dying, smoke } from '../board/look/effects.js'
-import { gnats } from './props.js'
+import { her } from '../her.js'
+import { gnats, TOOLS } from './props.js'
 
 const EYE = [2.2, 2.57, 0], PITCH = 0.125, HALF = 0.29, K = 0.3 // K: how large the cabin is, in the units of the road
 const eye = () => ({ at: EYE, to: [EYE[0] + Math.cos(PITCH), EYE[1] - Math.sin(PITCH), 0], wide: 1.0, tall: 0.566, near: 0.05 })
@@ -71,7 +72,7 @@ const seat = (MIR) => ({
   marks: (phone) => { const [u, v, w] = MIR(phone), t = TRAY(phone); return { mirror: out(on(u, v - 0.09, 0.8)), tray: out(t), dash: out(on(0, brink(phone), 1)) } },
   build(st, act, phone) {
     const sc = st.scene; road(sc, act); const G = cabin(sc, act, phone, MIR(phone)), pay = ashtray(G, phone)
-    const you = S.student({ door: false }); sc.add(you); you.parts.sign.visible = false; you.place(0, 0, 0); you.lamps({ head: 1 })
+    const you = her('seat'); sc.add(you); you.place(0, 0, 0); you.lamps({ head: 1 })
     const few = [S.tailgater(), S.sundayDriver()], boss = BOSS[act]?.(); few[0].place(25, -8.2, 2.5); few[1].place(24, 8.6, 0.7); sc.add(...few); if (boss) { boss.place(36, -9, 2.3); sc.add(boss) }
     const fx = new Fx({ puffs: 700, flares: 60, rings: 20, streaks: 60, shards: 90 }); sc.add(fx); const fly = gnats(sc, 40, (k, t, i) => { const s = (k[0] + t * (0.006 + k[1] * 0.008)) % 1; return [lerp(110, 6, i % 2 ? s : 1 - s), 0.8 + k[2] * 4, lerp(-10, 10, k[3]) + Math.sin(s * 20 + i), i % 2 ? Math.PI : 0] })
     let coins = 0, since = 0, big = false, fought = false, now = 0
@@ -97,14 +98,13 @@ export const gift = {
     box('#43305f', {}, X - 0.05, 0.5, 0, 0.12, 0.1, 0.9); for (const s of [-1, 1]) box('#43305f', { m: 0.4 }, X - 0.1, 0, s * (DW + 0.12), 0.2, DH + 0.3, 0.16)
     // peg boards with tools the size of cranes, and shelves of paint and boxes under them
     for (const s of [-1, 1]) {
-      const z = s * (W - 0.05), t = z - s * 0.2, tool = (x, f) => g.at(x, 3.35, t, [0, s > 0 ? Math.PI : 0, 0], f), blade = { m: 0.8, r: 0.25 }
+      const z = s * (W - 0.05), t = z - s * 0.2, tool = (x, f) => g.at(x, 3.35, t, [0, s > 0 ? Math.PI : 0, 0], f)
       box('#ffcf9a', {}, 18, 2.9, z, 11, 2.9, 0.1); for (let i = 0; i < 26; i++) for (let j = 0; j < 7; j++) box('#e0ab7a', {}, 12.9 + i * 0.41, 3.1 + j * 0.4, z - s * 0.06, 0.07, 0.07, 0.02, { bev: 0 })
-      tool(13.6, () => { box('#e2304a', {}, 0, 0, 0, 0.34, 1.4, 0.2); box('#cfd3e6', blade, 0, 1.4, 0, 0.24, 0.4, 0.14); box('#cfd3e6', blade, -0.3, 1.7, 0, 0.28, 0.5, 0.16); box('#cfd3e6', blade, 0.3, 1.7, 0, 0.28, 0.5, 0.16) }); tool(15.4, () => { box('#c98a5a', {}, 0, 0, 0, 0.22, 1.9, 0.18); box('#6f62a6', { m: 0.5, r: 0.4 }, 0.1, 1.7, 0, 1.2, 0.46, 0.34) })
-      tool(17.2, () => { box('#12a06b', {}, 0, 0, 0, 0.6, 0.6, 0.2); g.ink('#e4ebf6', { d: 0, ...blade }).face([[-0.42, 0.6, 0.02], [0.42, 0.6, 0.02], [0.14, 2.2, 0.02], [-0.14, 2.2, 0.02]], [0, 0, 1]) }); tool(19.2, () => g.at(0, 1.1, 0, [Math.PI / 2, 0, 0], () => g.ink('#43305f', { r: 0.8, d: 0 }).lathe([[0.5, -0.16], [0.85, -0.2], [0.85, 0.2], [0.5, 0.16], [0.5, -0.16]], 22))); tool(21.4, () => g.at(0, 1.1, 0, [Math.PI / 2, 0, 0], () => { g.ink('#e2304a', { d: 0 }).lathe([[0.55, -0.12], [0.8, -0.16], [0.8, 0.16], [0.55, 0.12], [0.55, -0.12]], 22) }))
+      TOOLS.forEach((f, i) => tool([13.6, 15.4, 17.2, 19.2, 21.4][i], () => f(g)))
       box('#b092dc', {}, 18, 1.9, s * (W - 0.7), 11, 0.14, 1.3); for (let i = 0; i < 17; i++) { const x = 13 + i * 0.62, c = ['#ff7fae', '#ffc31f', '#4cc3d6', '#12a06b', '#e2304a', '#fff0d6', '#9b7fe0'][Math.floor(r() * 7)]; if (r() < 0.55) g.ink(c, { r: 0.5, d: 0 }).tube(x, 2.04, s * (W - 0.8), 0.24, 0.44 + r() * 0.16, { seg: 12 }); else box(c, {}, x, 2.04, s * (W - 0.75), 0.5, 0.36 + r() * 0.36, 0.6) }
     }
     const room = many(g.bake({ maxEdge: 0, cell: 0.4 }), 1); room.castShadow = false; sc.add(room); cabin(sc, act, phone, MIRROR.gift(phone))
-    const you = S.student({ door: false }); you.parts.sign.visible = false; sc.add(you); you.place(0, 0, 0)
+    const you = her('seat'); sc.add(you); you.place(0, 0, 0)
     const fx = new Fx({ puffs: 60, flares: 20, rings: 4, streaks: 40, shards: 4 }); sc.add(fx)
     return { tick(t, cam) { fx.begin(cam); you.lamps({ head: 1, left: 0, right: 0, brake: 0 }); smoke(fx, you, t + 3, { k: 0.5 }); fx.end() } }
   },

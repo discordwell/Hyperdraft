@@ -67,7 +67,9 @@ function saysOf(stop: SeenStop): string {
   const { pays } = stop;
   const list = pays === null ? [] : [CHART_WORDS.gold(pays.gold[0], pays.gold[1]), CHART_WORDS.cards(pays.cards), ...(pays.artifact ? [CHART_WORDS.artifact] : [])];
   const far = stop.been === "passed" ? ` ${CHART_WORDS.far}` : "";
-  return `${CHART_WORDS.kinds[stop.kind]}${list.length > 0 ? ` ${CHART_WORDS.pays(list)}` : ""}${far}`;
+  // What a fight pays is told once: exactly here, in a word where only its kind is known.
+  const says = list.length === 0 ? CHART_WORDS.kinds[stop.kind] : `${stop.kind === "hard" ? `${CHART_WORDS.tougher} ` : ""}${CHART_WORDS.pays(list)}`;
+  return `${says}${far}`;
 }
 
 type Ink = Parameters<typeof ink>[0];

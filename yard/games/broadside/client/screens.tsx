@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { tongue } from "../content/game.ts";
 import { TITLE } from "../content/names.ts";
-import { BUTTONS, DOCK_PAGE, OFFER_WORDS, PICK_WORDS, SHOP_WORDS, TITLE_WORDS } from "../content/words.ts";
+import { BUTTONS, DOCK_PAGE, LOG_WORDS, OFFER_WORDS, PICK_WORDS, ROW_WORDS, SHOP_WORDS, TITLE_WORDS } from "../content/words.ts";
 import type { Page as RunPage } from "../rules/observe.ts";
 import type { CardOffer, Difficulty } from "../rules/types.ts";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
@@ -16,12 +16,14 @@ import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Badge, CardFace, TALL, useArtifactTip, useCardTip } from "./card.tsx";
 import { Chart, Legend } from "./chart.tsx";
-import { berthName, oddName } from "./engine.ts";
+import { berthName, cardName, oddName } from "./engine.ts";
 import { Grid, grouped } from "./grid.tsx";
 import type { PictureName } from "./pictures.tsx";
 import { Picture } from "./pictures.tsx";
 import { ArtifactStrip, Coin, Cover, Go, Page, type Props, Strip, barOf, isPhone } from "./parts.tsx";
 import { Pinned, Place, placeDoes, roadOf, spotOf } from "./place.tsx";
+import { JOBS, RACK, boardOf } from "./place/plan.js";
+import type { Row } from "./streak.ts";
 import { ink } from "./theme.ts";
 
 type PageOf<K extends string> = Extract<RunPage, { readonly at: K }>;
@@ -47,6 +49,8 @@ export function Title({ box, model, send }: Props) {
   const settings = useTip(SETTINGS_TIP);
   // The run that ended on this page is kept, but there is nothing in it to go on with or to give up.
   const saved = save.kind === "ok" && store.lastStep()?.ended == null;
+  const { on, rows } = model.profile;
+  const row = on === null ? 0 : rows[on].now;
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: null });
   const sign = (at: string, h: number, children: ReactNode): ReactNode => <Pinned box={box} place="kerb" at={at} w={at === "left" || at === "right" ? 260 : 540} h={h}>{children}</Pinned>;
   const hull = { a: spotOf(box, "kerb", [-4.6, 2.2, 1.8]), b: spotOf(box, "kerb", [4.6, 0.2, 1.8]) };
@@ -58,7 +62,7 @@ export function Title({ box, model, send }: Props) {
         <Pinned box={box} place="kerb" at="road" w={440} h={170}><p className="bs-painted">{TITLE_WORDS.hook}</p></Pinned>
         {sure !== null ? (
           <>
-            {sign("head", 150, <p className="bs-plate" data-ask="true">{TITLE_WORDS.sure}</p>)}
+            {sign("head", 150, <p className="bs-plate" data-ask="true">{TITLE_WORDS.sure}{row > 0 && <small>{ROW_WORDS.ends(row)}</small>}</p>)}
             {sign("left", 200, <button type="button" className="bs-go bs-sure-no" onClick={() => send({ kind: "local", msg: { m: "sure", difficulty: null } })}>{TITLE_WORDS.no}</button>)}
             {sign("right", 200, <button type="button" className="bs-stop-sign bs-sure-yes" data-control="start-anyway" onClick={() => start(sure)}>{TITLE_WORDS.yes}</button>)}
           </>
@@ -66,7 +70,7 @@ export function Title({ box, model, send }: Props) {
           <>
             {saved && sign("over", 150, <button type="button" className="bs-go bs-continue" data-control="continue" onClick={() => send({ kind: "continue" })}>{TITLE_WORDS.go}<Picture name="go" size={56} /></button>)}
             {sign("head", 96, <p className="bs-plate">{TITLE_WORDS.fresh}</p>)}
-            {(["regular", "hard"] as const).map((difficulty) => <Way key={difficulty} box={box} difficulty={difficulty} onClick={() => (saved ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty))} />)}
+            {(["regular", "hard"] as const).map((difficulty) => <Way key={difficulty} box={box} difficulty={difficulty} row={rows[difficulty]} onClick={() => (saved ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty))} />)}
           </>
         )}
       </div>
@@ -77,8 +81,14 @@ export function Title({ box, model, send }: Props) {
   );
 }
 
+/** Tests passed in a row, and the best there was; nothing before the first. */
+function InARow({ row }: { readonly row: Row }) {
+  if (row.best === 0) return null;
+  return <span className="bs-row-won" data-on={row.now > 0}>{row.now > 0 && <strong>{ROW_WORDS.now(row.now)}</strong>}{row.best > row.now && <span>{ROW_WORDS.best(row.best)}</span>}</span>;
+}
+
 /** One of the two signs a test begins at. */
-function Way({ box, difficulty, onClick }: { readonly box: Props["box"]; readonly difficulty: Difficulty; readonly onClick: () => void }) {
+function Way({ box, difficulty, row, onClick }: { readonly box: Props["box"]; readonly difficulty: Difficulty; readonly row: Row; readonly onClick: () => void }) {
   const hard = difficulty === "hard";
   const tip = useTip(TITLE_WORDS[difficulty]);
   return (
@@ -86,6 +96,7 @@ function Way({ box, difficulty, onClick }: { readonly box: Props["box"]; readonl
       <button type="button" {...tip} className="bs-run" data-hard={hard} data-control={`new-${difficulty}`} onClick={onClick}>
         <Picture name={hard ? "hornLoud" : "horn"} size={hard ? 72 : 92} />
         <b>{TITLE_WORDS[difficulty].title}</b>
+        <InARow row={row} />
       </button>
     </Pinned>
   );
@@ -187,21 +198,22 @@ export function PickPage(props: Props) {
   const phone = isPhone(box);
   const can = new Set(page.cards);
   const groups = grouped(obs.deck.filter((c) => can.has(c.uid)), model.local.sort);
+  const { last } = model.local;
   const picked = obs.deck.find((c) => c.uid === model.local.picked && can.has(c.uid)) ?? null;
   // What is taken out needs no second look, but a finger has to see what it picked before it lets go of it.
   const beside = touch || page.why !== "remove";
   const side = !beside ? 0 : phone ? 268 : 400;
-  const room = { w: box.size.w - side - (phone ? 36 : 104), h: box.size.h - barOf(box) - (phone ? 50 : 132) };
+  const room = { w: box.size.w - side - (phone ? 36 : 104), h: box.size.h - barOf(box) - (phone ? 56 : 132) - (page.left > 1 || page.price > 0 || last !== null ? (phone ? 26 : 34) : 0) };
   const point = (uid: string): void => send({ kind: "local", msg: { m: "picked", uid } });
   const choose = (uid: string): void => {
     const key = model.newest?.legal.find((a) => a.key === `pick:${uid}`);
     if (key !== undefined && (!touch || uid === picked?.uid)) send({ kind: "act", key: key.key as never });
     else point(uid);
   };
-  const w = phone ? 118 : 176;
+  const w = phone ? 114 : 176;
   return (
     <Page {...props} at="pick" corner={page.back ? <ActionButton actionKey="back" className="bs-plain" control="back">{BUTTONS.back}</ActionButton> : undefined}>
-      <Head under={<>{page.price > 0 && <Coin n={-page.price} size={phone ? 20 : 26} />}{PICK_WORDS.left(page.left)}</>}>{PICK_WORDS.title[page.why]}</Head>
+      <Head under={<>{page.price > 0 && <Coin n={-page.price} size={phone ? 20 : 26} />}{last !== null && <span className="bs-just">{LOG_WORDS[last.what](cardName(last.id, last.level))}</span>}{(page.left > 1 || last !== null) && <b>{PICK_WORDS.left(page.left)}</b>}</>}>{PICK_WORDS.title[page.why]}</Head>
       <div className="bs-pick">
         <Grid groups={groups} w={room.w} h={room.h} most={178} picked={picked?.uid ?? null} onPick={choose} onPoint={point} />
         {beside && <aside className="bs-side" style={{ width: side }}>
@@ -232,75 +244,87 @@ function shelvesOf(shop: string, cards: readonly string[], things: readonly stri
   return shelves;
 }
 
+/** You are pulled in at the pumps. The cards stand on the station's own rack, the price on the edge of the board under each;
+ * souvenirs and the odd thing lie on the counter, and the can on the last shelf takes a card you no longer want. */
 export function ShopPage(props: Props) {
   const { box, model } = props;
   const page = placeOf(props, "shop");
   if (page === null || model.obs === null) return null;
   const phone = isPhone(box);
-  const gold = model.purse.gold;
-  const gap = phone ? 6 : 16;
+  const rack = RACK[phone ? "phone" : "desk"];
   const { act, chart } = model.obs;
   const kept = shelvesOf(`${act}:${chart.at}:${chart.boss}`, page.cards.map((c) => c.id), [...page.artifacts, ...page.odd].map((x) => x.id));
-  const n = Math.max(7, kept.cards.length);
-  const cardW = Math.min(phone ? 106 : 186, (box.size.w - (phone ? 20 : 64) - gap * (n - 1)) / n);
-  const tag = (ware: { readonly price: number; readonly sale: boolean; readonly open: boolean }) => (
+  const tag = (ware: { readonly price: number; readonly sale: boolean }) => (
     <span className="bs-tag" data-sale={ware.sale}>
-      <Coin n={ware.price} size={phone ? 16 : 20} poor={ware.price > gold} />
+      <Coin n={ware.price} size={phone ? 16 : 21} poor={ware.price > model.purse.gold} />
       {ware.sale && <em>{SHOP_WORDS.sale}</em>}
     </span>
   );
+  const slot = (i: number): CSSProperties => {
+    const row = Math.floor(i / rack.cols);
+    return { left: rack.x + rack.pad + (i % rack.cols) * (rack.card + rack.gap), top: rack.rows[row], width: rack.card, height: boardOf(rack, row) - (rack.rows[row] ?? 0) + rack.lip, "--lip": `${rack.lip}px` } as CSSProperties;
+  };
+  const { removal } = page;
   return (
-    <Page {...props} at="shop" corner={<Go actionKey="leave">{BUTTONS.leave}</Go>}>
-      <div className="bs-shop" style={{ gap }}>
-        <div className="bs-row" style={{ gap }}>
-          {kept.cards.map((id) => page.cards.find((c) => c.id === id) ?? id).map((c) => typeof c === "string" ? <span key={c} style={{ width: cardW, height: cardW * TALL + (phone ? 19 : 32) }} /> : (
-            <span key={c.id} className="bs-ware" data-open={c.open}>
-              <OfferedCard card={c} actionKey={`buy:${c.id}`} w={cardW} />
-              {tag(c)}
-            </span>
-          ))}
-        </div>
-        <div className="bs-shelf" style={{ gap }}>
-          {kept.things.map((id) => {
-            const a = page.artifacts.find((x) => x.id === id);
-            const o = page.odd.find((x) => x.id === id);
-            if (a !== undefined) return <ArtifactStrip key={id} id={id} actionKey={`buy:${id}`} size={phone ? 30 : 48} right={tag(a)} className="bs-ware-strip" />;
-            if (o === undefined) return <span key={id} />;
-            return <Strip key={id} actionKey={`buy:${id}`} picture={<Picture name="price" size={phone ? 24 : 38} />} title={oddName(id)} tone={ink("gold")} right={tag(o)} className="bs-ware-strip"><span>{o.words}</span></Strip>;
-          })}
-          {page.removal !== null && (
-            <Strip actionKey="remove" picture={<Picture name="remove" size={phone ? 26 : 42} />} title={BUTTONS.remove} tone={ink("coral")} right={tag({ price: page.removal.price, sale: false, open: page.removal.open })} className="bs-ware-strip" />
-          )}
-        </div>
+    <Page {...props} at="shop" behind={<Place box={box} name="station" road={roadOf(act)} data={{ bin: removal !== null }} />} corner={<Go actionKey="leave">{BUTTONS.leave}</Go>}>
+      <h1 className="bs-unseen">{SHOP_WORDS.title}</h1>
+      <div className="bs-rack">
+        {kept.cards.map((id, i) => ({ c: page.cards.find((x) => x.id === id), i })).map(({ c, i }) => c !== undefined && (
+          <span key={c.id} className="bs-ware" data-open={c.open} style={slot(i)}>
+            <OfferedCard card={c} actionKey={`buy:${c.id}`} w={rack.card} />
+            {tag(c)}
+          </span>
+        ))}
+        {!phone && removal !== null && (
+          <span className="bs-ware" data-open={removal.open} style={slot(rack.cols * rack.rows.length - 1)}>
+            <ActionButton actionKey="remove" className="bs-bin" control="remove"><b>{BUTTONS.remove}</b></ActionButton>
+            {tag({ price: removal.price, sale: false })}
+          </span>
+        )}
+      </div>
+      <div className="bs-counter">
+        {kept.things.map((id) => {
+          const a = page.artifacts.find((x) => x.id === id);
+          const o = page.odd.find((x) => x.id === id);
+          if (a !== undefined) return <ArtifactStrip key={id} id={id} actionKey={`buy:${id}`} size={phone ? 28 : 54} right={tag(a)} className="bs-ware-strip" />;
+          if (o === undefined) return <span key={id} />;
+          return <Strip key={id} actionKey={`buy:${id}`} picture={<Picture name="price" size={phone ? 24 : 42} />} title={oddName(id)} tone={ink("gold")} right={tag(o)} className="bs-ware-strip"><span>{o.words}</span></Strip>;
+        })}
+        {phone && removal !== null && <Strip actionKey="remove" picture={<Picture name="remove" size={26} />} title={BUTTONS.remove} tone={ink("coral")} right={tag({ price: removal.price, sale: false })} className="bs-ware-strip" />}
       </div>
     </Page>
   );
 }
 
+// ---------------------------------------------------------------------------
+// The garage.
+
 const BERTH_PICTURE: Readonly<Record<string, PictureName>> = { repair: "hammer", refit: "upgrade", overhaul: "helm", temper: "gold" };
 
+/** Your ship is up on Sal's lift with every hole in her to be seen, and the jobs are pinned to the board beside it. */
 export function DockPage(props: Props) {
+  const { box, model } = props;
   const page = placeOf(props, "dock");
-  const { purse } = props.model;
-  if (page === null) return null;
-  const phone = isPhone(props.box);
+  if (page === null || model.obs === null) return null;
+  const { hull, hullMax } = model.purse;
+  const phone = isPhone(box);
+  const { x, y, w, h } = JOBS[phone ? "phone" : "desk"];
+  const mends = page.berths.find((b) => b.id === "repair")?.mends ?? 0;
   return (
-    <Page {...props} at="dock" corner={<Go actionKey="leave" quiet>{BUTTONS.leave}</Go>}>
-      <div className="bs-place">
-        <div className="bs-place-side" style={{ color: ink("mint") }}>
-          <Picture name="dock" size={phone ? 92 : 220} />
-          <Head under={DOCK_PAGE.says}>{DOCK_PAGE.title}</Head>
-        </div>
-        <div className="bs-place-list">
-          {page.berths.map((b) => {
-            const mends = b.id === "repair";
-            return (
-              <Strip key={b.id} actionKey={`dock:${b.id}`} className="bs-strip-large" picture={<Picture name={BERTH_PICTURE[b.id] ?? "hammer"} size={phone ? 34 : 54} />} title={berthName(b.id)} tone={mends ? ink("mint") : ink("sky")} {...(mends && (b.mends > 0 || purse.hull === purse.hullMax) ? { right: <b className="bs-mend bs-mend-big">{b.mends > 0 ? DOCK_PAGE.mends(b.mends) : DOCK_PAGE.whole}</b> } : {})}>
+    <Page {...props} at="dock" behind={<Place box={box} name="garage" road={roadOf(model.obs.act)} data={{ hurt: 1 - hull / hullMax, mends: mends / hullMax }} />} corner={<Go actionKey="leave" quiet>{BUTTONS.leave}</Go>}>
+      <Pinned box={box} place="garage" at="sign" w={560} h={150}><div className="bs-sals"><h1>{DOCK_PAGE.title}</h1><p>{DOCK_PAGE.says}</p></div></Pinned>
+      <div className="bs-jobs" style={{ left: x, top: y, width: w, height: h }}>
+        {page.berths.map((b) => {
+          const repair = b.id === "repair";
+          const whole = repair && b.mends === 0 && hull === hullMax;
+          return (
+            <span key={b.id} className="bs-job" {...(repair ? { onPointerEnter: () => placeDoes("mend"), onPointerLeave: () => placeDoes("leave") } : {})}>
+              <Strip actionKey={`dock:${b.id}`} className="bs-strip-large" picture={<Picture name={BERTH_PICTURE[b.id] ?? "hammer"} size={phone ? 34 : 62} />} title={berthName(b.id)} tone={repair ? ink("mint") : ink("sky")} {...(repair && (b.mends > 0 || whole) ? { right: <b className="bs-mend bs-mend-big">{whole ? DOCK_PAGE.whole : DOCK_PAGE.mends(b.mends)}</b> } : {})}>
                 <span>{b.words}</span>
               </Strip>
-            );
-          })}
-        </div>
+            </span>
+          );
+        })}
       </div>
     </Page>
   );

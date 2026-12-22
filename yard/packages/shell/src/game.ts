@@ -276,6 +276,8 @@ export type ModelInput<G extends GameShape> = {
   readonly legal: readonly Legal<G>[];
   readonly local: LocalOf<G>;
   readonly shell: ShellState;
+  /** What the player has done over all runs, as the next run would start from it. */
+  readonly profile: ProfileOf<G>;
 };
 
 export type Slice<G extends GameShape> = {
