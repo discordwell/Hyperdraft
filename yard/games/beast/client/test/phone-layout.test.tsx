@@ -27,10 +27,11 @@ import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAPTION_PX, HUDDLE, LINE, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
 import type { FightNeeds } from "../phone/pages.tsx";
 import { bagStep } from "../bag.tsx";
+import { miniName } from "../trays.tsx";
 import { bagTrait } from "../../mechanics/cage/bag-words.ts";
-import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, sheetParts } from "../phone/pages.tsx";
+import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, phoneTraySheet, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
-import { BAR_H, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
+import { BAR_H, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, lineH, meets, wrap } from "../phone/rect.tsx";
 
 // ---- the boxes and the pool --------------------------------------------------------------------------------------
 
@@ -394,19 +395,24 @@ describe("the pages between fights on a phone", () => {
 
   it("lays Nan's hatch and Ruth's page", () => {
     for (const s of SIZES) {
-      const shop = phoneShopLayout(s, { bar: RUN_BAR, cards: game.content.economy.fence.cards, trophies: game.content.economy.fence.relics, removal: true, story: true });
-      keep(shop, "the shop");
-      // A card on the shelf stands at its narrow face's least: its name, its picture and its Loud number.
-      expect(shop.goods.w, at(s)).toBeGreaterThanOrEqual(76);
-      // Its rules are read on it, so the faces take the shelf's height. Regression (2026-12-21, seen at 844 by 390): at a
-      // card's own shape a shelf of seven cut the rules of twelve faces in fourteen at the foot, over an empty third of
-      // the page; at 712 by 300 the first face stood off the page's left and the last under her trophies.
-      for (const story of [false, true]) {
-        const seven = phoneShopLayout(s, { bar: RUN_BAR, cards: 7, trophies: game.content.economy.fence.relics, removal: true, story });
-        keep(seven, "the shop, seven cards");
-        const r = (name: string): Rect => seven.parts.find((p) => p.name === name)!.r;
-        expect(r("shelf").y + r("shelf").h - (r("price 1").y + r("price 1").h), `${at(s)}: the room left under the prices`).toBeLessThanOrEqual(4);
+      for (const story of [null, "Nan Prices have gone up, dear. There's a breach on."]) {
+        const shop = phoneShopLayout(s, { bar: RUN_BAR, trays: 5, removal: true, story });
+        keep(shop, `the shop, five trays${story === null ? "" : " under Nan's line"}`);
+        // A thing on a tray says its whole name at 12 px, its long words broken at their syllables.
+        for (const name of [...Object.values(game.content.cards), ...Object.values(game.content.relics)].map((d) => d.name)) {
+          const said = miniName(name, shop.thing.w);
+          expect([name, said.fits, said.h + 8 <= shop.thing.h], `${at(s)}, ${shop.thing.w} by ${shop.thing.h}`).toEqual([name, true, true]);
+        }
+        if (story !== null) expect(wrap(story, 13, shop.parts.find((p) => p.name === "story")!.r.w - 16).lines * lineH(13) + 4, `${at(s)}: Nan's line beside her face`).toBeLessThanOrEqual(TAP);
+        const r = (name: string): Rect => shop.parts.find((p) => p.name === name)!.r;
+        expect(r("lift").y + r("lift").h - (r("tray 5").y + r("tray 5").h), `${at(s)}: the room left under the trays`).toBeLessThanOrEqual(4);
       }
+      // A tray raised: its two things a read face's width, clear of each other, of BUY and of the close mark.
+      const room = { x: 0, y: BAR_H, w: s.w, h: s.h - BAR_H };
+      const sheet = phoneTraySheet(room, 2);
+      const [a, b] = [sheet.faces[0]!, sheet.faces[1]!];
+      expect([a.x >= room.x, a.x + a.w <= b.x, b.x + b.w <= sheet.act.x, a.y + a.h <= room.y + room.h, sheet.close.y + sheet.close.h <= sheet.act.y], at(s)).toEqual([true, true, true, true, true]);
+      expect(a.w, at(s)).toBeGreaterThanOrEqual(136);
       for (const cards of [0, 5, 12, 24]) keep(phoneStudyLayout(s, { bar: RUN_BAR, cards, reading: true, ways: 3 }), `Ruth's page, ${cards} cards`);
     }
   });
