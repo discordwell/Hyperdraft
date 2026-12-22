@@ -278,8 +278,10 @@ export type OfferPlace = {
  * (delve's bunk, 2026-12-22). Every other act leaves the day as it was.
  * `worth`: what the module reckons it is worth to this run, in health a fight, for the sim's players (`HubActs.leave`), where
  * that hangs on the run and its payload alone does not say. The observation carries it and no page shows it.
+ * `NEVER_WORTH`: they never take it (a way back to the choice before, which would be chosen again).
  */
 export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true; readonly worth?: number };
+export const NEVER_WORTH = -1000;
 
 /**
  * Where a module's acts between fights are listed (`HubActs.menu`): the board; a reward screen, the run's opening

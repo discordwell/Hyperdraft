@@ -1170,7 +1170,8 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  *   lists while the run stands on the stop, as acts the game gives (`HubOffer.forced`) so the board waits on one. `says`
  *   is what the map's tooltip says of it. `waits`: its own day waits instead, while any forced act is listed, and ends once
  *   none is (run/map.ts `eventAt`), so the next row's scene plays after what happens here; an act there may start a fight
- *   (mechanic.ts `HubActs.starts`), and the scenes the module names show as the run comes to it (`HubActs.scenes`).
+ *   (mechanic.ts `HubActs.starts`), and the scenes the module names show as the run comes to it (`HubActs.scenes`). `worth`:
+ *   about what one is worth to a run, in health a fight, for the sim's players as they plan a route; no page shows it.
  */
 export type StopDoes =
   | { readonly does: "fight"; readonly tier: "normal" | "elite"; readonly cases?: readonly CaseId[]; readonly pays?: StopPay }
@@ -1178,7 +1179,7 @@ export type StopDoes =
   | { readonly does: "study" }
   | { readonly does: "fence" }
   | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number } & PrizeCard)
-  | { readonly does: "event"; readonly says: string; readonly waits?: true }
+  | { readonly does: "event"; readonly says: string; readonly waits?: true; readonly worth?: number }
   /**
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
    * entering it waits on the player's choice of one of `of` before the next row, and the one taken does what a stop of
