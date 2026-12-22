@@ -48,9 +48,26 @@ void document.fonts.load('400 20px "League Gothic"', "Aa0").catch(() => []).then
   if (!game) root.render(<Door run={savedRun(saved())} past={firstPast(browserStorage())} press={(what) => (pressed = what)} />);
 });
 
+/** Fetches a file into the browser's own copies before anything asks for it; done when it is there, or lost, or at once in a browser that would never say. */
+const fetched = (attrs: { readonly rel: string; readonly as?: string }, name: string): Promise<void> => {
+  const href = document.querySelector<HTMLMetaElement>(`meta[name=${name}]`)?.content;
+  const link = document.createElement("link");
+  if (href === undefined || !link.relList.supports(attrs.rel)) return Promise.resolve();
+  return new Promise((done) => document.head.append(Object.assign(link, { ...attrs, href, onload: () => done(), onerror: () => done() })));
+};
+/**
+ * The game's script, and the place a first run opens on behind it: the browser takes half a second to set the script up, and
+ * the line would stand idle for it. A build says where both are (vite.config.ts `comesNext`).
+ */
+const ahead = async (): Promise<void> => {
+  await fetched({ rel: "modulepreload" }, "game");
+  if (saved() === null) void fetched({ rel: "preload", as: "image" }, "place");
+};
+
 /** How long before a game that did not come is asked for again (ms). */
 const AGAIN_MS = 2000;
 const come = async (): Promise<void> => {
+  await ahead();
   for (;;) {
     const it = await import("./game.tsx").catch(() => null);
     if (it !== null) return it.start(root, () => { game = true; return pressed; });

@@ -51,4 +51,4 @@ const half = (i: 0 | 1): Tables => {
   const own = art === null ? null : { ...(i === 0 ? more : { hub }), characters: art.characters[i], people: art.people[i], backgrounds: art.backgrounds[i] };
   return { hashes: h[i], manifest: own, tiny: tiny[i], shapes: shapes[i], outlines: outlines[i], made: made[i], poses: poses[i], people: people[i], faces: faces[i], bodies: bodies[i], cases: i === 0 ? openingCases(noir.content) : null };
 };
-process.stdout.write(JSON.stringify({ first: half(0), rest: half(1), opens: sceneKeys(noir.content, noir.content.acts[0].coldOpens[0]).opens }));
+process.stdout.write(JSON.stringify({ first: half(0), rest: half(1), opens: sceneKeys(noir.content, noir.content.acts[0].firstRun ?? noir.content.acts[0].coldOpens[0]).opens }));

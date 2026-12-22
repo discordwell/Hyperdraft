@@ -143,6 +143,22 @@ function titleFace(): Plugin {
   };
 }
 
+/** Tells the first script where what comes after it is (src/main.tsx `game`): the game's own script, and the place a first run opens on. */
+function comesNext(): Plugin {
+  return {
+    name: "yard-comes-next",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler: (_html, ctx) => {
+        const game = Object.values(ctx.bundle ?? {}).find((c) => c.type === "chunk" && c.facadeModuleId?.endsWith("/src/game.tsx") === true)?.fileName;
+        const place = carries.picture(carries.opens()[0]!);
+        return Object.entries({ game, place }).flatMap(([name, file]) => (file == null ? [] : [{ tag: "meta", attrs: { name, content: `./${file}` }, injectTo: "head" as const }]));
+      },
+    },
+  };
+}
+
 /** The dev server has no build to cut the page's tables: the bodies and their outlines go in whole (src/shared/assets/known.ts). */
 const inDev = async (): Promise<Record<string, string>> => ({ __BODIES__: JSON.stringify(madeBodies()), __OUTLINES__: JSON.stringify(await bodyOutlines()) });
 
@@ -150,7 +166,7 @@ const carries = carriesItsFiles(PUBLIC, OUT);
 
 export default defineConfig(async ({ command }) => ({
   base: "./",
-  plugins: [react(), carries, wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace(), weighsFirstScene(PUBLIC, carries.opens)],
+  plugins: [react(), carries, wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace(), comesNext(), weighsFirstScene(PUBLIC, carries.opens)],
   define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), ...(command === "serve" ? await inDev() : {}) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },

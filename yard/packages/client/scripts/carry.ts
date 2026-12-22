@@ -13,7 +13,7 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import type { ArtStatus } from "../src/shared/assets/catalog.ts";
-import { hashed } from "../src/shared/assets/carried.ts";
+import { hashed, nameOf } from "../src/shared/assets/carried.ts";
 import type { ArtJson, Tables } from "../src/shared/assets/tables.ts";
 import { sha } from "./paintings.ts";
 
@@ -65,8 +65,10 @@ export function carried(dir: string): Carried {
 
 const TABLES = fileURLToPath(new URL("tables.ts", import.meta.url));
 
-/** The bundler's part: the tables into the page, the files into the build. `opens`: the pictures of a first run's first scene. */
-export function carriesItsFiles(dir: string, out: string): Plugin & { readonly opens: () => readonly string[] } {
+/**
+ * The bundler's part: the tables into the page, the files into the build. `opens`: the pictures of a
+ * first run's first scene, by their keys. `picture`: where the build puts a key's. */
+export function carriesItsFiles(dir: string, out: string): Plugin & { readonly opens: () => readonly string[]; readonly picture: (key: string) => string | null } {
   let it: Carried | null = null;
   const read = (): Carried => (it ??= carried(dir));
   let cut: { readonly first: Tables; readonly rest: Tables; readonly opens: readonly string[] } | null = null;
@@ -77,6 +79,10 @@ export function carriesItsFiles(dir: string, out: string): Plugin & { readonly o
   return {
     name: "yard-carry",
     opens: () => tables().opens,
+    picture: (key) => {
+      const f = Object.keys(read().hashes).find((f) => f.startsWith("art/") && nameOf(f) === key.replaceAll("/", "."));
+      return f === undefined ? null : hashed(f, read().hashes[f]!);
+    },
     apply: "build",
     config: () => ({ build: { copyPublicDir: false } }),
     transform: {
