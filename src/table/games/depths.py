@@ -88,7 +88,7 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
         else:
             shown.update(name=f"Contact {b.contact}", kind="dark")
         if b.side == me and b.card.kind == C.BOAT:
-            shown["aims"], shown["dive"], shown["they_know_it"] = _aims(sea, b, me), sea.dive_price(b), b.known
+            shown["aims"], shown["dive"], shown["they_know_it"] = _aims(sea, b, me), sea.dive_price(me), b.known
         cards[b.id] = shown
         return b.id
 

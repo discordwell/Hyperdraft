@@ -127,7 +127,7 @@ def _no_guards(sea, me):
 SATURATION_STRIKE = _order("Saturation Strike", 0, 1, "This turn nobody can guard against your shots.", _no_guards,
                            art="torpedo_spread",
                            idle=lambda sea, me: "Nobody can guard this turn as it is" if sea.sides[me].unanswerable else "")
-WOLFPACK_DOCTRINE = _standing("Wolfpack Doctrine", 4, 0, "All your boats have +1 power for each shot your side has already fired this "
+WOLFPACK_DOCTRINE = _standing("Wolfpack Doctrine", 3, 0, "All your boats have +1 power for each shot your side has already fired this "
                               "turn, on top of Pack.", keys="all pack", art="pack_mind_officer", worth=2.0)
 
 # ---------------------------------------------------------------- Silent Hunter: wait in the dark, strike, be gone
@@ -314,8 +314,8 @@ def _wave(sea, boat, target, n):
 
 TRITON = _boat("Triton", 6, 6, 8, "When it fires, every other boat at the target's depth takes {n} damage.", n=2,
                floor=CRUSH, art="triton_class", on={"fire": _wave}, worth=1.5)
-CRUSH_DEPTH = _standing("Crush-Depth Doctrine", 3, 0, "When one of your boats dives, {n} damage to the enemy Flagship.",
-                        n=1, art="crush_capacitor", worth=2.0,
+CRUSH_DEPTH = _standing("Crush-Depth Doctrine", 3, 0, "Your boats dive without Sonar. When one dives, {n} damage to the enemy Flagship.",
+                        n=1, keys="free dives", art="crush_capacitor", worth=3.0,
                         on={"own dive": lambda sea, me, boat, n: sea.hurt(sea.flagship(1 - me), n, "Crush-Depth Doctrine")})
 TWIN_SCREWS = _standing("Twin Screws", 2, 1, "What your boats do when they dive, they do twice.", keys="dive twice",
                         art="cold_water_engineer", worth=1.5)

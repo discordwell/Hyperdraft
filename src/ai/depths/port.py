@@ -133,7 +133,7 @@ def words(sea: Sea, move: Move, viewer: int) -> str:
     if boat.side != viewer and not boat.known and kind in ("fire", "guard") and not move.dark:  # it gives itself away
         name = f"{boat.card.name} ({name[:1].lower()}{name[1:]})"
     if kind in ("dive", "rise"):
-        price = f" ({sea.dive_price(boat)} Sonar)" if own and kind == "dive" else ""
+        price = f" ({sea.dive_price(viewer)} Sonar)" if own and kind == "dive" and sea.dive_price(viewer) else ""
         return f"{name} {kind}s {_to(move.depth)}{price}"
     other = sea.boats[move.targets[0]]
     if kind == "fire":
