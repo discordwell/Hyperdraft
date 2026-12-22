@@ -351,12 +351,12 @@ export const HEAT: Cards = {
     name: "Cloak Anemone", animal: "cloak anemone", rarity: "uncommon", step: 4, builds: ["bones", "gulp", "sting"],
     cost: cost(0, "heat"), body: [0, 2], keywords: ["Guest"],
     plain: {
-      text: "Guest. When its host would sink, this sinks instead.",
-      rule: ["static ward: 1"],
+      text: "Guest. When its host would sink, this sinks instead, and the host grows 2.",
+      rule: ["static ward: 1", "static ward_grows: 2"],
     },
     practised: {
-      text: "Guest. When its host would sink, this sinks instead, and goes back to your hand.",
-      rule: ["static ward: 2"],
+      text: "Guest. When its host would sink, this sinks instead and goes back to your hand, and the host grows 2.",
+      rule: ["static ward: 2", "static ward_grows: 2"],
     },
     fact: "Grows over a hermit crab's shell, and goes where the crab goes.",
   }),

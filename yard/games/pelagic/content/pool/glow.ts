@@ -348,12 +348,12 @@ export const GLOW: Cards = {
     name: "Angler's Mate", animal: "angler's mate", rarity: "uncommon", step: 4, builds: ["shoal", "gulp"],
     cost: cost(0, "glow"), body: [0, 1], keywords: ["Guest"],
     plain: {
-      text: "Guest. When its host strikes, a fry joins.",
-      rule: ["strikes host: fry(1)"],
+      text: "Guest. When its host strikes or guards, a fry joins.",
+      rule: ["strikes host: fry(1)", "guards host: fry(1)"],
     },
     practised: {
-      text: "Guest. When its host strikes, a fry joins and strikes with it.",
-      rule: ["strikes host: fry(1,strike=1)"],
+      text: "Guest. When its host strikes or guards, two fry join.",
+      rule: ["strikes host: fry(2)", "guards host: fry(2)"],
     },
     fact: "The tiny male bites on to his mate and never lets go. Their blood joins.",
   }),

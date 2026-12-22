@@ -167,7 +167,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ floor: ["frilled-shark"], hand: ["nip", "light-up"] }, (w) => w.cast("nip", { at: "hunter" }).cast("light-up").end([["frilled-shark", "s"]]), { dealt: 2 + 9 }],
   ],
   "tongue-louse": [[{ floor: ["sea-cucumber"], hand: ["tongue-louse"], food: 9 }, (w) => w.board("sea-cucumber", "tongue-louse").end([["sea-cucumber", "s"]]), { food: 6 }], [{ floor: ["sea-cucumber"], hand: ["tongue-louse", "pilotfish"], food: 9 }, (w) => w.board("sea-cucumber", "tongue-louse", "pilotfish").end([["sea-cucumber", "s"]]), { food: 5 }]],
-  pearlfish: [[{ floor: ["wreckfish^5"], hand: ["pearlfish", "let-go"] }, (w) => w.board("wreckfish", "pearlfish").cast("let-go", { name: ["wreckfish"] }), { dealt: 4 + 5 + 1, floor: ["pearlfish 6/6"] }]],
+  pearlfish: [[{ floor: ["wreckfish^5"], hand: ["pearlfish", "let-go"] }, (w) => w.board("wreckfish", "pearlfish").cast("let-go", { name: ["wreckfish"] }), { dealt: 4 + 5 + 1 + 1, floor: ["pearlfish 7/7"] }]],
   remora: [[{ floor: ["frilled-shark"], hand: ["remora"] }, (w) => w.board("frilled-shark", "remora").end([["frilled-shark", "s"]]), { dealt: 6, also: (w) => expect(w.hand.length).toBe(3 + 2) }]],
   // ---- Heat
   "vent-shrimp": [
@@ -232,7 +232,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   "hoff-crab": [[{ floor: ["hoff-crab", "fry", "fry", "fry", "fry"], kin: ["kin-isopod-1"] }, (w) => w.end().end([["hoff-crab", "g>kin-isopod-1"], ["fry", "g>h"], ["fry", "g>h"], ["fry", "g>h"], ["fry", "g>h"]]), { kin: [] }], [{ floor: ["hoff-crab", "fry", "fry", "fry"], kin: ["kin-isopod-1"] }, (w) => w.end().end([["hoff-crab", "g>kin-isopod-1"], ["fry", "g>h"], ["fry", "g>h"], ["fry", "g>h"]]), { kin: ["kin-isopod-1 1/4"] }]],
   "deep-mantis-shrimp": [[{ floor: ["deep-mantis-shrimp"], hand: ["pilotfish", "remora"] }, (w) => w.board("deep-mantis-shrimp", "pilotfish", "remora").end([["deep-mantis-shrimp", "s>h"]]), { dealt: 3 * 5, hurt: 0, also: (w) => expect(w.hand.length).toBe(3 + 2) }]],
   "jelly-bloom": [[{ floor: ["blanket-octopus", "krill", "fry"], hand: ["jelly-bloom"] }, (w) => w.cast("jelly-bloom"), { also: (w) => expect(w.mark("hunter", "stung")).toBe(6) }]],
-  "cloak-anemone": [[{ floor: ["wreckfish"], hand: ["cloak-anemone", "let-go"] }, (w) => w.board("wreckfish", "cloak-anemone").cast("let-go", { name: ["wreckfish"] }), { dealt: 4, floor: ["wreckfish 4/4"] }]],
+  "cloak-anemone": [[{ floor: ["wreckfish"], hand: ["cloak-anemone", "let-go"] }, (w) => w.board("wreckfish", "cloak-anemone").cast("let-go", { name: ["wreckfish"] }), { dealt: 4, floor: ["wreckfish 6/6"] }]],
   // ---- two colours
   "glass-shrimp": [[{ floor: ["sea-cucumber"], hand: ["glass-shrimp"], food: 4 }, (w) => w.cast("glass-shrimp").end().rise("glass-shrimp").cast("glass-shrimp"), { floor: ["sea-cucumber 4/6", "glass-shrimp 1/2"], food: 0 }]],
   "snipe-eel": [
@@ -281,7 +281,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   "blanket-octopus": [[{ floor: ["blanket-octopus", "krill", "fry", "fry"], hand: ["jelly-bloom"] }, (w) => w.cast("jelly-bloom"), { also: (w) => expect(w.mark("hunter", "stung")).toBe(7) }]],
   "sea-nettle": [[{ floor: ["sea-nettle", "fry", "fry", "fry", "fry", "krill"] }, (w) => w.end([["fry", "s"], ["fry", "s"], ["fry", "s"], ["fry", "s"], ["krill", "s"]]), { dealt: 4 + (1 + 4) + 5 }], [{ floor: ["sea-nettle", "frilled-shark"] }, (w) => w.end([["frilled-shark", "s"]]), { dealt: 3 + 3 }]],
   "boxer-crab": [[{ floor: ["boxer-crab", "fry", "fry", "fry", "krill"], hand: ["trailing-threads"] }, (w) => w.cast("trailing-threads", { at: "hunter" }).end([["boxer-crab", "s"]]), { dealt: 1 + 10 }]],
-  mirrorbelly: [[{ floor: ["mirrorbelly"], hand: ["cloak-anemone"] }, (w) => w.board("mirrorbelly", "cloak-anemone").end().end([["mirrorbelly", "g>h"]]), { dealt: 8, floor: ["mirrorbelly 1/4"] }]],
+  mirrorbelly: [[{ floor: ["mirrorbelly"], hand: ["cloak-anemone"] }, (w) => w.board("mirrorbelly", "cloak-anemone").end().end([["mirrorbelly", "g>h"]]), { dealt: 8, floor: ["mirrorbelly 3/6"] }]],
   leatherback: [[{ hand: ["leatherback"], stung: 8 }, (w) => w.cast("leatherback"), { dealt: 36 }]],
   // ---- no colour
   "feel-around": [[{ floor: ["grouper", "bone-worm"], hand: ["feel-around", "wreckfish"], deck: ["nip", "scraps", "krill"] }, (w) => w.cast("feel-around", { name: ["wreckfish"] }), { floor: ["grouper 3/3", "bone-worm 1/2"], hand: ["nip", "scraps"], spent: ["feel-around", "wreckfish"] }]],

@@ -98,7 +98,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "hoff-crab": "Fry, which are guards too. With four of them beside it, it is 5/7 and sinks an Isopod that strikes it.",
   "deep-mantis-shrimp": "Guests, for each brings its own power and one more strike. With Pilotfish and Remora it strikes three times for 5, draws three cards and still guards.",
   "jelly-bloom": "Blanket Octopus, which puts on the hunter all the Sting your own side gets. With three followers that is Stung 6.",
-  "cloak-anemone": "A host you mean to sink. Cannonball throws it for all its power, and only the anemone is lost.",
+  "cloak-anemone": "A host you mean to sink. Cannonball throws it for all its power, only the anemone is lost, and the host comes out of it 2 bigger.",
   // ---- two colours
   "glass-shrimp": "Food in the fall and one big follower. It can go home each turn, and every time you cast it Sea Cucumber gulps 2 more.",
   "snipe-eel": "Growth. When it goes home or sinks, a fry stays with all it had grown, and the eel can join again and grow anew.",
