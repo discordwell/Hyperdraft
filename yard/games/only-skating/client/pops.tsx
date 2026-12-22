@@ -23,15 +23,18 @@ const POP_MS = 1500;
 const POPS = 3;
 const POP_H = 44;
 
-/** The pops once a cue is heard: a part that did something joins those still up, over the last of them, and the oldest goes. */
+/** The pops once a cue is heard: a part that did something joins those still up, over the last of them, and the oldest goes. One still up that does it again says the two together, in its own place. */
 export function poppedAt(d: Pick<Delivered<GameEvent>, "cue" | "at" | "seq" | "replay">, pops: readonly PartPop[]): readonly PartPop[] {
   const c = d.cue;
   if (c.t !== "event" || c.event.e !== "mech" || c.event.by !== LINE || c.event.ev !== LINE_EV.fired) return pops;
   const relic = c.event.about?.relic;
   if (relic === undefined) return pops;
-  const up = pops.filter((p) => d.at - p.at < POP_MS);
+  const still = pops.filter((p) => d.at - p.at < POP_MS);
+  const same = still.find((p) => p.relic === relic);
+  const up = still.filter((p) => p !== same);
   const last = up.at(-1);
-  return [...up, { relic, n: c.event.n, at: d.at, row: last === undefined ? 0 : (last.row + 1) % POPS, k: `${d.replay}:${d.seq}` }].slice(-POPS);
+  const row = same?.row ?? (last === undefined ? 0 : (last.row + 1) % POPS);
+  return [...up, { relic, n: c.event.n + (same?.n ?? 0), at: d.at, row, k: `${d.replay}:${d.seq}` }].slice(-POPS);
 }
 
 const FRAMES = `@keyframes skate-pop { 0% { opacity: 0; transform: translateX(-10px) scale(.7) } 12% { opacity: 1; transform: none } 78% { opacity: 1; transform: none } 100% { opacity: 0; transform: translateY(-14px) } }

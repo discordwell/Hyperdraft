@@ -4921,7 +4921,7 @@
   "name": "Sawdust",
   "kind": "keepsake",
   "rarity": "common",
-  "text": "When you lose a symbol from the bar, add 5 to the line.",
+  "text": "When you lose a symbol from the bar, +5 to the line.",
   "job": "Decay pays.",
   "enables": [
    "big trick"

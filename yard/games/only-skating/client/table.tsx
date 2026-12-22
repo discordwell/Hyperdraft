@@ -28,7 +28,7 @@ import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT, GOD_TRICK_OF, type ManagementView } from "../mechanics/types.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { THIRD } from "../mechanics/line/cardop.ts";
-import { cardFxOf, cardLineOf, kindOf } from "../mechanics/line/data.ts";
+import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { glanceOf } from "../mechanics/line/glance.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
@@ -669,7 +669,7 @@ export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?:
     art: look.cardArt(c.card as string),
     glyph: cardGlyph(c),
     marks: cardMarks(c, her, uid),
-    cost: c.cost,
+    cost: costShown(game.content.cards[c.card as keyof typeof game.content.cards], c.tier, c.cost, her),
     upgraded: plus > 0,
   } satisfies CardFace;
   VIEW_OF.set(face, c);
@@ -800,7 +800,14 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
   const framed = (mech?.line.cards ?? []).filter((c) => c.framed === (e.uid as number));
   const held = seized.filter((x) => x.by === (e.uid as number));
   const god = phone ? null : bailiffGod(e.enemy as string);
+  const seen = mech?.line.management.seen.find((x) => x.uid === (e.uid as number));
+  const fat = mech?.line.management.fat.find((x) => x.uid === (e.uid as number));
+  const half = mech?.line.management.half.find((x) => x.uid === (e.uid as number));
   return [
+    // A boss's rule stands on his plate from the first turn (line/habits.ts).
+    ...(seen === undefined ? [] : [{ glyph: "seen", n: seen.best, tip: `A landing no bigger than your best on him does half.${seen.best === 0 ? "" : ` Your best is ${seen.best}.`}` }]),
+    ...(fat === undefined ? [] : [{ glyph: "fat", n: fat.per, tip: `Every ${fat.per} health a landing takes off him hits you for 1. Block stops it.` }]),
+    ...(half === undefined ? [] : [{ glyph: "half", n: half.at, tip: `Your next landing takes it to ${half.at} at most.` }]),
     ...(held.length === 0 ? [] : [{ glyph: "seized", n: held.length, tip: `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
     ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `Has ${framed.map((c) => `${c.name} (${c.points})`).join(", ")} in a frame. Land on it, or beat it, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
     ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god) }]),

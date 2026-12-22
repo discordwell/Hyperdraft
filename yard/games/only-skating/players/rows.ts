@@ -42,6 +42,8 @@ export type Run = {
   readonly fights: readonly (readonly [fight: string, hpIn: number, hpOut: number, turns: number])[];
   readonly deck: readonly string[];
   readonly parts: readonly string[];
+  /** The deck and the parts each act after the first began with. */
+  readonly began: readonly (readonly [act: number, deck: readonly string[], parts: readonly string[]])[];
   readonly gold: number;
   readonly secs: number;
 };
@@ -79,20 +81,22 @@ function specOf(row: string): BotSpec {
   return parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK, ...extra]).spec;
 }
 
-const botOf = (row: string): Bot => {
+export const playerOf = (row: string): Bot => {
   const inner = makeBot(game, specOf(row));
   return kindCards.has(row) ? new KindBot(inner, row) : inner;
 };
 
 const keyOf = new Map(Object.keys(FIGHTS).map((k) => [k.replace(/-/g, "_"), k]));
 
-export function playRow(row: string, runSeed: number, bot: Bot = botOf(row)): Run {
+export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row)): Run {
   const t0 = Date.now();
   let state: GameState = newRun(game, { seed: seed(runSeed), difficulty: "hard" });
   bot.reset();
   const fights: [string, number, number, number][] = [];
   let open: [string, number, number, number] | null = null;
   let won = false;
+  const deckOf = (): string[] => Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => `${c.card}${c.tier > 0 ? "+" : ""}`);
+  const began: [number, string[], string[]][] = [];
   for (let i = 0; i < 20_000; i++) {
     const s = state.screen;
     if (s.screen === "encounter" && open === null) open = [keyOf.get(s.enc.caseId as string) ?? (s.enc.caseId as string), state.run.hp, 0, 0];
@@ -105,6 +109,10 @@ export function playRow(row: string, runSeed: number, bot: Bot = botOf(row)): Ru
     if (legal.action.t === "endTurn" && open !== null) open[3]++;
     const r = step(game, state, legal.action, { events: false });
     if (!r.ok) throw new Error("a legal action was rejected");
+    if (r.state.run.act > state.run.act) {
+      state = r.state;
+      began.push([state.run.act, deckOf(), [...state.run.relics]]);
+    }
     state = r.state;
     if (open !== null && state.screen.screen !== "encounter") {
       open[2] = Math.max(0, state.run.hp);
@@ -112,8 +120,7 @@ export function playRow(row: string, runSeed: number, bot: Bot = botOf(row)): Ru
       open = null;
     }
   }
-  const deck = Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => `${c.card}${c.tier > 0 ? "+" : ""}`);
-  return { row, seed: runSeed, won, act: state.run.act, fights, deck, parts: [...state.run.relics], gold: state.run.gold, secs: (Date.now() - t0) / 1000 };
+  return { row, seed: runSeed, won, act: state.run.act, fights, deck: deckOf(), parts: [...state.run.relics], began, gold: state.run.gold, secs: (Date.now() - t0) / 1000 };
 }
 
 // ---- the page ----------------------------------------------------------------------------------------------------------
@@ -178,7 +185,7 @@ if (!isMainThread && (workerData as { readonly rows?: true } | null)?.rows === t
   const bots = new Map<string, Bot>();
   parentPort!.on("message", ({ row, runSeed }: { readonly row: string; readonly runSeed: number }) => {
     let bot = bots.get(row);
-    if (bot === undefined) bots.set(row, (bot = botOf(row)));
+    if (bot === undefined) bots.set(row, (bot = playerOf(row)));
     parentPort!.postMessage(playRow(row, runSeed, bot));
   });
 } else if (isMainThread && process.argv[1]?.endsWith("players/rows.ts") === true) {

@@ -555,7 +555,7 @@ export type ForkResult = {
 
 /** What the measures read beside the records: the feats (mechanics/feats.ts), the run's blessings, and the safe wait's turns and cost from the harness at run time. */
 export const measureCtx = (game: Game): MeasureCtx => ({
-  featOn: (bar, act) => featsOn(bar, act, 1).length > 0,
+  featOn: (bar, act) => featsOn(bar, act).length > 0,
   perRun: debtTuning(game).perRun,
   waitTurns: WAIT_TURNS,
   waitAt: LIMITS["wait.turns"].value,

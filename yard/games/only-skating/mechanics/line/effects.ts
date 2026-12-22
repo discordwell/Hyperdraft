@@ -302,11 +302,21 @@ export function partHitsAll(es: EncSim, by: PartKey, n: number): void {
   for (const e of [...es.enc.enemies]) if (es.enc.outcome === null) hitFoe({ es, by }, e.uid, n);
 }
 
-/** The third trick of a turn lands the line once its card has done all it says: the landing waits beneath that card's play. */
+/** Her discard pile has become her draw pile: what waits for that is heard the first time it does each turn. */
+export function lineShuffled(es: EncSim, s: LineState): void {
+  if (s.shuffled) return;
+  s.shuffled = true;
+  fire(es, s, "shuffle", { now: true });
+}
+
+/**
+ * The third trick of a turn lands the line once its card has done all it says: the landing waits beneath what is under way,
+ * her card's play or, where a foe's hit played the trick again, that foe's move. The landing is her card's either way.
+ */
 function landAfter(at: At): boolean {
   const playing = at.es.stack.at(-1);
   if (playing === undefined) return false;
-  at.es.stack.splice(-1, 0, { effect: [{ op: "mech", id: LINE, ev: "land", n: 1 }], next: 0, ctx: { ...playing.ctx, target: null }, done: null });
+  at.es.stack.splice(-1, 0, { effect: [{ op: "mech", id: LINE, ev: "land", n: 1 }], next: 0, ctx: { ...playing.ctx, source: sourceOf(at.by), target: null }, done: null });
   return true;
 }
 
@@ -747,7 +757,7 @@ export const MOMENTS: Readonly<Record<Moment, MomentRow>> = {
   while: { trick: "While this is in the line, ", style: "", perPlay: 0.8, perFight: 1.3, terms: [] },
   held: { trick: "", style: "", perPlay: 1, perFight: 1, terms: [] },
   wipeOut: { trick: "While this is in the line, when you wipe out, ", style: "When you wipe out, ", perPlay: 0.4, perFight: 0.8, terms: ["wipe-out"] },
-  shuffle: { trick: "While this is in the line, when you shuffle your deck, ", style: "When you shuffle your deck, ", perPlay: 0.4, perFight: 1.6, terms: [] },
+  shuffle: { trick: "While this is in the line, the first time you shuffle your deck each turn, ", style: "The first time you shuffle your deck each turn, ", perPlay: 0.4, perFight: 1.6, terms: [] },
   third: { trick: "While this is in the line, every third trick you play in a turn, ", style: "Every third trick you play in a turn, ", perPlay: 0.4, perFight: 1.6, terms: ["trick"] },
 };
 
@@ -984,6 +994,12 @@ function doneWords(c: Clause, arm: Arm, does: boolean): string {
   const said: string[] = [];
   let puts: string[] = [];
   for (const [i, d] of c.do.entries()) {
+    // The same thing done flat and then by a count is said once: "it takes 6, plus 6 for each grind on the bar".
+    const flat = c.do[i - 1];
+    if (flat !== undefined && flat.act === d.act && d.act !== "put" && flat.per === undefined && d.per !== undefined && COUNTS[d.per].noun !== true) {
+      said.push(`${said.pop()}, plus ${figure(d.n)} ${perSaid(d, arm, c.purse)}`);
+      continue;
+    }
     const alone: Do = one ? { act: d.act, n: d.n, ...(d.kind === undefined ? {} : { kind: d.kind }) } : d;
     if (alone.act === "put" && alone.per === undefined) {
       puts.push(some(alone.n, alone.kind!));
@@ -992,10 +1008,12 @@ function doneWords(c: Clause, arm: Arm, does: boolean): string {
       puts = [];
     } else said.push(i > 0 && alone.act === "points" ? doWords(alone, c, arm).replace(/^\+(\d+) /, "add $1 ") : doWords(alone, c, arm));
   }
-  const by = one ? ` ${perSaid(first, arm, c.purse)}` : "";
+  // What is paid counts for everything it buys: "draw 1 more card and gain 1 more energy next turn for each card".
+  const countOf = (d: Do): string => (one && d.per === "spent" && d.every === undefined ? `for each ${purseOf(c).one}` : perSaid(d, arm, c.purse));
+  const by = one ? ` ${countOf(first)}` : "";
   const all = `${andList(does ? said.map((x) => x.replace(" ", "s ")) : said)}${by}`;
   // Next turn is said before what is counted: "gain 1 energy next turn for each ride on this line".
-  const counted = first?.per === undefined ? "" : ` ${perSaid(first, arm, c.purse)}`;
+  const counted = first?.per === undefined ? "" : ` ${countOf(first)}`;
   return counted !== "" && all.endsWith(counted) ? `${all.slice(0, -counted.length)}${nextTurn(c)}${counted}` : `${all}${nextTurn(c)}`;
 }
 
@@ -1006,6 +1024,11 @@ function doWords(d: Do, c: Clause, arm: Arm): string {
   // What went, in one amount: "Every foe loses that much health", "gain that much coin".
   const much = d.every === undefined && ((d.per === "spent" && c.purse === "block") || (d.per === "lost" && d.act === "coin"));
   const said = much ? THAT_MUCH : perSaid(d, arm, c.purse);
+  // One for each health lost is said as one amount: "gain that much Block".
+  if (d.per === "lost" && d.n === 1 && d.every === undefined) {
+    const one = ACTS[d.act].say(1, "", d, on, next);
+    if (one.startsWith("gain 1 ")) return one.replace("1", THAT_MUCH);
+  }
   if (!much && (COUNTS[d.per].noun !== true || d.every !== undefined)) return ACTS[d.act].say(d.n, ` ${said}`, d, on, next);
   const what = shareOf(d.n, said);
   return ACTS[d.act].of?.(what) ?? ACTS[d.act].say(d.n, ` for ${what}`, d, on);

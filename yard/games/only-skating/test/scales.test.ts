@@ -84,7 +84,7 @@ const GROWS: Readonly<Partial<Record<CardKey, readonly CountKey[]>>> = {
   on_a_roll: ["landings"],
   ledge_hog: ["grinds"],
   gazelle_flip: ["kinds", "onBar"],
-  impossible: ["tricksThisTurn", "tricksInLine"],
+  impossible: ["tricksInLine"],
   whiplash_claim: ["lost"],
   salad_grind: ["kinds"],
   bluntslide: ["before"],

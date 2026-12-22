@@ -74,7 +74,7 @@ describe("what each of the Management does", () => {
       const at = lined(s, points);
       const l = landing(at, him);
       const now = read(game, at);
-      return { deals: l.deals, says: landPrice(now, lineOf(now)!, him).words, stands: standsAt(now, him as never, l.deals), left: foeIn(endTurn(game, at, `land:${him}`).state, "inspector")!.hp };
+      return { deals: l.deals, says: landPrice(now, lineOf(now)!, him).words, stands: standsAt(now, lineOf(now)!, him as never, l.deals), left: foeIn(endTurn(game, at, `land:${him}`).state, "inspector")!.hp };
     };
     const least = Array.from({ length: n }, (_, i) => i + 1).find((p) => with_(p).deals >= n)!;
     const small = with_(least - 1);
