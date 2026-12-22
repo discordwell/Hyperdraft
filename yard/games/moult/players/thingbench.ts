@@ -11,15 +11,29 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
-import { actionKey, caseDef, cloneState, favorId, legalAction, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
-import type { Action, GameState, Json } from "../../../packages/core/src/index.ts";
+import { actionKey, caseDef, cloneState, favorId, indexById, legalAction, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
+import type { Action, Game, GameState, Json, RelicDef } from "../../../packages/core/src/index.ts";
 import { publicModel } from "../../../packages/sim/src/index.ts";
-import { game } from "../content/index.ts";
+import { does, on } from "../content/cards/kit.ts";
+import { game as real } from "../content/index.ts";
+import { relic } from "../content/relics.ts";
+import { thing, thingDoes } from "../mechanics/things.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import { WAYS } from "./measured.ts";
 import type { Pilot } from "./run.ts";
 import { PILOTS } from "./run.ts";
 import { KNOWS, QUICK, think } from "./think.ts";
+
+/** Relics that are only thought of, to be weighed before they are put in: `--things try_a,try_b`. */
+const TRIES: RelicDef[] = [
+  relic("try_silk", "", "rare", "", [on("moulted", [does("slip", 1)])]),
+  relic("try_belt", "", "boss", "", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }]),
+  relic("try_kettle5", "", "rare", "", [on("dusk", [thingDoes("kettle", 5)])]),
+  relic("try_kettle8", "", "rare", "", [on("dusk", [thingDoes("kettle", 8)])]),
+  relic("try_full", "", "rare", "", [thing("full")]),
+  relic("try_rasp2", "", "boss", "", [thing("rasp", 2)]),
+];
+const game: Game = { ...real, content: { ...real.content, relics: { ...real.content.relics, ...indexById(TRIES) } } };
 
 const [mode, ...argv] = process.argv.slice(2);
 const flag = (name: string, or: string): string => { const i = argv.indexOf(`--${name}`); return i < 0 ? or : argv[i + 1]!; };
@@ -71,13 +85,17 @@ function fights(name: string, n: number): Before[] {
   return out;
 }
 
-function play(b: Before, thing: string | null, carried: Readonly<Record<string, Json>> = {}): Out {
+/** The fight is dealt again (`deal`): the run went on past the hands it was won on, and those would flatter the deck without the thing. */
+function play(b: Before, deal: number, thing: string | null, carried: Readonly<Record<string, Json>> = {}): Out {
   const pilot = pilotOf(b.pilot);
-  let state = cloneState(b.state);
+  let state = cloneState({ ...b.state, run: { ...b.state.run, seed: seed(deal) } });
   const { run } = state;
   if (thing === "wedge") run.relics = run.relics.filter((r) => r !== "wedge");
   else if (thing?.startsWith("jar_") === true) run.favors = [favorId(thing.slice(4))];
+  else if (thing === "a jar") run.favors = [favorId("lime")];
   else if (thing !== null) run.relics = [...run.relics, relicId(thing)];
+  // The funnel does nothing without something to pour: it is weighed against the same jar without it.
+  if (thing === "funnel") run.favors = [favorId("lime")];
   run.mech = { ...run.mech, [MOULT]: { ...(run.mech?.[MOULT] as object), ...carried } };
   const gold = run.gold, max = run.maxHp;
   let turns = 0;
@@ -107,18 +125,21 @@ if (mode === "play" && flag("part", "") === "") {
   const [part, of] = flag("part", "0/1").split("/").map(Number) as [number, number];
   const [from, to] = flag("seeds", "1-4").split("-").map(Number) as [number, number];
   const pilots = flag("pilots", Object.keys(WAYS).join(",")).split(",");
-  const all = [...Object.keys(game.content.relics), ...Object.keys(game.content.favors ?? {}).map((f) => `jar_${f}`)];
+  const all = [...Object.keys(real.content.relics), ...Object.keys(game.content.favors ?? {}).map((f) => `jar_${f}`)];
   const things = flag("things", all.join(",")).split(",");
   let i = 0;
   for (let n = from; n <= to; n++) for (const name of pilots) {
     if (i++ % of !== part) continue;
     // The first two are easy ones, and nothing is known there yet.
-    for (const b of fights(name, n).slice(2)) {
-      const bare = play(b, null);
+    for (const [k, b] of fights(name, n).entries()) {
+      if (k < 2) continue;
+      const deal = 1000 * n + k;
+      const plain = play(b, deal, null);
       for (const thing of things) {
         if (thing !== "wedge" && b.state.run.relics.includes(relicId(thing))) continue;
         try {
-          const has = play(b, thing, CARRIED[thing]?.(bare));
+          const has = play(b, deal, thing, CARRIED[thing]?.(plain));
+          const bare = thing === "funnel" ? play(b, deal, "a jar") : plain;
           // Everybody has the Wedge: it is measured by taking it away.
           const by = thing === "wedge" ? -1 : 1;
           const row: Row = { thing, pilot: name, seed: n, id: b.id, tier: b.tier, d: by * (has.hp - bare.hp), turns: by * (has.turns - bare.turns), gold: by * (has.gold - bare.gold), same: has.hp === bare.hp && has.turns === bare.turns && has.gold === bare.gold, died: by * ((has.hp < 0 ? 1 : 0) - (bare.hp < 0 ? 1 : 0)) };
