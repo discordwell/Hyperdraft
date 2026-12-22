@@ -50,10 +50,10 @@ function hull() {
   for (let i = 0; i < S; i++) { const [x0, y0] = pt(i), [x1, y1] = pt(i + 1), [xp, yp] = pt(Math.max(0, i - 1)), [xq, yq] = pt(Math.min(S, i + 2)), t0 = [x1 - xp, y1 - yp], t1 = [xq - x0, yq - y0], n0 = [t0[1], -t0[0]].map((e) => e / Math.hypot(...t0)), n1 = [t1[1], -t1[0]].map((e) => e / Math.hypot(...t1)), w0 = wide(i), w1 = wide(i + 1), h0 = thick(i) / 2, h1 = thick(i + 1) / 2
     const o0 = [x0 + n0[0] * h0, y0 + n0[1] * h0], o1 = [x1 + n1[0] * h1, y1 + n1[1] * h1], i0 = [x0 - n0[0] * h0, y0 - n0[1] * h0], i1 = [x1 - n1[0] * h1, y1 - n1[1] * h1], uv = [[i * 0.3, 0], [i * 0.3 + 0.3, 0], [i * 0.3 + 0.3, 1], [i * 0.3, 1]]
     g.quad([...o0, -w0], [...o1, -w1], [...o1, w1], [...o0, w0], [[...n0, 0], [...n1, 0], [...n1, 0], [...n0, 0]], uv, M.ivory); g.quad([...i0, -w0], [...i1, -w1], [...i1, w1], [...i0, w0], [[-n0[0], -n0[1], 0], [-n1[0], -n1[1], 0], [-n1[0], -n1[1], 0], [-n0[0], -n0[1], 0]], uv, M.gilt)
-    for (const s of [1, -1]) g.quad([...o0, s * w0], [...o1, s * w1], [...i1, s * w1], [...i0, s * w0], [0, 0, s], uv, M.gilt) }
+    for (const s of [1, -1]) g.quad([...o0, s * w0], [...o1, s * w1], [...i1, s * w1], [...i0, s * w0], [0, 0, s], uv.map(([u, v]) => [u * 1.2, v * thick(i)]), M.boxes) }
   // the neck it rises from
   g.turn(72.2, 0, DECK - 1.2, [[2.2, 0, M.boxes], [1.7, 1.2, M.gilt], [1.8, 1.3, M.ivory], [1.0, 2.2, M.ivory], [0, 2.3, M.ivory]], 20)
-  g.turn(LAMP[0], 0, LAMP[1], [[0, 1.5, M.gilt], [0.75, 1.15, M.gilt], [0.95, 1.05, M.lamp], [0.95, -1.05, M.gilt], [0.75, -1.15, M.gilt], [0, -1.4, M.gilt]].reverse(), 16)
+  g.turn(LAMP[0], 0, LAMP[1], [[0, 1.5, M.gilt], [0.75, 1.15, M.gilt], [0.95, 1.05, M.gilt], [0.95, -1.05, M.lamp], [0.75, -1.15, M.gilt], [0, -1.4, M.gilt]].reverse(), 16)
   return g
 }
 
