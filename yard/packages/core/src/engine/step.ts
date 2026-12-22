@@ -21,7 +21,7 @@ import { cardUid } from "../ids.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { defOf, encSim, faceOf } from "./lookup.ts";
-import { aimable, canPlayCard, finishEncounter, needsTarget, playCard } from "./encounter.ts";
+import { canPlayCard, finishEncounter, needsTarget, playCard, targetsOf } from "./encounter.ts";
 import { endTurn } from "./turn.ts";
 import { payloadsOf } from "../mechanic.ts";
 import { placeScried, scryAnswerProblem, scryMenu } from "./scry.ts";
@@ -131,14 +131,14 @@ export function finishEndedEncounters(sim: Sim): void {
 }
 
 /** The encounter screen's actions: the answers to a pending choice, else plays then spends. */
-/** The plays a player-phase encounter allows (rules 15, 71), in hand order then target order: encounterActions without the spends, for a search that expands plays only. */
+/** The plays a player-phase encounter allows (rules 15, 71), in hand order, then the rack's favors, each in target order: encounterActions without the spends, for a search that expands plays only. */
 export function playActionsOf(es: EncSim): Action[] {
   const out: Action[] = [];
-  for (const { uid } of es.enc.piles.hand) {
+  for (const uid of [...es.enc.piles.hand.map((h) => h.uid), ...(es.enc.rack ?? []).map((r) => r.card)]) {
     if (!canPlayCard(es, uid)) continue;
     const face = faceOf(es.game, es.run, uid);
     if (face !== null && needsTarget(face)) {
-      for (const e of aimable(es)) out.push({ t: "play", card: uid, target: e.uid });
+      for (const target of targetsOf(es, face)) out.push({ t: "play", card: uid, target });
     } else {
       out.push({ t: "play", card: uid, target: null });
     }
@@ -271,7 +271,10 @@ function keyText(a: Action): string {
     case "takeRelic":
     case "buyRelic":
       return `${a.t}:${a.relic}`;
+    case "letGo":
+      return `letGo:${a.favor}`;
     case "removeCard":
+    case "copyCard":
     case "upgrade":
       return `${a.t}:${a.card}`;
     case "mech":

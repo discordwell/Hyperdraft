@@ -3,7 +3,7 @@
 // state refers to it by id. Rule numbers are bible part 1.
 
 import type { Json } from "./mechanic.ts";
-import type { ActionId, CardId, CaseId, EnemyId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
+import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
 import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
 import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
 import type { Bps } from "./math.ts";
@@ -70,6 +70,8 @@ type CardCommon = {
    * offer may draw it, as before.
    */
   readonly fenceOnly?: true;
+  /** What somebody who owes you one does tonight (`FavorDef`): thrown from the rack, never offered, sold or in a deck. */
+  readonly favor?: true;
 };
 
 export type ActionCardDef = CardCommon & {
@@ -203,6 +205,11 @@ export type EnemyDef = {
   readonly mech?: MechData;
   /** Rule 188: shown from turn 1. Absent: none. */
   readonly traits?: readonly TraitDef[];
+  /**
+   * Beaten, he lies still for your next `after` turns, then stands with this share of his full health, until his part in
+   * the case is done (engine/down.ts). Absent: beaten is beaten.
+   */
+  readonly getsUp?: { readonly after: number; readonly healthBps: Bps };
 };
 
 /** Rule 49. A Scene cannot be targeted. `null` pattern: the Scene does nothing. */
@@ -1125,12 +1132,27 @@ export type RowScene = {
 
 // ---------------------------------------------------------------------------
 
+/**
+ * Somebody who owes you one (docs/yard/four-dollars/fights.md section 8; engine/favors.ts): what he does for you once, on
+ * your turn, for nothing.
+ */
+export type FavorDef = {
+  readonly id: FavorId;
+  readonly name: string;
+  /** The card it is thrown as, act by act, the last for every act after it. */
+  readonly cards: NonEmpty<CardId>;
+  /** What he says as he does it. */
+  readonly says: string;
+};
+
 export type Content = {
   readonly name: string;
   readonly economy: Economy;
   readonly tuning: Tuning;
   readonly cards: Readonly<Record<CardId, CardDef>>;
   readonly relics: Readonly<Record<RelicId, RelicDef>>;
+  /** The people who can owe you one; absent in a game with none. */
+  readonly favors?: Readonly<Record<FavorId, FavorDef>>;
   readonly enemies: Readonly<Record<EnemyId, EnemyDef>>;
   readonly cases: Readonly<Record<CaseId, CaseDef>>;
   /** Rule 184: the people a picture may show who are never in the fight. */
