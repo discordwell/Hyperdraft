@@ -1,7 +1,7 @@
 // A saved run standing at any place, to open the page there: `node players/at.ts <where> --hash <h> [--seed 1] [--hull 40]
 // [--gold 120]` prints the save the page keeps under yard.broadside.save; the hash is contentHash in the built game's
 // save-format.json. <where>: a stop's id (junkyard), chart, chart:2, seam:1, won,
-// lost, fight:<group>, shop, dock.
+// lost, fight:<group>, dock. `--says '[{"who":"gloria","says":"No.","fails":true}]'`: heard as the page opens.
 
 import { parseArgs } from "node:util";
 import { book, run } from "../content/index.ts";
@@ -34,8 +34,9 @@ export function stateAt(where: string, { seed = 1, hull, gold }: { readonly seed
 }
 
 if (import.meta.main) {
-  const { positionals, values } = parseArgs({ allowPositionals: true, options: { seed: { type: "string" }, hull: { type: "string" }, gold: { type: "string" }, hash: { type: "string", default: "" } } });
+  const { positionals, values } = parseArgs({ allowPositionals: true, options: { seed: { type: "string" }, hull: { type: "string" }, gold: { type: "string" }, hash: { type: "string", default: "" }, says: { type: "string" } } });
   const n = (v: string | undefined): number | undefined => (v === undefined ? undefined : Number(v));
-  const state = stateAt(positionals[0] ?? "chart", { seed: n(values.seed) ?? 1, hull: n(values.hull), gold: n(values.gold) });
+  const at = stateAt(positionals[0] ?? "chart", { seed: n(values.seed) ?? 1, hull: n(values.hull), gold: n(values.gold) });
+  const state = values.says === undefined || at.story === null ? at : { ...at, story: { ...at.story, now: { n: 1, lines: JSON.parse(values.says) } } };
   process.stdout.write(JSON.stringify({ v: 2, game: "broadside", schema: 1, contentHash: values.hash, variant: null, state, profile: { runs: 0, won: 0 }, kept: null, rec: null, undo: null }));
 }

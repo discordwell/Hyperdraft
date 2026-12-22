@@ -20,6 +20,7 @@ import { actName } from "./engine.ts";
 import type { Look } from "./local.ts";
 import type { PictureName } from "./pictures.tsx";
 import { Picture } from "./pictures.tsx";
+import { Voices } from "./voices.tsx";
 
 export type Props = ViewProps<Shape>;
 export const isPhone = (box: DesignBox): boolean => box.form === "phone";
@@ -154,6 +155,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       )}
       <Bar box={box} model={model} send={send} />
       <main className="bs-main">{props.children}</main>
+      <Voices story={model.obs?.story ?? null} />
       <footer className="bs-corner">{props.at !== "end" && <Undo />}{props.corner}</footer>
     </div>
   );

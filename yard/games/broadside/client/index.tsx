@@ -14,13 +14,14 @@ import { fresh, letGo, update } from "./local.ts";
 import { Looking } from "./look.tsx";
 import { ChartPage, DockPage, EndPage, EventPage, OfferPage, PickPage, SeamPage, ShopPage, Title } from "./screens.tsx";
 import { skins } from "./theme.ts";
+import { VOICES_CSS } from "./voices.tsx";
 
 /** A page with the game's own style sheet, which is put in once. */
 const styled = (Of: View<Shape>): View<Shape> => (props) => {
   if (document.getElementById("bs-css") === null) {
     const at = document.createElement("style");
     at.id = "bs-css";
-    at.textContent = CSS;
+    at.textContent = CSS + VOICES_CSS;
     document.head.append(at);
   }
   return <Of {...props} />;
