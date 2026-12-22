@@ -592,9 +592,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * The game's word for a card's tier (X4c; ask T4-tier-word): delve's slate, bluesilver, salt-iron, roots-metal. A card
    * then reads by the word, "Pick (bluesilver)", with no "+" (core observe.ts `tierMark`, the one reading of every
    * screen, the text game and the wiki). Absent: a card is marked "+" for each tier above the game's starting tier. It
-   * words every tier from 0 to the game's top tier (`mechanic.contract` holds it).
+   * words every tier from 0 to the game's top tier (`mechanic.contract` holds it), or answers null for a tier whose
+   * cards read by their name alone (Pelagic's plain ones; only its practised ones wear a word).
    */
-  readonly tierWord?: (tier: number) => string;
+  readonly tierWord?: (tier: number) => string | null;
   /**
    * What a card this module fires grows with (BRIEF 5.24; harness unit HJ): the counts the card's effect grows with, each
    * in the module's words ("fires before it this Work"), or core's "turns" for a thing that grows each turn by itself;
