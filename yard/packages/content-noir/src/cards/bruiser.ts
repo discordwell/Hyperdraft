@@ -65,7 +65,7 @@ export const bruiserCards: readonly CardDef[] = [
     // rule 65's own; spent it banks the Grit the next one counts, Spit on Your Hands' model. Flat 15 was the census's
     // first damage dead end.
     base: { ...face(2, [damage(perGrit(3, 15))]), spent: [gainGrit(1)] },
-    upgraded: { ...face(2, [damage(perGrit(3, 15)), ifDefeated([damage({ base: 0, per: 1, of: { count: "dealt", over: true } }, { target: allEnemies })])]), spent: [gainGrit(1)] },
+    upgraded: { ...face(2, [damage(perGrit(3, 18)), ifDefeated([damage({ base: 0, per: 1, of: { count: "dealt", over: true } }, { target: allEnemies })])]), spent: [gainGrit(1)] },
   },
   {
     id: cardId("spit_on_your_hands"), name: "Spit on Your Hands", rarity: "common", archetype: "bruiser", type: "attack", symbols: ["boot", "key"],
@@ -90,7 +90,7 @@ export const bruiserCards: readonly CardDef[] = [
   {
     id: cardId("iron_jaw"), name: "Iron Jaw", rarity: "uncommon", archetype: "bruiser", type: "skill", symbols: ["key"],
     base: face(1, [block(perGrit(3, 4))]),
-    upgraded: face(1, [block(perGrit(3, 4)), { op: "if", cond: atLeast(grit, 4), then: [gainEnergy(1)], else: [] }]),
+    upgraded: face(1, [block(perGrit(3, 6)), { op: "if", cond: atLeast(grit, 4), then: [gainEnergy(1)], else: [] }]),
   },
   {
     id: cardId("mean_drunk"), name: "Mean Drunk", rarity: "uncommon", archetype: "bruiser", type: "habit", symbols: ["lips"],

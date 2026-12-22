@@ -2,7 +2,7 @@
 // blessings, where they are offered and what a debt asks, and the undercity's side road. The blessings, their words and
 // every number are the debt's own (mechanics/debt), and what is shown where is asked of the function that shows it.
 
-import type { ActNo, CaseId, GameState, MapState, RunState } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseId, Game, GameState, MapState, RunState } from "../../../packages/core/src/index.ts";
 import { initialRun, makeMap, seed } from "../../../packages/core/src/index.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import { numberWord, shareWords } from "../../../packages/wiki/src/plan/core.ts";
@@ -69,6 +69,14 @@ const size = (act: ActNo) => debtPrice(game, "grind", act, 0, []).now.bailiff;
 const [under] = MAP.detours!;
 const fights = under!.road.filter((k) => k === "door" || k === "under").length;
 
+/**
+ * The game with every part on offer whatever she holds, each as likely: who takes no debt and drafts by chance would never
+ * be shown the parts that ask for one (line/data.ts `lineOffersRelic`), and which parts suit a deck (line/fit.ts
+ * `lineSuits`) nobody knows before there is one. The page says both (`taken`).
+ */
+const { mechanics } = game.rules;
+const offersAll: Game = { ...game, rules: { ...game.rules, mechanics: { ...mechanics, defining: Object.create(mechanics.defining, { offersRelic: { value: undefined }, relicSuits: { value: undefined } }) as typeof mechanics.defining } } };
+
 export const own: OwnPlan = {
   kinds: [{ id: "blessing", one: "blessing", many: "blessings" }],
   things: BLESSINGS,
@@ -87,8 +95,9 @@ export const own: OwnPlan = {
     },
     door: { gives: [`A side road in Act ${under!.act}: ${numberWord(fights)} fights and a Stash, then a ladder back up, or one hard fight first.`] },
   },
-  taken: "A blessing's chance is for one you leave the others for.",
+  taken: "A blessing's chance is for one you leave the others for, and a part that only works beside something else you have is counted for a run that has it. After a hard fight or a boss and in a shop, one of the parts suits your deck, so parts that do come more often than this.",
   deal: {
+    game: offersAll,
     // He walks on from every one, so each offer is drawn from all twelve. The gods draw by the act's whole map, and the road
     // dealt here has one stop a row, the same in many runs: a stop named by the run stands for the rest of the map.
     lays: ({ run }: GameState) => ({ free: run.map === undefined ? [] : shownTo(run, run.act === PUMP_ACT ? run.map : { ...run.map, stops: [...run.map.stops, { ...run.map.stops[0]!, id: `run ${run.seed}` }] }), sale: [] }),

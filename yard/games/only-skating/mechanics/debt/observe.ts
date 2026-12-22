@@ -84,10 +84,7 @@ export function debtNarrate(view: Json, _words: Words): readonly string[] {
     }
   }
   const held = v.places.flatMap((p) => (p.blessing === null ? [] : [p.blessing]));
-  const awake = held.filter((b) => b.awake).map((b) => b.name);
-  const asleep = held.filter((b) => !b.awake).map((b) => b.name);
-  if (awake.length > 0) lines.push(`${v.arm === "codex" ? "Your blessings" : "Awake"}: ${list(awake)}.`);
-  if (asleep.length > 0) lines.push(`Asleep until paid: ${list(asleep)}.`);
+  if (held.length > 0) lines.push(`Your blessings: ${list(held.map((b) => b.name))}.`);
   if (v.line !== null) lines.push(`The gods: “${v.line}”`);
   return lines;
 }
@@ -100,7 +97,6 @@ const TELLS: Readonly<Record<string, (n: number) => string | null>> = {
   [DEBT_EV.bailiff]: () => "A Bailiff comes for what you owe.",
   // LN264: the owner's line, each time a debt goes by a feat, to the letter.
   [DEBT_EV.letGo]: () => `The gods let a debt go: “${OWNER_LINE}”`,
-  [DEBT_EV.woke]: () => "Your blessing wakes. It's yours for good.",
   [DEBT_EV.seen]: () => `The gods: “${said("seen") ?? "we've seen that."}”`,
   [DEBT_EV.cut]: (n) => `The gods take ${n} of your most health.`,
   [DEBT_EV.handedBack]: () => "You hand the blessing back, and the debt goes with it.",
@@ -230,14 +226,13 @@ export function debtRules(t: DebtTuning = DEBT_TUNING, line: LineTuning = LINE_T
   }
   return [
     ...shared,
-    { id: "debt.asleep", text: "A blessing sleeps until its debt is paid. Then it's yours for good." },
+    { id: "debt.asleep", text: "A blessing works from the moment you take it, and it's yours for good." },
     {
       id: "debt.bailiff",
-      text: `Until a debt is paid, its god's Bailiff comes to every fight. In Acts 1 to 4 he has ${either(t.bailiff.hp)} health and hits for ${either(t.bailiff.hit)}, ${Math.round(t.bailiff.perBlessing * 100)} per cent harder for each blessing you held when you took his. His hit doubles each turn he stands. Knock him out and he's gone for that fight.`,
+      text: `Until a debt is paid, its god's Bailiff comes to every fight. If you owe more than one, they come one a turn, oldest debt first. In Acts 1 to 4 he has ${either(t.bailiff.hp)} health and hits for ${either(t.bailiff.hit)}, ${Math.round(t.bailiff.perBlessing * 100)} per cent harder for each blessing you held when you took his. His hit doubles each turn he stands. Knock him out and he's gone for that fight.`,
     },
-    { id: "debt.pay", text: "Land his feat while he stands and the debt is paid. He leaves and the blessing wakes." },
-    { id: "debt.cut", text: `Each fight you win with a debt unpaid takes ${t.cut.maxHp} of your most health, never under ${t.cut.floor}.` },
-    { id: "debt.back", text: "At a Rest you may hand back a blessing still asleep, and its debt goes with it." },
+    { id: "debt.pay", text: "Land his feat while he stands and the debt is paid. He leaves for good." },
+    ...(t.cut.maxHp > 0 ? [{ id: "debt.cut", text: `Each fight you win with a debt unpaid takes ${t.cut.maxHp} of your most health, never under ${t.cut.floor}.` }] : []),
   ];
 }
 

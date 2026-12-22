@@ -1,9 +1,9 @@
 // End-of-turn spending (rules 21-29, 7, 10, 167) and Fill (rule 38).
 // Unit: case track (U3).
 
-import type { CardSymbol, CardUid, EncSim, Payroll, Sym, Tuning } from "@yard/core";
+import type { CardSymbol, CardUid, EncSim, StepState, Payroll, Sym, Tuning } from "@yard/core";
 import { callWave, defeatEnemy, effectiveSymbols, faceOf, hasStatic, inSymbolOrder, lying, mechState, openSteps, provoke, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
-import { holdable, holdsNow, planPlacementDetail, takeSize } from "./place.ts";
+import { holdable, holdsNow, planPlacement, planPlacementDetail, spareTake, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
 import { caseModule } from "./module.ts";
@@ -148,10 +148,11 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const shown = all.filter((s): s is Sym => s !== "wild");
   const pool: Pool = { symbols: shown, wilds: all.length - shown.length + hunch + pooled };
   const some = enc.outcome === null && shown.length + pool.wilds > 0;
-  const goes = some ? (ruleOf(es)?.tries?.(es, mechState(es, caseModule), pool, optionalFirst) ?? pool) : pool;
+  const goes = some ? (ruleOf(es)?.tries?.(es, mechState(es, caseModule), pool) ?? pool) : pool;
   if (some && goes.symbols.length + goes.wilds > 0) placePool(es, goes, optionalFirst);
 
-  // Step 5. "Nothing at all went onto the case this turn" includes a Fill played earlier this turn and symbols held (rule 28).
+  // Step 5. "Nothing at all went onto the case this turn" includes a Fill played earlier this turn and symbols held (rule
+  // 28), and not what the optional step took of symbols the case had no use for.
   const floor = floorWilds(es, cards.length);
   if (enc.outcome === null && floor > 0 && !enc.turnState.placed && payFloorEnergy(es)) {
     log.emit({ e: "floor", wilds: floor });
@@ -218,10 +219,8 @@ function fillOptional(es: EncSim, n: number): void {
   const opt = es.enc.progress.optional;
   const take = Math.min(n, optionalRoom(es));
   if (opt === null || take <= 0) return;
-  opt.placed += take;
   es.enc.turnState.placed = true;
-  es.log.emit({ e: "placed", step: opt.def.key, optional: true, n: take, after: opt.placed });
-  if (opt.placed >= opt.def.goal.count) fillStep(es, opt.def.key, true);
+  putOnOptional(es, { symbols: [], wilds: take });
 }
 
 /**
@@ -250,30 +249,29 @@ export function placeHeld(es: EncSim): void {
  * 138), and the rest is planned again, the next beat once the open one has
  * filled. When the open beat took no symbols as the placement started (ruling
  * 16, holdsNow), what is left the later steps hold, as many as they still
- * need; the rest is lost (rule 28): `held` and `symbolsLost`. Returns how many
- * symbols went onto a step, the optional step included.
+ * need, and the optional step takes what it can of the rest, unless it went
+ * first (rule 42); what is left then is lost (rule 28): `held` and
+ * `symbolsLost`. Returns how many symbols went onto the case's steps.
  */
 function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
   let rest: Pool = pool;
   let placed = 0;
   let optionalTurn = optionalFirst;
   settle(es);
+  // Put on the optional step instead of the case, a symbol the case could use counts as placed (rule 29).
+  if (optionalFirst && es.enc.outcome === null) {
+    const plain = planPlacement(es.enc.progress, pool, false, defeatDoneKeys(es));
+    if (plain.steps.length + plain.held > 0) es.enc.turnState.placed = true;
+  }
   // Ruling 16 (2026-12-04): "symbols are held only on a turn when no open step takes any symbol at all (the open beat
   // has only its Defeat left)", read once as the placement starts, so a spend that fills a symbol step holds nothing.
   const hold = holdsNow(es.enc.progress, defeatDoneKeys(es));
   while (es.enc.outcome === null) {
     const plan = planPlacementDetail(es.enc.progress, rest, optionalTurn, defeatDoneKeys(es), hold);
-    const opt = es.enc.progress.optional;
     if (optionalTurn) {
       optionalTurn = false;
-      const n = takeSize(plan.optional);
-      if (opt !== null && n > 0) {
-        opt.placed += n;
-        placed += n;
-        rest = without(rest, plan.optional);
-        es.log.emit({ e: "placed", step: opt.def.key, optional: true, n, after: opt.placed });
-        if (opt.placed >= opt.def.goal.count) fillStep(es, opt.def.key, true);
-      }
+      rest = without(rest, plan.optional);
+      putOnOptional(es, plan.optional);
       continue;
     }
     let filledOne = false;
@@ -286,6 +284,11 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
       const n = takeSize(take);
       const worth = n > 0 ? countsFor(es, pays, n) : n;
       const had = s.placed;
+      // Nothing happens after the symbol that closes the case (rule 39), so what the case has no use for goes before it.
+      if (closes(es, s, worth)) {
+        rest = without(rest, plan.optional);
+        putOnOptional(es, plan.optional);
+      }
       s.placed = pays === undefined ? s.placed + worth : Math.min(stepSize(s.def) ?? 0, s.placed + worth);
       placed += n;
       rest = without(rest, take);
@@ -314,17 +317,7 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
     es.log.emit({ e: "floor", wilds: subs });
     return placed + placePool(es, { symbols: rest.symbols.slice(subs * n), wilds: rest.wilds + subs }, false);
   }
-  if (es.enc.outcome !== null) {
-    // A spend that closes the case loses what no step took, and says so when the optional step, open and unfilled, takes
-    // one of them (rule 42: only when it goes first). The look (2026-12-12) spent the cufflink's key and the notebook's
-    // book in a closing spend twice, and the optional step's pay went with no line.
-    const opt = es.enc.progress.optional;
-    const lostN = rest.symbols.length + rest.wilds;
-    if (opt !== null && !opt.filled && lostN > 0 && (rest.wilds > 0 || rest.symbols.some((x) => opt.def.goal.accepts.includes(x)))) {
-      es.log.emit({ e: "symbolsLost", n: lostN, symbols: inSymbolOrder(rest.symbols), wilds: rest.wilds });
-    }
-    return placed;
-  }
+  if (es.enc.outcome !== null) return placed;
   // Rule 28: on a placement that holds, the held symbols and the rest together, as many as the later steps still need,
   // are held; the rest is lost. On any other the held stay as they were and the whole rest is lost (ruling 16).
   const progress = es.enc.progress;
@@ -338,10 +331,30 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
     es.log.emit({ e: "held", added, symbols: [...keep.symbols], wilds: keep.wilds });
   }
   if (added > 0) es.enc.turnState.placed = true;
-  const lost = without(all, keep);
+  const waste = without(all, keep);
+  const spare = spareTake(progress, waste);
+  putOnOptional(es, spare);
+  const lost = without(waste, spare);
   const lostN = lost.symbols.length + lost.wilds;
   if (lostN > 0) es.log.emit({ e: "symbolsLost", n: lostN, symbols: inSymbolOrder(lost.symbols), wilds: lost.wilds });
   return placed;
+}
+
+/** Symbols and wilds on the optional step; filled, it gives its reward at once (rule 43). */
+function putOnOptional(es: EncSim, take: Take): void {
+  const opt = es.enc.progress.optional;
+  const n = takeSize(take);
+  if (opt === null || n === 0) return;
+  opt.placed += n;
+  es.log.emit({ e: "placed", step: opt.def.key, optional: true, n, after: opt.placed });
+  if (opt.placed >= opt.def.goal.count) fillStep(es, opt.def.key, true);
+}
+
+/** Whether `more` on this open step fills the last of the case there is to fill. */
+function closes(es: EncSim, s: StepState, more: number): boolean {
+  if (s.placed + more < (stepSize(s.def) ?? Infinity)) return false;
+  const done = defeatDoneKeys(es);
+  return es.enc.progress.beats.every((b) => (b.any === true && b.steps.includes(s)) || b.steps.every((x) => x === s || x.filled || done.includes(x.key)));
 }
 
 /** The first symbol of a take, or its first wild. */

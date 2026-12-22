@@ -6,6 +6,7 @@ import { addEnemy, arrivalOrigin, changeStacks, enemyId } from "../../../package
 import { BLINDED, RISE } from "../content/statuses.ts";
 import { game } from "../content/index.ts";
 import { edit } from "./helpers/course-fixture.ts";
+import { bareTurn, opening } from "./helpers/first-turn.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, press, stateOfFoe } from "./helpers/foe-fight.ts";
 
@@ -25,6 +26,15 @@ describe("the Stone Hound bites as the Work comes to its block", () => {
       expect(bites(turn)).toEqual([[3, n * times], [4, n * times], [5, n * times]]);
       expect(turn.lost).toBe(3 * n * times);
     }
+  });
+
+  it("bites nothing in the turn it Growls, and 2 harder from the next: two of the three who open Stone Hounds", () => {
+    const turn = asShown(fight([{ key: HOUND }, { key: HOUND, move: "Growl" }], []));
+    expect([bites(turn), turn.lost]).toEqual([[[3, 16]], 16]);
+    const kennel = opening("delve_fight_304" as never, { deck: [], relics: [], flags: [] }, 1);
+    const lost = (a: typeof kennel, b: typeof kennel) => a.run.hp - b.run.hp;
+    const second = bareTurn(kennel);
+    expect([lost(kennel, second), lost(second, bareTurn(second))]).toEqual([16, 8 * 2 + 18 + 18]);
   });
 
   it("Guard on block 1 meets it, and Guard on block 6 is too late", () => {

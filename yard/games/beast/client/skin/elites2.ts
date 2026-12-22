@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Build, Kit, Piece, Point } from './kit.ts';
+import type { Stance } from './foe-acts.ts';
 import { coat, cream, ink, pool, sides, steel, white } from './kit.ts';
 
 // Act 2's Hard rooms (LN703, LN709). The owner, 2026-12-21:
@@ -240,7 +241,9 @@ function patient(kit: Kit) {
     }
     move((t, a, h) => {
       const step = sin(t * 3.4);
-      arm.rotation.set(s * .37 - a * (.37 - s * .12) + .08 * step + h * .53, -.68 - s * .17 - a * .13, s * .14);
+      // Before a blow both his arms are up over his head.
+      const up = kit.stands('cocks', t);
+      arm.rotation.set(s * .37 * (1 - up) - a * (.37 - s * .12) + .08 * step * (1 - up) + h * .53 - 1.75 * up, (-.68 - s * .17) * (1 - up) + s * .45 * up - a * .13, s * .14);
       arm.scale.z = 1 + (s > 0 ? .06 + a * .14 : 0);
       palm.rotation.set(2.77 - a * 1.39 + .2 * sin(t * 3.4 + s), -.35 + .24 * s, s * .25 * a);
       leg.rotation.set(s * (.27 + step * .14 + a * (s < 0 ? .21 : .49)), 0, s * .13 + (s > 0 ? .45 * a : 0));
@@ -627,6 +630,9 @@ function clockworks(kit: Kit) {
     }
   });
   const knob = joint(body, 0, -14, 21);
+  // How far each setting is from 1:1, by the way the machine stands on it; on 1:1 its output is ajar, or gapes.
+  const settings: readonly (readonly [Stance, number])[] = [['rough', -2], ['coarse', -1], ['ajar', 0], ['gapes', 0], ['fine', 1], ['veryFine', 2]];
+  let dial: number | null = null;
   knob.box(red, 0, 8, .6, 4.6, 13, 3);
   knob.shape(red, new THREE.ConeGeometry(5.7, 7.8, 4), 0, 13.3, 1);
   disc(knob, bronze, 0, 0, 2, 10.3, 5);
@@ -651,9 +657,16 @@ function clockworks(kit: Kit) {
     small.position.z = 2 + 7 * sin(PI * h);
     drive.rotation.z = rightAngle + PI + (20 * rightAngle + travel - PI) / 14;
     pulley.rotation.z = drive.rotation.z;
+    // It turns from the setting it was on to the one it is on, and stays there; with no fight to say one, it goes to and fro.
     const select = Math.min(1, a * 1.55);
-    const even = Math.max(kit.stands('ajar', t), kit.stands('gapes', t));
-    knob.rotation.z = -step * (1 - cos(PI * tick / 4)) * .5 * (1 - select) * (1 - even) + 2 * step * select;
+    let held = 0, sum = 0;
+    for (const [so, at] of settings) {
+      const part = kit.stands(so, t);
+      held += part;
+      sum += part * at;
+    }
+    if (held > 0) dial = sum / held;
+    knob.rotation.z = dial === null ? -step * (1 - cos(PI * tick / 4)) * .5 * (1 - select) + 2 * step * select : -step * dial;
     // On 1:1 its output stands open a crack, and wide once he has aimed at it (foe-acts.ts `STANCES`).
     const open = .62 * kit.stands('ajar', t) * (1 + .07 * sin(t * 9)) + 1.9 * kit.stands('gapes', t);
     output.rotation.y = Math.max(open, 2.76 * Math.min(1, Math.max(0, (a - .25) * 3.1)) ** 2);

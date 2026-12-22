@@ -225,7 +225,8 @@ export type DropResult = "taken" | "none";
 export function startDrag(opts: {
   readonly uid: number;
   readonly from: string;
-  readonly event: PointerEvent;
+  /** The press; a drag begun some other way than by a press on the card (a finger that read it, ui/hand/finger.ts) gives its parts. */
+  readonly event: Pick<PointerEvent, "button" | "isPrimary" | "pointerId" | "pointerType" | "clientX" | "clientY" | "target">;
   /** The card's box in design pixels (`designRect` of the pressed card): its ghost is drawn at its size. */
   readonly card: Rect;
   readonly blocked: () => boolean;
@@ -233,6 +234,10 @@ export function startDrag(opts: {
   readonly onDrop: (uid: number, target: string | null, held: DragState) => DropResult;
   /** A drop on no target asks `onDrop` too, with null: a card lifted off a board goes back to the hand. */
   readonly away?: boolean;
+  /** What is under a point of the page, in design px, in the place of the page's `data-drop` boxes: the card's own places. */
+  readonly over?: (x: number, y: number) => string | null;
+  /** The card lifted sprang back with nothing asked of `onDrop`: Escape, or a pointer taken away. */
+  readonly onLost?: () => void;
   readonly store?: DragStore;
 }): void {
   const e = opts.event;
@@ -256,6 +261,7 @@ export function startDrag(opts: {
     if (opts.from === "hand" || opts.away === true) hand = designRect(document.querySelector('[data-zone="hand"]'));
   };
   const over = (point: { x: number; y: number }): Required<Pick<DragState, "over" | "on">> => {
+    if (opts.over !== undefined) return { over: opts.over(point.x, point.y), on: null };
     const t = hand !== null && inside(hand, point.x, point.y, 0) ? null : targetUnder(targets, point.x, point.y, opts.from === "hand" ? SEAM : SLOP);
     return { over: t?.name ?? null, on: t?.rect ?? null };
   };
@@ -338,7 +344,9 @@ export function startDrag(opts: {
     stop();
     const s = store.get();
     store.set(null);
-    if (dragging && s !== null) store.springBack(s);
+    if (!dragging || s === null) return;
+    store.springBack(s);
+    opts.onLost?.();
   };
   const hidden = (event: Event) => {
     if (document.visibilityState === "hidden") cancel(event);

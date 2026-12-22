@@ -8,6 +8,7 @@
 import type { ReactNode } from "react";
 import { useRef } from "react";
 import type { CardFaceView } from "../../../../core/src/index.ts";
+import { relicsOffered } from "../../../../core/src/index.ts";
 import type { ActionKey, Legal, ViewProps } from "../../../src/game.ts";
 import { PHONE } from "../../../src/theme/css.ts";
 import { ActionButton } from "../../../src/ui/Button.tsx";
@@ -234,7 +235,7 @@ export function PhoneReward(props: Props) {
   const take = (card: string) => legal.find((l) => l.action.t === "takeCard" && l.action.card === card)?.key ?? null;
   const keep = (relic: string) => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
-  const relics = choice !== null && choice.choice !== "card" ? choice.options : [];
+  const relics = choice !== null ? relicsOffered(choice) : [];
   return (
     <>
       <Bar {...props} />
