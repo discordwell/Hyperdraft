@@ -149,8 +149,11 @@ export function bestRow(values: readonly (readonly number[])[], sure = SURE): nu
   return best.row;
 }
 
-/** The search of the turn after, as small as C3's rollouts' (encounter-search.ts): its draws are read as the sample has them. */
-export const smallSearch = (params: T2Params, steps: number): T2Params => ({ ...params, beam: Math.min(4, params.beam), maxNodes: Math.min(24, params.maxNodes), chanceSamples: 0, habitSamples: 0, maxSteps: steps });
+/** The search of the turn after: in 600 steps as wide as C3's rollouts' (encounter-search.ts), and wider with more. Its draws are read as the sample has them. */
+export function smallSearch(params: T2Params, steps: number): T2Params {
+  const wide = (most: number, at600: number): number => Math.min(most, Math.max(at600, Math.round((at600 * steps) / 600)));
+  return { ...params, beam: wide(params.beam, 4), maxNodes: wide(params.maxNodes, 24), chanceSamples: 0, habitSamples: 0, maxSteps: steps };
+}
 
 /** The plan to play of those `result` found on `model.sample(0)`: the one whose next turn ends best, over `ahead.samples`. */
 export function lookOn(game: Game, model: PublicModel, result: SearchResult, params: T2Params, ahead: Ahead, counter: SearchCounter): Plan {
