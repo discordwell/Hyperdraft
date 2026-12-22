@@ -10,8 +10,8 @@
 //   changes no chunk. The worker loads the sim's whole index, so every sim file is read: a run is the same whichever of
 //   them loads first (the probe pack's arms, digest 47fc94f92e80, under either order), but what a file only loaded
 //   does at its load is not proved nothing;
-// - **the data its players read by path**: the sim's run policy tables (packages/sim/policy), which the players read
-//   by name and which no hash named before (a refit there left every chunk and result standing);
+// - **the data its players read by path**: the sim's run policy tables (packages/sim/policy) and the game's own, which
+//   the players read by name and which no hash named before (a refit there left every chunk and result standing);
 // - **as a run reads them**: a file's TypeScript types and its comments are not run, so a change to a comment or a
 //   type alone changes no chunk. White space is read as one space, or one line break where it holds one (a line
 //   break can end a statement).
@@ -24,6 +24,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
+import { OWN_TABLE } from "@yard/sim";
 import { PLAY_SILENT } from "./census.ts";
 
 // ---- a file as a run reads it ------------------------------------------------------------------------------------------
@@ -262,7 +263,7 @@ export function filesNamed(yardRoot: string, x: unknown, out: Set<string> = new 
  * What a chunk of whole runs by arm rests on of the code: the files the worker thread that plays it loads (worker.ts
  * and what it imports, every job's module and the sim's whole index among them), what the game's pack imports of the
  * code (its mechanics, core's, the shared modules'), the files the players' specs name (a fitted run policy, a lift
- * table) and the sim's run policy tables, which the players read by name; each as a run reads it. Not the game's whole
+ * table), the game's own run policy table and the sim's, which the players read by name; each as a run reads it. Not the game's whole
  * players folder: delve's holds its forks and measuring tools, which import the harness and every sim file, and which no
  * such run loads. Not the pack's content: each chunk is keyed by the content its arm plays. `read` stands in for the
  * disk in a test.
@@ -271,6 +272,9 @@ export type CensusCode = { readonly pack: string; readonly specs: readonly unkno
 
 export function censusCodeFiles(yardRoot: string, x: CensusCode, read?: (path: string) => string): string[] {
   const named = filesNamed(yardRoot, x.specs);
+  // A player that names no run policy plays by the game's own table, where it keeps one (sim own-table.ts).
+  const own = resolve(dirname(dirname(resolve(x.pack))), OWN_TABLE);
+  if (existsSync(own)) named.add(own);
   // A chunk runs on discover's worker thread, which loads every job's module and the sim's whole index.
   const roots = [join(yardRoot, "packages/discover/src/worker.ts"), x.pack, ...named, join(yardRoot, "packages/sim/policy")];
   // The pack's own folder is content, which every chunk is keyed by already, arm by arm (arm-standing.ts armContent):

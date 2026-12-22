@@ -17,6 +17,7 @@ import { NO_OVERRIDES, applyOverrides, withNumbers } from "./overrides.ts";
 import type { T2Params } from "./turn-search.ts";
 import { EVAL_WEIGHTS } from "./eval.ts";
 import type { PolicyTable } from "./policy.ts";
+import { namedTable, tableFor } from "./own-table.ts";
 import { LINE_WEIGHTS, RUN_TABLE, checkLine, loadTable } from "./run-policy.ts";
 import type { LookaheadParams } from "./lookahead.ts";
 import { LOOKAHEAD_DEFAULTS, LookaheadBot } from "./lookahead.ts";
@@ -119,17 +120,20 @@ export function isArchetype(s: string): s is Sym {
 
 const tables = new Map<string, PolicyTable>();
 
-/** The run policy table a spec plays by: its `policy` file (read once per thread), or the default. */
-export function tableOf(spec: BotSpec): PolicyTable {
-  if (spec.policy === undefined) return RUN_TABLE;
+/**
+ * The run policy table a spec plays `game` by: its `policy` file (read once per thread; refused when it is another
+ * game's), or the one that is this game's (own-table.ts). With no game, the file unchecked or the shipped table.
+ */
+export function tableOf(spec: BotSpec, game?: Game): PolicyTable {
+  if (spec.policy === undefined) return game === undefined ? RUN_TABLE : tableFor(game);
   let t = tables.get(spec.policy);
   if (t === undefined) tables.set(spec.policy, (t = loadTable(spec.policy)));
-  return t;
+  return game === undefined ? t : namedTable(game, spec.policy, t);
 }
 
-/** The options a spec builds a bot with: its search numbers, weights and variant. */
-export function botOptions(spec: BotSpec): BotOptions {
-  const table = tableOf(spec);
+/** The options a spec builds a bot with: its search numbers, variant and weights, those of the game it plays when given. */
+export function botOptions(spec: BotSpec, game?: Game): BotOptions {
+  const table = tableOf(spec, game);
   return {
     ...BOT_DEFAULTS,
     t2: { ...BOT_DEFAULTS.t2, ...spec.t2, weights: withNumbers(EVAL_WEIGHTS, spec.eval) },
@@ -147,16 +151,16 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
   }
   if (spec.offers !== undefined) {
     const { offers, ...own } = spec;
-    const o = botOptions(own);
+    const o = botOptions(own, game);
     return new OfferRuleBot(game, makeBot(game, own), offers, { run: o.run, variant: o.variant });
   }
   if (spec.route !== undefined) {
     const { route, ...own } = spec;
     return new RandomRoute(makeBot(game, own), route.salt);
   }
-  const o: BotOptions = { ...botOptions(spec), draft: spec.draft === undefined ? null : makeDrafter(game, spec.draft) };
+  const o: BotOptions = { ...botOptions(spec, game), draft: spec.draft === undefined ? null : makeDrafter(game, spec.draft) };
   if (spec.watch !== undefined && (spec.bot === "t2" || spec.bot === "greedy" || spec.bot === "p4")) {
-    const wider = botOptions(widerSpec(spec, spec.watch.width)).t2;
+    const wider = botOptions(widerSpec(spec, spec.watch.width), game).t2;
     const inner = spec.bot === "p4" ? new LookaheadBot(game, o, lookaheadParams(spec.lookahead)) : new SearchBot(game, o, spec.bot === "greedy");
     const watched = new WatchedBot(game, inner, spec.bot === "greedy" ? { ...wider, maxNodes: 1, chanceSamples: 0, beam: spec.watch.width } : wider, spec.watch.margin, spec.watch.every ?? 1);
     // The reference's boss fights stay C3's (its plays unchanged by the watch); the turns read are T2's.

@@ -33,7 +33,9 @@
 //   --boss-c3 W,R,H             a boss's fight played by C3 with W candidates, R rollouts each, H turns on (bots.ts BossSearchBot)
 //   --eval path=N               an EVAL_WEIGHTS override, repeatable (enemyHp=0.5, enemyStatus.grit=-2)
 //   --run name=N                a run policy weight override, repeatable (study=4)
-//   --policy PATH|NAME          play by this run policy table (one `pnpm sim:fit` wrote, or a name in policy/: prior) in place of policy/run-policy.json
+//   --policy PATH|NAME          play by this run policy table (one `pnpm sim:fit` wrote on this game, or a name in policy/: prior); another game's is
+//                               refused. Without it: policy/run-policy.json on the game it was fitted on, else the game's own
+//                               players/run-policy.json, else prior (own-table.ts)
 //   --la-samples N --la-horizon N --la-boss 0|1 --la-beam N --la-nodes N --la-chance N   P4's lookahead numbers (and the fit's rollouts')
 //   --la-kinds card,relic,board,fence,hub   the run decisions P4 makes by lookahead (default all; hub: a module's act between fights)
 //   --rs-samples N --rs-gain-samples N --rs-relics N --rs-cache 0|1   the run search's numbers (run-search.ts RunSearchParams)

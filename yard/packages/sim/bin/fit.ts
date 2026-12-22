@@ -46,7 +46,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Agreement, BuildModel, CensusSums, FitDecisions, FitLabel, FitParams, FitResult, JobKind, PolicyTable, RunPolicy } from "../src/index.ts";
-import { DEFAULT_GAME } from "@yard/core";
+import { DEFAULT_GAME, contentHash } from "@yard/core";
 import { FIT_DEFAULTS, MATTERS, PRIOR_RATES, PRIOR_WEIGHTS, agreement, applyOverrides, boardVerdicts, cardVerdicts, chunk, decisionsOf, describeSpec, fitWeights, loadGame, needBench, parseFlags, priorWeights, ratesOf, runJobs, seedsOf, tableOf, withBench, withBuildValue } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
@@ -86,7 +86,7 @@ const buildModel = own["build-value"] === undefined ? null : (JSON.parse(readFil
 const bench = benchFlag || (benchActs > 0 && buildModel === null);
 const hold = (own["hold"] ?? "rest,restLow").split(",").filter((k) => k.length > 0);
 const overridden = flags.overrides.tuning.length + flags.overrides.content.length > 0 || flags.difficulty === "hard";
-// policy/run-policy.json is the table every game's bots load: only the first game's plain fit writes it.
+// policy/run-policy.json is the table the first game's bots load: only that game's plain fit writes it.
 const other = flags.gameId !== DEFAULT_GAME;
 const dir = resolve(own["dir"] ?? fileURLToPath(new URL(`../out/fit${other ? `-${flags.gameId}` : ""}${overridden ? "-overridden" : ""}`, import.meta.url)));
 const write = resolve(own["write"] ?? (overridden || other ? join(dir, "table.json") : fileURLToPath(new URL("../policy/run-policy.json", import.meta.url))));
@@ -116,7 +116,7 @@ const log = (s: string) => console.log(`[${secs()} s] ${s}`);
 const setup = { game: flags.game, overrides: flags.overrides, difficulty: flags.difficulty };
 const game = applyOverrides(await loadGame(flags.game), flags.overrides);
 if (bench) needBench(game, flags.gameId, "sim:fit with the bench");
-const start = tableOf(spec);
+const start = tableOf(spec, game);
 log(`run policy refit: ${describeSpec({ spec, overrides: flags.overrides, difficulty: flags.difficulty, gameId: flags.gameId })}; ${rounds} round(s) of ${Array.from({ length: rounds }, (_, r) => roundRuns(r + 1)).join(", ")} runs, ${samples} samples a decision, ${workers} workers; dir ${dir}`);
 
 /** Runs jobs of one kind, each result saved to its file; a file already there is read back instead. */
@@ -242,7 +242,7 @@ if (result !== null) {
   console.log(`\nBoard days: each off-duty option and elite lead less the best other lead (HP of act damage plus ${benchActs} act(s) of the STAND-IN bench, + is better), by day and HP:`);
   for (const b of boardRows) console.log(`  ${b.option.padEnd(10)} ${b.when.padEnd(22)} n ${String(b.n).padStart(4)}  ${b.lessBestLead >= 0 ? "+" : ""}${b.lessBestLead.toFixed(2)} +- ${(1.96 * b.se).toFixed(2)}  best ${pc(b.best)}`);
   console.log(`Per-card lookahead verdicts and picks: ${join(dir, "cards.tsv")}`);
-  const table: PolicyTable = { version: 1, about, weights: result.weights, rates, ...reads };
+  const table: PolicyTable = { version: 1, fitted: { game: flags.gameId, name: game.content.name, content: contentHash(game.content) }, about, weights: result.weights, rates, ...reads };
   mkdirSync(dirname(write), { recursive: true });
   writeFileSync(write, JSON.stringify(table, null, 1) + "\n");
   log(`wrote ${write}`);

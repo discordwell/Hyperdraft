@@ -11,6 +11,7 @@ import type { Drafter } from "./drafter.ts";
 import { draftKey } from "./drafter.ts";
 import type { RunPolicy } from "./policy.ts";
 import type { RunVariant, Scored } from "./run-policy.ts";
+import { runPolicyFor } from "./own-table.ts";
 import { NO_VARIANT, RUN_POLICY, runChoice } from "./run-policy.ts";
 import type { Plan, SearchCounter, SearchResult, T2Params } from "./turn-search.ts";
 import { T2_DEFAULTS, decisionCounter, pendingChoice, resolvePending, searchTurn } from "./turn-search.ts";
@@ -53,6 +54,9 @@ export type BotOptions = {
 };
 
 export const BOT_DEFAULTS: BotOptions = { t2: T2_DEFAULTS, run: RUN_POLICY, variant: NO_VARIANT, draft: null };
+
+/** The defaults on a game: BOT_DEFAULTS, drafting by the table that is this game's (own-table.ts). */
+export const defaultsFor = (game: Game): BotOptions => ({ ...BOT_DEFAULTS, run: runPolicyFor(game) });
 
 /** The legal action a bot's choice is, or a throw: one the observation lists, or any answer to its pending scry. */
 export function legalFor(obs: Observation, action: Action): LegalAction {
@@ -148,7 +152,7 @@ export class SearchBot implements Bot {
   private readonly game: Game;
   private readonly o: BotOptions;
   private readonly greedy: boolean;
-  constructor(game: Game, o: BotOptions = BOT_DEFAULTS, greedy = false) {
+  constructor(game: Game, o: BotOptions = defaultsFor(game), greedy = false) {
     this.game = game;
     this.o = o;
     this.greedy = greedy;

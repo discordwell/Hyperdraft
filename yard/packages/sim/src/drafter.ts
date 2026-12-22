@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import type { Action, ActionKey, Difficulty, Game, Observation } from "@yard/core";
 import { contentHash, facesTaken } from "@yard/core";
 import { mix, unit } from "./model.ts";
+import { mostlyElsewhere } from "./own-table.ts";
 import type { RunWeights } from "./policy.ts";
 import { moneyInHealth } from "./policy.ts";
 
@@ -94,7 +95,11 @@ export function makeDrafter(game: Game, spec: DraftSpec): Drafter {
   const table = loadLiftTable(spec.table);
   const hash = contentHash(game.content);
   if (spec.anyContent !== true && table.contentHash !== hash)
-    throw new Error(`the lift table ${spec.table} was read on content ${table.contentHash}, and this game's is ${hash}: read the census again, or draft with anyContent`);
+    throw new Error(`the lift table ${spec.table} was read on content ${table.contentHash}, and this game's is ${hash}: use one read on this content, or lift-any:PATH where only the numbers changed`);
+  const cards = [...new Set(table.contexts.flatMap((c) => Object.keys(c.cards)))];
+  const here = mostlyElsewhere(game, cards);
+  if (here !== null)
+    throw new Error(`the lift table ${spec.table} is not this game's (${game.content.name}): it was read on ${table.game}, and ${here} of the ${cards.length} cards it lifts are this game's. Leave --draft out to draft by the player's own table`);
   return { spec, table };
 }
 
