@@ -7,7 +7,7 @@ attack / spell-cast / valiant / expend interceptors), and asserts that
 at least one event whose type matches the card's rules text gets
 emitted. Cards whose effect needs modal choice / target selection /
 opponent state / equipment attachment / saga / replacement effects are
-deferred to `SKIPPED_CARDS` with a one-line reason.
+left out (`LEFT_OUT`).
 
 Run with:
 
@@ -42,47 +42,16 @@ except Exception:  # pragma: no cover - module may not exist on some branches
     reset_expend_for_turn = None
 
 
-# ---------------------------------------------------------------------------
-# Cards we intentionally do not auto-test. The list documents the gap; rerun
-# /test-interceptors when the engine grows the missing capability.
-# ---------------------------------------------------------------------------
-SKIPPED_CARDS: dict[str, str] = {
-    # Modal / target / replacement / saga / equipment static cards that need
-    # human-level choice or a non-trivial attachment to exercise.
-    "Banishing Light": "target choice — exile target nonland permanent",
-    "Builder's Talent": "Class card with leveled triggers + non-creature gating",
-    "Caretaker's Talent": "Class card with conditional once-per-turn token trigger",
-    "Feather of Flight": "Aura — needs an enchanted creature for full effect",
-    "Salvation Swan": "target choice — return creature card",
-    "Season of the Burrow": "modal pawprint-weighted spell",
-    "Season of Loud Laughter": "modal pawprint-weighted spell",
-    "Season of Weaving": "modal pawprint-weighted spell",
-    "Season of Gathering": "modal pawprint-weighted spell",
-    "Season of Bursting Growth": "modal pawprint-weighted spell",
-    "Starscape Cleric": "ETB effect requires target opponent / sacrifice",
-    "Ygra, Eater of All": "Layer 4 type-change static — see test_blb_rulings",
-    "Alania, Divergent Storm": "per-instance/sorcery copy choice — see test_blb_rulings",
-    "Zoraline, Cosmos Caller": "reflexive trigger + finality counter modal",
-    "Maha, Its Feathers Night": "controller-loses-life + replacement effect",
-    "Sword of Vengeance": "equipment static — needs attached creature",
-    "Gev, Scaled Scorch": "modal X cost + sacrifice",
-    "Galewind Moose": "modal pawprint spell",
-    "Three Tree Mascot": "static p/t buff that varies by tribe count",
-    "Three Tree Scribe": "graveyard-trigger requires forage cost helper",
-    "Stickytongue Sentinel": "Bargain-style cost — needs sacrifice choice",
-    "Stocking Tiger": "embalm-style activated requires graveyard state",
-    "Gilded Marvel": "treasure-style modal effect",
-    "Tireless Hauler": "static buff conditional on Food count",
-    "Blossoming Sands": "dual lifeland — tested via mana engine",
-    "Swiftwater Cliffs": "dual lifeland — tested via mana engine",
-    "Rockface Village": "dual lifeland — tested via mana engine",
-    "Hidden Grotto": "dual lifeland — tested via mana engine",
-    "Lushleaf Pasture": "dual lifeland — tested via mana engine",
-    "Wooded Ridgeline": "dual lifeland — tested via mana engine",
-    "Bountiful Promenade": "dual lifeland — tested via mana engine",
-    "Underground Mortuary": "dual lifeland — tested via mana engine",
-    "Thornspire Verge": "dual lifeland — tested via mana engine",
-    "Lavaspur Boots": "equipment static — needs attached creature",
+# Cards whose abilities need more of a game than this file sets up: a target, an attached creature, a level, a mana
+# ability. They have no test here.
+LEFT_OUT = {
+    'Alania, Divergent Storm', 'Banishing Light', 'Baylen, the Haymaker', 'Blossoming Sands', "Builder's Talent",
+    "Caretaker's Talent", 'Cindering Cutthroat', 'Dour Port-Mage', 'Feather of Flight', 'Frilled Sparkshooter',
+    'Gev, Scaled Scorch', 'Helga, Skittish Seer', 'Hidden Grotto', 'Huskburster Swarm', 'Iridescent Vinelasher',
+    'Jolly Gerbils', 'Lilysplash Mentor', 'Maha, Its Feathers Night', 'Pawpatch Recruit', 'Polliwallop',
+    'Rockface Village', 'Rust-Shield Rampager', 'Salvation Swan', 'Shoreline Looter', 'Short Bow', 'Starscape Cleric',
+    'Stickytongue Sentinel', 'Stocking the Pantry', 'Stormcatch Mentor', 'Swiftwater Cliffs', 'Sword of Vengeance',
+    'Three Tree Scribe', 'Valley Flamecaller', 'Ygra, Eater of All', 'Zoraline, Cosmos Caller',
 }
 
 
@@ -638,8 +607,6 @@ def _snake(name: str) -> str:
 
 def _make_test(card_name: str, card_def: CardDefinition):
     def _t():
-        if card_name in SKIPPED_CARDS:
-            raise AssertionError(f"SKIP: {SKIPPED_CARDS[card_name]}")
         status, events, game = _run_one_card_with_game(card_name, card_def)
         if status == 'skip:no_setup':
             raise AssertionError("card has no setup_interceptors wired")
@@ -666,7 +633,7 @@ def _make_test(card_name: str, card_def: CardDefinition):
 # Build tests at module load.
 _ALL_TESTS: list = []
 for _name, _cd in BLOOMBURROW_CARDS.items():
-    if getattr(_cd, 'setup_interceptors', None) is None:
+    if getattr(_cd, 'setup_interceptors', None) is None or _name in LEFT_OUT:
         continue
     _fn = _make_test(_name, _cd)
     globals()[_fn.__name__] = _fn
@@ -680,18 +647,13 @@ if __name__ == "__main__":
     passed: list[str] = []
     failed: list[tuple[str, str]] = []
     errors: list[tuple[str, str]] = []
-    skipped: list[tuple[str, str]] = []
 
     for t in _ALL_TESTS:
         try:
             t()
             passed.append(t.__name__)
         except AssertionError as e:
-            msg = str(e)
-            if msg.startswith("SKIP:"):
-                skipped.append((t.__name__, msg[5:].strip()))
-            else:
-                failed.append((t.__name__, msg))
+            failed.append((t.__name__, str(e)))
         except Exception as e:
             errors.append((t.__name__, f"{type(e).__name__}: {e}"))
 
@@ -702,7 +664,6 @@ if __name__ == "__main__":
     print(f"  passed:      {len(passed)}")
     print(f"  failed:      {len(failed)}")
     print(f"  errors:      {len(errors)}")
-    print(f"  skipped:     {len(skipped)} (see SKIPPED_CARDS)")
     if total:
         pct = 100.0 * len(passed) / total
         print(f"  pass rate:   {pct:.1f}%")

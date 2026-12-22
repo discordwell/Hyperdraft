@@ -12,7 +12,8 @@ export interface CardGame {
 }
 
 export const CARD_GAMES: readonly CardGame[] = [
-  { id: 'hearthstone', name: 'Hearthstone', line: 'Burn your own cards for the mana to play the rest.' },
+  // owner 2026-12-22, on its name: "Nine Fires is a good name."
+  { id: 'hearthstone', name: 'Nine Fires', line: 'Burn your own cards for the mana to play the rest.' },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'] },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'They’ve laid a card face down. Attack anyway?',
@@ -26,7 +27,8 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'] },
   { id: 'scp', name: 'SCP: Subvert', line: 'One of you keeps the monsters locked up. The other breaks in.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'] },
-  { id: 'clankers', name: 'Clankers', line: 'Build a robot out of parts and knock theirs to bits.' },
+  { id: 'clankers', name: 'Clankers', line: 'Build a robot out of parts and knock theirs to bits.',
+    faces: ['clankers/CLAN/apex_hulk.png', 'clankers/CLAN/bulwark_frame.png'] },
   { id: 'finance', name: 'Finance', line: 'Get rich on borrowed money before the bill comes.' },
 ];
 

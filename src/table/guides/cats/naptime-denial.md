@@ -4,11 +4,11 @@ Their house is the one that suffers. Their sunbeam pays 1 a cat, so they must li
 
 ## What to keep
 
-The Bedraggled Earl until their bowl stands one below its limit. Princess Mayhem the Fourth until one of their places is much fuller than yours. Jealous Delilah for a side that lives by its couch.
+The Bedraggled Earl until their bowl stands one below its limit. Princess Mayhem the Fourth until one of their places is much fuller than yours. Madam Inkblot for the last rounds: a cat of yours that has done its work, or done harm, goes for 4 points.
 
 ## Lines
 
-Lead Hairball for the bowl when they have three there: the smaller number wins, so he goes home with them and all are sick. Lead Eclipse for the sunbeam when they have filled it: it then pays nothing at all.
+Lead Hairball for the bowl when they have three there: the smaller number wins, so he goes home with them and all are sick. The Yowling Stranger, lost the same way, makes all their cats 3 worse. Lead Eclipse for the sunbeam when they have filled it: it then pays nothing at all.
 
 The Landlord pays 1 for each cat on their couch, and nobody can be stopped from sitting down.
 

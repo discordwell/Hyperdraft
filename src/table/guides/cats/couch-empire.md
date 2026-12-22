@@ -8,7 +8,7 @@ Crumpet, for a trick you cannot win: she sits on your couch even so. The Brigadi
 
 ## Lines
 
-Toby on the couch counts twice, for four better. The Penumbra Twin counts there from anywhere, so win points with her. Duchess Velvet moves somebody from the couch to the sunbeam in the last rounds, when the couch has done its work.
+Toby on the couch counts twice, for four better. The Penumbra Twin counts there from anywhere, so win points with her. Duchess Velvet moves somebody from the couch to the sunbeam in the last rounds, when the couch has done its work; Madam Inkblot sends one away for 4 points.
 
 ## Traps
 

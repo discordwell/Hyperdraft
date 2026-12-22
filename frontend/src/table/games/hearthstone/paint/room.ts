@@ -95,7 +95,7 @@ export function field(w: number, h: number, k: number, whose: 'you' | 'foe', ris
   const ridge = (u: number) => (mine ? 0.42 + 0.12 * Math.sin(u * 3.1 + 0.6) + 0.05 * Math.sin(u * 9 + 2)
     : 0.78 - 0.34 * Math.max(0, 1 - Math.abs(u - 0.74) * 3.4) - 0.24 * Math.max(0, 1 - Math.abs(u - 0.28) * 4) + 0.03 * Math.sin(u * 31));
   const [sky, land]: Colour[][] = mine
-    ? [['#fff3c8', '#ffe4a0', '#fdd27a'], ['#f3b54e', '#e59a3a', '#cf7b2c']]
+    ? [['#fdf1cf', '#fbe6b4', '#f7d898'], ['#efc680', '#e6b369', '#d99e55']]
     : [['#7fb0dc', '#a9cbe6', '#cfe4ef'], ['#5b7fb6', '#4a689f', '#3b5288']];
   const at: Fill = (x, y) => {
     const v = y / h, edge = ridge(x / w);
