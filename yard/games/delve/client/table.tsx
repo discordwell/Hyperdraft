@@ -1087,7 +1087,8 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
  */
 export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
   const d = noise?.draws ?? null;
-  return d === null || !d.foes.includes(uid) ? [] : [{ glyph: "closing", n: d.turns, tip: { title: "The dark draws in", line: drawsWords(d) } }];
+  const foe = d?.foes.find((x) => x.uid === uid);
+  return d === null || foe === undefined ? [] : [{ glyph: "closing", n: d.turns, tip: { title: "The dark draws in", line: `${drawsWords(d)} Take ${foe.more} more health off this one and it stops.` } }];
 }
 
 /** The Lake Serpent's coils, as its health bar is cut into them. */
