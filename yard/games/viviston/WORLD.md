@@ -31,6 +31,11 @@ tendon and skin, larger than anything of the same strength. Her fins are radiato
 one person again, with knees. Hardly anybody does. A body of ours is flesh: skin, muscle, tendon, bone, membrane, vessel, gland, tubes, and machines taken into tissue.
 **No shells, no claws, no pincers, no insects, no crabs**, on us or on them: that is another game's.
 
+**How a body of ours is thought out** (asked for so, 2026-12-22): from the work, never from a person with something added. The change goes
+all through: no waist, no trunk with a tail, nothing anybody has met in a story book (no mermaid, no centaur, no angel). The face is a
+human face of life size and sits where the work puts it: in a palm, in the middle of a leaf, in the forehead of a hauler. Size runs from a
+forearm to fourteen metres. Nobody wears clothes of ours: heat film, tethers, insulating sleeves, worn, grey or faded orange, or nothing.
+
 **Freeport Viviston** is where all shapes go. It hangs in the long night behind Corrigan, a ringed giant, sixty kilometres of
 grown city that lives on borrowed light: forty mirrors in high orbit, a quarter of the city to each. The siege takes the mirrors.
 Every day one more quarter goes dark. It lives, but it is cold and can do nothing. A lit quarter can turn its mirror on a ship.
