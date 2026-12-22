@@ -1,6 +1,6 @@
 # Harrow, 1931: the build of 22 December 2026, 08:02 (719d35c45), read by 08:45
 
-It stands for a963c3a7b too, hosted at 08:33 with new paintings: five of the first six runs of both on the same seeds came out alike, and the sixth parted only in its last act.
+It stands for a963c3a7b too, hosted at 08:33: 12 runs of both on the same seeds ended the same way, 7 of them alike to the last card and point of health. The other five part in Act 3, at Ashworth's Mirrors or the Civic Improvement Ball, which play a little differently now.
 
 - **Big Sal's Back Office is still where a run ends.** A player with a person's habits (takes hard fights as soon as they open, makes cards better rather than rests, takes every gift) met him in 42 runs and lost 24, 19 of them from full health. Met on day 2 or 3 he beat it 20 times in 29, from day 4 to 7 4 times in 13. The strongest test player waits until day 8 and lost none of 34 there. The build before read the same.
 - The School on Cable Street, the other hard fight of Act 1, ended 9 more of that player's runs, 4 of them on day 3. In all 33 of its 45 runs ended in Act 1.

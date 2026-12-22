@@ -2,7 +2,8 @@
 // a panel at the right on a desk and a sheet over the box on a phone. An ask box on top (where the wiki file stands
 // beside the page), then the page: a term's name, short, page, what makes it and what reads it (cards drawn small as the
 // game draws them, each opening its own page) and the rules it rests on; a card's, a trophy's, a foe's or a rule's
-// words and links. A way back and a close mark. Opening it changes no game state (wiki/store.ts); the page under it is
+// words and links. Where the build wrote the page a run is planned from (packages/wiki/src/plan/), a control over every
+// page leads to it, drawn wide. A way back and a close mark. Opening it changes no game state (wiki/store.ts); the page under it is
 // inert while it is open (app/App.tsx), and Escape closes it.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -20,7 +21,7 @@ import type { Answered } from "./questions.ts";
 import { questionsLike } from "./questions.ts";
 import type { Answer } from "./search.ts";
 import { answerLinks, answerLocal, termPages } from "./search.ts";
-import { wiki } from "./store.ts";
+import { PLAN_PAGE, wiki } from "./store.ts";
 import { useTerms } from "./terms.ts";
 
 /** The panel's words (brand.md: few, said aloud). */
@@ -37,6 +38,7 @@ export const WIKI_WORDS = {
   see: "See",
   missing: "No page for that here.",
   why: "Why not?",
+  plan: "Plan a run",
 } as const;
 
 /**
@@ -142,9 +144,11 @@ function WikiPanel() {
   }, [state.why]);
 
   const tap = phone ? 44 : 32;
+  const planning = page === PLAN_PAGE;
+  const name = planning ? WIKI_WORDS.plan : WIKI_WORDS.title;
   const panel: CSSProperties = phone
     ? { position: "absolute", inset: 0, padding: "8px 12px 0" }
-    : { position: "absolute", top: 0, right: 0, bottom: 0, width: "min(440px, 100%)", padding: 12, borderLeft: "var(--stroke) solid var(--paper)" };
+    : { position: "absolute", top: 0, right: 0, bottom: 0, width: planning ? "min(1240px, 100%)" : "min(440px, 100%)", padding: 12, borderLeft: "var(--stroke) solid var(--paper)" };
   return (
     <div data-region="wiki" style={{ position: "absolute", inset: 0, zIndex: PANEL_Z }}>
       {/* The page under it, dimmed: a tap there closes the panel and presses nothing under it. */}
@@ -154,7 +158,7 @@ function WikiPanel() {
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={WIKI_WORDS.title}
+        aria-label={name}
         className="ink"
         data-sheet={phone ? "" : undefined}
         style={{ ...panel, display: "flex", flexDirection: "column", gap: 8, boxShadow: "-8px 0 24px var(--shadow)", textTransform: "none" }}
@@ -165,18 +169,42 @@ function WikiPanel() {
               ‹
             </button>
           )}
-          <h2 style={{ flex: 1, minWidth: 0, margin: 0, fontSize: "var(--fs-lg)" }}>{WIKI_WORDS.title.toUpperCase()}</h2>
+          <h2 style={{ flex: 1, minWidth: 0, margin: 0, fontSize: "var(--fs-lg)" }}>{name.toUpperCase()}</h2>
+          {store.planned && !planning && (
+            <button type="button" data-wiki-link={PLAN_PAGE} onClick={() => wiki.open(PLAN_PAGE)} style={{ minHeight: tap, padding: "0 12px" }}>
+              {WIKI_WORDS.plan.toUpperCase()}
+            </button>
+          )}
           <button type="button" data-wiki-close="" aria-label="Close" onClick={() => wiki.close()} style={{ minWidth: tap, minHeight: tap, padding: 0 }}>
             ✕
           </button>
         </div>
-        {file != null && <AskBox tap={tap} onAsk={(q) => ask(q)} />}
-        <div ref={body} data-wiki-body="" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", fontSize: phone ? 13 : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 }}>
+        {file != null && !planning && <AskBox tap={tap} onAsk={(q) => ask(q)} />}
+        {planning && <PlanFrame />}
+        <div ref={body} hidden={planning} data-wiki-body="" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", fontSize: phone ? 13 : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 }}>
           {answer !== null && <AnswerView answer={answer} byId={byId} tap={tap} like={like} onChoose={choose} />}
-          {page === null ? <WordsIndex pages={pages} tap={tap} /> : <PageView id={page} byId={byId} tap={tap} />}
+          {page === null ? <WordsIndex pages={pages} tap={tap} /> : planning ? null : <PageView id={page} byId={byId} tap={tap} />}
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * The page a run is planned from, which the build wrote beside this one (packages/wiki/src/plan/). A build whose page
+ * could not be drawn has none, and a server's own "not found" is no page of the game's: the panel says so in its words.
+ */
+function PlanFrame() {
+  const [none, setNone] = useState(false);
+  if (none) return <p style={{ margin: 0 }}>{WIKI_WORDS.missing}</p>;
+  return (
+    <iframe
+      data-wiki-page={PLAN_PAGE}
+      title={WIKI_WORDS.plan}
+      src="plan.html?in"
+      onLoad={(e) => setNone(e.currentTarget.contentDocument?.querySelector(".pl") === null)}
+      style={{ flex: 1, minHeight: 0, width: "100%", border: 0, background: "var(--ink)" }}
+    />
   );
 }
 

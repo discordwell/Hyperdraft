@@ -79,8 +79,10 @@ export type BotSpec = {
    * plays: the first game's at five times the beam took minutes a run).
    */
   readonly watch?: { readonly width: number; readonly margin: number; readonly every?: number };
-  /** A strong person's habits laid on top of the player (habits.ts): at a rest, at a fork with a hard fight, at a gift with a catch. */
+  /** A strong person's habits laid on top of the player (habits.ts). */
   readonly habits?: HabitsName;
+  /** The salt of the habits' rolls (`full`): one seed plays another way with another. Absent: 17. */
+  readonly habitsSalt?: number;
   /** Who takes a card at a reward, in the run policy's place (drafter.ts): none, the first offered, at random, or by a lift table. */
   readonly draft?: DraftSpec;
   /** An offer a module lets the player leave: taken every time, or left every time (offers.ts). Absent: the player weighs it. */
@@ -145,8 +147,8 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
   if (spec.line !== undefined) checkLine(game, spec.line);
   // First, so the habits sit on whatever player the rest of the spec makes.
   if (spec.habits !== undefined) {
-    const { habits, ...own } = spec;
-    return new HabitBot(game, makeBot(game, own), habits);
+    const { habits, habitsSalt, ...own } = spec;
+    return new HabitBot(game, makeBot(game, own), habits, { make: (g) => makeBot(g, own), salt: habitsSalt ?? 17 });
   }
   if (spec.offers !== undefined) {
     const { offers, ...own } = spec;
