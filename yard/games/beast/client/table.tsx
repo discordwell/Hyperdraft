@@ -1326,10 +1326,11 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
 
 /**
  * One part of a thing's intent as its chips, with its own words (the move's name and what this part does): a blow, a
- * status, a word to the cage (a cut of the bars), a call. The frames' facts read the intent from the observation,
- * so a part of any other kind (none of beast's things has one) is not drawn. `waiting`: the line behind the Doorman's
- * doors (`CageView.waiting`), whose first All Doors Open lets in. Regression (the Hard tuning, 2026-12-22): that part drew
- * nothing, so no page said on the turn before that anyone was coming in.
+ * status, a word to the cage (a cut of the bars), Fright off itself, a call. The frames' facts read the intent from the
+ * observation, so a part of any other kind (none of beast's things has one) is not drawn. Regression (2026-12-22):
+ * SCP-682's sign went out while its next move was to grow back 15, since Fright off drew nothing. `waiting`: the line
+ * behind the Doorman's doors (`CageView.waiting`), whose first All Doors Open lets in. Regression (the Hard tuning,
+ * 2026-12-22): that part drew nothing, so no page said on the turn before that anyone was coming in.
  */
 export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: Readonly<Record<string, number>> = {}, waiting: readonly string[] = [], counted: string | null = null): IntentChip[] {
   const said = (line: string) => `${i.name}: ${line}.`;
@@ -1354,6 +1355,8 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       if (p.ev === "swing") return [{ glyph: "swing", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "open") return waiting.length === 0 ? [] : [{ glyph: "call", n: null, times: 1, tip: said(`${waiting[0]!} comes in, unless ${numberWord(p.n)} things are out already`) }];
       return p.ev === "cut" ? [{ glyph: "cut", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : p.ev === "call" ? [{ glyph: "call", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : [];
+    case "mend":
+      return [{ glyph: "heal", n: p.amount, times: 1, tip: said(`it takes ${p.amount} Fright off ${p.who === "self" ? "itself" : p.name}`) }];
     case "arrives":
     case "call":
       return [{ glyph: "call", n: p.arrivals.length, times: 1, tip: said(`${p.arrivals.length === 1 ? "one more comes" : `${p.arrivals.length} more come`} in`) }];

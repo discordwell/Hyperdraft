@@ -175,7 +175,7 @@ describe("the glyphs", () => {
   // his thumb, the trophy's ribbon, his pin on the plan, his pick, the prize he hands out.
   it("puts his pink on his own things alone", () => {
     const pink = PALETTE.pink.toUpperCase();
-    const his = ["days", "runs", "left", "play", "cage", "shut", "liked", "trophy", "map", "scare", "chalk", "pick", "gift"];
+    const his = ["days", "runs", "left", "play", "cage", "shut", "liked", "trophy", "map", "scare", "heal", "chalk", "pick", "gift"];
     expect(DRAWN.filter((nm) => coloursIn(glyphs[nm].svg).includes(pink)).sort()).toEqual([...his].sort());
     expect(CHALK).toBe(PALETTE.pink);
   });

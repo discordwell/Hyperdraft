@@ -71,8 +71,8 @@ type Chip = { readonly glyph: string; readonly n: number | null; readonly times:
 
 /**
  * One part of a thing's intent as the chip the page draws it with: a blow, a status, a guard's Cut the Bars, a boss's
- * call (the cage's word, or the chassis's arrivals, by how many come). Any other part (none of beast's things has one)
- * is not drawn, and so not held.
+ * call (the cage's word, or the chassis's arrivals, by how many come), Fright it takes off itself. Any other part (none
+ * of beast's things has one) is not drawn, and so not held.
  */
 function partChips(p: PartView): Chip[] {
   switch (p.part) {
@@ -84,6 +84,8 @@ function partChips(p: PartView): Chip[] {
       if (p.ev === "cut") return [{ glyph: "cut", n: p.n, times: 1 }];
       if (p.ev === "call") return [{ glyph: "call", n: null, times: 1 }];
       return [];
+    case "mend":
+      return [{ glyph: "heal", n: p.amount, times: 1 }];
     case "arrives":
     case "call":
       return [{ glyph: "call", n: p.arrivals.length, times: 1 }];

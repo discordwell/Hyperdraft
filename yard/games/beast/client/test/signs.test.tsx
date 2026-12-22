@@ -240,6 +240,29 @@ describe("the reason over a thing that loses its next move", () => {
   });
 });
 
+// Regression (2026-12-22): SCP-682, hurt, stood with no sign at all while its next move was to grow back 15 Fright.
+describe("the sign over a thing", () => {
+  it("is there for every move that does something, whatever the move does", () => {
+    const bare = Object.values(pack.content.enemies).flatMap((e) =>
+      e.pattern.actions.flatMap((a) => {
+        if (a.effect.length === 0) return [];
+        const f = foeFight([{ key: keyOf(e.id), fright: 1, move: a.name }], []);
+        const { screen } = observe(f.game, f.s);
+        const x = screen.view === "encounter" ? screen.enemies[0] : undefined;
+        return (intentOf(x!, false)?.chips.length ?? 0) > 0 ? [] : [`${e.name}: ${a.name}`];
+      }),
+    );
+    expect(bare).toEqual([]);
+  }, 60_000);
+
+  it("is the Fright that comes off SCP-682 where it grows back, in the move's own words", () => {
+    const f = foeFight([{ key: "scp_682", fright: 40, move: "Grow It Back" }], []);
+    expect(page(f)).toMatch(/data-glyph="heal"/);
+    const { screen } = observe(f.game, f.s);
+    expect(screen.view === "encounter" && intentOf(screen.enemies[0]!, false)?.chips).toEqual([{ glyph: "heal", n: 15, times: 1, tip: "Grow It Back: it takes 15 Fright off itself." }]);
+  });
+});
+
 // "The leftmost card in your hand" goes by the hand as it was drawn, and a Clerk's hand lies from A to Z (2026-12-22).
 describe("the card Sticky Note keeps", () => {
   const opts = { bars: 8, trophies: ["sticky_note"] } as const;

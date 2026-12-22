@@ -160,6 +160,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A4 r3 (LN715): Derealizing, a figure going to dashes.
   // An hourglass: what is written beside it comes a turn from now.
   winds: { svg: line("M5.5 3h13M5.5 21h13M7.4 3c0 5 3.4 6 4.6 9 1.2-3 4.6-4 4.6-9M7.4 21c0-5 3.4-6 4.6-9 1.2 3 4.6 4 4.6 9", 2) + solid("M8.8 20.2c.6-2.6 2.2-3.2 3.2-4.6 1 1.4 2.6 2 3.2 4.6Z"), title: "Winds up" },
+  // The scare's burst, going down: Fright coming off it.
+  heal: { svg: inked(burst(8, 7.8, 4.2, -Math.PI / 2, 9.2, 10.4), PALETTE.pink, 1.4) + line("M18.6 5v14M15.2 15.6l3.4 3.4 3.4-3.4", 2.2), title: "Fright off" },
   fade: { svg: `<circle cx="12" cy="12" r="9.4" fill="none" stroke="${CUR}" stroke-width="2" stroke-dasharray="2.4 3.2"/>` + line("M12 6.6v4.2M12 13.2v4.2M6.6 12h4.2M13.2 12h4.2", 1.6), title: "Fades out of this world" },
   unread: { svg: `<circle cx="12" cy="12" r="9.6" fill="none" stroke="${CUR}" stroke-width="1.6" stroke-dasharray="3 2.6"/>` + line(QUESTION, 2) + dot(12.4, 17.4, 1.3), title: "Unknown move" },
 

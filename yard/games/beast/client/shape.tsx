@@ -564,6 +564,8 @@ export const GLYPHS = [
   "net",
   // 2026-12-22: a thing that winds up, with what its next move hits for
   "winds",
+  // 2026-12-22: a thing that takes Fright off itself (SCP-682 growing back), by the wiki's name for it
+  "heal",
   // A4 r3 (LN715): a spider entity's Derealizing, fading out of this world as the turn ends
   "fade",
   // a dare: its bet and its forfeit
