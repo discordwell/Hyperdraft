@@ -53,6 +53,12 @@ export function famOf<K extends keyof FamStates>(s: CageState, k: K): FamStates[
   return fresh;
 }
 
+/** The families' states of a fight an earlier build saved: what a family keeps now and did not then, as it starts a fight. */
+export function famsFilled(fam: Partial<FamStates>): Partial<FamStates> {
+  const kept = Object.entries(fam) as [keyof FamStates, FamStates[keyof FamStates]][];
+  return Object.fromEntries(kept.map(([k, had]) => [k, { ...(families().find((f) => f.id === k)?.fresh() as object | undefined), ...had }]));
+}
+
 // ---- the points, folded through every family -------------------------------------------------------------------------
 
 /** Each family's point `k`, those that have one, in order. */

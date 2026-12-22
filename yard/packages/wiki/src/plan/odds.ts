@@ -39,9 +39,10 @@ type Standing = {
   readonly met: boolean;
   /** How far each luck has climbed. */
   readonly luck: readonly number[];
-  /** How many of each sort he has, and how many he has been shown. */
+  /** How many of each sort he has, how many he has been shown, and how many he has been shown that were not for sale. */
   readonly had: readonly number[];
   readonly shown: readonly number[];
+  readonly offered: readonly number[];
   /** Whether he has taken a thing of each set a weight leans on. */
   readonly turned: readonly boolean[];
   /** Those he has met in this act who do not stand in it twice. */
@@ -70,21 +71,31 @@ const plus = (ns: readonly number[], at: number, by = 1): readonly number[] => n
 class Ways<W extends { readonly p: number }> {
   private readonly by = new Map<string, W>();
   private readonly key: (w: W) => string;
-  constructor(key: (w: W) => string) {
+  private readonly join: (a: W, b: W) => W;
+  constructor(key: (w: W) => string, join: (a: W, b: W) => W = (a, b) => ({ ...a, p: a.p + b.p })) {
     this.key = key;
+    this.join = join;
   }
   add(w: W): void {
     if (w.p < DUST) return;
     const key = this.key(w);
     const same = this.by.get(key);
-    this.by.set(key, same === undefined ? w : { ...same, p: same.p + w.p });
+    this.by.set(key, same === undefined ? w : this.join(same, w));
   }
   all(): W[] {
     return [...this.by.values()];
   }
 }
 const lucky = (luck: readonly number[]): string => luck.map((l) => l.toFixed(4)).join();
-const standings = (): Ways<Standing> => new Ways((s) => `${s.met}|${lucky(s.luck)}|${s.had.join()}|${s.shown.join()}|${s.turned.join()}|${s.been.join()}`);
+/**
+ * Ways to stand. `mean`: what he has tells no two of them apart and is kept as their mean. Where what he left is drawn
+ * last only a shop asks for it, or a pool run dry, and to follow both counts takes a page forty times as long.
+ */
+const standings = (mean: boolean): Ways<Standing> =>
+  new Ways(
+    (s) => `${s.met}|${lucky(s.luck)}|${mean ? "" : s.had.join()}|${s.shown.join()}|${s.offered.join()}|${s.turned.join()}|${s.been.join()}`,
+    (a, b) => ({ ...a, p: a.p + b.p, had: mean ? a.had.map((n, i) => (n * a.p + b.had[i]! * b.p) / (a.p + b.p)) : a.had }),
+  );
 
 /** The kind of stop, and who stands there where the way says so. */
 export function standsAt(stop: StopId): { readonly kind: StopId; readonly who?: string } {
@@ -100,10 +111,11 @@ export class Odds {
   private readonly id: string;
   private readonly sorts: readonly Sort[];
   private readonly lucks: readonly (readonly [string, Luck])[];
-  /** The pools whose draws bear on it, and whether any of them lets go of what he has, and of what he has seen. */
+  /** The pools whose draws bear on it, and whether any of them lets go of what he has, of what he has seen, and of what he has left. */
   private readonly pools: ReadonlySet<string>;
   private readonly owned: boolean;
   private readonly once: boolean;
+  private readonly left: boolean;
   /** Whether a thing of these pools comes in some acts only. */
   private readonly byAct: boolean;
   /** Whether one of them waits, in the last act, for what lies ahead (plan.ts `Held.atLast`). */
@@ -119,7 +131,8 @@ export class Odds {
     this.id = id;
     this.pools = bearing(plan, id);
     const holding = Object.entries(plan.pools).filter(([k]) => this.pools.has(k));
-    this.owned = holding.some(([, p]) => p.leaves === "owned");
+    this.left = holding.some(([, p]) => p.leaves === "left");
+    this.owned = this.left || holding.some(([, p]) => p.leaves === "owned");
     this.once = holding.some(([, p]) => p.leaves === "seen");
     this.byAct = holding.some(([, p]) => p.holds.some((h) => h.acts !== undefined));
     this.waits = holding.some(([, p]) => p.holds.some((h) => h.atLast !== undefined));
@@ -169,7 +182,7 @@ export class Odds {
         const ahead = aheadOf(route, act, i);
         const { kind, who } = standsAt(at);
         const stop = stops.get(kind);
-        const next = standings();
+        const next = standings(this.left);
         if (stop === undefined) return point(act, i, at);
         for (const face of this.faces(stop, act, who, ways, passed.get(kind) ?? 0)) {
           const after = this.through(face.ways, face.offers, act, kept, ahead);
@@ -192,7 +205,7 @@ export class Odds {
 
   private fresh(): Standing {
     const none = this.sorts.map(() => 0);
-    return { p: 1, met: false, luck: this.lucks.map(([, l]) => l.start), had: this.owned ? none : [], shown: this.once ? none : [], turned: this.sets.map(() => false), been: [] };
+    return { p: 1, met: false, luck: this.lucks.map(([, l]) => l.start), had: this.owned ? none : [], shown: this.once ? none : [], offered: this.left ? none : [], turned: this.sets.map(() => false), been: [] };
   }
 
   /** Whether an offer of this act can hold the thing, move its luck, or take something out of a pool that bears on it. */
@@ -239,7 +252,7 @@ export class Odds {
     let now = ways;
     for (const o of offers) {
       if (!this.matters(o, act)) continue;
-      const next = standings();
+      const next = standings(this.left);
       for (const s of now) {
         if ((o.chance ?? 1) < 1) next.add({ ...s, p: s.p * (1 - o.chance!) });
         for (const { p, drawn } of this.places(o, kept)) {
@@ -283,7 +296,7 @@ export class Odds {
     return { free: one.free * s.p, ways: one.ways.map((w) => ({ ...w, p: w.p * s.p, met: s.met || w.met, been: s.been })) };
   }
   private comes(o: Offer, draws: readonly Place[], act: number, s: Standing, ahead: readonly StopId[] | undefined): Came {
-    const next = standings();
+    const next = standings(this.left);
     const lots = this.lotsOf(draws, act, s, ahead);
     const { laid, free } = this.lay(o, draws, lots, s);
     for (const l of laid) this.leave(o, s, lots, l, next);
@@ -323,7 +336,7 @@ export class Odds {
       for (let t = 0; t < (d.times ?? 1); t++) {
         const after = new Ways<Laid>((l) => `${lucky(l.luck)}|${l.of.join()}|${l.other}`);
         for (const l of laid) {
-          if (this.pools.has(d.pool)) this.draw(d, lots, s, l, (more, lot) => (lot === MINE && !isWare(o) ? (free += more.p) : after.add(more)));
+          if (this.pools.has(d.pool)) this.draw(d, isWare(o), lots, s, l, (more, lot) => (lot === MINE && !isWare(o) ? (free += more.p) : after.add(more)));
           else after.add({ ...l, other: l.other + 1 });
         }
         laid = after.all();
@@ -333,12 +346,13 @@ export class Odds {
   }
 
   /** One thing drawn beside those already laid. */
-  private draw(d: Place, lots: readonly Lot[], s: Standing, l: Laid, into: (l: Laid, lot: number) => void): void {
+  private draw(d: Place, ware: boolean, lots: readonly Lot[], s: Standing, l: Laid, into: (l: Laid, lot: number) => void): void {
     const pool = this.plan.pools[d.pool]!;
     const left = (gone: readonly number[]): number[] => lots.map((lot, k) => (k === MINE && d.other === true ? 0 : Math.max(0, lot.n - l.of[k]! - (gone[k] ?? 0)) * (lot.weighs.get(d.pool) ?? 0)));
-    let has = left(pool.leaves === "owned" ? s.had : pool.leaves === "seen" ? s.shown : []);
-    // Everything of it seen: what he has seen may come again.
-    if (sum(has) <= 0 && pool.leaves === "seen") has = left([]);
+    const had = pool.leaves === "owned" || pool.leaves === "left" ? s.had : [];
+    let has = left(pool.leaves === "seen" ? s.shown : pool.leaves === "left" && !ware ? s.offered : had);
+    // Everything of it seen, or left: what he has seen may come again, but not what he has.
+    if (sum(has) <= 0) has = left(had);
     const all = sum(has);
     if (all <= 0) return into(l, -1);
     const luckAt = this.lucks.findIndex(([k]) => k === d.luck);
@@ -357,7 +371,7 @@ export class Odds {
 
   /** How he may stand once he has passed an offer that did not make the thing his. */
   private leave(o: Offer, s: Standing, lots: readonly Lot[], l: Laid, next: Ways<Standing>): void {
-    const stands: Standing = { ...s, p: l.p, met: s.met || l.of[MINE]! > 0, luck: l.luck, shown: this.once ? add(s.shown, l.of) : [] };
+    const stands: Standing = { ...s, p: l.p, met: s.met || l.of[MINE]! > 0, luck: l.luck, shown: this.once ? add(s.shown, l.of) : [], offered: this.left && !isWare(o) ? add(s.offered, l.of) : s.offered };
     const turns = lots.some((lot, k) => l.of[k]! > 0 && lot.sets.length > 0);
     if ((!this.owned && !turns) || isWare(o)) return next.add(stands);
     const count = sum(l.of) + l.other;

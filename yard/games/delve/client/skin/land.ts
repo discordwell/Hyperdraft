@@ -11,7 +11,7 @@ export function land(w: number, h: number, foot = 0) {
 
 // Find the block at a projected point on the floor. The inclines are
 // x -> (1, -1/4), z -> (5/8, 1/2). Snap to the same grid as the pavement.
-export function groundAt(r: Raster, u: number, v: number, step = BLOCK) {
+export function groundAt(r: Pick<Raster, "w">, u: number, v: number, step = BLOCK) {
   const a = u - Math.floor(r.w/2);
   const z = (v + a/4)*32/21;
   return { x: step*Math.round((a-z*5/8)/step), z: step*Math.round(z/step) };
@@ -118,6 +118,23 @@ function meadow(r: Raster) {
   }
 }
 
+const STEPS = 12;
+const stairFoot = (r: Pick<Raster, "w">) => groundAt(r, r.w*.32, 22, 2);
+/**
+ * The caves' stair on a stage `w` cells wide, in its cells from the left and up from its foot: the middle of each step from
+ * the lowest, of the landing, and of each step of the flight that goes on up from there; and the corner of each lamp on it.
+ */
+export function stairOf(w: number) {
+  const { x, z } = stairFoot({ w });
+  const seen = (a: number, y: number, c: number) => ({ x: Math.floor(w/2)+a+c*.625, up: y+c*.5-a*.25 });
+  return {
+    steps: Array.from({ length: STEPS }, (_, i) => seen(x+i*4+2, i*3+4, z+6)),
+    landing: seen(x+54, 39, z+6),
+    flight: Array.from({ length: 7 }, (_, i) => seen(x+54, 41+i*2, z+14+i*4)),
+    lamps: [...[0, 5, 10].map(i => seen(x+i*4, i*3+4, z)), ...[0, 4].map(i => seen(x+56, 41+i*2, z+12+i*4))],
+  };
+}
+
 // Salt deposits hang from a block ceiling. Two watercourses come down
 // behind a stair with landings and a return flight along the second axis.
 function salt(r: Raster) {
@@ -141,8 +158,8 @@ function salt(r: Raster) {
     for (let i=0;i<7;i++) r.box(x+i*3,15-i%3,z-6,4,7,8,I.ice,"glass",-2);
   }
   r.layer();
-  const {x,z}=groundAt(r,r.w*.32,22,2);
-  for (let i=0;i<12;i++) {
+  const {x,z}=stairFoot(r);
+  for (let i=0;i<STEPS;i++) {
     const a=x+i*4, y=i*3;
     if (i%4===0) r.box(a,-8,z+4,4,y+8,8,I.deep,"bed");
     r.box(a,y,z,4,4,12,I.slate,"bed",-2,i);

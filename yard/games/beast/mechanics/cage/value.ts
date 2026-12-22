@@ -29,15 +29,16 @@
 // turn's end has not judged. T5 r7 took out the three that did (the door as the turn's end would leave it, the Fright the
 // hand could land, the big noise and Megaphone by the readers in hand): no leaf ever read them.
 
-import type { CardId, CardUid, EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
-import { caseDef, enemyDef, faceOf } from "../../../../packages/core/src/index.ts";
+import type { CardFace, CardId, CardUid, EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
+import { cardOf, caseDef, defOf, enemyDef, faceOf } from "../../../../packages/core/src/index.ts";
 import { CORNERED, trophyId } from "../../content/keys.ts";
 import { BUILT_TROPHY_KEYS, CAGE, DARE_TROPHIES, TROPHY_KEYS } from "../types.ts";
 import type { CageTrophyKey } from "./words.ts";
 import { doorBars } from "./ops/build.ts";
 import { familyOf, poolHypeWorth, poolValue, trophyRule } from "./ops/index.ts";
-import type { CageState, Cell, RuleCtx } from "../types.ts";
+import type { CageState, Cell, MadeCard, RuleCtx } from "../types.ts";
 import { cageOps, ruleCtx } from "./data.ts";
+import { madeFace, madeSeen } from "./made.ts";
 import { cagePort, stacksOf } from "./port.ts";
 import { frightOf, inCage, pushOf } from "./rules.ts";
 import { barsComing } from "./ops/turn.ts";
@@ -220,7 +221,30 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number, rungs: num
   const powers = scaffold + (POWER_WORTH.echoAt25 * p.echo) / 25 + POWER_WORTH.wildEach * wild + POWER_WORTH.amp * amp;
   if (powers > 0 && loose.length > 0) v += powers;
   // A3 r1: each family's state at the leaf (its powers down, its stacks still to land; ops/family.ts `value`).
-  return v + poolValue(es, s, ctx);
+  return v + poolValue(es, s, ctx) + madeWorth(es, loose.reduce((n, th) => n + th.left, 0));
+}
+
+/** The Fright a Hard room takes a turn, and the most turns ahead a card is counted for. */
+const MADE = { perTurn: 20, turns: 5 } as const;
+
+/**
+ * What a thing has made of his cards for this fight (cage/made.ts), in the hands still to come: a hand is as many cards
+ * whatever is in the deck, so it is the mean card now against the mean card he came with. A bad card gone is worth
+ * something, and so is a good one made two.
+ */
+function madeWorth(es: EncSim, left: number): number {
+  const made = madeSeen(es);
+  if (made === undefined || left <= 0) return 0;
+  const { hand, window, unseen, discard } = es.enc.piles;
+  const [was, now] = [[] as number[], [] as number[]];
+  for (const uid of new Set([...hand.map((h) => h.uid), ...window, ...unseen, ...discard, ...Object.keys(made).map((u) => Number(u) as CardUid)])) {
+    const [{ tier }, def, m] = [cardOf(es.run, uid), defOf(es.game, es.run, uid), made[uid]];
+    const of = (at: number, as?: MadeCard): number => (def.type === "junk" ? 0 : faceWorth(es.game, madeFace(at > 0 ? def.upgraded : def.base, as)));
+    if (m?.copy !== true) was.push(of(m?.was ?? tier));
+    if (m?.gone !== true) now.push(of(tier, m));
+  }
+  const mean = (xs: readonly number[]): number => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);
+  return (mean(now) - mean(was)) * es.game.content.tuning.draw * Math.min(MADE.turns, left / MADE.perTurn);
 }
 
 // ---- what a trophy is worth to a run (core `Mechanic.relicWorth`) ----------------------------------------------------
@@ -348,7 +372,10 @@ export type CardFight = {
   readonly panic: number;
 };
 
+const fights = new WeakMap<Game, CardFight>();
 function cardFight(game: Game): CardFight {
+  const kept = fights.get(game);
+  if (kept !== undefined) return kept;
   const t = cageTuning(game);
   const things = Object.values(game.content.enemies).filter((e) => e.role === "regular");
   const mean = (xs: readonly number[]): number => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);
@@ -361,7 +388,7 @@ function cardFight(game: Game): CardFight {
   const bars = starter.map((d) => sum(cageOps(d!.base.effect).filter((o) => o.ev === "bars").map((o) => o.n)));
   // A count made this turn is read by a card played after its makers about half the time.
   const before = 0.5;
-  return {
+  const fight: CardFight = {
     nerve: mean(things.map((e) => e.hp)),
     push: mean(things.map(pushOfDef)),
     caged: 0.5,
@@ -372,6 +399,8 @@ function cardFight(game: Game): CardFight {
     aimed: (starter.filter((d) => d!.type === "attack").length / Math.max(1, starter.length)) * hand,
     panic: A_FIGHT.loudInCage * 0.5,
   };
+  fights.set(game, fight);
+  return fight;
 }
 
 /**
@@ -513,9 +542,13 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
 export function cageCardWorth(game: Game, card: CardId, upgraded: boolean): number {
   const def = game.content.cards[card];
   if (def === undefined || def.type === "junk" || def.mech?.[CAGE] === undefined) return 0;
+  return faceWorth(game, upgraded ? def.upgraded : def.base);
+}
+
+/** The same of one face of a card. */
+function faceWorth(game: Game, face: CardFace): number {
   const k = cardFight(game);
   const t = cageTuning(game);
-  const face = upgraded ? def.upgraded : def.base;
   // A card it puts back on the draw pile (core `topdeck`, Give It Away) is the first card of his next hand: half a card.
   const back = face.effect.reduce((n, o) => n + (o.op === "topdeck" ? o.n : 0), 0);
   // A reader on the card meets the Hype the card's own words before it made (Turn It Up's draw reads its own gain).

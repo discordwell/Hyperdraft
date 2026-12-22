@@ -46,7 +46,7 @@ function turns(n: number, state: GameState): { readonly played: string[]; readon
 it("plays a Power for the turns the fight still has, and not as the last foe falls", () => {
   const turn = (foe: number) => turns(1, fight(["third", "beam", "beam", "fold", "wake", "beam", "wake", "fold", "fold", "beam"], { foes: [foe] })).played;
   expect(turn(200)).toContain("play:1");
-  expect(turn(9)).not.toContain("play:1");
+  expect(turn(10)).not.toContain("play:1");
 });
 
 // Regression (2026-12-22): at the second keeper it burned every First Light and Afterglow for Flame, and fell with 68 Flame.

@@ -77,6 +77,6 @@ describe("Burst the Vein: it shakes one ore loose, and each ore hits every foe f
   it("laid alone in three Works it hits for 2, 6 and 12, and each makes one noise", () => {
     const f = fight(["burst"], { seam: { metal: 0, ore: 0 } });
     expect([1, 2, 3].map(() => dealt(f, 0, "0@0"))).toEqual([[2, 2], [6, 6], [12, 12]]);
-    expect([f.course.loose, f.events(0).filter((e) => e === "loosed" || e === "rang")]).toEqual([3, ["loosed", "rang"]]);
+    expect([f.course.loose, f.course.burnt, f.events(0).filter((e) => e === "loosed" || e === "rang")]).toEqual([3, 3, ["loosed", "rang"]]);
   });
 });

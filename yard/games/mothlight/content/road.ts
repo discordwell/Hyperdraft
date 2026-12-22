@@ -20,10 +20,11 @@ const caseRows: Readonly<Record<CaseId, number>> = Object.fromEntries(([1, 2, 3]
 }));
 
 /**
- * What a warm bed at a cove costs, and what each one bought adds to the next: it heals to full. Four runs of six ended with
- * 250 gold and more and nothing left to buy; at one price for ever it was bought without a thought (first players, 2026-12-22).
+ * What a warm bed asks for each health it heals: as much as is missing, or as the gold will pay for. At 70 gold to full,
+ * whatever was missing, it wiped out the harm of three hard fights and left rest and wings no choice; and four runs of six
+ * ended with gold and nothing to buy (first players, 2026-12-22).
  */
-export const BED = { base: 70, step: 40 };
+export const BED = { each: 2 };
 
 /** What each foe of an ambush starts with, by act: it pays better than the fight beside it, and hits harder. */
 export const AMBUSH_FLAME: Readonly<Record<ActNo, number>> = { 1: 2, 2: 3, 3: 4, 4: 4 };

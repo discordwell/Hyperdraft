@@ -428,6 +428,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     things: () => things,
     loseNerve: () => 0,
     useUpCard: () => {},
+    remake: () => false,
     restoreNerve: () => {},
     cage: () => {},
     count: () => {},

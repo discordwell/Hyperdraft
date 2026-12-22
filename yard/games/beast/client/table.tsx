@@ -32,8 +32,10 @@ import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
-import { loudSaid, numberWord } from "../mechanics/cage/words.ts";
+import { loudSaid, nameList, numberWord } from "../mechanics/cage/words.ts";
+import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
+import type { MadeCard } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
@@ -46,11 +48,11 @@ import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
-import type { BeastObs, CageThing, CageTurn, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, LostBy, Model, Placed, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
+import type { BeastObs, CageThing, CageTurn, CageView, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, LostBy, Model, Placed, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
 import { HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
-import { lastRoom, rowRoom, sharesOf } from "./shares.ts";
+import { HUDDLE, cagedSpots, lastRoom, rowRoom, sharesOf } from "./shares.ts";
 import { phoneFightLayout } from "./phone/fight.tsx";
 
 export { HERO };
@@ -67,6 +69,12 @@ export const encounterOf: EncounterOf = (o) => (o !== null && o.screen.view === 
 
 /** How SCP-914 stands for the move it makes next: its dial at that setting (skin/elites2.ts), by the moves' names (content/act2/things.ts). */
 const DIAL: Readonly<Record<string, Stance>> = { [EVEN]: "ajar", [COPIES]: "gapes", Fine: "fine", "Very Fine": "veryFine", Rough: "rough", Coarse: "coarse" };
+/** The setting SCP-914 stands on, null with its move lost; undefined for any other thing. */
+export const dialOf = (e: Pick<EnemyView, "enemy" | "intent">): string | null | undefined => {
+  if (keyOf(e.enemy) !== "scp_914") return undefined;
+  const name = e.intent?.name ?? "";
+  return DIAL[name] === undefined ? null : name === COPIES ? EVEN : name;
+};
 
 /** The game a run plays: the pack under the run's named tuning (Hard's own numbers, where a tuning changes them; acts.ts `gameAt`). */
 export const playedGame = (o: Pick<Observation, "run">): Game => gameAt(o);
@@ -353,8 +361,6 @@ const CAGE_PAD = 10;
  * of Hard rooms walked past each stood at their style's height in a share narrower than that box, and two boxes met.
  */
 const BOX_HALF = 0.3;
-/** How far two things in the cage overlap, as a share of the narrower one's drawing: they huddle. */
-const HUDDLE = 0.35;
 
 /** The run bar's height on a page with no dress. */
 export const BAR_H = 36;
@@ -441,6 +447,8 @@ export type LayoutInput = {
   readonly sizes: ReadonlyMap<number, FigureSize>;
   /** How each thing stands now; a thing left out is loose. */
   readonly stands: ReadonlyMap<number, ThingStand>;
+  /** The things in the cage as they pair off (`CageView.pairs`); absent, they stand in one huddle. */
+  readonly pairs?: CageView["pairs"];
   /** The cells shut this fight, each by its things' uids (`cellGroups`); absent, each shut thing is a cell of its own. */
   readonly cells?: readonly (readonly number[])[];
   readonly fallen: readonly Fallen[];
@@ -580,19 +588,12 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   // the narrower, all shrunk by one measure where the huddle is wider than the cage, the outer two inside its bars. A
   // crowd in a cage stands close; two moths each held to half the cage stood a third of their size (the fight unit's
   // own screenshots, T7 r10, 2026-12-15).
-  const inCage = i.roster.filter((uid) => i.stands.get(uid) === "cage");
   const room = cageTo - cageFrom - 2 * CAGE_PAD;
   const tall = (uid: number): number => Math.min(styled(uid), heroH * CAGE_MOST - 2 * CAGE_PAD);
-  const wide = inCage.map((uid) => 2 * size(uid).reach * tall(uid));
-  const span = wide.reduce((a, x, k) => a + x - (k === 0 ? 0 : HUDDLE * Math.min(x, wide[k - 1]!)), 0);
-  const fit = span <= room ? 1 : room / span;
-  let at = cageFrom + CAGE_PAD + (room - span * fit) / 2;
+  const { inCage, fit, x: middle } = cagedSpots(i, room, (uid) => 2 * size(uid).reach * tall(uid));
   let high = heroH * CAGE_LEAST;
-  inCage.forEach((uid, k) => {
-    const w = wide[k]! * fit;
-    if (k > 0) at -= HUDDLE * Math.min(w, wide[k - 1]! * fit);
-    const s = stand(thingFigure(uid), at + w / 2, tall(uid) * fit, size(uid).air);
-    at += w;
+  inCage.forEach((uid) => {
+    const s = stand(thingFigure(uid), cageFrom + CAGE_PAD + middle.get(uid)!, tall(uid) * fit, size(uid).air);
     high = Math.max(high, s.height + 2 * CAGE_PAD);
     stands.set(s.id, s);
     things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: "cage" });
@@ -709,7 +710,7 @@ export function layoutWith(dress: Dress | null): LayoutOf {
     if (o === null || encounterOf(o) === null) return null;
     const roster = rosterOf(m);
     const aside = sceneAsideOf(gameAt(o), encounterOf(o)!.case.id as string);
-    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), cells: cellGroups(m), fallen: fallenOf(m), aside };
+    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), cells: cellGroups(m), pairs: cageOf(o)?.pairs, fallen: fallenOf(m), aside };
     if (box.form !== "phone") return layoutFrom(input);
     // A phone's box lays the same parts out for a finger (phone/fight.tsx), the fallen carried from the desk's floor.
     const laid = (x: LayoutInput) => phoneFightLayout(x, (floor) => (x.fallenShares === undefined ? fallenPlaces(x.fallen, floor) : fallenCarried(x.fallen, floor, x.fallenShares)));
@@ -1014,11 +1015,32 @@ function defOf(o: Pick<Observation, "run"> | null, card: string): CardDef | null
 export const keeperOf = (o: BeastObs): { readonly relic: string; readonly name: string } | null =>
   o.run.relics.find((r) => gameAt(o).content.relics[r.relic]?.passives.statics.some((s) => s.mod === "endOfTurnKeep")) ?? null;
 
+/** A card by its pack card and tier, and by its uid where it is one of his: what a thing made of that one for this fight is on its face (mechanics/cage/made.ts). */
+type OfCard = Pick<CardFaceView, "card" | "tier"> & { readonly uid?: number };
+
+/** What a thing on the board has made of a card of his for this fight; undefined for one that is as it always was. */
+export const madeHere = (o: Pick<Observation, "run"> | null, uid: number | undefined): MadeCard | undefined =>
+  o === null || uid === undefined || !("screen" in o) ? undefined : cageOf(o as BeastObs)?.made?.[String(uid)];
+
+/** What is on one of his cards for this fight and no longer, for the drawers: a word to stand on it, and the whole of it (2026-12-22). Null for a card that is as it always was. */
+export function forThisFight(o: Pick<Observation, "run"> | null, uid: number | undefined): { readonly tag: string; readonly line: string } | null {
+  const made = madeHere(o, uid);
+  if (made === undefined) return null;
+  const said = [
+    ...(made.gone === true ? ["gone"] : []),
+    ...(made.copy === true ? ["a second one"] : []),
+    ...(made.was === undefined ? [] : ["upgraded"]),
+    ...(made.halved === undefined ? [] : [made.halved === 1 ? "half its numbers" : "less than half its numbers"]),
+    ...(made.louder === undefined ? [] : [`Loud ${made.louder} more`]),
+  ];
+  return { tag: made.gone === true ? "GONE" : "THIS FIGHT", line: `For this fight: ${nameList(said)}.` };
+}
+
 /** A card's face at its tier, or null for a card never played (junk) or one the pack lacks. */
-function faceDef(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">) {
+function faceDef(o: Pick<Observation, "run"> | null, c: OfCard) {
   const def = defOf(o, c.card as string);
   if (def === null || def.type === "junk") return null;
-  return c.tier > 0 ? def.upgraded : def.base;
+  return madeFace(c.tier > 0 ? def.upgraded : def.base, madeHere(o, c.uid));
 }
 
 /**
@@ -1027,9 +1049,9 @@ function faceDef(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card
  * Regression (a first-time player, 2026-12-22): it was the number printed, so under Second Camera an aimed card's horn
  * said 1 and its words Loud 2.
  */
-export function loudNumber(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): number | null {
+export function loudNumber(o: Pick<Observation, "run"> | null, c: OfCard): number | null {
   const def = defOf(o, c.card as string);
-  const n = def === null ? null : loudSaid(gameAt(o), def, c.tier, o?.run.relics.map((r) => r.relic as string));
+  const n = def === null ? null : loudSaid(gameAt(o), madeCard(def, madeHere(o, c.uid)), c.tier, o?.run.relics.map((r) => r.relic as string));
   return n === null || n <= 0 ? null : n;
 }
 
@@ -1221,7 +1243,7 @@ function actsOf(face: { readonly effect: readonly Op[] }, now: readonly AmountNo
  * Hype, it is a power, it dares), else its noise ("loud") or nothing ("quiet"). A card never played (Hard's junk) wears
  * the empty ring of a move lost: it does nothing, and it is not noise (round 1's lookers, 2026-12-11).
  */
-export function cardGlyph(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): GlyphName {
+export function cardGlyph(o: Pick<Observation, "run"> | null, c: OfCard): GlyphName {
   const face = faceDef(o, c);
   if (face === null) return "lost";
   return actsOf(face)[0]?.glyph ?? (loudNumber(o, c) === null ? "quiet" : "loud");
@@ -1233,7 +1255,7 @@ export function cardGlyph(o: Pick<Observation, "run"> | null, c: Pick<CardFaceVi
  * 2026-12-12): at 1024 by 768 a hand of six showed each card's name, glyph and Loud chip and nothing else, so two cards
  * of bars wore one glyph and neither said how many.
  */
-export function cardNumbers(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): readonly CardNumber[] {
+export function cardNumbers(o: Pick<Observation, "run"> | null, c: OfCard): readonly CardNumber[] {
   // A card never played (Hard's junk) wears the empty ring of a move lost where another's numbers stand: it does
   // nothing. Regression (G2 r2 p0, the first-timer 6, 2026-12-17): Buffering's face in the drawers was blank below its
   // picture, and read as a card whose words failed to draw.
@@ -1279,7 +1301,7 @@ export function chipNumber(x: CardNumber): string {
 }
 
 /** A dare card's bet on heads: the count its dare operation bets on, or null for a card that takes no dare or bets on what the door is and not on what it holds. */
-export function betOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): number | null {
+export function betOf(o: Pick<Observation, "run"> | null, c: OfCard): number | null {
   const face = faceDef(o, c);
   const bet = face?.effect.find((op) => op.op === "mech" && op.id === DARE && (op.ev === "bet" || op.ev === "betAhead")) as { readonly n?: unknown } | undefined;
   return bet !== undefined && typeof bet.n === "number" ? bet.n : null;
@@ -1291,7 +1313,7 @@ export function betOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, 
  * hardest pushers in it on each other. The cage's view says which things each would take (`CageView.picks`), and the thing's line marks it while such a card is held or pointed at (cage.tsx
  * `picksOn`).
  */
-export function pickOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): CardPick | null {
+export function pickOf(o: Pick<Observation, "run"> | null, c: OfCard): CardPick | null {
   const face = faceDef(o, c);
   if (face === null) return null;
   const ops = cageOps(face.effect);
@@ -1369,7 +1391,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     kind: KIND_WORD[c.type] ?? c.type,
     rarity: c.rarity,
     art: cardPicture(c.card as string),
-    glyph: cardGlyph(o, c),
+    glyph: cardGlyph(o, { ...c, uid }),
     cost: title.length > LOUD_TITLE_MOST ? null : loud,
     loud,
     upgraded: plus > 0,
