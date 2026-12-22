@@ -24,6 +24,8 @@ Stamping Destruction with any Dragon in play: a card of theirs and 500.
 
 ## Traps
 
+Snatch Steal, Brain Control and Thousand-Eyes Restrict take your biggest Dragon and hit you with it. Below 5000 life bring out Five-Headed Dragon to win that turn, or not at all.
+
 Spear Dragon has no defence at all once he has attacked.
 
 Call of the Haunted and Premature Burial take the Dragon with them when they are destroyed.
