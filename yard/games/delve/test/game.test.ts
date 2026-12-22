@@ -149,12 +149,7 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
   const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };
   const ctx: Ctx = { gameId: "delve", plan, root: YARD, stamp, workers: 1, plant: null };
 
-  // A4 (2026-12-18): the probe plays every case, 47 now where the probe pack had 20: about 55 s alone.
-  it("passes: the plan's two modules are the pack's, they fit the contract, and the probe runs clean", async () => {
-    const v = await check.run(game, ctx);
-    expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
-  }, 240_000);
-
+  // The pack as it is passes the same check in contract.soak.test.ts: its probe plays every case, about 55 s alone.
   it("break: the noise declares a write of the course's state, caught by mechanic.contract (its plant, L62)", async () => {
     const planted = await plant.make(game, ctx);
     const v = await check.run(planted.game, planted.ctx);
