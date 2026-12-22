@@ -1723,7 +1723,9 @@ class PrioritySystem:
                         mana_cost=cost_for_cast
                     ))
                 if self._get_harmonize_cost(card) is not None and self._can_cast(card, player_id, cost_override=ManaCost()):
-                    if (most := self._most_x_with_help(card, player_id)) > 0:
+                    chosen = self._get_harmonize_cost(card).x_count > 0
+                    most = self._most_x_with_help(card, player_id) if chosen else None
+                    if most or not chosen and self._harmonize_helpers(card, player_id, 0):
                         actions.append(LegalAction(
                             type=ActionType.CAST_SPELL, card_id=card_id, ability_id=HARMONIZE_HELPED,
                             description=f"Cast {card.name} (harmonize, tapping a creature)", requires_mana=True,
