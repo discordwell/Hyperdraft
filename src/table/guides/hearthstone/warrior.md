@@ -2,15 +2,17 @@
 
 Melt what you burned into armour, steel and fire.
 
-Early, burn the dearest card you hold. The Old River and Red Sky Dragon are there to be melted as much as to be played: in the hearth they are 10 and 8 damage waiting for Molten Steel.
+Early, burn what is dear. The Old River and Red Sky Dragon are there to be melted as much as to be played: in the hearth they are 10 and 8 damage waiting for Molten Steel.
 
 In the middle, hold the table with hurt: Ring of the Hammer damages everything by 1, which grows Red Mask and opens Finishing Cut. With Forge Maiden in play each melt lets you burn one card more: the stone is replaced at once. Anvil Brute melts a stone and hits a minion for its price at once. Plate Up after a melt burns the top card of your deck: the stone is replaced and the fire stays full. Smelt turns a stone into Armor and a card. Shield Rush spends all your Armor as damage, on a minion or on the hero.
 
-Late, count Molten Steel: 2 mana, damage equal to the printed cost of the stone you melt, to any target. Two of them with two dear stones are 16 to 18 damage. Smelt on The Old River and then Shield Rush is 10 or more for 2 mana, with what Armor you had on top. Ember Blade has +1 Attack for each stone you have melted.
+Late, end it: you win more than half of the matches that end in the eighth or ninth turn, and four in ten of the longer ones. Count Molten Steel: 2 mana, damage equal to the printed cost of the stone you melt, to any target. Two of them with two dear stones are 16 to 18 damage. Smelt on The Old River and then Shield Rush is 10 or more for 2 mana, with what Armor you had on top. Ember Blade has +1 Attack for each stone you have melted.
 
 ## What to keep
 
-Forge Maiden, Red Mask, Ring of the Hammer, and one card of 8 or more to burn on turn one.
+Ashborn Falconer (11 more matches won in 100), then Stone Breaker.
+
+Burn something dear first, Red Sky Dragon before The Old River.
 
 ## Lines
 

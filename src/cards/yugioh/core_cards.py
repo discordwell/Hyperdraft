@@ -115,7 +115,7 @@ _plain("Vorse Raider", 14898066, 4, "DARK", "Beast-Warrior", 1900, 1200, "")
 def _envoy_call(d: Duel, me: int, cid: str) -> bool:
     light = [c for c in monsters_in(d, d.grave[me]) if d.card(c).attribute == "LIGHT"]
     dark = [c for c in monsters_in(d, d.grave[me]) if d.card(c).attribute == "DARK"]
-    return bool(light and dark and d.room(me))
+    return bool(light and dark and d.may_come(me))
 
 
 def _envoy_called(d: Duel, me: int, cid: str) -> None:
@@ -444,7 +444,7 @@ monster("Raiza the Storm Monarch", 73125233, 6, "WIND", "Winged Beast", 2400, 10
 monster("Treeborn Frog", 12538374, 1, "WATER", "Aqua", 100, 100,
         "Once a turn, on your turn, while you control no spell or trap: summon it from your graveyard.",
         tags="from_grave",
-        call=lambda d, me, cid: cid in d.grave[me] and not d.backs(me) and d.room(me) > 0
+        call=lambda d, me, cid: cid in d.grave[me] and not d.backs(me) and d.may_come(me) > 0
         and not any(m.card.name == "Treeborn Frog" for m in d.up(me)) and not d.flag("frog", me),
         called=lambda d, me, cid: _frog(d, me, cid))
 
@@ -475,7 +475,7 @@ def summon_def(d: Duel, me: int, pick: str) -> None:
 
 def recruit(want: Callable[[Card], bool], how: str = "summon_atk", may: bool = True) -> Callable[..., None]:
     def hook(d: Duel, me: int, cid: str, *_: Any) -> None:
-        if d.room(me):
+        if d.may_come(me):
             Y.choose(d, me, cid, "summon", by_name(d, monsters_in(d, d.deck[me], want)), how, me, may=may)
     return hook
 
@@ -541,7 +541,7 @@ def _germ(d: Duel, me: int, cid: str) -> None:
 
 
 def _next_germ(d: Duel, me: int, cid: str) -> None:
-    if d.room(me):
+    if d.may_come(me):
         Y.choose(d, me, cid, "summon", by_name(d, monsters_in(d, d.deck[me], lambda c: c.name == "Giant Germ")), "germ_spreads",
                  me, cid, may=True)
 
@@ -777,7 +777,7 @@ def _behemoth_sent(d: Duel, me: int, cid: str) -> None:
 
 def _behemoth_rises(d: Duel, me: int, cid: str) -> None:
     d.flags.pop(("rises", cid), None)
-    if cid in d.grave[me] and d.room(me):
+    if cid in d.grave[me] and d.may_come(me):
         d.flags[("risen", cid)] = -1  # for the rest of the match
         m = Y.summon(d, me, cid, DEF)
         if m is not None:
@@ -795,7 +795,7 @@ def _calls(name: str) -> dict[str, Any]:
     def used(d: Duel, me: int, cid: str, picks: tuple) -> None:
         Y.spend(d, me, cid)
         Y.link(d, me, cid, "named_from_hand", (name,))
-    return {"use": lambda d, me, m: [()] if any(d.name[c] == name for c in d.hand[me]) else [], "used": used}
+    return {"use": lambda d, me, m: [()] if not d.flag("no_summon", me) and any(d.name[c] == name for c in d.hand[me]) else [], "used": used}
 
 
 @step
@@ -835,7 +835,7 @@ def by_id(d: Duel, cids: list[str]) -> list[str]:
 
 
 def _mirror_picks(d: Duel, me: int, cid: str) -> list[tuple]:
-    return [()] if len(_dragons(d, me)) >= 5 and any(d.name[x] == "Five-Headed Dragon" for x in d.extra[me]) else []
+    return [()] if not d.flag("no_summon", me) and len(_dragons(d, me)) >= 5 and any(d.name[x] == "Five-Headed Dragon" for x in d.extra[me]) else []
 
 
 @step
@@ -865,7 +865,7 @@ spell("Dragon's Mirror", 71490127, "normal", "Banish 5 Dragons from your side an
 
 
 def _captain(d: Duel, me: int, cid: str) -> None:
-    if d.room(me):
+    if d.may_come(me):
         Y.choose(d, me, cid, "summon", by_name(d, monsters_in(
             d, d.hand[me], lambda c: c.level <= 4 and "no_special" not in c.tags)), "from_hand_atk", me, may=True)
 
@@ -1030,7 +1030,7 @@ spell("Lightning Vortex", 69162969, "normal", "Discard 1 card: destroy all their
 
 
 def _rise_picks(d: Duel, me: int, cid: str) -> list[tuple]:
-    if not d.room(me):
+    if not d.may_come(me):
         return []
     dead = by_name(d, risable(d, d.grave[me])) + by_name(d, risable(d, d.grave[1 - me]))
     return [(c, pos) for c in dead for pos in (ATK, DEF)]
@@ -1046,7 +1046,7 @@ spell("Monster Reborn", 83764719, "normal", "Summon 1 monster from either gravey
 
 
 def _own_dead(d: Duel, me: int, cid: str) -> list[tuple]:
-    return one_of(by_name(d, risable(d, d.grave[me]))) if d.room(me) else []
+    return one_of(by_name(d, risable(d, d.grave[me]))) if d.may_come(me) else []
 
 
 def _raise_held(d: Duel, me: int, cid: str, picks: tuple) -> None:
@@ -1106,6 +1106,8 @@ spell("Nobleman of Crossout", 71044499, "normal", "Banish 1 face-down monster. I
 
 
 def _meta_picks(d: Duel, me: int, cid: str) -> list[tuple]:
+    if d.flag("no_summon", me):
+        return []
     forms = {}
     for x in d.extra[me]:
         forms.setdefault(d.card(x).level, x)
@@ -1127,15 +1129,14 @@ spell("Metamorphosis", 46411259, "normal", "Give up 1 of your monsters: a fusion
 
 
 def _goats(d: Duel, me: int, cid: str, picks: tuple) -> None:
-    if d.active == me:
-        d.flags[("no_summon", me)] = d.turn
+    d.flags[("no_summon", me)] = d.turn
     made = [Y.token(d, me, "Sheep Token", DEF) for _ in range(min(4, d.room(me)))]
     Y.arrive(d, me, tuple(m.id for m in made if m), "special")
 
 
-spell("Scapegoat", 73915051, "quick", "Four Sheep (0/0) come to your side in defence. You cannot summon on the turn you "
-      "play it.", answers="attack end hit", do=_goats,
-      picks=lambda d, me, cid: [()] if d.room(me) >= 4 and not (d.active == me and d.summoned) else [])
+spell("Scapegoat", 73915051, "quick", "Four Sheep (0/0) come to your side in defence. On the turn you play it you summon "
+      "no other monster; you may still set one.", answers="attack end hit", do=_goats,
+      picks=lambda d, me, cid: [()] if d.room(me) >= 4 and not d.flag("came", me) else [])
 
 spell("Book of Moon", 14087893, "quick", "Turn 1 face-up monster face-down in defence.", answers="attack summon hit",
       picks=lambda d, me, cid: [(m.id,) for m in ups(d, 1 - me, me) if m.card.sub != "token"], do=moon)
@@ -1314,7 +1315,7 @@ spell("Burst Stream of Destruction", 17655904, "normal", "Blue-Eyes White Dragon
 
 spell("Ancient Rules", 10667321, "normal", "Summon a monster of level 5 or higher that has no effect from your hand.",
       picks=lambda d, me, cid: one_of(by_name(d, monsters_in(d, d.hand[me], lambda c: c.sub == "normal" and c.level >= 5)))
-      if d.room(me) else [], do=lambda d, me, cid, p: Y.summon(d, me, p[0], ATK) if p[0] in d.hand[me] else None)
+      if d.may_come(me) else [], do=lambda d, me, cid, p: Y.summon(d, me, p[0], ATK) if p[0] in d.hand[me] else None)
 
 
 def _wingbeat(d: Duel, me: int, cid: str, picks: tuple) -> None:

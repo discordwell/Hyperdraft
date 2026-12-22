@@ -30,12 +30,12 @@ Your boats are small shooters up high. Do not race Wolfpack in the first five ro
 
 ## Against Wolfpack
 
-It wins four in five of the matches that end by round 5, you win six in ten of those that last eight or more. Charge Pattern on the pack is the best card you have here: they gather at one depth to strike, and it comes before they do.
+It wins nearly every match that ends by round 5, you win more than half of the others. Charge Pattern on the pack is the best card you have here: they gather at one depth to strike, and it comes before they do. Under 16 hull count its loaded boats twice: a Wolf Admiral that comes after they have fired loads them all again. A match that stood at 98% was lost to that.
 
 ## Against Carrier
 
-Here you are the one in a hurry. You win three in four of the matches that end by round 7 and lose those that go on past round 8: the light uncovers your depths and their Drones grow with it. Doctrine, Black Demon, Implosion: count what they still need and go.
+Here you are the one in a hurry. You win two in three of the matches that end by round 6 and lose three in five of those that go past round 7: the light uncovers your depths and their Drones grow with it. Doctrine, Black Demon, Implosion: count what they still need and go.
 
 ## Against Silent Hunter
 
-Your hardest match. Crush-Depth Doctrine is the plan: without it you win one in ten, with it more than half. It needs no look and passes every guard, so dive with everything, every turn, and keep Dive Order for when it lies there. Charge Pattern on their den.
+Crush-Depth Doctrine is the plan: without it you win one in eight, with it six in ten. It needs no look and passes every guard, so dive with everything, every turn, and keep Dive Order for when it lies there. Charge Pattern on their den.

@@ -876,7 +876,8 @@ class Game:
         return self.ask.seat if self.ask is not None else self.active
 
     def targets(self, spec: str, me: int, test: Optional[Callable] = None, spell: bool = False) -> list[int]:
-        """The ids ``spec`` allows: ``own``, ``foe`` or ``any``, then ``minion``, ``character``, ``hero`` or ``stone``."""
+        """The ids ``spec`` allows: ``own``, ``foe`` or ``any``, then ``minion``, ``character``, ``hero`` or ``stone``.
+        ``test`` is asked of each minion or stone, and of a hero's ``Side``."""
         whose, what = spec.split(":")
         out: list[int] = []
         for seat in (1 - me, me):
@@ -889,7 +890,7 @@ class Game:
             if what != "hero":
                 out += [m.id for m in side.board if m.hp > 0 and not (seat != me and m.kw & STEALTH)
                         and (test is None or test(self, me, m))]
-            if what != "minion" and (test is None or what == "hero"):
+            if what != "minion" and (test is None or test(self, me, side)):
                 out.append(side.hero_id)
         return out
 

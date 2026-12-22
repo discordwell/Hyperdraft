@@ -4,7 +4,7 @@ import { Place, Thing, usePlay } from '../../kit';
 import { blowOf } from './Blow';
 import { hollow, laid, flat, type Block } from './layout';
 import { Sign } from './signs';
-import { Breaks, Chip, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useSolid } from './Slab';
+import { Breaks, Chip, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useSolid, useStopped } from './Slab';
 import type { Card, DuelBoard, Side } from './types';
 
 /** An attack that is being looked at, asked about or carried out. */
@@ -232,6 +232,14 @@ function Acts() {
   );
 }
 
+/** Said on your monsters that will not attack any more once what you hold is played, on the one in the middle. */
+function Stops() {
+  const court = useCourt(), blockOf = useBlock(), blocks = useStopped().flatMap((id) => blockOf(id) ?? []);
+  if (!blocks.length) return null;
+  const mid = blocks.sort((a, b) => a.x - b.x)[(blocks.length - 1) >> 1], q = flat(court, mid, mid.h), of = (i: 0 | 1) => (q[0][i] + q[1][i] + q[2][i] + q[3][i]) / 4;
+  return <span className="yg-says yg-stops" style={{ left: of(0), top: of(1) }}>Ends the battle</span>;
+}
+
 /** Cards that hold a monster: a cord on the floor between the two. */
 function Cords({ block }: { block: (id: string) => Block | null }) {
   const court = useCourt(), { board } = usePlay<DuelBoard>();
@@ -239,9 +247,9 @@ function Cords({ block }: { block: (id: string) => Block | null }) {
     const on = id === null ? null : board.cards[id]?.holds, to = on ? block(on) : null;
     if (!id || !to) return [];
     const from = court.back(side, slot, board[side].backs, true), a = court.project(from.x, 0, from.z), b = court.project(to.x, 0, to.z);
-    return [{ id, tone: board.cards[id].kind, d: `M${a.join(' ')}L${b.join(' ')}` }];
+    return [{ id, ties: `${id} ${on}`, tone: board.cards[id].kind, d: `M${a.join(' ')}L${b.join(' ')}` }];
   }));
-  return <svg className="yg-cords" aria-hidden>{cords.map((c) => <path key={c.id} d={c.d} data-tone={c.tone} />)}</svg>;
+  return <svg className="yg-cords" aria-hidden>{cords.map((c) => <path key={c.id} d={c.d} data-tone={c.tone} data-ties={c.ties} />)}</svg>;
 }
 
 export function Field({ risen }: { risen: readonly string[] }) {
@@ -277,6 +285,7 @@ export function Field({ risen }: { risen: readonly string[] }) {
       {stands('foe')}
       {lies('foe')}
       <Acts />
+      <Stops />
       {/* What has two ways to go has a place for each; a trap has all of your rows, and nothing else: elsewhere it goes back. */}
       <div className="yg-around" data-place={monster ? 'set' : undefined}><Place name={pads ? undefined : 'set'} exact className="yg-lane" style={mine.backs} label="Your set cards">
         <div className="yg-home" style={{ left: -mine.backs.left, top: -mine.backs.top }}>{pads?.row === 'backs' && inHand && <PadsOf pads={pads} card={inHand} />}{lies('you')}</div>

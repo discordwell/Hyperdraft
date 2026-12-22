@@ -1,14 +1,14 @@
 {
- "commit": "4bb500382822c781b624c7779bf2b7f57b92ec88",
+ "commit": "2c88729dcf725cc7c6c2c1b4b2795112b16221c9",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-22T12:50:37Z",
+ "moved": "2026-12-22T19:58:55Z",
  "news": {
-  "said": "Captain Royce gets his precinct",
-  "at": "2026-12-22T12:50:37Z"
+  "said": "Eight dull cards got a job",
+  "at": "2026-12-22T19:58:55Z"
  }
 }
