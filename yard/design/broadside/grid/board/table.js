@@ -277,17 +277,19 @@ export function mountTable(root, toy, words = {}, given = {}) {
     about()
   }
   /** With a wheel order under the finger, three short rows: who will stand before which of her sides when it has answered, for port, for straight on and for starboard. (Asked for on 2026-12-22, for toys whose rules
-   *  tell `before` and have no `deals`: both judges had swung a foe from their loaded side round to her bow. `gun` tells before which gun as well, asked for on the same day: "I could not see before the swing in which row they would arrive".) Nothing else is ordered in between. */
+   *  tell `before` and have no `deals`: both judges had swung a foe from their loaded side round to her bow. A toy whose rules tell `stands` says for each foe before which gun, and in red what it costs there when it fires, asked for on the same day: "The rows at the wheel say what a choice costs".) Nothing else is ordered in between. */
   function wheels() {
     if (rules.deals || !rules.before || rules.over(S)) return ''
     const on = phone ? 0 : peek && legal.find((k) => k.key === peek.key)?.to?.wheel, given = phone && V.me.orders.some((o) => o.in === 2) // a finger cannot point: there the row of the order just given stands under it
     if (!on && !given) return ''
     const after = (key) => { let s = key ? rules.step(S, key).state : S; const far = Math.max(2, ...rules.see(s).me.orders.map((o) => o.in)); for (let i = 0; i < far && !rules.over(s); i++) s = rules.step(s, 'end').state; return s }
     const row = (by) => {
-      const s = after(by && legal.find((k) => k.to?.wheel === by)?.key), where = rules.before(s), gun = rules.gun?.(s) ?? {}, who = {}; for (const b of rules.see(s).foes) for (const side of where[b.id] ?? []) (who[side] ??= []).push(b)
-      return `<div class="${by === on ? 'on' : ''}">${given ? '' : `<h4>${by ? `To ${by < 0 ? 'port' : 'starboard'}` : 'Straight on'}</h4>`}${rules.over(s) ? `<p class="bare">${rules.over(s) === 'won' ? 'They are beaten by then' : 'She is lost by then'}</p>` : ['port', 'starboard', 'bow', 'stern'].filter((q) => who[q]).map((q) => `<p class="${/bow|stern/.test(q) ? 'bare' : ''}"><i>${q}</i><span>${who[q].map((b) => `${esc(kinds[b.kind]?.name ?? b.kind)} <b>${b.hull}</b>${gun[b.id] ? ` <u>gun ${gun[b.id]}</u>` : ''}`).join(rules.gun ? '<br>' : ', ')}</span></p>`).join('') || '<p class="bare">Nobody before her</p>'}</div>`
+      const s = after(by && legal.find((k) => k.to?.wheel === by)?.key), where = rules.before(s), st = rules.stands?.(s), who = {}; for (const b of rules.see(s).foes) for (const side of where[b.id] ?? []) (who[side] ??= []).push(b)
+      const all = st && Object.values(st).reduce((n, q) => n + q.costs, 0), red = (n, late) => (n ? `<s${late ? ' class="late"' : ''}>−${n}${late ? '<em> later</em>' : ''}</s>` : '')
+      const each = (q) => who[q].map((b, i) => `<p class="${/bow|stern/.test(q) ? 'bare' : ''}"><i>${i ? '' : q}</i><span>${esc(kinds[b.kind]?.name ?? b.kind)} <b>${b.hull}</b></span>${red(st[b.id].costs, st[b.id].wait !== 0)}<u>${esc(st[b.id].gun)}</u></p>`).join('')
+      return `<div class="${by === on ? 'on' : ''}">${given ? '' : `<h4>${by ? `To ${by < 0 ? 'port' : 'starboard'}` : 'Straight on'}${red(all)}</h4>`}${rules.over(s) ? `<p class="bare">${rules.over(s) === 'won' ? 'They are beaten by then' : 'She is lost by then'}</p>` : ['port', 'starboard', 'bow', 'stern'].filter((q) => who[q]).map((q) => st ? each(q) : `<p class="${/bow|stern/.test(q) ? 'bare' : ''}"><i>${q}</i><span>${who[q].map((b) => `${esc(kinds[b.kind]?.name ?? b.kind)} <b>${b.hull}</b>`).join(', ')}</span></p>`).join('') || '<p class="bare">Nobody before her</p>'}</div>`
     }
-    return given ? `<h3>The turn after</h3><ul class="t1">${V.me.orders.filter((o) => o.in === 2).map((o) => `<li>${esc(o.text)}</li>`).join('')}</ul>${row(0)}` : `<h3>Who stands where the turn after</h3>${[-1, 0, 1].map(row).join('')}`
+    return given ? `<h3>The turn after</h3><ul class="t1">${V.me.orders.filter((o) => o.in === 2).map((o) => `<li>${esc(o.text)}</li>`).join('')}</ul>${row(0)}` : `<h3>Who stands where the turn after</h3>${rules.stands ? '<p class="key">Red: what each costs when it fires, as her guns stand.</p>' : ''}${[-1, 0, 1].map(row).join('')}`
   }
   /** What is under way, by the END at which it happens; with an order under the finger, as it would be. */
   function way() {
@@ -310,7 +312,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const q = focus && bodies(V).find((b) => b.id === focus); info.hidden = !q; if (!q) return
     const w = kinds[q.id === 'me' ? 'her' : q.kind] ?? { name: q.kind, text: '' }, t = F?.turns[0], shots = t?.shots.filter((s) => s.by === q.id) ?? [], dmg = (s) => s.hits.reduce((n, h) => n + (h.to === 'me' ? h.dmg : 0), 0), path = t?.paths.get(q.id)
     const does = [path?.length > 1 ? `moves ${path.length - 1}` : 'stays', ...shots.map((s) => (s.mine ? `fires ${ordinal(s.n)}` : dmg(s) ? `fires ${ordinal(s.n)}, for ${dmg(s)}` : s.hits.some((h) => h.to === 'me') ? `fires ${ordinal(s.n)}, and is held` : `fires ${ordinal(s.n)}, and misses her`))]
-    info.innerHTML = `<h3>${esc(w.name)}<span>${(V.me.sides || words.size) && q.id !== 'me' ? `size ${q.hull}` : `${q.hull}${q.hullMax ? ` of ${q.hullMax}` : ''}`}</span></h3><p>${esc(w.text)}</p>${F ? `<p class="does">Next turn it ${does.join(' and ')}.</p>`.replace('it ', q.id === 'me' ? 'she ' : 'it ') : ''}${q.threat != null ? `<p class="does">${q.threat ? `As her guns stand, it costs ${some(q.threat)} when it fires.` : 'As her guns stand, its fire costs nothing.'}</p>` : ''}`
+    info.innerHTML = `<h3>${esc(w.name)}<span>${(V.me.sides || words.size) && q.id !== 'me' ? `size ${q.hull}` : `${q.hull}${q.hullMax ? ` of ${q.hullMax}` : ''}`}</span></h3><p>${esc(w.text)}</p>${F ? `<p class="does">Next turn it ${does.join(' and ')}.</p>`.replace('it ', q.id === 'me' ? 'she ' : 'it ') : ''}${q.threat != null ? `<p class="does">${q.threat ? `As her guns stand, it costs ${some(q.threat)} when it fires${q.adds ? `, ${q.adds}` : ''}.` : 'As her guns stand, its fire costs nothing.'}</p>` : ''}${q.says ? `<p class="does">${esc(q.says)}</p>` : ''}`
   }
   const ordinal = (n) => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][n - 1] ?? `${n}th`
 
