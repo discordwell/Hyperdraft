@@ -532,12 +532,12 @@ export const LOAD: Family<
   holds: {
     firstHeat: { stack: "add", says: (a) => alone(`each pass, the first carriage that makes Heat makes ${a.n} more`), worth: (a) => a.n * PRICE.heat },
     cinderHeat: { stack: "add", says: (a) => alone(`each coupled Cinder makes ${a.n} Heat each pass`), worth: (a) => a.n * MEANS.cinders * PRICE.heat },
-    boilerEvery: { stack: "most", says: (a, w) => alone(`Runaway Boiler costs you 1 damage for every ${a.n} Heat remaining, not every ${w.t.boilerEvery}`), worth: () => 0.5 },
+    boilerEvery: { stack: "most", says: (a, w) => alone(`Runaway Boiler costs you 1 damage for every ${a.n} Heat remaining, not every ${w.t.boilerEvery}`), worth: () => 1.5 },
     fewerCinders: { stack: "add", says: (a) => alone(`a Highball throws ${a.n} fewer ${a.n === 1 ? "Cinder" : "Cinders"}`), worth: (a) => a.n },
     softCinders: { stack: "least", says: (a, w) => alone(`a Cinder you hold at the end of your turn burns you for ${a.n}, not ${w.ash.burn}`), worth: () => 0.5 },
     moreHeat: { stack: "times", says: (a) => clause(`your carriages generate ${asMuch(a.n)} Heat`), worth: (a) => (a.n - 1) * MEANS.heat * PRICE.heat },
     burnLate: { stack: "add", says: (a) => alone(`alight carriages last ${a.n === 1 ? "a turn" : `${numberWord(a.n)} turns`} longer`), worth: (a) => a.n },
-    fireproof: { stack: "any", says: (a, w) => alone(`${carriagesOf(a.who, w)} never burns up`), worth: () => 1 },
+    fireproof: { stack: "any", says: (a, w) => alone(`${carriagesOf(a.who, w)} never burns up`), worth: () => 2 },
     spareFires: {
       stack: "add",
       says: (a) => alone(a.n === 1 ? "the first carriage that would burn up each fight doesn't: its fire goes out" : `the first ${numberWord(a.n)} carriages that would burn up each fight don't: their fires go out`),

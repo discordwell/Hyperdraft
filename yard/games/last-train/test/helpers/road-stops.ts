@@ -47,7 +47,7 @@ export function between(x: Run = {}): GameState {
 }
 
 /** The same run at the first stop of a kind on the act's chart. `stands`: what stands at its Unknown stops. */
-export function standing(kind: "unknown" | "pickup" | "find" | "shop", x: Run & { readonly stands?: Standing } = {}): GameState {
+export function standing(kind: "unknown" | "pickup" | "find" | "shop" | "water", x: Run & { readonly stands?: Standing } = {}): GameState {
   const s = between(x);
   if (x.stands !== undefined) {
     const { road } = runTrain(s);

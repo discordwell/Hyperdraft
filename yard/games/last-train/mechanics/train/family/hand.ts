@@ -21,7 +21,7 @@ import type { Family, Part } from "../rows.ts";
 import type { Chain } from "../run.ts";
 import { giveEnergy, startChain } from "../run.ts";
 import { LASTS, alone, cards, clause, numberWord, ordinal, times } from "../say.ts";
-import { MEANS, ONE_MORE, PRICE } from "../worth.ts";
+import { MEANS, ONE_MORE, PRICE, TURNS } from "../worth.ts";
 
 /** In a reading of the turn ahead nobody knows which cards these are, off the draw pile (types.ts `blind`). */
 export const nobodyKnows = (ctx: TrainCtx, cards: readonly { readonly uid: number }[]): void => void ctx.s.blind?.push(...cards.map((c) => c.uid));
@@ -355,7 +355,7 @@ export const HAND: Family<
     moreDraw: {
       stack: "add",
       says: (a) => alone(`draw ${Math.abs(a.n)} ${a.n > 0 ? "more" : "fewer"} ${Math.abs(a.n) === 1 ? "card" : "cards"} each turn${a.from === undefined ? "" : ` from turn ${a.from} on`}`),
-      worth: (a) => a.n * PRICE.draw,
+      worth: (a) => (a.n * PRICE.draw * (TURNS + 1 - (a.from ?? 1))) / TURNS,
     },
     keepHand: { stack: "any", says: (a) => alone(`you keep your hand at the end of ${a.till === "turnEnd" ? "this turn" : "each turn"}`), worth: () => PRICE.draw },
     handBack: {

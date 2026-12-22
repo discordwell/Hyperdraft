@@ -131,13 +131,16 @@ const actsOf = (game: Game, deck: readonly DeckCard[]): readonly (readonly Act[]
     return d === null ? [] : [flatActs([...d.played[upgraded ? 1 : 0], ...d.coupled[upgraded ? 1 : 0]])];
   });
 
-/** What the First-Class Berth gives a card, in health a fight: it activates in every pass, and costs no draw and no energy. On carriage 1 nothing rides ahead of it. */
+/** How much of what a fitting's rules could do in a fight comes to anything, so that a middling one is worth what the road gives one of its rarity (road/worth.ts `FITTING`). */
+const COMES_TO = 0.5;
+
+/** What the First-Class Berth gives a card, in health a fight: the activations it would not have had yet, and no draw and no energy to pay. On carriage 1 nothing rides ahead of it. */
 export function berthWorth(card: CardDef, tier: number, on: number | null = null): number {
   const d = cardData(card);
   if (d === null) return 0;
   const acts = d.coupled[tier > 0 ? 1 : 0];
   const alone = on === 1 && flatActs(acts).some((a) => (a as { readonly who?: unknown }).who === "ahead" || (a.do === "while" && a.what === "mirror"));
-  return ((alone ? 0 : actsWorth(acts)) * TURNS + PRICE.draw + PRICE.energy) / PRICE.health;
+  return (COMES_TO * ((alone ? 0 : actsWorth(acts)) * (TURNS - ACTIVATIONS) + PRICE.draw + PRICE.energy)) / PRICE.health;
 }
 
 /**
@@ -151,5 +154,5 @@ export function fittingWorth(game: Game, relic: RelicId, deck: readonly DeckCard
     const wants = (WANTS as Readonly<Record<string, Wants>>)[word];
     return wants === undefined ? 1 : Math.min(MOST, Math.max(LEAST, cards.filter((acts) => acts.some(wants[0])).length / wants[1]));
   };
-  return relicRules(game.content.relics[relic]!).reduce((n, rule) => n + (actsWorth([rule]) * TURNS * Math.min(...wordsOf(rule).map(met), MOST)) / PRICE.health, 0);
+  return relicRules(game.content.relics[relic]!).reduce((n, rule) => n + (COMES_TO * actsWorth([rule]) * TURNS * Math.min(...wordsOf(rule).map(met), MOST)) / PRICE.health, 0);
 }

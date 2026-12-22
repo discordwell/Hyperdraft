@@ -53,7 +53,11 @@ export function listed(game: Game, run: RunState, uids: readonly CardUid[] = tak
 
 const isFitting = (it: string): boolean => !/^\d+$/.test(it);
 const fittingName = (game: Game, id: string): string => game.content.relics[id as never]!.name;
-const fittingPrice = (game: Game, id: string): number => (game.content.economy.relicPrice as Readonly<Record<string, number>>)[game.content.relics[id as never]!.rarity] ?? 0;
+/** What a fitting costs at the Cash Cow's. She never sells a boss's, and gives a rare one's price for it. */
+const fittingPrice = (game: Game, id: string): number => {
+  const prices = game.content.economy.relicPrice;
+  return (prices as Readonly<Record<string, number>>)[game.content.relics[id as never]!.rarity] ?? prices.rare;
+};
 const fittingWorth = (game: Game, id: string): number => (FITTING as Readonly<Record<string, number>>)[game.content.relics[id as never]!.rarity] ?? FITTING.rare;
 /** The fittings on the train that a stop may take. */
 const fittings = (run: RunState): string[] => [...run.relics];

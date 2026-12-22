@@ -22,7 +22,7 @@ export const ROAD: Family<never, never, never, "lastStand" | "noRest" | "restAnd
   hears: {},
   holds: {
     // Its health is had once in the twenty fights a run is.
-    lastStand: { stack: "most", says: (a) => alone(`Once a run, when your health would reach 0, it becomes ${a.n} instead`), worth: (a) => (a.n * 1.5) / (20 * TURNS) },
+    lastStand: { stack: "most", says: (a) => alone(`Once a run, when your health would reach 0, it becomes ${a.n} instead`), worth: (a) => (3 * a.n * 1.5) / (20 * TURNS) },
     noRest: { stack: "any", says: () => alone("you can't rest at Water"), worth: () => -12 / TURNS },
     restAndWork: { stack: "any", says: () => alone("at Water you may rest and work on a card, both"), worth: () => 4 / TURNS },
     restUpgrades: { stack: "add", says: (a) => alone(`when you rest at Water, ${a.n === 1 ? "a random card is upgraded" : `${numberWord(a.n)} random cards are upgraded`}`), worth: (a) => (a.n * 3) / TURNS },
