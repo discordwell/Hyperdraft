@@ -55,9 +55,9 @@ export const ring = (p) => { const z = zone(p); return beside(z) ? Math.abs(p.l)
 const flank = (f, l) => Math.abs(l) >= Math.abs(f) // which way a wide one lies in a corner of the board does not matter; beside her it lies along her
 const over = (p, f, l) => (flank(p.f, p.l) ? p.l === l && Math.abs(p.f - f) <= wide(p) : p.f === f && Math.abs(p.l - l) <= wide(p))
 export const cellsOf = (p) => { const w = wide(p); return w ? [0, 1, -1].map((k) => (flank(p.f, p.l) ? [p.f + k, p.l] : [p.f, p.l + k])) : [[p.f, p.l]] }
-const taken = (s, me, f, l) => s.pieces.some((q) => q !== me && cellsOf({ ...me, f, l }).some(([a, b]) => over(q, a, b)))
+const taken = (s, me, f, l) => { const w = wide(me), along = flank(f, l); return s.pieces.some((q) => { if (q !== me) for (let k = -w; k <= w; k++) if (over(q, along ? f + k : f, along ? l : l + k)) return true; return false }) }
 /** The place it wants, or the nearest one further out in the same row, or in the rows beside it; on a side that is full, the same across from there. (With two large ones more on Hard, a third Freighter was set down upon the second, 2026-12-22.) */
-const room = (s, p, f, l) => near(s, p, f, l) ?? near(s, p, -f, -l) ?? [f, l]
+const room = (s, p, f, l) => (f === p.f && l === p.l && s.pieces.includes(p) ? [f, l] : null) ?? near(s, p, f, l) ?? near(s, p, -f, -l) ?? [f, l]
 function near(s, p, f, l) {
   const side = flank(f, l), out = side ? Math.abs(l) : Math.abs(f), to = Math.sign(side ? l : f) || 1, row = side ? f : l
   for (const d of [0, 1, -1, 2, -2, 3, -3]) for (let r = out; r <= FAR; r++) { const k = row + d, [a, b] = side ? [k, r * to] : [r * to, k]; if (!taken(s, p, a, b)) return [a, b] }
