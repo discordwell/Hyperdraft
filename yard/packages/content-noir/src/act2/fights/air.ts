@@ -23,8 +23,8 @@ const got = (key: string) => [{ cond: "stepDone" as const, step: stepKey(key) }]
 const gold = { min: 14, max: 20 };
 
 const diver: EnemyDef = {
-  id: PIER_DIVER, name: "Diver", acts: [2], role: "bruiser", hp: 34, triggers: [],
-  pattern: cycle([], [action("the_knife", "The Knife", [attack(10)], "knife"), action("lead_boots", "Lead Boots", [gainBlock(12)])]),
+  id: PIER_DIVER, name: "Diver", acts: [2], role: "bruiser", hp: 42, triggers: [],
+  pattern: cycle([], [action("the_knife", "The Knife", [attack(13)], "knife"), action("lead_boots", "Lead Boots", [gainBlock(12)])]),
 };
 
 export const air: Fight = {
@@ -36,7 +36,7 @@ export const air: Fight = {
     opening: { who: { by: "person", person: HOSE_MAN }, says: "Can you hear me, Sloane? Don't answer. It's air." },
     people: [],
     enemies: [slot(PIER_DIVER)],
-    waves: [wave([slot(PIER_DIVER)], 4)],
+    waves: [wave([slot(PIER_DIVER)], 3)],
     scene: { name: "Under Pier Six", pattern: null },
     beats: inOrder(
       step(FIRST_DECK, "The first deck", [symbols(2, "boot", "lens", "lips", "key", "book")], { at: 0.3, pose: "look" }),

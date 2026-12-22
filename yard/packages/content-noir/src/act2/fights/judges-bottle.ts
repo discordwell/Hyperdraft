@@ -17,7 +17,7 @@ const SIGN = stepKey("get_it_signed");
 /** What he asks of a sober man. */
 const ASKS = 12;
 /** What a nephew does to one, and he does 1 more for each Drunk. */
-const SHOVE = 6;
+const SHOVE = 10;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const glass = (n: number) => face(0, [gainEnergy(n), draw(1), drink(2)], ["exhaust"]);
@@ -26,7 +26,7 @@ const cards: readonly CardDef[] = [
 ];
 
 const nephew = (id: EnemyId, name: string, act: string, called: string): EnemyDef =>
-  ({ id, name, acts: [2], role: "bruiser", hp: 30, triggers: [], pattern: always(act, called, [attack({ base: SHOVE, per: 1, of: { count: "drunk" } })], "fist") });
+  ({ id, name, acts: [2], role: "bruiser", hp: 36, triggers: [], pattern: always(act, called, [attack({ base: SHOVE, per: 1, of: { count: "drunk" } })], "fist") });
 
 export const judgesBottle: Fight = {
   kase: {
@@ -35,8 +35,8 @@ export const judgesBottle: Fight = {
     place: { plate: "bg/case/ashworth_study", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: JUDGE }, says: "Prohibition stops at that door, son. Sit down." },
     people: [],
-    enemies: [slot(JUDGE)],
-    waves: [wave([slot(NEPHEW_1)], 2), wave([slot(NEPHEW_2)], 3)],
+    enemies: [slot(JUDGE), slot(NEPHEW_1)],
+    waves: [wave([slot(NEPHEW_2)], 3)],
     scene: { name: "Chambers", pattern: null },
     beats: [together(step(SIGN, "Get it signed", [symbols(ASKS, "lips", "book")], { at: 0.32, pose: "book" }))],
     optional: null, rival: null, onClose: [], followUps: [],

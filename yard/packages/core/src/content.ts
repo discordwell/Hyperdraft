@@ -171,6 +171,8 @@ export type RelicDef = {
   readonly place?: RelicPlace;
   /** It is good for so many fights won, and gone after the last of them (run/worn.ts). Absent: it is kept. */
   readonly fights?: number;
+  /** It works in such a fight and in no other, and only such a fight counts against `fights`: "in your next hard case". Its triggers, that is; what it does to a run between fights it always does. */
+  readonly against?: CaseTier;
 };
 
 /**
@@ -1476,7 +1478,7 @@ export type FavorDef = {
 };
 
 /**
- * What an answer to a caller costs. `relic`: the one you got last; `holds`: a card put in the deck, `n` of it; `opens`: that
+ * What an answer to a caller costs. `relic`: the one you got last; `card`: the best you may lose, or whichever comes up; `holds`: a card put in the deck, `n` of it; `opens`: that
  * card taken out again; `days`: so many go by at once, each bringing what a day brings; `favor`: the one who has owed you
  * the longest owes you nothing.
  */
@@ -1484,6 +1486,7 @@ export type CallerPrice =
   | { readonly gold: number }
   | { readonly maxHp: number }
   | { readonly relic: "last" }
+  | { readonly card: "best" | "any" }
   | { readonly holds: CardId; readonly n?: number }
   | { readonly opens: CardId }
   | { readonly hp: number }
@@ -1495,7 +1498,7 @@ export type CallerPrice =
  * three cards come upgraded; `favors`: one of these, by the seed; `sends`: a man in this act's boss fight; `heal` "all":
  * everything; `relic`: this one, and about what a test player takes it to be worth; `piece`: the first of these the last
  * act's kit has none like; `leftBehind`: one of the best cards you were offered and left, better, or one of the relics;
- * `sets`: a mark on the run whose words are the answer's `later`; `tonight`: that fight at once, and the day is still
+ * `sets`: a mark on the run whose words are the answer's `later`, and what a test player takes it to be worth; `tonight`: that fight at once, and the day is still
  * yours after it.
  */
 export type CallerGift =
@@ -1513,7 +1516,7 @@ export type CallerGift =
   | { readonly relic: RelicId; readonly worth: number }
   | { readonly piece: NonEmpty<FindDef> }
   | { readonly leftBehind: "cards" | "relics" }
-  | { readonly sets: FlagId }
+  | { readonly sets: FlagId; readonly worth?: number }
   | { readonly tonight: CaseId };
 
 export type CallerWay = {
@@ -1534,8 +1537,8 @@ export type CallerDef = {
   /** The portrait he is drawn by (the client's art key). */
   readonly by: string;
   readonly says: string;
-  /** Who has nothing to offer you does not come: no relic, not that card in the deck, or that case closed already. */
-  readonly needs?: { readonly relic: true } | { readonly card: CardId } | { readonly open: CaseId };
+  /** Who has nothing to offer you does not come: no relic, not that card in the deck, that case closed already, or nobody under half health. */
+  readonly needs?: { readonly relic: true } | { readonly hurt: true } | { readonly card: CardId } | { readonly open: CaseId };
   /** He comes on that day, or the first morning after it, and not on one of `Callers.days`; `answered`: only if you gave that caller that answer before. */
   readonly on?: { readonly act: ActNo; readonly day: number; readonly answered?: { readonly caller: string; readonly way: string } };
   readonly ways: NonEmpty<CallerWay>;

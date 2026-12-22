@@ -108,12 +108,12 @@ export function takeRelicAway(sim: Sim, relic: RelicId): void {
   else run.maxHp -= gave;
 }
 
-/** A fight is won and paid: each relic that wears out has one more behind it, and the ones that are done go. */
-function wearRelics(sim: Sim): void {
+/** A fight is won and paid: each relic that wears out in such a fight has one more behind it, and the ones that are done go. */
+function wearRelics(sim: Sim, tier: CaseTier): void {
   const run = sim.state.run;
   for (const relic of [...run.relics]) {
     const left = fightsLeft(sim.game, run, relic);
-    if (left === null) continue;
+    if (left === null || (relicDef(sim.game.content, relic).against ?? tier) !== tier) continue;
     const { [relic]: been, ...others } = run.worn ?? {};
     run.worn = left <= 1 ? others : { ...others, [relic]: (been ?? 0) + 1 };
     if (left > 1) continue;
@@ -427,7 +427,7 @@ export function closeCase(es: EncSim): void {
   if (enc.lostDay !== undefined) healRun(es, enc.lostDay.heals);
   const tonight = enc.tonight === true ? { tonight: true as const } : {};
   if (enc.unpaid === true) {
-    wearRelics(es);
+    wearRelics(es, def.tier);
     if (!run.closed.includes(def.id)) run.closed.push(def.id);
     es.log.close();
     const nothing = { screen: "reward" as const, queue: [], later: [], followUps: def.followUps, bossClosed: false, ...tonight };
@@ -444,7 +444,7 @@ export function closeCase(es: EncSim): void {
   dealOnClose(es, def, gainGold);
   const stop = stopPay(game, run);
   gainGold(es, caseGold(game, run, def.tier, enc.key, def.goldTimes, way, stop?.gold) * economyValue(game, run, "goldTimes"));
-  wearRelics(es);
+  wearRelics(es, def.tier);
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
   const bonus: RewardRoll[] = [];
   // Rule 100 (the one tuning's dial, 2026-12-08, BRIEF 5.19, the owner: "consistent double card rewards for elites ... We

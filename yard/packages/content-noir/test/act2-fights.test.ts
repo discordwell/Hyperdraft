@@ -435,16 +435,16 @@ describe("Bread over the Wall", () => {
   const s = start(noir, { case: "bread_over_the_wall", deck: Array<string>(20).fill("jab") });
 
   it("puts the bread in your hand, and draws you what room it leaves once the guard has had one", () => {
-    expect([held(s, "loaf_of_bread"), held(s, "jab")]).toEqual([5, 5]);
+    expect([held(s, "loaf_of_bread"), held(s, "jab")]).toEqual([7, 3]);
     const t = pitch(s, "loaf_of_bread", "loaf_of_bread");
-    expect([held(t, "loaf_of_bread"), held(t, "jab")]).toEqual([2, 3]);
+    expect([held(t, "loaf_of_bread"), held(t, "jab")]).toEqual([3, 2]);
     expect(enc(t).progress.optional).toBeNull();
   });
 
-  it("lets you go with three over, and gives what the guard took back when he goes down", () => {
+  it("lets you go with four over, and gives what the guard took back when he goes down", () => {
     const t = pitch(s, "loaf_of_bread", "loaf_of_bread");
-    expect(held(play(noir, weak(t, "gate_guard"), uidOf(t, "jab"), man(t, "gate_guard")!.uid as number), "loaf_of_bread")).toBe(3);
-    const u = pitch(t, "loaf_of_bread");
+    expect(held(play(noir, weak(t, "gate_guard"), uidOf(t, "jab"), man(t, "gate_guard")!.uid as number), "loaf_of_bread")).toBe(4);
+    const u = pitch(t, "loaf_of_bread", "loaf_of_bread");
     expect(enc(u).progress.optional?.def.name).toBe("Walk away");
     expect(end(noir, u, [uidOf(u, "jab")], true).run.lastEncounter?.result).toBe("victory");
   });
@@ -455,13 +455,13 @@ describe("Too Heavy", () => {
   const weighs = (x: GameState): number => view(x).incoming.total;
 
   it("hits you for what the boat weighs, less for a card thrown over and for the crate", () => {
-    expect(weighs(s)).toBe(14);
+    expect(weighs(s)).toBe(20);
     let t = play(noir, s, uidOf(s, "over_the_side"));
     for (let i = 0; i < 2; i++) t = act(noir, t, { t: "chooseCard", card: cardUid(uidOf(t, "jab")) }).state;
-    expect(weighs(t)).toBe(10);
+    expect(weighs(t)).toBe(16);
     const u = edit(end(noir, t), (x) => { enc(x).enemies.splice(1, 1); enc(x).enemies[0]!.hp = 1; });
     expect(held(u, "over_the_side")).toBe(1);
-    expect(weighs(play(noir, u, uidOf(u, "jab"), man(u, "ferry_bootlegger")!.uid as number))).toBe(6);
+    expect(weighs(play(noir, u, uidOf(u, "jab"), man(u, "ferry_bootlegger")!.uid as number))).toBe(12);
   });
 });
 

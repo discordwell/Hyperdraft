@@ -14,7 +14,7 @@ const OVER_THE_SIDE = cardId("over_the_side");
 const FAMILIES = stepKey("talk_the_families_aft");
 
 /** What the boat weighs, and what comes off it: for each card thrown, for the crate, and for the families moved aft. */
-const STARTS = 14;
+const STARTS = 24;
 const EACH = 2;
 const CRATE = 4;
 const AFT = 3;

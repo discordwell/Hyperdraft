@@ -16,7 +16,7 @@ const ENOUGH = stepKey("over_the_wall");
 const ALL = stepKey("every_loaf");
 
 /** What is in the coat, and how much of it lets you go. */
-const LOAVES = 5;
+const LOAVES = 6;
 const FED = 3;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
@@ -40,7 +40,7 @@ export const breadOverTheWall: Fight = {
     opening: { who: { by: "person", person: NELL }, says: "Throw it high! The wire's hot tonight." },
     people: [{ who: NELL, at: 0.06 }],
     enemies: [slot(GUARD)],
-    waves: [wave([slot(TORPEDO)], 2)],
+    waves: [wave([slot(GUARD)], 3), wave([slot(TORPEDO)], 4)],
     scene: { name: "The Fence at Number Nine", pattern: null },
     beats: inOrder(
       step(ENOUGH, "Over the wall", [...over(FED)], { at: 0.24, pose: "boot", faces: "left", subject: { thing: "the wall", at: 0.1 } }),

@@ -13,9 +13,9 @@ const GUNMAN = enemyId("roxy_torpedo");
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 /** He walks the aisle with a flashlight until you hit him, or until the lights are up (the room rule `reel`). */
 const looksFor = (id: EnemyId, name: string, finds: ActionDef): EnemyDef =>
-  ({ id, name, acts: [2], role: "gunner", hp: 30, triggers: [], pattern: untilRuled(until("hit", finds, action("looks_for_you", "Looks for You", [])), finds) });
-const flashlight = action("flashlight", "Flashlight", [attack(10)], "club");
-const shoots = action("shoots", "Shoots", [attack(5, 2)], "gun");
+  ({ id, name, acts: [2], role: "gunner", hp: 34, triggers: [], pattern: untilRuled(until("hit", finds, action("looks_for_you", "Looks for You", [])), finds) });
+const flashlight = action("flashlight", "Flashlight", [attack(12)], "club");
+const shoots = action("shoots", "Shoots", [attack(6, 2)], "gun");
 
 export const theRoxy: Fight = {
   kase: {

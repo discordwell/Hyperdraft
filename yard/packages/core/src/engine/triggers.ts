@@ -11,7 +11,7 @@ import type { EncSim } from "../rules.ts";
 import type { TriggerSource } from "../events.ts";
 import type { Content } from "../content.ts";
 import type { EffectCtx, EffectSource, Subject } from "../state.ts";
-import { cardOf, defOf, enemyDef, relicDef } from "./lookup.ts";
+import { cardOf, caseDef, defOf, enemyDef, relicDef } from "./lookup.ts";
 import { evalCondition, pushTrigger } from "./interpreter.ts";
 import { opsIn } from "../query.ts";
 import { mechSymbols } from "../mechanic.ts";
@@ -141,8 +141,15 @@ function triggerSourcesOf(c: Content): ReadonlyMap<string, { readonly relics: Re
   return out;
 }
 
-/** The relics that work in this fight: the run's, but for those somebody has tagged (ops.ts TagOp). */
-export const relicsOn = (es: EncSim): readonly RelicId[] => (es.enc.tagged === undefined ? es.run.relics : es.run.relics.filter((r) => !es.enc.tagged!.includes(r)));
+/** The relics that work in this fight: the run's, but for those somebody has tagged (ops.ts TagOp) and those for another sort of fight (content `RelicDef.against`). */
+export function relicsOn(es: EncSim): readonly RelicId[] {
+  const { content } = es.game;
+  const off = (r: RelicId): boolean => {
+    const { against } = relicDef(content, r);
+    return (against !== undefined && against !== caseDef(content, es.enc.caseId).tier) || es.enc.tagged?.includes(r) === true;
+  };
+  return es.run.relics.some(off) ? es.run.relics.filter((r) => !off(r)) : es.run.relics;
+}
 
 /** Whether anything in play has a trigger on this hook (a search leaf fires hooks at every step, and most find none). */
 function mayFire(es: EncSim, on: HookEvent["on"]): boolean {

@@ -9,7 +9,7 @@ import { DUNNE } from "../people.ts";
 
 export const BOTH_SIDES = caseId("both_sides_of_the_street");
 const STRIKER = enemyId("striker");
-const SPECIAL = enemyId("special");
+export const SPECIAL = enemyId("special");
 const STRAKE = enemyId("captain_strake");
 
 /** The men on the picket, and the specials who come for them: each has a name, so that each can be swung at. */
@@ -27,12 +27,12 @@ const at = (enemy: EnemyId, name: string | null, n: number, id: string, called: 
 const picketSign = [...DEPUTIES.map((d) => at(SPECIAL, d, 8, "picket_sign", "Picket Sign")), at(STRAKE, null, 8, "picket_sign", "Picket Sign")] as const;
 const axeHandle = PICKET.map((p) => at(STRIKER, p, 10, "axe_handle", "Axe Handle"));
 const holdsTheLine = action("holds_the_line", "Holds the Line", []);
-const comes = action("comes_for_you", "Comes for You", [attack(10)], "club");
+const comes = action("comes_for_you", "Comes for You", [attack(14)], "club");
 const movesOf = (names: readonly string[], actions: readonly ActionDef[]) => Object.fromEntries(names.map((n, i) => [n, actions[i]!.id]));
 
 const people: readonly EnemyDef[] = [
   { id: STRIKER, name: "Striker", acts: [2], role: "hostage", hp: 36, untouchable: true, healthShows: true, triggers: [], traits: [{ id: "not_yours_to_hit", name: "Not yours to hit", says: "He's on the picket. If he falls, the story pays less." }], pattern: untilRuled(holdsTheLine, ...picketSign) },
-  { id: SPECIAL, name: "Special", acts: [2], role: "bruiser", hp: 34, triggers: [], pattern: untilRuled(until("hit", comes, axeHandle[0]!), ...axeHandle.slice(1).map((a) => until("hit", comes, a)), comes) },
+  { id: SPECIAL, name: "Special", acts: [2], role: "bruiser", hp: 40, triggers: [], pattern: untilRuled(until("hit", comes, axeHandle[0]!), ...axeHandle.slice(1).map((a) => until("hit", comes, a)), comes) },
   { id: STRAKE, name: "Captain Strake", named: true, acts: [2], role: "bruiser", hp: 60, triggers: [], pattern: untilRuled(action("rides_you_down", "Rides You Down", [attack(16)], "club")) },
 ];
 

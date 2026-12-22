@@ -138,7 +138,7 @@ export const act2Look: ActLook = {
   },
   painted: { axe_handle_clerk: "store_clerk", mrs_urban: "young_wife", alden_rooke: "counselor_rooke", court_deputy: "deputy" },
   standsAs: { benny: "benny_lusk", trapped_sandhog: "sandhog" },
-  wears: { cleo: "housekeeper", ninth_ward_voters: "strikers", mrs_urban: "landlady", captain_toomey: "landlady" },
+  wears: { cleo: "housekeeper", ninth_ward_voters: "strikers", mrs_urban: "landlady", captain_toomey: "landlady", company_doctor: "professor" },
   facesAs: { inspector: "ostrow", cleo: "housekeeper", man_on_the_hose: "stevedore", captain_toomey: "landlady" },
   voices: ["man_on_the_hose"],
 };
