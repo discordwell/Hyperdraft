@@ -109,6 +109,9 @@ const crowds = withKin.filter((_, i) => i % Math.ceil(withKin.length / 7) === 0)
 /** Turns against a hunter whose strike is dark: its next move hidden, and the turn read by the engine as such. */
 const dark = turns.filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly intentHidden?: boolean }[] }).enemies?.some((e) => e.intentHidden === true) === true && mechOf(engine.observe(s))!.fall.followers.length > 0);
 
+/** A kin of the sim's, for a board that has none. */
+const spare = boardOf(modelOf(withKin[0]!))!.kin[0]!;
+
 /** Every fish given an order, by turns among those it may take. */
 function spread(s: PgState, by: number): PgState {
   let q = s;
