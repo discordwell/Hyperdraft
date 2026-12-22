@@ -20,6 +20,7 @@ import { FALL } from "../mechanics/types.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallCardHead, fallCardText, frenzyIsThrough, numberWord } from "../mechanics/fall/words.ts";
 import { enemyParts } from "./foes.ts";
+import { LOOK } from "./look.ts";
 import { caseParts, runParts } from "./run.ts";
 
 const SECTION_TITLES: Readonly<Record<string, string>> = { [FALL]: "The rules" };
@@ -159,6 +160,7 @@ export const wikiData: PackWikiData = {
   credits: CREDITS,
   drawn: "client",
   pictures: PICTURES,
+  look: LOOK,
   // The hunters and kin of Acts 2 and 3 stay folded; in the game each act's open once a run has come there.
   foldsFrom: 2,
   own: { lines: { called: CALLED }, manual, enemyParts, caseParts: (id) => caseParts(game, id), runParts: runParts(game) },

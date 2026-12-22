@@ -14,6 +14,7 @@ import type { RuleBook } from "./rules.ts";
 import { loadNoExample, loadRules } from "./rules.ts";
 import { SEEDS, simulateFights } from "./simulate.ts";
 import { CSS, JS, searchIndexJs } from "./site/assets.ts";
+import { lookCss } from "./site/look.ts";
 import { buildPages, checksPage, tipsJs } from "./site/pages.ts";
 import type { RunPlan } from "./plan/plan.ts";
 import type { Draw, Finals } from "./pictures.ts";
@@ -90,7 +91,7 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
   checks.push(checkOnFill(model, files), checkPatterns(model, files), checkTermsLinked(model, files), checkPlayerText(model, files, md));
   const art = fillPictures(files, game.finals ?? new Map(), game.draw);
   files.set("manual.md", md);
-  files.set("assets/site.css", CSS);
+  files.set("assets/site.css", model.look === null ? CSS : `${CSS}${lookCss(model.look)}`);
   files.set("assets/site.js", JS);
   files.set("assets/tips.js", tipsJs(model));
   files.set("assets/search-index.js", searchIndexJs(search));

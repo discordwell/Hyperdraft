@@ -24,6 +24,7 @@ import type { Question } from "../registry.ts";
 import { pageOf } from "../registry.ts";
 import type { Manual } from "../manual.ts";
 import { PLAN_CSS } from "../plan/look.ts";
+import { upgradeWord } from "../plan/core-words.ts";
 import { planBody } from "../plan/page.ts";
 import type { RunPlan, Thing } from "../plan/plan.ts";
 import { PLAN_WORDS } from "../plan/words.ts";
@@ -119,6 +120,13 @@ const relicOne = (model: Model): string => relicWord(wordsOf(model.game));
 const relicsWord = (model: Model): string => pluralOf(relicOne(model));
 const Relics = (model: Model): string => cap(relicsWord(model));
 
+/** What a card made better is, inside a sentence, as the game says it (core Words.upgrade): "upgraded", "practised". */
+const upgraded = (model: Model): string => upgradeWord(model.game).done.toLowerCase();
+/** Whether the game has a word of its own for it. */
+const ownUpgrade = (model: Model): boolean => upgraded(model) !== "upgraded";
+/** The tab on a card's face that shows it made better. */
+const upTab = (model: Model): string => `<button type="button" class="up-tab" aria-pressed="false" title="${esc(cap(upgraded(model)))}">+</button>`;
+
 /** A game's own parts on a page (own.ts `OwnPart`): each a heading and its sentences, its words linked. */
 function partsOf(model: Model, from: string, parts: readonly OwnPart[]): string {
   return parts.map((p) => `\n<h2>${esc(p.title)}</h2>\n${p.lines.map((l) => `<p>${rich(l, ro(model, from))}</p>`).join("")}`).join("");
@@ -195,12 +203,13 @@ const KIND_ONE: Readonly<Record<Term["kind"], string>> = { status: "Status", sym
  * visual indication").
  */
 function rarityLegend(model: Model, from: string): string {
+  const ink = model.look?.rarity;
   return `<section class="gl-group" id="rarity"><h2>Rarity</h2>
 <p>Every card face shows its rarity in its top right corner and its frame.${model.own.lines.rarity(cite(model, from))}</p>
 <dl class="glossary rarity-legend">
 <dt><span class="rarity-sample" data-rarity="common"></span>Common, starter, Junk</dt><dd>No corner; the card's own frame.</dd>
-<dt><span class="rarity-sample" data-rarity="uncommon">${rarityCorner("uncommon")}</span>Uncommon</dt><dd>A small pale blue corner with a diamond, and a blue frame.</dd>
-<dt><span class="rarity-sample" data-rarity="rare">${rarityCorner("rare")}</span>Rare</dt><dd>A large gold corner with a star, and a gold frame. Offered seldom.</dd>
+<dt><span class="rarity-sample" data-rarity="uncommon">${rarityCorner(model, "uncommon")}</span>Uncommon</dt><dd>${ink === undefined ? "A small pale blue corner with a diamond, and a blue frame." : `A small ${ink.uncommon.name} corner with a diamond, and a ${ink.uncommon.name} frame.`}</dd>
+<dt><span class="rarity-sample" data-rarity="rare">${rarityCorner(model, "rare")}</span>Rare</dt><dd>${ink === undefined ? "A large gold corner with a star, and a gold frame." : `A large ${ink.rare.name} corner with a star, and a ${ink.rare.name} frame.`} Offered seldom.</dd>
 </dl></section>`;
 }
 
@@ -329,7 +338,7 @@ function cardItem(model: Model, from: string, c: CardFacts): string {
     .map(([k, v]) => ` ${k}="${esc(v)}"`)
     .join("");
   const up = upgradeShows(c) ? cardFace(model, from, c, true, true) : "";
-  const tab = up === "" ? "" : '<button type="button" class="up-tab" aria-pressed="false" title="Upgraded">+</button>';
+  const tab = up === "" ? "" : upTab(model);
   return `<li class="g-item"${at}><div class="faces${up === "" ? "" : " has-up"}">${cardFace(model, from, c, false, true)}${up}${tab}</div></li>`;
 }
 
@@ -358,12 +367,12 @@ ${pool ? select("cost", "Cost", costs.map((c) => [String(c), String(c)])) : ""}
 ${symbolOrder(model).length === 0 ? "" : `${select("sym", "Symbol", symbolOrder(model).map((s) => [s, cap(s)]))}\n`}${select("rarity", "Rarity", rarities.map((r) => [r, cap(r)]))}
 ${select("kw", "Keyword", kws.map((t) => [t.id, t.name]))}
 ${sortSelect([["rank", "Rarity"], ["name", "Name"], ...(pool ? ([["cost", "Cost"]] as const) : []), ...(headed(model) ? [] : ([["type", "Type"]] as const)), ...(manyDecks(model) ? ([["deck", "Deck"]] as const) : [])])}
-<label class="f f-check"><input type="checkbox" data-upgraded> Upgraded</label>
+<label class="f f-check"><input type="checkbox" data-upgraded> ${cap(upgraded(model))}</label>
 <output class="count" data-count></output>
 </form>`;
   const body = `${controls}<ul class="gallery cards-grid" id="cards">${sorted.map((c) => cardItem(model, from, c)).join("\n")}</ul>`;
   const starter = model.game.content.starterDeck.length === 0 ? "" : ` ${a(from, STARTER_PATH, "The starter deck")} shows the cards every run starts with.`;
-  return page({ path: from, title: "Cards", crumbs: [["index.html", "Wiki"]], body, wide: true, lede: `Select + to preview one upgrade or Upgraded to see them all.${starter}${model.own.lines.cards}` });
+  return page({ path: from, title: "Cards", crumbs: [["index.html", "Wiki"]], body, wide: true, lede: `${ownUpgrade(model) ? `Select + to see one card ${upgraded(model)}, or tick ${cap(upgraded(model))} to see them all.` : "Select + to preview one upgrade or Upgraded to see them all."}${starter}${model.own.lines.cards}` });
 }
 
 /** The starter deck's page. */
@@ -409,7 +418,7 @@ function starterPage(model: Model): string {
   const items = cards
     .map(([c, n]) => {
       const up = upgradeShows(c) ? cardFace(model, from, c, true, true) : "";
-      const tab = up === "" ? "" : '<button type="button" class="up-tab" aria-pressed="false" title="Upgraded">+</button>';
+      const tab = up === "" ? "" : upTab(model);
       const kin = c.terms.map((t) => {
         const many = model.cards.filter((x) => x.terms.includes(t)).length;
         return `${termChip(model, from, t)} ${a(from, `cards/index.html?kw=${t.id}`, `${many} card${many === 1 ? "" : "s"} with it`)}`;
@@ -442,10 +451,10 @@ export function cardPage(model: Model, c: CardFacts): string {
   const d = c.def;
   const facts: [string, string][] = [
     // A card its module heads says that in place of a type the module has no use of (model.ts `CardFacts.head`).
-    c.head === null ? ["Type", termRefOrText(model, from, c.typeName)] : ["Cost and kind", c.upgradedHead === null || c.upgradedHead === c.head ? headHtml(model, from, c.head) : `${headHtml(model, from, c.head)} (upgraded: ${headHtml(model, from, c.upgradedHead)})`],
+    c.head === null ? ["Type", termRefOrText(model, from, c.typeName)] : ["Cost and kind", c.upgradedHead === null || c.upgradedHead === c.head ? headHtml(model, from, c.head) : `${headHtml(model, from, c.head)} (${upgraded(model)}: ${headHtml(model, from, c.upgradedHead)})`],
     // A game with no energy pool has no cost to print (X4c).
-    ...(hasEnergyPool(model.game) ? ([["Cost", c.cost === null ? "cannot be played" : c.upgradedCost !== c.cost ? `${c.cost} (upgraded ${c.upgradedCost})` : String(c.cost)]] as [string, string][]) : []),
-    ["Rarity", a(from, "glossary.html#rarity", rarityName(d.rarity))],
+    ...(hasEnergyPool(model.game) ? ([["Cost", c.cost === null ? "cannot be played" : c.upgradedCost !== c.cost ? `${c.cost} (${upgraded(model)} ${c.upgradedCost})` : String(c.cost)]] as [string, string][]) : []),
+    ["Rarity", a(from, "glossary.html#rarity", rarityName(model, d.rarity))],
     ...(d.type === "junk" || !manyDecks(model) ? [] : ([["Deck", a(from, `cards/index.html?deck=${d.archetype}`, esc(deckName(model, d.archetype)))]] as [string, string][])),
     ...(carriesSymbols(model) ? ([["Symbols", c.symbols.length === 0 ? "none" : `<span class="syms-inline">${symbolChips(model, from, c.symbols)}</span>`]] as [string, string][]) : []),
   ];
@@ -1020,7 +1029,7 @@ function home(model: Model, credited: boolean): string {
     return `<span class="tile-glyphs">${drawn.length < 2 ? "" : drawn.map((g) => glyph(g)).join("")}</span>`;
   };
   const tiles: (readonly [string, string, string, string])[] = [
-    ["cards/index.html", "Cards", "Compare cards and upgrades", pics(pick(rare, 4).map((c) => c.art), "pic-thumb")],
+    ["cards/index.html", "Cards", ownUpgrade(model) ? `Compare cards, plain and ${upgraded(model)}` : "Compare cards and upgrades", pics(pick(rare, 4).map((c) => c.art), "pic-thumb")],
     ...(model.game.content.starterDeck.length === 0 ? [] : [[STARTER_PATH, "Starter deck", "See the cards every run starts with", pics([...new Set(model.game.content.starterDeck)].slice(0, 4).map((id) => model.cards.find((c) => c.def.id === id)?.art ?? `card/${id}`), "pic-thumb")] as const]),
     ["enemies/index.html", "Enemies", "Check health and possible moves", pics(pick(act1, 4).map((e) => e.art), "pic-thumb pic-figure")],
     ["relics/index.html", Relics(model), "Look up effects and rarities", pics(pick(model.relics, 4).map((r) => r.art), "pic-thumb pic-relic")],
@@ -1107,7 +1116,7 @@ export type PagesExtra = { readonly licence?: string; readonly basedOn?: Readonl
 export function buildPages(model: Model, manual: Manual, credits: Credits = [], extra: PagesExtra = {}): Pages {
   const credited = credits.some((p) => p.lines.length > 0);
   // The licence line and the based-on sentences each link the credits page, so they are shown only when it is built.
-  SITE = { title: model.wiki.title, ...(model.own.titleAsWritten === true ? { titleAsWritten: true } : {}), tagline: model.wiki.tagline, nav: navOf(model, extra.plan !== undefined), ...(credited && extra.licence !== undefined ? { foot: { line: extra.licence, to: CREDITS_PATH, label: "Credits" } } : {}) };
+  SITE = { title: model.wiki.title, ...(model.own.titleAsWritten === true ? { titleAsWritten: true } : {}), tagline: model.wiki.tagline, nav: navOf(model, extra.plan !== undefined), ...(credited && extra.licence !== undefined ? { foot: { line: extra.licence, to: CREDITS_PATH, label: "Credits" } } : {}), ...(model.look === null ? {} : { ownFaces: true }) };
   BASED_ON = credited ? (extra.basedOn ?? {}) : {};
   FOLDS_FROM = model.foldsFrom;
   const files = new Map<string, string>();
