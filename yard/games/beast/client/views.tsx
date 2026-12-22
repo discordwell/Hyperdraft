@@ -39,7 +39,7 @@ import { DealOffer, RUN_DEAL_H, RunDeal } from "../../../packages/shell/src/ui/D
 import { DEALS_DRESS } from "./deals.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Card } from "./pictured.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { SCENE_ROWS, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -1782,7 +1782,8 @@ function Ending(props: Dressed) {
                   </span>
                 )}
                 {won && o !== null && <GateCaught o={o} />}
-                {!phone && <RunDeal />}
+                {/* A lost run's button names its deal. */}
+                {!phone && won && <RunDeal />}
               </span>
               <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
                 <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...ends }} onClick={() => props.send({ kind: "title" })}>

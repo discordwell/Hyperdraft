@@ -310,11 +310,12 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.meter !== null) lines.push(`  Rival: ${v.meter.name}: ${sentence(withFlagMeanings(v.meter.result, flagMeanings))} Meter ${v.meter.filled} of ${v.meter.size}`);
   lines.push("Enemies:");
   if (v.enemies.length === 0) lines.push("  none");
+  const everyone = [...v.enemies, ...(v.caged ?? []), ...(v.down ?? [])];
   for (const e of v.enemies) {
     // Rule 188: its traits beside its statuses, each with what it means, no count.
     const st = [statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers, w), ...(e.traits ?? []).map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`)].filter((x) => x !== "").join(", ");
     // Told apart from the caged too, so a foe keeps its name through the fight (ask beast T5-foe-names).
-    const who = foeName(e, [...v.enemies, ...(v.caged ?? [])], w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
+    const who = foeName(e, everyone, w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
     const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names, plainEnd);
@@ -326,6 +327,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   }
   // Ask T3-caged: who a module caged this fight, in the game's word ("Scaffold Dummy is roped in.").
   for (const c of v.caged ?? []) lines.push(`  ${foeName(c, [...v.enemies, ...(v.caged ?? [])], w)} ${cagedWord(w)}.`);
+  // Those lying beaten who get up again (core engine/down.ts).
+  for (const d of v.down ?? []) lines.push(`  ${foeName(d, everyone, w, d.cast === null ? d.name : `${d.cast} (${d.name})`)}: down; gets up as turn ${d.up} starts, with ${d.hp} of ${d.maxHp} ${healthWord(w)}`);
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
   const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}`;
   // HG (ask T5-chassis-text 3): a game none of whose Scenes act prints no Scene, only what comes in (chassis.ts unusedParts).
@@ -363,6 +366,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(shared === null ? "Hand:" : `Hand (${shared}):`);
   if (v.hand.length === 0) lines.push("  empty");
   for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null || h.why === shared ? "" : ` [cannot play: ${h.why}]`}`);
+  if (v.rack !== undefined) lines.push("Owes you one (ask any time on your turn, once, for nothing):", ...v.rack.map(({ card: f }) => `  ${f.name}: ${f.text}${f.why === null ? "" : ` [cannot ask: ${f.why}]`}`));
   // X4c: a game with no card that scries has no window to show.
   if (uses("window")) lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, card));
@@ -533,6 +537,13 @@ function board(v: BoardView, w: Words): string[] {
   // What lies ahead in the act, where the game words it (HU check, not held 4): the days to come whose fight the rules
   // fix, each by its day and name, the boss's last.
   if (w.ahead !== undefined && v.ahead !== undefined && v.ahead.days.length > 0) lines.push(`  ${w.ahead}: ${v.ahead.days.map((d) => `day ${d.day}, ${d.name}${d.kind === "boss" ? ` (the act's boss)` : ""}`).join("; ")}.`);
+  // The two the act is about (core observe.ts `people`), from its first day: who the boss is, and who the midpoint is until it is on the board.
+  if (w.ahead !== undefined && v.ahead !== undefined) {
+    const { boss, midpoint } = v.ahead.people;
+    const about = (p: typeof boss) => (p.who === null ? p.title : `${p.title}, with ${p.who.name}`);
+    const mid = midpoint === null || midpoint.day <= v.ahead.day ? "" : ` On day ${midpoint.day}: ${about(midpoint)}.`;
+    lines.push(`  The act ends with ${about(boss)}.${mid}`);
+  }
   if (v.leads.length === 0) lines.push("  none");
   const forced = v.mustFollow === null ? undefined : v.leads.find((l) => l.lead === v.mustFollow!.lead);
   if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule](forced.lastDay)}${ruleCited(w, `rule ${v.mustFollow.rule}`)}.`);
@@ -581,7 +592,7 @@ function reward(v: RewardView, w: Words): string[] {
   const choose = v.choice.choice === "card" && v.choice.options.some((c) => c.partner !== undefined) ? "choose a card, and the card with it comes too" : "choose a card";
   const choice =
     v.choice.choice === "card"
-      ? [`${v.choice.take === null ? capital(choose) : `${v.choice.take}: ${choose}`}:`, ...v.choice.options.flatMap(offer)]
+      ? [`${v.choice.take === null ? capital(choose) : `${v.choice.take}: ${choose}`}${v.choice.picks === undefined ? "" : ` (${v.choice.picks} of them go in your deck)`}:`, ...v.choice.options.flatMap(offer)]
       : [v.choice.choice === "prizeRelic" ? (v.choice.options.length === 1 ? "Take it, or leave it:" : `Take a ${relic}, or leave them:`) : `Choose a ${relic}:`, ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
   // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
   return [...choice, ...hubLines(v.hub, "Before you choose"), ...settingLines(v.settings)];
@@ -606,6 +617,14 @@ function fence(v: FenceView, w: Words): string[] {
 /** "A", "A or B", "A, B or C". */
 const orList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]!}`);
 
+const WORK: Readonly<Record<"upgrade" | "remove" | "copy", string>> = { upgrade: "a card to make better", remove: "a card to throw out", copy: "a card to have a second of" };
+
+/** Work on the deck a case paid, or which of those who owe you one goes when a fourth does. */
+function paidWork(s: Extract<Observation["screen"], { view: "study" }>, favors: NonNullable<Observation["run"]["favors"]>): string[] {
+  if (s.does === "letGo") return ["Only so many people can owe you at once. Pick who no longer does:", ...favors.map((f) => `  ${f.name}: ${f.text}`)];
+  return [`Your pay: pick ${WORK[s.does ?? "upgrade"]}${s.left === 1 ? "" : `, ${s.left} times`}.`, ...s.upgrades.map((c) => `  ${cardHead(c)}: ${c.text}`)];
+}
+
 /**
  * The whole screen: run line (act, day, HP, gold, Drunk), the case track with
  * the open steps marked, enemies with intents and computed numbers, the
@@ -622,7 +641,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   const carried = (r.carried ?? []).map((c) => `, ${c}`).join("");
   // Rule 189: the kit, in the act that keeps one, each piece with its kind.
   const kit = r.kit === undefined ? "" : `, kit: ${r.kit.length === 0 ? "empty" : r.kit.map((p) => `${p.name} (${p.kind})`).join(", ")}`;
-  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). ${capital(heroHealthWord(w))} ${r.hp}/${r.maxHp}, ${moneyWord(w)} ${r.gold}${carried}, deck ${r.deck.length}${relics}${kit}`];
+  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). ${capital(heroHealthWord(w))} ${r.hp}/${r.maxHp}, ${moneyWord(w)} ${r.gold}${carried}, deck ${r.deck.length}${relics}${kit}${r.favors === undefined ? "" : `, owed one by: ${r.favors.map((f) => f.name).join(", ")}`}`];
   // The deal the run is played under says its gift and catch on every page (core deals.ts).
   if (r.tuning?.deal !== undefined) lines.push(`${r.tuning.title}: ${r.tuning.deal}`);
   const s = obs.screen;
@@ -648,6 +667,10 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       lines.push(...fence(s, w));
       break;
     case "study":
+      if (s.paid === true) {
+        lines.push(...paidWork(s, r.favors ?? []));
+        break;
+      }
       // Four players batched "finish studying" after the last upgrade, which had already ended it (tier 2 pilot 1, missing information 10).
       // At a stop of one thing or another, finishing before a card is fixed goes back to its choices (StudyView.back).
       lines.push(`${w.dayOffName.study}: ${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left. ${w.dayOffName.study} ends by itself after the last one${s.back === true ? `; until one is made, "${studyBackWord(w)}" keeps the other choice` : `, or now with "${w.finishUpgrades}"`}. Upgraded, they read:`);

@@ -42,7 +42,9 @@ describe("the spend clip", () => {
     });
     // No word of the old clip, nothing under END TURN.
     const text = textOf(markup);
-    for (const gone of ["SPEND AT END OF TURN", "OF 2 SPENDS", "SPEND 1", "IN THE CLIP", "press to return", "DISCARDED", "fills 2 steps", "UNDO"]) expect(text).not.toContain(gone);
+    for (const gone of ["SPEND AT END OF TURN", "OF 2 SPENDS", "SPEND 1", "IN THE CLIP", "press to return", "DISCARDED", "fills 2 steps"]) expect(text).not.toContain(gone);
+    // UNDO says its name (the owner, 2026-12-22: "UNDO as a word").
+    expect(text).toContain("UNDO");
     expect(markup).not.toContain("data-end-turn-line");
     // Ghost pips (ui-v2 D9) on the two steps the spend fills, both marked as filled by it, nothing on the third.
     expect(tagsWith(markup, { "data-pip": "ghost" })).toHaveLength(3);

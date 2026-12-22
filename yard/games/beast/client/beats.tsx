@@ -38,9 +38,10 @@ import { cardDataOf } from "../mechanics/cage/data.ts";
 import type { CageEvent } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt } from "./acts.ts";
-import type { BeastEvent, BeastObs, GlyphName, Shape } from "./shape.tsx";
-import { HERO, MARK_GLYPH, ZONE, thingFigure } from "./shape.tsx";
-import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo } from "./skin/acts.ts";
+import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
+import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, thingFigure } from "./shape.tsx";
+import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
+import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<BeastEvent>, { readonly t: "event" }>;
@@ -186,6 +187,8 @@ function thingsBefore(at: At): ReadonlyMap<number, { readonly inCage: boolean; r
 function insideAt(cue: EventCue, at: At): Set<number> {
   const inside = new Set<number>([...thingsBefore(at)].flatMap(([uid, x]) => (x.inCage ? [uid] : [])));
   for (const e of earlier(cue)) {
+    const out = outIn(e);
+    if (out !== null) inside.delete(out);
     if (isCage(e, "ran")) {
       const f = foeOf(e);
       if (f !== null) inside.add(f);
@@ -510,9 +513,15 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     const foe = foeOf(e);
     if (foe === null) return [];
     const before = earlier(cue);
-    const chase = at.level !== "off" && !before.some((x) => isCage(x, "ran")) ? [{ beat: "pose", who: HERO, pose: CHASE, as: "play", ms: CHASE_MS } as const] : [];
+    const chase = at.level !== "off" && !before.some((x) => isCage(x, "ran")) ? [{ beat: "pose", who: HERO, pose: CHASE, as: "play", ms: CHASE_MS, at: [thingFigure(foe)] } as const] : [];
     const panicked = before.some((x) => isCage(x, "panicked") && foeOf(x) === foe);
     return [...chase, { beat: "pose", who: thingFigure(foe), pose: "hit" }, ...stampOn(thingFigure(foe), panicked ? "runs" : "exact", at)];
+  },
+  // What a thing does by a rule of its own (mechanics/cage/foes): the mark it wore before it, stamped on what it touches.
+  sign: (e, _cue, at) => {
+    const sign = signIn(e);
+    if (sign === null) return [];
+    return [hold(HOLD.power, at), ...stampOn(thingFigure("thing" in sign.on ? sign.on.thing : sign.foe), SIGN_GLYPH[sign.kind], at)];
   },
   // He leans on the door himself: a hit on him for its price, which Block does not stop (2.6). The door shuts after it.
   held: (e) => (e.n > 0 ? [{ beat: "hit", who: HERO, amount: e.n, blocked: false, by: null }] : []),
@@ -654,6 +663,13 @@ const ZONE_OF: Readonly<Partial<Record<Zone, string>>> = { hand: ZONE.hand, unse
 /** Cardboard Box's cards lie in the chassis's exhausted zone (cage/box.ts): one put there with the box's word after it flies to the box, and only the box gives one back. */
 function boxFlight(e: Of<"cardMoved">, cue: EventCue): { readonly from: string | undefined; readonly to: string | undefined } {
   const { list, i } = placeOf(cue);
+  // One a thing takes or gives back is on that thing's line, whose number changes: it flies to no pile (2026-12-22).
+  const beside = (step: 1 | -1): FoeSign | null => {
+    let j = i + step;
+    while (list[j]?.e === "cardMoved") j += step;
+    return list[j] === undefined ? null : signIn(list[j]!);
+  };
+  if ((e.to === "exhausted" && beside(1)?.kind === "takes") || (e.from === "exhausted" && beside(-1)?.kind === "givesBack")) return { from: undefined, to: undefined };
   const next = list[i + 1];
   const boxed = e.to === "exhausted" && next !== undefined && next.e === "mech" && next.by === CAGE && next.ev === "turn:boxed";
   return { from: e.from === "exhausted" ? ZONE.box : ZONE_OF[e.from], to: boxed ? ZONE.box : ZONE_OF[e.to] };
@@ -709,19 +725,22 @@ function aimOf(play: Block<BeastEvent>, at: At): number | null {
 /**
  * A play's start: his act for the card, the card's own flight, and his attack for its blows. The act goes to what the card
  * scares, or with no blow of its own to the thing it is about (`aimOf`), and all the card does waits for its blow. With
- * blows it runs as long as they do: he stays for the last of them (the shell's `Act.at`).
+ * blows it runs as long as they do: he stays for the last of them (the shell's `Act.at`), and where a thing then runs in,
+ * until it does (`ran`).
  */
 function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
   const face = faceOf(play, at);
   const scare = scareOf(play, at);
   const uid = cardOf(play);
-  const act = face === null ? null : actNamed(artSlug(face.card));
+  // With motion off he goes nowhere: the pose he always had.
+  const act = face === null || at.level === "off" ? null : actNamed(artSlug(face.card));
   const goes = act === null || !goesTo(act) || scare !== null ? null : aimOf(play, at);
+  const waits = act !== null && goesTo(act) && flat(play).some((e) => isCage(e, "ran"));
   return [
-    { beat: "pose", who: HERO, pose: face === null ? "play" : artSlug(face.card), as: "play", ...(act === null || scare !== null ? {} : { ms: ACT_MS }), ...(goes === null ? {} : { at: [thingFigure(goes)] }) },
+    { beat: "pose", who: HERO, pose: face === null || act === null ? "play" : waits ? staying(artSlug(face.card)) : artSlug(face.card), as: "play", ...(act === null || scare !== null ? {} : { ms: ACT_MS }), ...(goes === null ? {} : { at: [thingFigure(goes)] }) },
     ...(uid === null ? [] : [{ beat: "card", uid, from: ZONE.hand, to: ZONE.played } as const]),
     ...(scare === null ? [] : [scare]),
-    ...(act === null || at.level === "off" ? [] : [hold(ACT_LEAD, at)]),
+    ...(act === null ? [] : [hold(ACT_LEAD, at)]),
   ];
 }
 

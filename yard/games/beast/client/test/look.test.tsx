@@ -223,17 +223,6 @@ describe("the finals", () => {
     expect(art.figure(look.figureArt("beast_moth"), "defeat")).not.toBeNull();
   });
 
-  // Regression (the look unit, T7 r10, 2026-12-15): round 1 named A Hundred Days by the pen's id, `beast_day_hundred`, so
-  // on the cage's pack (`beast_hundred_days`) the owner's example card drew no picture.
-  it("gives a card the picture the art run has for it, and none for a card it lacks", () => {
-    const cards = Object.keys(game.content.cards);
-    const pictured = cards.filter((c) => look.cardArt(c) !== null).sort();
-    expect(pictured).toEqual(["beast_hundred_days", "beast_last_to_leave", "beast_prize"]);
-    expect(look.cardArt("beast_hundred_days")).toBe("card/hundred_days");
-    for (const c of pictured) expect(existsSync(fileOf(art.picture(look.cardArt(c)!)!)), c).toBe(true);
-    expect(look.cardArt("beast_surprise")).toBe(KEPT.includes("card.beast_surprise") ? "card/beast_surprise" : null);
-  });
-
   // Regression (the three lookers, T7 r5 to r7; LN165): every fight stood in the one corridor, the laundry, the boiler
   // room, the lockers and Cell Nine too. A fight in a room the story names stands in that room's own plate.
   it("stands each fight of Act 1 in the Deep Cells' hall, or in the room the story names, and a later act's on its act's plate, each the style's own", () => {

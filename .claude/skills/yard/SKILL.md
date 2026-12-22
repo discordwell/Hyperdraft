@@ -23,7 +23,7 @@ Work on a branch from `origin/yard-trunk`. `main` is old.
    new, then what is weak.
 4. **He picks one by playing.** If he is away, you do, and say why in a line.
 5. **Then the real game,** HOW.md from step 5: `pnpm yard new "<his sentence>" --game X` for a turn of cards; a fight with ground of its own on
-   Student Driver's run. Act 1, then everything else side by side, and he gets a build whenever something is better.
+   Student Driver's run. Say its one tension in a sentence before you make its cards, and answer the starter's counts in its own way (`own.md`). Act 1, then everything else side by side, and he gets a build whenever something is better.
 
 "With no stops" means you pick the world and the toy yourself and go on. You still send him the links.
 

@@ -1,6 +1,7 @@
 // The wiki builds, with every check holding, on the content that exists now.
 
 import { describe, expect, it } from "vitest";
+import { isFavorCard } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { loadSource, wikiGame } from "../src/game.ts";
 import { buildWiki, report } from "../src/build.ts";
@@ -20,7 +21,7 @@ describe("wiki build", () => {
 
   it("has a page for every card, relic and enemy in the content, and the fixed pages", () => {
     const c = noir.content;
-    for (const id of Object.keys(c.cards)) expect(result.files.has(`cards/${slugOf(id)}.html`), id).toBe(true);
+    for (const [id, def] of Object.entries(c.cards)) if (!isFavorCard(def)) expect(result.files.has(`cards/${slugOf(id)}.html`), id).toBe(true);
     for (const id of Object.keys(c.relics)) expect(result.files.has(`relics/${slugOf(id)}.html`), id).toBe(true);
     for (const id of Object.keys(c.enemies)) expect(result.files.has(`enemies/${slugOf(id)}.html`), id).toBe(true);
     for (const p of ["index.html", "differ.html", "order.html", "glossary.html", "people.html", "cards/index.html", "relics/index.html", "enemies/index.html", "rules/index.html", "assets/search-index.js", "assets/tips.js"]) {

@@ -170,6 +170,7 @@ function spill(p: PointCtx, from: number, past: number, card: number | null, cre
     const took = p.port.loseNerveFrom(to.uid, withinPart(p.s, p.port, to, p.kit.takes(to, rest)), card);
     if (took <= 0) break;
     p.port.emit("dread:footage", took, to.uid);
+    if (creeped === undefined) p.kit.gave(to.uid, took);
     heard(p, to, took, 0, creeped);
     rest -= took;
   }
@@ -184,13 +185,14 @@ function spill(p: PointCtx, from: number, past: number, card: number | null, cre
 function land(p: PointCtx, uid: number, fright: number, src: string, creeped?: true): void {
   const th = fright <= 0 ? undefined : p.port.things().find((x) => x.uid === uid);
   if (th === undefined) return;
-  const fits = p.kit.takes(th, fright);
+  const fits = p.kit.takes(th, fright, creeped === undefined);
   const lands = withinPart(p.s, p.port, th, fits);
   // What a part of its nerve keeps off is gone (cage/parts.ts); what its nerve cannot take is `over`.
   const n = fright - (fits - lands);
   if (n <= 0) return;
   const card = cardOfSrc(src);
   const took = th.left > 0 && lands > 0 ? p.port.loseNerveFrom(uid, lands, card) : 0;
+  if (creeped === undefined) p.kit.gave(uid, lands);
   const rest = p.ctx.r.found_footage && n > took ? spill(p, uid, n - took, card, creeped) : n - took;
   let past = Math.min(rest, lands - took);
   if (past > 0 && p.ctx.r.night_light) {
@@ -378,8 +380,8 @@ const at: Points = {
     forgetGone(d, p.port);
     for (const o of d.onDoor) for (const th of p.kit.loose()) give(p, th.uid, o.n, srcOf(o.card));
   },
-  // A burst halves what it lets out, rounded down (LN152); Glow Stick gives it more after.
-  burst: (p) => {
+  // What gets out is half as Creeped Out, rounded down (LN152); Glow Stick gives a burst's more after.
+  out: (p) => {
     const d = peek(p.s);
     const st = d?.creep[key(p.th.uid)];
     if (d !== undefined && st !== undefined && total(st) > 0) {
@@ -387,6 +389,8 @@ const at: Points = {
       d.creep[key(p.th.uid)] = half;
       p.port.emit("dread:halved", total(half), p.th.uid);
     }
+  },
+  burst: (p) => {
     if (p.ctx.r.glow_stick) give(p, p.th.uid, DREAD_TROPHY.glow, NONE, "glow");
   },
   // Found Footage's price: a Creeped Out thing pushes more in the cage.

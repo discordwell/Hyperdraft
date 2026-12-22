@@ -10,7 +10,8 @@
 // default), its content hash is the tuned content's, so a save, a replay and the trace each know which game they
 // belong to. Callers pick the game a state plays under with `gameForRun`.
 
-import type { Content } from "./content.ts";
+import type { CardDef, Content } from "./content.ts";
+import { indexById } from "./content.ts";
 import type { NonEmpty } from "./symbols.ts";
 import type { Game } from "./rules.ts";
 import type { GameState, RunState } from "./state.ts";
@@ -36,6 +37,8 @@ export type NamedTuning = {
   readonly deal?: string;
   /** What a run under that deal is never offered, by id (deals.ts `DealFile.leaves`). */
   readonly leaves?: readonly string[];
+  /** The cards only a run under that deal holds (deals.ts `DealFile.adds`). */
+  readonly adds?: readonly CardDef[];
 };
 
 /**
@@ -108,6 +111,7 @@ export function tuningFaults(base: Content, t: NamedTuning): string[] {
     else if (JSON.stringify(old) === JSON.stringify(value)) out.push(`${t.name}: ${path} is already ${JSON.stringify(value)}`);
   }
   for (const id of t.leaves ?? []) if (!Object.hasOwn(base.cards, id) && !Object.hasOwn(base.relics, id)) out.push(`${t.name}: it leaves out ${id}, which is no card or relic`);
+  for (const { id } of t.adds ?? []) if (Object.hasOwn(base.cards, id)) out.push(`${t.name}: it adds ${id}, which is a card already`);
   return out;
 }
 
@@ -116,6 +120,7 @@ export function applyTuning(base: Content, t: NamedTuning): Content {
   const faults = tuningFaults(base, t);
   if (faults.length > 0) throw new Error(`tuning ${t.name} does not apply:\n  ${faults.join("\n  ")}`);
   let content: unknown = t.deal === undefined ? base : { ...base, deal: t.deal, ...(t.leaves === undefined ? {} : { notOffered: t.leaves }) };
+  if (t.adds !== undefined) content = { ...(content as Content), cards: { ...base.cards, ...indexById(t.adds) } };
   for (const [path, value] of Object.entries(t.sets)) content = setContentPath(content, path.split("."), value);
   return content as Content;
 }

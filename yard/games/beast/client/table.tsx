@@ -31,6 +31,7 @@ import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
+import { cardPicture } from "./pictured.tsx";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
@@ -70,6 +71,9 @@ export function cageOf(o: BeastObs | null): CageTurn["cage"] | null {
   return raw === undefined || raw === null ? null : (raw as unknown as CageTurn["cage"]);
 }
 
+/** The cards the things on the board took from him, by uid (mechanics/cage/foes `holds`; 2026-12-22). */
+export const heldNow = (o: BeastObs | null): readonly number[] => cageOf(o)?.things.flatMap((x) => x.foe?.holds ?? []) ?? [];
+
 /** A thing's line in the cage's view, by uid. */
 export const lineOf = (cage: CageTurn["cage"] | null, uid: number): CageThing | null => cage?.things.find((x) => x.uid === uid) ?? null;
 
@@ -108,7 +112,7 @@ export function cagedOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { re
  */
 export function standOf(m: Pick<Model, "obs" | "shown" | "view" | "told">, uid: number): ThingStand {
   const told = m.told ?? null;
-  const inCage = told !== null && told.ran.includes(uid) ? true : told !== null && told.burst ? false : lineOf(cageOf(pageObs(m)), uid)?.inCage === true;
+  const inCage = told !== null && told.ran.includes(uid) ? true : told !== null && (told.burst || told.out?.includes(uid) === true) ? false : lineOf(cageOf(pageObs(m)), uid)?.inCage === true;
   if (uid >= COMING_UID) return "coming";
   if (cagedOf(m).some((c) => c.uid === uid)) return inCage && wonByThisStep(m) ? "cage" : "shut";
   return inCage ? "cage" : "loose";
@@ -777,10 +781,12 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
       const f = faces.get(uid);
       return f === undefined ? [] : [{ ...f, uid, playable: false, why: null }];
     });
-  // The cards in the Cardboard Box lie in the chassis's exhausted zone, and the module says which (core `standing`).
+  // The cards in the Cardboard Box and those a thing took lie in the chassis's exhausted zone, and the module says which
+  // (core `standing`). One a thing took is drawn by that thing, not in the box (mechanics/cage/foes; 2026-12-22).
+  const held = new Set([m.shown, m.obs].flatMap((o) => heldNow(o as BeastObs | null)));
   const boxed = new Set<number>([...(page.standing ?? []), ...(newest?.standing ?? [])].map((u) => u as unknown as number));
   const inBox = v.exhausted.map((u) => u as unknown as number).filter((u) => boxed.has(u));
-  return { hand, draw: drawPile(v).length, discard: v.discard.length - inDiscard, played: lying.length, exhausted: v.exhausted.length - inBox.length, out: still(lying), box: still(inBox) };
+  return { hand, draw: drawPile(v).length, discard: v.discard.length - inDiscard, played: lying.length, exhausted: v.exhausted.length - inBox.length, out: still(lying), box: still(inBox.filter((u) => !held.has(u))) };
 }
 
 /**
@@ -1158,7 +1164,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     text: c.text,
     kind: KIND_WORD[c.type] ?? c.type,
     rarity: c.rarity,
-    art: look.cardArt(c.card as string),
+    art: cardPicture(c.card as string),
     glyph: cardGlyph(o, c),
     cost: title.length > LOUD_TITLE_MOST ? null : loud,
     loud,
@@ -1265,6 +1271,7 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
     case "mech":
       // A4 r3 (LN715): a spider entity's Derealizing says so, with its own glyph.
       if (p.ev === "fade") return [{ glyph: "fade", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
+      if (p.ev === "burn") return [{ glyph: "cell", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "swing") return [{ glyph: "swing", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "open") return waiting.length === 0 ? [] : [{ glyph: "call", n: null, times: 1, tip: said(`${waiting[0]!} comes in, unless ${numberWord(p.n)} things are out already`) }];
       return p.ev === "cut" ? [{ glyph: "cut", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : p.ev === "call" ? [{ glyph: "call", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : [];

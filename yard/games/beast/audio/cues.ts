@@ -72,6 +72,9 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   mech: "picked",
   arrived: "picked",
   defeated: "picked",
+  // Nobody of this game gets up again.
+  stoodUp: "silent",
+  favor: "silent",
   encounterStarted: ["fight.start"],
   encounterEnded: "picked",
   runEnded: "picked",
@@ -135,6 +138,8 @@ type ModuleSounds<E extends string, S> = { readonly [K in E]: S } & { readonly [
  */
 export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   ran: "thing.runs",
+  // A thing's own rule at work (mechanics/cage/foes): so far each of them is one getting out of the cage.
+  sign: "thing.runs",
   shut: "door.shut",
   held: "door.held",
   burst: "door.burst",

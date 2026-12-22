@@ -1,0 +1,42 @@
+// What the things' own rules say (2026-12-22): the line of each sign, in the log and the text game as it happens and on
+// the page's marks before it does, and the sentences more than one thing's rule needs.
+
+import type { FoeSign, SignKind } from "../../types.ts";
+
+/** The cage's event that carries a sign. */
+export const SIGN = "sign";
+
+/** Each kind of sign in words, one a line: who does it, what it does it to, and its number. */
+const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: string; readonly n: number }) => string>> = {
+  slips: ({ on }) => `${on} slips out between the bars as the door shuts.`,
+  stepsOver: ({ on }) => `${on} steps over the bars as the door shuts.`,
+  cuts: ({ who, on, n }) => `${who} cuts you for ${n}: ${on} is out of order.`,
+  sits: ({ who }) => `${who} sits and stares, and does nothing.`,
+  pulled: ({ who, on }) => `${who} pulls ${on} back out of the cage.`,
+  squeezed: ({ who, on }) => `${who} squeezes ${on} out of the cage.`,
+  takes: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "card" : "cards"} of yours.`,
+  givesBack: ({ who, n }) => `You get ${n} ${n === 1 ? "card" : "cards"} back from ${who}.`,
+  burns: ({ who }) => `${who} burns open the last cell you shut.`,
+  types: ({ who, on, n }) => `${who} types ${on}, and its noise lands again: Loud ${n}.`,
+  eatsInside: ({ who }) => `${who} eats the noise, so nothing in the cage hears it.`,
+  eatsOutside: ({ who }) => `${who} eats the noise, so nothing loose hears it.`,
+  stepsIn: ({ who, on }) => `${who} steps in front of ${on}, and the card lands on him.`,
+  tomorrow: ({ who }) => `${who} waits until tomorrow. It runs in with your next turn's first card.`,
+  barks: ({ on, n }) => `The barking makes ${on} ${n} louder.`,
+};
+
+/** A sign in words: `thing` and `card` name one by its uid. */
+export function signText(s: FoeSign, thing: (uid: number) => string, card: (uid: number) => string): string {
+  const on = "thing" in s.on ? thing(s.on.thing) : "card" in s.on ? card(s.on.card) : "";
+  return WORDS[s.kind]({ who: thing(s.foe), on, n: s.n ?? 0 });
+}
+
+/** Said of a thing that has got out as often as it can (rules.ts `wornOut`). */
+const WORN = "It has got out twice and it's worn out, so it stays in.";
+
+/** What a thing asks of him, a sentence each, as its hover and the text game say it: its rule, and that it is worn out. */
+export const asksText = (x: { readonly foe?: { readonly says: string }; readonly worn?: true }): readonly string[] => [...(x.foe === undefined ? [] : [x.foe.says]), ...(x.worn === true ? [WORN] : [])];
+
+/** For the wiki page of a thing that lets one out, itself or another: how that one stands once it is out. */
+export const IS_OUT = "A thing that gets out this way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it makes its move that turn.";
+export const WORN_OUT = "A thing gets out twice in a fight at most. After that it is worn out and stays in.";

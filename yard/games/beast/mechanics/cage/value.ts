@@ -37,7 +37,7 @@ import type { BuiltTrophyKey } from "../types.ts";
 import { doorBars } from "./ops/build.ts";
 import { familyOf, poolHypeWorth, poolValue, trophyRule } from "./ops/index.ts";
 import type { CageState, Cell, RuleCtx } from "../types.ts";
-import { cageOps, trophiesOf } from "./data.ts";
+import { cageOps, ruleCtx } from "./data.ts";
 import { cagePort, stacksOf } from "./port.ts";
 import { frightOf, inCage, ownPanic, pushOf } from "./rules.ts";
 import { barsComing } from "./ops/turn.ts";
@@ -181,7 +181,7 @@ export function barsHeld(bars: number, loose: readonly { readonly push: number; 
 
 /** The cage's fight state's worth to the player at a leaf, in health. Reads and writes nothing else. */
 export function cageValue(es: EncSim, s: CageState, runWorth: number): number {
-  const ctx: RuleCtx = { t: cageTuning(es.game), r: trophiesOf(es) };
+  const ctx = ruleCtx(es);
   const prize = prizeWorth(es) * runWorth;
   let v = prize * s.cells.reduce((n, c) => n + cellPay(c, ctx.r.mixed_bag), 0) + roomsBrought(es);
   if (es.enc.outcome !== null) return v;
