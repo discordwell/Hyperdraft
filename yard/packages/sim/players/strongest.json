@@ -2,9 +2,13 @@
   "v": 1,
   "games": {
     "beast": {
-      "player": "strongest",
-      "build": "4c45a3e7ac6aa6abd9f370b0f7ac3086a7ee81d2",
-      "wins": {"won": 2, "of": 40}
+      "player": "strongest --ahead 4,4,600",
+      "build": "c5669bca4490cc225a06b435695bb26f74a5c5b1",
+      "wins": {"won": 19, "of": 30},
+      "flags": "--ahead 4,4,600",
+      "tried": [
+        {"laid": "--ahead 4,4,600", "on": "strongest", "build": "c5669bca4490cc225a06b435695bb26f74a5c5b1", "pairs": 30, "own": 11, "with": 19, "points": 26.7, "interval": [8.0, 45.3], "p": 0.021}
+      ]
     },
     "delve": {
       "player": "strongest --bot t2 --ahead 4,4,600",
