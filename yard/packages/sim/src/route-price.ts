@@ -13,7 +13,9 @@
 //
 // Every price counts on that rest, and a player may use the stop to make a card better instead. So there is a second rule,
 // asked for by name (`ROUTES`): where a rest is open, no other way on can be paid for, and the rest would heal its whole
-// share, the player rests.
+// share, the player rests. Measured on two other games (2026-12-22): on a map whose player made its cards better at nearly
+// every rest it came to under half health, this second rule won 11 more runs in 100 and the first added nothing, alone or
+// with it; on a board neither did much alone, and both together had 10 more runs in 100 reach the last act.
 //
 // On a lead board the harder lead is the door, and a day off is the rest: a door that would pass after a rest has the
 // player rest first. A day off can be taken any day, so nothing there steers the player to one after a hard fight; and by

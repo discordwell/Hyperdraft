@@ -229,7 +229,7 @@ function onBoard(hp: number, off: number, day: number, lastDay = day, lastOffDut
 }
 
 describe("on a lead board", () => {
-  const n = numbersOf(act(30, 10, 25), "four-dollars");
+  const n = numbersOf(act(30, 10, 25), "a-board");
 
   it("follows the harder lead while a day off is left to rest after it, and not with one health less", () => {
     expect(open(board, onBoard(50, 2, 5), n)).toEqual([HARD]);
@@ -257,8 +257,8 @@ describe("on a lead board", () => {
 
   it("with no day off left counts every day to the boss, and the boss", () => {
     // Day 10: the hard fight, day 11's plain one, the boss on 12: 30 + 10 + 25 + 20.
-    expect(open(board, onBoard(80, 0, 10), numbersOf(act(30, 10, 20), "four-dollars"))).toEqual([HARD]);
-    expect(open(board, onBoard(79, 0, 10), numbersOf(act(30, 10, 20), "four-dollars"))).toEqual([PLAIN]);
+    expect(open(board, onBoard(80, 0, 10), numbersOf(act(30, 10, 20), "a-board"))).toEqual([HARD]);
+    expect(open(board, onBoard(79, 0, 10), numbersOf(act(30, 10, 20), "a-board"))).toEqual([PLAIN]);
     expect(open(board, onBoard(80, 0, 10), n)).toEqual([PLAIN]);
   });
 

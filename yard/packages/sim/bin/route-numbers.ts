@@ -5,8 +5,10 @@
 //
 // ROWS are what bin/play-build.ts wrote (src/kit-row.ts), of one player on one build and difficulty. It prints each
 // number with how many fights it was read from and its 95% interval: play more runs while an interval is wider than the
-// reserve can hide. A number read from fewer than 20 fights is left out, and in an act with no price for a hard fight the
-// rule leaves the player its own way. The reserve is the share of full health the route keeps in hand (0.25 unless said).
+// reserve can hide. About 100 runs settle an act that nearly every run reaches; one that half of them reach, with a hard
+// fight in every third run, takes 150 to 200. A number read from fewer than 20 fights is left out, and in an act with no
+// price for a hard fight the rule leaves the player its own way. The reserve is the share of full health the route keeps
+// in hand (0.25 unless said).
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
