@@ -78,14 +78,18 @@ describe("one thing after another", () => {
     const both = at({ floor: ["spring", "echo"], hand: ["spill"] }).cast("spill");
     expect([both.dealt, both.food]).toEqual([99, 2 + 99 + 99]);
   });
-  it("those that set each other off do it ninety-nine times together, twins and copies too, and the log says that it has ended", () => {
+  it("those that set each other off do it ninety-nine times together, copies too, and the log says that it has ended", () => {
+    // Each makes a copy of itself as another joins, and room for it by sinking one, which joins again.
+    const three = at({ floor: ["coelacanth+", "coelacanth+", "coelacanth+", ...FULL.slice(3)], hand: ["krill+"], turn: { joined: 1 }, fight: { mysunk: 3, allsunk: 3 } });
+    const said = saidAs(three, () => three.cast("krill+"));
+    expect([three.floor.length, three.s.ledger.turn.joined < 200]).toEqual([6, true]);
+    expect(said.filter((x) => x.includes("the most in one turn"))).toHaveLength(1);
+  });
+  it("a Beaked Whale and its twin have the others join again once each, and no more", () => {
     const twins = at({ hand: ["beaked-whale"], keepsakes: ["twin-pearl"] });
     const said = saidAs(twins, () => twins.cast("beaked-whale"));
-    expect([twins.floor, twins.s.ledger.turn.joined]).toEqual([["beaked-whale 5/5", "beaked-whale 5/5"], 2 + 99]);
-    expect(said.filter((x) => x.includes("the most in one turn"))).toHaveLength(1);
-    // Each makes a copy of itself as another joins, and room for it by sinking one, which joins again.
-    const three = at({ floor: ["coelacanth+", "coelacanth+", "coelacanth+", ...FULL.slice(3)], hand: ["krill+"], turn: { joined: 1 }, fight: { mysunk: 3, allsunk: 3 } }).cast("krill+");
-    expect([three.floor.length, three.s.ledger.turn.joined < 200]).toEqual([6, true]);
+    expect([twins.floor, twins.s.ledger.turn.joined]).toEqual([["beaked-whale 5/5", "beaked-whale 5/5"], 2 + 2]);
+    expect(said.filter((x) => x.includes("the most in one turn"))).toEqual([]);
   });
   it("a chain too long, or too deep, is answered no more: what she played stands, and the log says so", () => {
     const wide = at({ floor: ["loud"], hand: ["spill"] });

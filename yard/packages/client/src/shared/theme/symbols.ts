@@ -610,7 +610,7 @@ export const SYMBOLS = {
   lips: { family: "symbol", svg: card("lips"), name: "Lips", title: "Lips", line: "Talking." },
   key: { family: "symbol", svg: card("key"), name: "Key", title: "Key", line: "Getting in." },
   book: { family: "symbol", svg: card("book"), name: "Book", title: "Book", line: "Knowing." },
-  wild: { family: "symbol", svg: card("wild"), name: "Wild", title: "Wild", line: "Counts as any one symbol." },
+  wild: { family: "symbol", svg: card("wild"), name: "Wild", title: "Wild", line: "Counts as any one symbol on a step. Nothing that counts different symbols counts it." },
   // --- a step's pips: one per symbol it asks (ui-v2 D9)
   pip: { family: "step", svg: `<circle cx="12" cy="12" r="7.4" ${S} stroke-width="2.8"/>`, name: "To place", title: "{placed} of {count}", line: "One dot for each symbol this step needs." },
   pipOn: { family: "step", svg: `<circle cx="12" cy="12" r="8.8"/>`, name: "Placed", title: "{placed} of {count}", line: "One dot for each symbol this step needs." },
@@ -658,7 +658,7 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
-  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first"],
+  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first", "deck", "owed"],
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
   card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "dead", "refused"],
   /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
@@ -695,8 +695,9 @@ export function partSymbol(p: PartView): SymbolName {
     case "call":
       return "arrive";
     case "flees":
-    case "getOut":
       return "flee";
+    case "getOut":
+      return p.paid ? "coin" : "flee";
     case "cuff":
       return "cuff";
     case "energy":
@@ -704,6 +705,10 @@ export function partSymbol(p: PartView): SymbolName {
     case "tag":
     case "untag":
       return "tag";
+    case "trade":
+      return "swap";
+    case "giveBack":
+      return "deck";
     case "junk":
       return "junk";
     case "card":

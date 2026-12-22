@@ -234,6 +234,28 @@ describe("beast's cue table on the cage", () => {
     ]);
   });
 
+  // Regression (2026-12-22): what the Doorman let in ran on to the stage and was struck white for "-198", the nerve that
+  // had gone while it waited at the gate.
+  it("pops no Fright on a thing that waited at the gate as it comes in, only what lands on it after", () => {
+    const f = foeFight(["moth"]);
+    const [view, obs] = [playerView(f.s), beastObs(observe(game, f.s))];
+    const [a] = f.things as [number];
+    const laid = layOut(view, [block("enemyAct", cage("arrived", 1, a), fright(a, 3, 5)), block("play", fright(a, 2, 3))], obs, obs);
+    expect(all(laid, "hit").map((x) => [x.b.who, x.b.amount])).toEqual([[thingFigure(a), 2]]);
+  });
+
+  // 2026-12-22, asked for: "let each step out through it, blink, and take its place".
+  it("brings what the Doorman Unlocked lets in out of his own little door, and everyone else on from the stage's edge", () => {
+    const { view, obs } = handOpen();
+    const came = (them: string) => {
+      const room = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy: them, intent: null }] } } as unknown as BeastObs;
+      const arrived = { e: "arrived", enemy: 9, def: BOSSES_LATER.enemies.scp3125, hp: 10, cast: null, from: null } as unknown as BeastEvent;
+      return all(layOut(view, [block("enemyAct", arrived, cage("arrived", 1, 9))], room, room), "arrive").map((x) => x.b);
+    };
+    expect(came(BOSSES_LATER.enemies.unlocked)).toEqual([{ beat: "arrive", who: thingFigure(9), from: "right", out: expect.objectContaining({ of: thingFigure(1) }) }]);
+    expect(came(BOSSES_LATER.enemies.doorman)).toEqual([{ beat: "arrive", who: thingFigure(9), from: "right" }]);
+  });
+
   it("has a held door hit him for its price, which Block does not stop, before the door shuts (a real hold)", () => {
     const { f, thing, price } = shortCage();
     const { laid } = f.act("hold");

@@ -16,7 +16,7 @@ import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/sr
 import { fallenIn } from "../art/fallen.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/relics.ts";
-import { trophiesOf } from "../mechanics/cage/data.ts";
+import { runRow, trophiesOf } from "../mechanics/cage/data.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
@@ -87,22 +87,13 @@ function planRow(state: GameState): number {
 }
 
 /**
- * The run's row he stands on, as the cage chalks a cell's row (cage/port.ts `row`): every row of the acts before this
- * one, then the plan's row; 0 off the plan. A cell's days and the cells a fight shut read this one measure.
- */
-function runRow(state: GameState): number {
-  const row = planRow(state);
-  return row === 0 ? 0 : (state.run.act - 1) * (played(state).content.map?.rows ?? 0) + row;
-}
-
-/**
  * His block (synthesis 5, 12.2): every cell shut in an earlier fight, in order, each with a chalk mark for each row of
  * the run climbed since it was shut, across the acts' seams (ask G2-cell-act), and the hundred (`CageTuning.hundred`,
  * the owner's number, LN7) more for a cell A Hundred Days shut.
  */
 function blockOf(state: GameState): BlockCell[] {
   const run = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
-  const now = runRow(state);
+  const now = runRow(played(state), state.run);
   const hundred = cageTuning(played(state)).hundred;
   return (run?.cells ?? []).map((c) => ({ heads: c.heads, kinds: [...c.kinds], classes: [...c.classes], days: Math.max(0, now - c.row) + (c.hundred ? hundred : 0), hundred: c.hundred }));
 }
@@ -153,7 +144,7 @@ function wonLastOf(state: GameState, o: Observation): string | null {
 function paidOf(state: GameState, o: Observation): Paid | undefined {
   if (wonLastOf(state, o) === null || (o.screen.view === "reward" && o.screen.opening === true)) return undefined;
   const cells = (state.run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? [];
-  const now = runRow(state);
+  const now = runRow(played(state), state.run);
   let at = cells.length;
   while (at > 0 && cells[at - 1]!.row === now) at--;
   const mixed = trophiesOf({ run: state.run } as never).mixed_bag;

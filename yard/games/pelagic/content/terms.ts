@@ -62,6 +62,7 @@ const VERB: Readonly<Record<string, readonly RoleOf[]>> = {
   marrow: [makes(TERM.sink), reads(TERM.join)],
   lift: [makes(TERM.leave)],
   lift_many: [makes(TERM.leave)],
+  upwell: [makes(TERM.leave), makes(TERM.mana)],
   escape: [makes(TERM.leave)],
   look: [makes(TERM.look)],
   mana: [makes(TERM.mana)],
@@ -213,6 +214,7 @@ export function termsOf(g: Game): GameTerms {
     ], "sink spent"),
     row(TERM.leave, "Leaves", "term", ["leaves your floor", "leaves(?= and joins)", "go(?:es)? back to your hand", "back to your hand"], "It sinks, goes back to your hand, or is gone for a moment and joins again.", [
       "A follower that leaves your floor loses what it has grown, unless its card says it keeps it.",
+      "One that leaves and joins again as your turn ends still does what you told it to.",
     ], "leave grow"),
     // The hunt's words stand first, so that "Grows 1" and "Grown" with their capitals are the hunt's.
     row(TERM.grown, "Grown", "status", ["Grown"], MARK_SAID.grown, ["Grown on a kin is +1/+1 for each food it ate."], "hunt-eats grows"),
@@ -313,7 +315,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.glowing, "Glows", "term", ["glows", "glowing"], "The floor glows while a follower with Glow among its colours stands on it.", ["While the floor glows, a dark hunter's numbers show."], "dark"),
     // ---- cards
     row(TERM.trick, "Trick", "term", ["tricks?"], "A card that does what it says at once and then goes to your spent pile.", ["A trick you have played goes to your spent pile, unless it lasts for the rest of the fight."], "at-once spent held"),
-    row(TERM.held, "For the rest of the fight", "term", ["for the rest of the fight", "tricks you hold"], "The trick stays in one of Maren's arms and works until the fight ends.", ["A trick that lasts for the rest of the fight costs nothing to keep."], "held"),
+    row(TERM.held, "For the rest of the fight", "term", ["for the rest of the fight", "tricks in your arms", "trick in your arms"], "The trick stays in one of Maren's arms and works until the fight ends.", ["A trick that lasts for the rest of the fight costs nothing to keep."], "held"),
     row(TERM.source, "Source", "term", ["sources?", "lay", "lays", "laid"], "A card you lay on the sea bed, one a turn. It gives one mana of its colour each turn.", [
       "You lay one source a turn, unless a card lets you lay more.",
       "A source that sinks goes to your spent pile.",

@@ -83,7 +83,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   eatsInside: { ms: 700, aim: "none", at: (t) => gulp(t) },
   // The Rat Swarm swells at the card he played, past its new size and back to it.
   swells: { ms: 680, aim: "none", at: (t) => ({ wide: 1 + 0.36 * swell(t, 40, L, 480) + 0.1 * swell(t, 440, 540, 680), tall: 1 + 0.24 * swell(t, 40, L, 480) + 0.07 * swell(t, 440, 540, 680), tip: 0.06 * sin(t / 24) * swell(t, 60, L, 420) }) },
-  // The Wrong Copy does his scare back at him, from where it stands: up on its toes, arms out, a step at him.
+  // The Wrong Copy does the card he aimed at another after him, from where it stands: up on its toes, arms out, a step at him.
   copies: { ms: 760, aim: "none", at: (t) => ({ attack: trip(t, 60, L, 460, 720), tall: 1 - 0.14 * swell(t, 0, 110, 210) + 0.26 * trip(t, 170, L, 460, 720), across: -0.32 * trip(t, 140, L, 460, 720), up: leap(t, 130, L + 60, 0.2), tip: 0.12 * trip(t, 170, L, 460, 720) }) },
   // A Lab Rat shakes its head clean.
   forgets: { ms: 640, aim: "none", at: (t) => ({ spin: 0.7 * sin((t / 640) * 8 * PI) * swell(t, 0, 200, 640), up: leap(t, 380, 600, 0.12), tall: 1 + 0.16 * trip(t, 0, 120, 380, 640) }) },
@@ -151,6 +151,8 @@ export const STANCES = {
   hugs: (t: number): FoePose => ({ attack: 0.75 * ease(t, 0, 360) + 0.12 * sin(t / 300), tip: 0.14 * sin(t / 620) + 0.08 * ease(t, 0, 360), tall: 1 + 0.03 * sin(t / 300) }),
   // The Clerk snaps his stapler, up on his toes over the desk, while there is a card left in the hand to cut for.
   snaps: (t: number): FoePose => ({ attack: (0.3 + 0.3 * Math.max(0, sin(t / 110)) ** 3) * ease(t, 0, 260), tall: 1 + 0.05 * ease(t, 0, 260), tip: 0.09 * ease(t, 0, 260) + 0.02 * sin(t / 220), up: 0.02 * Math.max(0, sin(t / 110)) ** 3 }),
+  // The Wrong Copy has him in its eye, up on its toes with its arms half out, and sways a beat behind him, while there is a card in his hand to copy.
+  apes: (t: number): FoePose => ({ attack: (0.34 + 0.12 * sin(t / 340)) * ease(t, 0, 320), tall: 1 + (0.07 + 0.03 * sin(t / 340)) * ease(t, 0, 320), tip: 0.1 * sin(t / 680) * ease(t, 0, 320), across: -0.14 * ease(t, 0, 320) }),
   // The Rat Swarm climbs up the bars, all of it shaking, once one more card of his is more than they hold.
   strains: (t: number): FoePose => ({ attack: 0.5 * ease(t, 0, 260) + 0.2 * sin(t / 70) * ease(t, 160, 320), tall: 1 + 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 55), wide: 1 - 0.06 * ease(t, 0, 260), tip: 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 45), across: -0.12 * ease(t, 0, 260) }),
   // The One from the Vents is up off the floor and squeezed small, its head no higher than it was, once his cards miss it.

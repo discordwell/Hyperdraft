@@ -11,23 +11,28 @@
 import type { ReactNode } from "react";
 import { TITLE_PHONE, phoneTitleSize } from "../shared/layout/run-phone.ts";
 import { useFrameNow } from "../shared/layout/phone.ts";
+import { COVER_WIDE, titlePicture } from "../shared/layout/title-picture.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { Past } from "../shared/session/past.ts";
 import { Streaks, streakRows } from "./Streak.tsx";
-import { SOFT_STREET } from "./title-street.gen.ts";
-import STREET_STILL from "./title-street.webp";
+import { TITLE_TINY } from "./title-still.gen.ts";
+import TITLE_STILL from "./title-still.webp";
 import "./style.ts";
 
-/** The cover's width: the ink panel at the left that holds the title and the menu. */
-export const COVER = "clamp(400px, 36%, 520px)";
-
-/** A still of the title's 3D street (gfx/title-still.ts): what stands behind the cover until the street itself has come. `at`: the part of it a narrow box shows. */
-export function SoftStreet(props: { readonly at?: string }) {
-  const at = `${props.at ?? "center"} / cover no-repeat`;
-  return <div data-soft-street="" aria-hidden="true" style={{ position: "absolute", inset: 0, background: `${at} url(${STREET_STILL}), ${at} url(${SOFT_STREET})` }} />;
+/**
+ * The title's picture standing still (gfx/title-still.ts), where the picture itself will lie: what is behind the cover
+ * until that has come. `at`: the part of it that fills a page with no cover. `sharp`: a finer still, laid over the soft
+ * one, for a page the picture never comes to.
+ */
+export function TitleStill(props: { readonly at?: string; readonly sharp?: string }) {
+  const frame = useFrameNow();
+  const r = frame === null || props.at !== undefined ? null : titlePicture(frame.size.w, frame.size.h);
+  const at = r === null ? `${props.at ?? "center"} / cover no-repeat` : `${r.x}px ${r.y}px / ${r.w}px ${r.h}px no-repeat`;
+  const stills = [...(props.sharp === undefined ? [] : [props.sharp]), TITLE_STILL, TITLE_TINY];
+  return <div data-title-still="" aria-hidden="true" style={{ position: "absolute", inset: 0, background: stills.map((s) => `${at} url(${s})`).join(", ") }} />;
 }
 
 /** The cover over what is `behind` it: the title's own and the new run's. */
@@ -40,7 +45,7 @@ export function TitleBackdrop(props: { readonly region: string; readonly still: 
   return (
     <div data-region={props.region} data-anim={props.still ? "off" : "on"} className="run-screen" style={{ display: "block", overflow: "hidden" }}>
       {props.behind}
-      <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: COVER, ...cover, gap: 0, background: whole ? "var(--panel)" : "var(--ink)", borderRight: `var(--stroke) solid var(${whole ? "--line" : "--paper"})` }}>
+      <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: COVER_WIDE, ...cover, gap: 0, background: skin.title.cover, borderRight: `var(--stroke) solid var(${whole ? "--line" : "--paper"})` }}>
         {props.children}
       </div>
     </div>

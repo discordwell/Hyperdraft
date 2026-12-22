@@ -20,7 +20,7 @@ import { buried, contact, drawFigure, shadow, surface } from "./paint.ts";
 import { clods, coldBreath, cracksOn, drawPieces, looseOre, type Clods, type Cold, type RunsOn, type Spilt, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
 import { Model, cached } from "./voxels.ts";
-import { wren } from "./wren.ts";
+import { wren, type Body, type Hands } from "./wren.ts";
 
 /** How the page has the stage drawn: its motion setting's level, and whether idles run. */
 export type Showing = { readonly level: MotionLevel; readonly frozen: boolean };
@@ -53,6 +53,13 @@ const CLEAR = .46;
 
 /** The last of the earth one throws up digging comes down this long (ms) after he is through. */
 const DUST = 420;
+
+/**
+ * A figure on its way round the ring: how far it is drawn from the page's place for it (`x`) and from where it set out
+ * (`from`, `went`), whether it is the one struck, how far `up` its head is as it goes behind the others, and how far its
+ * plate is `under` theirs (1: a whole plate lower, so both are read as they pass).
+ */
+export type Carried = { readonly x: number; readonly went: number; readonly from: number; readonly struck: boolean; readonly up: number; readonly under: number };
 
 export class FightStage {
   readonly driver: StageDriver;
@@ -241,12 +248,12 @@ export class FightStage {
     return { x: r.from+(r.to-r.from)*on, behind: r.back ? Math.sin(Math.PI*u) : 0 };
   }
 
-  /** How far each figure is drawn from where the page has its place, and how far behind the others: its plate goes with it. */
-  carried(): ReadonlyMap<string, { readonly x: number; readonly behind: number }> {
-    const now = this.driver.time.now(), out = new Map<string, { readonly x: number; readonly behind: number }>();
-    for (const who of [...this.ring.keys()]) {
+  /** Where the ring has each figure whose place is new: its plate, its marks and the number of the blow that sent it go with it. */
+  carried(): ReadonlyMap<string, Carried> {
+    const now = this.driver.time.now(), out = new Map<string, Carried>();
+    for (const [who, { from, back }] of [...this.ring]) {
       const rig = this.driver.director.rigs.get(who), at = rig === undefined ? null : this.ringAt(rig, now);
-      if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), behind: at.behind });
+      if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), went: at.x-from, from, struck: back, up: at.behind*BEHIND*rig!.height, under: Math.min(1, at.behind*2) });
     }
     return out;
   }
@@ -414,16 +421,21 @@ export class FightStage {
     return box;
   }
 
-  /** Wren in the pose of her act, stood by her own place, which her idle picture shares. */
+  /** Wren in the pose of her act. */
   private act(stamp: Stamp, x: number, y: number, v: View, light: Lighting, alpha: number, ground: number, now: number) {
-    const { unit, k } = v, model = new Model(), a = anchors(String(k));
-    wren(model, this.actor.body(now), this.actor.hands(now));
-    const s = model.stand(true, k), { w: wide, h: high } = s.raster;
-    const px = x/unit+a.x-(s.x-5*k+3.5*k*.625), py = y/unit-a.up+(s.y+5*k*.25+3.5*k*.5);
-    const box = { x: Math.round(px)*unit, y: Math.round(py-high)*unit, w: wide*unit, h: high*unit };
-    const floor = shadow(String(Math.round(figure("hero").w*k*.64)));
-    stamp(floor, Math.round(x/unit-floor.width/2)*unit, Math.round(ground/unit-floor.height*.7)*unit, floor.width*unit, floor.height*unit, alpha*.54);
-    stamp(surface(s.raster, light), box.x, box.y, box.w, box.h, alpha);
-    return box;
+    return standWren(stamp, this.actor.body(now), this.actor.hands(now), x, y, v, light, alpha, ground);
   }
+}
+
+/** Wren in a pose, stood by her own place, which her idle picture shares. */
+export function standWren(stamp: Stamp, body: Body, hands: Hands, x: number, y: number, { unit, k }: Pick<View, "unit" | "k">, light: Lighting = 0, alpha = 1, ground = y) {
+  const model = new Model(), a = anchors(String(k));
+  wren(model, body, hands);
+  const s = model.stand(true, k), { w: wide, h: high } = s.raster;
+  const px = x/unit+a.x-(s.x-5*k+3.5*k*.625), py = y/unit-a.up+(s.y+5*k*.25+3.5*k*.5);
+  const box = { x: Math.round(px)*unit, y: Math.round(py-high)*unit, w: wide*unit, h: high*unit };
+  const floor = shadow(String(Math.round(figure("hero").w*k*.64)));
+  stamp(floor, Math.round(x/unit-floor.width/2)*unit, Math.round(ground/unit-floor.height*.7)*unit, floor.width*unit, floor.height*unit, alpha*.54);
+  stamp(surface(s.raster, light), box.x, box.y, box.w, box.h, alpha);
+  return box;
 }

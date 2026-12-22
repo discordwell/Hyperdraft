@@ -36,6 +36,6 @@ export const gestures: Gestures<Shape> = (l) => {
   if (end?.t === "land") return { kind: "drag", from: SEL.control(CONTROL.line), to: SEL.drop(DROP.foe(end.foe)) };
   if (end?.t === "ride") return { kind: "click", at: SEL.control(CONTROL.endTurn) };
   if (a.t === "removeCard") return { kind: "click", at: SEL.action(l.key as string), via: [SEL.control(TAKE_OUT.open), SEL.control(TAKE_OUT.pick(a.card as number))] };
-  if (a.t === "buyCard" || a.t === "buyRelic" || a.t === "upgrade" || readHub(l.key as string)?.t === "take") return { kind: "click", at: SEL.action(l.key as string), via: [SEL.control(CLOSER.at(l.key as string))] };
+  if (a.t === "buyCard" || a.t === "buyRelic" || a.t === "upgrade" || a.t === "copyCard" || readHub(l.key as string)?.t === "take") return { kind: "click", at: SEL.action(l.key as string), via: [SEL.control(CLOSER.at(l.key as string))] };
   return { kind: "click", at: SEL.action(l.key as string) };
 };

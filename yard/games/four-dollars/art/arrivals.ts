@@ -1,0 +1,251 @@
+// The way in for new paintings, any number at any time:
+//
+//   WORKSHOP=<folder> node games/four-dollars/art/arrivals.ts <folder of raw paintings> [--again <key>]... [--look <folder>]
+//
+// The folder holds raw paintings by their key in an ask list (art-runs/yard-noir/asks/*.json): <key>.webp or <key>.png, a
+// figure cut out with real alpha. What is new there (or painted again) since the last time is finished as `pnpm art:finals`
+// finishes it, at the size the ask list gives, and put into the frozen folder the build reads (packages/client/art/
+// paintings.json `folder`), with its entry in that folder's manifest and its line in that folder's .gitattributes: these
+// go into git as plain files, because not every machine can write to the art server. Of every figure a face is cut from the
+// raw painting, head and shoulders as a bust is painted, until a portrait of its own comes. Then `pnpm client:art` puts them
+// into the page's tables. arrived.json, beside the pictures, keeps which raw painting each was made from.
+//
+// WORKSHOP is the folder the bodies are made with (packages/client/tools/relief/person.sh says what is in it): its Python,
+// the model that finds a face, and the one that reads a figure's relief, which is written too. Checked and said for each: a
+// clean cut-out, the whole figure in the frame, where the light comes from and which way he looks. --look draws a sheet of
+// what was made, to look at.
+
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { removeDir, tempDir } from "../../../packages/tmp/src/index.ts";
+import type { FinalsRow, FinalsTable, Manifest, Room } from "../../../tools/art/finals.ts";
+import { SQUARE_SIDE, makeFinals } from "../../../tools/art/finals.ts";
+import { ROOM_CUTS } from "./room-cuts.ts";
+import { PLATE_SCENES } from "./scenes.ts";
+
+type Ask = { readonly key: string; readonly kind: "char" | "person" | "bust" | "bgCase"; readonly style: string; readonly size: readonly [number, number]; readonly drawn_height?: number };
+/** What arrivals.py says of a raw painting. Shares are of the raw picture's own sides. */
+type Seen = {
+  readonly key: string;
+  /** The figure's outline by its solid pieces, and the sides of the frame it touches. */
+  readonly pieces: number;
+  readonly dropped: number;
+  readonly touches: readonly string[];
+  readonly looks: "left" | "right" | "front" | null;
+  /** The face: its middle and the side of the square a bust of it fills, in the raw picture's pixels; null with no face found. */
+  readonly face: readonly [number, number, number] | null;
+};
+
+/** What it says of a finished figure: where the light falls from, and his face on the canvas (x, y, the radius of its disc; shares of its width, height and height). */
+type Stood = { readonly key: string; readonly light: string; readonly head: readonly [number, number, number] | null };
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = resolve(here, "../../../..");
+const client = join(repo, "yard/packages/client");
+const ASKS = join(repo, "art-runs/yard-noir/asks");
+const STYLE = "B";
+/** An ordinary man's `drawn_height` in the ask lists. */
+const ORDINARY = 798;
+/** Where a rooms' paintings are finished to: the size every other room of the folder has. */
+const ROOM = [1400, 788] as const;
+
+/**
+ * A face the model does not find, or finds wrong: its middle and its bust's side as shares of the raw picture's width
+ * (x, y and side alike), read off the painting.
+ */
+const FACES: Readonly<Record<string, readonly [number, number, number]>> = {
+  "char.duchess.idle": [0.24, 0.13, 0.36],
+  "person.lot_telephone": [0.47, 0.14, 0.42],
+  // Five people: the widow, in the middle of them.
+  "person.ninth_ward_voters": [0.48, 0.185, 0.22],
+};
+
+/**
+ * What is wiped from beside a figure, each piece by its corners, in the raw picture's pixels: a scrap of the ground the
+ * cut-out left, or a sweep painted in the air behind a blow, which is no part of a body.
+ */
+const WIPES: Readonly<Record<string, readonly (readonly (readonly [number, number])[])[]>> = {
+  "char.arne_skog.idle": [[[338, 615], [374, 615], [374, 642], [338, 642]]],
+  "char.hale_1909.attack1": [
+    [[5, 259], [329, 259], [329, 419], [307, 437], [282, 442], [215, 464], [117, 500], [111, 500], [105, 498], [72, 500], [60, 506], [56, 516], [56, 524], [5, 524]],
+    [[13, 541], [47, 541], [59, 561], [69, 588], [69, 609], [13, 612]],
+  ],
+  "char.ma_mulcahy.idle": [[[78, 48], [119, 48], [117, 60], [100, 76], [92, 83], [78, 86]]],
+};
+
+/** An enemy who was asked for as a bystander, looking right: he is taken in as the fighter he is, turned round. */
+const FIGHTERS: Readonly<Record<string, string>> = { "person.jimmy_zelenko": "char.jimmy_zelenko.idle" };
+
+const args = process.argv.slice(2);
+const after = (flag: string): string[] => args.flatMap((a, i) => (args[i - 1] === flag ? [a] : []));
+const from = args.find((a, i) => !a.startsWith("--") && !["--again", "--look"].includes(args[i - 1] ?? ""));
+const workshop = process.env["WORKSHOP"];
+if (from === undefined || workshop === undefined) {
+  console.error("usage: WORKSHOP=<folder> node games/four-dollars/art/arrivals.ts <folder of raw paintings> [--again <key>]... [--look <folder>]");
+  process.exit(2);
+}
+// The finishing tool calls python3: the workshop's has what it needs.
+process.env["PATH"] = `${join(workshop, "venv/bin")}:${process.env["PATH"]}`;
+
+const run = (cmd: string, a: readonly string[]): string => {
+  const r = spawnSync(cmd, a, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 << 20 });
+  if (r.status !== 0) throw new Error(`${cmd} ${a[0]} failed (${r.status ?? r.signal})`);
+  return r.stdout;
+};
+const sorted = <T>(o: Readonly<Record<string, T>>): Record<string, T> => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
+const save = (file: string, text: string): void => {
+  writeFileSync(`${file}.part`, text);
+  renameSync(`${file}.part`, file);
+};
+
+const asks = new Map<string, Ask>(readdirSync(ASKS).filter((f) => f.endsWith(".json")).sort().flatMap((f) => (JSON.parse(readFileSync(join(ASKS, f), "utf8")) as { subjects: Ask[] }).subjects.map((s): [string, Ask] => (FIGHTERS[s.key] === undefined ? [s.key, s] : [FIGHTERS[s.key]!, { ...s, key: FIGHTERS[s.key]!, kind: "char" }]))));
+const pool = join(repo, (JSON.parse(readFileSync(join(client, "art/paintings.json"), "utf8")) as { folder: string }).folder);
+const ledgerFile = join(pool, "arrived.json");
+const ledger: Record<string, string> = existsSync(ledgerFile) ? (JSON.parse(readFileSync(ledgerFile, "utf8")) as Record<string, string>) : {};
+
+/** The raw paintings on hand by key, each with the start of its hash. */
+const raw = new Map<string, { readonly file: string; readonly sha: string; readonly turned: boolean }>();
+for (const f of readdirSync(from).sort()) {
+  const m = /^((?:char|person|bust|bg)\..+)\.(webp|png)$/.exec(f);
+  const key = m === null ? undefined : (FIGHTERS[m[1]!] ?? m[1]!);
+  if (key !== undefined && !raw.has(key)) raw.set(key, { file: join(from, f), sha: createHash("sha256").update(readFileSync(join(from, f))).digest("hex").slice(0, 16), turned: m![1] !== key });
+}
+const unknown = [...raw.keys()].filter((k) => !asks.has(k));
+const again = new Set(after("--again"));
+const fresh = [...raw.keys()].filter((k) => asks.has(k) && (ledger[k] !== raw.get(k)!.sha || again.has(k)));
+if (unknown.length > 0) console.log(`in no ask list, left alone: ${unknown.join(", ")}`);
+/** The rooms' cuts (room-cuts.ts) into the folder's manifest, for the rooms that are still the picture they were read off. */
+function cutRooms(): void {
+  const file = join(pool, "manifest.json");
+  const was = readFileSync(file, "utf8");
+  const m = JSON.parse(was) as { backgrounds: Record<string, object> };
+  for (const [key, c] of Object.entries(ROOM_CUTS)) {
+    const at = key.replace("bg.case.", "bg/case/");
+    if (m.backgrounds[at] === undefined) continue;
+    if (ledger[key] !== c.raw) console.log(`  !! ${key} was painted again: read its cuts anew (room-cuts.ts)`);
+    else m.backgrounds[at] = { ...m.backgrounds[at], ...(c.occluders === undefined ? {} : { occluders: Object.values(c.occluders) }), ...(c.ways === undefined ? {} : { ways: c.ways }) };
+  }
+  const now = `${JSON.stringify(m, null, 1)}\n`;
+  if (now !== was) save(file, now);
+}
+
+if (fresh.length === 0) {
+  cutRooms();
+  console.log(`nothing new: ${raw.size} there, all in`);
+  process.exit(0);
+}
+
+const personOf = (key: string): string => key.split(".")[1]!;
+// A person's poses share one canvas, so with a new one all of his are finished again.
+const whole = new Set(fresh.filter((k) => k.startsWith("char.")).map(personOf));
+const todo = [...raw.keys()].filter((k) => asks.has(k) && (fresh.includes(k) || (k.startsWith("char.") && whole.has(personOf(k)))));
+console.log(`${fresh.length} new of ${raw.size}: ${fresh.join(", ")}`);
+
+const work = tempDir("yard-arrivals-");
+try {
+  const rawDir = join(work, `raw/${STYLE}`);
+  const out = join(work, "out");
+  for (const d of [rawDir, join(work, `matte/${STYLE}`), out]) mkdirSync(d, { recursive: true });
+  const jobs = todo.map((key) => ({ key, file: raw.get(key)!.file, turned: raw.get(key)!.turned, figure: !key.startsWith("bg."), raw: join(rawDir, `${key}.png`), matte: join(work, `matte/${STYLE}`, `${key}.png`), face: FACES[key] ?? null, wipe: WIPES[key] ?? null }));
+  save(join(work, "jobs.json"), JSON.stringify(jobs));
+  const seen = new Map((JSON.parse(run("python3", [join(here, "arrivals.py"), "open", join(work, "jobs.json"), join(workshop, "models/dw-ll_ucoco_384.onnx")])) as Seen[]).map((s) => [s.key, s]));
+
+  const rows = todo.map((key): FinalsRow => {
+    const [kind, id, pose] = key.split(".") as [string, string, string?];
+    const k = asks.get(key)!.kind;
+    return { key: key.replaceAll(".", "/"), kind: k, contentId: k === "bgCase" ? key.slice("bg.case.".length) : id, pose: kind === "char" ? pose! : null, file: key, parent: null, facing: kind === "char" ? "left" : "right" };
+  });
+  const height = (key: string) => ({ share: (asks.get(key)?.drawn_height ?? ORDINARY) / ORDINARY, why: "the ask list's drawn_height" });
+  const table: FinalsTable = {
+    styles: null,
+    rows: () => rows,
+    finish: (r) =>
+      r.kind === "bgCase"
+        ? { matte: false, alpha: false, as: { kind: "flat", size: ROOM, shape: true } }
+        : { matte: true, alpha: true, as: r.kind === "char" ? { kind: "figure" } : r.kind === "person" ? { kind: "person" } : { kind: "square", side: SQUARE_SIDE.bust } },
+    background: (r) => r.kind === "bgCase",
+    height: (id) => height(`char.${id}.idle`),
+    person: (id) => height(`person.${id}`),
+    scenes: PLATE_SCENES,
+  };
+  const manifestFile = join(pool, "manifest.json");
+  const was = JSON.parse(readFileSync(manifestFile, "utf8")) as Manifest;
+  // A canvas his later poses fit into, and the one he has once he has one: a body baked from his idle lies on it.
+  const room = (id: string, tall: number): Room => {
+    const c = was.characters[id];
+    return c === undefined || !whole.has(id) || ledger[`char.${id}.idle`] === undefined
+      ? { left: Math.round(0.55 * tall), right: Math.round(0.5 * tall), above: Math.round(1.1 * tall), below: 4 }
+      : { left: c.anchor, right: c.canvas[0] - c.anchor, above: c.baseline, below: c.canvas[1] - c.baseline };
+  };
+  const rep = makeFinals({ table, style: STYLE, from: rawDir, out, room });
+  for (const w of rep.warnings) console.log(`  !! ${w}`);
+
+  // A face for everyone who stands: from his idle, or his one painting, unless his portrait itself has come.
+  const cuts = todo.flatMap((key) => {
+    const face = seen.get(key)!.face;
+    const id = personOf(key);
+    // Old Tuesday had his portrait before he walked in a painting of his own.
+    const portrait = existsSync(join(pool, `bust.${id}.webp`)) && ledger[`char.${id}.idle`] === undefined && ledger[`person.${id}`] === undefined;
+    if (!(key.startsWith("person.") || key.endsWith(".idle")) || portrait || raw.has(`bust.${id}`) || (key.startsWith("person.") && raw.has(`char.${id}.idle`))) return [];
+    if (face === null) console.log(`  !! ${key}: no face found; give it one in FACES (arrivals.ts)`);
+    return face === null ? [] : [{ from: join(work, `matte/${STYLE}`, `${key}.png`), face, to: join(out, `bust.${id}.webp`) }];
+  });
+  save(join(work, "cuts.json"), JSON.stringify(cuts));
+  run("python3", [join(here, "arrivals.py"), "faces", join(work, "cuts.json")]);
+
+  // A room weighs what the folder's other rooms do.
+  const rooms = todo.filter((k) => k.startsWith("bg."));
+  save(join(work, "rooms.json"), JSON.stringify(rooms.map((k) => ({ from: join(rawDir, `${k}.png`), size: ROOM, to: join(out, `${k}.webp`) }))));
+  run("python3", [join(here, "arrivals.py"), "rooms", join(work, "rooms.json")]);
+
+  const made = readdirSync(out).filter((f) => /\.(webp|png)$/.test(f)).sort();
+  for (const f of made) {
+    const stem = f.replace(/\.(webp|png)$/, "");
+    rmSync(join(pool, `${stem}.${f.endsWith(".webp") ? "png" : "webp"}`), { force: true });
+    writeFileSync(join(pool, f), readFileSync(join(out, f)));
+  }
+  const canvases = Object.entries(rep.manifest.characters).filter(([id, c]) => ledger[`char.${id}.idle`] !== undefined && was.characters[id] !== undefined && String(was.characters[id]!.canvas) !== String(c.canvas));
+  for (const [id] of canvases) console.log(`  !! ${id}: his canvas has grown for a new pose, so a body made on the old one is to be baked again`);
+  const attributes = join(pool, ".gitattributes");
+  const lines = new Set(existsSync(attributes) ? readFileSync(attributes, "utf8").split("\n").filter((l) => l !== "" && !l.startsWith("#")) : []);
+  for (const f of made) lines.add(`${f} -filter -diff -merge`);
+  save(attributes, `# Paintings that went in as plain files, not through Git LFS (games/four-dollars/art/arrivals.ts writes this list).\n${[...lines].sort().join("\n")}\n`);
+
+  // The relief by which the stage lights a painting, and the reading a body is made from.
+  const figures = todo.filter((k) => k.startsWith("char.") || k.startsWith("person."));
+  for (const k of figures) rmSync(join(workshop, "raw", `${k}.npz`), { force: true });
+  if (figures.length > 0) run("python3", [join(client, "tools/relief/relief.py"), pool, join(workshop, "raw"), join(client, "public/relief"), join(workshop, "models/david_l.onnx"), ...figures]);
+  save(join(work, "stood.json"), JSON.stringify(figures.map((key) => ({ key, painting: join(pool, `${key}.webp`), reading: join(workshop, "raw", `${key}.npz`), face: FACES[key] === undefined }))));
+  const stood = new Map((JSON.parse(run("python3", [join(here, "arrivals.py"), "stood", join(work, "stood.json"), join(workshop, "models/dw-ll_ucoco_384.onnx")])) as Stood[]).map((l) => [l.key, l]));
+  // Where his face is on his finished canvas goes beside its size: the screens hang his words and his name by it.
+  const headed = <T extends object>(kind: string, pose: string, of: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(of).map(([id, c]) => { const head = stood.get(`${kind}.${id}${pose}`)?.head ?? null; return [id, head === null ? c : { ...c, head }]; }));
+  save(manifestFile, `${JSON.stringify({ ...was, characters: sorted({ ...was.characters, ...headed("char", ".idle", rep.manifest.characters) }), people: sorted({ ...was.people, ...headed("person", "", rep.manifest.people) }), backgrounds: { ...was.backgrounds, ...rep.manifest.backgrounds } }, null, 1)}\n`);
+
+  for (const key of todo) {
+    const s = seen.get(key)!;
+    const a = asks.get(key)!;
+    const said: string[] = [];
+    if (!key.startsWith("bg.")) {
+      const want = key.startsWith("char.") ? "left" : "right";
+      const l = stood.get(key)?.light;
+      said.push(`${s.pieces} piece${s.pieces === 1 ? "" : "s"}`, s.touches.length === 0 ? "whole" : `!! CUT at the ${s.touches.join(" and ")}`, s.looks === null ? "no face" : s.looks === want ? `looks ${s.looks}` : `!! looks ${s.looks}, asked ${want}`);
+      if (l !== undefined) said.push(/^above|left/.test(l) ? `light from ${l}` : `!! light from ${l}`);
+    }
+    console.log(`  ${key} (${a.style}): ${said.join(", ") || "in"}`);
+  }
+  for (const key of todo) ledger[key] = raw.get(key)!.sha;
+  save(ledgerFile, `${JSON.stringify(sorted(ledger), null, 1)}\n`);
+  cutRooms();
+  const [look] = after("--look");
+  if (look !== undefined) {
+    mkdirSync(look, { recursive: true });
+    save(join(work, "sheet.json"), JSON.stringify(made.map((f) => join(pool, f))));
+    run("python3", [join(here, "arrivals.py"), "sheet", join(work, "sheet.json"), look]);
+  }
+  console.log(`${made.length} pictures finished into ${pool.slice(repo.length + 1)}, ${cuts.length} faces cut. Next: pnpm client:art, look, commit.`);
+} finally {
+  removeDir(work);
+}

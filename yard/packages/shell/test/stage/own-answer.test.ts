@@ -29,7 +29,7 @@ describe("a figure that answers a blow with its own body", () => {
     expect([told(8, 999), told(8, 1900)]).toEqual([null, null]);
   });
 
-  it("does not flash as one of a wave, each at its own moment, nor as a fourth blow in a second", () => {
+  it("does not flash as one of a ripple, each at its own moment, nor as a fourth blow in a second", () => {
     const d = stage("own", 5);
     for (let i = 0; i < 3; i++) d.beat({ beat: "hit", who: E(i), amount: 3, blocked: false, by: null, after: 60 * i }, 1000, 200);
     const flash = (i: number, t: number) => d.toldOf(d.rigs.get(E(i))!, t)?.struck?.flash ?? null;

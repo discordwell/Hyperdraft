@@ -3,11 +3,12 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
+import type { CaseRules } from "@yard/mechanics";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, cycle, defeat, says, step, symbols, together } from "../../dsl.ts";
+import { action, cycle, defeat, onHard, saysOnHard, step, symbols, together } from "../../dsl.ts";
 
-const CASE = caseId("the_other_mr_sloane");
+export const THE_OTHER_MR_SLOANE = caseId("the_other_mr_sloane");
 const OTHER = enemyId("the_other_sloane");
 const SIGNED = stepKey("which_of_us_signed_it");
 
@@ -15,14 +16,16 @@ const SIGNED = stepKey("which_of_us_signed_it");
 const PLAYS = 3;
 const AFTER = 2;
 const THROWN = 8;
+const THROWN_ON_HARD = 13;
+const rule = (thrown: number): CaseRules => ({ says: { line: `He plays your next three cards at you. Hits land on you, Block is his, and anything else he throws: ${thrown}.`, short: `Next three: hits, his Block, or ${thrown}` } });
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
-const three = action("does_what_youd_do", "Does What You'd Do", [{ op: "playsYours", n: PLAYS, throws: THROWN }], "fist");
-const two = action("does_most_of_it", "Does Most of It", [{ op: "playsYours", n: AFTER, throws: THROWN }], "fist");
+const plays = (n: number, throws: number) => [{ op: "playsYours" as const, n, throws }];
+const three = onHard(plays(PLAYS, THROWN_ON_HARD), action("does_what_youd_do", "Does What You'd Do", plays(PLAYS, THROWN), "fist"));
+const two = onHard(plays(AFTER, THROWN_ON_HARD), action("does_most_of_it", "Does Most of It", plays(AFTER, THROWN), "fist"));
 
 const people: readonly EnemyDef[] = [
   {
-    // 165 on Hard.
     id: OTHER, name: "The Other Mr. Sloane", named: true, acts: [3], role: "elite", hp: 150, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([], [three], [{ when: { swap: "stepFilled", step: SIGNED }, from: three, to: two }]),
   },
@@ -30,20 +33,19 @@ const people: readonly EnemyDef[] = [
 
 export const otherSloane: Fight = {
   kase: {
-    id: CASE, name: "The Other Mr. Sloane", act: 3, tier: "elite", street: false,
-    mech: says(`He plays your next three cards at you. Hits land on you, Block is his, and anything else he throws: ${THROWN}.`, `Next three: hits, his Block, or ${THROWN}`),
-    place: { plate: "bg/case/big_sals_back_office", mirror: false, ways: [] },
+    id: THE_OTHER_MR_SLOANE, name: "The Other Mr. Sloane", act: 3, tier: "elite", street: false,
+    mech: saysOnHard(rule(THROWN), rule(THROWN_ON_HARD)),
+    place: { plate: "bg/case/the_other_mr_sloane", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: OTHER }, says: "You're late. I've already been." },
     people: [],
     enemies: [slot(OTHER)],
     waves: [],
-    scene: { name: "Big Sal's Back Office", pattern: null },
+    scene: { name: "Your Own Office", pattern: null },
     faceUp: PLAYS,
     beats: [
       together(
-        // 5 on Hard.
         step(SIGNED, "Which of us signed it", [symbols(4, "lips", "book")], { at: 0.2, pose: "book" }),
-        step("the_number_of_the_safe", "The number of the safe", [symbols(4, "boot", "key")], { at: 0.28, pose: "key" }),
+        step("the_open_drawer", "The open drawer", [symbols(4, "boot", "key")], { at: 0.22, pose: "force", faces: "left", subject: { thing: "the filing cabinet", at: 0.07 } }),
         step("defeat_the_other", "Defeat the other Sloane", [defeat(OTHER)], { at: 0.36, pose: "boot", names: OTHER }),
       ),
     ],
@@ -52,16 +54,16 @@ export const otherSloane: Fight = {
   enemies: people,
   leads: [
     {
-      def: { id: leadId("a3_58_the_other_mr_sloane"), act: 3, kind: "elite", title: "The Other Mr. Sloane", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "Big Sal says she paid you an hour ago. You signed for it. She says you were very polite.",
+      def: { id: leadId("a3_58_the_other_mr_sloane"), act: 3, kind: "elite", title: "The Other Mr. Sloane", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: THE_OTHER_MR_SLOANE }, reads: [] },
+      says: "Big Sal says she paid you an hour ago. You signed for it. And there's a light on in your office.",
       by: "bust/nell",
       pin: "bust/nell",
       story: { channel: "phone" },
     },
   ],
-  spot: { district: "narrows", spot: [0.56, 0.34] },
+  spot: { district: "flats", spot: [0.38, 0.44] },
   story: {
-    speaker: "bust/nell", knows: ["docks", "flats"],
+    speaker: "bust/nell", head: "bust/the_other_sloane", knows: ["docks", "flats"],
     cracked: ["Sal counted it twice and gave you all of it. She says the other fella was better company."],
     hands: {},
   },

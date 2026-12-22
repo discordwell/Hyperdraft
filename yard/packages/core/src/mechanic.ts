@@ -50,8 +50,11 @@ export type MechAbout = {
   readonly shares?: readonly { readonly card: CardUid; readonly share: number }[];
   /** The whole of the event as the module holds it, for its own readers alone (its screen, its text, its log). */
   readonly own?: Json;
-  /** It comes so whatever cards nobody has seen are drawn before it, so what an action would do can say it past them. */
-  readonly sure?: true;
+  /**
+   * The event's words tell again what the chassis's own events just before it in the step did: to `foe`, or to her by
+   * one. The log says them alone, and not the chassis's lines beside them (protocol narrate.ts). Absent, it says both.
+   */
+  readonly retells?: true;
 };
 
 /**
@@ -67,7 +70,8 @@ export type FallenFoe = { readonly was: EnemyState; readonly behind: readonly En
 export type FoeAttack = { readonly amount: number; readonly times: number; readonly flags: readonly string[] };
 
 /** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
-export type FoeTrait = { readonly id: string; readonly name: string; readonly says: string };
+/** `n`: its number, drawn beside its mark (steps off, cards come back). */
+export type FoeTrait = { readonly id: string; readonly name: string; readonly says: string; readonly n?: number };
 
 /**
  * A module's rules for single foes (delve, 2026-12-22: "a rule for each thing"), each asked for every foe; a module
@@ -92,6 +96,8 @@ export type FoeRules<S = Json> = {
   readonly acts?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
   /** A hit has taken health from it and it still stands. Bleeding is no hit: it comes as the foe is about to act, too late to be shown. */
   readonly hurt?: (es: EncSim, s: S, foe: EnemyUid) => void;
+  /** You gave it its answer (engine/answer.ts): it Hesitates, and the card or the gold is gone. */
+  readonly answered?: (es: EncSim, s: S, foe: EnemyUid) => void;
   /** Whether a hand of yours can reach it now, aimed at it or at all of them (engine/lookup.ts `touchable`). Changes nothing. */
   readonly reach?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
   /** What one of your hits comes to on it, its Block still to meet: read wherever one lands or its number is shown. Changes nothing. */
@@ -570,6 +576,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly keepsUp?: (es: EncSim, s: S) => boolean;
   /** Whether a run may be offered this relic now, as it stands: one that would do nothing for it is not. The defining module's only. Absent: any. */
   readonly offersRelic?: (game: Game, run: RunState, relic: RelicId) => boolean;
+  /** Whether a relic suits what the run holds now: a hard fight's and a boss's choice always has one that does, while one is left to offer. The defining module's only. Absent: none is looked for. */
+  readonly relicSuits?: (game: Game, run: RunState) => (relic: RelicId) => boolean;
   /** Whether a run may be offered this card now, in a reward or a shop (a relic's "never offered"). A place it would leave with none offers any. The defining module's only. Absent: any. */
   readonly offersCard?: (game: Game, run: RunState, card: CardId) => boolean;
   /**
@@ -587,9 +595,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /**
    * What a relic this module reads by its id is worth to a run, in the leaf's unit (one point of the hero's health) a
    * fight, as the run policy weighs a relic's passives (ask beast T5-relic-value: every trophy the cage reads by its id
-   * scored 0, so no run took or bought one). 0 for a relic it does not read. Absent: none.
+   * scored 0, so no run took or bought one). 0 for a relic it does not read. `deck`: the run's, where the policy reads one;
+   * a relic made for some decks is worth more to those. Absent: none.
    */
-  readonly relicWorth?: (game: Game, relic: RelicId) => number;
+  readonly relicWorth?: (game: Game, relic: RelicId, deck?: readonly DeckCard[]) => number;
   /**
    * What one play of a card does through this module's operations (its `mech` data or a `{ op: "mech" }` in its face),
    * in the leaf's unit (one point of the hero's health), as the run policy weighs a card's damage and Block (ask beast
@@ -1110,7 +1119,8 @@ let held: { readonly enc: EncounterState | null; before: string } | null = null;
 
 /** Runs a member of `m`; a risk module's runs under the L62 comparison and throws `riskWrote`'s error on a write. */
 function guardedAt<T>(game: Game, run: RunState, enc: EncounterState | null, m: Mechanic, hook: string, body: () => T): T {
-  if (m.role !== "risk" || !comparing) return body();
+  if (!comparing) return body();
+  if (m.role !== "risk") return ownWrite(game, run, enc, body);
   const outer = held;
   const mine = { enc, before: definingJson(game, run, enc) };
   held = mine;
@@ -1125,14 +1135,16 @@ function guardedAt<T>(game: Game, run: RunState, enc: EncounterState | null, m: 
 }
 
 /**
- * The defining module answers something a risk hook made happen (2026-12-22: the noise brings a foe in as the turn starts,
- * and the course gives that foe its state). What it writes of its own there is no write of the risk module's.
+ * The defining module answers something a risk hook made happen: the noise brings a foe in as the turn starts and the
+ * course gives that foe its state, or a blessing gives Block and a card in play puts a grind on the bar for it. What it
+ * writes of its own there is no write of the risk module's.
  */
-function ownWrite(es: EncSim, body: () => void): void {
+function ownWrite<T>(game: Game, run: RunState, enc: EncounterState | null, body: () => T): T {
   const guard = held;
-  const clean = guard !== null && guard.enc === es.enc && definingJson(es.game, es.run, es.enc) === guard.before;
-  body();
-  if (clean) guard.before = definingJson(es.game, es.run, es.enc);
+  const clean = guard !== null && guard.enc === enc && definingJson(game, run, enc) === guard.before;
+  const out = body();
+  if (clean) guard.before = definingJson(game, run, enc);
+  return out;
 }
 
 /** `guardedAt` in a fight. */
@@ -1451,6 +1463,9 @@ export function mechOffersRelic(game: Game, run: RunState, relic: RelicId): bool
   return (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.offersRelic?.(game, run, relic) ?? true;
 }
 
+/** Which relics suit the run as it stands (`relicSuits`), or null where the module looks for none. */
+export const mechRelicSuits = (game: Game, run: RunState): ((relic: RelicId) => boolean) | null => (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.relicSuits?.(game, run) ?? null;
+
 /** The cards of a pool the defining module lets a run be offered (`offersCard`), or all of them where it would leave none. */
 export function mechOfferCards<C extends { readonly id: CardId }>(game: Game, run: RunState, pool: readonly C[]): readonly C[] {
   const offers = (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.offersCard;
@@ -1668,13 +1683,14 @@ export function mechHidesIntent(es: EncSim, enemy: EnemyUid): boolean {
 /** Asks each module that has the rule `k` for its foes, in a fight whose modules have their state. */
 function foeRule<K extends keyof FoeRules>(es: EncSim, k: K, ask: (rule: NonNullable<FoeRules[K]>, s: Json) => void): void {
   // The engine's own rule tests play on a game built by hand with no modules, and a fight's first foes stand before its modules' state is made.
-  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined || es.enc.mech === undefined) return;
+  // From the first turn on, no state at all means that no module here keeps any, and a rule is asked all the same.
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined || (es.enc.mech === undefined && es.enc.turn === 0)) return;
   for (const m of modulesOf(es.game)) {
     const rule = m.foes?.[k];
     if (rule === undefined) continue;
     const asking = (): void => ask(rule as NonNullable<FoeRules[K]>, mechState(es, m));
     if (m.role === "risk") guarded(es, m, `foes.${k}`, asking);
-    else ownWrite(es, asking);
+    else ownWrite(es.game, es.run, es.enc, asking);
   }
 }
 
@@ -1707,6 +1723,9 @@ export function runFoeActs(es: EncSim, foe: EnemyUid): boolean {
 
 /** A hit has taken a foe's health and it still stands (`FoeRules.hurt`). */
 export const runFoeHurt = (es: EncSim, foe: EnemyUid): void => foeRule(es, "hurt", (rule, s) => rule(es, s, foe));
+
+/** This foe was given its answer (`FoeRules.answered`). */
+export const runFoeAnswered = (es: EncSim, foe: EnemyUid): void => foeRule(es, "answered", (rule, s) => rule(es, s, foe));
 
 /** Whether your hands can reach this foe (`FoeRules.reach`), for all the modules know. */
 export function mechFoeReach(es: EncSim, foe: EnemyUid): boolean {

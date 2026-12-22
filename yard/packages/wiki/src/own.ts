@@ -61,6 +61,9 @@ export function placed(parts: readonly OwnPart[]): { readonly first: readonly Ow
   return { first: parts.filter((p) => p.place === "first"), moves: parts.filter((p) => p.place === "moves"), after: parts.filter((p) => p.place === undefined) };
 }
 
+/** `WikiOwn.foe`: "Kin", and "One of Carmine's pack." */
+export type OwnFoe = { readonly role: string; readonly line: string };
+
 /** The fight as a foe comes to make its move, as a reader of its sentence sees it: who it is, and the moves it has made so far in it, by name. */
 export type ReadAt = { readonly enc: EncounterState; readonly uid: EnemyUid; readonly made: readonly string[] };
 
@@ -104,6 +107,15 @@ export type WikiOwn = {
   readonly strongDeck?: readonly CardId[];
   /** What an enemy's page shows from its game's module data, by its id: how hard it pushes, whether it hides (looker-rules F4). */
   readonly enemyParts?: (enemyId: string) => readonly OwnPart[];
+  /**
+   * A foe in the game's own words: what kind of foe it is, and who it is in a sentence. A game that gives it tells every
+   * foe's moves itself (`OwnPart` placed `moves`), so no page of its site shows the kit's intent chips, their key or their
+   * filter, nor the kit's words for a move (Pelagic, 2026-12-22: "HIT 3" stood on the tile of a hunter whose page says a
+   * strike for 4). Null: one that none of its fights sends has no page. Absent: the kit's, from the foe's role and its moves.
+   */
+  readonly foe?: (enemyId: string) => OwnFoe | null;
+  /** What winning a fight gives, by the case's id, in the game's own words; absent or null, the kit's (cases.ts `paysText`). */
+  readonly pays?: (caseId: string) => string | null;
   /**
    * The run between fights, each part a section of the manual after its start (looker-rules F9) and of the run's own page,
    * `run.html` (W1 r1 p1, looker-rules F10: delve's events, rests, Trader and rewards had no page). None: neither.

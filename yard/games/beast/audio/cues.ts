@@ -125,6 +125,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   pieceRefused: "silent",
   leadArrived: "silent",
   leadGone: "silent",
+  relicWorn: "silent",
 };
 
 /**

@@ -2,16 +2,17 @@
 // every frame) or at rest (the page's first frame, and a page with no stage). All in the stage's units.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import type { Board } from "./board.ts";
+import type { Board, Fish } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, clamp, lerp, letter } from "./measure.ts";
 import type { Rest } from "./stand.ts";
-import { crowded, lies } from "./stand.ts";
+import { placeOn } from "./saddle.ts";
+import { crowded, fishSize, lies } from "./stand.ts";
 import type { Scene } from "./scene.ts";
 
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
 /** A figure as its number needs to know it. */
-type Body = Pt & { readonly w: number; readonly h: number; readonly beside: number; readonly lie: number; readonly fade: number; readonly up: number };
+type Body = Pt & { readonly w: number; readonly h: number; readonly beside: number; readonly lie: number; readonly fade: number; readonly up: number; /** It is a guest still on a back: its numbers are its host's. */ readonly rides?: boolean };
 
 /** The height of a creature's numbers, in the stage's units. */
 export const plateH = (m: Measure): number => (letter(m, 20, 13) / m.k) * 1.46;
@@ -25,15 +26,20 @@ function plateOf(c: Body, hers: boolean, m: Measure): Pin {
   return { x: lerp(c.x + (hers ? 0 : 6), side, b), y: Math.min(lerp(c.y + under, c.y, b), m.H - size * 0.73 - 3), fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
 }
 
-function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, run: (id: number) => Pt | null): ReadonlyMap<string, Pin> {
+function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number) => Pt | null): ReadonlyMap<string, Pin> {
   const out = new Map<string, Pin>();
   const each = (fig: FigureId, hers: boolean): void => {
     const c = body(fig);
     if (c === null) return;
     out.set(`fig:${fig}`, { x: c.x, y: c.y, fade: c.fade });
-    out.set(`plate:${fig}`, plateOf(c, hers, m));
+    const plate = plateOf(c, hers, m);
+    out.set(`plate:${fig}`, c.rides === true ? { ...plate, fade: 0 } : plate);
   };
   for (const f of b.fish) each(f.fig, true);
+  for (const f of b.fish) f.riders.forEach((g, i) => {
+    const p = seat(f, i);
+    if (p !== null) out.set(`fig:${g.fig}`, p);
+  });
   for (const k of b.kin) each(k.fig, false);
   if (b.hunter !== null) {
     const c = body(b.hunter.fig);
@@ -54,7 +60,14 @@ export function livePins(s: Scene): ReadonlyMap<string, Pin> {
       const a = s.actor(id);
       // Its numbers stand under it as big as it is drawn: on a phone one that waits is drawn bigger (stand.ts `roomy`).
       const wide = a !== undefined && s.m.phone && id.startsWith("f") ? Math.max(1, a.s) : 1;
-      return a === undefined ? null : { x: a.x, y: a.y, w: a.w * wide, h: a.h * wide, beside: a.beside, lie: a.lie, fade: a.gone ? 0 : clamp(a.fade), up: a.up };
+      return a === undefined ? null : { x: a.x, y: a.y, w: a.w * wide, h: a.h * wide, beside: a.beside, lie: a.lie, fade: a.gone ? 0 : clamp(a.fade), up: a.up, rides: a.on !== null || a.hangs !== null };
+    },
+    (f, i) => {
+      const g = f.riders[i]!;
+      const host = s.actor(f.fig);
+      if (g.pale) return host === undefined ? null : placeOn(host, fishSize(g), i, f.riders.length, s.m);
+      const a = s.actor(g.fig);
+      return a === undefined ? null : { x: a.x, y: a.y, fade: a.gone ? 0 : clamp(a.fade) };
     },
     (id) => {
       const r = s.runs.get(id);
@@ -85,6 +98,10 @@ export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, 
       const p = rest.figures.get(id);
       const down = b.kin.some((k) => k.fig === id && lies(k)) || b.fish.find((f) => f.fig === id)?.tapped === true;
       return p === undefined ? null : { ...p, beside: beside(id), lie: down ? 1 : 0, fade: 1, up: 0 };
+    },
+    (f, i) => {
+      const p = rest.figures.get(f.fig);
+      return p === undefined ? null : placeOn({ x: p.x, y: p.y, art: f.art, size: fishSize(f), s: p.w / fishSize(f).w, rot: f.tapped ? Math.PI / 2 : 0, f: 1 }, fishSize(f.riders[i]!), i, f.riders.length, m);
     },
     (id) => {
       const f = b.fish.find((x) => x.id === id);

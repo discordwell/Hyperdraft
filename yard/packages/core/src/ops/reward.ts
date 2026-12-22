@@ -41,12 +41,19 @@ export function grantText(content: Content, g: RewardGrant): string {
     case "maxHp":
       return `${g.amount} max health`;
     case "deck":
+      if (g.held === true) return `${g.n === 1 ? "one" : g.n} of the cards still in your hand ${g.does === "upgrade" ? "made better" : g.does === "remove" ? "thrown out" : "doubled"}`;
       return g.does === "upgrade" ? (g.n === 1 ? "a card made better" : `${g.n} cards made better`) : g.does === "remove" ? (g.n === 1 ? "a card thrown out" : `${g.n} cards thrown out`) : g.n === 1 ? "a second of a card you hold" : `seconds of ${g.n} cards you hold`;
     case "more":
       return g.of === "picks" ? `${1 + g.n} of the cards` : g.n === 1 ? "one more relic to choose from" : `${g.n} more relics to choose from`;
+    case "upgraded":
+      return g.n === 1 ? "one of the cards offered comes upgraded" : `${g.n} of the cards offered come upgraded`;
     case "piece":
       return g.find.name;
     case "favor":
       return `a favor: ${content.favors?.[g.favor]?.name ?? g.favor} owes you one`;
+    case "rest":
+      return "a night's Rest";
+    case "exhibit":
+      return content.flags[g.flag]?.name ?? "an exhibit";
   }
 }

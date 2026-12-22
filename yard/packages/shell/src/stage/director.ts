@@ -11,7 +11,7 @@
 // the stage up with the replay. The owner, 2026-12-07 (BRIEF 5.16): figures idle lightly, react when hit, and move when
 // they attack.
 
-import type { Beat, FigureId, StageFigure, StageScene, StageTable, Swing, Weight } from "../game.ts";
+import type { Beat, FallHow, FigureId, StageFigure, StageScene, StageTable, Swing, WayOut, Weight } from "../game.ts";
 import type { AttackBeat } from "./beats.ts";
 import { Strikes, melee } from "./beats.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
@@ -19,7 +19,7 @@ import { CLASS } from "./classes.ts";
 import { VALUE } from "./light.ts";
 import type { IdleSeed, Sample, SampleOpts } from "./rig.ts";
 import { STAND_IN_LEAN, hash01, idleSeed, sample, shakeAt, smooth } from "./rig.ts";
-import { MOVE_MS } from "./timing.ts";
+import { DOORWAY, GETS_UP_MS, GOES_DOWN, MOVE_MS } from "./timing.ts";
 import { ACT_LEAD, FORCE_PAUSE, MOTION, heavyBlow, hitPause, stepOutMs } from "./weight.ts";
 import { ARRIVE_FADE_MS } from "../ui/presence.ts";
 import type { Carry } from "./scenery.ts";
@@ -163,6 +163,10 @@ const FALLEN_DRAIN = 220;
 const KILL_GAP = 60;
 /** A figure with no defeat pose crumples over this long, from 60 ms past its fall's look (its squash and its lean). */
 const CRUMPLE_MS = 280;
+/** How far over one lies that will get up again, and how much of its light it keeps. */
+const LIES = { turn: 78 * DEG, light: 0.42 } as const;
+/** One lying there that is to go after all lies on this long, then fades in the dark. */
+const LIES_ON = { still: 700, fades: 400 } as const;
 /** A hit figure's drawing keeps this far inside the stage's edge behind it, past its idle's sway. */
 const KNOCK_MARGIN = 3;
 
@@ -185,7 +189,7 @@ export type Struck = {
   readonly toward: 1 | -1;
   /** How hard it was for one of its size, 0 to 1. */
   readonly hard: number;
-  /** Whether it may flash: one of a wave does not, nor a fourth blow in a second. */
+  /** Whether it may flash: one of a ripple does not, nor a fourth blow in a second. */
   readonly flash: boolean;
 };
 /** The way a figure is on along the stage to a new place, or has just come to the end of, for the same. */
@@ -333,6 +337,8 @@ export type Rig = {
   readonly dy: Channel;
   /** A multiplier on its size. */
   readonly grow: Channel;
+  /** How much of its size it has come out at, from its feet up: 1 but for one stepping out of a way (`stepOut`). */
+  readonly whole: Channel;
   /**
    * Its value, 1 as drawn: a bystander a little darker, a waiting figure a fifth, an arrival brightening as it walks
    * in.
@@ -348,6 +354,8 @@ export type Rig = {
   walk: Walk | null;
   /** When it leaves the stage (fallen or fled), or null while it stays. */
   leaveAt: number | null;
+  /** Until when it lies where it went over, or is getting up from there: it turns about its feet, and never idles. */
+  lowUntil: number;
   /** Hits thrown in this attack. */
   hits: number;
   /** Blows thrown in this fight, so a figure with two attack poses takes them by turns. */
@@ -486,6 +494,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     pool: new Channel(0),
     dy: new Channel(0),
     grow: new Channel(1),
+    whole: new Channel(1),
     value: new Channel(1),
     rim: new Channel(0),
     alpha: new Channel(1),
@@ -507,6 +516,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     coil: null,
     born: Number.NaN,
     fall: null,
+    lowUntil: Number.NEGATIVE_INFINITY,
     acts: [],
     carried: false,
     homing: Number.NEGATIVE_INFINITY,
@@ -539,7 +549,7 @@ function moves(r: Rig): readonly Channel[] {
 
 /** Every channel a rig has. */
 function channels(r: Rig): readonly Channel[] {
-  return [r.slot, ...moves(r), r.drain, r.split, r.pool, r.dy, r.grow, r.value, r.rim, r.turn, r.alpha];
+  return [r.slot, ...moves(r), r.drain, r.split, r.pool, r.dy, r.grow, r.whole, r.value, r.rim, r.turn, r.alpha];
 }
 
 /** A figure's value at rest by its part in the picture: a figure down stays in full colour. */
@@ -572,7 +582,7 @@ export class Director {
    */
   dips = true;
   /** Arrivals whose beat landed before the scene placed the figure (the beat lands before React renders). */
-  private readonly arrivals = new Map<FigureId, { readonly t: number; readonly from: "left" | "right" }>();
+  private readonly arrivals = new Map<FigureId, { readonly t: number; readonly from: "left" | "right" | "floor"; readonly out: WayOut | undefined }>();
   /** Who stands in the light now, and who the scene says stands in it at rest. */
   private light: FigureId | null = null;
   private acting: FigureId | null = null;
@@ -737,7 +747,13 @@ export class Director {
       const arrival = this.arrivals.get(f.id);
       if (arrival !== undefined) {
         this.arrivals.delete(f.id);
-        this.walkIn(r, x, arrival.t, arrival.from);
+        if (arrival.from === "floor") {
+          // Its going was over before it got up: it is drawn again as it lay.
+          if (this.reduced) return;
+          this.lieDown(r);
+          r.alpha.place(0);
+          this.getUp(r, arrival.t);
+        } else this.walkIn(r, x, arrival.t, arrival.from, arrival.out);
       } else if (!this.placedOnce && this.enters && !this.reduced && !this.snapped) {
         // A fight's start: each fighter walks in from its own side, never standing there before the first frame.
         this.walkIn(r, x, t, f.faces === "right" ? "left" : "right");
@@ -993,9 +1009,14 @@ export class Director {
     this.walkIn(r, r.slot.final(), t, r.side === 1 ? "left" : "right");
   }
 
-  private walkIn(r: Rig, x: number, t: number, from: "left" | "right"): void {
+  private walkIn(r: Rig, x: number, t: number, from: "left" | "right", out?: WayOut): void {
     if (this.reduced || r.looks.enters === "stands") {
       r.slot.place(x);
+      return;
+    }
+    const door = out === undefined ? undefined : this.rigs.get(out.of);
+    if (out !== undefined && door !== undefined) {
+      this.stepOut(r, x, t, door, out);
       return;
     }
     const start = from === "left" ? -this.bleed.left - r.height * 0.6 : this.width + this.bleed.right + r.height * 0.6;
@@ -1024,6 +1045,26 @@ export class Director {
     // Out of the dark and into the light.
     r.value.set(t, VALUE.waiting).to(t, beat.brighten, 1, ease.inOut);
     r.pool.set(t, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
+  }
+
+  /**
+   * It steps out of a way open on another's body (`WayOut`), once that one stands: small in the opening, two blinks at
+   * the light, then down to the floor and to its place, at its own size as it gets there.
+   */
+  private stepOut(r: Rig, x: number, t: number, door: Rig, out: WayOut): void {
+    const opens = Math.max(t, door.slot.endsAt());
+    const goes = opens + DOORWAY.out + DOORWAY.blinks;
+    const start = door.slot.final() + door.side * out.ahead * door.height;
+    const ms = Math.max(beat.walk, walkMs(x - start, this.width));
+    const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
+    r.slot.place(start);
+    r.slot.to(goes, ms, x, strides(steps));
+    r.lift.set(t, -out.up * door.height).to(goes, ms * 0.4, 0, ease.soft);
+    r.whole.set(t, 0).to(opens, DOORWAY.out, Math.min(1, (out.fits * door.height) / r.height), ease.snap).to(goes, ms, 1, ease.inOut);
+    for (const k of [0, 1]) r.squash.set(opens + DOORWAY.out + (k * DOORWAY.blinks) / 2, 0.12).to(opens + DOORWAY.out + (k * DOORWAY.blinks) / 2, DOORWAY.blinks / 3, 0, ease.out);
+    this.stride(r, goes, ms, steps);
+    this.dust(r, goes + ms, r.weight === "small" ? 0.5 : 0.8);
+    r.pool.set(t, 0).to(goes + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
   }
 
   // ---------------------------------------------------------------------------
@@ -1068,7 +1109,7 @@ export class Director {
         this.status(b.who, b.delta, t);
         return;
       case "arrive":
-        this.arrive(b.who, b.from, t);
+        this.arrive(b.who, b.from, t, b.out);
         return;
       case "defeat":
         this.defeat(b.who, b.how, t);
@@ -1599,10 +1640,10 @@ export class Director {
    * the victim takes the knock and lean of its class, scaled by the damage, and recovers. Block that stops it whole is
    * a brace with a guard mark, and the attacker bounces off. `dur` is the hit's window, after which the attacker
    * returns. The attacker is the newest attack's with a hit owed to `who` (beats.ts `Strikes`); a hit nobody threw is
-   * taken alone. `force`: a blow the game built up to, `wave`: one of several in a wave, `way`: the way it
+   * taken alone. `force`: a blow the game built up to, `ripple`: one of several in a ripple, `way`: the way it
    * throws (game.ts Beat "hit").
    */
-  hit(who: FigureId, amount: number, blocked: boolean, by: Weight | null, t: number, dur: number, force = 0, wave = false, way?: 1 | -1): void {
+  hit(who: FigureId, amount: number, blocked: boolean, by: Weight | null, t: number, dur: number, force = 0, ripple = false, way?: 1 | -1): void {
     const v = this.rigs.get(who);
     const struck = this.strikes.hit(who);
     const a = struck === null || struck.who === who ? undefined : this.rigs.get(struck.who);
@@ -1635,7 +1676,7 @@ export class Director {
       v.chain = { by: striker, n, until: t + dur + 60 };
       v.took = { t, amount, blocked, by: striker, hs };
       const heavy = heavyBlow(amount, aw) && !whole;
-      this.react(v, { t, amount, through, hs, kill: false, n, toward, heavy, until: more ? t + dur : null, by: by2, force, wave });
+      this.react(v, { t, amount, through, hs, kill: false, n, toward, heavy, until: more ? t + dur : null, by: by2, force, ripple });
       // The stage punch: a heavy or a boss slams (down too), a big blow by anyone jolts.
       if (!whole) {
         const big = aw === "heavy" || aw === "boss";
@@ -1760,7 +1801,7 @@ export class Director {
    * A victim's reaction to a hit: by its class, scaled by the damage, built by blows in a row, larger for a killing
    * blow. `until` holds the knock and the pose for another blow of this attack.
    */
-  private react(v: Rig, h: { readonly t: number; readonly amount: number; readonly through: number; readonly hs: number; readonly kill: boolean; readonly n: number; readonly toward: 1 | -1; readonly heavy: boolean; readonly until?: number | null; readonly by?: FigureId | undefined; readonly force?: number; readonly wave?: boolean }): void {
+  private react(v: Rig, h: { readonly t: number; readonly amount: number; readonly through: number; readonly hs: number; readonly kill: boolean; readonly n: number; readonly toward: 1 | -1; readonly heavy: boolean; readonly until?: number | null; readonly by?: FigureId | undefined; readonly force?: number; readonly ripple?: boolean }): void {
     const t = h.t;
     const c = CLASS[v.weight];
     // With another blow coming, the pose holds until it lands (it cuts again there), and so do the knock and lean.
@@ -1806,7 +1847,7 @@ export class Director {
     // As far as the stage's edge behind it lets it go: the knock, the lean and a small figure's turn, at their most (a
     // fifth more with another blow to come), keep its drawing inside.
     const own = v.looks.hit === "own";
-    if (own) v.struck = { t0: t, toward: h.toward, hard: Math.min(1, h.amount / STRUCK.most) * STRUCK.takes[v.weight], flash: h.wave !== true && this.mayFlash(t) };
+    if (own) v.struck = { t0: t, toward: h.toward, hard: Math.min(1, h.amount / STRUCK.most) * STRUCK.takes[v.weight], flash: h.ripple !== true && this.mayFlash(t) };
     const spin = v.weight === "small" && !own ? this.lv(0.14) : 0;
     const leans = own ? 0 : this.lv(c.lean * Math.min(k, 2));
     const fit = this.knockFit(v, v.pose.at(t), this.lv(c.knock * k) * s, leans + spin, h.until != null ? 1.2 : 1, shake, t);
@@ -2015,16 +2056,21 @@ export class Director {
 
   /**
    * A figure walks in from the stage's edge on its `from` side. The beat lands before the scene places it, or after: a
-   * figure already walking in (a fight's start) goes on walking, never sent back to the edge.
+   * figure already walking in (a fight's start) goes on walking, never sent back to the edge. From the floor, one that
+   * fell gets up where it lies.
    */
-  arrive(who: FigureId, from: "left" | "right", t: number): void {
+  arrive(who: FigureId, from: "left" | "right" | "floor", t: number, out?: WayOut): void {
     const r = this.rigs.get(who);
     if (r === undefined) {
-      this.arrivals.set(who, { t, from });
+      this.arrivals.set(who, { t, from, out });
+      return;
+    }
+    if (from === "floor") {
+      this.getUp(r, t);
       return;
     }
     if (!r.slot.still(t)) return;
-    this.walkIn(r, r.slot.final(), t, from);
+    this.walkIn(r, r.slot.final(), t, from, out);
   }
 
   /**
@@ -2084,11 +2130,16 @@ export class Director {
    * crumple; then each goes by its look (`StageTable.looks`): solid ink draining into its shadow, two tinted copies
    * slipping out of register, stone crumbling into the floor, or a fade. A fall in the moment its last hit landed makes
    * that hit a killing blow's, bigger, and the fall follows its pause. A flight: it stumbles and backs off the stage
-   * away from the side it faces, fading into the dark, still facing the fight.
+   * away from the side it faces, fading into the dark, still facing the fight. Down: it goes over and lies there
+   * (`goDown`).
    */
-  defeat(who: FigureId, how: "fall" | "flee", t: number): void {
+  defeat(who: FigureId, how: FallHow, t: number): void {
     const r = this.rigs.get(who);
     if (r === undefined || r.leaveAt !== null) return;
+    if (how === "down") {
+      this.goDown(r, t);
+      return;
+    }
     r.pool.to(t, beat.lightOff, 0, ease.in);
     this.cutMove(r, t);
     if (this.light === who) this.light = null;
@@ -2112,6 +2163,11 @@ export class Director {
       r.walk = { t0: t, t1: t + beat.walk, period: Math.min(b.period, 120), amp: b.amp * s };
       r.alpha.to(t + 160, beat.walk - 160, 0, ease.in);
       r.leaveAt = t + beat.walk;
+      return;
+    }
+    if (t < r.lowUntil) {
+      r.alpha.to(t + LIES_ON.still, LIES_ON.fades, 0, ease.in);
+      r.leaveAt = t + LIES_ON.still + LIES_ON.fades;
       return;
     }
     if (r.looks.defeat === "slides" || r.looks.defeat === "tumbles") {
@@ -2200,6 +2256,73 @@ export class Director {
     r.leaveAt = t0 + fall.gone;
   }
 
+  /**
+   * One that will get up again goes over on its back where it stands, faster and faster, and lies there in the dark. It
+   * is still in the scene, so its place and its plate stand.
+   */
+  private goDown(r: Rig, t: number): void {
+    this.cutMove(r, t);
+    if (this.light === r.who) this.light = null;
+    r.lowUntil = Number.POSITIVE_INFINITY;
+    const lies = this.has(r, "defeat");
+    r.pose.cut(t, lies ? "defeat" : "hit");
+    if (this.reduced) {
+      r.pool.place(0);
+      r.value.place(r.bright * LIES.light);
+      return;
+    }
+    const down = t + GOES_DOWN.fall;
+    r.pool.to(t, beat.lightOff, 0, ease.in);
+    r.value.to(t, GOES_DOWN.fall, r.bright * LIES.light, ease.in);
+    r.lunge.set(t, r.lunge.at(t));
+    r.walk = null;
+    r.homing = Number.NEGATIVE_INFINITY;
+    for (const c of [r.lift, r.tilt, r.squash]) c.to(t, 90, 0, ease.out);
+    // A figure drawn lying falls into that drawing; any other is turned over whole, and gives a little as it lands.
+    if (lies) this.fallInto(r, t);
+    else r.spin.to(t, GOES_DOWN.fall, -LIES.turn, ease.in).to(down, 70, -LIES.turn * 0.93, ease.out).to(down + 70, 90, -LIES.turn, ease.in);
+    // Its length on the floor stays on the stage.
+    const behind = r.side === -1 ? this.width + this.bleed.right - r.slot.final() : r.slot.final() + this.bleed.left;
+    r.knock.to(t, GOES_DOWN.fall, Math.min(r.knock.at(t), behind - r.height * Math.sin(LIES.turn)), ease.in);
+    this.dust(r, down, 1.4);
+    const px = CLASS[r.weight].punch;
+    this.punch(down, r.side === 1 ? -1 : 1, px * 0.4, px);
+  }
+
+  /** One that fell gets up where it lies: what its fall did to it runs back, whatever of its going is left, and it stands lit. */
+  private getUp(r: Rig, t: number): void {
+    r.leaveAt = null;
+    r.kind = "fighter";
+    r.fall = null;
+    r.took = null;
+    r.ink.cut(t, false);
+    r.stone.cut(t, false);
+    const lit = r.who === this.light ? 1 : POOL_REST;
+    r.lowUntil = this.reduced || r.spin.at(t) === 0 ? Number.NEGATIVE_INFINITY : t + GETS_UP_MS;
+    if (this.reduced) {
+      for (const c of [r.drain, r.split, r.squash, r.tilt, r.spin, r.lift, r.lunge, r.knock]) c.place(0);
+      r.value.place(r.bright);
+      r.alpha.place(1);
+      r.pool.place(lit);
+      r.pose.cut(t, r.rest);
+      return;
+    }
+    const ms = GETS_UP_MS;
+    r.alpha.to(t, ms * 0.3, 1, ease.out);
+    r.drain.to(t, ms * 0.5, 0, ease.out);
+    r.split.to(t, ms * 0.5, 0, ease.out);
+    // It heaves itself up slowly, and is on its feet with a stamp.
+    for (const c of [r.tilt, r.lift, r.lunge, r.knock]) c.to(t, ms, 0, ease.inOut);
+    r.spin.to(t, ms * 0.3, r.spin.at(t) * 0.86, ease.inOut).to(t + ms * 0.3, ms * 0.7, 0, ease.inOut);
+    r.squash.to(t, ms, 0, ease.inOut).set(t + ms, 0.09).to(t + ms, 200, 0, ease.out);
+    r.value.to(t + ms * 0.3, ms * 0.7, r.bright, ease.inOut);
+    r.pose.cut(t + ms * 0.4, r.rest, ms * 0.6);
+    r.pool.to(t, beat.lightOn, lit, ease.out);
+    this.dust(r, t + ms, 1);
+    const px = CLASS[r.weight].punch;
+    this.punch(t + ms, r.side, px * 0.3, px);
+  }
+
   /** How long a figure left behind takes to go off the stage's right edge from where it stands. */
   private behindMs(r: Rig): number {
     return Math.max(beat.behindLeast, Math.min(beat.behindMost, (this.width + this.bleed.right - r.slot.final()) / (beat.behindPace * this.scale())));
@@ -2223,9 +2346,9 @@ export class Director {
    * its hold and its going; a flight's walk off. 0 for a figure the stage does not draw. The replay holds a cut until
    * every going under way has ended (`Replayer.setGoing`; ask T7-fall-cut).
    */
-  goingMs(who: FigureId, how: "fall" | "flee", kill: number | null): number {
+  goingMs(who: FigureId, how: FallHow, kill: number | null): number {
     const r = this.rigs.get(who);
-    if (r === undefined || r.leaveAt !== null) return 0;
+    if (r === undefined || r.leaveAt !== null || how === "down") return 0;
     if (this.reduced) return beat.reducedHold;
     if (how === "flee") return beat.walk;
     if (r.looks.defeat === "slides" || r.looks.defeat === "tumbles") return (kill === null ? 0 : kill + KILL_GAP) + this.behindMs(r);
@@ -2330,7 +2453,7 @@ export class Director {
         continue;
       }
       r.slot.place(r.slot.final());
-      for (const c of [...moves(r), r.drain, r.split, r.dy, r.grow]) c.reset();
+      for (const c of [...moves(r), r.drain, r.split, r.dy, r.grow, r.whole]) c.reset();
       r.value.place(valueOf(r.kind) * (r.kind === "fighter" ? r.bright : 1));
       r.rim.place(r.rim.final());
       r.turn.place(r.turn.final());
@@ -2344,6 +2467,7 @@ export class Director {
       r.took = null;
       r.coil = null;
       r.fall = null;
+      r.lowUntil = Number.NEGATIVE_INFINITY;
       r.acts = [];
       r.carried = false;
       r.pose.place(r.rest);
