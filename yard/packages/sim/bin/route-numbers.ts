@@ -10,7 +10,8 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import type { FightsRow } from "../src/route-price.ts";
-import { fightsOf, routeNumbers } from "../src/route-price.ts";
+import { mix, unit } from "../src/model.ts";
+import { actNumbers, fightsOf, routeNumbers } from "../src/route-price.ts";
 
 const argv = process.argv.slice(2);
 const at = argv.indexOf("--out");
@@ -37,23 +38,17 @@ const rows = files.flatMap((f) =>
 const numbers = routeNumbers(rows);
 writeFileSync(out, `${JSON.stringify(numbers, null, 1)}\n`);
 
-/** The 95% interval of the 90th percentile, by the ranks it may stand at. */
-const aroundQ90 = (xs: readonly number[]): readonly [number, number] => {
-  const sorted = [...xs].sort((a, b) => a - b);
-  const half = 1.96 * Math.sqrt(0.09 * sorted.length);
-  const rank = (r: number) => sorted[Math.max(0, Math.min(sorted.length - 1, r))]!;
-  return [rank(Math.floor(0.9 * sorted.length - half) - 1), rank(Math.ceil(0.9 * sorted.length + half) - 1)];
-};
-const aroundMean = (xs: readonly number[]): readonly [number, number] => {
-  const m = xs.reduce((a, b) => a + b, 0) / xs.length;
-  const half = 1.96 * Math.sqrt(xs.reduce((a, x) => a + (x - m) ** 2, 0) / (xs.length - 1) / xs.length);
-  return [m - half, m + half];
-};
+/** Each number's 95% interval, by drawing as many runs from the runs again and again, the same way every time. */
+const DRAWS = 400;
+function around(act: number, what: "hard" | "plain" | "boss"): string {
+  const each = Array.from({ length: DRAWS }, (_, k) => actNumbers(fightsOf(rows.map((_, i) => rows[Math.floor(unit(mix(act, k, i)) * rows.length)]!), act))[what])
+    .flatMap((x) => (x === null ? [] : [x]))
+    .sort((a, b) => a - b);
+  return each.length < DRAWS / 2 ? "" : ` [${each[Math.floor(0.025 * each.length)]}, ${each[Math.ceil(0.975 * each.length) - 1]}]`;
+}
 
 console.log(`${numbers.player} on ${numbers.game} ${numbers.commit.slice(0, 8)}, ${numbers.difficulty}: ${numbers.runs} runs`);
 for (const [act, n] of Object.entries(numbers.acts)) {
-  const fights = fightsOf(rows, Number(act));
-  const say = (what: string, value: number | null, xs: readonly number[], around: (xs: readonly number[]) => readonly [number, number]) =>
-    value === null ? `${what} not known (${xs.length} fights)` : `${what} ${value} [${around(xs).map((x) => x.toFixed(1)).join(", ")}] of ${xs.length}`;
-  console.log(`act ${act}: ${say("a bad hard fight", n.hard, fights.hard, aroundQ90)}; ${say("a plain fight", n.plain, fights.plain, aroundMean)}; ${say("the boss", n.boss, fights.boss, aroundMean)}`);
+  const say = (name: string, what: "hard" | "plain" | "boss") => (n[what] === null ? `${name} not known (${n.from[what]} fights)` : `${name} ${n[what]}${around(Number(act), what)} of ${n.from[what]}`);
+  console.log(`act ${act}: ${say("a bad hard fight", "hard")}; ${say("a plain fight", "plain")}; ${say("the boss", "boss")}`);
 }

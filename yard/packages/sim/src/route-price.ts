@@ -31,11 +31,11 @@ import { boardWalk, chainEconomy, mapWalk } from "./route-chain.ts";
 
 /** What an act's fights cost in health, before anything the win healed; null where too few were met to say. */
 export type ActNumbers = {
-  /** The 90th percentile of the health lost in a hard fight; a fight lost counts the health it was entered with. */
+  /** The health nine in ten hard fights cost at most (`costsAtMost`). */
   readonly hard: number | null;
   /** The mean health lost in a won plain fight. */
   readonly plain: number | null;
-  /** The mean health lost in a won boss fight. */
+  /** The mean health the boss cost, won or lost (`meanCost`). */
   readonly boss: number | null;
   /** How many fights each was read from. */
   readonly from: { readonly hard: number; readonly plain: number; readonly boss: number };
@@ -64,20 +64,53 @@ export type FightsRow = {
   readonly fights: readonly { readonly act: number; readonly tier: string; readonly hpIn: number; readonly hpOut: number; readonly won: boolean }[];
 };
 
-/** Fewer fights than this say nothing: of ten, the 90th percentile is all but the worst one met. */
+/** Fewer fights than this say nothing: nine in ten of twenty is all but the two worst. */
 export const ENOUGH = 20;
 
-const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
+/** One fight's end: the health it cost, all it was entered with where it was lost. */
+export type FightCost = { readonly cost: number; readonly lost: boolean };
 
-/** The least value nine in ten are at or under. */
-const q90 = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[Math.ceil(0.9 * xs.length) - 1]!;
+/**
+ * Each cost seen, least first, with the share of fights that cost more. A lost fight says only that it would have cost
+ * at least what it was entered with (a run that comes in with 20 health and dies has not shown a fight that costs 20),
+ * so it leaves the count there instead of standing as that cost (Kaplan and Meier's estimate).
+ */
+function costingMore(fights: readonly FightCost[]): { readonly cost: number; readonly more: number }[] {
+  const by = [...fights].sort((a, b) => a.cost - b.cost || Number(a.lost) - Number(b.lost));
+  let more = 1;
+  return by.map(({ cost, lost }, i) => {
+    if (!lost) more *= 1 - 1 / (by.length - i);
+    return { cost, more };
+  });
+}
 
-/** The health each of the act's fights cost that its numbers are read from: every hard fight that ended, a lost one all it had; the won plain and boss fights. */
-export function fightsOf(rows: readonly FightsRow[], act: number): Readonly<Record<"hard" | "plain" | "boss", readonly number[]>> {
-  const of = (tier: string) => rows.flatMap((r) => r.fights.filter((f) => f.act === act && f.tier === tier));
-  const cost = (f: { readonly hpIn: number; readonly hpOut: number }): number => f.hpIn - f.hpOut;
-  // Not won with health left is a fight cut off with no end: it cost nobody knows what.
-  return { hard: of("elite").filter((f) => f.won || f.hpOut === 0).map(cost), plain: of("normal").filter((f) => f.won).map(cost), boss: of("boss").filter((f) => f.won).map(cost) };
+/** The health this share of the fights cost at most; the most any was entered with or cost, where too many were lost to say. */
+export function costsAtMost(share: number, fights: readonly FightCost[]): number {
+  const seen = costingMore(fights);
+  return (seen.find((x) => x.more <= 1 - share + 1e-9) ?? seen.at(-1)!).cost;
+}
+
+/** The mean health the fights cost; at least that, where the dearest of them were lost. */
+export function meanCost(fights: readonly FightCost[]): number {
+  let mean = 0;
+  let from = { cost: 0, more: 1 };
+  for (const x of costingMore(fights)) {
+    mean += (x.cost - from.cost) * from.more;
+    from = x;
+  }
+  return mean;
+}
+
+/** The act's fights that ended, by what the rule calls them. One cut off with no end cost nobody knows what. */
+export function fightsOf(rows: readonly FightsRow[], act: number): Readonly<Record<"hard" | "plain" | "boss", readonly FightCost[]>> {
+  const of = (tier: string) => rows.flatMap((r) => r.fights.flatMap((f) => (f.act === act && f.tier === tier && (f.won || f.hpOut === 0) ? [{ cost: f.hpIn - f.hpOut, lost: !f.won }] : [])));
+  return { hard: of("elite"), plain: of("normal").filter((f) => !f.lost), boss: of("boss") };
+}
+
+/** The numbers of an act's fights. */
+export function actNumbers({ hard, plain, boss }: ReturnType<typeof fightsOf>): ActNumbers {
+  const say = (fights: readonly FightCost[], read: (fights: readonly FightCost[]) => number) => (fights.length < ENOUGH ? null : Math.round(read(fights) * 10) / 10);
+  return { hard: say(hard, (f) => costsAtMost(0.9, f)), plain: say(plain, meanCost), boss: say(boss, meanCost), from: { hard: hard.length, plain: plain.length, boss: boss.length } };
 }
 
 /** The numbers of the runs in `rows`, which must be one player's on one build and difficulty, each run once. */
@@ -93,11 +126,7 @@ export function routeNumbers(rows: readonly FightsRow[]): RouteNumbers {
     seen.add(run);
   }
   const acts: Record<string, ActNumbers> = {};
-  for (const act of [...new Set(rows.flatMap((r) => r.fights.map((f) => f.act)))].sort((a, b) => a - b)) {
-    const { hard, plain, boss } = fightsOf(rows, act);
-    const say = (xs: readonly number[], read: (xs: readonly number[]) => number) => (xs.length < ENOUGH ? null : Math.round(read(xs) * 10) / 10);
-    acts[act] = { hard: say(hard, q90), plain: say(plain, mean), boss: say(boss, mean), from: { hard: hard.length, plain: plain.length, boss: boss.length } };
-  }
+  for (const act of [...new Set(rows.flatMap((r) => r.fights.map((f) => f.act)))].sort((a, b) => a - b)) acts[act] = actNumbers(fightsOf(rows, act));
   return { v: 1, game: first.game, commit: first.commit, player: first.player, difficulty: first.difficulty, runs: rows.length, acts };
 }
 
@@ -117,7 +146,7 @@ export const RESERVE = 0.25;
 /** What the act's fights cost, as the rule reads its numbers, and what a won fight and a rest heal. */
 type Costs = { readonly hard: number; readonly plain: number; readonly boss: number; readonly afterFight: number; readonly rest: number; readonly maxHp: number };
 
-/** An act's costs, or null where its numbers do not price a hard fight. A boss too seldom beaten to say costs a bad hard fight. */
+/** An act's costs, or null where its numbers do not price a hard fight. A boss too seldom met to say costs a bad hard fight. */
 function costsOf(n: ActNumbers | undefined, game: Game, obs: Observation): Costs | null {
   if (n === undefined || n.hard === null || n.plain === null) return null;
   const { maxHp, restHeal, healAfterFight } = chainEconomy(game, obs);

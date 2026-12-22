@@ -280,16 +280,26 @@ const fought = (tier: string, hpIn: number, hpOut: number, won = hpOut > 0, inAc
 const rowOf = (runSeed: number, fights: readonly Fought[], over: Partial<FightsRow> = {}): FightsRow => ({ game: "g", commit: "c", player: "p", difficulty: "hard", seed: runSeed, salt: 0, fights, ...over });
 
 describe("the numbers, read from runs", () => {
-  it("are the 90th percentile in a hard fight with a lost one counting all it had, and the means of won plain and boss fights", () => {
-    // Twenty hard fights cost 1 to 18, and two were lost from 40 and 50: nine in ten cost 18 or less.
-    const hard = [...Array.from({ length: 18 }, (_, i) => fought("elite", 60, 59 - i)), fought("elite", 40, 0), fought("elite", 50, 0)];
-    const plain = [...Array.from({ length: 20 }, (_, i) => fought("normal", 50, i % 2 === 0 ? 46 : 40)), fought("normal", 9, 0)];
-    const boss = [...Array.from({ length: 20 }, () => fought("boss", 60, 38)), fought("boss", 60, 0)];
-    const n = routeNumbers([rowOf(1, [...hard, ...plain]), rowOf(2, boss)]);
+  const costing = (tier: string, costs: readonly number[]) => costs.map((c) => fought(tier, 60, 60 - c));
+  const lostFrom = (tier: string, hpIns: readonly number[]) => hpIns.map((hp) => fought(tier, hp, 0));
+  const read = (...fights: readonly Fought[][]) => routeNumbers([rowOf(1, fights.flat())]).acts["1"]!;
+  const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+
+  it("are what nine in ten hard fights cost at most, the mean of the won plain fights, and the mean of the boss's", () => {
+    const n = routeNumbers([rowOf(1, [...costing("elite", upTo(20)), ...costing("normal", [...Array(10).fill(4), ...Array(10).fill(10)]), ...lostFrom("normal", [9])]), rowOf(2, costing("boss", Array(20).fill(22)))]);
     expect(n.acts).toEqual({ 1: { hard: 18, plain: 7, boss: 22, from: { hard: 20, plain: 20, boss: 20 } } });
     expect(n).toMatchObject({ v: 1, game: "g", commit: "c", player: "p", difficulty: "hard", runs: 2 });
-    // One more lost, and it is one in ten that is lost.
-    expect(routeNumbers([rowOf(1, [...hard, fought("elite", 40, 0)])]).acts["1"]!.hard).toBe(40);
+  });
+
+  it("a lost fight cost at least all it was entered with, and one lost from little health says little", () => {
+    expect(read(costing("elite", upTo(18)), lostFrom("elite", [40, 50])).hard).toBe(18);
+    // Three of 21 lost: more than one in ten cost more than any that was won.
+    expect(read(costing("elite", upTo(18)), lostFrom("elite", [40, 40, 50])).hard).toBe(50);
+    // Of twenty that cost 21 to 40, nine in ten cost 38 at most. Ten more, lost from 5 health, do not make a hard fight cheaper.
+    const dear = costing("elite", upTo(20).map((c) => c + 20));
+    expect([read(dear).hard, read(dear, lostFrom("elite", Array(10).fill(5))).hard]).toEqual([38, 38]);
+    // Half the boss fights won at 20 and half lost from 60: 20, and 40 more half the time.
+    expect(read(costing("boss", Array(10).fill(20)), lostFrom("boss", Array(10).fill(60))).boss).toBe(40);
   });
 
   it("say nothing of what was met too seldom, act by act, and leave out a fight cut off with no end", () => {
