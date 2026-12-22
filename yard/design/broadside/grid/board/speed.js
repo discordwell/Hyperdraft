@@ -3,7 +3,7 @@
 const KEEP = 240, mid = (l) => [...l].sort((a, b) => a - b)[l.length >> 1], ms = (v) => (v === undefined ? '-' : v < 10 ? v.toFixed(1) : String(Math.round(v)))
 
 /** What the page is showing, so that a slow fight and a slow morning are two numbers. */
-const kind = (root, table) => { const s = table.dawning?.seconds; return s !== undefined ? (s < 7.2 ? 'first lamp, dark' : root.classList.contains('risen') ? 'first lamp, last' : 'first lamp, morning') : table.busy ? 'a turn' : 'the board' }
+const kind = (root, table) => { const s = table.dawning?.seconds; return table.looking ? 'first look' : s !== undefined ? (s < 7.2 ? 'first lamp, dark' : root.classList.contains('risen') ? 'first lamp, last' : 'first lamp, morning') : table.busy ? 'a turn' : 'the board' }
 
 /** Returns { before(t), after() }, to stand on both sides of the drawing of one picture. t: the page's clock for it, in milliseconds. */
 export function speed(root, canvas, scene, table) {

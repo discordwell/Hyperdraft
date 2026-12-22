@@ -95,3 +95,6 @@
 .deal li i{font-style:normal;color:#b8c6dd;font-size:.92em}.tag.shut{font-size:15px;background:#fff;color:#14203a;border-radius:5px;padding:4px 8px;margin-top:-40px;z-index:3}.phone .tag.shut{font-size:12px;padding:2px 5px;margin-top:-28px}
 /* the first line stands in the empty part of the top bar, where no ship can be under it */
 .tb-say.opens{top:12px;right:16px;transform:none;max-width:none;text-align:left;background:none;padding:10px 0;font-size:17px;white-space:nowrap}.phone .tb-say.opens{top:4px;right:6px;font-size:11.5px;line-height:1.25;white-space:normal;padding:2px 0}
+.looking>:is(.tb-tags,.tb-top,.tb-left,.tb-info,.tb-right,.tb-hand,.tb-ghost,.tb-say,.tb-first,.tb-voice){opacity:0}
+.tb-last{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;animation:leave .5s ease-in-out forwards}.arrives>:is(.tb-tags,.tb-top,.tb-left,.tb-info,.tb-right,.tb-hand,.tb-say,.tb-first){animation:arrive .5s ease-in-out}
+@keyframes leave{to{opacity:0}}@keyframes arrive{from{opacity:0}}

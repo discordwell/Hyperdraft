@@ -6,7 +6,14 @@ import { lin, U } from './skin.js'
 
 const M = 1 / 20, STACK = STACKS[2], BRIDGE = { x: -860, y: 1826, z: 34, w: 310 }
 /** where the eye ends: beyond her stern and to starboard, about a kilometer and a half from the nearest stone of her. Close by she is plain blocks; from there her towns are a grain, her walls are windows, and her bridge stands before the lamp */
-export const eyes = { high: { x: -207, y: 63, z: 87, yaw: 1.19, pitch: -0.07, fov: 53 } }
+export const eyes = { first: { x: -142, y: 46, z: 72, yaw: 1.22, pitch: -0.33, fov: 56 } /* the first look: over her town, under the great wall */, high: { x: -207, y: 63, z: 87, yaw: 1.19, pitch: -0.07, fov: 53 } }
+
+/** The first look (../pieces/firstlook.js): she is on her board as the fight has her, and is seen from close by. k: 1 there, 0 where the board's eye stands; null: it is over */
+export function near(p, k) {
+  if (k === null) { if (!p.away) return; for (const c of p.away) c.visible = true; for (const n in LIGHTS) U[n].value.copy(FIGHT[n]); p.away = null; return }
+  if (!p.away) { for (const n in LIGHTS) FIGHT[n] = U[n].value.clone(); p.away = [...p.children, ...p.sway.children].filter((c) => c !== p.sway && c !== p.body && c.visible); for (const c of p.away) c.visible = false }
+  U.uSunC.value.copy(FIGHT.uSunC).multiplyScalar(1 - 0.94 * k); U.uSky.value.copy(FIGHT.uSky).multiplyScalar(1 - 0.35 * k); U.uLow.value.copy(FIGHT.uLow).multiplyScalar(1 - 0.35 * k) // down there it is night
+}
 
 /** [door, place], in units of the table */
 export function folk() {
