@@ -289,7 +289,7 @@ function StopPaper({ box, stop, obs, phone, touch, left, send }: { readonly box:
   const halt = obs.chart.stops.find((s) => s.id === stop.halts);
   // What the next fight begins with; where a boss is thin is said of the boss alone.
   const starts = stop.group === null ? [] : obs.begins.filter((b) => b !== "weak" || stop.kind === "boss").flatMap((b) => beginWords[b] ?? []);
-  const full = !phone && Number(bleeds > 0) + Number(halt !== undefined) + Number(own !== null) + starts.length > 1;
+  const full = !phone && Number(bleeds > 0) + Number(halt !== undefined) + Number(own !== null) + Number(stop.kind === "hard") + starts.length > 1;
   const cols = few ? parts.length : Math.max(phone ? 6 : 0, Math.ceil(parts.length / 2));
   const stamp = few ? 122 : phone ? Math.floor(442 / cols) - 8 : Math.floor(Math.min(122, (box.size.w - (tight ? 706 : 810) - (full ? 90 : 0) - who) / cols - 8));
   return (
@@ -299,7 +299,7 @@ function StopPaper({ box, stop, obs, phone, touch, left, send }: { readonly box:
         {own !== null && <p className="hf-order hf-own">{own}</p>}
         <p className="hf-cost-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(Math.max(0, stop.after.lights - stop.after.relit))}</span>{stop.after.relit > 0 && <span className="hf-good">, {CHART.relit(stop.after.relit)}</span>}{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
         {bleeds > 0 && <p className="hf-bad">{CHART.bleeds(bleeds)}</p>}
-        {halt !== undefined ? <p className="hf-bad">{CHART.first(passed(halt))}</p> : stop.group === null && <p>{STOPS[stop.kind].line}</p>}
+        {halt !== undefined ? <p className="hf-bad">{CHART.first(passed(halt))}</p> : stop.group === null ? <p>{STOPS[stop.kind].line}</p> : stop.kind === "hard" && !phone && <p>{CHART.hits}</p>}
         {starts.length > 0 && <p>{starts.map((b) => <em key={b}>{b}. </em>)}</p>}
         {touch && stop.open && <Go k={`go:${stop.id}`}>{CHART.go}</Go>}
       </section>

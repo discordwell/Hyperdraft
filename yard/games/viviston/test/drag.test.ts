@@ -134,6 +134,26 @@ test("a turn that begins with a caught ship or with full hands says what they ar
   expect(line(f, rules, null)).toBe(null);
 });
 
+test("where a shot comes to an open rib, a container is said to stop it: until one has, again when she has lost blood", () => {
+  for (const what of ["fling", "full", "half", "slips", "caught", "wound"]) learnt(what);
+  const at = (blood: number, n = 9, more: object = {}): Fight => board({ hand: ["palm", "palm"], crates: 3, foes: [{ kind: "picket", acts: [{ t: "shot", n, rib: 1 }] }], blood, turn: 1, ...more }) as unknown as Fight;
+  const said = { what: "cover", at: "w1", text: "This rib is hit for 9. A container held in front of it takes 7 of it." };
+  expect(line(at(70), rules, null)).toEqual(said);
+  expect(line(at(70, 5), rules, null)?.text).toContain("takes all of it.");
+  // Not with no hand for it, no container, or something there already.
+  expect(line(at(70, 9, { crates: 0 }), rules, null)?.what).not.toBe("cover");
+  expect(line(at(70, 9, { on: { a0: "f1", a1: "f1" } }), rules, null)?.what).not.toBe("cover");
+  learnt("cover");
+  expect(line(at(70), rules, null)).toBe(null);
+  expect(line(at(50), rules, null)?.what).toBe("cover2");
+  // It is as it says: with the container there, 2 of the 9 get through. Then it is never said again.
+  const s = at(50) as unknown as State, taken = ((x: State): State => (x.things.find((q) => q.id === "c1")?.rib === 1 ? x : step(K, x, "put:c1:1").state))(step(K, s, "grab:a0:c1").state);
+  expect(rules.ends(taken as unknown as Fight).events.filter((e) => e.t === "wound").map((e) => [e.rib, e.n])).toEqual([[1, 2]]);
+  line(taken as unknown as Fight, rules, null);
+  expect(["cover", "cover2", "cover3"].every(known)).toBe(true);
+  expect(line(at(20), rules, null)).toBe(null);
+});
+
 test("a hand pulled off a ship that it has not caught comes alone, and it is the hand that is spoken of", () => {
   const s = board({ hand: ["palm:3", "palm:3"], foes: [{ kind: "picket" }, { kind: "picket" }], on: { a0: "f1" }, turn: 2 }), f = s as unknown as Fight;
   expect(taken(f, moves(s), "a0")).toMatchObject({ id: "a0", hand: "a0", load: "f1" });

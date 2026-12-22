@@ -1485,10 +1485,12 @@ export class Stage {
       this.sat = 0;
       if (move !== null) this.lesson = { move, from: this.now };
     }
-    // The first ship that can be thrown: how that goes, to one who sits before it.
-    if (this.said?.what === "fling" && !known("flung") && this.lesson === null && this.grab === null && this.sat > 4) {
-      const key = this.o.rules.best(s.see, [...s.legal].filter((q) => q.startsWith(`throw:${this.said?.at}:`))), move = key === null ? null : moveOf(key);
-      learnt("flung"); this.sat = 0;
+    // What a line speaks of is shown, once, to one who sits before it: the first ship that can be thrown, and a container for the rib that is hit.
+    const { said } = this, shown = said === null ? "" : `${said.what} shown`;
+    if (said !== null && (said.what === "fling" || said.what.startsWith("cover")) && !known(shown) && this.lesson === null && this.grab === null && this.sat > 4) {
+      const all = [...s.legal].map((q) => ({ q, to: thingOf(v, q.split(":")[2] ?? "") })), crates = all.filter(({ q, to }) => q.startsWith("grab:") && to?.kind === "crate" && to.home !== null), near = crates.filter(({ to }) => `w${to?.home}` === said.at);
+      const key = this.o.rules.best(s.see, (said.what === "fling" ? all.filter(({ q }) => q.startsWith(`throw:${said.at}:`)) : near.length > 0 ? near : crates).map(({ q }) => q)), move = key === null ? null : moveOf(key);
+      learnt(shown); this.sat = 0;
       if (move !== null) this.lesson = { move, from: this.now };
     }
     if (this.lesson === null) return;

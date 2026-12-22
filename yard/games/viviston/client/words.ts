@@ -86,6 +86,8 @@ export const CHART = {
   bleeds: (n: number): string => `No light is left to lose: it costs ${n} blood instead`,
   dark: (n: number): string => `The city is dark. Every day costs ${n} blood now.`,
   harder: (n: number): string => `and their shots hit ${n} harder`,
+  /** Of a prison ship. Of the runs that fought one, the worst tenth lost 23 to 60 of 70 blood, by which one it was (players/run.ts). */
+  hits: "It hits hard, and can take half our blood.",
   carries: "May carry",
   each: "Each wreck you hold",
   shows: (n: number): string => `graft one of ${n} parts`,
