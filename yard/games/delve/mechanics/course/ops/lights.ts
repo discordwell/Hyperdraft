@@ -54,7 +54,7 @@ export const LIGHT_OPS: Family<"spread" | "reveal" | "lampWalls"> = {
       x.port.reveal();
       x.port.emit("revealed", x.port.foes().length, { card: x.s.uid, block: x.b });
     },
-    words: () => "for the rest of the fight, every foe's next move shows, even in the dark",
+    words: () => "every foe's next move shows for the rest of the fight",
     // No card that stands holds it; what a shown move is worth is the next turn's play, which the leaf does not see.
     worth: () => 0,
     scales: () => [],

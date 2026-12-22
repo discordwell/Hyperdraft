@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
 import { ACTS, CHASE, DOOR, actNamed, goesTo, keyOf } from "../skin/acts.ts";
-import type { Act } from "../skin/hero.ts";
+import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { ROOM } from "../skin/hero.ts";
 import { MOTIONS } from "../skin/motions.ts";
 import { PROP_NAMES } from "../skin/props.ts";
@@ -52,6 +52,12 @@ describe("the Beast's acts", () => {
     expect(Object.keys(ACTS).filter((key) => !ids.has(key))).toEqual([]);
     const held = new Set(NAMES.map((name) => actNamed(name)?.hand));
     expect(PROP_NAMES.filter((name) => !held.has(name))).toEqual([]);
+  });
+
+  it("goes to the thing for every card that aims at one", () => {
+    const aims = Object.values(game.content.cards).filter((card) => /"sel":"chosen"/.test(JSON.stringify(card)));
+    expect(aims.length).toBeGreaterThan(20);
+    expect(aims.map((card) => card.id).filter((id) => !goesTo(actNamed(id)!))).toEqual([]);
   });
 
   it("goes where the card acts, and is there on the blow's frame, and home after it", { timeout: 60_000 }, () => {

@@ -29,7 +29,7 @@ import { shown, strikes } from "./strikes.ts";
 const flat = (l: readonly LogEntry[]): GameEvent[] => l.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
 /** The ops that promise a card or a thing more fires than one (work.ts `extra`, ops/row.ts `again`). */
-const REPEAT_OPS: ReadonlySet<string> = new Set(["twice", "twiceIf", "timesPer", "repeat", "refire", "again"]);
+const REPEAT_OPS: ReadonlySet<string> = new Set(["twice", "timesPer", "repeat", "refire", "again"]);
 
 const kinds = (Object.keys(KINDS) as KindKey[]).filter((k) => game.content.cards[kindId(k)] !== undefined);
 /** A kind's course data, as the module reads it. */

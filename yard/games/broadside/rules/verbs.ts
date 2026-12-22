@@ -1,0 +1,250 @@
+// The registry of verbs. A verb is one entry: what it does, how it is said, what it is worth, what it makes and what
+// it reads. Cards, artifacts, foes, docks and events are lists of verbs in use; their text and their worth come from
+// here and are written nowhere else. The run brings its verbs (run-verbs.ts) and the fight brings its own.
+
+import type { Artifact, Berth, Card, CardInDeck, Face, Hook, Rarity, Rules, Use } from "./types.ts";
+
+/** What a verb may look at when it is weighed, or asked whether it can be done. */
+export type Look = {
+  readonly act: number;
+  readonly hull: number;
+  readonly hullMax: number;
+  readonly gold: number;
+  readonly deck: readonly CardInDeck[];
+  readonly artifacts: readonly string[];
+};
+
+/**
+ * One verb. `P` is its numbers, `C` the hands it acts with: what the place it is said in lets it do.
+ * A verb with `run` happens at a moment. A verb with `rule` stands as long as its artifact is held.
+ */
+export type Verb<P, C = never> = {
+  run?(c: C, p: P, t: Tongue<C>): void;
+  rule?(rules: Rules, p: P): void;
+  /** Whether it can be done, for a price that must be paid. Absent: always. */
+  can?(at: Look, p: P, t: Tongue<C>): boolean;
+  /** Without a full stop: "Gain 15 gold". */
+  words(p: P, t: Tongue<C>): string;
+  /** In points of hull: done once, or standing for a whole run. A price is worth less than nothing. */
+  worth(p: P, at: Look, t: Tongue<C>): number;
+  /** The things it makes more of, and the things it is better for having: cards that share one belong together. */
+  makes?: readonly string[];
+  reads?: readonly string[];
+  /** It asks the player for cards of the deck, so what it is said with can wait for the answer. */
+  picks?: true;
+  /** What the player must point at to say it. */
+  aims?: "foe" | "place";
+  /** The verbs it holds inside, whose things it makes and reads too. */
+  inner?(p: P): readonly Use[];
+};
+
+/** Gives a verb its types; use it for every entry of a table. */
+export const verb = <P extends object, C = never>(v: Verb<P, C>): Verb<P, C> => v;
+
+/** A table holds verbs of every kind: each keeps its own types, which `UseOf` reads back. */
+export type VerbTable = Readonly<Record<string, Verb<any, any>>>;
+
+/** Every way a table's verbs can be used: content written with it cannot name a wrong verb or a wrong number. */
+export type UseOf<T extends VerbTable> = { [K in keyof T & string]: { readonly v: K } & (T[K] extends Verb<infer P, infer _> ? P : never) }[keyof T & string];
+
+/** A piece of a card's text. `changed`: the last upgrade put it there. */
+export type Span = { readonly text: string; readonly changed: boolean };
+
+/** A card as it is read, at one level. */
+export type CardView = {
+  readonly id: string;
+  readonly level: number;
+  readonly name: string;
+  readonly cost: number | null;
+  readonly costChanged: boolean;
+  readonly text: string;
+  readonly spans: readonly Span[];
+  readonly rarity: Rarity;
+  readonly build: string;
+  readonly aims: "foe" | "place" | null;
+  /** It can be upgraded once more. */
+  readonly more: boolean;
+};
+
+/** The sentences around the verbs, in the world's words. */
+export type Phrases = {
+  /** Joins an artifact's moment to what it does then: "After a fight, heal 4". */
+  readonly when: Readonly<Record<string, (every: number) => string>>;
+  /** Something an artifact adds to docks. */
+  dock(words: string): string;
+  /** A card that cannot be played. */
+  readonly unplayable: string;
+};
+
+export type Lexicon = {
+  readonly verbs: VerbTable;
+  readonly cards: Readonly<Record<string, Card>>;
+  readonly artifacts: Readonly<Record<string, Artifact>>;
+  readonly names: Readonly<Record<string, string>>;
+  readonly phrases: Phrases;
+  /** How often each moment comes in a run, to weigh what waits for it. */
+  readonly often: Readonly<Record<string, number>>;
+  /** What an energy is worth, in points of hull: a card pays for its cost. */
+  readonly energy: number;
+  /** What a card that cannot be played costs, by taking a place in the hand. */
+  readonly dead: number;
+  /** What each card that shares a thing with it adds to a card. */
+  readonly fit: number;
+};
+
+/** The registry at work, for one game's content. */
+export type Tongue<C> = {
+  name(id: string): string;
+  run(c: C, uses: readonly Use[]): void;
+  can(uses: readonly Use[], at: Look): boolean;
+  words(uses: readonly Use[]): string;
+  worth(uses: readonly Use[], at: Look): number;
+  makes(uses: readonly Use[]): readonly string[];
+  reads(uses: readonly Use[]): readonly string[];
+  /** What must be pointed at to say these, or null. */
+  aims(uses: readonly Use[]): "foe" | "place" | null;
+  /** Whether saying this asks the player to pick cards of the deck. */
+  picks(use: Use): boolean;
+  /** The base numbers as these artifacts bend them. */
+  rules(base: Rules, artifacts: readonly string[]): Rules;
+  face(id: string, level: number): Face;
+  /** Whether a card can be upgraded past this level. */
+  more(id: string, level: number): boolean;
+  card(id: string, level: number): CardView;
+  /** What a card brings to a deck: what it does for its cost, and what the deck has that goes with it. */
+  cardWorth(id: string, level: number, at: Look): number;
+  artifactWords(id: string): string;
+  artifactWorth(id: string, at: Look): number;
+};
+
+/** How many partners in a deck still make a card better. */
+const PARTNERS = 4;
+
+export function tongue<C>(lex: Lexicon): Tongue<C> {
+  const verbOf = (u: Use): Verb<Use, C> => {
+    const v = lex.verbs[u.v];
+    if (!v) throw new Error(`no verb "${u.v}"`);
+    return v as Verb<Use, C>;
+  };
+  const cardOf = (id: string): Card => {
+    const c = lex.cards[id];
+    if (!c) throw new Error(`no card "${id}"`);
+    return c;
+  };
+  const artifactOf = (id: string): Artifact => {
+    const a = lex.artifacts[id];
+    if (!a) throw new Error(`no artifact "${id}"`);
+    return a;
+  };
+  const kinds = (uses: readonly Use[], of: "makes" | "reads"): string[] => [
+    ...new Set(uses.flatMap((u) => [...(verbOf(u)[of] ?? []), ...kinds(verbOf(u).inner?.(u) ?? [], of)])),
+  ];
+  const faces = new Map<string, Face>();
+  const aims = (uses: readonly Use[]): "foe" | "place" | null => uses.map((u) => verbOf(u).aims).find((a) => a !== undefined) ?? null;
+
+  const t: Tongue<C> = {
+    name: (id) => lex.names[id] ?? id,
+    run(c, uses) {
+      for (const u of uses) {
+        const v = verbOf(u);
+        if (!v.run) throw new Error(`"${u.v}" stands; it cannot be done`);
+        v.run(c, u, t);
+      }
+    },
+    can: (uses, at) => uses.every((u) => verbOf(u).can?.(at, u, t) ?? true),
+    words: (uses) => uses.map((u) => `${verbOf(u).words(u, t)}.`).join(" "),
+    worth: (uses, at) => uses.reduce((sum, u) => sum + verbOf(u).worth(u, at, t), 0),
+    makes: (uses) => kinds(uses, "makes"),
+    reads: (uses) => kinds(uses, "reads"),
+    aims,
+    picks: (u) => verbOf(u).picks === true,
+    rules(base, artifacts) {
+      const rules = { ...base };
+      for (const id of artifacts) for (const u of artifactOf(id).always ?? []) verbOf(u).rule?.(rules, u);
+      return rules;
+    },
+    face(id, level) {
+      const key = `${id}+${level}`;
+      const had = faces.get(key);
+      if (had) return had;
+      const c = cardOf(id);
+      const face = c.up.slice(0, level).reduce<Face>((f, up) => ({ ...f, ...up }), { cost: c.cost, does: c.does });
+      faces.set(key, face);
+      return face;
+    },
+    more: (id, level) => level < cardOf(id).up.length,
+    card(id, level) {
+      const c = cardOf(id);
+      const f = t.face(id, level);
+      const before = level > 0 ? t.face(id, level - 1) : f;
+      const say = (x: Face): string => [...(x.cost === null ? [lex.phrases.unplayable] : []), t.words(x.does)].filter(Boolean).join(" ");
+      const text = say(f);
+      return {
+        id, level, text, name: t.name(id), cost: f.cost, costChanged: f.cost !== before.cost, spans: marked(say(before), text),
+        rarity: c.rarity, build: c.build, aims: f.cost === null ? null : aims(f.does), more: t.more(id, level),
+      };
+    },
+    cardWorth(id, level, at) {
+      const f = t.face(id, level);
+      const others = at.deck.filter((c) => c.id !== id).map((c) => t.face(c.id, c.level).does);
+      const partners = (mine: readonly string[], theirs: "makes" | "reads"): number =>
+        mine.reduce((sum, k) => sum + Math.min(PARTNERS, others.filter((o) => t[theirs](o).includes(k)).length), 0);
+      return t.worth(f.does, at) - (f.cost === null ? lex.dead : f.cost * lex.energy) + lex.fit * (partners(t.makes(f.does), "reads") + partners(t.reads(f.does), "makes"));
+    },
+    artifactWords(id) {
+      const a = artifactOf(id);
+      return [
+        ...(a.always ? [t.words(a.always)] : []),
+        ...(a.when ?? []).map((h) => hookWords(h)),
+        ...(a.dock ?? []).map((b) => lex.phrases.dock(clause(t.words(b.does)))),
+      ].join(" ");
+    },
+    artifactWorth(id, at) {
+      const a = artifactOf(id);
+      const often = (on: string): number => lex.often[on] ?? 1;
+      const run = t.worth(a.always ?? [], at)
+        + (a.when ?? []).reduce((sum, h) => sum + (t.worth(h.does, at) * often(h.on)) / (h.every ?? 1), 0)
+        // One more thing to choose from at a dock: worth it about every other time.
+        + (a.dock ?? []).reduce((sum, b: Berth) => sum + (t.worth(b.does, at) * often("dock")) / 4, 0);
+      return (run * (4 - at.act)) / 3;
+    },
+  };
+  function hookWords(h: Hook): string {
+    const when = lex.phrases.when[h.on];
+    if (!when) throw new Error(`no words for the moment "${h.on}"`);
+    const says = when(h.every ?? 1);
+    // A moment with no words is now, and goes without saying.
+    return says === "" ? t.words(h.does) : `${says}, ${clause(t.words(h.does))}`;
+  }
+  return t;
+}
+
+const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
+/** Sentences as one, to stand after the moment they wait for. */
+const clause = (s: string): string => lower(s).replace(/\. (.)/g, (_, c: string) => `, ${c.toLowerCase()}`);
+
+/** `after` in pieces, those that `before` does not have marked. */
+export function marked(before: string, after: string): Span[] {
+  const cut = (s: string): string[] => s.match(/[\p{L}\p{N}'%+-]+|\s+|./gu) ?? [];
+  const a = cut(before);
+  const b = cut(after);
+  // The longest run of pieces both texts share, counted from each pair of places to the end.
+  const same: number[][] = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  const at = (i: number, j: number): number => same[i]?.[j] ?? 0;
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) (same[i] as number[])[j] = a[i] === b[j] ? at(i + 1, j + 1) + 1 : Math.max(at(i + 1, j), at(i, j + 1));
+  const fresh = b.map(() => true);
+  for (let i = 0, j = 0; i < a.length && j < b.length; ) {
+    if (a[i] === b[j]) fresh[(i++, j++)] = false;
+    else if (at(i + 1, j) >= at(i, j + 1)) i++;
+    else j++;
+  }
+  const spans: Span[] = [];
+  b.forEach((text, j) => {
+    // A space is marked only between two marked words.
+    const changed = /^\s/.test(text) ? fresh[j - 1] === true && fresh[j + 1] === true : fresh[j] === true;
+    const last = spans.at(-1);
+    if (last?.changed === changed) spans[spans.length - 1] = { text: last.text + text, changed };
+    else spans.push({ text, changed });
+  });
+  return spans;
+}

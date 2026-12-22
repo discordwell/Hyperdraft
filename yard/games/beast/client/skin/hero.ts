@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Act } from '../../../../packages/shell/src/stage/director.ts';
 import type { Kit, Motion as Move, Piece } from './kit.ts';
 import { chalk, cream, grape, ink, lilac, navy, plum, pool, sides, steel, teal, white } from './kit.ts';
 import type { CardAct, Stand } from './acts.ts';
@@ -16,19 +17,6 @@ import { LIT_Z, isDark, makeFlies } from './flies.ts';
 // begins, 0.5 on the frame the blow's number shows, 1 home again (`Act`). Each frame is worked out from that alone, but
 // for where he was standing when it began: an act cut short by the next card goes on from there, and one cut short by
 // nothing walks him home.
-
-/**
- * An act as the stage hands it over (the shell's `Act`; ask of 2026-12-22): `to` is where what it strikes next stands
- * from his own place, in his heights; `at` waits at 0.5 while its other blows land, `blows.next` running 0 to 1 from one
- * to the next.
- */
-export type Act = {
-  readonly name: string;
-  readonly began: number;
-  readonly at: number;
-  readonly to: { readonly across: number; readonly up: number; readonly tall: number } | null;
-  readonly blows: { readonly landed: number; readonly of: number; readonly next: number };
-};
 
 /** The room round him, in his heights from his place: where the open cage stands, and how far he may go to the right. */
 export type Room = { readonly cage: readonly [from: number, to: number]; readonly end: number };

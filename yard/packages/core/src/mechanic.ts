@@ -194,8 +194,11 @@ export type OfferPlace = {
  * forced acts, no way on and no day's action (only-skating T4 fixer, 2026-12-13; LN318, LN319: the dark gods' gift given
  * unasked, which a person could walk past while it was an act like any other). At an event stop they are its ways, and
  * its day ends once none is listed (run/map.ts `eventAt`; ask T3-ways).
+ * `instead`: one of the choices of the stop the run stands on (content `StopDoes` either, its `acts`), listed only while
+ * that stop waits (`choosingAt`): taking it is the stop's one choice, so it ends the day as the stop's rest would
+ * (delve's bunk, 2026-12-22). Every other act leaves the day as it was.
  */
-export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true };
+export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true };
 
 /**
  * Where a module's acts between fights are listed (`HubActs.menu`): the board, a reward screen (the run's opening choice
@@ -517,6 +520,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * A3-guard-stays: a guard that stands). Absent, or 0: rule 13 drops all of it.
    */
   readonly keepsBlock?: (es: EncSim, s: S) => number;
+  /**
+   * The cards of the hand that stay there as the turn ends, read at rule 21 step 7 beside Pocket and the `endOfTurnKeep`
+   * statics (delve's Set Aside, 2026-12-22: a card stays for tomorrow). A card not in the hand is passed over.
+   */
+  readonly keepsHand?: (es: EncSim, s: S) => readonly CardUid[];
   /**
    * X4c: its say as a cleared room would end, when no enemy stands and no written wave is left, before the fight is won
    * (or an elite's or boss's last wave comes again, rule 182): delve's noise bringing in what it told (fork won-fight).
@@ -993,6 +1001,16 @@ export function mechKeptBlock(es: EncSim): number {
     if (keeps !== undefined) n += Math.max(0, guarded(es, m, "keepsBlock", () => keeps(es, mechState(es, m))));
   }
   return n;
+}
+
+/** The cards of the hand the modules keep there as the turn ends (`keepsHand`); empty when none names any. */
+export function mechKeptHand(es: EncSim): ReadonlySet<CardUid> {
+  const out = new Set<CardUid>();
+  for (const m of modulesOf(es.game)) {
+    const keeps = m.keepsHand;
+    if (keeps !== undefined) for (const uid of guarded(es, m, "keepsHand", () => keeps(es, mechState(es, m)))) out.add(uid);
+  }
+  return out;
 }
 
 /** The arrivals the modules have told that have not come in (`coming`), defining then risk; 0 when none states any. */
