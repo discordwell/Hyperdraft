@@ -27,8 +27,11 @@ function dealt(f: Fight, i: number, row: string): number[] {
 /** `n` walls built one Work before, on a course of eight blocks: each stands at 15 as Topple, laid after them, fires. */
 function topple(n: number, tier = 1, before: readonly Card[] = []): number[] {
   const deck: Card[] = [...Array.from({ length: n }, () => "wall" as const), ["topple", tier], ...before];
-  const f = fight(deck).change((c) => {
+  const f = fight(deck).change((c, es) => {
     (c as { len: number }).len = 8;
+    const p = es.enc.piles;
+    p.hand.push(...p.unseen.map((uid) => ({ uid, paired: false })));
+    p.unseen = [];
   });
   f.work(Array.from({ length: n }, (_, i) => `${i}@${i}`).join(" "));
   const hits = dealt(f, n, [...before.map((_, k) => `${n + 1 + k}@${n + k}`), `${n}@${n + before.length}`].join(" "));
