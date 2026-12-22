@@ -3,11 +3,14 @@
 
 import { book } from "../content/index.ts";
 import { healOf, roomOf } from "../rules/reckon.ts";
+import { harderAt } from "../rules/siege.ts";
 import type { Rank, RunState, StopKind } from "../rules/types.ts";
 import type { Habits } from "./captain.ts";
 
 /** What a fight takes from her blood, by act: measured with this very player (`players/run.ts` prints it), so change it when the fight changes. */
 export const TAKES: Readonly<Record<Rank, readonly number[]>> = { fight: [7, 8, 14], hard: [12, 14, 20], boss: [22, 29, 45] };
+/** What each step of the siege adds to that, for a fight of a rank. */
+const TIGHTER: Readonly<Record<Rank, number>> = { fight: 3, hard: 4, boss: 5 };
 /** What a stop is worth, in points of blood, before what it takes. */
 const GIVES: Readonly<Record<StopKind, number>> = { gate: 0, fight: 20, hard: 50, port: 30, quiet: 8, lifeboat: 42, graveyard: 32, signal: 14, boss: 0 };
 /** What being lost is worth, and coming to the boss with blood to spare. */
@@ -54,7 +57,7 @@ export function plan(s: RunState, h: Habits, hard = 1): { readonly stops: readon
     let alive = p.alive;
     let worth = p.worth;
     if (kind === "fight" || kind === "hard" || kind === "boss") {
-      const takes = (TAKES[kind][s.act - 1] as number) * hard;
+      const takes = ((TAKES[kind][s.act - 1] as number) + TIGHTER[kind] * harderAt(s.lights - days)) * hard;
       const lived = lives(blood, takes);
       worth += alive * (1 - lived) * LOST;
       alive *= lived;

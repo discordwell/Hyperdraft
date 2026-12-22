@@ -6,7 +6,7 @@ import type { CardOffer } from "../rules/types.ts";
 import { PartCard } from "./card.tsx";
 import { nameOf } from "./engine.ts";
 import { armPart, cardPart, personPart } from "./her.ts";
-import { Her, Tendon, useTouch } from "./her-layer.tsx";
+import { Her, Tendon, useTouch, within } from "./her-layer.tsx";
 import { Face, Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
 import { OnHer, Peeked, Water, barOf, bodyOf, isPhone } from "./parts.tsx";
@@ -35,7 +35,7 @@ export function HerPage(props: Props) {
   return (
     <div className="hf hf-over-all" data-form={box.form ?? "desk"} data-page="her" data-act={obs.act} style={{ width: w, height: h, ["--bar" as string]: `${barOf(box)}px` }}>
       <Water tone="near" />
-      <Her box={box} body={bodyOf(obs)} stand={{ x: w * 0.5, y: phone ? 104 : h * 0.31, w: w * (phone ? 0.7 : 0.98) }} />
+      <Her {...bodyOf(obs)} size={box} view={phone ? within(box, 48, top - 4) : within(box, 78, top - 12)} />
       <Tendon />
       <div className="hf-her-top">
         <h1>{HER.title}</h1><small>{HER.deck(obs.deck.length)}. {!phone && HER.hint}</small>

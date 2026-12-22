@@ -10,10 +10,10 @@ import { drawChart, journeys, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import type { FightAct, FightResult } from "./fight-door.ts";
 import { dealNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
-import { asked, daysCost, eatOf, furtherable, healOf, lookOf, roomOf, rulesOf } from "./reckon.ts";
+import { asked, choiceNo, daysCost, eatOf, furtherable, healOf, roomOf, rulesOf, untold } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
 import { isShown, layGraveyard, layPort, layWrecks, partsOf, show, somebody, strangers } from "./stock.ts";
-import type { Act, Ask, CardInDeck, CardOffer, Deal, Difficulty, Group, Line, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Use, Way, Wreck } from "./types.ts";
+import type { Act, Ask, CardInDeck, CardOffer, Deal, Difficulty, Group, Known, Line, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Use, Way, Wreck } from "./types.ts";
 
 export type Run = {
   newRun(setup: { readonly seed: number; readonly difficulty: Difficulty }): RunState;
@@ -44,7 +44,7 @@ const newTally = (): Tally => ({
 });
 
 export function runOf(book: Book): Run {
-  const { tongue, numbers, door } = book;
+  const { numbers, door } = book;
 
   const asks = (s: RunState, ask: Ask): readonly Act[] => {
     const room = roomOf(s);
@@ -100,7 +100,7 @@ export function runOf(book: Book): Run {
           { key: "done", do: "done" },
         ];
       case "signal":
-        return [...(book.signals[place.id]?.choices ?? []).filter((c) => tongue.can([...c.price, ...c.gain], lookOf(s))).map((c): Act => ({ key: `choose:${c.id}`, do: "choose", id: c.id })), leave];
+        return [...(book.signals[place.id]?.choices ?? []).filter((c) => choiceNo(book, s, c) === null).map((c): Act => ({ key: `choose:${c.id}`, do: "choose", id: c.id })), leave];
       case "seam":
         return [{ key: "on", do: "on" }];
       case "end":
@@ -141,7 +141,7 @@ export function runOf(book: Book): Run {
         difficulty, dice: newDice(seed), act: 1, day: 1, lights: start.lights, chart: { stops: [] }, at: "", been: [], place: { at: "chart" }, asks: [],
         blood: start.blood, bloodMax: start.blood, racks: start.racks, containers: start.containers,
         deck: book.starter.map((id, i) => ({ uid: `c${i + 1}`, id, level: 0, way: null, from: "start" })), people: [], arms: Array.from({ length: start.arms }, () => "plain"),
-        begins: [], promises: [], chosen: [], shown: { signals: [], people: [], traders: [], arms: [], groups: [] }, story: [], nextUid: book.starter.length + 1, tally: newTally(),
+        begins: [], told: { ports: {}, graveyards: {}, lifeboats: {} }, awaits: [], promises: [], chosen: [], shown: { signals: [], people: [], traders: [], arms: [], groups: [] }, story: [], nextUid: book.starter.length + 1, tally: newTally(),
       });
       w.beginAct(1);
       return w.s;
@@ -149,7 +149,7 @@ export function runOf(book: Book): Run {
     legal,
     step,
     ended: (s) => (s.place.at === "end" ? (s.place.won ? "won" : "lost") : null),
-    observe: (s) => observe(book, s, legal(s)),
+    observe: (s) => observe(book, s, legal(s), (key) => step(s, key)),
   };
 }
 
@@ -208,15 +208,15 @@ class Work {
         return void s.asks.shift();
       }
       case "deal": return this.deal(a.deal);
-      case "home": return void s.asks.push({ ask: "home", back: true });
+      case "home": return void s.asks.push({ ask: "home", back: true, then: [] });
       case "heal":
         this.lieStill();
         this.heal(healOf(book, s), "quiet");
         return this.moment("healed");
-      case "further": return void s.asks.push({ ask: "further", uid: null, back: true, pays: { days: (s.place as PlaceOf<"quiet">).done + 1, deal: null } });
+      case "further": return void s.asks.push({ ask: "further", uid: null, back: true, pays: { days: (s.place as PlaceOf<"quiet">).done + 1, deal: null }, then: [] });
       case "grow":
         this.lieStill();
-        return void s.asks.push({ ask: "parts", from: "grow", cards: show(book, s, die(s.dice, "quiet"), partsOf(book, "grown", null), rulesOf(book, s).grown) });
+        return void s.asks.push({ ask: "parts", from: "grow", cards: show(book, s, die(s.dice, "quiet"), partsOf(book, "quiet", "grown", null), rulesOf(book, s).grown) });
       case "yes": {
         const { who } = s.place as PlaceOf<"lifeboat">;
         this.leave();
@@ -226,9 +226,10 @@ class Work {
         const place = s.place as PlaceOf<"lifeboat">;
         this.log.push({ e: "person", what: "refused", id: place.who });
         this.tell({ what: "refused", id: place.who });
-        const who = place.behind > 0 ? somebody(book, s) : null;
+        const [told, ...known] = place.known;
+        const who = place.behind > 0 ? (told ?? somebody(book, s)) : null;
         if (who === null) return this.leave();
-        s.place = { at: "lifeboat", who, behind: place.behind - 1 };
+        s.place = { at: "lifeboat", who, behind: place.behind - 1, known };
         return;
       }
       case "lift":
@@ -249,8 +250,10 @@ class Work {
         this.leave();
         const gain = choice?.gain ?? [];
         this.say(choice?.price ?? []);
-        // A fight is a price paid by winning it.
+        // A fight is a price paid by winning it, and somebody going home is one paid once it is said who.
         if (s.place.at === "fight") return void (s.place.then = gain);
+        const [ask] = s.asks;
+        if (ask?.ask === "home" || ask?.ask === "further") return void (s.asks[0] = { ...ask, then: gain });
         return this.say(gain);
       }
       case "leave":
@@ -278,12 +281,13 @@ class Work {
     if (s.place.at !== "fight" || s.place.fight !== null || s.asks.length > 0) return;
     const { group, rank } = s.place;
     const last = rank === "boss" && s.act === book.numbers.acts;
+    const begins = s.begins.filter((b) => b !== "weak" || rank === "boss");
     s.place.fight = book.door.start({
       seed: whole(die(s.dice, "fight"), 1, 2 ** 31), act: s.act, rank, group, foes: (book.groups[group] as Group).foes,
-      deck: s.deck, people: s.people, arms: s.arms, blood: s.blood, bloodMax: s.bloodMax, containers: s.containers, lights: last ? s.lights : 0,
-      rules: rulesOf(book, s), begins: s.begins,
+      deck: s.deck, people: s.people, arms: s.arms, blood: s.blood, bloodMax: s.bloodMax, containers: s.containers, lights: s.lights, city: last ? s.lights : 0,
+      rules: rulesOf(book, s), begins,
     });
-    s.begins = [];
+    s.begins = s.begins.filter((b) => !begins.includes(b));
     this.log.push({ e: "fightBegun", group, rank });
   }
 
@@ -303,6 +307,9 @@ class Work {
     s.been = [s.at];
     s.shown.groups = s.chart.stops.flatMap((x) => (x.group === null ? [] : [x.group]));
     s.place = { at: "chart" };
+    // Ids of stops begin again with every chart.
+    s.told = { ports: {}, graveyards: {}, lifeboats: {} };
+    for (const what of s.awaits.splice(0)) this.know(what);
   }
 
   go(id: string): void {
@@ -324,27 +331,28 @@ class Work {
         s.place = { at: "fight", rank: kind, group: group as string, then: [], fight: null };
         return;
       case "port":
-        s.place = { at: "port", deals: layPort(book, s), home: true };
+        s.place = { at: "port", deals: s.told.ports[id] ?? layPort(book, s), home: true };
         return this.moment("port");
       case "quiet":
         s.place = { at: "quiet", done: 0 };
         return this.moment("quiet");
       case "lifeboat": {
-        const behind = Math.min(book.numbers.lifeboat, strangers(book, s).length) - 1;
-        const who = somebody(book, s);
+        const [told, ...known] = s.told.lifeboats[id] ?? [];
+        const behind = told === undefined ? Math.min(book.numbers.lifeboat, strangers(book, s).length) - 1 : known.length;
+        const who = told ?? somebody(book, s);
         if (who === null) return this.containers(book.numbers.noPerson, "gained");
-        s.place = { at: "lifeboat", who, behind };
+        s.place = { at: "lifeboat", who, behind, known };
         return;
       }
       case "graveyard":
-        s.place = { at: "graveyard", things: layGraveyard(book, s) };
+        s.place = { at: "graveyard", things: s.told.graveyards[id] ?? layGraveyard(book, s) };
         return;
       case "signal": {
-        const id = this.nextSignal();
-        if (id === null) return this.containers(book.numbers.noPerson, "gained");
-        s.shown.signals.push(id);
-        s.promises = s.promises.filter((p) => p.id !== id);
-        s.place = { at: "signal", id };
+        const signal = this.nextSignal();
+        if (signal === null) return this.containers(book.numbers.noPerson, "gained");
+        s.shown.signals.push(signal);
+        s.promises = s.promises.filter((p) => p.id !== signal);
+        s.place = { at: "signal", id: signal };
         return this.moment("signal");
       }
     }
@@ -387,7 +395,7 @@ class Work {
     s.place = { at: rank === "boss" ? "seam" : "chart" };
     const wrecks = layWrecks(book, s, result.wrecks, rank, rulesOf(book, s).shown);
     if (wrecks.length > 0) s.asks.push({ ask: "wrecks", rank, group, wrecks });
-    if (rank === "hard") this.stranger("hard");
+    if (rank !== "fight") this.freed(rank, group);
     if (rank === "boss") {
       const kinds = some(die(s.dice, "people"), Object.keys(book.arms).filter((id) => id !== "plain" && !s.shown.arms.includes(id)), ARMS);
       s.shown.arms.push(...kinds);
@@ -438,15 +446,17 @@ class Work {
     this.log.push({ e: "part", what: "furthered", uid: card.uid, id: card.id, level: 1, way });
     this.tell({ what: "furthered", id: card.id, way });
     this.moment("furthered");
+    this.say(ask.then);
   }
 
   goneHome(uid: string): void {
-    const { s } = this;
+    const { s, book } = this;
     const ask = s.asks.shift() as AskOf<"home">;
     if (ask.back && s.place.at === "port") s.place.home = false;
     this.away(s.deck.find((c) => c.uid === uid) as CardInDeck);
-    s.tally.home++;
+    if (s.tally.home++ === 0) for (const id of Object.keys(book.signals)) if (book.signals[id]?.orHome) this.hands.promise(id);
     this.moment("wentHome");
+    this.say(ask.then);
   }
 
   /** A card leaves for good. */
@@ -469,7 +479,7 @@ class Work {
     const { s } = this;
     const { goods } = (s.place as PlaceOf<"port">).deals[i] as Deal;
     // Paid once the part and its way are chosen: looking costs nothing.
-    if (goods.kind === "surgery") return void s.asks.push({ ask: "further", uid: null, back: true, pays: { days: 0, deal: i } });
+    if (goods.kind === "surgery") return void s.asks.push({ ask: "further", uid: null, back: true, pays: { days: 0, deal: i }, then: [] });
     this.payDeal(i);
     if (goods.kind === "part") this.join(goods.card.id, goods.card.level, goods.card.way, "port");
     else if (goods.kind === "person") this.aboard(goods.id, "port");
@@ -569,6 +579,29 @@ class Work {
     for (const hook of book.people[id]?.when ?? []) if (hook.on === "gained") this.say(hook.does);
   }
 
+  /** Whoever was locked up in a ship she has opened. A hard one always held somebody. */
+  freed(rank: "hard" | "boss", group: string): void {
+    const { s, book } = this;
+    const who = (book.groups[group] as Group).foes.map((f) => book.foes[f]?.frees).find((p) => p !== undefined && !s.shown.people.includes(p));
+    if (who !== undefined) {
+      s.shown.people.push(who);
+      s.asks.push({ ask: "aboard", who, from: rank });
+    } else if (rank === "hard") this.stranger("hard");
+  }
+
+  /** She is told of what lies ahead: it is decided now, and that is how she will find it. */
+  know(what: Known): void {
+    const { s, book } = this;
+    if (what === "weak") return this.hands.next("weak");
+    const stops = untold(s, what);
+    if (stops.length === 0) return void s.awaits.push(what);
+    for (const id of stops) {
+      if (what === "ports") s.told.ports[id] = layPort(book, s);
+      else if (what === "graveyard") s.told.graveyards[id] = layGraveyard(book, s);
+      else s.told.lifeboats[id] = Array.from({ length: book.numbers.lifeboat }, () => somebody(book, s)).filter((p) => p !== null);
+    }
+  }
+
   /** Somebody this run has not met comes aboard once the page has shown them. */
   stranger(from: "hard" | "signal"): void {
     const { s, book } = this;
@@ -589,6 +622,8 @@ class Work {
     racks: (n) => {
       this.s.racks += n;
       this.log.push({ e: "racks", n });
+      const over = -roomOf(this.s).free;
+      if (over > 0) this.containers(-over, "overboard");
     },
     days: (n) => this.days(n, "other"),
     lights: (n) => {
@@ -602,14 +637,14 @@ class Work {
       for (const c of this.s.deck.filter((x) => x.id === id)) this.away(c);
     },
     further: () => {
-      if (furtherable(this.book, this.s).length > 0) this.s.asks.push({ ask: "further", uid: null, back: false, pays: { days: 0, deal: null } });
+      if (furtherable(this.book, this.s).length > 0) this.s.asks.push({ ask: "further", uid: null, back: false, pays: { days: 0, deal: null }, then: [] });
     },
     home: () => {
-      if (this.s.deck.length > 1) this.s.asks.push({ ask: "home", back: false });
+      if (this.s.deck.length > 1) this.s.asks.push({ ask: "home", back: false, then: [] });
     },
     parts: (family, rarity) => {
       const { s, book } = this;
-      s.asks.push({ ask: "parts", from: "signal", cards: show(book, s, die(s.dice, "signals"), partsOf(book, family, rarity), 3) });
+      s.asks.push({ ask: "parts", from: "signal", cards: show(book, s, die(s.dice, "signals"), partsOf(book, "signal", family, rarity), 3) });
     },
     person: () => this.stranger("signal"),
     gain: (id) => {
@@ -618,7 +653,11 @@ class Work {
       s.asks.push({ ask: "aboard", who: id, from: "signal" });
     },
     next: (how) => void (this.s.begins.includes(how) || this.s.begins.push(how)),
-    promise: (id) => void this.s.promises.push({ id, act: this.s.act }),
+    know: (what) => this.know(what),
+    promise: (id) => {
+      const { s } = this;
+      if (!s.shown.signals.includes(id) && !s.promises.some((p) => p.id === id)) s.promises.push({ id, act: s.act });
+    },
     fight: (rank) => this.meet(rank),
   };
 

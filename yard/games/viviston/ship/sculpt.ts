@@ -37,6 +37,8 @@ export type Opt = {
   own?: number;
   /** black and glassy, like an eye */
   ink?: number;
+  /** its thin end is finer than the field can hold: make it a thread */
+  tip?: boolean;
   /** points between two given ones */
   fine?: number;
 };
@@ -91,7 +93,17 @@ export class Sculpt {
 
   /** A limb through points, with a thickness at each. */
   tube(points: readonly V3[], radii: readonly number[], o: Opt = {}): void {
-    const c = curve(points, radii, o.fine ?? 5), P = c.p, R = c.r, n = P.length - 1;
+    const c = curve(points, radii, o.fine ?? 5), P = c.p, R = c.r;
+    let n = P.length - 1;
+    if (o.tip) {
+      const thin = 0.05, whole = n;
+      while (n > 1 && R[n]! < thin) n--;
+      if (n < whole) {
+        const from = Math.max(0, n - 1), u = (i: number) => lerp(o.u0 ?? 0, o.u1 ?? o.u0 ?? 0, i / whole);
+        this.thread(P.slice(from), R.slice(from).map((r, i) => (i === 0 ? r * 0.9 : i === whole - from ? 0.003 : r)), { ...o, ring: 0, fine: 1, sides: 8, u0: u(from), u1: u(whole) });
+        R[n] = Math.max(R[n]!, thin * 0.9);
+      }
+    }
     const g = groups++;
     let s = P[0]![0];
     // a frame that does not twist
@@ -140,7 +152,7 @@ export class Sculpt {
 
   /** The hull through stations: [x, centre y, centre z, up, down, half width]. */
   loft(st: readonly (readonly [number, number, number, number, number, number])[], o: Opt & { pleat?: number; pleats?: number; from?: number; to?: number } = {}) {
-    const S = [...st].sort((a, b) => a[0] - b[0]), x0 = S[0]![0], x1 = S[S.length - 1]![0], m = 48, tab = this.tables.length;
+    const S = [...st].sort((a, b) => a[0] - b[0]), x0 = S[0]![0], x1 = S[S.length - 1]![0], m = 96, tab = this.tables.length;
     for (let i = 0; i < m; i++) {
       const x = lerp(x0, x1, i / (m - 1));
       let j = 0;
@@ -177,7 +189,7 @@ export class Sculpt {
         const A = (j / k) * Math.PI * 2, u = add(mul(e, Math.cos(A)), mul(h, Math.sin(A))), nn = unit(sub(u, mul(d, slope)));
         const p = add(P[i]!, mul(u, i === n - 1 ? 0.001 : rr));
         T.pos.push(...p); T.nor.push(nn[0], nn[1], nn[2]); T.q.push(s, u[0] * rr, u[1] * rr + u[2] * rr);
-        T.mat.push(m[0], m[1], m[2], o.is === 'metal' ? 1 : 0); T.bake.push(lerp(0.55, 1, Math.min(1, t * 4)), o.is === 'bone' ? 0.25 : 0.85, 0.6, o.glow ?? 0);
+        T.mat.push(m[0], m[1], m[2], o.is === 'metal' ? 1 : 0); T.bake.push(lerp(o.tip ? 0.9 : 0.55, 1, Math.min(1, t * 4)), o.is === 'bone' || o.is === 'horn' ? 0.2 : 0.8, 0.6, o.glow ?? 0);
         T.anim.push(lerp(o.u0 ?? 0, o.u1 ?? 1, t), this.part === 0 ? 0 : 1, 0, this.part);
       }
     }

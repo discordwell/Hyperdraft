@@ -1,0 +1,33 @@
+// The toy's rules behind the board's seam, so that the board can be worked on alone.
+
+import * as R from "../../../../../design/viviston/hands/rules.mjs";
+import type { Fight, Rules } from "../seam.ts";
+
+const LOOKS: Readonly<Record<string, string>> = { palm: "plain", sling: "coil", seam: "seam", hook: "hook", vise: "clamp", mother: "plain", cluster: "small", catcher: "net", whip: "tongue", mouth: "maw", nursery: "bell", tether: "coil", fist: "fist", plate: "shield", itch: "claw", every: "small", raw: "claw", scab: "seam", breath: "bell", nerve: "gun", great: "claw" };
+const rib = (n: number): string => ["the bow", "the fore ribs", "midships", "the after ribs", "the stern"][n] ?? "";
+export const toy: Rules & { start: typeof R.start } = {
+  start: R.start,
+  legal: (f) => R.legal(f).map((a) => a.key),
+  step: (f, key) => R.step(f, key),
+  power: (f, a) => R.power(f, a),
+  gripOn: (f, id) => R.gripOn(f, id),
+  pull: (_f, x) => { const p = R.FOES[x.kind]!.pull; return p > 50 ? null : p; },
+  caught: (f, x) => R.caught(f, x),
+  front: (f, r) => R.front(f, r)?.id ?? null,
+  keeps: (f) => R.keeps(f).map((k) => k.id),
+  clings: (_f, x) => R.FOES[x.kind]!.claw === true,
+  looks: (a) => ({ looks: LOOKS[a.card] ?? "plain", metal: ["vise", "nerve", "great"].includes(a.card) }),
+  name: (a) => R.CARDS[a.card]!.name,
+  bulk: (kind) => ({ gnat: 0.66, pike: 1, mortar: 1.25, comb: 1.6, warden: 1.8, claw: 0.6 })[kind] ?? 1,
+  tell(f: Fight, id: string) {
+    const a = f.arms.find((x) => x.id === id), x = f.foes.find((q) => q.id === id), t = f.things.find((q) => q.id === id);
+    if (a !== undefined) return { title: R.CARDS[a.card]!.name, words: R.CARDS[a.card]!.text };
+    if (x !== undefined) {
+      const now = x.acts.map((q) => (q.t === "shot" ? `Shoots ${q.n} at ${rib(q.rib ?? 0)}` : q.t === "lob" ? `Lobs a shell of ${q.n} at ${rib(q.rib ?? 0)}` : "Sends a claw")).join(". ");
+      return { title: R.FOES[x.kind]!.name, words: x.kind === "claw" ? "Has one of her hands." : `Caught at grip ${R.FOES[x.kind]!.pull}.`, now: now === "" ? "" : `${now}.` };
+    }
+    if (t !== undefined) return { title: `${(t as { name?: string }).name ?? "Shell"} ${t.n}`, words: typeof t.land === "number" ? `Lands on ${rib(t.land)} this turn.` : t.left !== null && !f.arms.some((q) => q.on === id) ? (t.left > 0 ? `Drifts off in ${t.left + 1} turns.` : "Drifts off this turn.") : "" };
+    const w = f.wounds[+id.slice(1)];
+    return { title: `Wound ${w?.n ?? 0}`, words: "" };
+  },
+};

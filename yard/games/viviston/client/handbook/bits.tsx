@@ -9,12 +9,15 @@ import { crewOf, entryAt, pieces } from "../../wiki/pages.ts";
 import { book, nameOf, tongue } from "../../wiki/source.ts";
 import type { Water } from "../../wiki/waters.ts";
 import { sample } from "../../wiki/waters.ts";
-import { TIP_SAY, percent } from "../../wiki/words.ts";
-import { painted } from "../art.ts";
+import { FAR_SAY, PARTS_SAY, TIP_SAY, percent } from "../../wiki/words.ts";
+import { painted, useWhole } from "../art.ts";
 import { Grain } from "../card.tsx";
+import type { Maybe } from "../her.ts";
+import { withMaybe } from "../her.ts";
 import type { MarkName } from "../marks.tsx";
 import { Face, FoeShape, Hands, Mark, STOP_MARK } from "../marks.tsx";
-import { plated, skinned, tendon } from "../shapes.ts";
+import { plated, skinned } from "../shapes.ts";
+import { STARTER_BODY } from "../start.ts";
 import { Plate } from "./plates.tsx";
 
 /** The bare id behind a page's. */
@@ -154,17 +157,22 @@ export function Leaf({ id, way = null, w, linked = false }: { readonly id: strin
   const view = tongue.card(id, way);
   const { family } = view, h = Math.round(w * 1.42), long = view.text.length;
   const d = useMemo(() => outlineOf(family, id, w, h), [family, id, w, h]);
-  const creep = useMemo(() => (family !== "taken" ? [] : [tendon([-2, h * 0.98], [w * 0.4, h - 4], 9, 0.1), tendon([1, h], [6, h * 0.62], 8, 0.06), tendon([w * 0.99, h], [w * 0.7, h - 5], 7, 0.09)]), [family, w, h]);
   const pic = long > 90 ? 0.4 : 0.47;
   return (
     <span className="hf-card hb-leaf" data-family={family} data-card={id} data-rarity={view.rarity} style={{ width: w, height: h, fontSize: w * (long > 120 ? 0.066 : long > 80 ? 0.071 : 0.077) }}>
-      <svg className="hf-hide" data-family={family} viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true"><path className="fill" d={d} /><path className="rim" d={d} />{creep.map((c, i) => <path key={i} className="creep" d={c} />)}</svg>
+      <svg className="hf-hide" data-family={family} viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true"><path className="fill" d={d} /><path className="rim" d={d} /></svg>
       <span className="hb-leaf-art" style={{ width: w * 0.86, height: h * pic }}><PartArt id={id} way={way} /></span>
       <span className="hf-cost" data-changed={view.handsChanged}><Hands n={view.hands} size={w * 0.13} /></span>
       {way !== null && <span className="hf-way" data-way={way}><Mark name={way} size={w * 0.13} /></span>}
       <span className="hf-words" style={{ top: h * (pic + 0.045) }}><b>{view.name}</b><Grain rarity={view.rarity} />{linked ? <ChangedSay id={id} way={way} /> : <Changed id={id} way={way} />}</span>
     </span>
   );
+}
+
+/** Her with this on her, drawn as the game draws her; nothing until it is there. */
+export function OnHer({ of, maybe }: { readonly of: string; readonly maybe: Maybe }) {
+  const url = useWhole(`wiki:${maybe.is}:${of}`, () => withMaybe(STARTER_BODY, maybe).parts, 760, 380);
+  return url === null ? null : <figure className="hb-on-her"><img src={url} alt="" /><figcaption>{PARTS_SAY.onHer}</figcaption></figure>;
 }
 
 // ---------------------------------------------------------------------------
@@ -179,7 +187,7 @@ export function Far({ days, label }: { readonly days: readonly number[]; readonl
   return (
     <figure className="hb-far">
       <figcaption>{label}</figcaption>
-      <span>{Array.from({ length: last }, (_, i) => { const p = days[i + 1] ?? 0; return <span key={i} title={TIP_SAY.day(i + 1, percent(p))}><i style={{ height: `${(100 * p) / most}%` }} data-none={p === 0} /><small>{i + 1}</small></span>; })}</span>
+      <span>{Array.from({ length: last }, (_, i) => { const p = days[i + 1] ?? 0; return <span key={i} title={FAR_SAY(i + 1, percent(p))}><i style={{ height: `${(100 * p) / most}%` }} data-none={p === 0} /><small>{i + 1}</small></span>; })}</span>
     </figure>
   );
 }

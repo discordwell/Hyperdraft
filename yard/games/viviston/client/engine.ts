@@ -48,8 +48,10 @@ export type Shape = {
 };
 
 export const nameOf = (id: string): string => tongue.name(id);
-/** Several names, each said once. */
-export const names = (ids: readonly string[]): string => [...new Set(ids.map(nameOf))].join(" and ");
+const COUNT = ["", "", "Two", "Three", "Four", "Five", "Six"] as const;
+/** Several names, each said once: two of a kind are "Two Papers, Please". */
+export const names = (ids: readonly string[]): string =>
+  [...new Set(ids)].map((id) => { const n = ids.filter((x) => x === id).length; return `${n > 1 ? `${COUNT[n] ?? n} ` : ""}${nameOf(id)}`; }).join(" and ");
 /** A group of the Orders' ships has no name of its own: it is who is in it. */
 const groupName = (id: string): string => names((book.groups as Readonly<Record<string, { readonly foes: readonly string[] }>>)[id]?.foes ?? [id]);
 export const cardName = (c: Pick<CardOffer, "id" | "level">): string => `${tongue.name(c.id)}${c.level > 0 ? "+" : ""}`;

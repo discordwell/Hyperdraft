@@ -2,9 +2,10 @@
 // step back, and the things that can be chosen.
 
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
 import { tongue } from "../content/game.ts";
 import type { Can, Observation } from "../rules/observe.ts";
+import { SIEGE, harderAt } from "../rules/siege.ts";
 import type { CardOffer, Held } from "../rules/types.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
@@ -20,7 +21,7 @@ import { nameOf } from "./engine.ts";
 import type { Body, Maybe } from "./her.ts";
 import { cardPart, nextRack, personPart, racksOf } from "./her.ts";
 import type { Stand } from "./her-layer.tsx";
-import { Her, Tendon, under, useTouch } from "./her-layer.tsx";
+import { Her, Tendon, under, useTouch, within } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
 import { Box, Face, Mark } from "./marks.tsx";
 import type { Will } from "./point.ts";
@@ -35,10 +36,13 @@ export const isPhone = (box: DesignBox): boolean => box.form === "phone";
 export const barOf = (box: DesignBox): number => (isPhone(box) ? 40 : 54);
 export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs.people, arms: obs.arms, containers: obs.containers, racks: obs.racks.all });
 
-/** Her usual place on a page of choices: over them, across the window. */
-export function overhead(box: DesignBox): Stand {
-  const { w, h } = box.size;
-  return isPhone(box) ? { x: w * 0.5, y: 84, w: w * 0.56, near: 0.62, close: { x: w * 0.5, y: 96 } } : { x: w * 0.5, y: h * 0.235, w: w * 0.7, near: 0.72, close: { x: w * 0.5, y: h * 0.24 } };
+/** Where what is chosen from begins, unless a page says otherwise. */
+export const restOf = (box: DesignBox): number => (isPhone(box) ? 146 : box.size.h * 0.455);
+/** Three bands, and nothing written over her: a line of words under the bar, then her, then what is chosen from (at `rest`). */
+export function overhead(box: DesignBox, rest: number, bare: boolean): Stand {
+  const top = barOf(box) + (bare ? 0 : isPhone(box) ? 24 : 64);
+  const bottom = rest - (isPhone(box) ? 4 : 12);
+  return { ...within(box, top, bottom), near: ((bottom - top) / box.size.h) * 1.35 };
 }
 
 // ---------------------------------------------------------------------------
@@ -50,20 +54,21 @@ export function Water({ tone }: { readonly tone: string }) {
   return null;
 }
 
-export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** Nothing can be taken back here. */ readonly last?: boolean; readonly preview?: boolean; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body }) {
-  const { box, model, send, at, stand, without } = props;
+export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** Nothing can be taken back here. */ readonly last?: boolean; /** Where the page's own things begin, under her. */ readonly rest?: number; /** No line of words stands over her. */ readonly bare?: boolean; readonly preview?: boolean; /** Parts of her out of sight for now. */ readonly hidden?: readonly string[]; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body }) {
+  const { box, model, send, at, stand, without, rest = restOf(props.box), bare = false } = props;
   const { obs } = model;
   // What was pointed at on the page before is not on this one.
   useEffect(() => () => point.leave(), [at, model.shell.revision]);
   useTouch(without === undefined && !model.shell.busy);
   if (obs === null) return null;
   return (
-    <div className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px` } as CSSProperties}>
+    <div className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
       <Water tone={`act${obs.act}`} />
-      <Her box={box} body={without === "her" ? null : (props.body ?? bodyOf(obs))} stand={stand ?? overhead(box)} {...(props.preview === undefined ? {} : { preview: props.preview })} />
+      <Her {...(props.body ?? bodyOf(obs))} size={box} view={stand ?? overhead(box, rest, bare)} away={without === "her"} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
       <Tendon />
       <Bar {...props} obs={obs} />
       <main className="hf-main">{props.children}</main>
+      {model.local.says !== null && at !== "end" && <p className="hf-says">{model.local.says}</p>}
       <footer className="hf-foot">{props.last !== true && <Undo />}{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />
       <Peeked box={box} />
@@ -219,13 +224,28 @@ function Racks({ obs, will, small }: { readonly obs: Observation; readonly will:
   );
 }
 
+/** The quarters still lit, ten to a row: at each row's end stands the mark at which the siege tightens. */
 function Lights({ purse, max, will }: { readonly purse: Purse; readonly max: number; readonly will: Will | null }) {
-  const tip = useTip(BAR.lights);
   const to = Math.max(0, will?.lights ?? purse.lights);
+  const [now, then] = [harderAt(purse.lights), harderAt(to)];
+  const tip = useTip({ ...BAR.lights, line: `${BAR.lights.line} ${BAR.siege(SIEGE.map((t) => t.lights))}`, math: BAR.harder(now) });
+  const rows = Math.ceil(max / 10);
   return (
     <span className="hf-lights" {...tip} data-value-of="lights">
-      <i className="hf-windows">{Array.from({ length: max }, (_, i) => <i key={i} data-lit={i < Math.min(purse.lights, to)} data-goes={i < purse.lights && i >= to} />)}</i>
+      <i className="hf-windows">
+        {Array.from({ length: rows }, (_, k) => {
+          const first = (rows - 1 - k) * 10;
+          const mark = SIEGE.find((t) => t.lights === first);
+          return (
+            <Fragment key={k}>
+              {Array.from({ length: 10 }, (_, j) => <i key={j} data-lit={first + j < Math.min(purse.lights, to)} data-goes={first + j < purse.lights && first + j >= to} />)}
+              <b data-mark={mark === undefined ? "none" : purse.lights <= first ? "past" : to <= first ? "next" : "ahead"} />
+            </Fragment>
+          );
+        })}
+      </i>
       <Turns now={purse.lights} then={will?.lights} />
+      {(now > 0 || then > 0) && <span className="hf-harder" data-turns={then > now}>{BAR.shots(then)}</span>}
     </span>
   );
 }

@@ -5,12 +5,13 @@ import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { ChartPage, DAY_MS } from "./chart.tsx";
 import { CSS } from "./css.ts";
 import { EndPage } from "./ending.tsx";
-import type { Fought, Model, Shape } from "./engine.ts";
+import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
 import { FightPage, board } from "./fight.tsx";
 import { Over } from "./her-page.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, LifeboatPage, PartsPage, PortPage, QuietPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
+import { answer } from "./say.ts";
 import { SOUND } from "./sound/index.ts";
 import { skins } from "./theme.ts";
 import { Title } from "./title.tsx";
@@ -64,7 +65,8 @@ export default defineGame<Shape>({
     onStep(step, local) {
       const fought = step.shown.find((e): e is Fought => "e" in e && e.e === "fought");
       const sailed = step.shown.find((e) => "e" in e && e.e === "sailed");
-      return { ...local, look: null, pair: null, stop: null, sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
+      const says = answer(step.shown.filter((e): e is PageEvent => "e" in e), step.action, step.after, step.before, local.said);
+      return { ...local, says, said: says === null ? local.said : new Set([...local.said, says]), look: null, pair: null, stop: null, sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
     },
     onSettle: (_obs, local) => (local.sails === null ? local : { ...local, sails: null }),
     cancel: letGo,

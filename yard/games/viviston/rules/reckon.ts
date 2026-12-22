@@ -2,12 +2,21 @@
 // rules and the page read the same sums here, so what a page says is what happens.
 
 import type { Book } from "./book.ts";
-import type { CardInDeck, Deal, Rules, RunState, Thing } from "./types.ts";
+import type { CardInDeck, Choice, Deal, Known, Rules, RunState, StopKind, Thing } from "./types.ts";
 import type { Look } from "./verbs.ts";
 
-export const lookOf = (s: RunState): Look => ({
-  act: s.act, blood: s.blood, bloodMax: s.bloodMax, containers: s.containers, racks: s.racks, lights: s.lights, deck: s.deck, people: s.people.map((p) => p.id), arms: s.arms,
+export const lookOf = (book: Book, s: RunState): Look => ({
+  act: s.act, acts: book.numbers.acts, blood: s.blood, bloodMax: s.bloodMax, containers: s.containers, racks: s.racks, lights: s.lights, lightsMax: book.numbers.start.lights, dark: book.numbers.dark,
+  knowable: KNOWN.filter((what) => (what === "weak" ? !s.begins.includes(what) && ahead(s, "boss").length > 0 : !s.awaits.includes(what) && (s.act < book.numbers.acts || untold(s, what).length > 0))),
+  deck: s.deck, people: s.people.map((p) => p.id), arms: s.arms,
 });
+
+const KNOWN: readonly Known[] = ["lifeboat", "ports", "graveyard", "weak"];
+const KIND = { lifeboat: "lifeboat", ports: "port", graveyard: "graveyard" } as const;
+const TOLD = { lifeboat: "lifeboats", ports: "ports", graveyard: "graveyards" } as const;
+const ahead = (s: RunState, kind: StopKind): readonly string[] => s.chart.stops.filter((x) => x.kind === kind && !s.been.includes(x.id)).map((x) => x.id);
+/** The stops ahead in this act that she could be told of and has not been. */
+export const untold = (s: RunState, what: Exclude<Known, "weak">): readonly string[] => ahead(s, KIND[what]).filter((id) => !(id in s.told[TOLD[what]]));
 
 /** The run's numbers as her people, her arms and the difficulty bend them. */
 export function rulesOf(book: Book, s: RunState): Rules {
@@ -30,6 +39,13 @@ export function daysCost(book: Book, s: RunState, n: number): { lights: number; 
 /** What eating a wreck gives now, before her blood is full. */
 export const eatOf = (book: Book, s: RunState): number => Math.round((book.numbers.eat[s.act - 1] ?? 0) * rulesOf(book, s).eat);
 export const healOf = (book: Book, s: RunState): number => Math.round(book.numbers.heal * rulesOf(book, s).heal);
+
+/** Why a signal's choice cannot be made now: its price cannot be paid, a part of it has no rack, or it would gain nothing. */
+export function choiceNo(book: Book, s: RunState, c: Choice): "price" | "nothing" | null {
+  const at = lookOf(book, s);
+  if (!book.tongue.can([...c.price, ...c.gain], at)) return "price";
+  return book.tongue.idle(c.gain, at) ? "nothing" : null;
+}
 
 /** What a deal costs now. */
 export const asked = (rules: Rules, d: Deal): number => Math.max(1, d.price + rules.price);

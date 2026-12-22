@@ -2,9 +2,10 @@
 
 import type { StandInFoe } from "../rules/stand-in.ts";
 import type { Group } from "../rules/types.ts";
+import type { PersonId } from "../story/people.ts";
 import type { CARDS } from "./cards.ts";
 
-type F = StandInFoe & { readonly parts: readonly (keyof typeof CARDS)[] };
+type F = StandInFoe & { readonly parts: readonly (keyof typeof CARDS)[]; readonly frees?: PersonId };
 
 export const FOES = {
   cutter: { blood: 20, hit: 5, parts: ["hook", "lamp", "chaff"] },
@@ -12,32 +13,29 @@ export const FOES = {
   privateer: { blood: 34, hit: 8, parts: ["ram", "grapnel", "turret"] },
   tender: { blood: 22, hit: 3, parts: ["winch", "plating", "capstan", "magazine"] },
   lancer: { blood: 25, hit: 9, parts: ["torpedo", "drill"] },
-  warden: { blood: 62, hit: 12, parts: ["turret", "derrick", "screen", "mainbattery"] },
-  bailiff: { blood: 70, hit: 10, parts: ["hook", "bulkhead", "capstan", "citadel"] },
-  proctor: { blood: 55, hit: 14, parts: ["broadside", "drill", "magazine", "barrage"] },
-  usher: { blood: 60, hit: 11, parts: ["winch", "screen", "derrick", "conning"] },
-  gatekeeper: { blood: 96, hit: 13, parts: ["mainbattery", "bulkhead", "turret", "derrick"] },
-  tollkeeper: { blood: 88, hit: 14, parts: ["barrage", "capstan", "broadside", "magazine"] },
+  gatewarden: { blood: 62, hit: 12, parts: ["turret", "derrick", "screen", "mainbattery"], frees: "tam" },
+  bailiff: { blood: 70, hit: 10, parts: ["hook", "bulkhead", "capstan", "citadel"], frees: "pim" },
+  proctor: { blood: 55, hit: 14, parts: ["broadside", "drill", "magazine", "barrage"], frees: "ulla" },
+  gatekeeper: { blood: 96, hit: 13, parts: ["mainbattery", "bulkhead", "turret", "derrick"], frees: "bernadette" },
+  tollkeeper: { blood: 88, hit: 14, parts: ["barrage", "capstan", "broadside", "magazine"], frees: "bernadette" },
   monitor: { blood: 48, hit: 10, parts: ["deckgun", "broadside", "shutter", "screen"] },
   minelayer: { blood: 42, hit: 9, parts: ["scatter", "torpedo", "magazine"] },
   frigate: { blood: 56, hit: 12, parts: ["turret", "plating", "bulkhead"] },
   sweeper: { blood: 36, hit: 8, parts: ["chaff", "capstan", "derrick", "lamp"] },
   gunboat: { blood: 45, hit: 13, parts: ["ram", "drill", "deckgun"] },
-  inquisitor: { blood: 110, hit: 16, parts: ["conning", "drill", "screen", "derrick"] },
-  censor: { blood: 106, hit: 18, parts: ["citadel", "broadside", "magazine"] },
-  provider: { blood: 118, hit: 14, parts: ["barrage", "bulkhead", "winch", "capstan"] },
-  beadle: { blood: 101, hit: 19, parts: ["mainbattery", "turret", "plating"] },
-  blockade: { blood: 152, hit: 18, parts: ["citadel", "conning", "bulkhead", "derrick"] },
-  cordon: { blood: 142, hit: 20, parts: ["mainbattery", "barrage", "drill", "broadside"] },
+  inquisitor: { blood: 110, hit: 16, parts: ["conning", "drill", "screen", "derrick"], frees: "keepDry" },
+  censor: { blood: 106, hit: 18, parts: ["citadel", "broadside", "magazine"], frees: "sixtieth" },
+  provider: { blood: 118, hit: 14, parts: ["barrage", "bulkhead", "winch", "capstan"], frees: "lunt" },
+  blockade: { blood: 152, hit: 18, parts: ["citadel", "conning", "bulkhead", "derrick"], frees: "obuya" },
+  cordon: { blood: 142, hit: 20, parts: ["mainbattery", "barrage", "drill", "broadside"], frees: "obuya" },
   destroyer: { blood: 78, hit: 15, parts: ["turret", "drill", "torpedo", "broadside"] },
   cruiser: { blood: 99, hit: 17, parts: ["bulkhead", "magazine", "mainbattery"] },
   escort: { blood: 66, hit: 12, parts: ["screen", "derrick", "plating", "capstan"] },
   bomber: { blood: 60, hit: 19, parts: ["torpedo", "scatter", "barrage"] },
   carrier: { blood: 87, hit: 14, parts: ["broadside", "conning", "winch"] },
-  herald: { blood: 176, hit: 23, parts: ["conning", "broadside", "derrick"] },
-  chancellor: { blood: 188, hit: 21, parts: ["citadel", "screen", "capstan", "turret"] },
-  marshal: { blood: 195, hit: 25, parts: ["mainbattery", "drill", "bulkhead"] },
-  almoner: { blood: 166, hit: 24, parts: ["barrage", "magazine", "derrick"] },
+  herald: { blood: 176, hit: 23, parts: ["conning", "broadside", "derrick"], frees: "bashir" },
+  chancellor: { blood: 188, hit: 21, parts: ["citadel", "screen", "capstan", "turret"], frees: "colin" },
+  marshal: { blood: 195, hit: 25, parts: ["mainbattery", "drill", "bulkhead"], frees: "esperanza" },
   dreadnought: { blood: 272, hit: 26, parts: ["mainbattery", "citadel", "barrage", "conning"] },
   dowager: { blood: 248, hit: 28, parts: ["mainbattery", "barrage", "conning", "citadel"] },
 } as const satisfies Record<string, F>;
@@ -53,10 +51,9 @@ export const GROUPS: Readonly<Record<string, G>> = {
   fight1f: { act: 1, rank: "fight", foes: ["lancer", "picket"] },
   fight1g: { act: 1, rank: "fight", foes: ["picket", "picket"] },
   fight1h: { act: 1, rank: "fight", foes: ["lancer", "privateer"] },
-  hardWarden: { act: 1, rank: "hard", foes: ["warden"] },
+  hardGatewarden: { act: 1, rank: "hard", foes: ["gatewarden"] },
   hardBailiff: { act: 1, rank: "hard", foes: ["bailiff"] },
   hardProctor: { act: 1, rank: "hard", foes: ["proctor"] },
-  hardUsher: { act: 1, rank: "hard", foes: ["usher"] },
   bossGatekeeper: { act: 1, rank: "boss", foes: ["gatekeeper"] },
   bossTollkeeper: { act: 1, rank: "boss", foes: ["tollkeeper"] },
   fight2a: { act: 2, rank: "fight", soft: true, foes: ["sweeper", "minelayer"] },
@@ -70,7 +67,6 @@ export const GROUPS: Readonly<Record<string, G>> = {
   hardInquisitor: { act: 2, rank: "hard", foes: ["inquisitor"] },
   hardCensor: { act: 2, rank: "hard", foes: ["censor"] },
   hardProvider: { act: 2, rank: "hard", foes: ["provider"] },
-  hardBeadle: { act: 2, rank: "hard", foes: ["beadle"] },
   bossBlockade: { act: 2, rank: "boss", foes: ["blockade"] },
   bossCordon: { act: 2, rank: "boss", foes: ["cordon"] },
   fight3a: { act: 3, rank: "fight", soft: true, foes: ["escort", "escort"] },
@@ -84,7 +80,6 @@ export const GROUPS: Readonly<Record<string, G>> = {
   hardHerald: { act: 3, rank: "hard", foes: ["herald"] },
   hardChancellor: { act: 3, rank: "hard", foes: ["chancellor"] },
   hardMarshal: { act: 3, rank: "hard", foes: ["marshal"] },
-  hardAlmoner: { act: 3, rank: "hard", foes: ["almoner"] },
   bossDreadnought: { act: 3, rank: "boss", foes: ["dreadnought"] },
   bossDowager: { act: 3, rank: "boss", foes: ["dowager"] },
 };

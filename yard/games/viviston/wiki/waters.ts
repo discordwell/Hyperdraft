@@ -49,6 +49,8 @@ export type Trip = { readonly days: number; readonly extra: number; readonly sho
 
 /** Ways kept at each step of the search. */
 const WIDE = 60;
+/** Stops nobody asked for that a way may have to pass, at most: the shortest way out has up to six of them. */
+const MORE = 12;
 /** What a stop too many weighs against days, when two ways are compared. */
 const STRAY = 2.5;
 
@@ -89,7 +91,7 @@ export function trip({ chart }: Water, steps: readonly Step[]): Trip {
   let beam: At[] = [{ at: 0, been: 1, left: want, todo: need, days: 0, extra: 0 }];
   let best: At | null = null;
   const worth = (s: At): number => s.days + s.extra * STRAY;
-  for (let depth = 0; depth < need + 6 && beam.length > 0; depth++) {
+  for (let depth = 0; depth < need + MORE && beam.length > 0; depth++) {
     const next = new Map<string, At>();
     for (const s of beam) {
       const to = reach(s.at, s.been);

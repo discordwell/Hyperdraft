@@ -14,7 +14,7 @@ const dear = (s: RunState): number => (s.blood < s.bloodMax * 0.35 ? 1.8 : s.blo
 const bloodWorth = (s: RunState, n: number): number => Math.min(n, s.bloodMax - s.blood) * dear(s);
 const ahead = (s: RunState): number => (4 - s.act) / 3;
 
-const worthOf = (s: RunState, c: Pick<CardInDeck, "id" | "way">): number => tongue.cardWorth(c.id, c.way, lookOf(s));
+const worthOf = (s: RunState, c: Pick<CardInDeck, "id" | "way">): number => tongue.cardWorth(c.id, c.way, lookOf(book, s));
 const usual = (s: RunState): number => s.deck.reduce((n, c) => n + worthOf(s, c), 0) / s.deck.length;
 
 /** What a part is worth to her: how much better it is than what she would draw instead, less the container it puts overboard. */
@@ -31,7 +31,7 @@ export function bestFurther(s: RunState, h: Habits): { uid: string; way: Way; wo
   return furtherable(book, s).flatMap((c) => (["own", "metal"] as const).map((way) => ({ uid: c.uid, way, worth: (worthOf(s, { id: c.id, way }) - worthOf(s, c)) * h.plays * ahead(s) + 3 }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
 }
 const worst = (s: RunState): CardInDeck => [...s.deck].sort((a, b) => worthOf(s, a) - worthOf(s, b))[0] as CardInDeck;
-const personWorth = (s: RunState, id: string): number => tongue.personWorth(id, lookOf(s));
+const personWorth = (s: RunState, id: string): number => tongue.personWorth(id, lookOf(book, s));
 
 /** What the best of `n` strangers who ask one at a time is worth, taken when they are better than what is still to come. */
 function hope(s: RunState, n: number): number {
@@ -100,7 +100,7 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
     case "lifeboat": return personWorth(s, place.who) >= hope(s, place.behind) ? "yes" : "next";
     case "graveyard": {
       const { hands } = liftOf(book, s, place.things);
-      const worths = place.things.map((t) => (t.card ? partWorth(s, t.card, h) + 4 : t.salvage === null ? 0 : tongue.worth(book.salvage[t.salvage]?.does ?? [], lookOf(s))));
+      const worths = place.things.map((t) => (t.card ? partWorth(s, t.card, h) + 4 : t.salvage === null ? 0 : tongue.worth(book.salvage[t.salvage]?.does ?? [], lookOf(book, s))));
       let best = { set: 0, worth: 0 };
       for (let set = 1; set < 1 << place.things.length; set++) {
         const inSet = place.things.filter((_, i) => set & (1 << i));
@@ -114,7 +114,7 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
       return up >= 0 ? `lift:${up}` : "done";
     }
     case "signal": {
-      const at = lookOf(s);
+      const at = lookOf(book, s);
       const best = (book.signals[place.id]?.choices ?? []).map((c) => ({ key: `choose:${c.id}`, worth: tongue.worth([...c.price, ...c.gain], at) })).filter((c) => has(legal, c.key)).sort((a, b) => b.worth - a.worth)[0];
       return best && best.worth > 0 ? best.key : "leave";
     }

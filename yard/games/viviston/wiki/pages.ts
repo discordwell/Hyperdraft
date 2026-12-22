@@ -4,6 +4,7 @@
 import { SIGNAL_NAMES } from "../content/names.ts";
 import { BEGIN_WORDS } from "../content/words.ts";
 import type { Rank, StopKind } from "../rules/types.ts";
+import { SIEGE } from "../rules/siege.ts";
 import { findHits, formMatchers, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { ACT_NAMES, FIGHT_TERMS, STOP_NAMES, TITLE, book, nameOf, sheetOf, taleOf, tongue } from "./source.ts";
 import type { Rule, Shelf } from "./words.ts";
@@ -33,7 +34,7 @@ export const RULE_LIST: readonly Rule[] = [
   ...RULES({
     start: numbers.start, eat: numbers.eat, strip: numbers.rules.strip, heal: numbers.heal, mend: numbers.mend.hard, dark: numbers.dark, softer: 1 - numbers.foeHits.regular / numbers.foeHits.hard,
     shows: numbers.shows, weight: [numbers.weight.common, numbers.weight.uncommon, numbers.weight.rare], furthered: numbers.furthered, acts: ACTS, lifeboat: numbers.lifeboat, grown: numbers.rules.grown,
-    arms: numbers.start.arms, armKinds: 3, noPerson: numbers.noPerson, starters: book.starter.length,
+    arms: numbers.start.arms, armKinds: 3, noPerson: numbers.noPerson, starters: book.starter.length, siege: SIEGE.map(({ lights, harder }) => ({ lights, harder })),
   }),
 ];
 /** The words of the fight, and how a fight can begin: rules too, under headings of their own. */
@@ -116,11 +117,12 @@ export const leadsTo = (text: string, own?: string): string[] => [...new Set(pie
 // Looking something up.
 
 const plain = (s: string): string => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ'’]/g, "");
-const HAY = ENTRIES.map((e) => ({ e, title: plain(e.title), text: plain(e.text) }));
+const wordsOf = (s: string): string[] => plain(s).split(/[^\p{L}\p{N}+]+/u).filter((w) => w !== "");
+const HAY = ENTRIES.map((e) => ({ e, title: wordsOf(e.title).join(" "), text: plain(e.text) }));
 
 /** What was typed: things named so first, then those that begin so, then those that say it. What only comes later answers to its name alone. */
 export function lookUp(typed: string): Entry[] {
-  const words = plain(typed).split(/[^\p{L}\p{N}+]+/u).filter((w) => w !== "");
+  const words = wordsOf(typed);
   if (words.length === 0) return [];
   const all = words.join(" ");
   const rank = (x: (typeof HAY)[number]): number => {

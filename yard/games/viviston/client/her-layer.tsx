@@ -8,9 +8,9 @@ import { drawnBy } from "./art.ts";
 import type { Body } from "./her.ts";
 import { partsOf, withMaybe } from "./her.ts";
 import { point, usePoint } from "./point.ts";
-import type { Part, Ship, ViewArgs } from "./ship.ts";
-import { createShip } from "./ship.ts";
 import { tendon } from "./shapes.ts";
+import type { MakeShip, Part, Ship, ViewArgs } from "./ship.ts";
+import { createShip } from "./ship.ts";
 
 /** The layers behind the page, which fill the window: the water, what a page draws on it, and her. */
 export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElement; readonly her: HTMLElement } {
@@ -25,7 +25,7 @@ export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElem
   return { water, sheet, her };
 }
 
-/** Where she stands: the middle of the place and its width, in the page's own pixels. */
+/** Where she stands: the middle of the place and her length, in the page's own pixels. */
 export type Stand = {
   readonly x: number;
   readonly y: number;
@@ -34,9 +34,13 @@ export type Stand = {
   readonly turn?: number;
   /** How large a part is when it is looked at close; 1 is ordinary. */
   readonly near?: number;
-  /** Where the middle of a close look is, when that is another place. */
-  readonly close?: { readonly x: number; readonly y: number };
+  /** She is seen between these two heights only: what is written above and below never lies on her. */
+  readonly band?: readonly [top: number, bottom: number];
 };
+/** How high she is for her length, arms and all. */
+export const HIGH = 0.37;
+/** Her place in a band across the window, as large as it holds. */
+export const within = (box: DesignBox, top: number, bottom: number, most = 0.94): Stand => ({ x: box.size.w / 2, y: (top + bottom) / 2, w: Math.min(box.size.w * most, (bottom - top) / HIGH), band: [top, bottom] });
 
 const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 let ship: Ship | null = null;
@@ -44,7 +48,7 @@ let seen = "";
 function theShip(): Ship | null {
   if (ship !== null) return ship;
   try {
-    ship = createShip(under().her, { still: calm(), quality: innerHeight < 500 ? "low" : "high" });
+    ship = (createShip as MakeShip)(under().her, { still: calm(), quality: innerHeight < 500 ? "low" : "high" });
     drawnBy(ship);
     (globalThis as { her?: Ship }).her = ship;
   } catch (e) {
@@ -53,6 +57,9 @@ function theShip(): Ship | null {
   return ship;
 }
 export const her = (): Ship | null => ship;
+
+/** Hurt past this a part is built anew as a scar (`ship/index.ts`), so what is only out of sight stays just under it. */
+const HIDDEN = 0.97;
 type Wish = { readonly key: string; readonly parts: Part[]; readonly then: () => void };
 let told = "";
 let growing = false;
@@ -66,8 +73,9 @@ function show(parts: Part[], then: () => void): void {
   if (it === null) return;
   told = wish.key;
   growing = true;
-  it.set(parts).catch((e: unknown) => console.warn("she could not grow", e)).then(() => {
+  void it.set(parts).catch((e: unknown) => console.warn("she could not grow", e)).then(() => {
     growing = false;
+    under().her.dataset["here"] = "true";
     const later = next;
     next = null;
     if (later === null) then();
@@ -80,39 +88,58 @@ const look = (v: ViewArgs): void => {
   seen = key;
   theShip()?.view(v);
 };
+/** Puts her at a place of the page, whole. */
+export function standAt(box: DesignBox, { x, y, w, from = "side", turn = 0 }: Stand): void {
+  look({ from, zoom: (w * box.scale) / innerWidth / 0.86, turn, x: (x * box.scale + box.offset.x) / innerWidth - 0.5, y: (y * box.scale + box.offset.y) / innerHeight - 0.5 });
+}
 /** A part's place in the window. */
 export const placeOf = (part: string): { x: number; y: number; r: number } | null => {
   const at = ship?.place(part);
   return at === undefined || at.r === 0 ? null : { ...at };
 };
 
-/** Puts her on this page. `body` null: the page has none of her. */
-export function Her({ box, body, stand, preview = true }: { readonly box: DesignBox; readonly body: Body | null; readonly stand: Stand; /** What is pointed at is shown on her, close. */ readonly preview?: boolean }): ReactNode {
+export type HerProps = Body & {
+  /** The page she is on. */
+  readonly size: DesignBox;
+  readonly view: Stand;
+  /** She is not on this page. */
+  readonly away?: boolean;
+  /** What is pointed at is shown on her, close. */
+  readonly preview?: boolean;
+  /** Parts that are out of sight for now (a container that a hand has lifted), by id. She is not built again for it. */
+  readonly hidden?: readonly string[];
+};
+/** Her, on this page: every way of drawing her goes through here (`ship.ts`). */
+export function Her({ deck, people, arms, containers, racks, wounds = [], size: box, view, away = false, preview = true, hidden = [] }: HerProps): ReactNode {
   const { maybe, lit } = usePoint();
-  const key = JSON.stringify([body?.deck, body?.people.map((p) => p.id), body?.arms, body?.containers, body?.racks]);
+  const body: Body = { deck, people, arms, containers, racks };
+  const key = JSON.stringify([deck, people.map((p) => p.id), arms, containers, racks]);
+  const [top, bottom] = view.band ?? [];
   useLayoutEffect(() => {
     const el = under().her;
-    el.style.visibility = body === null ? "hidden" : "visible";
-    if (body === null) return;
+    el.style.visibility = away ? "hidden" : "visible";
+    const at = (y: number): string => `${Math.round(y * box.scale + box.offset.y)}px`;
+    const soft = 14 * box.scale;
+    el.style.maskImage = top === undefined || bottom === undefined ? "" : `linear-gradient(180deg, transparent ${at(top - 2)}, #000 calc(${at(top)} + ${soft}px), #000 calc(${at(bottom)} - ${soft}px), transparent ${at(bottom + 2)})`;
+  }, [away, top, bottom, box]);
+  useLayoutEffect(() => {
+    if (away) return;
     let live = true;
     const wait = setTimeout(() => {
       const it = maybe === null ? null : withMaybe(body, maybe);
       const parts = it?.parts ?? partsOf(body);
-      const w = innerWidth;
-      const h = innerHeight;
-      const at = (p: { readonly x: number; readonly y: number }): Pick<ViewArgs, "x" | "y"> => ({ x: (p.x * box.scale + box.offset.x) / w - 0.5, y: (p.y * box.scale + box.offset.y) / h - 0.5 });
       const close = it !== null && preview;
-      const go = (): void => {
-        if (!live) return;
-        if (close) look({ from: "close", part: it.look, zoom: stand.near ?? 0.6, turn: 0, ...at(stand.close ?? stand) });
-        else look({ from: stand.from ?? "side", zoom: (stand.w * box.scale) / w / 0.86, turn: stand.turn ?? 0, ...at(stand) });
-      };
       // The eye goes to her place at once, but to a part only when it is there to be looked at.
-      if (!close) go();
-      show(lit === null ? parts : parts.map((p) => (p.id === lit ? { ...p, lit: 1 } : p)), close ? go : () => undefined);
+      if (!close) standAt(box, view);
+      show(parts.map((p) => ({ ...p, ...(p.id === lit ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })), () => {
+        if (!live || !close) return;
+        look({ from: "close", part: it.look, zoom: view.near ?? 0.6, turn: 0, x: (view.x * box.scale + box.offset.x) / innerWidth - 0.5, y: (view.y * box.scale + box.offset.y) / innerHeight - 0.5 });
+      });
     }, maybe === null ? 0 : 90);
     return () => { live = false; clearTimeout(wait); };
-  }, [key, maybe, lit, box, stand.x, stand.y, stand.w, stand.from, stand.turn, preview]);
+  }, [key, maybe, lit, box, view.x, view.y, view.w, view.from, view.turn, preview, away, hidden.join()]);
+  const open = wounds.join();
+  useEffect(() => { if (!away) wounds.forEach((how, rib) => ship?.wound(rib, how)); }, [open, away]);
   return null;
 }
 
@@ -120,25 +147,19 @@ export function Her({ box, body, stand, preview = true }: { readonly box: Design
 export function useTouch(on: boolean): void {
   useEffect(() => {
     if (!on) return;
-    let next = 0;
-    let last: string | null = null;
+    let frame = 0;
     const move = (e: PointerEvent): void => {
-      cancelAnimationFrame(next);
-      next = requestAnimationFrame(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
         const target = e.target instanceof Element ? e.target : null;
         const free = target !== null && target.closest("button, [data-solid], [role=dialog], .hf-bar") === null;
         const part = free ? (ship?.pick(e.clientX, e.clientY) ?? null) : null;
-        if (part === null) {
-          if (last !== null && point.get().on !== null) point.leave();
-          last = null;
-          return;
-        }
-        last = part;
-        point.at({ lit: part, on: { part, x: e.clientX, y: e.clientY } });
+        if (part !== null) point.at({ lit: part, on: { part, x: e.clientX, y: e.clientY } });
+        else if (point.get().on !== null) point.leave();
       });
     };
     addEventListener("pointermove", move);
-    return () => { cancelAnimationFrame(next); removeEventListener("pointermove", move); if (point.get().on !== null) point.leave(); };
+    return () => { cancelAnimationFrame(frame); removeEventListener("pointermove", move); if (point.get().on !== null) point.leave(); };
   }, [on]);
 }
 

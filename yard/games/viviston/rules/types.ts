@@ -53,6 +53,8 @@ export type Face<U extends Use = Use> = {
 export type Card<U extends Use = Use> = Face<U> & {
   readonly rarity: Rarity;
   readonly family: Family;
+  /** The one place it is found, when that is not wherever its family is: a signal that names it, ports, or the wrecks that carry it. */
+  readonly only?: "signal" | "port" | "wreck";
   /** What it looks like on her: a name in the ship's `KINDS`. */
   readonly looks: string;
   readonly build: string;
@@ -62,8 +64,8 @@ export type Card<U extends Use = Use> = Face<U> & {
   readonly ways: Readonly<Record<Way, Partial<Face<U>>>> | null;
 };
 
-/** `plain`: locked up in a hard ship, in a lifeboat, in a port. `signal`: only by the signal that names them. */
-export type Tier = "plain" | "signal";
+/** `plain`: in lifeboats and ports. `ship`: locked up in the one ship that `frees` them. `signal`: only by the signal that names them. */
+export type Tier = "plain" | "ship" | "signal";
 
 export type Hook<U extends Use = Use, On extends string = string> = {
   readonly on: On;
@@ -93,6 +95,8 @@ export type Arm<U extends Use = Use> = {
 export type Foe = {
   /** Card ids, 2 to 5: a wreck shows some of these. */
   readonly parts: readonly string[];
+  /** Who is locked up in it. A hard ship that names nobody frees a stranger. */
+  readonly frees?: string;
 };
 
 export type Rank = "fight" | "hard" | "boss";
@@ -108,8 +112,15 @@ export type Group = {
 
 export type Choice<U extends Use = Use> = { readonly id: string; readonly price: readonly U[]; readonly gain: readonly U[] };
 
-/** How the next fight begins, because of what was done at a stop. The first two are prices, the last two are gains. */
-export type Begin = "seen" | "tired" | "unseen" | "rested";
+/** How a fight begins, because of what was done at a stop. The first three are prices, the others gains. All tell in the next fight, but `weak` waits for the act's boss. */
+export type Begin = "seen" | "tired" | "wounded" | "unseen" | "rested" | "weak";
+
+/**
+ * Something the wiki cannot tell, shown from now on. `lifeboat`: all who sit in the next one. `ports`: what every port
+ * ahead in this act wants. `graveyard`: what lies in the next one. `weak`: where the act's boss is thin, so that the first
+ * hand on it there counts double.
+ */
+export type Known = "lifeboat" | "ports" | "graveyard" | "weak";
 
 /** A signal: a short story with a choice. */
 export type Signal<U extends Use = Use> = {
@@ -117,6 +128,8 @@ export type Signal<U extends Use = Use> = {
   readonly acts?: readonly number[];
   /** It comes for a promise made at another signal and never by itself. */
   readonly after?: string;
+  /** Or because somebody went home, the first time anybody does. */
+  readonly orHome?: true;
   readonly choices: readonly Choice<U>[];
 };
 
@@ -193,15 +206,15 @@ export type Ask =
   /** After a fight, each wreck she holds: `graft:<i>:<card>`, `eat:<i>`, `strip:<i>`. */
   | { readonly ask: "wrecks"; readonly rank: Rank; readonly group: string; readonly wrecks: Wreck[] }
   /** Somebody comes aboard: no choice, the page shows them. `on`, and they are hers. */
-  | { readonly ask: "aboard"; readonly who: string; readonly from: "hard" | "signal" }
+  | { readonly ask: "aboard"; readonly who: string; readonly from: "hard" | "boss" | "signal" }
   /** Another hand: `arm:<kind>`. */
   | { readonly ask: "arm"; readonly kinds: readonly string[] }
   /** Parts to choose one of, or none: `take:<card>`, `none`. `grow`: from quiet water. */
   | { readonly ask: "parts"; readonly from: "grow" | "signal"; readonly cards: readonly CardOffer[] }
   /** Which part goes further: `pick:<uid>`, then `way:own` or `way:metal`. `back` while `back` is true: nothing is paid before the way is chosen. */
-  | { readonly ask: "further"; uid: string | null; readonly back: boolean; readonly pays: { readonly days: number; readonly deal: number | null } }
+  | { readonly ask: "further"; uid: string | null; readonly back: boolean; readonly pays: { readonly days: number; readonly deal: number | null }; /** What comes once it is answered: a signal's gain, when this is its price. */ readonly then: readonly Use[] }
   /** Who goes home: `home:<uid>`, `back` while `back` is true. */
-  | { readonly ask: "home"; readonly back: boolean };
+  | { readonly ask: "home"; readonly back: boolean; readonly then: readonly Use[] };
 
 /** Where she is. */
 export type Place =
@@ -219,8 +232,8 @@ export type Place =
   | { readonly at: "port"; readonly deals: Deal[]; home: boolean }
   /** Keys: `heal`, `further`, `grow`, `leave`. `done`: things done here so far; the next costs one day more than that. */
   | { readonly at: "quiet"; done: number }
-  /** Keys: `yes`, `next`. `behind`: how many are still to ask after this one; who they are is not decided yet. */
-  | { readonly at: "lifeboat"; who: string; behind: number }
+  /** Keys: `yes`, `next`. `behind`: how many are still to ask after this one; `known`: who they are, if she was told, and else nobody has decided. */
+  | { readonly at: "lifeboat"; who: string; behind: number; known: string[] }
   /** Keys: `lift:<i>`, `down:<i>`, `done`. */
   | { readonly at: "graveyard"; readonly things: Thing[] }
   /** Keys: `choose:<id>`, `leave`. */
@@ -234,7 +247,7 @@ export type Line = { readonly act: number; readonly day: number } & (
   | { readonly what: "joined"; readonly id: string; readonly from: string }
   | { readonly what: "furthered"; readonly id: string; readonly way: Way }
   | { readonly what: "home"; readonly id: string }
-  | { readonly what: "aboard"; readonly id: string; readonly from: "hard" | "lifeboat" | "signal" | "port" }
+  | { readonly what: "aboard"; readonly id: string; readonly from: "hard" | "boss" | "lifeboat" | "signal" | "port" }
   /** In the lifeboat, and heard the next one instead. */
   | { readonly what: "refused"; readonly id: string }
   | { readonly what: "arm"; readonly id: string }
@@ -292,10 +305,14 @@ export type RunState = {
   containers: number;
   deck: CardInDeck[];
   people: Held[];
-  /** Kinds, one for each hand: four `plain` first. */
+  /** Kinds, one for each hand: the `plain` ones she set out with first. */
   arms: string[];
-  /** What the next fight begins with. */
+  /** What the next fight begins with; `weak` waits for the boss. */
   begins: Begin[];
+  /** What she was told of stops she has not made, by the stop: their deals, their things, their people. A stop told of holds what was told. */
+  told: { ports: Record<string, Deal[]>; graveyards: Record<string, Thing[]>; lifeboats: Record<string, string[]> };
+  /** What she was told of the next act's, because this act has none left. */
+  awaits: Exclude<Known, "weak">[];
   /** Signals still to come because a choice promised them, and the act it was made in. */
   promises: { readonly id: string; readonly act: number }[];
   /** What was chosen at each signal, in order; null: passed by. */

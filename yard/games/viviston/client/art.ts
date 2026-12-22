@@ -1,13 +1,15 @@
-// Pictures by id. A painted one is used where there is one; else a part is drawn by the ship itself, alone and close.
-// To put painted art in: add its file under `client/art/` and its line to `PAINTED`.
+// Pictures by id. A painted one is used where its file is: `client/art/<folder>/<id>.webp`, the folders `foe`, `face`,
+// `log`, `part`, `hand` and `ship` (`node client/art/bring.mjs <folder of paintings>` makes the files). Without one, a part
+// is drawn by the ship itself, alone and close, and everything else by `marks.tsx`.
 
 import { useEffect, useState } from "react";
 import type { CardOffer } from "../rules/types.ts";
 import { alone, lookOf } from "./her.ts";
 import type { Part, Ship } from "./ship.ts";
 
-/** Painted pictures: `card:<id>`, `person:<id>`, `foe:<id>`, `signal:<id>`, `sky:<act>`, `seam:<act>`, `end:won`, `end:lost`. */
-const PAINTED: Readonly<Record<string, string>> = {};
+const FILES = import.meta.glob<string>("./art/*/*.webp", { eager: true, query: "?url", import: "default" });
+const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(FILES).map(([file, url]) => [file.slice("./art/".length, -".webp".length), url]));
+/** The address of a painting, as `foe/picket`; null when it is not there. */
 export const painted = (slot: string): string | null => PAINTED[slot] ?? null;
 
 let maker: Ship | null = null;
@@ -34,9 +36,10 @@ function still(key: string, parts: () => Part[], view: Parameters<Ship["still"]>
   return it;
 }
 
-function useStill(key: string, parts: () => Part[], view: Parameters<Ship["still"]>[1], w: number, h: number): string | null {
-  const [url, setUrl] = useState<string | null>(ready.get(key) ?? null);
+function useStill(key: string | null, parts: () => Part[], view: Parameters<Ship["still"]>[1], w: number, h: number): string | null {
+  const [url, setUrl] = useState<string | null>(key === null ? null : (ready.get(key) ?? null));
   useEffect(() => {
+    if (key === null) return;
     let live = true;
     const had = ready.get(key);
     if (had !== undefined) setUrl(had);
@@ -48,13 +51,14 @@ function useStill(key: string, parts: () => Part[], view: Parameters<Ship["still
 
 /** A part's picture: painted, or drawn by the ship. Null until it is there. */
 export function usePartPicture(card: CardOffer): string | null {
-  const paint = painted(`card:${card.id}`);
-  const drawn = useStill(`part:${card.id}:${card.way ?? ""}`, () => alone(card), { from: "close", part: "one", zoom: 1 }, 360, 280);
+  const paint = painted(`part/${card.id}${card.way === null ? "" : `-${card.way}`}`) ?? painted(`part/${card.id}`);
+  const drawn = useStill(paint === null ? `part:${card.id}:${card.way ?? ""}` : null, () => alone(card), { from: "close", part: "one", zoom: 1 }, 360, 280);
   return paint ?? drawn;
 }
 export function useArmPicture(kind: string): string | null {
-  const drawn = useStill(`arm:${kind}`, () => [{ ...lookOf({ id: kind, level: 0, way: null }, "one"), kind: "arm", at: 0.5, size: 1.6 }], { from: "close", part: "one" }, 360, 280);
-  return painted(`arm:${kind}`) ?? drawn;
+  const paint = painted(`hand/${kind}-open`);
+  const drawn = useStill(paint === null ? `arm:${kind}` : null, () => [{ ...lookOf({ id: kind, level: 0, way: null }, "one"), kind: "arm", at: 0.5, size: 1.6 }], { from: "close", part: "one" }, 360, 280);
+  return paint ?? drawn;
 }
 /** All of her, for the last page. */
-export const useWhole = (key: string, parts: () => Part[], w: number, h: number): string | null => useStill(`whole:${key}:${w}`, parts, { from: "side", zoom: 1.08 }, w, h);
+export const useWhole = (key: string, parts: () => Part[], w: number, h: number): string | null => useStill(`whole:${key}:${w}`, parts, { from: "side", zoom: 1.02 }, w, h);

@@ -6,6 +6,7 @@ import { rollAt } from "./dice.ts";
 import { type FightDoor, type FightSetup, pocket } from "./fight-door.ts";
 import type { Hands } from "./run-verbs.ts";
 import type { CardInDeck, Foe, Json, Person, Rank, Use } from "./types.ts";
+import { harderAt } from "./siege.ts";
 import { type Tongue, verb } from "./verbs.ts";
 
 export type StandInFoe = Foe & { readonly blood: number; readonly hit: number };
@@ -30,10 +31,12 @@ export type StandIn = {
   over: "won" | "lost" | null;
 };
 
-/** Hands it takes to hold on to a foe of a rank, and what each takes off its blow. */
+/** What a wound costs that was open before the fight. */
+const WOUND = 5;
+/** Hands it takes to hold on to a foe of a rank. */
 const GRIP: Readonly<Record<Rank, number>> = { fight: 1, hard: 2, boss: 2 };
-/** `city`: what each lit quarter does to a foe each turn, in the last fight. */
-export const STAND_IN = { hinders: 2, thrown: 8, draw: 5, city: 1 };
+/** `city`: what each lit quarter does to a foe each turn, in the last fight. `shots`: how many shots of the real fight a foe's one blow a turn stands for, each of which the siege makes harder. */
+export const STAND_IN = { hinders: 2, thrown: 8, draw: 5, city: 1, shots: 1.5 };
 
 type FightHands = Hands & { hit(n: number): void; sweep(n: number): void; guard(n: number): void; grip(): void; draw(n: number): void; hand(n: number): void };
 export type FightWords = Readonly<Record<"hit" | "sweep" | "guard" | "draw" | "hand" | "harder" | "tougher" | "draws", (n: number) => string>> & { grip(): string };
@@ -65,7 +68,7 @@ export function standIn(book: { readonly tongue: Tongue<Hands>; readonly foes: R
     }
   };
   const plan = (f: StandIn): void => {
-    for (const x of f.foes) x.plan = Math.round(x.hit * (0.75 + roll(f) * 0.5) * f.setup.rules.foeHits);
+    for (const x of f.foes) x.plan = Math.round(x.hit * (0.75 + roll(f) * 0.5) * f.setup.rules.foeHits) + Math.round(STAND_IN.shots * harderAt(f.setup.lights));
   };
   const hurt = (f: StandIn, x: Them | undefined, n: number): void => {
     if (!x || !alive(x)) return;
@@ -106,6 +109,7 @@ export function standIn(book: { readonly tongue: Tongue<Hands>; readonly foes: R
     f.free = Math.max(0, f.setup.arms.length - f.foes.reduce((n, x) => n + (x.gone ? 0 : x.held), 0));
     if (f.turn === 1 && f.setup.begins.includes("tired")) f.free = Math.max(1, f.free - 1);
     if (f.turn === 1 && f.setup.begins.includes("rested")) f.free += 1;
+    if (f.turn === 1 && f.setup.begins.includes("wounded")) f.blood = Math.max(1, f.blood - WOUND);
     f.used.push(...f.hand.splice(0));
     draw(f, STAND_IN.draw + rule(f, "draws"));
     moment(f, "turnBegun");
@@ -123,7 +127,7 @@ export function standIn(book: { readonly tongue: Tongue<Hands>; readonly foes: R
   };
   const city = (f: StandIn): void => {
     const x = f.foes.find(alive);
-    if (f.setup.lights > 0) hurt(f, x, f.setup.lights * STAND_IN.city);
+    if (f.setup.city > 0) hurt(f, x, f.setup.city * STAND_IN.city);
   };
   /** What breaks loose with nobody holding it drifts away. */
   const drift = (f: StandIn): void => {
@@ -183,7 +187,8 @@ export function standIn(book: { readonly tongue: Tongue<Hands>; readonly foes: R
         f.used.push(card);
         book.tongue.run(hands(f, foe) as Hands, face.does);
       } else if (doing.kind === "grip" && foe) {
-        foe.held++;
+        // Where a boss is thin, the first hand counts double.
+        foe.held += foe.held === 0 && f.setup.begins.includes("weak") ? 2 : 1;
         f.free--;
       } else if (doing.kind === "throw") {
         f.containers--;
@@ -220,7 +225,7 @@ export function standIn(book: { readonly tongue: Tongue<Hands>; readonly foes: R
       return f.blood * (f.blood < 25 ? 1.4 : 1) + f.containers * 3 + (rank === "boss" && act === 3 ? 0 : wrecks) - left * 0.7 + (f.over === "won" ? 20 : 0);
     },
     guess: (f, seed) => ({ ...f, setup: { ...f.setup, seed } }),
-    see: (f) => ({ turn: f.turn, blood: f.blood, bloodMax: f.bloodMax, containers: f.containers, guard: f.guard, free: f.free, hands: f.setup.arms.length, hand: f.hand, foes: f.foes, pile: f.pile.length, used: f.used.length, lights: f.setup.lights, grip: GRIP[f.setup.rank] }),
+    see: (f) => ({ turn: f.turn, blood: f.blood, bloodMax: f.bloodMax, containers: f.containers, guard: f.guard, free: f.free, hands: f.setup.arms.length, hand: f.hand, foes: f.foes, pile: f.pile.length, used: f.used.length, lights: f.setup.lights, city: f.setup.city, grip: GRIP[f.setup.rank] }),
     result: (f) => ({
       blood: f.blood, containers: f.containers, turns: f.turn, earned: f.earned, counts: f.counts,
       wrecks: f.foes.filter((x) => !x.gone && x.held >= GRIP[f.setup.rank]).map((x) => ({ foe: x.kind, parts: book.foes[x.kind]?.parts ?? [] })),

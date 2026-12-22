@@ -287,12 +287,12 @@ export const FLESH = {
       stretch(b, 0.04, 0.4, 310, [[0, 130], [0.4, 24]], 0.4, g);
       if (take === 2) {
         // A chord nobody played, and the strings going on after the wood has stopped.
-        for (const [i, n] of [98, 116.5, 146.8, 185, 233, 311, 370, 440, 587].entries()) strike(b, 0.08 + i * 0.011 + b.between(0, 0.03), 0.2, { freq: n, ratios: [1, 2.003, 3.01, 4.03, 5.06, 6.1], ring: 2.6, secs: 2.7, hard: 0.42 }, g);
-        for (let i = 0; i < 5; i++) strike(b, 0.7 + i * b.between(0.12, 0.2), 0.09, { freq: b.between(420, 1100), ratios: [1, 2, 3.02, 4.05], ring: 1, secs: 1, hard: 0.4 }, g);
+        for (const [i, n] of [98, 116.5, 146.8, 185, 233, 311, 370, 440, 587].entries()) strike(b, 0.08 + i * 0.011 + b.between(0, 0.03), 0.4, { freq: n, ratios: [1, 2.003, 3.01, 4.03, 5.06, 6.1], ring: 2.6, secs: 2.7, hard: 0.42 }, g);
+        for (let i = 0; i < 5; i++) strike(b, 0.7 + i * b.between(0.12, 0.2), 0.2, { freq: b.between(420, 1100), ratios: [1, 2, 3.02, 4.05], ring: 1, secs: 1, hard: 0.4 }, g);
       } else
         for (let i = 0; i < 17; i++) {
           const t = 0.12 + 1.5 * b.rng() ** 1.7;
-          strike(b, t, (take === 0 ? 0.24 : 0.15) * (1 - t * 0.45), take === 0 ? { freq: b.between(330, 820), ratios: BAR, ring: 0.14, secs: 0.22, hard: 0.5 } : { freq: b.between(1150, 2300), ratios: DISH, ring: 0.22, secs: 0.32, hard: 0.6 }, g);
+          strike(b, t, (take === 0 ? 0.5 : 0.34) * (1 - t * 0.45), take === 0 ? { freq: b.between(330, 820), ratios: BAR, ring: 0.14, secs: 0.22, hard: 0.5 } : { freq: b.between(1150, 2300), ratios: DISH, ring: 0.22, secs: 0.32, hard: 0.6 }, g);
         }
     },
   },

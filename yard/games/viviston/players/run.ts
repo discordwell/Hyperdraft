@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { book, run } from "../content/index.ts";
 import { grafted } from "../rules/reckon.ts";
+import { harderAt } from "../rules/siege.ts";
 import type { Difficulty, Rank, RunState, StopKind, Tally } from "../rules/types.ts";
 import { choose, HABITS, type Habits } from "./captain.ts";
 import { strike } from "./fighter.ts";
@@ -51,7 +52,7 @@ export function pilot(habits: Habits = HABITS): (s: RunState) => string {
 }
 /** How much more her fights have taken than such fights usually do; a run's first ones say little. */
 function harder(s: RunState): number {
-  const usual = s.story.reduce((sum, l) => sum + (l.what === "won" ? (TAKES[l.rank][l.act - 1] as number) : 0), 0);
+  const usual = s.story.reduce((sum, l) => sum + (l.what === "won" ? (TAKES[l.rank][l.act - 1] as number) + 3 * harderAt(s.lights) : 0), 0);
   return (s.tally.bloodLost + 40) / (usual + 40);
 }
 

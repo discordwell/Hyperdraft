@@ -1,5 +1,5 @@
 // A part as it is read before it is hers. What she grows is a piece of skin with an organ in it; what she takes is a
-// plate cut off a ship, with her flesh already climbing over its corner; what she set out with is a paper from the locker.
+// plate cut off a ship; what she set out with is a paper from the locker.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useMemo } from "react";
@@ -17,14 +17,10 @@ const outline = (family: Family, id: string, w: number, h: number): string => (f
 /** The outline behind a card's words, in its family's stuff. */
 function Hide({ family, id, w, h }: { readonly family: Family; readonly id: string; readonly w: number; readonly h: number }) {
   const d = useMemo(() => outline(family, id, w, h), [family, id, w, h]);
-  // Her skin has begun to close over the corner she holds it by.
-  const s = Math.min(w, h);
-  const creep = `M-2.5 ${h - s * 0.52}C${s * 0.035} ${h - s * 0.4} ${s * 0.012} ${h - s * 0.24} ${s * 0.07} ${h - s * 0.15}S${s * 0.2} ${h - s * 0.085} ${s * 0.29} ${h - s * 0.06}S${s * 0.5} ${h - s * 0.018} ${s * 0.6} ${h + 2.5}L${s * 0.05} ${h + 3}Q-3 ${h + 3} -3 ${h - s * 0.04}Z`;
   return (
     <svg className="hf-hide" data-family={family} viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true">
       <path className="fill" d={d} />
       <path className="rim" d={d} />
-      {family === "taken" && <path className="creep" d={creep} />}
     </svg>
   );
 }

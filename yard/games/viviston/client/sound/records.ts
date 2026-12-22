@@ -6,7 +6,7 @@ import { RATE, TURN, hum, humSecs, mass } from "./choir.ts";
 import type { Points, Rng } from "./kit.ts";
 import { dice, hz, seedOf } from "./kit.ts";
 
-/** One pure tone added in, dying to a thousandth in `die` seconds. */
+/** One pure tone added in, dying to a thousandth in `die` seconds (Infinity: it does not). */
 export function ring(d: Float32Array, f: number, loud: number, die: number, turn = 0): void {
   if (f > RATE * 0.46) return;
   const r = Math.exp(-6.9 / (RATE * die));
@@ -110,11 +110,12 @@ const INSTRUMENTS = {
       for (let i = 0; i < d.length; i++) {
         const t = i / RATE;
         p += (2 * Math.PI * (47 + 48 * Math.exp(-t / 0.03))) / RATE;
-        d[i] = Math.sin(p) * Math.exp(-t / 0.17) * 0.8;
+        d[i] = Math.sin(p) * Math.exp(-t / 0.12) * 0.55;
       }
-      ring(d, 93, 0.16, 0.5);
-      ring(d, 141, 0.08, 0.3);
-      for (let i = 0; i < 9; i++) puff(d, rng, 0.2 * (0.4 + rng()), 0.012, 500 + rng() * 500, rng() * 0.035);
+      ring(d, 98, 0.2, 0.5);
+      ring(d, 147, 0.13, 0.34);
+      ring(d, 233, 0.06, 0.2);
+      for (let i = 0; i < 14; i++) puff(d, rng, 0.42 * (0.4 + rng()), 0.013, 500 + rng() * 700, rng() * 0.04);
       ease(d, 0.002, 0.3);
     },
   },
@@ -257,6 +258,8 @@ export type Ask =
   | { readonly of: "whale"; readonly note: number; readonly path: Points; readonly secs: number }
   | { readonly of: "mass"; readonly note: number; readonly how: Mass }
   | { readonly of: "hum"; readonly song: Sung; readonly how: Hum; readonly take: number }
+  /** The dreadnought's note: two seconds of it that go round for ever, exact to the last overtone. */
+  | { readonly of: "steady"; readonly hz: number; readonly secs: 2 }
   /** Noise that goes round without a seam: `deep` is water against a hull heard from within, `open` the surface. */
   | { readonly of: "wash"; readonly kind: "deep" | "open"; readonly secs: number; readonly take: number };
 
@@ -284,6 +287,7 @@ export function make(a: Ask): readonly Float32Array[] {
   const d = new Float32Array(Math.round(lasts(a) * RATE));
   if (a.of === "struck") (INSTRUMENTS[a.kind] as Made).fill(d, dice(seed), a.note, a.take);
   else if (a.of === "held") held(d, a.kind, a.note);
+  else if (a.of === "steady") for (const [k, l] of [[1, 0.5], [2, 0.36], [3, 0.24], [4, 0.1], [5, 0.075], [6, 0.03], [7, 0.028], [9, 0.012]] as const) ring(d, a.hz * k, l * 0.6, Number.POSITIVE_INFINITY, k);
   else if (a.of === "whale") whale(d, a.note, a.path, a.secs);
   else wash(d, a.kind, dice(seed));
   return [d];

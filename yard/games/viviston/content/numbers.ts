@@ -4,9 +4,9 @@ import type { Numbers } from "../rules/book.ts";
 
 export const NUMBERS: Numbers = {
   acts: 3,
-  start: { blood: 70, racks: 16, containers: 9, lights: 40, arms: 4 },
+  start: { blood: 70, racks: 16, containers: 9, lights: 40, arms: 5 },
   rules: { shown: 0, eat: 1, strip: 1, heal: 1, price: 0, grown: 3, lift: 0, foeHits: 1 },
-  foeHits: { hard: 1, regular: 0.8 },
+  foeHits: { hard: 1, regular: 0.75 },
   mend: { hard: 0.5, regular: 0.5 },
   dark: 3,
   stops: { fight: 5, hard: 2, port: 2, quiet: 2, lifeboat: 1, graveyard: 1, signal: 2 },

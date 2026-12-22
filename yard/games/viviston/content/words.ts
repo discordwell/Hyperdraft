@@ -2,7 +2,7 @@
 
 import type { RunWords } from "../rules/run-verbs.ts";
 import type { FightWords } from "../rules/stand-in.ts";
-import type { Begin } from "../rules/types.ts";
+import type { Begin, Known } from "../rules/types.ts";
 import type { Phrases } from "../rules/verbs.ts";
 import type { Moment } from "./numbers.ts";
 
@@ -17,6 +17,15 @@ export const BEGIN_WORDS: Readonly<Record<Begin, string>> = {
   tired: "In the next fight we have one hand fewer on the first turn",
   unseen: "In the next fight they do nothing on the first turn",
   rested: "In the next fight we have one hand more on the first turn",
+  wounded: "The next fight starts with one wound already open",
+  weak: "We know where this act's boss is thin: the first hand on it there counts double",
+};
+
+const KNOW_WORDS: Readonly<Record<Known, string>> = {
+  lifeboat: "We know who is in the next lifeboat",
+  ports: "We know what the ports ahead want",
+  graveyard: "We know what lies in the next graveyard",
+  weak: BEGIN_WORDS.weak,
 };
 
 export const RUN_WORDS: RunWords = {
@@ -37,6 +46,7 @@ export const RUN_WORDS: RunWords = {
   gain: (name) => `${name} comes aboard`,
   fight: (rank) => (rank === "hard" ? "Win a hard fight first" : "Win a fight first"),
   next: (how) => BEGIN_WORDS[how],
+  know: (what) => KNOW_WORDS[what],
   promise: () => "We will hear of this again",
   shown: (n) => `A wreck shows ${many(n, "part")} more`,
   eats: (percent) => `Eating a wreck gives ${percent}% more blood`,

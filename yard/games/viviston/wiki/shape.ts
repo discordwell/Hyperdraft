@@ -23,6 +23,8 @@ export type Sheet = {
   readonly picks: string;
   /** What is true of it all the time. */
   readonly always: readonly string[];
+  /** What it does that gives the last fight away: shut until it is asked for. */
+  readonly shut: readonly string[];
 };
 
 /** A signal in words. */

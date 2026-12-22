@@ -13,13 +13,26 @@ export function journey(n: number, level = 0): Part[] {
   for (let i = 0; i < n; i++) { const k = i < first.length ? first[i]! : all[(i * 7 + ((i / all.length) | 0) * 3) % all.length]!; out.push({ id: `p${i}`, kind: k, size: 0.85 + ((i * 37) % 10) / 20, level: Math.max(level, i % 9 === 4 ? 1 : 0) }); }
   return out;
 }
+/** A run as the game's own pages tell it: what she set out with, her working arms, her containers, and `n` that joined on the way. */
+export function run(n: number, crates = Math.max(0, Math.min(9, 16 - n)), arms = n > 11 ? 7 : n > 5 ? 6 : 5): Part[] {
+  const start = ['arm', 'gland', 'plate', 'rib', 'tendril', 'eye', 'nerve', 'plate', 'gland', 'mast'], joined = ['gun', 'spine', 'claw', 'battery', 'sail', 'lung', 'maw', 'plate', 'eye', 'gun', 'engine', 'tendril', 'rib', 'battery', 'claw', 'spine', ...names.slice(16)], along = (k: number) => 0.83 - (0.66 * (k + 0.5)) / 16;
+  return [
+    ...Array.from({ length: crates }, (_, i): Part => ({ id: `box:${i}`, kind: 'container', origin: 'cargo', at: along(i), around: 0 })),
+    ...start.map((k, i): Part => ({ id: `card:s${i}`, kind: k, size: 0.85 })),
+    ...Array.from({ length: n }, (_, i): Part => ({ id: `card:j${i}`, kind: joined[i % joined.length]!, size: [1, 1.2, 1, 1.5, 1.2][i % 5]!, level: i % 4 === 3 ? 1 : 0, at: along(15 - (i % 16)) })),
+    ...Array.from({ length: arms }, (_, i): Part => ({ id: `arm:${i}`, kind: i === 5 ? 'claw' : 'arm', at: 0.2 + (0.6 * (i + 0.5)) / Math.max(4, arms), around: i % 2 ? -1.45 : 1.45, size: 1.3 })),
+    ...['nerve', 'lung', 'eye'].slice(0, Math.ceil(n / 5)).map((k, i): Part => ({ id: `person:${i}`, kind: k, size: 0.8 })),
+  ];
+}
 const ship: Ship = createShip($('ship'), { still, quality: q.get('q') === 'low' ? 'low' : 'high' });
-let parts: Part[] = q.has('kind') ? [{ id: 'one', kind: q.get('kind')!, at: Number(q.get('at') ?? 0.42), around: Number(q.get('around') ?? 1), size: Number(q.get('size') ?? 1), level: Number(q.get('level') ?? 0) }] : journey(Number(q.get('n') ?? 0));
+let parts: Part[] = q.has('kind') ? [{ id: 'one', kind: q.get('kind')!, at: Number(q.get('at') ?? 0.42), around: Number(q.get('around') ?? 1), size: Number(q.get('size') ?? 1), level: Number(q.get('level') ?? 0) }] : q.has('run') ? run(Number(q.get('run'))) : journey(Number(q.get('n') ?? 0));
 const v: View = { from: (q.get('from') ?? 'side') as NonNullable<View['from']>, zoom: Number(q.get('zoom') ?? 1), turn: Number(q.get('turn') ?? 0), x: Number(q.get('x') ?? 0), y: Number(q.get('y') ?? 0) };
 if (q.has('part')) v.part = q.get('part')!;
 ship.view(v);
+if (q.has('wound')) q.get('wound')!.split(',').forEach((w, i) => ship.wound(i, Number(w)));
+if (q.has('fold')) ship.arms(false);
 const done = ship.set(parts);
-Object.assign(window, { ship, KINDS, journey, ready: done.then(() => true) });
+Object.assign(window, { ship, KINDS, journey, run, ready: done.then(() => true) });
 
 const far = $<HTMLInputElement>('far'); far.value = String(parts.length); $('n').textContent = far.value;
 far.oninput = () => { $('n').textContent = far.value; };

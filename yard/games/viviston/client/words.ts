@@ -27,6 +27,10 @@ export const BAR = {
   blood: { title: "Blood", line: "At nothing she dies. Eating wrecks brings it back, and so does quiet water." },
   racks: { title: "Racks", line: "Each holds a container, or a part that joined her. A new part takes the last free one; when none is free, a container goes overboard." },
   lights: { title: "Lights", line: "The quarters of Viviston still lit. Every day one goes out. In the last fight they fire with you." },
+  // The lead, 2026-12-22: "The siege tightens", with these marks and this effect.
+  siege: (marks: readonly number[]): string => `The siege tightens at ${marks.slice(0, -1).join(", ")} and ${marks.at(-1)}: from each mark on, every shot of theirs hits 1 harder.`,
+  harder: (n: number): string => (n === 0 ? "Not yet." : `Now every shot hits ${n} harder.`),
+  shots: (n: number): string => `shots +${n}`,
   day: "Day",
   her: { title: "Her", line: "All of her: every part, and both ways it can grow." },
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
@@ -70,6 +74,7 @@ export const CHART = {
   left: (n: number): string => `${lights(n)} left`,
   bleeds: (n: number): string => `No light is left to lose: it costs ${n} blood instead`,
   dark: (n: number): string => `The city is dark. Every day costs ${n} blood now.`,
+  harder: (n: number): string => `and every shot hits ${n} harder`,
   carries: "May carry",
   each: "Each wreck you hold",
   shows: (n: number): string => `graft one of ${n} parts`,
@@ -120,16 +125,14 @@ export const GRAVES = {
 export const SIGNAL = { leave: "Go on" } as const;
 export const SEAM = {
   after: ["", "The Lanes are behind us", "The Ring is behind us"],
-  says: ["", "Nobody ever broke the pickets with a merchantman. They have written to ask us to stop.", "From here you can see the city. It is smaller than we remember, or we are not."],
   mends: (n: number): string => `+${n} blood`, on: "Go on",
 } as const;
 export const END = {
   won: "Delivered", lost: "Lost",
   wonLine: "The gates of Viviston are open, and somebody is counting containers on the quay.",
   lostLine: (who: string): string => `${who} saw to it.`,
-  before: "As she set out", after: "As she became",
   arrived: (n: number): string => `${boxes(n)} arrived`, carried: (n: number): string => `${boxes(n)} still in her racks`, lights: (n: number): string => `${lights(n)} still lit`, thrown: (n: number): string => `${n} thrown at people`,
-  aboard: "Still aboard", nobody: "Nobody but us", home: "Went home", again: "Once more", title: "Title", day: (n: number): string => `Day ${n}`,
+  aboard: "Still aboard", nobody: "Nobody but us", home: "Went home", again: "Once more", title: "Title", days: (n: number, where: string): string => `${n === 1 ? "day" : "days"}, to ${where}`, day: (n: number): string => `Day ${n}`,
 } as const;
 export const HER = { title: "Her", close: "Close", hint: "Right-click a part to see both ways it can grow.", deck: (n: number): string => `${n} parts`, people: "Aboard", arms: "Arms", from: { start: "with her from the start" } } as const;
 export const PAIR = { now: "Now", own: "Grown our way", metal: "Grown the metal's way", none: "It does not grow further." } as const;
@@ -142,5 +145,3 @@ export const SAID = {
   aboard: (name: string): string => `${name} came aboard`, refused: (name: string): string => `${name} stayed behind`, arm: (name: string): string => `Another arm: ${name}`,
   fight: (name: string): string => `A fight: ${name}`, won: (name: string): string => `Beaten: ${name}`,
 } as const;
-/** Under the name of each water, on its chart. */
-export const ACT_LINE = ["Home water, pickets and privateers", "The blockade", "The anchorage over the city"] as const;

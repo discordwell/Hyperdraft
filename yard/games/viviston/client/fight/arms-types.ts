@@ -1,0 +1,38 @@
+// What a drawing of her arms is told, sixty times a second. Places are in CSS pixels of the canvas.
+
+export type Spot = { readonly x: number; readonly y: number };
+
+/** One arm as it is now. */
+export type Reach = {
+  readonly id: string;
+  /** What the hand is: a name in the ship's `KINDS`, or a part's id. An unknown one is drawn as her plain hand. */
+  readonly looks: string;
+  /** Hers, or taken off a ship: skin, or black metal with flesh climbing over it. */
+  readonly metal: boolean;
+  /** Where it leaves her, and the middle of its palm. A number is written on the palm, about 0.9 of `size` wide. */
+  readonly root: Spot;
+  readonly palm: Spot;
+  /** What it holds: its middle and how large it is. The fingers close round it. Null: it holds nothing. */
+  readonly on: (Spot & { readonly r: number }) | null;
+  /** Half the width of the palm. */
+  readonly size: number;
+  /** How far the fingers are closed, 0 open to 1 shut. */
+  readonly shut: number;
+  /** How hard it trembles, 0 to 1: it slips at the end of this turn. */
+  readonly tremble: number;
+  /** How much of its grip is gone, 0 to 1: it pales and thins. */
+  readonly tired: number;
+  /** It has let go and hangs, 0 to 1. */
+  readonly limp: number;
+  /** Pointed at, or picked up, 0 to 1. */
+  readonly lit: number;
+};
+
+export type Arms = {
+  /** Draws all of them, the last on top, and nothing else on the canvas. `now` in seconds. `calm`: reduced motion. */
+  draw(arms: readonly Reach[], now: number, calm: boolean): void;
+  /** The canvas's place in CSS pixels, and pixels for each. */
+  size(w: number, h: number, dpr: number): void;
+  dispose(): void;
+};
+export type MakeArms = (canvas: HTMLCanvasElement) => Arms;

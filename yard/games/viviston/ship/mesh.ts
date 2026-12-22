@@ -24,19 +24,18 @@ const TX = [1, -1, -1, 1], TY = [1, 1, -1, -1], TZ = [1, -1, 1, -1];
 
 /** The grid is worked in lumps of this many points a side, each with only the forms that reach it. */
 const LUMP = 6, LUMPS = S / LUMP;
+/** Points that can be asked about at once. */
+const CAP = 4096;
 
 export class Mesher {
   readonly field: Field;
-  private readonly cap = 4096;
-  private readonly px: Float32Array; private readonly py: Float32Array; private readonly pz: Float32Array;
-  private readonly d = new Float32Array(S3); private readonly e: Float32Array;
+  private readonly px = new Float32Array(CAP); private readonly py = new Float32Array(CAP); private readonly pz = new Float32Array(CAP);
+  private readonly d = new Float32Array(S3); private readonly e = new Float32Array(CAP);
   private readonly cell = new Int32Array(S3);
   private readonly few = new Uint16Array(65535);
-  private reach = new Float32Array(0);
+  private reach: Float32Array = new Float32Array(0);
   constructor() {
-    this.field = new Field(this.cap);
-    const f = () => new Float32Array(this.cap);
-    this.px = f(); this.py = f(); this.pz = f(); this.e = f();
+    this.field = new Field(CAP);
   }
   forms(prims: Float32Array, tables: Float32Array): void { this.field.prims = prims; this.field.tables = tables; this.reach = bounds(prims); }
 

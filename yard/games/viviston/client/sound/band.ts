@@ -182,7 +182,7 @@ export class Band {
     notes.forEach((n, i) => {
       const buf = this.record({ of: "mass", note: n, how });
       // Low notes carry it and high ones colour it.
-      const l = loud * (n < 45 ? 1 : n < 60 ? 0.72 : 0.72 * 2 ** (-(n - 60) / 14));
+      const l = loud * 1.15 * (n < 45 ? 0.95 : n < 60 ? 0.74 : 0.74 * 2 ** (-(n - 60) / 14));
       for (const seat of seats) {
         const late = this.between(0, 0.35) * up + i * 0.07;
         this.hold(buf, [[from + late - up * 0.4, 0], [from + late + up * 0.6, l], [from + long, l * 0.92], [from + long + down * this.between(0.8, 1), 0]], seat);
@@ -193,7 +193,8 @@ export class Band {
   hum(song: Sung, at: number, loud: number, seats: Pair, how: Hum): void {
     const rec = this.record({ of: "hum", song, how, take: Math.floor(this.rng() * 1e6) });
     const t = at + song[0]![0] * how.unit - BEFORE;
-    seats.forEach((seat, ear) => this.note(rec, t, loud, seat, 1, ear));
+    // The near ones stand out of the crowd by a little, not by a solo.
+    seats.forEach((seat, ear) => this.note(rec, t, loud * 0.64, seat, 1, ear));
   }
 
   /** The organ and the squeeze-box, held. */

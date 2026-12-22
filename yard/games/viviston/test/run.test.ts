@@ -3,6 +3,7 @@ import { pilot, play } from "../players/run.ts";
 import { book, run } from "../content/index.ts";
 import type { Page } from "../rules/observe.ts";
 import { grafted } from "../rules/reckon.ts";
+import { harderAt } from "../rules/siege.ts";
 import type { Place, RunState } from "../rules/types.ts";
 import { begin, find, must, otherDice, press, quick, wander } from "./quick.ts";
 
@@ -72,7 +73,7 @@ describe("days", () => {
       for (const stop of quick.observe(s).chart.stops.filter((x) => x.open)) {
         const { state, events } = must(s, `go:${stop.id}`);
         expect(state.day - s.day).toBe(stop.days);
-        expect({ lights: state.lights, blood: state.blood }).toEqual(stop.after);
+        expect({ lights: state.lights, blood: state.blood }).toEqual({ lights: stop.after.lights, blood: stop.after.blood });
         expect(s.blood - state.blood).toBe(Math.max(0, stop.days - lights) * book.numbers.dark);
         expect(events.some((e) => e.e === "stop" && e.id === stop.id)).toBe(true);
       }
@@ -84,16 +85,25 @@ describe("days", () => {
     expect(press(s, quick.legal(s)[0]?.key as string).blood).toBe(1);
   });
 
-  test("the city fires in the last fight alone", () => {
+  test("the city fires in the last fight alone, and every fight is told how many quarters are lit", () => {
     const met = new Set<string>();
     for (const seed of seeds(6)) wander(seed, (s) => {
       if (s.place.at !== "fight" || s.place.fight === null || s.asks.length > 0) return;
-      const { setup } = s.place.fight as { setup: { lights: number } };
+      const { setup } = s.place.fight as { setup: { lights: number; city: number } };
       const last = s.act === 3 && s.place.rank === "boss";
-      expect(setup.lights).toBe(last ? s.lights : 0);
+      expect(setup).toMatchObject({ lights: s.lights, city: last ? s.lights : 0 });
       met.add(`${s.act}${s.place.rank}`);
     }, { ...begin(seed), lights: 200 } as RunState);
     expect(met.has("3boss")).toBe(true);
+  });
+
+  test("the siege tightens at 30, 20, 10 and 0 lights, and the chart says so before the press", () => {
+    expect([40, 31, 30, 21, 20, 11, 10, 1, 0].map(harderAt)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4]);
+    const s = { ...begin(5), lights: 31 };
+    expect(quick.observe(s).siege).toEqual({ harder: 0, next: { lights: 30, harder: 1 } });
+    const [stop] = quick.observe(s).chart.stops.filter((x) => x.open);
+    expect(stop?.after.harder).toBe(1);
+    expect(quick.observe(press(s, `go:${stop?.id}`)).siege.harder).toBe(1);
   });
 });
 
@@ -220,7 +230,7 @@ describe("the stops", () => {
 describe("the content", () => {
   test("every id has a name, every foe carries two to five parts that exist, and every part can be found somewhere", () => {
     const { tongue } = book;
-    for (const id of [...Object.keys(book.cards), ...Object.keys(book.people), ...Object.keys(book.arms), ...Object.keys(book.foes), ...Object.keys(book.signals), ...Object.keys(book.salvage), ...Object.keys(book.traders)]) expect(tongue.name(id)).not.toBe(id);
+    for (const id of [...Object.keys(book.cards), ...Object.keys(book.people), ...Object.keys(book.arms), ...Object.keys(book.foes), ...Object.keys(book.salvage), ...Object.keys(book.traders)]) expect(tongue.name(id)).not.toBe(id);
     for (const f of Object.values(book.foes)) {
       expect(f.parts.length).toBeGreaterThanOrEqual(2);
       expect(f.parts.length).toBeLessThanOrEqual(5);
@@ -228,6 +238,6 @@ describe("the content", () => {
     }
     for (const g of Object.values(book.groups)) for (const f of g.foes) expect(book.foes[f]).toBeDefined();
     const carried = new Set(Object.values(book.foes).flatMap((f) => f.parts));
-    expect(Object.keys(book.cards).filter((id) => book.cards[id]?.family === "taken" && book.cards[id]?.rarity !== "burden" && !carried.has(id))).toEqual([]);
+    expect(Object.keys(book.cards).filter((id) => book.cards[id]?.family === "taken" && book.cards[id]?.rarity !== "burden" && (book.cards[id]?.only ?? "wreck") === "wreck" && !carried.has(id))).toEqual([]);
   });
 });

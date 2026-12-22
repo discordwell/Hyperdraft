@@ -1,8 +1,8 @@
 // Her body: the long gentle hull, the cage of ribs and the crates it holds, and how all of it thickens and hardens as she grows.
 import { LAYER } from './field.ts';
 import type { V3 } from './sculpt.ts';
-import { hand } from './kinds.ts';
-import { Sculpt, add, clamp, inFrame, lerp, mix, mul, rng, smooth, sub, unit } from './sculpt.ts';
+import { limb } from './kinds.ts';
+import { Sculpt, add, clamp, inFrame, lerp, mix, mul, rng, smooth, unit } from './sculpt.ts';
 import type { Frame } from './sculpt.ts';
 
 export type Crate = { readonly c: V3; readonly x: V3; readonly y: V3; readonly a: number; readonly b: number; readonly d: number; readonly paint: number; readonly seed: number; readonly part: number };
@@ -14,7 +14,7 @@ export const alongX = (at: number) => 8.3 - 16.4 * at;
 
 // x, up, down, half width, centre: as she sets out, and as she ends
 const GENTLE: readonly (readonly [number, number, number, number, number])[] = [
-  [9.72, 0.12, 0.14, 0.16, 0.1], [9.6, 0.5, 0.42, 0.5, 0.1], [9.2, 0.88, 0.86, 0.88, 0.08], [8.4, 1.2, 1.32, 1.18, 0.04], [7.2, 1.44, 1.74, 1.4, 0.0], [6.0, 1.56, 1.96, 1.5, 0.0], [4.8, 1.6, 2.0, 1.54, 0.0], [2.5, 1.62, 1.92, 1.55, 0.02],
+  [9.72, 0.42, 0.4, 0.4, 0.12], [9.66, 0.72, 0.62, 0.66, 0.12], [9.45, 1.0, 0.9, 0.92, 0.12], [9.05, 1.24, 1.18, 1.12, 0.1], [8.3, 1.46, 1.54, 1.33, 0.06], [7.2, 1.58, 1.84, 1.45, 0.02], [6.0, 1.62, 1.98, 1.51, 0.0], [4.8, 1.6, 2.0, 1.54, 0.0], [2.5, 1.62, 1.92, 1.55, 0.02],
   [0, 1.62, 1.82, 1.55, 0.03], [-2.5, 1.56, 1.66, 1.5, 0.05], [-4.6, 1.38, 1.36, 1.3, 0.1], [-6.0, 0.98, 0.92, 0.88, 0.16], [-7.2, 0.62, 0.58, 0.5, 0.2], [-8.2, 0.46, 0.44, 0.3, 0.22], [-8.9, 0.36, 0.36, 0.2, 0.22], [-9.3, 0.12, 0.12, 0.08, 0.22]];
 const TERRIBLE: typeof GENTLE = [
   [11.3, 0.1, 0.1, 0.08, -0.5], [10.7, 0.46, 0.3, 0.3, -0.4], [9.6, 0.9, 0.62, 0.66, -0.22], [8.2, 1.26, 1.12, 1.05, -0.05], [6.6, 1.55, 1.6, 1.4, 0.05], [4.8, 1.86, 1.86, 1.66, 0.12], [2.8, 2.1, 1.95, 1.8, 0.2],
@@ -29,11 +29,21 @@ function sample(t: typeof GENTLE, x: number, v: 1 | 2 | 3 | 4): number {
   return t[t.length - 1]![v];
 }
 
+/** Her sixteen racks: eight bays from the bow, two rows, on the side she shows. */
+export const BAYS = 8, FORE = 4.85, PITCH = 1.175, AFT = FORE - BAYS * PITCH;
+export type Rack = { readonly slot: number; readonly part: number; readonly paint: number; readonly crate: boolean };
+/** The middle of a rack. */
+export const bayOf = (B: Body, slot: number): V3 => { const x = FORE - PITCH * ((slot >> 1) + 0.5) - 0.02; return [x, B.mid(x) + 0.03 + (slot & 1 ? -0.385 : 0.385), B.wide(x) - 0.64]; };
+
 export class Body {
   /** 0 as she set out .. 1 the horror, in steps */
   readonly g: number;
   private readonly taken: readonly Taken[];
-  constructor(g: number, taken: readonly Taken[]) { this.g = g; this.taken = taken; }
+  /** the bays that hold a crate: nothing grows over those */
+  readonly full: readonly boolean[];
+  constructor(g: number, taken: readonly Taken[], racks: readonly Rack[]) { this.g = g; this.taken = taken; this.full = Array.from({ length: BAYS }, (_, i) => racks.some((r) => r.slot >> 1 === i)); }
+  /** how much a crate at x keeps clear, 0..1 */
+  clear(x: number): number { const b = (FORE - x) / PITCH; let c = 0; for (let i = 0; i < BAYS; i++) if (this.full[i]) c = Math.max(c, smooth(0.95, 0.55, Math.abs(b - i - 0.5))); return c; }
   /** how much has grown near x: 0..1 */
   mass(x: number): number {
     let s = 0;
@@ -41,16 +51,21 @@ export class Body {
     return 1 - Math.exp(-s * 0.55);
   }
   /** the whole length on the screen, flukes and all: middle and half */
-  span(): readonly [number, number] { const a = this.stern() - 2.3 - 0.9 * this.g, b = this.bow() + 0.2 * this.g; return [(a + b) / 2, (b - a) / 2]; }
+  span(): readonly [number, number] { const a = this.stern() - 2.7 - 0.9 * this.g, b = this.bow() + 0.2 * this.g; return [(a + b) / 2, (b - a) / 2]; }
   bow() { return lerp(9.72, 11.3, this.g); }
   stern() { return lerp(-9.3, -10.8, this.g); }
+  /** a measure of her at x: between the two shapes, each read at the same share of its own bow or tail */
+  private of(x: number, v: 1 | 2 | 3 | 4): number {
+    const read = (t: typeof GENTLE) => { const a = t[0]![0], b = t[t.length - 1]![0]; return sample(t, x > FORE ? FORE + ((x - FORE) * (a - FORE)) / (this.bow() - FORE) : x < AFT ? AFT + ((x - AFT) * (b - AFT)) / (this.stern() - AFT) : x, v); };
+    return lerp(read(GENTLE), read(TERRIBLE), this.g);
+  }
   /** her posture: the line her middle follows */
   mid(x: number): number {
-    return lerp(sample(GENTLE, x, 4), sample(TERRIBLE, x, 4), this.g) + 0.22 * (Math.cos(x * 0.2 - 0.3 * this.g) - 0.6);
+    return this.of(x, 4) + 0.22 * (Math.cos(x * 0.2 - 0.3 * this.g) - 0.6);
   }
-  up(x: number) { return lerp(sample(GENTLE, x, 1), sample(TERRIBLE, x, 1), this.g); }
-  down(x: number) { return lerp(sample(GENTLE, x, 2), sample(TERRIBLE, x, 2), this.g); }
-  wide(x: number) { return lerp(sample(GENTLE, x, 3), sample(TERRIBLE, x, 3), this.g); }
+  up(x: number) { return this.of(x, 1); }
+  down(x: number) { return this.of(x, 2); }
+  wide(x: number) { return this.of(x, 3); }
   /** a point on her outline at x, phi from the back round by starboard, `r` of the way out */
   at(x: number, phi: number, r = 1): V3 {
     const c = Math.cos(phi), s = Math.sin(phi), b = c > 0 ? this.up(x) : this.down(x), w = this.wide(x);
@@ -66,15 +81,14 @@ export class Body {
   }
 }
 
-const BAYS = 8, FORE = 4.85, PITCH = 1.175, AFT = FORE - BAYS * PITCH;
 /** Her own arms, from the keel; the parts come after them in the numbering. */
 export const ARMS = 8;
 /** The five ribs where wounds open, bow to stern: where along x, and how far round. */
-export const WOUNDS = [0, 1, 2, 3, 4].map((i) => FORE - PITCH * (2 * i));
-export const WOUND_PHI = 2.02;
+export const WOUNDS = [0, 1, 2, 3, 4].map((i) => FORE - 0.12 - PITCH * (1.96 * i));
+export const WOUND_PHI = 2.2;
 type Station = [number, number, number, number, number, number];
 
-export function growBody(S: Sculpt, B: Body, crates: Crate[], taken: readonly Taken[], count: number, seed: string): V3[] {
+export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Rack[], ownArms: boolean, seed: string): V3[] {
   const g = B.g, mid = (x: number) => B.mid(x), hard = smooth(0.2, 0.9, g);
   S.part = 0;
   const st = (x: number, k: number): Station => [x, mid(x), 0, B.up(x) * k, B.down(x) * k, B.wide(x) * k];
@@ -83,27 +97,27 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], taken: readonly Ta
   // ---- head: blunt and kind, its throat in long grooves; it closes round the front of the cage like a lip
   const H: Station[] = [st(FORE - 0.35, 0.5), st(FORE - 0.05, 0.84), st(FORE + 0.35, 0.985)];
   for (let x = FORE + 0.8; x < nose - 0.6; x += 0.45) H.push(st(x, 1));
-  H.push(st(nose - 0.5, 1), st(nose - 0.25, 1), st(nose - 0.1, 1), st(nose, 1));
-  S.loft(H, { k: 0.3, pleat: lerp(0.1, 0.05, g), pleats: 8, from: FORE - 0.6, to: nose - 0.7 });
+  H.push(st(nose - 0.45, 1), st(nose - 0.27, 1), st(nose - 0.16, 1), st(nose - 0.06, 1), st(nose, 1));
+  S.loft(H, { k: 0.3, pleat: lerp(0.15, 0.07, g), pleats: 9, from: FORE - 0.6, to: nose - 0.7 });
   // ---- tail
-  const T: Station[] = [st(AFT + 0.4, 0.5), st(AFT + 0.1, 0.84), st(AFT - 0.3, 0.98)];
-  for (let x = AFT - 0.75; x > end + 0.35; x -= 0.45) T.push(st(x, 1));
+  const T: Station[] = [st(AFT + 0.12, 0.5), st(AFT - 0.12, 0.86), st(AFT - 0.45, 0.985)];
+  for (let x = AFT - 0.85; x > end + 0.35; x -= 0.45) T.push(st(x, 1));
   T.push(st(end, 1));
   S.loft(T, { k: 0.3 });
   // ---- spine and keel: what holds the cage; and what fills it as she grows
   const L: Station[] = [], K: Station[] = [], C: Station[] = [];
   for (let x = AFT - 1.2; x <= FORE + 1.25; x += 0.35) {
-    const m = B.mass(x);
+    const free = B.clear(x), all = B.mass(x), m = all * (1 - 0.8 * free);
     L.push([x, mid(x) + B.up(x) - lerp(0.36, 0.62, m), 0, lerp(0.34, 0.6, m), lerp(0.34, 0.8, m), lerp(0.98, 1.2, m)]);
     K.push([x, mid(x) - B.down(x) + lerp(0.62, 0.66, m), 0, lerp(0.34, 0.6, m), lerp(0.62, 0.66, m), lerp(1.12, 1.2, m)]);
-    const r = lerp(0.3, 0.94, Math.sqrt(m));
-    C.push([x, mid(x), 0, B.up(x) * r, B.down(x) * r, B.wide(x) * r]);
+    const q = Math.sqrt(all);
+    C.push([x, mid(x), -0.62 * free, B.up(x) * lerp(0.6, 0.94, q), B.down(x) * lerp(0.6, 0.94, q), B.wide(x) * lerp(0.3, lerp(0.94, 0.5, free), q)]);
   }
   S.loft(L, { k: 0.24 });
-  S.loft(K, { k: 0.24, pleat: 0.085, pleats: 6, from: AFT - 1, to: FORE + 2 });
+  S.loft(K, { k: 0.24, pleat: 0.12, pleats: 7, from: AFT - 1, to: FORE + 2 });
   S.loft(C, { k: 0.3, is: 'raw', ring: 0.045, rings: 1.7 });
   // pockets in the spine between the ribs, roofed with skin
-  for (let i = 0; i < BAYS; i++) { const x = FORE - PITCH * (i + 0.5), m = B.mass(x); if (m < 0.75) for (const s of both) S.sac(B.at(x - 0.02, 0.78 * s, 1.0), [1, 0, 0], unit([0, 0.6, s]), 0.36 * (1 - 0.5 * m), 0.3, 0.2 * (1 - 0.6 * m), { is: 'wet', layer: LAYER.CUT, k: 0.14 }); }
+  for (let i = 0; i < BAYS; i++) { const x = FORE - PITCH * (i + 0.5), m = B.mass(x) * (1 - B.clear(x)); if (m < 0.75) for (const s of both) S.sac(B.at(x - 0.02, 0.78 * s, 1.0), [1, 0, 0], unit([0, 0.6, s]), 0.36 * (1 - 0.5 * m), 0.3, 0.2 * (1 - 0.6 * m), { is: 'wet', layer: LAYER.CUT, k: 0.14 }); }
 
   // ---- the line of her back: low knots of bone under the skin
   const r = rng(`${seed}back`);
@@ -116,11 +130,11 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], taken: readonly Ta
 
   // ---- ribs: slim frames that flow out of the spine and into the keel
   for (let i = 0; i <= BAYS; i++) {
-    const x = FORE - i * PITCH, m = B.mass(x), w = lerp(0.085, 0.13, Math.max(m * 0.6, hard));
+    const x = FORE - i * PITCH, m = B.mass(x) * (1 - B.clear(x)), w = lerp(0.072, 0.12, Math.max(m * 0.6, hard));
     for (const s of both) {
       const bow = (q: number) => -0.3 * Math.sin(q * Math.PI) + 0.1, P: V3[] = [];
       for (let q = 0; q <= 6; q++) P.push(B.at(x + bow(q / 6), lerp(0.42, 2.55, q / 6) * s, 1.01 + 0.03 * Math.sin((q / 6) * Math.PI)));
-      S.tube(P, [w * 2.2, w * 1.35, w, w * 0.95, w, w * 1.5, w * 2.5], { k: 0.16, is: hard > 0.5 ? 'bone' : 'skin', flat: 1.25, blade: unit([0, 0.2, s]), fine: 3 });
+      S.tube(P, [w * 2.2, w * 1.35, w, w * 0.95, w, w * 1.5, w * 2.5], { k: 0.16, is: hard > 0.5 ? 'tendon' : 'skin', flat: 1.2, blade: unit([0, 0.2, s]), fine: 3 });
       // where it leaves the spine and where it meets the keel it divides
       for (const d of [0.5, -0.5]) {
         S.tube([B.at(x + bow(0.3), 1.0 * s, 1.0), B.at(x + bow(0.1) + d * 0.35, 0.72 * s, 0.995), B.at(x + d, 0.4 * s, 0.97)], [w * 0.8, w * 0.95, w * 1.1], { k: 0.14, fine: 3 });
@@ -128,40 +142,43 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], taken: readonly Ta
       }
     }
   }
+  // where wounds can open there is flesh enough to open
+  for (const x of WOUNDS) for (const s of both) { const c = B.at(x - 0.1, WOUND_PHI * s, 0.93); S.sac(c, [1, 0, 0], unit([0, 1, 0.35 * s]), 0.46, 0.5, 0.24, { k: 0.3 }); }
+
   // ---- sinews that run the length of her and gather at the tail
   const rm = rng(`${seed}cords`), cords = Math.round(lerp(7, 14, g));
   for (let i = 0; i < cords; i++) for (const s of both) {
-    const ph = 0.3 + (i / cords) * 2.6 + 0.12 * rm(), up = ph < 1.0 || ph > 2.0, a = up && i % 2 === 0 ? FORE + 1.6 - rm() : AFT + 0.5 - 0.4 * rm(), b = end + 0.8 + 1.3 * rm(), P: V3[] = [];
-    for (let q = 0; q <= 7; q++) { const t = q / 7, x = lerp(a, b, t); P.push(B.at(x, (lerp(ph, 1.45 + (ph - 1.45) * 0.55, smooth(0.45, 1, t)) + 0.09 * Math.sin(t * 7 + i * 2)) * s, 0.985)); }
+    const up = i % 3 !== 1, ph = !up ? 0.9 + 1.2 * rm() : i % 2 ? 0.28 + 0.42 * rm() : 2.35 + 0.5 * rm(), a = up && i % 4 !== 3 ? FORE + 1.6 - 5 * rm() : AFT + 0.5 - 0.4 * rm(), b = end + 0.8 + 1.3 * rm(), P: V3[] = [];
+    for (let q = 0; q <= 7; q++) { const t = q / 7, x = lerp(a, b, t); P.push(B.at(x, (lerp(ph, 1.45 + (ph - 1.45) * 0.55, smooth(0.45, 1, t)) + 0.08 * Math.sin(t * 5.5 + i * 2.4)) * s, 0.98)); }
     const w = lerp(0.055, 0.15, g) * (0.7 + 0.6 * rm());
     S.tube(P, [0.02, w * 0.8, w, w * 1.1, w, w * 1.1, w * 0.8, 0.03], { k: 0.17, is: i % 3 === 1 ? 'tendon' : 'skin', fine: 3 });
   }
   // from the cheek, down and back into the belly
-  for (let i = 0; i < 5; i++) for (const s of both) S.tube([B.at(FORE + 0.1, (1.05 + 0.24 * i) * s, 0.99), B.at(FORE + 0.9, (1.0 + 0.27 * i) * s, 1.0), B.at(FORE + 1.9, (1.15 + 0.28 * i) * s, 1.0), B.at(FORE + 3.1 - 0.2 * i, (1.45 + 0.24 * i) * s, 0.985)], [0.1, 0.085, 0.07, 0.025], { k: 0.16, fine: 3 });
+  for (let i = 0; i < 5; i++) for (const s of both) S.tube([B.at(FORE + 0.1, (1.02 + 0.25 * i) * s, 0.99), B.at(FORE + 0.8, (1.0 + 0.25 * i + 0.07 * Math.sin(i * 2.1)) * s, 1.0), B.at(FORE + 1.7 - 0.1 * i, (1.15 + 0.29 * i) * s, 1.0), B.at(FORE + 3.1 - 0.25 * i, (1.45 + 0.27 * i) * s, 0.985)], [0.1, 0.075 + 0.025 * Math.sin(i * 1.7 + 1), 0.06, 0.025], { k: 0.16, fine: 3 });
 
   // ---- vaults of thin skin under the spine and over the keel
   for (let i = 0; i < BAYS; i++) for (const s of both) {
-    const xa = FORE - i * PITCH, xb = xa - PITCH, grow = 1 + 0.9 * B.mass(xa);
+    const xa = FORE - i * PITCH, xb = xa - PITCH, grow = B.full[i] ? 0.8 : 1 + 0.9 * B.mass(xa - PITCH / 2);
     S.sheet(10, 6, (u, v) => { const a = Math.sin(u * Math.PI), phi = 0.5 + (0.56 - 0.3 * a) * v * grow; return B.at(lerp(xa, xb, u) + 0.1 - 0.12 * v, phi * s, 0.99 - 0.03 * a); }, { is: 'skin', free: (u, v) => 0.15 * v * Math.sin(u * Math.PI) });
     S.sheet(10, 5, (u, v) => { const a = Math.sin(u * Math.PI), phi = 2.5 - (0.5 - 0.3 * a) * v * grow; return B.at(lerp(xa, xb, u) + 0.05 - 0.1 * v, phi * s, 0.99 - 0.03 * a); }, { is: 'skin', free: (u, v) => 0.15 * v * Math.sin(u * Math.PI) });
   }
 
   // ---- the head: a long shut mouth that will not always be shut
-  const open = smooth(0.18, 0.85, g), hinge = nose - lerp(3.1, 4.4, g);
-  if (open > 0.02) jaws(S, B, open, nose, hinge);
+  const open = smooth(0.2, 0.9, g), hinge = nose - lerp(3.1, 4.4, g);
+  if (open > 0.12) jaws(S, B, open, nose, hinge);
   for (const s of both) {
-    const P: V3[] = [], lip = lerp(1.6, 1.5, g);
-    for (let i = 0; i <= 7; i++) { const t = i / 7; P.push(B.at(nose - 0.05 - t * (nose - hinge), (lip + 0.12 * Math.sin(t * 2.4) + 0.42 * t * t) * s, 1.0)); }
+    const P: V3[] = [], lip = lerp(1.74, 1.5, g);
+    for (let i = 0; i <= 7; i++) { const t = i / 7; P.push(B.at(nose - 0.05 - t * (nose - hinge), (lip - lerp(0.1, -0.12, g) * Math.sin(t * 2.6) + 0.36 * t ** 3) * s, 1.0)); }
     if (open < 0.5) S.tube(P, [0.03, 0.03, 0.032, 0.034, 0.034, 0.032, 0.026, 0.01], { is: 'wet', layer: LAYER.CUT, k: 0.09, fine: 4 });
     S.tube(P.map((p) => add(p, [0, 0.12, 0])), [0.05, 0.075, 0.09, 0.095, 0.09, 0.08, 0.06, 0.025], { k: 0.2, fine: 3 }); // the lip above it
     // gill holes
-    for (let i = 0; i < 3; i++) { const c = B.at(FORE + 1.75 + 0.42 * i, (1.22 - 0.05 * i) * s, 1.0), n = unit([0.05, 0.3, s]), z = 1 - 0.22 * i; S.ring(c, n, [0.35, 1, 0], 0.13 * z, 0.05 * z, { squash: 1.5, k: 0.09 }); S.sac(c, n, [0.35, 1, 0], 0.16, 0.17 * z, 0.09 * z, { is: 'wet', layer: LAYER.CUT, k: 0.06 }); }
+    for (let i = 0; i < 3; i++) { const c = B.at(FORE + 1.15 + 0.4 * i, (1.24 - 0.04 * i) * s, 1.0), n = unit([0.05, 0.3, s]), z = 1 - 0.22 * i; S.ring(c, n, [0.35, 1, 0], 0.13 * z, 0.05 * z, { squash: 1.5, k: 0.09 }); S.sac(c, n, [0.35, 1, 0], 0.16, 0.17 * z, 0.09 * z, { is: 'wet', layer: LAYER.CUT, k: 0.06 }); }
     // a small old eye
-    const E = B.at(hinge + 0.55, 1.32 * s, 0.975), N = unit([0.2, 0.2, s]);
-    S.sac(E, N, [0, 1, 0], 0.075, 0.055 + 0.03 * g, 0.075 + 0.05 * g, { is: 'wet', layer: LAYER.INNER, k: 0.03, ink: 1, glow: 0.15 * hard });
-    for (const [d, w] of [[0.05, 0.045], [-0.05, 0.04], [0.11, 0.03]] as const) S.tube([B.at(hinge + 0.75, (1.32 + d * 0.3) * s, 0.995), B.at(hinge + 0.55, (1.32 - d) * s, 1.012), B.at(hinge + 0.32, (1.32 - d * 0.3) * s, 0.995)], [0.015, w, 0.015], { k: 0.05, fine: 3 });
+    const ex = nose - lerp(2.45, 3.1, g), E = B.at(ex, 1.36 * s, 0.975), N = unit([0.18, 0.12, s]);
+    S.sac(E, N, [0, 1, 0], 0.1, 0.105 + 0.03 * g, 0.125 + 0.04 * g, { is: 'wet', layer: LAYER.INNER, k: 0.025, ink: 1, glow: 0.12 * hard });
+    for (const [d, w] of [[0.095, 0.05], [-0.095, 0.045], [0.18, 0.035], [-0.17, 0.03], [0.26, 0.024]] as const) S.tube([B.at(ex + 0.3, (1.36 - d * 0.2) * s, 0.995), B.at(ex + 0.12, (1.36 - d * 0.95) * s, 1.012), B.at(ex - 0.1, (1.36 - d) * s, 1.012), B.at(ex - 0.36, (1.36 - d * 0.1) * s, 0.995)], [0.014, w, w, 0.012], { k: 0.05, layer: LAYER.INNER, fine: 4 });
     // windows: somebody is home
-    for (let i = 0; i < 26; i++) { const x = nose - 1.5 - i * 0.17, p = B.at(x, (0.62 + 0.05 * Math.sin(i * 0.9) + (i % 3 === 1 ? 0.13 : 0)) * s, 0.992); if ((i * 7) % 5 !== 0) S.sac(p, unit([0, 0.8, s]), [1, 0, 0], 0.03, 0.045, 0.03, { is: 'wet', glow: 1, k: 0.012, layer: LAYER.INNER }); }
+    for (let i = 0; i < 40; i++) { const x = nose - 2.6 - i * 0.29, p = B.at(x, (0.47 + 0.03 * Math.sin(i * 0.9) + (i % 3 === 1 ? 0.09 : 0)) * s, 0.995); if ((i * 7) % 5 !== 0) S.sac(p, unit([0, 0.8, s]), [1, 0, 0], 0.035, 0.045, 0.035, { is: 'wet', glow: 1, k: 0.012, layer: LAYER.INNER }); }
     // small fins, before and behind
     blade(S, B.at(-5.5, 2.35 * s, 0.9), unit([-0.9, -0.42, 0.42 * s]), unit([1, -0.1, 0]), 2.0 + 0.9 * g, 0.75, 0.13, s);
     blade(S, B.at(6.6, 2.75 * s, 0.92), unit([-0.75, -0.5, 0.35 * s]), unit([1, 0, 0]), 1.0 + 0.6 * g, 0.6, 0.1, s);
@@ -175,41 +192,47 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], taken: readonly Ta
   }
   fluke(S, B, end, g);
 
-  // ---- arms from the keel, that end in hands: four as she sets out, eight at the last
-  const roots: V3[] = [], many = 4 + Math.round(4 * smooth(0.25, 0.85, g));
+  // ---- arms from the keel, that end in hands
+  const roots: V3[] = [], many = 4 + Math.round(3 * smooth(0.25, 0.85, g));
   for (let i = 0; i < ARMS; i++) {
-    const x = i < 4 ? [3.55, 1.2, -1.15, -3.45][i]! : [4.6, 2.4, 0.1, -4.6][i - 4]!, s = i % 2 ? -1 : 1, q = i < 4 ? 1 : 0.85, o = B.at(x, 2.62 * s, 0.94);
+    const x = [3.55, 1.2, -1.15, -3.45, 4.6, 0.1, -4.6, 2.4][i]!, s = i % 2 ? -1 : 1, o = B.at(x, 2.62 * s, 0.94);
     roots.push(o);
-    if (i >= many) continue;
+    if (!ownArms || i >= many) continue;
     S.part = i + 1;
-    const ra = rng(`${seed}arm${i}`), j = () => ra() - 0.5, L = lerp(1.0, 1.65, g) * q * (0.92 + 0.2 * ra()), w = lerp(0.075, 0.17, g) * q, bend = smooth(0.15, 0.9, g);
-    const e = add(o, [lerp(-0.42, -1.35 - 0.5 * ra(), bend) * L, lerp(-0.92, -0.72 - 0.35 * ra(), bend) * L, lerp(0.12, 0.75, bend) * s * L]);
-    const h = add(e, [lerp(0.02, 1.75 + 0.4 * j(), bend) * L, lerp(-0.86, -0.72 + 0.4 * j(), bend) * L, lerp(0.0, 0.25, bend) * s * L]), m1 = add(mix(o, e, 0.5), [lerp(-0.02, 0.1, bend) * L, 0.1 * L * bend, 0.05 * s]), m2 = add(mix(e, h, 0.5), [lerp(-0.14, -0.05, bend) * L, lerp(0, 0.12, bend) * L, 0]);
-    S.tube([add(o, [0.12, 0.12, 0]), m1, e, m2, h], [w * 2.7, w * 1.25, w * 1.12, w * 1.05, w * 0.72], { k: 0.26, u0: 0, u1: 0.6, fine: 6, ring: 0.006, rings: 2.6 });
-    for (const d of [0.55, -0.55]) S.tube([add(o, [d, 0.1, 0]), add(mix(o, m1, 0.3), [d * 0.35, 0, 0]), mix(o, m1, 0.75)], [w * 1.1, w * 0.9, w * 0.5], { k: 0.16, fine: 3, own: 0.5 });
-    S.tube([mix(o, m1, 0.4), add(m1, [w * 0.7, 0, w * 0.5 * s]), add(e, [w * 0.5, 0.03, w * 0.6 * s]), add(m2, [w * 0.5, 0.05, w * 0.4 * s]), h], [w * 0.3, w * 0.42, w * 0.36, w * 0.34, w * 0.2], { k: 0.07, is: 'tendon', u0: 0.1, u1: 0.6, fine: 5 });
-    hand({ S, r: ra }, h, add(sub(h, m2), [0.35 * L, -0.15 * L, 0]), [0.55, 0.8, 0.25 * s], lerp(0.56, 0.95, g) * q, 0.6);
-    if (bend > 0.3) { const back = add(o, [-1.1 * L, 0.2, 0.05 * s]); S.sheet(12, 9, (u, v) => { const a = mix(mix(o, m1, u), mix(m1, e, u), u), b = mix(o, back, u); return add(mix(a, b, v), [0, (-0.35 * Math.sin(v * Math.PI) + 0.5 * v * (1 - u)) * u * L * 0.6, 0]); }, { is: 'wet', free: (u, v) => 0.4 * u * Math.sin(v * Math.PI) }); }
+    limb(S, rng(`${seed}arm${i}`), o, s, lerp(1.0, 1.6, g) * (i < 4 ? 1 : 0.85), g);
   }
   S.part = 0;
+  // ---- she grows lopsided: a hunched shoulder to starboard, one great thorn off the line, long feelers that trail on that side
+  const hump = smooth(0.15, 0.5, g), tower = smooth(0.35, 0.75, g), trail = smooth(0.2, 0.7, g);
+  if (hump > 0) {
+    const c = B.at(4.1, 0.62, 0.86);
+    S.sac(c, unit([1, -0.12, 0]), [0, 1, 0.4], 1.9, 0.75 * hump, 0.95 * hump, { k: 0.5 });
+    const rh = rng(`${seed}hump`);
+    for (let i = 0; i < 9; i++) { // muscle laid across muscle, fanning out of the shoulder
+      const a = -0.15 + 1.35 * rh(), b2 = a + (rh() - 0.35) * 0.9, x0 = 6.9 - 1.6 * rh(), x1 = lerp(3.4, -0.4, rh()), w = (0.07 + 0.11 * rh()) * (0.6 + 0.4 * hump), mx = lerp(x0, x1, 0.45);
+      S.tube([B.at(x0, a + 0.25, 0.96), B.at(lerp(x0, mx, 0.5), a + 0.05, 1.03 + 0.16 * hump), B.at(mx, lerp(a, b2, 0.4), 1.05 + 0.24 * hump), B.at(lerp(mx, x1, 0.6), lerp(a, b2, 0.8), 1.02 + 0.08 * hump), B.at(x1, b2, 0.95)], [0.03, w, w * 1.35, w * 0.8, 0.02], { k: 0.24, is: i % 3 === 1 ? 'tendon' : 'skin', fine: 4 });
+    }
+  }
+  if (tower > 0) thorn(S, B, 2.0, 0.75, 1.1 + 2.0 * tower, 0.85, 0.15, r);
+  const rf = rng(`${seed}feel`);
+  for (let i = 0; i < Math.round(9 * trail); i++) {
+    const x = lerp(5.4, -5.2, (i + rf() * 0.6) / 9), s = i % 4 === 3 ? -1 : 1, a = B.at(x, (2.1 + 0.5 * rf()) * s, 0.95), long = (2.6 + 3.2 * rf()) * trail, w = 0.075 + 0.05 * rf(), y = 0.55 + 0.35 * rf();
+    const P: V3[] = [a, add(a, [-0.12 * long, -0.3 * long * y, 0.2 * s]), add(a, [-0.42 * long, -0.55 * long * y, 0.35 * s]), add(a, [-0.72 * long, -0.62 * long * y, 0.2 * s]), add(a, [-long, -0.5 * long * y - 0.3 * rf(), 0.1 * s])];
+    S.tube([add(a, [0.2, 0.15, -0.05 * s]), a, mix(a, P[1]!, 0.6)], [w * 2.4, w * 1.8, w], { k: 0.2, fine: 3 });
+    S.thread(P, [w * 1.7, w, w * 0.8, w * 0.5, 0.006], { sides: 9, fine: 8, ring: 0.07, rings: 4, u0: 0.05, u1: 0.95 });
+  }
   // ---- what hangs from her as she changes: a curtain of threads
   const rt = rng(`${seed}threads`), strands = Math.round(70 * smooth(0.1, 1, g));
   for (let i = 0; i < strands; i++) {
     const x = lerp(7.5, -8, rt()), s = rt() < 0.5 ? 1 : -1, a = B.at(x, (2.3 + 0.8 * rt()) * s, 0.96), long = (0.5 + 1.8 * rt() * rt()) * (0.5 + 0.8 * g), w = 0.016 + 0.024 * rt();
-    S.thread([a, add(a, [-0.15 * long, -0.28 * long, 0.08 * s]), add(a, [-0.45 * long, -0.55 * long, 0.1 * s * rt()]), add(a, [-0.95 * long, -0.72 * long, 0.02])], [w * 2.6, w, w * 0.8, 0.004], { is: i % 3 ? 'skin' : 'wet', sides: 5, fine: 4 });
+    S.thread([a, add(a, [-0.15 * long, -0.28 * long, 0.08 * s]), add(a, [-0.45 * long, -0.55 * long, 0.1 * s * rt()]), add(a, [-0.95 * long, -0.72 * long, 0.02])], [w * 2.6, w, w * 0.8, 0.004], { is: 'skin', sides: 5, fine: 4 });
   }
 
-  // ---- crates: two rows of eight on each side, clear and clean, until something grows there
-  const rc = rng(`${seed}crates`), a = 0.505, b = 0.345, d = 0.42, fewer = clamp((count - 4) / 58);
-  for (let bay = 0; bay < BAYS; bay++) for (let row = 0; row < 2; row++) for (const s of both) {
-    const x = FORE - PITCH * (bay + 0.5) - 0.02, y0 = 0.1 + (row === 0 ? 0.37 : -0.37), z = 0.915 * s, rank = ((bay * 5 + row * 3 + (s > 0 ? 0 : 7)) % 16) / 16, seedAt = rc(), phi = Math.atan2(z, y0);
-    const paint = [0, 1, 2, 3, 4, 0, 5, 3, 4, 3, 2, 0, 4, 5, 1, 2][bay + row * 8 + (s > 0 ? 0 : 0)]!;
-    if (rank < fewer * 0.96) continue;
-    let gone = false;
-    for (const t of taken) { let dp = Math.abs(t.phi - phi); if (dp > Math.PI) dp = 2 * Math.PI - dp; if (Math.hypot(Math.max(0, Math.abs(t.x - x) - 0.35), dp * 1.3) < 0.62 * t.size) gone = true; }
-    if (gone) continue;
-    const X = unit([1, mid(x + 0.5) - mid(x - 0.5), 0]), c: V3 = [x, mid(x) + y0, z];
-    crates.push({ c, x: X, y: [0, 1, 0], a, b, d, paint, seed: seedAt, part: 0 });
+  // ---- crates: in their racks, clear and clean, so that they can be counted
+  for (const k of racks) {
+    if (!k.crate) continue;
+    const c = bayOf(B, k.slot), X = unit([1, mid(c[0] + 0.5) - mid(c[0] - 0.5), 0]), a = 0.515, b = 0.365, d = 0.42;
+    crates.push({ c, x: X, y: [0, 1, 0], a, b, d, paint: k.paint, seed: (k.slot * 0.317 + 0.13) % 1, part: k.part });
     S.crate(c, X, [0, 1, 0], a, b, d);
   }
   return roots;
@@ -235,13 +258,13 @@ function fluke(S: Sculpt, B: Body, end: number, g: number): void {
   for (const s of [1, -1]) {
     const n = 7, rays: V3[][] = [];
     for (let i = 0; i < n; i++) {
-      const t = i / (n - 1), a = lerp(1.02, 0.1, t ** 0.85), long = size * (lerp(3.35, 1.75, Math.sin(t * 1.6) ** 0.8) + (i % 2 ? 0.25 : 0.0) * (0.3 + ragged)), dir: V3 = [-Math.cos(a), Math.sin(a) * s, 0], base = add(o, [-0.12 * i * (1 - t), 0.26 * s * (1 - t), 0]), wave = 0.28 * Math.sin(t * 3 + (s > 0 ? 0 : 1.4));
+      const t = i / (n - 1), a = lerp(1.0, 0.06, t ** 0.8), long = size * (lerp(3.7, 2.35, Math.sin(t * 1.6) ** 0.8) + (i % 2 ? 0.25 : 0.0) * (0.3 + ragged)), dir: V3 = [-Math.cos(a), Math.sin(a) * s, 0], base = add(o, [-0.12 * i * (1 - t), 0.26 * s * (1 - t), 0]), wave = 0.28 * Math.sin(t * 3 + (s > 0 ? 0 : 1.4));
       rays.push([base, add(base, [dir[0] * long * 0.55 - 0.1, dir[1] * long * 0.34, wave * 0.4]), add(base, [dir[0] * long - 0.22 * (1 - t), dir[1] * long + 0.14 * s * (1 - t), wave])]);
     }
     rays.forEach((q, i) => {
       const w = i === 0 ? 1.6 : 1;
       S.tube([add(q[0]!, [0.8, -0.12 * s, 0]), q[0]!, bez(q[0]!, q[1]!, q[2]!, 0.22), bez(q[0]!, q[1]!, q[2]!, 0.45)], [0.09 * w, 0.1 * w, 0.07 * w, 0.05 * w], { k: 0.16, u1: 0.12, fine: 3 });
-      S.thread([0.4, 0.55, 0.7, 0.85, 1].map((t) => bez(q[0]!, q[1]!, q[2]!, t)), [0.052 * w, 0.042 * w, 0.03 * w, 0.018 * w, 0.003], { u0: 0.12, u1: 0.5, fine: 3 });
+      S.thread([0.4, 0.55, 0.7, 0.85, 1].map((t) => bez(q[0]!, q[1]!, q[2]!, t)), [0.052 * w, 0.034 * w, 0.02 * w, 0.011 * w, 0.003], { u0: 0.12, u1: 0.5, fine: 3 });
     });
     S.sheet((n - 1) * 7, 18, (u, v) => {
       const f = u * (n - 1), i = Math.min(n - 2, Math.floor(f)), w = f - i, V = v * (0.985 - (0.09 + 0.16 * ragged) * Math.sin(w * Math.PI)), p = mix(bez(...(rays[i]! as [V3, V3, V3]), V), bez(...(rays[i + 1]! as [V3, V3, V3]), V), w);
@@ -259,12 +282,13 @@ function jaws(S: Sculpt, B: Body, open: number, nose: number, hinge: number): vo
   // the skull drawn on over the brow
   const M: Station[] = [];
   for (let x = hinge - 0.4; x < nose; x += 0.4) { const t = smooth(hinge - 0.4, hinge + 1.2, x); M.push([x, mid(x) + B.up(x) * lerp(0.75, 0.5, t), 0, B.up(x) * lerp(0.2, 0.56, t), B.up(x) * lerp(0.15, 0.3, t), B.wide(x) * lerp(0.6, 1.03, t)]); }
-  M.push([nose + 0.18, mid(nose) - 0.12, 0, 0.1, 0.1, 0.06]);
-  if (open > 0.3) S.loft(M, { k: 0.12, is: 'bone', layer: LAYER.INNER });
+  const crown = smooth(0.12, 0.5, open), F: Station[] = M.map((m): Station => [m[0], m[1] - 0.12 * (1 - crown), 0, m[3], m[4], m[5] * lerp(0.9, 1, crown)]);
+  F.push([nose - 0.02, mid(nose) + 0.02, 0, 0.07, 0.07, 0.05]);
+  if (open > 0.12) S.loft(F, { k: 0.12, is: 'bone', layer: LAYER.INNER });
   for (const s of [1, -1]) {
-    const a = B.at(hinge - 0.1, 1.85 * s, 0.94), tip: V3 = [nose + 0.12, mid(nose) - 0.42 - drop, 0.03 * s], m1: V3 = [hinge + 1.5, a[1] - 0.62 * open - 0.1, 0.95 * s], m2: V3 = [hinge + 3.3, mid(nose - 1) - 0.72 - drop, 0.55 * s];
+    const a = B.at(hinge - 0.1, 1.85 * s, 0.94), tip: V3 = [nose + lerp(-0.35, 0.12, open), mid(nose) - lerp(0.22, 0.42, open) - drop, 0.03 * s], m1: V3 = [hinge + 1.5, a[1] - 0.62 * open - 0.1, 0.95 * s], m2: V3 = [hinge + 3.3, mid(nose - 1) - 0.72 - drop, 0.55 * s];
     S.tube([a, m1, m2, tip], [0.3, 0.24, 0.17, 0.03], { k: 0.16, is: 'bone', layer: LAYER.INNER, flat: 1.4, blade: [0, 0, 1], fine: 7 });
-    S.sheet(16, 6, (u, v) => { const p = mix(mix(mix(a, m1, u), mix(m1, m2, u), u), mix(mix(m1, m2, u), mix(m2, tip, u), u), u); return [p[0], p[1] - 0.1 - 0.16 * Math.sin(v * Math.PI), p[2] * (1 - v)]; }, { is: 'wet' });
+    S.sheet(16, 6, (u, v) => { const p = mix(mix(mix(a, m1, u), mix(m1, m2, u), u), mix(mix(m1, m2, u), mix(m2, tip, u), u), u); return [p[0], p[1] - (0.1 + 0.16 * Math.sin(v * Math.PI)) * (1 - u), p[2] * (1 - v)]; }, { is: 'wet' });
     // cheek bone, from the brow to the hinge
     S.tube([B.at(hinge + 1.9, 1.32 * s, 1.0), B.at(hinge + 0.9, 1.3 * s, 1.03), B.at(hinge - 0.1, 1.42 * s, 1.03), a], [0.12, 0.16, 0.17, 0.2], { k: 0.14, is: 'bone', layer: LAYER.INNER, fine: 4 });
     // bars, one behind another, from the skull to the jaw

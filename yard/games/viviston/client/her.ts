@@ -15,6 +15,8 @@ export type Body = {
   readonly arms: readonly string[];
   readonly containers: number;
   readonly racks: number;
+  /** How open each of her five ribs is, 0 whole to 1. */
+  readonly wounds?: readonly number[];
 };
 
 export type Rack = { readonly holds: "container" } | { readonly holds: "part"; readonly card: CardInDeck } | { readonly holds: "nothing" };

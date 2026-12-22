@@ -16,6 +16,10 @@ export type Local = {
   readonly sails: { readonly way: readonly string[]; readonly days: number } | null;
   /** The fight's last act, for the board to play; `n` counts them. */
   readonly played: { readonly n: number; readonly step: Fought } | null;
+  /** What she said to the last thing done, until the next. */
+  readonly says: string | null;
+  /** Every line she has said in this run. */
+  readonly said: ReadonlySet<string>;
 };
 export type Msg =
   | { readonly m: "look"; readonly look: Local["look"] }
@@ -23,7 +27,7 @@ export type Msg =
   | { readonly m: "sure"; readonly difficulty: Difficulty | null }
   | { readonly m: "stop"; readonly stop: string | null };
 
-export const fresh: Local = { look: null, pair: null, sure: null, stop: null, sails: null, played: null };
+export const fresh: Local = { look: null, pair: null, sure: null, stop: null, sails: null, played: null, says: null, said: new Set() };
 
 export function update(at: Local, msg: Msg): Local {
   switch (msg.m) {

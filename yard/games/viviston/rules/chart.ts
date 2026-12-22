@@ -3,7 +3,7 @@
 // Stops lie scattered. Lanes join near neighbours and never cross. She comes in at the gate on the left; the boss is on
 // the right. What every chart promises stands in `faults`, which the drawing and the tests both ask.
 
-import type { Book, Numbers } from "./book.ts";
+import type { Book, Numbers, Range } from "./book.ts";
 import { type Die, pick, some } from "./dice.ts";
 import type { Chart, Group, Rank, Stop, StopKind } from "./types.ts";
 
@@ -72,7 +72,7 @@ type Point = { readonly x: number; readonly y: number };
 const far = (a: Point, b: Point): number => Math.hypot((a.x - b.x) * SHAPE, a.y - b.y);
 
 /** A lane longer than the first takes two days, longer than the second three, in shares of the chart's height. */
-const DAYS = [0.37, 0.46] as const;
+export const LONG = { two: 0.37, three: 0.46 };
 const MARGIN = { x: 0.045, y: 0.09 };
 /** No two stops are nearer than this. */
 const APART = 0.19;
@@ -81,7 +81,7 @@ const CLEAR = 0.075;
 /** The share of lanes left out, where that cuts nothing off. */
 const LEFT_OUT = 0.3;
 
-const daysOf = (a: Point, b: Point): number => 1 + DAYS.filter((over) => far(a, b) > over).length;
+const daysOf = (a: Point, b: Point): number => 1 + (far(a, b) > LONG.two ? 1 : 0) + (far(a, b) > LONG.three ? 1 : 0);
 
 /** Points scattered evenly: each the one of a few tries that is farthest from the others. */
 function scatter(d: Die, n: number): Point[] {
@@ -162,7 +162,7 @@ function water(d: Die, n: number): Stop[] | null {
 const round = (n: number): number => Math.round(n * 1000) / 1000;
 
 /** What a chart promises, in days. The rules' tests and the drawing read the same numbers. */
-export const PROMISES = { short: [5, 7], all: [20, 24], kindsWithin: 2, kinds: 2, haven: 4 } as const;
+export const PROMISES: { short: Range; all: Range; kinds: number; haven: number } = { short: [5, 7], all: [20, 24], kinds: 2, haven: 4 };
 
 /** The days between every two stops, by their places in the chart, without passing the boss, who is the last. */
 type Days = readonly (readonly number[])[];

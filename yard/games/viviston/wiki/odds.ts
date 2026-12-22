@@ -106,7 +106,7 @@ export type Chance = { /** After each stop. */ readonly seen: readonly number[];
 function meanProduct(q: readonly number[], j: number): number {
   const n = Math.min(j, q.length);
   // e[k] / (n over k), built up so that no number grows large.
-  const e = Array.from({ length: n + 1 }, (_, k) => (k === 0 ? 1 : 0));
+  const e = Array.from({ length: n + 1 }, (_, k): number => (k === 0 ? 1 : 0));
   q.forEach((x, i) => {
     for (let k = Math.min(n, i + 1); k > 0; k--) e[k] = ((e[k] as number) * (i + 1 - k) + (e[k - 1] as number) * x * k) / (i + 1);
   });

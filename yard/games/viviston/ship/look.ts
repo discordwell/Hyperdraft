@@ -48,8 +48,13 @@ vec3 bend(vec3 n, vec3 w, vec2 dh){
 const MOVE = /* glsl */ `
 uniform sampler2D states; uniform float time, breathe; uniform vec4 blow; uniform float blowT;
 uniform vec4 wounds[5];
-// how deep in a wound this is: 1 in the slit, 0 beyond its lips
-float gash(vec3 p, out float lip){ float g=0.; lip=0.; for(int i=0;i<5;i++){ vec4 w=wounds[i]; if(w.w<.01) continue; vec3 d=vec3(p.x-w.x, p.y-w.y, abs(p.z)-abs(w.z)); d.x += d.y*.35; float k=length(d*vec3(1.9/(.25+w.w*.75),1./(.35+w.w*.65),.9)); g=max(g, smoothstep(.62,.16,k)*min(1.,w.w*3.)); lip=max(lip, smoothstep(.95,.62,k)*smoothstep(.30,.62,k)*min(1.,w.w*3.)); } return g; }
+// a wound is a slanting slit: 1 deep in it, lip is round it, away is the way out of her there
+float gash(vec3 p, out float lip, out vec3 away){
+  float g=0.; lip=0.; away=vec3(0.);
+  for(int i=0;i<5;i++){ vec4 w=wounds[i]; if(w.w<.01) continue;
+    vec3 d=vec3(p.x-w.x, p.y-w.y, abs(p.z)-abs(w.z)); d.x += d.y*.45; float k=length(d*vec3(1./(.10+w.w*.20),1./(.26+w.w*.34),1.1)), s=min(1.,w.w*3.), a=smoothstep(1.15,.1,k)*s, b=smoothstep(2.3,1.2,k)*smoothstep(.5,1.2,k)*s;
+    if (a+b>0.) away=normalize(vec3(0.,w.y*.35,w.z*sign(p.z)*sign(w.z))); g=max(g,a); lip=max(lip,b); }
+  return g; }
 // the whole of her: a slow bend that runs from bow to stern, and what a blow does to it
 vec3 whole(vec3 p){
   p.y += .055*sin(p.x*.34 - time*.55)*breathe; p.z += .04*sin(p.x*.27 - time*.42+1.)*breathe;
@@ -70,13 +75,13 @@ void main(){
   int part = int(anim.w*255.+.5); float own = anim.y, u = anim.x;
   vec4 st = texelFetch(states, ivec2(part,0), 0), root = texelFetch(states, ivec2(part,1), 0), push = texelFetch(states, ivec2(part,2), 0);
   if (part > 0) {
-    float g = st.x; g = 1. - (1.-g)*own;
-    p = mix(root.xyz, p, g);
-    p = mix(p, root.xyz, st.z*.22*own);
+    float near = smoothstep(.12,.55, distance(p, root.xyz)); p = mix(root.xyz, p, 1. - (1.-st.x)*own*near);
+    p = mix(p, root.xyz, st.z*.22*own*near);
     p += push.xyz*own*mix(1., pow(u,1.3), push.w);
   }
+  float metal0 = mat.w;
   #ifndef SHEET
-  if (part==0) { float lip, ga = gash(position, lip); p += n*(lip*.10 - ga*.34); }
+  { float lip; vec3 away; float ga = gash(position, lip, away)*(1.-metal0); p += away*(lip*.07 - ga*.24); }
   #endif
   float metal = mat.w, soft = (1.-metal)*(1.-mat.y*.9);
   // breath: a swell that runs along her; the free ends drift
@@ -127,21 +132,21 @@ void main(){
 
   // ---- what colour it is
   float back = smoothstep(-.35,1.25, vPos.y + (mid-.5)*1.6 + (big-.5)*1.4 + N0.y*.5);
-  vec3 pale = mix(C(.86,.82,.76), C(.80,.70,.70), smoothstep(.42,.62,big));
-  pale = mix(pale, C(.55,.52,.60), sat(back*.85 + smoothstep(.5,.7,mid)*.35));
-  float fleck = smoothstep(.60,.66,mid*.55+fine*.45);
-  pale = mix(pale, C(.86,.84,.83), fleck*.55*back);                                                        // old pale scars on a dark back, as whales have
+  vec3 pale = mix(C(.80,.775,.71), C(.735,.665,.655), smoothstep(.42,.62,big));
+  pale = mix(pale, C(.47,.455,.535), sat(back*.85 + smoothstep(.5,.7,mid)*.35));
+  float fleck = smoothstep(.52,.74,mid*.55+fine*.45);
+  pale = mix(pale, C(.80,.76,.74), fleck*.35*back);                                                        // old pale scars on a dark back, as whales have
   vec3 grim = mix(C(.36,.35,.39), C(.31,.24,.29), smoothstep(.40,.62,big));
   grim = mix(grim, C(.12,.145,.175), back*.88);
   grim = mix(grim, C(.60,.56,.58), fleck*.4);
-  vec3 cSkin = mix(pale, grim, smoothstep(.05,.95,dark))*(.90+.18*po)*(.90+.16*po2)*(.86+.28*wr)*(.72+.56*fi);
-  cSkin = mix(cSkin, mix(C(.60,.40,.43), C(.24,.11,.19), dark), pow(sat(1.-ao),1.5)*.8);
+  vec3 cSkin = mix(pale, grim, smoothstep(.05,.95,dark))*(.90+.18*po)*(.90+.16*po2)*(.86+.28*wr)*(.62+.76*fi);
+  cSkin = mix(cSkin, mix(C(.42,.27,.33), C(.17,.10,.16), dark), pow(sat((1.-ao)*1.25),1.3)*.9);
   float vein = smoothstep(.25,.62,ve);
   cSkin = mix(cSkin, mix(C(.36,.46,.55), C(.48,.18,.30), smoothstep(.4,.6,mid)), vein*(.10+.45*thin));
   vec3 cWet = mix(C(.50,.20,.27), C(.27,.11,.19), smoothstep(.35,.65,mid)); cWet = mix(cWet, C(.10,.24,.27), smoothstep(.46,.70,big+.3*(1.-ao))*.8); cWet = mix(cWet, C(.72,.46,.48), vein*.35 + po*.15); cWet = mix(cWet, vec3(dot(cWet,vec3(.3,.5,.2))), .30*dark); cWet *= mix(1.,.50,dark);
   cWet = mix(cWet, C(.035,.035,.05), ink);
   vec3 cBone = mix(C(.89,.86,.78), C(.62,.54,.49), sat((1.-ao)*1.1+(.5-fi)*.9)); float gum = 1.-smoothstep(.55,.99,vMat.y); cBone = mix(cBone, mix(C(.60,.46,.44), C(.22,.14,.18), dark), gum*.85); cBone = mix(cBone, C(.60,.58,.56), dark*.5); cBone = mix(cBone, C(.33,.31,.32), dark*.6*smoothstep(.42,.6,mid)); cBone *= .82+.3*po2;
-  vec3 cTen = mix(C(.86,.78,.72), C(.66,.44,.44), smoothstep(.62,.36,fi)*.9); cTen = mix(cTen, C(.34,.29,.32), dark*.8);
+  vec3 cTen = mix(C(.86,.78,.72), C(.66,.44,.44), smoothstep(.62,.36,fi)*.9); cTen = mix(cTen, C(.27,.235,.28), dark*.85);
   vec3 cMet = mix(C(.105,.11,.13), C(.27,.265,.28), sat(curve*1.6)*.8 + smoothstep(.62,.75,sc)*.35)*(1.-.7*seam);
   cMet = mix(cMet, C(.30,.17,.14), smoothstep(.58,.72,mid+.12*(1.-ao))*.25);
   if (slot > .5) { // ordered textures, if they have come: one layer a stuff
@@ -151,8 +156,8 @@ void main(){
   vec3 base = cSkin*skin + cWet*wet + cBone*bone + cTen*ten + cMet*metal;
   base *= mix(vec3(1.), vec3(.55,.40,.46), vState.z);                       // a wound greys and darkens
   float gore = 0., rim = 0.;
-  for (int i=0;i<5;i++){ vec4 w=wounds[i]; if (w.w<.01) continue; vec3 d=vec3(vPos.x-w.x, vPos.y-w.y, abs(vPos.z)-abs(w.z)); d.x += d.y*.35; float k=length(d*vec3(1.9/(.25+w.w*.75),1./(.35+w.w*.65),.9)) + (fine-.5)*.5 + (mid-.5)*.3; gore=max(gore, smoothstep(.60,.42,k)*min(1.,w.w*3.)); rim=max(rim, smoothstep(1.25,.55,k)*min(1.,w.w*3.)); }
-  gore *= 1.-metal; base = mix(base, C(.46,.14,.21), rim*.55); base = mix(base, mix(C(.32,.03,.09), C(.60,.20,.24), po), gore); wet = max(wet, gore); skin *= 1.-gore;
+  for (int i=0;i<5;i++){ vec4 w=wounds[i]; if (w.w<.01) continue; vec3 d=vec3(vPos.x-w.x, vPos.y-w.y, abs(vPos.z)-abs(w.z)); d.x += d.y*.45; float s=min(1.,w.w*3.), k=length(d*vec3(1./(.10+w.w*.20),1./(.26+w.w*.34),1.1)); k += ((fine-.5)*.55+(mid-.5)*.4)*smoothstep(.2,1.,k); gore=max(gore, smoothstep(1.02,.86,k)*s); rim=max(rim, smoothstep(2.1,1.,k)*s); }
+  gore *= 1.-metal; ao *= 1.-.55*gore; base = mix(base, C(.60,.38,.43), rim*.65); base = mix(base, mix(C(.13,.04,.09), C(.40,.18,.24), po*po), gore); wet = max(wet, gore); skin *= 1.-gore;
   float flesh = 1.-metal, live = skin + wet + ten*.7 + bone*.15;
 
   // ---- how it shines
@@ -164,17 +169,17 @@ void main(){
   vec3 f0 = mix(vec3(.035), mix(vec3(.27,.28,.31), oil*.34+.10, .22), metal);
 
   float sh = shade(vW, N0), kl = dot(N,keyDir), rl = dot(N,rimDir);
-  vec3 wrap = mix(vec3(.10), vec3(.42,.27,.24), live);
+  vec3 wrap = mix(vec3(.10), vec3(.34,.24,.22), live);
   vec3 kd = clamp((vec3(kl)+wrap)/(1.+wrap),0.,1.); kd *= kd*.35+.65;
   vec3 shc = mix(vec3(sh), pow(vec3(sh), vec3(.72,.98,1.02)), live);
-  vec3 aoc = pow(vec3(ao), mix(vec3(1.25), vec3(1.0,1.32,1.26), live));
+  vec3 aoc = pow(vec3(ao), mix(vec3(1.25), vec3(1.35,1.6,1.5), live));
   vec3 rd = clamp((vec3(rl)+wrap*.6)/(1.+wrap*.6),0.,1.);
   vec3 lit = KEY*kd*shc*mix(vec3(1.),aoc,.45)*.34*3.1416*.33 + RIM*rd*aoc*.22 + amb(N)*aoc*.95;
   vec3 col = base*lit*(1.-metal*.55);
 
   // light that comes through
   float t = thin*thin*live;
-  vec3 through = mix(C(1.,.74,.66), C(.74,.50,.58), dark);
+  vec3 through = mix(C(1.,.78,.70), C(.62,.46,.56), dark);
   float k1 = pow(sat(dot(V, -normalize(rimDir+N0*.35))), 2.5), k2 = pow(sat(dot(V,-normalize(keyDir+N0*.35))),2.);
   col += through*base*t*(RIM.b*.9*(k1+.18) + KEY*(k2*.8+.10*sh))*(.45+.55*ao)*.62;
 
@@ -192,19 +197,19 @@ void main(){
   float gl = glow*(1.-ink*.0)*(.75+.25*sin(time*1.3+vPos.x*4.)) ;
   col += ember*gl*gl*2.1*(.35+.65*pow(nv,1.4)) + ember*glow*.12;
   col += ember*run*(vein*.55+.05)*(.25+thin)*skin*.35;
-  col += C(1.,.45,.50)*gore*(.10+.10*sin(time*2.4+vPos.x*3.));
+  col += C(.75,.95,.92)*gore*gore*smoothstep(.35,.75,po)*(.10+.05*sin(time*2.4+vPos.x*3.));
   float li = vState.y; col += li*(C(.70,1.,.92)*(.10+.65*pow(1.-nv,2.2)) + base*.35);
   col += vState.w*C(1.,.97,.90)*(.35+.9*pow(1.-nv,2.));
   #ifdef SHEET
   // thin skin: branching veins, rose light near the root of it, sea-green and nearly clear at the edge
   float e1 = texture(cords, vPos*.20).a, e2 = texture(cords, vPos*.47+.3).a, vv = smoothstep(.16,.42,e1) + .55*smoothstep(.18,.5,e2);
   float edge = smoothstep(.25,1.,vQ.y), face = pow(1.-nv,2.);
-  vec3 thinC = mix(mix(C(.80,.62,.62), C(.45,.62,.64), edge), mix(C(.34,.20,.28), C(.20,.38,.40), edge), dark);
+  vec3 thinC = mix(mix(C(.78,.60,.60), C(.52,.60,.64), edge), mix(C(.32,.21,.29), C(.20,.35,.38), edge), dark);
   col = thinC*(amb(N)*.55 + KEY*(.10+.16*sat(abs(kl)))*mix(.5,1.,sh) + RIM*(.10+.30*sat(-rl)+.16*sat(rl))) + (spec(Nw,V,keyDir,.28,vec3(.04))*KEY*sh + spec(Nw,V,rimDir,.28,vec3(.04))*RIM)*.8 + room(Rw,.3)*fres(vec3(.04),dot(Nw,V),.3)*.6;
-  col += C(1.,.80,.72)*(1.-edge)*(1.-edge)*smoothstep(.35,.65,big*.5+mid*.5)*mix(.38,.20,dark);
+  col += C(1.,.80,.72)*(1.-edge)*(1.-edge)*smoothstep(.35,.65,big*.5+mid*.5)*mix(.62,.26,dark);
   col = mix(col, col*.45 + mix(C(.55,.36,.40),C(.40,.20,.27),dark)*.10, sat(vv)*.75);
   col += ember*vState.y*.4 + vState.w*.5;
-  float a = sat(mix(.50,.30,edge) + vv*.42 + face*.35 + (spec(Nw,V,rimDir,.3,vec3(.04))*RIM).g*.5) * smoothstep(.0,.30, vBake.x*1.2 - .5 + (fine-.5)*.25);
+  float a = sat(mix(.72,.42,edge) + vv*.42 + face*.35 + (spec(Nw,V,rimDir,.3,vec3(.04))*RIM).g*.5) * smoothstep(.0,.30, vBake.x*1.2 - .5 + (fine-.5)*.25);
   outColor = vec4(film(col)*a, a);
   #else
   outColor = vec4(film(col), 1.);

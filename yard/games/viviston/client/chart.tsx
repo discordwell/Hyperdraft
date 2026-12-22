@@ -9,7 +9,7 @@ import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { nameOf } from "./engine.ts";
-import { under } from "./her-layer.tsx";
+import { HIGH, standAt, under } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
 import { FoeShape, Mark, STOP_MARK } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
@@ -19,7 +19,8 @@ import { beginWords } from "./say.ts";
 import { drawSea } from "./sea.ts";
 import type { Pt } from "./shapes.ts";
 import { dealt, skinned } from "./shapes.ts";
-import { ACT_LINE, CHART, STOPS, days, lights } from "./words.ts";
+import { ARRIVES } from "../story/seams.ts";
+import { CHART, STOPS, days, lights } from "./words.ts";
 
 type At = { readonly x: number; readonly y: number };
 
@@ -32,7 +33,9 @@ function layout(box: DesignBox) {
   const bar = barOf(box);
   const strip = phone ? 0 : 214;
   const city = phone ? 46 : 84;
-  return { phone, bar, strip, city, x: phone ? 34 : 92, y: bar + (phone ? 26 : 62), w: w - (phone ? 34 + 60 + city * 2 : 92 + 96 + city * 2 + 26), h: h - bar - strip - (phone ? 66 : 62 + 52) };
+  // The line of words under the bar has its own band: no stop and no lane comes up into it.
+  const [head, foot] = phone ? [44, 34] : [96, 46];
+  return { phone, bar, strip, city, x: phone ? 40 : 96, y: bar + head, w: w - (phone ? 40 + 60 + city * 2 : 96 + 96 + city * 2 + 26), h: h - bar - strip - head - foot };
 }
 
 /** A lane between two stops: it bends a little, the same way each time. */
@@ -50,6 +53,22 @@ function lane(a: At, b: At, key: string): { readonly d: string; at(t: number): {
       return { p, n: [-ty / l, tx / l] };
     },
   };
+}
+
+/** Where she lies at a stop: beside it, on whichever side she covers no stop and least of the lanes. */
+function berth(at: At, stops: readonly At[], lanes: readonly At[], w: number, ground: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }): At {
+  const [a, b] = [w * 0.54, w * HIGH * 0.62];
+  const off = w * 0.17;
+  let best: At = { x: at.x, y: at.y - b - off };
+  let least = Infinity;
+  for (const [i, [dx, dy]] of ([[0, -1], [0, 1], [-1, 0], [-0.75, -0.9], [-0.75, 0.9], [0.75, -0.9], [0.75, 0.9], [1, 0], [-1.3, -1], [-1.3, 1]] as const).entries()) {
+    const c = { x: at.x + dx * (a + off), y: at.y + dy * (b + off) };
+    const over = (p: At, more: number): boolean => ((p.x - c.x) / (a + more)) ** 2 + ((p.y - c.y) / (b + more)) ** 2 < 1;
+    const out = c.x - a < ground.x0 || c.x + a > ground.x1 || c.y - b < ground.y0 || c.y + b > ground.y1;
+    const cost = (out ? 900 : 0) + stops.filter((p) => p !== at && over(p, 26)).length * 200 + lanes.filter((p) => over(p, 2)).length * 5 + i;
+    if (cost < least) [best, least] = [c, cost];
+  }
+  return best;
 }
 
 function Sea({ act, seed }: { readonly act: number; readonly seed: string }) {
@@ -109,23 +128,40 @@ export function ChartPage(props: Props) {
   const { box, model, send } = props;
   const { obs, local } = model;
   const touch = useInputKind() === "touch";
-  const [leg, setLeg] = useState(0);
   const { sails } = local;
   const l = layout(box);
   const stops = obs?.chart.stops ?? [];
   const spots = useMemo(() => new Map(stops.map((s) => [s.id, { x: l.x + s.x * l.w, y: l.y + s.y * l.h }])), [stops, l.x, l.y, l.w, l.h]);
   const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
-  // While the days go by she goes from stop to stop along her way.
+  const lanes = useMemo(() => stops.flatMap((s) => s.lanes.filter((x) => s.id < x.to).map((x) => ({ a: s.id, b: x.to, days: x.days, line: lane(spot(s.id), spot(x.to), `${s.id}-${x.to}`) }))), [spots]);
+  const w = l.phone ? 86 : 172;
+  const lies = (id: string): At => berth(spot(id), [...spots.values()], lanes.flatMap((x) => Array.from({ length: 21 }, (_, i) => { const [px, py] = x.line.at(i / 20).p; return { x: px, y: py }; })), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: l.bar + (l.phone ? 18 : 46), y1: box.size.h - l.strip });
+  // While the days go by she sails: from her berth onto the lane, along it, and to her berth at the other end.
   useEffect(() => {
-    if (sails === null) return void setLeg(0);
-    let after = 0;
-    const timers = sails.way.slice(1).map((id, i) => {
-      const from = stops.find((s) => s.id === sails.way[i]);
-      const t = setTimeout(() => setLeg(i + 1), after);
-      after += (from?.lanes.find((x) => x.to === id)?.days ?? 1) * DAY_MS;
-      return t;
+    if (sails === null) return;
+    const legs = sails.way.slice(1).flatMap((to, i) => {
+      const from = sails.way[i] ?? "";
+      const x = lanes.find((q) => (q.a === from && q.b === to) || (q.a === to && q.b === from));
+      return x === undefined ? [] : [{ days: x.days, at: (t: number): At => { const [px, py] = x.line.at(x.a === from ? t : 1 - t).p; return { x: px, y: py }; } }];
     });
-    return () => timers.forEach(clearTimeout);
+    const all = legs.reduce((sum, x) => sum + x.days, 0);
+    const [first, last] = [sails.way[0] ?? "", sails.way.at(-1) ?? ""];
+    const [out, home] = [lies(first), lies(last)];
+    const t0 = performance.now();
+    let frame = 0;
+    const go = (): void => {
+      const t = Math.min(1, (performance.now() - t0) / (all * DAY_MS));
+      let left = t * all;
+      const leg = legs.find((x) => (left <= x.days ? true : ((left -= x.days), false))) ?? legs.at(-1);
+      if (leg === undefined) return;
+      const on = leg.at(Math.min(1, left / leg.days));
+      const ease = (from: At, by: number): At => ({ x: on.x + (from.x - on.x) * by, y: on.y + (from.y - on.y) * by });
+      const p = t < 0.2 ? ease(out, (1 - t / 0.2) ** 2) : t > 0.8 ? ease(home, ((t - 0.8) / 0.2) ** 2) : on;
+      standAt(box, { ...p, w });
+      if (t < 1) frame = requestAnimationFrame(go);
+    };
+    frame = requestAnimationFrame(go);
+    return () => cancelAnimationFrame(frame);
   }, [sails]);
   if (obs === null) return null;
   const live = !model.shell.busy;
@@ -133,7 +169,7 @@ export function ChartPage(props: Props) {
   const to = sails !== null ? null : looked;
   const way = sails?.way ?? to?.way ?? [];
   const on = (a: string, b: string): boolean => way.some((id, i) => (id === a && way[i + 1] === b) || (id === b && way[i + 1] === a));
-  const here = spot(sails === null ? obs.chart.at : (sails.way[leg] ?? obs.chart.at));
+  const here = lies(obs.chart.at);
   const boss = spot(stops.find((s) => s.kind === "boss")?.id ?? "");
   const look = (id: string): void => {
     const s = stops.find((x) => x.id === id);
@@ -141,16 +177,14 @@ export function ChartPage(props: Props) {
     if (local.stop !== id) send({ kind: "local", msg: { m: "stop", stop: id } });
     point.at({ will: daysWill(obs, s.days, s.after) });
   };
-  const lanes = stops.flatMap((s) => s.lanes.filter((x) => s.id < x.to).map((x) => ({ a: s.id, b: x.to, days: x.days })));
   const cityX = box.size.w - l.city * 1.15 - (l.phone ? 8 : 22);
   return (
-    <Page {...props} at="chart" without="touch" preview={false} stand={{ x: here.x, y: here.y, w: l.phone ? 82 : 150 }}>
+    <Page {...props} at="chart" without="touch" preview={false} stand={{ ...here, w }}>
       <Sea act={obs.act} seed={`${obs.act}/${stops.map((s) => s.x).join()}`} />
       <div className="hf-chart" style={{ top: -l.bar }}>
-        <h1 className="hf-act" style={{ left: l.phone ? 14 : 40, top: l.bar + (l.phone ? 6 : 16) }}>{CHART.act[obs.act - 1]}{!l.phone && <small>{ACT_LINE[obs.act - 1]}</small>}</h1>
+        <p className="hf-act" style={{ left: l.phone ? 12 : 40, right: l.phone ? 12 : 40, top: l.bar + (l.phone ? 2 : 10) }}>{local.says ?? ARRIVES[(obs.act as 1 | 2 | 3)]}</p>
         <svg className="hf-lanes" width={box.size.w} height={box.size.h} aria-hidden="true">
-          {lanes.map(({ a, b, days: n }) => {
-            const line = lane(spot(a), spot(b), `${a}-${b}`);
+          {lanes.map(({ a, b, days: n, line }) => {
             const lit = on(a, b);
             const long = l.phone ? (lit ? 6 : 4) : lit ? 10 : 7;
             return (
@@ -162,7 +196,6 @@ export function ChartPage(props: Props) {
           })}
         </svg>
         {stops.map((s) => <Stop key={s.id} stop={s} at={spot(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} live={live} onLook={look} touch={touch} />)}
-        {to !== null && <b className="hf-off" style={{ left: spot(to.id).x, top: spot(to.id).y + (l.phone ? 20 : to.kind === "boss" ? 40 : 30) }}>{CHART.arrive(to.days)}</b>}
         <City lit={model.purse.lights} to={to === null ? model.purse.lights : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={Math.min(Math.max(boss.y, l.bar + l.city + 20), box.size.h - l.strip - l.city - 70)} />
       </div>
       <StopPaper stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />
@@ -194,7 +227,7 @@ function StopPaper({ stop, obs, phone, touch, left, send }: { readonly stop: See
     <aside className="hf-strip hf-paper" data-solid="" data-left={left} data-fight={stop.group !== null}>
       <section className="hf-there">
         <h2>{STOPS[stop.kind].name}</h2>
-        <p className="hf-cost-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(Math.max(0, stop.after.lights))}</span></p>
+        <p className="hf-cost-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(Math.max(0, stop.after.lights))}</span>{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
         {bleeds > 0 && <p className="hf-bad">{CHART.bleeds(bleeds)}</p>}
         {halt !== undefined ? <p className="hf-bad">{CHART.first(halt.group === null ? STOPS[halt.kind].name.toLowerCase() : `${STOPS[halt.kind].name.toLowerCase()} (${nameOf(halt.foes[0]?.id ?? "")})`)}</p> : stop.group === null && <p>{STOPS[stop.kind].line}</p>}
         {begins.length > 0 && stop.group !== null && <p>{begins.map((b) => <em key={b}>{b}. </em>)}</p>}

@@ -8,11 +8,11 @@ import type { CardOffer, Deal, DealKind, Family, Goods, Rank, RunState, Shown, T
 const SHOWN: readonly Shown[] = ["common", "uncommon", "rare"];
 export const isShown = (r: string | undefined): r is Shown => (SHOWN as readonly (string | undefined)[]).includes(r);
 
-/** The parts of a family and a rarity, or of any; never what she sets out with, and never a burden. */
-export function partsOf(book: Book, family: Exclude<Family, "start"> | null, rarity: Shown | null): string[] {
+/** The parts of a family and a rarity, or of any, that can be found at a kind of place; never what she sets out with, and never a burden. */
+export function partsOf(book: Book, at: "port" | "graveyard" | "quiet" | "signal", family: Exclude<Family, "start"> | null, rarity: Shown | null): string[] {
   return Object.keys(book.cards).filter((id) => {
     const c = book.cards[id];
-    return c !== undefined && c.family !== "start" && isShown(c.rarity) && (family === null || c.family === family) && (rarity === null || c.rarity === rarity);
+    return c !== undefined && c.family !== "start" && isShown(c.rarity) && (c.only === undefined || (c.only === at && at !== "signal")) && (family === null || c.family === family) && (rarity === null || c.rarity === rarity);
   });
 }
 
@@ -56,7 +56,7 @@ const DEALS: readonly DealKind[] = ["part", "person", "surgery", "blood"];
 export function layPort(book: Book, s: RunState): Deal[] {
   const d = die(s.dice, "port");
   const { port } = book.numbers;
-  const cards = show(book, s, d, partsOf(book, null, null), port.deals.part);
+  const cards = show(book, s, d, partsOf(book, "port", null, null), port.deals.part);
   const goods = (kind: DealKind): { goods: Goods; price: number } | null => {
     if (kind === "part") {
       const card = cards.shift();
@@ -89,7 +89,7 @@ export function layPort(book: Book, s: RunState): Deal[] {
 export function layGraveyard(book: Book, s: RunState): Thing[] {
   const d = die(s.dice, "graveyard");
   const { graveyard } = book.numbers;
-  const parts = show(book, s, d, partsOf(book, "taken", null), graveyard.parts).map((card): Thing => ({ card, salvage: null, hands: graveyard.hands[book.cards[card.id]?.rarity as Shown], lifted: false }));
+  const parts = show(book, s, d, partsOf(book, "graveyard", "taken", null), graveyard.parts).map((card): Thing => ({ card, salvage: null, hands: graveyard.hands[book.cards[card.id]?.rarity as Shown], lifted: false }));
   const others = some(d, Object.keys(book.salvage).filter((id) => (book.salvage[id]?.acts ?? [s.act]).includes(s.act)), graveyard.salvage);
   return [...parts, ...others.map((id): Thing => ({ card: null, salvage: id, hands: book.salvage[id]?.hands ?? 1, lifted: false }))];
 }

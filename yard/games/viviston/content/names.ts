@@ -3,11 +3,12 @@
 import type { ARMS } from "./arms.ts";
 import type { CARDS } from "./cards.ts";
 import type { FOES } from "./foes.ts";
-import type { PEOPLE } from "./people.ts";
 import type { SALVAGE } from "./salvage.ts";
 import type { SIGNALS } from "./signals.ts";
 import type { TRADERS } from "./traders.ts";
 import type { StopKind } from "../rules/types.ts";
+import { TAKEN } from "../story/names.ts";
+import { PEOPLE } from "../story/people.ts";
 
 export const TITLE = "HOLD FAST";
 
@@ -20,25 +21,20 @@ export const CARD_NAMES: Record<keyof typeof CARDS, string> = {
   clutch: "Clutch", gulp: "Gulp", rush: "Rush of Blood", hum: "Hum", lungful: "Lungful", chorus: "Chorus",
   swarm: "Many Fingers", scab: "Scab", bloom: "Bloom", heart: "Second Heart", gullet: "Gullet", hydra: "All of Us at Once",
   shrapnel: "Shrapnel", grudge: "A Grudge",
+  sorryGun: TAKEN.sorryGun.name, nightWatchman: TAKEN.nightWatchman.name, stillTicking: TAKEN.stillTicking.name, captainsChair: TAKEN.captainsChair.name, goodSilver: TAKEN.goodSilver.name, niceGun: TAKEN.niceGun.name,
 };
 
 /** Their ships are named for good manners. */
 export const FOE_NAMES: Record<keyof typeof FOES, string> = {
-  cutter: "Mind Your Manners", picket: "Papers, Please", privateer: "Finders Keepers", tender: "After You", lancer: "Straight to the Point", warden: "Proper Distance",
-  bailiff: "The Usual Channels", proctor: "Not in Front of the Children", usher: "Seen and Not Heard", gatekeeper: "Know Your Station", tollkeeper: "Exact Change Only", monitor: "Queue Here",
+  cutter: "Mind Your Manners", picket: "Papers, Please", privateer: "Finders Keepers", tender: "After You", lancer: "Straight to the Point", gatewarden: "Proper Distance",
+  bailiff: "The Usual Channels", proctor: "Not in Front of the Children", gatekeeper: "Know Your Station", tollkeeper: "Exact Change Only", monitor: "Queue Here",
   minelayer: "Wipe Your Feet", frigate: "Speak When Spoken To", sweeper: "Tidy As You Go", gunboat: "Elbows Off the Table", inquisitor: "A Word in Private", censor: "Least Said",
-  provider: "Waste Not", beadle: "Heads Will Be Counted", blockade: "One at a Time", cordon: "No Exceptions", destroyer: "Quite Enough of That", cruiser: "As Your Father Did",
+  provider: "Waste Not", blockade: "One at a Time", cordon: "No Exceptions", destroyer: "Quite Enough of That", cruiser: "As Your Father Did",
   escort: "Two Steps Behind", bomber: "Your Own Good", carrier: "Many Hands", herald: "By Appointment", chancellor: "With Regret", marshal: "Everyone in Step",
-  almoner: "For the Deserving", dreadnought: "Everything in Its Place", dowager: "What Will People Say",
+  dreadnought: "Everything in Its Place", dowager: "What Will People Say",
 };
 
-export const PEOPLE_NAMES: Record<keyof typeof PEOPLE, string> = {
-  butcher: "The Butcher", breaker: "The Breaker", surveyor: "The Surveyor", nurse: "The Nurse", haggler: "The Haggler", gardener: "The Gardener",
-  stevedore: "The Stevedore", gunner: "The Gunner", mason: "The Mason", teacher: "The Teacher", cook: "The Cook", priest: "The Priest",
-  sexton: "The Sexton", welder: "The Welder", gleaner: "The Gleaner", tanner: "The Tanner", midwife: "The Midwife", purser: "The Purser",
-  sleeper: "The Sleeper", lamplighter: "The Lamplighter", pilot: "The Pilot", listener: "The Listener", bosun: "The Bosun", harpooner: "The Harpooner",
-  stoker: "The Stoker", widow: "The Widow", carpenter: "The Carpenter", twins: "The Twins", stowaway: "The Stowaway",
-};
+export const PEOPLE_NAMES: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(PEOPLE).map(([id, p]) => [id, p.name]));
 
 export const ARM_NAMES: Record<keyof typeof ARMS, string> = {
   plain: "A Plain Arm", claw: "The Claw", longarm: "The Long Arm", fist: "The Fist", surgeonsarm: "The Surgeon's Arm", lantern: "The Lantern Arm",
@@ -50,10 +46,14 @@ export const SALVAGE_NAMES: Record<keyof typeof SALVAGE, string> = {
   tank: "A Blood Tank", beacon: "A Relay Mast",
 };
 
+/** Apart from the others: a signal may be called for the person it is about, by the same id. */
 export const SIGNAL_NAMES: Record<keyof typeof SIGNALS, string> = {
-  drifter: "A Drifting Yacht", quarantine: "A Yellow Flag", customs: "An Honest Inspector", choir: "Singing on an Old Channel", stowed: "Somebody in Container Nine", duel: "A Challenge, in Writing",
-  oldship: "A Ship Like Us", oldshipTwo: "The Ship Like Us, Again", refugees: "A Raft of Refugees", mines: "A Lane Full of Mines", letter: "A Letter for the Provost", homesick: "Somebody Is Homesick",
-  wake: "A Funeral at Sea", signalman: "A Lamp in Viviston",
+  sister: "Somebody's Sister", usher: "The Eleventh Usher", knocking: "Knocking", asleep: "The Boy on the Picket",
+  rentedArm: "An Arm for Hire", ticking: "The Ticking", vote: "The Vote", afloat: "A Man in the Water",
+  tableLaid: "A Table for Twelve", dinner: "Dinner at Seven", fairExchange: "The Fair Exchange", directions: "Ten in a Boat for Four", school: "The School Boat",
+  pilot: "The Pilot", wages: "Pay Day", eastSide: "The East Side",
+  maudBack: "The Suitcase", wilfWrites: "A Postcard", wilfBack: "A Good Coat", usherAgain: "The Fourth Usher", usherLast: "The First Usher",
+  supperPaid: "The Bed Made", blanketBack: "Our Blanket", armBack: "Back on Thursday", register: "The Register",
 };
 
 export const TRADER_NAMES: Record<keyof typeof TRADERS, string> = {
@@ -68,5 +68,5 @@ export const TRADER_NAMES: Record<keyof typeof TRADERS, string> = {
 export const STOP_NAMES: Record<StopKind, string> = { gate: "Open water", fight: "Fight", hard: "Hard fight", port: "Port", quiet: "Quiet water", lifeboat: "Lifeboat", graveyard: "Graveyard", signal: "Signal", boss: "Boss" };
 export const ACT_NAMES = ["The Lanes", "The Ring", "The Roads"] as const;
 
-/** No id is used twice, so one table serves them all. */
-export const NAMES: Readonly<Record<string, string>> = { ...CARD_NAMES, ...FOE_NAMES, ...PEOPLE_NAMES, ...ARM_NAMES, ...SALVAGE_NAMES, ...SIGNAL_NAMES, ...TRADER_NAMES };
+/** But for the signals, no id is used twice, so one table serves them all. */
+export const NAMES: Readonly<Record<string, string>> = { ...CARD_NAMES, ...FOE_NAMES, ...PEOPLE_NAMES, ...ARM_NAMES, ...SALVAGE_NAMES, ...TRADER_NAMES };

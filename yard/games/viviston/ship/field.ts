@@ -282,8 +282,8 @@ export class Field {
       if (d > -0.4 && d < 0.4) {
         if (pa !== 0) {
           // throat pleats: long grooves on the under side, fading at both ends
-          const e = Math.min(1, Math.max(0, Math.min((X - pf) * 1.2, (pt - X) * 0.8))) * Math.min(1, Math.max(0, 0.35 - q2 * 1.6));
-          if (e > 0) { const g = Math.abs(Math.sin(Math.atan2(z, -y) * pn)); d += pa * e * (0.6 - Math.pow(g, 0.5)); }
+          const e = Math.min(1, Math.max(0, Math.min((X - pf) * 1.2, (pt - X) * 0.8))) * Math.min(1, Math.max(0, 0.7 - q2 * 1.7));
+          if (e > 0) { const g = Math.abs(Math.sin(Math.atan2(z, -y) * pn)); d += pa * e * (0.55 - Math.pow(g, 0.6)); }
         }
         if (ra !== 0) d += ra * Math.cos(X * rf + 0.7 * Math.sin(q3 * 2.2));
         d += 0.05 * lattice(X * 0.95, py[j]! * 0.95, pz[j]! * 0.95) + 0.014 * lattice(X * 3.1, py[j]! * 1.3 + 9, pz[j]! * 1.3);

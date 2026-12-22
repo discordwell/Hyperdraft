@@ -1,0 +1,93 @@
+// The wiki as it is drawn, the same beside the game (site.tsx) and inside it (over.tsx): six shelves, each on a paper of
+// its own colour, a box to look something up in, and a page for each thing. What it says is in wiki/.
+
+import type { ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Entry, Stop } from "../../wiki/pages.ts";
+import { ENTRIES, entryAt, lookUp, rankOf } from "../../wiki/pages.ts";
+import type { Shelf } from "../../wiki/words.ts";
+import { BOOK, TIP_SAY } from "../../wiki/words.ts";
+import { Mark } from "../marks.tsx";
+import { Hovers, Picture, To, bare } from "./bits.tsx";
+import { HowShelf, RulePage } from "./how.tsx";
+import { PartPage, PartsShelf } from "./parts.tsx";
+import { ArmPage, PeopleShelf, PersonPage } from "./people.tsx";
+import { RouteShelf } from "./route.tsx";
+import { ShipPage, ShipsShelf } from "./ships.tsx";
+import { SignalPage, StopPage, StopsShelf } from "./stops.tsx";
+
+const SHELVES = Object.keys(BOOK.shelves) as readonly Shelf[];
+const SHELF_OF: Readonly<Record<Shelf, () => ReactNode>> = { parts: PartsShelf, people: PeopleShelf, ships: ShipsShelf, stops: StopsShelf, odds: RouteShelf, how: HowShelf };
+
+function PageOf({ e }: { readonly e: Entry }) {
+  const id = bare(e.id);
+  switch (e.kind) {
+    case "part": return <PartPage id={id} />;
+    case "person": return <PersonPage id={id} />;
+    case "arm": return <ArmPage id={id} />;
+    case "foe": return <ShipPage id={id} />;
+    case "stop": return <StopPage kind={id as Stop} />;
+    case "signal": return <SignalPage id={id} />;
+    case "rule": return <RulePage id={id} />;
+  }
+}
+
+/** The things of a shelf in one narrow list beside an open page, so that the next one is a press away. */
+function Index({ of }: { readonly of: Entry }) {
+  const here = useRef<HTMLElement>(null);
+  const list = useMemo(() => ENTRIES.filter((e) => e.kind === of.kind && !e.later).sort((a, b) => (of.kind === "foe" ? 0 : a.title.localeCompare(b.title))), [of.kind]);
+  useEffect(() => { here.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" }); }, [of]);
+  return (
+    <nav ref={here} className="hb-index" aria-label={BOOK.index}>
+      {list.map((e) => <span key={e.id} aria-current={e.id === of.id ? "page" : undefined} data-rank={e.kind === "foe" ? rankOf(bare(e.id)) : undefined}><To to={e.id} quiet>{e.title}</To></span>)}
+    </nav>
+  );
+}
+
+const Found = ({ of }: { readonly of: readonly Entry[] }) => (
+  <div className="hb-found">{of.map((e) => <To key={e.id} to={e.id} quiet className="hb-hit"><span className="hb-hit-pic"><Picture e={e} size={68} /></span><span><b>{e.title}</b><small>{BOOK.shelves[e.shelf]}</small><span>{e.short === "" ? TIP_SAY[e.kind] : e.short}</span></span></To>)}</div>
+);
+
+export type BookProps = {
+  /** The page it stands open at; null, and it shows a shelf. */
+  readonly at: string | null;
+  readonly go: (page: string | null) => void;
+  /** Back to where it was before; none, and there is nowhere to go back to. */
+  readonly back?: (() => void) | undefined;
+  readonly close?: () => void;
+};
+
+export function Book({ at, go, back, close }: BookProps) {
+  const [shelf, setShelf] = useState<Shelf>("parts");
+  const [typed, setTyped] = useState("");
+  const root = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
+  const page = at === null ? undefined : entryAt.get(at);
+  const found = useMemo(() => lookUp(typed), [typed]);
+  const looking = typed.trim() !== "", on = page === undefined ? shelf : page.shelf;
+  const open = useCallback((id: string) => { setTyped(""); go(id); }, [go]);
+  useEffect(() => { body.current?.scrollTo?.({ top: 0 }); }, [at, looking, shelf]);
+  // Only as a page opens: a tab pressed on an open page has to win over it.
+  useEffect(() => { if (page !== undefined) setShelf(page.shelf); }, [page]);
+  useEffect(() => { root.current?.focus({ preventScroll: true }); }, []);
+  const Shown = SHELF_OF[on];
+  return (
+    <Hovers go={open}>
+      <div ref={root} className="hb" data-shelf={on} tabIndex={-1}>
+        <header className="hb-top">
+          <h1>{BOOK.title}</h1>
+          <nav>{SHELVES.map((s) => <button key={s} type="button" data-shelf={s} aria-pressed={s === on && !looking} onClick={() => { setTyped(""); setShelf(s); go(null); }}>{BOOK.shelves[s]}</button>)}</nav>
+          <form role="search" onSubmit={(e) => { e.preventDefault(); const [first] = found; if (first !== undefined) open(first.id); }}>
+            <input type="search" value={typed} onChange={(e) => setTyped(e.currentTarget.value)} placeholder={BOOK.search} aria-label={BOOK.search} />
+          </form>
+          {back !== undefined && <button type="button" className="hb-press" onClick={() => { setTyped(""); back(); }}>{BOOK.back}</button>}
+          {close !== undefined && <button type="button" className="hb-close" aria-label={BOOK.close} onClick={close}><Mark name="close" size={22} /></button>}
+        </header>
+        <div ref={body} className="hb-body">
+          {looking ? (found.length > 0 ? <Found of={found} /> : <p className="hb-nothing">{BOOK.nothing(typed.trim())}</p>)
+            : page !== undefined ? <div className="hb-open"><Index of={page} /><PageOf key={page.id} e={page} /></div>
+            : <div className="hb-shelf"><Shown /></div>}
+        </div>
+      </div>
+    </Hovers>
+  );
+}

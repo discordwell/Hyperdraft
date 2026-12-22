@@ -9,12 +9,9 @@ import { ACTS, actsOf, carriersOf, entryAt, rankOf, signalsWith } from "../../wi
 import { book, nameOf, tongue } from "../../wiki/source.ts";
 import { USUAL } from "../../wiki/usual.ts";
 import { PARTS_SAY, words } from "../../wiki/words.ts";
-import { useWhole } from "../art.ts";
-import { withMaybe } from "../her.ts";
 import { Hands, Mark } from "../marks.tsx";
-import { STARTER_BODY } from "../start.ts";
 import { Grain } from "../card.tsx";
-import { Chance, Changed, FoeArt, Leaf, PartArt, Say, To, bare, stopMark } from "./bits.tsx";
+import { Chance, Changed, FoeArt, Leaf, OnHer, PartArt, Say, To, bare, stopMark } from "./bits.tsx";
 
 const { numbers, cards } = book;
 const ALL = Object.keys(cards);
@@ -98,12 +95,6 @@ const Side = ({ list }: { readonly list: readonly string[] }) => (
 // ---------------------------------------------------------------------------
 // One part.
 
-/** Her with the part grafted on, drawn as the game draws her; nothing until it is there. */
-function OnHer({ id }: { readonly id: string }) {
-  const url = useWhole(`wiki:${id}`, () => withMaybe(STARTER_BODY, { is: "card", card: { id, level: 0, way: null } }).parts, 760, 380);
-  return url === null ? null : <figure className="hb-on-her"><img src={url} alt="" /><figcaption>{PARTS_SAY.onHer}</figcaption></figure>;
-}
-
 function Sources({ id }: { readonly id: string }) {
   const { port } = numbers, rarity = cards[id]?.rarity as Shown;
   const starts = book.starter.filter((x) => x === id).length;
@@ -136,8 +127,8 @@ export function PartPage({ id }: { readonly id: string }) {
   return (
     <article className="hb-page" data-kind="part">
       <header><h1>{nameOf(id)}</h1><p>{PARTS_SAY.rarity[c.rarity]}. {PARTS_SAY.family[c.family]}</p></header>
-      <div className="hb-three">{ways.map((way) => <figure key={`${way}`}><Leaf id={id} way={way} w={262} linked /><figcaption>{PARTS_SAY.as[`${way}`]}</figcaption></figure>)}{ways.length === 1 && <p>{PARTS_SAY.same}</p>}</div>
-      <div className="hb-two"><Sources id={id} /><OnHer id={id} /></div>
+      <div className="hb-first"><div className="hb-three">{ways.map((way) => <figure key={`${way}`}><Leaf id={id} way={way} w={262} linked /><figcaption>{PARTS_SAY.as[`${way}`]}</figcaption></figure>)}{ways.length === 1 && <p>{PARTS_SAY.same}</p>}</div><OnHer of={id} maybe={{ is: "card", card: { id, level: 0, way: null } }} /></div>
+      <Sources id={id} />
     </article>
   );
 }

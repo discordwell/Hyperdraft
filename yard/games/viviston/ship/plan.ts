@@ -1,16 +1,16 @@
 // From the list of parts to the forms of the field: where each part goes, how far she has come, and what every block of the field must know.
 import { AT, FORM, LAYER, STRIDE, bounds } from './field.ts';
 import { BLOCK } from './mesh.ts';
-import type { Crate, Taken } from './body.ts';
-import { ARMS, Body, alongX, growBody } from './body.ts';
+import type { Crate, Rack, Taken } from './body.ts';
+import { ARMS, BAYS, Body, FORE, PITCH, alongX, bayOf, growBody } from './body.ts';
 import { MODELS, mound, roots } from './kinds.ts';
 import type { Grow } from './kinds.ts';
 import type { Frame, V3 } from './sculpt.ts';
-import { Sculpt, add, clamp, inFrame, mul, rng } from './sculpt.ts';
+import { Sculpt, add, inFrame, mul, rng, smooth, unit } from './sculpt.ts';
 import type { Part } from './index.ts';
 
 /** A part with its place found. */
-export type Placed = { readonly part: Part; readonly index: number; readonly at: number; readonly around: number; readonly frame: Frame; readonly root: V3; readonly mid: V3; readonly reach: number };
+export type Placed = { readonly part: Part; readonly index: number; readonly at: number; readonly around: number; readonly frame: Frame; readonly root: V3; readonly mid: V3; readonly reach: number; /** the middle and size of all of it, for the eye */ readonly seen: V3; readonly wide: number };
 export type Plan = {
   readonly prims: Float32Array; readonly tables: Float32Array; readonly crates: readonly Crate[]; readonly placed: readonly Placed[];
   readonly sculpt: Sculpt; readonly body: Body; readonly g: number; readonly tone: number; readonly arms: readonly V3[];
@@ -20,67 +20,117 @@ export type Block = { readonly key: number; readonly x: number; readonly y: numb
 
 const gap = (a: number, b: number) => { const d = Math.abs(a - b) % 4; return d > 2 ? 4 - d : d; };
 
-/** A place for every part: its own if it names one, else the freest of those its kind likes, the same one for the same id. */
+const model = (p: Part) => MODELS[p.kind] ?? MODELS['gland']!;
+const isCrate = (p: Part) => p.kind === 'container';
+/** A part that says where along her it is and not which way round has joined her: it has one of the sixteen bays. */
+const racked = (p: Part) => isCrate(p) || (p.at !== undefined && p.around === undefined);
+
+/** A place for every part: its own if it names one, else the freest of those its kind likes, the same one for the same id. A crate in a rack is never grown over. */
 export function settle(parts: readonly Part[], memory: Map<string, readonly [number, number]>): (readonly [number, number])[] {
-  const out: (readonly [number, number] | null)[] = parts.map((p) => (p.at !== undefined && p.around !== undefined ? [p.at, p.around] : null));
+  const out: (readonly [number, number] | null)[] = parts.map((p) => (racked(p) ? [p.at ?? 0.5, 1] : p.at !== undefined && p.around !== undefined ? [p.at, p.around] : null));
   const used: (readonly [number, number, number])[] = [];
-  parts.forEach((p, i) => { const o = out[i]; if (o) used.push([o[0], o[1], p.size ?? 1]); });
+  parts.forEach((p, i) => { const o = out[i]; if (o && !racked(p)) used.push([o[0], o[1], p.size ?? 1]); });
+  // the open side of the cage is for what has a bay
+  const blocked = (at: number, around: number, size: number) => { const x = alongX(at); return around > 0.42 && around < 1.55 && x < FORE + 0.5 * size && x > FORE - PITCH * BAYS - 0.4 * size; };
   parts.forEach((p, i) => {
     if (out[i]) return;
-    const m = MODELS[p.kind] ?? MODELS['gland']!, kept = memory.get(p.id);
-    let best: readonly [number, number] = kept ?? [0.5, 0];
-    if (!kept) {
-      const r = rng(p.id + p.kind);
+    const m = model(p), size = p.size ?? 1, key = `${p.id}|${p.kind}|${p.at ?? ''}`, kept = memory.get(key);
+    let best: readonly [number, number] = kept ?? [p.at ?? 0.5, 0];
+    if (!kept || blocked(kept[0], kept[1], size)) {
+      // a part that names where along her it is goes to the same side whatever it is called
+      const r = rng(p.at === undefined ? p.id + p.kind : `${p.kind}${p.at.toFixed(3)}`), w = m.where[2];
       let top = -1e9;
-      for (let c = 0; c < 28; c++) {
-        const at = p.at ?? m.where[0] + (m.where[1] - m.where[0]) * r();
-        const w = m.where[2], around = p.around ?? w[Math.floor(r() * w.length)]! + (r() - 0.5) * 0.28;
+      for (let c = 0; c < 36; c++) {
+        const at = p.at ?? m.where[0] + (m.where[1] - m.where[0]) * r(), around = p.around ?? w[Math.floor(r() * w.length)]! + (r() - 0.5) * 0.28;
         let near = 9;
-        for (const u of used) near = Math.min(near, Math.hypot((u[0] - at) * 16.6, gap(u[1], around) * 2.5) - 0.42 * (u[2] + (p.size ?? 1)));
-        const s = Math.min(near, 2.4) + r() * 0.25;
+        for (const u of used) near = Math.min(near, Math.hypot((u[0] - at) * 16.4, gap(u[1], around) * 2.5) - 0.42 * (u[2] + size));
+        // the side she shows is the better one
+        const s = Math.min(near, 2.2) + r() * 0.25 + (around > -0.4 ? 0.7 : 0) - (blocked(at, around, size) ? 6 : 0);
         if (s > top) { top = s; best = [at, around]; }
       }
-      memory.set(p.id, best);
+      memory.set(key, best);
     }
     out[i] = best;
-    used.push([best[0], best[1], p.size ?? 1]);
+    used.push([best[0], best[1], size]);
   });
   return out as (readonly [number, number])[];
 }
 
-export function plan(parts: readonly Part[], seed: number, memory: Map<string, readonly [number, number]>): Plan {
-  const places = settle(parts, memory), S = new Sculpt();
-  const taken: Taken[] = [];
-  let weight = 0;
+const PAINT = [0, 1, 2, 3, 4, 5, 3, 0, 1, 2, 4, 3, 5, 0, 2, 1];
+/** Who has which rack: each the one its place along her names, or the nearest free one. */
+function racksOf(parts: readonly Part[], bare: boolean, tone: number): Rack[] {
+  const free = new Set(Array.from({ length: BAYS * 2 }, (_, i) => i)), out: Rack[] = [];
   parts.forEach((p, i) => {
-    const m = MODELS[p.kind] ?? MODELS['gland']!, size = (p.size ?? 1) * (1 - 0.6 * (p.hurt ?? 0)), [at, around] = places[i]!;
-    if ((p.origin ?? m.origin) !== 'cargo') weight += size * (1 + 0.25 * (p.level ?? 0));
-    taken.push({ x: alongX(at), phi: (around * Math.PI) / 2, size, mass: m.mass * size });
+    if (!racked(p)) return;
+    const want = Math.round((((p.at ?? 0.5) - 0.17) / 0.66) * 16 - 0.5);
+    let best = -1;
+    for (const f of free) if (best < 0 || Math.abs(f - want) < Math.abs(best - want)) best = f;
+    if (best < 0) return;
+    free.delete(best); out.push({ slot: best, part: i + 1 + ARMS, paint: PAINT[best]!, crate: isCrate(p) });
   });
-  const tone = 1 - Math.exp(-weight / 30), g = Math.round(tone * 7) / 7;
-  const body = new Body(g, taken), crates: Crate[] = [];
-  const arms = growBody(S, body, crates, taken, parts.length, String(seed));
+  if (!bare && !parts.some(isCrate)) { const n = Math.round(16 - 7 * Math.min(1, tone * 1.15)); let k = 0; for (let s = 15; s >= 0 && k < n; s--) if (free.has(s)) { out.push({ slot: s, part: 0, paint: PAINT[s]!, crate: true }); k++; } }
+  return out;
+}
+
+/** How far the list has carried her: what she set out with counts for little, what she took on the way for much. */
+export function toneOf(parts: readonly Part[]): number {
+  let w = 0;
+  for (const p of parts) if (!isCrate(p)) w += (p.size ?? 1) * (1 + 0.3 * (p.level ?? 0)) * (p.kind === 'arm' ? 0.15 : (p.size ?? 1) < 0.9 ? 0.12 : 1);
+  return 1 - Math.exp(-((w / 13) ** 1.35));
+}
+export const STEPS = 9;
+export const stepOf = (tone: number) => Math.round(tone * STEPS) / STEPS;
+
+/** The frame of what a part in a bay reaches out with. */
+function reachOf(B: Body, out: 'up' | 'down' | undefined, bay: V3, row: number, z: number): Frame {
+  if (out === 'up') return B.frame(bay[0], 0.3, z * 0.92);
+  if (out === 'down' && row === 1) return B.frame(bay[0], 2.3, z * 0.95);
+  const n = unit([0, 0.1, 1]), f: V3 = [1, 0, 0], k = z * 0.74;
+  return { o: [bay[0], bay[1], bay[2] + 0.12], f, n, s: [0, -n[2], n[1]], z: k };
+}
+/** What lies in the bay itself: folded flesh that has filled the place of a crate and taken hold of the frames, and a cord to what it reaches out with. */
+function organ(S: Sculpt, c: V3, kind: string, out: 'up' | 'down' | undefined, F: Frame, r: () => number): void {
+  const metal = MODELS[kind]?.origin === 'taken', X: V3 = [1, 0, 0], Y: V3 = [0, 1, 0], at = (x: number, y: number, z: number): V3 => [c[0] + x, c[1] + y, c[2] + z];
+  S.sac(at(0, 0, -0.1), X, Y, 0.56, 0.42, 0.36, { is: 'raw', k: 0.2, own: 0.6 });
+  if (out !== undefined) { // a gut, coiled and full
+    let q = 0.32 + 0.1 * r(), a = r() * 6;
+    const P: V3[] = [];
+    for (let i = 0; i < 9; i++) { P.push(at(Math.cos(a) * q * 1.12, Math.sin(a) * q * 0.72, 0.24 + 0.09 * Math.sin(i * 2.2))); a += 1.05 + 0.3 * r(); q = Math.max(0.07, q - 0.03); }
+    S.tube(P, P.map((_, i) => 0.115 + 0.03 * Math.sin(i * 1.7)), { is: kind === 'arm' || kind === 'tendril' ? 'raw' : 'wet', k: 0.045, ring: 0.009, rings: 6, fine: 4 });
+    const e = F.o, m: V3 = [(c[0] + e[0]) / 2 - 0.1, (c[1] + e[1]) / 2, Math.max(c[2], e[2]) + 0.34];
+    for (const d of [-0.2, 0.05, 0.26]) S.tube([at(d, 0, 0.24), [m[0] + d * 0.8, m[1], m[2]], [e[0] + d * 0.6, e[1], e[2] + 0.05]], [0.05, 0.075, 0.09], { is: d > 0 ? 'tendon' : 'skin', k: 0.12, fine: 4 });
+  }
+  // to the frames on either side
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.3 * r(), u = Math.cos(a), v = Math.sin(a); S.tube([at(u * 0.68, v * 0.46, 0.3), at(u * 0.52, v * 0.33, 0.27), at(u * 0.3, v * 0.2, metal ? 0.2 : 0.25)], [0.085, 0.055, 0.02], { is: i % 2 ? 'tendon' : 'skin', k: 0.12, fine: 3 }); }
+}
+
+export function plan(parts: readonly Part[], seed: number, memory: Map<string, readonly [number, number]>, bare: boolean, step?: number): Plan {
+  const S = new Sculpt(), tone = toneOf(parts), g = step ?? stepOf(tone), racks = racksOf(parts, bare, g), places = settle(parts, memory), taken: Taken[] = [];
+  parts.forEach((p, i) => { const [at, around] = places[i]!; if (!racked(p)) taken.push({ x: alongX(at), phi: (around * Math.PI) / 2, size: p.size ?? 1, mass: model(p).mass * (p.size ?? 1) }); });
+  const shape = smooth(0.34, 1, g), body = new Body(shape, taken, racks), crates: Crate[] = [];
+  const arms = growBody(S, body, crates, racks, !bare && !parts.some((p) => p.id.startsWith('arm')), String(seed));
 
   const placed: Placed[] = parts.map((part, i) => {
-    const m = MODELS[part.kind] ?? MODELS['gland']!, [at, around] = places[i]!, hurt = clamp(part.hurt ?? 0);
-    const z = 0.92 * (part.size ?? 1) * (1 + 0.1 * (part.level ?? 0)) * (1 - 0.35 * hurt);
-    const F = body.frame(alongX(at), (around * Math.PI) / 2, z), r = rng(part.id);
-    S.part = i + 1 + ARMS;
+    const m = model(part), [at, around] = places[i]!, gone = (part.hurt ?? 0) >= 0.98, index = i + 1 + ARMS;
+    const z = 0.92 * (part.size ?? 1) * (1 + 0.1 * (part.level ?? 0));
+    const slot = racked(part) ? racks.find((k) => k.part === index)?.slot : undefined, r = rng(part.id), bay = slot === undefined ? null : bayOf(body, slot);
+    const F = bay === null ? body.frame(alongX(at), (around * Math.PI) / 2, z) : reachOf(body, m.out, bay, slot! & 1, z);
+    if (isCrate(part)) { const c = crates.find((k) => k.part === index), q = c?.c ?? F.o; return { part, index, at, around, frame: { ...F, n: [0, 0, 1] as V3 }, root: q, mid: q, reach: 0.55, seen: q, wide: 0.6 }; }
+    S.part = index;
     const p = (f: number, n: number, s: number) => inFrame(F, f, n, s);
-    const G: Grow = { S, F, r, level: part.level ?? 0, p, d: (f, n, s) => [F.f[0] * f + F.n[0] * n + F.s[0] * s, F.f[1] * f + F.n[1] * n + F.s[1] * s, F.f[2] * f + F.n[2] * n + F.s[2] * s], hang: (a, down) => add(a, [0, -down, 0]), z };
+    const G: Grow = { S, F, r, level: part.level ?? 0, p, d: (f, n, s) => [F.f[0] * f + F.n[0] * n + F.s[0] * s, F.f[1] * f + F.n[1] * n + F.s[1] * s, F.f[2] * f + F.n[2] * n + F.s[2] * s], hang: (a, down) => add(a, [0, -down, 0]), z: F.z, g: shape };
     const from = S.forms.length;
-    if (hurt >= 0.98) { // a scar: a puckered hollow with ridges drawn into it
+    if (gone) { // a scar: a puckered hollow with ridges drawn into it
       mound(G, 0.6, 0.16, 0.5); roots(G, 8, 0.7, 0.07, { is: 'raw' });
       S.sac(p(0, 0.2, 0), F.f, F.n, 0.34 * z, 0.14 * z, 0.2 * z, { is: 'wet', layer: LAYER.CUT, k: 0.12 });
-    } else {
-      m.grow(G);
-      if (part.kind === 'container') { const c = p(0, 0.38, 0); crates.push({ c, x: F.f, y: F.n, a: 0.92 * z, b: 0.26 * z, d: 0.25 * z, paint: r(), seed: r(), part: i + 1 + ARMS }); S.crate(c, F.f, F.n, 0.92 * z, 0.26 * z, 0.25 * z); }
-    }
+    } else m.grow(G);
+    if (bay !== null) organ(S, bay, part.kind, m.out, F, r);
     // its middle, for the pointer and the camera
     let lo: V3 = [1e9, 1e9, 1e9], hi: V3 = [-1e9, -1e9, -1e9];
     for (let k = from; k < S.forms.length; k++) { const f = S.forms[k]!; if (f[AT.own]! < 0.8) continue; const q = f[AT.br]! * 0.6; lo = [Math.min(lo[0], f[AT.bx]! - q), Math.min(lo[1], f[AT.by]! - q), Math.min(lo[2], f[AT.bz]! - q)]; hi = [Math.max(hi[0], f[AT.bx]! + q), Math.max(hi[1], f[AT.by]! + q), Math.max(hi[2], f[AT.bz]! + q)]; }
     if (lo[0] > hi[0]) { lo = add(F.o, [-z / 2, -z / 2, -z / 2]); hi = add(F.o, [z / 2, z / 2, z / 2]); }
-    return { part, index: i + 1 + ARMS, at, around, frame: F, root: F.o, mid: mul(add(lo, hi), 0.5), reach: Math.max(0.35 * z, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2) };
+    const seen = mul(add(lo, hi), 0.5), wide = Math.max(0.35 * z, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2);
+    return { part, index, at, around, frame: F, root: bay ?? F.o, mid: bay === null ? seen : [bay[0], bay[1], bay[2] + 0.3] as V3, reach: bay === null ? wide : 0.55, seen, wide };
   });
 
   // in the order they join; a chain stays together
@@ -128,7 +178,7 @@ export function blocks(p: Plan, h: number): Map<number, Block> {
     for (const i of l) if (P[i * STRIDE + AT.layer]! !== LAYER.CUT && P[i * STRIDE + AT.layer]! !== LAYER.METALCUT && P[i * STRIDE + AT.layer]! !== LAYER.CRATE) { solid = true; break; }
     if (!solid) continue;
     const f = far.get(key) ?? [], i = (key % 1024) - OFF, j = (Math.floor(key / 1024) % 1024) - OFF, k = Math.floor(key / 1048576) - OFF;
-    let m = 5381;
+    let m = Math.imul(5381, Math.round(h * 1e6));
     for (const q of l) m = Math.imul(m ^ marks[q]!, 16777619);
     for (const q of f) m = Math.imul(m ^ marks[q]!, 16777619);
     m = Math.imul(m ^ l.length, 16777619);

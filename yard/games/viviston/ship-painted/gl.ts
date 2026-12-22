@@ -1,0 +1,121 @@
+// The little of WebGL 2 that is needed: programs, grids of points, and pictures with their relief.
+
+export type GL = WebGL2RenderingContext;
+export type Pic = { readonly w: number; readonly h: number; readonly top: number; readonly skin: WebGLTexture; readonly relief: WebGLTexture; readonly mean: readonly [number, number, number] };
+
+const info: Record<string, { w: number; h: number; top: number }> = Object.values(import.meta.glob<Record<string, { w: number; h: number; top: number }>>("../art/index.json", { eager: true, import: "default" }))[0] ?? {};
+const files = import.meta.glob<string>("../art/{ship,hand,part}/*.webp", { eager: true, query: "?url", import: "default" });
+/** The names of the pictures that have come, such as `ship/body-0`. */
+export const pictures: readonly string[] = Object.keys(info).filter((k) => files[`../art/${k}.webp`] !== undefined && files[`../art/${k}.relief.webp`] !== undefined);
+export const urlOf = (name: string): string | undefined => files[`../art/${name}.webp`];
+export const sizeOf = (name: string): { w: number; h: number; top: number } | undefined => info[name];
+
+export type Program = { readonly it: WebGLProgram; readonly at: (name: string) => WebGLUniformLocation | null };
+export function program(gl: GL, vertex: string, fragment: string): Program {
+  const it = gl.createProgram();
+  for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
+    const s = gl.createShader(kind) as WebGLShader;
+    gl.shaderSource(s, `#version 300 es\nprecision highp float;precision highp sampler2D;\n${text}`);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(`${gl.getShaderInfoLog(s)}`);
+    gl.attachShader(it, s);
+  }
+  gl.bindAttribLocation(it, 0, "at");
+  gl.linkProgram(it);
+  if (!gl.getProgramParameter(it, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`${gl.getProgramInfoLog(it)}`);
+  const known = new Map<string, WebGLUniformLocation | null>();
+  return { it, at: (name) => { let l = known.get(name); if (l === undefined) known.set(name, (l = gl.getUniformLocation(it, name))); return l; } };
+}
+
+export type Grid = { readonly vao: WebGLVertexArrayObject; readonly count: number };
+/** A sheet of nx by ny cells over 0..1, 0..1. */
+export function grid(gl: GL, nx: number, ny: number): Grid {
+  const at = new Float32Array((nx + 1) * (ny + 1) * 2), ix = new Uint32Array(nx * ny * 6);
+  let k = 0;
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { at[k++] = i / nx; at[k++] = j / ny; }
+  k = 0;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; ix.set([a, a + 1, b, b, a + 1, b + 1], k); k += 6; }
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, at, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return { vao, count: ix.length };
+}
+
+const image = async (url: string): Promise<ImageBitmap> => createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+
+/** Pictures, each loaded once. */
+export class Pictures {
+  private readonly had = new Map<string, Promise<Pic | null>>();
+  private readonly ready = new Map<string, Pic>();
+  private pack: Program | null = null;
+  readonly blank: Pic;
+  constructor(private readonly gl: GL, private readonly sheet: Grid) {
+    const dot = (v: readonly number[]): WebGLTexture => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(v)); return t; };
+    this.blank = { w: 1, h: 1, top: 0, skin: dot([0, 0, 0, 0]), relief: dot([128, 128, 0, 0]), mean: [0.2, 0.15, 0.15] };
+  }
+  /** The picture if it is there now; asking for it brings it. */
+  now(name: string): Pic | null { const p = this.ready.get(name); if (p !== undefined) return p; void this.get(name); return null; }
+  get(name: string): Promise<Pic | null> {
+    let p = this.had.get(name);
+    if (p === undefined) this.had.set(name, (p = this.load(name).catch((e: unknown) => { console.warn("a picture did not come", name, e); return null; })));
+    return p;
+  }
+  private async load(name: string): Promise<Pic | null> {
+    const { gl } = this, size = info[name], a = files[`../art/${name}.webp`], b = files[`../art/${name}.relief.webp`];
+    if (size === undefined || a === undefined || b === undefined) return null;
+    const [skinPic, reliefPic] = await Promise.all([image(a), image(b)]);
+    const soft = gl.getExtension("EXT_texture_filter_anisotropic");
+    const settle = (t: WebGLTexture): void => {
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      if (soft !== null) gl.texParameterf(gl.TEXTURE_2D, soft.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    };
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    const skin = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, skin);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, skinPic);
+    settle(skin);
+    // The four grey tiles of the relief become the four channels of one texture.
+    const tiles = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tiles);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, reliefPic);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    const w = reliefPic.width >> 1, h = reliefPic.height >> 1, relief = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, relief);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    this.pack ??= program(gl, "in vec2 at;void main(){gl_Position=vec4(at*2.-1.,0.,1.);}",
+      "uniform sampler2D t;uniform ivec2 s;out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy);o=vec4(texelFetch(t,p,0).r,texelFetch(t,p+ivec2(s.x,0),0).r,texelFetch(t,p+ivec2(0,s.y),0).r,texelFetch(t,p+s,0).r);}");
+    const f = gl.createFramebuffer(), view = gl.getParameter(gl.VIEWPORT) as Int32Array, was = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, relief, 0);
+    gl.viewport(0, 0, w, h);
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(this.pack.it);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tiles);
+    gl.uniform1i(this.pack.at("t"), 0);
+    gl.uniform2i(this.pack.at("s"), w, h);
+    gl.bindVertexArray(this.sheet.vao);
+    gl.drawElements(gl.TRIANGLES, this.sheet.count, gl.UNSIGNED_INT, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, was);
+    gl.viewport(view[0] ?? 0, view[1] ?? 0, view[2] ?? 1, view[3] ?? 1);
+    gl.deleteFramebuffer(f);
+    gl.deleteTexture(tiles);
+    settle(relief);
+    skinPic.close(); reliefPic.close();
+    const pic: Pic = { ...size, skin, relief, mean: [0.3, 0.2, 0.2] };
+    this.ready.set(name, pic);
+    return pic;
+  }
+}

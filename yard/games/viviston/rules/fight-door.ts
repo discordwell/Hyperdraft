@@ -19,8 +19,10 @@ export type FightSetup = {
   readonly blood: number;
   readonly bloodMax: number;
   readonly containers: number;
-  /** Quarters of the city that fire with her each turn. 0 in every fight but the last. */
+  /** Quarters of the city still lit, in every fight. Every shot of every foe hits `harderAt(lights)` harder (rules/siege.ts): the fight adds it, the run does not. */
   readonly lights: number;
+  /** Quarters that fire with her each turn: all that are lit in the last fight, 0 in every other. */
+  readonly city: number;
   /** The numbers as her people, her arms and the difficulty bend them. */
   readonly rules: Rules;
   /** What was done at the last stops changes how it begins. */
@@ -86,6 +88,7 @@ export const pocket = (earned: Use[], blood: Pick<Hands, "blood" | "bloodMax">):
   lose: (id) => void earned.push({ v: "lose", id }),
   further: () => void earned.push({ v: "further" }),
   home: () => void earned.push({ v: "home" }),
+  know: (what) => void earned.push({ v: "know", what }),
   parts: (family, rarity) => void earned.push({ v: "parts", family, rarity }),
   person: () => void earned.push({ v: "person" }),
   gain: (id) => void earned.push({ v: "gain", id }),

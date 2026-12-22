@@ -7,11 +7,17 @@ import type { Arm, Card, CardInDeck, Face, Family, Hook, Person, Rarity, Rules, 
 /** What a verb may look at when it is weighed, or asked whether it can be done. */
 export type Look = {
   readonly act: number;
+  readonly acts: number;
   readonly blood: number;
   readonly bloodMax: number;
   readonly containers: number;
   readonly racks: number;
   readonly lights: number;
+  readonly lightsMax: number;
+  /** What a day costs in blood once no quarter is lit. */
+  readonly dark: number;
+  /** What she can still be told of: there is one ahead, and she does not know. */
+  readonly knowable: readonly string[];
   readonly deck: readonly CardInDeck[];
   readonly people: readonly string[];
   readonly arms: readonly string[];
@@ -26,6 +32,8 @@ export type Verb<P, C = never> = {
   rule?(rules: Rules, p: P): void;
   /** Whether it can be done, for a price that must be paid. Absent: always. */
   can?(at: Look, p: P, t: Tongue<C>): boolean;
+  /** Whether it would come to nothing now, for a gain: a choice that gains nothing cannot be made. Absent: never. */
+  idle?(at: Look, p: P, t: Tongue<C>): boolean;
   /** Without a full stop: "Take on 2 containers". */
   words(p: P, t: Tongue<C>): string;
   /** In points of blood: done once, or standing for a whole run. A price is worth less than nothing. */
@@ -101,6 +109,8 @@ export type Tongue<C> = {
   name(id: string): string;
   run(c: C, uses: readonly Use[]): void;
   can(uses: readonly Use[], at: Look): boolean;
+  /** Whether none of these would come to anything. */
+  idle(uses: readonly Use[], at: Look): boolean;
   words(uses: readonly Use[]): string;
   worth(uses: readonly Use[], at: Look): number;
   makes(uses: readonly Use[]): readonly string[];
@@ -157,6 +167,7 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
       }
     },
     can: (uses, at) => uses.every((u) => verbOf(u).can?.(at, u, t) ?? true),
+    idle: (uses, at) => uses.length > 0 && uses.every((u) => verbOf(u).idle?.(at, u, t) ?? false),
     words: (uses) => uses.map((u) => `${verbOf(u).words(u, t)}.`).join(" "),
     worth: (uses, at) => uses.reduce((sum, u) => sum + verbOf(u).worth(u, at, t), 0),
     makes: (uses) => kinds(uses, "makes"),

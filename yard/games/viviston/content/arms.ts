@@ -1,4 +1,4 @@
-// Stand-in arms: four plain ones to begin with, and one of three odd ones after each of the first two bosses.
+// Stand-in arms: five plain ones to begin with, and one of three odd ones after each of the first two bosses.
 
 import type { Arm } from "../rules/types.ts";
 import type { AnyUse } from "./verbs.ts";

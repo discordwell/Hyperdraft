@@ -46,6 +46,14 @@ const PLACES = {
   "fight.1": { secs: B.FIGHT1, play: B.fight1 },
   "fight.2": { secs: B.FIGHT2, play: B.fight2 },
   "fight.3": { secs: B.FIGHT3, play: B.fight3 },
+  hard: { secs: B.HARD, play: B.hard },
+  "boss.1": { secs: B.BOSS1, play: B.boss1 },
+  "boss.2": { secs: B.BOSS2, play: B.boss2 },
+  "boss.3": { secs: B.BOSS3, play: B.boss3 },
+  quiet: { secs: B.QUIET, play: B.quiet },
+  port: { secs: B.PORT, play: B.port },
+  won: { secs: B.WON, play: B.won },
+  lost: { secs: B.LOST, play: B.lost },
 } as const satisfies Record<string, { readonly secs: number; play(ctx: BaseAudioContext, grown: number): void }>;
 export type Place = keyof typeof PLACES;
 
@@ -73,8 +81,15 @@ function placeOf(o: Observation): Place {
   const n = act3(o.act);
   const p = o.page;
   if ("at" in p) {
-    if (p.at === "fight") return `fight.${n}`;
+    if (p.at === "fight") return p.rank === "boss" ? `boss.${n}` : p.rank === "hard" ? "hard" : `fight.${n}`;
+    if (p.at === "end") return p.won ? "won" : "lost";
+    if (p.at === "port" || p.at === "quiet") return p.at;
+    return `chart.${n}`;
   }
+  // What is asked in a port or in quiet water is asked there.
+  if (p.ask === "home") return "port";
+  if (p.ask === "further") return p.price > 0 ? "port" : "quiet";
+  if (p.ask === "parts" && p.from === "grow") return "quiet";
   return `chart.${n}`;
 }
 

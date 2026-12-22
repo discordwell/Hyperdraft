@@ -1,0 +1,60 @@
+// The board on a page: its canvases over her, what is touched, its keys, and the small card. The game's page and the
+// bench both put it up through this.
+
+import { CSS } from "./board.css.ts";
+import type { Told } from "./seam.ts";
+import type { Options, Shown } from "./stage.ts";
+import { Stage } from "./stage.ts";
+
+export type Mounted = { show(s: Shown): void; size(w: number, h: number, bar: number, phone: boolean): void; dispose(): void; readonly stage: Stage };
+
+/** `layers`: where the canvases go, over her and under the page. `page`: where the touch and the small card go. */
+export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "tell">): Mounted {
+  if (document.getElementById("hff-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hff-css", textContent: CSS }));
+  const host = Object.assign(document.createElement("div"), { id: "hff" }), touch = Object.assign(document.createElement("div"), { className: "hff-touch" }), card = Object.assign(document.createElement("div"), { className: "hff-tell" });
+  touch.dataset["solid"] = "";
+  layers.append(host); page.append(touch, card);
+  let phone = false, said: Told | null = null;
+  const tell: Options["tell"] = (what) => {
+    if (what === null) { if (said !== null) card.style.visibility = "hidden"; said = null; return; }
+    const { told, at } = what;
+    if (said === null || said.title !== told.title || said.words !== told.words || said.now !== told.now) {
+      const line = (name: string, text: string | undefined): readonly HTMLElement[] => (text === undefined || text === "" ? [] : [Object.assign(document.createElement("p"), { className: name, textContent: text })]);
+      card.replaceChildren(Object.assign(document.createElement("b"), { textContent: told.title }), ...line("words", told.words), ...line("now", told.now), ...line("next", told.next));
+    }
+    said = told;
+    // Beside it, on the side with more room, and never over it.
+    const { offsetWidth: w, offsetHeight: h } = card, right = at.x + at.r + 18 + w < innerWidth;
+    card.style.left = `${right ? at.x + at.r + 18 : Math.max(8, at.x - at.r - 18 - w)}px`;
+    card.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, at.y - h * 0.4))}px`;
+    card.style.visibility = "visible";
+  };
+  const stage = new Stage(host, { ...o, tell });
+  const spot = (e: PointerEvent | MouseEvent) => ({ x: e.clientX, y: e.clientY });
+  const cursor = (): void => { touch.dataset["hand"] = stage.holding ? "shut" : stage.canTake ? "open" : ""; };
+  touch.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; touch.setPointerCapture(e.pointerId); stage.down(spot(e)); cursor(); });
+  touch.addEventListener("pointermove", (e) => { stage.move(spot(e)); cursor(); });
+  touch.addEventListener("pointerup", (e) => { if (e.button !== 0) return; stage.up(spot(e)); if (e.pointerType === "touch") stage.leave(); cursor(); });
+  touch.addEventListener("pointercancel", () => stage.cancel());
+  touch.addEventListener("pointerleave", () => stage.leave());
+  touch.addEventListener("contextmenu", (e) => { e.preventDefault(); stage.other(spot(e)); });
+  const key = (e: KeyboardEvent): void => {
+    if (e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName))) return;
+    // Something is open over the page: its keys are its own.
+    if (document.querySelector("[role=dialog]") !== null) return;
+    if (/^[1-9]$/.test(e.key)) stage.pick(+e.key);
+    else if (e.key === "ArrowRight" || e.key === "ArrowLeft") stage.step(e.key === "ArrowRight" ? 1 : -1);
+    else if (e.key === "Enter" && stage.holding) stage.confirm();
+    else if (e.key === "Escape" && stage.holding) stage.cancel();
+    else if (e.key === " ") stage.end();
+    else return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  };
+  addEventListener("keydown", key, true);
+  return {
+    stage,
+    show: (s) => stage.show(s),
+    size(w, h, bar, isPhone) { phone = isPhone; card.dataset["form"] = phone ? "phone" : "desk"; stage.size(w, h, bar, phone); },
+    dispose() { removeEventListener("keydown", key, true); stage.dispose(); host.remove(); touch.remove(); card.remove(); },
+  };
+}
