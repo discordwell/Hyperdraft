@@ -108,6 +108,7 @@
 .mx-pt .t-then { font-size: .8em; }
 .mx-counters { position: absolute; right: 3cqw; top: 3cqw; min-width: 1.5em; padding: .12em .3em; border-radius: 1em; background: #0f8a4b; color: #fff; font: 800 max(13px, 9.5cqw)/1.1 var(--t-font); text-align: center; box-shadow: 0 1px 4px rgb(0 0 0 / .5); }
 .mx-damage { position: absolute; right: 31cqw; bottom: 1cqw; min-width: 1.5em; padding: .16em .3em; border-radius: 1em; background: var(--t-bad); color: #fff; font: 800 max(12px, 8.5cqw)/1.1 var(--t-font); text-align: center; animation: mx-pop .16s .26s backwards; }
+.mx-damage.mx-hurt { z-index: 2; box-shadow: 0 0 0 2px var(--mx-paper); font-size: max(15px, 12cqw); animation: none; }
 .mx-signs { position: absolute; left: 2.5cqw; top: 2.5cqw; display: flex; flex-wrap: wrap; gap: 1.5cqw; max-width: 70cqw; }
 .mx-signs i { display: grid; place-items: center; width: max(17px, 12.5cqw); height: max(17px, 12.5cqw); border-radius: 50%; background: rgb(255 253 246 / .94); color: var(--mx-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .4); }
 .mx-signs svg { width: 72%; height: 72%; }
@@ -180,14 +181,14 @@
 .mx-buttons { right: 20px; bottom: 16px; z-index: 14; display: grid; gap: 8px; width: 200px; }
 .mx-beside { display: flex; justify-content: flex-end; gap: 6px; }
 .mx-small.t-button { flex: 1; min-height: 36px; padding: 0 8px; background: rgb(255 253 246 / .75); color: var(--mx-ink); font-size: 14px; white-space: nowrap; }
-.mx-stop.t-button { flex: none; width: 40px; filter: grayscale(1); opacity: .7; } .mx-stop.mx-on.t-button { background: #fff; filter: none; opacity: 1; box-shadow: 0 0 0 3px var(--t-accent); }
+.mx-stop.t-button { flex: none; opacity: .72; } .mx-stop.mx-on.t-button { background: #fff; opacity: 1; box-shadow: 0 0 0 3px var(--t-accent); }
 .mx-buttons .t-end { min-height: 58px; font-size: 20px; line-height: 1.1; }
 /* On the line between the two sides, where it covers nothing that can be the answer; in a fight, just over the hand. */
 .mx-asked { left: 50%; bottom: calc(100% - (var(--far) + var(--row) + var(--mid) / 2)); translate: 0 50%; z-index: 13; display: flex; align-items: center; gap: 14px; max-width: min(760px, 94cqw); padding: 7px 20px 7px 8px; border-radius: 14px; background: var(--mx-paper); box-shadow: 0 10px 34px rgb(20 14 30 / .35); transform: translateX(-50%); }
 .mx[data-fight] .mx-asked, .mx-asked[data-kind=mulligan] { translate: none; bottom: calc(100% - (var(--far) + 2 * var(--row) + var(--mid) + var(--near)) - 6px); }
 .mx-asked p { font: 700 20px/1.25 var(--t-font); }
 .mx-asked-from { flex: none; width: 62px; height: 46px; overflow: hidden; border-radius: 8px; }
-.mx-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .mx-answers .t-button { background: #ece7da; color: var(--mx-ink); } .mx-answers .t-main { background: var(--t-accent); color: var(--t-accent-ink); }
+.mx-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .mx-answers .t-button { min-height: 48px; font-size: 19px; background: #ece7da; color: var(--mx-ink); } .mx-answers .t-main { background: var(--t-accent); color: var(--t-accent-ink); }
 .mx-new-hand { display: grid; } .mx-new-hand small { font-weight: 500; font-size: 13px; }
 .mx-asked[data-kind=mulligan] { padding: 14px 20px; } .mx-asked[data-kind=mulligan] .mx-answers { margin: 0; } .mx-asked[data-kind=mulligan] .t-button { min-height: 54px; font-size: 19px; }
 
@@ -224,7 +225,7 @@
   .mx-beside { gap: 4px; } .mx-small.t-button { min-height: 44px; font-size: 13px; }
   .mx-stack { right: 6px; width: 104px; top: 38cqh; } .mx-item { width: 104px; } .mx-item:not([data-next]) { width: 92px; margin-right: 12px; } .mx-item + .mx-item { margin-top: -120px; }
   .mx-ability { font-size: 11px; } .mx-ability .t-painting { height: 54px; }
-  .mx-asked { width: max-content; } .mx-asked p { font-size: 16px; } .mx-asked-from { width: 56px; height: 44px; }
+  .mx-asked { width: max-content; } .mx .mx-asked:not([data-kind=mulligan]) { translate: none; bottom: 88px; } .mx-asked p { font-size: 16px; } .mx-asked-from { width: 56px; height: 44px; }
   .mx-buried { bottom: 26cqh; max-width: 98cqw; overflow-x: auto; justify-content: flex-start; } .mx-buried-card { flex: none; width: 92px; }
   .mx-again { bottom: 60px; } .mx-again-card { width: 50px; }
   .mx-use { padding: 12px; font-size: 14px; white-space: normal; }
