@@ -155,10 +155,16 @@ class Mover extends Component<Drawn & { play: Play }> {
       const change = changeAt(prev.board, now, key.slice(5));
       const el = play.el(key)!;
       if (!change?.by || !r.width || (board && r.top > board.bottom)) continue;
+      // One that changes again while its last change is still in the air says both as one.
+      const last = [...this.over.querySelectorAll<HTMLElement>('.t-float')].find((f) => f.dataset.of === key);
+      const by = change.by + Number(last?.dataset.by ?? 0);
+      last?.remove();
+      if (!by) continue;
       const float = document.createElement('span');
+      Object.assign(float.dataset, { of: key, by: String(by) });
       float.className = 't-float';
-      float.dataset.way = (change.by > 0) === (el.dataset.good !== 'down') ? 'good' : 'bad';
-      float.textContent = `${change.by > 0 ? '+' : '−'}${Math.abs(change.by)}`;
+      float.dataset.way = (by > 0) === (el.dataset.good !== 'down') ? 'good' : 'bad';
+      float.textContent = `${by > 0 ? '+' : '−'}${Math.abs(by)}`;
       float.style.left = `${r.left + r.width / 2}px`;
       float.style.top = `${r.top + r.height / 2}px`;
       float.style.animationDelay = `${Math.min(nth++, 6) * 50}ms`;
