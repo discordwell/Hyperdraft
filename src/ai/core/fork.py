@@ -214,7 +214,7 @@ def _own_attributes(func: types.FunctionType, annotations: dict[str, Any]) -> di
         attributes["__type_params__"] = func.__type_params__
     if func.__name__ is not code.co_name:
         attributes["__name__"] = func.__name__
-    if func.__qualname__ is not code.co_qualname:
+    if func.__qualname__ is not getattr(code, "co_qualname", None):  # Python 3.10 and PyPy: the code does not know it
         attributes["__qualname__"] = func.__qualname__
     if func.__module__ is not func.__globals__.get("__name__"):
         attributes["__module__"] = func.__module__
@@ -230,6 +230,10 @@ def _dispatch_table() -> dict[type, Any]:
     for reducers in reversed(cloudpickle.Pickler.dispatch_table.maps):
         table.update(reducers)
     return table
+
+
+# PyPy's pickler is Python and goes by a table of types: there cloudpickle fills the table and has no such method.
+_cloudpickles = getattr(cloudpickle.Pickler, "reducer_override", lambda pickler, obj: NotImplemented)
 
 
 class _ForkPickler(cloudpickle.Pickler):
@@ -263,7 +267,7 @@ class _ForkPickler(cloudpickle.Pickler):
             return self._dynamic_function_reduce(obj)
         if _type_verdicts.get(kind) is False and not issubclass(kind, type):
             _PLAIN_TYPES.add(kind)
-        return super().reducer_override(obj)
+        return _cloudpickles(self, obj)
 
     def _dynamic_function_reduce(self, func: types.FunctionType) -> Any:
         """A function cloudpickle would pickle by value: by reference to its code and module, when they are exact."""

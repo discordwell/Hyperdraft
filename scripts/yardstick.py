@@ -56,15 +56,27 @@ def _value(text: str) -> Any:
 
 
 def _fields(held: Any) -> Sequence[str]:
-    """The names in a bot's settings: a dataclass or a NamedTuple."""
+    """The names in a bot's settings: a dataclass, a NamedTuple or a plain dict."""
     if dataclasses.is_dataclass(held) and not isinstance(held, type):
         return [f.name for f in dataclasses.fields(held)]
+    if isinstance(held, dict):
+        return [name for name in held if isinstance(name, str)]
     return getattr(held, "_fields", ())
 
 
+def _with(held: Any, name: str, value: Any) -> Any:
+    """The same settings with one changed; another bot may hold the old ones."""
+    if isinstance(held, dict):
+        return {**held, name: value}
+    return held._replace(**{name: value}) if isinstance(held, tuple) else dataclasses.replace(held, **{name: value})
+
+
+PARTS = ("planner", "mind", "thinker", "player")  # where a bot at the table keeps the one that thinks
+
+
 class Tuned:
-    """A bot with some of its settings changed: whatever it, its planner, mind or thinker keeps in a dataclass or a
-    NamedTuple (a budget, a level, weights). A planner made at the first decision is changed after it."""
+    """A bot with some of its settings changed: whatever it, its planner, mind, thinker or player keeps in a
+    dataclass, a NamedTuple or a dict (a budget, a level, weights). A planner made at the first decision is changed after it."""
 
     def __init__(self, bot: Any, changes: dict[str, Any]):
         self.bot, self.changes, self.done = bot, changes, False
@@ -75,14 +87,13 @@ class Tuned:
     def _set(self) -> None:
         if getattr(self.bot, "planner", self) is None:
             return
-        parts = [self.bot, *(part for name in ("planner", "mind", "thinker") if (part := getattr(self.bot, name, None)))]
+        parts = [self.bot, *(part for name in PARTS if (part := getattr(self.bot, name, None)))]
         for name, value in self.changes.items():
             found = False
             for part in parts:
                 for slot, held in list(getattr(part, "__dict__", {}).items()):
                     if name in _fields(held) and not _fields(part):
-                        setattr(part, slot, held._replace(**{name: value}) if isinstance(held, tuple) else
-                                dataclasses.replace(held, **{name: value}))
+                        setattr(part, slot, _with(held, name, value))
                         found = True
             if not found and name in getattr(parts[-1], "__dict__", {}):
                 setattr(parts[-1], name, value)
