@@ -15,7 +15,8 @@ import { BAR_H, HERO } from "../table.tsx";
 /** How many jars she has places for. */
 const PLACES = 3;
 
-export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send">) {
+/** `jars` false: a page that has them at hand already (the fight). */
+export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { readonly jars?: boolean }) {
   const o = props.model.shown ?? props.model.obs;
   if (o === null) return null;
   const hp = props.model.view?.hp ?? o.run.hp;
@@ -32,7 +33,7 @@ export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send">) {
       }
       right={
         <>
-          <Jars jars={run.favors ?? []} />
+          {props.jars !== false && <Jars jars={run.favors ?? []} />}
           <Opens glyph="deck" word="Deck" n={run.deck.length} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "Every card you own." }} />
           {run.map !== undefined && <Opens glyph="map" word="Map" control="map" onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the ways between them." }} />}
         </>

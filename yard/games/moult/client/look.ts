@@ -25,8 +25,8 @@ const RIBS = { starter: 0, common: 1, uncommon: 2, rare: 3, special: 1 } as cons
 function plate(kind: CardKind, rarity: keyof typeof RIBS): string {
   const k = KINDS[kind];
   const rib = rarity === "rare" ? INK.hornDark : rarity === "uncommon" ? INK.verdigris : INK.iron;
-  const ribs = Array.from({ length: RIBS[rarity] }, (_, i) => `<path d="${edge(54.5 + i * 4.6)}" fill="none" stroke="${rib}" stroke-width="${rarity === "rare" ? 2.2 : 1.7}"/>`).join("");
-  return sheet(`<path d="${CARD_SHAPE}" fill="${INK.flake}"/>${ribs}<path d="M9 0H191L200 9V49C167 60 133 60 100 49C67 60 33 60 0 49V9Z" fill="${k.lame}"/><g transform="translate(90 252) scale(.84)" opacity=".55">${DRAWN[k.glyph]!.svg.replaceAll("currentColor", k.lame === INK.horn ? INK.hornDark : k.lame)}</g>`);
+  const ribs = Array.from({ length: RIBS[rarity] }, (_, i) => `<path d="${edge(59.5 + i * 4.6)}" fill="none" stroke="${rib}" stroke-width="${rarity === "rare" ? 2.2 : 1.7}"/>`).join("");
+  return sheet(`<path d="${CARD_SHAPE}" fill="${INK.flake}"/>${ribs}<path d="M9 0H191L200 9V54C167 65 133 65 100 54C67 65 33 65 0 54V9Z" fill="${k.lame}"/><g transform="translate(90 252) scale(.84)" opacity=".55">${DRAWN[k.glyph]!.svg.replaceAll("currentColor", k.lame === INK.horn ? INK.hornDark : k.lame)}</g>`);
 }
 
 const plates = (Object.keys(KINDS) as CardKind[]).flatMap((k) => (Object.keys(RIBS) as (keyof typeof RIBS)[]).map((r) => `.card[data-card-kind="${k}"][data-rarity="${r}"]::after { background-image: ${plate(k, r)}; }`)).join("\n");
@@ -40,9 +40,10 @@ const CARD = `
 ${plates}
 .card[data-selected="true"] { outline: none; }
 .card[data-selected="true"]::before { background-image: ${sheet(`<path d="${CARD_SHAPE}" fill="${INK.sky}"/>`)}; }
-.card .card-bar { min-height: 17.5%; padding: 5px 2px 0 0 !important; align-items: center !important; gap: 5px !important; color: ${INK.flake}; }
+.card .card-bar { min-height: 19.4%; padding: 5px 2px 0 0 !important; align-items: center !important; gap: 5px !important; color: ${INK.flake}; }
 .card[data-card-kind="attack"] .card-bar { color: ${INK.iron}; }
 .card .card-bar .display { font-weight: 600; letter-spacing: 0; }
+.card .card-bar[style*="wrap"] > .display:not(.card-cost) { color: ${INK.iron}; }
 .m-face .card-bar > .display:not(.card-cost) { transform: scale(1.32); transform-origin: 0 58%; margin-right: 19%; }
 .card .card-cost { background: none; border: none; color: inherit; font-size: 32px !important; font-weight: 700; line-height: .8; box-shadow: none; }
 .card .card-cost[style*="width: 22px"] { font-size: 25px !important; }
@@ -52,7 +53,7 @@ ${plates}
 .card[data-card-kind="attack"] .card-window { color: ${INK.hornDark}; }
 .card[data-card-kind="habit"] .card-window { color: ${INK.verdigris}; }
 .card[data-card-kind="junk"] .card-window { color: ${INK.umber}; }
-.card .card-window > svg, .card .card-window > [data-glyph] { width: auto; height: 76%; margin-top: 14%; filter: drop-shadow(9px 6px 0 ${INK.cast}); }
+.card .card-window > svg, .card .card-window > [data-glyph] { position: absolute; left: 50%; top: 13%; translate: -50% 0; width: auto; height: 76%; filter: drop-shadow(9px 6px 0 ${INK.cast}); }
 .card .card-kind { display: none; }
 .card .card-text { padding: 0 5px 11px !important; line-height: 1.12; text-wrap: balance; }
 .card-new { background: none; box-shadow: none; color: ${INK.verdigris}; font-weight: 700; }
