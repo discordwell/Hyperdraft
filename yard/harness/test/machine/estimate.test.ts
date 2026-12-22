@@ -1,6 +1,6 @@
 // A job's estimate, where it runs and its wall budget (harness unit HY, gaps 1b and 1c). On 2026-12-14 the block world's
 // gate said "3.5 thread-hours, about 0.9 h of wall time" from one flat figure a chunk, where its first chunk alone ran
-// 85 minutes; and three jobs sent at once to the second machine, which plays a census chunk about four times slower a
+// 85 minutes; and three jobs sent at once to the second machine, which plays a chunk about four times slower a
 // worker, ran slower than one here, for the machines file gave no speed and nothing counted the jobs there. On plants:
 // a lab tool's timing file, an earlier job's chunk file, a machines file outside the repository, and jobs running at a
 // machine held by live processes.
@@ -54,13 +54,13 @@ beforeEach(() => {
 
 describe("a job's estimate", () => {
   it("prices a tool with a known last run from it, says its source, and takes the wall budget from it", () => {
-    plantTiming("census", { mean: 10, total: 300 });
-    const sp = spec([tool("census"), tool("growth")]);
+    plantTiming("routes", { mean: 10, total: 300 });
+    const sp = spec([tool("routes"), tool("growth")]);
     const { place } = jobPlace({ repo, game: GAME, out, chunks, spec: sp, done: [], hereSlots: 8 });
-    const census = place.chunks.find((c) => c.id === "census")!;
-    expect(census.from).toBe("timing");
-    expect(census.threadSeconds).toBe(3000);
-    expect(census.source).toContain("the census of 2026-12-14 (here, 3 workers): 300 chunks, 300 played whole, 10 s a chunk (mean)");
+    const routes = place.chunks.find((c) => c.id === "routes")!;
+    expect(routes.from).toBe("timing");
+    expect(routes.threadSeconds).toBe(3000);
+    expect(routes.source).toContain("the routes of 2026-12-14 (here, 3 workers): 300 chunks, 300 played whole, 10 s a chunk (mean)");
     // No earlier run of growth: the flat figure, said so.
     const growth = place.chunks.find((c) => c.id === "growth")!;
     expect([growth.from, growth.threadSeconds]).toEqual(["flat", 1800]);
@@ -70,7 +70,7 @@ describe("a job's estimate", () => {
     expect(place.at.wallSeconds).toBe(2400);
     expect(place.wallBudget).toBe(BUDGET_MARGIN * 2400);
     const bill = billLines("T5", 2, { ...sp, wallBudget: place.wallBudget }, [], place).join("\n");
-    expect(bill).toContain("census: 0.8 thread-hours, from the census of 2026-12-14");
+    expect(bill).toContain("routes: 0.8 thread-hours, from the routes of 2026-12-14");
     expect(bill).toContain("wall budget 1.3 h a start (2 times the estimate here");
     expect(bill).not.toContain("1800 thread-seconds a chunk");
   });
@@ -145,7 +145,7 @@ describe("a job's estimate", () => {
       const kept = jobPlace({ repo, game: GAME, out, chunks, spec: sp, done: [], hereSlots: 8 }).place.chunks[0]!;
       expect([kept.from, kept.threadSeconds]).toEqual(["timing", 12_000]);
       // A record that is not this chunk's, or does not read, is no record.
-      s.write(stopped, JSON.stringify({ id: "census", ms: 9_000_000, slots: 4, at: "2026-12-19T14:55:34.000Z" }));
+      s.write(stopped, JSON.stringify({ id: "routes", ms: 9_000_000, slots: 4, at: "2026-12-19T14:55:34.000Z" }));
       expect(stoppedChunk(chunks, "boss")).toBeNull();
       s.write(stopped, "{");
       expect(stoppedChunk(chunks, "boss")).toBeNull();
@@ -157,7 +157,7 @@ describe("a job's estimate", () => {
 
 describe("where a job runs", () => {
   it("says which machine would finish first and runs there, and runs here when that machine runs its most jobs at once", async () => {
-    plantTiming("census", { mean: 10, total: 3000 });
+    plantTiming("routes", { mean: 10, total: 3000 });
     // The box at this machine's speed with 6 workers, here with 8 slots and three jobs running: the box finishes first.
     plantMachines({ here: 10, box: 10, jobs: 1, workers: 6 });
     // A live process whose command names a job's result file stands in for each job (run/jobs-at.ts reads both).
@@ -169,7 +169,7 @@ describe("where a job runs", () => {
     };
     const others = ["a", "b", "c"].map((x) => live("here", x));
     await until(() => runningAt(repo, "here").length === 3);
-    const sp = spec([tool("census")], 4);
+    const sp = spec([tool("routes")], 4);
     const free = jobPlace({ repo, game: GAME, out, chunks, spec: sp, done: [], hereSlots: 8 }).place;
     expect(free.options.map((o) => [o.name, o.workers, o.running])).toEqual([["here", 2, 3], ["box", 4, 0]]);
     expect(free.at.name).toBe("box");
@@ -191,8 +191,8 @@ describe("where a job runs", () => {
   });
 
   it("prices a slower machine's estimate and wall budget longer by its speed", () => {
-    const sp = spec([{ id: "census", cmd: ["x"], slots: "tool", measure: true, lab: "census" }], 4);
-    const est = [{ id: "census", measure: true, threadSeconds: 10_000, from: "timing" as const, source: "a plant" }];
+    const sp = spec([{ id: "routes", cmd: ["x"], slots: "tool", measure: true, lab: "routes" }], 4);
+    const est = [{ id: "routes", measure: true, threadSeconds: 10_000, from: "timing" as const, source: "a plant" }];
     const box = (seconds: number) => ({ name: "box", ssh: "the-box-alias", root: "/opt/x", workers: 4, priority: ["nice"], path: null, jobs: null, speed: { seconds, measured: "", by: "" } });
     const here = { jobs: null, speed: { seconds: 10, measured: "", by: "" } };
     // Three jobs here share its 8 slots: 2 workers for this one. The box gives 4.
@@ -215,9 +215,9 @@ describe("where a job runs", () => {
   // finish first") by a speed measured on a free machine, while the bench read this machine 11 times slower than free
   // for a load from outside. One chunk ran 2.8 h and the start was stopped at its wall budget of 3.8 h.
   it("prices here by what the machine plays now, so a machine slowed from outside sends its measures away", () => {
-    const sp = spec([{ id: "census", cmd: ["x"], slots: "tool", measure: true, lab: "census" }, { id: "art", cmd: ["x"] }], 4);
+    const sp = spec([{ id: "routes", cmd: ["x"], slots: "tool", measure: true, lab: "routes" }, { id: "art", cmd: ["x"] }], 4);
     const est = [
-      { id: "census", measure: true, threadSeconds: 30_000, from: "timing" as const, source: "a plant" },
+      { id: "routes", measure: true, threadSeconds: 30_000, from: "timing" as const, source: "a plant" },
       { id: "art", measure: false, threadSeconds: 400, from: "chunk" as const, source: "a plant" },
     ];
     // The box plays at half this machine's free speed a worker, on 3 workers.
