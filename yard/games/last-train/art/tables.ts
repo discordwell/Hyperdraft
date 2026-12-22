@@ -891,6 +891,11 @@ export const art: GameArt = {
       scene: `A riders' camp on the dark range, just left, with nobody in it: a small neat fire of lemon-white flame in a ring of stones, a steel coffee pot on it steaming hard, five tin cups set round it, one of them knocked over and still rolling, five bedrolls thrown open, five pairs of tall boots standing in a row. Three black saddle horses are tied to a rail behind and look at the empty boots. Far off on the skyline five tiny figures in long white underwear are running for the hills. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: ${STORY.daisyShort} looks down at the camp, and beside her a small round-bellied soot-black imp with a jade-green neckerchief is already holding out a mug. Over the Moon at night: high dark-green range under a deep bottle-green sky with thin green smoke, and far off at the left one low bright line of lemon first light, the rim. ${STORY.band}`,
       cast: [CAST.daisy, CAST.stoker, CAST.engine],
     },
+    a1_points: {
+      act: 1,
+      scene: `A railway switch in the dead grass, the track dividing in two: one line runs on level into the distance, and the other, the left one, goes round a bend and stops short in the air at the broken end of a trestle over a dark gully, plain to see. Between them, big in the middle of the picture, a lean dun-coloured steer with one crumpled horn stands on his four legs, leaning a shoulder against the tall steel switch lever with his front hooves crossed, a straw in his mouth, an old lilac waistcoat with folded pale paper money sticking out of its pocket. He nods toward the broken line with a wide, warm, far too honest smile. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture, coming up behind him: ${STORY.daisyShort} looks out with one eyebrow up. The Low Country at dusk: pale dust and grey-green dead grass, bone-white fences far off, a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.engine],
+    },
     // The ending (bible a3-end), a line a picture: out over the cattle guard, into a morning.
     a3_end_1: {
       act: 3,
