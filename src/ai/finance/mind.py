@@ -9,7 +9,7 @@ import random
 from typing import Callable, Optional
 
 from src.ai.finance import search as S
-from src.ai.finance.worth import WEIGHTS, Weights, worth
+from src.ai.finance.worth import WEIGHTS, WON, Weights, worth
 from src.engine import finance_core as C
 from src.engine.finance_core import Floor, Move
 
@@ -110,6 +110,8 @@ class Mind:
                 total[i] += S.answered(g, self.seat, level, self.w)
             if clock is not None and clock():
                 break
+        if max(total) < -WON / 2:                      # lost whatever it does: it still plays its best turn
+            return sorted(short, key=lambda line: -line.value)
         return [short[i] for i in sorted(range(len(short)), key=lambda i: (-total[i], i))]
 
     def _turn(self, f: Floor, clock) -> list[Move]:

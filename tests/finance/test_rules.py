@@ -45,13 +45,13 @@ def test_the_board_names_the_day_and_rate_of_the_next_bill_of_each_side():
 
 
 def test_debt_is_repaid_from_the_turn_after():
-    f = table([("Fox", 1)], tape=[0, 0, 0, 0])
-    do(f, "borrow", "Fox", 1)
+    f = table([("Unicorn", 1)], tape=[0, 0, 0, 0])
+    do(f, "borrow", "Unicorn", 1)
     assert [m[2] for m in moves(f, "repay")] == [1]
     do(f, "end")
     do(f, "end")
-    do(f, "repay", "Fox", 2)
-    assert at(f, "Fox").debt == 0
+    do(f, "repay", "Unicorn", 2)
+    assert at(f, "Unicorn").debt == 0
 
 
 def test_a_dead_traders_debt_falls_due_at_once():

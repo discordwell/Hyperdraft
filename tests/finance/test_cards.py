@@ -480,8 +480,8 @@ def test_ticker():
 # ---------------------------------------------------------------- The Deep End
 
 def test_loan_shark():
-    f = table(["Lone Wolf"], ["Loan Shark"])
-    do(f, "borrow", "Lone Wolf", 3)
+    f = table(["Unicorn"], ["Loan Shark"])
+    do(f, "borrow", "Unicorn", 3)
     assert capital(f) == (27, 30)
 
 
@@ -537,9 +537,9 @@ def test_riptide():
 
 
 def test_tripwire():
-    f = table(["Lone Wolf"], hidden=["Tripwire"])
-    do(f, "borrow", "Lone Wolf", 2)
-    assert at(f, "Lone Wolf") is None and capital(f)[0] == 28 and f.seats[0].cash == 12
+    f = table(["Unicorn"], hidden=["Tripwire"])
+    do(f, "borrow", "Unicorn", 2)
+    assert at(f, "Unicorn") is None and capital(f)[0] == 28 and f.seats[0].cash == 12
 
 
 def test_undertow():

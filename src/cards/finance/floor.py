@@ -77,7 +77,7 @@ def _destroy(f: Floor, me: Piece, aims: tuple) -> None:
 
 # ---------------------------------------------------------------- anyone's
 
-_trader("Day Trader", 1, 1, 2, 2)
+_trader("Day Trader", 1, 1, 2, 1)
 
 
 def _prickly(f, me, other):
@@ -181,7 +181,7 @@ _order("To the Moon", 2, "Double the Debt on a Trader of yours. You get the Cash
        aim=_aim("mine", lambda f, p: p.debt > 0))
 
 
-_gear("Rocket Boots", 1, 0, 0, 3, "", BULL, (FAST,))
+_gear("Rocket Boots", 2, 0, 0, 3, "", BULL, (FAST,))
 _gear("Treadmill", 1, 0, 1, 1, "When your turn starts, 2 Debt comes off its wearer for nothing.", BULL,
       turn_start=lambda f, me: f.clear(me, 2))
 _gear("Golden Parachute", 2, 1, 1, 1, "When its wearer dies, you do not pay its Debt and you draw 2 cards.", BULL, (DEFAULTS,),
@@ -193,7 +193,7 @@ def _bailout(f, me, aims):
         f.clear(p)
 
 
-_order("Bailout", 2, "Wipe out all your Debt.", _bailout, BULL, aim=lambda f, seat: _nobody if _owes(f, seat) else [])
+_order("Bailout", 3, "Wipe out all your Debt.", _bailout, BULL, aim=lambda f, seat: _nobody if _owes(f, seat) else [])
 
 
 def _buyout(f, me, aims):
@@ -228,7 +228,7 @@ _order("Merger", 1, "Two Traders of yours become one: the first, with the number
 
 # ---------------------------------------------------------------- Bear Raid: make their Debt hurt
 
-_trader("Bear Cub", 1, 1, 3, 1, "+2 Attack while one of theirs has Debt.", BEAR,
+_trader("Bear Cub", 1, 1, 3, 0, "+2 Attack while one of theirs has Debt.", BEAR,
         aura=lambda f, me, p: (2, 0) if p is me and _owes(f, _foe(me)) else (0, 0))
 
 
@@ -316,7 +316,7 @@ _order("Rate Hike", 1, "Until your next turn the Rate is 2 higher.", _hike, BEAR
 
 # ---------------------------------------------------------------- Old Money: owe nothing
 
-_trader("Squirrel", 1, 1, 1, 1, "When your turn starts and you have no Debt, it gets +1/+1.", CAT,
+_trader("Squirrel", 1, 1, 1, 0, "When your turn starts and you have no Debt, it gets +1/+1.", CAT,
         turn_start=lambda f, me: None if _owes(f, me.seat) else f.grow(me, 1, 1))
 
 
@@ -379,7 +379,7 @@ def _roach(f, me, debt):
     f.make(BABY, me.seat)
 
 
-_trader("Cockroach", 1, 1, 1, 1, "When it dies, a Baby Roach 1/1 takes its place.", VULTURE, dies=_roach)
+_trader("Cockroach", 1, 1, 1, 0, "When it dies, a Baby Roach 1/1 takes its place.", VULTURE, dies=_roach)
 
 
 def _lemmings(f, me, aims):
@@ -485,8 +485,8 @@ _order("Chapter Eleven", 2, "A Trader of yours starts over, as if it just came. 
 
 # ---------------------------------------------------------------- Quick Money: one fast attacker
 
-_trader("Hare", 1, 2, 1, 1, "", HARE, (FAST,))
-_trader("Hummingbird", 2, 2, 1, 2, "", HARE, (SLIPS,))
+_trader("Hare", 1, 2, 1, 0, "", HARE, (FAST,))
+_trader("Hummingbird", 2, 2, 1, 1, "", HARE, (SLIPS,))
 
 
 def _fox(f, me, seat, card):
@@ -494,7 +494,7 @@ def _fox(f, me, seat, card):
         f.for_now(me, 2)
 
 
-_trader("Fox", 2, 2, 3, 2, "Whenever you play an order, it gets +2 Attack this turn.", HARE, ordered=_fox)
+_trader("Fox", 2, 2, 3, 1, "Whenever you play an order, it gets +2 Attack this turn.", HARE, ordered=_fox)
 
 
 def _wolf(f, me):
@@ -502,7 +502,7 @@ def _wolf(f, me):
         f.for_now(me, 3)
 
 
-_trader("Lone Wolf", 3, 3, 4, 3, "When it attacks alone, it gets +3 Attack this turn.", HARE, attacks=_wolf)
+_trader("Lone Wolf", 3, 3, 4, 2, "When it attacks alone, it gets +3 Attack this turn.", HARE, attacks=_wolf)
 _trader("Cheetah", 4, 4, 3, 3, "When it takes Capital, draw a card.", HARE, (FAST,),
         hits=lambda f, me, n: f.draw(me.seat))
 
@@ -541,7 +541,7 @@ def _split(f, me, aims):
         f.indebt(q, half)
 
 
-_order("Stock Split", 2, "A Trader of yours becomes two of the same. They share its Debt.", _split, HARE,
+_order("Stock Split", 3, "A Trader of yours becomes two of the same. They share its Debt.", _split, HARE,
        aim=lambda f, seat: _aim("mine")(f, seat) if len(f.seats[seat].floor) < FLOOR_MOST else [])
 
 
@@ -582,7 +582,7 @@ def _more(f: Floor, seat: int) -> bool:
     return len(f.seats[seat].floor) > len(f.seats[1 - seat].floor)
 
 
-_trader("Pilot Fish", 1, 1, 2, 1, "When your turn starts and you have more Traders than they do, you get 1 more Cash.", POOL,
+_trader("Pilot Fish", 1, 1, 2, 0, "When your turn starts and you have more Traders than they do, you get 1 more Cash.", POOL,
         turn_start=lambda f, me: f.cash(me.seat, 1) if _more(f, me.seat) else None)
 _trader("Anglerfish", 2, 1, 3, 1, "When it comes, draw the next face-down order in your library.", POOL, play=_angler)
 
