@@ -7,6 +7,7 @@ import { p, sequence, type Act } from './palette.ts'
 import { animalOf } from './roster.ts'
 import { floor, gradient, oval, path, sea } from './sea.ts'
 import { portrait } from './profile.ts'
+import { sceneOf } from './scenes/index.ts'
 
 const depth: Record<Colour,Act> = { glow: 'blue', drift: 'sparks', heat: 'bottom' }
 const move = (x: number, y: number, k: number, drawing: string, angle = 0) =>
@@ -218,6 +219,8 @@ function trick(rule: readonly string[], act: Act) {
 }
 
 export function windowArt(id: string, colours: readonly Colour[]) {
+  const drawn = sceneOf(id,colours)
+  if (drawn !== undefined) return drawn
   const act = depth[colours[0] ?? 'glow']
   const data = cardOf(game,id as CardId)
   const water = sea(act,true)
