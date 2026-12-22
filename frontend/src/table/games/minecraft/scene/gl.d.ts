@@ -16,7 +16,7 @@ export interface PaintOptions {
   caveBox?: number[]; caveTop?: number; hz?: number[];
   /** For a machine without a graphics card: the groups are the land, what stands still and what moves, and each word stands for one
    * of the first two, which are painted again only when it changes. */
-  keep?: [string, string];
+  keep?: [string, string, string];
 }
 export interface Painter {
   gl: WebGL2RenderingContext; soft: boolean;
