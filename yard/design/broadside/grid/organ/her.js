@@ -31,12 +31,12 @@ function layout(p, load) {
   const notch = (g) => { const q = p.of.get(g); if (!q || q.n > 6) return 0; const c = g.end ? g.u * 75 : g.x, m = g.end ? q.z : q.x, d = Math.abs(c - m); return p.parts.some((o) => o !== q && o.end === q.end && o.s === q.s && Math.sign((g.end ? o.z : o.x) - m) === Math.sign(c - m)) && Math.abs(d - 25) < (g.end ? 2.6 : g.main ? g.R * 1.03 : g.R) ? 0.62 : 0 }
   p.body.stand((g) => (g.end && !p.of.get(g) ? 1 : Math.max(notch(g), ...p.bolted.map((b) => (Math.abs(g.x - b.x) < 25 && Math.abs(g.z - b.z) < 25 ? 0.93 : 0)))))
 }
-function fill(p, load) {
+function fill(p, load, quiet) {
   const shape = Object.entries(load).map(([k, l]) => `${k}${l.length}`).join() + p.bolted.map((b) => `${b.x},${b.z}`).join()
   if (shape !== p.shape) { p.shape = shape; layout(p, load) }
-  for (const q of p.parts) { const w = load[q.side][q.i]; if (w > q.want + 0.01) voice.breath(part7(q), w, q.s); q.want = w }
+  for (const q of p.parts) { const w = load[q.side][q.i]; if (w > q.want + 0.01 && !quiet) voice.breath(part7(q), w, q.s); q.want = w }
 }
-export function arm(p, sides) { p.told = true; fill(p, Object.fromEntries(Object.entries(sides).map(([k, l]) => [k, l.map((w) => AIR[w] ?? 0)]))) }
+export function arm(p, sides, { quiet = false } = {}) { p.told = true; fill(p, Object.fromEntries(Object.entries(sides).map(([k, l]) => [k, l.map((w) => AIR[w] ?? 0)])), quiet) }
 /** which seventh of the chord a part of a side is */
 const part7 = (q) => (q.end ? (q.end > 0 ? q.i % 2 : 6 - q.i % 2) : Math.round(clamp((150 - q.x) / 300) * 6))
 
