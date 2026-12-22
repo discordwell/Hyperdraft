@@ -4,7 +4,7 @@ import * as T from 'three'
 import { U, cellOf, districtOf } from './skin.js'
 import { body, half, STEM } from './body.js'
 import { ice, ICE } from './around.js'
-import { Fx, Track } from './fx.js'
+import { Fx, RUN, Track } from './fx.js'
 import { sound } from '../pieces/pieces.js'
 const all = new Set(), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }
 const LOOKS = { shut: [0, 0], open: [1, 0], loaded: [1, 0.5], ready: [1, 1] }, ROLL = 1.95, LEAD = 0.75, LIGHTS = 12, waits = []
@@ -14,16 +14,19 @@ const wait = (s, p) => new Promise((go) => waits.push({ t: clock + s, go, p }))
 let space, below, fx, track, phone = false, clock = 0
 const put = (p, o = {}) => { const a = p.at0; p.position.set(o.x ?? a.x, 0, o.z ?? a.z); p.rotation.y = -(o.turn ?? a.turn); p.visible = !a.sunk }
 
-export function begin(s, o = {}) { space = s; phone = !!o.phone; space.dir.set(-0.86, 0.27, -0.40).normalize(); track = new Track(); space.scene.add(below = ice(), fx = new Fx(phone)) }
+export function begin(s, o = {}) { space = s; phone = !!o.phone; space.dir.set(-0.86, 0.27, -0.40).normalize(); track = new Track(); space.scene.add(below = ice({ small: phone }), fx = new Fx(phone)); space.covered = true; space.sun.shadow.autoUpdate = false }
+/** her body, with so many groups of guns to a side */
+function build(p, groups) { if (p.body) { p.body.traverse((o) => o.geometry?.dispose()); p.body.removeFromParent() } const b = p.body = body({ small: phone, guns: groups }); p.groups = groups; b.scale.setScalar(1 / 20); p.sway.add(b); p.guns = b.guns.map((g) => ({ ...g, open: 0, glow: 0, flash: 0, leak: 0, want: LOOKS.shut, at: -1e9 })) }
 export function make(kind, { square = 50, guns = 5 } = {}) {
-  const p = new T.Group(), sway = new T.Group(), b = body({ small: phone, guns }); b.scale.setScalar(1 / 20); sway.add(b); p.add(sway)
-  Object.assign(p, { kind: 'her', side: 'you', sway, body: b, guns: b.guns.map((g) => ({ ...g, open: 0, glow: 0, flash: 0, want: LOOKS.shut, at: -1e9 })), square, u: square / 50, act: null, queue: Promise.resolve(), at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false }, heel: 0, heelV: 0, shove: 0, shoveV: 0, dark: [], out: new Float32Array(LIGHTS), old: null, seen: clock, swing: 0, drive: 0 })
+  const p = new T.Group(), sway = new T.Group(); p.add(sway); p.sway = sway; build(p, guns)
+  Object.assign(p, { kind: 'her', side: 'you', square, u: square / 50, act: null, queue: Promise.resolve(), at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false }, heel: 0, heelV: 0, shove: 0, shoveV: 0, dark: [], out: new Float32Array(LIGHTS), old: null, seen: clock, swing: 0, drive: 0 })
   p.scale.setScalar(p.u); all.add(p); put(p); return p
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if ('hurt' in o) wounds(p); put(p); return p }
+export function cast(on) { U.uCast.value = on ? 1 : 0 }
 export function drop(p) { all.delete(p); p.act = null; p.removeFromParent() }
-/** what her guns are: { starboard: ['shut' | 'open' | 'loaded' | 'ready', ...], port, bow, stern }, each from the bow. A list shorter than her guns goes for groups of them */
-export function arm(p, sides) { for (const side in sides) { const l = sides[side], own = p.guns.filter((g) => g.side === side); if (l?.length) own.forEach((g, i) => { g.want = LOOKS[l[Math.floor(i / own.length * l.length)]] ?? LOOKS.shut }) } }
+/** what her guns are: { starboard: ['shut' | 'open' | 'loaded' | 'ready', ...], port, bow, stern }, each from the bow. A list of four to six for a side gives her that many groups of three there; a shorter one is spread over what she has. A toy with six sides says 'port bow' and 'port stern', which are one row of hers */
+export function arm(p, said) { const both = (s) => said[s] ?? [...(said[`${s} bow`] ?? []), ...(said[`${s} stern`] ?? [])], sides = { bow: said.bow, port: both('port'), starboard: both('starboard'), stern: said.stern }, n = Math.max(sides.port?.length ?? 0, sides.starboard?.length ?? 0); if (n > 3 && n < 7 && n !== p.groups) build(p, n); for (const side in sides) { const l = sides[side], own = p.guns.filter((g) => g.side === side); if (l?.length) own.forEach((g, i) => { g.want = LOOKS[l[Math.floor(i / own.length * l.length)]] ?? LOOKS.shut }) } }
 
 // ---- her lights go out
 /** as many districts are dark as her hull says; the ones that were struck first, the others from wherever it was struck last */
@@ -61,7 +64,7 @@ function step(p) { const a = p.act; p.goes = p.leans = 0; if (!a) return; a.t0 ?
 function volley(p, dt) {
   const r = p.roll, D = U.uDawn.value; if (!r) { D.w *= Math.exp(-dt * 1.5); return } if (!p.act) { p.roll = null; for (const q of r.list) if (!q.done) q.g.at = -1e9; return }
   const t = clock - r.t0; D.x = r.out[0]; D.y = r.out[1]; if (t < r.first) p.heelV += r.s * 0.020 * dt
-  for (const q of r.list) { if (t < q.t || q.done) continue; q.done = true; const g = q.g, m = p.body.localToWorld(V(g.x, g.y, g.z)); g.flash = 1; D.z = g.x; D.w = Math.min(1.5, D.w + 0.42); fx.gate(clock, [m.x, m.y, m.z], q.u, q.l, q.w, q.power); p.heelV -= r.s * 0.0060 * q.power; p.shoveV -= r.s * 0.8 * q.power; for (let d = 12; d < q.l; d += 14) track.stamp(m.x + q.u[0] * d, m.z + q.u[1] * d, 13, 0.75, 0.35) }
+  for (const q of r.list) { if (t < q.t || q.done) continue; q.done = true; const g = q.g, m = p.body.localToWorld(V(g.x, g.y, g.z)); g.flash = 1; D.z = g.x; D.w = Math.min(1.5, D.w + 0.42); fx.gate(clock, [m.x, m.y, m.z], q.u, q.l, q.w, q.power); p.heelV -= r.s * 0.0060 * q.power; p.shoveV -= r.s * 0.8 * q.power; for (let d = 12; d < q.l; d += 14) track.later(clock - Math.log(1 - Math.min(0.985, d / q.l * 0.97)) / RUN + 0.15, m.x + q.u[0] * d, m.z + q.u[1] * d, 13, 0.85, 0.16) }
   D.w *= Math.exp(-dt * 1.5); if (t > r.end + 0.5) { for (const { i, k } of FALLS_AT(p, r.s)) fx.steam(clock + 0.3, i, k); p.roll = null }
 }
 const FALLS_AT = (p, s) => p.body.falls.filter((f) => f.s === s).map((f) => { const m = p.body.localToWorld(V(f.x, f.y, f.z)), c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn); return { i: [m.x, m.y, m.z], k: [-s * n, s * c] } })
@@ -71,10 +74,16 @@ function follow(p, dt) {
   const x = p.position.x, z = p.position.z, a = -p.rotation.y, o = p.old ?? { x, z, a }, c = Math.cos(a), s = Math.sin(a), vx = ((x - o.x) * c + (z - o.z) * s) / Math.max(dt, 1e-3), w = wrap(a - o.a) / Math.max(dt, 1e-3), jump = Math.hypot(x - o.x, z - o.z) > 60 || Math.abs(wrap(a - o.a)) > 0.5, soft = 1 - Math.exp(-dt * 1.4); p.old = { x, z, a }
   if (!jump) { p.swing += (w - p.swing) * soft; p.drive += (vx - p.drive) * soft } else p.swing = p.drive = 0
   p.sway.rotation.x = p.heel + clamp(-p.swing * 0.035, -0.03, 0.03) + 0.0016 * Math.sin(clock * 0.31); p.sway.position.z = p.shove; U.uLag.value.set(clamp(p.swing * 0.5, -0.3, 0.3), clamp(p.drive * 14, -500, 500))
-  if (!jump && (Math.abs(vx) > 1 || Math.abs(w) > 0.01)) { const at = (u, v) => [x + u * c - v * s, z + u * s + v * c]; for (let i = -2; i <= 2; i++) track.stamp(...at(-168, i * 26), 30, 0.95, 0.15); for (const k of [-1, 1]) { track.stamp(...at(-150, k * 74), 13, 0.2, 0.8); track.stamp(...at(150, k * 40), 12, 0.2, 0.45) } }
+  if (!jump && (Math.abs(vx) > 1 || Math.abs(w) > 0.01)) { const at = (u, v) => [x + u * c - v * s, z + u * s + v * c]; for (let i = -2; i <= 2; i++) track.stamp(...at(-168, i * 26), 30, 0.95, 0.15); for (const k of [-1, 1]) { track.stamp(...at(-150, k * 70), 26, 0.35, 0.8); track.stamp(...at(150, k * 40), 20, 0.3, 0.5) } }
   const L = p.leans ?? 0, push = U.uPush.value, ease = (v, to, k = 5) => v + (to - v) * (1 - Math.exp(-dt * k)); push.set(ease(push.x, Math.max(0, L)), ease(push.y, Math.max(0, -L)), ease(push.z, Math.max(0, -L)), ease(push.w, Math.max(0, L))); U.uDrive.value = ease(U.uDrive.value, p.goes ?? 0, 2.2)
   p.guns.forEach((g, i) => { const t = clock - g.at, busy = t < 2.4, [o1, g1] = !busy ? g.want : t < 0 ? [0, 0] : [1, t < 0.55 ? 1 : 0.42]; g.open = ease(g.open, o1, busy ? 20 : 2.2); g.glow = ease(g.glow, g1, busy ? (t < 0.55 ? 24 : 2.4) : 1.2); g.flash *= Math.exp(-dt * 5); g.leak = ease(g.leak ?? 0, t < 0 && t > -4 ? smooth(-0.9, -0.05, t) : 0, 12); U.uGun.value[i].set(g.open, g.glow, g.flash, g.leak) })
   for (let i = 0; i < LIGHTS; i++) { const to = p.dark.includes(i) ? 1 : 0; p.out[i] = Math.abs(to - p.out[i]) < 0.004 ? to : ease(p.out[i], to, 2.0); const v = p.out[i]; U.uOut.value[i] = to && v < 0.9 ? clamp(v + (Math.sin(clock * 41 + i) > 0.1 ? 0.45 : -0.1)) : v }
+}
+/** her shadows on herself are painted again when she or the light has moved, and twice a second for whatever small thing stirs on her */
+let drawn = '', due = 0
+function shadows() {
+  const { sun } = space, q = sun.position, l = [q.x, q.y, q.z, sun.target.position.x, sun.target.position.z]; for (const p of all) l.push(p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 200, p.sway.children.length)
+  const now = l.map(Math.round).join(); if (now === drawn && clock < due) return; drawn = now; due = clock + 0.5; sun.shadow.needsUpdate = true
 }
 /** everything as it is at this second, before every picture */
 export function frame(camera, seconds) {
@@ -82,4 +91,5 @@ export function frame(camera, seconds) {
   for (const p of all) { step(p); put(p); follow(p, dt); volley(p, dt); const a = p.rotation.y; U.uHer.value.set(p.position.x, p.position.z, Math.cos(a), -Math.sin(a)); const c = U.uClear.value; c.fill(0); for (const q of p.sway.children) if (q.part) c[cellOf(q.at0.x * 20, q.at0.z * 20)] = 1 }
   for (const w of [...waits]) if (clock >= w.t) { waits.splice(waits.indexOf(w), 1); if (w.p.act) w.go() }
   fx.tick(clock); track.tick(clock)
+  shadows()
 }

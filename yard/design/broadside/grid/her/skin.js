@@ -5,13 +5,13 @@ import { noiseTex, col } from '../../../../games/broadside/client/board/look/kit
 import { Form, K, many } from '../../awe/opus/form.js'
 const NF = 8, lin = (h, k = 1) => { const c = col(h); return new T.Vector3(c.r * k, c.g * k, c.b * k) }
 export const U = {
-  uTime: { value: 0 }, uNoise: { value: noiseTex() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: lin('#ffae70', 3.3) }, uSky: { value: lin('#6a86d8', 0.30) }, uLow: { value: lin('#4a5a9a', 0.34) },
+  uTime: { value: 0 }, uCast: { value: 1 }, uNoise: { value: noiseTex() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: lin('#ffae70', 3.3) }, uSky: { value: lin('#6a86d8', 0.30) }, uLow: { value: lin('#4a5a9a', 0.34) },
   uFlashP: { value: Array.from({ length: NF }, () => new T.Vector4(0, 0, 0, 1)) }, uFlashC: { value: Array.from({ length: NF }, () => new T.Vector3()) },
-  uOut: { value: new Float32Array(12) }, uGun: { value: Array.from({ length: 48 }, () => new T.Vector4()) }, uHer: { value: new T.Vector4(0, 0, 1, 0) }, uClear: { value: new Float32Array(21) }, uDawn: { value: new T.Vector4(0, 1, 0, 0) }, uSluice: { value: new T.Vector3(0, -1e6, -1e5) }, uPush: { value: new T.Vector4() }, uDrive: { value: 0 }, uLag: { value: new T.Vector2() }, uWave: { value: -1e6 }, uPx: { value: 1 }, uTrack: { value: new T.DataTexture(new Uint8Array(4), 1, 1) }, uTrackS: { value: 1400 },
+  uOut: { value: new Float32Array(12) }, uGun: { value: Array.from({ length: 48 }, () => new T.Vector4()) }, uHer: { value: new T.Vector4(0, 0, 1, 0) }, uClear: { value: new Float32Array(21) }, uDawn: { value: new T.Vector4(0, 1, 0, 0) }, uSluice: { value: new T.Vector3(0, -1e6, -1e5) }, uPush: { value: new T.Vector4() }, uDrive: { value: 0 }, uLag: { value: new T.Vector2() }, uWave: { value: -1e6 }, uPx: { value: 1 }, uTrack: { value: new T.DataTexture(new Uint8Array(4), 1, 1) }, uTrackS: { value: 1400 }, uTracks: { value: 0 }, uLit: { value: 0 },
 }
 let nf = 0
-export const dark = () => { nf = 0; for (const c of U.uFlashC.value) c.set(0, 0, 0) }
-export const flash = (p, c, k, reach) => { if (nf >= NF) return; const i = nf++, q = col(c); U.uFlashP.value[i].set(p.x, p.y, p.z, 1 / (reach * reach)); U.uFlashC.value[i].set(q.r * k, q.g * k, q.b * k) }
+export const dark = () => { nf = U.uLit.value = 0; for (const c of U.uFlashC.value) c.set(0, 0, 0) }
+export const flash = (p, c, k, reach) => { if (nf >= NF) return; const i = nf++, q = col(c); U.uFlashP.value[i].set(p.x, p.y, p.z, 1 / (reach * reach)); U.uFlashC.value[i].set(q.r * k, q.g * k, q.b * k); U.uLit.value = nf }
 /** the number of a cell of her deck: rows from the bow, 0 to 6; columns port, middle, starboard */
 export const cellOf = (x, z) => Math.max(0, Math.min(6, Math.floor((3500 - x) / 1000))) * 3 + Math.max(0, Math.min(2, Math.floor((z + 1500) / 1000)))
 
@@ -19,11 +19,11 @@ export const cellOf = (x, z) => Math.max(0, Math.min(6, Math.floor((3500 - x) / 
 export const districtOf = (x, z) => (Math.abs(z) < 500 ? 6 + Math.max(0, Math.min(5, Math.floor((2500 - x) / 1000))) : (z > 0 ? 3 : 0) + Math.max(0, Math.min(2, Math.floor((3450 - x) / 2300))))
 
 export const HEAD = /* glsl */`
-  uniform float uTime, uWave, uOut[12], uClear[21], uTrackS; uniform sampler2D uNoise; uniform vec3 uSun, uSunC, uSky, uLow; uniform vec4 uGun[48], uHer, uDawn; uniform vec4 uFlashP[${NF}]; uniform vec3 uFlashC[${NF}];
+  uniform float uTime, uCast, uWave, uOut[12], uClear[21], uTrackS, uTracks; uniform int uLit; uniform sampler2D uNoise; uniform vec3 uSun, uSunC, uSky, uLow; uniform vec4 uGun[48], uHer, uDawn; uniform vec4 uFlashP[${NF}]; uniform vec3 uFlashC[${NF}];
   float hh(vec2 p){ vec3 q = fract(vec3(p.xyx)*0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
   int cellOf(vec2 o){ return int(clamp(floor((3500.0 - o.x)/1000.0), 0.0, 6.0)*3.0 + clamp(floor((o.y + 1500.0)/1000.0), 0.0, 2.0)); }
   int districtOf(vec2 o){ return abs(o.y) < 500.0 ? 6 + int(clamp(floor((2500.0 - o.x)/1000.0), 0.0, 5.0)) : (o.y > 0.0 ? 3 : 0) + int(clamp(floor((3450.0 - o.x)/2300.0), 0.0, 2.0)); }
-  vec3 flashes(vec3 w, vec3 n){ vec3 s = vec3(0.0); for(int i = 0; i < ${NF}; i++){ vec3 l = uFlashP[i].xyz - w; float d2 = dot(l, l); s += uFlashC[i]/(1.0 + d2*uFlashP[i].w*6.0)*(0.15 + 0.85*max(0.0, dot(n, l*inversesqrt(d2 + 0.01)))); } return s; }`
+  vec3 flashes(vec3 w, vec3 n){ vec3 s = vec3(0.0); for(int i = 0; i < ${NF}; i++){ if(i >= uLit) break; vec3 l = uFlashP[i].xyz - w; float d2 = dot(l, l); s += uFlashC[i]/(1.0 + d2*uFlashP[i].w*6.0)*(0.15 + 0.85*max(0.0, dot(n, l*inversesqrt(d2 + 0.01)))); } return s; }`
 export const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n'
 export const PARS = '#include <common>\n#include <shadowmap_pars_vertex>\n', FPARS = '#include <common>\n#include <packing>\n#include <bsdfs>\n#include <lights_pars_begin>\n#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>\n'
 const SURF = /* glsl */`
@@ -76,6 +76,10 @@ export function doors(list, R) {
   const lean = 'float A = iA.w, ca = cos(A), sa = sin(A); vec3 l = vec3(p.x*0.961 - p.y*0.276, p.x*0.276 + p.y*0.961, p.z), m = vec3(nn.x*0.961 - nn.y*0.276, nn.x*0.276 + nn.y*0.961, nn.z); p = vec3(l.x*ca - l.z*sa, l.y, l.x*sa + l.z*ca) + iA.xyz; nn = vec3(m.x*ca - m.z*sa, m.y, m.x*sa + m.z*ca);', o = new T.Group()
   const halo = new T.Mesh(part(n, n + 6), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: U, vertexShader: `${HEAD} attribute vec4 iA; attribute float iG; varying vec2 v; varying vec4 g; varying float live; void main(){ vec3 p = position, nn = vec3(1.0, 0.0, 0.0); v = p.zy/${(R * 3).toFixed(1)}; g = uGun[int(iG + 0.5)]; ${lean} live = 1.0 - uOut[districtOf(iA.xz)]; gl_Position = projectionMatrix*modelViewMatrix*vec4(p, 1.0); if(g.y < 0.55 && g.z < 0.01 && g.w < 0.02) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
     fragmentShader: `varying vec2 v; varying vec4 g; varying float live; void main(){ float r = length(v), h = max(0.0, exp(-r*r*5.0) - 0.0067); gl_FragColor = vec4(vec3(1.0, 0.60, 0.26)*h*(0.20*smoothstep(0.55, 1.0, g.y)*live + 0.5*g.z + 0.08*g.w), 1.0); ${OUT} }` })); halo.frustumCulled = false; halo.renderOrder = 2
+  // what a gun is can be read from any side: a skylight on the rim over it, and a finger of light out of its mouth when it is ready
+  const q = new T.BufferGeometry(); q.setAttribute('position', new T.BufferAttribute(new Float32Array([0, 1].flatMap((k) => [[0, -1], [0, 1], [1, 1], [0, -1], [1, 1], [1, -1]].flatMap(([x, z]) => [x, z, k]))), 3))
+  const rays = new T.Mesh(many(q, { iA: at, iG: id }), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: U, vertexShader: `${HEAD} attribute vec4 iA; attribute float iG; varying vec3 v; varying vec4 g; varying float live; void main(){ v = position; g = uGun[int(iG + 0.5)]; float ready = smoothstep(0.55, 1.0, g.y); vec3 p = v.z < 0.5 ? vec3(${(R * 0.9).toFixed(1)} + v.x*mix(140.0, 460.0, ready), 0.0, v.y*${R.toFixed(1)}*(0.75 + 0.7*v.x)) : vec3(-122.0 - 96.0*v.x, 0.0, v.y*108.0), nn = vec3(0.0, 1.0, 0.0); if(v.z < 0.5){ ${lean} } else { float ca = cos(iA.w), sa = sin(iA.w); p = vec3(p.x*ca - p.z*sa + iA.x, 388.0, p.x*sa + p.z*ca + iA.z); } live = 0.55 + 0.45*(1.0 - uOut[districtOf(iA.xz)]); gl_Position = projectionMatrix*modelViewMatrix*vec4(p, 1.0); if(g.x < 0.02 || (v.z > 0.5 && iA.y > 0.0)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+    fragmentShader: `varying vec3 v; varying vec4 g; varying float live; void main(){ float ready = smoothstep(0.55, 1.0, g.y), load = smoothstep(0.15, 0.5, g.y), a = v.z < 0.5 ? pow(1.0 - v.x, 1.7)*exp(-v.y*v.y*4.5)*(0.42*ready + 0.05*load) : (0.80*ready + 0.13*load + 0.03*g.x)*smoothstep(1.0, 0.86, abs(v.y))*smoothstep(0.5, 0.40, abs(v.x - 0.5))*(0.72 + 0.28*step(0.10, abs(fract(v.y*1.5) - 0.5))); gl_FragColor = vec4(vec3(1.0, 0.64, 0.28)*a*live, 1.0); ${OUT} }` })); rays.frustumCulled = false; rays.renderOrder = 2; o.add(rays)
   o.add(mesh(part(0, n), surface('guns', 'attribute vec4 iA; attribute float iG;', `uv2 = p.zy/${R.toFixed(1)}; s.y = iG; ${lean}`)), halo); return o
 }
 const mats = {}

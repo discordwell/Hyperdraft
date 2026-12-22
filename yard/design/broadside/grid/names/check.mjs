@@ -1,8 +1,8 @@
-// Holds the three files to one language. `node check.mjs` checks; `node check.mjs read sixsides` prints what a
+// Holds the four files to one language. `node check.mjs` checks; `node check.mjs read sixsides` prints what a
 // stranger gets to read, without the old names. A line it prints is advice.
 import { readFileSync } from 'node:fs'
 
-const TOYS = ['sixsides', 'fullside', 'longside'], GROUPS = ['cards', 'parts', 'manoeuvres', 'foes']
+const TOYS = ['sixsides', 'fullside', 'longside', 'shadow'], GROUPS = ['cards', 'parts', 'manoeuvres', 'foes']
 const read = toy => JSON.parse(readFileSync(new URL(`./${toy}.json`, import.meta.url), 'utf8'))
 // pieces.js draws, so it needs three.js; its two lists are read as text
 const drawn = [...readFileSync(new URL('../pieces/pieces.js', import.meta.url), 'utf8').matchAll(/(?:SMALL|PARTS) = \[([^\]]*)\]/g)].flatMap(m => m[1].match(/\w+/g))
@@ -49,4 +49,4 @@ function check() {
 }
 
 if (process.argv[2] === 'read') console.log(plain(process.argv[3] || 'sixsides'))
-else { const said = check(); console.log(said.length ? said.join('\n') : 'One language in all three.') }
+else { const said = check(); console.log(said.length ? said.join('\n') : 'One language in all four.') }
