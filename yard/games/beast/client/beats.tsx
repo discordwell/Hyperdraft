@@ -513,6 +513,17 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   entered: (_e, _cue, at) => [hold(HOLD.door, at)],
   script: (_e, _cue, at) => [hold(HOLD.power, at)],
   derealized: (_e, _cue, at) => [hold(HOLD.door, at)],
+  // The Hard tuning (2026-12-22): the Doorman's door swings back on him, and a part of his nerve is gone, each its stamp.
+  // Their Fright pops as it lands, as what a cell gives him does.
+  swung: (e, _cue, at) => {
+    const foe = foeOf(e);
+    return foe === null ? [] : stampOn(thingFigure(foe), "swing", at);
+  },
+  part: (e, _cue, at) => {
+    const foe = foeOf(e);
+    return foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.parts, at);
+  },
+  allOne: () => [],
   // Core's `arrived` brings the figure in; the cage's is its word for it.
   arrived: () => [],
   // A guard's Cut the Bars: its act's attack is set on the act's start, and the bars it took hold a moment.

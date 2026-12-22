@@ -80,6 +80,14 @@ export type ThingData = {
    * Man: 2, every second card.
    */
   readonly field?: number;
+  /**
+   * The Hard tuning (2026-12-22): what it lets in is part of it ("all are one in me", LN696). While it is loose, each
+   * other thing a door shuts on frightens it this much (rules.ts `door`), never the last point of its nerve: a thing
+   * runs in on his noise, never between his turns (promise 3). The Doorman Unlocked.
+   */
+  readonly allOne?: number;
+  /** The Hard tuning (2026-12-22): its nerve is this many equal parts, and his cards take at most one a turn (cage/parts.ts). */
+  readonly parts?: number;
 };
 
 /**
@@ -119,8 +127,8 @@ export type GateState = { stage: GateStage; since: number };
  * room the run walked past sends its thing. As the fight starts the cage reads the run's walked-past flags (content
  * `MapRules.passed`), in the order they were set, and each flag's room's first thing waits its turn at the gate, at its
  * own act's size (`CageState.waiting`). The gate's After you (`open`, the Doorman's second form's) lets the next one
- * through, and a cleared room brings the rest (`cleared`), so every one is fought and none is lost. Each is `written`
- * from the start.
+ * through, and a cleared room brings the rest (`cleared`), so every one is fought and none is lost. The room's `calls`
+ * stand at the end of the line. Each is `written` from the start.
  */
 export type CaseData = { readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly queue?: true; readonly step?: CageStep; readonly gate?: GateData };
 
@@ -375,16 +383,20 @@ export const POWER_EVS: readonly CageCardEv[] = [
  * the arrival path, 13.4), `open` (the gate's After you: the next thing waiting at the gate comes through while
  * fewer than n things are on the board; `CaseData.queue`) and `forget` (SCP-3125: on a turn no card was aimed at it, n
  * of the Fright on it is gone at its move, and it hides again either way), both built at A4 (2026-12-19).
+ *
+ * `swing` (the Hard tuning, 2026-12-22; the Doorman): said after a move's hits, where none of them got past his Block or
+ * his bars the door swings back on the thing, and it takes n Fright, never the last point of its nerve (index.ts
+ * `swing`).
  */
-export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade";
-export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade"];
+export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing";
+export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing"];
 /**
  * The enemy words built: T4's `cut` and `call`, A4's `open` and `forget` (`cage.check` refuses any other), and A4 r3's
  * `fade` (the act-three author, 2026-12-21; LN711): a spider entity's Derealizing on the script's last turn, which does
  * nothing at its move, as the gate takes every loose spider away when that turn ends (cage/gate.ts). Its intent is the
  * move's icon and words.
  */
-export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade"];
+export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing"];
 
 /** A card's word to the dare (6, 13.2): `bet`, n the head count the next door must shut on. */
 export type DareCardEv = "bet";
@@ -506,6 +518,13 @@ export type CageState = {
    * past its hit stay up. Emptied at the turn's start. Absent: none.
    */
   breaking?: number[];
+  /**
+   * The things whose move ends in a `swing` and that got a hit past his Block in the things' turn, by uid: the door does
+   * not swing back on them (index.ts `beforeBlock`, `swing`). Emptied at the turn's start. Absent: none.
+   */
+  through?: number[];
+  /** The Fright his cards have landed this turn on each thing whose nerve is in parts, by uid (cage/parts.ts). Emptied at the turn's start. Absent: none. */
+  given?: Record<string, number>;
   /** Hiders a card has been aimed at this fight, by uid (10): their intents show from then on. */
   found: number[];
   /** Cards a card has drawn him this turn (Previously On). */
@@ -583,6 +602,9 @@ export type ThingView = {
   /** Its data's `still` and `shy` (SCP-173 and SCP-096), where it has them. */
   readonly still?: true;
   readonly shy?: number;
+  /** Its data's `allOne` and `parts` (the Doorman Unlocked), where it has them. */
+  readonly allOne?: number;
+  readonly parts?: number;
   /** Its shown intent's largest hit, and how many times it lands (0 and 0 for none): what Cornered is sized from. */
   readonly hit: number;
   readonly times: number;
@@ -685,6 +707,11 @@ export type CageEvent =
   // (LN698, LN701); a thing breaking out of the cage breaks bars with its hit (`n` the bars, LN704, LN717, LN719), where
   // a burst used to take every bar at once (its `broken`, gone with that rule).
   | "field" | "breaks"
+  // The Hard tuning (2026-12-22): the Doorman's own doors: one swings back on him (`n` the Fright), and what he let in is
+  // shut in, which frightens him (`n` the Fright).
+  | "swung" | "allOne"
+  // A part of his nerve is gone, and no more of it goes this turn (`n` the Fright that took it; cage/parts.ts).
+  | "part"
   // A3 r1 contract: a family's own event, "<family>:<name>" ("dread:ticked"), worded by its family's `line`.
   | PoolEvent;
 /** A pool family's event: its family's id (or the trophies' or the dares' cage side), a colon, its own name. */
@@ -695,7 +722,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
   "taken", "paid", "paidMixed", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
   "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced",
-  "unlocked", "entered", "script", "derealized", "field", "breaks",
+  "unlocked", "entered", "script", "derealized", "field", "breaks", "swung", "allOne", "part",
 ];
 
 /**

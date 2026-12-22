@@ -14,16 +14,20 @@
 // shown number with Exposed's half added (one rounding).
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, IntentView, LegalAction, StatusId, Statuses } from "@yard/core";
-import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, passivesText, placeScried, playCard, scryMenu, step } from "@yard/core";
+import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, IntentView, LegalAction, Op, StatusId, Statuses } from "@yard/core";
+import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, opsIn, passivesText, placeScried, playCard, scryMenu, step } from "@yard/core";
 import type { Rand } from "./helpers.ts";
 import { encounterOf, noir, rand, randomAction, randomSetup, screen } from "./helpers.ts";
 import type { Started, Tagged } from "./instrument.ts";
 import { instrument } from "./instrument.ts";
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 150);
-/** A few milliseconds an encounter, with room to spare, so a raised count is not cut off by the default 5 seconds. */
-const TIMEOUT = Math.max(5_000, ENCOUNTERS * 20);
+/**
+ * A few milliseconds an encounter, with room to spare, so a raised count is not cut off by the default 5 seconds. The
+ * 150 take about 3.5 s alone on the doubled pool (2026-12-20; about 2 s before it), so the floor is 20 seconds: at 5
+ * a loaded machine cut the test off.
+ */
+const TIMEOUT = Math.max(20_000, ENCOUNTERS * 40);
 const inst = instrument(noir);
 const game = inst.game;
 
@@ -77,16 +81,20 @@ function promises(sentence: string): Expect[] | "none" | null {
     return [{ kind: "hit", ns: [Number(m[1])], all: m[2] !== undefined, listed: false }, { kind: "fill", n: Number(m[3]) }];
   }
   if ((m = /^Miss and Fill (\d+)\.$/.exec(s))) return [{ kind: "miss", n: 0 }, { kind: "fill", n: Number(m[1]) }];
+  // Two Fingers Paired (the doubled pool, 2026-12-19): an energy and a draw in one sentence.
+  if ((m = /^Gain (\d+) energy and draw (\d+) cards?\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }, { kind: "draw", n: Number(m[2]) }];
   if ((m = /^Gain (\d+) Block\.$/.exec(s))) return [{ kind: "block", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) energy\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }];
-  if ((m = /^Gain (\d+) Grit\.$/.exec(s))) return [{ kind: "status", status: "grit", n: Number(m[1]), on: "you" }];
+  // A status on you: Grit, and the doubled pool's Lead With Your Chin, "Gain 2 Exposed." (the engine's words for a status you put on yourself).
+  if ((m = /^Gain (\d+) (Grit|Exposed|Shaken|Bleeding)\.$/.exec(s))) return [{ kind: "status", status: STATUS[m[2]!]!, n: Number(m[1]), on: "you" }];
   if ((m = /^Draw (\d+) cards?\.$/.exec(s))) return [{ kind: "draw", n: Number(m[1]) }];
   if ((m = /^Scry (\d+)\.$/.exec(s))) return [{ kind: "scry", n: Number(m[1]) }];
   if ((m = /^Fill (\d+)\.$/.exec(s))) return [{ kind: "fill", n: Number(m[1]) }];
   if ((m = /^Fill (\d+) on the optional step\.$/.exec(s))) return [{ kind: "fillOptional", n: Number(m[1]) }];
   if ((m = /^Drink( (\d+))?\.$/.exec(s))) return [{ kind: "drunk", n: m[2] === undefined ? 1 : Number(m[2]) }];
   if ((m = /^Your Drunk becomes (\d+)\.$/.exec(s))) return [{ kind: "drunkTo", n: Number(m[1]) }];
-  if ((m = /^Your spend limit is (\d+) (higher|lower) this turn\.$/.exec(s))) return [{ kind: "spendLimit", n: (m[2] === "higher" ? 1 : -1) * Number(m[1]) }];
+  // Big Score (the doubled pool, 2026-12-19): a raise for the encounter changes this turn's limit as one for the turn does.
+  if ((m = /^Your spend limit is (\d+) (higher|lower) this (turn|encounter)\.$/.exec(s))) return [{ kind: "spendLimit", n: (m[2] === "higher" ? 1 : -1) * Number(m[1]) }];
   if ((m = /^Take (\d+) box(es)? off the rival's meter\.$/.exec(s))) return [{ kind: "meter", n: Number(m[1]) }];
   if ((m = /^Apply (.+?)( to all enemies)?\.$/.exec(s)) && !/equal to|for each/.test(s)) {
     const on = m[2] === undefined ? "target" : "all";
@@ -148,13 +156,20 @@ function lands(n: number, amount: number, you: Statuses, target: Statuses): bool
   return false;
 }
 
-/** Plays the card on a copy with the tagged game, answering each choice at random, and returns the events. */
-function playTagged(state: GameState, uid: CardUid, target: EnemyUid | null, r: Rand): { events: Tagged[]; started: Started[]; after: GameState } {
+/**
+ * Plays the card on a copy with the tagged game, answering each choice at random, and returns the events, the
+ * operations started, and for each of those whether the hand could know the state it started in (text/hand.ts): not
+ * after the play first waited for a choice, nor after it met unseen cards (a draw from the unseen pile, a shuffle), so
+ * a part there prints as its rule.
+ */
+function playTagged(state: GameState, uid: CardUid, target: EnemyUid | null, r: Rand): { events: Tagged[]; started: (Started & { known: boolean })[]; after: GameState } {
   const s = cloneState(state);
   const es = encSim({ game, state: s, log: inst.log });
   inst.take();
   inst.started();
   playCard(es, uid, target);
+  const beforeChoice = inst.started();
+  const waited = es.enc.pending !== null;
   for (let k = 0; k < 30 && es.enc.pending !== null && es.enc.outcome === null; k++) {
     if (es.enc.pending.choice.choice === "scryPlace") {
       const options = scryMenu(es.enc);
@@ -166,7 +181,11 @@ function playTagged(state: GameState, uid: CardUid, target: EnemyUid | null, r: 
       else doneChoosing(es);
     }
   }
-  return { events: inst.take(), started: inst.started(), after: s };
+  const events = inst.take();
+  const unseen = events.findIndex((t) => (t.e.e === "cardMoved" && t.e.from === "unseen") || t.e.e === "shuffled");
+  const known = (x: Started, firstStop: boolean) => firstStop && (unseen === -1 || x.seq <= unseen);
+  const started = [...beforeChoice.map((x) => ({ ...x, known: known(x, true) })), ...inst.started().map((x) => ({ ...x, known: known(x, !waited) }))];
+  return { events, started, after: s };
 }
 
 function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: Rand): string[] {
@@ -174,6 +193,8 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
   const target = play.action.target;
   const { expects, unchecked } = promisesOf(card);
   const { events, started, after } = playTagged(state, card.uid, target, r);
+  const def = game.content.cards[card.card]!;
+  const printed = new Set<Op>(def.type === "junk" ? [] : opsIn((card.upgraded ? def.upgraded : def.base).effect));
   // A play that ends the encounter stops there (rule 39): what its later parts promised never happens.
   if (after.screen.screen !== "encounter" || after.screen.enc.outcome !== null) return [];
   // The card's own events: its operations', and those outside any operation (its start, its end, a choice answered).
@@ -227,10 +248,17 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
         break;
       }
       case "scry": {
-        const revealed = of("cardMoved").filter((t) => t.e.to === "revealed").length;
+        // The card's own scries: the one a static adds after a Drink card's play (form F6) is the relic's to say.
+        const scries = started.filter((x) => x.op.op === "scry" && x.by.src === "card" && x.by.card === card.uid && printed.has(x.op));
+        const revealed = of("cardMoved").filter((t) => t.e.to === "revealed" && t.op !== null && printed.has(t.op)).length;
         // Rule 90: a scry reveals the unseen cards and then, shuffled in, the discard pile's, as many as it holds as it starts.
-        const reach = started.find((x) => x.op.op === "scry" && x.by.src === "card" && x.by.card === card.uid)?.at?.revealable ?? total;
-        if (revealed !== Math.min(total, reach)) say(`revealed ${revealed}, shown scry ${total}`);
+        // Each scry of the card on its own (the doubled pool's Second Look makes two, three upgraded: 2026-12-19). A scry
+        // the hand could not know printed as its rule: a bonus with a condition (F1) is read as it begins, so it comes
+        // on top of the number shown (Crime Scene's Put may take the Paired cards Shiner reads, or leave them).
+        const bonus = (i: number): number => (scries[i] === undefined || scries[i]!.known ? 0 : scries[i]!.at.scryWhen);
+        const reach = want.reduce((n, x, i) => n + Math.min((x.kind === "hit" ? 0 : x.n) + bonus(i), scries[i]?.at.revealable ?? Infinity), 0);
+        const unshown = scries.reduce((n, _x, i) => n + bonus(i), 0);
+        if (revealed !== reach) say(`revealed ${revealed}, shown scry ${total}${unshown > 0 ? ` and ${unshown} a condition adds` : ""}`);
         break;
       }
       case "fill": {
@@ -263,7 +291,10 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
           if (x.kind !== "status") continue;
           const changes = of("status").filter((t) => t.e.status === x.status && t.e.delta > 0);
           const on = changes.filter((t) => (x.on === "you" ? t.e.unit.unit === "player" : x.on === "target" ? t.e.unit.unit === "enemy" && t.e.unit.uid === target : t.e.unit.unit === "enemy"));
-          if (x.on !== "all" && on.reduce((n, t) => n + t.e.delta, 0) !== x.n && !events.some((t) => t.e.e === "defeated" && t.e.enemy === target)) say(`${x.status} +${on.reduce((n, t) => n + t.e.delta, 0)}, shown ${x.n}`);
+          // The target is one of all enemies, so it takes a sentence's for all enemies too (the doubled pool's Shell Game,
+          // Paired: "Apply 3 Bleeding. Paired: apply 3 Bleeding to all enemies.").
+          const shown = x.on === "target" ? want.reduce((n, y) => n + (y.kind === "status" && y.status === x.status && (y.on === "target" || y.on === "all") ? y.n : 0), 0) : x.n;
+          if (x.on !== "all" && on.reduce((n, t) => n + t.e.delta, 0) !== shown && !events.some((t) => t.e.e === "defeated" && t.e.enemy === target)) say(`${x.status} +${on.reduce((n, t) => n + t.e.delta, 0)}, shown ${shown}`);
           if (x.on === "all") for (const t of on) if (t.e.delta !== x.n) say(`${x.status} +${t.e.delta} on an enemy, shown ${x.n}`);
         }
         break;
@@ -299,8 +330,10 @@ function intentLanded(who: string, intent: IntentView | null, by: readonly Tagge
   const zeroes = parts.every((p) => (p.part === "hit" ? p.hits === 0 && p.perHit === 0 : p.part === "block" ? p.amount === 0 : p.part === "status" ? p.stacks === 0 : p.part === "arrives" ? p.arrivals.every((a) => a.count === 0) : p.part === "flees" ? p.count === 0 : p.part === "drinks" || p.part === "advance" ? p.n === 0 : true));
   if (intent.nothing !== null) {
     // One that falls before it acts may go by its own reaction (Act 3's Guest from Below flees as a step fills at the end
-    // of your turn, rule 140): its going is the falling, not its intent.
-    const did = intent.nothing === "falls" ? by.filter((t) => t.e.e !== "defeated") : by;
+    // of your turn, rule 140): its going is the falling, not its intent, and so is what its going settles inside that
+    // operation: the last one's going clears the room, and the next wave comes in (rules 180 to 182).
+    const going = intent.nothing === "falls" ? by.find((t) => t.e.e === "defeated" && t.e.enemy === self)?.op ?? null : null;
+    const did = intent.nothing === "falls" ? by.filter((t) => t.e.e !== "defeated" && (going === null || t.op !== going)) : by;
     if (did.length > 0) bad.push(`${who} showed "${intent.text}" doing nothing (${intent.nothing}) and did ${did.map((t) => t.e.e).join(", ")}`);
     if (!zeroes) bad.push(`${who} showed "${intent.text}" doing nothing with numbers ${JSON.stringify(parts)}`);
     return bad;

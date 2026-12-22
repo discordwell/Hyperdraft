@@ -31,6 +31,17 @@ export function foeMoves(game: Game, def: EnemyDef): { readonly name: string; re
   return def.pattern.actions.map((a) => ({ name: a.name, text: actionText(tc, a, "enemy"), hard: hardMove(game, a)?.intent ?? null }));
 }
 
+/**
+ * What a move does, as a page says it beside the move's name. A plain hit's words are its name and its figure ("Bite 8",
+ * "Tear 4x2" on a foe's plate), and a move that does nothing is its name alone: on a page those are "8 damage", "4 damage
+ * twice" and "does nothing".
+ */
+export function moveDoes(name: string, text: string): string {
+  if (text === name) return "does nothing";
+  const does = text.startsWith(name) ? text.slice(name.length).replace(/^: /, "") : text;
+  return does.replace(/^ (\d+)(?:x(\d+))?/, (_, n: string, times?: string) => `${n} damage${times === undefined ? "" : times === "2" ? " twice" : ` ${times} times`}`);
+}
+
 /** The keys whose strings the content's lines say, wherever they stand in its acts, fights, leads and people. */
 const TOLD = new Set(["text", "says", "told", "line"]);
 

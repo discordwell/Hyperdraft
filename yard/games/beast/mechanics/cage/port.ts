@@ -57,6 +57,8 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     counts: d.counts ?? 0,
     ...(d.still === true ? { still: true as const } : {}),
     ...(d.shy === undefined ? {} : { shy: d.shy }),
+    ...(d.allOne === undefined ? {} : { allOne: d.allOne }),
+    ...(d.parts === undefined ? {} : { parts: d.parts }),
     hit,
     times,
     star: stacksOf(e, STARSTRUCK) > 0,
