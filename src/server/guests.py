@@ -154,11 +154,15 @@ async def _thought(chair: Seat, seconds: float, until: float, own: Sequence[Line
     return work.result() if work.done() and work.exception() is None else NO_TIME
 
 
+def _glance(chair: Seat) -> float:
+    return GLANCE_S * chair.match.rules.glance(chair.match.game, chair.seat)
+
+
 async def _second_look(seated: table.Seated, chair: Seat, moves: Sequence[str], until: float) -> None:
     """Ask once, instead of playing it, about a line that wins much less often than the best we know. One that nobody has
     weighed is weighed first: most of what a small model loses it loses by lines of its own. All of that has a few seconds,
     however many others ask at once: then the line is played unweighed."""
-    match, glance = seated.match, GLANCE_S * seated.match.rules.glance
+    match, glance = seated.match, _glance(chair)
     until = min(until - LEAST_S, time.monotonic() + 2 * glance)
     if chair.warned == len(match.log) or not chair.worth_thinking():
         return
@@ -187,7 +191,7 @@ async def _told(seated: At, chair: Place, until: float) -> str:
     said = await asyncio.to_thread(chair.report)
     if not chair.mine or not chair.worth_thinking():
         return said
-    return f"{said}\n\n{await _thought(chair, GLANCE_S * chair.match.rules.glance, until)}"
+    return f"{said}\n\n{await _thought(chair, _glance(chair), until)}"
 
 
 def _made(played: Sequence[str], stopped: Optional[str]) -> str:

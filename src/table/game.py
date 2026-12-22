@@ -83,7 +83,6 @@ class TableGame:
     asides: frozenset[str] = frozenset()  # kinds of move that are no play (a setting): an AI is not told of them
     lets: frozenset[str] = frozenset()  # kinds of answer that leave a move as it was foreseen: a guest's line goes on after them
     waves: frozenset[str] = frozenset()  # the ids of such answers, in a game where they are no step of their own
-    glance: float = 1.0  # times as long as in other games are the lines told with every turn weighed
     replies: int = 3  # deals in which the other side's answer to the best line is looked at and told
 
     def __init_subclass__(cls) -> None:
@@ -219,9 +218,13 @@ class TableGame:
         self.play_line(world, seat, line)
         return self.play_out(world, seat, seed)
 
+    def glance(self, game: Any, seat: str) -> float:
+        """How many times as long as in other games the lines told with this move of a guest's are weighed."""
+        return 1.0
+
     def trust(self, game: Any, seat: str) -> float:
-        """How many wins ahead the first of ``lines`` starts when they are weighed: a few tries that went well do not put another
-        before what our bot would do."""
+        """How many tries, all won, the first of ``lines`` starts ahead when they are weighed: a few that went well do not put
+        another before what our bot would do."""
         return 0.0
 
     def at_risk(self, game: Any, seat: str) -> bool:

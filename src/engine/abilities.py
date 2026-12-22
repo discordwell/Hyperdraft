@@ -17,3 +17,10 @@ def register_abilities(obj: GameObject, state: GameState,
         interceptor.timestamp = state.next_timestamp()
         state.interceptors[interceptor.id] = interceptor
         obj.interceptor_ids.append(interceptor.id)
+
+
+def enter_hand(obj: GameObject, state: GameState) -> None:
+    """Give ``obj``, which has just come into a hand, what it can do from there (cycling, the Adventure half, "Discard this
+    card: ..."): ``card_def.setup_in_hand``."""
+    if obj.card_def is not None and callable(setup := getattr(obj.card_def, "setup_in_hand", None)):
+        register_abilities(obj, state, setup)

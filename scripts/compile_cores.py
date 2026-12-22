@@ -63,8 +63,8 @@ r = importlib.import_module(f"src.ai.{sys.argv[1]}.registry")
 a, b = r.pairings()[0]
 # A visiting AI's look at its turn: the match is copied, dealt again and played on.
 rules = table_game(sys.argv[1])
-dealt = rules.deal(Setup(sys.argv[1], (a, b), None, "regular", 1))
-seat = rules.port.decision(dealt.game).seat
+seated = [(n, rules.deal(Setup(sys.argv[1], (a, b), None, "regular", 1, guest=n))) for n in (0, 1)]
+dealt, seat = next((d, d.seats[n]) for n, d in seated if rules.port.decision(d.game).seat == d.seats[n])
 for line in rules.lines(dealt.game, seat, a, 1.0, 1):
     rules.try_line(dealt.game, seat, line, 1)
 # A deploy in the middle of a match: every position is written down and stood up again (src/table/keep.py).

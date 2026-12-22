@@ -517,6 +517,19 @@ def test_a_spell_with_modes_does_what_was_chosen_though_the_other_side_could_ans
     assert riddler.state.damage == 4
 
 
+def test_a_drawn_card_can_do_what_it_does_from_the_hand():
+    """Nobody could cast Coil and Catch, or discard Harvester of Misery, unless the card had been returned to the hand: a card
+    that was drawn could not do it (2026-12-22)."""
+    match = table({"board": ["Island"] * 4 + ["Swamp"] * 3, "hand": ["Stock Up"], "library": ["Marang River Regent", "Harvester of Misery"] * 5},
+                  {"board": ["Grizzly Bears"]})
+    do(match, "Cast Stock Up")
+    for start in ("Choose Marang River Regent", "Choose Harvester of Misery", "Done"):
+        do(match, start)
+    assert names(match, "you", "hand") == ["Harvester of Misery", "Marang River Regent"]
+    assert any("Coil and Catch" in l for l in labels(match))
+    assert any(l.startswith("Harvester of Misery") for l in labels(match))
+
+
 # ---------------------------------------------------------------------------
 # A visiting AI's seat
 # ---------------------------------------------------------------------------

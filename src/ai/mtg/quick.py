@@ -15,8 +15,8 @@ from src.engine.priority import ActionType
 from src.engine.steady import steady
 from src.engine.types import CardType, ZoneType
 
-TURNS = 8           # both sides' turns together, before it says how things stand
-SWING = 22.0        # ``worth`` that makes a win e times as likely as a loss, fitted on 80 of its own matches
+TURNS = 4           # both sides' turns together, before it says how things stand: eight foretold the winner of 77 matches no better
+SWING = 28.0        # ``worth`` that makes a win e times as likely as a loss, fitted on those
 WORK = 40           # the attack search's budget
 _PASS = Action("pass", "Pass", "pass")
 
