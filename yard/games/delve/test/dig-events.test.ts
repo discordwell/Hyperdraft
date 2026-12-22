@@ -178,7 +178,7 @@ describe("the events that are dug", () => {
     for (const face of DIGS.sky.faces) {
       const site = siteOf(DIGS.sky, face);
       const d: Dig = { key: "sky", def: DIGS.sky, site, stop: "test", dug: [] };
-      const over = (at: number, dug: readonly number[]) => site.kinds.filter((k, x) => k === "loose" && !openAt(d, x, dug) && openAt(d, x, [...dug, at])).length;
+      const over = (at: number, dug: readonly number[]) => site.kinds.filter((k, x) => k === "loose" && x !== at && !openAt(d, x, dug) && openAt(d, x, [...dug, at])).length;
       for (const star of site.finds.keys()) {
         expect([face, reach(d).includes(star), over(star, []) > 0]).toEqual([face, true, true]);
         // Every loose stone and block she can break without one falling, and never a star: then the star falls alone.

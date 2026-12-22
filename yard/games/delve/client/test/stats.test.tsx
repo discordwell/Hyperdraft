@@ -76,7 +76,14 @@ function played(n: number): readonly GameState[] {
   return out;
 }
 
-const RUN = played(7);
+/** The first run from seed 10 on that gets there: a lost fight ends this player's run at any health, and which seeds do changes with the game. */
+const RUN = (() => {
+  for (let n = 10; n < 60; n++) {
+    const run = played(n);
+    if (run.at(-1)!.run.act === 3) return run;
+  }
+  throw new Error("no run of fifty reached the last act");
+})();
 
 /** The drawer's body drawn from an observation, as the shell draws a game's drawer. */
 function drawer(o: DelveObs): string {

@@ -87,8 +87,14 @@ function played(n: number, until: (s: GameState) => boolean): readonly GameState
   return out;
 }
 
-/** One run, played into the last act's map. */
-const RUN = played(7, (s) => s.run.act === 3 && s.screen.screen === "board");
+/** The first run from seed 10 on that is played into the last act's map: a lost fight ends this player's run at any health, and which seeds do changes with the game. */
+const RUN = (() => {
+  for (let n = 10; n < 60; n++) {
+    const run = played(n, (s) => s.run.act === 3 && s.screen.screen === "board");
+    if (run.at(-1)!.run.act === 3) return run;
+  }
+  throw new Error("no run of fifty reached the last act");
+})();
 const last = RUN.at(-1)!;
 
 /** The row of the act's map the run stands on, from 1, read off the map's own stop (0 before the act's first row). */
