@@ -485,7 +485,7 @@ function reaching(kit: Kit, skin: Skin) {
   third.scale.setScalar(1.06);
   glove(third, -1);
   move((t, attack, h) => {
-    // All three gloves are up before his three hits, each on its own beat, and drawn in before every door swings.
+    // All three gloves are up before Past, Present, Future, each on its own beat, and drawn in before every door swings.
     const up = kit.stands('reaches', t) * (.62 + .07 * sin(t * 4)), back = kit.stands('winds', t) * -.34;
     const a = Math.max(attack * (2 - attack), up) + back * (1 - attack);
     // One glove cupped at his mouth, for a call, while the bell is up.

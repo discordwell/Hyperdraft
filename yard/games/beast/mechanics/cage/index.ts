@@ -30,7 +30,7 @@ import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic } fr
 import { CLEARED_MOST, addEnemy, arrivalOrigin, caseDef, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, StepOwed } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, barsAhead, key } from "../types.ts";
-import { trophyId } from "../../content/keys.ts";
+import { BAG, CORNERED, COUNTED, trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
 import { heldBack } from "./box.ts";
@@ -40,7 +40,7 @@ import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, ruleCtx, 
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
-import { cagePort, cardInfo, dryPort, moveIdOf, moveNamed, quietBlock } from "./port.ts";
+import { cagePort, cardInfo, dryPort, moveIdOf, moveNamed, quietBlock, stacksOf } from "./port.ts";
 import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, frightenShort, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
@@ -129,6 +129,16 @@ function forget(es: EncSim, s: CageState, n: number, by: EnemyUid | null): void 
   const th = cagePort(es, null).things().find((x) => x.uid === by);
   if (th === undefined || th.left >= th.nerve) return;
   cagePort(es, null).restoreNerve(by, Math.min(th.nerve, th.left + n));
+}
+
+/**
+ * What the hit a thing winds up for comes to when it lands: as written, and harder by what makes its hits harder now and
+ * by what it counts at each turn's start until then. 2026-12-22: the Doorman winds up, who counts and looks into the bag.
+ */
+function windsFor(es: EncSim, ev: "winds" | "windsLong", n: number, by: EnemyUid): number {
+  const e = es.enc.enemies.find((x) => x.uid === by);
+  if (e === undefined) return n;
+  return n + stacksOf(e, CORNERED) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + (thingDataOf(es.game, e.enemy)?.counts ?? 0) * (ev === "winds" ? 1 : 2);
 }
 
 /** Whether the move a thing makes now ends in the door swinging back (its shown intent's `swing`). */
@@ -521,7 +531,7 @@ export const cage: Mechanic = {
       }
       if (ev === "winds" || ev === "windsLong") {
         // It changes nothing: the blow it says is a move of its own, next turn's or the one after.
-        if (by !== null) pointOf(es, st).port.sign({ foe: by, kind: ev, on: { thing: by }, n });
+        if (by !== null) pointOf(es, st).port.sign({ foe: by, kind: ev, on: { thing: by }, n: windsFor(es, ev, n, by) });
         return;
       }
       // A4 r3: a spider's Derealizing does nothing at its move; the gate takes it away as the turn ends (gate.ts).
@@ -529,6 +539,7 @@ export const cage: Mechanic = {
       throw new Error(`a thing says ${ev} to the cage, which hears ${BUILT_ENEMY_EVS.join(", ")} (cage.check refuses it)`);
     },
     text: enemyOpText,
+    now: (es: EncSim, _s: Json, ev: string, n: number, by: EnemyUid): number => (ev === "winds" || ev === "windsLong" ? windsFor(es, ev, n, by) : n),
   },
   // A4 (story 6.2; ask G2-gate-crowd): a front gate cleared with things still waiting brings the next of them, as many as
   // the gate's door lets stand at once, so every thing marked for the gate is fought and none is lost. Core lets a
