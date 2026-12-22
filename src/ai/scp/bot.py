@@ -141,13 +141,16 @@ class Bot:
 
     def move(self, s: Site) -> tuple:
         """One that surely wins, if there is one, else the best of those that do not lose in plain sight."""
-        seat, sure, left = SEATS.index(self.seat), self.budget.sure, choices(s)
+        seat, sure, left, budget = SEATS.index(self.seat), self.budget.sure, choices(s), self.budget
         if sure and len(left) > 1:
+            began = self.clock() if self.clock else 0.0
             win = winning(s, seat, sure)
             if win is not None:
                 return win
             left = staying(s, seat, left, sure)
-        return think(s, seat, self.rng, self.budget, self.clock, left)[0]
+            if self.clock:
+                budget = replace(budget, seconds=budget.seconds - (self.clock() - began))
+        return think(s, seat, self.rng, budget, self.clock, left)[0]
 
     def decide(self, game: Any, decision: Decision, port: Any) -> Action:
         s: Site = game.site

@@ -86,8 +86,7 @@ def key(s: Site) -> tuple:
     return (s.turn, s.acts, *s.money, *s.score, *hands, tuple(s.table[0]), tuple(sorted(s.table[1])), len(s.won[0]),
             tuple([(c.card, c.heat, c.laid == s.turn, tuple([(d, cards[d].key, d in s.shut) for d in c.doors])) for c in s.cells]),
             tuple(sorted(s.plus.items())), tuple(sorted(s.marks)), tuple(s.asks), frozenset(s.once), tuple(sorted(s.flags.items())),
-            s.over is None, r if r is None else (r.place, r.at, len(r.path), r.heat, r.met, r.purse, r.trapped, r.dark, r.called, r.asked,
-                                                 tuple(r.passed_by)))
+            r if r is None else (r.place, r.at, r.heat, r.met, r.purse, r.trapped, r.dark, r.called, r.asked, tuple(r.path), tuple(r.passed_by)))
 
 
 def worth(s: Site, side: int, monsters: list[int]) -> int:
