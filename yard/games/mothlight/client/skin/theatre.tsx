@@ -11,6 +11,7 @@ import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { makeFray, say } from "./fray.ts";
+import { crossingStyle } from "./harbour.ts";
 import type { Mood } from "./light.ts";
 import { CATCHES, beaconAt, eclipseOf } from "./light.ts";
 import type { Lights, Stand } from "./show.ts";
@@ -248,9 +249,10 @@ export function Crossing(props: StageProps) {
     };
   }, [failed, backdrop]);
   useLayoutEffect(() => { update.current(); }, [props.scene, props.scale, props.form]);
-  if (failed) return <StandardStage {...props} />;
+  if (failed) return <><style>{crossingStyle}</style><StandardStage {...props} /></>;
   return <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
     <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} style={{ display: "block", width: "100%", height: "100%" }} />
+    <style>{crossingStyle}</style>
   </div>;
 }
 
