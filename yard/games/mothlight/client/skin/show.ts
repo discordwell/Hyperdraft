@@ -6,6 +6,7 @@ import { mover, release } from "../../../../packages/shell/src/cinema/scene.tsx"
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
+import { answerToLight } from "./dusk.ts";
 import { burnOf, reachOf } from "./light.ts";
 import type { Frame, Glow, Ring } from "./night.ts";
 import { HORIZON, makeNight } from "./night.ts";
@@ -93,7 +94,7 @@ function eyesOf(root: THREE.Object3D): readonly { readonly part: THREE.Object3D;
   }));
 }
 
-function actor(art: string) {
+function actor(art: string, edge: THREE.IUniform<number>) {
   const group = new THREE.Group();
   const pip = art === "hero" ? makePip() : null;
   const model = pip ?? makeFoe(art.replace(/^enemy\//, ""));
@@ -101,6 +102,7 @@ function actor(art: string) {
   group.add(moves.bob);
   // The water's face, for one that goes down through it; far below everyone else.
   const water = new THREE.Plane(new THREE.Vector3(0, 1, 0), DEEP);
+  if (pip === null) answerToLight(model.root, edge);
   if (pip === null) model.root.traverse((node) => {
     if (node instanceof THREE.Mesh) for (const m of [node.material].flat() as THREE.Material[]) m.clippingPlanes = [water];
   });
@@ -128,7 +130,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   const afloat = new THREE.Scene();
   afloat.add(float.root);
   const cast = new Map<string, ReturnType<typeof actor>>();
-  const at = new THREE.Vector3();
+  const at = new THREE.Vector3(), edge = { value: 1 };
   let half = 4, width = 0, height = 0;
 
   function size(scale: number, form: Form, share = 1) {
@@ -170,7 +172,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       let a = cast.get(s.id);
       if (a?.art !== s.art) {
         if (a !== undefined) release(a.group);
-        a = actor(s.art);
+        a = actor(s.art, edge);
         stage.add(a.group);
         cast.set(s.id, a);
       }
@@ -232,11 +234,11 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
         const near = 0.75 + 0.25 * Math.sin(a), px = x + Math.cos(a) * r * 1.12, py = y + Math.sin(a) * r * 0.5 + 0.02 * Math.sin(time * 3 + i);
         air.put("star", px, py, 0.115 * near, 0.115 * near, 0, GOLD, come * alive * near, 1, 0, Math.sin(a) > 0 ? -1 : 2.5);
       }
-      // What drifts in its light, seen only as far as the light goes.
+      // What drifts in its light, low over the water and seen only as far as the light goes: higher up it would pass for stars.
       for (let i = 0; i < 90; i++) {
-        const f = i * 33.113, mx = x + ((((i * 0.618034) % 1) * 2 - 1) * 4.6) + 0.17 * Math.sin(f + time), my = ((i * 0.613 + time * (0.05 + (i % 5) * 0.016)) % 3.2) + ground - 0.1;
+        const f = i * 33.113, mx = x + ((((i * 0.618034) % 1) * 2 - 1) * 4.6) + 0.17 * Math.sin(f + time), high = (i * 0.613 + time * (0.05 + (i % 5) * 0.016)) % 1.9, my = high + ground - 0.1;
         const near = 1 - Math.hypot(mx - x, my - y) / Math.max(0.01, reach * 1.05);
-        if (near > 0) air.put("dot", mx, my, 0.035 + 0.018 * (i % 3), 0.035 + 0.018 * (i % 3), 0, GOLD, Math.min(1, near * 1.6) * 0.8 * Math.min(1, burn), 1, 0, i % 2 ? -1.5 : 2.3);
+        if (near > 0) air.put("dot", mx, my, 0.035 + 0.018 * (i % 3), 0.035 + 0.018 * (i % 3), 0, GOLD, Math.min(1, near * 1.6) * Math.min(1, (1.9 - high) * 2) * 0.8 * Math.min(1, burn), 1, 0, i % 2 ? -1.5 : 2.3);
       }
       // One light on the water for every fight the lantern was carried through.
       const lights = Math.min(AFLOAT.length, Math.ceil(l.afloat));
@@ -271,11 +273,12 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       catching: { x: lamp?.x ?? 0, z: 0.3, r: Math.max(0, l.catching) / 145, power: l.catching < 0 ? 0 : Math.max(0, 1 - l.catching / 1500) },
     });
     const seen = (1 - 0.9 * l.cover) * (1 - sky.dark);
-    moon.intensity = 3.4 * night.night.shine * seen;
-    heavens.intensity = 0.34 + 0.44 * seen + 0.6 * l.beacon.beam + 0.7 * sky.dawn;
+    moon.intensity = 1.9 * night.night.shine * seen;
+    edge.value = 0.14 + 0.4 * seen;
+    heavens.intensity = 0.2 + 0.22 * seen + 0.6 * l.beacon.beam + 0.7 * sky.dawn;
     lantern.position.set(lamp?.x ?? 0, (lamp?.y ?? 0) + 0.1, 1.5);
     lantern.distance = Math.max(0.1, 1.2 + reach * 1.55);
-    lantern.intensity = 4.6 * burn;
+    lantern.intensity = 7.5 * burn;
     lantern.color.copy(glows[0]!.color);
     const b = blows[0];
     blow.intensity = b === undefined ? 0 : Math.min(2.4, b.power) * 4.5;
