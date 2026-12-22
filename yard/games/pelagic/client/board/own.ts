@@ -28,6 +28,10 @@ export type Own = {
   /** What its body shows (skin/poses.ts `Motion.n`), now and by the plan. */
   readonly wears: number;
   readonly will: number;
+  /** Of a boss, whose rule turns its fight once: how, and what comes then, until it has; whether it has; and whether this plan turns it. */
+  readonly later: string | null;
+  readonly turned: boolean;
+  readonly turns: boolean;
 };
 /** What it does to each of hers that struck this turn, though nobody can guard it: how hard, and whom the plan has it hit. */
 export type Tail = { readonly n: number; readonly on: readonly number[] };
@@ -52,7 +56,8 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const wakes = out?.told.find((t) => t.ev === FALL_EV.wakes)?.n ?? null;
   const holds = own.inside.map((key) => figureOf("follower", key));
   const adds = (out?.told ?? []).flatMap((t) => (t.ev === FALL_EV.swallowed && t.was !== undefined ? [figureOf("follower", t.was.key)] : []));
-  return { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, wakes, holds, adds, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full ? wears + then - n : wakes !== null ? 1 : (end?.figure ?? wears) };
+  const turned = own.turned !== null;
+  return { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full ? wears + then - n : wakes !== null ? 1 : (end?.figure ?? wears) };
 }
 
 /** The tail of a hunter that shows it, and whom it will hit. */

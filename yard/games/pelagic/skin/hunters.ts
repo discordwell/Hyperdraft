@@ -112,7 +112,8 @@ function vault(body: Joint, hide: string, lip: string, rand: () => number) {
  * apart to see between. `maw` is the middle of the room behind them; what is named `front` goes over whoever is there.
  */
 function cage(body: Joint, hide: string, lip: string) {
-  const jaw = body.joint(4, -14, 27)
+  const jaw = body.joint(0, -10, 27)
+  jaw.scale.set(1.24, 1.2, 1)
   const throat = jaw.joint()
   throat.fin('#3a2340', [[-4, 0], [2, 18], [18, 31], [42, 36], [64, 28], [71, 12], [73, -8], [68, -24], [44, -34], [18, -31], [2, -16]], 4, 3)
   throat.fin('#54354f', [[2, 0], [8, 15], [21, 24], [40, 26], [52, 12], [52, -8], [40, -22], [21, -22], [8, -13]], 6, 2)
@@ -126,14 +127,14 @@ function cage(body: Joint, hide: string, lip: string) {
   upper.tube(lip, [[-6, -1, 10, 2], [3, 18, 11, 3], [20, 32, 11, 3.2], [43, 36, 10, 3], [63, 28, 8, 2.6], [75, 15, 5, .8]])
   chin.tube(hide, [[-7, 0, 5, 4], [2, -21, 2, 11, 9], [22, -38, 0, 13, 13], [47, -42, -1, 12, 13], [69, -30, 1, 8, 9], [81, -12, 3, .4]], 0, '#ae8990')
   chin.tube(lip, [[-6, 0, 11, 2], [4, -17, 14, 3.4], [23, -30, 14, 3.8], [46, -33, 13, 3.6], [67, -23, 10, 2.8], [80, -9, 5, .8]])
-  // Seven from above and six from below, each in the gap between two of the others.
-  for (let i = 0; i < 7; i++) {
-    const u = i / 6, x = 9 + 60 * u, y = 25 + 11 * Math.sin(u * 2.6 + .2) - 9 * u, long = 25 + 9 * Math.sin(u * Math.PI)
-    up.tube(p.pearl, [[x, y, 13, 2.5], [x - 1.4, y - long * .5, 14, 1.7], [x - 7, y - long, 11, 0]])
-  }
+  // Six from above and five from below, each in the gap between two of the others.
   for (let i = 0; i < 6; i++) {
-    const u = i / 5, x = 14 + 58 * u, y = -25 - 9 * Math.sin(u * 2.7 + .3) + 9 * u, long = 25 + 9 * Math.sin(u * Math.PI)
-    low.tube(p.cream, [[x, y, 13, 2.5], [x - 1.4, y + long * .5, 14, 1.7], [x - 7, y + long, 11, 0]])
+    const u = i / 5, x = 9 + 60 * u, y = 25 + 11 * Math.sin(u * 2.6 + .2) - 9 * u, long = 21 + 7 * Math.sin(u * Math.PI)
+    up.tube(p.pearl, [[x, y, 13, 2.3], [x - 1.4, y - long * .5, 14, 1.5], [x - 7, y - long, 11, 0]])
+  }
+  for (let i = 0; i < 5; i++) {
+    const u = i / 4, x = 16 + 55 * u, y = -25 - 9 * Math.sin(u * 2.7 + .3) + 9 * u, long = 20 + 7 * Math.sin(u * Math.PI)
+    low.tube(p.cream, [[x, y, 13, 2.3], [x - 1.4, y + long * .5, 14, 1.5], [x - 7, y + long, 11, 0]])
   }
   return ({ breath, strike, recoil, leave }: Motion) => {
     const open = Math.max(strike, .7 * leave)
@@ -173,14 +174,14 @@ export function glim({ body, moves }: Rig, fighting = false) {
   const gape = fighting ? cage(body, hide, lip) : vault(body, hide, lip, rand)
   const look = body.joint()
   look.userData['part'] = 'eye'
-  eye(look, 24, fighting ? 34 : 25, fighting ? 26 : 29, fighting ? 3.6 : 3.05, p.cream)
+  eye(look, fighting ? 20 : 24, fighting ? 43 : 25, fighting ? 38 : 29, fighting ? 4.6 : 3.05, p.cream)
   const rod = body.joint(9, 35, 7)
   // In a fight it stands out before her jaws, clear of them, where she and whoever is near it are seen by it.
-  if (fighting) rod.tube(shadow, [[-4, 0, 0, 4], [6, 19, 10, 2.5], [30, 32, 26, 2], [56, 32, 33, 1.7],
-    [72, 24, 35, 1.5], [77, 13, 35, 1.9]], 0, lip, 8)
+  if (fighting) rod.tube(shadow, [[-4, 4, 0, 4], [6, 21, 10, 2.5], [30, 30, 26, 2], [62, 29, 33, 1.7],
+    [82, 21, 35, 1.5], [88, 10, 35, 1.9]], 0, lip, 8)
   else rod.tube(shadow, [[-4, 0, 0, 4], [9, 18, 3, 2.3], [34, 25, 5, 1.7],
     [54, 19, 7, 1.4], [60, 9, 8, 1.2], [61, -4, 8, 1.6]], 0, lip, 8)
-  const lure = fighting ? rod.joint(77, 6, 35) : rod.joint(61, -7, 8)
+  const lure = fighting ? rod.joint(88, 3, 35) : rod.joint(61, -7, 8)
   const lit = lure.joint(), out = lure.joint(), ember = lure.joint()
   lure.name = 'tip'
   lit.oval('#e9f569', 0, 0, 0, 7, 8, 7, 0, 1)

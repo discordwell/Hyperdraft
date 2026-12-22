@@ -408,6 +408,8 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
       const k = from === null ? undefined : fallView(then, s1).kin.find((x) => x.uid === to);
       return k === undefined ? [] : [{ follower: from!, body: k.now }];
     }),
+    enters: end?.enters ?? [],
+    meals: end?.meals ?? [],
     eats: end?.eats ?? [],
     reaches: a.told.reduce((n, t) => n + (t.ev === FALL_EV.reaches ? t.n : 0), 0),
     after: withDoubt(read, hidden, new Set(s1.followers.filter((f) => !f.tapped).map((f) => f.id))),
