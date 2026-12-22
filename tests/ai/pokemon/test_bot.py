@@ -9,6 +9,7 @@ from src.ai.pokemon import registry
 from src.ai.pokemon.bot import Bot
 from src.ai.pokemon.port import PORT
 from src.engine import pokemon_core as C
+from src.table.games.pokemon import GAME
 from tests.cards.pokemon.test_printed_cards import position
 
 
@@ -47,3 +48,13 @@ def test_a_match_of_bots_ends(deck):
     while (d := PORT.decision(g)) is not None:
         assert g.turn < 200
         assert PORT.apply(g, match.bots[d.seat].decide(g, d, PORT)).ok
+
+
+def test_a_dealt_match_is_played_out_from_any_point():
+    match = registry.build_match(6, "Dragapult", "Gardevoir", registry.BOTS["regular"](1, ""), registry.BOTS["regular"](2, ""))
+    g = match.game
+    for n in range(40):
+        d = PORT.decision(g)
+        if n % 13 == 0:
+            assert GAME.play_out(g.copied(), "p1", 1) in (0.0, 0.5, 1.0)
+        PORT.apply(g, match.bots[d.seat].decide(g, d, PORT))
