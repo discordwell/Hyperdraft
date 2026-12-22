@@ -28,8 +28,8 @@ export type Rank = "plain" | "elite" | "boss";
  */
 export const LEVEL: Readonly<Record<1 | 2 | 3, Readonly<Record<Rank, ActLevel>>>> = {
   1: { plain: { hp: 1.4, hit: 1.1 }, elite: { hp: 1.68, hit: 1.43 }, boss: { hp: 1.68, hit: 1.65 } },
-  2: { plain: { hp: 3.8, hit: 2 }, elite: { hp: 4.8, hit: 1.8 }, boss: { hp: 6, hit: 1.8 } },
-  3: { plain: { hp: 5.9, hit: 2.25 }, elite: { hp: 4.6, hit: 1.65 }, boss: { hp: 8.5, hit: 3 } },
+  2: { plain: { hp: 4, hit: 2.1 }, elite: { hp: 5, hit: 1.9 }, boss: { hp: 6.5, hit: 1.9 } },
+  3: { plain: { hp: 6.2, hit: 2.4 }, elite: { hp: 4.8, hit: 1.75 }, boss: { hp: 9.5, hit: 3.4 } },
 };
 const rankOf = (def: EnemyDef): Rank => (def.role === "boss" || def.role === "elite" ? def.role : "plain");
 
