@@ -1884,6 +1884,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const typing = heldPlays.length === 0 ? shownTurn : (heldPlays.find((p) => p !== null && typedCard(p.signs) !== null) ?? null);
   const types = typedCard(typing?.signs ?? []);
   const typed = typing?.typed ?? {};
+  // What the turn's end does by the things' rules, as it stands.
+  const signsNow = shownTurn?.signs ?? [];
   const calming = cage?.things.some((x) => x.inCage && (aimedAt(x.uid)?.panic ?? x.panic) < x.panic) ?? false;
   // The cage's pick a card held or pointed at makes (Last One In, A Hundred Days; T3-noise-count (3)).
   const heldCard = card === null ? null : (held.hand.find((h) => h.uid === card) ?? null);
@@ -2069,7 +2071,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      <Signs things={signed} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} small={smallCard} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
+      <Signs things={signed} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} ends={heldPlays.length === 0 ? signsNow : sureOf(heldPlays, "signs")} endsNow={signsNow} small={smallCard} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
       <CagedIntents
         cage={l.cage}
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}

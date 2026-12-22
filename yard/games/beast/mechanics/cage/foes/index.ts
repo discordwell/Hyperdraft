@@ -28,6 +28,7 @@ import { pole } from "./pole.ts";
 import { security } from "./security.ts";
 import { specimen } from "./specimen.ts";
 import { stormArm } from "./storm_arm.ts";
+import { tapper } from "./tapper.ts";
 import { typewriter } from "./typewriter.ts";
 import { vents } from "./vents.ts";
 import { white } from "./white.ts";
@@ -56,6 +57,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   pole,
   storm_arm: stormArm,
   runner,
+  tapper,
   scp_173: scp173,
   scp_096: scp096,
 };

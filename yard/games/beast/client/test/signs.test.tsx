@@ -239,6 +239,17 @@ describe("Office Security's net", () => {
   });
 });
 
+describe("the end of the turn, by Act 1's own rules", () => {
+  it("the Thing in the Wall's steps lead into the cage until a Loud card is held or played", () => {
+    const f = foeFight(["tapper"], ["hello", "duck"], { bars: 10 });
+    expect(drawn(page(f), "data-walks-in")).toEqual([{ v: "10", then: false }]);
+    expect(drawn(page(f, 1), "data-walks-in")).toEqual([{ v: "10", then: false }]);
+    expect(drawn(page(f, 0), "data-walks-in")).toEqual([]);
+    expect(drawn(page(playIn(f, 0)), "data-walks-in")).toEqual([]);
+    expect(press(f).heads).toBe(1);
+  });
+});
+
 describe("the Extra Dog on the stage", () => {
   const art = (f: FoeFight): string => {
     const b = boxFor({ w: 1728, h: 934 });

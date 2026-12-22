@@ -22,6 +22,10 @@ export type SignsProps = {
   readonly preview: PlayPreview | null;
   /** What the card held does whichever thing it goes to (`sureOf`). */
   readonly sure: readonly FoeSign[];
+  /** What the things' rules do as the turn ends (`CageTurn.signs`): with the card held played, whichever thing it goes to, or as the turn stands with none held. */
+  readonly ends: readonly FoeSign[];
+  /** The same as the turn stands, so that what only the card held would bring is drawn as that. */
+  readonly endsNow: readonly FoeSign[];
   /** The Fright a Typewriter's noise gives each thing as the turn ends (`CageTurn.typed`), the card held played or not. */
   readonly typed: Readonly<Record<string, number>>;
   /** A card of his by uid, small, for the net that holds it. */
@@ -34,9 +38,9 @@ export type SignsProps = {
 };
 type Point = { readonly x: number; readonly y: number };
 
-/** The signs every play of a card makes alike, so a card held over no thing yet shows them: his noise is as loud whoever it is aimed at. */
-export function sureOf(plays: readonly (PlayPreview | null)[]): readonly FoeSign[] {
-  const [first, ...rest] = plays.map((p) => (p?.does ?? []).map((s) => JSON.stringify(s)));
+/** The signs every play of a card makes alike, so a card held over no thing yet shows them: his noise is as loud whoever it is aimed at. `of`: those of the play itself, or of the turn's end after it. */
+export function sureOf(plays: readonly (PlayPreview | null)[], of: "does" | "signs" = "does"): readonly FoeSign[] {
+  const [first, ...rest] = plays.map((p) => (p?.[of] ?? []).map((s) => JSON.stringify(s)));
   return (first ?? []).filter((s) => rest.every((r) => r.includes(s))).map((s) => JSON.parse(s) as FoeSign);
 }
 
@@ -202,6 +206,29 @@ function Bends(props: { readonly hand: Point; readonly aimed: Rect; readonly gua
   );
 }
 
+/** A thing that walks in by itself as his turn ends (mechanics/cage/foes/tapper.ts): its steps from where it stands to the open cage, and what it will push with. */
+function WalksIn(props: { readonly t: Signed; readonly faint: boolean; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+  const { t, faint, cage, stage, u } = props;
+  const from = { x: t.box.x + t.box.w * 0.24, y: t.box.y + t.box.h - 16 * u };
+  const to = { x: cage.x + cage.w + 34 * u, y: cage.y + cage.h - 14 * u };
+  const n = Math.max(2, Math.round((from.x - to.x) / (44 * u)));
+  const feet = Array.from({ length: n + 1 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / n, y: from.y + ((to.y - from.y) * i) / n + (i % 2 === 0 ? -7 : 7) * u }));
+  const tip = { title: "It walks in by itself", line: `Not one sound so far this turn. As your turn ends it walks into the cage and pushes with ${t.x.push}. A Loud card stops it.` };
+  const mid = (from.x + to.x) / 2;
+  return (
+    <>
+      <svg data-steps="" {...(faint ? { "data-preview": "" } : {})} aria-hidden="true" style={place(stage, { pointerEvents: "none", zIndex: 2 })} viewBox={`${stage.x} ${stage.y} ${stage.w} ${stage.h}`}>
+        <g fill={PALETTE.lemon} stroke={faint ? PALETTE.pink : INK} strokeWidth={2.5 * u} strokeDasharray={faint ? `${4 * u} ${3 * u}` : undefined}>
+          {feet.map((f, i) => <ellipse key={i} cx={f.x} cy={f.y} rx={11 * u} ry={5.5 * u} />)}
+        </g>
+      </svg>
+      <Said tip={tip} attrs={{ "data-walks-in": String(t.x.push), ...(faint ? { "data-preview": "" } : {}) }} at={{ x: mid - 80 * u, y: Math.min(from.y, to.y) - 58 * u, w: 160 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
+        <Tag faint={faint} u={u}>WALKS IN <Glyph name="push" size={18 * u} />{t.x.push}</Tag>
+      </Said>
+    </>
+  );
+}
+
 /** Every sign of the things' own rules that stands in the room. */
 export function Signs(props: SignsProps) {
   const u = props.u ?? 1;
@@ -219,6 +246,8 @@ export function Signs(props: SignsProps) {
   const hushes = [true, false].flatMap((inside) => quiet.filter((x) => x.inCage === inside).slice(0, 1));
   const does = props.preview?.does ?? props.sure;
   const ate = (uid: number): number | null => does.find((s) => s.foe === uid && (s.kind === "eatsInside" || s.kind === "eatsOutside"))?.n ?? null;
+  // The signs of a kind as the turn ends, pale where only the card held would bring them.
+  const ending = (kind: FoeSign["kind"]) => props.ends.filter((s) => s.kind === kind).map((s) => ({ s, faint: !props.endsNow.some((x) => x.kind === kind && x.foe === s.foe && x.n === s.n) }));
   // Everyone who waited goes in behind the one it waited for. Only a play aimed for good says so, never the least of several.
   const runs = loose.filter((t) => props.preview?.runsIn.includes(t.x.uid) === true);
   const goes = runs.some((t) => handUp(t.x)) ? runs : [];
@@ -239,6 +268,7 @@ export function Signs(props: SignsProps) {
           </Said>
         );
       })}
+      {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
       {goes.length > 0 && <Goes from={goes.map((t) => t.box)} cage={props.cage} stage={props.stage} u={u} />}
       {props.things.flatMap((t) => {
         const n = props.typed[String(t.x.uid)];
