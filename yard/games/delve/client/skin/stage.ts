@@ -77,7 +77,8 @@ export class FightStage {
         const r = rigs.get(id);
         return r === undefined || r.leaveAt !== null ? null : standing(r);
       },
-      foes: () => [...rigs.values()].filter(r => r !== hero && r.leaveAt === null && r.kind === "fighter").map(standing),
+      // One that hangs over the course is in nobody's way: she goes by under it.
+      foes: () => [...rigs.values()].filter(r => r !== hero && r.leaveAt === null && r.kind === "fighter" && !r.art.endsWith("+hangs")).map(standing),
     };
   }
   /** Her model's cells, in the stage's own. */
