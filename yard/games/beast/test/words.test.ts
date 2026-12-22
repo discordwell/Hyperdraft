@@ -88,7 +88,7 @@ describe("a card's words, read from its operations", () => {
     const want: Readonly<Record<"surprise" | "put_up_bars" | "duck" | "hello", readonly [string, string]>> = {
       surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. Loud 1."],
       put_up_bars: ["Put up 6 bars. Quiet.", "Put up 9 bars. Quiet."],
-      duck: ["Gain 5 Block. Calm the cage halfway: each thing's panic is halved, rounded down. Quiet.", "Gain 8 Block. Calm the cage halfway: each thing's panic is halved, rounded down. Quiet."],
+      duck: ["Gain 5 Block. Calm the cage halfway: all panic in it is halved, rounded down. Quiet.", "Gain 8 Block. Calm the cage halfway: all panic in it is halved, rounded down. Quiet."],
       // T5 r9 (looker-rules finding 2): its Loud under the big line, at both faces since 2026-12-22.
       hello: ["Frighten every loose thing 2. Loud 2.", "Frighten every loose thing 2, and 1 more for each loose thing. Loud 2."],
     };
@@ -495,7 +495,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
 
 describe("the text game's lines for the view", () => {
   const view = (o: Partial<CageView>): CageView => ({
-    bars: 0, push: 0, door: { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 }, hype: null, noise: null, bigLoud: 3, spareKey: null, fight: [], turn: [], padlock: false, padded: false, chalk: 0,
+    bars: 0, push: 0, own: 0, nextDraw: null, door: { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 }, hype: null, noise: null, bigLoud: 3, spareKey: null, fight: [], turn: [], padlock: false, padded: false, chalk: 0,
     picks: { runNow: null, lockOne: null }, cells: 0, caged: 0, things: [], ...o,
   });
   const moth = { uid: 1, name: "Hall Moth 1", cls: "safe" as const, nerve: 8, fright: 11, panic: 3, push: 7, inCage: true, out: 0, marks: [], family: [] };

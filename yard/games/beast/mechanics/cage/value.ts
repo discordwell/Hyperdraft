@@ -39,8 +39,8 @@ import { familyOf, poolHypeWorth, poolValue, trophyRule } from "./ops/index.ts";
 import type { CageState, Cell, RuleCtx } from "../types.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { cagePort, stacksOf } from "./port.ts";
+import { frightOf, inCage, ownPanic, pushOf } from "./rules.ts";
 import { barsComing } from "./ops/turn.ts";
-import { frightOf, inCage, pushOf } from "./rules.ts";
 import { CAGE_POOL, cageTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a thing's nerve left, and of a thing standing (eval.ts `EVAL_WEIGHTS.enemyHp`, `enemyAlive`). */
@@ -60,6 +60,8 @@ const CHASSIS_DOLLAR = 0.1;
 const CHASSIS_COMMON = 50;
 /** The chance a loose thing short of half its nerve comes in on the next hand (`barsHeld`): the leaf cannot know which the next hand brings in. The Old Padlock's worth reads it as the share of a later door's cost its bars spare. */
 const LATER = 0.5;
+/** The share of the cage's own panic the next door is thought to pay, the rest a calm's. */
+const KEPT = 0.75;
 /** A power down, at `sim.py`'s `POWER_WORTH`, whole while anything is loose. */
 const POWER_WORTH = { scaffold: 5, echoAt25: 8, wildEach: 4, amp: 8 } as const;
 
@@ -190,6 +192,9 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number): number {
 
   // Bars standing for what is loose, and those a card has still to come (Steel Bars).
   v += BAR * barsHeld(s.bars + barsComing(s), loose.map((th) => ({ push: pushOf(s, th, ctx), runs: frightOf(s, th) * 2 >= th.nerve ? 1 : LATER })));
+
+  // The cage's own panic, standing for the next door: a bar for each point, less what a calm takes off it first.
+  v -= BAR * KEPT * ownPanic(s);
 
   // The Stick of Chalk's Fright, landing with his next card.
   if (s.chalk.ready > 0) for (const th of loose) v += FOE_HP * Math.min(s.chalk.ready, th.left);

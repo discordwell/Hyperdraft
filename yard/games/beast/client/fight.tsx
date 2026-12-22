@@ -49,7 +49,7 @@ import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { STORY_URLS, lensSmudgeSvg, look, onLens, warmPictures } from "./art.tsx";
-import { CageCounts, CagePlate, Count, DareChips, Ends, ThingLine, breakPreview, endKeyStale, endKeyTaken, picksOn, playNow } from "./cage.tsx";
+import { CageCounts, CagePlate, Count, DareChips, Ends, ThingLine, breakPreview, endKeyStale, endKeyTaken, picksOn, playNow, WARN } from "./cage.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK, TIMELINE_H } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
@@ -355,14 +355,33 @@ export const PILE_TIPS = {
 /** What a press on a pile that opens says after its words. */
 export const PILE_OPENS = "Click it to see its cards.";
 
+/** The draw pile's words with the price of the next card drawn this turn, once there is one (`CageView.nextDraw`). */
+export const drawPileLine = (price: number | null): string => (price === null ? PILE_TIPS.draw.line : `${PILE_TIPS.draw.line} The next one you draw this turn gives the cage ${price} panic.`);
+
+/** A pile's count, and under it on the draw pile the panic the next card drawn gives the cage, once there is one. */
+export function PileCount(props: { readonly n: number; readonly field: string; readonly price: number | null }) {
+  const n = <span data-value-of={props.field}>{props.n}</span>;
+  if (props.price === null) return n;
+  return (
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", gap: 1, lineHeight: 1 }}>
+      {n}
+      <span style={{ display: "inline-flex", alignItems: "center", padding: "0 3px 0 1px", borderRadius: 7, fontSize: 12, ...WARN }}>
+        <Glyph name="panic" size={12} />+<span data-value-of={VALUE.nextDraw}>{props.price}</span>
+      </span>
+    </span>
+  );
+}
+
 /**
  * A pile: its glyph and its count, its words a hover; a count not known yet (the fight's first turn has not begun) is left
  * blank. The draw and discard piles open a drawer of their cards while they hold one (`send`). Regression (G2 r1 p1, the
  * looker-rules, 2026-12-17): a click on either did nothing, so what was left to draw or had gone by was never seen.
  */
-function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly n: number | null; readonly rect: Rect; readonly send?: (() => void) | undefined }) {
+function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly n: number | null; readonly rect: Rect; readonly send?: (() => void) | undefined; readonly price?: number | null }) {
   const opens = props.send !== undefined && props.n !== null && props.n > 0 ? props.send : undefined;
-  const words = opens === undefined ? PILE_TIPS[props.pile] : { ...PILE_TIPS[props.pile], line: `${PILE_TIPS[props.pile].line} ${PILE_OPENS}` };
+  const price = props.price ?? null;
+  const said = props.pile === "draw" ? drawPileLine(price) : PILE_TIPS[props.pile].line;
+  const words = { title: PILE_TIPS[props.pile].title, line: opens === undefined ? said : `${said} ${PILE_OPENS}` };
   const tip = useSaid(words);
   const field = VALUE[props.pile];
   const style: CSSProperties = { ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: "var(--fs-xl)", ...(props.pile === "played" || props.pile === "exhausted" ? { opacity: 0.85, fontSize: "var(--fs-lg)" } : {}) };
@@ -372,7 +391,7 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly n: numbe
     <NamedUnder glyph={props.pile} name={PILE_NAMES[props.pile]}>
       <span data-pile-count="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
         <Glyph name={props.pile} size={props.pile === "draw" || props.pile === "discard" ? 26 : 22} />
-        {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={field}>{props.n}</span>}
+        {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <PileCount n={props.n} field={field} price={price} />}
       </span>
     </NamedUnder>
   );
@@ -1967,7 +1986,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         </div>
       </div>
       {/* The piles at the band's left (2.2): drawn from, discarded to, played this turn, used up this fight. */}
-      <Pile pile="draw" n={held.draw} rect={l.piles.draw} send={() => send({ kind: "drawer", open: DRAWER.draw })} />
+      <Pile pile="draw" n={held.draw} rect={l.piles.draw} send={() => send({ kind: "drawer", open: DRAWER.draw })} price={cage?.nextDraw ?? null} />
       <Pile pile="discard" n={held.discard} rect={l.piles.discard} send={() => send({ kind: "drawer", open: DRAWER.discard })} />
       <OutCards cards={held.out} rect={l.piles.played} o={o} />
       <Pile pile="exhausted" n={held.exhausted} rect={l.exhausted} />

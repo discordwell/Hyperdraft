@@ -38,6 +38,7 @@ export const T = {
   hold: "hold-the-door",
   burst: "burst",
   field: "antimemetic-field",
+  tally: "counts-your-cards",
   calm: "calm",
   loud: "loud",
   quiet: "quiet",
@@ -686,6 +687,20 @@ export const terms: GameTerms = {
         "A field ends when its thing is shut in.",
       ],
       rules: ["cage.field"],
+    }),
+    row({
+      id: T.tally,
+      name: "counts your cards",
+      kind: "term",
+      forms: ["counts your (?:cards|draws|noise)"],
+      short: "While it is loose, each card it counts past the free ones gives the cage panic: 1, then 2, then 3. In the cage it counts nothing.",
+      page: [
+        "Some things count while they are loose: the extra cards you draw, the cards you play, or the loud ones. Each says which, and how many a turn are free.",
+        "Every one past those gives the cage panic of its own, 1 more than the last. It pushes with what is in the cage.",
+        "In the cage such a thing counts nothing, and each turn it counts from none.",
+        "The cage's own panic stays through a burst and in an empty cage. Only a calm or a shut door takes it off.",
+      ],
+      rules: ["cage.tally"],
     }),
     row({
       id: T.calm,

@@ -82,6 +82,10 @@ export type RuleKit = {
   readonly spendHype: () => number;
   /** Draw n cards a card makes him draw, counted for Previously On. */
   readonly draw: (n: number) => void;
+  /** Draw n cards after the turn's deal by a trophy: each costs what a card's draw does, uncounted for Previously On. */
+  readonly dig: (n: number) => number;
+  /** Draw n cards more with the turn's deal (Night Shift, Teleprompter): they cost nothing. */
+  readonly deal: (n: number) => void;
   /** Calm the cage whole, as every found calm does: everything in it falls back to its nerve; returns the panic taken off. */
   readonly calm: () => number;
   /** Every loose thing at its nerve runs in, Everybody Back In's echo with it, until no one else runs. */

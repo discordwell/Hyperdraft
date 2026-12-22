@@ -111,6 +111,8 @@ export type ThingAfter = { readonly fright: number; readonly panic: number; read
 export type PlayPreview = {
   readonly bars: number;
   readonly push: number;
+  /** The cage's own panic after the play: a draw card's cards give it some, a calm takes it off. */
+  readonly own: number;
   readonly door: DoorForecast;
   readonly block: number;
   /** His health after the play: Final Round holds a short door for some of it (2026-12-22). */
@@ -431,6 +433,9 @@ export const VALUE = {
   bars: "bars",
   push: "push",
   short: "short",
+  /** The cage's own panic, a part of its push, and the panic the next card drawn gives it. */
+  own: "cage-panic",
+  nextDraw: "next-draw",
   hype: "hype",
   noise: "noise",
   chalk: "chalk",
@@ -495,6 +500,8 @@ export const GLYPHS = [
   "hit", "cut", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and a nerve in parts
   "swing", "parts",
+  // a thing that counts his cards
+  "tally",
   // A4 r3 (LN715): a spider entity's Derealizing, fading out of this world as the turn ends
   "fade",
   // a dare: its bet and its forfeit
@@ -512,7 +519,7 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A thing's class mark, by class (2.1: class is how hard it is to hold). */
 export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "safe", euclid: "euclid", keter: "keter" };
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
-export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", parts: "parts" };
+export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", parts: "parts", tally: "tally" };
 /** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
 export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { creeped: "creeped", jittery: "jittery", onCamera: "onCamera", guest: "guest" };
 

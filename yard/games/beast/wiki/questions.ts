@@ -81,6 +81,26 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does Loud hit things in the cage?", "Why does the thing in my cage keep panicking?", "Does noise add panic?", "Should I play loud cards before or after I catch something?"],
     },
   ],
+  "t:counts-your-cards": [
+    {
+      id: "draw-price",
+      q: "Does it cost anything to draw more cards?",
+      a: "No, drawing is free, and so is playing. But while a thing that counts your draws is loose, each extra card past the first gives the cage panic: 1, then 2, then 3. The draw pile shows what the next one gives.",
+      also: ["Is drawing cards free?", "Should I play every draw card?", "What does the number on the draw pile mean?", "Why did the cage get panic when I drew a card?"],
+    },
+    {
+      id: "stop-counting",
+      q: "How do I stop a thing counting my cards?",
+      a: "Get it into the cage. It counts only while it is loose, and the card that runs it in is not counted. Or stop in time: each turn it counts from none.",
+      also: ["What do I do about a thing that counts my cards?", "How do I beat the Typewriter?", "How do I beat the Thing up the Flagpole?"],
+    },
+    {
+      id: "own-panic-off",
+      q: "How do I get rid of the cage's own panic?",
+      a: "Calm the cage, or shut the door. Duck takes half of it, any other calm takes it all, and a door that shuts leaves none. If the cage bursts, it stays.",
+      also: ["What is the cage's own panic?", "Why does my empty cage have panic?", "Does the cage's panic last until next turn?"],
+    },
+  ],
   "t:jittery": [
     {
       id: "hits-count",

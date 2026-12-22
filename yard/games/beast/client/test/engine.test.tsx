@@ -293,6 +293,7 @@ function afterPlay(a: Act) {
   return {
     bars: view.bars,
     push: view.push,
+    own: view.own,
     door: view.door,
     hp: a.after.run.hp,
     block: a.after.screen.block,

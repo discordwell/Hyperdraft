@@ -432,7 +432,7 @@ export const marks: Family = {
       for (const k of Object.keys(m.jittery)) if (!board.has(Number(k))) delete m.jittery[k];
       if (m.drawMore > 0) {
         port.emit("marks:nightShift", m.drawMore);
-        kit.draw(m.drawMore);
+        kit.deal(m.drawMore);
       }
     },
     // Quiet on Set!: the next card lands quiet, after every lift (Up to Eleven, Superfan); its own card's Loud is its own.

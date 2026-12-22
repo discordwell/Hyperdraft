@@ -157,7 +157,7 @@ function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null
   if (ctx.r.prize_wheel) {
     const draw = GIVEAWAY_TROPHIES.prize_wheel.draw * now;
     port.emit("giveaway:wheel", draw);
-    port.draw(draw);
+    kit.dig(draw);
   }
 }
 

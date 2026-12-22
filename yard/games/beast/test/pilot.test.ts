@@ -62,6 +62,8 @@ type Position = {
   readonly relics?: readonly TrophyKey[];
   /** Make Some Noise!'s power already down. */
   readonly amp?: true;
+  /** What the first thing has counted this turn, its panic calmed since. */
+  readonly tallied?: number;
 };
 
 /** The position as a state of the pack: the room dealt on a seed, then set as the position says. */
@@ -95,6 +97,7 @@ function position(p: Position): GameState {
       c.bars = p.bars ?? 0;
       c.hype = p.hype ?? 0;
       if (p.amp === true) c.powers.amp = 1;
+      if (p.tallied !== undefined) c.tally = { [es.enc.enemies[0]!.uid]: p.tallied };
     },
     pack,
   );
@@ -448,6 +451,21 @@ describe("a draw first (the chance line's polish, A2 r1)", () => {
       if (kinds(t).includes("last_one")) expect(draw).toBeLessThan(kinds(t).indexOf("last_one"));
     }, 60_000);
 });
+
+// A thing that counts the cards he draws (rules.ts `tallied`): the first is free, and each past it costs more than the last.
+both(
+  "a draw the Flagpole counts",
+  {
+    what: "Head Count, two cards for the moth in the cage, with none drawn yet: 1 panic for them, on bars with room for it",
+    at: { fight: "a3_pole", hand: ["head_count"], pile: ["hello", "hello", "hello", "hello", "hello", "hello"], things: [{ fright: 0 }, { caged: true }], bars: 14 },
+    holds: (t) => expect(placeOf(t, "head_count")).toBe(0),
+  },
+  {
+    what: "the same with four drawn: 9 panic for two Hellos, on bars that just hold the moth",
+    at: { fight: "a3_pole", hand: ["head_count"], pile: ["hello", "hello", "hello", "hello", "hello", "hello"], things: [{ fright: 0 }, { caged: true }], bars: 9, tallied: 4 },
+    holds: (t) => expect([t.plays, t.end]).toEqual([[], "press"]),
+  },
+);
 
 // The beam ranks a depth's lines by ending the turn there, so a five-card hand's Duck went first and its noise last
 // (the job's count, A2 r1: 131 turns in 100 runs held the door for 2 to 24 health more than the same cards in another
