@@ -65,6 +65,7 @@ import { PhoneHeld, phoneDress } from "./views.tsx";
 import { phoneBar } from "./bar.tsx";
 import { OfferFan, offerTip } from "../offer.tsx";
 import { CagePay, payRows } from "../pay.tsx";
+import { ASLEEP, Beds, RungTag, rungRows, sleepRows, sleeps } from "../one-hand.tsx";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
 import { DeckItem } from "../bag.tsx";
@@ -89,6 +90,8 @@ export type PhoneFightBits = {
   readonly preview: PlayPreview | null;
   /** The things the card held misses whole, by uid. */
   readonly missed: readonly number[];
+  /** The plays of the card held, or the one it is held over (fight.tsx). */
+  readonly heldPlays: readonly (PlayPreview | null)[];
   readonly aimedAt: (uid: number) => PlayPreview["things"][string] | null;
   /** The card held calms something in the cage: each thing in there then shows the panic it keeps. */
   readonly calming: boolean;
@@ -232,6 +235,8 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       {b.dealt && b.cage !== null && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
           {!shutting && <CagePay pays={b.cage.pays} preview={b.preview} rect={l.cage} />}
+          {!shutting && b.cage.oneHand !== undefined && <RungTag room={b.cage.oneHand} plays={b.heldPlays} rect={l.cage} />}
+          {b.cage.oneHand !== undefined && <Beds cage={b.cage} plays={b.heldPlays} feetOf={(uid) => l.stands.get(thingFigure(uid))?.feet ?? null} />}
           <OfferFan offer={b.cage.offer} preview={b.preview} boxOf={(on) => (on === "cage" ? l.cage : cellBoxOf({ m, l, enemyOf: b.enemyOf, g: b.played }, on))} />
           <CagePlate cage={b.cage} box={l.plate} preview={b.preview} />
         </div>
@@ -248,7 +253,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         const sign = signAfter(shown, b.aimedAt(uid)?.move, lostBy(x));
         return (
           <div key={uid}>
-            {ir !== undefined && <IntentRow figure={t.figure} intent={withTaken(intentOf(sign.enemy, caught, b.played, b.cage?.waiting, sign.lost), b.shownTurn, uid, b.preview)} u={PHONE.u} style={{ ...sign.style, position: "absolute", left: ir.x, top: ir.y, width: ir.w, height: ir.h, justifyContent: "center", alignItems: "center", zIndex: "var(--z-live)", pointerEvents: "none" }} />}
+            {ir !== undefined && <IntentRow figure={t.figure} intent={sleeps(b.cage, uid) ? ASLEEP : withTaken(intentOf(sign.enemy, caught, b.played, b.cage?.waiting, sign.lost), b.shownTurn, uid, b.preview)} u={PHONE.u} style={{ ...sign.style, position: "absolute", left: ir.x, top: ir.y, width: ir.w, height: ir.h, justifyContent: "center", alignItems: "center", zIndex: "var(--z-live)", pointerEvents: "none" }} />}
             {b.missed.includes(uid) && x !== null && ir !== undefined && <Misses who={x.name} uid={uid} at={{ x: ir.x + ir.w / 2 - 50, y: ir.y - 24, w: 100, h: 24 }} u={0.8} />}
             {x !== null && <PhoneLine thing={thingNow(x, shown)} box={rect} preview={b.aimedAt(uid)} chips={chipsFor(b, uid, blockWords)} />}
           </div>
@@ -505,7 +510,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   const free = b.freeAim;
   const aimWhy = sayFor(useInputKind(), AIM_WHY);
   cols.push({ id: HERO, r: l.phone.heroColumn, words: free === null ? { title: "The Beast", line: "You. Get every one of them back in a cage." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? aimWhy : null });
-  cols.push({ id: "cage", r: l.phone.cageColumn, words: free === null ? { title: "The cage", line: "A thing runs in the moment its Fright reaches its nerve, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? aimWhy : null, rows: free === null ? [...(b.cage === null ? [] : payRows(b.cage.pays)), ...(b.cage?.offer === undefined ? [] : [offerTip(b.cage.offer.cards)]), roomWords(b.total, b.cage?.caged ?? b.caged.length, b.inCage, b.coming.length)] : [], page: free === null ? thingPage("The cage") : null });
+  cols.push({ id: "cage", r: l.phone.cageColumn, words: free === null ? { title: "The cage", line: "A thing runs in the moment its Fright reaches its nerve, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? aimWhy : null, rows: free === null ? [...(b.cage === null ? [] : payRows(b.cage.pays)), ...rungRows(b.cage), ...(b.cage?.offer === undefined ? [] : [offerTip(b.cage.offer.cards)]), roomWords(b.total, b.cage?.caged ?? b.caged.length, b.inCage, b.coming.length)] : [], page: free === null ? thingPage("The cage") : null });
   for (const t of l.things) {
     const col = props.thingCol(t.uid);
     if (col === null) continue;
@@ -531,7 +536,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
     const why = picked !== null && key === null && free === null && aims.length > 0 ? aimWhy : null;
     // Its wiki page, a step from its popout (LN496): the thing's own page, where the wiki holds one.
     const enemy = (e?.enemy as string | undefined) ?? c?.enemy;
-    cols.push({ id: t.figure, r: col, words: { title: name, line: aside ?? [line, moves, traits].filter((w) => w !== null).join(" ") }, key, drop: t.stand === "loose" ? DROP.thing(t.uid) : null, why, rows: chipRows(props.chips(t.uid)), page: enemy === undefined ? null : foePage(enemy) });
+    cols.push({ id: t.figure, r: col, words: { title: name, line: aside ?? [line, moves, traits].filter((w) => w !== null).join(" ") }, key, drop: t.stand === "loose" ? DROP.thing(t.uid) : null, why, rows: [...sleepRows(b.cage, t.uid, name), ...chipRows(props.chips(t.uid))], page: enemy === undefined ? null : foePage(enemy) });
   }
   // The corner's own line says what a dare is (the dare term's popout), so a tap on it with no dare open says something.
   // Regression (the phone unit's second player, 2026-12-19): an empty corner opened "YOUR DARES" with nothing under it.

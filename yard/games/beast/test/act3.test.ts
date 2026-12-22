@@ -52,7 +52,8 @@ describe("act three's encounters", () => {
     expect(ACT_THREE.cases.filter((c) => c.waves.length > 0).every((c) => c.waves.every((w) => w.turn === null && w.via !== undefined && c.place.ways.some((x) => x.id === w.via)))).toBe(true);
     // Three on the board at most (ask G2-gate-row). A Fight room of the pool held four to six (synthesis 12.5) until
     // 2026-12-22, when its price went from its company to its things' rules: two to five now.
-    expect(ACT_THREE.cases.filter((c) => c.enemies.length > 3).map((c) => c.id)).toEqual([]);
+    // In a room one hand long they are asleep, and there may be four (content/one-hand.ts).
+    expect(ACT_THREE.cases.filter((c) => c.enemies.length > 3 && caseDataOf(joined, c.id).oneHand === undefined).map((c) => c.id)).toEqual([]);
     const fights = ACT_THREE_PIECES.filter((p) => p.kind === "fight").map(pieceCaseId);
     expect(ACT_THREE.cases.filter((c) => fights.includes(c.id)).map((c) => allOf(c).length).filter((n) => n < 2 || n > 5)).toEqual([]);
   });

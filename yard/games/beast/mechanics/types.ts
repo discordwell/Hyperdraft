@@ -140,8 +140,17 @@ export type GateState = { stage: GateStage; since: number };
  *
  * `plain` (2026-12-22): the enemy ids of its room that ask no question of their own there (cage/foes): O-5's guards bring
  * no net.
+ *
+ * `oneHand` (2026-12-22): the room is one hand long and pays by rungs (cage/one-hand.ts).
  */
-export type CaseData = { readonly plain?: readonly string[]; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
+export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly string[]; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
+
+/** What a rung of a one-hand room pays: prize money, Ruth reading a page (a card made better), a card out of the deck, or one of so many trophies, shown as he walks in. */
+export type RungPay = { readonly pays: "money"; readonly n: number } | { readonly pays: "page" } | { readonly pays: "off" } | { readonly pays: "trophy"; readonly of: number };
+/** A rung of a one-hand room: reached by so many shut in, or by shutting in the thing of this enemy id, and what it pays. */
+export type Rung = { readonly at: number | string; readonly pays: RungPay };
+/** A room one hand long (cage/one-hand.ts): its rungs, all asking how many or all asking which. */
+export type OneHand = { readonly rungs: readonly Rung[] };
 
 /**
  * A room's optional step as the cage judges it (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; bible/story.ts
@@ -654,6 +663,8 @@ export type CageState = {
   opened?: readonly number[];
   /** Where the card being played lands, while a thing sends its aim elsewhere (cage/foes `reaches`): the card, and the things it lands on. Absent: where it was aimed. */
   lands?: { readonly card: number; readonly on: readonly number[] };
+  /** In a room one hand long (`CaseData.oneHand`), the trophies each rung shows, by content id, drawn as he walked in: none for a rung that pays another thing. */
+  oneHand?: { readonly trophies: readonly (readonly string[])[] };
   /** The front gate's chain (`CaseData.gate`; A4 r3, cage/gate.ts): absent in any other room. */
   gate?: GateState;
   /**
@@ -686,7 +697,7 @@ export type CageRun = {
   /** Under Same Again Porridge: the starters still to be made better by the cards gone (cage/deals.ts). Absent: none. */
   better?: number;
 };
-export type PaidExtra = { readonly from: "trophy" | "step"; readonly n: number };
+export type PaidExtra = { readonly from: "trophy" | "step" | "rung"; readonly n: number };
 
 // ---- the rules, pure functions on a port (20.1, item 2) ------------------------------------------------------------
 
@@ -834,7 +845,7 @@ export type CagePort = {
 export type CageEvent =
   | "ran" | "shut" | "held" | "burst" | "locked" | "calmed" | "cut" | "arrived" | "found" | "prized" | "panicked"
   | "barsUp" | "barsDown" | "hypeUp" | "hypeSpent" | "power" | "megaphone" | "louder"
-  | "taken" | "paid" | "paidMixed" | "idle"
+  | "taken" | "paid" | "paidMixed" | "paidRungs" | "idle"
   | "tinHype" | "ringHype" | "pleaserHype" | "bullhorn" | "indoor" | "confetti" | "popper"
   | "earplugs" | "wildHype" | "megaphoneHit" | "spareKey"
   // A4 r1 (the fixer): the room's optional step done, as the fight is won or as its pay is taken in place of the prize money.
@@ -865,7 +876,7 @@ export type PoolEvent = `${FamilyId | "trophies" | "dares"}:${string}`;
 export const CAGE_EVENTS: readonly CageEvent[] = [
   "ran", "shut", "held", "burst", "locked", "calmed", "cut", "arrived", "found", "prized", "panicked",
   "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder",
-  "taken", "paid", "paidMixed", "idle",
+  "taken", "paid", "paidMixed", "paidRungs", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
   "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced",
   "unlocked", "entered", "script", "derealized", "field", "breaks", "swung", "allOne", "part", "back", "gone", "sign",

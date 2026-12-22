@@ -160,6 +160,8 @@ const satDown = (t: number): FoePose => ({ tall: 1 - 0.035 * ease(t, 0, 300) });
 export const STANCES = {
   // A Cured Patient lies down in the cage, its head to him, and breathes.
   lies: (t: number): FoePose => ({ tip: 1.42 * ease(t, 0, 420), across: 0.5 * ease(t, 0, 420), up: 0.12 * ease(t, 100, 420), tall: 1 + 0.02 * sin(t / 600) }),
+  // Asleep in a room one hand long (../one-hand.tsx): it has sunk down over what it lies on, and breathes slowly.
+  sleeps: (t: number): FoePose => ({ tip: 0.34 * ease(t, 0, 600), wide: 1 + 0.06 * ease(t, 0, 600), tall: 1 - 0.26 * ease(t, 0, 600) + 0.045 * sin(t / 900) * ease(t, 600, 1200) }),
   // A Big Moth puts its whole weight against the bars from outside, and shoves.
   leans: (t: number): FoePose => ({ tip: 0.42 * ease(t, 0, 300) + 0.05 * sin(t / 90) * ease(t, 200, 400), across: -0.3 * ease(t, 0, 300), attack: 0.55 * ease(t, 0, 300) + 0.15 * sin(t / 90) * ease(t, 200, 400) }),
   // Drain Hands turn round and hold on to whoever is behind them.
