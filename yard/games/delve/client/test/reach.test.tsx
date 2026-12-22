@@ -86,7 +86,8 @@ describe("a foe whose hits pass walls", () => {
   });
 
   it("while a card on the course holds such hits to the walls, the badge makes no exception and the mark says so", () => {
-    const stood = press(layAll(fight("delve_fight_306", ["wall", "getbehind", "getbehind", "getbehind", "getbehind"]), "wall"), KEY.work);
+    // It slips in on the first turn, past nothing laid; the wall goes up under its first Snatch and stands for the next.
+    const stood = press(layAll(press(fight("delve_fight_306", ["wall", "getbehind", "getbehind", "getbehind", "getbehind"]), KEY.work), "wall"), KEY.work);
     expect(walls(stood)).toHaveLength(1);
     const s = layAll(stood, "getbehind");
     expect(pastWalls(engine.observe(s))).toBeNull();
