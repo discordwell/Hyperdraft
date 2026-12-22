@@ -112,3 +112,8 @@ test('a fight ends: a Depot Ship left alone breaks off once its boats are out', 
   while (!rules.over(s) && n++ < 30) s = rules.step(s, 'end').state
   assert.equal(rules.over(s), 'won')
 })
+
+test('In the dark the wheel answers at once, whether it was ordered before the lights went out or after', () => { // 22 December: ordered first, it still came a turn late
+  const s = { ...board([['freighter', 1, 8, 2]], { orders: 2 }), lights: 3 }, press = (q, key) => rules.step(q, key).state, wheel = rules.legal(s).find((k) => k.key.startsWith('wheel')).key
+  for (const both of [[wheel, 'dark'], ['dark', wheel]]) { const q = both.reduce(press, s); assert.equal(q.helm.in, 1); assert.notEqual(press(q, 'end').face, s.face) }
+})
