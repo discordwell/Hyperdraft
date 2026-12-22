@@ -47,7 +47,7 @@ export const theatreShots = (): readonly { id: string; width: number; height: nu
  * Scuff on her set's level (the contract's `SET`, which the fight unit builds to), else the contract's levels alone, so
  * a look is always read against the levels the client will stand its figures on.
  */
-async function layoutFor(form: 'desk' | 'phone', place: FightPlace): Promise<{ readonly of: LayoutOf; readonly whose: string }> {
+export async function layoutFor(form: 'desk' | 'phone', place: FightPlace): Promise<{ readonly of: LayoutOf; readonly whose: string }> {
   try {
     const of = form === 'phone' ? (await import('../../phone/table.ts')).phoneLayoutOf : (await import('../../table.tsx')).layoutOf;
     const box: DesignBox = { size: { w: 1024, h: 768 }, scale: 1, offset: { x: 0, y: 0 }, fx: 0, fy: 0, form: 'desk' };

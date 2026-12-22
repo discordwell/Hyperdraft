@@ -26,6 +26,17 @@ export const LEVEL: { readonly acts: Readonly<Record<1 | 2 | 3, ActLevel>>; read
   elite: { hp: 1.2, hit: 1.3 },
 };
 
+/**
+ * Regular's share of a foe's health and hits in every act; Hard has them whole (core `hardBaseHp`, `hardEffect`,
+ * `hardSays`). The Bailiffs and the Last Park's foes are the same on both.
+ *
+ * Set so a newcomer reaches Act 2 on a first or second try (2026-12-22, a look at the game that found Regular was Hard
+ * without a Pebble). A simulated one, who plays any card she can, now and then stops short, takes any card and any road,
+ * and lands on the weakest foe seven turns in ten, else rides, reached Act 2 in 140 of 200 first runs here and in 7 of
+ * 200 at Hard's numbers; one who never stops short and lands four in five, in 187 and 41.
+ */
+export const REGULAR: ActLevel = { hp: 0.65, hit: 0.6 };
+
 const times = (n: number, k: number): number => (n <= 0 ? n : Math.max(1, Math.round(n * k)));
 
 /** A hit's amount times `k`: a number, or an amount's base (the Levy's 1 more for each trooper standing stays 1). */
@@ -60,13 +71,9 @@ function growing(def: EnemyDef): Map<string, { readonly base: number; readonly s
   return out;
 }
 
-/** One act's foe at the act's level: its health and each attack's amount, more again for a boss or a hard fight's foe. */
-export function levelled(def: EnemyDef, act: 1 | 2 | 3): EnemyDef {
-  const a = LEVEL.acts[act];
-  const role = def.role === "boss" ? LEVEL.boss : def.role === "elite" ? LEVEL.elite : { hp: 1, hit: 1 };
-  const hp = a.hp * role.hp;
-  const hit = a.hit * role.hit;
-  if (hp === 1 && hit === 1) return def;
+/** A foe's health times `by.hp` and each attack's amount times `by.hit`, its words following; a trooper it calls is paid at `by.called`. */
+function scaled(def: EnemyDef, by: ActLevel & { readonly called: number }): EnemyDef {
+  const { hp, hit } = by;
   const grows = growing(def);
   const steps = new Map<number, number>();
   let wages: { readonly from: number; readonly to: number } | null = null;
@@ -81,7 +88,7 @@ export function levelled(def: EnemyDef, act: 1 | 2 | 3): EnemyDef {
       }
       // The Pay Wagon's wages: the health of the Trooper it calls, an act's plain foe at the act's health.
       if (o.op === "mech" && o.id === LINE && o.ev === "wages" && typeof o.n === "number") {
-        const to = times(o.n, a.hp);
+        const to = times(o.n, by.called);
         wages = { from: o.n, to };
         return { ...o, n: to };
       }
@@ -96,4 +103,26 @@ export function levelled(def: EnemyDef, act: 1 | 2 | 3): EnemyDef {
     return says === t.says ? t : { ...t, says };
   };
   return { ...def, hp: Math.round(def.hp * hp), pattern: { ...def.pattern, actions }, ...(def.traits === undefined ? {} : { traits: def.traits.map(said) }) };
+}
+
+/** One act's foe at the act's level, more again for a boss or a hard fight's foe: whole on Hard, `REGULAR`'s share on Regular. */
+export function levelled(def: EnemyDef, act: 1 | 2 | 3): EnemyDef {
+  const a = LEVEL.acts[act];
+  const role = def.role === "boss" ? LEVEL.boss : def.role === "elite" ? LEVEL.elite : { hp: 1, hit: 1 };
+  const at = (share: ActLevel): EnemyDef => scaled(def, { hp: a.hp * role.hp * share.hp, hit: a.hit * role.hit * share.hit, called: a.hp * share.hp });
+  const hard = at({ hp: 1, hit: 1 });
+  const regular = at(REGULAR);
+  const same = (x: unknown, y: unknown): boolean => JSON.stringify(x) === JSON.stringify(y);
+  return {
+    ...regular,
+    hardBaseHp: hard.hp,
+    pattern: {
+      ...regular.pattern,
+      actions: regular.pattern.actions.map((x, i) => {
+        const whole = hard.pattern.actions[i]!.effect;
+        return same(x.effect, whole) ? x : { ...x, hardEffect: whole };
+      }) as unknown as EnemyDef["pattern"]["actions"],
+    },
+    ...(regular.traits === undefined ? {} : { traits: regular.traits.map((t, i) => (t.says === hard.traits![i]!.says ? t : { ...t, hardSays: hard.traits![i]!.says })) }),
+  };
 }

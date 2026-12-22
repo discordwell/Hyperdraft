@@ -29,7 +29,7 @@ import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { tutorial } from "./guide.ts";
 import { glyphs } from "./glyphs.tsx";
-import { hardLine } from "./hard.ts";
+import { hardLine, regularLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import type { Shape } from "./shape.tsx";
 import { FORMS_LAID } from "./shape.tsx";
@@ -124,6 +124,7 @@ export const words: GameWords = {
   kinds: { trick: TRICK, plain: PLAIN, style: STAYS, attack: TRICK, skill: PLAIN, junk: "It takes a place in your hand, and nothing plays it." },
   credits: CREDITS,
   hard: hardLine(game.content),
+  ...(regularLine(game.content) === null ? {} : { regular: regularLine(game.content)! }),
 };
 
 /**

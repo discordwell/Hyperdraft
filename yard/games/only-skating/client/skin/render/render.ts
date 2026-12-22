@@ -16,7 +16,7 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-type Kind = "figure" | "place" | "card" | "relic" | "panel" | "screen" | "scene" | "theatre";
+type Kind = "figure" | "place" | "card" | "relic" | "panel" | "screen" | "scene" | "theatre" | "strip";
 type Shot = { readonly id: string; readonly file: string; readonly kind: Kind; readonly width: number; readonly height: number; readonly transparent: boolean; readonly mask: boolean };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -44,7 +44,7 @@ const SOFTWARE: readonly string[] = (() => {
   return JSON.parse(m[1]!) as string[];
 })();
 
-const FOLDER: Readonly<Record<Kind, string>> = { figure: "final", place: "final", card: "final", relic: "final", panel: "final", screen: "screens", scene: "scenes", theatre: "theatre" };
+const FOLDER: Readonly<Record<Kind, string>> = { figure: "final", place: "final", card: "final", relic: "final", panel: "final", screen: "screens", scene: "scenes", theatre: "theatre", strip: "strip" };
 
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, ".gitignore"), "# Working renders stay on disk and are not committed (LN526); the kept ones are copied out by keep.py.\n*\n");
