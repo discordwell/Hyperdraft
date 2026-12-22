@@ -38,6 +38,8 @@ export type Pen = {
   rays(x: number, y: number, r: number, n: number, from: number, to: number, color: string, opacity?: number): string;
   /** Specks: dust, embers, drops. Each is `[x, y, r]`. */
   specks(at: readonly (readonly [number, number, number])[], color: string, opacity?: number): string;
+  /** Water thrown up from a point between two angles: `n` torn tongues as long as `long` or shorter, whole up to `full` of that, falling over as they go, and the drops that came off them. */
+  burst(x: number, y: number, from: number, to: number, n: number, long: number, color: string, full?: number): string;
 };
 
 /** A card's picture: what the pen draws, back to front. */
@@ -52,12 +54,8 @@ export function billow(at: string, round = 0.56): string {
   const n = (at.match(/-?[\d.]+/g) ?? []).map(Number), pts = n.flatMap((x, i) => (i % 2 === 0 ? [[x, n[i + 1]!] as const] : []));
   return `M${pts[0]!.join(" ")}` + [...pts.slice(1), pts[0]!].map(([x, y], i) => { const r = r1(Math.hypot(x - pts[i]![0], y - pts[i]![1]) * round); return `A${r} ${r} 0 0 1 ${x} ${y}`; }).join("") + "Z";
 }
-/** Water thrown up from a point: a finger for each `angle, length, width`, clockwise, with a drop's round end, falling over as it goes. */
-export function splash(x: number, y: number, fingers: string, valley = 0.45): string {
-  const n = (fingers.match(/-?[\d.]+/g) ?? []).map(Number), f = n.flatMap((a, i) => (i % 3 === 0 ? [{ a: (a * Math.PI) / 180, l: n[i + 1]!, w: n[i + 2]! }] : []));
-  const at = (a: number, r: number, side = 0): string => `${r1(x + r * Math.cos(a) - side * Math.sin(a))} ${r1(y + r * Math.sin(a) + side * Math.cos(a) + r * r * 0.0024)}`;
-  return `M${x} ${y}` + f.map(({ a, l, w }, i) => { const next = f[i + 1]; return `Q${at(a, l * 0.55, -w * 0.3)} ${at(a, l, -w)}A${w} ${w} 0 0 1 ${at(a, l, w)}Q${at(a, l * 0.55, w * 0.3)} ${next === undefined ? `${x} ${y}` : at((a + next.a) / 2, Math.min(l, next.l) * valley)}`; }).join("") + "Z";
-}
+/** Pines, each `[x, foot, height]`. */
+export const pines = (...at: readonly (readonly [number, number, number])[]): string => at.map(([x, y, h]) => `M${x} ${r1(y - h)}l${r1(h * 0.24)} ${r1(h * 0.4)}h${r1(-h * 0.1)}l${r1(h * 0.18)} ${r1(h * 0.34)}h${r1(-h * 0.1)}l${r1(h * 0.16)} ${r1(h * 0.36)}h${r1(-h * 0.96)}l${r1(h * 0.16)} ${r1(-h * 0.36)}h${r1(-h * 0.1)}l${r1(h * 0.18)} ${r1(-h * 0.34)}h${r1(-h * 0.1)}Z`).join("");
 /** A spark with four points. */
 export const spark = (x: number, y: number, r: number): string => `M${x} ${r1(y - r)}Q${r1(x + r * 0.12)} ${r1(y - r * 0.12)} ${r1(x + r * 0.8)} ${y}Q${r1(x + r * 0.12)} ${r1(y + r * 0.12)} ${x} ${r1(y + r)}Q${r1(x - r * 0.12)} ${r1(y + r * 0.12)} ${r1(x - r * 0.8)} ${y}Q${r1(x - r * 0.12)} ${r1(y - r * 0.12)} ${x} ${r1(y - r)}Z`;
 const TONGUE = "M0 0C-27-2-32-29-19-47C-13-56-10-62-11-73C-4-69 1-64 3-57C8-66 8-83 0-100C21-87 34-61 30-36C28-13 17 0 0 0Z";
@@ -111,6 +109,20 @@ export function drawn(id: string, plan: Plan, paint: Picture): string {
       return p.fill(d, p.rad(x, y, r, [0, color, opacity], [1, color, 0]));
     },
     specks: (at, color, opacity) => p.fill(puffs(...at), color, opacity),
+    burst(x, y, from, to, count, long, color, full = 0.6) {
+      const rad = Math.PI / 180, up = (deg: number): number => 0.55 + 0.45 * Math.max(0, -Math.sin(deg * rad)) ** 1.5;
+      const at = (deg: number, r: number): string => `${r1(x + r * Math.cos(deg * rad))} ${r1(y + r * Math.sin(deg * rad) + (r * r) / 900)}`;
+      const wide = Array.from({ length: count }, () => 0.5 + roll()), k = (to - from) / wide.reduce((m, w) => m + w, 0);
+      let a = from, d = `M${x} ${y}L${at(a, long * full * up(a))}`, drops = "";
+      wide.forEach((w, i) => {
+        const step = w * k, mid = a + step / 2, l = long * up(mid) * (0.72 + 0.28 * roll()) * (0.82 + 0.18 * Math.min(1.4, w)), low = long * full * up(a + step) * (0.8 + 0.3 * roll()), tip = 0.7 + w * 0.9;
+        const [tx, ty] = at(mid, l).split(" ").map(Number), nx = -Math.sin(mid * rad) * tip, ny = Math.cos(mid * rad) * tip;
+        d += `Q${at(mid - step * 0.2, l * 0.7)} ${r1(tx! - nx)} ${r1(ty! - ny)}A${r1(tip)} ${r1(tip)} 0 0 1 ${r1(tx! + nx)} ${r1(ty! + ny)}Q${at(mid + step * 0.2, l * 0.7)} ${at(a + step, low)}`;
+        for (let j = 0, r = l + 5 + 4 * roll(); j < (i % 3 === 0 ? 1 : 2); j++, r += 6 + 4 * roll()) { const [dx, dy] = at(mid + (roll() - 0.5) * 5, r).split(" ").map(Number); drops += oval(dx!, dy!, (1.9 - j * 0.7) * (0.7 + 0.5 * roll())); }
+        a += step;
+      });
+      return p.fill(`${d}Z${drops}`, color);
+    },
   };
   const body = paint(p);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" stroke-linecap="round" stroke-linejoin="round"><defs>${defs}</defs>${body}</svg>`;

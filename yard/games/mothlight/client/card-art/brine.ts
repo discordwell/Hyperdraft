@@ -14,16 +14,16 @@ export const brine: Readonly<Record<string, Picture>> = {
   },
   spines: (p) => {
     const { c } = p;
-    // Rows of spines from a round body, the near ones short because they point at you.
-    const row = (n: number, from: number, long: number, wide: number, seed: number, color: string, tip: string) => {
+    // Long needles black against the light behind, and a few pale ones that point at you.
+    const row = (n: number, from: number, long: number, wide: number, turn: number, color: string, tip: string) => {
       let d = "";
       for (let i = 0; i < n; i++) {
-        const a = ((i + ((i * seed) % 5) * 0.13) / n) * 2 * Math.PI, l = long * (0.8 + ((i * seed) % 7) * 0.06), u = Math.cos(a), v = Math.sin(a), at = (r: number, s: number) => `${(100 + u * r - v * s).toFixed(1)} ${(54 + v * r + u * s).toFixed(1)}`;
-        d += `M${at(from, wide)}L${at(l, 0)} ${at(from, -wide)}Z`;
+        const a = ((i + turn + ((i * 7) % 5) * 0.12) / n) * 2 * Math.PI, l = long * (0.74 + ((i * 5) % 7) * 0.05), u = Math.cos(a), v = Math.sin(a), at = (r: number, s: number) => `${(100 + u * r - v * s).toFixed(1)} ${(52 + v * r + u * s).toFixed(1)}`;
+        d += `M${at(from, wide)}L${at(l, 0)}L${at(from, -wide)}Z`;
       }
-      return p.fill(d, p.rad(100, 54, long, [0, color], [0.68, color], [0.68, tip]));
+      return p.fill(d, p.rad(100, 52, long * 0.95, [0, color], [0.66, color], [0.67, tip]));
     };
-    return p.sky(100, [0, c.sky], [1, c.low]) + p.glow(100, 54, 120, c.haze, 1) + p.glow(100, 54, 60, c.hot, 0.6) + row(19, 18, 104, 3.8, 3, c.body, c.warm) + row(18, 18, 78, 4.2, 4, c.ink, c.warm) +
-      p.solid(oval(100, 54, 27, 26), p.rad(92, 46, 34, [0, c.own], [0.5, c.body], [1, c.ink]), { from: [1.5, 1.5] }) + row(13, 13, 38, 2.6, 2, c.ink, c.haze) + p.specks([[92, 44, 2], [99, 50, 1.7], [106, 45, 1.5], [90, 53, 1.7], [97, 60, 1.6], [106, 55, 1.6], [108, 64, 1.3]], c.haze);
+    return p.sky(100, [0, c.sky], [1, c.low]) + p.glow(100, 52, 118, c.haze, 1) + p.glow(100, 52, 66, c.hot, 0.8) + row(21, 14, 98, 3.4, 0.2, c.ink, c.warm) +
+      p.solid(oval(100, 52, 25), p.rad(92, 43, 36, [0, c.own], [0.45, c.body], [1, c.ink]), { from: [1.6, 1.6] }) + row(11, 17, 37, 1.7, 0.4, c.haze, c.hot) + row(5, 7, 19, 1.5, 0.3, c.haze, c.hot) + p.specks([[99, 51, 1.7], [109, 44, 1.2], [90, 60, 1.2], [111, 58, 1.2], [92, 42, 1.4]], c.haze);
   },
 };
