@@ -104,7 +104,7 @@ The other side's moves are shown one at a time at the pace the person set. A car
 ## Rules
 
 - Never call the server or invent a move: use `play.make(move)` with a move from `table.moves`.
-- Never animate what a step changed. Keep a card's id and draw it where it stands; the frame slides it there from where it was, strikes, and lays it to rest. Do not use the CSS properties `translate`, `scale` or `::after` on a `Thing` (use `transform`). With `data-leap={60}` it jumps there, 60 pixels high, instead of sliding.
+- Never animate what a step changed. Keep a card's id and draw it where it stands; the frame slides it there from where it was, strikes, and lays it to rest. Do not use the CSS properties `translate`, `scale` or `::after` on a `Thing` (use `transform`). With `data-leap={60}` it jumps there, 60 pixels high, instead of sliding. A number whose blow takes a while to get there says so in ms with `data-late` on its `stat:` element: the change flies off it then. What a person drags goes back where the board marks an area with `data-hand` (their own half of the floor, say).
 - While something is aimed at a thing, `play.zone` gives no ghosts, so that nothing slides away under the pointer; only a unit put down first stands where it was put. A card that will die has its skull and no forecast numbers.
 - State is on the element for your CSS: `data-can="use|spot|held|no"`, `data-aimed`, `data-held`, `data-fate="dies|perhaps|moves"`, `data-ghost`, `data-acting` (the opponent is using it), `data-struck`.
 - `table.lookingBack` is true when an old step is on the screen, `table.coming` is the opponent's step being announced.
