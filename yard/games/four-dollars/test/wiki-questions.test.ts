@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Action, BoardLead, CaseDef, CaseStepDef, GameState, RunExample } from "../../../packages/core/src/index.ts";
-import { actionId, leadId, legalActions, relicId, runRunExample, step } from "../../../packages/core/src/index.ts";
+import { actionId, dealtAct, leadId, legalActions, newRun, relicId, runRunExample, seed, step } from "../../../packages/core/src/index.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { InCase } from "../../../packages/wiki/src/examples/dsl.ts";
 import { act, after, card, endTurn, expect as check, inCase, play } from "../../../packages/wiki/src/examples/dsl.ts";
@@ -36,7 +36,8 @@ const hpOf = (id: string): number => {
 const FLOOR = floor.wilds;
 const MUGGER = hpOf("mugger");
 const open = (lead: string, lastDay: number, soured = false): BoardLead => ({ lead: leadId(lead), lastDay, soured });
-const MIDPOINT = "a1_midpoint_the_jungle_under_the_viaduct";
+/** The act's big lead in the runs below, all of seed 1: an act has more than one for the place, and a run is dealt which. */
+const MIDPOINT = dealtAct(noir.content.acts[0]!, newRun(noir, { seed: seed(1), difficulty: "regular" }).run).midpoint;
 const SAL = "a1_9_big_sal";
 const punches = [1, 2, 3, 4, 5].map((turn) => ({ actor: "Goon", turn, action: actionId("punch") }));
 

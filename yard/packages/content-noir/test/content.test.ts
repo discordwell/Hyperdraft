@@ -369,8 +369,14 @@ describe("noir content integrity", () => {
     }
     return bad;
   }
+  /** The last wave comes again (rule 182), and here it brings nobody twice: each with why. */
+  const NEVER_AGAIN: Readonly<Record<string, string>> = {
+    "election_night/recount_the_cut: hale_1929": "the three Hales come one after another, and with the third down every step is done",
+  };
   it("rule 35: a Defeat step or way that names a type names the one enemy of that type its case can bring", () => {
-    expect(cases.flatMap(defeatsOfManyEnemies)).toEqual([]);
+    const bad = cases.flatMap(defeatsOfManyEnemies);
+    expect(bad.filter((b) => !(b in NEVER_AGAIN))).toEqual([]);
+    for (const k of Object.keys(NEVER_AGAIN)) expect(bad, k).toContain(k);
   });
   it("rule 35 catches a Defeat named on an enemy a beat brings in twice, or also summons by other means", () => {
     const house = cases.find((c) => c.id === "the_ashworth_house_bell_candle")!;
@@ -382,12 +388,15 @@ describe("noir content integrity", () => {
 
   // Rule 183 (encounter v2's A3, 2026-12-04): the owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve
   // the symbols." A Defeat step of an elite or boss stands in a beat with a symbol step, so a spend counts during the fight.
-  it("rule 183: an elite's or boss's Defeat step stands in a beat beside a symbol step", () => {
+  // Soldier Dace asks his symbols first, in two steps a blow can also close, and then the man himself.
+  const SYMBOLS_FIRST: readonly string[] = ["soldier_dace"];
+  it("rule 183: an elite's or boss's Defeat step stands in a beat beside a symbol step, or after the beats that ask them", () => {
     const bad: string[] = [];
+    for (const id of SYMBOLS_FIRST) expect(caseOf(id).beats.slice(0, -1).every((b) => b.steps.some((st) => st.goals.some((g) => g.goal === "symbols"))), id).toBe(true);
     for (const c of cases.filter((x) => x.tier !== "normal")) {
       for (const b of c.beats) {
         const defeatOnly = b.steps.filter((st) => st.goals.every((g) => g.goal === "defeat"));
-        if (defeatOnly.length > 0 && !b.steps.some((st) => st.goals.some((g) => g.goal === "symbols"))) bad.push(`${c.id}: ${defeatOnly.map((st) => st.key).join(", ")}`);
+        if (defeatOnly.length > 0 && !SYMBOLS_FIRST.includes(c.id) && !b.steps.some((st) => st.goals.some((g) => g.goal === "symbols"))) bad.push(`${c.id}: ${defeatOnly.map((st) => st.key).join(", ")}`);
       }
     }
     expect(bad).toEqual([]);
@@ -503,7 +512,7 @@ describe("operations per slot (OPS_ALLOWED_IN)", () => {
 });
 
 describe("authoring lints (part 1 section 5)", () => {
-  it("lint 2: a case's last beat asks for 2+ symbols or holds a Defeat step, after any Rewrite too (the wine cellar excepted)", () => {
+  it("lint 2: a case's last beat asks for 2+ symbols or holds a Defeat step, after any Rewrite too (the wine cellar and the door that takes one knock at a time excepted)", () => {
     // Each step of the last beat as it stands, or as a Rewrite aimed at it would leave it; the beat fails in its weakest shape.
     const shapes = (c: CaseDef): StepGoals[][] => {
       const last = c.beats[c.beats.length - 1]!.steps;
@@ -512,14 +521,14 @@ describe("authoring lints (part 1 section 5)", () => {
     };
     const fails = (beat: StepGoals[]) => !beat.flat().some((g) => g.goal === "defeat") && beat.flat().reduce((n, g) => n + (g.goal === "symbols" ? g.count : 0), 0) < 2;
     const bad: string[] = [];
-    for (const c of cases) if (c.id !== "wine_cellar" && shapes(c).some(fails)) bad.push(c.id);
-    expect(bad).toEqual([]);
-    expect(shapes(caseOf("wine_cellar")).some(fails), "the exception is still needed").toBe(true);
+    for (const c of cases) if (shapes(c).some(fails)) bad.push(c.id);
+    expect(bad.sort()).toEqual(["knock_three_times", "wine_cellar"]);
   });
 
   it("lint 4: each Rewrite appears once in its pattern and aims at a step that can still be unfilled when it acts", () => {
     const bad: string[] = [];
-    const rewrites = (a: ActionDef) => opsIn(a.effect).some((op) => op.op === "rewriteStep");
+    // One that moves a step's count by so many (`grow`) does as much each time (the Tin Derby's crank); one that gives it a new goal does nothing twice.
+    const rewrites = (a: ActionDef) => opsIn(a.effect).some((op) => op.op === "rewriteStep" && !("grow" in op.to));
     const once = (where: string, p: PatternDef | null) => {
       if (p === null) return;
       for (const a of p.actions.filter(rewrites)) {
