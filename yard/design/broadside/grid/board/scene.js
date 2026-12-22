@@ -78,7 +78,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     home(); eye.new = true
     if (B?.of === `open${reach}`) return
     if (B) space.scene.remove(B.group)
-    g = gridOf(kind); B = openField(S, reach, kind === 'hex'); B.of = `open${reach}`; size = reach; space.scene.add(B.group); for (const o of space.scene.children) if (o.isPoints) o.visible = false
+    g = gridOf(kind); B = openField(S, reach, kind === 'hex'); B.of = `open${reach}`; pitch = reach[2] ?? PITCH; size = reach; space.scene.add(B.group); for (const o of space.scene.children) if (o.isPoints) o.visible = false
     fit()
   }
   /** Where the camera stands for the eye as it is. */
