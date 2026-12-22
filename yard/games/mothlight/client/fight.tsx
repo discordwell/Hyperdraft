@@ -322,13 +322,16 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const plate = enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid));
         const would = tried ?? outcomeOf(m.obs, key);
         const taken = would?.foes[e.uid];
+        // Its move as the play would leave it, ringed like the card's targets where it is not the move it has now.
         const next = would?.next[e.uid];
+        const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden);
+        const turns = JSON.stringify(then) !== JSON.stringify(plate.intent);
         const dropRect: Rect = { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y };
         return (
           <div key={e.uid}>
             <div data-drop={enemyId(e.uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
             {key !== null && <AimAt card={aimName} target={e.name} actionKey={key} rect={dropRect} />}
-            <IntentRow figure={plate.figure} intent={next == null ? plate.intent : intentOf(next, enc.intentsHidden)} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            <IntentRow figure={plate.figure} intent={then} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} style={ringed ? AIMED_LOOK : undefined} />
             {taken !== undefined && <Loss at={f} n={taken.lost} falls={taken.falls} />}
           </div>
