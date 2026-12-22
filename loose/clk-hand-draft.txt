@@ -1,0 +1,19 @@
+dealt {"last":1,"hand":["Scavenging Ooze","Overrun","Travel Preparations","Swords to Plowshares","Plains","Plains","Forest"],"moves":"keep,mulligan","end":"↶ UndoNothing to undo | Keep this hand | New handseven cards, and each time one goes to the bottom","marked":0}
+7 cards
+first {"last":1,"hand":["Scavenging Ooze","Overrun","Travel Preparations","Swords to Plowshares","Plains","Plains","Forest"],"moves":"keep,mulligan","end":"↶ UndoNothing to undo | Keep this hand | New handseven cards, and each time one goes to the bottom","marked":0}
+three {"last":1,"hand":["Scavenging Ooze","Overrun","Travel Preparations","Swords to Plowshares","Plains","Plains","Forest"],"moves":"keep,mulligan","end":"↶ UndoNothing to undo | Keep this hand | New handseven cards, and each time one goes to the bottom","marked":0}
+third taken off {"last":1,"hand":["Scavenging Ooze","Overrun","Travel Preparations","Swords to Plowshares","Plains","Plains","Forest"],"moves":"keep,mulligan","end":"↶ UndoNothing to undo | Keep this hand | New handseven cards, and each time one goes to the bottom","marked":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.boundingBox: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.t-end')
+
+    at ~/lab/clk-mend/hand.mjs:20:42 {
+  log: [ "  - waiting for locator('.t-end')" ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.24.0

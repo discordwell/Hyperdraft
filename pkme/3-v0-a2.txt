@@ -1,0 +1,23 @@
+pokemon compiled
+./src/ai/pokemon/think.cpython-312-x86_64-linux-gnu.so
+./src/engine/pokemon_core.cpython-312-x86_64-linux-gnu.so
+## a2: --bot regular:ahead=1,deals=12 --seconds 50 --procs 7
+             n  won% nopkm% dealt taken prizes theirs turns 1stAtt noAtt/t bare/t could/t TM TMused pull lost  idle   nothing a match
+all          28   11      0   579   919   2.9   5.6   13.6   4.3   0.26   0.01   0.00  0.18  0.18  1.04 0.54  0.00   0.36 Buddy-Buddy Poffin 0.18, Nest Ball 0.07, Electric Generator 0.07, Bug Catching Set 0.04
+Dragapult     3   33      0   660   723   3.7   4.0   10.7   4.0   0.19   0.00   0.00  0.00  0.00  0.00 0.00  0.00   0.67 Nest Ball 0.67
+Festival      6    0      0   450   775   2.0   6.0   11.3   3.0   0.11   0.00   0.00  0.00  0.00  0.17 0.00  0.00   0.33 Buddy-Buddy Poffin 0.17, Bug Catching Set 0.17
+Charizard     6   17      0   687   813   3.8   5.5   15.3   3.2   0.25   0.00   0.00  0.50  0.50  0.50 0.33  0.00   0.17 Buddy-Buddy Poffin 0.17
+Miraidon      5   20      0   584  1032   2.8   5.6   14.6   4.6   0.36   0.03   0.00  0.00  0.00  2.80 1.80  0.00   0.40 Electric Generator 0.40
+Chien-Pao     4    0      0   420   915   2.5   6.0   15.5   7.0   0.50   0.00   0.00  0.00  0.00  1.00 0.75  0.00   0.75 Buddy-Buddy Poffin 0.75
+Gardevoir     4    0      0   700  1305   3.0   6.0   13.5   5.0   0.15   0.00   0.00  0.50  0.50  1.75 0.25  0.00   0.00 
+low damage (<=60): 0.0 of 100; over by turn 8 and lost: 3.6
+## a3: --bot hard:deals=6,ahead=0,wide=4 --seconds 50 --procs 7
+             n  won% nopkm% dealt taken prizes theirs turns 1stAtt noAtt/t bare/t could/t TM TMused pull lost  idle   nothing a match
+all          56   52      2   815   813   4.3   4.5   13.7   4.4   0.20   0.01   0.00  0.27  0.21  1.14 0.38  0.16   0.46 Buddy-Buddy Poffin 0.16, Electric Generator 0.12, Nest Ball 0.12, Bug Catching Set 0.05
+Chien-Pao     9   56      0   540   722   4.2   4.4   13.4   5.8   0.33   0.02   0.00  0.00  0.00  1.22 0.44  0.00   0.11 Buddy-Buddy Poffin 0.11
+Dragapult     8   50      0   860   892   4.1   4.8   12.6   4.6   0.14   0.04   0.00  0.25  0.12  0.62 0.12  0.12   1.25 Buddy-Buddy Poffin 0.75, Nest Ball 0.50
+Festival      9   22     11   534   741   3.0   4.9   11.6   4.2   0.18   0.01   0.00  0.00  0.00  1.00 0.56  0.00   0.67 Bug Catching Set 0.33, Buddy-Buddy Poffin 0.22, Nest Ball 0.11
+Charizard    11   82      0  1350   661   5.3   3.9   14.5   2.9   0.15   0.00   0.00  0.64  0.64  0.82 0.00  0.55   0.09 Nest Ball 0.09
+Gardevoir     9   67      0   746  1038   4.9   4.3   16.2   5.0   0.22   0.00   0.00  0.67  0.44  1.67 0.67  0.00   0.00 
+Miraidon     10   30      0   754   862   4.3   5.0   13.4   4.5   0.18   0.01   0.00  0.00  0.00  1.50 0.50  0.20   0.80 Electric Generator 0.70, Nest Ball 0.10
+low damage (<=60): 5.4 of 100; over by turn 8 and lost: 1.8

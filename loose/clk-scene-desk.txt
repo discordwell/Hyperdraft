@@ -1,0 +1,11 @@
+held desk seed 4 turn 14 3e673c85ac964e4a
+  refused: [["Block with Linked Crawler","Containment Lattice is on it"]]
+  said: 
+mine desk seed 2 turn 13 1e7f5cee26b04d77
+  refused: [["Send Crowd Marcher to attack","Containment Lattice is on it"]]
+  said: 
+pick desk seed 11 turn 10 1dea0f63e9c74466
+  button: This one
+end desk seed 7 turn 14 bfafe5fd3f5c40ae
+  over null
+  told: undefined

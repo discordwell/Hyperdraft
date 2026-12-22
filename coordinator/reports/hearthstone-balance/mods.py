@@ -65,3 +65,22 @@ def purge():  # Everything Burns also melts what lies face down in the enemy's h
 MODS['purge'] = ('Warlock', purge)
 MODS['drain'] = ('Warlock', lambda: swap('Warlock', heart_drinker=1, all_burns=-1))
 MODS['altar4'] = ('Warlock', lambda: altar(4)); MODS['altar7'] = ('Warlock', lambda: altar(6, 7))
+def moon():  # The Moon Queen becomes a stone again when she dies
+    from src.cards.hearth.neutral import _ashborn
+    put('moon_queen', dies=_ashborn)
+MODS['moon'] = ('Mage', moon)
+def scroll():  # Scroll Keeper copies any spell that lies in the graveyard, too
+    pass
+MODS['early'] = ('Priest', lambda: swap('Priest', morning_star=-1, ash_gleaner=-1, ashborn_falconer=2))
+MODS['purge1'] = ('Warlock', lambda: (purge(), swap('Warlock', lantern_goblin=1, all_burns=-1)))
+MODS['altar6'] = ('Warlock', lambda: altar(6, 6)); MODS['altar5'] = ('Warlock', lambda: altar(5, 5)); MODS['altar68'] = ('Warlock', lambda: altar(8, 6))
+MODS['heart3'] = ('Priest', lambda: (heart(), put('open_heart', cost=3)))
+MODS['scorp'] = ('Priest', lambda: swap('Priest', wandering_healer=-1, cellar_scorpion=1))
+def speaker(cost=10):  # Speaker for the Ashes: 1 less for each minion in the enemy's hearth
+    put('ash_speaker', cost=cost, price=lambda g, me, card: len(stones(g, 1 - me, lambda c: c.d.kind == 'minion')))
+MODS['speaker'] = ('Priest', speaker); MODS['speaker2'] = ('Priest', lambda: (speaker(), swap('Priest', morning_star=-1, ash_speaker=1)))
+def library(less):  # Scroll Keeper copies every spell in the hearth
+    def play(g, me, m, t):
+        for card in stones(g, me, lambda c: c.d.kind == 'spell'): g.give(me, g.make(card.key)._replace(less=less))
+    put('scroll_keeper', target='', target_if=None, play=play)
+MODS['library3'] = ('Mage', lambda: library(3)); MODS['library'] = ('Mage', lambda: library(0)); MODS['library2'] = ('Mage', lambda: library(2))

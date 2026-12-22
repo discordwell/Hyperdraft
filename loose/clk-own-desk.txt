@@ -1,0 +1,8 @@
+dealt {"last":2,"hand":["Reactor Shell","Foundryman","Smelter Frame","Forge Stoke","Heavy Assembly","Modular Railgun"],"moves":"back under,keep","end":"↶ UndoNothing to undo | Keep these","marked":0}
+6 cards
+first {"last":2,"hand":["Reactor Shell","Foundryman","Smelter Frame","Forge Stoke","Heavy Assembly","Modular Railgun"],"moves":"back under,keep","end":"↶ UndoNothing to undo | Put back 1","marked":1}
+three {"last":2,"hand":["Reactor Shell","Foundryman","Smelter Frame","Forge Stoke","Heavy Assembly","Modular Railgun"],"moves":"back under,keep","end":"↶ UndoNothing to undo | Put back 1","marked":1}
+third taken off {"last":2,"hand":["Reactor Shell","Foundryman","Smelter Frame","Forge Stoke","Heavy Assembly","Modular Railgun"],"moves":"back under,keep","end":"↶ UndoNothing to undo | Put back 2","marked":2}
+pressed {"last":4,"hand":["Foundryman","Forge Stoke","Heavy Assembly","Modular Railgun"],"moves":"back under,keep","end":"↶ Undo | Put back 2","marked":2}
+after {"last":6,"hand":["Foundryman","Forge Stoke","Heavy Assembly","Modular Railgun","Hammer-On","Salvager-7"],"moves":"build,end,run,weld","end":"↶ UndoThe other side has moved | End turnWhat you weld on last is hit first","marked":0}
+problems []

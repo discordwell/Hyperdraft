@@ -1,0 +1,36 @@
+hearthstone desk dealt {"last":4,"hand":["Sworn Brothers","Lay Down Arms","Mirror Maiden","Lay Down Arms","Lord of the Ca","Silver Lancer"],"moves":"toss,done","label":"Put back 3 cards","buttons":"↶ UndoNothing to undo | Keep this hand"}
+hearthstone desk one {"last":5,"hand":["Sworn Brothers","Lay Down Arms","Mirror Maiden","Lay Down Arms","Lord of the Ca","Silver Lancer"],"moves":"toss,done","label":"Put back Sworn Brothers","buttons":"↶ Undo | Put back 1 card"}
+hearthstone desk two {"last":6,"hand":["Sworn Brothers","Lay Down Arms","Mirror Maiden","Lay Down Arms","Lord of the Ca","Silver Lancer"],"moves":"toss,done","label":"Put back Mirror Maiden","buttons":"↶ Undo | Put back 2 cards"}
+hearthstone desk pressed {"last":9,"hand":["Lay Down Arms","Lay Down Arms","Lord of the Ca","Silver Lancer","Sworn Brothers","Loyal Hound","The Field Mars","The Field Mars"],"moves":"play,burn,end,attack,power","label":"End turn","buttons":"↶ Undo | Next"}
+hearthstone desk problems []
+finance desk dealt {"last":0,"hand":["Dove","Groundhog","Unicorn","Day Trader","Merger"],"moves":"swap,keep","label":"The cards are dealt","buttons":"Swap DoveDoveYour Rate is 1 lower.232 | Swap GroundhogGroundhogWhen it comes, to | Swap UnicornUnicorn2865 | Swap Day TraderDay Trader121 | Swap MergerMergerTwo Traders of yours be | ↶ UndoNothing to undo | Keep all"}
+finance desk one {"last":1,"hand":["Dove","Groundhog","Unicorn","Day Trader","Merger"],"moves":"swap,keep","label":"Swap Dove","buttons":"Keep Dove after allDoveYour Rate is 1 lo | Swap GroundhogGroundhogWhen it comes, to | Swap UnicornUnicorn2865 | Swap Day TraderDay Trader121 | Swap MergerMergerTwo Traders of yours be | ↶ Undo | Swap 1"}
+finance desk two {"last":2,"hand":["Dove","Groundhog","Unicorn","Day Trader","Merger"],"moves":"swap,keep","label":"Swap Unicorn","buttons":"Keep Dove after allDoveYour Rate is 1 lo | Swap GroundhogGroundhogWhen it comes, to | Keep Unicorn after allUnicorn2865 | Swap Day TraderDay Trader121 | Swap MergerMergerTwo Traders of yours be | ↶ Undo | Swap 2"}
+finance desk pressed {"last":7,"hand":["Groundhog","Day Trader","Merger","Bull Calf","To the Moon","Rocket Boots"],"moves":"play,end","label":"Swap 3 and begin","buttons":"↶ UndoThe other side has moved | End turnEach Debt costs 1 today"}
+finance desk problems []
+mtg desk dealt {"last":1,"hand":["Soulstone Sanc","Shock","Mountain","Soulstone Sanc","Sunspine Lynx","Hexing Squelch","Mountain"],"moves":"keep,mulligan","label":"Keep this hand","buttons":"↶ UndoNothing to undo | Keep this hand | New handseven cards, and each time one g"}
+mtg desk new hand {"last":2,"hand":["Soulstone Sanc","Mountain","Lightning Stri","Mountain","Mountain","Burst Lightnin","Shock"],"moves":"keep,mulligan","label":"Mulligan: seven new cards, one of them to the bottom for each","buttons":"↶ UndoSomething hidden was shown | Keep this hand | New handseven cards, and each time one g"}
+mtg desk kept, one to the bottom {"last":3,"hand":["Soulstone Sanc","Mountain","Lightning Stri","Mountain","Mountain","Burst Lightnin","Shock"],"moves":"choose","label":"Keep this hand","buttons":"↶ Undo"}
+mtg desk one {"last":3,"hand":["Soulstone Sanc","Mountain","Lightning Stri","Mountain","Mountain","Burst Lightnin","Shock"],"moves":"choose","label":"Keep this hand","buttons":"↶ Undo | This one"}
+mtg desk two {"last":3,"hand":["Soulstone Sanc","Mountain","Lightning Stri","Mountain","Mountain","Burst Lightnin","Shock"],"moves":"choose","label":"Keep this hand","buttons":"↶ Undo | This one"}
+mtg desk pressed {"last":9,"hand":["Soulstone Sanc","Mountain","Mountain","Mountain","Burst Lightnin","Shock","Mountain"],"moves":"land,end,hold,stop","label":"Your turn","buttons":"↶ Undo | Next"}
+mtg desk problems []
+draft desk dealt {"last":1,"hand":["Scavenging Ooz","Overrun","Travel Prepara","Swords to Plow","Plains","Plains","Forest"],"moves":"keep,mulligan","label":"Keep this hand","buttons":"↶ UndoNothing to undo | Keep this hand | New handseven cards, and each time one g"}
+draft desk new hand {"last":2,"hand":["Overrun","Plains","Cloudgoat Rang","Forest","Healer's Hawk","Forest","Managorger Hyd"],"moves":"keep,mulligan","label":"Draw a new hand, one card smaller","buttons":"↶ UndoSomething hidden was shown | Keep this hand | New handseven cards, and each time one g"}
+draft desk kept, one to the bottom {"last":3,"hand":["Overrun","Plains","Cloudgoat Rang","Forest","Healer's Hawk","Forest","Managorger Hyd"],"moves":"choose","label":"Keep this hand","buttons":"↶ Undo"}
+draft desk one {"last":3,"hand":["Overrun","Plains","Cloudgoat Rang","Forest","Healer's Hawk","Forest","Managorger Hyd"],"moves":"choose","label":"Keep this hand","buttons":"↶ Undo | This one"}
+draft desk two {"last":3,"hand":["Overrun","Plains","Cloudgoat Rang","Forest","Healer's Hawk","Forest","Managorger Hyd"],"moves":"choose","label":"Keep this hand","buttons":"↶ Undo | This one"}
+draft desk pressed {"last":11,"hand":["Overrun","Plains","Forest","Healer's Hawk","Forest","Managorger Hyd","Call of the He"],"moves":"land,end,hold","label":"Your turn","buttons":"↶ Undo | Next"}
+draft desk problems []
+kindling desk dealt {"last":1,"hand":["Dawn Glass","Musketeer","Emberchick","Dawn Glass","Musketeer"],"moves":"open","label":"Begin with Sizzle in front","buttons":"↶ UndoNothing to undo"}
+kindling desk one {"last":1,"hand":["Dawn Glass","Musketeer","Emberchick","Dawn Glass","Musketeer"],"moves":"open","label":"Begin with Sizzle in front","buttons":"↶ UndoNothing to undo | To the front"}
+kindling desk two {"last":1,"hand":["Dawn Glass","Musketeer","Emberchick","Dawn Glass","Musketeer"],"moves":"open","label":"Begin with Sizzle in front","buttons":"↶ UndoNothing to undo | To the front"}
+kindling desk pressed {"last":8,"hand":["Dawn Glass","Musketeer","Emberchick","Dawn Glass","Mending","Dawn Glass"],"moves":"feed,lay,play,attack,end_turn","label":"End the turn","buttons":"↶ Undo | Next"}
+kindling desk problems []
+pokemon desk dealt {"last":0,"hand":[],"moves":"pick","label":"The cards are dealt","buttons":"↶ UndoNothing to undo | Go first | Go second"}
+pokemon desk went first {"last":1,"hand":["Fire Energy","Chi-Yu","Arven","Professor's Re","Charizard ex","Duskull","Nest Ball"],"moves":"pick","label":"Go first","buttons":"↶ UndoSomething hidden was shown"}
+pokemon desk one {"last":1,"hand":["Fire Energy","Chi-Yu","Arven","Professor's Re","Charizard ex","Duskull","Nest Ball"],"moves":"pick","label":"Go first","buttons":"↶ UndoSomething hidden was shown | Start with Chi-Yu"}
+pokemon nothing to touch
+pokemon desk two {"last":1,"hand":["Fire Energy","Chi-Yu","Arven","Professor's Re","Charizard ex","Duskull","Nest Ball"],"moves":"pick","label":"Go first","buttons":"↶ UndoSomething hidden was shown | Start with Chi-Yu"}
+pokemon desk pressed {"last":2,"hand":["Fire Energy","Arven","Professor's Re","Charizard ex","Duskull","Nest Ball"],"moves":"pick,stop","label":"Start with Chi-Yu","buttons":"↶ Undo | Ready"}
+pokemon desk problems []

@@ -1,4 +1,29 @@
 bringing up nodes...
 bringing up nodes...
 
-......................
+........................................................................ [ 43%]
+........................F............................................... [ 87%]
+....................                                                     [100%]
+=================================== FAILURES ===================================
+_ test_a_win_counts_as_sure_only_by_what_its_side_can_see_and_against_every_answer _
+[gw0] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_win_counts_as_sure_only_by_what_its_side_can_see_and_against_every_answer():
+        st = scene("sizzle", "acornguard", hand=["deepbreath"])
+        st.sides[1].candles, st.sides[1].front.hurt = 1, 2
+        st.sides[0].deck = [(f"d{n}", BOOK.cards["firecracker"]) for n in range(6)]
+        assert winning(st, 2000) is None, "the cards that would do it lie in the deck"
+        st.sides[0].hand.append(("h1", BOOK.cards["firecracker"]))
+        assert winning(st, 2000)[-1].kind == "attack"
+    
+        st = scene("sizzle", "bookdrop", hand=["firecracker"], foe_bench=["bookdrop", "acornguard"])
+        st.sides[1].candles, st.sides[1].front.hurt, st.sides[1].bench[0].hurt = 2, 2, 2
+>       assert winning(st, 2000) is None, "they send the healthy one"
+E       AssertionError: they send the healthy one
+E       assert (Move(kind='play', source='h0', targets=('y10',), form='', n=0, light=''), Move(kind='attack', source='x0', targets=(), form='', n=0, light='')) is None
+E        +  where (Move(kind='play', source='h0', targets=('y10',), form='', n=0, light=''), Move(kind='attack', source='x0', targets=(), form='', n=0, light='')) = winning(<src.engine.kindling_core.State object at 0x75f61209b440>, 2000)
+
+tests/table/test_kindling.py:292: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_kindling.py::test_a_win_counts_as_sure_only_by_what_its_side_can_see_and_against_every_answer
+1 failed, 163 passed in 99.30s (0:01:39)

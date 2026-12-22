@@ -24,10 +24,10 @@ for (const game of games) {
     const said = document.querySelector('.t-strip-said'), strip = document.querySelector('.t-strip'); strip.setAttribute('data-said', '')
     const list = [...document.querySelectorAll('.t-log li > button[data-by=foe]')].map((b) => b.textContent)
     const box = said.cloneNode(false); said.replaceWith(box)
-    const res = [...new Set(list)].map((t) => { box.textContent = t; return { t, cut: box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 2, w: box.clientWidth } })
+    const res = [...new Set(list)].map((t) => { delete box.dataset.long; box.textContent = t; const over = () => box.scrollHeight > box.clientHeight + 1; const long = over(); if (long) box.dataset.long = ''; return { t, long, cut: over(), h: box.clientHeight, w: box.clientWidth } })
     return res
   })
   const cut = out.filter((o) => o.cut)
-  console.log(`== ${game} ${id}: ${cut.length} of ${out.length} cut, room ${out[0]?.w}`); for (const c of cut.sort((a, b) => b.t.length - a.t.length).slice(0, 12)) console.log('  ', c.t.length, c.t)
+  console.log(`== ${game} ${id}: ${cut.length} of ${out.length} cut, ${out.filter((o) => o.long).length} long, room ${out[0]?.w}, tallest ${Math.max(...out.map((o) => o.h))}`); for (const c of cut.sort((a, b) => b.t.length - a.t.length).slice(0, 12)) console.log('  ', c.t.length, c.t)
 }
 await close()

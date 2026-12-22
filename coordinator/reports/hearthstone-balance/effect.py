@@ -14,3 +14,17 @@ for A, B in pairs:
         if y and z: out += f'   {m}: {100*sum(z)/len(z):.0f} -> {100*sum(y)/len(y):.0f} (+-{100*math.sqrt(.25/len(y)+.25/len(z)):.0f})'
         else: out += f'   [{m}]'
     print(out)
+import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+OWN = {}
+for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mods.py')):
+    m = __import__('re').findall(r"'(\w+)'\]? ?[:=] \('(\w*)'", l)
+    for k, c in m: OWN[k] = c
+print('over all pairings, share of the deck that has the change, with it less without it (each pairing counts by its matches):')
+for m in sorted({m for r in R for m in r[5]}):
+    c = OWN.get(m); T = collections.defaultdict(lambda: [[], []])
+    for a, b, w, f, t, on in R:
+        if c in (a, b): T[b if a == c else a][m in on].append((a, b)[w] == c if w is not None else .5)
+    d = v = s = 0
+    for z, y in T.values():
+        if z and y: k = 1 / (1 / len(z) + 1 / len(y)); d += k * (sum(y) / len(y) - sum(z) / len(z)); s += k
+    if s: print(f'  {m} ({c}): {100*d/s:+.0f} +-{100*.5/math.sqrt(s):.0f}')

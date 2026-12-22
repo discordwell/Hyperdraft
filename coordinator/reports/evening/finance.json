@@ -1,0 +1,32 @@
+{
+ "second_match": "yes, at once",
+ "why": "Borrowing is a real decision every turn: cash and Attack now, a bill you can see coming three days ahead. I won both matches, and both swung. Match 1 (2c7eaf92ade34020, Regular, Bull Run v Old Money) ended on day 8 after a Crash had wiped my board on day 4. Match 2 (91b5ff45400249ba, Hard, Vulture Fund v Bear Raid) ended on day 9: I stood at 4 Capital against 32 and won with 2 left. Nothing kept me from another match. The findings below are one wrong number and two small things.",
+ "best_moment": "Match 2, day 8. Hard raised the Rate from 1 to 5 with two Rate Hikes while I had 3 Debt and 4 Capital, so ending the turn would have cost 15. I brought the Zombie Company back with Dead Cat Bounce, borrowed 6 on it and attacked with everything (32 to 20). The Magpie then ate the Zombie, so they paid its 6 Debt (20 to 14). I cleared my own Debt and put down a Phoenix. Next day Crash fed my Vulture to 11 Attack and Default finished them. Pictures q5-f0.png, q7-sheet.png, r3-sheet.png, r4-sheet.png.",
+ "hard": "Strong and with a plan. By day 5 it had wiped my board twice: Compound Interest put Debt on my small ones, then Short Sale and Margin Call killed all five, then Black Swan killed the next three. The double Rate Hike at 4 Capital was the right kill attempt. I was behind from day 4 and still had something to work out each turn. One silly play: a second Compound Interest that can do nothing (finding 2). One match on Hard only, so this is no measure of its strength.",
+ "their_turn": "Easy to follow and short: a few seconds, one move at a time, the card shown large, a line to its target, the headline saying what was done, and the Capital banner falling. I always knew why it hurt. \"Next\" hurries it. Blocking is a drag onto the attacker, with who dies shown before you agree.",
+ "findings": [
+  {
+   "weight": "spoils-it",
+   "what": "When you block, the banner promises a wrong total if the blocker dies with Debt on it: the bill still counts the Debt of the one about to die. It said I would end at 15; the truth was 18. This was the only preview in two matches that did not keep its word, and it comes at low Capital, where it can scare you out of the right block.",
+   "how_to_see_it": "Be attacked while your Traders carry Debt and the Rate is above 0. Drag an indebted Trader that will die onto an attacker and read the number above the tear on your banner. Let it come, then read it again at the start of your turn.",
+   "proof": "Match 91b5ff45400249ba, day 6, Baby Roach (1 Debt) blocks Black Swan at Rate 3. ~/lab/evening/finance/shots/block-bill-before-after.png: left 28, -4, -9, leaves 15; right 24, -6, leaves 18. Full pictures p4-f1.png and p5.png.",
+   "cause": "src/table/games/finance.py:172-174: `as_it_stands` gives the Capital after the fight and who dies, but no bill after it. frontend/src/table/games/finance/Street.tsx:42 and 46 then subtract today's whole bill. By reading the code, the same should happen on your own attack when an indebted attacker would die; I did not see that case."
+  },
+  {
+   "weight": "small",
+   "what": "Hard laid a second Compound Interest beside the first. The second can never do anything, because the first has already given every Trader without Debt its 1. Hard spent 2 of its 4 Cash on it. A person who reads the card laughs, and a player who draws the second copy holds a dead card.",
+   "how_to_see_it": "Play Hard with Bear Raid on the other side until it has drawn both copies, or play Bear Raid yourself and draw both.",
+   "proof": "Match 91b5ff45400249ba, their turn on day 4. ~/lab/evening/finance/shots/second-compound-interest.png (two blue compressors on their shelf) and n6-sheet.png.",
+   "cause": "src/cards/finance/floor.py:291-294 only touches Traders with no Debt, and the deck runs 2 copies (floor.py:670). src/ai/finance/worth.py:26 values Compound Interest at 1.8; I found no rule there for a second copy, but did not read the whole bot."
+  },
+  {
+   "weight": "small",
+   "what": "The label \"Pay back 2\" over the coin is cut by the left edge of the window.",
+   "how_to_see_it": "At 1728 by 934, hold a Trader with 2 or more Debt over the Cash coin.",
+   "proof": "Match 91b5ff45400249ba, day 8. ~/lab/evening/finance/shots/payback-crop.png, full picture r1-f0.png.",
+   "cause": "frontend/src/table/games/finance/finance.css:175 and 183: the label is centred on the coin, which stands 26 units from the edge, and grows to 26 units of type while you hold."
+  }
+ ],
+ "one_change": "Make the block screen's bill leave out the Debt of whoever is about to die, so that every number on the banner is true. I would open the game tomorrow without it.",
+ "what_is_good": "It has its own place and light: balloon animals on a parade street whose weather is the interest rate. Two short picture pages taught borrowing and the bill. Apart from the block bill, every preview I checked was exact, including which of my own would die to my Crash and that the Phoenix would come back to hand. Undo stands by the bell and works. Cards have jobs that meet: 8 Debt with Too Big to Fail makes a storm free, Buyout takes their Landlord and its Debt helps you reach 8, and Merger turned a fresh Bull into the killing blow. I met no card that was always right; two Estate Sales sat in my hand unplayed at the end of match 2. No page errors were reported in the pages I opened. Not looked at: phone size, sound, and the other four decks as my own. The two matches and checks took about 45 minutes, not 35."
+}

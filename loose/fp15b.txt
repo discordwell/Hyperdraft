@@ -1,0 +1,3 @@
+mtg desk: "moves": 40, "over": null, "pressed": 44, "previews": 30, "preview_ms": { "median": 141, "worst": 498 }, "wrong": {}}
+hearthstone desk: "moves": 21, "over": { "won": false, "cause": "the hero fell", "turns": 11, "broke": false }, "pressed": 104, "previews": 19, "preview_ms": { "median": 91, "worst": 217 }, "wrong": {}}
+draft phone: "moves": 50, "over": null, "pressed": 63, "previews": 57, "preview_ms": { "median": 95, "worst": 157 }, "wrong": { "could not be made on the board: guard (Blade Splicer blocks their 2nd Soldier)": 3 }}

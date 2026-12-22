@@ -1,0 +1,39 @@
+{
+ "second_match": "yes, at once",
+ "why": "The Hard match (ef72ea0dfdd04aa4, Miraidon v Gardevoir, phone) was open until the last move. I was behind on prizes all the way to turn 16, survived on 20 HP, and took the last two prizes on turn 18. The Regular match (4c193a857376462e, Charizard v Dragapult, desk) was a walkover: 10 damage taken, over on turn 8. I would play the second match on Hard and not go back to Regular.",
+ "best_moment": "Hard, turn 6. Mimikyu's Safeguard stops every ex, and my Iron Hands (retreat 4, no Energy) had been dragged to the front. The way out: Nest Ball for Latias ex, so Basics retreat free, Iron Hands out, charged Miraidon in, Boss's Orders on Munkidori, KO. The board showed each step before I made it (shots/u5.png, u6.png). Close second: turn 18, Boss's Orders on Ralts and Amp You Very Much for the last two prizes (shots/ae1.png).",
+ "hard": "Strong; it did nothing I would laugh at. It walled my all-ex deck with Safeguard Mimikyu and three times dragged up the same powerless Iron Hands until it fell (turns 3, 7, 9). On turn 15 it built Gardevoir ex and moved 10 damage with Munkidori to finish a 200 HP Miraidon exactly (10 + 190). One small oddity: on turn 11 it fetched Technical Machine: Evolution with Arven and then threw it away to Secret Box. Regular is far weaker, see finding 2.",
+ "their_turn": "Easy to follow: one move at a time, the card held up large, a line to its target, a plain sentence on top, a Next button and a full history. I always knew why it hurt. Most turns took 1 to 15 s. Hard's two big turns took 25 s (turn 11, 20 steps) and 33 s (turn 15) by my clock; the machine was slow and I did not press Next, so I do not count the length as a fault.",
+ "findings": [
+  {
+   "weight": "spoils-it",
+   "what": "Pulling the Active by the middle of its card, to attack or to retreat, fires its Ability instead. It cannot be undone once the deck is open. While the Ability is usable its box covers much of the card, most of all on a phone. By accident it happened to me twice in one match: once when I meant to attack, once when I meant to retreat.",
+   "how_to_see_it": "Miraidon ex in front with Tandem Unit unused. Put the finger or mouse on the Tandem Unit box, pull to the opposing Pokémon (or to your Bench) and let go. The deck opens for Tandem Unit.",
+   "proof": "Match ef72ea0dfdd04aa4: turn 6, meant to attack (shots/v1.png); turn 14, meant to retreat (shots/y1.png). Repeated on purpose on turn 10, and at desk size in throwaway match 28d0ef4fa5774230, turn 2 (shots/zz1.png).",
+   "cause": "frontend/src/table/games/pokemon/Mon.tsx:245-257: AbilityTag makes the whole box, name and text, its own draggable Thing (`id:ability`). Its move needs no target, so letting go anywhere uses it. StrikePlate in the same file hands a pull towards the Bench over to the Pokémon; AbilityTag has nothing like that."
+  },
+  {
+   "weight": "spoils-it",
+   "what": "Regular with the decks the door offers first was no contest. It played Technical Machine: Evolution on turn 1, when nobody may attack and the card is discarded at end of turn, then retreated that Pokémon. On turn 7 it stood with one Drakloak and an empty Bench. It dealt 10 damage in the whole match.",
+   "how_to_see_it": "Door as it opens (Charizard v Dragapult), Regular, go second, and watch its turn 1.",
+   "proof": "Match 4c193a857376462e: turn 1 (shots/t1-2.png, with 'No attack on the very first turn' in red on the same screen), turn 8 (shots/l1.png). One full match only; its draw may also have been poor.",
+   "cause": "Not traced to a line. src/ai/pokemon/bot.py:22 gives Regular ahead=0 (it sees to the end of its own turn) with 4 moves and 6 deals, and its own policy_regular.bin. I found no rule there against a Technical Machine on a turn without attacks, but did not read all of the bot."
+  },
+  {
+   "weight": "small",
+   "what": "When your attack would do nothing because of Safeguard, the board does not say so. The number just disappears from the attack, which stays lit as ready, and the note over End turn still says 'Attack to end your turn' or 'Energy first, then attack'. Following it does 0 damage and locks Miraidon for the next turn.",
+   "how_to_see_it": "Any ex with a paid attack in front of the Gardevoir deck's Mimikyu.",
+   "proof": "Match ef72ea0dfdd04aa4: turn 6 (shots/u5.png), turn 10 (shots/v9.png, w2.png).",
+   "cause": "frontend/src/table/games/pokemon/Mon.tsx:122 prints an empty string when the number is 0. frontend/src/table/games/pokemon/index.tsx:197 (reminder) asks only whether the attack is paid and allowed, not whether it does anything."
+  },
+  {
+   "weight": "small",
+   "what": "After a Knock Out the front place lies empty and dashed and the game says 'Choose your new Active Pokémon', but dragging a Benched Pokémon there does nothing and gives no word. Only tapping it twice works. In the setup and when retreating, the same drag is the way to do it.",
+   "how_to_see_it": "Lose your Active, then drag a Benched Pokémon into the empty front place.",
+   "proof": "Match ef72ea0dfdd04aa4, turn 9, phone: two drags without effect (shots/v6.png, v7.png), then two taps worked. Not tried at desk size.",
+   "cause": "Not confirmed. src/engine/pokemon_core.py:881 asks for it as a pick among Benched Pokémon, so they are probably only spots to tap and not things that can be taken up."
+  }
+ ],
+ "one_change": "Let a pull on the Active always mean the Pokémon: towards theirs it attacks, towards the Bench it retreats. The Ability should fire only on a press of its box. That was the only thing that took a decision out of my hands in a match I otherwise loved.",
+ "what_is_good": "The best-looking table I could ask for: large real cards, attacks and numbers readable on the card, and the Stadium changes the whole place. The preview kept its word on every attack I checked, including the prize cards that slide out, the Knock Out on both sides when Dusknoir blows itself up, and Charizard's 180 becoming 210 before I committed. Undo stands by the hand and at desk size says why it cannot. Decks play very differently and the cards in hand had clear jobs. Not settled: whether a missed Electric Generator shows its five cards long enough; I twice saw nothing 2 to 3 s after playing it, but the code has a display for it. My notes: $LEAD/reports/evening/pokemon.md; pictures: ~/lab/evening/pokemon/shots."
+}

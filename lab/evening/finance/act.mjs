@@ -3,7 +3,7 @@ import { open } from '~/tools/browse.mjs';
 const [id, tag, ...raw] = process.argv.slice(2);
 const steps = raw.flatMap((r) => r.startsWith('pumpn:') ? [`from:${r.slice(6).split('#')[0]}>185,830`, `take:${r.split('#')[1]}`] : r.startsWith('pump:') ? [`holdfrom:${r.slice(5)}>185,830`, 'drop', 'wait:900'] : r==='end' ? ['click:1633,861'] : [r]);
 const { page, shot, problems, close } = await open({ size: 'desk', delay: 60 });
-await page.goto('http://127.0.0.1:8141/play/' + id); await page.waitForTimeout(2500);
+await page.goto('http://127.0.0.1:8141/play/' + id); await page.waitForSelector(".t-hand-card",{timeout:8000}).catch(()=>{}); await page.waitForTimeout(2500);
 const x = page.locator('button.t-close'); if (await x.count()) await x.first().click().catch(()=>{});
 await page.waitForTimeout(700);
 for (const s of steps) { const i = s.indexOf(':'); const k = i<0?s:s.slice(0,i), v = i<0?'':s.slice(i+1); const n = v.split(',').map(Number);

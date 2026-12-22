@@ -1,0 +1,1 @@
+hard beats /tmp/kin3/old_bot.py@hard: 0.527 +-0.056 of 300; s/turn 1.21 0.55; most for a move 6.6 2.9; half turns 15.3; 681 s

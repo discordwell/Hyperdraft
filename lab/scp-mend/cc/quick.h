@@ -1,7 +1,7 @@
 #pragma once
 #include "core.h"
 #define GP(P) P(money,.45)P(bank,5)P(lie,.45)P(liecell,3.4)P(moncell,3.8)P(wide,.5)P(lieheat,1.5)P(monheat,1.8)P(heatrand,1)P(doors,2.6)P(stack,1.1)P(office,.5)P(close,1)P(bluffclose,.7)P(keep,2)P(bare,.8)
-#define TP(P) P(money,.45)P(card,.9)P(risk,3)P(point,1.7)P(deny,1.6)P(bank,5)P(hand,4.5)P(office,1.6)P(unknown,.9)P(b0,.3)P(bheat,.25)P(bnight,.3)P(bdoor,.25)P(bmoved,.8)P(bpool,.6)P(bias,0)P(balarm,0)P(bstop,0)P(bnear,0)
+#define TP(P) P(money,.45)P(card,.9)P(risk,3)P(point,1.7)P(deny,1.6)P(bank,5)P(hand,4.5)P(office,1.6)P(unknown,.9)P(b0,.3)P(bheat,.25)P(bnight,.3)P(bdoor,.25)P(bmoved,.8)P(bpool,.6)P(bias,0)P(balarm,0)P(bstop,0)P(bnear,0)P(bites,0)
 #define P(k,v) double k=v;
 struct GPar{GP(P)}; struct TPar{TP(P)};
 #undef P
@@ -19,20 +19,20 @@ static double belief(const Site&s,int pl,const TPar&p,const Pool&o){double sh=o.
   if(c.laid<s.turn-1-(s.seat==G)){int k=0;for(int i=0;i<o.n;i++)k+=o.need[i]>c.heat;double still=(double)k/o.n;if(!k)return 0;sh=sh*still/(sh*still+1-sh);}
   if(sh>=1)return 1;double z=p.b0+p.bheat*(c.heat-2)+p.bnight*(((s.turn-c.laid)>>1)-1)+p.bdoor*(c.doors.n-1)+(c.moved==s.turn-1?p.bmoved:0)+p.bpool*log(sh/(1-sh));int al,st;closedBefore(s,pl,al,st);z+=p.balarm*al+p.bstop*st+p.bnear*nearing(s);return z>-30?1/(1+exp(-z)):0;}
 static double urgent(const Site&s,int side){int left=(side==G?n_gt:n_tt)-s.score[side];return left<=2?2.2:left<=4?1.4:1;}
-struct Way_{double k=99;bool ok=false;Move m;int money=0,cards=0;};
+struct Way_{double k=99;bool ok=false;Move m;int money=0,cards=0,heat=0;};
 static Way_ wayCost(const Site&s,int d,int pl,const TPar&p,double ch){int purse=s.money[T]+(s.run.on?s.run.purse:0);Way_ b;const Card*D=s.cards[d];
   for(int i=0;i<s.table[T].n;i++){int c=s.table[T].a[i];if(!(s.cards[c]->breaks&D->door))continue;int n=s.toll(d,c,pl);if(n<=purse){double k=n*p.money;if(s.key(c)==K_venn)k-=.8;if(k<b.k)b={k,true,{BREAK,(i8)c},n,0};}}
   int hand=s.hand[T].n;if(!s.holds(d)){int n=s.bite(d,pl);if(D->door==SHOT){double k=n*p.card+(n>=hand?p.risk*(n-hand+1):0)+(n>hand?60:0);if(D->key==K_team)k+=2;if(k<b.k)b={k,true,{TAKE},0,n};}
-    else{double k=n*p.card*(1-ch)+.3*n;if(k<b.k)b={k,true,{TAKE},0,0};}}
+    else{double k=n*p.card*(1-ch)+.3*n;if(k<b.k)b={k,true,{TAKE},0,0,n};}}
   for(int i=0;i<s.table[T].n;i++){int c=s.table[T].a[i];if(!s.way(c,d))continue;int key=s.key(c),n=0;double k;if(key==K_redline){n=n_red_wall;k=n*p.card*.7+(n>=hand?p.risk*(n-hand+1):0)+(n>hand?60:0);}else k=key==K_borrowedlock?1.6:1;if(k<b.k)b={k,true,{WAY,(i8)c},0,n};}
   return b;}
 static double inside(const Site&s,int pl,const TPar&p,double ch,double worth,int cards=0,int heat=0,bool called=false){int hand=s.hand[T].n-cards;
   if(pl==0){double sh=0;if(s.hand[G].n){if(s.watch[T]){int k=0;for(int i=0;i<s.hand[G].n;i++)k+=s.kind(s.hand[G].a[i])==MONSTER;sh=(double)k/s.hand[G].n;}else sh=ch;}double lose=heat*p.card+(heat>hand?40:0);return p.office*sh*2-(1-sh)*lose;}
   const Cell&c=s.cells[pl];int tk=called?0:s.lieTakes(-1,c.heat+heat),pd=s.boughtOff(tk),n=tk-pd;double lose=n_bail*pd*p.money+n*p.card+(n>=hand?p.risk*(n-hand+1):0)+(n>hand?22:0);double near=min(1.0,(c.heat+heat+1)/3.0);if((s.seen>>c.card&1)&&s.kind(c.card)==MONSTER)worth=s.worth(c.card,T);
   double win=worth*p.point*urgent(s,T)+near*worth*p.deny*urgent(s,G);if(s.score[T]+worth>=n_tt)win+=12;return ch*win+(1-ch)*(.4*c.heat-lose+(called?c.heat*p.money:0));}
-static double runValue(const Site&s,int pl,const TPar&p,const Pool&o,bool called=false,bool dark=false,int skip=-1){double ch=pl==0?o.share:belief(s,pl,p,o),cost=0,ok=1;int money=0,cards=0,purse=s.money[T];const auto&ds=s.cells[pl].doors;int funds=s.money[G];bool walls=false;for(int i=0;i<s.table[T].n;i++)walls|=(s.cards[s.table[T].a[i]]->breaks&WALL)!=0;
-  for(int i=0;i<ds.n;i++){if(ds.n-1-i==skip)continue;int d=ds.a[i];if(s.shut>>d&1){Way_ w=wayCost(s,d,pl,p,ch);if(w.k>=60)return -9;cost+=w.k;money+=w.money;cards+=w.cards;if(money>purse)return -9;}else if(!dark&&funds>0){double q=min(1.0,funds/3.0)*p.unknown;cost+=.9*q;if(!walls)ok*=1-.4*q;}}
-  double v=inside(s,pl,p,ch,o.worth,cards,0,called)-cost;return v*ok-(1-ok);}
+static double runValue(const Site&s,int pl,const TPar&p,const Pool&o,bool called=false,bool dark=false,int skip=-1){double ch=pl==0?o.share:belief(s,pl,p,o),cost=0,ok=1;int money=0,cards=0,hot=0,purse=s.money[T];const auto&ds=s.cells[pl].doors;int funds=s.money[G];bool walls=false;for(int i=0;i<s.table[T].n;i++)walls|=(s.cards[s.table[T].a[i]]->breaks&WALL)!=0;
+  for(int i=0;i<ds.n;i++){if(ds.n-1-i==skip)continue;int d=ds.a[i];if(s.shut>>d&1){Way_ w=wayCost(s,d,pl,p,ch);if(w.k>=60)return -9;cost+=w.k;money+=w.money;cards+=w.cards;if(p.bites&&w.heat){hot+=w.heat;cost-=w.heat*p.card*(1-ch);}if(money>purse)return -9;}else if(!dark&&funds>0){double q=min(1.0,funds/3.0)*p.unknown;cost+=.9*q;if(!walls)ok*=1-.4*q;}}
+  double v=inside(s,pl,p,ch,o.worth,cards,hot,called)-cost;return v*ok-(1-ok);}
 static double gearValue(const Site&s,int c){int k=s.key(c);if(s.count(T,k)&&k!=K_borrowedlock)return(k==K_van||k==K_safehouse)?.4:-1;double late=max(0.0,1-s.turn/30.0),v=0;switch(k){case K_halokey:v=2.6;break;case K_van:v=2.8;break;case K_briefcase:v=2.4;break;case K_borrowedlock:v=2;break;case K_safehouse:v=2.8;break;case K_redstring:v=2.6;break;case K_chapel:v=2.4;break;case K_motorcade:v=1.8;break;case K_benefactor:v=2.4;break;}return v*(.5+.7*late);}
 static int popc(int b){return __builtin_popcount(b);}
 static double crewValue(const Site&s,int c){int have=0;for(int i=0;i<s.table[T].n;i++)have|=s.cards[s.table[T].a[i]]->breaks;int nw=s.cards[c]->breaks&~have;if(s.key(c)==K_king)return 1.5;if(!nw){bool better=false;for(int i=0;i<s.table[T].n;i++){int x=s.table[T].a[i];better|=(s.cards[x]->breaks&s.cards[c]->breaks)&&s.cards[x]->power+2<=s.cards[c]->power;}return better?1:-1;}
@@ -61,8 +61,8 @@ static Move thievesMain(const Site&s,Rng&r,const TPar&p){int money=s.money[T],ac
   auto ilya=[&](){if(s.key(s.table[T].a[0])==K_ilya&&!(s.usedc>>s.table[T].a[0]&1)&&money>=n_ilya){double b=-1e9;int at=-1;for(int q=1;q<5;q++)if(s.cells[q].card>=0&&!(s.seen>>s.cells[q].card&1)){double v=s.cells[q].heat+r.rnd();if(v>b){b=v;at=q;}}if(at>0)offer(2.4,{USE,s.table[T].a[0],(i8)at});}};ilya();
   for(int i=1;i<s.table[T].n;i++){i8 c=s.table[T].a[i];if(s.key(c)!=K_briefcase||(s.usedc>>c&1))continue;if(hand.n>2&&money<p.bank){double b=1e9;int x=-1;for(int j=0;j<hand.n;j++){double v=keepValue(s,hand.a[j])+r.rnd()*.3;if(v<b){b=v;x=hand.a[j];}}offer(2.6-.2*money+.4*(hand.n-4)-.5*keepValue(s,x),{USE,c,(i8)x});}}
   return offer.pick;}
-static Move thievesDoor(const Site&s,Rng&r,const TPar&p){const Run&u=s.run;int d=u.path.a[u.at];Pool o=pool(s);double ch=u.place==0?o.share:belief(s,u.place,p,o);Way_ w=wayCost(s,d,u.place,p,ch);double rest=0;for(int i=u.at+1;i<u.path.n;i++)if(s.shut>>u.path.a[i]&1)rest+=min(8.0,wayCost(s,u.path.a[i],u.place,p,ch).k);
-  if(!w.ok){if(!u.trapped)return{BACK};vector<Move> m;s.moves(m);return m[0];}if(u.trapped)return w.m;double v=inside(s,u.place,p,ch,o.worth,w.cards,u.heat,u.called)-w.k-rest+.8;return v>0?w.m:Move{BACK};}
+static Move thievesDoor(const Site&s,Rng&r,const TPar&p){const Run&u=s.run;int d=u.path.a[u.at];Pool o=pool(s);double ch=u.place==0?o.share:belief(s,u.place,p,o);Way_ w=wayCost(s,d,u.place,p,ch);double rest=0;int hot=0;auto warm=[&](const Way_&z){if(!p.bites||!z.heat)return 0.0;hot+=z.heat;return z.heat*p.card*(1-ch);};rest-=warm(w);for(int i=u.at+1;i<u.path.n;i++)if(s.shut>>u.path.a[i]&1){Way_ z=wayCost(s,u.path.a[i],u.place,p,ch);rest+=min(8.0,z.k)-warm(z);}
+  if(!w.ok){if(!u.trapped)return{BACK};vector<Move> m;s.moves(m);return m[0];}if(u.trapped)return w.m;double v=inside(s,u.place,p,ch,o.worth,w.cards,u.heat+hot,u.called)-w.k-rest+.8;return v>0?w.m:Move{BACK};}
 static Move thievesLast(const Site&s,Rng&r,const TPar&p){const Run&u=s.run;Pool o=pool(s);double ch=u.place==0?o.share:belief(s,u.place,p,o);return inside(s,u.place,p,ch,o.worth,0,u.heat,u.called)+.3>0?Move{OPEN}:Move{BACK};}
 static double site_(const Site&s,int p){double v=0;const auto&d=s.cells[p].doors;for(int i=0;i<d.n;i++)v+=1+.12*s.strength(d.a[i],p)+((s.shut>>d.a[i]&1)?.4:0);return v;}
 static double rotVal(const Site&s,int q,int x,int laid){if(s.kind(x)!=MONSTER)return .25*s.cells[q].heat;int lack=s.need(x)-s.cells[q].heat;double w=s.cards[x]->worth;return w*(lack<=0&&laid<s.turn?3.0:1.4-.35*max(0,lack))+.3*site_(s,q);}

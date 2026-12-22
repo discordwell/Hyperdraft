@@ -1,0 +1,3 @@
+dealt {"last":4,"hand":["Sworn Brothers","Lay Down Arms","Mirror Maiden","Lay Down Arms","Lord of the Castle","Silver Lancer"],"moves":"toss,done","end":"↶ UndoNothing to undo | Keep this hand","marked":0}
+0 cards
+problems []

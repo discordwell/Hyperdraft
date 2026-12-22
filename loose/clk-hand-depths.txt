@@ -1,0 +1,8 @@
+dealt {"last":4,"hand":["Hammerhead","Periscope Sweep","Old Campaigner","Wolf Cub","Pack Runner","Wolfpack Doctrine"],"moves":"dive,rise,look,launch,play,end,fire","end":"↶ Undo | Next","marked":0}
+5 cards
+first {"last":4,"hand":["Hammerhead","Periscope Sweep","Old Campaigner","Wolf Cub","Pack Runner","Wolfpack Doctrine"],"moves":"dive,rise,look,launch,play,end,fire","end":"↶ Undo | Next","marked":0}
+three {"last":4,"hand":["Hammerhead","Periscope Sweep","Old Campaigner","Wolf Cub","Pack Runner","Wolfpack Doctrine"],"moves":"dive,rise,look,launch,play,end,fire","end":"↶ Undo | Next","marked":0}
+third taken off {"last":4,"hand":["Hammerhead","Periscope Sweep","Old Campaigner","Wolf Cub","Pack Runner","Wolfpack Doctrine"],"moves":"dive,rise,look,launch,play,end,fire","end":"↶ UndoNothing to undo | Put back","marked":0}
+pressed {"last":4,"hand":["Hammerhead","Periscope Sweep","Old Campaigner","Wolf Cub","Pack Runner","Wolfpack Doctrine"],"moves":"dive,rise,look,launch,play,end,fire","end":"↶ UndoNothing to undo | End turn","marked":0}
+after {"last":4,"hand":["Hammerhead","Periscope Sweep","Old Campaigner","Wolf Cub","Pack Runner","Wolfpack Doctrine"],"moves":"dive,rise,look,launch,play,end,fire","end":"↶ UndoNothing to undo | End turn","marked":0}
+problems []

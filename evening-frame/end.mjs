@@ -18,4 +18,4 @@ const id = await page.evaluate(async ({ game, seed }) => {
 await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-over', { timeout: 15000 }).catch(() => console.log('no end')); await page.waitForTimeout(600)
 console.log(game, id, await page.evaluate(() => [...document.querySelectorAll('.t-over h2, .t-over-cause, .t-over-blow p')].map((e) => e.textContent).join(' | ')))
 console.log(await page.evaluate(async (i) => { const p = await (await fetch(`/api/table/${i}?since=0`)).json(); return JSON.stringify(p.steps.slice(-4).map((s) => [s.kind, s.by, s.label, s.beats.length])) }, id))
-await shot(`end-${game}-${size}`); await close()
+for (const k of [0, 1, 2]) { await shot(`end-${game}-${size}-${k}`); console.log(k, await page.evaluate(() => { const e = document.querySelector('.t-end-shade'); return e ? getComputedStyle(e).opacity + ' ' + getComputedStyle(e).animationName : 'none' })); await page.waitForTimeout(900) }; await close()

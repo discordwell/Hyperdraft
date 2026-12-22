@@ -1,0 +1,46 @@
+{
+ "second_match": "yes, at once",
+ "why": "Two whole matches played, both won. Match 1: 56a1b106d082477d, desk, Regular, Warriors v Goat Control, my turn 10, 2200 to 0. Match 2: 181ca45d84c443ea, phone, Hard, Dragons v Monarchs, my turn 5, 5400 to 0. The guessing at face-down cards makes every attack and summon a real decision, and match 1 swung four times. Nothing kept me from a second match. The one thing that annoyed me was not finding how to fire my own trap on the phone.",
+ "best_moment": "Match 1, my turn 9. I had 5100 on the table against 3500 life and one face-down card marked 'let a 1600 summon pass'. I attacked instead of guessing, and Mirror Force took everything except Wildheart, because traps do nothing to him. He hit for 1500 alone and I won a turn later (d7-0 to d7-3). Close second: on turn 2 I guessed 'Neither' at a card that had let a summon and an attack pass, and it broke (b5-3 to b5-5).",
+ "hard": "Strong, and nothing to laugh at. On its second turn it gave up Treeborn Frog to Enemy Controller, took my Blue-Eyes and tributed it for Raiza (p9-0 to p9-4). When I aimed Stamping Destruction at its face-down Book of Moon, it played the book in answer and turned my only attacker face-down (q2-2). It then summoned Caius into my Torrential Tribute, although that card's mark showed it had already let summons of 100 and 1200 pass; a fair mistake. I won in 5 turns, but I drew Graceful Charity, Blue-Eyes and Monster Reborn on turn 1. One match does not measure its strength.",
+ "their_turn": "Easy to follow at desk: one move at a time, the card shown large with its text, a title for each move, and the damage still to come under my life. Turns took about 5 to 17 seconds and never felt long. On the phone the titles are cut ('Monarchs plays Enemy Controller ...') and the shown card lies over the monsters it acts on, so the theft of my Blue-Eyes was harder to follow (p9-0, p9-1).",
+ "findings": [
+  {
+   "weight": "spoils-it",
+   "what": "On the phone, a trap that needs no target does not say how to fire it. Tapping it shows the result perfectly, but the only button is 'Put back', and tapping the trap again puts it back too. It fired only when I tapped elsewhere, on the text strip. For a card picked out of the graveyard the second tap does the opposite: it confirms.",
+   "how_to_see_it": "Phone, their turn, Torrential Tribute face-down, they summon. Tap the trap, then tap it again: you are back at 'Let it happen'. Tap it once more and then the text above it: it fires. I did not try this with the mouse.",
+   "proof": "Match 181ca45d84c443ea, their turn 4: q9-0 (only 'Put back'), r1-0 (second tap cancelled), r2-0 and r2-1 (tap on the text fired it). Opposite case: r6-1 and r7-0, Call of the Haunted.",
+   "cause": "frontend/src/table/play.tsx, tap() from line 375: a tap on the held card itself counts as 'at home' and drops it, while a tap on the open table gives the move. frontend/src/table/kit/things.tsx:274 offers only 'Put back' while a card is held. Read in the code, not tested by a change."
+  },
+  {
+   "weight": "spoils-it",
+   "what": "After one attack, playing a normal or equip spell ends the battle for all your other attackers, and nothing says so before you let go. I played Snatch Steal with two attackers left and lost both attacks. Undo gave them back.",
+   "how_to_see_it": "Attack with one of three monsters, then drag Snatch Steal onto a monster. While you aim, the other two still wear their red attack tags. After the drop they cannot attack; only hovering one says 'The battle is over for this turn'.",
+   "proof": "Match 56a1b106d082477d, my turn 2: b7-2-aim (red tags still on 1200 and 1800), b7-3, b7-4-h (the hover text).",
+   "cause": "src/engine/yugioh_core.py:1370 ends_battle() knows which moves close the battle, and take() sets the phase to 'after' at about line 1392. I found nothing on the board that shows this at the aim."
+  },
+  {
+   "weight": "small",
+   "what": "Scapegoat says 'You cannot summon on the turn you play it', and in the same turn the other side played Metamorphosis on a sheep and brought out Thousand-Eyes Restrict, which swallowed my Stratos. It looks like cheating.",
+   "how_to_see_it": "Play Goat Control or face it: Scapegoat, then Metamorphosis on a sheep, in one turn.",
+   "proof": "Match 56a1b106d082477d, their turn 2: b8-1 (Scapegoat with its text), b8-3 (Metamorphosis), b8-4 (Thousand-Eyes uses its power on Stratos).",
+   "cause": "src/cards/yugioh/core_cards.py:1131 sets the flag no_summon. It is read only for summons from the hand and for turning monsters up (src/engine/yugioh_core.py:1271, 1275, 1296). Metamorphosis goes through summon() at line 664, which does not look at it. Either the text or the rule is wrong."
+  },
+  {
+   "weight": "small",
+   "what": "Stratos asks 'Take a HERO, or destroy which?' and the panel lies over the two face-down cards you could destroy. The button reads 'See the table', so it is easy to believe that only the HERO is on offer.",
+   "how_to_see_it": "Desk: summon a second Stratos while they have face-down cards.",
+   "proof": "Match 56a1b106d082477d, my turn 2: a9-0 and b1-0 (cards covered), b2-0 (uncovered after 'See the table').",
+   "cause": "frontend/src/table/games/yugioh/yugioh.css:348: .yg-tray is placed in the middle of the board, over their back row, also when cards on the table can be chosen."
+  },
+  {
+   "weight": "small",
+   "what": "The winning blow has no weight. The number goes to 0, the board stands still, then the sheet comes. In match 2 the frog I pierced for the win did not even break. The sheet then says 'Monarchs's life is gone'.",
+   "how_to_see_it": "Win a match and watch the two seconds after the last hit.",
+   "proof": "Match 56a1b106d082477d: e2-5 to e2-8. Match 181ca45d84c443ea: r8-1 to r8-4.",
+   "cause": "The wording is built in frontend/src/table/games/yugioh/index.tsx:127. For the still board I found no effect for a lost match in the game's styles, but I did not trace it fully."
+  }
+ ],
+ "one_change": "When a trap is raised to answer, put its verb on the big blue button ('Fire it', with 'Put back' beside it), and let a second tap on the trap fire it too. It is the best moment of this game, and on the phone I had to search for how to do it.",
+ "what_is_good": "The guess at face-down cards, with the marks of what each has let pass, is a bold idea of its own, and both sides use it: they guessed my Sakuretsu Armor right. Every preview I compared with its result kept its word: cracks on all that will fall, the life lost on both sides with Ring of Destruction, the skull when a blow is deadly, '0 to 3500' when an answer opens the win. Undo stands by the hand and says why it cannot. Snatch Steal on Thousand-Eyes Restrict and Exiled Force on my own stolen monster were plays I found by looking. The stone court in daylight and the big paintings look good at both sizes. No page errors were reported in either match."
+}

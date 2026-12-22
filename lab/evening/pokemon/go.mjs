@@ -12,7 +12,7 @@ if (where.startsWith('new')) {
   if (foe) await page.locator('.t-seat-deck', { hasText: foe }).last().click()
   await page.locator('.t-button', { hasText: level }).first().click(); await shot('door-' + size); await page.click('.t-start'); await page.waitForTimeout(4000)
 } else { await page.goto('http://127.0.0.1:8141/play/' + where); await page.waitForTimeout(4500) }
-console.log(page.url()); if (await page.locator('.t-intro .t-close').count()) { await (cdpish(size) ? page.locator('.t-intro .t-close').tap() : page.locator('.t-intro .t-close').click()); await page.waitForTimeout(600) }
+console.log(page.url()); await page.locator('.t-intro .t-close').waitFor({ timeout: 8000 }).catch(() => {}); if (await page.locator('.t-intro .t-close').count()) { await (cdpish(size) ? page.locator('.t-intro .t-close').tap() : page.locator('.t-intro .t-close').click()); await page.waitForTimeout(600) }
 const cdp = size === 'phone' ? await page.context().newCDPSession(page) : null
 const box = async (s) => {
   let m
@@ -25,7 +25,7 @@ const box = async (s) => {
   else if (s === 'front') l = page.locator('.pk-front[data-who=you]')
   else if (s === 'foe') l = page.locator('.pk-front[data-who=foe]')
   else l = page.locator(s).first()
-  const b = await l.boundingBox({ timeout: 3000 }); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+  const b = await l.boundingBox({ timeout: 3000 }); return { x: b.x + (/^hand:/.test(s) ? 36 : b.width / 2), y: b.y + b.height / 2 }
 }
 const pt = async (type, p) => cdp ? cdp.send('Input.dispatchTouchEvent', { type: { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[type], touchPoints: type === 'up' ? [] : [{ x: p.x, y: p.y }] }) : type === 'move' ? page.mouse.move(p.x, p.y) : page.mouse[type]()
 const said = () => page.evaluate(() => (document.querySelector('.t-strip-turn')?.innerText || '') + ' / ' + (document.querySelector('.t-strip-said')?.innerText || ''))
@@ -43,6 +43,7 @@ for (const st of steps) { const i = st.indexOf(':'), op = i < 0 ? st : st.slice(
     else if (op === 'up') { await pt('up', {}); await page.waitForTimeout(500) }
     else if (op === 'd' || op === 'dh' || op === 'dk') { const [x, y] = a.split('>>'); const p = await box(x), q = await box(y); if (!cdp) { await page.mouse.move(p.x, p.y); await page.waitForTimeout(250) } await pt('down', p); for (let j = 1; j <= 12; j++) { await pt('move', { x: p.x + (q.x - p.x) * j / 12, y: p.y + (q.y - p.y) * j / 12 }); await page.waitForTimeout(25) } await page.waitForTimeout(500); if (op !== 'd') await shot('held' + n++); if (op === 'dk') { await pt('move', { x: 5, y: 300 }); await page.waitForTimeout(100) } await pt('up', q); await page.waitForTimeout(1800) }
     else if (op === 'film') { const [k, ms, name] = a.split(','); for (let j = 0; j < +k; j++) { await shot(name + '-' + j); console.log(name + '-' + j, await said()); await page.waitForTimeout(+ms) } }
+    else if (op === 'quick') { const p = await box(a), q = { x: 860, y: 400 }; await page.mouse.move(p.x, p.y); await page.waitForTimeout(250); await page.mouse.down(); for (let j = 1; j <= 8; j++) { await page.mouse.move(p.x + (q.x - p.x) * j / 8, p.y + (q.y - p.y) * j / 8); await page.waitForTimeout(20) } await page.mouse.up(); const t0 = Date.now(); for (let j = 0; j < 14; j++) { await page.waitForTimeout(150); const v = await page.evaluate(() => [...document.querySelectorAll('.pk-shown, .pk-looked')].map(e => e.className + ':' + e.innerText + e.querySelectorAll('img').length).join()); console.log(Date.now() - t0, v); if (v && !globalThis.done) { globalThis.done = 1; await shot('gen') } } }
     else if (op === 'foe') { const t0 = Date.now(); let last = '', j = 0, still = 0; while (Date.now() - t0 < 60000) { await page.waitForTimeout(200); const x = await said(); if (x !== last) { last = x; still = 0; console.log(((Date.now() - t0) / 1000).toFixed(1), x); await page.waitForTimeout(300); await shot((a !== 'foe' ? a : 'f') + '-' + j++) } else still++; const ask = await page.evaluate(() => document.querySelector('.pk-asked')?.innerText); const mine = await page.evaluate(() => document.querySelector('.pk')?.dataset.turn); if (still > 8 && Date.now() - t0 > 2500 && (ask || mine === 'you' || mine === 'mine')) break; if (still > 60) break } console.log('took', ((Date.now() - t0) / 1000).toFixed(1), 'frames', j) }
     else if (op === 'r') console.log((await page.evaluate(() => document.body.innerText)).replace(/\n+/g, ' | ').slice(0, 3500))
     else if (op === 'log') console.log(await said())

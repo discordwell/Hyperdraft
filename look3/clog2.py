@@ -6,7 +6,7 @@ victims=[new("kindling")[0] for _ in range(3)]
 hh=[handles(call("look",code=v)[1]) for v in victims]
 line=["mulligan"]*6+["keep"]
 print("alone",call("try_moves",code=seats[0],moves=line))
-stop=time.time()+100; lat=[]
+stop=time.time()+45; lat=[]
 def attack(a):
     while time.time()<stop:
         try: lat.append(call("try_moves",code=a,moves=line)[0])

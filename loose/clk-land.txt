@@ -1,0 +1,7 @@
+Auto-merging frontend/src/shelf/cards.ts
+CONFLICT (content): Merge conflict in frontend/src/shelf/cards.ts
+Auto-merging src/engine/clankers_core.py
+Auto-merging tests/clankers/test_rules.py
+Automatic merge failed; fix conflicts and then commit the result.
+MERGE CONFLICT with cards/main: resolve it here, commit, and land again.
+frontend/src/shelf/cards.ts

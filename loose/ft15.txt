@@ -1,0 +1,5 @@
+928 tests dealt:
+232 passed in 226.27s (0:03:46)
+231 passed, 1 skipped in 193.85s (0:03:13)
+232 passed in 110.80s (0:01:50)
+232 passed in 119.28s (0:01:59)
