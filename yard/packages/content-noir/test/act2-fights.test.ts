@@ -287,7 +287,7 @@ describe("The Roxy", () => {
     expect(shows(hit)).toEqual(["looks_for_you", "shoots", "looks_for_you", "looks_for_you"]);
     expect(traits(hit, "roxy_torpedo")).toEqual([]);
     const next = end(noir, hit);
-    expect(next.run.hp).toBe(hit.run.hp - 10);
+    expect(next.run.hp).toBe(hit.run.hp - 12);
   });
 
   it("puts the lights up for good on the draw that takes the last card, though the discards are shuffled in at once", () => {
@@ -296,7 +296,7 @@ describe("The Roxy", () => {
     expect(enc(t).piles.unseen.length + enc(t).piles.window.length).toBeGreaterThan(0);
     expect(shows(t)).toEqual(["flashlight", "shoots", "flashlight", "shoots"]);
     const u = end(noir, t);
-    expect(u.run.hp).toBe(t.run.hp - 40);
+    expect(u.run.hp).toBe(t.run.hp - 48);
     expect(shows(u)).toEqual(shows(t));
   });
 });
@@ -379,7 +379,7 @@ describe("Both Sides of the Street", () => {
     const hit = play(noir, t, view(t).hand[0]!.uid as number, 3);
     expect(shows(hit)[2]).toBe("comes_for_you");
     const u = end(noir, hit);
-    expect([u.run.hp, who(u)["Stan Novak"]]).toEqual([hit.run.hp - 10, who(hit)["Stan Novak"]]);
+    expect([u.run.hp, who(u)["Stan Novak"]]).toEqual([hit.run.hp - 14, who(hit)["Stan Novak"]]);
     expect(shows(u)[2]).toBe("axe_handle_stan_novak");
   });
 
@@ -435,13 +435,13 @@ describe("Bread over the Wall", () => {
   const s = start(noir, { case: "bread_over_the_wall", deck: Array<string>(20).fill("jab") });
 
   it("puts the bread in your hand, and draws you what room it leaves once the guard has had one", () => {
-    expect([held(s, "loaf_of_bread"), held(s, "jab")]).toEqual([7, 3]);
+    expect([held(s, "loaf_of_bread"), held(s, "jab")]).toEqual([6, 4]);
     const t = pitch(s, "loaf_of_bread", "loaf_of_bread");
     expect([held(t, "loaf_of_bread"), held(t, "jab")]).toEqual([3, 2]);
     expect(enc(t).progress.optional).toBeNull();
   });
 
-  it("lets you go with four over, and gives what the guard took back when he goes down", () => {
+  it("lets you go with three over, and gives what the guard took back when he goes down", () => {
     const t = pitch(s, "loaf_of_bread", "loaf_of_bread");
     expect(held(play(noir, weak(t, "gate_guard"), uidOf(t, "jab"), man(t, "gate_guard")!.uid as number), "loaf_of_bread")).toBe(4);
     const u = pitch(t, "loaf_of_bread", "loaf_of_bread");
@@ -455,13 +455,13 @@ describe("Too Heavy", () => {
   const weighs = (x: GameState): number => view(x).incoming.total;
 
   it("hits you for what the boat weighs, less for a card thrown over and for the crate", () => {
-    expect(weighs(s)).toBe(20);
+    expect(weighs(s)).toBe(24);
     let t = play(noir, s, uidOf(s, "over_the_side"));
     for (let i = 0; i < 2; i++) t = act(noir, t, { t: "chooseCard", card: cardUid(uidOf(t, "jab")) }).state;
-    expect(weighs(t)).toBe(16);
+    expect(weighs(t)).toBe(20);
     const u = edit(end(noir, t), (x) => { enc(x).enemies.splice(1, 1); enc(x).enemies[0]!.hp = 1; });
     expect(held(u, "over_the_side")).toBe(1);
-    expect(weighs(play(noir, u, uidOf(u, "jab"), man(u, "ferry_bootlegger")!.uid as number))).toBe(12);
+    expect(weighs(play(noir, u, uidOf(u, "jab"), man(u, "ferry_bootlegger")!.uid as number))).toBe(16);
   });
 });
 
