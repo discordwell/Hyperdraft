@@ -108,7 +108,7 @@ describe("cards with part 4 vocabulary", () => {
     expect([st(s, 1, "bleeding"), hp(s, 1)]).toEqual([3, 187]);
   });
 
-  // "Deal 3 damage twice, plus once for each Paired card in your hand." (2026-12-06)
+  // "Deal 3 damage twice, and again for each Paired card in your hand." (2026-12-06)
   it("Jimmy first in a hand of four Paired cards: 2 + 4 hits of 3", () => {
     const s = begin("v4_post", ["jimmy", "f_lips", "f_lips", "f_key", "f_key"]);
     expect(paired(s)).toEqual([1, 2, 3, 4, 5]);
@@ -149,17 +149,16 @@ describe("cards with part 4 vocabulary", () => {
     expect(s.run.hp).toBe(67);
   });
 
-  // "Pocket. Paired: gain 1 energy. Spent: next turn, draw 1 card. Exhaust."
-  it("Marked Bill played Paired: 1 energy and Exhausted; played unpaired: nothing", () => {
+  // "Pocket. Paired: gain 2 energy. Exhaust."
+  it("Marked Bill played Paired: 2 energy and Exhausted; played unpaired: nothing", () => {
     const s = play(begin("v4_post", ["marked_bill", "f_key"]), 1);
-    expect([energy(s), exhausted(s).includes(1)]).toEqual([4, true]);
+    expect([energy(s), exhausted(s).includes(1)]).toEqual([5, true]);
     const t = play(begin("v4_post", ["f_none", "f_none", "f_none", "f_none", "marked_bill"]), 5);
     expect(paired(begin("v4_post", ["f_none", "f_none", "f_none", "f_none", "marked_bill"]))).toEqual([]);
     expect(energy(t)).toBe(3);
   });
-  it("Marked Bill spent: 6 cards next turn, and it goes to the discard pile; unspent it stays (Pocket)", () => {
+  it("Marked Bill spent goes to the discard pile; unspent it stays (Pocket)", () => {
     const s = end(begin("v4_post", ["marked_bill", "f_key"]), [1]);
-    expect(hand(s).length).toBe(6);
     expect(exhausted(s)).not.toContain(1);
     const t = end(begin("v4_post", ["f_none", "marked_bill"]));
     expect(hand(t)[0]).toBe(2);
@@ -213,7 +212,7 @@ describe("cards with part 4 vocabulary", () => {
     expect(hand(end(begin("v4_post", ["loose_thread"], { pad: PAD12 }), [1])).length).toBe(7);
   });
 
-  // "Deal 4 damage once, plus once for each different symbol among the other cards in your hand." (2026-12-06)
+  // "Deal 4 damage, and again for each different symbol among the other cards in your hand." (2026-12-06)
   it("Theory with boot, lens, lips, key in hand: 5 hits of 4", () => {
     expect(hp(play(begin("v4_post", ["theory", "f_boot", "f_lens", "f_lips", "f_key"]), 1, 1), 1)).toBe(180);
   });

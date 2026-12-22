@@ -44,7 +44,7 @@ const backAlley = (times: number): Trigger => ({ on: "enemyAttacked", when: null
 // The doubled pool's Bruiser triggers. Hothead is the deck's second power: Bad Temper pays for Grit held, this for
 // each time Grit arrives (form F4 prints "Whenever you gain Grit"; form F5 lets its own 2 Grit deal its 6).
 const shortFuse: Trigger = { on: "statusApplied", to: "player", status: "grit", when: null, effect: [damage(6, { target: allEnemies })] };
-const killGrit: Trigger = { on: "enemyDefeated", when: null, effect: [gainGrit(1)] };
+const shorterFuse: Trigger = { ...shortFuse, effect: [damage(perGrit(2), { target: allEnemies })] };
 // Form F2: only a spent card that shows a boot (a wild counts, rule 2) pays, so a deck that gives up its own punches gains.
 const workingStiff: Trigger = { on: "cardSpent", when: { cond: "subjectHas", has: "boot" }, effect: [gainGrit(2)] };
 const floorGrit: Trigger = { on: "floor", when: null, effect: [gainGrit(2)] };
@@ -157,7 +157,7 @@ export const bruiserCards: readonly CardDef[] = [
     // Hothead, not Short Fuse: a quick temper called a short fuse is about 1958. The key keeps the old name (2026-12-20).
     id: cardId("short_fuse"), name: "Hothead", rarity: "uncommon", archetype: "bruiser", type: "habit", symbols: ["boot"],
     base: habitWith(2, [gainGrit(2)], [shortFuse]),
-    upgraded: habitWith(2, [gainGrit(2)], [shortFuse, killGrit]),
+    upgraded: habitWith(2, [gainGrit(2)], [shorterFuse]),
   },
   {
     id: cardId("working_stiff"), name: "Working Stiff", rarity: "uncommon", archetype: "bruiser", type: "habit", symbols: ["boot", "key"],

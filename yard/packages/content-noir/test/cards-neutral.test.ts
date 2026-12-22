@@ -110,10 +110,10 @@ const byName = (name: string): CardDef => {
 
 describe("neutral cards: text as part 4 section 7 prints it", () => {
   it.each<[string, string, string]>([
-    ["Needle Beer", "Deal 4 damage twice, plus once for each Drunk you have. Drink.", "Deal 5 damage twice, plus once for each Drunk you have. Drink."],
+    ["Needle Beer", "Deal 4 damage twice, and again for each Drunk you have. Drink.", "Deal 5 damage twice, and again for each Drunk you have. Drink."],
     ["Coffee Royale", "Gain 1 energy. Scry 3. Draw 1 card. Drink.", "Gain 1 energy. Scry 5. Draw 1 card. Drink."],
     ["Applejack", "Gain 7 Block. Drink.", "Gain 10 Block. Drink."],
-    ["Rotgut", "Gain 2 energy. If your Drunk is 3 or more, gain 2 energy. Drink 2.", "Gain 3 energy. If your Drunk is 3 or more, gain 2 energy. Drink 2."],
+    ["Rotgut", "Gain 2 energy. If your Drunk is 3 or more, gain 2 more energy. Drink 2.", "Gain 3 energy. If your Drunk is 3 or more, gain 2 more energy. Drink 2."],
     ["Black Coffee", "Draw 1 card, plus 1 for each Drunk you have. Your Drunk becomes 0. Exhaust.", "Costs 0. Draw 1 card, plus 1 for each Drunk you have. Your Drunk becomes 0. Exhaust."],
     ["Walk It Off", "Gain 8 Block.", "Gain 11 Block."],
     ["Brass Tacks", "Deal 10 damage. If this defeats the target, draw 1 card.", "Deal 13 damage. If this defeats the target, draw 1 card."],
@@ -123,8 +123,8 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Absinthe", "Draw 3 cards. Drink 2.", "Draw 4 cards. Drink 2."],
     [
       "Clear Your Head",
-      "Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this case. Exhaust.",
-      "Costs 0. Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this case. Exhaust.",
+      "Exhaust up to 2 cards from your hand. Gain 1 energy for each card Exhausted this case. Exhaust.",
+      "Costs 0. Exhaust up to 2 cards from your hand. Gain 1 energy for each card Exhausted this case. Exhaust.",
     ],
     ["Lucky Break", "Draw 1 card.", "Draw 2 cards."],
     ["Beat Him to It", "Take 2 boxes off the rival's meter. Draw 2 cards.", "Take 3 boxes off the rival's meter. Draw 2 cards."],
@@ -134,12 +134,12 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     // The doubled pool's (2026-12-19), written from cardText and upgradeText as they print (T4).
     ["Hot Toddy", "Gain 1 energy. Next turn, gain 8 Block. Drink.", "Gain 1 energy. Next turn, gain 8 Block, plus 4 for each Drunk you have. Drink."],
     ["Chaser", "Your spend limit is 1 higher this turn. Drink.", "Your spend limit is 1 higher this turn. If your Drunk is 3 or more, Fill 1. Drink."],
-    ["Bender", "Deal 4 damage once, plus once for each Drink card you played this turn. Drink.", "Deal 6 damage once, plus once for each Drink card you played this turn. Drink."],
+    ["Bender", "Deal 4 damage, and again for each Drink card you played this turn. Drink.", "Deal 6 damage, and again for each Drink card you played this turn. Drink."],
     ["Firewater", "Exhaust up to 2 cards from your hand. Gain 2 energy. Drink 2.", "Exhaust up to 2 cards from your hand. Gain 3 energy. Drink 2."],
     ["Last Call", "Gain 1 energy, plus 1 for each Drink card you played this turn. Drink. Exhaust.", "Gain 1 energy, plus 1 for each Drink card you played this turn. Drink."],
     ["Moonshine", "Gain energy equal to your Drunk. Draw 2 cards. Drink 2. Exhaust.", "Gain energy equal to your Drunk. Draw 3 cards. Drink 2. Exhaust."],
     ["Roundhouse", "Deal 6 damage to all enemies. Spent: gain 4 Block.", "Deal 6 damage to all enemies. Apply 1 Exposed to all enemies. Spent: gain 4 Block."],
-    ["Burn the Letter", "Draw 3 cards. Exhaust.", "Draw 3 cards. Exhaust up to 1 card from your hand. Exhaust."],
+    ["Burn the Letter", "Draw 3 cards. Exhaust.", "Draw 3 cards. You may Exhaust a card from your hand. Exhaust."],
     ["Clipping", "Put a card from your hand on top of your draw pile. Gain 5 Block.", "Put a card from your hand on top of your draw pile. Gain 5 Block. Spent: gain 8 Block."],
     ["Run For It", "Gain 12 Block. Exhaust.", "Gain 12 Block. Next turn, gain 6 Block. Exhaust."],
     ["Dig In", "Gain Block equal to your Block.", "Gain 5 Block. Gain Block equal to your Block."],
@@ -151,7 +151,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
       "Gain 6 Block. Whenever an Attack card misses, apply 3 Bleeding to all enemies.",
       "Gain 6 Block. Apply 1 Shaken to all enemies. Whenever an Attack card misses, apply 3 Bleeding and 1 Shaken to all enemies.",
     ],
-    ["Wade In", "Deal 4 damage to all enemies once, plus once for each enemy on the board.", "Deal 4 damage to all enemies twice, plus once for each enemy on the board."],
+    ["Wade In", "Deal 4 damage to all enemies, and again for each of them.", "Deal 4 damage to all enemies twice, and again for each of them."],
     [
       "Up in Smoke",
       "At the start of your turn, deal 2 damage to all enemies for each card Exhausted this case.",
@@ -160,8 +160,8 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Big Score", "Your spend limit is 1 higher this case. Exhaust.", "Your spend limit is 1 higher this case. Draw 2 cards. Exhaust."],
     [
       "Desk Job",
-      "Your spend limit is 1 lower. Whenever the Floor gives you a wild, next turn, draw 3 cards.",
-      "Draw 1 card. Your spend limit is 1 lower. Whenever the Floor gives you a wild, next turn, draw 3 cards and gain 1 energy.",
+      "Your spend limit is 1 lower. Whenever you spend 2 or more cards and none fits, next turn, draw 3 cards.",
+      "Draw 1 card. Your spend limit is 1 lower. Whenever you spend 2 or more cards and none fits, next turn, draw 3 cards and gain 1 energy.",
     ],
   ])("%s", (name, text, upgraded) => {
     const def = byName(name);
