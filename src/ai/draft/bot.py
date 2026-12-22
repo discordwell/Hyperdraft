@@ -112,9 +112,10 @@ class Mind:
         return best
 
     def block(self, h: D.Game) -> tuple[tuple[str, str], ...]:
+        if not self.level.get("near"):
+            return combat.defence(h)
         foe = 1 - h.active
-        able = [u for u in combat.ready_blockers(h, foe)]
-        laid = combat.best_blocks(combat.units(h, h.att), able, h.life[foe], h.life[h.active]).blocks
+        laid = combat.best_blocks(combat.units(h, h.att), combat.ready_blockers(h, foe), h.life[foe], h.life[h.active]).blocks
         return laid if D.check_blocks(h, laid) is None else ()
 
     @staticmethod

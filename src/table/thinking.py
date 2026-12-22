@@ -2,15 +2,16 @@
 
 A line is weighed by playing it on many times, on deals of what the seat cannot see, with a quick player on both sides
 (``TableGame.play_out``), to the end or until the game's judge can say who stands better. Every line meets the same
-deals, and the worse half drops out each round, so the time goes to the lines that are close. Nothing here knows more
-than the seat does.
+deals, and the worse half drops out each round, so the time goes to the lines that are close. A game whose own search
+tells how often each move wins (``TableGame.searched``) is asked for that instead. Nothing here knows more than the seat
+does.
 """
 from __future__ import annotations
 
 import random
 import time
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, replace
 from math import sqrt
 from typing import Any, Optional, Sequence
 
@@ -33,19 +34,26 @@ Line = tuple[Action, ...]
 
 @dataclass
 class Weighed:
+    """A line and how it fared: ``tries`` of it, ``won`` of them (a guess at the chance counts as that much of one), ``squares`` the sum of
+    their squares."""
+
     line: Line
-    won: list[float] = field(default_factory=list)
+    tries: int = 0
+    won: float = 0.0
+    squares: float = 0.0
+
+    def add(self, result: float) -> None:
+        self.tries, self.won, self.squares = self.tries + 1, self.won + result, self.squares + result * result
 
     @property
     def mean(self) -> float:
-        return sum(self.won) / len(self.won) if self.won else 0.0
+        return self.won / self.tries if self.tries else 0.0
 
     @property
     def margin(self) -> float:
         """Half the width of the range the chance most likely lies in: small where every deal says about the same."""
-        n = len(self.won) + 4  # as if it had also won two and lost two
-        p = (sum(self.won) + 2) / n
-        return 2 * sqrt((sum((x - p) ** 2 for x in self.won) + 2 * p * p + 2 * (1 - p) ** 2) / n / n)
+        n, won = self.tries + 4, self.won + 2  # as if it had also won two and lost two
+        return 2 * sqrt(max(0.0, self.squares + 2 - won * won / n)) / n
 
 
 class _Clock:
@@ -87,7 +95,7 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
                 return False
             got.append(result)
         for i, result in zip(alive, got):
-            fared[i].won.append(result)
+            fared[i].add(result)
         return True
 
     going = bool(lines) and (bool(tries) or played_on(0) is not None)
@@ -108,7 +116,19 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
         if round_ < rounds:
             half = alive[:(len(alive) + 1) // 2]
             alive = half + [i for i in alive if i not in half and fared[i].line in keep]
-    return [fared[i] for i in alive] + sorted((f for i, f in enumerate(fared) if i not in alive), key=lambda f: (-len(f.won), -f.mean))
+    return [fared[i] for i in alive] + sorted((f for i, f in enumerate(fared) if i not in alive), key=lambda f: (-f.tries, -f.mean))
+
+
+def best(rules: TableGame, game: Any, seat: str, deck: str, seconds: float, seed: int, own: Sequence[Line] = ()) -> list[Weighed]:
+    """The lines worth a look for ``seat``, best first, ``own`` among them, in most of ``seconds``."""
+    until = time.monotonic() + seconds * PLAYING
+    if searched := rules.searched(game, seat, until, seed):
+        by = {move.id: Weighed((move,), tries, won, squares) for move, tries, won, squares in searched}
+        asked = [replace(by[line[0].id], line=tuple(line)) for line in own if line and line[0].id in by]
+        ours = [w for w in by.values() if w.line not in [a.line for a in asked]]
+        return sorted(asked + ours, key=lambda w: -w.tries)  # a search looks most at what it likes best
+    lines = list(own) + [line for line in rules.lines(game, seat, deck, seconds * SEARCHING, seed) if line not in own]
+    return weigh(rules, game, seat, lines, seed, until=until, keep=own) if lines else []
 
 
 def told_apart(fared: Sequence[Weighed], own: Sequence[Line], most: int) -> list[Weighed]:
@@ -128,18 +148,17 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
     rules, start = match.rules, time.monotonic()
     foe = next(s for s in match.seats if s != seat)
     seed = seed_for(match.setup.seed, f"think:{len(match.log)}", 0)
-    lines = list(own) + [line for line in rules.lines(match.game, seat, chair.deck, seconds * SEARCHING, seed) if line not in own]
-    fared = weigh(rules, match.game, seat, lines, seed, until=start + seconds * PLAYING, keep=own) if lines else []
+    fared = best(rules, match.game, seat, chair.deck, seconds, seed, own)
     before, said = match.board(seat=seat), []
     for w in told_apart(fared, own, SHOWN):
         if said and w.line not in own and time.monotonic() > start + seconds:
-            break
+            continue
         own_part = w.line[:-1] if len(w.line) > 1 and w.line[-1].kind in telling.ENDS else w.line
         shown = match.ahead([m.id for m in own_part], seat)  # what it leaves, before their turn begins
         if not shown["played"]:
             continue
         n = len(said) + 1
-        rate = f" WINS {100 * w.mean:.0f}% of {len(w.won)} (+-{100 * w.margin:.0f})" if w.won else ""
+        rate = f" WINS {100 * w.mean:.0f}% of {w.tries} (+-{max(1.0, 100 * w.margin):.0f})" if w.tries else ""
         told = [f"{n}.{rate}{' YOUR LINE' if w.line in own else ''} {'; '.join(m.label for m in w.line)}",
                 f"   as moves: {', '.join(telling.short(m.id) for m in w.line)}"]
         told += [f"   - {c}" for c in telling.changes(before, shown["board"])[:14 if n == 1 else 6]]
@@ -148,7 +167,7 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
         said.append("\n".join(told))
     if not said:
         return ("Our search has nothing to say here.\n" + chair.hidden()).strip()
-    return "\n".join(["Lines weighed for you, best first:" if fared[0].won else
+    return "\n".join(["Lines weighed for you, best first:" if fared[0].tries else
                       "What our search would play, best first (it guesses their hand and looks one turn ahead):", *said, chair.hidden()]).strip()
 
 

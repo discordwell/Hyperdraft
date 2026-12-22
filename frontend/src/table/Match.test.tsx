@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Board, Move, Page, Preview, Step } from './types';
+import type { Beat, Board, Move, Page, Preview, Step } from './types';
 import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
 import { markIntro } from './memory';
@@ -475,6 +475,21 @@ describe('a match in the page', () => {
       expect(card.dataset.held).toBe(held);
     });
 
+    // Pulled flat from the right half of a hand to a place on the left, another card was taken, or none (a stranger, 2026-12-22).
+    it.each([
+      ['flat in a straight line takes the card it began on, though it passes over another', [[100, 276], [165, 252], [230, 228], [310, 198], [340, 186]], 'Bolt'],
+      ['along the hand and then up takes the card it had come to', [[70, 299], [120, 300], [160, 300], [162, 260], [163, 215], [163, 180], [164, 150]], 'Rock'],
+      ['along the hand takes none', [[70, 299], [120, 300], [160, 296], [190, 290]], null],
+    ] as const)('a finger that goes %s', async (_, way, taken) => {
+      await sit();
+      const [bolt, rock] = ['Bolt', 'Rock'].map((name) => screen.getByLabelText(name));
+      vi.spyOn(screen.getByLabelText('Your hand'), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 200, 390, 110));
+      document.elementFromPoint = (x, y) => (y < 200 ? document.querySelector('.t-board')! : x < 110 ? bolt : rock);
+      point('pointerdown', bolt, 30, 300, 'touch');
+      way.forEach(([x, y]) => point('pointermove', window, x, y, 'touch'));
+      expect([bolt, rock].filter((card) => card.dataset.held === 'drag').map((card) => card.getAttribute('aria-label'))).toEqual(taken ? [taken] : []);
+    });
+
     it.each(['mouse', 'touch'])('lifted by one, it is played by a second on the table: %s', async (type) => {
       await sit();
       press(screen.getByLabelText('Rock'), type, 30, 300);
@@ -525,6 +540,27 @@ describe('a match in the page', () => {
     point('pointerdown', screen.getByLabelText('Elf'), 50, 20);
     point('pointerup', window, 50, 20);
     await waitFor(() => expect(moves()).toEqual(['rock-elf']));
+  });
+
+  // Kindling's Clockwright strikes and takes back a card of the used pile, which nothing on the board stands for (2026-12-22).
+  it('what is still to be chosen and lies nowhere on the board is asked in a row of cards, and the blow is seen before that', async () => {
+    const cards = { ...board().cards, oak: { name: 'Oak' }, elm: { name: 'Elm' } };
+    first = page([step(0, board({ cards }))], { moves: [...['oak', 'elm'].map((t) => move(`bolt-${t}`, { source: 'bolt', targets: ['imp', t] })), MOVES[2]] });
+    preview = { ok: true, sure: true, board: board({ cards: { ...cards, imp: { name: 'Imp', health: 1 } } }) };
+    await sit();
+    const imp = screen.getByLabelText('Imp');
+    under(imp);
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(imp.querySelector('.t-then')).toHaveTextContent('1'));
+    point('pointerup', window, 50, 20);
+    const asked = await screen.findByRole('dialog');
+    expect(moves()).toEqual([]);
+    const elm = within(asked).getByText('Elm').closest('button')!;
+    fireEvent.click(elm);
+    fireEvent.click(elm);
+    await waitFor(() => expect(moves()).toEqual(['bolt-elm']));
   });
 
   it('lights the place of the side that uses it, though both call it the same', async () => {
@@ -579,6 +615,16 @@ describe('a match in the page', () => {
     expect(moves()).toEqual([]);
     tap(imp);
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
+  it('on a phone the first tap on a target asks which, where there are several ways to do it', async () => {
+    first = page([step(0, board())], { moves: [1, 2].map((x) => move(`bolt-${x}`, { source: 'bolt', targets: ['imp'], x })) });
+    await sit();
+    const tap = (el: Element) => { under(el); point('pointerdown', el, 5, 5, 'touch'); point('pointerup', window, 5, 5, 'touch'); };
+    tap(screen.getByLabelText('Bolt'));
+    tap(screen.getByLabelText('Imp'));
+    expect(await screen.findByLabelText('bolt-2')).toBeTruthy();
+    expect(moves()).toEqual([]);
   });
 
   it('what a held thing cannot be aimed at says why, held over it and let go there', async () => {
@@ -652,6 +698,36 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['end']));
   });
 
+  // Only "Next" stood there while one's own blow was being shown: pressing where "End turn" stands skipped the blow, the turn
+  // went on, and one waited for the other side (2026-12-22).
+  it('the turn can be ended while the last blow of it is still being shown', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, beat: (raw) => raw as unknown as Beat });
+    await sit();
+    const imp = screen.getByLabelText('Imp');
+    under(imp);
+    moved = page([step(1, board({}, { units: [] }), { source: 'bolt', targets: ['imp'], beats: [{ kind: 'strike', source: 'bolt', targets: ['imp'] }, { kind: 'die', targets: ['imp'] }] as Beat[] })], { moves: [MOVES[2]] });
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+    await waitFor(() => expect(document.querySelector('.t-play')!.hasAttribute('data-watching')).toBe(true));
+    expect(screen.queryByText('Next')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'End turn' }), { detail: 1, clientX: 600, clientY: 500 });
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'end']));
+  });
+
+  // Blaze "burns the first thing" and was said to have Burns: "Destroyed at daybreak", which it is not (2026-12-22).
+  it('a card is explained by the words it has, and by those its text speaks of; an everyday word in it claims nothing', async () => {
+    vi.mocked(loadGame).mockResolvedValue({
+      ...small, terms: { Burns: 'Gone at daybreak.', Quick: 'Acts at once.' }, spoken: { Bed: 'You wake in it.' },
+      about: () => ({ text: 'It burns their Bed.', terms: ['Quick'] }),
+    });
+    await sit();
+    fireEvent.contextMenu(screen.getByLabelText('Bolt'));
+    expect([...(await screen.findByRole('dialog')).querySelectorAll('dt')].map((t) => t.textContent)).toEqual(['Quick', 'Bed']);
+  });
+
   // The preview of an Ability took the attack's button off the card, and that forgot the first tap on the Ability: tapping
   // it never did it (2026-12-22).
   it('a button that a preview takes away does not forget the one that is tapped', async () => {
@@ -669,6 +745,20 @@ describe('a match in the page', () => {
     expect(screen.getByText('Tap again')).toBeInTheDocument();
     tap();
     await waitFor(() => expect(moves()).toEqual(['roar']));
+  });
+
+  // The attack on the Active was touched, then their Active: its page opened over the board instead (2026-12-22).
+  it('a move whose button was touched is made by touching what it goes to', async () => {
+    const bite = move('bite', { kind: 'attack', source: 'bolt', targets: ['imp'] });
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function One() { return <><Small /><MoveButton move={bite} twice>Bite</MoveButton></>; } });
+    first = page([step(0, board())], { moves: [bite, MOVES[2]] });
+    await sit();
+    await act(() => new Promise((done) => { setTimeout(done, 320); }));
+    const touch = (el: HTMLElement) => { point('pointerdown', el, 5, 5, 'touch'); point('pointerup', el, 5, 5, 'touch'); fireEvent.click(el, { detail: 1 }); };
+    touch(screen.getByText('Bite'));
+    expect(moves()).toEqual([]);
+    touch(screen.getByLabelText('Imp'));
+    await waitFor(() => expect(moves()).toEqual(['bite']));
   });
 
   it('plays from the keyboard: Enter picks up, Enter on the target does it, Escape puts back', async () => {

@@ -16,7 +16,7 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
   const own = useRef<HTMLDivElement>(null);
   const room = useRoom(own);
   const phone = usePhone();
-  const size = phone ? { width: (room.w - 16) / 3, across: 3 } : fit(cards.length, room.w, room.h, 10, 240);
+  const size = phone ? { width: (room.w - 32) / 3, across: 3 } : fit(cards.length, room.w, room.h, 10, 240);
   useGlide(root, held ?? '', () => null);
   const take = async (card: string | null) => {
     setBusy(true);

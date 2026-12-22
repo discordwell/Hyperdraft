@@ -9,7 +9,7 @@ done now with the reason, and lets a stone be played straight from the hearth: `
 taking the card back and playing it, in one move.
 
 ``chance``: a move that turns something up is found by making it on a copy of the game (``Game.blind``); while the enemy
-has a trap face down, any attack or minion played may set it off, so all of those are chance, whatever the trap is.
+has an unknown trap face down, any attack or minion played may set it off, so all of those are chance, whatever the trap is.
 """
 from __future__ import annotations
 
@@ -20,8 +20,8 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.cards.hearth import decks  # noqa: F401  (the cards register themselves)
-from src.engine.hearthstone_core import (CARDS, MINION, SIDE_FIELDS, SPELL, Card, Game, Illegal, Move, Side, Stone,
-                                         new_game)
+from src.engine.hearthstone_core import (CARDS, MINION, SIDE_FIELDS, SPELL, STEALTH, TAUNT, Card, Game, Illegal, Move, Side,
+                                         Stone, new_game)
 
 SEATS = ("p1", "p2")
 BACK = "back+"
@@ -34,6 +34,7 @@ class Hearth:
     core: Game
     plays: tuple[Counter, Counter] = field(default_factory=lambda: (Counter(), Counter()))
     burns: tuple[Counter, Counter] = field(default_factory=lambda: (Counter(), Counter()))
+    answers: tuple[dict[str, Any], ...] = ()  # a preview's: the traps that could spring at the move, and what each would do
 
     def copied(self) -> "Hearth":
         """A whole copy, as ``src.ai.core.fork`` takes it: with the world's mark, and without what belongs to one move."""
@@ -52,14 +53,19 @@ def move_id(m: Move) -> str:
     return out + (f":o{m.option}" if m.option >= 0 else "")
 
 
+def hidden(s: Stone) -> bool:
+    """Whether the other seat does not know what this stone is: one that sprang and was set again is known."""
+    return s.down and not s.card.seen
+
+
 def redeal(g: Game, me: int, rng: random.Random) -> None:
     """Deal again, in place, everything ``me`` cannot see, from ``rng`` alone: its own deck, and the enemy's deck, the
-    cards of its hand nobody has shown, and its face-down stones, each of which is some trap."""
+    cards of its hand nobody has shown, and its hidden stones, each of which is some trap."""
     foe, own = g.sides[1 - me], g.sides[me]
     by_name = lambda c: (c.key, c.id)
     own.deck.sort(key=by_name)
     rng.shuffle(own.deck)
-    down = [i for i, s in enumerate(foe.hearth) if s.down]
+    down = [i for i, s in enumerate(foe.hearth) if hidden(s)]
     hand = [i for i, c in enumerate(foe.hand) if not c.seen]
     pool = [foe.hearth[i].card for i in down] + [foe.hand[i] for i in hand] + foe.deck
     pool.sort(key=by_name)
@@ -117,6 +123,8 @@ class HearthPort:
     def action(self, game: Hearth, m: Move) -> Action:
         g = game.core
         more = {"modes": (m.option,) if m.option >= 0 else (), "chance": self._chance(g, m)}
+        if m.kind == "pick" and m.src and g.ask.into:  # the card is put where it goes
+            return Action(move_id(m), self._label(g, m), m.kind, source=str(m.src), placement=g.ask.into, **more)
         if m.kind in ("pick", "toss"):  # these start nowhere: the card is pointed at
             return Action(move_id(m), self._label(g, m), m.kind, targets=(str(m.src),) if m.src else (), **more)
         return Action(move_id(m), self._label(g, m), m.kind, source=str(m.src) if m.src else None,
@@ -127,7 +135,7 @@ class HearthPort:
         """The core's move that ``a`` stands for."""
         at = int(a.targets[0]) if a.targets else 0
         if a.kind in ("pick", "toss"):
-            return Move(a.kind, at)
+            return Move(a.kind, int(a.source or at))
         return Move(a.kind, int(a.source or 0), at, a.modes[0] if a.modes else -1)
 
     def moves(self, a: Action) -> list[Move]:
@@ -169,7 +177,7 @@ class HearthPort:
                     return f"{own}{CARDS[m.key].name}{which} ({g.attack_of(seat, m)}/{m.hp})"
             for stone in s.hearth:
                 if stone.card.id == id:
-                    if stone.down and not (own and self.person):
+                    if hidden(stone) and not (own and self.person):
                         return f"face-down stone no. {s.hearth.index(stone) + 1}"
                     same = [x.card.id for x in s.hearth if x.card.key == stone.card.key]
                     return stone.card.d.name + (f" no. {same.index(id) + 1}" if len(same) > 1 else "")
@@ -204,12 +212,11 @@ class HearthPort:
         if kind == "pick":
             if m.src == 0:
                 return g.ask.skip
-            asked = g.sides[g.ask.seat]
-            if (card := next((c for c in asked.hand if c.id == m.src), None)) is not None:  # a card asks for one to burn
+            if g.ask.into == "hearth":
+                asked = g.sides[g.ask.seat]
+                card = next(c for c in asked.hand if c.id == m.src)
                 return self._burned(self._held(asked, card) if self.person else card.d.name, card)
-            if any(s.card.id == m.src for s in asked.hearth) and g.ask.source in ("pour", "sleight", "grandmaster"):
-                return f"{'Melt' if g.ask.source == 'pour' else 'Take back'} {self._name(g, m.src)}"
-            return self._name(g, m.src)
+            return ("Take back " if g.ask.into == "hand" else "Melt " if g.ask.source == "pour" else "") + self._name(g, m.src)
         if kind == "attack":
             who = self._name(g, m.src)
             return f"{who[0].upper()}{who[1:]} attacks {self._name(g, m.target)}"
@@ -236,7 +243,7 @@ class HearthPort:
             return True
         if m.kind == "toss":
             return False
-        if g.phase == "main" and any(s.down for s in g.sides[1 - g.active].hearth):
+        if g.phase == "main" and any(hidden(s) for s in g.sides[1 - g.active].hearth):
             if m.kind == "attack":
                 return True
             if m.kind == "play" and (card := next((c for c in g.sides[g.active].hand if c.id == m.src), None)) \
@@ -265,13 +272,29 @@ class HearthPort:
         for stone in s.hearth:
             if take:
                 no("take", stone.card.id, f"Take back {stone.card.d.name}", take)
-        for m in s.board:
-            if ("attack", str(m.id)) not in can:
-                no("attack", m.id, f"Attack with {CARDS[m.key].name}", g.ready(seat, m) or "It can attack the hero next turn")
-        if ("attack", str(s.hero_id)) not in can:
-            no("attack", s.hero_id, "Attack with your hero", g.hero_ready(seat) or "Nothing to attack")
+        for m in (*s.board, None):
+            id, name = (s.hero_id, "your hero") if m is None else (m.id, CARDS[m.key].name)
+            why = g.hero_ready(seat) if m is None else g.ready(seat, m)
+            if ("attack", str(id)) not in can:
+                no("attack", id, f"Attack with {name}", why or ("Nothing to attack" if m is None else "It can attack the hero next turn"))
+            if why is None:
+                out += self._shut(g, id, name, g.prey(seat, m))
         if ("power", str(s.power_id)) not in can:
             no("power", s.power_id, CARDS[s.cls].name, g.power_refusal(seat) or "Not now")
+        return out
+
+    @staticmethod
+    def _shut(g: Game, id: int, name: str, prey: list[int]) -> list[Action]:
+        """The enemies an attacker that is ready cannot go for, and what keeps it from them."""
+        foe = g.sides[1 - g.active]
+        wall = [CARDS[m.key].name for m in foe.board if m.id in prey and m.kw & TAUNT]
+        out = []
+        for t in (*(m.id for m in foe.board), foe.hero_id):
+            if t not in prey:
+                _, m = g.minion(t)
+                why = "It cannot be seen until it attacks" if m is not None and m.kw & STEALTH else \
+                    f"{wall[0]} stands in the way" if wall else "It can attack the hero next turn"
+                out.append(Action(f"attack:{id}:{t}", f"Attack with {name}", "attack", source=str(id), targets=(str(t),), disabled_reason=why))
         return out
 
     # ── doing it ─────────────────────────────────────────────────────────────
