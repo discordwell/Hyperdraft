@@ -689,7 +689,7 @@ export function Fight(props: Props) {
   const hookKinds = hook.map((name) => (o.inner.run.deck.find((c) => c.name === name)?.card as string | undefined) ?? null);
   const hangman = [...foes.values()].some((x) => foeRole(String(x.enemy)) === "hangman");
   const plateOf = (e: EnemyView, place: FoePlace) => placed(enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true, hook, turn, hangman), place);
-  // The flatcars a hand card pointed at could be laid on, ringed while it is pointed at (a picked card's are LAY HERE's).
+  // The flatcars a hand card pointed at could be laid on, lit while it is pointed at (the hand rings a held card's).
   const pointed = pointedCard !== null && choice === null ? new Set(laysOf(m.legal, pointedCard).map((x) => x.flatcar)) : new Set<number>();
   const cards = held.hand.map((h): HandCard => {
     const plays = choice === null ? playsOf(m.legal, h.uid) : [];
