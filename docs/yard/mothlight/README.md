@@ -2,7 +2,7 @@
 
 Three dark beacons. One little moth. Bring the night ferry home.
 
-From `yard/`: `pnpm yard play --game mothlight --port 4876` in a browser, `pnpm play --game mothlight --seed 1` in text. Continue returns to a saved run; a changed content hash ends the save.
+From `yard/`: `pnpm yard play --game mothlight --port 4876` in a browser, `pnpm play --game mothlight --seed 1` in text. Continue returns to a saved run, also one an earlier build saved, unless it holds a card or a relic the game no longer has (`client/saved.ts`).
 
 ## The rule the game is about
 
