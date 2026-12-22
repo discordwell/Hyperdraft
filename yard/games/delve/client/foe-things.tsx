@@ -106,12 +106,15 @@ export function shieldAt(f: CourseView["foes"][number], signs: readonly FoeSign[
   return on !== undefined && "block" in on ? { from: on.block, to: on.to ?? on.block } : { from: f.from, to: f.to };
 }
 
+/** How the shield goes to the half its bearer turns it to, and its shade (signs.tsx) with it. */
+export const SLIDES = "left var(--t-slow) ease-in-out, width var(--t-slow) ease-in-out";
+
 /** The shield behind the blocks it covers, its rim out past them on every side. */
 function Shield(props: { readonly from: number; readonly to: number; /** How many cards it has stopped in the Work being replayed: it jolts at each. */ readonly stopped: number; readonly l: FightLayout }) {
   const c = props.l.course, cell = c.block * CELL, out = Math.min(c.gap * 1.6, 5 * cell);
   const r = cellAt(c, props.from, props.to - props.from + 1);
   const box = { x: r.x - out, y: r.y - out * 1.2, w: r.w + 2 * out, h: r.h + 2.2 * out };
-  return <span aria-hidden="true" data-foe-thing="shield" data-over={`${props.from}-${props.to}`} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", transition: "left var(--t-slow) ease-in-out, width var(--t-slow) ease-in-out", ...(props.stopped > 0 ? { animation: "delve-jolts var(--t-slow) ease-out" } : {}) }} dangerouslySetInnerHTML={{ __html: shield(`${Math.round(box.w / cell)}x${Math.round(box.h / cell)}`).svg }} />;
+  return <span aria-hidden="true" data-foe-thing="shield" data-over={`${props.from}-${props.to}`} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", transition: SLIDES, ...(props.stopped > 0 ? { animation: "delve-jolts var(--t-slow) ease-out" } : {}) }} dangerouslySetInnerHTML={{ __html: shield(`${Math.round(box.w / cell)}x${Math.round(box.h / cell)}`).svg }} />;
 }
 
 /** Where the box hangs on a Toll-taker (skin/cast.ts), in his figure's box. */
