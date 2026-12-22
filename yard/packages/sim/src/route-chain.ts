@@ -369,7 +369,7 @@ export function boardWalk(game: Game, obs: Observation, menu: BoardMenu): Walk |
   const eco = game.content.economy;
   const today = obs.run.day;
   const bossDay = s.ahead.lastDay;
-  const late = game.content.acts.find((a) => a.act === obs.run.act)?.lateCase;
+  const late = s.ahead.days.find((d) => d.kind === "late")?.case;
   const lateDay = late === undefined ? null : bossDay - 1;
   const afterLead = eco.offDutyWhen === "afterLead";
 

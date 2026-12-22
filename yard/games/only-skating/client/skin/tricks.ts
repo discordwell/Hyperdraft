@@ -301,8 +301,8 @@ function stomp(t: Trick, u: number): Stance {
 }
 
 /** The golden hand's moment: the two hands meet at `MEET` of it and come apart at `PART`, still between (its half is what motion off shows). */
-export const FIVE_PARTS = { MEET: .42, PART: .54 } as const;
-const LEAP: Readonly<Record<Five, readonly [number, number]>> = { high_five: [9, 13], fist_bump: [13, 11] };
+export const FIVE_PARTS = { MEET: .4, PART: .6 } as const;
+const LEAP: Readonly<Record<Five, readonly [number, number]>> = { high_five: [9, 4], fist_bump: [13, 11] };
 /** Where they meet, in her units from her place: the top of her leap and the reach of her front hand. */
 export const FIVE_AT: Readonly<Record<Five, Pt>> = {
   high_five: [LEAP.high_five[0]+forms.reach[7][0], LEAP.high_five[1]+forms.reach[7][1], forms.reach[7][2]],
@@ -311,8 +311,8 @@ export const FIVE_AT: Readonly<Record<Five, Pt>> = {
 
 /** She sees it come, loads up, and leaps to meet it; it stops her in the air; she drops away from it with her arms up. */
 function meets(five: Five, u: number): Stance {
-  const { MEET, PART } = FIVE_PARTS, up: Form = five === 'high_five' ? 'reach' : 'punch', [x, top] = LEAP[five], DOWN = .74;
-  const ride = copy(through([[0, 'roll'], [.15, 'load'], [.24, 'load'], [.32, 'pop'], [MEET, up], [PART, up], [.63, 'tuck'], [DOWN, 'land'], [.78, 'land'], [.85, 'cheer'], [.93, 'cheer'], [1, 'roll']], u));
+  const { MEET, PART } = FIVE_PARTS, up: Form = five === 'high_five' ? 'reach' : 'punch', [x, top] = LEAP[five], DOWN = .76;
+  const ride = copy(through([[0, 'roll'], [.15, 'load'], [.24, 'load'], [.32, 'pop'], [MEET, up], [PART, up], [.68, 'tuck'], [DOWN, 'land'], [.8, 'land'], [.86, 'cheer'], [.94, 'cheer'], [1, 'roll']], u));
   const rise = Math.sin(Math.PI/2*clamp((u-.24)/(MEET-.24))), fall = clamp((u-PART)/(DOWN-PART));
   // The weight of it goes through her: a shudder while the hands are together.
   const jar = u > MEET && u < PART ? Math.exp(-(u-MEET)*42)*Math.sin((u-MEET)*260)*2.4 : 0;

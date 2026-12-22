@@ -59,6 +59,7 @@ export const act3Look: ActLook = {
     ashworths_reflection: "ashworth",
   },
   standsAs: {},
+  wears: {},
   facesAs: {},
   voices: [],
 };
