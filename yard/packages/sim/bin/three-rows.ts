@@ -19,13 +19,14 @@ import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Game } from "@yard/core";
 import { buildsDir, keptBuild, treeBuild } from "../../../harness/run/build-cache.ts";
-import { git, gitTry, sha } from "../../../harness/run/lanes.ts";
+import { git } from "../../../harness/run/lanes.ts";
 import { capacity } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
 import { FIND, TAKE, cardsHash, worthsOf } from "../src/find-cards.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows } from "../src/kit-row.ts";
 import { kitHash } from "../src/kit.ts";
+import { brought, releases } from "../src/readings-watch.ts";
 import { seedsOf } from "../src/seeds.ts";
 import type { Played } from "../src/three-rows.ts";
 import { tableOf } from "../src/three-rows.ts";
@@ -58,18 +59,15 @@ function argsOf(argv: readonly string[]): Map<string, string> {
 
 type Build = { readonly commit: string; readonly tree: boolean; readonly game: Game };
 
-/** Every build of the game origin/main has hosted, the one it hosts now first. */
-function hostedBuilds(game: string): string[] {
-  const file = `yard/games/${game}/release.json`;
-  const commits = gitTry(REPO, ["log", "--format=%H", "-20", "origin/main", "--", file]).out.split("\n").filter((l) => l !== "");
-  return commits.flatMap((c) => {
-    const r = gitTry(REPO, ["show", `${c}:${file}`]);
-    return r.code === 0 ? [(JSON.parse(r.out) as { commit: string }).commit] : [];
-  });
+/** The commit in full, fetched if it is not here. */
+function commitOf(asked: string): string {
+  const commit = brought(REPO, "origin", asked);
+  if (commit === null) throw new Say(`no commit ${asked} here or at origin`);
+  return commit;
 }
 
 async function buildOf(game: string, asked: string | null): Promise<Build> {
-  const kept = asked === null ? { commit: treeBuild(REPO), yard: YARD } : keptBuild({ repo: REPO, commit: asked, yard: YARD });
+  const kept = asked === null ? { commit: treeBuild(REPO), yard: YARD } : keptBuild({ repo: REPO, commit: commitOf(asked), yard: YARD });
   if ("why" in kept) throw new Say(kept.why);
   const file = join(kept.yard, "games", game, "game.json");
   if (!existsSync(file)) throw new Say(`the build ${short(kept.commit)} has no game '${game}'`);
@@ -209,13 +207,10 @@ async function main(a: ReadonlyMap<string, string>): Promise<void> {
   const workers = number("workers", capacity());
   const asked = number("runs", RUNS);
 
-  const hosted = hostedBuilds(gameId);
+  const hosted = releases(REPO, "refs/remotes/origin/main", gameId);
   const name = (k: string): string | undefined => {
     const v = a.get(k);
-    if (v === undefined || v === "hosted") return undefined;
-    const c = sha(REPO, v);
-    if (c === null) throw new Say(`the commit ${v} cannot be found in this repository`);
-    return c;
+    return v === undefined || v === "hosted" ? undefined : commitOf(v);
   };
   const changed = a.has("tree") ? null : (name("commit") ?? hosted[0]);
   if (changed === undefined) throw new Say(`origin/main hosts no game '${gameId}': name a build with --commit or --tree`);
