@@ -44,12 +44,14 @@ export type TakeOutWords = {
 /** Where a card is drawn: its size, its zone, `large` for the one picked standing beside the deck, `selected` for it in the deck. */
 export type TakeOutAt = Size & { readonly zone: string; readonly large: boolean; readonly selected: boolean };
 
-const DESK = { side: 260, small: { w: 124, h: 173 }, big: { w: 200, h: 279 }, gap: 12 } as const;
-const HAND = { side: 170, small: { w: 92, h: 128 }, big: { w: 116, h: 162 }, gap: 6 } as const;
+/** `grown`: how many times its own size the picked card may stand, words and all: as wide as its column. */
+const DESK = { side: 260, small: { w: 124, h: 173 }, big: { w: 200, h: 279 }, grown: 1.3, gap: 12, edge: 24 } as const;
+const HAND = { side: 170, small: { w: 92, h: 128 }, big: { w: 116, h: 162 }, grown: 1.3, gap: 6, edge: PHONE.edge } as const;
 /** A rarity's tag stands over its card's top edge: its room over the first row, which the deck's scroll would cut. */
 const TAG_OVER = 15;
-/** What stands under the picked card on a phone: what it means in two lines, the button, the gaps. */
+/** What stands under the picked card: what it means in two lines, the button, the gaps, and on the desk the way back. */
 const HAND_REST = 2 * 18 + PHONE.tap + 3 * 6;
+const DESK_REST = 2 * 21 + 2 * 48 + 3 * 16;
 
 /** What a press inside lands on: the ask, the deck, the card picked with what stands under it, a control. Anywhere else is outside, and shuts the deck. */
 const INSIDE = "[data-take-out-ask], [data-take-out-deck], [data-take-out-picked], button";
@@ -96,9 +98,12 @@ export function TakeOut(props: {
   const tip = useTip({ title: "Back", line: "Nothing is taken out and nothing is paid." });
   const draw = props.draw ?? ((c: TakeOutCard, at: TakeOutAt) => <Card face={c.face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />);
   const inDeck = (c: TakeOutCard) => draw(c, { ...at.small, zone: props.zone, large: false, selected: picked === c.uid });
-  // On a phone the picked card gives way to what stands under it, on a page a few hundred px tall.
-  const tall = phone && box !== null ? Math.min(HAND.big.h, box.size.h - props.top - 2 * PHONE.edge - HAND_REST) : at.big.h;
+  // The picked card is drawn at its size and then grown whole, its words with it, as far as its column and the page's
+  // height let it. On a page a few hundred px tall it gives way to what stands under it instead.
+  const room = box === null ? at.big.h : box.size.h - props.top - 2 * at.edge - (phone ? HAND_REST : DESK_REST);
+  const tall = Math.min(at.big.h, room);
   const big = { w: Math.round((tall * at.big.w) / at.big.h), h: tall };
+  const grown = Math.max(1, Math.min(at.grown, room / (tall + TAG_OVER)));
   const stays = props.words.stays !== undefined && props.cards.some((c) => c.key === null) ? props.words.stays : null;
   const ask = (
     <div className="col" data-take-out-ask="" style={{ flex: phone ? "1 1 0" : "none", minWidth: 0, gap: phone ? 0 : 6, alignItems: phone ? "flex-start" : "center" }}>
@@ -147,7 +152,9 @@ export function TakeOut(props: {
       <div className="col" {...(card === null ? {} : { "data-take-out-picked": "" })} style={{ flex: `0 0 ${at.side}px`, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)" }}>
         {card !== null && card.key !== null && (
           <>
-            {draw(card, { ...big, zone: `${props.zone}-picked`, large: true, selected: false })}
+            <span data-take-out-large="" style={{ display: "block", flex: "none", width: big.w * grown, height: big.h * grown }}>
+              <span style={{ display: "block", width: big.w, height: big.h, transformOrigin: "0 0", transform: `scale(${grown})` }}>{draw(card, { ...big, zone: `${props.zone}-picked`, large: true, selected: false })}</span>
+            </span>
             <span style={{ textAlign: "center", lineHeight: phone ? "18px" : 1.3 }}>{props.words.gone}</span>
             <span onClickCapture={once} style={{ display: "inline-flex", maxWidth: "100%" }}>
               <ActionButton actionKey={card.key} control={TAKE_OUT.take} onPressed={() => props.onTaken?.(card.uid)} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(phone ? { fontSize: "var(--fs-md)", padding: "0 14px", minHeight: PHONE.tap } : {}) }}>
