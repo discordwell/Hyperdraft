@@ -62,6 +62,45 @@ describe("a page the wiki holds back until its act", () => {
   });
 });
 
+describe("a page the wiki holds back until a foe has stood", () => {
+  const queen = foe("queen", "The Drowned Queen", 2);
+  const file = parseAskFile({
+    v: 1, game: "tiny", title: "Tiny", build: "z", pages: [foe("crab", "The Crab")], later: [queen],
+    met: [{ ...foe("tide", "The Risen Tide"), met: ["e:tide"] }, { ...queen, text: "Comes back: the Risen Tide.", met: ["e:tide"] }, foe("lost", "No Foes")],
+  })!;
+  const page = (id: string) => openPages(file).pages.find((p) => p.id === id);
+
+  it("says nothing of it before, not even that there is one", () => {
+    setPagesFile(file);
+    reachAct(2);
+    expect([hasPage("e:queen"), hasPage("e:tide"), hasPage("e:lost")]).toEqual([true, false, false]);
+    expect(page("e:queen")!.text).not.toContain("Risen Tide");
+    expect(openPages(file).met).toBeUndefined();
+    expect(JSON.stringify(answerLocal("what does the risen tide do", openPages(file), null))).not.toMatch(/Risen/);
+  });
+
+  it("opens it once the foe stands in a fight, with the whole page of the foe that came back, kept for the next page", () => {
+    const storage = memoryStore();
+    const enemies: { enemy: string }[] = [];
+    const game: GameClient<TinyShape> = { ...tiny, sort: { ...tiny.sort, observation: () => ({ run: { act: 2 }, screen: { enemies } }) } };
+    const { store } = testStore({ storage, game });
+    setPagesFile(file);
+    const stop = followActs(store as never);
+    store.newRun("regular", { seed: 1 });
+    expect(hasPage("e:tide")).toBe(false);
+    enemies.push({ enemy: "tide" });
+    store.openDrawer("settings");
+    expect(hasPage("e:tide")).toBe(true);
+    expect(page("e:queen")!.text).toBe("Comes back: the Risen Tide.");
+    expect(openPages(file).pages.filter((p) => p.id === "e:queen")).toHaveLength(1);
+    stop();
+    forgetPages();
+    setPagesFile(file);
+    followActs(testStore({ storage, game: tiny }).store as never)();
+    expect(hasPage("e:tide")).toBe(true);
+  });
+});
+
 describe("how far this browser's player has come", () => {
   /** The tiny game with its run standing in an act of the test's choosing. */
   const at = (run: { act: number }): GameClient<TinyShape> => ({ ...tiny, sort: { ...tiny.sort, observation: () => ({ run }) } });
