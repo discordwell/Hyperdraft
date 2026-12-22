@@ -7,12 +7,12 @@ import { cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.
 import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
-import { terms } from "../wiki/terms.ts";
+import { T, terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { DRESS_TIPS } from "./dress.tsx";
 import { TAKES_THING } from "./shape.tsx";
 import { freeNow } from "./cage.tsx";
-import { cageOf, encounterOf, faceOf, loudNumber, pageObs, presentedHand } from "./table.tsx";
+import { cageOf, encounterOf, faceOf, loudNow, loudNumber, pageObs, presentedHand } from "./table.tsx";
 
 /** A card of the pack at a tier as no fight prints it: what an offer, the deck and the wiki show. */
 function faceAt(def: CardDef, tier: number, g: Game = game): CardFaceView {
@@ -89,7 +89,7 @@ function loudInPlay(m: Model): number | null {
   const h = presentedHand(m);
   if (h === null) return null;
   const held = m.aim === null ? undefined : h.hand.find((c) => c.uid === m.aim);
-  const n = held === undefined ? null : loudNumber(pageObs(m), held);
+  const n = held === undefined ? null : loudNow(pageObs(m), held);
   return n ?? h.out.reduce<number | null>((last, c) => loudNumber(pageObs(m), c) ?? last, null);
 }
 
@@ -187,6 +187,15 @@ const COMPILED = compileTerms(terms);
 export function thingPage(title: string): string | null {
   const hit = findTerms(COMPILED, title)[0];
   return hit === undefined ? null : `t:${hit.term.id}`;
+}
+
+/**
+ * What pointing at a trophy offered says. Where its words name the big noise, a number no page before the fight shows,
+ * it says what that is (a first-time player, 2026-12-22: the trophies after O-5 spoke of it and nothing there did).
+ */
+export function keepWords(t: { readonly name: string; readonly text: string }): { readonly title: string; readonly line: string } {
+  const noise = findTerms(COMPILED, t.text).find((h) => h.term.id === T.noise);
+  return { title: `Keep ${t.name}`, line: ["It works for the rest of the run.", ...(noise === undefined ? [] : [noise.term.page[0]])].join(" ") };
 }
 
 /**
