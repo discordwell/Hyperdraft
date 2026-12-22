@@ -38,7 +38,7 @@
 .mx {
   --gap: 12px; --rail: 176px; --right: 214px; --t-card-w: 172px;
   --far: 11.6cqh; --row: 21.4cqh; --mid: 4.4cqh; --near: 11.6cqh; --m: calc(var(--far) + var(--row) + var(--mid) / 2);
-  position: absolute; inset: 0; container-type: size; overflow: hidden; color: var(--mx-ink);
+  position: absolute; inset: 0; container-type: size; overflow: clip; color: var(--mx-ink);
 }
 .mx > * { position: absolute; }
 .mx[data-fight] { --far: 8cqh; --row: 12cqh; --mid: 41cqh; --near: 8cqh; }

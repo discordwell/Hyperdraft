@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from src.cards.depths.fleets import CARDS, FLEETS, KEYWORDS
 from src.engine import depths_core as C
 from src.engine.depths_core import CRUSH, DEEP, MID, PERISCOPE, SURFACE, Move
 from src.wiki import depths as wiki
 from src.wiki.checks import proof_faults
+from tests.client import client_source
 from tests.table.test_depths import fires, sea
 
 END = Move("end")
@@ -23,8 +23,8 @@ def test_the_wiki_is_whole_and_says_what_the_board_says():
     page = wiki.build()
     assert proof_faults(page) == []
     assert {c.key.name for c in page.cards} == set(CARDS)
-    terms = Path(__file__).parents[2] / "frontend/src/table/games/depths/terms.json"
-    assert json.loads(terms.read_text(encoding="utf-8")) == dict(KEYWORDS.values())
+    terms = client_source("games/depths/terms.json")
+    assert json.loads(terms) == dict(KEYWORDS.values())
 
 
 def test_dark_and_seen_as_the_wiki_tells_it():

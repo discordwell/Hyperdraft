@@ -24,5 +24,5 @@ Leading for the bowl again and again is how you lose: more than half of the lead
 
 - Couch Empire: Princess Mayhem the Fourth for their couch, The Shadow Loaf for their big answers. Two better by the couch before round 6 and they win two in three.
 - Naptime Tyrants: your best match. They get sick in one match of three; Tabitha is the cat to take.
-- Snack Rush: your hardest match. Their bowl holds 7, feeding it does nothing. Lead for the couch and the sunbeam.
-- Shadow Cats and Greg's Diary: they see through or profit from what you lose on purpose. Take points when you can.
+- Snack Rush: a hard match. Their bowl holds 7, feeding it does nothing. Lead for the couch and the sunbeam.
+- Shadow Cats, your hardest match, and Greg's Diary: they see through or profit from what you lose on purpose. Take points when you can.

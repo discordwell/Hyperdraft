@@ -270,13 +270,14 @@ button.fi-pin { cursor: pointer; }
 
 /* ---- the door and the introduction */
 .fi-door, .fi-screen { position: relative; width: 100%; height: 100%; overflow: hidden; background: center / cover; }
-.fi-door { background-image: linear-gradient(rgb(24 18 52 / .74), rgb(24 18 52 / .6) 45%, rgb(24 18 52 / .82)), var(--wide); }
+.fi-door::before { content: ''; position: absolute; inset: 0 -9% -18%; background: center / cover; } /* the foot of the painting is bare: in a match the ledge stands there */
+.fi-door::before { background-image: linear-gradient(rgb(24 18 52 / .74), rgb(24 18 52 / .6) 45%, rgb(24 18 52 / .82)), var(--wide); }
 .fi-door img { position: absolute; top: 2%; width: 12%; height: 16%; }
 .fi-door img:nth-child(1) { left: 42%; width: 16%; height: 20%; } .fi-door img:nth-child(2) { left: 57%; top: 1%; } .fi-door img:nth-child(3) { left: 67%; top: 1%; }
 [data-game=finance] .t-door-record { padding: 7px 14px 8px; border-radius: 10px; background: rgb(24 18 52 / .82); }
 [data-game=finance]:has(.t-door-record > *) .fi-door img:nth-child(3) { display: none; }
 @media (max-width: 700px) {
-  .fi-door { background-image: linear-gradient(rgb(24 18 52 / .7), rgb(24 18 52 / .78)), var(--tall); }
+  .fi-door::before { inset: 0; background-image: linear-gradient(rgb(24 18 52 / .7), rgb(24 18 52 / .78)), var(--tall); }
   .fi-door img:nth-child(1) { left: auto; right: 2%; top: 4%; width: 38%; height: 13%; } .fi-door img:nth-child(n + 2) { display: none; }
   [data-game=finance] .t-door-head p { max-width: 58%; }
 }

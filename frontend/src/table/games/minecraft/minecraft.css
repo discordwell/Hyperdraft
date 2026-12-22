@@ -25,7 +25,7 @@
 .mc .mc-body { z-index: 1; }
 .mc .mc-figure { z-index: 2; }
 .mc .mc-body:is([data-aimed], [data-struck], :hover) { z-index: 5; }
-.mc:has(.mc-body[data-held]) .mc-body[data-held] .mc-plate { visibility: hidden; }
+.mc-body:is([data-held=drag], [data-held=click]) .mc-plate { visibility: hidden; }
 .mc .t-fate { background: none; font-size: 58px; color: var(--bone); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(3px 3px 0 var(--ink)); }
 .t-table:has(.mc[data-carry]) :is(.t-held, .t-line:not([data-quiet])) { display: none; }
 
@@ -38,6 +38,11 @@
 .mc-body[data-crowd] :is(.mc-plate .mc-sign, .mc-over[data-sign=sleep]) { display: none; }
 .mc-body[data-crowd] .mc-plate { gap: 1px; } /* four side by side: whose numbers they are is seen by the space between */
 .mc-body[data-crowd] .mc-num { padding: 0 3px; }
+.mc-body:is([data-can=use], [data-can=spot], [data-held]) .mc-plate { outline: 3px solid #ffd45a; outline-offset: 2px; } /* in a crowd the marks on the ground lie behind others */
+.mc-body[data-can=spot] .mc-plate { outline-color: #7fe9ff; }
+.mc-body[data-can=spot][data-side=foe] .mc-plate { outline-color: #ff3d47; box-shadow: 0 0 0 6px rgb(255 61 71 / .45); }
+.mc-plate { transition: opacity .12s; }
+.mc[data-holding] .mc-body:not([data-can=spot], [data-aimed], [data-held]) .mc-plate:not(:has(.t-then)) { opacity: .5; }
 .mc-plate[data-quiet] { top: calc(100% - 15px); }
 .mc-plate[data-quiet] .mc-num { height: 20px; padding: 0 4px; font-size: 18px; line-height: 20px; }
 .mc-plate[data-quiet] .mc-sign { width: 11px; height: 11px; }
@@ -191,7 +196,7 @@
 .mc[data-phone] .mc-foe :is(.mc-stuff .mc-bit, .mc-sign) { width: 15px; height: 15px; }
 .mc[data-phone] .mc-num { height: 18px; padding: 0 3px; font-size: 16px; line-height: 18px; gap: 2px; box-shadow: 0 0 0 1.5px var(--ink); }
 .mc[data-phone] .mc-num .mc-sign { width: 10px; height: 10px; }
-.mc[data-phone] .mc-plate { gap: 1.5px; top: calc(100% - 8px); }
+.mc[data-phone] .mc-plate { outline-width: 2px !important; outline-offset: 1.5px !important; gap: 1.5px; top: calc(100% - 8px); }
 .mc[data-phone] .mc-plate[data-quiet] { top: calc(100% - 10px); }
 .mc[data-phone] .mc-plate[data-quiet] .mc-num { height: 15px; padding: 0 2px; font-size: 13px; line-height: 15px; }
 .mc[data-phone] .mc-plate[data-quiet] .mc-sign { width: 8px; height: 8px; }

@@ -23,7 +23,7 @@ Two losses in a row with cats that are not made for it is just two losses. Lord 
 ## Against the other houses
 
 - Shadow Cats: your good match. Seeing your hand helps them little when you lead after each loss. Lead for the sunbeam.
-- Snack Rush: even. The sunbeam and the couch, for their bowl holds 7.
-- Naptime Tyrants: your hardest match. They do not mind losing in the sunbeam either. Feed their bowl; Doctor Naptime is what saves them.
+- Snack Rush: about even. The sunbeam and the couch, for their bowl holds 7.
+- Naptime Tyrants: about even. They do not mind losing in the sunbeam either. Feed their bowl; Doctor Naptime is what saves them.
 - Couch Empire: Princess Mayhem the Fourth for the couch is the trick of the match. Keep her until two cats or more lie there.
 - Naptime Denial: your sunbeam pays 1 a cat. The couch and Madam Inkblot instead.

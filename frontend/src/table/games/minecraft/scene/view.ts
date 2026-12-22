@@ -87,9 +87,10 @@ export function rowOf(board: McBoard, places: Places, who: Who, n: number): { mo
   const out = board[who].stands === lane.name;
   const { mined } = lane[who];
   // A player who has struck stands in one row with the mobs: at its front, or seen from behind, where they would hide them, at its back.
-  const among = out && !mined && ids.length > 0 ? 1 : 0;
+  // One who mines stands at the ground's pile, off to the side of two mobs, but not of more.
+  const among = out && ids.length > (mined ? (places.phone ? 2 : 9) : 0) ? 1 : 0;
   const back = places.phone ? among : 0;
-  const all = ids.length + among;
+  const all = mined && among ? 5 : ids.length + among;
   return {
     crowd: all > 2,
     mobs: ids.map((id, i) => ({ id, at: places.mob(who, n, i + back, all) })),
