@@ -1,0 +1,203 @@
+"""Pokémon on the table: the real, printed cards."""
+from __future__ import annotations
+
+from typing import Any, Optional
+
+from src.ai.core.port import Action
+from src.ai.pokemon import registry
+from src.ai.pokemon.port import HAND, PORT, SEATS, face_down
+from src.cards.pokemon.printed.cards import CARDS
+from src.cards.pokemon.printed.decks import FACES, LINES
+from src.engine import pokemon_core as C
+from src.engine.pokemon_core import Attack, Card, Game, Mon
+from src.table.game import Dealt, Deck, Setup, TableGame
+from src.table.games._ladder import deal_from
+
+TYPES = {"C": "Colorless", "R": "Fire", "W": "Water", "G": "Grass", "L": "Lightning", "P": "Psychic", "D": "Darkness",
+         "F": "Fighting", "M": "Metal", "N": "Dragon"}
+KINDS = {"pokemon": "Pokémon", "item": "Item", "supporter": "Supporter", "stadium": "Stadium", "tool": "Tool",
+         "energy": "Energy"}
+STAGES = ("Basic", "Stage 1", "Stage 2")
+MARKS = {"rest": "Can't attack", "held": "Can't retreat", "dearer": "Attacks and retreat cost 1 more"}
+
+
+def picture(card: Card) -> str:
+    return f"pokemon/{card.art}"
+
+
+def printed(card: Card) -> dict[str, Any]:
+    """What the card itself says."""
+    face: dict[str, Any] = {"name": card.name, "kind": KINDS[card.kind], "text": card.text, "art": picture(card),
+                            "artist": card.artist}
+    if card.type:
+        face["type"] = TYPES[card.type]
+    if "ace" in card.tags:
+        face["ace_spec"] = True
+    if card.kind == C.POKEMON:
+        face |= {"hp": card.hp, "stage": STAGES[card.stage], "evolves_from": card.evolves_from or None,
+                 "weakness": TYPES.get(card.weak), "resistance": TYPES.get(card.resist), "retreat": card.retreat,
+                 "prizes": card.prizes, "tera": "tera" in card.tags}
+        if card.ability is not None:
+            face["ability"] = {"name": card.ability.name, "text": card.ability.text}
+    if card.attacks:
+        face["attacks"] = [{"name": a.name, "cost": [TYPES[c] for c in a.cost], "text": a.text,
+                            "damage": f"{a.damage or ''}{a.sign}"} for a in card.attacks]
+    return face
+
+
+class Pokemon(TableGame):
+    id, name, port, hand = "pokemon", "Pokémon", PORT, HAND
+
+    def decks(self) -> list[Deck]:
+        return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]])) for key in LINES]
+
+    def first_match(self) -> tuple[str, str]:
+        return "Charizard", "Miraidon"
+
+    def deal(self, setup: Setup) -> Dealt:
+        return deal_from(registry, setup)
+
+    def beats(self, before: Game, after: Game, action: Action, seat: str) -> list[dict[str, Any]]:
+        """What the core noted while it made the move; a card only the other side saw is a number."""
+        me = SEATS.index(seat)
+        out = []
+        for beat in after.beats:
+            b = dict(beat)
+            private = b.pop("private", None)
+            if "seat" in b:
+                whose = b["seat"]
+                b["seat"] = "you" if whose == me else "foe"
+                if private is not None and whose == me:
+                    b["cards"] = private
+            if "cards" in b:
+                b["names"] = [after.cards[c].name for c in b["cards"]]
+                b["arts"] = [picture(after.cards[c]) for c in b["cards"]]
+            out.append(b)
+        return out
+
+    def board(self, game: Game, seat: str) -> dict[str, Any]:
+        g, me = game, SEATS.index(seat)
+        who = {me: "you", 1 - me: "foe"}
+        cards: dict[str, Any] = {}
+
+        def shown(cid: str, **more: Any) -> str:
+            cards.setdefault(cid, {**printed(g.cards[cid]), **more})
+            return cid
+
+        def side(i: int) -> dict[str, Any]:
+            s, own = g.seats[i], i == me
+            hidden = not own and face_down(g, i)
+            known = s.hand if own else [c for c in s.hand if c in s.seen]
+            first: dict[str, str] = {}
+            for c in s.hand if own else ():
+                first.setdefault(g.cards[c].name, c)
+            to_move = g.mover == i and g.phase != "setup" and not g.over
+            return {
+                "id": SEATS[i], "deck": len(s.deck), "hand_size": len(s.hand), "prizes_left": len(s.prizes),
+                "prizes_taken": C.PRIZES - len(s.prizes) if g.turn else 0,
+                "hand": [shown(c, same_as=first.get(g.cards[c].name, c)) for c in known],
+                "discard": [shown(c) for c in s.discard],
+                "active": self._mon(g, me, s.active, cards) if s.active is not None and not hidden else None,
+                "bench": [] if hidden else [self._mon(g, me, m, cards) for m in s.bench],
+                "face_down": len(s.mons()) if hidden else 0, "bench_room": g.room(i),
+                "energy_attached_this_turn": s.attached if to_move else False,
+                "supporter_played_this_turn": s.supporter if to_move else False,
+                "stadium_played_this_turn": s.stadium if to_move else False,
+                "retreated_this_turn": s.retreated if to_move else False,
+                "extra_damage_to_ex_this_turn": s.boost,
+                "knocked_out_last_turn": bool(s.fell and s.fell == g.turn - 1),
+                "prize_cards_known": sorted(g.cards[c].name for c in s.prizes) if own and s.looked else None}
+
+        a = g.asked
+        mover = C.mover(g)
+        you, foe = side(me), side(1 - me)
+        return {"turn": g.turn, "active": who.get(mover), "whose_turn": who[g.mover] if g.turn else None,
+                "goes_first": who[g.first] if g.turn or g.phase == "setup" and a is not None and a.kind != "first" else None,
+                "phase": "over" if g.over else g.phase, "second_attack": g.again,
+                "stadium": shown(g.stadium[0], side=who[g.stadium[1]]) if g.stadium else None,
+                "you": you, "foe": foe,
+                "ask": self._ask(g, a, shown) if a is not None and a.seat == me else None,
+                "foe_is_asked": a.prompt if a is not None and a.seat != me and a.where in ("play", "words") else None,
+                "cards": cards}
+
+    @staticmethod
+    def _ask(g: Game, a: C.Ask, shown: Any) -> dict[str, Any]:
+        """The question before the person. ``where`` is what the options are, so the board can light them up where
+        they lie: in play, in the hand, attached Energy, cards from the deck or the discard pile, or plain words."""
+        if a.where in ("deck", "discard", "hand", "energy"):
+            for o in a.options:
+                shown(o)
+        return {"words": a.prompt, "where": a.where, "options": list(a.options), "source": a.source or None,
+                "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": [shown(c) for c in a.look]}
+
+    @staticmethod
+    def _mon(g: Game, me: int, m: Mon, cards: dict[str, Any]) -> str:
+        """A Pokémon in play, under the id of the Basic it began as, with every number as it is now."""
+        whose = g.owner(m.id)
+        s, foe = g.seats[whose], g.seats[1 - whose]
+        card = g.face(m)
+        front = s.active is m
+        target = foe.active if g.phase != "setup" else None
+
+        def strike(i: int, a: Attack) -> dict[str, Any]:
+            cost = g.cost(whose, m, a)
+            known = {"name": a.name, "cost": [TYPES[c] for c in cost], "text": a.text, "printed": f"{a.damage or ''}{a.sign}",
+                     "paid": g.can_pay(whose, m, a), "short": max(0, len(cost) - len(m.energy)),
+                     "damage": g.base(whose, m, a), "most": a.most(g, whose, m) if a.most is not None else None}
+            if front and target is not None:
+                n = g.forecast(whose, m, a)
+                most = g.dealt(whose, m, target, known["most"]) if a.most is not None else n
+                known |= {"now": n, "now_most": most, "leaves": max(0, g.left(target) - n),
+                          "knocks_out": 0 < g.left(target) <= n,
+                          "weakness": bool(g.face(target).weak == card.type and n)}
+            return known
+
+        ability = g.ability(m)
+        statuses = [x.capitalize() for x in m.status]
+        cards[m.id] = {
+            **printed(card), "side": "you" if whose == me else "foe", "place": "active" if front else "bench",
+            "hp": g.max_hp(m), "printed_hp": card.hp, "hp_left": g.left(m), "damage": m.damage,
+            "energy": [{"id": e, "type": TYPES[g.cards[e].type]} for e in m.energy],
+            "tool": {**printed(g.cards[m.tool]), "id": m.tool} if m.tool else None,
+            "attacks": [strike(i, a) for i, a in enumerate(g.attacks(m))],
+            "retreat": g.retreat_cost(m), "printed_retreat": card.retreat, "conditions": statuses,
+            "notes": [MARKS[what] for what, _, last in m.marks if what in MARKS and g.turn <= last],
+            "under": [{"name": g.cards[c].name, "art": picture(g.cards[c])} for c in m.cards[:-1]],
+            "new": m.came == g.turn, "evolved_this_turn": bool(m.grew) and m.grew == g.turn,
+            "ability_used": bool(ability and ability.once and m.used == g.turn),
+            "ability_silenced": card.ability is not None and ability is None}
+        return m.id
+
+    def tell(self, board: dict[str, Any]) -> str:
+        """The position in a few lines."""
+        cards = board["cards"]
+
+        def mon(cid: Optional[str]) -> str:
+            if cid is None:
+                return "none"
+            c = cards[cid]
+            energy = " ".join(e["type"] for e in c["energy"]) or "no Energy"
+            extra = "".join(f", {x}" for x in [*c["conditions"], *c["notes"], *([c["tool"]["name"]] if c["tool"] else [])])
+            return f"{c['name']} {c['hp_left']}/{c['hp']} HP, {energy}{extra}"
+
+        def side(words: str, s: dict[str, Any]) -> list[str]:
+            bench = "; ".join(f"{i}: {mon(c)}" for i, c in enumerate(s["bench"], 1)) or "empty"
+            return [f"{words} Active: {mon(s['active'])}. Prize cards left: {s['prizes_left']}. Deck {s['deck']}, "
+                    f"hand {s['hand_size']}.", f"{words} Bench: {bench}."]
+
+        whose = {"you": "Your turn", "foe": "Their turn", None: "Setting up"}[board["whose_turn"]]
+        lines = [f"Turn {board['turn']}. {whose}.", *side("Your", board["you"]), *side("Their", board["foe"])]
+        if board["stadium"]:
+            lines.append(f"Stadium: {cards[board['stadium']]['name']}.")
+        lines.append("Your hand: " + (", ".join(cards[c]["name"] for c in board["you"]["hand"]) or "empty") + ".")
+        for words, s in (("Your", board["you"]), ("Their", board["foe"])):
+            for a in cards[s["active"]]["attacks"] if s["active"] else ():
+                if "now" in a:
+                    paid = "ready" if a["paid"] else f"needs {a['short']} more Energy" if a["short"] else "needs other Energy"
+                    lines.append(f"{words} {a['name']}: {a['now_most']} to the other Active, {paid}.")
+        if board["ask"]:
+            lines.append(board["ask"]["words"])
+        return "\n".join(lines)
+
+
+GAME = Pokemon()

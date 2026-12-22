@@ -299,8 +299,11 @@ class Game:
         if card.stage == 0:
             if self.stadium and self.stadium_name() == "Beach Court":
                 cost -= 1
-            if cost > 0 and any(self.has(x, "Skyliner") for x in me.mons()):
-                return 0
+            if cost > 0:
+                for x in me.mons():
+                    a = self.cards[x.cards[-1]].ability
+                    if a is not None and a.name == "Skyliner" and self.ability(x) is not None:
+                        return 0
         more = self.mark(m, "dearer")
         return max(0, cost) + (int(more) if more else 0)
 

@@ -35,10 +35,15 @@ class Bot:
                  effort: Optional[Effort] = None):
         self.seat, self.me, self.level, self.rng = seat, SEATS.index(seat), level, rng
         self.value = value or Value()
-        self.effort = effort or EFFORTS[level]
+        self.budget = effort or EFFORTS[level]
         self.clock: Optional[Callable[[], float]] = None
         self._kept: list[Move] = []
         self.nodes = 0
+
+    @property
+    def planner(self) -> "Bot":
+        """Where ``scripts/yardstick.py`` finds ``budget`` to change it."""
+        return self
 
     def decide(self, game: Game, decision: Decision, port: GamePort) -> Action:
         listed = [a for a in PORT.legal(game, decision) if not a.disabled_reason]
@@ -64,8 +69,8 @@ class Bot:
             clock, until = self.clock, self.clock() + CEILING_S[self.level]
             late = lambda: clock() > until  # noqa: E731
         looks = []
-        for world in worlds_for_seat(game, self.seat, PORT, [bot_rng(self.rng.getrandbits(64)) for _ in range(self.effort.worlds)]):
-            looks.append(look(world, self.me, self.value, self.effort, late))
+        for world in worlds_for_seat(game, self.seat, PORT, [bot_rng(self.rng.getrandbits(64)) for _ in range(self.budget.worlds)]):
+            looks.append(look(world, self.me, self.value, self.budget, late))
             self.nodes += looks[-1].nodes
             if late is not None and late():
                 break

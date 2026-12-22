@@ -7,6 +7,7 @@ fitted on (``scripts/pokemon_fit.py``), so there is one place that says what the
 from __future__ import annotations
 
 import json
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
@@ -53,6 +54,7 @@ for _name, _cost in MAIN.items():
     LORE.main[CARDS[_name].n] = _cost
 
 
+@lru_cache(maxsize=None)
 def lack(have: str, cost: str) -> int:
     """How many Energy are still wanted for ``cost``."""
     short = 0
@@ -105,7 +107,6 @@ F = FACTS.of
 def damage_now(g: Game, me: int, m: Mon, target: Mon, have: str, spare: int) -> int:
     """The most ``m`` could do to ``target`` were it Active, with ``spare`` more Energy of any kind."""
     best = 0
-    s, foe = g.seats[me], g.seats[1 - me]
     card = g.face(m)
     attacks = card.attacks
     off = spare + (1 if m.tool and g.tool(m) == "Sparkling Crystal" and "tera" in card.tags else 0)
@@ -115,8 +116,6 @@ def damage_now(g: Game, me: int, m: Mon, target: Mon, have: str, spare: int) -> 
             continue
         amount = (a.most or a.amount or _printed)(g, me, m) if (a.most or a.amount) else a.damage
         if amount <= 0:
-            continue
-        if target.damage + amount * 2 + 80 < 0:
             continue
         done = _through(g, me, m, card, target, amount)
         if a.name == "Do the Wave" or a.name == "Rapid Draw":
@@ -148,7 +147,7 @@ def _through(g: Game, me: int, m: Mon, card: Card, target: Mon, amount: int) -> 
 
 def features(g: Game, me: int) -> list[tuple[int, float]]:
     out: list[tuple[int, float]] = []
-    moving = g.mover if g.asked is None or g.phase in ("main", "attack") else g.mover
+    moving = g.mover
     for i in (me, 1 - me):
         _side(g, i, 1.0 if i == me else -1.0, i == moving, out)
     out.append((F["to_move"], 1.0 if moving == me else -1.0))
@@ -164,12 +163,12 @@ def _side(g: Game, i: int, sign: float, moving: bool, out: list[tuple[int, float
     left = g.left(target) if target is not None else 0
     names: set[str] = set()
     mons = s.mons()
-    turn = g.turn
     active = s.active
     # whether a benched one could step up next turn
-    can_leave = active is None or (len(active.energy) >= g.retreat_cost(active) and not active.status)
+    leave = g.retreat_cost(active) if active is not None else 0
+    can_leave = active is None or (len(active.energy) >= leave and not active.status)
     best = 0
-    waters = lightning = 0
+    waters = 0
     spare = 0 if s.attached and moving else 1
     for m in mons:
         card = cards[m.cards[-1]]
@@ -211,7 +210,7 @@ def _side(g: Game, i: int, sign: float, moving: bool, out: list[tuple[int, float
             add((F[status], sign))
         if active.marks:
             add((F["resting"], sign))
-        if len(active.energy) < g.retreat_cost(active) and FACTS and LORE.main[cards[active.cards[-1]].n] == "":
+        if len(active.energy) < leave and LORE.main[cards[active.cards[-1]].n] == "":
             add((F["stuck"], sign))
     if target is not None and best > 0 and left > 0:
         when = "now" if moving else "next"

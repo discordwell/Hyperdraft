@@ -2,12 +2,19 @@
 
 The paintings are PNGs of 1 to 3 MB. Each width is made once and kept beside the matches on the storage volume.
 ``HYPERDRAFT_PICTURES`` names another checkout to read them from (a worktree has none of its own).
+
+The pictures of real Pokémon cards are nobody's here to give out with the code: ``/api/pic/pokemon/<card>`` fetches the
+scan of a served card the first time it is asked for and keeps it on the same volume.
 """
 from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import os
+import threading
+import urllib.request
+from functools import lru_cache
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
@@ -26,11 +33,48 @@ SETS = {
     "scp": ("frontend/public/scp-art", "frontend/dist/scp-art"),
     "clankers": ("frontend/public/clankers-art", "frontend/dist/clankers-art"),
 }
+POKEMON_CARDS = HERE / "src/cards/pokemon/printed/cards.json"
+POKEMON_SCANS = "https://images.pokemontcg.io/{}/{}_hires.png"
 KINDS = (".png", ".jpg", ".jpeg", ".webp")
 router = APIRouter(prefix="/pic", tags=["pictures"])
 
 
+@lru_cache(maxsize=1)
+def _pokemon_served() -> frozenset[str]:
+    return frozenset(card["id"] for card in json.loads(POKEMON_CARDS.read_text()))
+
+
+_fetching = threading.Lock()  # one scan at a time: a board asks for thirty at once
+
+
+def _scan(card: str) -> Path | None:
+    """The scan of a served Pokémon card, fetched if this server has not got it yet."""
+    if card not in _pokemon_served():
+        return None
+    kept = MADE / "pokemon" / f"{card}.png"
+    if kept.is_file():
+        return kept
+    with _fetching:
+        if kept.is_file():
+            return kept
+        try:
+            ask = urllib.request.Request(POKEMON_SCANS.format(*card.rsplit("-", 1)), headers={"User-Agent": "hyperdraft"})
+            with urllib.request.urlopen(ask, timeout=20) as answer:
+                body = answer.read(8_000_000)
+        except OSError:
+            return None
+        if not body.startswith(b"\x89PNG"):
+            return None
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        beside = kept.with_suffix(f".{os.getpid()}")
+        beside.write_bytes(body)
+        beside.replace(kept)
+    return kept
+
+
 def _find(which: str, name: str) -> Path | None:
+    if which == "pokemon":
+        return _scan(name)
     for folder in SETS.get(which, ()):
         found = file_inside(ROOT / folder, name)
         if found is not None and found.suffix.lower() in KINDS and found.stat().st_size > 1024:  # less is a Git LFS pointer
@@ -42,7 +86,8 @@ def _make(source: Path, width: int) -> Path:
     from PIL import Image
 
     stat = source.stat()
-    key = hashlib.sha256(f"{source.relative_to(ROOT)}|{stat.st_size}|{int(stat.st_mtime)}|{width}".encode()).hexdigest()[:24]
+    where = source.relative_to(ROOT) if source.is_relative_to(ROOT) else source.name
+    key = hashlib.sha256(f"{where}|{stat.st_size}|{int(stat.st_mtime)}|{width}".encode()).hexdigest()[:24]
     made = MADE / f"{key}.webp"
     if not made.is_file():
         MADE.mkdir(parents=True, exist_ok=True)

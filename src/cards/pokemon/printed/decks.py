@@ -99,6 +99,21 @@ DECKS: dict[str, dict[str, int]] = {
 }
 
 
+# One sentence for the shelf, and the card on the box.
+LINES: dict[str, str] = {
+    "Charizard": "Brings its own fire, and hits harder with every Prize card you take.",
+    "Chien-Pao": "Throws all the Water on the table into one blow.",
+    "Miraidon": "Fast and simple: big Basics, charged from the top of the deck.",
+    "Gardevoir": "Draws its strength from the discard pile, and pays in pain.",
+    "Dragapult": "Hits the front and scatters damage behind it.",
+    "Festival": "Small Pokémon that attack twice while the festival lasts.",
+}
+FACES: dict[str, str] = {
+    "Charizard": "Charizard ex", "Chien-Pao": "Chien-Pao ex", "Miraidon": "Miraidon ex", "Gardevoir": "Gardevoir ex",
+    "Dragapult": "Dragapult ex", "Festival": "Dipplin",
+}
+
+
 def deck_list(deck: str) -> list[str]:
     """The deck's 60 cards by name."""
     return [name for name, n in DECKS[deck].items() for _ in range(n)]

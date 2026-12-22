@@ -35,3 +35,25 @@ def test_a_painting_comes_at_the_width_asked(client):
                                   "card/%2fetc%2fpasswd", "elsewhere/boat.png"])
 def test_nothing_else_is_served(client, path):
     assert client.get(f"/api/pic/{path}").status_code == 404
+
+
+def test_a_pokemon_scan_is_fetched_once_and_only_for_a_served_card(client, tmp_path, monkeypatch):
+    from io import BytesIO
+
+    from PIL import Image
+    asked = []
+
+    def scan(request, timeout):
+        asked.append(request.full_url)
+        body = BytesIO()
+        Image.new("RGB", (734, 1024), "red").save(body, "PNG")
+        body.seek(0)
+        return body
+
+    monkeypatch.setattr(pictures.urllib.request, "urlopen", scan)
+    for width in (160, 320, 320):
+        assert client.get(f"/api/pic/pokemon/sv3-223?w={width}").headers["content-type"] == "image/webp"
+    assert asked == ["https://images.pokemontcg.io/sv3/223_hires.png"]
+    for other in ("sv3-1", "..%2fsecret", "sv3-223.png"):
+        assert client.get(f"/api/pic/pokemon/{other}").status_code == 404
+    assert len(asked) == 1
