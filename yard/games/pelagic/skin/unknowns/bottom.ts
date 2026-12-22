@@ -12,19 +12,19 @@ export const bottom: Readonly<Record<string,Picture>> = {
   // A lake with a shore, and the shore has some who did not listen. Something shines in it.
   'a3-lake': () => {
     const [X,Y,A,B] = [735,740,620,176], r = sequence(5)
-    const crew = actor('whisk','bottom',760,500,250,{ angle: 34 }) + actor('bosun','bottom',560,400,360,{ angle: 24 })
-    const maren = octopus('bottom',250,520,400,{ arms: { 5: { to: [[380,560],[500,540],[600,600],[640,690],[648,734]] } } })
+    const shore = actor('whisk','bottom',760,500,250,{ angle: 34 }) + actor('bosun','bottom',560,400,360,{ angle: 24 }) +
+      octopus('bottom',250,520,400,{ arms: { 5: { to: [[380,560],[500,540],[600,600],[640,690],[648,734]] } } })
     let rim = '', salt = ''
     for (let i=0; i<64; i++) {
       const a = i*2*PI/64+.03*r(), near = sin(a) > 0 ? 1 : .72
       rim += use('mussel',X+(A+14+20*r())*cos(a),Y+(B+10+12*r())*sin(a)+(near-1)*10,near*(.8+.35*r()),r()*120-60)
     }
     for (let i=0; i<40; i++) salt += oval(X+(A+6)*cos(i*PI/20),Y+(B+4)*sin(i*PI/20),34+18*r(),15+8*r(),p.pearl)
-    return lit(water('bottom',{ pool: [760,560,900,300], far: ['fight',.5], foot: .35, top: 1, shine: .5, light: pale }) + snow(60,3) + ledge('bottom',[[-20,560],[420,540],[900,548],[1400,530],[1990,560]]) + mussel() +
+    return lit(water('bottom',{ pool: [760,560,900,300], far: ['fight',.5], foot: .35, top: 1, shine: .5, light: pale }) + snow(60,3) + ledge('bottom',[[-20,560],[420,540],[900,548],[1400,530],[1990,560]]) + mussel() + define('shore',shore) +
       salt + gradient('lake-water',['#dff0b8','#7fb8ae','#3c6f86','#33456e']) + `<clipPath id="lake"><path d="${ring(X,Y,A,B)}"/></clipPath>` + path(ring(X,Y,A,B),'url(#lake-water)','#4d4a6a',8) +
-      `<g clip-path="url(#lake)">${faint(`<g transform="translate(0 1290) scale(1 -1)">${crew}${maren}</g>`,.36)}${glow(820,800,210,90,'#ffd86a',.95)}${path('M820 752L834 790L880 800L834 810L820 848L806 810L760 800L806 790Z','#fff3b8')}` +
+      `<g clip-path="url(#lake)">${faint(`<g transform="translate(0 1290) scale(1 -1)">${use('shore',0,0)}</g>`,.36)}${glow(820,800,210,90,'#ffd86a',.95)}${path('M820 752L834 790L880 800L834 810L820 848L806 810L760 800L806 790Z','#fff3b8')}` +
       stroke('M250 700Q500 650 700 690M930 660Q1100 660 1240 716M420 860Q560 900 700 890',p.foam,7,.55) + '</g>' + rim +
-      stroke('M604 740a44 12 0 1 0 88 0a44 12 0 1 0 -88 0M570 742a78 22 0 1 0 156 0a78 22 0 1 0 -156 0',p.foam,5,.8) + actor('isopod','bottom',1180,560,260,{ angle: 180 }) + actor('kit_first','bottom',1260,850,170) + crew + maren)
+      stroke('M604 740a44 12 0 1 0 88 0a44 12 0 1 0 -88 0M570 742a78 22 0 1 0 156 0a78 22 0 1 0 -156 0',p.foam,5,.8) + actor('isopod','bottom',1180,560,260,{ angle: 180 }) + actor('kit_first','bottom',1260,850,170) + use('shore',0,0))
   },
   // Bosun has found the best place on the whole sea floor, and he is not coming out of it.
   'a3-warm': () => {

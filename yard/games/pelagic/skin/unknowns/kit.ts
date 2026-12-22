@@ -135,6 +135,8 @@ export const swim = (id: string, x: number, y: number, k: number, angle: number,
   over(angle) ? use(id,x,y,k,angle-180,true,a) : use(id,x,y,k,angle,false,a)
 export const use = (id: string, x: number, y: number, k = 1, angle = 0, flip = false, a = 1) =>
   `<use href="#${id}"${a === 1 ? '' : ` opacity="${round(a*100)/100}"`} transform="translate(${round(x)} ${round(y)})${angle ? ` rotate(${round(angle)})` : ''} scale(${flip ? round(-k*100)/100+' ' : ''}${round(k*100)/100})"/>`
+/** One of the cast drawn a second time in a picture, its ids set apart from the first one's. */
+export const again = (art: string, name: string) => art.replace(/( id="|href="#|url\(#)(?!coat|fade)/g,`$1${name}-`)
 export const define = (id: string, art: string) => `<defs><g id="${id}">${art}</g></defs>`
 
 export { at, band, blob, coat, cos, glow, gradient, oval, p, path, ring, round, sequence, sin, stroke, PI, type At }

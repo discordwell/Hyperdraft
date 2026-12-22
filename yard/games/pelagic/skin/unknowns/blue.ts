@@ -1,5 +1,5 @@
 import { eyeOf } from '../profile.ts'
-import { actor, at, band, coat, define, faint, fine, food, glow, lamp, ledge, line, lit, octopus, oval, p, path, ring, round, sequence, shade, shape, sin, stroke, swim, trail, use, water, type Picture } from './kit.ts'
+import { actor, again, at, band, coat, define, faint, fine, food, glow, lamp, ledge, line, lit, octopus, oval, p, path, ring, round, sequence, shade, shape, sin, stroke, swim, trail, use, water, type Picture } from './kit.ts'
 
 /** A small lanternfish as the school shows it: a dark back over a lit side, and its light round it. */
 const spark = define('spark',glow(0,6,74,46,p.glow,.75) + path('M-34 0L-52 -15L-46 0L-52 15ZM-36 0Q-10 -21 22 -13Q38 -8 42 1Q32 15 6 15Q-18 13 -36 0Z','#24524a',p.ink,3) +
@@ -90,14 +90,14 @@ export const blue: Readonly<Record<string,Picture>> = {
       return faint(shade('hatchetfish','blue',x,y,w,p.foam,{ flip, angle: a }),seen) + faint(shade('hatchetfish','blue',x,y,w-14,'#b9dc74',{ flip, angle: a }),seen*1.6) +
         looking(x,y,w,look,a,flip)
     }
-    const maren = octopus('blue',900,745,430,{ arms: { 4: { to: [[985,690],[1040,600],[1090,560],[1120,580]] } } })
-    const slow = actor('hatchetfish','blue',1215,700,300,{ flip: true, angle: 6 })
+    // Maren, and the one that is slow to go: there below, and nearly gone above.
+    const going = octopus('blue',900,745,430,{ arms: { 4: { to: [[985,690],[1040,600],[1090,560],[1120,580]] } } }) + actor('hatchetfish','blue',1215,700,300,{ flip: true, angle: 6 })
     return lit(water('blue',{ pool: [760,330,900,470], far: ['fight',.24], foot: .75, shine: .9 }) + glow(720,60,960,440,p.foam,.8) +
       gone(1130,215,400,[-.8,.5],4,true) + gone(290,215,380,[.9,.4],-6) + gone(120,560,230,[.8,-.6],-4,false,.16) + gone(700,120,190,[.1,.9],0,false,.16) +
       actor('bosun','blue',320,690,430,{ strike: .8 }) + gone(620,700,200,[-1,.1],-6,true) + actor('whisk','blue',700,395,330,{ recoil: .4 }) +
-      '<linearGradient id="half" x2="0" y2="1"><stop offset=".3" stop-color="#000"/><stop offset=".62" stop-color="#fff"/></linearGradient><mask id="fading" maskUnits="objectBoundingBox"><path d="M0 0H1960V1000H0Z" fill="url(#half)"/></mask>'.replace('id="half"','id="half" gradientUnits="userSpaceOnUse" y1="450" ').replace('x2="0" y2="1"','x1="0" x2="0" y2="960"') +
-      faint(maren,.24) + `<g mask="url(#fading)">${maren.replaceAll('id="maren','id="half-maren').replaceAll('#maren','#half-maren').replaceAll('"smaren','"shalf-maren').replaceAll('#smaren','#shalf-maren')}</g>` +
-      faint(slow,.3) + `<g mask="url(#fading)">${slow}</g>` + looking(1215,700,300,[-.8,-.5],6,true) + glow(1200,790,150,70,p.core,.9))
+      define('going',going) + '<linearGradient id="half" gradientUnits="userSpaceOnUse" x1="0" y1="450" x2="0" y2="960"><stop offset=".3" stop-color="#000"/><stop offset=".62" stop-color="#fff"/></linearGradient>' +
+      '<mask id="fading" maskUnits="userSpaceOnUse" x="0" y="0" width="1960" height="1000"><path d="M0 0H1960V1000H0Z" fill="url(#half)"/></mask>' + faint(use('going',0,0),.27) + `<g mask="url(#fading)">${use('going',0,0)}</g>` +
+      looking(1215,700,300,[-.8,-.5],6,true) + glow(1200,790,150,70,p.core,.9))
   },
   // Bosun looks into the hold, and the hold looks at Bosun. Whisk has found the other end of it.
   'a1-boat': () => {
@@ -130,7 +130,7 @@ export const blue: Readonly<Record<string,Picture>> = {
     const hid = ([[470,700,.9,-60],[560,770,1.1,-96],[660,820,1.15,-80],[770,830,1.2,-104],[880,790,1.1,-70],[960,720,.95,-110],[620,690,.95,-90],[830,700,.95,-84],[720,730,1.1,-92]] as const).map(([x,y,k,a]) => swim('glimmer',x,y,k,a)).join('')
     const pack = trail([[1990,60],[1500,150],[980,70],[420,130],[-60,40]],17).map((s,i) => faint(use('dart',s.x,s.y+(i%3-1)*46,.42+.1*(i%3),s.angle-180,true),.75)).join('')
     return lit(water('blue',{ pool: [700,700,700,330], far: ['fight',.26], foot: 1, top: .8, shine: .5 }) + glow(700,700,560,330,sea,.85) + glimmer +
-      define('dart',actor('pack_squid','blue',0,0,300) + path('M-70 -28Q-58 0 -72 28L-56 26Q-42 0 -54 -30ZM-34 -26Q-22 0 -36 26L-20 24Q-6 0 -18 -26Z',p.red)) + pack + actor('pack_squid','blue',1140,250,640,{ flip: true, angle: -16 }) +
+      define('dart',actor('pack_squid','blue',0,0,300) + path('M-70 -28Q-58 0 -72 28L-56 26Q-42 0 -54 -30ZM-34 -26Q-22 0 -36 26L-20 24Q-6 0 -18 -26Z',p.red)) + pack + again(actor('pack_squid','blue',1140,250,640,{ flip: true, angle: -16 }),'near') +
       hid + octopus('blue',700,560,640,{ arms: { 0: { to: [[560,560],[430,600],[380,720],[420,840],[480,850]] }, 4: { to: [[850,560],[990,590],[1050,700],[1020,830],[950,850]] } } }) +
       use('glimmer',236,428,.8,-8) + actor('bosun','blue',210,560,360,{ angle: -4 }) + actor('whisk','blue',1200,700,230,{ flip: true, recoil: .5 }))
   },
