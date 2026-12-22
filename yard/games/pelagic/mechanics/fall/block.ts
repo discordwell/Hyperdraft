@@ -49,6 +49,8 @@ export const setsForth = (s: FallState, f: Follower): void => void (s.flags[STRU
 export const hasSunk = (s: FallState, f: Follower): void => void (s.flags[STRUCK + bearerId(s, f)] === 1 && (s.flags[STRUCK_SUNK] = (s.flags[STRUCK_SUNK] ?? 0) + 1));
 /** Whether it has set out on a strike this turn. */
 export const hasStruck = (s: FallState, f: Follower): boolean => s.flags[STRUCK + bearerId(s, topOf(s, f))] === 1;
+/** How many of hers have set out on a strike this turn. */
+export const struck = (s: FallState): number => Object.keys(s.flags).filter((k) => k.startsWith(STRUCK)).length;
 /** How many of the others strike this turn: those that have, one gone since too, and those told to. */
 function othersStrike(es: EncSim, s: FallState, f: Follower): number {
   const who = new Set(Object.keys(s.flags).filter((k) => k.startsWith(STRUCK)).map((k) => k.slice(STRUCK.length)));

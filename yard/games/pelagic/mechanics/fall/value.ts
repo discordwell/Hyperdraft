@@ -17,7 +17,7 @@ import { ROSE } from "./ledger.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, deedsOf, keepsakeYield, plus, priceOf } from "./middling.ts";
 import { costNow, eachRise, less, offNow } from "./mana.ts";
-import { EATEN, WOKE, ringPlaces, strikesLeft } from "./own.ts";
+import { EATEN, SMELT, WOKE, ringPlaces, strikesLeft } from "./own.ts";
 import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -235,7 +235,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
   return {
     health: es.run.hp, turn: es.enc.turn,
     hunter: {
-      health: hunter.hp, growth: mark.growth + (s.flags["turn.ate"] ?? 0), sting: mark.stung, pattern: patternRead(es, hunter.enemy), taken: hunter.cursor.taken,
+      health: hunter.hp, growth: mark.growth + (s.flags["turn.ate"] ?? 0) - (s.flags[SMELT] ?? 0), sting: mark.stung, pattern: patternRead(es, hunter.enemy), taken: hunter.cursor.taken,
       frenzies: foe?.stages?.frenzies ?? 99, grow: foe?.stages?.grow ?? 1, rises: risesOf(es, s, hunter), own: foe?.own ?? null, eaten: s.flags[EATEN] ?? 0, woke: s.flags[WOKE] ?? null,
     },
     kin: kinOf(es).map((e) => ({ power: kinPower(es, s, e), health: e.maxHp, pattern: patternRead(es, e.enemy), taken: e.cursor.taken, tapped: foeRead(s, e.uid).tapped, shell: foeOf(es.game, e.enemy)?.shell ?? 0 })),
@@ -281,6 +281,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   let turns = 0;
   const { own } = a.hunter;
   const buried = own?.word === "buried";
+  const smells = own?.word === "smells";
   let eaten = a.hunter.eaten;
   let { woke } = a.hunter;
   let food = a.food;
@@ -449,7 +450,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     const h = woke !== null && turn < a.hunter.frenzies ? (a.hunter.pattern.awake[(turn - woke) % a.hunter.pattern.awake.length] ?? WAITS) : actAt(a.hunter.pattern, a.hunter.taken + k - 1);
     // Of one that strikes once for so much health it has, as many as it has now: what she takes off it first is not seen here.
     const made = own?.word === "fewer" ? h.strikes.slice(0, strikesLeft(hunter, own.each)) : h.strikes;
-    const strikes: { n: number; through: boolean }[] = made.map((x) => ({ n: x.n + growth, through: x.through }));
+    const strikes: { n: number; through: boolean }[] = made.map((x) => ({ n: x.n + growth + (smells ? Math.max(0, food) : 0), through: x.through }));
     for (const x of kin) {
       const does = actAt(x.pattern, x.taken);
       for (let i = 0; i < does.strikes.length; i++) strikes.push({ n: x.power, through: false });
@@ -477,7 +478,9 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
         b.young -= took;
         b.busy = true;
         if (b.young <= 0 && b.whole !== null) [b.power, b.toughness] = [b.whole.power, b.whole.toughness];
-      } else if (food >= 2 && !b.fresh && b.power < PATIENCE * (rounds - 1.5)) {
+      } else if (food >= 2 && !b.fresh && (b.power < PATIENCE * (rounds - 1.5) || (smells && strikeOf(b) * price < 2 * strikes.length * dear))) {
+        // What is eaten is not smelt.
+        if (smells) for (const x of strikes) x.n = Math.max(0, x.n - 2);
         food -= 2;
         b.power += 2;
         b.toughness += 2;
@@ -517,6 +520,17 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     const out: Body[] = [];
     if (!sleeps) for (const b of mine) if (!b.busy && !b.fresh && b.young <= 0 && b.power > 0) out.push(b);
     out.sort((x, y) => y.power - x.power);
+    if (own?.word === "arms") {
+      // Each that strikes brings a strike back: those stay home who are not worth it, and stand before those that come.
+      const arm = own.each + growth;
+      for (let i = out.length - 1; i >= 0; i--) if (strikeOf(out[i]!) * price < arm * dear * 0.5) out.splice(i, 1);
+      const home = mine.filter((b) => !b.busy && !out.includes(b)).sort((x, y) => y.toughness - x.toughness);
+      for (let i = Math.min(own.most, out.length); i > 0 && h.strikes.length > 0; i--) {
+        const b = home.shift();
+        through += b === undefined ? arm : Math.max(0, arm - b.toughness - 1);
+        if (b !== undefined && b.toughness <= arm) fallen.push(b);
+      }
+    }
     const struck = h.tails > 0 ? new Set(out) : null;
     for (const x of kin) {
       if (x.tapped || out.length === 0) continue;

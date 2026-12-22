@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { HUNTER_SPECS } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, hunterOf } from "../content/keys.ts";
+import { strikesOn } from "../mechanics/fall/block.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { enemyParts } from "../wiki/foes.ts";
 import type { Given } from "./helpers/water.ts";
@@ -138,12 +139,29 @@ describe("a hunter's page", () => {
   });
 
   it("of one no striker finds says that guards hit it back, and they do, for what they are worth", () => {
-    expect(linesOf("a3-lizardfish", "Its own rule")).toEqual(["Your strikers cannot find it, but your guards hit it back."]);
+    expect(linesOf("a3-lizardfish", "Its own rule")[0]).toBe("Your strikers cannot find it, but your guards hit it back.");
     const w = new Water({ hunt: "a3-lizardfish", floor: ["grouper", "rockfish"] });
     w.end([["grouper", "s"], ["rockfish", "g>h"]]);
     expect(w.dealt).toBe(3);
     const last = new Water({ hunt: "a3-lizardfish", floor: ["rockfish"], health: 3 });
     expect(last.end([["rockfish", "g>h"]]).state.screen.screen).toBe("reward");
+  });
+
+  // The strikes she is shown before END TURN are the ones that come, whatever her orders make of them.
+  it("of one whose strikes hang on her orders shows them as they will come", () => {
+    const shown = (w: Water, orders: readonly (readonly [string, string])[]): readonly number[] => {
+      const did = orders.map(([k, o]) => ({ follower: w.follower(k).id, kind: o as "s" | "e" }));
+      return strikesOn(w.es, w.s, did).map((x) => x.amount);
+    };
+    const tails = new Water({ hunt: "a3-rattails", floor: ["grouper", "rockfish"], food: 7 });
+    const [first, second] = shown(tails, []);
+    expect(shown(tails, [["grouper", "e"], ["rockfish", "e"]])).toEqual([first! - 4, second! - 4]);
+    expect(tails.end([["grouper", "e"], ["rockfish", "e"]]).hurt).toBe(first! + second! - 8);
+    const arms = new Water({ hunt: "a3-brisinga", floor: ["grouper", "rockfish"] });
+    const alone = shown(arms, []);
+    const both = shown(arms, [["grouper", "s"], ["rockfish", "s"]]);
+    expect([alone.length, both.length, both.slice(0, 2)]).toEqual([2, 4, alone]);
+    expect(arms.end([["grouper", "s"], ["rockfish", "s"]]).hurt).toBe(both.reduce((a, b) => a + b, 0));
   });
 
   it("gives who comes, and on which turns", () => {

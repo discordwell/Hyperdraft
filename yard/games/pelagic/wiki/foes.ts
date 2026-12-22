@@ -17,6 +17,7 @@ import { FIGHTS, KIN, hunterOf } from "../content/keys.ts";
 import { KINDS } from "../content/map.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
+import type { OwnRule } from "../mechanics/types.ts";
 import { numberWord, ragesThrough } from "../mechanics/fall/words.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -48,11 +49,13 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a3-first-slime": "Hagfish tied in a knot, in a cloud of their own slime.",
   "a3-first-shells": "A woodlouse of the sea bed, as long as a cat. It can live for years on one meal.",
   "a3-first-frozen": "Squid of Carmine's pack, pale with cold, who do not leave until he says.",
+  "a3-rattails": "Big blunt heads and bodies that thin away to a whip. They come up the current to a dead thing with their noses in the mud.",
   "a3-lizardfish": "Two eyes and a row of teeth in the mud. The rest of it is under there too, and it does not move until something comes close.",
   "a3-wavers": "A pale crab with no eyes and arms like mops. It is not waving at anybody: it grows its food in the hair on them.",
   "a3-carrier": "A crab on tall thin legs, holding a live sponge over itself with the last pair. It goes nowhere without it.",
   "a3-unfed": "It has not eaten since before the crab was hatched, and it is not fussy.",
   "a3-spider": "A sea spider as wide as Bosun is long.",
+  "a3-brisinga": "A starfish with eleven thin arms held up in the current. Every arm shuts on whatever touches it.",
   "a3-goosebeak": "A whale with a beak and old white scars. No other animal that breathes air goes this deep, and even this one has to go back up.",
   "a3-phantom": "A dark red bell as wide as a room, and under it four arms like ribbons, each as long as a bus.",
   "boss-3": "Maren's cousin, who leads the pack. He wants the whole whale for it, and his pack eats its own slow ones.",
@@ -168,13 +171,22 @@ function mealLines(key: FightKey): string[] {
   return [kinOf(key).length === 0 ? "It never eats." : "It never eats, and neither do its kin."];
 }
 
+/** What more there is to say of a hunter's own rule than its plate has room for. */
+function ownMore(own: OwnRule, first: Turn): string[] {
+  const start = first.reduce((n, m) => n + (m.does === "grow" ? m.n : 0), 0);
+  if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink counts from the turn after."];
+  if (own.word === "arms") return [`Each of those is a light strike for ${onRegular(own.each) + start}, or for ${own.each + start} on Hard, and grows with its others. One that strikes more than once still counts as one.`];
+  if (own.word === "buried") return ["Tricks, Vents and Sting find it as ever."];
+  return [];
+}
+
 function hunterParts(key: FightKey): OwnPart[] {
   const h = huntOf(key);
   const { food, kit } = given(FIGHT_SPECS, key);
   const grows = h.turns[0].some((m) => m.does === "grow");
   return [
     { title: "Who it is", lines: [given(WHO, key)] },
-    ...(h.own === undefined ? [] : [{ title: "Its own rule", lines: [h.own.says] }]),
+    ...(h.own === undefined ? [] : [{ title: "Its own rule", lines: [h.own.says, ...ownMore(h.own, h.turns[0])] }]),
     { title: "Turn by turn", place: "moves", lines: [`${grows ? "The numbers count what it Grows on turn 1. " : ""}Every light strike has Through.`, ...turnLines(key), ...(h.dark === true ? ["It is dark, so its numbers show only while a follower with Glow stands on your floor."] : [])] },
     { title: "Who comes", lines: arrivalLines(key) },
     { title: "What it eats", lines: [...(food === undefined ? [] : [kit === true ? `The whale lies here, so the fall opens on ${food} food.` : `The fall opens on ${food} food.`]), ...mealLines(key)] },

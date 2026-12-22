@@ -306,6 +306,7 @@ export function huntBegins(es: EncSim, s: FallState): void {
   });
   if (es.enc.outcome !== null) return;
   ownHears(es, s, "begins");
+  for (const e of es.enc.enemies) if (!isKin(es, e)) takesForm(es, s, e);
   s.flags[HUNTS] = 1;
   for (const e of es.enc.enemies) holdsStill(es, s, e);
 }
@@ -328,6 +329,7 @@ export function holdsStill(es: EncSim, s: FallState, e: EnemyState): void {
 export function huntRests(es: EncSim, s: FallState): void {
   const here = new Set(es.enc.enemies.map((e) => String(e.uid)));
   for (const uid of Object.keys(s.foes)) if (!here.has(uid)) delete s.foes[uid];
+  ownHears(es, s, "over");
   const hunter = theHunter(es);
   if (hunter !== null) foeGrows(es, s, hunter, s.flags[ATE] ?? 0);
   for (const e of es.enc.enemies) {
