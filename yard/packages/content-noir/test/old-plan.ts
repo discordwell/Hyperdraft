@@ -6,8 +6,9 @@
 import type { Content } from "@yard/core";
 import { fights as act1 } from "../src/act1/fights/index.ts";
 import { fightsPack } from "../src/act2/fights/index.ts";
+import { fightsPack as act3 } from "../src/act3/fights/index.ts";
 
-const NEW = [{ cases: act1.map((f) => f.case), enemies: act1.flatMap((f) => f.enemies) }, fightsPack];
+const NEW = [{ cases: act1.map((f) => f.case), enemies: act1.flatMap((f) => f.enemies) }, fightsPack, act3];
 const cases: ReadonlySet<string> = new Set(NEW.flatMap((p) => p.cases.map((c) => c.id)));
 const enemies: ReadonlySet<string> = new Set(NEW.flatMap((p) => p.enemies.map((e) => e.id)));
 

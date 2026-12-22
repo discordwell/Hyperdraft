@@ -20,7 +20,8 @@ import { edit, enc, gameWith, start, sym, noir } from "./verify/helpers.ts";
 const SLOT = "upgrade_slot";
 const game = gameWith({ cards: [sym(SLOT)] });
 const UID = cardUid(1);
-const playable = Object.values(noir.content.cards).filter((c): c is Exclude<CardDef, { type: "junk" }> => c.type !== "junk");
+// A favor is a card nobody upgrades: it is thrown once, off the rack.
+const playable = Object.values(noir.content.cards).filter((c): c is Exclude<CardDef, { type: "junk" }> => c.type !== "junk" && c.favor !== true);
 
 const firstLegal = (s: GameState): Action => legalActions(game, s)[0]!.action;
 const go = (s: GameState, a: Action): GameState | null => {

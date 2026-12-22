@@ -172,6 +172,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.progress.meter?.filled ?? 0;
     case "enemies":
       return enc.enemies.length;
+    case "beaten":
+      return enc.defeated.length;
     case "aboutToAttack":
       return enc.enemies.filter((e) => aboutToAttack(es, e)).length;
     case "energy":

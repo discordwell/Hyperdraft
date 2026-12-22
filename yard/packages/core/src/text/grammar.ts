@@ -178,6 +178,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return `${enemyName(tc, c.enemy)} on the board`;
     case "enemies":
       return "enemy on the board";
+    case "beaten":
+      return "man you've beaten here";
     case "aboutToAttack":
       return "enemy about to attack";
     case "energy":
@@ -220,6 +222,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return `the number of ${enemyNames(tc, c.enemy)} on the board`;
     case "enemies":
       return "the number of enemies on the board";
+    case "beaten":
+      return "the number of men you've beaten here";
     case "aboutToAttack":
       return "the number of enemies about to attack";
     case "energy":
@@ -268,6 +272,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     }
     case "enemies":
       return `if ${n} ${more} enemies are on the board`;
+    case "beaten":
+      return `if you've beaten ${n} ${more} men here`;
     case "aboutToAttack":
       return atLeast && n === 1 ? "if an enemy is about to attack" : !atLeast && n === 0 ? "if no enemy is about to attack" : `if ${n} ${more} enemies are about to attack`;
     case "enemiesNamed":
