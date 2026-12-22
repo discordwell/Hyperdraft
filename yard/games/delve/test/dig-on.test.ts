@@ -72,12 +72,13 @@ describe("dig on (rule course.dig-on)", () => {
   it("says its ore and who goes ahead before it is pressed, and does both, three times at a fight", () => {
     let s = after(1);
     expect([t.digOnOre, t.digOnMost]).toEqual([[1, 2, 3], 3]);
-    const has = t.digOnHealth[0]!.map((_, i) => 16 + t.digOnHealth[0]!.slice(0, i + 1).reduce((a, n) => a + n, 0));
+    // The first dig wakes the wolf, with its own 16; the second gives it twice the step, the third three times.
+    const has = [0, 2, 5].map((n) => 16 + t.digOnHealth[0]! * n);
     expect(offer(s)!.price).toBe(`A Starving Wolf (${has[0]} health) goes to wait with the Great Tor`);
     const ore = oreIn(s, t.seamMetal[0]!);
     for (const n of [1, 2, 3]) {
       s = press(s, KEY);
-      expect([s.screen.screen, oreIn(s, t.seamMetal[0]!) - ore, waitsIn(s.run)]).toEqual(["reward", n, { kind: "delve_wolf", level: 1, more: has[n - 1]! - 16 }]);
+      expect([s.screen.screen, oreIn(s, t.seamMetal[0]!) - ore, waitsIn(s.run)]).toEqual(["reward", n, { kind: "delve_wolf", level: 1, ...(n === 1 ? {} : { more: has[n - 1]! - 16 }) }]);
       if (n < 3) expect(offer(s)!.price).toBe(`The Starving Wolf waiting with the Great Tor comes with ${has[n]} health, not ${has[n - 1]}`);
     }
     expect(offer(s)).toBeUndefined();
@@ -93,7 +94,9 @@ describe("dig on (rule course.dig-on)", () => {
     }
   }, 120_000);
 
-  it("costs more each time at one fight, and starts again at the next", () => {
+  // 2026-12-22: the price began again at every fight, and a test player who read it dug twice after each: six times before
+  // the Great Tor, who then ended nearly three times as many of its runs.
+  it("costs more each time in one act, at this fight or the next, and starts again in the next act", () => {
     for (const act of [1, 2, 3]) {
       const first = after(act);
       const adds: number[] = [];
@@ -104,13 +107,18 @@ describe("dig on (rule course.dig-on)", () => {
         s = press(s, KEY);
       }
       const own = weightOf(game, first.run, waitsIn(s.run)!.kind, 1).hp;
-      expect(adds).toEqual(t.digOnHealth[act - 1]!.map((n, i) => n + (i === 0 ? own : 0)));
-      // The act's first dig brings the foe itself too, and is still the cheapest.
+      const step = t.digOnHealth[act - 1]!;
+      expect(adds).toEqual([own, step * 2, step * 3]);
+      // The one that wakes him is the cheapest.
       expect([...adds].sort((a, b) => a - b)).toEqual(adds);
       // Another fight won in the act: its face is fresh, and the one who waits is the same.
-      s.run.mech![COURSE] = { ...(s.run.mech![COURSE] as CourseRun), on: { act, stop: "another", n: 3 } } as unknown as Json;
+      s.run.mech![COURSE] = { ...(s.run.mech![COURSE] as CourseRun), on: { act, stop: "another", n: 3, all: 3 } } as unknown as Json;
       const again = here(s);
-      expect([again.left, again.more.who.hp - again.more.was!.hp]).toEqual([3, t.digOnHealth[act - 1]![0]]);
+      expect([again.left, again.more.who.hp - again.more.was!.hp]).toEqual([3, step * 4]);
+      // And in the next act.
+      s.run.mech![COURSE] = { ...(s.run.mech![COURSE] as CourseRun), on: { act: act + 1, stop: "another", n: 3, all: 9 } } as unknown as Json;
+      const fresh = here(s);
+      expect([fresh.left, fresh.more.who.hp - fresh.more.was!.hp]).toEqual([3, step]);
     }
   }, 120_000);
 
@@ -132,7 +140,7 @@ describe("dig on (rule course.dig-on)", () => {
     }
   }, 120_000);
 
-  it("is worth less to the test players each time at one fight: the ore is the same and its price goes up", () => {
+  it("is taken once or twice in Act 1 by the test players, and then left: the ore is the same and its price goes up", () => {
     let s = after(1);
     const worth = [0, 1, 2].map(() => {
       const w = digOnWorth(game, s.run, here(s));
@@ -141,7 +149,6 @@ describe("dig on (rule course.dig-on)", () => {
     });
     expect(worth[0]).toBeGreaterThan(worth[1]!);
     expect(worth[1]).toBeGreaterThan(worth[2]!);
-    // The first is taken, the last left.
     expect([worth[0]! > 0, worth[2]! > 0]).toEqual([true, false]);
   }, 120_000);
 
@@ -150,6 +157,6 @@ describe("dig on (rule course.dig-on)", () => {
     const held = s.run.mech![COURSE] as CourseRun;
     expect(held.on).toBeUndefined();
     const then = press(s, KEY).run.mech![COURSE] as CourseRun;
-    expect(then).toEqual({ ...held, ore: then.ore, on: { act: 1, stop: s.run.map!.at, n: 1 } });
+    expect(then).toEqual({ ...held, ore: then.ore, on: { act: 1, stop: s.run.map!.at, n: 1, all: 1 } });
   }, 120_000);
 });
