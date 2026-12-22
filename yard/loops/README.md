@@ -294,6 +294,12 @@ expert's choices (in the slow tier).
    its place. One to five minutes a game after `pnpm client:build --game <id>`; it writes `facts/hand.json`, which
    `screen.a-click-keeps-the-card` reads. That check advises.
 
+   `pnpm yard touch --game <id>` (`loops/touch.ts`) asks more of fewer states: every card of the pool, the ones no frame
+   deals among them, on one fight; whether what a card asks can be answered; and every control pressed once. A state is a
+   frame of the page's own with the card put in its hand (`touch-state.ts`), so with `--at <url>` it reads any served
+   build, an old one too. A choice nothing drawn answers is a finding, which `yard playable` holds a build for; every
+   other line advises.
+
 ### How the frames pass works
 
 `packages/client/gfx/run.ts` serves `dist/` on port 4831 and opens four pages in Playwright's Chromium in its new

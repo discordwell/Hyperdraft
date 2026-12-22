@@ -176,6 +176,7 @@ export class Toucher {
       const at = await this.now();
       if (at.legal.length === 0) break;
       const waits = at.pending !== null;
+      await this.goOn();
       const shown = await this.page.evaluate(() => (window as unknown as Win).__touch.answers());
       if (!waits && shown.length > 0) break;
       const name = at.pending ?? `the ${at.kind} page`;
@@ -199,6 +200,19 @@ export class Toucher {
       taken.push(key);
     }
     return { asked, none, faults: [] };
+  }
+
+  /** Presses past what is drawn over the page that takes a press to go on and is no action of the rules (page.ts `moveOn`). */
+  private async goOn(): Promise<void> {
+    for (let i = 0; i < 12; i++) {
+      const on = await this.point("[data-move-on]:not([data-action-key])");
+      if (on === null) return;
+      const before = await this.drawn();
+      await this.press(on);
+      await this.rest();
+      await this.settle();
+      if ((await this.drawn()) === before) return;
+    }
   }
 
   private act = (key: string): Promise<boolean> => this.page.evaluate(async (k) => (await (window as unknown as Win).__yard.act(k)).ok, key);

@@ -59,8 +59,10 @@ help them:
 | Command | What it does |
 |---|---|
 | `pnpm yard play --game X --live` | serves it, shows each save, and says a type error over the page |
-| `pnpm yard playable --game X` | plays it through in under a minute: sixty runs of the rules and one in a browser. Before every link |
+| `pnpm yard playable --game X` | plays it through in a minute or two: sixty runs of the rules, one in a browser, and each card played once there for what it asks. Before every link |
 | `node loops/page-speed.ts --game X` | after `pnpm client:build --game X`: the wait from the press on Hard until the page moves freely, and the milliseconds of a frame, its draw calls and triangles, where the run begins and in a fight; with `--act 3`, a fight of act 3 at its fullest, and as it moves from its start to its end. On a machine with a graphics card |
 | `pnpm play --game X` | the same game in the terminal, for reading what a fight really says |
 | `pnpm sim:runs --game X --skill expert --runs 60` | how often it is won, how long it runs, where runs end |
+| `pnpm client:build --game X`, then `pnpm yard touch --game X` | puts each card in a real hand and uses it every way a player would, answers what it asks, and presses every control. It says what leads nowhere, worst first, each with the command that shows it. `--card "Name"` tries one. A few minutes |
+| `pnpm yard look --game X`, then `pnpm yard look press "End turn"` | a browser that stays open and takes one order at a time: `state <card>`, `press`, `hover`, `drag <card> to <foe, table or hand>`, `key`, `picture`, `said`, `close`. Each order gives a picture; `said` is only what is drawn, so a player who judges the screen can be handed it |
 | `pnpm client:build --game X`, then `pnpm gfx:hand --game X` | takes up the cards of every kind of hand in a browser and says which do not answer. It reads the last build |
