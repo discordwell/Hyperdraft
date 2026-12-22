@@ -1,12 +1,12 @@
 // What her choices are worth: the fights of whole runs fought again, each with one thing about the run changed. Fights are
 // paired, the same foes with the same shuffles at the same health, so forty decks say what four hundred whole runs would.
 //
-//   node games/only-skating/players/again.ts --play --out DIR [--runs 40] [--from 0] [--workers 3] [--seconds 60]
+//   node games/only-skating/players/again.ts --play --out DIR [--player giftless] [--runs 40] [--from 0] [--workers 3] [--seconds 60]
 //   node games/only-skating/players/again.ts --fight --out DIR [--arms as,cards-other] [--workers 3] [--seconds 60]
 //   node games/only-skating/players/again.ts --ones --out DIR [--rows 12] [--workers 3] [--seconds 60]
 //   node games/only-skating/players/again.ts --read DIR [DIR2 ...]
 //
-// `--play`: whole runs of the careful player (rows.ts) on Hard, to Act 4's door: every fight from Act 2 on is kept as it
+// `--play`: whole runs of a player of rows.ts, the careful one unless named, on Hard, to Act 4's door: every fight from Act 2 on is kept as it
 // stood before it began, with what she was offered beside each card and part she has. `--fight`: each kept fight fought
 // again in every arm. Both write a line as soon as it is known and skip what is there, so a stopped job goes on where it was.
 //
@@ -236,12 +236,15 @@ type Job = { readonly do: "play"; readonly seed: number } | { readonly do: "figh
 if (!isMainThread && (workerData as { readonly again?: string } | null)?.again !== undefined) {
   compareRiskWrites(false);
   const dir = (workerData as { readonly again: string }).again;
-  const bot = playerOf("careful");
+  const careful = playerOf("careful");
+  const { player } = workerData as { readonly player: string };
+  // The fights are fought by the careful player whoever came to them, so that two players' tables differ by their runs.
+  const plays = player === "careful" ? careful : playerOf(player);
   let runs: Map<number, Played> | null = null;
   parentPort!.on("message", (j: Job) => {
-    if (j.do === "play") return parentPort!.postMessage(playOut(j.seed, bot));
+    if (j.do === "play") return parentPort!.postMessage(playOut(j.seed, plays));
     runs ??= new Map(lines<Played>(join(dir, "kept.jsonl")).map((r) => [r.seed, r]));
-    parentPort!.postMessage(fightOut(runs.get(j.run)!, j.n, j.arm, j.theirs, bot));
+    parentPort!.postMessage(fightOut(runs.get(j.run)!, j.n, j.arm, j.theirs, careful));
   });
 } else if (isMainThread && process.argv[1]?.endsWith("players/again.ts") === true) {
   const arg = (name: string): string | undefined => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
@@ -279,7 +282,7 @@ if (!isMainThread && (workerData as { readonly again?: string } | null)?.again !
     let done = 0;
     await Promise.all(
       Array.from({ length: Math.min(Number(arg("--workers") ?? 3), jobs.length) }, () => new Promise<void>((end, fail) => {
-        const w = new Worker(new URL(import.meta.url), { workerData: { again: dir } });
+        const w = new Worker(new URL(import.meta.url), { workerData: { again: dir, player: arg("--player") ?? "careful" } });
         const next = (): void => {
           const j = Date.now() > until ? undefined : jobs.shift();
           if (j === undefined) void w.terminate().then(() => end());
