@@ -113,3 +113,16 @@ def test_johann_casts_an_instant_from_the_top_of_the_library_but_no_creature():
     t.cast(shock, [t.opp.id])
     t.resolve()
     assert t.life(t.opp) == 18
+
+
+def test_johann_gives_one_cast_from_the_top_each_turn_whatever_else_is_cast():
+    t = Table()
+    t.card(WOE, "Johann, Apprentice Sorcerer")
+    t.lands("Mountain", 4)
+    first, second = t.any_card("Shock", ZoneType.LIBRARY), t.any_card("Shock", ZoneType.LIBRARY)
+    t.state.zones[f"library_{t.you.id}"].objects = [first.id, second.id]
+    t.cast(t.any_card("Shock", ZoneType.HAND), [t.opp.id])  # from the hand: Johann's is still there
+    t.resolve()
+    t.cast(first, [t.opp.id])
+    t.resolve()
+    assert t.life(t.opp) == 16 and t.offered(second) == []

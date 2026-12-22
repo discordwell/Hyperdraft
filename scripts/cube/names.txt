@@ -222,7 +222,7 @@ Cruel Celebrant
 Sprite Dragon
 Putrefy
 Dreg Mangler
-Skyknight Legionnaire
+Boros Charm
 Master Biomancer
 # no colour
 Bonesplitter
