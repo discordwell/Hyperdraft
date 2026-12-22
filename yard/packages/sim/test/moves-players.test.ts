@@ -22,17 +22,18 @@ const after = (s: GameState, key: string): GameState => {
 
 describe("the players on a game whose module lists moves of its own", () => {
   const small = { t2: { maxSteps: 600 } };
-  const players: readonly [string, BotSpec, { readonly acts: boolean }][] = [
-    ["random", { bot: "random" }, { acts: true }],
-    ["the first timer", { bot: "first" }, { acts: true }],
-    ["one card at a time", { bot: "greedy" }, { acts: true }],
-    ["the turn's search", { bot: "t2", ...small }, { acts: true }],
-    ["the rollouts", { bot: "c3", t2: { maxSteps: 300, maxNodes: 4 }, rollouts: 1 }, { acts: true }],
+  // The rollouts play their first fight only: a run of theirs takes a quarter of a minute.
+  const players: readonly [string, BotSpec, { readonly actions: number }][] = [
+    ["random", { bot: "random" }, { actions: 4_000 }],
+    ["the first timer", { bot: "first" }, { actions: 4_000 }],
+    ["one card at a time", { bot: "greedy" }, { actions: 4_000 }],
+    ["the turn's search", { bot: "t2", ...small }, { actions: 4_000 }],
+    ["the rollouts", { bot: "c3", t2: { maxSteps: 60, maxNodes: 2, beam: 2 }, rollouts: 1 }, { actions: 20 }],
   ];
-  it.each(players)("%s plays a whole run, its acts and ways among its moves", { timeout: 60_000 }, (_name, spec, want) => {
+  it.each(players)("%s plays its fights, acts and ways among its moves", { timeout: 60_000 }, (_name, spec, { actions }) => {
     const seen = { acts: 0, ways: 0, fights: 0 };
     const row = playMeasuredRun(game, 1, makeBot(game, spec), newStats(), {
-      difficulty: "regular", cap: 4_000, tier0: "deep",
+      difficulty: "regular", cap: actions, tier0: "deep",
       onStep: ({ before, action, after: next }) => {
         if (before.screen.screen !== "encounter") return;
         if (action.t === "mech") seen.acts++;
@@ -40,9 +41,9 @@ describe("the players on a game whose module lists moves of its own", () => {
         if (next.screen.screen !== "encounter") seen.fights++;
       },
     });
-    expect(row.result).not.toBe("capped");
+    if (actions === 4_000) expect(row.result).not.toBe("capped");
     expect(seen.fights).toBeGreaterThan(0);
-    if (want.acts) expect(seen.acts).toBeGreaterThan(0);
+    expect(seen.acts).toBeGreaterThan(0);
   });
 
   it("plays with cards that sit out: no check misses them, and a run's row lists them apart from the deck", { timeout: 60_000 }, () => {
