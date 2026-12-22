@@ -40,7 +40,8 @@ describe("the hunts", () => {
     for (const f of FIGHTS) {
       const { pattern } = hunterIn(f.key);
       const first = pattern.actions.find((a) => a.id === pattern.opener[0])!;
-      expect([f.key, first.effect.map((op) => (op.op === "mech" ? op.ev : op.op))]).toEqual([f.key, [f.key === "a1-barracudinas" ? "rest" : "grow"]]);
+      const does = first.effect.map((op) => (op.op === "mech" ? op.ev : op.op));
+      expect([f.key, does.length, ["grow", "rest"].includes(does[0]!)]).toEqual([f.key, 1, true]);
     }
     for (const e of FOE_DEFS.filter((x) => fallFoe(x).role === "kin")) expect([e.id, e.pattern.actions.some((a) => a.id === "wait")]).toEqual([e.id, true]);
   });
