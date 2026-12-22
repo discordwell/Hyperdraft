@@ -50,7 +50,7 @@ export function handCardText(es: EncSim, uid: CardUid): string {
   const def = defOf(es.game, es.run, uid);
   const tier = es.run.deck[uid]?.tier ?? 0;
   // A card a module fires has the module's words (X4b): its face's operations are not what it does.
-  const words = mechCardText(es.game, def, tier, es.run.relics);
+  const words = mechCardText(es.game, def, tier, es.run.relics, { run: es.run, fight: es, inHand: uid });
   if (words !== null) return words;
   const upgraded = tier > 0;
   const later: TextCtx = { game: es.game, combat: { es, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false }, countsUnknown: true } };
@@ -61,6 +61,16 @@ export function handCardText(es: EncSim, uid: CardUid): string {
   const each = aimed ? es.enc.enemies.map((e) => effectSentences(playParts(es, uid, e.uid), face.effect)) : [blind];
   const body = blind.map((s, k) => (each.length > 0 && each.every((t) => t[k] === each[0]![k]) ? each[0]![k]! : s));
   return cardText(later, def, upgraded, body);
+}
+
+/**
+ * The fight as each part of a hand card's effect starts, were it played now with no target: what a module reads a count
+ * from for the number on its card's face (mechanic.ts `cardText`, `CardNow`), so the number is what the play would read.
+ * Past a part that waits for a choice, needs its target or meets a card not seen, the fight as that part leaves it.
+ */
+export function partsNow(es: EncSim, uid: CardUid): (part: number) => EncSim {
+  const at = playParts(es, uid, null);
+  return (part) => at(part).combat!.es;
 }
 
 /**

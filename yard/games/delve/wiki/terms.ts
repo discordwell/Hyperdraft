@@ -187,7 +187,7 @@ const OP_SAYS: OpSays = {
   digAll: () => ({ makes: [T.ore, T.noise], reads: [T.seam] }),
   seamAdd: () => ({ reads: [T.seam] }),
   oreExtra: () => ({ makes: [T.ore] }),
-  oreTwice: () => ({ makes: [T.ore] }),
+  oreAgain: () => ({ makes: [T.ore] }),
   again: () => NONE,
   acrossGap: () => NONE,
   drawNext: () => NONE,
@@ -390,6 +390,9 @@ const SNAPS = foeNames((d) => (d.snaps ?? 0) > 0);
 /** The spikes, by their names: the cards whose kind is a spike. */
 const SPIKES = Object.values(game.content.cards).flatMap((def) => (def.type !== "junk" && cardData(game, def.id)?.kind === "spike" ? [def.name] : []));
 
+/** What skipping the cards a fight offers pays in gold (core `passPay`). */
+const PASS_GOLD = game.content.economy.passPays?.gold ?? 0;
+
 /**
  * The gold page's way to more gold, each keepsake that pays it by name (delve-wiki, 2026-12-21: with only "Fights pay
  * gold." the ask answered "how do I get more gold?" with Toll Jar's pay as a rule of the game).
@@ -492,6 +495,7 @@ export const terms: GameTerms = {
         "A card's tier is its metal: wood, stone, bluesilver, lake-iron, then roots-metal, each stronger than the last.",
         "The forge raises a card's tier after a fight.",
         "In a Work a card fires at its tier, raised by every tier it gained to its left. A gained tier lasts this Work, stacks, and has no top.",
+        "A lifted card hits, guards and digs for more. The tiers, the lights and the cards a card gives go by its own metal, so only the forge raises those.",
         "A card that fires a tier higher for the rest of the fight keeps that tier until the fight ends.",
       ],
       rules: ["course.tier", "course.forge"],
@@ -798,7 +802,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["digs?", "dug", "digging"],
       short: "A card that digs, laid on the seam's face, takes ore from the seam. Each ore dug makes one noise.",
-      page: ["A card that digs, laid on the seam's face, digs ore in place of the rest of its words.", "Each ore dug makes one noise, unless a Muffle to its left quiets it.", "Ore dug goes to the pack as the fight is won."],
+      page: ["A card that digs, laid on the seam's face, digs ore in place of the rest of its words.", "Each ore dug makes one noise, unless a Muffle to its left quiets it. Ore shaken loose is no dig, and is heard all the same.", "Ore dug goes to the pack as the fight is won."],
       rules: ["course.face", "noise.heard"],
     }),
     row({
@@ -921,17 +925,18 @@ export const terms: GameTerms = {
       forms: ["gold"],
       canonical: "gold",
       short: "The run's money. Fights pay it, and the Trader takes it.",
-      page: ["Fights pay gold.", MORE_GOLD, "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
+      page: ["Fights pay gold.", ...(PASS_GOLD > 0 ? [`Skipping the cards a fight offers pays ${PASS_GOLD} more.`] : []), MORE_GOLD, "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
       rules: [],
     }),
-    // The deals (deals/): each says its own face here, as on every page.
+    // The deals (deals/): each says its own face here, as on every page. Whose wagers they are is not said: the King is
+    // a foe this wiki hides until asked.
     row({
       id: T.wager,
       name: "wager",
       kind: "term",
       forms: ["[Ww]agers?"],
-      short: "A deal with the King Under you can take as you start a run on Hard: a gift with a catch, and both last the whole run.",
-      page: ["Win a run on Hard, and the King Under lays out wagers each time you start one on Hard. You take one or none.", "A wager is a gift with a catch, and both last the whole run.", ...dealsOf(game).map((d) => `${d.name}: ${d.face}`)],
+      short: "A deal you can take as you start a run on Hard: a gift with a catch, and both last the whole run.",
+      page: ["Win a run on Hard, and wagers are laid out each time you start one on Hard. You take one or none.", "A wager is a gift with a catch, and both last the whole run.", ...dealsOf(game).map((d) => `${d.name}: ${d.face}`)],
       rules: [],
     }),
     row({

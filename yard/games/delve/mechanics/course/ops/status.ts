@@ -15,7 +15,7 @@ import { STATUSES, STATUS_ID } from "../../../content/statuses.ts";
 import type { Built, FoeRef, OpOf, StatusUnit, StatusWord, Who } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import { SCALES } from "../scales.ts";
-import { sizeAt } from "../tiers.ts";
+import { amountAt, sizeAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import { SCALE_OF, countAtLeaf, countWords } from "./counts.ts";
 import { keptTiers } from "./edges.ts";
@@ -144,15 +144,15 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
   // S1 (Wedge, Adze, Sap, Find the Grain, Spit on Your Hands, Moonstone; Plug Drill on the face): its size at the card's tier.
   status: {
     part: "P-quarry",
-    fields: { who: is.or(is.who, is.word("self")), status: is.status, stacks: is.size },
+    fields: { who: is.or(is.who, is.word("self")), status: is.status, stacks: is.or(is.size, is.steps) },
     fire: (op, x) => {
-      const n = sizeAt(x.r.t, op.stacks, x.tier);
+      const n = amountAt(x.r.t, op.stacks, x.tier, x.s.tier);
       if (n <= 0) return;
       for (const u of unitsOf(x, op.who)) x.port.status(u, op.status, n, x.s.uid);
     },
     words: (op, s) => (op.who === "self" ? `you gain ${s.n(op.stacks)} ${statusName(op.status)}` : `${SUBJECT[op.who]} gains ${s.n(op.stacks)} ${statusName(op.status)}`),
     // A thing that stands puts it on at every Work (Moonstone).
-    worth: (op, _n, thing, r) => stacksWorth(op.status, sizeAt(r.t, op.stacks, thing.tier), op.who === "self" ? 1 : foesNamed(op.who, r), op.who === "self", r),
+    worth: (op, _n, thing, r) => stacksWorth(op.status, amountAt(r.t, op.stacks, thing.tier, thing.tier), op.who === "self" ? 1 : foesNamed(op.who, r), op.who === "self", r),
     scales: () => [],
   },
   // S2 (Pen Them In by the walls, Bright as Day by the lights): its size for each of its count, as the Work counts it.
