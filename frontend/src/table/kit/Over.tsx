@@ -159,7 +159,7 @@ export function Announce() {
       {held && (
         <div className="t-announce-card" key={`${coming.n} ${held.id}`} data-card={held.id}>
           <div ref={card} className="t-announce-face">{face ? <Face id={held.id} card={face} size="large" /> : <CardBack />}</div>
-          {text && <p className="t-announce-words"><Words text={text} terms={game.terms ?? {}} /></p>}
+          {text && <p className="t-announce-words"><Words text={text} terms={game.terms ?? {}} draw={game.signs} /></p>}
         </div>
       )}
       {lines.map((spot) => (

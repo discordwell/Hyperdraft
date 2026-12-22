@@ -111,7 +111,7 @@ export function Plate({ id, spot, ghost, fall, then, count, mine }: {
   const more = num((stays ? next! : card).counters?.['+1/+1']);
   return (
     <div className="ty-plate" data-ghost={ghost ? '' : undefined} data-doom={fall?.dies ? '' : undefined} style={at}>
-      <span className="ty-tag" ref={bind(`stat:${id}.damage`)}>
+      <span className="ty-tag">
         {waits(card, mine) && SNAIL}
         {half > 0 && <span className="ty-signs">{all.slice(0, half).map(sign)}</span>}
         <span className="ty-pt" data-new={changes ? '' : undefined} aria-label={`${shown.p} power, ${shown.t} toughness left`}>

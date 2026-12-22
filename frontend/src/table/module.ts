@@ -74,6 +74,8 @@ export interface GameModule<B extends Board = Board> {
   /** What each word on the cards means, for hover. The key is the word as it is printed. */
   terms?: Readonly<Record<string, string>>;
   about?: (card: CardOf<B>, id: string, board: B) => About;
+  /** Draws the signs a card's words hold (Magic: "{2}{G}" as mana). Default: the words as they stand. */
+  signs?: (text: string) => ReactNode;
   /** What it means to draw from an empty deck: said to who points at a deck. */
   emptyDeck?: string;
   /** The game has a wiki page (`/draft/<id>/wiki`). */

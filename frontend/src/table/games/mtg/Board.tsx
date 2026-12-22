@@ -194,7 +194,7 @@ function Life({ who, l, name, after, children }: { who: Who; l: Layout; name: st
       <Standard mine={who === 'you'} short={l.phone} />
       <span className="ty-num" ref={bind(`stat:${who}.life`)}>
         {changes && <s>{life}</s>}
-        <b data-way={changes ? (after > life ? 'up' : 'down') : undefined}>{changes && after <= 0 ? <Skull /> : changes ? after : life}</b>
+        <b data-way={changes ? (after > life ? 'up' : 'down') : undefined}>{changes && after <= 0 ? <Skull /> : changes || life > 0 ? (changes ? after : life) : <Skull />}</b>
       </span>
       {children}
     </Thing>
