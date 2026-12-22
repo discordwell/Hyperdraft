@@ -205,6 +205,11 @@ export type MapState = {
    * action (engine/step.ts): a save taken on them shows them again. Absent when none shows.
    */
   scenes?: readonly string[];
+  /**
+   * The stops of a module's act (content `StopDoes` mech) whose one act has been taken, in order (last-train A1): such a
+   * stop lists nothing more. Absent until one is.
+   */
+  acted?: readonly StopId[];
 };
 
 // ---------------------------------------------------------------------------

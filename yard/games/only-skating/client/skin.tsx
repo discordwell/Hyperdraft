@@ -209,4 +209,7 @@ export const vigil: Skin = {
   },
 };
 
+/** A card of the line in somebody's picture frame: the frame, in gilt. */
+export const FRAMED_EDGE = "3px ridge #c9a24b";
+
 export const skins: SkinSet = { skins: [vigil], pick: () => vigil };
