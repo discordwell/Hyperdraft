@@ -16,6 +16,7 @@ Do not burn Red Sky Dragon first (18 fewer): its 2 damage is wasted on an empty 
 
 ## Lines
 
+- Smoke Drinker beside your power: you burn two cards a turn and they burn one, so he has 3 Attack more each round. They must answer him.
 - Throwing Stars, Red Cut, The Lone Shadow: a 6/6 for 5 mana.
 - Silent Visitor in the hearth from turn two is a cheap answer to a giant on turn eight, and cards played before him are easy to find.
 - Smoke Bomb on a minion that was made large or came cheap: it goes home at its printed cost.

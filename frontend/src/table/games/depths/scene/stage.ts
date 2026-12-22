@@ -11,6 +11,9 @@ import { lightEdge, type Berth, type Metrics } from './layout';
 import { clamp, mix, rng, smooth, type XY } from './maths';
 import { foamStrip, gloomShape, grainOf, seaOf, shaftsOf, type Shaft } from './paint';
 
+/** The seconds a torpedo takes to get there: no more than the beat that tells of it has, so that the number changes as it hits. */
+const there = (ms: number, most: number) => clamp(ms / 1000, 0.24, most);
+
 export interface Pose {
   berth: Berth;
   hull: Hull;
@@ -312,19 +315,19 @@ export class Stage {
   }
 
   /** Nobody stepped in: it goes home. */
-  run(from: string, to: string): void {
+  run(from: string, to: string, ms: number): void {
     if (!this.torpedoes.some((o) => o.hold !== null)) this.fire(from, to);
     const o = this.torpedoes.find((x) => x.hold !== null);
-    if (o) this.release(o, to, 0.46);
+    if (o) this.release(o, to, there(ms, 0.46));
   }
 
   /** Another boat takes it, and shoots back. */
-  guard(by: string, shooter: string, back: boolean): void {
+  guard(by: string, shooter: string, back: boolean, ms: number): void {
     const o = this.torpedoes.find((x) => x.hold !== null);
-    if (o) this.release(o, by, 0.4);
+    if (o) this.release(o, by, there(ms, 0.4));
     const a = this.bow(by);
     const b = a && this.nose(shooter, a);
-    if (back && a && b) this.torpedoes.push(flying({ from: by, to: shooter, a, b, c: { x: mix(a.x, b.x, 0.5), y: mix(a.y, b.y, 0.5) - 26 }, dur: 0.52 }));
+    if (back && a && b) this.torpedoes.push(flying({ from: by, to: shooter, a, b, c: { x: mix(a.x, b.x, 0.5), y: mix(a.y, b.y, 0.5) - 26 }, dur: there(ms, 0.52) }));
   }
 
   /** A card strikes without a torpedo of its own: barrels sink, the deep pushes, a boat is thrown away on the enemy. */

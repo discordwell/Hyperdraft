@@ -236,6 +236,26 @@ describe('the match as the client holds it', () => {
     expect(new Set(asked.filter((a) => a.startsWith('/move')))).toEqual(new Set(['/move {"move":"m","at":0}']));
   });
 
+  // The page stood at "is thinking" for ever: the look that had begun while it was our move was over, and none followed it (2026-12-22).
+  it.each([['look', 'move'], ['move', 'look']])('goes on asking when the server is back and answers the %s and the %s at once', async (...order) => {
+    answers = [page([step(0, null)], 'you'), 'down'];
+    const { result } = renderHook(() => useTable('x', 1000));
+    await later(0);
+    act(() => void result.current.act('m'));
+    const answer: Record<string, (p: Page) => void> = {};
+    const theirs = page([step(2, 'foe')], 'you');
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      if (url.includes('since=1')) return Promise.resolve(new Response(JSON.stringify(theirs)));
+      return new Promise((ok) => { answer[init?.method === 'POST' ? 'move' : 'look'] = (p) => ok(new Response(JSON.stringify(p))); });
+    });
+    await later(3000);
+    await act(async () => {
+      for (const one of order) answer[one](one === 'move' ? page([step(1, 'you')], 'foe') : page([], 'you', { last: 0 }));
+    });
+    await later(6000);
+    expect([result.current.step?.n, result.current.yours]).toEqual([2, true]);
+  });
+
   it('says so when the server cannot make a move, and lets the person go on', async () => {
     answers = [page([step(0, null)], 'you'), { status: 500, detail: '' }, page([], 'you', { last: 0 })];
     const { result } = renderHook(() => useTable('x'));
