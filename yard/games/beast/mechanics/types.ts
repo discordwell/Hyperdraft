@@ -853,6 +853,8 @@ export type CageEvent =
   // A4 r3 (the act-one author): a card aimed at a `still` thing (it cannot move while looked at), and at a `shy` one (it
   // saw its face looked at; `n` what its count rose by).
   | "watched" | "faced"
+  // SCP-035 fell off whoever ran in (cage/foes/scp_035.ts; 2026-12-22).
+  | "fell"
   // A4 r3 (the act-three author, 2026-12-21; cage/gate.ts): the Doorman unlocks his cell and changes (LN696); he goes
   // into SCP-3125's room (LN697); a turn of the script (`n` its turn, LN699, LN711); spiders derealized (`n` of them).
   | "unlocked" | "entered" | "script" | "derealized"
@@ -878,7 +880,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
   "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder",
   "taken", "paid", "paidMixed", "paidRungs", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
-  "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced",
+  "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced", "fell",
   "unlocked", "entered", "script", "derealized", "field", "breaks", "swung", "allOne", "part", "back", "gone", "sign",
 ];
 
@@ -907,8 +909,8 @@ export type FoeState = {
   with?: number;
   /** The push it has gathered in this fight, more than its own number; gone once it gets out (rules.ts `pushOf`). */
   gathered?: number;
-  /** He is looking at it, and that alone holds back the move it shows (cage/foes/scp_173.ts): it makes it once he looks away. */
-  watched?: true;
+  /** How its own rule has taken the move it shows: he looks at it, and it has it back once he looks away (cage/foes/scp_173.ts), or it fell off whoever ran in, and that move is gone (scp_035.ts). */
+  lostBy?: "watched" | "fell";
   /** The steps it has come nearer to him in this fight, for where it stands. */
   steps?: number;
   /** Its rule is done for this fight, and its hover says so (cage/foes `spent`). */

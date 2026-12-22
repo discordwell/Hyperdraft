@@ -19,7 +19,7 @@ import { game } from "../../content/index.ts";
 import { FOES, keyOf } from "../../mechanics/cage/foes/index.ts";
 import type { SignKind } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
-import { foeFight, playIn, press } from "../../test/helpers/foe-fight.ts";
+import { foeFight, lineOf, playIn, press } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
 import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
@@ -128,6 +128,9 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(stance(foeFight(["rats", { key: "monitor", in: true }], ["duck"]))).toEqual([null, null]);
     const statue = foeFight(["scp_173", "clerk"], ["surprise", "duck"], { bars: 0 });
     expect([statue, playIn(statue, 0, 0), playIn(playIn(statue, 0, 0), 1)].map((g) => stance(g)[0])).toEqual([null, "watched", null]);
+    // SCP-035 lies there once whoever wore it is in.
+    const worn = foeFight(["scp_035", { key: "monitor", fright: lineOf(foeFight(["monitor"]), 0).nerve - 1 }], ["surprise", "duck"], { bars: 0 });
+    expect([worn, playIn(worn, 0, 1)].map((g) => stance(g)[0])).toEqual([null, "fell"]);
     const dial = foeFight(["scp_914"], ["surprise"]);
     expect([stance(dial), stance(playIn(dial, 0, 0))]).toEqual([["ajar"], ["gapes"]]);
   });

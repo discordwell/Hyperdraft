@@ -719,6 +719,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
       if (x === null) return null;
       if (sleeps(turn?.cage ?? cageOf(o), uid)) return "sleeps";
       if (x.leans === true) return "leans";
+      if (x.foe?.lostBy !== undefined) return x.inCage ? null : x.foe.lostBy;
       const cage = (turn?.cage ?? cageOf(o))!;
       const row = cage.things;
       switch (keyOf(enemy)) {
@@ -728,8 +729,6 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return x.foe?.shutsAim === true ? "order" : null;
         case "vents":
           return x.foe?.misses === true ? "hides" : null;
-        case "scp_173":
-          return x.foe?.watched === true ? "watched" : null;
         case "scp_914": {
           const move = enc.enemies.find((e) => e.uid === uid)?.intent;
           return move == null || move.hesitate ? null : (DIAL[move.name] ?? null);
@@ -1439,7 +1438,7 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
 }
 
 /**
- * What the "lost" chip says: why a thing loses its next move, by the mark it wears or by his look at it (`lostBy`); no
+ * What the "lost" chip says: why a thing loses its next move, by the mark it wears or by its own rule (`lostBy`); no
  * reason where there is none to read. One that counts (the Counting Man, 12.4) still counts the move it loses, as the cage
  * writes it (LN249). Regression (T7 r10 p1, looker-rules 6, 2026-12-15): it said "it does nothing on its next turn" while
  * his Counted went from +2 to +3 on the move he lost. Regression (the first player, 2026-12-22): SCP-173 was looked at,
@@ -1447,6 +1446,7 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
  */
 export function lostTip(by: LostBy, counts: number): string {
   if (by === "watched") return "It can't move while you look at it. Your last card was aimed at it, so it loses its next move, until you play anything else.";
+  if (by === "fell") return "It fell off whoever ran in, so it loses its next move.";
   const why = by === "prize" ? "It holds a prize, so it loses its next move." : by === "stopped" ? "It stopped 1 short of its nerve, so it loses its next move." : "It loses its next move.";
   return counts > 0 ? `${why} It still counts that move: its Counted goes up by ${counts}.` : why;
 }
