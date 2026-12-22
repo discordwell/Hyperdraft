@@ -1,5 +1,5 @@
 // Is there a reason to leave a card lying? Decks half way through a run, alone and with two of one reward more, as an offer gives them, both in the first hand; on the same seeds, foes and shuffle.
-//   node fullside/count/half.mjs run 144 half.jsonl      THREE plays every seed in the two long fights on Hard with the 9 lights she comes there with; about half an hour on eight cores. FOES=regular LIGHTS=6 for how it was counted before 2026-12-22 16:30: by then the decks won 91 to 95 of 100 that way without a card, and none could show. The file grows block by block: stop it when you like, and run it again to go on. One deck only: its name as the last word
+//   node fullside/count/half.mjs run 48 half.jsonl       THREE plays every seed in the two long fights on Hard with the 9 lights she comes there with; about half an hour on eight cores. (Until 2026-12-22 16:30 on Regular, where the decks won 91 to 95 of 100 without a card, and none could show.) The file grows block by block: stop it when you like, and run it again to go on. One deck only: its name as the last word
 //   node fullside/count/half.mjs read half.jsonl         what each reward does, and the middle and the best card of every offer of three
 // An offer is ranked on one half of the fights and judged on the other, both ways, so that luck does not crown a card.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url'
 import * as R from '../rules.mjs'
 import { deckOf, play, queue } from './count.mjs'
 
-/** The first deck and six cards of one plan, no part. */
-const HALF = { great: 'first+2double+2breath+2fighters@', boats: 'first+1lamp+2bombers+2fighters+1barge@', anvil: 'first+2grudge+2trap+2shutter@' }, LINEUPS = ['three', 'behind'], LIGHTS = +(process.env.LIGHTS ?? 9), FOES = process.env.FOES ?? 'hard', BLOCK = 12
+/** The first deck and three offers of one plan, no part. */
+const HALF = { great: 'first+2breath+2double+2fighters@', boats: 'first+2bombers+2barge+2lamp@', anvil: 'first+3grudge+3trap@' }, LINEUPS = ['three', 'behind'], LIGHTS = +(process.env.LIGHTS ?? 9), FOES = process.env.FOES ?? 'hard', BLOCK = 12
 const CARDS = R.VOYAGE.cards.flat()
 function begin(seed, lineup, spec, card) {
   const s = R.start(seed, lineup, FOES, { ...deckOf(spec), lights: LIGHTS }); if (card === 'none') return s
