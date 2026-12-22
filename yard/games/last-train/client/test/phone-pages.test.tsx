@@ -7,7 +7,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { inputKind, setInputKind } from "../../../../packages/shell/src/app/input.ts";
-import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/PlayHere.tsx";
+import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
 import { CONTROL, ZONE } from "../shape.tsx";
 import { layoutOfModel, presentedHand } from "../table.tsx";
 import { aspectOf } from "../art.tsx";

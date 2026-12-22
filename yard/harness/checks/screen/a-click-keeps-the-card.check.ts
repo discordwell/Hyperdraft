@@ -32,7 +32,7 @@ export const HAND_CODES: Readonly<Record<HandFaultKind, { readonly code: string;
   "click-hides": { code: "screen.click-hides-card", fix: "keep a picked card drawn in the hand, marked as picked" },
   "let-go-spends": { code: "screen.let-go-spends-card", fix: "start the drag with the shell's startDrag (packages/shell/src/ui/drag.ts): let go over the hand, or on no drop, the card goes back" },
   "drag-dead": { code: "screen.drag-plays-nothing", fix: "the place the card's gesture names (`gesture(key).to`) takes the drop: a `data-drop` the drag's `drops` lists" },
-  "place-unshown": { code: "screen.picked-place-unshown", fix: "while a card is picked, draw a control over each place it goes (the play area for a card with no target) that carries the card's action (packages/shell/src/ui/PlayHere.tsx)" },
+  "place-unshown": { code: "screen.picked-place-unshown", fix: "while a card is picked, draw a control over each place it goes (the open table for a card with no target) that carries the card's action, as the shell's hand does (packages/shell/src/ui/hand/Hand.tsx)" },
   "place-unseen": { code: "screen.picked-place-unseen", fix: "draw the place: a ring, a ground or words a player sees while the card is picked" },
   "place-dead": { code: "screen.picked-place-dead", fix: "a press on the place dispatches the card's action" },
 };

@@ -38,16 +38,13 @@ export const END_COLUMN = 256;
 /** A card's size in the hand, and the least width its rules are read at; narrower, it is its name and its marks. */
 export const HAND_LAY: HandLay = { h: 186, w: 156, whole: 140 };
 
-/** What a card gives, as its words say it, for a hand too large for the words. */
+/** What a card gives, as its words say it, for a hand too large for the words. Each status is found by the game's name for it. */
 const MARKS: readonly MarkRule[] = [
-  { find: /deal (\d+) damage/i, glyph: "hit" },
+  { find: /deal (\d+) damage(?: (\d+) times)?/i, glyph: "hit", text: (m) => (m[2] === undefined ? m[1]! : `${m[1]}×${m[2]}`) },
   { find: /gain (\d+) Block/i, glyph: "guard" },
   { find: /draw (\d+) card/i, glyph: "draw" },
   { find: /gain (\d+) energy/i, glyph: "energy" },
-  { find: /(\d+) Grit/, glyph: "grit" },
-  { find: /(\d+) Exposed/, glyph: "exposed" },
-  { find: /(\d+) Shaken/, glyph: "shaken" },
-  { find: /(\d+) Bleeding/, glyph: "bleeding" },
+  ...(game.statuses ?? []).map((s) => ({ find: new RegExp(`(\\d+) ${s.name}\\b`), glyph: s.id })),
 ];
 
 const PLATE_W = 230;

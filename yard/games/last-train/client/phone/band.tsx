@@ -15,7 +15,7 @@ import type { CardState } from "../../../../packages/shell/src/ui/hand/Hand.tsx"
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
 import type { HandCard as Held } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
-import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/PlayHere.tsx";
+import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";

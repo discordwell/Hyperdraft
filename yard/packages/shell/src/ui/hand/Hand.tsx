@@ -16,7 +16,7 @@ import { ActionButton, UiButton } from "../Button.tsx";
 import { Card } from "../card/Card.tsx";
 import { DragLayer } from "../DragLayer.tsx";
 import { designRect, drags, startDrag } from "../drag.ts";
-import { WHERE_IT_GOES } from "../PlayHere.tsx";
+import { WHERE_IT_GOES } from "./words.ts";
 import { at } from "../place.ts";
 import type { TipProps } from "../Tip.tsx";
 import { focusQuietly, useTip } from "../Tip.tsx";
