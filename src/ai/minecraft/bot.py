@@ -10,7 +10,9 @@
 """
 from __future__ import annotations
 
+import math
 import random
+from collections import Counter
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
@@ -22,23 +24,23 @@ from src.engine.minecraft_core import BLOCK, BUILDING, FOLK, MONSTER, World
 WIN = 1e6
 
 W = {
-    "atk": 1.05, "hp": 0.59, "card": 0.58, "mat": 1.6, "mat_much": 0.12, "health": 0.39, "low": 17.4, "bed": 4.44,
-    "bedhp": 0.76, "wall": 0.16, "torch": 0.19, "depth": 0.57, "next": 0.54, "later": 0.69, "threat": 0.45,
-    "deadly_threat": 6.57, "building": 0.89, "oil": 0.64, "gear": 1.06, "inside": 0.89, "worker": 0.79, "dark": 1.44,
-    "darks": 0.1, "burn": 0.35, "frozen": 0.41, "guard": 0.61, "out": 1.07,
+    "atk": 0.94, "hp": 0.56, "card": 0.8, "mat": 1.47, "mat_much": 0.12, "health": 0.42, "low": 16.0, "bed": 3.8,
+    "bedhp": 0.8, "wall": 0.22, "torch": 0.2, "depth": 0.6, "next": 0.7, "later": 0.7, "threat": 0.55, "deadly_threat": 8.0,
+    "building": 0.9, "oil": 0.75, "gear": 1.0, "inside": 1.0, "worker": 0.8, "dark": 1.5, "darks": 0.1, "burn": 0.35,
+    "frozen": 0.5, "guard": 0.6, "out": 1.0, "prowl": 0.5,
 }
-MAT = (0.71, 0.59, 0.83, 1.08, 1.3)  # a wood, a stone, an iron, a redstone, a diamond that a card in hand asks for
+MAT = (0.66, 0.5, 0.8, 0.9, 1.3)  # a wood, a stone, an iron, a redstone, a diamond that a card in hand asks for
 KEY = {
-    "flies": 0.66, "ranged": 0.54, "reach": 0.21, "climbs": 0.28, "digs": 0.4, "quick": 0.12, "oil": 0.58, "deadly": 1.77,
-    "sentinel": 0.73, "hides": 0.84, "stalks": 0.6, "strides": 0.18, "dreads": 0.37, "floats": 0.84, "scorns": 0.5, "aims": 0.4,
+    "flies": 0.7, "ranged": 0.6, "reach": 0.2, "climbs": 0.3, "digs": 0.4, "quick": 0.1, "oil": 0.6, "deadly": 1.5,
+    "sentinel": 0.8, "hides": 0.8, "stalks": 0.6, "strides": 0.2, "dreads": 0.4, "floats": 0.8, "scorns": 0.5, "aims": 0.4,
     "stops": 0.6, "runs": 0.8,
 }
 SPECIAL = {
-    "Chest": 4.92, "Phyrexian Arena": 3.64, "Beacon": 6.63, "Furnace": 3.17, "Mycosynth Garden": 3.43,
-    "Monster Spawner": 4.13, "Farm Plot": 3.28, "Enchanting Table": 4.5, "Crafting Table": 1.25, "Village Watchtower": 2.54,
-    "Sculk Catalyst": 1.47, "Sheoldred, the Whispering One": 4.75, "Vorinclex, Voice of Hunger": 2.46,
-    "Iron Sword": 2.41, "Iron Pickaxe": 3.84, "Diamond Sword": 5.86, "Diamond Armor": 6.22, "Pillager Patrol": 1.09,
-    "Elder Guardian": 0.92, "Sangromancer": 0.58, "Blaze": 1.34,
+    "Chest": 4.5, "Phyrexian Arena": 4.0, "Beacon": 5.5, "Furnace": 3.0, "Mycosynth Garden": 3.77, "Monster Spawner": 3.5,
+    "Farm Plot": 2.5, "Enchanting Table": 4.5, "Crafting Table": 1.5, "Village Watchtower": 2.5,
+    "Sheoldred, the Whispering One": 5.0, "Vorinclex, Voice of Hunger": 2.0, "Iron Sword": 2.65, "Iron Pickaxe": 3.5,
+    "Diamond Sword": 6.5, "Diamond Armor": 6.0, "Pillager Patrol": 1.0, "Elder Guardian": 1.0, "Sangromancer": 0.6,
+    "Blaze": 1.2,
 }
 
 
@@ -65,7 +67,7 @@ def value(w: World, me: int) -> float:
             if dark and "burns" in spec.keys and m.lane != C.CAVE and not (m.lane is not None and w.fog > w.turn + 2):
                 v *= 1.0 - W["burn"]
             if m.lane is None:
-                v += W["inside"]
+                v += W["inside"] + W["prowl"] * atk  # it strikes every turn, and no wall is in its way
                 prowl[s] += atk
             else:
                 reach[s][m.lane] += atk
@@ -236,21 +238,37 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random, late: Call
         return [list(line) for _, line, _ in done]
     seeds = [rng.getrandbits(32) for _ in range(level.worlds)]
     weighed = []
-    for v0, line, w in done[:level.lines]:
+    for v0, line, w in apart(done, level.lines, 2):
         total = 0.0
         for s in seeds:
             c = w.copy()
             C.deal_hidden(c, seat, random.Random(s))
             C.apply(c, ("end",))
-            for _ in range(level.ahead):
-                if c.over is None:
-                    answer(c)
+            if level.ahead > 1:
+                total += 24.0 * play_on(c, seat, level.ahead)
+                continue
+            answer(c)
             total += value(c, seat)
         weighed.append((total / len(seeds) + 0.15 * v0, line))
         if late():
             break
     weighed.sort(key=lambda t: -t[0])
     return [list(line) for _, line in weighed]
+
+
+def apart(done: list[tuple[float, tuple, World]], most: int, alike: int) -> list[tuple[float, tuple, World]]:
+    """The first ``most`` lines, with no more than ``alike`` of them that differ only in the squares of a base."""
+    met: dict[frozenset, int] = {}
+    out = []
+    for found in done:
+        does = frozenset(Counter(tuple(p[:2] if isinstance(p, str) and p[:2] in ("sq", "fo") else p for p in act)
+                                 for act in found[1]).items())
+        met[does] = met.get(does, 0) + 1
+        if met[does] <= alike:
+            out.append(found)
+            if len(out) == most:
+                break
+    return out
 
 
 def answer(w: World) -> None:
@@ -275,6 +293,62 @@ def answer(w: World) -> None:
         now = best
     if w.over is None and w.me == seat and not w.ask:
         C.apply(w, ("end",))
+
+
+def quick(w: World) -> None:
+    """``answer`` in a quarter of the time: every act is looked at once, and those that helped are taken in that order
+    while they still help. Twice, for what the first ones opened."""
+    seat = w.me
+    for _ in range(2):
+        now, found = value(w, seat), []
+        for act in sensible(w):
+            if act[0] != "end":
+                c = w.copy()
+                C.apply(c, act)
+                v = value(c, seat)
+                if v > now or w.ask:
+                    found.append((v, act))
+        found.sort(key=lambda t: -t[0])
+        for _, act in found:
+            if act not in C.legal(w):
+                continue
+            c = w.copy()
+            C.apply(c, act)
+            while c.ask and c.over is None:
+                answer_ask(c)
+            v = value(c, seat)
+            if v > now:
+                _become(w, c)
+                now = v
+                if w.over is not None or w.me != seat:
+                    return
+        if not found:
+            break
+    while w.ask:
+        answer_ask(w)
+    if w.over is None and w.me == seat:
+        C.apply(w, ("end",))
+
+
+def answer_ask(w: World) -> None:
+    """The best of the options a card puts."""
+    seat, best = w.ask.seat, None
+    for act in C.legal(w):
+        c = w.copy()
+        C.apply(c, act)
+        v = value(c, seat)
+        if best is None or v > best[0]:
+            best = (v, c)
+    _become(w, best[1])
+
+
+def play_on(w: World, seat: int, turns: int = 60) -> float:
+    """Both sides play ``w`` to its end by ``quick``: 1 if ``seat`` won, 0 if not, and between them if it is not over."""
+    for _ in range(turns):
+        if w.over is not None:
+            return 0.5 if w.over == 2 else float(w.over == seat)
+        quick(w)
+    return 1.0 / (1.0 + math.exp(-value(w, seat) / 12.0)) if w.over is None else 0.5 if w.over == 2 else float(w.over == seat)
 
 
 def _become(w: World, other: World) -> None:
@@ -310,7 +384,7 @@ class Bot:
             began = clock()
             found = ranked(world, SEATS.index(self.seat), Level(self.level.beam * wide, self.level.lines * wide, self.level.worlds + wide, self.level.ahead), self.rng)
             took, wide = clock() - began, wide * 2
-        return found[:4]
+        return [line for _, line, _ in apart([(0.0, tuple(line), world) for line in found], 8, 1)]
 
 
 def known_part(world: World, line: list[tuple]) -> list[tuple[tuple, tuple]]:
