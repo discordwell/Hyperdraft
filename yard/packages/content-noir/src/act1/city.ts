@@ -1,0 +1,57 @@
+// Act 1 on the map (docs/yard/noir/bible/hub/office-and-city.md sections 2 to 5): the spot each case stands on, hotspots.json's
+// `where/act1`, and the person on each lead's pin.
+
+import type { ActPack } from "../pack.ts";
+import { at } from "../city/types.ts";
+
+export const act1City: ActPack["city"] = {
+  where: {
+    somebodys_been_in_her_room: at("flats", 0.13, 0.55),
+    night_court: at("flats", 0.26, 0.6),
+    fulton_street_at_dawn: at("flats", 0.16, 0.59),
+    the_jungle_under_the_viaduct: at("flats", 0.22, 0.43),
+    wine_cellar: at("crown_hill", 0.67, 0.26),
+    ashworth_study: at("crown_hill", 0.7, 0.21),
+    closing_time_at_the_anchor: at("narrows", 0.24, 0.72),
+    chalk_on_the_water_tower: at("flats", 0.08, 0.22),
+    the_gray_homburg: at("narrows", 0.42, 0.79),
+    a_clean_pair_of_hands: at("narrows", 0.1, 0.7),
+    ninth_street_shakedown: at("flats", 0.36, 0.47),
+    smoke_over_tar_street: at("flats", 0.07, 0.49),
+    sorkin_writes_everything_down: at("flats", 0.21, 0.44),
+    big_sals_back_office: at("flats", 0.11, 0.45),
+    twelve_dollars_and_a_watch: at("flats", 0.3, 0.4),
+    the_school_on_cable_street: at("flats", 0.34, 0.57),
+    the_roofs: at("flats", 0.18, 0.35),
+    sorkins_vault: at("flats", 0.18, 0.35),
+    the_ledger_cage: at("flats", 0.18, 0.35),
+    shell_game_act1: at("flats", 0.37, 0.52),
+    rats_in_the_coal_cellar_act1: at("flats", 0.05, 0.54),
+    a_truck_off_pier_nine_act1: at("narrows", 0.32, 0.86),
+    two_drunks_swinging_act1: at("narrows", 0.26, 0.75),
+    the_paddy_wagon_act1: at("flats", 0.14, 0.25),
+    the_ragmans_cart_act1: at("narrows", 0.35, 0.78),
+    coffee_in_the_jungle_act1: at("flats", 0.25, 0.45),
+    dips_on_the_trolley_act1: at("flats", 0.31, 0.61),
+  },
+  contact: {
+    a1_midpoint_the_jungle_under_the_viaduct: "bust/tuesday",
+    a1_1_wine_cellar: "bust/bridget",
+    a1_1b_the_cook_wont_go_down: "bust/bridget",
+    a1_2_employers_letter: "bust/haller",
+    a1_3_chalk_on_the_water_tower: "bust/brakeman",
+    a1_3b_the_brakemans_tab: "bust/brakeman",
+    a1_5_clean_pair_of_hands: "bust/doc",
+    a1_6_ninth_street: "bust/vendor",
+    a1_6b_the_cigar_box: "bust/vendor",
+    a1_7_tar_street: "bust/lottie",
+    a1_7b_the_fire_bell: "bust/lottie",
+    a1_8_sorkin_writes_everything_down: "bust/sorkin",
+    a1_8b_a_wedding_band: "bust/sorkin",
+    a1_11_the_school_on_cable_street: "bust/stanley",
+    street_coal_cellar_act1: "bust/super",
+    street_paddy_wagon_act1: "bust/drifter",
+    street_jungle_coffee_act1: "bust/tuesday",
+    street_trolley_dips_act1: "bust/motorman",
+  },
+};

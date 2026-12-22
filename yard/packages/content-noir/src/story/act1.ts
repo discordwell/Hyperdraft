@@ -5,7 +5,7 @@
 
 import type { FlagId } from "@yard/core";
 import { leadId } from "@yard/core";
-import { LETTER_BURNED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../flags.ts";
+import { LETTER_BURNED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../act1/flags.ts";
 import { WINE_CELLAR } from "../act1/wine-cellar.ts";
 import { NIGHT_COURT } from "../act1/boss.ts";
 import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, CLEAN_HANDS, GRAY_HOMBURG, NINTH_STREET, SORKIN, TAR_STREET, TWELVE_DOLLARS, WATER_TOWER } from "../act1/cases.ts";

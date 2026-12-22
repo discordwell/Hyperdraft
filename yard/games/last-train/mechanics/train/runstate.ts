@@ -1,16 +1,14 @@
-// The train in the run (unit `module`; synthesis 3.1, 7, 8.3; LN284, LN286): `run.mech.train` (types.ts `TrainRun`),
-// its acts between fights, and the rules the run's stops call, which A1 wires into the chart's stops (asks
-// T2-herd-count and T2-scene-stop: no stop raises a run count yet, so these are pure functions with their examples).
+// The train in the run (unit `module`; synthesis 3.1, 7, 8.3, 11; LN284, LN286): `run.mech.train` (types.ts
+// `TrainRun`), its acts between fights, and the train's acts at the chart's stops and in its row scenes (content/map.ts;
+// core `StopDoes` mech and `RowScene.does`, A1).
 //
 // - `trainRunInit`: `startFlatcars` flatcars, the back car home, no Berth (a Berth fitting the run already holds, as a
 //   run that starts with relics does, is listed with no card).
 // - `trainRunClose` (the module's `run.close`): the flatcars carried as they were; the back car home once the case that
 //   closes is the Hangman Express's (`CaseData.bringsBackCar`; promise 23); a Berth fitting gained since (the run's
-//   relics) is listed with no card; a Pick-up (`pickUp`) where the fight won is one the tuning's `pickUps` names, told
-//   as the event `pickUp` (T5 r1 finding 2: until A1's stop, the pack holds the growth the forks' job measured). Under fork F6's `run` and `flatcar` arms, the cards the hook still held as the
-//   engine fell are taken out of the deck, and under `flatcar` a flatcar goes with each. Core has no run-layer removal
-//   to call: the fight's close, the Fence and the act's end each take a card out of `run.deck` and log `cardRemoved`,
-//   and `loseForRun` here does the same (ask T3-lose-for-run names the verb core may grow).
+//   relics) is listed with no card. Under fork F6's `run` and `flatcar` arms, the cards the hook still held as the
+//   engine fell are lost for the run (core `loseForRun`, once the fight has closed; LN360), and under `flatcar` a
+//   flatcar goes with each.
 // - `fightFlatcars`: the flatcars a fight starts with: the run's, less one while the back car is taken (under
 //   `backCar: "short"`), plus `longSiding` with Long Siding, less one under Flying Switch's `flatcar` arm.
 // - `trainCarried` (the module's `run.carried`): "train: 5 flatcars", "train: 4 flatcars, the back car taken": the
@@ -19,23 +17,34 @@
 // - `pickUp` (promise 22): one more flatcar, to `cap`; at the cap, `pickUpAtCap` scrip instead.
 // - `takeBackCar` (promise 23): the scene The Back Car takes it, under `backCar: "short"`.
 // - `offerPrice` (promise 24): The Offer pays the shop's price for the card's rarity (`economy.cardPrice`); a starter
-//   is priced as a common, the shop's cheapest. `takeOffer`: the card left on the siding is gone for the run (out of
-//   the deck, logged `cardRemoved` as the Fence's removal is) and its price is paid (logged `gold`); a junk card or one
-//   its definition keeps is not offered (`offerable`). A1's stop calls it. Before, nothing took the card (T4 r1
-//   verifier, finding 5).
-// - `berthHub` (the module's `hub`): while a Berth fitting has no card, one offer for each card of the deck that is not
-//   junk, "Berth on flatcar 2: Steam Hammer", best first by rarity then name; `apply` sets it. Nothing once each Berth
-//   has its card. A Berth's card that has left the deck (removed, sold, lost) leaves the Berth with no card again.
+//   is priced as a common, the shop's cheapest. `takeOffer`: the card left on the siding is gone for the run (core
+//   `dropFromRun`, logged `cardRemoved` as the Fence's removal is; LN360) and its price is paid (logged `gold`); a junk
+//   card, one its definition keeps, or one the shop's removal would not take (the deck's last attack) is not offered
+//   (`offerable`).
+// - `trainHub` (the module's `hub`), by where it is listed (core `HubAt`):
+//   - on the board or a reward screen, the Berths: while a Berth fitting has no card, one offer for each card of the
+//     deck that is not junk, "Berth on flatcar 2: Steam Hammer", best first by rarity then name; nothing once each
+//     Berth has its card. A Berth's card that has left the deck (removed, sold, lost) leaves the Berth with no card;
+//   - at a Pick-up stop (`TRAIN_ACTS.pickUp`), its one act, forced, so the stop takes it as it is entered: the riders
+//     climb aboard with a flatcar, or at the cap pay their scrip;
+//   - at The Offer (`TRAIN_ACTS.offer`), one offer for each card the siding takes, one of each name and tier, each with
+//     its price; the player may leave them all and travel on;
+//   - in a row scene, its act: The First Switch's Pick-up (Buck climbs aboard), The Back Car's back car taken.
+//   `apply` takes each payload: `berth_<n>:<uid>`, `pick-up`, `offer:<uid>`, `back-car`. `says` is what a Pick-up stop
+//   or The Offer holds, as the chart says it before the stop is chosen.
 
-import type { CardId, CardUid, EncSim, Game, HubActs, HubOffer, Rarity, RunState, Sim } from "../../../../packages/core/src/index.ts";
-import { cardDef, cardLabel, caseDef, deckCards, emitMech, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, EncSim, Game, HubActs, HubAt, HubOffer, Rarity, RunState, Sim } from "../../../../packages/core/src/index.ts";
+import { cardDef, cardLabel, deckCards, dropFromRun, emitMech, loseForRun, moneyWord, removableAt, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { TrainRun, TrainState, TrainTuning } from "../types.ts";
 import { TRAIN } from "../types.ts";
 import type { FittingKey } from "../../content/keys.ts";
 import { BERTHS } from "../../content/keys.ts";
 import { caseDataOf } from "./data.ts";
 import { trainTuning } from "./tuning.ts";
-import { trainTell } from "./words.ts";
+import { berthOffer, offerOffer, offerSays, pickUpOffer, pickUpSays, trainTell } from "./words.ts";
+
+/** The train's acts at the chart's stops and in its row scenes, by name (content/map.ts; core `StopDoes` mech, `RowScene.does`). */
+export const TRAIN_ACTS = { pickUp: "pick-up", offer: "offer", backCar: "back-car" } as const;
 
 /** The Berth fittings in flatcar order. */
 const BERTH_KEYS = (Object.keys(BERTHS) as FittingKey[]).sort((a, b) => BERTHS[a]! - BERTHS[b]!);
@@ -65,13 +74,6 @@ export function trainRunInit(game: Game, run: RunState): TrainRun {
   return { flatcars: trainTuning(game).startFlatcars, backCar: "home", berths: berthsHeld(run, {}) };
 }
 
-/** A card taken out of the run's deck, as the fight's close, the Fence and the act's end take one (rule 144's way). */
-function loseForRun(es: EncSim, uid: CardUid): void {
-  if (es.run.deck[uid] === undefined) return;
-  delete es.run.deck[uid];
-  es.log.emit({ e: "cardRemoved", card: uid });
-}
-
 export function trainRunClose(es: EncSim, s: TrainState | null, r: TrainRun): TrainRun {
   const t = trainTuning(es.game);
   const won = es.enc.outcome === "victory";
@@ -84,25 +86,18 @@ export function trainRunClose(es: EncSim, s: TrainState | null, r: TrainRun): Tr
     }
   }
   const home = won && caseDataOf(es.game, es.enc.caseId)?.bringsBackCar === true;
-  const closed: TrainRun = { flatcars, backCar: home ? "home" : r.backCar, berths: berthsHeld(es.run, r.berths) };
-  return won && picksUp(es, t) ? pickUpAt(es, t, closed) : closed;
+  return { flatcars, backCar: home ? "home" : r.backCar, berths: berthsHeld(es.run, r.berths) };
 }
 
-/** Whether the fight that closes is one the tuning's `pickUps` names: the `after`th won in its act, this one counted. */
-function picksUp(es: EncSim, t: TrainTuning): boolean {
-  const act = es.run.act;
-  const before = es.run.closed.filter((c) => c !== es.enc.caseId && caseDef(es.game.content, c).act === act).length;
-  return t.pickUps.some((p) => p.act === act && p.after === before + 1);
-}
-
-/** A Pick-up as a fight closes (promise 22): a flatcar, or at the cap its riders' scrip, told either way. */
-function pickUpAt(es: EncSim, t: TrainTuning, r: TrainRun): TrainRun {
+/** A Pick-up taken (promise 22): a flatcar, or at the cap its riders' scrip, told either way. */
+function pickUpNow(sim: Sim, t: TrainTuning, r: TrainRun): TrainRun {
   const p = pickUp(t, r);
+  const run = sim.state.run;
   if (p.scrip > 0) {
-    es.run.gold += p.scrip;
-    es.log.emit({ e: "gold", delta: p.scrip, after: es.run.gold });
+    run.gold += p.scrip;
+    sim.log.emit({ e: "gold", delta: p.scrip, after: run.gold });
   }
-  emitMech(es, TRAIN, "pickUp", p.r.flatcars, () => trainTell({ by: TRAIN, ev: "pickUp", n: p.scrip > 0 ? 0 : p.r.flatcars }, wordsOf(es.game)) ?? "");
+  emitMech(sim, TRAIN, "pickUp", p.r.flatcars, () => trainTell({ by: TRAIN, ev: "pickUp", n: p.scrip > 0 ? 0 : p.r.flatcars }, wordsOf(sim.game)) ?? "");
   return p.r;
 }
 
@@ -154,12 +149,19 @@ export function offerPrice(game: Game, card: CardId): number {
   }
 }
 
-/** Whether The Offer may take this card: one of the run's deck that is not junk and that its definition does not keep. */
+/**
+ * Whether The Offer may take this card: one of the run's deck that is not junk, that its definition does not keep, and
+ * that the shop's removal would take (core `removableAt`, rule 135: never the deck's last attack). A1 fixer (verifier
+ * finding 4): on a deck of one Headbutt and four Braces The Offer bought the Headbutt the removal refuses, and left a
+ * deck with no attack.
+ */
 export function offerable(game: Game, run: RunState, uid: CardUid): boolean {
   const c = run.deck[uid];
   if (c === undefined) return false;
   const def = cardDef(game.content, c.card);
-  return def.type !== "junk" && def.kept !== true;
+  if (def.type === "junk" || def.kept === true) return false;
+  const deck = deckCards(run);
+  return removableAt(game, deck)[deck.findIndex((d) => d.uid === uid)] === true;
 }
 
 /** The Offer taken: the card is gone for the run and its price paid in the run's money. Returns the price. */
@@ -167,8 +169,7 @@ export function takeOffer(sim: Sim, uid: CardUid): number {
   const run = sim.state.run;
   if (!offerable(sim.game, run, uid)) throw new Error(`The Offer takes no card ${uid}: it is not a card of the deck the siding takes`);
   const price = offerPrice(sim.game, run.deck[uid]!.card);
-  delete run.deck[uid];
-  sim.log.emit({ e: "cardRemoved", card: uid });
+  dropFromRun(sim, uid);
   if (price > 0) {
     run.gold += price;
     sim.log.emit({ e: "gold", delta: price, after: run.gold });
@@ -210,19 +211,80 @@ function berthChoices(game: Game, run: RunState, r: TrainRun | null): readonly {
   return out.sort((a, b) => a.rank - b.rank || a.label.localeCompare(b.label) || a.uid - b.uid);
 }
 
-export const berthHub: HubActs<TrainRun> = {
-  menu: (game, run, r): readonly HubOffer[] => {
-    const key = openBerth(run, r);
-    if (key === null) return [];
-    return berthChoices(game, run, r).map((c) => ({ payload: `${key}:${c.uid}`, name: `Berth on flatcar ${BERTHS[key]!}: ${c.label}`, price: "free" }));
-  },
+/** The cards The Offer takes now, one of each name and tier, best first, each with its label and price. */
+function offerChoices(game: Game, run: RunState): readonly { readonly uid: CardUid; readonly label: string; readonly price: number }[] {
+  const seen = new Set<string>();
+  const out: { uid: CardUid; label: string; price: number; rank: number }[] = [];
+  for (const c of deckCards(run)) {
+    if (!offerable(game, run, c.uid)) continue;
+    const def = cardDef(game.content, c.card);
+    const label = cardLabel({ name: def.name, tierMark: tierMark(game, def, c.tier) });
+    if (seen.has(label)) continue;
+    seen.add(label);
+    out.push({ uid: c.uid, label, price: offerPrice(game, c.card), rank: RANK[def.rarity] });
+  }
+  return out.sort((a, b) => a.rank - b.rank || a.label.localeCompare(b.label) || a.uid - b.uid);
+}
+
+/** The Berths' offers: while a Berth has no card, each card it may take, on its flatcar. */
+function berthOffers(game: Game, run: RunState, r: TrainRun | null): readonly HubOffer[] {
+  const key = openBerth(run, r);
+  if (key === null) return [];
+  return berthChoices(game, run, r).map((c) => ({ payload: `${key}:${c.uid}`, ...berthOffer(BERTHS[key]!, c.label) }));
+}
+
+/** Whether a Pick-up now would find the train at its cap. */
+const atCap = (game: Game, run: RunState, r: TrainRun | null): boolean => (r ?? trainRunInit(game, run)).flatcars >= trainTuning(game).cap;
+
+/** An Offer payload: the card left on the siding, "offer:14". */
+const offerPayload = /^offer:([1-9][0-9]*)$/;
+
+/** What the train lists at a stop of its act: a Pick-up's one act, forced; The Offer's cards, each with its price. */
+function stopOffers(game: Game, run: RunState, r: TrainRun | null, act: string): readonly HubOffer[] {
+  const money = moneyWord(wordsOf(game));
+  if (act === TRAIN_ACTS.pickUp) return [{ payload: TRAIN_ACTS.pickUp, ...pickUpOffer(atCap(game, run, r), trainTuning(game).pickUpAtCap, money), forced: true }];
+  if (act === TRAIN_ACTS.offer) return offerChoices(game, run).map((c) => ({ payload: `offer:${c.uid}`, ...offerOffer(c.label, c.price, money) }));
+  return [];
+}
+
+/**
+ * What an offer is worth to the sim's players (core `HubActs.leave`), in health a fight, as a relic's worth is priced:
+ * a Berth's card is taken (1), as it was while the train's offers were all to be taken; a Pick-up's flatcar is room for
+ * one more car, about a car's fires a fight (`PICK_UP_WORTH`), which the route planner weighs a Pick-up stop by (the stop
+ * takes it whatever it is worth); The Offer's card, a card of the deck traded for scrip, is left to the lookahead's
+ * rollouts (0), so the cheap policy leaves it.
+ */
+function offerWorth(_game: Game, payload: string): number {
+  if (payload.startsWith("berth_")) return 1;
+  return payload === TRAIN_ACTS.pickUp ? PICK_UP_WORTH : 0;
+}
+
+/** A flatcar's worth a fight to the route planner, in health: a car's two or three fires a fight, some of them landing before a foe's hit would. */
+const PICK_UP_WORTH = 2;
+
+export const trainHub: HubActs<TrainRun> = {
+  menu: (game, run, r, at?: HubAt): readonly HubOffer[] => (at?.screen === "stop" ? stopOffers(game, run, r, at.act) : berthOffers(game, run, r)),
   apply: (sim, r, payload) => {
     const run = sim.state.run;
+    const t = trainTuning(sim.game);
+    const base = r ?? trainRunInit(sim.game, run);
+    if (payload === TRAIN_ACTS.pickUp) return pickUpNow(sim, t, base);
+    if (payload === TRAIN_ACTS.backCar) return takeBackCar(t, base);
+    const offer = offerPayload.exec(payload);
+    if (offer !== null) {
+      takeOffer(sim, Number(offer[1]) as CardUid);
+      return { ...base, berths: berthsHeld(run, base.berths) };
+    }
     const m = berthPayload.exec(payload);
     const key = m?.[1] as FittingKey | undefined;
     const uid = Number(m?.[2]) as CardUid;
-    if (key === undefined || openBerth(run, r) !== key || !berthable(sim.game, run, r, uid)) throw new Error(`the train takes no Berth ${JSON.stringify(payload)} now`);
-    const base = r ?? trainRunInit(sim.game, run);
+    if (key === undefined || openBerth(run, r) !== key || !berthable(sim.game, run, r, uid)) throw new Error(`the train takes no act ${JSON.stringify(payload)} now`);
     return { ...base, berths: { ...berthsHeld(run, base.berths), [key]: uid } };
+  },
+  leave: { worth: offerWorth },
+  says: (game, run, r, act) => {
+    if (act === TRAIN_ACTS.pickUp) return pickUpSays(atCap(game, run, r), trainTuning(game).pickUpAtCap, moneyWord(wordsOf(game)));
+    if (act === TRAIN_ACTS.offer) return offerSays(moneyWord(wordsOf(game)));
+    return "";
   },
 };

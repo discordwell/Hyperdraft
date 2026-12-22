@@ -11,7 +11,6 @@ import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { makeFray, say } from "./fray.ts";
-import { crossingStyle } from "./harbour.ts";
 import type { Mood } from "./light.ts";
 import { CATCHES, beaconAt, eclipseOf } from "./light.ts";
 import type { Lights, Stand } from "./show.ts";
@@ -40,6 +39,9 @@ class Drift {
 }
 
 const NEVER = -1e9;
+/** A blow's number and a status's stamp stand on ink of their own: they are read over fire, foam and the lantern alike. */
+const crossingStyle = `[data-region=fx] [data-fx=pop] span{font-size:38px!important;letter-spacing:2px;color:#fff6dc;-webkit-text-stroke:9px #04101e;paint-order:stroke fill}
+      [data-region=fx] [data-fx=stamp]{color:#fff6dc;filter:drop-shadow(0 0 2px #04101e) drop-shadow(0 0 3px #04101e) drop-shadow(0 0 7px #04101e)}`;
 /** How long a felled foe takes to go down into the sea, at the end of the time the stage gives its fall. */
 const SINK_MS = 620;
 

@@ -43,7 +43,7 @@ from src.cards.hearthstone.warrior import (
 from src.cards.hearthstone.paladin import SWORD_OF_JUSTICE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

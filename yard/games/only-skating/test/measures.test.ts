@@ -7,7 +7,7 @@ import * as M from "../players/measures.ts";
 import type { DebtRecord, FightRecord, RunRecord, TurnRecord, WaitRecord } from "../players/record.ts";
 
 const turn = (o: Partial<TurnRecord> = {}): TurnRecord => ({
-  turn: 1, end: "land", cards: 2, bar: M.bar({}), deals: 10, seven20: false, signature: 0, ultimates: 0, letGo: 0, godTrick: null, closingHit: 0, heldIn: 0, held: 0, heldLanded: 0, grip: 0, wipedOut: false, decayed: 0, lost: 0, owed: 0, bailiff: false, neutral: null, ...o,
+  turn: 1, end: "land", cards: 2, bar: M.bar({}), deals: 10, seven20: false, ultimates: 0, letGo: 0, godTrick: null, closingHit: 0, heldIn: 0, held: 0, heldLanded: 0, grip: 0, wipedOut: false, decayed: 0, lost: 0, owed: 0, bailiff: false, neutral: null, ...o,
 });
 
 const fight = (o: Partial<FightRecord> = {}): FightRecord => ({
@@ -217,7 +217,7 @@ describe("the forks' measures", () => {
     expect(m.q6.byLead["spin"]).toEqual({ k: 1, n: 1, share: 1 });
   });
 
-  it("signature: one kind and a splash less a strict deck and less an even mix, paired by seed over the plans", () => {
+  it("decks: one kind and a splash less a strict deck and less an even mix, paired by seed over the plans", () => {
     const r = records({
       runs: [
         run({ tag: "plan:splash-spin", seed: 1, result: "won" }),
@@ -227,15 +227,17 @@ describe("the forks' measures", () => {
         run({ tag: "plan:mix", seed: 1 }),
       ],
     });
-    const m = M.signature(r);
+    const m = M.decks(r, ctx);
     expect(m.families).toEqual({ strict: { k: 1, n: 2, share: 0.5 }, splash: { k: 2, n: 2, share: 1 }, mix: { k: 0, n: 1, share: 0 } });
     expect(m.splashLessStrict).toEqual({ points: 50, pm: 0, seeds: 1 });
     expect(m.splashLessMix).toEqual({ points: 100, pm: 0, seeds: 1 });
     expect(m.plans["mix"]).toEqual({ k: 0, n: 1, share: 0 });
-    expect(JSON.stringify(m)).not.toContain("fights");
+    // Plans alone: no wait or census record, so neither reading counts anything.
+    expect(m.waiters).toEqual({});
+    expect(m.census).toEqual({});
   });
 
-  it("god-tricks: plans, and each waiter's health and held hit by waited turn, judged where fights.safe-wait reads a wait", () => {
+  it("decks carries god-tricks's waiters (closed at T5 r7): each waiter's health and held hit by waited turn, judged where fights.safe-wait reads a wait", () => {
     const r = records({
       runs: [run({ tag: "plan:strict-hands", result: "won" })],
       waits: [
@@ -244,7 +246,7 @@ describe("the forks' measures", () => {
         wait({ deck: "strict-grind", waited: 2, lostBy: [6, 70], heldBy: [0, 0], fellsAllBy: [false, false], won: false }),
       ],
     });
-    const m = M.godTricks(r, ctx);
+    const m = M.decks(r, ctx);
     const hands = m.waiters["strict-hands"] as ReturnType<typeof M.waiting>[string];
     expect(hands.byTurn[3]).toEqual({ turn: 4, fights: 2, lost: 5, middle: 5, held: 14, fellsAll: { k: 2, n: 2, share: 1 } });
     expect(hands.byTurn[2]!.fellsAll).toEqual({ k: 1, n: 2, share: 0.5 });
@@ -257,7 +259,7 @@ describe("the forks' measures", () => {
     expect(m.plans["strict-hands"]).toEqual({ k: 1, n: 1, share: 1 });
   });
 
-  it("spin-on: how far each census deck's runs get, and the fight each fell to", () => {
+  it("decks carries spin-on's 540 census (closed at T5 r7): how far each census deck's runs get, and the fight each fell to", () => {
     const r = records({
       runs: [
         run({ tag: "census:540", actsCleared: 1, act: 2, fights: [fight({ tier: "boss" }), fight({ fight: "a2_boss", tier: "boss", act: 2, won: false })] }),
@@ -266,16 +268,15 @@ describe("the forks' measures", () => {
         run({ result: "won" }),
       ],
     });
-    const m = M.spinOn(r);
+    const m = M.decks(r, ctx);
     expect(m.census["540"]).toMatchObject({ runs: 2, actsCleared: 0.5, fellTo: { a1_boss: 1, a2_boss: 1 } });
     expect(m.census["540"]!.beat["1"]).toEqual({ k: 1, n: 2, share: 0.5 });
     expect(m.census["starter"]!.fellTo).toEqual({ a1_sacks: 1 });
-    expect(m.drafted).toEqual({ k: 1, n: 1, share: 1 });
   });
 
   it("every fork in the forks file has a measure, and measuresOf reads the arm's base runs and the starter-alone level", () => {
-    expect(Object.keys(M.FORK_MEASURES).sort()).toEqual(["bargain", "god-tricks", "signature", "spin-on"]);
-    const out = M.measuresOf("spin-on", records({ runs: [run({ result: "won" }), run({ tag: "starter-alone", act: 1 })] }), ctx);
+    expect(Object.keys(M.FORK_MEASURES).sort()).toEqual(["bargain", "decks"]);
+    const out = M.measuresOf("decks", records({ runs: [run({ result: "won" }), run({ tag: "starter-alone", act: 1 })] }), ctx);
     expect(out.readings.runs).toBe(1);
     expect(out.level.diedEarly).toEqual({ k: 1, n: 1, share: 1 });
     expect(() => M.measuresOf("no-such-fork", M.NO_RECORDS, ctx)).toThrow(/no measure for fork no-such-fork/);

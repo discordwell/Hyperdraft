@@ -78,7 +78,7 @@ function goesOff(e: Extract<GameEvent, { e: "triggered" }>, cue: Cue<GameEvent>,
  */
 function endOf(e: Extract<GameEvent, { e: "encounterEnded" }>, at: At): readonly Beat[] {
   // With motion off the lit beacon still stands long enough to be seen: it is what the act was for.
-  const tell = (pose: string, ms: number): Beat[] => [{ beat: "pose", who: HERO, pose, as: "idle" }, { beat: "hold", ms }];
+  const tell = (pose: string, ms: number): Beat[] => [{ beat: "pose", who: HERO, pose, as: "idle" }, { beat: "hold", ms, press: "ends" }];
   const off = at.level === "off";
   if (e.result === "loss") return tell(say.lost, off ? 0 : LOST_MS);
   const before = at.before ?? null;

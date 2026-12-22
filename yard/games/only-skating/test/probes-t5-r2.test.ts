@@ -123,7 +123,11 @@ describe("screen S11: a stop dealt as it is entered deals a fight named nowhere 
         const named = new Set(map.stops.flatMap((x) => (x.case === null ? [] : [x.case])));
         const pool = kindPools(game, act, game.content.map!).get("again") ?? [];
         for (const stop of map.stops.filter((x) => x.kind === "again")) {
-          const left = pool.filter((c) => !named.has(c) && (game.content.map!.caseRows?.[c] ?? 0) <= stop.row && game.content.map!.follows?.[c] === undefined);
+          // One with the foes of the next fight on its road is not left (`MapRules.apart`).
+          const foesIn = (c: string): string => game.content.cases[c as keyof typeof game.content.cases]!.enemies.map((e) => e.enemy as string).sort().join(" ") || c;
+          const next = (id: string): string[] => map.stops.filter((x) => x.id === id).flatMap((x) => (x.case === null ? x.to.flatMap(next) : [x.case as string]));
+          const near = new Set(stop.to.flatMap(next).map(foesIn));
+          const left = pool.filter((c) => !near.has(foesIn(c)) && !named.has(c) && (game.content.map!.caseRows?.[c] ?? 0) <= stop.row && game.content.map!.follows?.[c] === undefined);
           if (left.length === 0) continue;
           const c = dealOnEntry(game, run, map, stop);
           expect(named.has(c!), `seed ${n} act ${act} ${stop.id} dealt ${c}`).toBe(false);

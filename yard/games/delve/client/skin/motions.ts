@@ -4,7 +4,7 @@
 //
 // A pose names only the numbers it means to set (wren.ts `Body`); every other keeps running between the poses that name it.
 
-import { CHANNELS, REST, type Body, type Channel } from "./wren.ts";
+import { REST, type Body } from "./wren.ts";
 
 type Ease = (u: number) => number;
 const out: Ease = u => 1-(1-u)**3;
@@ -15,11 +15,11 @@ const line: Ease = u => u;
 /** A little past, and back: a thing let go of its own weight. */
 const past: Ease = u => 1+2.4*(u-1)**3+1.4*(u-1)**2;
 
-type Key = readonly [at: number, pose: Partial<Body>, ease?: Ease];
-export type Motion = {
-  readonly keys: readonly Key[];
+type Key<B> = readonly [at: number, pose: Partial<B>, ease?: Ease];
+export type Motion<B = Body> = {
+  readonly keys: readonly Key<B>[];
   /** Where a blow after the first is drawn back to, from the blow before it; none, the pose before the first. */
-  readonly backs?: Partial<Body>;
+  readonly backs?: Partial<B>;
   /** It goes on round to its next blow, and is never drawn back. */
   readonly round?: true;
 };
@@ -27,19 +27,22 @@ export type Motion = {
 const HALF = .5;
 
 /** The pose of a motion at `at`; while its later blows land, `next` runs 0 to 1 from one landing to the next. */
-export function poseAt(m: Motion, at: number, next = 0, from: Body = REST): Body {
+export function poseAt(m: Motion, at: number, next?: number): Body;
+export function poseAt<B extends Numbers<B>>(m: Motion<B>, at: number, next: number, from: B): B;
+export function poseAt<B extends Numbers<B>>(m: Motion<B>, at: number, next = 0, from: B = REST as unknown as B): B {
   const body = track(m.keys, at, from);
   if (next <= 0) return body;
   if (m.round) return next < .7 ? track(m.keys, HALF+next*.55, from) : track(m.keys, .4+(next-.7)/3, from);
   const hit = track(m.keys, HALF, from), up = { ...track(m.keys, topOf(m), from), ...m.backs };
   const f = next < .55 ? out(next/.55) : 1-fall((next-.55)/.45);
-  return Object.fromEntries(CHANNELS.map(k => [k, hit[k]+(up[k]-hit[k])*f])) as Body;
+  return Object.fromEntries((Object.keys(from) as (keyof B & string)[]).map(k => [k, hit[k]+(up[k]-hit[k])*f])) as unknown as B;
 }
-const topOf = (m: Motion) => Math.max(0, ...m.keys.map(k => k[0]).filter(t => t < HALF));
+type Numbers<B> = { readonly [K in keyof B]: number };
+const topOf = <B>(m: Motion<B>) => Math.max(0, ...m.keys.map(k => k[0]).filter(t => t < HALF));
 
-function track(keys: readonly Key[], at: number, rest: Body): Body {
-  const value = (c: Channel): number => {
-    let a: Key | undefined, b: Key | undefined;
+function track<B extends Numbers<B>>(keys: readonly Key<B>[], at: number, rest: B): B {
+  const value = (c: keyof B): number => {
+    let a: Key<B> | undefined, b: Key<B> | undefined;
     for (const k of keys) {
       if (k[1][c] === undefined) continue;
       if (k[0] <= at) a = k;
@@ -50,7 +53,7 @@ function track(keys: readonly Key[], at: number, rest: Body): Body {
     const u = (at-a[0])/(b[0]-a[0]);
     return a[1][c]!+(b[1][c]!-a[1][c]!)*(b[2] ?? both)(u);
   };
-  return Object.fromEntries(CHANNELS.map(c => [c, value(c)])) as Body;
+  return Object.fromEntries((Object.keys(rest) as (keyof B & string)[]).map(c => [c, value(c)])) as unknown as B;
 }
 
 /** A haft held out level in both hands and carried round her, `angle` from the foe (0) by way of her back (180): the hands and the tool. */
