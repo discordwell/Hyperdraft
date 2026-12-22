@@ -13,7 +13,7 @@ it.each([['at a desk', 1728, 894], ['on a phone', 390, 800]])('holds out cards f
   const side = (back: string) => ({ monsters: row(`${back}-m`), backs: row(back), hand: [], grave: [], banished: [], extra: [] }), moves = [pick('mine'), pick('theirs'), pick('hero')];
   const play = {
     board: { you: side('mine'), foe: side('theirs'), cards: { s: { name: 'Stratos' } }, asks: { asked: 'you', card: 's', what: 'hero' } }, table: { moves }, asked: { spots: new Map([['thing:hero', moves]]), whole: [] },
-    hold: null, sent: null, ways: null, standing: () => null, card: () => ({ name: 'Wildheart', kind: 'monster', yours: true, answers: [], printed: [1500, 1600], atk: 1500, def: 1600 }), bind: () => () => {}, pointer: { current: { x: 0, y: 0 } }, rest: () => {}, zone: () => [], things: () => ({}),
+    hold: null, sent: null, ways: null, gathered: new Set<string>(), standing: () => null, card: () => ({ name: 'Wildheart', kind: 'monster', yours: true, answers: [], printed: [1500, 1600], atk: 1500, def: 1600 }), bind: () => () => {}, pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } }, rest: () => {}, zone: () => [], things: () => ({}),
   } as unknown as Play;
   const { container } = render(<Here.Provider value={play}><Place3.Provider value={court}><Tray /></Place3.Provider></Here.Provider>);
   const { style } = container.querySelector<HTMLElement>('.yg-tray')!, top = parseFloat(style.getPropertyValue('--yg-from')), foot = top + parseFloat(style.getPropertyValue('--yg-room'));
@@ -31,7 +31,7 @@ it('names an answer that no card stands for, and offers each', () => {
     const none = { monsters: [], backs: [], hand: [], grave: [], banished: [], extra: [] };
     const play = {
       board: { you: none, foe: none, cards: { z: { name: 'Don Zaloog' } }, asks: { asked: 'you', card: 'z', what } }, table: { moves }, asked: { spots: new Map(), whole: [] },
-      hold: null, sent: null, ways: null, card: () => undefined, bind: () => () => {}, pointer: { current: { x: 0, y: 0 } }, rest: () => {},
+      hold: null, sent: null, ways: null, gathered: new Set<string>(), card: () => undefined, bind: () => () => {}, pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } }, rest: () => {},
     } as unknown as Play;
     const page = render(<Here.Provider value={play}><Tray /></Here.Provider>), said = screen.getAllByRole('button').map((b) => b.textContent);
     page.unmount();

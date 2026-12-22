@@ -968,6 +968,27 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'end']));
   });
 
+  // The button that ends the turn comes back when the card has been let go. Who was on it by then and pressed at once was
+  // not heard: only a second press where the first one was is not meant for it (2026-12-22, Finance).
+  it('a press on End turn counts, however soon after the card it comes', async () => {
+    await sit();
+    const imp = screen.getByLabelText('Imp');
+    under(imp);
+    moved = page([step(1, board({}, { units: [] }), { source: 'bolt', targets: ['imp'] })], { moves: [{ ...MOVES[2], label: 'End turn and pay 3' }] });
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    point('pointermove', window, 600, 500);
+    await waitFor(() => expect(document.querySelector('.t-end[data-move=end]')).toBeTruthy());
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+    const end = document.querySelector('.t-end')!;
+    point('pointerdown', end, 600, 500);
+    point('pointerup', end, 600, 500);
+    fireEvent.click(end, { detail: 1, clientX: 600, clientY: 500 });
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'end']));
+  });
+
   // Blaze "burns the first thing" and was said to have Burns: "Destroyed at daybreak", which it is not (2026-12-22).
   it('a card is explained by the words it has, and by those its text speaks of; an everyday word in it claims nothing', async () => {
     vi.mocked(loadGame).mockResolvedValue({

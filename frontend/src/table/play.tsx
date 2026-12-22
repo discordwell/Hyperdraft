@@ -98,6 +98,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [mount, setMount] = useState<HTMLElement | null>(null);
   const [panels, setPanels] = useState<HTMLElement | null>(null);
   const pointer = useRef({ x: 0, y: 0, touch: false });
+  const pressedAt = useRef({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const letGoOn = useRef<{ source: string; on: string; n: number } | null>(null); // the card played last, and the thing it was let go on
   /** The one pointer that acts, from press to release: another finger does not let go of what this one holds. */
@@ -578,6 +579,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const target = e.target as Element;
       const touch = e.pointerType !== 'mouse';
       pointer.current = { x: e.clientX, y: e.clientY, touch };
+      pressedAt.current = { x: e.clientX, y: e.clientY };
       if (e.button !== 0) return;
       setLooking(null);
       if (target.closest('button, a, input, select, [data-own-touch]')) return;
@@ -801,7 +803,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [bind]);
 
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, asked, aim, aimed, preview: seen, ways, beside, marked, fires, gathered, queued: early.length > 0, raised, looking, notes, pointer, landed,
+    game, table, board, hold, by, sent, asked, aim, aimed, preview: seen, ways, beside, marked, fires, gathered, queued: early.length > 0, raised, looking, notes, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : standingOf(moves, hold, id, asked)),
