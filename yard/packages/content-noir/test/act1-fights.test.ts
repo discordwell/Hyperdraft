@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
-import { enemyDef, enemyId, enemyMaxHp, caseDef, caseId, observe, progressSteps } from "@yard/core";
+import { SCHEMA, caseDef, caseId, contentHash, createLog, enemyDef, enemyId, enemyMaxHp, initialRun, leadId, observe, progressSteps, seed, startEncounter } from "@yard/core";
 import { noir } from "../src/index.ts";
-import { edit, enc, end, play, start } from "./verify/helpers.ts";
+import { act, edit, enc, end, play, start } from "./verify/helpers.ts";
 
 const DUCKS = Array<string>(12).fill("duck");
 const see = (s: GameState): EncounterView => {
@@ -23,8 +23,11 @@ const nearlyDone = (s: GameState): GameState =>
 describe("nobody swings on turn 1", () => {
   it.each(Object.values(noir.content.cases).map((c) => [c.name, c.id] as const))("%s", (_name, id) => {
     const s = at(id, DUCKS);
-    expect(see(s).incoming.total).toBe(0);
-    expect(end(noir, s, []).run.hp).toBe(70);
+    // A card that hurts whoever holds it is no swing: it is in your hand to be played first (The Powder Shed's Lit Stick).
+    const { total, fromHand = [] } = see(s).incoming;
+    const held = fromHand.reduce((n, x) => n + x.total, 0);
+    expect(total - held).toBe(0);
+    expect(end(noir, s, []).run.hp).toBe(70 - held);
   });
 
   it("shows what they will do on turn 2, and they do it then", () => {
@@ -49,7 +52,10 @@ describe("Two Undertakers", () => {
     const said = see(s).paying!.now;
     const after = end(noir, s, [1, 2]);
     expect(after.run.lastEncounter?.way).toBe("cracked");
-    return { says: said.says, gold: after.run.gold - s.run.gold, card: observe(noir, after).screen.view === "reward" };
+    // The card is taken or left first; who owes you one is told after it.
+    const card = after.screen.screen === "reward" && after.screen.queue[0]?.choice === "card";
+    const left = card ? act(noir, after, { t: "skipCard" }).state : after;
+    return { says: said.says, gold: after.run.gold - s.run.gold, card, owed: (left.run.favors ?? []).map(String) };
   };
 
   it("each turn one swings at the other and the other at you, and the last one standing has only you", () => {
@@ -64,9 +70,9 @@ describe("Two Undertakers", () => {
     expect(end(noir, end(noir, alone, []), []).run.hp).toBe(50 - 20);
   });
 
-  it("whoever is standing as it closes pays: Plumb gold and a card, Osgood 30 to 40 gold, both the gold alone", () => {
+  it("whoever is standing as it closes pays: Plumb a card and a favor, Osgood 30 to 40 gold, both the gold alone", () => {
     const plumb = closedWith(["mr_plumb"]);
-    expect([plumb.says, plumb.card, plumb.gold >= 12 && plumb.gold <= 20]).toEqual(["Only Plumb standing", true, true]);
+    expect(plumb).toEqual({ says: "Only Plumb standing", gold: 0, card: true, owed: ["mr_plumb"] });
     const osgood = closedWith(["mr_osgood"]);
     expect([osgood.says, osgood.card]).toEqual(["Only Osgood standing", false]);
     expect(osgood.gold).toBeGreaterThanOrEqual(30);
@@ -105,5 +111,37 @@ describe("Three Minutes with Victor", () => {
     const two = end(noir, s, []);
     const fed = end(noir, two, [enc(two).piles.hand.find((h) => two.run.deck[h.uid]!.card === "duck")!.uid], true);
     expect(fed.run.hp).toBe(70);
+  });
+});
+
+describe("a hard case gets ready while it is left", () => {
+  /** Big Sal's lead on day `day`'s board, as the board shows it. */
+  const sal = (day: number, flags: string[] = []) => {
+    const run = initialRun(noir, { seed: seed(4), difficulty: "hard", forced: {}, flags: flags as never });
+    run.day = day;
+    run.leads = [{ lead: leadId("a1_9_big_sal"), lastDay: 10, soured: false }];
+    const o = observe(noir, { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } });
+    if (o.screen.view !== "board") throw new Error("not the board");
+    return o.screen.leads[0]!.ready!;
+  };
+
+  it("the board says how many are in there, how hard they start and what he has, today and tomorrow", () => {
+    expect(sal(2).who).toEqual({ name: "Big Sal", health: 24, tomorrow: 24 });
+    expect(sal(5).who).toEqual({ name: "Big Sal", health: 43, tomorrow: 52 });
+    expect(sal(9).who).toEqual({ name: "Big Sal", health: 80, tomorrow: 80 });
+    expect(sal(2).people).toBe(2);
+  });
+
+  it("and the fight is what the board said", () => {
+    for (const day of [3, 6, 10]) {
+      const run = initialRun(noir, { seed: seed(4), difficulty: "hard", forced: {}, flags: [] });
+      run.day = day;
+      const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
+      startEncounter({ game: noir, state, log: createLog(false) }, { caseId: caseId("big_sals_back_office"), soured: false, street: null });
+      const two = end(noir, state, []);
+      expect(see(two).incoming.total).toBe(sal(day).blow);
+      expect(see(two).enemies.map((e) => [e.enemy, e.hp]).find(([e]) => e === "big_sal")).toEqual(["big_sal", sal(day).who.health]);
+      expect(see(two).enemies).toHaveLength(sal(day).people);
+    }
   });
 });

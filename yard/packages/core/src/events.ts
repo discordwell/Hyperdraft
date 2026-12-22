@@ -141,7 +141,8 @@ export type GameEvent =
   | { readonly e: "beatOpened"; readonly beat: number; readonly augie: StepKey; readonly place: Place | null; readonly people: readonly Person[] | null; readonly line: Line | null; readonly panel?: string }
   /** Augie goes to work a step he puts symbols on: to its spot, in its pose (encounter v2 2.6). Only when he moves. */
   | { readonly e: "stepWorked"; readonly step: StepKey }
-  | { readonly e: "meter"; readonly delta: number; readonly after: number }
+  /** `page`: a page you owe on, not a race (content RivalDef `page`); `after` null once it is torn out. */
+  | { readonly e: "meter"; readonly delta: number; readonly after: number | null; readonly page?: true }
   | { readonly e: "meterFull" }
   // Turn structure
   /**

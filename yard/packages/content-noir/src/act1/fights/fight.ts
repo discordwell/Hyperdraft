@@ -1,7 +1,7 @@
 // One of the fights written from docs/yard/four-dollars/fights.md, whole in one file: its people, its case, the lead that
 // brings it, and every word said about it. index.ts lists them, and the act's tables take their parts from that list.
 
-import type { CardDef, CaseDef, EnemyDef, EnemyId, EnemySlot, FlagDef, LeadDef, PersonDef } from "@yard/core";
+import type { CardDef, CaseDef, EnemyDef, EnemyId, EnemySlot, FlagDef, Growth, LeadDef, PersonDef } from "@yard/core";
 import type { ArtKey, DistrictId, Pt } from "../../city/types.ts";
 import type { CaseStory, LeadStory, Speaker } from "../../story/types.ts";
 
@@ -25,4 +25,4 @@ export type Fight = {
 export const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
 /** The calendar adds health, not people: from day 7 everybody in a new ordinary case has a quarter more. */
-export const GROWS = { from: 7, healthBps: 12500 } as const;
+export const GROWS: Growth = { days: [6, 7], healthBps: [10000, 12500] };

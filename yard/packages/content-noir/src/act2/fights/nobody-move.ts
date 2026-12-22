@@ -47,7 +47,7 @@ export const nobodyMove: Fight = {
       together(
         step("her_way_out", "Her way out", [symbols(4, "boot", "key"), defeat(PIKE)], { at: 0.16, pose: "key", onFill: [fleeAll(AGNES)] }),
         step("get_him_talking", "Get him talking", [symbols(4, "lips", "book"), defeat(PIKE)], { at: 0.3, pose: "lips", onFill: [apply("shaken", 2, { sel: "named", enemy: PIKE })], names: PIKE }),
-        step("take_pike", "Beat Pike", [defeat(PIKE)], { at: 0.36, pose: "force" }),
+        step("take_pike", "Beat Pike", [defeat(PIKE)], { at: 0.36, names: PIKE }),
       ),
     ],
     optional: null, rival: null, onClose: [eliteTake], followUps: [], spare: AGNES,

@@ -10,6 +10,8 @@ import { hasStatic, staticTotal, staticsOf } from "./triggers.ts";
 import { fireHook } from "./triggers.ts";
 import { drive, pushEffect } from "./interpreter.ts";
 import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
+import { runDeals } from "./deals.ts";
+import { runHeld } from "./held.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
@@ -75,6 +77,7 @@ export function startPlayerTurn(es: EncSim): void {
     fireHook(es, { on: "turnStart" });
     drive(es);
   }
+  if (enc.outcome === null) runDeals(es);
   // V11: effects stored for this turn, after relics and Habits, in the order
   // stored. They go on the stack together, the first on top, so one that
   // pauses for a choice carries the rest into `pending` with it.
@@ -91,7 +94,7 @@ export function startPlayerTurn(es: EncSim): void {
  * Rule 21, in order: the payload (already legal, step 1) goes to the modules'
  * turn end, the defining module's and then the risk module's (mechanic.ts
  * runTurnEnd; the first game's spend does steps 2 to 6 there: turnEnd
- * triggers, Hunch, placement, the Floor, Spent: texts); then (step 7) the rest of the hand is
+ * triggers, Hunch, placement, the Floor, Spent: texts); then what a card still held does (engine/held.ts); then (step 7) the rest of the hand is
  * discarded except Pocket cards and the cards endOfTurnKeep statics keep
  * (zones.discardHandAtEndOfTurn); then (step 8) the player's Exposed and
  * Shaken drop by 1 (rule 76); then the hand's misses and dead symbols end (rule 171);
@@ -116,6 +119,7 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
   const { enc, log } = es;
   log.open("endTurn", `End of turn ${enc.turn}`);
   runTurnEnd(es, payload);
+  if (enc.outcome === null) runHeld(es);
   if (enc.outcome === null) {
     discardHandAtEndOfTurn(es);
     decayStatuses(es, "player");

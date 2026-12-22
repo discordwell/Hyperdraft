@@ -161,6 +161,11 @@ export type Game = {
    */
   readonly retired?: readonly RetiredTuning[];
   /**
+   * A run saved on any earlier build goes on where the content can still show it and play it, listed in `retired` or
+   * not: for a game that changes several times a day while people are in the middle of runs.
+   */
+  readonly anyBuild?: true;
+  /**
    * The game's statuses: each one's behaviour from core's list, how it ticks and stacks, and its name (statuses.ts).
    * Absent: the classic four. Beside `content`, as `rules` is, so stating it moves no content hash.
    */

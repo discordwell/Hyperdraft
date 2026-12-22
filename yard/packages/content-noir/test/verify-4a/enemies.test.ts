@@ -47,8 +47,8 @@ const WANT: Record<string, Want> = {
   Collect: { per: (x) => Array(x.before.debtors).fill(5) },
   // Extra loose (2026-12-06, BRIEF 5.11; the one tuning since 2026-12-08): each elite's Grit gain doubled, the Peacoat's 1
   // to 3, the Ragman's two 2.
-  "Count the Money": { hits: [], block: 10, grit: 4 }, "Duck Away": { hits: [], block: 6 }, "Hang Back": { hits: [], block: 8 }, "Laugh It Off": { hits: [], block: 12, grit: 3 },
-  "Hold Forth": { hits: [], block: 12, grit: 4 }, "Raise the Lantern": { hits: [], block: 8 }, "Two Hooks": { hits: [9, 9], grit: 2 },
+  "Count the Money": { hits: [], block: 10, grit: 3 }, "Duck Away": { hits: [], block: 6 }, "Hang Back": { hits: [], block: 8 }, "Laugh It Off": { hits: [], block: 12, grit: 2 },
+  "Hold Forth": { hits: [], block: 12, grit: 2 }, "Raise the Lantern": { hits: [], block: 8 }, "Two Hooks": { hits: [9, 9], grit: 2 },
   Swig: { hits: [], grit: 2, card: "sneaky_pete" },
   "Call the Boys": { hits: [], arrive: { enemy: "goon", upTo: 1 } }, Whistle: { hits: [], arrive: { enemy: "mack", upTo: 1 } },
   // tune-summons (2026-12-06; the owner, BRIEF 5.13): the Professor keeps 1 Pickpocket (was 2), the Ragman 2 Debtors (was 3).
