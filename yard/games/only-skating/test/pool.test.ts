@@ -164,7 +164,7 @@ describe("a fix (promise 36)", () => {
       planted("dig_in", (f) => f, (d) => perFix(d, 4)),
       planted("darkslide", (f) => f, (d) => perFix(d, 6)),
       planted("hold_tight", (f) => f, (d) => perFix(d, 6)),
-      planted("late_grab", (f) => f, (d) => perFix(d, 3)),
+      planted("late_grab", (f) => f, (d) => perFix(d, 4)),
       planted("showboat", (f) => f, (d) => perFix(d, 8)),
     ];
     expect(numberAloneFixes(sixThree)).toEqual(sixThree.map((d) => d.id));
