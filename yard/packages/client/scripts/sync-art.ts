@@ -126,7 +126,11 @@ if (got !== null) {
   pictures = `${got.said}; ${placed.said}${tables === "" ? "" : `; ${tables}`}`;
   // The folder the list names is on disk: the list says what is in it now.
   if (finals !== null && list !== null && relative(repo, finals) === list.folder) {
-    const files = Object.fromEntries([...got.list].sort((a, b) => (a.file < b.file ? -1 : 1)).map((p) => { const b = readFileSync(p.at); return [p.file, [sha(b), b.length]]; }));
+    const files: Record<string, Named> = {};
+    for (const p of [...got.list].sort((a, b) => (a.file < b.file ? -1 : 1))) {
+      const bytes = readFileSync(p.at);
+      files[p.file] = [sha(bytes), bytes.length];
+    }
     if (writeIfChanged(LIST, listText({ folder: list.folder, files })) ) pictures += "; art/paintings.json updated";
     if (manifest !== null) writeIfChanged(MANIFEST, readFileSync(manifestFrom, "utf8"));
   }
