@@ -234,7 +234,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // turn lands them on a copy, past her Guard and walls, and what that turn's start takes.
   const struck = won ? 0 : (plan?.afterBlock ?? 0);
   const next = won ? o.run.hp : Math.max(0, o.run.hp - struck - (plan?.bleedNext ?? 0));
-  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came, won, walls, edgesUp, honed: course?.honed ?? {}, onFace, sand, signs: [...(f?.signs ?? []), ...then.signs], noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came, won, signs: [...(f?.signs ?? []), ...then.signs], walls, edgesUp, honed: course?.honed ?? {}, onFace, sand, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
 }
 
 /**

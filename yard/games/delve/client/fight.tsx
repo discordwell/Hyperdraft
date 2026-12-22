@@ -49,7 +49,7 @@ import { wholeSentence } from "./turn.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
-import { EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, lineKeyOf, LOST_LINE } from "./table.tsx";
+import { playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, lineKeyOf, LOST_LINE } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -540,8 +540,8 @@ function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonl
  * moves in order where the game shows them, the next one named while it can be read (`movesLine`; ask T3-moves-order).
  * Its plate says the same (table.tsx `foeSaid`, the plate's `tip`; LN158).
  */
-export function foeWords(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView): TipWords {
-  return foeSaid(name, hp, maxHp, intent, hidden, justIn, moves);
+export function foeWords(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView, asks = ""): TipWords {
+  return foeSaid(name, hp, maxHp, intent, hidden, justIn, moves, asks);
 }
 
 /** A figure's box on the stage: its height up from its feet, as wide as its picture stands. */
@@ -1221,8 +1221,9 @@ export function Fight(props: Props) {
     return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line: saidLeft(f.said.line, chips) }, face: faceFor(f.face, names) } }];
   });
   const slots = handSlots(l, hand.length);
-  // What is still to be dealt has its pictures by the time it comes (card.tsx).
-  const inDeck = [...new Set((m.obs ?? o).inner.run.deck.map((c) => c.card))].join(" ");
+  // What is still to be dealt has its pictures by the time it comes (card.tsx), and then every other card there is: the
+  // wiki's faces, which the shell draws, wear the last one made.
+  const inDeck = [...new Set<string>([...(m.obs ?? o).inner.run.deck.map((c) => c.card), ...Object.keys(playedGame(o.inner).content.cards)])].join(" ");
   const dealt = v.turn > 0;
   const blocked = () => latest.current.shell.replayKind === "other";
   const dropped = dropper(() => latest.current.obs?.turn ?? null, drop, say);
@@ -1275,6 +1276,7 @@ export function Fight(props: Props) {
   // What this Work makes of each foe, and what each will do to another (signs.tsx).
   const signs = signsOn(signsOf(m));
   const signNames = namesOn(m);
+  const asksOf = (uid: number): string => course?.foes.find((x) => x.uid === uid)?.says ?? "";
   /** A foe's plate as the page shows it now, and its Guard. */
   const plateNow = (e: (typeof foes)[number]) => {
     const uid = e.uid as unknown as number;
@@ -1283,7 +1285,7 @@ export function Fight(props: Props) {
     // Once a light in the Work being replayed has fired, a move it brings to view shows (T7 r6 fixer, 2026-12-09,
     // looker-first-timer F8).
     const seen = lamp ? (o.turn?.after.foes.find((x) => x.uid === uid)?.seen ?? null) : null;
-    const shown = foePlate(e, now, e.enemy === VILLAIN, guard);
+    const shown = foePlate(e, now, e.enemy === VILLAIN, guard, asksOf(uid));
     // Turned to stone by a card the Work has fired: its move is lost from then on (looker-first-timer F2).
     return { guard, plate: stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(seen, false, e.justIn) } };
   };
@@ -1324,7 +1326,7 @@ export function Fight(props: Props) {
         const sign = tagOf(signed);
         const told = signsListed(signed, signNames);
         const called = foeNameIn(m, e);
-        const said = foeWords(called, plate.hp, plate.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves);
+        const said = foeWords(called, plate.hp, plate.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves, asksOf(uid));
         const rows = phone === null ? told : [...told, ...chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
         return (
           <FoeParts key={uid} figure={fig}>

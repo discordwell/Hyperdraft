@@ -71,6 +71,16 @@ describe("the clock of a move", () => {
     expect(actNow(m, t0 + 1000)).toBeNull();
   });
 
+  // Found 2026-12-22 by one game's plays compared frame by frame with its own line: moves one after another in a cue are
+  // known ahead, and one cut at 280 ms of its 336 ran a fifth too fast and was all but over as the next cut it.
+  it("goes at its own pace to where the next one in its cue cuts it, never faster for the cut to come", () => {
+    const m = mount(FOES, { env: { plays: () => true } });
+    const seen = frames(m, [{ e: "line", who: "hero", moves: [{ pose: "hop", ms: 336, after: 0 }, { pose: "kick", ms: 336, after: 280 }] }]).flatMap((f) => (f.act === null ? [] : [{ ...f.act, t: f.t }]));
+    for (const a of seen) expect(a.at).toBeCloseTo((a.t - a.began) / 336, 9);
+    expect(seen.filter((a) => a.name === "hop").at(-1)!.at).toBeCloseTo(272 / 336, 9);
+    expect(seen.at(-1)).toMatchObject({ name: "kick", at: expect.closeTo(328 / 336, 9) });
+  });
+
   it("keeps its frames at Fast: halfway as the blow lands", () => {
     const m = mount(FOES, { env: { plays: goes }, speed: "fast" });
     frames(m, play(["e1", "e2"]));

@@ -23,7 +23,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "stone":
       return `${foe} leaves a stone on ${at}.`;
     case "breaks":
-      return `The stone on ${at} breaks.`;
+      return "card" in on ? `${at} is spent on the stone and does not fire.` : `The stone on ${at} breaks.`;
     case "lamp":
       return `${foe}'s lamp moves to ${at}.`;
     case "spear":
@@ -47,7 +47,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "eats":
       return `${foe} eats ${at}.`;
     case "stretch":
-      return `${foe} counts ${at}: ${n}.`;
+      return `${foe}'s shock runs ${at}${for_}.`;
     case "calls":
       return `${foe} calls ${at}.`;
     case "raises":

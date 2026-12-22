@@ -875,14 +875,34 @@ function definingJson(game: Game, run: RunState, enc: EncounterState | null): st
   return JSON.stringify([enc?.mech?.[id] ?? null, run.mech?.[id] ?? null]);
 }
 
+/** The risk hook running now, by the defining state it must leave (L62): what that state was, moved on by the defining module's own writes in it (`ownWrite`). */
+let held: { readonly enc: EncounterState | null; before: string } | null = null;
+
 /** Runs a member of `m`; a risk module's runs under the L62 comparison and throws `riskWrote`'s error on a write. */
 function guardedAt<T>(game: Game, run: RunState, enc: EncounterState | null, m: Mechanic, hook: string, body: () => T): T {
   if (m.role !== "risk") return body();
-  const before = definingJson(game, run, enc);
-  const out = body();
-  const after = definingJson(game, run, enc);
-  if (after !== before) throw new Error(riskWrote(m.id, game.rules.mechanics.defining.id, hook, before, after));
-  return out;
+  const outer = held;
+  const mine = { enc, before: definingJson(game, run, enc) };
+  held = mine;
+  try {
+    const out = body();
+    const after = definingJson(game, run, enc);
+    if (after !== mine.before) throw new Error(riskWrote(m.id, game.rules.mechanics.defining.id, hook, mine.before, after));
+    return out;
+  } finally {
+    held = outer;
+  }
+}
+
+/**
+ * The defining module answers something a risk hook made happen (2026-12-22: the noise brings a foe in as the turn starts,
+ * and the course gives that foe its state). What it writes of its own there is no write of the risk module's.
+ */
+function ownWrite(es: EncSim, body: () => void): void {
+  const guard = held;
+  const clean = guard !== null && guard.enc === es.enc && definingJson(es.game, es.run, es.enc) === guard.before;
+  body();
+  if (clean) guard.before = definingJson(es.game, es.run, es.enc);
 }
 
 /** `guardedAt` in a fight. */
@@ -1160,7 +1180,10 @@ function foeRule<K extends keyof FoeRules>(es: EncSim, k: K, ask: (rule: NonNull
   if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined || es.enc.mech === undefined) return;
   for (const m of modulesOf(es.game)) {
     const rule = m.foes?.[k];
-    if (rule !== undefined) guarded(es, m, `foes.${k}`, () => ask(rule as NonNullable<FoeRules[K]>, mechState(es, m)));
+    if (rule === undefined) continue;
+    const asking = (): void => ask(rule as NonNullable<FoeRules[K]>, mechState(es, m));
+    if (m.role === "risk") guarded(es, m, `foes.${k}`, asking);
+    else ownWrite(es, asking);
   }
 }
 

@@ -470,9 +470,10 @@ export type CourseFoeData = { readonly night: boolean; readonly snaps?: number }
  * An enemy's hit words, carried on its `attack` operation's `flags` (X4 ask 1): `batter` strikes walls twice as hard,
  * `reach` passes walls, `rime` or `rime:N` freezes the N rightmost free blocks through Wren's next turn (1 when no N).
  * A rime with no hit is its own operation, `{ op: "mech", id: "course", ev: "rime", n }` (the course's `enemyOp`), and
- * both are read.
+ * both are read. `stretch` (2026-12-22) is the Lake Eel's: its number is for each block of her row's longest unbroken
+ * stretch (course/foes/eel.ts).
  */
-export type HitFlag = "batter" | "reach" | "rime" | `rime:${number}`;
+export type HitFlag = "batter" | "reach" | "stretch" | "rime" | `rime:${number}`;
 
 // ---- the course's state ----------------------------------------------------------------------------------------------
 
@@ -550,6 +551,8 @@ export type CourseState = {
   freeRaise?: true;
   /** 2026-12-22: what each foe that asks a question of its own holds, by its uid (course/foes). Absent: no such foe. */
   foes?: { [uid: string]: FoeState };
+  /** 2026-12-22: the blocks a foe left a stone on, each with that foe's uid; it outlasts the foe (course/foes/stones.ts). Absent: none. */
+  stones?: { [block: string]: number };
   /** A3 r1 S15: tiers a card keeps for the rest of the fight, by its uid (Hone, Set Aside). Absent: none. Written by families `edges` and `row`. */
   kept?: { [uid: string]: number };
   /** 2026-12-22: tiers a card gains each time it fires for the rest of the fight, by its uid (Hone). Absent: none. Written by family `edges`. */
@@ -644,6 +647,8 @@ export type FoesInWork = {
   readonly line: (who: "front" | "farthest", from: number, to: number) => readonly FoeRef[];
   readonly before: (at: AtBlock) => void;
   readonly fired: (at: AtBlock) => void;
+  /** A card laid on a stone, or on several, has broken them; `spent`, it digs none and does not fire. */
+  readonly broke: (stones: readonly { readonly block: number; readonly foe: FoeRef }[], card: number, spent: boolean) => void;
   readonly lets: (foe: FoeRef, hit: FoeHit) => number;
   readonly landed: (foe: FoeRef, hit: FoeHit, dealt: Dealt) => void;
   /** A card took Guard off a foe with no hit (Break Guard). */

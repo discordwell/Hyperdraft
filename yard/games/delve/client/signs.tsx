@@ -19,9 +19,9 @@ import { blockAt, cellAt, foeNameIn, foeNamed, pageObs, rosterOf } from "./table
 
 /**
  * What a foe is doing to the course already, before a card is laid (`CourseView.foes`): the lamp's light on a block, a
- * Crawler over one, a pick laid in one, a Hound's head over one, a shield over a run of them.
+ * Crawler over one, a pick laid in one, a Hound's head over one, a shield over a run of them, and a stone left on one.
  */
-type Now = "lit" | "hangs" | "laid-pick" | "waits" | "covers";
+type Now = "lit" | "hangs" | "laid-pick" | "waits" | "covers" | "lies";
 /** The kinds the page draws: what a foe is doing now, and what it will do. */
 export type SignKind = FoeSign["kind"] | Now;
 /** One mark on something of hers: a foe's own sign, or what it is doing already. */
@@ -30,18 +30,24 @@ export type Sign = Omit<FoeSign, "kind"> & { readonly kind: SignKind };
 /** What each foe with a place on the course is doing there, by its key. */
 const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers" };
 
-/** What the foes are doing to the course now, off their state as the page has it. */
-export const signsNow = (foes: CourseView["foes"]): readonly Sign[] =>
-  foes.flatMap((f): readonly Sign[] => {
+/** What the foes are doing to the course now, off their state and the blocks as the page has them. */
+export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: readonly Pick<CourseView["blocks"][number], "at" | "stone">[] }): readonly Sign[] => [
+  // A stone is the course's own: it outlasts the foe that left it, so it names none.
+  ...course.blocks.flatMap((b): readonly Sign[] => (b.stone === true ? [{ foe: NOBODY, kind: "lies", on: { block: b.at } }] : [])),
+  ...course.foes.flatMap((f): readonly Sign[] => {
     const kind = f.ask === undefined ? undefined : NOW[f.ask];
     if (kind === undefined) return [];
     if (kind === "covers") return f.from === undefined || f.to === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.from, to: f.to } }];
     return f.at === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.at }, ...(f.n === undefined ? {} : { n: f.n }) }];
-  });
+  }),
+];
+const NOBODY = -1;
 
 const sameThing = (a: Sign["on"], b: Sign["on"]): boolean => JSON.stringify(a) === JSON.stringify(b);
 /** What a foe is doing that its own sign says with its number: the pick laid in a block, once the Work will fire it. */
-const SAID_BY: { readonly [K in Now]?: FoeSign["kind"] } = { "laid-pick": "pick", waits: "bite", lit: "spear" };
+const SAID_BY: { readonly [K in Now]?: FoeSign["kind"] } = { "laid-pick": "pick", waits: "bite", lit: "spear", lies: "breaks" };
+/** Whether `x` says `s` too: a card spent on a stone says that the stone breaks. */
+const saidBy = (s: Sign, x: Sign): boolean => (x.kind === SAID_BY[s.kind as Now] && (x.foe === s.foe || s.foe === NOBODY)) || (s.kind === "breaks" && x.kind === "breaks" && "block" in s.on && "card" in x.on);
 
 /** Each mark once: a foe that stops three hits of one card stops that card, and a number said again is the last one said. */
 export function each(signs: readonly Sign[]): readonly Sign[] {
@@ -51,7 +57,7 @@ export function each(signs: readonly Sign[]): readonly Sign[] {
     if (i < 0) out.push(s);
     else out[i] = s;
   }
-  return out.filter((s) => !out.some((x) => x.foe === s.foe && x.kind === SAID_BY[s.kind as Now] && sameThing(x.on, s.on)));
+  return out.filter((s) => !out.some((x) => saidBy(s, x) && sameThing(x.on, s.on)));
 }
 
 /** Made-up signs for a look at the marks before the foes make them: a page in development reads them off the window. Goes when the foes' own arrive. */
@@ -61,7 +67,7 @@ const made = (): ((o: DelveObs) => readonly Sign[]) | undefined => (import.meta.
 export function signsOf(m: Pick<Model, "obs" | "shown">): readonly Sign[] {
   const o = pageObs(m);
   if (o === null || o.turn === null) return [];
-  return each(made()?.(o) ?? [...signsNow(o.turn.course.foes), ...o.turn.after.signs]);
+  return each(made()?.(o) ?? [...signsNow(o.turn.course), ...o.turn.after.signs]);
 }
 
 /** The names in a sign's words, by uid, as the page writes them: a foe's, and a card's or a light's. */
@@ -89,7 +95,8 @@ type SignLook = { readonly as: "ground" | "tag" | "range"; readonly glyph: Glyph
 export const SIGN: { readonly [K in SignKind]: SignLook } = {
   takes: { as: "tag", glyph: "claim", title: "Will be taken", rank: 90 },
   eats: { as: "tag", glyph: "claim", title: "Will be eaten", rank: 90 },
-  breaks: { as: "tag", glyph: "boulder", title: "Breaks the stone", rank: 80 },
+  // On its block alone: a card spent on the stone wears `SPENT`.
+  breaks: { as: "ground", glyph: "boulder", title: "The stone breaks", rank: 26 },
   stops: { as: "tag", glyph: "stopped", title: "Stopped", rank: 70 },
   sticks: { as: "tag", glyph: "stuck", title: "Sticks", rank: 68 },
   throws: { as: "tag", glyph: "thrown", title: "Thrown down", rank: 66 },
@@ -111,11 +118,17 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   lamp: { as: "ground", glyph: "lit", title: "Lit next turn", rank: 4 },
   lit: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
   covers: { as: "range", glyph: "stopped", title: "Under the shield", rank: 60 },
+  lies: { as: "ground", glyph: "boulder", title: "A stone", rank: 26 },
   stretch: { as: "range", glyph: "bolt", title: "Shock", rank: 55 },
 };
 
+/** A card that breaks a stone and does nothing else. */
+const SPENT: SignLook = { as: "tag", glyph: "boulder", title: "Spent on the stone", rank: 80 };
+/** How a sign is drawn: by its kind, and `breaks` by whether it is the card that is spent. */
+const lookOf = (s: Sign): SignLook => (s.kind === "breaks" && "card" in s.on ? SPENT : SIGN[s.kind]);
+
 /** Worst first: by kind, and of two of a kind the larger number. */
-export const worstFirst = (a: Sign, b: Sign): number => SIGN[b.kind].rank - SIGN[a.kind].rank || (b.n ?? 0) - (a.n ?? 0);
+export const worstFirst = (a: Sign, b: Sign): number => lookOf(b).rank - lookOf(a).rank || (b.n ?? 0) - (a.n ?? 0);
 
 /** The signs by what they stand on. */
 export type SignsOn = {
@@ -132,7 +145,7 @@ export function signsOn(signs: readonly Sign[]): SignsOn {
   const range: Sign[] = [];
   const put = (m: Map<number, Sign[]>, k: number, s: Sign) => m.set(k, [...(m.get(k) ?? []), s].sort(worstFirst));
   for (const s of signs) {
-    if (SIGN[s.kind].as === "range") range.push(s);
+    if (lookOf(s).as === "range") range.push(s);
     else if ("block" in s.on) put(maps.block, s.on.block, s);
     else if ("card" in s.on) put(maps.card, s.on.card, s);
     else if ("light" in s.on) put(maps.light, s.on.light, s);
@@ -144,7 +157,7 @@ export function signsOn(signs: readonly Sign[]): SignsOn {
 /** The blocks a sign runs over, first to last. */
 export const spanOf = (s: Sign): readonly [number, number] | null => ("block" in s.on ? [s.on.block, s.on.to ?? s.on.block] : null);
 
-/** All that will happen to `width` blocks from `at` and to the card or thing on them (`uid`), worst first, each once. The lamp's light goes unsaid where its spear is said. */
+/** All that will happen to `width` blocks from `at` and to the card or thing on them (`uid`), worst first, each said once. */
 export function signsAt(on: SignsOn, at: number, uid: number | null, width = 1): readonly Sign[] {
   const under = Array.from({ length: width }, (_, i) => on.block.get(at + i) ?? []).flat();
   const along = on.range.filter((s) => {
@@ -152,11 +165,11 @@ export function signsAt(on: SignsOn, at: number, uid: number | null, width = 1):
     return span !== null && span[0] < at + width && at <= span[1];
   });
   const all = [...(uid === null ? [] : (on.card.get(uid) ?? [])), ...under, ...along].sort(worstFirst);
-  return all.filter((s) => !all.some((x) => x.foe === s.foe && x.kind === SAID_BY[s.kind as Now]));
+  return all.filter((s) => !all.some((x) => saidBy(s, x)));
 }
 
 /** The mark a thing wears: its worst that is drawn as a tag. */
-export const tagOf = (on: readonly Sign[] | undefined): Sign | null => on?.find((s) => SIGN[s.kind].as === "tag") ?? null;
+export const tagOf = (on: readonly Sign[] | undefined): Sign | null => on?.find((s) => lookOf(s).as === "tag") ?? null;
 
 // ---- the words ----
 
@@ -167,16 +180,17 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
   waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,
   covers: (foe) => `${foe}'s shield is over this block. A card laid here hurts nobody.`,
+  lies: () => "Any card can be laid here to break it. One that digs still fires. Any other does nothing.",
 };
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
 
 /** A thing's signs in words, worst first, as its hover and a phone's hold list them: a title, its number, and the line the log will say. */
 export const signsListed = (signs: readonly Sign[] = [], names: Names): readonly Listed[] =>
   signs.map((s) => ({
-    glyph: SIGN[s.kind].glyph,
-    title: SIGN[s.kind].title,
+    glyph: lookOf(s).glyph,
+    title: lookOf(s).title,
     line: isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe)) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe),
-    ...(numberOf(s) === null || s.kind === "stops" ? {} : { n: numberOf(s) }),
+    ...(s.n === undefined || zeroed(s) ? {} : { n: s.n }),
   }));
 
 // ---- the drawings ----
@@ -184,13 +198,15 @@ export const signsListed = (signs: readonly Sign[] = [], names: Names): readonly
 /** The sizes of a tag: a finger's form is smaller, never under a phone's number. */
 const TAG = { desk: { h: 38, glyph: 30, px: 28, pad: 7 }, phone: { h: 21, glyph: 17, px: 17, pad: 3 } } as const;
 
-/** The number a mark shows: the sign's own, 0 on a card whose hits are stopped, and none on a stone that breaks. */
-const numberOf = (s: Sign): number | null => (s.kind === "stops" ? 0 : s.kind === "breaks" ? null : (s.n ?? null));
+/** A card that does nothing, by a foe or a stone: its mark is a 0. */
+const zeroed = (s: Sign): boolean => s.kind === "stops" || s.kind === "breaks";
+/** The number a mark shows: the sign's own, or that 0. */
+const numberOf = (s: Sign): number | null => (zeroed(s) ? 0 : (s.n ?? null));
 
 /** One mark: its glyph and its number, dark on the foes' rose (her green where it is to her gain). It takes no press: the thing under it says its words. */
 export function SignTag(props: { readonly sign: Sign; readonly phone: boolean; readonly k?: number; readonly style?: CSSProperties }) {
   const { sign } = props;
-  const s = SIGN[sign.kind];
+  const s = lookOf(sign);
   const n = numberOf(sign);
   const t = TAG[props.phone ? "phone" : "desk"];
   const k = props.k ?? 1;
@@ -219,6 +235,11 @@ function Lamplight(props: { readonly cell: Rect; readonly next: boolean; readonl
 
 /** A boulder's outline, in a box 100 by 100. */
 const BOULDER = "M8 96L4 58L18 26L46 8L76 14L95 44L97 96Z";
+
+/** A stone lying on a block. */
+const Stone = (props: { readonly face: Rect }) => (
+  <Svg name="lies" r={props.face} html={svg(100, 100, `<path d="${BOULDER}" fill="${INK.granite}" stroke="${INK.coal}" stroke-width="5" stroke-linejoin="round"/><path d="M18 26L46 8L76 14L58 34L30 40Z" fill="${INK.stone}"/><path d="M58 34L64 60L54 96M30 40L22 70" fill="none" stroke="${INK.coal}" stroke-width="3" stroke-linejoin="round"/>`)} />
+);
 
 /** Where a stone will land: a boulder's outline over the block, dashed, with nothing in it yet. */
 const FallingStone = (props: { readonly face: Rect }) => (
@@ -293,6 +314,7 @@ export function SignGround(props: { readonly on: SignsOn; readonly course: Cours
   for (const [at, signs] of props.on.block)
     for (const s of signs) {
       if (s.kind === "lit" || s.kind === "lamp") out.push(<Lamplight key={`${s.kind}-${s.foe}`} cell={cellAt(props.course, at)} next={s.kind === "lamp"} phone={props.phone} />);
+      if (s.kind === "lies") out.push(<Stone key={`lies-${at}`} face={blockAt(props.course, at)} />);
       // A block that something lies on wears that thing's own mark (the push that makes the room), and its hover says the stone.
       if (s.kind === "stone" && !props.full.has(at)) out.push(<FallingStone key={`stone-${at}`} face={blockAt(props.course, at)} />);
     }

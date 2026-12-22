@@ -8,6 +8,9 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card as ShellCard } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { askStill, onStill, stillKey, stillOf, stillSize } from "./skin/stills.ts";
 
+/** Every still in whole cells, on the pages the shell draws too (the wiki, a card held in a drag). The run bar's page states it. */
+export const STILL_CSS = '[data-art^="card/"] { image-rendering: pixelated; }';
+
 /** The least a window is cut to by its card's words and still holds a picture, in px. */
 const LEAST = 14;
 
@@ -43,7 +46,7 @@ export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?
   }, []);
   const art = useStill(card.face.id, size, ahead);
   return (
-    <span ref={at} style={{ display: "contents", imageRendering: "pixelated" }}>
+    <span ref={at} style={{ display: "contents" }}>
       <ShellCard {...card} face={{ ...card.face, art }} />
     </span>
   );
@@ -53,7 +56,7 @@ export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?
 export function Still(props: { readonly card: string; readonly w: number; readonly h: number; readonly sign: ReactNode }) {
   const key = useStill(props.card, props);
   return key === null ? props.sign : (
-    <span style={{ display: "block", width: props.w, height: props.h, imageRendering: "pixelated" }}>
+    <span style={{ display: "block", width: props.w, height: props.h }}>
       <Art artKey={key} w={props.w} h={props.h} fit="cover" />
     </span>
   );

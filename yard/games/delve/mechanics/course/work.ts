@@ -35,8 +35,9 @@ import { FROM_HAND, STATUS_WORDS } from "../types.ts";
 import { driveHits, foldSteps, goesBeside, temperTiers } from "./standing.ts";
 import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
 import { shutBlocks } from "./foes/index.ts";
+import { breakStones } from "./foes/stones.ts";
 import { countOf, isLit, isOtherWall, isWall, onCourse } from "./ops/counts.ts";
-import { dig, digsHere, faceOps, oreBeyondOf, shakeLoose } from "./ops/dig.ts";
+import { dig, digsHere, faceOps, isDigger, oreBeyondOf, shakeLoose } from "./ops/dig.ts";
 import { countedEdges, edgeAt, edgesOn, honeAfter, keptTiers } from "./ops/edges.ts";
 import type { FireCtx, HitGives, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
 import { QUIET_POOL_PORT } from "./ops/family.ts";
@@ -669,6 +670,13 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     port.foesAsk?.before(atBlock(b, s ?? null));
     if (port.over()) return unfired(b);
     if (s === null || s === undefined) continue;
+    // A stone a foe left under it (2026-12-22): a card that digs breaks it and fires, any other is spent on it.
+    const stones = s.laid ? breakStones(c, b, s.width) : [];
+    if (stones.length > 0) {
+      const spent = !isDigger(s.card, s.data, r);
+      port.foesAsk?.broke(stones, s.uid, spent);
+      if (spent) continue;
+    }
     for (let k = 1; k <= 1 + extra[b]!; k++) {
       if (port.over()) return unfired(k === 1 ? b : b + 1);
       const tier = s.tier + gain[b]! + (x.edges[b]! > 0 ? edgeTiers(b) : 0) + keptTiers(x, s, b);

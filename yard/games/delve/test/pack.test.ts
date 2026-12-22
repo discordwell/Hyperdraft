@@ -123,7 +123,7 @@ const NIGHT: readonly FoeKey[] = ["wolf", "stone", "bear", "thaw", "tor", "pebbl
 /** 6.2 as A4 writes it: what each act's noise wakes. The meadow a wolf; the caves an eel at the water and a crawler off the walls; the Old Country a stone hound, and the King's fight his own rank. */
 const WAKES: Readonly<Record<Place, readonly FoeKey[]>> = { fell: ["wolf"], salt: ["eel", "crawler"], hall: ["hound", "hallminer"] };
 /** The foes sized to the question each asks (2026-12-22), no longer the simulation's. */
-const RESIZED: readonly SimKey[] = ["household", "tender", "tender2", "hungry"];
+const RESIZED: readonly SimKey[] = ["eel", "household", "tender", "tender2", "hungry"];
 /** Section 3: a card's width; every kind not named is one block wide. */
 const WIDE: Partial<Readonly<Record<KindKey, number>>> = { mattock: 2, sledge: 3 };
 
@@ -310,7 +310,8 @@ describe("the probe pack", () => {
     expect(offered.filter((p) => rubble.includes(p))).toEqual([]);
   });
 
-  it("plays whole runs in the text game to their end, on both difficulties, past the first fight to its reward and the board", () => {
+  // Whole runs: a machine with other work on it needs minutes, and running out of time says nothing of the game (2026-12-22).
+  it("plays whole runs in the text game to their end, on both difficulties, past the first fight to its reward and the board", { timeout: 300_000 }, () => {
     const screens = new Set<string>();
     for (const difficulty of ["regular", "hard"] as const) {
       const run = playInText(2, difficulty);

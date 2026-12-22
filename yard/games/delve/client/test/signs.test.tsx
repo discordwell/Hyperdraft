@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { observe } from "../../../../packages/core/src/index.ts";
 import type { Foe } from "../../mechanics/course/foes/foe.ts";
 import { FOES } from "../../mechanics/course/foes/index.ts";
-import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
+import type { FoeFight, FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { DelveObs, Laid } from "../shape.tsx";
@@ -22,16 +22,17 @@ afterEach(() => {
 });
 
 /** The page of a fight with one foe's question in it, for any row of its hand; the foe is a Hod-carrier with a question of the test's. */
-function pageOf(foe: Foe, row: Row, more: readonly FoePut[] = []) {
-  table["hod"] = foe;
-  const f = foeFight([{ key: "hod", move: "Tip the Hod" }, ...more], row);
-  const lays: readonly Laid[] = f.payload.split(",").filter((x) => x !== "").map((x) => ({ uid: Number(x.split("@")[0]), at: Number(x.split("@")[1]) }));
+const laysOf = (f: FoeFight): readonly Laid[] => f.payload.split(",").filter((x) => x !== "").map((x) => ({ uid: Number(x.split("@")[0]), at: Number(x.split("@")[1]) }));
+function pageOf(foe: Partial<Foe>, row: Row, more: readonly FoePut[] = [], opts: Parameters<typeof foeFight>[2] = {}) {
+  table["hod"] = { says: () => "It asks.", ...foe };
+  const f = foeFight([{ key: "hod", move: "Tip the Hod" }, ...more], row, opts);
+  const lays = laysOf(f);
   const at = (laid: readonly Laid[]) => ({ obs: { inner: observe(f.game, f.s), row: laid, turn: turnOf(f.game, f.s, laid) } as unknown as DelveObs, shown: null });
   return { f, lays, at };
 }
 
 /** A foe that drops a stone on each block left empty, in its turn. */
-const drops: Foe = { acts: (x) => {
+const drops: Partial<Foe> = { acts: (x) => {
   const full = new Set(x.c.built.map((b) => b.at));
   for (let b = 0; b < x.c.len; b++) if (!full.has(b) && !(x.me.holds ?? []).includes(b)) x.sign("stone", { block: b });
 }, counted: (x, done) => void (x.me.holds = done.laid.flatMap((l) => Array.from({ length: l.width }, (_, i) => l.at + i))) };
@@ -58,8 +59,8 @@ describe("the signs on the page", () => {
 
   it("draw what a foe holds over the course before a card is laid, and its own sign in place of it once the Work makes one", () => {
     const foe = (ask: string, more: object) => ({ uid: 7, name: "", front: true, lit: true, night: false, snaps: 0, ask, ...more });
-    expect(signsNow([foe("watch", { at: 3, next: 2 }), foe("bearer", { from: 3, to: 5 }), foe("shell", {})])).toEqual([{ foe: 7, kind: "lit", on: { block: 3 } }, { foe: 7, kind: "covers", on: { block: 3, to: 5 } }]);
-    const pick = signsNow([foe("household", { at: 3 })]);
+    expect(signsNow({ blocks: [{ at: 0 }], foes: [foe("watch", { at: 3, next: 2 }), foe("bearer", { from: 3, to: 5 }), foe("shell", {})] })).toEqual([{ foe: 7, kind: "lit", on: { block: 3 } }, { foe: 7, kind: "covers", on: { block: 3, to: 5 } }]);
+    const pick = signsNow({ blocks: [], foes: [foe("household", { at: 3 })] });
     expect(pick.map((s) => s.kind)).toEqual(["laid-pick"]);
     expect(each([...pick, { foe: 7, kind: "pick", on: { block: 3 }, n: 24 }]).map((s) => [s.kind, s.n])).toEqual([["pick", 24]]);
   });
@@ -79,6 +80,16 @@ describe("one mark a thing", () => {
     const on = signsOn([s("lit", { block: 3 }), s("spear", { card: 5 }, 12), s("stretch", { block: 1, to: 3 }, 18, 2), s("frost", { block: 2 }, undefined, 3), s("frost", { block: 4 }, undefined, 3)]);
     expect(signsAt(on, 2, 5, 2).map((x) => x.kind)).toEqual(["spear", "stretch", "frost"]);
     expect(signsAt(on, 3, null).map((x) => x.kind), "the bare block").toEqual(["stretch", "lit"]);
+  });
+
+  it("is a 0 on a card spent on a stone, and none on one that digs through it; the stone lies there until one is laid", () => {
+    const { f, at } = pageOf({}, ["pick", "brace", null], [], { before: (_es, c) => void (c.stones = { 0: 1, 1: 1, 2: 1 }) });
+    const lays = laysOf(f);
+    const bare = signsOn(signsOf(at([])));
+    expect([0, 1, 2].map((b) => signsAt(bare, b, null).map((x) => x.kind))).toEqual([["lies"], ["lies"], ["lies"]]);
+    const on = signsOn(signsOf(at(lays)));
+    expect(lays.map((x) => tagOf(signsAt(on, x.at, x.uid))?.kind)).toEqual([undefined, "breaks"]);
+    expect(signsListed(signsAt(on, 1, lays[1]!.uid), namesOn(at(lays))).map((x) => [x.title, x.line])).toEqual([["Spent on the stone", "Brace is spent on the stone and does not fire."]]);
   });
 
   it("is drawn once for a card whose every hit is stopped", () => {

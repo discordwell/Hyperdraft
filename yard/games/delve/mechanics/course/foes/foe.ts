@@ -27,6 +27,10 @@ export type FoeCtx = {
   readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
   /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. */
   readonly strike: (amount: number, flags?: readonly string[]) => void;
+  /** What a hit of `amount` from it is as it lands: its Rise, the dark's Ravenous, a Blinding in it, before her Guard. */
+  readonly lands: (amount: number) => number;
+  /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
+  readonly stone: (block: number) => boolean;
 };
 
 /** A Work that has ended, as `counted` reads it. */
@@ -44,14 +48,22 @@ export type WorkDone = {
  * asked while it has none (`FoeCtx.move` null). The rest are what it is, and are asked always.
  */
 export type Foe = {
+  /** Its question in a line or two with its number, word for word as the design has it: on its hover, in the text game and on its wiki page. */
+  readonly says: (hard: boolean) => string;
+  /** The rest of its rule, for its wiki page: what counts and what does not. */
+  readonly more?: readonly string[];
   /** It comes in: as the fight opens, with a wave, by a call, or got up again. */
   readonly enters?: (x: FoeCtx) => void;
+  /** Wren's turn starts, before she draws: the course is as long as it will be and nothing is laid yet. */
+  readonly readies?: (x: FoeCtx) => void;
   /** Blocks no card may be laid on now. */
   readonly shuts?: (me: FoeState, len: number) => readonly number[];
   /** The line as a hit from blocks `from` to `to` finds it, front to back; `who` is the end the hit looks from. -1 beside the course. A hit on every foe asks nothing. */
   readonly line?: (x: FoeCtx, line: readonly FoeRef[], who: "front" | "farthest", from: number, to: number) => readonly FoeRef[];
   /** The Work comes to a block, before it fires, an empty one too. */
   readonly before?: (x: FoeCtx, at: AtBlock) => void;
+  /** It stops a hit on any foe, itself or another (true). A stopped hit does nothing at all. */
+  readonly stops?: (x: FoeCtx, hit: FoeHit) => boolean;
   /** How much of a hit on it gets in: `hit.amount` for all of it, 0 to stop it. A stopped hit does nothing at all. */
   readonly lets?: (x: FoeCtx, hit: FoeHit) => number;
   /** A hit has landed on it and it still stands; the Work's tally so far has it in. */
