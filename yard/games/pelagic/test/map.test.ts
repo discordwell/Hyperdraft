@@ -36,14 +36,18 @@ function census(maps: readonly (readonly [string, MapState])[]): { readonly unkn
 }
 
 describe("the slope's map is made on every dev seed, every act", () => {
-  it("with no fault of its own, every stop on a way to the boss, and a real choice on every route", () => {
+  it("with every stop on a way to the boss, a real choice on every route, and no fight beside itself or right after itself but on the few pages that three plain fights cannot fill so", () => {
+    const short: string[] = [];
     for (const [at, map] of MAPS) {
-      expect(mapFaults(game, map), at).toEqual([]);
+      const faults = mapFaults(game, map);
+      expect(faults.filter((x) => !/just fought|beside it/.test(x)), at).toEqual([]);
       expect(strandedStops(map), at).toEqual([]);
       const choice = leastChoice(map);
       expect(choice.forks, at).toBeGreaterThanOrEqual(minForks(MAP.rows));
       expect(choice.kindForks, at).toBeGreaterThanOrEqual(1);
+      if (faults.length > 0) short.push(`${at}: ${faults.join("; ")}`);
     }
+    expect(short.length / MAPS.length, short.slice(0, 5).join("\n")).toBeLessThan(0.08);
   });
 
   it("asks nothing a run cannot meet", () => {

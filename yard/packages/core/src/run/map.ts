@@ -135,7 +135,7 @@ export function stopsThrough(game: Game, rules: MapRules, act: ActNo, row: numbe
 export const minForks = (rows: number): number => Math.max(1, idivCeil(rows, 3));
 
 /**
- * The tries `makeMap` makes before the last stands. Each try is keyed by the seed, the act and its place, so a map met
+ * The tries `makeMap` makes before the best of them stands. Each try is keyed by the seed, the act and its place, so a map met
  * within fewer tries is the same map at any budget, and a larger budget changes only a map that failed every try of a
  * smaller one. Beast's A1 (2026-12-17): 40 left beast's seeds 1 and 466 faulty, met first at tries 40 and 52; about
  * one beast try in six meets its rules.
@@ -145,17 +145,23 @@ export const MAP_ATTEMPTS = 120;
 /**
  * The act's map, made from the run's seed: row widths, paths that never cross, then each stop's kind by the spacing
  * and its case by its kind's pool. A try that breaks a promise (`mapFaults`) is made again on the next key; after
- * `attempts` tries the last stands, and `mapFaults` names what it breaks (a game whose rules no map can meet).
+ * `attempts` tries the best of them stands, the first of those that break the fewest promises of its roads and stops,
+ * then of its fights' being `apart`, and `mapFaults` names what it breaks (a game whose rules no map can meet, or not on
+ * every seed: Pelagic's three plain fights an act, kept apart).
  */
 export function makeMap(game: Game, run: RunState, act: ActNo = run.act, attempts: number = MAP_ATTEMPTS): MapState {
   const rules = actRulesOf(game, act);
   if (rules === null) throw new Error("the game's run has no map");
-  let map: MapState | null = null;
+  let best: { readonly map: MapState; readonly shape: number; readonly together: number } | null = null;
   for (let attempt = 0; attempt < Math.max(1, attempts); attempt++) {
-    map = attemptMap(game, run, act, rules, attempt);
-    if (mapFaults(game, map).length === 0) return map;
+    const map = attemptMap(game, run, act, rules, attempt);
+    const faults = mapFaults(game, map).length;
+    if (faults === 0) return map;
+    const together = togetherFaults(game, map, rules).length;
+    const shape = faults - together;
+    if (best === null || shape < best.shape || (shape === best.shape && together < best.together)) best = { map, shape, together };
   }
-  return map!;
+  return best!.map;
 }
 
 /** What `MapRules.apart` tells two fights apart by: a case's foes as its room opens, in no order, or its id where the room opens empty. */
@@ -488,16 +494,20 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
       for (const t of s.to) behind.set(t, new Set([...(behind.get(t) ?? []), ...met, ...(s.case === null ? [] : [s.case])]));
     }
   }
-  // No fight beside or right after one with the same foes (`MapRules.apart`).
-  if (rules.apart === true) {
-    const lastOn = new Map<StopId, Set<string>>();
-    for (const s of [...map.stops].sort((a, b) => a.row - b.row || a.col - b.col)) {
-      const own = s.case === null ? null : foesOf(game, s.case);
-      const before = lastOn.get(s.id) ?? new Set<string>();
-      if (own !== null && before.has(own)) out.push(`${s.id} holds ${s.case}, whose foes a road to it has just fought`);
-      if (own !== null && map.stops.some((x) => x.row === s.row && x.col < s.col && x.case !== null && foesOf(game, x.case) === own)) out.push(`${s.id} holds ${s.case}, whose foes stand beside it on its row`);
-      for (const t of s.to) lastOn.set(t, new Set([...(lastOn.get(t) ?? []), ...(own === null ? before : [own])]));
-    }
+  return [...out, ...togetherFaults(game, map, rules)];
+}
+
+/** The fights beside or right after one with the same foes, which `MapRules.apart` forbids. */
+function togetherFaults(game: Game, map: Pick<MapState, "stops">, rules: MapRules): string[] {
+  const out: string[] = [];
+  if (rules.apart !== true) return out;
+  const lastOn = new Map<StopId, Set<string>>();
+  for (const s of [...map.stops].sort((a, b) => a.row - b.row || a.col - b.col)) {
+    const own = s.case === null ? null : foesOf(game, s.case);
+    const before = lastOn.get(s.id) ?? new Set<string>();
+    if (own !== null && before.has(own)) out.push(`${s.id} holds ${s.case}, whose foes a road to it has just fought`);
+    if (own !== null && map.stops.some((x) => x.row === s.row && x.col < s.col && x.case !== null && foesOf(game, x.case) === own)) out.push(`${s.id} holds ${s.case}, whose foes stand beside it on its row`);
+    for (const t of s.to) lastOn.set(t, new Set([...(lastOn.get(t) ?? []), ...(own === null ? before : [own])]));
   }
   return out;
 }
