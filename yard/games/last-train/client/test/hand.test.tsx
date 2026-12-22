@@ -154,6 +154,11 @@ describe("the marks on a card too narrow for its words", () => {
     expect(marks("cowcatcher", 1)).toBe("guard 11 / couple, guard 3, cows 2");
     expect(marks("open_her_up")).toBe("highball / couple, fire");
     expect(marks("kerosene", 1)).toBe("light 3 / couple, light");
+    expect(marks("condenser", 1)).toBe("heat ×2");
+    expect(marks("beef_up")).toBe("guard +1 / couple, guard +2");
+    expect(marks("dine_and_dash")).toBe("energy 2");
+    expect(marks("calving_season", 1)).toBe("cows ×3");
+    expect(marks("cow_pie")).toBe("hit 3, shaken 1");
   });
 
   it("are on every card that can be played", () => {
