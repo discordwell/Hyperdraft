@@ -631,11 +631,11 @@ def guess(d: Duel, card: Card, thing: Any) -> float:
         return 0.3 if card.level > 4 else 1.0 + (1.0 if card.df >= 1500 or card.atk < 1500 else 0) - \
             (0.6 if card.atk >= 1800 else 0)
     if not card.answers:
-        return 0.12 if card.kind == Y.SPELL else 0.6
-    w = 1.0 if card.kind == Y.TRAP else 0.5
+        return 0.25 if card.kind == Y.SPELL else 0.6
+    w = 1.0 if card.kind == Y.TRAP else 0.45
     for kind, size in thing.seen:
         if kind in card.answers:
-            w *= 0.4 if size >= 1500 or kind == "end" else 0.65
+            w *= 0.5 if size >= 1500 or kind == "end" else 0.75
     return w
 
 
