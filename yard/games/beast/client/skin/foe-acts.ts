@@ -108,7 +108,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   // The Quiet Thing swallows the noise: up on its toes, wide with it, and down again.
   eatsOutside: { ms: 700, aim: "none", at: (t) => gulp(t) },
   eatsInside: { ms: 700, aim: "none", at: (t) => gulp(t) },
-  // The Rat Swarm in the cage swells at the card he played, past its new size and back to it.
+  // The Rat Swarm swells at the card he played, past its new size and back to it.
   swells: { ms: 680, aim: "none", at: (t) => ({ wide: 1 + 0.36 * swell(t, 40, L, 480) + 0.1 * swell(t, 440, 540, 680), tall: 1 + 0.24 * swell(t, 40, L, 480) + 0.07 * swell(t, 440, 540, 680), tip: 0.06 * sin(t / 24) * swell(t, 60, L, 420) }) },
   // The Wrong Copy does his scare back at him, from where it stands: up on its toes, arms out, a step at him.
   copies: { ms: 760, aim: "none", at: (t) => ({ attack: trip(t, 60, L, 460, 720), tall: 1 - 0.14 * swell(t, 0, 110, 210) + 0.26 * trip(t, 170, L, 460, 720), across: -0.32 * trip(t, 140, L, 460, 720), up: leap(t, 130, L + 60, 0.2), tip: 0.12 * trip(t, 170, L, 460, 720) }) },
@@ -166,6 +166,8 @@ export const STANCES = {
   holds: (t: number): FoePose => ({ spin: 2.5 * ease(t, 0, 360), tip: -0.16 * ease(t, 60, 360), attack: 0.55 * ease(t, 100, 420) + 0.08 * sin(t / 260) }),
   // The Little Bear squeezes the one it hugs, and sways with it.
   hugs: (t: number): FoePose => ({ attack: 0.75 * ease(t, 0, 360) + 0.12 * sin(t / 300), tip: 0.14 * sin(t / 620) + 0.08 * ease(t, 0, 360), tall: 1 + 0.03 * sin(t / 300) }),
+  // The Rat Swarm climbs up the bars, all of it shaking, once one more card of his is more than they hold.
+  strains: (t: number): FoePose => ({ attack: 0.5 * ease(t, 0, 260) + 0.2 * sin(t / 70) * ease(t, 160, 320), tall: 1 + 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 55), wide: 1 - 0.06 * ease(t, 0, 260), tip: 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 45), across: -0.12 * ease(t, 0, 260) }),
   // The Fence Walker stands back over a stilt held up at him (act3.ts raises it) while its next move will land on him.
   stalks: (t: number): FoePose => ({ tip: -0.07 * ease(t, 0, 350) + 0.012 * sin(t / 520) }),
   // The One from the Vents is up off the floor and squeezed small, its head no higher than it was, once his cards miss it.

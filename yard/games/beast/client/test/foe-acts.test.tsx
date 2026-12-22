@@ -118,6 +118,10 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(stance(foeFight(["clerk", "hands"], ["duck"]))).toEqual([null, null]);
     expect(stance(foeFight([{ key: "bear", in: true }, { key: "clerk", in: true }], ["duck"]))).toEqual(["hugs", null]);
     expect(stance(foeFight([{ key: "bear", in: true }, "clerk"], ["duck"]))).toEqual([null, null]);
+    // The swarm climbs the bars once one more card is more than they hold.
+    const heap = foeFight([{ key: "rats", in: true }, "clerk"], ["duck", "duck"], { bars: 6 });
+    expect([heap, playIn(heap, 0), playIn(playIn(heap, 0), 1)].map((g) => stance(g)[0])).toEqual([null, null, "strains"]);
+    expect(stance(foeFight(["rats", { key: "clerk", in: true }], ["duck"]))).toEqual([null, null]);
     const dial = foeFight(["scp_914"], ["surprise"]);
     expect([stance(dial), stance(playIn(dial, 0, 0))]).toEqual([["ajar"], ["gapes"]]);
   });
@@ -163,8 +167,8 @@ describe("how a thing stands while its rule holds it so", () => {
     }
   });
 
-  it("is as big as the push its rule has given it", () => {
-    const f = foeFight([{ key: "rats", in: true }, "clerk"], ["duck", "duck"], { bars: 14, hard: true });
+  it.each([true, undefined])("is as big as the push his cards have given it, in the cage or out of it", (inside) => {
+    const f = foeFight([inside ? { key: "rats", in: true } : "rats", "clerk"], ["duck", "duck"], { bars: 14, hard: true });
     const [one, two] = [playIn(f, 0), playIn(playIn(f, 0), 1)];
     const [h0, h1, h2] = [f, one, two].map((g) => drawn(g)[0]!.height);
     expect([h1! > h0!, h2! > h1!]).toEqual([true, true]);

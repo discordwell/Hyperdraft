@@ -28,6 +28,7 @@ import { game } from "../content/index.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { keyOf } from "../mechanics/cage/foes/index.ts";
+import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
@@ -643,9 +644,9 @@ function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, 
   );
 }
 
-/** How much bigger than it was the Rat Swarm stands, by the push its rule has given it (2026-12-22). */
+/** How much bigger than it was the Rat Swarm stands, by the push his cards have given it this turn (2026-12-22). */
 const grown = (x: CageThing | null, enemy: string, g: Game): number =>
-  x === null || keyOf(enemy) !== "rats" ? 1 : 1 + Math.min(0.28, 0.04 * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push)));
+  x === null || keyOf(enemy) !== "rats" ? 1 : 1 + Math.min(0.4, 0.04 * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push)));
 
 /** The fallen on the page's floor (shape.tsx `BeastObs.fallen`): the presented observation's, the room the page draws. */
 export const fallenOf = (m: Pick<Model, "obs" | "shown">): readonly Fallen[] => pageObs(m)?.fallen ?? [];
@@ -716,7 +717,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const x = now(uid);
       if (x === null) return null;
       if (x.leans === true) return "leans";
-      const row = (turn?.cage ?? cageOf(o))!.things;
+      const cage = (turn?.cage ?? cageOf(o))!;
+      const row = cage.things;
       switch (keyOf(enemy)) {
         case "patient":
           return x.inCage ? "lies" : null;
@@ -733,6 +735,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return !x.inCage && row.slice(row.indexOf(x) + 1).some((y) => !y.inCage) ? "holds" : null;
         case "bear":
           return x.inCage && row.some((y) => y !== x && y.inCage && y.marks.some((k) => k.id === "halved")) ? "hugs" : null;
+        // One more card, and the bars up are too few for it.
+        case "rats":
+          return x.inCage && cage.push + SWELL > cage.bars ? "strains" : null;
         // What he does next, on his body as well as over his head.
         case "gate_one":
         case "gate_two": {
