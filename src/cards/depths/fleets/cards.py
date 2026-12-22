@@ -125,13 +125,20 @@ def _no_guards(sea, me):
 
 
 SATURATION_STRIKE = _order("Saturation Strike", 0, 1, "This turn nobody can guard against your shots.", _no_guards,
-                           art="torpedo_spread")
-WOLFPACK_DOCTRINE = _standing("Wolfpack Doctrine", 4, 0, "All your boats have Pack.", keys="all pack",
-                              art="pack_mind_officer", worth=2.0)
+                           art="torpedo_spread",
+                           idle=lambda sea, me: "Nobody can guard this turn as it is" if sea.sides[me].unanswerable else "")
+WOLFPACK_DOCTRINE = _standing("Wolfpack Doctrine", 3, 0, "All your boats have +1 power for each shot your side has already fired this "
+                              "turn, on top of Pack.", keys="all pack", art="pack_mind_officer", worth=2.0)
 
 # ---------------------------------------------------------------- Silent Hunter: wait in the dark, strike, be gone
-LISTENING_POST = _boat("Listening Post", 0, 0, 3, "An enemy boat that comes to its depth is found.", sonar=1,
-                       art="bottom_crawler_probe", on={"visitor": lambda sea, post, boat: sea.find(boat)}, worth=1.0)
+def _listen(sea, post, boat):
+    if boat.fresh:
+        boat.loaded = False
+    sea.find(boat)
+
+
+LISTENING_POST = _boat("Listening Post", 0, 0, 3, "An enemy boat that comes to its depth is found. One launched there has "
+                       "no torpedo until its next turn.", sonar=1, art="bottom_crawler_probe", on={"visitor": _listen}, worth=1.5)
 STALKER = _boat("Stalker", 2, 3, 3, keys="silent", art="stalker_sub", worth=0.5)
 SNORKEL_BOAT = _boat("Snorkel Boat", 2, 2, 3, keys="ambush", art="snorkel_stalker", worth=1.0)
 DIESEL_WHISPER = _boat("Diesel Whisper", 2, 2, 3, "When it is found, draw {n} cards.", n=2, art="diesel_whisper",
@@ -146,7 +153,7 @@ def _burst_decoy(sea, boat, n):
 
 RUBBER_DECOY = _boat("Rubber Decoy", 1, 0, 1, "When it is found, it is gone: the enemy loses {n} Sonar and you draw a card.", n=2,
                      floor=CRUSH, art="decoy_buoy", on={"found": _burst_decoy}, worth=1.0)
-JAMMER_BOAT = _boat("Jammer Boat", 2, 2, 4, "Looking at your other boats costs 1 Sonar more.", keys="jammer",
+JAMMER_BOAT = _boat("Jammer Boat", 2, 2, 4, "Looking at your other boats costs 1 Sonar more. Enemy aircraft have 1 less power.", keys="jammer",
                     art="pilot_cadet", worth=1.0)
 NIGHT_HUNTER = _boat("Night Hunter", 3, 4, 3, "When it sinks a boat, it goes dark.", art="u_class_stalker",
                      on={"kill": lambda sea, boat: sea.hide(boat)}, worth=1.0)
@@ -166,7 +173,8 @@ def _whisper(sea, me):
         sea.hide(boat)
 
 
-WHISPER_BELOW = _order("Whisper Below", 0, 2, "All your boats go dark.", _whisper, art="whisper_below")
+WHISPER_BELOW = _order("Whisper Below", 0, 2, "All your boats go dark.", _whisper, art="whisper_below",
+                       idle=lambda sea, me: "" if any(b.found for b in sea.of(me)) else "They have found none of your boats")
 
 
 def _cold(sea, me, depth):
@@ -181,7 +189,8 @@ BLACK_SEA = _standing("Black Sea Doctrine", 3, 0,
                       art="black_sea_doctrine", worth=2.0,
                       on={"end": lambda sea, me: sea.hurt(sea.flagship(1 - me), _dark(sea, me), "Black Sea Doctrine")})
 OPERATIONAL_BRIEF = _order("Operational Brief", 2, 0, "Draw a card for each of your dark boats.",
-                           lambda sea, me: sea.draw(me, _dark(sea, me)), art="operational_brief")
+                           lambda sea, me: sea.draw(me, _dark(sea, me)), art="operational_brief",
+                           idle=lambda sea, me: "" if _dark(sea, me) else "None of your boats is dark")
 HEAVY_TORPEDO = _order("Heavy Torpedo", 2, 0, "{n} damage to a boat you can see.",
                        lambda sea, me, target, n: sea.hurt(sea.boats[target], n, "Heavy Torpedo"), n=4,
                        art="wire_guided_spread", aim="seen enemy")
@@ -257,7 +266,8 @@ STAR_SHELL = _order("Star Shell", 0, 1, "Light one depth until your next turn. D
 DAWN_SORTIE = _order("Dawn Sortie", 0, 1, "The light sinks one depth. Draw a card.", partial(_light, n=1),
                      art="strike_group_bonsai")
 DRONE_SWARM = _order("Drone Swarm", 3, 0, "Launch {n} Drones.", lambda sea, me, n: _drones(sea, me, n), n=3,
-                     art="skipjack_drone")
+                     art="skipjack_drone",
+                     idle=lambda sea, me: "" if sea.has_room(me, SURFACE) else "There is no room at the Surface")
 
 
 def _ditch(sea, me, mine, theirs, n):
@@ -268,7 +278,7 @@ def _ditch(sea, me, mine, theirs, n):
 DITCHING_RUN = _order("Ditching Run", 1, 0, "Sink one of your boats: {n} damage to a boat you can see.", _ditch, n=4,
                       art="kamikaze_run", aim="own boat, seen enemy")
 AIR_COVER = _standing("Air Cover", 3, 0, "Nobody can guard against your Drones.", keys="air cover", art="hangar_tech",
-                      worth=2.0)
+                      worth=2.0, idle=lambda sea, me: "It is in force already" if sea.standing(me, "air cover") else "")
 
 # ---------------------------------------------------------------- Deep Strike: the harder it dives, the harder it hits
 PRESSURE_PROBE = _boat("Pressure Probe", 1, 1, 2, "When it dives, gain {n} Torpedo.", n=1, floor=CRUSH,
@@ -305,20 +315,25 @@ def _wave(sea, boat, target, n):
 
 TRITON = _boat("Triton", 6, 6, 8, "When it fires, every other boat at the target's depth takes {n} damage.", n=2,
                floor=CRUSH, art="triton_class", on={"fire": _wave}, worth=1.5)
-CRUSH_DEPTH = _standing("Crush-Depth Doctrine", 3, 0, "When one of your boats dives, {n} damage to the enemy Flagship.",
-                        n=1, art="crush_capacitor", worth=2.0,
+CRUSH_DEPTH = _standing("Crush-Depth Doctrine", 3, 0, "Your boats dive without Sonar. When one dives, {n} damage to the enemy Flagship.",
+                        n=1, keys="free dives", art="crush_capacitor", worth=3.0,
                         on={"own dive": lambda sea, me, boat, n: sea.hurt(sea.flagship(1 - me), n, "Crush-Depth Doctrine")})
 TWIN_SCREWS = _standing("Twin Screws", 2, 1, "What your boats do when they dive, they do twice.", keys="dive twice",
                         art="cold_water_engineer", worth=1.5)
 
 
+def _can_dive(sea, boat):
+    return boat.card.kind == BOAT and boat.depth < boat.card.floor and sea.has_room(boat.side, boat.depth + 1)
+
+
 def _all_dive(sea, me):
     for boat in sorted(sea.of(me), key=lambda b: -b.depth):
-        if boat.id in sea.boats and boat.card.kind == BOAT and boat.depth < boat.card.floor and sea.has_room(me, boat.depth + 1):
+        if boat.id in sea.boats and _can_dive(sea, boat):
             sea.shift_to(boat, boat.depth + 1)
 
 
-DIVE_ORDER = _order("Dive Order", 0, 2, "All your boats dive a depth.", _all_dive, art="dive_order")
+DIVE_ORDER = _order("Dive Order", 0, 2, "All your boats dive a depth.", _all_dive, art="dive_order",
+                    idle=lambda sea, me: "" if any(_can_dive(sea, b) for b in sea.of(me)) else "None of your boats can dive")
 RESUPPLY_RUN = _order("Resupply Run", 0, 2, "Gain {n} Torpedoes and draw a card.",
                       lambda sea, me, n: (sea.gain(me, torpedoes=n), sea.draw(me)), n=2, art="reload_at_dock")
 
@@ -330,7 +345,7 @@ def _pattern(sea, me, depth, n):
 
 
 CHARGE_PATTERN = _order("Charge Pattern", 2, 1, "{n} damage to every enemy boat at one depth, seen or not.", _pattern,
-                        n=3, art="pressure_wave", aim="depth")
+                        n=3, art="pressure_wave", aim="enemy depth")
 
 
 def _implode(sea, me, target):
@@ -353,7 +368,7 @@ def _blow(sea, me, target):
 
 
 EMERGENCY_BLOW = _order("Emergency Blow", 1, 0, "One of your boats rises to the Surface and loads.", _blow,
-                        art="final_surge", aim="own boat")
+                        art="final_surge", aim="own boat below or empty")
 
 
 # ---------------------------------------------------------------- the four Flagships

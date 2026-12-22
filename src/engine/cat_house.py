@@ -216,6 +216,10 @@ class House:
 
     # ---------------------------------------------------------------- lying down and leaving
     def lay(self, cat: int, side: int, place: int) -> None:
+        self.count(cat, side, place)
+        self.lie[side][place].append(cat)
+
+    def count(self, cat: int, side: int, place: int) -> None:
         spec = self.cats[cat]
         t = self.totals[side]
         for i, n in spec.mine[place]:
@@ -224,7 +228,6 @@ class House:
             t = self.totals[1 - side]
             for i, n in spec.theirs[place]:
                 t[i] += n
-        self.lie[side][place].append(cat)
 
     def lift(self, cat: int, side: int, place: int) -> None:
         self.lie[side][place].remove(cat)
@@ -562,6 +565,15 @@ def deal(decks: tuple[tuple[Head, tuple[Cat, ...]], tuple[Head, tuple[Cat, ...]]
         draw(h, side, HAND)
     _look(h)
     return h
+
+
+def add_up(h: House) -> None:
+    """What the cats that lie there add to their houses, counted anew: a match taken up again may find other numbers on them."""
+    h.totals = [[0] * 15, [0] * 15]
+    for side in (0, 1):
+        for place, cats in enumerate(h.lie[side]):
+            for cat in cats:
+                h.count(cat, side, place)
 
 
 def redeal(h: House, side: int, rng: random.Random) -> None:

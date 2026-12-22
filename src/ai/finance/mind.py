@@ -13,7 +13,7 @@ from dataclasses import replace
 from typing import Callable, Optional
 
 from src.ai.finance import search as S
-from src.ai.finance.judge import JUDGE, Judge
+from src.ai.finance.judge import JUDGE, Judge, chance
 from src.engine import finance_core as C
 from src.engine.finance_core import Floor, Move
 
@@ -94,11 +94,12 @@ class Mind:
             return g
 
         tried = list({tuple(sorted(blocks.items())): blocks for blocks in tried}.values())
-        tried.sort(key=lambda blocks: -S.ended(after(world.copy(), blocks), self.seat, self.judge))
+        seen = sorted(((S.ended(after(world.copy(), blocks), self.seat, self.judge), i) for i, blocks in enumerate(tried)), reverse=True)
         if self.level.tries and len(tried) > 1:
-            few = tried[:self.level.lines]
-            tried = [few[i] for i in self._played(len(few), lambda g, i: after(g, few[i]), f, clock)]
-        best = tried[0]
+            seen = seen[:self.level.lines]
+            order = self._played([v for v, _ in seen], lambda g, i: after(g, tried[seen[i][1]]), f, clock)
+            seen = [seen[i] for i in order]
+        best = tried[seen[0][1]]
         return [("block", b, a) for a, b in best.items() if a not in f.blocks] + [("done",)]
 
     def ranked(self, f: Floor, clock: Optional[Callable[[], bool]] = None) -> list[S.Line]:
@@ -128,12 +129,15 @@ class Mind:
                     C.apply(g, ("end",))
             return g
 
-        return [lines[i] for i in self._played(len(lines), after, f, clock)]
+        return [lines[i] for i in self._played([line.value for line in lines], after, f, clock)]
 
-    def _played(self, n: int, after: Callable[[Floor, int], Floor], f: Floor, clock: Optional[Callable[[], bool]]) -> list[int]:
-        """The numbers of ``n`` ways to go on from ``f``, best first, by the chance they leave when both sides play on, all
-        on the same deals; the worse half drops out each time. ``after(copy, i)`` makes the ``i``-th."""
-        won, alive = [0.0] * n, list(range(n))
+    def _played(self, seen: list[float], after: Callable[[Floor, int], Floor], f: Floor,
+                clock: Optional[Callable[[], bool]]) -> list[int]:
+        """The numbers of some ways to go on from ``f``, best first, by the chance they leave when both sides play on, all on
+        the same deals; the worse half drops out each time. ``after(copy, i)`` makes the ``i``-th. What the judge has ``seen``
+        in each counts as some of the tries, or luck would choose between two that are nearly as good."""
+        n = len(seen)
+        won, alive = [self.level.trust * chance(v) for v in seen], list(range(n))
         out: list[int] = []
         rounds, late = max(1, (n - 1).bit_length()), False
         for r in range(rounds):
