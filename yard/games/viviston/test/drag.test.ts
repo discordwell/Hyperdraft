@@ -117,7 +117,7 @@ test("a ship that is caught, by whatever means, is no longer said to want its ri
 /** Its first ship was caught when the last turn ended, too. */
 const tamed = (b: Board): State => { const s = board(b); return { ...s, foes: s.foes.map((x, i) => (i === 0 ? { ...x, tame: true } : x)) }; };
 test("a turn that begins with a caught ship or with full hands says what they are good for, each once", () => {
-  for (const what of ["caught", "slips", "half", "box"]) learnt(what);
+  for (const what of ["caught", "slips", "half", "box", "scrape"]) learnt(what);
   const s = tamed({ hand: ["palm:5", "palm:5", "palm:5"], foes: [{ kind: "picket", caught: true }, { kind: "picket" }], on: { a0: "f1", a1: "f2", a2: "f2" }, turn: 2 }), f = s as unknown as Fight;
   expect(keys(K, s)).toContain("throw:f1:f2");
   expect(line(f, rules, null)).toEqual({ what: "fling", at: "f1", text: "Caught, it can be thrown at another ship." });
