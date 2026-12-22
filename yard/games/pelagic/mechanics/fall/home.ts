@@ -1,6 +1,6 @@
 // The cards that stay at home. She owns every card she takes (core's `run.deck`); those listed in `FallRun.home` are in no
-// fight. A card taken goes into the deck and the one she has cast least comes out; the deck never holds fewer than the
-// act's least beside its sources. All of it only where a card can be left at home (`FallTuning.collection`).
+// fight. A card taken goes into the deck and another comes out, one she started with while there is one, the one she has cast
+// least; the deck never holds fewer than the act's least beside its sources. All of it only where a card can be left at home (`FallTuning.collection`).
 //
 // `FallRun.cast` has a row for every such card from the moment it is placed, so one without a row has just been taken.
 
@@ -9,7 +9,8 @@ import { cardDef, deckCards, emitMech, gainedOnTheWay } from "../../../../packag
 import type { FallRun } from "../types.ts";
 import { FALL } from "../types.ts";
 import { sourcesLine } from "./button.ts";
-import { cardOf } from "./data.ts";
+import { cardOf, faceAt, idOf } from "./data.ts";
+import { TOGETHER } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 
 /** The cards she took last that no new card sends home: one just taken has not had a fight to be cast in. */
@@ -31,15 +32,25 @@ const canStay = (game: Game, c: CardInstance): boolean => {
 /** Her cards, in the order she came by them. */
 const owned = (run: RunState): CardInstance[] => deckCards(run).sort((a, b) => a.uid - b.uid);
 const castOf = (r: FallRun, c: CardInstance): number => r.cast[c.uid] ?? 0;
+/** A card of her own choosing: taken on the way or practised; and Bosun and Whisk, who came with her. */
+const hers = (c: CardInstance): boolean => gainedOnTheWay(c) || c.tier > 0 || TOGETHER.some((key) => idOf(key) === c.card);
+/** All the mana a card asks as it is, whole. */
+const costOf = (game: Game, c: CardInstance): number => {
+  const card = cardOf(game, c.card);
+  if (card === null) return 0;
+  const { generic, pips } = faceAt(card, c.tier).cost;
+  return generic + Object.values(pips).reduce((n, x) => n + x, 0);
+};
 
 /** A row for each follower and trick she starts with, so none of them reads as just taken. */
 export const firstRows = (game: Game, run: RunState): Record<string, number> => Object.fromEntries(owned(run).filter((c) => counts(game, c)).map((c) => [c.uid, 0]));
 
 /**
  * The run's state with every card in its place: a card just taken goes in, and where the deck then holds more than the
- * least, the card cast least goes home, never one of the last two taken before it; of those cast alike, one that has the
- * most of its like beside it (a third Rockfish before the only Bosun), then the oldest. A deck below the least, as an act
- * begins or a card is given up, is filled from home: the most cast first, then the newest.
+ * least, the card cast least goes home: of those she started with while any is left, then of those that are `hers`, never
+ * one of the last two taken before it. Of those cast alike, one that has the most of its like beside it (a third Rockfish
+ * before the first Nip), then the cheapest, then the oldest. A deck below the least, as an act begins or a card is given
+ * up, is filled from home: hers first, then the most cast, then the newest.
  */
 export function placed(game: Game, run: RunState, r: FallRun): FallRun {
   const all = owned(run);
@@ -50,15 +61,16 @@ export function placed(game: Game, run: RunState, r: FallRun): FallRun {
   const home = new Set(r.home.filter((uid) => all.some((c) => c.uid === uid)));
   const least = leastIn(game, run.act);
   const down = (): CardInstance[] => mine.filter((c) => !home.has(c.uid));
+  const own = (c: CardInstance): number => Number(hers(c));
   for (const one of taken) {
     const fresh = new Set(mine.filter((c) => c.uid < one.uid && gainedOnTheWay(c)).slice(-FRESH));
     const like = (c: CardInstance): number => down().filter((x) => x.card === c.card && x.tier === c.tier).length;
     const out = down()
       .filter((c) => c.uid < one.uid && !fresh.has(c))
-      .sort((a, b) => castOf(r, a) - castOf(r, b) || like(b) - like(a) || a.uid - b.uid)[0];
+      .sort((a, b) => own(a) - own(b) || castOf(r, a) - castOf(r, b) || like(b) - like(a) || costOf(game, a) - costOf(game, b) || a.uid - b.uid)[0];
     if (out !== undefined && down().length > least) home.add(out.uid);
   }
-  const back = mine.filter((c) => home.has(c.uid)).sort((a, b) => castOf(r, b) - castOf(r, a) || b.uid - a.uid);
+  const back = mine.filter((c) => home.has(c.uid)).sort((a, b) => own(b) - own(a) || castOf(r, b) - castOf(r, a) || b.uid - a.uid);
   while (down().length < least && back.length > 0) home.delete(back.shift()!.uid);
   return { ...r, home: [...home].sort((a, b) => a - b), cast };
 }

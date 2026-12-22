@@ -212,12 +212,11 @@ describe("the controls the turn offers", () => {
     expect(turnOf(troopersWithALine())).toMatchObject({ sticker: END.ride, noRide: null });
   });
 
-  it("draws the sticker off while she is Grabbed or Whistled with a line open, and says why in a person's words", () => {
-    const s = grabbedByTheGreedygut();
-    const t = turnOf(s)!;
-    expect(t.sticker).toBeNull();
-    expect(t.ends.map((e) => e.kind)).toEqual(["land"]);
-    expect(t.noRide).toMatch(/ has you Grabbed: land on him to get free\.$/);
+  it("lands on the grabber alone while she is Grabbed, and rides on out of it at the price the sticker says; Whistled draws the sticker off and says why", () => {
+    const t = turnOf(grabbedByTheGreedygut())!;
+    expect(t.sticker).toBe(END.ride);
+    expect(t.ends.map((e) => e.kind)).toEqual(["land", "ride"]);
+    expect(t.ends.find((e) => e.kind === "ride")!.words).toContain("You tear loose");
     const whistled = edit(game, troopersWithALine(), (es) => {
       lineIn(game, es.state).whistled = true;
     });

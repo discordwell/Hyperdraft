@@ -85,9 +85,11 @@ export type FxEvent =
   | { readonly e: "fall"; readonly who: FigureId; readonly how: "fall" | "flee" }
   /** A killing blow: the hit and the fall on one cue, so the fall lands on the blow's frame. */
   | { readonly e: "kill"; readonly who: FigureId; readonly amount: number }
+  /** A figure goes over and lies where it stood, still on the board: an `enter` from the floor gets it up. */
+  | { readonly e: "down"; readonly who: FigureId }
   /** The fight is won: the picture changes. */
   | { readonly e: "won" }
-  | { readonly e: "enter"; readonly who: FigureId; readonly from: "left" | "right" }
+  | { readonly e: "enter"; readonly who: FigureId; readonly from: "left" | "right" | "floor" }
   | { readonly e: "brace"; readonly who: FigureId; readonly n: number }
   | { readonly e: "mark"; readonly who: FigureId; readonly glyph: string; readonly n: number }
   /** A figure's pose for a card; `hold`: the time the cue holds before what follows; the rest as the pose beat has them. */
@@ -150,6 +152,8 @@ export const fixtureCues: CueTable<FxShape> = {
           { beat: "hit", who: e.who, amount: e.amount, blocked: false, by: null },
           { beat: "defeat", who: e.who, how: "fall", weight: w(e.who) },
         ];
+      case "down":
+        return [{ beat: "defeat", who: e.who, how: "down", weight: w(e.who) }];
       case "won":
         return [{ beat: "cut" }];
       case "enter":

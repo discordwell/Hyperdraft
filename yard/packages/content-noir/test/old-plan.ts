@@ -9,7 +9,9 @@ import { fightsPack } from "../src/act2/fights/index.ts";
 import { fightsPack as act3 } from "../src/act3/fights/index.ts";
 
 const NEW = [{ cases: act1.map((f) => f.case), enemies: act1.flatMap((f) => f.enemies) }, fightsPack, act3];
-const cases: ReadonlySet<string> = new Set(NEW.flatMap((p) => p.cases.map((c) => c.id)));
+/** Old cases that came over: everybody there as you walk in, or one more as each step fills. */
+const CAME_OVER = ["the_man_in_the_rain", "stop_press", "the_last_car_up_the_hill_act3"];
+const cases: ReadonlySet<string> = new Set([...CAME_OVER, ...NEW.flatMap((p) => p.cases.map((c) => c.id as string))]);
 const enemies: ReadonlySet<string> = new Set(NEW.flatMap((p) => p.enemies.map((e) => e.id)));
 
 const without = <T>(all: Readonly<Record<string, T>>, ids: ReadonlySet<string>): Record<string, T> => Object.fromEntries(Object.entries(all).filter(([id]) => !ids.has(id)));

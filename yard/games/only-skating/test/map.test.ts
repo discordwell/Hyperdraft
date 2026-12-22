@@ -21,7 +21,7 @@ import { page, story } from "../bible/story.ts";
 import { caseDefOf, firstsOf } from "../content/act1.ts";
 import { FIGHTS, FIGHT_KEYS, NEWCOMER, fight } from "../content/keys.ts";
 import { act4 } from "../content/park.ts";
-import { AGAIN, FIRSTS, FOLLOWS, HARD, MAP, OWN_ROWS, PEOPLE, PLAIN, SCENES, STORY_ROWS, WEIGHTS, rowOfDay } from "../content/map.ts";
+import { AGAIN, FIRSTS, FOLLOWS, HARD, MAP, OWN_ROWS, PEOPLE, PLAIN, SCENES, STASH, STORY_ROWS, WEIGHTS, rowOfDay } from "../content/map.ts";
 
 /** The four acts: the story's fights as cases (their rooms are the pack's), each act's first fights and boss, and Act 4's one road. */
 function onPage(rules: MapRules): Game {
@@ -173,8 +173,9 @@ describe("the page as the story writes it (6.3)", () => {
     expect(Object.fromEntries(Object.entries(MAP.kinds).map(([k, d]) => [k, d.word]))).toEqual({ first: "Fight", fight: "Fight", again: "Fight", hard: "Hard fight", stash: "Stash", rest: "Rest", shop: "Shop", door: "Undercity", under: "Undercity", under_hard: "Undercity, hard fight" });
   });
 
-  it("offers at a Stash two parts, one taken; at a Rest a rest or a fix; at a Shop Wheels's cart", () => {
-    expect(MAP.kinds["stash"]!.does).toEqual({ does: "prize", relics: 2 });
+  it("offers at a Stash three unlike things, one taken, none of them a part; at a Rest a rest or a fix; at a Shop Wheels's cart", () => {
+    expect(MAP.kinds["stash"]!.does).toEqual({ does: "prize", oneOf: STASH });
+    expect(STASH.shows).toBe(3);
     expect(MAP.kinds["rest"]!.does).toEqual({ does: "either", of: ["rest", "study"] });
     expect(MAP.kinds["shop"]!.does).toEqual({ does: "fence" });
   });
