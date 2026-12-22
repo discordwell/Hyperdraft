@@ -27,8 +27,9 @@ RUN npm run build
 FROM python:3.12-slim AS cores
 WORKDIR /build
 COPY scripts/compile_cores.py scripts/
-COPY src/engine/hearthstone_core.py src/engine/draft_core.py src/engine/yugioh_core.py src/engine/minecraft_core.py src/engine/finance_core.py src/engine/
+COPY src/engine/hearthstone_core.py src/engine/draft_core.py src/engine/yugioh_core.py src/engine/minecraft_core.py src/engine/finance_core.py src/engine/depths_core.py src/engine/
 COPY src/ai/hearthstone src/ai/hearthstone
+COPY src/ai/depths src/ai/depths
 COPY src/ai/draft src/ai/draft
 COPY src/ai/finance src/ai/finance
 COPY src/ai/minecraft src/ai/minecraft
