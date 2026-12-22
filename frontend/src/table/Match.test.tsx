@@ -105,6 +105,16 @@ describe('a match in the page', () => {
     expect(moves()).toEqual([]);
   });
 
+  it('a card is held up to be read when the mouse goes to it, not when it comes to lie under a still mouse', async () => {
+    await sit();
+    point('pointermove', window, 50, 20);
+    point('pointerover', screen.getByLabelText('Imp'), 50, 20);
+    await act(() => new Promise((r) => { setTimeout(r, 450); }));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    point('pointerover', screen.getByLabelText('Imp'), 52, 20);
+    expect(await screen.findByRole('tooltip')).toBeTruthy();
+  });
+
   it('on a phone the first tap on a target shows, the second does', async () => {
     await sit();
     const tap = (el: Element) => { under(el); point('pointerdown', el, 5, 5, 'touch'); point('pointerup', window, 5, 5, 'touch'); };
