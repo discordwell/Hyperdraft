@@ -352,7 +352,8 @@ export function CagePairs(props: { readonly cage: Pick<CageView, "pairs">; reado
     const boxes = of.flatMap((uid) => props.things.filter((t) => t.uid === uid).map((t) => t.box));
     if (boxes.length !== of.length) return [];
     const last = boxes.at(-1)!;
-    const x = over === true ? last.x + last.w + (last.w * SEAT) / 2 : (Math.min(...boxes.map((b) => b.x)) + Math.max(...boxes.map((b) => b.x + b.w))) / 2;
+    // Inside the bars, clear of the gate that stands open at their right.
+    const x = over === true ? Math.min(last.x + last.w + (last.w * SEAT) / 2, props.rect.x + props.rect.w * 0.76 - size / 2) : (Math.min(...boxes.map((b) => b.x)) + Math.max(...boxes.map((b) => b.x + b.w))) / 2;
     const after = props.preview?.things[String(of[0]!)]?.pair?.id;
     const glyph = MARK_GLYPH[after ?? (over === true ? "leftOver" : "paired")];
     return [
