@@ -50,6 +50,9 @@ type Standing = {
   readonly been: readonly string[];
 };
 
+/** Sorts by their number, those of a group alike. */
+type Alike = readonly (readonly number[])[];
+
 /** What one offer has laid before him so far: how many of each lot, and how many things that bear on those looked for in no way. */
 type Laid = { readonly p: number; readonly luck: readonly number[]; readonly of: readonly number[]; readonly other: number };
 
@@ -173,12 +176,14 @@ export class Odds {
     ways = opened.ways;
     free += opened.free;
     point(0, -1, null);
+    const together = this.owned || this.once ? this.alikeFrom(route, stops) : null;
     route.forEach((way, act) => {
       const begun = standings();
       for (const s of ways) begun.add({ ...s, been: [], rest: act === 0 ? s.rest : s.rest.map(() => 0) });
       ways = begun.all();
       const passed = new Map<StopId, number>();
       way.forEach((at, i) => {
+        if (together !== null) ways = this.gathered(ways, together[act]![i]!);
         const kept = leaning[act]?.[i];
         const ahead = aheadOf(route, act, i);
         const { kind, who } = standsAt(at);
@@ -196,6 +201,82 @@ export class Odds {
       });
     });
     return points;
+  }
+
+  /**
+   * For each stop of a way, act by act, the sorts that no draw from there on tells apart, together: what is gone of one is
+   * then as good as gone of another. A sort that no pool ahead holds is in none of them.
+   */
+  private alikeFrom(route: Route, stops: ReadonlyMap<StopId, Stop>): readonly (readonly Alike[])[] {
+    /** The pools still drawn from, and whether a draw from one rolls for a rarity or moves a luck. */
+    const pools = new Map<string, boolean>();
+    let now: Alike = [];
+    const more = (o: Offer): boolean => {
+      const kept = o.keeps === undefined ? [] : (this.plan.keeps?.[o.keeps]?.pools ?? []);
+      let news = false;
+      for (const d of o.draws) {
+        for (const pool of [d.pool, ...kept]) {
+          if (!this.pools.has(pool)) continue;
+          const rolls = pools.get(pool) === true || d.odds !== undefined || d.luck !== undefined;
+          if (pools.get(pool) === rolls) continue;
+          pools.set(pool, rolls);
+          news = true;
+        }
+      }
+      return news;
+    };
+    const sorted = (): Alike => {
+      const by = new Map<string, number[]>();
+      this.sorts.forEach((sort, k) => {
+        const at = [...sort.stands].filter(([pool]) => pools.has(pool));
+        if (at.length === 0) return;
+        const key = `${k < this.mine}|${at.some(([pool]) => pools.get(pool) === true) ? sort.rarity : ""}|${at.map(([pool, h]) => place(pool, h)).join("|")}|${sort.sets.join()}`;
+        by.set(key, [...(by.get(key) ?? []), k]);
+      });
+      return [...by.values()];
+    };
+    const out = route.map((way): Alike[] => way.map(() => []));
+    for (let act = route.length - 1; act >= 0; act--) {
+      for (let i = route[act]!.length - 1; i >= 0; i--) {
+        const { kind, who } = standsAt(route[act]![i]!);
+        const stop = stops.get(kind);
+        const crew = (this.plan.acts[act]?.who?.[kind] ?? []).filter((w) => who === undefined || w.name === who);
+        const offers = stop === undefined ? [] : [...laidAt(stop), ...crew.flatMap((w) => w.offers ?? [])].filter((o) => this.matters(o, act));
+        if (offers.map(more).includes(true)) now = sorted();
+        out[act]![i] = now;
+      }
+    }
+    return out;
+  }
+
+  /**
+   * The ways with what is gone of sorts that are alike from here on counted on the first of them, so that ways which come to
+   * the same are one. Without it the parts of Only Skating, which rest for an act once shown, came to millions of ways: 47
+   * seconds for one thing, and 3 points of its chance lost among the ways too unlikely to follow (2026-12-22).
+   */
+  private gathered(ways: readonly Standing[], together: Alike): readonly Standing[] {
+    const out = standings();
+    const none = this.sorts.map(() => 0);
+    for (const s of ways) {
+      const [had, shown, rest] = [this.owned ? [...none] : [], this.once ? [...none] : [], this.rests ? [...none] : []];
+      for (const of of together) {
+        const all = (ns: readonly number[]): number => of.reduce((n, k) => n + (ns[k] ?? 0), 0);
+        let [h, w, r] = [all(s.had), all(s.shown), all(s.rest)];
+        for (const k of of) {
+          const { n } = this.sorts[k]!;
+          const gone = Math.min(n, h);
+          if (this.owned) had[k] = gone;
+          if (this.once) shown[k] = Math.min(n, w);
+          // One that rests is one he does not have.
+          if (this.rests) rest[k] = Math.min(n - gone, r);
+          h -= gone;
+          w -= Math.min(n, w);
+          r -= rest[k] ?? 0;
+        }
+      }
+      out.add({ ...s, had, shown, rest });
+    }
+    return out.all();
   }
 
   /** The chance that this one offer lays it before him in this act, as a run starts: the luck at its start and every pool whole. */

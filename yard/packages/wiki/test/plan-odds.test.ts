@@ -291,6 +291,28 @@ describe("the chance of having met a thing, against runs rolled out of the same 
     expect(held(full, dealt(p), { runs: 4000 }).apart).not.toEqual([]);
   });
 
+  // Regression (2026-12-22): of a pool that rests, what is gone was counted for each sort of thing apart. Down the way with
+  // the most hard fights Only Skating's parts came to millions of ways: 47 seconds for one of them, in the reader's own
+  // browser, and its chance 3 points low by the end, for ways too unlikely to follow were let go.
+  it("follows a long act of a resting pool whose things are of many sorts, and quickly", () => {
+    const parts = [things("part", "common", 8), things("part", "uncommon", 9), things("part", "rare", 10), things("part", "shop", 4)].flat();
+    const of = (...from: readonly (readonly [string, number])[]): readonly Thing[] => from.flatMap(([r, n]) => parts.filter((t) => t.rarity === r).slice(0, n));
+    const rests = { leaves: "owned", rests: 3 } as const;
+    const found = of(["common", 8], ["uncommon", 9], ["rare", 10]);
+    const pools = { found: all(found, rests), sold: all(of(["shop", 4]), rests), first: all(of(["common", 2], ["uncommon", 2], ["rare", 4]), { leaves: "owned" }), keeper: all(of(["common", 1]), { leaves: "owned" }) };
+    const stops = [
+      { id: "hard", name: "Hard fight", as: "hard" as const, offers: [{ how: "choose" as const, draws: [{ pool: "keeper" }, { pool: "found", times: 2 }] }] },
+      { id: "shop", name: "Shop", as: "shop" as const, offers: [{ how: "buy" as const, draws: [{ pool: "sold" }, { pool: "found", times: 2 }] }] },
+    ];
+    const way = ["hard", "shop", "hard", "shop", "shop", "hard", "shop"];
+    const p = plan({ things: parts, pools, stops, opens: [{ how: "choose", draws: [{ pool: "first", times: 3 }] }], acts: [act(way), act(way), act(way)] });
+    expect(planFaults(p)).toEqual([]);
+    const began = performance.now();
+    for (const same of alike(p, "part")) oddsAlong(p, p.acts.map(() => way), same.ids[0]!);
+    expect(performance.now() - began, "a page works them all out at each press").toBeLessThan(3000);
+    expect(held(p, dealt(p), { runs: 4000 }).apart).toEqual([]);
+  }, 60_000);
+
   // What the plan's page says of the cards a search has found (browser.ts): how often a run is offered at least one of them.
   it("agrees for any one of several things, the first of them that comes", () => {
     const route = full.acts.map((a) => a.ways[0]!.stops);
