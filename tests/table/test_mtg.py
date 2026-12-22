@@ -75,7 +75,7 @@ def test_a_land_that_asks_as_it_enters_does_not_wait_on_the_stack():
     match = table({"hand": ["Steam Vents"]}, {"board": ["Island"] * 2, "hand": ["Spell Snare"]})
     do(match, "Play Steam Vents")
     assert match.board()["stack"] == [] and match.board()["ask"]["kind"] == "choice"
-    do(match, "Yes")
+    do(match, "Steam Vents: Pay 2 life")
     assert match.board()["you"]["life"] == 18
     assert match.board()["you"]["mana"]["total"] == 1
 
@@ -262,11 +262,11 @@ def test_the_tokens_every_set_makes_do_what_such_a_token_does():
     """Sentinel's Map and Cottage's Food came as blank artifacts."""
     match = table({"board": ["Forest"] * 4, "hand": ["Sentinel of the Nameless City"], "library": ["Swamp"] * 9}, {})
     do(match, "Cast Sentinel")
-    do(match, "Map Token")
+    do(match, "Map")
     assert names(match, "you", "hand") == ["Swamp"] and not names(match, "you", "others")
 
     match = table({"board": ["Overgrown Tomb"] * 6 + ["Restless Cottage"]}, {})
-    for start in ("Restless Cottage", "Attack them with Restless Cottage", "Declare the attack", "Food Token"):
+    for start in ("Restless Cottage", "Attack them with Restless Cottage", "Declare the attack", "Food"):
         do(match, start)
     assert match.board()["you"]["life"] == 23 and not names(match, "you", "others")
 
@@ -482,3 +482,24 @@ def test_a_token_that_leaves_the_battlefield_is_gone():
     do(match, "Cast Boomerang Basics on your Demon")
     assert not names(match, "you", "creatures") and "Demon" not in names(match, "you", "hand")
     assert names(match, "you", "graveyard") == ["Boomerang Basics"]
+
+
+def test_a_choice_is_told_once_with_the_cards_it_took():
+    """"Choose Llanowar Elves: Llanowar Elves into your hand" stood twice in the record, each name in it again."""
+    match = table({"board": ["Forest"] * 6, "hand": ["Nature's Rhythm"], "library": ["Llanowar Elves", "Badgermole Cub"] + ["Forest"] * 9}, {})
+    do(match, "Cast Nature's Rhythm with X = 2")
+    since = len(match.steps)
+    do(match, "Choose your Llanowar Elves")
+    told = [s.label for s in match.steps[since:] if "Llanowar Elves" in s.label]
+    assert len(told) == 1 and told[0].count("Llanowar Elves") == 1, told
+
+
+def test_a_warped_card_says_what_it_was_paid_and_that_it_leaves():
+    """Warp said nowhere that the creature leaves at end of turn, nor what it cost."""
+    match = table({"board": ["Mountain"] * 3, "hand": ["Nova Hellkite"]}, {})
+    dragon = match.board()["you"]["hand"][0]
+    assert match.board()["cards"][dragon]["also"] == [{"how": "warp", "cost": "{2}{R}"}]
+    do(match, "Cast Nova Hellkite")
+    assert names(match, "you", "creatures") == ["Nova Hellkite"] and match.board()["cards"][match.board()["you"]["creatures"][0]]["warped"] == "{2}{R}"
+    do(match, "End turn")
+    assert names(match, "you", "creatures") == [] and names(match, "you", "exile") == ["Nova Hellkite"]

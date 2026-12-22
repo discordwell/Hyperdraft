@@ -4,7 +4,8 @@
  * Kit components only mark their elements (`data-thing`, `data-place`, `data-row`); one set of listeners on the board
  * turns pointer and keys into picks. So a drag, a tap, a phone and a keyboard all come through `give`, and `give` only
  * ever makes a move from the table's list. A press and release alone never makes one: it takes a thing up, puts it back, or
- * points an answer out, and a second act does it: on what it goes to, or on the answer again where something was asked.
+ * points an answer out, and a second act does it: on what it goes to, or on the answer again where something was asked
+ * or a move of theirs waits for it.
  * (A land that can only give mana gives it: Undo takes it back.)
  * One move at a time: what is clicked while the last one is on its way has its turn after it.
  */
@@ -15,7 +16,7 @@ import { PRESS_MS, dataset, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
-import { NONE, TABLE, answer, can, hasThings, isUse, marksOnly, openTo, place, question, refusalOf, refusedAt, standingOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, openTo, place, question, refusalOf, refusedAt, replying, standingOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 /** px a thing let go beside what it can be aimed at still finds it: a fingertip, or the gap between two units. */
 const NEAR = { finger: 34, mouse: 14 };
@@ -78,7 +79,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [aim, setAim] = useState<Spot | null>(null);
   const [mark, setMark] = useState<Spot | null>(null); // the answer pointed out when nothing is held
   const [inHand, setInHand] = useState(true); // what is held comes from the hand
-  const markedAt = useRef(0);
+  const [gathered, setGathered] = useState<ReadonlySet<string>>(NONE); // the cards marked for `game.gathers`
+  const markedAt = useRef(0); // when it was, or what is held was taken up
   const askedAt = useRef(0); // when the board that asks this came up
   const refused = useRef<Spot | null>(null); // the thing or place under the pointer that what is held cannot go to
   const taken = useRef<{ x: number; y: number } | null>(null); // where it was taken up, until it has been put somewhere
@@ -195,6 +197,20 @@ export function PlayProvider({ game, table, children, strip, over }: {
     });
   }, [act, note, clear, keep]);
 
+  const gathers = useCallback((m: Move) => m.kind === game.gathers?.kind && can(m), [game]);
+  /** Marks a card for the move that takes one of several, or takes the mark off; false if it has none. */
+  const gather = useCallback((id: string | null): boolean => {
+    if (id === null || !live.current.moves.some((m) => m.source === id && gathers(m))) return false;
+    setGathered((was) => new Set(was.has(id) ? [...was].filter((x) => x !== id) : [...was, id]));
+    return true;
+  }, [gathers]);
+  const makeAll = useCallback((then: Move) => {
+    for (const m of [...live.current.moves.filter((o) => gathers(o) && gathered.has(o.source!)), then]) keep(m.id, 'move');
+  }, [gathers, gathered, keep]);
+  useLayoutEffect(() => {
+    if (table.yours && !moves.some(gathers)) setGathered(NONE);
+  }, [table.yours, moves, gathers]);
+
   // Seen once the board has drawn itself with this in hand: a place it has nothing for is a way to choose instead.
   const source = hold?.source ?? null;
   useLayoutEffect(() => {
@@ -240,14 +256,22 @@ export function PlayProvider({ game, table, children, strip, over }: {
     }
   }, [moves, hold, nowhere, make, unseen]);
 
+  /** What a card raised as an answer to them does: all it can, or what a finger has pointed out. */
+  const replies = replying(table.ask, board.active !== 'you' || table.step?.by === 'foe', (game.endMove ?? endMoveOf)(moves));
+  const lone = useMemo(() => (replies && hold && by !== 'drag' && !sent && !ways ? loneOf(moves, hold, nowhere) : null), [replies, hold, by, sent, ways, moves, nowhere]);
+
   /** The move that is looked at; and where what is still to be chosen lies nowhere on the board, the last of the ways too. */
   const [aimed, orElse] = useMemo((): [Move | null, Move | null] => {
     if (rested) return [rested, null];
-    if (ways || aim === null) return [null, null];
+    if (ways || aim === null) return [lone, null];
     const got = answer(moves, hold ?? NOTHING, aim, nowhere);
     const lie = got?.kind === 'more' ? unseen(got.hold) : null;
     return got?.kind === 'move' ? [got.move, null] : lie ? [lie[0], lie[lie.length - 1]] : [null, null];
-  }, [rested, ways, aim, moves, hold, nowhere, unseen]);
+  }, [rested, ways, aim, moves, hold, nowhere, unseen, lone]);
+  const fires = useMemo(() => {
+    const got = replies && hold && by === 'tap' && !sent && !ways && aim !== null ? answer(moves, hold, aim, nowhere) : null;
+    return lone ?? (got?.kind === 'move' ? got.move : null);
+  }, [lone, replies, hold, by, sent, ways, aim, moves, nowhere]);
 
   // Look at the aimed move once the pointer rests on it.
   const { look: ask } = table;
@@ -313,7 +337,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   // ------------------------------------------------------------------------------------------- pointer and keys
   const now = {
-    table, moves, questionOf, rested, hold, by, aim, mark, marked, goal, inHand, asked, ways, board, raised, looking,
+    table, moves, questionOf, rested, hold, by, aim, mark, marked, goal, inHand, asked, ways, lone, board, raised, looking,
     get sent() { return sent || underWay.current !== null; },
   };
   const live = useRef(now);
@@ -325,6 +349,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setEarly([]); // what was clicked after it was meant for a board nobody had seen
     setInHand(!!el(thing(id))?.closest('[data-hand]'));
     setMark(null);
+    setRested(null); // what is held is looked at now, not the button that was
     setHold(next);
     setBy(how);
     setWays(null);
@@ -409,6 +434,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const tap = useCallback((target: Element | null, x: number, y: number, touch: boolean, at: number, kept = false) => {
     const s = live.current;
     const id = dataset(target, 'thing');
+    const take = (it: string, from: { x: number; y: number } | null = { x, y }) => {
+      pick(it, touch ? 'tap' : 'click', from);
+      markedAt.current = at;
+    };
     if (s.table.lookingBack) return;
     if (s.table.watching) {
       if (id !== null && s.table.coming?.by === 'you' && s.table.page!.moves.some((m) => m.source === id && m.why_not === null)) keep(id, 'thing', touch, at);
@@ -419,9 +448,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (id !== null) keep(id, 'thing', touch, at);
       return;
     }
+    if (gather(id)) return;
     if (s.ways) {
       const other = id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null);
-      if (other) pick(id, touch ? 'tap' : 'click', { x, y });
+      if (other) take(id);
       else drop();
       return;
     }
@@ -434,10 +464,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
       }
       if (source !== null && s.moves.some((m) => m.source === source && m.why_not === null && m.targets[0] === id)) {
         setRested(null);
-        pick(source, touch ? 'tap' : 'click', null);
+        take(source, null);
         setAim(thing(id));
         return;
       }
+    }
+    if (s.lone && id === s.hold?.source) { // raised to answer them: again does it, but not the second of two quick ones
+      if (at - markedAt.current > TWICE_MS) make(s.lone);
+      return;
     }
     const no = id !== null && !s.hold && !s.asked.spots.has(thing(id)) ? refusedAt(s.moves, NOTHING, thing(id)) : null;
     if (no) { // an answer that cannot be given now, and not the one beside it that a finger also reaches
@@ -466,7 +500,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     }
     const pays = id === null ? null : tapOf(s.moves, id);
     if (pays) make(pays);
-    else if (id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null)) pick(id, touch ? 'tap' : 'click', { x, y });
+    else if (id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null)) take(id);
     else if (athome(x, y)) drop();
     else if (s.hold && hasThings(s.asked)) {
       const no = refusedUnder(x, y);
@@ -478,7 +512,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (why) note(why, no?.spot ?? thing(id!));
       else if (id !== null && touch && !s.hold) look(id, true);
     }
-  }, [drop, give, make, pick, keep, note, look, spotAt, athome, refusedUnder, nowhere]);
+  }, [drop, give, make, pick, keep, gather, note, look, spotAt, athome, refusedUnder, nowhere]);
 
   // What was clicked early has its turn, one at a time.
   const { yours } = table;
@@ -677,7 +711,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
         const id = mark.dataset.thing ?? null;
         if (s.sent || s.table.busy) {
           if (id !== null) keep(id, 'thing', true);
-        } else if (s.asked.spots.has(spot)) give(spot);
+        } else if (gather(id)) return;
+        else if (s.asked.spots.has(spot)) give(spot);
         else if (id !== null && id === s.hold?.source && s.asked.spots.has(TABLE)) give(TABLE);
         else if (usable(id)) pick(id!, 'tap', null);
         else if (id !== null) {
@@ -710,7 +745,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       window.removeEventListener('pointercancel', cancel);
       window.removeEventListener('keydown', key);
     };
-  }, [mount, drop, give, pick, tap, keep, note, look, spotAt, athome, refusedUnder]);
+  }, [mount, drop, give, pick, tap, keep, gather, note, look, spotAt, athome, refusedUnder]);
 
   // A card that asks for a target only once it is there ("when it enters, exile a creature") was let go on one already.
   useEffect(() => {
@@ -736,13 +771,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [bind]);
 
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, asked, aim, aimed, preview: seen, ways, beside, marked, raised, looking, notes, pointer, landed,
+    game, table, board, hold, by, sent, asked, aim, aimed, preview: seen, ways, beside, marked, fires, gathered, queued: early.length > 0, raised, looking, notes, pointer, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : standingOf(moves, hold, id, asked)),
     open: (spot) => !sent && (asked.spots.has(spot) || (goal !== null && spot === place(goal))),
-    make, rest, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, asked, aim, aimed, seen, ways, beside, marked, goal, raised, looking, notes, moves, make, rest, drop, note, look, bind, el, keys, stands]);
+    make, makeAll, rest, drop, note, look, bind, el, keys, stands,
+  }), [game, table, board, zone, hold, by, sent, asked, aim, aimed, seen, ways, beside, marked, fires, goal, gathered, early, raised, looking, notes, moves, make, makeAll, rest, drop, note, look, bind, el, keys, stands]);
 
   return (
     <Here.Provider value={value}>
