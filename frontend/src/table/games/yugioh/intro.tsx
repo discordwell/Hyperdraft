@@ -42,14 +42,14 @@ const EMPTY = [null, null, null, null, null];
 export function AnswerScreen() {
   const cost = (useMaybePlay()?.board as DuelBoard | undefined)?.guess.cost;
   return (
-    <Piece className="yg-answers-screen" w={640} h={340} W={860} x={790} y={402}>
+    <Piece className="yg-answers-screen" w={640} h={340} W={860} x={745} y={402}>
       {(court) => (
         <>
           <Slab court={court} block={court.monster('foe', 1, EMPTY, 'atk', 1900)} tone="foe" art={31553716} number={1900} className="yg-comes" crack="a" />
           <Slab court={court} block={court.monster('you', 1, EMPTY, 'atk', 1200)} tone="you" art={2460565} number={1200} className="yg-stays" />
-          <Slab court={court} block={court.back('you', 2, EMPTY, true)} tone="you" className="yg-lies" />
+          <Slab court={court} block={court.back('you', 0, EMPTY, true)} tone="you" className="yg-lies" />
           <span className="yg-turned"><span className="yg-face" data-size="large" data-tone="trap"><span className="yg-face-art"><span className="yg-paint"><Painting art={pic(56120475)} width={260} /></span></span></span></span>
-          {cost !== undefined && <span className="yg-price"><Sign name="asks" />Right <Sign name="broken" className="yg-price-falls" /> Wrong <i>-{cost}</i></span>}
+          {cost !== undefined && <span className="yg-price">Right <Sign name="broken" className="yg-price-falls" /> Wrong <i>-{cost}</i></span>}
         </>
       )}
     </Piece>
@@ -62,8 +62,8 @@ export function StrengthScreen() {
     <Piece className="yg-strength-screen" w={640} h={340} W={860} x={864} y={402}>
       {(court) => (
         <>
-          <Slab court={court} block={court.monster('foe', 2, EMPTY, 'atk', 1500)} tone="foe" art={7572887} className="yg-target" crack="b" />
-          <Slab court={court} block={court.monster('you', 2, EMPTY, 'atk', 2400)} tone="you" art={74677422} className="yg-strikes" />
+          <Slab court={court} block={court.monster('foe', 0, EMPTY, 'atk', 1500)} tone="foe" art={7572887} className="yg-target" crack="b" />
+          <Slab court={court} block={court.monster('you', 0, EMPTY, 'atk', 2400)} tone="you" art={74677422} className="yg-strikes" />
           <span className="yg-fight" data-by="you"><span className="yg-big" data-tone="attack"><Sign name="blade" />1500</span><span className="yg-big" data-tone="attack"><Sign name="blade" />2400</span></span>
           <span className="yg-loss">-900</span>
         </>

@@ -28,6 +28,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, NamedTuple, Optional
 
+from src.engine import faults
 from src.engine.types import new_id
 
 START_LP, START_HAND, HAND_LIMIT, SLOTS, FIELD_SPELL = 8000, 5, 6, 5, 5
@@ -81,6 +82,16 @@ class Card:
     lock: Optional[Callable[..., bool]] = None  # (d, its seat, seat of the monster, monster) -> it cannot attack
     guard: Optional[Callable[..., bool]] = None  # (d, its seat, itself, monster) -> the monster cannot be attacked
     gone: Optional[Callable[..., None]] = None  # it left the field (a card that stays)
+
+    def __post_init__(self) -> None:
+        def none(*_: Any) -> list:
+            return []
+
+        def the_same(d: "Duel", seat: int, cid: str, picks: tuple) -> tuple:
+            return picks
+
+        faults.spare(self, self.name, picks=none, pay=0, give=the_same, discard=none, hits=the_same, use=none, call=False,
+                     strength=0, aura=0, lock=False, guard=False)
 
     def __reduce__(self):
         return named, (self.name,)
@@ -385,8 +396,13 @@ def step(f: Callable[..., None]) -> Callable[..., None]:
     """A step that may lie on ``d.todo``, by its function's name."""
     if f.__name__ in OPS:
         raise ValueError(f"two steps are called {f.__name__}")
-    OPS[f.__name__] = f
+    OPS[f.__name__] = f if f.__module__ == __name__ else faults.skips(f, _card_of)
     return f
+
+
+def _card_of(d: Duel, *args: Any) -> str:
+    """The card a step of its own is about: the first one it was given."""
+    return next((d.name[a] for a in args if isinstance(a, str) and a in d.name), "")
 
 
 def run(d: Duel) -> None:

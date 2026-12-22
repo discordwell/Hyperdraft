@@ -1688,10 +1688,6 @@ class GameState:
     # Magic's triggered abilities between the moment they trigger and the next priority window, which puts them on the
     # stack (``stack.process_pending_triggers``, CR 603.3). The other games have no stack: there they happen at once.
     pending_triggers: list = field(default_factory=list)
-    # What was worked out about this position while nobody changes it (``steady.steady``); None the rest of the time.
-    known: Optional[dict] = None
-    # The effects that were skipped because a card's code tripped (``faults.Fault``), oldest first.
-    faults: list = field(default_factory=list)
 
     # Turn tracking
     active_player: Optional[str] = None

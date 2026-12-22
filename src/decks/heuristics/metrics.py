@@ -43,7 +43,7 @@ def analyze_deck_quality(
     expose curve, role, mana, and resolution signals so benchmark scripts can
     compare deltas across commits.
     """
-    card_pool = pool if pool is not None else resolve_pool(set_codes or ["FDN"])
+    card_pool = pool if pool is not None else resolve_pool(set_codes or ["MTG"])
     curve_counts: Counter[str] = Counter()
     role_counts: Counter[str] = Counter()
     unresolved_cards: list[str] = []

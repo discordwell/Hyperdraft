@@ -492,7 +492,7 @@ class CatsModeAdapter(ModeAdapter):
         return True, "Action accepted"
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
-        """The ``cats`` payload and ``mode_state`` (the shapes ``useCatsGame.ts`` reads).
+        """The ``cats`` payload and ``mode_state`` (the shapes ``games/catsView.ts`` reads).
 
         ``mode_state`` holds ``last_trick``, and the board's numbers: ``scores``
         (each seat's running score and caps), ``trinkets`` (each seat's attached
