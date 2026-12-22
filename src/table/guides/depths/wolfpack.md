@@ -34,7 +34,7 @@ End it by round 5: you win three in four of those, after that they win three in 
 
 ## Against Carrier
 
-Its boats are always seen. Kill Light Carrier first, then guards; Drones only when a shot is left over. Up to round 6 you win two in three, after it they win three in four, so once Aurora is found every shot goes there.
+Its boats are always seen. Kill Light Carrier first, then guards; Drones only when a shot is left over. Up to round 5 you win two in three, after it they do, so once Aurora is found every shot goes there.
 
 ## Against Deep Strike
 
