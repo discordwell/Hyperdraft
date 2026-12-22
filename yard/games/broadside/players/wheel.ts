@@ -7,7 +7,7 @@
 //            and plays the next turn out from the last few. It is the ceiling.
 
 import { fight } from "../content/index.ts";
-import { abeam, ahead, beside, type Drive, drive, newDrive, RAD, type Side, SIDES, sideOf } from "../fight/geo.ts";
+import { abeam, ahead, beside, course as way, type Drive, drive, newDrive, RAD, type Side, SIDES, sideOf } from "../fight/geo.ts";
 import type { Fight, Foe, Kit } from "../fight/index.ts";
 import { bendTo, goal } from "../fight/item.ts";
 import { bearing, PARTS, tow } from "../fight/plot.ts";
@@ -31,12 +31,12 @@ const MINE = newDrive();
 function paint(s: Fight): void {
   const chain = s.foes.filter((f) => fight.kindOf(f).chain);
   const [head] = chain;
-  if (head) tow(drive(HEAD, head.x, head.y, head.h, head.plan.len, head.plan.turn), chain);
+  if (head) tow(way(HEAD, head, head.plan), chain);
   s.foes.forEach((f, i) => {
     const to = FOES[i];
     if (!to) return;
     const part = chain.indexOf(f);
-    if (part < 0) return void drive(to, f.x, f.y, f.h, f.plan.len, f.plan.turn);
+    if (part < 0) return void way(to, f, f.plan);
     const p = PARTS[part] as Drive;
     [to.n, to.ds] = [p.n, p.ds];
     for (const k of ["x", "y", "h", "c", "s"] as const) to[k].set(p[k].subarray(0, p.n + 1));
@@ -69,6 +69,10 @@ function look(s: Fight, c: Course, back = false): Eye {
     cross: for (let n = 0; n <= p.n; n += 2) for (let j = 0; j <= b.n; j += 2) if (Math.hypot(p.x[n]! - b.x[j]!, p.y[n]! - b.y[j]!) < r + K.WAKE) { eye.behind.push(f); break cross; }
     if (at) eye.threat[sideOf(ex, ey, eh / RAD, p.x[p.n]!, p.y[p.n]!)] += Math.max(0, ...bearing(f, k).map((u) => fight.bite(s, u)));
   });
+  for (const q of s.blocks) for (let n = 0; n <= b.n && !eye.crash; n++) {
+    const [dx, dy] = [q.x - b.x[n]!, q.y - b.y[n]!];
+    if (Math.hypot(dx, dy) < q.r + K.ME && dx * b.c[n]! + dy * b.s[n]! > 0) eye.crash = true;
+  }
   eye.port.sort((p, q) => p.run - q.run);
   eye.starboard.sort((p, q) => p.run - q.run);
   return eye;

@@ -41,3 +41,9 @@ Shove and crash, the fourth build (`guard`, green on the page)
 - What lies on the road hits a driver that aims at you double too, as a honk does. Burning is never doubled but by Can of Gas.
 - Drivers take no care of what you leave on the road. They took a little before; it changed no fight in the count.
 - Hull lost of 70 by a small search (beam 4), The Morning Rush, Too Close Behind, The Jam, the School Bus: starter 7, 13, 11, 26; honking 13, 4, 10, 19; driving 11, 11, 5, 11; road 15, 17, 21, 13 (14 or 15 seeds a line, the others 5 to 7); shoving 6, 2, 8, 15. All won, in 4 to 6 turns. The road build is the weakest: no safer than the starter in the hard fights.
+
+The Freeway and the Coast Road (branch `broadside/roads`)
+- Each road has a rule of the ground, and its drivers are made for it. The Freeway: lanes, traffic off one end and in at the other, wrecks that stay (`ACTS[].wrecks`). A driver that keeps lanes changes them without turning (`merge` in `geo.ts`), so its course reads at a glance.
+- A wreck is a plain disc with the driver's id. It stops everybody alike, takes a shove like a ship and passes one on, and is gone when it is rammed with a prow. So where you wreck somebody is a choice.
+- On the Phone goes seven spaces straight, every turn, and hits the first thing in its lane. It is harmless to whoever crosses in time, and a weapon for whoever shoves something into its lane.
+- A new driver is one property that the rules read. No rule knows a driver's name.

@@ -37,12 +37,12 @@ export const EVENT_NAMES: Record<keyof typeof EVENTS, string> = {
 };
 
 export const FOE_NAMES: Record<keyof typeof FOES, string> = {
-  courier: "Courier", paper: "Paper Boy", sunday: "Sunday Driver", milk: "Milk Truck", tailgater: "Tailgater", camper: "Camper", rig: "Big Rig", load: "Trailer", bus: "School Bus", trailer: "Back Seats",
+  courier: "Courier", paper: "Paper Boy", sunday: "Sunday Driver", milk: "Milk Truck", tailgater: "Tailgater", camper: "Camper", phone: "On the Phone", rig: "Big Rig", load: "Trailer", bus: "School Bus", trailer: "Back Seats",
 };
 
 export const GROUP_NAMES: Record<keyof typeof GROUPS, string> = {
   gate: "Two Couriers", sunday: "Sunday Traffic", round: "The Milk Round", brakes: "Brake Check", pair: "Family Outing", wide: "Wide Turn", picket: "The Morning Rush", tail: "Too Close Behind", jam: "The Jam", bossOne: "The School Bus",
-  gateTwo: "Express Lane", roundTwo: "Spilt Milk", pairTwo: "Long Weekend", picketTwo: "Gridlock", tailTwo: "Fast Lane", bossTwo: "Wide Load",
+  dial: "Speed Dial", roundTwo: "Spilt Milk", pairTwo: "Long Weekend", picketTwo: "Gridlock", tailTwo: "Fast Lane", bossTwo: "Wide Load",
   gateThree: "The Chauffeurs", roundThree: "Cream Delivery", pairThree: "Private Party", picketThree: "The Motorcade", tailThree: "The Escort", bossThree: "Gloria",
 };
 

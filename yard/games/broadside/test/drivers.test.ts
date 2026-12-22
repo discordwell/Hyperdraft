@@ -1,22 +1,9 @@
 // The one thing each driver does, on a road with nothing else on it.
 
 import { expect, test } from "vitest";
-import { book, fight } from "../content/index.ts";
-import type { Ev, Fight, Foe } from "../fight/index.ts";
-
-type At = Partial<Omit<Foe, "id" | "kind" | "max">> & { readonly kind: string };
-/** A fight with these drivers and no others; you are at 0, 0, and drive to the right. */
-function road(foes: readonly At[], hand: readonly string[] = ["blast", "gun"]): Fight {
-  const s = fight.start({ seed: 3, act: 1, rank: "fight", group: "gate", foes: ["courier"], deck: hand.map((id, i) => ({ uid: `c${i}`, id, level: 0 })), artifacts: [], hull: 70, hullMax: 70, rules: { ...book.numbers.rules } });
-  const like = s.foes[0]!;
-  return { ...s, me: { x: 0, y: 0, h: 0, len: 5 }, due: [], foes: foes.map((f, i) => ({ ...like, id: `f${i}`, max: 60, hp: 60, x: 0, y: 0, h: 0, len: 4, plan: { len: 4, turn: 0 }, ...f })) };
-}
-function act(s: Fight, ...keys: string[]): { state: Fight; events: readonly Ev[] } {
-  let at: { state: Fight; events: readonly Ev[] } = { state: s, events: [] };
-  for (const key of keys) at = fight.step(at.state, fight.read(at.state, key) ?? expect.fail(key));
-  return at;
-}
-const harm = (events: readonly Ev[], to: string, card?: string): number => events.reduce((n, e) => n + (e.t === "hit" && e.to === to && (card === undefined || e.card === card) ? (e.dmg ?? 0) : 0), 0);
+import { fight } from "../content/index.ts";
+import type { Ev, Fight } from "../fight/index.ts";
+import { act, type At, harm, road } from "./road.ts";
 
 test("a driver that is shoved takes its course along", () => {
   const s = road([{ kind: "paper", x: 2, y: 1.8, h: 180, plan: { len: 4, turn: -40 } }]);

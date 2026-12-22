@@ -16,6 +16,18 @@ Two hands build it, on one set of names. The rules are `fight/`, the page is `cl
 - A Tailgater's `plan` is drawn to your own end and changes with every drag.
 - New events: `cover` (`to` took a honk meant for `from`, which is a driver or `me`), `crash` with `to: "me"` or a driver and `from` the one that followed, `yields` for trailers left behind.
 
+## The Freeway's road
+
+- `f.plan.lane`: the course is a change of lanes, so it bends one way and back and ends facing as it began. Draw every course with `course(b, at, plan)` from `geo.ts`, never with `drive`.
+- `s.blocks` are the wrecks that stay, `{ id, kind, r, x, y, h }`. The `id` is the driver's own, so its ship is what lies there. They stop whoever drives into them (`crash` or `ram` with `from` or `to` the wreck), a shove moves them (`push`), a prow clears them (`dies`).
+- `leaves`: a driver has driven off one end. It is in `s.due` or back in `s.foes` at the other end for the next turn, the same one with the same hull.
+
+## What each body must show
+
+One line for whoever draws the ships. Until then a plain one stands in (`client/board/look/standins.js`).
+
+- **On the Phone**: a lit telephone as big as its wheelhouse, held up in front, and a driver whose head hangs over it. The bow is dented and mended with tape: it will not stop, it cannot see you, and its front is what hurts.
+
 ## The examiner's item
 
 - `s.item`: `kind` (`spot`, `cones`, `line`, `pass`), `x, y, h` (the way through it), `done` (`open`, `yes`, `no`), `last`. Paint it from the first turn: a spot is a circle of `K.SPOT`; `endsOf(item, K.CONES)` are the two cones and `endsOf(item, K.LINE)` the ends of the line; a `pass` is on the driver `item.who`, on your side `item.side`.
