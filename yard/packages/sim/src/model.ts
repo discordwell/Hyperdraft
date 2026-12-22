@@ -15,6 +15,7 @@
 import type { Action, CardUid, EncSim, Game, GameState, Seed, StatusStacks, Statuses } from "@yard/core";
 import { actInTurn, chooseCard, cloneState, createLog, doneChoosing, encSim, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
 import { honestSample } from "./honest-sample.ts";
+import { listsMoves } from "./moves.ts";
 import { restKey } from "./rest-key.ts";
 
 // ---------------------------------------------------------------------------
@@ -235,7 +236,10 @@ export function outcomeKey(es: EncSim): string {
   };
   const bag = (uids: readonly CardUid[]): string => uids.map(card).sort().join(",");
   let k = `${es.run.hp}|${p.energy}|${p.block}|${p.drunk}|${statusKey(es.game, p.statuses)}|${p.firstDrinkUsed ? 1 : 0}|`;
-  k += enc.piles.hand.map((h) => card(h.uid) + (h.paired ? "p" : "")).join(",");
+  const hand = enc.piles.hand.map((h) => card(h.uid) + (h.paired ? "p" : ""));
+  // Playing one copy of a card or the other leaves the same hand in another order. A game whose modules list its moves
+  // reads its hand as a set; the others' keys keep the order they always had.
+  k += (listsMoves(es.game) ? hand.sort() : hand).join(",");
   k += `|${enc.piles.window.map(card).join(",")}|${bag(enc.piles.discard)}:${bag(enc.piles.exhausted)}|${bag(enc.piles.habits)}|${bag(enc.piles.unseen)}|`;
   k += enc.enemies
     .map((e) => `${e.enemy}:${e.hp}:${e.block}:${statusKey(es.game, e.statuses)}:${e.ownStep ?? ""}:${JSON.stringify(e.cursor)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""}`)

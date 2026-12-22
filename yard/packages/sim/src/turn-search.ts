@@ -25,7 +25,8 @@ import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, 
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowValue } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
-import { canMake, sameMove, turnMoves } from "./moves.ts";
+import { canMake, listsMoves, sameMove, turnMoves } from "./moves.ts";
+import { quickTake, searchWide } from "./wide-search.ts";
 
 export type T2Params = {
   /** Nodes kept per depth. */
@@ -206,8 +207,8 @@ export function handChoice(es: EncSim): Action {
 }
 
 /** The answer to a pending choice; `exactScry` answers a scry by trying every answer (scryExact) instead of scryChoice. */
-export function pendingChoice(es: EncSim, exactScry = false): Action {
-  if (takesOne(es)) return takeChoice(es, TAKE_QUICK, { steps: 0 }).action;
+export function pendingChoice(es: EncSim, exactScry = false, counter: SearchCounter = { steps: 0 }): Action {
+  if (takesOne(es)) return listsMoves(es.game) ? quickTake(es, counter) : takeChoice(es, TAKE_QUICK, { steps: 0 }).action;
   if (es.enc.pending?.choice.choice === "scryPlace") return exactScry ? scryExact(es) : scryChoice(es);
   return handChoice(es);
 }
@@ -228,13 +229,18 @@ const TAKE_QUICK: T2Params = { ...T2_DEFAULTS, maxNodes: 1, beam: 1, chanceSampl
 export function takeChoice(es: EncSim, params: T2Params, counter: SearchCounter): { readonly action: Action; readonly state: GameState; readonly result: SearchResult | null; readonly values: readonly number[] } {
   let best: { readonly action: Action; readonly state: GameState; readonly result: SearchResult | null; readonly value: number } | null = null;
   const values: number[] = [];
-  for (const card of scryShown(es.enc)) {
+  const shown = scryShown(es.enc);
+  // A search over a module's own moves spends all it may (wide-search.ts), so each card has an equal share of the steps.
+  const share = listsMoves(es.game) && counter.cap !== undefined ? Math.max(1, Math.floor((counter.cap - counter.steps) / shown.length)) : null;
+  for (const card of shown) {
     const action: Action = { t: "scryPlace", window: [card] };
     const child = simOf(es.game, es.state);
     applyInPlace(child, action);
     counter.steps++;
     resolvePending(child, counter);
-    const result = child.enc.outcome === null && child.enc.pending === null ? searchTurn(es.game, child.state, params, counter) : null;
+    const own: SearchCounter = share === null ? counter : { steps: 0, cap: share };
+    const result = child.enc.outcome === null && child.enc.pending === null ? searchTurn(es.game, child.state, params, own) : null;
+    if (own !== counter) counter.steps += own.steps;
     const value = result === null ? evaluate(child, params.weights, NO_CONTEXT) : result.plans[0]!.value;
     values.push(value);
     if (best === null || value > best.value + 1e-9) best = { action, state: child.state, result, value };
@@ -246,7 +252,7 @@ export function takeChoice(es: EncSim, params: T2Params, counter: SearchCounter)
 /** Answers every pending choice with the policies above. */
 export function resolvePending(es: EncSim, counter: SearchCounter): void {
   for (let guard = 0; es.enc.pending !== null && es.enc.outcome === null && guard < 64; guard++) {
-    applyInPlace(es, pendingChoice(es));
+    applyInPlace(es, pendingChoice(es, false, counter));
     counter.steps++;
   }
 }
@@ -703,6 +709,7 @@ function oneOfEach(game: Game, sorted: readonly Node[], beam: number): Node[] {
 export function searchTurn(game: Game, root: GameState, params: T2Params, counter: SearchCounter, ctx?: LeafContext): SearchResult {
   const w = params.weights;
   const leafCtx = ctx ?? rootContext(game, root, params, counter);
+  if (listsMoves(game)) return searchWide(game, root, params, counter, leafCtx, killCanWin);
   const seen = new Set<string>();
   const rootEs = simIn(game, root);
   seen.add(nodeKey(rootEs));
