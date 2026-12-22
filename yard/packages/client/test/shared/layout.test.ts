@@ -146,9 +146,12 @@ describe("the whole-picture stage", () => {
   // The maintainer's ruling (2026-12-03), replacing "a background is shown whole": "the picture keeps its full width
   // and its bottom, and up to 12% of its top may stand behind the run bar and case band". At 1280 by 720 the stack
   // under the feet asked for 12.04%; the plates give up the third of a pixel.
-  it("cuts at most 12% off the picture's top, and never its sides or its foot, at every size and count", () => {
+  // A window wider than 1440's shape is filled to its edges (2026-12-22) and its picture is larger with it: there the top
+  // gives up to a fifth, and the plates none of their height.
+  it("cuts at most 12% off the picture's top, 20% on a wide window, and never its sides or its foot, at every size and count", () => {
     const cuts: string[] = [];
-    for (const [w, h] of [...SIZES, [1280, 800], [1366, 768], [1600, 900], [1920, 1080]] as const) {
+    const plateAt1440 = layoutAt(1440, 900, 1).l.enemyPlates[0]!.h;
+    for (const [w, h] of [...SIZES, [1280, 800], [1366, 768], [1600, 900], [1728, 934], [1920, 1080]] as const) {
       const f = frameFor({ w, h });
       if (!f.ok) throw new Error("frame");
       for (const enemies of [1, 3, 6])
@@ -157,8 +160,9 @@ describe("the whole-picture stage", () => {
           const at = `${w}x${h} e${enemies} t${tallest}`;
           const cut = -l.picture.y / l.picture.h;
           cuts.push(`${w}x${h} ${(cut * 100).toFixed(2)}%`);
-          expect(cut, at).toBeLessThanOrEqual(MAX_TOP_CUT + 1e-9);
+          expect(cut, at).toBeLessThanOrEqual((f.frame.size.w > 1440 ? 0.2 : MAX_TOP_CUT) + 1e-9);
           expect(MAX_TOP_CUT).toBe(0.12);
+          if (f.frame.size.w > 1440) expect(l.enemyPlates[0]!.h, at).toBeCloseTo(plateAt1440, 6);
           // The sides: the picture is the box's width from its left edge. The foot: its bottom edge is on the screen.
           expect([l.picture.x, l.picture.w], at).toEqual([0, f.frame.size.w]);
           expect(l.picture.y + l.picture.h, at).toBeLessThanOrEqual(f.frame.size.h);

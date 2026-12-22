@@ -31,7 +31,7 @@ describe("a Scene's water on its page", () => {
   });
 
   it("with the glyphs the fight screen draws them with", () => {
-    expect(noirArt.partGlyph({ part: "harm" })).toBe(partSymbol({ part: "harm", enemy: kind.id, name: kind.name, amount: 2 }));
+    expect(noirArt.partGlyph({ part: "harm", how: null })).toBe(partSymbol({ part: "harm", enemy: kind.id, name: kind.name, amount: 2 }));
     expect(noirArt.partGlyph({ part: "drain" })).toBe(partSymbol({ part: "drain", n: 1 }));
   });
 });

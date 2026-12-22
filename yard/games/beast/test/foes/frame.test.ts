@@ -62,12 +62,13 @@ describe("the order the hooks are asked in", () => {
     expect(once).toEqual(["eyes reaches", "monitor reaches", "eyes aim", "monitor aim", "eyes ran", "monitor ran by another", "eyes ranIn", "monitor ranIn", expect.stringMatching(/^eyes done/), expect.stringMatching(/^monitor done/)]);
   });
 
-  it("at his turn's end: what types, who walks in, who is pulled out, then the door, then what it shut without", () => {
+  it("at his turn's end: what types, who walks in, what forgets, who is pulled out, then the door, then what it shut without", () => {
     const heard: string[] = [];
     const log = (who: string): Foe => ({
       says,
       types: () => void heard.push(`${who} types`),
       walks: () => void heard.push(`${who} walks`),
+      overnight: () => void heard.push(`${who} overnight`),
       pulls: () => void heard.push(`${who} pulls`),
       slips: (_x, d) => (heard.push(`${who} slips ${d.bars}/${d.push}`), null),
       shut: (_x, d) => void heard.push(`${who} shut without it, ${d.cell.heads}`),
@@ -77,8 +78,8 @@ describe("the order the hooks are asked in", () => {
     const f = foeFight(["eyes", { key: "monitor", in: true }], [], { bars: 20 });
     heard.length = 0;
     endTurn(f.s, "press", f.game);
-    // The turn's own copies are asked first; the last five are the turn's.
-    expect(heard.slice(-5)).toEqual(["eyes types", "eyes walks", "eyes pulls", "monitor slips 20/13", "eyes shut without it, 1"]);
+    // The turn's own copies are asked first; the last six are the turn's.
+    expect(heard.slice(-6)).toEqual(["eyes types", "eyes walks", "eyes overnight", "eyes pulls", "monitor slips 20/13", "eyes shut without it, 1"]);
   });
 
   it("nothing that is just in takes part in the turn's end", () => {
@@ -125,6 +126,13 @@ describe("waits", () => {
     const g = playIn(f, 0, 1);
     expect(cageOf(g).inCage).toEqual([]);
     expect(cageOf(playIn(g, 1, 0)).inCage).toEqual(f.things);
+  });
+
+  // Regression (2026-12-22): one kept by a thing behind it in the row was asked before that one had gone in, and stayed out.
+  it("runs in with what kept it on the same card, though that stands behind it", () => {
+    table["eyes"] = keeper;
+    const f = foeFight([{ key: "monitor", fright: 33 }, { key: "eyes", fright: 28 }], ["encore"]);
+    expect(cageOf(playIn(f, 0)).inCage).toEqual([f.things[1], f.things[0]]);
   });
 
   it("Last One In passes over it, and takes the next that fits", () => {

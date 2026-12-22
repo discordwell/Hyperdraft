@@ -71,7 +71,7 @@ describe("the Coiled Shell-Beast's shell", () => {
   it("has the design's numbers and words", () => {
     const lost = (move: string, hard: boolean) => turn([null], [{ ...SHELL, move }], { hard }).lost;
     expect([lost("Snap", false), lost("Snap", true), lost("Spines", false), lost("Spines", true)]).toEqual([20, 30, 21, 30]);
-    expect([game.content.enemies["delve_shell" as never]!.hp, game.content.enemies["delve_shell" as never]!.hardBaseHp]).toEqual([84, 96]);
+    expect([game.content.enemies["delve_shell" as never]!.hp, game.content.enemies["delve_shell" as never]!.hardBaseHp]).toEqual([84, 134]);
     expect(saysOf("delve_shell", true)).toBe("Of the cards you lay, only the first to strike it each Work gets in.");
   });
 });

@@ -639,6 +639,10 @@ describe("words a newcomer has been shown", () => {
     const words = noiseWords(engine.observe(firstFight()).turn!.noise!);
     expect(words).toMatch(/^These rings are your noise\. Each ore you dig adds to them/);
     expect(words).not.toMatch(/spike|ring adds/);
+    // With all it may wake at once, no next one is promised (the noise's own line says the same: `narrate`).
+    const full = noiseWords({ ...engine.observe(firstFight()).turn!.noise!, full: true });
+    expect(full).toContain("When the rings close, nothing wakes while so many it woke are here or on their way.");
+    expect(full).not.toContain("the dark wakes");
     const forge = readFileSync(new URL("../views.tsx", import.meta.url), "utf8");
     expect(forge).toContain("A raised card stays raised for the rest of the run.");
     expect(forge).not.toContain("keeps its new words");

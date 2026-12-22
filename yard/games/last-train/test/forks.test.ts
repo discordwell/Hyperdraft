@@ -150,7 +150,7 @@ describe("LN280's four numbers' own reads", () => {
     expect(pb.every((u) => PAYBACK_FIGHTS.includes(u.fight))).toBe(true);
   });
 
-  it("play each act's hard fights and boss on every flatcar and on half", () => {
+  it("play each act's hard fights and boss on every carriage and on half", () => {
     const sp = us.filter((u): u is Extract<Unit, { kind: "fight" }> => u.kind === "fight");
     for (const act of [1, 2, 3] as const) {
       const hard = FIGHT_KEYS.filter((k) => FIGHTS[k].act === act && FIGHTS[k].tier !== "normal");
@@ -183,7 +183,7 @@ describe("the decks", () => {
     expect(count("crew-2-stop", "whistle_stop")).toBe(1);
   });
 
-  it("stand a payback card's partners on Berths, never on its own flatcar", () => {
+  it("stand a payback card's partners on Berths, never on its own carriage", () => {
     const berths = new Set(FITTING_KEYS.filter((k) => k.startsWith("berth_")));
     for (const card of PAYBACK_CARDS) {
       const p = PAYBACK[card]!;
@@ -223,7 +223,7 @@ describe("a step's log, read", () => {
   const hp = (delta: number): GameEvent => ({ e: "hp", unit: { unit: "enemy", uid: 1 as never }, delta, after: 10, cause: "damage" });
   const block = (kind: "enemyTurn" | "turnStart", children: LogEntry[]): LogEntry => ({ block: kind, label: "", children });
 
-  it("credits the cars with what the train says their fires took, and counts a car lost only in a foe's turn", () => {
+  it("credits the carriages with what the train says their activates took, and counts a carriage lost only in a foe's turn", () => {
     const r = readStep([hp(-6), said("fire", 4, 7), hp(-4), block("enemyTurn", [said("loose", 0, 7), said("hook", 0, 9)]), block("turnStart", [said("loose", 0, 3), said("hook", 0, 5)])]);
     expect(r).toEqual({ dealt: 10, carDealt: 4, block: 0, lost: [7, 9], hooked: [9, 5] });
   });
@@ -234,7 +234,7 @@ describe("on the pack", async () => {
   const start = (o: { readonly berths?: Parameters<typeof fightStart>[1]["berths"]; readonly deck?: readonly CardKey[]; readonly fight?: string } = {}): GameState =>
     fightStart(pack, { caseId: (o.fight ?? "a2_town") as never, deck: (o.deck ?? [...DECKS.act2]).map((c) => ({ card: c as never, tier: 0 })), hp: 80, maxHp: 80, flatcars: 5, ...(o.berths ? { berths: o.berths } : {}), seed: 9 });
 
-  it("starts a Berth's card coupled on its flatcar, as the run's train names it", () => {
+  it("starts a Berth's card coupled on its carriage, as the run's train names it", () => {
     const s = start({ berths: { berth_2: "steam_hammer" } });
     const t = trainOf(s)!;
     expect(s.run.deck[t.cars["2"] as never]?.card).toBe("steam_hammer");

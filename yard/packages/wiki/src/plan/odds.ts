@@ -136,7 +136,7 @@ export class Odds {
     this.sorts = [...sorts.values()];
     // The lucks that move a draw it can come from; the others leave no mark on it.
     const used = new Set<string>();
-    this.everyOffer((o) => o.draws.forEach((d) => d.luck !== undefined && this.pools.has(d.pool) && used.add(d.luck)));
+    for (const o of offersOf(plan)) o.draws.forEach((d) => d.luck !== undefined && this.pools.has(d.pool) && used.add(d.luck));
     this.lucks = Object.entries(plan.luck ?? {}).filter(([k]) => used.has(k));
   }
 
@@ -183,12 +183,6 @@ export class Odds {
   private fresh(): Standing {
     const none = this.sorts.map(() => 0);
     return { p: 1, met: false, luck: this.lucks.map(([, l]) => l.start), had: this.owned ? none : [], shown: this.once ? none : [], turned: this.sets.map(() => false), been: [] };
-  }
-
-  private everyOffer(see: (o: Offer) => void): void {
-    this.plan.opens?.forEach(see);
-    for (const s of this.plan.stops) s.offers?.forEach(see);
-    for (const a of this.plan.acts) for (const all of Object.values(a.who ?? {})) for (const w of all) w.offers?.forEach(see);
   }
 
   /** Whether an offer of this act can hold the thing, move its luck, or take something out of a pool that bears on it. */
@@ -396,15 +390,20 @@ export class Odds {
 /** How a thing stands in a pool, for its key: two things that stand alike in every pool are drawn alike. */
 const place = (pool: string, h: HeldThing): string => `${pool}*${h.weight ?? 1}@${(h.acts ?? []).join()}${h.leans === undefined ? "" : `~${h.leans.once}*${h.leans.weight}`}`;
 
+/** Every offer a run may make: as it starts, at its stops, and of those who stand there. */
+const offersOf = (plan: RunPlan): readonly Offer[] => [...(plan.opens ?? []), ...plan.stops.flatMap((s) => s.offers ?? []), ...plan.acts.flatMap((a) => Object.values(a.who ?? {}).flatMap((all) => all.flatMap((w) => w.offers ?? [])))];
+
 /**
  * The pools whose draws bear on a thing's chance: those that hold it, any other that shares a thing with one of them that
- * lets go of what it has given, for what is taken there is gone from here too, and any that holds a thing of a set one of
- * them leans on.
+ * lets go of what it has given, for what is taken there is gone from here too, any that shares one and is drawn from in
+ * one offer with it, where no thing stands twice, and any that holds a thing of a set one of them leans on.
  */
 function bearing(plan: RunPlan, id: string): ReadonlySet<string> {
   const holds = new Map(Object.entries(plan.pools).map(([k, p]) => [k, new Set(p.holds.map((h) => h.id))]));
   const out = new Set([...holds].flatMap(([k, ids]) => (ids.has(id) ? [k] : [])));
+  const beside = offersOf(plan).map((o) => new Set(o.draws.map((d) => d.pool))).filter((pools) => pools.size > 1);
   for (const k of out) {
+    for (const pools of beside) if (pools.has(k)) for (const other of pools) if ([...holds.get(other)!].some((x) => holds.get(k)!.has(x))) out.add(other);
     const turns = plan.pools[k]!.holds.flatMap((h) => (h.leans === undefined ? [] : [h.leans.once]));
     const marks = [...(plan.pools[k]!.leaves === undefined ? [] : holds.get(k)!), ...new Set(turns.flatMap((s) => plan.sets?.[s] ?? []))];
     // A set walks what is added to it as it goes.

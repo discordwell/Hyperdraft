@@ -10,8 +10,21 @@ const landed = new Set<string>();
 /** The pictures the page asks for outside its own markup (the stage's, a page that loads its picture first), and how many ask for each. */
 const asked = new Map<string, number>();
 
+/** Whether markup is being made of a page none of whose pictures has come (`asIfNoneCame`). */
+let noneCame = false;
+
 /** Whether a picture draws without a wait: it landed here before, or it is held in its address, as a drawing is. Always, where nothing loads (markup made outside a browser). */
-export const hasCome = (url: string): boolean => typeof Image === "undefined" || url.startsWith("data:") || url.startsWith("blob:") || landed.has(url);
+export const hasCome = (url: string): boolean => url.startsWith("data:") || url.startsWith("blob:") || (typeof Image === "undefined" ? !noneCame : landed.has(url));
+
+/** Draws markup as a page does before any of its pictures has come: the title that stands before the script (app/early.ts). */
+export function asIfNoneCame<T>(draw: () => T): T {
+  noneCame = true;
+  try {
+    return draw();
+  } finally {
+    noneCame = false;
+  }
+}
 
 /** Says a picture has landed. */
 export function hasLanded(url: string): void {

@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, EnemyDef, Game, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, endTurnThroughEnemyTurn, legalAction, mechValue, observe, step } from "../../../packages/core/src/index.ts";
+import { caseId, cloneState, endTurnThroughEnemyTurn, enemyId, enemyMaxHp, legalAction, mechValue, observe, step } from "../../../packages/core/src/index.ts";
 import { EVAL_WEIGHTS, encounterState, evaluate, makeBot, publicModel, simOf } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
 import { game as pack } from "../content/index.ts";
@@ -771,6 +771,18 @@ describe("the wave at the leaf: a written wave still to come is priced as its fo
     const after = read(work(s, row, atLeaf).state, atLeaf);
     expect(after.enc.waves[0]!.came).toBe(1);
   }, 60_000);
+
+  // 2026-12-22: priced at Regular's health on Hard, the wave cost more in the room than to come once Hard's foes held
+  // twice as much, and the player stood twelve turns with Picks in hand before a Crawler at 4 health.
+  it("a wave to come is priced at the health its foes will have on the run's own difficulty", () => {
+    for (const difficulty of ["regular", "hard"] as const) {
+      const s = encounterState(pack, { caseId: caseId("delve_a2_lamp"), difficulty, soured: false, deck: [{ card: kindId("brace"), upgraded: true }], relics: [], flags: [], hp: 70 }, 1);
+      const [es, c] = [read(s, pack), courseIn(s, pack)];
+      const crawler = enemyMaxHp(pack, s.run, pack.content.enemies[enemyId("delve_crawler")]!);
+      const one = courseValue(es, c, 1, { ...LEAF, waveTerm: 0 }) - courseValue(es, c);
+      expect(one, difficulty).toBeCloseTo(EVAL_WEIGHTS.enemyHp * crawler + EVAL_WEIGHTS.enemyAlive, 9);
+    }
+  });
 
   // A4 r1 (the integrator, 2026-12-18): the pack states the chassis's roomWaves as well (test/room-waves.test.ts), which
   // prices the same wave at the chassis's leaf; the leaf blind to the wave has neither.

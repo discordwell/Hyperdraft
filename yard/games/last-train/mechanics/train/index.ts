@@ -5,7 +5,7 @@
 // - `init`: `fightFlatcars` from the run state, Heat 0, Drag 0, no cars, the tallies fresh. Each Berth's card (the run
 //   state's `berths`) is moved to the top of the draw pile, so the opening hand holds it (it may order the pile, never
 //   change it: core `initEncMech`; LN284). `berthsDone` false.
-// - `hooks.turnStart`: the turn's tally fresh (`run.ts` `freshTurn`), `named` from the foes' shown intents.
+// - `hooks.turnStart`: the turn's tally fresh (`run.ts` `freshTurn`).
 // - `hooks.afterDraw` (core's member after the draw, ask T3-run-after-draw): `turn.drawn` is the hand's size; on the
 //   fight's first turn the Berths' cards in the hand couple on their flatcars at no cost (`whistle.ts` `couple`, no
 //   first fire: the run fires them), `berthsDone`; the cars that hear `thirdDraw` hear it once 3 are drawn, as the run
@@ -41,7 +41,7 @@ import type { TrainRun, TrainState } from "../types.ts";
 import { TRAIN, at } from "../types.ts";
 import { trainTuning } from "./tuning.ts";
 import { trainCheck } from "./data.ts";
-import { parsePayload, trainPayloads } from "./payload.ts";
+import { namerOf, parsePayload, swingName, swingProblem, trainPayloads } from "./payload.ts";
 import { carHit, enemyOpApply, enemyOpText, flatcarNamed, hitWords, settleFoes, smoked } from "./foes.ts";
 import { trainValue } from "./value.ts";
 import { trainCardWorth } from "./worth.ts";
@@ -50,9 +50,9 @@ import type { ObservedCard } from "./words.ts";
 import { cardWords, trainNarrate, trainObserve, trainRules, trainTell } from "./words.ts";
 import { trainScales } from "./scales.ts";
 import { berthCards, fightFlatcars, trainCarried, trainHub, trainRunClose, trainRunInit } from "./runstate.ts";
-import { ctxOf, kindOf, portOf } from "./port.ts";
+import { carsAimed, ctxOf, kindOf, portOf } from "./port.ts";
 import { freshRun, freshTurn, runTrain } from "./run.ts";
-import { couple, whistle } from "./whistle.ts";
+import { couple, swing, whistle } from "./whistle.ts";
 import { hearOpeningDraw, playCard } from "./acts.ts";
 
 /** Long Siding's price (8.3): the cards it takes off each turn's draw. */
@@ -90,7 +90,7 @@ function cardsOf(es: EncSim, s: TrainState): Record<string, ObservedCard> {
 }
 
 /** The train's words for a Cinder played. */
-const CINDER_REFUSED = "A Cinder can't be played. Lay it on a flatcar, or it burns at the end of the turn.";
+const CINDER_REFUSED = "A Cinder can't be played. Lay it on an empty carriage, or it burns at the end of the turn.";
 
 const payloadsByGame = new WeakMap<Game, EndTurnPayloads>();
 
@@ -137,11 +137,8 @@ const typed: Mechanic<TrainState, TrainRun> = {
   run: { init: trainRunInit, close: trainRunClose, carried: (game, r, fight, run) => trainCarried(game, r, fight?.s ?? null, run ?? null) },
   hub: trainHub,
   hooks: {
-    turnStart: (es, s) => {
+    turnStart: (_es, s) => {
       s.turn = freshTurn();
-      const named = new Set<number>();
-      for (const f of portOf(es).foes()) for (const n of f.names) named.add(n);
-      s.turn.named = [...named].sort((a, b) => a - b).map(at);
     },
     afterDraw: (es, s) => {
       const ctx = ctxOf(es, s);
@@ -196,6 +193,13 @@ const typed: Mechanic<TrainState, TrainRun> = {
       grow: (es, payload) => payloadsIn(es.game).search.grow?.(es, payload) ?? [],
     },
   },
+  // A card laid over a loaded carriage (Swing Coupling). Unlisted, as every lay but the menu's own is, so the searches play as they did.
+  acts: {
+    menu: () => [],
+    problem: (es, s, payload) => swingProblem(ctxOf(es, s), payload),
+    name: (es, _s, payload) => swingName(payload, namerOf(es)),
+    apply: (es, s, payload) => swing(ctxOf(es, s), payload),
+  },
   standing: (_es, s) =>
     Object.keys(s.cars)
       .map(Number)
@@ -206,7 +210,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   cardText: (game, card, tier) => cardWords(game, card, tier),
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,
-  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s)),
+  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s)),
   narrate: (view, words) => trainNarrate(view, words),
   tell: (ev, words) => trainTell(ev, words),
 };

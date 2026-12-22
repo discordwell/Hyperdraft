@@ -77,7 +77,7 @@ export const FIGHT_KEYS = [
 export const fight = (key: FightKey): CaseId => caseId(key);
 
 export const FIGHTS: Readonly<Record<FightKey, { readonly act: 1 | 2 | 3; readonly tier: "normal" | "elite" | "boss"; readonly trouble: "ahead" | "alongside" | "aboard"; readonly scene: string }>> = {
-  a1_gate: { act: 1, tier: "normal", trouble: "ahead", scene: "a1-first-gate" },
+  a1_gate: { act: 1, tier: "normal", trouble: "ahead", scene: "a1-gate" },
   a1_heelers: { act: 1, tier: "normal", trouble: "alongside", scene: "a1-first-dogs" },
   a1_rustlers: { act: 1, tier: "normal", trouble: "aboard", scene: "a1-thieves" },
   a1_inspector: { act: 1, tier: "elite", trouble: "aboard", scene: "a1-mark" },

@@ -37,7 +37,7 @@ const inHand: Count = { count: "differentSymbols", in: "hand" };
 const perOther = (per: number) => ({ base: 0, per, of: otherCards });
 const onHunch = (...effect: Effect): Passives => ({ triggers: [{ on: "hunch", when: null, effect }], statics: [] });
 const bigPicture = (times: number) => onHunch(damage(10, { times, target: allEnemies }));
-const privateCollection = onHunch(...nextTurn(draw({ base: 0, per: 1, of: filled })));
+const privateCollection = (n: number): Passives => ({ triggers: [{ on: "turnEnd", when: null, effect: [block({ base: 0, per: n, of: filled })] }], statics: [] });
 const closingArgument: Passives = { triggers: [{ on: "playerStepFilled", optional: false, when: null, effect: [damage(14, { target: allEnemies })] }], statics: [] };
 
 export const scholarCards: readonly CardDef[] = [
@@ -48,13 +48,13 @@ export const scholarCards: readonly CardDef[] = [
   },
   {
     id: cardId("deduce"), name: "Deduce", rarity: "common", archetype: "scholar", type: "skill", symbols: ["book"],
-    base: face(1, [fill(1)], ["exhaust"]),
-    upgraded: face(1, [fill(2)], ["exhaust"]),
+    base: face(1, [{ op: "hunch" }]),
+    upgraded: face(1, [{ op: "hunch" }, draw(1)]),
   },
   {
     id: cardId("index_cards"), name: "Index Cards", rarity: "common", archetype: "scholar", type: "skill", symbols: ["boot", "lips", "book"],
-    base: { ...face(1, [block(6)]), spent: [block(2)] },
-    upgraded: { ...face(1, [block(9)]), spent: [block(3)] },
+    base: { ...face(1, [block(6)]), spent: [block({ base: 0, per: 3, of: { count: "filledSteps" } })] },
+    upgraded: { ...face(1, [block(9)]), spent: [block({ base: 0, per: 5, of: { count: "filledSteps" } })] },
   },
   {
     id: cardId("make_the_connection"), name: "Make the Connection", rarity: "common", archetype: "scholar", type: "skill", symbols: ["lips"],
@@ -169,8 +169,8 @@ export const scholarCards: readonly CardDef[] = [
   },
   {
     id: cardId("private_collection"), name: "Private Collection", rarity: "uncommon", archetype: "scholar", type: "habit", symbols: ["book", "wild"],
-    base: habit(1, privateCollection, [draw(1)]),
-    upgraded: habit(1, privateCollection, [fill(1), draw(1)]),
+    base: habit(1, privateCollection(3)),
+    upgraded: habit(1, privateCollection(5)),
   },
   {
     // Upgraded its own Fill is a step filling, and the Habit is in play to hear it (F5).

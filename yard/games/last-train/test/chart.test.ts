@@ -149,7 +149,7 @@ describe("the train between fights, on the chart through step", () => {
     expect(text).toContain("Buck: “I'm Buck. I laid this track, and I never thought I'd get to ride on it.”");
   });
 
-  it("promise 22: Buck climbs aboard at the first switch on every run, so Act 1's second row brings the first Pick-up's flatcar", () => {
+  it("promise 22: Buck climbs aboard at the first switch on every run, so Act 1's second row brings the first Pick-up's carriage", () => {
     for (const runSeed of SEEDS.slice(0, 6)) {
       const start = newRun(game, { seed: seed(runSeed), difficulty: "hard" });
       // A stop of the second row that is no Pick-up of its own.
@@ -160,7 +160,7 @@ describe("the train between fights, on the chart through step", () => {
     }
   });
 
-  it("promise 22: a Pick-up stop brings one more flatcar as it is entered, told, and lists nothing after; at eight flatcars its riders pay the scrip", () => {
+  it("promise 22: a Pick-up stop brings one more carriage as it is entered, told, and lists nothing after; at eight carriages its riders pay the scrip", () => {
     const { runSeed, stop } = seedWith(1, "pickup");
     const start = newRun(game, { seed: seed(runSeed), difficulty: "regular" });
     const before = walkTo(start, stop.id);
@@ -218,7 +218,7 @@ describe("the train between fights, on the chart through step", () => {
     expect(r.state.run.map!.acted ?? []).not.toContain(stop.id);
   });
 
-  it("promise 23: The Back Car takes the back car as row 10 comes; the Hangman Express's fight starts a flatcar short; beating him brings it home", () => {
+  it("promise 23: The Back Carriage takes the back carriage as row 10 comes; the Hangman Express's fight starts a carriage short; beating him brings it home", () => {
     const start = newRun(game, { seed: seed(SEEDS[0]!), difficulty: "regular" });
     // A stop of row 9 whose day ends after it is entered, not as it is (a Pick-up's does), so row 10's scene comes after.
     const nine = start.run.map!.stops.find((s) => s.row === 8 && s.kind !== "pickup")!;

@@ -15,7 +15,7 @@ const deal = game.content.map!.kinds["deal"]!;
 
 export const own: OwnPlan = {
   stops: {
-    pickup: { gives: [pickUpOffer(false, t.pickUpAtCap, money).gives!, `With ${numberWord(t.cap)} flatcars you get ${t.pickUpAtCap} ${money} instead.`] },
+    pickup: { gives: [pickUpOffer(false, t.pickUpAtCap, money).gives!, `With ${numberWord(t.cap)} carriages you get ${t.pickUpAtCap} ${money} instead.`] },
     deal: {
       gives: ["You see what it is when you reach it."],
       hidden: [{ title: "What an Unknown is", lines: [`${deal.word}. Sell one card out of your deck: ${price.common} ${money} for a common one or one you started with, ${price.uncommon} for an uncommon one, ${price.rare} for a rare one.`] }],

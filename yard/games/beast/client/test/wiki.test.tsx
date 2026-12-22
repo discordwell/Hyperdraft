@@ -202,19 +202,21 @@ describe("the ask box, asked in a player's own words", () => {
 });
 
 describe("a thing's wiki page", () => {
-  const held = new Set(shellAskFile(game, "beast", client.words.title, terms).pages.map((p) => p.id));
+  const file = shellAskFile(game, "beast", client.words.title, terms);
+  const open = new Set(file.pages.map((p) => p.id));
+  const later = new Map(file.later!.map((p) => [p.id, p.act]));
 
-  it("is the page wiki/ask.json holds for the thing, and none for a thing the wiki keeps to itself", () => {
-    for (const id of Object.keys(game.content.enemies)) {
-      const page = foePage(id);
-      expect(page === null ? !held.has(`e:${id}`) : held.has(page), id).toBe(true);
+  // Regression (2026-12-22): a thing first met in the last act named no page at all, so a player in Act 3 had no way from
+  // it to the wiki. The file holds its page back until a run has come there, and the shell opens none it holds back.
+  it("is the page wiki/ask.json holds for each thing of the pack, open or held back until its act, and none for one the pack lacks", () => {
+    const last = Math.max(...game.content.acts.map((a) => a.act));
+    for (const [id, d] of Object.entries(game.content.enemies)) {
+      const page = foePage(id)!;
+      expect([open.has(page), later.get(page)], id).toEqual(Math.min(...d.acts) === last ? [false, last] : [true, undefined]);
     }
     expect(foePage("beast_nothing")).toBeNull();
-    // The boss stop of each act names its boss's page where the wiki holds one.
-    for (const a of game.content.acts) {
-      const page = bossThing(game, a.act);
-      if (page !== null) expect(held.has(page), `act ${a.act}`).toBe(true);
-    }
+    // The boss stop of each act names its boss's page.
+    for (const a of game.content.acts) expect(open.has(bossThing(game, a.act)!) || later.get(bossThing(game, a.act)!) === a.act, `act ${a.act}`).toBe(true);
   });
 
   // Regression (beast-wiki verify r1, 2026-12-20): on a phone a thing's column carried no page and its popout no way to

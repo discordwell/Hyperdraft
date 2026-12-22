@@ -24,7 +24,7 @@ import { TRAIN } from "../../mechanics/types.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { fightTrain, take } from "../helpers/chart-walk.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
-import { DROVE, actOf, c, can, car, couples, end, events, exampleOf, fightOf, fires, flatcars, forecast, healthOf, heat, many, now, play, seen, swaps } from "../helpers/proof.ts";
+import { DROVE, actOf, c, can, canLayOver, car, couples, end, events, exampleOf, fightOf, fires, flatcars, forecast, healthOf, heat, layOver, many, now, play, seen, swaps } from "../helpers/proof.ts";
 import { clientEngine, signsOf } from "../helpers/signs.ts";
 
 const t = trainTuning(game);
@@ -172,7 +172,7 @@ export const PROOFS: Proofs = {
       await flame(BELLOWS_PLAYED - HAMMER_SPENDS);
     },
   },
-  "flatcar-gap": {
+  "carriage-gap": {
     says: "no",
     shows: "With every flatcar free a card can go on any of them. A Double Shift on flatcar 3 activates the Coal Shovel on flatcar 1 past the empty one, and makes the same Heat as right behind it.",
     plays: [3, 2].map((behind): Play => ({
@@ -184,15 +184,15 @@ export const PROOFS: Proofs = {
       ],
     })),
   },
-  "flatcar-full": {
+  "carriage-full": {
     says: "fact",
-    shows: "On a full train a card can be played and not laid, and Cut Loose frees the rear flatcar. With Swing Coupling a card can be laid on a carriage, whose card goes to the discard pile as the turn ends.",
+    shows: "On a full train a card can be played and not laid, and Cut Loose frees the rear flatcar. With Swing Coupling a card can be laid on a carriage, whose card is back in the hand at once.",
     plays: [
       {
         setup: drovers([...spares(2), c("Shovel", "coal_shovel"), ...many("Fill", "brace", 2), c("Head", "headbutt"), c("Cut", "cut_loose"), ...many("Next", "brace", 5)]),
         script: [
           end("{Spare1}@1,{Spare2}@2,{Shovel}@3"),
-          now(seen("free", 0), can("{Next1}@1", false), can("{Next1}@2", false), can("{Next1}@3", false)),
+          now(seen("free", 0), can("{Next1}@1", false), can("{Next1}@2", false), can("{Next1}@3", false), canLayOver("Next1", 3, false)),
           play("Head", "Drovers"),
           now(foeHp("Drovers", DROVERS - HEAD_PLAYED)),
           play("Cut"),
@@ -203,14 +203,14 @@ export const PROOFS: Proofs = {
         setup: drovers([...spares(2), c("Shovel", "coal_shovel"), ...many("Fill", "brace", 2), ...many("Next", "brace", 10)], { relics: [fitting("swing_coupling")] }),
         script: [
           end("{Spare1}@1,{Spare2}@2,{Shovel}@3"),
-          now(seen("free", 0), can("{Next1}@3", true)),
-          end("{Next1}@3"),
-          now(car(3, "brace"), handIs("Next6", "Next7", "Next8", "Next9", "Next10"), discardIs("Fill1", "Fill2", "Next2", "Next3", "Next4", "Next5", "Shovel")),
+          now(seen("free", 0), canLayOver("Next1", 3, true)),
+          layOver("Next1", 3),
+          now(car(3, "brace"), handIs("Next2", "Next3", "Next4", "Next5", "Shovel")),
         ],
       },
     ],
   },
-  "flatcar-more": {
+  "carriage-more": {
     says: "fact",
     shows: `A Pick-up makes ${t.startFlatcars} flatcars ${t.startFlatcars + 1}, in the next fight too. At ${t.cap} it adds none, and Long Siding still adds its ${t.longSiding}.`,
     plays: [
@@ -352,7 +352,7 @@ export const PROOFS: Proofs = {
   },
   "lay-back": {
     says: "yes",
-    shows: "A Headbutt laid on flatcar 1 is out of the hand and 1 energy is gone. Pressed there, it is back in the hand with its energy, and the page is as it was. Once the turn has ended it can't be taken back.",
+    shows: "A Headbutt laid on flatcar 1 is out of the hand and 1 energy is gone. Pressed there, it is back in the hand with its energy, and the page is as it was. Once the turn has ended it can't be taken back. One laid over it with Swing Coupling can't be pressed off, and UNDO takes it back.",
     run: async () => {
       const engine = await clientEngine();
       const after = (s: unknown, key: string): unknown => {
@@ -368,6 +368,12 @@ export const PROOFS: Proofs = {
       expect([on(start).fight.energy, on(laid).fight.energy, on(laid).lays, lifts(laid)]).toEqual([ENERGY, ENERGY - 1, [{ card: 1, flatcar: 1 }], ["lift:1"]]);
       expect(on(after(laid, "lift:1"))).toEqual(on(start));
       expect(lifts(after(laid, "endTurn:1@1"))).toEqual([]);
+      const swinging = { inner: buildExampleState(game, drovers([c("Head", "headbutt"), ...spares(14)], { relics: [fitting("swing_coupling")] })), lays: [], seam: [] };
+      const coupled = after(after(swinging, "lay:1@1"), "endTurn:1@1");
+      const over = engine.legal(engine.observe(coupled as never)).find((l) => /^lay:\d+@1$/.test(l.key as string));
+      const r = engine.step(coupled as never, over!.key);
+      if (!r.ok) throw new Error(`${over!.key as string}: ${r.reason}`);
+      expect([lifts(r.state), engine.undoable(r.action, r.log)]).toEqual([[], true]);
     },
   },
   "lay-zero": {
@@ -431,7 +437,7 @@ export const PROOFS: Proofs = {
   },
   "lay-switch": {
     says: "fact",
-    shows: "With Flying Switch and 1 energy, Stoker's Pride (2) can be laid ahead of a Headbutt (1), named first or last. The Headbutt ahead of the Pride can't be paid for.",
+    shows: "With Flying Switch and 1 energy, Stoker's Pride (2) can be laid ahead of a Headbutt (1), named first or last. The Headbutt ahead of the Pride can't be paid for. With Swing Coupling a Headbutt laid on a carriage is free, and after it the Pride costs its 2 at the front, so two Headbutts more can't be laid with it.",
     plays: [
       {
         setup: drovers([c("Pride", "stokers_pride"), ...many("Head", "headbutt", 4), ...spares(5)], { relics: [fitting("flying_switch")] }),
@@ -443,11 +449,22 @@ export const PROOFS: Proofs = {
           now(car(1, "stokers_pride"), car(2, "headbutt")),
         ],
       },
+      {
+        setup: drovers([...spares(5), c("Pride", "stokers_pride"), ...many("Head", "headbutt", 4), ...many("Next", "brace", 5)], { relics: [fitting("flying_switch"), fitting("swing_coupling")], mech: flatcars(5) }),
+        script: [
+          end("{Spare1}@4"),
+          now(energyIs(ENERGY), can("{Pride}@1,{Head1}@2,{Head2}@3", true)),
+          layOver("Head3", 4),
+          now(energyIs(ENERGY), can("{Pride}@1,{Head1}@2", true), can("{Pride}@1,{Head1}@2,{Head2}@3", false)),
+          layOver("Head4", 4),
+          now(energyIs(ENERGY - KINDS.headbutt.cost[0])),
+        ],
+      },
     ],
   },
   "lay-activate": {
     says: "no",
-    shows: "With a Headbutt coupled and a Coal Shovel to lay behind it, Double Shift and Open Her Up activate the Headbutt alone. The Shovel first activates as it couples.",
+    shows: "With a Headbutt coupled and a Coal Shovel to lay behind it, Double Shift and Open Her Up activate the Headbutt alone. The Shovel first activates as it couples. Laid with Swing Coupling on the Brace at the back it is coupled at once, and both activate it.",
     plays: [
       {
         setup: drovers([c("Head", "headbutt"), ...spares(4), c("Shovel", "coal_shovel"), c("Shift", "double_shift"), c("Open", "open_her_up"), ...many("Next", "brace", 7)]),
@@ -460,6 +477,18 @@ export const PROOFS: Proofs = {
           now(events(...butts("Head", 1)), heatIs(0)),
           end("{Shovel}@2"),
           now(events(couples("Shovel", 2), ...shovels("Shovel", 2), "highball:1", "drag:1", ...butts("Head", 1), "run:1")),
+        ],
+      },
+      {
+        setup: drovers([c("Head", "headbutt"), ...spares(4), c("Shovel", "coal_shovel"), c("Shift", "double_shift"), c("Open", "open_her_up"), ...many("Next", "brace", 7)], { relics: [fitting("swing_coupling")] }),
+        script: [
+          end("{Head}@1,{Spare1}@2"),
+          layOver("Shovel", 2),
+          now(events(uncouples("Spare1", 2), couples("Shovel", 2)), heatIs(0)),
+          play("Shift"),
+          now(events(...shovels("Shovel", 2)), heatIs(SHOVEL)),
+          play("Open"),
+          now(events(...butts("Head", 1), ...shovels("Shovel", 2)), heatIs(2 * SHOVEL)),
         ],
       },
     ],
@@ -617,8 +646,8 @@ export const PROOFS: Proofs = {
 
   // ---- repeats ----------------------------------------------------------------------------------------------------------
   "repeat-highball": {
-    says: "no",
-    shows: `After Open Her Up's highball a played Flywheel deals its plain ${FLYWHEEL}. After a Double Shift it deals ${FLYWHEEL_EACH} more, and so it does for Cowbell's extra activation in the pass.`,
+    says: "yes",
+    shows: `A Headbutt activates in the pass and again in Open Her Up's highball: a played Flywheel then deals ${FLYWHEEL_EACH} more than its plain ${FLYWHEEL}, and after a Double Shift ${FLYWHEEL_EACH} more again. Cowbell's extra activation in the pass is one too.`,
     plays: [
       {
         setup: drovers([c("Head", "headbutt"), ...spares(4), c("Open", "open_her_up"), c("Fly1", "flywheel"), c("Shift", "double_shift", true), c("Fly2", "flywheel"), ...many("Next", "brace", 6)]),
@@ -627,15 +656,39 @@ export const PROOFS: Proofs = {
           play("Open"),
           now(events(...butts("Head", 1)), foeHp("Drovers", DROVERS - 3 * HEAD)),
           play("Fly1", "Drovers"),
-          now(foeHp("Drovers", DROVERS - 3 * HEAD - FLYWHEEL)),
+          now(foeHp("Drovers", DROVERS - 3 * HEAD - FLYWHEEL - FLYWHEEL_EACH)),
           play("Shift"),
           play("Fly2", "Drovers"),
-          now(foeHp("Drovers", DROVERS - 4 * HEAD - 2 * FLYWHEEL - FLYWHEEL_EACH)),
+          now(foeHp("Drovers", DROVERS - 4 * HEAD - 2 * FLYWHEEL - 3 * FLYWHEEL_EACH)),
         ],
       },
       {
         setup: drovers([c("Head", "headbutt"), ...spares(4), c("Fly", "flywheel"), ...many("Next", "brace", 9)], { relics: [fitting("brass_bell")] }),
         script: [end("{Head}@1"), now(foeHp("Drovers", DROVERS - 3 * HEAD)), play("Fly", "Drovers"), now(foeHp("Drovers", DROVERS - 3 * HEAD - FLYWHEEL - FLYWHEEL_EACH))],
+      },
+    ],
+  },
+  "repeat-first": {
+    says: "fact",
+    shows: `The Rail Gang's Drag holds a Coal Shovel out of the pass. A Double Shift activates it for the first time this turn, and a played Flywheel deals its plain ${FLYWHEEL}. A second Double Shift makes it a repeat, and the next Flywheel deals ${FLYWHEEL_EACH} more. A carriage that activated in the pass is a repeat at the first.`,
+    plays: [
+      {
+        setup: gang([c("Shovel", "coal_shovel"), ...spares(4), c("Shift1", "double_shift", true), c("Fly1", "flywheel"), c("Shift2", "double_shift", true), c("Fly2", "flywheel"), ...many("Next", "brace", 6)]),
+        script: [
+          end("{Shovel}@1"),
+          now(sits(1, "drag"), foeHp("Gang", healthOf("rail_gang"))),
+          play("Shift1"),
+          now(events(...shovels("Shovel", 1))),
+          play("Fly1", "Gang"),
+          now(foeHp("Gang", healthOf("rail_gang") - FLYWHEEL)),
+          play("Shift2"),
+          play("Fly2", "Gang"),
+          now(foeHp("Gang", healthOf("rail_gang") - 2 * FLYWHEEL - FLYWHEEL_EACH)),
+        ],
+      },
+      {
+        setup: drovers([c("Shovel", "coal_shovel"), ...spares(4), c("Shift", "double_shift"), c("Fly", "flywheel"), ...many("Next", "brace", 8)]),
+        script: [end("{Shovel}@1"), play("Shift"), play("Fly", "Drovers"), now(foeHp("Drovers", DROVERS - FLYWHEEL - FLYWHEEL_EACH))],
       },
     ],
   },
@@ -649,13 +702,17 @@ export const PROOFS: Proofs = {
   },
   "flywheel-where": {
     says: "fact",
-    shows: "A Double Shift repeats a Headbutt. Flywheel behind them counts the repeat, as they couple and in the pass, and ahead of them it counts none.",
+    shows: "A Double Shift repeats a Headbutt. Flywheel behind them counts the repeat, as they couple and in the pass, and ahead of them it counts none. In a highball, behind two Headbutts, it counts both and itself, and in front only itself.",
     plays: [
       {
         setup: drovers([c("Head", "headbutt"), c("Shift", "double_shift"), c("Fly", "flywheel"), ...spares(7)]),
         script: [end("{Head}@1,{Shift}@2,{Fly}@3"), now(foeHp("Drovers", DROVERS - 4 * HEAD - 2 * actOf("flywheel", "coupled", "hitPer").n))],
       },
       { setup: drovers([c("Head", "headbutt"), c("Shift", "double_shift"), c("Fly", "flywheel"), ...spares(7)]), script: [end("{Fly}@1,{Head}@2,{Shift}@3"), now(foeHp("Drovers", DROVERS - 4 * HEAD))] },
+      ...([1, 3] as const).map((at): Play => ({
+        setup: drovers([...many("Head", "headbutt", 2), c("Fly", "flywheel"), ...spares(7)]),
+        script: [end(at === 1 ? "{Fly}@1,{Head1}@2,{Head2}@3" : "{Head1}@1,{Head2}@2,{Fly}@3"), end(":hb"), afterFoes(foeHp("Drovers", DROVERS - 6 * HEAD - at * actOf("flywheel", "coupled", "hitPer").n))],
+      })),
     ],
   },
   "bell-first": {
@@ -1184,8 +1241,8 @@ export const PROOFS: Proofs = {
         setup: drovers([c("Shovel", "coal_shovel"), c("Switch", "dead_mans_switch"), ...spares(13)], { relics: [fitting("swing_coupling")] }),
         script: [
           end("{Shovel}@1,{Switch}@2"),
-          end("{Spare4}@2"),
-          now(events(uncouples("Switch", 2), ...shovels("Shovel", 1), couples("Spare4", 2), ...fires("Spare4", 2), "drag:1", ...shovels("Shovel", 1), "run:1")),
+          layOver("Spare4", 2),
+          now(events(uncouples("Switch", 2), ...shovels("Shovel", 1), couples("Spare4", 2))),
         ],
       },
     ],

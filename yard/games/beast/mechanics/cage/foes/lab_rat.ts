@@ -1,16 +1,15 @@
-// The Lab Rat (2026-12-22): it learns, so whatever runs into the cage ahead of it takes his work on it away.
+// The Lab Rat (2026-12-22): it learns overnight, so the question is which of them he can finish today.
 
 import type { Foe } from "./foe.ts";
 
 export const labRat: Foe = {
-  says: () => "It learns: the moment anything runs into the cage, all Fright on it is gone.",
+  says: () => "It learns: as your turn ends, a Lab Rat still loose forgets all its Fright.",
   more: [
-    "Only a Lab Rat still loose forgets. One whose nerve goes on the same card runs in with the rest and forgets nothing.",
+    "It forgets just before your door shuts, once anything typed at the end of your turn has landed. One in your cage forgets nothing.",
+    "One that bursts out keeps the half it has until the end of your next turn.",
     "What you have put on it stays: Creeped Out, Spooked, Starstruck and the others.",
-    "A noise at the end of your turn that runs something in makes it forget too.",
   ],
-  ranIn: (x) => {
-    if (x.inside) return;
+  overnight: (x) => {
     const { nerve, left } = x.th;
     const fright = nerve - left + (x.s.panic[x.uid] ?? 0);
     if (fright <= 0) return;

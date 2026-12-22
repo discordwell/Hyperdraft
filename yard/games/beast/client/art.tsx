@@ -492,6 +492,7 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
     beast_a3_storm_arm: [0.9, PALETTE.grey, PALETTE.door, PALETTE.tile],
     beast_a3_gate_guard: [0.72, PALETTE.hedge, PALETTE.door, PALETTE.steel],
     beast_a3_extra_dog: [0.6, PALETTE.floorLight, PALETTE.steel, PALETTE.pool],
+    beast_a3_extra_dog_up: [0.6, PALETTE.floorLight, PALETTE.steel, PALETTE.pool],
     beast_a3_pole: [1.1, PALETTE.grey, PALETTE.steel, PALETTE.tile],
     beast_a3_van: [0.7, PALETTE.creamLight, PALETTE.door, PALETTE.pool],
     beast_a3_tall: [1.2, PALETTE.grey, PALETTE.floor, PALETTE.nightLight],

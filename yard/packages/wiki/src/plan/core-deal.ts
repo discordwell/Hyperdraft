@@ -2,7 +2,7 @@
 // core starts it, goes from stop to stop, closes each fight as won and answers each choice through the functions a
 // player's step calls. Only the road is laid here, one stop a row in place of a map, so that it is the way asked for.
 
-import type { Action, ActNo, CaseId, Game, GameState, MapState, MapStop, Sim, StopKind } from "@yard/core";
+import type { Action, ActNo, CaseId, Game, GameState, MapState, MapStop, RelicDef, Sim, StopKind } from "@yard/core";
 import {
   LAST_STOP,
   SCHEMA,
@@ -42,11 +42,22 @@ export type OwnDeal = {
   readonly lays?: (state: GameState) => Dealt | null;
 };
 
+/** Whether a relic changes how many cards a page has, for as long as he holds it: the plan's pages are those of a run without one. */
+export const changesPages = (relic: RelicDef): boolean => relic.passives.statics.some((s) => s.mod === "economy" && s.field === "offerSize");
+
+/** The game with those relics doing nothing to a page. */
+function evenPages(game: Game): Game {
+  const relics = Object.entries(game.content.relics);
+  if (!relics.some(([, r]) => changesPages(r))) return game;
+  const plain = (r: RelicDef): RelicDef => (changesPages(r) ? { ...r, passives: { ...r.passives, statics: r.passives.statics.filter((s) => s.mod !== "economy" || s.field !== "offerSize") } } : r);
+  return { ...game, content: { ...game.content, relics: Object.fromEntries(relics.map(([id, r]) => [id, plain(r)])) as typeof game.content.relics } };
+}
+
 /** More steps than any run takes: a run that takes more is caught in a circle. */
 const STEPS = 2000;
 
 export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "deal"> = {}): Deal {
-  const game = own.deal?.game ?? source.game;
+  const game = evenPages(own.deal?.game ?? source.game);
   const mapped = onMap(game);
   const roads = roadsOf(game);
   const log = createLog(false);

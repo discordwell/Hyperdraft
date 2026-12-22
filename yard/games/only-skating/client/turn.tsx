@@ -126,6 +126,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     deals: land?.landing.deals ?? null,
     ultimates: KINDS.filter((k) => r.ultimates.has(k)),
     letsGo: land?.letsGo ?? 0,
+    brings: land?.brings ?? false,
     took,
     // Their turn did not come (the landing won the fight): nothing in it is hidden.
     after: !r.theirs ? known : planHides(endTurnPlan(g, state, l.action.payload)) ? null : known,

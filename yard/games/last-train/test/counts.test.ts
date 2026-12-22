@@ -315,7 +315,7 @@ describe("the train's counts: one for each count a fight shows", () => {
     step1("free", scene("a2_gang", ["brace"], (es) => hand(es, [X(0)])), `endTurn:${X(0)}@1`);
     // Repeat fires: Double Shift coupled behind a car and Double Shift played raise them; the next run starts afresh.
     step1("repeats", scene("a2_gang", ["rivet_gun", "double_shift"], (es, t) => (couple(es, t, [X(0), X(1)]), shows(es, 0, 1))), "endTurn:");
-    step1("repeats", scene("a2_gang", ["rivet_gun", "double_shift"], (es, t) => (couple(es, t, [X(0)]), hand(es, [X(1)]))), `play:${X(1)}`);
+    step1("repeats", scene("a2_gang", ["rivet_gun", "double_shift"], (es, t) => (couple(es, t, [X(0)]), hand(es, [X(1)]), t.turn.woke.push(X(0)))), `play:${X(1)}`);
     step1("repeats", scene("a2_gang", ["rivet_gun", "double_shift"], (es, t) => (couple(es, t, [X(0), X(1)]), setCount(es, t, "repeats", 3), shows(es, 0, 1))), "endTurn:");
     // Cards drawn past the hand: Mail Car played and coupled draw them; the next turn starts afresh.
     step1("drawn", scene("a2_gang", ["mail_car"], (es) => hand(es, [X(0)])), `play:${X(0)}`);

@@ -420,7 +420,7 @@ export type DelveView = {
    * and a stone that had landed on it would be gone from it and come back (2026-12-22). Absent: nothing.
    */
   readonly signs?: readonly Happened[];
-  /** The last turn whose Work is over. */
+  /** The last turn whose Work is over, the foes' part of it still to come. */
   readonly worked?: number;
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };

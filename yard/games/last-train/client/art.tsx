@@ -27,6 +27,7 @@ import type { CardData, Paint } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Aspect } from "./shape.tsx";
 import { ART } from "./shape.tsx";
+import { gaitOf } from "./rail/ride.ts";
 import { SIZES } from "./sizes.tsx";
 import type { Act } from "./skin.tsx";
 import { DRAW, NIGHT, PAINT } from "./skin.tsx";
@@ -41,6 +42,12 @@ import { DRAW, NIGHT, PAINT } from "./skin.tsx";
 const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
 );
+
+/**
+ * The bare flatcar cut short (art/gear.py, from the painted one): the running gear's own picture, beside the finals and
+ * not one of them. Undefined in a build without it: the painted flatcar stands in its place, squeezed to its length.
+ */
+const FLAT_CAR = Object.values(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/gear/flatcar.webp", { eager: true, query: "?url", import: "default" }))[0];
 
 /** The finals this client serves, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
@@ -75,6 +82,7 @@ export function figureId(key: string): string | null {
  */
 export function paintedId(key: string): string | null {
   const id = figureId(key);
+  if (id === ART.flat) return FLAT_CAR === undefined ? ART.empty : id;
   if (id === null || !id.startsWith("car_") || FINALS[`char.${id}.idle`] !== undefined) return id;
   return CARD_KINDS.has(id.slice("car_".length)) && FINALS[`char.${ART.empty}.idle`] !== undefined ? ART.empty : id;
 }
@@ -90,6 +98,7 @@ export const hasOwnCar = (kind: string): boolean => FINALS[`char.car_${kind}.idl
 export function figureUrl(key: string, pose: string): string | null {
   const id = paintedId(key);
   if (id === null) return null;
+  if (id === ART.flat) return FLAT_CAR ?? null;
   const own = FINALS[`char.${id}.${pose}`];
   if (own !== undefined) return own;
   const idle = FINALS[`char.${id}.idle`];
@@ -97,25 +106,8 @@ export function figureUrl(key: string, pose: string): string | null {
   return CARD_KINDS.has(pose) ? (FINALS[`char.${id}.attack`] ?? idle) : idle;
 }
 
-/**
- * A veil cut to a figure's own idle picture, standing in `box` as the stage stands it (its idle's alpha box spans the
- * box): the CSS mask that darkens the figure's pixels and leaves its ground as it is. Null for a figure with no final
- * (its stand-in), which the caller veils whole.
- */
-export function figureMask(key: string, box: { readonly w: number; readonly h: number }): Readonly<Record<string, string>> | null {
-  const id = paintedId(key);
-  const url = figureUrl(key, "idle");
-  const s = id === null ? undefined : SIZES[`char.${id}.idle`];
-  if (url === null || s === undefined) return null;
-  const [l, t, r, b] = s.box;
-  if (r <= l || b <= t) return null;
-  const kx = box.w / (r - l);
-  const ky = box.h / (b - t);
-  const size = `${n(s.w * kx)}px ${n(s.h * ky)}px`;
-  const at = `${n(-l * kx)}px ${n(-t * ky)}px`;
-  const image = `url("${url}")`;
-  return { maskImage: image, WebkitMaskImage: image, maskSize: size, WebkitMaskSize: size, maskPosition: at, WebkitMaskPosition: at, maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" };
-}
+/** The rail's row in every act's painted place, as a share of its height (packet section 3). */
+export const RAIL_ROW = 0.39;
 
 /** The poses the style paints, in the order the stage reads them, idle first (style/poses.json `painted`, then a boss's contact). */
 const POSES = ["idle", "attack", "hit", "contact"] as const;
@@ -198,7 +190,7 @@ const cabooseBody = (): string => {
 function vehicleOf(id: string): Vehicle | null {
   if (id === "engine" || id.startsWith("engine_")) return "engine";
   if (id === ART.caboose) return "caboose";
-  if (id === ART.empty) return "empty";
+  if (id === ART.empty || id === ART.flat) return "empty";
   return id.startsWith("car_") ? "car" : null;
 }
 
@@ -307,74 +299,6 @@ function panel(key: string): Drawn {
   };
 }
 
-/**
- * Where each figure of the desk's scene stands, as shares of the picture: its alpha box's middle, its feet's row and its
- * height (the story's a1-intro and the tables' `devil_desk` words: the desk at the foot of the road, the Devil behind it
- * with his ledger, Daisy in front of it facing him, the line of cattle waiting behind her).
- */
-const DESK_SCENE = {
-  herd: { x: 0.84, feet: 0.8, h: 0.25 },
-  devil: { x: 0.33, feet: 0.9, h: 0.66 },
-  desk: { x: 0.34, top: 0.64, w: 0.2, feet: 0.92 },
-  daisy: { x: 0.64, feet: 0.94, h: 0.34 },
-} as const;
-
-/** A painted figure stood in a drawing: its file (the shell's art/held.ts writes it in) scaled so its alpha box stands `h` tall, its feet on `feet`, its middle on `x`. */
-function heldFigure(id: string, x: number, feet: number, h: number): string {
-  const name = `char.${id}.idle`;
-  const href = FINALS[name];
-  const s = SIZES[name];
-  if (href === undefined || s === undefined) return "";
-  const [l, t, r, b] = s.box;
-  const k = h / (b - t);
-  return `<image href="${href}" x="${n(x - ((l + r) / 2) * k)}" y="${n(feet - b * k)}" width="${n(s.w * k)}" height="${n(s.h * k)}" preserveAspectRatio="none"/>`;
-}
-
-/**
- * The Devil's desk at the road's foot (`panel/devil_desk`), as a stand-in until it is painted: Act 1's painted place,
- * the style's own painted Devil, Daisy and herd stood in it, and a clerk's desk, its open ledger and its lamp drawn in
- * code. Regression (G1 r1, art.screens): drawn in code alone, a flat desk on a flat ground, every new run's second
- * picture held 2.09 to 2.23 hues, under the style's own scenes' least 2.40. Without the finals (a build that lacks
- * them, or before they are here) it is the act's place in code, with the same desk.
- */
-function deskPanel(key: string): Drawn {
-  const act = actOfPlace(key);
-  return (size) => {
-    const { w, h } = size;
-    const plate = FINALS["bg.low_country.line"];
-    const ground = placeBody(act, w, h) + (plate === undefined ? "" : `<image href="${plate}" x="0" y="0" width="${n(w)}" height="${n(h)}" preserveAspectRatio="xMidYMax slice"/>`);
-    const at = DESK_SCENE;
-    const herd = heldFigure("herd", w * at.herd.x, h * at.herd.feet, h * at.herd.h);
-    const devil = heldFigure("villain", w * at.devil.x, h * at.devil.feet, h * at.devil.h);
-    const daisy = heldFigure(HERO_ART, w * at.daisy.x, h * at.daisy.feet, h * at.daisy.h);
-    // The clerk's desk: a cream board on a slate front with one sunk panel, on two legs; the ledger open on it; a
-    // lantern hung from a post at its far end.
-    const dw = w * at.desk.w;
-    const x = w * at.desk.x - dw / 2;
-    const y = h * at.desk.top;
-    const tall = h * (at.desk.feet - at.desk.top);
-    const k = h / 100;
-    const front = tall * 0.58;
-    const leg = tall - 2.4 * k - front;
-    const desk =
-      box(x + dw * 0.08, y + 2.4 * k + front, 2.6 * k, leg, DRAW.ironDeep, 2) +
-      box(x + dw * 0.92 - 2.6 * k, y + 2.4 * k + front, 2.6 * k, leg, DRAW.ironDeep, 2) +
-      box(x, y + 2.4 * k, dw, front, DRAW.iron) +
-      `<path d="M${n(x + 2.4 * k)} ${n(y + 5 * k)}h${n(dw - 4.8 * k)}v${n(front - 5.2 * k)}h${n(-(dw - 4.8 * k))}Z" fill="none" stroke="${DRAW.ironDeep}" stroke-width="2"/>` +
-      box(x - 1.4 * k, y, dw + 2.8 * k, 2.4 * k, DRAW.hide, 2);
-    const bx = x + dw * 0.5;
-    const book =
-      lined(`M${n(bx)} ${n(y)}l${n(-7 * k)} ${n(-1.6 * k)}v${n(1.6 * k)}Z`, DRAW.paper, 1.5) + lined(`M${n(bx)} ${n(y)}l${n(7 * k)} ${n(-1.6 * k)}v${n(1.6 * k)}Z`, DRAW.paper, 1.5);
-    const px = x + dw + 2.6 * k;
-    const lamp =
-      box(px, y - 20 * k, 1.4 * k, h * at.desk.feet - (y - 20 * k), DRAW.ironDeep, 1.5) +
-      box(px - 5 * k, y - 20 * k, 5 * k, 1.2 * k, DRAW.ironDeep, 1.5) +
-      box(px - 6.4 * k, y - 17.4 * k, 4.2 * k, 5.6 * k, DRAW.iron, 1.5) +
-      box(px - 5.6 * k, y - 16.4 * k, 2.6 * k, 3.6 * k, DRAW.lamp, 1);
-    return svg(size, ground + herd + devil + desk + book + lamp + daisy, `0 0 ${n(w)} ${n(h)}`, "none");
-  };
-}
-
 /** A card's picture: its car on the Low Country's night, the card's paint on its machine. */
 function cardPicture(key: string): Drawn {
   const kind = key.slice(key.indexOf("/") + 1);
@@ -436,6 +360,7 @@ export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
+  painted: (key) => SIZES[`char.${paintedId(key)}.idle`] ?? null,
   standIn: (key) => {
     const char = /^char\/([a-z0-9_]+)\/[a-z0-9_]+$/.exec(key);
     const id = char !== null ? char[1]! : figureId(key);
@@ -444,7 +369,7 @@ export const art: ArtTable = {
       case "place":
         return place(key);
       case "panel":
-        return key.endsWith("devil_desk") ? deskPanel(key) : panel(key);
+        return panel(key);
       case "card":
         return cardPicture(key);
       case "fitting":
@@ -462,17 +387,29 @@ export const stage: StageTable = {
   // ./skin/theatre.tsx) once the commit that holds it is named and merged. Until then no renderer: the 2D stage and the
   // painted poses below are the fallback every screen check reads, and stay so after it lands.
   // Every pose the style painted for the figure, idle first; a stand-in leans its one drawing as idle, attack and hit.
-  poses: (key) => (figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => FINALS[`char.${paintedId(key)!}.${p}`] !== undefined)),
-  // A struck figure flashes toward white fire, never red (packet section 7); a beaten foe fades as it is left behind.
-  looks: () => ({ hit: "flash", defeat: "fade" }),
-  // The act's place, read through the art table by its key (its stand-in included).
-  backdrop: (key) => ({ picture: key }),
-  pool: "glow",
+  poses: (key) => (paintedId(key) === ART.flat ? ["idle"] : figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => FINALS[`char.${paintedId(key)!}.${p}`] !== undefined)),
+  // A struck figure flashes toward white fire, never red (packet section 7). The train is there already, running, and
+  // never walks; a foe draws up beside it, and beaten it is left behind, a man off his feet (the owner's pitch, BRIEF 5.37).
+  looks: (key) => ({ hit: "flash", defeat: ["legs", "trolley"].includes(gaitOf(key) ?? "") ? "tumbles" : "slides", ...(["paws", "legs", "trolley"].includes(gaitOf(key) ?? "") ? { leaps: true as const } : {}), ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
+  // The act's place, read through the art table by its key (its stand-in included), its rail on the stage's rail.
+  backdrop: (key) => ({ picture: key, holds: RAIL_ROW }),
+  // The land going by, the wheels and rods, the smoke and the sway (rail/scenery.ts), drawn out to the window's sides,
+  // on one stage across the title, the run and its fights: "tearing through the underworld ... connecting rods pumping"
+  // (the owner, 2026-12-13, BRIEF 5.37; built 2026-12-21).
+  scenery: () => import("./rail/scenery.ts").then((m) => m.makeScenery),
+  bleeds: true,
+  pages: ["title", "newRun", "run", "fight", "reward", "rest", "service", "ending"],
+  // No light under a foe: a flat oval on ground that goes by read as a sticker on it.
+  pool: null,
 };
+
+/** The bare flatcar's alpha box (gear/flatcar.webp). */
+const FLAT_BOX = { w: 1144, h: 255 } as const;
 
 /** A figure's idle box in its own pixels: the measured final's alpha box, or null for a figure with none. */
 function idleBox(key: string): { readonly w: number; readonly h: number } | null {
   const id = paintedId(key);
+  if (id === ART.flat) return FLAT_BOX;
   const s = id === null ? undefined : SIZES[`char.${id}.idle`];
   if (s === undefined) return null;
   const [l, t, r, b] = s.box;

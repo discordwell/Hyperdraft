@@ -48,8 +48,12 @@ export function windowClip(at: WindowAt, box: { readonly w: number; readonly h: 
  */
 export const inWindow = (target: EventTarget | null): boolean => target instanceof Element && target.closest('[data-region="scene"]') !== null;
 
-/** One picture of a scene the run plays (page.ts `SCENE_OVER`): its art key (null: none) and the lines said over it. */
-export type ScenePicture = { readonly picture: string | null; readonly lines: readonly Said[] };
+/**
+ * One picture of a scene the run plays (page.ts `SCENE_OVER`): its art key (null: none) and the lines said over it.
+ * `front`: what the game stands in front of the picture (the figures who speak, where the picture is a place alone), in
+ * a layer the size of the picture's own box. Absent: the picture as it is.
+ */
+export type ScenePicture = { readonly picture: string | null; readonly lines: readonly Said[]; readonly front?: ReactNode };
 
 /** How long a picture of a scene takes to come in, by motion level; none at off (the intro's). */
 const SCENE_IN_MS: Readonly<Record<MotionLevel, number>> = { off: 0, light: 220, lively: 380 };
@@ -64,7 +68,7 @@ const SCENE_KEYFRAMES = "@keyframes yard-scene-in { from { opacity: 0; transform
  * picture has the introduction's SKIP at its left, which leaves the rest of it (a first-time player of the Beast,
  * 2026-12-22: the opening had one and the scenes after it did not).
  */
-export function ScenePanel(props: { readonly at: WindowAt; readonly picture: ScenePicture; readonly n: number; readonly of: number; readonly level: MotionLevel; readonly onGo: () => void; readonly onSkip?: () => void }) {
+export function ScenePanel(props: { readonly at: WindowAt; readonly picture: ScenePicture; readonly n: number; readonly of: number; readonly level: MotionLevel; readonly onGo: () => void; readonly onSkip?: () => void; /** The lines and CONTINUE share one row in a window wide enough for both, and the picture takes the height they leave. */ readonly oneRow?: true }) {
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), [props.n]);
   const skips = props.onSkip !== undefined && props.n < props.of - 1;
@@ -72,7 +76,7 @@ export function ScenePanel(props: { readonly at: WindowAt; readonly picture: Sce
   return (
     <div data-region="scene-over" onClick={(e) => inWindow(e.target) && props.onGo()} style={{ position: "absolute", inset: 0 }}>
       {ms > 0 && <style>{SCENE_KEYFRAMES}</style>}
-      <SceneWindow key={props.n} at={props.at} picture={props.picture.picture} lines={props.picture.lines} words="story" by={{ words: "screen" }} style={ms > 0 ? { animation: `yard-scene-in ${ms}ms ease-out both` } : undefined}>
+      <SceneWindow key={props.n} at={props.at} picture={props.picture.picture} over={props.picture.front} lines={props.picture.lines} words="story" by={{ words: "screen" }} {...(props.oneRow === true && props.at.rect.w >= ONE_ROW ? { oneRow: true as const } : {})} style={ms > 0 ? { animation: `yard-scene-in ${ms}ms ease-out both` } : undefined}>
         <div className="row" style={{ alignSelf: "stretch", justifyContent: props.of > 1 ? "space-between" : "flex-end", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
           {/* On the last picture CONTINUE leaves the scene, and SKIP keeps its place, unseen, so the dots stand still. */}
           {props.onSkip !== undefined && props.of > 1 && (
@@ -103,6 +107,10 @@ export const PHONE_PICTURE = 0.58;
 /** The shares a scene's picture steps down through on a phone, the first that leaves its words whole beside it. */
 export const PHONE_SCENE_SHARES = [PHONE_PICTURE, 0.5, 0.42, 0.34] as const;
 
+/** The least a scene's window is wide for its lines and what goes on from them to share a row, and the room each side of the lines keeps for the latter. */
+const ONE_ROW = 1300;
+const ROW_SIDE = 150;
+
 /** The lines' room a scene keeps on every page, in caption rows, so its picture stands still from page to page. */
 export const SCENE_ROWS = 2;
 
@@ -118,7 +126,7 @@ const rowsRoom = (rows: number): string => `calc(${rows} * (var(--fs-lg) * 1.3 +
  * Regression (ask T7-scene-steady, the third game's slice, 2026-12-11): the
  * picture took what the lines left, and jumped as the player went on through a scene.
  */
-export function SceneWindow(props: { readonly at: WindowAt; readonly picture: string | null; readonly lines: readonly Said[]; readonly words: "line" | "story"; readonly by?: Parameters<typeof Captions>[0]["by"]; readonly pictureRegion?: string; readonly rows?: number; readonly children?: ReactNode; readonly over?: ReactNode; readonly style?: CSSProperties | undefined }) {
+export function SceneWindow(props: { readonly at: WindowAt; readonly picture: string | null; readonly lines: readonly Said[]; readonly words: "line" | "story"; readonly by?: Parameters<typeof Captions>[0]["by"]; readonly pictureRegion?: string; readonly oneRow?: true; readonly rows?: number; readonly children?: ReactNode; readonly over?: ReactNode; readonly style?: CSSProperties | undefined }) {
   const r = props.at.rect;
   const phone = useForm() === "phone";
   const lines = (
@@ -138,10 +146,19 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
         {props.picture !== null && <Art artKey={props.picture} w={Math.round(r.w)} h={Math.round(r.h * 0.75)} fit="cover" />}
         {props.over}
       </div>
-      <div className="col" style={{ flex: "none", alignItems: "center", gap: 10, padding: "12px 16px 14px" }}>
-        {lines}
-        {props.children}
-      </div>
+      {props.oneRow === true ? (
+        <div style={{ flex: "none", position: "relative", padding: `12px ${ROW_SIDE}px` }}>
+          {lines}
+          <div style={{ position: "absolute", left: 16, right: 16, top: 0, bottom: 0, display: "flex", alignItems: "center", pointerEvents: "none" }}>
+            <div style={{ flex: 1, pointerEvents: "auto" }}>{props.children}</div>
+          </div>
+        </div>
+      ) : (
+        <div className="col" style={{ flex: "none", alignItems: "center", gap: 10, padding: "12px 16px 14px" }}>
+          {lines}
+          {props.children}
+        </div>
+      )}
     </div>
   );
 }

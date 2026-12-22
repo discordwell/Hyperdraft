@@ -58,7 +58,7 @@ describe("his runs, remembered", () => {
       const m = draw(store, size, form);
       expect(m).toContain("Your 3 in a row ends here. Best 5.");
       expect(m).toContain(`aria-label="${run.by} beat you"`);
-      expect(m).toMatch(/data-control="again"[^>]*>(?:<[^>]+>)*Ride again, on (?:<!-- -->)?Hard/);
+      expect(m).toMatch(/data-control="again"[^>]*>(?:<[^>]+>)*Take it again, on (?:<!-- -->)?Hard/);
       for (const c of ["choose-run", "to-title"]) expect(m).toContain(`data-control="${c}"`);
     }
   });

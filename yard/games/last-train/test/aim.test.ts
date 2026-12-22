@@ -41,7 +41,7 @@ describe("the train's aim", () => {
     expect(aimOf(ctx)).toBe(RUSTLER);
   });
 
-  it("lands on a boarder first, the one on the car nearest the locomotive", () => {
+  it("lands on a boarder first, the one on the carriage nearest the locomotive", () => {
     const { ctx } = fight();
     ctx.s.boarders = { "3": HEELER, "2": RUSTLER };
     expect(aimOf(ctx)).toBe(RUSTLER);

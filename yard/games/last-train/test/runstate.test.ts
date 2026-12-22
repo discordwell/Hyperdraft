@@ -32,13 +32,13 @@ function win(s: GameState, game: Game = fixture): GameState {
 }
 
 describe("the train in the run", () => {
-  it("starts a run with three flatcars, the back car home and no Berth", () => {
+  it("starts a run with three carriages, the back carriage home and no Berth", () => {
     const s = fightOf("first");
     expect(trainRunOf(s)).toEqual({ flatcars: t.startFlatcars, backCar: "home", berths: {} });
-    expect(trainCarried(fixture, trainRunOf(s))).toBe(`train: ${t.startFlatcars} flatcars`);
+    expect(trainCarried(fixture, trainRunOf(s))).toBe(`train: ${t.startFlatcars} carriages`);
   });
 
-  it("starts a fight with the run's flatcars, Long Siding's past them, and one fewer for Flying Switch's flatcar arm", () => {
+  it("starts a fight with the run's carriages, Long Siding's past them, and one fewer for Flying Switch's carriage arm", () => {
     expect(fightFlatcars(t, { ...fresh, flatcars: 5 }, new Set())).toBe(5);
     expect(fightFlatcars(t, { ...fresh, flatcars: 5 }, new Set(["long_siding"]))).toBe(5 + t.longSiding);
     // Fork flying-switch, closed on `flatcar` by T5 r1: the switch takes a flatcar of its own.
@@ -48,10 +48,10 @@ describe("the train in the run", () => {
   });
 
   // T5 r1 finding 13: the fight's header said "train: 3 flatcars" beside Long Siding's five.
-  it("says the flatcars the fight's train has on a fight's screen: Long Siding's counted", () => {
+  it("says the carriages the fight's train has on a fight's screen: Long Siding's counted", () => {
     const long = fightOf("first", SECTION_9, { fittings: ["long_siding"] });
-    expect(carriedOf(fixture, long.run, read(long))).toEqual([`train: ${t.startFlatcars + t.longSiding} flatcars`]);
-    expect(carriedOf(fixture, long.run)).toEqual([`train: ${t.startFlatcars} flatcars`]);
+    expect(carriedOf(fixture, long.run, read(long))).toEqual([`train: ${t.startFlatcars + t.longSiding} carriages`]);
+    expect(carriedOf(fixture, long.run)).toEqual([`train: ${t.startFlatcars} carriages`]);
   });
 
   it("draws one card fewer a turn with Long Siding bolted on", () => {
@@ -60,7 +60,7 @@ describe("the train in the run", () => {
     expect(long.enc.piles.hand.length).toBe(plain.enc.piles.hand.length - 1);
   });
 
-  it("promise 22: a Pick-up brings one flatcar, to the cap of eight; at the cap its riders pay scrip instead", () => {
+  it("promise 22: a Pick-up brings one carriage, to the cap of eight; at the cap its riders pay scrip instead", () => {
     let r = fresh;
     const seen: number[] = [];
     while (r.flatcars < t.cap) {
@@ -79,7 +79,7 @@ describe("the train in the run", () => {
 
   // T5 r1 finding 2: `pickUp` had no caller in play, so every played train kept three flatcars. The chart's Pick-up stops
   // and Buck's scene now call it through the module's hub (A1); a fight won brings none.
-  it("promise 22 in play: the train's act `pick-up` brings a flatcar and tells it, at the cap pays the riders' scrip, and a fight won brings none", () => {
+  it("promise 22 in play: the train's act `pick-up` brings a carriage and tells it, at the cap pays the riders' scrip, and a fight won brings none", () => {
     const board = onBoard(win(fightOf("first", SECTION_9)));
     expect(trainRunOf(board).flatcars).toBe(t.startFlatcars);
     const log = createLog(true);
@@ -94,11 +94,11 @@ describe("the train in the run", () => {
     applyHub({ game: fixture, state: capped, log: createLog(false) }, "train", TRAIN_ACTS.pickUp);
     expect([trainRunOf(capped).flatcars, capped.run.gold]).toEqual([t.cap, gold + t.pickUpAtCap]);
   });
-  it("promise 23: from the scene The Back Car until the Hangman Express is beaten, the train is a flatcar short", () => {
+  it("promise 23: from the scene The Back Carriage until the Hangman Express is beaten, the train is a carriage short", () => {
     const taken = takeBackCar(t, { ...fresh, flatcars: 5 });
     expect(taken.backCar).toBe("taken");
     expect(fightFlatcars(t, taken, new Set())).toBe(4);
-    expect(trainCarried(fixture, taken)).toBe("train: 4 flatcars, the back car taken");
+    expect(trainCarried(fixture, taken)).toBe("train: 4 carriages, the back carriage taken");
     // A plain fight won leaves it taken; the boss whose close brings it home (the fixture's `last`) brings it home.
     const run = (r: TrainRun): TrainRun => ({ ...r, flatcars: 5, backCar: "taken" });
     const plain = win(fightOf("second", SECTION_9, { run }));
@@ -139,7 +139,7 @@ describe("the train in the run", () => {
     expect(() => takeOffer({ game: fixture, state: board, log: createLog(false) }, shovel)).toThrow(/takes no card/);
   });
 
-  it("carries the flatcars out of a fight as they were, and nothing the fight built", () => {
+  it("carries the carriages out of a fight as they were, and nothing the fight built", () => {
     const s = fightOf("first", SECTION_9, { run: (r) => ({ ...r, flatcars: 6 }) });
     expect(trainRunOf(win(s))).toEqual({ flatcars: 6, backCar: "home", berths: {} });
   });
@@ -152,7 +152,7 @@ const onBoard = (s: GameState): GameState => structuredClone({ ...s, screen: { s
 const atStop = (act: string) => ({ screen: "stop", act, stop: stopId(1, 0), opening: false }) as const;
 
 describe("the train's acts at the chart's stops and in its scenes", () => {
-  it("lists a Pick-up's one act at its stop, forced: a flatcar, or at the cap the riders' scrip; and says what the stop holds", () => {
+  it("lists a Pick-up's one act at its stop, forced: a carriage, or at the cap the riders' scrip; and says what the stop holds", () => {
     const s = onBoard(win(fightOf("first", SECTION_9)));
     const r = trainRunOf(s);
     const one = trainHub.menu(fixture, s.run, r, atStop(TRAIN_ACTS.pickUp));
@@ -210,7 +210,7 @@ describe("the train's acts at the chart's stops and in its scenes", () => {
     expect([s.run.deck[shovel], s.run.gold, trainRunOf(s).berths]).toEqual([undefined, gold + offerPrice(fixture, card("coal_shovel")), { berth_1: null }]);
   });
 
-  it("takes the back car in The Back Car's act, and refuses an act it does not know", () => {
+  it("takes the back carriage in The Back Carriage's act, and refuses an act it does not know", () => {
     const s = onBoard(win(fightOf("first", SECTION_9)));
     applyHub({ game: fixture, state: s, log: createLog(false) }, "train", TRAIN_ACTS.backCar);
     expect(trainRunOf(s).backCar).toBe("taken");
@@ -284,7 +284,7 @@ describe("fork F6: the hook's cards after the fight", () => {
     return { r, run: es.run, hooked };
   }
 
-  it("keeps the hooked cards under the built arm, and loses them for the run under the others, a flatcar with each under `flatcar`", () => {
+  it("keeps the hooked cards under the built arm, and loses them for the run under the others, a carriage with each under `carriage`", () => {
     const kept = closeWithHooked("fight");
     expect(kept.run.deck[kept.hooked]).toBeDefined();
     expect(kept.r.flatcars).toBe(t.startFlatcars);

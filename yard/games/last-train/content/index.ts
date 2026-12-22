@@ -56,7 +56,10 @@ const economy: Economy = {
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },
   // Section 11: the shop sells cards, fittings and a removal.
-  fence: { cards: 5, relics: 2, halfPrice: 0 },
+  // The shop stays open until the player leaves it. Regression (two players' looks, 2026-12-21): it shut by itself once
+  // nothing on it could be paid for.
+  // One of the five hits. Regression (a player's run, 2026-12-22): the first two shops sold ten cards and none did.
+  fence: { cards: 5, relics: 2, halfPrice: 0, stays: "open", attacks: 1 },
   offerOdds: { normal: { common: 6000, uncommon: 3500, rare: 500 }, elite: { common: 4000, uncommon: 4500, rare: 1500 } },
   rarePity: { start: 0, perCommon: 0 },
   upgradedOfferByAct: [0, 2500, 5000],
@@ -114,6 +117,9 @@ const content: Content = {
   acts: ACTS,
   starterDeck: STARTER.map(card),
   hardJunk: EAR_TAG.id,
+  // A hard fight's fittings can be left, as a Find's can. Regression (a player's run, 2026-12-22): both offered would have
+  // hurt his train, and one had to be taken.
+  leaveRelics: "any",
   // A day with one way on and nothing else goes straight on to its fight, as a boss's day does (core content.ts
   // `oneWay`; `content.board-ways`, row B5.21-one-way-board).
   oneWay: "on",

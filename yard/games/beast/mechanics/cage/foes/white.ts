@@ -12,6 +12,7 @@ export const white: Foe = {
   more: [
     "Until then it stays out of the cage. More Fright on it is panic, and it still makes its moves.",
     "It runs in as that first card is done, whatever the card is. If you play no card that turn, it goes on waiting.",
+    "That card is the one that ran it in: Lights Flicker as your first card puts up bars equal to its push.",
     "If it gets out of the cage, it waits again the next time its nerve goes.",
   ],
   waits: (x, th) => th.uid === x.uid && x.me.own?.["free"] === undefined,

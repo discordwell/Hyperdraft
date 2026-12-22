@@ -23,7 +23,7 @@ const under = (s: Fight["s"], f: Fight) => {
 };
 
 describe("the Shield-bearer covers half the course", () => {
-  it.each([[false, 215, [10, 20, 24]], [true, 264, [15, 30, 34]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
+  it.each([[false, 215, [10, 20, 24]], [true, 660, [15, 30, 34]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
     const f = fight([], { hard, foes: [{ key: "bearer" }] });
     expect(read(f.s, game).enc.enemies[0]!.hp).toBe(hp);
     expect(["Set the Shield", "Bash", "Shove"].map((move) => asShown(fight([], { hard, foes: [{ key: "bearer", move }] })).lost)).toEqual(blows);

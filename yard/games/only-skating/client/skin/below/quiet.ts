@@ -2,6 +2,7 @@ import * as T from 'three';
 import { sculpt } from '../sculpt.ts';
 import { ease, flesh, lerp, once, reach, skinned, type Figure } from './kit.ts';
 import type { Pt } from '../materials.ts';
+import { pointing } from './people.ts';
 
 /** Quiet Please is a librarian whose body has become a stack of listening organs and old cloth. */
 const TALL = 122;
@@ -89,15 +90,6 @@ const hand = once(() => sculpt({ k: 5, of: [
   { a: [3.2, 1.5, 0], b: [8, 13, .2], ra: 1.55, rb: 1.05 },
   { a: [3.8, -1, 0], b: [9, -5, 1], ra: 1.6, rb: .9 },
 ] }, { cell: 1.05, shade: 5, carve: (x, y, z) => Math.sin(Math.atan2(x,z)*7+y*.3)*.22 }));
-const shushHand = once(() => sculpt({ k: 5, of: [
-  { at: [0, 0, 0], r: [4.6, 3.9, 3.1] },
-  // One thick index is the sign. The other fingers stay curled close to the palm.
-  { a: [0, 2, 0], b: [0, 21, .2], ra: 2.05, rb: 1.45 },
-  { a: [-2.8, 1, 0], b: [-5.8, 8, .3], ra: 1.35, rb: .9 },
-  { a: [2.8, 1, 0], b: [5.8, 7, .3], ra: 1.35, rb: .9 },
-  { a: [3.5, -1, 0], b: [7.2, -4, 1], ra: 1.45, rb: .85 },
-] }, { cell: 1.05, shade: 5, carve: (x, y, z) => Math.sin(Math.atan2(x,z)*7+y*.3)*.22 }));
-
 const earGeo = once(() => {
   // A heavy loop makes an ear legible at stage scale, while its central opening stays black.
   const g = new T.TorusGeometry(2.25, 1.12, 8, 20, 5.2);
@@ -163,7 +155,7 @@ export const quiet = { tall: TALL, make(rank: number): Figure {
 
   const makeLimb = (s: number, shush: boolean): Limb => {
     const a = new T.Group(), b = new T.Group(), h = new T.Group();
-    body.add(a, b, h); skinned(a, upperSleeve(), cloth()); skinned(b, lowerSleeve(), cloth()); skinned(h, shush ? shushHand() : hand(), fleshGrey());
+    body.add(a, b, h); skinned(a, upperSleeve(), cloth()); skinned(b, lowerSleeve(), cloth()); skinned(h, shush ? pointing() : hand(), fleshGrey());
     const lears: Ear[] = [];
     lears.push(addEar(a, [s*3.7, 10, 4.4], [0, 0, s*.7], .7, 13+s, .72));
     lears.push(addEar(b, [s*3.4, 12, 4.1], [0, 0, s*.9], .64, 15+s, .82));
@@ -189,12 +181,13 @@ export const quiet = { tall: TALL, make(rank: number): Figure {
     headGroup.scale.set(1+.22*swell, hs, 1+.18*swell);
     headGroup.rotation.set((.1*attack-.25*hit+.3*collapse)*alive, .04*Math.sin(time*.8+sway), (-.1*attack+.2*hit+.35*collapse)*alive);
     bunGroup.rotation.z = .1*Math.sin(time*1.1+sway)+.2*collapse;
+    collarGroup.position.y = lerp(87, 5, collapse); collarGroup.scale.y = lerp(1, .3, collapse);
     collarGroup.rotation.z = -.08*attack+.12*hit+.22*collapse;
     glasses.position.y = 2.4-2.2*swell+1.4*collapse;
     glasses.rotation.z = -.08*attack+.17*hit+.24*collapse;
 
-    const base: Pt[] = [[0, 96, 24], [-20, 67, 27], [18, 63, 17]];
-    const striking: Pt[] = [[-39, 100, 25], [-28, 80, 30], [30, 88, 20]];
+    const base: Pt[] = [[2.6, 84.5, 19.5], [-20, 67, 27], [18, 63, 17]];
+    const striking: Pt[] = [[-34, 92, 30], [-28, 80, 30], [30, 88, 20]];
     const panic: Pt[] = [[0, 119, 22], [-10, 119, 19], [12, 116, 18]];
     const fallen: Pt[] = [[0, 5, 14], [-20, 6, 16], [20, 5, 13]];
     limbs.forEach((limb, i) => {
@@ -202,15 +195,17 @@ export const quiet = { tall: TALL, make(rank: number): Figure {
       const shoulder: Pt = [s*(i===0?10.8:16.5), 86-(i===2?3:0), i===2?-8:-3];
       const rest = base[i]!, aimed = striking[i]!, target = panic[i]!, dead = fallen[i]!;
       const panicNow = Math.max(hit, ease(.02, .3, d));
-      const handAt = point(point(point(rest, aimed, attack), target, panicNow), dead, late);
-      const top: Pt = [lerp(shoulder[0], s*4, late), lerp(shoulder[1], 6, late), lerp(shoulder[2], 5, late)];
-      const elbow: Pt = [lerp((top[0]+handAt[0])*.5+s*8*alive, handAt[0]*.6+s*8, late), lerp((top[1]+handAt[1])*.5-13*alive, handAt[1]+8, late), (top[2]+handAt[2])*.5-3];
+      // She lets go of her ears as she goes down.
+      const low = ease(.24+.05*i, .7, d);
+      const handAt = point(point(point(rest, aimed, attack), target, panicNow), dead, low);
+      const top: Pt = [lerp(shoulder[0], s*4, late), lerp(shoulder[1], 6, collapse), lerp(shoulder[2], 5, late)];
+      const elbow: Pt = [lerp((top[0]+handAt[0])*.5+s*8*alive, handAt[0]*.6+s*8, late), Math.max(4, lerp((top[1]+handAt[1])*.5-13*alive, handAt[1]+8, late)), (top[2]+handAt[2])*.5-3];
       reach(limb.a, top, elbow, 28); reach(limb.b, elbow, handAt, 28);
       limb.a.scale.x = limb.a.scale.z = limb.b.scale.x = limb.b.scale.z = lerp(1, .55, late);
       limb.hand.position.set(...handAt); limb.hand.quaternion.copy(limb.b.quaternion);
       if (limb.shush) limb.hand.quaternion.slerp(upright, 1-attack);
-      const open = limb.shush ? 1+.78*attack+.36*hit : 1+.22*attack+.35*hit;
-      limb.hand.scale.set(open, 1+.35*attack+.18*hit, 1+.15*attack);
+      const open = limb.shush ? 1.12+.5*attack+.2*hit : 1+.22*attack+.35*hit;
+      limb.hand.scale.set(open, limb.shush ? open : 1+.35*attack+.18*hit, limb.shush ? open : 1+.15*attack);
       if (limb.shush) limb.hand.rotation.z += -.2*attack;
     });
 
@@ -220,7 +215,7 @@ export const quiet = { tall: TALL, make(rank: number): Figure {
       ear.g.rotation.x = ear.rot[0] + twitch*.7 + .8*drop;
       ear.g.rotation.y = ear.rot[1] + Math.sin(time*1.7+ear.phase)*.12 + (hit*.28+drop*.7);
       ear.g.rotation.z = ear.rot[2] + twitch*.4;
-      ear.g.position.set(ear.base[0]+Math.sin(time*1.2+ear.phase)*.35*(1-d), lerp(ear.base[1], 8, drop), ear.base[2]);
+      ear.g.position.set(ear.base[0]+Math.sin(time*1.2+ear.phase)*.35*(1-d), lerp(ear.base[1], 8, ear.base[1] > 40 ? Math.max(drop, collapse) : drop), ear.base[2]);
       ear.g.scale.set(ear.size*(1+.12*swell), ear.size*1.35*(1+.12*swell), ear.size*(1+.12*swell));
     });
   } };

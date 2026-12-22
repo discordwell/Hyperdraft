@@ -116,7 +116,7 @@ export function trainCarried(game: Game, r: TrainRun | null, fight: TrainState |
   const n = fight?.flatcars ?? r.flatcars - (taken ? 1 : 0);
   // Each Berth's card, by name, once chosen (T5 r1 finding 13: it was named nowhere after the choice).
   const berths = run === null ? [] : berthCards(run, r).map((b) => `Berth ${b.flatcar}: ${berthLabel(game, run, b.card as CardUid)}`);
-  return `train: ${n} flatcar${n === 1 ? "" : "s"}${taken ? ", the back car taken" : ""}${berths.length === 0 ? "" : `; ${berths.join(", ")}`}`;
+  return `train: ${n} carriage${n === 1 ? "" : "s"}${taken ? ", the back carriage taken" : ""}${berths.length === 0 ? "" : `; ${berths.join(", ")}`}`;
 }
 
 /** A Berth's card as the screens name it, at its tier. */

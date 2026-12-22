@@ -60,7 +60,7 @@ function storeFor(m: Model): Store<GameShape> {
 }
 
 const box = (w: number, h: number) => {
-  const r = boxFor({ w, h });
+  const r = boxFor({ w, h }, "desk", true);
   if (!r.ok) throw new Error("no box");
   return r.box;
 };
@@ -80,8 +80,16 @@ const kindOf = (s: GameState, stop: string): string | undefined => s.run.map?.st
  * the plain end of the turn; a reward's card or fitting taken; the shop and the engine shed left; on the board a stop of
  * the kind `prefer` names where one is open (else the `i`th by seven), Water's first offer, a stop's first offer.
  */
-function boardWhere(want: (o: Observation, s: GameState) => boolean, opts: { readonly seed?: number; readonly prefer?: string } = {}): GameState {
-  let s = newRun(game, { seed: seed(opts.seed ?? 7), difficulty: "regular" });
+function boardWhere(want: (o: Observation, s: GameState) => boolean, opts: { readonly seeds?: readonly number[]; readonly prefer?: string } = {}): GameState {
+  for (const n of opts.seeds ?? [7, 8, 9, 10, 11, 12]) {
+    const found = boardOn(n, want, opts.prefer);
+    if (found !== null) return found;
+  }
+  throw new Error("no such board");
+}
+
+function boardOn(n: number, want: (o: Observation, s: GameState) => boolean, prefer: string | undefined): GameState | null {
+  let s = newRun(game, { seed: seed(n), difficulty: "regular" });
   for (let i = 0; i < 6000; i++) {
     const o = observe(game, s);
     if (o.screen.view === "board" && want(o, s)) return s;
@@ -94,14 +102,14 @@ function boardWhere(want: (o: Observation, s: GameState) => boolean, opts: { rea
     else if (o.screen.view === "study") a = (legal.find((l) => l.action.t === "finishStudy") ?? legal[0]!).action;
     else if (o.screen.view === "board") {
       const ways = legal.filter((l) => l.action.t === "travel");
-      const preferred = ways.find((l) => l.action.t === "travel" && kindOf(s, l.action.stop) === opts.prefer);
+      const preferred = ways.find((l) => l.action.t === "travel" && kindOf(s, l.action.stop) === prefer);
       a = (preferred ?? ways[(i * 7) % Math.max(1, ways.length)] ?? legal[0]!).action;
     }
     const r = step(game, s, a, { events: false });
     if (!r.ok) throw new Error(`refused ${JSON.stringify(a)}`);
     s = { ...r.state, run: { ...r.state.run, hp: r.state.run.maxHp } };
   }
-  throw new Error("no such board");
+  return null;
 }
 
 const travels = (o: Observation) => o.legal.filter((l) => l.action.t === "travel");
@@ -191,7 +199,7 @@ describe("the act's chart", () => {
     });
     for (const s of [ways, act2]) {
       const html = draw(modelOf(s));
-      const map = layerOf(modelOf(s)).map!;
+      const map = chartWords(layerOf(modelOf(s)).map!, s.run.act);
       const key = tips(/<div[^>]*data-region="map-key"[\s\S]*?<\/div>/.exec(html)![0]);
       expect(key.map((x) => x.title).sort()).toEqual([...new Set(map.stops.map((x) => map.kinds[x.kind]!))].sort());
       for (const x of key) expect([x.title, terms.terms.find((t) => `t:${t.id}` === x.page)?.short]).toEqual([x.title, x.line]);
@@ -257,13 +265,13 @@ describe("the act's chart", () => {
   });
 
   // A1 r1: a Pick-up is a stop of the chart, entered as the run travels on; its step comes back to the chart.
-  it("says the Pick-up just made under the map, a flatcar picked up or the fare paid at the cap", () => {
+  it("says the Pick-up just made under the map, a carriage picked up or the fare paid at the cap", () => {
     for (const n of [4, 0]) {
       const html = draw(modelOf(ways, { picked: n }));
       expect(html).toContain('data-region="picked"');
       expect(unescape(html)).toContain(`aria-label="${pickedWords(n).title}"`);
     }
-    expect(pickedWords(4).title).toBe("A flatcar picked up: 4 now");
+    expect(pickedWords(4).title).toBe("A carriage picked up: 4 now");
   });
 
   it("says nothing a player reads in the workshop's words", () => {

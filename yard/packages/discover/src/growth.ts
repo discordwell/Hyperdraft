@@ -3,7 +3,7 @@
 // when you increase your deck size. This is also why the starter cards [...] are weak attacks and blocks". Whole runs by
 // the strongest player, every arm on the same seeds (census.ts):
 //
-// - **Drafters**: take none, take every first offer, take one of each offer at random, and take what the player itself
+// - **Drafters**: take none, take every first offer, take one from every offer at random, and take what the player itself
 //   judges best (`judged`); none of them buys or removes a card. Growing pays when some drafter beats taking none by the
 //   read act's boss: the run as it stood at that act's end (fights won by then and the health left), its interval above
 //   zero. The boss beaten is printed beside it; read alone it says nothing where taking none beats that boss every

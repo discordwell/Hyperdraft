@@ -1,5 +1,5 @@
-// The builds whose saved runs go on. A landing that changes the content adds the hash the content had before it, one line
-// at the end: git keeps both sides' lines when two builders add theirs (.gitattributes, merge=union), so keep one a line.
+// The builds the owner played whose runs go on, as the site's own door reads them (client save-format.json). Nothing is
+// added here any more: a run of any earlier build goes on where the content can still show it (index.ts `anyBuild`).
 
 import type { RetiredTuning } from "@yard/core";
 
@@ -20,4 +20,6 @@ export const retired: readonly RetiredTuning[] = [
   { name: null, contentHash: "20155c758bc85603" },
   { name: null, contentHash: "98a3cefde202af9e" },
   { name: null, contentHash: "38d6daea18b6af41" },
+  { name: null, contentHash: "cd4cd1a47705a0d0" },
+  { name: null, contentHash: "37bd09d7d3f0bcb4" },
 ];

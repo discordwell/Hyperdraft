@@ -13,8 +13,8 @@
 //   the rearmost `s.drag` coupled cars. Drag holds the turn's run and what fires in it; a highball, a coupling's first
 //   fire, a played card's fire and a loss outside a run (`hand`) ignore it.
 // - `fireCar`: the car on the flatcar fires its Coupled face (`acts.ts` `doActs`), unless the flatcar is free, it sits
-//   out, or (`activated`) the card `by` has already set it firing in this chain. An activated fire adds 1 to
-//   `run.repeats` and `turn.repeats`. A Cinder coupled fires nothing (Ash Pan's Heat is the locomotive's). A fire that
+//   out, or (`activated`) the card `by` has already set it firing in this chain. A fire of a car that has
+//   fired before this turn is a repeat (`turn.woke`): it adds 1 to `run.repeats` and `turn.repeats`. A Cinder coupled fires nothing (Ash Pan's Heat is the locomotive's). A fire that
 //   took health sets off each awake car that hears `carHit`, once for the fire (Salvage Crew). Its `fire` event names
 //   the flatcar the car stands on once its fire is done, which a second rod fired inside it may have changed.
 // - The cap on chains (3.3, LN285 fork chain): a chain is what one car's own fire, one played card or one loss sets off,
@@ -63,7 +63,7 @@ export function freshRun(): RunTally {
 }
 
 export function freshTurn(): TurnTally {
-  return { drawn: 0, drawnPast: 0, repeats: 0, boilers: 0, highballs: [], thrown: 0, third: [], played: 0, named: [], hitFoes: [], lineup: null };
+  return { woke: [], laid: [], drawn: 0, drawnPast: 0, repeats: 0, boilers: 0, highballs: [], thrown: 0, third: [], played: 0, hitFoes: [], lineup: null };
 }
 
 /** The flatcars with a car on them, front to back. */
@@ -160,9 +160,14 @@ export function fireCar(
     const key = `${root}>${fire.by}>${uid}`;
     if (chain.pairs.has(key)) return false;
     chain.pairs.add(key);
+  }
+  // A repeat is one thing: a carriage that activates again in the same turn, by a card, a bell or a highball. Regression
+  // (a player's look, 2026-12-21): Open Her Up ran every carriage a second time and none of them was a repeat, so a
+  // Flywheel hit for 4 where the player had counted 8.
+  if (s.turn.woke.includes(uid)) {
     s.run.repeats += 1;
     s.turn.repeats += 1;
-  }
+  } else s.turn.woke.push(uid);
   s.run.fired[at(flatcar)] = (s.run.fired[at(flatcar)] ?? 0) + 1;
   chain.cars.add(uid);
   // A quiet `firing` names the car before its acts, so each hit after it is that card's (T5 r2, the strength measure's

@@ -1180,6 +1180,8 @@ export type NoiseTuning = {
   readonly wonFight: "cancels" | "comes";
   /** Works in a row that bring no foe nearer to falling before the dark draws in (rule noise.draws-in). */
   readonly drawsInAfter: number;
+  /** The most foes the noise has in a fight at once, standing or on their way: at that many a mark wakes nothing. */
+  readonly mostAtOnce: number;
 };
 
 /**

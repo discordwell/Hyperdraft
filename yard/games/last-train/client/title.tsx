@@ -18,7 +18,7 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useParts, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { HARD_LINE } from "../../../packages/shell/src/app/NewRun.tsx";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
@@ -132,17 +132,27 @@ export function Title(props: ViewProps<Shape>) {
   );
 }
 
+/** Whether the stage draws the poster's place and its train, going by (scene.tsx `titleScene`): where the page has one. */
+export function useStaged(): boolean {
+  return useParts().Stage !== null;
+}
+
 /** The poster behind the title and the new-run page: the place, the engine on the line and the logo, its marks at the foot. */
 function Poster(props: { readonly W: number; readonly H: number; readonly alt: string }) {
   const L = titleLayout(props.W, props.H);
+  const staged = useStaged();
   return (
     <>
-      <Abs at={{ x: 0, y: 0, w: props.W, h: props.H }}>
-        <Art artKey={TITLE_PLACE} w={props.W} h={props.H} fit="cover" style={{ objectPosition: "50% 0%" }} />
-      </Abs>
-      <Abs at={L.engine}>
-        <Art artKey={TITLE_ENGINE} w={L.engine.w} h={L.engine.h} fit="contain" />
-      </Abs>
+      {!staged && (
+        <>
+          <Abs at={{ x: 0, y: 0, w: props.W, h: props.H }}>
+            <Art artKey={TITLE_PLACE} w={props.W} h={props.H} fit="cover" style={{ objectPosition: "50% 0%" }} />
+          </Abs>
+          <Abs at={L.engine}>
+            <Art artKey={TITLE_ENGINE} w={L.engine.w} h={L.engine.h} fit="contain" />
+          </Abs>
+        </>
+      )}
       <h1 data-logo="title" style={{ position: "absolute", left: L.logo.x, top: L.logo.y, width: L.logo.w, height: L.logo.h, margin: 0 }}>
         <Art artKey={LOGO.title} w={L.logo.w} h={L.logo.h} alt={props.alt} fit="contain" />
       </h1>

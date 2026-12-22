@@ -1,15 +1,24 @@
-// The acts of a game on core as its own generator lays them (core run/map.ts `makeMap`): two thousand maps of each act,
+// The acts of a game on core as its own generator lays them (core run/map.ts `makeMap`): twelve hundred maps of each act,
 // the same ones at every build, and one way walked through each at random. What stands where, how many of each a way
 // passes, which fights are met and real ways to plan by are counted from those.
 
 import type { ActNo, CaseId, Game, MapState, MapStop, RunState } from "@yard/core";
-import { LAST_STOP, actRulesOf, bossCase, caseAt, dealOnEntry, initialRun, makeMap, nextStops, seed, spacingOf } from "@yard/core";
+import { LAST_STOP, actRulesOf, bossCase, caseAt, dealOnEntry, initialRun, makeMap, mapFaults, nextStops, seed, spacingOf } from "@yard/core";
 import { BOSS, stopGroups, stopOfKind } from "./core-stops.ts";
 import type { StopGroup } from "./core-stops.ts";
 import { rolls } from "./held.ts";
 import type { Act, Count, StopId } from "./plan.ts";
 
-const MAPS = 2000;
+/** The maps read of an act; and of one whose rules hardly any try meets, where core makes a map 120 times over (Pelagic keeps its three plain fights of an act apart). */
+const MAPS = 1200;
+const FEWER = 300;
+
+/** So many maps of an act as are made in a few seconds: core tries a map again until it meets the game's own rules, and in most games does within a few tries. */
+function mapsOf(game: Game, runs: readonly RunState[], act: ActNo): readonly RunState[] {
+  const some = runs.slice(0, 60);
+  const soon = some.filter((from) => mapFaults(game, makeMap(game, { ...from, act, closed: [] }, act, 12)).length === 0).length;
+  return 2 * soon < some.length ? runs.slice(0, FEWER) : runs;
+}
 
 /** One act as its maps show it. `met`: how often a way met each fight, by the kind of stop it stood at. */
 export type Laid = Pick<Act, "rows" | "holds" | "passes" | "length" | "where" | "ways"> & { readonly met: ReadonlyMap<StopId, ReadonlyMap<CaseId, number>> };
@@ -142,7 +151,7 @@ export function layAct(game: Game, runs: readonly RunState[], act: ActNo): Laid 
   const met = new Map<StopId, Map<CaseId, number>>();
   const most: Way[] = [];
   const fewest: Way[] = [];
-  runs.forEach((from, i) => {
+  mapsOf(game, runs, act).forEach((from, i) => {
     const run: RunState = { ...from, act, closed: [] };
     const map = makeMap(game, run, act);
     run.map = map;

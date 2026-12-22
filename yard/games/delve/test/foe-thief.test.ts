@@ -23,7 +23,7 @@ const signs = (f: FoeFight) => asShown(f).signs.map((s) => [s.kind, s.on]);
 const holding = (n: number) => (es: EncSim, c: CourseState): void => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { n, own: { sack: Array.from({ length: n }, () => null) } });
 
 describe("the Lamp-thief takes the brightest light each turn", () => {
-  it.each([[false, 570, [24, 22, 8]], [true, 750, [27, 36, 14]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
+  it.each([[false, 570, [24, 22, 8]], [true, 1349, [27, 36, 14]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
     expect(read(fight([], { hard }).s, game).enc.enemies[0]!.hp).toBe(hp);
     expect(["Snatch", "Cosh", "Slip Away"].map((move) => asShown(fight(["lamp"], { hard, move, before: (_es, c) => void Object.assign(c, { litAlways: true }) })).lost)).toEqual(blows);
   });

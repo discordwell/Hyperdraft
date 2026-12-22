@@ -51,6 +51,15 @@ describe("the chance of having met a thing, by hand", () => {
     near(along(p, "card:common0").free, [1 / 3]);
   });
 
+  it("a place kept for some of the cards takes one from the rest of the same offer", () => {
+    // Two that hit and two that do not; the first of two is one that hits (Last Train's shop, 2026-12-22).
+    const cards = things("card", "common", 4);
+    const shop: Offer = { how: "buy", draws: [{ pool: "hits" }, { pool: "all" }] };
+    const p = plan({ things: cards, pools: { all: all(cards), hits: all(cards.slice(0, 2)) }, stops: [{ id: "shop", name: "Shop", as: "shop", offers: [shop] }], acts: [act(["shop"])] });
+    near(along(p, "card:common0").seen, [1 / 2 + (1 / 2) * (1 / 3)]);
+    near(along(p, "card:common3").seen, [1 / 3]);
+  });
+
   it("follows a luck that climbs with every common and starts over with a rare", () => {
     const cards = [...things("card", "common", 5), ...things("card", "rare", 1)];
     const luck = { rare: { raises: "rare", from: "common", start: -10, adds: { common: 20 } } };

@@ -31,6 +31,11 @@ export const act3Look: ActLook = {
     the_dead_cart_act3: s("narrows", "pier", "cart", "Pier Nine, beside the dead cart"),
     coffee_in_the_jungle_act3: s("flats", "street", null, "the hobo jungle under the Kessler Viaduct"),
     the_last_car_up_the_hill_act3: s("flats", "street", "trolley", "the last trolley up the Hill"),
+    // The new fights (content-noir act3/fights/), one line each.
+    the_wrong_husband: s("flats", "room", "bar", "supper at the Sabos' table on Tar Street"),
+    strand_at_my_door: s("flats", "room", "bed", "Sloane's landing on Cable Street"),
+    the_undertaker: s("narrows", "room", "slab", "the back room of Crale and Sons, undertakers"),
+    forty_men_at_the_pay_window: s("cut", "room", "racks", "the pay window of the old colliery office"),
   },
   names: {
     "the shell man": null,
@@ -57,9 +62,17 @@ export const act3Look: ActLook = {
     // (stage/figure-shade.ts; Her Mark 4c, rulings 11 and 12).
     graves: "butler",
     ashworths_reflection: "ashworth",
+    // The new fights' people, each on a man's painting until his own is made (their bodies: stage/noir-cast-act3.ts).
+    janos_sabo: "sandhog",
+    the_wrong_one: "sandhog",
+    lt_strand: "precinct_dick",
+    guest_on_the_stairs: "masked_guest",
+    amos_crale: "butler",
+    pallbearer: "usher",
+    drowned_miner: "deep_shift",
   },
   standsAs: {},
-  wears: {},
-  facesAs: {},
+  wears: { mrs_sabo: "landlady" },
+  facesAs: { mrs_sabo: "neighbor" },
   voices: [],
 };

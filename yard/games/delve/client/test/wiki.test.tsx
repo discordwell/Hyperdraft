@@ -94,7 +94,8 @@ function textsOf(markup: string): { readonly text: string; readonly inTerm: bool
 
 describe("the wiki's pages of delve's things", () => {
   const ask = shellAskFile(game, "delve", MANIFEST.title, terms);
-  const ids = new Set(ask.pages.map((p) => p.id));
+  // Those it holds back until a run has come to their act among them: the shell opens none before.
+  const ids = new Set([...ask.pages, ...ask.later!].map((p) => p.id));
 
   // Regression (2026-12-21): "How do I get a shield?" and "What does exhaust mean?" were answered with "The rules say
   // nothing on that", and "How do I upgrade a card?" with Ravenous.

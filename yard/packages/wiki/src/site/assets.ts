@@ -480,7 +480,10 @@ export const JS = `
     var fields = Array.prototype.slice.call(form.querySelectorAll("[data-f]"));
     var sort = form.querySelector("[data-sort]");
     var up = form.querySelector("[data-upgraded]");
-    var spoil = form.querySelector("[data-spoilers]");
+    // A box for each act folded away: ticking one shows that act's alone.
+    var acts = Array.prototype.slice.call(form.querySelectorAll("[data-spoilers]"));
+    var open = function (n) { return acts.some(function (b) { return b.checked && b.getAttribute("data-spoilers") === n; }); };
+    var away = function (it) { return it.classList.contains("spoils") && !open(it.getAttribute("data-from")); };
     var count = form.querySelector("[data-count]");
     var param = function (f) { return f === "q" ? "find" : f; };
     // A field that lists several values matches any one of them (looker-screen 7: an enemy with two intents' icons).
@@ -489,7 +492,12 @@ export const JS = `
     fields.forEach(function (el) { var v = params.get(param(el.getAttribute("data-f"))); if (v !== null) el.value = v; });
     if (sort && params.get("sort")) sort.value = params.get("sort");
     if (up && params.get("upgraded") === "1") up.checked = true;
-    if (spoil && (params.get("spoilers") === "1" || params.get("act") === "3")) spoil.checked = true;
+    // An address from before there was a box an act says 1 for the one there was, the last act's.
+    var asked = (params.get("spoilers") || "").split(" ");
+    acts.forEach(function (b, i) {
+      var n = b.getAttribute("data-spoilers");
+      if (asked.indexOf(n) >= 0 || params.get("act") === n || (asked.indexOf("1") >= 0 && i === acts.length - 1)) b.checked = true;
+    });
     function key(it, k) {
       var v = it.getAttribute("data-" + k) || "";
       if (k === "cost") return v === "x" ? 99 : Number(v);
@@ -501,7 +509,6 @@ export const JS = `
       var shown = 0;
       var want = {};
       fields.forEach(function (el) { want[el.getAttribute("data-f")] = el.value.trim().toLowerCase(); });
-      var showSpoil = !spoil || spoil.checked;
       items.forEach(function (it) {
         var ok = true;
         for (var f in want) {
@@ -512,8 +519,8 @@ export const JS = `
           ok = ok && (listed[f] ? have.split(" ").indexOf(v) >= 0 : have === v);
         }
         it.hidden = !ok;
-        it.classList.toggle("shown", showSpoil);
-        if (ok && (showSpoil || !it.classList.contains("spoils"))) shown++;
+        it.classList.toggle("shown", !away(it));
+        if (ok && !away(it)) shown++;
       });
       if (sort) {
         var k = sort.value;
@@ -529,14 +536,15 @@ export const JS = `
       // A filter that leaves nothing says so by the grid, and what a hidden act would show (looker-screen 15).
       var none = form.parentNode.querySelector("[data-none]");
       if (!none) { none = document.createElement("p"); none.setAttribute("data-none", ""); none.className = "g-none"; grid.parentNode.insertBefore(none, grid.nextSibling); }
-      var hiddenMatch = !showSpoil && items.some(function (it) { return !it.hidden && it.classList.contains("spoils"); });
+      var hiddenMatch = items.some(function (it) { return !it.hidden && away(it); });
       none.hidden = shown > 0;
       none.textContent = hiddenMatch ? "Nothing shown: what matches is hidden with its act. Tick the box to show it." : "Nothing matches these filters.";
       var out = new URLSearchParams();
       fields.forEach(function (el) { if (el.value) out.set(param(el.getAttribute("data-f")), el.value); });
       if (sort && sort.selectedIndex > 0) out.set("sort", sort.value);
       if (up && up.checked) out.set("upgraded", "1");
-      if (spoil && spoil.checked) out.set("spoilers", "1");
+      var shownActs = acts.filter(function (b) { return b.checked; }).map(function (b) { return b.getAttribute("data-spoilers"); });
+      if (shownActs.length > 0) out.set("spoilers", shownActs.join(" "));
       var qs = out.toString();
       try { history.replaceState(null, "", qs ? "?" + qs : window.location.pathname); } catch (e) {}
     }

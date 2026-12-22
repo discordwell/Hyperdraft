@@ -4,16 +4,18 @@
 // React reads it through useSyncExternalStore; the stage and audio subscribe
 // to the timeline's cues. No state library (SPEC §12).
 
-import type { Action, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
-import { defaultTuning, knownVariant, parseSpendPayload, statusTableOf } from "@yard/core";
+import type { Action, ActNo, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
+import { defaultTuning, knownVariant, parseSpendPayload, statusTableOf, tuningOf } from "@yard/core";
 import type { JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { Committed, Session } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.ts";
 import type { ClientProfile } from "../session/profile.ts";
 import { ENEMY_PRESS, NEW_CLIENT_PROFILE } from "../session/profile.ts";
+import type { Past, RunEnd } from "../session/past.ts";
+import { firstPast, storedPast, withRun, writePast } from "../session/past.ts";
 import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
-import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, writeSettings } from "../session/save.ts";
+import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, slotEnvelope, writeSettings } from "../session/save.ts";
 import type { Clock } from "../timeline/clock.ts";
 import type { Delivered } from "../timeline/cue.ts";
 import { CASE_NAME_MS, READ_MS_PER_WORD, beatTimings, wordsIn } from "../timeline/durations.ts";
@@ -155,6 +157,10 @@ export type Snapshot = {
   readonly save: SaveLoad;
   readonly saveError: string | null;
   readonly profile: ClientProfile;
+  /** The runs this browser remembers (session/past.ts): the wins in a row on REGULAR and on HARD. */
+  readonly past: Past;
+  /** What the run on the page did to them, once it has ended. */
+  readonly runEnd: RunEnd | null;
   readonly revision: number;
   /** The last step's player events (the board's day line reads its leadGone events). */
   readonly lastEvents: readonly EventBlock[];
@@ -265,6 +271,9 @@ function intentsOf(obs: Observation | null): Map<string, IntentView | null> {
   return m;
 }
 
+/** Where a run stands, as the count keeps it (session/past.ts). */
+type RunAt = { readonly difficulty: Difficulty; readonly act: ActNo; readonly day: number };
+
 export type StoreDeps = {
   readonly game: Game;
   readonly clock: Clock;
@@ -281,6 +290,8 @@ export type StoreDeps = {
   readonly variant?: TuningName | null;
   /** The page's address is told the variant a new run plays, when the page names one (main.tsx rewrites `?variant=`). */
   readonly onVariant?: (name: TuningName) => void;
+  /** A page whose runs are no player's (a test's): none counts to the wins in a row this browser remembers. */
+  readonly uncounted?: boolean;
 };
 
 export class Store {
@@ -339,6 +350,8 @@ export class Store {
   private pageVariant: TuningName | null;
   /** The new-run screen's choice (Snapshot.variant). */
   private variantChoice: TuningName | null;
+  /** The runs this browser remembers (session/past.ts): as stored when the page opens, and with each run counted since. */
+  private pastNow: Past;
   readonly errors: string[] = [];
 
   /** Whether the new-run screen says runs are recorded: this page records, and this browser never started a run. */
@@ -353,6 +366,7 @@ export class Store {
     this.pageVariant = knownVariant(deps.game, deps.variant);
     this.saveLoad = deps.storage === null ? { kind: "none", profile: NEW_CLIENT_PROFILE } : readSave(deps.storage, deps.game, this.pageVariant);
     this.variantChoice = this.firstChoice();
+    this.pastNow = firstPast(deps.storage);
     this.timeline = new Timeline(deps.clock, { hp: 0, gold: 0, deck: [], encounter: null }, { strict: deps.strict, statuses: statusTableOf(deps.game) });
     this.timeline.speed = this.settings.speed;
     this.timeline.subscribe((d) => this.onCue(d));
@@ -444,6 +458,8 @@ export class Store {
       save: this.saveLoad,
       saveError: this.session?.saveError ?? null,
       profile: this.session?.profile ?? profileOf(this.saveLoad),
+      past: this.pastNow,
+      runEnd: this.session?.counted ?? null,
       revision: this.session?.revision ?? 0,
       lastEvents: this.lastEvents,
       journal: this.session?.journal ?? [],
@@ -859,6 +875,8 @@ export class Store {
     const tuning = knownVariant(this.deps.game, opts.tuning) ?? this.variantChoice;
     // The profile a finished run just updated lives on its session until the next save is read (SPEC §3.6).
     const profile = this.session !== null && this.session.mode === "run" ? this.session.profile : profileOf(this.saveLoad);
+    const gone = mode === "run" ? this.leaving() : null;
+    if (gone !== null) this.remember(false, gone, true);
     // A run left for a new one is abandoned, and its record kept (BRIEF 5.13).
     if (mode === "run" && this.session?.mode === "run") this.session.abandon();
     const session = SessionClass.newRun(
@@ -875,6 +893,40 @@ export class Store {
       }
     }
     this.begin(session, true);
+  }
+
+  // -------------------------------------------------------------------------
+  // The runs this browser remembers (session/past.ts)
+
+  /** Whether a run counts: a player's own, of the game as it is. Not a test's, nor one of another variant. */
+  private counts(variant: TuningName | null): boolean {
+    return this.deps.uncounted !== true && variant === tuningOf(this.deps.game);
+  }
+
+  /** Counts a run, over what is stored now: another tab may have counted one since this page read it. */
+  private remember(won: boolean, run: RunAt, left: boolean): RunEnd {
+    const at = new Date().toISOString();
+    const r = withRun(storedPast(this.deps.storage) ?? this.pastNow, { won, difficulty: run.difficulty, at, where: `on day ${run.day} of Act ${run.act}`, by: null, ...(left ? { left: true as const } : {}) });
+    this.pastNow = r.past;
+    writePast(this.deps.storage, r.past);
+    return r.end;
+  }
+
+  /**
+   * The run a new one takes the place of, when giving it up is a run lost: the one on the page, else the one in the slot.
+   * Every run opens inside its first fight, so any run left before its end counts.
+   */
+  private leaving(): RunAt | null {
+    const s = this.session;
+    if (s !== null) return s.mode === "run" && s.obs().screen.view !== "over" && this.counts(tuningOf(s.game)) ? s.obs().run : null;
+    const env = slotEnvelope(this.saveLoad);
+    return env !== null && env.state.screen.screen !== "over" && this.counts(env.variant ?? null) ? env.state.run : null;
+  }
+
+  /** What a new run costs the count, for the new-run page to say first: the difficulty, and the wins in a row it ends. */
+  givesUp(): { readonly difficulty: Difficulty; readonly ends: number } | null {
+    const run = this.leaving();
+    return run === null ? null : { difficulty: run.difficulty, ends: this.pastNow.streaks[run.difficulty].now };
   }
 
   /** The client as a new run's record names it (@yard/protocol ClientInfo): the speed, the primary pointer, the window. */
@@ -902,6 +954,7 @@ export class Store {
     this.seam = null;
     this.cutscene = null;
     if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.deps.game, this.pageVariant);
+    this.pastNow = storedPast(this.deps.storage) ?? this.pastNow;
     this.session = null;
     this.shownObs = null;
     this.clearUi();
@@ -986,6 +1039,8 @@ export class Store {
     this.announce = r.lines;
     this.lastEvents = r.replay.events;
     this.room9 = r.runEnded === "lost";
+    const s = this.session;
+    if (r.runEnded !== null && s !== null && s.mode === "run" && s.counted === null && this.counts(tuningOf(s.game))) s.keepCounted(this.remember(r.runEnded === "won", r.after.run, false));
     this.intents = intentsOf(r.before);
     this.scenery = stageAtReplay(r.before);
     this.replayAction = r.action;

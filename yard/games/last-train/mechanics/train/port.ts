@@ -56,7 +56,7 @@ import {
   wordsOf,
 } from "../../../../packages/core/src/index.ts";
 import type { CarFlag, FoeView, HandCard, TrainCtx, TrainPort, TrainState } from "../types.ts";
-import { CAR_FLAGS, TRAIN } from "../types.ts";
+import { CAR_FLAGS, TRAIN, carsNamed } from "../types.ts";
 import { CINDER, FITTING_KEYS } from "../../content/keys.ts";
 import { cardData, dataOf, foeDataOf } from "./data.ts";
 import { flatcarNamed } from "./foes.ts";
@@ -113,6 +113,9 @@ function namesOf(es: EncSim, e: EnemyState, s: TrainState | null): number[] {
   walk(action.effect);
   return out.sort((a, b) => a - b);
 }
+
+/** The flatcars the foes' shown intents name (types.ts `carsNamed`) on a train `s`: the fight's own, or one with the laid cards coupled on. */
+export const carsAimed = (es: EncSim, s: TrainState): number[] => carsNamed(es.enc.enemies.filter((e) => e.hp > 0).map((e) => ({ names: namesOf(es, e, s) })));
 
 /** The Company Town's models on the board. */
 const modelsStanding = (es: EncSim): number => es.enc.enemies.filter((x) => x.hp > 0 && foeDataOf(es.game, x.enemy)?.role === "model").length;

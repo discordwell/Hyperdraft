@@ -23,6 +23,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, PREFIX, STARSTRUCK, fightId, thingId } from "../../content/keys.ts";
+import { ruleOf } from "../../mechanics/cage/foes/index.ts";
 import { HUNDRED_DAYS_ON } from "../../content/act3/things.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import type { ThingKey } from "../../content/keys.ts";
@@ -33,7 +34,7 @@ import { DARE } from "../../mechanics/types.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { DRESS, INKS, JOKE } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import { Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
+import { figureLine, Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
 import { lastCaseOf } from "../behind.ts";
 import { look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
@@ -970,8 +971,13 @@ describe("a thing whose own rule stops or changes its move", () => {
     const shy = encOf(s).enemies[0]!.uid as unknown as number;
     const { markup } = render(play(s, "surprise", shy));
     expect(markup.split("Each card you aim at it adds 2.").length - 1).toBeGreaterThanOrEqual(2);
-    expect(traitsLine(thingId("scp_096" as ThingKey))).toMatch(/Each card you aim at it makes every hit it makes after that 2 harder/);
-    expect(traitsLine(thingId("scp_173" as ThingKey))).toMatch(/can't move while you look at it/);
+    // Its rule comes first on its hover, as every thing's does (mechanics/cage/foes; 2026-12-22), once, and on its wiki page.
+    for (const [key, room, rule] of [["scp_096", "room_096", "each card you aim at it makes its hits 2 harder."], ["scp_173", "room_173", "aim a card at it, and it loses its next move."]] as const) {
+      const on = engine.observe(fightOf(room, EXAMPLE_DECK, ["surprise", "hello", "duck"])).turn!.cage.things[0]!;
+      expect(figureLine("loose", on).split(rule).length - 1).toBe(1);
+      expect(traitsLine(thingId(key as ThingKey))).toBeNull();
+      expect(ruleOf(thingId(key as ThingKey))[0]).toContain(rule);
+    }
   });
 });
 

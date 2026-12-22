@@ -78,7 +78,7 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
             )}
             {m.berthed !== undefined && parts.berth.length === 0 && (
               <span data-region="berth-set" style={{ fontSize: 14, minWidth: 0 }}>
-                <Words text={`${m.berthed.name} rides on flatcar ${m.berthed.flatcar}`} />
+                <Words text={`${m.berthed.name} rides on carriage ${m.berthed.flatcar}`} />
               </span>
             )}
           </>
@@ -86,7 +86,7 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
       </div>
       {map !== null && (
         <div data-region="chart" style={{ ...at(L.sheet), borderRadius: 6, background: PAPER, color: INK, boxShadow: `inset 0 0 0 1px ${INK}, 0 0 0 2px ${DEVIL}` }}>
-          <RunMap map={chartWords(map)} open={parts.stops} w={L.sheet.w} h={L.sheet.h} glyphs={mapGlyphs()} inks={CHART_INKS} here={HERO} under={underOf(map)} legend={false} direction="across" />
+          <RunMap map={chartWords(map, o.run.act)} open={parts.stops} w={L.sheet.w} h={L.sheet.h} glyphs={mapGlyphs()} inks={CHART_INKS} here={HERO} under={underOf(map)} legend={false} direction="across" />
         </div>
       )}
       {L.column !== null && <StopColumn r={L.column} parts={parts} o={o} />}
@@ -230,7 +230,7 @@ function BerthPick(props: { readonly berth: readonly BerthItem[]; readonly first
     <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <BerthHead fitting={props.first.fitting} title={f.name} line={f.text} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
         <span style={{ fontSize: 13, whiteSpace: "normal", lineHeight: 1.2 }}>
-          <Words text={`Pick a card for flatcar ${props.first.flatcar}`} />
+          <Words text={`Pick a card for carriage ${props.first.flatcar}`} />
         </span>
       </BerthHead>
       <div data-zone="berth" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
@@ -238,7 +238,7 @@ function BerthPick(props: { readonly berth: readonly BerthItem[]; readonly first
           const c = props.o.run.deck.find((x) => (x.uid as unknown as number) === b.card);
           const name = c?.name ?? "this card";
           return (
-            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on flatcar ${b.flatcar}`, line: "It rides there in every fight from now on, coupled free from the first turn." }}>
+            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on carriage ${b.flatcar}`, line: "It rides there in every fight from now on, coupled free from the first turn." }}>
               {c !== undefined && <Card face={faceOf(c)} w={PHONE_FACE.w} h={PHONE_FACE.h} zone="berth" kindWord={false} />}
             </BerthCard>
           );

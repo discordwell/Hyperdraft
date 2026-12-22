@@ -100,7 +100,7 @@ export const FOES: Readonly<Record<FoeKey, Foe>> = {
   brand_inspector: {
     name: "The Brand Inspector", act: 1, role: "elite", hp: 72, data: { at: "aboard" },
     first: move("Spot Check", null, [word("board:front")], 1),
-    cycle: [move("Hot Iron", "flame", [hit(12)], 1), move("Brand the Car", "flame", [onCar(14, "car:mine")], 1)],
+    cycle: [move("Hot Iron", "flame", [hit(12)], 1), move("Brand the Carriage", "flame", [onCar(14, "car:mine")], 1)],
   },
   // sim `hang_engine`: 75 health, ramp 1; its hook's share is the train's Strength (`hangmanStep` a card held).
   hangman: {
@@ -110,7 +110,7 @@ export const FOES: Readonly<Record<FoeKey, Foe>> = {
   // sim `hang_hook`: 25 health, no ramp.
   hook_car: {
     name: "Hook Car", act: 1, role: "boss", hp: 25, data: { at: "alongside", role: "hook" },
-    cycle: [move("Hook the Back Car", null, [word("hook")]), move("Swing at the Cab", "hook", [hit(5)])],
+    cycle: [move("Hook the Back Carriage", null, [word("hook")]), move("Swing at the Cab", "hook", [hit(5)])],
   },
 
   // ---- Act 2, the Steerworks
@@ -128,7 +128,7 @@ export const FOES: Readonly<Record<FoeKey, Foe>> = {
   repo_man: {
     name: "Repossessor", act: 2, role: "regular", hp: 44, data: { at: "aboard" },
     first: move("Serve Papers", null, [word("board:third")], 1),
-    cycle: [move("Tag the Car", "hook", [onCar(9, "car:mine")], 1), move("Collect", "fist", [hit(9)], 1)],
+    cycle: [move("Tag the Carriage", "hook", [onCar(9, "car:mine")], 1), move("Collect", "fist", [hit(9)], 1)],
   },
   // sim `company_town`: 120 health, no ramp; its move is one word to the train (the header). T5 r2 (2026-12-15): 75
   // health and a shelling of 6, from 120 and 8: two models standing and the shelling put about 30 a turn on a train the
@@ -143,7 +143,7 @@ export const FOES: Readonly<Record<FoeKey, Foe>> = {
   // "Model" was): the Town's factory car, a Model T, with a cow pun (LN211); the story's Town still calls each a model.
   town_model: {
     name: "Model T-Bone", act: 2, role: "regular", hp: 16, data: { at: "ahead", role: "model" },
-    cycle: [move("Stamp", "club", [hit(5)]), move("Crush the Back Car", "club", [onCar(5, "car:rear")])],
+    cycle: [move("Stamp", "club", [hit(5)]), move("Crush the Back Carriage", "club", [onCar(5, "car:rear")])],
   },
 
   // ---- Act 3, Over the Moon

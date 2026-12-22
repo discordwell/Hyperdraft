@@ -6,6 +6,7 @@
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/phone-pages.test.tsx
 
 import { afterEach, describe, expect, it } from "vitest";
+import { faceTexts } from "../../art/faces.ts";
 import { inputKind, setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/PlayHere.tsx";
 import { CONTROL, ZONE } from "../shape.tsx";
@@ -126,7 +127,7 @@ describe("the fight on a phone", () => {
   // Regression (last-train-phone, the touch play in Chromium at 844 by 390): with Headbutt picked up against two Heelers,
   // a tap on a Heeler's middle met its intent, which stood over the ring, and opened the intent's tooltip; the card was
   // not played. Each foe and flatcar a held card can go to now stands over the foes' intents.
-  it("stands each foe and flatcar a picked-up card can go to over every foe's intent", () => {
+  it("stands each foe and carriage a picked-up card can go to over every foe's intent", () => {
     const z = (tag: string): number => {
       const v = /z-index:([^;"]+)/.exec(tag)?.[1]?.trim() ?? "auto";
       if (v === "auto") return 0;
@@ -149,8 +150,10 @@ describe("the fight on a phone", () => {
     const mouse = onPhone("fight", PHONES[1]!, "mouse").markup;
     const touch = onPhone("fight", PHONES[1]!, "touch").markup;
     const lines = (m: string) => tagsWith(m, { "data-tab": null }).map((t) => attr(t, "data-tip-line") ?? "");
-    expect(lines(mouse).some((x) => x.startsWith("Drag it"))).toBe(true);
-    expect(lines(touch).some((x) => x.startsWith("Tap it"))).toBe(true);
+    // Held, a tab says what its card does, whose words it has no room for. Regression (a player's run, 2026-12-22): it said
+    // how a card is played and never what it does.
+    expect(lines(touch).length).toBeGreaterThan(0);
+    for (const x of lines(touch)) expect(faceTexts().some((f) => x.startsWith(f.text)), x).toBe(true);
     expect(lines(touch).some((x) => x.includes("Drag it"))).toBe(false);
     const free = (m: string) => tagsWith(m, { "data-free-flatcar": null }).map((t) => attr(t, "data-tip-line") ?? "");
     expect(free(mouse).every((x) => x.startsWith(FREE_FLATCAR_LINE.mouse))).toBe(true);
@@ -260,7 +263,7 @@ describe("the pages between fights on a phone", () => {
   // Pick-up) and nothing for a Fight, a Find, an Unknown or the line's end. The desk's key says all of them.
   it("gives every kind of stop in the open key its term, so the key held lists what each one is", () => {
     const seen = new Set<string>();
-    for (const id of ["run-ways", "run-offer", "rest"]) {
+    for (const id of ["run-ways", "run-offer", "rest", "seam-1"]) {
       const { model, box, store } = onPhone(id, PHONES[1]!, "touch");
       const map = chartWords(mapOf(pageObs(model)?.inner)!);
       const drawn = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(KeyLines, { map }))));
@@ -286,7 +289,7 @@ describe("the pages between fights on a phone", () => {
         const { markup } = onPhone(id, size, "touch");
         const where = `${id} ${size.w}x${size.h}`;
         // The anchors sized by their words alone: the piles' counts, the pay, the prices, a Berth's heading.
-        const sized = /^(Draw pile|Discard pile|Cinders|Paid|Healed|A flatcar picked up|No room for a flatcar|Costs|Remove a card:)/;
+        const sized = /^(Draw pile|Discard pile|Cinders|Paid|Healed|A carriage picked up|No room for a carriage|Costs|Remove a card:)/;
         const anchors = [...markup.matchAll(/<span [^>]*tabindex="0"[^>]*>/g)].map((m) => m[0]).filter((t) => attr(t, "data-tip") !== undefined && (sized.test(attr(t, "aria-label") ?? "") || attr(t, "data-region") === "berth-head"));
         if (id === "reward" || id === "shop" || id.startsWith("fight")) expect(anchors.length, where).toBeGreaterThan(0);
         for (const t of anchors) expect(least(t), `${where}: ${attr(t, "aria-label") ?? attr(t, "data-tip")}`).toBeGreaterThanOrEqual(TAP);
@@ -395,12 +398,8 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
 
   // Regression (last-train-phone verify r1, frames.mjs at every phone size): two tooltips the game draws were 40 px tall:
   // the water tower's "Healed" over a fight it ran into, and the cards on the Hangman's hook.
-  it("stands the water tower's heal and the hook's cards a finger's size", () => {
+  it("stands the hook's cards a finger's size", () => {
     for (const size of PHONES) {
-      const rest = overOnPhone("rest-fight", size);
-      const healed = [...rest.matchAll(/<span [^>]*>/g)].map((m) => m[0]).filter((t) => (attr(t, "data-tip") ?? "").startsWith("Healed"));
-      expect(healed.length, `${size.w}x${size.h}`).toBe(1);
-      expect(Number(styleOf(healed[0]!, "min-height")?.replace("px", "") ?? 0), `${size.w}x${size.h}`).toBeGreaterThanOrEqual(TAP);
       const hook = tagsWith(onPhone("fight-hook", size, "touch").markup, { "data-hook-load": null });
       expect(hook.length, `${size.w}x${size.h}`).toBe(1);
       const r = boxOf(hook[0]!);
@@ -449,7 +448,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
   });
 
   // Regression (last-train-phone verify r1, plate3.mjs in Chromium and WebKit): with a card held for a foe aboard a
-  // flatcar, the sheet covers most of its ring, and a tap on the lower half of its plate met the plate's Strength chip and
+  // carriage, the sheet covers most of its ring, and a tap on the lower half of its plate met the plate's Strength chip and
   // opened it; the card was not played. A ring drawn from the plate's layout box fell short of the box its statuses wrap
   // to (64 px tall in Chromium, 50 in WebKit), so the plate itself is ringed and its explainers let the tap through.
   it("lets a tap anywhere on a foe's plate play a held card at it", () => {

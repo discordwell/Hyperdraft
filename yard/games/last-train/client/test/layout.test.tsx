@@ -18,15 +18,16 @@ import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.chec
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { art, aspectOf, paintedId, stage } from "../art.tsx";
-import { ALONG_FROM, ALONG_SEEN, BAND, DROP_UNDER, EDGE, FEET_OVER_BAND, FLATCARS_MOST, FOE, HERO_HOLD, INTENT, RIDER, captionRoom, chipBox, crateRect, feetAlongside, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
+import { BARE, ALONG_FROM, ALONG_SEEN, BAND, DROP_UNDER, EDGE, FEET_OVER_BAND, FLATCARS_MOST, FOE, HERO_HOLD, INTENT, RIDER, captionRoom, chipBox, crateRect, feetAlongside, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
 import { figuresOf } from "../scene.tsx";
 import type { Aspect, FoePlace, LayoutInput, TrainLayout } from "../shape.tsx";
 import { ART, DROP, FIG, troubleOf } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
-import { dropsOf, stageAim } from "../table.tsx";
+import { dropsOf, layoutInputOf, stageAim } from "../table.tsx";
 
-const boxes = SIZE_GRID.map(([w, h]) => {
-  const b = boxFor({ w, h });
+// Every size of the grid and the owner's window, each as wide as its window (index.tsx `fillsWindow`).
+const boxes = [...SIZE_GRID, [1728, 934] as const].map(([w, h]) => {
+  const b = boxFor({ w, h }, "desk", true);
   if (!b.ok) throw new Error(`${w}x${h} has no box`);
   return { name: `${w}x${h}`, box: b.box };
 });
@@ -72,7 +73,7 @@ function* cases(aspects: readonly { readonly name: string; readonly aspect: Aspe
                     ...(end === "front" ? KINDS.alongside : KINDS.regulars).slice(0, along).map((k) => foe(k, { at: "alongside" })),
                     ...KINDS.aboard.slice(0, aboard).map((k, i) => foe(k, { at: "aboard", flatcar: end === "front" ? i + 1 : flatcars - i })),
                   ];
-                  yield { name: `${size} ${a.name} ${flatcars} flatcars ${fill}, ${ahead} ahead, ${along} alongside, ${aboard} aboard at the ${end}`, box, input: { flatcars, cars, foes }, aspect: a.aspect };
+                  yield { name: `${size} ${a.name} ${flatcars} carriages ${fill}, ${ahead} ahead, ${along} alongside, ${aboard} aboard at the ${end}`, box, input: { flatcars, cars, foes }, aspect: a.aspect };
                 }
 }
 
@@ -154,7 +155,7 @@ function faults(l: TrainLayout, box: DesignBox): string[] {
   if (l.bandTop !== H - BAND) out.push(`the band starts at ${l.bandTop}`);
   const deck = l.engine.box;
   if (l.hero.feet.x < deck.x || l.hero.feet.x > deck.x + deck.w || l.hero.feet.y < deck.y || l.hero.feet.y > deck.y + deck.h) out.push("Daisy stands off the engine");
-  if (l.cars.some((c, i) => c.id !== FIG.car(i + 1) || c.flatcar !== i + 1)) out.push("the flatcars are not 1 to the last, left to right");
+  if (l.cars.some((c, i) => c.id !== FIG.car(i + 1) || c.flatcar !== i + 1)) out.push("the carriages are not 1 to the last, left to right");
   // T7 r1 verifier finding 3 (LN290): at ten flatcars Daisy stood 15 px in the cab and the cow was not seen.
   if (l.hero.height < HERO_SEEN - EPS) out.push(`Daisy stands ${l.hero.height} px, under ${HERO_SEEN}`);
   // T7 r1 verifier finding 1: the line said as a fight opens stands clear of everything the fight shows.
@@ -180,7 +181,7 @@ function faults(l: TrainLayout, box: DesignBox): string[] {
 const HERO_SEEN = 32;
 
 describe("the train's layout", () => {
-  it("holds every invariant at every size of the grid, 3 to 10 flatcars and 0 to 3 foes of each place", () => {
+  it("holds every invariant at every size of the grid, 3 to 10 carriages and 0 to 3 foes of each place", () => {
     const seen: string[] = [];
     let n = 0;
     for (const c of cases([
@@ -192,7 +193,7 @@ describe("the train's layout", () => {
       const f = faults(trainLayout(c.box, c.input, c.aspect), c.box);
       if (f.length > 0 && seen.length < 12) seen.push(`${c.name}: ${f.slice(0, 3).join("; ")}`);
     }
-    expect(n).toBe(5 * 3 * 8 * 2 * 4 * 4 * 4 * 2);
+    expect(n).toBe(boxes.length * 3 * 8 * 2 * 4 * 4 * 4 * 2);
     expect(seen).toEqual([]);
   });
 
@@ -214,14 +215,52 @@ describe("the train's layout", () => {
     expect(short.engine.height).toBeCloseTo(0.2 * big.size.h, 6);
     const long = trainLayout(big, { flatcars: 10, cars: {}, foes: [] }, aspectOf);
     expect(long.scale).toBeLessThan(1);
-    // Every car one length, 0.42 of the engine and tender's, coupler to coupler.
-    for (const c of [...long.cars, long.caboose]) expect(c.box.w).toBeCloseTo(0.42 * long.engine.box.w, 6);
+    // Every loaded car and the caboose one length, 0.42 of the engine and tender's, coupler to coupler; a bare flatcar
+    // short, so the more of the train is bare the larger the rest is drawn.
+    const some = trainLayout(big, { flatcars: 10, cars: { "2": ART.car("coal_shovel"), "3": ART.car("steam_hammer") }, foes: [] }, aspectOf);
+    for (const c of [some.cars[1]!, some.cars[2]!, some.caboose]) expect(c.box.w).toBeCloseTo(0.42 * some.engine.box.w, 6);
+    for (const c of [...long.cars, some.cars[0]!]) expect(c.box.w).toBeCloseTo(0.42 * BARE * (c === some.cars[0] ? some : long).engine.box.w, 6);
+    expect(long.engine.box.w).toBeGreaterThan(some.engine.box.w);
     // A foe alongside never shrinks with the train.
     const withFoe = (flatcars: number) => trainLayout(big, { flatcars, cars: {}, foes: [{ uid: 1, kind: "heeler", place: { at: "alongside" } }] }, aspectOf).foes[0]!.height;
     expect(withFoe(10)).toBe(withFoe(3));
   });
 
-  it("stands a foe aboard on its own car's roof and a boarder past the train's flatcars alongside", () => {
+  // The land runs out to the window's sides where the window is wider than the box (DesignBox.bleed), and the line with it.
+  it("gives a long train the window's whole width, never past its sides, and leaves the hand where it was", () => {
+    const { box } = boxes.find((b) => b.box.size.w === 1440)!;
+    const wide: DesignBox = { ...box, bleed: { left: 113, right: 113 } };
+    const input: LayoutInput = { flatcars: 10, cars: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [String(i + 1), ART.car("coal_shovel")])), foes: [{ uid: 1, kind: "yard_bull", place: { at: "ahead" } }] };
+    const a = trainLayout(box, input, aspectOf);
+    const b = trainLayout(wide, input, aspectOf);
+    expect(b.engine.box.w / a.engine.box.w).toBeGreaterThan(1.15);
+    expect(b.foes[0]!.box.x).toBeGreaterThanOrEqual(-113);
+    expect(b.caboose.box.x + b.caboose.box.w).toBeLessThanOrEqual(1440 + 113);
+    expect(b.hand).toEqual(a.hand);
+    expect(b.bandTop).toBe(a.bandTop);
+  });
+
+  // Regression (played, 2026-12-21): the train grew as a card coupled on, the ground beside it moved 30 px, and the first
+  // Heeler's number went out while he walked to his new place, just as the train began to run.
+  it("moves no foe alongside, nor his plate, as cards couple on", () => {
+    for (const { name, box } of boxes)
+      for (const kinds of [["heeler", "heeler"], ["heeler", "heeler", "heeler"], ["heeler", "rustler"]])
+        for (const flatcars of [3, 6]) {
+          const at = (coupled: number) => trainLayout(box, { flatcars, cars: Object.fromEntries(Array.from({ length: coupled }, (_, i) => [String(i + 1), ART.car("coal_shovel")])), foes: kinds.map((kind, i) => ({ uid: i + 1, kind, place: { at: "alongside" } as FoePlace })) }, aspectOf).foes.map((f) => [f.feet, f.plate, f.intent]);
+          for (let n = 1; n <= flatcars; n++) expect(at(n), `${name}, ${kinds.join(", ")}, ${n} of ${flatcars} coupled`).toEqual(at(0));
+        }
+  });
+
+  it("stands the Devil's plate on the ground before his horse, off its legs", () => {
+    const { box } = boxes.at(-1)!;
+    const l = trainLayout(box, { flatcars: 3, cars: {}, foes: [{ uid: 1, kind: "devil", place: { at: "alongside" } }] }, aspectOf);
+    const f = l.foes[0]!;
+    // His idle drawing's own left edge in its picture (sizes.tsx).
+    const s = SIZES["char.devil_rider.idle"]!;
+    expect(f.plate.x + f.plate.w).toBeLessThanOrEqual(f.box.x + (s.box[0] / s.w) * f.box.w);
+  });
+
+  it("stands a foe aboard on its own carriage's roof and a boarder past the train's carriages alongside", () => {
     const box = boxes[0]!.box;
     const l = trainLayout(box, { flatcars: 4, cars: {}, foes: [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar: 3 } }, { uid: 2, kind: "coyote", place: { at: "aboard", flatcar: 9 } }] }, aspectOf);
     const car = l.cars[2]!;
@@ -260,7 +299,7 @@ describe("the train's layout", () => {
 // dropped on a dog's head was laid on flatcar 1. T7 r2, looker-screen 1 and first-timer 2: the dogs' drop then reached
 // up over the flatcars' deck, so a press or a drop on a drawn flatcar played the card at the Heeler.
 describe("a foe alongside", () => {
-  it("stands clear of the train, and every point of a drawn flatcar takes a drop to that flatcar, at every size", () => {
+  it("stands clear of the train, and every point of a drawn carriage takes a drop to that carriage, at every size", () => {
     const fights: readonly (readonly string[])[] = [["heeler", "heeler"], ["hangman", "hook_car"], ["heeler", "rustler"], ["yard_bull"]];
     for (const { name, box } of boxes)
       for (const kinds of fights) {
@@ -292,7 +331,7 @@ describe("the caboose's Drag count", () => {
     for (const { name, box } of boxes)
       for (let flatcars = 3; flatcars <= FLATCARS_MOST; flatcars++) {
         const l = trainLayout(box, { flatcars, cars: {}, foes: [] }, aspectOf);
-        expect(l.drag.y + l.drag.h, `${name}, ${flatcars} flatcars`).toBeLessThanOrEqual(l.caboose.box.y + 0.5);
+        expect(l.drag.y + l.drag.h, `${name}, ${flatcars} carriages`).toBeLessThanOrEqual(l.caboose.box.y + 0.5);
       }
   });
 });
@@ -312,8 +351,8 @@ describe("the Devil riding", () => {
         ];
         const l = trainLayout(box, { flatcars, cars: {}, foes }, aspectOf);
         const devil = l.foes.find((f) => f.uid === 1)!;
-        for (const f of l.foes) if (f.uid !== 1) expect(devil.height, `${name}, ${flatcars} flatcars: beside ${f.id}`).toBeGreaterThanOrEqual(1.3 * f.height);
-        expect(devil.height, `${name}, ${flatcars} flatcars: beside the engine`).toBeGreaterThanOrEqual(l.engine.height);
+        for (const f of l.foes) if (f.uid !== 1) expect(devil.height, `${name}, ${flatcars} carriages: beside ${f.id}`).toBeGreaterThanOrEqual(1.3 * f.height);
+        expect(devil.height, `${name}, ${flatcars} carriages: beside the engine`).toBeGreaterThanOrEqual(l.engine.height);
       }
   });
 });
@@ -417,7 +456,7 @@ describe("the struck figure", () => {
 
 // T7 r2 looker-screen 2: a Cinder coupled on (a card with no car painted) stood its crate up into its chip's place, two
 // copies of its picture a few pixels apart.
-describe("a card's crate on a bare flatcar", () => {
+describe("a card's crate on a bare carriage", () => {
   it("stands under its chip, the chip and its number clear of it, at every size and length of train", () => {
     for (const { name, box } of boxes)
       for (const flatcars of [3, 5, FLATCARS_MOST]) {
@@ -428,7 +467,7 @@ describe("a card's crate on a bare flatcar", () => {
           const crate = crateRect(c.box);
           const chip = chipBox(c.chip);
           const clear = chip.y + chip.h <= crate.y + 0.5 || c.chip.y <= l.bar.h + 2 + 0.5;
-          expect(clear, `${name}, ${flatcars} flatcars: ${c.id}'s chip ends at ${chip.y + chip.h}, its crate starts at ${crate.y}`).toBe(true);
+          expect(clear, `${name}, ${flatcars} carriages: ${c.id}'s chip ends at ${chip.y + chip.h}, its crate starts at ${crate.y}`).toBe(true);
         }
       }
   });
@@ -468,7 +507,31 @@ describe("a foe felled this fight", () => {
     expect(fallenBy(both, both, felled(2), [])).toEqual([]);
     expect(fallenBy(both, both, [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([{ uid: 1, kind: "heeler" }]);
     expect(fallenBy(both, enc([], "a1_heelers"), [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([]);
-    expect(fallenBy(both, { inner: { screen: { view: "reward" } } } as never, [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([]);
+    // Through the step that wins it, and not past it.
+    const reward = { inner: { screen: { view: "reward" } } } as never;
+    expect(fallenBy(both, reward, [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([{ uid: 1, kind: "heeler" }]);
+    expect(fallenBy(reward, reward, [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([]);
+  });
+
+  // Regression (played, 2026-12-21): the Company Town's felled models each kept a place for the rest of the fight, and by the
+  // sixth the one standing was three plates from its own, Daisy's pushed under the carriages.
+  it("gives its place to the next that comes on in its line", async () => {
+    const { fallenBy } = await import("../slice.tsx");
+    const enc = { inner: { screen: { view: "encounter", case: { id: "a2_town" }, enemies: [1, 2, 3, 4].map((uid) => ({ uid, enemy: uid === 1 ? "company_town" : "town_model" })) } } } as unknown as Parameters<typeof fallenBy>[0];
+    const fell = (uid: number) => ({ e: "defeated", enemy: uid, how: "killed" });
+    const comes = (uid: number) => ({ e: "arrived", enemy: uid, def: "town_model", hp: 20 });
+    const one = fallenBy(enc, enc, [fell(2)] as never, []);
+    const two = fallenBy(enc, enc, [comes(3), fell(3), comes(4)] as never, one);
+    expect(two).toEqual([{ uid: 2, kind: "town_model", by: 3 }, { uid: 3, kind: "town_model", by: 4 }]);
+    // Its own plate stands under it, and Daisy's under her engine, as with the first.
+    const obs = { inner: { run: { deck: [] }, screen: { view: "encounter", case: { id: "a2_town" }, enemies: [{ uid: 1, enemy: "company_town" }, { uid: 4, enemy: "town_model" }] } }, fight: { train: { flatcars: [{}, {}, {}] } } };
+    const view = { cars: {}, boarders: {}, inner: { encounter: { turn: 3, enemies: [{ uid: 1 }, { uid: 4 }] } } };
+    const { box } = boxes.at(-1)!;
+    const input = layoutInputOf({ obs, shown: null, view, fallen: two } as never)!;
+    expect(input.foes.map((f) => [f.uid, f.gone ?? false])).toEqual([[1, false], [4, false]]);
+    const l = trainLayout(box, input, aspectOf);
+    const model = l.foes.find((f) => f.uid === 4)!;
+    expect(Math.abs(model.plate.x + model.plate.w / 2 - model.feet.x)).toBeLessThan(40);
   });
 });
 

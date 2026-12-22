@@ -92,6 +92,10 @@ const OWN: Readonly<Record<string, Partial<Trick>>> = {
   // no kind
   ollie: { air: .5 }, boneless: { grab: 'heel', air: .5 }, brace: { act: 'brace' }, bail_out: { act: 'slide' }, scout: { act: 'look' }, mixtape: { act: 'nod' },
   owe_it: { act: 'raise' }, pay_them_back: { act: 'raise' }, long_way_round: { act: 'nod' }, lean_on_it: { act: 'brace' }, scab_over: { act: 'brace' }, dig_in: { grind: 'tail' },
+  // the pool
+  show_off: { grab: 'nose', air: .6 }, let_it_ride: { grab: 'back', air: .3 }, cannonball: { grab: 'both', air: .64, ms: 1000 }, tough_crowd: { air: .6 }, come_at_me: { air: .36 },
+  hospital_flip: { act: 'bail', flips: 2 }, hung_up: { grind: 'board', ms: 1000 }, drop_in: { air: .1 }, slam_section: { act: 'bail', ms: 900 }, stomp: { air: .3, ms: 560 },
+  energy_drink: { act: 'look' }, put_money_on_it: { act: 'raise' },
   bail: { act: 'bail', ms: 900 }, land: { air: .3 },
   // The golden hand's (golden.ts), and what is left of it run off (theatre.tsx), at the pace it was going.
   high_five: { act: 'high_five' }, fist_bump: { act: 'fist_bump' }, five_over: { act: 'over' },

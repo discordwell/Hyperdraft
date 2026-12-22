@@ -77,9 +77,11 @@ function EnemyPanel(props: { readonly m: EncounterModel; readonly e: EncounterVi
     <Inspect title={(e.cast ?? e.name).toUpperCase()} wiki={wiki(`enemies/${wikiSlug(e.enemy)}.html`)} place={placeOf(m, "plates")}>
       {e.cast !== null && <div>{e.name}</div>}
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <span className="display" style={{ fontSize: "var(--fs-xl)" }}>
-          {e.hp}/{e.maxHp}
-        </span>
+        {e.untouchable !== true && (
+          <span className="display" style={{ fontSize: "var(--fs-xl)" }}>
+            {e.hp}/{e.maxHp}
+          </span>
+        )}
         <StatusRow statuses={e.statuses} u={u} reduced exposedFresh={e.exposedFresh} traits={e.traits ?? []} />
       </div>
       {i !== null && (

@@ -1,7 +1,7 @@
 // Joining a how and a lead (docs/yard/noir/bible/hub/office-and-city.md sections 11.2 and 11.4). A pure function: the
 // same inputs always give the same telling, with no roll and no state.
 
-import type { ActNo, CaseId, FlagId, LeadId } from "@yard/core";
+import type { ActNo, CaseId, EncounterWay, FlagId, LeadId } from "@yard/core";
 import type { ArtKey } from "../city/types.ts";
 import type { Arrival, ArrivalShow, CaseStory, Channel, ChannelId, Did, FlagCondition, HandOn, LeadStory, Passage, Speaker, Story, Told, Words } from "./types.ts";
 
@@ -19,16 +19,17 @@ export function arrivalShow(story: Story, lead: LeadId): ArrivalShow | null {
 }
 
 /** A case's close speech, with its swap read after the case's onClose. */
-export function howOf(c: CaseStory, way: "cracked" | "passed", flags: ReadonlySet<FlagId>): string[] {
+export function howOf(c: CaseStory, way: EncounterWay, flags: ReadonlySet<FlagId>): string[] {
+  if (way === "unpaid") return [...(c.unpaid ?? [])];
   const pick = (v: { readonly cracked: Words; readonly passed?: Words }): Words => (way === "passed" ? v.passed ?? v.cracked : v.cracked);
   const swapped = c.swap?.find((s) => holds(s.when, flags));
   return [...pick(swapped !== undefined ? swapped.then : c)];
 }
 
 /** The found thing a case's close shows in front (ClosePicture), or null. */
-export function pictureOf(c: CaseStory, way: "cracked" | "passed", flags: ReadonlySet<FlagId>): ArtKey | null {
+export function pictureOf(c: CaseStory, way: EncounterWay, flags: ReadonlySet<FlagId>): ArtKey | null {
   const p = c.picture;
-  if (p === undefined) return null;
+  if (p === undefined || way === "unpaid") return null;
   return p.when?.find((w) => holds(w.when, flags))?.then ?? (way === "passed" ? p.passed : undefined) ?? p.cracked ?? null;
 }
 
@@ -57,7 +58,7 @@ export function tell(story: Story, did: Did | null, arrivals: readonly Arrival[]
 
   if (did?.kind === "case") {
     const c = caseStory(story, did.case);
-    if (c !== undefined) {
+    if (c !== undefined && (did.way !== "unpaid" || c.unpaid !== undefined)) {
       const followUps = arrivals.filter((a) => a.why === "followUp").map((a) => a.lead);
       const picture = pictureOf(c, did.way, flags);
       scene = {

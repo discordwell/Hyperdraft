@@ -16,9 +16,13 @@ import { CAGE, DARE } from "../mechanics/types.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, writeHistory } from "./history.tsx";
 import { seamAt, seamOf } from "./seam.ts";
 import { outIn } from "../mechanics/cage/foes/forecast.ts";
-import type { BeastEvent, CageTold, Healed, Local, Shape } from "./shape.tsx";
+import type { BeastEvent, CageTold, Healed, Local, PastVideo, Shape } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
+
+/** What the device's text says where it holds a past video, and a page of the book (history.tsx `writeHistory`). */
+const HELD = { videos: '"videos":[{', book: '"book":["' } as const;
+const A_VIDEO: PastVideo = { n: 1, seed: 1, difficulty: "regular", result: "lost", plans: [], caged: [], left: 0 };
 
 /**
  * Who the cage holds as a replay's cues are delivered (shape.tsx `CageTold`): a thing that runs in is added; a burst
@@ -179,5 +183,11 @@ export const slice: Slice<Shape> = {
   device: {
     write: (local) => writeHistory(local.history ?? NO_HISTORY),
     read: (raw, local) => ({ ...local, history: readHistory(raw) }),
+    // The cover has PAST VIDEOS where there are any and THE BOOK where it holds a page (cover.tsx).
+    titles: [
+      { has: [HELD.videos, HELD.book], as: { videos: [A_VIDEO], book: ["warden"] } },
+      { has: [HELD.videos], as: { videos: [A_VIDEO], book: [] } },
+      { has: [HELD.book], as: { videos: [], book: ["warden"] } },
+    ],
   },
 };

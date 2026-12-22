@@ -1,59 +1,81 @@
-// The probe pack's fourteen board parts, the run's relics (synthesis 6.3; content/keys.ts `PART_KEYS`). Unit `pool`
-// (round 4, 2026-12-20). Their passives are empty: the line and the debt read each by its key at the point of their rules
-// (the table of which file reads which is in the T4 architect's report), and its numbers are the line's tuning
-// (`LineTuning.parts`, which a fork's arm sets by path).
+// The board parts, the run's relics: each one's name, rarity and the place it comes from. What a part says and does is the
+// line's (mechanics/line/parts.ts), which reads each by its key at the point of its rules, with its numbers in the line's
+// tuning (`LineTuning.parts`, which a fork's arm sets by path). A part whose rule is the run's own (how a reward is taken,
+// what a fix does) carries it as a static here.
 //
-// A part carries no `says`: core words a relic with no `says` through its module (`Mechanic.relicText`, the line's
-// `lineRelicText`), which reads the game's own tuning, so the words follow an arm that changes a part's number or, for
-// the Dark God's Wheels and Cracked Deck, its rule (synthesis 3).
+// A part carries no `says`: core words a relic with no `says` through its module (`Mechanic.relicText`), which reads the
+// game's own tuning, so the words follow an arm that changes a part's number or its rule (synthesis 3).
 //
-// Rarity (2.11, 5.1; LN325: a part is reached one of three at the start, one of two at a stash or a hard fight, one of
-// three at a boss, or for coin at the shop). What helps one kind or covers one turn is common or uncommon; what grows
-// with the gods or the mix is rare; the three that grow a whole line by a rule of their own (spin's step, the blessings,
-// the paid rides) are the boss's, so a boss's reward has three to offer. None lifts every card a lot, so none is priced
-// with a cost of its own (5.2).
+// Where a part comes from is half of what it does (docs/yard/only-skating/pool.md, "The parts"):
+// - `run`: the first stash draws its three from these, and every later stash has one of them among its two;
+// - `shop`: one of a shop's three is always one of these, and nothing else gives them (core's rarity `fence`);
+// - a fight: a hard foe's or a boss's own part is always one of those he offers, and nobody else has it (`too`: anybody);
+// - `gone`: nothing gives it any more;
+// - none of these: any stash, shop or hard fight, or any boss for a boss's.
 
-import type { RelicDef, RelicRarity } from "../../../packages/core/src/index.ts";
+import type { EconomyField, RelicDef, RelicPlace, RelicRarity } from "../../../packages/core/src/index.ts";
 import type { PartKey } from "./keys.ts";
-import { PART_KEYS, part } from "./keys.ts";
+import { PART_KEYS, fight, part } from "./keys.ts";
 
-/** Each part's name and rarity. */
-export const PARTS: Readonly<Record<PartKey, { readonly name: string; readonly rarity: RelicRarity }>> = {
-  // The first spin trick each turn has one more spin.
-  bell_metal_bearings: { name: "Bell-Metal Bearings", rarity: "boss" },
-  // A flip saves one more symbol.
-  folded_deck: { name: "Folded Deck", rarity: "uncommon" },
-  // Each fight starts with 1 Grip.
-  slate_tape: { name: "Slate Tape", rarity: "common" },
-  // Block for each grind symbol played.
-  organ_trucks: { name: "Organ Trucks", rarity: "common" },
-  // The owner's (LN603): each arm's, by the blessings she holds.
-  gods_wheels: { name: "The Dark God's Wheels", rarity: "boss" },
-  // The owner's (LN603): each arm's, by the blessings she holds.
-  cracked_deck: { name: "Cracked Deck", rarity: "rare" },
-  // Block as a fight opens.
-  wire_pads: { name: "Wire Pads", rarity: "common" },
-  // The first trick each turn adds more.
-  shrine_nose: { name: "Shrine Nose", rarity: "common" },
-  // Block for each spin symbol played.
-  brass_kicktail: { name: "Brass Kicktail", rarity: "uncommon" },
-  // Block each turn.
-  toe_caps: { name: "Toe Caps", rarity: "common" },
-  // One more card after a ride.
-  night_wheels: { name: "Night Wheels", rarity: "uncommon" },
-  // Block when she lands an Ultimate.
-  marble_bearings: { name: "Marble Bearings", rarity: "uncommon" },
-  // Block when she lands three kinds.
-  patchwork_deck: { name: "Patchwork Deck", rarity: "rare" },
-  // More for each ride she paid for.
-  trench_wheels: { name: "Trench Wheels", rarity: "boss" },
+export type PartFrom = "run" | "shop" | "gone" | { readonly fight: string; readonly too?: true };
+export type PartSpec = {
+  readonly name: string;
+  readonly rarity: Exclude<RelicRarity, "fence">;
+  readonly from?: PartFrom;
+  /** A rule of the run it switches on. */
+  readonly run?: EconomyField;
 };
 
-/** The relic a part makes: its key's id, its name and rarity, and no passives. Its words are the line's (`relicText`). */
-export function partDefOf(key: PartKey): RelicDef {
-  const p = PARTS[key];
-  return { id: part(key), name: p.name, rarity: p.rarity, passives: { triggers: [], statics: [] } };
+export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
+  bell_metal_bearings: { name: "Bell-Metal Bearings", rarity: "boss" },
+  folded_deck: { name: "Folded Deck", rarity: "uncommon" },
+  slate_tape: { name: "Slate Tape", rarity: "common" },
+  organ_trucks: { name: "Organ Trucks", rarity: "common", from: { fight: "a1-walker", too: true } },
+  // The owner's (LN603), these two: each arm's, by the blessings she holds.
+  gods_wheels: { name: "The Dark God's Wheels", rarity: "boss" },
+  cracked_deck: { name: "Cracked Deck", rarity: "rare" },
+  // Toe Caps does the same and more.
+  wire_pads: { name: "Wire Pads", rarity: "common", from: "gone" },
+  shrine_nose: { name: "Shrine Nose", rarity: "common" },
+  brass_kicktail: { name: "Brass Kicktail", rarity: "uncommon" },
+  toe_caps: { name: "Toe Caps", rarity: "common" },
+  night_wheels: { name: "Night Wheels", rarity: "uncommon" },
+  marble_bearings: { name: "Marble Bearings", rarity: "uncommon" },
+  patchwork_deck: { name: "Patchwork Deck", rarity: "rare" },
+  trench_wheels: { name: "Trench Wheels", rarity: "boss" },
+  flat_bar: { name: "Flat Bar", rarity: "boss" },
+  razor_tail: { name: "Razor Tail", rarity: "boss" },
+  strongbox: { name: "The Strongbox", rarity: "boss", from: { fight: "a1-boss" } },
+  wood_chipper: { name: "Wood Chipper", rarity: "rare", from: "run" },
+  provosts_whistle: { name: "The Provost's Whistle", rarity: "common", from: { fight: "a1-example" } },
+  shopping_cart: { name: "Shopping Cart", rarity: "uncommon", from: "shop", run: "wholeOffer" },
+  bail_money: { name: "Bail Money", rarity: "uncommon", from: "shop" },
+  stencil: { name: "Stencil", rarity: "common", from: "shop", run: "fixCopies" },
+};
+
+/** Where a part comes from, as core reads it; undefined for one dealt anywhere, and for a shop's, whose rarity says it. */
+function placeOf(from: PartFrom | undefined): RelicPlace | undefined {
+  if (from === undefined || from === "shop") return undefined;
+  if (from === "run") return { at: "prize" };
+  if (from === "gone") return { at: "none" };
+  return { at: "case", cases: [fight(from.fight)], ...(from.too === true ? { too: true as const } : {}) };
 }
 
-/** The fourteen, in keys.ts's order. */
+/** The relic a part makes. Its words are the line's (`relicText`). */
+export function partDefOf(key: PartKey): RelicDef {
+  const p = PARTS[key];
+  const place = placeOf(p.from);
+  return {
+    id: part(key),
+    name: p.name,
+    rarity: p.from === "shop" ? "fence" : p.rarity,
+    passives: { triggers: [], statics: p.run === undefined ? [] : [{ mod: "economy", field: p.run, set: 1 }] },
+    ...(place === undefined ? {} : { place }),
+  };
+}
+
+/** Every part, in keys.ts's order. */
 export const RELICS: readonly RelicDef[] = PART_KEYS.map(partDefOf);
+
+/** The parts a run starts from (`run`): the first stash draws its three of these, so the first part she picks changes the run. */
+export const RUN_PARTS = PART_KEYS.filter((k) => PARTS[k].from === "run").map(part);

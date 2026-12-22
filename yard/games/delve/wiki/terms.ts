@@ -905,6 +905,7 @@ export const terms: GameTerms = {
         "Each multiple of 3 is a mark. The rings on the seam's face count the noise toward the next one.",
         "After a Work in which the dark heard you, a tell warns you at the start of the next turn, and something comes in a turn or two later.",
         "One Work wakes one thing, however many times the dark heard you in it.",
+        "While three things it woke are here or on their way, a mark wakes nothing.",
       ],
       rules: ["noise.mark", "noise.bill", "noise.one-a-work"],
     }),

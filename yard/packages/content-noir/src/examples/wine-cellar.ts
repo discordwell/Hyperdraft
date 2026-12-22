@@ -49,8 +49,8 @@ export const wineCellarExample: Example = {
   },
   script: [
     // Start [95]: Bridget says the opening line [175] from among the barrels, out of the fight [184]. R1 to R3 show
-    // "Bite 2", the Scene "1 Sewer Rat arrives".
-    // Turn 1 [13]: energy 3, Drunk 0, five cards drawn, nothing Paired [91], incoming 6.
+    // "Bite 3", for turn 2: nobody swings on turn 1. The Scene "1 Sewer Rat arrives".
+    // Turn 1 [13]: energy 3, Drunk 0, five cards drawn, nothing Paired [91], incoming 0.
     {
       expect: [
         { check: "turn", is: 1 },
@@ -63,11 +63,11 @@ export const wineCellarExample: Example = {
         { check: "hand", is: ["JabA", "DuckA", "RoughUp", "Snoop", "Shot"] },
         { check: "paired", are: [] },
         { check: "enemies", are: ["R1", "R2", "R3"] },
-        { check: "intent", actor: "R1", is: "Bite 2" },
-        { check: "intent", actor: "R2", is: "Bite 2" },
-        { check: "intent", actor: "R3", is: "Bite 2" },
+        { check: "intent", actor: "R1", is: "Bite 3" },
+        { check: "intent", actor: "R2", is: "Bite 3" },
+        { check: "intent", actor: "R3", is: "Bite 3" },
         { check: "intent", actor: "scene", is: "1 Sewer Rat arrives" },
-        { check: "incoming", is: 6 },
+        { check: "incoming", is: 0 },
         { check: "case", steps: [[0, 1], [0, 3], [0, 2], [0, 1]] },
       ],
     },
@@ -76,11 +76,11 @@ export const wineCellarExample: Example = {
     { expect: [{ check: "line", is: null }, { check: "energy", is: 2 }, { check: "enemies", are: ["R2", "R3"] }] },
     // Rough Up's 9 damage kills R2, so its Exposed does nothing [70].
     { act: { do: "play", card: "RoughUp", target: "R2" } },
-    { expect: [{ check: "energy", is: 0 }, { check: "enemies", are: ["R3"] }, { check: "incoming", is: 2 }] },
-    // End of turn [21]: no Hunch [26]; lips fills step 1 and lens moves on [27, 33]; no Floor. R3 bites for 2 [65]; R4 arrives [54].
+    { expect: [{ check: "energy", is: 0 }, { check: "enemies", are: ["R3"] }, { check: "incoming", is: 0 }] },
+    // End of turn [21]: no Hunch [26]; lips fills step 1 and lens moves on [27, 33]; no Floor. R3 is just in and R4 arrives [54].
     { act: { do: "endTurn", spend: ["Shot", "Snoop"], optionalFirst: false } },
-    { afterEnemyTurn: [{ check: "case", steps: ["done", [1, 3], [0, 2], [0, 1]] }, { check: "hp", is: 68 }, { check: "enemies", are: ["R3", "R4"] }] },
-    // Turn 2: Drunk stays 0, since Shot was spent [10]. Nothing Paired. Incoming 4.
+    { afterEnemyTurn: [{ check: "case", steps: ["done", [1, 3], [0, 2], [0, 1]] }, { check: "hp", is: 70 }, { check: "enemies", are: ["R3", "R4"] }] },
+    // Turn 2: Drunk stays 0, since Shot was spent [10]. Nothing Paired. Incoming 6.
     {
       expect: [
         { check: "turn", is: 2 },
@@ -88,10 +88,10 @@ export const wineCellarExample: Example = {
         { check: "drunk", is: 0 },
         { check: "hand", is: ["DuckB", "CaseFile", "JabB", "Gumshoe", "SweetTalk"] },
         { check: "paired", are: [] },
-        { check: "intent", actor: "R3", is: "Bite 2" },
-        { check: "intent", actor: "R4", is: "Bite 2" },
+        { check: "intent", actor: "R3", is: "Bite 3" },
+        { check: "intent", actor: "R4", is: "Bite 3" },
         { check: "intent", actor: "scene", is: "2 Sewer Rats arrive" },
-        { check: "incoming", is: 4 },
+        { check: "incoming", is: 6 },
       ],
     },
     { act: { do: "play", card: "JabB", target: "R3" } },
@@ -100,15 +100,15 @@ export const wineCellarExample: Example = {
     { expect: [{ check: "energy", is: 1 }, { check: "block", is: 5 }] },
     // R4 is left standing: killing it would clear the room and bring the drain's backup in now (rule 180).
     { act: { do: "play", card: "SweetTalk", target: "R4" } },
-    { expect: [{ check: "energy", is: 0 }, { check: "status", unit: "R4", status: "shaken", is: 2 }, { check: "intent", actor: "R4", is: "Bite 1" }] },
+    { expect: [{ check: "energy", is: 0 }, { check: "status", unit: "R4", status: "shaken", is: 2 }, { check: "intent", actor: "R4", is: "Bite 2" }] },
     // Lens and book fill step 2; the second lens is lost [28] and the key moves on to step 3 [33]. R4 bites for
-    // 2 x 2/3 = 1 into Block [65]; R5 and R6 arrive; R4's Shaken drops [76].
+    // 3 x 2/3 = 2 into Block [65]; R5 and R6 arrive; R4's Shaken drops [76].
     { act: { do: "endTurn", spend: ["CaseFile", "Gumshoe"], optionalFirst: false } },
     {
       afterEnemyTurn: [
         { check: "case", steps: ["done", "done", [1, 2], [0, 1]] },
-        { check: "hp", is: 68 },
-        { check: "block", is: 4 },
+        { check: "hp", is: 70 },
+        { check: "block", is: 3 },
         { check: "enemies", are: ["R4", "R5", "R6"] },
         { check: "status", unit: "R4", status: "shaken", is: 1 },
       ],
@@ -123,17 +123,17 @@ export const wineCellarExample: Example = {
         { check: "drunk", is: 0 },
         { check: "hand", is: ["Snoop", "DuckA", "DuckB", "JabA", "RoughUp"] },
         { check: "paired", are: ["DuckA", "DuckB", "JabA", "RoughUp"] },
-        { check: "intent", actor: "R4", is: "Bite 1" },
-        { check: "intent", actor: "R5", is: "Bite 2" },
-        { check: "intent", actor: "R6", is: "Bite 2" },
+        { check: "intent", actor: "R4", is: "Bite 2" },
+        { check: "intent", actor: "R5", is: "Bite 3" },
+        { check: "intent", actor: "R6", is: "Bite 3" },
         { check: "intent", actor: "scene", is: "1 Sewer Rat arrives" },
         { check: "tell", is: null },
         { check: "people", are: ["Bridget"] },
       ],
     },
     // The key fills step 3 and the boot moves on and fills step 4, the last step, and the encounter ends at once [39, 40].
-    // Heal 3 [96], capped at 70 [98]; 15 gold [96].
+    // Heal 3 [96], capped at 70 [98]; 12 gold, the roll of its 12 to 20 [96].
     { act: { do: "endTurn", spend: ["DuckA", "JabA"], optionalFirst: false } },
-    { expect: [{ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 3 }, { check: "hp", is: 70 }, { check: "gold", is: 114 }] },
+    { expect: [{ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 3 }, { check: "hp", is: 70 }, { check: "gold", is: 111 }] },
   ],
 };

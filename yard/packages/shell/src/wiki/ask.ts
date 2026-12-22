@@ -4,7 +4,7 @@
 // reply (an error, a limit, an old server's 405, no reply in `ASK_MS`) keeps the file's answer and says nothing. A
 // question of what one term is goes to no model: the file holds its author's own words for that (search.ts `meaningAsked`).
 
-import type { AskFile, AskPage } from "../../../wiki/src/registry.ts";
+import type { AskFile, AskPage, LaterPage } from "../../../wiki/src/registry.ts";
 import { OTHER_WORDS, questionLine } from "../../../wiki/src/registry.ts";
 import type { WhyState } from "../game.ts";
 
@@ -38,11 +38,16 @@ function withQuestions(p: AskPage): AskPage {
   return { ...rest, text: p.text.split("\n").filter((l) => !said.has(l)).join("\n"), questions };
 }
 
+/** A page held back until a run has reached its act. One that names no act is dropped: nothing would say when it opens. */
+const isLater = (p: unknown): p is LaterPage => isPage(p) && typeof (p as Partial<LaterPage>).act === "number";
+
 /** Reads the file's JSON into its shape, dropping what is not a page; null for anything else. */
 export function parseAskFile(raw: unknown): AskFile | null {
   const o = raw as Partial<AskFile> | null;
   if (typeof o !== "object" || o === null || !Array.isArray(o.pages)) return null;
-  return { v: 1, game: String(o.game ?? ""), title: String(o.title ?? ""), build: String(o.build ?? ""), pages: o.pages.filter(isPage).map(withAsks).map(withQuestions) };
+  const read = (p: AskPage): AskPage => withQuestions(withAsks(p));
+  const later = (Array.isArray(o.later) ? o.later : []).filter(isLater).map((p): LaterPage => ({ ...read(p), act: p.act }));
+  return { v: 1, game: String(o.game ?? ""), title: String(o.title ?? ""), build: String(o.build ?? ""), pages: o.pages.filter(isPage).map(read), ...(later.length === 0 ? {} : { later }) };
 }
 
 /**
@@ -101,14 +106,15 @@ export type WhyBody = { readonly action: string | null; readonly reason: string 
 export type ModelAnswer = { readonly answer: string; readonly pages: readonly string[]; readonly held: boolean };
 
 /**
- * Asks the site's model. `state` goes only with a Why. Null for anything but a 200 with an answer: the caller keeps the
- * wiki's own answer.
+ * Asks the site's model. `state` goes only with a Why; `act` is how far this player's runs have come, by which the
+ * endpoint opens the pages the file holds back, as the panel does (an endpoint from before reads past it). Null for
+ * anything but a 200 with an answer: the caller keeps the wiki's own answer.
  */
-export async function askModel(q: string, opts: { readonly kind?: "ask" | "why"; readonly state?: WhyBody; readonly fetch?: Fetch; readonly ms?: number } = {}): Promise<ModelAnswer | null> {
+export async function askModel(q: string, opts: { readonly kind?: "ask" | "why"; readonly state?: WhyBody; readonly act?: number; readonly fetch?: Fetch; readonly ms?: number } = {}): Promise<ModelAnswer | null> {
   const question = cutQuestion(q);
   if (!/[\p{L}\p{N}]/u.test(question)) return null;
   const kind = opts.kind ?? "ask";
-  const body = { q: question, kind, ...(kind === "why" && opts.state !== undefined ? { state: opts.state } : {}) };
+  const body = { q: question, kind, ...(kind === "why" && opts.state !== undefined ? { state: opts.state } : {}), ...(opts.act === undefined ? {} : { act: opts.act }) };
   const get = opts.fetch ?? ((u: string, i?: RequestInit) => fetch(u, i));
   const stop = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;

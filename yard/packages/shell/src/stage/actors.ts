@@ -58,6 +58,11 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
   return p;
 }
 
+/** Loads every pose of the figures named, through the same table the stage draws from (`ShellParts.load`). */
+export function loadFigures(game: { readonly art: ArtTable; readonly stage: Pick<StageTable, "poses"> }, figures: readonly string[]): void {
+  for (const key of figures) for (const pose of game.stage.poses(key)) void loadPose(game.art, key, pose);
+}
+
 /** The outline's width round a figure, in the stage's pixels: thin. */
 const OUTLINE_PX = 1.6;
 
@@ -116,6 +121,9 @@ function headOf(a: PoseArt, k: number): { readonly x: number; readonly up: numbe
   return { x: ((a.headLeft + a.headRight) / 2 - a.feetX) * k, up: (a.bottom - a.top) * k };
 }
 
+/** How far into a drawing shorter than its rest's a blow lands, from its front edge to its feet's middle. */
+const IN_SKIN = 0.3;
+
 export class ActorView {
   readonly root = new Container();
   readonly body = new Sprite();
@@ -134,6 +142,8 @@ export class ActorView {
    */
   private keyline: Container | null = null;
   private rim: Container | null = null;
+  /** What the game's scenery draws on the drawing (stage/scenery.ts `dress`), over it and moving with it, or null. */
+  private over: Container | null = null;
   /** The split defeat's two tinted copies. */
   private split: Container | null = null;
   private readonly arts = new Map<string, PoseArt>();
@@ -144,6 +154,10 @@ export class ActorView {
   /** The size the rings were last drawn at. */
   private ringsAt = "";
   private loading = "";
+  /** Whether every picture of the figure being loaded has landed or failed. */
+  private landed = false;
+  /** Whether a frame was laid out before its picture was here: it walks in once it is (app.ts). */
+  awaited = false;
   private readonly tokens: StageTokens;
   destroyed = false;
 
@@ -167,6 +181,7 @@ export class ActorView {
     this.loading = key;
     this.arts.clear();
     this.idle = null;
+    this.landed = false;
     const mine = () => !this.destroyed && this.loading === key;
     const here = (pose: string) => {
       const url = art.figure(key, pose);
@@ -194,7 +209,16 @@ export class ActorView {
       const a = await loadPose(art, key, pose);
       if (a !== null && mine()) this.arts.set(pose, a);
     });
+    // Neither its picture nor its stand-in will come once both have been asked for and neither is here.
+    void Promise.all([...until, first]).then(() => {
+      if (mine()) this.landed = true;
+    });
     return [...until, first, ...others];
+  }
+
+  /** Whether the figure is drawn where it stands: its idle's picture is here, or none of its pictures will come. */
+  get seen(): boolean {
+    return this.idle !== null || this.landed;
   }
 
   /** The figure's pixels per texture pixel: its idle drawn at the scene's height for it. */
@@ -254,7 +278,7 @@ export class ActorView {
       this.body.anchor.set(art.feetX / art.width, art.bottom / art.height);
     }
     this.body.visible = true;
-    this.floor.visible = true;
+    this.floor.visible = r.looks.floor !== false && r.rides === null;
     const back = this.returning(s, art, k);
     this.root.position.set(s.x + back.dx, s.y);
     this.root.rotation = s.rotation;
@@ -286,7 +310,7 @@ export class ActorView {
     const lean = Math.max(-1, Math.min(1, -this.root.skew.x / SHADOW_LEAN));
     const widen = 1 + SHADOW_WIDEN * Math.abs(lean);
     this.shadow.alpha = 1 - s.drain * 0.5;
-    this.shadow.position.set(s.x + Math.sign(lean) * shadowW * (widen - 1), s.ground);
+    this.shadow.position.set(s.x + (s.under ?? 0) + Math.sign(lean) * shadowW * (widen - 1), s.ground);
     this.shadow.scale.set((shadowW * widen) / UNIT, Math.max(3, shadowW * 0.12) / UNIT);
     this.drawPool(pool, s, shadowW, r.height);
   }
@@ -480,6 +504,32 @@ export class ActorView {
     });
   }
 
+  /**
+   * The layer the game's scenery draws on this figure's drawing (stage/scenery.ts `dress`), laid over the drawing as it
+   * is drawn this frame, in the drawing's own px from its corner, in its tint and its flash; and what is drawn under it.
+   * Null until the drawing has loaded.
+   */
+  dress(): { readonly pose: PoseArt; readonly layer: Container } | null {
+    const art = this.shown;
+    if (art === null || !this.body.visible) return null;
+    this.over ??= this.fig.addChild(new Container());
+    this.over.pivot.set(art.feetX, art.bottom);
+    this.over.scale.copyFrom(this.body.scale);
+    this.over.tint = this.body.tint;
+    const filters = this.body.filters ?? [];
+    if ((this.over.filters ?? []).length !== filters.length || (this.over.filters ?? [])[0] !== filters[0]) this.over.filters = [...filters];
+    return { pose: art, layer: this.over };
+  }
+
+  /**
+   * The scenery's layer has the whole figure in it this frame (`Scenery.dress`): its own drawing is left out, however it
+   * was drawn, and the line round it with it.
+   */
+  bare(): void {
+    this.body.renderable = false;
+    for (const c of [this.mesh, this.keyline, this.rim]) if (c !== null) c.visible = false;
+  }
+
   /** Whether a fallen figure is drawn draining now: its body masked to the part still standing. */
   draining(): boolean {
     return this.fig.mask != null;
@@ -513,7 +563,10 @@ export class ActorView {
     const k = this.scaleOf(r);
     const h = idle === null || k === 0 ? r.height : (idle.bottom - idle.top) * k;
     const w = idle === null || k === 0 ? r.height * 0.4 : (idle.right - idle.left) * k;
-    return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front: s.x + r.side * w * 0.5, width: w, height: h, side: r.side, tip: this.tip(s, r) };
+    const front = s.x + r.side * w * 0.5;
+    const art = this.arts.get(s.pose) ?? idle;
+    const edge = art === null || k === 0 ? front : s.x + ((r.side === 1 ? art.right : art.left) - art.feetX) * k * s.sx;
+    return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front, skin: (front - edge) * r.side > 0 ? edge + (s.x - edge) * IN_SKIN : front, width: w, height: h, side: r.side, tip: this.tip(s, r) };
   }
 
   /**

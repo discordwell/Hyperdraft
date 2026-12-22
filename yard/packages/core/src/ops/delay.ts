@@ -21,6 +21,7 @@ export const delay: OpModule<"delay"> = {
   },
   text(op, tc) {
     // It happens next turn, so a count in it is read then: it prints as its rule.
-    return `next turn, ${clauses(later(tc), op.effect)}`;
+    // "Next turn, your spend limit is 1 higher": the turn is named once.
+    return `next turn, ${clauses(later(tc), op.effect).replace(/(spend limit is \d+ (?:higher|lower)) this turn/, "$1")}`;
   },
 };

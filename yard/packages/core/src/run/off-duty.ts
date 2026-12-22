@@ -144,9 +144,15 @@ export function studyAction(sim: Sim, action: Action): void {
 
 /** Raises a card in the deck one tier, as Study does and a module's act between fights may (X4b): a new instance, and its event. */
 export function raiseTier(sim: Sim, uid: CardUid): void {
-  const card = cardOf(sim.state.run, uid);
-  sim.state.run.deck[uid] = { ...card, tier: card.tier + 1 };
-  sim.log.emit({ e: "cardUpgraded", card: uid });
+  const run = sim.state.run;
+  const card = cardOf(run, uid);
+  const tier = card.tier + 1;
+  // A relic that takes every copy along (`Economy` "fixCopies"): each below the tier comes up to it.
+  const copies = economyValue(sim.game, run, "fixCopies") > 0 ? deckCards(run).filter((c) => c.uid !== uid && c.card === card.card && c.tier < tier) : [];
+  for (const c of [card, ...copies]) {
+    run.deck[c.uid] = { ...c, tier };
+    sim.log.emit({ e: "cardUpgraded", card: c.uid });
+  }
 }
 
 /** The highest tier an upgrade reaches (Tuning.topTier): 1 unless the game says otherwise. */

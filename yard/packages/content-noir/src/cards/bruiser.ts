@@ -9,7 +9,7 @@
 
 import type { Amount, CardDef, Condition, Count, Effect, HabitFace, Op, StaticMod, Trigger } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, draw, drink, face, fill, gainEnergy, player } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, drink, face, fill, gainEnergy, perAttacker, player } from "../dsl.ts";
 
 const grit: Count = { count: "statusStacks", status: "grit", target: player };
 const perGrit = (per: number, base = 0): Amount => ({ base, per, of: grit });
@@ -37,7 +37,7 @@ const meanDrunk: Trigger = { on: "drinkPlayed", when: null, effect: [gainGrit(2)
 // Temper is the Bruiser's Demon Form, a temper that gets worse every round. Its old trigger (Grit when an enemy put a
 // status on you, stopping at 5) fired in 1 fight of 4,800 (tune-damage-census).
 const badTemper = (n: number): Trigger => ({ on: "turnStart", when: null, effect: [gainGrit(n)] });
-const backAlley: Trigger = { on: "enemyDefeated", when: null, effect: [gainEnergy(1), draw(1)] };
+const backAlley = (times: number): Trigger => ({ on: "enemyAttacked", when: null, effect: [damage(8, { times, target: { sel: "subject" } })] });
 
 // The doubled pool's Bruiser triggers. Hothead is the deck's second power: Bad Temper pays for Grit held, this for
 // each time Grit arrives (form F4 prints "Whenever you gain Grit"; form F5 lets its own 2 Grit deal its 6).
@@ -77,8 +77,8 @@ export const bruiserCards: readonly CardDef[] = [
   },
   {
     id: cardId("knuckle_up"), name: "Knuckle Up", rarity: "uncommon", archetype: "bruiser", type: "skill", symbols: ["boot"],
-    base: face(1, [{ op: "gainGrit", n: 3 }], ["exhaust"]),
-    upgraded: face(1, [{ op: "gainGrit", n: 4 }]),
+    base: face(1, [{ op: "gainGrit", n: perAttacker(1, 1) }]),
+    upgraded: face(1, [{ op: "gainGrit", n: perAttacker(2, 1) }]),
   },
   {
     id: cardId("combination"), name: "Combination", rarity: "uncommon", archetype: "bruiser", type: "attack", symbols: ["boot"],
@@ -127,8 +127,8 @@ export const bruiserCards: readonly CardDef[] = [
   },
   {
     id: cardId("back_alley_rules"), name: "Back Alley Rules", rarity: "rare", archetype: "bruiser", type: "habit", symbols: ["book"],
-    base: habit(1, backAlley),
-    upgraded: habit(0, backAlley),
+    base: habit(1, backAlley(1)),
+    upgraded: habit(1, backAlley(2)),
   },
   // 2026-12-19, the owner: "I'd like you to try doubling the number of cards!" The Bruiser's 13 of the doubled pool.
   {

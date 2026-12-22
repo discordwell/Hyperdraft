@@ -24,6 +24,7 @@ export const OBJECTS = {
   sheet: "M-10 -13h15l5 5v21h-20z M-6 -4h12 M-6 0h12 M-6 4h8 M5 -13v5h5",
   poster: "M-12 -13h24v26h-24z M-5 -5a5 5 0 1 0 10 0a5 5 0 1 0 -10 0 M-8 6h16 M-6 10h12",
   blade: "M-17 3h13v5h-13z M-4 4l20 -11l-7 10z",
+  dynamite: "M-18 -1h22v9h-22z M-13 -1v9 M4 3c6 0 4 -8 9 -8 M13 -11v3 M13 -2v3 M7 -5h3 M16 -5h3",
   matchbook: "M-12 -6h24v15h-24z M-12 0h24 M-6 -6v-7 M0 -6v-7 M6 -6v-7",
   key: "M-15 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0 M-5 0h19 M10 0v5 M14 0v4",
   cards: "M-13 -7h14v20h-14z M-3 -13h14v20h-14z",
@@ -100,6 +101,8 @@ export type ObjectName = keyof typeof OBJECTS;
 
 /** Words in a name, first match wins; more particular words come first. */
 const LEXICON: readonly (readonly [RegExp, ObjectName])[] = [
+  [/lit stick/, "dynamite"],
+  [/company credit/, "ticket"],
   // The doubled pool's names (2026-12-20), before the words they would else fall to: a Fight Card is no calling card, a
   // Shot Glass and a Bar Napkin no bar tab, a Roll of Nickels no coin.
   [/fight card/, "bell"],

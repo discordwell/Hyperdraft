@@ -21,12 +21,12 @@ const raised = (t: { readonly signs: readonly { readonly kind: string; readonly 
 const hope = (s: GameState) => foesOwn(read(s, game), courseIn(s, game)).raises.map((r) => r.health);
 
 /** A Miner one Pick fells, who strikes nothing: he has lost his move. */
-const MINER = { key: "household", hp: 1, stilled: true } as const;
+const MINER = { key: "household", full: 100, hp: 1, stilled: true } as const;
 const fight = (foes: readonly FoePut[], row: Row = ["pick"]): FoeFight => foeFight(foes, row, { hard: true, lit: true });
 
 describe("the Mender gets a fallen foe up, and strikes as well", () => {
   it("the Menders' Yard, by hand: 62, then both Miners in one Work with him 24 short: one is up whole and without a crack, his Hammer falls too, and the third Work wins it", () => {
-    const f = foeFight([{ key: "household", move: "Pick" }, { key: "household", move: "Two Blows" }, { key: "tender" }], [two("brace"), two("brace"), two("wall"), null, two("wedge"), two("hail")], { hard: true, lit: true });
+    const f = foeFight([{ key: "household", full: 100, move: "Pick" }, { key: "household", full: 100, move: "Two Blows" }, { key: "tender", full: 200 }], [two("brace"), two("brace"), two("wall"), null, two("wedge"), two("hail")], { hard: true, lit: true });
     const [first, second, mender] = f.foes as readonly [number, number, number];
     const one = asShown(f);
     expect([one.next.run.hp, f.foes.map((uid) => has(one.next, uid, CRACKS)! > 0)]).toEqual([62, [true, true, true]]);

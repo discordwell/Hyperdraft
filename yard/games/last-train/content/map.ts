@@ -89,6 +89,9 @@ export const CHART: MapRules = {
   unknown: keyWord("unknown"),
   rows: 11,
   width: [2, 4],
+  // The chart is shown before every stop, the one way on among them, and waits for the player's press. Regression (a
+  // player's look, 2026-12-21): the train went by itself to the water, the last shop and the Devil.
+  waits: ["rooms"],
   spacing: {
     through: { 0: "open", 10: "water" },
     beforeLast: ["water"],

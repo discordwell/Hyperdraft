@@ -146,6 +146,21 @@ describe("the effects layer", () => {
     expect(popText(guard)).toBe("+5");
   });
 
+  // Regression (last-train, 2026-12-21): a blow Block stopped popped "-0", and one on a figure with no plate said nothing.
+  it("says what Block took of a blow it stopped, and a blow on a figure with no plate over its card", () => {
+    const { clock, fx, play } = make();
+    play(act("e1", "hero", { amount: 6, blocked: true }));
+    for (let i = 0; i < 60 && !fx.active().some((it) => it.kind === "pop"); i++) clock.advance(16);
+    const pop = fx.active().find((it) => it.kind === "pop");
+    expect(pop).toMatchObject({ of: "blocked", n: 6 });
+    const bare = make();
+    bare.page.delete('[data-plate-of="e1"]');
+    bare.page.set('[data-card-zone="e1"]', { x: 100, y: 50, w: 40, h: 30 });
+    bare.play(act("hero", "e1", { amount: 4 }));
+    for (let i = 0; i < 60 && !bare.fx.active().some((it) => it.kind === "pop"); i++) bare.clock.advance(16);
+    expect(bare.fx.active().find((it) => it.kind === "pop")).toMatchObject({ of: "hit", n: 4, at: { x: 120, y: 50 } });
+  });
+
   it("draws nothing at Instant, clears on a skip to the end, and keeps nothing once the replay has ended", () => {
     const instant = make("instant");
     instant.play(act("e1", "hero"));

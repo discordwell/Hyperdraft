@@ -46,6 +46,12 @@ export type ExampleReport = {
   readonly events: readonly EventBlock[];
 };
 
+/** The game for the start of an example whose enemies have been in the room a turn (`ExampleSetup.acting`). */
+export function alreadyActing(game: Game): Game {
+  const { firstInWait: _waits, ...tuning } = game.content.tuning;
+  return { ...game, content: { ...game.content, tuning } };
+}
+
 /**
  * The example's starting state: initialRun with the setup's deck (each card at its `tier` where given), HP, gold,
  * relics and flags; forced rolls from `shuffles` (rngKeys.shuffle(enc, i+1)), `picks` (rngKeys.statedIntent), `coins`
@@ -96,7 +102,7 @@ export function buildExampleState(game: Game, setup: ExampleSetup): GameState {
 
   if (setup.kit !== undefined) run.kit = setup.kit.map((f) => ({ ...f, from: "carried" as const, elite: false }));
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
-  const sim = { game, state, log: quietLog };
+  const sim = { game: setup.acting === true ? alreadyActing(game) : game, state, log: quietLog };
   startEncounter(sim, { caseId: setup.case, soured: false, street });
   finishEndedEncounters(sim);
   return state;

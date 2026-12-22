@@ -8,6 +8,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { dueOf, handUp } from "./shape.tsx";
 import type { CageThing, FoeSign, PlayPreview, ThingAfter } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -21,6 +22,10 @@ export type SignsProps = {
   readonly preview: PlayPreview | null;
   /** What the card held does whichever thing it goes to (`sureOf`). */
   readonly sure: readonly FoeSign[];
+  /** The Fright a Typewriter's noise gives each thing as the turn ends (`CageTurn.typed`), the card held played or not. */
+  readonly typed: Readonly<Record<string, number>>;
+  /** A card of his by uid, small, for the net that holds it. */
+  readonly small: (card: number) => { readonly name: string; readonly drawn: ReactNode; readonly w: number; readonly h: number } | null;
   /** Where his voice comes from, and the hand he plays a card with. */
   readonly mouth: Point;
   readonly hand: Point;
@@ -67,6 +72,18 @@ function Said(props: { readonly tip: TipWords; readonly at: Rect; readonly attrs
       {props.children}
     </span>
   );
+}
+
+/** A paper tag over a thing. */
+function Tag(props: { readonly faint: boolean; readonly u: number; readonly children: ReactNode }) {
+  const { u } = props;
+  return <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: "0.25em", height: 30 * u, padding: `0 ${10 * u}px`, borderRadius: 4, background: "var(--chip)", color: "var(--on-chip)", border: props.faint ? `2px dashed ${PALETTE.pink}` : `2px solid ${INK}`, fontSize: 18 * u, lineHeight: 1, whiteSpace: "nowrap", transform: "rotate(-2deg)" }}>{props.children}</span>;
+}
+
+/** Where a paper tag stands over a thing: over its next move, or beside that where the thing is so tall that the tag would lie on the lines said over the stage. */
+function tagAt(t: Signed, stage: Rect, u: number): Rect {
+  const over = { x: t.head.x - 74 * u, y: t.head.y - 78 * u, w: 148 * u, h: 34 * u };
+  return over.y >= stage.y + 50 * u ? over : { ...over, x: Math.min(t.head.x + 34 * u, stage.x + stage.w - over.w - 4 * u), y: t.head.y - 32 * u };
 }
 
 /** What a paper tag over a thing says of when it runs in. */
@@ -193,10 +210,15 @@ export function Signs(props: SignsProps) {
   const lands = landsOn(props.preview);
   const [aimed, guard] = [loose.find((t) => t.x.uid === lands?.from), loose.find((t) => t.x.uid === lands?.to)];
   const bend = aimed === undefined || guard === undefined ? null : ([aimed, guard] as const);
+  // What leans now, or with nothing leaning yet, what would once the card held has run something in.
+  const leaning = loose.filter((t) => t.x.leans === true);
+  const wouldLean = loose.filter((t) => props.preview !== null && t.after?.leans === true);
+  const leanN = leaning.length > 0 ? leaning.reduce((n, t) => n + t.x.push, 0) : wouldLean.reduce((n, t) => n + (t.after?.push ?? 0), 0);
   // One hush a side, however many of them stand there.
   const quiet = props.things.map((t) => t.x).filter((x) => x.foe?.ask === "quiet");
   const hushes = [true, false].flatMap((inside) => quiet.filter((x) => x.inCage === inside).slice(0, 1));
-  const ate = (uid: number): number | null => (props.preview?.does ?? props.sure).find((s) => s.foe === uid && (s.kind === "eatsInside" || s.kind === "eatsOutside"))?.n ?? null;
+  const does = props.preview?.does ?? props.sure;
+  const ate = (uid: number): number | null => does.find((s) => s.foe === uid && (s.kind === "eatsInside" || s.kind === "eatsOutside"))?.n ?? null;
   // Everyone who waited goes in behind the one it waited for. Only a play aimed for good says so, never the least of several.
   const runs = loose.filter((t) => props.preview?.runsIn.includes(t.x.uid) === true);
   const goes = runs.some((t) => handUp(t.x)) ? runs : [];
@@ -204,13 +226,40 @@ export function Signs(props: SignsProps) {
     <>
       {hushes.map((x) => <Hush key={String(x.inCage)} who={x.name} inside={x.inCage} eats={ate(x.uid)} cage={props.cage} stage={props.stage} mouth={props.mouth} u={u} />)}
       {bend !== null && <Bends hand={props.hand} aimed={bend[0].box} guard={bend[1].box} stage={props.stage} u={u} />}
+      {leanN > 0 && <Leans n={leanN} who={(leaning.length > 0 ? leaning : wouldLean).map((t) => t.x.name)} faint={leaning.length === 0} cage={props.cage} u={u} />}
+      {loose.map((t) => {
+        const cards = (t.x.foe?.holds ?? []).flatMap((c) => props.small(c) ?? []);
+        return cards.length === 0 ? null : <Net key={`net-${t.x.uid}`} who={t.x.name} cards={cards} by={t.box} stage={props.stage} u={u} />;
+      })}
+      {loose.map((t) => {
+        const cap = does.find((s) => s.kind === "caps" && "thing" in s.on && s.on.thing === t.x.uid)?.n;
+        return cap === undefined ? null : (
+          <Said key={`cap-${t.x.uid}`} tip={{ title: `${cap} Fright at most`, line: "One card gives it that much and no more, its Loud too. The rest of this card's Fright on it is lost." }} attrs={{ "data-cap": String(cap), "data-preview": "" }} at={tagAt(t, props.stage, u)} style={{ display: "flex", justifyContent: "center" }}>
+            <Tag faint u={u}>{cap} AT MOST</Tag>
+          </Said>
+        );
+      })}
       {goes.length > 0 && <Goes from={goes.map((t) => t.box)} cage={props.cage} stage={props.stage} u={u} />}
+      {props.things.flatMap((t) => {
+        const n = props.typed[String(t.x.uid)];
+        if (n === undefined) return [];
+        // Over what is loose, by its next move; on what is in the cage, where the moves stand in one row over the bars.
+        const at = t.x.inCage ? { x: t.box.x + t.box.w / 2 - 32 * u, y: t.box.y + t.box.h * 0.3 } : { x: Math.max(props.stage.x + 4 * u, t.head.x - 112 * u), y: t.head.y - 32 * u };
+        const tip = { title: `${n} more Fright as your turn ends`, line: "The Typewriter types your loudest card, and its noise lands on this one again." };
+        return [
+          <Said key={`typed-${t.x.uid}`} tip={tip} attrs={{ "data-typed-on": String(t.x.uid), "data-typed-n": String(n), "data-preview": "" }} at={{ ...at, w: 66 * u, h: 32 * u }} style={{ display: "flex", justifyContent: "center" }}>
+            <TypedSlip n={n} u={u} />
+          </Said>,
+        ];
+      })}
       {loose.map((t) => {
         const now = handUp(t.x);
         const then = t.after !== null && t.after.waits === true && !now;
         if (!now && !then) return null;
-        const keeper = t.x.keptBy ?? "something else";
-        const tip = { title: now ? "It's waiting" : "It will wait", line: `Its nerve is gone, and it can't run in while ${keeper} is loose. More Fright on it is panic.` };
+        const tip =
+          t.x.foe?.ask === "head"
+            ? { title: "It goes in last", line: "Everyone else who's loose has to run in before it. Fright past its nerve is panic." }
+            : { title: now ? "It's waiting" : "It will wait", line: `Its nerve is gone, and ${t.x.keptBy ?? "something in there"} keeps it out of the cage. More Fright on it is panic.` };
         return (
           <Said key={t.x.uid} tip={tip} attrs={{ "data-hand-up": String(t.x.uid), ...(now ? {} : { "data-preview": "" }) }} at={{ x: Math.min(t.head.x + 50 * u, props.stage.x + props.stage.w - w - 4 * u), y: t.head.y - 36 * u, w, h: w * 1.33 }}>
             <HandUp w={w} faint={!now} />
@@ -223,11 +272,136 @@ export function Signs(props: SignsProps) {
         const now = dueOf(t.x) !== null;
         const tip = { title: due === "tomorrow" ? "It waits until tomorrow" : "It runs in with your next card", line: due === "tomorrow" ? `It stays out of the cage today, and runs in with your next turn's first card. It will push with ${t.x.push}.` : `It runs in as the next card you play is done, whatever the card is. It will push with ${t.x.push}.` };
         return (
-          <Said key={t.x.uid} tip={tip} attrs={{ "data-due": due, "data-due-of": String(t.x.uid), ...(now ? {} : { "data-preview": "" }) }} at={{ x: t.head.x - 74 * u, y: t.head.y - 78 * u, w: 148 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
-            <span className="display" style={{ display: "inline-flex", alignItems: "center", height: 30 * u, padding: `0 ${10 * u}px`, borderRadius: 4, background: "var(--chip)", color: "var(--on-chip)", border: now ? `2px solid ${INK}` : `2px dashed ${PALETTE.pink}`, fontSize: 18 * u, lineHeight: 1, whiteSpace: "nowrap", transform: "rotate(-2deg)" }}>{DUE_WORDS[due]}</span>
+          <Said key={t.x.uid} tip={tip} attrs={{ "data-due": due, "data-due-of": String(t.x.uid), ...(now ? {} : { "data-preview": "" }) }} at={tagAt(t, props.stage, u)} style={{ display: "flex", justifyContent: "center" }}>
+            <Tag faint={!now} u={u}>{DUE_WORDS[due]}</Tag>
           </Said>
         );
       })}
     </>
+  );
+}
+
+/** What the Clerks loose now would cut him for a card, all of them together, of its plays as they would go; null for a card in order. One that runs the Clerk in is cut on its other plays alone. */
+export function cutOf(plays: readonly (PlayPreview | null)[], card: number): FoeSign | null {
+  const cuts = plays.map((p) => (p?.does ?? []).filter((s) => s.kind === "cuts" && "card" in s.on && s.on.card === card));
+  const all = cuts.map((of) => of.reduce((n, s) => n + (s.n ?? 0), 0));
+  const most = all.indexOf(Math.max(0, ...all));
+  return all[most] === undefined || all[most] === 0 ? null : { ...cuts[most]![0]!, n: all[most]! };
+}
+
+/** The Clerk's red stamp on a card out of order, with what he cuts him for. The card's own hover says it in words. */
+export function CutStamp(props: { readonly n: number; readonly w: number; readonly h: number; readonly spine: boolean }) {
+  const small = props.spine || props.w < 110;
+  const w = small ? Math.min(44, props.w - 4) : 92;
+  const h = small ? 28 : 50;
+  const px = small ? 17 : 32;
+  return (
+    <span data-cut={String(props.n)} data-preview="" aria-hidden="true" className="display" style={{ position: "absolute", left: small ? 2 : (props.w - w) / 2, top: props.h * (small ? 0.3 : 0.39) - h / 2, width: w, height: h, boxSizing: "border-box", padding: 3, borderRadius: 6, border: `3px solid ${PALETTE.greaseRed}`, background: "color-mix(in srgb, var(--chip) 88%, transparent)", color: PALETTE.greaseRed, transform: "rotate(-11deg)", pointerEvents: "none" }}>
+      <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: small ? 1 : 4, width: "100%", height: "100%", boxSizing: "border-box", border: `1.5px solid ${PALETTE.greaseRed}`, borderRadius: 3, fontSize: px, lineHeight: 1 }}>
+        <Glyph name="hit" size={px} />
+        {props.n}
+      </span>
+    </span>
+  );
+}
+
+/** By a hand the Clerk has filed: it lies A to Z. */
+export function FiledTab(props: { readonly x: number }) {
+  const tip = useTip({ title: "Your hand is in order", line: "It lies from A to Z while a Clerk is loose, as he files it: letters alone, without A, An or The in front." });
+  return (
+    <span {...tip} data-hand-filed="" role="img" aria-label="Your hand lies from A to Z" className="display" style={{ position: "absolute", left: props.x - 20, top: -13, zIndex: 60, display: "inline-flex", alignItems: "center", height: 24, padding: "0 7px", borderRadius: 4, border: `2px solid ${PALETTE.greaseRed}`, background: "var(--chip)", color: PALETTE.greaseRed, fontSize: 15, lineHeight: 1, whiteSpace: "nowrap", transform: "rotate(-4deg)" }}>
+      A TO Z
+    </span>
+  );
+}
+
+/** The push of what leans on the bars from outside (mechanics/cage/foes/big_moth.ts), at the foot of the cage's far bars: a wide arrow against them, with its number. */
+function Leans(props: { readonly n: number; readonly who: readonly string[]; readonly faint: boolean; readonly cage: Rect; readonly u: number }) {
+  const { n, faint, cage, u } = props;
+  const [w, h] = [92 * u, 50 * u];
+  const arrow = "M2 25L30 3V14H88V36H30V47Z";
+  const one = props.who.length === 1;
+  const tip = { title: `Pushes from outside: ${n}`, line: `${nameList(props.who)} ${one ? "pushes" : "push"} on the bars from out here while anything is in the cage. The door counts it.` };
+  return (
+    <Said tip={tip} attrs={{ "data-leans": String(n), ...(faint ? { "data-preview": "" } : {}) }} at={{ x: cage.x + cage.w - 8 * u, y: cage.y + cage.h * 0.66, w, h }}>
+      <svg width={w} height={h} viewBox="0 0 92 50" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+        <path d={arrow} fill={PALETTE.lemon} stroke={faint ? PALETTE.pink : INK} strokeWidth={faint ? 3 : 3.5} strokeLinejoin="round" strokeDasharray={faint ? "6 4" : undefined} />
+      </svg>
+      <span className="display" style={{ position: "absolute", left: 26 * u, right: 6 * u, top: 0, bottom: 0, display: "flex", alignItems: "center", justifyContent: "center", color: INK, fontSize: 24 * u, lineHeight: 1 }}>{n}</span>
+    </Said>
+  );
+}
+
+/** A guard's net with his cards in it (mechanics/cage/foes/security.ts), hung at the guard's side. */
+function Net(props: { readonly who: string; readonly cards: readonly NonNullable<ReturnType<SignsProps["small"]>>[]; readonly by: Rect; readonly stage: Rect; readonly u: number }) {
+  const { cards, by, stage, u } = props;
+  const [cw, ch] = [Math.max(...cards.map((c) => c.w)), Math.max(...cards.map((c) => c.h))];
+  const step = cw * 0.62;
+  const [pad, top] = [12 * u, 30 * u];
+  const w = cw + step * (cards.length - 1) + 2 * pad;
+  const h = ch + top + pad;
+  const x = Math.max(stage.x + 4 * u, by.x - w * 0.45);
+  const y = Math.min(stage.y + stage.h - h - 4 * u, by.y + by.h * 0.36);
+  const bag = `M${w / 2 - 9} 14C${w * 0.2} 18 2 ${top} 3 ${top + ch * 0.5}C4 ${h - 6} ${w * 0.2} ${h - 2} ${w / 2} ${h - 2}S${w - 4} ${h - 6} ${w - 3} ${top + ch * 0.5}C${w - 2} ${top} ${w * 0.8} 18 ${w / 2 + 9} 14Z`;
+  const id = `net-${Math.round(by.x)}`;
+  const gap = 25 * u;
+  const cords = Array.from({ length: Math.ceil((w + h) / gap) }, (_, i) => `M${i * gap - h} 0L${i * gap} ${h}M${i * gap} 0L${i * gap - h} ${h}`).join("");
+  const names = nameList(cards.map((c) => c.name));
+  const tip = { title: "In his net", line: `${props.who} has ${names}. ${cards.length === 1 ? "It comes" : "They come"} back to your hand as he runs into the cage.` };
+  return (
+    <Said tip={tip} attrs={{ "data-net": String(cards.length) }} at={{ x, y, w, h }}>
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+        <path d={bag} fill={INK} fillOpacity={0.42} />
+      </svg>
+      {cards.map((c, i) => (
+        <span key={c.name + String(i)} aria-hidden="true" style={{ position: "absolute", left: pad + i * step, top, width: c.w, height: c.h, transform: `rotate(${(i - (cards.length - 1) / 2) * 7}deg)`, pointerEvents: "none" }}>
+          {c.drawn}
+        </span>
+      ))}
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+        <clipPath id={id}><path d={bag} /></clipPath>
+        <g clipPath={`url(#${id})`} fill="none">
+          <path d={cords} stroke={INK} strokeWidth={3 * u} strokeOpacity={0.6} />
+          <path d={cords} stroke={PALETTE.steel} strokeWidth={1.6 * u} />
+        </g>
+        <path d={bag} fill="none" stroke={INK} strokeWidth={5 * u} strokeLinejoin="round" />
+        <path d={bag} fill="none" stroke={PALETTE.steel} strokeWidth={2 * u} strokeLinejoin="round" />
+        <path d={`M${w / 2 - 9} 14L${w / 2} 0L${w / 2 + 9} 14Z`} fill={PALETTE.steel} stroke={INK} strokeWidth={3 * u} strokeLinejoin="round" />
+      </svg>
+    </Said>
+  );
+}
+
+/** What the Typewriter types, on a slip of its paper with the holes down both sides: his noise, once more. */
+function TypedSlip(props: { readonly n: number; readonly u: number }) {
+  const { n, u } = props;
+  const holes: CSSProperties = { width: 5 * u, alignSelf: "stretch", backgroundImage: `radial-gradient(circle at 50% 50%, ${PALETTE.steelDark} 0 ${1.6 * u}px, transparent ${1.9 * u}px)`, backgroundSize: `${5 * u}px ${8 * u}px` };
+  return (
+    <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, height: 30 * u, boxSizing: "border-box", padding: `0 ${3 * u}px`, background: "var(--chip)", color: "var(--on-chip)", border: `2px solid ${INK}`, borderRadius: 3, fontSize: 18 * u, lineHeight: 1, whiteSpace: "nowrap" }}>
+      <span style={holes} />
+      <Glyph name="loud" size={17 * u} />+{n}
+      <span style={holes} />
+    </span>
+  );
+}
+
+/** The card a Typewriter would type as the turn ends, by uid, with its noise and how many of them type it. */
+export function typedCard(signs: readonly FoeSign[]): { readonly card: number; readonly n: number; readonly times: number } | null {
+  const by = signs.filter((s) => s.kind === "types");
+  const first = by[0];
+  return first === undefined || !("card" in first.on) ? null : { card: first.on.card, n: first.n ?? 0, times: by.length };
+}
+
+/** On the card a Typewriter would type: one of its keys, struck, with the card's noise on it. */
+export function TypedKey(props: { readonly n: number; readonly times: number; readonly size: number; readonly style?: CSSProperties }) {
+  const { n, times, size } = props;
+  const again = times > 1 ? ` ${numberWord(times)} times` : " again";
+  const tip = useTip({ title: `Your loudest card: Loud ${n}`, line: `The Typewriter types it as your turn ends, and its noise lands${again}.` }, { focusable: false });
+  return (
+    <span {...tip} data-typed={String(n)} data-preview="" role="img" aria-label={`The Typewriter types this card: Loud ${n}${again}`} className="display" style={{ position: "absolute", width: size, height: size, boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 1, borderRadius: size / 2, background: PALETTE.ink, color: PALETTE.paper, border: `${Math.max(2, size * 0.08)}px solid ${PALETTE.steel}`, boxShadow: `0 0 0 2px ${PALETTE.ink}, 0 4px 0 2px ${PALETTE.steelDark}`, fontSize: size * 0.42, lineHeight: 1, ...props.style }}>
+      <Glyph name="loud" size={size * 0.38} />
+      {n}
+      {times > 1 && <span style={{ fontSize: size * 0.26 }}>×{times}</span>}
+    </span>
   );
 }

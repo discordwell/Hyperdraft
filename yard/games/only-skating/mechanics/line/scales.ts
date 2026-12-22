@@ -15,6 +15,7 @@ export const scaleOf = (k: CountKey): string => COUNTS[k].scale;
 export const SCALES_SAID: Readonly<Record<string, string | RegExp>> = Object.fromEntries(
   (Object.keys(COUNTS) as CountKey[]).map((k) => {
     // The session arm counts blessings awake.
+    if (k === "spent") return [COUNTS[k].scale, /\bfor (?:each one|every \d+)\b/i];
     if (k === "blessings") return [COUNTS[k].scale, /\bfor each blessing (?:you hold|awake)\b/i];
     return [COUNTS[k].scale, COUNTS[k].noun === true ? new RegExp(`\\b${COUNTS[k].said}\\b`, "i") : COUNTS[k].said];
   }),

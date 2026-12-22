@@ -70,7 +70,7 @@ describe("payback (LN280's first number)", () => {
   });
 });
 
-describe("every flatcar against half (LN280's fourth number)", () => {
+describe("every carriage against half (LN280's fourth number)", () => {
   it("reads health and wins the half train gives up, by act", () => {
     const s = M.spread([
       fight({ tag: "spread-full", act: 2, hpEnd: 60 }),
@@ -91,7 +91,7 @@ describe("every flatcar against half (LN280's fourth number)", () => {
 });
 
 describe("the forks' measures", () => {
-  it("first-fire: the starter's growth, the hands that clear the line, Act 1's share", () => {
+  it("first-activate: the starter's growth, the hands that clear the line, Act 1's share", () => {
     const base = [dummy({ dealt: [10, 10, 10, 0, 0, 0, 20, 20, 20] })];
     const hand = (seed: number, late: number) => dummy({ tag: "hand", seed, hand: ["rivet_gun", "mail_car", "cowcatcher"], dealt: [10, 10, 10, 0, 0, 0, late, late, late] });
     const m = M.firstFire(records({ dummies: [...base, hand(1, 30), hand(2, 20)] }), W, 2.5);

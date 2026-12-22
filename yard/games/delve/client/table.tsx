@@ -2162,7 +2162,20 @@ export function besideShown(m: Pick<Model, "obs" | "shown" | "view">): readonly 
   const fired = m.view?.fired ?? 0;
   const fires = o.turn?.fires.length ?? 0;
   const newest = fired > 0 && fired >= fires && m.obs !== null && sameFight(o.inner, m.obs.inner) ? m.obs : o;
-  const items = courseOf(newest)?.beside ?? courseOf(o)?.beside ?? [];
+  const here = courseOf(o)?.beside ?? [], next = courseOf(newest)?.beside ?? here;
+  // What a foe takes from there on its own turn stands until it does (2026-12-22, the Lamp-thief: her light went as the last
+  // card fired): one that stood there already, and one this Work set there.
+  const deck = newest.inner.run.deck, played = playedGame(o.inner);
+  const setThere = (uid: number): CourseView["beside"][number] | undefined => {
+    const c = deck.find((x) => (x.uid as unknown as number) === uid), data = c === undefined ? null : cardData(played, c.card);
+    return c !== undefined && data !== null && goesBeside(data, courseTuning(played)) ? { uid, name: c.name, n: 0, grows: 0 } : undefined;
+  };
+  const taken = newest === o ? [] : (o.turn?.after.signs ?? []).flatMap(({ kind, on }) => {
+    if ((kind !== "takes" && kind !== "eats") || !("light" in on) || next.some((b) => b.uid === on.light)) return [];
+    const b = here.find((x) => x.uid === on.light) ?? setThere(on.light);
+    return b === undefined ? [] : [b];
+  });
+  const items = [...here.flatMap((b) => next.find((x) => x.uid === b.uid) ?? taken.find((x) => x.uid === b.uid) ?? []), ...[...next, ...taken].filter((b) => !here.some((x) => x.uid === b.uid))];
   return items.map((b) => ({ ...b, card: newest.inner.run.deck.find((c) => (c.uid as unknown as number) === b.uid)?.card ?? null }));
 }
 

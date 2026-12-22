@@ -9,7 +9,7 @@
 
 import type { Amount, CardDef, Condition, Count, Effect, HabitFace, Keyword, Op, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, damage, draw, drink, face, fill, gainEnergy, scry } from "../dsl.ts";
+import { allEnemies, apply, block, damage, draw, drink, face, fill, gainEnergy, player, scry } from "../dsl.ts";
 
 const per = (of: Count, p = 1, base = 0) => ({ base, per: p, of });
 const delay = (...effect: Op[]): Op => ({ op: "delay", effect });
@@ -17,15 +17,13 @@ const spentFace = (cost: number, effect: Effect, spent: Effect, keywords: readon
 const habitFace = (cost: number, passives: Passives): HabitFace => ({ ...face(cost, []), passives });
 
 const exhausted: Count = { count: "exhausted" };
+const spentSoFar: Count = { count: "spentThisEncounter" };
 
 const oldPartner: Passives = {
   triggers: [{ on: "turnEnd", when: { cond: "compare", of: { count: "energy" }, atLeast: 1 }, effect: [fill(1)] }],
   statics: [],
 };
-const nightShift: Passives = {
-  triggers: [],
-  statics: [{ mod: "drawPerTurn", delta: 1 }, { mod: "spendLimitAlways", delta: -1 }],
-};
+const nightShift: Passives = { triggers: [], statics: [{ mod: "blockStays" }, { mod: "spendLimitAlways", delta: -1 }] };
 
 // The doubled pool's (plan 2026-12-19, section 4, Drinks and Neutral).
 const drunk: Count = { count: "drunk" };
@@ -121,8 +119,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("bathtub_gin"), name: "Bathtub Gin", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["wild"],
-    base: face(0, [gainEnergy(3), drink(2)], ["exhaust"]),
-    upgraded: face(0, [gainEnergy(3), drink(2)]),
+    base: spentFace(0, [gainEnergy(3), drink(2)], [apply("shaken", 2, allEnemies)], ["exhaust"]),
+    upgraded: spentFace(0, [gainEnergy(3), drink(2)], [apply("shaken", 2, allEnemies)]),
   },
   {
     id: cardId("sacramental_wine"), name: "Sacramental Wine", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["book"],
@@ -143,8 +141,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("burned_bridges"), name: "Burned Bridges", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["book"],
-    base: face(1, [damage(per(exhausted, 4, 4))]),
-    upgraded: face(1, [damage(per(exhausted, 5, 5))]),
+    base: face(1, [damage(20), { op: "spendLimit", delta: -1, lasts: "turn" }]),
+    upgraded: face(1, [damage(28), { op: "spendLimit", delta: -1, lasts: "turn" }]),
   },
   {
     id: cardId("clear_your_head"), name: "Clear Your Head", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],
@@ -173,8 +171,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("crowd_control"), name: "Crowd Control", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["key"],
-    base: face(1, [block(per({ count: "enemies" }, 3))]),
-    upgraded: face(1, [block(per({ count: "enemies" }, 4))]),
+    base: spentFace(1, [block(per({ count: "enemies" }, 3))], [damage(per({ count: "enemies" }, 2), { target: allEnemies })]),
+    upgraded: spentFace(1, [block(per({ count: "enemies" }, 4))], [damage(per({ count: "enemies" }, 3), { target: allEnemies })]),
   },
   {
     id: cardId("smoking_gun"), name: "Smoking Gun", rarity: "rare", archetype: "neutral", type: "attack", symbols: ["boot", "lens"],
@@ -183,13 +181,13 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("double_shift"), name: "Double Shift", rarity: "rare", archetype: "neutral", type: "skill", symbols: ["wild"],
-    base: face(1, [{ op: "spendLimit", delta: 2, lasts: "turn" }], ["exhaust"]),
-    upgraded: face(0, [{ op: "spendLimit", delta: 2, lasts: "turn" }], ["exhaust"]),
+    base: face(1, [{ op: "twice" }]),
+    upgraded: face(0, [{ op: "twice" }]),
   },
   {
     id: cardId("snap_judgment"), name: "Snap Judgment", rarity: "rare", archetype: "neutral", type: "skill", symbols: ["lens"],
-    base: face(1, [gainEnergy(per({ count: "playedThisTurn" }))], ["exhaust"]),
-    upgraded: face(0, [gainEnergy(per({ count: "playedThisTurn" }))], ["exhaust"]),
+    base: face(1, [fill(per({ count: "playedThisTurn" }))], ["exhaust"]),
+    upgraded: face(0, [fill(per({ count: "playedThisTurn" }))], ["exhaust"]),
   },
   {
     id: cardId("old_partner"), name: "Old Partner", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["lips", "key"],
@@ -198,21 +196,19 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("night_shift"), name: "Night Shift", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["boot"],
-    base: habitFace(1, nightShift),
-    upgraded: habitFace(0, nightShift),
+    base: habitWith(1, nightShift),
+    upgraded: habitWith(1, nightShift, [block(10)]),
   },
   // 2026-12-19, the owner: "I'd like you to try doubling the number of cards!" The doubled pool's 8 drinks (U11).
   {
     id: cardId("red_eye"), name: "Red Eye", rarity: "common", archetype: "drink", type: "skill", symbols: ["lens"],
-    // The Drunk is read before its own Drink; upgraded, the energy waits behind a window of 4, which a second drink or a
-    // scry reaches.
-    base: face(0, [scry(per(drunk, 1, 2)), drink()]),
-    upgraded: face(0, [scry(per(drunk, 1, 2)), when(atLeast({ count: "windowSize" }, 4), gainEnergy(1)), drink()]),
+    base: face(0, [apply("exposed", 1, player), draw(2), drink()]),
+    upgraded: face(0, [apply("exposed", 1, player), draw(3), drink()]),
   },
   {
     id: cardId("gin_rickey"), name: "Gin Rickey", rarity: "common", archetype: "drink", type: "skill", symbols: ["lips"],
-    base: face(0, [apply("bleeding", 3), drink()]),
-    upgraded: face(0, [apply("bleeding", 3, allEnemies), drink()]),
+    base: face(0, [apply("bleeding", per(drunk, 1, 2)), drink()]),
+    upgraded: face(0, [apply("bleeding", per(drunk, 2, 2)), drink()]),
   },
   {
     id: cardId("hot_toddy"), name: "Hot Toddy", rarity: "common", archetype: "drink", type: "skill", symbols: ["wild"],
@@ -280,15 +276,14 @@ export const neutralCards: readonly CardDef[] = [
     upgraded: face(1, [block(5), block(yourBlock)]),
   },
   {
-    // A pause inside "If this defeats the target": the kill is read before the choice, and the choice finishes the play.
     id: cardId("the_hard_way"), name: "The Hard Way", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["boot", "book"],
-    base: face(1, [damage(8), ifDefeated(exhaustFromHand(2))]),
-    upgraded: face(1, [exhaustFromHand(2), damage(per(exhausted, 3, 9))]),
+    base: face(1, [damage(18), apply("exposed", 2, player)]),
+    upgraded: face(1, [damage(26), apply("exposed", 2, player)]),
   },
   {
     id: cardId("settle_the_score"), name: "Settle the Score", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["lips"],
-    base: face(1, [exhaustFromHand(2), apply("bleeding", per(exhausted))]),
-    upgraded: face(1, [exhaustFromHand(2), apply("bleeding", per(exhausted), allEnemies)]),
+    base: face(1, [apply("bleeding", per(spentSoFar))]),
+    upgraded: face(1, [apply("bleeding", per(spentSoFar, 2))]),
   },
   {
     id: cardId("clean_slate"), name: "Clean Slate", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],

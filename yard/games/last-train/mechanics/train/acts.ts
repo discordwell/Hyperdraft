@@ -39,7 +39,7 @@
 // - Every act stops once the fight is over (port `over`).
 
 import type { Act, Tally, TrainCtx } from "../types.ts";
-import { at, carNamed } from "../types.ts";
+import { at, carNamed, carsNamed } from "../types.ts";
 import { aimOf } from "./aim.ts";
 import type { Chain } from "./run.ts";
 import { carAt, coupledFlatcars, dataOfCard, fireCar, flatcarOf, leave, newChain, sitsOut, standing } from "./run.ts";
@@ -260,7 +260,7 @@ function tally(ctx: TrainCtx, per: Tally): number {
     case "drawnPast":
       return s.turn.drawnPast;
     case "named":
-      return s.turn.named.length;
+      return carsNamed(ctx.port.foes()).length;
     case "cinders":
       return ctx.port.hand().filter((c) => c.cinder).length;
   }
