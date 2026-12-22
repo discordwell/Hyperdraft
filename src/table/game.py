@@ -228,6 +228,11 @@ class TableGame:
         the results. It looks at a bounded number of matches however late ``until`` is. Empty: ``lines`` are weighed."""
         return []
 
+    def sure(self, game: Any, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
+        """A line that wins this turn whatever is hidden and whatever the other side answers, as far as it can be said now. Empty when
+        there is none, or none was found: then the ``lines`` are weighed."""
+        return ()
+
     def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         """The best few ways to play ``seat``'s turn from here, best first, each up to the first thing it turns up.
         Read from ``seat``'s side: nothing hidden from it may be used."""

@@ -36,23 +36,26 @@ Line = tuple[Action, ...]
 @dataclass
 class Weighed:
     """A line and how it fared: ``tries`` of it, ``won`` of them (a guess at the chance counts as that much of one), ``squares`` the sum of
-    their squares."""
+    their squares. ``sure``: it wins this turn, whatever is hidden and whatever they answer."""
 
     line: Line
     tries: int = 0
     won: float = 0.0
     squares: float = 0.0
+    sure: bool = False
 
     def add(self, result: float) -> None:
         self.tries, self.won, self.squares = self.tries + 1, self.won + result, self.squares + result * result
 
     @property
     def mean(self) -> float:
-        return self.won / self.tries if self.tries else 0.0
+        return 1.0 if self.sure else self.won / self.tries if self.tries else 0.0
 
     @property
     def margin(self) -> float:
         """Half the width of the range the chance most likely lies in: small where every deal says about the same."""
+        if self.sure:
+            return 0.0
         n, won = self.tries + 4, self.won + 2  # as if it had also won two and lost two
         return 2 * sqrt(max(0.0, self.squares + 2 - won * won / n)) / n
 
@@ -123,6 +126,8 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
 def best(rules: TableGame, game: Any, seat: str, deck: str, seconds: float, seed: int, own: Sequence[Line] = ()) -> list[Weighed]:
     """The lines worth a look for ``seat``, best first, ``own`` among them, in most of ``seconds``."""
     until = time.monotonic() + seconds * PLAYING
+    if won := rules.sure(game, seat, seconds * SEARCHING, seed):
+        return [Weighed(won, sure=True), *weigh(rules, game, seat, [line for line in own if line != won], seed, until=until, keep=own)]
     if searched := rules.searched(game, seat, until, seed):
         by = {move.id: Weighed((move,), tries, won, squares) for move, tries, won, squares in searched}
         asked = [replace(by[line[0].id], line=tuple(line)) for line in own if line and line[0].id in by]
@@ -143,7 +148,7 @@ def known(chair: Seat, line: Line) -> Optional[Weighed]:
     if at != len(chair.match.log):
         return None
     ids = [m.id for m in line]
-    return next((w for w in fared if w.tries and (_done(w.line) == _done(line) or all(m.id == i for m, i in zip(w.line, ids)))), None)
+    return next((w for w in fared if (w.tries or w.sure) and (_done(w.line) == _done(line) or all(m.id == i for m, i in zip(w.line, ids)))), None)
 
 
 def doubt(chair: Seat, line: Line) -> Optional[str]:
@@ -151,7 +156,7 @@ def doubt(chair: Seat, line: Line) -> Optional[str]:
     ours, (_, fared) = known(chair, line), chair.weighed
     if ours is None or fared[0].mean - ours.mean < max(WORSE, fared[0].margin):  # a few deals say nothing yet
         return None
-    rate = lambda w: f"{100 * w.mean:.0f}% (+-{max(1.0, 100 * w.margin):.0f})"
+    rate = lambda w: "this turn for sure" if w.sure else f"{100 * w.mean:.0f}% (+-{max(1.0, 100 * w.margin):.0f})"
     return (f"Nothing is played yet. In the deals we played on, your line wins {rate(ours)} and the best one {rate(fared[0])}: "
             f"{'; '.join(chair.match.rules.line(fared[0].line))}\n   as moves: {', '.join(telling.short(m.id) for m in fared[0].line)}\n"
             "`play` that one, or send your own again and it is played.")
@@ -185,16 +190,17 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
         if not shown["played"]:
             continue
         n = len(said) + 1
-        rate = f" WINS {100 * w.mean:.0f}% of {w.tries} (+-{max(1.0, 100 * w.margin):.0f})" if w.tries else ""
+        rate = (" WINS THIS TURN whatever they hold or answer:" if w.sure else
+                f" WINS {100 * w.mean:.0f}% of {w.tries} (+-{max(1.0, 100 * w.margin):.0f})" if w.tries else "")
         told = [f"{n}.{rate}{' YOUR LINE' if w.line in own else ''} {'; '.join(rules.line(w.line))}",
                 f"   as moves: {', '.join(telling.short(m.id) for m in w.line)}"]
         told += [f"   - {c}" for c in rules.changes(before, shown["board"])[:14 if n == 1 else 6]]
-        if n == 1 and not chair.drafted and (answer := _answers(match, seat, foe, w.line, chair.other_deck, start + seconds, seed)):
+        if n == 1 and not w.sure and not chair.drafted and (answer := _answers(match, seat, foe, w.line, chair.other_deck, start + seconds, seed)):
             told.append("   " + answer)  # a drafted deck is its owner's secret, and the guesses would name its cards
         said.append("\n".join(told))
     if not said:
         return ("Our search has nothing to say here.\n" + chair.hidden()).strip()
-    return "\n".join(["Lines weighed for you, best first:" if fared[0].tries else
+    return "\n".join(["Lines weighed for you, best first:" if fared[0].tries or fared[0].sure else
                       "What our search would play, best first (it guesses their hand and looks one turn ahead):", *said, chair.hidden()]).strip()
 
 

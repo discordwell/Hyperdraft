@@ -23,10 +23,10 @@ CORES = {
     "draft": ["src/engine/draft_core.py", *(f"src/ai/draft/{part}.py" for part in ("value", "combat", "judge", "bot", "quick", "drafter"))],
     "finance": ["src/engine/finance_core.py", *(f"src/ai/finance/{part}.py" for part in ("worth", "judge", "search", "mind"))],
     "kindling": ["src/engine/kindling_core.py", *(f"src/ai/kindling/{part}.py" for part in ("judge", "quick", "win", "bot"))],
-    "minecraft": ["src/engine/minecraft_core.py", "src/ai/minecraft/bot.py"],
+    "minecraft": ["src/engine/minecraft_core.py", "src/ai/minecraft/win.py", "src/ai/minecraft/bot.py"],
     "depths": ["src/engine/depths_core.py", "src/ai/depths/judge.py", "src/ai/depths/think.py"],
     "clankers": ["src/engine/clankers_core.py", "src/ai/clankers/judge.py", "src/ai/clankers/bot.py"],
-    "pokemon": ["src/engine/pokemon_core.py", *(f"src/ai/pokemon/{part}.py" for part in ("facts", "value", "policy", "think"))],
+    "pokemon": ["src/engine/pokemon_core.py", *(f"src/ai/pokemon/{part}.py" for part in ("facts", "value", "policy", "think", "win"))],
 }
 #: What mypy says about Optionals and tables of functions; at run time the compiled code checks these as Python does.
 LET_BE = ("operator", "index", "union-attr", "misc", "arg-type", "call-overload", "assignment", "attr-defined", "var-annotated",

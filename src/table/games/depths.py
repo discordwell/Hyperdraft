@@ -11,7 +11,8 @@ from src.ai.core.port import Action, Result
 from src.ai.core.seeds import bot_rng
 from src.ai.depths import registry
 from src.ai.depths.port import PORT, SIDE, DepthsGame, guessed, heard, hull_left, in_the_way, landed, move_id, torpedo_damage
-from src.ai.depths.think import Effort, Thinker, answered, carry_on, is_now, may_be, play_out, redeal, shapes_of
+from src.ai.depths.think import END, Effort, Thinker, answered, carry_on, is_now, may_be, play_out, redeal, shapes_of
+from src.ai.depths.win import doomed
 from src.cards.depths.fleets import FLEETS, KEYWORDS
 from src.cards.depths.fleets.cards import CARDS
 from src.engine import depths_core as C
@@ -20,10 +21,11 @@ from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.telling import short, value
 
-LOOK = Effort(beam=10, ends=14, worlds=3, steps=12)  # for the lines that a guest's four seconds are spent on
+LOOK = Effort(beam=10, ends=14, worlds=3, steps=12, wins=1500)  # for the lines that a guest's four seconds are spent on
 #: Turns that a line is played on for, and judged there. Of the chances that 0 to 8 turns tell for 480 positions of Hard against Hard,
 #: one turn's come nearest to who won (mean square .160; three .164, eight .199), and it is the cheapest.
 AHEAD = 1
+SIGHT = 300  # positions looked into for a win that a turn would leave them
 GUESSES = 200  # deals from which a guest is told what a dark shape may be
 
 
@@ -166,7 +168,7 @@ def tell(board: dict[str, Any]) -> str:
         orders = ", ".join(value(cards.get(i, {}).get("name", "?")) for i in side["standing"] if isinstance(i, str)) if isinstance(side.get("standing"), list) else ""
         return (f"{who}: Flagship {value(side['hull'])}/{value(side['hull_max'])}, {_count(side['torpedoes'], 'Torpedo')} "
                 f"(+{value(side['torpedoes_a_turn'])} a turn), {value(side['sonar'])} Sonar (+{value(side['sonar_a_turn'])}), "
-                f"{value(side['hand_size'])} cards in hand, {value(side['library'])} to draw"
+                f"{value(side['hand_size'])} card{'' if side['hand_size'] == 1 else 's'} in hand, {value(side['library'])} to draw"
                 + (f"; standing orders: {orders}" if orders else ""))
 
     def there(side: dict[str, Any], depth: Any, mine: bool) -> list[str]:
@@ -308,6 +310,7 @@ class Depths(TableGame):
         """On the core, and with the other side's answer to each shot: the port's way ends a line at its first shot that somebody
         may guard."""
         sea, me = game.sea.copy(), SIDE[seat]
+        until = sea.turn + (2 if sea.shot is None else 1)  # when its next turn begins, also for a line that does not end this one
         redeal(sea, me, random.Random(seed))
         for action in line:
             if C.to_move(sea) != me:
@@ -316,24 +319,40 @@ class Depths(TableGame):
             if move is None:
                 break
             C.do(sea, move)
-        return carry_on(sea, me, AHEAD)
+        return carry_on(sea, me, until - sea.turn)
+
+    def sure(self, game: DepthsGame, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
+        """Up to the first card that it turns up, and as if nobody stepped in: where somebody does, the win goes another way, and is
+        looked for again."""
+        if game.sea.shot is not None:
+            return ()
+        end = time.monotonic() + seconds
+        thinker, world, said = Thinker(SIDE[seat], LOOK, bot_rng(seed)), game.copied(), []
+        thinker.deal(world.sea)
+        while world.sea.winner is None and (move := thinker.sure(world.sea, lambda: time.monotonic() > end)):
+            said.append(PORT.action(world.sea, move))
+            if not self.foresee(world, said[-1], seat)[0].ok or said[-1].chance and self.news(world):
+                break
+        return tuple(said)
 
     def lines(self, game: DepthsGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         """Whole turns, each up to the first card that it turns up. What a shot does is said as if nobody stepped in."""
         end = time.monotonic() + seconds
-        thinker, found = Thinker(SIDE[seat], LOOK, bot_rng(seed)), []
-        for line in thinker.lines(game.sea, LOOK.ends, lambda: time.monotonic() > end):
-            world, said = game.copied(), []
+        late = lambda: time.monotonic() > end
+        thinker, found, lost = Thinker(SIDE[seat], LOOK, bot_rng(seed)), [], []
+        for line in thinker.lines(game.sea, LOOK.ends, late):
+            world, said, dead = game.copied(), [], False
             thinker.deal(world.sea)
             for move in line:
                 if move not in C.moves(world.sea):
                     break
                 said.append(PORT.action(world.sea, move))
+                dead = move == END and doomed(world.sea, SIGHT, late)
                 if not self.foresee(world, said[-1], seat)[0].ok or world.sea.winner is not None or said[-1].chance and self.news(world):
                     break
-            if said and tuple(said) not in found:
-                found.append(tuple(said))
-        return found
+            if said and tuple(said) not in found + lost:
+                (lost if dead else found).append(tuple(said))
+        return found or lost  # a turn that leaves them a win they can see is none, as long as there is another
 
     def news(self, game: DepthsGame) -> bool:
         return any(e["kind"] in ("draw", "found", "mine") for e in game.last)
