@@ -29,6 +29,17 @@ Everything in `../players/README.md`, and of that:
 - Over an order, or with a card held over a place, all of it is shown as it would be then.
 - **The past** (`acts.js`) is the event log cut into acts, played one after another in its order (`scene.js`). The state has moved on by then: orders can be given while it plays.
 
+**What a side and a swing are given** (`scene.js`). She is said to be heavy by when things happen, so these seconds are the design:
+
+- A whole side: her districts go dark and the pipes fill one after the other before the first gun (`first`), the row goes from bow to stern (`span`), a ship that a side has killed goes up in one column of ice and water (`../pieces/plume.js`),
+  and her lamps come back one by one from the bow. The next card can be laid while all of that runs; Space, or a press on the board with no card lifted, shows the end of it (`hurry` in `table.js`). One gun has none of this.
+- A swing: she comes round `LAG` seconds behind the table's heading, goes a degree or two past it and back, and leans (`../her/weight.js`). The ice cracks before she stirs (`sea.js`), the eye follows after `LATE` and rests `AFTER` her. The rest of the turn
+  goes on at 0.82 of the swing, so nobody waits longer than before.
+- With reduced motion she turns without lag, lean or push, and there is no column and no broken ice: plates lie at once where a ship was.
+
+**When a picture is drawn** (`pulse.js`). On a card that keeps up, at every picture of the screen. On a machine that needs more than a fifth of a second for one, the clock goes on by itself in steps of a tenth, so a turn lasts as long as anywhere and is
+shown in fewer pictures; and three seconds after the last stir, while nothing goes on, a picture is drawn only after five times what it needs. Whatever changes the board has to go through `draw()` in `table.js`, or be a press or a move of the pointer: that is what stirs it.
+
 Keys: 1 to 9 lift a card, arrows choose its place, Enter plays it. A, D wheel. W ahead. Q, E sides. Enter ends the turn. Z undoes. Space shows the end. M sound. Escape menu.
 A click or a tap on a card only lifts it; the next one on a lit place lays it there, and anywhere else puts it back. For the look, change `scene.js` or `dress` of `../pieces`; nothing else draws.
 
