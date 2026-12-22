@@ -16,7 +16,7 @@ from src.engine.bending import earthbend, make_earthbend_etb_trigger
 from src.engine.mana import ManaType
 from src.engine.pending_choice_helpers import create_choice_and_resolve
 from src.engine.planeswalker import make_loyalty_ability, make_planeswalker_setup
-from src.engine.queries import has_ability, is_creature
+from src.engine.queries import get_subtypes, has_ability, is_creature
 from src.engine.steady import kept
 from src.engine.targeting import target_creature, TargetFilter, TargetingSystem, TargetRequirement
 from src.engine.turn_state import _get_rng
@@ -236,7 +236,8 @@ def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Intercept
     card of your library goes onto the battlefield tapped if it is a land you
     choose to put there, else into your hand."""
     def etb_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
+        # A token enters by OBJECT_CREATED, a card by ZONE_CHANGE.
+        if event.type not in (EventType.ZONE_CHANGE, EventType.OBJECT_CREATED):
             return False
         if event.payload.get('to_zone_type') != ZoneType.BATTLEFIELD:
             return False
@@ -647,7 +648,7 @@ def sapling_nursery_setup(obj: GameObject, state: GameState) -> list[Interceptor
                       source=o.id)
                 for p in st.objects.values()
                 if p.zone == ZoneType.BATTLEFIELD and p.controller == o.controller
-                and ({'Treefolk', 'Forest'} & set(p.characteristics.subtypes))]
+                and ({'Treefolk', 'Forest'} & get_subtypes(p, st))]
 
     register_activated_ability(
         obj, cost="{1}{G}, Exile this enchantment", effect_fn=harden,

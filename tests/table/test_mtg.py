@@ -649,3 +649,118 @@ def test_ward_counts_only_what_is_in_play():
         "Hexing Squelcher": "2 life", "Hired Claw": "2 life"}
     alone = table({}, {**foe, "board": ["Hired Claw"]}).board()["cards"].values()
     assert [c.get("ward") for c in alone if c["name"] == "Hired Claw"] == [None]
+
+
+# ---------------------------------------------------------------------------
+# Printed lines that did nothing (every card read against its text, 2026-12-22)
+# ---------------------------------------------------------------------------
+
+def test_quantum_riddler_draws_one_more_with_a_short_hand():
+    match = table({"board": ["Island"] * 5, "hand": ["Quantum Riddler"]}, {})
+    do(match, "Cast Quantum Riddler")
+    assert match.board()["you"]["hand_size"] == 2, "one card for entering, and one more: the hand was empty"
+    do(match, "End turn")
+    assert match.board()["you"]["hand_size"] == 3, "with two cards in hand a draw is one card"
+    match = table({"board": ["Island"] * 5 + ["Quantum Riddler"], "hand": ["Quantum Riddler", "Negate"]}, {})
+    do(match, "Cast Quantum Riddler")
+    assert match.board()["you"]["hand_size"] == 4, "each of the two adds one"
+
+
+def test_harmonize_may_tap_a_creature_for_its_power():
+    you = {"board": ["Forest"] * 4 + ["Llanowar Elves", ("Ouroboroid", {"counters": {"+1/+1": 3}}), ("Badgermole Cub", {"sick": True})],
+           "graveyard": ["Nature's Rhythm"], "library": ["Craterhoof Behemoth", "Badgermole Cub", "Ouroboroid"] * 5}
+    match = table(you, {})
+    told = [l for l in moves(match) if "Rhythm" in l]
+    alone = [l for l in told if "tapping" not in l]
+    assert [l[-1] for l in alone] == ["0", "1", "2"], "four lands and the Elves with the Cub: six mana"
+    helped = [l for l in told if "tapping a creature" in l]
+    assert [l[-1] for l in helped] == ["1", "2", "3", "4", "5", "6"], "and Ouroboroid's power of 4"
+    do(match, "Cast Nature's Rhythm (harmonize, tapping a creature) with X = 1")
+    assert match.board()["ask"]["prompt"] == "Nature's Rhythm: tap a creature; its power comes off the cost"
+    do(match, "Choose your Badgermole Cub")
+    tapped = [c["name"] for c in match.board()["cards"].values() if c.get("tapped")]
+    assert "Badgermole Cub" in tapped and "Ouroboroid" not in tapped
+    match = table(you, {})
+    do(match, helped[-1])
+    assert match.board()["ask"]["prompt"].startswith("Nature's Rhythm: search"), "one creature is enough for X = 6: nothing to ask"
+    assert "Nature's Rhythm" in names(match, "you", "exile")
+
+
+BAT = {"board": ["Swamp"] * 2, "hand": ["Deep-Cavern Bat"]}
+
+
+def test_what_the_bat_exiled_comes_back_however_the_bat_dies():
+    foe = {"board": ["Swamp"] * 5, "hand": ["Ouroboroid", "Harvester of Misery"]}
+    match = table(BAT, foe, bot=lambda: Passer(["Cast Harvester"]))
+    do(match, "Cast Deep-Cavern Bat")
+    do(match, "Choose their Ouroboroid")
+    assert names(match, "foe", "exile") == ["Ouroboroid"]
+    do(match, "End turn")
+    assert names(match, "you", "graveyard") == ["Deep-Cavern Bat"], "-2/-2 killed it, which no spell or damage did"
+    assert names(match, "foe", "exile") == []
+
+
+def test_a_bat_that_died_first_exiles_nothing():
+    class Answers(Passer):
+        def decide(self, game, d, port):
+            waits = any(getattr(i, "card_id", None) is None for i in game.stack.items)
+            return super().decide(game, d, port) if waits or d.kind != "respond" else next(a for a in port.legal(game, d) if a.id == "pass")
+
+    foe = {"board": ["Swamp"] * 2, "hand": ["Ouroboroid", "Shoot the Sheriff", "Forest"]}
+    match = table(BAT, foe, bot=lambda: Answers(["Cast Shoot the Sheriff"]))
+    do(match, "Cast Deep-Cavern Bat")
+    assert names(match, "you", "graveyard") == ["Deep-Cavern Bat"]
+    assert names(match, "foe", "exile") == [] and match.board()["ask"]["kind"] == "main"
+    assert names(match, "foe", "hand") == ["Forest", "Ouroboroid"], "the hand was seen, its land too"
+
+
+def test_duress_shows_the_whole_hand():
+    match = table({"board": ["Swamp"], "hand": ["Duress"]}, {"hand": ["Forest", "Ouroboroid"]})
+    do(match, "Cast Duress")
+    assert names(match, "foe", "hand") == ["Forest", "Ouroboroid"], "nothing in it may be taken, and it is seen"
+
+
+def test_shoot_the_sheriff_hits_a_land_that_is_a_creature_now():
+    you = {"board": ["Swamp"] * 7 + ["Forest", "Restless Cottage", "Soulstone Sanctuary"], "hand": ["Shoot the Sheriff"]}
+    match = table(you, {})
+    do(match, "Restless Cottage:")
+    do(match, "Soulstone Sanctuary:")
+    assert [l for l in moves(match) if "Sheriff" in l] == ["Cast Shoot the Sheriff on your Restless Cottage"], "the Sanctuary is every type, a Rogue too"
+
+
+def test_a_land_of_every_type_is_a_demon_for_unholy_annex():
+    match = table({"board": ["Swamp"] * 7 + ["Soulstone Sanctuary"], "hand": ["Unholy Annex"]}, {})
+    do(match, "Cast Unholy Annex")
+    do(match, "Soulstone Sanctuary:")
+    do(match, "End turn")
+    assert (match.board()["you"]["life"], match.board()["foe"]["life"]) == (22, 18)
+
+
+def test_escape_tunnel_lets_a_small_creature_through():
+    you = {"board": ["Escape Tunnel", "Llanowar Elves", "Demon Wall"]}
+    match = table(you, {"board": ["Demon Wall"]}, bot=Hard)
+    assert [l for l in moves(match) if l.startswith("Escape Tunnel on")] == [
+        "Escape Tunnel on your Llanowar Elves: Target creature with power 2 or less can't be blocked this turn"]
+    do(match, "Escape Tunnel on your Llanowar Elves")
+    do(match, "Attack them with Llanowar Elves")
+    do(match, "Declare the attack")
+    assert match.board()["foe"]["life"] == 19
+
+
+def test_fecund_greenshell_sees_a_token_enter():
+    you = {"board": ["Fecund Greenshell", "Sapling Nursery"], "hand": ["Forest"], "library": ["Swamp"] * 9}
+    match = table(you, {})
+    do(match, "Play Forest")
+    do(match, "Fecund Greenshell: Onto the battlefield, tapped")
+    assert names(match, "you", "lands").count("Swamp") == 1
+    assert names(match, "you", "creatures").count("Treefolk Token") == 2, "the Swamp is a land that enters, too"
+
+
+def test_a_creature_leaves_its_counters_on_the_battlefield():
+    you = {"board": ["Island"] * 6 + ["Llanowar Elves", ("Ouroboroid", {"counters": {"+1/+1": 3}})], "hand": ["Marang River Regent"]}
+    match = table(you, {})
+    do(match, "Cast Marang River Regent")
+    do(match, "Choose your Ouroboroid")
+    do(match, "Done")
+    card = next(c for c in match.board()["cards"].values() if c["name"] == "Ouroboroid")
+    assert (card["power"], card["toughness"]) == (1, 3)
